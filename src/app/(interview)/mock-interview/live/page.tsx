@@ -9,6 +9,7 @@ import { parseResume } from "@/api/parserApi";
 import { getAllResumesUnified } from "@/api/resumeApi";
 import {
   AlertCircle,
+  ArrowLeft,
   ArrowRight,
   CheckCircle2,
   FileText,
@@ -114,6 +115,14 @@ const ROLE_CATEGORY_FILTERS: Array<RoleCategory | "All"> = [
   ...Array.from(new Set(ROLE_CARDS.map((role) => role.category))),
 ];
 
+const ROLES_BY_CATEGORY = ROLE_CATEGORY_FILTERS.slice(1).map((category) =>
+  ROLE_CARDS.filter((role) => role.category === category),
+);
+const MIXED_ROLE_CARDS: RoleCard[] = Array.from(
+  { length: Math.max(...ROLES_BY_CATEGORY.map((roles) => roles.length)) },
+  (_, index) => ROLES_BY_CATEGORY.flatMap((roles) => (roles[index] ? [roles[index]] : [])),
+).flat();
+
 function getNetworkSummary(): { state: NetworkState; label: string } {
   if (typeof navigator === "undefined") return { state: "checking", label: "Checking connection" };
   if (!navigator.onLine) {
@@ -189,7 +198,7 @@ function InfoScreen({ onContinue }: { onContinue: () => void }) {
     </main>
   );
 }
-function PreflightScreen({ onContinue }: { onContinue: () => void }) {
+function PreflightScreen({ onContinue, onBack }: { onContinue: () => void; onBack: () => void }) {
   const [micState, setMicState] = useState<CheckState>("idle");
   const [camState, setCamState] = useState<CheckState>("idle");
   const [speakerState, setSpeakerState] = useState<AudioCheckState>("idle");
@@ -309,6 +318,7 @@ function PreflightScreen({ onContinue }: { onContinue: () => void }) {
   const readyCount = [micState === "ok", camState === "ok", speakerState === "ok", network.state === "ok" || network.state === "warning"].filter(Boolean).length;
   return (
     <main className="mi-page">
+      <button type="button" className="mi-back-link mi-step-back-link" onClick={onBack}><ArrowLeft size={16} aria-hidden="true" /> Back to step 2</button>
       <PageHeading eyebrow="STEP 02 / ROOM CHECK" title="Set up your interview room" description="A quick check now helps you stay focused on the conversation later." />
       <div className="mi-preflight-layout">
         <section className="mi-device-grid" aria-label="Device checks">
@@ -354,16 +364,24 @@ function ConnectingScreen({ sessionType }: { sessionType: SessionType }) {
 function PreInterviewScreen({
   isMobile,
   onStart,
+  onBack,
   onTypeChange,
+  selectedRoleTitle,
+  initialSessionType,
+  initialExperienceLevel,
   starting,
 }: {
   isMobile: boolean;
   onStart: (type: SessionType, targetRole: string, resumeId: string, experienceLevel: ExperienceLevel) => void;
+  onBack: () => void;
   onTypeChange: (t: SessionType) => void;
+  selectedRoleTitle?: string;
+  initialSessionType?: SessionType;
+  initialExperienceLevel?: ExperienceLevel;
   starting: boolean;
 }) {
-  const [selectedRole, setSelectedRole] = useState<RoleCard | null>(null);
-  const [modalType, setModalType] = useState<SessionType | null>(null);
+  const [selectedRole, setSelectedRole] = useState<RoleCard | null>(() => ROLE_CARDS.find((role) => role.title === selectedRoleTitle) ?? null);
+  const [modalType, setModalType] = useState<SessionType | null>(initialSessionType ?? null);
   const [selectedCategory, setSelectedCategory] = useState<RoleCategory | "All">("All");
   const [resumeFileName, setResumeFileName] = useState<string | null>(null);
   const [resumeUploadError, setResumeUploadError] = useState<string | null>(null);
@@ -376,9 +394,21 @@ function PreInterviewScreen({
     return localStorage.getItem("current_resume_id") ?? undefined;
   });
   const [uploadedResumeId, setUploadedResumeId] = useState<string | undefined>();
-  const [experienceLevel, setExperienceLevel] = useState<ExperienceLevel | undefined>();
+  const [experienceLevel, setExperienceLevel] = useState<ExperienceLevel | undefined>(initialExperienceLevel);
   const resumeInputRef = useRef<HTMLInputElement | null>(null);
-  const visibleRoles = selectedCategory === "All" ? ROLE_CARDS : ROLE_CARDS.filter((role) => role.category === selectedCategory);
+  const visibleRoles = selectedCategory === "All" ? MIXED_ROLE_CARDS : ROLE_CARDS.filter((role) => role.category === selectedCategory);
+
+  useEffect(() => {
+    if (!selectedRole) return;
+    requestAnimationFrame(() => {
+      const scrollContainer = document.querySelector(".mi-content") as HTMLElement | null;
+      if (scrollContainer) {
+        scrollContainer.scrollTo({ top: 0, behavior: "auto" });
+      } else {
+        window.scrollTo({ top: 0, behavior: "auto" });
+      }
+    });
+  }, [selectedRole]);
 
   useEffect(() => {
     let active = true;
@@ -498,6 +528,7 @@ function PreInterviewScreen({
 
   return (
     <main className={selectedRole ? "mi-page mi-role-page mi-role-setup-host" : "mi-page mi-role-page"}>
+      {!selectedRole && <button type="button" className="mi-back-link mi-step-back-link" onClick={onBack}><ArrowLeft size={16} aria-hidden="true" /> Back to step 1</button>}
       <PageHeading eyebrow="STEP 02 / MAKE IT YOURS" title="Choose your interview role" description="Choose the role you want to practise for. Then select your interview format and choose a resume to personalise your interview." action={<span className="mi-pill"><UserRound size={15} />{visibleRoles.length} roles shown</span>} />
       {isMobile && <div className="mi-notice"><Smartphone size={19} /><p><strong>Mobile device detected.</strong> For best results, use a laptop or desktop with stable internet. Mobile browsers may limit microphone and fullscreen behavior.</p></div>}
       <section className="mi-panel mi-role-browser"><div className="mi-role-filters" aria-label="Filter roles by discipline">{ROLE_CATEGORY_FILTERS.map(category => <button type="button" key={category} aria-pressed={selectedCategory === category} onClick={() => setSelectedCategory(category)} className={selectedCategory === category ? "is-active" : ""}>{category}</button>)}</div><div className="mi-role-grid">{visibleRoles.map(role => <button type="button" key={role.title} aria-label={role.title} onClick={() => openRoleModal(role)} className="mi-role-card"><span className="mi-icon-tile"><UserRound size={21} /></span><span><strong>{role.title}</strong><small>{role.category}</small></span><ArrowRight size={17} aria-hidden="true" /></button>)}</div></section>
@@ -580,11 +611,8 @@ export default function LiveSetupPage() {
 
     // Store params for the starting page, then navigate immediately so the user
     // doesn't wait on the API call before seeing any progress.
-    // "technical_coding" is not a valid session_type on the backend anymore —
-    // this release has no live-interview coding round at all. "Technical + Coding"
-    // still maps to plain "technical" for now (see live-interview.txt section 6/9).
-    const typeMap: Record<SessionType, "hr" | "technical" | "managerial"> = {
-      HR: "hr", Technical: "technical", Managerial: "managerial", "Technical + Coding": "technical",
+    const typeMap: Record<SessionType, "hr" | "technical" | "managerial" | "technical+coding"> = {
+      HR: "hr", Technical: "technical", Managerial: "managerial", "Technical + Coding": "technical+coding",
     };
     const interviewerIndex = pickRandomInterviewerIndex();
     const selectedInterviewer = MOCK_INTERVIEWERS[interviewerIndex];
@@ -621,7 +649,7 @@ export default function LiveSetupPage() {
         </nav>
       )}
       {phase === "info" && <InfoScreen onContinue={() => setPhase("pre-interview")} />}
-      {phase === "preflight" && <PreflightScreen onContinue={() => handleStart(sessionType, targetRole, selectedResumeId, experienceLevel)} />}
+      {phase === "preflight" && <PreflightScreen onContinue={() => handleStart(sessionType, targetRole, selectedResumeId, experienceLevel)} onBack={() => setPhase("pre-interview")} />}
       {phase === "connecting" && <ConnectingScreen sessionType={sessionType} />}
       {phase === "pre-interview" && (
         <>
@@ -640,6 +668,10 @@ export default function LiveSetupPage() {
               setPhase("preflight");
             }}
             onTypeChange={setSessionType}
+            onBack={() => setPhase("info")}
+            selectedRoleTitle={targetRole}
+            initialSessionType={sessionType}
+            initialExperienceLevel={experienceLevel}
             starting={false}
           />
         </>

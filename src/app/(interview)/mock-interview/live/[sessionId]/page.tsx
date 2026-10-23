@@ -66,6 +66,13 @@ interface ScoreToast {
   score: number;
 }
 
+function formatSessionDuration(totalSeconds: number) {
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+  return [hours, minutes, seconds].map((value) => String(value).padStart(2, "0")).join(":");
+}
+
 interface StoredInterviewerSelection {
   session_id?: string;
   interviewer_index?: number;
@@ -374,10 +381,21 @@ export default function LiveInterviewSessionPage() {
   const router = useRouter();
   const sessionId = params.sessionId as string;
   const interviewer = useMemo<MockInterviewer>(() => MOCK_INTERVIEWERS[readStoredInterviewerIndex(sessionId) ?? pickInterviewerIndex(sessionId)], [sessionId]);
+  const sessionStartedAtRef = useRef(Date.now());
+  const [sessionDuration, setSessionDuration] = useState(0);
 
   const [phase, setPhase] = useState<InterviewPhase>("connecting");
   const phaseRef = useRef<InterviewPhase>("connecting");
   useEffect(() => { phaseRef.current = phase; }, [phase]);
+  useEffect(() => {
+    if (phase === "completed") return;
+    const updateDuration = () => {
+      setSessionDuration(Math.max(0, Math.floor((Date.now() - sessionStartedAtRef.current) / 1000)));
+    };
+    updateDuration();
+    const timerId = window.setInterval(updateDuration, 1000);
+    return () => window.clearInterval(timerId);
+  }, [phase]);
   const [sessionType, setSessionType] = useState("Live");
   const [currentQuestion, setCurrentQuestion] = useState<Question | null>(null);
   const [visibleQuestionText, setVisibleQuestionText] = useState("");
@@ -1478,7 +1496,7 @@ export default function LiveInterviewSessionPage() {
 
 
         {/* Status bar */}
-        <header className="mi-room-header mi-live-room-header">
+        <header className="mi-room-header mi-live-room-header flex-wrap">
           <div className="flex items-center gap-3">
             {wsConnected ? (
               <span className="flex items-center gap-1.5 rounded-lg border border-[#2557a7]/15 bg-[#2557a7]/5 px-2.5 py-1 text-xs font-semibold text-[#2557a7]">
@@ -1491,7 +1509,14 @@ export default function LiveInterviewSessionPage() {
             )}
             <span className="text-xs text-white/55">Session: {sessionId.slice(-8)}</span>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <span
+              className="flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/10 px-2.5 py-1 text-xs font-semibold tabular-nums text-white/85"
+              aria-label={`Session duration ${formatSessionDuration(sessionDuration)}`}
+            >
+              <Clock size={12} aria-hidden="true" />
+              {formatSessionDuration(sessionDuration)}
+            </span>
             <span className="flex items-center gap-1 text-xs text-white/55">
               <Clock size={11} />
               {sessionType} Interview

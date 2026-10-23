@@ -265,10 +265,7 @@ export const downloadReportPdf = async (sessionId: string): Promise<void> => {
 // ==================== PHASE 3 — LIVE INTERVIEW INTERFACES ====================
 
 export interface LiveCreateRequest {
-  // Only these three are accepted — "mixed" (and the old "technical_coding")
-  // are rejected (422). There is no separate coding-round flag: this backend
-  // release has no live-interview coding round at all.
-  session_type: 'hr' | 'technical' | 'managerial';
+  session_type: 'hr' | 'technical' | 'managerial' | 'technical+coding';
   target_role?: string;
   experience_level?: string;
   focus_areas?: string[];
