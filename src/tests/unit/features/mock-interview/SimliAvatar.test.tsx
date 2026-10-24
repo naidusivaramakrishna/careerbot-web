@@ -1,6 +1,6 @@
 import React from "react";
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom";
 
 // mock-interview-simli-avatar.txt — dedicated coverage for the Simli avatar
@@ -203,6 +203,12 @@ afterEach(() => {
 });
 
 describe("Simli avatar integration", () => {
+  // The first import compiles the whole live-session page tree. Pay that once here,
+  // with its own generous limit, instead of inside whichever test runs first.
+  beforeAll(async () => {
+    await importLiveSessionPage();
+  }, 60_000);
+
   it("never constructs a Simli client when avatar is null — stays on the static fallback", async () => {
     mocks.consumePendingAvatarSession.mockReturnValue(null);
     const LiveSessionPage = await importLiveSessionPage();

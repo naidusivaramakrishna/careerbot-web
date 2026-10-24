@@ -1,6 +1,6 @@
 import React from "react";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom";
 
 const mocks = vi.hoisted(() => ({
@@ -105,6 +105,11 @@ afterEach(() => {
 });
 
 describe("MockInterview HistoryPage", () => {
+  // Warm the history page's import tree once, outside any single test's time limit.
+  beforeAll(async () => {
+    await importHistoryPage();
+  }, 60_000);
+
   it("loads sessions, filters out practice sessions, and resolves the score per row from the report", async () => {
     mocks.getLiveHistory.mockResolvedValue({
       sessions: [

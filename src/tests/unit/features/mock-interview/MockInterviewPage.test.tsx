@@ -1,6 +1,6 @@
 import React from "react";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom";
 
 const mocks = vi.hoisted(() => ({
@@ -952,6 +952,11 @@ describe("LiveInterviewSessionPage", () => {
 });
 
 describe("ReportPage", () => {
+  // Warm the report page's import tree once, outside any single test's time limit.
+  beforeAll(async () => {
+    await importReportPage();
+  }, 60_000);
+
   it("loads completed report with summary, transcript and actions", async () => {
     mocks.params = { sessionId: "report-123" };
     mocks.getReport.mockResolvedValue(report());
