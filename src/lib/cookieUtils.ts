@@ -12,27 +12,50 @@
  *      when the inbound request isn't HTTPS.
  *
  * SameSite is normalised to Lax if absent so post-refresh same-site navs
- * still carry the cookie. Path is normalised to '/' so middleware sees
- * the cookie on every route, not just /api/*.
+ * still carry the cookie. Path is normalised to '/' for every cookie except
+ * the refresh tokens (below), so middleware sees them on every route.
  */
 /**
  * Refresh tokens are long-lived, so they are NOT given site-wide scope.
  *
- * The API deliberately scopes refresh_token to '/api/v1/auth/refresh' as
- * defense in depth (careerbot-api app/core/security.py:266-295), and
+ * The API scoped refresh_token to '/api/v1/auth/refresh' until careerbot-api
+ * #442 and scopes it to '/api' since (app/core/security.py), and
  * middleware.ts is written around that -- its own comment notes the browser
  * never sends the refresh cookie on a page navigation. Rewriting it to Path=/
  * would put the long-lived token on every same-origin request and invalidate
  * that assumption.
  *
- * It cannot keep the backend's exact path either: refresh is proxied through
- * BOTH /api/v1/auth/refresh and /api/backend/auth/refresh, which share only
- * the '/api' prefix. '/api' covers both endpoints while still keeping the
- * token off every page route.
+ * The browser refreshes through /api/backend/auth/refresh (src/lib/http.ts),
+ * and the backend itself scopes the cookie to '/api' (careerbot-api #442).
+ * '/api' covers that route while keeping the token off every page route.
+ *
+ * A DELETION keeps the path the backend gave it. The backend expires the
+ * cookie under its old path (/api/v1/auth/refresh) right after setting the new
+ * one; rewritten to '/api', that deletion would arrive last and remove the
+ * fresh refresh_token, and the user would be signed out at the next refresh.
  */
 const REFRESH_COOKIE_PATH = '/api';
 const isRefreshCookie = (pair: string): boolean =>
   pair.split('=')[0].trim().toLowerCase().endsWith('refresh_token');
+
+/** RFC 6265 5.3: a valid Max-Age wins over Expires; an invalid one is ignored. */
+const isDeletion = (attrs: string[]): boolean => {
+  const values = (wanted: string) =>
+    attrs
+      .map((attr) => attr.split('='))
+      .filter(([rawName]) => rawName.trim().toLowerCase() === wanted)
+      .map(([, ...rest]) => rest.join('=').trim());
+  const maxAge = values('max-age').filter((v) => /^-?\d+$/.test(v)).pop();
+  if (maxAge !== undefined) return Number(maxAge) <= 0;
+  const expires = values('expires').map((v) => Date.parse(v)).filter((t) => !Number.isNaN(t)).pop();
+  return expires !== undefined && expires <= Date.now();
+};
+
+const originalPath = (attrs: string[]): string | undefined => {
+  const path = attrs.find((attr) => attr.split('=')[0].trim().toLowerCase() === 'path');
+  const value = path?.split('=').slice(1).join('=').trim();
+  return value && value.startsWith('/') ? value : undefined;
+};
 
 /**
  * Stripping Secure is a LOCAL-DEVELOPMENT affordance only. Keying it off
@@ -73,7 +96,12 @@ export function sanitiseCookie(cookie: string, isSecureRequest: boolean, host?: 
     kept.push(attr);
   }
 
-  kept.push(isRefreshCookie(pair) ? `Path=${REFRESH_COOKIE_PATH}` : 'Path=/');
+  if (isRefreshCookie(pair)) {
+    const path = isDeletion(attrs) ? originalPath(attrs) ?? REFRESH_COOKIE_PATH : REFRESH_COOKIE_PATH;
+    kept.push(`Path=${path}`);
+  } else {
+    kept.push('Path=/');
+  }
   if (!hasSameSite) kept.push('SameSite=Lax');
 
   return [pair, ...kept].join('; ');
