@@ -47,7 +47,7 @@ type InterviewPhase =
   | "ai-talking"    // Interviewer is speaking (streaming audio deltas)
   | "listening"     // Candidate's turn — mic streaming, AI doing turn detection
   | "processing"    // Candidate's turn closed, waiting on scoring / next question
-  | "coding"        // Live coding round (inert: the setup page never requests a coding session)
+  | "coding"        // Live coding round active (not sent by this backend release — kept inert)
   | "completed";    // All questions done
 
 interface CodingRoundState {
@@ -1078,8 +1078,8 @@ export default function LiveInterviewSessionPage() {
 
   const handleWsMessage = useCallback((msg: WsServerMessage) => {
     switch (msg.type) {
-      // Inert: the api sends this only for coding sessions, which the
-      // setup page doesn't request yet (its shape differs; see mockInterviewApi).
+      // Not sent by this backend release (no live-interview coding round
+      // exists yet) — kept only so the coding-round UI stays intact.
       case "coding_round_start":
         setCodingRound({
           problemSlug: msg.problem_slug,

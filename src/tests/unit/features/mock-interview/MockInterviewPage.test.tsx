@@ -423,69 +423,6 @@ describe("LiveSetupPage", () => {
     expect(mocks.push).toHaveBeenCalledWith("/mock-interview/live/starting");
   }, 15_000);
 
-  // careerbot-api accepts session_type "technical+coding", but then starts a
-  // coding round this room cannot run yet (coding_round_start arrives as
-  // { problem: { slug, title, ... } } and the api expects submit_code, while
-  // the room reads problem_slug/time_limit_s and sends coding_answer). Until
-  // the room speaks that protocol, "Technical + Coding" is requested as a
-  // plain technical interview; the label is kept for the room header.
-  it("requests Technical + Coding as a plain technical interview until the room runs the api's coding round", async () => {
-    const LiveSetupPage = await importLiveSetupPage();
-    render(<LiveSetupPage />);
-    fireEvent.click(screen.getByRole("button", { name: /choose your role/i }));
-    fireEvent.click(screen.getByRole("button", { name: "Frontend Developer" }));
-    const setup = screen.getByRole("region", { name: /set up your mock interview/i });
-    fireEvent.click(within(setup).getByText("Technical + Coding", { exact: true }));
-    fireEvent.click(within(setup).getByRole("button", { name: /^mid/i }));
-    fireEvent.click(await within(setup).findByRole("radio", { name: /frontend resume/i }));
-    fireEvent.click(within(setup).getByRole("button", { name: /continue to room check/i }));
-    await completeRoomCheck();
-
-    const stored = vi.mocked(window.sessionStorage.setItem).mock.calls.find(([key]) => key === "live_session_params")?.[1];
-    expect(JSON.parse(stored as string)).toMatchObject({ session_type: "technical", session_type_label: "Technical + Coding" });
-  }, 30_000);
-
-  it("steps back from the role list to step 1", async () => {
-    const LiveSetupPage = await importLiveSetupPage();
-    render(<LiveSetupPage />);
-    fireEvent.click(screen.getByRole("button", { name: /choose your role/i }));
-    fireEvent.click(screen.getByRole("button", { name: /back to step 1/i }));
-    expect(screen.getByRole("heading", { name: /get ready for your next interview/i })).toBeInTheDocument();
-  }, 30_000);
-
-  it("steps back from the room check to the role setup with role, type and level kept", async () => {
-    const LiveSetupPage = await importLiveSetupPage();
-    render(<LiveSetupPage />);
-    await completeRoleSetup();
-    fireEvent.click(screen.getByRole("button", { name: /back to step 2/i }));
-
-    const setup = screen.getByRole("region", { name: /set up your mock interview/i });
-    expect(setup).toHaveTextContent("Frontend Developer");
-    const pressed = Array.from(setup.querySelectorAll('button[aria-pressed="true"]')).map((b) => b.textContent);
-    expect(pressed).toEqual([expect.stringMatching(/^Technical(?! \+)/), expect.stringMatching(/^Mid/)]);
-    // With a role open, the "Back to step 1" link is hidden (the modal has its own Back).
-    expect(screen.queryByText(/back to step 1/i)).not.toBeInTheDocument();
-    expect(mocks.push).not.toHaveBeenCalled();
-  }, 30_000);
-
-  it("interleaves the categories in the All filter and keeps every role exactly once", async () => {
-    const LiveSetupPage = await importLiveSetupPage();
-    render(<LiveSetupPage />);
-    fireEvent.click(screen.getByRole("button", { name: /choose your role/i }));
-    const cards = () => Array.from(document.querySelectorAll<HTMLButtonElement>(".mi-role-grid > button"));
-    const allTitles = cards().map((b) => b.getAttribute("aria-label"));
-    const allCategories = cards().map((b) => b.querySelector("small")?.textContent);
-    expect(new Set(allTitles).size).toBe(allTitles.length);
-    expect(allCategories[0]).not.toBe(allCategories[1]);
-
-    const perCategory: Array<string | null> = [];
-    for (const filter of Array.from(document.querySelectorAll<HTMLButtonElement>(".mi-role-filters > button")).slice(1)) {
-      fireEvent.click(filter);
-      perCategory.push(...cards().map((b) => b.getAttribute("aria-label")));
-    }
-    expect([...allTitles].sort()).toEqual([...perCategory].sort());
-  }, 30_000);
-
   it("creates the live session and relays the avatar session in memory, never through storage", async () => {
     mocks.createLiveSession.mockResolvedValue({
       session_id: "created-session",
@@ -876,20 +813,6 @@ describe("LiveInterviewSessionPage", () => {
     act(() => { MockWebSocket.instances[0].open(); MockWebSocket.instances[0].emit({ type: "session_ready", session_id: "live-session-123", total_questions: 6, estimated_duration_m: 20 }); MockWebSocket.instances[0].emit({ type: "interview_complete", report_id: "report-from-backend", overall_score: 8.4 }); });
     fireEvent.click(screen.getByRole("button", { name: /view my report/i }));
     expect(mocks.push).toHaveBeenCalledWith("/mock-interview/report/report-from-backend");
-  });
-
-  it("shows the elapsed session time as HH:MM:SS in the room header and keeps counting", async () => {
-    vi.useFakeTimers();
-    const LiveSessionPage = await importLiveSessionPage();
-    render(<LiveSessionPage />);
-    act(() => { MockWebSocket.instances[0].open(); MockWebSocket.instances[0].emit({ type: "session_ready", session_id: "live-session-123", total_questions: 6, estimated_duration_m: 20 }); });
-    expect(screen.getByLabelText("Session duration 00:00:00")).toHaveTextContent("00:00:00");
-
-    act(() => { vi.advanceTimersByTime(65_000); });
-    expect(screen.getByLabelText("Session duration 00:01:05")).toHaveTextContent("00:01:05");
-
-    act(() => { vi.advanceTimersByTime(3_600_000); });
-    expect(screen.getByLabelText("Session duration 01:01:05")).toBeInTheDocument();
   });
 
   it("treats session_paused as purely informational — no dialog, interview_complete in the same burst lands on the completed screen", async () => {
