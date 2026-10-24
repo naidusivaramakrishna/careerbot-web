@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { MOCK_INTERVIEWERS, pickRandomInterviewerIndex } from "../_lib/interviewers";
 import { parseResume } from "@/api/parserApi";
 import { getAllResumesUnified } from "@/api/resumeApi";
+import type { LiveCreateRequest } from "@/api/mockInterviewApi";
 import {
   AlertCircle,
   ArrowLeft,
@@ -611,8 +612,14 @@ export default function LiveSetupPage() {
 
     // Store params for the starting page, then navigate immediately so the user
     // doesn't wait on the API call before seeing any progress.
-    const typeMap: Record<SessionType, "hr" | "technical" | "managerial" | "technical+coding"> = {
-      HR: "hr", Technical: "technical", Managerial: "managerial", "Technical + Coding": "technical+coding",
+    // careerbot-api accepts "technical+coding" (LiveCreateRequest, api #399),
+    // but then starts a coding round this room can't run yet: its
+    // coding_round_start carries { problem: { slug, title, ... } } and it
+    // expects submit_code, while the room reads problem_slug / time_limit_s
+    // and sends coding_answer. So "Technical + Coding" stays a plain
+    // technical interview until the room speaks that protocol.
+    const typeMap: Record<SessionType, LiveCreateRequest["session_type"]> = {
+      HR: "hr", Technical: "technical", Managerial: "managerial", "Technical + Coding": "technical",
     };
     const interviewerIndex = pickRandomInterviewerIndex();
     const selectedInterviewer = MOCK_INTERVIEWERS[interviewerIndex];

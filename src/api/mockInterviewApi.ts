@@ -265,7 +265,10 @@ export const downloadReportPdf = async (sessionId: string): Promise<void> => {
 // ==================== PHASE 3 — LIVE INTERVIEW INTERFACES ====================
 
 export interface LiveCreateRequest {
-  session_type: 'hr' | 'technical' | 'managerial' | 'technical+coding';
+  // What this client sends. careerbot-api also accepts "coding" and
+  // "technical+coding" (api #399), but those start a coding round this room
+  // can't run yet: see the coding-round note above WsClientMessage.
+  session_type: 'hr' | 'technical' | 'managerial';
   target_role?: string;
   experience_level?: string;
   focus_areas?: string[];
@@ -323,10 +326,11 @@ export interface LiveSession {
 // site) and sometimes timestamp_ms/version — omitted here since nothing reads
 // them per-variant.
 //
-// coding_answer / coding_round_start are NOT part of this backend release's
-// documented protocol (live-interview.txt has no coding-round section at
-// all) — kept here only so the existing coding-round UI keeps compiling
-// as inert, unused code until that feature ships server-side again.
+// coding_answer / coding_round_start below do NOT match careerbot-api's
+// coding round (api #399: it sends coding_round_start as { problem: { slug,
+// title, ... }, instructions } and expects submit_code / followup_answer).
+// They are kept only so the existing coding-round UI compiles; the setup
+// page never requests a session type that starts that round (live/page.tsx).
 
 export interface AnswerEvaluation {
   weighted_score: number;
