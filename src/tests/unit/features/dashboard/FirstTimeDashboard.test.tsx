@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
+// Fast Testing Library selectors and a 60 s test limit for these heavy renders (see the file).
+import '@/tests/shared/pageSuiteSetup';
 import DashboardContent from '@/app/(user)/dashboard/_components/FirstTimeDashboard';
 import { useResumeProfileFill } from '@/hooks/useResumeProfileFill';
 import { runAtsScan } from '@/api/resumeatsapi';

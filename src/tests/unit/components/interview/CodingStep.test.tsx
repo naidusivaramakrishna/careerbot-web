@@ -2,6 +2,8 @@ import React from "react";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom";
+// Fast Testing Library selectors and a 60 s test limit for these heavy renders (see the file).
+import "@/tests/shared/pageSuiteSetup";
 import { CodingStep, type CodingStepProps } from "@/components/interview/CodingStep";
 
 // Monaco does not run in jsdom; a textarea stands in for the editor.

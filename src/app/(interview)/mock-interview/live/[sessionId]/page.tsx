@@ -828,6 +828,7 @@ export default function LiveInterviewSessionPage() {
   const [followupGrades, setFollowupGrades] = useState<FollowupGraded[]>([]);
   const [codingPending, setCodingPending] = useState(false);
   const finishRequestedRef = useRef(false);   // "Finish interview" sent end_interview
+  const codingErrorRef = useRef<string | null>(null); // banner text of the last coding error frame
 
   const [showEndModal, setShowEndModal] = useState(false);
   const lastEventIdRef = useRef<number>(0);                // event dedup baseline
@@ -1096,6 +1097,13 @@ export default function LiveInterviewSessionPage() {
   // the second mount uses the ticket even after sessionStorage was cleared.
   const initialWsUrlRef = useRef<string | null>(null);
 
+  // A grade answers the coding error before it: drop that banner, but not a later, unrelated error.
+  const clearCodingError = useCallback(() => {
+    const text = codingErrorRef.current;
+    codingErrorRef.current = null;
+    if (text !== null) setServerError((current) => (current === text ? null : current));
+  }, []);
+
   const handleWsMessage = useCallback((msg: WsServerMessage) => {
     switch (msg.type) {
       case "coding_round_start":
@@ -1114,10 +1122,12 @@ export default function LiveInterviewSessionPage() {
       case "code_graded":
         setCodeGrade(msg);
         setCodingPending(false);
+        clearCodingError();
         return;
       case "followup_graded":
         setFollowupGrades((prev) => [...prev.filter((f) => f.attempt_number !== msg.attempt_number), msg]);
         setCodingPending(false);
+        clearCodingError();
         return;
       case "session_ready":
         sessionReadyRef.current = true;
@@ -1324,14 +1334,18 @@ export default function LiveInterviewSessionPage() {
         break;
       case "heartbeat":
         break;
-      case "error":
-        setServerError(msg.message || "The interview service reported an issue. You can retry or end for a partial report.");
+      case "error": {
+        const text = msg.message || "The interview service reported an issue. You can retry or end for a partial report.";
+        setServerError(text);
+        // An unrelated error replaces the coding error's banner; a grade must not clear it.
+        codingErrorRef.current = CODING_REPLY_ERROR_CODES.has(msg.code) ? text : null;
         if (CODING_REPLY_ERROR_CODES.has(msg.code)) setCodingPending(false);
         break;
+      }
       default:
         break;
     }
-  }, [showScoreToast, disconnectAvatar, clearPartialTranscript, clearAnswerCaptureTimer, scheduleAnswerCaptureFallback, setIsAnswerCaptureFallback]);
+  }, [showScoreToast, disconnectAvatar, clearPartialTranscript, clearAnswerCaptureTimer, scheduleAnswerCaptureFallback, setIsAnswerCaptureFallback, clearCodingError]);
 
   const openWebSocket = useCallback((wsUrl: string) => {
     if (wsRef.current) {
@@ -1366,7 +1380,11 @@ export default function LiveInterviewSessionPage() {
       // Clean close — interview ended normally; nothing more to do, unless
       // the candidate pressed Finish and is still waiting on interview_complete.
       if (event.code === 1000 || event.code === 1001) {
-        if (finishRequestedRef.current && phaseRef.current !== "completed") setPhase("completed");
+        if (finishRequestedRef.current && phaseRef.current !== "completed") {
+          // interview_complete normally stops the avatar; it never arrived here.
+          disconnectAvatar();
+          setPhase("completed");
+        }
         return;
       }
 
@@ -1482,9 +1500,13 @@ export default function LiveInterviewSessionPage() {
   // moves to the completed screen, which also uploads the proctoring video.
   const handleFinishCoding = useCallback(() => {
     finishRequestedRef.current = true;
-    if (wsSend({ type: "end_interview" })) setCodingPending(true);
-    else setPhase("completed");
-  }, [wsSend]);
+    if (wsSend({ type: "end_interview" })) {
+      setCodingPending(true);
+    } else {
+      disconnectAvatar();
+      setPhase("completed");
+    }
+  }, [wsSend, disconnectAvatar]);
 
   if (phase === "completed") {
     return <CompletedScreen sessionId={sessionId} reportId={completedReportId} />;
