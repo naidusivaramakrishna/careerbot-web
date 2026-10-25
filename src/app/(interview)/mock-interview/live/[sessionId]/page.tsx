@@ -8,6 +8,7 @@ import {
   evaluateLiveSessionVideo,
   WsServerMessage,
   WsClientMessage,
+  LiveCodingProblem,
   LiveCreateResponse,
   SimliAvatarSession,
 } from "@/api/mockInterviewApi";
@@ -20,8 +21,7 @@ import { MOCK_INTERVIEWERS, isValidInterviewerIndex, pickInterviewerIndex } from
 import type { MockInterviewer } from "../../_lib/interviewers";
 import { useMockInterview } from "../../_context/MockInterviewContext";
 import { CodingTransition } from "@/components/interview/CodingTransition";
-import { CodingStep } from "@/components/interview/CodingStep";
-import type { SubmitSolutionResponse } from "@/app/coding-test/_lib/types";
+import { CodingStep, type CodeGraded, type FollowupGraded } from "@/components/interview/CodingStep";
 import {
   Mic,
   Video,
@@ -47,14 +47,24 @@ type InterviewPhase =
   | "ai-talking"    // Interviewer is speaking (streaming audio deltas)
   | "listening"     // Candidate's turn — mic streaming, AI doing turn detection
   | "processing"    // Candidate's turn closed, waiting on scoring / next question
-  | "coding"        // Live coding round active (not sent by this backend release — kept inert)
+  | "coding"        // Coding round of a "technical+coding" session
   | "completed";    // All questions done
 
 interface CodingRoundState {
-  problemSlug: string;
-  problemTitle: string;
+  problem: LiveCodingProblem;
+  instructions?: string;
   timeLimitS: number;
 }
+
+// careerbot-api's coding_round_start carries no time limit (yet); this is
+// the web-side default for the coding round's countdown.
+const DEFAULT_CODING_ROUND_TIME_LIMIT_S = 30 * 60;
+// The api's `error` codes that answer (and drop) a submit_code /
+// followup_answer frame — only these end the "grading…" wait.
+const CODING_REPLY_ERROR_CODES = new Set([
+  "CODE_GRADING_FAILED", "EMPTY_CODE", "NO_PROBLEM_LOADED", "INVALID_ACTION",
+  "INVALID_FOLLOWUP", "FOLLOWUP_GRADING_FAILED", "EVENT_RATE_LIMITED",
+]);
 
 interface Question {
   number: number;
@@ -810,6 +820,14 @@ export default function LiveInterviewSessionPage() {
   // ─── Coding round state ────────────────────────────────────────────────────
   const [codingRound, setCodingRound] = useState<CodingRoundState | null>(null);
   const [showCodingTransition, setShowCodingTransition] = useState(false);
+  // Separate from `phase`: the technical+coding AI leg stays connected during
+  // the coding round, and its voice events still move `phase`; the editor
+  // must stay on screen regardless.
+  const [codingActive, setCodingActive] = useState(false);
+  const [codeGrade, setCodeGrade] = useState<CodeGraded | null>(null);
+  const [followupGrades, setFollowupGrades] = useState<FollowupGraded[]>([]);
+  const [codingPending, setCodingPending] = useState(false);
+  const finishRequestedRef = useRef(false);   // "Finish interview" sent end_interview
 
   const [showEndModal, setShowEndModal] = useState(false);
   const lastEventIdRef = useRef<number>(0);                // event dedup baseline
@@ -977,7 +995,9 @@ export default function LiveInterviewSessionPage() {
   const wsSend = useCallback((msg: WsClientMessage) => {
     if (wsRef.current?.readyState === WebSocket.OPEN) {
       wsRef.current.send(JSON.stringify(msg));
+      return true;
     }
+    return false;
   }, []);
 
   const heartbeatRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -1078,15 +1098,26 @@ export default function LiveInterviewSessionPage() {
 
   const handleWsMessage = useCallback((msg: WsServerMessage) => {
     switch (msg.type) {
-      // Not sent by this backend release (no live-interview coding round
-      // exists yet) — kept only so the coding-round UI stays intact.
       case "coding_round_start":
+        if (!msg.problem?.slug) return;
         setCodingRound({
-          problemSlug: msg.problem_slug,
-          problemTitle: msg.problem_title,
-          timeLimitS: msg.time_limit_s,
+          problem: msg.problem,
+          instructions: msg.instructions,
+          timeLimitS: typeof msg.time_limit_s === "number" && msg.time_limit_s > 0
+            ? msg.time_limit_s : DEFAULT_CODING_ROUND_TIME_LIMIT_S,
         });
+        setCodeGrade(null);
+        setFollowupGrades([]);
+        setCodingPending(false);
         setShowCodingTransition(true);
+        return;
+      case "code_graded":
+        setCodeGrade(msg);
+        setCodingPending(false);
+        return;
+      case "followup_graded":
+        setFollowupGrades((prev) => [...prev.filter((f) => f.attempt_number !== msg.attempt_number), msg]);
+        setCodingPending(false);
         return;
       case "session_ready":
         sessionReadyRef.current = true;
@@ -1295,6 +1326,7 @@ export default function LiveInterviewSessionPage() {
         break;
       case "error":
         setServerError(msg.message || "The interview service reported an issue. You can retry or end for a partial report.");
+        if (CODING_REPLY_ERROR_CODES.has(msg.code)) setCodingPending(false);
         break;
       default:
         break;
@@ -1331,8 +1363,12 @@ export default function LiveInterviewSessionPage() {
     ws.onclose = (event) => {
       setWsConnected(false);
 
-      // Clean close — interview ended normally; nothing more to do.
-      if (event.code === 1000 || event.code === 1001) return;
+      // Clean close — interview ended normally; nothing more to do, unless
+      // the candidate pressed Finish and is still waiting on interview_complete.
+      if (event.code === 1000 || event.code === 1001) {
+        if (finishRequestedRef.current && phaseRef.current !== "completed") setPhase("completed");
+        return;
+      }
 
       // AI_SESSION_UNAVAILABLE: the AI provider itself was unreachable when
       // the server tried to connect — no interview ever started, nothing to
@@ -1433,27 +1469,22 @@ export default function LiveInterviewSessionPage() {
       : currentQuestion.text
     : "Your interviewer is preparing the first question.";
 
-  const handleCodingSubmitted = useCallback((result: SubmitSolutionResponse) => {
-    wsSend({
-      type: "coding_answer",
-      submission_id: result.submission_id,
-      score: result.score,
-      problem_slug: result.problem_slug,
-    });
-    setPhase("processing");
-    setCodingRound(null);
+  const handleSubmitCode = useCallback((code: string, language: string) => {
+    if (wsSend({ type: "submit_code", code, language })) setCodingPending(true);
   }, [wsSend]);
 
-  const handleCodingTimeExpired = useCallback(() => {
-    wsSend({
-      type: "coding_answer",
-      submission_id: null,
-      score: null,
-      problem_slug: codingRound?.problemSlug ?? "",
-    });
-    setPhase("processing");
-    setCodingRound(null);
-  }, [wsSend, codingRound]);
+  const handleSubmitFollowup = useCallback((code: string, attemptNumber: number) => {
+    if (wsSend({ type: "followup_answer", code, attempt_number: attemptNumber })) setCodingPending(true);
+  }, [wsSend]);
+
+  // The normal end of a technical+coding interview: unlike "End early", stay
+  // in the room until the api's interview_complete (or the socket closing)
+  // moves to the completed screen, which also uploads the proctoring video.
+  const handleFinishCoding = useCallback(() => {
+    finishRequestedRef.current = true;
+    if (wsSend({ type: "end_interview" })) setCodingPending(true);
+    else setPhase("completed");
+  }, [wsSend]);
 
   if (phase === "completed") {
     return <CompletedScreen sessionId={sessionId} reportId={completedReportId} />;
@@ -1470,10 +1501,11 @@ export default function LiveInterviewSessionPage() {
 
       {showCodingTransition && codingRound && (
         <CodingTransition
-          problemTitle={codingRound.problemTitle}
+          problemTitle={codingRound.problem.title}
           timeLimitMin={Math.ceil(codingRound.timeLimitS / 60)}
           onDone={() => {
             setShowCodingTransition(false);
+            setCodingActive(true);
             setPhase("coding");
           }}
         />
@@ -1583,7 +1615,7 @@ export default function LiveInterviewSessionPage() {
         )}
 
         {/* Inactivity banner */}
-        {showInactivityBanner && (
+        {showInactivityBanner && !codingActive && (
           <div className="bg-[#2557a7]/20 border-b border-[#2557a7]/40 px-4 py-2.5 flex items-center justify-between">
             <p className="text-xs text-[#2557a7] flex items-center gap-2">
               <AlertCircle size={13} className="shrink-0" />
@@ -1596,20 +1628,27 @@ export default function LiveInterviewSessionPage() {
         )}
 
         {/* Coding phase — full-height editor */}
-        {phase === "coding" && codingRound && (
+        {codingActive && codingRound && (
           <div className="flex-1 overflow-hidden">
             <CodingStep
-              problemSlug={codingRound.problemSlug}
+              key={codingRound.problem.slug}
+              problem={codingRound.problem}
+              instructions={codingRound.instructions}
               timeLimitS={codingRound.timeLimitS}
-              onSubmitted={handleCodingSubmitted}
-              onTimeExpired={handleCodingTimeExpired}
+              grade={codeGrade}
+              followups={followupGrades}
+              pending={codingPending}
+              onSubmitCode={handleSubmitCode}
+              onSubmitFollowup={handleSubmitFollowup}
+              onFinish={handleFinishCoding}
             />
           </div>
         )}
 
-        {/* Main content — verbal interview phases */}
-        {phase !== "coding" && (
-        <div className="mi-live-room-content min-h-0 flex-1 overflow-hidden bg-gray-100 px-4 py-4">
+        {/* Main content — verbal interview phases. Hidden, never unmounted,
+            during the coding round: it holds the avatar's <video>/<audio>,
+            and the interviewer keeps talking (follow-ups) while coding. */}
+        <div className={`mi-live-room-content min-h-0 flex-1 overflow-hidden bg-gray-100 px-4 py-4 ${codingActive && codingRound ? "hidden" : ""}`}>
           <div className="mx-auto flex h-full w-full max-w-[1680px] flex-col gap-3">
             <div className="mi-live-room-grid grid min-h-0 flex-1 grid-cols-1 gap-3 overflow-y-auto lg:grid-cols-[minmax(0,1fr)_minmax(320px,0.72fr)_280px] lg:overflow-hidden">
               {/* Interviewer */}
@@ -1844,7 +1883,6 @@ export default function LiveInterviewSessionPage() {
             </div>
           </div>
         </div>
-        )}
       </div>
     </>
   );
