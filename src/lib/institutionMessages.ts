@@ -111,6 +111,36 @@ export const READ_ONLY_BANNER: Record<ReadOnlyReason, { title: string; body: str
   },
 };
 
+/**
+ * The trial-ending warning (T13), shown to the placement officer while the
+ * college is still on its free trial and writable. Activation is done by
+ * CareerBOT, so -- like TRIAL_ENDED -- it names the account manager.
+ *
+ * ALIGNED WITH THE EMAILS. The emails go 7, 3 and 1 days before the trial's
+ * LAST DAY and count calendar days ("ends on 20 November (in 7 days)"). The
+ * banner only has GET /context `trial_days_remaining`, the remaining TIME
+ * rounded UP -- which on an email morning is the email's number or one more
+ * (a trial runs to the end of its last day). So the thresholds are one above
+ * the email days: the banner appears from the 7-day email (count <= 8) and
+ * turns stronger from the 1-day email (count <= 2). And the copy says
+ * "within N days": the count is an upper bound on the time left, so it is
+ * true on every morning and never contradicts the email ("within 8 days"
+ * beside "in 7 days").
+ */
+export const TRIAL_ENDING_WARN_DAYS = 8;
+export const TRIAL_ENDING_URGENT_DAYS = 2;
+
+export function trialEndingBanner(daysLeft: number): { title: string; body: string } {
+  const title =
+    daysLeft <= 0
+      ? 'Your free trial ends today.'
+      : `Your free trial ends within ${daysLeft} ${daysLeft === 1 ? 'day' : 'days'}.`;
+  return {
+    title,
+    body: 'After that your college becomes read-only until it is activated — contact your CareerBOT account manager.',
+  };
+}
+
 /** Tooltip on a control that is visible but disabled by the read-only state. */
 export const READ_ONLY_CONTROL_HINT: Record<ReadOnlyReason, string> = {
   COLLEGE_PAUSED: 'Paused subscription — changes cannot be saved right now.',

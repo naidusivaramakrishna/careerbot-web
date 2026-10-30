@@ -11,6 +11,7 @@ import { useInstitution } from '@/contexts/InstitutionContext';
 import { DashboardProvider } from '@/contexts/DashboardContext';
 import { CollegeSwitcher } from './CollegeSwitcher';
 import { PausedBanner } from './PausedBanner';
+import { TrialEndingBanner } from './TrialEndingBanner';
 import { isNavItemActive, navGroupsForRole } from './nav';
 import { FOCUS_RING } from './tokens';
 
@@ -32,10 +33,14 @@ import { FOCUS_RING } from './tokens';
  * paused-college banner. The Sidebar reads the profile-completeness badge
  * from DashboardProvider, as every other layout that mounts it provides; outside
  * one it silently shows 0%.
+ *
+ * In the banner slot, the placement officer also gets the trial-ending banner
+ * during the last week of a free trial (never together with the read-only
+ * banner, which takes over once the trial has ended).
  */
 export function InstitutionShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const { role, readOnlyReason } = useInstitution();
+  const { role, readOnlyReason, trialDaysRemaining } = useInstitution();
 
   const groups = role ? navGroupsForRole(role) : [];
   const isStudent = role === 'student';
@@ -57,7 +62,15 @@ export function InstitutionShell({ children }: { children: React.ReactNode }) {
           ...(isStudent ? { marginLeft: 'var(--sidebar-width, 64px)' } : {}),
         }}
       >
-        {readOnlyReason ? <PausedBanner reason={readOnlyReason} /> : null}
+        {readOnlyReason ? (
+          <PausedBanner reason={readOnlyReason} />
+        ) : role === 'cpo' && typeof trialDaysRemaining === 'number' ? (
+          // The trial warning is for the placement officer, who deals with
+          // CareerBOT about activation; HOD, faculty and students cannot act
+          // on "contact your account manager". The read-only bar above is
+          // shown to everyone because it explains their disabled controls.
+          <TrialEndingBanner daysLeft={trialDaysRemaining} />
+        ) : null}
 
         <div className="flex flex-1 items-stretch">
           {showRail ? (

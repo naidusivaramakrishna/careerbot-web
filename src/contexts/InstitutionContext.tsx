@@ -41,9 +41,13 @@ import type {
   InstitutionMembership,
   InstitutionRole,
 } from '@/types/institution';
-import type { ReadOnlyReason } from '@/lib/institutionMessages';
+import { TRIAL_ENDING_WARN_DAYS, type ReadOnlyReason } from '@/lib/institutionMessages';
 
 const STALE_RECOVERY_WINDOW_MS = 30_000;
+/** GET /context is re-read on focus / visibility at most this often... */
+export const CONTEXT_REFRESH_MIN_GAP_MS = 60_000;
+/** ...and on this interval while the tab is visible. */
+export const CONTEXT_REFRESH_INTERVAL_MS = 15 * 60_000;
 
 export type { ReadOnlyReason };
 
@@ -66,6 +70,24 @@ export function readOnlyReasonFromContext(
   return 'COLLEGE_PAUSED';
 }
 
+/**
+ * Days left in a running free trial when the trial-ending warning should show
+ * (TRIAL_ENDING_WARN_DAYS or fewer), else null.
+ *
+ * Null for a paid college, for any tier but "trial" (an ended trial is "free"
+ * and gets the read-only banner instead), for a college that is not writable
+ * (the read-only banner covers it), and for a missing or non-numeric count
+ * (an older server): no countdown is ever invented.
+ */
+export function trialEndingDaysFromContext(
+  ctx: Pick<InstitutionContextInfo, 'writable' | 'tier' | 'trial_days_remaining'>,
+): number | null {
+  if (!ctx.writable || ctx.tier !== 'trial') return null;
+  const days = ctx.trial_days_remaining;
+  if (typeof days !== 'number' || !Number.isFinite(days) || days < 0) return null;
+  return days <= TRIAL_ENDING_WARN_DAYS ? Math.floor(days) : null;
+}
+
 interface InstitutionContextValue {
   /** All memberships for the signed-in account. `[]` means "not a college user". */
   memberships: InstitutionMembership[];
@@ -83,6 +105,9 @@ interface InstitutionContextValue {
 
   /** Non-null when the college is readable but not writable. */
   readOnlyReason: ReadOnlyReason | null;
+  /** Days left in the free trial when it ends within a week, else null
+   *  (trialEndingDaysFromContext). Advisory, read once per college. */
+  trialDaysRemaining: number | null;
 
   role: InstitutionRole | null;
   /** Role capability check, mirroring the server policy gate. */
@@ -106,6 +131,7 @@ export function InstitutionProvider({ children }: { children: React.ReactNode })
   const [isSwitching, setIsSwitching] = useState(false);
   const [switchError, setSwitchError] = useState<InstitutionApiError | null>(null);
   const [readOnlyReason, setReadOnlyReason] = useState<ReadOnlyReason | null>(null);
+  const [trialDaysRemaining, setTrialDaysRemaining] = useState<number | null>(null);
 
   // Guards against a slow membership fetch resolving after unmount.
   const mountedRef = useRef(true);
@@ -187,25 +213,66 @@ export function InstitutionProvider({ children }: { children: React.ReactNode })
   // gate. The server still refuses the write, and the listener above still
   // catches it. Turning the whole area read-only because one advisory request
   // failed would be worse than not showing the banner.
+  //
+  // RE-ASKED WHILE THE TAB STAYS OPEN. A placement officer can keep the area
+  // open for days: read once, the trial countdown would go stale (still shown
+  // after the college paid, or instead of the read-only banner after the trial
+  // ended), and someone who opened it before the last week would never see
+  // it. So the context is read again when the tab becomes visible or gains
+  // focus (at most once per CONTEXT_REFRESH_MIN_GAP_MS) and every
+  // CONTEXT_REFRESH_INTERVAL_MS while the tab is visible. Never two requests
+  // at once. A refused stale token on a re-ask goes through the same
+  // once-per-window recovery below as any other call.
   const activeInstitutionId = session?.institution_id ?? null;
   useEffect(() => {
     if (!activeInstitutionId) {
       setReadOnlyReason(null);
+      setTrialDaysRemaining(null);
       return;
     }
     let alive = true;
-    void (async () => {
+    let inFlight = false;
+    let lastAskedAt = 0;
+
+    const ask = async () => {
+      if (inFlight) return;
+      inFlight = true;
+      lastAskedAt = Date.now();
       try {
         const ctx = await getInstitutionContext();
         if (!alive || !mountedRef.current) return;
         const reason = readOnlyReasonFromContext(ctx);
-        if (reason) setReadOnlyReason(reason);
+        // Unconditionally: a college activated while the tab was open must
+        // stop showing as read-only (Codex T13 r2). The context is the
+        // current answer; a later refused write republishes read-only.
+        setReadOnlyReason(reason);
+        setTrialDaysRemaining(reason ? null : trialEndingDaysFromContext(ctx));
       } catch {
-        // see above -- advisory only
+        // see above -- advisory only; the last answer stands
+      } finally {
+        inFlight = false;
       }
-    })();
+    };
+
+    const isVisible = () =>
+      typeof document === 'undefined' || document.visibilityState !== 'hidden';
+    const askIfDue = () => {
+      if (!isVisible()) return;
+      if (Date.now() - lastAskedAt < CONTEXT_REFRESH_MIN_GAP_MS) return;
+      void ask();
+    };
+
+    void ask();
+    const timer = setInterval(() => {
+      if (isVisible()) void ask();
+    }, CONTEXT_REFRESH_INTERVAL_MS);
+    window.addEventListener('focus', askIfDue);
+    document.addEventListener('visibilitychange', askIfDue);
     return () => {
       alive = false;
+      clearInterval(timer);
+      window.removeEventListener('focus', askIfDue);
+      document.removeEventListener('visibilitychange', askIfDue);
     };
     // Keyed by the college id rather than the session object: re-storing an
     // equal session must not re-ask, and switching colleges must.
@@ -238,6 +305,7 @@ export function InstitutionProvider({ children }: { children: React.ReactNode })
         if (!mountedRef.current) return;
         setSession(null);
         setReadOnlyReason(null);
+        setTrialDaysRemaining(null);
         void refreshMemberships();
       }),
     [refreshMemberships],
@@ -255,6 +323,7 @@ export function InstitutionProvider({ children }: { children: React.ReactNode })
         setSession(stored);
         // Read-only is a property of the college, so clear it when switching.
         setReadOnlyReason(null);
+        setTrialDaysRemaining(null);
         // A deliberate switch is a fresh start: allow one recovery again.
         staleRecoveryAttempted.current = false;
       } catch (err) {
@@ -276,6 +345,7 @@ export function InstitutionProvider({ children }: { children: React.ReactNode })
     clearInstitutionSession();
     setSession(null);
     setReadOnlyReason(null);
+    setTrialDaysRemaining(null);
     setSwitchError(null);
   }, []);
 
@@ -308,6 +378,7 @@ export function InstitutionProvider({ children }: { children: React.ReactNode })
       isSwitching,
       switchError,
       readOnlyReason,
+      trialDaysRemaining,
       role,
       allows,
       canWrite,
@@ -324,6 +395,7 @@ export function InstitutionProvider({ children }: { children: React.ReactNode })
       isSwitching,
       switchError,
       readOnlyReason,
+      trialDaysRemaining,
       role,
       allows,
       canWrite,
