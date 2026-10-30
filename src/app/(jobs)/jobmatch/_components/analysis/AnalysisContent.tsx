@@ -1209,7 +1209,7 @@ export default function AnalysisContent({
   ];
 
   return (
-    <div ref={guidanceScopeRef} className={`${styles.analysis} relative flex min-h-[calc(100vh-3.5rem)] w-full flex-col bg-[#F8FAFC]`}>
+    <div ref={guidanceScopeRef} className={`${styles.analysis} relative flex min-h-[calc(100vh-3.5rem)] w-full flex-col bg-[#f1f6fc]`}>
 
 
       {guideOpen && <AnalysisTour scopeRef={guidanceScopeRef} onClose={() => {
@@ -1245,22 +1245,26 @@ export default function AnalysisContent({
             setIsEditMode(false);
             setGuideOpen(true);
           }}><BookOpen size={14} aria-hidden="true" /> Guide me</button>
-          <div>
+          <div className="flex items-start gap-3">
           {onBackToUpload && (
             <button
               type="button"
               onClick={onBackToUpload}
-              className="mb-2 flex w-fit items-center gap-1.5 text-label text-[#2557A7] hover:underline"
+              aria-label="Back to Results"
+              title="Back to Results"
+              className="!mb-0 mt-0.5 flex !h-9 !w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-[#d5deec] bg-white !p-0 !text-[#1d4fa8] transition hover:bg-[#f4f7fc]"
             >
-              <ArrowLeft className="w-[18px] h-[18px]" /> Back to Results
+              <ArrowLeft size={18} strokeWidth={2} />
             </button>
           )}
-          <h1 className="text-h1 text-[#101828]">
+          <div>
+          <h1 className="!text-[24px] !font-bold !leading-tight text-gray-900">
             Detailed Analysis
           </h1>
-          <p className="mt-1 text-body-sm text-[#475467]">
+          <p className="mt-1 text-sm text-gray-600">
             In-depth insights on how your resume matches with the job description.
           </p>
+          </div>
           </div>
 
         </div>

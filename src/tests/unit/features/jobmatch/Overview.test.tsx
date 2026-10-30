@@ -329,4 +329,57 @@ describe("Overview: URL follows the screen", () => {
     expect(screen.getByTestId("detailed-analysis")).toBeTruthy();
     expect(view()).toBe("details");
   });
+
+  describe("analysis id in the URL (?match=)", () => {
+    const match = () => new URL(window.location.href).searchParams.get("match");
+    const saveAnalysis = () => {
+      sessionStorage.setItem("jm_matchResults", JSON.stringify({ data: { match_id: "m2", ats_score: 80, match_result: { eligible: true } } }));
+      sessionStorage.setItem("jm_activeTab", "analysis");
+    };
+
+    it("writes the analysis id next to the view, for results and for details", () => {
+      saveAnalysis();
+      render(<Overview />);
+      expect(view()).toBe("results");
+      expect(match()).toBe("m2");
+
+      fireEvent.click(screen.getByRole("button", { name: "Open details" }));
+      expect(view()).toBe("details");
+      expect(match()).toBe("m2");
+    });
+
+    it("restores details on refresh when the id matches the saved analysis", () => {
+      saveAnalysis();
+      window.history.replaceState(null, "", "/jobmatch/app?view=details&match=m2");
+      render(<Overview />);
+      expect(screen.getByTestId("detailed-analysis")).toBeTruthy();
+      expect(match()).toBe("m2");
+    });
+
+    it("an old link with no id still restores, then gains the id", () => {
+      saveAnalysis();
+      window.history.replaceState(null, "", "/jobmatch/app?view=results");
+      render(<Overview />);
+      expect(screen.getByTestId("results-overview")).toBeTruthy();
+      expect(match()).toBe("m2");
+    });
+
+    it.each(["details", "results"])("a different id on ?view=%s opens the upload page, not the saved analysis", (v) => {
+      saveAnalysis();
+      window.history.replaceState(null, "", `/jobmatch/app?view=${v}&match=other`);
+      render(<Overview />);
+      expect(screen.queryByTestId("results-overview")).toBeNull();
+      expect(screen.queryByTestId("detailed-analysis")).toBeNull();
+      // the stale view/id are dropped instead of being rewritten to the saved analysis
+      expect(view()).toBeNull();
+      expect(match()).toBeNull();
+    });
+
+    it("Back to a link with a different id leaves the results screen", async () => {
+      await analyze();
+      goTo("?view=details&match=other");
+      expect(screen.queryByTestId("detailed-analysis")).toBeNull();
+      expect(screen.queryByTestId("results-overview")).toBeNull();
+    });
+  });
 });

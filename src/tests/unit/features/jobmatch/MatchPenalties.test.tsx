@@ -1,5 +1,5 @@
 import React from "react";
-import { act, render, cleanup, fireEvent, screen, within } from "@testing-library/react";
+import { act, render, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { toast } from "sonner";
 import MatchPenalties, { getFixImpactCounts, hasAutomaticFixes, type ApplyAllHandle } from "@/app/(jobs)/jobmatch/_components/analysis/MatchPenalties";
@@ -225,7 +225,8 @@ describe("Apply all fixes: a blank the text check misses (server says needs_numb
       await after(15);
       return id === "hidden_c" && opts?.deferBlank ? "needs_number" : true;
     });
-    await act(async () => { await after(120); });
+    // Wait for the outcome, not a fixed time: a loaded machine can take longer than 120ms.
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("All fixes applied."), { timeout: 3000 });
     expect(calls).toEqual(["hidden_a:defer", "plain_b:defer", "hidden_c:defer", "hidden_c"]);
     expect(toast.success).toHaveBeenCalledWith("All fixes applied.");
   });

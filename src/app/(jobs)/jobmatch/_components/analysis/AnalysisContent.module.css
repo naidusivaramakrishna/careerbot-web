@@ -1,6 +1,6 @@
 .analysis {
   color: #101828;
-  background: #F8FAFC;
+  background: #f1f6fc;
 }
 
 .analysis :global(svg.lucide) {
@@ -84,7 +84,7 @@
 }
 
 /* Detailed report: one shared grid aligns the document with the analysis. */
-.analysis { background: #F8FAFC; color: #101828; font-family: Arial, Helvetica, sans-serif; }
+.analysis { background: #f1f6fc; color: #101828; font-family: Arial, Helvetica, sans-serif; }
 .layout { display: grid; grid-template-columns: minmax(0, .76fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); align-items: start; gap: 10px 16px; width: 100%; max-width: 1600px; margin: 0 auto; padding: 14px 22px; }
 .pageHeading { grid-column: 1; grid-row: 1; min-width: 0; align-self: center; }
 .pageHeading button { margin-bottom: 5px; color: #475467; font-size: var(--text-label); line-height: var(--text-label--line-height); font-weight: var(--text-label--font-weight); }
@@ -92,7 +92,7 @@
 .pageHeading p { margin: 3px 0 0; color: #475467; font-size: var(--text-body-lg); line-height: var(--text-body-lg--line-height); font-weight: var(--text-body-lg--font-weight); }
 .rightColumn { display: contents; }
 .scoreCards { grid-column: 2; grid-row: 1; display: grid; grid-template-columns: 1.35fr .9fr 1.3fr; gap: 7px; min-width: 0; align-self: stretch; }
-.scoreCards > section { border: 1px solid #EAECF0; border-radius: 10px; background: #FFFFFF; box-shadow: 0 1px 2px #18223005; padding: 10px; min-width: 0; border-color: #EAECF0; }
+.scoreCards > section { border: 1px solid #e3e9f2; border-radius: 12px; background: #FFFFFF; box-shadow: 0 1px 2px #18223005; padding: 10px; min-width: 0; border-color: #EAECF0; }
 .scoreCards h2 { margin: 0 0 6px; color: #344054; font-size: var(--text-h2); line-height: var(--text-h2--line-height); font-weight: var(--text-h2--font-weight); }
 .scoreCards p { color: #475467; margin: 5px 0 0; font-size: var(--text-body-sm); line-height: var(--text-body-sm--line-height); font-weight: var(--text-body-sm--font-weight); }
 .currentScore { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
@@ -115,7 +115,7 @@
 .downloadCard p { text-align: center; font-size: var(--text-body-sm); line-height: var(--text-body-sm--line-height); font-weight: var(--text-body-sm--font-weight); }
 .documentColumn { grid-column: 1; grid-row: 2; min-width: 0; height: calc(100dvh - 88px); min-height: 520px; position: sticky; top: 64px; }
 .documentColumn > div { height: 100%; }
-.documentCard { display: flex; flex-direction: column; height: 100%; overflow: hidden; border: 1px solid #EAECF0; border-radius: 10px; background: white; box-shadow: 0 1px 3px #18223008, 0 6px 18px #18223004; border-color: #EAECF0; }
+.documentCard { display: flex; flex-direction: column; height: 100%; overflow: hidden; border: 1px solid #e3e9f2; border-radius: 12px; background: white; box-shadow: 0 1px 3px #18223008, 0 6px 18px #18223004; border-color: #EAECF0; }
 .documentFile { order: 0; display: flex; flex-wrap: wrap; flex-shrink: 0; align-items: center; justify-content: flex-end; gap: 8px; padding: 10px 12px; border-bottom: 1px solid #EAECF0; background: white; border-bottom-color: #EAECF0; }
 .documentFile button { min-height: 36px; padding: 6px 11px; border-radius: 6px; color: #344054; border-color: #D0D5DD; font-size: var(--text-label); line-height: var(--text-label--line-height); font-weight: var(--text-label--font-weight); }
 .documentTabs { order: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; padding: 0 6px; border-bottom: 1px solid #EAECF0; flex-shrink: 0; border-bottom-color: #EAECF0; }
@@ -537,3 +537,40 @@
   .potentialScore > strong { font-size: 23px; line-height: 28px; }
   .downloadCard button, .downloadCard button span { font-size: 10px; line-height: 14px; }
 }
+
+/* Resume Builder look: light-blue page, white bordered toolbar, blue controls. */
+.viewerToolbar { background: #FFFFFF; border-bottom: 1px solid #e3e9f2; color: #101828; }
+.viewerToolbar > div:nth-of-type(1) { gap: 0; overflow: hidden; border: 1px solid #d5deec; border-radius: 8px; background: #FFFFFF; }
+.viewerToolbar > div:nth-of-type(1) button { min-width: 28px; min-height: 30px; padding: 0; border-radius: 0; color: #1d4fa8; }
+.viewerToolbar > div:nth-of-type(1) output { min-width: 44px; padding: 5px 6px; border-radius: 0; box-shadow: none; border-inline: 1px solid #d5deec; color: #101828; font-weight: 600; }
+.viewerToolbar > div:nth-of-type(2) button { min-width: 32px; min-height: 32px; border: 1px solid #d5deec; border-radius: 8px; background: #FFFFFF; color: #1d4fa8; }
+.viewerToolbar button:hover:not(:disabled) { background: #f4f7fc; }
+.documentTabs, .documentFile { border-bottom-color: #e3e9f2; }
+
+/* Resume Builder preview look: separate toolbar card on top, then a clean white
+   resume card below it, both floating on the light-blue page. Styling only. */
+.documentCard { gap: 8px; overflow: visible; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.documentCard:fullscreen { background: #f1f6fc; }
+.viewerToolbar, .documentTabs, .documentFile { border: 1px solid #e3e9f2; border-radius: 12px; background: #FFFFFF; box-shadow: none; }
+.viewerToolbar { order: 0; min-height: 44px; }
+.documentTabs { order: 1; }
+.documentFile { order: 2; }
+.resumePreview, .jdPreview { order: 3; border: 1px solid #e3e9f2; border-radius: 12px; background: #FFFFFF; }
+
+/* Toolbar + tabs + Edit/Compare bar read as ONE card: no gaps, shared outer
+   border, thin dividers between the rows. The resume stays its own card below. */
+.viewerToolbar { border-radius: 12px 12px 0 0; }
+.documentTabs, .documentFile { margin-top: -8px; border-top: 0; border-radius: 0; }
+.documentTabs { border-bottom: 1px solid #eef2f7; }
+.documentFile { border-radius: 0 0 12px 12px; border-top: 1px solid #eef2f7; margin-top: -8px; }
+.viewerToolbar { border-bottom: 1px solid #eef2f7; }
+
+/* Compact: row 1 = tabs (left) + zoom/icons (right); row 2 = Edit/Compare.
+   Rows 1-2 form ONE card; the resume is its own card in row 3. */
+.documentCard { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); gap: 0; }
+.documentTabs { grid-column: 1; grid-row: 1; margin: 0; padding: 0 6px; border: 1px solid #e3e9f2; border-right: 0; border-bottom: 1px solid #eef2f7; border-radius: 12px 0 0 0; }
+.viewerToolbar { grid-column: 2; grid-row: 1; margin: 0; min-height: 0; justify-content: flex-end; border: 1px solid #e3e9f2; border-left: 0; border-bottom: 1px solid #eef2f7; border-radius: 0 12px 0 0; }
+.viewerToolbar > span { display: none; }
+.documentFile { grid-column: 1 / -1; grid-row: 2; margin: 0; border: 1px solid #e3e9f2; border-top: 0; border-radius: 0 0 12px 12px; }
+.resumePreview, .jdPreview { grid-column: 1 / -1; grid-row: 3; margin-top: 8px; }
+.comparing > .resumePreview, .comparing > .jdPreview { grid-row: 3; }
