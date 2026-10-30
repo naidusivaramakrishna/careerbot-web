@@ -67,6 +67,7 @@ import type {
   Leaderboard,
   LeaderboardConsent,
   CohortComparison,
+  SeatOverview,
   RosterReport,
   FacultyReport,
   MyPeople,
@@ -999,6 +1000,19 @@ export async function getCohortComparison(): Promise<CohortComparison> {
   try {
     const response = await httpClient.get<CohortComparison>(
       `${BASE}/reports/comparison`, withInstitutionAuth());
+    return response.data;
+  } catch (err) {
+    return fail(err);
+  }
+}
+
+/** The college's seats -- bought, used, free -- and how many students are
+ *  invited or signed up. Placement officer only; still readable while the
+ *  college is read-only. */
+export async function getSeatOverview(): Promise<SeatOverview> {
+  try {
+    const response = await httpClient.get<SeatOverview>(
+      `${BASE}/seats`, withInstitutionAuth());
     return response.data;
   } catch (err) {
     return fail(err);

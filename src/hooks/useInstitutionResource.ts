@@ -23,6 +23,7 @@ import {
   listDepartments,
   listSections,
   getCohortComparison,
+  getSeatOverview,
   getLeaderboard,
   getMyStanding,
   getRosterReport,
@@ -49,6 +50,7 @@ import type {
   Standing,
   Leaderboard,
   CohortComparison,
+  SeatOverview,
   RosterReport,
   FacultyReport,
   MyPeople,
@@ -264,6 +266,12 @@ export function useLeaderboard(limit = 10, enabled = true): ResourceState<Leader
 export function useCohortComparison(enabled = true): ResourceState<CohortComparison> {
   return useInstitutionResource(
     useCallback(() => getCohortComparison(), []), enabled);
+}
+
+/** The college's seats and sign-up counts (placement officer only). */
+export function useSeatOverview(enabled = true): ResourceState<SeatOverview> {
+  return useInstitutionResource(
+    useCallback(() => getSeatOverview(), []), enabled);
 }
 
 /** Every visible student with their readiness, for the officer's report. */

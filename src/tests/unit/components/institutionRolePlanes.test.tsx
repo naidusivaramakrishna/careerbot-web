@@ -21,6 +21,7 @@ const mocks = vi.hoisted(() => ({
   useLeaderboard: vi.fn(),
   useFacultyReport: vi.fn(),
   useRosterReport: vi.fn(),
+  useSeatOverview: vi.fn(),
 }));
 
 vi.mock('@/contexts/InstitutionContext', () => ({
@@ -37,6 +38,7 @@ vi.mock('@/hooks/useInstitutionResource', () => ({
   useLeaderboard: mocks.useLeaderboard,
   useFacultyReport: mocks.useFacultyReport,
   useRosterReport: mocks.useRosterReport,
+  useSeatOverview: mocks.useSeatOverview,
 }));
 
 import { CpoOverview } from '@/app/institution/_components/CpoOverview';
@@ -66,6 +68,10 @@ function setup({ role }: { role: 'cpo' | 'hod' }) {
         { group: 'MECH', scored: 20, available: true, average: 61.5, median: 60 },
       ],
     }),
+  );
+  mocks.useSeatOverview.mockReturnValue(
+    state({ on_seats: false,
+            students: { total: 0, invited: 0, signed_up: 0, not_invited: 0 } }),
   );
   mocks.useLeaderboard.mockReturnValue(
     state({ available: true, entries: [{ student_id: 's9', name: 'Opted In', readiness: 88 }] }),
@@ -149,6 +155,25 @@ describe('the CPO and HOD have separate screens', () => {
     render(<HodOverview />);
     expect(await screen.findByText('Department overview')).toBeInTheDocument();
     expect(screen.queryByText('College overview')).not.toBeInTheDocument();
+  });
+
+  it('the CPO screen carries the seats card (T14) and the HOD screen does not', async () => {
+    setup({ role: 'cpo' });
+    mocks.useSeatOverview.mockReturnValue(
+      state({ on_seats: true, seat_period_end: '2027-06-30', period_ended: false,
+              seats_purchased: 100, seats_used: 100, trial_seats: 0, seats_free: 0,
+              students: { total: 100, invited: 10, signed_up: 80, not_invited: 10 } }),
+    );
+    const cpo = render(<CpoOverview />);
+    expect(await screen.findByRole('heading', { name: 'Seats' })).toBeInTheDocument();
+    expect(screen.getByText(/No free seats/)).toBeInTheDocument();
+    cpo.unmount();
+
+    setup({ role: 'hod' });
+    render(<HodOverview />);
+    await waitFor(() => expect(screen.getByText('Department overview')).toBeInTheDocument());
+    expect(screen.queryByRole('heading', { name: 'Seats' })).not.toBeInTheDocument();
+    expect(mocks.useSeatOverview).toHaveBeenCalledTimes(1);
   });
 
   it('department comparison is on the CPO screen (3.2) and not the HOD screen (3.3)', async () => {

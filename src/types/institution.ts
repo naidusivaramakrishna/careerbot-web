@@ -226,6 +226,35 @@ export interface CohortComparison {
   groups: CohortComparisonGroup[];
 }
 
+/** Enrolled students, split by how far they got with signing up. The three
+ *  parts always add up to `total`. */
+export interface SeatStudentCounts {
+  total: number;
+  invited: number;
+  signed_up: number;
+  not_invited: number;
+}
+
+/** GET /institution/seats -- the placement officer's seat card (T14).
+ *
+ *  A college not on seats gets the student counts only. No price or amount
+ *  is ever sent: the officer sees seats, not the ledger. */
+export type SeatOverview =
+  | { on_seats: false; students: SeatStudentCounts }
+  | {
+      on_seats: true;
+      /** "YYYY-MM-DD", always a 30 June (IST calendar date), or null. */
+      seat_period_end: string | null;
+      period_ended: boolean;
+      seats_purchased: number;
+      seats_used: number;
+      /** 60 while the college's trial runs, otherwise 0. */
+      trial_seats: number;
+      /** Bought + trial seats - used, never below 0. */
+      seats_free: number;
+      students: SeatStudentCounts;
+    };
+
 /** One row of the placement officer's roster report. */
 export interface RosterReportRow {
   student_id: string;

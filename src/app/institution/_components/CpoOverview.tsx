@@ -10,6 +10,7 @@ import {
   useCohortComparison,
   useDepartments,
   useLeaderboard,
+  useSeatOverview,
   useSections,
   useStudentsPaged,
 } from '@/hooks/useInstitutionResource';
@@ -19,6 +20,7 @@ import { DataTable, StackedCell, OptionalCell } from './DataTable';
 import { EmptyState } from './EmptyState';
 import { ErrorNotice } from './ErrorNotice';
 import { LeaderboardCard } from './LeaderboardCard';
+import { SeatsCard } from './SeatsCard';
 import { rankDepartments } from './StaffReadiness';
 import { PageHeader, SectionTitle } from './Typography';
 import { StatCard } from './StatCard';
@@ -85,6 +87,8 @@ export function CpoOverview() {
   const comparison = useCohortComparison(true);
   // The college's top students. Names only students who opted in.
   const board = useLeaderboard(10, true);
+  // Seats bought / used / free and how many students signed up (T14).
+  const seats = useSeatOverview(true);
 
   const rows = students.data?.items;
   const studentTotal = students.data?.total ?? 0;
@@ -198,6 +202,16 @@ export function CpoOverview() {
           ) : null}
         </div>
       )}
+
+      <div className="mt-6">
+        {seats.error ? (
+          <ErrorNotice error={seats.error} onRetry={seats.refetch} />
+        ) : seats.data ? (
+          <SeatsCard seats={seats.data} />
+        ) : seats.isLoading ? (
+          <StatGridSkeleton tiles={3} />
+        ) : null}
+      </div>
 
       {departmentRows.length > 0 ? (
         <section className="mt-6">
