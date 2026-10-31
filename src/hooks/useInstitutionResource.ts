@@ -37,6 +37,7 @@ import {
   getMyStudentProfile,
   getInstitutionContext,
   listMembers,
+  getRenewal,
 } from '@/api/institutionApi';
 import type {
   Batch,
@@ -57,6 +58,7 @@ import type {
   StudentTask,
   Section,
   Student,
+  RenewalOverview,
 } from '@/types/institution';
 
 export interface ResourceState<T> {
@@ -315,4 +317,9 @@ export function useStudentProgress(
     enabled && Boolean(studentId),
     studentId ?? null,
   );
+}
+
+/** The seat renewal page (CPO only). Pass enabled=false for any other role. */
+export function useRenewal(enabled = true): ResourceState<RenewalOverview> {
+  return useInstitutionResource(useCallback(() => getRenewal(), []), enabled);
 }

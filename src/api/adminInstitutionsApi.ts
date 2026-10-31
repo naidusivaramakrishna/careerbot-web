@@ -13,6 +13,7 @@
  * here -- an admin has no college.
  */
 import { httpClient } from '@/lib/http';
+import type { RenewalRequestStatus, RenewalRequestView } from '@/types/institution';
 
 const BASE = '/admin/institutions';
 
@@ -93,6 +94,8 @@ export interface CollegeOfficer {
 export interface CollegeDetail extends CollegeSummary {
   disabled_features: string[];
   cpos: CollegeOfficer[];
+  /** Copied on the renewal emails. Optional; null when not set. */
+  principal_email?: string | null;
 }
 
 export interface CreateCollegeRequest {
@@ -520,6 +523,133 @@ export async function revokeOfficer(
     await httpClient.post(
       `${BASE}/${encodeURIComponent(collegeId)}/cpo/` +
       `${encodeURIComponent(membershipId)}/revoke`);
+  } catch (err) {
+    throw toError(err);
+  }
+}
+
+// ── seat renewal (billing permission) ─────────────────────────
+/** The full stored request, as the admin sees it. */
+export interface AdminRenewalRequest extends RenewalRequestView {
+  institution_id: string;
+  submitted_by: string;
+  confirmed_by?: string | null;
+  confirmed_by_role?: string | null;
+  statuses_applied_at?: string | null;
+  applied_entry_id?: string | null;
+  /** Idempotency keys the apply passed to new_seat_year. Not rendered. */
+  rollover_keys: string[];
+  superseded_by_entry_id?: string | null;
+  superseded_at?: string | null;
+}
+
+export interface CollegeRenewal {
+  id: string;
+  seat_enforced: boolean;
+  seat_period_end: string | null;
+  period_ended: boolean;
+  /** The college's price per seat NOW (paise). */
+  price_per_seat_paise: number | null;
+  request: AdminRenewalRequest | null;
+  /** Enrolled minus leavers, counted now. null unless status is submitted. */
+  continuing_now: number | null;
+  /** How many more seats the request would need if confirmed now. null
+   *  unless status is submitted. */
+  seats_short_now: number | null;
+  /** The price changed since the college submitted. null unless submitted. */
+  price_changed: boolean | null;
+  /** The latest request is superseded (terminal). Always sent. */
+  superseded: boolean;
+}
+
+export interface RenewalApplyOutcome {
+  applied: boolean;
+  reason?: string | null;
+  new_period_end?: string | null;
+  seats_shortfall?: number | null;
+}
+
+export interface ConfirmRenewalResult {
+  id: string;
+  request_id: string;
+  version: number;
+  status: RenewalRequestStatus;
+  for_period_end: string;
+  seats_total: number;
+  price_per_seat_paise: number;
+  amount_paise: number;
+  gst_percent: number;
+  continuing_at_confirm: number | null;
+  confirmed_at: string | null;
+  /** true: this reference was already recorded; nothing happened twice. */
+  idempotent_replay: boolean;
+  /**
+   * The apply run by THIS call (only when the year had already ended and the
+   * request was confirmed). null does NOT mean "opens later": a replay after
+   * the renewal was applied is status `applied` with apply null. Read
+   * `status` first (see confirmOutcome).
+   */
+  apply: RenewalApplyOutcome | null;
+}
+
+/** The payment reference doubles as the Idempotency-Key; the server takes 1-128 chars. */
+export const PAYMENT_REFERENCE_MAX = 128;
+
+export async function getCollegeRenewal(collegeId: string): Promise<CollegeRenewal> {
+  try {
+    const { data } = await httpClient.get<CollegeRenewal>(
+      `${BASE}/${encodeURIComponent(collegeId)}/renewal`);
+    return data;
+  } catch (err) {
+    throw toError(err);
+  }
+}
+
+/**
+ * Record that the college paid for its renewal.
+ *
+ * THE PAYMENT REFERENCE IS THE IDEMPOTENCY KEY. The admin types what the bank
+ * shows (a UTR, a UPI reference), so pressing Confirm twice, or retrying after
+ * a timeout, replays the first result instead of recording a second payment;
+ * a different reference on an already confirmed request is refused (409).
+ * `expectedVersion` is the request version on screen, so a college resubmit
+ * in between is refused rather than confirmed unseen.
+ */
+export async function confirmCollegeRenewal(
+  collegeId: string, expectedVersion: number, paymentReference: string,
+): Promise<ConfirmRenewalResult> {
+  const key = paymentReference.trim();
+  if (!key || key.length > PAYMENT_REFERENCE_MAX) {
+    throw new AdminInstitutionError(
+      0, 'INVALID_REQUEST', 'Enter the payment reference (1 to 128 characters).');
+  }
+  try {
+    const { data } = await httpClient.post<ConfirmRenewalResult>(
+      `${BASE}/${encodeURIComponent(collegeId)}/renewal/confirm`,
+      { expected_version: expectedVersion },
+      { headers: { 'Idempotency-Key': key } },
+    );
+    return data;
+  } catch (err) {
+    throw toError(err);
+  }
+}
+
+export interface PrincipalEmailResult {
+  id: string;
+  principal_email: string | null;
+  changed: boolean;
+}
+
+/** Set (or clear, with null) the principal's email copied on renewal mails. */
+export async function setCollegePrincipalEmail(
+  collegeId: string, principalEmail: string | null,
+): Promise<PrincipalEmailResult> {
+  try {
+    const { data } = await httpClient.put<PrincipalEmailResult>(
+      `${BASE}/${encodeURIComponent(collegeId)}/principal-email`,
+      { principal_email: principalEmail });
+    return data;
   } catch (err) {
     throw toError(err);
   }

@@ -19,6 +19,8 @@
  *   POST /institution/faculty-assignments          assignStudentsToFaculty
  *   POST /institution/progress                     recordProgress
  *   GET  /institution/students/{id}/progress       listStudentProgress
+ *   GET  /institution/renewal                      getRenewal
+ *   PUT  /institution/renewal                      submitRenewal
  *
  * TOKEN RULE (the thing that is easy to get wrong): every route except
  * `listMemberships` and `createInstitutionSession` runs on the INSTITUTION
@@ -82,6 +84,9 @@ import type {
   InstitutionContext,
   IssuedInvite,
   ClaimResult,
+  RenewalOverview,
+  SubmitRenewalRequest,
+  SubmitRenewalResult,
 } from '@/types/institution';
 
 const BASE = '/institution';
@@ -235,18 +240,14 @@ interface ErrorEnvelope {
   detail?: string | Array<{ loc?: Array<string | number>; msg?: string }>;
 }
 
-const KNOWN_REASONS: readonly InstitutionErrorReason[] = [
-  'FORBIDDEN',
-  'COLLEGE_PAUSED',
-  'SUBSCRIPTION_EXPIRED',
-  'TRIAL_ENDED',
-  'FEATURE_NOT_ENTITLED',
-  'NO_SEATS_LEFT',
-  'INVALID_REQUEST',
-  'NOT_FOUND',
-  'CONFLICT',
-  'INVALID_TOKEN',
-];
+/**
+ * Every reason the server may name. Derived from the copy table so a reason
+ * added there is recognised here too (and one added here cannot lack copy);
+ * the two transport classifications are the client's own, never the server's.
+ */
+const KNOWN_REASONS: readonly InstitutionErrorReason[] = (
+  Object.keys(ERROR_MESSAGES) as InstitutionErrorReason[]
+).filter((r) => r !== 'NETWORK' && r !== 'UNKNOWN');
 
 function reasonFromDetails(details: Record<string, unknown> | undefined): InstitutionErrorReason | null {
   const raw = details?.reason;
@@ -1157,6 +1158,53 @@ export async function listStudentProgress(studentId: string): Promise<ProgressRe
   }
 }
 
+// ── seat renewal (CPO) ───────────────────────────────────────
+/**
+ * GET /institution/renewal
+ *
+ * The renewal page: whether renewal is open, the enrolled students with the
+ * suggested ticks, the price, the payment details and the current request.
+ * ALLOWED ON A READ-ONLY COLLEGE: renewing is how a lapsed college gets out
+ * of read-only, so the server skips its writable gate for this route and the
+ * screen must not put it behind the read-only guard either.
+ */
+export async function getRenewal(): Promise<RenewalOverview> {
+  try {
+    const response = await httpClient.get<RenewalOverview>(
+      `${BASE}/renewal`,
+      withInstitutionAuth(),
+    );
+    return response.data;
+  } catch (err) {
+    return fail(err);
+  }
+}
+
+/**
+ * PUT /institution/renewal
+ *
+ * Submit or resubmit (replaces the request until CareerBOT confirms the
+ * payment). `expected_version` is the version the screen loaded, 0 for the
+ * first submit; a mismatch is RENEWAL_VERSION_CONFLICT and the screen reloads.
+ * Only these three fields: the server forbids extras.
+ */
+export async function submitRenewal(body: SubmitRenewalRequest): Promise<SubmitRenewalResult> {
+  try {
+    const response = await httpClient.put<SubmitRenewalResult>(
+      `${BASE}/renewal`,
+      {
+        leavers: body.leavers.map((l) => ({ student_id: l.student_id, status: l.status })),
+        extra_seats: body.extra_seats,
+        expected_version: body.expected_version,
+      },
+      withInstitutionAuth(),
+    );
+    return response.data;
+  } catch (err) {
+    return fail(err);
+  }
+}
+
 const institutionApi = {
   listMemberships,
   createInstitutionSession,
@@ -1179,6 +1227,8 @@ const institutionApi = {
   assignStudentsToFaculty,
   recordProgress,
   listStudentProgress,
+  getRenewal,
+  submitRenewal,
 };
 
 export default institutionApi;

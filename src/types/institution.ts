@@ -662,3 +662,111 @@ export interface ProgressRecord {
   created_at?: string;
   updated_at?: string;
 }
+
+// ── seat renewal (S3-C3b) ─────────────────────────────────────
+/** What an unticked student becomes once the renewal is applied. "Left" on
+ *  screen; `withdrawn` on the wire, the same status the roster uses. */
+export type RenewalLeaverStatus = 'graduated' | 'withdrawn';
+
+/** Why renewal is not offered at all. `null` when it is available. */
+export type RenewalUnavailableReason = 'NOT_ON_SEATS' | 'PERIOD_UNREADABLE';
+
+/** submitted -> confirmed -> statuses_applied -> applied. `superseded` is
+ *  TERMINAL: another payment already opened the seat year, so this request
+ *  is closed and cannot be resubmitted. */
+export type RenewalRequestStatus =
+  | 'submitted'
+  | 'confirmed'
+  | 'statuses_applied'
+  | 'applied'
+  | 'superseded';
+
+/** Why a request was superseded (the only value today). */
+export type RenewalSupersededReason = 'year_opened_by_other_payment';
+
+export interface RenewalLeaver {
+  student_id: string;
+  status: RenewalLeaverStatus;
+}
+
+/** One enrolled student on the renewal list. Sent only while the window is open. */
+export interface RenewalStudent {
+  id: string;
+  full_name: string;
+  admission_number: string | null;
+  department_id: string | null;
+  department_name: string | null;
+  batch_year: number | null;
+  /** `leaving` = their batch passes out this year: shown unticked. */
+  suggested: 'continue' | 'leaving';
+  suggested_status: 'graduated' | null;
+  note: 'batch_year_missing' | 'batch_year_past' | null;
+}
+
+/** Bank and UPI details for paying. `configured: false` = not filled in yet. */
+export interface RenewalPaymentDetails {
+  account_name: string | null;
+  account_number: string | null;
+  ifsc: string | null;
+  bank_branch: string | null;
+  upi_id: string | null;
+  configured: boolean;
+}
+
+/** The college's renewal request as the CPO sees it (and the base of the
+ *  admin's fuller copy). Amounts are paise, excluding GST. */
+export interface RenewalRequestView {
+  id: string;
+  for_period_end: string;
+  status: RenewalRequestStatus;
+  version: number;
+  leavers: RenewalLeaver[];
+  extra_seats: number;
+  continuing_count: number;
+  seats_total: number;
+  /** Snapshot at submit (the price paid, once confirmed). Always set. */
+  price_per_seat_paise: number;
+  amount_paise: number;
+  gst_percent: number;
+  submitted_at: string | null;
+  confirmed_at: string | null;
+  continuing_at_confirm: number | null;
+  applied_at: string | null;
+  new_period_end: string | null;
+  seats_shortfall: number | null;
+  /** Always sent; non-null only when status is `superseded`. */
+  superseded_reason: RenewalSupersededReason | null;
+}
+
+/** GET /institution/renewal (CPO only; works on a read-only college). */
+export interface RenewalOverview {
+  institution_id: string;
+  available: boolean;
+  reason: RenewalUnavailableReason | null;
+  window_open: boolean;
+  for_period_end: string | null;
+  opens_on: string | null;
+  period_ended: boolean;
+  new_period_end: string | null;
+  skipped_years: number;
+  /** null until CareerBOT sets the college's price. */
+  price_per_seat_paise: number | null;
+  /** RENEWAL_GST_PERCENT, read now (18 when unset). */
+  gst_percent: number;
+  payment: RenewalPaymentDetails;
+  students: RenewalStudent[];
+  students_total: number;
+  students_truncated: boolean;
+  request: RenewalRequestView | null;
+}
+
+/** PUT /institution/renewal. `expected_version` is 0 for the first submit. */
+export interface SubmitRenewalRequest {
+  leavers: RenewalLeaver[];
+  extra_seats: number;
+  expected_version: number;
+}
+
+export interface SubmitRenewalResult extends RenewalRequestView {
+  changed: boolean;
+}

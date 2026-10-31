@@ -12,6 +12,9 @@ import type {
   ActivityType,
   InstitutionRole,
   ProgressStatus,
+  RenewalLeaverStatus,
+  RenewalRequestStatus,
+  RenewalUnavailableReason,
   StudentStatus,
 } from '@/types/institution';
 
@@ -32,6 +35,13 @@ export type InstitutionErrorReason =
   | 'NOT_FOUND'
   | 'CONFLICT'
   | 'INVALID_TOKEN'
+  // Seat renewal (PUT /institution/renewal).
+  | 'RENEWAL_VERSION_CONFLICT'
+  | 'RENEWAL_ALREADY_CONFIRMED'
+  | 'RENEWAL_WINDOW_CLOSED'
+  | 'RENEWAL_NOT_AVAILABLE'
+  | 'RENEWAL_PRICE_NOT_SET'
+  | 'RENEWAL_LEAVER_INVALID'
   | 'NETWORK'
   | 'UNKNOWN';
 
@@ -64,6 +74,18 @@ export const ERROR_MESSAGES: Record<InstitutionErrorReason, string> = {
   // The COLLEGE session, not the login: the user is still signed in. Saying
   // "sign in again" sent people through logout/login that could not fix it.
   INVALID_TOKEN: 'Your college session ended. Select your college again to continue.',
+  // The renewal page reloads on the first three, so each says what the
+  // person now sees and what to do with it.
+  RENEWAL_VERSION_CONFLICT:
+    'Your renewal was changed somewhere else, perhaps in another tab. Your latest request is loaded below. Check it and submit again.',
+  RENEWAL_ALREADY_CONFIRMED:
+    'CareerBOT has already confirmed the payment for this renewal, so it can no longer be changed.',
+  RENEWAL_WINDOW_CLOSED: 'Renewal is not open right now, so this could not be sent.',
+  RENEWAL_NOT_AVAILABLE: 'Seat renewal is not available for your college.',
+  RENEWAL_PRICE_NOT_SET:
+    'The price per seat for your college has not been set yet. Contact CareerBOT and try again once it is set.',
+  RENEWAL_LEAVER_INVALID:
+    'One of the students you marked as leaving is no longer enrolled. The latest list is loaded below. Check it and submit again.',
   NETWORK: 'Could not reach the server. Check your connection and try again.',
   UNKNOWN: 'Something went wrong. Try again in a moment.',
 };
@@ -235,4 +257,90 @@ export const CLAIM_STATUS_LABELS: Record<string, string> = {
 export function claimStatusLabel(value: string | null | undefined): string {
   if (!value) return CLAIM_STATUS_LABELS.rostered;
   return CLAIM_STATUS_LABELS[value] ?? humanise(value);
+}
+
+// ── seat renewal ──────────────────────────────────────────────
+/** The two choices for an unticked student. "Left" reads better to a
+ *  placement officer than the roster's "Withdrawn"; same status underneath. */
+export const RENEWAL_LEAVER_LABELS: Record<RenewalLeaverStatus, string> = {
+  graduated: 'Graduated',
+  withdrawn: 'Left',
+};
+
+/** Why the renewal page has nothing to offer. Keyed on `reason`, never on text. */
+export const RENEWAL_UNAVAILABLE_MESSAGES: Record<RenewalUnavailableReason, string> = {
+  NOT_ON_SEATS:
+    'Your college does not pay per seat, so there is nothing to renew here. Your CareerBOT account manager looks after your subscription.',
+  PERIOD_UNREADABLE:
+    'Your seat year could not be read, so renewal cannot open. Contact CareerBOT so they can fix it.',
+};
+
+export const RENEWAL_UNAVAILABLE_FALLBACK = 'Seat renewal is not available for your college right now.';
+
+export function renewalUnavailableMessage(reason: string | null | undefined): string {
+  return (reason && (RENEWAL_UNAVAILABLE_MESSAGES as Record<string, string>)[reason])
+    || RENEWAL_UNAVAILABLE_FALLBACK;
+}
+
+/** Heading of the request status panel. Dates are filled in by the page. */
+export const RENEWAL_STATUS_TITLES: Record<RenewalRequestStatus, string> = {
+  submitted: 'Submitted — waiting for payment confirmation',
+  confirmed: 'Confirmed — your new seat year opens on {date}',
+  statuses_applied: 'Confirmed — your new seat year is being set up',
+  applied: 'Applied — renewed until {date}',
+  superseded: 'Your seat year was already renewed by another payment — no action needed.',
+};
+
+export const RENEWAL_STATUS_BODIES: Record<RenewalRequestStatus, string> = {
+  submitted:
+    'Pay using the details below. You can still change the list and resubmit until CareerBOT confirms your payment.',
+  confirmed:
+    'Your payment is recorded. Nothing changes for your students until the current seat year ends.',
+  statuses_applied: 'This usually takes a few minutes. Nothing for you to do.',
+  applied: 'Your seats for the new year are ready.',
+  superseded: 'Contact CareerBOT if this looks wrong.',
+};
+
+export function renewalShortfallMessage(seats: number): string {
+  return `${seats} more ${seats === 1 ? 'seat' : 'seats'} needed; contact CareerBOT.`;
+}
+
+export const RENEWAL_PAYMENT_NOT_CONFIGURED = 'Bank details will be shared by CareerBOT.';
+
+/** What the admin console says when Confirm payment is refused. */
+export const RENEWAL_CONFIRM_MESSAGES: Record<string, string> = {
+  RENEWAL_ALREADY_CONFIRMED:
+    'This renewal is already confirmed with a different payment reference. Reload to see it.',
+  RENEWAL_VERSION_CONFLICT:
+    'The college changed its request after you opened this page. Reload, check the new numbers, and confirm again.',
+  RENEWAL_PAYMENT_REFERENCE_USED:
+    'This payment reference has already confirmed another renewal. Check the reference (one bank payment pays for one renewal) and try again.',
+  RENEWAL_PRICE_CHANGED:
+    'The price per seat changed after the college submitted. Ask the college to resubmit so the amount matches, then confirm.',
+  RENEWAL_SEATS_SHORT:
+    'The college now has more continuing students than seats in this request. Ask them to resubmit with more seats, then confirm.',
+  RENEWAL_NOT_FOUND: 'There is no renewal request to confirm. Reload the page.',
+  INVALID_REQUEST: 'Check the payment reference (1 to 128 characters) and try again.',
+  FORBIDDEN: 'You need billing permission to confirm payments.',
+};
+
+export const RENEWAL_CONFIRM_FALLBACK = 'Could not confirm the payment. Try again in a moment.';
+
+export function renewalConfirmMessage(reason: string, status?: number): string {
+  if (RENEWAL_CONFIRM_MESSAGES[reason]) return RENEWAL_CONFIRM_MESSAGES[reason];
+  if (status === 401 || status === 403) return RENEWAL_CONFIRM_MESSAGES.FORBIDDEN;
+  return RENEWAL_CONFIRM_FALLBACK;
+}
+
+/** Principal email save failures (admin console). */
+export const PRINCIPAL_EMAIL_MESSAGES: Record<string, string> = {
+  INVALID_REQUEST: 'Enter a valid email address, or leave it blank to remove it.',
+  FORBIDDEN: 'You do not have permission to change this college.',
+};
+
+export function principalEmailMessage(reason: string, status?: number): string {
+  if (PRINCIPAL_EMAIL_MESSAGES[reason]) return PRINCIPAL_EMAIL_MESSAGES[reason];
+  if (status === 422 || status === 400) return PRINCIPAL_EMAIL_MESSAGES.INVALID_REQUEST;
+  if (status === 401 || status === 403) return PRINCIPAL_EMAIL_MESSAGES.FORBIDDEN;
+  return 'Could not save the principal email. Try again in a moment.';
 }

@@ -21,6 +21,8 @@ import {
 import { useAdminAccess } from '../../../_hooks/useAdminAccess';
 import { LockedPageOverlay } from '../../../_components/LockedPageOverlay';
 import { FeatureToggles } from '../_components/FeatureToggles';
+import { PrincipalEmailField } from '../_components/PrincipalEmailField';
+import { SeatRenewalCard } from '../_components/SeatRenewalCard';
 import { TierBadge } from '../_components/TierBadge';
 
 /** A trial end date is only meaningful as a date. */
@@ -689,6 +691,19 @@ export default function CollegeDetailPage() {
               disabled={college.disabled_features}
               onSaved={(next) =>
                 setCollege((c) => (c ? { ...c, disabled_features: next } : c))}
+            />
+          </div>
+
+          <div className="mb-6">
+            <SeatRenewalCard collegeId={college.id} />
+          </div>
+
+          <div className="mb-6">
+            <PrincipalEmailField
+              collegeId={college.id}
+              value={college.principal_email}
+              onSaved={(next) =>
+                setCollege((c) => (c ? { ...c, principal_email: next } : c))}
             />
           </div>
 

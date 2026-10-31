@@ -46,6 +46,12 @@ vi.mock('@/api/institutionApi', () => ({
 import FacultyAssignmentsPage from '@/app/institution/assignments/page';
 import { ROSTER_WARNING_SIZE } from '@/lib/facultyAssignment';
 
+// The full assignments page renders in each test; on a loaded CI runner the
+// default 5 s timeout has been hit repeatedly (#356, #360, #357) by tests that
+// pass alone. Same approach as the repo's other slow page suites
+// (TemplatesTab, ATS, CodingTestHub).
+vi.setConfig({ testTimeout: 30_000 });
+
 function state<T>(data: T) {
   return { data, isLoading: false, error: null, refetch: vi.fn() };
 }

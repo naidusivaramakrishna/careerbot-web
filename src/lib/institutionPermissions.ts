@@ -21,15 +21,18 @@ export type InstitutionCapability =
   | 'assign_faculty'
   | 'read_students'
   | 'write_progress'
-  | 'read_self';
+  | 'read_self'
+  | 'renew_seats';         // the yearly seat renewal request: CPO only
 
 const ROLE_CAPABILITIES: Record<InstitutionRole, readonly InstitutionCapability[]> = {
   // policy.py CPO: ONBOARD_HOD, ONBOARD_FACULTY (T23: optional, the HOD is
   // the usual path), ONBOARD_STUDENT, EDIT_STUDENT, READ_STUDENTS. Student
   // intake, invite codes and corrections are the CPO's alone (T5/T8, owner
   // 2026-10-28: the officer holds the paid list).
+  // RENEW_SEATS (S3-C3b): the officer holds the paid list, so the officer
+  // renews it. The server lets this one through on a read-only college.
   cpo: ['manage_org', 'onboard_hod', 'onboard_faculty', 'onboard_student', 'edit_student',
-    'add_people', 'assign_faculty', 'read_students'],
+    'add_people', 'assign_faculty', 'read_students', 'renew_seats'],
   // policy.py HOD: ONBOARD_FACULTY, READ_STUDENTS. No longer ONBOARD_STUDENT
   // (T8); "Add people" still opens for them, for faculty only.
   hod: ['manage_org', 'onboard_faculty', 'add_people', 'assign_faculty', 'read_students'],
