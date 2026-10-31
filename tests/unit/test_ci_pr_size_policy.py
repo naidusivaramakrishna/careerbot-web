@@ -36,8 +36,14 @@ def _triggers(wf):
     return [on] if isinstance(on, str) else list(on)
 
 
+# Workflows that read PR metadata only (no checkout, no PR code, read-only
+# token) need no size gate: it protects the runners from heavy work, and
+# waiting for it would only queue them twice. The list is pinned, and what an
+# exempt workflow may contain is pinned in test_ci_pr_base_guard_policy.py.
+PR_SIZE_EXEMPT = {"pr-base-guard.yml"}
+
 PR_WORKFLOWS = sorted(name for name, wf in _workflows().items()
-                      if "pull_request" in _triggers(wf))
+                      if "pull_request" in _triggers(wf) and name not in PR_SIZE_EXEMPT)
 
 
 def schedule_event():
