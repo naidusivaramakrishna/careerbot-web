@@ -5,6 +5,7 @@ import { enhanceResume } from "./enhancerApi";
 import { getResume } from "./parserApi";
 import { apiErrorCode, TARGET_ROLE_REQUIRED } from "@/utils/apiErrorCode";
 import { cleanTargetRole, resolveTargetRole } from "@/utils/targetRole";
+import { PROJECTION_KEYS } from "@/utils/aiScanResponse";
 
 /**
  * No role anywhere on the resume: the caller asks the user for one (the API requires it, as careerbot-ai does).
@@ -90,6 +91,44 @@ export function readAtsAnalysis(key: string): string | null {
     } catch { /* storage unavailable -- try the next one */ }
   }
   return null;
+}
+
+/** The mode every ATS scan is made in, and the mark a stored scan carries so an older one is not reused as this one. */
+const SCAN_MODE = "manual" as const;
+
+/**
+ * The server's projection of the score (current score, points possible ...) and its estimate of the score after the
+ * fixes, as the scan payload stores them, so the report shows that number instead of guessing one from the points.
+ * The estimate is kept only when it makes sense (between the current score and 100), under the one name the report
+ * reads; a raw value that does not make sense is left out.
+ */
+function storedScoreProjection(
+  enhanceResult: Record<string, unknown>,
+  atsDisplay: Record<string, unknown>,
+  atsBreakdown: Record<string, unknown>,
+  finalScore: number,
+): Record<string, unknown> {
+  const projection = Object.fromEntries(
+    PROJECTION_KEYS
+      .filter((key) => key !== "estimated_score_after_fixes" && Object.prototype.hasOwnProperty.call(enhanceResult, key))
+      .map((key) => [key, enhanceResult[key]])
+  );
+  const estimatedScore = [
+    enhanceResult.estimated_score_after_fixes,
+    enhanceResult.estimated_after_fixes,
+    enhanceResult.projected_score,
+    enhanceResult.potential_score,
+    enhanceResult.score_after_fixes,
+    enhanceResult.post_fix_score,
+    atsDisplay.estimated_score_after_fixes,
+    atsDisplay.estimated_after_fixes,
+    atsDisplay.projected_score,
+    atsBreakdown.estimated_score_after_fixes,
+  ]
+    // Number(null) and Number("") are 0: an absent estimate must not pass as one when the score is 0.
+    .map(value => (typeof value === "number" || (typeof value === "string" && value.trim() !== "") ? Number(value) : NaN))
+    .find(value => Number.isFinite(value) && value >= finalScore && value <= 100);
+  return estimatedScore !== undefined ? { ...projection, estimated_score_after_fixes: estimatedScore } : projection;
 }
 
 function hasScoreProjectionContract(value: unknown): boolean {
@@ -286,6 +325,10 @@ export const processResumeComplete = async (file: File, options: ScanOptions = {
       const madeForWantedRole = (payload: { target_role?: unknown }) =>
         !wantedRole || cleanTargetRole(payload.target_role)?.toLowerCase() === wantedRole;
 
+      // A scan stored before scans were made in manual mode (no `scan_mode`) was made in auto mode: it has fixes applied
+      // to the resume that this scan would not apply. Scan again (the server's cache makes that free) instead of reusing it.
+      const madeInScanMode = (payload: { scan_mode?: unknown }) => payload.scan_mode === SCAN_MODE;
+
       const reuseStored = <T extends object>(payload: T) => {
         const reused = { ...payload, scanned_at: new Date().toISOString() };
         storeAtsAnalysis(localKey, reused);
@@ -298,9 +341,9 @@ export const processResumeComplete = async (file: File, options: ScanOptions = {
       if (cached) {
         try {
           const cachedPayload = JSON.parse(cached);
-          // Old local payloads do not contain the backend projection contract.
-          // Force one fresh enhancement after the backend rollout.
-          if (hasScoreProjectionContract(cachedPayload) && madeForWantedRole(cachedPayload)) return reuseStored(cachedPayload);
+          // Old local payloads do not contain the backend projection contract, and older ones still were made in
+          // auto mode. Force one fresh enhancement for those.
+          if (hasScoreProjectionContract(cachedPayload) && madeInScanMode(cachedPayload) && madeForWantedRole(cachedPayload)) return reuseStored(cachedPayload);
         } catch { /* corrupted — fall through */ }
       }
 
@@ -310,7 +353,7 @@ export const processResumeComplete = async (file: File, options: ScanOptions = {
       if (legacy) {
         try {
           const legacyPayload = JSON.parse(legacy);
-          if (legacyPayload.resume_id === resumeId && hasScoreProjectionContract(legacyPayload) && madeForWantedRole(legacyPayload)) return reuseStored(legacyPayload);
+          if (legacyPayload.resume_id === resumeId && hasScoreProjectionContract(legacyPayload) && madeInScanMode(legacyPayload) && madeForWantedRole(legacyPayload)) return reuseStored(legacyPayload);
         } catch { /* fall through to fresh analysis */ }
       }
     }
@@ -323,8 +366,8 @@ export const processResumeComplete = async (file: File, options: ScanOptions = {
     try {
       enhanceResult = await enhanceResume({
         resume_id: resumeId,
-        // The scan applies the automatic fixes itself; the report lists what still needs the user.
-        mode: "auto",
+        // Manual mode: the scan only scores the resume. It applies no fix; the report lists them and the user chooses.
+        mode: SCAN_MODE,
         target_role: role,
       });
     } catch (enhanceErr) {
@@ -355,19 +398,6 @@ export const processResumeComplete = async (file: File, options: ScanOptions = {
     const atsBreakdownRec = atsBreakdown as Record<string, unknown>;
     const atsDisplayRec = (atsDisplay ?? {}) as Record<string, unknown>;
     const enhanceResultRec = enhanceResult as unknown as Record<string, unknown>;
-    const scoreProjection = Object.fromEntries(
-      [
-        "current_score",
-        "estimated_score_after_fixes",
-        "points_possible",
-        "issues_count",
-        "sections_with_issues",
-        "score_status",
-        "score_source",
-      ]
-        .filter((key) => Object.prototype.hasOwnProperty.call(enhanceResultRec, key))
-        .map((key) => [key, enhanceResultRec[key]])
-    );
     const finalScore: number = Number(
       atsDisplay?.score ??
       atsBreakdownRec.FinalScore ??
@@ -379,25 +409,12 @@ export const processResumeComplete = async (file: File, options: ScanOptions = {
       atsBreakdownRec.TotalScore ??
       0
     );
-    const estimatedScore = [
-      enhanceResultRec.estimated_score_after_fixes,
-      enhanceResultRec.estimated_after_fixes,
-      enhanceResultRec.projected_score,
-      enhanceResultRec.potential_score,
-      enhanceResultRec.score_after_fixes,
-      enhanceResultRec.post_fix_score,
-      atsDisplayRec.estimated_score_after_fixes,
-      atsDisplayRec.estimated_after_fixes,
-      atsDisplayRec.projected_score,
-      atsBreakdownRec.estimated_score_after_fixes,
-    ]
-      .map(value => Number(value))
-      .find(value => Number.isFinite(value) && value >= finalScore && value <= 100);
 
     const payload = {
       resume_id: resumeId,
       enhanced_resume_id: enhancedResumeId,
       target_role: role,
+      scan_mode: SCAN_MODE,                     // a stored scan made in another mode (an older one) is not reused as this one
       scanned_at: new Date().toISOString(),     // tells one scan from another (the report asks about earlier fixes once per scan)
       ats_breakdown_id: null,
       parsed_data: parsedData,
@@ -405,8 +422,9 @@ export const processResumeComplete = async (file: File, options: ScanOptions = {
       enhanced_resume: enhancedResume,
       ats_score: atsBreakdown,
       ats_display: atsDisplay || null,
-      // The fixes the scan applied for the user (mode "auto"), so the report can say what changed.
+      // The fixes the scan applied for the user, so the report can say what changed.
       applied_fixes: Array.isArray(enhanceResultRec.applied_fixes) ? enhanceResultRec.applied_fixes : [],
+      ...storedScoreProjection(enhanceResultRec, atsDisplayRec, atsBreakdownRec, finalScore),
       finalWeightedScore: finalScore,
       missingFields: [],
       scanned_pdf: false,
@@ -452,7 +470,7 @@ export const runAtsScan = async (resumeId: string, targetRole?: string): Promise
   // A failed read (session, network) is reported as it is: only a resume that names no role asks for one.
   if (!role) role = resolveTargetRole(await getResume(resumeId));
   if (!role) throw targetRoleRequired();
-  const enhanceResult = await enhanceResume({ resume_id: resumeId, mode: "auto", target_role: role });
+  const enhanceResult = await enhanceResume({ resume_id: resumeId, mode: SCAN_MODE, target_role: role });
   const atsBreakdown = enhanceResult.enhancer_state?.ats_breakdown ?? {};
   const atsDisplay = enhanceResult.ats_display;
   const atsBreakdownRec = atsBreakdown as Record<string, unknown>;
@@ -473,12 +491,19 @@ export const runAtsScan = async (resumeId: string, targetRole?: string): Promise
     resume_id: resumeId,
     enhanced_resume_id: enhanceResult.enhanced_resume_id ?? null,
     target_role: role,
+    scan_mode: SCAN_MODE,
     scanned_at: new Date().toISOString(),
     ats_breakdown_id: null,
     parsed_data: {},
     resume_data: null,
-    // The fixes the scan applied for the user (mode "auto"), so the report can say what changed.
+    // The fixes the scan applied for the user, so the report can say what changed.
     applied_fixes: Array.isArray((enhanceResult as { applied_fixes?: unknown }).applied_fixes) ? (enhanceResult as { applied_fixes: unknown[] }).applied_fixes : [],
+    ...storedScoreProjection(
+      enhanceResult as unknown as Record<string, unknown>,
+      (atsDisplay ?? {}) as Record<string, unknown>,
+      atsBreakdownRec,
+      finalScore,
+    ),
     enhanced_resume: enhanceResult.enhanced_resume || enhanceResult.enhancer_state?.resume || null,
     ats_score: atsBreakdown,
     ats_display: atsDisplay || null,

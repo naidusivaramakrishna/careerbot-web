@@ -38,7 +38,8 @@ function editorFix(fix: Rec, section: string): Rec {
   return out;
 }
 
-const PROJECTION_KEYS = [
+/** The server's own projection of the score (top-level fields of a scan response). */
+export const PROJECTION_KEYS = [
   "current_score", "estimated_score_after_fixes", "points_possible", "issues_count",
   "sections_with_issues", "score_status", "score_source",
 ] as const;

@@ -29,21 +29,69 @@ describe("runAtsScan (dashboard ATS step) finds the role on the stored resume", 
     mocks.getResume.mockResolvedValue(storedDoc({ contact: { name: "Asha" }, headline: "Software Developer" }));
 
     await expect(runAtsScan("r-1")).resolves.toBe(72);
-    expect(mocks.enhanceResume).toHaveBeenCalledWith({ resume_id: "r-1", mode: "auto", target_role: "Software Developer" });
+    expect(mocks.enhanceResume).toHaveBeenCalledWith({ resume_id: "r-1", mode: "manual", target_role: "Software Developer" });
   });
 
   it("scores for the latest job kept in the v1 parser's llm_data wrapper", async () => {
     mocks.getResume.mockResolvedValue(storedDoc({ contact: { name: "Asha" }, llm_data: { experience: [{ title: "Data Engineer" }] } }));
 
     await expect(runAtsScan("r-1")).resolves.toBe(72);
-    expect(mocks.enhanceResume).toHaveBeenCalledWith({ resume_id: "r-1", mode: "auto", target_role: "Data Engineer" });
+    expect(mocks.enhanceResume).toHaveBeenCalledWith({ resume_id: "r-1", mode: "manual", target_role: "Data Engineer" });
   });
 
   it("uses a role the caller passes without reading the resume", async () => {
     await runAtsScan("r-1", "  Data Analyst ");
 
     expect(mocks.getResume).not.toHaveBeenCalled();
-    expect(mocks.enhanceResume).toHaveBeenCalledWith({ resume_id: "r-1", mode: "auto", target_role: "Data Analyst" });
+    expect(mocks.enhanceResume).toHaveBeenCalledWith({ resume_id: "r-1", mode: "manual", target_role: "Data Analyst" });
+  });
+
+  it("keeps the server's estimate of the score after the fixes, and its projection, in the stored scan", async () => {
+    mocks.getResume.mockResolvedValue(storedDoc({ headline: "Software Developer" }));
+    mocks.enhanceResume.mockResolvedValue({
+      success: true, enhanced_resume_id: "enh-1", ats_display: { score: 72, sections: [] }, enhancer_state: { resume: {} },
+      estimated_score_after_fixes: 90, current_score: 72, points_possible: 28, score_status: "ok",
+    });
+
+    await runAtsScan("r-1");
+
+    for (const key of ["atsAnalysis_r-1", "atsAnalysisData"]) {
+      expect(JSON.parse(localStorage.getItem(key)!)).toMatchObject({
+        estimated_score_after_fixes: 90, current_score: 72, points_possible: 28, score_status: "ok",
+      });
+    }
+  });
+
+  it("does not store an absent estimate (null or empty) as 0 when the score is 0", async () => {
+    mocks.getResume.mockResolvedValue(storedDoc({ headline: "Software Developer" }));
+    for (const estimate of [null, "", undefined]) {
+      mocks.enhanceResume.mockResolvedValue({
+        success: true, enhanced_resume_id: "enh-1", ats_display: { score: 0, sections: [] }, enhancer_state: { resume: {} },
+        estimated_score_after_fixes: estimate,
+      });
+      await runAtsScan("r-1");
+      expect(JSON.parse(localStorage.getItem("atsAnalysisData")!)).not.toHaveProperty("estimated_score_after_fixes");
+    }
+  });
+
+  it("marks the stored scan as made in manual mode", async () => {
+    mocks.getResume.mockResolvedValue(storedDoc({ headline: "Software Developer" }));
+
+    await runAtsScan("r-1");
+
+    for (const key of ["atsAnalysis_r-1", "atsAnalysisData"]) expect(JSON.parse(localStorage.getItem(key)!).scan_mode).toBe("manual");
+  });
+
+  it("stores no estimate that is below the score or above 100", async () => {
+    mocks.getResume.mockResolvedValue(storedDoc({ headline: "Software Developer" }));
+    for (const estimate of [40, 140]) {
+      mocks.enhanceResume.mockResolvedValue({
+        success: true, enhanced_resume_id: "enh-1", ats_display: { score: 72, sections: [] }, enhancer_state: { resume: {} },
+        estimated_score_after_fixes: estimate,
+      });
+      await runAtsScan("r-1");
+      expect(JSON.parse(localStorage.getItem("atsAnalysisData")!)).not.toHaveProperty("estimated_score_after_fixes");
+    }
   });
 
   it("keeps the fixes the scan applied in the stored scan, so the report can list them", async () => {

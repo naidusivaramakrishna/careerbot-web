@@ -15,6 +15,7 @@ import { countUserAppliedFixes } from "@/utils/appliedFixes";
 import { cleanTargetRole, resolveTargetRole } from "@/utils/targetRole";
 import ATSScanReport from "../_components/ATSScanReport";
 import { readAtsAnalysis } from "@/api/resumeatsapi";
+import { PROJECTION_KEYS } from "@/utils/aiScanResponse";
 import type { EnhancedResumeHistoryItem } from "@/types/api.types";
 
 function isObject(value: unknown): value is Record<string, unknown> {
@@ -25,7 +26,16 @@ function isObject(value: unknown): value is Record<string, unknown> {
  * The score and suggestions the server holds NOW for a saved record. After the user fixes things in
  * the enhancer and comes back, the stored scan is out of date; the record carries the current one.
  */
-function latestScan(record: EnhancedResumeHistoryItem | null): Record<string, unknown> {
+const finiteNumber = (value: unknown): number | undefined => (typeof value === "number" && Number.isFinite(value) ? value : undefined);
+
+/** A report without the server's projection of the score: it belongs to one scan, so a newer scan must not inherit it. */
+function withoutProjection(report: Record<string, unknown>): Record<string, unknown> {
+  const rest = { ...report };
+  for (const key of PROJECTION_KEYS) delete rest[key];
+  return rest;
+}
+
+function latestScan(record: EnhancedResumeHistoryItem | null, scanned: Record<string, unknown>): Record<string, unknown> {
   if (!record) return {};
   const rec = record as unknown as Record<string, unknown>;
   const state = isObject(rec.enhancer_state) ? rec.enhancer_state : undefined;
@@ -36,6 +46,18 @@ function latestScan(record: EnhancedResumeHistoryItem | null): Record<string, un
     out.finalWeightedScore = display.score;
   }
   if (isObject(rec.ats_score)) out.ats_score = rec.ats_score;
+  // The server's projection (estimate of the score after the fixes ...) belongs to one score. When the record has a
+  // projection of its own, or a score other than the scan's (the user fixed things), the projection of the scan must not
+  // stay: take the record's own, or none, and the report works the estimate out from the fixes that are left. A record
+  // with the same score and no projection of its own (an older record) leaves the scan's estimate alone.
+  const recordScore = finiteNumber(isObject(display) ? display.score : undefined)
+    ?? (isObject(rec.ats_score) ? finiteNumber(rec.ats_score.final_score ?? rec.ats_score.FinalScore) : undefined);
+  const scanScore = finiteNumber(scanned.finalWeightedScore)
+    ?? (isObject(scanned.ats_display) ? finiteNumber(scanned.ats_display.score) : undefined);
+  const ownProjection = PROJECTION_KEYS.some((key) => rec[key] !== undefined || state?.[key] !== undefined);
+  if (ownProjection || (recordScore !== undefined && scanScore !== undefined && recordScore !== scanScore)) {
+    for (const key of PROJECTION_KEYS) out[key] = rec[key] ?? state?.[key];
+  }
   // What the scan applied for the user, as the saved record has it now (an Undo in the enhancer removes one).
   // A saved record with no list holds none (an Undo removed it): the scan-time list must not stay.
   out.applied_fixes = Array.isArray(rec.applied_fixes) ? rec.applied_fixes : [];
@@ -208,13 +230,13 @@ function ATSLoginReport() {
       // saved record), so the fix count must be read on this path too.
       setPriorFixCount(priorFixesAsked(enhancedResumeId, d) ? 0 : savedFixCount);
       // Show what the server holds now, not what was stored when the scan ran.
-      const updated = { ...d, ...latestScan(savedRecord), enhanced_resume_id: enhancedResumeId, enhanced_resume: sourceData };
+      const updated = { ...d, ...latestScan(savedRecord, d), enhanced_resume_id: enhancedResumeId, enhanced_resume: sourceData };
       return { enhancedResumeId, report: updated };
     }
 
     const result = await enhanceResume({
       resume_id: resumeId,
-      mode: "auto",
+      mode: "manual",
       target_role: reportRole(d),
       ...(typeof d.ats_breakdown_id === "string" ? { ats_breakdown: d.ats_breakdown_id } : {}),
     });
@@ -225,7 +247,7 @@ function ATSLoginReport() {
     cacheBuilderResume(result.enhanced_resume_id, sourceData);
     rememberEnhancedResumeId(result.enhanced_resume_id);
     setPriorFixCount(await countAppliedFixes(response, result.enhanced_resume_id));
-    const updated = { ...d, ...response, target_role: response.target_role ?? d.target_role, enhanced_resume_id: result.enhanced_resume_id, enhanced_resume: sourceData };
+    const updated = { ...withoutProjection(d), ...response, target_role: response.target_role ?? d.target_role, enhanced_resume_id: result.enhanced_resume_id, enhanced_resume: sourceData };
     return { enhancedResumeId: result.enhanced_resume_id, report: updated };
   };
 
@@ -247,7 +269,7 @@ function ATSLoginReport() {
       const result = await enhanceResume({
         resume_id: resumeId,
         force_refresh: true,
-        mode: "auto",
+        mode: "manual",
         target_role: reportRole(d),
         // Same breakdown the first scan was tied to.
         ...(typeof d.ats_breakdown_id === "string" ? { ats_breakdown: d.ats_breakdown_id } : {}),
@@ -274,7 +296,7 @@ function ATSLoginReport() {
         clearStoredFixedSuggestions(id ?? undefined);
         clearStoredFixedText(id ?? "current");
       }
-      persistReport({ ...d, ...response, target_role: response.target_role ?? d.target_role, enhanced_resume_id: result.enhanced_resume_id, enhanced_resume: sourceData });
+      persistReport({ ...withoutProjection(d), ...response, target_role: response.target_role ?? d.target_role, enhanced_resume_id: result.enhanced_resume_id, enhanced_resume: sourceData });
       markPriorFixesAsked(result.enhanced_resume_id, d);
       setPriorFixCount(0);
       setEnhancedId(result.enhanced_resume_id);

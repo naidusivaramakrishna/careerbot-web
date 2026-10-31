@@ -106,7 +106,7 @@ describe("processResumeComplete error reporting", () => {
   });
 
   it("still returns a cached analysis when localStorage quota is exceeded on the cache hit", async () => {
-    const cachedPayload = { resume_id: "r-1", ats_score: { score_status: "ok" }, finalWeightedScore: 71 };
+    const cachedPayload = { resume_id: "r-1", scan_mode: "manual", ats_score: { score_status: "ok" }, finalWeightedScore: 71 };
     vi.mocked(window.localStorage.getItem).mockImplementation((key: string) =>
       key === "atsAnalysis_r-1" ? JSON.stringify(cachedPayload) : null);
     vi.mocked(window.localStorage.setItem).mockImplementation(() => { throw new DOMException("quota", "QuotaExceededError"); });
