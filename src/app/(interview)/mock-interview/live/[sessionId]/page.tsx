@@ -33,6 +33,8 @@ import {
   Loader2,
   Volume2,
   VolumeX,
+  MicOff,
+  Settings,
   AlertCircle,
   CheckCircle2,
   ChevronRight,
@@ -67,10 +69,9 @@ interface ScoreToast {
 }
 
 function formatSessionDuration(totalSeconds: number) {
-  const hours = Math.floor(totalSeconds / 3600);
-  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const minutes = Math.floor(totalSeconds / 60);
   const seconds = totalSeconds % 60;
-  return [hours, minutes, seconds].map((value) => String(value).padStart(2, "0")).join(":");
+  return [minutes, seconds].map((value) => String(value).padStart(2, "0")).join(":");
 }
 
 interface StoredInterviewerSelection {
@@ -140,36 +141,6 @@ function getInterviewerStatus(phase: InterviewPhase, isSessionClosing = false) {
   if (phase === "processing") return "Reviewing your response";
   if (phase === "coding") return "Live coding round";
   return "Session complete";
-}
-
-function InterviewTimeline({ phase }: { phase: InterviewPhase }) {
-  const steps = [
-    { key: "ai-talking", label: "Question" },
-    { key: "listening", label: "Answer" },
-    { key: "processing", label: "Review" },
-  ] as const;
-  const activeIndex = steps.findIndex((step) => step.key === phase);
-
-  return (
-    <div className="mt-4 grid grid-cols-3 gap-2" aria-label="Interview question flow">
-      {steps.map((step, index) => {
-        const isActive = activeIndex === index;
-        const isDone = activeIndex > index;
-        return (
-          <div key={step.key} className="flex items-center gap-2 rounded-lg border border-gray-100 bg-gray-50 px-2.5 py-2">
-            <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ${
-              isActive || isDone ? "bg-[#2557a7] text-white" : "bg-gray-200 text-gray-500"
-            }`}>
-              {isDone ? <CheckCircle2 size={11} aria-hidden="true" /> : index + 1}
-            </span>
-            <span className={`truncate text-[11px] font-semibold ${isActive ? "text-[#2557a7]" : "text-gray-500"}`}>
-              {step.label}
-            </span>
-          </div>
-        );
-      })}
-    </div>
-  );
 }
 
 function MicLevelMeter({ level }: { level: number }) {
@@ -383,6 +354,8 @@ export default function LiveInterviewSessionPage() {
   const interviewer = useMemo<MockInterviewer>(() => MOCK_INTERVIEWERS[readStoredInterviewerIndex(sessionId) ?? pickInterviewerIndex(sessionId)], [sessionId]);
   const sessionStartedAtRef = useRef(Date.now());
   const [sessionDuration, setSessionDuration] = useState(0);
+  // Total interview limit from the create response; null falls back to a count-up clock.
+  const [timeLimitS, setTimeLimitS] = useState<number | null>(null);
 
   const [phase, setPhase] = useState<InterviewPhase>("connecting");
   const phaseRef = useRef<InterviewPhase>("connecting");
@@ -471,6 +444,7 @@ export default function LiveInterviewSessionPage() {
   const [micRetryKey, setMicRetryKey] = useState(0);
   const [serverError, setServerError] = useState<string | null>(null);
   const [completedReportId, setCompletedReportId] = useState<string | null>(null);
+  const sessionEndedRef = useRef(false);
   const wsRef = useRef<WebSocket | null>(null);
 
   // ─── Avatar (mock-interview-simli-avatar.txt) ───────────────────────────
@@ -680,6 +654,7 @@ export default function LiveInterviewSessionPage() {
   // ─── Camera self-view + fullscreen ─────────────────────────────────────────
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [cameraStream, setCameraStream] = useState<MediaStream | null>(null);
+  const [isVideoMuted, setIsVideoMuted] = useState(false);
   const [cameraError, setCameraError] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
 
@@ -745,6 +720,13 @@ export default function LiveInterviewSessionPage() {
     if (videoRef.current && cameraStream) {
       videoRef.current.srcObject = cameraStream;
     }
+  }, [cameraStream]);
+
+  const toggleVideo = useCallback(() => {
+    setIsVideoMuted((muted) => {
+      cameraStream?.getVideoTracks().forEach((track) => { track.enabled = muted; });
+      return !muted;
+    });
   }, [cameraStream]);
 
   // Track fullscreen and guide recovery if the user exits mid-interview
@@ -1276,6 +1258,9 @@ export default function LiveInterviewSessionPage() {
         setIsSessionClosing(true);
         break;
       case "interview_complete":
+        sessionEndedRef.current = true;
+        setWsConnected(false);
+        setServerError(null);
         disconnectAvatar();
         // The session can end mid-answer (early ending, no answer_capture_complete
         // in between) with a fallback timer still ticking — clear it so it can't
@@ -1294,7 +1279,20 @@ export default function LiveInterviewSessionPage() {
       case "heartbeat":
         break;
       case "error":
-        setServerError(msg.message || "The interview service reported an issue. You can retry or end for a partial report.");
+        {
+          const message = msg.message || "The interview service reported an issue. You can retry or end for a partial report.";
+          const isTerminalSessionMessage = /openai realtime.*(?:not found|already ended|closed)|session.*(?:not found|already ended|closed)|lost connection to the interviewer/i.test(message);
+          if (isTerminalSessionMessage) {
+            sessionEndedRef.current = true;
+            setWsConnected(false);
+            setServerError(null);
+            clearAnswerCaptureTimer();
+            disconnectAvatar();
+            if (phaseRef.current !== "completed") setPhase("completed");
+            break;
+          }
+          if (!sessionEndedRef.current) setServerError(message);
+        }
         break;
       default:
         break;
@@ -1329,6 +1327,11 @@ export default function LiveInterviewSessionPage() {
     };
 
     ws.onclose = (event) => {
+      // A socket we closed ourselves (unmount, or replaced by a newer one) has
+      // already been dropped from wsRef. Its async close event reports code 1005,
+      // which would otherwise reach the redirect below and pull the user back to
+      // /mock-interview/live right after they navigate away (e.g. View My Report).
+      if (wsRef.current !== ws) return;
       setWsConnected(false);
 
       // Clean close — interview ended normally; nothing more to do.
@@ -1398,6 +1401,7 @@ export default function LiveInterviewSessionPage() {
           const data = JSON.parse(raw) as LiveCreateResponse;
           if (data.session_id === sessionId) {
             sessionStorage.removeItem("live_session_data");
+            if (data.time_limit_seconds > 0) setTimeLimitS(data.time_limit_seconds);
             const wsUrl = data.ticket_id && !data.ws_url.includes('ticket=')
               ? `${data.ws_url}${data.ws_url.includes('?') ? '&' : '?'}ticket=${data.ticket_id}`
               : data.ws_url;
@@ -1498,6 +1502,13 @@ export default function LiveInterviewSessionPage() {
         {/* Status bar */}
         <header className="mi-room-header mi-live-room-header flex-wrap">
           <div className="flex items-center gap-3">
+            <div className="hidden items-center gap-2.5 md:flex">
+              <Image src="/assets/icons/Logo.png" alt="CareerBOT" width={30} height={30} className="rounded-full" />
+              <span className="text-base font-bold tracking-tight text-slate-900">Career<span className="text-[#2557a7]">BOT</span></span>
+              <span className="h-6 w-px bg-slate-200" aria-hidden="true" />
+              <span className="text-sm font-medium text-slate-500">AI Mock Interview</span>
+              <ChevronRight size={15} className="text-slate-300" aria-hidden="true" />
+            </div>
             {wsConnected ? (
               <span className="flex items-center gap-1.5 rounded-lg border border-[#2557a7]/15 bg-[#2557a7]/5 px-2.5 py-1 text-xs font-semibold text-[#2557a7]">
                 <Wifi size={12} /> Connected
@@ -1507,17 +1518,17 @@ export default function LiveInterviewSessionPage() {
                 <WifiOff size={12} /> Disconnected
               </span>
             )}
-            <span className="text-xs text-white/55">Session: {sessionId.slice(-8)}</span>
+            <span className="text-xs text-slate-500">Session: {sessionId.slice(-8)}</span>
           </div>
           <div className="flex flex-wrap items-center justify-end gap-2">
             <span
-              className="flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/10 px-2.5 py-1 text-xs font-semibold tabular-nums text-white/85"
-              aria-label={`Session duration ${formatSessionDuration(sessionDuration)}`}
+              className="mi-session-timer flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/10 px-2.5 py-1 text-xs font-semibold tabular-nums text-white/85"
+              aria-label={timeLimitS ? `Time remaining ${formatSessionDuration(Math.max(0, timeLimitS - sessionDuration))}` : `Session duration ${formatSessionDuration(sessionDuration)}`}
             >
               <Clock size={12} aria-hidden="true" />
-              {formatSessionDuration(sessionDuration)}
+              {formatSessionDuration(timeLimitS ? Math.max(0, timeLimitS - sessionDuration) : sessionDuration)}
             </span>
-            <span className="flex items-center gap-1 text-xs text-white/55">
+            <span className="flex items-center gap-1 text-xs text-slate-500">
               <Clock size={11} />
               {sessionType} Interview
             </span>
@@ -1525,7 +1536,7 @@ export default function LiveInterviewSessionPage() {
               <button
                 type="button"
                 onClick={toggleFullscreen}
-                className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/10 text-white/70 transition-colors hover:bg-white/15"
+                className="mi-live-fullscreen-button flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/10 text-white/70 transition-colors hover:bg-white/15"
                 aria-label="Enter full screen"
               >
                 <Maximize2 size={13} />
@@ -1534,7 +1545,7 @@ export default function LiveInterviewSessionPage() {
             <button
               type="button"
               onClick={() => setShowEndModal(true)}
-              className="flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white/75 transition-colors hover:bg-white/15"
+              className="flex items-center gap-1.5 rounded-lg border border-red-200 bg-red-500 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-red-600"
             >
               <PhoneOff size={12} /> End
             </button>
@@ -1609,9 +1620,9 @@ export default function LiveInterviewSessionPage() {
 
         {/* Main content — verbal interview phases */}
         {phase !== "coding" && (
-        <div className="mi-live-room-content min-h-0 flex-1 overflow-hidden bg-gray-100 px-4 py-4">
+        <div className="mi-live-room-content min-h-0 flex-1 overflow-hidden bg-gray-100 px-4 py-6">
           <div className="mx-auto flex h-full w-full max-w-[1680px] flex-col gap-3">
-            <div className="mi-live-room-grid grid min-h-0 flex-1 grid-cols-1 gap-3 overflow-y-auto lg:grid-cols-[minmax(0,1fr)_minmax(320px,0.72fr)_280px] lg:overflow-hidden">
+            <div className="mi-live-room-grid grid min-h-0 flex-1 grid-cols-1 gap-[18px] overflow-y-auto lg:grid-cols-[minmax(0,1.65fr)_minmax(420px,1.15fr)_minmax(360px,0.95fr)] lg:overflow-hidden">
               {/* Interviewer */}
               <section
                 className="mi-live-room-stage relative min-h-[280px] overflow-hidden rounded-lg border border-gray-200 bg-gray-950 shadow-[0_16px_48px_rgba(15,23,42,0.10)] lg:min-h-0"
@@ -1628,7 +1639,7 @@ export default function LiveInterviewSessionPage() {
                   autoPlay
                   playsInline
                   muted
-                  className={`absolute inset-0 h-full w-full object-cover object-top ${
+                  className={`mi-live-avatar-media absolute inset-0 h-full w-full object-cover object-top ${
                     avatarConnection === "live" ? "block" : "hidden"
                   }`}
                 />
@@ -1650,7 +1661,7 @@ export default function LiveInterviewSessionPage() {
                       fill
                       priority
                       sizes="(min-width: 1024px) 48vw, 100vw"
-                      className="object-cover object-top"
+                      className="mi-live-avatar-media object-cover object-top"
                     />
                   </div>
                 )}
@@ -1708,7 +1719,10 @@ export default function LiveInterviewSessionPage() {
                     </div>
                   )}
                   {phase === "listening" && (
-                    <p className="text-xs font-semibold uppercase tracking-wide text-[#2557a7]">{interviewer.name} is listening</p>
+                    <div className="flex items-center justify-between gap-3">
+                      <p className="text-xs font-semibold uppercase tracking-wide text-[#2557a7]">{interviewer.name} is listening</p>
+                      <AIWaveform />
+                    </div>
                   )}
                   {phase === "processing" && (
                     <p className="flex items-center justify-center gap-2 text-xs font-semibold uppercase tracking-wide text-[#2557a7]">
@@ -1761,9 +1775,8 @@ export default function LiveInterviewSessionPage() {
               </section>
 
               {/* Interviewee */}
-              <aside className="flex min-h-0 flex-col gap-3 rounded-lg border border-gray-200 bg-white p-3 shadow-sm">
-                <div className="rounded-lg border border-gray-200 bg-gray-950 p-2">
-                  <div className="relative aspect-video overflow-hidden rounded-lg bg-gray-900 lg:aspect-[4/3]">
+              <aside className="mi-live-interviewee-panel flex min-h-0 flex-col rounded-lg border border-gray-200 bg-white p-3 shadow-sm">
+                <div className="mi-live-interviewee-video relative min-h-[220px] flex-1 overflow-hidden rounded-lg bg-gray-950 lg:min-h-0">
                     <video
                       ref={videoRef}
                       autoPlay
@@ -1779,68 +1792,70 @@ export default function LiveInterviewSessionPage() {
                         <span className="text-xs font-medium">Camera unavailable</span>
                       </div>
                     )}
-                    <span className="absolute bottom-2 left-2 rounded-full bg-black/35 px-2 py-1 text-[10px] font-semibold text-white/90 backdrop-blur-sm">
+                    <span className="absolute left-3 top-3 rounded-full bg-black/55 px-3 py-1.5 text-[11px] font-semibold text-white backdrop-blur-sm">
+                      <span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-emerald-400" aria-hidden="true" />
                       You
                     </span>
-                  </div>
-                </div>
-
-                <div className="grid gap-2">
-                  <div className="flex items-center gap-2 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2">
-                    <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border ${micError ? "border-gray-200 bg-gray-100 text-gray-400" : "border-[#2557a7]/30 bg-white text-[#2557a7]"}`}>
-                      <Mic size={15} />
-                    </span>
-                    <div className="min-w-0">
-                      <p className="text-xs font-semibold text-gray-700">Mic locked</p>
-                      <p className="text-[10px] text-gray-400">Recording integrity</p>
+                    <button type="button" onClick={toggleFullscreen} className="absolute right-3 top-3 rounded-lg bg-black/55 p-2 text-white backdrop-blur-sm transition hover:bg-black/75" aria-label="Expand interviewee video">
+                      <Maximize2 size={15} />
+                    </button>
+                    <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between rounded-lg bg-black/55 px-3 py-2 text-white backdrop-blur-sm">
+                      <span className="text-xs font-semibold">Your camera</span>
+                      <span className="text-[10px] text-white/70">{cameraError ? "Unavailable" : "Live"}</span>
                     </div>
-                  </div>
-                  <div className="flex items-center gap-2 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2">
-                    <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border ${cameraError ? "border-gray-200 bg-gray-100 text-gray-400" : "border-[#2557a7]/30 bg-white text-[#2557a7]"}`}>
-                      <Video size={15} />
-                    </span>
-                    <div className="min-w-0">
-                      <p className="text-xs font-semibold text-gray-700">Cam locked</p>
-                      <p className="text-[10px] text-gray-400">Interview mode</p>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setIsAudioMuted((m) => !m)}
-                    className="flex items-center gap-2 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-left transition-colors hover:bg-gray-100"
-                    aria-label={isAudioMuted ? "Unmute interviewer audio" : "Mute interviewer audio"}
-                  >
-                    <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border ${
-                      isAudioMuted ? "border-gray-200 bg-gray-100 text-gray-400" : "border-gray-200 bg-white text-gray-600"
-                    }`}>
-                      {isAudioMuted ? <VolumeX size={15} /> : <Volume2 size={15} />}
-                    </span>
-                    <div className="min-w-0">
-                      <p className="text-xs font-semibold text-gray-700">Speaker</p>
-                      <p className="text-[10px] text-gray-400">Interviewer audio</p>
-                    </div>
-                  </button>
                 </div>
               </aside>
             </div>
 
-            <div className="grid shrink-0 grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_280px]">
-              <div className="rounded-lg border border-gray-200 bg-white px-4 pb-2 shadow-sm">
-                <InterviewTimeline phase={phase} />
-              </div>
-
-              <div className="rounded-lg border border-[#2557a7]/20 bg-white p-3 shadow-sm">
-                {phase === "listening" ? (
-                  <div className="flex min-h-14 items-center justify-center gap-2 rounded-lg bg-[#2557a7]/5 px-4 text-center text-sm font-semibold text-[#2557a7]">
-                    <span className={`h-2 w-2 rounded-full bg-[#2557a7] ${isCandidateSpeaking ? "animate-pulse" : "opacity-40"}`} aria-hidden="true" />
-                    {isCandidateSpeaking ? "Hearing you — keep going" : "Your turn — start speaking"}
-                  </div>
-                ) : (
-                  <div className="flex min-h-14 items-center justify-center rounded-lg bg-gray-50 px-4 text-center text-sm font-semibold text-gray-500">
-                    {getInterviewerStatus(phase, isSessionClosing)}
-                  </div>
-                )}
-              </div>
+            <div className="mi-live-room-controls shrink-0 rounded-lg border border-gray-200 bg-white px-4 py-3 shadow-sm">
+                <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setIsAudioMuted((muted) => !muted)}
+                    className="mi-live-control-button mi-live-control-vertical"
+                    aria-pressed={isAudioMuted}
+                  >
+                    <span className="mi-live-control-icon">
+                      {isAudioMuted ? <MicOff size={20} /> : <Mic size={20} />}
+                    </span>
+                    <span>{isAudioMuted ? "Unmute" : "Mute"}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={toggleVideo}
+                    className="mi-live-control-button mi-live-control-vertical"
+                    aria-pressed={isVideoMuted}
+                  >
+                    <span className="mi-live-control-icon">{isVideoMuted ? <VideoOff size={20} /> : <Video size={20} />}</span>
+                    <span>{isVideoMuted ? "Start Video" : "Stop Video"}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setIsAudioMuted((muted) => !muted)}
+                    className="mi-live-control-button mi-live-control-vertical"
+                    aria-pressed={isAudioMuted}
+                  >
+                    <span className="mi-live-control-icon">{isAudioMuted ? <VolumeX size={20} /> : <Volume2 size={20} />}</span>
+                    <span>Audio</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled
+                    className="mi-live-control-button mi-live-control-vertical"
+                    aria-label="Interview settings unavailable during the live session"
+                  >
+                    <span className="mi-live-control-icon"><Settings size={20} /></span>
+                    <span>Settings</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleEndInterview}
+                    className="mi-live-control-button mi-live-control-vertical mi-live-control-end"
+                  >
+                    <span className="mi-live-control-icon"><PhoneOff size={20} /></span>
+                    <span>End Interview</span>
+                  </button>
+                </div>
             </div>
           </div>
         </div>

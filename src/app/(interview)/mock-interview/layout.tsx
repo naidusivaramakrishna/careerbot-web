@@ -16,7 +16,9 @@ export default function MockInterviewLayout({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
-  const isRoomRoute = /^\/mock-interview\/live\/[^/]+$/.test(pathname) && !pathname.endsWith("/starting");
+  const isStartingRoute = pathname === "/mock-interview/live/starting";
+  const isRoomRoute = /^\/mock-interview\/live\/[^/]+$/.test(pathname) && !isStartingRoute;
+  const hideSidebar = isRoomRoute || isStartingRoute;
   const isPrivateMockRoute = pathname !== "/mock-interview";
 
   return (
@@ -28,7 +30,7 @@ export default function MockInterviewLayout({
         className="mi-workspace antialiased font-(family-name:--font-inter)"
       >
         <div className="mi-shell">
-          <MockSidebar />
+          {!hideSidebar && <MockSidebar />}
           {/* relative: makes this scroller the containing block for absolutely
               positioned descendants (e.g. sr-only text). Without it they are
               placed against the viewport, escape overflow-hidden above, and

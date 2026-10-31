@@ -15,7 +15,6 @@ import {
   Tooltip,
 } from "recharts";
 import {
-  ChevronLeft,
   Download,
   Trophy,
   TrendingUp,
@@ -501,7 +500,6 @@ export default function ReportPage() {
     : null;
   return (
     <main className="mi-page mi-report-page">
-      <button className="mi-back-link" onClick={() => router.push("/mock-interview/live")}><ChevronLeft size={17} />Back</button>
       <PageHeading eyebrow="REFLECT. REFINE. REPEAT." title="Mock Interview Report" description="Your conversation, in perspective. Find what worked and what to take into your next attempt." action={<button className="mi-button mi-button-secondary" onClick={handleDownloadPdf} disabled={pdfLoading}>{pdfLoading ? <Loader2 size={17} className="animate-spin" /> : <Download size={17} />}{pdfLoading ? "Generating…" : "Download PDF"}</button>} />
       <div className="mi-report-meta"><span>{report.interview_label}</span><span>{report.date}</span><span><Clock size={15} />{report.duration_min} min</span><span>{report.question_count} questions</span></div>
       {report.not_scored && <div role="status" className="mi-notice"><AlertCircle size={20} /><p>This interview could not be scored, so the results below are not a reliable measure of performance.</p></div>}
