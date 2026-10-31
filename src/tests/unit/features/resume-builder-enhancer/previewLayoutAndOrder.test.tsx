@@ -2,7 +2,10 @@ import { appendLayoutParams } from "@/api/layoutOptions";
 import { describe, it, expect } from "vitest";
 import { render } from "@testing-library/react";
 import React from "react";
+import Template1 from "@/app/(resume)/templates/Template1";
 import Template2 from "@/app/(resume)/templates/Template2";
+import Template3 from "@/app/(resume)/templates/Template3";
+import Template4 from "@/app/(resume)/templates/Template4";
 import { applyPreviewLayout } from "@/app/(resume)/builder/creation/_hooks/usePreviewLayout";
 import { withFilledCoreSections } from "@/app/(resume)/builder/creation/_utils/sectionOrderFill";
 
@@ -120,6 +123,48 @@ describe("Style & Layout settings on the preview", () => {
       view.unmount();
     }
   });
+
+  it("font size also scales the pt sizes the templates now get from the type scale (14pt / 12pt / 11pt)", () => {
+    // ResumeContext hands the templates the 11pt body scale, so the sizes they write inline are pt, not px
+    const ptStyle = { ...(style as object), nameFontSize: "14pt", headingFontSize: "12pt", bodyFontSize: "11pt" } as never;
+    const view = render(<Template2 data={data as never} style={ptStyle} careerLevel="Mid-Level" domainFamily="software_engineering" sectionOrder={["Personal Info", "Professional Summary", "Work Experience"]} />);
+    const root = view.container;
+    const before = sizes(root);
+    expect(before).toContain("11pt");
+    applyPreviewLayout(root, { fontSize: "10", baseFontSize: "11pt" });
+    // the body is now exactly the 10pt the export receives (font_size=10), still written in pt
+    expect(sizes(root)).toContain("10pt");
+    expect(sizes(root)).not.toContain("11pt");
+    // the name (14pt) and the section headings (12pt) keep their size: the export moves only the body
+    expect(sizes(root)).toContain("14pt");
+    expect(sizes(root)).toContain("12pt");
+    expect(sizes(root).filter((size) => size.endsWith("pt") && size !== "10pt" && size !== "14pt" && size !== "12pt")).toEqual([]);
+    applyPreviewLayout(root, { fontSize: "9", baseFontSize: "11pt" });
+    expect(sizes(root)).toContain("9pt");
+    expect(sizes(root)).toContain("14pt");
+    expect(sizes(root)).toContain("12pt");
+    applyPreviewLayout(root, { fontSize: "12", baseFontSize: "11pt" });
+    expect(sizes(root)).toContain("12pt");
+    expect(sizes(root)).toContain("14pt");
+    // "Template default" puts every size back exactly
+    applyPreviewLayout(root, { baseFontSize: "11pt" });
+    expect(sizes(root)).toEqual(before);
+    view.unmount();
+  });
+
+  it.each([["Template1", Template1], ["Template2", Template2], ["Template3", Template3], ["Template4", Template4]] as const)(
+    "%s: the 10pt font size reaches the 11pt body text, and template default puts it back", (_name, Tpl) => {
+      const ptStyle = { ...(style as object), nameFontSize: "14pt", headingFontSize: "12pt", bodyFontSize: "11pt" } as never;
+      const view = render(<Tpl data={data as never} style={ptStyle} careerLevel="Mid-Level" domainFamily="software_engineering" sectionOrder={["Personal Info", "Professional Summary", "Work Experience"]} />);
+      const before = sizes(view.container);
+      expect(before).toContain("11pt");
+      applyPreviewLayout(view.container, { fontSize: "10", baseFontSize: "11pt" });
+      expect(sizes(view.container)).toContain("10pt");
+      expect(sizes(view.container)).not.toContain("11pt");
+      applyPreviewLayout(view.container, { baseFontSize: "11pt" });
+      expect(sizes(view.container)).toEqual(before);
+      view.unmount();
+    });
 
   it("without a usable template body size the 10px design size is the base (control)", () => {
     for (const base of [undefined, "", "abc"]) {

@@ -1,7 +1,8 @@
 "use client";
-import React, { createContext, useContext, useState, ReactNode, useEffect, useRef } from "react";
+import React, { createContext, useContext, useState, ReactNode, useEffect, useMemo, useRef } from "react";
 import { getResumeById } from "@/api/resumeApi";
 import { httpClient } from "@/lib/http";
+import { withResumeTypeScale } from "../_utils/typography";
 import { getEnhancedResume, applyFix, deleteFix, addSkillToEnhancedResume } from "@/api/enhancerApi";
 import type { ATSScore, ATSSectionScore, ATSSectionDeduction, AtsDisplay, EnhancedSuggestion, EnhanceResumeResponse } from "@/types/api.types";
 import { mapParserOutputToBuilderData } from "@/utils/resumeMappers";
@@ -1349,6 +1350,8 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
     } catch { /* ignore */ }
     return DEFAULT_RESUME_STYLE;
   });
+  // Templates and catalogues still carry their own sizes; what the preview and the export print is the one type scale.
+  const scaledResumeStyle = useMemo(() => withResumeTypeScale(resumeStyle), [resumeStyle]);
 
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   const [resumeId, setResumeId] = useState<string | null>(null);
@@ -3185,7 +3188,7 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
         setResumeData,
         selectedTemplate,
         setSelectedTemplate,
-        resumeStyle,
+        resumeStyle: scaledResumeStyle,
         setResumeStyle,
         lastUpdated,
         resumeId: resumeIdProp ?? null, // ✅ Use resume ID from URL param instead of state

@@ -6,9 +6,11 @@ import { validFontSize } from "@/api/layoutOptions";
  * preview, so it matches what the export does (the export applies the same four to the template on the server).
  *
  * The preview templates set most sizes and gaps inline, per template, so the settings are applied to the
- * rendered preview itself: sizes and gaps are scaled from the value each element was rendered with, the page's
- * outer padding is replaced, and the header and section headings are aligned. Setting a value back to "template
- * default" puts everything back. Only the screen is touched; the resume data and the export are not.
+ * rendered preview itself: body-size text and gaps are scaled from the value each element was rendered with, the
+ * page's outer padding is replaced, and the header and section headings are aligned. The name and the section
+ * headings keep their size, as in the export, which moves only the body (the font size sets the body text; the
+ * name and the headings stay at their fixed type-scale sizes). Setting a value back to "template default" puts
+ * everything back. Only the screen is touched; the resume data and the export are not.
  */
 export interface PreviewLayoutSettings {
   fontSize?: string;
@@ -21,6 +23,12 @@ export interface PreviewLayoutSettings {
 
 /** Body size the preview templates are designed for (the "Template default" font size). */
 export const BASE_BODY_SIZE_PX = 10;
+
+/** The body size the template rendered with, in px; the design size when it is missing or not a size. */
+const baseBodyPx = (value?: string): number => {
+  const size = value ? sizeOf(value) : null;
+  return size && size.amount > 0 ? (size.unit === "pt" ? size.amount * PX_PER_PT : size.amount) : BASE_BODY_SIZE_PX;
+};
 
 /** The body size the template rendered with; the design size when it is missing or not a size. */
 const baseBodySize = (value?: string): number => {
@@ -37,28 +45,60 @@ const pxOf = (value: string): number | null => {
   return match ? Number(match[1]) : null;
 };
 
-/** Scales an inline px style property from its rendered value; restores it when the factor is 1. */
-function scaleInlineStyle(el: HTMLElement, property: "fontSize" | "marginBottom", factor: number, minPx = 0): void {
+type SizeUnit = "px" | "pt";
+const PX_PER_PT = 96 / 72;
+
+/** A px or pt inline size as its number and unit. The templates write pt now (the 14/12/11pt type scale) next to px. */
+const sizeOf = (value: string): { amount: number; unit: SizeUnit } | null => {
+  const match = /^(-?\d+(?:\.\d+)?)(px|pt)$/.exec(value.trim());
+  return match ? { amount: Number(match[1]), unit: match[2] as SizeUnit } : null;
+};
+
+/**
+ * Scales an inline px or pt style property from its rendered value, in its own unit; restores it when the factor is 1.
+ * A value below `minPx` or above `maxPx` is left as the template wrote it (and put back if it was scaled before).
+ */
+function scaleInlineStyle(
+  el: HTMLElement,
+  property: "fontSize" | "marginBottom",
+  factor: number,
+  minPx = 0,
+  maxPx = Number.POSITIVE_INFINITY,
+): void {
   const key = property === "fontSize" ? "layoutFs" : "layoutMb";
+  const unitKey = `${key}Unit`;
   const appliedKey = `${key}Applied`;
   const current = el.style[property];
   const applied = el.dataset[appliedKey];
   // A value React wrote since our last change is the template's new value: remember it as the original.
   if (el.dataset[key] === undefined || (applied !== undefined && current !== applied)) {
-    const px = pxOf(current);
-    if (px === null || px < minPx) {
+    const size = sizeOf(current);
+    const px = size === null ? null : size.unit === "pt" ? size.amount * PX_PER_PT : size.amount;
+    if (size === null || px === null || px < minPx || px > maxPx) {
       delete el.dataset[key];
+      delete el.dataset[unitKey];
       delete el.dataset[appliedKey];
       return;
     }
-    el.dataset[key] = String(px);
+    el.dataset[key] = String(size.amount);
+    el.dataset[unitKey] = size.unit;
   }
   const original = Number(el.dataset[key]);
+  const unit = el.dataset[unitKey] ?? "px";
+  if (original * (unit === "pt" ? PX_PER_PT : 1) > maxPx) {
+    // larger than the body now (the template's body size changed since this element was scaled): back to as written
+    el.style[property] = `${original}${unit}`;
+    delete el.dataset[key];
+    delete el.dataset[unitKey];
+    delete el.dataset[appliedKey];
+    return;
+  }
   const next = factor === 1 ? original : Math.round(original * factor * 100) / 100;
-  el.style[property] = `${next}px`;
+  el.style[property] = `${next}${unit}`;
   el.dataset[appliedKey] = el.style[property];
   if (factor === 1) {
     delete el.dataset[key];
+    delete el.dataset[unitKey];
     delete el.dataset[appliedKey];
   }
 }
@@ -94,13 +134,15 @@ export function applyPreviewLayout(root: HTMLElement, settings: PreviewLayoutSet
   const size = validFontSize(settings.fontSize);
   // The export sets the body text to exactly `size` pt, whatever the template's own body size (9px, 10px, 11px)
   const fontFactor = size !== null ? size / baseBodySize(settings.baseFontSize) : 1;
+  // Only body-size text (and smaller) follows the font size; the name and the headings are larger than the body
+  const maxFontPx = baseBodyPx(settings.baseFontSize) + 0.01;
   const spacingFactor = SPACING_FACTOR[settings.sectionSpacing ?? ""] ?? 1;
   const padding = MARGIN_PADDING_PX[settings.pageMargin ?? ""] ?? null;
   const alignment = ALIGNMENTS.has(settings.alignment ?? "") ? (settings.alignment as string) : null;
 
   applyPagePadding(root, padding);
   root.querySelectorAll<HTMLElement>("*").forEach((el) => {
-    if (el.style.fontSize || el.dataset.layoutFs !== undefined) scaleInlineStyle(el, "fontSize", fontFactor);
+    if (el.style.fontSize || el.dataset.layoutFs !== undefined) scaleInlineStyle(el, "fontSize", fontFactor, 0, maxFontPx);
     if (el.style.marginBottom || el.dataset.layoutMb !== undefined) scaleInlineStyle(el, "marginBottom", spacingFactor, MIN_SPACING_PX);
     // section headings are the bold uppercase titles
     if (el.style.textTransform === "uppercase" && el.tagName !== "H1") alignElement(el, alignment);

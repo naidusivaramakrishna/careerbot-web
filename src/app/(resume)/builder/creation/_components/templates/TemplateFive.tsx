@@ -87,6 +87,9 @@ const TemplateFive: React.FC<Props> = ({ data, onPageCountChange }) => {
   };
 
   const linkStyle: React.CSSProperties = {
+    fontFamily: resumeStyle.fontFamily,
+    fontSize: resumeStyle.bodyFontSize,
+    lineHeight: resumeStyle.lineSpacing,
     color: resumeStyle.bodyColor,
     textDecoration: "none",
   };
@@ -104,6 +107,9 @@ const TemplateFive: React.FC<Props> = ({ data, onPageCountChange }) => {
     fontWeight: "bold",
   };
 
+  // Education text is regular weight (a heading element would otherwise default to bold).
+  const educationTitleStyle: React.CSSProperties = { ...baseTextStyle, fontWeight: "normal" };
+
   const descriptionStyle: React.CSSProperties = { ...baseTextStyle };
 
   const renderSection = (section: string) => {
@@ -116,7 +122,7 @@ const TemplateFive: React.FC<Props> = ({ data, onPageCountChange }) => {
               {personalInfo.fullname || "FULL NAME"}
             </h1>
             {/* Single-line contact row separated by " | " */}
-            <div style={{ ...baseTextStyle, fontSize: "9px" }} className="flex flex-wrap gap-x-3">
+            <div style={baseTextStyle} className="flex flex-wrap gap-x-3">
               {personalInfo.email && <span>{personalInfo.email}</span>}
               {personalInfo.phone && (
                 <span>{personalInfo.countryCode}{personalInfo.phone}</span>
@@ -205,7 +211,7 @@ const TemplateFive: React.FC<Props> = ({ data, onPageCountChange }) => {
                 <div key={idx} className="mb-4 page-break-inside-avoid">
                   <div className="flex justify-between items-baseline mb-0.5">
                     <span className="font-bold" style={titleStyle}>{exp.role}</span>
-                    <span className="whitespace-nowrap ml-4" style={{ ...baseTextStyle, fontSize: "9px" }}>
+                    <span className="whitespace-nowrap ml-4" style={baseTextStyle}>
                       {formatDate(exp.startDate)} – {exp.currentlyWorking ? "Present" : formatDate(exp.endDate)}
                     </span>
                   </div>
@@ -231,16 +237,16 @@ const TemplateFive: React.FC<Props> = ({ data, onPageCountChange }) => {
                 <div key={idx} className="mb-3 page-break-inside-avoid">
                   <div className="flex justify-between items-baseline">
                     <div className="flex-1">
-                      <div className="font-bold" style={titleStyle}>{edu.degree}</div>
+                      <div style={educationTitleStyle}>{edu.degree}</div>
                       <div style={baseTextStyle}>{edu.school}</div>
                       {edu.scoreType && edu.scoreValue && (
-                        <div style={{ ...baseTextStyle, fontSize: "9px" }}>
+                        <div style={baseTextStyle}>
                           {edu.scoreType}: {edu.scoreValue}{edu.scoreType === "Percentage" ? "%" : ""}
                         </div>
                       )}
                     </div>
-                    <div className="whitespace-nowrap ml-4" style={{ ...baseTextStyle, fontSize: "9px" }}>
-                      {edu.startDate ? `${formatDate(edu.startDate)} – ${formatDate(edu.endDate)}` : formatDate(edu.endDate)}
+                    <div className="whitespace-nowrap ml-4" style={baseTextStyle}>
+                      {[edu.startDate, edu.endDate].filter(Boolean).map((d) => formatDate(d)).join(" – ")}
                     </div>
                   </div>
                 </div>
@@ -266,7 +272,7 @@ const TemplateFive: React.FC<Props> = ({ data, onPageCountChange }) => {
                       )}
                     </div>
                     {(proj.startDate || proj.endDate) && (
-                      <span className="whitespace-nowrap ml-4" style={{ ...baseTextStyle, fontSize: "9px" }}>
+                      <span className="whitespace-nowrap ml-4" style={baseTextStyle}>
                         {formatDate(proj.startDate)} – {formatDate(proj.endDate)}
                       </span>
                     )}
@@ -294,7 +300,7 @@ const TemplateFive: React.FC<Props> = ({ data, onPageCountChange }) => {
                 <div key={idx} className="mb-4 page-break-inside-avoid">
                   <div className="flex justify-between items-baseline mb-0.5">
                     <span className="font-bold" style={titleStyle}>{intern.role || intern.company}</span>
-                    <span className="whitespace-nowrap ml-4" style={{ ...baseTextStyle, fontSize: "9px" }}>
+                    <span className="whitespace-nowrap ml-4" style={baseTextStyle}>
                       {formatDate(intern.startDate)} – {intern.currentlyWorking ? "Present" : formatDate(intern.endDate)}
                     </span>
                   </div>
@@ -381,7 +387,7 @@ const TemplateFive: React.FC<Props> = ({ data, onPageCountChange }) => {
                       <div className="font-bold" style={titleStyle}>{vol.role || vol.organization}</div>
                       {vol.role && <div style={baseTextStyle}>{vol.organization}</div>}
                     </div>
-                    <div className="whitespace-nowrap ml-4" style={{ ...baseTextStyle, fontSize: "9px" }}>
+                    <div className="whitespace-nowrap ml-4" style={baseTextStyle}>
                       {formatDate(vol.startDate)} – {formatDate(vol.endDate)}
                     </div>
                   </div>

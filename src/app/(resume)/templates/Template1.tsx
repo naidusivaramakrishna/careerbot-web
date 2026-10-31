@@ -116,6 +116,19 @@ const Template1: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
     return dateString;
   };
 
+  // Education dates: only the ones that exist, so a missing start date never leaves "- 2023" behind.
+  const formatEducationRange = (edu: { startDate?: string; endDate?: string }, separator = " – "): string =>
+    [edu.startDate, edu.endDate].filter(Boolean).map((d) => formatDate(d)).join(separator);
+  // Pillar/ember keep the score on the date row ("2019 – 2023 | CGPA: 8.5"), as on
+  // develop2 and as the PDF/DOCX export prints these two variants
+  // (education_score_date_inline); a score with no dates stands alone, and a
+  // score with no type shows just the value (never "undefined: 8.5").
+  const formatEducationDateAndScore = (edu: { startDate?: string; endDate?: string; scoreType?: string; scoreValue?: string }): string =>
+    [
+      formatEducationRange(edu),
+      edu.scoreValue ? [edu.scoreType, formatEducationScoreValue(edu.scoreValue, edu.scoreType)].filter(Boolean).join(": ") : "",
+    ].filter(Boolean).join(" | ");
+
   const baseTextStyle: React.CSSProperties = {
     fontFamily: style.fontFamily,
     fontSize: style.bodyFontSize,
@@ -132,6 +145,9 @@ const Template1: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
     color: style.headingColor,
     fontWeight: "bold",
   };
+
+  // Education text is regular weight (a heading element would otherwise default to bold).
+  const educationTitleStyle: React.CSSProperties = { ...baseTextStyle, fontWeight: "normal" };
 
   const sectionHeadingStyle: React.CSSProperties = {
     color: accent,
@@ -161,8 +177,9 @@ const Template1: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
       // Split by newlines and render as bullets
       const lines = processedHtml.split('\n').filter(line => line.trim());
       return lines.map((line, idx) => (
-        <div key={idx} style={{ ...baseTextStyle, color: style.bodyColor, margin: "4px 0", fontSize: "12px" }}>
-          • {line.trim()}
+        <div key={idx} style={{ ...baseTextStyle, color: style.bodyColor, margin: "4px 0", fontSize: style.bodyFontSize, display: "flex", alignItems: "flex-start", gap: "0.5em" }}>
+          <span aria-hidden="true" style={{ flexShrink: 0 }}>•</span>
+          <span style={{ flex: 1, minWidth: 0 }}>{line.trim()}</span>
         </div>
       ));
     }
@@ -191,8 +208,9 @@ const Template1: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
         }
         if (elem.tagName === 'LI') {
           return (
-            <div key={key} style={{ ...baseTextStyle, color: style.bodyColor, margin: "4px 0", fontSize: "12px" }}>
-              • {children}
+            <div key={key} style={{ ...baseTextStyle, color: style.bodyColor, margin: "4px 0", fontSize: style.bodyFontSize, display: "flex", alignItems: "flex-start", gap: "0.5em" }}>
+              <span aria-hidden="true" style={{ flexShrink: 0 }}>•</span>
+              <span style={{ flex: 1, minWidth: 0 }}>{children}</span>
             </div>
           );
         }
@@ -202,8 +220,9 @@ const Template1: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
         if (['DIV', 'P'].includes(elem.tagName)) {
           const text = elem.textContent?.trim();
           return text ? (
-            <div key={key} style={{ ...baseTextStyle, color: style.bodyColor, margin: "4px 0", fontSize: "12px" }}>
-              • {children}
+            <div key={key} style={{ ...baseTextStyle, color: style.bodyColor, margin: "4px 0", fontSize: style.bodyFontSize, display: "flex", alignItems: "flex-start", gap: "0.5em" }}>
+              <span aria-hidden="true" style={{ flexShrink: 0 }}>•</span>
+              <span style={{ flex: 1, minWidth: 0 }}>{children}</span>
             </div>
           ) : null;
         }
@@ -223,11 +242,11 @@ const Template1: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
           <div style={{ marginBottom: "16px" }}>
             {renderSectionHeading(getSectionTitle("Professional Summary"))}
             <div style={sectionBorderStyle("8px")} />
-            <div style={{ textAlign: "justify", fontSize: '12px' }}>
+            <div style={{ textAlign: "justify", fontSize: style.bodyFontSize }}>
               <SafeHTML
                 content={professionalSummary.summary}
                 className="resume-description"
-                style={{ ...baseTextStyle, textAlign: "justify", fontSize: "12px" }}
+                style={{ ...baseTextStyle, textAlign: "justify", fontSize: style.bodyFontSize }}
               />
             </div>
           </div>
@@ -245,7 +264,7 @@ const Template1: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
                   .filter(([cat]) => !['custom_categories', 'hidden_predefined_categories', 'skill_id_map'].includes(cat))
                   .forEach(([, arr]) => { if (Array.isArray(arr)) allSkills.push(...(arr as string[]).filter(s => typeof s === 'string')); });
                 (filteredCategorizedSkills!.custom_categories || []).forEach(cat => { if (cat.skills) allSkills.push(...cat.skills); });
-                return allSkills.length > 0 ? <div style={{ ...baseTextStyle, fontSize: '11px', lineHeight: '1.7' }}>{allSkills.join(' | ')}</div> : null;
+                return allSkills.length > 0 ? <div style={{ ...baseTextStyle, fontSize: style.bodyFontSize, lineHeight: '1.7' }}>{allSkills.join(' | ')}</div> : null;
               })() : filteredCategorizedSkills && Object.keys(filteredCategorizedSkills).length > 0 ? (
                 <>
                   {Object.entries(filteredCategorizedSkills)
@@ -258,8 +277,8 @@ const Template1: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
                       const categoryLabel = category.split('_').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
                       return (
                         <div key={category} style={{ marginBottom: "6px" }}>
-                          <span style={{ ...titleStyle, fontSize: "10px" }}>{categoryLabel}:</span>
-                          <span style={{ marginLeft: "4px", fontSize: "10px" }}>{skillArr.join(", ")}</span>
+                          <span style={{ ...titleStyle, fontSize: style.bodyFontSize }}>{categoryLabel}:</span>
+                          <span style={{ marginLeft: "4px", fontSize: style.bodyFontSize }}>{skillArr.join(", ")}</span>
                         </div>
                       );
                     })}
@@ -269,8 +288,8 @@ const Template1: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
                         if (!customCat.name || !customCat.skills || customCat.skills.length === 0) return null;
                         return (
                           <div key={`custom-${idx}`} style={{ marginBottom: "6px" }}>
-                            <span style={{ fontWeight: "600", fontSize: "10px" }}>{customCat.name}:</span>
-                            <span style={{ marginLeft: "4px", fontSize: "10px" }}>{customCat.skills.join(", ")}</span>
+                            <span style={{ fontWeight: "600", fontSize: style.bodyFontSize }}>{customCat.name}:</span>
+                            <span style={{ marginLeft: "4px", fontSize: style.bodyFontSize }}>{customCat.skills.join(", ")}</span>
                           </div>
                         );
                       })}
@@ -278,7 +297,7 @@ const Template1: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
                   )}
                 </>
               ) : layoutVariant === "aether" ? (
-                <div style={{ ...baseTextStyle, fontSize: "10px" }}>{skills.join(", ")}</div>
+                <div style={{ ...baseTextStyle, fontSize: style.bodyFontSize }}>{skills.join(", ")}</div>
               ) : (
                 skills.map((skill, idx) => (
                   <div key={idx} style={{ marginBottom: "6px" }}>
@@ -300,54 +319,54 @@ const Template1: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
                 {layoutVariant === "executive" ? (
                   <>
                     <div style={{ marginBottom: "2px" }}>
-                      <span style={{ ...baseTextStyle, fontWeight: "bold", fontSize: "12px" }}>{exp.role}</span>
-                      <span style={{ ...baseTextStyle, fontSize: "11px" }}>, {formatDate(exp.startDate)} - {exp.currentlyWorking ? "Current" : formatDate(exp.endDate)}</span>
+                      <span style={{ ...baseTextStyle, fontWeight: "bold", fontSize: style.bodyFontSize }}>{exp.role}</span>
+                      <span style={{ ...baseTextStyle, fontSize: style.bodyFontSize }}>, {formatDate(exp.startDate)} - {exp.currentlyWorking ? "Current" : formatDate(exp.endDate)}</span>
                     </div>
-                    <div style={{ ...baseTextStyle, fontWeight: "bold", fontSize: "11px", marginBottom: "4px" }}>
+                    <div style={{ ...baseTextStyle, fontWeight: "bold", fontSize: style.bodyFontSize, marginBottom: "4px" }}>
                       {exp.company}{exp.location ? <span style={{ fontWeight: "normal" }}>{`, ${exp.location}`}</span> : ""}
                     </div>
                   </>
                 ) : layoutVariant === "classic" ? (
                   <>
                     <div style={{ marginBottom: "2px" }}>
-                      <span style={{ ...titleStyle, fontSize: "12px", color: style.headingColor }}>{exp.role}</span>
-                      <span style={{ ...baseTextStyle, fontSize: "11px" }}> | {formatDate(exp.startDate)} — {exp.currentlyWorking ? "Present" : formatDate(exp.endDate)}</span>
+                      <span style={{ ...titleStyle, fontSize: style.bodyFontSize, color: style.headingColor }}>{exp.role}</span>
+                      <span style={{ ...baseTextStyle, fontSize: style.bodyFontSize }}> | {formatDate(exp.startDate)} — {exp.currentlyWorking ? "Present" : formatDate(exp.endDate)}</span>
                     </div>
-                    <div style={{ ...baseTextStyle, fontSize: "11px", marginBottom: "4px" }}>
+                    <div style={{ ...baseTextStyle, fontSize: style.bodyFontSize, marginBottom: "4px" }}>
                       {exp.company}{exp.location ? ` - ${exp.location}` : ""}
                     </div>
                   </>
                 ) : layoutVariant === "classic-formal" ? (
                   <>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: "2px" }}>
-                      <h3 style={{ ...titleStyle, margin: 0, fontSize: "12px" }}>{exp.role}</h3>
-                      <span style={{ ...baseTextStyle, fontSize: "12px", whiteSpace: "nowrap", marginLeft: "8px" }}>
+                      <h3 style={{ ...titleStyle, margin: 0, fontSize: style.bodyFontSize }}>{exp.role}</h3>
+                      <span style={{ ...baseTextStyle, fontSize: style.bodyFontSize, whiteSpace: "nowrap", marginLeft: "8px" }}>
                         {formatDate(exp.startDate)} — {exp.currentlyWorking ? "Present" : formatDate(exp.endDate)}
                       </span>
                     </div>
-                    <div style={{ ...baseTextStyle, fontSize: "12px", marginBottom: "4px" }}>
+                    <div style={{ ...baseTextStyle, fontSize: style.bodyFontSize, marginBottom: "4px" }}>
                       {exp.company}{exp.location ? ` | ${exp.location}` : ""}
                     </div>
                   </>
                 ) : layoutVariant === "slate" ? (
                   <>
-                    <h3 style={{ ...titleStyle, fontSize: "12px", margin: "0 0 2px 0" }}>{exp.role}</h3>
+                    <h3 style={{ ...titleStyle, fontSize: style.bodyFontSize, margin: "0 0 2px 0" }}>{exp.role}</h3>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: "4px" }}>
-                      <span style={{ ...baseTextStyle, fontSize: "11px", fontStyle: "italic" }}>
+                      <span style={{ ...baseTextStyle, fontSize: style.bodyFontSize, fontStyle: "italic" }}>
                         {exp.company}{exp.location ? `, ${exp.location}` : ""}
                       </span>
-                      <span style={{ ...baseTextStyle, fontSize: "11px", whiteSpace: "nowrap", marginLeft: "8px" }}>
+                      <span style={{ ...baseTextStyle, fontSize: style.bodyFontSize, whiteSpace: "nowrap", marginLeft: "8px" }}>
                         {formatDate(exp.startDate)} — {exp.currentlyWorking ? "Current" : formatDate(exp.endDate)}
                       </span>
                     </div>
                   </>
                 ) : layoutVariant === "pillar" || layoutVariant === "ember" ? (
                   <>
-                    <div style={{ ...titleStyle, fontSize: "12px", marginBottom: "2px" }}>{exp.role}</div>
-                    <div style={{ ...baseTextStyle, fontSize: "10px", marginBottom: "2px" }}>
+                    <div style={{ ...titleStyle, fontSize: style.bodyFontSize, marginBottom: "2px" }}>{exp.role}</div>
+                    <div style={{ ...baseTextStyle, fontSize: style.bodyFontSize, marginBottom: "2px" }}>
                       {exp.company}{exp.location ? ` | ${exp.location}` : ""}
                     </div>
-                    <div style={{ ...baseTextStyle, fontSize: "10px", marginBottom: "4px" }}>
+                    <div style={{ ...baseTextStyle, fontSize: style.bodyFontSize, marginBottom: "4px" }}>
                       {formatDate(exp.startDate)} - {exp.currentlyWorking ? "Present" : formatDate(exp.endDate)}
                     </div>
                   </>
@@ -355,18 +374,18 @@ const Template1: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
                   <>
                     <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "4px" }}>
                       <h3 style={{ ...titleStyle, margin: 0, textTransform: "capitalize" }}>{exp.role}</h3>
-                      <span style={{ ...baseTextStyle, fontSize: "12px" }}>
+                      <span style={{ ...baseTextStyle, fontSize: style.bodyFontSize }}>
                         {formatDate(exp.startDate)} – {exp.currentlyWorking ? "Present" : formatDate(exp.endDate)}
                       </span>
                     </div>
-                    <p style={{ ...baseTextStyle, fontWeight: "500", margin: "4px 0", fontSize: "12px", fontStyle: "italic" }}>
+                    <p style={{ ...baseTextStyle, fontWeight: "500", margin: "4px 0", fontSize: style.bodyFontSize, fontStyle: "italic" }}>
                       {exp.company && <span style={{ ...titleStyle }}>{exp.company}</span>}
                       {exp.location && <span> | {exp.location}</span>}
                     </p>
                   </>
                 )}
                 {exp.technologies && exp.technologies.length > 0 && (
-                  <p style={{ ...baseTextStyle, margin: "2px 0", fontSize: "12px" }}>
+                  <p style={{ ...baseTextStyle, margin: "2px 0", fontSize: style.bodyFontSize }}>
                     <span style={{ fontWeight: "600", fontStyle: "italic" }}>Tech Stack:</span> <span className="italic">{exp.technologies.join(", ")}</span>
                   </p>
                 )}
@@ -387,11 +406,11 @@ const Template1: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
             <div style={sectionBorderStyle("12px")} />
             {domainFamily === 'government_standard' ? (
               <div>
-                <div style={{ display: 'grid', gridTemplateColumns: '2fr 2fr 1fr 1fr', ...baseTextStyle, fontSize: '11px', fontWeight: 600, borderBottom: `1px solid ${style.headingColor}`, paddingBottom: '4px', marginBottom: '4px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: '2fr 2fr 1fr 1fr', ...baseTextStyle, fontSize: style.bodyFontSize, fontWeight: 600, borderBottom: `1px solid ${style.headingColor}`, paddingBottom: '4px', marginBottom: '4px' }}>
                   <span>Degree / Course</span><span>Institution</span><span>Year</span><span>Score</span>
                 </div>
                 {education.map((edu, idx) => (
-                  <div key={idx} style={{ display: 'grid', gridTemplateColumns: '2fr 2fr 1fr 1fr', ...baseTextStyle, fontSize: '11px', padding: '3px 0', borderBottom: '1px solid #e5e5e5' }}>
+                  <div key={idx} style={{ display: 'grid', gridTemplateColumns: '2fr 2fr 1fr 1fr', ...baseTextStyle, fontSize: style.bodyFontSize, padding: '3px 0', borderBottom: '1px solid #e5e5e5' }}>
                     <span>{edu.degree}</span>
                     <span>{edu.school}</span>
                     <span>{edu.endDate ? formatDate(edu.endDate) : (edu.startDate ? formatDate(edu.startDate) : '')}</span>
@@ -403,74 +422,73 @@ const Template1: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
               <div key={idx} style={{ marginBottom: "8px" }}>
                 {layoutVariant === "executive" ? (
                   <>
-                    <div style={{ ...baseTextStyle, fontWeight: "bold", fontSize: "12px", marginBottom: "2px" }}>
-                      {edu.degree}{edu.startDate ? <span style={{ fontWeight: "normal" }}>{`, ${formatDate(edu.startDate)} - ${formatDate(edu.endDate)}`}</span> : ""}
+                    <div style={{ ...baseTextStyle, fontWeight: "normal", fontSize: style.bodyFontSize, marginBottom: "2px", display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: "12px" }}>
+                      <span>{edu.degree}</span>
+                      {formatEducationRange(edu) && <span style={{ fontWeight: "normal", whiteSpace: "nowrap" }}>{formatEducationRange(edu)}</span>}
                     </div>
-                    <div style={{ ...baseTextStyle, fontSize: "11px", marginBottom: "2px" }}>{edu.school}</div>
-                    {edu.scoreValue && <p style={{ ...baseTextStyle, margin: "2px 0", fontSize: "11px" }}>{edu.scoreType}: {formatEducationScoreValue(edu.scoreValue, edu.scoreType)}</p>}
+                    <div style={{ ...baseTextStyle, fontSize: style.bodyFontSize, marginBottom: "2px" }}>{edu.school}</div>
+                    {edu.scoreValue && <p style={{ ...baseTextStyle, margin: "2px 0", fontSize: style.bodyFontSize }}>{edu.scoreType}: {formatEducationScoreValue(edu.scoreValue, edu.scoreType)}</p>}
                   </>
                 ) : layoutVariant === "classic" ? (
                   <>
-                    <div style={{ ...titleStyle, fontSize: "12px", marginBottom: "2px", color: style.headingColor }}>
-                      {edu.school} | {edu.degree}
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: "12px", marginBottom: "2px" }}>
+                      <span style={{ ...educationTitleStyle, fontSize: style.bodyFontSize, color: style.headingColor }}>{edu.school} | {edu.degree}</span>
+                      {formatEducationRange(edu) && <span style={{ ...baseTextStyle, fontSize: style.bodyFontSize, whiteSpace: "nowrap" }}>{formatEducationRange(edu)}</span>}
                     </div>
-                    <div style={{ ...baseTextStyle, fontSize: "11px", marginBottom: "2px" }}>
-                      {formatDate(edu.startDate)}{edu.endDate ? ` - ${formatDate(edu.endDate)}` : ""}
-                    </div>
-                    {edu.scoreValue && <p style={{ ...baseTextStyle, margin: "2px 0", fontSize: "11px" }}>{edu.scoreType}: {formatEducationScoreValue(edu.scoreValue, edu.scoreType)}</p>}
+                    {edu.scoreValue && <p style={{ ...baseTextStyle, margin: "2px 0", fontSize: style.bodyFontSize }}>{edu.scoreType}: {formatEducationScoreValue(edu.scoreValue, edu.scoreType)}</p>}
                   </>
                 ) : layoutVariant === "classic-formal" ? (
                   <>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: "2px" }}>
-                      <h3 style={{ ...titleStyle, margin: 0, fontSize: "12px" }}>{edu.school}</h3>
-                      <span style={{ ...baseTextStyle, fontSize: "12px", whiteSpace: "nowrap", marginLeft: "8px" }}>
-                        {formatDate(edu.startDate)} — {formatDate(edu.endDate)}
+                      <h3 style={{ ...educationTitleStyle, margin: 0, fontSize: style.bodyFontSize }}>{edu.school}</h3>
+                      <span style={{ ...baseTextStyle, fontSize: style.bodyFontSize, whiteSpace: "nowrap", marginLeft: "8px" }}>
+                        {formatEducationRange(edu, " — ")}
                       </span>
                     </div>
-                    <p style={{ ...baseTextStyle, fontSize: "11px", fontStyle: "italic", margin: "2px 0" }}>{edu.degree}</p>
-                    {edu.scoreValue && <p style={{ ...baseTextStyle, margin: "2px 0", fontSize: "11px" }}>{edu.scoreType}: {formatEducationScoreValue(edu.scoreValue, edu.scoreType)}</p>}
+                    <p style={{ ...baseTextStyle, fontSize: style.bodyFontSize, fontStyle: "italic", margin: "2px 0" }}>{edu.degree}</p>
+                    {edu.scoreValue && <p style={{ ...baseTextStyle, margin: "2px 0", fontSize: style.bodyFontSize }}>{edu.scoreType}: {formatEducationScoreValue(edu.scoreValue, edu.scoreType)}</p>}
                   </>
                 ) : layoutVariant === "slate" ? (
                   <>
-                    <div style={{ ...baseTextStyle, fontSize: "12px", marginBottom: "2px" }}>
-                      {edu.degree}{edu.startDate ? `, ${formatDate(edu.startDate)} — ${formatDate(edu.endDate)}` : ""}
+                    <div style={{ ...baseTextStyle, fontSize: style.bodyFontSize, marginBottom: "2px", display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: "12px" }}>
+                      <span>{edu.degree}</span>
+                      {formatEducationRange(edu) && <span style={{ whiteSpace: "nowrap" }}>{formatEducationRange(edu)}</span>}
                     </div>
-                    <div style={{ ...baseTextStyle, fontSize: "11px", marginBottom: "2px" }}>{edu.school}</div>
-                    {edu.scoreValue && <p style={{ ...baseTextStyle, margin: "2px 0", fontSize: "11px" }}>{edu.scoreType}: {formatEducationScoreValue(edu.scoreValue, edu.scoreType)}</p>}
+                    <div style={{ ...baseTextStyle, fontSize: style.bodyFontSize, marginBottom: "2px" }}>{edu.school}</div>
+                    {edu.scoreValue && <p style={{ ...baseTextStyle, margin: "2px 0", fontSize: style.bodyFontSize }}>{edu.scoreType}: {formatEducationScoreValue(edu.scoreValue, edu.scoreType)}</p>}
                   </>
                 ) : layoutVariant === "pillar" || layoutVariant === "ember" ? (
                   <>
-                    <div style={{ ...titleStyle, fontSize: "12px", marginBottom: "2px" }}>{edu.degree}</div>
-                    <div style={{ ...baseTextStyle, fontSize: "10px", marginBottom: "2px" }}>{edu.school}</div>
-                    <div style={{ ...baseTextStyle, fontSize: "10px", marginBottom: "4px" }}>
-                      {formatDate(edu.startDate)}{edu.endDate ? ` - ${formatDate(edu.endDate)}` : ""}
-                      {edu.scoreValue && ` | ${edu.scoreType}: ${formatEducationScoreValue(edu.scoreValue, edu.scoreType)}`}
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: "12px", marginBottom: "2px" }}>
+                      <span style={{ ...educationTitleStyle, fontSize: style.bodyFontSize }}>{edu.degree}</span>
+                      {formatEducationDateAndScore(edu) && <span style={{ ...baseTextStyle, fontSize: style.bodyFontSize, whiteSpace: "nowrap" }}>{formatEducationDateAndScore(edu)}</span>}
                     </div>
+                    <div style={{ ...baseTextStyle, fontSize: style.bodyFontSize, marginBottom: "2px" }}>{edu.school}</div>
                   </>
                 ) : layoutVariant === "aether" ? (
                   <>
                     <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "2px" }}>
-                      <h3 style={{ ...titleStyle, margin: 0, fontSize: "12px" }}>{edu.degree}</h3>
-                      <span style={{ ...baseTextStyle, fontSize: "12px" }}>
-                        {formatDate(edu.startDate)} – {formatDate(edu.endDate)}
+                      <h3 style={{ ...educationTitleStyle, margin: 0, fontSize: style.bodyFontSize }}>{edu.degree}</h3>
+                      <span style={{ ...baseTextStyle, fontSize: style.bodyFontSize }}>
+                        {formatEducationRange(edu)}
                       </span>
                     </div>
-                    <p style={{ ...baseTextStyle, margin: "2px 0", fontSize: "12px", fontStyle: "italic" }}>{edu.school}</p>
+                    <p style={{ ...baseTextStyle, margin: "2px 0", fontSize: style.bodyFontSize, fontStyle: "italic" }}>{edu.school}</p>
                     {edu.scoreValue && (
-                      <p style={{ ...baseTextStyle, margin: "2px 0", fontSize: "12px" }}>{edu.scoreType}: {formatEducationScoreValue(edu.scoreValue, edu.scoreType)}</p>
+                      <p style={{ ...baseTextStyle, margin: "2px 0", fontSize: style.bodyFontSize }}>{edu.scoreType}: {formatEducationScoreValue(edu.scoreValue, edu.scoreType)}</p>
                     )}
                   </>
                 ) : (
                   <>
                     <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "2px" }}>
-                      <h3 style={{ ...titleStyle, margin: 0, textTransform: "capitalize" }}>{edu.degree}</h3>
-                      <span style={{ ...baseTextStyle, fontSize: "12px" }}>
-                        {formatDate(edu.startDate)} – {formatDate(edu.endDate)}
+                      <h3 style={{ ...educationTitleStyle, margin: 0, textTransform: "capitalize" }}>{edu.degree}</h3>
+                      <span style={{ ...baseTextStyle, fontSize: style.bodyFontSize }}>
+                        {formatEducationRange(edu)}
                       </span>
                     </div>
-                    <p style={{ ...baseTextStyle, margin: "2px 0", fontSize: "12px", fontWeight: "500", fontStyle: "italic" }}>{edu.school}</p>
+                    <p style={{ ...baseTextStyle, margin: "2px 0", fontSize: style.bodyFontSize, fontWeight: "normal", fontStyle: "italic" }}>{edu.school}</p>
                     {edu.scoreValue && (
-                      <p style={{ ...baseTextStyle, margin: "2px 0", fontSize: "12px" }}>{edu.scoreType}: {formatEducationScoreValue(edu.scoreValue, edu.scoreType)}</p>
+                      <p style={{ ...baseTextStyle, margin: "2px 0", fontSize: style.bodyFontSize }}>{edu.scoreType}: {formatEducationScoreValue(edu.scoreValue, edu.scoreType)}</p>
                     )}
                   </>
                 )}
@@ -490,7 +508,7 @@ const Template1: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
               if (cert.issueDate) restParts.push(cert.issueDate);
               if (cert.credentialId) restParts.push(`Credential ID: ${cert.credentialId}`);
               return (
-                <div key={idx} style={{ ...baseTextStyle, marginBottom: "4px", display: "flex", alignItems: "flex-start", fontSize: "12px" }}>
+                <div key={idx} style={{ ...baseTextStyle, marginBottom: "4px", display: "flex", alignItems: "flex-start", fontSize: style.bodyFontSize }}>
                   <span style={{ marginRight: "8px" }}>•</span>
                   <div>
                     <span style={{ ...titleStyle }}>{cert.name || cert.issuer}</span>
@@ -512,54 +530,54 @@ const Template1: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
                 {layoutVariant === "executive" ? (
                   <>
                     <div style={{ marginBottom: "2px" }}>
-                      <span style={{ ...titleStyle, fontSize: "12px" }}>{intern.role || intern.company}</span>
-                      <span style={{ ...baseTextStyle, fontSize: "11px" }}>, {formatDate(intern.startDate)} - {intern.currentlyWorking ? "Current" : formatDate(intern.endDate)}</span>
+                      <span style={{ ...titleStyle, fontSize: style.bodyFontSize }}>{intern.role || intern.company}</span>
+                      <span style={{ ...baseTextStyle, fontSize: style.bodyFontSize }}>, {formatDate(intern.startDate)} - {intern.currentlyWorking ? "Current" : formatDate(intern.endDate)}</span>
                     </div>
-                    <div style={{ ...titleStyle, fontSize: "11px", marginBottom: "4px" }}>
+                    <div style={{ ...titleStyle, fontSize: style.bodyFontSize, marginBottom: "4px" }}>
                       {intern.company}{intern.location ? <span style={{ fontWeight: "normal" }}>{`, ${intern.location}`}</span> : ""}
                     </div>
                   </>
                 ) : layoutVariant === "classic" ? (
                   <>
                     <div style={{ marginBottom: "2px" }}>
-                      <span style={{ ...titleStyle, fontSize: "12px", color: style.headingColor }}>{intern.role || intern.company}</span>
-                      <span style={{ ...baseTextStyle, fontSize: "11px" }}> | {formatDate(intern.startDate)} — {intern.currentlyWorking ? "Present" : formatDate(intern.endDate)}</span>
+                      <span style={{ ...titleStyle, fontSize: style.bodyFontSize, color: style.headingColor }}>{intern.role || intern.company}</span>
+                      <span style={{ ...baseTextStyle, fontSize: style.bodyFontSize }}> | {formatDate(intern.startDate)} — {intern.currentlyWorking ? "Present" : formatDate(intern.endDate)}</span>
                     </div>
-                    <div style={{ ...baseTextStyle, fontSize: "11px", marginBottom: "4px" }}>
+                    <div style={{ ...baseTextStyle, fontSize: style.bodyFontSize, marginBottom: "4px" }}>
                       {intern.company}{intern.location ? ` - ${intern.location}` : ""}
                     </div>
                   </>
                 ) : layoutVariant === "classic-formal" ? (
                   <>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: "2px" }}>
-                      <h3 style={{ ...titleStyle, margin: 0, fontSize: "12px" }}>{intern.role || intern.company}</h3>
-                      <span style={{ ...baseTextStyle, fontSize: "12px", whiteSpace: "nowrap", marginLeft: "8px" }}>
+                      <h3 style={{ ...titleStyle, margin: 0, fontSize: style.bodyFontSize }}>{intern.role || intern.company}</h3>
+                      <span style={{ ...baseTextStyle, fontSize: style.bodyFontSize, whiteSpace: "nowrap", marginLeft: "8px" }}>
                         {formatDate(intern.startDate)} — {intern.currentlyWorking ? "Present" : formatDate(intern.endDate)}
                       </span>
                     </div>
-                    <div style={{ ...baseTextStyle, fontSize: "12px", marginBottom: "4px" }}>
+                    <div style={{ ...baseTextStyle, fontSize: style.bodyFontSize, marginBottom: "4px" }}>
                       {intern.company}{intern.location ? ` | ${intern.location}` : ""}
                     </div>
                   </>
                 ) : layoutVariant === "slate" ? (
                   <>
-                    <h3 style={{ ...titleStyle, fontSize: "12px", margin: "0 0 2px 0" }}>{intern.role || intern.company}</h3>
+                    <h3 style={{ ...titleStyle, fontSize: style.bodyFontSize, margin: "0 0 2px 0" }}>{intern.role || intern.company}</h3>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: "4px" }}>
-                      <span style={{ ...baseTextStyle, fontSize: "11px", fontStyle: "italic" }}>
+                      <span style={{ ...baseTextStyle, fontSize: style.bodyFontSize, fontStyle: "italic" }}>
                         {intern.company}{intern.location ? `, ${intern.location}` : ""}
                       </span>
-                      <span style={{ ...baseTextStyle, fontSize: "11px", whiteSpace: "nowrap", marginLeft: "8px" }}>
+                      <span style={{ ...baseTextStyle, fontSize: style.bodyFontSize, whiteSpace: "nowrap", marginLeft: "8px" }}>
                         {formatDate(intern.startDate)} — {intern.currentlyWorking ? "Current" : formatDate(intern.endDate)}
                       </span>
                     </div>
                   </>
                 ) : layoutVariant === "pillar" || layoutVariant === "ember" ? (
                   <>
-                    <div style={{ ...titleStyle, fontSize: "12px", marginBottom: "2px" }}>{intern.role || intern.company}</div>
-                    <div style={{ ...baseTextStyle, fontSize: "10px", marginBottom: "2px" }}>
+                    <div style={{ ...titleStyle, fontSize: style.bodyFontSize, marginBottom: "2px" }}>{intern.role || intern.company}</div>
+                    <div style={{ ...baseTextStyle, fontSize: style.bodyFontSize, marginBottom: "2px" }}>
                       {intern.company}{intern.location ? ` | ${intern.location}` : ""}
                     </div>
-                    <div style={{ ...baseTextStyle, fontSize: "10px", marginBottom: "4px" }}>
+                    <div style={{ ...baseTextStyle, fontSize: style.bodyFontSize, marginBottom: "4px" }}>
                       {formatDate(intern.startDate)} - {intern.currentlyWorking ? "Present" : formatDate(intern.endDate)}
                     </div>
                   </>
@@ -567,18 +585,18 @@ const Template1: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
                   <>
                     <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "4px" }}>
                       <h3 style={{ ...titleStyle, margin: 0, textTransform: "capitalize" }}>{intern.role || intern.company}</h3>
-                      <span style={{ ...baseTextStyle, fontSize: "12px" }}>
+                      <span style={{ ...baseTextStyle, fontSize: style.bodyFontSize }}>
                         {formatDate(intern.startDate)} – {formatDate(intern.endDate)}
                       </span>
                     </div>
-                    <p style={{ ...baseTextStyle, fontWeight: "500", margin: "4px 0", fontSize: "12px", fontStyle: "italic" }}>
+                    <p style={{ ...baseTextStyle, fontWeight: "500", margin: "4px 0", fontSize: style.bodyFontSize, fontStyle: "italic" }}>
                       {intern.company}
                       {intern.location && <span> | {intern.location}</span>}
                     </p>
                   </>
                 )}
                 {intern.technologies && intern.technologies.length > 0 && (
-                  <p style={{ ...baseTextStyle, margin: "2px 0", fontSize: "12px" }}>
+                  <p style={{ ...baseTextStyle, margin: "2px 0", fontSize: style.bodyFontSize }}>
                     <span style={{ ...titleStyle, fontStyle: "italic" }}>Tech Stack:</span> <span className="italic">{intern.technologies.join(", ")}</span>
                   </p>
                 )}
@@ -600,9 +618,9 @@ const Template1: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
             {projects.map((proj, idx) => (
               <div key={idx} style={{ marginBottom: "4px" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: "2px" }}>
-                  <h3 style={{ ...titleStyle, fontSize: "12px", margin: 0, textTransform: "capitalize" }}>{proj.title}</h3>
+                  <h3 style={{ ...titleStyle, fontSize: style.bodyFontSize, margin: 0, textTransform: "capitalize" }}>{proj.title}</h3>
                   {(proj.startDate || proj.endDate || proj.link) && (
-                    <span style={{ ...baseTextStyle, fontSize: "11px", whiteSpace: "nowrap", marginLeft: "8px" }}>
+                    <span style={{ ...baseTextStyle, fontSize: style.bodyFontSize, whiteSpace: "nowrap", marginLeft: "8px" }}>
                       {(proj.startDate || proj.endDate) && (
                         <>{formatDate(proj.startDate)}{proj.startDate && proj.endDate ? " — " : ""}{formatDate(proj.endDate)}</>
                       )}
@@ -614,12 +632,12 @@ const Template1: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
                   )}
                 </div>
                 {proj.technologies.length > 0 && (
-                  <p style={{ ...baseTextStyle, margin: "2px 0", fontSize: "12px" }}>
+                  <p style={{ ...baseTextStyle, margin: "2px 0", fontSize: style.bodyFontSize }}>
                     <span style={{ ...titleStyle, fontStyle: "italic" }}>Tech Stack:</span> <span className="italic">{proj.technologies.join(", ")}</span>
                   </p>
                 )}
                 {proj.description && (
-                  <div style={{ paddingLeft: "20px", marginTop: "4px", marginBottom: "4px", fontSize: "12px" }}>
+                  <div style={{ paddingLeft: "20px", marginTop: "4px", marginBottom: "4px", fontSize: style.bodyFontSize }}>
                     {renderHTMLToReact(proj.description)}
                   </div>
                 )}
@@ -635,10 +653,10 @@ const Template1: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
             <div style={sectionBorderStyle("12px")} />
             <div className="grid grid-cols-2 gap-2">
               {languages.map((lang, idx) => (
-                <div key={idx} style={{ display: "flex", alignItems: "flex-start", fontSize: "12px", ...baseTextStyle }}>
+                <div key={idx} style={{ display: "flex", alignItems: "flex-start", fontSize: style.bodyFontSize, ...baseTextStyle }}>
                   <span style={{ marginRight: "8px" }}>•</span>
                   <span>
-                    <span style={{ ...titleStyle, fontSize: "12px" }}>{lang.name} </span> {lang.proficiency && <span style={{ fontSize: "12px" }}> - {lang.proficiency}</span>}
+                    <span style={{ ...titleStyle, fontSize: style.bodyFontSize }}>{lang.name} </span> {lang.proficiency && <span style={{ fontSize: style.bodyFontSize }}> - {lang.proficiency}</span>}
                   </span>
                 </div>
               ))}
@@ -655,8 +673,8 @@ const Template1: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
               <div key={idx} style={{ marginBottom: "4px", display: "flex", alignItems: "flex-start" }}>
                 <span style={{ marginRight: "8px", ...baseTextStyle }}>•</span>
                 <div style={baseTextStyle}>
-                  <span style={{ ...titleStyle, fontSize: "12px" }}>{award.title || award.issuedBy}</span>
-                  <span style={{ fontSize: "12px" }}> {award.title && award.issuedBy && `- ${award.issuedBy} `}{award.year && `(${award.year})`}</span>
+                  <span style={{ ...titleStyle, fontSize: style.bodyFontSize }}>{award.title || award.issuedBy}</span>
+                  <span style={{ fontSize: style.bodyFontSize }}> {award.title && award.issuedBy && `- ${award.issuedBy} `}{award.year && `(${award.year})`}</span>
                 </div>
               </div>
             ))}
@@ -673,7 +691,7 @@ const Template1: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
                 key={idx}
                 achievement={achievement}
                 formatDate={formatDate}
-                textStyle={{ ...baseTextStyle, fontSize: "12px" }}
+                textStyle={{ ...baseTextStyle, fontSize: style.bodyFontSize }}
                 renderDescription={renderHTMLToReact}
               />
             ))}
@@ -687,27 +705,27 @@ const Template1: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
             <div style={sectionBorderStyle("12px")} />
             {publications.map((pub, idx) => (
               <div key={idx} style={{ marginBottom: "12px" }}>
-                <h3 style={{ ...titleStyle, margin: "0 0 4px 0", fontSize: "12px" }}>
+                <h3 style={{ ...titleStyle, margin: "0 0 4px 0", fontSize: style.bodyFontSize }}>
                   {pub.title || pub.publicationName || pub.authors}
                 </h3>
                 {pub.authors && (
-                  <p style={{ ...baseTextStyle, fontSize: "12px", margin: "2px 0" }}>
+                  <p style={{ ...baseTextStyle, fontSize: style.bodyFontSize, margin: "2px 0" }}>
                     <span style={{ fontWeight: "600" }}>Authors:</span> {pub.authors}
                   </p>
                 )}
                 {(pub.publicationName || pub.date) && (
-                  <p style={{ ...baseTextStyle, fontSize: "12px", margin: "2px 0" }}>
+                  <p style={{ ...baseTextStyle, fontSize: style.bodyFontSize, margin: "2px 0" }}>
                     <span style={{ fontStyle: "italic" }}>{pub.publicationName}</span>{pub.publicationName && pub.date ? ` | ${formatDate(pub.date)}` : formatDate(pub.date)}
                   </p>
                 )}
                 {pub.url && (
-                  <p style={{ ...baseTextStyle, fontSize: "12px", margin: "2px 0" }}>
+                  <p style={{ ...baseTextStyle, fontSize: style.bodyFontSize, margin: "2px 0" }}>
                     <span style={{ fontWeight: "600" }}>URL:</span>{" "}
                     <a href={pub.url} target="_blank" rel="noopener noreferrer" style={{ color: "blue", textDecoration: "underline" }}>{pub.url}</a>
                   </p>
                 )}
                 {pub.doi && (
-                  <p style={{ ...baseTextStyle, fontSize: "12px", margin: "2px 0" }}>
+                  <p style={{ ...baseTextStyle, fontSize: style.bodyFontSize, margin: "2px 0" }}>
                     <span style={{ fontWeight: "600" }}>DOI:</span>{" "}
                     <a href={`https://doi.org/${pub.doi}`} target="_blank" rel="noopener noreferrer" style={{ color: "blue", textDecoration: "underline" }}>{pub.doi}</a>
                   </p>
@@ -724,22 +742,22 @@ const Template1: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
             <div style={sectionBorderStyle("12px")} />
             {patents.map((pat, idx) => (
               <div key={idx} style={{ marginBottom: "12px" }}>
-                <h3 style={{ ...titleStyle, margin: "0 0 4px 0", fontSize: "12px" }}>
+                <h3 style={{ ...titleStyle, margin: "0 0 4px 0", fontSize: style.bodyFontSize }}>
                   {pat.title || pat.patentNumber}
                 </h3>
                 {pat.patentNumber && (
-                  <p style={{ ...baseTextStyle, fontSize: "12px", margin: "2px 0" }}>
-                    <span style={{ ...titleStyle, fontSize: "12px", fontWeight: "600" }}>Patent No:</span> {pat.patentNumber}
+                  <p style={{ ...baseTextStyle, fontSize: style.bodyFontSize, margin: "2px 0" }}>
+                    <span style={{ ...titleStyle, fontSize: style.bodyFontSize, fontWeight: "600" }}>Patent No:</span> {pat.patentNumber}
                   </p>
                 )}
                 {pat.status && (
-                  <p style={{ ...baseTextStyle, fontSize: "12px", margin: "2px 0" }}>
-                    <span style={{ ...titleStyle, fontSize: "12px", fontWeight: "600" }}>Status:</span> {pat.status}
+                  <p style={{ ...baseTextStyle, fontSize: style.bodyFontSize, margin: "2px 0" }}>
+                    <span style={{ ...titleStyle, fontSize: style.bodyFontSize, fontWeight: "600" }}>Status:</span> {pat.status}
                   </p>
                 )}
                 {pat.date && (
-                  <p style={{ ...baseTextStyle, fontSize: "12px", margin: "2px 0", color: accent }}>
-                    <span style={{ ...titleStyle, fontSize: "12px", fontWeight: "600" }}>Date:</span> {formatDate(pat.date)}
+                  <p style={{ ...baseTextStyle, fontSize: style.bodyFontSize, margin: "2px 0", color: accent }}>
+                    <span style={{ ...titleStyle, fontSize: style.bodyFontSize, fontWeight: "600" }}>Date:</span> {formatDate(pat.date)}
                   </p>
                 )}
                 {pat.description && (
@@ -760,9 +778,9 @@ const Template1: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
             {hobbies.map((hobby, idx) => (
               <div key={idx} style={{ marginBottom: "10px" }}>
                 <div className="flex gap-2">
-                  {hobby.name && <h3 style={{ ...titleStyle, fontWeight: "bold", fontSize: "12px", margin: "0 0 4px 0" }}>{hobby.name}</h3>}
+                  {hobby.name && <h3 style={{ ...titleStyle, fontWeight: "bold", fontSize: style.bodyFontSize, margin: "0 0 4px 0" }}>{hobby.name}</h3>}
                   {hobby.proficiencyLevel && (
-                    <span style={{ ...baseTextStyle, fontSize: "11px" }}> - ({hobby.proficiencyLevel})</span>
+                    <span style={{ ...baseTextStyle, fontSize: style.bodyFontSize }}> - ({hobby.proficiencyLevel})</span>
                   )}
                 </div>
                 {hobby.description && (
@@ -783,9 +801,9 @@ const Template1: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
             {interests.map((interest, idx) => (
               <div key={idx} style={{ ...baseTextStyle }}>
                 <div className="flex gap-2">
-                  <div style={{ ...titleStyle, fontSize: "12px" }}>{interest.name || interest.category}</div>
+                  <div style={{ ...titleStyle, fontSize: style.bodyFontSize }}>{interest.name || interest.category}</div>
                   {interest.name && interest.category && (
-                    <div style={{ fontSize: "11px" }}> - ({interest.category})</div>
+                    <div style={{ fontSize: style.bodyFontSize }}> - ({interest.category})</div>
                   )}
                 </div>
                 {interest.description && (
@@ -807,14 +825,14 @@ const Template1: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
               <div key={idx} style={{ marginBottom: "12px" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
                   <div>
-                    <h3 style={{ ...titleStyle, margin: 0, fontSize: "12px" }}>{vol.role || vol.organization}</h3>
+                    <h3 style={{ ...titleStyle, margin: 0, fontSize: style.bodyFontSize }}>{vol.role || vol.organization}</h3>
                     {vol.role && (
-                      <p style={{ ...baseTextStyle, fontSize: "12px", margin: "4px 0 0 0" }}>
+                      <p style={{ ...baseTextStyle, fontSize: style.bodyFontSize, margin: "4px 0 0 0" }}>
                         {vol.organization}
                       </p>
                     )}
                   </div>
-                  <span style={{ ...baseTextStyle, fontSize: "12px" }}>
+                  <span style={{ ...baseTextStyle, fontSize: style.bodyFontSize }}>
                     {formatDate(vol.startDate)} – {formatDate(vol.endDate)}
                   </span>
                 </div>
@@ -830,9 +848,9 @@ const Template1: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
             <div style={sectionBorderStyle("12px")} />
             {references.map((ref, idx) => (
               <div key={idx} style={{ marginBottom: "12px" }}>
-                <h3 style={{ ...titleStyle, margin: 0, fontSize: "12px" }}>{ref.name || ref.relation}</h3>
-                <p style={{ ...baseTextStyle, fontSize: "12px", margin: "4px 0 2px 0" }}>{ref.relation}</p>
-                <p style={{ ...baseTextStyle, fontSize: "12px", margin: "2px 0" }}>{ref.contact}</p>
+                <h3 style={{ ...titleStyle, margin: 0, fontSize: style.bodyFontSize }}>{ref.name || ref.relation}</h3>
+                <p style={{ ...baseTextStyle, fontSize: style.bodyFontSize, margin: "4px 0 2px 0" }}>{ref.relation}</p>
+                <p style={{ ...baseTextStyle, fontSize: style.bodyFontSize, margin: "2px 0" }}>{ref.contact}</p>
               </div>
             ))}
           </div>
@@ -843,17 +861,17 @@ const Template1: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
           <div style={{ marginBottom: "16px" }}>
             {renderSectionHeading("DECLARATION")}
             <div style={sectionBorderStyle("12px")} />
-            <p style={{ ...baseTextStyle, fontSize: "12px", margin: "0 0 12px 0" }}>
+            <p style={{ ...baseTextStyle, fontSize: style.bodyFontSize, margin: "0 0 12px 0" }}>
               {declaration || DEFAULT_DECLARATION}
             </p>
             <div style={{ display: "flex", gap: "40px", marginTop: "8px" }}>
-              <span style={{ ...baseTextStyle, fontSize: "12px" }}>
+              <span style={{ ...baseTextStyle, fontSize: style.bodyFontSize }}>
                 <strong>Date:</strong> {data.declarationDate || "_______________"}
               </span>
-              <span style={{ ...baseTextStyle, fontSize: "12px" }}>
+              <span style={{ ...baseTextStyle, fontSize: style.bodyFontSize }}>
                 <strong>Place:</strong> {data.declarationPlace || "_______________"}
               </span>
-              <span style={{ ...baseTextStyle, fontSize: "12px" }}><strong>Signature:</strong> _______________</span>
+              <span style={{ ...baseTextStyle, fontSize: style.bodyFontSize }}><strong>Signature:</strong> _______________</span>
             </div>
           </div>
         );
@@ -927,7 +945,7 @@ const Template1: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
         return (
           <div key={field.id}>
             {fieldLabel}
-            <ul style={{ ...baseTextStyle, margin: 0, paddingLeft: "20px", fontSize: "12px", listStyleType: "disc" }}>
+            <ul style={{ ...baseTextStyle, margin: 0, paddingLeft: "20px", fontSize: style.bodyFontSize, listStyleType: "disc" }}>
               {list.map((point, idx) => {
                 const labelMatch = splitCompetencyLabel(point);
                 return (
@@ -991,7 +1009,7 @@ const Template1: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
     return (
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '4px 24px', marginBottom: '12px', padding: '8px 0', borderTop: _hdrDivider ? 'none' : `1px solid ${style.headingColor}`, borderBottom: `1px solid ${style.headingColor}` }}>
         {fields.map(({ label, value, isUrl }) => (
-          <div key={label} style={{ ...baseTextStyle, fontSize: '11px', display: 'flex', gap: '4px' }}>
+          <div key={label} style={{ ...baseTextStyle, fontSize: style.bodyFontSize, display: 'flex', gap: '4px' }}>
             <span style={{ fontWeight: 600, whiteSpace: 'nowrap' }}>{label}:</span>
             {isUrl
               ? <a href={value} target="_blank" rel="noopener noreferrer" style={{ color: 'blue', textDecoration: 'underline', wordBreak: 'break-all' }}>{value}</a>
@@ -1007,22 +1025,22 @@ const Template1: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
       return (
         <div style={{ textAlign: "center", marginBottom: "4px" }}>
           <h1 style={{ ...nameStyle, textAlign: "center" }}>{displayName}</h1>
-          {professionalSummary?.targetRole && <p style={{ ...baseTextStyle, fontSize: "12px", margin: "2px 0" }}>{professionalSummary.targetRole}</p>}
+          {professionalSummary?.targetRole && <p style={{ ...baseTextStyle, fontSize: style.bodyFontSize, margin: "2px 0" }}>{professionalSummary.targetRole}</p>}
           {domainFamily === 'healthcare' && (personalInfo.specialisation || personalInfo.medicalRegNo) && (
-            <p style={{ ...baseTextStyle, fontSize: "11px", margin: "2px 0", fontWeight: "500", textAlign: "center" }}>
+            <p style={{ ...baseTextStyle, fontSize: style.bodyFontSize, margin: "2px 0", fontWeight: "500", textAlign: "center" }}>
               {[personalInfo.specialisation, personalInfo.medicalRegNo ? `Reg. No. ${personalInfo.medicalRegNo}` : ''].filter(Boolean).join(' | ')}
             </p>
           )}
           <div style={{ display: "flex", justifyContent: "center", gap: "24px", margin: "6px 0" }}>
-            {personalInfo.email && <span style={{ ...baseTextStyle, fontSize: "11px" }}>{personalInfo.email}</span>}
-            {personalInfo.location && <p style={{ ...baseTextStyle, fontSize: "11px" }}>{personalInfo.location}</p>}
-            {personalInfo.phone && <span style={{ ...baseTextStyle, fontSize: "11px" }}>{personalInfo.countryCode}{personalInfo.phone}</span>}
-            {personalInfo.linkedinUrl && <a href={personalInfo.linkedinUrl} target="_blank" rel="noopener noreferrer" style={{ ...baseTextStyle, fontSize: "11px", color: "blue", textDecoration: "underline" }}>LinkedIn</a>}
-            {personalInfo.portfolioUrl && <a href={personalInfo.portfolioUrl} target="_blank" rel="noopener noreferrer" style={{ ...baseTextStyle, fontSize: "11px", color: "blue", textDecoration: "underline" }}>Portfolio</a>}
-            {personalInfo.githubUrl && <a href={personalInfo.githubUrl} target="_blank" rel="noopener noreferrer" style={{ ...baseTextStyle, fontSize: "11px", color: "blue", textDecoration: "underline" }}>GitHub</a>}
+            {personalInfo.email && <span style={{ ...baseTextStyle, fontSize: style.bodyFontSize }}>{personalInfo.email}</span>}
+            {personalInfo.location && <p style={{ ...baseTextStyle, fontSize: style.bodyFontSize }}>{personalInfo.location}</p>}
+            {personalInfo.phone && <span style={{ ...baseTextStyle, fontSize: style.bodyFontSize }}>{personalInfo.countryCode}{personalInfo.phone}</span>}
+            {personalInfo.linkedinUrl && <a href={personalInfo.linkedinUrl} target="_blank" rel="noopener noreferrer" style={{ ...baseTextStyle, fontSize: style.bodyFontSize, color: "blue", textDecoration: "underline" }}>LinkedIn</a>}
+            {personalInfo.portfolioUrl && <a href={personalInfo.portfolioUrl} target="_blank" rel="noopener noreferrer" style={{ ...baseTextStyle, fontSize: style.bodyFontSize, color: "blue", textDecoration: "underline" }}>Portfolio</a>}
+            {personalInfo.githubUrl && <a href={personalInfo.githubUrl} target="_blank" rel="noopener noreferrer" style={{ ...baseTextStyle, fontSize: style.bodyFontSize, color: "blue", textDecoration: "underline" }}>GitHub</a>}
           </div>
           {(personalInfo.work_mode || personalInfo.notice_period_days) && (
-            <p style={{ ...baseTextStyle, fontSize: "10px", margin: "4px 0 0 0", textAlign: "center" }}>
+            <p style={{ ...baseTextStyle, fontSize: style.bodyFontSize, margin: "4px 0 0 0", textAlign: "center" }}>
               {personalInfo.work_mode && <span>Open to <span style={{ textTransform: "capitalize" }}>{personalInfo.work_mode}</span></span>}
               {personalInfo.work_mode && personalInfo.notice_period_days && <span style={{ margin: "0 24px" }}>         </span>}
               {personalInfo.notice_period_days && <span>Notice: {personalInfo.notice_period_days} days</span>}
@@ -1041,15 +1059,15 @@ const Template1: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
       if (personalInfo.notice_period_days) contactParts.push(`Notice: ${personalInfo.notice_period_days} days`);
       return (
         <div style={{ textAlign: "center", marginBottom: "4px" }}>
-          <h1 style={{ ...nameStyle, textAlign: "center", fontSize: "26px", marginBottom: "4px", textTransform: "none" }}>{displayName}</h1>
-          {professionalSummary?.targetRole && <p style={{ ...baseTextStyle, fontSize: "11px", margin: "0 0 6px 0" }}>{professionalSummary.targetRole}</p>}
+          <h1 style={{ ...nameStyle, textAlign: "center", fontSize: style.nameFontSize, marginBottom: "4px", textTransform: "none" }}>{displayName}</h1>
+          {professionalSummary?.targetRole && <p style={{ ...baseTextStyle, fontSize: style.bodyFontSize, margin: "0 0 6px 0" }}>{professionalSummary.targetRole}</p>}
           {domainFamily === 'healthcare' && (personalInfo.specialisation || personalInfo.medicalRegNo) && (
-            <p style={{ ...baseTextStyle, fontSize: "11px", margin: "0 0 6px 0", fontWeight: "500", textAlign: "center" }}>
+            <p style={{ ...baseTextStyle, fontSize: style.bodyFontSize, margin: "0 0 6px 0", fontWeight: "500", textAlign: "center" }}>
               {[personalInfo.specialisation, personalInfo.medicalRegNo ? `Reg. No. ${personalInfo.medicalRegNo}` : ''].filter(Boolean).join(' | ')}
             </p>
           )}
           <hr style={{ border: "none", borderTop: `3px solid ${style.accentColor}`, margin: "6px 0" }} />
-          <p style={{ ...baseTextStyle, fontSize: "10px", margin: "6px 0 16px 0" }}>
+          <p style={{ ...baseTextStyle, fontSize: style.bodyFontSize, margin: "6px 0 16px 0" }}>
             {contactParts.join(" • ")}
             {personalInfo.linkedinUrl && <>{contactParts.length > 0 ? " • " : ""}<a href={personalInfo.linkedinUrl} target="_blank" rel="noopener noreferrer" style={{ color: "blue", textDecoration: "underline" }}>LinkedIn</a></>}
             {personalInfo.portfolioUrl && <>{(contactParts.length > 0 || personalInfo.linkedinUrl) ? " • " : ""}<a href={personalInfo.portfolioUrl} target="_blank" rel="noopener noreferrer" style={{ color: "blue", textDecoration: "underline" }}>Portfolio</a></>}
@@ -1061,23 +1079,23 @@ const Template1: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
     if (layoutVariant === "classic") {
       return (
         <div style={{ textAlign: "center", marginBottom: "4px" }}>
-          <h1 style={{ ...nameStyle, textAlign: "center", fontSize: "26px", marginBottom: "6px" }}>{displayName}</h1>
-          {professionalSummary?.targetRole && <p style={{ ...baseTextStyle, fontSize: "11px", margin: "0 0 4px 0" }}>{professionalSummary.targetRole}</p>}
+          <h1 style={{ ...nameStyle, textAlign: "center", fontSize: style.nameFontSize, marginBottom: "6px" }}>{displayName}</h1>
+          {professionalSummary?.targetRole && <p style={{ ...baseTextStyle, fontSize: style.bodyFontSize, margin: "0 0 4px 0" }}>{professionalSummary.targetRole}</p>}
           {domainFamily === 'healthcare' && (personalInfo.specialisation || personalInfo.medicalRegNo) && (
-            <p style={{ ...baseTextStyle, fontSize: "11px", margin: "0 0 4px 0", fontWeight: "500", textAlign: "center" }}>
+            <p style={{ ...baseTextStyle, fontSize: style.bodyFontSize, margin: "0 0 4px 0", fontWeight: "500", textAlign: "center" }}>
               {[personalInfo.specialisation, personalInfo.medicalRegNo ? `Reg. No. ${personalInfo.medicalRegNo}` : ''].filter(Boolean).join(' | ')}
             </p>
           )}
-          <div style={{ display: "flex", justifyContent: "center", gap: "20px", margin: "4px 0", ...baseTextStyle, fontSize: "11px" }}>
+          <div style={{ display: "flex", justifyContent: "center", gap: "20px", margin: "4px 0", ...baseTextStyle, fontSize: style.bodyFontSize }}>
             {personalInfo.email && <span>{personalInfo.email}</span>}
-            {personalInfo.location && <p style={{ ...baseTextStyle, fontSize: "11px"}}>{personalInfo.location}</p>}
+            {personalInfo.location && <p style={{ ...baseTextStyle, fontSize: style.bodyFontSize}}>{personalInfo.location}</p>}
             {personalInfo.phone && <span>{personalInfo.countryCode}{personalInfo.phone}</span>}
             {personalInfo.linkedinUrl && <a href={personalInfo.linkedinUrl} target="_blank" rel="noopener noreferrer" style={{ color: "blue", textDecoration: "underline" }}>LinkedIn</a>}
             {personalInfo.portfolioUrl && <a href={personalInfo.portfolioUrl} target="_blank" rel="noopener noreferrer" style={{ color: "blue", textDecoration: "underline" }}>Portfolio</a>}
             {personalInfo.githubUrl && <a href={personalInfo.githubUrl} target="_blank" rel="noopener noreferrer" style={{ color: "blue", textDecoration: "underline" }}>GitHub</a>}
           </div>
           {(personalInfo.work_mode || personalInfo.notice_period_days) && (
-            <p style={{ ...baseTextStyle, fontSize: "10px", margin: "4px 0 0 0", textAlign: "center" }}>
+            <p style={{ ...baseTextStyle, fontSize: style.bodyFontSize, margin: "4px 0 0 0", textAlign: "center" }}>
               {personalInfo.work_mode && <span>Open to <span style={{ textTransform: "capitalize" }}>{personalInfo.work_mode}</span></span>}
               {personalInfo.work_mode && personalInfo.notice_period_days && <span style={{ margin: "0 24px" }}>         </span>}
               {personalInfo.notice_period_days && <span>Notice: {personalInfo.notice_period_days} days</span>}
@@ -1096,22 +1114,22 @@ const Template1: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
       if (personalInfo.notice_period_days) contactParts.push(`Notice: ${personalInfo.notice_period_days} days`);
       return (
         <div style={{ marginBottom: "16px" }}>
-          <h1 style={{ fontSize: "26px", fontWeight: "bold", color: accent, textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: "4px" }}>
+          <h1 style={{ fontSize: style.nameFontSize, fontWeight: "bold", color: accent, textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: "4px" }}>
             {displayName}
           </h1>
-          {professionalSummary?.targetRole && <p style={{ ...baseTextStyle, fontSize: "11px", margin: "0 0 4px 0", fontWeight: "500" }}>{professionalSummary.targetRole}</p>}
+          {professionalSummary?.targetRole && <p style={{ ...baseTextStyle, fontSize: style.bodyFontSize, margin: "0 0 4px 0", fontWeight: "500" }}>{professionalSummary.targetRole}</p>}
           {domainFamily === 'healthcare' && (personalInfo.specialisation || personalInfo.medicalRegNo) && (
-            <p style={{ ...baseTextStyle, fontSize: "11px", margin: "0 0 4px 0", fontWeight: "500" }}>
+            <p style={{ ...baseTextStyle, fontSize: style.bodyFontSize, margin: "0 0 4px 0", fontWeight: "500" }}>
               {[personalInfo.specialisation, personalInfo.medicalRegNo ? `Reg. No. ${personalInfo.medicalRegNo}` : ''].filter(Boolean).join(' | ')}
             </p>
           )}
           {contactParts.length > 0 && (
-            <p style={{ ...baseTextStyle, fontSize: "10px", margin: "0 0 2px 0" }}>
+            <p style={{ ...baseTextStyle, fontSize: style.bodyFontSize, margin: "0 0 2px 0" }}>
               {contactParts.join(" | ")}
             </p>
           )}
           {(personalInfo.linkedinUrl || personalInfo.portfolioUrl || personalInfo.githubUrl) && (
-            <p style={{ ...baseTextStyle, fontSize: "10px", margin: "0 0 12px 0" }}>
+            <p style={{ ...baseTextStyle, fontSize: style.bodyFontSize, margin: "0 0 12px 0" }}>
               {personalInfo.linkedinUrl && <a href={personalInfo.linkedinUrl} target="_blank" rel="noopener noreferrer" style={{ color: "blue", textDecoration: "underline" }}>LinkedIn</a>}
               {personalInfo.portfolioUrl && <>{personalInfo.linkedinUrl ? " | " : ""}<a href={personalInfo.portfolioUrl} target="_blank" rel="noopener noreferrer" style={{ color: "blue", textDecoration: "underline" }}>Portfolio</a></>}
               {personalInfo.githubUrl && <>{(personalInfo.linkedinUrl || personalInfo.portfolioUrl) ? " | " : ""}<a href={personalInfo.githubUrl} target="_blank" rel="noopener noreferrer" style={{ color: "blue", textDecoration: "underline" }}>GitHub</a></>}
@@ -1124,52 +1142,52 @@ const Template1: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
       return (
         <div>
           <div style={{ borderLeft: `3px solid ${accent}`, paddingLeft: "12px", marginBottom: "10px" }}>
-            <h1 style={{ fontSize: "22px", fontWeight: "bold", color: accent, margin: "0 0 4px 0" }}>
+            <h1 style={{ fontSize: style.nameFontSize, fontWeight: "bold", color: accent, margin: "0 0 4px 0" }}>
               {displayName}
             </h1>
-            {professionalSummary?.targetRole && <p style={{ ...baseTextStyle, fontSize: "11px", margin: "0 0 6px 0", fontWeight: "500" }}>{professionalSummary.targetRole}</p>}
+            {professionalSummary?.targetRole && <p style={{ ...baseTextStyle, fontSize: style.bodyFontSize, margin: "0 0 6px 0", fontWeight: "500" }}>{professionalSummary.targetRole}</p>}
             {domainFamily === 'healthcare' && (personalInfo.specialisation || personalInfo.medicalRegNo) && (
-              <p style={{ ...baseTextStyle, fontSize: "11px", margin: "0 0 6px 0", fontWeight: "500" }}>
+              <p style={{ ...baseTextStyle, fontSize: style.bodyFontSize, margin: "0 0 6px 0", fontWeight: "500" }}>
                 {[personalInfo.specialisation, personalInfo.medicalRegNo ? `Reg. No. ${personalInfo.medicalRegNo}` : ''].filter(Boolean).join(' | ')}
               </p>
             )}
             {personalInfo.email && (
-              <p style={{ ...baseTextStyle, fontSize: "10px", margin: "1px 0" }}>
+              <p style={{ ...baseTextStyle, fontSize: style.bodyFontSize, margin: "1px 0" }}>
                 {personalInfo.email}
               </p>
             )}
             {personalInfo.phone && (
-              <p style={{ ...baseTextStyle, fontSize: "10px", margin: "1px 0" }}>
+              <p style={{ ...baseTextStyle, fontSize: style.bodyFontSize, margin: "1px 0" }}>
                 {personalInfo.countryCode}{personalInfo.phone}
               </p>
             )}
             {personalInfo.location && (
-              <p style={{ ...baseTextStyle, fontSize: "10px", margin: "1px 0" }}>
+              <p style={{ ...baseTextStyle, fontSize: style.bodyFontSize, margin: "1px 0" }}>
                 {personalInfo.location}
               </p>
             )}
             {personalInfo.linkedinUrl && (
-              <p style={{ ...baseTextStyle, fontSize: "10px", margin: "1px 0" }}>
+              <p style={{ ...baseTextStyle, fontSize: style.bodyFontSize, margin: "1px 0" }}>
                 <a href={personalInfo.linkedinUrl} target="_blank" rel="noopener noreferrer" style={{ color: "blue", textDecoration: "underline" }}>LinkedIn</a>
               </p>
             )}
             {personalInfo.portfolioUrl && (
-              <p style={{ ...baseTextStyle, fontSize: "10px", margin: "1px 0" }}>
+              <p style={{ ...baseTextStyle, fontSize: style.bodyFontSize, margin: "1px 0" }}>
                 <a href={personalInfo.portfolioUrl} target="_blank" rel="noopener noreferrer" style={{ color: "blue", textDecoration: "underline" }}>Portfolio</a>
               </p>
             )}
             {personalInfo.githubUrl && (
-              <p style={{ ...baseTextStyle, fontSize: "10px", margin: "1px 0" }}>
+              <p style={{ ...baseTextStyle, fontSize: style.bodyFontSize, margin: "1px 0" }}>
                 <a href={personalInfo.githubUrl} target="_blank" rel="noopener noreferrer" style={{ color: "blue", textDecoration: "underline" }}>GitHub</a>
               </p>
             )}
             {personalInfo.work_mode && (
-              <p style={{ ...baseTextStyle, fontSize: "10px", margin: "1px 0" }}>
+              <p style={{ ...baseTextStyle, fontSize: style.bodyFontSize, margin: "1px 0" }}>
                 Open to <span style={{ textTransform: "capitalize" }}>{personalInfo.work_mode}</span>
               </p>
             )}
             {personalInfo.notice_period_days && (
-              <p style={{ ...baseTextStyle, fontSize: "10px", margin: "1px 0" }}>
+              <p style={{ ...baseTextStyle, fontSize: style.bodyFontSize, margin: "1px 0" }}>
                 Notice: {personalInfo.notice_period_days} days
               </p>
             )}
@@ -1182,52 +1200,52 @@ const Template1: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
       return (
         <div style={{ marginBottom: "16px" }}>
           <div style={{ textAlign: "right" }}>
-            <h1 style={{ fontSize: "22px", fontWeight: "bold", color: accent, margin: "0 0 4px 0" }}>
+            <h1 style={{ fontSize: style.nameFontSize, fontWeight: "bold", color: accent, margin: "0 0 4px 0" }}>
               {displayName}
             </h1>
-            {professionalSummary?.targetRole && <p style={{ ...baseTextStyle, fontSize: "11px", margin: "0 0 6px 0", fontWeight: "500" }}>{professionalSummary.targetRole}</p>}
+            {professionalSummary?.targetRole && <p style={{ ...baseTextStyle, fontSize: style.bodyFontSize, margin: "0 0 6px 0", fontWeight: "500" }}>{professionalSummary.targetRole}</p>}
             {domainFamily === 'healthcare' && (personalInfo.specialisation || personalInfo.medicalRegNo) && (
-              <p style={{ ...baseTextStyle, fontSize: "11px", margin: "0 0 6px 0", fontWeight: "500", textAlign: "right" }}>
+              <p style={{ ...baseTextStyle, fontSize: style.bodyFontSize, margin: "0 0 6px 0", fontWeight: "500", textAlign: "right" }}>
                 {[personalInfo.specialisation, personalInfo.medicalRegNo ? `Reg. No. ${personalInfo.medicalRegNo}` : ''].filter(Boolean).join(' | ')}
               </p>
             )}
             {personalInfo.email && (
-              <p style={{ ...baseTextStyle, fontSize: "10px", margin: "1px 0" }}>
+              <p style={{ ...baseTextStyle, fontSize: style.bodyFontSize, margin: "1px 0" }}>
                 {personalInfo.email}
               </p>
             )}
             {personalInfo.phone && (
-              <p style={{ ...baseTextStyle, fontSize: "10px", margin: "1px 0" }}>
+              <p style={{ ...baseTextStyle, fontSize: style.bodyFontSize, margin: "1px 0" }}>
                 {personalInfo.countryCode}{personalInfo.phone}
               </p>
             )}
             {personalInfo.location && (
-              <p style={{ ...baseTextStyle, fontSize: "10px", margin: "1px 0" }}>
+              <p style={{ ...baseTextStyle, fontSize: style.bodyFontSize, margin: "1px 0" }}>
                 {personalInfo.location}
               </p>
             )}
             {personalInfo.linkedinUrl && (
-              <p style={{ ...baseTextStyle, fontSize: "10px", margin: "1px 0" }}>
+              <p style={{ ...baseTextStyle, fontSize: style.bodyFontSize, margin: "1px 0" }}>
                 <a href={personalInfo.linkedinUrl} target="_blank" rel="noopener noreferrer" style={{ color: "blue", textDecoration: "underline" }}>LinkedIn</a>
               </p>
             )}
             {personalInfo.portfolioUrl && (
-              <p style={{ ...baseTextStyle, fontSize: "10px", margin: "1px 0" }}>
+              <p style={{ ...baseTextStyle, fontSize: style.bodyFontSize, margin: "1px 0" }}>
                 <a href={personalInfo.portfolioUrl} target="_blank" rel="noopener noreferrer" style={{ color: "blue", textDecoration: "underline" }}>Portfolio</a>
               </p>
             )}
             {personalInfo.githubUrl && (
-              <p style={{ ...baseTextStyle, fontSize: "10px", margin: "1px 0" }}>
+              <p style={{ ...baseTextStyle, fontSize: style.bodyFontSize, margin: "1px 0" }}>
                 <a href={personalInfo.githubUrl} target="_blank" rel="noopener noreferrer" style={{ color: "blue", textDecoration: "underline" }}>GitHub</a>
               </p>
             )}
             {personalInfo.work_mode && (
-              <p style={{ ...baseTextStyle, fontSize: "10px", margin: "1px 0" }}>
+              <p style={{ ...baseTextStyle, fontSize: style.bodyFontSize, margin: "1px 0" }}>
                 Open to <span style={{ textTransform: "capitalize" }}>{personalInfo.work_mode}</span>
               </p>
             )}
             {personalInfo.notice_period_days && (
-              <p style={{ ...baseTextStyle, fontSize: "10px", margin: "1px 0" }}>
+              <p style={{ ...baseTextStyle, fontSize: style.bodyFontSize, margin: "1px 0" }}>
                 Notice: {personalInfo.notice_period_days} days
               </p>
             )}
@@ -1239,15 +1257,15 @@ const Template1: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
     if (layoutVariant === "slate") {
       return (
         <div style={{ marginBottom: "16px" }}>
-          <h1 style={{ ...nameStyle, textAlign: "left", fontSize: "24px", marginBottom: "2px", textTransform: "none" }}>{displayName}</h1>
-          {professionalSummary?.targetRole && <p style={{ ...baseTextStyle, fontSize: "12px", margin: "0 0 4px 0" }}>{professionalSummary.targetRole}</p>}
+          <h1 style={{ ...nameStyle, textAlign: "left", fontSize: style.nameFontSize, marginBottom: "2px", textTransform: "none" }}>{displayName}</h1>
+          {professionalSummary?.targetRole && <p style={{ ...baseTextStyle, fontSize: style.bodyFontSize, margin: "0 0 4px 0" }}>{professionalSummary.targetRole}</p>}
           {domainFamily === 'healthcare' && (personalInfo.specialisation || personalInfo.medicalRegNo) && (
-            <p style={{ ...baseTextStyle, fontSize: "11px", margin: "0 0 4px 0", fontWeight: "500" }}>
+            <p style={{ ...baseTextStyle, fontSize: style.bodyFontSize, margin: "0 0 4px 0", fontWeight: "500" }}>
               {[personalInfo.specialisation, personalInfo.medicalRegNo ? `Reg. No. ${personalInfo.medicalRegNo}` : ''].filter(Boolean).join(' | ')}
             </p>
           )}
           {(personalInfo.location || personalInfo.phone || personalInfo.linkedinUrl || personalInfo.portfolioUrl || personalInfo.githubUrl || personalInfo.email) && (
-            <div style={{ display: "flex", justifyContent: "space-between", ...baseTextStyle, fontSize: "11px" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", ...baseTextStyle, fontSize: style.bodyFontSize }}>
               <div style={{ display: "flex", gap: "16px" }}>
                 {personalInfo.location && <span>{personalInfo.location}</span>}
                 {personalInfo.phone && <span>{personalInfo.countryCode}{personalInfo.phone}</span>}
@@ -1259,7 +1277,7 @@ const Template1: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
             </div>
           )}
           {(personalInfo.work_mode || personalInfo.notice_period_days) && (
-            <p style={{ ...baseTextStyle, fontSize: "10px", margin: "4px 0 0 0", textAlign: "left" }}>
+            <p style={{ ...baseTextStyle, fontSize: style.bodyFontSize, margin: "4px 0 0 0", textAlign: "left" }}>
               {personalInfo.work_mode && <span>Open to <span style={{ textTransform: "capitalize" }}>{personalInfo.work_mode}</span></span>}
               {personalInfo.work_mode && personalInfo.notice_period_days && <span style={{ margin: "0 24px" }}>         </span>}
               {personalInfo.notice_period_days && <span>Notice: {personalInfo.notice_period_days} days</span>}
@@ -1274,14 +1292,14 @@ const Template1: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "12px" }}>
             <div>
               <h1 className="text-4xl font-bold uppercase" style={{ ...nameStyle, textAlign: "left" }}>{displayName}</h1>
-              {professionalSummary?.targetRole && <p style={{ ...baseTextStyle, fontSize: "12px", margin: 0, fontWeight: "500" }}>{professionalSummary.targetRole}</p>}
+              {professionalSummary?.targetRole && <p style={{ ...baseTextStyle, fontSize: style.bodyFontSize, margin: 0, fontWeight: "500" }}>{professionalSummary.targetRole}</p>}
               {domainFamily === 'healthcare' && (personalInfo.specialisation || personalInfo.medicalRegNo) && (
-                <p style={{ ...baseTextStyle, fontSize: "11px", margin: "2px 0 0", fontWeight: "500" }}>
+                <p style={{ ...baseTextStyle, fontSize: style.bodyFontSize, margin: "2px 0 0", fontWeight: "500" }}>
                   {[personalInfo.specialisation, personalInfo.medicalRegNo ? `Reg. No. ${personalInfo.medicalRegNo}` : ''].filter(Boolean).join(' | ')}
                 </p>
               )}
             </div>
-            <div style={{ textAlign: "right", ...baseTextStyle, fontSize: "10px" }}>
+            <div style={{ textAlign: "right", ...baseTextStyle, fontSize: style.bodyFontSize }}>
               {personalInfo.email && <div>{personalInfo.email}</div>}
               {personalInfo.phone && <div>{personalInfo.countryCode}{personalInfo.phone}</div>}
               {personalInfo.location && <div>{personalInfo.location}</div>}
@@ -1301,13 +1319,13 @@ const Template1: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
         <div style={{ marginBottom: "4px" }}>
           <div style={{ marginBottom: "12px" }}>
             <h1 className="text-4xl font-bold uppercase" style={{ ...nameStyle, textAlign: "left" }}>{displayName}</h1>
-            {professionalSummary?.targetRole && <p style={{ ...baseTextStyle, fontSize: "12px", margin: "2px 0 6px", fontWeight: "500" }}>{professionalSummary.targetRole}</p>}
+            {professionalSummary?.targetRole && <p style={{ ...baseTextStyle, fontSize: style.bodyFontSize, margin: "2px 0 6px", fontWeight: "500" }}>{professionalSummary.targetRole}</p>}
             {domainFamily === 'healthcare' && (personalInfo.specialisation || personalInfo.medicalRegNo) && (
-              <p style={{ ...baseTextStyle, fontSize: "11px", margin: "0 0 6px", fontWeight: "500" }}>
+              <p style={{ ...baseTextStyle, fontSize: style.bodyFontSize, margin: "0 0 6px", fontWeight: "500" }}>
                 {[personalInfo.specialisation, personalInfo.medicalRegNo ? `Reg. No. ${personalInfo.medicalRegNo}` : ''].filter(Boolean).join(' | ')}
               </p>
             )}
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "2px", ...baseTextStyle, fontSize: "10px" }}>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "2px", ...baseTextStyle, fontSize: style.bodyFontSize }}>
               <div>
                 {personalInfo.email && <div>{personalInfo.email}</div>}
                 {personalInfo.location && <div>{personalInfo.location}</div>}
@@ -1329,20 +1347,20 @@ const Template1: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
     return (
       <div style={{ marginBottom: "16px" }}>
         <h1 className="text-4xl font-bold uppercase" style={nameStyle}>{displayName}</h1>
-        {professionalSummary?.targetRole && <p style={{ ...baseTextStyle, fontSize: "12px", margin: 0, textAlign: "center", fontWeight: "500", marginBottom: "4px" }}>{professionalSummary.targetRole}</p>}
+        {professionalSummary?.targetRole && <p style={{ ...baseTextStyle, fontSize: style.bodyFontSize, margin: 0, textAlign: "center", fontWeight: "500", marginBottom: "4px" }}>{professionalSummary.targetRole}</p>}
         {domainFamily === 'healthcare' && (personalInfo.specialisation || personalInfo.medicalRegNo) && (
-          <p style={{ ...baseTextStyle, fontSize: "11px", margin: "0 0 4px", textAlign: "center", fontWeight: "500" }}>
+          <p style={{ ...baseTextStyle, fontSize: style.bodyFontSize, margin: "0 0 4px", textAlign: "center", fontWeight: "500" }}>
             {[personalInfo.specialisation, personalInfo.medicalRegNo ? `Reg. No. ${personalInfo.medicalRegNo}` : ''].filter(Boolean).join(' | ')}
           </p>
         )}
-        <p style={{ ...baseTextStyle, fontSize: "10px", margin: 0, textAlign: "center" }}>
+        <p style={{ ...baseTextStyle, fontSize: style.bodyFontSize, margin: 0, textAlign: "center" }}>
           {[personalInfo.email, personalInfo.location, personalInfo.phone ? `${personalInfo.countryCode}${personalInfo.phone}` : ""].filter(Boolean).join(" | ")}
           {personalInfo.linkedinUrl && <>{(personalInfo.location || personalInfo.email || personalInfo.phone) ? " | " : ""}<a href={personalInfo.linkedinUrl} target="_blank" rel="noopener noreferrer" style={{ color: "blue", textDecoration: "underline" }}>LinkedIn</a></>}
           {personalInfo.portfolioUrl && <>{(personalInfo.location || personalInfo.email || personalInfo.phone || personalInfo.linkedinUrl) ? " | " : ""}<a href={personalInfo.portfolioUrl} target="_blank" rel="noopener noreferrer" style={{ color: "blue", textDecoration: "underline" }}>Portfolio</a></>}
           {personalInfo.githubUrl && <>{(personalInfo.location || personalInfo.email || personalInfo.phone || personalInfo.linkedinUrl || personalInfo.portfolioUrl) ? " | " : ""}<a href={personalInfo.githubUrl} target="_blank" rel="noopener noreferrer" style={{ color: "blue", textDecoration: "underline" }}>GitHub</a></>}
         </p>
         {(personalInfo.work_mode || personalInfo.notice_period_days) && (
-          <p style={{ ...baseTextStyle, fontSize: "10px", margin: "2px 0 0 0", textAlign: "center" }}>
+          <p style={{ ...baseTextStyle, fontSize: style.bodyFontSize, margin: "2px 0 0 0", textAlign: "center" }}>
             {personalInfo.work_mode && <span>Open to <span style={{ textTransform: "capitalize" }}>{personalInfo.work_mode}</span></span>}
             {personalInfo.work_mode && personalInfo.notice_period_days && <span> | </span>}
             {personalInfo.notice_period_days && <span>Notice: {personalInfo.notice_period_days} days</span>}
@@ -1425,7 +1443,7 @@ const Template1: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
                       <span className="font-semibold" style={titleStyle}>{field.fieldName}: </span>
                     )}
                     {Array.isArray(field.value) ? (
-                      <ul style={{ ...baseTextStyle, margin: 0, paddingLeft: "20px", fontSize: "12px", listStyleType: "disc" }}>
+                      <ul style={{ ...baseTextStyle, margin: 0, paddingLeft: "20px", fontSize: style.bodyFontSize, listStyleType: "disc" }}>
                         {(field.value as string[])
                           .filter(v => v?.trim?.() !== '')
                           .map((item, idx) => (
