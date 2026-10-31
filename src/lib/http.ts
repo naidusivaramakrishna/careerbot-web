@@ -27,6 +27,15 @@ import { coordinatedUserRefreshPost } from './userRefreshCoordinator';
 declare module 'axios' {
   interface AxiosRequestConfig {
     _skipAiRetry?: boolean;
+    /**
+     * For the "backend crashed with a plain-text 500" branch below: still
+     * refresh the token, but do NOT replay the request; the caller's own retry
+     * loop (mock-test generate) re-sends it with the fresh cookie. Same reason
+     * as _skipAiRetry: replaying here as well sent 2 POSTs per caller attempt.
+     * The refresh is kept because /mock-test has no proactive token refresh
+     * (ClientLayout's isAuthenticatedRoute), so this is its only recovery.
+     */
+    _skipCrashReplay?: boolean;
   }
 }
 
@@ -396,6 +405,9 @@ client.interceptors.response.use(
       !originalRequest._retry &&
       !originalRequest.url?.includes('/auth/') &&
       !originalRequest.url?.includes('/admin/auth/');
+    // _skipCrashReplay: refresh the token as usual, then hand the failure back
+    // to the caller's own retry instead of replaying the request here.
+    const refreshWithoutReplay = isBackendCrash && originalRequest._skipCrashReplay === true;
 
     if ((error.response?.status !== 401 && !isBackendCrash) || originalRequest._retry) {
       // Replace the generic axios message with the actual backend message
@@ -445,7 +457,7 @@ client.interceptors.response.use(
           resolve,
           reject,
         });
-      }).then(() => client(originalRequest));
+      }).then(() => (refreshWithoutReplay ? Promise.reject(error) : client(originalRequest)));
     }
 
     originalRequest._retry = true;
@@ -490,6 +502,7 @@ client.interceptors.response.use(
 
       processQueue(null, 'token-refreshed', isAdmin);
 
+      if (refreshWithoutReplay) return Promise.reject(error);
       // ✅ Retry original request with new httpOnly cookie
       return client(originalRequest);
     } catch (refreshError: unknown) {

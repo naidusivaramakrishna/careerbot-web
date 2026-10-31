@@ -190,6 +190,11 @@ export default function MockTestPage() {
   // Bounds handleStartSection's self-retry on AI_SERVICE_UNAVAILABLE so an outage
   // can't loop forever, and lets the pending retry be cancelled on unmount.
   const aiRetryCountRef = useRef(0);
+  // The subcategory the first attempt of this Start picked. A retry re-sends it
+  // instead of rolling a new random one: the point of retrying is that the SAME
+  // topic is generated/cached server-side by then, and a different topic can be
+  // cold again. Cleared on every manual Start (handleStartSection(false)).
+  const retrySubcategoryRef = useRef<string | null>(null);
   const aiRetryTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Set when the candidate abandons the section-start flow ("Skip & View Results")
   // or the page unmounts. Clearing aiRetryTimeoutRef stops a retry that has not
@@ -439,6 +444,7 @@ export default function MockTestPage() {
     if (isRetry && startCancelledRef.current) return;
     if (!isRetry) {
       aiRetryCountRef.current = 0;
+      retrySubcategoryRef.current = null;
       // A manual Start re-arms the flow after a Skip (the candidate is choosing to
       // be here), so the cancellation flag is cleared on an explicit start only.
       startCancelledRef.current = false;
@@ -450,6 +456,10 @@ export default function MockTestPage() {
       }
     }
     let retryScheduled = false;
+    // Set once generate has returned a session. A bare 500/503 after that point
+    // came from the questions fetch, and re-running generate for it would leave
+    // the session just created behind as a stray child of the parent.
+    let generateSucceeded = false;
 
     // Enter fullscreen — must run synchronously from the user-gesture click,
     // before any awaits, or the browser strips the gesture context.
@@ -490,9 +500,13 @@ export default function MockTestPage() {
       const subcategoryPool = narrowedSubcategories.length > 0 ? narrowedSubcategories : sectionInfo.subcategories;
       // Prefer the focused subcategory (from Weak Areas) when it's valid for
       // this section's category; otherwise pick a random one from the pool.
-      const chosenSubcategory = (customSubcategory && sectionInfo.subcategories.includes(customSubcategory))
-        ? customSubcategory
-        : subcategoryPool[Math.floor(Math.random() * subcategoryPool.length)];
+      const retrySubcategory = isRetry ? retrySubcategoryRef.current : null;
+      const chosenSubcategory = retrySubcategory && (subcategoryPool.includes(retrySubcategory) || sectionInfo.subcategories.includes(retrySubcategory))
+        ? retrySubcategory
+        : (customSubcategory && sectionInfo.subcategories.includes(customSubcategory))
+          ? customSubcategory
+          : subcategoryPool[Math.floor(Math.random() * subcategoryPool.length)];
+      retrySubcategoryRef.current = chosenSubcategory;
 
       let newSession: MockTestSession;
       try {
@@ -509,6 +523,7 @@ export default function MockTestPage() {
           throw genErr;
         }
       }
+      generateSucceeded = true;
 
       // The candidate left while generate was in flight: the session exists on the
       // backend, but nothing here may touch state — setSessionId/setPhase below
@@ -618,10 +633,40 @@ export default function MockTestPage() {
       const AI_MAX_RETRIES = 3;
       // Same matcher as the interceptor this call opts out of (_skipAiRetry):
       // the code can sit in error.error_code OR error.details.error.
-      if (isAiServiceUnavailable(err) && aiRetryCountRef.current < AI_MAX_RETRIES) {
+      // ALSO retry a 500/503 with NO structured error body at all (not just one
+      // that omits AI_SERVICE_UNAVAILABLE — a real app error still has a
+      // structured `{ error: {...} }` body and must NOT be silently retried).
+      // A cold AI generation for a full section (20Q) can take longer than the
+      // gateway's own timeout, which kills the connection and returns a bare
+      // "Internal Server Error" with no JSON at all. Confirmed live: the
+      // identical request, retried seconds later, succeeds in well under a
+      // second once the backend has generated/cached that topic. Without this,
+      // that specific failure mode skipped the retry entirely and dead-ended
+      // on "Couldn't start <section>" even though a retry would have worked.
+      // Scope of the bare-error retry:
+      // - generate only: a bare 500/503 from getSectionQuestions (generateSucceeded)
+      //   must not re-run generate and strand the session it just created;
+      // - "bare" = a string or empty body. Any non-empty JSON object ({ error },
+      //   { detail }, { message }) is an app error that parseMockTestError reads;
+      // - the retry re-sends the same subcategory (retrySubcategoryRef) and parent id.
+      // A body-less 500/503 can be the gateway/proxy giving up while generate is
+      // still running, so the first generate may still finish on the server. The
+      // retry then adds a second child session under the same parent (careerbot-api
+      // claims billing once per parent_session_id, but the extra child counts in the
+      // parent's aggregate). A manual Start does the same today; a per-parent,
+      // per-section idempotent generate needs the API.
+      const errorBody = _err?.response?.data;
+      const hasStructuredErrorBody = !!errorBody && typeof errorBody === 'object' && Object.keys(errorBody as object).length > 0;
+      const isBareServerError = !generateSucceeded && (_err?.response?.status === 500 || _err?.response?.status === 503) && !hasStructuredErrorBody;
+      const isAiUnavailable = isAiServiceUnavailable(err);
+      if ((isAiUnavailable || isBareServerError) && aiRetryCountRef.current < AI_MAX_RETRIES) {
         aiRetryCountRef.current += 1;
         const delaySec = aiRetryCountRef.current * 2; // 2s, 4s, 6s
-        toast.info(`AI service temporarily unavailable. Retrying in ${delaySec}s… (${aiRetryCountRef.current}/${AI_MAX_RETRIES})`);
+        // Only an AI_SERVICE_UNAVAILABLE body names the AI service; a bare
+        // gateway error does not say what failed.
+        toast.info(isAiUnavailable
+          ? `AI service temporarily unavailable. Retrying in ${delaySec}s… (${aiRetryCountRef.current}/${AI_MAX_RETRIES})`
+          : `Couldn't start ${currentSection.section_name} yet. Retrying in ${delaySec}s… (${aiRetryCountRef.current}/${AI_MAX_RETRIES})`);
         retryScheduled = true;
         aiRetryTimeoutRef.current = setTimeout(() => {
           handleStartSection(true);

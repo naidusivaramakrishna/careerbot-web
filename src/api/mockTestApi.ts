@@ -257,11 +257,14 @@ export const generateMockTest = async (
     // affordance. Left to both, they multiply: 4 x 4 = 16 POSTs over ~60s, and
     // every POST can create a session and spend credits. The page-level loop
     // wins because it is the one the candidate can see and cancel.
+    // _skipCrashReplay: same reason for the interceptor's plain-text-500
+    // branch: it still refreshes the token but no longer replays the POST, so a
+    // bare 500 costs 1 POST per page attempt (4 in total, not 8).
     // Typed rather than `any`: the endpoint has returned the session both bare
     // and wrapped in `{ data }`, and the unwrap below relies on that. An `any`
     // here hid which shape was expected, and the lint gate counts it as a new
     // error the moment this line is touched.
-    const response = await httpClient.post<GenerateMockTestResponse>('/mock-test/generate', payload, { timeout: timeoutMs, _skipAiRetry: true });
+    const response = await httpClient.post<GenerateMockTestResponse>('/mock-test/generate', payload, { timeout: timeoutMs, _skipAiRetry: true, _skipCrashReplay: true });
     console.log('[generateMockTest] response:', JSON.stringify(response.data, null, 2));
     const session = response.data?.data ?? response.data;
     return session;
