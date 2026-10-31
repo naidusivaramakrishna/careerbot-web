@@ -4,7 +4,7 @@
  * assigning, replying, adding notes, escalating, resolving, and closing tickets.
  */
 
-import { httpClient } from '@/lib/http';
+import { httpClient, refreshAdminSession } from '@/lib/http';
 import logger from '@/lib/logger';
 
 // ==================== TYPES ====================
@@ -71,6 +71,15 @@ export interface ActivityLogEntry {
   reason?: string;
 }
 
+export interface TicketAttachmentInfo {
+  attachment_id: string;
+  filename: string;
+  content_type: string;
+  size: number;
+  /** false until the virus scan came back clean; the file cannot be opened before that */
+  scan_clean: boolean;
+}
+
 export interface TicketDetailResponse {
   ticket_id: string;
   subject: string;
@@ -89,6 +98,7 @@ export interface TicketDetailResponse {
   replies: TicketReply[];
   activity_log: ActivityLogEntry[];
   attachment_count: number;
+  attachments?: TicketAttachmentInfo[];
 }
 
 // ==================== API FUNCTIONS ====================
@@ -222,14 +232,17 @@ export const updateTicketPriority = async (
 export const assignTicket = async (
   ticketId: string,
   assignedTo: string,
-  reason?: string
-): Promise<void> => {
+  options: AssignOptions = {}
+): Promise<AssignResult> => {
   try {
-    await httpClient.patch(`/admin/api/v1/tickets/${encodeURIComponent(ticketId)}/assign`, {
+    // The API takes only assigned_to and reason; a status move is a separate
+    // updateTicketStatus call (the drawer makes it after a successful assign).
+    const response = await httpClient.patch<AssignResult>(`/admin/api/v1/tickets/${encodeURIComponent(ticketId)}/assign`, {
       assigned_to: assignedTo,
-      reason,
+      reason: options.reason,
     });
     logger.info(`Assigned ticket ${ticketId} to ${assignedTo}`);
+    return response.data;
   } catch (error) {
     logger.error(`Failed to assign ticket ${ticketId}:`, error);
     throw error;
@@ -327,6 +340,32 @@ export interface StaffMember {
   email: string;
   full_name?: string;
   role: string;
+  /** Tickets still being worked (open / in progress / waiting for user) assigned to them */
+  open_tickets?: number;
+}
+
+export interface AssignOptions {
+  /** Optional internal assignment note, kept in the activity log */
+  reason?: string;
+}
+
+/**
+ * careerbot-api (develop2, 2026-10-31) returns only { success, message } from the
+ * assign route. The other fields are what this feature needs once the backend
+ * reports them (status move and assignee notification); until then they are
+ * absent, so nothing may rely on them.
+ */
+export interface AssignResult {
+  success: boolean;
+  message: string;
+  assigned_to?: string;
+  /** The ticket's status after the request, as actually saved */
+  status?: string;
+  status_changed?: boolean;
+  /** Whether the assignee was emailed */
+  notified?: boolean;
+  /** Whether the in-app notification was stored */
+  notification_created?: boolean;
 }
 
 /**
@@ -361,6 +400,39 @@ export const exportAdminTickets = async (
     return response.data;
   } catch (error) {
     logger.error('Failed to export tickets:', error);
+    throw error;
+  }
+};
+
+/**
+ * Fetch a ticket attachment (a screenshot or PDF the requester uploaded).
+ * Served by the staff-authenticated ticket route, so the admin session is what
+ * authorises it; the bytes come back as a Blob for previewing or saving.
+ * That route has no /admin/ in its path, so the interceptor would not refresh
+ * the admin session: an expired admin cookie gets 403 "Please log in to view
+ * attachments" (and a 401 would refresh the user session). On 401/403 refresh
+ * the admin session once and retry.
+ */
+export const downloadTicketAttachment = async (
+  ticketId: string,
+  attachmentId: string
+): Promise<Blob> => {
+  const fetchBlob = () => httpClient.get<Blob>(
+    `/tickets/${encodeURIComponent(ticketId)}/attachments/${encodeURIComponent(attachmentId)}`,
+    // Skip the interceptor's 401 handling: it would refresh the user session
+    { responseType: 'blob', headers: { 'X-Skip-Auth-Redirect': 'true' } }
+  );
+  try {
+    try {
+      return (await fetchBlob()).data;
+    } catch (error) {
+      const status = (error as { response?: { status?: number } })?.response?.status;
+      if (status !== 401 && status !== 403) throw error;
+      await refreshAdminSession();
+      return (await fetchBlob()).data;
+    }
+  } catch (error) {
+    logger.error(`Failed to fetch attachment ${attachmentId} of ticket ${ticketId}:`, error);
     throw error;
   }
 };

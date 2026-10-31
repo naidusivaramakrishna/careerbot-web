@@ -1,6 +1,7 @@
 "use client"
 
-import React, { useState } from 'react'
+import React, { Suspense, useEffect, useState } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { AlertCircle } from 'lucide-react'
 import { Toaster, toast } from 'sonner'
 import { useAdminAccess } from '../../_hooks/useAdminAccess'
@@ -13,14 +14,31 @@ import TicketDetailDrawer from './_components/TicketDetailDrawer'
 import ErrorBoundary from '@/components/ErrorBoundary'
 import { exportAdminTickets, getApiErrorMessage, TicketListFilters } from '@/api/adminTicketApi'
 
-const TicketManagementPage = () => {
+// A ticket id from a notification or email link (?ticket=CB-00001). Anything else is ignored.
+const TICKET_PARAM = /^[A-Za-z0-9-]{1,40}$/
+
+const TicketManagementContent = () => {
   const { hasAccess, loading: accessLoading, requiredRoles } = useAdminAccess('ticket-management')
   const {
-    stats, tickets, filters, isLoading, error, statsLoading, statsError, staff, staffError,
+    stats, tickets, filters, isLoading, error, statsLoading, statsError, staff, staffError, currentAdmin,
     refreshStats, refreshTickets, setFilters, clearFilters,
   } = useAdminTickets()
   const [selectedTicketId, setSelectedTicketId] = useState<string | null>(null)
   const [exporting, setExporting] = useState(false)
+  const router = useRouter()
+  const searchParams = useSearchParams()
+  const ticketParam = searchParams.get('ticket')
+
+  // Open the ticket named in the link, including when the page is already open
+  useEffect(() => {
+    if (ticketParam && TICKET_PARAM.test(ticketParam)) setSelectedTicketId(ticketParam)
+  }, [ticketParam])
+
+  const closeDrawer = () => {
+    setSelectedTicketId(null)
+    // drop ?ticket= so opening the same notification again re-opens the drawer
+    if (ticketParam) router.replace('/admin/dashboard/tickets')
+  }
 
   if (accessLoading) {
     return <div className="p-6">Loading...</div>
@@ -100,6 +118,7 @@ const TicketManagementPage = () => {
             onTicketClick={setSelectedTicketId}
             onPageChange={(page) => setFilters({ ...filters, page })}
             onPageSizeChange={(page_size) => setFilters({ ...filters, page: 1, page_size })}
+            staff={staff}
           />
         </div>
       </div>
@@ -109,12 +128,20 @@ const TicketManagementPage = () => {
           ticketId={selectedTicketId}
           staff={staff}
           staffError={staffError}
-          onClose={() => setSelectedTicketId(null)}
+          currentAdmin={currentAdmin}
+          onClose={closeDrawer}
           onChanged={handleChanged}
         />
       )}
     </ErrorBoundary>
   )
 }
+
+// useSearchParams needs a Suspense boundary
+const TicketManagementPage = () => (
+  <Suspense fallback={<div className="p-6">Loading...</div>}>
+    <TicketManagementContent />
+  </Suspense>
+)
 
 export default TicketManagementPage

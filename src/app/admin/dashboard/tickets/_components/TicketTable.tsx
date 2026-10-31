@@ -2,7 +2,8 @@
 
 import React from 'react'
 import { ChevronLeft, ChevronRight, MoreVertical, User } from 'lucide-react'
-import { TicketListResponse } from '@/api/adminTicketApi'
+import { StaffMember, TicketListResponse } from '@/api/adminTicketApi'
+import { staffName } from './staffUtils'
 
 interface TicketTableProps {
   data: TicketListResponse | null
@@ -10,6 +11,8 @@ interface TicketTableProps {
   onTicketClick?: (ticketId: string) => void
   onPageChange?: (page: number) => void
   onPageSizeChange?: (size: number) => void
+  /** Used to show assignees by name; an email is shown if the person is not in the list */
+  staff?: StaffMember[]
 }
 
 const STATUS_STYLES: Record<string, { label: string; cls: string }> = {
@@ -58,7 +61,7 @@ const DateCell: React.FC<{ value: string }> = ({ value }) => {
   )
 }
 
-const TicketTable: React.FC<TicketTableProps> = ({ data, isLoading = false, onTicketClick, onPageChange, onPageSizeChange }) => {
+const TicketTable: React.FC<TicketTableProps> = ({ data, isLoading = false, onTicketClick, onPageChange, onPageSizeChange, staff = [] }) => {
   const tickets = data?.tickets ?? []
   const start = data && tickets.length ? (data.page - 1) * data.page_size + 1 : 0
   const end = data ? start + tickets.length - (tickets.length ? 1 : 0) : 0
@@ -124,7 +127,7 @@ const TicketTable: React.FC<TicketTableProps> = ({ data, isLoading = false, onTi
                         <span className="w-7 h-7 rounded-full bg-gray-100 text-gray-400 flex items-center justify-center shrink-0">
                           <User className="w-4 h-4" />
                         </span>
-                        <span className={t.assigned_to ? '' : 'text-gray-400'}>{t.assigned_to || 'Unassigned'}</span>
+                        <span className={t.assigned_to ? '' : 'text-gray-400'}>{staffName(staff, t.assigned_to)}</span>
                       </div>
                     </td>
                     <td className="px-4 py-4"><DateCell value={t.created_at} /></td>

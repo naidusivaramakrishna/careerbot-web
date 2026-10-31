@@ -8,6 +8,7 @@ const api = vi.hoisted(() => ({
 }))
 
 vi.mock('@/lib/logger', () => ({ logger: { error: vi.fn(), info: vi.fn() }, default: { error: vi.fn(), info: vi.fn() } }))
+vi.mock('@/api/adminAuthApi', () => ({ getCurrentAdmin: vi.fn().mockResolvedValue({ email: 'me@example.com', role: 'support' }) }))
 vi.mock('@/api/adminTicketApi', () => ({
   ...api,
   getApiErrorMessage: (_e: unknown, fallback: string) => fallback,

@@ -545,6 +545,35 @@ client.interceptors.response.use(
   }
 );
 
+/**
+ * Refresh the admin session once, for a caller whose request the interceptor
+ * cannot refresh by itself: an admin fetch from a route without /admin/ in its
+ * path, e.g. a ticket attachment (the backend answers 403 "Please log in" once
+ * the admin cookie has expired). Shares the interceptor's admin lock and queue,
+ * so it never races a refresh the interceptor already started. A failed refresh
+ * goes through the interceptor's refresh branch (login redirect when stale).
+ */
+export const refreshAdminSession = async (): Promise<void> => {
+  if (isRefreshingAdmin) {
+    await new Promise((resolve, reject) => adminQueue.push({ resolve, reject }));
+    return;
+  }
+  isRefreshingAdmin = true;
+  try {
+    await client.post('/api/backend/admin/auth/refresh', {}, {
+      baseURL: '',
+      headers: { 'X-Tenant-Id': getTenantId() },
+    });
+    window.dispatchEvent(new Event('adminTokenUpdated'));
+    processQueue(null, 'token-refreshed', true);
+  } catch (error) {
+    processQueue(error, null, true);
+    throw error;
+  } finally {
+    isRefreshingAdmin = false;
+  }
+};
+
 /* --------------------------------------------------
    Public API
 -------------------------------------------------- */

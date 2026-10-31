@@ -11,6 +11,7 @@ import {
   TicketStatsResponse,
   TicketListResponse,
 } from '@/api/adminTicketApi'
+import { getCurrentAdmin } from '@/api/adminAuthApi'
 import { logger } from '@/lib/logger'
 
 interface UseAdminTicketsReturn {
@@ -23,6 +24,8 @@ interface UseAdminTicketsReturn {
   statsError: string | null
   staff: StaffMember[]
   staffError: string | null
+  /** The signed-in admin (for "Assign to me" and role limits); null until loaded */
+  currentAdmin: { email: string; role: string } | null
 
   setFilters: (filters: TicketListFilters) => void
   clearFilters: () => void
@@ -110,6 +113,13 @@ export const useAdminTickets = (): UseAdminTicketsReturn => {
     void fetchTickets()
   }, [fetchTickets])
 
+  const [currentAdmin, setCurrentAdmin] = useState<{ email: string; role: string } | null>(null)
+  useEffect(() => {
+    getCurrentAdmin()
+      .then((a) => setCurrentAdmin({ email: a.email, role: a.role }))
+      .catch((err) => logger.error('Failed to fetch current admin:', err))
+  }, [])
+
   // Assignee dropdown options; loaded once
   useEffect(() => {
     getAssignableStaff()
@@ -149,6 +159,7 @@ export const useAdminTickets = (): UseAdminTicketsReturn => {
     statsError,
     staff,
     staffError,
+    currentAdmin,
     setFilters,
     clearFilters,
     refreshStats,

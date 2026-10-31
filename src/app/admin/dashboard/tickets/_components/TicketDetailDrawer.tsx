@@ -8,6 +8,7 @@ import {
   StaffMember,
   getTicketDetails,
   assignTicket,
+  AssignResult,
   updateTicketStatus,
   updateTicketPriority,
   sendTicketReply,
@@ -16,11 +17,16 @@ import {
   getApiErrorMessage,
 } from '@/api/adminTicketApi'
 import { logger } from '@/lib/logger'
+import AssignSection, { AssignRequest, MOVABLE } from './AssignSection'
+import TicketAttachments from './TicketAttachments'
+import { describeActivity, staffName, statusLabel } from './staffUtils'
 
 interface TicketDetailDrawerProps {
   ticketId: string
   staff: StaffMember[]
   staffError?: string | null
+  /** The signed-in admin; enables "Assign to me" and the support-role limits */
+  currentAdmin?: { email: string; role: string } | null
   onClose: () => void
   /** Called after any successful change so the list and the dashboard counts can refresh. */
   onChanged: () => void
@@ -52,13 +58,12 @@ const fmt = (iso?: string) => {
   return isNaN(d.getTime()) ? iso : d.toLocaleString()
 }
 
-const TicketDetailDrawer: React.FC<TicketDetailDrawerProps> = ({ ticketId, staff, staffError, onClose, onChanged }) => {
+const TicketDetailDrawer: React.FC<TicketDetailDrawerProps> = ({ ticketId, staff, staffError, currentAdmin, onClose, onChanged }) => {
   const [ticket, setTicket] = useState<TicketDetailResponse | null>(null)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
 
-  const [assignee, setAssignee] = useState('')
   const [status, setStatus] = useState('')
   const [priority, setPriority] = useState('')
   const [reply, setReply] = useState('')
@@ -72,7 +77,6 @@ const TicketDetailDrawer: React.FC<TicketDetailDrawerProps> = ({ ticketId, staff
       setLoadError(null)
       const data = await getTicketDetails(ticketId)
       setTicket(data)
-      setAssignee(data.assigned_to ?? '')
       setStatus(data.status)
       setPriority(data.priority)
     } catch (err) {
@@ -115,7 +119,58 @@ const TicketDetailDrawer: React.FC<TicketDetailDrawerProps> = ({ ticketId, staff
     }
   }
 
-  const assigneeKnown = !assignee || staff.some((s) => s.email === assignee)
+  // Assign / reassign. Reports what was actually saved: the status move is separate
+  // from the assignment, so it gets its own message. The assign API takes no status
+  // (careerbot-api develop2 ignored set_status), so "Move to In Progress" is a second
+  // call to the status endpoint, made only once the assignment has saved.
+  // careerbot-api does not report notifying the assignee yet (no notified fields), so the
+  // hint below stays silent until it does.
+  const assign = async ({ assignee, note, moveToInProgress }: AssignRequest): Promise<boolean> => {
+    const wasAssigned = !!ticket?.assigned_to
+    try {
+      setBusy('assign')
+      const res: AssignResult | undefined = await assignTicket(ticketId, assignee, { reason: note })
+      let statusError: unknown = null
+      let statusNow: string | null = null
+      if (moveToInProgress) {
+        try {
+          // What the drawer shows can be stale: move only a ticket that is still Open or Waiting
+          // for User, so assigning never reopens one that someone else resolved or closed meanwhile
+          const current = (await getTicketDetails(ticketId)).status
+          if (MOVABLE.has(current)) await updateTicketStatus(ticketId, 'in_progress')
+          else if (current !== 'in_progress') statusNow = current // already there counts as done
+        } catch (err) {
+          logger.error('Assigned, but the status update failed:', err)
+          statusError = err
+        }
+      }
+      if (statusError || statusNow) {
+        const why = statusNow ? `the ticket is now ${statusLabel(statusNow)}` : getApiErrorMessage(statusError, 'please try again.')
+        toast.warning(`Assigned, but the status was not changed: ${why}`)
+      } else {
+        toast.success(wasAssigned ? 'Ticket reassigned' : 'Ticket assigned')
+      }
+      if (res && res.notified === false && res.notification_created === false) {
+        toast.info('The new assignee could not be notified. Let them know directly.')
+      }
+      onChanged()
+      await load()
+      return true
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, 'Something went wrong. Please try again.'))
+      // The assign route answers 400/404/500 today, never 409; kept so a future
+      // conflict check (like the status route's) reloads the ticket the same way run() does.
+      if ((err as { response?: { status?: number } })?.response?.status === 409) {
+        onChanged()
+        await load()
+      }
+      return false
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const nameOf = (email?: string | null) => staffName(staff, email)
   const closed = ticket?.status === 'closed'
 
   return (
@@ -167,34 +222,24 @@ const TicketDetailDrawer: React.FC<TicketDetailDrawerProps> = ({ ticketId, staff
               {ticket.chatbot_answer && (
                 <p className="mt-2 text-xs text-gray-500 whitespace-pre-wrap">Chatbot answer: {ticket.chatbot_answer}</p>
               )}
-              {ticket.attachment_count > 0 && (
-                <p className="mt-2 text-xs text-gray-500">{ticket.attachment_count} attachment(s)</p>
-              )}
             </section>
+
+            <TicketAttachments ticketId={ticket.ticket_id} attachments={ticket.attachments ?? []} count={ticket.attachment_count} />
 
             <section className="space-y-3">
               <h3 className={sectionTitle}>Manage</h3>
 
-              <div>
-                <label className="block text-xs text-gray-500 mb-1" htmlFor="td-assignee">Assigned to</label>
-                <div className="flex gap-2">
-                  <select id="td-assignee" className={inputClass} value={assignee} onChange={(e) => setAssignee(e.target.value)} disabled={busy !== null}>
-                    <option value="" disabled>Select staff member</option>
-                    {!assigneeKnown && <option value={assignee}>{assignee} (not in staff list)</option>}
-                    {staff.map((s) => (
-                      <option key={s.email} value={s.email}>{s.full_name ? `${s.full_name} (${s.email})` : s.email}</option>
-                    ))}
-                  </select>
-                  <button
-                    className={btnClass}
-                    disabled={busy !== null || !assignee || assignee === (ticket.assigned_to ?? '') || !staff.some((s) => s.email === assignee)}
-                    onClick={() => run('assign', () => assignTicket(ticket.ticket_id, assignee), ticket.assigned_to ? 'Ticket reassigned' : 'Ticket assigned')}
-                  >
-                    {busy === 'assign' ? 'Saving...' : ticket.assigned_to ? 'Reassign' : 'Assign'}
-                  </button>
-                </div>
-                {staffError && <p className="mt-1 text-xs text-red-600">{staffError}</p>}
-              </div>
+              <AssignSection
+                key={`${ticket.ticket_id}:${ticket.assigned_to ?? ''}`}
+                ticketId={ticket.ticket_id}
+                assignedTo={ticket.assigned_to}
+                status={ticket.status}
+                staff={staff}
+                staffError={staffError}
+                currentAdmin={currentAdmin}
+                busy={busy !== null}
+                onAssign={assign}
+              />
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
@@ -300,12 +345,14 @@ const TicketDetailDrawer: React.FC<TicketDetailDrawerProps> = ({ ticketId, staff
               {ticket.activity_log.length === 0 ? (
                 <p className="text-sm text-gray-400">No activity recorded.</p>
               ) : (
-                <ul className="space-y-1.5">
+                <ul className="space-y-3">
                   {[...ticket.activity_log].reverse().map((a, i) => (
-                    <li key={i} className="text-xs text-gray-600">
-                      <span className="text-gray-400">{fmt(a.timestamp)}</span> · {a.changed_by || 'system'} · {a.action.replace(/_/g, ' ')}
-                      {a.field ? ` (${a.field}: ${a.old_value ?? '—'} → ${a.new_value ?? '—'})` : ''}
-                      {a.reason ? ` · ${a.reason}` : ''}
+                    <li key={i} className="text-sm text-gray-700">
+                      <p>{describeActivity(a, nameOf)}</p>
+                      <p className="text-xs text-gray-400">
+                        {a.changed_by ? nameOf(a.changed_by) : 'System'} · {fmt(a.timestamp)}
+                      </p>
+                      {a.reason && <p className="text-xs text-gray-500 mt-0.5">Note: {a.reason}</p>}
                     </li>
                   ))}
                 </ul>
