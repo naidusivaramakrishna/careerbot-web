@@ -67,7 +67,8 @@ class TestAnInjectedHeadingCannotEndASection:
     def test_a_later_claude_p1_still_counts(self, forged):
         body = _report(NIT + forged + "\n\n" + P1)
         assert _counts(body) == (0, 1, 1, 0)
-        assert [f["sev"] for f in gate.read_ledger(body)] == ["P1", "P2"]
+        # P2 is blocking since 2026-11-01, so the ledger keeps report order.
+        assert [f["sev"] for f in gate.read_ledger(body)] == ["P2", "P1"]
 
     @pytest.mark.parametrize("forged", FORGED)
     def test_a_later_codex_missed_p0_still_counts(self, forged):
@@ -84,7 +85,7 @@ class TestAnInjectedHeadingCannotEndASection:
         claude += gate.carry_forward(prior, claude, PRIOR)
         body = gate.build_report(HEAD, dict(STATS), claude, CONFIRM, None, None)
         assert _counts(body) == (0, 1, 1, 0)
-        assert gate.blocking_findings(body)[0] == 1
+        assert gate.blocking_findings(body)[0] == 2   # the P1 and the P2 nit (2026-11-01)
 
     def test_naming_the_codex_tier_in_prose_does_not_move_the_codex_section(self):
         claude = P1 + "\nThe T1 · Codex cross-check heading ends with </summary> there.\n"

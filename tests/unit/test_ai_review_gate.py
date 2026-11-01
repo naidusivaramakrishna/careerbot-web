@@ -34,31 +34,35 @@ gate = _load_review_module()
 
 
 class TestSeverityPolicy:
-    def test_only_p0_and_p1_block(self):
-        """P2 was moved out of the blocking set after measuring what it did:
-        re-running the reviewer after fixing everything it reported produced a
-        DIFFERENT ~5 blocking findings every round (8, 6, 6, 5, 5), never
-        reaching zero. A gate whose exit condition is unreachable is a livelock,
-        and a livelocked gate gets bypassed."""
-        assert gate.BLOCKING_SEVERITIES == ("P0", "P1")
-        assert gate.ADVISORY_SEVERITIES == ("P2", "P3")
+    def test_p0_p1_and_p2_block(self):
+        """Owner decision 2026-11-01: every PR clears its P0, P1 and P2 before
+        merge (P2 had been advisory since careerbot-api#174). The per-finding
+        decisions ledger, not a narrower set, keeps the gate reachable; it never
+        clears a P0/P1."""
+        assert gate.BLOCKING_SEVERITIES == ("P0", "P1", "P2")
+        assert gate.ADVISORY_SEVERITIES == ("P3",)
+        assert gate.NEVER_SUPPRESSED == ("P0", "P1")
 
-    @pytest.mark.parametrize("sev", ["P0", "P1"])
+    @pytest.mark.parametrize("sev", ["P0", "P1", "P2"])
     def test_each_blocking_severity_blocks_on_its_own(self, sev):
         assert gate.blocking_findings(f"### [{sev}] something is wrong")[0] == 1
 
-    @pytest.mark.parametrize("sev", ["P2", "P3"])
-    def test_advisory_severities_never_block(self, sev):
-        n, counts, _ = gate.blocking_findings(f"### [{sev}] worth doing, not urgent")
+    def test_a_p2_only_review_blocks(self):
+        """New policy (2026-11-01): one P2 alone fails the check."""
+        n, counts, _ = gate.blocking_findings("### [P2] missing a test here\n`src/a.ts:3` x")
+        assert n == 1 and counts["P2"] == 1
+
+    def test_advisory_severity_never_blocks(self):
+        n, counts, _ = gate.blocking_findings("### [P3] worth doing, not urgent")
         assert n == 0
-        assert counts[sev] == 1, "still counted and reported, just not blocking"
+        assert counts["P3"] == 1, "still counted and reported, just not blocking"
 
     def test_advisory_findings_alone_never_block(self):
-        body = ("### [P2] missing a test here\n\n### [P3] rename this variable\n\n"
-                "### [P3] docstring typo")
+        """A P3-only review passes (P3 is the only advisory severity now)."""
+        body = "### [P3] rename this variable\n\n### [P3] docstring typo"
         n, counts, _ = gate.blocking_findings(body)
         assert n == 0
-        assert (counts["P2"], counts["P3"]) == (1, 2)
+        assert counts["P3"] == 2
 
     def test_clean_review_does_not_block(self):
         assert gate.blocking_findings("No issues found. LGTM.")[0] == 0
@@ -67,7 +71,7 @@ class TestSeverityPolicy:
         body = "### [P0] a\n### [P1] b\n### [P1] c\n### [P2] d\n### [P3] e"
         n, counts, _ = gate.blocking_findings(body)
         assert (counts["P0"], counts["P1"], counts["P2"], counts["P3"]) == (1, 2, 1, 1)
-        assert n == 3, "P2 and P3 are reported but excluded from the blocking total"
+        assert n == 4, "P3 is reported but excluded from the blocking total (P2 blocks)"
 
 
 class TestIdentityDeduplication:
@@ -102,7 +106,7 @@ class TestIdentityDeduplication:
     def test_each_finding_counts_once(self):
         n, counts, _ = gate.blocking_findings(self.BODY)
         assert (counts["P1"], counts["P2"], counts["P3"]) == (1, 1, 1)
-        assert n == 1, "only the P1 blocks"
+        assert n == 2, "the P1 and the P2 block (P2 blocks since 2026-11-01)"
 
     def test_a_bullet_only_finding_is_not_swallowed_by_headings(self):
         """The regression the old heading-wins rule could not see."""
@@ -174,7 +178,7 @@ class TestIdentityDeduplication:
         body = "- [P0] a\n- [P1] b\n- [P2] c\n- [P3] d"
         n, counts, _ = gate.blocking_findings(body)
         assert (counts["P0"], counts["P1"], counts["P2"], counts["P3"]) == (1, 1, 1, 1)
-        assert n == 2
+        assert n == 3   # P0+P1+P2 (P2 blocks since 2026-11-01)
 
 
 class TestParsingRobustness:
@@ -233,7 +237,7 @@ class TestUnbalancedFences:
         body = "```\na\n```\n### [P0] one\n```\n### [P1] two\n### [P2] three"
         n, counts, _ = gate.blocking_findings(body)
         assert (counts["P0"], counts["P1"], counts["P2"]) == (1, 1, 1)
-        assert n == 2
+        assert n == 3   # P2 blocks since 2026-11-01
 
     def test_balanced_fence_still_hides_its_contents(self):
         assert gate.blocking_findings("```\n### [P0] quoted\n```\nclean")[0] == 0
@@ -760,7 +764,7 @@ class TestWiring:
 
     def test_main_returns_nonzero_when_a_pr_is_blocked(self):
         src = SCRIPT.read_text(encoding="utf-8")
-        assert "P0/P1 findings block the check" in src, "main() must fail the job"
+        assert "P0/P1/P2 findings block the check" in src, "main() must fail the job"
 
     def test_skip_path_carries_the_prior_verdict(self):
         """Re-running a review on an unchanged head must not launder a red

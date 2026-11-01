@@ -23,7 +23,8 @@ so a manual `--all` sweep only reviews new/changed PRs. Each NEW commit gets its
 fresh review comment (visible per-commit history); a forced/live re-run of the
 same head edits that commit's comment in place instead of posting a duplicate.
 
-Never merges. Advisory. A human approves.
+Never merges. Its exit code is the `ai-review` check: open P0/P1/P2 findings fail
+it, P3 is advisory. A human approves.
 """
 from __future__ import annotations
 import argparse, codecs, fnmatch, json, os, re, signal, subprocess, sys, tempfile, time, traceback, urllib.parse, urllib.request
@@ -497,14 +498,19 @@ def scope_guard(base, head):
 #     third-party tarball dependency may be deliberate; the waiver records who
 #     accepted it.
 #   * an `integrity`/`checksum` change on a package whose version did NOT change
-#     (same hash algorithm) is a [P2]: advisory. It is read from the unified
-#     diff, so it is a heuristic -- a strong tamper signal, not a proof.
+#     (same hash algorithm) is a [P2]: it BLOCKS like any P2. It is read from
+#     the unified diff, so it is a heuristic -- a strong tamper signal, not a
+#     proof -- and a verified one is cleared per finding by a decisions-ledger
+#     entry pinned with at=<sha> (apply_decisions runs on this block too, with
+#     pinned entries naming the lockfile's full path only: one title covers
+#     every changed row of the file, so an unpinned entry would also hide a
+#     later, different hash change, and mark_lapsed must check that file).
 #   * a lockfile diff that cannot be read is a [P1] too (fail closed).
 #   * everything else (integrity changes that come with a version bump or a
 #     sha1 -> sha512 upgrade, local/workspace paths) is counted, informational.
 # The findings are written into the Claude section of the report as ordinary
-# [Pn] findings, so the existing counting, skip-path carry-forward and waiver
-# apply to them unchanged.
+# [Pn] findings, so the existing counting, skip-path carry-forward, decisions
+# ledger and waiver apply to them unchanged.
 LOCKFILE_NAMES = ("package-lock.json", "npm-shrinkwrap.json", "yarn.lock", "pnpm-lock.yaml")
 LOCKFILE_REGISTRY_HOSTS = ("registry.npmjs.org", "registry.yarnpkg.com")
 
@@ -716,7 +722,11 @@ def lockfile_findings(lf) -> str:
     for p, rows in by_file.items():
         out_.append(f"- [P2] Lockfile integrity hash changed on an unchanged version | "
                     f"`{_clean(p)}:{rows[0][0]}` | the same version of a package should "
-                    f"always hash the same; check the new tarball's origin.")
+                    f"always hash the same; check the new tarball's origin. Blocks like "
+                    f"any P2. Once verified, clear it with a trusted decisions-ledger "
+                    f"entry `{_clean(p)} | integrity hash unchanged version | DECISION | "
+                    f"<why> | <who> | at=<sha>`, applied from the next push. `at=` is "
+                    f"required: the entry lapses when the lockfile changes again.")
         out_ += [f"  - line {ln}: `{_clean(k) or '(entry)'}`" for ln, k in rows[:20]]
         if len(rows) > 20:
             out_.append(f"  - ...and {len(rows) - 20} more")
@@ -895,7 +905,7 @@ def codex_pass(base, head, claude, context, generated=""):
 # reviewed tree with the base-branch changes merged in, so that diff is the
 # author's new work (plus conflict resolution), never a develop2 merge. Every
 # earlier finding the model does not mark FIXED/MOOT is re-emitted as a counted
-# [Pn] line (an earlier P0/P1 also needs the verdict step's AGREE); new findings
+# [Pn] line (an earlier P0/P1/P2 also needs the verdict step's AGREE); new findings
 # count wherever they are. Anything doubtful means a
 # FULL review: no earlier review, no or a partial ledger, a force-push, the same
 # head (--force/--live), a git failure or conflict, AI_REVIEW_FULL=1, label
@@ -938,6 +948,12 @@ _PATH_RE = re.compile(r"[\w@()\[\]./-]+\.[A-Za-z]{1,5}")
 KPI_SLOT = "<!-- ai-review:kpi-slot -->"
 SUPPRESSED = "suppressed by ledger"
 _SUPPRESSED_TAG_RE = re.compile(r"\((P[0-3]), " + SUPPRESSED + r"\)")
+_SUPPRESSED_MARK_RE = re.compile(r"\[P[0-3] \]")
+# Ledger title length for a P2 or a suppressed finding (others: 160). Its
+# carried line must still hold every word a decisions entry may key on, so it
+# is far longer than any real title line, yet bounded: the ledger repeats it in
+# the same comment, and GitHub refuses a comment over 65,536 characters.
+SUPPRESSED_TITLE_CHARS = 1000
 
 
 def _words(s):
@@ -1093,13 +1109,19 @@ def finding_ledger(body):
     each run, so deleting an entry brings them back); excludes the lockfile
     block, which is recomputed each run."""
     found, items = [], []
-    severity_counts(_SUPPRESSED_TAG_RE.sub(r"[\1]", _LOCKFILE_BLOCK_RE.sub("", body or "")),
+    # "[P2 ]" (still a tag) marks a finding the decisions ledger suppressed.
+    severity_counts(_SUPPRESSED_TAG_RE.sub(r"[\1 ]", _LOCKFILE_BLOCK_RE.sub("", body or "")),
                     collect=found)
     for sev, chunk in found:
+        # A P2 blocks, so its carried line (carry_forward) must keep every word a
+        # decisions entry may key on, whether the entry exists yet or not: P2s
+        # and suppressed findings keep SUPPRESSED_TITLE_CHARS; others 160.
+        n = (SUPPRESSED_TITLE_CHARS if sev == "P2"
+             or _SUPPRESSED_MARK_RE.search(chunk.strip().split("\n", 1)[0]) else 160)
         # Location from the title and the two lines under it; the rest of a
         # long last finding can quote other files (e.g. a DELETIONS note).
         key = _first_file_ref("\n".join(chunk.strip().split("\n")[:3]))
-        title = _one_line(chunk.strip().split("\n", 1)[0], 160)
+        title = _one_line(chunk.strip().split("\n", 1)[0], n)
         head = chunk.strip().split("\n", 1)[0]
         tag = _TAG_RE.search(head)
         if tag and _RESTATEMENT_RE.match(head[tag.end():]):
@@ -1118,7 +1140,7 @@ def finding_ledger(body):
                 rest = head[tag.end():]
                 while m := _RESTATEMENT_RE.match(rest):
                     rest = rest[m.end():]
-                title = _one_line(f"[{sev}] " + rest.lstrip(" \t*_~.,;:)-–—"), 160)
+                title = _one_line(f"[{sev}] " + rest.lstrip(" \t*_~.,;:)-–—"), n)
         item = {"sev": sev, "file": key[0] if key else None, "line": key[1] if key else None,
                 "title": title}
         if item not in items:
@@ -1222,7 +1244,8 @@ def _insert_delta(body, delta):
         if new_u:
             lines += ["", "_Raised for the first time on code this push did not touch. They "
                       "still count toward the check. If one is re-derived noise, record it in "
-                      "the decisions ledger (P2/P3) or apply `ai-review-waive`._"]
+                      "the decisions ledger (P2/P3); a P0/P1 only clears with "
+                      "`ai-review-waive`._"]
             lines += [f"  - {f.get('sev')} {_one_line(f.get('title'))}" for f in new_u]
         if closed:
             lines += ["", "Fixed:"] + [f"  - {f.get('sev')} {_one_line(f.get('title'))}"
@@ -1368,8 +1391,8 @@ def dispositions(claude_text):
 
 
 def blockers_to_verify(prior, claude_text):
-    """The earlier P0/P1 findings Claude marked FIXED or MOOT: the only ids the
-    verdict step is asked about (a P2/P3 is cleared by Claude alone)."""
+    """The earlier blocking (P0/P1/P2) findings Claude marked FIXED or MOOT: the
+    only ids the verdict step is asked about (a P3 is cleared by Claude alone)."""
     disp = dispositions(claude_text)
     return [i for i, f in enumerate(prior or (), 1)
             if f.get("sev") in BLOCKING_SEVERITIES and disp.get(i) in ("FIXED", "MOOT")
@@ -1385,7 +1408,7 @@ def _prior_listing(prior, ids=None):
 
 def codex_verdicts(prior, ids, plan, base, head):
     """THE VERDICT STEP: a short Codex call of its own, run only when Claude
-    marked an earlier P0/P1 FIXED or MOOT. Its whole job is one strict line per
+    marked an earlier P0/P1/P2 FIXED or MOOT. Its whole job is one strict line per
     asked id, so its answer can be parsed without reading prose (#168: the
     cross-check wrote "the prior P1/P2 issues appear addressed" and no
     `F1: AGREE`, so a fixed P1 stayed counted). (output, ok); ok is False on a
@@ -1448,7 +1471,7 @@ def parse_verdicts(text, ids):
 def carry_forward(prior, claude_text, since, codex_text="", verdict=None, restated=()):
     """Re-emit every earlier finding still open as a counted [Pn] line.
 
-    Claude's FIXED/MOOT clears a P2/P3. An earlier P0/P1 leaves the count only
+    Claude's FIXED/MOOT clears a P3. An earlier P0/P1/P2 leaves the count only
     when Claude marks it FIXED/MOOT, the verdict step (`verdict` is
     codex_verdicts' (output, ok)) answers exactly `F<n>: AGREE` for it, and
     nobody disputes it: a DISPUTE from the verdict step or from the main
@@ -1490,7 +1513,7 @@ def carry_forward(prior, claude_text, since, codex_text="", verdict=None, restat
                  + ("DISPUTE" if i in disputed or answers.get(i) == "DISPUTE" else
                     "answered it more than once" if answers.get(i) == "REPEATED" else
                     f"gave no AGREE ({why})" if why else "gave no AGREE"))
-        title = _one_line(f.get("title"), 160)
+        title = _one_line(f.get("title"), SUPPRESSED_TITLE_CHARS)   # as stored
         loc = f"{f['file']}:{f['line']}" if f.get("file") else ""
         title += f" | `{loc}`" if loc and loc not in title else ""
         still.append(f"- [{f['sev']}] {title} ⟨carried from {since[:8]}: "
@@ -1513,7 +1536,7 @@ def verdict_section(asked, verdict):
     shown = "\n".join(f"> {ln}" for ln in text.strip().splitlines()[:40]) or "> (empty)"
     return (f"\n\n#### Earlier blockers: verdict step (asked "
             f"{', '.join(f'F{i}' for i in asked)})\n\nThe only source of AGREE: an earlier "
-            f"P0/P1 leaves the count only on an exact `F<n>: AGREE` here, with no DISPUTE "
+            f"P0/P1/P2 leaves the count only on an exact `F<n>: AGREE` here, with no DISPUTE "
             f"from either step.\n\n{shown}\n")
 
 
@@ -1591,7 +1614,7 @@ def apply_decisions(text, entries, prefix_re=None):
         title = set(_words(text[a:b]))
         e = next((e for e in live if set(_words(e["key"])) <= title
                   and _path_match(e["file"], chunk)), None)
-        if e and sev in BLOCKING_SEVERITIES:
+        if e and sev in NEVER_SUPPRESSED:
             kept.append((sev, e, _one_line(text[a:b])))
         elif e:
             parts += [text[last:pos], f"({sev}, {SUPPRESSED})"]
@@ -1860,7 +1883,9 @@ def override_banner(stats) -> str:
 
 
 def build_report(head, stats, claude, codex, dyn, live, partial=False):
-    lock_md = _inert(lockfile_findings(stats.get("lockfile")))
+    # review_one stores the block with the decisions ledger already applied.
+    lock_md = _inert(stats["lockfile_md"] if "lockfile_md" in stats
+                     else lockfile_findings(stats.get("lockfile")))
     lock_md = LOCKFILE_MARKER + "\n" + lock_md if lock_md else ""   # own line: HTML block
     live_md = live_section(live)
     live_md = _inert(live_md) if live_md is not None else None
@@ -1880,10 +1905,10 @@ def build_report(head, stats, claude, codex, dyn, live, partial=False):
                            f"Verify nothing still imports/calls/registers them.\n{shown}{more}\n")
     else:
         del_block = ""
-    report = f"""## 🤖 AI Code Review — Claude + Codex (advisory)
+    report = f"""## 🤖 AI Code Review — Claude + Codex
 
 {override_banner(stats)}
-**Scope:** {stats['files']} files, +{stats.get('added_total', stats['added'])}/-{stats.get('removed', 0)} lines, {stats['commits']} commits, {stats['authors']} author(s). Advisory — a human still approves/merges. Findings **confirmed by both** models are highest-confidence.
+**Scope:** {stats['files']} files, +{stats.get('added_total', stats['added'])}/-{stats.get('removed', 0)} lines, {stats['commits']} commits, {stats['authors']} author(s). Open P0/P1/P2 fail the `ai-review` check; P3 is advisory; a human still approves/merges. Findings **confirmed by both** models are highest-confidence.
 **Size:** {_inert(size_line(stats))}.
 {_inert(lockfile_line(stats.get("lockfile")))}{stats.get("review_mode", "")}
 {del_block}
@@ -1923,29 +1948,34 @@ def build_report(head, stats, claude, codex, dyn, live, partial=False):
 # them P0, with no review saying the change was acceptable.
 # ---------------------------------------------------------------------------
 
-# Severity policy. P0/P1 block the merge; P2/P3 are advisory and belong in a
-# follow-up PR or a tracked issue rather than holding this one open.
+# Severity policy. P0/P1/P2 block the merge; P3 is advisory and belongs in a
+# follow-up issue rather than holding this PR open.
 #
-# P2 used to block. It was moved out after measuring what that actually did:
-# re-running the reviewer on a PR after fixing everything it reported produced a
-# DIFFERENT set of roughly five blocking findings every time -- 8, 6, 6, 5, 5
-# over five rounds on careerbot-api#174, never reaching zero, with about a third
-# of each round's findings INTRODUCED by the previous round's fix.
+# Owner decision, 2026-11-01: every PR clears its P0, P1 and P2 findings before
+# it merges. P2 had been advisory since careerbot-api#174, where re-running the
+# reviewer after each fix produced a different ~5 blocking findings every round
+# (8, 6, 6, 5, 5): "the reviewer found nothing" is not a reachable state on a
+# non-trivial diff, and a gate that cannot be satisfied gets bypassed.
 #
-# That is not a tuning problem, it is the shape of the tool: an adversarial LLM
-# review is an open-ended stochastic search, not a proof, so "the reviewer found
-# nothing" is not a reachable state on a non-trivial diff. A gate whose exit
-# condition cannot be reached is a livelock, and a livelocked gate gets
-# bypassed -- which is worse than a narrower one that holds.
+# What keeps this gate reachable now is the per-finding escape valve, not a
+# narrower severity set:
+#   * the DECISIONS LEDGER (see above finding_ledger): a trusted entry
+#     (OWNER/MEMBER/COLLABORATOR) clears one false-positive or accepted P2/P3,
+#     with who and why in the report. It never clears a P0/P1
+#     (NEVER_SUPPRESSED); only the whole-PR `ai-review-waive` label ships those.
+#     That label is the owner's override and ships every open finding, P2
+#     included; the route for a false-positive P2 is the ledger entry;
+#   * the incremental re-review raises only P0/P1 outside the changes since the
+#     last review, which curbs re-derived noise;
+#   * a carried P2 clears like a P0/P1: Claude marks it FIXED/MOOT and the
+#     verdict step answers exactly `F<n>: AGREE` (blockers_to_verify,
+#     carry_forward).
 #
-# P0/P1 is the line that stays reachable: "broken or unsafe as written" and
-# "must fix before this ships". P2 findings are real and are still reported and
-# tracked; they just do not hold a correct change hostage to a search that never
-# terminates.
-#
-# Changing these two tuples is the only thing needed to re-tune the gate.
-BLOCKING_SEVERITIES = ("P0", "P1")
-ADVISORY_SEVERITIES = ("P2", "P3")
+# Changing these tuples is the only thing needed to re-tune the gate.
+BLOCKING_SEVERITIES = ("P0", "P1", "P2")
+ADVISORY_SEVERITIES = ("P3",)
+# The decisions ledger may suppress a blocking P2, never these.
+NEVER_SUPPRESSED = ("P0", "P1")
 
 # Applying this label to a PR converts a block into a warning. It does not hide
 # the findings: the run still prints them and still says the PR shipped with
@@ -2668,8 +2698,9 @@ def review_one(repo, pr, cfg, dynamic, live, dry_run, force):
                 return 0
             if n_prior:
                 print(f"::error::#{pr} still has {desc} from the review at {head[:8]}. "
-                      f"Re-running does not clear them; push a fix, downgrade them with "
-                      f"justification, or apply `{WAIVER_LABEL}`.")
+                      f"Re-running does not clear them: push a fix. A false-positive or "
+                      f"accepted P2 is cleared per finding by a trusted decisions-ledger "
+                      f"entry (applied from the next push); a P0/P1 only by `{WAIVER_LABEL}`.")
             return n_prior
 
     ok, reason, stats = scope_guard(base, head)
@@ -2781,7 +2812,14 @@ def review_one(repo, pr, cfg, dynamic, live, dry_run, force):
     claude, sup, kept = apply_decisions(claude, entries)
     codex, sup_x, kept_x = apply_decisions(codex, entries, _CODEX_PREFIX_RE)
     codex += verdict_section(asked, verdict)
-    sup, kept = sup + sup_x, kept + kept_x
+    # The deterministic lockfile [P2] blocks too, so the ledger must reach it:
+    # pinned entries only (see the lockfile policy above lockfile_findings),
+    # naming the lockfile's full path, so mark_lapsed checks the file it clears.
+    lock_files = set((stats.get("lockfile") or {}).get("files") or ())
+    stats["lockfile_md"], sup_l, kept_l = apply_decisions(
+        lockfile_findings(stats.get("lockfile")),
+        [e for e in entries if e.get("at") and e["file"] in lock_files])
+    sup, kept = sup + sup_x + sup_l, kept + kept_x + kept_l
     claude += decisions_section(sup, kept, entries, bad, untrusted)
     if since or full_reason:
         stats["review_mode"] = (
@@ -2867,8 +2905,9 @@ def review_one(repo, pr, cfg, dynamic, live, dry_run, force):
         return 0
     if n_block:
         print(f"::error::#{pr} has {_fmt(counts, BLOCKING_SEVERITIES)} finding(s). "
-              f"P0/P1 block the merge: fix them, downgrade them with justification in the "
-              f"PR, or apply `{WAIVER_LABEL}` to ship with them open. Re-run with /ai-review.")
+              f"P0/P1/P2 block the merge: fix them and push. A false-positive or accepted "
+              f"P2 is cleared per finding by a trusted decisions-ledger entry (applied from "
+              f"the next push); a P0/P1 only by `{WAIVER_LABEL}`, which ships with them open.")
     return n_block
 
 
@@ -2919,7 +2958,7 @@ def main():
             print(f"::warning::open PRs with blocking findings: {detail}. Each PR's own "
                   f"ai-review check is what gates its merge.")
             return 0
-        print(f"::error::P0/P1 findings block the check: {detail}. A green ai-review must "
+        print(f"::error::P0/P1/P2 findings block the check: {detail}. A green ai-review must "
               f"mean 'reviewed and nothing blocking is open', not 'the reviewer ran'.")
         return 1
     return 0

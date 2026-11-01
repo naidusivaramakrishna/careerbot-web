@@ -697,12 +697,86 @@ class TestLockfileCheckInTheReview:
         h2 = _Harness(monkeypatch, self.ROWS, prior=h.posted[0])
         assert h2.run() == 1 and h2.reviewed == []
 
-    def test_integrity_on_unchanged_version_is_an_advisory_p2(self, monkeypatch):
+    @pytest.mark.parametrize("labels, rc", [((), 1), ((gate.WAIVER_LABEL,), 0)])
+    def test_a_p2_only_review_stays_red_on_a_same_head_rerun(self, monkeypatch, labels, rc):
+        """The skip path re-counts the posted review: its P2 blocks there too."""
         h = _Harness(monkeypatch, self.ROWS, lock_diff=NPM_INTEGRITY_ONLY)
-        assert h.run() == 0
+        assert h.run() == 1
+        h2 = _Harness(monkeypatch, self.ROWS, labels=labels, prior=h.posted[0])
+        assert h2.run() == rc and h2.reviewed == []
+
+    def test_integrity_on_unchanged_version_is_a_blocking_p2(self, monkeypatch):
+        """P2 blocks since the 2026-11-01 owner decision; the deterministic
+        lockfile P2 is no exception, and it says how to clear it."""
+        h = _Harness(monkeypatch, self.ROWS, lock_diff=NPM_INTEGRITY_ONLY)
+        assert h.run() == 1
         n, counts, _ = gate.blocking_findings(h.posted[0])
-        assert n == 0 and counts["P2"] == 1
+        assert n == 1 and counts["P2"] == 1
         assert "package-lock.json:43" in h.posted[0]
+        assert ("`package-lock.json | integrity hash unchanged version | DECISION | "
+                "<why> | <who> | at=<sha>`") in h.posted[0] and "`at=` is required" in h.posted[0]
+
+    PINNED = ("package-lock.json | integrity hash unchanged version | DECISION | "
+              "re-resolved from the registry | @owner | at=0c190b8e")
+
+    @staticmethod
+    def _description(monkeypatch, entry, assoc, unchanged_since_at=True):
+        """The PR description review_one reads for the decisions ledger, and
+        mark_lapsed's `git diff --quiet <at> <head> -- <file>`."""
+        inner = gate.run
+
+        def run(cmd, **kw):
+            if cmd[:3] == ["git", "diff", "--quiet"]:
+                return subprocess.CompletedProcess(cmd, 0 if unchanged_since_at else 1, "", "")
+            if cmd[:3] == ["gh", "api", "repos/o/r/pulls/117"]:
+                body = f"{gate.DECISIONS_MARKER}\n```\n{entry}\n```\n"
+                return subprocess.CompletedProcess(cmd, 0, json.dumps(
+                    {"body": body, "login": "owner", "assoc": assoc}), "")
+            return inner(cmd, **kw)
+        monkeypatch.setattr(gate, "run", run)
+
+    @pytest.mark.parametrize("assoc,rc", [("OWNER", 0), ("CONTRIBUTOR", 1)])
+    def test_integrity_p2_is_cleared_by_a_trusted_ledger_entry(self, monkeypatch, assoc, rc):
+        """The route the lockfile P2's own text names. An untrusted entry
+        (control) clears nothing."""
+        h = _Harness(monkeypatch, self.ROWS, lock_diff=NPM_INTEGRITY_ONLY)
+        self._description(monkeypatch, self.PINNED, assoc)
+        assert h.run() == rc
+        n, counts, _ = gate.blocking_findings(h.posted[0])
+        assert (n, counts["P2"]) == (rc, rc)
+        assert ("(P2, suppressed by ledger) Lockfile integrity" in h.posted[0]) == (rc == 0)
+
+    @pytest.mark.parametrize("entry, unchanged", [
+        (PINNED.rsplit(" | at=", 1)[0], True),   # unpinned: would hide a later hash change
+        (PINNED, False),                         # pinned, lockfile changed since: lapsed
+    ])
+    def test_an_unpinned_or_lapsed_entry_does_not_clear_the_lockfile_p2(
+            self, monkeypatch, entry, unchanged):
+        h = _Harness(monkeypatch, self.ROWS, lock_diff=NPM_INTEGRITY_ONLY)
+        self._description(monkeypatch, entry, "OWNER", unchanged_since_at=unchanged)
+        assert h.run() == 1
+        assert gate.blocking_findings(h.posted[0])[1]["P2"] == 1
+
+    def test_a_short_name_entry_does_not_clear_a_nested_lockfile(self, monkeypatch):
+        """Self-review round 2 (P2): `package-lock.json` matched `app/package-lock.json`
+        by name, while mark_lapsed checked the root path, so it never lapsed."""
+        nested = NPM_INTEGRITY_ONLY.replace("package-lock.json", "app/package-lock.json")
+        h = _Harness(monkeypatch, [(3, 3, "app/package-lock.json"), (1, 1, "app/package.json")],
+                     lock_diff=nested)
+        self._description(monkeypatch, self.PINNED, "OWNER")
+        assert h.run() == 1
+        h = _Harness(monkeypatch, [(3, 3, "app/package-lock.json"), (1, 1, "app/package.json")],
+                     lock_diff=nested)
+        self._description(monkeypatch, "app/" + self.PINNED, "OWNER")
+        assert h.run() == 0, "control: the full path clears it"
+
+    def test_a_ledger_entry_never_clears_the_lockfile_p1(self, monkeypatch):
+        h = _Harness(monkeypatch, self.ROWS, lock_diff=NPM_OTHER_HOST)
+        self._description(monkeypatch, "package-lock.json | installs packages outside registry "
+                                       "| DECISION | ours | @owner | at=0c190b8e", "OWNER")
+        assert h.run() == 1
+        assert gate.blocking_findings(h.posted[0])[1]["P1"] == 1
+        assert "**P1 NOT suppressed**" in h.posted[0]
 
     def test_no_lockfile_no_line_and_no_git_call(self, monkeypatch):
         h = _Harness(monkeypatch, [(10, 0, "src/a.ts")])
