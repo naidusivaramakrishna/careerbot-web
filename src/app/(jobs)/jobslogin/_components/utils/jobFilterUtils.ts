@@ -183,11 +183,44 @@ export function matchesLocation(jobLocation: string | undefined, locationFilters
   });
 }
 
+// The education levels GET /jobs/scored understands (`education_level`), lowest first.
+// The Education filter offers exactly these, so the chip, the request and the
+// client-side check all speak the same vocabulary.
+export const EDUCATION_LEVELS = ["10th", "12th", "Diploma", "Bachelor", "Master", "PhD"] as const;
+
+// Same keywords per rank as the backend's FeedFilters._education_clause.
+const EDUCATION_KEYWORDS_BY_RANK: RegExp[][] = [
+  [/\b10th\b/i, /\bsecondary school\b/i, /\bssc\b/i],
+  [/\b12th\b/i, /\bhigh school\b/i, /\bhsc\b/i],
+  [/\bdiploma\b/i],
+  [/\bbachelor'?s?\b/i, /\bb\.?tech\b/i, /\bb\.?sc\b/i, /\bb\.e\b/i, /\bb\.a\b/i, /\bb\.?com\b/i],
+  [/\bmaster'?s?\b/i, /\bm\.?tech\b/i, /\bm\.?sc\b/i, /\bmba\b/i, /\bm\.?com\b/i],
+  [/\bphd\b/i, /\bdoctorate\b/i, /\bph\.?d\b/i],
+];
+
+export function educationLevelRank(label: string): number {
+  return EDUCATION_LEVELS.findIndex((level) => level.toLowerCase() === label.trim().toLowerCase());
+}
+
+// A candidate holding `rank` qualifies for any requirement at or below their own
+// level, and a job that states no degree excludes nobody — the same rule the
+// backend applies, so a job it kept is not dropped again here.
+function meetsEducationLevel(jobEducation: string, rank: number): boolean {
+  const stated = EDUCATION_KEYWORDS_BY_RANK
+    .map((patterns, i) => (patterns.some((p) => p.test(jobEducation)) ? i : -1))
+    .filter((i) => i >= 0);
+  return stated.length === 0 || Math.min(...stated) <= rank;
+}
+
 export function matchesEducation(jobEducation: string | undefined, educationFilters: string[]): boolean {
   if (educationFilters.length === 0) return true;
 
   const jobEdu = normalizeText(jobEducation || "");
-  return educationFilters.some((filter) => jobEdu.includes(normalizeText(filter)));
+  return educationFilters.some((filter) => {
+    const rank = educationLevelRank(filter);
+    if (rank >= 0) return meetsEducationLevel(jobEducation || "", rank);
+    return jobEdu.includes(normalizeText(filter));
+  });
 }
 
 function matchesSource(jobSource: string | undefined, sourceFilterValue: string | undefined): boolean {
@@ -225,7 +258,9 @@ function matchesDatePosted(
   const days = DATE_PRESET_DAYS[datePresetLabel];
   if (!days) return true;
 
-  const raw = createdAt || postedDate;
+  // posted_date is the real posting date and what /jobs/scored filters on;
+  // created_at is only when it was ingested, so it is the fallback.
+  const raw = postedDate || createdAt;
   if (!raw) return false;
 
   const postedTime = new Date(raw).getTime();
