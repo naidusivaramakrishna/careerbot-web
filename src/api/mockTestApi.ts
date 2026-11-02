@@ -1,5 +1,5 @@
 import { httpClient } from '@/lib/http';
-import { CATEGORY_SUBCATEGORIES, SECTION_CONFIG, sectionConfigFor, SUBCATEGORY_TO_DB_TOPIC } from '@/lib/mockTestConstants';
+import { SECTION_CONFIG, sectionConfigFor, SUBCATEGORY_TO_DB_TOPIC } from '@/lib/mockTestConstants';
 import { getExcludeQuestionIds } from '@/utils/seenQuestionIds';
 
 export interface MockTestCompany {
@@ -208,20 +208,20 @@ export const generateMockTest = async (
   timeLimit: number = sectionConfigFor(categories[0] || 'arithmetic').minutes,
 ): Promise<MockTestSession> => {
   const category = categories[0] || 'arithmetic';
-  // Fall back to a real subcategory slug for this category, not the category
-  // name itself, when none was given. The deleted generateCustomTest's own
-  // comment documented that the backend rejects a category name as a
-  // subcategory value — the previous fallback here (`categories[0] ||
-  // 'time_and_work'`, since an empty `subcategories` array defaults to
-  // `categories`) would have sent exactly that whenever a caller omitted
-  // subcategories. Every current caller always provides one, so this was
-  // dead in practice, but the fallback itself was unsafe.
-  const rawSubcategory = subcategories[0] || CATEGORY_SUBCATEGORIES[category]?.[0] || 'time_and_work';
+  // A company test (TCS NQT, Accenture, ...) passes no subcategory at all —
+  // it wants questions spread across every topic stored for the section, not
+  // one narrowed topic. Only a caller that actually gave one (the custom
+  // builder) gets a `subcategory` key in the payload; there is no fallback
+  // default any more, since sending one for a company test would narrow it
+  // to a single topic instead of the section's full stored set.
+  const rawSubcategory = subcategories[0];
   // Send the exact DB topic string when we have one mapped (see
   // SUBCATEGORY_TO_DB_TOPIC) — the backend query matches on that literal
   // string, not the slug. Falls back to the raw slug for anything unmapped
   // (e.g. `technical`'s subcategories), unchanged from prior behaviour.
-  const subcategory = SUBCATEGORY_TO_DB_TOPIC[rawSubcategory] || rawSubcategory;
+  const subcategory = rawSubcategory
+    ? (SUBCATEGORY_TO_DB_TOPIC[rawSubcategory] || rawSubcategory)
+    : undefined;
   // Exclude questions the user has already seen so the backend doesn't re-serve
   // them. Merges the global bucket with this companyId's own scope (see
   // utils/seenQuestionIds) — every company now draws from one unified pool
@@ -238,10 +238,13 @@ export const generateMockTest = async (
     time_limit: timeLimit,
     type: 'mcq',
     category,
-    subcategory,
     cross_verify: false,
     exclude_question_ids: excludeIds,
   };
+
+  if (subcategory) {
+    payload.subcategory = subcategory;
+  }
 
   if (parentSessionId) {
     payload.parent_session_id = parentSessionId;
