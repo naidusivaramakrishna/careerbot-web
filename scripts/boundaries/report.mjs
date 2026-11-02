@@ -20,7 +20,7 @@
 // the default list file; all given lists are merged. --finished-base <file>
 // (CI: the base branch's list) is merged too, so a PR cannot un-finish a
 // module to pass its own check, or drop it from the list while its folder
-// still has files. The one way to RETIRE an entry (module renamed, merged or
+// still exists. The one way to RETIRE an entry (module renamed, merged or
 // moved on, e.g. to packages/ in P2b): remove it from the PR's list AND leave
 // no file in its folder - then the base-only entry is a warning, not an error.
 // The walls are described at the top of eslint.boundaries.config.mjs;
@@ -35,7 +35,7 @@
 //         npm run lint:boundaries -- --json out.json    (also write JSON)
 //         npm run lint:boundaries -- --fail-on-finished [--finished <list.json>]... [--finished-base <list.json>]...
 // Tests:  npm run test:boundaries
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -99,11 +99,11 @@ export function readFinished(files) {
  * be checked: a bad entry, an entry with no linted file (typo or deleted
  * folder), a parse error inside a finished module, or nothing linted at all.
  * Entries in `retirable` (on the base list, not on the PR's list) are retired
- * only when no linted file is left in their folder (a warning); while the
- * folder still has files they are an error, so a PR cannot quietly drop a
+ * only when their folder is gone (a warning); while the folder still exists
+ * (any content, linted or not) they are an error, so a PR cannot quietly drop a
  * clean module from the list and leave it unprotected afterwards.
  */
-export function gate(rep, finished, zones, retirable = []) {
+export function gate(rep, finished, zones, retirable = [], folderExists = () => false) {
   const errors = [];
   const warnings = [];
   const valid = [];
@@ -121,8 +121,9 @@ export function gate(rep, finished, zones, retirable = []) {
   for (const m of valid) {
     const hasFiles = rep.lintedFiles.some((f) => f.startsWith(`${m}/`));
     if (retirable.includes(m)) {
-      if (hasFiles) {
-        errors.push(`finished module ${m} was removed from the list but its folder still has files - retire an entry only together with its folder`);
+      // any content counts (assets, JSON, dot files), not only linted source
+      if (hasFiles || folderExists(m)) {
+        errors.push(`finished module ${m} was removed from the list but its folder still exists - retire an entry only together with its folder`);
       } else {
         retired.push(m);
         warnings.push(`finished module ${m} is retired: removed from the list and its folder is gone`);
@@ -266,7 +267,7 @@ export async function run(args, root = process.cwd(), configFile = undefined) {
       const base = readFinished(parsed.baseFiles);
       const retirable = base.finished.filter((m) => !head.finished.includes(m));
       const all = [...new Set([...head.finished, ...base.finished])].sort();
-      const g = gate(rep, all, ZONES, retirable);
+      const g = gate(rep, all, ZONES, retirable, (m) => existsSync(path.join(root, m)));
       const listErrors = [...head.errors, ...base.errors];
       g.errors.unshift(...listErrors);
       g.pass = g.pass && listErrors.length === 0;

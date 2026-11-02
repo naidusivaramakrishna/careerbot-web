@@ -59,7 +59,10 @@ const FILES = {
   "src/modules/foundation/utilsx/zzbridge2.ts": "// @refactor-bridge (fixture)\nexport { legacy } from '@/lib/legacy';\n",
   // a clean module (no findings) for the gate's PASS case
   "src/modules/foundation/cleanx/index.ts": "export const ok = 1;\n",
+  // a module folder with no linted file (only an asset) - for the retire rule
+  "src/modules/foundation/assetsonly/data.json": "{}\n",
   // finished-module lists for the CLI gate tests
+  "lists/assetsonly.json": JSON.stringify({ finished: ["src/modules/foundation/assetsonly"] }),
   "lists/utilsx.json": JSON.stringify({ finished: ["src/modules/foundation/utilsx"] }),
   "lists/cleanx.json": JSON.stringify({ finished: ["src/modules/foundation/cleanx"] }),
   "lists/missing-module.json": JSON.stringify({ finished: ["src/modules/foundation/nosuchmod"] }),
@@ -93,7 +96,7 @@ after(() => rmSync(dir, { recursive: true, force: true }));
 const at = (file) => rep.findings.filter((f) => f.file === file).map((f) => `${f.line}:${f.wall}`).sort();
 
 test("every fixture file is linted", () => {
-  assert.equal(rep.filesLinted, Object.keys(FILES).filter((f) => f.startsWith("src/")).length);
+  assert.equal(rep.filesLinted, Object.keys(FILES).filter((f) => f.startsWith("src/") && !f.endsWith(".json")).length);
   assert.equal(rep.lintedFiles.length, rep.filesLinted);
 });
 
@@ -210,7 +213,10 @@ test("gate: a base-only (retirable) entry with no files left is a warning; with 
   assert.equal(kept.blocking.length, 3);
   const dropped = gate(rep, ["src/modules/foundation/cleanx"], ZONES, ["src/modules/foundation/cleanx"]);
   assert.equal(dropped.pass, false, "a CLEAN module dropped from the PR list while its files remain fails");
-  assert.match(dropped.errors.join(), /removed from the list but its folder still has files/);
+  assert.match(dropped.errors.join(), /removed from the list but its folder still exists/);
+  const assetsOnly = gate(rep, ["src/modules/foundation/assetsonly"], ZONES, ["src/modules/foundation/assetsonly"],
+    (m) => existsSync(path.join(dir, m)));
+  assert.equal(assetsOnly.pass, false, "a folder with only non-linted files left is not retired");
 });
 
 test("gate fails closed: bad entries, parse errors in a finished module, nothing linted", () => {
@@ -284,7 +290,10 @@ test("CLI exit codes: report-only 0; gate pass 0 / fail 1; usage 2", async () =>
       n === "missing-module.json" ? 0 : 1, `base ${n}`);
   }
   const droppedClean = await cli(["--fail-on-finished", "--finished", l("utilsx.json"), "--finished-base", l("cleanx.json")]);
-  assert.match(droppedClean.out, /cleanx was removed from the list but its folder still has files/);
+  assert.match(droppedClean.out, /cleanx was removed from the list but its folder still exists/);
+  const assets = await cli(["--fail-on-finished", "--finished", l("cleanx.json"), "--finished-base", l("assetsonly.json")]);
+  assert.equal(assets.code, 1, "CLI: a base-only entry whose folder holds only an asset is not retired");
+  assert.match(assets.out, /assetsonly was removed from the list but its folder still exists/);
   assert.equal(droppedClean.code, 1);
   const base = await cli(["--fail-on-finished", "--finished", l("cleanx.json"), "--finished-base", l("utilsx.json")]);
   assert.equal(base.code, 1, "the base list cannot be dropped by the PR list");
