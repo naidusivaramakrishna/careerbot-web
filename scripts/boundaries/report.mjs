@@ -19,10 +19,10 @@
 // unfinished modules - never fail. --finished <file> (repeatable) replaces
 // the default list file; all given lists are merged. --finished-base <file>
 // (CI: the base branch's list) is merged too, so a PR cannot un-finish a
-// module to pass its own check. The one way to RETIRE an entry (module
-// renamed, merged or moved on, e.g. to packages/ in P2b): remove it from the
-// PR's list AND leave no file in its folder - then the base-only entry is a
-// warning, not an error, since nothing is left in it to check.
+// module to pass its own check, or drop it from the list while its folder
+// still has files. The one way to RETIRE an entry (module renamed, merged or
+// moved on, e.g. to packages/ in P2b): remove it from the PR's list AND leave
+// no file in its folder - then the base-only entry is a warning, not an error.
 // The walls are described at the top of eslint.boundaries.config.mjs;
 // W7 (unknown zone) and W8 (file not inside a module folder) are checked per
 // file here, because a file can be misplaced without importing anything.
@@ -98,8 +98,10 @@ export function readFinished(files) {
  * marker would otherwise be a way to hide a real finding). The gate also fails (errors) when it cannot
  * be checked: a bad entry, an entry with no linted file (typo or deleted
  * folder), a parse error inside a finished module, or nothing linted at all.
- * Entries in `retirable` (base-list only) with no linted file are a warning:
- * the module was retired or moved on, so nothing is left in it to check.
+ * Entries in `retirable` (on the base list, not on the PR's list) are retired
+ * only when no linted file is left in their folder (a warning); while the
+ * folder still has files they are an error, so a PR cannot quietly drop a
+ * clean module from the list and leave it unprotected afterwards.
  */
 export function gate(rep, finished, zones, retirable = []) {
   const errors = [];
@@ -115,16 +117,32 @@ export function gate(rep, finished, zones, retirable = []) {
   }
   const inFinished = (file) => valid.find((m) => file.startsWith(`${m}/`));
   if (rep.filesLinted === 0) errors.push("linted 0 files - run from the repo root");
+  const retired = [];
   for (const m of valid) {
-    if (rep.lintedFiles.some((f) => f.startsWith(`${m}/`))) continue;
-    if (retirable.includes(m)) warnings.push(`finished module ${m} is retired: removed from the list and its folder is gone`);
-    else errors.push(`finished module ${m} has no linted file (typo or folder moved?)`);
+    const hasFiles = rep.lintedFiles.some((f) => f.startsWith(`${m}/`));
+    if (retirable.includes(m)) {
+      if (hasFiles) {
+        errors.push(`finished module ${m} was removed from the list but its folder still has files - retire an entry only together with its folder`);
+      } else {
+        retired.push(m);
+        warnings.push(`finished module ${m} is retired: removed from the list and its folder is gone`);
+      }
+    } else if (!hasFiles) {
+      errors.push(`finished module ${m} has no linted file (typo or folder moved?)`);
+    }
   }
   for (const p of rep.parseErrorList) {
     if (inFinished(p.file)) errors.push(`parse error in finished module: ${p.file}:${p.line} ${p.message}`);
   }
   const blocking = rep.findings.filter((f) => inFinished(f.file));
-  return { finished: valid, blocking, errors, warnings, pass: blocking.length === 0 && errors.length === 0 };
+  return {
+    finished: valid.filter((m) => !retired.includes(m)),
+    retired,
+    blocking,
+    errors,
+    warnings,
+    pass: blocking.length === 0 && errors.length === 0,
+  };
 }
 
 /** Where a file sits: legacy area, or zone/module under src/modules (+ W7/W8 placement). */

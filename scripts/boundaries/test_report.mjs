@@ -203,9 +203,14 @@ test("gate: a base-only (retirable) entry with no files left is a warning; with 
   assert.equal(gone.pass, true);
   assert.deepEqual(gone.errors, []);
   assert.match(gone.warnings.join(), /nosuchmod is retired/);
+  assert.deepEqual(gone.finished, ["src/modules/foundation/cleanx"], "a retired entry is not shown as blocking");
+  assert.deepEqual(gone.retired, ["src/modules/foundation/nosuchmod"]);
   const kept = gate(rep, ["src/modules/foundation/utilsx"], ZONES, ["src/modules/foundation/utilsx"]);
   assert.equal(kept.pass, false, "removing an entry from the PR list alone does not stop it blocking");
   assert.equal(kept.blocking.length, 3);
+  const dropped = gate(rep, ["src/modules/foundation/cleanx"], ZONES, ["src/modules/foundation/cleanx"]);
+  assert.equal(dropped.pass, false, "a CLEAN module dropped from the PR list while its files remain fails");
+  assert.match(dropped.errors.join(), /removed from the list but its folder still has files/);
 });
 
 test("gate fails closed: bad entries, parse errors in a finished module, nothing linted", () => {
@@ -239,7 +244,7 @@ test("the repo's finished-modules list is valid and every entry exists", () => {
   for (const m of r.finished) {
     assert.match(m, /^src\/modules\/[^/]+\/[^/]+$/, m);
     assert.ok(ZONES.includes(m.split("/")[2]), m);
-    assert.ok(existsSync(path.join(repo, m, "index.ts")), `${m}/index.ts exists`);
+    assert.ok(["index.ts", "index.tsx"].some((f) => existsSync(path.join(repo, m, f))), `${m} has an index.ts(x) front door`);
   }
 });
 
@@ -278,11 +283,16 @@ test("CLI exit codes: report-only 0; gate pass 0 / fail 1; usage 2", async () =>
     assert.equal((await cli(["--fail-on-finished", "--finished", l("cleanx.json"), "--finished-base", l(n)])).code,
       n === "missing-module.json" ? 0 : 1, `base ${n}`);
   }
+  const droppedClean = await cli(["--fail-on-finished", "--finished", l("utilsx.json"), "--finished-base", l("cleanx.json")]);
+  assert.match(droppedClean.out, /cleanx was removed from the list but its folder still has files/);
+  assert.equal(droppedClean.code, 1);
   const base = await cli(["--fail-on-finished", "--finished", l("cleanx.json"), "--finished-base", l("utilsx.json")]);
   assert.equal(base.code, 1, "the base list cannot be dropped by the PR list");
   assert.match(base.out, /finished modules \(blocking\): src\/modules\/foundation\/cleanx, src\/modules\/foundation\/utilsx/);
   const retired = await cli(["--fail-on-finished", "--finished", l("cleanx.json"), "--finished-base", l("missing-module.json")]);
   assert.match(retired.out, /::warning title=Boundary gate::finished module src\/modules\/foundation\/nosuchmod is retired/);
+  assert.match(retired.out, /finished modules \(blocking\): src\/modules\/foundation\/cleanx\n/);
+  assert.equal(retired.code, 0);
   const stillListed = await cli(["--fail-on-finished", "--finished", l("missing-module.json"),
     "--finished-base", l("missing-module.json")]);
   assert.equal(stillListed.code, 1, "an entry kept in the PR list must exist");
