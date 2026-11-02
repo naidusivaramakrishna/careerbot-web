@@ -8,6 +8,7 @@ import {
   LayoutGrid,
   Layers,
   ListTodo,
+  RefreshCw,
   UserPlus,
   Users,
 } from 'lucide-react';
@@ -91,7 +92,9 @@ const NAV_GROUPS: InstitutionNavGroup[] = [
         label: 'Add people',
         href: '/institution/people',
         icon: UserPlus,
-        capability: 'onboard_student',
+        // Any onboarding: the CPO adds HODs, faculty and students; the HOD
+        // adds faculty. Faculty add nobody (T8).
+        capability: 'add_people',
       },
       {
         id: 'import',
@@ -127,6 +130,15 @@ const NAV_GROUPS: InstitutionNavGroup[] = [
         href: '/institution/sections',
         icon: Layers,
         capability: 'manage_org',
+      },
+      {
+        id: 'renewal',
+        label: 'Seat renewal',
+        href: '/institution/renewal',
+        icon: RefreshCw,
+        // CPO only. Not a write capability in the read-only sense: a lapsed
+        // college renews from here, so the link stays when it is read-only.
+        capability: 'renew_seats',
       },
     ],
   },

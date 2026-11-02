@@ -2,13 +2,12 @@
 
 import React, { useMemo } from 'react';
 import { Sparkles } from 'lucide-react';
+import { Button } from '@/components/ui/Button';
 import {
   useCohortComparison,
   useInstitutionContext,
   useLeaderboard,
-  useMyPeople,
   useMyStanding,
-  useMyTasks,
   useMyStudentProfile,
   useStudentProgress,
   useStudentReadiness,
@@ -23,8 +22,7 @@ import { ProgressStatusPill, ScoreCell } from './StatusPill';
 import { ComparisonCard } from './ComparisonCard';
 import { EnabledFeaturesCard } from './EnabledFeaturesCard';
 import { LeaderboardCard } from './LeaderboardCard';
-import { MyPeopleCard } from './MyPeopleCard';
-import { MyTasksCard } from './MyTasksCard';
+import { LeaderboardConsentToggle } from './LeaderboardConsentToggle';
 import { ReadinessCard } from './ReadinessCard';
 import { StandingCard } from './StandingCard';
 import { CARD } from './tokens';
@@ -65,8 +63,8 @@ export function StudentOverview() {
   const standing = useMyStanding(Boolean(student));
   const board = useLeaderboard(10, Boolean(student));
   const comparison = useCohortComparison(Boolean(student));
-  const tasks = useMyTasks(Boolean(student));
-  const people = useMyPeople(Boolean(student));
+  // Tasks and My people are their own screens now (/institution/me/tasks,
+  // /institution/me/people), reached from the college group in the Sidebar.
 
   /**
    * Group by activity so the five activity types each get a place, including
@@ -126,7 +124,7 @@ export function StudentOverview() {
             </div>
             <div>
               <MicroLabel as="div">Department</MicroLabel>
-              <p className="mt-1 text-[13px] font-medium text-[#0f172a]">{student.department_id}</p>
+              <p className="mt-1 text-[13px] font-medium text-[#0f172a]">{student.department_name ?? student.department_id}</p>
             </div>
             {/* SECTION. Locked in the wireframe alongside department, batch
                 and admission number, and the only one of the four that was
@@ -140,11 +138,14 @@ export function StudentOverview() {
             <div>
               <MicroLabel as="div">Section</MicroLabel>
               <p className="mt-1 text-[13px] font-medium text-[#0f172a]">
-                {student.section_id ?? (
-                  <span className="font-normal text-[#94a3b8]">
-                    Not assigned yet
-                  </span>
-                )}
+                {student.section_name ??
+                  (student.section_id ? (
+                    'Assigned'
+                  ) : (
+                    <span className="font-normal text-[#94a3b8]">
+                      Not assigned yet
+                    </span>
+                  ))}
               </p>
             </div>
             {student.batch_year ? (
@@ -190,7 +191,30 @@ export function StudentOverview() {
               missing position is not a missing progress list. */}
           <div className="mb-5 grid gap-5 lg:grid-cols-2">
             {standing.data ? <StandingCard standing={standing.data} /> : null}
-            {board.data ? <LeaderboardCard board={board.data} /> : null}
+            {/* The CONSENT SWITCH sits with the board it controls, and is
+                shown even when the board failed to load: a student must be
+                able to take their name down whatever else is broken. */}
+            <div className="space-y-5">
+              {/* A FAILED RELOAD HIDES THE OLD BOARD. The hook keeps the last
+                  list when a refetch fails, so after a withdrawal the student's
+                  own name would stay on screen beside a switch that says Off.
+                  Say it could not be refreshed instead of showing that list. */}
+              {board.data && board.error ? (
+                <section className={`${CARD} p-5`} role="alert">
+                  <Caption>
+                    The leaderboard could not be refreshed, so it is not shown
+                    here. Your choice below is saved separately.
+                  </Caption>
+                  <Button variant="outline" size="sm" className="mt-3" onClick={board.refetch}>
+                    Try again
+                  </Button>
+                </section>
+              ) : board.data ? <LeaderboardCard board={board.data} /> : null}
+              <LeaderboardConsentToggle
+                optIn={student.leaderboard_opt_in === true}
+                onChanged={board.refetch}
+              />
+            </div>
           </div>
 
           {comparison.data ? (
@@ -199,22 +223,6 @@ export function StudentOverview() {
                 comparison={comparison.data}
                 highlight={student.department_id}
               />
-            </div>
-          ) : null}
-
-          {/* TASKS ABOVE THE ACTIVITY LOG and below readiness. A deadline is
-              the most time-sensitive thing on this screen -- a student who
-              scrolls past it to reach their scores has missed the one item
-              that expires. */}
-          {tasks.data && tasks.data.length > 0 ? (
-            <div className="mb-5">
-              <MyTasksCard tasks={tasks.data} onChanged={tasks.refetch} />
-            </div>
-          ) : null}
-
-          {people.data ? (
-            <div className="mb-5">
-              <MyPeopleCard people={people.data} />
             </div>
           ) : null}
 

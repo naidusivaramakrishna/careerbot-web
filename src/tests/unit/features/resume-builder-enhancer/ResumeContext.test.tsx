@@ -316,6 +316,20 @@ describe('ResumeContext', () => {
     expect(mockGetResumeById).not.toHaveBeenCalled();
   });
 
+  it('gives the preview the one type scale (14/12/11pt), whatever sizes the stored style carries', async () => {
+    renderProvider();
+    expect(await screen.findByText('Loading: false')).toBeInTheDocument();
+
+    act(() => {
+      latestContext.setResumeStyle(prev => ({ ...prev, nameFontSize: '20px', headingFontSize: '16px', bodyFontSize: '10px', headingColor: '#123456' }));
+    });
+
+    await waitFor(() => expect(latestContext.resumeStyle.headingColor).toBe('#123456'));
+    expect(latestContext.resumeStyle.nameFontSize).toBe('14pt');
+    expect(latestContext.resumeStyle.headingFontSize).toBe('12pt');
+    expect(latestContext.resumeStyle.bodyFontSize).toBe('11pt');
+  });
+
   it('loads a builder resume, normalizes legacy data, skills, phone, ids, template, and custom sections', async () => {
     renderProvider({ resumeId: 'builder-1' });
 

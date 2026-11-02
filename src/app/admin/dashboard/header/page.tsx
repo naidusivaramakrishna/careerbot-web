@@ -3,6 +3,7 @@ import { getCurrentAdmin } from '@/api/adminAuthApi';
 import React, { useEffect, useState, useCallback } from 'react'
 import { logger } from '@/lib/logger'
 import { formatRoleName } from '@/app/admin/_utils/permissions'
+import AdminNotificationBell from '@/app/admin/_components/AdminNotificationBell'
 
 interface AdminInfo {
   id: string;
@@ -75,6 +76,7 @@ const AdminHeader = () => {
     <div className='border-b py-2 border-[#E5E7EB]'>
       <div className='flex gap-4 pr-8 items-center justify-self-end'>
         <div className='flex items-center gap-4'>
+          <AdminNotificationBell />
           <div>
             {loading ? (
               <>

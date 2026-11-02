@@ -3,8 +3,27 @@ import { getCorrelationId } from "@/lib/correlationId";
 import { logApiRequest, logApiResponse, logApiError } from "@/lib/tracing";
 import { enhanceResume } from "./enhancerApi";
 import { getResume } from "./parserApi";
+import { apiErrorCode, TARGET_ROLE_REQUIRED } from "@/utils/apiErrorCode";
+import { cleanTargetRole, resolveTargetRole } from "@/utils/targetRole";
+import { PROJECTION_KEYS } from "@/utils/aiScanResponse";
 
-const API_BASE = process.env.NEXT_PUBLIC_SERVER_URL || '';
+/**
+ * No role anywhere on the resume: the caller asks the user for one (the API requires it, as careerbot-ai does).
+ * The parse that was already done travels with the error, so the scan can go on from it once the role is typed.
+ */
+const targetRoleRequired = (parsed?: unknown) => Object.assign(
+  new Error("We could not tell which role to score your resume for. Open ATS Scan, enter the role you are targeting and try again."),
+  { code: TARGET_ROLE_REQUIRED, parsed },
+);
+
+// Same-origin build (NEXT_PUBLIC_BASE_URL=/api/v1): '' so requests go to the
+// page's own address -- the only host a college address's sign-in cookies are
+// sent to. Otherwise the fixed backend address, as before.
+function apiBase(): string {
+  return process.env.NEXT_PUBLIC_BASE_URL === '/api/v1'
+    ? ''
+    : process.env.NEXT_PUBLIC_SERVER_URL || '';
+}
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
@@ -72,6 +91,44 @@ export function readAtsAnalysis(key: string): string | null {
     } catch { /* storage unavailable -- try the next one */ }
   }
   return null;
+}
+
+/** The mode every ATS scan is made in, and the mark a stored scan carries so an older one is not reused as this one. */
+const SCAN_MODE = "manual" as const;
+
+/**
+ * The server's projection of the score (current score, points possible ...) and its estimate of the score after the
+ * fixes, as the scan payload stores them, so the report shows that number instead of guessing one from the points.
+ * The estimate is kept only when it makes sense (between the current score and 100), under the one name the report
+ * reads; a raw value that does not make sense is left out.
+ */
+function storedScoreProjection(
+  enhanceResult: Record<string, unknown>,
+  atsDisplay: Record<string, unknown>,
+  atsBreakdown: Record<string, unknown>,
+  finalScore: number,
+): Record<string, unknown> {
+  const projection = Object.fromEntries(
+    PROJECTION_KEYS
+      .filter((key) => key !== "estimated_score_after_fixes" && Object.prototype.hasOwnProperty.call(enhanceResult, key))
+      .map((key) => [key, enhanceResult[key]])
+  );
+  const estimatedScore = [
+    enhanceResult.estimated_score_after_fixes,
+    enhanceResult.estimated_after_fixes,
+    enhanceResult.projected_score,
+    enhanceResult.potential_score,
+    enhanceResult.score_after_fixes,
+    enhanceResult.post_fix_score,
+    atsDisplay.estimated_score_after_fixes,
+    atsDisplay.estimated_after_fixes,
+    atsDisplay.projected_score,
+    atsBreakdown.estimated_score_after_fixes,
+  ]
+    // Number(null) and Number("") are 0: an absent estimate must not pass as one when the score is 0.
+    .map(value => (typeof value === "number" || (typeof value === "string" && value.trim() !== "") ? Number(value) : NaN))
+    .find(value => Number.isFinite(value) && value >= finalScore && value <= 100);
+  return estimatedScore !== undefined ? { ...projection, estimated_score_after_fixes: estimatedScore } : projection;
 }
 
 function hasScoreProjectionContract(value: unknown): boolean {
@@ -144,7 +201,7 @@ export const parseResume = async (file: File) => {
   const formData = new FormData();
   formData.append("file", file);
 
-  const url = `${API_BASE}/api/v1/parser/parse_resume/`;
+  const url = `${apiBase()}/api/v1/parser/parse_resume/`;
   logApiRequest('POST', url, { fileName: file.name, fileSize: file.size });
 
   try {
@@ -203,7 +260,7 @@ export const parseResume = async (file: File) => {
 ------------------------------------------------------ */
 export const clearCacheForResume = async (resumeId: string) => {
   const response = await fetch(
-    `${API_BASE}/api/v1/parser/clear-cache/${resumeId}`,
+    `${apiBase()}/api/v1/parser/clear-cache/${resumeId}`,
     {
       method: "DELETE",
       credentials: "include",
@@ -220,18 +277,36 @@ export const clearCacheForResume = async (resumeId: string) => {
    Step 1: POST /parser/parse_resume/ → resume_id + parsed_data
    Step 2: POST /resume/enhance       → enhancer_state.ats_breakdown (ATS score)
 ------------------------------------------------------ */
-export const processResumeComplete = async (file: File) => {
+/** The real stages of a scan, reported as each one starts. */
+export type ScanStage = "parsing" | "scoring" | "finishing";
+
+export interface ScanOptions {
+  /** Role to score the resume for. Needed when the resume names none (e.g. a fresher with no headline). */
+  targetRole?: string;
+  /**
+   * The parse of this same file from an earlier attempt (returned with `target_role_required`): the scan goes on
+   * from it, so asking for a role does not upload and parse the file a second time.
+   */
+  parsed?: Awaited<ReturnType<typeof parseResume>>;
+  onStage?: (stage: ScanStage) => void;
+}
+
+export const processResumeComplete = async (file: File, options: ScanOptions = {}) => {
+  const { targetRole, onStage } = options;
   try {
-    // Step 1: Parse Resume
-    let parsed;
-    try {
-      parsed = await parseResume(file);
-    } catch (parseErr) {
-      const parseMessage = (parseErr as { message?: string })?.message ?? String(parseErr);
-      throw new Error(isServerFailure(parseErr) ? PARSE_SERVER_ERROR_MESSAGE : parseMessage);
+    // Step 1: Parse Resume (skipped when an earlier attempt on this file already did it)
+    let parsed = options.parsed;
+    if (!parsed) {
+      onStage?.("parsing");
+      try {
+        parsed = await parseResume(file);
+      } catch (parseErr) {
+        const parseMessage = (parseErr as { message?: string })?.message ?? String(parseErr);
+        throw new Error(isServerFailure(parseErr) ? PARSE_SERVER_ERROR_MESSAGE : parseMessage);
+      }
+      const parserError = parserFailureMessage(parsed);
+      if (parserError) throw new Error(parserError);
     }
-    const parserError = parserFailureMessage(parsed);
-    if (parserError) throw new Error(parserError);
 
     const resumeId = parsed.resume_id;
     const parsedData = parsed?.parsed_data ?? {};
@@ -242,17 +317,33 @@ export const processResumeComplete = async (file: File) => {
     if (parsed.cache_hit && resumeId) {
       const localKey = `atsAnalysis_${resumeId}`;
 
+      // Reusing a stored scan is still a new scan of this file as far as the report is concerned: stamp it, and keep
+      // the stamp where the report reads it. The report asks about earlier fixes once per scan (keyed by
+      // `scanned_at`), so a re-upload of the same file must not look like the scan it already asked about.
+      // A role the user typed for this scan decides: a stored scan made for another role is not it.
+      const wantedRole = cleanTargetRole(targetRole)?.toLowerCase();
+      const madeForWantedRole = (payload: { target_role?: unknown }) =>
+        !wantedRole || cleanTargetRole(payload.target_role)?.toLowerCase() === wantedRole;
+
+      // A scan stored before scans were made in manual mode (no `scan_mode`) was made in auto mode: it has fixes applied
+      // to the resume that this scan would not apply. Scan again (the server's cache makes that free) instead of reusing it.
+      const madeInScanMode = (payload: { scan_mode?: unknown }) => payload.scan_mode === SCAN_MODE;
+
+      const reuseStored = <T extends object>(payload: T) => {
+        const reused = { ...payload, scanned_at: new Date().toISOString() };
+        storeAtsAnalysis(localKey, reused);
+        storeAtsAnalysis("atsAnalysisData", reused);
+        return { success: true as const, ...reused };
+      };
+
       // Check resume-specific key first
       const cached = readAtsAnalysis(localKey);
       if (cached) {
         try {
           const cachedPayload = JSON.parse(cached);
-          // Old local payloads do not contain the backend projection contract.
-          // Force one fresh enhancement after the backend rollout.
-          if (hasScoreProjectionContract(cachedPayload)) {
-            try { localStorage.setItem("atsAnalysisData", cached); } catch { /* non-fatal: still a valid cache hit */ }
-            return { success: true as const, ...cachedPayload };
-          }
+          // Old local payloads do not contain the backend projection contract, and older ones still were made in
+          // auto mode. Force one fresh enhancement for those.
+          if (hasScoreProjectionContract(cachedPayload) && madeInScanMode(cachedPayload) && madeForWantedRole(cachedPayload)) return reuseStored(cachedPayload);
         } catch { /* corrupted — fall through */ }
       }
 
@@ -262,22 +353,30 @@ export const processResumeComplete = async (file: File) => {
       if (legacy) {
         try {
           const legacyPayload = JSON.parse(legacy);
-          if (legacyPayload.resume_id === resumeId && hasScoreProjectionContract(legacyPayload)) {
-            try { localStorage.setItem(localKey, legacy); } catch { /* non-fatal migration */ }
-            return { success: true as const, ...legacyPayload };
-          }
+          if (legacyPayload.resume_id === resumeId && hasScoreProjectionContract(legacyPayload) && madeInScanMode(legacyPayload) && madeForWantedRole(legacyPayload)) return reuseStored(legacyPayload);
         } catch { /* fall through to fresh analysis */ }
       }
     }
 
     // Step 2: Enhance — now also returns the ATS breakdown
     let enhanceResult;
+    const role = cleanTargetRole(targetRole) || resolveTargetRole(parsedData);
+    if (!role) throw targetRoleRequired(parsed);
+    onStage?.("scoring");
     try {
-      enhanceResult = await enhanceResume({ resume_id: resumeId });
+      enhanceResult = await enhanceResume({
+        resume_id: resumeId,
+        // Manual mode: the scan only scores the resume. It applies no fix; the report lists them and the user chooses.
+        mode: SCAN_MODE,
+        target_role: role,
+      });
     } catch (enhanceErr) {
       const enhanceMessage = (enhanceErr as { message?: string })?.message ?? String(enhanceErr);
-      throw new Error(isServerFailure(enhanceErr) ? ENHANCE_SERVER_ERROR_MESSAGE : enhanceMessage);
+      const failure = new Error(isServerFailure(enhanceErr) ? ENHANCE_SERVER_ERROR_MESSAGE : enhanceMessage) as Error & { code?: string };
+      failure.code = apiErrorCode(enhanceErr);
+      throw failure;
     }
+    onStage?.("finishing");
     if (!enhanceResult || enhanceResult.success === false) {
       throw new Error("ATS analysis could not be completed after your resume was parsed. Please try again.");
     }
@@ -299,19 +398,6 @@ export const processResumeComplete = async (file: File) => {
     const atsBreakdownRec = atsBreakdown as Record<string, unknown>;
     const atsDisplayRec = (atsDisplay ?? {}) as Record<string, unknown>;
     const enhanceResultRec = enhanceResult as unknown as Record<string, unknown>;
-    const scoreProjection = Object.fromEntries(
-      [
-        "current_score",
-        "estimated_score_after_fixes",
-        "points_possible",
-        "issues_count",
-        "sections_with_issues",
-        "score_status",
-        "score_source",
-      ]
-        .filter((key) => Object.prototype.hasOwnProperty.call(enhanceResultRec, key))
-        .map((key) => [key, enhanceResultRec[key]])
-    );
     const finalScore: number = Number(
       atsDisplay?.score ??
       atsBreakdownRec.FinalScore ??
@@ -323,30 +409,22 @@ export const processResumeComplete = async (file: File) => {
       atsBreakdownRec.TotalScore ??
       0
     );
-    const estimatedScore = [
-      enhanceResultRec.estimated_score_after_fixes,
-      enhanceResultRec.estimated_after_fixes,
-      enhanceResultRec.projected_score,
-      enhanceResultRec.potential_score,
-      enhanceResultRec.score_after_fixes,
-      enhanceResultRec.post_fix_score,
-      atsDisplayRec.estimated_score_after_fixes,
-      atsDisplayRec.estimated_after_fixes,
-      atsDisplayRec.projected_score,
-      atsBreakdownRec.estimated_score_after_fixes,
-    ]
-      .map(value => Number(value))
-      .find(value => Number.isFinite(value) && value >= finalScore && value <= 100);
 
     const payload = {
       resume_id: resumeId,
       enhanced_resume_id: enhancedResumeId,
+      target_role: role,
+      scan_mode: SCAN_MODE,                     // a stored scan made in another mode (an older one) is not reused as this one
+      scanned_at: new Date().toISOString(),     // tells one scan from another (the report asks about earlier fixes once per scan)
       ats_breakdown_id: null,
       parsed_data: parsedData,
       resume_data: resumeData,        // full MongoDB doc — most complete source
       enhanced_resume: enhancedResume,
       ats_score: atsBreakdown,
       ats_display: atsDisplay || null,
+      // The fixes the scan applied for the user, so the report can say what changed.
+      applied_fixes: Array.isArray(enhanceResultRec.applied_fixes) ? enhanceResultRec.applied_fixes : [],
+      ...storedScoreProjection(enhanceResultRec, atsDisplayRec, atsBreakdownRec, finalScore),
       finalWeightedScore: finalScore,
       missingFields: [],
       scanned_pdf: false,
@@ -373,7 +451,12 @@ export const processResumeComplete = async (file: File) => {
       message = "You don't have enough credits to analyze this resume. Please upgrade your plan or purchase credits.";
     }
 
-    return { success: false as const, error: message };
+    return {
+      success: false as const,
+      error: message,
+      code: (err as { code?: string } | null)?.code,
+      parsed: (err as { parsed?: Awaited<ReturnType<typeof parseResume>> } | null)?.parsed,   // lets the caller go on from it
+    };
   }
 };
 
@@ -382,8 +465,12 @@ export const processResumeComplete = async (file: File) => {
    Returns the final ATS score as a number and caches the result so
    /atslogin/report can reuse it without a second enhance call.
 ------------------------------------------------------ */
-export const runAtsScan = async (resumeId: string): Promise<number> => {
-  const enhanceResult = await enhanceResume({ resume_id: resumeId });
+export const runAtsScan = async (resumeId: string, targetRole?: string): Promise<number> => {
+  let role = cleanTargetRole(targetRole);
+  // A failed read (session, network) is reported as it is: only a resume that names no role asks for one.
+  if (!role) role = resolveTargetRole(await getResume(resumeId));
+  if (!role) throw targetRoleRequired();
+  const enhanceResult = await enhanceResume({ resume_id: resumeId, mode: SCAN_MODE, target_role: role });
   const atsBreakdown = enhanceResult.enhancer_state?.ats_breakdown ?? {};
   const atsDisplay = enhanceResult.ats_display;
   const atsBreakdownRec = atsBreakdown as Record<string, unknown>;
@@ -403,9 +490,20 @@ export const runAtsScan = async (resumeId: string): Promise<number> => {
   const payload = {
     resume_id: resumeId,
     enhanced_resume_id: enhanceResult.enhanced_resume_id ?? null,
+    target_role: role,
+    scan_mode: SCAN_MODE,
+    scanned_at: new Date().toISOString(),
     ats_breakdown_id: null,
     parsed_data: {},
     resume_data: null,
+    // The fixes the scan applied for the user, so the report can say what changed.
+    applied_fixes: Array.isArray((enhanceResult as { applied_fixes?: unknown }).applied_fixes) ? (enhanceResult as { applied_fixes: unknown[] }).applied_fixes : [],
+    ...storedScoreProjection(
+      enhanceResult as unknown as Record<string, unknown>,
+      (atsDisplay ?? {}) as Record<string, unknown>,
+      atsBreakdownRec,
+      finalScore,
+    ),
     enhanced_resume: enhanceResult.enhanced_resume || enhanceResult.enhancer_state?.resume || null,
     ats_score: atsBreakdown,
     ats_display: atsDisplay || null,
@@ -434,7 +532,7 @@ export interface ResumeResponse {
 }
 
 export const getAllResumes = async (): Promise<ResumeResponse[]> => {
-  const response = await fetch(`${API_BASE}/api/v1/resumes/`, {
+  const response = await fetch(`${apiBase()}/api/v1/resumes/`, {
     method: "GET",
     credentials: "include",
   });
@@ -452,7 +550,7 @@ export const downloadResume = async (
 
   // Use parser download endpoint (backend route): /api/v1/parser/download/{resume_id}?format={pdf|docx}
   const response = await fetch(
-    `${API_BASE}/api/v1/parser/download/${resumeId}?format=${requestedFormat}`,
+    `${apiBase()}/api/v1/parser/download/${resumeId}?format=${requestedFormat}`,
     {
       method: "GET",
       credentials: "include",

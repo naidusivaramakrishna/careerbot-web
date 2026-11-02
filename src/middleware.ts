@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { jwtVerify } from 'jose';
 import { logger } from '@/lib/logger';
+import { collegeFromHost, institutionBaseDomain } from '@/lib/collegeHost';
 
 // Public routes — no auth required
 const publicRoutes = [
@@ -42,6 +43,11 @@ const publicRoutes = [
     "/coding-test",
     // Maintenance page — always accessible
     "/maintenance",
+    // Guest support ticket portal -- reached from the chatbot's "Raise a
+    // support ticket" link without requiring sign-in first (the backend
+    // already accepts guest ticket creation, gated by email OTP
+    // verification rather than auth).
+    "/support/tickets/new",
 ];
 
 // Edge-runtime module-level maintenance cache.
@@ -184,6 +190,19 @@ export async function middleware(request: NextRequest) {
         if (await isMaintenanceMode(request.url)) {
             return NextResponse.redirect(new URL('/maintenance', request.url));
         }
+    }
+
+    // A college's own address (vit.<base>) opens on its sign-in page, not the
+    // consumer home page. Only the bare root, and not the sign-in link the
+    // college page itself sends people to (/?showLogin=true&next=...), which
+    // would loop. Other query strings (utm_*, from an email) still redirect.
+    if (
+        pathname === '/' &&
+        !request.nextUrl.searchParams.has('showLogin') &&
+        !request.nextUrl.searchParams.has('next') &&
+        collegeFromHost(request.headers.get('host') ?? request.nextUrl.host, institutionBaseDomain())
+    ) {
+        return NextResponse.redirect(new URL('/institution/login', request.url));
     }
 
     // Allow public routes without authentication

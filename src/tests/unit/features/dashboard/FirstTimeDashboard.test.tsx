@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
+// Fast Testing Library selectors and a 60 s test limit for these heavy renders (see the file).
+import '@/tests/shared/pageSuiteSetup';
 import DashboardContent from '@/app/(user)/dashboard/_components/FirstTimeDashboard';
 import { useResumeProfileFill } from '@/hooks/useResumeProfileFill';
 import { runAtsScan } from '@/api/resumeatsapi';
@@ -342,7 +344,8 @@ describe('FirstTimeDashboard (DashboardContent)', () => {
       fireEvent.click(screen.getByRole('button', { name: /Run ATS scan/i }));
 
       expect(await screen.findByRole('dialog')).toBeInTheDocument();
-      expect(runAtsScan).toHaveBeenCalledWith('res-abc123');
+      // No role typed yet: the scan sends none and the API resolves it from the resume.
+      expect(runAtsScan).toHaveBeenCalledWith('res-abc123', undefined);
       expect(await screen.findByRole('link', { name: 'Full report' })).toHaveAttribute(
         'href',
         '/atslogin/report?resume_id=res-abc123'

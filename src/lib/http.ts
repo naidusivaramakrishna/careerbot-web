@@ -10,6 +10,34 @@ import {
 } from './correlationId';
 import { getTenantId, clearTenantId } from './tenantStorage';
 import { sanitizeAuthRedirect } from './authRedirect';
+import { collegeFeatureFromError, notifyCollegeFeatureRefused } from './collegeFeatures';
+import { coordinatedUserRefreshPost } from './userRefreshCoordinator';
+
+/**
+ * Opt-out flag for the AI_SERVICE_UNAVAILABLE retry in the response
+ * interceptor below. Declared on AxiosRequestConfig so a caller can set it in
+ * typed request config (`httpClient.post(url, body, { _skipAiRetry: true })`)
+ * instead of casting to `any`.
+ *
+ * It exists because a caller that runs its OWN retry loop otherwise MULTIPLIES
+ * with this one: 4 caller attempts x 4 interceptor attempts = 16 requests. See
+ * the interceptor comment and app/(interview)/mock-test/[id]/page.tsx
+ * handleStartSection.
+ */
+declare module 'axios' {
+  interface AxiosRequestConfig {
+    _skipAiRetry?: boolean;
+    /**
+     * For the "backend crashed with a plain-text 500" branch below: still
+     * refresh the token, but do NOT replay the request; the caller's own retry
+     * loop (mock-test generate) re-sends it with the fresh cookie. Same reason
+     * as _skipAiRetry: replaying here as well sent 2 POSTs per caller attempt.
+     * The refresh is kept because /mock-test has no proactive token refresh
+     * (ClientLayout's isAuthenticatedRoute), so this is its only recovery.
+     */
+    _skipCrashReplay?: boolean;
+  }
+}
 
 if (process.env.NODE_ENV === 'production' && !process.env.NEXT_PUBLIC_BASE_URL) {
   console.warn('[careerbot] NEXT_PUBLIC_BASE_URL is not set — falling back to proxy. Set this in production.');
@@ -48,6 +76,19 @@ const bodyContains = (data: unknown, str: string): boolean => {
     try { return JSON.stringify(data).includes(str); } catch { /* ignore */ }
   }
   return false;
+};
+
+/**
+ * True for a 500/503 whose body mentions AI_SERVICE_UNAVAILABLE anywhere —
+ * error.error_code, or error.details.error behind a generic HTTP_5xx code.
+ * The single definition of "the AI service is temporarily down": the response
+ * interceptor below and any caller that runs its own retry (with
+ * `_skipAiRetry`) must agree, or opting out of one layer silently drops retries.
+ */
+export const isAiServiceUnavailable = (error: unknown): boolean => {
+  const response = (error as { response?: { status?: number; data?: unknown } })?.response;
+  return (response?.status === 500 || response?.status === 503) &&
+    bodyContains(response?.data, 'AI_SERVICE_UNAVAILABLE');
 };
 
 // True if the user logged in (or last refreshed successfully) within the past 35 minutes,
@@ -200,12 +241,21 @@ client.interceptors.request.use(
     // If the browser ever needs AI-layer data, proxy it through the backend or
     // a Next.js route handler so the credential stays server-side.
 
-    if (config.method?.toLowerCase() === 'get') {
+    // A request can opt back in to normal HTTP caching with the
+    // X-Allow-Http-Cache header (for immutable, server-cacheable responses such
+    // as the cover-letter template preview PDFs). It is a client-side switch, so
+    // it is removed before the request is sent.
+    const allowHttpCache = config.headers?.get?.('X-Allow-Http-Cache') === 'true';
+    if (allowHttpCache) {
+      config.headers.delete('X-Allow-Http-Cache');
+    }
+
+    if (!allowHttpCache && config.method?.toLowerCase() === 'get') {
       const sep = config.url?.includes('?') ? '&' : '?';
       config.url = `${config.url}${sep}_t=${Date.now()}`;
     }
 
-    if (config.headers) {
+    if (!allowHttpCache && config.headers) {
       config.headers['Cache-Control'] =
         'no-cache, no-store, must-revalidate';
       config.headers['Pragma'] = 'no-cache';
@@ -309,6 +359,11 @@ client.interceptors.response.use(
 
     // 403 = tenant mismatch — do NOT attempt token refresh, just reject
     if (error.response?.status === 403) {
+      // A college switched this engine off for this student (G6). Announced
+      // here, once, so every engine gets the same friendly message and the
+      // menu hides the feature -- without each page learning a new branch.
+      const collegeFeature = collegeFeatureFromError(error);
+      if (collegeFeature) notifyCollegeFeatureRefused(collegeFeature);
       return Promise.reject(error);
     }
 
@@ -321,8 +376,12 @@ client.interceptors.response.use(
     // so it does not interfere with the 401 token-refresh _retry flag.
     const AI_MAX_RETRIES = 3;
     const isAiServiceError =
-      (error.response?.status === 500 || error.response?.status === 503) &&
-      bodyContains(error.response?.data, 'AI_SERVICE_UNAVAILABLE') &&
+      isAiServiceUnavailable(error) &&
+      // A caller that runs its own visible retry opts out here, or the two
+      // layers multiply: 4 caller attempts x 4 HTTP attempts = 16 POSTs to
+      // /mock-test/generate over ~60s, each able to create a session and spend
+      // credits. See mock-test/[id]/page.tsx handleStartSection.
+      originalRequest._skipAiRetry !== true &&
       (originalRequest._aiRetryCount ?? 0) < AI_MAX_RETRIES &&
       !originalRequest.url?.includes('/auth/') &&
       !originalRequest.url?.includes('/admin/auth/');
@@ -346,6 +405,9 @@ client.interceptors.response.use(
       !originalRequest._retry &&
       !originalRequest.url?.includes('/auth/') &&
       !originalRequest.url?.includes('/admin/auth/');
+    // _skipCrashReplay: refresh the token as usual, then hand the failure back
+    // to the caller's own retry instead of replaying the request here.
+    const refreshWithoutReplay = isBackendCrash && originalRequest._skipCrashReplay === true;
 
     if ((error.response?.status !== 401 && !isBackendCrash) || originalRequest._retry) {
       // Replace the generic axios message with the actual backend message
@@ -395,7 +457,7 @@ client.interceptors.response.use(
           resolve,
           reject,
         });
-      }).then(() => client(originalRequest));
+      }).then(() => (refreshWithoutReplay ? Promise.reject(error) : client(originalRequest)));
     }
 
     originalRequest._retry = true;
@@ -415,7 +477,7 @@ client.interceptors.response.use(
       const endpoint = isAdmin
         ? '/api/backend/admin/auth/refresh'
         : '/api/backend/auth/refresh';
-      await client.post(
+      const postRefresh = () => client.post(
         endpoint,
         {},
         {
@@ -426,12 +488,21 @@ client.interceptors.response.use(
           },
         }
       );
+      // User refresh only: shared with authApi.refreshAccessToken(), which
+      // useTokenRefresh.ts (proactive) and chatbotApi.ts's attachment 403
+      // handler both call -- an ordinary 401 reaching this interceptor at
+      // the same moment either of those is already refreshing would
+      // otherwise fire a second, competing POST against the backend's
+      // single-use refresh_token. Admin refresh is a separate endpoint/
+      // flow, not part of that shared coordinator.
+      await (isAdmin ? postRefresh() : coordinatedUserRefreshPost(postRefresh));
       window.dispatchEvent(
         new Event(isAdmin ? 'adminTokenUpdated' : 'tokenUpdated')
       );
 
       processQueue(null, 'token-refreshed', isAdmin);
 
+      if (refreshWithoutReplay) return Promise.reject(error);
       // ✅ Retry original request with new httpOnly cookie
       return client(originalRequest);
     } catch (refreshError: unknown) {
@@ -473,6 +544,35 @@ client.interceptors.response.use(
     }
   }
 );
+
+/**
+ * Refresh the admin session once, for a caller whose request the interceptor
+ * cannot refresh by itself: an admin fetch from a route without /admin/ in its
+ * path, e.g. a ticket attachment (the backend answers 403 "Please log in" once
+ * the admin cookie has expired). Shares the interceptor's admin lock and queue,
+ * so it never races a refresh the interceptor already started. A failed refresh
+ * goes through the interceptor's refresh branch (login redirect when stale).
+ */
+export const refreshAdminSession = async (): Promise<void> => {
+  if (isRefreshingAdmin) {
+    await new Promise((resolve, reject) => adminQueue.push({ resolve, reject }));
+    return;
+  }
+  isRefreshingAdmin = true;
+  try {
+    await client.post('/api/backend/admin/auth/refresh', {}, {
+      baseURL: '',
+      headers: { 'X-Tenant-Id': getTenantId() },
+    });
+    window.dispatchEvent(new Event('adminTokenUpdated'));
+    processQueue(null, 'token-refreshed', true);
+  } catch (error) {
+    processQueue(error, null, true);
+    throw error;
+  } finally {
+    isRefreshingAdmin = false;
+  }
+};
 
 /* --------------------------------------------------
    Public API

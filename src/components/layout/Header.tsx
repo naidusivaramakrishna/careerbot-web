@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import {
   Settings, LogOut, CheckCheck, X, ChevronRight, Crown,
-  ArrowUpRight,
+  ArrowUpRight, GraduationCap, MessageSquareText,
 } from 'lucide-react';
 import {
   EnterpriseInterviewPrepIcon as IcoInterview,
@@ -15,6 +15,9 @@ import {
   EnterpriseSystemNotificationIcon as IcoSystem,
 } from '@/components/icons/EnterpriseNavIcons';
 import { useCreditsBalance } from '@/hooks/useCreditsBalance';
+import { useCollegeMembershipResolved, useStudentCollege } from '@/hooks/useCollegeMembership';
+import { useStudentRecord } from '@/hooks/useStudentRecord';
+import { CollegeIdentityBar } from '@/components/layout/CollegeIdentityBar';
 import { useNotificationStream } from '@/hooks/useNotificationStream';
 import { useUnreadNotificationsCount } from '@/hooks/useUnreadNotificationsCount';
 import { getProfile, getProfilePicture, UserProfile } from '@/api/userApi';
@@ -156,6 +159,15 @@ const getNotifMeta = (notification: Pick<Notification, 'type' | 'title' | 'body'
 export default function Header() {
   const router = useRouter();
   const { data: balance, loading } = useCreditsBalance();
+  // A student whose college provides the product is not sold an upgrade
+  // (spec: student section, "Provided by <college>"). Staff and jobseekers
+  // keep the plan + credits panel exactly as it was.
+  const studentCollege = useStudentCollege();
+  // Until the membership answer is in, show the skeleton: a student must not
+  // be shown the upgrade panel for the instant before "Provided by" arrives.
+  const membershipResolved = useCollegeMembershipResolved();
+  // The identity bar (centre slot) -- students only, once their record loads.
+  const studentRecord = useStudentRecord();
   const { unreadCount: apiUnreadCount, refetch: refetchUnreadCount } = useUnreadNotificationsCount({
     autoRefresh: true,
     refreshInterval: 30000, // Refresh every 30 seconds
@@ -347,11 +359,31 @@ export default function Header() {
           <span className="text-2xl font-bold tracking-tight" style={{ color: "#2557a7" }}>CareerBOT</span>
         </button>
 
+        {/* Centre: the college identity bar, students only */}
+        {studentRecord.status === 'ready' ? (
+          <div className="flex min-w-0 flex-1 justify-center">
+            <CollegeIdentityBar record={studentRecord.record} />
+          </div>
+        ) : null}
+
         {/* Right actions */}
         <div className="flex items-center gap-3">
 
-          {/* Plan + credits */}
-          {loading ? (
+          {/* Plan + credits -- or, for a student, the college that provides it */}
+          {studentCollege ? (
+            <Link
+              href="/institution"
+              className="flex h-11 max-w-[240px] items-center gap-2 rounded-xl border border-blue-100 bg-white px-3 shadow-sm transition-all hover:-translate-y-px hover:border-[#2557a7]/30 hover:shadow-md"
+              style={{ boxShadow: "0 5px 18px rgba(37,87,167,0.08)" }}
+              aria-label={`Provided by ${studentCollege.name}`}
+              data-testid="provided-by-college"
+            >
+              <GraduationCap size={14} className="shrink-0 text-[#2557a7]" aria-hidden />
+              <span className="hidden sm:block truncate text-[12px] font-semibold text-[#2557a7]">
+                Provided by {studentCollege.name}
+              </span>
+            </Link>
+          ) : loading || !membershipResolved ? (
             <div className="hidden sm:flex h-11 w-44 rounded-xl border border-blue-100 bg-blue-50/70 animate-pulse" />
           ) : (
             <Link
@@ -595,6 +627,14 @@ export default function Header() {
                     <p className="text-[13px] text-gray-500 truncate mt-0.5">{displayEmail}</p>
                   )}
                 </div>
+                <Link
+                  href="/dashboard/support-history"
+                  onClick={() => setShowMenu(false)}
+                  className="flex items-center gap-2.5 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
+                >
+                  <MessageSquareText size={15} className="text-gray-400 shrink-0" />
+                  Tickets
+                </Link>
                 <Link
                   href="/settings"
                   onClick={() => setShowMenu(false)}

@@ -323,10 +323,23 @@ export interface LiveSession {
 // site) and sometimes timestamp_ms/version — omitted here since nothing reads
 // them per-variant.
 //
-// coding_answer / coding_round_start are NOT part of this backend release's
-// documented protocol (live-interview.txt has no coding-round section at
-// all) — kept here only so the existing coding-round UI keeps compiling
-// as inert, unused code until that feature ships server-side again.
+// Coding round ("technical+coding" sessions): mirrors careerbot-api develop2
+// app/api/v1/endpoints/mock_interview_live.py — the server sends
+// coding_round_start {problem, instructions} (no time limit), the browser
+// answers with submit_code / followup_answer, and the server replies with
+// code_graded / followup_graded (or an `error` frame such as
+// CODE_GRADING_FAILED). code_graded carries only a follow-up COUNT, never
+// the follow-up question text.
+
+export interface LiveCodingProblem {
+  slug: string;
+  title: string;
+  difficulty: string;
+  statement: string;
+  examples: { input: string; output: string; explanation?: string | null }[];
+  constraints: string[];
+  starter_code: Partial<Record<'python' | 'java' | 'cpp' | 'c', string>>;
+}
 
 export interface AnswerEvaluation {
   weighted_score: number;
@@ -342,7 +355,8 @@ export type WsClientMessage =
   | { type: 'end_interview' }
   | { type: 'skip_question' }
   | { type: 'ping' }
-  | { type: 'coding_answer'; submission_id: string | null; score: number | null; problem_slug: string };
+  | { type: 'submit_code'; code: string; language: string }
+  | { type: 'followup_answer'; code: string; attempt_number: number };
 
 export type WsServerMessage =
   | { type: 'session_ready' }
@@ -382,7 +396,10 @@ export type WsServerMessage =
   | { type: 'heartbeat'; ts_ms?: number }
   | { type: 'error'; code: string; message: string; recoverable?: boolean }
   | { type: 'pong' }
-  | { type: 'coding_round_start'; problem_slug: string; problem_title: string; time_limit_s: number };
+  // time_limit_s is not sent today; read it if a later backend adds it.
+  | { type: 'coding_round_start'; problem: LiveCodingProblem; instructions?: string; time_limit_s?: number }
+  | { type: 'code_graded'; score: number; criteria?: Record<string, unknown>; summary?: string; follow_up_count: number }
+  | { type: 'followup_graded'; attempt_number: number; score: number; summary?: string; next_followup_available: boolean };
 
 // ==================== PHASE 3 — LIVE INTERVIEW FUNCTIONS ====================
 
@@ -439,8 +456,10 @@ export const getLiveHistory = async (limit = 20): Promise<{ sessions: LiveSessio
 
 /**
  * Build the full WebSocket URL for a live session.
- * Next.js HTTP rewrites do NOT proxy WebSocket upgrades, so we connect
- * directly to the backend host, not through window.location.host.
+ * Next.js HTTP rewrites do NOT proxy WebSocket upgrades, so the socket never
+ * goes through the Next server. With a same-origin build (/api/v1) it goes to
+ * the page's own address and nginx sends the socket path straight to the
+ * backend; with an absolute build it goes to that backend address.
  */
 export function buildWsUrl(wsPath: string): string {
   // Already a full WS URL — use as-is
@@ -448,8 +467,16 @@ export function buildWsUrl(wsPath: string): string {
     return wsPath;
   }
 
-  // Production: derive backend WS origin from NEXT_PUBLIC_BASE_URL
   const baseUrl = process.env.NEXT_PUBLIC_BASE_URL;
+
+  // Same-origin build: the page's address. On a college address this is the
+  // only host its sign-in cookies and ticket flow belong to.
+  if (baseUrl === '/api/v1') {
+    const proto = window.location.protocol === 'https:' ? 'wss' : 'ws';
+    return `${proto}://${window.location.host}${wsPath}`;
+  }
+
+  // Absolute build: derive backend WS origin from NEXT_PUBLIC_BASE_URL
   if (baseUrl && (baseUrl.startsWith('http://') || baseUrl.startsWith('https://'))) {
     const wsBase = baseUrl
       .replace(/^https:\/\//, 'wss://')

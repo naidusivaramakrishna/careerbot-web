@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect } from "react";
+import { useJobMatchFocusMode } from "./JobMatchShellContext";
 import AnalysisContent from "./analysis/AnalysisContent";
 import MatchResultsOverview from "./analysis/MatchResultsOverview";
 import LoadingAnimation from "./ui/LoadingAnimation";
@@ -191,6 +192,22 @@ function parseAnalyzeMatchError(err: any): {
   return { errorMessage, details };
 }
 
+// `?view=` values for wizard steps 1-3 (see the URL sync in Overview).
+const WIZARD_VIEWS = ["upload-resume", "job-description", "confirm"];
+
+// The analysis id used in `?match=`. Newer results keep it on the wrapper, older ones inside `data`.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const matchIdOf = (results: any): string | null => {
+  const id = results?.match_id ?? results?.data?.match_id;
+  return id ? String(id) : null;
+};
+// A URL with no `match` (older link) still restores; one carrying a different id must not show this analysis.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const urlMatchOk = (params: URLSearchParams, results: any): boolean => {
+  const fromUrl = params.get("match");
+  return !fromUrl || fromUrl === matchIdOf(results);
+};
+
 // ── Main Component ─────────────────────────────────────────────────────────────
 const Overview = ({ sessionId }: { sessionId?: string }) => {
   const [uploadedFile, setUploadedFile] = useState<File | null>(null);
@@ -262,13 +279,29 @@ const Overview = ({ sessionId }: { sessionId?: string }) => {
     try { return sessionStorage.getItem("jm_jdText") || ""; } catch { return ""; }
   });
 
-  const [showDetailedAnalysis, setShowDetailedAnalysis] = useState(false);
+  // Decided once, from the URL as it was loaded (before the URL-sync effect rewrites it):
+  // a results/details link whose ?match= is a different analysis than the saved one must
+  // not show the saved analysis, so the page opens on upload instead.
+  const [urlRejectsSaved] = useState(() => {
+    try {
+      const params = new URL(window.location.href).searchParams;
+      const view = params.get("view");
+      return (view === "results" || view === "details") && !!matchResults && !urlMatchOk(params, matchResults);
+    } catch { return false; }
+  });
+  // A refresh on ?view=details reopens the detailed analysis (results come from sessionStorage).
+  const [showDetailedAnalysis, setShowDetailedAnalysis] = useState(() => {
+    try {
+      const params = new URL(window.location.href).searchParams;
+      return !sessionId && !urlRejectsSaved && !!matchResults && params.get("view") === "details";
+    } catch { return false; }
+  });
   const [detailedPreviewTab, setDetailedPreviewTab] = useState<"resume" | "jd">("resume");
   const [activeTab, setActiveTab] = useState<"upload" | "analysis" | "chat">(() => {
     // Restore an existing analysis for the lifetime of this browser tab. The
     // previous implementation deleted these values on every route remount,
     // which made ordinary in-app navigation destroy the user's work.
-    if (sessionId) return "upload";
+    if (sessionId || urlRejectsSaved) return "upload";
     try {
       // jm_activeTab tracks which tab the user was last actually looking at,
       // separately from whether a stale analysis still sits in
@@ -294,6 +327,55 @@ const Overview = ({ sessionId }: { sessionId?: string }) => {
   const [sessionJdId, setSessionJdId] = useState<string | null>(null);
 
   useEffect(() => { setMounted(true); }, []);
+
+  // ── URL <-> screen sync ────────────────────────────────────────────────────
+  // The whole flow lives on one route, so each screen is mirrored into `?view=`.
+  // That gives the browser Back/Forward buttons something to step through and
+  // keeps a refresh on the same screen. Wizard steps need uploaded File objects,
+  // which a refresh loses, so only results/details are restored from the URL.
+  const currentView: string | null = (() => {
+    if (isProcessing) return null;
+    if (activeTab === "analysis" && matchResults) return showDetailedAnalysis ? "details" : "results";
+    if (wizardStep >= 1 && wizardStep <= 3) return WIZARD_VIEWS[wizardStep - 1];
+    return "";
+  })();
+  useJobMatchFocusMode(currentView === "details");
+  const urlSyncedRef = useRef(false);
+  // popstate handler below is registered once; it must read the latest results, not the first render's.
+  const matchResultsRef = useRef(matchResults);
+  matchResultsRef.current = matchResults;
+  useEffect(() => {
+    if (currentView === null) return;
+    const url = new URL(window.location.href);
+    // Results/details carry the analysis id so each URL is unique to one analysis.
+    const wantMatch = currentView === "results" || currentView === "details" ? matchIdOf(matchResultsRef.current) : null;
+    if ((url.searchParams.get("view") ?? "") === currentView && (url.searchParams.get("match") ?? null) === wantMatch) { urlSyncedRef.current = true; return; }
+    if (currentView) url.searchParams.set("view", currentView); else url.searchParams.delete("view");
+    if (wantMatch) url.searchParams.set("match", wantMatch); else url.searchParams.delete("match");
+    const method = urlSyncedRef.current ? "pushState" : "replaceState";
+    urlSyncedRef.current = true;
+    window.history[method](window.history.state, "", url);
+  }, [currentView]);
+  useEffect(() => {
+    const apply = () => {
+      const params = new URL(window.location.href).searchParams;
+      const view = params.get("view") ?? "";
+      if ((view === "results" || view === "details") && matchResultsRef.current && urlMatchOk(params, matchResultsRef.current)) {
+        setActiveTab("analysis");
+        // Keep a refresh on this screen: "Back to Job Match" had stored "upload".
+        try { sessionStorage.setItem("jm_activeTab", "analysis"); } catch {}
+        setShowDetailedAnalysis(view === "details");
+        return;
+      }
+      const step = WIZARD_VIEWS.indexOf(view) + 1;
+      setActiveTab("upload");
+      setShowDetailedAnalysis(false);
+      setWizardStep(step as 0 | 1 | 2 | 3);
+    };
+    const onPop = () => apply();
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
 
   useEffect(() => {
     if (!sessionId) return;
@@ -523,11 +605,10 @@ const Overview = ({ sessionId }: { sessionId?: string }) => {
           resumeSizeMB={(uploadedFile ? uploadedFile.size / (1024 * 1024) : resumeSizeMB) ?? undefined}
           jdSizeMB={(jdFile ? jdFile.size / (1024 * 1024) : jdSizeMB) ?? undefined}
           analyzedAt={analyzedAt ?? undefined}
-          jdText={jdText}
           onBack={() => { setActiveTab("upload"); try { sessionStorage.setItem("jm_activeTab", "upload"); } catch {} setWizardStep(0); setShowDetailedAnalysis(false); }}
-          // MatchResultsOverview passes onDetails straight to onClick, so the first argument can be a
-          // click event; only an explicit "jd" selects the JD tab.
-          onDetails={(previewTab?: unknown) => { setDetailedPreviewTab(previewTab === "jd" ? "jd" : "resume"); setShowDetailedAnalysis(true); }}
+          // Only an explicit "jd" selects the JD tab. Anything else (including a click event that
+          // reached here by mistake) opens the resume, never an unknown tab with an empty panel.
+          onDetails={(previewTab) => { setDetailedPreviewTab(previewTab === "jd" ? "jd" : "resume"); setShowDetailedAnalysis(true); }}
         />}
         <ErrorPopupModal
           error={error}

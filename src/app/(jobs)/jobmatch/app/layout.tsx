@@ -3,17 +3,23 @@
 import Header from "@/components/layout/Header";
 import Sidebar from "@/components/layout/Sidebar";
 import { DashboardProvider } from "@/contexts/DashboardContext";
+import { useMemo, useState } from "react";
+import { JobMatchShellContext } from "../_components/JobMatchShellContext";
 
 export default function JobMatchAppLayout({ children }: { readonly children: React.ReactNode }) {
+  // Results pages hide the sidebar and use the Resume Builder's page background.
+  const [focusMode, setFocusMode] = useState(false);
+  const shell = useMemo(() => ({ setFocusMode }), []);
   return (
     <DashboardProvider>
-      <div className="flex min-h-screen bg-gray-50">
+      <div className={`flex min-h-screen ${focusMode ? "bg-[#f1f6fc]" : "bg-gray-50"}`}>
         <Header />
-        <Sidebar />
+        {!focusMode && <Sidebar />}
+        <JobMatchShellContext.Provider value={shell}>
         <main
           className="flex-1 mt-14"
           style={{
-            marginLeft: "var(--sidebar-width, 64px)",
+            marginLeft: focusMode ? 0 : "var(--sidebar-width, 64px)",
             transition: "margin 300ms",
             // "clip", not "hidden": with overflowX "hidden" the CSS overflow
             // spec computes overflowY as "auto" even if it is set to "visible",
@@ -31,6 +37,7 @@ export default function JobMatchAppLayout({ children }: { readonly children: Rea
         >
           {children}
         </main>
+        </JobMatchShellContext.Provider>
       </div>
     </DashboardProvider>
   );

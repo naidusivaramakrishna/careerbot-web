@@ -1,5 +1,6 @@
 import { httpClient } from '@/lib/http';
 import logger from '@/lib/logger';
+import { appendLayoutParams, type LayoutOptions } from './layoutOptions';
 import { getProfile } from './userApi';
 import type { CustomSection, CustomField } from '@/app/(resume)/builder/creation/_context/ResumeContext';
 
@@ -227,6 +228,16 @@ export interface BuilderScoreResponse {
   resume_id: string;
   score: number;
   calculated_at: string;
+  /** "completed" once the AI score for the current content is stored; "stale" while it is out of date. */
+  status?: string;
+  /** Each AI section's score (0-100), keyed by the AI's section name (personalInfo, skills, ...). */
+  section_breakdown?: Record<string, { score: number; max_pts?: number }> | null;
+}
+
+/** What POST /resumes/{id}/calculate-score answers (the fields the score panel reads). */
+export interface TriggerScoreResponse {
+  status?: string;
+  reused?: boolean;
 }
 
 
@@ -843,14 +854,15 @@ export const renameSkillCategory = async (
 };
 
 // ==================== TRIGGER SCORE CALCULATION ====================
-export const triggerScoreCalculation = async (resumeId: string): Promise<void> => {
+export const triggerScoreCalculation = async (resumeId: string): Promise<TriggerScoreResponse> => {
 
   try {
     logger.debug("🚀 Triggering score calculation for resume:", resumeId);
 
-    const response = await httpClient.post(`/resumes/${resumeId}/calculate-score`);
+    const response = await httpClient.post<TriggerScoreResponse>(`/resumes/${resumeId}/calculate-score`);
 
     logger.info("✅ Score calculation triggered:", response.data);
+    return response.data ?? {};
 
   } catch (error) {
     logger.error("❌ Error triggering score calculation:", error);
@@ -930,23 +942,6 @@ export const getResumeScore = async (
 
   } catch (error) {
     logger.error("❌ Error in score calculation flow:", error);
-    throw error;
-  }
-};
-
-// ==================== DELETE RESUME ====================
-export const deleteResume = async (resumeId: string): Promise<void> => {
-
-  try {
-    logger.debug("🗑️ Deleting resume:", resumeId);
-
-    await httpClient.delete(`/resumes/${resumeId}`);
-
-    logger.info("✅ Resume deleted");
-    localStorage.removeItem("current_resume_id");
-
-  } catch (error) {
-    logger.error('❌ Error deleting resume:', error);
     throw error;
   }
 };
@@ -1055,7 +1050,8 @@ export const downloadResume = async (
   sectionOrder?: string[],
   fontFamily?: string,
   lineSpacing?: string,
-  careerLevel?: string
+  careerLevel?: string,
+  layout?: LayoutOptions
 ): Promise<Blob> => {
 
   try {
@@ -1071,6 +1067,7 @@ export const downloadResume = async (
     if (fontFamily) params.append('font_family', fontFamily);
     if (lineSpacing) params.append('line_height', lineSpacing);
     if (careerLevel) params.append('career_level', careerLevel);
+    appendLayoutParams(params, layout);
 
     logger.debug("🔍 Download URL:", `${httpClient.defaults.baseURL}/resumes/${resumeId}/download?${params.toString()}`);
 
@@ -1095,13 +1092,43 @@ export const downloadResume = async (
   }
 };
 
+// A small server-rendered picture of a resume, for the thumbnails on the resume list (ResumeThumbnail).
+// It uses the same backend PDF generator as the download (format=png: the generated PDF rendered to ONE tall
+// image with every page stacked, the thumbnail shows its top), so it matches the exported file. The builder's own live preview does not use it: that is the React
+// template, adjusted by the Style & Layout settings (usePreviewLayout).
+export const getResumePreviewImage = async (
+  resumeId: string,
+  catalogueTemplateId?: string,
+  domainTemplateId?: string,
+  sectionBgColor?: string,
+  accentColor?: string,
+  sectionOrder?: string[],
+  fontFamily?: string,
+  lineSpacing?: string,
+  careerLevel?: string,
+  signal?: AbortSignal,
+  layout?: LayoutOptions
+): Promise<Blob> => {
+  const params = new URLSearchParams({ format: 'png' });
+  if (catalogueTemplateId) params.append('catalogue_template_id', catalogueTemplateId);
+  if (domainTemplateId) params.append('template_id', domainTemplateId);
+  if (sectionBgColor) params.append('section_bg_color', sectionBgColor);
+  if (accentColor) params.append('accent_color', accentColor);
+  if (sectionOrder && sectionOrder.length > 0) params.append('section_order', JSON.stringify(sectionOrder));
+  if (fontFamily) params.append('font_family', fontFamily);
+  if (lineSpacing) params.append('line_height', lineSpacing);
+  if (careerLevel) params.append('career_level', careerLevel);
+  appendLayoutParams(params, layout);
+
+  const response = await httpClient.get<Blob>(
+    `/resumes/${resumeId}/download?${params.toString()}`,
+    { responseType: 'blob', signal }
+  );
+  return response.data;
+};
+
 // getTemplatesByCategory: every template, as an array (all callers use it
 // that way). develop2's GET /templates/ ignores offset/limit and returns the
-// whole list; careerbot-api #387 pages it (limit 12 by default, max 100,
-// with `total`). Follow `total` page by page so both return the full list.
-const TEMPLATES_PAGE_SIZE = 100;
-const TEMPLATES_MAX_PAGES = 50;
-
 const parseTemplatesPage = (data: unknown): { templates: TemplateResponse[]; total?: number } => {
   if (Array.isArray(data)) return { templates: data as TemplateResponse[] };
   if (data && typeof data === 'object') {
@@ -1117,33 +1144,95 @@ const parseTemplatesPage = (data: unknown): { templates: TemplateResponse[]; tot
   return { templates: [] };
 };
 
-export const getTemplatesByCategory = async (category?: string): Promise<TemplateResponse[]> => {
-  try {
-    logger.debug("📋 Fetching templates by category:", category);
+/**
+ * Server-side template fetch with optional pagination, domain filtering, and search.
+ * - Called without pagination params: returns TemplateResponse[] for backward compatibility (TemplatesTab, useTemplateRedirect)
+ * - Called with pagination params: returns TemplatesResponse for client-side domain-card pagination
+ * Backend: careerbot-api #387 (supports domain_family, search, offset, limit).
+ */
+export interface TemplatesResponse {
+  templates: TemplateResponse[];
+  total: number;
+  offset: number;
+  limit: number;
+}
 
-    const templates: TemplateResponse[] = [];
-    for (let page = 0; page < TEMPLATES_MAX_PAGES; page++) {
-      const params = new URLSearchParams();
-      if (category && category !== 'All') params.append('category', category.toLowerCase());
-      params.append('offset', String(templates.length));
-      params.append('limit', String(TEMPLATES_PAGE_SIZE));
+export async function getTemplatesByCategory(): Promise<TemplateResponse[]>;
+export async function getTemplatesByCategory(domainFamily: string): Promise<TemplateResponse[]>;
+export async function getTemplatesByCategory(
+  domainFamily: string | undefined,
+  search: string | undefined,
+  offset: number,
+  limit: number
+): Promise<TemplatesResponse>;
+export async function getTemplatesByCategory(
+  domainFamily?: string,
+  search?: string,
+  offset?: number,
+  limit?: number
+): Promise<TemplateResponse[] | TemplatesResponse> {
+  try {
+    logger.debug("📋 Fetching templates:", { domainFamily, search, offset, limit });
+
+    const params = new URLSearchParams();
+    // domainFamily from UI (e.g., 'Catalogues', 'Core Engineering') maps to API domain_family parameter
+    if (domainFamily && domainFamily !== 'All') {
+      params.append('domain_family', domainFamily.toLowerCase());
+    }
+    if (search) {
+      params.append('search', search);
+    }
+
+    // For pagination: fetch single page
+    if (typeof offset === 'number' && typeof limit === 'number') {
+      params.append('offset', String(offset));
+      params.append('limit', String(limit));
 
       const response = await httpClient.get<unknown>(`/templates/?${params.toString()}`);
       const { templates: pageTemplates, total } = parseTemplatesPage(response.data);
-      templates.push(...pageTemplates);
 
-      // develop2 returns the whole list with total = its length, so it ends
-      // after one request; an empty page or reaching `total` ends the list.
-      if (total === undefined || pageTemplates.length === 0 || templates.length >= total) break;
+      logger.info("✅ Paginated templates fetched:", {
+        returned: pageTemplates.length,
+        total: total ?? 0,
+        offset,
+        limit,
+      });
+
+      return {
+        templates: pageTemplates,
+        total: total ?? 0,
+        offset,
+        limit,
+      };
     }
 
-    logger.info("✅ Templates fetched:", templates.length);
-    return templates;
+    // For non-pagination (backward compatibility): fetch all templates
+    const allTemplates: TemplateResponse[] = [];
+    let currentOffset = 0;
+    const pageSize = 100;
+    const maxPages = 50;
+
+    for (let page = 0; page < maxPages; page++) {
+      const pageParams = new URLSearchParams(params);
+      pageParams.append('offset', String(currentOffset));
+      pageParams.append('limit', String(pageSize));
+
+      const response = await httpClient.get<unknown>(`/templates/?${pageParams.toString()}`);
+      const { templates: pageTemplates, total } = parseTemplatesPage(response.data);
+      allTemplates.push(...pageTemplates);
+
+      if (total === undefined || pageTemplates.length === 0 || allTemplates.length >= total) break;
+      // Use actual fetched length as next offset (handles servers that cap limit below pageSize)
+      currentOffset = allTemplates.length;
+    }
+
+    logger.info("✅ All templates fetched:", allTemplates.length);
+    return allTemplates;
   } catch (error) {
-    logger.error("❌ Error fetching templates by category:", error);
+    logger.error("❌ Error fetching templates:", error);
     throw error;
   }
-};
+}
 
 
 export const applyTemplateToResume = async (

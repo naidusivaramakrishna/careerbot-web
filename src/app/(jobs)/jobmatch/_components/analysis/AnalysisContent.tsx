@@ -346,7 +346,7 @@ function applyClampedScore(newScore: unknown, setLiveScore: (score: number) => v
 type ApplyFixAttempt =
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   | { ok: true; res: any; manualValue?: string; blankText?: string }
-  | { ok: false };
+  | { ok: false; deferred?: boolean };
 
 // Extracted from applyTextFix: runs matcherEnhanceApply and, if the backend
 // refuses with "needs_value" (an unfilled metric blank, e.g. "...deployment
@@ -358,7 +358,8 @@ async function attemptEnhanceApply(
   matchId: string,
   suggestion_id: string,
   runSerially: <T,>(fn: () => Promise<T>) => Promise<T>,
-  askForNumber: (blankText?: string) => Promise<string | null>
+  askForNumber: (blankText?: string) => Promise<string | null>,
+  deferBlank?: boolean
 ): Promise<ApplyFixAttempt> {
   try {
     const res = await runSerially(() => matcherEnhanceApply(matchId, suggestion_id));
@@ -384,6 +385,8 @@ async function attemptEnhanceApply(
       );
       return { ok: false };
     }
+    // "Apply all fixes" asks for the number later, after every fix that needs none.
+    if (deferBlank) return { ok: false, deferred: true };
     const rawBlank = errPayload?.error?.details?.text ?? errPayload?.text;
     const blankText = normalizeBlankText(rawBlank);
     const answer = await askForNumber(blankText);
@@ -766,13 +769,13 @@ export default function AnalysisContent({
   // resolved entirely server-side from suggestion_id, so unlike skills there's
   // no separate "target" to persist; we just mirror the resulting text change
   // locally so the live preview matches what the backend wrote to the resume.
-  const applyTextFix = React.useCallback(async (suggestion_id: string, category: string): Promise<ApplyFixResult> => {
+  const applyTextFix = React.useCallback(async (suggestion_id: string, category: string, opts?: { deferBlank?: boolean }): Promise<ApplyFixResult> => {
     if (!matchId || !suggestion_id) return false;
     // Set below when the needs_value flow prompted the user for a number —
     // used to patch the cached suggestion text before mirroring it into the
     // preview (see the comment near its use further down).
-    const attempt = await attemptEnhanceApply(matchId, suggestion_id, runSerially, askForNumber);
-    if (!attempt.ok) return false;
+    const attempt = await attemptEnhanceApply(matchId, suggestion_id, runSerially, askForNumber, opts?.deferBlank);
+    if (!attempt.ok) return attempt.deferred ? "needs_number" : false;
     const { res, manualValue, blankText } = attempt;
 
     const newScore = res?.score_diff?.after ?? res?.data?.score_diff?.after ?? res?.match_result?.ats_score;
@@ -1206,7 +1209,7 @@ export default function AnalysisContent({
   ];
 
   return (
-    <div ref={guidanceScopeRef} className={`${styles.analysis} relative flex min-h-[calc(100vh-3.5rem)] w-full flex-col bg-[#F8FAFC]`}>
+    <div ref={guidanceScopeRef} className={`${styles.analysis} relative flex min-h-[calc(100vh-3.5rem)] w-full flex-col bg-[#f1f6fc]`}>
 
 
       {guideOpen && <AnalysisTour scopeRef={guidanceScopeRef} onClose={() => {
@@ -1242,22 +1245,26 @@ export default function AnalysisContent({
             setIsEditMode(false);
             setGuideOpen(true);
           }}><BookOpen size={14} aria-hidden="true" /> Guide me</button>
-          <div>
+          <div className="flex items-start gap-3">
           {onBackToUpload && (
             <button
               type="button"
               onClick={onBackToUpload}
-              className="mb-2 flex w-fit items-center gap-1.5 text-label text-[#2557A7] hover:underline"
+              aria-label="Back to Results"
+              title="Back to Results"
+              className="!mb-0 mt-0.5 flex !h-9 !w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-[#d5deec] bg-white !p-0 !text-[#1d4fa8] transition hover:bg-[#f4f7fc]"
             >
-              <ArrowLeft className="w-[18px] h-[18px]" /> Back to Results
+              <ArrowLeft size={18} strokeWidth={2} />
             </button>
           )}
-          <h1 className="text-h1 text-[#101828]">
+          <div>
+          <h1 className="!text-[24px] !font-bold !leading-tight text-gray-900">
             Detailed Analysis
           </h1>
-          <p className="mt-1 text-body-sm text-[#475467]">
+          <p className="mt-1 text-sm text-gray-600">
             In-depth insights on how your resume matches with the job description.
           </p>
+          </div>
           </div>
 
         </div>

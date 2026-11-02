@@ -6,41 +6,38 @@ import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { getAllResumesUnified, getAllResumes } from "@/api/resumeApi";
 import { getEnhancementHistory } from "@/api/enhancerApi";
 import { useDashboard } from "@/contexts/DashboardContext";
-import { useHasCollegeMembership } from "@/hooks/useCollegeMembership";
+import { useHasCollegeMembership, useStudentCollege } from "@/hooks/useCollegeMembership";
+import { useCollegeDisabledFeatures } from "@/hooks/useCollegeFeatureAccess";
+import { withoutDisabledFeatures } from "@/lib/collegeFeatures";
 import {
-  EnterpriseApplicationTrackerIcon as IcoTracker,
-  EnterpriseAtsScanIcon as IcoAtsScan,
   EnterpriseChevronRightIcon as IcoChevronRight,
-  EnterpriseCommunicationIcon as IcoCommunication,
-  EnterpriseCoverLetterIcon as IcoCoverLetter,
   EnterpriseDashboardIcon as IcoDashboard,
-  EnterpriseInterviewPrepIcon as IcoInterview,
-  EnterpriseJobMatchIcon as IcoJobMatch,
-  EnterpriseJobsIcon as IcoJobs,
-  EnterpriseNotesIcon as IcoNotes,
   EnterpriseProfileIcon as IcoProfile,
-  EnterpriseResumeIcon as IcoResume,
   type EnterpriseNavIcon,
 } from "@/components/icons/EnterpriseNavIcons";
+import {
+  SidebarTrackerIcon as IcoTracker,
+  SidebarAtsScanIcon as IcoAtsScan,
+  SidebarCodingIcon as IcoCodingTest,
+  SidebarCommunicationIcon as IcoCommunication,
+  SidebarCoverLetterIcon as IcoCoverLetter,
+  SidebarMockInterviewIcon as IcoInterview,
+  SidebarJobMatchIcon as IcoJobMatch,
+  SidebarJobsIcon as IcoJobs,
+  SidebarMockTestIcon as IcoMockTest,
+  SidebarNotesIcon as IcoNotes,
+  SidebarResumeIcon as IcoResume,
+  SidebarTemplatesIcon as IcoTemplates,
+} from "@/components/icons/SidebarIcons";
 /* NAV CONFIG */
 type NavIcon = EnterpriseNavIcon | ((props: IP) => React.ReactElement);
 
 type SubNavItem = { id: string; label: string; path: string };
 
 /* ══════════════════════════════════════════════════════════════
-   CUSTOM ICON (Coding Practice — not in EnterpriseNavIcons set)
+   CUSTOM ICON (My College — not in the icon sets)
 ══════════════════════════════════════════════════════════════ */
 type IP = { size?: number; className?: string; sw?: number };
-
-/** Mock Test — clipboard checklist */
-const IcoMockTest = ({ size = 18, className = "", sw = 1.6 }: IP) => (
-  <svg width={size} height={size} viewBox="0 0 20 20" fill="none"
-    strokeLinecap="round" strokeLinejoin="round" className={className}>
-    <rect x="4" y="3" width="12" height="15" rx="1.5" stroke="currentColor" strokeWidth={sw} />
-    <path d="M7.5 3.5V2.5a.5.5 0 0 1 .5-.5h4a.5.5 0 0 1 .5.5v1" stroke="currentColor" strokeWidth={sw} />
-    <path d="M7 8h6M7 11.5h6M7 15h3.5" stroke="currentColor" strokeWidth={sw * 0.85} />
-  </svg>
-);
 
 /** My College — a building with a flag, distinct from the job-search icons */
 const IcoCollege = ({ size = 18, className = "", sw = 1.6 }: IP) => (
@@ -53,40 +50,24 @@ const IcoCollege = ({ size = 18, className = "", sw = 1.6 }: IP) => (
   </svg>
 );
 
-/** Coding Practice — terminal bracket + prompt cursor */
-const IcoCodingTest = ({ size = 18, className = "", sw = 1.6 }: IP) => (
+/** College tasks — a checklist with one item ticked */
+const IcoTasks = ({ size = 18, className = "", sw = 1.6 }: IP) => (
   <svg width={size} height={size} viewBox="0 0 20 20" fill="none"
     strokeLinecap="round" strokeLinejoin="round" className={className}>
-    {/* Screen body */}
-    <rect x="1.5" y="3" width="17" height="12.5" rx="1.5"
-      stroke="currentColor" strokeWidth={sw} />
-    {/* Chevron left — </ bracket */}
-    <path d="M6 8.5L4 10L6 11.5" stroke="currentColor" strokeWidth={sw * 0.9} />
-    {/* Chevron right — /> bracket */}
-    <path d="M9 8.5L11 10L9 11.5" stroke="currentColor" strokeWidth={sw * 0.9} />
-    {/* Cursor blink underscore */}
-    <path d="M12.5 11.5H14.5" stroke="currentColor" strokeWidth={sw * 0.9} />
-    {/* Stand stem */}
-    <path d="M10 15.5V17.5" stroke="currentColor" strokeWidth={sw} />
-    {/* Base */}
-    <path d="M7 17.5H13" stroke="currentColor" strokeWidth={sw} />
+    <path d="M3 5.5l1.5 1.5L7 4.5" stroke="currentColor" strokeWidth={sw} />
+    <path d="M9.5 5.5h7.5M9.5 10h7.5M9.5 14.5h7.5" stroke="currentColor" strokeWidth={sw} />
+    <path d="M3.5 10h2M3.5 14.5h2" stroke="currentColor" strokeWidth={sw * 0.9} />
   </svg>
 );
 
-/** Templates — layout grid with customizable blocks */
-const IcoTemplates = ({ size = 18, className = "", sw = 1.6 }: IP) => (
+/** My people — two heads, the student's faculty and placement officer */
+const IcoPeople = ({ size = 18, className = "", sw = 1.6 }: IP) => (
   <svg width={size} height={size} viewBox="0 0 20 20" fill="none"
     strokeLinecap="round" strokeLinejoin="round" className={className}>
-    {/* Main frame */}
-    <rect x="2" y="2" width="16" height="16" rx="1.5" stroke="currentColor" strokeWidth={sw} />
-    {/* Header area */}
-    <path d="M2 6h16" stroke="currentColor" strokeWidth={sw} />
-    {/* Left sidebar */}
-    <path d="M6 6v12" stroke="currentColor" strokeWidth={sw} />
-    {/* Content blocks - stacked sections */}
-    <rect x="7" y="7" width="10" height="2" rx="0.5" stroke="currentColor" strokeWidth={sw * 0.8} />
-    <rect x="7" y="10" width="10" height="2" rx="0.5" stroke="currentColor" strokeWidth={sw * 0.8} />
-    <rect x="7" y="13" width="7" height="2" rx="0.5" stroke="currentColor" strokeWidth={sw * 0.8} />
+    <circle cx="7.5" cy="7" r="2.75" stroke="currentColor" strokeWidth={sw} />
+    <path d="M2.5 16.5c.6-2.6 2.6-4 5-4s4.4 1.4 5 4" stroke="currentColor" strokeWidth={sw} />
+    <circle cx="13.75" cy="7.75" r="2.25" stroke="currentColor" strokeWidth={sw * 0.9} />
+    <path d="M14 12.5c1.7.2 3 1.4 3.5 3.25" stroke="currentColor" strokeWidth={sw * 0.9} />
   </svg>
 );
 
@@ -168,6 +149,66 @@ const COLLEGE_NAV_GROUP: (typeof NAV_GROUPS)[number] = {
   ],
 };
 
+/**
+ * A STUDENT's nav (spec: student section, "Proposed"): their college first and
+ * named after it, then the tools their college watches -- results reach the
+ * placement officer automatically and the student should be told so -- then
+ * everything else as "YOUR OWN", in today's order. Nothing is removed; this is
+ * a regrouping of the same items. Staff and jobseekers never get it.
+ */
+export function studentNavGroups(collegeName: string): (typeof NAV_GROUPS)[number][] {
+  const prepare = VISIBLE_NAV_GROUPS.find((g) => g.label === "PREPARE");
+  const own = VISIBLE_NAV_GROUPS
+    .filter((g) => g.label !== "PREPARE")
+    .flatMap((g) => g.items);
+  return [
+    {
+      label: collegeName,
+      items: [
+        { id: "college_progress", label: "My progress", icon: IcoCollege, path: "/institution" },
+        { id: "college_tasks",    label: "Tasks",       icon: IcoTasks,   path: "/institution/me/tasks" },
+        { id: "college_people",   label: "My people",   icon: IcoPeople,  path: "/institution/me/people" },
+      ],
+    },
+    ...(prepare ? [{ label: "YOUR COLLEGE SEES THESE", items: prepare.items }] : []),
+    ...(own.length ? [{ label: "YOUR OWN", items: own }] : []),
+  ];
+}
+
+/**
+ * The active item. An EXACT path match wins over a prefix match:
+ * "/institution" (My progress) is a prefix of "/institution/me/tasks", and the
+ * first-prefix-wins rule alone would light up the wrong item.
+ */
+export function activeNavId(
+  navGroups: (typeof NAV_GROUPS)[number][],
+  pathname: string,
+): string {
+  for (const group of navGroups) {
+    for (const item of group.items) {
+      if (item.path && pathname === item.path) return item.id;
+    }
+  }
+  for (const group of navGroups) {
+    for (const item of group.items) {
+      if (item.id === "cover_letter" && pathname.startsWith("/cover-letter/")) {
+        return item.id;
+      }
+      if (item.path && (pathname === item.path || (item.path !== "/" && pathname.startsWith(item.path)))) {
+        return item.id;
+      }
+    }
+  }
+  if (pathname === "/prep" || pathname.startsWith("/prep/"))                  return "interview_notes";
+  if (pathname.startsWith("/mock-interview"))                                 return "mock_interview";
+  if (pathname.startsWith("/communication"))                                  return "comm_assess";
+  if (pathname.startsWith("/mock-test"))                                      return "mock_test";
+  if (pathname.startsWith("/settings"))                                       return "settings";
+  if (pathname.startsWith("/account/subscriptions"))  return "subscription";
+  if (pathname.startsWith("/settings/billing"))       return "billing_history";
+  return "";
+}
+
 const SIDEBAR_EXPANDED_STORAGE_KEY = "careerbot:sidebar-expanded";
 
 /* Collapsed sidebar sub-item flyout — uses JS hover + close delay so the
@@ -215,9 +256,9 @@ function CollapsedSubItem({
           className={`w-9 h-9 rounded-lg flex items-center justify-center transition-all duration-200 ${
             isActive ? "" : "group-hover/icon:bg-gray-100"
           }`}
-          style={isActive ? { background: "#2557a7", boxShadow: "0 4px 14px rgba(37,87,167,0.35), inset 0 1px 0 rgba(255,255,255,0.15)" } : {}}
+          style={isActive ? { background: "#eaf1fb", boxShadow: "inset 0 0 0 1px #9db9e6" } : {}}
         >
-          <Icon size={18} sw={isActive ? 1.75 : 1.6} className={`transition-colors ${isActive ? "text-white" : "text-gray-600 group-hover/icon:text-[#2557a7]"}`} />
+          <Icon size={18} sw={isActive ? 1.75 : 1.6} className={`transition-colors ${isActive ? "text-[#1d4fa8]" : "text-gray-600 group-hover/icon:text-[#2557a7]"}`} />
         </div>
       </button>
 
@@ -300,36 +341,26 @@ export default function Sidebar() {
   const { data: dashboardData } = useDashboard();
   const profileCompleteness = dashboardData?.profile.completeness ?? 0;
 
-  // Appended, not interleaved: a college user is still a jobseeker, so their
-  // own tools stay where they have always been and the college is one more
-  // place they can go.
+  // A STUDENT gets their college first (studentNavGroups). Staff keep the
+  // appended "My College" link -- a member of staff is still a jobseeker with
+  // their own tools, and the college is one more place they can go. A
+  // jobseeker sees exactly the static groups.
   const hasCollege = useHasCollegeMembership();
-  const navGroups = useMemo(
-    () => (hasCollege ? [...VISIBLE_NAV_GROUPS, COLLEGE_NAV_GROUP] : VISIBLE_NAV_GROUPS),
-    [hasCollege],
-  );
+  const studentCollege = useStudentCollege();
+  const studentCollegeName = studentCollege?.name ?? null;
+  // What the student's college has switched off (G6). Asked only for an
+  // account with a membership; the server answers [] for staff. The server
+  // refuses these engines anyway -- this only stops the menu offering a door
+  // that will not open.
+  const collegeDisabled = useCollegeDisabledFeatures(hasCollege);
+  const navGroups = useMemo(() => {
+    const groups = studentCollegeName
+      ? studentNavGroups(studentCollegeName)
+      : hasCollege ? [...VISIBLE_NAV_GROUPS, COLLEGE_NAV_GROUP] : VISIBLE_NAV_GROUPS;
+    return withoutDisabledFeatures(groups, collegeDisabled);
+  }, [hasCollege, studentCollegeName, collegeDisabled]);
 
-  const getActiveId = () => {
-    for (const group of navGroups) {
-      for (const item of group.items) {
-        if (item.id === "cover_letter" && pathname.startsWith("/cover-letter/")) {
-          return item.id;
-        }
-        if (item.path && (pathname === item.path || (item.path !== "/" && pathname.startsWith(item.path)))) {
-          return item.id;
-        }
-      }
-    }
-    if (pathname === "/prep" || pathname.startsWith("/prep/"))                  return "interview_notes";
-    if (pathname.startsWith("/mock-interview"))                                 return "mock_interview";
-    if (pathname.startsWith("/communication"))                                  return "comm_assess";
-    if (pathname.startsWith("/mock-test"))                                      return "mock_test";
-    if (pathname.startsWith("/settings"))                                       return "settings";
-    if (pathname.startsWith("/account/subscriptions"))  return "subscription";
-    if (pathname.startsWith("/settings/billing"))       return "billing_history";
-    return "";
-  };
-  const activeId = getActiveId();
+  const activeId = activeNavId(navGroups, pathname);
 
   // Track the last resume-related page the user visited so the resume icon restores it exactly
   useEffect(() => {
@@ -425,9 +456,9 @@ export default function Sidebar() {
                         className={`w-9 h-9 rounded-lg flex items-center justify-center transition-all duration-200 ${
                           isActive ? "" : "group-hover:bg-gray-100"
                         }`}
-                        style={isActive ? { background: "#2557a7", boxShadow: "0 4px 14px rgba(37,87,167,0.35), inset 0 1px 0 rgba(255,255,255,0.15)" } : {}}
+                        style={isActive ? { background: "#eaf1fb", boxShadow: "inset 0 0 0 1px #9db9e6" } : {}}
                       >
-                        <Icon size={18} sw={isActive ? 1.75 : 1.6} className={`transition-colors ${isActive ? "text-white" : "text-gray-600 group-hover:text-[#2557a7]"}`} />
+                                      <Icon size={18} sw={isActive ? 1.75 : 1.6} className={`transition-colors ${isActive ? "text-[#1d4fa8]" : "text-gray-600 group-hover:text-[#2557a7]"}`} />
                       </div>
                     </button>
                   );
@@ -475,15 +506,15 @@ export default function Sidebar() {
         }`}
         style={
           isActive
-            ? { background: "#2557a7", boxShadow: "0 4px 16px rgba(37,87,167,0.28), inset 0 1px 0 rgba(255,255,255,0.12)" }
+            ? { background: "#eaf1fb", boxShadow: "inset 0 0 0 1px #9db9e6" }
             : {}
         }
       >
         {!isActive && (
           <span className="absolute left-0 top-1/2 -translate-y-1/2 w-0.75 rounded-r-full bg-[#2557a7] transition-all duration-200 h-0 group-hover/btn:h-5 opacity-0 group-hover/btn:opacity-100" />
         )}
-        <Icon size={17} sw={isActive ? 1.75 : 1.55} className={`shrink-0 transition-colors ${isActive ? "text-white" : "text-gray-600 group-hover/btn:text-[#2557a7]"}`} />
-        <span className={`flex-1 text-left truncate text-[12px] font-medium transition-colors ${isActive ? "text-white font-semibold" : "text-gray-600 group-hover/btn:text-[#2557a7]"}`}>
+        <Icon size={17} sw={isActive ? 1.75 : 1.55} className={`shrink-0 transition-colors ${isActive ? "text-[#1d4fa8]" : "text-gray-600 group-hover/btn:text-[#2557a7]"}`} />
+        <span className={`flex-1 text-left truncate text-[12px] font-medium transition-colors ${isActive ? "text-[#1d4fa8] font-semibold" : "text-gray-600 group-hover/btn:text-[#2557a7]"}`}>
           {item.label}
         </span>
         {showBadge && !isActive && (
@@ -492,8 +523,8 @@ export default function Sidebar() {
           </span>
         )}
         {hasSub && !isActive && <IcoChevronRight size={10} className="text-gray-400 group-hover/btn:text-[#2557a7] shrink-0 transition-colors" sw={2} />}
-        {isActive && !hasSub && <IcoChevronRight size={11} className="text-white/65 shrink-0" sw={2.5} />}
-        {isActive && hasSub && <IcoChevronRight size={10} className="text-white/65 shrink-0" sw={2} />}
+        {isActive && !hasSub && <IcoChevronRight size={11} className="text-[#1d4fa8]/70 shrink-0" sw={2.5} />}
+        {isActive && hasSub && <IcoChevronRight size={10} className="text-[#1d4fa8]/70 shrink-0" sw={2} />}
       </button>
     );
 

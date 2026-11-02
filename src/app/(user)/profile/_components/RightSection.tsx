@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { mapResumeToProfile } from "../_utils/resumeMapper";
 import { logger } from "@/lib/logger";
+import type { ProfileData } from "../_types/ProfileData";
 
 import {
     updateProfile,
@@ -32,13 +33,41 @@ import { useProfileContext } from '../context/ProfileContext'
 import { ResumeExtractResponse, extractResume } from "@/api/resumeParsingApi";
 import { useDashboard } from "@/contexts/DashboardContext";
 import { Crown, MessageSquare, Upload, User, CheckCircle } from "lucide-react";
+import { notifyOcrOutOfTime } from "@/utils/parseWarnings";
 
 interface RightSectionProps {
     completeness: number;
     missingFields: string[];
+    /** The backend used the student formula (every membership a student one). */
+    weightedForStudent?: boolean;
 }
 
-const RightSection = ({ completeness, missingFields }: RightSectionProps) => {
+/** A non-blank string anywhere in the value (numbers and flags alone are not resume content). */
+const hasText = (value: unknown): boolean =>
+    typeof value === "string" ? value.trim() !== ""
+        : Array.isArray(value) ? value.some(hasText)
+            : value !== null && typeof value === "object" ? Object.values(value).some(hasText)
+                : false;
+
+// Values the mapper fills in by itself (resumeMapper.ts): a missing degree / stream becomes "Other",
+// a phone gets a "+91 " prefix. On their own they are not resume content.
+const EDUCATION_PLACEHOLDER = "Other";
+const PHONE_PREFIX = /^\+91 /;
+
+/**
+ * True when the parsed resume brought something to import: a contact field or a section entry
+ * with text. mapResumeToProfile returns {} for a failed parse (no parsed_data); importing that
+ * deleted every section and wrote blank contact fields (issue #296).
+ */
+const hasImportableSection = (mapped: Partial<ProfileData>): boolean => {
+    const { phone, ...contact } = mapped.personalInformation ?? {};
+    return hasText(contact) || hasText(phone?.replace(PHONE_PREFIX, ""))
+        || [mapped.workExperience, mapped.skills, mapped.projects, mapped.certifications].some(hasText)
+        || (mapped.education ?? []).some(({ degree, stream, ...rest }) =>
+            hasText(rest) || [degree, stream].some((value) => hasText(value) && value !== EDUCATION_PLACEHOLDER));
+};
+
+const RightSection = ({ completeness, missingFields, weightedForStudent = false }: RightSectionProps) => {
     const router = useRouter();
     const { setProfileData } = useProfileContext();
     const { refreshDashboard } = useDashboard();
@@ -86,6 +115,19 @@ const RightSection = ({ completeness, missingFields }: RightSectionProps) => {
         };
     }, [completionPercentage]);
 
+    // Stores the uploaded file on the profile (fire-and-forget; a failure only warns).
+    const storeResumeFile = (file: File) => {
+        uploadResume(file)
+            .then((res) => {
+                if (mountedRef.current) setProfileData((prev) => ({ ...prev, resume_url: res.resume_url, filename: file.name }));
+                localStorage.setItem('uploaded_resume_filename', file.name);
+            })
+            .catch((err) => {
+                logger.warn("Resume file storage failed:", err);
+                toast.warning("Resume parsed successfully but could not be saved to your profile.", { id: "resume-upload-store" });
+            });
+    };
+
     const handleResumeUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
         if (!file) return
@@ -115,8 +157,9 @@ const RightSection = ({ completeness, missingFields }: RightSectionProps) => {
 
             // 1️⃣ Extract resume first — some backends auto-save parsed data to profile
             const result: ResumeExtractResponse = await extractResume(file);
+            notifyOcrOutOfTime(result.parsed_data);
 
-            // 3️⃣ Map to ProfileData format
+            // 2️⃣ Map to ProfileData format
             const mapped = mapResumeToProfile(result);
 
             // Ensure mapped is defined BEFORE destroying anything.
@@ -124,21 +167,25 @@ const RightSection = ({ completeness, missingFields }: RightSectionProps) => {
                 throw new Error('Failed to parse resume data');
             }
 
-            // =====================================================
-            // 3️⃣ DELETE existing data AFTER parse so we also clear
-            //    any entries auto-saved by the parse endpoint itself
-            // =====================================================
-            // Each delete below is gated on the import ACTUALLY carrying
-            // replacement data for that section. Previously every section was
-            // cleared unconditionally, so importing a profile with no projects
-            // deleted the projects the user had already entered -- the resume
-            // path even recorded such a section as 'skipped' ("not in resume")
-            // while having just destroyed it. Import replaces the sections it
-            // covers; it must not empty the others.
+            // Nothing to import (a failed parse): change nothing on the profile and show the failure
+            // toast. The file is still stored, as for every parse (see storeResumeFile).
+            if (!hasImportableSection(mapped)) {
+                storeResumeFile(file);
+                toast.error("Failed to import resume. Please try again.", { id: "resume-upload" });
+                if (fileInputRef.current) fileInputRef.current.value = '';
+                return;
+            }
 
+            // =====================================================
+            // 3️⃣ DELETE ALL existing data BEFORE adding new resume data
+            //    Resume import is a full profile replacement, not a merge
+            // =====================================================
+            // Always delete all sections to prevent mixing data from different resumes.
+            // Each new upload is a clean slate - we delete everything unconditionally,
+            // then add only the sections that exist in the newly uploaded resume.
 
-            // DELETE EDUCATION
-            if (mapped.education?.length) try {
+            // DELETE ALL EDUCATION
+            try {
                 const existingEducation = await getEducation();
                 for (const edu of existingEducation) {
                     if (edu.id) await deleteEducation(edu.id);
@@ -147,8 +194,8 @@ const RightSection = ({ completeness, missingFields }: RightSectionProps) => {
                 logger.warn("Error deleting education:", err);
             }
 
-            // DELETE EXPERIENCE
-            if (mapped.workExperience?.length) try {
+            // DELETE ALL EXPERIENCE
+            try {
                 const existingExperience = await getExperience();
                 for (const exp of existingExperience) {
                     if (exp.id) await deleteExperience(exp.id);
@@ -157,8 +204,8 @@ const RightSection = ({ completeness, missingFields }: RightSectionProps) => {
                 logger.warn("Error deleting experience:", err);
             }
 
-            // DELETE SKILLS
-            if (mapped.skills?.length) try {
+            // DELETE ALL SKILLS
+            try {
                 const existingSkills = await getSkills();
                 for (const skill of existingSkills) {
                     if (skill.id) await deleteSkill(skill.id);
@@ -167,8 +214,8 @@ const RightSection = ({ completeness, missingFields }: RightSectionProps) => {
                 logger.warn("Error deleting skills:", err);
             }
 
-            // DELETE PROJECTS
-            if (mapped.projects?.length) try {
+            // DELETE ALL PROJECTS
+            try {
                 const existingProjects = await getProjects();
                 for (const project of existingProjects) {
                     await deleteProject(project.id!);
@@ -177,8 +224,8 @@ const RightSection = ({ completeness, missingFields }: RightSectionProps) => {
                 logger.warn("Error deleting projects:", err);
             }
 
-            // DELETE CERTIFICATIONS
-            if (mapped.certifications?.length) try {
+            // DELETE ALL CERTIFICATIONS
+            try {
                 const existingCertifications = await getCertification();
                 for (const cert of existingCertifications) {
                     if (cert.id) await deleteCertification(cert.id);
@@ -470,15 +517,7 @@ const RightSection = ({ completeness, missingFields }: RightSectionProps) => {
             // resume happened to populate. The branch's early return for
             // "no sections imported" skipped this entirely, so a resume that
             // parsed but yielded no sections was never stored.
-            uploadResume(file)
-                .then((res) => {
-                    if (mountedRef.current) setProfileData((prev) => ({ ...prev, resume_url: res.resume_url, filename: file.name }));
-                    localStorage.setItem('uploaded_resume_filename', file.name);
-                })
-                .catch((err) => {
-                    logger.warn("Resume file storage failed:", err);
-                    toast.warning("Resume parsed successfully but could not be saved to your profile.", { id: "resume-upload-store" });
-                });
+            storeResumeFile(file);
 
             if (successSections.length > 0) {
                 const message = failedSections.length > 0
@@ -550,7 +589,14 @@ const RightSection = ({ completeness, missingFields }: RightSectionProps) => {
             {/* ── Profile Completeness ── */}
             <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
                 <div className="flex items-center justify-between mb-4">
-                    <p className="text-sm font-semibold text-gray-800">Profile Completeness</p>
+                    <div>
+                        <p className="text-sm font-semibold text-gray-800">Profile Completeness</p>
+                        {weightedForStudent && (
+                            <p className="text-xs text-gray-600 mt-0.5" data-testid="weighted-for-student">
+                                Weighted for a student, not a job hunter
+                            </p>
+                        )}
+                    </div>
                     <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${status.color} ${status.bgColor}`}>
                         {status.label}
                     </span>

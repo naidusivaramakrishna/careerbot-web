@@ -16,6 +16,9 @@ interface Props {
 
 const TemplateTwo: React.FC<Props> = ({ data, onPageCountChange }) => {
   const { resumeStyle, sectionOrder } = useResume();
+  // The colour of the name and the section headings: the Color Theme (accentColor) when one is set, else the
+  // style's own heading colour. The export is sent the same pair (accentColor || headingColor), so both match.
+  const headingColor = resumeStyle.accentColor || resumeStyle.headingColor;
 
   const {
     personalInfo,
@@ -67,7 +70,7 @@ const TemplateTwo: React.FC<Props> = ({ data, onPageCountChange }) => {
   };
 
   const headingStyle: React.CSSProperties = {
-    color: resumeStyle.headingColor,
+    color: headingColor,
     fontSize: resumeStyle.headingFontSize,
     fontWeight: "bold",
     textTransform: "uppercase",
@@ -78,11 +81,14 @@ const TemplateTwo: React.FC<Props> = ({ data, onPageCountChange }) => {
   const nameStyle: React.CSSProperties = {
     fontSize: resumeStyle.nameFontSize,
     fontWeight: "bold",
-    color: resumeStyle.headingColor,
+    color: headingColor,
     letterSpacing: "1.5px",
   };
 
   const linkStyle: React.CSSProperties = {
+    fontFamily: resumeStyle.fontFamily,
+    fontSize: resumeStyle.bodyFontSize,
+    lineHeight: resumeStyle.lineSpacing,
     color: resumeStyle.bodyColor,
     textDecoration: "underline",
   };
@@ -92,14 +98,17 @@ const TemplateTwo: React.FC<Props> = ({ data, onPageCountChange }) => {
     marginLeft: "4px",
     verticalAlign: "middle",
     fontSize: "3px",
-    color: resumeStyle.headingColor,
+    color: headingColor,
   };
 
   const titleStyle: React.CSSProperties = {
     ...baseTextStyle,
-    color: resumeStyle.headingColor,
+    color: headingColor,
     fontWeight: "bold",
   };
+
+  // Education text is regular weight (a heading element would otherwise default to bold).
+  const educationTitleStyle: React.CSSProperties = { ...baseTextStyle, fontWeight: "normal" };
 
   const descriptionStyle: React.CSSProperties = {
     ...baseTextStyle,
@@ -115,7 +124,7 @@ const TemplateTwo: React.FC<Props> = ({ data, onPageCountChange }) => {
               {personalInfo.fullname || "Full Name"}
 
             </h1>
-            <div className="flex items-center justify-center flex-wrap gap-2 text-xs" style={baseTextStyle}>
+            <div className="flex items-center justify-center flex-wrap gap-2 resume-body-text" style={baseTextStyle}>
               {[
                 personalInfo.email,
                 personalInfo.phone && `${personalInfo.countryCode}${personalInfo.phone}`,
@@ -171,7 +180,7 @@ const TemplateTwo: React.FC<Props> = ({ data, onPageCountChange }) => {
                 SUMMARY
               </h3>
               {/* ✅ Changed to support HTML formatting */}
-              <SafeHTML content={professionalSummary.summary} className="text-justify resume-description" />
+              <SafeHTML content={professionalSummary.summary} className="text-justify resume-description" style={descriptionStyle} />
             </section>
           )
         );
@@ -188,16 +197,19 @@ const TemplateTwo: React.FC<Props> = ({ data, onPageCountChange }) => {
                   <div className="flex justify-between items-start mb-1">
                     <div>
                       <div className="font-bold mb-0.5" style={titleStyle}>{exp.role}</div>
-                      <div className="text-sm font-medium mb-0.5" style={baseTextStyle}>{exp.company}</div>
-                      {exp.location && <div className="text-sm" style={baseTextStyle}>{exp.location}</div>}
+                      <div className="resume-body-text font-medium mb-0.5" style={baseTextStyle}>{exp.company}</div>
+                      {exp.location && <div className="resume-body-text" style={baseTextStyle}>{exp.location}</div>}
                     </div>
-                    <div className="text-sm text-right whitespace-nowrap" style={baseTextStyle}>
+                    <div className="resume-body-text text-right whitespace-nowrap" style={baseTextStyle}>
                       {formatDate(exp.startDate)} – {exp.currentlyWorking ? "Present" : formatDate(exp.endDate)}
                     </div>
                   </div>
+                  {exp.projectTitle && (
+                    <div className="text-sm mb-1" style={baseTextStyle}>Project: {exp.projectTitle}</div>
+                  )}
                   {/* ✅ Changed to support HTML formatting */}
                   {exp.description && (
-                    <SafeHTML content={exp.description} className="mt-2 resume-description" />
+                    <SafeHTML content={exp.description} className="mt-2 resume-description" style={descriptionStyle} />
                   )}
                 </div>
               ))}
@@ -216,16 +228,16 @@ const TemplateTwo: React.FC<Props> = ({ data, onPageCountChange }) => {
                 <div key={idx} className="mb-3 page-break-inside-avoid">
                   <div className="flex justify-between items-start">
                     <div className="flex-1">
-                      <div className="font-bold mb-0.5" style={titleStyle}>{edu.degree}</div>
-                      <div className="text-sm" style={baseTextStyle}>{edu.school}</div>
+                      <div className="mb-0.5" style={educationTitleStyle}>{edu.degree}</div>
+                      <div className="resume-body-text" style={baseTextStyle}>{edu.school}</div>
                       {edu.scoreType && edu.scoreValue && (
-                        <div className="text-xs mt-1" style={baseTextStyle}>
+                        <div className="resume-body-text mt-1" style={baseTextStyle}>
                           {edu.scoreType}: {edu.scoreValue}{edu.scoreType === "Percentage" ? "%" : ""}
                         </div>
                       )}
                     </div>
-                    <div className="text-sm whitespace-nowrap ml-4" style={baseTextStyle}>
-                      {edu.startDate ? `${formatDate(edu.startDate)} – ${formatDate(edu.endDate)}` : formatDate(edu.endDate)}
+                    <div className="resume-body-text whitespace-nowrap ml-4" style={baseTextStyle}>
+                      {[edu.startDate, edu.endDate].filter(Boolean).map((d) => formatDate(d)).join(" – ")}
                     </div>
                   </div>
                 </div>
@@ -260,17 +272,17 @@ const TemplateTwo: React.FC<Props> = ({ data, onPageCountChange }) => {
                       )}
                     </div>
                     {(proj.startDate || proj.endDate) && (
-                      <div className="text-sm whitespace-nowrap" style={baseTextStyle}>
+                      <div className="resume-body-text whitespace-nowrap" style={baseTextStyle}>
                         {formatDate(proj.startDate)} – {formatDate(proj.endDate)}
                       </div>
                     )}
                   </div>
                   {/* ✅ Changed to support HTML formatting */}
                   {proj.description && (
-                    <SafeHTML content={proj.description} className="mb-2 resume-description" />
+                    <SafeHTML content={proj.description} className="mb-2 resume-description" style={descriptionStyle} />
                   )}
                   {proj.technologies && proj.technologies.length > 0 && (
-                    <div className="text-sm mt-1" style={baseTextStyle}>
+                    <div className="resume-body-text mt-1" style={baseTextStyle}>
                       <span className="font-semibold">Technologies:</span> {proj.technologies.join(", ")}
                     </div>
                   )}
@@ -289,7 +301,7 @@ const TemplateTwo: React.FC<Props> = ({ data, onPageCountChange }) => {
       //         </h3>
       //         <ul className="list-disc pl-5 grid grid-cols-3 gap-x-4 gap-y-1" style={baseTextStyle}>
       //           {skills.map((skill, idx) => (
-      //             <li key={idx} className="text-sm">{skill}</li>
+      //             <li key={idx} className="resume-body-text">{skill}</li>
       //           ))}
       //         </ul>
       //       </section>
@@ -356,16 +368,19 @@ const TemplateTwo: React.FC<Props> = ({ data, onPageCountChange }) => {
                   <div className="flex justify-between items-start mb-1">
                     <div>
                       <div className="font-bold" style={baseTextStyle}>{intern.company}</div>
-                      <div className="text-sm font-medium" style={titleStyle}>{intern.role || intern.company}</div>
-                      {intern.location && <div className="text-sm" style={baseTextStyle}>{intern.location}</div>}
+                      <div className="resume-body-text font-medium" style={titleStyle}>{intern.role || intern.company}</div>
+                      {intern.location && <div className="resume-body-text" style={baseTextStyle}>{intern.location}</div>}
                     </div>
-                    <div className="text-sm text-right whitespace-nowrap" style={baseTextStyle}>
+                    <div className="resume-body-text text-right whitespace-nowrap" style={baseTextStyle}>
                       {formatDate(intern.startDate)} – {intern.currentlyWorking ? "Present" : formatDate(intern.endDate)}
                     </div>
                   </div>
+                  {intern.projectTitle && (
+                    <div className="text-sm mb-1" style={baseTextStyle}>Project: {intern.projectTitle}</div>
+                  )}
                   {/* ✅ Changed to support HTML formatting */}
                   {intern.description && (
-                    <SafeHTML content={intern.description} className="mt-2 resume-description" />
+                    <SafeHTML content={intern.description} className="mt-2 resume-description" style={descriptionStyle} />
                   )}
                 </div>
               ))}
@@ -389,7 +404,7 @@ const TemplateTwo: React.FC<Props> = ({ data, onPageCountChange }) => {
                         <span className="font-medium" style={titleStyle}>{cert.name || cert.issuer}</span>
                         {cert.name && (cert.issuedBy || cert.issuer) && <span style={baseTextStyle}> - {cert.issuedBy || cert.issuer}</span>}
                       </div>
-                      <div className="text-xs mt-1">
+                      <div className="resume-body-text mt-1" style={baseTextStyle}>
                         {(cert.year || cert.issueDate) && <span>Issued: {cert.year || cert.issueDate}</span>}
                         {cert.expiryDate && (
                           <span className="ml-3">
@@ -398,7 +413,7 @@ const TemplateTwo: React.FC<Props> = ({ data, onPageCountChange }) => {
                         )}
                       </div>
                       {cert.credentialId && (
-                        <div className="text-xs mt-1">
+                        <div className="resume-body-text mt-1" style={baseTextStyle}>
                           Credential ID: {cert.credentialId}
                         </div>
                       )}
@@ -424,7 +439,7 @@ const TemplateTwo: React.FC<Props> = ({ data, onPageCountChange }) => {
                   formatDate={formatDate}
                   textStyle={baseTextStyle}
               spacing="8px"
-                  renderDescription={(html) => <SafeHTML content={html} className="resume-description" />}
+                  renderDescription={(html) => <SafeHTML content={html} className="resume-description" style={descriptionStyle} />}
                 />
               ))}
             </section>
@@ -466,9 +481,9 @@ const TemplateTwo: React.FC<Props> = ({ data, onPageCountChange }) => {
                   <div className="flex justify-between items-start">
                     <div>
                       <div className="font-bold" style={titleStyle}>{vol.role || vol.organization}</div>
-                      {vol.role && <div className="text-sm" style={baseTextStyle}>{vol.organization}</div>}
+                      {vol.role && <div className="resume-body-text" style={baseTextStyle}>{vol.organization}</div>}
                     </div>
-                    <div className="text-sm whitespace-nowrap" style={baseTextStyle}>
+                    <div className="resume-body-text whitespace-nowrap" style={baseTextStyle}>
                       {formatDate(vol.startDate)} – {formatDate(vol.endDate)}
                     </div>
                   </div>
@@ -492,10 +507,10 @@ const TemplateTwo: React.FC<Props> = ({ data, onPageCountChange }) => {
                   )}
                   {/* ✅ Changed to support HTML formatting */}
                   {hobby.description && (
-                    <SafeHTML as="span" content={` — ${hobby.description}`} className="resume-description" />
+                    <SafeHTML as="span" content={` — ${hobby.description}`} className="resume-description" style={descriptionStyle} />
                   )}
-                  {hobby.proficiencyLevel && <span className="text-sm" style={baseTextStyle}> ({hobby.proficiencyLevel})</span>}
-                  {hobby.achievement && <span className="text-sm" style={baseTextStyle}> • {hobby.achievement}</span>}
+                  {hobby.proficiencyLevel && <span className="resume-body-text" style={baseTextStyle}> ({hobby.proficiencyLevel})</span>}
+                  {hobby.achievement && <span className="resume-body-text" style={baseTextStyle}> • {hobby.achievement}</span>}
                 </div>
               ))}
             </section>
@@ -512,10 +527,10 @@ const TemplateTwo: React.FC<Props> = ({ data, onPageCountChange }) => {
               {interests.map((interest, idx) => (
                 <div key={idx} className="mb-2">
                   <span className="font-semibold" style={titleStyle}>{interest.name || interest.category}</span>
-                  {interest.name && interest.category && <span className="text-sm" style={baseTextStyle}> ({interest.category})</span>}
+                  {interest.name && interest.category && <span className="resume-body-text" style={baseTextStyle}> ({interest.category})</span>}
                   {/* ✅ Changed to support HTML formatting */}
                   {interest.description && (
-                    <SafeHTML as="span" content={` — ${interest.description}`} className="resume-description" />
+                    <SafeHTML as="span" content={` — ${interest.description}`} className="resume-description" style={descriptionStyle} />
                   )}
                 </div>
               ))}
@@ -569,10 +584,10 @@ const TemplateTwo: React.FC<Props> = ({ data, onPageCountChange }) => {
                       </a>
                     )}
                   </div>
-                  <div className="text-sm" style={baseTextStyle}>
+                  <div className="resume-body-text" style={baseTextStyle}>
                     {pub.authors}
                   </div>
-                  <div className="text-sm" style={baseTextStyle}>
+                  <div className="resume-body-text" style={baseTextStyle}>
                     <span className="italic">{pub.publicationName}</span>
                     {pub.date && <> • {formatDate(pub.date)}</>}
                   </div>
@@ -592,8 +607,8 @@ const TemplateTwo: React.FC<Props> = ({ data, onPageCountChange }) => {
               {references.map((ref, idx) => (
                 <div key={idx} className="mb-3 page-break-inside-avoid">
                   <div className="font-semibold" style={titleStyle}>{ref.name || ref.relation}</div>
-                  {ref.relation && <div className="text-sm" style={baseTextStyle}>{ref.relation}</div>}
-                  {ref.contact && <div className="text-sm" style={baseTextStyle}>{ref.contact}</div>}
+                  {ref.relation && <div className="resume-body-text" style={baseTextStyle}>{ref.relation}</div>}
+                  {ref.contact && <div className="resume-body-text" style={baseTextStyle}>{ref.contact}</div>}
                 </div>
               ))}
             </section>
@@ -641,7 +656,7 @@ const TemplateTwo: React.FC<Props> = ({ data, onPageCountChange }) => {
                           {field.value as string}
                         </a>
                       ) : field.fieldType === "textarea" ? (
-                        <SafeHTML content={field.value as string} className="resume-description" />
+                        <SafeHTML content={field.value as string} className="resume-description" style={descriptionStyle} />
                       ) : (
                         <div style={baseTextStyle}>{field.value as string}</div>
                       )}

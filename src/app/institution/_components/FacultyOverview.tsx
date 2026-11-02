@@ -6,7 +6,8 @@ import { ClipboardPen, Users } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { useInstitution } from '@/contexts/InstitutionContext';
 import { useStudentsPaged } from '@/hooks/useInstitutionResource';
-import { READ_ONLY_CONTROL_HINT } from '@/lib/institutionMessages';
+import { useStructureNames } from '@/hooks/useStructureNames';
+import { claimStatusLabel, READ_ONLY_CONTROL_HINT } from '@/lib/institutionMessages';
 import type { Student } from '@/types/institution';
 import { DataTable, OptionalCell, StackedCell } from './DataTable';
 import { EmptyState } from './EmptyState';
@@ -14,6 +15,7 @@ import { ErrorNotice } from './ErrorNotice';
 import { PageHeader } from './Typography';
 import { LoadingAnnouncement, TableSkeleton } from './Skeletons';
 import { StudentStatusPill } from './StatusPill';
+import { LastActivityCell, ReadinessCell, useRosterIndex } from './StaffReadiness';
 import { WriteGuard } from './WriteGuard';
 
 /**
@@ -28,10 +30,15 @@ import { WriteGuard } from './WriteGuard';
  * `GET /students` already returns only their assigned students (the server
  * resolves the assignment set per request), so there is no client-side filter
  * to get wrong.
+ *
+ * READINESS AND LAST ACTIVITY come from ONE GET /reports/roster, scoped the
+ * same way (their assigned students only), joined by id -- not a request per
+ * row. The score is the owner-approved 25/25/20/20/10 readiness (2026-10-26).
  */
 const ROSTER_LIMIT = 200;
 
 export function FacultyOverview() {
+  const { sectionName } = useStructureNames();
   const { readOnlyReason } = useInstitution();
   // 200 is the route's maximum page. A faculty roster is tens of students, so
   // one page is the whole thing -- but `total` is read rather than assumed, so
@@ -41,6 +48,7 @@ export function FacultyOverview() {
   const rows = students.data?.items;
   const total = students.data?.total ?? 0;
   const truncated = total > (rows?.length ?? 0);
+  const { report: roster, index: rosterIndex } = useRosterIndex(true);
 
   const recordButton = (
     <Link href="/institution/progress" tabIndex={readOnlyReason ? -1 : undefined}>
@@ -71,6 +79,9 @@ export function FacultyOverview() {
 
       {students.error ? (
         <ErrorNotice error={students.error} onRetry={students.refetch} className="mb-4" />
+      ) : null}
+      {roster.error ? (
+        <ErrorNotice error={roster.error} onRetry={roster.refetch} className="mb-4" />
       ) : null}
 
       {truncated ? (
@@ -108,7 +119,7 @@ export function FacultyOverview() {
               key: 'section',
               header: 'Section',
               secondary: true,
-              render: (s) => <OptionalCell value={s.section_id} />,
+              render: (s) => <OptionalCell value={sectionName(s.section_id)} />,
             },
             {
               key: 'batch',
@@ -123,9 +134,45 @@ export function FacultyOverview() {
                 ),
             },
             {
+              key: 'readiness',
+              header: 'Readiness',
+              align: 'right',
+              width: 'w-[120px]',
+              render: (s) => (
+                <ReadinessCell row={rosterIndex.get(s.id)} loading={roster.isLoading} />
+              ),
+            },
+            {
+              key: 'last',
+              header: 'Last activity',
+              width: 'w-[130px]',
+              render: (s) => (
+                <LastActivityCell row={rosterIndex.get(s.id)} loading={roster.isLoading} />
+              ),
+            },
+            {
+              // "Who has not signed up yet" is the question a faculty member is
+              // asked to chase. Enrolled (the next column) does not answer it.
+              key: 'signup',
+              header: 'Sign-up',
+              width: 'w-[150px]',
+              render: (s) => (
+                <span
+                  className={
+                    s.claim_status === 'claimed'
+                      ? 'text-[12px] text-[#166534]'
+                      : 'text-[12px] text-[#92400e]'
+                  }
+                >
+                  {claimStatusLabel(s.claim_status)}
+                </span>
+              ),
+            },
+            {
               key: 'status',
               header: 'Status',
               width: 'w-[130px]',
+              secondary: true,
               render: (s) => <StudentStatusPill status={s.status} />,
             },
             {

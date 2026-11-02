@@ -4,6 +4,7 @@
  * 1:1 with careerbot-api's `/api/v1/institution/*` routes:
  *
  *   GET  /institution/memberships                  listMemberships
+ *   GET  /institution/feature-access               getMyFeatureAccess
  *   POST /institution/session                      createInstitutionSession
  *   POST /institution/departments                  createDepartment
  *   GET  /institution/departments                  listDepartments
@@ -18,6 +19,8 @@
  *   POST /institution/faculty-assignments          assignStudentsToFaculty
  *   POST /institution/progress                     recordProgress
  *   GET  /institution/students/{id}/progress       listStudentProgress
+ *   GET  /institution/renewal                      getRenewal
+ *   PUT  /institution/renewal                      submitRenewal
  *
  * TOKEN RULE (the thing that is easy to get wrong): every route except
  * `listMemberships` and `createInstitutionSession` runs on the INSTITUTION
@@ -33,8 +36,8 @@
 import axios from 'axios';
 import { httpClient } from '@/lib/http';
 import { institutionAuthHeader } from '@/lib/institutionSession';
-import type { InstitutionErrorReason } from '@/lib/institutionMessages';
-import { ERROR_MESSAGES } from '@/lib/institutionMessages';
+import type { InstitutionErrorReason, ReadOnlyReason } from '@/lib/institutionMessages';
+import { ERROR_MESSAGES, isReadOnlyReason } from '@/lib/institutionMessages';
 import type {
   Batch,
   BulkImportResponse,
@@ -47,6 +50,13 @@ import type {
   CreateProgressRequest,
   CreateSectionRequest,
   CreateStudentRequest,
+  UpdateStudentRequest,
+  StudentStatus,
+  StudentStatusResult,
+  FacultyRoster,
+  RemoveAssignmentsResult,
+  MoveAssignmentsRequest,
+  MoveAssignmentsResult,
   Department,
   FacultyAssignmentResult,
   InstitutionMembership,
@@ -57,8 +67,11 @@ import type {
   Readiness,
   Standing,
   Leaderboard,
+  LeaderboardConsent,
   CohortComparison,
+  SeatOverview,
   RosterReport,
+  FacultyReport,
   MyPeople,
   StudentTask,
   StudentTaskList,
@@ -71,6 +84,9 @@ import type {
   InstitutionContext,
   IssuedInvite,
   ClaimResult,
+  RenewalOverview,
+  SubmitRenewalRequest,
+  SubmitRenewalResult,
 } from '@/types/institution';
 
 const BASE = '/institution';
@@ -120,7 +136,7 @@ export class InstitutionApiError extends Error {
 
   /** True when the college is readable but not writable. */
   get isReadOnlyState(): boolean {
-    return this.reason === 'COLLEGE_PAUSED' || this.reason === 'SUBSCRIPTION_EXPIRED';
+    return isReadOnlyReason(this.reason);
   }
 }
 
@@ -133,7 +149,7 @@ export class InstitutionApiError extends Error {
  * refusal in one corner disables write affordances everywhere instead of each
  * screen rediscovering it. See the report note on the missing status route.
  */
-type ReadOnlyListener = (reason: 'COLLEGE_PAUSED' | 'SUBSCRIPTION_EXPIRED') => void;
+type ReadOnlyListener = (reason: ReadOnlyReason) => void;
 const readOnlyListeners = new Set<ReadOnlyListener>();
 
 export function onInstitutionReadOnly(listener: ReadOnlyListener): () => void {
@@ -163,7 +179,23 @@ export function onInstitutionSessionStale(listener: StaleSessionListener): () =>
   };
 }
 
-function publishStaleSession(error: InstitutionApiError, status?: number): void {
+/** True when the failed request was sent with the COLLEGE token. The consumer
+ *  calls (memberships, session exchange) authenticate with the cookie and carry
+ *  no Authorization header, so a 401 on those is a different problem. */
+function carriedCollegeToken(err: unknown): boolean {
+  if (!axios.isAxiosError(err)) return false;
+  const headers = err.config?.headers as
+    | { Authorization?: unknown; get?: (name: string) => unknown }
+    | undefined;
+  const value = headers?.Authorization ?? headers?.get?.('Authorization');
+  return typeof value === 'string' && value.length > 0;
+}
+
+function publishStaleSession(
+  error: InstitutionApiError,
+  status?: number,
+  sentCollegeToken = false,
+): void {
   // The backend answers 403 with FORBIDDEN for a membership it cannot resolve
   // -- deliberately indistinguishable from "not yours", so the response does
   // not disclose whether the membership exists. The MESSAGE is what
@@ -174,7 +206,15 @@ function publishStaleSession(error: InstitutionApiError, status?: number): void 
     /no active institution membership|membership not found|not usable|malformed/i.test(
       error.message ?? '',
     );
-  if (!looksStale) return;
+  // AN EXPIRED OR REJECTED COLLEGE TOKEN. The college token is not refreshed
+  // like the login token, so once it lapses every college call answers 401 --
+  // with a message ("Invalid authentication token" and similar) that none of the
+  // phrases above match. That left the stored session in place, every panel at
+  // zero, and nothing recovering until the tab was closed. A 401 on a request
+  // that carried the COLLEGE token is the token itself being refused, so it is
+  // stale by definition and is dropped so the user can pick the college again.
+  const tokenRefused = status === 401 && sentCollegeToken;
+  if (!looksStale && !tokenRefused) return;
   staleSessionListeners.forEach((listener) => listener());
 }
 
@@ -182,7 +222,7 @@ function publishReadOnly(error: InstitutionApiError): void {
   const reason = error.reason;
   // Capture into a local first: narrowing on a property is discarded inside the
   // forEach closure, so `error.reason` would widen back to the full union.
-  if (reason !== 'COLLEGE_PAUSED' && reason !== 'SUBSCRIPTION_EXPIRED') return;
+  if (!isReadOnlyReason(reason)) return;
   readOnlyListeners.forEach((listener) => listener(reason));
 }
 
@@ -200,15 +240,14 @@ interface ErrorEnvelope {
   detail?: string | Array<{ loc?: Array<string | number>; msg?: string }>;
 }
 
-const KNOWN_REASONS: readonly InstitutionErrorReason[] = [
-  'FORBIDDEN',
-  'COLLEGE_PAUSED',
-  'SUBSCRIPTION_EXPIRED',
-  'FEATURE_NOT_ENTITLED',
-  'INVALID_REQUEST',
-  'NOT_FOUND',
-  'INVALID_TOKEN',
-];
+/**
+ * Every reason the server may name. Derived from the copy table so a reason
+ * added there is recognised here too (and one added here cannot lack copy);
+ * the two transport classifications are the client's own, never the server's.
+ */
+const KNOWN_REASONS: readonly InstitutionErrorReason[] = (
+  Object.keys(ERROR_MESSAGES) as InstitutionErrorReason[]
+).filter((r) => r !== 'NETWORK' && r !== 'UNKNOWN');
 
 function reasonFromDetails(details: Record<string, unknown> | undefined): InstitutionErrorReason | null {
   const raw = details?.reason;
@@ -223,6 +262,7 @@ function reasonFromStatus(status: number | undefined): InstitutionErrorReason {
   if (status === 401) return 'INVALID_TOKEN';
   if (status === 403) return 'FORBIDDEN';
   if (status === 404) return 'NOT_FOUND';
+  if (status === 409) return 'CONFLICT';
   return 'UNKNOWN';
 }
 
@@ -314,8 +354,22 @@ function mapError(err: unknown): InstitutionApiError {
 function fail(err: unknown): never {
   const mapped = mapError(err);
   publishReadOnly(mapped);
-  publishStaleSession(mapped, axios.isAxiosError(err) ? err.response?.status : undefined);
+  publishStaleSession(
+    mapped,
+    axios.isAxiosError(err) ? err.response?.status : undefined,
+    carriedCollegeToken(err),
+  );
   throw mapped;
+}
+
+/** Map and rethrow WITHOUT publishing college state.
+ *
+ *  For calls that are not about the active college -- the invite claim names
+ *  a college the person is not in yet. A trial-ended refusal there is about
+ *  THAT college; publishing it would flip whatever college is currently open
+ *  into read-only mode. */
+function failWithoutPublishing(err: unknown): never {
+  throw mapError(err);
 }
 
 // ── request config ────────────────────────────────────────────
@@ -350,6 +404,27 @@ export async function listMemberships(): Promise<InstitutionMembership[]> {
       headers: SKIP_REDIRECT_HEADERS,
     });
     return Array.isArray(response.data) ? response.data : [];
+  } catch (err) {
+    return fail(err);
+  }
+}
+
+/**
+ * GET /institution/feature-access
+ *
+ * What the caller's college has switched off FOR THEM -- the same answer the
+ * engines use to refuse a start (careerbot-api feature_gate.py). Runs on the
+ * ordinary consumer session. `[]` for a jobseeker, for staff, and when the
+ * server could not tell (it allows in that case too).
+ */
+export async function getMyFeatureAccess(): Promise<string[]> {
+  try {
+    const response = await httpClient.get<{ disabled_features?: unknown }>(
+      `${BASE}/feature-access`,
+      { headers: SKIP_REDIRECT_HEADERS },
+    );
+    const list = response.data?.disabled_features;
+    return Array.isArray(list) ? list.filter((f): f is string => typeof f === 'string') : [];
   } catch (err) {
     return fail(err);
   }
@@ -589,6 +664,27 @@ export async function issueInvite(
   }
 }
 
+/**
+ * Email the code the issuing screen is still showing, WITHOUT reissuing it.
+ * The server keeps only the code's digest, so it needs the code back; it
+ * emails it only when it matches the student's live invite, and only to the
+ * email on record. Reissuing instead would revoke a code already handed out.
+ */
+export async function emailCurrentInvite(
+  studentId: string, code: string,
+): Promise<{ emailed: boolean; email_error: string | null }> {
+  try {
+    const response = await httpClient.post<{ emailed: boolean; email_error: string | null }>(
+      `${BASE}/students/${encodeURIComponent(studentId)}/invite/email`,
+      { code },
+      withInstitutionAuth(),
+    );
+    return response.data;
+  } catch (err) {
+    return fail(err);
+  }
+}
+
 /** Cancel every live code for a student without issuing a new one. */
 export async function revokeInvites(studentId: string): Promise<number> {
   try {
@@ -614,7 +710,8 @@ export async function claimWithInviteCode(code: string): Promise<ClaimResult> {
       `${BASE}/claim`, { code }, { headers: SKIP_REDIRECT_HEADERS });
     return response.data;
   } catch (err) {
-    return fail(err);
+    // Refusals here are about the college being joined, not the open one.
+    return failWithoutPublishing(err);
   }
 }
 
@@ -640,6 +737,47 @@ export async function getStudent(studentId: string): Promise<Student> {
   try {
     const response = await httpClient.get<Student>(
       `${BASE}/students/${encodeURIComponent(studentId)}`,
+      withInstitutionAuth(),
+    );
+    return response.data;
+  } catch (err) {
+    return fail(err);
+  }
+}
+
+/**
+ * Correct a student's details (CPO only). Send only the fields that change;
+ * null clears college_email, section_id or batch_year. A 409 means the
+ * admission number or email is already on the roster, or someone else changed
+ * this student a moment ago.
+ */
+export async function updateStudent(
+  studentId: string, changes: UpdateStudentRequest,
+): Promise<Student> {
+  try {
+    const response = await httpClient.patch<Student>(
+      `${BASE}/students/${encodeURIComponent(studentId)}`,
+      changes,
+      withInstitutionAuth(),
+    );
+    return response.data;
+  } catch (err) {
+    return fail(err);
+  }
+}
+
+/**
+ * Mark a student enrolled, graduated, withdrawn or suspended (CPO only).
+ * Anything but enrolled cancels unused codes and switches off their college
+ * access; enrolled switches it back on.
+ */
+export async function setStudentStatus(
+  studentId: string, status: StudentStatus,
+): Promise<StudentStatusResult> {
+  try {
+    const response = await httpClient.put<StudentStatusResult>(
+      `${BASE}/students/${encodeURIComponent(studentId)}/status`,
+      { status },
       withInstitutionAuth(),
     );
     return response.data;
@@ -714,6 +852,53 @@ export async function assignStudentsToFaculty(
   }
 }
 
+/** The student ids on one faculty member's roster (CPO, HOD). */
+export async function listFacultyAssignments(
+  facultyMembershipId: string,
+): Promise<FacultyRoster> {
+  try {
+    const response = await httpClient.get<FacultyRoster>(
+      `${BASE}/faculty-assignments`,
+      { ...withInstitutionAuth(), params: { faculty_membership_id: facultyMembershipId } },
+    );
+    return response.data;
+  } catch (err) {
+    return fail(err);
+  }
+}
+
+/** Take students off a faculty member's roster. Students not on it are skipped. */
+export async function removeStudentsFromFaculty(
+  body: CreateFacultyAssignmentRequest,
+): Promise<RemoveAssignmentsResult> {
+  try {
+    const response = await httpClient.post<RemoveAssignmentsResult>(
+      `${BASE}/faculty-assignments/remove`,
+      body,
+      withInstitutionAuth(),
+    );
+    return response.data;
+  } catch (err) {
+    return fail(err);
+  }
+}
+
+/** Hand students to another faculty member (assigns first, then removes). */
+export async function moveStudentsBetweenFaculty(
+  body: MoveAssignmentsRequest,
+): Promise<MoveAssignmentsResult> {
+  try {
+    const response = await httpClient.post<MoveAssignmentsResult>(
+      `${BASE}/faculty-assignments/move`,
+      body,
+      withInstitutionAuth(),
+    );
+    return response.data;
+  } catch (err) {
+    return fail(err);
+  }
+}
+
 // ── progress ──────────────────────────────────────────────────
 /**
  * POST /institution/progress — FACULTY ONLY.
@@ -772,7 +957,7 @@ export async function getMyStanding(): Promise<Standing> {
 
 /** The top of the caller's cohort.
  *
- *  Students who opted out are ABSENT -- not anonymised, not placeholders --
+ *  Students who have not opted in are ABSENT -- not anonymised, not placeholders --
  *  and the response carries no cohort size, because "ten in the year, nine
  *  names" identifies the tenth. Entries carry no rank for the same reason: a
  *  gap in the numbering would say somebody is missing and bracket their score
@@ -781,6 +966,25 @@ export async function getLeaderboard(limit = 10): Promise<Leaderboard> {
   try {
     const response = await httpClient.get<Leaderboard>(
       `${BASE}/leaderboard?limit=${encodeURIComponent(String(limit))}`,
+      withInstitutionAuth());
+    return response.data;
+  } catch (err) {
+    return fail(err);
+  }
+}
+
+/** Turn the caller's OWN name on the leaderboard on or off. STUDENTS ONLY.
+ *
+ *  OPT-IN: nobody is named until they turn this on. There is no student id in
+ *  the request -- the server resolves the caller's own row -- so this cannot
+ *  be pointed at anybody else. Withdrawing is never refused; turning it on is
+ *  refused while the college is paused, like any other write. */
+export async function setMyLeaderboardConsent(
+  optIn: boolean,
+): Promise<LeaderboardConsent> {
+  try {
+    const response = await httpClient.put<LeaderboardConsent>(
+      `${BASE}/students/me/leaderboard`, { opt_in: optIn },
       withInstitutionAuth());
     return response.data;
   } catch (err) {
@@ -803,12 +1007,38 @@ export async function getCohortComparison(): Promise<CohortComparison> {
   }
 }
 
+/** The college's seats -- bought, used, free -- and how many students are
+ *  invited or signed up. Placement officer only; still readable while the
+ *  college is read-only. */
+export async function getSeatOverview(): Promise<SeatOverview> {
+  try {
+    const response = await httpClient.get<SeatOverview>(
+      `${BASE}/seats`, withInstitutionAuth());
+    return response.data;
+  } catch (err) {
+    return fail(err);
+  }
+}
+
 /** Every student the caller can see, with their readiness. Same scope as the
  *  roster: faster than opening each student in turn, not wider. */
 export async function getRosterReport(): Promise<RosterReport> {
   try {
     const response = await httpClient.get<RosterReport>(
       `${BASE}/reports/roster`, withInstitutionAuth());
+    return response.data;
+  } catch (err) {
+    return fail(err);
+  }
+}
+
+/** Each faculty member's assigned-student count and the average readiness of
+ *  those students. CPO and HOD only, scoped like the roster: one request for
+ *  the whole staff list, never one per faculty member. */
+export async function getFacultyReport(): Promise<FacultyReport> {
+  try {
+    const response = await httpClient.get<FacultyReport>(
+      `${BASE}/reports/faculty`, withInstitutionAuth());
     return response.data;
   } catch (err) {
     return fail(err);
@@ -928,6 +1158,53 @@ export async function listStudentProgress(studentId: string): Promise<ProgressRe
   }
 }
 
+// ── seat renewal (CPO) ───────────────────────────────────────
+/**
+ * GET /institution/renewal
+ *
+ * The renewal page: whether renewal is open, the enrolled students with the
+ * suggested ticks, the price, the payment details and the current request.
+ * ALLOWED ON A READ-ONLY COLLEGE: renewing is how a lapsed college gets out
+ * of read-only, so the server skips its writable gate for this route and the
+ * screen must not put it behind the read-only guard either.
+ */
+export async function getRenewal(): Promise<RenewalOverview> {
+  try {
+    const response = await httpClient.get<RenewalOverview>(
+      `${BASE}/renewal`,
+      withInstitutionAuth(),
+    );
+    return response.data;
+  } catch (err) {
+    return fail(err);
+  }
+}
+
+/**
+ * PUT /institution/renewal
+ *
+ * Submit or resubmit (replaces the request until CareerBOT confirms the
+ * payment). `expected_version` is the version the screen loaded, 0 for the
+ * first submit; a mismatch is RENEWAL_VERSION_CONFLICT and the screen reloads.
+ * Only these three fields: the server forbids extras.
+ */
+export async function submitRenewal(body: SubmitRenewalRequest): Promise<SubmitRenewalResult> {
+  try {
+    const response = await httpClient.put<SubmitRenewalResult>(
+      `${BASE}/renewal`,
+      {
+        leavers: body.leavers.map((l) => ({ student_id: l.student_id, status: l.status })),
+        extra_seats: body.extra_seats,
+        expected_version: body.expected_version,
+      },
+      withInstitutionAuth(),
+    );
+    return response.data;
+  } catch (err) {
+    return fail(err);
+  }
+}
+
 const institutionApi = {
   listMemberships,
   createInstitutionSession,
@@ -950,6 +1227,8 @@ const institutionApi = {
   assignStudentsToFaculty,
   recordProgress,
   listStudentProgress,
+  getRenewal,
+  submitRenewal,
 };
 
 export default institutionApi;

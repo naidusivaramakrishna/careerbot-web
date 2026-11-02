@@ -11,6 +11,7 @@ import { createMember, createStudent, InstitutionApiError,
 import { useInstitution } from '@/contexts/InstitutionContext';
 import { useBatches, useDepartments, useSections } from '@/hooks/useInstitutionResource';
 import { READ_ONLY_CONTROL_HINT, ROLE_LABELS } from '@/lib/institutionMessages';
+import { batchYearHint } from '@/lib/batchYearHint';
 import { onboardableRoles } from '@/lib/institutionPermissions';
 import type { OnboardableRole } from '@/types/institution';
 import { ErrorNotice, FormError } from '../_components/ErrorNotice';
@@ -38,13 +39,49 @@ import { CARD } from '../_components/tokens';
  * chain, so the UI never offers a choice that ends in a 403.
  */
 function AddPeople() {
-  const { readOnlyReason, role, canWrite, activeMembership } = useInstitution();
+  const { readOnlyReason, role, canWrite, allows, activeMembership } = useInstitution();
   const departments = useDepartments();
   const batches = useBatches();
   const [activeTab, setActiveTab] = useState('access');
 
   if (!role) return null;
   const allowedRoles = onboardableRoles(role);
+  // Student records are the CPO's alone (T8); the HOD sees only the staff tab.
+  const canAddStudents = allows('onboard_student');
+  const readOnlyHint = readOnlyReason ? READ_ONLY_CONTROL_HINT[readOnlyReason] : null;
+  const accessTab = {
+    label: 'access',
+    text: 'Give access',
+    icon: <UserPlus className="h-4 w-4" aria-hidden />,
+    content: (
+      <MemberForm
+        allowedRoles={allowedRoles}
+        departments={departments.data ?? []}
+        defaultDepartmentId={activeMembership?.department_id ?? ''}
+        writable={canWrite('add_people')}
+        readOnlyHint={readOnlyHint}
+        canAddStudents={canAddStudents}
+      />
+    ),
+  };
+  const studentTab = {
+    label: 'student',
+    text: 'Create a student record',
+    icon: <GraduationCap className="h-4 w-4" aria-hidden />,
+    content: (
+      <StudentForm
+        departments={departments.data ?? []}
+        batchYears={(batches.data ?? []).map((b) => b.academic_year)}
+        defaultDepartmentId={activeMembership?.department_id ?? ''}
+        writable={canWrite('onboard_student')}
+        readOnlyHint={readOnlyHint}
+      />
+    ),
+  };
+  const tabs = [
+    ...(allowedRoles.length > 0 ? [accessTab] : []),
+    ...(canAddStudents ? [studentTab] : []),
+  ];
 
   return (
     <>
@@ -58,38 +95,9 @@ function AddPeople() {
       ) : null}
 
       <Tabs
-        active={activeTab}
+        active={tabs.some((t) => t.label === activeTab) ? activeTab : (tabs[0]?.label ?? '')}
         onChange={setActiveTab}
-        tabs={[
-          {
-            label: 'access',
-            text: 'Give access',
-            icon: <UserPlus className="h-4 w-4" aria-hidden />,
-            content: (
-              <MemberForm
-                allowedRoles={allowedRoles}
-                departments={departments.data ?? []}
-                defaultDepartmentId={activeMembership?.department_id ?? ''}
-                writable={canWrite('onboard_student')}
-                readOnlyHint={readOnlyReason ? READ_ONLY_CONTROL_HINT[readOnlyReason] : null}
-              />
-            ),
-          },
-          {
-            label: 'student',
-            text: 'Create a student record',
-            icon: <GraduationCap className="h-4 w-4" aria-hidden />,
-            content: (
-              <StudentForm
-                departments={departments.data ?? []}
-                batchYears={(batches.data ?? []).map((b) => b.academic_year)}
-                defaultDepartmentId={activeMembership?.department_id ?? ''}
-                writable={canWrite('onboard_student')}
-                readOnlyHint={readOnlyReason ? READ_ONLY_CONTROL_HINT[readOnlyReason] : null}
-              />
-            ),
-          },
-        ]}
+        tabs={tabs}
       />
     </>
   );
@@ -136,12 +144,15 @@ function MemberForm({
   defaultDepartmentId,
   writable,
   readOnlyHint,
+  canAddStudents,
 }: {
   allowedRoles: OnboardableRole[];
   departments: { id: string; name: string }[];
   defaultDepartmentId: string;
   writable: boolean;
   readOnlyHint: string | null;
+  /** Whether the student tab is there to point at (T8: CPO only). */
+  canAddStudents: boolean;
 }) {
   const [accountId, setAccountId] = useState('');
   const [email, setEmail] = useState('');
@@ -181,7 +192,7 @@ function MemberForm({
     }
   };
   const [displayName, setDisplayName] = useState('');
-  const [memberRole, setMemberRole] = useState<OnboardableRole>(allowedRoles[0] ?? 'student');
+  const [memberRole, setMemberRole] = useState<OnboardableRole>(allowedRoles[0] ?? 'faculty');
   const [departmentId, setDepartmentId] = useState(defaultDepartmentId);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<InstitutionApiError | null>(null);
@@ -235,7 +246,10 @@ function MemberForm({
       </MicroLabel>
       <Body className="mb-4">
         The person needs a CareerBOT account already. This links that account to your college with a
-        role. For a student, also create their student record on the next tab.
+        role.{' '}
+        {canAddStudents
+          ? 'To add a student, use the next tab: create their student record, then they join by entering an invite code.'
+          : 'Students are added by your placement officer; ask them to add anyone who is missing.'}
       </Body>
 
       <FormError error={error} />
@@ -448,8 +462,8 @@ function StudentForm({
         Create a student record
       </MicroLabel>
       <Body className="mb-4">
-        This is the record progress is recorded against. Give the student access on the previous tab
-        as well, so they can sign in and see it.
+        This is the record progress is recorded against. The student then signs in to CareerBOT and
+        joins the college by entering an invite code; there is nothing to grant on the other tab.
       </Body>
 
       <FormError error={error} />
@@ -517,11 +531,7 @@ function StudentForm({
           value={batchYear}
           disabled={!writable}
           error={fieldErrors.batch_year}
-          hint={
-            batchYears.length > 0
-              ? `Your batches: ${batchYears.slice(0, 3).join(', ')}`
-              : 'Optional — the intake year, e.g. 2026.'
-          }
+          hint={batchYearHint(batchYears)}
           onChange={(e) => setBatchYear(e.target.value)}
         />
       </div>
@@ -545,7 +555,7 @@ function StudentForm({
 
 export default function AddPeoplePage() {
   return (
-    <RoleGuard capability="onboard_student">
+    <RoleGuard capability="add_people">
       <AddPeople />
     </RoleGuard>
   );

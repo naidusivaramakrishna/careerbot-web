@@ -4,16 +4,16 @@ import React from 'react';
 import { Alert, AlertDescription } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
 import { InstitutionApiError } from '@/api/institutionApi';
-import { ERROR_MESSAGES } from '@/lib/institutionMessages';
+import { ERROR_MESSAGES, NO_SEATS_HINT } from '@/lib/institutionMessages';
 import type { InstitutionErrorReason } from '@/lib/institutionMessages';
 
 /**
  * Renders a failed request, branching on the canonical `reason` — never on the
  * backend's free text.
  *
- * The two subscription reasons are handled elsewhere (`PausedBanner`), because
- * they are a persistent state of the college rather than a failure of this
- * screen; if one reaches here it renders as calm information, not as a red
+ * The read-only reasons (paused, expired, trial ended) are handled elsewhere
+ * (`PausedBanner`), because they are a persistent state of the college rather
+ * than a failure of this screen; if one reaches here it renders as calm information, not as a red
  * error. `error_id` is surfaced only for the failures a user cannot act on, so
  * they have something to quote to support.
  */
@@ -33,11 +33,27 @@ import type { InstitutionErrorReason } from '@/lib/institutionMessages';
 const SERVER_MESSAGE_IS_USEFUL = new Set<InstitutionErrorReason>([
   'INVALID_REQUEST',
   'NOT_FOUND',
+  // A 409 names what collided ("this person already has an active hod role"),
+  // which is the whole message; the generic copy would throw it away.
+  'CONFLICT',
+  // Says which seat case it is (all in use / seat year ended / college being
+  // moved onto seats); each asks for a different next step.
+  'NO_SEATS_LEFT',
 ]);
 
-function displayMessage(error: InstitutionApiError): string {
+/** Capitalise the first letter and end with a full stop; the seat sentences
+ *  arrive as a lower-case clause with no closing punctuation. */
+function asSentence(text: string): string {
+  const trimmed = text.trim();
+  const capitalised = trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
+  return /[.!?]$/.test(capitalised) ? capitalised : `${capitalised}.`;
+}
+
+export function displayMessage(error: InstitutionApiError): string {
   if (SERVER_MESSAGE_IS_USEFUL.has(error.reason) && error.message) {
-    return error.message;
+    // The seat sentences start lower-case with no full stop (they read as one
+    // clause after a reason); the others are shown exactly as sent.
+    return error.reason === 'NO_SEATS_LEFT' ? asSentence(error.message) : error.message;
   }
   return ERROR_MESSAGES[error.reason] || error.message || 'Something went wrong.';
 }
@@ -52,7 +68,8 @@ export function ErrorNotice({
   className?: string;
 }) {
   const isSubscriptionState = error.isReadOnlyState;
-  const variant = isSubscriptionState
+  // No seats left is a state of the college to act on, not a failure.
+  const variant = isSubscriptionState || error.reason === 'NO_SEATS_LEFT'
     ? 'warning'
     : error.reason === 'FEATURE_NOT_ENTITLED'
       ? 'default'
@@ -72,8 +89,11 @@ export function ErrorNotice({
             Reference {error.errorId}
           </span>
         ) : null}
+        <NoSeatsHint error={error} />
         {retryable && onRetry ? (
-          <Button variant="outline" size="sm" className="mt-3" onClick={onRetry}>
+          // type="button": a notice inside a <form> (the assignments roster)
+          // must retry, not also submit the form and assign the ticked rows.
+          <Button type="button" variant="outline" size="sm" className="mt-3" onClick={onRetry}>
             Try again
           </Button>
         ) : null}
@@ -93,13 +113,23 @@ export function FormError({ error }: { error: InstitutionApiError | null }) {
 
   return (
     <Alert
-      variant={error.isReadOnlyState ? 'warning' : 'destructive'}
+      variant={error.isReadOnlyState || error.reason === 'NO_SEATS_LEFT' ? 'warning' : 'destructive'}
       className="mb-4"
       role="alert"
     >
       <AlertDescription className="text-[13px] font-medium">
         {displayMessage(error)}
+        <NoSeatsHint error={error} />
       </AlertDescription>
     </Alert>
+  );
+}
+
+function NoSeatsHint({ error }: { error: InstitutionApiError }) {
+  if (error.reason !== 'NO_SEATS_LEFT') return null;
+  return (
+    <span className="mt-1 block text-[12px] font-normal leading-4 opacity-80">
+      {NO_SEATS_HINT}
+    </span>
   );
 }

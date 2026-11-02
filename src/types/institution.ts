@@ -20,8 +20,10 @@
  */
 export type InstitutionRole = 'cpo' | 'hod' | 'faculty' | 'student';
 
-/** Roles that can be created through POST /members (cpo is provisioned by the platform). */
-export type OnboardableRole = Exclude<InstitutionRole, 'cpo'>;
+/** Roles that can be created through POST /members. The server accepts only hod and
+ *  faculty: cpo is provisioned by the platform, and a STUDENT membership exists only
+ *  once the student claims an invite code against a student record. */
+export type OnboardableRole = Exclude<InstitutionRole, 'cpo' | 'student'>;
 
 export const INSTITUTION_ROLES: readonly InstitutionRole[] = [
   'cpo',
@@ -131,6 +133,9 @@ export interface ListStudentsParams {
    *  them -- and at a thousand students that answer cannot come from counting
    *  one page in the browser. */
   without_section?: boolean;
+  /** One class group, so a whole section can be given to one faculty
+   *  member without ticking every row by hand. Not with without_section. */
+  section_id?: string;
 }
 
 /** What the caller may do here, answerable BEFORE they try. */
@@ -170,6 +175,10 @@ export type Standing =
       /** How many share this exact place, so a screen can say "joint 3rd"
        *  rather than implying a clean placing. */
       tied_with: number;
+      /** Rank in the same batch year across every department of the college
+       *  ("#12 in college"). Only present when the department rank above is;
+       *  the same privacy floor applies, so it can be unavailable on its own. */
+      college?: Standing;
     }
   | {
       available: false;
@@ -192,13 +201,20 @@ export interface LeaderboardEntry {
 /** The top of a cohort.
  *
  *  NO cohort_size AND NO RANKS. Both were removed after review: a size lets a
- *  reader who knows the year group subtract to find who opted out, and ranks
+ *  reader who knows the year group subtract to find who is not listed, and ranks
  *  leave a visible gap that says somebody is missing and brackets their score
  *  between the two names either side. Number the rows as displayed positions. */
 export type Leaderboard =
   | { available: true; entries: LeaderboardEntry[] }
   | { available: false; reason: string; min_cohort?: number;
       entries: LeaderboardEntry[] };
+
+/** The answer to PUT /students/me/leaderboard. `changed` is false when the
+ *  student repeated the choice they had already made. */
+export interface LeaderboardConsent {
+  opt_in: boolean;
+  changed: boolean;
+}
 
 /** One department's numbers. Never a student. */
 export type CohortComparisonGroup =
@@ -209,6 +225,35 @@ export type CohortComparisonGroup =
 export interface CohortComparison {
   groups: CohortComparisonGroup[];
 }
+
+/** Enrolled students, split by how far they got with signing up. The three
+ *  parts always add up to `total`. */
+export interface SeatStudentCounts {
+  total: number;
+  invited: number;
+  signed_up: number;
+  not_invited: number;
+}
+
+/** GET /institution/seats -- the placement officer's seat card (T14).
+ *
+ *  A college not on seats gets the student counts only. No price or amount
+ *  is ever sent: the officer sees seats, not the ledger. */
+export type SeatOverview =
+  | { on_seats: false; students: SeatStudentCounts }
+  | {
+      on_seats: true;
+      /** "YYYY-MM-DD", always a 30 June (IST calendar date), or null. */
+      seat_period_end: string | null;
+      period_ended: boolean;
+      seats_purchased: number;
+      seats_used: number;
+      /** 60 while the college's trial runs, otherwise 0. */
+      trial_seats: number;
+      /** Bought + trial seats - used, never below 0. */
+      seats_free: number;
+      students: SeatStudentCounts;
+    };
 
 /** One row of the placement officer's roster report. */
 export interface RosterReportRow {
@@ -224,11 +269,36 @@ export interface RosterReportRow {
   readiness: number;
   activities_scored: number;
   activities_total: number;
+  /** ISO time the newest in_progress/completed progress row was RECORDED, or
+   *  null when nothing has been. A recording time, never a login time.
+   *  Optional so an older server that does not send it reads as "unknown". */
+  last_activity_at?: string | null;
   [activityColumn: string]: unknown;
 }
 
 export interface RosterReport {
   items: RosterReportRow[];
+  total: number;
+}
+
+/** One faculty member on GET /reports/faculty (CPO and HOD only).
+ *
+ *  `avg_readiness` is over SCORED students only -- the same rule as
+ *  /reports/comparison -- so `scored` travels beside it, and it is null when
+ *  none of their students has a score. Counts only students the caller can
+ *  already read. */
+export interface FacultyReportRow {
+  membership_id: string;
+  account_id: string;
+  display_name: string | null;
+  department_id: string | null;
+  assigned: number;
+  scored: number;
+  avg_readiness: number | null;
+}
+
+export interface FacultyReport {
+  items: FacultyReportRow[];
   total: number;
 }
 
@@ -404,6 +474,17 @@ export interface Student {
   college_email: string | null;
   batch_year: number | null;
   section_id: string | null;
+  /** Readable names for department_id / section_id. Sent ONLY on a student's own
+   *  profile (GET /students/me), because a student cannot list departments or
+   *  sections. Staff screens resolve the ids against those lists instead. */
+  department_name?: string | null;
+  section_name?: string | null;
+  /** Whether this student's NAME is shown on the leaderboard. Sent only on a
+   *  student's own profile (GET /students/me), and it is the answer the board
+   *  acts on, not a raw stored field: OPT-IN, so a row from before consent
+   *  existed reads false. Changed only by the student, via
+   *  setMyLeaderboardConsent. */
+  leaderboard_opt_in?: boolean;
   status: StudentStatus;
   photo_url?: string | null;
   created_at?: string;
@@ -418,6 +499,49 @@ export interface Student {
    *  which told the faculty member their student did not exist and sent them
    *  into a retry the unique admission-number index refuses. */
   faculty_assignment_pending?: boolean;
+}
+
+/** PATCH /institution/students/{id}. Send only what changes; null clears the
+ *  optional fields. department_id is not editable here (a student's faculty
+ *  assignments belong to their department); the server refuses it. */
+export interface UpdateStudentRequest {
+  full_name?: string;
+  admission_number?: string;
+  college_email?: string | null;
+  section_id?: string | null;
+  batch_year?: number | null;
+}
+
+/** PUT /institution/students/{id}/status. */
+export interface StudentStatusResult extends Student {
+  /** Unused codes cancelled by this change (leaving cancels them). */
+  invites_revoked?: number;
+  /** College memberships switched off (leaving) or back on (re-enrolling). */
+  memberships_changed?: number;
+}
+
+/** GET /institution/faculty-assignments?faculty_membership_id= */
+export interface FacultyRoster {
+  faculty_membership_id: string;
+  student_ids: string[];
+  count: number;
+}
+
+/** POST /institution/faculty-assignments/remove */
+export interface RemoveAssignmentsResult {
+  removed: number;
+}
+
+/** POST /institution/faculty-assignments/move */
+export interface MoveAssignmentsRequest {
+  from_membership_id: string;
+  to_membership_id: string;
+  student_ids: string[];
+}
+
+export interface MoveAssignmentsResult {
+  assigned: number;
+  removed: number;
 }
 
 export interface CreateStudentRequest {
@@ -477,10 +601,16 @@ export interface CreateFacultyAssignmentRequest {
   student_ids: string[];
 }
 
-export interface FacultyAssignmentResult {
+/** One row per assignment the request CREATED. Students who were already on the
+ *  faculty member's roster are skipped and are NOT in the list, so
+ *  `requested - result.length` is how many were already assigned. */
+export type FacultyAssignmentResult = Array<{
+  id: string;
+  student_id: string;
   faculty_account_id: string;
-  student_ids: string[];
-}
+  department_id: string;
+  active: boolean;
+}>;
 
 // ── progress ──────────────────────────────────────────────────
 /** Closed list — the route rejects anything else. */
@@ -531,4 +661,112 @@ export interface ProgressRecord {
   activity_ref: string | null;
   created_at?: string;
   updated_at?: string;
+}
+
+// ── seat renewal (S3-C3b) ─────────────────────────────────────
+/** What an unticked student becomes once the renewal is applied. "Left" on
+ *  screen; `withdrawn` on the wire, the same status the roster uses. */
+export type RenewalLeaverStatus = 'graduated' | 'withdrawn';
+
+/** Why renewal is not offered at all. `null` when it is available. */
+export type RenewalUnavailableReason = 'NOT_ON_SEATS' | 'PERIOD_UNREADABLE';
+
+/** submitted -> confirmed -> statuses_applied -> applied. `superseded` is
+ *  TERMINAL: another payment already opened the seat year, so this request
+ *  is closed and cannot be resubmitted. */
+export type RenewalRequestStatus =
+  | 'submitted'
+  | 'confirmed'
+  | 'statuses_applied'
+  | 'applied'
+  | 'superseded';
+
+/** Why a request was superseded (the only value today). */
+export type RenewalSupersededReason = 'year_opened_by_other_payment';
+
+export interface RenewalLeaver {
+  student_id: string;
+  status: RenewalLeaverStatus;
+}
+
+/** One enrolled student on the renewal list. Sent only while the window is open. */
+export interface RenewalStudent {
+  id: string;
+  full_name: string;
+  admission_number: string | null;
+  department_id: string | null;
+  department_name: string | null;
+  batch_year: number | null;
+  /** `leaving` = their batch passes out this year: shown unticked. */
+  suggested: 'continue' | 'leaving';
+  suggested_status: 'graduated' | null;
+  note: 'batch_year_missing' | 'batch_year_past' | null;
+}
+
+/** Bank and UPI details for paying. `configured: false` = not filled in yet. */
+export interface RenewalPaymentDetails {
+  account_name: string | null;
+  account_number: string | null;
+  ifsc: string | null;
+  bank_branch: string | null;
+  upi_id: string | null;
+  configured: boolean;
+}
+
+/** The college's renewal request as the CPO sees it (and the base of the
+ *  admin's fuller copy). Amounts are paise, excluding GST. */
+export interface RenewalRequestView {
+  id: string;
+  for_period_end: string;
+  status: RenewalRequestStatus;
+  version: number;
+  leavers: RenewalLeaver[];
+  extra_seats: number;
+  continuing_count: number;
+  seats_total: number;
+  /** Snapshot at submit (the price paid, once confirmed). Always set. */
+  price_per_seat_paise: number;
+  amount_paise: number;
+  gst_percent: number;
+  submitted_at: string | null;
+  confirmed_at: string | null;
+  continuing_at_confirm: number | null;
+  applied_at: string | null;
+  new_period_end: string | null;
+  seats_shortfall: number | null;
+  /** Always sent; non-null only when status is `superseded`. */
+  superseded_reason: RenewalSupersededReason | null;
+}
+
+/** GET /institution/renewal (CPO only; works on a read-only college). */
+export interface RenewalOverview {
+  institution_id: string;
+  available: boolean;
+  reason: RenewalUnavailableReason | null;
+  window_open: boolean;
+  for_period_end: string | null;
+  opens_on: string | null;
+  period_ended: boolean;
+  new_period_end: string | null;
+  skipped_years: number;
+  /** null until CareerBOT sets the college's price. */
+  price_per_seat_paise: number | null;
+  /** RENEWAL_GST_PERCENT, read now (18 when unset). */
+  gst_percent: number;
+  payment: RenewalPaymentDetails;
+  students: RenewalStudent[];
+  students_total: number;
+  students_truncated: boolean;
+  request: RenewalRequestView | null;
+}
+
+/** PUT /institution/renewal. `expected_version` is 0 for the first submit. */
+export interface SubmitRenewalRequest {
+  leavers: RenewalLeaver[];
+  extra_seats: number;
+  expected_version: number;
+}
+
+export interface SubmitRenewalResult extends RenewalRequestView {
+  changed: boolean;
 }

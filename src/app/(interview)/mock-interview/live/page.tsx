@@ -230,6 +230,19 @@ function PreflightScreen({ onContinue, onBack }: { onContinue: () => void; onBac
   const [micLevel, setMicLevel] = useState(0);
   const [cameraStream, setCameraStream] = useState<MediaStream | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  // "Back to step 2" can unmount this screen while a camera request is
+  // still pending; a stream that arrives after that must be stopped.
+  const mountedRef = useRef(true);
+  // A stream held while the device list loads is not in cameraStream yet; leaving stops it too.
+  const pendingCameraRef = useRef<MediaStream | null>(null);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      pendingCameraRef.current?.getTracks().forEach((track) => track.stop());
+      pendingCameraRef.current = null;
+    };
+  }, []);
 
   const refreshDevices = async () => {
     if (!navigator.mediaDevices?.enumerateDevices) return;
@@ -299,7 +312,22 @@ function PreflightScreen({ onContinue, onBack }: { onContinue: () => void; onBac
         video: selectedCam ? { deviceId: { exact: selectedCam } } : true,
         audio: false,
       });
-      await refreshDevices();
+      const stopStream = () => stream.getTracks().forEach((track) => track.stop());
+      if (!mountedRef.current) {
+        stopStream();
+        return;
+      }
+      // Leaving while the device list loads stops it from the unmount cleanup.
+      pendingCameraRef.current = stream;
+      try {
+        await refreshDevices();
+      } catch (err) {
+        stopStream();
+        throw err;
+      } finally {
+        if (pendingCameraRef.current === stream) pendingCameraRef.current = null;
+      }
+      if (!mountedRef.current) return;
       setCameraStream(stream);
       setCamState("ok");
     } catch (err) {

@@ -15,12 +15,12 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/api/resumeApi", () => ({ getAllResumesUnified: vi.fn(), getAllResumes: vi.fn() }));
 vi.mock("@/api/enhancerApi", () => ({ getEnhancementHistory: vi.fn() }));
 vi.mock("@/contexts/DashboardContext", () => ({ useDashboard: () => ({ data: null }) }));
-vi.mock("@/hooks/useCollegeMembership", () => ({ useHasCollegeMembership: () => false }));
+vi.mock("@/hooks/useCollegeMembership", () => ({ useHasCollegeMembership: () => false, useStudentCollege: () => null }));
 
 import Sidebar from "@/components/layout/Sidebar";
 
 const notesButton = () => screen.getByText("Interview Notes").closest("button") as HTMLButtonElement;
-const isActive = (button: HTMLButtonElement) => button.getAttribute("style")?.includes("rgb(37, 87, 167)") ?? false;
+const isActive = (button: HTMLButtonElement) => button.getAttribute("style")?.includes("rgb(234, 241, 251)") ?? false;
 
 describe("Sidebar and the /prep notes routes", { timeout: 20_000 }, () => {
   beforeEach(() => nav.push.mockClear());
