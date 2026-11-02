@@ -3,8 +3,10 @@
 // REPORT-ONLY. This file is NOT part of eslint.config.mjs, so `npm run lint`,
 // the CI ESLint gate and `next build` never load it. It is used only by
 // `npm run lint:boundaries` (scripts/boundaries/report.mjs), which prints a
-// violation report and always exits 0. Owner decision 2026-11-02: a module's
-// rules become BLOCKING once that module has finished its move (roadmap Part 4 R1).
+// violation report and exits 0 (unless --fail-on-finished, see below). Owner
+// decision 2026-11-02: a module's rules become BLOCKING once that module has finished its move (roadmap Part 4 R1):
+// CI runs the report with --fail-on-finished, which fails only on findings in
+// the modules listed in scripts/boundaries/finished-modules.json (AB#2981).
 //
 // Zones mirror the target tree (roadmap Part 1.2 + Part 5 "WEB PATH RULE"):
 //   src/modules/foundation/<module>          -> packages/foundation/

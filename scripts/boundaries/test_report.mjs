@@ -1,15 +1,16 @@
-// Tests for the module boundary report (AB#2914). Run: npm run test:boundaries
+// Tests for the module boundary report (AB#2914) and its finished-module gate
+// (--fail-on-finished, AB#2981). Run: npm run test:boundaries
 // (node --test). Builds a small fixture tree in a temp folder that breaks every
 // wall once, plus imports that must stay allowed, and lints it with the real
 // eslint.boundaries.config.mjs.
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { after, before, test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { buildReport, locate, parseArgs } from "./report.mjs";
+import { DEFAULT_FINISHED_FILE, buildReport, gate, locate, parseArgs, readFinished, run } from "./report.mjs";
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const config = path.join(repo, "eslint.boundaries.config.mjs");
@@ -53,6 +54,18 @@ const FILES = {
   "src/lib/zznotbridge.ts": "export { internal } from '@/modules/foundation/utilsx/internal';\n",
   // parse error
   "src/lib/broken.ts": "export const = ;\n",
+  // a bridge marker INSIDE a module (W5): counted as a bridge in the report, but it still
+  // blocks when the module is finished - real bridges live at old legacy paths
+  "src/modules/foundation/utilsx/zzbridge2.ts": "// @refactor-bridge (fixture)\nexport { legacy } from '@/lib/legacy';\n",
+  // a clean module (no findings) for the gate's PASS case
+  "src/modules/foundation/cleanx/index.ts": "export const ok = 1;\n",
+  // finished-module lists for the CLI gate tests
+  "lists/utilsx.json": JSON.stringify({ finished: ["src/modules/foundation/utilsx"] }),
+  "lists/cleanx.json": JSON.stringify({ finished: ["src/modules/foundation/cleanx"] }),
+  "lists/missing-module.json": JSON.stringify({ finished: ["src/modules/foundation/nosuchmod"] }),
+  "lists/bad-shape.json": JSON.stringify({ modules: ["src/modules/foundation/cleanx"] }),
+  "lists/not-json.json": "{ finished: [",
+  [DEFAULT_FINISHED_FILE]: JSON.stringify({ finished: ["src/modules/foundation/cleanx"] }),
 };
 
 let dir;
@@ -81,9 +94,12 @@ const at = (file) => rep.findings.filter((f) => f.file === file).map((f) => `${f
 
 test("every fixture file is linted", () => {
   assert.equal(rep.filesLinted, Object.keys(FILES).filter((f) => f.startsWith("src/")).length);
+  assert.equal(rep.lintedFiles.length, rep.filesLinted);
 });
 
-test("W1 + W5 in foundation; same-module imports are free", () => {
+test("W1 + W5 in foundation; same-module imports are free; a bridge inside a module is marked", () => {
+  assert.deepEqual(at("src/modules/foundation/utilsx/zzbridge2.ts"), ["2:W5"]);
+  assert.equal(rep.findings.find((f) => f.file === "src/modules/foundation/utilsx/zzbridge2.ts").bridge, true);
   assert.deepEqual(at("src/modules/foundation/utilsx/a.ts"), ["1:W1", "2:W5"]);
   assert.deepEqual(at("src/modules/foundation/utilsx/self.ts"), []);
 });
@@ -106,7 +122,7 @@ test("W6 from legacy, bridges counted separately", () => {
   assert.deepEqual(at("src/lib/zzbridge.ts"), ["2:W6"]);
   assert.deepEqual(at("src/lib/zznotbridge.ts"), ["1:W6"]);
   assert.equal(rep.findings.find((f) => f.file === "src/lib/zzbridge.ts").bridge, true);
-  assert.equal(rep.fromBridges, 1);
+  assert.equal(rep.fromBridges, 2);
 });
 
 test("W7 unknown zone and W8 misplaced files are reported per file", () => {
@@ -117,7 +133,8 @@ test("W7 unknown zone and W8 misplaced files are reported per file", () => {
 
 test("allowed files have no findings", () => {
   for (const f of ["src/lib/legacy.ts", "src/modules/b2c/fooy/index.ts", "src/modules/college/barz/index.ts",
-    "src/modules/foundation/utilsx/index.ts", "src/modules/foundation/utilsx/internal.ts"]) {
+    "src/modules/foundation/utilsx/index.ts", "src/modules/foundation/utilsx/internal.ts",
+    "src/modules/foundation/cleanx/index.ts"]) {
     assert.deepEqual(at(f), [], f);
   }
 });
@@ -129,18 +146,169 @@ test("parse errors are listed with file and line", () => {
   assert.ok(rep.parseErrorList[0].message.length > 0);
 });
 
-test("totals: 12 findings, 11 real", () => {
-  assert.equal(rep.total, 12);
+test("totals: 13 findings, 11 real", () => {
+  assert.equal(rep.total, 13);
   assert.equal(rep.real, 11);
-  assert.deepEqual(rep.byWall, { W1: 1, W2: 1, W3: 2, W4: 2, W5: 1, W6: 2, W7: 1, W8: 2 });
+  assert.deepEqual(rep.byWall, { W1: 1, W2: 1, W3: 2, W4: 2, W5: 2, W6: 2, W7: 1, W8: 2 });
 });
 
 test("parseArgs", () => {
-  assert.deepEqual(parseArgs([]), { jsonOut: null });
-  assert.deepEqual(parseArgs(["--json", "out.json"]), { jsonOut: "out.json" });
+  const none = { jsonOut: null, failOnFinished: false, finishedFiles: [], baseFiles: [] };
+  assert.deepEqual(parseArgs([]), none);
+  assert.deepEqual(parseArgs(["--json", "out.json"]), { ...none, jsonOut: "out.json" });
+  assert.deepEqual(parseArgs(["--fail-on-finished"]), { ...none, failOnFinished: true });
+  assert.deepEqual(parseArgs(["--fail-on-finished", "--finished", "a.json", "--finished", "b.json"]),
+    { ...none, failOnFinished: true, finishedFiles: ["a.json", "b.json"] });
   assert.ok(parseArgs(["--json"]).error);
   assert.ok(parseArgs(["--json", "--other"]).error);
   assert.ok(parseArgs(["--bogus"]).error);
+  assert.ok(parseArgs(["--fail-on-finished", "--finished"]).error);
+  assert.ok(parseArgs(["--finished", "a.json"]).error, "--finished alone is a usage error");
+  assert.deepEqual(parseArgs(["--fail-on-finished", "--finished-base", "b.json"]),
+    { ...none, failOnFinished: true, baseFiles: ["b.json"] });
+  assert.ok(parseArgs(["--finished-base", "b.json"]).error, "--finished-base alone is a usage error");
+});
+
+const ZONES = ["foundation", "candidate-features", "assessment-runner", "b2c", "college"];
+
+test("gate: every finding inside a finished module blocks, a bridge marker there included; others do not", () => {
+  const g = gate(rep, ["src/modules/foundation/utilsx"], ZONES);
+  assert.deepEqual(g.blocking.map((f) => `${f.file}:${f.line}:${f.wall}`).sort(),
+    ["src/modules/foundation/utilsx/a.ts:1:W1", "src/modules/foundation/utilsx/a.ts:2:W5",
+      "src/modules/foundation/utilsx/zzbridge2.ts:2:W5"]);
+  assert.ok(!g.blocking.some((f) => f.file.startsWith("src/lib/")), "old-path (legacy) bridges never block");
+  assert.deepEqual(g.errors, []);
+  assert.equal(g.pass, false);
+});
+
+test("gate: a clean finished module passes although the tree has 11 real findings elsewhere", () => {
+  const g = gate(rep, ["src/modules/foundation/cleanx"], ZONES);
+  assert.equal(rep.real, 11);
+  assert.deepEqual(g.blocking, []);
+  assert.deepEqual(g.errors, []);
+  assert.equal(g.pass, true);
+  assert.equal(gate(rep, [], ZONES).pass, true, "empty list: nothing blocks");
+});
+
+test("gate: a module-name prefix does not match (utils vs utilsx)", () => {
+  const g = gate(rep, ["src/modules/foundation/utils"], ZONES);
+  assert.deepEqual(g.blocking, []);
+  assert.match(g.errors.join("\n"), /has no linted file/);
+  assert.equal(g.pass, false);
+});
+
+test("gate: a base-only (retirable) entry with no files left is a warning; with files it still blocks", () => {
+  const gone = gate(rep, ["src/modules/foundation/cleanx", "src/modules/foundation/nosuchmod"], ZONES,
+    ["src/modules/foundation/nosuchmod"]);
+  assert.equal(gone.pass, true);
+  assert.deepEqual(gone.errors, []);
+  assert.match(gone.warnings.join(), /nosuchmod is retired/);
+  const kept = gate(rep, ["src/modules/foundation/utilsx"], ZONES, ["src/modules/foundation/utilsx"]);
+  assert.equal(kept.pass, false, "removing an entry from the PR list alone does not stop it blocking");
+  assert.equal(kept.blocking.length, 3);
+});
+
+test("gate fails closed: bad entries, parse errors in a finished module, nothing linted", () => {
+  for (const bad of ["src/modules/foundation", "src/modules/foundation/utilsx/", "src/lib/x", "src/modules/candiate/typo",
+    "modules/foundation/utilsx", 42, "src/modules/foundation/..", "src/modules/foundation/utilsx/a.ts"]) {
+    const g = gate(rep, [bad], ZONES);
+    assert.equal(g.pass, false, String(bad));
+    assert.match(g.errors[0], /bad finished-modules entry/, String(bad));
+  }
+  const parseRep = { ...rep, parseErrorList: [{ file: "src/modules/foundation/cleanx/index.ts", line: 3, message: "x" }] };
+  assert.match(gate(parseRep, ["src/modules/foundation/cleanx"], ZONES).errors.join(), /parse error in finished module/);
+  assert.equal(gate(rep, ["src/modules/foundation/cleanx"], ZONES).pass, true, "broken.ts is outside: no effect");
+  const empty = { ...rep, filesLinted: 0, lintedFiles: [], findings: [], parseErrorList: [] };
+  assert.equal(gate(empty, [], ZONES).pass, false);
+});
+
+test("readFinished merges lists and reports unreadable or wrong-shape files", () => {
+  const l = (n) => path.join(dir, "lists", n);
+  assert.deepEqual(readFinished([l("utilsx.json"), l("cleanx.json"), l("utilsx.json")]),
+    { finished: ["src/modules/foundation/cleanx", "src/modules/foundation/utilsx"], errors: [] });
+  for (const n of ["bad-shape.json", "not-json.json", "nope.json"]) {
+    const r = readFinished([l(n)]);
+    assert.equal(r.errors.length, 1, n);
+  }
+});
+
+test("the repo's finished-modules list is valid and every entry exists", () => {
+  const r = readFinished([path.join(repo, DEFAULT_FINISHED_FILE)]);
+  assert.deepEqual(r.errors, []);
+  assert.ok(r.finished.length >= 1);
+  for (const m of r.finished) {
+    assert.match(m, /^src\/modules\/[^/]+\/[^/]+$/, m);
+    assert.ok(ZONES.includes(m.split("/")[2]), m);
+    assert.ok(existsSync(path.join(repo, m, "index.ts")), `${m}/index.ts exists`);
+  }
+});
+
+/** Run the CLI in the fixture, silencing its output; returns { code, out }. */
+async function cli(args) {
+  const prev = process.cwd();
+  const logs = [];
+  const orig = [console.log, console.error];
+  console.log = (...a) => logs.push(a.join(" "));
+  console.error = console.log;
+  process.chdir(dir);
+  try {
+    const code = await run(args, dir, config);
+    return { code, out: logs.join("\n") };
+  } finally {
+    process.chdir(prev);
+    [console.log, console.error] = orig;
+  }
+}
+
+test("CLI exit codes: report-only 0; gate pass 0 / fail 1; usage 2", async () => {
+  const l = (n) => path.join(dir, "lists", n);
+  assert.equal((await cli([])).code, 0);
+  assert.equal((await cli(["--bogus"])).code, 2);
+  const def = await cli(["--fail-on-finished"]);
+  assert.equal(def.code, 0, "default list file (cleanx) passes");
+  assert.match(def.out, /finished modules \(blocking\): src\/modules\/foundation\/cleanx/);
+  const fail = await cli(["--fail-on-finished", "--finished", l("utilsx.json")]);
+  assert.equal(fail.code, 1);
+  assert.match(fail.out, /::error file=src\/modules\/foundation\/utilsx\/a\.ts,line=1,/);
+  assert.match(fail.out, /boundary gate: FAIL \(3 finding/);
+  assert.equal((await cli(["--fail-on-finished", "--finished", l("cleanx.json"), "--finished", l("utilsx.json")])).code, 1,
+    "lists are merged (base list cannot be dropped by the PR list)");
+  for (const n of ["missing-module.json", "bad-shape.json", "not-json.json", "nope.json"]) {
+    assert.equal((await cli(["--fail-on-finished", "--finished", l(n)])).code, 1, n);
+    assert.equal((await cli(["--fail-on-finished", "--finished", l("cleanx.json"), "--finished-base", l(n)])).code,
+      n === "missing-module.json" ? 0 : 1, `base ${n}`);
+  }
+  const base = await cli(["--fail-on-finished", "--finished", l("cleanx.json"), "--finished-base", l("utilsx.json")]);
+  assert.equal(base.code, 1, "the base list cannot be dropped by the PR list");
+  assert.match(base.out, /finished modules \(blocking\): src\/modules\/foundation\/cleanx, src\/modules\/foundation\/utilsx/);
+  const retired = await cli(["--fail-on-finished", "--finished", l("cleanx.json"), "--finished-base", l("missing-module.json")]);
+  assert.match(retired.out, /::warning title=Boundary gate::finished module src\/modules\/foundation\/nosuchmod is retired/);
+  const stillListed = await cli(["--fail-on-finished", "--finished", l("missing-module.json"),
+    "--finished-base", l("missing-module.json")]);
+  assert.equal(stillListed.code, 1, "an entry kept in the PR list must exist");
+  const json = path.join(dir, "out.json");
+  assert.equal((await cli(["--fail-on-finished", "--finished", l("utilsx.json"), "--json", json])).code, 1);
+  const written = JSON.parse(readFileSync(json, "utf8"));
+  assert.equal(written.gate.blocking.length, 3);
+  assert.equal(written.gate.pass, false);
+});
+
+test("CLI: a crash is a warning + 0 without the gate, an error + 1 with it", async () => {
+  const prev = process.cwd();
+  const logs = [];
+  const orig = console.log;
+  console.log = (...a) => logs.push(a.join(" "));
+  process.chdir(dir);
+  try {
+    const missing = path.join(dir, "no-such-config.mjs");
+    assert.equal(await run([], dir, missing), 0);
+    assert.match(logs.join("\n"), /::warning::boundary report did not complete/);
+    assert.equal(await run(["--fail-on-finished"], dir, missing), 1);
+    assert.match(logs.join("\n"), /::error::boundary report did not complete/);
+  } finally {
+    process.chdir(prev);
+    console.log = orig;
+  }
 });
 
 test("locate", () => {

@@ -1,12 +1,28 @@
 #!/usr/bin/env node
 /* eslint-disable no-console -- this script exists to print a report */
-// Module boundary report (REPORT-ONLY, AB#2914).
+// Module boundary report (REPORT-ONLY, AB#2914) + gate for finished modules (AB#2981).
 //
 // Lints src/ with eslint.boundaries.config.mjs and prints how many boundary
 // findings there are, per wall (W1-W8) and per importing zone, then lists
-// them. It ALWAYS exits 0 once it runs - even if ESLint itself crashes - so it
-// can never fail CI or a build. The only non-zero exit is a usage error (bad
-// command-line arguments, exit 2), which is a caller bug, not a finding.
+// them. Without --fail-on-finished it ALWAYS exits 0 once it runs - even if
+// ESLint itself crashes - so it can never fail CI or a build. A usage error
+// (bad command-line arguments) exits 2.
+//
+// --fail-on-finished (used by CI): the report is still printed in full, but
+// the exit code is 1 when ANY finding comes from a file inside a FINISHED
+// module (scripts/boundaries/finished-modules.json - the one place to edit) -
+// a "@refactor-bridge" marker does not exempt a file there, because real
+// bridges sit at the OLD (legacy) paths, never inside a module - or when that
+// cannot be checked (report crashed, 0 files linted,
+// a parse error in a finished module, a bad or empty finished-modules entry).
+// Findings anywhere else - legacy code (old-path bridges included) and
+// unfinished modules - never fail. --finished <file> (repeatable) replaces
+// the default list file; all given lists are merged. --finished-base <file>
+// (CI: the base branch's list) is merged too, so a PR cannot un-finish a
+// module to pass its own check. The one way to RETIRE an entry (module
+// renamed, merged or moved on, e.g. to packages/ in P2b): remove it from the
+// PR's list AND leave no file in its folder - then the base-only entry is a
+// warning, not an error, since nothing is left in it to check.
 // The walls are described at the top of eslint.boundaries.config.mjs;
 // W7 (unknown zone) and W8 (file not inside a module folder) are checked per
 // file here, because a file can be misplaced without importing anything.
@@ -17,28 +33,98 @@
 //
 // Usage:  npm run lint:boundaries                       (summary + every finding)
 //         npm run lint:boundaries -- --json out.json    (also write JSON)
+//         npm run lint:boundaries -- --fail-on-finished [--finished <list.json>]... [--finished-base <list.json>]...
 // Tests:  npm run test:boundaries
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-const USAGE = "usage: node scripts/boundaries/report.mjs [--json <out.json>]";
+const USAGE =
+  "usage: node scripts/boundaries/report.mjs [--json <out.json>] [--fail-on-finished [--finished <list.json>]... [--finished-base <list.json>]...]";
 
-/** Parse CLI args. Returns { jsonOut } or { error }. */
+export const DEFAULT_FINISHED_FILE = "scripts/boundaries/finished-modules.json";
+
+/** Parse CLI args. Returns { jsonOut, failOnFinished, finishedFiles, baseFiles } or { error }. */
 export function parseArgs(args) {
   let jsonOut = null;
+  let failOnFinished = false;
+  const finishedFiles = [];
+  const baseFiles = [];
   for (let i = 0; i < args.length; i += 1) {
     const a = args[i];
-    if (a === "--json") {
+    if (a === "--json" || a === "--finished" || a === "--finished-base") {
       const v = args[i + 1];
-      if (v === undefined || v.startsWith("-")) return { error: "--json needs a file name" };
-      jsonOut = v;
+      if (v === undefined || v.startsWith("-")) return { error: `${a} needs a file name` };
+      if (a === "--json") jsonOut = v;
+      else if (a === "--finished") finishedFiles.push(v);
+      else baseFiles.push(v);
       i += 1;
+    } else if (a === "--fail-on-finished") {
+      failOnFinished = true;
     } else {
       return { error: `unknown argument: ${a}` };
     }
   }
-  return { jsonOut };
+  if ((finishedFiles.length || baseFiles.length) && !failOnFinished) {
+    return { error: "--finished / --finished-base need --fail-on-finished" };
+  }
+  return { jsonOut, failOnFinished, finishedFiles, baseFiles };
+}
+
+/** Read finished-module lists and merge them. Returns { finished, errors }. */
+export function readFinished(files) {
+  const finished = new Set();
+  const errors = [];
+  for (const file of files) {
+    let data;
+    try {
+      data = JSON.parse(readFileSync(file, "utf8"));
+    } catch (err) {
+      errors.push(`cannot read finished-modules list ${file}: ${err && err.message ? err.message : err}`);
+      continue;
+    }
+    if (!data || !Array.isArray(data.finished)) {
+      errors.push(`${file}: expected {"finished": ["src/modules/<zone>/<module>", ...]}`);
+      continue;
+    }
+    for (const m of data.finished) finished.add(m);
+  }
+  return { finished: [...finished].sort(), errors };
+}
+
+/**
+ * Decide the gate. A finding blocks when its file is inside a finished module -
+ * bridge marker or not (bridges belong at old legacy paths; inside a module the
+ * marker would otherwise be a way to hide a real finding). The gate also fails (errors) when it cannot
+ * be checked: a bad entry, an entry with no linted file (typo or deleted
+ * folder), a parse error inside a finished module, or nothing linted at all.
+ * Entries in `retirable` (base-list only) with no linted file are a warning:
+ * the module was retired or moved on, so nothing is left in it to check.
+ */
+export function gate(rep, finished, zones, retirable = []) {
+  const errors = [];
+  const warnings = [];
+  const valid = [];
+  for (const m of finished) {
+    const p = typeof m === "string" ? m.split("/") : [];
+    if (p.length !== 4 || p[0] !== "src" || p[1] !== "modules" || !zones.includes(p[2]) || !p[3] || p[3].startsWith(".")) {
+      errors.push(`bad finished-modules entry ${JSON.stringify(m)} - use src/modules/<zone>/<module>, zones: ${zones.join(", ")}`);
+    } else {
+      valid.push(m);
+    }
+  }
+  const inFinished = (file) => valid.find((m) => file.startsWith(`${m}/`));
+  if (rep.filesLinted === 0) errors.push("linted 0 files - run from the repo root");
+  for (const m of valid) {
+    if (rep.lintedFiles.some((f) => f.startsWith(`${m}/`))) continue;
+    if (retirable.includes(m)) warnings.push(`finished module ${m} is retired: removed from the list and its folder is gone`);
+    else errors.push(`finished module ${m} has no linted file (typo or folder moved?)`);
+  }
+  for (const p of rep.parseErrorList) {
+    if (inFinished(p.file)) errors.push(`parse error in finished module: ${p.file}:${p.line} ${p.message}`);
+  }
+  const blocking = rep.findings.filter((f) => inFinished(f.file));
+  return { finished: valid, blocking, errors, warnings, pass: blocking.length === 0 && errors.length === 0 };
 }
 
 /** Where a file sits: legacy area, or zone/module under src/modules (+ W7/W8 placement). */
@@ -77,11 +163,13 @@ export async function buildReport(root, configFile = path.join(root, "eslint.bou
 
   const bridgeCache = new Map();
   const findings = [];
+  const lintedFiles = [];
   const parseErrorList = [];
   let moduleFiles = 0;
   for (const r of results) {
     const where = locate(root, r.filePath, ZONES);
     const bridge = isBridge(r.filePath, bridgeCache);
+    lintedFiles.push(where.rel);
     if (where.zone !== "legacy") moduleFiles += 1;
     if (where.placement === "W7") {
       findings.push({ wall: "W7", bridge, fromZone: where.zone, fromModule: where.module, file: where.rel, line: 1,
@@ -110,11 +198,12 @@ export async function buildReport(root, configFile = path.join(root, "eslint.bou
     byWall: count("wall"),
     byZone: count("fromZone"),
     findings,
+    lintedFiles: lintedFiles.sort(),
   };
 }
 
 function print(rep) {
-  console.log("Module boundary report (report-only, never fails)");
+  console.log("Module boundary report (report-only; with --fail-on-finished it fails only on finished modules)");
   if (rep.filesLinted === 0) {
     console.log("::warning::boundary report linted 0 files - run it from the repo root (npm run lint:boundaries)");
   }
@@ -126,25 +215,61 @@ function print(rep) {
   for (const f of rep.findings) console.log(`  ${f.bridge ? "[bridge] " : ""}${f.file}:${f.line}  ${f.message}`);
 }
 
-async function main() {
-  const parsed = parseArgs(process.argv.slice(2));
+function printGate(g) {
+  console.log(`finished modules (blocking): ${g.finished.join(", ") || "(none)"}`);
+  for (const w of g.warnings) console.log(`::warning title=Boundary gate::${w}`);
+  for (const e of g.errors) console.log(`::error title=Boundary gate could not check::${e}`);
+  for (const f of g.blocking) {
+    console.log(`::error file=${f.file},line=${f.line},title=Boundary finding in a finished module::${f.message}`);
+  }
+  console.log(g.pass
+    ? "boundary gate: PASS (0 findings in finished modules)"
+    : `boundary gate: FAIL (${g.blocking.length} finding(s) in finished modules, ${g.errors.length} check error(s))`);
+}
+
+/** Run the CLI. Returns the exit code: 0 ok, 1 gate failed (only with --fail-on-finished), 2 usage. */
+export async function run(args, root = process.cwd(), configFile = undefined) {
+  const parsed = parseArgs(args);
   if (parsed.error) {
     console.error(`${parsed.error}\n${USAGE}`);
-    process.exitCode = 2;
-    return;
+    return 2;
   }
-  // From here on the exit code is always 0 (report-only).
-  process.exitCode = 0;
+  // Without --fail-on-finished the exit code is always 0 (report-only).
+  const failCode = parsed.failOnFinished ? 1 : 0;
   try {
-    const rep = await buildReport(process.cwd());
+    const rep = await buildReport(root, configFile);
     print(rep);
+    let out = rep;
+    let code = 0;
+    if (parsed.failOnFinished) {
+      const { ZONES } = await import(pathToFileURL(configFile || path.join(root, "eslint.boundaries.config.mjs")).href);
+      const files = parsed.finishedFiles.length ? parsed.finishedFiles : [path.join(root, DEFAULT_FINISHED_FILE)];
+      const head = readFinished(files);
+      const base = readFinished(parsed.baseFiles);
+      const retirable = base.finished.filter((m) => !head.finished.includes(m));
+      const all = [...new Set([...head.finished, ...base.finished])].sort();
+      const g = gate(rep, all, ZONES, retirable);
+      const listErrors = [...head.errors, ...base.errors];
+      g.errors.unshift(...listErrors);
+      g.pass = g.pass && listErrors.length === 0;
+      printGate(g);
+      out = { ...rep, gate: g };
+      code = g.pass ? 0 : 1;
+    }
     if (parsed.jsonOut) {
-      writeFileSync(parsed.jsonOut, JSON.stringify(rep, null, 2));
+      writeFileSync(parsed.jsonOut, JSON.stringify(out, null, 2));
       console.log(`JSON written to ${parsed.jsonOut}`);
     }
+    return code;
   } catch (err) {
-    console.log(`::warning::boundary report did not complete: ${err && err.message ? err.message : err}`);
+    const msg = err && err.message ? err.message : err;
+    console.log(`::${failCode ? "error" : "warning"}::boundary report did not complete: ${msg}`);
+    return failCode;
   }
+}
+
+async function main() {
+  process.exitCode = await run(process.argv.slice(2));
   // No process.exit(): the process ends on its own, after stdout has drained.
 }
 
