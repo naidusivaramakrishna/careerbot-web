@@ -74,31 +74,39 @@ def test_long_lived_branch_passes_with_its_open_pr_into_develop2():
     assert guard.decide_base(REFACTOR, "master", [REFACTOR_OPEN], True)[0]
 
 
-def test_long_lived_branch_fails_once_merged_into_develop2():
-    """Merged but not deleted: a PR into it would never reach develop2."""
+def test_long_lived_branch_passes_after_merging_into_develop2_while_it_exists():
+    """Promoted to develop2 in repeated batches (#387, #394): an earlier merge
+    into develop2 with no newer open PR does not retire it."""
     ok, msg = guard.decide_base(REFACTOR, "master", [REFACTOR_MERGED], True)
-    assert not ok
-    assert "was merged into develop2 on 2027-01-15 10:00Z (#400)" in msg
-    assert "Retarget to develop2" in msg
+    assert ok and "long-lived" in msg and "merged" not in msg
 
 
-def test_long_lived_branch_passes_again_once_its_next_pr_is_open():
-    """It may merge into develop2 more than once: an open PR from it into
-    develop2 (opened after the merge) shows it is still in use."""
-    assert guard.decide_base(REFACTOR, "master", [REFACTOR_MERGED, REFACTOR_OPEN], True)[0]
+@pytest.mark.parametrize("prs", [
+    [REFACTOR_MERGED, dict(REFACTOR_MERGED, number=394, merged_at="2027-02-01T08:00:00Z")],
+    [REFACTOR_MERGED, REFACTOR_OPEN],
+    [REFACTOR_MERGED, dict(REFACTOR_OPEN, base={"ref": "feat/x"})],
+    [dict(REFACTOR_MERGED, base={"ref": "master"})],
+    None,
+])
+def test_long_lived_branch_ignores_its_merge_history(prs):
+    assert guard.decide_base(REFACTOR, "master", prs, True)[0]
 
 
-def test_long_lived_branch_counts_only_merges_into_develop2():
-    elsewhere = dict(REFACTOR_MERGED, base={"ref": "master"})
-    assert guard.decide_base(REFACTOR, "master", [elsewhere], True)[0]
-    open_elsewhere = dict(REFACTOR_OPEN, base={"ref": "feat/x"})
-    assert not guard.decide_base(REFACTOR, "master", [REFACTOR_MERGED, open_elsewhere], True)[0]
+@pytest.mark.parametrize("prs", [None, [], [REFACTOR_MERGED]])
+def test_long_lived_branch_fails_closed_on_a_lookup_error(prs):
+    """Even with the branch reported as existing, any lookup error fails."""
+    ok, msg = guard.decide_base(REFACTOR, "master", prs, True, "HTTP 502")
+    assert not ok and "HTTP 502" in msg and "Re-run" in msg
 
 
-@pytest.mark.parametrize("prs,err", [(None, "HTTP 502"), (None, None), ([], "HTTP 500")])
-def test_long_lived_branch_fails_closed_when_merge_history_is_unknown(prs, err):
-    ok, msg = guard.decide_base(REFACTOR, "master", prs, True, err)
-    assert not ok and "Re-run" in msg and (err or "") in msg
+def test_long_lived_branch_merged_before_fails_once_deleted():
+    ok, msg = guard.decide_base(REFACTOR, "master", [REFACTOR_MERGED], False)
+    assert not ok and "no longer exists" in msg and "LONG_LIVED" in msg
+
+
+def test_long_lived_branch_merged_before_fails_after_expiry():
+    ok, msg = guard.decide_base(REFACTOR, "master", [REFACTOR_MERGED], True, today="2099-01-01")
+    assert not ok and "expired" in msg
 
 
 def test_long_lived_branch_fails_once_deleted():
@@ -109,6 +117,8 @@ def test_long_lived_branch_fails_once_deleted():
 def test_long_lived_branch_fails_closed_when_existence_is_unknown():
     ok, msg = guard.decide_base("develop2-refactor", "master", None, None, "HTTP 502")
     assert not ok and "HTTP 502" in msg and "Re-run" in msg
+    ok, msg = guard.decide_base("develop2-refactor", "master", None, None)
+    assert not ok and "Re-run" in msg
 
 
 def test_long_lived_is_a_dict_of_exact_names_to_iso_dates():
@@ -322,46 +332,53 @@ def test_main_develop2_passes_without_base_lookups(monkeypatch, tmp_path):
     assert calls == [f"repos/{REPO}/pulls/337"]
 
 
-def test_main_long_lived_branch_checks_its_merge_history_and_that_it_exists(monkeypatch,
-                                                                           tmp_path):
-    """No default-branch read; the same base-PR and branch lookups as a feature base."""
+def test_main_long_lived_branch_checks_only_that_it_exists(monkeypatch, tmp_path):
+    """No default-branch read and no merge-history read: one branch lookup."""
     live = _live_pr("develop2-refactor", default=None)
     rc, summary, calls = _run(monkeypatch, tmp_path, "base", {
         f"repos/{REPO}/pulls/337": live, f"repos/{REPO}/pulls?": [REFACTOR_OPEN],
         f"repos/{REPO}/branches/": {"name": "develop2-refactor"}})
     assert rc == 0 and "✅ PR base guard" in summary
-    assert calls == [f"repos/{REPO}/pulls/337",
-                     (f"repos/{REPO}/pulls?state=all&per_page=100"
-                      f"&head=intelicoreai%3Adevelop2-refactor"),
-                     f"repos/{REPO}/branches/develop2-refactor"]
+    assert calls == [f"repos/{REPO}/pulls/337", f"repos/{REPO}/branches/develop2-refactor"]
 
 
-def test_main_merged_long_lived_branch_fails(monkeypatch, tmp_path):
+def test_main_long_lived_branch_merged_before_passes_while_it_exists(monkeypatch, tmp_path):
+    """After a promotion (#387 / #394 merged, none open) PRs into it still pass."""
+    rc, summary, calls = _run(monkeypatch, tmp_path, "base", {
+        f"repos/{REPO}/pulls/337": _live_pr(REFACTOR), f"repos/{REPO}/pulls?": [REFACTOR_MERGED],
+        f"repos/{REPO}/branches/": {"name": REFACTOR}})
+    assert rc == 0 and "✅ PR base guard" in summary and "merged" not in summary
+    assert not any("/pulls?" in c for c in calls)
+
+
+def test_main_long_lived_branch_merged_before_fails_after_expiry(monkeypatch, tmp_path):
+    monkeypatch.setattr(guard, "_utc_today", lambda: guard.datetime.date(2099, 1, 1))
     rc, summary, _ = _run(monkeypatch, tmp_path, "base", {
         f"repos/{REPO}/pulls/337": _live_pr(REFACTOR), f"repos/{REPO}/pulls?": [REFACTOR_MERGED],
         f"repos/{REPO}/branches/": {"name": REFACTOR}})
-    assert rc == 1 and "❌ PR base guard" in summary
-    assert "was merged into develop2 on 2027-01-15 10:00Z (#400)" in summary
+    assert rc == 1 and "❌ PR base guard" in summary and "expired" in summary
 
 
-def test_a_full_page_of_base_prs_is_an_incomplete_merge_history(monkeypatch, tmp_path):
-    """One page only: a merge into develop2 may sit on the next page."""
+@pytest.mark.parametrize("err", [RuntimeError("HTTP 502"), RuntimeError("HTTP 403")])
+def test_main_long_lived_branch_lookup_error_fails_closed(monkeypatch, tmp_path, err):
+    rc, summary, _ = _run(monkeypatch, tmp_path, "base", {
+        f"repos/{REPO}/pulls/337": _live_pr(REFACTOR), f"repos/{REPO}/pulls?": [REFACTOR_MERGED],
+        f"repos/{REPO}/branches/": err})
+    assert rc == 1 and str(err) in summary and "Re-run this check." in summary
+
+
+def test_a_full_page_of_base_prs_is_reported_as_an_incomplete_lookup(monkeypatch, tmp_path):
+    """One page only (feature base): a merge may sit on the next page. A feature
+    base fails either way, so this checks the caveat text, not the outcome."""
     page = [dict(REFACTOR_OPEN, number=n, state="closed", base={"ref": "feat/x"})
             for n in range(guard.PER_PAGE)]
-    routes = {f"repos/{REPO}/pulls/337": _live_pr(REFACTOR), f"repos/{REPO}/pulls?": page,
-              f"repos/{REPO}/branches/": {"name": REFACTOR}}
+    routes = {f"repos/{REPO}/pulls/337": _live_pr(FEATURE), f"repos/{REPO}/pulls?": page,
+              f"repos/{REPO}/branches/": {"name": FEATURE}}
     rc, summary, _ = _run(monkeypatch, tmp_path, "base", routes)
-    assert rc == 1 and f"{guard.PER_PAGE} or more PRs" in summary and "Re-run" in summary
+    assert rc == 1 and f"{guard.PER_PAGE} or more PRs" in summary
     routes[f"repos/{REPO}/pulls?"] = page[1:]  # control: one short of a full page
-    assert _run(monkeypatch, tmp_path, "base", routes)[0] == 0
-
-
-def test_main_long_lived_merge_history_lookup_error_fails_closed(monkeypatch, tmp_path):
-    rc, summary, _ = _run(monkeypatch, tmp_path, "base", {
-        f"repos/{REPO}/pulls/337": _live_pr(REFACTOR),
-        f"repos/{REPO}/pulls?": RuntimeError("HTTP 502"),
-        f"repos/{REPO}/branches/": {"name": REFACTOR}})
-    assert rc == 1 and "HTTP 502" in summary and "Re-run this check." in summary
+    rc, summary, _ = _run(monkeypatch, tmp_path, "base", routes)
+    assert rc == 1 and "or more PRs" not in summary  # still stacked, but no lookup error
 
 
 def test_main_deleted_long_lived_branch_fails(monkeypatch, tmp_path):

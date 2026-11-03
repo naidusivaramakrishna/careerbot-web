@@ -4,10 +4,10 @@
 Two checks, one per job:
 
   --check base   "PR base guard". A PR must target develop2, a long-lived
-                 integration branch that still exists, has not merged into
-                 develop2 (or has a newer open PR into it) and whose
-                 LONG_LIVED entry has not expired (develop2-refactor, which
-                 merges into develop2 as a whole), or master / the repo's
+                 integration branch that still exists and whose LONG_LIVED
+                 entry has not expired (develop2-refactor, which is promoted
+                 into develop2 in repeated batches, so an earlier merge into
+                 develop2 does not retire it), or master / the repo's
                  default branch (nightly and release PRs). Any other
                  base is a STACKED PR: merging it lands its code on a feature
                  branch, not on develop2. Worse, when the base branch already
@@ -46,11 +46,14 @@ INTEGRATION = "develop2"
 RELEASE = "master"
 # Long-lived integration branches that merge into develop2 as a whole, so a PR
 # into one is not stacked. Exact names only: develop2-refactor-x is a feature.
-# A PR into one fails once the branch is deleted, or once a PR from it merged
-# into develop2 and no newer PR from it into develop2 is open (it may merge
-# more than once: opening its next PR into develop2 makes it pass again).
-# Each entry also has a last valid day (UTC): after it the guard fails until
-# the date is renewed on develop2 or the entry is removed.
+# A PR into one passes while the branch exists and its entry has not expired,
+# even after the branch merged into develop2: it is promoted in repeated
+# batches (web #387, #394) and keeps taking PRs between promotions. Its merge
+# history is therefore not read. It fails once the branch is deleted, when the
+# branch lookup fails (fail closed), or after the entry's last valid day (UTC),
+# until the date is renewed on develop2 or the entry is removed. Trade-off: after
+# the FINAL promotion a PR into it still passes until the branch is deleted or
+# the entry expires, so delete the branch and remove the entry right after it.
 # TODO(AB#2916): remove the entry once develop2-refactor is merged and deleted.
 LONG_LIVED = {"develop2-refactor": "2027-02-28"}
 HOLD_LABEL = "agent-fixing"
@@ -62,7 +65,7 @@ HOLD_LABEL = "agent-fixing"
 CALL_TIMEOUT = 20  # seconds per `gh api` call
 ATTEMPTS = 3
 BACKOFF = 5
-PER_PAGE = 100  # base-PR lookup reads one page; a full page fails closed
+PER_PAGE = 100  # base-PR lookup reads one page; a full page is reported as incomplete
 
 
 # --------------------------------------------------------------------------
@@ -78,19 +81,20 @@ def _utc_today():
     return datetime.datetime.now(datetime.timezone.utc).date()
 
 
-def _latest_merge(base_prs, branch_exists, into=None):
-    """Newest merged PR from the base branch (only PRs into `into`, if given),
-    or None. An OPEN PR from the base branch is the current lineage (a branch
-    name can be reused after an old merge, and a long-lived branch can merge
-    more than once): then the historical merge does not count."""
-    prs = [p for p in base_prs or [] if into is None or (p.get("base") or {}).get("ref") == into]
+def _latest_merge(base_prs, branch_exists):
+    """Newest merged PR from the base branch, or None. An OPEN PR from the
+    base branch is the current lineage (a branch name can be reused after an
+    old merge): then the historical merge does not count."""
+    prs = base_prs or []
     still_open = [p for p in prs if p.get("state") == "open"]
     merged = sorted((p for p in prs if p.get("merged_at")),
                     key=lambda p: p["merged_at"], reverse=True)
     return merged[0] if merged and not (still_open and branch_exists is not False) else None
 
 
-def _decide_long_lived(base, base_prs, branch_exists, lookup_error, today):
+def _decide_long_lived(base, branch_exists, lookup_error, today):
+    """Pass while the branch exists and the entry has not expired. A past
+    merge into develop2 does not count: the branch is promoted in batches."""
     until = LONG_LIVED[base]
     today = datetime.date.fromisoformat(today) if today else _utc_today()
     if today > datetime.date.fromisoformat(until):
@@ -103,16 +107,9 @@ def _decide_long_lived(base, base_prs, branch_exists, lookup_error, today):
         return False, (f"Base {base} no longer exists; merging here will NOT reach "
                        f"{INTEGRATION}. Retarget to {INTEGRATION} (and remove {base} "
                        f"from LONG_LIVED).")
-    if lookup_error or branch_exists is not True or base_prs is None:
-        return False, (f"Could not check that {base} still exists and has not merged into "
-                       f"{INTEGRATION}{': ' + lookup_error if lookup_error else ''}. "
-                       f"Re-run this check.")
-    p = _latest_merge(base_prs, branch_exists, into=INTEGRATION)
-    if p:
-        return False, (f"Base {base} was merged into {INTEGRATION} on {_when(p['merged_at'])} "
-                       f"(#{p['number']}); merging here will NOT reach {INTEGRATION}. "
-                       f"Retarget to {INTEGRATION}. If {base} goes on after that merge, open "
-                       f"its next PR into {INTEGRATION} first, then re-run this check.")
+    if lookup_error or branch_exists is not True:
+        return False, (f"Could not check that {base} still exists"
+                       f"{': ' + lookup_error if lookup_error else ''}. Re-run this check.")
     return True, (f"This PR targets {base}, a long-lived integration branch "
                   f"that merges into {INTEGRATION}. OK.")
 
@@ -123,6 +120,7 @@ def decide_base(base, default_branch, base_prs=None, branch_exists=None, lookup_
 
     base_prs:      PRs whose head is `base` in this repo, as returned by
                    GET /pulls?state=all&head=<owner>:<base>; None if unknown.
+                   Not used for a LONG_LIVED base.
     branch_exists: True / False, or None if unknown.
     lookup_error:  text of a failed lookup, reported alongside the FAIL.
     today:         ISO date for the LONG_LIVED expiry check; None = today (UTC).
@@ -130,7 +128,7 @@ def decide_base(base, default_branch, base_prs=None, branch_exists=None, lookup_
     if base == INTEGRATION:
         return True, f"This PR targets {INTEGRATION}. OK."
     if base in LONG_LIVED:
-        return _decide_long_lived(base, base_prs, branch_exists, lookup_error, today)
+        return _decide_long_lived(base, branch_exists, lookup_error, today)
     if base == RELEASE or (default_branch and base == default_branch):
         return True, f"This PR targets {base} (release / default branch). OK."
 
@@ -277,7 +275,10 @@ def main(argv=None):
             default_branch = _gh_get(f"repos/{a.repo}")["default_branch"]
         except Exception:  # unknown: only develop2 / master / LONG_LIVED can pass
             default_branch = None
-    if base in (INTEGRATION, RELEASE, default_branch) and base not in LONG_LIVED:
+    if base in LONG_LIVED:  # existence only: its merge history does not matter
+        exists, err = branch_facts(a.repo, base)
+        ok, msg = decide_base(base, default_branch, None, exists, err)
+    elif base in (INTEGRATION, RELEASE, default_branch):
         ok, msg = decide_base(base, default_branch)
     else:
         prs, exists, err = base_facts(a.repo, base)
