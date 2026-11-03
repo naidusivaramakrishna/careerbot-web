@@ -87,7 +87,9 @@ export interface JobMatchScore {
 
 export interface MatchedJobItem {
   job: Record<string, unknown>;
-  match: JobMatchScore;
+  // null when the profile has no analysis yet: /jobs/scored still lists the
+  // job, just without a score.
+  match: JobMatchScore | null;
 }
 
 export interface SmartMatchResponse {
@@ -122,6 +124,10 @@ export interface SmartMatchParams {
   // this only narrows postings that state a parseable LPA figure meeting
   // the ask — see min_salary_lpa on GET /jobs/scored.
   min_salary_lpa?: number;
+  // Candidate's highest education level: 10th | 12th | diploma | bachelor |
+  // master | phd. Keeps jobs whose stated requirement they meet, and jobs that
+  // state none.
+  education_level?: string;
   // Bypasses the backend's own scored-results cache (see cache_hit on
   // SmartMatchResponse) — needed for "Retry Smart Match" to actually get a
   // fresh computation instead of the same cached response.

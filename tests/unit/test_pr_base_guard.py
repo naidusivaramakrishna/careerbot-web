@@ -33,6 +33,21 @@ PR_336 = {"number": 336, "state": "closed", "merged_at": "2026-10-29T09:13:46Z",
 OPEN_BASE_PR = {"number": 336, "state": "open", "merged_at": None, "base": {"ref": "develop2"}}
 CLOSED_UNMERGED = {"number": 330, "state": "closed", "merged_at": None, "base": {"ref": "develop2"}}
 
+REFACTOR = "develop2-refactor"
+REFACTOR_MERGED = {"number": 400, "state": "closed", "merged_at": "2027-01-15T10:00:00Z",
+                   "base": {"ref": "develop2"}}
+REFACTOR_OPEN = {"number": 401, "state": "open", "merged_at": None, "base": {"ref": "develop2"}}
+# Every test runs on the entry's last valid day unless it sets its own clock,
+# so no test starts failing once the real date passes the expiry.
+FROZEN_TODAY = guard.datetime.date.fromisoformat(guard.LONG_LIVED[REFACTOR])
+_REAL_UTC_TODAY = getattr(guard, "_utc_today", None)
+
+
+@pytest.fixture(autouse=True)
+def _frozen_today(monkeypatch):
+    # raising=False: test_decide_base_reads_the_clock_through_utc_today pins the name.
+    monkeypatch.setattr(guard, "_utc_today", lambda: FROZEN_TODAY, raising=False)
+
 
 # --------------------------------------------------------------------------
 # decide_base
@@ -48,6 +63,103 @@ def test_develop2_passes():
 def test_master_or_default_branch_passes(base, default):
     ok, _ = guard.decide_base(base, default)
     assert ok
+
+
+def test_long_lived_refactor_branch_passes_while_it_exists():
+    ok, msg = guard.decide_base("develop2-refactor", "master", [], True)
+    assert ok and "develop2-refactor" in msg and "long-lived" in msg
+
+
+def test_long_lived_branch_passes_with_its_open_pr_into_develop2():
+    assert guard.decide_base(REFACTOR, "master", [REFACTOR_OPEN], True)[0]
+
+
+def test_long_lived_branch_fails_once_merged_into_develop2():
+    """Merged but not deleted: a PR into it would never reach develop2."""
+    ok, msg = guard.decide_base(REFACTOR, "master", [REFACTOR_MERGED], True)
+    assert not ok
+    assert "was merged into develop2 on 2027-01-15 10:00Z (#400)" in msg
+    assert "Retarget to develop2" in msg
+
+
+def test_long_lived_branch_passes_again_once_its_next_pr_is_open():
+    """It may merge into develop2 more than once: an open PR from it into
+    develop2 (opened after the merge) shows it is still in use."""
+    assert guard.decide_base(REFACTOR, "master", [REFACTOR_MERGED, REFACTOR_OPEN], True)[0]
+
+
+def test_long_lived_branch_counts_only_merges_into_develop2():
+    elsewhere = dict(REFACTOR_MERGED, base={"ref": "master"})
+    assert guard.decide_base(REFACTOR, "master", [elsewhere], True)[0]
+    open_elsewhere = dict(REFACTOR_OPEN, base={"ref": "feat/x"})
+    assert not guard.decide_base(REFACTOR, "master", [REFACTOR_MERGED, open_elsewhere], True)[0]
+
+
+@pytest.mark.parametrize("prs,err", [(None, "HTTP 502"), (None, None), ([], "HTTP 500")])
+def test_long_lived_branch_fails_closed_when_merge_history_is_unknown(prs, err):
+    ok, msg = guard.decide_base(REFACTOR, "master", prs, True, err)
+    assert not ok and "Re-run" in msg and (err or "") in msg
+
+
+def test_long_lived_branch_fails_once_deleted():
+    ok, msg = guard.decide_base("develop2-refactor", "master", None, False)
+    assert not ok and "no longer exists" in msg and "LONG_LIVED" in msg
+
+
+def test_long_lived_branch_fails_closed_when_existence_is_unknown():
+    ok, msg = guard.decide_base("develop2-refactor", "master", None, None, "HTTP 502")
+    assert not ok and "HTTP 502" in msg and "Re-run" in msg
+
+
+def test_long_lived_is_a_dict_of_exact_names_to_iso_dates():
+    """A bare string would turn `in` into a substring match."""
+    assert isinstance(guard.LONG_LIVED, dict)
+    assert list(guard.LONG_LIVED) == ["develop2-refactor"]
+    for until in guard.LONG_LIVED.values():
+        assert guard.datetime.date.fromisoformat(until).isoformat() == until
+
+
+def test_long_lived_passes_on_its_last_valid_day():
+    until = guard.LONG_LIVED["develop2-refactor"]
+    assert guard.decide_base("develop2-refactor", "master", [], True, today=until)[0]
+
+
+def test_long_lived_fails_after_its_expiry_even_if_the_branch_exists():
+    """A branch merged for the last time but never deleted stops passing."""
+    ok, msg = guard.decide_base("develop2-refactor", "master", None, True, today="2099-01-01")
+    assert not ok and "expired" in msg and "renew" in msg and "retarget" in msg
+
+
+def test_long_lived_expiry_defaults_to_today_utc(monkeypatch):
+    class Frozen(guard.datetime.datetime):
+        @classmethod
+        def now(cls, tz=None):
+            assert tz is guard.datetime.timezone.utc
+            return guard.datetime.datetime(2099, 1, 1, tzinfo=tz)
+    monkeypatch.setattr(guard, "_utc_today", _REAL_UTC_TODAY, raising=False)
+    monkeypatch.setattr(guard.datetime, "datetime", Frozen)
+    assert not guard.decide_base("develop2-refactor", "master", [], True)[0]
+
+
+def test_decide_base_reads_the_clock_through_utc_today(monkeypatch):
+    """The autouse _frozen_today fixture relies on this name."""
+    monkeypatch.setattr(guard, "_utc_today", lambda: guard.datetime.date(2099, 1, 1))
+    ok, msg = guard.decide_base(REFACTOR, "master", [], True)
+    assert not ok and "expired" in msg
+
+
+def test_expiry_message_says_the_renewal_must_land_on_develop2():
+    """The workflow runs develop2's copy of the script."""
+    _, msg = guard.decide_base(REFACTOR, "master", [], True, today="2099-01-01")
+    assert "on develop2" in msg
+
+
+@pytest.mark.parametrize("base", ["develop2-refactor-x", "refactor/develop2-refactor",
+                                  "Develop2-Refactor", "develop2-refactor/web",
+                                  "refactor", "develop2-"])
+def test_only_the_exact_long_lived_name_passes(base):
+    ok, _ = guard.decide_base(base, "master", [], True)
+    assert not ok
 
 
 def test_unknown_default_branch_still_passes_master():
@@ -208,6 +320,54 @@ def test_main_develop2_passes_without_base_lookups(monkeypatch, tmp_path):
                               {f"repos/{REPO}/pulls/337": _live_pr("develop2")})
     assert rc == 0 and "✅ PR base guard" in summary
     assert calls == [f"repos/{REPO}/pulls/337"]
+
+
+def test_main_long_lived_branch_checks_its_merge_history_and_that_it_exists(monkeypatch,
+                                                                           tmp_path):
+    """No default-branch read; the same base-PR and branch lookups as a feature base."""
+    live = _live_pr("develop2-refactor", default=None)
+    rc, summary, calls = _run(monkeypatch, tmp_path, "base", {
+        f"repos/{REPO}/pulls/337": live, f"repos/{REPO}/pulls?": [REFACTOR_OPEN],
+        f"repos/{REPO}/branches/": {"name": "develop2-refactor"}})
+    assert rc == 0 and "✅ PR base guard" in summary
+    assert calls == [f"repos/{REPO}/pulls/337",
+                     (f"repos/{REPO}/pulls?state=all&per_page=100"
+                      f"&head=intelicoreai%3Adevelop2-refactor"),
+                     f"repos/{REPO}/branches/develop2-refactor"]
+
+
+def test_main_merged_long_lived_branch_fails(monkeypatch, tmp_path):
+    rc, summary, _ = _run(monkeypatch, tmp_path, "base", {
+        f"repos/{REPO}/pulls/337": _live_pr(REFACTOR), f"repos/{REPO}/pulls?": [REFACTOR_MERGED],
+        f"repos/{REPO}/branches/": {"name": REFACTOR}})
+    assert rc == 1 and "❌ PR base guard" in summary
+    assert "was merged into develop2 on 2027-01-15 10:00Z (#400)" in summary
+
+
+def test_a_full_page_of_base_prs_is_an_incomplete_merge_history(monkeypatch, tmp_path):
+    """One page only: a merge into develop2 may sit on the next page."""
+    page = [dict(REFACTOR_OPEN, number=n, state="closed", base={"ref": "feat/x"})
+            for n in range(guard.PER_PAGE)]
+    routes = {f"repos/{REPO}/pulls/337": _live_pr(REFACTOR), f"repos/{REPO}/pulls?": page,
+              f"repos/{REPO}/branches/": {"name": REFACTOR}}
+    rc, summary, _ = _run(monkeypatch, tmp_path, "base", routes)
+    assert rc == 1 and f"{guard.PER_PAGE} or more PRs" in summary and "Re-run" in summary
+    routes[f"repos/{REPO}/pulls?"] = page[1:]  # control: one short of a full page
+    assert _run(monkeypatch, tmp_path, "base", routes)[0] == 0
+
+
+def test_main_long_lived_merge_history_lookup_error_fails_closed(monkeypatch, tmp_path):
+    rc, summary, _ = _run(monkeypatch, tmp_path, "base", {
+        f"repos/{REPO}/pulls/337": _live_pr(REFACTOR),
+        f"repos/{REPO}/pulls?": RuntimeError("HTTP 502"),
+        f"repos/{REPO}/branches/": {"name": REFACTOR}})
+    assert rc == 1 and "HTTP 502" in summary and "Re-run this check." in summary
+
+
+def test_main_deleted_long_lived_branch_fails(monkeypatch, tmp_path):
+    live = _live_pr("develop2-refactor")
+    rc, summary, _ = _run(monkeypatch, tmp_path, "base", {f"repos/{REPO}/pulls/337": live})
+    assert rc != 0 and "no longer exists" in summary
 
 
 def test_main_default_branch_is_read_live(monkeypatch, tmp_path):

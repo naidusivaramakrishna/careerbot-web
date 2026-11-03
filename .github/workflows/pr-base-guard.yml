@@ -4,10 +4,13 @@ name: PR Guards
 # Logic and messages: scripts/ci/pr_base_guard.py (tests:
 # tests/unit/test_pr_base_guard.py, tests/unit/test_ci_pr_base_guard_policy.py).
 #
-#   PR base guard      FAILS unless the PR targets develop2, master or the
-#                      repo's default branch. A stacked PR (base = another
-#                      feature branch) merges into that branch, not develop2;
-#                      when the base branch already merged or was deleted, the
+#   PR base guard      FAILS unless the PR targets develop2, master, the
+#                      repo's default branch or an existing develop2-refactor
+#                      (a long-lived branch that merges into develop2 as a
+#                      whole; LONG_LIVED in the script, with an expiry date).
+#                      A stacked PR (base = another feature branch) merges
+#                      into that branch, not develop2; when the base branch
+#                      already merged or was deleted, the
 #                      code can never reach develop2 this way (#279 -> #292,
 #                      #337/#339 -> #340). Retargeting fires `edited`.
 #   Agent fixing hold  FAILS while the PR has the `agent-fixing` label, so a
@@ -52,8 +55,8 @@ name: PR Guards
 # REQUIRED CHECKS (owner, when protection is back): `PR base guard` and
 # `Agent fixing hold`. GitHub applies required checks from the rules of the
 # PR's BASE branch, the branch it merges into.
-#   - `Agent fixing hold`: requiring it on develop2 is enough (those PRs
-#     target develop2).
+#   - `Agent fixing hold`: require it on develop2 and on every LONG_LIVED
+#     branch (develop2-refactor); those are the bases PRs merge into.
 #   - `PR base guard`: a stacked PR targets a feature branch, so the check
 #     blocks its merge only when it is required by a ruleset that targets ALL
 #     branches (~ALL), or at least feat/** and every other working-branch
