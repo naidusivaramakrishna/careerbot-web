@@ -367,8 +367,9 @@ def test_main_long_lived_branch_lookup_error_fails_closed(monkeypatch, tmp_path,
     assert rc == 1 and str(err) in summary and "Re-run this check." in summary
 
 
-def test_a_full_page_of_base_prs_is_an_incomplete_merge_history(monkeypatch, tmp_path):
-    """One page only (feature base): a merge may sit on the next page."""
+def test_a_full_page_of_base_prs_is_reported_as_an_incomplete_lookup(monkeypatch, tmp_path):
+    """One page only (feature base): a merge may sit on the next page. A feature
+    base fails either way, so this checks the caveat text, not the outcome."""
     page = [dict(REFACTOR_OPEN, number=n, state="closed", base={"ref": "feat/x"})
             for n in range(guard.PER_PAGE)]
     routes = {f"repos/{REPO}/pulls/337": _live_pr(FEATURE), f"repos/{REPO}/pulls?": page,

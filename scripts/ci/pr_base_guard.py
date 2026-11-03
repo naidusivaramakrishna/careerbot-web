@@ -51,7 +51,9 @@ RELEASE = "master"
 # batches (web #387, #394) and keeps taking PRs between promotions. Its merge
 # history is therefore not read. It fails once the branch is deleted, when the
 # branch lookup fails (fail closed), or after the entry's last valid day (UTC),
-# until the date is renewed on develop2 or the entry is removed.
+# until the date is renewed on develop2 or the entry is removed. Trade-off: after
+# the FINAL promotion a PR into it still passes until the branch is deleted or
+# the entry expires, so delete the branch and remove the entry right after it.
 # TODO(AB#2916): remove the entry once develop2-refactor is merged and deleted.
 LONG_LIVED = {"develop2-refactor": "2027-02-28"}
 HOLD_LABEL = "agent-fixing"
@@ -63,7 +65,7 @@ HOLD_LABEL = "agent-fixing"
 CALL_TIMEOUT = 20  # seconds per `gh api` call
 ATTEMPTS = 3
 BACKOFF = 5
-PER_PAGE = 100  # base-PR lookup reads one page; a full page fails closed
+PER_PAGE = 100  # base-PR lookup reads one page; a full page is reported as incomplete
 
 
 # --------------------------------------------------------------------------
