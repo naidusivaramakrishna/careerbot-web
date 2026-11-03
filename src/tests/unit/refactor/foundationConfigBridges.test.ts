@@ -1,8 +1,10 @@
 /**
  * Stage 3 move P2a-1c (AB#3031): src/config/company.ts and src/config/index.ts
- * moved to src/modules/foundation/config (company.ts and appConfig.ts). Each
- * old path is a bridge that re-exports the moved file. This test proves that
- * the old paths (`@/config`, `@/config/company`) expose exactly the export
+ * moved to src/modules/foundation/config (company.ts and appConfig.ts), and
+ * Stage 3 move P2a-1d (AB#3043): src/lib/internalPath.ts moved to
+ * src/modules/foundation/config/internalPath.ts. Each old path is a bridge that
+ * re-exports the moved file. This test proves that the old paths (`@/config`,
+ * `@/config/company`, `@/lib/internalPath`) expose exactly the export
  * names the files had before the move, with the very same values (same
  * identity) as the module front door, and that `@/config` still hands out the
  * same ROUTES object as `@/config/routes` (moved earlier in P2a-1b, AB#2985).
@@ -27,7 +29,7 @@ const OLD: Array<[string, Mod]> = [
   ["lib/internalPath", oldInternalPath as Mod],
 ];
 
-// Runtime exports of the 2 files at the time of the move (printed on the base tree).
+// Runtime exports of the 3 files at the time of their move (printed on the base tree).
 const EXPECTED: Record<string, string[]> = {
   "config/index": ["API_CONFIG", "COMPANY_CONFIG", "PAYMENT_MESSAGES", "ROUTES", "UI_CONFIG"],
   "config/company": ["COMPANY_CONFIG"],
@@ -36,7 +38,7 @@ const EXPECTED: Record<string, string[]> = {
 
 const names = (m: Mod) => Object.keys(m).sort();
 
-describe("foundation config bridges (AB#3031)", () => {
+describe("foundation config bridges (AB#3031, AB#3043)", () => {
   it.each(OLD)("%s: the old path exports exactly the names the file had before the move", (name, oldMod) => {
     expect(names(oldMod)).toEqual([...EXPECTED[name]].sort());
   });
