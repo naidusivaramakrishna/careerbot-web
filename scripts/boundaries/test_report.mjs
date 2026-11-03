@@ -66,6 +66,10 @@ const FILES = {
   "lists/utilsx.json": JSON.stringify({ finished: ["src/modules/foundation/utilsx"] }),
   "lists/cleanx.json": JSON.stringify({ finished: ["src/modules/foundation/cleanx"] }),
   "lists/missing-module.json": JSON.stringify({ finished: ["src/modules/foundation/nosuchmod"] }),
+  "lists/empty.json": JSON.stringify({ finished: [] }),
+  "lists/retire-nosuchmod.json": JSON.stringify({ finished: ["src/modules/foundation/cleanx"],
+    retired: { "src/modules/foundation/nosuchmod": "deleted" } }),
+  "lists/bad-retired.json": JSON.stringify({ finished: [], retired: ["src/modules/foundation/nosuchmod"] }),
   "lists/bad-shape.json": JSON.stringify({ modules: ["src/modules/foundation/cleanx"] }),
   "lists/not-json.json": "{ finished: [",
   [DEFAULT_FINISHED_FILE]: JSON.stringify({ finished: ["src/modules/foundation/cleanx"] }),
@@ -201,22 +205,48 @@ test("gate: a module-name prefix does not match (utils vs utilsx)", () => {
 });
 
 test("gate: a base-only (retirable) entry with no files left is a warning; with files it still blocks", () => {
+  const none = () => false;
   const gone = gate(rep, ["src/modules/foundation/cleanx", "src/modules/foundation/nosuchmod"], ZONES,
-    ["src/modules/foundation/nosuchmod"]);
+    { retirable: ["src/modules/foundation/nosuchmod"], folderExists: none, retired: { "src/modules/foundation/nosuchmod": "deleted" } });
   assert.equal(gone.pass, true);
   assert.deepEqual(gone.errors, []);
   assert.match(gone.warnings.join(), /nosuchmod is retired/);
   assert.deepEqual(gone.finished, ["src/modules/foundation/cleanx"], "a retired entry is not shown as blocking");
   assert.deepEqual(gone.retired, ["src/modules/foundation/nosuchmod"]);
-  const kept = gate(rep, ["src/modules/foundation/utilsx"], ZONES, ["src/modules/foundation/utilsx"]);
+  const kept = gate(rep, ["src/modules/foundation/utilsx"], ZONES, { retirable: ["src/modules/foundation/utilsx"] });
   assert.equal(kept.pass, false, "removing an entry from the PR list alone does not stop it blocking");
   assert.equal(kept.blocking.length, 3);
-  const dropped = gate(rep, ["src/modules/foundation/cleanx"], ZONES, ["src/modules/foundation/cleanx"]);
+  const dropped = gate(rep, ["src/modules/foundation/cleanx"], ZONES,
+    { retirable: ["src/modules/foundation/cleanx"], folderExists: none, retired: { "src/modules/foundation/cleanx": "deleted" } });
   assert.equal(dropped.pass, false, "a CLEAN module dropped from the PR list while its files remain fails");
   assert.match(dropped.errors.join(), /removed from the list but its folder still exists/);
-  const assetsOnly = gate(rep, ["src/modules/foundation/assetsonly"], ZONES, ["src/modules/foundation/assetsonly"],
-    (m) => existsSync(path.join(dir, m)));
+  const assetsOnly = gate(rep, ["src/modules/foundation/assetsonly"], ZONES,
+    { retirable: ["src/modules/foundation/assetsonly"], folderExists: (m) => existsSync(path.join(dir, m)),
+      retired: { "src/modules/foundation/assetsonly": "deleted" } });
   assert.equal(assetsOnly.pass, false, "a folder with only non-linted files left is not retired");
+  const noDefault = gate(rep, ["src/modules/foundation/nosuchmod"], ZONES,
+    { retirable: ["src/modules/foundation/nosuchmod"], retired: { "src/modules/foundation/nosuchmod": "deleted" } });
+  assert.equal(noDefault.pass, false, "folderExists defaults to fail closed");
+});
+
+test("gate: retiring needs a destination; a rename inside src/modules must stay on the list", () => {
+  const none = () => false;
+  const nm = "src/modules/foundation/nosuchmod";
+  const noDest = gate(rep, [nm], ZONES, { retirable: [nm], folderExists: none });
+  assert.equal(noDest.pass, false);
+  assert.match(noDest.errors.join(), /add it to "retired" with its destination/);
+  const renamedUnlisted = gate(rep, [nm], ZONES,
+    { retirable: [nm], folderExists: none, retired: { [nm]: "src/modules/foundation/cleanx" } });
+  assert.equal(renamedUnlisted.pass, false, "moved within src/modules without listing the new path");
+  assert.match(renamedUnlisted.errors.join(), /put src\/modules\/foundation\/cleanx on "finished" too/);
+  const renamedListed = gate(rep, [nm, "src/modules/foundation/cleanx"], ZONES,
+    { retirable: [nm], folderExists: none, retired: { [nm]: "src/modules/foundation/cleanx" } });
+  assert.equal(renamedListed.pass, true);
+  assert.deepEqual(renamedListed.finished, ["src/modules/foundation/cleanx"]);
+  const toPackages = gate(rep, [nm], ZONES,
+    { retirable: [nm], folderExists: none, retired: { [nm]: "packages/foundation/nosuchmod" } });
+  assert.equal(toPackages.pass, true);
+  assert.match(toPackages.warnings.join(), /retired \(-> packages\/foundation\/nosuchmod\)/);
 });
 
 test("gate fails closed: bad entries, parse errors in a finished module, nothing linted", () => {
@@ -236,8 +266,9 @@ test("gate fails closed: bad entries, parse errors in a finished module, nothing
 test("readFinished merges lists and reports unreadable or wrong-shape files", () => {
   const l = (n) => path.join(dir, "lists", n);
   assert.deepEqual(readFinished([l("utilsx.json"), l("cleanx.json"), l("utilsx.json")]),
-    { finished: ["src/modules/foundation/cleanx", "src/modules/foundation/utilsx"], errors: [] });
-  for (const n of ["bad-shape.json", "not-json.json", "nope.json"]) {
+    { finished: ["src/modules/foundation/cleanx", "src/modules/foundation/utilsx"], retired: {}, errors: [] });
+  assert.deepEqual(readFinished([l("retire-nosuchmod.json")]).retired, { "src/modules/foundation/nosuchmod": "deleted" });
+  for (const n of ["bad-shape.json", "not-json.json", "nope.json", "bad-retired.json"]) {
     const r = readFinished([l(n)]);
     assert.equal(r.errors.length, 1, n);
   }
@@ -287,19 +318,24 @@ test("CLI exit codes: report-only 0; gate pass 0 / fail 1; usage 2", async () =>
   for (const n of ["missing-module.json", "bad-shape.json", "not-json.json", "nope.json"]) {
     assert.equal((await cli(["--fail-on-finished", "--finished", l(n)])).code, 1, n);
     assert.equal((await cli(["--fail-on-finished", "--finished", l("cleanx.json"), "--finished-base", l(n)])).code,
-      n === "missing-module.json" ? 0 : 1, `base ${n}`);
+      1, `base ${n}`); // missing-module: base-only entry without a "retired" destination
   }
-  const droppedClean = await cli(["--fail-on-finished", "--finished", l("utilsx.json"), "--finished-base", l("cleanx.json")]);
+  const droppedClean = await cli(["--fail-on-finished", "--finished", l("empty.json"), "--finished-base", l("cleanx.json")]);
+  assert.equal(droppedClean.code, 1, "a clean module dropped from the list while its folder exists fails on its own");
   assert.match(droppedClean.out, /cleanx was removed from the list but its folder still exists/);
   const assets = await cli(["--fail-on-finished", "--finished", l("cleanx.json"), "--finished-base", l("assetsonly.json")]);
   assert.equal(assets.code, 1, "CLI: a base-only entry whose folder holds only an asset is not retired");
   assert.match(assets.out, /assetsonly was removed from the list but its folder still exists/);
-  assert.equal(droppedClean.code, 1);
   const base = await cli(["--fail-on-finished", "--finished", l("cleanx.json"), "--finished-base", l("utilsx.json")]);
   assert.equal(base.code, 1, "the base list cannot be dropped by the PR list");
   assert.match(base.out, /finished modules \(blocking\): src\/modules\/foundation\/cleanx, src\/modules\/foundation\/utilsx/);
-  const retired = await cli(["--fail-on-finished", "--finished", l("cleanx.json"), "--finished-base", l("missing-module.json")]);
-  assert.match(retired.out, /::warning title=Boundary gate::finished module src\/modules\/foundation\/nosuchmod is retired/);
+  const noDest = await cli(["--fail-on-finished", "--finished", l("cleanx.json"), "--finished-base", l("missing-module.json")]);
+  assert.equal(noDest.code, 1, "retiring without a destination fails");
+  assert.match(noDest.out, /add it to "retired" with its destination/);
+  assert.equal((await cli(["--fail-on-finished", "--finished", l("bad-retired.json")])).code, 1, "bad retired shape");
+  const retired = await cli(["--fail-on-finished", "--finished", l("retire-nosuchmod.json"),
+    "--finished-base", l("missing-module.json")]);
+  assert.match(retired.out, /::warning title=Boundary gate::finished module src\/modules\/foundation\/nosuchmod is retired \(-> deleted\)/);
   assert.match(retired.out, /finished modules \(blocking\): src\/modules\/foundation\/cleanx\n/);
   assert.equal(retired.code, 0);
   const stillListed = await cli(["--fail-on-finished", "--finished", l("missing-module.json"),
