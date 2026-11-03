@@ -270,8 +270,8 @@ def test_worst_case_run_time_fits_the_job_timeout(wf, monkeypatch, tmp_path):
 
 
 def test_long_lived_base_with_timed_out_lookups_fails_closed(monkeypatch, tmp_path):
-    """develop2-refactor passes only on a known live branch with no merge into
-    develop2; timed-out lookups (no more of them than a feature base) fail."""
+    """develop2-refactor passes only on a known live branch; a timed-out branch
+    lookup (fewer lookups than a feature base) fails closed."""
     calls = []
 
     def slow_gh(path):
@@ -284,7 +284,7 @@ def test_long_lived_base_with_timed_out_lookups_fails_closed(monkeypatch, tmp_pa
     summary = tmp_path / "s.md"
     assert guard.main(["--check", "base", "--repo", "o/r", "--pr", "337",
                        "--summary", str(summary)]) == 1
-    assert len(calls) == 3  # live read, base PRs, branch: within the worst case
+    assert len(calls) == 2  # live read, branch: within the worst case
     out = summary.read_text(encoding="utf-8")
     assert "❌ PR base guard" in out and "Re-run this check." in out
 
