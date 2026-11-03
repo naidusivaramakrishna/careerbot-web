@@ -68,6 +68,8 @@ describe("foundation leaf bridges (AB#2985)", () => {
     const of = (...n: string[]) => n.flatMap((k) => EXPECTED[k]).sort();
     expect(names(foundationHttp as Mod)).toEqual(of("correlationId", "idempotencyKey", "tracing", "apiUtils"));
     expect(names(foundationLogger as Mod)).toEqual(of("logger"));
-    expect(names(foundationConfig as Mod)).toEqual(of("routes"));
+    // foundation/config also holds company + appConfig since P2a-1c (AB#3031); its
+    // exact export list is asserted in foundationConfigBridges.test.ts.
+    expect(names(foundationConfig as Mod)).toEqual(expect.arrayContaining(of("routes")));
   });
 });
