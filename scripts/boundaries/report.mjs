@@ -18,11 +18,12 @@
 // Findings anywhere else - legacy code (old-path bridges included) and
 // unfinished modules - never fail. --finished <file> (repeatable) replaces
 // the default list file; all given lists are merged. --finished-base <file>
-// (CI: the base branch's list) is merged too, so a PR cannot un-finish a
-// module to pass its own check. The one way to RETIRE an entry (module
-// renamed, merged or moved on, e.g. to packages/ in P2b): remove it from the
-// PR's list AND leave no file in its folder - then the base-only entry is a
-// warning, not an error, since nothing is left in it to check.
+// (CI: the base branch's list) is merged too, so a PR cannot drop a module
+// from the list: a module on the base list but not on the PR's list FAILS the
+// gate, whatever happened to its folder. A PR cannot prove where a module's
+// files went, so RETIRING a finished module (renamed, merged, moved on to
+// packages/ in P2b) is an owner decision: the owner approves that PR and merges
+// it with this check failing (admin merge).
 // The walls are described at the top of eslint.boundaries.config.mjs;
 // W7 (unknown zone) and W8 (file not inside a module folder) are checked per
 // file here, because a file can be misplaced without importing anything.
@@ -98,12 +99,11 @@ export function readFinished(files) {
  * marker would otherwise be a way to hide a real finding). The gate also fails (errors) when it cannot
  * be checked: a bad entry, an entry with no linted file (typo or deleted
  * folder), a parse error inside a finished module, or nothing linted at all.
- * Entries in `retirable` (base-list only) with no linted file are a warning:
- * the module was retired or moved on, so nothing is left in it to check.
+ * Entries in `removed` (on the base list, not on the PR's list) are always an
+ * error: a PR cannot un-finish a module (retiring one is an owner decision).
  */
-export function gate(rep, finished, zones, retirable = []) {
+export function gate(rep, finished, zones, removed = []) {
   const errors = [];
-  const warnings = [];
   const valid = [];
   for (const m of finished) {
     const p = typeof m === "string" ? m.split("/") : [];
@@ -116,15 +116,22 @@ export function gate(rep, finished, zones, retirable = []) {
   const inFinished = (file) => valid.find((m) => file.startsWith(`${m}/`));
   if (rep.filesLinted === 0) errors.push("linted 0 files - run from the repo root");
   for (const m of valid) {
-    if (rep.lintedFiles.some((f) => f.startsWith(`${m}/`))) continue;
-    if (retirable.includes(m)) warnings.push(`finished module ${m} is retired: removed from the list and its folder is gone`);
-    else errors.push(`finished module ${m} has no linted file (typo or folder moved?)`);
+    if (removed.includes(m)) {
+      errors.push(`finished module ${m} was removed from scripts/boundaries/finished-modules.json - a PR cannot un-finish a module; retiring one needs the owner's approval (admin merge)`);
+    } else if (!rep.lintedFiles.some((f) => f.startsWith(`${m}/`))) {
+      errors.push(`finished module ${m} has no linted file (typo or folder moved?)`);
+    }
   }
   for (const p of rep.parseErrorList) {
     if (inFinished(p.file)) errors.push(`parse error in finished module: ${p.file}:${p.line} ${p.message}`);
   }
   const blocking = rep.findings.filter((f) => inFinished(f.file));
-  return { finished: valid, blocking, errors, warnings, pass: blocking.length === 0 && errors.length === 0 };
+  return {
+    finished: valid,
+    blocking,
+    errors,
+    pass: blocking.length === 0 && errors.length === 0,
+  };
 }
 
 /** Where a file sits: legacy area, or zone/module under src/modules (+ W7/W8 placement). */
@@ -217,7 +224,6 @@ function print(rep) {
 
 function printGate(g) {
   console.log(`finished modules (blocking): ${g.finished.join(", ") || "(none)"}`);
-  for (const w of g.warnings) console.log(`::warning title=Boundary gate::${w}`);
   for (const e of g.errors) console.log(`::error title=Boundary gate could not check::${e}`);
   for (const f of g.blocking) {
     console.log(`::error file=${f.file},line=${f.line},title=Boundary finding in a finished module::${f.message}`);
@@ -246,9 +252,9 @@ export async function run(args, root = process.cwd(), configFile = undefined) {
       const files = parsed.finishedFiles.length ? parsed.finishedFiles : [path.join(root, DEFAULT_FINISHED_FILE)];
       const head = readFinished(files);
       const base = readFinished(parsed.baseFiles);
-      const retirable = base.finished.filter((m) => !head.finished.includes(m));
+      const removed = base.finished.filter((m) => !head.finished.includes(m));
       const all = [...new Set([...head.finished, ...base.finished])].sort();
-      const g = gate(rep, all, ZONES, retirable);
+      const g = gate(rep, all, ZONES, removed);
       const listErrors = [...head.errors, ...base.errors];
       g.errors.unshift(...listErrors);
       g.pass = g.pass && listErrors.length === 0;

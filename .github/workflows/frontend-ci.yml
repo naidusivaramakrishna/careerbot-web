@@ -316,8 +316,8 @@ jobs:
       # FAILS on any finding in a module whose Stage 3 move is finished - the
       # list is scripts/boundaries/finished-modules.json. The base branch's
       # list is passed too (--finished-base), so a PR cannot drop a module from
-      # the list to pass; an entry is retired only by removing it AND its
-      # folder. Bridge W6 findings at old paths never fail. This guards against
+      # the list to pass; retiring one is an owner-approved admin merge.
+      # Bridge W6 findings at old paths never fail. This guards against
       # accidents, not a determined author: the checker and its rules run from
       # the PR head. Drafts: every annotation is a warning and the step passes.
       # Skipped in the FAST LANE (no npm ci there, and no src/ file can change).

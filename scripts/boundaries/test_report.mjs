@@ -63,6 +63,7 @@ const FILES = {
   "lists/utilsx.json": JSON.stringify({ finished: ["src/modules/foundation/utilsx"] }),
   "lists/cleanx.json": JSON.stringify({ finished: ["src/modules/foundation/cleanx"] }),
   "lists/missing-module.json": JSON.stringify({ finished: ["src/modules/foundation/nosuchmod"] }),
+  "lists/empty.json": JSON.stringify({ finished: [] }),
   "lists/bad-shape.json": JSON.stringify({ modules: ["src/modules/foundation/cleanx"] }),
   "lists/not-json.json": "{ finished: [",
   [DEFAULT_FINISHED_FILE]: JSON.stringify({ finished: ["src/modules/foundation/cleanx"] }),
@@ -93,7 +94,7 @@ after(() => rmSync(dir, { recursive: true, force: true }));
 const at = (file) => rep.findings.filter((f) => f.file === file).map((f) => `${f.line}:${f.wall}`).sort();
 
 test("every fixture file is linted", () => {
-  assert.equal(rep.filesLinted, Object.keys(FILES).filter((f) => f.startsWith("src/")).length);
+  assert.equal(rep.filesLinted, Object.keys(FILES).filter((f) => f.startsWith("src/") && !f.endsWith(".json")).length);
   assert.equal(rep.lintedFiles.length, rep.filesLinted);
 });
 
@@ -197,15 +198,15 @@ test("gate: a module-name prefix does not match (utils vs utilsx)", () => {
   assert.equal(g.pass, false);
 });
 
-test("gate: a base-only (retirable) entry with no files left is a warning; with files it still blocks", () => {
-  const gone = gate(rep, ["src/modules/foundation/cleanx", "src/modules/foundation/nosuchmod"], ZONES,
-    ["src/modules/foundation/nosuchmod"]);
-  assert.equal(gone.pass, true);
-  assert.deepEqual(gone.errors, []);
-  assert.match(gone.warnings.join(), /nosuchmod is retired/);
+test("gate: a module removed from the list always fails (findings or not, folder or not)", () => {
   const kept = gate(rep, ["src/modules/foundation/utilsx"], ZONES, ["src/modules/foundation/utilsx"]);
-  assert.equal(kept.pass, false, "removing an entry from the PR list alone does not stop it blocking");
+  assert.equal(kept.pass, false, "removing an entry from the PR list does not stop it blocking");
   assert.equal(kept.blocking.length, 3);
+  for (const m of ["src/modules/foundation/cleanx", "src/modules/foundation/nosuchmod"]) {
+    const g = gate(rep, [m], ZONES, [m]);
+    assert.equal(g.pass, false, m);
+    assert.match(g.errors.join(), /a PR cannot un-finish a module/, m);
+  }
 });
 
 test("gate fails closed: bad entries, parse errors in a finished module, nothing linted", () => {
@@ -239,7 +240,7 @@ test("the repo's finished-modules list is valid and every entry exists", () => {
   for (const m of r.finished) {
     assert.match(m, /^src\/modules\/[^/]+\/[^/]+$/, m);
     assert.ok(ZONES.includes(m.split("/")[2]), m);
-    assert.ok(existsSync(path.join(repo, m, "index.ts")), `${m}/index.ts exists`);
+    assert.ok(["index.ts", "index.tsx"].some((f) => existsSync(path.join(repo, m, f))), `${m} has an index.ts(x) front door`);
   }
 });
 
@@ -276,13 +277,16 @@ test("CLI exit codes: report-only 0; gate pass 0 / fail 1; usage 2", async () =>
   for (const n of ["missing-module.json", "bad-shape.json", "not-json.json", "nope.json"]) {
     assert.equal((await cli(["--fail-on-finished", "--finished", l(n)])).code, 1, n);
     assert.equal((await cli(["--fail-on-finished", "--finished", l("cleanx.json"), "--finished-base", l(n)])).code,
-      n === "missing-module.json" ? 0 : 1, `base ${n}`);
+      1, `base ${n}`); // missing-module: a base-only entry is a removal
   }
+  const droppedClean = await cli(["--fail-on-finished", "--finished", l("empty.json"), "--finished-base", l("cleanx.json")]);
+  assert.equal(droppedClean.code, 1, "a clean module dropped from the list fails on its own");
+  assert.match(droppedClean.out, /cleanx was removed from scripts\/boundaries\/finished-modules.json/);
   const base = await cli(["--fail-on-finished", "--finished", l("cleanx.json"), "--finished-base", l("utilsx.json")]);
   assert.equal(base.code, 1, "the base list cannot be dropped by the PR list");
   assert.match(base.out, /finished modules \(blocking\): src\/modules\/foundation\/cleanx, src\/modules\/foundation\/utilsx/);
-  const retired = await cli(["--fail-on-finished", "--finished", l("cleanx.json"), "--finished-base", l("missing-module.json")]);
-  assert.match(retired.out, /::warning title=Boundary gate::finished module src\/modules\/foundation\/nosuchmod is retired/);
+  const same = await cli(["--fail-on-finished", "--finished", l("cleanx.json"), "--finished-base", l("cleanx.json")]);
+  assert.equal(same.code, 0, "same list on base and PR: passes");
   const stillListed = await cli(["--fail-on-finished", "--finished", l("missing-module.json"),
     "--finished-base", l("missing-module.json")]);
   assert.equal(stillListed.code, 1, "an entry kept in the PR list must exist");
