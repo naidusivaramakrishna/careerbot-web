@@ -104,7 +104,6 @@ export function readFinished(files) {
  */
 export function gate(rep, finished, zones, removed = []) {
   const errors = [];
-  const warnings = [];
   const valid = [];
   for (const m of finished) {
     const p = typeof m === "string" ? m.split("/") : [];
@@ -131,7 +130,6 @@ export function gate(rep, finished, zones, removed = []) {
     finished: valid,
     blocking,
     errors,
-    warnings,
     pass: blocking.length === 0 && errors.length === 0,
   };
 }
@@ -226,7 +224,6 @@ function print(rep) {
 
 function printGate(g) {
   console.log(`finished modules (blocking): ${g.finished.join(", ") || "(none)"}`);
-  for (const w of g.warnings) console.log(`::warning title=Boundary gate::${w}`);
   for (const e of g.errors) console.log(`::error title=Boundary gate could not check::${e}`);
   for (const f of g.blocking) {
     console.log(`::error file=${f.file},line=${f.line},title=Boundary finding in a finished module::${f.message}`);
