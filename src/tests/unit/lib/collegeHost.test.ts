@@ -22,6 +22,8 @@ describe('collegeFromHost', () => {
     'cpanel.intelicoreai.com',
     'mail.intelicoreai.com',
     'nightly.intelicoreai.com',
+    'fasthiring.intelicoreai.com',
+    'FASTHIRING.intelicoreai.com:3000',
     'a.b.intelicoreai.com',
     '-vit.intelicoreai.com',
     'vit-.intelicoreai.com',
