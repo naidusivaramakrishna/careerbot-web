@@ -14,6 +14,7 @@ import { describe, expect, it } from "vitest";
 import * as oldConfigIndex from "@/config";
 import * as oldCompany from "@/config/company";
 import * as oldRoutes from "@/config/routes";
+import * as oldInternalPath from "@/lib/internalPath";
 
 import * as foundationConfig from "@/modules/foundation/config";
 
@@ -22,12 +23,15 @@ type Mod = Record<string, unknown>;
 const OLD: Array<[string, Mod]> = [
   ["config/index", oldConfigIndex as Mod],
   ["config/company", oldCompany as Mod],
+  // P2a-1d (AB#3043): src/lib/internalPath.ts -> foundation/config/internalPath.ts
+  ["lib/internalPath", oldInternalPath as Mod],
 ];
 
 // Runtime exports of the 2 files at the time of the move (printed on the base tree).
 const EXPECTED: Record<string, string[]> = {
   "config/index": ["API_CONFIG", "COMPANY_CONFIG", "PAYMENT_MESSAGES", "ROUTES", "UI_CONFIG"],
   "config/company": ["COMPANY_CONFIG"],
+  "lib/internalPath": ["toSameOriginPath"],
 };
 
 const names = (m: Mod) => Object.keys(m).sort();
@@ -49,9 +53,9 @@ describe("foundation config bridges (AB#3031)", () => {
     expect(oldConfigIndex.ROUTES).toBe(oldRoutes.ROUTES);
   });
 
-  it("the front door exposes exactly routes + company + appConfig exports", () => {
+  it("the front door exposes exactly routes + company + appConfig + internalPath exports", () => {
     expect(names(foundationConfig as Mod)).toEqual(
-      [...new Set([...EXPECTED["config/index"], ...EXPECTED["config/company"], "ROUTES"])].sort(),
+      [...new Set([...EXPECTED["config/index"], ...EXPECTED["config/company"], ...EXPECTED["lib/internalPath"], "ROUTES"])].sort(),
     );
   });
 });
