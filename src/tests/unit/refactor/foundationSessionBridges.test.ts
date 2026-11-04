@@ -1,0 +1,66 @@
+/**
+ * Stage 3 P2a-4 S1 (AB#3096): 8 session helper files moved from src/lib to
+ * src/modules/foundation/session (web session adapter, design
+ * WEB_SESSION_ADAPTER_DESIGN.md). Each old path is a bridge that re-exports the
+ * moved file. This test proves that every old path exposes exactly the runtime
+ * export names the file had before the move (printed on the base tree with
+ * esbuild's metafile; types are erased), with the very same values (same
+ * identity) as the module front door - so cookie names, storage keys, redirect
+ * rules and event names are the very same objects as before.
+ * Delete together with the bridges in Stage 5.
+ */
+import { describe, expect, it } from "vitest";
+
+import * as oldAccountChange from "@/lib/accountChange";
+import * as oldAuthMessages from "@/lib/authMessages";
+import * as oldAuthRedirect from "@/lib/authRedirect";
+import * as oldCookieUtils from "@/lib/cookieUtils";
+import * as oldPasswordPolicy from "@/lib/passwordPolicy";
+import * as oldPendingVerification from "@/lib/pendingVerification";
+import * as oldTenantStorage from "@/lib/tenantStorage";
+import * as oldUserRefreshCoordinator from "@/lib/userRefreshCoordinator";
+
+import * as session from "@/modules/foundation/session";
+
+type Mod = Record<string, unknown>;
+
+const OLD: Array<[string, Mod, string[]]> = [
+  ["lib/tenantStorage", oldTenantStorage as Mod, ["clearTenantId", "generateTenantId", "getTenantByEmail", "getTenantId", "setTenantForEmail", "setTenantId"]],
+  ["lib/authRedirect", oldAuthRedirect as Mod, ["AUTH_REDIRECT_STORAGE_KEY", "DEFAULT_AUTH_REDIRECT", "getStoredAuthRedirect", "sanitizeAuthRedirect"]],
+  ["lib/userRefreshCoordinator", oldUserRefreshCoordinator as Mod, ["coordinatedUserRefreshPost"]],
+  ["lib/accountChange", oldAccountChange as Mod, ["announceAccountChanged", "onAccountChanged"]],
+  ["lib/cookieUtils", oldCookieUtils as Mod, ["sanitiseCookie"]],
+  ["lib/authMessages", oldAuthMessages as Mod, ["AUTH_ERROR_MESSAGES", "mapAuthError"]],
+  ["lib/passwordPolicy", oldPasswordPolicy as Mod, ["PASSWORD_REQUIREMENTS", "getPasswordRequirements", "validatePassword"]],
+  [
+    "lib/pendingVerification",
+    oldPendingVerification as Mod,
+    [
+      "PENDING_VERIFICATION_CLEARED_EVENT", "PENDING_VERIFICATION_STORAGE_KEY", "PENDING_VERIFICATION_UPDATED_EVENT",
+      "clearPendingVerification", "savePendingVerification",
+    ],
+  ],
+];
+
+const names = (m: Mod) => Object.keys(m).sort();
+
+describe("foundation session bridges (AB#3096)", () => {
+  it.each(OLD)("%s: exports exactly what it had before the move", (_name, oldMod, expected) => {
+    expect(names(oldMod)).toEqual([...expected].sort());
+  });
+
+  it.each(OLD)("%s: every export is the very same value as in the front door", (_name, oldMod) => {
+    for (const k of names(oldMod)) {
+      expect(oldMod[k]).toBe((session as Mod)[k]);
+    }
+  });
+
+  it("the front door exposes exactly the 8 moved files' exports", () => {
+    expect(names(session as Mod)).toEqual(OLD.flatMap(([, , e]) => e).sort());
+  });
+
+  it("storage keys and redirect defaults are unchanged string values", () => {
+    expect(oldAuthRedirect.AUTH_REDIRECT_STORAGE_KEY).toBe("careerbot_auth_redirect");
+    expect(oldAuthRedirect.DEFAULT_AUTH_REDIRECT).toBe("/dashboard");
+  });
+});
