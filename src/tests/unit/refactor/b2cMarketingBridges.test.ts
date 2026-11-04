@@ -75,10 +75,13 @@ describe("b2c marketing bridges (AB#3049)", () => {
     }
   });
 
-  it("the front door exposes exactly the moved components and blog helpers", () => {
+  it("the front door exposes exactly the moved components, the new landing pages and blog helpers", () => {
     expect(names(marketing as Mod)).toEqual(
       [
         ...COMPONENTS.map(([n]) => n),
+        // New landing pages (not moved files, so they have no old-path bridge).
+        "MainLandingPage",
+        "ResumeLandingPage",
         "CareerPromoSection",
         "MockTestSection",
         "formatReadTime",

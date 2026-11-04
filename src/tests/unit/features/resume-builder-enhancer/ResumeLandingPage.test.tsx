@@ -1,31 +1,25 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import ResumeLandingPage from '@/app/(resume)/builder/page';
-import { getAllResumesUnified, createResumeWithAuth } from '@/api/resumeApi';
+import ResumeBuilderPage from '@/app/(resume)/builder/page';
+import { isAuthenticated } from '@/api/authApi';
 
-const { mockPush, mockHttpGet } = vi.hoisted(() => ({
-  mockPush: vi.fn(),
-  mockHttpGet: vi.fn(),
-}));
+const { mockPush } = vi.hoisted(() => ({ mockPush: vi.fn() }));
 
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({
-    push: mockPush,
-  }),
-  usePathname: () => '/',
+  useRouter: () => ({ push: mockPush }),
+  usePathname: () => '/builder',
+  useSearchParams: () => new URLSearchParams(),
 }));
 
-// The page decides "signed in?" with a silent GET /auth/profile (checkAuthSilent).
-// The header tells the 401 interceptor not to redirect to login (src/lib/http.ts),
-// which is what lets a signed-out click open the sign-in modal instead.
-vi.mock('@/lib/http', () => ({
-  default: { get: mockHttpGet },
+// "Signed in?" is answered by isAuthenticated (a silent GET /auth/profile); skipAuthRedirect keeps a 401 from
+// redirecting away, which is what lets a signed-out click open the sign-in popup instead.
+vi.mock('@/api/authApi', () => ({
+  isAuthenticated: vi.fn(),
 }));
 
-vi.mock('@/api/resumeApi', () => ({
-  getAllResumesUnified: vi.fn(),
-  createResumeWithAuth: vi.fn(),
+vi.mock('@/contexts/TenantContext', () => ({
+  useTenant: () => ({ setActiveTenant: vi.fn() }),
 }));
 
 vi.mock('@/components/SignUpModal', () => ({
@@ -33,63 +27,59 @@ vi.mock('@/components/SignUpModal', () => ({
     open,
     onClose,
     initialFormType,
+    redirectTo,
   }: {
     open: boolean;
     onClose: () => void;
     initialFormType: string;
+    redirectTo?: string;
   }) =>
     open ? (
       <div role="dialog" aria-label="Sign in modal">
         <p>Form: {initialFormType}</p>
+        <p>Redirect: {redirectTo ?? 'none'}</p>
         <button onClick={onClose}>Close sign in</button>
       </div>
     ) : null,
 }));
 
-vi.mock('@/app/(landing)/_components/LandingFooter', () => ({
+vi.mock('@/modules/b2c/marketing/landing/LandingNavbar', () => ({
+  default: ({ onOpenSignin }: { onOpenSignin?: () => void }) => (
+    <header>
+      <button onClick={onOpenSignin}>Sign In</button>
+    </header>
+  ),
+}));
+
+vi.mock('@/modules/b2c/marketing/landing/LandingFooter', () => ({
   default: () => <footer>Landing footer</footer>,
 }));
 
-const mockGetAllResumesUnified = vi.mocked(getAllResumesUnified);
-const mockCreateResumeWithAuth = vi.mocked(createResumeWithAuth);
+// The carousel loads real templates from the API; it has its own behavior and is not under test here.
+vi.mock('@/modules/b2c/marketing/landing/TemplateShowcase', () => ({
+  default: () => <section>Template showcase</section>,
+}));
 
-const emptyResumeResponse = {
-  builder_resumes: [],
-  enhanced_resumes: [],
-};
+const mockIsAuthenticated = vi.mocked(isAuthenticated);
 
-const AUTH_PROBE = ['/auth/profile', { headers: { 'X-Skip-Login-Redirect': 'true' } }] as const;
-
-describe('ResumeLandingPage', () => {
+describe('Resume Builder home page (/builder)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    // Default: GET /auth/profile succeeds (signed in).
-    mockHttpGet.mockResolvedValue({ data: {} });
-    mockGetAllResumesUnified.mockResolvedValue(emptyResumeResponse as never);
-    mockCreateResumeWithAuth.mockResolvedValue({
-      id: 'new-resume-1',
-      personalInfo: { fullname: 'John Doe' },
-    } as never);
+    mockIsAuthenticated.mockResolvedValue(true);
   });
 
-  it('renders the real landing sections, navigation, hero preview, and footer', () => {
-    render(<ResumeLandingPage />);
+  it('renders the resume landing sections, header and footer', () => {
+    render(<ResumeBuilderPage />);
 
-    expect(screen.getByRole('link', { name: 'CareerBOT home' })).toHaveAttribute('href', '/');
-    expect(screen.getByRole('heading', { name: /Build or improve your resume/i })).toBeInTheDocument();
-    expect(screen.getByText('AI Resume Builder & Enhancer')).toBeInTheDocument();
-    expect(screen.getByText('12,400+')).toBeInTheDocument();
-    expect(screen.getByText('job seekers')).toBeInTheDocument();
-    // The enhance / build choice cards live on the Resume Management page now.
-    expect(screen.queryByText('Start where your resume is today')).not.toBeInTheDocument();
-    expect(screen.queryByText('Enhance an existing resume')).not.toBeInTheDocument();
-    expect(screen.queryByText('Build a new resume')).not.toBeInTheDocument();
-    expect(screen.getByText('Resume workspace')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Build a resume that gets you noticed' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Your Resume, Your Way' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Everything you need to build a better resume' })).toBeInTheDocument();
+    expect(screen.getByText('Template showcase')).toBeInTheDocument();
     expect(screen.getByText('Landing footer')).toBeInTheDocument();
   });
 
   it('opens and closes the sign-in modal from the header', () => {
-    render(<ResumeLandingPage />);
+    render(<ResumeBuilderPage />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Sign In' }));
 
@@ -100,59 +90,32 @@ describe('ResumeLandingPage', () => {
     expect(screen.queryByRole('dialog', { name: 'Sign in modal' })).not.toBeInTheDocument();
   });
 
-  it('routes Start Free to the start page', async () => {
-    render(<ResumeLandingPage />);
+  it.each(['Build Your Resume', 'Build from scratch'])('"%s" goes to /builder/start when signed in', async (label) => {
+    render(<ResumeBuilderPage />);
 
-    fireEvent.click(screen.getAllByRole('button', { name: /Start Free/i })[0]);
-
-    await waitFor(() => {
-      expect(mockPush).toHaveBeenCalledWith('/builder/start');
-    });
-    expect(mockHttpGet).toHaveBeenCalledWith(...AUTH_PROBE);
-  });
-
-  it('routes Start Free to the start page even when resumes already exist', async () => {
-    mockGetAllResumesUnified.mockResolvedValue({
-      builder_resumes: [{ id: 'builder-1' }],
-      enhanced_resumes: [],
-    } as never);
-
-    render(<ResumeLandingPage />);
-
-    fireEvent.click(screen.getAllByRole('button', { name: /Start Free/i })[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: label })[0]);
 
     await waitFor(() => {
       expect(mockPush).toHaveBeenCalledWith('/builder/start');
     });
-    expect(mockPush).not.toHaveBeenCalledWith('/builder/start/list');
+    expect(mockIsAuthenticated).toHaveBeenCalledWith({ skipAuthRedirect: true });
   });
 
-  it('shows sign-in modal when Start Free is clicked while unauthenticated', async () => {
-    mockHttpGet.mockRejectedValue(new Error('401'));
-    render(<ResumeLandingPage />);
+  it.each(['Build Your Resume', 'Build from scratch'])('"%s" asks for sign-in first when signed out, then returns to /builder/start', async (label) => {
+    mockIsAuthenticated.mockResolvedValue(false);
+    render(<ResumeBuilderPage />);
 
-    fireEvent.click(screen.getAllByRole('button', { name: /Start Free/i })[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: label })[0]);
 
-    expect(await screen.findByRole('dialog', { name: 'Sign in modal' })).toBeInTheDocument();
-    expect(mockHttpGet).toHaveBeenCalledWith(...AUTH_PROBE);
-    expect(mockGetAllResumesUnified).not.toHaveBeenCalled();
+    const dialog = await screen.findByRole('dialog', { name: 'Sign in modal' });
+    expect(dialog).toHaveTextContent('Form: signin');
+    expect(dialog).toHaveTextContent('Redirect: /builder/start');
     expect(mockPush).not.toHaveBeenCalled();
   });
 
-  it('registers and removes the navbar scroll listener', () => {
-    const addSpy = vi.spyOn(window, 'addEventListener');
-    const removeSpy = vi.spyOn(window, 'removeEventListener');
+  it('sends "Upload Resume" to the ATS page', () => {
+    render(<ResumeBuilderPage />);
 
-    try {
-      const { unmount } = render(<ResumeLandingPage />);
-      expect(addSpy).toHaveBeenCalledWith('scroll', expect.any(Function), { passive: true });
-      const handler = addSpy.mock.calls.find(([type]) => type === 'scroll')?.[1];
-
-      unmount();
-      expect(removeSpy).toHaveBeenCalledWith('scroll', handler);
-    } finally {
-      addSpy.mockRestore();
-      removeSpy.mockRestore();
-    }
+    expect(screen.getByRole('link', { name: /Upload Resume/ })).toHaveAttribute('href', '/ats');
   });
 });
