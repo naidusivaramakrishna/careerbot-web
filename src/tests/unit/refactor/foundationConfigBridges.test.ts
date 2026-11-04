@@ -1,8 +1,10 @@
 /**
  * Stage 3 move P2a-1c (AB#3031): src/config/company.ts and src/config/index.ts
- * moved to src/modules/foundation/config (company.ts and appConfig.ts). Each
- * old path is a bridge that re-exports the moved file. This test proves that
- * the old paths (`@/config`, `@/config/company`) expose exactly the export
+ * moved to src/modules/foundation/config (company.ts and appConfig.ts), and
+ * Stage 3 move P2a-1d (AB#3043): src/lib/internalPath.ts moved to
+ * src/modules/foundation/config/internalPath.ts. Each old path is a bridge that
+ * re-exports the moved file. This test proves that the old paths (`@/config`,
+ * `@/config/company`, `@/lib/internalPath`) expose exactly the export
  * names the files had before the move, with the very same values (same
  * identity) as the module front door, and that `@/config` still hands out the
  * same ROUTES object as `@/config/routes` (moved earlier in P2a-1b, AB#2985).
@@ -14,6 +16,7 @@ import { describe, expect, it } from "vitest";
 import * as oldConfigIndex from "@/config";
 import * as oldCompany from "@/config/company";
 import * as oldRoutes from "@/config/routes";
+import * as oldInternalPath from "@/lib/internalPath";
 
 import * as foundationConfig from "@/modules/foundation/config";
 
@@ -22,17 +25,20 @@ type Mod = Record<string, unknown>;
 const OLD: Array<[string, Mod]> = [
   ["config/index", oldConfigIndex as Mod],
   ["config/company", oldCompany as Mod],
+  // P2a-1d (AB#3043): src/lib/internalPath.ts -> foundation/config/internalPath.ts
+  ["lib/internalPath", oldInternalPath as Mod],
 ];
 
-// Runtime exports of the 2 files at the time of the move (printed on the base tree).
+// Runtime exports of the 3 files at the time of their move (printed on the base tree).
 const EXPECTED: Record<string, string[]> = {
   "config/index": ["API_CONFIG", "COMPANY_CONFIG", "PAYMENT_MESSAGES", "ROUTES", "UI_CONFIG"],
   "config/company": ["COMPANY_CONFIG"],
+  "lib/internalPath": ["toSameOriginPath"],
 };
 
 const names = (m: Mod) => Object.keys(m).sort();
 
-describe("foundation config bridges (AB#3031)", () => {
+describe("foundation config bridges (AB#3031, AB#3043)", () => {
   it.each(OLD)("%s: the old path exports exactly the names the file had before the move", (name, oldMod) => {
     expect(names(oldMod)).toEqual([...EXPECTED[name]].sort());
   });
@@ -49,9 +55,9 @@ describe("foundation config bridges (AB#3031)", () => {
     expect(oldConfigIndex.ROUTES).toBe(oldRoutes.ROUTES);
   });
 
-  it("the front door exposes exactly routes + company + appConfig exports", () => {
+  it("the front door exposes exactly routes + company + appConfig + internalPath exports", () => {
     expect(names(foundationConfig as Mod)).toEqual(
-      [...new Set([...EXPECTED["config/index"], ...EXPECTED["config/company"], "ROUTES"])].sort(),
+      [...new Set([...EXPECTED["config/index"], ...EXPECTED["config/company"], ...EXPECTED["lib/internalPath"], "ROUTES"])].sort(),
     );
   });
 });
