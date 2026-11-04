@@ -9,6 +9,9 @@
  * rules and event names are the very same objects as before.
  * Delete together with the bridges in Stage 5.
  */
+import { readFileSync } from "node:fs";
+import path from "node:path";
+
 import { describe, expect, it } from "vitest";
 
 import * as oldAccountChange from "@/lib/accountChange";
@@ -62,5 +65,12 @@ describe("foundation session bridges (AB#3096)", () => {
   it("storage keys and redirect defaults are unchanged string values", () => {
     expect(oldAuthRedirect.AUTH_REDIRECT_STORAGE_KEY).toBe("careerbot_auth_redirect");
     expect(oldAuthRedirect.DEFAULT_AUTH_REDIRECT).toBe("/dashboard");
+  });
+
+  it.each(OLD)("%s: the bridge targets its moved leaf file, not the module index", (name) => {
+    const file = name.replace("lib/", "");
+    const src = readFileSync(path.resolve(process.cwd(), `src/lib/${file}.ts`), "utf8");
+    expect(src).toContain(`export * from '@/modules/foundation/session/${file}';`);
+    expect(src).not.toMatch(/from '@\/modules\/foundation\/session';/);
   });
 });
