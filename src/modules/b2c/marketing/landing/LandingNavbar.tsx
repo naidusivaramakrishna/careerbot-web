@@ -3,27 +3,8 @@
 import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import {
-  ArrowRight,
-  Briefcase,
-  Brain,
-  Calculator,
-  ChevronDown,
-  ClipboardList,
-  Code2,
-  FileText,
-  LayoutTemplate,
-  Mail,
-  MessageCircle,
-  Menu,
-  Mic,
-  ScanSearch,
-  ShieldCheck,
-  Sparkles,
-  Target,
-  X,
-} from 'lucide-react';
+import { ArrowRight, ChevronDown, Menu, ShieldCheck, X } from 'lucide-react';
+import BrandLogo from './BrandLogo';
 
 interface LandingNavbarProps {
   onOpenSignup?: () => void;
@@ -31,237 +12,348 @@ interface LandingNavbarProps {
   authMode?: 'guest' | 'authenticated';
 }
 
-interface DropdownItem {
-  icon: React.ReactNode;
-  label: string;
+interface MenuItem {
+  /** File name under /assets/header and its intrinsic size. */
+  icon: { src: string; width: number; height: number };
+  title: string;
   description: string;
+  cta: string;
   href: string;
+  /** Render the CTA as a filled button instead of a text link. */
+  ctaButton?: boolean;
 }
 
-interface DropdownGroup {
+interface MenuGroup {
   id: string;
   label: string;
-  sectionHeader: string;
-  items: DropdownItem[];
-  highlight: {
-    title: string;
-    description: string;
-    href: string;
-    cta: string;
-  };
+  /** Row-major: items fill the three columns left to right, then wrap. */
+  items: MenuItem[];
 }
 
-interface DirectLink {
-  label: string;
-  href: string;
-  ariaLabel: string;
-}
-
-type NavItem =
-  | { kind: 'dropdown'; group: DropdownGroup }
-  | { kind: 'link'; link: DirectLink };
+const icon = (name: string, width: number, height: number) => ({
+  src: `/assets/header/${name}.svg`,
+  width,
+  height,
+});
 
 /* ─── Nav data ───────────────────────────────────────────────────────── */
 
-const resumeGroup: DropdownGroup = {
-  id: 'resume',
-  label: 'Resume Tools',
-  sectionHeader: 'Build and optimize',
-  highlight: {
-    title: 'Resume-ready in minutes',
-    description: 'Create, enhance, scan, and export an ATS-friendly resume from one workflow.',
-    href: '/builder',
-    cta: 'Start building',
+const navGroups: MenuGroup[] = [
+  {
+    id: 'resume',
+    label: 'Resume Tools',
+    items: [
+      {
+        icon: icon('resume-builder', 22, 25),
+        title: 'Resume Builder',
+        description: 'Create a professional, ATS-friendly resume in minutes.',
+        cta: 'Build Resume',
+        href: '/builder',
+      },
+      {
+        icon: icon('resume-enhancer', 25, 25),
+        // The enhancer has no page of its own: improving an existing resume starts from the ATS scan.
+        title: 'Resume Enhancer',
+        description: 'Improve your existing resume with AI-powered suggestions and content enhancements.',
+        cta: 'Check Resume',
+        href: '/ats',
+      },
+      {
+        icon: icon('ats-scanner', 25, 25),
+        title: 'ATS Scanner',
+        description: 'Check your resume score and get improvement tips.',
+        cta: 'Check Resume',
+        href: '/ats',
+      },
+      {
+        icon: icon('templates', 25, 25),
+        title: 'Templates',
+        description: 'Explore professionally designed resume templates.',
+        cta: 'Browse Templates',
+        href: '/browse-templates',
+      },
+    ],
   },
-  items: [
-    {
-      icon: <FileText size={18} />,
-      label: 'Resume Builder',
-      description: 'Build ATS-ready resumes',
-      href: '/builder',
-    },
-    {
-      icon: <ScanSearch size={18} />,
-      label: 'ATS Scanner',
-      description: 'Find missing keywords',
-      href: '/ats',
-    },
-    {
-      icon: <LayoutTemplate size={18} />,
-      label: 'Templates',
-      description: 'Browse resume templates',
-      href: '/browse-templates',
-    },
-  ],
-};
-
-const jobsGroup: DropdownGroup = {
-  id: 'jobs',
-  label: 'Jobs',
-  sectionHeader: 'Search and match',
-  highlight: {
-    title: 'Apply with better fit',
-    description: 'Use resume-aware job matching before spending time on an application.',
-    href: '/jobs',
-    cta: 'Explore jobs',
+  {
+    id: 'mock-interview',
+    label: 'Mock Interview',
+    items: [
+      {
+        icon: icon('technical-round', 24, 23),
+        title: 'Technical Round',
+        description: 'Practice core technical questions, DSA, and subject concepts.',
+        cta: 'Start Technical Round',
+        href: '/prep/technical',
+      },
+      {
+        icon: icon('managerial-round', 25, 23),
+        title: 'Managerial Round',
+        description: 'Prepare for leadership, decision making, and problem-solving questions.',
+        cta: 'Start Managerial Round',
+        href: '/prep/managerial',
+      },
+      {
+        icon: icon('hr-round', 25, 23),
+        title: 'HR Round',
+        description: 'Practice common HR questions like strengths, weaknesses, and more.',
+        cta: 'Start HR Round',
+        href: '/prep/hr',
+      },
+      {
+        icon: icon('technical-coding', 25, 23),
+        title: 'Technical + Coding Round',
+        description: 'A full technical interview with conceptual and live coding questions.',
+        cta: 'Start Tech + Coding',
+        href: '/mock-interview',
+      },
+      {
+        icon: icon('interview-notes', 21, 22),
+        title: 'Interview Notes',
+        description: 'Study key interview topics, common questions, and tips for quick revision.',
+        cta: 'Browse Interview Notes',
+        href: '/prep/notes',
+      },
+    ],
   },
-  items: [
-    {
-      icon: <Briefcase size={18} />,
-      label: 'Job Search',
-      description: 'Browse and apply to jobs',
-      href: '/jobs',
-    },
-    {
-      icon: <Target size={18} />,
-      label: 'Job Match',
-      description: 'Match resume to listings',
-      href: '/jobmatch',
-    },
-  ],
-};
-
-const mockTestGroup: DropdownGroup = {
-  id: 'mock-test',
-  label: 'Mock Test',
-  sectionHeader: 'Assessment practice',
-  highlight: {
-    title: 'Practice by skill area',
-    description: 'Start focused tests for aptitude, reasoning, technical, and communication readiness.',
-    href: '/mock-test',
-    cta: 'View all tests',
+  {
+    id: 'mock-test',
+    label: 'Mock Test',
+    // The category items open the mock test browse page, where the visitor picks the test.
+    items: [
+      {
+        icon: icon('arithmetic', 20, 24),
+        title: 'Arithmetic',
+        description: 'Practice numerical ability with real exam questions',
+        cta: 'Start Practice',
+        href: '/mock-test/browse',
+      },
+      {
+        icon: icon('aptitude', 25, 25),
+        title: 'Aptitude',
+        description: 'Test your aptitude and problem-solving skills',
+        cta: 'Start Practice',
+        href: '/mock-test/browse',
+      },
+      {
+        icon: icon('communication', 24, 24),
+        title: 'Communication Assessments',
+        description: 'Evaluate your verbal and written communication skills',
+        cta: 'Start Practice',
+        href: '/communication',
+      },
+      {
+        icon: icon('reasoning', 24, 24),
+        title: 'Reasoning',
+        description: 'Sharpen your logical and analytical skills',
+        cta: 'Start Practice',
+        href: '/mock-test/browse',
+      },
+      {
+        icon: icon('technical', 30, 25),
+        title: 'Technical',
+        description: 'Be ready with subject-wise technical tests',
+        cta: 'Start Practice',
+        href: '/mock-test/browse',
+      },
+    ],
   },
-  items: [
-    {
-      icon: <Calculator size={18} />,
-      label: 'Arithmetic',
-      description: 'Percentages, ratios, time-work',
-      href: '/mock-test/custom?category=arithmetic',
-    },
-    {
-      icon: <ClipboardList size={18} />,
-      label: 'Aptitude',
-      description: 'Quant, data, verbal ability',
-      href: '/mock-test/custom?category=aptitude',
-    },
-    {
-      icon: <Brain size={18} />,
-      label: 'Reasoning',
-      description: 'Logic, sequences, coding patterns',
-      href: '/mock-test/custom?category=reasoning',
-    },
-    {
-      icon: <Code2 size={18} />,
-      label: 'Technical',
-      description: 'DSA, SQL, OOP, programming',
-      href: '/mock-test/custom?category=technical',
-    },
-    {
-      icon: <MessageCircle size={18} />,
-      label: 'Communication Assessment',
-      description: 'Speaking and workplace communication',
-      href: '/communication',
-    },
-  ],
-};
-
-/**
- * Exact left-to-right order of all nav items.
- * Resume Tools → Cover Letter → Jobs → Mock Interview → Mock Test → Blog → Pricing
- */
-const navItems: NavItem[] = [
-  { kind: 'dropdown', group: resumeGroup },
-  { kind: 'link', link: { label: 'Cover Letter', href: '/cover-letter', ariaLabel: 'Cover Letter Generator' } },
-  { kind: 'dropdown', group: jobsGroup },
-  { kind: 'link', link: { label: 'Mock Interview', href: '/mock-interview', ariaLabel: 'Mock Interview Practice' } },
-  { kind: 'dropdown', group: mockTestGroup },
-  { kind: 'link', link: { label: 'Blog', href: '/blog', ariaLabel: 'Read CareerBot blog' } },
-  { kind: 'link', link: { label: 'Pricing', href: '/payments', ariaLabel: 'View pricing page' } },
+  {
+    id: 'coding-practice',
+    label: 'Coding Practice',
+    items: [
+      {
+        icon: icon('python', 23, 22),
+        title: 'Python',
+        description: 'Practice Python coding problems from basics to advanced levels.',
+        cta: 'Practice Python',
+        href: '/coding-test/problems?language=python',
+      },
+      {
+        icon: icon('java', 23, 31),
+        title: 'Java',
+        description: 'Practice Java coding problems and prepare for interviews with real-world questions.',
+        cta: 'Practice Java',
+        href: '/coding-test/problems?language=java',
+      },
+      {
+        icon: icon('c', 20, 22),
+        title: 'C',
+        description: 'Improve your problem-solving skills with C programming exercises.',
+        cta: 'Practice C',
+        href: '/coding-test/problems?language=c',
+      },
+      {
+        icon: icon('cpp', 20, 22),
+        title: 'C++',
+        description: 'Solve coding problems and strengthen your C++ concepts with practice.',
+        cta: 'Practice C++',
+        href: '/coding-test/problems?language=cpp',
+      },
+    ],
+  },
+  {
+    id: 'cover-letter',
+    label: 'Cover Letter',
+    items: [
+      {
+        icon: icon('ai-cover-letter', 23, 23),
+        title: 'AI Cover Letter Writer',
+        description: 'Generate a personalized, job-specific cover letter with AI in seconds.',
+        cta: 'Write Cover Letter',
+        href: '/cover-letter/new',
+      },
+      {
+        icon: icon('cover-letter-templates', 23, 21),
+        title: 'Cover Letter Templates',
+        description: 'Explore professionally designed cover letter templates for different roles.',
+        cta: 'Browse Templates',
+        href: '/cover-letter#templates',
+      },
+    ],
+  },
+  {
+    id: 'jobs',
+    label: 'Jobs',
+    items: [
+      {
+        icon: icon('job-search', 18, 18),
+        title: 'Job Search',
+        description: 'Explore the latest job opportunities from top companies.',
+        cta: 'Explore Jobs',
+        href: '/jobs',
+      },
+      {
+        icon: icon('job-match', 25, 23),
+        title: 'Job Match',
+        description: 'Get personalized job matches based on your profile and skills.',
+        cta: 'Find Your Matches',
+        href: '/jobmatch',
+      },
+      {
+        icon: icon('find-next-opportunity', 18, 23),
+        title: 'Find Your Next Opportunity',
+        description: 'Discover roles that match your career goals and take the next step.',
+        cta: 'Explore All Jobs',
+        href: '/jobs',
+        ctaButton: true,
+      },
+    ],
+  },
 ];
 
 /* ─── Sub-components ─────────────────────────────────────────────────── */
 
-function DropdownItemCard({ item, onClick }: { item: DropdownItem; onClick?: () => void }) {
+function MenuIcon({ item }: { item: MenuItem }) {
   return (
-    <Link
-      href={item.href}
-      onClick={onClick}
-      className="group flex items-start gap-3 rounded-xl p-3 transition-colors hover:bg-slate-50"
-    >
-      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-[#2557a7] transition-colors group-hover:bg-[#2557a7] group-hover:text-white">
-        {item.icon}
-      </div>
-      <div className="min-w-0 flex-1">
-        <p className="text-sm font-semibold leading-tight text-gray-900">{item.label}</p>
-        <p className="mt-0.5 text-xs leading-snug text-gray-500">{item.description}</p>
-      </div>
-    </Link>
+    <Image
+      src={item.icon.src}
+      alt=""
+      width={item.icon.width}
+      height={item.icon.height}
+      aria-hidden="true"
+      className="shrink-0"
+    />
   );
 }
 
-function DesktopDropdown({
+function MegaMenuItem({ item, onClick }: { item: MenuItem; onClick: () => void }) {
+  return (
+    <div className="flex items-start gap-4">
+      <div className="flex w-[30px] shrink-0 justify-center pt-0.5">
+        <MenuIcon item={item} />
+      </div>
+      <div className="min-w-0">
+        <p className="text-base font-semibold leading-snug text-gray-900">{item.title}</p>
+        {/* Two reserved lines so every CTA in a row sits on the same baseline. */}
+        <p className="mt-1 min-h-[38px] max-w-[330px] text-sm font-medium leading-[19px] text-gray-500">
+          {item.description}
+        </p>
+        {item.ctaButton ? (
+          <Link
+            href={item.href}
+            onClick={onClick}
+            className="mt-3.5 inline-flex h-9 items-center gap-1.5 rounded bg-[#2557a7] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#1e4a94]"
+          >
+            {item.cta}
+            <ArrowRight size={14} />
+          </Link>
+        ) : (
+          <Link
+            href={item.href}
+            onClick={onClick}
+            className="group mt-4 inline-flex h-[22px] items-center gap-2 text-sm font-semibold text-[#2557a7] hover:underline"
+          >
+            {item.cta}
+            <Image
+              src="/assets/header/arrow.svg"
+              alt=""
+              width={25}
+              height={11}
+              aria-hidden="true"
+              className="transition-transform group-hover:translate-x-0.5"
+            />
+          </Link>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function DesktopMenu({
   group,
   active,
-  onEnter,
-  onLeave,
+  onOpen,
+  onScheduleClose,
   onClose,
+  onToggle,
 }: {
-  group: DropdownGroup;
+  group: MenuGroup;
   active: boolean;
-  onEnter: () => void;
-  onLeave: () => void;
+  onOpen: () => void;
+  onScheduleClose: () => void;
   onClose: () => void;
+  onToggle: () => void;
 }) {
   return (
-    <div className="relative" onMouseEnter={onEnter} onMouseLeave={onLeave}>
+    // Not `relative`: the panel is positioned against the sticky <header> so it spans the full width.
+    <div
+      className="flex h-full items-center"
+      // Hover opens the menu for a mouse or pen only. A finger tap also sends a compatibility mouseenter right before the
+      // click, which used to open the menu and let the click close it again, so a touch screen could never open it.
+      onPointerEnter={(event) => {
+        if (event.pointerType !== 'touch') onOpen();
+      }}
+      onMouseLeave={onScheduleClose}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) onClose();
+      }}
+    >
       <button
+        type="button"
         aria-haspopup="true"
         aria-expanded={active}
-        className={`flex items-center gap-1 whitespace-nowrap rounded-full px-1.5 py-2 text-[13px] font-semibold transition-colors lg:px-1.5 xl:px-2 xl:text-sm ${
-          active ? 'bg-blue-50 text-[#2557a7]' : 'cursor-pointer text-gray-700 hover:bg-blue-50 hover:text-[#2557a7]'
+        aria-controls={`menu-${group.id}`}
+        onClick={onToggle}
+        className={`flex cursor-pointer items-center gap-1 whitespace-nowrap py-2 text-sm font-semibold transition-colors ${
+          active ? 'text-[#2557a7]' : 'text-gray-600 hover:text-[#2557a7]'
         }`}
       >
         {group.label}
-        <ChevronDown
-          size={13}
-          className={`text-gray-400 transition-transform duration-150 ${active ? 'rotate-180' : ''}`}
-        />
+        <ChevronDown size={14} className={`transition-transform duration-150 ${active ? 'rotate-180' : ''}`} />
       </button>
 
       <div
-        className={`absolute left-1/2 top-full z-50 mt-3 w-[500px] -translate-x-1/2 origin-top rounded-2xl border border-slate-200 bg-white p-3 shadow-2xl shadow-slate-900/10 transition-all duration-150 ${
-          active ? 'pointer-events-auto scale-100 opacity-100' : 'pointer-events-none scale-95 opacity-0'
+        id={`menu-${group.id}`}
+        className={`absolute inset-x-0 top-full border-b border-slate-200 bg-white shadow-[0_14px_28px_rgba(15,23,42,0.08)] transition-all duration-150 ${
+          active ? 'visible translate-y-0 opacity-100' : 'invisible -translate-y-1 opacity-0'
         }`}
       >
-        <div className="grid grid-cols-[1fr_210px] gap-3">
-          <div className="p-2">
-            <p className="mb-2 px-2 text-[10px] font-semibold uppercase tracking-widest text-gray-400">
-              {group.sectionHeader}
-            </p>
-            <div className="grid grid-cols-1 gap-1">
-              {group.items.map((item) => (
-                <DropdownItemCard key={item.href + item.label} item={item} onClick={onClose} />
-              ))}
-            </div>
+        <div className="mx-auto max-w-[1320px] px-10 pb-9 pt-9">
+          <div className="grid grid-cols-3 gap-x-10 gap-y-7">
+            {group.items.map((item) => (
+              <MegaMenuItem key={item.title} item={item} onClick={onClose} />
+            ))}
           </div>
-
-          <Link
-            href={group.highlight.href}
-            onClick={onClose}
-            className="flex flex-col justify-between rounded-xl bg-gradient-to-br from-[#2557a7] to-[#183f7d] p-4 text-white"
-          >
-            <div>
-              <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-xl bg-white/15">
-                <Sparkles size={18} />
-              </div>
-              <h3 className="text-sm font-bold leading-snug">{group.highlight.title}</h3>
-              <p className="mt-2 text-xs leading-relaxed text-blue-100">{group.highlight.description}</p>
-            </div>
-            <span className="mt-5 inline-flex items-center gap-1.5 text-xs font-semibold text-white">
-              {group.highlight.cta}
-              <ArrowRight size={12} />
-            </span>
-          </Link>
         </div>
       </div>
     </div>
@@ -274,7 +366,7 @@ function MobileAccordion({
   onToggle,
   onLinkClick,
 }: {
-  group: DropdownGroup;
+  group: MenuGroup;
   isOpen: boolean;
   onToggle: () => void;
   onLinkClick: () => void;
@@ -282,11 +374,12 @@ function MobileAccordion({
   return (
     <div className="border-b border-gray-200 last:border-0">
       <button
+        type="button"
         onClick={onToggle}
         className="flex w-full items-center justify-between px-4 py-3 text-sm font-semibold text-gray-900 transition-colors hover:bg-gray-50"
         aria-expanded={isOpen}
       >
-        {group.label}
+        <span className={isOpen ? 'text-[#2557a7]' : ''}>{group.label}</span>
         <ChevronDown
           size={15}
           className={`text-gray-400 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
@@ -296,17 +389,17 @@ function MobileAccordion({
         <div className="space-y-1 px-2 pb-3">
           {group.items.map((item) => (
             <Link
-              key={item.href + item.label}
+              key={item.title}
               href={item.href}
               onClick={onLinkClick}
-              className="flex items-center gap-3 rounded-lg px-3 py-2.5 transition-colors hover:bg-gray-50"
+              className="flex items-start gap-3 rounded-lg px-3 py-2.5 transition-colors hover:bg-gray-50"
             >
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-blue-50 text-[#2557a7]">
-                {item.icon}
+              <div className="flex w-[26px] shrink-0 justify-center pt-0.5">
+                <MenuIcon item={item} />
               </div>
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-medium text-gray-900">{item.label}</p>
-                <p className="text-xs text-gray-500">{item.description}</p>
+                <p className="text-sm font-medium text-gray-900">{item.title}</p>
+                <p className="mt-0.5 text-xs leading-snug text-gray-500">{item.description}</p>
               </div>
             </Link>
           ))}
@@ -316,12 +409,6 @@ function MobileAccordion({
   );
 }
 
-const mobileLinkIcons: Record<string, React.ReactNode> = {
-  'Cover Letter': <Mail size={15} />,
-  'Mock Interview': <Mic size={15} />,
-  Blog: <FileText size={15} />,
-};
-
 /* ─── Root component ─────────────────────────────────────────────────── */
 
 export default function LandingNavbar({
@@ -329,15 +416,17 @@ export default function LandingNavbar({
   onOpenSignin,
   authMode = 'guest',
 }: LandingNavbarProps) {
-  const pathname = usePathname();
-  const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
+  const [activeMenu, setActiveMenu] = useState<string | null>(null);
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [mobileExpanded, setMobileExpanded] = useState<string | null>('resume');
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // The menu that hovering opened and no click has confirmed yet.
+  const hoverOpenedId = useRef<string | null>(null);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 4);
+    onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
@@ -345,7 +434,7 @@ export default function LandingNavbar({
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        setActiveDropdown(null);
+        setActiveMenu(null);
         setMobileOpen(false);
       }
     };
@@ -363,13 +452,30 @@ export default function LandingNavbar({
     setMobileExpanded('resume');
   };
 
-  const handleMouseEnter = (id: string) => {
+  const openMenu = (id: string) => {
     if (closeTimer.current) clearTimeout(closeTimer.current);
-    setActiveDropdown(id);
+    if (activeMenu !== id) hoverOpenedId.current = id;
+    setActiveMenu(id);
   };
 
-  const handleMouseLeave = () => {
-    closeTimer.current = setTimeout(() => setActiveDropdown(null), 140);
+  // A click on a label. If hovering just opened that menu, the click keeps it open (a mouse user who clicks the label
+  // they are pointing at expects it to stay); otherwise it toggles, which is how touch and the keyboard open and close it.
+  const toggleMenu = (id: string) => {
+    // Cancel a pending close from the pointer leaving another label: a tap on a new label sends that leave first.
+    if (closeTimer.current) clearTimeout(closeTimer.current);
+    if (activeMenu !== id) {
+      hoverOpenedId.current = null;
+      setActiveMenu(id);
+    } else if (hoverOpenedId.current === id) {
+      hoverOpenedId.current = null;
+    } else {
+      setActiveMenu(null);
+    }
+  };
+
+  const scheduleClose = () => {
+    if (closeTimer.current) clearTimeout(closeTimer.current);
+    closeTimer.current = setTimeout(() => setActiveMenu(null), 140);
   };
 
   const handleSignin = () => {
@@ -378,198 +484,113 @@ export default function LandingNavbar({
     else onOpenSignup?.();
   };
 
+  const authButtonClass =
+    'inline-flex h-8 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded bg-[#2557a7] px-[19px] text-sm font-semibold text-white transition-colors hover:bg-[#1e4a94]';
+
   return (
     <>
       <header
-        className={`sticky top-0 z-50 px-3 pt-2 transition-all duration-200 ${
-          scrolled ? 'pb-2' : 'pb-0'
+        className={`sticky top-0 z-50 border-b border-slate-200 bg-white transition-shadow duration-200 ${
+          scrolled && !activeMenu ? 'shadow-[0_4px_16px_rgba(15,23,42,0.06)]' : ''
         }`}
       >
-        <nav className="mx-auto flex h-[78px] max-w-[1800px] items-center justify-between gap-4 rounded-[18px] border border-[#C9D8EE] bg-white px-5 lg:grid lg:grid-cols-[140px_minmax(0,1fr)_auto] lg:px-5 xl:grid-cols-[170px_minmax(0,1fr)_auto] xl:px-7">
+        <nav
+          aria-label="Main"
+          className="mx-auto flex h-[60px] max-w-[1536px] items-center justify-between gap-4 px-4 sm:px-6 lg:grid lg:grid-cols-[auto_minmax(0,1fr)_auto] lg:gap-6 xl:px-[88px]"
+        >
           {/* Logo */}
-          <Link href="/" className="-ml-1 flex min-w-0 shrink-0 items-center transition-opacity hover:opacity-80 lg:w-[140px] xl:w-[170px]" aria-label="CareerBOT home">
-            <Image
-              src="/assets/icons/Logo.png"
-              alt="CareerBot"
-              width={54}
-              height={54}
-              className="-mr-1 h-10 w-10 shrink-0"
-              style={{ filter: 'hue-rotate(8deg) saturate(130%) brightness(68%)' }}
-              priority
-            />
-            <span className="whitespace-nowrap text-xl font-black tracking-tight text-[#2b78bc]">CareerBOT</span>
+          <Link
+            href="/"
+            aria-label="CareerBOT home"
+            onMouseEnter={scheduleClose}
+            className="shrink-0 transition-opacity hover:opacity-80"
+          >
+            <BrandLogo />
           </Link>
 
-          {/* Desktop nav — items render in declared order */}
-          <div className="hidden min-w-0 items-center justify-center gap-1 lg:flex xl:gap-3">
-            {navItems.map((item, i) => {
-              if (item.kind === 'dropdown') {
-                return (
-                  <DesktopDropdown
-                    key={item.group.id}
-                    group={item.group}
-                    active={activeDropdown === item.group.id}
-                    onEnter={() => handleMouseEnter(item.group.id)}
-                    onLeave={handleMouseLeave}
-                    onClose={() => setActiveDropdown(null)}
-                  />
-                );
-              }
-              const { link } = item;
-              const isActive = pathname === link.href;
-              return (
-                <Link
-                  key={link.href + link.label + i}
-                  href={link.href}
-                  aria-label={link.ariaLabel}
-                  aria-current={isActive ? 'page' : undefined}
-                  onClick={() => setActiveDropdown(null)}
-                  className={`cursor-pointer whitespace-nowrap rounded-full px-1.5 py-2 text-[13px] font-semibold transition-colors lg:px-1.5 xl:px-2 xl:text-sm ${
-                    isActive
-                      ? 'bg-blue-50 text-[#2557a7]'
-                      : 'text-gray-700 hover:bg-blue-50 hover:text-[#2557a7]'
-                  }`}
-                >
-                  {link.label}
-                </Link>
-              );
-            })}
+          {/* Desktop nav */}
+          <div className="hidden h-full min-w-0 items-center justify-center gap-4 lg:flex xl:gap-6">
+            {navGroups.map((group) => (
+              <DesktopMenu
+                key={group.id}
+                group={group}
+                active={activeMenu === group.id}
+                onOpen={() => openMenu(group.id)}
+                onScheduleClose={scheduleClose}
+                onClose={() => setActiveMenu(null)}
+                onToggle={() => toggleMenu(group.id)}
+              />
+            ))}
           </div>
 
-          {/* Auth buttons */}
-          <div className="flex shrink-0 items-center gap-2">
-            {authMode === 'authenticated' ? (
-              <div className="hidden items-center gap-2 lg:flex">
-                <Link
-                  href="/dashboard"
-                  onClick={() => setActiveDropdown(null)}
-                  className="inline-flex cursor-pointer items-center gap-2 whitespace-nowrap rounded-full bg-[#2557a7] px-3 py-2 text-[13px] font-bold text-white shadow-[0_12px_26px_rgba(37,87,167,0.26)] transition-all hover:bg-[#1e4a94] hover:shadow-[0_15px_30px_rgba(37,87,167,0.34)] active:scale-95 lg:px-3 xl:px-4 xl:text-sm"
-                >
-                  <ShieldCheck size={14} />
+          {/* Auth button */}
+          <div className="flex shrink-0 items-center gap-2" onMouseEnter={scheduleClose}>
+            <div className="hidden items-center lg:flex">
+              {authMode === 'authenticated' ? (
+                <Link href="/dashboard" onClick={() => setActiveMenu(null)} className={authButtonClass}>
+                  <ShieldCheck size={16} />
                   Dashboard
                 </Link>
-              </div>
-            ) : (
-              <div className="hidden items-center gap-2 lg:flex">
-                <button
-                  onClick={handleSignin}
-                  className="cursor-pointer whitespace-nowrap rounded-full bg-[#2557a7] px-4 py-2 text-[13px] font-bold text-white shadow-[0_12px_26px_rgba(37,87,167,0.26)] transition-all hover:bg-[#1e4a94] hover:shadow-[0_15px_30px_rgba(37,87,167,0.34)] active:scale-95 lg:px-4 xl:px-5 xl:text-sm"
-                >
+              ) : (
+                <button type="button" onClick={handleSignin} className={authButtonClass}>
                   Sign In
                 </button>
-                {/* <Link
-                  href="/builder/start"
-                  onClick={() => setActiveDropdown(null)}
-                  className="inline-flex cursor-pointer items-center gap-2 whitespace-nowrap rounded-full bg-[#2557a7] px-4 py-2 text-sm font-bold text-white shadow-[0_12px_26px_rgba(37,87,167,0.26)] transition-all hover:bg-[#1e4a94] hover:shadow-[0_15px_30px_rgba(37,87,167,0.34)] active:scale-95"
-                >
-                  <ShieldCheck size={14} />
-                  Get Started Free
-                </Link> */}
-              </div>
-            )}
+              )}
+            </div>
 
             <button
+              type="button"
               onClick={() => setMobileOpen(true)}
-              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-gray-600 transition-colors hover:bg-blue-50 hover:text-[#2557a7] lg:hidden"
+              className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg text-gray-600 transition-colors hover:bg-blue-50 hover:text-[#2557a7] lg:hidden"
               aria-label="Open menu"
             >
-              <Menu size={20} />
+              <Menu size={22} />
             </button>
           </div>
         </nav>
       </header>
 
-      {/* Mobile drawer — same order as navItems */}
+      {/* Mobile drawer — same order as navGroups */}
       {mobileOpen && (
         <div className="fixed inset-0 z-[60] lg:hidden">
           <div className="absolute inset-0 bg-black/30" onClick={closeMobile} aria-hidden="true" />
           <div className="absolute right-0 top-0 flex h-full w-[min(88vw,340px)] flex-col bg-white shadow-xl">
-            <div className="flex h-[72px] shrink-0 items-center justify-between border-b border-gray-200 px-4">
-              <Link href="/" onClick={closeMobile} className="flex items-center transition-opacity hover:opacity-80">
-                <Image
-                  src="/assets/icons/Logo.png"
-                  alt="CareerBot"
-                  width={44}
-                  height={44}
-                  className="-mr-1"
-                  style={{ filter: 'hue-rotate(8deg) saturate(130%) brightness(68%)' }}
-                />
-                <span className="text-lg font-bold tracking-tight text-[#2557a7]">CareerBOT</span>
+            <div className="flex h-[60px] shrink-0 items-center justify-between border-b border-gray-200 px-4">
+              <Link href="/" onClick={closeMobile} aria-label="CareerBOT home" className="transition-opacity hover:opacity-80">
+                <BrandLogo />
               </Link>
               <button
+                type="button"
                 onClick={closeMobile}
-                className="flex h-8 w-8 items-center justify-center rounded-lg text-gray-600 transition-colors hover:bg-gray-50"
+                className="flex h-10 w-10 items-center justify-center rounded-lg text-gray-600 transition-colors hover:bg-gray-50"
                 aria-label="Close menu"
               >
-                <X size={18} />
+                <X size={20} />
               </button>
             </div>
 
             <div className="flex-1 overflow-y-auto">
-              {navItems.map((item, i) => {
-                if (item.kind === 'dropdown') {
-                  return (
-                    <MobileAccordion
-                      key={item.group.id}
-                      group={item.group}
-                      isOpen={mobileExpanded === item.group.id}
-                      onToggle={() => setMobileExpanded((prev) => (prev === item.group.id ? null : item.group.id))}
-                      onLinkClick={closeMobile}
-                    />
-                  );
-                }
-                const { link } = item;
-                const isActive = pathname === link.href;
-                const icon = mobileLinkIcons[link.label];
-                return (
-                  <Link
-                    key={link.href + link.label + i}
-                    href={link.href}
-                    aria-label={link.ariaLabel}
-                    aria-current={isActive ? 'page' : undefined}
-                    onClick={closeMobile}
-                    className={`flex cursor-pointer items-center gap-3 border-b border-gray-200 px-4 py-3 text-sm font-semibold transition-colors hover:bg-blue-50 hover:text-[#2557a7] ${
-                      isActive ? 'bg-blue-50 text-[#2557a7]' : 'text-gray-900'
-                    }`}
-                  >
-                    {icon && (
-                      <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-blue-50 text-[#2557a7]">
-                        {icon}
-                      </div>
-                    )}
-                    {link.label}
-                  </Link>
-                );
-              })}
+              {navGroups.map((group) => (
+                <MobileAccordion
+                  key={group.id}
+                  group={group}
+                  isOpen={mobileExpanded === group.id}
+                  onToggle={() => setMobileExpanded((prev) => (prev === group.id ? null : group.id))}
+                  onLinkClick={closeMobile}
+                />
+              ))}
             </div>
 
-            <div className="shrink-0 space-y-2 border-t border-gray-200 px-4 py-4">
+            <div className="shrink-0 border-t border-gray-200 px-4 py-4">
               {authMode === 'authenticated' ? (
-                <Link
-                  href="/dashboard"
-                  onClick={closeMobile}
-                  className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#2557a7] py-2.5 text-sm font-bold text-white shadow-[0_6px_18px_rgba(37,87,167,0.22)] transition-all hover:bg-[#1e4a94] hover:shadow-[0_8px_22px_rgba(37,87,167,0.28)] active:scale-95"
-                >
-                  <ShieldCheck size={15} />
+                <Link href="/dashboard" onClick={closeMobile} className={`${authButtonClass} h-10 w-full`}>
+                  <ShieldCheck size={16} />
                   Dashboard
                 </Link>
               ) : (
-                <>
-                  <button
-                    onClick={handleSignin}
-                    className="flex w-full cursor-pointer items-center justify-center rounded-xl bg-[#2557a7] py-2.5 text-sm font-bold text-white shadow-[0_6px_18px_rgba(37,87,167,0.22)] transition-all hover:bg-[#1e4a94] hover:shadow-[0_8px_22px_rgba(37,87,167,0.28)] active:scale-95"
-                  >
-                    Sign In
-                  </button>
-                  {/* <Link
-                    href="/builder/start"
-                    onClick={closeMobile}
-                    className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#2557a7] py-2.5 text-sm font-bold text-white shadow-[0_6px_18px_rgba(37,87,167,0.22)] transition-all hover:bg-[#1e4a94] hover:shadow-[0_8px_22px_rgba(37,87,167,0.28)] active:scale-95"
-                  >
-                    <ShieldCheck size={15} />
-                    Get Started Free
-                  </Link> */}
-                </>
+                <button type="button" onClick={handleSignin} className={`${authButtonClass} h-10 w-full`}>
+                  Sign In
+                </button>
               )}
             </div>
           </div>

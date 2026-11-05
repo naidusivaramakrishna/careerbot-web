@@ -1,7 +1,7 @@
-import Image from 'next/image';
 import Link from 'next/link';
-import { Briefcase, FileText, Mail, ShieldCheck, Sparkles } from 'lucide-react';
+import { FileText, Globe, ShieldCheck } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import BrandLogo from './BrandLogo';
 
 interface FooterCta {
   title: string;
@@ -11,45 +11,70 @@ interface FooterCta {
   onClick?: () => void;
 }
 
-const defaultCta: FooterCta = {
-  title: 'Ready to improve your resume before the next application?',
-  description: 'Start with the free plan. No credit card required.',
-  href: '/builder/start',
-  label: 'Build My Resume Free',
-};
-
+// Link groups, in the same order as the header menu: on desktop the first four fill the top row and the rest the row below. Both rows
+// share one set of columns (each as wide as its longest line) with the spare width split evenly between them.
+// Routes match the navbar's menus.
 const columns = [
   {
-    heading: 'Resume tools',
+    heading: 'Resume Tools',
     links: [
       { label: 'Resume Builder', href: '/builder' },
-      { label: 'Resume Templates', href: '/browse-templates' },
+      { label: 'Resume Enhancer', href: '/ats' },
       { label: 'ATS Scanner', href: '/ats' },
-      { label: 'Cover Letter', href: '/cover-letter' },
+      { label: 'Resume Templates', href: '/browse-templates' },
     ],
   },
   {
-    heading: 'Career tools',
+    heading: 'Mock Interview',
+    links: [
+      { label: 'Technical Round', href: '/prep/technical' },
+      { label: 'Managerial Round', href: '/prep/managerial' },
+      { label: 'HR Round', href: '/prep/hr' },
+      { label: 'Technical + Coding Round', href: '/mock-interview' },
+      { label: 'Interview Notes', href: '/prep/notes' },
+    ],
+  },
+  {
+    heading: 'Mock Test',
+    links: [
+      { label: 'Arithmetic', href: '/mock-test/browse' },
+      { label: 'Aptitude', href: '/mock-test/browse' },
+      { label: 'Communication', href: '/communication' },
+      { label: 'Reasoning', href: '/mock-test/browse' },
+      { label: 'Technical', href: '/mock-test/browse' },
+      { label: 'All Mock Tests', href: '/mock-test' },
+    ],
+  },
+  {
+    heading: 'Coding Practice',
+    links: [
+      { label: 'Python', href: '/coding-test/problems?language=python' },
+      { label: 'Java', href: '/coding-test/problems?language=java' },
+      { label: 'C', href: '/coding-test/problems?language=c' },
+      { label: 'C++', href: '/coding-test/problems?language=cpp' },
+    ],
+  },
+  {
+    heading: 'Cover Letter',
+    links: [
+      { label: 'AI Cover Letter Writer', href: '/cover-letter/new' },
+      { label: 'Cover Letter Templates', href: '/cover-letter#templates' },
+    ],
+  },
+  {
+    heading: 'Jobs',
     links: [
       { label: 'Job Search', href: '/jobs' },
       { label: 'Job Match', href: '/jobmatch' },
-      { label: 'Mock Interview', href: '/mock-interview' },
-      { label: 'Mock Test', href: '/mock-test' },
     ],
   },
   {
-    heading: 'Company',
+    heading: 'Explore',
+    // Blog and Pricing have no place in the six header menus, so they live here.
     links: [
       { label: 'Blog', href: '/blog' },
       { label: 'Pricing', href: '/payments' },
-      { label: 'Contact', href: 'mailto:support@careerbot.com' },
-    ],
-  },
-  {
-    heading: 'Legal',
-    links: [
-      { label: 'Terms of Service', href: '/terms-of-service' },
-      { label: 'Privacy Policy', href: '/privacy-policy' },
+      { label: 'Contact Us', href: 'mailto:support@careerbot.com' },
     ],
   },
 ];
@@ -57,82 +82,104 @@ const columns = [
 const proofItems: { icon: LucideIcon; label: string }[] = [
   { icon: FileText, label: '70+ resume templates' },
   { icon: ShieldCheck, label: 'ATS-friendly workflows' },
-  { icon: Briefcase, label: 'Global job search tools' },
+  { icon: Globe, label: 'Global job search tools' },
 ];
 
-export default function LandingFooter({ cta = defaultCta }: { cta?: FooterCta }) {
+const linkClass = 'whitespace-nowrap text-sm font-medium leading-5 text-white underline-offset-4 transition-opacity hover:underline focus-visible:underline';
+// Link-group links are a notch smaller than the bottom bar text.
+const columnLinkClass = 'whitespace-nowrap text-[13px] font-medium leading-5 text-white underline-offset-4 hover:underline focus-visible:underline';
+
+// `cta` is optional: pages with their own call-to-action (jobs, ATS, cover letter, blog) pass one and get a slim
+// banner above the footer; the landing page and builder don't, matching the design.
+export default function LandingFooter({ cta }: { cta?: FooterCta }) {
   return (
-    <footer className="relative overflow-hidden bg-[linear-gradient(120deg,#082d66_0%,#063b77_58%,#087b79_100%)] text-blue-100">
-      <div className="mx-auto max-w-[1728px] px-5 pb-8 pt-10 lg:px-[60px]">
-        <div className="grid gap-7 lg:grid-cols-[360px_1fr] lg:items-start">
-          <div className="rounded-lg bg-[#143e7c] px-7 py-7 text-white shadow-[0_18px_48px_rgba(0,0,0,0.18)] ring-1 ring-white/15">
-            <h2 className="text-xl font-black leading-tight">{cta.title}</h2>
-            <p className="mt-3 text-sm font-medium leading-6 text-blue-100">{cta.description}</p>
+    <footer className="bg-[#2557a7] text-white">
+      <div className="mx-auto max-w-[1536px] px-5 pb-7 pt-10 sm:px-8 lg:pt-8 xl:px-[100px]">
+        {cta && (
+          <div className="mb-10 flex flex-col gap-4 rounded-lg bg-white/10 px-6 py-5 ring-1 ring-white/25 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h2 className="text-lg font-semibold leading-snug">{cta.title}</h2>
+              <p className="mt-1 text-sm font-medium text-white/85">{cta.description}</p>
+            </div>
             {cta.onClick ? (
               <button
                 type="button"
                 onClick={cta.onClick}
-                className="mt-5 inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-white text-sm font-black text-[#2557a7] transition hover:bg-[#eef5ff]"
+                className="inline-flex h-10 shrink-0 items-center justify-center rounded bg-white px-5 text-sm font-semibold text-[#2557a7] transition-colors hover:bg-[#eef5ff]"
               >
-                <Sparkles size={16} />
                 {cta.label}
               </button>
             ) : (
               <Link
                 href={cta.href}
-                className="mt-5 inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-white text-sm font-black text-[#2557a7] transition hover:bg-[#eef5ff]"
+                className="inline-flex h-10 shrink-0 items-center justify-center rounded bg-white px-5 text-sm font-semibold text-[#2557a7] transition-colors hover:bg-[#eef5ff]"
               >
-                <Sparkles size={16} />
                 {cta.label}
               </Link>
             )}
           </div>
+        )}
 
-          <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-[1.28fr_0.8fr_0.8fr_0.72fr_0.72fr]">
-            <div>
-            <Link href="/" className="flex w-fit items-center gap-2">
-              <Image src="/assets/icons/Logo.png" alt="CareerBot" width={38} height={38} className="h-9 w-9" />
-              <span className="text-lg font-black text-white">CareerBot</span>
+        <div className="grid gap-10 lg:grid-cols-[39.8%_minmax(0,1fr)] lg:gap-x-0">
+          <div>
+            <Link href="/" aria-label="CareerBOT home" className="inline-block">
+              <BrandLogo tone="light" iconSize={35} textClassName="text-[30px] sm:text-4xl" />
             </Link>
-            <p className="mt-4 max-w-sm text-sm font-medium leading-6 text-blue-100">
+            <p className="mt-5 max-w-[380px] pl-[5px] text-sm font-normal leading-[1.4]">
               Resume-ready, job-ready, and interview-ready career workflows for job seekers worldwide.
             </p>
-            <div className="mt-5 space-y-2">
-              {proofItems.map((item) => {
-                const Icon = item.icon;
-                return (
-                  <div key={item.label} className="flex items-center gap-2 text-xs font-bold text-blue-50">
-                    <Icon size={14} />
-                    {item.label}
-                  </div>
-                );
-              })}
-            </div>
+            <ul className="mt-[30px] flex flex-col gap-[7px] pl-[15px]">
+              {proofItems.map(({ icon: Icon, label }) => (
+                <li key={label} className="flex items-center gap-[9px] text-sm font-medium leading-5">
+                  <Icon size={16} strokeWidth={1.5} aria-hidden="true" className="shrink-0" />
+                  {label}
+                </li>
+              ))}
+            </ul>
           </div>
 
+          <nav
+            aria-label="Footer"
+            className="grid grid-cols-2 gap-x-6 gap-y-9 lg:grid-cols-[repeat(4,max-content)] lg:justify-between lg:gap-y-[29px] lg:pt-6"
+          >
             {columns.map((column) => (
               <div key={column.heading}>
-                <h4 className="mb-4 text-sm font-black text-white">{column.heading}</h4>
-                <ul className="space-y-2.5">
+                <h3 className="mb-5 text-base font-semibold leading-6">{column.heading}</h3>
+                <ul className="flex flex-col gap-[9px] text-sm leading-5">
                   {column.links.map((link) => (
                     <li key={link.label}>
-                      <Link href={link.href} className="text-sm font-medium text-blue-100 transition hover:text-white">
-                        {link.label}
-                      </Link>
+                      {link.href.startsWith('mailto:') ? (
+                        <a href={link.href} className={columnLinkClass}>
+                          {link.label}
+                        </a>
+                      ) : (
+                        <Link href={link.href} className={columnLinkClass}>
+                          {link.label}
+                        </Link>
+                      )}
                     </li>
                   ))}
                 </ul>
               </div>
             ))}
-          </div>
+          </nav>
         </div>
 
-        <div className="mt-8 flex flex-col items-center justify-between gap-4 border-t border-white/15 pt-6 sm:flex-row">
-          <p className="text-xs font-medium text-blue-100/80">Copyright 2026 CareerBot. All rights reserved.</p>
-          <a href="mailto:support@careerbot.com" className="inline-flex items-center gap-2 text-xs font-bold text-blue-100 hover:text-white">
-            <Mail size={14} />
-            support@careerbot.com
-          </a>
+        <div className="mt-10 flex flex-col items-center gap-3 border-t border-white/50 pt-[13px] text-sm font-medium leading-5 lg:mt-[33px] lg:flex-row lg:justify-between">
+          <p>Copyright 2026 CareerBot. All rights reserved.</p>
+          <div className="flex flex-wrap items-center justify-center gap-x-[25px] gap-y-2">
+            <Link href="/terms-of-service" className={linkClass}>
+              Terms of Service
+            </Link>
+            <span aria-hidden="true" className="h-[15px] w-px bg-white" />
+            <Link href="/privacy-policy" className={linkClass}>
+              Privacy Policy
+            </Link>
+            <span aria-hidden="true" className="h-[15px] w-px bg-white" />
+            <a href="mailto:support@careerbot.com" className={linkClass}>
+              support@careerbot.com
+            </a>
+          </div>
         </div>
       </div>
     </footer>
