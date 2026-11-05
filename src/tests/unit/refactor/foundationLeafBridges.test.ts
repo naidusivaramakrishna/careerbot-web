@@ -66,7 +66,11 @@ describe("foundation leaf bridges (AB#2985)", () => {
 
   it("each front door exposes exactly the exports of its moved files", () => {
     const of = (...n: string[]) => n.flatMap((k) => EXPECTED[k]).sort();
-    expect(names(foundationHttp as Mod)).toEqual(of("correlationId", "idempotencyKey", "tracing", "apiUtils"));
+    // foundation/http also exports the http client since P2a-4 S3 (AB#3154); its
+    // exact export list is asserted in foundationHttpBridge.test.ts.
+    expect(names(foundationHttp as Mod)).toEqual(
+      expect.arrayContaining(of("correlationId", "idempotencyKey", "tracing", "apiUtils")),
+    );
     expect(names(foundationLogger as Mod)).toEqual(of("logger"));
     // foundation/config also holds company + appConfig since P2a-1c (AB#3031); its
     // exact export list is asserted in foundationConfigBridges.test.ts.

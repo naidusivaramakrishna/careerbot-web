@@ -8,10 +8,10 @@ import {
   getCorrelationId,
   clearCorrelationId,
 } from './correlationId';
-import { getTenantId, clearTenantId } from './tenantStorage';
-import { sanitizeAuthRedirect } from './authRedirect';
+import { getTenantId, clearTenantId } from '@/modules/foundation/session';
+import { sanitizeAuthRedirect } from '@/modules/foundation/session';
 import { collegeFeatureFromError, notifyCollegeFeatureRefused } from '@/modules/foundation/api-refusal';
-import { coordinatedUserRefreshPost } from './userRefreshCoordinator';
+import { coordinatedUserRefreshPost } from '@/modules/foundation/session';
 
 /**
  * Opt-out flag for the AI_SERVICE_UNAVAILABLE retry in the response
