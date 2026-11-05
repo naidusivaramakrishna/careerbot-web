@@ -58,7 +58,7 @@ describe("foundation session bridges (AB#3096)", () => {
     }
   });
 
-  it("the front door exposes exactly the 8 moved files' exports", () => {
+  it("the front door exposes exactly the 8 moved files' runtime exports (authTypes is types-only)", () => {
     expect(names(session as Mod)).toEqual(OLD.flatMap(([, , e]) => e).sort());
   });
 

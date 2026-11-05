@@ -67,7 +67,10 @@ export function useEmailForm({
                 redirectTimerRef.current = setTimeout(() => router.push(redirectPath), redirectDelayMs);
             }
         } catch (error: unknown) {
-            const errorMsg = mapAuthError(error, errorContext);
+            const errorMsg = mapAuthError(
+                error,
+                errorContext as Exclude<Parameters<typeof mapAuthError>[1], undefined>,
+            );
             setStatus("idle");
             setLastAttemptTime(now);
             setEmailError(errorMsg);

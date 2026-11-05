@@ -2,7 +2,8 @@
 // Next parts of the web session adapter (tenant context, current-user hook,
 // email form hook, password requirements). Kept apart from foundation/session
 // so the http client, which imports that front door, does not load React code.
-// Design: WEB_SESSION_ADAPTER_DESIGN.md.
+// Design: web session adapter design (refactor workspace, not in this repo),
+// section 2.3b; summary in PR #416 (AB#3174).
 export * from './TenantContext';
 export * from './useCurrentUserId';
 export * from './useEmailForm';

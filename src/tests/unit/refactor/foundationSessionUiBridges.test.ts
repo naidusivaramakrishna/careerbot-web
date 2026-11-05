@@ -8,7 +8,7 @@
  * that each bridge targets its leaf; and that cold imports in both orders give
  * one module instance (one React context object for the tenant).
  */
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 import { describe, expect, it, vi } from "vitest";
@@ -58,6 +58,50 @@ describe("foundation session-ui bridges (AB#3174)", () => {
       expect(src).not.toMatch(/from ['"]@\/modules\/foundation\/session(-ui)?['"]/);
     },
   );
+
+  // Any module specifier that would pull React / Next / session-ui into foundation/session
+  // (and so into the http client): `from "x"`, bare `import "x"`, `import("x")`, `require("x")`,
+  // including subpaths (react/jsx-runtime, react-dom/client, next/navigation) and relative paths.
+  const FORBIDDEN =
+    /(?:\bfrom|\bimport|\brequire)\s*\(?\s*['"](?:react(?:-dom)?(?:\/[^'"]*)?|next(?:\/[^'"]*)?|@\/modules\/foundation\/session-ui(?:\/[^'"]*)?|(?:\.\.?\/)+session-ui(?:\/[^'"]*)?)['"]/;
+
+  it.each([
+    'import "react";',
+    'import { useState } from "react";',
+    'import type { ReactNode } from "react";',
+    'export { useState } from "react";',
+    'import { jsx } from "react/jsx-runtime";',
+    'import { createRoot } from "react-dom/client";',
+    'import Link from "next";',
+    'import { useRouter } from "next/navigation";',
+    'const r = require("next/navigation");',
+    'void import("@/modules/foundation/session-ui");',
+    'import { useTenant } from "@/modules/foundation/session-ui/TenantContext";',
+    'import { useTenant } from "../session-ui";',
+  ])("the guard flags %s", (line) => {
+    expect(FORBIDDEN.test(line)).toBe(true);
+  });
+
+  it.each([
+    'import { getTenantId } from "./tenantStorage";',
+    'import { signIn } from "next-auth/react";',
+    'import { readable } from "reactive-store";',
+    'import x from "@/modules/foundation/session";',
+  ])("the guard allows %s", (line) => {
+    expect(FORBIDDEN.test(line)).toBe(false);
+  });
+
+  it("foundation/session (all files, all subfolders) never imports React, Next or session-ui", () => {
+    const walk = (dir: string): string[] =>
+      readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+        e.isDirectory() ? walk(path.join(dir, e.name)) : /\.(ts|tsx)$/.test(e.name) ? [path.join(dir, e.name)] : [],
+      );
+    const files = walk(path.resolve(process.cwd(), "src/modules/foundation/session"));
+    expect(files.length).toBeGreaterThan(0);
+    for (const f of files) {
+      expect(readFileSync(f, "utf8"), f).not.toMatch(FORBIDDEN);
+    }
+  });
 
   it("cold import, new path first: one module instance", async () => {
     vi.resetModules();
