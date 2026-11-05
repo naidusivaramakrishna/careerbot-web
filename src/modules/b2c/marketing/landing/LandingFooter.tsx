@@ -37,11 +37,11 @@ const columns = [
   {
     heading: 'Mock Test',
     links: [
-      { label: 'Arithmetic', href: '/mock-test/custom' },
-      { label: 'Aptitude', href: '/mock-test/custom' },
+      { label: 'Arithmetic', href: '/mock-test/browse' },
+      { label: 'Aptitude', href: '/mock-test/browse' },
       { label: 'Communication', href: '/communication' },
-      { label: 'Reasoning', href: '/mock-test/custom' },
-      { label: 'Technical', href: '/mock-test/custom' },
+      { label: 'Reasoning', href: '/mock-test/browse' },
+      { label: 'Technical', href: '/mock-test/browse' },
       { label: 'All Mock Tests', href: '/mock-test' },
     ],
   },
