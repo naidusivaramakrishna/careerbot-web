@@ -222,7 +222,7 @@ class TestGeneratedFilesAreNamedToTheModels:
 
     def test_note_lists_each_generated_file(self):
         note = gate.generated_note({"excluded": [("cs-chatbot/package-lock.json", 17393)]})
-        assert "cs-chatbot/package-lock.json (+17393)" in note
+        assert "\"cs-chatbot/package-lock.json\" (+17393)" in note
         assert "do NOT read" in note
 
     def test_claude_prompt_carries_the_note(self, monkeypatch):
@@ -411,7 +411,7 @@ class TestSizeOverrideLabel:
     def test_generated_files_are_named_to_the_reviewer(self, monkeypatch):
         h = _Harness(monkeypatch, [(17393, 0, "yarn.lock"), (10, 0, "src/a.ts")])
         assert h.run() == 0
-        assert "yarn.lock (+17393)" in h.reviewed[0]
+        assert "\"yarn.lock\" (+17393)" in h.reviewed[0]
 
     def test_label_absent_small_pr_unchanged(self, monkeypatch):
         h = _Harness(monkeypatch, [(10, 0, "src/a.ts")])
