@@ -25,11 +25,19 @@ describe('LandingFooter links', () => {
     expect(headings).toEqual([
       'Resume Tools',
       'Mock Interview',
-      'Mock Tests',
+      'Mock Test',
       'Coding Practice',
       'Cover Letter',
       'Jobs',
       'Explore',
     ]);
+  });
+
+  it('does not link to a ?category= URL that the custom-test page ignores', () => {
+    const { container } = render(<LandingFooter />);
+
+    const hrefs = Array.from(container.querySelectorAll('footer a')).map((a) => a.getAttribute('href'));
+    expect(hrefs.filter((href) => href?.includes('category='))).toEqual([]);
+    expect(hrefOf(container, 'Arithmetic')).toBe('/mock-test/custom');
   });
 });
