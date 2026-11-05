@@ -1,34 +1,12 @@
 'use client';
 
-import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
-import { usePathname, useSearchParams } from 'next/navigation';
+import { Suspense, useEffect, useState, type ReactNode } from 'react';
 import SignUpModal from '@/components/SignUpModal';
 import { useTenant } from '@/contexts/TenantContext';
 import { sanitizeAuthRedirect } from '@/lib/authRedirect';
 import LandingNavbar from './LandingNavbar';
 import LandingFooter from './LandingFooter';
-
-// Opens the sign-in popup whenever the URL says `?showLogin=true&next=/some/page` -- on first load AND when the app
-// navigates here from a click. The route guard sends logged-out visitors of a protected page to exactly this URL; on the
-// landing page that is a same-page navigation, so reading the query only on mount left such links doing nothing.
-function ShowLoginWatcher({ onShowLogin }: { onShowLogin: (next: string | null) => void }) {
-  const searchParams = useSearchParams();
-  const pathname = usePathname();
-  const onShowLoginRef = useRef(onShowLogin);
-  onShowLoginRef.current = onShowLogin;
-
-  useEffect(() => {
-    if (searchParams.get('showLogin') !== 'true') return;
-    if (searchParams.get('verified') === 'true') {
-      sessionStorage.setItem('emailVerified', 'true');
-    }
-    onShowLoginRef.current(searchParams.get('next'));
-    // Clean URL after opening modal
-    window.history.replaceState({}, '', pathname || '/');
-  }, [searchParams, pathname]);
-
-  return null;
-}
+import ShowLoginWatcher from './ShowLoginWatcher';
 
 export interface LandingActions {
   /** Sign-in prompt for an action that needs an account; the visitor lands on `next` after logging in. */
