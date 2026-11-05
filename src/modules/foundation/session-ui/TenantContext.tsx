@@ -7,7 +7,7 @@ import React, {
   useCallback,
   useEffect,
 } from 'react';
-import { getTenantId, setTenantId, clearTenantId } from '@/lib/tenantStorage';
+import { getTenantId, setTenantId, clearTenantId } from '@/modules/foundation/session';
 
 interface TenantContextValue {
   tenantId: string | null;

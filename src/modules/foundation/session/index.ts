@@ -9,3 +9,4 @@ export * from './cookieUtils';
 export * from './authMessages';
 export * from './passwordPolicy';
 export * from './pendingVerification';
+export * from './authTypes';

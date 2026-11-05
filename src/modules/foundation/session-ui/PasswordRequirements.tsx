@@ -1,4 +1,4 @@
-import { getPasswordRequirements } from "@/lib/passwordPolicy";
+import { getPasswordRequirements } from "@/modules/foundation/session";
 
 interface PasswordRequirementsProps {
   password: string;

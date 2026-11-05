@@ -2,7 +2,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { mapAuthError } from "@/lib/authMessages";
+import { mapAuthError } from "@/modules/foundation/session";
 
 interface UseEmailFormConfig {
     onSubmit: (email: string) => Promise<{ message?: string }>;

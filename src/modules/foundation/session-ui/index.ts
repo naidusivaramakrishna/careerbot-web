@@ -1,0 +1,9 @@
+// Front door of foundation/session-ui (Stage 3 P2a-4 S4a, AB#3174): the React /
+// Next parts of the web session adapter (tenant context, current-user hook,
+// email form hook, password requirements). Kept apart from foundation/session
+// so the http client, which imports that front door, does not load React code.
+// Design: WEB_SESSION_ADAPTER_DESIGN.md.
+export * from './TenantContext';
+export * from './useCurrentUserId';
+export * from './useEmailForm';
+export * from './PasswordRequirements';
