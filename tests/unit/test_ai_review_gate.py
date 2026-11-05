@@ -899,7 +899,62 @@ class TestMainExitCodes:
     def test_a_crashed_review_fails_the_single_pr_check(self, monkeypatch):
         def boom(*a, **k):
             raise RuntimeError("gh exploded")
-        assert self._main(monkeypatch, ["--repo", "o/r", "--pr", "1"], boom) == 1
+        assert self._main(monkeypatch, ["--repo", "o/r", "--pr", "1"], boom) == 2
+
+    # Exit codes name the KIND of red (AI_REVIEW_INVESTIGATION.md rec. 5): the
+    # one-rerun rule applies to harness failures only, never to findings.
+    def test_findings_exit_1_with_the_findings_message(self, monkeypatch, capsys):
+        assert self._main(monkeypatch, ["--repo", "o/r", "--pr", "1"],
+                          lambda *a, **k: 1) == gate.EXIT_FINDINGS == 1
+        out = capsys.readouterr().out
+        assert "::error::P0/P1/P2 findings block the check: " in out
+        assert "HARNESS FAILURE" not in out
+
+    def test_a_crash_exits_2_with_the_harness_message(self, monkeypatch, capsys):
+        def boom(*a, **k):
+            raise RuntimeError("gh exploded")
+        assert self._main(monkeypatch, ["--repo", "o/r", "--pr", "1"],
+                          boom) == gate.EXIT_HARNESS == 2
+        out = capsys.readouterr().out
+        assert "::error::ai-review HARNESS FAILURE (not a finding): " in out
+        assert "findings block the check" not in out
+
+    def test_an_incomplete_tier_exits_2_without_a_second_comment(self, monkeypatch, capsys):
+        posted = []
+        def incomplete(*a, **k):
+            raise gate.HarnessFailure("#1: a review tier did not complete")
+        monkeypatch.setattr(gate, "post_comment", lambda *a, **k: posted.append(a),
+                            raising=False)
+        monkeypatch.setattr(sys, "argv", ["ai_pr_review.py", "--repo", "o/r", "--pr", "1"])
+        monkeypatch.setattr(gate, "load_config", lambda *a, **k: {"stack": "python"})
+        monkeypatch.setattr(gate, "review_one", incomplete)
+        assert gate.main() == 2
+        assert posted == [], "its own report is already posted; no HARNESS ERROR comment"
+        assert "::error::ai-review HARNESS FAILURE (not a finding): #1: a review tier" \
+            in capsys.readouterr().out
+
+    def test_a_superseded_head_exits_3(self, monkeypatch, capsys):
+        def stale(*a, **k):
+            raise gate.NotReviewed("#1: superseded")
+        assert self._main(monkeypatch, ["--repo", "o/r", "--pr", "1"],
+                          stale) == gate.EXIT_NOT_REVIEWED == 3
+        assert "::error::ai-review NOT REVIEWED (not a finding, not a harness failure): " \
+            in capsys.readouterr().out
+
+    def test_the_sweep_only_warns_for_harness_and_not_reviewed(self, monkeypatch, capsys):
+        outcomes = iter([gate.HarnessFailure("a"), gate.NotReviewed("b")])
+        def mixed(*a, **k):
+            raise next(outcomes)
+        assert self._main(monkeypatch, ["--repo", "o/r", "--all"], mixed, prs=(1, 2)) == 0
+        assert "::error::" not in capsys.readouterr().out
+
+    def test_an_escaped_crash_is_a_harness_failure_not_findings(self, monkeypatch, capsys):
+        monkeypatch.setattr(sys, "argv", ["ai_pr_review.py", "--repo", "o/r", "--pr", "1"])
+        def bad_config(*a, **k):
+            raise ValueError("review_config.json is not JSON")
+        monkeypatch.setattr(gate, "load_config", bad_config)
+        assert gate.entrypoint() == 2
+        assert "::error::ai-review HARNESS FAILURE (not a finding): " in capsys.readouterr().out
 
     def test_the_sweep_is_exempt_from_another_prs_findings(self, monkeypatch):
         assert self._main(monkeypatch, ["--repo", "o/r", "--all"],
@@ -976,7 +1031,9 @@ class TestAnUnreviewedPRNeverGoesGreenOnRerun:
                 f"<sub>{gate.SCOPE_GUARD_MARKER}</sub>")
 
     def test_rerunning_an_unreviewed_pr_stays_red(self, monkeypatch):
-        assert self._review_one(monkeypatch, self._scope_guard_body()) == 1
+        # NOT REVIEWED (exit 3): neither a finding nor a harness failure.
+        with pytest.raises(gate.NotReviewed, match="scope guard"):
+            self._review_one(monkeypatch, self._scope_guard_body())
 
     def test_the_waiver_can_clear_it(self, monkeypatch):
         """Every other blocking path consults the waiver. A refusal with no way
@@ -1027,7 +1084,30 @@ class TestADeadPrimaryTierIsWaivable:
         return gate.review_one("o/r", 1, {}, False, False, True, False)
 
     def test_a_dead_tier_still_fails_closed(self, monkeypatch):
-        assert self._run(monkeypatch) == 1
+        # A HARNESS failure (exit 2), raised after the report is posted.
+        with pytest.raises(gate.HarnessFailure, match="Claude review tier did not run"):
+            self._run(monkeypatch)
 
     def test_the_waiver_can_clear_a_dead_tier(self, monkeypatch):
         assert self._run(monkeypatch, labels=(gate.WAIVER_LABEL,)) == 0
+
+
+@pytest.mark.skipif(not hasattr(gate, "DESCRIPTION_CAP"), reason="build without the cap constant")
+class TestDescriptionCap:
+    """Was 4,000: 26 of 56 sampled refactor PR bodies were longer, so their
+    evidence / test-plan sections never reached the reviewer."""
+
+    def test_the_cap_is_12000_and_a_cut_is_announced(self):
+        assert gate.DESCRIPTION_CAP == 12000
+        assert gate._cap_description("x" * 12000) == "x" * 12000
+        cut = gate._cap_description("y" * 12001)
+        assert cut.startswith("y" * 12000) and "y" * 12001 not in cut
+        assert "first 12,000 of 12,001 characters shown" in cut
+
+    def test_pr_context_passes_8000_characters_whole(self, monkeypatch):
+        import json as _json
+        body = "E" * 7999 + "Z"
+        monkeypatch.setattr(gate, "out", lambda cmd, **k: (
+            _json.dumps({"title": "t", "body": body}) if "view" in cmd else ""))
+        ctx = gate.pr_context("o/r", 7)
+        assert body in ctx and "truncated" not in ctx
