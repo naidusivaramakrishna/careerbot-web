@@ -55,9 +55,15 @@ const WALL_IDS = {
 
 const MODULE_TYPES = ["module", "zone-root"];
 const fromZone = (zone) => ({ element: { type: MODULE_TYPES, captured: { zone } } });
-// micromatch negation: any zone NOT in the list, unknown/misspelled zones included
+// micromatch negation: any zone NOT in the list, unknown/misspelled zones included.
+// A one-item list must not be wrapped in braces: micromatch does not expand
+// `{foundation}`, so `!{foundation}` meant "not the literal text {foundation}"
+// and flagged every foundation -> foundation import as W1 (AB#3154).
 const toZoneNotIn = (zones) => ({
-  element: { type: MODULE_TYPES, captured: { zone: `!{${zones.join(",")}}` } },
+  element: {
+    type: MODULE_TYPES,
+    captured: { zone: zones.length === 1 ? `!${zones[0]}` : `!{${zones.join(",")}}` },
+  },
 });
 
 const wallPolicies = ZONES.map((zone) => ({

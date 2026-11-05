@@ -12,19 +12,20 @@
  * app/services/institution_org_service/feature_gate.py (ENGINE_FEATURES).
  */
 
-export const COLLEGE_FEATURE_DISABLED = 'COLLEGE_FEATURE_DISABLED';
+import type { EngineFeature } from '@/modules/foundation/api-refusal';
 
-/** Features that are an engine a student starts. Same list as the API's
- *  ENGINE_FEATURES; the other switchable keys (resume_tools, job_matching,
- *  rankings) are not enforced on an engine today. */
-export const ENGINE_FEATURES = [
-  'mock_test',
-  'coding_test',
-  'mock_interview',
-  'english_assessment',
-] as const;
-
-export type EngineFeature = (typeof ENGINE_FEATURES)[number];
+// The API refusal protocol (error code, engine keys, the refusal event) lives in
+// foundation/api-refusal since Stage 3 P2a-4 S2 (AB#3124); re-exported here so
+// every importer of this file is unchanged.
+export {
+  COLLEGE_FEATURE_DISABLED,
+  ENGINE_FEATURES,
+  isEngineFeature,
+  collegeFeatureFromError,
+  notifyCollegeFeatureRefused,
+  onCollegeFeatureRefused,
+} from '@/modules/foundation/api-refusal';
+export type { EngineFeature } from '@/modules/foundation/api-refusal';
 
 export const ENGINE_FEATURE_LABELS: Record<EngineFeature, string> = {
   mock_test: 'Mock Test',
@@ -32,10 +33,6 @@ export const ENGINE_FEATURE_LABELS: Record<EngineFeature, string> = {
   mock_interview: 'Mock Interview',
   english_assessment: 'Communication Assessment',
 };
-
-export function isEngineFeature(value: unknown): value is EngineFeature {
-  return typeof value === 'string' && (ENGINE_FEATURES as readonly string[]).includes(value);
-}
 
 /**
  * A stored deny-list as a set of names: trimmed, lower-cased, non-strings
@@ -117,42 +114,7 @@ export function isGatedPage(pathname: string | null | undefined): boolean {
   return !READ_ONLY_PREFIXES.some((p) => startsWithSegment(pathname, p));
 }
 
-// ── the API refusal ─────────────────────────────────────────────
-
-/**
- * The feature named by a COLLEGE_FEATURE_DISABLED refusal, or null.
- *
- * Reads the axios error as it leaves careerbot-api's global handler:
- *   { success: false, error: { error_code: "HTTP_403",
- *       details: { error: "COLLEGE_FEATURE_DISABLED", feature, reason } } }
- */
-export function collegeFeatureFromError(err: unknown): EngineFeature | null {
-  const response = (err as { response?: { status?: number; data?: unknown } } | null)?.response;
-  if (!response || response.status !== 403) return null;
-  const data = response.data as { error?: { details?: { error?: unknown; feature?: unknown } } } | null;
-  const details = data?.error?.details;
-  if (!details || details.error !== COLLEGE_FEATURE_DISABLED) return null;
-  return isEngineFeature(details.feature) ? details.feature : null;
-}
-
 export function collegeFeatureMessage(feature: EngineFeature): string {
   return `${ENGINE_FEATURE_LABELS[feature]} is not available through your college right now. Your placement officer can tell you more.`;
 }
 
-const REFUSED_EVENT = 'careerbot-college-feature-refused';
-
-/** Announce that the API refused a feature for this student. */
-export function notifyCollegeFeatureRefused(feature: EngineFeature): void {
-  if (typeof window === 'undefined') return;
-  window.dispatchEvent(new CustomEvent<EngineFeature>(REFUSED_EVENT, { detail: feature }));
-}
-
-export function onCollegeFeatureRefused(handler: (feature: EngineFeature) => void): () => void {
-  if (typeof window === 'undefined') return () => {};
-  const listener = (e: Event) => {
-    const feature = (e as CustomEvent<unknown>).detail;
-    if (isEngineFeature(feature)) handler(feature);
-  };
-  window.addEventListener(REFUSED_EVENT, listener);
-  return () => window.removeEventListener(REFUSED_EVENT, listener);
-}

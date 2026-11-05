@@ -2,6 +2,7 @@
   "about": "Modules whose Stage 3 move is FINISHED. `npm run lint:boundaries -- --fail-on-finished` (CI: Frontend CI > Lint and Build) FAILS on any boundary finding in a file inside one of these folders (old-path bridges sit outside them and never fail). ADD a module here in the PR that finishes its move. Format: src/modules/<zone>/<module>. CI also checks the base branch's copy of this list, so removing an entry fails the check: retiring a finished module (renamed, merged, moved to packages/ in P2b) is an owner decision - the owner approves that PR and merges it with the check failing (admin merge). Owner decision 2026-11-02 (roadmap Part 4 R1), AB#2981.",
   "finished": [
     "src/modules/foundation/utils",
-    "src/modules/foundation/config"
+    "src/modules/foundation/config",
+    "src/modules/foundation/api-refusal"
   ]
 }
