@@ -33,11 +33,11 @@ describe('LandingFooter links', () => {
     ]);
   });
 
-  it('does not link to a ?category= URL that the custom-test page ignores', () => {
+  it('sends the Mock Test category links to the browse page, not to a ?category= URL the custom-test page ignores', () => {
     const { container } = render(<LandingFooter />);
 
     const hrefs = Array.from(container.querySelectorAll('footer a')).map((a) => a.getAttribute('href'));
     expect(hrefs.filter((href) => href?.includes('category='))).toEqual([]);
-    expect(hrefOf(container, 'Arithmetic')).toBe('/mock-test/custom');
+    expect(hrefOf(container, 'Arithmetic')).toBe('/mock-test/browse');
   });
 });

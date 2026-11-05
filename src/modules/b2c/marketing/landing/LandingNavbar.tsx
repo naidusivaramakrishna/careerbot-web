@@ -118,22 +118,21 @@ const navGroups: MenuGroup[] = [
   {
     id: 'mock-test',
     label: 'Mock Test',
-    // The custom-test page opens with Aptitude selected and does not read a `?category=` query, so these items share its
-    // plain URL instead of pretending each one preselects its own category.
+    // The category items open the mock test browse page, where the visitor picks the test.
     items: [
       {
         icon: icon('arithmetic', 20, 24),
         title: 'Arithmetic',
         description: 'Practice numerical ability with real exam questions',
         cta: 'Start Practice',
-        href: '/mock-test/custom',
+        href: '/mock-test/browse',
       },
       {
         icon: icon('aptitude', 25, 25),
         title: 'Aptitude',
         description: 'Test your aptitude and problem-solving skills',
         cta: 'Start Practice',
-        href: '/mock-test/custom',
+        href: '/mock-test/browse',
       },
       {
         icon: icon('communication', 24, 24),
@@ -147,14 +146,14 @@ const navGroups: MenuGroup[] = [
         title: 'Reasoning',
         description: 'Sharpen your logical and analytical skills',
         cta: 'Start Practice',
-        href: '/mock-test/custom',
+        href: '/mock-test/browse',
       },
       {
         icon: icon('technical', 30, 25),
         title: 'Technical',
         description: 'Be ready with subject-wise technical tests',
         cta: 'Start Practice',
-        href: '/mock-test/custom',
+        href: '/mock-test/browse',
       },
     ],
   },

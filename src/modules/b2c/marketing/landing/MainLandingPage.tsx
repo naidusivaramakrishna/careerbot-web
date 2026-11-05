@@ -82,11 +82,11 @@ export default function MainLandingPage() {
             description="Practice with real exam-style questions under a timer. Test your numerical ability, aptitude, reasoning, communication and subject knowledge, then see where to improve."
             points={['Timed tests with instant results', 'Arithmetic, aptitude, reasoning and more', 'Subject-wise technical tests']}
             chips={[
-              { label: 'Arithmetic', href: '/mock-test/custom', icon: 'arithmetic' },
-              { label: 'Aptitude', href: '/mock-test/custom', icon: 'aptitude' },
+              { label: 'Arithmetic', href: '/mock-test/browse', icon: 'arithmetic' },
+              { label: 'Aptitude', href: '/mock-test/browse', icon: 'aptitude' },
               { label: 'Communication', href: '/communication', icon: 'communication' },
-              { label: 'Reasoning', href: '/mock-test/custom', icon: 'reasoning' },
-              { label: 'Technical', href: '/mock-test/custom', icon: 'technical' },
+              { label: 'Reasoning', href: '/mock-test/browse', icon: 'reasoning' },
+              { label: 'Technical', href: '/mock-test/browse', icon: 'technical' },
             ]}
             actions={
               <Link href="/mock-test" className={primaryButton}>
