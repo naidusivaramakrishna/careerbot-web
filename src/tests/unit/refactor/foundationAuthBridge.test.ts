@@ -47,7 +47,7 @@ describe("foundation/auth bridge + session cleanup wiring (AB#3186)", () => {
 
   it("an empty slot throws (fail closed) and a re-registration with the same key replaces", async () => {
     vi.resetModules();
-    const reg = await import("@/modules/foundation/session/sessionCleanup");
+    const reg = await import("@/modules/foundation/session"); // fresh registry after resetModules
     expect(() => reg.runSessionCleanup(reg.SESSION_CLEANUP_SLOTS.signOutBeforeAccountChanged)).toThrow(/no cleanup registered/);
     const calls: string[] = [];
     reg.registerSessionCleanup(reg.SESSION_CLEANUP_SLOTS.signOutBeforeAccountChanged, "k", () => calls.push("first"));
