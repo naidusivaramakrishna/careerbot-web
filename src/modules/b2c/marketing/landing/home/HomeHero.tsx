@@ -53,6 +53,7 @@ export default function HomeHero({ onOpenSignup }: { onOpenSignup: () => void })
               </div>
             ))}
           </dl>
+          <p className="mt-3 text-xs font-medium text-gray-500">Figures shown are illustrative.</p>
         </div>
 
         <div className="relative">

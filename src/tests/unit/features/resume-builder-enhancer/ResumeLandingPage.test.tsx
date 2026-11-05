@@ -1,4 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import fs from 'node:fs';
+import path from 'node:path';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import ResumeBuilderPage from '@/app/(resume)/builder/page';
@@ -117,5 +119,37 @@ describe('Resume Builder home page (/builder)', () => {
     render(<ResumeBuilderPage />);
 
     expect(screen.getByRole('link', { name: /Upload Resume/ })).toHaveAttribute('href', '/ats');
+  });
+
+  // next.config.ts sets images.unoptimized, so each landing image is downloaded exactly as committed: the file
+  // size is what the visitor pays, and the hero is the first (priority) download on the page.
+  it('only loads landing images that exist and are under 500 KB, the hero included', () => {
+    const MAX_BYTES = 500 * 1024;
+    const { container } = render(<ResumeBuilderPage />);
+    const publicPath = (img: Element) => {
+      const src = img.getAttribute('src') ?? '';
+      const optimized = /^\/_next\/image\?url=([^&]+)/.exec(src);
+      return optimized ? decodeURIComponent(optimized[1]) : src;
+    };
+
+    const hero = screen.getByAltText(/CareerBOT resume editor/);
+    expect(publicPath(hero)).toMatch(/^\/assets\/landing\/images\//);
+
+    const srcs = Array.from(container.querySelectorAll('img'))
+      .map(publicPath)
+      .filter((src) => src.startsWith('/assets/landing/images/'));
+    expect(srcs.length).toBeGreaterThanOrEqual(5);
+    const tooBig = srcs
+      .map((src) => ({ src, bytes: fs.statSync(path.join(process.cwd(), 'public', src)).size }))
+      .filter(({ bytes }) => bytes > MAX_BYTES);
+    expect(tooBig).toEqual([]);
+  });
+
+  it('marks the usage numbers as illustrative, not as measured facts', () => {
+    render(<ResumeBuilderPage />);
+
+    const section = screen.getByRole('heading', { name: 'Trusted by Job Seekers Worldwide' }).closest('section')!;
+    expect(section).toHaveTextContent('10K+');
+    expect(section).toHaveTextContent('Figures shown are illustrative.');
   });
 });

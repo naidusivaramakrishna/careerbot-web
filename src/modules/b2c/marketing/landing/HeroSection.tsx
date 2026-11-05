@@ -41,11 +41,13 @@ export default function HeroSection({ onRequireLogin }: { onRequireLogin: (next:
         </div>
 
         <div className="relative lg:pt-2">
+          {/* next.config.ts serves images unoptimized, so this file is what loads first: a 1920px webp (~150 KB) covers
+              the ~1000px slot at 2x. */}
           <Image
-            src="/assets/landing/images/hero-resume-dashboard.png"
+            src="/assets/landing/images/hero-resume-dashboard.webp"
             alt="CareerBOT resume editor with resume score, AI writing assistant and design mode panels"
-            width={3166}
-            height={1988}
+            width={1920}
+            height={1206}
             priority
             sizes="(min-width: 1024px) 58vw, 100vw"
             className="h-auto w-full max-w-none lg:-ml-[45px] lg:w-[calc(100%+87px)]"

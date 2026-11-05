@@ -83,7 +83,7 @@ export default function ResumeOptions({ onRequireLogin }: { onRequireLogin: (nex
             </div>
             <div className="relative mt-auto h-[175px] shrink-0 overflow-hidden">
               <Image
-                src="/assets/landing/images/resume-enhancer-score.png"
+                src="/assets/landing/images/resume-enhancer-score.webp"
                 alt="Uploaded resume next to an 86% resume score ring marked Good Match"
                 width={1052}
                 height={684}

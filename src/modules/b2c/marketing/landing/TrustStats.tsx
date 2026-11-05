@@ -31,6 +31,7 @@ export default function TrustStats() {
               resumes with guided editing and AI-powered suggestions. Join thousands of job seekers who are taking the
               next step in their careers with confidence.
             </p>
+            <p className="mt-3 text-xs font-medium text-gray-500">Figures shown are illustrative.</p>
           </div>
         </div>
       </div>

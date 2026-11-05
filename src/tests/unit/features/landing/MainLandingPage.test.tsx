@@ -158,4 +158,14 @@ describe('Main landing page (/)', () => {
 
     await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/builder/start'));
   });
+
+  it('marks the hero usage numbers as illustrative, not as measured facts', () => {
+    const { container } = render(<Home />);
+
+    const stats = container.querySelector('h1')!.parentElement!.querySelector('dl')!;
+    expect(stats).toHaveTextContent('10K+');
+    const note = Array.from(container.querySelectorAll('p')).find((p) => textOf(p) === 'Figures shown are illustrative.');
+    expect(note).toBeDefined();
+    expect(note!.previousElementSibling).toBe(stats);
+  });
 });
