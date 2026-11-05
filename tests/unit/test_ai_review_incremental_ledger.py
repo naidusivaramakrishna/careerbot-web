@@ -825,7 +825,10 @@ class TestReviewOneWiring:
         if codex is not None:
             monkeypatch.setattr(gate, "codex_pass", lambda *a, **k: codex)
         monkeypatch.setattr(gate, "upsert_comment", lambda r, p, b: posted.append(b))
-        rc = gate.review_one("o/r", 1, {}, False, False, False, force)
+        try:
+            rc = gate.review_one("o/r", 1, {}, False, False, False, force)
+        except gate.HarnessFailure:
+            rc = "harness"   # a dead tier: posted, then exit 2 (not "findings")
         return rc, posted[0], prompts[0]
 
     @pytest.mark.parametrize("verdict, p1", [("", 2), ("F4: AGREE", 1)])
@@ -1044,7 +1047,7 @@ class TestReviewOneWiring:
         calls = []
         rc, body, _p = self._run(monkeypatch, self.BOTH_FIXED, [_bot(_prior_body())], plan,
                                  verdict="F1: AGREE\nF4: AGREE", calls=calls, claude_ok=False)
-        assert calls == [] and rc == 1 and gate.TIER_FAILURE_MARKER in body
+        assert calls == [] and rc == "harness" and gate.TIER_FAILURE_MARKER in body
 
     def test_first_review_prompt_is_unchanged(self, monkeypatch):
         plan = {"mode": "full", "why": "no earlier review of this PR"}
