@@ -316,7 +316,11 @@ function DesktopMenu({
     // Not `relative`: the panel is positioned against the sticky <header> so it spans the full width.
     <div
       className="flex h-full items-center"
-      onMouseEnter={onOpen}
+      // Hover opens the menu for a mouse or pen only. A finger tap also sends a compatibility mouseenter right before the
+      // click, which used to open the menu and let the click close it again, so a touch screen could never open it.
+      onPointerEnter={(event) => {
+        if (event.pointerType !== 'touch') onOpen();
+      }}
       onMouseLeave={onScheduleClose}
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget as Node | null)) onClose();
@@ -415,6 +419,8 @@ export default function LandingNavbar({
   const [mobileOpen, setMobileOpen] = useState(false);
   const [mobileExpanded, setMobileExpanded] = useState<string | null>('resume');
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // The menu that hovering opened and no click has confirmed yet.
+  const hoverOpenedId = useRef<string | null>(null);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 4);
@@ -446,7 +452,23 @@ export default function LandingNavbar({
 
   const openMenu = (id: string) => {
     if (closeTimer.current) clearTimeout(closeTimer.current);
+    if (activeMenu !== id) hoverOpenedId.current = id;
     setActiveMenu(id);
+  };
+
+  // A click on a label. If hovering just opened that menu, the click keeps it open (a mouse user who clicks the label
+  // they are pointing at expects it to stay); otherwise it toggles, which is how touch and the keyboard open and close it.
+  const toggleMenu = (id: string) => {
+    // Cancel a pending close from the pointer leaving another label: a tap on a new label sends that leave first.
+    if (closeTimer.current) clearTimeout(closeTimer.current);
+    if (activeMenu !== id) {
+      hoverOpenedId.current = null;
+      setActiveMenu(id);
+    } else if (hoverOpenedId.current === id) {
+      hoverOpenedId.current = null;
+    } else {
+      setActiveMenu(null);
+    }
   };
 
   const scheduleClose = () => {
@@ -494,7 +516,7 @@ export default function LandingNavbar({
                 onOpen={() => openMenu(group.id)}
                 onScheduleClose={scheduleClose}
                 onClose={() => setActiveMenu(null)}
-                onToggle={() => setActiveMenu((prev) => (prev === group.id ? null : group.id))}
+                onToggle={() => toggleMenu(group.id)}
               />
             ))}
           </div>

@@ -1,9 +1,10 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { Suspense, useState, useEffect } from 'react';
 import SignUpModal from '@/components/SignUpModal';
 import { useTenant } from '@/contexts/TenantContext';
 import { sanitizeAuthRedirect } from '@/lib/authRedirect';
+import ShowLoginWatcher from '@/modules/b2c/marketing/landing/ShowLoginWatcher';
 import LandingNavbar from './(landing)/_components/LandingNavbar';
 import HeroSection from './(landing)/_components/HeroSection';
 import ProblemStatement from './(landing)/_components/ProblemStatement';
@@ -32,6 +33,15 @@ export default function Home() {
     setShowModal(true);
   };
 
+  // Opens sign-in for a protected page the visitor asked for; they land on `next` after logging in.
+  const showLoginFor = (next: string | null) => {
+    setAuthRedirectTo(sanitizeAuthRedirect(next));
+    // Delay slightly to ensure state updates properly
+    setTimeout(() => {
+      openSignin();
+    }, 0);
+  };
+
   useEffect(() => {
     // Handle URL parameters on initial mount
     if (typeof window !== 'undefined') {
@@ -40,19 +50,6 @@ export default function Home() {
       const tenantId = params.get('tenant_id');
       if (tenantId) {
         setActiveTenant(tenantId);
-      }
-
-      if (params.get('showLogin') === 'true') {
-        setAuthRedirectTo(sanitizeAuthRedirect(params.get('next')));
-        // Delay slightly to ensure state updates properly
-        setTimeout(() => {
-          openSignin();
-        }, 0);
-        if (params.get('verified') === 'true') {
-          sessionStorage.setItem('emailVerified', 'true');
-        }
-        // Clean URL after opening modal
-        window.history.replaceState({}, '', '/');
       }
     }
 
@@ -66,6 +63,11 @@ export default function Home() {
     <>
       {/* Enable smooth scrolling for anchor links */}
       <style>{`html { scroll-behavior: smooth; }`}</style>
+
+      {/* The route guard sends logged-out visitors to /?showLogin=true&next=…; that is a same-page navigation when they are already here. */}
+      <Suspense fallback={null}>
+        <ShowLoginWatcher onShowLogin={showLoginFor} />
+      </Suspense>
 
       <main>
         <LandingNavbar onOpenSignup={openSignup} onOpenSignin={openSignin} />

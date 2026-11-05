@@ -42,6 +42,7 @@ const columns = [
       { label: 'Communication', href: '/communication' },
       { label: 'Reasoning', href: '/mock-test/custom?category=reasoning' },
       { label: 'Technical', href: '/mock-test/custom?category=technical' },
+      { label: 'All Mock Tests', href: '/mock-test' },
     ],
   },
   {
@@ -69,7 +70,12 @@ const columns = [
   },
   {
     heading: 'Explore',
-    links: [{ label: 'Contact Us', href: 'mailto:support@careerbot.com' }],
+    // Blog and Pricing have no place in the six header menus, so they live here.
+    links: [
+      { label: 'Blog', href: '/blog' },
+      { label: 'Pricing', href: '/payments' },
+      { label: 'Contact Us', href: 'mailto:support@careerbot.com' },
+    ],
   },
 ];
 
