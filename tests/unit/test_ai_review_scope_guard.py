@@ -222,7 +222,7 @@ class TestGeneratedFilesAreNamedToTheModels:
 
     def test_note_lists_each_generated_file(self):
         note = gate.generated_note({"excluded": [("cs-chatbot/package-lock.json", 17393)]})
-        assert "cs-chatbot/package-lock.json (+17393)" in note
+        assert "\"cs-chatbot/package-lock.json\" (+17393)" in note
         assert "do NOT read" in note
 
     def test_claude_prompt_carries_the_note(self, monkeypatch):
@@ -320,13 +320,23 @@ class _Harness:
         monkeypatch.setattr(gate, "run_live_llm", lambda *a, **k: None)
 
     def run(self):
-        return gate.review_one("o/r", 117, {}, False, False, False, False)
+        """review_one's exit as main() reports it: findings return their count
+        (exit 1); a refusal unread / superseded head is NOT REVIEWED (exit 3);
+        a recorded or fresh tier failure is a HARNESS failure (exit 2)."""
+        try:
+            return gate.review_one("o/r", 117, {}, False, False, False, False)
+        except gate.NotReviewed as e:
+            print(gate.NOT_REVIEWED_PREFIX + str(e))   # as main() prints it
+            return gate.EXIT_NOT_REVIEWED
+        except gate.HarnessFailure as e:
+            print(gate.HARNESS_PREFIX + str(e))
+            return gate.EXIT_HARNESS
 
 
 class TestScopeGuardRejection:
     def test_rejection_names_the_limit_and_keeps_both_markers(self, monkeypatch, capsys):
         h = _Harness(monkeypatch, _rows_117())
-        assert h.run() == 1
+        assert h.run() == gate.EXIT_NOT_REVIEWED
         assert h.reviewed == [], "nothing may be reviewed"
         (body,) = h.posted
         assert ("**Limit exceeded:** added lines 9,204 > 8,000 — files 13 ≤ 120 ✓, "
@@ -343,7 +353,7 @@ class TestScopeGuardRejection:
     def test_rejection_lists_generated_files(self, monkeypatch):
         rows = [(17393, 0, "cs-chatbot/package-lock.json"), (8100, 0, "src/a.ts")]
         h = _Harness(monkeypatch, rows)
-        assert h.run() == 1
+        assert h.run() == gate.EXIT_NOT_REVIEWED
         (body,) = h.posted
         assert "added lines 8,100 > 8,000" in body
         assert "`cs-chatbot/package-lock.json` (+17,393)" in body
@@ -401,7 +411,7 @@ class TestSizeOverrideLabel:
     def test_generated_files_are_named_to_the_reviewer(self, monkeypatch):
         h = _Harness(monkeypatch, [(17393, 0, "yarn.lock"), (10, 0, "src/a.ts")])
         assert h.run() == 0
-        assert "yarn.lock (+17393)" in h.reviewed[0]
+        assert "\"yarn.lock\" (+17393)" in h.reviewed[0]
 
     def test_label_absent_small_pr_unchanged(self, monkeypatch):
         h = _Harness(monkeypatch, [(10, 0, "src/a.ts")])
@@ -424,7 +434,7 @@ class TestSizeOverrideLabel:
         prior = (f"## SCOPE GUARD\n<sub>{gate.MARKER.format(sha=HEAD)}</sub>\n"
                  f"<sub>{gate.SCOPE_GUARD_MARKER}</sub>")
         h = _Harness(monkeypatch, _rows_117(), prior=prior)
-        assert h.run() == 1
+        assert h.run() == gate.EXIT_NOT_REVIEWED
         assert h.reviewed == [] and h.posted == []
 
 
@@ -506,7 +516,7 @@ class TestRemovingTheSizeOverrideLabel:
         """The `unlabeled` run hits the skip path (same head). Carrying the
         prior verdict forward kept an oversized PR green without its label."""
         h = _Harness(monkeypatch, _rows_117(), prior=_prior_review(override=True))
-        assert h.run() == 1
+        assert h.run() == gate.EXIT_NOT_REVIEWED
         assert h.reviewed == [], "no new review is spent on it"
         assert h.posted == [], "the existing review comment is left intact"
         err = capsys.readouterr().out
@@ -865,7 +875,7 @@ class TestUnrelatedLabelRederivesTheVerdict:
 
     def test_prior_scope_guard_refusal_stays_red(self, monkeypatch):
         h = _Harness(monkeypatch, _rows_117(), prior=_scope_guard_prior())
-        assert h.run() == 1
+        assert h.run() == gate.EXIT_NOT_REVIEWED
         assert h.reviewed == [] and h.posted == []
 
     def test_prior_scope_guard_refusal_can_be_waived(self, monkeypatch):
@@ -888,7 +898,7 @@ class TestUnrelatedLabelRederivesTheVerdict:
     def test_prior_tier_failure_is_not_retried(self, monkeypatch, capsys):
         prior = _prior_review(override=False) + f"\n<sub>{gate.TIER_FAILURE_MARKER}</sub>"
         h = _Harness(monkeypatch, SMALL, prior=prior)
-        assert h.run() == 1
+        assert h.run() == gate.EXIT_HARNESS
         assert h.reviewed == [] and h.posted == []
         assert "::error::" in capsys.readouterr().out
         h = _Harness(monkeypatch, SMALL, labels=(gate.WAIVER_LABEL,), prior=prior)
@@ -1100,14 +1110,14 @@ class TestLiveDraftState:
         h = _Harness(monkeypatch, SMALL, prior=prior)
         monkeypatch.setattr(gate, "earlier_run_in_flight", lambda *a, **k: False)
         pr_run(payload_draft=True, live=((False, HEAD),))
-        assert h.run() == 1 and h.reviewed == []
+        assert h.run() == gate.EXIT_HARNESS and h.reviewed == []
 
     def test_rerun_of_a_draft_era_run_with_the_scope_guard_refusal_stays_red(
             self, monkeypatch, pr_run):
         h = _Harness(monkeypatch, _rows_117(), prior=_scope_guard_prior())
         monkeypatch.setattr(gate, "earlier_run_in_flight", lambda *a, **k: False)
         pr_run(payload_draft=True, live=((False, HEAD),))
-        assert h.run() == 1 and h.reviewed == [] and h.posted == []
+        assert h.run() == gate.EXIT_NOT_REVIEWED and h.reviewed == [] and h.posted == []
 
     def test_draft_era_run_waits_for_the_in_flight_review(self, monkeypatch, pr_run):
         h = _Harness(monkeypatch, SMALL)
@@ -1146,8 +1156,8 @@ class TestLiveDraftState:
             h.run()
         assert h.reviewed == [] and h.posted == []
         monkeypatch.setattr(sys, "argv", ["ai_pr_review.py", "--repo", "o/r", "--pr", "117"])
-        assert gate.main() == 1
-        assert "::error::" in capsys.readouterr().out
+        assert gate.main() == gate.EXIT_HARNESS
+        assert "::error::ai-review HARNESS FAILURE (not a finding): " in capsys.readouterr().out
 
     def test_non_pull_request_runs_do_not_look(self, monkeypatch, pr_run):
         """/ai-review comments and workflow_dispatch set no event head: a draft
@@ -1176,7 +1186,7 @@ class TestStaleEventHead:
         _no_inflight_lookup(monkeypatch)
         pr_run(action="labeled", label="bug", event_head=event_head,
                live=((False, live_head),))
-        assert h.run() == 1
+        assert h.run() == gate.EXIT_NOT_REVIEWED
         assert h.reviewed == [] and h.posted == [] and _fetched(h) == []
         out = capsys.readouterr().out
         assert "::error::" in out and "superseded" in out
@@ -1201,7 +1211,7 @@ class TestStaleEventHead:
         h = self._waiting(monkeypatch, [True, True, True])
         views = pr_run(action="labeled", label="bug",
                        live=((False, HEAD), (False, NEW_HEAD)))
-        assert h.run() == 1
+        assert h.run() == gate.EXIT_NOT_REVIEWED
         assert h.reviewed == [] and h.posted == [] and len(self.slept) == 1
         assert len(views) == 2 and "superseded" in capsys.readouterr().out
 
@@ -1211,7 +1221,7 @@ class TestStaleEventHead:
         h = self._waiting(monkeypatch, [True, False])
         views = pr_run(action="labeled", label="bug",
                        live=((False, HEAD), (False, HEAD), (False, NEW_HEAD)))
-        assert h.run() == 1 and h.reviewed == [] and len(views) == 3
+        assert h.run() == gate.EXIT_NOT_REVIEWED and h.reviewed == [] and len(views) == 3
 
     def test_waited_for_run_ends_without_posting_at_the_same_head(self, monkeypatch, pr_run):
         """No push: the earlier run died without posting, so this run reviews."""

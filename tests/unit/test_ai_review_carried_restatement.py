@@ -137,7 +137,10 @@ def _review_one(monkeypatch, comments, since, claude_text, verdict="", codex="ok
     monkeypatch.setattr(gate, "claude_pass", lambda *a, **k: (claude_text, claude_ok))
     monkeypatch.setattr(gate, "codex_pass", lambda *a, **k: codex)
     monkeypatch.setattr(gate, "upsert_comment", lambda r, p, b: posted.append(b))
-    rc = gate.review_one("intelicoreai/careerbot-ai", 461, {}, False, False, False, False)
+    try:
+        rc = gate.review_one("intelicoreai/careerbot-ai", 461, {}, False, False, False, False)
+    except gate.HarnessFailure:
+        rc = "harness"   # a dead tier: posted, then exit 2 (not "findings")
     return rc, posted[0], asked
 
 
