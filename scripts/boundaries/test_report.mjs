@@ -59,6 +59,9 @@ const FILES = {
   "src/modules/foundation/utilsx/zzbridge2.ts": "// @refactor-bridge (fixture)\nexport { legacy } from '@/lib/legacy';\n",
   // a clean module (no findings) for the gate's PASS case
   "src/modules/foundation/cleanx/index.ts": "export const ok = 1;\n",
+  // foundation -> another foundation module through its front door: allowed (W1 allows foundation;
+  // regression for the single-zone `!{foundation}` brace pattern that flagged it, AB#3154)
+  "src/modules/foundation/crossx/index.ts": "import { ok } from '@/modules/foundation/cleanx';\nexport const cx = ok;\n",
   // finished-module lists for the CLI gate tests
   "lists/utilsx.json": JSON.stringify({ finished: ["src/modules/foundation/utilsx"] }),
   "lists/cleanx.json": JSON.stringify({ finished: ["src/modules/foundation/cleanx"] }),
@@ -135,7 +138,7 @@ test("W7 unknown zone and W8 misplaced files are reported per file", () => {
 test("allowed files have no findings", () => {
   for (const f of ["src/lib/legacy.ts", "src/modules/b2c/fooy/index.ts", "src/modules/college/barz/index.ts",
     "src/modules/foundation/utilsx/index.ts", "src/modules/foundation/utilsx/internal.ts",
-    "src/modules/foundation/cleanx/index.ts"]) {
+    "src/modules/foundation/cleanx/index.ts", "src/modules/foundation/crossx/index.ts"]) {
     assert.deepEqual(at(f), [], f);
   }
 });
