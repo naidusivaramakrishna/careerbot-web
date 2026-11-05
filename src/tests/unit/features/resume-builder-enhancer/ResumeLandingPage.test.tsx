@@ -149,7 +149,9 @@ describe('Resume Builder home page (/builder)', () => {
     render(<ResumeBuilderPage />);
 
     const section = screen.getByRole('heading', { name: 'Trusted by Job Seekers Worldwide' }).closest('section')!;
-    expect(section).toHaveTextContent('10K+');
-    expect(section).toHaveTextContent('Figures shown are illustrative.');
+    const stats = section.querySelector('dl')!;
+    expect(stats).toHaveTextContent('10K+');
+    // Right under the numbers, so it reads with them in both the mobile and the desktop layout.
+    expect(stats.nextElementSibling?.textContent).toBe('Figures shown are illustrative.');
   });
 });

@@ -128,7 +128,7 @@ describe('LandingNavbar scroll shadow', () => {
   });
 
   it('adds the header shadow once the page scrolls past 4px and drops it when back at the top', () => {
-    const originalScrollY = window.scrollY;
+    const original = Object.getOwnPropertyDescriptor(window, 'scrollY');
     const setScrollY = (y: number) => Object.defineProperty(window, 'scrollY', { value: y, configurable: true });
 
     try {
@@ -149,7 +149,9 @@ describe('LandingNavbar scroll shadow', () => {
       });
       expect(shadowed()).toBe(false);
     } finally {
-      setScrollY(originalScrollY);
+      // Put jsdom's own scrollY back so later tests in this file see the real property, not a fixed value.
+      if (original) Object.defineProperty(window, 'scrollY', original);
+      else delete (window as { scrollY?: number }).scrollY;
     }
   });
 });
