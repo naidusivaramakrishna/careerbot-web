@@ -1,10 +1,9 @@
-import { httpClient } from "@/lib/http";
-import { coordinatedUserRefreshPost } from "@/lib/userRefreshCoordinator";
-import { getTenantId, setTenantForEmail, getTenantByEmail } from '@/lib/tenantStorage';
-import { clearUnscopedJobTrackingData } from '@/utils/jobTracking';
-import { clearPendingVerification } from '@/lib/pendingVerification';
-import { clearInstitutionSession } from '@/lib/institutionSession';
-import { announceAccountChanged } from '@/lib/accountChange';
+import { httpClient } from "@/modules/foundation/http";
+import { coordinatedUserRefreshPost } from "@/modules/foundation/session";
+import { getTenantId, setTenantForEmail, getTenantByEmail } from '@/modules/foundation/session';
+import { runSessionCleanup, SESSION_CLEANUP_SLOTS } from '@/modules/foundation/session';
+import { clearPendingVerification } from '@/modules/foundation/session';
+import { announceAccountChanged } from '@/modules/foundation/session';
 
 export interface LoginRequest {
   email: string;
@@ -119,7 +118,7 @@ export const signIn = async (data: LoginRequest): Promise<LoginResponse> => {
   // here and again on sign-out; InstitutionContext also checks it against
   // the signed-in account's memberships, which covers OAuth logins that do
   // not pass through signIn().
-  clearInstitutionSession();
+  runSessionCleanup(SESSION_CLEANUP_SLOTS.signInBeforeAccountChanged);
   // ...and every cache built for that account (college memberships, the
   // student record): this sign-in may not reload the page.
   announceAccountChanged();
@@ -168,7 +167,7 @@ export const signOut = async () => {
   // cleared here or a leftover record can get folded into the next account
   // that signs in, since the scoped buckets (savedJobs:<userId>) are per-user
   // and correctly left alone.
-  clearUnscopedJobTrackingData();
+  runSessionCleanup(SESSION_CLEANUP_SLOTS.signOutAfterPendingVerification);
 
   ['last_resume_path', 'builder_fresh_start'].forEach((key) => sessionStorage.removeItem(key));
 
@@ -176,7 +175,7 @@ export const signOut = async () => {
   // for this account's membership, sent as the Authorization header on every
   // college call. Leaving it behind lets the next account that signs in on
   // this tab act as this one inside the college.
-  clearInstitutionSession();
+  runSessionCleanup(SESSION_CLEANUP_SLOTS.signOutBeforeAccountChanged);
   announceAccountChanged();
 
   // Job Match session state: sweep by PREFIX, not by allow-list.

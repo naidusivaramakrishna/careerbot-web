@@ -59,7 +59,9 @@ describe("foundation session bridges (AB#3096)", () => {
   });
 
   it("the front door exposes exactly the 8 moved files' runtime exports (authTypes is types-only)", () => {
-    expect(names(session as Mod)).toEqual(OLD.flatMap(([, , e]) => e).sort());
+    // + the session cleanup registry added in P2a-4 S4b (AB#3186).
+    const SESSION_CLEANUP = ["SESSION_CLEANUP_SLOTS", "registerSessionCleanup", "registeredSessionCleanups", "runSessionCleanup"];
+    expect(names(session as Mod)).toEqual([...OLD.flatMap(([, , e]) => e), ...SESSION_CLEANUP].sort());
   });
 
   it("storage keys and redirect defaults are unchanged string values", () => {
