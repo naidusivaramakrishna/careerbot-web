@@ -59,7 +59,11 @@ export default function LandingShell({ children }: { children: (actions: Landing
       }
     }
 
-    const handleOpenLogin = () => openSignin();
+    // A plain sign-in request (e.g. an expired session): no page to land on afterwards.
+    const handleOpenLogin = () => {
+      setAuthRedirectTo(undefined);
+      openSignin();
+    };
     window.addEventListener('openLoginModal', handleOpenLogin);
     return () => window.removeEventListener('openLoginModal', handleOpenLogin);
   // eslint-disable-next-line react-hooks/exhaustive-deps
