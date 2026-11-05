@@ -35,13 +35,13 @@ const columns = [
     ],
   },
   {
-    heading: 'Mock Tests',
+    heading: 'Mock Test',
     links: [
-      { label: 'Arithmetic', href: '/mock-test/custom?category=arithmetic' },
-      { label: 'Aptitude', href: '/mock-test/custom?category=aptitude' },
+      { label: 'Arithmetic', href: '/mock-test/custom' },
+      { label: 'Aptitude', href: '/mock-test/custom' },
       { label: 'Communication', href: '/communication' },
-      { label: 'Reasoning', href: '/mock-test/custom?category=reasoning' },
-      { label: 'Technical', href: '/mock-test/custom?category=technical' },
+      { label: 'Reasoning', href: '/mock-test/custom' },
+      { label: 'Technical', href: '/mock-test/custom' },
       { label: 'All Mock Tests', href: '/mock-test' },
     ],
   },
@@ -81,7 +81,7 @@ const columns = [
 
 const proofItems: { icon: LucideIcon; label: string }[] = [
   { icon: FileText, label: '70+ resume templates' },
-  { icon: ShieldCheck, label: 'ATS - friendly workflows' },
+  { icon: ShieldCheck, label: 'ATS-friendly workflows' },
   { icon: Globe, label: 'Global job search tools' },
 ];
 

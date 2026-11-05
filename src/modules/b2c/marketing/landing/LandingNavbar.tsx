@@ -52,6 +52,7 @@ const navGroups: MenuGroup[] = [
       },
       {
         icon: icon('resume-enhancer', 25, 25),
+        // The enhancer has no page of its own: improving an existing resume starts from the ATS scan.
         title: 'Resume Enhancer',
         description: 'Improve your existing resume with AI-powered suggestions and content enhancements.',
         cta: 'Check Resume',
@@ -117,20 +118,22 @@ const navGroups: MenuGroup[] = [
   {
     id: 'mock-test',
     label: 'Mock Test',
+    // The custom-test page opens with Aptitude selected and does not read a `?category=` query, so these items share its
+    // plain URL instead of pretending each one preselects its own category.
     items: [
       {
         icon: icon('arithmetic', 20, 24),
         title: 'Arithmetic',
         description: 'Practice numerical ability with real exam questions',
         cta: 'Start Practice',
-        href: '/mock-test/custom?category=arithmetic',
+        href: '/mock-test/custom',
       },
       {
         icon: icon('aptitude', 25, 25),
         title: 'Aptitude',
         description: 'Test your aptitude and problem-solving skills',
         cta: 'Start Practice',
-        href: '/mock-test/custom?category=aptitude',
+        href: '/mock-test/custom',
       },
       {
         icon: icon('communication', 24, 24),
@@ -144,14 +147,14 @@ const navGroups: MenuGroup[] = [
         title: 'Reasoning',
         description: 'Sharpen your logical and analytical skills',
         cta: 'Start Practice',
-        href: '/mock-test/custom?category=reasoning',
+        href: '/mock-test/custom',
       },
       {
         icon: icon('technical', 30, 25),
         title: 'Technical',
         description: 'Be ready with subject-wise technical tests',
         cta: 'Start Practice',
-        href: '/mock-test/custom?category=technical',
+        href: '/mock-test/custom',
       },
     ],
   },
@@ -183,7 +186,7 @@ const navGroups: MenuGroup[] = [
       {
         icon: icon('cpp', 20, 22),
         title: 'C++',
-        description: 'Solve coding problems and strengthen you C++ concepts with practice.',
+        description: 'Solve coding problems and strengthen your C++ concepts with practice.',
         cta: 'Practice C++',
         href: '/coding-test/problems?language=cpp',
       },

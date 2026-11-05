@@ -97,4 +97,12 @@ describe('LandingNavbar mega menu', () => {
       vi.useRealTimers();
     }
   });
+
+  it('does not link to a ?category= URL that the custom-test page ignores', () => {
+    const { container } = render(<LandingNavbar />);
+
+    const hrefs = Array.from(container.querySelectorAll('a')).map((a) => a.getAttribute('href'));
+    expect(hrefs.filter((href) => href?.includes('category='))).toEqual([]);
+    expect(hrefs).toContain('/mock-test/custom');
+  });
 });

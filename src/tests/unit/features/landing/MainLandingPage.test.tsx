@@ -111,10 +111,10 @@ describe('Main landing page (/)', () => {
       ['Technical + Coding', '/mock-interview'],
       ['Notes', '/prep/notes'],
       // mock test
-      ['Arithmetic', '/mock-test/custom?category=arithmetic'],
-      ['Aptitude', '/mock-test/custom?category=aptitude'],
+      ['Arithmetic', '/mock-test/custom'],
+      ['Aptitude', '/mock-test/custom'],
       ['Communication', '/communication'],
-      ['Reasoning', '/mock-test/custom?category=reasoning'],
+      ['Reasoning', '/mock-test/custom'],
       // coding practice
       ['Python', '/coding-test/problems?language=python'],
       ['Java', '/coding-test/problems?language=java'],
