@@ -106,3 +106,52 @@ describe('LandingNavbar mega menu', () => {
     expect(hrefs.filter((href) => href === '/mock-test/browse')).toHaveLength(4);
   });
 });
+
+describe('LandingNavbar scroll shadow', () => {
+  it('registers one passive scroll listener on mount and removes that same listener on unmount', () => {
+    const addSpy = vi.spyOn(window, 'addEventListener');
+    const removeSpy = vi.spyOn(window, 'removeEventListener');
+
+    try {
+      const { unmount } = render(<LandingNavbar />);
+      const scrollAdds = addSpy.mock.calls.filter(([type]) => type === 'scroll');
+      expect(scrollAdds).toHaveLength(1);
+      expect(scrollAdds[0][2]).toEqual({ passive: true });
+      const handler = scrollAdds[0][1];
+
+      unmount();
+      expect(removeSpy).toHaveBeenCalledWith('scroll', handler);
+    } finally {
+      addSpy.mockRestore();
+      removeSpy.mockRestore();
+    }
+  });
+
+  it('adds the header shadow once the page scrolls past 4px and drops it when back at the top', () => {
+    const original = Object.getOwnPropertyDescriptor(window, 'scrollY');
+    const setScrollY = (y: number) => Object.defineProperty(window, 'scrollY', { value: y, configurable: true });
+
+    try {
+      setScrollY(0);
+      const { container } = render(<LandingNavbar />);
+      const shadowed = () => container.querySelector('header')!.className.includes('shadow-[0_4px_16px');
+      expect(shadowed()).toBe(false);
+
+      setScrollY(5);
+      act(() => {
+        window.dispatchEvent(new Event('scroll'));
+      });
+      expect(shadowed()).toBe(true);
+
+      setScrollY(4);
+      act(() => {
+        window.dispatchEvent(new Event('scroll'));
+      });
+      expect(shadowed()).toBe(false);
+    } finally {
+      // Put jsdom's own scrollY back so later tests in this file see the real property, not a fixed value.
+      if (original) Object.defineProperty(window, 'scrollY', original);
+      else delete (window as { scrollY?: number }).scrollY;
+    }
+  });
+});

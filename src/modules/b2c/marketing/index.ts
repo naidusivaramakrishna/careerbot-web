@@ -14,5 +14,7 @@ export { default as PricingTeaser } from './landing/PricingTeaser';
 export { default as FAQSection } from './landing/FAQSection';
 export { default as FinalCTASection } from './landing/FinalCTASection';
 export { CareerPromoSection, MockTestSection } from './landing/FeaturesSection';
+export { default as MainLandingPage } from './landing/MainLandingPage';
+export { default as ResumeLandingPage } from './landing/ResumeLandingPage';
 export * from './blogFormat';
 export * from './blog';
