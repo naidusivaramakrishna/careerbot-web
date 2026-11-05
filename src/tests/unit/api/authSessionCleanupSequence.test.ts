@@ -1,11 +1,9 @@
 // Stage 3 P2a-4 S4b (AB#3186): signIn/signOut behaviour pin. Runs unchanged on
 // the base tree (authApi calls the jobs/college cleanup directly) and on the
 // branch (the same cleanups run through the session cleanup slots). It records
-// the exact ORDER of the localStorage removals, window events and the redirect
-// (sessionStorage removals are not observable through the test setup's storage
-// mock; the college cleanup is pinned by its 'institution-session-changed'
-// event), so "same point, same order" is proved by an identical sequence on
-// both trees.
+// the exact ORDER of every localStorage and sessionStorage removal (observable
+// in-memory storages), every window event and the redirect, so "same point,
+// same order" is proved by an identical sequence on both trees.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 vi.mock('axios', async (importOriginal) => {
@@ -24,18 +22,22 @@ let log: string[] = [];
 
 beforeEach(() => {
   log = [];
-  localStorage.clear();
-  sessionStorage.clear();
   vi.spyOn(globalThis, 'fetch').mockResolvedValue({ ok: true } as Response);
-  // Spy on the two storage OBJECTS (the test setup's localStorage is not a
-  // Storage.prototype instance), tagging which store each removal hit.
-  for (const [tag, store] of [['local', localStorage], ['session', sessionStorage]] as const) {
-    const realRemove = store.removeItem.bind(store);
-    vi.spyOn(store, 'removeItem').mockImplementation((k: string) => {
-      if (RELEVANT.test(k)) log.push(`${tag}.remove:${k}`);
-      return realRemove(k);
-    });
+  // Observable in-memory storages for BOTH stores (the test setup's storage
+  // mocks do not expose every removal), so the order of every removal is
+  // pinned, including the sessionStorage ones and the code:* / jm_* sweeps.
+  class LoggedStorage {
+    private m = new Map<string, string>();
+    constructor(private tag: string) {}
+    get length() { return this.m.size; }
+    key(i: number) { return [...this.m.keys()][i] ?? null; }
+    getItem(k: string) { return this.m.has(k) ? (this.m.get(k) as string) : null; }
+    setItem(k: string, v: string) { this.m.set(k, String(v)); }
+    removeItem(k: string) { if (RELEVANT.test(k)) log.push(`${this.tag}.remove:${k}`); this.m.delete(k); }
+    clear() { this.m.clear(); }
   }
+  Object.defineProperty(window, 'localStorage', { configurable: true, value: new LoggedStorage('local') });
+  Object.defineProperty(window, 'sessionStorage', { configurable: true, value: new LoggedStorage('session') });
   const realDispatch = window.dispatchEvent.bind(window);
   vi.spyOn(window, 'dispatchEvent').mockImplementation((e: Event) => {
     log.push(`event:${e.type}`);
@@ -47,8 +49,13 @@ beforeEach(() => {
   });
 });
 
+const originalLocalStorage = window.localStorage;
+const originalSessionStorage = window.sessionStorage;
+
 afterEach(() => {
   vi.restoreAllMocks();
+  Object.defineProperty(window, 'localStorage', { configurable: true, value: originalLocalStorage });
+  Object.defineProperty(window, 'sessionStorage', { configurable: true, value: originalSessionStorage });
   Object.defineProperty(window, 'location', { configurable: true, value: originalLocation });
 });
 
@@ -61,6 +68,7 @@ describe('authApi signIn/signOut cleanup sequence (AB#3186)', { timeout: 30_000 
     sessionStorage.setItem('jm_x', 'draft');
     await signOut();
     expect(log).toEqual([
+      'local.remove:code:x',
       'local.remove:token_last_refreshed_at',
       'local.remove:token_expires_in_seconds',
       'local.remove:uploaded_resume_filename',
@@ -68,8 +76,12 @@ describe('authApi signIn/signOut cleanup sequence (AB#3186)', { timeout: 30_000 
       'event:pendingEmailVerificationCleared',
       'local.remove:savedJobs',
       'local.remove:appliedJobs',
+      'session.remove:last_resume_path',
+      'session.remove:builder_fresh_start',
+      'session.remove:careerbot_institution_session',
       'event:institution-session-changed',
       'event:careerbot-account-changed',
+      'session.remove:jm_x',
       'redirect:/',
     ]);
     expect(localStorage.getItem('savedJobs')).toBeNull();
@@ -82,6 +94,9 @@ describe('authApi signIn/signOut cleanup sequence (AB#3186)', { timeout: 30_000 
     await signIn({ email: 'a@b.c', password: 'x' });
     expect(log).toEqual([
       'event:credits-fetch-required',
+      'session.remove:__signing_out',
+      'session.remove:uploaded_resume_filename',
+      'session.remove:careerbot_institution_session',
       'event:institution-session-changed',
       'event:careerbot-account-changed',
       'local.remove:pendingEmailVerification',

@@ -2,7 +2,9 @@
  * Stage 3 P2a-4 S4b (AB#3186): src/api/authApi.ts moved to
  * src/modules/foundation/auth/authApi.ts; its jobs/college cleanup calls became
  * session cleanup slots (WEB_SESSION_ADAPTER_DESIGN.md 2.6). This test proves:
- *  - @/api/authApi exposes exactly the runtime names authApi had on the base;
+ *  - @/api/authApi exposes exactly the runtime names authApi had on the base
+ *    (BASE_NAMES: printed once from the base tree caae2e26 with esbuild's
+ *    metafile, then fixed here as the parity reference);
  *  - the foundation/auth front door has the same values but NOT signIn/signOut;
  *  - importing @/api/authApi wires all 3 cleanup slots (composition root);
  *  - an empty slot throws (fail closed);
