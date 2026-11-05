@@ -47,6 +47,7 @@ vi.mock('@/components/SignUpModal', () => ({
 vi.mock('@/modules/b2c/marketing/landing/LandingNavbar', () => ({
   default: ({ onOpenSignin, onOpenSignup }: { onOpenSignin?: () => void; onOpenSignup?: () => void }) => (
     <header>
+      Landing header
       <button onClick={onOpenSignin}>Header sign in</button>
       <button onClick={onOpenSignup}>Header sign up</button>
     </header>
@@ -55,9 +56,18 @@ vi.mock('@/modules/b2c/marketing/landing/LandingNavbar', () => ({
 vi.mock('@/modules/b2c/marketing/landing/LandingFooter', () => ({ default: () => <footer>Landing footer</footer> }));
 
 // `/` and `/builder` both render their page inside this shell.
-const Page = () => <LandingShell>{() => <p>Page body</p>}</LandingShell>;
+const Page = () => (
+  <LandingShell>
+    {({ onRequireLogin, onOpenSignup }) => (
+      <div>
+        <button onClick={() => onRequireLogin('/builder/start')}>Body build resume</button>
+        <button onClick={onOpenSignup}>Body get started</button>
+      </div>
+    )}
+  </LandingShell>
+);
 
-describe('Landing shell: sign-in hand-off from the route guard', () => {
+describe('LandingShell: sign-in hand-off from the route guard', () => {
   beforeEach(() => {
     nav.search = '';
     setActiveTenant.mockClear();
@@ -135,5 +145,34 @@ describe('Landing shell: sign-in hand-off from the route guard', () => {
     });
 
     expect(await screen.findByText('Redirect: none')).toBeInTheDocument();
+  });
+
+  it('onRequireLogin opens sign-in and sends the visitor to the page they asked for afterwards', async () => {
+    render(<Page />);
+
+    fireEvent.click(screen.getByText('Body build resume'));
+
+    const dialog = (await screen.findByText('Form: signin')).closest('[role="dialog"]')!;
+    expect(dialog).toHaveTextContent('Redirect: /builder/start');
+  });
+
+  it('onOpenSignup opens the sign-up form with no leftover redirect', async () => {
+    render(<Page />);
+    fireEvent.click(screen.getByText('Body build resume'));
+    await screen.findByText('Redirect: /builder/start');
+
+    fireEvent.click(screen.getByText('Close modal'));
+    fireEvent.click(screen.getByText('Body get started'));
+
+    expect(await screen.findByText('Form: signup')).toBeInTheDocument();
+    expect(screen.getByText('Redirect: none')).toBeInTheDocument();
+  });
+
+  it('renders the page body between the header and the footer', () => {
+    render(<Page />);
+
+    expect(screen.getByText('Landing header')).toBeInTheDocument();
+    expect(screen.getByText('Body build resume')).toBeInTheDocument();
+    expect(screen.getByText('Landing footer')).toBeInTheDocument();
   });
 });
