@@ -843,8 +843,10 @@ def generated_note(stats) -> str:
 
 def _esc_path(path):
     """One untrusted path as a single-line JSON string: no raw newline or other
-    control character, and no < or > to fake a delimiter."""
-    return json.dumps(path, ensure_ascii=False).replace("<", "\\u003c").replace(">", "\\u003e")
+    control character, no Unicode line/paragraph separator (U+2028/U+2029,
+    U+0085: ensure_ascii escapes every non-ASCII character), and no < or > to
+    fake a delimiter."""
+    return json.dumps(path, ensure_ascii=True).replace("<", "\\u003c").replace(">", "\\u003e")
 
 
 def claude_pass(base, head, context, generated=""):
