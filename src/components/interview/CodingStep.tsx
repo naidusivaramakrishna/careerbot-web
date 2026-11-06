@@ -100,12 +100,14 @@ export function CodingStep({
   }, [grade, followups.length]);
 
   // Time up: submit what is in the editor (if anything) so the round is
-  // still graded, instead of dropping the candidate's work.
+  // still graded, instead of dropping the candidate's work. Not while a
+  // request is pending (e.g. Skip): if it is rejected, pending clears and
+  // this runs again.
   useEffect(() => {
     if (timeLeft > 0) return;
     if (timerRef.current) { clearInterval(timerRef.current); timerRef.current = null; }
-    if (!hasSubmittedRef.current) submitCode();
-  }, [timeLeft, submitCode]);
+    if (!hasSubmittedRef.current && !pending) submitCode();
+  }, [timeLeft, submitCode, pending]);
 
   const stopTimer = useCallback(() => {
     if (timerRef.current) { clearInterval(timerRef.current); timerRef.current = null; }

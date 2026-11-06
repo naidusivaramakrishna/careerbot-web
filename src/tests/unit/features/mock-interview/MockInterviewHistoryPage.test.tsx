@@ -266,8 +266,8 @@ describe("MockInterview HistoryPage", () => {
     await act(async () => { await vi.advanceTimersByTimeAsync(60_000); });
     expect(mocks.getReport).toHaveBeenCalledTimes(12);
 
-    // Average of all 12 = 750 / 12 = 62.5 -> 63; best = 100. Page 2 rows were never opened.
-    expect(within(statCard("Avg Score")).getByText("63")).toBeInTheDocument();
+    // Average of all 12 = 750 / 12 = 62.5 (one decimal kept since PR #421); best = 100. Page 2 rows were never opened.
+    expect(within(statCard("Avg Score")).getByText("62.5")).toBeInTheDocument();
     expect(within(statCard("Best Score")).getByText("100")).toBeInTheDocument();
     expect(screen.getByText(/across 12 completed sessions/i)).toBeInTheDocument();
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
@@ -284,9 +284,19 @@ describe("MockInterview HistoryPage", () => {
     expect(within(statCard("Best Score")).getByText("8")).toBeInTheDocument();
   });
 
+  it("shows a report whose overall_score is null as 0/100 instead of crashing the page", async () => {
+    mocks.getReport.mockResolvedValue(report({ overall_score: null }));
+
+    const HistoryPage = await importHistoryPage();
+    render(<HistoryPage />);
+
+    await waitFor(() => expect(within(sessionRow()).getByText("0/100")).toBeInTheDocument());
+    expect(within(statCard("Best Score")).getByText("0")).toBeInTheDocument();
+  });
+
   it("reads scores remembered from an earlier visit without requesting them again", async () => {
     localStorage.setItem(
-      "mock_interview_report_summaries_v1",
+      "mock_interview_report_summaries_v2",
       JSON.stringify({ "session-1": { score: 77, duration_min: 12, question_count: 5 } })
     );
 
@@ -310,7 +320,7 @@ describe("MockInterview HistoryPage", () => {
     render(<HistoryPage />);
     await waitFor(() => expect(within(sessionRow(1)).getByText("—/100")).toBeInTheDocument());
 
-    const cache = JSON.parse(localStorage.getItem("mock_interview_report_summaries_v1") ?? "{}");
+    const cache = JSON.parse(localStorage.getItem("mock_interview_report_summaries_v2") ?? "{}");
     expect(cache["ok-1"]).toMatchObject({ score: 66 });
     expect(cache["bad-1"]).toBeUndefined();
   });

@@ -371,7 +371,7 @@ describe("ReadinessGate", () => {
 async function completeRoleSetup() {
   fireEvent.click(screen.getByRole("button", { name: /choose your role/i }));
   fireEvent.click(screen.getByRole("button", { name: "Frontend Developer" }));
-  const setup = screen.getByRole("region", { name: /set up your mock interview/i });
+  const setup = screen.getByRole("region", { name: /personalise your mock interview/i });
   fireEvent.click(within(setup).getByText("Technical", { exact: true }));
   fireEvent.click(within(setup).getByRole("button", { name: /^mid/i }));
   fireEvent.click(await within(setup).findByRole("radio", { name: /frontend resume/i }));
@@ -399,7 +399,7 @@ describe("LiveSetupPage", () => {
     expect(screen.getByRole("heading", { name: "Choose your interview role" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Frontend Developer" }));
 
-    const setup = screen.getByRole("region", { name: /set up your mock interview/i });
+    const setup = screen.getByRole("region", { name: /personalise your mock interview/i });
     expect(setup).toHaveTextContent("Frontend Developer");
     const proceed = () => within(setup).getByRole("button", { name: /continue to room check/i });
     expect(proceed()).toBeDisabled();
@@ -443,7 +443,7 @@ describe("LiveSetupPage", () => {
     render(<LiveSetupPage />);
     fireEvent.click(screen.getByRole("button", { name: /choose your role/i }));
     fireEvent.click(screen.getByRole("button", { name: "Frontend Developer" }));
-    const setup = screen.getByRole("region", { name: /set up your mock interview/i });
+    const setup = screen.getByRole("region", { name: /personalise your mock interview/i });
     fireEvent.click(within(setup).getByText("Technical + Coding", { exact: true }));
     fireEvent.click(within(setup).getByRole("button", { name: /^mid/i }));
     fireEvent.click(await within(setup).findByRole("radio", { name: /frontend resume/i }));
@@ -461,7 +461,7 @@ describe("LiveSetupPage", () => {
     expect(screen.getByRole("button", { name: /test microphone/i })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /back to step 2/i }));
-    const setup = screen.getByRole("region", { name: /set up your mock interview/i });
+    const setup = screen.getByRole("region", { name: /personalise your mock interview/i });
     expect(setup).toHaveTextContent("Frontend Developer");
     expect(within(setup).getByText("Technical", { exact: true }).closest("button")).toHaveAttribute("aria-pressed", "true");
     expect(within(setup).getByRole("button", { name: /^mid/i })).toHaveAttribute("aria-pressed", "true");
@@ -472,6 +472,59 @@ describe("LiveSetupPage", () => {
     fireEvent.click(within(setup).getByRole("button", { name: /back to role selection/i }));
     fireEvent.click(screen.getByRole("button", { name: /back to step 1/i }));
     expect(screen.getByRole("heading", { name: /get ready for your next interview/i })).toBeInTheDocument();
+  }, 60_000);
+
+  it("restores a saved setup step only after hydration, so a refresh never causes a hydration mismatch", async () => {
+    const { renderToString } = await import("react-dom/server");
+    const { hydrateRoot } = await import("react-dom/client");
+    const LiveSetupPage = await importLiveSetupPage();
+    // The server has no sessionStorage: it renders step 1.
+    const html = renderToString(<LiveSetupPage />);
+    vi.mocked(window.sessionStorage.getItem).mockImplementation((key: string) => key === "mock_interview_setup_state"
+      ? JSON.stringify({ phase: "preflight", sessionType: "Technical", targetRole: "Frontend Developer", selectedResumeId: "resume-1", experienceLevel: "mid" })
+      : null);
+    const container = document.createElement("div");
+    container.innerHTML = html;
+    document.body.appendChild(container);
+    const onRecoverableError = vi.fn();
+    let root: ReturnType<typeof hydrateRoot> | undefined;
+    try {
+      await act(async () => { root = hydrateRoot(container, <LiveSetupPage />, { onRecoverableError }); });
+      expect(onRecoverableError).not.toHaveBeenCalled();
+      expect(within(container).getByRole("button", { name: /test microphone/i })).toBeInTheDocument();
+    } finally {
+      // Not rendered through Testing Library, so cleanup() would not remove it.
+      act(() => root?.unmount());
+      container.remove();
+    }
+  }, 60_000);
+
+  it("remembers the in-progress role, experience level and picked resume for a refresh", async () => {
+    // Earlier tests leave a picked resume in localStorage, which pre-selects the radio.
+    localStorage.removeItem("current_resume_id");
+    const LiveSetupPage = await importLiveSetupPage();
+    render(<LiveSetupPage />);
+    fireEvent.click(screen.getByRole("button", { name: /choose your role/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Frontend Developer" }));
+    const setup = screen.getByRole("region", { name: /personalise your mock interview/i });
+    fireEvent.click(within(setup).getByRole("button", { name: /^mid/i }));
+    fireEvent.click(await within(setup).findByRole("radio", { name: /frontend resume/i }));
+
+    const saved = vi.mocked(window.sessionStorage.setItem).mock.calls.filter(([key]) => key === "mock_interview_setup_state").at(-1)?.[1];
+    expect(JSON.parse(saved as string)).toMatchObject({ phase: "pre-interview", targetRole: "Frontend Developer", experienceLevel: "mid", selectedResumeId: "resume-1" });
+  }, 60_000);
+
+  it("does not restore a saved Technical + Coding choice for a role that cannot have a coding round", async () => {
+    vi.mocked(window.sessionStorage.getItem).mockImplementation((key: string) => key === "mock_interview_setup_state"
+      ? JSON.stringify({ phase: "pre-interview", sessionType: "Technical + Coding", targetRole: "Data Analyst", selectedResumeId: "resume-1", experienceLevel: "mid" })
+      : null);
+    const LiveSetupPage = await importLiveSetupPage();
+    render(<LiveSetupPage />);
+    const setup = await screen.findByRole("region", { name: /personalise your mock interview/i });
+    expect(setup).toHaveTextContent("Data Analyst");
+    expect(await within(setup).findByRole("radio", { name: /frontend resume/i })).toBeChecked();
+    expect(within(setup).queryByText("Technical + Coding", { exact: true })).not.toBeInTheDocument();
+    expect(within(setup).getByRole("button", { name: /continue to room check/i })).toBeDisabled();
   }, 60_000);
 
   // One render for the three exits: each extra room-check setup costs several seconds on a loaded runner.
@@ -1042,20 +1095,138 @@ describe("LiveInterviewSessionPage", () => {
     fireEvent.click(screen.getByRole("button", { name: /unmute interviewer audio/i }));
     expect(gainNode.gain.value).toBe(1);
   });
+
+  it("the control-bar End Interview asks for the same confirmation as the header End, and sends nothing until confirmed", async () => {
+    const LiveSessionPage = await importLiveSessionPage();
+    render(<LiveSessionPage />);
+    const ws = MockWebSocket.instances[0];
+    act(() => { ws.open(); ws.emit({ type: "session_ready", session_id: "live-session-123", total_questions: 6, estimated_duration_m: 20 }); });
+
+    fireEvent.click(screen.getByRole("button", { name: /^end interview$/i }));
+    const dialog = screen.getByRole("dialog", { name: /end interview early/i });
+    expect(ws.send).not.toHaveBeenCalledWith(JSON.stringify({ type: "end_interview" }));
+    expect(mocks.push).not.toHaveBeenCalled();
+
+    fireEvent.click(within(dialog).getByRole("button", { name: /continue interview/i }));
+    expect(screen.queryByRole("dialog", { name: /end interview early/i })).not.toBeInTheDocument();
+    expect(ws.send).not.toHaveBeenCalledWith(JSON.stringify({ type: "end_interview" }));
+  });
+
+  it("Mute silences the candidate's microphone (sent as zeros), not the interviewer's speaker", async () => {
+    const LiveSessionPage = await importLiveSessionPage();
+    render(<LiveSessionPage />);
+    const ws = MockWebSocket.instances[0];
+    act(() => { ws.open(); ws.emit({ type: "session_ready", session_id: "live-session-123", total_questions: 6, estimated_duration_m: 20 }); });
+    await waitFor(() => expect(MockAudioContext.scriptProcessors.length).toBeGreaterThan(0));
+    const processor = MockAudioContext.scriptProcessors[0];
+    const feedSpeech = () => {
+      ws.send.mockClear();
+      processor.onaudioprocess?.({ inputBuffer: { getChannelData: () => new Float32Array(4800).fill(0.2) } });
+      const frame = ws.send.mock.calls.map(([raw]) => JSON.parse(raw as string)).find((m) => m.type === "audio_chunk");
+      expect(frame).toBeDefined(); // the stream stays continuous for the server's VAD
+      return Buffer.from(frame.data, "base64").some((byte) => byte !== 0);
+    };
+
+    expect(feedSpeech()).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Mute microphone" }));
+    expect(feedSpeech()).toBe(false);
+    // The interviewer's speaker is a separate control and stays on.
+    expect(screen.getByRole("button", { name: "Mute interviewer audio" })).toHaveAttribute("aria-pressed", "false");
+
+    fireEvent.click(screen.getByRole("button", { name: "Unmute microphone" }));
+    expect(feedSpeech()).toBe(true);
+  });
+
+  it("hiding the self-view never disables the camera track the proctoring recorder records", async () => {
+    const track = { enabled: true, stop: vi.fn() };
+    const stream = { getTracks: () => [track], getVideoTracks: () => [track] } as unknown as MediaStream;
+    const recorded: MediaStream[] = [];
+    vi.stubGlobal("MediaRecorder", class {
+      static isTypeSupported = () => true;
+      state = "inactive";
+      mimeType = "video/webm";
+      ondataavailable: unknown = null;
+      onstop: unknown = null;
+      constructor(s: MediaStream) { recorded.push(s); }
+      start() { this.state = "recording"; }
+      stop() { this.state = "inactive"; }
+    });
+    vi.mocked(navigator.mediaDevices.getUserMedia).mockResolvedValue(stream);
+    const LiveSessionPage = await importLiveSessionPage();
+    render(<LiveSessionPage />);
+    const ws = MockWebSocket.instances[0];
+    act(() => { ws.open(); ws.emit({ type: "session_ready", session_id: "live-session-123", total_questions: 6, estimated_duration_m: 20 }); });
+    await waitFor(() => expect(recorded).toContain(stream));
+
+    fireEvent.click(screen.getByRole("button", { name: /stop video|hide self-view/i }));
+    expect(track.enabled).toBe(true);
+    expect(screen.getByRole("button", { name: /show self-view/i })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText(/camera keeps recording/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /show self-view/i }));
+    expect(track.enabled).toBe(true);
+    expect(screen.getByRole("button", { name: /hide self-view/i })).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("an error that looks terminal BEFORE session_ready is shown as an error, never as 'Interview Complete!'", async () => {
+    const LiveSessionPage = await importLiveSessionPage();
+    render(<LiveSessionPage />);
+    const ws = MockWebSocket.instances[0];
+    act(() => { ws.open(); ws.emit({ type: "error", code: "SESSION_NOT_FOUND", message: "Session not found." }); });
+    expect(screen.queryByText("Interview Complete!")).not.toBeInTheDocument();
+    expect(screen.getByText("Session not found.")).toBeInTheDocument();
+  });
+
+  it("an error that says the interviewer connection was lost AFTER session_ready ends on the completed screen", async () => {
+    const LiveSessionPage = await importLiveSessionPage();
+    render(<LiveSessionPage />);
+    const ws = MockWebSocket.instances[0];
+    act(() => { ws.open(); ws.emit({ type: "session_ready", session_id: "live-session-123" }); });
+    act(() => { ws.emit({ type: "error", code: "AI_DISCONNECTED", message: "Lost connection to the interviewer." }); });
+    expect(screen.getByText("Interview Complete!")).toBeInTheDocument();
+  });
+
+  it("shows the technical + coding score breakdown from interview_complete on the completed screen", async () => {
+    const LiveSessionPage = await importLiveSessionPage();
+    render(<LiveSessionPage />);
+    const ws = MockWebSocket.instances[0];
+    act(() => {
+      ws.open();
+      ws.emit({ type: "session_ready", session_id: "live-session-123" });
+      ws.emit({ type: "interview_complete", report_id: "r-tc", overall_score: 74, score_components: { technical_score: 70, coding_score: null }, score_weight_status: "coding_unavailable_renormalized" });
+    });
+    expect(screen.getByText("Technical + coding score")).toBeInTheDocument();
+    expect(screen.getByText("70")).toBeInTheDocument();
+    expect(screen.getByText("Unavailable")).toBeInTheDocument();
+    expect(screen.getByText(/uses spoken performance only/i)).toBeInTheDocument();
+  });
 });
 
 describe("LiveInterviewSessionPage session timer", () => {
-  it("shows the elapsed session time as HH:MM:SS in the room header", async () => {
+  // PR #421 changed the clock to MM:SS on purpose; minutes keep counting past 59.
+  it("shows the elapsed session time as MM:SS in the room header", async () => {
     vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date"] });
     const LiveSessionPage = await importLiveSessionPage();
     render(<LiveSessionPage />);
     const ws = MockWebSocket.instances[0];
     act(() => { ws.open(); ws.emit({ type: "session_ready", session_id: "live-session-123" }); });
-    expect(screen.getByLabelText("Session duration 00:00:00")).toBeInTheDocument();
+    expect(screen.getByLabelText("Session duration 00:00")).toBeInTheDocument();
     act(() => { vi.advanceTimersByTime(65_000); });
-    expect(screen.getByLabelText("Session duration 00:01:05")).toBeInTheDocument();
+    expect(screen.getByLabelText("Session duration 01:05")).toBeInTheDocument();
     act(() => { vi.advanceTimersByTime(3_600_000); });
-    expect(screen.getByLabelText("Session duration 01:01:05")).toBeInTheDocument();
+    expect(screen.getByLabelText("Session duration 61:05")).toBeInTheDocument();
+  }, 15_000);
+
+  it("counts down from the create response's time_limit_seconds when there is one", async () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date"] });
+    vi.mocked(window.sessionStorage.getItem).mockImplementation((key: string) => key === "live_session_data" ? JSON.stringify({ session_id: "live-session-123", ticket_id: "ticket-1", ws_url: "/live/ws-ticket", time_limit_seconds: 1200 }) : null);
+    const LiveSessionPage = await importLiveSessionPage();
+    render(<LiveSessionPage />);
+    const ws = MockWebSocket.instances[0];
+    act(() => { ws.open(); ws.emit({ type: "session_ready", session_id: "live-session-123" }); });
+    expect(screen.getByLabelText("Time remaining 20:00")).toBeInTheDocument();
+    act(() => { vi.advanceTimersByTime(65_000); });
+    expect(screen.getByLabelText("Time remaining 18:55")).toBeInTheDocument();
   }, 15_000);
 });
 
@@ -1163,6 +1334,53 @@ describe("LiveInterviewSessionPage coding round (technical+coding)", () => {
     expect(sentFrames(ws)).toContainEqual({ type: "end_interview" });
     act(() => { ws.onclose?.({ code: 1000 } as CloseEvent); });
     expect(screen.getByRole("button", { name: /view my report/i })).toBeInTheDocument();
+  }, 45_000);
+
+  it("a rejected skip_coding (error frame) ends the wait so the candidate can carry on", async () => {
+    const ws = await startCodingRound();
+    await screen.findByLabelText("Code editor", {}, { timeout: 15_000 });
+    fireEvent.click(screen.getByRole("button", { name: /skip coding round/i }));
+    expect(sentFrames(ws)).toContainEqual({ type: "skip_coding" });
+    expect(screen.getByRole("button", { name: /skip coding round/i })).toBeDisabled();
+
+    act(() => { ws.emit({ type: "error", code: "INVALID_ACTION", message: "skip_coding is only valid in technical+coding sessions." }); });
+    expect(screen.getByText("skip_coding is only valid in technical+coding sessions.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /skip coding round/i })).toBeEnabled();
+    expect(screen.getByRole("button", { name: /grade code/i })).toBeEnabled();
+  }, 45_000);
+
+  it("keeps the room's media mounted but hidden during coding, also after voice events move the phase", async () => {
+    const ws = await startCodingRound();
+    const selfViewButton = screen.getByRole("button", { name: /expand interviewee video/i });
+    const avatarAudio = document.querySelector("audio");
+    await screen.findByLabelText("Code editor", {}, { timeout: 15_000 });
+
+    expect(selfViewButton.isConnected).toBe(true);
+    expect(avatarAudio!.isConnected).toBe(true);
+    expect(selfViewButton.closest(".mi-live-room-content")).toHaveClass("hidden");
+
+    act(() => { ws.emit({ type: "turn_complete" }); });
+    expect(screen.getByLabelText("Code editor")).toBeInTheDocument();
+    expect(selfViewButton.isConnected).toBe(true);
+    expect(selfViewButton.closest(".mi-live-room-content")).toHaveClass("hidden");
+  }, 45_000);
+
+  it("accepts the coding_problem frame, and ignores one without a slug", async () => {
+    const LiveSessionPage = await importLiveSessionPage();
+    render(<LiveSessionPage />);
+    const ws = MockWebSocket.instances[0];
+    act(() => { ws.open(); ws.emit({ type: "session_ready", session_id: "live-session-123" }); });
+
+    act(() => { ws.emit({ type: "coding_problem", title: "Slugless Problem", statement: "x", examples: [], constraints: "n > 0", starter_code: {} }); });
+    expect(screen.queryByText(/Slugless Problem/)).not.toBeInTheDocument();
+
+    const { problem } = codingRoundStart;
+    act(() => { ws.emit({ type: "coding_problem", ...problem, constraints: "2 <= n <= 10^4" }); });
+    expect(screen.getByRole("heading", { name: "Two Sum" })).toBeInTheDocument();
+    expect(screen.getByText("30 min time limit")).toBeInTheDocument();
+    const editor = await screen.findByLabelText("Code editor", {}, { timeout: 15_000 });
+    expect(editor).toHaveValue("def two_sum(nums, target):\n    pass\n");
+    expect(screen.getByText("2 <= n <= 10^4")).toBeInTheDocument();
   }, 45_000);
 
   it("uses the frame's time_limit_s when the backend sends one", async () => {
@@ -1370,13 +1588,15 @@ describe("ReportPage", () => {
     expect(screen.getByText("Clear structure.")).toBeInTheDocument();
   });
 
-  it("uses a plain 'Back' button that returns to the live interview page", async () => {
+  // PR #421 removed the report page's "Back" button on purpose (the sidebar
+  // and the actions at the end of the report are the ways out now).
+  it("has no 'Back' button on the report page", async () => {
     mocks.params = { sessionId: "report-123" };
     mocks.getReport.mockResolvedValue(report());
     const ReportPage = await importReportPage();
     render(<ReportPage />);
-    fireEvent.click(await screen.findByRole("button", { name: /^back$/i }));
-    expect(mocks.push).toHaveBeenCalledWith("/mock-interview/live");
+    expect(await screen.findByText("Strong interview performance.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^back$/i })).not.toBeInTheDocument();
   });
 
   it("retries delayed report and then shows final not-found state", async () => {

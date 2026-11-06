@@ -115,6 +115,24 @@ describe("CodingStep (live interview coding round)", () => {
     expect(graded.props.onSubmitCode).not.toHaveBeenCalled();
   });
 
+  it("does not auto-submit at time-up while a skip is pending, but still does once the skip is rejected", async () => {
+    vi.useFakeTimers();
+    const onSkip = vi.fn();
+    const { props, view } = setup({ timeLimitS: 3, onSkip });
+    fireEvent.change(screen.getByLabelText("Code editor"), { target: { value: "print(1)" } });
+    fireEvent.click(screen.getByRole("button", { name: /skip coding round/i }));
+    expect(onSkip).toHaveBeenCalledTimes(1);
+    view.rerender(<CodingStep {...props} pending />);
+    await act(async () => { vi.advanceTimersByTime(3_000); });
+    expect(props.onSubmitCode).not.toHaveBeenCalled();
+
+    // The server rejected the skip (error frame): pending is false again, so the work is not lost.
+    view.rerender(<CodingStep {...props} pending={false} />);
+    await act(async () => {});
+    expect(props.onSubmitCode).toHaveBeenCalledTimes(1);
+    expect(props.onSubmitCode).toHaveBeenCalledWith("print(1)", "python");
+  });
+
   it("submits nothing at time-up when the editor is empty", async () => {
     vi.useFakeTimers();
     const { props } = setup({ timeLimitS: 2 });
