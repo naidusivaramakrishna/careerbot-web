@@ -14,15 +14,17 @@ on:
     types: [opened, synchronize, reopened, ready_for_review]
   # Direct pushes to the long-lived branches only. Feature branches are covered
   # by the pull_request trigger above; keeping `feature/**` here as well would
-  # run every check TWICE per PR. Two runners are registered but only one is
-  # normally online, so effective capacity is ONE.
+  # run every check TWICE per PR. The heavy jobs below run on the web runners
+  # labelled `ci`; the host-side runner balancer (scripts/ci/runner_balancer.py,
+  # docs/ci/RUNNER_BALANCER.txt) moves `ci` between runners to cap concurrent CI
+  # across the careerbot repos, and always keeps careerbot-web-wsl on `ci`.
   push:
     branches: [master, develop2]
 
 
 # Supersede in-flight runs for the same PR. Every push to a PR - or to the
-# base branch a PR targets - queues a fresh round of these jobs, and they all
-# land on ONE self-hosted runner shared with the AI review. Without this, five
+# base branch a PR targets - queues a fresh round of these jobs, and they share
+# the web runners (and the host's CPU) with the AI review. Without this, five
 # pushes meant five full rounds queued back to back, and the checks that
 # actually gate a merge sat behind reviews of commits already superseded.
 #
@@ -45,13 +47,13 @@ jobs:
       issues: read
     with:
       gate: frontend-ci
-      runs-on: '["self-hosted", "Linux", "X64"]'
+      runs-on: '["self-hosted", "Linux", "X64", "ci"]'
 
   security-checks:
     name: Security Checks
     needs: pr-size
     if: ${{ !cancelled() }}
-    runs-on: [self-hosted, Linux, X64]
+    runs-on: [self-hosted, Linux, X64, ci]
     steps:
       # FIRST step, before anything heavy -- keep it first. Fails this job when
       # the PR Size gate did not pass, so the job reports FAILURE instead of a
@@ -135,7 +137,7 @@ jobs:
     name: Lint and Build
     needs: pr-size
     if: ${{ !cancelled() }}
-    runs-on: [self-hosted, Linux, X64]
+    runs-on: [self-hosted, Linux, X64, ci]
     steps:
       # FIRST step, before anything heavy -- keep it first. Fails this job when
       # the PR Size gate did not pass, so the job reports FAILURE instead of a
@@ -444,7 +446,7 @@ jobs:
     name: Unit Tests (new failures)
     needs: pr-size
     if: ${{ !cancelled() }}
-    runs-on: [self-hosted, Linux, X64]
+    runs-on: [self-hosted, Linux, X64, ci]
     timeout-minutes: 60 # backstop for the script's per-chunk timeouts; fails, never passes
     steps:
       # FIRST step -- keep it first. See FAIL-CLOSED in pr-size-gate.yml.

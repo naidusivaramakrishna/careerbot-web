@@ -1,0 +1,32 @@
+# Runner balancer: the `ci` label
+
+The careerbot repos' self-hosted runners all run on one 8-core WSL host. With 14 runners online at once, load reached 30-50. Unit jobs ran about 3 times slower and were killed at their own job budget (exit 137).
+
+`intelicoreai` is a personal account, so GitHub offers no runner pool shared across repos. The host instead runs `scripts/ci/runner_balancer.py` every 3 minutes from a systemd user timer. That script caps how many CI jobs run at once by moving the custom `ci` label.
+
+## Rules the workflows rely on
+
+Each rule is pinned by `tests/unit/test_runner_balancer.py`:
+
+- **Heavy jobs need `ci`:** Frontend CI's Security Checks, Lint and Build, Unit Tests and its PR-size gate use `runs-on: [self-hosted, Linux, X64, ci]`. Light jobs (the base guard and `security-scan.yml`) keep `[self-hosted, Linux, X64]`.
+- **Web always has a runner:** `careerbot-web-wsl` always keeps `ci`, and every repo keeps at least one `ci` runner.
+- **The nightly runner is never touched:** the balancer skips runners labelled `nightly`, so `ci` can never reach `careerbot-web-nightly-local` (see `nightly-image.yml`). It only adds or removes `ci`; `ai-review` and `nightly` are never changed.
+- **Running jobs are never interrupted:** labels are added before any are removed. GitHub matches labels only when it assigns a job, so removing `ci` from a busy runner never affects the job it is running. No runner is ever stopped.
+- **API trouble means no changes:** any API error or incomplete snapshot means no changes that pass.
+
+## Checking it
+
+To see the live labels:
+
+```
+gh api repos/intelicoreai/careerbot-web/actions/runners --jq '.runners[]|[.name,([.labels[].name]|join(","))]'
+```
+
+The runners on 2026-11-06:
+
+| Runner | Labels |
+|---|---|
+| `careerbot-web-wsl`, `-2`, `-3` | `self-hosted,Linux,X64,ai-review,ci`. The balancer may remove `ci` from `-2` and `-3` when other repos need the slots. |
+| `careerbot-web-nightly-local` | `self-hosted,nightly` |
+
+The host log is `~/careerbot-runbook/runner-balancer.log`. The deployed copy of the script is `~/careerbot-runbook/runner-balancer.py`; keep it identical to this one. To pause the balancer, run `systemctl --user disable --now careerbot-runner-balancer.timer` and put `ci` back on every web, ai and api runner.
