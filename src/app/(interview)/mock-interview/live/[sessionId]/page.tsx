@@ -78,6 +78,14 @@ interface ScoreToast {
   score: number;
 }
 
+interface HybridScoreSummary {
+  components?: { technical_score: number | null; coding_score: number | null };
+  weights?: { technical: number; coding: number };
+  weightStatus?: string;
+  technicalStatus?: string;
+  codingStatus?: string;
+}
+
 function formatSessionDuration(totalSeconds: number) {
   const minutes = Math.floor(totalSeconds / 60);
   const seconds = totalSeconds % 60;
@@ -218,7 +226,7 @@ function EndEarlyModal({
 
 // ─── Completed screen ─────────────────────────────────────────────────────────
 
-function CompletedScreen({ sessionId, reportId }: { sessionId: string; reportId?: string | null }) {
+function CompletedScreen({ sessionId, reportId, hybridScore }: { sessionId: string; reportId?: string | null; hybridScore?: HybridScoreSummary | null }) {
   const router = useRouter();
   const steps = ["Answers saved", "Transcript reviewed", reportId ? "Report ready" : "Report being prepared"];
   const reportTargetId = reportId || sessionId;
@@ -227,6 +235,14 @@ function CompletedScreen({ sessionId, reportId }: { sessionId: string; reportId?
       <div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-lg bg-[#2557a7]/10">
         <CheckCircle2 size={40} className="text-[#2557a7]" />
       </div>
+      {hybridScore?.components && (
+        <div className="mb-6 rounded-lg border border-gray-200 bg-white p-4 text-left shadow-sm">
+          <p className="mb-3 text-sm font-bold text-gray-900">Technical + coding score</p>
+          {hybridScore.weightStatus === "not_scored" ? <p className="text-xs text-gray-500">Session could not be scored.</p> : <div className="grid grid-cols-2 gap-2 text-xs"><div className="rounded-md bg-gray-50 p-2"><span className="block text-gray-500">Spoken technical</span><strong>{hybridScore.components.technical_score ?? "Unavailable"}</strong></div><div className="rounded-md bg-gray-50 p-2"><span className="block text-gray-500">Coding</span><strong>{hybridScore.components.coding_score ?? "Unavailable"}</strong></div></div>}
+          {hybridScore.weightStatus === "coding_unavailable_renormalized" && <p className="mt-3 text-xs text-amber-700">Coding score was unavailable; the final score uses spoken performance only.</p>}
+          {hybridScore.weightStatus === "technical_unavailable_renormalized" && <p className="mt-3 text-xs text-amber-700">Spoken score was unavailable; the final score uses coding only.</p>}
+        </div>
+      )}
       <h2 className="text-2xl font-bold text-gray-900 mb-2">Interview Complete!</h2>
       <p className="text-gray-500 text-sm mb-5">
         Great effort. Your completed answers are saved and the report is being prepared.
@@ -809,6 +825,7 @@ export default function LiveInterviewSessionPage() {
   const [codeGrade, setCodeGrade] = useState<CodeGraded | null>(null);
   const [followupGrades, setFollowupGrades] = useState<FollowupGraded[]>([]);
   const [codingPending, setCodingPending] = useState(false);
+  const [hybridScore, setHybridScore] = useState<HybridScoreSummary | null>(null);
   const finishRequestedRef = useRef(false);   // "Finish interview" sent end_interview
   const codingErrorRef = useRef<string | null>(null); // banner text of the last coding error frame
 
@@ -959,7 +976,13 @@ export default function LiveInterviewSessionPage() {
         };
 
         source.connect(processor);
-        processor.connect(ctx.destination); // required for onaudioprocess to fire
+        // Keep the ScriptProcessor connected so onaudioprocess continues to
+        // fire, but never route the microphone signal to the speakers. Routing
+        // it directly to ctx.destination creates a second, local mic voice.
+        const silentMonitor = ctx.createGain();
+        silentMonitor.gain.value = 0;
+        processor.connect(silentMonitor);
+        silentMonitor.connect(ctx.destination);
       })
       .catch(() => {
         setMicError("Microphone access is unavailable. Allow microphone permission in your browser, then retry.");
@@ -1100,6 +1123,16 @@ export default function LiveInterviewSessionPage() {
         setFollowupGrades([]);
         setCodingPending(false);
         setShowCodingTransition(true);
+        return;
+      case "coding_problem":
+        setCodingRound({ problem: { ...msg, constraints: Array.isArray(msg.constraints) ? msg.constraints : [msg.constraints] }, timeLimitS: DEFAULT_CODING_ROUND_TIME_LIMIT_S });
+        setCodeGrade(null);
+        setFollowupGrades([]);
+        setCodingPending(false);
+        setShowCodingTransition(true);
+        return;
+      case "coding_started":
+        setCodingActive(true);
         return;
       case "code_graded":
         setCodeGrade(msg);
@@ -1308,6 +1341,7 @@ export default function LiveInterviewSessionPage() {
         // fire later and overwrite the completed screen with "processing".
         clearAnswerCaptureTimer();
         setCompletedReportId(msg.report_id);
+        if (msg.score_components) setHybridScore({ components: msg.score_components, weights: msg.score_weights, weightStatus: msg.score_weight_status, technicalStatus: msg.technical_status, codingStatus: msg.coding_status });
         setPhase("completed");
         break;
       // Informational only now — reconnect is removed
@@ -1335,7 +1369,6 @@ export default function LiveInterviewSessionPage() {
           if (!sessionEndedRef.current) setServerError(message);
         }
         break;
-      }
       default:
         break;
     }
@@ -1495,6 +1528,10 @@ export default function LiveInterviewSessionPage() {
     if (wsSend({ type: "followup_answer", code, attempt_number: attemptNumber })) setCodingPending(true);
   }, [wsSend]);
 
+  const handleSkipCoding = useCallback(() => {
+    if (wsSend({ type: "skip_coding" })) setCodingPending(true);
+  }, [wsSend]);
+
   // The normal end of a technical+coding interview: unlike "End early", stay
   // in the room until the api's interview_complete (or the socket closing)
   // moves to the completed screen, which also uploads the proctoring video.
@@ -1509,7 +1546,7 @@ export default function LiveInterviewSessionPage() {
   }, [wsSend, disconnectAvatar]);
 
   if (phase === "completed") {
-    return <CompletedScreen sessionId={sessionId} reportId={completedReportId} />;
+    return <CompletedScreen sessionId={sessionId} reportId={completedReportId} hybridScore={hybridScore} />;
   }
 
   return (
@@ -1669,6 +1706,7 @@ export default function LiveInterviewSessionPage() {
               pending={codingPending}
               onSubmitCode={handleSubmitCode}
               onSubmitFollowup={handleSubmitFollowup}
+              onSkip={handleSkipCoding}
               onFinish={handleFinishCoding}
             />
           </div>
@@ -1915,6 +1953,7 @@ export default function LiveInterviewSessionPage() {
             </div>
           </div>
         </div>
+        )}
       </div>
     </>
   );

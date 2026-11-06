@@ -95,8 +95,14 @@ export default function CommunicationEntryPage() {
       });
     } catch (err) {
       logger.error('Error generating test:', err);
-      const error = err as { response?: { data?: { message?: string } } };
-      setError(error?.response?.data?.message || 'Failed to generate test. Please try again.');
+      const error = err as {
+        response?: { data?: { error?: { message?: string }; message?: string } };
+      };
+      setError(
+        error?.response?.data?.error?.message ||
+        error?.response?.data?.message ||
+        'Failed to generate test. Please try again.'
+      );
       setLoading(false);
     }
   };

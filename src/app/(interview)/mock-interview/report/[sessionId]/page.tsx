@@ -87,6 +87,11 @@ interface UiReport {
   areas_to_improve: string[];
   questions: UiQuestion[];
   coding_round?: CodingRoundData;
+  score_components?: { technical_score: number | null; coding_score: number | null };
+  score_weights?: { technical: number; coding: number };
+  score_weight_status?: string;
+  technical_status?: string;
+  coding_status?: string;
 }
 
 function getInterviewLabel(type: string | undefined): string {
@@ -248,6 +253,11 @@ function mapReport(api: ReportResponse): UiReport {
       competencies: mapCompetencyScores(a.competency_scores, "percent"),
     })),
     coding_round: codingRound,
+    score_components: api.score_components,
+    score_weights: api.score_weights,
+    score_weight_status: api.score_weight_status,
+    technical_status: api.technical_status,
+    coding_status: api.coding_status,
   };
 }
 
@@ -510,6 +520,7 @@ export default function ReportPage() {
           <section id="mi-report-scores" aria-label="Score breakdown" className="mi-panel"><PanelHeading title="Score breakdown" description="A closer look at the skills and answers behind your result." /><div className="mi-report-score-columns">{report.dimensions.length > 0 && <div><h3>Competency breakdown</h3><p className="mi-caption">Scores out of 100. The lowest score is flagged as the focus area.</p><ul className="mi-score-meters">{report.dimensions.map(d => <ScoreMeter key={d.key} label={d.label} score={d.score} focus={weakest?.key === d.key} />)}</ul></div>}<div><h3>Score by question</h3><p className="mi-caption">Each bar is the score for one answer, out of 10.</p>{report.practice_avg > 0 && <span className="mi-pill"><TrendingUp size={13} />{report.improvement_pct >= 0 ? "+" : ""}{report.improvement_pct}% vs practice</span>}{barData.length > 0 ? <figure aria-label="Score by question"><figcaption className="sr-only">{barData.map(d => d.name + ": " + d.Score.toFixed(1) + " out of 10").join(". ")}</figcaption><div aria-hidden="true"><ResponsiveContainer width="100%" height={200}><BarChart data={barData} barCategoryGap="35%"><CartesianGrid strokeDasharray="3 5" stroke="rgba(37,87,167,.1)" vertical={false} /><XAxis dataKey="name" tick={{ fontSize: 11, fill: "#64748b" }} axisLine={false} tickLine={false} /><YAxis domain={[0, 10]} tick={{ fontSize: 11, fill: "#64748b" }} axisLine={false} tickLine={false} width={24} /><Tooltip contentStyle={{ borderRadius: "12px", border: "1px solid rgba(37,87,167,.14)", fontSize: "12px" }} formatter={(value: number) => [value.toFixed(1), "Score"]} /><Bar dataKey="Score" fill="#2557a7" radius={[6, 6, 0, 0]} /></BarChart></ResponsiveContainer></div></figure> : <p>No answers were scored.</p>}</div></div></section>
           {(report.strengths.length > 0 || report.areas_to_improve.length > 0) && <section aria-label="Strengths and improvements" className="mi-feedback-grid">{report.strengths.length > 0 && <article className="mi-panel"><span className="mi-icon-tile"><Trophy size={23} /></span><h2>Strengths</h2><ul className="mi-feedback-list">{report.strengths.map((item, index) => <li key={index}><CheckCircle2 size={17} />{item}</li>)}</ul></article>}{report.areas_to_improve.length > 0 && <article className="mi-panel"><span className="mi-icon-tile"><TrendingUp size={23} /></span><h2>Areas to improve</h2><ul className="mi-feedback-list">{report.areas_to_improve.map((item, index) => <li key={index}><ChevronRight size={17} />{item}</li>)}</ul></article>}</section>}
           <section id="mi-report-answers" aria-label="Question-by-question breakdown" className="mi-panel"><PanelHeading title="Question-by-question breakdown" description="Select a question to see feedback" action={<span className="mi-pill mi-pill-neutral">{report.questions.length} answers</span>} /><div className="mi-question-list">{report.questions.map(question => <QuestionRow key={question.num} q={question} />)}</div></section>
+          {report.score_components && <section className="mi-panel" aria-label="Technical and coding score"><PanelHeading title="Technical + coding score" description="Your combined spoken and coding performance." />{report.score_weight_status === "not_scored" ? <p>Session could not be scored.</p> : <div className="mi-report-score-columns"><div><h3>Spoken technical</h3><strong>{report.score_components.technical_score ?? "Unavailable"}</strong>{report.technical_status && <p className="mi-caption">{humanize(report.technical_status)}</p>}</div><div><h3>Coding</h3><strong>{report.score_components.coding_score ?? "Unavailable"}</strong>{report.coding_status && <p className="mi-caption">{humanize(report.coding_status)}</p>}</div></div>}{report.score_weight_status === "coding_unavailable_renormalized" && <p className="mi-caption">Coding score was unavailable; the final score uses spoken performance only.</p>}{report.score_weight_status === "technical_unavailable_renormalized" && <p className="mi-caption">Spoken score was unavailable; the final score uses coding only.</p>}</section>}
           {report.coding_round && <CodingPerformanceSection data={report.coding_round} />}
           {report.hinglish_phrases.length > 0 && <section aria-label="Hinglish phrases" className="mi-panel"><PanelHeading title="Hinglish detected" description={report.hinglish_phrases.length + " phrase" + (report.hinglish_phrases.length > 1 ? "s were" : " was") + " in Hinglish. In your actual interview, try the English alternatives below."} />{report.hinglish_phrases.map((phrase, index) => <div className="mi-language-row" key={index}><span>{phrase.original}</span><ChevronRight size={17} /><strong>{phrase.english}</strong></div>)}</section>}
         </div>
