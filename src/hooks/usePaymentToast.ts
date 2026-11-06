@@ -1,24 +1,2 @@
-import { toast } from 'sonner';
-
-export const usePaymentToast = () => {
-  return {
-    success: (message: string) => {
-      toast.success(message, {
-        duration: 5000,
-        position: 'bottom-right',
-      });
-    },
-    error: (message: string) => {
-      toast.error(message, {
-        duration: 5000,
-        position: 'bottom-right',
-      });
-    },
-    info: (message: string) => {
-      toast.info(message, {
-        duration: 4000,
-        position: 'bottom-right',
-      });
-    },
-  };
-};
+// @refactor-bridge AB#3074: moved to src/modules/b2c/billing/usePaymentToast.ts - delete in Stage 5
+export * from '@/modules/b2c/billing/usePaymentToast';

@@ -507,10 +507,14 @@ export default function MockTestPage() {
           ? customSubcategory
           : subcategoryPool[Math.floor(Math.random() * subcategoryPool.length)];
       retrySubcategoryRef.current = chosenSubcategory;
+      // A company test (TCS NQT, Accenture, ...) sends no subcategory at all,
+      // so its section draws across every topic stored for that section
+      // instead of one narrowed topic — only the custom builder narrows.
+      const subcategoriesToSend = isCustomTest ? [chosenSubcategory] : [];
 
       let newSession: MockTestSession;
       try {
-        newSession = await generateMockTest(testId, [activeCategory], [chosenSubcategory], parentSessionIdRef.current, 180000, currentSection.question_count, currentSection.duration_minutes);
+        newSession = await generateMockTest(testId, [activeCategory], subcategoriesToSend, parentSessionIdRef.current, 180000, currentSection.question_count, currentSection.duration_minutes);
       } catch (genErr: unknown) {
         const _genErr = genErr as { response?: { data?: { error_code?: string; details?: { session_id?: string } } } };
         if (_genErr?.response?.data?.error_code === 'ACTIVE_SESSION_EXISTS') {
@@ -518,7 +522,7 @@ export default function MockTestPage() {
           if (existingId) {
             try { await submitTest(existingId); } catch { /* ignore close errors */ }
           }
-          newSession = await generateMockTest(testId, [activeCategory], [chosenSubcategory], parentSessionIdRef.current, 180000, currentSection.question_count, currentSection.duration_minutes);
+          newSession = await generateMockTest(testId, [activeCategory], subcategoriesToSend, parentSessionIdRef.current, 180000, currentSection.question_count, currentSection.duration_minutes);
         } else {
           throw genErr;
         }

@@ -334,9 +334,11 @@ class TestFindingLedger:
         body = _prior_body()
         assert gate.severity_counts(body) == {"P0": 0, "P1": 3, "P2": 2, "P3": 0}
         items = gate.read_ledger(body)
+        # P2 is blocking since 2026-11-01, so it is stored in "blocking" in report
+        # order: F1 P1, F2 P2, F3 P2, F4 the Codex-MISSED P1.
         assert [(f["sev"], f["file"], f["line"]) for f in items] == [
-            ("P1", "educationPersistence.ts", "148"), ("P1", "auth.ts", "12"),
-            ("P2", "EditorTab.tsx", "1259"), ("P2", "ProfessionalSummary.tsx", "398")]
+            ("P1", "educationPersistence.ts", "148"), ("P2", "EditorTab.tsx", "1259"),
+            ("P2", "ProfessionalSummary.tsx", "398"), ("P1", "auth.ts", "12")]
         assert items[0]["title"] == "Grade removed from JobMatch"
 
     def test_location_comes_from_the_finding_not_a_later_note(self):
@@ -348,7 +350,8 @@ class TestFindingLedger:
         body = _prior_body()
         data = __import__("json").loads(gate.LEDGER_RE.search(body).group(1))
         assert data["sha"] == PRIOR and data["partial"] is False
-        assert {f["sev"] for f in data["blocking"]} == {"P1"}
+        assert {f["sev"] for f in data["blocking"]} == {"P1", "P2"}   # P2 blocks (2026-11-01)
+        assert data["advisory"] == []
         assert set(data["blocking"][0]) == {"sev", "file", "line", "title"}
         assert gate.LEDGER_MARKER == "<!-- ai-review-ledger:{json} -->"
 
@@ -399,12 +402,13 @@ class TestFindingLedger:
 class TestCarryForward:
     def test_open_and_undispositioned_findings_stay_in_the_kpi(self):
         prior = gate.read_ledger(_prior_body())
-        new = ("No new issues.\nPRIOR F4: FIXED -- comment corrected\n"
-               "PRIOR F3: STILL-OPEN -- unchanged\n")
+        new = ("No new issues.\nPRIOR F3: FIXED -- comment corrected\n"
+               "PRIOR F2: STILL-OPEN -- unchanged\n")
         claude = new + gate.carry_forward(prior, new, PRIOR)
         counts = gate.severity_counts(_review_body(HEAD, claude))
-        assert (counts["P1"], counts["P2"]) == (2, 1), "a P2 is cleared by Claude alone"
-        assert "3 of 4 still open" in claude and "no disposition from the model" in claude
+        # Since 2026-11-01 a P2 marked FIXED also needs the verdict step's AGREE.
+        assert (counts["P1"], counts["P2"]) == (2, 2), "Claude alone no longer clears a P2"
+        assert "4 of 4 still open" in claude and "no disposition from the model" in claude
 
     def test_a_failed_codex_run_with_partial_agree_output_clears_nothing(self, monkeypatch):
         monkeypatch.setattr(gate, "run", lambda *a, **k: subprocess.CompletedProcess(
@@ -461,51 +465,61 @@ class TestVerdictStep:
     """#168 review at b63e6419: Claude marked the earlier P1 FIXED with evidence,
     the cross-check wrote "the prior P1/P2 issues appear addressed" and no
     `F1: AGREE`, so the fixed P1 stayed counted. A separate verdict step answers
-    one strict line per earlier blocker; nothing else clears one."""
+    one strict line per earlier blocker (P0/P1/P2 since 2026-11-01); nothing
+    else clears one."""
 
     CLAUDE = "PRIOR F1: FIXED -- x\nPRIOR F2: MOOT -- y\nPRIOR F3: FIXED\nPRIOR F4: FIXED\n"
+    ALL = "F1: AGREE\nF2: AGREE\nF3: AGREE\nF4: AGREE"
 
     def _out(self, verdict, codex=""):
-        prior = gate.read_ledger(_prior_body())     # F1, F2 P1; F3, F4 P2
+        prior = gate.read_ledger(_prior_body())     # F1, F4 P1; F2, F3 P2
         return gate.carry_forward(prior, self.CLAUDE, PRIOR, codex, verdict)
 
     def test_strict_agree_for_every_asked_id_clears_them(self):
-        out = self._out(("F1: AGREE\nF2: AGREE\n", True))
+        out = self._out((self.ALL + "\n", True))
         assert gate.severity_counts(out) == {"P0": 0, "P1": 0, "P2": 0, "P3": 0}
         assert "0 of 4 still open" in out
 
-    @pytest.mark.parametrize("text, p1, why", [
-        ("F1: AGREE\nF2: DISPUTE -- token still logged at src/api/auth.ts:12", 1, "DISPUTE"),
-        ("F1: AGREE\nF2: DISPUTE", 1, "DISPUTE"),                    # a bare DISPUTE is one
-        ("F1: AGREE", 1, "gave no AGREE"),                             # F2 not answered
-        ("F1: AGREE\nF2: AGREE\nF1: AGREE", 1, "more than once"),     # repeated id
-        ("F1: AGREE\nF1: DISPUTE -- no\nF2: AGREE", 1, "more than once"),  # both answers
-        ("F1: DISPUTE -- no\nF1: AGREE\nF2: AGREE", 1, "more than once"),  # ...either order
-        ("F1: AGREE\nF2: AGREE\nF3: AGREE", 2, "which was not asked"),  # a P2: not asked
-        ("F1: AGREE\nF2: AGREE\nF9: AGREE", 2, "which was not asked"),  # not in the listing
-        ("The prior P1/P2 issues appear addressed.", 2, "unparseable"),  # #168's prose
-        ("F1: AGREE\nF2: AGREE\nBoth fixed.", 2, "unparseable"),      # any prose line
-        ("F1: AGREE -- fixed at a.ts:3\nF2: AGREE", 2, "unparseable"),  # AGREE is exact
-        ("**F1**: AGREE\nF2: AGREE", 2, "unparseable"),
-        ("- F1: AGREE\n- F2: AGREE", 2, "unparseable"),
-        ("```\nF1: AGREE\nF2: AGREE\n```", 2, "unparseable"),
-        ("f1: agree\nf2: agree", 2, "unparseable"),
-        ("F1: AGREE.\nF2: AGREE", 2, "unparseable"),
+    @pytest.mark.parametrize("text, p1, p2, why", [
+        (("F1: AGREE\nF2: AGREE\nF3: AGREE\nF4: DISPUTE -- token still logged at "
+          "src/api/auth.ts:12"), 1, 0, "DISPUTE"),
+        ("F1: AGREE\nF2: AGREE\nF3: AGREE\nF4: DISPUTE", 1, 0, "DISPUTE"),  # a bare one
+        ("F1: AGREE\nF2: AGREE\nF4: AGREE", 0, 1, "gave no AGREE"),     # F3 (a P2) unanswered
+        ("F1: AGREE\nF2: AGREE\nF3: AGREE", 1, 0, "gave no AGREE"),     # F4 unanswered
+        (ALL + "\nF1: AGREE", 1, 0, "more than once"),                  # repeated id
+        ("F1: AGREE\nF1: DISPUTE -- no\nF2: AGREE\nF3: AGREE\nF4: AGREE", 1, 0,
+         "more than once"),                                             # both answers
+        ("F1: DISPUTE -- no\nF1: AGREE\nF2: AGREE\nF3: AGREE\nF4: AGREE", 1, 0,
+         "more than once"),                                             # ...either order
+        ("F1: AGREE\nF2: AGREE\nF2: AGREE\nF3: AGREE\nF4: AGREE", 0, 1,
+         "more than once"),                                             # a repeated P2
+        (ALL + "\nF5: AGREE", 2, 2, "which was not asked"),             # not in the listing
+        (ALL + "\nF9: AGREE", 2, 2, "which was not asked"),
+        ("The prior P1/P2 issues appear addressed.", 2, 2, "unparseable"),  # #168's prose
+        (ALL + "\nBoth fixed.", 2, 2, "unparseable"),                   # any prose line
+        ("F1: AGREE -- fixed at a.ts:3\nF2: AGREE\nF3: AGREE\nF4: AGREE", 2, 2,
+         "unparseable"),                                                # AGREE is exact
+        ("**F1**: AGREE\nF2: AGREE\nF3: AGREE\nF4: AGREE", 2, 2, "unparseable"),
+        ("- F1: AGREE\n- F2: AGREE\n- F3: AGREE\n- F4: AGREE", 2, 2, "unparseable"),
+        ("```\n" + ALL + "\n```", 2, 2, "unparseable"),
+        (ALL.lower(), 2, 2, "unparseable"),
+        ("F1: AGREE.\nF2: AGREE\nF3: AGREE\nF4: AGREE", 2, 2, "unparseable"),
     ])
-    def test_anything_but_a_clean_agree_keeps_the_blocker(self, text, p1, why):
+    def test_anything_but_a_clean_agree_keeps_the_blocker(self, text, p1, p2, why):
         out = self._out((text, True))
         assert gate.severity_counts(out)["P1"] == p1
+        assert gate.severity_counts(out)["P2"] == p2, "a P2 needs the same AGREE (2026-11-01)"
         assert why in out and "per Claude, cross-check" in out
-        assert gate.severity_counts(out)["P2"] == 0, "Claude alone still clears a P2"
 
     @pytest.mark.parametrize("verdict, why", [
         (None, "no verdict step ran"),
         (("verdict step failed (TimeoutExpired)", False), "the verdict step failed"),
-        (("F1: AGREE\nF2: AGREE", False), "the verdict step failed"),  # non-zero exit
+        ((ALL, False), "the verdict step failed"),  # non-zero exit
     ])
     def test_a_missing_or_failed_verdict_step_clears_nothing(self, verdict, why):
         out = self._out(verdict)
-        assert gate.severity_counts(out)["P1"] == 2 and out.count(why) == 2
+        counts = gate.severity_counts(out)
+        assert (counts["P1"], counts["P2"]) == (2, 2) and out.count(why) == 4
 
     @pytest.mark.parametrize("codex", [
         "F1: DISPUTE -- JobMatch still reads aliases",
@@ -513,25 +527,29 @@ class TestVerdictStep:
         "earlier finding._",                                       # even a partial run vetoes
     ])
     def test_a_dispute_in_the_main_cross_check_vetoes_the_agree(self, codex):
-        out = self._out(("F1: AGREE\nF2: AGREE", True), codex)
-        assert gate.severity_counts(out)["P1"] == 1
+        out = self._out((self.ALL, True), codex)
+        assert gate.severity_counts(out)["P1"] == 1 and gate.severity_counts(out)["P2"] == 0
         assert "FIXED per Claude, cross-check DISPUTE" in out
 
     def test_still_open_or_undispositioned_blockers_are_never_asked_or_cleared(self):
         prior = gate.read_ledger(_prior_body())
-        assert gate.blockers_to_verify(prior, self.CLAUDE) == [1, 2]
-        for claude in ("PRIOR F1: STILL-OPEN\nPRIOR F2: FIXED\n",
-                       "PRIOR F1: FIXED\nPRIOR F1: STILL-OPEN\nPRIOR F2: FIXED\n",
-                       "PRIOR F2: FIXED\n"):
-            assert gate.blockers_to_verify(prior, claude) == [2]
-            out = gate.carry_forward(prior, claude, PRIOR, "", ("F2: AGREE", True))
+        assert gate.blockers_to_verify(prior, self.CLAUDE) == [1, 2, 3, 4]
+        for claude in ("PRIOR F1: STILL-OPEN\nPRIOR F4: FIXED\n",
+                       "PRIOR F1: FIXED\nPRIOR F1: STILL-OPEN\nPRIOR F4: FIXED\n",
+                       "PRIOR F4: FIXED\n"):
+            assert gate.blockers_to_verify(prior, claude) == [4]
+            out = gate.carry_forward(prior, claude, PRIOR, "", ("F4: AGREE", True))
             assert gate.severity_counts(out)["P1"] == 1
-            out = gate.carry_forward(prior, claude, PRIOR, "", ("F1: AGREE\nF2: AGREE", True))
+            out = gate.carry_forward(prior, claude, PRIOR, "", ("F1: AGREE\nF4: AGREE", True))
             assert gate.severity_counts(out)["P1"] == 2, "an answer for F1 was not asked"
-        assert gate.blockers_to_verify(prior, "PRIOR F3: FIXED\nPRIOR F4: MOOT") == []
+        assert gate.blockers_to_verify(prior, "PRIOR F2: FIXED\nPRIOR F3: MOOT") == [2, 3], \
+            "a P2 marked FIXED/MOOT is asked about too (2026-11-01)"
+        p3 = [{"sev": "P3", "file": "a.ts", "line": "1", "title": "nit"}]
+        assert gate.blockers_to_verify(p3, "PRIOR F1: FIXED") == [], "a P3 is never asked"
+        assert gate.severity_counts(gate.carry_forward(p3, "PRIOR F1: FIXED", PRIOR))["P3"] == 0
         assert gate.blockers_to_verify(None, self.CLAUDE) == []
 
-    def _call(self, monkeypatch, result, plan=None, ids=(2,)):
+    def _call(self, monkeypatch, result, plan=None, ids=(4,)):
         seen = []
 
         def fake_run(cmd, **kw):
@@ -546,16 +564,16 @@ class TestVerdictStep:
         return out, seen
 
     def test_the_step_asks_only_for_the_listed_ids_as_quoted_data(self, monkeypatch):
-        cp = subprocess.CompletedProcess([], 0, "F2: AGREE\n", "")
+        cp = subprocess.CompletedProcess([], 0, "F4: AGREE\n", "")
         (text, ok), seen = self._call(monkeypatch, cp,
                                       {"mode": "incremental", "since": PRIOR, "tree": "e" * 40})
         cmd, kw = seen[0]
-        assert (text, ok) == ("F2: AGREE", True)
+        assert (text, ok) == ("F4: AGREE", True)
         assert cmd[:4] == ["codex", "exec", "--sandbox", "read-only"] and kw["timeout"] == 600
         p = kw["stdin"]
-        assert f"git diff {'e' * 40} {HEAD}" in p and "ids: F2." in p
+        assert f"git diff {'e' * 40} {HEAD}" in p and "ids: F4." in p
         listing = p.split("<<<PRIOR_FINDINGS\n", 1)[1].split("\nPRIOR_FINDINGS>>>", 1)[0]
-        assert "F2 (P1) Token logged" in listing and "F1 (" not in listing
+        assert "F4 (P1) Token logged" in listing and "F1 (" not in listing
         assert "\n" not in listing and "<" not in listing, "escaped JSON, one line"
         (_t, _ok), seen = self._call(monkeypatch, cp)
         assert f"git diff {'b' * 40}...{HEAD}" in seen[0][1]["stdin"], "full: the whole PR"
@@ -564,7 +582,7 @@ class TestVerdictStep:
         subprocess.TimeoutExpired(["codex"], 600),
         FileNotFoundError("codex"),
         None,
-        subprocess.CompletedProcess([], 1, "F2: AGREE", "usage limit"),   # partial output
+        subprocess.CompletedProcess([], 1, "F4: AGREE", "usage limit"),   # partial output
         subprocess.CompletedProcess([], 0, "  \n", ""),                   # no output
     ])
     def test_every_failure_is_reported_not_raised(self, monkeypatch, result):
@@ -807,44 +825,47 @@ class TestReviewOneWiring:
         if codex is not None:
             monkeypatch.setattr(gate, "codex_pass", lambda *a, **k: codex)
         monkeypatch.setattr(gate, "upsert_comment", lambda r, p, b: posted.append(b))
-        rc = gate.review_one("o/r", 1, {}, False, False, False, force)
+        try:
+            rc = gate.review_one("o/r", 1, {}, False, False, False, force)
+        except gate.HarnessFailure:
+            rc = "harness"   # a dead tier: posted, then exit 2 (not "findings")
         return rc, posted[0], prompts[0]
 
-    @pytest.mark.parametrize("verdict, p1", [("", 2), ("F2: AGREE", 1)])
+    @pytest.mark.parametrize("verdict, p1", [("", 2), ("F4: AGREE", 1)])
     def test_incremental_round_carries_open_findings_and_applies_decisions(
             self, monkeypatch, verdict, p1):
         led = {"login": "dave", "bot": False, "assoc": "MEMBER", "body": LEDGER}
         comments = [_bot(_prior_body()), led]
         plan = {"mode": "incremental", "since": PRIOR, "tree": "e" * 40}
         rc, body, prompt = self._run(
-            monkeypatch, "PRIOR F2: FIXED -- redacted\nPRIOR F3: STILL-OPEN\n"
+            monkeypatch, "PRIOR F4: FIXED -- redacted\nPRIOR F2: STILL-OPEN\n"
                          "- [P2] New thing | `src/new.ts:3` | x\n", comments, plan,
             verdict=verdict)
         assert f"git diff {'e' * 40} {HEAD}" in prompt and "<<<LEDGER_DATA" in prompt
         counts = gate.severity_counts(body)
         # F1 (P1): no answer -> carried; its decisions entry may not suppress a P1.
-        # F2 (codex P1): FIXED per Claude -> leaves only on the verdict step's AGREE.
-        # F3 (P2): carried, suppressed by the second entry. F4 (P2) carried; new P2.
+        # F4 (codex P1): FIXED per Claude -> leaves only on the verdict step's AGREE.
+        # F2 (P2): carried, suppressed by the second entry. F3 (P2) carried; new P2.
         assert (counts["P1"], counts["P2"]) == (p1, 2)
         assert ("Review mode:** focused on the changes since `a1a1a1a1` (base-branch merges "
                 "excluded); 4 earlier") in body
         assert (f"Gate count incl. carried: P0: 0 · P1: {p1} · P2: 2 · P3: 0.") in body
         assert "Suppressed by ledger: 1 finding(s)" in body and "P1 NOT suppressed" in body
         assert "### Since the last review (`a1a1a1a1`)" in body
-        assert rc == p1
+        assert rc == p1 + 2, "the two unsuppressed P2s block too (2026-11-01)"
 
     def test_carried_blocker_keeps_the_check_red(self, monkeypatch):
         comments = [_bot(_prior_body())]
         plan = {"mode": "incremental", "since": PRIOR, "tree": "e" * 40}
         rc, body, _p = self._run(monkeypatch, "Nothing new.\n", comments, plan)
-        assert rc == 2, "both earlier P1s, unanswered, still block"
+        assert rc == 4, "both earlier P1s and both P2s, unanswered, still block"
 
     def test_failed_git_diff_never_drops_carried_findings(self, monkeypatch):
         comments = [_bot(_prior_body())]
         plan = {"mode": "incremental", "since": PRIOR, "tree": "e" * 40}
         rc, body, prompt = self._run(monkeypatch, "Nothing.\n", comments, plan, diff_rc=128)
         assert "diffstat unavailable" in prompt and "4 of 4 still open" in body
-        assert rc == 2, "both earlier P1s still count"
+        assert rc == 4, "both earlier P1s and P2s still count"
         assert "**0 new** in files **not** changed" in body, "no touched split without a diff"
 
     def test_full_fallback_with_a_usable_ledger_still_carries(self, monkeypatch):
@@ -853,7 +874,7 @@ class TestReviewOneWiring:
         rc, body, prompt = self._run(monkeypatch, "PRIOR F1: MOOT -- file gone\n", comments, plan)
         assert "INCREMENTAL" not in prompt and "<<<PRIOR_FINDINGS" in prompt
         assert "Review mode:** full (`a1a1a1a1` is not an ancestor" in body
-        assert "4 of 4 still open" in body and rc == 2, "MOOT on a P1 needs the cross-check"
+        assert "4 of 4 still open" in body and rc == 4, "MOOT on a P1 needs the cross-check"
 
     def test_ledgerless_newest_review_still_carries_the_older_ledger(self, monkeypatch):
         """End to end: a `/ai-review` by master's script reviewed MID and wrote no
@@ -863,7 +884,7 @@ class TestReviewOneWiring:
         rc, body, prompt = self._run(monkeypatch, "Nothing new.\n", comments, plan,
                                      plan_args=args)
         assert "<<<PRIOR_FINDINGS" in prompt and "4 of 4 still open" in body
-        assert rc == 2, "both earlier P1s, unanswered, still block"
+        assert rc == 4, "both earlier P1s and P2s, unanswered, still block"
         since, known, _h, _b, full_reason = args[0]
         assert since == PRIOR and known and "no finding ledger" in full_reason
 
@@ -895,7 +916,7 @@ class TestReviewOneWiring:
         plan, args = {"mode": "full", "why": "stub"}, []
         rc, body, prompt = self._run(monkeypatch, "Nothing new.\n", comments, plan,
                                      keep_sha=True, plan_args=args)
-        assert "<<<PRIOR_FINDINGS" in prompt and "4 of 4 still open" in body and rc == 2
+        assert "<<<PRIOR_FINDINGS" in prompt and "4 of 4 still open" in body and rc == 4
         assert "no finding ledger" in (args[0][4] or "")
 
     def test_same_head_rerun_fails_closed_when_comments_are_unreadable(self, monkeypatch):
@@ -959,7 +980,7 @@ class TestReviewOneWiring:
         rc, body, prompt = self._run(monkeypatch, "Nothing new.\n", comments,
                                      {"mode": "full", "why": "stub"})
         assert "Only master saw this" in prompt and "5 of 5 still open" in body
-        assert rc == 3, "PRIOR's two P1s plus the ledgerless review's P1"
+        assert rc == 5, "PRIOR's two P1s and two P2s plus the ledgerless review's P1"
 
     def test_same_head_rereview_keeps_the_carry(self, monkeypatch):
         """--force/--live at a reviewed head PATCHes that comment in place, so
@@ -969,11 +990,11 @@ class TestReviewOneWiring:
         plan = {"mode": "full", "why": "re-review of the same head"}
         rc, body, prompt = self._run(monkeypatch, "Nothing new.\n", [_bot(same)], plan,
                                      force=True)
-        assert "<<<PRIOR_FINDINGS" in prompt and "4 of 4 still open" in body and rc == 2
+        assert "<<<PRIOR_FINDINGS" in prompt and "4 of 4 still open" in body and rc == 4
 
     # #168: earlier P1s marked FIXED/MOOT, the cross-check's prose agreed, no F<n> line.
     PROSE = "The prior P1/P2 issues appear addressed in the increment."
-    BOTH_FIXED = "PRIOR F1: FIXED -- readers migrated\nPRIOR F2: MOOT -- log line gone\n"
+    BOTH_FIXED = "PRIOR F1: FIXED -- readers migrated\nPRIOR F4: MOOT -- log line gone\n"
 
     @pytest.mark.parametrize("plan, force, comments", [
         ({"mode": "incremental", "since": PRIOR, "tree": "e" * 40}, False, None),
@@ -990,18 +1011,18 @@ class TestReviewOneWiring:
             prior = [_bot(_prior_body())]
         calls = []
         rc, body, _p = self._run(monkeypatch, self.BOTH_FIXED, prior, plan, codex=self.PROSE,
-                                 force=force, verdict="F1: AGREE\nF2: AGREE\n", calls=calls)
-        assert len(calls) == 1 and "ids: F1, F2." in calls[0]
+                                 force=force, verdict="F1: AGREE\nF4: AGREE\n", calls=calls)
+        assert len(calls) == 1 and "ids: F1, F4." in calls[0]
         assert "Gate count incl. carried: P0: 0 · P1: 0 · P2: 2 · P3: 0." in body
-        assert "2 of 4 still open" in body and "verdict step (asked F1, F2)" in body
-        assert rc == 0
+        assert "2 of 4 still open" in body and "verdict step (asked F1, F4)" in body
+        assert rc == 2, "the two undispositioned carried P2s block (2026-11-01)"
 
     @pytest.mark.parametrize("verdict, rc_, why", [
         (subprocess.TimeoutExpired(["codex"], 600), 0, "the verdict step failed"),
-        ("F1: AGREE\nF2: AGREE", 1, "the verdict step failed"),
+        ("F1: AGREE\nF4: AGREE", 1, "the verdict step failed"),
         ("", 0, "the verdict step failed"),
         ("Both look fixed.", 0, "unparseable output"),
-        ("F1: AGREE\nF2: DISPUTE -- [P0] still logged at src/api/auth.ts:12", 0, "DISPUTE"),
+        ("F1: AGREE\nF4: DISPUTE -- [P0] still logged at src/api/auth.ts:12", 0, "DISPUTE"),
     ])
     def test_a_failed_or_unclear_verdict_keeps_the_check_red(self, monkeypatch, verdict, rc_,
                                                             why):
@@ -1010,25 +1031,148 @@ class TestReviewOneWiring:
                                  codex=self.PROSE, verdict=verdict, verdict_rc=rc_)
         counts = gate.severity_counts(body)
         assert counts["P0"] == 0, "nothing in the verdict step's text is counted"
-        assert rc == counts["P1"] >= 1 and why in body
+        assert rc == counts["P1"] + counts["P2"] and counts["P1"] >= 1 and why in body
         assert f"Gate count incl. carried: P0: 0 · P1: {counts['P1']} ·" in body
 
     def test_no_verdict_step_without_a_blocker_marked_fixed(self, monkeypatch):
         plan = {"mode": "incremental", "since": PRIOR, "tree": "e" * 40}
         calls = []
-        rc, body, _p = self._run(monkeypatch, "PRIOR F1: STILL-OPEN\nPRIOR F3: FIXED\n",
+        # F3 (a P2) marked FIXED would now be asked about (2026-11-01): leave it open.
+        rc, body, _p = self._run(monkeypatch, "PRIOR F1: STILL-OPEN\nPRIOR F3: STILL-OPEN\n",
                                  [_bot(_prior_body())], plan, verdict="F1: AGREE", calls=calls)
-        assert calls == [] and "verdict step" not in body and rc == 2
+        assert calls == [] and "verdict step" not in body and rc == 4
 
     def test_no_verdict_step_when_the_claude_tier_failed(self, monkeypatch):
         plan = {"mode": "incremental", "since": PRIOR, "tree": "e" * 40}
         calls = []
         rc, body, _p = self._run(monkeypatch, self.BOTH_FIXED, [_bot(_prior_body())], plan,
-                                 verdict="F1: AGREE\nF2: AGREE", calls=calls, claude_ok=False)
-        assert calls == [] and rc == 1 and gate.TIER_FAILURE_MARKER in body
+                                 verdict="F1: AGREE\nF4: AGREE", calls=calls, claude_ok=False)
+        assert calls == [] and rc == "harness" and gate.TIER_FAILURE_MARKER in body
 
     def test_first_review_prompt_is_unchanged(self, monkeypatch):
         plan = {"mode": "full", "why": "no earlier review of this PR"}
         rc, body, prompt = self._run(monkeypatch, "### [P1] bad\n`a.ts:1` x\n", [], plan)
         assert prompt == "" and "Review mode" not in body and "Since the last" not in body
         assert rc == 1
+
+
+FIRST_PLAN = {"mode": "full", "why": "no earlier review of this PR"}
+INCR_PLAN = {"mode": "incremental", "since": PRIOR, "tree": "e" * 40}
+
+
+class TestP2Blocks:
+    """Owner decision 2026-11-01: P0/P1/P2 block, P3 is advisory. The decisions
+    ledger clears a P2 per finding, never a P0/P1."""
+
+    _run = TestReviewOneWiring._run
+    CARRIED_P2 = "- [P2] Save can be submitted twice | `EditorTab.tsx:1259` | x\n"
+
+    def test_a_p2_only_review_fails_the_check(self, monkeypatch):
+        rc, body, _p = self._run(monkeypatch, "- [P2] Missing test | `src/a.ts:3` | x\n",
+                                 [], FIRST_PLAN)
+        assert rc == 1 and gate.severity_counts(body)["P2"] == 1
+
+    def test_control_a_p3_only_review_passes(self, monkeypatch):
+        rc, body, _p = self._run(monkeypatch, "- [P3] Rename it | `src/a.ts:3` | x\n"
+                                              "- [P3] Typo | `src/b.ts:4` | x\n", [], FIRST_PLAN)
+        assert rc == 0 and gate.severity_counts(body)["P3"] == 2
+
+    def test_a_carried_p2_counts(self, monkeypatch):
+        prior = _review_body(PRIOR, self.CARRIED_P2)
+        rc, body, _p = self._run(monkeypatch, "Nothing new.\n", [_bot(prior)], INCR_PLAN)
+        assert rc == 1 and "1 of 1 still open" in body
+        assert "Gate count incl. carried: P0: 0 · P1: 0 · P2: 1 · P3: 0." in body
+
+    @pytest.mark.parametrize("verdict, verdict_rc, rc_", [
+        ("", 0, 1),                                       # no answer
+        ("F1: DISPUTE -- still double-submits", 0, 1),
+        ("F1: AGREE", 1, 1),                              # the step failed
+        ("F1: AGREE", 0, 0),                              # control: a strict AGREE clears it
+    ])
+    def test_a_carried_p2_marked_fixed_needs_the_verdict_steps_agree(
+            self, monkeypatch, verdict, verdict_rc, rc_):
+        prior = _review_body(PRIOR, self.CARRIED_P2)
+        calls = []
+        rc, body, _p = self._run(monkeypatch, "PRIOR F1: FIXED -- guarded\n", [_bot(prior)],
+                                 INCR_PLAN, verdict=verdict, verdict_rc=verdict_rc, calls=calls)
+        assert len(calls) == 1 and "ids: F1." in calls[0]
+        assert rc == rc_ == gate.severity_counts(body)["P2"]
+
+    def test_a_ledger_entry_suppresses_a_p2_but_not_a_p1(self, monkeypatch):
+        led = {"login": "dave", "bot": False, "assoc": "MEMBER", "body": LEDGER}
+        rc, body, _p = self._run(
+            monkeypatch,
+            "- [P2] Save can be submitted twice | `src/app/editor/EditorTab.tsx:1259` | x\n"
+            "- [P1] Grade removed from JobMatch | `src/utils/educationPersistence.ts:148` | x\n",
+            [led], FIRST_PLAN)
+        counts = gate.severity_counts(body)
+        assert (counts["P1"], counts["P2"]) == (1, 0) and rc == 1
+        assert "Suppressed by ledger: 1 finding(s)" in body and "P1 NOT suppressed" in body
+
+    def test_control_without_the_entry_the_p2_blocks(self, monkeypatch):
+        rc, _body, _p = self._run(
+            monkeypatch,
+            "- [P2] Save can be submitted twice | `src/app/editor/EditorTab.tsx:1259` | x\n",
+            [], FIRST_PLAN)
+        assert rc == 1
+
+    LONG_P2 = ("- [P2] Missing guard in handler | `src/api/handler.ts:42` | "
+               "`const x = req.body.items` | the request body is read without validation "
+               "before it is used | fix: add a schema check before the retry backoff loop\n")
+
+    def test_a_suppressed_p2_stays_suppressed_on_the_next_round(self):
+        """Self-review (P2): the ledger kept 160 characters of a title, so the
+        carried line lost key words that sat later and the P2 blocked again."""
+        e = _entries(file="src/api/handler.ts", key="retry backoff loop")
+        assert self.LONG_P2.index("retry") > 160
+        text, sup, _kept = gate.apply_decisions(self.LONG_P2, e)
+        assert len(sup) == 1
+        prior = gate.read_ledger(_review_body(PRIOR, text))
+        assert "retry backoff loop" in prior[0]["title"]
+        carried = "PRIOR F1: STILL-OPEN -- unchanged\n"
+        carried += gate.carry_forward(prior, carried, PRIOR)
+        text2, sup2, _kept2 = gate.apply_decisions(carried, e)
+        assert len(sup2) == 1 and gate.severity_counts(_review_body(HEAD, text2))["P2"] == 0
+        # Deleting the entry brings it back, and a third round still carries it.
+        assert gate.severity_counts(_review_body(HEAD, carried))["P2"] == 1
+        assert gate.read_ledger(_review_body(HEAD, text2)) == prior, "same entry next round"
+
+    def test_a_long_suppressed_title_keeps_its_key_words(self):
+        """Codex self-review round 2 (P2): a 400-character cut still dropped key
+        words that sat later, and the carried P2 blocked again."""
+        line = ("- [P2] Missing guard in handler | `src/api/handler.ts:42` | "
+                + "the request body is read without any validation here " * 9
+                + "| fix: add a schema check before the retry backoff loop\n")
+        assert len(line) > 500 and line.index("retry") > 400
+        e = _entries(file="src/api/handler.ts", key="retry backoff loop")
+        text, sup, _kept = gate.apply_decisions(line, e)
+        prior = gate.read_ledger(_review_body(PRIOR, text))
+        assert len(sup) == 1 and "retry backoff loop" in prior[0]["title"]
+        carried = "PRIOR F1: STILL-OPEN -- unchanged\n"
+        carried += gate.carry_forward(prior, carried, PRIOR)
+        text2, sup2, _kept2 = gate.apply_decisions(carried, e)
+        assert len(sup2) == 1 and gate.severity_counts(_review_body(HEAD, text2))["P2"] == 0
+        assert gate.read_ledger(_review_body(HEAD, text2)) == prior, "same entry next round"
+
+    def test_an_entry_added_after_a_long_p2_was_first_reported_still_clears_it(self):
+        """Self-review round 2 (P2): the P2 was not suppressed when first
+        ledgered, so its title was cut at 160 and a later entry keyed on words
+        past that cut could never match the carried line."""
+        prior = gate.read_ledger(_review_body(PRIOR, self.LONG_P2))
+        assert "retry backoff loop" in prior[0]["title"], "a P2's title is never cut"
+        carried = "PRIOR F1: STILL-OPEN -- unchanged\n"
+        carried += gate.carry_forward(prior, carried, PRIOR)
+        e = _entries(file="src/api/handler.ts", key="retry backoff loop")
+        text, sup, _kept = gate.apply_decisions(carried, e)
+        assert len(sup) == 1 and gate.severity_counts(_review_body(HEAD, text))["P2"] == 0
+
+    def test_a_p2_title_is_bounded_so_the_comment_stays_postable(self):
+        """Codex delta check (P2): an uncut 30k-character title, repeated in the
+        hidden ledger, could push the comment past GitHub's 65,536 limit."""
+        line = "- [P2] Huge | `src/a.ts:1` | " + "x" * 30000 + "\n"
+        (item,) = gate.read_ledger(_review_body(PRIOR, line))
+        assert len(item["title"]) == gate.SUPPRESSED_TITLE_CHARS + 1 and item["title"].endswith("…")
+
+    def test_control_an_unsuppressed_p3_title_is_still_cut_at_160(self):
+        (item,) = gate.read_ledger(_review_body(PRIOR, self.LONG_P2.replace("[P2]", "[P3]")))
+        assert len(item["title"]) <= 161 and item["title"].endswith("…")

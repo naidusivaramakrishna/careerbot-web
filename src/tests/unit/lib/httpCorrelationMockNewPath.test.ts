@@ -1,0 +1,33 @@
+// Stage 3 P2a-4 S3 (AB#3154), regression note from the design (2.3): the moved
+// http client imports its correlation id from its sibling
+// src/modules/foundation/http/correlationId.ts. A test that wants to control
+// the X-Correlation-ID header of the REAL client must mock that new path; a
+// vi.mock of the old bridge path '@/lib/correlationId' no longer reaches the
+// client. This file pins the new-path behaviour.
+import { describe, it, expect, vi } from 'vitest';
+
+const seen = vi.hoisted(() => ({ headers: [] as Array<Record<string, unknown>> }));
+
+vi.mock('@/modules/foundation/http/correlationId', async (importOriginal) => {
+  const mod = await importOriginal<Record<string, unknown>>();
+  return { ...mod, getCorrelationId: () => 'MOCKED-CORRELATION-ID' };
+});
+
+vi.mock('axios', async (importOriginal) => {
+  const mod = await importOriginal<typeof import('axios')>();
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  (mod.default.defaults as any).adapter = (config: any) => {
+    seen.headers.push({ ...(config.headers ?? {}) });
+    return Promise.resolve({ data: { ok: true }, status: 200, statusText: 'OK', headers: {}, config });
+  };
+  return mod;
+});
+
+import { httpClient } from '@/lib/http';
+
+describe('X-Correlation-ID with vi.mock of the new path', { timeout: 30_000 }, () => {
+  it('reaches the moved http client', async () => {
+    await httpClient.get('/x/ok');
+    expect(seen.headers[0]?.['X-Correlation-ID']).toBe('MOCKED-CORRELATION-ID');
+  });
+});

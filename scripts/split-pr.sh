@@ -273,7 +273,6 @@ BASELINE_FILES=(
   "src/__mocks__/dashboardMock.ts"
   "src/__mocks__/quotaMock.ts"
   "src/utils/navigationOptimization.ts"
-  "src/utils/storage.ts"
   "src/utils/sectionRouter.ts"
 
   # Public assets

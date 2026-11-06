@@ -6,7 +6,6 @@ vi.mock('@/lib/http', () => ({
 
 import { httpClient } from '@/lib/http';
 import { generateMockTest, MAX_QUESTIONS_PER_GENERATE } from '@/api/mockTestApi';
-import { SUBCATEGORY_TO_DB_TOPIC } from '@/lib/mockTestConstants';
 
 const post = httpClient.post as unknown as ReturnType<typeof vi.fn>;
 
@@ -55,13 +54,8 @@ describe('generateMockTest payload', () => {
     expect(post.mock.calls[0][1].parent_session_id).toBe('parent-1');
   });
 
-  it('falls back to a real, DB-exact subcategory topic (never the category name) when none is given', async () => {
+  it('omits subcategory entirely when none is given (company tests: spread across every stored topic)', async () => {
     await generateMockTest('tcs', ['arithmetic'], [], undefined, 60000, 20, 25);
-    const sent = post.mock.calls[0][1].subcategory;
-    // The backend rejects a category name as a subcategory value (documented
-    // by the now-removed generateCustomTest's comment) — this must never be
-    // the literal string 'arithmetic'.
-    expect(sent).not.toBe('arithmetic');
-    expect(Object.values(SUBCATEGORY_TO_DB_TOPIC)).toContain(sent);
+    expect(post.mock.calls[0][1]).not.toHaveProperty('subcategory');
   });
 });

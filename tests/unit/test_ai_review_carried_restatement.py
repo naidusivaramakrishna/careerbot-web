@@ -137,7 +137,10 @@ def _review_one(monkeypatch, comments, since, claude_text, verdict="", codex="ok
     monkeypatch.setattr(gate, "claude_pass", lambda *a, **k: (claude_text, claude_ok))
     monkeypatch.setattr(gate, "codex_pass", lambda *a, **k: codex)
     monkeypatch.setattr(gate, "upsert_comment", lambda r, p, b: posted.append(b))
-    rc = gate.review_one("intelicoreai/careerbot-ai", 461, {}, False, False, False, False)
+    try:
+        rc = gate.review_one("intelicoreai/careerbot-ai", 461, {}, False, False, False, False)
+    except gate.HarnessFailure:
+        rc = "harness"   # a dead tier: posted, then exit 2 (not "findings")
     return rc, posted[0], asked
 
 
@@ -156,7 +159,7 @@ class TestARestatementIsNotANewFinding:
                                   SHA_4B2B, CLAUDE_DF16)
         counts = gate.severity_counts(body)
         assert (counts["P1"], counts["P2"], counts["P3"]) == (1, 2, 1)
-        assert rc == 1, "the carried description P1 still blocks"
+        assert rc == 3, "the carried description P1 and both carried P2s block (2026-11-01)"
         titles = [f["title"] for f in _ledger(body) if f["sev"] == "P1"]
         assert titles == [DESC_P1]
         # Still visible to a human, just not a tag the gate counts.
@@ -168,7 +171,8 @@ class TestARestatementIsNotANewFinding:
                   "`main.py:2786`**\n")
         rc, body, _ = _review_one(monkeypatch, [_bot(_ledger_body(SHA_4B2B, LEDGER_4B2B))],
                                   SHA_4B2B, claude)
-        assert gate.severity_counts(body)["P1"] == 2 and rc == 2
+        counts = gate.severity_counts(body)
+        assert counts["P1"] == 2 and rc == 2 + counts["P2"] == 4   # P2 blocks (2026-11-01)
 
     @pytest.mark.parametrize("line, counted", [
         ("**[P1] — carried forward as F1.** Not a new finding.", False),
@@ -208,7 +212,7 @@ class TestARestatementIsNotANewFinding:
                                   SHA_4B2B, "PRIOR F1: FIXED -- x\n", codex=codex)
         counts = gate.severity_counts(body)
         assert (counts["P1"], counts["P2"]) == (1, 3), "the carried P1 F1 only; a new codex P2"
-        assert rc == 1
+        assert rc == 4, "and the three P2s block too (2026-11-01)"
 
     def test_a_codex_restatement_disputes_the_finding_it_names(self, monkeypatch):
         """Self-review 2 (P2): Codex re-raising F1 as a restatement is not
@@ -367,7 +371,7 @@ class TestRoundTwo:
         claude = CLAUDE_DF16.replace(LAST, "") + "\n" + LAST + NOTES
         rc, body, _ = _review_one(monkeypatch, [_bot(_ledger_body(SHA_4B2B, LEDGER_4B2B))],
                                   SHA_4B2B, claude)
-        assert gate.severity_counts(body)["P1"] == 1 and rc == 1
+        assert gate.severity_counts(body)["P1"] == 1 and rc == 3   # + 2 carried P2s (2026-11-01)
         assert [f["title"] for f in _ledger(body) if f["sev"] == "P1"] == [DESC_P1]
 
     @pytest.mark.parametrize("tail", [NOTES, ""])   # "": last in Claude's section
@@ -412,7 +416,7 @@ class TestRoundTwo:
         codex = f"Findings the first pass MISSED:\n{line}\n  auth.py:88 tenant check removed\n"
         rc, body, _ = _review_one(monkeypatch, [_bot(_ledger_body(SHA_4B2B, LEDGER_4B2B))],
                                   SHA_4B2B, "PRIOR F1: STILL-OPEN -- x\n", codex=codex)
-        assert gate.severity_counts(body)["P1"] == 2 and rc == 2
+        assert gate.severity_counts(body)["P1"] == 2 and rc == 4   # + 2 carried P2s (2026-11-01)
         new = [f for f in _ledger(body) if "tenant check removed" in f["title"]]
         assert [(f["sev"], f["file"], f["line"]) for f in new] == [("P1", "auth.py", "88")]
         out = gate.carry_forward(new, "PRIOR F1: FIXED -- x\n", SHA_DF16)
@@ -430,7 +434,7 @@ class TestRoundTwo:
                                   SHA_4B2B, claude, codex="Findings the first pass MISSED:\n"
                                   + codex + "\n")
         counts = gate.severity_counts(body)
-        assert (counts["P1"], counts["P2"]) == (1 + p1, p2) and rc == 1 + p1
+        assert (counts["P1"], counts["P2"]) == (1 + p1, p2) and rc == 1 + p1 + p2   # P2 blocks
         assert "FIXED per Claude, but restated as open in this review" in body
 
     @pytest.mark.parametrize("line", ["- [P2] carried from c0ffee1 same as F1",
@@ -444,18 +448,19 @@ class TestRoundTwo:
                                       codex=f"Findings the first pass MISSED:\n{line}\n")
         assert not asked and "FIXED per Claude, but restated as open in this review" in body
         counts = gate.severity_counts(body)
-        assert counts["P1"] == 1 + line.startswith("- [P1]") and rc == counts["P1"]
+        assert counts["P1"] == 1 + line.startswith("- [P1]")
+        assert rc == counts["P1"] + counts["P2"], "P2 blocks since 2026-11-01"
 
     def test_claude_fixed_and_its_own_restatement_keeps_the_p1_despite_agree(self, monkeypatch):
         """web #220 P1 (3) / api #383 P3: Claude's restatement is not thrown away."""
         claude = "PRIOR F1: FIXED -- x\n\n" + LAST
         rc, body, asked = _review_one(monkeypatch, [_bot(_ledger_body(SHA_4B2B, LEDGER_4B2B))],
                                       SHA_4B2B, claude, verdict="F1: AGREE")
-        assert not asked and gate.severity_counts(body)["P1"] == 1 and rc == 1
+        assert not asked and gate.severity_counts(body)["P1"] == 1 and rc == 3   # + 2 P2s
         claude = "PRIOR F1: FIXED -- x\n"            # control: FIXED + AGREE alone clears it
         rc, body, _ = _review_one(monkeypatch, [_bot(_ledger_body(SHA_4B2B, LEDGER_4B2B))],
                                   SHA_4B2B, claude, verdict="F1: AGREE")
-        assert gate.severity_counts(body)["P1"] == 0 and rc == 0
+        assert gate.severity_counts(body)["P1"] == 0 and rc == 2, "only the carried P2s are left"
 
     def test_with_the_claude_tier_failed_nothing_is_carried_so_nothing_is_hidden(self, monkeypatch):
         """No carry_forward runs without Claude, so a Codex restatement counts."""

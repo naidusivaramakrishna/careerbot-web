@@ -69,11 +69,27 @@ def test_final_step_blocks_ready_prs_and_only_warns_on_drafts(frontend_ci):
     assert _steps(frontend_ci)[-1] is final, "must run after Build and the other checks"
     assert _render(final["env"]["DRAFT"], DRAFT) == "1"
     assert _render(final["env"]["DRAFT"], READY) == ""
-    for gate_id, var in [("eslint_gate", "ESLINT_GATE"), ("tsc_gate", "TSC_GATE")]:
+    for gate_id, var in [("eslint_gate", "ESLINT_GATE"), ("tsc_gate", "TSC_GATE"),
+                         ("boundaries_gate", "BOUNDARIES_GATE")]:
         gate = next(s for s in _steps(frontend_ci) if s.get("id") == gate_id)
         assert gate["continue-on-error"] is True
         assert final["env"][var] == "${{ steps.%s.outcome }}" % gate_id
     assert "exit 1" in final["run"]
+
+
+def test_boundaries_gate_runs_on_prs_merges_the_base_list_and_only_warns_on_drafts(frontend_ci):
+    # AB#2981: module boundary report, blocking only for finished modules.
+    step = _step(frontend_ci, "Module boundaries (fail on finished modules)")
+    assert step["id"] == "boundaries_gate" and step["continue-on-error"] is True
+    assert _render(step["env"]["ADVISORY"], DRAFT) == "1"
+    assert _render(step["env"]["ADVISORY"], READY) == ""
+    run = step["run"]
+    assert "node --test scripts/boundaries/test_report.mjs" in run
+    assert "lint:boundaries -- --fail-on-finished" in run
+    assert "--finished-base" in run and "$BASE_SHA:scripts/boundaries/finished-modules.json" in run
+    assert "sed 's/^::error/::warning/'" in run, "drafts: annotations downgraded to warnings"
+    names = [s.get("name") for s in _steps(frontend_ci)]
+    assert names.index("Install dependencies") < names.index(step["name"]) < names.index("Build")
 
 
 def test_eslint_gate_fails_on_errors_not_warnings(frontend_ci):

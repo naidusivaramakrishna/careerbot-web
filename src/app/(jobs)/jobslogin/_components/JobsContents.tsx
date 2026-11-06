@@ -21,7 +21,7 @@ import JobsRightSidebar from "./sidebar/JobsRightSidebar";
 import NancyChat from "./chat/NancyChat";
 import JobSkeleton from "./JobSkeleton";
 import JobsFilterSidebar from "./JobsFilterSidebar";
-import { matchesJobFilters } from "./utils/jobFilterUtils";
+import { educationLevelRank, matchesJobFilters } from "./utils/jobFilterUtils";
 
 // Common job title suggestions for autocomplete
 const JOB_SUGGESTIONS = [
@@ -111,10 +111,28 @@ function strArr(job: Record<string, unknown>, ...keys: string[]): string[] {
 // same branching, same output for every input, just expressed as if/else.
 function normalizeJobTypeLabel(jobType: string): string {
   if (!jobType) return "";
+  // The backend keeps work model and employment type in ONE field, so a
+  // "remote"/"hybrid"/"onsite" value carries no employment type — calling it
+  // "Full-time" was invented data.
+  if (/^(remote|hybrid|on-?site)$/.test(jobType)) return "";
   if (jobType.includes("intern")) return "Internship";
   if (jobType.includes("contract") || jobType.includes("freelance")) return "Contract";
   if (jobType.includes("part")) return "Part-time";
   return "Full-time";
+}
+
+// `mode` is empty on nearly every job; the work model lives in the shared
+// `type`/`job_type` field ("remote" | "hybrid") and the `remote` flag. The
+// backend's Work Model filter reads those, so read them here too — otherwise a
+// remote job the server returned is dropped by the client-side re-filter.
+function deriveWorkMode(job: Record<string, unknown>): string {
+  const explicit = str(job, "work_mode", "mode");
+  if (explicit) return explicit;
+  const typeField = str(job, "job_type", "type", "work_type").toLowerCase();
+  if (typeField === "hybrid") return "Hybrid";
+  if (typeField === "remote" || job["remote"] === true) return "Remote";
+  if (/^on-?site$/.test(typeField)) return "Onsite";
+  return "";
 }
 
 export function normalizeJob(job: Record<string, unknown>, matchScore = 0, matchData?: MatchedJobItem["match"]): NormalizedJob {
@@ -145,7 +163,7 @@ export function normalizeJob(job: Record<string, unknown>, matchScore = 0, match
     location,
     logo: str(job, "organization_logo", "company_logo"),
     type: typeNorm,
-    mode: str(job, "work_mode", "mode"),
+    mode: deriveWorkMode(job),
     salary: str(job, "salary"),
     time: "Recently",
     url: recruiterId ? "" : str(job, "url", "apply_url"),
@@ -520,15 +538,22 @@ export default function JobsContents() {
     const minEducationScore = parseScoreChipValue(selectedFilters, "eduscore:");
     const yearsLabel = selectedFilters.find((f) => f.startsWith("years:"))?.replace("years:", "");
     const experienceYears = computeExperienceYearsFromLabel(yearsLabel);
+    // The Education chips are the backend's own levels; the endpoint takes one.
+    const educationLevels = selectedFilters
+      .filter((f) => f.startsWith("education:"))
+      .map((f) => f.replace("education:", ""))
+      .filter((label) => educationLevelRank(label) >= 0);
 
     const params: {
       mode?: string; job_type?: string; location?: string; posted_within_days?: number; query?: string;
+      education_level?: string;
       min_salary_lpa?: number; min_score?: number; min_skill_score?: number; min_experience_score?: number; min_education_score?: number;
       experience_years?: number;
     } = {};
     if (workModels.length === 1) params.mode = workModels[0].toLowerCase();
     if (jobTypes.length === 1) params.job_type = jobTypes[0].toLowerCase();
     if (locations.length === 1) params.location = locations[0];
+    if (educationLevels.length === 1) params.education_level = educationLevels[0].toLowerCase();
     if (datePreset?.days) params.posted_within_days = datePreset.days;
     if (searchQuery.trim()) params.query = searchQuery.trim();
     if (experienceYears !== undefined && !Number.isNaN(experienceYears)) params.experience_years = experienceYears;
@@ -639,68 +664,121 @@ export default function JobsContents() {
     // loop below — a 0-result response to a filtered/paginated request is
     // either a real answer already (fetchScoredJobsWithFallback retries once
     // server-side without filters) or bound by pagination, neither of which
-    // improves by waiting.
+    // improves by waiting. (An unscored list polls on any page: see below.)
     const eligibleForWarmupRetry = page === 1 && Object.keys(matchedServerFilters).length === 0;
     let attempt = 0;
     let useForceRefresh = forceRefresh;
+    // True once an unscored list is on screen while the loop keeps polling.
+    let showingUnscored = false;
 
-    for (;;) {
-      try {
-        const { data, fellBackToUnfiltered } = await fetchScoredJobsWithFallback(page, matchedServerFilters, useForceRefresh);
-        if (matchedFetchTokenRef.current !== token) return;
-        const normalized = data.jobs.map((item) =>
-          normalizeJob(item.job, item.match.score, item.match)
-        );
+    const showResults = (normalized: NormalizedJob[], data: SmartMatchResponse, fellBackToUnfiltered: boolean) => {
+      setMatchedJobs(normalized);
+      // After a fallback, data.total counts the WHOLE unfiltered pool while
+      // the list rendered is this page narrowed client-side — driving the
+      // pager off it would advertise pages that are empty once narrowed.
+      // Size it to what's actually on this page instead.
+      setMatchedTotal(fellBackToUnfiltered ? normalized.length : (data.total ?? normalized.length));
+      setMatchedQueryAppliedServerSide(!!matchedServerFilters.query && !fellBackToUnfiltered);
+      setMatchedFellBackToUnfiltered(fellBackToUnfiltered);
+      setMatchedPage(page);
+      setMatchedFetched(true);
+      setMatchedNoResume(false);
+      // An open details pane holds its own copy of the job: when an unscored
+      // copy (no match data, so no band) gets its score, show it there too.
+      setDetailsJob((cur) => {
+        const fresh = cur && !cur.match_band ? normalized.find((j) => j.id === cur.id) : undefined;
+        if (!cur || !fresh?.match_band) return cur;
+        return {
+          ...cur,
+          matchScore: fresh.matchScore,
+          matchText: fresh.matchText,
+          matched_skills: fresh.matched_skills,
+          missing_skills: fresh.missing_skills,
+          match_band: fresh.match_band,
+          skill_score: fresh.skill_score,
+          experience_score: fresh.experience_score,
+          education_score: fresh.education_score,
+        };
+      });
+    };
 
-        if (normalized.length === 0 && eligibleForWarmupRetry && attempt < MATCHED_FIRST_LOAD_RETRY_DELAYS_MS.length) {
-          // Silently retry. matchedLoading and matchedFetched are left
-          // untouched so the caller keeps showing the "matching in progress"
-          // spinner throughout. The retries never send force_refresh: that
-          // flag is reserved for the explicit "Retry Smart Match" button (see
-          // above). careerbot-api's GET /jobs/scored does not read it today
-          // anyway; its scored-results cache key includes the profile
-          // version, so a plain retry sees a re-versioned profile.
-          const delay = MATCHED_FIRST_LOAD_RETRY_DELAYS_MS[attempt];
-          attempt++;
-          useForceRefresh = false;
-          await new Promise((resolve) => setTimeout(resolve, delay));
+    // Settles once results are on screen — the first unscored list, or the
+    // final answer — so a caller awaiting it (handleMatchedPageChange) is not
+    // held for up to ~92s of background re-polls.
+    let markShown: () => void = () => undefined;
+    const shown = new Promise<void>((resolve) => {
+      markShown = resolve;
+    });
+
+    const run = async () => {
+      for (;;) {
+        try {
+          const { data, fellBackToUnfiltered } = await fetchScoredJobsWithFallback(page, matchedServerFilters, useForceRefresh);
           if (matchedFetchTokenRef.current !== token) return;
-          continue;
-        }
+          const normalized = data.jobs.map((item) =>
+            // match is null for a job with no score (profile not analysed yet): still list it, without a score.
+            normalizeJob(item.job, item.match?.score ?? 0, item.match ?? undefined)
+          );
 
-        setMatchedJobs(normalized);
-        // After a fallback, data.total counts the WHOLE unfiltered pool while
-        // the list rendered is this page narrowed client-side — driving the
-        // pager off it would advertise pages that are empty once narrowed.
-        // Size it to what's actually on this page instead.
-        setMatchedTotal(fellBackToUnfiltered ? normalized.length : (data.total ?? normalized.length));
-        setMatchedQueryAppliedServerSide(!!matchedServerFilters.query && !fellBackToUnfiltered);
-        setMatchedFellBackToUnfiltered(fellBackToUnfiltered);
-        setMatchedPage(page);
-        setMatchedFetched(true);
-        setMatchedNoResume(false);
-      } catch (err: unknown) {
-        if (matchedFetchTokenRef.current !== token) return;
-        const status = (err as { response?: { status?: number } })?.response?.status;
-        if (status === 404) {
-          // No resume on file is a terminal state — cache it so we don't refetch.
-          setMatchedNoResume(true);
-          setMatchedFetched(true);
-        } else {
-          // Transient failure — leave matchedFetched false so the next tab
-          // activation retries instead of caching the error. matchedError
-          // tracks this separately so the empty state can show a Retry
-          // button immediately instead of only after the user leaves and
-          // re-enters this tab (matchedFetched alone doesn't change here).
-          setMatchedError(true);
-          toast.error("Could not load Smart Match jobs. Please try again later.");
+          // `match` null on every row is the backend's answer while the profile
+          // has nothing to score against yet — the same warm-up state that used
+          // to answer 0 jobs. Show that list now, and keep polling below so the
+          // scores replace it in this session instead of only after a reload.
+          // Any page or filter set polls this way: the list on screen is the
+          // one that needs its scores.
+          const unscored = normalized.length > 0 && data.jobs.every((item) => !item.match);
+          const warmingUp = (normalized.length === 0 && eligibleForWarmupRetry) || unscored;
+          if (warmingUp && attempt < MATCHED_FIRST_LOAD_RETRY_DELAYS_MS.length) {
+            if (unscored) {
+              showResults(normalized, data, fellBackToUnfiltered);
+              setMatchedLoading(false);
+              showingUnscored = true;
+              markShown();
+            }
+            // Silently retry. Until a list is shown, matchedLoading and
+            // matchedFetched are left untouched so the caller keeps showing
+            // the "matching in progress" spinner. The retries never send
+            // force_refresh: that flag is reserved for the explicit "Retry
+            // Smart Match" button (see above). careerbot-api's GET
+            // /jobs/scored does not read it today anyway; its scored-results
+            // cache key includes the profile version, so a plain retry sees a
+            // re-versioned profile.
+            const delay = MATCHED_FIRST_LOAD_RETRY_DELAYS_MS[attempt];
+            attempt++;
+            useForceRefresh = false;
+            await new Promise((resolve) => setTimeout(resolve, delay));
+            if (matchedFetchTokenRef.current !== token) return;
+            continue;
+          }
+
+          showResults(normalized, data, fellBackToUnfiltered);
+        } catch (err: unknown) {
+          if (matchedFetchTokenRef.current !== token) return;
+          // A failed re-poll keeps the unscored list already on screen: no error
+          // state or toast over a page that loaded.
+          if (showingUnscored) break;
+          const status = (err as { response?: { status?: number } })?.response?.status;
+          if (status === 404) {
+            // No resume on file is a terminal state — cache it so we don't refetch.
+            setMatchedNoResume(true);
+            setMatchedFetched(true);
+          } else {
+            // Transient failure — leave matchedFetched false so the next tab
+            // activation retries instead of caching the error. matchedError
+            // tracks this separately so the empty state can show a Retry
+            // button immediately instead of only after the user leaves and
+            // re-enters this tab (matchedFetched alone doesn't change here).
+            setMatchedError(true);
+            toast.error("Could not load Smart Match jobs. Please try again later.");
+          }
         }
+        break;
       }
-      break;
-    }
-    // Only the newest run owns the spinner — a superseded one clearing it
-    // would hide the fact that a fresher fetch is still in flight.
-    if (matchedFetchTokenRef.current === token) setMatchedLoading(false);
+      // Only the newest run owns the spinner — a superseded one clearing it
+      // would hide the fact that a fresher fetch is still in flight.
+      if (matchedFetchTokenRef.current === token) setMatchedLoading(false);
+    };
+    await Promise.race([run(), shown]);
   }, [matchedFetched, matchedPage, matchedServerFilters]);
 
   // ── Fetch full details for saved jobs by id — works regardless of which

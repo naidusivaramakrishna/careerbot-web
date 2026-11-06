@@ -21,7 +21,7 @@ import {
   DATE_PRESETS,
   type FilterParams,
 } from "./filters/filterConstants";
-import { matchesEducation, matchesLocation } from "./utils/jobFilterUtils";
+import { EDUCATION_LEVELS, matchesEducation, matchesLocation } from "./utils/jobFilterUtils";
 
 interface JobsFilterPanelProps {
   readonly selectedFilters: string[];
@@ -154,20 +154,14 @@ export default function JobsFilterSidebar({
   // same substring-containment check Apply filters with) rather than a plain
   // per-token increment, so it can't drift from what selecting that option
   // actually returns.
-  const educationOptions = useMemo(() => {
-    const labels = new Set<string>();
-    jobs.forEach((job) => {
-      const edu = job.education || "";
-      if (!edu) return;
-      edu.split(/[,;/]/).forEach((e: string) => {
-        const trimmed = e.trim();
-        if (trimmed) labels.add(trimmed);
-      });
-    });
-    return Array.from(labels)
-      .map((label) => ({ label, count: jobs.filter((job) => matchesEducation(job.education, [label])).length }))
-      .sort((a, b) => b.count - a.count);
-  }, [jobs]);
+  // The options are the education levels /jobs/scored understands, not labels
+  // read off the jobs: `education` is empty on nearly every posting, so a
+  // list built from it offered nothing to pick and anything picked matched
+  // nothing. Lowest level first, the order a candidate thinks of them in.
+  const educationOptions = useMemo(
+    () => EDUCATION_LEVELS.map((label) => ({ label, count: jobs.filter((job) => matchesEducation(job.education, [label])).length })),
+    [jobs]
+  );
 
   // Experience options — a job's count against any of these facets only
   // ever reflects the currently-loaded ~50-job page, not the full pool

@@ -9,9 +9,10 @@ import { FOCUS_RING } from './tokens';
 /**
  * Form controls for the institution area.
  *
- * `src/components/common/Input.tsx` is an empty file in this repo, so there is
- * no shared text input to reuse — these are built here to the same visual
- * language as the rest of the product (see the report note on the gap).
+ * There is no shared text input component to reuse (the old empty placeholder
+ * `src/components/common/Input.tsx` was deleted in the refactor), so these are
+ * built here to the same visual language as the rest of the product (see the
+ * report note on the gap).
  *
  * Rules applied to all of them:
  *   - label ABOVE the input, tied with htmlFor/id (never a placeholder as label)

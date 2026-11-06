@@ -1,0 +1,177 @@
+name: PR Guards
+
+# Two merge guards that read PR METADATA only (Phase 4 B2 + B5).
+# Logic and messages: scripts/ci/pr_base_guard.py (tests:
+# tests/unit/test_pr_base_guard.py, tests/unit/test_ci_pr_base_guard_policy.py).
+#
+#   PR base guard      FAILS unless the PR targets develop2, master, the
+#                      repo's default branch or an existing develop2-refactor
+#                      (a long-lived branch that merges into develop2 as a
+#                      whole; LONG_LIVED in the script, with an expiry date).
+#                      A stacked PR (base = another feature branch) merges
+#                      into that branch, not develop2; when the base branch
+#                      already merged or was deleted, the
+#                      code can never reach develop2 this way (#279 -> #292,
+#                      #337/#339 -> #340). Retargeting fires `edited`.
+#   Agent fixing hold  FAILS while the PR has the `agent-fixing` label, so a
+#                      merge cannot strand a fix agent's pushes on a dead
+#                      branch (#298, #299, #323). Re-runs on labeled/unlabeled.
+#
+# Both jobs run on EVERY listed event and never skip: a skipped job would read
+# as a passing required check and could replace an earlier red one. The script
+# reads the PR's CURRENT base and labels (never the replayed payload), so a
+# plain re-run also sees changes; if it cannot read them it fails closed.
+#
+# NO pr-size job, by design (exempted in test_ci_pr_size_policy.py): the gate
+# protects the runners from heavy work, and these jobs do none -- no checkout,
+# no npm, a few GETs. Making them wait for the size gate would only queue
+# them twice.
+#
+# TRUST: the script that runs is develop2's copy, fetched through the contents
+# API by full ref (a bare `develop2` could resolve a tag), never the PR's.
+# BOOTSTRAP: while develop2 has no copy yet (only the PR that adds it), a
+# same-repo PR runs its own head copy with a warning -- its author can push
+# workflows to this repo anyway. A fork PR, or any other fetch error, fails
+# closed. Like the size gate this is a hygiene check, not a security
+# boundary: on pull_request this workflow file itself comes from the PR.
+# TODO(follow-up to #351): once develop2 has scripts/ci/pr_base_guard.py,
+# remove the HTTP 404 bootstrap fallback, so a missing develop2 copy (moved
+# or renamed later) fails closed instead of running the PR's own copy;
+# test_bootstrap_runs_a_same_repo_prs_copy_with_a_warning then becomes a
+# fail-closed test.
+#
+# TIME BOUND: every `gh api` here runs under `timeout -k 5 40` (SIGKILL 5 s
+# after the SIGTERM) and each call in the script under CALL_TIMEOUT (20 s), so
+# even the slowest run fails closed with the guard's own message (or the fetch
+# step's own "timed out" error) before timeout-minutes cuts the job off
+# (test_worst_case_run_time_fits_the_job_timeout,
+# test_a_timed_out_develop2_fetch_says_it_timed_out).
+#
+# RUNNER: the repo's shared self-hosted labels by default. A job takes seconds
+# once it starts, but it still waits for a free runner in that pool. To take
+# it off the shared queue without a PR, set the repository variable
+# PR_GUARD_RUNS_ON to a JSON label list (e.g. a dedicated light runner).
+#
+# REQUIRED CHECKS (owner, when protection is back): `PR base guard` and
+# `Agent fixing hold`. GitHub applies required checks from the rules of the
+# PR's BASE branch, the branch it merges into.
+#   - `Agent fixing hold`: require it on develop2 and on every LONG_LIVED
+#     branch (develop2-refactor); those are the bases PRs merge into.
+#   - `PR base guard`: a stacked PR targets a feature branch, so the check
+#     blocks its merge only when it is required by a ruleset that targets ALL
+#     branches (~ALL), or at least feat/** and every other working-branch
+#     pattern. Required on develop2/master only, it turns red on a stacked PR
+#     but the Merge button still works (#279, #337, #339).
+#   - Caveat (owner decision): per GitHub's docs a required check also gates
+#     direct pushes to the branches the rule targets (commits must already
+#     have passed it). This workflow runs only on pull_request, so a ~ALL or
+#     feat/** ruleset would reject ordinary pushes of new commits to those
+#     branches unless the pusher can bypass the ruleset, and a bypass also
+#     skips the merge block. Not tried on this repo (protection API is 403).
+#     Until it is settled a red `PR base guard` is advisory only.
+#
+# ROLLOUT: on pull_request GitHub reads workflow files from the PR's merge ref
+# (base + head). A stacked PR whose base and head branches were both cut
+# before this file reached develop2 gets NO run and NO check, not even a red
+# one. With an all-branches required ruleset it would show as "Expected" and
+# block; without one, nothing shows. After this merges: merge develop2 into
+# each open feature branch that has PRs stacked on it (or into the stacked
+# PR's head), then trigger a run (push, edit the PR, or toggle a label); or
+# retarget those PRs to develop2.
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, edited, labeled, unlabeled]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+# Label churn and pushes supersede an older run; the newest run reports both
+# checks. Per PR, so two PRs never cancel each other.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  base-guard:
+    name: PR base guard
+    runs-on: ${{ fromJSON(vars.PR_GUARD_RUNS_ON || '["self-hosted", "Linux", "X64"]') }}
+    timeout-minutes: 5
+    steps:
+      - name: Check the PR's base branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        run: |
+          set -euo pipefail
+          script="$RUNNER_TEMP/pr_base_guard.py"
+          path=repos/$REPO/contents/scripts/ci/pr_base_guard.py
+          raw='Accept: application/vnd.github.raw'
+          rc=0
+          timeout -k 5 40 gh api -H "$raw" "$path?ref=refs/heads/develop2" > "$script" 2> "$script.err" || rc=$?
+          if [ "$rc" != 0 ]; then
+            cat "$script.err"
+            if [ "$rc" = 124 ] || [ "$rc" = 137 ]; then  # timeout: SIGTERM / SIGKILL, stderr empty
+              echo "::error title=PR base guard::fetching develop2's scripts/ci/pr_base_guard.py timed out after 40 s; re-run"
+              exit 1
+            fi
+            if ! grep -q 'HTTP 404' "$script.err" || [ "$HEAD_REPO" != "$REPO" ]; then
+              echo "::error title=PR base guard::cannot fetch develop2's scripts/ci/pr_base_guard.py (fork PRs never run their own copy); re-run, or merge the PR that adds it"
+              exit 1
+            fi
+            echo "::warning title=PR base guard::develop2 has no pr_base_guard.py yet; running this same-repo PR's copy (bootstrap)"
+            rc=0
+            timeout -k 5 40 gh api -H "$raw" "$path?ref=$HEAD_SHA" > "$script" || rc=$?
+            if [ "$rc" != 0 ]; then
+              case "$rc" in 124|137) why="timed out after 40 s" ;; *) why="failed (exit $rc)" ;; esac
+              echo "::error title=PR base guard::fetching this PR's own scripts/ci/pr_base_guard.py (bootstrap) $why; re-run"
+              exit 1
+            fi
+          fi
+          python3 "$script" --check base --repo "$REPO" --pr "$PR" \
+            --summary "$GITHUB_STEP_SUMMARY"
+
+  agent-fixing-hold:
+    name: Agent fixing hold
+    runs-on: ${{ fromJSON(vars.PR_GUARD_RUNS_ON || '["self-hosted", "Linux", "X64"]') }}
+    timeout-minutes: 5
+    steps:
+      - name: Check for the agent-fixing label
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        run: |
+          set -euo pipefail
+          script="$RUNNER_TEMP/pr_base_guard.py"
+          path=repos/$REPO/contents/scripts/ci/pr_base_guard.py
+          raw='Accept: application/vnd.github.raw'
+          rc=0
+          timeout -k 5 40 gh api -H "$raw" "$path?ref=refs/heads/develop2" > "$script" 2> "$script.err" || rc=$?
+          if [ "$rc" != 0 ]; then
+            cat "$script.err"
+            if [ "$rc" = 124 ] || [ "$rc" = 137 ]; then  # timeout: SIGTERM / SIGKILL, stderr empty
+              echo "::error title=Agent fixing hold::fetching develop2's scripts/ci/pr_base_guard.py timed out after 40 s; re-run"
+              exit 1
+            fi
+            if ! grep -q 'HTTP 404' "$script.err" || [ "$HEAD_REPO" != "$REPO" ]; then
+              echo "::error title=Agent fixing hold::cannot fetch develop2's scripts/ci/pr_base_guard.py (fork PRs never run their own copy); re-run, or merge the PR that adds it"
+              exit 1
+            fi
+            echo "::warning title=Agent fixing hold::develop2 has no pr_base_guard.py yet; running this same-repo PR's copy (bootstrap)"
+            rc=0
+            timeout -k 5 40 gh api -H "$raw" "$path?ref=$HEAD_SHA" > "$script" || rc=$?
+            if [ "$rc" != 0 ]; then
+              case "$rc" in 124|137) why="timed out after 40 s" ;; *) why="failed (exit $rc)" ;; esac
+              echo "::error title=Agent fixing hold::fetching this PR's own scripts/ci/pr_base_guard.py (bootstrap) $why; re-run"
+              exit 1
+            fi
+          fi
+          python3 "$script" --check hold --repo "$REPO" --pr "$PR" \
+            --summary "$GITHUB_STEP_SUMMARY"

@@ -105,6 +105,69 @@ describe('matchesJobFilters', () => {
   });
 });
 
+describe('Work Model: a remote job the backend returned is not dropped again', () => {
+  // /jobs/scored carries the work model in `type`/`job_type` and `remote`, with `mode` null.
+  const remoteJob = { id: 'j1', title: 'Product Engineer', job_type: 'remote', type: 'remote', mode: null, remote: true };
+
+  it('derives the work model from type/remote when mode is empty', () => {
+    expect(normalizeJob(remoteJob).mode).toBe('Remote');
+    expect(normalizeJob({ id: 'j2', title: 'x', type: 'hybrid', mode: null }).mode).toBe('Hybrid');
+    expect(normalizeJob({ id: 'j3', title: 'x', type: 'onsite', mode: null }).mode).toBe('Onsite');
+  });
+
+  it('keeps an explicit mode over the derived one', () => {
+    expect(normalizeJob({ ...remoteJob, mode: 'Hybrid' }).mode).toBe('Hybrid');
+  });
+
+  it('passes the Remote and Hybrid filters', () => {
+    expect(matchesJobFilters(normalizeJob(remoteJob), ['Remote'])).toBe(true);
+    expect(matchesJobFilters(normalizeJob(remoteJob), ['Hybrid'])).toBe(false);
+    expect(matchesJobFilters(normalizeJob({ id: 'j2', title: 'x', type: 'hybrid' }), ['Hybrid'])).toBe(true);
+  });
+});
+
+describe('Job Type: a work model is not an employment type', () => {
+  it('does not label a remote/hybrid job "Full-time"', () => {
+    expect(normalizeJob({ id: 'a', title: 'x', type: 'remote' }).type).toBe('');
+    expect(normalizeJob({ id: 'b', title: 'x', type: 'hybrid' }).type).toBe('');
+  });
+
+  it('still maps real employment types', () => {
+    expect(normalizeJob({ id: 'c', title: 'x', type: 'full-time' }).type).toBe('Full-time');
+    expect(normalizeJob({ id: 'd', title: 'x', type: 'internship' }).type).toBe('Internship');
+    expect(normalizeJob({ id: 'e', title: 'x', type: 'part-time' }).type).toBe('Part-time');
+  });
+});
+
+describe('Education: levels, and jobs that state no requirement', () => {
+  it('keeps a job that states no education requirement', () => {
+    expect(matchesJobFilters({ education: '' }, ['education:Bachelor'])).toBe(true);
+    expect(matchesJobFilters({}, ['education:Master'])).toBe(true);
+  });
+
+  it('keeps jobs at or below the chosen level and drops higher ones', () => {
+    expect(matchesJobFilters({ education: 'Diploma in engineering' }, ['education:Bachelor'])).toBe(true);
+    expect(matchesJobFilters({ education: 'B.Tech in Computer Science' }, ['education:Bachelor'])).toBe(true);
+    expect(matchesJobFilters({ education: "Master's degree required" }, ['education:Bachelor'])).toBe(false);
+    expect(matchesJobFilters({ education: 'MBA' }, ['education:Master'])).toBe(true);
+    expect(matchesJobFilters({ education: 'PhD preferred' }, ['education:Master'])).toBe(false);
+  });
+
+  it('keeps matching other free-text labels by substring', () => {
+    expect(matchesJobFilters({ education: 'MCA' }, ['education:b tech'])).toBe(false);
+  });
+});
+
+describe('Date Posted: the real posting date wins over the ingest date', () => {
+  const recent = new Date().toISOString();
+  const old = new Date(Date.now() - 60 * 86_400_000).toISOString();
+
+  it('uses posted_date when both are present', () => {
+    expect(matchesJobFilters({ posted_date: old, created_at: recent }, ['date:Last 7 days'])).toBe(false);
+    expect(matchesJobFilters({ posted_date: recent, created_at: old }, ['date:Last 7 days'])).toBe(true);
+  });
+});
+
 describe('getSafeExternalUrl', () => {
   it('returns the URL unchanged when it already has a safe scheme', () => {
     expect(getSafeExternalUrl('https://example.com/job/123')).toBe('https://example.com/job/123');

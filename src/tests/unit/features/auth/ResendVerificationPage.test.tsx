@@ -35,7 +35,10 @@ vi.mock('@/api/authApi', () => ({
 }));
 
 const mockMapAuthError = vi.fn(() => 'Something went wrong');
-vi.mock('@/lib/authMessages', () => ({
+// useEmailForm moved to foundation/session-ui (AB#3174) and reads mapAuthError
+// from the foundation/session front door, so the mock targets that path.
+vi.mock('@/modules/foundation/session', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
   mapAuthError: (...args: unknown[]) => mockMapAuthError(...args),
 }));
 

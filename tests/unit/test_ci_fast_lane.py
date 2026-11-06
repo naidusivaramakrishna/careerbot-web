@@ -183,7 +183,9 @@ def test_nothing_else_is_gated_on_the_lane(frontend_ci):
     assert sorted(gated) == sorted(["Upgrade npm to match lockfile generator",
                                     "Install dependencies", "Build",
                                     "Build deferred (draft PR)",
-                                    "Build skipped (FAST LANE)"])
+                                    "Build skipped (FAST LANE)",
+                                    # needs node_modules (eslint-plugin-boundaries); no src/ file can change in the fast lane
+                                    "Module boundaries (fail on finished modules)"])
 
 
 def test_draft_fast_lane_pr_gets_one_notice_not_a_misleading_deferral(frontend_ci):
