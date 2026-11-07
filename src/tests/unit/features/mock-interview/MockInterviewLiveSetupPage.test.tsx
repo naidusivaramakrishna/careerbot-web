@@ -4,6 +4,9 @@ import { describe, expect, it, vi } from "vitest";
 // Module mocks, browser stand-ins and the per-test reset shared by the mock-interview page suites.
 import {
   mocks,
+  findRole,
+  getRole,
+  queryRole,
   importLiveSetupPage,
   importLiveStartingPage,
   installMockInterviewPageHarness,
@@ -18,51 +21,65 @@ installMockInterviewPageHarness([importLiveSetupPage, importLiveStartingPage]);
 // gate from the old flow is gone entirely (POST /consent "no longer gates
 // anything" per live-interview.txt) — there's no decline/cancel step anymore.
 async function completeRoleSetup() {
-  fireEvent.click(screen.getByRole("button", { name: /choose your role/i }));
-  fireEvent.click(screen.getByRole("button", { name: "Frontend Developer" }));
-  const setup = screen.getByRole("region", { name: /personalise your mock interview/i });
+  fireEvent.click(getRole("button", /choose your role/i));
+  fireEvent.click(getRole("button", "Frontend Developer"));
+  const setup = getRole("region", /personalise your mock interview/i);
   fireEvent.click(within(setup).getByText("Technical", { exact: true }));
-  fireEvent.click(within(setup).getByRole("button", { name: /^mid/i }));
-  fireEvent.click(await within(setup).findByRole("radio", { name: /frontend resume/i }));
-  fireEvent.click(within(setup).getByRole("button", { name: /continue to room check/i }));
+  fireEvent.click(getRole("button", /^mid/i, setup));
+  fireEvent.click(await findRole("radio", /frontend resume/i, setup));
+  fireEvent.click(getRole("button", /continue to room check/i, setup));
 }
 
 async function completeRoomCheck() {
-  fireEvent.click(screen.getByRole("button", { name: /test microphone/i }));
+  fireEvent.click(getRole("button", /test microphone/i));
   await waitFor(() => expect(screen.getByText(/microphone is available/i)).toBeInTheDocument());
-  fireEvent.click(screen.getByRole("button", { name: /test camera/i }));
+  fireEvent.click(getRole("button", /test camera/i));
   await waitFor(() => expect(screen.getByText(/camera preview is working/i)).toBeInTheDocument());
-  fireEvent.click(screen.getByRole("button", { name: /test speaker/i }));
+  fireEvent.click(getRole("button", /test speaker/i));
   await waitFor(() => expect(screen.getByText(/speaker test completed/i)).toBeInTheDocument());
   fireEvent.click(screen.getByLabelText(/quiet environment confirmed/i));
-  fireEvent.click(screen.getByRole("button", { name: /continue to interview setup/i }));
+  fireEvent.click(getRole("button", /continue to interview setup/i));
 }
 
 describe("LiveSetupPage", () => {
-  it("requires an interview type, experience level and resume before the room check", async () => {
+  // One render walks step 1 -> step 2 -> room check and back: each setup costs seconds of re-renders on a loaded runner.
+  it("requires an interview type, experience level and resume before the room check, then goes back from the room check to step 2 with the role, type and level kept, and from step 2 to step 1", async () => {
     const LiveSetupPage = await importLiveSetupPage();
     render(<LiveSetupPage />);
-    expect(screen.getByRole("heading", { name: /get ready for your next interview/i })).toBeInTheDocument();
+    expect(getRole("heading", /get ready for your next interview/i)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /choose your role/i }));
-    expect(screen.getByRole("heading", { name: "Choose your interview role" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Frontend Developer" }));
+    fireEvent.click(getRole("button", /choose your role/i));
+    expect(getRole("heading", "Choose your interview role")).toBeInTheDocument();
+    fireEvent.click(getRole("button", "Frontend Developer"));
 
-    const setup = screen.getByRole("region", { name: /personalise your mock interview/i });
+    const setup = getRole("region", /personalise your mock interview/i);
     expect(setup).toHaveTextContent("Frontend Developer");
-    const proceed = () => within(setup).getByRole("button", { name: /continue to room check/i });
+    const proceed = () => getRole("button", /continue to room check/i, setup);
     expect(proceed()).toBeDisabled();
 
     fireEvent.click(within(setup).getByText("Technical", { exact: true }));
     expect(proceed()).toBeDisabled();
-    fireEvent.click(within(setup).getByRole("button", { name: /^mid/i }));
+    fireEvent.click(getRole("button", /^mid/i, setup));
     expect(proceed()).toBeDisabled();
-    fireEvent.click(await within(setup).findByRole("radio", { name: /frontend resume/i }));
+    fireEvent.click(await findRole("radio", /frontend resume/i, setup));
     expect(proceed()).toBeEnabled();
 
     fireEvent.click(proceed());
-    expect(screen.getByRole("button", { name: /test microphone/i })).toBeInTheDocument();
+    expect(getRole("button", /test microphone/i)).toBeInTheDocument();
     expect(mocks.push).not.toHaveBeenCalled();
+
+    fireEvent.click(getRole("button", /back to step 2/i));
+    const kept = getRole("region", /personalise your mock interview/i);
+    expect(kept).toHaveTextContent("Frontend Developer");
+    expect(within(kept).getByText("Technical", { exact: true }).closest("button")).toHaveAttribute("aria-pressed", "true");
+    expect(getRole("button", /^mid/i, kept)).toHaveAttribute("aria-pressed", "true");
+    expect(await findRole("button", /continue to room check/i, kept)).toBeEnabled();
+    // "Back to step 1" is only offered on the role list, not inside a chosen role.
+    expect(queryRole("button", /back to step 1/i)).toBeNull();
+
+    fireEvent.click(getRole("button", /back to role selection/i, kept));
+    fireEvent.click(getRole("button", /back to step 1/i));
+    expect(getRole("heading", /get ready for your next interview/i)).toBeInTheDocument();
   }, 60_000);
 
   it("stores the single fixed interviewer identity before starting", async () => {
@@ -90,37 +107,17 @@ describe("LiveSetupPage", () => {
   it("sends Technical + Coding to the backend as the technical+coding session type", async () => {
     const LiveSetupPage = await importLiveSetupPage();
     render(<LiveSetupPage />);
-    fireEvent.click(screen.getByRole("button", { name: /choose your role/i }));
-    fireEvent.click(screen.getByRole("button", { name: "Frontend Developer" }));
-    const setup = screen.getByRole("region", { name: /personalise your mock interview/i });
+    fireEvent.click(getRole("button", /choose your role/i));
+    fireEvent.click(getRole("button", "Frontend Developer"));
+    const setup = getRole("region", /personalise your mock interview/i);
     fireEvent.click(within(setup).getByText("Technical + Coding", { exact: true }));
-    fireEvent.click(within(setup).getByRole("button", { name: /^mid/i }));
-    fireEvent.click(await within(setup).findByRole("radio", { name: /frontend resume/i }));
-    fireEvent.click(within(setup).getByRole("button", { name: /continue to room check/i }));
+    fireEvent.click(getRole("button", /^mid/i, setup));
+    fireEvent.click(await findRole("radio", /frontend resume/i, setup));
+    fireEvent.click(getRole("button", /continue to room check/i, setup));
     await completeRoomCheck();
 
     const stored = vi.mocked(window.sessionStorage.setItem).mock.calls.find(([key]) => key === "live_session_params")?.[1];
     expect(JSON.parse(stored as string)).toMatchObject({ session_type: "technical+coding", session_type_label: "Technical + Coding" });
-  }, 60_000);
-
-  it("goes back from the room check to step 2 with the role, type and level kept, and from step 2 to step 1", async () => {
-    const LiveSetupPage = await importLiveSetupPage();
-    render(<LiveSetupPage />);
-    await completeRoleSetup();
-    expect(screen.getByRole("button", { name: /test microphone/i })).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: /back to step 2/i }));
-    const setup = screen.getByRole("region", { name: /personalise your mock interview/i });
-    expect(setup).toHaveTextContent("Frontend Developer");
-    expect(within(setup).getByText("Technical", { exact: true }).closest("button")).toHaveAttribute("aria-pressed", "true");
-    expect(within(setup).getByRole("button", { name: /^mid/i })).toHaveAttribute("aria-pressed", "true");
-    expect(await within(setup).findByRole("button", { name: /continue to room check/i })).toBeEnabled();
-    // "Back to step 1" is only offered on the role list, not inside a chosen role.
-    expect(screen.queryByRole("button", { name: /back to step 1/i })).not.toBeInTheDocument();
-
-    fireEvent.click(within(setup).getByRole("button", { name: /back to role selection/i }));
-    fireEvent.click(screen.getByRole("button", { name: /back to step 1/i }));
-    expect(screen.getByRole("heading", { name: /get ready for your next interview/i })).toBeInTheDocument();
   }, 60_000);
 
   it("restores a saved setup step only after hydration, so a refresh never causes a hydration mismatch", async () => {
@@ -140,7 +137,7 @@ describe("LiveSetupPage", () => {
     try {
       await act(async () => { root = hydrateRoot(container, <LiveSetupPage />, { onRecoverableError }); });
       expect(onRecoverableError).not.toHaveBeenCalled();
-      expect(within(container).getByRole("button", { name: /test microphone/i })).toBeInTheDocument();
+      expect(getRole("button", /test microphone/i, container)).toBeInTheDocument();
     } finally {
       // Not rendered through Testing Library, so cleanup() would not remove it.
       act(() => root?.unmount());
@@ -153,11 +150,11 @@ describe("LiveSetupPage", () => {
     localStorage.removeItem("current_resume_id");
     const LiveSetupPage = await importLiveSetupPage();
     render(<LiveSetupPage />);
-    fireEvent.click(screen.getByRole("button", { name: /choose your role/i }));
-    fireEvent.click(screen.getByRole("button", { name: "Frontend Developer" }));
-    const setup = screen.getByRole("region", { name: /personalise your mock interview/i });
-    fireEvent.click(within(setup).getByRole("button", { name: /^mid/i }));
-    fireEvent.click(await within(setup).findByRole("radio", { name: /frontend resume/i }));
+    fireEvent.click(getRole("button", /choose your role/i));
+    fireEvent.click(getRole("button", "Frontend Developer"));
+    const setup = getRole("region", /personalise your mock interview/i);
+    fireEvent.click(getRole("button", /^mid/i, setup));
+    fireEvent.click(await findRole("radio", /frontend resume/i, setup));
 
     const saved = vi.mocked(window.sessionStorage.setItem).mock.calls.filter(([key]) => key === "mock_interview_setup_state").at(-1)?.[1];
     expect(JSON.parse(saved as string)).toMatchObject({ phase: "pre-interview", targetRole: "Frontend Developer", experienceLevel: "mid", selectedResumeId: "resume-1" });
@@ -169,11 +166,11 @@ describe("LiveSetupPage", () => {
       : null);
     const LiveSetupPage = await importLiveSetupPage();
     render(<LiveSetupPage />);
-    const setup = await screen.findByRole("region", { name: /personalise your mock interview/i });
+    const setup = await findRole("region", /personalise your mock interview/i);
     expect(setup).toHaveTextContent("Data Analyst");
-    expect(await within(setup).findByRole("radio", { name: /frontend resume/i })).toBeChecked();
+    expect(await findRole("radio", /frontend resume/i, setup)).toBeChecked();
     expect(within(setup).queryByText("Technical + Coding", { exact: true })).not.toBeInTheDocument();
-    expect(within(setup).getByRole("button", { name: /continue to room check/i })).toBeDisabled();
+    expect(getRole("button", /continue to room check/i, setup)).toBeDisabled();
   }, 60_000);
 
   // One render for the three exits: each extra room-check setup costs several seconds on a loaded runner.
@@ -191,7 +188,7 @@ describe("LiveSetupPage", () => {
     const failed = camera();
     vi.mocked(getUserMedia).mockResolvedValueOnce(failed.stream);
     vi.mocked(enumerateDevices).mockRejectedValueOnce(new Error("device list unavailable"));
-    fireEvent.click(screen.getByRole("button", { name: /test camera/i }));
+    fireEvent.click(getRole("button", /test camera/i));
     expect(await screen.findByText("Could not access camera. Please retry.")).toBeInTheDocument();
     expect(failed.stop).toHaveBeenCalled();
 
@@ -200,20 +197,20 @@ describe("LiveSetupPage", () => {
     vi.mocked(getUserMedia).mockResolvedValueOnce(loading.stream);
     let resolveDevices: (devices: MediaDeviceInfo[]) => void = () => {};
     vi.mocked(enumerateDevices).mockImplementationOnce(() => new Promise<MediaDeviceInfo[]>((resolve) => { resolveDevices = resolve; }));
-    fireEvent.click(screen.getByRole("button", { name: /test camera/i }));
+    fireEvent.click(getRole("button", /test camera/i));
     await act(async () => {}); // the stream arrives; the device list is still loading
-    fireEvent.click(screen.getByRole("button", { name: /back to step 2/i }));
+    fireEvent.click(getRole("button", /back to step 2/i));
     expect(loading.stop).toHaveBeenCalled();
     await act(async () => { resolveDevices([]); });
 
     // Back to step 2 before the stream arrives: stopped at once, even if the device list never answers.
-    fireEvent.click(await screen.findByRole("button", { name: /continue to room check/i }));
+    fireEvent.click(await findRole("button", /continue to room check/i));
     const late = camera();
     let resolveCamera: (stream: MediaStream) => void = () => {};
     vi.mocked(getUserMedia).mockImplementationOnce(() => new Promise<MediaStream>((resolve) => { resolveCamera = resolve; }));
     vi.mocked(enumerateDevices).mockImplementation(() => new Promise<MediaDeviceInfo[]>(() => {}));
-    fireEvent.click(screen.getByRole("button", { name: /test camera/i }));
-    fireEvent.click(screen.getByRole("button", { name: /back to step 2/i }));
+    fireEvent.click(getRole("button", /test camera/i));
+    fireEvent.click(getRole("button", /back to step 2/i));
     await act(async () => { resolveCamera(late.stream); });
     expect(late.stop).toHaveBeenCalled();
   }, 60_000);

@@ -1,10 +1,12 @@
 import React from "react";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 // Module mocks, browser stand-ins and the per-test reset shared by the mock-interview page suites.
 import {
   mocks,
   MockWebSocket,
+  getRole,
+  queryRole,
   importLiveSessionPage,
   installMockInterviewPageHarness,
 } from "./mockInterviewPageHarness";
@@ -28,6 +30,15 @@ describe("LiveInterviewSessionPage coding round (technical+coding)", () => {
     },
     instructions: "Write your solution below. You'll have follow-up questions to optimize your approach.",
   };
+  // The editor appears after the 3 s CodingTransition countdown (and loads
+  // lazily). Poll for it with a plain selector: a polled *ByRole / *ByLabelText
+  // query rebuilds its error over the whole room on every miss, which starves
+  // the countdown's timers. Then read it by its label once. Role queries use
+  // the harness's getRole / queryRole (a *ByRole query costs seconds here).
+  const findCodeEditor = async () => {
+    await waitFor(() => { if (!document.querySelector('[aria-label="Code editor"]')) throw new Error("Code editor not shown yet"); }, { timeout: 15_000 });
+    return screen.getByLabelText("Code editor");
+  };
   const sentFrames = (ws: MockWebSocket) => ws.send.mock.calls.map(([raw]) => JSON.parse(raw as string));
 
   async function startCodingRound() {
@@ -42,10 +53,10 @@ describe("LiveInterviewSessionPage coding round (technical+coding)", () => {
     const ws = await startCodingRound();
     const avatarAudio = document.querySelector("audio");
     expect(avatarAudio).not.toBeNull();
-    expect(screen.getByRole("heading", { name: "Two Sum" })).toBeInTheDocument();
+    expect(getRole("heading", "Two Sum")).toBeInTheDocument();
     expect(screen.getByText("30 min time limit")).toBeInTheDocument();
 
-    const editor = await screen.findByLabelText("Code editor", {}, { timeout: 15_000 });
+    const editor = await findCodeEditor();
     expect(editor).toHaveValue("def two_sum(nums, target):\n    pass\n");
     expect(screen.getByText(/add up to target/)).toBeInTheDocument();
     // The avatar's media elements stay mounted (only hidden) so the
@@ -53,10 +64,10 @@ describe("LiveInterviewSessionPage coding round (technical+coding)", () => {
     expect(avatarAudio!.isConnected).toBe(true);
 
     fireEvent.change(editor, { target: { value: "def two_sum(n, t): return [0, 1]" } });
-    fireEvent.click(screen.getByRole("button", { name: /grade code/i }));
+    fireEvent.click(getRole("button", /grade code/i));
     expect(sentFrames(ws)).toContainEqual({ type: "submit_code", code: "def two_sum(n, t): return [0, 1]", language: "python" });
     expect(sentFrames(ws).some((f) => f.type === "coding_answer")).toBe(false);
-    expect(screen.getByRole("button", { name: "Grading…" })).toBeDisabled();
+    expect(getRole("button", "Grading…")).toBeDisabled();
 
     // The technical+coding AI leg stays connected: its voice events must not swap the editor out.
     act(() => { ws.emit({ type: "turn_complete" }); });
@@ -64,36 +75,36 @@ describe("LiveInterviewSessionPage coding round (technical+coding)", () => {
 
     act(() => { ws.emit({ type: "code_graded", score: 82, criteria: {}, summary: "Correct, O(n).", follow_up_count: 1 }); });
     expect(screen.getByText("Score: 82/100")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Submit follow-up 1 of 1" }));
+    fireEvent.click(getRole("button", "Submit follow-up 1 of 1"));
     expect(sentFrames(ws)).toContainEqual({ type: "followup_answer", code: "def two_sum(n, t): return [0, 1]", attempt_number: 1 });
 
     act(() => { ws.emit({ type: "followup_graded", attempt_number: 1, score: 90, summary: "Optimal.", next_followup_available: false }); });
     expect(screen.getByText(/90\/100/)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /submit follow-up/i })).not.toBeInTheDocument();
+    expect(queryRole("button", /submit follow-up/i)).toBeNull();
 
     // Finish waits for the api's interview_complete (the completed screen
     // uploads the proctoring video) instead of leaving like "End early".
-    fireEvent.click(screen.getByRole("button", { name: "Finish interview" }));
+    fireEvent.click(getRole("button", "Finish interview"));
     expect(sentFrames(ws)).toContainEqual({ type: "end_interview" });
     expect(mocks.push).not.toHaveBeenCalledWith("/mock-interview/history");
     act(() => { ws.emit({ type: "interview_complete", report_id: "report-coding", overall_score: 82 }); });
-    fireEvent.click(screen.getByRole("button", { name: /view my report/i }));
+    fireEvent.click(getRole("button", /view my report/i));
     expect(mocks.push).toHaveBeenCalledWith("/mock-interview/report/report-coding");
   }, 45_000);
 
   it("lets the candidate submit again after a grading error frame", async () => {
     const ws = await startCodingRound();
-    await screen.findByLabelText("Code editor", {}, { timeout: 15_000 });
-    fireEvent.click(screen.getByRole("button", { name: /grade code/i }));
-    expect(screen.getByRole("button", { name: "Grading…" })).toBeDisabled();
+    await findCodeEditor();
+    fireEvent.click(getRole("button", /grade code/i));
+    expect(getRole("button", "Grading…")).toBeDisabled();
 
     // An unrelated error (e.g. from the voice leg) does not end the wait.
     act(() => { ws.emit({ type: "error", code: "STT_TIMEOUT", message: "Speech service timed out." }); });
-    expect(screen.getByRole("button", { name: "Grading…" })).toBeDisabled();
+    expect(getRole("button", "Grading…")).toBeDisabled();
 
     act(() => { ws.emit({ type: "error", code: "CODE_GRADING_FAILED", message: "Could not grade your code. Please try again." }); });
     expect(screen.getByText("Could not grade your code. Please try again.")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /grade code/i }));
+    fireEvent.click(getRole("button", /grade code/i));
     expect(sentFrames(ws).filter((f) => f.type === "submit_code")).toHaveLength(2);
 
     // The grade that follows clears the grading error.
@@ -102,7 +113,7 @@ describe("LiveInterviewSessionPage coding round (technical+coding)", () => {
     expect(screen.queryByText("Could not grade your code. Please try again.")).not.toBeInTheDocument();
 
     // But not an unrelated error that replaced it, even one with the same (fallback) text.
-    fireEvent.click(screen.getByRole("button", { name: "Submit follow-up 1 of 1" }));
+    fireEvent.click(getRole("button", "Submit follow-up 1 of 1"));
     act(() => { ws.emit({ type: "error", code: "FOLLOWUP_GRADING_FAILED" }); });
     act(() => { ws.emit({ type: "error", code: "STT_TIMEOUT" }); });
     act(() => { ws.emit({ type: "followup_graded", attempt_number: 1, score: 80, summary: "Better.", next_followup_available: false }); });
@@ -111,32 +122,32 @@ describe("LiveInterviewSessionPage coding round (technical+coding)", () => {
 
   it("lands on the completed screen when the socket closes cleanly after Finish without interview_complete", async () => {
     const ws = await startCodingRound();
-    await screen.findByLabelText("Code editor", {}, { timeout: 15_000 });
+    await findCodeEditor();
     act(() => { ws.emit({ type: "code_graded", score: 60, follow_up_count: 0 }); });
-    fireEvent.click(screen.getByRole("button", { name: "Finish interview" }));
+    fireEvent.click(getRole("button", "Finish interview"));
     expect(sentFrames(ws)).toContainEqual({ type: "end_interview" });
     act(() => { ws.onclose?.({ code: 1000 } as CloseEvent); });
-    expect(screen.getByRole("button", { name: /view my report/i })).toBeInTheDocument();
+    expect(getRole("button", /view my report/i)).toBeInTheDocument();
   }, 45_000);
 
   it("a rejected skip_coding (error frame) ends the wait so the candidate can carry on", async () => {
     const ws = await startCodingRound();
-    await screen.findByLabelText("Code editor", {}, { timeout: 15_000 });
-    fireEvent.click(screen.getByRole("button", { name: /skip coding round/i }));
+    await findCodeEditor();
+    fireEvent.click(getRole("button", /skip coding round/i));
     expect(sentFrames(ws)).toContainEqual({ type: "skip_coding" });
-    expect(screen.getByRole("button", { name: /skip coding round/i })).toBeDisabled();
+    expect(getRole("button", /skip coding round/i)).toBeDisabled();
 
     act(() => { ws.emit({ type: "error", code: "INVALID_ACTION", message: "skip_coding is only valid in technical+coding sessions." }); });
     expect(screen.getByText("skip_coding is only valid in technical+coding sessions.")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /skip coding round/i })).toBeEnabled();
-    expect(screen.getByRole("button", { name: /grade code/i })).toBeEnabled();
+    expect(getRole("button", /skip coding round/i)).toBeEnabled();
+    expect(getRole("button", /grade code/i)).toBeEnabled();
   }, 45_000);
 
   it("keeps the room's media mounted but hidden during coding, also after voice events move the phase", async () => {
     const ws = await startCodingRound();
-    const selfViewButton = screen.getByRole("button", { name: /expand interviewee video/i });
+    const selfViewButton = getRole("button", /expand interviewee video/i);
     const avatarAudio = document.querySelector("audio");
-    await screen.findByLabelText("Code editor", {}, { timeout: 15_000 });
+    await findCodeEditor();
 
     expect(selfViewButton.isConnected).toBe(true);
     expect(avatarAudio!.isConnected).toBe(true);
@@ -159,9 +170,9 @@ describe("LiveInterviewSessionPage coding round (technical+coding)", () => {
 
     const { problem } = codingRoundStart;
     act(() => { ws.emit({ type: "coding_problem", ...problem, constraints: "2 <= n <= 10^4" }); });
-    expect(screen.getByRole("heading", { name: "Two Sum" })).toBeInTheDocument();
+    expect(getRole("heading", "Two Sum")).toBeInTheDocument();
     expect(screen.getByText("30 min time limit")).toBeInTheDocument();
-    const editor = await screen.findByLabelText("Code editor", {}, { timeout: 15_000 });
+    const editor = await findCodeEditor();
     expect(editor).toHaveValue("def two_sum(nums, target):\n    pass\n");
     expect(screen.getByText("2 <= n <= 10^4")).toBeInTheDocument();
   }, 45_000);

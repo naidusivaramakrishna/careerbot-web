@@ -16,7 +16,7 @@
  * through the import* helpers), then call installMockInterviewPageHarness.
  */
 import React from "react";
-import { cleanup } from "@testing-library/react";
+import { cleanup, isInaccessible, waitFor } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, vi } from "vitest";
 import "@testing-library/jest-dom";
 // Fast Testing Library selectors and a 60 s test limit for these heavy renders (see the file).
@@ -300,3 +300,195 @@ export function installMockInterviewPageHarness(warmImports: Array<() => Promise
     vi.unstubAllGlobals();
   });
 }
+
+/**
+ * Cheap stand-ins for getByRole / queryByRole / findByRole on these pages
+ * (#421 "Unit Tests (new failures)": the PR chunk ran past its 438 s limit).
+ * A *ByRole query takes 1.5-5 s on the setup page and the live room under CI
+ * load: jsdom's getComputedStyle (its default stylesheet is matched rule by
+ * rule, for the element and every ancestor, after each DOM change) costs tens
+ * of ms per node, and a failed findByRole poll also lists every role on the
+ * page in its error, which starves the pages' own real timers (the
+ * CodingTransition countdown).
+ *
+ * getRole checks what getByRole checks for these four roles: the role
+ * (explicit, else implicit), the accessible name (exact string or RegExp),
+ * that the element is exposed to assistive tech (isExposed below, as
+ * hidden: false does), and that exactly one element matches (accessibleName
+ * below). Checked against Testing Library on every state these
+ * suites reach (setup info / role list / role setup / room check, live room,
+ * coding transition, coding step): the same elements per role, the same names
+ * and the same isInaccessible answer for every element.
+ */
+type FastRole = "button" | "heading" | "radio" | "region";
+const BUTTON_INPUT_TYPES = new Set(["button", "submit", "reset", "image"]);
+
+// The element's role as Testing Library reads it: the first token of an
+// explicit role attribute, else the implicit role of the tags these pages use.
+// (Matched in JS: jsdom's selector engine takes 100+ ms per complex selector
+// on these pages.)
+function roleOf(el: Element): string | null {
+  const explicit = el.getAttribute("role")?.trim();
+  if (explicit) return explicit.split(/\s+/)[0];
+  switch (el.localName) {
+    case "button":
+      return "button";
+    case "input": {
+      const type = (el.getAttribute("type") ?? "").toLowerCase();
+      return type === "radio" ? "radio" : BUTTON_INPUT_TYPES.has(type) ? "button" : null;
+    }
+    case "h1": case "h2": case "h3": case "h4": case "h5": case "h6":
+      return "heading";
+    case "section":
+      // A <section> is a region only when it has an accessible name.
+      return el.hasAttribute("aria-label") || el.hasAttribute("aria-labelledby") ? "region" : null;
+    default:
+      return null;
+  }
+}
+
+const normalizeName = (text: string) => text.replace(/\s+/g, " ").trim();
+
+// jsdom's default stylesheet hides these with display: none (jsdom
+// lib/jsdom/browser/default-stylesheet.js; it sets no visibility).
+const DEFAULT_SHEET_HIDDEN_TAGS = new Set(["head", "meta", "title", "link", "style", "script", "datalist", "param", "noframes", "template"]);
+
+// display: none as jsdom computes it with no stylesheet in the document: the
+// inline style, else jsdom's default stylesheet (display is not inherited).
+function displayIsNone(el: Element): boolean {
+  const inline = (el as HTMLElement).style?.display;
+  if (inline) return inline === "none";
+  const tag = el.localName;
+  return DEFAULT_SHEET_HIDDEN_TAGS.has(tag)
+    || el.hasAttribute("hidden")
+    || (tag === "input" && el.getAttribute("type") === "hidden")
+    || (tag === "dialog" && !el.hasAttribute("open"))
+    || (tag === "rp" && el.parentElement?.localName === "ruby");
+}
+
+// visibility as jsdom computes it with no stylesheet: the nearest inline value (it is inherited).
+function visibilityIsHidden(el: Element): boolean {
+  for (let node: Element | null = el; node; node = node.parentElement) {
+    const value = (node as HTMLElement).style?.visibility;
+    if (value && value !== "inherit" && value !== "unset") return value === "hidden";
+  }
+  return false;
+}
+
+// Name from content: text, an <img>'s alt, a child's own aria-label; hidden
+// children are skipped (visibility is inherited, so it is carried down the
+// walk instead of re-read from the ancestors). Like Testing Library's name
+// computation in jsdom (no CSS, so no element is display: inline), each child
+// element's text is set off by spaces.
+function contentName(node: Node, parentHidden = node.parentElement ? visibilityIsHidden(node.parentElement) : false): string {
+  if (node.nodeType === Node.TEXT_NODE) return node.textContent ?? "";
+  if (node.nodeType !== Node.ELEMENT_NODE) return "";
+  const el = node as Element;
+  const visibility = (el as HTMLElement).style?.visibility;
+  const hidden = visibility && visibility !== "inherit" && visibility !== "unset" ? visibility === "hidden" : parentHidden;
+  if (hidden || el.getAttribute("aria-hidden") === "true" || displayIsNone(el)) return "";
+  const label = el.getAttribute("aria-label")?.trim();
+  if (label) return label;
+  if (el.localName === "img") return el.getAttribute("alt") ?? "";
+  let text = "";
+  for (let child = el.firstChild; child; child = child.nextSibling) {
+    text += child.nodeType === Node.ELEMENT_NODE ? ` ${contentName(child, hidden)} ` : contentName(child, hidden);
+  }
+  return text;
+}
+
+// Roles of these four that take their name from their content (region does not).
+const NAME_FROM_CONTENT = new Set(["button", "heading", "radio"]);
+
+/**
+ * The accessible name, in the accname order for these roles: aria-labelledby
+ * (each referenced element's aria-label or content), else a non-empty
+ * aria-label, else the native name (an input button's value / default, an
+ * image input's alt, another input's <label> text) or, for button, heading
+ * and radio, the content; else the title attribute.
+ */
+export function accessibleName(el: Element): string {
+  const ids = el.getAttribute("aria-labelledby")?.trim();
+  if (ids) {
+    const refs = ids.split(/\s+/).map((id) => el.ownerDocument.getElementById(id)).filter((ref): ref is HTMLElement => ref !== null);
+    if (refs.length > 0) return normalizeName(refs.map((ref) => ref.getAttribute("aria-label")?.trim() || contentName(ref)).join(" "));
+  }
+  const label = el.getAttribute("aria-label")?.trim();
+  if (label) return normalizeName(label);
+  let native = "";
+  if (el instanceof HTMLInputElement) {
+    const type = (el.getAttribute("type") ?? "").toLowerCase();
+    if (type === "button" || type === "submit" || type === "reset") native = el.getAttribute("value") ?? (type === "submit" ? "Submit" : type === "reset" ? "Reset" : "");
+    else if (type === "image") native = el.getAttribute("alt") ?? el.getAttribute("value") ?? "Submit Query";
+    else native = Array.from(el.labels ?? [], (labelEl) => contentName(labelEl)).join(" ");
+  } else if (NAME_FROM_CONTENT.has(roleOf(el) ?? "")) {
+    native = contentName(el);
+  }
+  return normalizeName(native) || normalizeName(el.getAttribute("title") ?? "");
+}
+
+// Whether a rule (or a rule nested in @media, @keyframes, ...) sets display or visibility.
+function setsDisplayOrVisibility(rules: CSSRuleList): boolean {
+  return Array.from(rules).some((rule) => {
+    const style = (rule as CSSStyleRule).style;
+    if (style && (style.getPropertyValue("display") || style.getPropertyValue("visibility"))) return true;
+    const nested = (rule as CSSGroupingRule).cssRules;
+    return nested ? setsDisplayOrVisibility(nested) : false;
+  });
+}
+
+/**
+ * Testing Library's isInaccessible (what getByRole's hidden: false applies),
+ * without getComputedStyle: visibility: hidden (inherited), or the element or
+ * an ancestor with the hidden property, aria-hidden="true" or display: none.
+ * vitest loads no CSS here, so the computed display / visibility come only
+ * from inline styles and jsdom's default stylesheet, which this reads
+ * directly. If a stylesheet in the document (the live room's <style> holds
+ * only @keyframes) sets display or visibility, it defers to isInaccessible.
+ */
+export function isExposed(el: Element): boolean {
+  if (Array.from(el.ownerDocument.styleSheets).some((sheet) => setsDisplayOrVisibility(sheet.cssRules))) return !isInaccessible(el);
+  if (visibilityIsHidden(el)) return false;
+  for (let node: Element | null = el; node; node = node.parentElement) {
+    if ((node as HTMLElement).hidden === true || node.getAttribute("aria-hidden") === "true" || displayIsNone(node)) return false;
+  }
+  return true;
+}
+
+// The root's descendant elements in document order, walked through the
+// sibling links: indexing a jsdom HTMLCollection / NodeList (Array.from on
+// getElementsByTagName("*")) takes ~1 s for the ~700 nodes of the role list.
+function descendants(root: Element | Document): Element[] {
+  const found: Element[] = [];
+  const stack: Element[] = [];
+  for (let child = root.lastElementChild; child; child = child.previousElementSibling) stack.push(child);
+  while (stack.length > 0) {
+    const el = stack.pop()!;
+    found.push(el);
+    for (let child = el.lastElementChild; child; child = child.previousElementSibling) stack.push(child);
+  }
+  return found;
+}
+
+export function queryRole(role: FastRole, name: string | RegExp, root: Element | Document = document.body): HTMLElement | null {
+  const named = (descendants(root) as HTMLElement[]).filter((el) => {
+    if (roleOf(el) !== role) return false;
+    const text = accessibleName(el);
+    if (typeof name === "string") return text === name;
+    name.lastIndex = 0; // a global / sticky RegExp keeps its position between test() calls
+    return name.test(text);
+  });
+  const exposed = named.filter(isExposed);
+  if (exposed.length > 1) throw new Error(`Found ${exposed.length} accessible ${role}s named ${String(name)}`);
+  return exposed[0] ?? null;
+}
+
+export function getRole(role: FastRole, name: string | RegExp, root?: Element | Document): HTMLElement {
+  const el = queryRole(role, name, root);
+  if (!el) throw new Error(`Unable to find an accessible ${role} named ${String(name)}`);
+  return el;
+}
+
+// Polls getRole with Testing Library's own waitFor (its configured timeout, as findByRole uses).
+export const findRole = (role: FastRole, name: string | RegExp, root?: Element | Document, options?: Parameters<typeof waitFor>[1]) =>
+  waitFor(() => getRole(role, name, root), options);
