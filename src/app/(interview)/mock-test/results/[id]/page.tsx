@@ -991,7 +991,11 @@ export default function MockTestResultsPage() {
                   ['Test ID', parentSessionId || '—'],
                   ['Candidate', candidate.name],
                   ['Email', candidate.email],
-                  ['Test Type', `${testInfo.name} Mock Test`],
+                  // testInfo.name is already "Mock Test" for a custom test (see
+                  // mockTestConstants.ts's FALLBACK_INFO) — appending " Mock Test"
+                  // unconditionally duplicated it there, while a real company name
+                  // like "TCS NQT" still needed the suffix.
+                  ['Test Type', testInfo.name.includes('Mock Test') ? testInfo.name : `${testInfo.name} Mock Test`],
                   ['Generated', new Date().toLocaleString()],
                 ].map(([label, value]) => (
                   <tr key={label}>
