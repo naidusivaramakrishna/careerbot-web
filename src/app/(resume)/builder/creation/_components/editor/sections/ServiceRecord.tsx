@@ -207,30 +207,6 @@ const ServiceRecord: React.FC = () => {
     clearError("service_record", savedEntries.length + index, field as string);
   };
 
-  const addRecord = () => {
-    const validEditingEntries = editingEntries.filter(hasValidData);
-
-    if (validEditingEntries.length === 0) {
-      toast.error("Please fill in at least Service, Batch, or Designation");
-      return;
-    }
-
-    if (editingOriginalIndex !== null && editingOriginalEntry !== null) {
-      const editedEntry = { ...validEditingEntries[0], id: editingOriginalEntry.id };
-      setSavedEntries((prev) => {
-        const updated = [...prev];
-        updated.splice(editingOriginalIndex, 0, editedEntry);
-        return updated;
-      });
-      setEditingOriginalIndex(null);
-      setEditingOriginalEntry(null);
-    } else {
-      setSavedEntries((prev) => [...prev, ...validEditingEntries]);
-    }
-
-    setEditingEntries([]);
-  };
-
   const addNewEntry = () => {
     setEditingOriginalIndex(null);
     setEditingOriginalEntry(null);
@@ -497,59 +473,74 @@ Formatting rules:
 
                     {/* Service Number & Current Designation */}
                     <div className="flex gap-4">
-                      <input
-                        type="text"
-                        placeholder="Service Number (e.g., IAS-2016-00234)"
-                        value={record.serviceNumber}
-                        onChange={(e) => handleChange(editIndex, "serviceNumber", e.target.value)}
-                        className="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:border-blue-500"
-                        maxLength={50}
-                      />
+                      <div className="flex-1 flex flex-col gap-1">
+                        <label className="text-sm font-semibold text-gray-700">Service Number</label>
+                        <input
+                          type="text"
+                          placeholder="e.g., IAS-2016-00234"
+                          value={record.serviceNumber}
+                          onChange={(e) => handleChange(editIndex, "serviceNumber", e.target.value)}
+                          className="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:border-blue-500"
+                          maxLength={50}
+                        />
+                      </div>
 
-                      <input
-                        type="text"
-                        placeholder="Current Designation (e.g., Joint Commissioner)"
-                        value={record.currentDesignation}
-                        onChange={(e) => handleChange(editIndex, "currentDesignation", e.target.value)}
-                        className="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:border-blue-500"
-                        maxLength={100}
-                      />
+                      <div className="flex-1 flex flex-col gap-1">
+                        <label className="text-sm font-semibold text-gray-700">Current Designation</label>
+                        <input
+                          type="text"
+                          placeholder="e.g., Joint Commissioner"
+                          value={record.currentDesignation}
+                          onChange={(e) => handleChange(editIndex, "currentDesignation", e.target.value)}
+                          className="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:border-blue-500"
+                          maxLength={100}
+                        />
+                      </div>
                     </div>
 
                     {/* Current Posting & Total Service Duration */}
                     <div className="flex gap-4">
-                      <input
-                        type="text"
-                        placeholder="Current Posting (e.g., Mumbai District Administration)"
-                        value={record.currentPosting}
-                        onChange={(e) => handleChange(editIndex, "currentPosting", e.target.value)}
-                        className="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:border-blue-500"
-                        maxLength={100}
-                      />
+                      <div className="flex-1 flex flex-col gap-1">
+                        <label className="text-sm font-semibold text-gray-700">Current Posting</label>
+                        <input
+                          type="text"
+                          placeholder="e.g., Mumbai District Administration"
+                          value={record.currentPosting}
+                          onChange={(e) => handleChange(editIndex, "currentPosting", e.target.value)}
+                          className="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:border-blue-500"
+                          maxLength={100}
+                        />
+                      </div>
 
-                      <input
-                        type="text"
-                        placeholder="Total Service Duration (e.g., 8 years)"
-                        value={record.totalServiceDuration}
-                        onChange={(e) => handleChange(editIndex, "totalServiceDuration", e.target.value)}
-                        className="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:border-blue-500"
-                        maxLength={50}
-                      />
+                      <div className="flex-1 flex flex-col gap-1">
+                        <label className="text-sm font-semibold text-gray-700">Total Service Duration</label>
+                        <input
+                          type="text"
+                          placeholder="e.g., 8 years"
+                          value={record.totalServiceDuration}
+                          onChange={(e) => handleChange(editIndex, "totalServiceDuration", e.target.value)}
+                          className="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:border-blue-500"
+                          maxLength={50}
+                        />
+                      </div>
                     </div>
 
                     {/* Status */}
                     <div className="flex gap-4">
-                      <select
-                        value={record.status}
-                        onChange={(e) => handleChange(editIndex, "status", e.target.value)}
-                        className="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:border-blue-500"
-                      >
-                        <option value="">Select Status</option>
+                      <div className="flex-1 flex flex-col gap-1">
+                        <label className="text-sm font-semibold text-gray-700">Status</label>
+                        <select
+                          value={record.status}
+                          onChange={(e) => handleChange(editIndex, "status", e.target.value)}
+                          className="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:border-blue-500"
+                        >
+                          <option value="">Select Status</option>
                         <option value="Active">Active</option>
                         <option value="Retired">Retired</option>
                         <option value="On Leave">On Leave</option>
                         <option value="Deputation">Deputation</option>
-                      </select>
+                        </select>
+                      </div>
                     </div>
 
                     {/* Career Progression */}
@@ -591,15 +582,6 @@ Formatting rules:
                 );
               })}
 
-              <div className="pt-2">
-                <button
-                  type="button"
-                  onClick={addRecord}
-                  className="flex w-fit px-2 py-2 items-center justify-center text-xs font-semibold bg-[#2557a7] text-white rounded-lg hover:bg-[#1f4e98]"
-                >
-                  + Save Record
-                </button>
-              </div>
             </div>
           </div>
 

@@ -38,6 +38,7 @@ import Internships from "../editor/sections/Internships";
 import Awards from "../editor/sections/Awards";
 
 import { initialSections } from "../../_utils/sectionsConfig";
+import { LEVEL_ONLY_SECTIONS, TEMPLATE_ONLY_SECTIONS, isFresherSelected } from "../../_utils/sectionLevelRules";
 import { isSectionKnownEmpty, sectionsForOrderList } from "../../_utils/sectionPayloadKeys";
 import Publications from "../editor/sections/Publications";
 import Patents from "../editor/sections/Patents";
@@ -131,6 +132,9 @@ interface ResumeSideProps {
   builderLayout?: boolean;
 }
 
+const dropLevelOnlySectionsUnlessFresher = <T extends { name: string }>(list: T[]): T[] =>
+  isFresherSelected() ? list : list.filter((s) => !LEVEL_ONLY_SECTIONS.has(s.name));
+
 // All standard (non-custom) section names — used to avoid re-adding custom sections to extraSections on delete
 const standardSectionNames = new Set([
   "Personal Info", "Professional Summary", "Education", "Skills",
@@ -177,9 +181,9 @@ const ResumeSide: React.FC<ResumeSideProps> = ({
     { name: "References", ai: false },
   ];
 
-  const [sections, setSections] = useState(() => {
+  const initialMainSections = () => {
     if (!sectionOrder || sectionOrder.length === 0) {
-      return initialSections;
+      return initialSections.filter(s => !TEMPLATE_ONLY_SECTIONS.has(s.name));
     }
 
     const userEmail = typeof window !== 'undefined' ? localStorage.getItem('userEmail') : null;
@@ -215,9 +219,14 @@ const ResumeSide: React.FC<ResumeSideProps> = ({
     const orderedNames = new Set(reordered.map(s => s.name));
     // Core sections always show even if the backend's order omitted one — only
     // initialSections gets this fallback; extras only appear when sectionOrder names them.
-    const remaining = initialSections.filter(s => !orderedNames.has(s.name));
+    // Internships belong to freshers only: for other levels they stay in "Add New
+    // Sections" (extraSections) and are not appended to the main list.
+    // Template-only sections are appended only when the template's own order names them.
+    const remaining = initialSections.filter(s =>
+      !orderedNames.has(s.name) && !LEVEL_ONLY_SECTIONS.has(s.name) && !TEMPLATE_ONLY_SECTIONS.has(s.name));
     return [...reordered, ...remaining];
-  });
+  };
+  const [sections, setSections] = useState(() => dropLevelOnlySectionsUnlessFresher(initialMainSections()));
 
   const [extraSections, setExtraSections] = useState(() => {
     if (!sectionOrder || sectionOrder.length === 0) {
@@ -228,7 +237,8 @@ const ResumeSide: React.FC<ResumeSideProps> = ({
     const sectionOrderKey = userEmail ? `sectionOrder_${userEmail}` : 'sectionOrder';
     const hasSavedOrder = typeof window !== 'undefined' && !!localStorage.getItem(sectionOrderKey);
 
-    const mainNames = new Set(sectionOrder);
+    // A level-only section that is not allowed here is not in the main list, so it is offered under Add New Sections.
+    const mainNames = new Set(dropLevelOnlySectionsUnlessFresher(sectionOrder.map((name) => ({ name }))).map((s) => s.name));
 
     if (hasSavedOrder) {
       // localStorage sectionOrder = exact main list. Show everything NOT in it.
@@ -249,6 +259,11 @@ const ResumeSide: React.FC<ResumeSideProps> = ({
     ];
     return allKnown.filter(s => !mainNames.has(s.name));
   });
+
+  // Template-only sections are never offered under "Add New Sections"; the template decides them.
+  // Level-only sections (Internships) are offered only to freshers.
+  const visibleExtraSections = extraSections.filter((s) =>
+    !TEMPLATE_ONLY_SECTIONS.has(s.name) && (isFresherSelected() || !LEVEL_ONLY_SECTIONS.has(s.name)));
 
   const [formData, setFormData] = useState<Record<string, string>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -422,13 +437,13 @@ const ResumeSide: React.FC<ResumeSideProps> = ({
       // seen it yet: a populated extra section (Achievements, Awards, ...) restored after load used
       // to be dropped, leaving it in the preview but missing from the Editor and Section Order lists.
       // Empty sections that are not already listed (and not added by the user) stay out.
-      const newSections = sectionOrder
+      const newSections = dropLevelOnlySectionsUnlessFresher(sectionOrder
         .map(name => sectionMap.get(name) || prevMap.get(name) || customByName.get(name))
         .filter((s): s is { name: string; ai: boolean } => !!s && (
           initialNames.has(s.name) ||
           prevMap.has(s.name) ||
           ((sectionMap.has(s.name) || customByName.has(s.name)) && !isSectionKnownEmpty(resumeData as never, s.name))
-        ));
+        )));
 
       const prevNames = prev.map(s => s.name).join(',');
       const newNames = newSections.map(s => s.name).join(',');
@@ -743,7 +758,7 @@ const ResumeSide: React.FC<ResumeSideProps> = ({
                 inline
                 overlayHost={overlayHost}
                 sections={sections}
-                extraSections={extraSections}
+                extraSections={visibleExtraSections}
                 activeSection={activeSection}
                 formData={formData}
                 errors={errors}
@@ -802,7 +817,7 @@ const ResumeSide: React.FC<ResumeSideProps> = ({
           <div className={activeTab === "Editor" ? "flex flex-col flex-1" : "h-0 overflow-hidden"}>
             <EditorTab
               sections={sections}
-              extraSections={extraSections}
+              extraSections={visibleExtraSections}
               activeSection={activeSection}
               formData={formData}
               errors={errors}

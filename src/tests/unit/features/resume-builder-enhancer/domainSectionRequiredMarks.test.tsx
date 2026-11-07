@@ -9,7 +9,7 @@ import { act, render } from "@testing-library/react";
 
 const validateRequired = vi.fn((..._args: unknown[]) => true);
 vi.mock("@/app/(resume)/builder/creation/_hooks/useValidation", () => ({
-  useValidation: () => ({ validateRequired, clearError: vi.fn() }),
+  useValidation: () => ({ errors: {}, validateRequired, clearError: vi.fn() }),
 }));
 vi.mock("@/app/(resume)/builder/creation/_context/ResumeContext", () => ({
   useResume: () => ({ resumeData: {}, setResumeData: vi.fn() }),

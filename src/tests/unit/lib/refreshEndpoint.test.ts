@@ -86,6 +86,130 @@ describe("401 interceptor refresh endpoint", () => {
   });
 });
 
+describe("a transient refresh failure is retried once", () => {
+  /** `/users/me` 401s once; the first refresh fails with `firstRefreshFailure`, later ones succeed. */
+  function useTransientRefreshFailure(firstRefreshFailure: { status?: number }) {
+    let refreshes = 0;
+    let failed = false;
+    const adapter: AxiosAdapter = async (config: InternalAxiosRequestConfig) => {
+      const path = config.url?.split("?")[0];
+      calls.push({ method: config.method, url: path, baseURL: config.baseURL });
+      if (path === "/users/me" && !failed) {
+        failed = true;
+        throw Object.assign(new Error("HTTP 401"), { config, response: { status: 401, data: {}, config }, isAxiosError: true });
+      }
+      if (config.url?.includes("/auth/refresh")) {
+        refreshes += 1;
+        if (refreshes === 1 && firstRefreshFailure.status !== undefined) {
+          throw Object.assign(new Error(`HTTP ${firstRefreshFailure.status}`), {
+            config,
+            response: { status: firstRefreshFailure.status, data: {}, config },
+            isAxiosError: true,
+          });
+        }
+        if (refreshes === 1) {
+          throw Object.assign(new Error("Network Error"), { config, isAxiosError: true });
+        }
+      }
+      return { data: { ok: true }, status: 200, statusText: "", headers: {}, config };
+    };
+    httpClient.defaults.adapter = adapter;
+  }
+
+  it("retries after a 503 from the refresh call and then replays the request", async () => {
+    useTransientRefreshFailure({ status: 503 });
+
+    const res = await httpClient.get("/users/me");
+
+    expect(res.status).toBe(200);
+    expect(calls.filter((c) => c.url?.includes("/auth/refresh"))).toHaveLength(2);
+    expect(calls.filter((c) => c.url === "/users/me")).toHaveLength(2);
+  }, 10000);
+
+  it("retries after a network error on the refresh call and then replays the request", async () => {
+    useTransientRefreshFailure({});
+
+    const res = await httpClient.get("/users/me");
+
+    expect(res.status).toBe(200);
+    expect(calls.filter((c) => c.url?.includes("/auth/refresh"))).toHaveLength(2);
+    expect(calls.filter((c) => c.url === "/users/me")).toHaveLength(2);
+  }, 10000);
+});
+
+describe("a refresh that keeps failing ends in a logout", () => {
+  const realLocation = window.location;
+  let hrefs: string[];
+
+  beforeEach(() => {
+    hrefs = [];
+    Object.defineProperty(window, "location", {
+      configurable: true,
+      writable: true,
+      value: {
+        pathname: "/dashboard",
+        search: "",
+        hash: "",
+        set href(value: string) {
+          hrefs.push(value);
+        },
+      },
+    });
+    // Last refreshed an hour ago: the session is not fresh, so a failure clears it.
+    localStorage.setItem("token_last_refreshed_at", String(Date.now() - 60 * 60 * 1000));
+  });
+
+  afterEach(() => {
+    Object.defineProperty(window, "location", { configurable: true, writable: true, value: realLocation });
+    localStorage.clear();
+    sessionStorage.clear();
+  });
+
+  /** `/users/me` 401s once; the first `failures` refreshes fail with `status` (undefined = network error). */
+  function useRefreshFailures(status: number | undefined, failures: number) {
+    let refreshes = 0;
+    let failed = false;
+    const adapter: AxiosAdapter = async (config: InternalAxiosRequestConfig) => {
+      const path = config.url?.split("?")[0];
+      calls.push({ method: config.method, url: path, baseURL: config.baseURL });
+      if (path === "/users/me" && !failed) {
+        failed = true;
+        throw Object.assign(new Error("HTTP 401"), { config, response: { status: 401, data: {}, config }, isAxiosError: true });
+      }
+      if (config.url?.includes("/auth/refresh")) {
+        refreshes += 1;
+        if (refreshes <= failures) {
+          throw status === undefined
+            ? Object.assign(new Error("Network Error"), { config, isAxiosError: true })
+            : Object.assign(new Error(`HTTP ${status}`), { config, response: { status, data: {}, config }, isAxiosError: true });
+        }
+      }
+      return { data: { ok: true }, status: 200, statusText: "", headers: {}, config };
+    };
+    httpClient.defaults.adapter = adapter;
+  }
+
+  it("gives up after two transient refresh failures, clears the session and redirects to login", async () => {
+    useRefreshFailures(503, 2);
+
+    await expect(httpClient.get("/users/me")).rejects.toBeTruthy();
+
+    expect(calls.filter((c) => c.url?.includes("/auth/refresh"))).toHaveLength(2);
+    expect(localStorage.getItem("token_last_refreshed_at")).toBeNull();
+    expect(hrefs.some((href) => href.includes("showLogin=true"))).toBe(true);
+  }, 10000);
+
+  it("does not retry a 403 from the refresh call, and clears the session", async () => {
+    useRefreshFailures(403, Infinity);
+
+    await expect(httpClient.get("/users/me")).rejects.toBeTruthy();
+
+    expect(calls.filter((c) => c.url?.includes("/auth/refresh"))).toHaveLength(1);
+    expect(localStorage.getItem("token_last_refreshed_at")).toBeNull();
+    expect(hrefs.some((href) => href.includes("showLogin=true"))).toBe(true);
+  });
+});
+
 describe("sign-in link after a failed refresh", () => {
   const realLocation = window.location;
 

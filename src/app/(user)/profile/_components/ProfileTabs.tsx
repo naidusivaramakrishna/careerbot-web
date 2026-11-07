@@ -12,7 +12,8 @@ import SkillsSection from "./SkillsSection";
 import EmploymentInfoSection from "./employmentInfo/EmploymentInfoSection";
 import ResumeSection from "./ResumeSection";
 import ProjectsSection from "./projects/ProjectsSection";
-import { FaAward, FaBriefcase, FaFolderOpen, FaStar, FaUniversity, FaUserCircle, FaUserGraduate } from "react-icons/fa";
+import ProfilePreview from "./ProfilePreview";
+import { FaAward, FaBriefcase, FaEye, FaFolderOpen, FaStar, FaUniversity, FaUserCircle, FaUserGraduate } from "react-icons/fa";
 import { FiFileText } from "react-icons/fi";
 import { FileUp } from "lucide-react";
 import { useStudentRecord } from "@/hooks/useStudentRecord";
@@ -139,6 +140,12 @@ export default function ProfileTabs({
       text: "Resume",
       icon: <FileUp size={14} />,
       content: <ResumeSection setTempProfile={setTempProfile} />,
+    },
+    {
+      label: "Preview",
+      text: "Preview",
+      icon: <FaEye />,
+      content: <ProfilePreview profile={tempProfile} />,
     },
   ], [collegeTab, tempProfile, setTempProfile, setProfile, personalInfoRef]);
 

@@ -10,6 +10,7 @@ import {
 } from './correlationId';
 import { getTenantId, clearTenantId } from '@/modules/foundation/session';
 import { sanitizeAuthRedirect } from '@/modules/foundation/session';
+import { logger } from '@/modules/foundation/logger';
 import { collegeFeatureFromError, notifyCollegeFeatureRefused } from '@/modules/foundation/api-refusal';
 import { coordinatedUserRefreshPost } from '@/modules/foundation/session';
 
@@ -40,7 +41,7 @@ declare module 'axios' {
 }
 
 if (process.env.NODE_ENV === 'production' && !process.env.NEXT_PUBLIC_BASE_URL) {
-  console.warn('[careerbot] NEXT_PUBLIC_BASE_URL is not set — falling back to proxy. Set this in production.');
+  logger.warn('[careerbot] NEXT_PUBLIC_BASE_URL is not set — falling back to proxy. Set this in production.');
 }
 const BASE_URL =
   process.env.NEXT_PUBLIC_BASE_URL || '/api/v1';
@@ -128,6 +129,25 @@ const isDefinitiveAuthRejection = (err: unknown): boolean => {
   const detail = response?.data?.detail;
   if (typeof detail !== 'string') return false;
   return /revoked|already used|suspended|rotation failed|sign in again/i.test(detail);
+};
+
+/**
+ * Records why the session is being cleared: the refresh failure's status and
+ * backend detail, and how long ago the last successful refresh was. This is
+ * what tells a "logged out after a while" report apart from a real expiry.
+ */
+const logSessionClear = (reason: string, err: unknown) => {
+  if (typeof window === 'undefined') return;
+  const response = (err as { response?: { status?: number; data?: { detail?: unknown } } })?.response;
+  const lastRefreshed = parseInt(localStorage.getItem(LAST_REFRESH_KEY) || '0', 10);
+  logger.warn('[http] Clearing session', {
+    reason,
+    status: response?.status,
+    detail: response?.data?.detail,
+    minutesSinceLastRefresh: lastRefreshed ? Math.round((Date.now() - lastRefreshed) / 60000) : null,
+    visibility: document.visibilityState,
+    at: new Date().toISOString(),
+  });
 };
 
 const clearAllTokens = () => {
@@ -389,7 +409,7 @@ client.interceptors.response.use(
     if (isAiServiceError) {
       originalRequest._aiRetryCount = (originalRequest._aiRetryCount ?? 0) + 1;
       const delaySec = originalRequest._aiRetryCount * 2; // 2s, 4s, 6s
-      console.warn(
+      logger.warn(
         `[http] AI_SERVICE_UNAVAILABLE — retry ${originalRequest._aiRetryCount}/${AI_MAX_RETRIES} in ${delaySec}s`,
         { url: originalRequest.url, status: error.response?.status }
       );
@@ -438,6 +458,8 @@ client.interceptors.response.use(
       }
       const signingOutTimestamp = sessionStorage.getItem('__signing_out');
       const isSigningOut = signingOutTimestamp && Date.now() - parseInt(signingOutTimestamp, 10) < 5000;
+      logSessionClear('refresh endpoint rejected the session', error);
+      (error as { sessionCleared?: boolean }).sessionCleared = true;
       clearAllTokens();
       if (isAdmin) {
         window.location.href = '/admin/login';
@@ -467,6 +489,8 @@ client.interceptors.response.use(
       isRefreshingUser = true;
     }
 
+    // Set when the first refresh failed transiently and a second refresh was sent.
+    let retried = false;
     try {
       // Refresh through the Next proxy routes. They strip the tokens from the
       // response body and pass every Set-Cookie through sanitiseCookie, so the
@@ -495,7 +519,25 @@ client.interceptors.response.use(
       // otherwise fire a second, competing POST against the backend's
       // single-use refresh_token. Admin refresh is a separate endpoint/
       // flow, not part of that shared coordinator.
-      await (isAdmin ? postRefresh() : coordinatedUserRefreshPost(postRefresh));
+      const runRefresh = () => (isAdmin ? postRefresh() : coordinatedUserRefreshPost(postRefresh));
+      try {
+        await runRefresh();
+      } catch (firstRefreshError) {
+        // One retry after 2s, only for a transient failure: no response (network error) or a 5xx.
+        // A 401/403 is final: the refresh path above already clears the session and redirects,
+        // so retrying would send a second refresh while the redirect is in flight.
+        const firstStatus = (firstRefreshError as { response?: { status?: number } })?.response?.status;
+        const isTransient = firstStatus === undefined || firstStatus >= 500;
+        if (isAdmin || skipLoginRedirect || !isTransient) {
+          throw firstRefreshError;
+        }
+        logger.warn('[http] Token refresh failed transiently, retrying once in 2s', {
+          status: firstStatus,
+        });
+        retried = true;
+        await new Promise((resolve) => setTimeout(resolve, 2000));
+        await runRefresh();
+      }
       window.dispatchEvent(
         new Event(isAdmin ? 'adminTokenUpdated' : 'tokenUpdated')
       );
@@ -506,6 +548,12 @@ client.interceptors.response.use(
       // ✅ Retry original request with new httpOnly cookie
       return client(originalRequest);
     } catch (refreshError: unknown) {
+      // The refresh-endpoint branch above already cleared the session and started the redirect
+      // for this error; don't log or clear it a second time.
+      if ((refreshError as { sessionCleared?: boolean })?.sessionCleared) {
+        processQueue(refreshError, null, isAdmin);
+        return Promise.reject(refreshError);
+      }
       const refreshStatus =
         (refreshError as { response?: { status?: number } })?.response?.status;
       const refreshBody =
@@ -528,6 +576,7 @@ client.interceptors.response.use(
       processQueue(refreshError, null, isAdmin);
       const signingOutTimestamp = sessionStorage.getItem('__signing_out');
       const isSigningOut = signingOutTimestamp && Date.now() - parseInt(signingOutTimestamp, 10) < 5000;
+      logSessionClear(retried ? 'token refresh failed after retry' : 'token refresh rejected', refreshError);
       clearAllTokens();
       if (isAdmin) {
         window.location.href = '/admin/login';

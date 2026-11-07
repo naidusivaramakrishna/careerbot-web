@@ -33,7 +33,7 @@ const SeaServiceRecord: React.FC = () => {
   const { resumeData, setResumeData } = useResume();
   const searchParams = useSearchParams();
   const isEnhancedResume = searchParams.get("source") === "enhanced";
-  const { validateRequired, clearError } = useValidation();
+  const { errors, validateRequired, clearError } = useValidation();
 
   const showTips = true;
   const [deletingIndex, setDeletingIndex] = useState<number | null>(null);
@@ -253,8 +253,12 @@ const SeaServiceRecord: React.FC = () => {
                       placeholder="e.g., Captain, Chief Officer"
                       value={record.currentRank}
                       onChange={(e) => handleChange(editIndex, 'currentRank', e.target.value)}
-                      className="w-full px-3 py-3.5 text-sm rounded-md text-black hover:bg-gray-100 bg-[#faf9f8] border-2 border-transparent focus:border-[#2557a7] focus:outline-none"
+                      onBlur={() => validateRequired("sea_service_record", (savedEntries.length + editIndex), { currentRank: record.currentRank })}
+                      className={`w-full px-3 py-3.5 text-sm rounded-md text-black hover:bg-gray-100 bg-[#faf9f8] border-2 ${errors[`sea_service_record-${(savedEntries.length + editIndex)}-currentRank`] ? "border-red-500 focus:border-red-500" : "border-transparent focus:border-[#2557a7]"} focus:outline-none`}
                     />
+                    {errors[`sea_service_record-${(savedEntries.length + editIndex)}-currentRank`] && (
+                      <span className="text-xs text-red-500">{errors[`sea_service_record-${(savedEntries.length + editIndex)}-currentRank`]}</span>
+                    )}
                   </div>
                   <div className="flex-1 flex flex-col gap-1">
                     <label className="text-sm font-semibold text-[#3b3b3b]">Current Status</label>
@@ -299,10 +303,14 @@ const SeaServiceRecord: React.FC = () => {
                     placeholder="e.g., Officer Cadet → 3rd Officer → 2nd Officer → Chief Officer → Captain"
                     value={record.rankProgression}
                     onChange={(e) => handleChange(editIndex, 'rankProgression', e.target.value)}
+                    onBlur={() => validateRequired("sea_service_record", (savedEntries.length + editIndex), { rankProgression: record.rankProgression })}
                     rows={3}
                     maxLength={500}
-                    className="w-full px-3 py-3.5 text-sm rounded-md text-black hover:bg-gray-100 bg-[#faf9f8] border-2 border-transparent focus:border-[#2557a7] focus:outline-none"
+                    className={`w-full px-3 py-3.5 text-sm rounded-md text-black hover:bg-gray-100 bg-[#faf9f8] border-2 ${errors[`sea_service_record-${(savedEntries.length + editIndex)}-rankProgression`] ? "border-red-500 focus:border-red-500" : "border-transparent focus:border-[#2557a7]"} focus:outline-none`}
                   />
+                  {errors[`sea_service_record-${(savedEntries.length + editIndex)}-rankProgression`] && (
+                    <span className="text-xs text-red-500">{errors[`sea_service_record-${(savedEntries.length + editIndex)}-rankProgression`]}</span>
+                  )}
                 </div>
 
                 {/* Verification Date */}

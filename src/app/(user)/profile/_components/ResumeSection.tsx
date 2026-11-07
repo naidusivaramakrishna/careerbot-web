@@ -242,7 +242,7 @@ const ResumeSection = ({ setTempProfile }: ResumeSectionProps) => {
                 <div>
                     <p className="text-xs font-semibold text-gray-700 mb-1.5">Why upload your resume?</p>
                     <ul className="text-xs text-gray-500 space-y-1">
-                        <li className="flex items-start gap-1.5"><span className="text-[#2257a7] mt-0.5">•</span>Employers can quickly review your qualifications</li>
+                        <li className="flex items-start gap-1.5"><span className="text-[#2257a7] mt-0.5">•</span>Jobs: Match Analysis on a job card (premium) reads this file to compare it with the job</li>
                         <li className="flex items-start gap-1.5"><span className="text-[#2257a7] mt-0.5">•</span>Update or replace your resume anytime</li>
                         <li className="flex items-start gap-1.5"><span className="text-[#2257a7] mt-0.5">•</span>Supports PDF, DOCX, and DOC formats</li>
                     </ul>

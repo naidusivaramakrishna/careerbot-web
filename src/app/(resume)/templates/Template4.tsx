@@ -90,7 +90,7 @@ const Template4: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
       return "CERTIFICATIONS AND CLEARANCES";
     }
     if (section === "Achievements") {
-      return "KEY MATTERS / REPRESENTATIVE CASES";
+      return "ACHIEVEMENTS";
     }
     return section;
   };
@@ -646,7 +646,7 @@ const Template4: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
       case "Projects":
         return projects.length > 0 ? (
           <div style={{ marginBottom: "16px" }}>
-            {renderSectionHeading("KEY PROJECTS")}
+            {renderSectionHeading("PROJECTS")}
             <div style={sectionBorderStyle("12px")} />
             {projects.map((proj, idx) => (
               <div key={idx} style={{ marginBottom: "4px" }}>

@@ -145,7 +145,7 @@ describe('MainSection — welcome screen (new user)', () => {
     // profileDataOverride stays empty → hasProfileData is false
     render(<MainSection />);
     await waitFor(() => {
-      expect(screen.getByText(/Welcome to CareerBot/i)).toBeInTheDocument();
+      expect(screen.getByText(/Welcome,/i)).toBeInTheDocument();
     });
   });
 
