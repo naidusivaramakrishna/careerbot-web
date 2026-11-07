@@ -187,6 +187,11 @@ export interface ReportResponse {
   // Live realtime backend fields.
   weighted_score?: number;
   score_source?: string;
+  score_components?: { technical_score: number | null; coding_score: number | null };
+  score_weights?: { technical: number; coding: number };
+  score_weight_status?: 'full' | 'coding_unavailable_renormalized' | 'technical_unavailable_renormalized' | 'not_scored';
+  technical_status?: 'completed' | 'unavailable';
+  coding_status?: 'completed' | 'skipped' | 'unavailable';
   provider?: string;
   not_scored?: boolean;
   performance_level?: string;
@@ -356,6 +361,7 @@ export type WsClientMessage =
   | { type: 'skip_question' }
   | { type: 'ping' }
   | { type: 'submit_code'; code: string; language: string }
+  | { type: 'skip_coding' }
   | { type: 'followup_answer'; code: string; attempt_number: number };
 
 export type WsServerMessage =
@@ -388,7 +394,7 @@ export type WsServerMessage =
   | { type: 'turn_timeout' }
   | { type: 'answer_scored'; question_id: string; evaluation: AnswerEvaluation }
   | { type: 'session_closing' }
-  | { type: 'interview_complete'; report_id: string; overall_score: number }
+  | { type: 'interview_complete'; report_id: string; overall_score: number | null; score_components?: { technical_score: number | null; coding_score: number | null }; score_weights?: { technical: number; coding: number }; score_source?: string; score_weight_status?: 'full' | 'coding_unavailable_renormalized' | 'technical_unavailable_renormalized' | 'not_scored'; technical_status?: 'completed' | 'unavailable'; coding_status?: 'completed' | 'skipped' | 'unavailable' }
   // live-interview-reconnect-and-simli-avatar.txt: reconnect is removed —
   // this is informational only now. interview_complete always follows
   // within the same message burst, then the socket closes for good.
@@ -398,6 +404,8 @@ export type WsServerMessage =
   | { type: 'pong' }
   // time_limit_s is not sent today; read it if a later backend adds it.
   | { type: 'coding_round_start'; problem: LiveCodingProblem; instructions?: string; time_limit_s?: number }
+  | { type: 'coding_problem'; slug: string; title: string; difficulty: string; statement: string; examples: { input: string; output: string; explanation?: string | null }[]; constraints: string | string[]; starter_code: Partial<Record<'python' | 'java' | 'cpp' | 'c', string>> }
+  | { type: 'coding_started'; session_id?: string }
   | { type: 'code_graded'; score: number; criteria?: Record<string, unknown>; summary?: string; follow_up_count: number }
   | { type: 'followup_graded'; attempt_number: number; score: number; summary?: string; next_followup_available: boolean };
 

@@ -51,9 +51,13 @@ function ScoreBadge({ score, loading, failed }: { score: number; loading?: boole
       : "bg-gray-200 text-gray-700";
   return (
     <span className={`text-xs font-bold px-2.5 py-1 rounded-full ${cls}`}>
-      {score}/100
+      {formatScore(score)}/100
     </span>
   );
+}
+
+function formatScore(score: number): string {
+  return Number.isInteger(score) ? String(score) : score.toFixed(1).replace(/\.0$/, "");
 }
 
 // ─── Custom tooltip for chart ─────────────────────────────────────────────────
@@ -74,7 +78,7 @@ function CustomTooltip({
       style={{ boxShadow: "0 4px 16px rgba(0,0,0,0.08)" }}
     >
       <p className="text-gray-500 mb-0.5">{label}</p>
-      <p className="font-bold text-[#2557a7]">{payload[0].value} / 100</p>
+      <p className="font-bold text-[#2557a7]">{formatScore(payload[0].value)} / 100</p>
     </div>
   );
 }
@@ -96,7 +100,7 @@ function getInterviewLabel(type: string): string {
 // are fetched in small batches, and each result is remembered on this device
 // (a finished report never changes) so later visits are instant.
 
-const REPORT_CACHE_KEY = "mock_interview_report_summaries_v1";
+const REPORT_CACHE_KEY = "mock_interview_report_summaries_v2";
 const REPORT_BATCH_SIZE = 8;
 const REPORT_BATCH_GAP_MS = 60_000;
 
@@ -124,9 +128,12 @@ function cacheReportSummary(sessionId: string, summary: ReportSummary) {
 }
 
 function summarizeReport(r: ReportResponse): ReportSummary {
+  // The api can send overall_score: null for a session it could not score.
+  const score = normalizeOverallScore(r);
   return {
     // Same scale rules as the report page, so a session shows one score everywhere.
-    score: Math.round(normalizeOverallScore(r)),
+    // Not a finite number -> 0, as before decimals were kept (Math.round(null) was 0).
+    score: Number.isFinite(score) ? score : 0,
     duration_min: typeof r.duration_seconds === "number"
       ? Math.round(r.duration_seconds / 60)
       : typeof r.duration_min === "number" ? r.duration_min : null,
@@ -269,7 +276,7 @@ export default function HistoryPage() {
   const failedCount = completedSessions.filter((s) => s.score_failed).length;
   const totalSessions = userProgress?.live_sessions ?? mockSessions.length;
   const avgScore = liveSessions.length > 0
-    ? Math.round(liveSessions.reduce((s, r) => s + r.overall_score, 0) / liveSessions.length)
+    ? liveSessions.reduce((s, r) => s + r.overall_score, 0) / liveSessions.length
     : 0;
   const bestScore = liveSessions.length > 0
     ? Math.max(...liveSessions.map((s) => s.overall_score))
@@ -292,9 +299,9 @@ export default function HistoryPage() {
       <section className="mi-stat-grid" aria-label="Interview statistics">
         {[
           { label: "Total Sessions", value: totalSessions.toString(), sub: completedCount + " completed", Icon: Mic },
-          { label: "Avg Score", value: String(avgScore), sub: "/ 100 across " + liveSessions.length + " completed session" + (liveSessions.length === 1 ? "" : "s"), Icon: TrendingUp },
-          { label: "Best Score", value: String(bestScore), sub: "/ 100 personal best", Icon: FileText },
-          { label: "Latest change", value: (latestDelta >= 0 ? "+" : "") + latestDelta, sub: "vs last session", Icon: latestDelta >= 0 ? TrendingUp : TrendingDown },
+          { label: "Avg Score", value: formatScore(avgScore), sub: "/ 100 across " + liveSessions.length + " completed session" + (liveSessions.length === 1 ? "" : "s"), Icon: TrendingUp },
+          { label: "Best Score", value: formatScore(bestScore), sub: "/ 100 personal best", Icon: FileText },
+          { label: "Latest change", value: (latestDelta >= 0 ? "+" : "") + formatScore(latestDelta), sub: "vs last session", Icon: latestDelta >= 0 ? TrendingUp : TrendingDown },
         ].map(({ label, value, sub, Icon }) => <div className="mi-panel mi-stat-card" key={label}><div><p>{label}</p><span className="mi-icon-tile"><Icon size={20} /></span></div><strong>{value}</strong><small>{sub}</small></div>)}
       </section>
       {(pendingCount > 0 || failedCount > 0) && <p role="status" className="mi-notice">{pendingCount > 0 ? "Loading scores for " + pendingCount + " completed session" + (pendingCount === 1 ? "" : "s") + ". Your results will appear as they become available." : failedCount + " completed session" + (failedCount === 1 ? "" : "s") + " could not be scored and " + (failedCount === 1 ? "is" : "are") + " left out of these figures. Use Retry on the row."}</p>}

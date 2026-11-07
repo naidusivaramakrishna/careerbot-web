@@ -90,7 +90,7 @@ export default function ListenAndCorrectPage() {
 
     // Show error if audio is invalid
     if (!validation.isValid) {
-      setError(validation.error || 'Invalid audio recording');
+      setError('');
       setValidationWarning('');
       alert(`⚠️ Invalid Recording!\n\n${validation.error}\n\nPlease record again.`);
       return; // Don't save invalid audio

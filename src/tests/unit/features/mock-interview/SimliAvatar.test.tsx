@@ -518,7 +518,12 @@ describe("Simli avatar integration", () => {
       ws.emit({ type: "coding_round_start", problem: { slug: "two-sum", title: "Two Sum", difficulty: "easy", statement: "Add two numbers.", examples: [], constraints: [], starter_code: {} } });
       ws.emit({ type: "code_graded", score: 60, follow_up_count: 0 });
     });
-    const finish = await screen.findByRole("button", { name: "Finish interview" }, { timeout: 15_000 });
+    // Wait with a text query, then check the role once. A role query re-checks every node's
+    // visibility through jsdom's getComputedStyle (tens of ms per node), so polling with it
+    // through the 3 s CodingTransition countdown starved the countdown's own timers and ran
+    // past the timeout on a loaded CI host.
+    await screen.findByText("Finish interview", undefined, { timeout: 15_000 });
+    const finish = screen.getByRole("button", { name: "Finish interview" });
     if (closedBeforeFinish) act(() => { ws.readyState = 3; ws.onclose?.({ code: 1000 } as CloseEvent); });
     fireEvent.click(finish);
     if (!closedBeforeFinish) {

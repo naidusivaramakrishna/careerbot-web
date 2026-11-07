@@ -46,11 +46,12 @@ export interface CodingStepProps {
   pending: boolean;
   onSubmitCode: (code: string, language: CodingTestLanguage) => void;
   onSubmitFollowup: (code: string, attemptNumber: number) => void;
+  onSkip?: () => void;
   onFinish: () => void;
 }
 
 export function CodingStep({
-  problem, instructions, timeLimitS, grade, followups, pending, onSubmitCode, onSubmitFollowup, onFinish,
+  problem, instructions, timeLimitS, grade, followups, pending, onSubmitCode, onSubmitFollowup, onSkip, onFinish,
 }: CodingStepProps) {
   const problemSlug = problem.slug;
   const [language, setLanguage] = useState<CodingTestLanguage>("python");
@@ -99,12 +100,14 @@ export function CodingStep({
   }, [grade, followups.length]);
 
   // Time up: submit what is in the editor (if anything) so the round is
-  // still graded, instead of dropping the candidate's work.
+  // still graded, instead of dropping the candidate's work. Not while a
+  // request is pending (e.g. Skip): if it is rejected, pending clears and
+  // this runs again.
   useEffect(() => {
     if (timeLeft > 0) return;
     if (timerRef.current) { clearInterval(timerRef.current); timerRef.current = null; }
-    if (!hasSubmittedRef.current) submitCode();
-  }, [timeLeft, submitCode]);
+    if (!hasSubmittedRef.current && !pending) submitCode();
+  }, [timeLeft, submitCode, pending]);
 
   const stopTimer = useCallback(() => {
     if (timerRef.current) { clearInterval(timerRef.current); timerRef.current = null; }
@@ -219,6 +222,15 @@ export function CodingStep({
               className="flex items-center gap-1 px-2.5 py-1 bg-[#2557a7] text-white rounded text-xs font-semibold hover:bg-[#1e4a8f] transition-all disabled:opacity-50"
             >
               Submit follow-up {nextFollowup} of {grade?.follow_up_count}
+            </button>
+          )}
+          {onSkip && !isGraded && (
+            <button
+              onClick={onSkip}
+              disabled={pending}
+              className="flex items-center gap-1 px-2.5 py-1 border border-gray-300 text-gray-600 rounded text-xs font-semibold hover:bg-gray-100 transition-all disabled:opacity-50"
+            >
+              Skip coding round
             </button>
           )}
           {(isGraded || timeLeft === 0) && (

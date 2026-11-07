@@ -136,7 +136,6 @@ function TechnicalPracticeContent() {
       const raw = sessionStorage.getItem(TECH_QUESTIONS_KEY);
       if (raw) {
         stored = JSON.parse(raw) as GenerateMrTrQuestionsResponse;
-        sessionStorage.removeItem(TECH_QUESTIONS_KEY);
       }
     } catch {}
 
@@ -551,6 +550,15 @@ function TechnicalPracticeContent() {
           )}
         </aside>
 
+      </div>
+
+      <div className="mt-6 text-center">
+        <button
+          onClick={() => router.push("/prep/technical")}
+          className="text-xs font-semibold text-[#2557a7] hover:text-[#1e4a8f] underline-offset-2 hover:underline"
+        >
+          Back to Technical Practice
+        </button>
       </div>
     </main>
   );

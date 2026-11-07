@@ -136,10 +136,6 @@ function saveSession(data: SavedSession) {
   try { localStorage.setItem(storageKey(data.userId), JSON.stringify({ ...data, savedAt: Date.now() })); } catch {}
 }
 
-function clearSession(userId?: string | null) {
-  try { localStorage.removeItem(storageKey(userId)); } catch {}
-}
-
 // ─── Content ──────────────────────────────────────────────────────────────────
 
 function ManagerialPracticeContent() {
@@ -333,8 +329,8 @@ function ManagerialPracticeContent() {
     setCurrentAnswer(null);
     setPracticeAnswered(Object.keys(answeredMap).length);
     if (isLastQuestion) {
-      skipSaveRef.current = true;
-      clearSession(userId);
+      // Keep the completed session available so browser Back can restore the
+      // question set after the live-interview setup page is visited.
       router.push("/mock-interview/live");
     } else {
       setCurrentIndex((i) => i + 1);
@@ -622,6 +618,12 @@ function ManagerialPracticeContent() {
       </div>
 
       <div className="mt-6 text-center">
+        <button
+          onClick={() => router.push("/prep/managerial")}
+          className="mr-4 text-xs font-semibold text-[#2557a7] hover:text-[#1e4a8f] underline-offset-2 hover:underline"
+        >
+          Back to Managerial Practice
+        </button>
         <button
           onClick={() => router.push("/prep/english")}
           className="text-xs text-[#2557a7] hover:text-[#1e4a8f] underline-offset-2 hover:underline"
