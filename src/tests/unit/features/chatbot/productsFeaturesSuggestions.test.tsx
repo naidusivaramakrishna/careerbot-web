@@ -448,7 +448,7 @@ describe('Products & Features -- live switching between guest and authenticated 
     for (const { label } of AUTH_MAINS) {
       expect(screen.getByText(label)).toBeInTheDocument();
     }
-  }, 30_000); // two full navigations, each with a real ~1.2s guided-message delay
+  }, 300_000); // two full navigations, each with a real ~1.2s guided-message delay
 
   it('signing out: a fresh navigation after sign-out shows the introductory menu, not the stale practical one', async () => {
     mockAuthenticated = true;
@@ -486,5 +486,5 @@ describe('Products & Features -- live switching between guest and authenticated 
     for (const { label } of GUEST_MAINS) {
       expect(screen.getByText(label)).toBeInTheDocument();
     }
-  }, 30_000); // two full navigations, each with a real ~1.2s guided-message delay
+  }, 300_000); // two full navigations, each with a real ~1.2s guided-message delay
 });

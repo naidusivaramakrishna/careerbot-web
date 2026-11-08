@@ -49,7 +49,7 @@ const rejection = (p: Promise<unknown>) => p.then(
   (e: { response?: { status?: number } }) => e,
 );
 
-describe('lib/http: college refusal event is dispatched eagerly by the http client', { timeout: 30_000 }, () => {
+describe('lib/http: college refusal event is dispatched eagerly by the http client', { timeout: 300_000 }, () => {
   beforeEach(() => { heard = []; transport.withCredentials.length = 0; window.addEventListener(EVENT, listener); });
   afterEach(() => { window.removeEventListener(EVENT, listener); });
 

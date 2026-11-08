@@ -82,7 +82,9 @@ def test_metadata_only_no_checkout_no_actions(wf, jid):
     run = "\n".join(s["run"] for s in job["steps"])
     for heavy in ("git ", "npm ", "pip ", "checkout"):
         assert heavy not in run, heavy
-    assert job["timeout-minutes"] <= 5
+    # Fast by construction (network-guarded calls, test_worst_case_run_time_fits_the_job_timeout);
+    # timeout-minutes is the 24 h backstop every job has (owner 2026-11-07, test_ci_no_time_limits.py).
+    assert job["timeout-minutes"] == 1440
 
 
 @pytest.mark.parametrize("jid", CHECKS)

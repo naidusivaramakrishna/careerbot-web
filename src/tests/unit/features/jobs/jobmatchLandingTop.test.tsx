@@ -64,7 +64,7 @@ describe("jobmatch landing: Tailwind type scale", () => {
     const css = compiler.build(["text-body-sm", "text-h2"]);
     expect(css).toMatch(/--text-body-sm:\s*14px/);
     expect(css).toMatch(/--text-h2--font-weight:\s*700/);
-  }, 30_000);
+  }, 300_000);
 });
 
 // ---------------------------------------------------------------------------

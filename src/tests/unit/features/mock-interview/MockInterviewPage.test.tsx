@@ -121,7 +121,7 @@ describe("LiveInterviewSessionPage", () => {
     expect(screen.getByText("Question 1")).toBeInTheDocument();
     expect(screen.queryByText("1/6")).not.toBeInTheDocument();
     expect(screen.getByText("Ananya, AI Interviewer")).toBeInTheDocument();
-  }, 15_000);
+  }, 150_000);
 
   it("streams the interviewer's question via transcript deltas, then enters listening on turn_complete", async () => {
     const LiveSessionPage = await importLiveSessionPage();
@@ -683,7 +683,7 @@ describe("LiveInterviewSessionPage session timer", () => {
     expect(screen.getByLabelText("Session duration 01:05")).toBeInTheDocument();
     act(() => { vi.advanceTimersByTime(3_600_000); });
     expect(screen.getByLabelText("Session duration 61:05")).toBeInTheDocument();
-  }, 15_000);
+  }, 150_000);
 
   it("counts down from the create response's time_limit_seconds when there is one", async () => {
     vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date"] });
@@ -695,14 +695,14 @@ describe("LiveInterviewSessionPage session timer", () => {
     expect(screen.getByLabelText("Time remaining 20:00")).toBeInTheDocument();
     act(() => { vi.advanceTimersByTime(65_000); });
     expect(screen.getByLabelText("Time remaining 18:55")).toBeInTheDocument();
-  }, 15_000);
+  }, 150_000);
 });
 
 describe("ReportPage", () => {
   // Warm the report page's import tree once, outside any single test's time limit.
   beforeAll(async () => {
     await importReportPage();
-  }, 60_000);
+  }, 600_000);
 
   it("loads completed report with summary, transcript and actions", async () => {
     mocks.params = { sessionId: "report-123" };
@@ -713,7 +713,7 @@ describe("ReportPage", () => {
     expect(screen.getByText("Strong interview performance.")).toBeInTheDocument();
     expect(screen.getByText("Tell me about teamwork.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /download pdf/i })).toBeInTheDocument();
-  }, 15_000);
+  }, 150_000);
 
   it.each([
     ["HR", "/prep/hr"],

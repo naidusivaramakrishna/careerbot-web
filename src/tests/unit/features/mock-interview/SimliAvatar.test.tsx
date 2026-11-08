@@ -2,7 +2,7 @@ import React from "react";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom";
-// Fast Testing Library selectors and a 60 s test limit for these heavy renders (see the file).
+// Fast Testing Library selectors and a 600 s test hang guard for these heavy renders (see the file).
 import "@/tests/shared/pageSuiteSetup";
 
 // mock-interview-simli-avatar.txt — dedicated coverage for the Simli avatar
@@ -216,7 +216,7 @@ describe("Simli avatar integration", () => {
   // with its own generous limit, instead of inside whichever test runs first.
   beforeAll(async () => {
     await importLiveSessionPage();
-  }, 60_000);
+  }, 600_000);
 
   it("never constructs a Simli client when avatar is null — stays on the static fallback", async () => {
     mocks.consumePendingAvatarSession.mockReturnValue(null);

@@ -95,7 +95,7 @@ defaults:
 jobs:
   build:
     runs-on: [self-hosted, nightly]
-    timeout-minutes: 90
+    timeout-minutes: 1440 # 24 h backstop only (owner 2026-11-07: no CI time limits)
     env:
       REGISTRY: intelicorecareerbotacr-fvb2abghdkase8a4.azurecr.io
       IMAGE: careerbot-web

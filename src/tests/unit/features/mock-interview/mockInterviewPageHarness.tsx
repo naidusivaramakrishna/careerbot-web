@@ -9,7 +9,8 @@
  * alone ran the PR-touched chunk of "Unit Tests (new failures)" past its
  * 420 s limit on a loaded runner (#421: "chunk timed out after 428s", on the
  * PR head before and after its fix commit, and once on develop2). Split, the
- * files run in parallel workers.
+ * files run in parallel workers. (CI's chunk limit was removed 2026-11-07;
+ * chunks now run to completion.)
  *
  * Import it first, before the pages: its vi.mock calls must be registered
  * before a page module is imported (every suite imports the pages lazily,
@@ -19,7 +20,7 @@ import React from "react";
 import { cleanup, isInaccessible, waitFor } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, vi } from "vitest";
 import "@testing-library/jest-dom";
-// Fast Testing Library selectors and a 60 s test limit for these heavy renders (see the file).
+// Fast Testing Library selectors and a 600 s test hang guard for these heavy renders (see the file).
 import "@/tests/shared/pageSuiteSetup";
 
 const mocks = vi.hoisted(() => ({
@@ -252,12 +253,12 @@ export { mocks };
  * Registers the per-test reset, and compiles the given pages' import trees once,
  * outside any single test's time limit: on a loaded CI runner the first test of
  * a group otherwise spends its limit on the import, times out and is retried
- * (the PR-touched chunk ran past 420 s).
+ * (the PR-touched chunk ran past CI's former 420 s chunk limit, removed 2026-11-07).
  */
 export function installMockInterviewPageHarness(warmImports: Array<() => Promise<unknown>>) {
   beforeAll(async () => {
     await Promise.all(warmImports.map((load) => load()));
-  }, 120_000);
+  }, 1_200_000);
 
   beforeEach(() => {
     vi.useRealTimers();

@@ -293,7 +293,7 @@ describe('JobsContents — Smart Match warm-up retry loop', () => {
   // loaded CI runner that can pass vitest's 5s default, and once a test is cut
   // off mid-act() every later render in this file fails too (seen on CI).
   // Timing is all fake, so a longer budget hides nothing.
-}, 30_000);
+}, 300_000);
 
 describe('JobsContents — "Did you apply?" dialog keyboard handling', () => {
   beforeEach(() => {

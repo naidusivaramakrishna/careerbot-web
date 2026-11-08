@@ -80,7 +80,7 @@ describe("LiveSetupPage", () => {
     fireEvent.click(getRole("button", /back to role selection/i, kept));
     fireEvent.click(getRole("button", /back to step 1/i));
     expect(getRole("heading", /get ready for your next interview/i)).toBeInTheDocument();
-  }, 60_000);
+  }, 600_000);
 
   it("stores the single fixed interviewer identity before starting", async () => {
     const LiveSetupPage = await importLiveSetupPage();
@@ -102,7 +102,7 @@ describe("LiveSetupPage", () => {
       session_type_label: "Technical",
     }));
     expect(mocks.push).toHaveBeenCalledWith("/mock-interview/live/starting");
-  }, 60_000);
+  }, 600_000);
 
   it("sends Technical + Coding to the backend as the technical+coding session type", async () => {
     const LiveSetupPage = await importLiveSetupPage();
@@ -118,7 +118,7 @@ describe("LiveSetupPage", () => {
 
     const stored = vi.mocked(window.sessionStorage.setItem).mock.calls.find(([key]) => key === "live_session_params")?.[1];
     expect(JSON.parse(stored as string)).toMatchObject({ session_type: "technical+coding", session_type_label: "Technical + Coding" });
-  }, 60_000);
+  }, 600_000);
 
   it("restores a saved setup step only after hydration, so a refresh never causes a hydration mismatch", async () => {
     const { renderToString } = await import("react-dom/server");
@@ -143,7 +143,7 @@ describe("LiveSetupPage", () => {
       act(() => root?.unmount());
       container.remove();
     }
-  }, 60_000);
+  }, 600_000);
 
   it("remembers the in-progress role, experience level and picked resume for a refresh", async () => {
     // Earlier tests leave a picked resume in localStorage, which pre-selects the radio.
@@ -158,7 +158,7 @@ describe("LiveSetupPage", () => {
 
     const saved = vi.mocked(window.sessionStorage.setItem).mock.calls.filter(([key]) => key === "mock_interview_setup_state").at(-1)?.[1];
     expect(JSON.parse(saved as string)).toMatchObject({ phase: "pre-interview", targetRole: "Frontend Developer", experienceLevel: "mid", selectedResumeId: "resume-1" });
-  }, 60_000);
+  }, 600_000);
 
   it("does not restore a saved Technical + Coding choice for a role that cannot have a coding round", async () => {
     vi.mocked(window.sessionStorage.getItem).mockImplementation((key: string) => key === "mock_interview_setup_state"
@@ -171,7 +171,7 @@ describe("LiveSetupPage", () => {
     expect(await findRole("radio", /frontend resume/i, setup)).toBeChecked();
     expect(within(setup).queryByText("Technical + Coding", { exact: true })).not.toBeInTheDocument();
     expect(getRole("button", /continue to room check/i, setup)).toBeDisabled();
-  }, 60_000);
+  }, 600_000);
 
   // One render for the three exits: each extra room-check setup costs several seconds on a loaded runner.
   it("stops the camera stream on every way out of the camera check: device list failure, device list still loading, late stream", async () => {
@@ -213,7 +213,7 @@ describe("LiveSetupPage", () => {
     fireEvent.click(getRole("button", /back to step 2/i));
     await act(async () => { resolveCamera(late.stream); });
     expect(late.stop).toHaveBeenCalled();
-  }, 60_000);
+  }, 600_000);
 
   it("creates the live session and relays the avatar session in memory, never through storage", async () => {
     mocks.createLiveSession.mockResolvedValue({

@@ -16,7 +16,7 @@ import React from 'react';
 // TemplatesTab is a heavy page to render: a case takes well under a second alone, but on a busy CI runner (many
 // affected test files at once) the default 5 s test limit and 1 s waitFor limit are too short.
 configure({ asyncUtilTimeout: 10_000 });
-vi.setConfig({ testTimeout: 30_000 });
+vi.setConfig({ testTimeout: 300_000 });
 
 // ─── API mocks ─────────────────────────────────────────────────────────────────
 const mockGetProfile = vi.fn();

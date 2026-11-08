@@ -45,7 +45,7 @@ import { httpClient } from '@/lib/http';
 
 const generateCalls = () => transport.calls.filter(c => c.includes('/mock-test/generate')).length;
 
-describe('lib/http AI_SERVICE_UNAVAILABLE retry opt-out', { timeout: 60_000 }, () => {
+describe('lib/http AI_SERVICE_UNAVAILABLE retry opt-out', { timeout: 600_000 }, () => {
   beforeEach(() => { transport.calls.length = 0; });
 
   it('retries 3 times by default (4 attempts total) — the behaviour that was multiplying', async () => {

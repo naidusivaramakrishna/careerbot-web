@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 // Rendering the 20-row-plus table is slow on the shared CI runner; the repo's
 // other page suites raise the per-test limit the same way.
-vi.setConfig({ testTimeout: 30_000 });
+vi.setConfig({ testTimeout: 300_000 });
 const WAIT = { timeout: 5000 };
 import type { RenewalOverview } from '@/types/institution';
 import { makeRenewal, makeStudent } from '../../fixtures/renewal';

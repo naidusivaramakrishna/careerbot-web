@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, fireEvent, act } from '@testing-library/react';
 import '@testing-library/jest-dom';
-// Shared ChatApp suite setup (fast text queries, 30 s test timeout): see the file.
+// Shared ChatApp suite setup (fast text queries, 300 s test hang guard): see the file.
 import './chatAppSuiteSetup';
 
 /**

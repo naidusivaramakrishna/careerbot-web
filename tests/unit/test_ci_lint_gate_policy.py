@@ -135,7 +135,9 @@ def test_unit_job_is_named_and_not_a_required_check(frontend_ci):
     job = frontend_ci["jobs"][UNIT_JOB]
     assert job["name"] == "Unit Tests (new failures)"
     assert job["name"] not in {"ai-review", "Lint and Build"}
-    assert isinstance(job["timeout-minutes"], int) and job["timeout-minutes"] <= 60
+    # Owner 2026-11-07: no time limits -- every chunk runs to completion; 24 h backstop only
+    # (test_ci_no_time_limits.py).
+    assert job["timeout-minutes"] == 1440
 
 
 def test_unit_job_does_work_only_on_pull_requests(frontend_ci):

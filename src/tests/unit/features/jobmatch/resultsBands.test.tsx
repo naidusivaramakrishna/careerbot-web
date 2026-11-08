@@ -59,7 +59,7 @@ describe("type-scale variables reach the built CSS", () => {
     expect(css).toMatch(/--text-overline:\s*12px/);
     expect(css).toMatch(/--text-overline--font-weight:\s*600/);
     expect(css).toMatch(/--text-score:\s*34px/);
-  }, 30_000);
+  }, 300_000);
 });
 
 describe("score bands", () => {

@@ -124,7 +124,7 @@ describe("a transient refresh failure is retried once", () => {
     expect(res.status).toBe(200);
     expect(calls.filter((c) => c.url?.includes("/auth/refresh"))).toHaveLength(2);
     expect(calls.filter((c) => c.url === "/users/me")).toHaveLength(2);
-  }, 10000);
+  }, 100000);
 
   it("retries after a network error on the refresh call and then replays the request", async () => {
     useTransientRefreshFailure({});
@@ -134,7 +134,7 @@ describe("a transient refresh failure is retried once", () => {
     expect(res.status).toBe(200);
     expect(calls.filter((c) => c.url?.includes("/auth/refresh"))).toHaveLength(2);
     expect(calls.filter((c) => c.url === "/users/me")).toHaveLength(2);
-  }, 10000);
+  }, 100000);
 });
 
 describe("a refresh that keeps failing ends in a logout", () => {
@@ -197,7 +197,7 @@ describe("a refresh that keeps failing ends in a logout", () => {
     expect(calls.filter((c) => c.url?.includes("/auth/refresh"))).toHaveLength(2);
     expect(localStorage.getItem("token_last_refreshed_at")).toBeNull();
     expect(hrefs.some((href) => href.includes("showLogin=true"))).toBe(true);
-  }, 10000);
+  }, 100000);
 
   it("does not retry a 403 from the refresh call, and clears the session", async () => {
     useRefreshFailures(403, Infinity);

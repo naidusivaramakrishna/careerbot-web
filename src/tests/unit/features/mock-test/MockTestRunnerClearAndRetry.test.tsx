@@ -31,7 +31,7 @@ async function startSection() {
   await screen.findAllByLabelText('Option B: 2');
 }
 
-describe('mock-test runner: Clear on a pick that has not been saved yet', { timeout: 60_000 }, () => {
+describe('mock-test runner: Clear on a pick that has not been saved yet', { timeout: 600_000 }, () => {
   beforeEach(() => {
     vi.clearAllMocks();
     document.documentElement.requestFullscreen = vi.fn().mockResolvedValue(undefined);
@@ -103,7 +103,7 @@ describe('mock-test runner: Clear on a pick that has not been saved yet', { time
   });
 });
 
-describe('mock-test runner: AI_SERVICE_UNAVAILABLE retry recognises every envelope', { timeout: 60_000 }, () => {
+describe('mock-test runner: AI_SERVICE_UNAVAILABLE retry recognises every envelope', { timeout: 600_000 }, () => {
   beforeEach(() => {
     vi.clearAllMocks();
     document.documentElement.requestFullscreen = vi.fn().mockResolvedValue(undefined);

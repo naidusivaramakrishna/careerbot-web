@@ -20,17 +20,25 @@
 //     suite (~15 min) is not run.
 //
 //   run --root DIR --tests tests.txt --out res.json [--side base --changes
-//     changes.z] [--chunk-size 8] [--chunk-timeout 420] [--budget 1500]
+//     changes.z] [--chunk-size 8]
 //     `npx vitest run --reporter=json --reporter=dot --retry=1` (a test that
-//     passes on retry was a load flake, seen locally) in chunks, each under its
-//     own timeout (the process group is killed), within --budget seconds in all.
-//     A chunk that times out or leaves no usable report marks its files "(did
-//     not complete)", one past the budget "(not run: <side> time budget spent)",
-//     which never matches the other side: failing tests, never a pass. An
-//     unhandled error (the dot reporter's banner) is the test "(unhandled
-//     error)" of the file vitest names, or of every file in the chunk. --side
-//     base keeps head's chunks, mapped through renames, minus files absent on
-//     base; results stay keyed by head path.
+//     passes on retry was a load flake, seen locally) in chunks, one after the
+//     other, EACH RUN TO COMPLETION: no per-chunk timeout, no total budget
+//     (owner 2026-11-07: CI runs until the work is done; --chunk-timeout and
+//     --budget are gone and rejected). The hang guard is per test instead:
+//     --testTimeout / --hookTimeout at 10x vitest's defaults (HANG_GUARD), so
+//     a hung test or hook fails on its own. A hang outside any test, or a
+//     synchronous one the per-test guard can't interrupt, is stopped only by
+//     the workflow's in-job hard kill (690m per gate run, under the 24 h job
+//     timeout). Chunks stay (size 8):
+//     they bound what one crash, missing report or unattributed unhandled
+//     error marks, and the size of each vitest process.
+//     A chunk that leaves no usable report marks its files "(did not
+//     complete)", which never matches the other side: failing tests, never a
+//     pass. An unhandled error (the dot reporter's banner) is the test
+//     "(unhandled error)" of the file vitest names, or of every file in the
+//     chunk. --side base keeps head's chunks, mapped through renames, minus
+//     files absent on base; results stay keyed by head path.
 //
 //   compare --head head.json --base base.json [--advisory]
 //     Test id = file + describe path + title. NEW = fails on head, did not fail
@@ -39,7 +47,7 @@
 //     base did not complete that file either; if base did not complete a file,
 //     every head failure in it is new (fail-closed). Known limits: an incomplete
 //     chunk marks all its files, so an old failure sharing a chunk with a file
-//     that hangs on one side only reads as new; tests not run are reported,
+//     that crashes on one side only reads as new; tests not run are reported,
 //     not compared.
 //
 // --advisory (draft PRs): warnings, exit 0. All findings go to the job summary.
@@ -165,22 +173,38 @@ export function parseVitestReport(report, root, wanted) {
 
 const incomplete = (reason) => ({ failed: { [INCOMPLETE]: { message: reason, line: null } }, passed: [] });
 
-function runChunk(root, files, outFile, timeoutSec) {
+// Per-test hang guard: 10x vitest 1.x's defaults (testTimeout 5000 ms, hookTimeout
+// 10000 ms; vitest.config.ts sets neither). Same on head and base. It is the
+// default only: a test file or suite helper that calls vi.setConfig, and a
+// per-test / per-suite / hook timeout argument, keeps its own value -- each of
+// those was scaled x10 too (150 s - 1200 s, e.g. src/tests/shared/pageSuiteSetup.ts
+// 600 s); tests/unit/test_ci_no_time_limits.py keeps them at or above this guard.
+export const HANG_GUARD = { testTimeout: 10 * 5000, hookTimeout: 10 * 10000 };
+
+/** `npx` arguments for one chunk. Nothing here limits how long the chunk runs. */
+export function vitestArgs(files, outFile) {
+  // The dot reporter prints vitest's unhandled-error banner, which the json reporter leaves out.
+  return ['--no', 'vitest', 'run', '--reporter=json', '--reporter=dot', '--retry=1',
+    `--testTimeout=${HANG_GUARD.testTimeout}`, `--hookTimeout=${HANG_GUARD.hookTimeout}`, `--outputFile.json=${outFile}`, ...files];
+}
+
+/** Runs one chunk to completion: no timer, no kill while vitest runs. */
+function runChunk(root, files, outFile) {
   return new Promise((resolve) => {
     rmSync(outFile, { force: true });
     const started = Date.now();
-    // The dot reporter prints vitest's unhandled-error banner, which the json reporter leaves out.
-    const child = spawn('npx', ['--no', 'vitest', 'run', '--reporter=json', '--reporter=dot', '--retry=1', `--outputFile.json=${outFile}`, ...files],
-      { cwd: root, detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
-    let [log, timedOut] = ['', false];
+    const child = spawn('npx', vitestArgs(files, outFile), { cwd: root, detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
+    let log = '';
     for (const s of [child.stdout, child.stderr]) s.on('data', (d) => { log = (log + d).slice(-2e6); });
     child.on('error', (err) => { log += String(err); });
-    const killGroup = () => { try { process.kill(-child.pid, 'SIGKILL'); } catch { /* already gone */ } };
-    const timer = setTimeout(() => { timedOut = true; killGroup(); }, timeoutSec * 1000);
+    // Only AFTER vitest itself has exited: reap any worker it left behind, so
+    // none outlives its chunk or holds the output pipes open (which would keep
+    // 'close' from firing). This never cuts a running chunk short.
+    const reap = () => { try { process.kill(-child.pid, 'SIGKILL'); } catch { /* already gone */ } };
+    child.on('exit', reap);
     child.on('close', (code, signal) => {
-      clearTimeout(timer);
-      killGroup(); // no worker may outlive its chunk
-      resolve({ code, signal, timedOut, seconds: Math.round((Date.now() - started) / 1000), log });
+      reap();
+      resolve({ code, signal, seconds: Math.round((Date.now() - started) / 1000), log });
     });
   });
 }
@@ -194,7 +218,6 @@ export function unhandledFiles(log, files) {
 }
 
 export function chunkResults(files, outcome, reportText, root) {
-  if (outcome.timedOut) return Object.fromEntries(files.map((f) => [f, incomplete(`chunk timed out after ${outcome.seconds}s`)]));
   let report = null;
   try { report = JSON.parse(reportText); } catch { /* handled below */ }
   const exit = outcome.code ?? outcome.signal;
@@ -204,7 +227,10 @@ export function chunkResults(files, outcome, reportText, root) {
   const charged = unhandledFiles(outcome.log ?? '', files);
   for (const f of charged) res[f].failed[UNHANDLED] = { message: 'vitest caught an unhandled error while this file ran', line: null };
   // Exit 1 + a failing report is ordinary; any other non-zero exit marks the whole chunk.
-  if (!charged.length && exit !== 0 && !(exit === 1 && report.success === false)) {
+  // A chunk killed by a signal (from outside: nothing here kills one) is never
+  // explained by an unhandled error: its report may be partial, so every file counts.
+  const killed = outcome.signal != null && outcome.code == null;
+  if ((killed || !charged.length) && exit !== 0 && !(exit === 1 && report.success === false)) {
     for (const r of Object.values(res)) r.failed[INCOMPLETE] ??= { message: `vitest exited ${exit} (unhandled error?)`, line: null };
   }
   return res;
@@ -216,7 +242,14 @@ export function sideChunks(tests, changes, size, exists) {
   return chunk(tests, size).map((c) => c.map((t) => [toSide.has(t) ? toSide.get(t) : t, t]).filter(([p]) => p && exists(p)));
 }
 
+// Time limits removed on owner instruction (2026-11-07). Rejected, not ignored,
+// so nobody believes a limit is in force.
+const REMOVED_LIMITS = ['chunk-timeout', 'budget'];
+
 export async function runAll(o, out, runner = runChunk) {
+  for (const k of REMOVED_LIMITS) {
+    if (k in o) throw new Error(`--${k} was removed: CI has no time limits (owner 2026-11-07); every chunk runs to completion`);
+  }
   const root = path.resolve(o.root);
   const tests = readFileSync(o.tests, 'utf8').split('\n').filter(Boolean);
   const changes = o.side === 'base' ? parseChanges(readFileSync(o.changes, 'utf8')) : [];
@@ -224,21 +257,16 @@ export async function runAll(o, out, runner = runChunk) {
   const kept = new Set(chunks.flat().map(([, t]) => t));
   const result = { side: o.side ?? 'head', files: {}, chunks: [], skipped: tests.filter((t) => !kept.has(t)) };
   const reportFile = `${path.resolve(o.out)}.chunk.json`;
-  // Total budget per side (default 25 min, head + base inside the job's 60): what does not fit is incomplete, and compare still runs.
-  const deadline = Date.now() + Number(o.budget ?? 1500) * 1000;
+  // Every chunk runs, to completion, however long the earlier ones took.
   for (const pairs of chunks) {
     const [files, sidePath] = [pairs.map(([p]) => p), new Map(pairs)];
-    const left = Math.floor((deadline - Date.now()) / 1000);
-    const outcome = left > 0 ? await runner(root, files, reportFile, Math.min(left, Number(o['chunk-timeout'] ?? 420)))
-      : { skipped: true, code: null, timedOut: true, seconds: 0, log: '' };
+    const outcome = await runner(root, files, reportFile);
     const text = existsSync(reportFile) ? readFileSync(reportFile, 'utf8') : '';
-    // Keyed by side, so a file skipped on both sides never matches itself and passes.
-    const res = outcome.skipped ? Object.fromEntries(files.map((f) => [f, { failed: { [`(not run: ${result.side} time budget spent)`]: { message: 'time budget spent before this chunk', line: null } }, passed: [] }]))
-      : chunkResults(files, outcome, text, root);
+    const res = chunkResults(files, outcome, text, root);
     for (const [p, r] of Object.entries(res)) result.files[sidePath.get(p)] = r;
-    result.chunks.push({ files: files.map((f) => sidePath.get(f)), code: outcome.code, timedOut: outcome.timedOut, seconds: outcome.seconds });
+    result.chunks.push({ files: files.map((f) => sidePath.get(f)), code: outcome.code, signal: outcome.signal ?? null, seconds: outcome.seconds });
     const bad = Object.values(res).filter((r) => INCOMPLETE in r.failed).length;
-    out(`[${result.side}] chunk of ${files.length}: exit ${outcome.code ?? outcome.signal}, ${outcome.seconds}s${outcome.timedOut ? ' TIMED OUT' : ''}${bad ? `, ${bad} file(s) incomplete` : ''}`);
+    out(`[${result.side}] chunk of ${files.length}: exit ${outcome.code ?? outcome.signal}, ${outcome.seconds}s${bad ? `, ${bad} file(s) incomplete` : ''}`);
     if (bad) out(outcome.log.split('\n').slice(-15).join('\n'));
   }
   writeFileSync(o.out, JSON.stringify(result, null, 1));
@@ -280,8 +308,9 @@ export function report({ newFailures, stillFailing, fixed }, { advisory, chunks 
     `| New failures (fail on head, not on base) | ${n} |`,
     `| Still failing on base too (not blocking) | ${stillFailing.length} |`,
     `| Fixed (fail on base, pass on head) | ${fixed.length} |`, ''];
-  const timedOut = chunks.filter((c) => c.timedOut);
-  if (timedOut.length) lines.push(`**${timedOut.length} chunk(s) timed out** (${timedOut.map((c) => `${c.side}: ${c.files.join(', ')}`).join('; ')}); their files count as \`${INCOMPLETE}\`.`, '');
+  // Nothing here kills a chunk; a signal means something outside the gate did (e.g. the OOM killer).
+  const killed = chunks.filter((c) => c.signal);
+  if (killed.length) lines.push(`**${killed.length} chunk(s) killed by a signal** (${killed.map((c) => `${c.side} ${c.signal}: ${c.files.join(', ')}`).join('; ')}); their files count as \`${INCOMPLETE}\`.`, '');
   const table = (title, rows, withBase) => {
     if (!rows.length) return;
     lines.push(`#### ${title}`, '', `| File | Test |${withBase ? ' On base |' : ''} Message |`, `| --- | --- |${withBase ? ' --- |' : ''} --- |`);
