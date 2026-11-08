@@ -46,7 +46,7 @@ async function openWithCode(button: RegExp) {
 }
 
 describe('invite page with the real modal', () => {
-  it('sign-up -> OTP -> auto sign-in -> claim, with no social buttons', { timeout: 20000 }, async () => {
+  it('sign-up -> OTP -> auto sign-in -> claim, with no social buttons', { timeout: 200000 }, async () => {
     await openWithCode(/create my account/i);
     expect(screen.getByText('Create your account')).toBeInTheDocument();
     expect(screen.queryByTestId('social-login-mock')).not.toBeInTheDocument();

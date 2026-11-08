@@ -37,9 +37,11 @@ def _runner(rid, name, busy=False, ci=True, extra=(), online=True):
             "busy": busy, "labels": [{"name": l} for l in labels]}
 
 
-def _fake(runners, queued_ci, calls, fail=None, queued_review=None):
-    """runners: {repo: [runner,...]}; queued_ci / queued_review: {repo: n queued jobs}."""
+def _fake(runners, queued_ci, calls, fail=None, queued_review=None, running=None):
+    """runners: {repo: [runner,...]}; queued_ci / queued_review: {repo: n queued jobs};
+    running: {repo: {runner_name: job labels}} for in-progress jobs (default none seen)."""
     queued_review = queued_review or {}
+    running = running or {}
     def gh(args):
         calls.append(tuple(args))
         if fail and any(fail in a for a in args):
@@ -57,12 +59,15 @@ def _fake(runners, queued_ci, calls, fail=None, queued_review=None):
             n = queued_ci.get(repo, 0) + queued_review.get(repo, 0)
             return {"total_count": 1 if n else 0, "workflow_runs": [{"id": 1}] if n else []}
         if "/actions/runs?status=in_progress" in path:
-            return {"total_count": 0, "workflow_runs": []}
+            n = len(running.get(repo, {}))
+            return {"total_count": 1 if n else 0, "workflow_runs": [{"id": 2}] if n else []}
         if "/jobs?" in path:
             jobs = [{"id": i, "status": "queued", "labels": ["self-hosted", "Linux", "X64", "ci"]}
                     for i in range(queued_ci.get(repo, 0))]
             jobs += [{"id": 1000 + i, "status": "queued", "labels": ["self-hosted", "ai-review"]}
                      for i in range(queued_review.get(repo, 0))]
+            jobs += [{"id": 2000 + i, "status": "in_progress", "runner_name": name, "labels": labels}
+                     for i, (name, labels) in enumerate(running.get(repo, {}).items())]
             return {"total_count": len(jobs), "jobs": jobs}
         raise AssertionError(path)
     return gh
@@ -525,3 +530,246 @@ def test_a_nightly_runner_holding_ai_review_counts_but_is_never_touched(rb, tmp_
     rb.main(apply=False)
     base_occ = int((tmp_path / "balancer.log").read_text().split("ai-review occupied=")[1].split()[0])
     assert review_occ == base_occ + 1
+
+
+CI_JOB = ["self-hosted", "ci"]
+REVIEW_JOB = ["self-hosted", "ai-review"]
+
+
+def _review_adds(calls):
+    return [c[2] for c in _mutations(calls) if c[-1] == "labels[]=ai-review"]
+
+
+def _review_removes(calls):
+    return [c[2] for c in _mutations(calls) if c[1] == "DELETE" and c[2].endswith("/labels/ai-review")]
+
+
+def _stuck_world(api_wsl_has_review=True):
+    """2026-11-08: every pinned -wsl runner (the only ai-review holders) runs unit
+    tests, api has queued reviews, and api has idle runners without the label."""
+    return {
+        "careerbot-ai": [_runner(1, "careerbot-ai-wsl", busy=True, extra=["ai-review"]),
+                         _runner(12, "careerbot-ai-wsl-2", busy=True)],
+        "careerbot-api": [_runner(2, "careerbot-api-wsl", busy=True,
+                                  extra=["ai-review"] if api_wsl_has_review else []),
+                          _runner(22, "careerbot-api-wsl-2", busy=True),
+                          _runner(23, "careerbot-api-wsl-3", ci=False),
+                          _runner(24, "careerbot-api-wsl-4", ci=False)],
+        "careerbot-web": [_runner(3, "careerbot-web-wsl", busy=True, extra=["ai-review"])],
+    }
+
+
+STUCK_RUNNING = {"careerbot-ai": {"careerbot-ai-wsl": CI_JOB, "careerbot-ai-wsl-2": CI_JOB},
+                 "careerbot-api": {"careerbot-api-wsl": CI_JOB, "careerbot-api-wsl-2": CI_JOB},
+                 "careerbot-web": {"careerbot-web-wsl": CI_JOB}}
+
+
+def test_queued_reviews_take_the_label_off_runners_busy_with_tests(rb, tmp_path):
+    """Pass 1: every label-holder runs tests while api reviews queue. All three
+    labels go, in every repo (the tests keep running): a test-busy holder in ai
+    or web would otherwise keep api's reviews waiting. They still count this
+    pass, so nothing is added yet."""
+    calls = []
+    rb.gh = _fake(_stuck_world(), {}, calls, queued_review={"careerbot-api": 2}, running=STUCK_RUNNING)
+    assert rb.main(apply=True) == 0
+    assert sorted(_review_removes(calls)) == [
+        f"repos/intelicoreai/{r}/actions/runners/{i}/labels/ai-review"
+        for r, i in (("careerbot-ai", 1), ("careerbot-api", 2), ("careerbot-web", 3))]
+    assert _review_adds(calls) == []
+    assert "ai-review occupied=3 free=0 demoted=3" in (tmp_path / "balancer.log").read_text()
+
+
+def test_next_pass_gives_the_review_slots_to_idle_runners(rb, tmp_path):
+    """Pass 2: no runner holds the label any more, so both queued api reviews
+    get IDLE api runners (never a busy one): the slots follow the queue."""
+    world = _stuck_world(api_wsl_has_review=False)
+    for rs in world.values():
+        for x in rs:
+            x["labels"] = [l for l in x["labels"] if l["name"] != "ai-review"]
+    calls = []
+    rb.gh = _fake(world, {}, calls, queued_review={"careerbot-api": 2}, running=STUCK_RUNNING)
+    assert rb.main(apply=True) == 0
+    assert sorted(_review_adds(calls)) == [f"repos/intelicoreai/careerbot-api/actions/runners/{i}/labels"
+                                          for i in (23, 24)]
+    assert "ai-review occupied=0 free=3" in (tmp_path / "balancer.log").read_text()
+
+
+def test_the_review_cap_still_counts_running_and_unseen_jobs(rb):
+    """Three busy unlabelled runners: one runs a review, two run jobs the scan
+    did not see. All three count, so the hard cap of 3 adds nothing."""
+    world = {
+        "careerbot-ai": [_runner(1, "careerbot-ai-wsl", busy=True, ci=False),
+                         _runner(12, "careerbot-ai-wsl-2", busy=True, ci=False),
+                         _runner(13, "careerbot-ai-wsl-3", ci=False)],
+        "careerbot-api": [_runner(2, "careerbot-api-wsl", busy=True, ci=False),
+                          _runner(23, "careerbot-api-wsl-3", ci=False)],
+        "careerbot-web": [_runner(3, "careerbot-web-wsl")],
+    }
+    calls = []
+    rb.gh = _fake(world, {}, calls, queued_review={"careerbot-ai": 2, "careerbot-api": 2},
+                  running={"careerbot-ai": {"careerbot-ai-wsl": REVIEW_JOB}})
+    rb.main(apply=True)
+    assert _review_adds(calls) == []
+
+
+def test_a_busy_runner_running_a_review_is_never_demoted(rb, tmp_path):
+    """Demotion only takes the label off runners running a KNOWN non-review job.
+    (api-wsl-3 may still be trimmed by the per-repo share; that is the old rule.)"""
+    world = {
+        "careerbot-ai": [_runner(1, "careerbot-ai-wsl", busy=True, extra=["ai-review"])],
+        "careerbot-api": [_runner(2, "careerbot-api-wsl", busy=True, extra=["ai-review"]),
+                          _runner(23, "careerbot-api-wsl-3", busy=True, ci=False, extra=["ai-review"])],
+        "careerbot-web": [_runner(3, "careerbot-web-wsl")],  # at the cap: 3 holders, no trim
+    }
+    calls = []
+    rb.gh = _fake(world, {}, calls, queued_review={"careerbot-api": 3},
+                  running={"careerbot-api": {"careerbot-api-wsl": REVIEW_JOB}})  # wsl-3: job unseen
+    rb.main(apply=True)
+    assert "demoted=" not in (tmp_path / "balancer.log").read_text()
+    assert "repos/intelicoreai/careerbot-api/actions/runners/2/labels/ai-review" not in _review_removes(calls)
+
+
+def test_with_reviews_queued_the_slot_goes_to_a_runner_without_ci(rb):
+    """A demoted pinned runner that is idle again must not win the slot back over
+    an idle runner without `ci` (it could take a test job first and be demoted
+    again: label churn while the reviews wait)."""
+    world = {
+        "careerbot-ai": [_runner(1, "careerbot-ai-wsl", busy=True, extra=["ai-review"])],
+        "careerbot-api": [_runner(2, "careerbot-api-wsl"),                    # demoted, idle, has ci
+                          _runner(23, "careerbot-api-wsl-3", ci=False)],
+        "careerbot-web": [_runner(3, "careerbot-web-wsl", extra=["ai-review"])],
+    }
+    calls = []
+    rb.gh = _fake(world, {}, calls, queued_review={"careerbot-api": 1},
+                  running={"careerbot-ai": {"careerbot-ai-wsl": CI_JOB}})
+    rb.main(apply=True)
+    assert _review_adds(calls) == ["repos/intelicoreai/careerbot-api/actions/runners/23/labels"]
+
+
+def test_idle_holders_in_other_repos_give_way_to_a_review_queue(rb, tmp_path):
+    """Review finding (web #439): ai and web hold the label (one idle, one busy
+    with tests) and have no reviews waiting; api runs one review and has one
+    queued with an idle unlabelled runner. Both ai and web labels go this pass,
+    and the review cap still counts them until the next pass."""
+    world = {
+        "careerbot-ai": [_runner(1, "careerbot-ai-wsl", busy=True, extra=["ai-review"])],
+        "careerbot-api": [_runner(2, "careerbot-api-wsl", busy=True, extra=["ai-review"]),
+                          _runner(22, "careerbot-api-wsl-2", ci=False)],
+        "careerbot-web": [_runner(3, "careerbot-web-wsl", extra=["ai-review"])],
+    }
+    calls = []
+    rb.gh = _fake(world, {}, calls, queued_review={"careerbot-api": 1},
+                  running={"careerbot-ai": {"careerbot-ai-wsl": CI_JOB},
+                           "careerbot-api": {"careerbot-api-wsl": REVIEW_JOB}})
+    rb.main(apply=True)
+    assert sorted(_review_removes(calls)) == [
+        "repos/intelicoreai/careerbot-ai/actions/runners/1/labels/ai-review",
+        "repos/intelicoreai/careerbot-web/actions/runners/3/labels/ai-review"]
+    assert _review_adds(calls) == []
+    assert "ai-review occupied=3 free=0 demoted=2" in (tmp_path / "balancer.log").read_text()
+
+
+def test_pinned_runners_get_the_review_label_back_once_no_review_waits(rb):
+    world = {
+        "careerbot-ai": [_runner(1, "careerbot-ai-wsl")],
+        "careerbot-api": [_runner(2, "careerbot-api-wsl")],
+        "careerbot-web": [_runner(3, "careerbot-web-wsl")],
+    }
+    calls = []
+    rb.gh = _fake(world, {}, calls)
+    rb.main(apply=True)
+    assert sorted(_review_adds(calls)) == [f"repos/intelicoreai/{r}/actions/runners/{i}/labels"
+                                          for r, i in (("careerbot-ai", 1), ("careerbot-api", 2),
+                                                       ("careerbot-web", 3))]
+
+
+
+def test_while_reviews_wait_a_repo_with_none_queued_takes_no_review_slot(rb):
+    """api has 2 reviews queued and only one idle runner; ai and web have none
+    queued. Neither the pinned re-add nor the floor may hand ai or web a slot
+    while api waits: the free slots go to api."""
+    world = {
+        "careerbot-ai": [_runner(1, "careerbot-ai-wsl")],
+        "careerbot-api": [_runner(2, "careerbot-api-wsl", busy=True),
+                          _runner(23, "careerbot-api-wsl-3", ci=False)],
+        "careerbot-web": [_runner(3, "careerbot-web-wsl")],
+    }
+    calls = []
+    rb.gh = _fake(world, {}, calls, queued_review={"careerbot-api": 2},
+                  running={"careerbot-api": {"careerbot-api-wsl": CI_JOB}})
+    rb.main(apply=True)
+    assert _review_adds(calls) == ["repos/intelicoreai/careerbot-api/actions/runners/23/labels"]
+
+
+def _apply(world, calls):
+    """Apply the label mutations in `calls` to `world`, as GitHub would."""
+    by_id = {x["id"]: x for rs in world.values() for x in rs}
+    for c in _mutations(calls):
+        rid = int(c[2].split("/runners/")[1].split("/")[0])
+        names = [l["name"] for l in by_id[rid]["labels"]]
+        if c[1] == "POST":
+            names.append(c[-1].split("=", 1)[1])
+        else:
+            names.remove(c[2].rsplit("/", 1)[1])
+        by_id[rid]["labels"] = [{"name": n} for n in names]
+
+
+def test_consecutive_passes_settle_while_the_queue_waits(rb):
+    """Codex round 3: at queued == idle holders the old rule re-added a pinned
+    runner and trimmed the queue's holder, then reversed it, every pass. Run
+    real passes back to back on a queue that stays queued: labels must settle
+    with every slot serving api, then stay put."""
+    world = {
+        "careerbot-ai": [_runner(1, "careerbot-ai-wsl", extra=["ai-review"])],
+        "careerbot-api": [_runner(2, "careerbot-api-wsl", extra=["ai-review"]),
+                          _runner(23, "careerbot-api-wsl-3", ci=False),
+                          _runner(24, "careerbot-api-wsl-4", ci=False)],
+        "careerbot-web": [_runner(3, "careerbot-web-wsl", extra=["ai-review"])],
+    }
+    per_pass = []
+    for _ in range(5):
+        calls = []
+        rb.gh = _fake(world, {}, calls, queued_review={"careerbot-api": 3})
+        rb.main(apply=True)
+        per_pass.append(len(_mutations(calls)))
+        _apply(world, calls)
+    holders = {x["name"] for rs in world.values() for x in rs
+               if any(l["name"] == "ai-review" for l in x["labels"])}
+    assert holders == {"careerbot-api-wsl", "careerbot-api-wsl-3", "careerbot-api-wsl-4"}, holders
+    assert per_pass[-2:] == [0, 0], per_pass
+
+
+def test_offline_pinned_holders_do_not_starve_a_waiting_review(rb):
+    """Codex round 3: offline label-holders count toward the cap and pinned ones
+    are never trimmed, so with every pinned runner offline (and a review queued
+    in every repo) nothing could ever start. Offline holders now give way."""
+    world = {r: [_runner(i, f"{r}-wsl", extra=["ai-review"], online=False),
+                 _runner(10 * i + 3, f"{r}-wsl-3", ci=False)]
+             for i, r in enumerate(["careerbot-ai", "careerbot-api", "careerbot-web"], 1)}
+    added = []
+    for _ in range(3):
+        calls = []
+        rb.gh = _fake(world, {}, calls, queued_review={r: 1 for r in world})
+        rb.main(apply=True)
+        added += _review_adds(calls)
+        _apply(world, calls)
+    assert sorted(added) == [f"repos/intelicoreai/{r}/actions/runners/{10 * i + 3}/labels"
+                             for i, r in enumerate(["careerbot-ai", "careerbot-api", "careerbot-web"], 1)]
+
+
+def test_an_offline_unpinned_holder_is_removed_once(rb):
+    """Codex round 4: the reclaim and the offline cleanup both picked an offline
+    unpinned holder; the second DELETE 404s and fails the pass."""
+    world = {
+        "careerbot-ai": [_runner(1, "careerbot-ai-wsl"),
+                         _runner(12, "careerbot-ai-wsl-2", extra=["ai-review"], online=False)],
+        "careerbot-api": [_runner(2, "careerbot-api-wsl", busy=True),
+                          _runner(23, "careerbot-api-wsl-3", ci=False)],
+        "careerbot-web": [_runner(3, "careerbot-web-wsl")],
+    }
+    calls = []
+    rb.gh = _fake(world, {}, calls, queued_review={"careerbot-api": 1},
+                  running={"careerbot-api": {"careerbot-api-wsl": CI_JOB}})
+    assert rb.main(apply=True) == 0
+    removes = _review_removes(calls)
+    assert removes == ["repos/intelicoreai/careerbot-ai/actions/runners/12/labels/ai-review"], removes
