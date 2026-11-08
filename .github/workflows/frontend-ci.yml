@@ -171,7 +171,8 @@ jobs:
       # tests, Markdown under docs/) changes nothing `next build` compiles, so
       # this job skips npm ci and the build and still reports under its
       # required name; the new-error gates below still run (no .ts/.tsx can
-      # be in such a PR), and gate-self-test still runs the Python tests.
+      # be in such a PR), and gate-self-test runs the Python tests unless
+      # the PR touches only docs (scripts/ci/self_test_scope.py).
       # Fails closed: only an explicit lane=fast skips anything. Pushes, a
       # classifier error, a base without the classifier, or any other path
       # (.github/** included) leave the output empty and run the full job.
@@ -394,7 +395,7 @@ jobs:
           CHANGED: ${{ steps.lane.outputs.changed }}
         run: |
           echo "FAST LANE: only ${CHANGED} changed; ran the new-error lint/type gates; skipped npm ci and next build."
-          echo "::notice title=FAST LANE::Only allow-listed non-app paths changed; next build skipped. gate-self-test runs the Python tests."
+          echo "::notice title=FAST LANE::Only allow-listed non-app paths changed; next build skipped. gate-self-test runs the Python tests when they are affected."
           printf '### FAST LANE\n\nOnly `%s` changed; `next build` skipped.\n' "$CHANGED" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Count console.log usages (advisory)

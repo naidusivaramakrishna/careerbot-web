@@ -51,7 +51,7 @@ name: PR Size gate
 # branch carrying their own gate and open a PR into it. So a PR that changes
 # the limits is measured by develop2's until it merges, and a new CLI flag
 # needs two PRs (script first, then this invocation). An empty BASE_SHA, no
-# develop2 in the checkout, a missing ai_pr_review.py or an older CLI fails
+# develop2 to fetch, a missing ai_pr_review.py or an older CLI fails
 # the check: closed, never another copy. A PR can still
 # change this workflow file itself; the gate is a hygiene check, not a
 # security boundary (the ai-review job runs PR-authored scripts too).
@@ -86,12 +86,30 @@ jobs:
     # own `gh` calls keep their 120 s network guard (pr_size_gate.py).
     timeout-minutes: 1440
     steps:
-      - name: Checkout (full history for the merge-base diff)
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
+      # No workspace checkout: a job-private, blobless repository (commits and
+      # trees; the diff fetches only the blobs it reads) takes seconds, so the
+      # three callers per PR stay cheap.
+      - name: Fetch develop2 into a job-private blobless repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          repo="$RUNNER_TEMP/pr-size-repo"
+          rm -rf "$repo" && git init -q "$repo" && cd "$repo"
+          git remote add origin "$GITHUB_SERVER_URL/$REPO"
+          auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+          echo "::add-mask::$auth"
+          git config "http.$GITHUB_SERVER_URL/.extraheader" "AUTHORIZATION: basic $auth"
+          for attempt in 1 2 3; do
+            git fetch --no-tags --filter=blob:none origin \
+              "+refs/heads/develop2:refs/remotes/origin/develop2" && exit 0
+            echo "::warning::fetching develop2 failed (attempt $attempt of 3)"
+            sleep $((attempt * 5))
+          done
+          exit 1
 
       - name: Measure the PR against the size limits
+        working-directory: ${{ runner.temp }}/pr-size-repo
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
@@ -114,3 +132,8 @@ jobs:
           done
           python3 "$gate_dir/pr_size_gate.py" --repo "$REPO" --pr "$PR" \
             --base "$BASE_SHA" --head "$HEAD_SHA" --fetch $PUBLISH
+
+      # The token sits in the private repo's config; remove it even on failure.
+      - name: Remove the job-private repository and its credentials
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/pr-size-repo" "$RUNNER_TEMP/pr-size-gate"
