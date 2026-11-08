@@ -6,15 +6,18 @@ pool), and stopping a runner can race with a job assignment (the runner cancels
 an active job on shutdown). Every heavy self-hosted CI job requires the custom
 `ci` label (`runs-on: [self-hosted, ci]`): all ai/api CI, and web's Frontend CI
 Security Checks / Lint and Build / Unit Tests (web #419, owner-approved 11-06).
-Reviews use `ai-review`, nightly uses `nightly`, and web's light jobs (size gate,
-base guard, npm audit, gitleaks) use default labels; none of those are touched.
+Reviews use `ai-review`, which a second pool caps at REVIEW_SLOTS (owner
+2026-11-07); nightly uses `nightly` and web's light jobs (size gate, base guard,
+npm audit, gitleaks) use default labels, and those are never touched.
 A runner without `ci` gets no new CI jobs and so uses no CPU. Removing a label
 never affects a job already running. No runner is ever stopped.
 
 One pass (a systemd timer runs it every 3 minutes):
   - Read each repo's runners (id, online, busy, labels) and its queued `ci` jobs.
   - desired[repo] = busy ci runners + queued ci jobs, at least MIN_PER_REPO.
-  - Split CI_SLOTS (total `ci` runners across ai+api+web) by demand, ai first.
+  - Pick CI_SLOTS (total `ci` runners across ai+api+web): a fixed number, or
+    "auto" from the 5-min load (LOAD_SLOTS); see ci_slots().
+  - Split CI_SLOTS by demand, ai first.
   - Remove `ci` from unpinned runners over the share, idle ones first (a busy
     runner keeps its running job; it just takes no new ci job); add `ci` to
     online runners without it, in name order, but only into FREE slots: busy
@@ -35,10 +38,18 @@ import json, os, subprocess, sys, time
 
 ORG = "intelicoreai"
 REPOS = ["careerbot-ai", "careerbot-api", "careerbot-web"]  # owner priority order
-CI_SLOTS = int(os.environ.get("BALANCER_CI_SLOTS", "8"))
+CI_SLOTS = 8  # set per pass by ci_slots(); nothing is parsed at import
+# A fixed count, or "auto". The file (first non-comment line) wins over the
+# BALANCER_CI_SLOTS environment, so the mode changes without a systemd edit.
+SLOTS_CONF = os.environ.get("BALANCER_SLOTS_CONF") or os.path.expanduser("~/careerbot-runbook/balancer-slots.conf")
+# "auto": 5-min load below the bound -> that many slots. A fixed 8 overloaded
+# the 4-core host; a fixed 4 starved a long queue while load sat near 10.
+LOAD_SLOTS = ((10.0, 7), (18.0, 5), (float("inf"), 3))
 MIN_PER_REPO = 1
 PINNED = {"careerbot-ai-wsl", "careerbot-api-wsl", "careerbot-web-wsl"}  # always keep `ci`
 LABEL = "ci"
+REVIEW_LABEL = "ai-review"
+REVIEW_SLOTS = 3  # owner 11-07 rule 4: at most 3 AI-review jobs at once (pinned -wsl runners keep it)
 MAX_RUNS_SCANNED = 15                               # API budget per repo per pass
 LOG = os.environ.get("BALANCER_LOG") or os.path.expanduser("~/careerbot-runbook/runner-balancer.log")
 RATE_FLOOR = 1500                                   # skip the pass below this many API calls left
@@ -73,13 +84,17 @@ def snapshot(repo):
     runners = [{"id": r["id"], "name": r["name"], "online": r["status"] == "online",
                 "busy": bool(r["busy"]), "labels": lower(r["labels"])} for r in rr["runners"]
                if "nightly" not in lower(r["labels"])]
+    # Nightly runners are never relabelled, but one that carries ai-review could
+    # still take a review, so it counts toward the review cap.
+    nightly_reviewers = sum(1 for r in rr["runners"]
+                            if {"nightly", REVIEW_LABEL} <= lower(r["labels"]))
     run_ids = set()
     for status in ("queued", "in_progress"):
         d = gh([f"repos/{ORG}/{repo}/actions/runs?status={status}&per_page={MAX_RUNS_SCANNED}"])
         if d.get("total_count", 0) > MAX_RUNS_SCANNED:
             raise RuntimeError(f"{repo}: {d['total_count']} {status} runs > scan budget {MAX_RUNS_SCANNED}")
         run_ids |= {r["id"] for r in d.get("workflow_runs", [])}
-    queued, seen = 0, set()
+    queued, seen = {LABEL: 0, REVIEW_LABEL: 0}, set()
     for rid in sorted(run_ids):
         jd = gh([f"repos/{ORG}/{repo}/actions/runs/{rid}/jobs?filter=latest&per_page=100"])
         if jd.get("total_count", 0) > len(jd.get("jobs", [])):
@@ -88,15 +103,34 @@ def snapshot(repo):
             if j["id"] in seen:
                 continue
             seen.add(j["id"])
-            if j.get("status") == "queued" and LABEL in lower(j.get("labels", [])):
-                queued += 1
+            if j.get("status") == "queued":
+                labels = lower(j.get("labels", []))
+                for pool in queued:
+                    if pool in labels:
+                        queued[pool] += 1
+    queued["nightly_reviewers"] = nightly_reviewers
     return runners, queued
 
 
-def allocate(demand):
-    """Split CI_SLOTS: MIN each, then by unmet demand in priority order."""
+def ci_slots(load=None):
+    """(slots, reason) from balancer-slots.conf, else BALANCER_CI_SLOTS; "auto" picks by load."""
+    setting = os.environ.get("BALANCER_CI_SLOTS", "8")
+    try:
+        with open(SLOTS_CONF) as f:
+            lines = [l.split("#", 1)[0].strip() for l in f]
+        setting = next((l for l in lines if l), setting)
+    except FileNotFoundError:
+        pass  # any other read error propagates: main() skips the pass
+    if setting.casefold() != "auto":
+        return int(setting), f"fixed {setting}"
+    load = os.getloadavg()[1] if load is None else load
+    return next(n for bound, n in LOAD_SLOTS if load < bound), f"auto load5={load:.1f}"
+
+
+def allocate(demand, slots=None):
+    """Split `slots` (default CI_SLOTS): MIN each, then by unmet demand in priority order."""
     alloc = {r: MIN_PER_REPO for r in REPOS}
-    left = CI_SLOTS - sum(alloc.values())
+    left = (CI_SLOTS if slots is None else slots) - sum(alloc.values())
     while left > 0:
         progressed = False
         for r in REPOS:
@@ -110,6 +144,12 @@ def allocate(demand):
 
 
 def main(apply):
+    global CI_SLOTS
+    try:
+        CI_SLOTS, slots_why = ci_slots()
+    except (ValueError, OSError) as e:
+        log(f"SKIP pass (no changes): slot setting from {SLOTS_CONF} or BALANCER_CI_SLOTS: {e}")
+        return 1
     if CI_SLOTS < len(REPOS) * MIN_PER_REPO:
         log(f"SKIP pass: BALANCER_CI_SLOTS={CI_SLOTS} < {len(REPOS) * MIN_PER_REPO}")
         return 1
@@ -122,86 +162,112 @@ def main(apply):
     except Exception as e:
         log(f"SKIP pass (no changes): {e}")
         return 1
+    # Each pool is planned and applied on its own, so a failure in the review
+    # pool can never leave the ci pool over its cap (and vice versa).
+    rc = 0
+    for label, slots, why in ((LABEL, CI_SLOTS, slots_why), (REVIEW_LABEL, REVIEW_SLOTS, "fixed")):
+        rc |= apply_pool(*plan(snaps, label, slots, why, apply), apply)
+    return rc
+
+
+def apply_pool(adds, removes, apply):
+    """Adds first, then removals; a failed add skips this pool's removals."""
+    failed = False
+    for r, x, label, why in adds:  # capacity first, then donors
+        try:
+            if apply:
+                gh(["-X", "POST", f"repos/{ORG}/{r}/actions/runners/{x['id']}/labels", "-f", f"labels[]={label}"])
+            x["labels"] = x["labels"] | {label}  # later pools plan from the new state
+            log(f"{'' if apply else 'DRY '}add {label} {r}/{x['name']} ({why})")
+        except Exception as e:
+            failed = True; log(f"ERROR add {label} {r}/{x['name']}: {e}")
+    if failed:
+        log("adds failed -> no removals in this pool this pass")
+        return 1
+    for r, x, label in removes:
+        try:
+            if apply:
+                gh(["-X", "DELETE", f"repos/{ORG}/{r}/actions/runners/{x['id']}/labels/{label}"])
+            x["labels"] = x["labels"] - {label}
+            log(f"{'' if apply else 'DRY '}remove {label} {r}/{x['name']}{' (busy: finishes its job)' if x['busy'] else ''}")
+        except Exception as e:
+            failed = True; log(f"ERROR remove {label} {r}/{x['name']}: {e}")
+    return 1 if failed else 0
+
+
+def plan(snaps, label, slots, slots_why, apply):
+    """Label adds/removes for one pool: `ci` (heavy CI) or `ai-review` (reviews)."""
     demand = {}
     for r, (runners, queued) in snaps.items():
-        busy_ci = sum(1 for x in runners if x["busy"] and LABEL in x["labels"])
-        demand[r] = {"want": min(len(runners), max(MIN_PER_REPO, busy_ci + queued)),
-                     "busy_ci": busy_ci, "queued": queued}
-    alloc = allocate(demand)
-    log("pass " + " ".join(
-        f"{r.split('-')[1]}:busy{demand[r]['busy_ci']}/q{demand[r]['queued']}/ci{sum(1 for x in snaps[r][0] if LABEL in x['labels'])}->{alloc[r]}"
-        for r in REPOS) + f" slots={CI_SLOTS} apply={apply}")
-    # Real occupancy: every busy runner (a de-labelled one keeps running its job)
-    # plus every idle runner that still has `ci` (it may take a job any second).
-    # New `ci` labels are added only into genuinely free slots, so a slot moves
-    # to another repo only after the donor's job has finished; heavy jobs never
-    # exceed CI_SLOTS because of a move.
+        busy = sum(1 for x in runners if x["busy"] and label in x["labels"])
+        demand[r] = {"want": min(len(runners), max(MIN_PER_REPO, busy + queued[label])),
+                     "busy": busy, "queued": queued[label]}
+    alloc = allocate(demand, slots)
+    tag = "pass" if label == LABEL else "review"
+    log(f"{tag} " + " ".join(
+        f"{r.split('-')[1]}:busy{demand[r]['busy']}/q{demand[r]['queued']}/{label}{sum(1 for x in snaps[r][0] if label in x['labels'])}->{alloc[r]}"
+        for r in REPOS) + f" slots={slots} ({slots_why}) apply={apply}")
+    # Real occupancy, so a slot moves to another repo only after the donor's job
+    # has finished: EVERY busy runner (a de-labelled one keeps running its job,
+    # and a runner can be handed a job between our snapshot and our label
+    # removal, so no busy runner may be assumed free), plus every idle runner
+    # that still carries the label. For `ai-review` an offline label-holder
+    # counts too (it may reconnect and take a review); this errs towards fewer
+    # reviews, never more. For `ci` only, the floor below may add ONE label past
+    # the cap per pass so no repo's CI queues forever.
     occupied = sum(1 for r in REPOS for x in snaps[r][0]
-                   if x["busy"] or (LABEL in x["labels"] and x["online"]))
-    free = CI_SLOTS - occupied
-    log(f"occupied={occupied} free={free}")
+                   if x["busy"] or (label in x["labels"]
+                                    and (x["online"] or label == REVIEW_LABEL)))
+    if label == REVIEW_LABEL:
+        occupied += sum(snaps[r][1].get("nightly_reviewers", 0) for r in REPOS)
+    free = slots - occupied
+    log(f"{label} occupied={occupied} free={free}")
     adds, removes = [], []
     floor_over_cap = 0  # floor adds past the cap, at most ONE per pass across all repos
     for r in REPOS:
         runners = sorted(snaps[r][0], key=lambda x: x["name"])
         # Only ONLINE runners can take jobs, so only they count toward a repo's share.
-        with_ci = [x for x in runners if LABEL in x["labels"] and x["online"]]
-        if not with_ci:
-            # Floor: every repo needs one online `ci` runner or its required CI
-            # queues forever. Availability beats the cap here (at most +1 per repo):
-            # prefer the pinned runner, else the first online runner.
+        with_l = [x for x in runners if label in x["labels"] and x["online"]]
+        if not with_l:
+            # Floor: every repo needs one online runner with the label or its
+            # jobs queue forever. Availability beats the cap here (at most +1 per
+            # pass): prefer the pinned runner, else the first online runner.
             cand = sorted((x for x in runners if x["online"]),
                           key=lambda x: (x["name"] not in PINNED, x["name"]))
-            if cand and (free > 0 or floor_over_cap == 0):
+            # The ci pool may go ONE past its cap for this; ai-review is a hard
+            # cap (owner rule 4), so a repo without one waits for a free slot.
+            if cand and (free > 0 or (floor_over_cap == 0 and label == LABEL)):
                 if free <= 0:
                     floor_over_cap += 1
-                adds.append((r, cand[0], "floor")); with_ci.append(cand[0]); free -= 1
-        for x in runners:  # pinned runners carry ci again, but only into a free slot
-            if (x["name"] in PINNED and LABEL not in x["labels"] and x["online"]
-                    and x not in with_ci and free > 0):
-                adds.append((r, x, "pinned")); with_ci.append(x); free -= 1
-        if len(with_ci) < alloc[r]:
+                adds.append((r, cand[0], label, "floor")); with_l.append(cand[0]); free -= 1
+        for x in runners:  # pinned runners carry the label again, but only into a free slot
+            if (x["name"] in PINNED and label not in x["labels"] and x["online"]
+                    and x not in with_l and free > 0):
+                adds.append((r, x, label, "pinned")); with_l.append(x); free -= 1
+        if len(with_l) < alloc[r]:
             for x in runners:
-                if len(with_ci) >= alloc[r]:
+                if len(with_l) >= alloc[r]:
                     break
                 if free <= 0:
                     break
-                if LABEL not in x["labels"] and x["online"] and x not in with_ci:
-                    adds.append((r, x, "demand")); with_ci.append(x)
+                if label not in x["labels"] and x["online"] and x not in with_l:
+                    adds.append((r, x, label, "demand")); with_l.append(x)
                     free -= 1
-        # An offline unpinned runner can't take jobs: drop its stale `ci` so it
+        # An offline unpinned runner can't take jobs: drop its stale label so it
         # neither looks like capacity nor grabs work the moment it reconnects.
         for x in runners:
-            if not x["online"] and not x["busy"] and LABEL in x["labels"] and x["name"] not in PINNED:
-                removes.append((r, x))
-        if len(with_ci) > alloc[r]:
+            if not x["online"] and not x["busy"] and label in x["labels"] and x["name"] not in PINNED:
+                removes.append((r, x, label))
+        if len(with_l) > alloc[r]:
             # Drop from unpinned runners, idle ones first. Removing the label from a
             # BUSY runner is safe: GitHub matches labels only when it assigns a job,
-            # so the running job continues; the runner just takes no new ci job.
-            for x in sorted(reversed(with_ci), key=lambda y: y["busy"]):
-                if len(with_ci) <= max(alloc[r], MIN_PER_REPO):
+            # so the running job continues; the runner just takes no new job of it.
+            for x in sorted(reversed(with_l), key=lambda y: y["busy"]):
+                if len(with_l) <= max(alloc[r], MIN_PER_REPO):
                     break
-                if x["name"] not in PINNED and LABEL in x["labels"]:
-                    removes.append((r, x)); with_ci.remove(x)
-    failed = False
-    for r, x, why in adds:  # capacity first, then donors
-        try:
-            if apply:
-                gh(["-X", "POST", f"repos/{ORG}/{r}/actions/runners/{x['id']}/labels", "-f", f"labels[]={LABEL}"])
-            log(f"{'' if apply else 'DRY '}add {LABEL} {r}/{x['name']} ({why})")
-        except Exception as e:
-            failed = True; log(f"ERROR add {r}/{x['name']}: {e}")
-    if failed:
-        log("adds failed -> no removals this pass")
-        return 1
-    for r, x in removes:
-        try:
-            if apply:
-                gh(["-X", "DELETE", f"repos/{ORG}/{r}/actions/runners/{x['id']}/labels/{LABEL}"])
-            log(f"{'' if apply else 'DRY '}remove {LABEL} {r}/{x['name']}{' (busy: finishes its job)' if x['busy'] else ''}")
-        except Exception as e:
-            failed = True; log(f"ERROR remove {r}/{x['name']}: {e}")
-    return 1 if failed else 0
+                if x["name"] not in PINNED and label in x["labels"]:
+                    removes.append((r, x, label)); with_l.remove(x)
+    return adds, removes
 
 
 if __name__ == "__main__":
