@@ -24,7 +24,18 @@ vi.mock('@/api/jobsApi', () => ({
   getJobById: vi.fn(() => Promise.reject(new Error('not used'))),
   getJobTitleSuggestions: vi.fn(() => Promise.resolve([])),
 }));
-vi.mock('@/app/(jobs)/jobslogin/_components/sidebar/JobsRightSidebar', () => ({ default: () => null }));
+// Exposes what the right sidebar is handed: how many top picks, and the
+// message TopPickCard shows when there are none.
+vi.mock('@/app/(jobs)/jobslogin/_components/sidebar/JobsRightSidebar', () => ({
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  default: ({ topPicks, topPicksEmptyMessage }: any) => (
+    <div data-testid="sidebar-top-picks" data-count={String(topPicks?.length ?? 0)}>
+      {topPicks?.length ? null : topPicksEmptyMessage}
+    </div>
+  ),
+}));
+const mockLogger = vi.hoisted(() => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() }));
+vi.mock('@/lib/logger', () => ({ default: mockLogger, logger: mockLogger }));
 vi.mock('@/app/(jobs)/jobslogin/_components/chat/NancyChat', () => ({ default: () => null }));
 vi.mock('@/app/(jobs)/jobslogin/_components/JobsFilterSidebar', () => ({ default: () => null }));
 // Minimal stand-ins that expose the callbacks JobsContents wires up.
@@ -199,6 +210,24 @@ describe('JobsContents — Smart Match warm-up retry loop', () => {
     expect(toast.error).not.toHaveBeenCalled();
   });
 
+  // The failed re-poll stays silent on screen, but is still logged with the
+  // API error_id so it can be matched to the API's log line.
+  it('logs a failed re-poll, with the API error id, while keeping the list', async () => {
+    mockLogger.warn.mockClear();
+    mockGetSmartMatchedJobs
+      .mockResolvedValueOnce(UNSCORED)
+      .mockRejectedValue({ response: { status: 502, data: { error: { error_id: 'e-poll' } } } });
+    render(<JobsContents />);
+    await advance(0);
+    await advance(120_000);
+
+    expect(screen.getByText('view first job')).toBeInTheDocument();
+    expect(mockLogger.warn).toHaveBeenCalledWith(
+      expect.stringContaining('re-poll failed'),
+      expect.objectContaining({ kind: 'server', status: 502, errorId: 'e-poll' }),
+    );
+  });
+
   it('keeps polling when a search is submitted while an unscored list is shown', async () => {
     mockGetSmartMatchedJobs.mockImplementation((params: { query?: string }) =>
       Promise.resolve(params.query && mockGetSmartMatchedJobs.mock.calls.length >= 4 ? SCORED : UNSCORED));
@@ -364,5 +393,158 @@ describe('JobsContents — confirming an application from the inline details pan
 
     expect(screen.getByTestId('details-applied')).toHaveTextContent('true');
     expect(screen.queryByText('Did you apply?')).not.toBeInTheDocument();
+  });
+});
+
+// A profile with no skills gets the plain job list with `scored: false` and
+// `unscored_reason: "no_profile_skills"`. Scores cannot arrive until the user
+// adds skills, so the page says so and does not re-poll for them.
+describe('JobsContents — Smart Match for a profile with no skills', () => {
+  const NO_SKILLS = {
+    ...EMPTY_SCORED,
+    jobs: [{ job: { id: 'j1', title: 'Software Engineer', company: 'Zepto' }, match: null }],
+    total: 1,
+    scored: false,
+    unscored_reason: 'no_profile_skills',
+  };
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    sessionStorage.clear();
+    mockGetSmartMatchedJobs.mockReset();
+  });
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+  });
+
+  it('lists the jobs with an "add skills" prompt and does not re-poll', async () => {
+    mockGetSmartMatchedJobs.mockResolvedValue(NO_SKILLS);
+    render(<JobsContents />);
+    await advance(0);
+
+    expect(screen.getByText('view first job')).toBeInTheDocument();
+    expect(screen.getByText(/aren.t ranked for you yet/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Add skills' })).toHaveAttribute('href', '/profile');
+
+    await advance(120_000);
+    expect(mockGetSmartMatchedJobs).toHaveBeenCalledTimes(1);
+  });
+
+  it('explains the empty state when there are no jobs either', async () => {
+    mockGetSmartMatchedJobs.mockResolvedValue({ ...NO_SKILLS, jobs: [], total: 0 });
+    render(<JobsContents />);
+    await advance(0);
+
+    expect(screen.getByText('Add your skills to use Smart Match')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Add Skills in Profile/ })).toHaveAttribute('href', '/profile');
+    expect(screen.queryByText('Retry Smart Match')).not.toBeInTheDocument();
+  });
+
+  it('keeps polling an unscored list that is not about skills (warm-up)', async () => {
+    mockGetSmartMatchedJobs.mockResolvedValue({ ...NO_SKILLS, scored: false, unscored_reason: null });
+    render(<JobsContents />);
+    await advance(0);
+    await advance(120_000);
+
+    expect(mockGetSmartMatchedJobs).toHaveBeenCalledTimes(6);
+    expect(screen.queryByText(/aren.t ranked for you yet/)).not.toBeInTheDocument();
+  });
+
+  // The bug's own case: jobs are listed, but none is ranked. The sidebar must
+  // not present the newest jobs as "Top picks for you"; it says to add skills.
+  it('shows the "add your skills" message in the sidebar instead of unranked picks', async () => {
+    mockGetSmartMatchedJobs.mockResolvedValue(NO_SKILLS);
+    render(<JobsContents />);
+    await advance(0);
+
+    expect(screen.getByText('view first job')).toBeInTheDocument();
+    const sidebar = screen.getByTestId('sidebar-top-picks');
+    expect(sidebar).toHaveAttribute('data-count', '0');
+    expect(sidebar).toHaveTextContent('Add your skills in Profile to get personalised picks.');
+  });
+
+  it('still fills the sidebar picks for a profile with skills (control)', async () => {
+    mockGetSmartMatchedJobs.mockResolvedValue({
+      ...NO_SKILLS,
+      jobs: [{ job: { id: 'j1', title: 'Software Engineer', company: 'Zepto' }, match: { score: 87, band: 'strong' } }],
+      scored: true,
+      unscored_reason: null,
+    });
+    render(<JobsContents />);
+    await advance(0);
+
+    expect(screen.getByTestId('sidebar-top-picks')).toHaveAttribute('data-count', '1');
+    expect(screen.queryByText(/aren.t ranked for you yet/)).not.toBeInTheDocument();
+  });
+});
+
+describe('JobsContents — Smart Match load failures say what failed', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    sessionStorage.clear();
+    mockGetSmartMatchedJobs.mockReset();
+  });
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+  });
+
+  it('shows the server-error message for a 500, in the toast and the empty state', async () => {
+    const { toast } = await import('sonner');
+    vi.mocked(toast.error).mockClear();
+    mockLogger.error.mockClear();
+    mockGetSmartMatchedJobs.mockRejectedValue({ response: { status: 500, data: { error: { error_id: 'e-1' } } } });
+    render(<JobsContents />);
+    await advance(0);
+
+    const message = 'Smart Match hit a server error. Please try again in a minute.';
+    expect(toast.error).toHaveBeenCalledWith(message);
+    expect(screen.getByText(message)).toBeInTheDocument();
+    expect(screen.getByText('Retry Smart Match')).toBeInTheDocument();
+    expect(mockLogger.error).toHaveBeenCalledWith(
+      'Smart Match load failed',
+      expect.objectContaining({ kind: 'server', status: 500, errorId: 'e-1' }),
+    );
+  });
+
+  // 403 is a tenant mismatch or a college refusal here, not an expired
+  // session: signing in again would not help, so the page must not say so.
+  it('does not call a 403 an expired session', async () => {
+    const { toast } = await import('sonner');
+    vi.mocked(toast.error).mockClear();
+    mockGetSmartMatchedJobs.mockRejectedValue({ response: { status: 403, data: { error: { error_code: 'HTTP_403' } } } });
+    render(<JobsContents />);
+    await advance(0);
+
+    expect(toast.error).toHaveBeenCalledTimes(1);
+    const shown = vi.mocked(toast.error).mock.calls[0][0] as string;
+    expect(shown).not.toMatch(/session|sign in/i);
+    expect(shown).toMatch(/isn.t available on your account/);
+    expect(screen.getByText(shown)).toBeInTheDocument();
+  });
+
+  it('says the reply could not be read when the response has no job list', async () => {
+    const { toast } = await import('sonner');
+    vi.mocked(toast.error).mockClear();
+    mockGetSmartMatchedJobs.mockResolvedValue({ ...EMPTY_SCORED, jobs: null });
+    render(<JobsContents />);
+    await advance(0);
+
+    expect(toast.error).toHaveBeenCalledWith(
+      "Smart Match got a reply it couldn't read. Please refresh the page; if it keeps happening, report it to support.",
+    );
+  });
+
+  it('shows the connection message when the request never got a reply', async () => {
+    const { toast } = await import('sonner');
+    vi.mocked(toast.error).mockClear();
+    mockGetSmartMatchedJobs.mockRejectedValue(Object.assign(new Error('Network Error'), { code: 'ERR_NETWORK' }));
+    render(<JobsContents />);
+    await advance(0);
+
+    expect(toast.error).toHaveBeenCalledWith(
+      "Couldn't reach CareerBOT. Please check your internet connection and try again.",
+    );
   });
 });

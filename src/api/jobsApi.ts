@@ -101,6 +101,12 @@ export interface SmartMatchResponse {
   computed_in_ms: number;
   scorer_version: number;
   profile_version: number;
+  // False when the profile has nothing to score against: `jobs` is then a
+  // plain newest-first list with `match` null on every row. Absent on older
+  // API builds, which only ever sent scored lists.
+  scored?: boolean;
+  // Why the list is unscored ("no_profile_skills"); null when `scored` is true.
+  unscored_reason?: string | null;
 }
 
 export interface SmartMatchParams {
