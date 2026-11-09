@@ -27,6 +27,19 @@ import { ReadinessCard } from './ReadinessCard';
 import { StandingCard } from './StandingCard';
 import { CARD } from './tokens';
 
+// Bug report: the per-activity list showed a score but never a completion
+// date, for every activity type -- not something specific to mock tests,
+// just never implemented. ProgressRecord carries created_at; this only
+// formats it for display, so a missing/unparsable value renders nothing
+// rather than "Invalid Date".
+export const formatRecordDate = (iso?: string): string => {
+  if (!iso) return '';
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime())
+    ? ''
+    : d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+};
+
 /**
  * The student's own record.
  *
@@ -276,7 +289,10 @@ export function StudentOverview() {
                                 </span>
                               ) : null}
                             </span>
-                            <ScoreCell score={record.score} maxScore={record.max_score} />
+                            <span className="flex items-center gap-3 shrink-0">
+                              <Caption>{formatRecordDate(record.created_at)}</Caption>
+                              <ScoreCell score={record.score} maxScore={record.max_score} />
+                            </span>
                           </li>
                         ))}
                       </ul>
