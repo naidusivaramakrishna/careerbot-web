@@ -197,6 +197,19 @@ export default function MockTestResultsPage() {
 
   const sections = result?.sections ?? [];
 
+  // Single source of truth for correct/wrong/unanswered, summed from the same
+  // per-section data the Section Breakdown table itself renders. The PDF
+  // report previously read result.incorrect / result.not_attempted directly —
+  // separate top-level fields that can disagree with (or sit at a stale 0
+  // next to) the per-section counts, producing a PDF that didn't match the
+  // on-screen summary for the very same attempt. Both now read from here.
+  const hasSections      = sections.length > 0;
+  const correctCount     = hasSections ? sections.reduce((a, s) => a + (s.correct ?? 0), 0) : totalScore;
+  const wrongCount       = hasSections ? sections.reduce((a, s) => a + (s.wrong ?? 0), 0) : (result?.incorrect ?? 0);
+  const unansweredCount  = hasSections
+    ? sections.reduce((a, s) => a + (s.skipped ?? 0), 0)
+    : (result?.not_attempted ?? Math.max(0, totalQuestions - correctCount - wrongCount));
+
   // The proctoring panel only exists once an evaluation has been stored, so a
   // deep link to it before the upload lands would otherwise render a blank body.
   const effectiveTab: TabId = activeTab === 'proctoring' && !videoEvaluation ? 'analysis' : activeTab;
@@ -412,8 +425,12 @@ export default function MockTestResultsPage() {
         </div>
       )}
 
-      {/* Processing banner */}
-      {result && totalScore === 0 && sections.length > 0 && (
+      {/* Processing banner. Gated on totalQuestions === 0 (nothing scored at
+          all yet), not totalScore === 0 — a real, fully-scored attempt can
+          legitimately end at 0 correct, and that is not "still processing".
+          Checking the score itself treated every genuine zero as incomplete,
+          and Refresh never cleared it because the data was already final. */}
+      {result && totalQuestions === 0 && (
         <div className="bg-amber-50 border-b border-amber-200 px-6 py-3 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <div className="w-4 h-4 border-2 border-amber-500 border-t-transparent rounded-full animate-spin shrink-0" />
@@ -505,19 +522,17 @@ export default function MockTestResultsPage() {
                 return `${m}MINS${s}SEC`;
               };
 
-              const currentCorrect = result?.sections?.reduce((a, s) => a + (s.correct ?? 0), 0) ?? totalScore;
-              const currentWrong   = result?.sections?.reduce((a, s) => a + (s.wrong ?? 0), 0) ?? (result?.incorrect ?? 0);
-              const currentSkipped = result?.sections?.reduce((a, s) => a + (s.skipped ?? 0), 0) ?? (result?.not_attempted ?? Math.max(0, totalQuestions - currentCorrect - currentWrong));
-
+              // correctCount/wrongCount/unansweredCount: the single source of
+              // truth computed once above, also used by the PDF report.
               const currentAttempt: Attempt = {
                 key: sessionId ?? 'current',
                 date: fmtDate(sessionMetadata?.created_at) !== '—' ? fmtDate(sessionMetadata?.created_at) : resultDate,
                 duration: fmtDuration(result?.time_taken),
                 score: totalScore,
                 total: totalQuestions,
-                correct: currentCorrect,
-                wrong: currentWrong,
-                unanswered: currentSkipped,
+                correct: correctCount,
+                wrong: wrongCount,
+                unanswered: unansweredCount,
                 isCurrent: true,
               };
 
@@ -657,11 +672,13 @@ export default function MockTestResultsPage() {
                         const wrong    = section.wrong    ?? 0;
                         const skipped  = section.skipped  ?? Math.max(0, (section.total ?? 0) - correct - wrong);
                         const total    = section.total || 1;
-                        const subLabel =
-                          section.name.toLowerCase().includes('arithmetic') ? 'time-work, percentages' :
-                          section.name.toLowerCase().includes('aptitude')   ? 'DI, permutations' :
-                          section.name.toLowerCase().includes('reasoning')  ? 'logical sequences' :
-                          section.name.toLowerCase().includes('technical')  ? 'DSA, SQL, OOP' : '';
+                        // The real topic this section was tested on (e.g. "Arithmetic
+                        // Progression" for a custom test that picked one) — not a
+                        // hard-coded guess. "All topics" when none is known: either
+                        // the section genuinely drew from every stored topic (a
+                        // company test, or a custom section with nothing picked), or
+                        // the backend didn't send topic data for it.
+                        const subLabel = section.subcategory || 'All topics';
                         return (
                           <tr key={section.name} className="border-b border-slate-50 hover:bg-slate-50 transition">
                             <td className="py-4 px-8">
@@ -1028,9 +1045,9 @@ export default function MockTestResultsPage() {
               <tbody>
                 {[
                   ['Total Questions', totalQuestions],
-                  ['Correct Answers', totalScore],
-                  ['Incorrect', result.incorrect ?? Math.max(0, totalQuestions - totalScore - (result.not_attempted ?? 0))],
-                  ['Not Attempted', result.not_attempted ?? 0],
+                  ['Correct Answers', correctCount],
+                  ['Incorrect', wrongCount],
+                  ['Not Attempted', unansweredCount],
                   ['Accuracy', `${accuracy}%`],
                 ].map(([label, value]) => (
                   <tr key={label}>

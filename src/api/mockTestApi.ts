@@ -540,6 +540,12 @@ export interface TestResult {
     skipped: number;
     time?: string;
     difficulty?: string;
+    // The actual topic(s) this section drew from (e.g. "Arithmetic
+    // Progression" for a custom test that picked one). Undefined when the
+    // backend doesn't send one, or the section spread across every stored
+    // topic (a company test, or a custom section with none picked) — the
+    // results page shows "All topics" in that case rather than guessing.
+    subcategory?: string;
   }[];
   questions?: {
     question_id: string;
@@ -591,6 +597,26 @@ const retryWithBackoff = async <T>(
 };
 
 const mapRawResult = (rawData: any): TestResult => {
+  // The section's actual topic(s), for the Section Breakdown's sub-label.
+  // Two possible sources, tried in order: the section_scores row itself
+  // (s.subcategory / s.topic, if the backend sends one directly), or — more
+  // reliably, since topic is stored per QUESTION in the DB — the distinct
+  // subcategory/topic values among that section's own questions. Exactly one
+  // distinct value names the topic; none, or more than one (a company test,
+  // or a custom section with nothing picked, draws across every stored
+  // topic), means there is no single topic to name.
+  const rawQuestions: any[] = Array.isArray(rawData.questions) ? rawData.questions : [];
+  const topicsBySectionId = new Map<string, Set<string>>();
+  for (const q of rawQuestions) {
+    const sid = q.section_id;
+    const topic = typeof q.subcategory === 'string' && q.subcategory.trim()
+      ? q.subcategory.trim()
+      : typeof q.topic === 'string' && q.topic.trim() ? q.topic.trim() : null;
+    if (!sid || !topic) continue;
+    if (!topicsBySectionId.has(sid)) topicsBySectionId.set(sid, new Set());
+    topicsBySectionId.get(sid)!.add(topic);
+  }
+
   const mappedSections = (rawData.section_scores || []).map((s: any) => {
     const correct = s.correct ?? 0;
     const wrong = s.wrong ?? 0;
@@ -605,6 +631,13 @@ const mapRawResult = (rawData: any): TestResult => {
     const totalMarks = s.total_marks ?? questionCount;
     const marksScored = s.marks ?? correct;
 
+    const directTopic = typeof s.subcategory === 'string' && s.subcategory.trim()
+      ? s.subcategory.trim()
+      : typeof s.topic === 'string' && s.topic.trim() ? s.topic.trim() : null;
+    const topicsFromQuestions = s.section_id ? topicsBySectionId.get(s.section_id) : undefined;
+    const subcategory = directTopic
+      ?? (topicsFromQuestions && topicsFromQuestions.size === 1 ? [...topicsFromQuestions][0] : undefined);
+
     return {
       name: s.section_name || 'Unknown',
       score: correct,
@@ -617,6 +650,7 @@ const mapRawResult = (rawData: any): TestResult => {
       skipped,
       time: s.time_taken_minutes != null ? `${s.time_taken_minutes} min` : s.time_spent,
       difficulty: s.difficulty || undefined,
+      subcategory,
     };
   });
 
@@ -694,12 +728,23 @@ const mapRawResult = (rawData: any): TestResult => {
     .filter((s: any) => s.accuracy < 60)
     .map((s: any) => `${s.name}: ${s.accuracy}% accuracy — needs more practice`);
 
+  // The backend has no top-level time_taken — only a time_taken_minutes per
+  // section — so this was always "—" in the report's Overall Assessment.
+  // Sum the sections' own minutes when the top-level field is absent; each
+  // section's time is real data, just never added up into a total.
+  const timeTakenSeconds = typeof rawData.time_taken === 'number'
+    ? rawData.time_taken
+    : (rawData.section_scores || []).reduce(
+        (sum: number, s: any) => sum + (typeof s.time_taken_minutes === 'number' ? s.time_taken_minutes * 60 : 0),
+        0,
+      ) || undefined;
+
   return {
     total_score: scoreForDisplay,
     total_questions: questionsForDisplay,
     grade,
     average_accuracy: Math.round(overallAccuracy),
-    time_taken: rawData.time_taken,
+    time_taken: timeTakenSeconds,
     time_remaining: rawData.time_remaining,
     not_attempted: rawData.not_attempted ?? 0,
     incorrect: rawData.incorrect ?? 0,
@@ -885,7 +930,19 @@ export const uploadSessionVideo = async (
       throw new Error('The video evaluation service is currently unavailable. Please try again in a moment.');
     }
     if (status === 413) {
-      throw new Error('Video file is too large. Maximum size is 1 GB.');
+      // A 413 can come from this endpoint's own size check (detail already
+      // names the real sizes it measured, e.g. "Video is 103.0 MB — the
+      // limit is 50 MB.") or from an infrastructure layer in front of it
+      // (reverse proxy, gateway) with a body-size cap unrelated to
+      // MOCK_TEST_VIDEO_MAX_BYTES. Claiming "Maximum size is 1 GB" either
+      // way was wrong whenever the real constraint was something else — a
+      // 103 MB file, well under the app's 1 GB limit, could still be
+      // rejected by a smaller proxy cap, and this then told the user a
+      // limit they were nowhere near hitting. Pass through the backend's
+      // own detail when it sent one; say only "too large" otherwise,
+      // without inventing a number.
+      const detail = (error as { response?: { data?: { detail?: unknown } } })?.response?.data?.detail;
+      throw new Error(typeof detail === 'string' && detail.trim() ? detail : 'The video file was rejected for being too large.');
     }
     if (status === 408 || status === 504) {
       throw new Error('Video upload timed out. Please try with a shorter recording or better internet connection.');
@@ -970,7 +1027,13 @@ export const getMockTestHistory = async (): Promise<HistoryRecord[]> => {
         return {
           session_id: record.session_id,
           company_id: record.company_id,
-          company_name: record.company_name || record.company_id?.charAt(0).toUpperCase() + record.company_id?.slice(1) || 'Unknown',
+          // No company_id either means this was a Custom Builder attempt, not
+          // an unidentified one -- "Unknown" read as if something had gone
+          // wrong, and gave the search box ("search by test name or
+          // company...") nothing to match. "Custom Test" is the same name
+          // the runner itself already uses for this exact case.
+          company_name: record.company_name
+            || (record.company_id ? record.company_id.charAt(0).toUpperCase() + record.company_id.slice(1) : 'Custom Test'),
           score: score,
           total: total,
           accuracy: accuracy,
