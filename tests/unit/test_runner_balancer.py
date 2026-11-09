@@ -5,8 +5,8 @@ that label between the careerbot repos' runners. These tests pin what the
 workflows rely on (docs/ci/RUNNER_BALANCER.txt), with GitHub faked:
   - it never touches a `nightly` runner, so `ci` can't reach the nightly runner
     (nightly-image.yml isolation);
-  - careerbot-web-wsl (and the other pinned runners) always keep `ci`, and every
-    repo keeps at least one `ci` runner, so frontend-ci jobs always have one;
+  - with no CI queued, the pinned runners keep `ci` and every repo keeps one;
+    a repo with a queued job always gets a `ci` runner (lending rule);
   - it only ever adds/removes `ci`, adding before removing;
   - any API error means no changes.
 """
@@ -103,16 +103,70 @@ def test_never_touches_a_nightly_runner_and_only_moves_ci_and_ai_review(rb):
                 or c[-1] in ("labels[]=ci", "labels[]=ai-review"))
 
 
-def test_pinned_runners_keep_ci_and_every_repo_keeps_one(rb):
+def _ci_removed(calls):
+    return {c[2].split("/runners/")[1].split("/")[0] for c in _mutations(calls)
+            if c[1] == "DELETE" and c[2].endswith("/labels/ci")}
+
+
+def test_with_no_ci_queue_pinned_runners_keep_ci_and_every_repo_keeps_one(rb):
     calls = []
     world = _world()
-    rb.gh = _fake(world, {"careerbot-ai": 9, "careerbot-api": 9}, calls)  # web has no demand
+    rb.gh = _fake(world, {}, calls)
     rb.main(apply=True)
-    removed = {c[2].split("/runners/")[1].split("/")[0] for c in _mutations(calls) if c[1] == "DELETE"}
-    assert not removed & {"1", "2", "3"}                              # pinned ids
+    assert not _ci_removed(calls) & {"1", "2", "3"}                   # pinned ids
     for repo, rs in world.items():
         with_ci = {str(r["id"]) for r in rs if any(l["name"] == "ci" for l in r["labels"])}
-        assert with_ci - removed, repo
+        assert with_ci - _ci_removed(calls), repo
+
+
+def test_an_idle_repo_lends_its_ci_slot_to_a_queue_and_keeps_busy_runners(rb, tmp_path):
+    """Owner 2026-11-08 "yes": ai and api have 9 jobs queued, web has none. web's
+    IDLE ci holders (pinned included) give the label up so the slots follow the
+    queue; ai's and api's busy runners keep finishing their jobs."""
+    calls = []
+    world = _world()
+    rb.gh = _fake(world, {"careerbot-ai": 9, "careerbot-api": 9}, calls)
+    rb.main(apply=True)
+    removed = _ci_removed(calls)
+    assert {"3", "31", "32"} <= removed                               # web: all idle
+    assert not removed & {"1", "2"}                                   # busy pinned ai/api
+    assert "demoted=3" in (tmp_path / "balancer.log").read_text()
+
+
+def test_an_ai_queue_never_takes_a_busy_runner_from_an_idle_repo(rb):
+    world = _world()
+    world["careerbot-web"][1]["busy"] = True                          # web-wsl-2 runs a job
+    calls = []
+    rb.gh = _fake(world, {"careerbot-ai": 9}, calls)
+    rb.main(apply=True)
+    assert "31" not in _ci_removed(calls)
+
+
+def test_a_lending_repo_gets_ci_back_as_soon_as_its_own_job_queues(rb):
+    """web lent every ci label; now a web job queues while ai still has a queue
+    and the cap is full: the floor gives web one runner at once (+1 past the
+    cap), so the lender never waits for ai's long jobs to finish."""
+    world = _world()
+    for x in world["careerbot-web"]:
+        x["labels"] = [l for l in x["labels"] if l["name"] != "ci"]
+    calls = []
+    rb.gh = _fake(world, {"careerbot-ai": 9, "careerbot-web": 1}, calls)
+    rb.main(apply=True)
+    adds = [c[2] for c in _mutations(calls) if c[-1] == "labels[]=ci"]
+    assert "repos/intelicoreai/careerbot-web/actions/runners/3/labels" in adds
+
+
+def test_lending_settles_over_consecutive_passes(rb):
+    """Pass after pass with ai's queue unchanged: labels stop moving."""
+    world = _world()
+    per_pass = []
+    for _ in range(5):
+        calls = []
+        rb.gh = _fake(world, {"careerbot-ai": 9}, calls)
+        rb.main(apply=True)
+        per_pass.append(len([c for c in _mutations(calls) if "labels" in c[2] and ("=ci" in c[-1] or c[2].endswith("/ci"))]))
+        _apply(world, calls)
+    assert per_pass[-2:] == [0, 0], per_pass
 
 
 def test_adds_before_removes_and_failed_add_blocks_removals(rb):
@@ -773,3 +827,161 @@ def test_an_offline_unpinned_holder_is_removed_once(rb):
     assert rb.main(apply=True) == 0
     removes = _review_removes(calls)
     assert removes == ["repos/intelicoreai/careerbot-ai/actions/runners/12/labels/ai-review"], removes
+
+
+def _ci_world_full(slots_busy_ai):
+    """ai: `slots_busy_ai` runners busy with ci jobs; api and web lent every ci label."""
+    world = {
+        "careerbot-ai": [_runner(10 + i, f"careerbot-ai-wsl{'' if i == 0 else f'-{i + 1}'}", busy=True)
+                         for i in range(slots_busy_ai)],
+        "careerbot-api": [_runner(2, "careerbot-api-wsl", ci=False),
+                          _runner(22, "careerbot-api-wsl-2", ci=False)],
+        "careerbot-web": [_runner(3, "careerbot-web-wsl", ci=False),
+                          _runner(32, "careerbot-web-wsl-2", ci=False)],
+    }
+    return world
+
+
+def test_floor_overshoot_is_one_runner_per_repo_that_had_none(rb, tmp_path):
+    """Codex review: with the pool full, api's floor took slot 6 in one pass and
+    web's slot 7 in the next. That is the bound, and it is documented: each
+    repo without a `ci` runner gets ONE (availability beats the load cap), so
+    the overshoot is at most one per such repo, and never twice for one repo."""
+    (tmp_path / "slots.conf").write_text("5\n")
+    world = _ci_world_full(5)
+    floors = []
+    without = sum(1 for rs in world.values()
+                  if not any(any(l["name"] == "ci" for l in x["labels"]) for x in rs))
+    for _ in range(4):
+        calls = []
+        rb.gh = _fake(world, {"careerbot-ai": 9, "careerbot-api": 1, "careerbot-web": 1}, calls)
+        rb.main(apply=True)
+        pass_floors = [c[2].split("/")[2] for c in _mutations(calls) if c[-1] == "labels[]=ci"]
+        assert len(pass_floors) <= 1, pass_floors  # one over-cap floor per pass (full pool)
+        floors += pass_floors
+        _apply(world, calls)
+        holders = sum(1 for rs in world.values() for x in rs
+                      if any(l["name"] == "ci" for l in x["labels"]))
+        assert holders <= 5 + without, (holders, without)
+        for rs in world.values():                  # every ci holder takes a job
+            for x in rs:
+                if any(l["name"] == "ci" for l in x["labels"]):
+                    x["busy"] = True
+    assert sorted(floors) == ["careerbot-api", "careerbot-web"], floors
+
+
+def test_the_floor_picks_an_idle_runner_over_a_busy_pinned_one(rb):
+    world = _ci_world_full(1)
+    world["careerbot-api"][0]["busy"] = True       # pinned api-wsl runs a review
+    calls = []
+    rb.gh = _fake(world, {"careerbot-api": 1}, calls)
+    rb.main(apply=True)
+    adds = [c[2] for c in _mutations(calls) if c[-1] == "labels[]=ci"]
+    assert "repos/intelicoreai/careerbot-api/actions/runners/22/labels" in adds
+    assert "repos/intelicoreai/careerbot-api/actions/runners/2/labels" not in adds
+
+
+def test_a_queue_no_online_runner_can_serve_does_not_strip_other_repos(rb):
+    """Review P1 on #445: web has a job queued but every web runner is offline.
+    That queue cannot be served, so it must not take ci from ai's and api's
+    idle runners pass after pass."""
+    world = {
+        "careerbot-ai": [_runner(1, "careerbot-ai-wsl")],
+        "careerbot-api": [_runner(2, "careerbot-api-wsl")],
+        "careerbot-web": [_runner(3, "careerbot-web-wsl", online=False),
+                          _runner(31, "careerbot-web-wsl-2", ci=False, online=False)],
+    }
+    calls = []
+    rb.gh = _fake(world, {"careerbot-web": 1}, calls)
+    rb.main(apply=True)
+    assert not _ci_removed(calls) & {"1", "2"}
+
+
+def test_idle_pinned_lenders_give_way_while_the_pool_is_over_its_cap(rb, tmp_path):
+    """Review P2 on #445: slots=3, ai has 2 busy ci runners, an idle ci holder
+    and one queued job (served, so not "unmet"); api's and web's pinned runners
+    hold ci idle with nothing queued. Occupancy 5 > 3: they give way."""
+    (tmp_path / "slots.conf").write_text("3\n")
+    world = {
+        "careerbot-ai": [_runner(1, "careerbot-ai-wsl", busy=True),
+                         _runner(12, "careerbot-ai-wsl-2", busy=True),
+                         _runner(13, "careerbot-ai-wsl-3")],
+        "careerbot-api": [_runner(2, "careerbot-api-wsl")],
+        "careerbot-web": [_runner(3, "careerbot-web-wsl")],
+    }
+    calls = []
+    rb.gh = _fake(world, {"careerbot-ai": 1}, calls,
+                  running={"careerbot-ai": {"careerbot-ai-wsl": CI_JOB, "careerbot-ai-wsl-2": CI_JOB}})
+    rb.main(apply=True)
+    assert {"2", "3"} <= _ci_removed(calls)
+
+
+def test_an_unservable_queue_takes_no_share_of_the_slots(rb, tmp_path):
+    """Codex round 3: 9 web jobs queued with every web runner offline still
+    claimed 3 of 8 slots, and a busy ai runner lost ci. Only a queue some
+    online runner could serve may claim a share."""
+    (tmp_path / "slots.conf").write_text("8\n")
+    world = {
+        "careerbot-ai": [_runner(10 + i, f"careerbot-ai-wsl{'' if i == 0 else f'-{i + 1}'}", busy=True)
+                         for i in range(5)],
+        "careerbot-api": [_runner(2, "careerbot-api-wsl")],
+        "careerbot-web": [_runner(3, "careerbot-web-wsl", online=False),
+                          _runner(31, "careerbot-web-wsl-2", ci=False, online=False),
+                          _runner(32, "careerbot-web-wsl-3", ci=False, online=False)],
+    }
+    calls = []
+    rb.gh = _fake(world, {"careerbot-web": 9}, calls)
+    rb.main(apply=True)
+    assert not _ci_removed(calls) & {str(10 + i) for i in range(5)}
+
+
+def test_an_unservable_review_queue_keeps_each_repo_its_review_runner(rb):
+    """Review P2 on #445: served() applies to the review pool too. A review
+    queued in a repo whose runners are all offline does not switch the pool
+    into follow-the-queue mode, so idle pinned review runners elsewhere keep
+    their label (no reclaim)."""
+    world = {
+        "careerbot-ai": [_runner(1, "careerbot-ai-wsl", extra=["ai-review"])],
+        "careerbot-api": [_runner(2, "careerbot-api-wsl", extra=["ai-review"])],
+        "careerbot-web": [_runner(3, "careerbot-web-wsl", extra=["ai-review"], online=False)],
+    }
+    calls = []
+    rb.gh = _fake(world, {}, calls, queued_review={"careerbot-web": 2})
+    rb.main(apply=True)
+    assert not [c for c in _mutations(calls) if c[1] == "DELETE" and c[2].endswith("/labels/ai-review")
+                and ("/runners/1/" in c[2] or "/runners/2/" in c[2])]
+
+def test_a_lender_keeps_ci_when_the_queued_repo_has_no_runner_to_take_it(rb, tmp_path):
+    """Codex review on #445 (F1, P2): ai has one online runner and 3 queued ci
+    jobs, so it can never run more than one job at a time. Its queue is "unmet"
+    by holder count, which stripped the idle api lender's ci label, but no other
+    runner of ai exists to take the released slot. The lend gains nothing; api
+    keeps its runner."""
+    (tmp_path / "slots.conf").write_text("3\n")
+    world = {
+        "careerbot-ai": [_runner(1, "careerbot-ai-wsl")],
+        "careerbot-api": [_runner(2, "careerbot-api-wsl")],
+        "careerbot-web": [_runner(3, "careerbot-web-wsl", ci=False)],
+    }
+    calls = []
+    rb.gh = _fake(world, {"careerbot-ai": 3}, calls)
+    rb.main(apply=True)
+    assert "2" not in _ci_removed(calls)
+
+
+def test_a_queued_repo_with_no_spare_runner_does_not_strip_a_lender(rb, tmp_path):
+    """Codex self-review on #445 (P2): ai's two runners both run ci jobs and one
+    more ci job is queued. ai cannot take another label (no online runner
+    without ci), so api's idle lender must keep its slot."""
+    (tmp_path / "slots.conf").write_text("4\n")
+    world = {
+        "careerbot-ai": [_runner(1, "careerbot-ai-wsl", busy=True),
+                         _runner(12, "careerbot-ai-wsl-2", busy=True)],
+        "careerbot-api": [_runner(2, "careerbot-api-wsl")],
+        "careerbot-web": [_runner(3, "careerbot-web-wsl", ci=False)],
+    }
+    calls = []
+    rb.gh = _fake(world, {"careerbot-ai": 1}, calls,
+                  running={"careerbot-ai": {"careerbot-ai-wsl": CI_JOB, "careerbot-ai-wsl-2": CI_JOB}})
+    rb.main(apply=True)
+    assert "2" not in _ci_removed(calls)

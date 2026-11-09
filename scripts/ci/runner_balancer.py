@@ -14,16 +14,22 @@ never affects a job already running. No runner is ever stopped.
 
 One pass (a systemd timer runs it every 3 minutes):
   - Read each repo's runners (id, online, busy, labels) and its queued `ci` jobs.
-  - desired[repo] = busy ci runners + queued ci jobs, at least MIN_PER_REPO.
+  - desired[repo] = busy holders + queued jobs an online runner of the repo could
+    serve; at least MIN_PER_REPO only while nothing servable is queued anywhere.
   - Pick CI_SLOTS (total `ci` runners across ai+api+web): a fixed number, or
     "auto" from the 5-min load (LOAD_SLOTS); see ci_slots().
   - Split CI_SLOTS by demand, ai first.
+  - Lending (both pools): while any job is queued that an online runner could
+    serve, there is no per-repo minimum and no pinned re-add; idle holders in
+    repos with nothing queued give the label up when a queue is unmet or (ci)
+    the pool is over its cap. A lender whose own job queues gets the floor.
   - Remove `ci` from unpinned runners over the share, idle ones first (a busy
     runner keeps its running job; it just takes no new ci job); add `ci` to
     online runners without it, in name order, but only into FREE slots: busy
     runners (labelled or not) and idle `ci` runners count as occupied.
-  - Floor: a repo with no ONLINE `ci` runner gets one at once (pinned first);
-    past the cap this is allowed for only ONE repo per pass (+1 max). A pinned
+  - Floor: a repo with no ONLINE `ci` runner gets one at once (idle first, then
+    pinned); past the cap only ONE such add per pass, each repo at most once, so
+    the overshoot is one runner per repo that had none. A pinned
     runner that lost `ci` gets it back only into a free slot. Offline runners
     don't count as occupied, and unpinned offline ones lose a stale `ci`.
   - Any API error or an incomplete snapshot -> no changes this pass, exit 1.
@@ -208,21 +214,42 @@ def apply_pool(adds, removes, apply):
 
 def plan(snaps, label, slots, slots_why, apply):
     """Label adds/removes for one pool: `ci` (heavy CI) or `ai-review` (reviews)."""
-    # Reviews: while any review is queued, the 3 review slots follow the queue
-    # (no per-repo minimum, no pinned re-add); when none is, each repo keeps
-    # one, as before. `unmet` (more queued than idle holders somewhere) is what
-    # takes labels off holders that cannot serve the queue.
-    waiting = label == REVIEW_LABEL and any(q[label] for _, q in snaps.values())
-    unmet = waiting and any(
-        q[label] > sum(1 for x in rs if label in x["labels"] and x["online"] and not x["busy"])
-        for rs, q in snaps.values())
+    # Both pools: while any job of the pool is queued, the slots follow the
+    # queue (no per-repo minimum, no pinned re-add); when none is, each repo
+    # keeps one, as before. `unmet` (more queued than idle holders somewhere)
+    # is what takes labels off holders that cannot serve the queue. For `ci`
+    # (owner 2026-11-08 "yes"): an idle repo lends its slot to a repo with a
+    # queue and gets one back by the floor as soon as its own jobs queue.
+    # Only a queue some online runner of its repo could serve counts: a repo
+    # whose runners are all offline must not strip the others (review P1).
+    def served(rs, q):
+        return q[label] if any(x["online"] for x in rs) else 0
+    waiting = any(served(rs, q) for rs, q in snaps.values())
+    # ci: idle holders in repos with nothing queued also give way while the
+    # pool is over its cap, so pinned lenders cannot keep it there (review P2).
+    over_cap = label == LABEL and waiting and sum(
+        1 for rs, _ in snaps.values() for x in rs
+        if x["busy"] or (label in x["labels"] and x["online"])) > slots
     demand = {}
     floor = 0 if waiting else MIN_PER_REPO
     for r, (runners, queued) in snaps.items():
         busy = sum(1 for x in runners if x["busy"] and label in x["labels"])
-        demand[r] = {"want": min(len(runners), max(floor, busy + queued[label])),
+        demand[r] = {"want": min(len(runners), max(floor, busy + served(runners, queued))),
                      "busy": busy, "queued": queued[label]}
     alloc = allocate(demand, slots, floor)
+    # `unmet`: a queue its repo's idle holders cannot cover. For ci it counts
+    # only where the repo can take one more label: alloc above the runners it
+    # already has labelled, and an online runner without the label to take it.
+    # Otherwise a lender gives up a slot that nobody can use (codex #445 F1).
+    def idle_holders(rs):
+        return sum(1 for x in rs if label in x["labels"] and x["online"] and not x["busy"])
+    def can_absorb(r, rs):
+        labelled = sum(1 for x in rs if label in x["labels"] and x["online"])
+        spare = any(x["online"] and label not in x["labels"] for x in rs)
+        return alloc[r] > labelled and spare
+    unmet = waiting and any(
+        served(rs, q) > idle_holders(rs) and (label != LABEL or can_absorb(r, rs))
+        for r, (rs, q) in snaps.items())
     tag = "pass" if label == LABEL else "review"
     log(f"{tag} " + " ".join(
         f"{r.split('-')[1]}:busy{demand[r]['busy']}/q{demand[r]['queued']}/{label}{sum(1 for x in snaps[r][0] if label in x['labels'])}->{alloc[r]}"
@@ -243,7 +270,7 @@ def plan(snaps, label, slots, slots_why, apply):
     # whenever the pinned -wsl runners (the only label-holders) ran tests.
     adds, removes = [], []
     demoted = []
-    if unmet:
+    if unmet or over_cap:
         # Some repo has more queued reviews than idle holders. Free the slots no
         # review can use: offline holders, holders busy with a known non-review
         # job (the job keeps running; the runner just takes no review
@@ -255,7 +282,12 @@ def plan(snaps, label, slots, slots_why, apply):
             for x in runners:
                 if label not in x["labels"]:
                     continue
-                if (not x["online"] or (x["busy"] and not runs_review(x))
+                if label == LABEL:
+                    # ci: only an idle, online holder in a repo with nothing queued.
+                    # A busy one is running a job of its own repo's CI.
+                    if x["online"] and not x["busy"] and not queued[label]:
+                        removes.append((r, x, label)); demoted.append(x)
+                elif (not x["online"] or (x["busy"] and not runs_review(x))
                         or (not x["busy"] and not queued[label])):
                     removes.append((r, x, label)); demoted.append(x)
     if label == REVIEW_LABEL:
@@ -279,15 +311,20 @@ def plan(snaps, label, slots, slots_why, apply):
         review_queue = label == REVIEW_LABEL and snaps[r][1][label] > 0
         # Only ONLINE runners can take jobs, so only they count toward a repo's share.
         with_l = [x for x in runners if label in x["labels"] and x["online"] and x not in demoted]
-        if not with_l and (label == LABEL or review_queue):
+        own_queue = snaps[r][1][label] > 0
+        if not with_l and (own_queue if label == REVIEW_LABEL else (own_queue or not waiting)):
             # Floor: every repo needs one online runner with the label or its
             # jobs queue forever (reviews: only while one is waiting). Availability beats the cap here (at most +1 per
             # pass): prefer the pinned runner, else the first online runner.
             cand = sorted((x for x in runners if can_take(x) and x not in demoted),
-                          key=lambda x: (review_queue and LABEL in x["labels"],
+                          key=lambda x: (x["busy"], review_queue and LABEL in x["labels"],
                                          x["name"] not in PINNED, x["name"]))
             # The ci pool may go ONE past its cap for this; ai-review is a hard
             # cap (owner rule 4), so a repo without one waits for a free slot.
+            # Availability over the cap: a repo with NO online `ci` runner gets one
+            # even at the cap (one such add per pass). A repo gets this at most
+            # once (it then holds `ci`), so across passes the pool can exceed the
+            # cap by at most one runner per repo that had none (codex review).
             if cand and (free > 0 or (floor_over_cap == 0 and label == LABEL)):
                 if free <= 0:
                     floor_over_cap += 1
