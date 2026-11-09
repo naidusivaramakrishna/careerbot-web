@@ -308,6 +308,17 @@ export default function MockTestPage() {
   const tabWarningRef = useRef(false);
   useEffect(() => { tabWarningRef.current = showTabWarning; }, [showTabWarning]);
 
+  // Fullscreen didn't actually engage when the section started. requestFullscreen
+  // is called from a genuine click/keydown every time (see handleStartSection),
+  // but when that call comes from the AI/bare-500 retry's setTimeout instead of
+  // a user gesture, the browser silently rejects it (no transient activation) —
+  // the exam proceeds in windowed mode with nothing telling the candidate why.
+  // This is the "inconsistent fullscreen in Edge" report: it works whenever the
+  // first generate attempt succeeds directly from the click, and silently fails
+  // whenever a retry was needed. Unlike showTabWarning, reaching this is not the
+  // candidate's doing, so it must not count as a violation or log one.
+  const [showFullscreenPrompt, setShowFullscreenPrompt] = useState(false);
+
   // Section submit modal
   const [sectionSubmitting, setSectionSubmitting] = useState(false);
   // Per-question state, keyed by question id. These MUST NOT be global: a single
@@ -348,6 +359,12 @@ export default function MockTestPage() {
 
   // Mid-test exit modal
   const [showExitConfirm, setShowExitConfirm] = useState(false);
+
+  // Review & Submit's "Back to Tests" confirmation. Every section is already
+  // submitted by this point, but the full test's final report/notification
+  // (finalSubmit -> submitParentSession) has not run yet — leaving here
+  // abandons that without ever asking.
+  const [showLeaveReviewConfirm, setShowLeaveReviewConfirm] = useState(false);
 
   // Early section-submit confirmation. Once every question is answered, the
   // Next slot turns into Submit on every question, not only the last one. A
@@ -706,6 +723,10 @@ export default function MockTestPage() {
       setTimeRemaining((currentSection.duration_minutes ?? 30) * 60);
 
       setPhase('section_testing');
+      // By now, every await above (camera, generate, fetch) has given the
+      // earlier requestFullscreen() call time to settle — enough to tell
+      // whether it actually landed, not just whether it was attempted.
+      setShowFullscreenPrompt(typeof document !== 'undefined' && !document.fullscreenElement);
     } catch (err: unknown) {
       const _err = err as { response?: { status?: number; data?: unknown }; message?: string };
       // parseMockTestError unwraps the { error: { message, details } } envelope.
@@ -854,6 +875,10 @@ export default function MockTestPage() {
       // A pending early-submit confirmation is withdrawn: the candidate must
       // acknowledge the warning first, then press Submit again.
       setEarlySubmitConfirmFor(null);
+      // The tab-switch warning's own "Resume in Fullscreen" button already
+      // covers re-entering fullscreen; showing both at once would be two
+      // prompts asking for the same thing.
+      setShowFullscreenPrompt(false);
     };
     const onVisibility = () => { if (document.hidden) flag(); };
     const onBlur = () => flag();
@@ -871,8 +896,11 @@ export default function MockTestPage() {
 
   // ── Exit fullscreen when the test ends or the page unmounts ────────────────
   useEffect(() => {
-    if (phase === 'results_summary' && typeof document !== 'undefined' && document.fullscreenElement) {
-      document.exitFullscreen().catch(() => {});
+    if (phase === 'results_summary') {
+      if (typeof document !== 'undefined' && document.fullscreenElement) {
+        document.exitFullscreen().catch(() => {});
+      }
+      setShowFullscreenPrompt(false); // nothing left in this attempt to resume into
     }
   }, [phase]);
 
@@ -1211,6 +1239,13 @@ export default function MockTestPage() {
         await submitTest(sessionId).catch(() => { /* ignore — we're abandoning */ });
       }
     } finally {
+      // Release the camera/mic explicitly rather than relying on this
+      // component unmounting to trigger it. Next.js's client-side router
+      // cache can keep a previously-visited page mounted (not torn down)
+      // for a while after navigating away, so the unmount cleanup effect
+      // does not reliably fire right when the candidate leaves — exactly
+      // the reported "camera sometimes stays on, intermittently" symptom.
+      recorder.cleanup();
       // Reset phase so the page-unload guard (beforeunload) and fullscreen
       // cleanup don't fight the navigation.
       setPhase('loading');
@@ -1406,30 +1441,32 @@ export default function MockTestPage() {
     // upload carries on after we navigate and reports its outcome by toast.
     // A header-only blob is not a playable video and the evaluator will reject it
     // as corrupt, so don't spend an upload on it — say what happened instead.
+    // No toast for the upload starting or succeeding: the student didn't start
+    // it, has nothing to do when it finishes, and the "Scoring your test"
+    // screen already tells them what's happening. A message only belongs here
+    // when the recording did NOT get saved — one plain line, no byte counts or
+    // technical error text, since there is nothing the student can act on.
+    const PROCTORING_SAVE_FAILED_MESSAGE =
+      "Your answers were submitted and scored. We couldn't save the proctoring recording. If your college needs it, please contact your coordinator.";
     const MIN_PLAUSIBLE_VIDEO_BYTES = 16 * 1024;
     if (attemptVideo && attemptVideo.size > 0 && attemptVideo.size < MIN_PLAUSIBLE_VIDEO_BYTES) {
       console.error('[finalSubmit] recording too small to be valid', {
         bytes: attemptVideo.size, type: attemptVideo.type,
       });
-      toast.warning('The proctoring recording was too short to be saved. Your answers were submitted and scored.');
+      toast.warning(PROCTORING_SAVE_FAILED_MESSAGE);
     } else if (attemptVideo && attemptVideo.size > 0) {
-      const sizeMb = Math.max(1, Math.round(attemptVideo.size / (1024 * 1024)));
       // Logged so a rejection can be tied to the exact container and size produced.
       console.info('[finalSubmit] uploading recording', {
         bytes: attemptVideo.size, type: attemptVideo.type, extension: recorder.fileExtension,
       });
-      toast.info(`Uploading your ${sizeMb} MB proctoring recording in the background.`);
       void uploadSessionVideo(
         parentSessionIdRef.current,          // backend resolves parent → child session
         attemptVideo,
         `attempt-${parentSessionIdRef.current}${recorder.fileExtension}`,
       )
-        .then(() => toast.success('Proctoring recording uploaded.'))
         .catch((videoErr: unknown) => {
           console.error('[finalSubmit] proctoring upload failed:', videoErr);
-          toast.warning(
-            `Your answers were submitted and scored, but the proctoring recording could not be uploaded: ${parseMockTestError(videoErr).message}`,
-          );
+          toast.warning(PROCTORING_SAVE_FAILED_MESSAGE);
         });
     }
 
@@ -1724,7 +1761,7 @@ export default function MockTestPage() {
           {/* Bottom action row — same shape as section intro */}
           <div className="mt-6 flex items-center justify-between flex-wrap gap-3">
             <button
-              onClick={() => router.push('/mock-test')}
+              onClick={() => setShowLeaveReviewConfirm(true)}
               className="text-sm font-medium hover:underline"
               style={{ color: '#475569' }}
             >
@@ -1741,6 +1778,58 @@ export default function MockTestPage() {
             </button>
           </div>
         </div>
+
+        {/* "Back to Tests" confirmation — every section is already
+            submitted, but the full test itself is not yet. */}
+        <AnimatePresence>
+          {showLeaveReviewConfirm && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 z-100 flex items-center justify-center p-6"
+              style={{ background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(4px)' }}
+            >
+              <div className="bg-white rounded-2xl p-7 max-w-md w-full shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="leave-review-title">
+                <div className="flex items-start gap-3 mb-4">
+                  <div className="w-10 h-10 rounded-full flex items-center justify-center shrink-0" style={{ background: '#fef3c7' }}>
+                    <AlertTriangle size={20} style={{ color: '#d97706' }} />
+                  </div>
+                  <div className="flex-1">
+                    <h2 id="leave-review-title" className="text-lg font-bold mb-1" style={{ color: '#000' }}>Leave without submitting?</h2>
+                    <p className="text-sm" style={{ color: '#2d2d2d' }}>
+                      Your test is completed but not submitted yet. Are you sure you want to leave this page?
+                    </p>
+                  </div>
+                </div>
+                <div className="flex gap-2 mt-5">
+                  <button
+                    autoFocus
+                    onClick={() => setShowLeaveReviewConfirm(false)}
+                    className="flex-1 py-2.5 rounded-lg border text-sm font-bold hover:bg-slate-50 transition"
+                    style={{ borderColor: '#d1d5db', color: '#2d2d2d' }}
+                  >
+                    STAY ON REVIEW
+                  </button>
+                  <button
+                    onClick={() => {
+                      // Recording is still active here (it stops only in
+                      // finalSubmit, on an actual Submit) — release it
+                      // explicitly rather than counting on this component
+                      // unmounting to do it.
+                      recorder.cleanup();
+                      router.push('/mock-test');
+                    }}
+                    className="flex-1 py-2.5 rounded-lg text-white text-sm font-bold transition hover:opacity-90"
+                    style={{ background: '#dc2626' }}
+                  >
+                    LEAVE WITHOUT SUBMITTING
+                  </button>
+                </div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
     );
   }
@@ -1909,7 +1998,16 @@ export default function MockTestPage() {
           {/* Bottom action row */}
           <div className="mt-6 flex items-center justify-between flex-wrap gap-3">
             <button
-              onClick={() => router.push('/mock-test')}
+              onClick={() => {
+                // Recording started on section 1 and runs continuously across
+                // the whole attempt — from any later section's intro, leaving
+                // here abandons an ACTIVE recording. Release explicitly rather
+                // than counting on this component unmounting to do it (Next.js's
+                // client-side router cache can keep it mounted for a while after
+                // navigating away) — the same fix as the mid-test exit button.
+                recorder.cleanup();
+                router.push('/mock-test');
+              }}
               className="text-sm font-medium hover:underline"
               style={{ color: '#475569' }}
             >
@@ -2372,6 +2470,29 @@ export default function MockTestPage() {
         </div>
       </div>
 
+      {/* Fullscreen didn't engage automatically (typically after a retry fired
+          from a timer, not a click) — a plain, non-blocking prompt, not a
+          violation: the candidate did nothing wrong, the browser just refused
+          a fullscreen request with no click behind it. */}
+      {showFullscreenPrompt && !isReviewMode && (
+        <div className="flex items-center justify-between gap-4 px-6 py-2.5" style={{ background: '#fffbeb', borderBottom: '1px solid #fde68a' }}>
+          <p className="text-xs font-semibold" style={{ color: '#92400e' }}>
+            This section isn&apos;t in fullscreen. For a proctored exam, please return to fullscreen.
+          </p>
+          <button
+            onClick={() => {
+              document.documentElement.requestFullscreen()
+                .then(() => setShowFullscreenPrompt(false))
+                .catch(() => { /* still denied or unsupported */ });
+            }}
+            className="px-3 py-1.5 rounded-md text-xs font-bold text-white transition hover:opacity-90 shrink-0"
+            style={{ background: '#d97706' }}
+          >
+            Enter Fullscreen
+          </button>
+        </div>
+      )}
+
       {/* Two-column body */}
       <div className="flex flex-1 overflow-hidden">
 
@@ -2464,7 +2585,17 @@ export default function MockTestPage() {
                     aria-label={`Option ${letter}: ${option}`}
                     // min-h-[52px] + horizontal padding: the row was py-2.5 only,
                     // which fell under the 44px minimum tap target on phones.
-                    className={`flex items-center gap-3.5 min-h-[52px] px-3 -mx-3 py-2.5 rounded-lg transition ${answerSubmitting || isLocked ? 'cursor-not-allowed' : 'cursor-pointer hover:bg-slate-50'}${answerSubmitting ? ' opacity-70' : ''}`}
+                    // Not gated on answerSubmitting: that flag covers the backend's
+                    // enforced 3s-minimum-per-question wait PLUS the network round
+                    // trip, not just the request itself. Disabling the option here
+                    // for that whole window is what candidates saw as "answers
+                    // become temporarily unresponsive after picking one" — the
+                    // options were never broken, just locked for seconds at a time
+                    // for no reason a candidate could see. A newer pick made while
+                    // an older one is still saving already correctly supersedes it
+                    // (handleSelectAnswer chains onto inFlightAnswerSubmitsRef), so
+                    // nothing requires blocking input here.
+                    className={`flex items-center gap-3.5 min-h-[52px] px-3 -mx-3 py-2.5 rounded-lg transition ${isLocked ? 'cursor-not-allowed' : 'cursor-pointer hover:bg-slate-50'}`}
                   >
                     <span
                       className="w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 transition"
@@ -2481,7 +2612,7 @@ export default function MockTestPage() {
                       value={option}
                       checked={isSelected}
                       onChange={() => handleSelectAnswer(option)}
-                      disabled={answerSubmitting || isLocked}
+                      disabled={isLocked}
                       aria-label={`Option ${letter}: ${option}`}
                       className="sr-only"
                     />
