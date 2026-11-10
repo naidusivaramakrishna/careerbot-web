@@ -91,7 +91,7 @@ export default function AssessmentMain() {
     });
 
     if (!validation.isValid) {
-      setError(validation.error || 'Invalid audio recording');
+      setError('');
       setValidationWarning('');
       alert(`⚠️ Invalid Recording!\n\n${validation.error}\n\nPlease record again.`);
       return;
@@ -290,14 +290,15 @@ export default function AssessmentMain() {
                   <div className="h-4 bg-gray-100 rounded animate-pulse w-full" />
                   <div className="h-4 bg-gray-100 rounded animate-pulse w-1/2" />
                 </div>
-              ) : error ? (
-                <div className="px-4 py-3 bg-red-50 border border-red-200 rounded-xl text-sm text-red-700">
-                  {error}
-                </div>
               ) : (
                 <p className="text-base font-medium leading-relaxed text-gray-900">
                   {currentQuestion?.question_text}
                 </p>
+              )}
+              {error && (
+                <div role="alert" className="mt-4 px-4 py-3 bg-red-50 border border-red-200 rounded-xl text-sm text-red-700">
+                  {error}
+                </div>
               )}
             </div>
 

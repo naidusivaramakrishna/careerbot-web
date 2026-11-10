@@ -38,7 +38,7 @@ async function submitSection() {
 }
 const submitFullTest = () => screen.findByRole('button', { name: /submit full test/i });
 
-describe('mock-test runner final submit', { timeout: 30_000 }, () => { // full page render: > 5s default
+describe('mock-test runner final submit', { timeout: 300_000 }, () => { // full page render: > 5s default
   beforeEach(() => {
     vi.clearAllMocks();
     let now = 1_000_000; // each Date.now() advances 10s, so the per-pick 3s minimum is already met

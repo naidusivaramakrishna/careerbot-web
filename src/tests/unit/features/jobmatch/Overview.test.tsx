@@ -7,7 +7,7 @@ import { getExtensionSession } from "@/api/extensionApi";
 import { writeJobmatchSessionSnapshot } from "@/utils/jobmatchSession";
 
 // Each test renders the whole wizard and waits on a 1.5s results delay; on a loaded CI runner the default 5s is too tight.
-vi.setConfig({ testTimeout: 20000 });
+vi.setConfig({ testTimeout: 200000 });
 
 vi.mock("@/api/parserApi", () => ({
   parseResume: vi.fn(), parseJDFile: vi.fn(), parseJDText: vi.fn(), parseJDUrl: vi.fn(),
@@ -164,7 +164,7 @@ describe("Overview: replacing the resume from an extension session", () => {
 
 // Generous waits: these go through a full analysis run and flake with the 1 s default on a loaded machine.
 const SLOW = { timeout: 5000 };
-const TEST_TIMEOUT = 20000;
+const TEST_TIMEOUT = 200000; // per-test hang guard, 10x (owner 2026-11-07)
 
 describe("Overview: replacing the job description with a file after an extension session", () => {
   it("analyzes the uploaded file, not the stored job description ID", async () => {

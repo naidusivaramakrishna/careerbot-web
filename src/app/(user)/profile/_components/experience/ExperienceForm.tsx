@@ -2,10 +2,12 @@ import { toISODate } from "@/utils/dateHelpers";
 import { Experience } from "@/api/userApi";
 import { ValidationError } from "../../_types/experience-types";
 import { useAISuggestions } from "@/app/(resume)/builder/creation/_hooks/useAISuggestions";
+import AISuggestions from "@/app/(resume)/builder/creation/_components/editor/AISuggestions";
+import { InlineEditorContext } from "@/app/(resume)/builder/creation/_components/editor/InlineEditorContext";
 import RichTextEditor from "@/components/common/Richtexteditor";
+import { appendBulletToHtmlList } from "@/lib/bulletPoints";
 import { Sparkles } from "lucide-react";
 import { toast } from "sonner";
-import { useEffect } from "react";
 
 interface Props {
     experienceForm: Partial<Experience>;
@@ -35,15 +37,18 @@ export default function ExperienceForm({
     const {
         loadingIndex,
         suggestions,
+        activePopup,
+        setActivePopup,
         generateSuggestions,
     } = useAISuggestions();
 
-    useEffect(() => {
-        if (suggestions[0] && suggestions[0].length > 0) {
-            const htmlContent = `<ul>${suggestions[0].map((suggestion: string) => `<li>${suggestion}</li>`).join('')}</ul>`;
-            setExperienceForm((prev) => ({ ...prev, description: htmlContent }));
-        }
-    }, [suggestions, setExperienceForm]);
+    // Picking a suggestion adds it as one bullet; the description keeps any bullets already there.
+    const handleSuggestionSelect = (suggestion: string) => {
+        setExperienceForm((prev) => ({
+            ...prev,
+            description: appendBulletToHtmlList(prev.description || "", suggestion),
+        }));
+    };
 
     const getFieldError = (field: string) => {
         const error = validationErrors.find(
@@ -69,21 +74,20 @@ export default function ExperienceForm({
             return;
         }
 
-        const prompt = `Generate a concise and professional job description based on the following work experience details:
+        const prompt = `Generate 5 impactful, unique work experience description options based on the following details:
 Position: ${experienceForm.job_title}
 Company: ${experienceForm.company || ""}
 Job Type: ${experienceForm.job_type || ""}
 Location: ${experienceForm.location || ""}
 
-Requirements:
-- Generate 5-7 bullet points (one per line)
-- Start each point with an action verb
-- Highlight key responsibilities and achievements
+Requirements for each option:
+- One bullet point, 1-2 lines maximum (approximately 15-25 words)
+- Start directly with a strong action verb
+- Focus on responsibilities, achievements, and impact
 - Include quantifiable metrics where relevant
-- Focus on impact and value delivered
-- Keep each point concise (1-2 lines max)
+- Each option must focus on a different aspect
 
-Return ONLY the bullet points, one per line, without numbering or dashes.`;
+Return ONLY the 5 options, one per line, with no numbering, bullets, dashes, or labels.`;
 
         generateSuggestions(0, prompt, "experience");
     };
@@ -165,6 +169,17 @@ Return ONLY the bullet points, one per line, without numbering or dashes.`;
                 />
                 {getFieldError("description") && <p role="alert" className="text-red-500 text-xs">{getFieldError("description")}</p>}
             </div>
+
+            {activePopup !== null && suggestions[activePopup] && (
+                <InlineEditorContext.Provider value={{ anchorRef: { current: null } }}>
+                    <AISuggestions
+                        options={suggestions[activePopup]}
+                        description="Based on your position and company, here are some description points. Pick one to add it."
+                        onSelect={handleSuggestionSelect}
+                        onClose={() => setActivePopup(null)}
+                    />
+                </InlineEditorContext.Provider>
+            )}
 
             <div className="flex gap-2 justify-end pt-1 border-t border-gray-100">
                 <button type="button" onClick={onCancel}

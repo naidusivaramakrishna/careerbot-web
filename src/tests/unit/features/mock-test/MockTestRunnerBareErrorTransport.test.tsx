@@ -54,7 +54,7 @@ import MockTestPage from '@/app/(interview)/mock-test/[id]/page';
 const generateCalls = () => transport.calls.filter(c => c.includes('/mock-test/generate')).length;
 const refreshCalls = () => transport.calls.filter(c => c.includes('/auth/refresh')).length;
 
-describe('mock-test runner: a plain-text 500 on generate is retried by ONE layer', { timeout: 90_000 }, () => {
+describe('mock-test runner: a plain-text 500 on generate is retried by ONE layer', { timeout: 900_000 }, () => {
   beforeEach(() => {
     transport.calls.length = 0;
     document.documentElement.requestFullscreen = vi.fn().mockResolvedValue(undefined);

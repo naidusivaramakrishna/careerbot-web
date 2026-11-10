@@ -566,11 +566,8 @@ const TemplatesTab: React.FC<TemplatesTabProps> = ({ onTemplateSelect, resumeId,
           setSelectedTemplate(null);
           setAppliedTemplateId(target.id);
 
-          // A style (catalogue) picked earlier is laid over whatever template is active: its fonts, colours and
-          // heading layout in the preview, and its catalogue id in the export. Applying a template means this
-          // template's own look, so drop that overlay; the user's own font and spacing choices are kept.
-          localStorage.removeItem('selected_catalogue');
-          localStorage.removeItem('selected_section_bg');
+          // Reset the template's base look, then lay the chosen catalogue back on top, the same as the
+          // regular-template branch. The user's catalogue choice stays in localStorage and in the preview.
           setResumeStyle(prev => ({
             ...prev,
             fontFamily: localStorage.getItem('selected_font') || 'arial',
@@ -584,6 +581,10 @@ const TemplatesTab: React.FC<TemplatesTabProps> = ({ onTemplateSelect, resumeId,
             accentColor: undefined,
             sectionHeaderBg: undefined,
           }));
+          const keptCatalogue = localStorage.getItem('selected_catalogue');
+          if (keptCatalogue && STYLE_CATALOGUES[keptCatalogue]) {
+            setResumeStyle(prev => ({ ...prev, ...STYLE_CATALOGUES[keptCatalogue].style }));
+          }
 
           // Persist career level template selection to localStorage
           const selectedTemplateKey = userEmail ? `selectedTemplateId_${userEmail}` : 'selectedTemplateId';

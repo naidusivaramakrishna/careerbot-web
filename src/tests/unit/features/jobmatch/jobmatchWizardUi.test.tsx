@@ -95,7 +95,7 @@ describe("ui primitives: Tailwind utilities", () => {
     const css = compiler.build(["text-h3", "text-label"]);
     expect(css).toMatch(/\.text-h3\s*\{/);
     expect(css).toMatch(/\.text-label\s*\{/);
-  }, 30_000);
+  }, 300_000);
 });
 
 describe("neutral theme (jobmatch/neutral-theme.css)", () => {

@@ -82,7 +82,9 @@ def test_metadata_only_no_checkout_no_actions(wf, jid):
     run = "\n".join(s["run"] for s in job["steps"])
     for heavy in ("git ", "npm ", "pip ", "checkout"):
         assert heavy not in run, heavy
-    assert job["timeout-minutes"] <= 5
+    # Fast by construction (network-guarded calls, test_worst_case_run_time_fits_the_job_timeout);
+    # timeout-minutes is the 24 h backstop every job has (owner 2026-11-07, test_ci_no_time_limits.py).
+    assert job["timeout-minutes"] == 1440
 
 
 @pytest.mark.parametrize("jid", CHECKS)
@@ -103,14 +105,16 @@ def test_runs_develop2s_copy_of_the_script(wf, jid):
 
 @pytest.mark.parametrize("jid", CHECKS)
 def test_runner_defaults_to_the_shared_self_hosted_labels(wf, jid):
-    """Same labels as frontend-ci / security-scan, overridable without a PR
-    through the PR_GUARD_RUNS_ON repository variable."""
+    """Same shared default labels as security-scan's light jobs, overridable
+    without a PR through the PR_GUARD_RUNS_ON repository variable. (Frontend CI's
+    heavy jobs and its size gate run on `ci` runners since web #419, so the
+    host-side runner balancer can cap concurrent builds; the guard stays light.)"""
     expr = _Expr(wf["jobs"][jid]["runs-on"])
     assert expr.eval({"vars": {}}) == ["self-hosted", "Linux", "X64"]
     assert expr.eval({"vars": {"PR_GUARD_RUNS_ON": '["self-hosted", "light"]'}}) == \
         ["self-hosted", "light"]
-    frontend = _load(ROOT / ".github/workflows/frontend-ci.yml")
-    assert json.loads(frontend["jobs"]["pr-size"]["with"]["runs-on"]) == ["self-hosted", "Linux", "X64"]
+    security = _load(ROOT / ".github/workflows/security-scan.yml")
+    assert json.loads(security["jobs"]["pr-size"]["with"]["runs-on"]) == ["self-hosted", "Linux", "X64"]
 
 
 def test_concurrency_is_per_pr_and_supersedes(wf):

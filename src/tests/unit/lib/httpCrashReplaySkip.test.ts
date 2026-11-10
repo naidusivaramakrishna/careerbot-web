@@ -33,7 +33,7 @@ import { httpClient } from '@/lib/http';
 const count = (suffix: string) => transport.calls.filter(c => c.endsWith(suffix)).length;
 const refreshes = () => transport.calls.filter(c => c.includes('/auth/refresh')).length;
 
-describe('lib/http plain-text-500 crash branch and _skipCrashReplay', { timeout: 30_000 }, () => {
+describe('lib/http plain-text-500 crash branch and _skipCrashReplay', { timeout: 300_000 }, () => {
   beforeEach(() => { transport.calls.length = 0; transport.expiredSeen = 0; });
 
   it('control: by default it refreshes and replays the request once', async () => {

@@ -14,6 +14,8 @@ a comment or onto the wrong key fails here.
 """
 
 import json
+import os
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -281,11 +283,96 @@ def test_exactly_one_caller_publishes_labels_and_it_can_write():
     assert perms["pull-requests"] == "write" and perms["issues"] == "write"
 
 
-def test_gate_step_runs_the_script_with_full_history():
+GATE_REPO = "${{ runner.temp }}/pr-size-repo"
+
+
+def _gate_steps():
     (job,) = _workflows()[GATE_FILE]["jobs"].values()
-    checkout = next(s for s in job["steps"] if str(s.get("uses", "")).startswith("actions/checkout"))
-    assert checkout["with"]["fetch-depth"] == 0
+    fetch = next(s for s in job["steps"] if "--filter=blob:none" in s.get("run", ""))
     run = next(s for s in job["steps"] if "pr_size_gate.py" in s.get("run", ""))
+    return job, fetch, run
+
+
+def test_gate_measures_in_a_job_private_blobless_repo_not_a_checkout():
+    """Three callers per PR: each must be cheap. No workspace checkout, no
+    shallow history (the merge-base diff needs it all), only develop2 fetched
+    up front; the gate's --fetch adds the PR's commits."""
+    job, fetch, run = _gate_steps()
+    assert not any(str(s.get("uses", "")).startswith("actions/checkout") for s in job["steps"])
+    assert job["steps"].index(fetch) < job["steps"].index(run)
+    assert '"$RUNNER_TEMP/pr-size-repo"' in fetch["run"]
+    assert run["working-directory"] == GATE_REPO
+    assert "+refs/heads/develop2:refs/remotes/origin/develop2" in fetch["run"]
+    for shallow in ("--depth", "--shallow", "--deepen"):
+        assert shallow not in fetch["run"]
+    assert "--no-tags" in fetch["run"]
+    assert "${{" not in fetch["run"]
+
+
+def _git(cwd, *args):
+    return subprocess.run(["git", *args], cwd=cwd, check=True, capture_output=True,
+                          text=True).stdout.strip()
+
+
+def _bash(script, cwd, env):
+    return subprocess.run(["bash", "--noprofile", "--norc", "-eo", "pipefail", "-c", script],
+                          cwd=cwd, env=env, capture_output=True, text=True)
+
+
+@pytest.mark.parametrize("added,expect_rc,expect", [
+    (10, 0, "PR Size OK"),
+    (3001, 1, "PR too large"),
+])
+def test_gate_job_measures_a_pr_end_to_end(tmp_path, added, expect_rc, expect):
+    """Both steps, as written in the workflow, against a local origin that
+    serves blobless fetches: develop2's real gate measures refs/pull/<N>/head."""
+    origin = tmp_path / "server" / "o" / "r"
+    work = tmp_path / "work"
+    gate_dir = work / "scripts" / "ai_review"
+    gate_dir.mkdir(parents=True)
+    _git(work, "init", "-q", "-b", "develop2")
+    _git(work, "config", "user.email", "t@t")
+    _git(work, "config", "user.name", "t")
+    for f in ("pr_size_gate.py", "ai_pr_review.py"):
+        (gate_dir / f).write_text((ROOT / "scripts/ai_review" / f).read_text())
+    _git(work, "add", "-A")
+    _git(work, "commit", "-qm", "develop2")
+    base = _git(work, "rev-parse", "HEAD")
+    (work / "src").mkdir()
+    (work / "src" / "new.ts").write_text("".join(f"export const a{i} = {i};\n" for i in range(added)))
+    _git(work, "add", "-A")
+    _git(work, "commit", "-qm", "pr")
+    head = _git(work, "rev-parse", "HEAD")
+    subprocess.run(["git", "clone", "-q", "--bare", str(work), str(origin)], check=True)
+    _git(origin, "update-ref", "refs/pull/7/head", head)
+    _git(origin, "update-ref", "refs/heads/develop2", base)
+    _git(origin, "config", "uploadpack.allowFilter", "true")
+    _git(origin, "config", "uploadpack.allowAnySHA1InWant", "true")
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    (bin_dir / "gh").write_text("#!/bin/sh\nexit 0\n")   # no labels
+    (bin_dir / "gh").chmod(0o755)
+    temp = tmp_path / "runner-temp"
+    temp.mkdir()
+    env = {**os.environ, "PATH": f"{bin_dir}:{os.environ['PATH']}", "RUNNER_TEMP": str(temp),
+           "GITHUB_SERVER_URL": f"file://{tmp_path / 'server'}", "REPO": "o/r", "PR": "7",
+           "GH_TOKEN": "t", "BASE_SHA": base, "HEAD_SHA": head, "PUBLISH": ""}
+    env.pop("GITHUB_STEP_SUMMARY", None)
+    _job, fetch, run = _gate_steps()
+    r = _bash(fetch["run"], tmp_path, env)
+    assert r.returncode == 0, r.stderr
+    repo = temp / "pr-size-repo"
+    assert run["working-directory"].replace("${{ runner.temp }}", str(temp)) == str(repo)
+    assert _git(repo, "config", "remote.origin.promisor") == "true"
+    blobs = _git(repo, "cat-file", "--batch-all-objects", "--batch-check=%(objecttype)")
+    assert "blob" not in blobs.split()        # blobless until the gate reads one
+    r = _bash(run["run"], repo, env)
+    assert r.returncode == expect_rc, r.stdout + r.stderr
+    assert expect in r.stdout
+
+
+def test_gate_step_takes_event_data_through_env():
+    _job, _fetch, run = _gate_steps()
     # Event data reaches the script through env, never ${{ }} inside `run:`.
     assert "${{" not in run["run"]
     assert (ROOT / "scripts/ai_review/pr_size_gate.py").exists()
@@ -398,3 +485,14 @@ def test_nightly_run_has_its_own_concurrency_group():
     # PR runs still group per PR number, pushes per ref.
     assert _group(wf, pr_event("synchronize", False)).endswith(f"-{PR}")
     assert _group(wf, push_event()).endswith("-refs/heads/develop2")
+
+
+def test_the_private_repo_and_its_token_are_removed_even_on_failure():
+    """Codex review: the extraheader token lives in the private repo's
+    .git/config; an always() step deletes it when the job ends."""
+    wf = _load(WORKFLOWS / GATE_FILE)
+    steps = next(iter(wf["jobs"].values()))["steps"]
+    last = steps[-1]
+    assert last.get("if") == "always()"
+    assert '"$RUNNER_TEMP/pr-size-repo"' in last["run"] and last["run"].lstrip().startswith("rm -rf")
+

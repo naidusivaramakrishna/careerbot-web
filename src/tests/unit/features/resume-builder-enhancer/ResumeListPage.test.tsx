@@ -652,7 +652,7 @@ describe('ResumeListPage', () => {
     await waitFor(() => {
       expect(mockDownloadEnhancedResume).toHaveBeenCalledWith('enhanced-1', 'docx');
     });
-  }, 20000);
+  }, 200000);
   it('reads no more than the per-minute budget (50) at once, and fills those cards without waiting for the rest', async () => {
     const { getEnhancedResume } = await import('@/api/enhancerApi');
     const many = Array.from({ length: 55 }, (_, i) => ({

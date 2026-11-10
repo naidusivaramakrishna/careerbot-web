@@ -2,10 +2,12 @@ import { toISODate } from "@/utils/dateHelpers";
 import { Projects } from "@/api/userApi";
 import { ValidationError } from "../../_types/education-types";
 import { useAISuggestions } from "@/app/(resume)/builder/creation/_hooks/useAISuggestions";
+import AISuggestions from "@/app/(resume)/builder/creation/_components/editor/AISuggestions";
+import { InlineEditorContext } from "@/app/(resume)/builder/creation/_components/editor/InlineEditorContext";
 import { Sparkles } from "lucide-react";
 import RichTextEditor from "@/components/common/Richtexteditor";
+import { appendBulletToHtmlList } from "@/lib/bulletPoints";
 import { toast } from "sonner";
-import { useEffect } from "react";
 
 interface Props {
     projectsForm: Partial<Projects>;
@@ -27,15 +29,18 @@ export default function ProjectsForm({
     const {
         loadingIndex,
         suggestions,
+        activePopup,
+        setActivePopup,
         generateSuggestions,
     } = useAISuggestions();
 
-    useEffect(() => {
-        if (suggestions[0] && suggestions[0].length > 0) {
-            const htmlContent = `<ul>${suggestions[0].map((suggestion: string) => `<li>${suggestion}</li>`).join('')}</ul>`;
-            setProjectsForm((prev) => ({ ...prev, description: htmlContent }));
-        }
-    }, [suggestions, setProjectsForm]);
+    // Picking a suggestion adds it as one bullet; the description keeps any bullets already there.
+    const handleSuggestionSelect = (suggestion: string) => {
+        setProjectsForm((prev) => ({
+            ...prev,
+            description: appendBulletToHtmlList(prev.description || "", suggestion),
+        }));
+    };
 
     const getFieldError = (field: string) => {
         const error = validationErrors.find(
@@ -61,20 +66,20 @@ export default function ProjectsForm({
             return;
         }
 
-        const prompt = `Generate a concise and professional project description based on the following project details:
+        const prompt = `Generate 5 impactful, unique project description options based on the following project details:
 Project Name: ${projectsForm.project_name}
 Role: ${projectsForm.role || ""}
 Technologies: ${projectsForm.technologies || ""}
 
-Requirements:
-- Generate 5-7 bullet points (one per line)
-- Start each point with an action verb
+Requirements for each option:
+- One bullet point, 1-2 lines maximum (approximately 15-25 words)
+- Start directly with a strong action verb
 - Highlight key features, achievements, and contributions
-- Include technical impact and results
-- Focus on your specific role and responsibilities
-- Keep each point concise (1-2 lines max)
+- Include technical impact and results where relevant
+- Focus on the specific role and responsibilities
+- Each option must focus on a different aspect
 
-Return ONLY the bullet points, one per line, without numbering or dashes.`;
+Return ONLY the 5 options, one per line, with no numbering, bullets, dashes, or labels.`;
 
         generateSuggestions(0, prompt, "project");
     };
@@ -151,6 +156,17 @@ Return ONLY the bullet points, one per line, without numbering or dashes.`;
                 />
                 {getFieldError("description") && <p role="alert" className="text-red-500 text-xs">{getFieldError("description")}</p>}
             </div>
+
+            {activePopup !== null && suggestions[activePopup] && (
+                <InlineEditorContext.Provider value={{ anchorRef: { current: null } }}>
+                    <AISuggestions
+                        options={suggestions[activePopup]}
+                        description="Based on your project and technologies, here are some description points. Pick one to add it."
+                        onSelect={handleSuggestionSelect}
+                        onClose={() => setActivePopup(null)}
+                    />
+                </InlineEditorContext.Provider>
+            )}
 
             <div className="flex gap-2 justify-end pt-1 border-t border-gray-100">
                 <button type="button" onClick={onCancel}

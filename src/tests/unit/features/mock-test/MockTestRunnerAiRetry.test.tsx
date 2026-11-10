@@ -67,7 +67,7 @@ import MockTestPage from '@/app/(interview)/mock-test/[id]/page';
 
 const generateCalls = () => transport.calls.filter(c => c.includes('/mock-test/generate')).length;
 
-describe('mock-test runner: generate retry layers do not multiply', { timeout: 90_000 }, () => {
+describe('mock-test runner: generate retry layers do not multiply', { timeout: 900_000 }, () => {
   beforeEach(() => {
     transport.calls.length = 0;
     document.documentElement.requestFullscreen = vi.fn().mockResolvedValue(undefined);

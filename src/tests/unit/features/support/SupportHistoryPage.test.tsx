@@ -17,7 +17,7 @@
  *     - Its delete button removes a conversation from the list (after
  *       confirmation) without also triggering the row's own click-to-open
  *   Support Tickets
- *     - Summary cards (All / Pending / Solved-Closed) reflect actual data
+ *     - Summary cards (Total / Open / In Progress / Resolved) reflect actual data
  *     - Priority is shown in the ticket table, from the API, never defaulted
  *     - The shared search bar and status filter narrow the visible list
  *     - Ticket detail shows priority, status, category, dates
@@ -432,9 +432,11 @@ describe('Conversation History', () => {
 // to the table specifically so it isn't ambiguous between the two. Must be
 // awaited: the table only exists once the initial fetch resolves.
 const findTicketsTable = () => screen.findByRole('table');
+// A summary card is a button named e.g. "In Progress 2" (its icon is decorative)
+const summaryCard = (label: string) => screen.getByRole('button', { name: new RegExp(`^${label}\\s*\\d+$`) });
 
 describe('Support Tickets -- summary cards', () => {
-  it('computes All / Pending / Solved-Closed from the actual ticket data', async () => {
+  it('computes Total / Open / In Progress / Resolved from the actual ticket data', async () => {
     mockSearchParams = new URLSearchParams('tab=tickets');
     mockGetSupportTickets.mockResolvedValue({
       data: [
@@ -449,12 +451,13 @@ describe('Support Tickets -- summary cards', () => {
 
     const table = await findTicketsTable();
     expect(within(table).getByText('CB-1')).toBeInTheDocument();
-    expect(screen.getByText('All Tickets').closest('div')?.parentElement).toHaveTextContent('3');
-    expect(screen.getByText('Pending Tickets').closest('div')?.parentElement).toHaveTextContent('2');
-    expect(screen.getByText('Solved/Closed Tickets').closest('div')?.parentElement).toHaveTextContent('1');
+    expect(summaryCard('Total Tickets')).toHaveTextContent(/3$/);
+    expect(summaryCard('Open')).toHaveTextContent(/1$/);
+    expect(summaryCard('In Progress')).toHaveTextContent(/1$/);
+    expect(summaryCard('Resolved')).toHaveTextContent(/1$/);
   });
 
-  it('counts a ticket with an unrecognized status as pending, consistent with its "Open" badge fallback', async () => {
+  it('counts a ticket with an unrecognized status as Open, consistent with its "Open" badge fallback', async () => {
     mockSearchParams = new URLSearchParams('tab=tickets');
     mockGetSupportTickets.mockResolvedValue({
       data: [
@@ -468,12 +471,17 @@ describe('Support Tickets -- summary cards', () => {
     const table = await findTicketsTable();
 
     // The unrecognized status falls back to the "Open" pill (never a
-    // guessed-wrong label) -- the summary cards must agree with that, not
-    // silently fold it into Solved/Closed.
+    // guessed-wrong label) -- the summary cards, and the Open filter, must
+    // agree with that, not silently fold it into Resolved.
     expect(within(within(table).getByText('CB-1').closest('tr') as HTMLElement).getByText('Open')).toBeInTheDocument();
-    expect(screen.getByText('All Tickets').closest('div')?.parentElement).toHaveTextContent('2');
-    expect(screen.getByText('Pending Tickets').closest('div')?.parentElement).toHaveTextContent('1');
-    expect(screen.getByText('Solved/Closed Tickets').closest('div')?.parentElement).toHaveTextContent('1');
+    expect(summaryCard('Total Tickets')).toHaveTextContent(/2$/);
+    expect(summaryCard('Open')).toHaveTextContent(/1$/);
+    expect(summaryCard('In Progress')).toHaveTextContent(/0$/);
+    expect(summaryCard('Resolved')).toHaveTextContent(/1$/);
+
+    fireEvent.change(screen.getByLabelText('Filter tickets by status'), { target: { value: 'open' } });
+    expect(within(table).getByText('CB-1')).toBeInTheDocument();
+    expect(within(table).queryByText('CB-2')).not.toBeInTheDocument();
   });
 
   it('shows an error, not a crash, when loading tickets fails', async () => {
@@ -483,7 +491,7 @@ describe('Support Tickets -- summary cards', () => {
     render(<SupportHistoryPage />);
 
     expect(await screen.findByText('Backend is unreachable')).toBeInTheDocument();
-    expect(screen.getByText('All Tickets').closest('div')?.parentElement).toHaveTextContent('0');
+    expect(summaryCard('Total Tickets')).toHaveTextContent(/0$/);
   });
 
   it('shows an error, not a crash, when a later page of tickets fails to load', async () => {
@@ -584,7 +592,7 @@ describe('Support Tickets -- priority, search, and filtering', () => {
 });
 
 describe('Support Tickets -- status filter dropdown options', () => {
-  it('shows exactly 4 options, in order: All Statuses, Open, Resolved, Cancelled', async () => {
+  it('shows exactly 5 options, in order: All Statuses, Open, In Progress, Resolved, Cancelled', async () => {
     mockSearchParams = new URLSearchParams('tab=tickets');
     mockGetSupportTickets.mockResolvedValue({
       data: [ticket({ ticket_id: 'CB-1' })], page: 1, limit: 100, total_records: 1, total_pages: 1,
@@ -595,10 +603,10 @@ describe('Support Tickets -- status filter dropdown options', () => {
 
     const select = screen.getByLabelText('Filter tickets by status') as HTMLSelectElement;
     const optionLabels = Array.from(select.options).map((o) => o.textContent);
-    expect(optionLabels).toEqual(['All Statuses', 'Open', 'Resolved', 'Cancelled']);
-    // "In Progress", "Waiting on You", and "Closed" are hidden from the
-    // dropdown -- not deleted from the underlying status system.
-    expect(optionLabels).not.toContain('In Progress');
+    expect(optionLabels).toEqual(['All Statuses', 'Open', 'In Progress', 'Resolved', 'Cancelled']);
+    // "Waiting on You" and "Closed" stay hidden from the dropdown -- not
+    // deleted from the underlying status system. ("In Progress" is offered
+    // because it has its own summary card.)
     expect(optionLabels).not.toContain('Waiting on You');
     expect(optionLabels).not.toContain('Closed');
   });
@@ -616,7 +624,7 @@ describe('Support Tickets -- status filter dropdown options', () => {
     expect(select.value).toBe('all');
   });
 
-  it('"All Statuses" shows tickets of every status, including the ones hidden from the dropdown (In Progress, Waiting on You, Closed)', async () => {
+  it('"All Statuses" shows tickets of every status, including the ones hidden from the dropdown (Waiting on You, Closed)', async () => {
     mockSearchParams = new URLSearchParams('tab=tickets');
     mockGetSupportTickets.mockResolvedValue({
       data: [
@@ -638,7 +646,7 @@ describe('Support Tickets -- status filter dropdown options', () => {
     }
   });
 
-  it('selecting Open, Resolved, or Cancelled filters to exactly that status', async () => {
+  it('selecting Open, In Progress, Resolved, or Cancelled filters to exactly that status', async () => {
     mockSearchParams = new URLSearchParams('tab=tickets');
     mockGetSupportTickets.mockResolvedValue({
       data: [
@@ -660,9 +668,13 @@ describe('Support Tickets -- status filter dropdown options', () => {
     expect(within(table).queryByText('Resolved one')).not.toBeInTheDocument();
     expect(within(table).queryByText('Cancelled one')).not.toBeInTheDocument();
 
+    fireEvent.change(select, { target: { value: 'in_progress' } });
+    expect(within(table).getByText('In progress one')).toBeInTheDocument();
+    expect(within(table).queryByText('Open one')).not.toBeInTheDocument();
+
     fireEvent.change(select, { target: { value: 'resolved' } });
     expect(within(table).getByText('Resolved one')).toBeInTheDocument();
-    expect(within(table).queryByText('Open one')).not.toBeInTheDocument();
+    expect(within(table).queryByText('In progress one')).not.toBeInTheDocument();
 
     fireEvent.change(select, { target: { value: 'cancelled' } });
     expect(within(table).getByText('Cancelled one')).toBeInTheDocument();

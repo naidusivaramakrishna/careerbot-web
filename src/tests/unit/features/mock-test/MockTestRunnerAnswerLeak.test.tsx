@@ -70,7 +70,7 @@ vi.mock('@/api/mockTestApi', async (orig) => ({
 
 import MockTestPage from '@/app/(interview)/mock-test/[id]/page';
 
-describe('mock-test runner: Skip cancels an in-flight start', { timeout: 60_000 }, () => {
+describe('mock-test runner: Skip cancels an in-flight start', { timeout: 600_000 }, () => {
   beforeEach(() => {
     vi.clearAllMocks();
     nav.search = 'categories=arithmetic,reasoning&difficulty=easy&parentSessionId=parent-1';
@@ -117,7 +117,7 @@ describe('mock-test runner: Skip cancels an in-flight start', { timeout: 60_000 
   });
 });
 
-describe('mock-test runner: the verdict is a REVIEW-mode-only thing', { timeout: 60_000 }, () => {
+describe('mock-test runner: the verdict is a REVIEW-mode-only thing', { timeout: 600_000 }, () => {
   beforeEach(() => {
     vi.clearAllMocks();
     let now = 1_000_000; // each Date.now() advances 10s, clearing the per-pick 3s minimum

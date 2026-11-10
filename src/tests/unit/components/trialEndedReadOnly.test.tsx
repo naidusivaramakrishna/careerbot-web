@@ -40,7 +40,9 @@ import { readOnlyReasonFromContext } from '@/contexts/InstitutionContext';
 import { ErrorNotice } from '@/app/institution/_components/ErrorNotice';
 import { PausedBanner } from '@/app/institution/_components/PausedBanner';
 import { WriteGuard } from '@/app/institution/_components/WriteGuard';
-import JoinCollegePage from '@/app/institution/join/page';
+// The claim UI under test is the signed-in invite page; page.tsx is now a
+// server component that picks it (or the signed-out version) by cookie.
+import JoinCollegePage from '@/app/institution/join/JoinWithAccount';
 import { httpClient as mockHttp } from '@/lib/http';
 import {
   CLAIM_REFUSAL_MESSAGES,

@@ -95,8 +95,27 @@ export default function CommunicationEntryPage() {
       });
     } catch (err) {
       logger.error('Error generating test:', err);
-      const error = err as { response?: { data?: { message?: string } } };
-      setError(error?.response?.data?.message || 'Failed to generate test. Please try again.');
+      // The backend nests the text as { error: { message } } (e.g. the rate-limit response),
+      // and older endpoints put it at the top level as { message } or { detail }.
+      const error = err as {
+        response?: {
+          data?: {
+            message?: string;
+            detail?: string;
+            retry_after?: number;
+            error?: { message?: string; retry_after?: number };
+          };
+        };
+      };
+      const data = error?.response?.data;
+      const message = data?.error?.message || data?.message || data?.detail || 'Failed to generate test. Please try again.';
+      const retryAfterSeconds = data?.error?.retry_after ?? data?.retry_after;
+      if (typeof retryAfterSeconds === 'number' && retryAfterSeconds > 0) {
+        const minutes = Math.ceil(retryAfterSeconds / 60);
+        setError(`${message} Try again in about ${minutes} minute${minutes === 1 ? '' : 's'}.`);
+      } else {
+        setError(message);
+      }
       setLoading(false);
     }
   };

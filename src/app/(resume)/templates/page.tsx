@@ -287,40 +287,28 @@ function TemplatesPageContent() {
     fetchCategories();
   }, []);
 
-  // Fetch templates with server-side pagination (api #387)
+  const isCataloguesView = selectedCategory === 'Catalogues';
+
+  // Fetch every template once (client groups them into domain cards and filters by category).
+  // Fetching only the selected category would hide other categories from search.
   // Skip fetch for Catalogues view (template style selection)
-  // For "All" category: fetch all templates (client groups into domain cards)
-  // For specific category: fetch all templates for that category
   useEffect(() => {
     const fetchTemplates = async () => {
       try {
         setLoading(true);
-        let allTemplates: TemplateResponse[] = [];
 
         // Skip fetching for Catalogues view - user selects template style, not browse templates
-        if (selectedCategory === 'Catalogues') {
+        if (isCataloguesView) {
           setTemplates([]);
           setLoading(false);
           return;
         }
 
-        if (selectedCategory === 'All') {
-          // For "All" category: fetch all templates to preserve domain grouping
-          // Client then groups into domain cards and paginates those cards
-          allTemplates = await getTemplatesByCategory();
+        const allTemplates = await getTemplatesByCategory();
 
-          logger.debug('Templates: fetched all templates', {
-            count: allTemplates.length,
-          });
-        } else {
-          // For specific category: fetch all templates for that category
-          allTemplates = await getTemplatesByCategory(selectedCategory);
-
-          logger.debug('Templates: fetched category', {
-            category: selectedCategory,
-            count: allTemplates.length,
-          });
-        }
+        logger.debug('Templates: fetched all templates', {
+          count: allTemplates.length,
+        });
 
         setTemplates(allTemplates);
       } catch (err) {
@@ -332,7 +320,7 @@ function TemplatesPageContent() {
     };
 
     fetchTemplates();
-  }, [selectedCategory]);
+  }, [isCataloguesView]);
 
   // Debounce search query to avoid filtering on every keystroke
   useEffect(() => {
@@ -376,8 +364,8 @@ function TemplatesPageContent() {
 
   // Filter templates by category (domain family) and search query (uses debounced query)
   const filteredTemplates = templates.filter((template) => {
-    // Filter by domain family if not "All"
-    if (selectedCategory !== 'All') {
+    // Filter by domain family when browsing a category. A search looks across all categories.
+    if (selectedCategory !== 'All' && !debouncedSearchQuery.trim()) {
       const family = ((template as unknown) as Record<string, unknown>).domain_family as string || 'other';
       if (family !== selectedCategory) {
         return false;
@@ -390,13 +378,13 @@ function TemplatesPageContent() {
 
     const name = (template.name || '').toLowerCase();
     const subtitle = (template.subtitle || '').toLowerCase();
-    const description = (template.description || '').toLowerCase();
 
-    // Check if template matches by name, subtitle, or description
+    // Match by name or subtitle only. Descriptions are not searched: nearly every
+    // template's description mentions "education", so a search for Education matched
+    // almost all templates.
     const matchesBasicInfo =
       name.includes(query) ||
-      subtitle.includes(query) ||
-      description.includes(query);
+      subtitle.includes(query);
 
     // Also search by domain names (e.g., "Civil Engineering", "Mechanical Engineering")
     const applicableDomains = ((template as unknown) as Record<string, unknown>).applicable_domains as string[] || [];
@@ -865,8 +853,8 @@ function TemplatesPageContent() {
 
             {selectedCategory !== 'Catalogues' && !loading && filteredTemplates.length > 0 && (
               <div>
-                {/* Popular Templates Section - Only show for "All" category */}
-                {selectedCategory === 'All' && (
+                {/* Popular Templates Section - Only show for "All" category, and only when not searching */}
+                {selectedCategory === 'All' && !searchQuery.trim() && (
                 <div className="mb-12">
                   <div className="mb-8">
                     <div className="flex items-center gap-3 mb-2">

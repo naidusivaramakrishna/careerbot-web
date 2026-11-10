@@ -4,8 +4,9 @@
  * before rendering.
  *
  * Why (#245 "Unit Tests (new failures)": the chunk of PR-touched suites ran
- * past its 420 s limit on a loaded CI runner; under load, tests ran past their
- * limits, were retried, and the retries slowed the chunk further):
+ * past the 420 s per-chunk limit CI had then -- removed 2026-11-07, chunks now
+ * run to completion; under load, tests ran past their limits, were retried,
+ * and the retries slowed the chunk further):
  * - jsdom 23's selector engine re-parses the CSS selector on every
  *   Element.matches() call. MockInterviewPage.test.tsx made ~119,000 of them
  *   (~9 s of its ~63 s), nearly all from *ByRole: it finds each element's
@@ -22,17 +23,19 @@
  *    decidable (a non-HTML document, an element outside the HTML namespace or
  *    with an upper-case tag name, an attribute set with setAttributeNS, a value
  *    that differs from the selector's only in letter case), goes to jsdom unchanged.
- * 2. Test timeout 60 s (vitest's default is 5 s) for tests that set none. A
- *    whole-page test takes 1-5 s on an idle machine and up to ~25 s at load 20
- *    on 8 cores. A test that runs past its limit is retried while its first run
- *    is still rendering, and its unused mock*Once values (vi.clearAllMocks keeps
- *    them) reach the next tests: at load 20 the 5 s limit failed 8 tests of
- *    these suites. The cost: a test that hangs takes up to 2 x 60 s (CI runs
- *    --retry=1) of its chunk's 420 s instead of 2 x 5 s.
+ * 2. Test timeout 600 s for tests that set none: a hang guard only, 10x the
+ *    60 s it was (owner 2026-11-07: no CI time limits, per-test hang guards
+ *    x10; CI's own default is 50 s, vitest's 5 s). A whole-page test takes
+ *    1-5 s on an idle machine and up to ~25 s at load 20 on 8 cores; 60 s
+ *    still timed out under CI load (#423). A test that runs past its limit is
+ *    retried while its first run is still rendering, and its unused mock*Once
+ *    values (vi.clearAllMocks keeps them) reach the next tests. The cost: a
+ *    test that really hangs takes up to 2 x 600 s (CI runs --retry=1) before
+ *    it fails.
  */
 import { vi } from 'vitest';
 
-vi.setConfig({ testTimeout: 60_000 });
+vi.setConfig({ testTimeout: 600_000 });
 
 const HTML_NS = 'http://www.w3.org/1999/xhtml';
 const IGNORED = 'script, style';

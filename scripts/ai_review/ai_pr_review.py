@@ -2002,6 +2002,144 @@ def build_report(head, stats, claude, codex, dyn, live, partial=False):
     return report + ledger_marker(report, head, partial) + "\n"
 
 
+# ── readable summary above the report ───────────────────────────────────────
+# The posted comment is a short summary, then the full report inside one
+# collapsed <details>, byte for byte. The summary holds no [Pn] tag, tier
+# heading, code fence or HTML comment, so every parser of the comment (gate
+# count, ledger, markers, carried findings) reads exactly what it read before.
+SUMMARY_ROWS = 15
+SUMMARY_P3_ROWS = 10
+FULL_DETAILS_OPEN = "<details><summary>Full review details</summary>\n\n"
+FULL_DETAILS_CLOSE = "\n\n</details>\n"
+COMMENT_LIMIT = 65000   # GitHub refuses a comment over 65,536 characters
+_PATH_TAIL_RE = re.compile(r"([A-Za-z0-9_./()\[\]@+-]+\.[A-Za-z0-9]{1,5})\Z")
+_CLOSER = {"(": ")", "[": "]"}
+_RUNNER_PATH_RE = re.compile(r"^/.*?/_work/[^/]+/[^/]+/")
+_FIX_RE = re.compile(r"^[ \t>*_-]*(?:suggested[ \t]+)?fix(?:es)?[*_ \t]*[:—–-][*_ \t]*(.*)$",
+                     re.I | re.M)
+_TRAILING_LOC_RE = re.compile(r"\s+[—–-]\s+\S+:\d[\d,-]*\s*$")
+
+
+def _cell(text, n):
+    """One table cell: single line, no code spans, tags/markup inert, `|` escaped."""
+    s = " ".join((text or "").replace("`", "").replace("**", "").split())
+    s = s[:n].rstrip() + ("…" if len(s) > n else "")
+    s = _TAG_RE.sub(lambda t: f"({t.group(1).upper()})", s)
+    return _inert(s).replace("<", "&lt;").replace("|", "\\|")
+
+
+def _finding_where(chunk):
+    """`path:line` from a finding's first lines, workspace prefix dropped, or ''."""
+    head = "\n".join(chunk.strip().split("\n")[:3])
+    for m in _LINE_REF_RE.finditer(head):
+        t = _PATH_TAIL_RE.search(head[max(0, m.start() - 200):m.start()])
+        if t:
+            path = _RUNNER_PATH_RE.sub("", t.group(1))
+            while path[:1] in _CLOSER and _CLOSER[path[0]] not in path:
+                path = path[1:]     # "(see x.ts:3" -- an opener from the prose
+            path = path if len(path) <= 60 else "…" + path[-59:]
+            return f"{path}:{m.group(1)}"
+    return ""
+
+
+def _finding_parts(chunk):
+    """(problem, fix) as plain one-liners; fix is '' when the finding names none."""
+    first = chunk.strip().split("\n", 1)[0]
+    tag = _TAG_RE.search(first)
+    text = (first[tag.end():] if tag else first).split(" ⟨carried from", 1)[0]
+    parts = [p.strip() for p in text.replace("**", "").split(" | ")]
+    problem = _TRAILING_LOC_RE.sub("", parts[0].lstrip("_~ |:-—–").strip())
+    lines = "\n".join(_finding_lines(chunk.strip()))
+    m = _FIX_RE.search(lines)
+    if m:
+        fix = m.group(1).strip()
+        if len(fix) < 25:   # "Either" / "Do both:" followed by bullets
+            rest = [ln.strip(" \t-*") for ln in lines[m.end():].split("\n") if ln.strip()]
+            fix = " ".join([fix] + rest[:2])
+    else:
+        # "[sev] title | file:line | quoted code | why | fix" (CLAUDE_PROMPT)
+        fix = parts[-1] if len(parts) >= 5 else ""
+    return problem, fix
+
+
+def review_summary(body, pr, head, claude_ok=True, waived=False, stats=None):
+    """The short block posted above the full report. Counts are the gate's own
+    (severity_counts over the same body, carried findings included)."""
+    found = []
+    counts = severity_counts(body, collect=found)
+    n_block = sum(counts[s_] for s_ in BLOCKING_SEVERITIES)
+    tally = " · ".join(f"{k} {v}" for k, v in counts.items())
+    if not claude_ok:
+        result = ("**Result: NOT READY TO MERGE** — the Claude review tier did not run "
+                  "(a harness failure, not a verdict on the code)")
+    elif n_block:
+        result = f"**Result: NOT READY TO MERGE** ({tally})"
+        if waived:
+            result += f" — waived via `{WAIVER_LABEL}`, so the check passes"
+    else:
+        result = f"**Result: READY TO MERGE** ({tally})"
+    out = [f"## AI REVIEW — PR #{pr} at commit `{head[:8]}`", "", result, ""]
+    actor = ((stats or {}).get("size_override") or {}).get("actor")
+    if (stats or {}).get("size_override"):
+        out += [f"Reviewed despite its size: `{SIZE_OVERRIDE_LABEL}` applied by "
+                f"{_cell(actor or 'unknown', 60)}.", ""]
+    order = {s_: i for i, s_ in enumerate(BLOCKING_SEVERITIES + ADVISORY_SEVERITIES)}
+    rows = sorted(((sev, chunk) for sev, chunk in found), key=lambda r: order.get(r[0], 9))
+    blocking = [r for r in rows if r[0] in BLOCKING_SEVERITIES]
+    advisory = [r for r in rows if r[0] in ADVISORY_SEVERITIES]
+    if blocking:
+        out += ["**Must fix before merge**", "",
+                "| # | Sev | Where | Problem | Fix |", "|---|---|---|---|---|"]
+        for i, (sev, chunk) in enumerate(blocking[:SUMMARY_ROWS], 1):
+            problem, fix = _finding_parts(chunk)
+            where = _finding_where(chunk)
+            carried = "(carried) " if "⟨carried from" in chunk else ""
+            out.append(f"| {i} | {sev} | {f'`{where}`' if where else '—'} | "
+                       f"{_cell(carried + problem, 140)} | "
+                       f"{_cell(fix, 120) if fix else 'see the full details'} |")
+        if len(blocking) > SUMMARY_ROWS:
+            out.append(f"\n…and {len(blocking) - SUMMARY_ROWS} more in the full details.")
+        out.append("")
+    elif claude_ok:
+        out += ["**Must fix before merge:** nothing.", ""]
+    if advisory:
+        out += ["**Nice to have (P3, goes to the follow-up issue)**", ""]
+        for sev, chunk in advisory[:SUMMARY_P3_ROWS]:
+            problem, _fix = _finding_parts(chunk)
+            where = _finding_where(chunk)
+            out.append(f"- {f'`{where}` — ' if where else ''}{_cell(problem, 140)}")
+        if len(advisory) > SUMMARY_P3_ROWS:
+            out.append(f"- …and {len(advisory) - SUMMARY_P3_ROWS} more in the full details.")
+        out.append("")
+    if not claude_ok:
+        step = "re-run `/ai-review` once the review tier is healthy."
+    elif n_block and waived:
+        step = "merge is allowed by the waiver; the findings above stay open."
+    elif n_block:
+        step = ("fix the rows above and push. A false-positive P2 is cleared by a trusted "
+                f"decisions-ledger entry; a P0/P1 only by `{WAIVER_LABEL}`.")
+    elif counts.get("P3"):
+        step = "a human approves and merges; the P3 items go to the follow-up issue."
+    else:
+        step = "a human approves and merges."
+    out += [f"**Next step:** {step}", ""]
+    # Status tools take the first "KPI" / "Gate count" line as the count:
+    # finding text echoed up here must never be that line.
+    return "\n".join(out).replace("KPI", "kpi").replace("Gate count", "gate count")
+
+
+def with_summary(body, pr, head, claude_ok=True, waived=False, stats=None):
+    """The comment to post: summary, then `body` unchanged inside <details>.
+    Display only: on any error, or over GitHub's size limit, `body` alone."""
+    try:
+        top = review_summary(body, pr, head, claude_ok, waived, stats)
+    except Exception as e:  # noqa: BLE001 - never lose the report over its summary
+        print(f"::warning::review summary not built ({type(e).__name__}: {e})")
+        return body
+    out = top + "\n" + FULL_DETAILS_OPEN + body + FULL_DETAILS_CLOSE
+    return out if len(out) <= COMMENT_LIMIT else body
+
+
 # ---------------------------------------------------------------------------
 # Merge gate
 #
@@ -2943,14 +3081,16 @@ def review_one(repo, pr, cfg, dynamic, live, dry_run, force):
         # Stamped so a re-run at this head cannot read the failure as "clean":
         # a failure body carries zero [Pn] tags, so the skip path would count 0.
         body += f"\n<sub>{TIER_FAILURE_MARKER}</sub>"
+    # The gate below counts `body`; the comment wraps it, unchanged.
+    posted = with_summary(body, pr, head, claude_ok, has_waiver(meta), stats)
     if dry_run:
         # Print instead of posting, then fall through: returning here skipped
         # the `not claude_ok` fail-closed branch, so a dry run over a PR whose
         # primary tier died exited 0 -- the exact "did not finish, therefore
         # found nothing" reading the posted path refuses.
-        print(body)
+        print(posted)
     else:
-        upsert_comment(repo, pr, body)
+        upsert_comment(repo, pr, posted)
         tiers = "T1" + ("+T2" if dynamic else "") + ("+T3-live" if live else "")
         print(f"#{pr}: reviewed + posted ({head[:8]}) [{tiers}]")
 

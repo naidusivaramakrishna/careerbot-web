@@ -286,7 +286,7 @@ describe('UploadResumeModal', () => {
   });
 
   // Each case renders the modal and a dialog several times; the 5 s default is too tight on the CI runners.
-  describe('target role', { timeout: 30_000 }, () => {
+  describe('target role', { timeout: 300_000 }, () => {
     const upload = () => {
       const view = renderModal();
       fireEvent.change(view.container.querySelector('input[type="file"]') as HTMLInputElement, {

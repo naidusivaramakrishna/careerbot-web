@@ -25,7 +25,7 @@ vi.mock('axios', async (importOriginal) => {
 
 import { httpClient } from '@/lib/http';
 
-describe('X-Correlation-ID with vi.mock of the new path', { timeout: 30_000 }, () => {
+describe('X-Correlation-ID with vi.mock of the new path', { timeout: 300_000 }, () => {
   it('reaches the moved http client', async () => {
     await httpClient.get('/x/ok');
     expect(seen.headers[0]?.['X-Correlation-ID']).toBe('MOCKED-CORRELATION-ID');

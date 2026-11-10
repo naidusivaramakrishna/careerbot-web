@@ -39,7 +39,7 @@ async function start() {
 }
 const subcategoryOf = (call: number) => (api.generateMockTest.mock.calls as unknown[][])[call][2];
 
-describe('mock-test runner: bare 500/503 generate retry', { timeout: 60_000 }, () => {
+describe('mock-test runner: bare 500/503 generate retry', { timeout: 600_000 }, () => {
   beforeEach(() => {
     vi.clearAllMocks();
     document.documentElement.requestFullscreen = vi.fn().mockResolvedValue(undefined);

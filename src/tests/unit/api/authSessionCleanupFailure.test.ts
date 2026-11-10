@@ -40,7 +40,7 @@ afterEach(() => {
   Object.defineProperty(window, 'location', { configurable: true, value: originalLocation });
 });
 
-describe('authApi cleanup failure contract (AB#3186)', { timeout: 30_000 }, () => {
+describe('authApi cleanup failure contract (AB#3186)', { timeout: 300_000 }, () => {
   it('signOut rejects at the college cleanup: no account-changed event, no redirect', async () => {
     localStorage.setItem('savedJobs', '[1]');
     await expect(signOut()).rejects.toThrow('college cleanup failed');

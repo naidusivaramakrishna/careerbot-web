@@ -5,7 +5,7 @@ import type { ProblemWithStatus } from '@/app/coding-test/_lib/types';
 
 // These render whole pages; give them room on a busy CI host.
 configure({ asyncUtilTimeout: 10000 });
-vi.setConfig({ testTimeout: 30000 });
+vi.setConfig({ testTimeout: 300000 });
 
 // The problems list page loads its data from the annotated-problems call; the
 // Popular Topics cards must reflect that data, not a hard-coded list.

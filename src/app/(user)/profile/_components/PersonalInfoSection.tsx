@@ -1,11 +1,13 @@
 import { CircleCheck, Sparkles } from 'lucide-react';
-import React, { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
+import React, { forwardRef, useImperativeHandle, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { updateProfile } from '@/api/userApi';
 import { ProfileData } from '../_types/ProfileData';
 import { useProfileContext } from '../context/ProfileContext';
 import { useDashboard } from '@/contexts/DashboardContext';
 import { useAISuggestions } from '@/app/(resume)/builder/creation/_hooks/useAISuggestions';
+import AISuggestions from '@/app/(resume)/builder/creation/_components/editor/AISuggestions';
+import { InlineEditorContext } from '@/app/(resume)/builder/creation/_components/editor/InlineEditorContext';
 import { logger } from '@/lib/logger';
 import { formatPhoneNumber } from '../_utils/resumeMapper';
 
@@ -37,18 +39,10 @@ const PersonalInfoSection = forwardRef(({ tempProfile, setTempProfile, setProfil
     const {
         loadingIndex,
         suggestions,
+        activePopup,
+        setActivePopup,
         generateSuggestions,
     } = useAISuggestions();
-
-    useEffect(() => {
-        if (suggestions[0] && suggestions[0].length > 0) {
-            const generatedSummary = suggestions[0][0];
-            setTempProfile((prev) => ({
-                ...prev,
-                personalInformation: { ...prev.personalInformation, summary: generatedSummary },
-            }));
-        }
-    }, [suggestions, setTempProfile]);
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
         const { name, value } = e.target;
@@ -144,21 +138,21 @@ const PersonalInfoSection = forwardRef(({ tempProfile, setTempProfile, setProfil
 
         const skillsList = tempProfile.skills?.join(", ") || "";
 
-        const prompt = `Generate a concise and professional summary for a resume based on the following profile information:
+        const prompt = `Generate 5 concise, unique professional summary options for a resume based on the following profile information:
 Name: ${tempProfile.personalInformation.fullName || ""}
 Headline: ${tempProfile.personalInformation.headline}
 Location: ${tempProfile.personalInformation.location || ""}
 Skills: ${skillsList}
 
 Requirements:
-- Length: 3-4 lines maximum (approximately 30-50 words)
+- Each summary: 3-4 lines maximum (approximately 30-50 words)
 - Start directly with a professional identity or key strength
 - Highlight years of experience (if known) and core competencies
 - Include the skills mentioned above where relevant
 - Focus on unique value proposition and impact
 - Avoid generic phrases like "hardworking," "team player," or "seeking opportunities"
 
-Return ONLY the summary text, no numbering or labels.`;
+Return ONLY the 5 summaries, one per line, without numbering, bullets, or labels.`;
 
         generateSuggestions(0, prompt, "summary");
     };
@@ -258,6 +252,23 @@ Return ONLY the summary text, no numbering or labels.`;
                     )}
                 </div>
             </div>
+
+            {activePopup !== null && suggestions[activePopup] && (
+                <InlineEditorContext.Provider value={{ anchorRef: { current: null } }}>
+                    <AISuggestions
+                        options={suggestions[activePopup]}
+                        selectionMode="single"
+                        description="Based on your headline, here are some professional summary suggestions."
+                        onSelect={(s) =>
+                            setTempProfile((prev) => ({
+                                ...prev,
+                                personalInformation: { ...prev.personalInformation, summary: s },
+                            }))
+                        }
+                        onClose={() => setActivePopup(null)}
+                    />
+                </InlineEditorContext.Provider>
+            )}
 
             {/* Footer */}
             <div className="flex justify-end pt-1 border-t border-gray-100">

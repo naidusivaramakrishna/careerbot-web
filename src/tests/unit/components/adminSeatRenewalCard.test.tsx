@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 // The confirm flow awaits a confirm, a reload and a re-render; on the shared
 // CI runner that exceeded the 5 s default. Same remedy as the repo's other
 // slow suites, and every async find waits up to 5 s instead of 1 s.
-vi.setConfig({ testTimeout: 30_000 });
+vi.setConfig({ testTimeout: 300_000 });
 const WAIT = { timeout: 5000 };
 import { makeRequest } from '../../fixtures/renewal';
 

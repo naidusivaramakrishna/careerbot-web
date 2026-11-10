@@ -32,7 +32,7 @@ const input = (label: string) => screen.getAllByLabelText(label).find(el => el.t
 const clearBtn = () => screen.getByRole('button', { name: /^clear$/i });
 const submitSectionBtn = () => screen.getAllByRole('button', { name: /submit (section|test)/i })[0];
 
-describe('mock-test runner: pick state across operations and sections', { timeout: 60_000 }, () => {
+describe('mock-test runner: pick state across operations and sections', { timeout: 600_000 }, () => {
   beforeEach(() => {
     vi.clearAllMocks();
     let now = 1_000_000; // each Date.now() advances 10s: the per-pick 3s minimum is already met

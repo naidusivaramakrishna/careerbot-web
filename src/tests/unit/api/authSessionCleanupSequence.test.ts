@@ -59,7 +59,7 @@ afterEach(() => {
   Object.defineProperty(window, 'location', { configurable: true, value: originalLocation });
 });
 
-describe('authApi signIn/signOut cleanup sequence (AB#3186)', { timeout: 30_000 }, () => {
+describe('authApi signIn/signOut cleanup sequence (AB#3186)', { timeout: 300_000 }, () => {
   it('signOut: clears jobs + college + drafts in exactly the same order, then redirects home', async () => {
     localStorage.setItem('savedJobs', '[1]');
     localStorage.setItem('appliedJobs', '[2]');

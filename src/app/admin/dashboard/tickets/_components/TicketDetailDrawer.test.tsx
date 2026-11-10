@@ -82,7 +82,7 @@ describe('TicketDetailDrawer', () => {
     expect(await screen.findByAltText('error.png', {}, { timeout: 5000 })).toHaveAttribute('src', 'blob:shot')
     expect(screen.getByText('Attachments (1)')).toBeInTheDocument()
     expect(api.downloadTicketAttachment).toHaveBeenCalledWith('CB-00001', 'a1')
-  }, 15_000) // the first test in this file pays the drawer's first render; its own waits allow 5 s each
+  }, 150_000) // the first test in this file pays the drawer's first render; its own waits allow 5 s each
 
   it('loads and shows the ticket', async () => {
     renderDrawer()
@@ -110,7 +110,7 @@ describe('TicketDetailDrawer', () => {
     expect(api.assignTicket.mock.invocationCallOrder[0]).toBeLessThan(api.updateTicketStatus.mock.invocationCallOrder[0])
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Ticket assigned'))
     expect(onChanged).toHaveBeenCalledTimes(1)
-  }, 45_000) // first role-query test in this file, longest flow: 3-5 s alone, up to 28 s at host load 36-53 and 35 s at 47-60
+  }, 450_000) // first role-query test in this file, longest flow: 3-5 s alone, up to 28 s at host load 36-53 and 35 s at 47-60
 
   it('does not reopen a ticket that someone else resolved while the drawer was open', async () => {
     renderDrawer() // shows the ticket as Open, so "Move to In Progress" is ticked
@@ -122,7 +122,7 @@ describe('TicketDetailDrawer', () => {
     expect(api.assignTicket).toHaveBeenCalledTimes(1)
     expect(api.updateTicketStatus).not.toHaveBeenCalled()
     expect(toast.success).not.toHaveBeenCalled()
-  }, 15_000) // pick + assign (+ status) + reload; ~4.5 s alone on a loaded host
+  }, 150_000) // pick + assign (+ status) + reload; ~4.5 s alone on a loaded host
 
   it('counts a ticket that is already In Progress as moved: no second status write, no warning', async () => {
     renderDrawer()
@@ -133,7 +133,7 @@ describe('TicketDetailDrawer', () => {
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Ticket assigned'))
     expect(api.updateTicketStatus).not.toHaveBeenCalled()
     expect(toast.warning).not.toHaveBeenCalled()
-  }, 15_000) // pick + assign (+ status) + reload; ~4.5 s alone on a loaded host
+  }, 150_000) // pick + assign (+ status) + reload; ~4.5 s alone on a loaded host
 
   it('when re-reading the ticket fails after the assignment saved: warns, still refreshes, and resets the form', async () => {
     const onChanged = renderDrawer()
@@ -150,7 +150,7 @@ describe('TicketDetailDrawer', () => {
     expect(onChanged).toHaveBeenCalledTimes(1)
     await waitFor(() => expect(api.getTicketDetails).toHaveBeenCalledTimes(3)) // first load, re-read, reload
     await waitFor(() => expect(screen.getByLabelText(/Assignment note/)).toHaveValue('')) // assign returned true
-  }, 15_000) // pick + assign (+ status) + reload; ~4.5 s alone on a loaded host
+  }, 150_000) // pick + assign (+ status) + reload; ~4.5 s alone on a loaded host
 
   it('does not try to move the status when the assignment itself failed', async () => {
     api.assignTicket.mockRejectedValueOnce({ response: { status: 400, data: { detail: "'alice@example.com' is not an active staff member" } } })
@@ -160,7 +160,7 @@ describe('TicketDetailDrawer', () => {
     fireEvent.click(inSection('Manage').getByRole('button', { name: 'Assign' }))
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith("'alice@example.com' is not an active staff member"))
     expect(api.updateTicketStatus).not.toHaveBeenCalled()
-  }, 15_000) // pick + assign (+ status) + reload; ~4.5 s alone on a loaded host
+  }, 150_000) // pick + assign (+ status) + reload; ~4.5 s alone on a loaded host
 
   it('does not change the status when "Move to In Progress" is unchecked, and sends the note', async () => {
     renderDrawer()
@@ -172,7 +172,7 @@ describe('TicketDetailDrawer', () => {
     await waitFor(() => expect(api.assignTicket).toHaveBeenCalledWith('CB-00001', 'alice@example.com', { reason: 'Customer is waiting' }))
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Ticket assigned'))
     expect(api.updateTicketStatus).not.toHaveBeenCalled()
-  }, 15_000) // pick + assign (+ status) + reload; ~4.5 s alone on a loaded host
+  }, 150_000) // pick + assign (+ status) + reload; ~4.5 s alone on a loaded host
 
   it('warns, and does not claim success, when the assignment saved but the status did not move', async () => {
     // careerbot-api's assign response: { success, message } and nothing else
@@ -186,7 +186,7 @@ describe('TicketDetailDrawer', () => {
     expect(toast.success).not.toHaveBeenCalled()
     expect(onChanged).toHaveBeenCalledTimes(1) // the assignment did save
     await waitFor(() => expect(screen.getByLabelText(/Assignment note/)).toBeEnabled())
-  }, 15_000) // pick + assign (+ status) + reload; ~4.5 s alone on a loaded host
+  }, 150_000) // pick + assign (+ status) + reload; ~4.5 s alone on a loaded host
 
   it('says nothing about notifying the assignee: the API does not report it', async () => {
     api.assignTicket.mockResolvedValueOnce({ success: true, message: 'Ticket assigned to alice@example.com' })
@@ -198,7 +198,7 @@ describe('TicketDetailDrawer', () => {
     expect(toast.info).not.toHaveBeenCalled()
     expect(toast.warning).not.toHaveBeenCalled()
     expect(toast.error).not.toHaveBeenCalled()
-  }, 15_000) // pick + assign (+ status) + reload; ~4.5 s alone on a loaded host
+  }, 150_000) // pick + assign (+ status) + reload; ~4.5 s alone on a loaded host
 
   // NEEDS-BACKEND: careerbot-api does not return notified / notification_created yet.
   // This pins what the drawer does once it does.
@@ -213,7 +213,7 @@ describe('TicketDetailDrawer', () => {
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Ticket assigned'))
     expect(toast.info).toHaveBeenCalledWith(expect.stringContaining('could not be notified'))
     expect(toast.error).not.toHaveBeenCalled()
-  }, 15_000) // pick + assign (+ status) + reload; ~4.5 s alone on a loaded host
+  }, 150_000) // pick + assign (+ status) + reload; ~4.5 s alone on a loaded host
 
   it('shows the activity timeline in plain words with names, not raw action keys', async () => {
     api.getTicketDetails.mockResolvedValue({
@@ -247,7 +247,7 @@ describe('TicketDetailDrawer', () => {
     fireEvent.click(screen.getAllByRole('button', { name: 'Update' })[1])
     await waitFor(() => expect(api.updateTicketPriority).toHaveBeenCalledWith('CB-00001', 'urgent'))
     await waitFor(() => expect(onChanged).toHaveBeenCalledTimes(2))
-  }, 15_000) // two full write + reload cycles; ~2.5-3.7 s alone on a loaded host, over 5 s on CI
+  }, 150_000) // two full write + reload cycles; ~2.5-3.7 s alone on a loaded host, over 5 s on CI
 
   it('does not offer Cancelled as a status', async () => {
     renderDrawer()

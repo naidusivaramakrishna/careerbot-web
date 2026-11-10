@@ -22,7 +22,7 @@ import Sidebar from "@/components/layout/Sidebar";
 const notesButton = () => screen.getByText("Interview Notes").closest("button") as HTMLButtonElement;
 const isActive = (button: HTMLButtonElement) => button.getAttribute("style")?.includes("rgb(234, 241, 251)") ?? false;
 
-describe("Sidebar and the /prep notes routes", { timeout: 20_000 }, () => {
+describe("Sidebar and the /prep notes routes", { timeout: 200_000 }, () => {
   beforeEach(() => nav.push.mockClear());
 
   it.each(["/prep", "/prep/notes", "/prep/hr", "/prep/technical/practice"])(

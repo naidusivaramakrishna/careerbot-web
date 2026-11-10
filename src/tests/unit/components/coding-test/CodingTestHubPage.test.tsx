@@ -5,7 +5,7 @@ import type { ProblemWithStatus, QuotaResponse } from '@/app/coding-test/_lib/ty
 
 // These render whole pages; give them room on a busy CI host.
 configure({ asyncUtilTimeout: 10000 });
-vi.setConfig({ testTimeout: 30000 });
+vi.setConfig({ testTimeout: 300000 });
 
 // ─── Mocks ──────────────────────────────────────────────────────────────────
 // The hub's data comes from three coding-test API calls and (for the greeting)

@@ -170,6 +170,7 @@ jobs:
        startsWith(github.event.comment.body, '/ai-review'))
       )
     runs-on: [self-hosted, ai-review]
+    timeout-minutes: 1440 # 24 h backstop only (owner 2026-11-07: no CI time limits)
     needs: pr-size
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -273,6 +274,7 @@ jobs:
     needs: pr-size
     if: ${{ !cancelled() && github.event_name != 'issue_comment' }}
     runs-on: [self-hosted, ai-review]
+    timeout-minutes: 1440 # 24 h backstop only (owner 2026-11-07: no CI time limits)
     # Read-only: it runs the PR's tests, which could take a write token, or
     # plant code for a later step that holds one, such as checkout's post
     # step (careerbot-ai#398). Nothing in this job posts.
@@ -294,11 +296,35 @@ jobs:
 
       - uses: actions/checkout@v4
         # Runs the PR's tests: no token in .git/config (careerbot-ai#398).
-        with: { persist-credentials: false }
+        # Depth 2: the PR merge commit and both parents, for the scope diff.
+        with: { persist-credentials: false, fetch-depth: 2 }
+
+      # Runs the suite only when the PR changes something it reads (rules in
+      # scripts/ci/self_test_scope.py, the BASE branch's copy). Fails closed:
+      # pushes, dispatches, a classifier error or a base without it all run it.
+      - name: Decide whether the suite is affected
+        id: scope
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        env:
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if git show HEAD^1:scripts/ci/self_test_scope.py > "$RUNNER_TEMP/self_test_scope.py"; then
+            python3 "$RUNNER_TEMP/self_test_scope.py" --expect-head "$PR_HEAD_SHA" \
+              --github-output "$GITHUB_OUTPUT"
+          else
+            echo "RUN: the base branch has no scripts/ci/self_test_scope.py"
+          fi
+      - name: Suite not affected
+        if: steps.scope.outputs.run == 'false'
+        run: echo "::notice title=gate-self-test::No path the suite reads changed; tests/unit not run."
       - uses: actions/setup-python@v5
+        if: steps.scope.outputs.run != 'false'
         with:
           python-version: '3.12'
       - name: Install pytest
+        if: steps.scope.outputs.run != 'false'
         run: python3 -m pip install --quiet pytest pyyaml
       - name: Run the gate's own test suite and the workflow-policy tests
+        if: steps.scope.outputs.run != 'false'
         run: python3 -m pytest tests/unit -q --override-ini="addopts="

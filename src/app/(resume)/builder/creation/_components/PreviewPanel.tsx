@@ -16,6 +16,7 @@ import { useFixedTextHighlights } from "../_hooks/useFixedTextHighlights";
 import { useBuilderFixHighlightUnits } from "../_lib/builderFixHighlights";
 import { usePreviewLayout } from "../_hooks/usePreviewLayout";
 import { withFilledCoreSections } from "../_utils/sectionOrderFill";
+import { filterLevelOnlySectionNames } from "../_utils/sectionLevelRules";
 import { findHighlightRanges } from "../_utils/fixedTextHighlight";
 import TemplateOne from "./templates/TemplateOne";
 import TemplateTwo from "./templates/TemplateTwo";
@@ -128,7 +129,12 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
 }) => {
   const { selectedTemplate, resumeData, resumeStyle, enhancedAtsScore, enhancedSuggestions, sectionOrder: contextSectionOrder, previewCatalogueKey, isLoadingResume } = useResume();
   // A section with content is always in the order the preview and the export are given (see sectionOrderFill)
-  const sectionOrder = useMemo(() => withFilledCoreSections(contextSectionOrder, resumeData), [contextSectionOrder, resumeData]);
+  // Level-only sections (Internships) are dropped here, so the preview and the download payload
+  // both leave them out for non-fresher roles, even when the resume still holds such data.
+  const sectionOrder = useMemo(
+    () => filterLevelOnlySectionNames(withFilledCoreSections(contextSectionOrder, resumeData)),
+    [contextSectionOrder, resumeData],
+  );
   const { canonicalScore, canonicalStatus, setCanonicalScore, markScoreStale } = useScore();
   const previewScore = useResumeScorePreview(resumeData);
   const { getCataloguesMap } = useCatalogues();

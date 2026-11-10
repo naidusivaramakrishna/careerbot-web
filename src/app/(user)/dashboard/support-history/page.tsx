@@ -9,7 +9,6 @@ import {
   Bot,
   ChevronRight,
   CircleCheck,
-  Clock,
   Loader2,
   MessageSquareText,
   MessagesSquare,
@@ -23,22 +22,15 @@ import { toast } from "sonner";
 import {
   getChatSessionHistory,
   deleteChatSession,
-  getSupportTickets,
-  getTicketDetails,
-  cancelTicket,
   escalateToSupport,
   uploadTicketAttachment,
   type ChatSessionSummary,
-  type SupportTicket,
   type TicketAttachmentSummary,
 } from "@/api/chatbotApi";
 import { getProfile } from "@/api/userApi";
 import {
   TICKET_CATEGORIES,
   FEATURE_ISSUE_TYPES,
-  TICKET_STATUS_META,
-  CANCELLABLE_TICKET_STATUSES,
-  formatFeatureLabel,
   MAX_TICKET_ATTACHMENTS,
   MAX_TICKET_ATTACHMENT_BYTES,
   MAX_TICKET_SUBJECT_CHARS,
@@ -47,15 +39,8 @@ import {
   clearTicketContext,
 } from "@/lib/ticketCategories";
 import TicketAttachmentLink from "@/components/common/TicketAttachmentLink";
-
-// The explicit terminal set, used to decide solvedCount below -- NOT just
-// "whatever isn't pending". A status this frontend doesn't recognize (a
-// future backend addition, a typo) falls back to the "Open" pill visually
-// (see TICKET_STATUS_META[ticket.status] || TICKET_STATUS_META.open); if
-// solvedCount were instead `tickets.length - pendingCount`, that same
-// ticket would silently count as Solved/Closed while its badge says
-// Open -- the summary cards and the row it's describing would disagree.
-const TERMINAL_TICKET_STATUSES = new Set(["resolved", "closed", "cancelled"]);
+import MyTicketsSection from "./_components/MyTicketsSection";
+import { formatDate } from "./_components/ticketView";
 
 type DashboardView = "overview" | "tickets";
 
@@ -92,11 +77,6 @@ const firstSentence = (text: string): string => {
 
   return text.trim();
 };
-
-const formatDate = (iso?: string): string =>
-  iso
-    ? new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })
-    : "—";
 
 const MIN_SUBJECT_LENGTH = 5;
 const MIN_DESCRIPTION_LENGTH = 20;
@@ -329,7 +309,11 @@ export default function SupportHistoryPage() {
           {activeView === "overview" ? (
             <ConversationHistorySection key={accountGeneration} searchQuery={searchQuery} />
           ) : (
-            <SupportTicketsSection key={`${accountGeneration}-${ticketsRefreshKey}`} searchQuery={searchQuery} />
+            <MyTicketsSection
+              key={`${accountGeneration}-${ticketsRefreshKey}`}
+              searchQuery={searchQuery}
+              onClearSearch={() => setSearchQuery("")}
+            />
           )}
         </div>
       </main>
@@ -583,399 +567,7 @@ function ConversationHistorySection({ searchQuery }: { searchQuery: string }) {
    SUPPORT TICKETS
 ══════════════════════════════════════════════════════════════ */
 
-// Only these 4 are shown in the dropdown -- "In Progress", "Waiting on
-// You", and "Closed" are intentionally hidden here (still real, filterable
-// statuses in TICKET_STATUS_META and still returned by the API; "All
-// Statuses" still includes them, see the filtering logic below). This is a
-// display-only trim, not a change to the underlying status system.
-const VISIBLE_STATUS_FILTER_KEYS = ["open", "resolved", "cancelled"] as const;
-
-const STATUS_FILTERS: { value: string; label: string }[] = [
-  { value: "all", label: "All Statuses" },
-  ...VISIBLE_STATUS_FILTER_KEYS.map((status) => ({ value: status, label: TICKET_STATUS_META[status].label })),
-];
-
-function SupportTicketsSection({ searchQuery }: { searchQuery: string }) {
-  // The full, unfiltered list -- summary counts always reflect every
-  // ticket regardless of the status filter/search currently applied to the
-  // visible list below, same as the "All / Pending / Solved" cards in the
-  // reference design never change as you filter the table under them.
-  const [tickets, setTickets] = useState<SupportTicket[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [statusFilter, setStatusFilter] = useState("all");
-  const [selectedTicketId, setSelectedTicketId] = useState<string | null>(null);
-
-  const loadTickets = async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      // Summary counts (and search/filter below) need the user's COMPLETE
-      // ticket set, not just the first page -- walk every page the list
-      // endpoint reports rather than assuming everything fits on page 1.
-      // 50 is the backend's hard max for `limit` (422 above it).
-      const first = await getSupportTickets(undefined, 1, 50);
-      let all = first.data;
-      for (let page = 2; page <= first.total_pages; page++) {
-        const next = await getSupportTickets(undefined, page, 50);
-        all = all.concat(next.data);
-      }
-      setTickets(all);
-    } catch (err) {
-      setError(describeError(err, "Failed to load support tickets."));
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    loadTickets();
-  }, []);
-
-  // "Not terminal" (not "explicitly pending"), so an unrecognized status
-  // -- which falls back to the "Open" pill visually -- is also counted as
-  // pending here, rather than vanishing from both cards.
-  const solvedCount = tickets.filter((t) => TERMINAL_TICKET_STATUSES.has(t.status)).length;
-  const pendingCount = tickets.length - solvedCount;
-
-  const query = searchQuery.trim().toLowerCase();
-  const visibleTickets = tickets.filter((t) => {
-    const matchesStatus = statusFilter === "all" || t.status === statusFilter;
-    const matchesQuery =
-      !query || t.subject.toLowerCase().includes(query) || t.ticket_id.toLowerCase().includes(query);
-    return matchesStatus && matchesQuery;
-  });
-
-  return (
-    <div className="space-y-5">
-      <section className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <SummaryCard icon={TicketIcon} label="All Tickets" value={tickets.length} />
-        <SummaryCard icon={Clock} label="Pending Tickets" value={pendingCount} />
-        <SummaryCard icon={CircleCheck} label="Solved/Closed Tickets" value={solvedCount} />
-      </section>
-
-      <section className="rounded-2xl border border-gray-200 bg-white shadow-[0_18px_55px_rgba(15,23,42,0.055)]">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 px-5 py-4 sm:px-6">
-          <h2 className="text-lg font-black tracking-[-0.025em] text-gray-950">My Tickets</h2>
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            aria-label="Filter tickets by status"
-            className="rounded-lg border border-gray-200 bg-white px-2.5 py-2 text-xs font-bold text-gray-700"
-          >
-            {STATUS_FILTERS.map((f) => (
-              <option key={f.value} value={f.value}>{f.label}</option>
-            ))}
-          </select>
-        </div>
-
-        {error && (
-          <div className="m-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">
-            {error}
-          </div>
-        )}
-
-        {loading ? (
-          <div className="flex min-h-[30vh] items-center justify-center">
-            <Loader2 className="h-8 w-8 animate-spin text-[#2557a7]" />
-          </div>
-        ) : !error && visibleTickets.length === 0 ? (
-          <div className="px-5 py-12 text-center sm:px-6">
-            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#eef4ff] text-[#2557a7] ring-1 ring-[#d9e5f8]">
-              <TicketIcon className="h-5 w-5" />
-            </span>
-            <h3 className="mt-4 text-base font-black text-gray-950">
-              {tickets.length === 0 ? "No tickets yet" : "No tickets match your search/filter"}
-            </h3>
-            <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-gray-500">
-              {tickets.length === 0
-                ? "Raise a ticket whenever you need help from a human."
-                : 'Try a different search term or status, or choose "All statuses".'}
-            </p>
-          </div>
-        ) : (
-          <>
-            {/* Desktop/tablet: table */}
-            <div className="hidden overflow-x-auto md:block">
-              <table className="w-full min-w-[800px] text-left text-sm">
-                <thead>
-                  <tr className="border-b border-gray-200 text-[11px] font-black uppercase tracking-[0.1em] text-gray-400">
-                    <th className="px-5 py-3 sm:px-6">Ticket ID</th>
-                    <th className="px-5 py-3">Subject</th>
-                    <th className="px-5 py-3">Category</th>
-                    <th className="px-5 py-3">Priority</th>
-                    <th className="px-5 py-3">Created</th>
-                    <th className="px-5 py-3">Last updated</th>
-                    <th className="px-5 py-3">Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-100">
-                  {visibleTickets.map((ticket) => {
-                    const meta = TICKET_STATUS_META[ticket.status] || TICKET_STATUS_META.open;
-                    return (
-                      <tr
-                        key={ticket.ticket_id}
-                        className="cursor-pointer transition hover:bg-gray-50"
-                        role="button"
-                        tabIndex={0}
-                        onClick={() => setSelectedTicketId(ticket.ticket_id)}
-                        onKeyDown={(event) => {
-                          if (event.key === "Enter" || event.key === " ") {
-                            event.preventDefault();
-                            setSelectedTicketId(ticket.ticket_id);
-                          }
-                        }}
-                      >
-                        <td className="px-5 py-3 font-mono text-xs font-bold text-gray-500 sm:px-6">{ticket.ticket_id}</td>
-                        <td className="max-w-[220px] truncate px-5 py-3 font-black text-gray-950">{ticket.subject}</td>
-                        <td className="px-5 py-3 text-xs font-bold text-gray-500">{formatFeatureLabel(ticket.affected_feature)}</td>
-                        <td className="px-5 py-3">
-                          <PriorityBadge priority={ticket.priority} />
-                        </td>
-                        <td className="px-5 py-3 text-xs text-gray-500">{formatDate(ticket.created_at)}</td>
-                        <td className="px-5 py-3 text-xs text-gray-500">{formatDate(ticket.updated_at)}</td>
-                        <td className="px-5 py-3">
-                          <span className={`inline-flex rounded-full px-2.5 py-1 text-[11px] font-black ${statusPillClass(meta.color)}`}>
-                            {meta.label}
-                          </span>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-
-            {/* Mobile: cards */}
-            <ul className="divide-y divide-gray-100 md:hidden">
-              {visibleTickets.map((ticket) => {
-                const meta = TICKET_STATUS_META[ticket.status] || TICKET_STATUS_META.open;
-                return (
-                  <li
-                    key={ticket.ticket_id}
-                    className="cursor-pointer px-5 py-4 transition hover:bg-gray-50"
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => setSelectedTicketId(ticket.ticket_id)}
-                    onKeyDown={(event) => {
-                      if (event.key === "Enter" || event.key === " ") {
-                        event.preventDefault();
-                        setSelectedTicketId(ticket.ticket_id);
-                      }
-                    }}
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <p className="font-black text-gray-950">{ticket.subject}</p>
-                      <span className={`shrink-0 inline-flex rounded-full px-2.5 py-1 text-[11px] font-black ${statusPillClass(meta.color)}`}>
-                        {meta.label}
-                      </span>
-                    </div>
-                    <p className="mt-1 font-mono text-xs font-bold text-gray-400">{ticket.ticket_id}</p>
-                    <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-gray-500">
-                      <span className="font-bold">{formatFeatureLabel(ticket.affected_feature)}</span>
-                      <PriorityBadge priority={ticket.priority} />
-                    </div>
-                    <p className="mt-2 text-[11px] font-bold text-gray-400">
-                      Created {formatDate(ticket.created_at)} · Updated {formatDate(ticket.updated_at)}
-                    </p>
-                  </li>
-                );
-              })}
-            </ul>
-          </>
-        )}
-
-        {selectedTicketId && (
-          <TicketDetailModal
-            ticketId={selectedTicketId}
-            onClose={() => setSelectedTicketId(null)}
-            onCancelled={() => {
-              setSelectedTicketId(null);
-              loadTickets();
-            }}
-          />
-        )}
-      </section>
-    </div>
-  );
-}
-
-function SummaryCard({ icon: Icon, label, value }: { icon: React.ElementType; label: string; value: number }) {
-  return (
-    <div className="rounded-2xl border border-gray-200 bg-white px-5 py-4 shadow-[0_18px_55px_rgba(15,23,42,0.055)]">
-      <div className="flex items-center gap-2 text-gray-500">
-        <Icon className="h-4 w-4" />
-        <p className="text-[11px] font-black uppercase tracking-[0.12em]">{label}</p>
-      </div>
-      <p className="mt-2 text-2xl font-black text-gray-950">{value}</p>
-    </div>
-  );
-}
-
-const statusPillClass = (color: string): string => {
-  switch (color) {
-    case "status-open":
-      return "bg-blue-100 text-blue-700";
-    case "status-progress":
-      return "bg-amber-100 text-amber-700";
-    case "status-resolved":
-      return "bg-green-100 text-green-700";
-    default:
-      return "bg-gray-100 text-gray-600";
-  }
-};
-
-// Shows exactly what's stored for this ticket -- never a default/guessed
-// value. The backend only ever stores 'normal' or 'urgent' (TicketPriority
-// enum), so anything else (unexpected data) still renders its raw value
-// rather than silently becoming "Normal".
-function PriorityBadge({ priority }: { priority: string }) {
-  const isUrgent = priority === "urgent";
-  return (
-    <span
-      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-black ${
-        isUrgent ? "bg-red-100 text-red-700" : "bg-gray-100 text-gray-600"
-      }`}
-    >
-      {isUrgent ? "🔥 Urgent" : priority === "normal" ? "Normal" : priority}
-    </span>
-  );
-}
-
-function TicketDetailModal({
-  ticketId,
-  onClose,
-  onCancelled,
-}: {
-  ticketId: string;
-  onClose: () => void;
-  onCancelled: () => void;
-}) {
-  const [ticket, setTicket] = useState<SupportTicket | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [cancelling, setCancelling] = useState(false);
-
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        setLoading(true);
-        const data = await getTicketDetails(ticketId);
-        if (!cancelled) setTicket(data);
-      } catch (err) {
-        if (!cancelled) setError(describeError(err, "Failed to load ticket details."));
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [ticketId]);
-
-  const handleCancel = async () => {
-    if (!window.confirm("Cancel this ticket? This cannot be undone.")) return;
-    setCancelling(true);
-    try {
-      await cancelTicket(ticketId);
-      toast.success("Ticket cancelled.");
-      onCancelled();
-    } catch (err) {
-      toast.error(describeError(err, "Failed to cancel ticket."));
-    } finally {
-      setCancelling(false);
-    }
-  };
-
-  const meta = ticket ? TICKET_STATUS_META[ticket.status] || TICKET_STATUS_META.open : null;
-
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4"
-      onClick={onClose}
-      onKeyDown={(e) => { if (e.key === "Escape") onClose(); }}
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="ticket-detail-modal-title"
-        className="max-h-[88vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl sm:p-8"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-start justify-between">
-          <h3 id="ticket-detail-modal-title" className="text-lg font-black text-gray-950">Ticket {ticketId}</h3>
-          <button autoFocus onClick={onClose} aria-label="Close" className="rounded-lg p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600">
-            <X className="h-5 w-5" />
-          </button>
-        </div>
-
-        {loading && (
-          <div className="flex items-center justify-center py-10">
-            <Loader2 className="h-6 w-6 animate-spin text-[#2557a7]" />
-          </div>
-        )}
-
-        {error && <p className="mt-4 text-sm font-semibold text-red-600">{error}</p>}
-
-        {ticket && meta && (
-          <div className="mt-4 space-y-5">
-            <span className={`inline-flex rounded-full px-2.5 py-1 text-[11px] font-black ${statusPillClass(meta.color)}`}>
-              {meta.label}
-            </span>
-            <div>
-              <p className="text-base font-black text-gray-950">{ticket.subject}</p>
-              <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-gray-600">{ticket.description}</p>
-            </div>
-            <div className="grid grid-cols-2 gap-4 rounded-xl bg-gray-50 p-4 text-xs text-gray-500 sm:grid-cols-4">
-              <div>
-                <p className="font-black uppercase tracking-[0.1em] text-gray-400">Category</p>
-                <p className="mt-1 font-bold text-gray-700">{formatFeatureLabel(ticket.affected_feature)}</p>
-              </div>
-              {ticket.issue_type && (
-                <div>
-                  <p className="font-black uppercase tracking-[0.1em] text-gray-400">Subcategory</p>
-                  <p className="mt-1 font-bold text-gray-700">{formatFeatureLabel(ticket.issue_type)}</p>
-                </div>
-              )}
-              <div>
-                <p className="font-black uppercase tracking-[0.1em] text-gray-400">Priority</p>
-                <p className="mt-1"><PriorityBadge priority={ticket.priority} /></p>
-              </div>
-              <div>
-                <p className="font-black uppercase tracking-[0.1em] text-gray-400">Created</p>
-                <p className="mt-1 font-bold text-gray-700">{formatDate(ticket.created_at)}</p>
-              </div>
-              <div>
-                <p className="font-black uppercase tracking-[0.1em] text-gray-400">Last updated</p>
-                <p className="mt-1 font-bold text-gray-700">{formatDate(ticket.updated_at)}</p>
-              </div>
-            </div>
-            {ticket.attachments && ticket.attachments.length > 0 && (
-              <div>
-                <p className="text-xs font-black uppercase tracking-[0.1em] text-gray-400">Attachments</p>
-                <div className="mt-2 flex flex-col gap-1.5">
-                  {ticket.attachments.map((att) => (
-                    <TicketAttachmentLink key={att.attachment_id} ticketId={ticketId} attachment={att} />
-                  ))}
-                </div>
-              </div>
-            )}
-            {CANCELLABLE_TICKET_STATUSES.has(ticket.status) && (
-              <button
-                onClick={handleCancel}
-                disabled={cancelling}
-                className="w-full rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm font-black text-red-600 transition hover:bg-red-100 disabled:opacity-60"
-              >
-                {cancelling ? "Cancelling…" : "Cancel ticket"}
-              </button>
-            )}
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
+// The ticket list, filters, pagination and details dialog live in ./_components/MyTicketsSection.
 
 function RaiseTicketModal({
   originalQuestion = "",

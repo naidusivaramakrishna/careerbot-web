@@ -23,7 +23,6 @@ export const getSectionOrder = (careerLevel?: string): string[] => {
       'Projects',
       'Education',
       'Certifications',
-      'Internships',
     ];
   }
 
@@ -35,7 +34,6 @@ export const getSectionOrder = (careerLevel?: string): string[] => {
       'Work Experience',
       'Projects',
       'Certifications',
-      'Internships',
       'Education',
     ];
   }
@@ -49,7 +47,6 @@ export const getSectionOrder = (careerLevel?: string): string[] => {
       'Work Experience',
       'Projects',
       'Certifications',
-      'Internships',
       'Education',
     ];
   }
@@ -63,6 +60,5 @@ export const getSectionOrder = (careerLevel?: string): string[] => {
     'Work Experience',
     'Projects',
     'Certifications',
-    'Internships',
   ];
 };

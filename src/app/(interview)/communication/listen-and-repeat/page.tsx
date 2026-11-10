@@ -105,7 +105,7 @@ export default function ListenAndRepeatPage() {
 
     // Show error if audio is invalid
     if (!validation.isValid) {
-      setError(validation.error || 'Invalid audio recording');
+      setError('');
       setValidationWarning('');
       alert(`⚠️ Invalid Recording!\n\n${validation.error}\n\nPlease record again.`);
       return; // Don't save invalid audio
@@ -257,7 +257,7 @@ export default function ListenAndRepeatPage() {
       logger.error('❌ Error in handleSubmit:', errorMessage);
       logger.error('❌ Full error:', err);
 
-      setError(errorMessage);
+      setError('');
       alert(`⚠️ Upload Failed!\n\n${errorMessage}\n\nPlease try recording again.`);
       setLoading(false);
     }
