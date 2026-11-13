@@ -1,0 +1,34 @@
+# Runner balancer: the `ci` and `ai-review` labels
+
+The careerbot repos' self-hosted runners all run on one 8-core WSL host. With 14 runners online at once, load reached 30-50. Unit jobs ran about 3 times slower and were killed at their own job budget (exit 137).
+
+`intelicoreai` is a personal account, so GitHub offers no runner pool shared across repos. The host instead runs `scripts/ci/runner_balancer.py` every 3 minutes from a systemd user timer. That script caps how many CI jobs run at once by moving the custom `ci` label.
+
+## Rules the workflows rely on
+
+Each rule is pinned by `tests/unit/test_runner_balancer.py`:
+
+- **Heavy jobs need `ci`:** Frontend CI's Security Checks, Lint and Build, Unit Tests and its PR-size gate use `runs-on: [self-hosted, Linux, X64, ci]`. Light jobs (the base guard and `security-scan.yml`) keep `[self-hosted, Linux, X64]`.
+- **A repo with queued CI always gets a runner:** while no CI job is queued anywhere, every repo keeps its pinned `*-wsl` runner with `ci`. While some repo has more queued CI jobs than idle `ci` runners (owner 2026-11-08), idle `ci` runners in repos with nothing queued lend the label to the queue (busy runners keep it); they still count that pass, the next pass gives the slot to the waiting repo. A repo that lent its label and then gets a queued job is given a runner on the next pass by the floor, even past the cap (one such add per pass; each repo at most once, so the pool exceeds the cap by at most one runner per repo that had none while runners stay online; an offline labelled runner reconnecting after its replacement was labelled can add one more for a while; idle runners are chosen first), and the pinned runners get `ci` back once nothing is queued anywhere.
+- **The nightly runner is never touched:** the balancer never relabels runners labelled `nightly`, so neither `ci` nor `ai-review` can reach `careerbot-web-nightly-local` (see `nightly-image.yml`). The `nightly` label is never changed. A nightly runner that already carries `ai-review` still counts toward the review cap.
+- **How many CI slots:** `~/careerbot-runbook/balancer-slots.conf` (its first non-comment line) overrides `BALANCER_CI_SLOTS`. A number is a fixed cap. `auto` picks by 5-min load: 7 slots below 10, 5 below 18, else 3 (owner 2026-11-07). A bad or unreadable setting skips the pass with no changes; only a missing file falls back to the environment.
+- **AI reviews are capped at 3 (owner 2026-11-07, rule 4):** a second pool moves the `ai-review` label with the same planner, as a hard cap. While no review is queued, each repo keeps one review runner (its pinned `*-wsl` runner), as before. While any review is queued that an online runner of its repo could serve, the 3 slots follow the queue (no per-repo minimum, no pinned re-add); a repo whose runners are all offline is ignored, in both pools. When some repo has more queued reviews than idle label-holders, holders that cannot take one lose the label in every repo: offline holders, runners busy with a known non-review job (their job keeps running) and idle holders in repos with no review waiting. They still count that pass; the next pass gives the slots to idle runners of the waiting repo, preferring runners without `ci`, and the pinned runners get the label back once no review is queued anywhere. Occupied = runners running a review or a job the scan did not see (counted as a review), plus every label-holder, plus nightly holders, so the cap is never exceeded while labels move. Excess labels are trimmed from unpinned runners, even busy ones. Each pool is applied independently.
+- **Running jobs are never interrupted:** labels are added before any are removed. GitHub matches labels only when it assigns a job, so removing `ci` from a busy runner never affects the job it is running. No runner is ever stopped.
+- **API trouble means no changes:** any API error or incomplete snapshot means no changes that pass.
+
+## Checking it
+
+To see the live labels:
+
+```
+gh api repos/intelicoreai/careerbot-web/actions/runners --jq '.runners[]|[.name,([.labels[].name]|join(","))]'
+```
+
+The runners on 2026-11-06:
+
+| Runner | Labels |
+|---|---|
+| `careerbot-web-wsl`, `-2`, `-3` | `self-hosted,Linux,X64,ai-review,ci`. The balancer may remove `ci` from `-2` and `-3` when other repos need the slots. |
+| `careerbot-web-nightly-local` | `self-hosted,nightly` |
+
+The host log is `~/careerbot-runbook/runner-balancer.log`. The deployed copy of the script is `~/careerbot-runbook/runner-balancer.py`; keep it identical to this one. To pause the balancer, run `systemctl --user disable --now careerbot-runner-balancer.timer` and put `ci` back on every web, ai and api runner.

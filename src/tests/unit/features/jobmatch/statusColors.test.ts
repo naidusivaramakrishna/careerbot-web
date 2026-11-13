@@ -42,7 +42,7 @@ describe("status colours: Tailwind utilities", () => {
     expect(classes.filter((cls) => !css.includes(`.${cls}`))).toEqual([]);
     expect(themeValue(css, "color-success-700")).toBe("#067647");
     expect(themeValue(css, "color-jm-brand-600")).toBe("#155EEF");
-  }, 30_000);
+  }, 300_000);
 
   it("leaves the app-wide green / emerald / red / rose scales at Tailwind's defaults", async () => {
     const [app, defaults] = await Promise.all([globals(), tailwindDefaults()]);
@@ -51,7 +51,7 @@ describe("status colours: Tailwind utilities", () => {
     const defaultCss = defaults.build(classes);
     const changed = SHARED.filter((c) => themeValue(appCss, `color-${c}`) !== themeValue(defaultCss, `color-${c}`));
     expect(changed).toEqual([]);
-  }, 30_000);
+  }, 300_000);
 
   it("adds new scale names only: no Tailwind default is overridden and nothing outside @theme", async () => {
     const css = readFileSync(STATUS_CSS, "utf8").replace(/\/\*[\s\S]*?\*\//g, "").trim();
@@ -61,7 +61,7 @@ describe("status colours: Tailwind utilities", () => {
     expect(names).toEqual(expect.arrayContaining(["--color-success-700", "--color-jm-brand-600"]));
     const defaults = (await tailwindDefaults()).build(names.map((n) => `bg-${n.slice("--color-".length)}`));
     expect(names.filter((n) => new RegExp(`${n}:`).test(defaults))).toEqual([]);
-  }, 30_000);
+  }, 300_000);
 
   it("its scale names are not already used as classes outside Job Match", () => {
     // A name some other page already uses (e.g. brand-* in the resume builder

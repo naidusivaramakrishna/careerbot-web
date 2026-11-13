@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, fireEvent, act, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
-// Shared ChatApp suite setup (fast text queries, 30 s test timeout): see the
+// Shared ChatApp suite setup (fast text queries, 300 s test hang guard): see the
 // file. These tests wait out real ~1.2 s guided-message delays, so the 5 s
 // default timed out on a loaded CI runner ("Unit Tests (new failures)").
 import './chatAppSuiteSetup';
@@ -363,7 +363,7 @@ describe('Guided flow -- post-answer follow-up', () => {
     // reappearing would make that 2.
     expect(screen.getAllByText('I need help with subscription or payment')).toHaveLength(1);
     expect(screen.queryByText("I'm a customer and need support")).not.toBeInTheDocument();
-  }, 30_000);
+  }, 300_000);
 
   it('"Explore a different topic" is the only path that shows the 3 initial options again', async () => {
     sendChatMessage.mockResolvedValueOnce(guestAnswer('Some answer.', 'subscription_plans'));
@@ -391,7 +391,7 @@ describe('Guided flow -- post-answer follow-up', () => {
     }, { timeout: 3000 });
     expect(screen.getAllByText('I need help with subscription or payment').length).toBeGreaterThan(0);
     expect(screen.getAllByText("I'm a customer and need support").length).toBeGreaterThan(0);
-  }, 30_000);
+  }, 300_000);
 
   it('"Ask another question" shows the same topic\'s remaining questions, not the question already asked', async () => {
     sendChatMessage.mockResolvedValueOnce(guestAnswer('Some answer.', 'subscription_plans'));
@@ -423,7 +423,7 @@ describe('Guided flow -- post-answer follow-up', () => {
     // Exactly 1 instance (the earlier echo of picking it, which stays in
     // history) -- a fresh button from the initial menu would make it 2.
     expect(screen.getAllByText('I need help with subscription or payment')).toHaveLength(1);
-  }, 30_000);
+  }, 300_000);
 });
 
 describe('Guided flow -- duplicate prevention', () => {
@@ -455,7 +455,7 @@ describe('Guided flow -- duplicate prevention', () => {
     // sitting there disabled forever.
     expect(screen.getByText('What can CareerBot help me do with my resume?')).toBeInTheDocument();
     expect(screen.queryByText('📄 What can CareerBot help me do with my resume?')).not.toBeInTheDocument();
-  }, 30_000);
+  }, 300_000);
 
   it('picking one leaf question collapses the whole suggested-question list, leaving only the pick and its answer', async () => {
     sendChatMessage.mockResolvedValueOnce(guestAnswer('Use the Resume Builder...', 'resume_optimization'));
@@ -481,7 +481,7 @@ describe('Guided flow -- duplicate prevention', () => {
     expect(screen.queryByText('📄 What can CareerBot help me do with my resume?')).not.toBeInTheDocument();
     expect(screen.queryByText('🎯 How does Job Match help me find suitable jobs?')).not.toBeInTheDocument();
     expect(screen.getByText('What can CareerBot help me do with my resume?')).toBeInTheDocument();
-  }, 30_000);
+  }, 300_000);
 
   it('the welcome menu collapses too, not just leaf question lists -- global option-lifecycle behavior', async () => {
     await openWidget();
@@ -557,7 +557,7 @@ describe('Guided flow -- duplicate prevention', () => {
     expect(screen.getAllByText('What can CareerBot help me do with my resume?')).toHaveLength(1);
     expect(screen.getAllByText(/Use the Resume Builder/)).toHaveLength(1);
     expect(screen.getAllByText('📄 What can CareerBot help me do with my resume?')).toHaveLength(1);
-  }, 30_000);
+  }, 300_000);
 });
 
 describe('Guided flow -- authenticated users get the same flow with practical questions', () => {
@@ -623,7 +623,7 @@ describe('Guided flow -- the delayed follow-up never lands out of order', () => 
     expect(typedAt).toBeGreaterThan(-1);
     expect(texts[typedAt + 1]).toBe('Yearly answer.');
     expect(texts.slice(typedAt)).not.toContain('Is there anything else I can help with?');
-  }, 30_000);
+  }, 300_000);
 
   it('New Chat while the leaf question is still loading leaves no stale follow-up in the fresh conversation', async () => {
     let resolveAnswer: (value: unknown) => void = () => {};
@@ -641,14 +641,14 @@ describe('Guided flow -- the delayed follow-up never lands out of order', () => 
     });
 
     expect(screen.queryByText('Is there anything else I can help with?')).not.toBeInTheDocument();
-  }, 30_000);
+  }, 300_000);
 
   it('control: with nothing else sent, the follow-up still appears after the answer', async () => {
     await askFreePlanQuestion(guestAnswer('Free plan answer.', 'subscription_plans'));
     await screen.findByText('Is there anything else I can help with?', {}, { timeout: 3000 });
     const texts = messageTexts();
     expect(texts.indexOf('Is there anything else I can help with?')).toBeGreaterThan(texts.indexOf('Free plan answer.'));
-  }, 30_000);
+  }, 300_000);
 });
 
 describe('Guided flow -- a typed send never swallows a navigation step the user already chose', () => {
@@ -682,7 +682,7 @@ describe('Guided flow -- a typed send never swallows a navigation step the user 
     expect(texts.indexOf('Here are some common subscription & pricing questions:')).toBeGreaterThan(-1);
     expect(texts.indexOf('Here are some common subscription & pricing questions:')).toBeLessThan(texts.indexOf('Can I pay yearly?'));
     expect(texts[texts.indexOf('Can I pay yearly?') + 1]).toBe('Yearly answer.');
-  }, 30_000);
+  }, 300_000);
 
   it('Contact Support then typing within its 600 ms beat still goes to the ticket page', async () => {
     sendChatMessage.mockResolvedValueOnce(guestAnswer('Some answer.', 'subscription_plans'));
@@ -697,5 +697,5 @@ describe('Guided flow -- a typed send never swallows a navigation step the user 
     await typeAndSend('I need a human');
 
     await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/support/tickets/new'), { timeout: 3000 });
-  }, 30_000);
+  }, 300_000);
 });

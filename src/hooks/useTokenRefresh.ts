@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { refreshAccessToken } from '@/api/authApi';
 import { refreshAdminToken } from '@/api/adminAuthApi';
 import { logger } from '@/lib/logger';
+import { setBackgroundInterval, setBackgroundTimeout } from '@/lib/backgroundTimer';
 
 /**
  * Hook for proactive token refresh with retry logic
@@ -35,9 +36,9 @@ const DEFAULT_TOKEN_EXPIRY_SECONDS = 30 * 60; // 30 minutes fallback
 let isRefreshing = false;
 let refreshStartTime = 0;
 const REFRESH_TIMEOUT_MS = 30 * 1000; // 30 second timeout to prevent hung refreshes
-let retryTimeoutId: NodeJS.Timeout | null = null;
+let cancelRetry: (() => void) | null = null;
 let sessionExpired = false;
-let refreshIntervalId: NodeJS.Timeout | null = null;
+let cancelRefreshInterval: (() => void) | null = null;
 
 const getTokenExpirySeconds = (): number => {
   if (typeof window === 'undefined') return DEFAULT_TOKEN_EXPIRY_SECONDS;
@@ -105,14 +106,10 @@ const handleUserSessionExpired = (isAdminRoute?: boolean) => {
     // Stop polling immediately
     sessionExpired = true;
     isRefreshing = false;
-    if (retryTimeoutId) {
-      clearTimeout(retryTimeoutId);
-      retryTimeoutId = null;
-    }
-    if (refreshIntervalId) {
-      clearInterval(refreshIntervalId);
-      refreshIntervalId = null;
-    }
+    cancelRetry?.();
+    cancelRetry = null;
+    cancelRefreshInterval?.();
+    cancelRefreshInterval = null;
 
     // For user routes: redirect immediately
     // For admin routes: let http.ts interceptor handle the redirect (it's admin-aware)
@@ -179,9 +176,10 @@ export const useTokenRefresh = (
           fullError: error
         });
 
-        // Stop polling immediately on definitive 401s (revoked token, suspended account, etc)
+        // Stop polling immediately on definitive 401s (revoked token, suspended account, etc),
+        // and on a 403: a forbidden refresh is final and must not be retried.
         const isDefinitive = statusCode === 401 && isDefinitiveAuthRejection(error);
-        if (isDefinitive) {
+        if (isDefinitive || statusCode === 403) {
           logger.error('[Token Refresh] Received definitive 401 - session expired. Stopping polling.');
           handleUserSessionExpired(isAdminRoute);
           return false;
@@ -194,7 +192,7 @@ export const useTokenRefresh = (
           setLastRefreshAttemptAt();
           const waitMinutes = RETRY_DELAY_MS / 1000 / 60;
           logger.info(`[Token Refresh] Scheduling retry ${attempt + 1}/${MAX_RETRY_ATTEMPTS} in ${waitMinutes} minute...`);
-          retryTimeoutId = setTimeout(() => {
+          cancelRetry = setBackgroundTimeout(() => {
             doRefreshWithRetry(attempt + 1);
           }, RETRY_DELAY_MS);
           return false;
@@ -290,7 +288,7 @@ export const useTokenRefresh = (
     const intervalMinutes = Math.round(refreshIntervalMs / 1000 / 60);
     logger.info(`[Token Refresh] Setting up token refresh interval every ${intervalMinutes} minutes (will refresh 10 minutes before expiry)`);
 
-    refreshIntervalId = setInterval(doRefresh, refreshIntervalMs);
+    cancelRefreshInterval = setBackgroundInterval(doRefresh, refreshIntervalMs);
 
     // Refresh token when tab comes back into focus (handles long idle periods)
     const handleVisibilityChange = () => {
@@ -310,14 +308,10 @@ export const useTokenRefresh = (
     document.addEventListener('visibilitychange', handleVisibilityChange);
 
     return () => {
-      if (refreshIntervalId) {
-        clearInterval(refreshIntervalId);
-        refreshIntervalId = null;
-      }
-      if (retryTimeoutId) {
-        clearTimeout(retryTimeoutId);
-        retryTimeoutId = null;
-      }
+      cancelRefreshInterval?.();
+      cancelRefreshInterval = null;
+      cancelRetry?.();
+      cancelRetry = null;
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       logger.info('[Token Refresh] Cleared token refresh timer and visibility listener');
     };

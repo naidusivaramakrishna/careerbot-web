@@ -75,5 +75,5 @@ describe("resume editor restyle: Tailwind utilities", () => {
       for (const cls of candidates) if (!css.includes(`.${escapeClass(cls)}`)) missing.push(`${file}: ${cls}`);
     }
     expect(missing).toEqual([]);
-  }, 60_000);
+  }, 600_000);
 });

@@ -51,9 +51,13 @@
 #
 # Isolation is by label only, and only while these assumptions hold:
 #   - the runner carries ONLY `self-hosted` and `nightly` (registered with
-#     --no-default-labels): frontend-ci.yml and security-scan.yml run PR code
-#     on [self-hosted, Linux, X64], so the default Linux/X64 labels would let
+#     --no-default-labels): frontend-ci.yml runs PR code on
+#     [self-hosted, Linux, X64, ci] and security-scan.yml on
+#     [self-hosted, Linux, X64], so the default Linux/X64 labels would let
 #     any pull_request job land on this runner;
+#   - nothing adds `ci` to it: the host-side runner balancer
+#     (scripts/ci/runner_balancer.py) skips every runner labelled `nightly`
+#     and only adds/removes `ci` (pinned by tests/unit/test_runner_balancer.py);
 #   - no workflow in careerbot-web that a PR author can trigger
 #     (pull_request, a push to their own branch, issue_comment, workflow_run, ...)
 #     targets `nightly`; a label is a selector, not access control, and
@@ -91,7 +95,7 @@ defaults:
 jobs:
   build:
     runs-on: [self-hosted, nightly]
-    timeout-minutes: 90
+    timeout-minutes: 1440 # 24 h backstop only (owner 2026-11-07: no CI time limits)
     env:
       REGISTRY: intelicorecareerbotacr-fvb2abghdkase8a4.azurecr.io
       IMAGE: careerbot-web

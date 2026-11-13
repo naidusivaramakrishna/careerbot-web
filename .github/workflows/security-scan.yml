@@ -78,6 +78,7 @@ jobs:
     # and `Lint and Build`), so dropping it from PRs blocks nothing.
     if: ${{ !cancelled() && github.event_name != 'pull_request' }}
     runs-on: [self-hosted, Linux, X64]
+    timeout-minutes: 1440 # 24 h backstop only (owner 2026-11-07: no CI time limits)
     steps:
       # FIRST step, before anything heavy -- keep it first. Fails this job when
       # the PR Size gate did not pass, so the job reports FAILURE instead of a
@@ -141,6 +142,7 @@ jobs:
     # hold the single runner. Still runs on every PR, push and manual dispatch.
     if: ${{ !cancelled() && github.event_name != 'schedule' }}
     runs-on: [self-hosted, Linux, X64]
+    timeout-minutes: 1440 # 24 h backstop only (owner 2026-11-07: no CI time limits)
     steps:
       # FIRST step, before anything heavy -- keep it first. Fails this job when
       # the PR Size gate did not pass, so the job reports FAILURE instead of a

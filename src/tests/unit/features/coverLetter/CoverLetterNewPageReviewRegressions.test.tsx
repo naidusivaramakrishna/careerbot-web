@@ -130,7 +130,7 @@ function fillManualDetails() {
   fireEvent.change(signatureField(), { target: { value: "Ananya Rao" } });
 }
 
-describe("/cover-letter/new review regressions", { timeout: 30_000 }, () => {
+describe("/cover-letter/new review regressions", { timeout: 300_000 }, () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.spyOn(window, "scrollTo").mockImplementation(() => undefined);
@@ -225,7 +225,7 @@ describe("/cover-letter/new review regressions", { timeout: 30_000 }, () => {
 });
 
 // These drive the full page (analysis, picker, generation); a loaded runner needs more than 5s.
-describe("/cover-letter/new agent fix round (bot F11, F12, retry, analysis, polling, draft)", { timeout: 30_000 }, () => {
+describe("/cover-letter/new agent fix round (bot F11, F12, retry, analysis, polling, draft)", { timeout: 300_000 }, () => {
   const mockProgress = vi.mocked(getCoverLetterGenerationProgress);
   const mockOptions = vi.mocked(listCoverLetterResumeOptions);
   const resumeB = {

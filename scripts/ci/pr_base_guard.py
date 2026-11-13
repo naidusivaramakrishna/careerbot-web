@@ -58,7 +58,8 @@ RELEASE = "master"
 LONG_LIVED = {"develop2-refactor": "2027-02-28"}
 HOLD_LABEL = "agent-fixing"
 
-# Run-time bound. The job has timeout-minutes: 5; at worst this script makes
+# Run-time bound. The job only has the 24 h backstop (timeout-minutes: 1440,
+# owner 2026-11-07); at worst this script makes
 # ATTEMPTS live reads (with BACKOFF * attempt sleeps between them) plus three
 # lookups, each capped at CALL_TIMEOUT, so a stalled API still ends in its own
 # fail-closed message (test_worst_case_run_time_fits_the_job_timeout).

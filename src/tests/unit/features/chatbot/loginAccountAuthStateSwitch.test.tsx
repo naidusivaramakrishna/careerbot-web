@@ -221,7 +221,7 @@ describe('Login & Account menu -- live switching between guest and authenticated
     // transcript (see answeredOptionGroupIds) -- only its now-answered
     // option group's buttons are gone; what matters is the NEW message is
     // authenticated-flavored, which the assertions above confirm.
-  }, 30_000); // two full navigations, each with a real ~1.2s guided-message delay
+  }, 300_000); // two full navigations, each with a real ~1.2s guided-message delay
 
   it('signing out (authenticated -> guest) makes a fresh navigation show the guest menu, not the stale authenticated one', async () => {
     mockAuthenticated = true;
@@ -259,7 +259,7 @@ describe('Login & Account menu -- live switching between guest and authenticated
     for (const label of GUEST_LABELS) {
       expect(screen.getByText(label)).toBeInTheDocument();
     }
-  }, 30_000);
+  }, 300_000);
 
   it('a related-questions bucket already on screen flips flavor (guest cross-links -> authenticated cross-links) after sign-in', async () => {
     mockAuthenticated = false;

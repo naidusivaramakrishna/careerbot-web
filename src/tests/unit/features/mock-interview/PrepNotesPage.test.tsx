@@ -27,7 +27,7 @@ const WAIT = { timeout: 10_000 } as const;
 
 const savedNotes = { notes: { self_introduction: { script: "I am a developer." }, hr_answers: [] } };
 
-describe("Prep notes page", { timeout: 30_000 }, () => {
+describe("Prep notes page", { timeout: 300_000 }, () => {
   beforeEach(() => {
     vi.clearAllMocks();
     window.localStorage.clear();

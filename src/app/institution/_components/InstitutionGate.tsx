@@ -169,7 +169,8 @@ export function InstitutionGate({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { memberships, isLoadingMemberships, membershipsError, session } = useInstitution();
 
-  if (pathname && UNGATED.some((p) => pathname.startsWith(p))) {
+  // Exact match: a prefix test also ungated siblings such as /institution/joined.
+  if (pathname && UNGATED.includes(pathname)) {
     return <>{children}</>;
   }
 

@@ -2,7 +2,7 @@ import React from "react";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom";
-// Fast Testing Library selectors and a 60 s test limit for these heavy renders (see the file).
+// Fast Testing Library selectors and a 600 s test hang guard for these heavy renders (see the file).
 import "@/tests/shared/pageSuiteSetup";
 
 // mock-interview-simli-avatar.txt — dedicated coverage for the Simli avatar
@@ -216,7 +216,7 @@ describe("Simli avatar integration", () => {
   // with its own generous limit, instead of inside whichever test runs first.
   beforeAll(async () => {
     await importLiveSessionPage();
-  }, 60_000);
+  }, 600_000);
 
   it("never constructs a Simli client when avatar is null — stays on the static fallback", async () => {
     mocks.consumePendingAvatarSession.mockReturnValue(null);
@@ -518,7 +518,12 @@ describe("Simli avatar integration", () => {
       ws.emit({ type: "coding_round_start", problem: { slug: "two-sum", title: "Two Sum", difficulty: "easy", statement: "Add two numbers.", examples: [], constraints: [], starter_code: {} } });
       ws.emit({ type: "code_graded", score: 60, follow_up_count: 0 });
     });
-    const finish = await screen.findByRole("button", { name: "Finish interview" }, { timeout: 15_000 });
+    // Wait with a text query, then check the role once. A role query re-checks every node's
+    // visibility through jsdom's getComputedStyle (tens of ms per node), so polling with it
+    // through the 3 s CodingTransition countdown starved the countdown's own timers and ran
+    // past the timeout on a loaded CI host.
+    await screen.findByText("Finish interview", undefined, { timeout: 15_000 });
+    const finish = screen.getByRole("button", { name: "Finish interview" });
     if (closedBeforeFinish) act(() => { ws.readyState = 3; ws.onclose?.({ code: 1000 } as CloseEvent); });
     fireEvent.click(finish);
     if (!closedBeforeFinish) {

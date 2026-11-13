@@ -2,7 +2,7 @@ import React from "react";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom";
-// Fast Testing Library selectors and a 60 s test limit for these heavy renders (see the file).
+// Fast Testing Library selectors and a 600 s test hang guard for these heavy renders (see the file).
 import "@/tests/shared/pageSuiteSetup";
 
 const mocks = vi.hoisted(() => ({
@@ -110,7 +110,7 @@ describe("MockInterview HistoryPage", () => {
   // Warm the history page's import tree once, outside any single test's time limit.
   beforeAll(async () => {
     await importHistoryPage();
-  }, 60_000);
+  }, 600_000);
 
   it("loads sessions, filters out practice sessions, and resolves the score per row from the report", async () => {
     mocks.getLiveHistory.mockResolvedValue({
@@ -266,8 +266,8 @@ describe("MockInterview HistoryPage", () => {
     await act(async () => { await vi.advanceTimersByTimeAsync(60_000); });
     expect(mocks.getReport).toHaveBeenCalledTimes(12);
 
-    // Average of all 12 = 750 / 12 = 62.5 -> 63; best = 100. Page 2 rows were never opened.
-    expect(within(statCard("Avg Score")).getByText("63")).toBeInTheDocument();
+    // Average of all 12 = 750 / 12 = 62.5 (one decimal kept since PR #421); best = 100. Page 2 rows were never opened.
+    expect(within(statCard("Avg Score")).getByText("62.5")).toBeInTheDocument();
     expect(within(statCard("Best Score")).getByText("100")).toBeInTheDocument();
     expect(screen.getByText(/across 12 completed sessions/i)).toBeInTheDocument();
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
@@ -282,6 +282,16 @@ describe("MockInterview HistoryPage", () => {
     await waitFor(() => expect(within(sessionRow()).getByText("8/100")).toBeInTheDocument());
     expect(within(sessionRow()).queryByText("80/100")).not.toBeInTheDocument();
     expect(within(statCard("Best Score")).getByText("8")).toBeInTheDocument();
+  });
+
+  it("shows a report whose overall_score is null as 0/100 instead of crashing the page", async () => {
+    mocks.getReport.mockResolvedValue(report({ overall_score: null }));
+
+    const HistoryPage = await importHistoryPage();
+    render(<HistoryPage />);
+
+    await waitFor(() => expect(within(sessionRow()).getByText("0/100")).toBeInTheDocument());
+    expect(within(statCard("Best Score")).getByText("0")).toBeInTheDocument();
   });
 
   it("reads scores remembered from an earlier visit without requesting them again", async () => {
@@ -423,7 +433,7 @@ describe("MockInterview HistoryPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "2" }));
     await waitFor(() => expect(screen.getByText(/page 2 of 2/i)).toBeInTheDocument());
     expect(screen.getAllByText("HR Mock Interview")).toHaveLength(2);
-  }, 15_000);
+  }, 150_000);
 
   it("labels the page's session count in the singular when one session is left", async () => {
     const sessions = Array.from({ length: 11 }, (_, i) =>
@@ -438,7 +448,7 @@ describe("MockInterview HistoryPage", () => {
     await waitFor(() => expect(screen.getByText("Page 1 of 2 \u00b7 10 sessions")).toBeInTheDocument());
     fireEvent.click(screen.getByRole("button", { name: "2" }));
     await waitFor(() => expect(screen.getByText("Page 2 of 2 \u00b7 1 session")).toBeInTheDocument());
-  }, 15_000);
+  }, 150_000);
 
   it("labels the list's session count in the singular for one completed session", async () => {
     const HistoryPage = await importHistoryPage();

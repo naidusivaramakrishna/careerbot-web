@@ -59,7 +59,7 @@ describe('TicketAttachments', () => {
     fireEvent.click(screen.getByRole('button', { name: 'View error.png' })) // still there, nothing to wait for
     fireEvent.click(screen.getByRole('button', { name: 'Close preview' }))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-  }, 15_000) // its role queries still need about 35 jsdom style computations: 2-5 s alone on the CI host
+  }, 150_000) // its role queries still need about 35 jsdom style computations: 2-5 s alone on the CI host
 
   it('does not preview a PDF; it offers a download and saves it under its own name', async () => {
     api.downloadTicketAttachment.mockResolvedValue(new Blob(['%PDF'], { type: 'application/pdf' }))

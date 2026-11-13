@@ -43,9 +43,11 @@ name: PR Guards
 # TIME BOUND: every `gh api` here runs under `timeout -k 5 40` (SIGKILL 5 s
 # after the SIGTERM) and each call in the script under CALL_TIMEOUT (20 s), so
 # even the slowest run fails closed with the guard's own message (or the fetch
-# step's own "timed out" error) before timeout-minutes cuts the job off
+# step's own "timed out" error) well before timeout-minutes cuts the job off
 # (test_worst_case_run_time_fits_the_job_timeout,
-# test_a_timed_out_develop2_fetch_says_it_timed_out).
+# test_a_timed_out_develop2_fetch_says_it_timed_out). These are network-call
+# guards only. The jobs' timeout-minutes is the 24 h backstop every CI job has
+# had since the owner's 2026-11-07 "no time limits" decision (it was 5).
 #
 # RUNNER: the repo's shared self-hosted labels by default. A job takes seconds
 # once it starts, but it still waits for a free runner in that pool. To take
@@ -97,7 +99,7 @@ jobs:
   base-guard:
     name: PR base guard
     runs-on: ${{ fromJSON(vars.PR_GUARD_RUNS_ON || '["self-hosted", "Linux", "X64"]') }}
-    timeout-minutes: 5
+    timeout-minutes: 1440 # 24 h backstop only (owner 2026-11-07); see TIME BOUND
     steps:
       - name: Check the PR's base branch
         env:
@@ -138,7 +140,7 @@ jobs:
   agent-fixing-hold:
     name: Agent fixing hold
     runs-on: ${{ fromJSON(vars.PR_GUARD_RUNS_ON || '["self-hosted", "Linux", "X64"]') }}
-    timeout-minutes: 5
+    timeout-minutes: 1440 # 24 h backstop only (owner 2026-11-07); see TIME BOUND
     steps:
       - name: Check for the agent-fixing label
         env:

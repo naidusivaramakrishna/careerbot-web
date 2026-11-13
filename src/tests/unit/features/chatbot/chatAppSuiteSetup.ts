@@ -15,12 +15,13 @@
  * 1. Those two selectors are answered here directly, with jsdom's own answers
  *    (chatAppSuiteSetup.test.ts checks every case against jsdom); every other
  *    selector goes to jsdom unchanged.
- * 2. Test timeout 30 s (was 15 s per suite): a full-widget test takes 1-4 s
- *    locally, and the first (cold) test of a suite took over 4x that on CI.
+ * 2. Test timeout 300 s, a hang guard only (was 30 s, and 15 s per suite
+ *    before that; x10 on owner decision 2026-11-07): a full-widget test takes
+ *    1-4 s locally, and the first (cold) test of a suite took over 4x that on CI.
  */
 import { vi } from 'vitest';
 
-vi.setConfig({ testTimeout: 30_000 });
+vi.setConfig({ testTimeout: 300_000 });
 
 const IGNORED = 'script, style';
 const BUTTON_INPUTS = 'input[type=submit], input[type=button], input[type=reset]';

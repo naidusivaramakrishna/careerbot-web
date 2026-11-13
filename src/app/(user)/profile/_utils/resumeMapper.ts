@@ -1,6 +1,7 @@
 import { ResumeExtractResponse, ContactField, SocialLinkField, TechnicalSkillItem, CertificationItem } from '@/api/resumeParsingApi';
 import { ProfileData } from '../_types/ProfileData';
 import { logger } from '@/lib/logger';
+import { bulletPointsToHtmlList } from '@/lib/bulletPoints';
 import { normalizeDegree, normalizeStream } from './education-normalizer';
 
 type AnyRecord = Record<string, unknown>;
@@ -16,14 +17,16 @@ type BulletItem = string | { text: string; tier?: string; tier_confidence?: numb
 const extractBulletText = (item: BulletItem): string =>
     typeof item === 'string' ? item : (item.text || '');
 
+// Descriptions are stored as HTML (the editor's format), so each point is a list item.
+// Plain text with newlines collapses into one paragraph when the entry is edited.
 const buildDescription = (
     achievements?: BulletItem[],
     responsibilities?: BulletItem[]
 ): string => {
     const items: string[] = [];
-    if (achievements?.length) items.push(...achievements.map(a => `• ${extractBulletText(a)}`));
-    if (responsibilities?.length) items.push(...responsibilities.map(r => `• ${extractBulletText(r)}`));
-    return items.join('\n').trim();
+    if (achievements?.length) items.push(...achievements.map(extractBulletText));
+    if (responsibilities?.length) items.push(...responsibilities.map(extractBulletText));
+    return items.length ? bulletPointsToHtmlList(items) : '';
 };
 
 export const formatPhoneNumber = (value: string): string => value || '';
@@ -345,7 +348,9 @@ export const mapResumeToProfile = (resumeData: ResumeExtractResponse): Partial<P
                             project.achievements as Array<{ text: string }> | undefined,
                             project.responsibilities as Array<{ text: string }> | undefined
                         ) ||
-                        asArr<string>(project.key_contributions).join('\n'),
+                        (asArr<string>(project.key_contributions).length
+                            ? bulletPointsToHtmlList(asArr<string>(project.key_contributions))
+                            : ''),
                     technologies: asArr<string>(project.tech_stack).join(', '),
                     role: '',
                     project_link: '',

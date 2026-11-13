@@ -126,7 +126,7 @@ describe('AdminNotificationBell', () => {
     await waitFor(() => expect(bell).toHaveAccessibleName('Notifications'))
     expect(bell).toBeVisible() // still the rendered, visible bell button
     expect(header().getByRole('button', { name: 'Mark all as read' })).toBeDisabled()
-  }, 15_000) // still about 25 jsdom style computations: 1-3 s alone on the CI host, up to 13 s at load 40-60
+  }, 150_000) // still about 25 jsdom style computations: 1-3 s alone on the CI host, up to 13 s at load 40-60
 
   it('shows an empty state', async () => {
     api.listAdminNotifications.mockResolvedValue(list([]))

@@ -39,8 +39,9 @@ const runScan = () => {
 };
 
 // Each test renders the whole dashboard and walks the role question: one took ~4.7s alone on the
-// shared host, next to the 5s default, so these get the same 30s budget as other slow suites.
-describe('dashboard ATS scan: a resume that names no role', { timeout: 30_000 }, () => {
+// shared host, next to the 5s default, so these get a 300s hang guard like other slow suites
+// (30s, x10 on owner decision 2026-11-07).
+describe('dashboard ATS scan: a resume that names no role', { timeout: 300_000 }, () => {
   beforeEach(() => {
     mocks.enhanceResume.mockReset().mockResolvedValue({
       success: true, enhanced_resume_id: 'enh-1', ats_display: { score: 72, sections: [] }, enhancer_state: { resume: {} },

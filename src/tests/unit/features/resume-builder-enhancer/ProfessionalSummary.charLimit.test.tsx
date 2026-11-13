@@ -75,7 +75,7 @@ async function renderWith(summary: string) {
 // Each test mounts the whole ResumeProvider. Locally a test takes under 1.5s, but
 // on a loaded CI runner the first one, which also pays the module load, went past
 // vitest's 5s default.
-const RENDER_TIMEOUT_MS = 15_000;
+const RENDER_TIMEOUT_MS = 150_000; // per-test hang guard, 10x (owner 2026-11-07)
 
 describe("ProfessionalSummary — 2000 character limit", () => {
   beforeEach(() => {

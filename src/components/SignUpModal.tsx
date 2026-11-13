@@ -27,6 +27,10 @@ interface Props {
      *  social sign-in does not work on college addresses. Forgot-password
      *  keeps the way back to the college door. */
     signInOnly?: boolean
+    /** Sign-up and sign-in stay available, but without the Google/LinkedIn
+     *  buttons. For the college invite page: social sign-in returns to the
+     *  main site, whose cookies the college address never sees. */
+    hideSocial?: boolean
 }
 
 /**
@@ -44,7 +48,7 @@ function getUnverifiedUserId(err: unknown): string | null {
     return typeof details.user_id === "string" && details.user_id ? details.user_id : null
 }
 
-const AuthModal: React.FC<Props> = ({ open, onClose, initialFormType = "signup", redirectTo, onSuccess, hideOverlay = false, signInOnly = false }) => {
+const AuthModal: React.FC<Props> = ({ open, onClose, initialFormType = "signup", redirectTo, onSuccess, hideOverlay = false, signInOnly = false, hideSocial = false }) => {
     const router = useRouter()
     const authRedirectTo = sanitizeAuthRedirect(redirectTo)
 
@@ -584,7 +588,7 @@ const AuthModal: React.FC<Props> = ({ open, onClose, initialFormType = "signup",
                     )}
                 </button>
 
-                {!signInOnly && (
+                {!signInOnly && !hideSocial && (
                     <>
                         {/* Divider */}
                         <div className="flex items-center my-4">

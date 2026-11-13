@@ -812,7 +812,8 @@ describe('Profile API — getProfilePicture', () => {
 
     await getProfilePicture();
 
-    expect(spy).toHaveBeenCalledWith(expect.stringContaining('/profile/picture'));
+    // getProfilePicture passes an options argument (undefined here); assert on the URL only.
+    expect(spy.mock.calls[0][0]).toContain('/profile/picture');
   });
 
   it('returns the picture URL', async () => {

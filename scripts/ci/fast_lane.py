@@ -7,8 +7,8 @@ gate (scripts/ai_review/*.{py,json,txt,md}, not subdirectories), the Python CI
 tests (tests/unit/test_*.py) or Markdown under docs/ changes nothing that build
 compiles. In the fast lane the job still runs, still reports under its required
 name and still runs the new-error lint/type gates; it skips only npm ci and the
-build. The Python tests for those paths run in gate-self-test, on every PR, as
-before.
+build. The Python tests for those paths run in gate-self-test whenever one of
+them changes (scripts/ci/self_test_scope.py).
 
 FAIL CLOSED. Anything other than a clean "every changed path is on the
 allow-list" answer is the full lane: a push event, a checkout that is not the

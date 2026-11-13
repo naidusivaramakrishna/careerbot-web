@@ -184,6 +184,16 @@ export interface TicketAttachmentSummary {
   view_url?: string;
 }
 
+/** A reply on a ticket, as the ticket's owner gets it: the backend already drops
+ * internal staff notes, and `author` is the replying staff member's login for a
+ * support reply ('customer' for the requester) -- show a role, never that login. */
+export interface TicketReply {
+  message: string;
+  author?: string;
+  created_at?: string;
+  internal?: boolean;
+}
+
 export interface SupportTicket {
   ticket_id: string;
   subject: string;
@@ -200,6 +210,11 @@ export interface SupportTicket {
   user_name?: string | null;
   created_at: string;
   updated_at: string;
+  /** Stamped by the backend when support resolves / closes the ticket */
+  resolved_at?: string | null;
+  closed_at?: string | null;
+  /** Public replies from support (single-ticket endpoint only) */
+  replies?: TicketReply[];
   attachments?: TicketAttachmentSummary[];
 }
 

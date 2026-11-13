@@ -15,10 +15,7 @@ const publicRoutes = [
     // page, with no way to tell they were in the right place, which is the
     // exact failure its own page comment warns about.
     //
-    // Only this one path. /institution/join stays gated: claiming a code
-    // needs a user account, and the redirect already preserves `next`, so a
-    // student lands back on it after signing in. Every other /institution
-    // screen must stay behind the gate.
+    // Every other /institution screen must stay behind the gate.
     '/institution/login',
     '/recruiter/auth',
     '/auth/google/success',
@@ -206,7 +203,15 @@ export async function middleware(request: NextRequest) {
     }
 
     // Allow public routes without authentication
+    // /institution/join is public by EXACT path only (not prefix, unlike the
+    // list above): it is the link in the invite email, opened by a student who
+    // often has NO account yet. Gated, it sent them to a sign-in they could not
+    // complete (the college door has no sign-up). Signed out, the page offers
+    // "create my account" next to the code field; the claim itself still needs
+    // a signed-in account and a valid code (POST /institution/claim). Nothing
+    // under /institution/join/* or beside it (/institution/joined) is opened.
     const isPublicRoute =
+        pathname === '/institution/join' ||
         publicRoutes.some((route) => pathname === route || pathname.startsWith(route + '/'));
     if (isPublicRoute) {
         // nextWithPathname, not a bare next(): a public page nested under a

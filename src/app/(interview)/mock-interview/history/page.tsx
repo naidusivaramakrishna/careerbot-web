@@ -128,9 +128,16 @@ function cacheReportSummary(sessionId: string, summary: ReportSummary) {
 }
 
 function summarizeReport(r: ReportResponse): ReportSummary {
+  // The api can send overall_score: null for a session it could not score.
+  const score = normalizeOverallScore(r);
   return {
     // Same scale rules as the report page, so a session shows one score everywhere.
+<<<<<<< HEAD
     score: normalizeOverallScore(r),
+=======
+    // Not a finite number -> 0, as before decimals were kept (Math.round(null) was 0).
+    score: Number.isFinite(score) ? score : 0,
+>>>>>>> f1c416f7a0a0734ec68b72d3e7a0ba3c273c2f2c
     duration_min: typeof r.duration_seconds === "number"
       ? Math.round(r.duration_seconds / 60)
       : typeof r.duration_min === "number" ? r.duration_min : null,

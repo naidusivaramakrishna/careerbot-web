@@ -40,6 +40,15 @@ export default async function InstitutionLayout({
   const cookieStore = await cookies();
   const hasToken = cookieStore.get('access_token') || cookieStore.get('refresh_token');
 
+  // The invite page, signed out: the student is creating their account there
+  // (or signing in) before claiming the code. No membership to resolve yet, so
+  // no provider or gate -- same as the login page. Signed in, it falls through
+  // to the normal provider; InstitutionGate already leaves /institution/join
+  // ungated.
+  if (pathname === '/institution/join' && !hasToken) {
+    return <>{children}</>;
+  }
+
   if (!hasToken) {
     redirect(`/?showLogin=true&next=${encodeURIComponent(pathname)}`);
   }

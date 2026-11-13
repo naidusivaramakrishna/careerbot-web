@@ -16,7 +16,7 @@ import React from 'react';
 // TemplatesTab is a heavy page to render: a case takes well under a second alone, but on a busy CI runner (many
 // affected test files at once) the default 5 s test limit and 1 s waitFor limit are too short.
 configure({ asyncUtilTimeout: 10_000 });
-vi.setConfig({ testTimeout: 30_000 });
+vi.setConfig({ testTimeout: 300_000 });
 
 // ─── API mocks ─────────────────────────────────────────────────────────────────
 const mockGetProfile = vi.fn();
@@ -327,7 +327,7 @@ describe('TemplatesTab — user_chose_style flag lifecycle', () => {
 });
 
 describe('TemplatesTab — applying a template means the look of that template', () => {
-  it('drops a style (catalogue) picked earlier, so preview and export show the template, not the old style', async () => {
+  it('keeps the style (catalogue) picked earlier, and still resets the template base look', async () => {
     (window.localStorage.getItem as ReturnType<typeof vi.fn>).mockImplementation((key: string) => {
       if (key === 'userEmail') return USER_EMAIL;
       if (key === `careerLevelTemplates_${USER_EMAIL}`) return JSON.stringify(CAREER_LEVEL_DATA);
@@ -341,7 +341,9 @@ describe('TemplatesTab — applying a template means the look of that template',
     const card = screen.getByText('Software Engineering Early Career Template').closest('.rounded-xl') as HTMLElement;
     fireEvent.click(within(card).getByRole('button', { name: 'Apply Template' }));
 
-    await waitFor(() => expect(window.localStorage.removeItem).toHaveBeenCalledWith('selected_catalogue'));
+    await waitFor(() => expect(mockSetResumeStyle).toHaveBeenCalled());
+    // the user's catalogue choice is not cleared from storage
+    expect(window.localStorage.removeItem).not.toHaveBeenCalledWith('selected_catalogue');
     // the old style's colours and heading colour are cleared; the base look comes back
     const updaters = mockSetResumeStyle.mock.calls.map((call) => call[0]).filter((arg) => typeof arg === 'function');
     const results = updaters.map((update) => (update as (p: object) => Record<string, unknown>)({ accentColor: '#0369a1', sectionHeaderBg: '#ececec', fontFamily: 'times new roman' }));

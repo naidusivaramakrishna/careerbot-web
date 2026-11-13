@@ -12,6 +12,7 @@ import path from 'node:path';
 import {
   parseChanges, importSpecifiers, resolveImport, affectedTests, chunk,
   parseVitestReport, chunkResults, compareRuns, FILE_ERROR, INCOMPLETE, UNHANDLED, sideChunks, runAll, main,
+  HANG_GUARD, vitestArgs,
 } from './new-vitest-failures.mjs';
 
 // ---------------------------------------------------------------- affected files
@@ -139,23 +140,33 @@ test('parseVitestReport: failed/passed ids, duplicates, load errors, missing fil
   assert.deepEqual(Object.keys(r['src/c.test.ts'].failed), [INCOMPLETE]);
 });
 
-test('chunkResults: a timed-out chunk marks every file incomplete, even with a stale report', () => {
+test('chunkResults: a chunk killed from outside (OOM) marks every file incomplete, even with a stale report', () => {
   const files = ['src/a.test.ts', 'src/b.test.ts'];
   const stale = JSON.stringify({ testResults: [fileResult('src/a.test.ts', [assertion('ok', 'passed')])] });
-  const r = chunkResults(files, { timedOut: true, seconds: 300, code: null, signal: 'SIGKILL' }, stale, ROOT);
-  for (const f of files) assert.match(r[f].failed[INCOMPLETE].message, /timed out after 300s/);
-  const crashed = chunkResults(files, { timedOut: false, code: 1 }, '', ROOT);
+  const r = chunkResults(files, { seconds: 300, code: null, signal: 'SIGKILL' }, stale, ROOT);
+  for (const f of files) assert.ok(INCOMPLETE in r[f].failed, f);
+  assert.match(r['src/a.test.ts'].failed[INCOMPLETE].message, /exited SIGKILL/);
+  // ...also when vitest had printed an unhandled-error banner for one file before the kill (codex review)
+  const banner = 'This error originated in "src/b.test.ts" test file.\nVitest caught 1 unhandled error during the test run.';
+  const both = JSON.stringify({ success: true, testResults: files.map((f) => fileResult(f, [assertion('ok', 'passed')])) });
+  const k = chunkResults(files, { code: null, signal: 'SIGKILL', log: banner }, both, ROOT);
+  for (const f of files) assert.ok(INCOMPLETE in k[f].failed, f);
+  assert.ok(UNHANDLED in k['src/b.test.ts'].failed);
+  // control: the same banner with an ordinary exit 1 charges only that file
+  const ordinary = chunkResults(files, { code: 1, signal: null, log: banner }, both, ROOT);
+  assert.deepEqual([Object.keys(ordinary['src/a.test.ts'].failed), Object.keys(ordinary['src/b.test.ts'].failed)], [[], [UNHANDLED]]);
+  const crashed = chunkResults(files, { code: 1 }, '', ROOT);
   for (const f of files) assert.match(crashed[f].failed[INCOMPLETE].message, /exited 1 without a JSON report/);
 });
 
 test('chunkResults: a non-zero exit with an all-passing report (unhandled error) is not a pass', () => {
   const passing = JSON.stringify({ success: true, testResults: [fileResult('src/a.test.ts', [assertion('ok', 'passed')])] });
-  const r = chunkResults(['src/a.test.ts'], { timedOut: false, code: 1 }, passing, ROOT);
+  const r = chunkResults(['src/a.test.ts'], { code: 1 }, passing, ROOT);
   assert.match(r['src/a.test.ts'].failed[INCOMPLETE].message, /exited 1 \(unhandled error\?\)/);
   assert.deepEqual(r['src/a.test.ts'].passed, ['Suite > ok']);
   const failing = JSON.stringify({ success: false, testResults: [fileResult('src/a.test.ts', [assertion('bad', 'failed')])] });
-  assert.deepEqual(Object.keys(chunkResults(['src/a.test.ts'], { timedOut: false, code: 1 }, failing, ROOT)['src/a.test.ts'].failed), ['Suite > bad']);
-  assert.deepEqual(Object.keys(chunkResults(['src/a.test.ts'], { timedOut: false, code: 0 }, passing, ROOT)['src/a.test.ts'].failed), []);
+  assert.deepEqual(Object.keys(chunkResults(['src/a.test.ts'], { code: 1 }, failing, ROOT)['src/a.test.ts'].failed), ['Suite > bad']);
+  assert.deepEqual(Object.keys(chunkResults(['src/a.test.ts'], { code: 0 }, passing, ROOT)['src/a.test.ts'].failed), []);
 });
 
 const UNHANDLED_LOG = `\u001b[31m⎯⎯⎯⎯ Unhandled Rejection ⎯⎯⎯⎯⎯\u001b[39m\nError: boom\nThis error originated in "src/b.test.ts" test file. It doesn't mean ...
@@ -164,13 +175,13 @@ const UNHANDLED_LOG = `\u001b[31m⎯⎯⎯⎯ Unhandled Rejection ⎯⎯⎯⎯�
 test('chunkResults: an unhandled error is charged to its file even when the chunk also has an ordinary failure', () => {
   const files = ['src/a.test.ts', 'src/b.test.ts'];
   const rep = JSON.stringify({ success: false, testResults: [fileResult('src/a.test.ts', [assertion('bad', 'failed')]), fileResult('src/b.test.ts', [assertion('ok', 'passed')])] });
-  const r = chunkResults(files, { timedOut: false, code: 1, log: UNHANDLED_LOG }, rep, ROOT);
+  const r = chunkResults(files, { code: 1, log: UNHANDLED_LOG }, rep, ROOT);
   assert.deepEqual([Object.keys(r['src/a.test.ts'].failed), Object.keys(r['src/b.test.ts'].failed)], [['Suite > bad'], [UNHANDLED]]);
   // control: the same chunk without the banner has only the ordinary failure
-  const clean = chunkResults(files, { timedOut: false, code: 1, log: 'FAIL src/a.test.ts > bad' }, rep, ROOT);
+  const clean = chunkResults(files, { code: 1, log: 'FAIL src/a.test.ts > bad' }, rep, ROOT);
   assert.deepEqual(Object.keys(clean['src/b.test.ts'].failed), []);
   // an unhandled error vitest does not attribute to a file in the chunk is charged to every file in it
-  const anon = chunkResults(files, { timedOut: false, code: 1, log: 'Vitest caught 2 unhandled errors during the test run.' }, rep, ROOT);
+  const anon = chunkResults(files, { code: 1, log: 'Vitest caught 2 unhandled errors during the test run.' }, rep, ROOT);
   assert.ok(UNHANDLED in anon['src/a.test.ts'].failed && UNHANDLED in anon['src/b.test.ts'].failed);
   // a new unhandled error is a new failure; one that also happens on base is not
   const head = { files: r };
@@ -186,24 +197,76 @@ test('sideChunks: base uses the head chunks, mapped through renames, dropping fi
   assert.deepEqual(sideChunks(['src/a.test.ts', 'src/new.test.ts'], [], 2, () => true), [[['src/a.test.ts', 'src/a.test.ts'], ['src/new.test.ts', 'src/new.test.ts']]]);
 });
 
-test('run: a spent time budget marks the remaining files incomplete without running them', async () => {
+// ---- no time limits (owner 2026-11-07): every chunk runs to completion
+
+function runFixture(names) {
   const dir = mkdtempSync(path.join(tmpdir(), 'nvf-'));
   const tests = path.join(dir, 't.txt');
-  writeFileSync(tests, 'src/a.test.ts\nsrc/b.test.ts\n');
+  writeFileSync(tests, names.map((f) => `${f}\n`).join(''));
   writeFileSync(path.join(dir, 'c.z'), '');
-  for (const f of ['src/a.test.ts', 'src/b.test.ts']) { mkdirSync(path.join(dir, 'src'), { recursive: true }); writeFileSync(path.join(dir, f), ''); }
+  mkdirSync(path.join(dir, 'src'), { recursive: true });
+  for (const f of names) writeFileSync(path.join(dir, f), '');
+  return { dir, tests };
+}
+
+// A runner that "takes" far longer than the old limits (420 s a chunk, 1500 s a
+// side) and writes a real report: every chunk must still run and be compared.
+function slowRunner(calls, seconds = 100_000) {
+  return async (...args) => {
+    calls.push(args);
+    const [root, files, outFile] = args;
+    writeFileSync(outFile, JSON.stringify({ success: true, testResults: files.map((f) => ({
+      name: path.join(root, f), status: 'passed', message: '', assertionResults: [assertion('ok', 'passed')] })) }));
+    return { code: 0, signal: null, seconds, log: '' };
+  };
+}
+
+test('run: every chunk runs to completion, however long earlier chunks took; no limit is passed to the runner', async () => {
+  const names = ['src/a.test.ts', 'src/b.test.ts', 'src/c.test.ts'];
+  const { dir, tests } = runFixture(names);
   const calls = [];
-  const runner = async (root, files) => { calls.push(files); return { code: 0, timedOut: false, seconds: 0, log: '' }; };
-  await runAll({ root: dir, tests, out: path.join(dir, 'r.json'), budget: '0' }, () => {}, runner);
+  const lines = [];
+  await runAll({ root: dir, tests, out: path.join(dir, 'r.json'), 'chunk-size': '1' }, (l) => lines.push(l), slowRunner(calls));
+  assert.deepEqual(calls.map(([, files]) => files), names.map((f) => [f]));
+  // (root, files, reportFile) and nothing else: no timeout or deadline argument.
+  for (const args of calls) assert.equal(args.length, 3);
   const r = JSON.parse(readFileSync(path.join(dir, 'r.json'), 'utf8'));
-  assert.deepEqual(calls, []);
-  assert.deepEqual(Object.keys(r.files['src/b.test.ts'].failed), ['(not run: head time budget spent)']);
-  // a file skipped on BOTH sides must not match itself and pass: it is new (codex review)
-  await runAll({ root: dir, tests, out: path.join(dir, 'b.json'), budget: '0', side: 'base', changes: path.join(dir, 'c.z') }, () => {}, runner);
+  for (const f of names) assert.deepEqual(r.files[f], { failed: {}, passed: ['Suite > ok'] }, f);
+  assert.deepEqual(r.chunks.map((c) => [c.files, c.seconds, c.signal]), names.map((f) => [[f], 100_000, null]));
+  assert.ok(lines.every((l) => !/TIMED OUT|budget/i.test(l)), lines.join('\n'));
+  // the base side, same: all chunks run, results keyed by head path; nothing new
+  const baseCalls = [];
+  await runAll({ root: dir, tests, out: path.join(dir, 'b.json'), side: 'base', changes: path.join(dir, 'c.z'), 'chunk-size': '1' }, () => {}, slowRunner(baseCalls));
+  assert.equal(baseCalls.length, names.length);
   const b = JSON.parse(readFileSync(path.join(dir, 'b.json'), 'utf8'));
-  assert.equal(compareRuns(r, b).newFailures.length, 2);
-  await runAll({ root: dir, tests, out: path.join(dir, 'r2.json'), budget: '600' }, () => {}, runner); // control
-  assert.deepEqual(calls, [['src/a.test.ts', 'src/b.test.ts']]);
+  assert.deepEqual(compareRuns(r, b).newFailures, []);
+});
+
+test('run: --budget and --chunk-timeout are rejected (no time limits), before anything runs', async () => {
+  const { dir, tests } = runFixture(['src/a.test.ts']);
+  const calls = [];
+  for (const [k, v] of [['budget', '1500'], ['chunk-timeout', '420'], ['budget', '0']]) {
+    await assert.rejects(runAll({ root: dir, tests, out: path.join(dir, 'r.json'), [k]: v }, () => {}, slowRunner(calls)),
+      new RegExp(`--${k} was removed: CI has no time limits`));
+  }
+  assert.deepEqual(calls, []);
+  // through the CLI too: a crash, so the job fails (exit 2) rather than pretending a limit applies
+  await assert.rejects(main(['run', '--root', dir, '--tests', tests, '--out', path.join(dir, 'r.json'), '--budget', '1500']), /--budget was removed/);
+});
+
+test('vitestArgs: the only time setting is the per-test hang guard, 10x vitest defaults (5 s test / 10 s hook)', () => {
+  assert.deepEqual(HANG_GUARD, { testTimeout: 50_000, hookTimeout: 100_000 });
+  const args = vitestArgs(['src/a.test.ts', 'src/b.test.ts'], '/tmp/r.json');
+  assert.deepEqual(args, ['--no', 'vitest', 'run', '--reporter=json', '--reporter=dot', '--retry=1',
+    '--testTimeout=50000', '--hookTimeout=100000', '--outputFile.json=/tmp/r.json', 'src/a.test.ts', 'src/b.test.ts']);
+});
+
+test('the gate has no timer that can kill a running chunk', () => {
+  const src = readFileSync(new URL('./new-vitest-failures.mjs', import.meta.url), 'utf8');
+  assert.doesNotMatch(src, /setTimeout\s*\(|setInterval\s*\(|timedOut|deadline/);
+  // the only kill is the reap of leftover workers once vitest has exited
+  assert.equal(src.match(/process\.kill\(/g)?.length, 1);
+  assert.match(src, /child\.on\('exit', reap\)/);
 });
 
 test('chunk: splits in order', () => {
@@ -242,17 +305,17 @@ test('compare: a new test file that fails is a new failure', () => {
   assert.deepEqual(r.newFailures.map((f) => [f.file, f.test, f.base]), [['src/new.test.ts', 'broken', 'not on base']]);
 });
 
-test('compare: a head timeout is a new failure unless the base timed out on that file too', () => {
-  const timeout = { passed: [], failed: { [INCOMPLETE]: { message: 'chunk timed out after 300s', line: null } } };
-  const fresh = compareRuns(side({ 'src/a.test.ts': timeout }), side({ 'src/a.test.ts': ok(['T1']) }));
-  assert.deepEqual(fresh.newFailures.map((f) => [f.test, f.message]), [[INCOMPLETE, 'chunk timed out after 300s']]);
-  const both = compareRuns(side({ 'src/a.test.ts': timeout }), side({ 'src/a.test.ts': timeout }));
+test('compare: a head file that did not complete is a new failure unless the base did not complete it either', () => {
+  const crashed = { passed: [], failed: { [INCOMPLETE]: { message: 'vitest exited SIGKILL without a JSON report', line: null } } };
+  const fresh = compareRuns(side({ 'src/a.test.ts': crashed }), side({ 'src/a.test.ts': ok(['T1']) }));
+  assert.deepEqual(fresh.newFailures.map((f) => [f.test, f.message]), [[INCOMPLETE, 'vitest exited SIGKILL without a JSON report']]);
+  const both = compareRuns(side({ 'src/a.test.ts': crashed }), side({ 'src/a.test.ts': crashed }));
   assert.deepEqual([both.newFailures, both.stillFailing.map((f) => f.test)], [[], [INCOMPLETE]]);
 });
 
 test('compare: when the base run did not complete, head failures count as new (fail-closed)', () => {
-  const baseTimeout = { passed: [], failed: { [INCOMPLETE]: { message: 'timed out', line: null } } };
-  const r = compareRuns(side({ 'src/a.test.ts': ok(['T2'], ['T1']) }), side({ 'src/a.test.ts': baseTimeout }));
+  const baseCrashed = { passed: [], failed: { [INCOMPLETE]: { message: 'vitest exited 2 without a JSON report', line: null } } };
+  const r = compareRuns(side({ 'src/a.test.ts': ok(['T2'], ['T1']) }), side({ 'src/a.test.ts': baseCrashed }));
   assert.deepEqual(r.newFailures.map((f) => [f.test, f.base]), [['T1', 'base did not complete']]);
 });
 
@@ -279,8 +342,8 @@ async function run(args, env = {}) {
 test('cli compare: exit 1 with annotations and summary tables; --advisory exits 0 with warnings', async () => {
   const dir = mkdtempSync(path.join(tmpdir(), 'nvf-'));
   const w = (name, body) => { const p = path.join(dir, name); writeFileSync(p, typeof body === 'string' ? body : JSON.stringify(body)); return p; };
-  const head = w('head.json', { files: { 'src/a.test.ts': ok(['FIXED'], ['NEW', 'OLD']) }, chunks: [{ files: ['src/a.test.ts'], timedOut: false }] });
-  const base = w('base.json', { files: { 'src/a.test.ts': ok(['NEW'], ['OLD', 'FIXED']) }, chunks: [{ files: ['src/a.test.ts'], timedOut: true }] });
+  const head = w('head.json', { files: { 'src/a.test.ts': ok(['FIXED'], ['NEW', 'OLD']) }, chunks: [{ files: ['src/a.test.ts'], code: 1, signal: null, seconds: 5000 }] });
+  const base = w('base.json', { files: { 'src/a.test.ts': ok(['NEW'], ['OLD', 'FIXED']) }, chunks: [{ files: ['src/a.test.ts'], code: null, signal: 'SIGKILL', seconds: 9 }] });
   const summary = w('summary.md', '');
   const r = await run(['compare', '--head', head, '--base', base], { GITHUB_STEP_SUMMARY: summary });
   assert.equal(r.code, 1);
@@ -289,7 +352,8 @@ test('cli compare: exit 1 with annotations and summary tables; --advisory exits 
   assert.match(md, /\| New failures \(fail on head, not on base\) \| 1 \|/);
   assert.match(md, /\| Still failing on base too \(not blocking\) \| 1 \|/);
   assert.match(md, /\| Fixed \(fail on base, pass on head\) \| 1 \|/);
-  assert.match(md, /1 chunk\(s\) timed out\*\* \(base: src\/a.test.ts\)/);
+  assert.match(md, /1 chunk\(s\) killed by a signal\*\* \(base SIGKILL: src\/a.test.ts\)/);
+  assert.doesNotMatch(md, /timed out|budget/i); // a 5000 s chunk is just a long chunk
   const draft = await run(['compare', '--head', head, '--base', base, '--advisory']);
   assert.equal(draft.code, 0);
   assert.ok(draft.lines.some((l) => l.startsWith('::warning file=src/a.test.ts')));

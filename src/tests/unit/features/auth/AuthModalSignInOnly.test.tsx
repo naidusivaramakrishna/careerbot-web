@@ -62,3 +62,18 @@ describe('AuthModal default mode (unchanged)', () => {
     expect(mockPush).toHaveBeenCalledWith('/forgot-password');
   });
 });
+
+describe('AuthModal hideSocial (college invite page)', () => {
+  it('keeps sign-up and the sign-in switch but drops the social buttons', () => {
+    render(<AuthModal open onClose={vi.fn()} initialFormType="signup" hideSocial />);
+    expect(screen.getByText('Create your account')).toBeInTheDocument();
+    expect(screen.queryByTestId('social-login-mock')).not.toBeInTheDocument();
+    expect(screen.queryByText(/or continue with/i)).not.toBeInTheDocument();
+    expect(screen.getByTestId('switch-to-signin-link')).toBeInTheDocument();
+  });
+
+  it('default modal still shows the social buttons', () => {
+    render(<AuthModal open onClose={vi.fn()} initialFormType="signup" />);
+    expect(screen.getByTestId('social-login-mock')).toBeInTheDocument();
+  });
+});

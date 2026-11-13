@@ -410,6 +410,14 @@ export default function LiveInterviewSessionPage() {
   const [totalQuestions, setTotalQuestions] = useState(0);
   const [isAudioMuted, setIsAudioMuted] = useState(false);
   const isAudioMutedRef = useRef(false); // handleWsMessage reads this, not the state, to stay dependency-free
+  // The candidate's own microphone (control bar "Mute"), separate from the
+  // interviewer's speaker above. The mic pipeline reads the ref.
+  const [isMicMuted, setIsMicMuted] = useState(false);
+  const isMicMutedRef = useRef(false);
+  const toggleMicMuted = useCallback(() => {
+    isMicMutedRef.current = !isMicMutedRef.current;
+    setIsMicMuted(isMicMutedRef.current);
+  }, []);
   const interviewerAudioPlayerRef = useRef<InterviewerAudioPlayer | null>(null);
   const [isCandidateSpeaking, setIsCandidateSpeaking] = useState(false);
   const [isSessionClosing, setIsSessionClosing] = useState(false);
@@ -748,12 +756,18 @@ export default function LiveInterviewSessionPage() {
     }
   }, [cameraStream]);
 
+<<<<<<< HEAD
   const toggleVideo = useCallback(() => {
     setIsVideoMuted((muted) => {
       cameraStream?.getVideoTracks().forEach((track) => { track.enabled = muted; });
       return !muted;
     });
   }, [cameraStream]);
+=======
+  // Hides only the self-view. The same stream feeds the proctoring recorder,
+  // so its tracks are never disabled here (that would record black frames).
+  const toggleVideo = useCallback(() => setIsVideoMuted((hidden) => !hidden), []);
+>>>>>>> f1c416f7a0a0734ec68b72d3e7a0ba3c273c2f2c
 
   // Track fullscreen and guide recovery if the user exits mid-interview
   useEffect(() => {
@@ -949,7 +963,9 @@ export default function LiveInterviewSessionPage() {
             !!player &&
             player.context.state === "running" &&
             player.playAt > player.context.currentTime;
-          const gated = interviewerAudible || gateHangover === 0;
+          // A muted mic is sent as silence too, never dropped: the server's VAD
+          // expects a continuous stream.
+          const gated = isMicMutedRef.current || interviewerAudible || gateHangover === 0;
 
           // Float32 → signed Int16 PCM (little-endian, as expected by backend)
           const int16 = new Int16Array(resampled.length);
@@ -1124,13 +1140,34 @@ export default function LiveInterviewSessionPage() {
         setCodingPending(false);
         setShowCodingTransition(true);
         return;
+<<<<<<< HEAD
       case "coding_problem":
         setCodingRound({ problem: { ...msg, constraints: Array.isArray(msg.constraints) ? msg.constraints : [msg.constraints] }, timeLimitS: DEFAULT_CODING_ROUND_TIME_LIMIT_S });
+=======
+      case "coding_problem": {
+        // Same guard as coding_round_start; the problem's fields are picked so
+        // the frame's own `type` never ends up in LiveCodingProblem.
+        if (!msg.slug) return;
+        const { slug, title, difficulty, statement, examples, constraints, starter_code } = msg;
+        setCodingRound({
+          problem: {
+            slug, title, difficulty, statement,
+            examples: Array.isArray(examples) ? examples : [],
+            constraints: Array.isArray(constraints) ? constraints : typeof constraints === "string" ? [constraints] : [],
+            starter_code: starter_code ?? {},
+          },
+          timeLimitS: DEFAULT_CODING_ROUND_TIME_LIMIT_S,
+        });
+>>>>>>> f1c416f7a0a0734ec68b72d3e7a0ba3c273c2f2c
         setCodeGrade(null);
         setFollowupGrades([]);
         setCodingPending(false);
         setShowCodingTransition(true);
         return;
+<<<<<<< HEAD
+=======
+      }
+>>>>>>> f1c416f7a0a0734ec68b72d3e7a0ba3c273c2f2c
       case "coding_started":
         setCodingActive(true);
         return;
@@ -1356,7 +1393,16 @@ export default function LiveInterviewSessionPage() {
       case "error":
         {
           const message = msg.message || "The interview service reported an issue. You can retry or end for a partial report.";
+<<<<<<< HEAD
           const isTerminalSessionMessage = /openai realtime.*(?:not found|already ended|closed)|session.*(?:not found|already ended|closed)|lost connection to the interviewer/i.test(message);
+=======
+          const isCodingReply = CODING_REPLY_ERROR_CODES.has(msg.code);
+          // Only once the interview is under way: before session_ready nothing
+          // was saved, so "Interview Complete!" would be false (same rule as
+          // onclose, which sends that case back to setup).
+          const isTerminalSessionMessage = sessionReadyRef.current && !isCodingReply &&
+            /openai realtime.*(?:not found|already ended|closed)|session.*(?:not found|already ended|closed)|lost connection to the interviewer/i.test(message);
+>>>>>>> f1c416f7a0a0734ec68b72d3e7a0ba3c273c2f2c
           if (isTerminalSessionMessage) {
             sessionEndedRef.current = true;
             setWsConnected(false);
@@ -1366,7 +1412,16 @@ export default function LiveInterviewSessionPage() {
             if (phaseRef.current !== "completed") setPhase("completed");
             break;
           }
+<<<<<<< HEAD
           if (!sessionEndedRef.current) setServerError(message);
+=======
+          if (sessionEndedRef.current) break;
+          setServerError(message);
+          // An unrelated error replaces the coding error's banner; a grade must not clear it.
+          codingErrorRef.current = isCodingReply ? message : null;
+          // A rejected submit_code / followup_answer / skip_coding ends the "grading…" wait.
+          if (isCodingReply) setCodingPending(false);
+>>>>>>> f1c416f7a0a0734ec68b72d3e7a0ba3c273c2f2c
         }
         break;
       default:
@@ -1609,6 +1664,7 @@ export default function LiveInterviewSessionPage() {
           </div>
           <div className="flex flex-wrap items-center justify-end gap-2">
             <span
+<<<<<<< HEAD
               className="mi-session-timer flex items-center gap-2 rounded-lg border border-[#dbe5f5] bg-[#f8fbff] px-3 py-1.5 text-[#172b57]"
               aria-label={timeLimitS ? `Time remaining ${formatSessionDuration(Math.max(0, timeLimitS - sessionDuration))}` : `Session duration ${formatSessionDuration(sessionDuration)}`}
             >
@@ -1617,6 +1673,13 @@ export default function LiveInterviewSessionPage() {
                 <strong className="text-sm font-bold tabular-nums">{formatSessionDuration(timeLimitS ? Math.max(0, timeLimitS - sessionDuration) : sessionDuration)}</strong>
                 <small className="mt-0.5 text-[9px] font-medium text-slate-500">{timeLimitS ? "Time remaining" : "Session duration"}</small>
               </span>
+=======
+              className="mi-session-timer flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/10 px-2.5 py-1 text-xs font-semibold tabular-nums text-white/85"
+              aria-label={timeLimitS ? `Time remaining ${formatSessionDuration(Math.max(0, timeLimitS - sessionDuration))}` : `Session duration ${formatSessionDuration(sessionDuration)}`}
+            >
+              <Clock size={12} aria-hidden="true" />
+              {formatSessionDuration(timeLimitS ? Math.max(0, timeLimitS - sessionDuration) : sessionDuration)}
+>>>>>>> f1c416f7a0a0734ec68b72d3e7a0ba3c273c2f2c
             </span>
             <span className="flex items-center gap-1 text-xs text-slate-500">
               <Clock size={11} />
@@ -1715,9 +1778,16 @@ export default function LiveInterviewSessionPage() {
           </div>
         )}
 
+<<<<<<< HEAD
         {/* Main content — verbal interview phases */}
         {phase !== "coding" && (
         <div className="mi-live-room-content min-h-0 flex-1 overflow-hidden bg-gray-100 px-4 py-6">
+=======
+        {/* Main content — verbal interview phases. Hidden, never unmounted,
+            during the coding round: it holds the avatar's <video>/<audio> and
+            the self-view, and the interviewer keeps talking while coding. */}
+        <div className={`mi-live-room-content min-h-0 flex-1 overflow-hidden bg-gray-100 px-4 py-6 ${codingActive && codingRound ? "hidden" : ""}`}>
+>>>>>>> f1c416f7a0a0734ec68b72d3e7a0ba3c273c2f2c
           <div className="mx-auto flex h-full w-full max-w-[1680px] flex-col gap-3">
             <div className="mi-live-room-grid grid min-h-0 flex-1 grid-cols-1 gap-[18px] overflow-y-auto lg:grid-cols-[minmax(0,1.65fr)_minmax(420px,1.15fr)_minmax(360px,0.95fr)] lg:overflow-hidden">
               {/* Interviewer */}
@@ -1880,9 +1950,15 @@ export default function LiveInterviewSessionPage() {
                       playsInline
                       muted
                       className={`h-full w-full scale-x-[-1] object-cover transition-opacity ${
-                        !cameraError ? "opacity-100" : "opacity-0"
+                        !cameraError && !isVideoMuted ? "opacity-100" : "opacity-0"
                       }`}
                     />
+                    {isVideoMuted && !cameraError && (
+                      <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 px-4 text-center text-gray-300">
+                        <VideoOff size={24} />
+                        <span className="text-xs font-medium">Self-view hidden. Your camera keeps recording for the interview.</span>
+                      </div>
+                    )}
                     {cameraError && (
                       <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-gray-300">
                         <VideoOff size={24} />
@@ -1908,6 +1984,7 @@ export default function LiveInterviewSessionPage() {
                 <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3">
                   <button
                     type="button"
+<<<<<<< HEAD
                     onClick={() => setIsAudioMuted((muted) => !muted)}
                     className="mi-live-control-button mi-live-control-vertical"
                     aria-pressed={isAudioMuted}
@@ -1917,15 +1994,33 @@ export default function LiveInterviewSessionPage() {
                       {isAudioMuted ? <MicOff size={20} /> : <Mic size={20} />}
                     </span>
                     <span>{isAudioMuted ? "Unmute" : "Mute"}</span>
+=======
+                    onClick={toggleMicMuted}
+                    className="mi-live-control-button mi-live-control-vertical"
+                    aria-pressed={isMicMuted}
+                    aria-label={isMicMuted ? "Unmute microphone" : "Mute microphone"}
+                  >
+                    <span className="mi-live-control-icon">
+                      {isMicMuted ? <MicOff size={20} /> : <Mic size={20} />}
+                    </span>
+                    <span>{isMicMuted ? "Unmute" : "Mute"}</span>
+>>>>>>> f1c416f7a0a0734ec68b72d3e7a0ba3c273c2f2c
                   </button>
                   <button
                     type="button"
                     onClick={toggleVideo}
                     className="mi-live-control-button mi-live-control-vertical"
                     aria-pressed={isVideoMuted}
+<<<<<<< HEAD
                   >
                     <span className="mi-live-control-icon">{isVideoMuted ? <VideoOff size={20} /> : <Video size={20} />}</span>
                     <span>{isVideoMuted ? "Start Video" : "Stop Video"}</span>
+=======
+                    title="Your camera keeps recording for the interview"
+                  >
+                    <span className="mi-live-control-icon">{isVideoMuted ? <VideoOff size={20} /> : <Video size={20} />}</span>
+                    <span>{isVideoMuted ? "Show self-view" : "Hide self-view"}</span>
+>>>>>>> f1c416f7a0a0734ec68b72d3e7a0ba3c273c2f2c
                   </button>
                   <button
                     type="button"
@@ -1948,7 +2043,11 @@ export default function LiveInterviewSessionPage() {
                   </button>
                   <button
                     type="button"
+<<<<<<< HEAD
                     onClick={handleEndInterview}
+=======
+                    onClick={() => setShowEndModal(true)}
+>>>>>>> f1c416f7a0a0734ec68b72d3e7a0ba3c273c2f2c
                     className="mi-live-control-button mi-live-control-vertical mi-live-control-end"
                   >
                     <span className="mi-live-control-icon"><PhoneOff size={20} /></span>

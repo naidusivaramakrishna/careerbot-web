@@ -22,7 +22,7 @@ vi.mock('@/api/mockTestApi', async (orig) => ({
 
 import MockTestResultsPage from '@/app/(interview)/mock-test/results/[id]/page';
 
-describe('results page: Review Mistakes', { timeout: 60_000 }, () => {
+describe('results page: Review Mistakes', { timeout: 600_000 }, () => {
   beforeEach(() => { nav.push.mockClear(); });
 
   it('opens the runner review mode for the attempt (custom test -> custom-test route slug)', async () => {

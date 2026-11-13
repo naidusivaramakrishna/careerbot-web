@@ -22,6 +22,8 @@ import NancyChat from "./chat/NancyChat";
 import JobSkeleton from "./JobSkeleton";
 import JobsFilterSidebar from "./JobsFilterSidebar";
 import { educationLevelRank, matchesJobFilters } from "./utils/jobFilterUtils";
+import { describeSmartMatchError, isNoSkillsList } from "./utils/smartMatchError";
+import logger from "@/lib/logger";
 
 // Common job title suggestions for autocomplete
 const JOB_SUGGESTIONS = [
@@ -587,6 +589,13 @@ export default function JobsContents() {
   const [matchedFetched, setMatchedFetched] = useState(false);
   const [matchedNoResume, setMatchedNoResume] = useState(false);
   const [matchedError, setMatchedError] = useState(false);
+  // The message for matchedError — says what failed (offline, session,
+  // server…) instead of one "try again later" for every cause.
+  const [matchedErrorMessage, setMatchedErrorMessage] = useState("");
+  // The Smart Match list on screen is unscored because the profile has no
+  // skills. Unlike a warm-up, no amount of waiting scores it: the user has to
+  // add skills, so the page says so instead of re-polling.
+  const [matchedNoSkills, setMatchedNoSkills] = useState(false);
   // True when the currently-loaded matchedJobs were already narrowed by the
   // search box server-side (via /jobs/scored's own `query` param) — see the
   // filtering effect below, which must NOT re-apply a client-side text match
@@ -683,6 +692,7 @@ export default function JobsContents() {
       setMatchedPage(page);
       setMatchedFetched(true);
       setMatchedNoResume(false);
+      setMatchedNoSkills(isNoSkillsList(data));
       // An open details pane holds its own copy of the job: when an unscored
       // copy (no match data, so no band) gets its score, show it there too.
       setDetailsJob((cur) => {
@@ -727,7 +737,11 @@ export default function JobsContents() {
           // Any page or filter set polls this way: the list on screen is the
           // one that needs its scores.
           const unscored = normalized.length > 0 && data.jobs.every((item) => !item.match);
-          const warmingUp = (normalized.length === 0 && eligibleForWarmupRetry) || unscored;
+          // No skills on the profile: the unscored list is the final answer
+          // (scores only come once the user adds skills), so show it and stop
+          // here rather than re-polling for ~92s for scores that cannot come.
+          const noSkills = isNoSkillsList(data);
+          const warmingUp = !noSkills && ((normalized.length === 0 && eligibleForWarmupRetry) || unscored);
           if (warmingUp && attempt < MATCHED_FIRST_LOAD_RETRY_DELAYS_MS.length) {
             if (unscored) {
               showResults(normalized, data, fellBackToUnfiltered);
@@ -755,12 +769,24 @@ export default function JobsContents() {
         } catch (err: unknown) {
           if (matchedFetchTokenRef.current !== token) return;
           // A failed re-poll keeps the unscored list already on screen: no error
-          // state or toast over a page that loaded.
-          if (showingUnscored) break;
+          // state or toast over a page that loaded. It is still logged, so the
+          // API error_id can be matched to the API's own log line.
+          if (showingUnscored) {
+            const failure = describeSmartMatchError(err);
+            logger.warn("Smart Match re-poll failed; keeping the unscored list", {
+              kind: failure.kind,
+              status: failure.status,
+              errorId: failure.errorId,
+              page,
+              detail: err instanceof Error ? err.message : undefined,
+            });
+            break;
+          }
           const status = (err as { response?: { status?: number } })?.response?.status;
           if (status === 404) {
             // No resume on file is a terminal state — cache it so we don't refetch.
             setMatchedNoResume(true);
+            setMatchedNoSkills(false);
             setMatchedFetched(true);
           } else {
             // Transient failure — leave matchedFetched false so the next tab
@@ -768,8 +794,17 @@ export default function JobsContents() {
             // tracks this separately so the empty state can show a Retry
             // button immediately instead of only after the user leaves and
             // re-enters this tab (matchedFetched alone doesn't change here).
+            const failure = describeSmartMatchError(err);
+            logger.error("Smart Match load failed", {
+              kind: failure.kind,
+              status: failure.status,
+              errorId: failure.errorId,
+              page,
+              detail: err instanceof Error ? err.message : undefined,
+            });
+            setMatchedErrorMessage(failure.message);
             setMatchedError(true);
-            toast.error("Could not load Smart Match jobs. Please try again later.");
+            toast.error(failure.message);
           }
         }
         break;
@@ -1121,9 +1156,16 @@ export default function JobsContents() {
   }, [matchedServerFiltersKey, activeTab, matchedFetched]);
 
   // ── Top Picks — real recommendations, sorted by match score ──
+  // None for a no-skills list: it is the plain newest-first list, not a
+  // ranking, so its first three are not "Top picks for you" (that would
+  // contradict the "aren't ranked for you yet" banner), and the sidebar shows
+  // its "add your skills" message only when there are no picks.
   const topPickJobs = useMemo(
-    () => [...matchedJobs].sort((a, b) => (b.matchScore || 0) - (a.matchScore || 0)).slice(0, 3),
-    [matchedJobs]
+    () =>
+      matchedNoSkills
+        ? []
+        : [...matchedJobs].sort((a, b) => (b.matchScore || 0) - (a.matchScore || 0)).slice(0, 3),
+    [matchedJobs, matchedNoSkills]
   );
 
   const handleMatchedPageChange = async (page: number) => {
@@ -1327,7 +1369,10 @@ export default function JobsContents() {
     matchedEmptyDescription = "Smart Match analyses your resume to score every job for you. Go to Profile → Resume tab to upload your resume.";
   } else if (matchedError) {
     matchedEmptyTitle = "Couldn't load Smart Match";
-    matchedEmptyDescription = "Something went wrong loading your matches. Please try again.";
+    matchedEmptyDescription = matchedErrorMessage || "Something went wrong loading your matches. Please try again.";
+  } else if (matchedNoSkills && !matchedSearchNarrowed) {
+    matchedEmptyTitle = "Add your skills to use Smart Match";
+    matchedEmptyDescription = "Smart Match scores jobs against the skills on your profile, and your profile has none yet. Add your skills in Profile to see how well each job matches you.";
   } else if (matchedSearchNarrowed) {
     matchedEmptyTitle = "No matches in your loaded results";
     // Nested template literal (typescript:S4624) pulled out into its own
@@ -1535,15 +1580,15 @@ export default function JobsContents() {
                       <p className="text-gray-500 text-[13px] mt-2 leading-relaxed">
                         {emptyStateDescription}
                       </p>
-                      {isMatchedTab && matchedNoResume && (
+                      {isMatchedTab && (matchedNoResume || (matchedNoSkills && !matchedError && !matchedSearchNarrowed)) && (
                         <a
                           href="/profile"
                           className="mt-5 inline-flex items-center gap-2 px-6 py-2.5 bg-[#0f172a] text-white text-sm font-semibold rounded-full hover:bg-[#1e293b] transition-colors"
                         >
-                          Upload Resume in Profile →
+                          {matchedNoResume ? "Upload Resume in Profile →" : "Add Skills in Profile →"}
                         </a>
                       )}
-                      {isMatchedTab && !matchedNoResume && (matchedFetched || matchedError) && !matchedSearchNarrowed && (
+                      {isMatchedTab && !matchedNoResume && !(matchedNoSkills && !matchedError) && (matchedFetched || matchedError) && !matchedSearchNarrowed && (
                         <button
                           type="button"
                           onClick={() => fetchSmartMatchedJobs(matchedPage, { bypassGuard: true, forceRefresh: true })}
@@ -1570,6 +1615,24 @@ export default function JobsContents() {
                     </div>
                   </div>
                 ) : (
+                  <>
+                  {isMatchedTab && matchedNoSkills && (
+                    <div
+                      role="status"
+                      className="mb-4 flex flex-col gap-3 rounded-2xl border border-indigo-100 bg-indigo-50/60 px-5 py-4 sm:flex-row sm:items-center sm:justify-between"
+                    >
+                      <p className="text-[13px] leading-relaxed text-slate-700">
+                        <span className="font-semibold text-slate-900">These jobs aren&apos;t ranked for you yet.</span>{" "}
+                        Add your skills to see how well each job matches you.
+                      </p>
+                      <a
+                        href="/profile"
+                        className="inline-flex shrink-0 items-center justify-center rounded-full bg-[#0f172a] px-5 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-[#1e293b]"
+                      >
+                        Add skills
+                      </a>
+                    </div>
+                  )}
                   <JobList
                     jobs={filteredJobs}
                     onBotClick={(job) => {
@@ -1590,6 +1653,7 @@ export default function JobsContents() {
                     allowDismiss={isMatchedTab}
                     onViewDetails={(job) => setDetailsJob(job as unknown as NormalizedJob)}
                   />
+                  </>
                 )}
 
                 {/* Pagination — Smart Match only; Saved/Applied are fully-loaded personal lists */}
@@ -1618,7 +1682,9 @@ export default function JobsContents() {
           topPicksEmptyMessage={
             matchedNoResume
               ? "Upload your resume in Profile to get personalised picks."
-              : "No strong matches yet — check back soon."
+              : matchedNoSkills
+                ? "Add your skills in Profile to get personalised picks."
+                : "No strong matches yet — check back soon."
           }
           onChatOpen={() => { setSelectedJob(null); setOpenChat(true); }}
           onViewAllRecommendations={() => {

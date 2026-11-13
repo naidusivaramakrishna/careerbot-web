@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef, memo } from 'react';
 import { useRouter, useParams, useSearchParams } from 'next/navigation';
 import { ChevronLeft, ChevronRight, EyeOff, AlertTriangle, CheckCircle, Star, LogOut } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -109,7 +109,77 @@ const negMarkingSections: Record<string, string[]> = {
   '1': ['Quantitative Aptitude', 'Reasoning Ability', 'Programming Logic'],
 };
 
+// ─── Question palette ────────────────────────────────────────────────────────
+// A technical section can run 100 questions, rendered twice (mobile strip +
+// desktop rail) — 200 buttons. The section timer ticks setTimeRemaining every
+// second for the whole section, and every answer pick/navigation is its own
+// setState too, so the containing page re-renders far more often than any one
+// button's own look actually changes. Without memoisation every one of those
+// re-renders recomputed and re-painted all 200 buttons just to update the one
+// whose current/answered/flagged state actually moved — the lag candidates
+// reported at section start, when picks and navigation are the most frequent.
+// `onSelect` must stay referentially stable (useCallback wrapping the state
+// setter directly) or passing a fresh closure per render defeats the memo.
+interface PaletteButtonProps {
+  index: number;
+  isCurrent: boolean;
+  isAnswered: boolean;
+  isFlagged: boolean;
+  onSelect: (index: number) => void;
+  variant: 'mobile' | 'desktop';
+}
 
+const paletteSwatchStyle = (isCurrent: boolean, isFlagged: boolean, isAnswered: boolean): React.CSSProperties => ({
+  background: isCurrent ? '#22c55e' : isFlagged ? '#fbbf24' : isAnswered ? '#1e3a8a' : '#e0f2fe',
+  color:      isCurrent ? '#ffffff' : isFlagged ? '#78350f' : isAnswered ? '#ffffff' : '#0369a1',
+  border:     isCurrent ? '2px solid #16a34a' : isFlagged ? '1px solid #f59e0b' : isAnswered ? '1px solid #1e3a8a' : '1px solid #06b6d4',
+  boxShadow:  isCurrent ? '0 0 0 2px #dcfce7' : 'none',
+});
+
+const paletteSwatchLabel = (index: number, isFlagged: boolean, isAnswered: boolean): string => {
+  const state = isFlagged ? 'marked for review' : isAnswered ? 'answered' : 'not answered';
+  return `Question ${index + 1}, ${state}`;
+};
+
+const PaletteButton = memo(function PaletteButton({ index, isCurrent, isAnswered, isFlagged, onSelect, variant }: PaletteButtonProps) {
+  const label = paletteSwatchLabel(index, isFlagged, isAnswered);
+  const swatch = paletteSwatchStyle(isCurrent, isFlagged, isAnswered);
+  const handleClick = () => onSelect(index);
+
+  if (variant === 'mobile') {
+    return (
+      <button
+        onClick={handleClick}
+        aria-label={label}
+        aria-current={isCurrent ? 'true' : undefined}
+        className="w-11 h-11 rounded-lg text-xs font-bold flex items-center justify-center transition shrink-0"
+        style={swatch}
+      >
+        {index + 1}
+      </button>
+    );
+  }
+  return (
+    <button
+      onClick={handleClick}
+      aria-label={label}
+      aria-current={isCurrent ? 'true' : undefined}
+      className="text-[11px] font-bold flex items-center justify-center transition hover:shadow-sm"
+      title={label}
+      style={{
+        ...swatch,
+        width: '52px',
+        height: '52px',
+        padding: '0px',
+        lineHeight: '1',
+        borderRadius: '3px',
+        boxSizing: 'border-box',
+      }}
+    >
+      {index + 1}
+    </button>
+  );
+});
 
 // ─── Component ───────────────────────────────────────────────────────────────
 
@@ -182,6 +252,15 @@ export default function MockTestPage() {
   const questionsRef = useRef<Question[]>([]);
   questionsRef.current = questions;
   const [currentQ, setCurrentQ] = useState(0);
+  // Stable identity across renders (wraps the setState function directly, no
+  // closed-over deps) — required for the memoised PaletteButton below to
+  // actually skip re-rendering on unrelated state changes like the per-second
+  // timer tick; a fresh `(i) => setCurrentQ(i)` closure every render would
+  // defeat the memo just as surely as not memoising at all. Declared here,
+  // unconditionally, rather than further down past this component's several
+  // phase-gated early returns — a hook after one of those only runs on the
+  // renders that reach it, which React (correctly) treats as a crash.
+  const handleSelectPaletteQuestion = useCallback((i: number) => setCurrentQ(i), []);
 
   // Timer — starts when "Start Now" is clicked
   const [timeRemaining, setTimeRemaining] = useState(0);
@@ -223,6 +302,11 @@ export default function MockTestPage() {
   // Anti-cheating
   const [tabSwitchCount, setTabSwitchCount] = useState(0);
   const [showTabWarning, setShowTabWarning] = useState(false);
+  // Synchronous mirror of showTabWarning for click handlers that can outlive
+  // their render: AnimatePresence keeps a closing dialog (and its old onClick,
+  // which saw showTabWarning === false) mounted while it fades out.
+  const tabWarningRef = useRef(false);
+  useEffect(() => { tabWarningRef.current = showTabWarning; }, [showTabWarning]);
 
   // Section submit modal
   const [sectionSubmitting, setSectionSubmitting] = useState(false);
@@ -264,6 +348,14 @@ export default function MockTestPage() {
 
   // Mid-test exit modal
   const [showExitConfirm, setShowExitConfirm] = useState(false);
+
+  // Early section-submit confirmation. Once every question is answered, the
+  // Next slot turns into Submit on every question, not only the last one. A
+  // candidate stepping back through answered questions would otherwise submit
+  // the section, and lose its remaining time, with one click where Next used
+  // to be. Holds the progression index the confirmation was opened for, so it
+  // can never carry over into a later section.
+  const [earlySubmitConfirmFor, setEarlySubmitConfirmFor] = useState<number | null>(null);
   const [exitSubmitting, setExitSubmitting] = useState(false);
 
   // Completed section results (for transition screen)
@@ -758,6 +850,10 @@ export default function MockTestPage() {
     const flag = () => {
       setTabSwitchCount(p => p + 1);
       setShowTabWarning(true);
+      tabWarningRef.current = true; // before React re-renders, see tabWarningRef
+      // A pending early-submit confirmation is withdrawn: the candidate must
+      // acknowledge the warning first, then press Submit again.
+      setEarlySubmitConfirmFor(null);
     };
     const onVisibility = () => { if (document.hidden) flag(); };
     const onBlur = () => flag();
@@ -810,11 +906,12 @@ export default function MockTestPage() {
       if (e.key !== 'Escape') return;
       if (showReportModal) { setShowReportModal(false); return; }
       if (showExitConfirm) { setShowExitConfirm(false); return; }
+      if (earlySubmitConfirmFor !== null) { setEarlySubmitConfirmFor(null); return; }
       if (showTabWarning)  { setShowTabWarning(false);  return; }
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [showReportModal, showExitConfirm, showTabWarning]);
+  }, [showReportModal, showExitConfirm, earlySubmitConfirmFor, showTabWarning]);
 
   // ── Block copy / paste / cut while testing ────────────────────────────────
   useEffect(() => {
@@ -856,18 +953,25 @@ export default function MockTestPage() {
       }
 
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      // The focus-loss warning blocks the test until acknowledged: no shortcut
+      // may submit, navigate or flag behind it.
+      if (showTabWarning) return;
+      // While the early-submit confirmation is open, no shortcut may act behind
+      // it: S would submit without the confirmation, N/P/F would change the
+      // question the dialog is asking about.
+      if (earlySubmitConfirmFor === currentSectionProgressionIndex) return;
       if (e.key === 'ArrowRight' || e.key === 'n' || e.key === 'N') handleNext();
       if (e.key === 'ArrowLeft'  || e.key === 'p' || e.key === 'P') handlePrevious();
       // Neither action applies to a completed, read-only attempt: there is
       // nothing left to flag, and 'S' must never trigger a live-test submit
       // while reviewing.
       if (!isReviewMode && (e.key === 'f' || e.key === 'F')) handleMarkForReview();
-      if (!isReviewMode && (e.key === 's' || e.key === 'S')) handleSectionSubmit();
+      if (!isReviewMode && (e.key === 's' || e.key === 'S')) requestSectionSubmit();
     };
     window.addEventListener('keydown', handle);
     return () => window.removeEventListener('keydown', handle);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phase, currentQ, questions, loadingSection, isReviewMode]);
+  }, [phase, currentQ, questions, loadingSection, isReviewMode, earlySubmitConfirmFor, currentSectionProgressionIndex, showTabWarning]);
 
   // ── Reset question start time whenever the displayed question changes ────────
   useEffect(() => {
@@ -1140,6 +1244,7 @@ export default function MockTestPage() {
   }, []);
 
   const advanceAfterSection = useCallback((fromIndex: number) => {
+    setEarlySubmitConfirmFor(null); // a confirmation never outlives its section
     const nextProgressionIndex = fromIndex + 1;
     if (nextProgressionIndex >= SECTION_PROGRESSION.length) {
       setPhase('results_summary');
@@ -1154,6 +1259,9 @@ export default function MockTestPage() {
   // No section-submit call: careerbot-api's body (SubmitTestRequest, extra='forbid')
   // 422s on `answers`; the backend scores the per-pick upserts (see flushPicks).
   const handleAutoSubmitSection = useCallback(async () => {
+    // Time is up: the section is submitted regardless, so a pending early-submit
+    // confirmation is moot and must not offer a second, manual submit.
+    setEarlySubmitConfirmFor(null);
     // Time is up, so advance even if a pick can't be saved (its session has expired).
     const { stillFailed } = await flushPicks(false);
     if (stillFailed > 0) {
@@ -1189,6 +1297,8 @@ export default function MockTestPage() {
     // the pre-render value and sail straight through. A held "S" key repeats
     // keydown, and the disabled button only disables after a re-render.
     if (submitLatchRef.current === currentSectionProgressionIndex) return;
+    // Timer expiry already owns this section's submit (handleAutoSubmitSection).
+    if (autoSubmittedForRef.current === currentSectionProgressionIndex) return;
 
     // Refuse to record a section that has no questions loaded. Without this the
     // "all answered" check below silently passes — filtering an empty array
@@ -1229,6 +1339,21 @@ export default function MockTestPage() {
     // Record the section result and advance synchronously
     recordSectionResult(currentSectionProgressionIndex, currentSection.section_name, questions);
     advanceAfterSection(currentSectionProgressionIndex);
+  };
+
+  // Entry point for a candidate-initiated submit (bottom button, S shortcut).
+  // Every question answered but not on the last one: this is the slot where
+  // Next used to be, so confirm before submitting. Otherwise submit directly;
+  // handleSectionSubmit still validates and toasts on unanswered questions.
+  const requestSectionSubmit = () => {
+    if (submitLatchRef.current === currentSectionProgressionIndex) return;
+    if (tabWarningRef.current) return; // acknowledge the focus-loss warning first
+    const allAnswered = questions.length > 0 && questions.every(q => q.selected !== null);
+    if (allAnswered && currentQ < questions.length - 1) {
+      setEarlySubmitConfirmFor(currentSectionProgressionIndex);
+      return;
+    }
+    handleSectionSubmit();
   };
 
   // ── Final test submission ──────────────────────────────────────────────────
@@ -1468,7 +1593,10 @@ export default function MockTestPage() {
                 <p className="text-sm mt-1.5" style={{ color: '#64748B' }}>
                   {allComplete
                     ? `All ${SECTION_PROGRESSION.length} sections completed. Submit to receive your full score report.`
-                    : `${summaryRows.filter(r => r.attempted && r.answered === r.total).length} of ${SECTION_PROGRESSION.length} sections fully answered. You can still submit — unanswered questions score zero.`}
+                    // A section only lands here partial or skipped via the timer running
+                    // out or Skip & View Results — never by a plain Submit click, which
+                    // always requires every question in that section to be answered first.
+                    : `${summaryRows.filter(r => r.attempted && r.answered === r.total).length} of ${SECTION_PROGRESSION.length} sections fully answered. You can still submit the test — a skipped or timed-out section scores zero on its unanswered questions.`}
                 </p>
               </div>
               <div className="text-right shrink-0">
@@ -1844,29 +1972,17 @@ export default function MockTestPage() {
   // On the final question the Submit action moves from the header down into the
   // Next slot, so exactly one Submit button is on screen at any time.
   const isOnLastQuestion = questions.length > 0 && currentQ === questions.length - 1;
-
-  // Single source of truth for palette swatch styling. The desktop rail and the
-  // mobile strip both read this so the two can never drift out of sync.
-  const paletteStyle = (i: number): React.CSSProperties => {
-    const q         = questions[i];
-    const isAns     = q?.selected !== null && q?.selected !== undefined;
-    const isFlagged = !!q?.markedForReview;
-    const isCurrent = i === currentQ;
-    return {
-      background: isCurrent ? '#22c55e' : isFlagged ? '#fbbf24' : isAns ? '#1e3a8a' : '#e0f2fe',
-      color:      isCurrent ? '#ffffff' : isFlagged ? '#78350f' : isAns ? '#ffffff' : '#0369a1',
-      border:     isCurrent ? '2px solid #16a34a' : isFlagged ? '1px solid #f59e0b' : isAns ? '1px solid #1e3a8a' : '1px solid #06b6d4',
-      boxShadow:  isCurrent ? '0 0 0 2px #dcfce7' : 'none',
-    };
-  };
-
-  const paletteLabel = (i: number): string => {
-    const q = questions[i];
-    const state = q?.markedForReview ? 'marked for review'
-      : q?.selected != null ? 'answered'
-      : 'not answered';
-    return `Question ${i + 1}, ${state}`;
-  };
+  // Every question answered (in any order — a skipped question answered later
+  // still counts) is just as valid a reason to offer Submit as being
+  // positionally on the last question. Without this, a candidate who skips
+  // Q4, answers 5-20, then goes back and answers Q4 keeps seeing "Next" on
+  // Q4 even though nothing is left to answer, and has to click through every
+  // remaining question again just to reach the Submit button at Q20.
+  // Review mode has no "answered" concept to race ahead on — it must stay
+  // purely positional, or the Next-Section/Back-to-Results action could fire
+  // before the candidate has actually stepped through every question.
+  const allQuestionsAnswered = questions.length > 0 && answered === questions.length;
+  const showSubmitAction = isReviewMode ? isOnLastQuestion : (isOnLastQuestion || allQuestionsAnswered);
 
   // The answer feedback body is rendered in two places — the desktop side rail
   // and, below lg where that rail is hidden, inline under the question. Building
@@ -1963,14 +2079,16 @@ export default function MockTestPage() {
 
   return (
     <div className="w-full min-h-screen flex flex-col" style={{ background: '#F8F9FB' }}>
-      {/* Lockdown violation modal — blocks the UI until the user returns to fullscreen */}
+      {/* Lockdown violation modal — blocks the UI until the user returns to fullscreen.
+          z-110 keeps it above every other runner dialog (exit and early-submit
+          confirmations are z-100), so no dialog can cover it. */}
       <AnimatePresence>
         {showTabWarning && phase === 'section_testing' && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-100 flex items-center justify-center p-6"
+            className="fixed inset-0 z-110 flex items-center justify-center p-6"
             style={{ background: 'rgba(0,0,0,0.85)', backdropFilter: 'blur(4px)' }}
           >
             <div className="bg-white rounded-2xl p-8 max-w-md w-full text-center shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="focus-lost-title">
@@ -1984,7 +2102,9 @@ export default function MockTestPage() {
               <p className="text-xs font-bold mb-6" style={{ color: '#dc2626' }}>
                 Violation #{tabSwitchCount} — this has been recorded.
               </p>
+              {/* autoFocus moves keyboard focus off whatever control sits behind the warning. */}
               <button
+                autoFocus
                 onClick={() => {
                   setShowTabWarning(false);
                   if (typeof document !== 'undefined' && !document.fullscreenElement) {
@@ -2001,9 +2121,11 @@ export default function MockTestPage() {
         )}
       </AnimatePresence>
 
-      {/* Exit confirmation modal */}
+      {/* Exit confirmation modal. Held back (not closed) while the focus-loss
+          warning is up, so its buttons cannot be reached by keyboard behind
+          the warning; it returns once the warning is acknowledged. */}
       <AnimatePresence>
-        {showExitConfirm && (
+        {showExitConfirm && !(showTabWarning && phase === 'section_testing') && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -2040,6 +2162,60 @@ export default function MockTestPage() {
                   style={{ background: '#dc2626' }}
                 >
                   {exitSubmitting ? 'EXITING...' : 'EXIT & GO TO DASHBOARD'}
+                </button>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Early section-submit confirmation (Submit pressed before the last question) */}
+      <AnimatePresence>
+        {earlySubmitConfirmFor === currentSectionProgressionIndex && !isReviewMode && !showTabWarning && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-100 flex items-center justify-center p-6"
+            style={{ background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(4px)' }}
+          >
+            <div className="bg-white rounded-2xl p-7 max-w-md w-full shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="early-submit-title">
+              <div className="flex items-start gap-3 mb-4">
+                <div className="w-10 h-10 rounded-full flex items-center justify-center shrink-0" style={{ background: '#dbeafe' }}>
+                  <CheckCircle size={20} style={{ color: '#1e3a8a' }} />
+                </div>
+                <div className="flex-1">
+                  <h2 id="early-submit-title" className="text-lg font-bold mb-1" style={{ color: '#000' }}>
+                    Submit this {isLastSection ? 'test' : 'section'}?
+                  </h2>
+                  <p className="text-sm" style={{ color: '#2d2d2d' }}>
+                    All {questions.length} questions are answered, and you are on question {currentQ + 1} of {questions.length}.
+                    Once submitted you cannot return to this section, and its remaining time is forfeited.
+                  </p>
+                </div>
+              </div>
+              <div className="flex gap-2 mt-5">
+                {/* Focus starts on the safe choice, so Enter/Space on the dialog
+                    never submits by accident. */}
+                <button
+                  autoFocus
+                  onClick={() => setEarlySubmitConfirmFor(null)}
+                  className="flex-1 py-2.5 rounded-lg border text-sm font-bold hover:bg-slate-50 transition"
+                  style={{ borderColor: '#d1d5db', color: '#2d2d2d' }}
+                >
+                  KEEP REVIEWING
+                </button>
+                <button
+                  onClick={() => {
+                    if (tabWarningRef.current) return; // the focus-loss warning must be acknowledged first
+                    setEarlySubmitConfirmFor(null);
+                    handleSectionSubmit();
+                  }}
+                  disabled={sectionSubmitting}
+                  className="flex-1 py-2.5 rounded-lg text-white text-sm font-bold transition disabled:opacity-60 hover:opacity-90"
+                  style={{ background: isLastSection ? '#059669' : '#1e3a8a' }}
+                >
+                  {isLastSection ? 'YES, SUBMIT TEST' : 'YES, SUBMIT SECTION'}
                 </button>
               </div>
             </div>
@@ -2134,23 +2310,28 @@ export default function MockTestPage() {
                   <LogOut size={13} aria-hidden="true" />
                   Exit
                 </button>
-                {/* Hidden on the last question, where the Submit action moves down into
-                    the Next slot beside the question. Keeping both visible is what put
-                    two identical Submit buttons on screen at once. */}
+                {/* Hidden once the Next slot beside the question takes over the Submit
+                    action (last question, or every question already answered).
+                    Keeping both visible is what put two identical Submit buttons on
+                    screen at once.
+                    Disabled, and labelled with the unanswered count, instead of looking
+                    clickable and only saying so via a toast after the click — the two
+                    disagreed on whether unanswered questions are allowed, and the
+                    candidate had no way to tell which was true before clicking. */}
                 <button
                   onClick={handleSectionSubmit}
-                  disabled={sectionSubmitting}
+                  disabled={sectionSubmitting || notAnswered > 0}
                   className={`text-[11px] font-bold tracking-wider uppercase px-3 py-2 rounded-md text-white transition disabled:opacity-60 hover:opacity-90 whitespace-nowrap ${
-                    isOnLastQuestion ? 'hidden' : ''
+                    showSubmitAction ? 'hidden' : ''
                   }`}
                   style={{ background: isLastSection ? '#059669' : '#1e3a8a' }}
-                  title="Keyboard shortcut: press S"
+                  title={notAnswered > 0 ? `Answer all questions before submitting (${notAnswered} unanswered)` : 'Keyboard shortcut: press S'}
                   aria-keyshortcuts="s"
                 >
                   {/* Same wording as the in-flow submit at the end of the question list —
                       one action should not have two names. Shortened on narrow screens
                       only, where the full label would push the header into a wrap. */}
-                  {sectionSubmitting ? '…' : (
+                  {sectionSubmitting ? '…' : notAnswered > 0 ? `${notAnswered} unanswered` : (
                     <>
                       Submit
                       <span className="hidden sm:inline">{isLastSection ? ' Test' : ' Section'}</span>
@@ -2166,17 +2347,16 @@ export default function MockTestPage() {
         {/* Mobile question palette. Below md the side rail is hidden, which
             previously left phones with NO way to jump between questions. */}
         <div className="md:hidden flex gap-1.5 px-4 pb-3 overflow-x-auto" role="group" aria-label="Question navigation">
-          {questions.map((_, i) => (
-            <button
+          {questions.map((q, i) => (
+            <PaletteButton
               key={i}
-              onClick={() => setCurrentQ(i)}
-              aria-label={paletteLabel(i)}
-              aria-current={i === currentQ ? 'true' : undefined}
-              className="w-11 h-11 rounded-lg text-xs font-bold flex items-center justify-center transition shrink-0"
-              style={paletteStyle(i)}
-            >
-              {i + 1}
-            </button>
+              index={i}
+              isCurrent={i === currentQ}
+              isAnswered={q.selected !== null && q.selected !== undefined}
+              isFlagged={!!q.markedForReview}
+              onSelect={handleSelectPaletteQuestion}
+              variant="mobile"
+            />
           ))}
         </div>
 
@@ -2246,7 +2426,22 @@ export default function MockTestPage() {
                 const shouldShowCorrectAnswer = isReviewMode && !!answerFeedback;
                 const correctLetter = shouldShowCorrectAnswer ? answerFeedback?.correct_answer?.trim().charAt(0).toUpperCase() : null;
                 const correctIndex  = correctLetter ? correctLetter.charCodeAt(0) - 65 : -1;
-                const isCorrect     = shouldShowCorrectAnswer && answerFeedback !== null && correctIndex === idx;
+                // For the option the candidate actually picked, trust is_correct —
+                // the same source isWrong already trusts — rather than the separate
+                // correct_answer-text-match below. Deriving both markers from
+                // independent sources let them disagree for one math question's
+                // oddly formatted correct_answer string: is_correct said right,
+                // the text match said no match (or vice versa), and the selected
+                // option showed a green check AND a red cross at once. Non-selected
+                // options still use the text match, to highlight the right answer
+                // when the candidate picked a different one — but only when the
+                // selected option is not already checked. Otherwise the reverse
+                // disagreement (is_correct right, text match on another option)
+                // put a green check on two options.
+                const selectedIsChecked = answerFeedback?.is_correct === true &&
+                  currentQuestion.options.some(o => o === currentQuestion.selected);
+                const isCorrect     = shouldShowCorrectAnswer && answerFeedback !== null &&
+                  (isSelected ? answerFeedback.is_correct === true : (!selectedIsChecked && correctIndex === idx));
                 const isWrong       = isReviewMode && answerFeedback !== null && isSelected && !answerFeedback.is_correct;
 
                 let textColor = '#1f2937';
@@ -2377,11 +2572,12 @@ export default function MockTestPage() {
                 >
                   <ChevronLeft size={12} /> Prev
                 </button>
-                {/* Last question: the Next slot becomes the closing action, so the
-                    candidate acts from where they are already looking rather than
-                    hunting for a control. The header button is hidden while this is
-                    showing, so there is still only ever ONE such button on screen. */}
-                {isOnLastQuestion ? (
+                {/* Last question, or every question already answered: the Next slot
+                    becomes the closing action, so the candidate acts from where they
+                    are already looking rather than hunting for a control. The header
+                    button is hidden while this is showing, so there is still only
+                    ever ONE such button on screen. */}
+                {showSubmitAction ? (
                   isReviewMode ? (
                     <button
                       onClick={handleReviewNextSection}
@@ -2391,10 +2587,18 @@ export default function MockTestPage() {
                       {currentSectionProgressionIndex >= reviewSections.length - 1 ? 'Back to Results' : 'Next Section'} <ChevronRight size={12} />
                     </button>
                   ) : (
+                    // Disabled, and labelled with the unanswered count, rather than
+                    // looking clickable here (the literal last question, reachable
+                    // with questions still skipped) and only saying so via a toast
+                    // after the click — see handleSectionSubmit's own validation,
+                    // which this now surfaces up front instead of after the fact.
+                    // Before the last question this slot replaces Next, so a click
+                    // meant as "Next" must not submit outright: requestSectionSubmit
+                    // confirms first there, and submits directly on the last question.
                     <button
-                      onClick={handleSectionSubmit}
-                      disabled={sectionSubmitting}
-                      title="Keyboard shortcut: press S"
+                      onClick={requestSectionSubmit}
+                      disabled={sectionSubmitting || notAnswered > 0}
+                      title={notAnswered > 0 ? `Answer all questions before submitting (${notAnswered} unanswered)` : 'Keyboard shortcut: press S'}
                       aria-keyshortcuts="s"
                       className="flex items-center gap-1.5 px-4 py-2 rounded-md text-[11px] font-bold tracking-wider uppercase text-white transition disabled:opacity-60 hover:opacity-90"
                       style={{
@@ -2403,7 +2607,7 @@ export default function MockTestPage() {
                       }}
                     >
                       <CheckCircle size={12} />
-                      {sectionSubmitting ? 'Submitting…' : isLastSection ? 'Submit Test' : 'Submit Section'}
+                      {sectionSubmitting ? 'Submitting…' : notAnswered > 0 ? `${notAnswered} unanswered` : isLastSection ? 'Submit Test' : 'Submit Section'}
                     </button>
                   )
                 ) : (
@@ -2430,26 +2634,16 @@ export default function MockTestPage() {
           {/* Fixed box size shared by both modes — only the column count differs
               (5 per row live, 6 per row in review), not the box dimensions. */}
           <div style={{ display: 'grid', gridTemplateColumns: isReviewMode ? 'repeat(6, 52px)' : 'repeat(5, 52px)', gap: '6px' }}>
-            {questions.map((_, i) => (
-              <button
+            {questions.map((q, i) => (
+              <PaletteButton
                 key={i}
-                onClick={() => setCurrentQ(i)}
-                aria-label={paletteLabel(i)}
-                aria-current={i === currentQ ? 'true' : undefined}
-                className="text-[11px] font-bold flex items-center justify-center transition hover:shadow-sm"
-                title={paletteLabel(i)}
-                style={{
-                  ...paletteStyle(i),
-                  width: '52px',
-                  height: '52px',
-                  padding: '0px',
-                  lineHeight: '1',
-                  borderRadius: '3px',
-                  boxSizing: 'border-box'
-                }}
-              >
-                {i + 1}
-              </button>
+                index={i}
+                isCurrent={i === currentQ}
+                isAnswered={q.selected !== null && q.selected !== undefined}
+                isFlagged={!!q.markedForReview}
+                onSelect={handleSelectPaletteQuestion}
+                variant="desktop"
+              />
             ))}
           </div>
 

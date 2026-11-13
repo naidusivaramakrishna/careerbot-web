@@ -58,7 +58,7 @@ describe("jobmatch landing: Tailwind utilities on the page shell", () => {
     const css = compiler.build(candidates);
     const escape = (cls: string) => cls.replace(/[^A-Za-z0-9_-]/g, (ch) => `\\${ch}`);
     expect(candidates.filter((cls) => !css.includes(`.${escape(cls)}`))).toEqual([]);
-  }, 30_000);
+  }, 300_000);
 });
 
 // The landing tests must guard what the page renders: a test that imports or

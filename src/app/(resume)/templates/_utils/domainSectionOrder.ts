@@ -61,7 +61,6 @@ export const SECTION_KEY_TO_DISPLAY_NAME: Record<string, string> = {
   // Domain-Specific Sections
   'service_record': 'Service Record',
   'practice_areas': 'Practice Areas',
-  'key_matters': 'Key Matters',
   'vessels_operated': 'Vessels Operated',
   'ports_experience': 'Ports Experience',
   'sea_service_record': 'Sea Service Record',
@@ -142,8 +141,9 @@ export const getSectionOrderByDomainAndCareer = (
   domainFamily?: string,
   careerLevel?: string
 ): string[] => {
-  // Get base domain-specific order
-  const baseOrder = getDomainSectionOrder(domainFamily);
+  // Get base domain-specific order. Internships are for freshers only, so the
+  // career level decides whether they are added.
+  const baseOrder = addCareerLevelSections(getDomainSectionOrder(domainFamily), careerLevel);
 
   // For Mid-Level and above: move Education to end
   const level = careerLevel?.toLowerCase() || '';
@@ -189,7 +189,6 @@ export const getDomainSectionOrder = (domainFamily?: string): string[] => {
       'Work Experience',
       'Projects',
       'Education',
-      'Internships',
     ];
   }
 
@@ -203,7 +202,6 @@ export const getDomainSectionOrder = (domainFamily?: string): string[] => {
       'Projects',
       'Education',
       'Certifications',
-      'Internships',
     ];
   }
 
@@ -218,7 +216,6 @@ export const getDomainSectionOrder = (domainFamily?: string): string[] => {
       'Publications',
       'Education',
       'Certifications',
-      'Internships',
     ];
   }
 
@@ -236,7 +233,6 @@ export const getDomainSectionOrder = (domainFamily?: string): string[] => {
       'Projects',
       'Publications',
       'Education',
-      'Internships',
     ];
   }
 
@@ -251,7 +247,6 @@ export const getDomainSectionOrder = (domainFamily?: string): string[] => {
       'Projects',
       'Education',
       'Certifications',
-      'Internships',
       'Declaration',
     ];
   }
@@ -269,7 +264,6 @@ export const getDomainSectionOrder = (domainFamily?: string): string[] => {
       'Achievements',
       'Publications',
       'Education',
-      'Internships'
     ];
   }
 
@@ -283,7 +277,6 @@ export const getDomainSectionOrder = (domainFamily?: string): string[] => {
       'Projects',
       'Education',
       'Certifications',
-      'Internships'
     ];
   }
 
@@ -296,7 +289,6 @@ export const getDomainSectionOrder = (domainFamily?: string): string[] => {
       'Work Experience',
       'Projects',
       'Education',
-      'Internships'
     ];
   }
 
@@ -314,7 +306,6 @@ export const getDomainSectionOrder = (domainFamily?: string): string[] => {
       'Sea Service Record',
       'Projects',
       'Education',
-      'Internships',
     ];
   }
 
@@ -331,7 +322,6 @@ export const getDomainSectionOrder = (domainFamily?: string): string[] => {
       'Editorial Activities',
       'Conference Presentations',
       'Education',
-      'Internships',
     ];
   }
 
@@ -346,7 +336,6 @@ export const getDomainSectionOrder = (domainFamily?: string): string[] => {
       'Achievements',
       'Certifications',
       'Education',
-      'Internships',
     ];
   }
 
@@ -360,7 +349,6 @@ export const getDomainSectionOrder = (domainFamily?: string): string[] => {
       'Projects',
       'Education',
       'Certifications',
-      'Internships',
     ];
   }
 
@@ -374,7 +362,6 @@ export const getDomainSectionOrder = (domainFamily?: string): string[] => {
       'Projects',
       'Education',
       'Certifications',
-      'Internships',
     ];
   }
 
@@ -389,7 +376,6 @@ export const getDomainSectionOrder = (domainFamily?: string): string[] => {
       'Achievements',
       'Education',
       'Certifications',
-      'Internships',
     ];
   }
 
@@ -404,7 +390,6 @@ export const getDomainSectionOrder = (domainFamily?: string): string[] => {
       'Achievements',
       'Education',
       'Certifications',
-      'Internships',
     ];
   }
 
@@ -419,7 +404,6 @@ export const getDomainSectionOrder = (domainFamily?: string): string[] => {
       'Achievements',
       'Education',
       'Certifications',
-      'Internships',
     ];
   }
 
@@ -434,7 +418,6 @@ export const getDomainSectionOrder = (domainFamily?: string): string[] => {
       'Achievements',
       'Education',
       'Certifications',
-      'Internships',
     ];
   }
 
@@ -449,7 +432,6 @@ export const getDomainSectionOrder = (domainFamily?: string): string[] => {
       'Achievements',
       'Education',
       'Certifications',
-      'Internships',
     ];
   }
 
@@ -462,6 +444,5 @@ export const getDomainSectionOrder = (domainFamily?: string): string[] => {
     'Work Experience',
     'Projects',
     'Certifications',
-    'Internships',
   ];
 };
