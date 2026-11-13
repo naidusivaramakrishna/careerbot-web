@@ -5,6 +5,7 @@ import logger from '@/lib/logger';
 
 interface AudioRecorderProps {
   onRecordingComplete?: (audioBlob: Blob, durationMs?: number) => void;
+  onRecordingError?: (message: string) => void;
   maxDuration?: number;
   sessionId?: string;
   questionId?: string;
@@ -20,6 +21,7 @@ interface AudioRecorderProps {
 
 export default function AudioRecorder({
   onRecordingComplete,
+  onRecordingError,
   maxDuration = 15,
   sessionId,
   questionId,
@@ -44,6 +46,7 @@ export default function AudioRecorder({
   const dataArrayRef = useRef<Uint8Array | null>(null);
   const animationRef = useRef<number | null>(null);
   const recordingStartRef = useRef<number | null>(null);
+  const speechDetectedRef = useRef(false);
 
   const elapsed = maxDuration - timeLeft;
   const capturedSeconds = lastDurationMs ? Math.max(1, Math.round(lastDurationMs / 1000)) : null;
@@ -76,7 +79,12 @@ export default function AudioRecorder({
       const durationMs = recordingStartRef.current != null ? Date.now() - recordingStartRef.current : undefined;
       recordingStartRef.current = null;
       setLastDurationMs(durationMs ?? null);
-      onRecordingComplete?.(blob, durationMs);
+      if (!speechDetectedRef.current) {
+        onRecordingError?.('No speech detected. Please speak clearly and try again.');
+      } else {
+        onRecordingComplete?.(blob, durationMs);
+      }
+      speechDetectedRef.current = false;
       chunksRef.current = [];
 
       if (enableProgressiveUpload && sessionId && questionId) {
@@ -131,6 +139,11 @@ export default function AudioRecorder({
       peak = Math.max(peak, Math.abs(dataArray[i] - 128));
     }
 
+    // Ignore recordings where the microphone never receives a meaningful
+    // signal. A short background-noise spike is intentionally tolerated by
+    // using a conservative amplitude threshold.
+    if (peak >= 10) speechDetectedRef.current = true;
+
     setInputLevel(Math.min(100, Math.round((peak / 48) * 100)));
     animationRef.current = requestAnimationFrame(draw);
   };
@@ -147,6 +160,7 @@ export default function AudioRecorder({
     setIsRecording(true);
     setTimeLeft(maxDuration);
     setInputLevel(0);
+    speechDetectedRef.current = false;
 
     draw();
 
@@ -215,6 +229,7 @@ export default function AudioRecorder({
     setIsRecording(false);
     setTimeLeft(maxDuration);
     setInputLevel(0);
+    speechDetectedRef.current = false;
   };
 
   useEffect(() => {

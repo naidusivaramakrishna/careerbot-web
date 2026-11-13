@@ -11,6 +11,7 @@ import {
   evaluateAudio,
   completeSession,
   evaluateMcq,
+  getAudioStatus,
 } from '@/api/communicationApi';
 import type { CurrentQuestionResponse } from '@/api/communicationApi';
 import { getProfile } from '@/api/userApi';
@@ -298,6 +299,42 @@ export default function SituationExplainingPage() {
       const audioEvalPromise = (async () => {
         const MAX_RETRIES = 2;
         const RETRY_DELAY_MS = 3000;
+        const STATUS_WAIT_ATTEMPTS = 20;
+
+        // The summary panel polls in the background, but its last result can be
+        // stale by the time the user clicks Finish. Re-check immediately here
+        // and wait for the final transcription to become visible to the
+        // evaluation service before submitting the evaluation request.
+        const waitForAudioTranscriptions = async (): Promise<void> => {
+          for (let attempt = 0; attempt < STATUS_WAIT_ATTEMPTS; attempt += 1) {
+            try {
+              const status = await getAudioStatus(sessionId);
+              const isReady =
+                status.overall_status === 'completed' &&
+                status.total_expected > 0 &&
+                status.completed >= status.total_expected &&
+                status.processing === 0;
+
+              if (isReady) {
+                logger.info(
+                  `✅ Audio transcriptions ready: ${status.completed}/${status.total_expected}`
+                );
+                return;
+              }
+
+              logger.info(
+                `⏳ Waiting for audio transcriptions (${status.completed}/${status.total_expected} complete, ${status.processing} processing)`
+              );
+            } catch (statusError) {
+              logger.warn('⚠️ Audio status check failed; retrying:', statusError);
+            }
+            await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS));
+          }
+
+          throw new Error(
+            'Audio transcriptions are still processing on the server. Please wait a moment and try again.'
+          );
+        };
 
         const isIncompleteError = (err: unknown): boolean => {
           const e = err as { response?: { data?: { error?: string } }; message?: string };
@@ -312,6 +349,7 @@ export default function SituationExplainingPage() {
 
         for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
           try {
+            await waitForAudioTranscriptions();
             const audioEvalResponse = await evaluateAudio({
               session_id: sessionId,
               email_id: emailId,

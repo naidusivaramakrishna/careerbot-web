@@ -352,7 +352,12 @@ export const submitVideoEvaluation = async (data: VideoEvaluationRequest): Promi
       {
         headers: {
           'Content-Type': undefined
-        }
+        },
+        // Video analysis is synchronous and the backend allows up to 10 minutes.
+        // The shared client timeout is 120 seconds, which aborts this request
+        // while the server is still processing and leaves the browser with no
+        // HTTP response/status to display.
+        timeout: 600000,
       }
     );
 

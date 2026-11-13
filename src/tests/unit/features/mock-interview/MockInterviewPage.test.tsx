@@ -1036,26 +1036,26 @@ describe("LiveInterviewSessionPage", () => {
     const gainNode = MockAudioContext.gainInstances.at(-1)!;
     expect(gainNode.gain.value).toBe(1);
 
-    fireEvent.click(screen.getByRole("button", { name: /mute interviewer audio/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Audio" }));
     expect(gainNode.gain.value).toBe(0);
 
-    fireEvent.click(screen.getByRole("button", { name: /unmute interviewer audio/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Audio" }));
     expect(gainNode.gain.value).toBe(1);
   });
 });
 
 describe("LiveInterviewSessionPage session timer", () => {
-  it("shows the elapsed session time as HH:MM:SS in the room header", async () => {
+  it("shows the elapsed session time as MM:SS in the room header", async () => {
     vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date"] });
     const LiveSessionPage = await importLiveSessionPage();
     render(<LiveSessionPage />);
     const ws = MockWebSocket.instances[0];
     act(() => { ws.open(); ws.emit({ type: "session_ready", session_id: "live-session-123" }); });
-    expect(screen.getByLabelText("Session duration 00:00:00")).toBeInTheDocument();
+    expect(screen.getByLabelText("Session duration 00:00")).toBeInTheDocument();
     act(() => { vi.advanceTimersByTime(65_000); });
-    expect(screen.getByLabelText("Session duration 00:01:05")).toBeInTheDocument();
+    expect(screen.getByLabelText("Session duration 01:05")).toBeInTheDocument();
     act(() => { vi.advanceTimersByTime(3_600_000); });
-    expect(screen.getByLabelText("Session duration 01:01:05")).toBeInTheDocument();
+    expect(screen.getByLabelText("Session duration 61:05")).toBeInTheDocument();
   }, 15_000);
 });
 

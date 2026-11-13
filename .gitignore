@@ -70,6 +70,9 @@ next-env.d.ts
 verify-login.mjs
 verify-*.png
 
+# local mock interview UI preview
+/src/app/(interview)/mock-interview/live/preview/
+
 # local browser audit captures (chrome profiles, cache, screenshots)
 /audit/
 

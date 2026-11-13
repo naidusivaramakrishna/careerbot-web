@@ -92,6 +92,9 @@ export interface StartPracticeResponse {
 
 export interface SubmitAnswerResponse {
   transcript: string;
+  language?: string;
+  detected_language?: string;
+  lang?: string;
   rule_based: boolean;
   scores: {
     content_score: number;

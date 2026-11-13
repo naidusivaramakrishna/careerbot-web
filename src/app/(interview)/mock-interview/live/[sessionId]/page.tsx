@@ -1609,11 +1609,14 @@ export default function LiveInterviewSessionPage() {
           </div>
           <div className="flex flex-wrap items-center justify-end gap-2">
             <span
-              className="mi-session-timer flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/10 px-2.5 py-1 text-xs font-semibold tabular-nums text-white/85"
+              className="mi-session-timer flex items-center gap-2 rounded-lg border border-[#dbe5f5] bg-[#f8fbff] px-3 py-1.5 text-[#172b57]"
               aria-label={timeLimitS ? `Time remaining ${formatSessionDuration(Math.max(0, timeLimitS - sessionDuration))}` : `Session duration ${formatSessionDuration(sessionDuration)}`}
             >
-              <Clock size={12} aria-hidden="true" />
-              {formatSessionDuration(timeLimitS ? Math.max(0, timeLimitS - sessionDuration) : sessionDuration)}
+              <Clock size={18} aria-hidden="true" className="text-[#0d6efd]" />
+              <span className="flex flex-col leading-none">
+                <strong className="text-sm font-bold tabular-nums">{formatSessionDuration(timeLimitS ? Math.max(0, timeLimitS - sessionDuration) : sessionDuration)}</strong>
+                <small className="mt-0.5 text-[9px] font-medium text-slate-500">{timeLimitS ? "Time remaining" : "Session duration"}</small>
+              </span>
             </span>
             <span className="flex items-center gap-1 text-xs text-slate-500">
               <Clock size={11} />
@@ -1908,6 +1911,7 @@ export default function LiveInterviewSessionPage() {
                     onClick={() => setIsAudioMuted((muted) => !muted)}
                     className="mi-live-control-button mi-live-control-vertical"
                     aria-pressed={isAudioMuted}
+                    aria-label={isAudioMuted ? "Unmute microphone" : "Mute microphone"}
                   >
                     <span className="mi-live-control-icon">
                       {isAudioMuted ? <MicOff size={20} /> : <Mic size={20} />}
@@ -1928,6 +1932,7 @@ export default function LiveInterviewSessionPage() {
                     onClick={() => setIsAudioMuted((muted) => !muted)}
                     className="mi-live-control-button mi-live-control-vertical"
                     aria-pressed={isAudioMuted}
+                    aria-label={isAudioMuted ? "Unmute interviewer audio" : "Mute interviewer audio"}
                   >
                     <span className="mi-live-control-icon">{isAudioMuted ? <VolumeX size={20} /> : <Volume2 size={20} />}</span>
                     <span>Audio</span>

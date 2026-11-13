@@ -286,7 +286,7 @@ describe("MockInterview HistoryPage", () => {
 
   it("reads scores remembered from an earlier visit without requesting them again", async () => {
     localStorage.setItem(
-      "mock_interview_report_summaries_v1",
+      "mock_interview_report_summaries_v2",
       JSON.stringify({ "session-1": { score: 77, duration_min: 12, question_count: 5 } })
     );
 
@@ -310,7 +310,7 @@ describe("MockInterview HistoryPage", () => {
     render(<HistoryPage />);
     await waitFor(() => expect(within(sessionRow(1)).getByText("—/100")).toBeInTheDocument());
 
-    const cache = JSON.parse(localStorage.getItem("mock_interview_report_summaries_v1") ?? "{}");
+    const cache = JSON.parse(localStorage.getItem("mock_interview_report_summaries_v2") ?? "{}");
     expect(cache["ok-1"]).toMatchObject({ score: 66 });
     expect(cache["bad-1"]).toBeUndefined();
   });
