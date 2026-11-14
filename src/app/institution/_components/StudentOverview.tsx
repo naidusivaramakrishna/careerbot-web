@@ -27,6 +27,29 @@ import { ReadinessCard } from './ReadinessCard';
 import { StandingCard } from './StandingCard';
 import { CARD } from './tokens';
 
+// Bug report: the per-activity list showed a score but never a date, for
+// every activity type -- not something specific to mock tests, just never
+// implemented. This shows the record's created date (ProgressRecord.created_at),
+// not a completion date: ProgressRecord has no completion timestamp. It only
+// formats it for display, so a missing/unparsable value renders nothing
+// rather than "Invalid Date".
+export const formatRecordDate = (iso?: string): string => {
+  if (!iso) return '';
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime())
+    ? ''
+    : d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+};
+
+// The row shows that date labelled "Created date" so nobody reads a bare
+// date as the completion date (for an in-progress record created_at is when
+// it started). Empty when there is no usable date, so no dangling label.
+export const RECORD_DATE_LABEL = 'Created date';
+export const formatRecordDateLabel = (iso?: string): string => {
+  const date = formatRecordDate(iso);
+  return date ? `${RECORD_DATE_LABEL}: ${date}` : '';
+};
+
 /**
  * The student's own record.
  *
@@ -276,7 +299,10 @@ export function StudentOverview() {
                                 </span>
                               ) : null}
                             </span>
-                            <ScoreCell score={record.score} maxScore={record.max_score} />
+                            <span className="flex items-center gap-3 shrink-0">
+                              <Caption>{formatRecordDateLabel(record.created_at)}</Caption>
+                              <ScoreCell score={record.score} maxScore={record.max_score} />
+                            </span>
                           </li>
                         ))}
                       </ul>
