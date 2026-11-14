@@ -985,3 +985,438 @@ def test_a_queued_repo_with_no_spare_runner_does_not_strip_a_lender(rb, tmp_path
                   running={"careerbot-ai": {"careerbot-ai-wsl": CI_JOB, "careerbot-ai-wsl-2": CI_JOB}})
     rb.main(apply=True)
     assert "2" not in _ci_removed(calls)
+
+
+# --- Long queues (2026-11-14): more than 15 queued runs used to skip the pass ---
+
+def _fake_runs(runners, runs, calls, remaining=4000, after_list=None):
+    """runners: {repo: [runner,...]}; runs: {repo: [(status, [job labels or
+    ("running", runner_name, labels)][, run id]), ...]}: one entry per workflow
+    run, run ids unique across repos (default: its position, from 1). Run lists
+    are paginated like GitHub's and read from `runs` at each call, so
+    after_list(repo, status, page), called after each run-list read, can
+    change `runs` to model runs starting, ending or arriving mid-scan; a test
+    that does gives the changed runs explicit ids (positions would shift)."""
+    from urllib.parse import parse_qs, urlsplit
+    known = {}  # every run listed so far: an ended run's jobs can still be read
+    def state():
+        ids, by_repo = {}, {}
+        for repo, rs in runs.items():
+            for status, jobs, *rid in rs:
+                rid = rid[0] if rid else len(ids) + 1
+                assert rid not in ids, f"run id {rid} used twice"
+                ids[rid] = jobs
+                by_repo.setdefault((repo, status), []).append(rid)
+        known.update(ids)
+        return known, by_repo
+    def gh(args):
+        calls.append(tuple(args))
+        if args[0] == "-X":
+            return {}
+        path = args[0]
+        if path == "rate_limit":
+            return {"resources": {"core": {"remaining": remaining}}}
+        repo = path.split("/")[2]
+        if path.endswith("/actions/runners?per_page=100"):
+            return {"total_count": len(runners[repo]), "runners": runners[repo]}
+        if "/actions/runs?status=" in path:
+            q = {k: v[0] for k, v in parse_qs(urlsplit(path).query).items()}
+            per, page = int(q.get("per_page", 30)), int(q.get("page", 1))
+            all_ids = state()[1].get((repo, q["status"]), [])
+            d = {"total_count": len(all_ids),
+                 "workflow_runs": [{"id": i} for i in all_ids[(page - 1) * per: page * per]]}
+            if after_list:
+                after_list(repo, q["status"], page)
+            return d
+        if "/jobs?" in path:
+            ids = state()[0]
+            rid = int(path.split("/runs/")[1].split("/")[0])
+            jobs = []
+            for n, j in enumerate(ids[rid]):
+                if isinstance(j, tuple):
+                    jobs.append({"id": rid * 100 + n, "status": "in_progress", "runner_name": j[1], "labels": j[2]})
+                else:
+                    jobs.append({"id": rid * 100 + n, "status": "queued", "labels": j})
+            return {"total_count": len(jobs), "jobs": jobs}
+        raise AssertionError(path)
+    return gh
+
+
+def _ci_added(calls):
+    return {c[2].split("/runners/")[1].split("/")[0] for c in _mutations(calls)
+            if c[1] == "POST" and c[-1] == "labels[]=ci"}
+
+
+def _removed_in(calls, repo):
+    return [c[2] for c in _mutations(calls) if c[1] == "DELETE" and f"/{repo}/" in c[2]]
+
+
+def test_thirty_queued_runs_are_balanced_instead_of_skipping_the_pass(rb, tmp_path):
+    """Log 2026-11-13/14: "careerbot-api: 30 queued runs > scan budget 15" ->
+    SKIP pass, for hours. Now the runs are read in full and api gets runners."""
+    world = {
+        "careerbot-ai": [_runner(1, "careerbot-ai-wsl")],
+        "careerbot-api": [_runner(2, "careerbot-api-wsl"),
+                          _runner(22, "careerbot-api-wsl-2", ci=False),
+                          _runner(23, "careerbot-api-wsl-3", ci=False)],
+        "careerbot-web": [_runner(3, "careerbot-web-wsl")],
+    }
+    calls = []
+    rb.gh = _fake_runs(world, {"careerbot-api": [("queued", [CI_JOB])] * 30}, calls)
+    assert rb.main(apply=True) == 0
+    log = (tmp_path / "balancer.log").read_text()
+    assert "SKIP" not in log and "partial" not in log
+    assert "api:busy0/q30/" in log
+    assert {"22", "23"} <= _ci_added(calls)
+
+
+def test_more_than_one_page_of_runs_is_read_in_full_but_the_repo_is_partial(rb, tmp_path):
+    """All 120 runs are read and counted, but two offset pages are not one
+    snapshot (see the page-churn test), so api gives up no label."""
+    world = {r: [_runner(i + 1, f"{r}-wsl")] for i, r in enumerate(rb.REPOS)}
+    rb.PASS_CALL_BUDGET = 200  # room for 120 job reads
+    calls = []
+    rb.gh = _fake_runs(world, {"careerbot-api": [("queued", [CI_JOB])] * 120}, calls)
+    assert rb.main(apply=True) == 0
+    log = (tmp_path / "balancer.log").read_text()
+    assert "api:busy0/q120+/" in log
+    assert "careerbot-api: partial scan (queued runs: read 120 of 120 in 2 pages" in log
+    assert "careerbot-ai: partial" not in log and "careerbot-web: partial" not in log
+    assert any("status=queued&per_page=100&page=2" in c[0] for c in calls)
+
+
+def _lender_world():
+    """ai: its pinned runner runs a ci job, a second runner without ci is idle,
+    and ci jobs queue (unmet). api and web hold ci on idle runners; api also
+    has an offline unpinned runner with a stale ci label."""
+    return {
+        "careerbot-ai": [_runner(1, "careerbot-ai-wsl", busy=True),
+                         _runner(12, "careerbot-ai-wsl-2", ci=False)],
+        "careerbot-api": [_runner(2, "careerbot-api-wsl"),
+                          _runner(22, "careerbot-api-wsl-2"),
+                          _runner(23, "careerbot-api-wsl-3", extra=["ai-review"]),
+                          _runner(24, "careerbot-api-wsl-4", online=False)],  # stale ci
+        "careerbot-web": [_runner(3, "careerbot-web-wsl"), _runner(31, "careerbot-web-wsl-2")],
+    }
+
+
+AI_RUNS = [("in_progress", [("running", "careerbot-ai-wsl", CI_JOB)])] + [("queued", [CI_JOB])] * 3
+OTHER_JOB = ["self-hosted", "docker"]  # a queued job of neither pool
+
+
+def test_control_a_fully_scanned_idle_repo_lends_its_ci_labels(rb):
+    """Control for the partial-scan tests: api's runs are all read and hold no
+    ci job, so api's idle holders lend their labels to ai's queue."""
+    world = _lender_world()
+    calls = []
+    rb.gh = _fake_runs(world, {"careerbot-ai": AI_RUNS,
+                               "careerbot-api": [("queued", [OTHER_JOB])] * 30}, calls)
+    assert rb.main(apply=True) == 0
+    assert {"2", "22", "23", "24"} <= _ci_removed(calls)
+
+
+def test_a_partially_scanned_repo_keeps_its_online_runners_labels(rb, tmp_path):
+    """api has 350 queued runs, past the 300-run cap: its count is a lower
+    bound, so no online api runner loses a label (only the offline runner's
+    stale ci goes), while the pass still acts elsewhere."""
+    world = _lender_world()
+    calls = []
+    rb.PASS_CALL_BUDGET = 1000  # the run cap, not the call budget, makes api partial
+    rb.gh = _fake_runs(world, {"careerbot-ai": AI_RUNS,
+                               "careerbot-api": [("queued", [OTHER_JOB])] * 350}, calls)
+    assert rb.main(apply=True) == 0
+    log = (tmp_path / "balancer.log").read_text()
+    assert "careerbot-api: partial scan (queued runs: read 300 of 350 in 3 pages" in log
+    assert "api:busy0/q0+/" in log
+    assert _removed_in(calls, "careerbot-api") == [                     # only the offline stale ci
+        "repos/intelicoreai/careerbot-api/actions/runners/24/labels/ci"]
+    assert {"3", "31"} <= _ci_removed(calls)                             # web still lends
+    assert "12" in _ci_added(calls)                                      # ai still gains
+
+
+def test_rate_floor_reached_mid_scan_leaves_later_repos_partial(rb, tmp_path):
+    """20 calls above RATE_FLOOR: 3 runner lists, 9 run lists (in progress,
+    queued, in progress again per repo), then 8 job calls shared fairly: ai's 4 runs are all read, api gets 4 of its 5. api is
+    partial and keeps every online runner's label; ai still gets its add and web (fully read,
+    nothing queued) still lends; no call is made past the floor."""
+    world = _lender_world()
+    calls = []
+    rb.gh = _fake_runs(world, {"careerbot-ai": AI_RUNS,
+                               "careerbot-api": [("queued", [OTHER_JOB])] * 5},
+                       calls, remaining=rb.RATE_FLOOR + 20)
+    assert rb.main(apply=True) == 0
+    reads = [c for c in calls if c[0] != "-X" and c[0] != "rate_limit"]
+    assert len(reads) == 20
+    log = (tmp_path / "balancer.log").read_text()
+    assert "careerbot-api: partial scan (API budget spent: jobs of 1 runs not read)" in log
+    assert "careerbot-ai: partial" not in log and "careerbot-web: partial" not in log
+    assert _removed_in(calls, "careerbot-api") == [
+        "repos/intelicoreai/careerbot-api/actions/runners/24/labels/ci"]
+    assert {"3", "31"} <= _ci_removed(calls)
+    assert "12" in _ci_added(calls)
+
+
+@pytest.mark.parametrize("above", [2, 8, 11])
+def test_too_little_budget_for_the_first_pages_skips_the_pass(rb, tmp_path, above):
+    """Below RATE_FLOOR + 12 (per repo: runner list + 3 page-1 run reads) the
+    pass is skipped cleanly, so a low budget never leaves a repo unread."""
+    calls = []
+    rb.gh = _fake_runs(_lender_world(), {"careerbot-ai": AI_RUNS}, calls, remaining=rb.RATE_FLOOR + above)
+    assert rb.main(apply=True) == 0
+    assert calls == [("rate_limit",)]
+    assert "SKIP pass: API remaining" in (tmp_path / "balancer.log").read_text()
+
+
+def test_a_full_page_without_a_total_count_marks_the_repo_partial(rb, tmp_path):
+    """If total_count is missing, a full last page is not the end of the list."""
+    world = _lender_world()
+    calls = []
+    fake = _fake_runs(world, {"careerbot-api": [("queued", [OTHER_JOB])] * 100}, calls)
+    def gh(args):
+        d = fake(args)
+        if "/actions/runs?status=" in args[0]:
+            d.pop("total_count")
+        return d
+    rb.gh = gh
+    rb.PASS_CALL_BUDGET = 1000
+    rb.MAX_RUNS_SCANNED = 100
+    assert rb.main(apply=True) == 0
+    assert "careerbot-api: partial scan (queued runs: read 100 of more)" in (tmp_path / "balancer.log").read_text()
+
+
+def test_in_progress_runs_of_every_repo_are_read_before_any_queued_run(rb, tmp_path):
+    """Codex round 3: with 1 job call left, api's in-progress run is read
+    before ai's queued run, so api's runner busy with a ci job takes no
+    review slot."""
+    world = {
+        "careerbot-ai": [_runner(1, "careerbot-ai-wsl", extra=["ai-review"])],
+        "careerbot-api": [_runner(2, "careerbot-api-wsl", busy=True),
+                          _runner(22, "careerbot-api-wsl-2", extra=["ai-review"])],
+        "careerbot-web": [_runner(3, "careerbot-web-wsl", extra=["ai-review"])],
+    }
+    calls = []
+    rb.gh = _fake_runs(world, {"careerbot-ai": [("queued", [CI_JOB])],
+                               "careerbot-api": [("in_progress", [("running", "careerbot-api-wsl", CI_JOB)])]},
+                       calls, remaining=rb.RATE_FLOOR + 3 + 9 + 1)
+    rb.main(apply=True)
+    assert any("/careerbot-api/actions/runs/2/jobs" in c[0] for c in calls)
+    assert "ai-review occupied=3 free=0" in (tmp_path / "balancer.log").read_text()
+
+
+def test_one_long_queue_does_not_starve_the_other_repos_of_job_reads(rb, tmp_path):
+    """ai has 200 queued runs, more than the pass budget; api's 3 queued ci
+    runs are still read in full, and only ai is partial."""
+    world = _lender_world()
+    calls = []
+    rb.gh = _fake_runs(world, {"careerbot-ai": [("queued", [OTHER_JOB])] * 200,
+                               "careerbot-api": [("queued", [CI_JOB])] * 3}, calls)
+    assert rb.main(apply=True) == 0
+    log = (tmp_path / "balancer.log").read_text()
+    assert "careerbot-ai: partial scan" in log and "careerbot-api: partial" not in log
+    assert "api:busy0/q3/" in log
+    reads = [c for c in calls if c[0] != "-X" and c[0] != "rate_limit"]
+    assert len(reads) == rb.PASS_CALL_BUDGET
+
+
+def test_in_progress_runs_are_read_first_so_busy_runners_are_not_counted_as_reviews(rb, tmp_path):
+    """Only 2 job calls are left: the in-progress run is read before the queued
+    ones, so ai's runner busy with a ci job is known not to run a review and
+    takes no review slot."""
+    world = {
+        "careerbot-ai": [_runner(1, "careerbot-ai-wsl", busy=True),
+                         _runner(12, "careerbot-ai-wsl-2", extra=["ai-review"])],
+        "careerbot-api": [_runner(2, "careerbot-api-wsl", extra=["ai-review"])],
+        "careerbot-web": [_runner(3, "careerbot-web-wsl", extra=["ai-review"])],
+    }
+    calls = []
+    rb.gh = _fake_runs(world, {"careerbot-ai": [("queued", [CI_JOB])] * 50
+                               + [("in_progress", [("running", "careerbot-ai-wsl", CI_JOB)])]},
+                       calls, remaining=rb.RATE_FLOOR + 3 + 9 + 2)
+    rb.main(apply=True)
+    log = (tmp_path / "balancer.log").read_text()
+    assert "careerbot-ai: partial scan" in log
+    assert "ai-review occupied=3 free=0" in log
+
+
+def test_a_host2_runner_is_never_relabelled_and_takes_no_slot(rb, tmp_path):
+    """Owner 2026-11-14: runners on a second host carry `host2`. Like nightly
+    they are never relabelled, and they use none of THIS host's ci or review
+    slots (those follow this laptop's load)."""
+    (tmp_path / "slots.conf").write_text("3\n")
+    world = {
+        "careerbot-ai": [_runner(1, "careerbot-ai-wsl", extra=["ai-review"])],
+        "careerbot-api": [_runner(2, "careerbot-api-wsl", extra=["ai-review"])],
+        "careerbot-web": [_runner(3, "careerbot-web-wsl", extra=["ai-review"]),
+                          _runner(77, "careerbot-web-host2-1", busy=True, extra=["ai-review", "host2"]),
+                          _runner(78, "careerbot-web-host2-2", extra=["ai-review", "host2"]),
+                          {"id": 79, "name": "careerbot-web-host2-nightly", "status": "online", "busy": False,
+                           "labels": [{"name": n} for n in ("self-hosted", "nightly", "host2", "ai-review")]}],
+    }
+    calls = []
+    rb.gh = _fake_runs(world, {}, calls)
+    assert rb.main(apply=True) == 0
+    assert not [c for c in _mutations(calls) if "/runners/7" in c[2]]
+    log = (tmp_path / "balancer.log").read_text()
+    assert "ci occupied=3 free=0" in log
+    assert "ai-review occupied=3 free=0" in log
+    # with a queue elsewhere, idle host2 holders are not lent either
+    calls = []
+    rb.gh = _fake_runs(_lender_world() | {"careerbot-web": world["careerbot-web"]},
+                       {"careerbot-ai": AI_RUNS}, calls)
+    rb.main(apply=True)
+    assert _ci_removed(calls) & {"3"}                                     # web-wsl lends
+    assert not [c for c in _mutations(calls) if "/runners/7" in c[2]]
+
+
+# --- Review of #451 (2026-11-14): churn between list reads or pages never frees a label ---
+
+@pytest.mark.parametrize("before", [[("queued", [CI_JOB] * 4, 500)], []])
+def test_a_run_that_starts_between_the_list_reads_is_still_counted(rb, tmp_path, before):
+    """P2 (review of #451): api's run holds 4 queued ci jobs and starts
+    (queued -> in progress) right after api's first list, in progress, is read;
+    or it arrives and starts in that gap. It is in neither the first
+    in-progress read nor the queued read, and every count matches. Before,
+    api then looked idle and fully read and lent its idle runners to ai's
+    queue. The in-progress list is read again after the queued list, so the
+    run is counted and api keeps its labels."""
+    world = _lender_world()
+    runs = {"careerbot-ai": list(AI_RUNS), "careerbot-api": list(before)}
+    seen = []
+    def starts(repo, status, page):
+        if repo == "careerbot-api":
+            seen.append(status)
+            if len(seen) == 1:
+                runs["careerbot-api"] = [("in_progress", [CI_JOB] * 4, 500)]
+    calls = []
+    rb.gh = _fake_runs(world, runs, calls, after_list=starts)
+    assert rb.main(apply=True) == 0
+    log = (tmp_path / "balancer.log").read_text()
+    assert seen == ["in_progress", "queued", "in_progress"]             # in progress, queued, in progress again
+    assert "api:busy0/q4/" in log and "partial" not in log
+    assert any("/careerbot-api/actions/runs/500/jobs" in c[0] for c in calls)
+    assert [c for c in _removed_in(calls, "careerbot-api") if c.endswith("/ci")] == [  # only the offline stale ci
+        "repos/intelicoreai/careerbot-api/actions/runners/24/labels/ci"]
+
+
+def test_runs_moving_between_pages_mark_the_repo_partial(rb, tmp_path):
+    """Codex (review of #451): api has 150 in-progress runs with no ci job.
+    After page 1 is read, one run on page 1 ends and a new run with a queued ci
+    job starts at the front of the list. Page 2 is then the same 50 runs as
+    before, so 150 distinct runs of 150 are read and every count matches, yet
+    the new run is missed. More than one page is never treated as a full read:
+    api is partial and its online runners keep their labels."""
+    world = _lender_world()
+    api = [("in_progress", [OTHER_JOB], 1000 + i) for i in range(150)]
+    runs = {"careerbot-ai": list(AI_RUNS), "careerbot-api": api}
+    def churn(repo, status, page):
+        if (repo, status, page) == ("careerbot-api", "in_progress", 1):
+            runs["careerbot-api"] = [("in_progress", [CI_JOB], 999)] + api[:10] + api[11:]
+    calls = []
+    rb.PASS_CALL_BUDGET = 1000
+    rb.gh = _fake_runs(world, runs, calls, after_list=churn)
+    assert rb.main(apply=True) == 0
+    log = (tmp_path / "balancer.log").read_text()
+    assert "careerbot-api: partial scan (in_progress runs: read 150 of 150 in 2 pages" in log
+    assert not any("/runs/999/jobs" in c[0] for c in calls)              # the new run really was missed
+    assert _removed_in(calls, "careerbot-api") == [
+        "repos/intelicoreai/careerbot-api/actions/runners/24/labels/ci"]
+    assert {"3", "31"} <= _ci_removed(calls)                             # web still lends
+    assert "12" in _ci_added(calls)                                      # ai still gains
+
+
+def test_page_one_of_every_repo_is_read_before_any_later_page(rb, tmp_path):
+    """P3 (review of #451): with only SCAN_MIN calls left, ai's 300 queued runs
+    used to take every run-list call, so web's lists were never read. Page 1
+    of each repo's queued and in-progress lists comes first."""
+    calls = []
+    rb.gh = _fake_runs(_lender_world(), {"careerbot-ai": [("queued", [CI_JOB])] * 300}, calls,
+                       remaining=rb.RATE_FLOOR + rb.SCAN_MIN)
+    rb.main(apply=True)
+    lists = [c[0] for c in calls if "/actions/runs?status=" in c[0]]
+    assert not [u for u in lists if not u.endswith("&page=1")]
+    for r in rb.REPOS:
+        for status in ("queued", "in_progress"):
+            assert f"repos/intelicoreai/{r}/actions/runs?status={status}&per_page=100&page=1" in lists
+    for r in rb.REPOS:                                                   # in progress before queued
+        assert (lists.index(f"repos/intelicoreai/{r}/actions/runs?status=in_progress&per_page=100&page=1")
+                < lists.index(f"repos/intelicoreai/{r}/actions/runs?status=queued&per_page=100&page=1"))
+
+
+def test_a_run_re_run_between_the_two_list_reads_is_still_counted(rb, tmp_path):
+    """Codex (review of #451): a re-run puts a finished run back in the queue
+    under the same id. api's run is in progress at the start, then finishes
+    and is re-run (queued, 4 ci jobs) mid-scan. Read queued first, then in
+    progress, it was in neither list; read in progress first, it is seen, so
+    the run is counted and api keeps its labels."""
+    world = _lender_world()
+    runs = {"careerbot-ai": list(AI_RUNS), "careerbot-api": [("in_progress", [CI_JOB] * 4, 500)]}
+    def re_run(repo, status, page):
+        if (repo, status) == ("careerbot-api", "queued"):
+            runs["careerbot-api"] = [("queued", [CI_JOB] * 4, 500)]
+    calls = []
+    rb.gh = _fake_runs(world, runs, calls, after_list=re_run)
+    assert rb.main(apply=True) == 0
+    log = (tmp_path / "balancer.log").read_text()
+    assert "api:busy0/q4/" in log and "partial" not in log
+    assert [c for c in _removed_in(calls, "careerbot-api") if c.endswith("/ci")] == [
+        "repos/intelicoreai/careerbot-api/actions/runners/24/labels/ci"]
+
+
+def test_later_pages_never_take_calls_from_the_job_reads(rb, tmp_path):
+    """Code review (round of #451): a page past the first is read only while
+    the budget left exceeds the runs already listed, so ai's 300 queued runs
+    leave the calls to the job reads (in-progress runs first) instead of
+    listing runs whose jobs could not be read anyway."""
+    calls = []
+    rb.gh = _fake_runs(_lender_world(), {"careerbot-ai": [("queued", [OTHER_JOB])] * 300}, calls)
+    assert rb.main(apply=True) == 0
+    assert not any("&page=2" in c[0] for c in calls)
+    assert "queued runs: read 100 of 300; the calls left go to job reads" in (tmp_path / "balancer.log").read_text()
+
+
+def test_an_in_progress_list_that_outgrows_a_page_by_the_re_read_marks_the_repo_partial(rb, tmp_path):
+    """Code review (round of #451): api had 5 runs in progress at the first
+    read and 120 by the re-read. The re-read is a full page of a longer list,
+    so api is partial and its online runners keep their labels."""
+    world = _lender_world()
+    runs = {"careerbot-ai": list(AI_RUNS),
+            "careerbot-api": [("in_progress", [OTHER_JOB], 1000 + i) for i in range(5)]}
+    def grows(repo, status, page):
+        if (repo, status) == ("careerbot-api", "queued"):
+            runs["careerbot-api"] = [("in_progress", [OTHER_JOB], 1000 + i) for i in range(120)]
+    calls = []
+    rb.PASS_CALL_BUDGET = 1000
+    rb.gh = _fake_runs(world, runs, calls, after_list=grows)
+    assert rb.main(apply=True) == 0
+    log = (tmp_path / "balancer.log").read_text()
+    assert "careerbot-api: partial scan (in_progress runs: re-read listed 100 of 120)" in log
+    assert [c for c in _removed_in(calls, "careerbot-api") if c.endswith("/ci")] == [
+        "repos/intelicoreai/careerbot-api/actions/runners/24/labels/ci"]
+
+
+def test_a_short_re_read_page_with_a_higher_count_marks_the_repo_partial(rb, tmp_path):
+    """Code review (round of #451): the re-read returns fewer runs than its
+    own total_count. Merged with the first read the ids reach that total, so
+    only judging the re-read on its own shows runs are missing: api is
+    partial and keeps its labels."""
+    world = _lender_world()
+    runs = {"careerbot-ai": list(AI_RUNS),
+            "careerbot-api": [("in_progress", [OTHER_JOB], 1000 + i) for i in range(10)]
+            + [("completed", [OTHER_JOB], 2000 + i) for i in range(5)]}  # never listed; jobs readable
+    fake = _fake_runs(world, runs, [])
+    calls, reads = [], []
+    def gh(args):
+        calls.append(tuple(args))
+        d = fake(args)
+        if "careerbot-api/actions/runs?status=in_progress" in args[0]:
+            reads.append(1)
+            if len(reads) == 2:  # the re-read: 5 other runs, count says 15
+                d = {"total_count": 15, "workflow_runs": [{"id": 2000 + i} for i in range(5)]}
+        return d
+    rb.gh = gh
+    assert rb.main(apply=True) == 0
+    log = (tmp_path / "balancer.log").read_text()
+    assert "careerbot-api: partial scan (in_progress runs: re-read listed 5 of 15)" in log
+    assert [c for c in _removed_in(calls, "careerbot-api") if c.endswith("/ci")] == [
+        "repos/intelicoreai/careerbot-api/actions/runners/24/labels/ci"]
+
