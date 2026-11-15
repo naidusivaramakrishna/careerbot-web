@@ -1,10 +1,8 @@
 "use client";
 
 import React from "react";
-import { toast } from "sonner";
 import { ArrowLeft, ArrowRight, CheckCircle2, ChevronRight, File, FileText, Info, Lightbulb, XCircle } from "lucide-react";
 import { getScoreBand, resultsSummary, resultColor, scoreBandTone } from "./resultsSummary";
-import { openMatchReportPreview } from "./matchReportPrint";
 import styles from "./MatchResultsOverview.module.css";
 
 // The full breakdown (all ~12 categories) lives on the detailed analysis
@@ -50,19 +48,12 @@ export default function MatchResultsOverview({matchResults, resumeName, jobDescr
   const color = scoreColor(summary.score);
   const [wholeScore, fractionalScore] = String(summary.score ?? "--").split(".");
   const band = getScoreBand(summary.score);
-  const previewReport = () => {
-    try {
-      openMatchReportPreview(matchResults, resumeName, jobDescriptionName);
-    } catch {
-      toast.error("Couldn't open the report preview. Allow pop-ups for this site and try again.");
-    }
-  };
   return <main className={styles.page}>
     <div className={styles.container}>
       <button className={styles.back} onClick={onBack}><ArrowLeft size={16}/> Back to Job Match</button>
       <header className={styles.header}>
         <div><h1>Your Match <span>Results</span></h1><p>Here&apos;s how your resume matches the job description.</p></div>
-        <div className={styles.actions}><button onClick={previewReport}><FileText size={17}/> View Report</button><button className={styles.primary} onClick={() => onDetails()}>View Detailed Analysis <ArrowRight size={17}/></button></div>
+        <div className={styles.actions}><button className={styles.primary} onClick={() => onDetails()}>View Detailed Analysis <ArrowRight size={17}/></button></div>
       </header>
       <div className={styles.grid}>
         <section className={styles.score} aria-label="Overall match result">
