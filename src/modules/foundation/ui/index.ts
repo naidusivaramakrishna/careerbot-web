@@ -19,7 +19,6 @@ export { default as Switch } from './Switch';
 export * from './Tabs';
 export { default as Tabs } from './Tabs';
 export { default as ErrorBoundary } from './ErrorBoundary';
-export { default as ErrorPopupModal } from './ErrorPopupModal';
 export * from './SearchableCombobox';
 export * from './tokens';
 export * from './Typography';

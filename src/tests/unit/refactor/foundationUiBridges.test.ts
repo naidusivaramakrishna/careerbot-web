@@ -1,5 +1,5 @@
 /**
- * Stage 3 move P2a-2 (AB#3269): 20 feature-free UI files moved from
+ * Stage 3 move P2a-2 (AB#3269): 19 feature-free UI files moved from
  * src/components/{ui,icons,common}, src/components/*.tsx and
  * src/app/institution/_components/{tokens,Typography} to src/modules/foundation/ui.
  * Each old path is a bridge that re-exports the moved file ('use client' files
@@ -58,7 +58,6 @@ const OLD: Record<string, () => Promise<Mod>> = {
   Switch: () => import("@/components/common/Switch"),
   Tabs: () => import("@/components/common/Tabs"),
   ErrorBoundary: () => import("@/components/ErrorBoundary"),
-  ErrorPopupModal: () => import("@/components/ErrorPopupModal"),
   SearchableCombobox: () => import("@/components/SearchableCombobox"),
   tokens: () => import("@/app/institution/_components/tokens"),
   Typography: () => import("@/app/institution/_components/Typography"),
@@ -95,7 +94,6 @@ const EXPECTED: Record<string, string[]> = {
   Switch: ["default"],
   Tabs: ["default"],
   ErrorBoundary: ["default"],
-  ErrorPopupModal: ["default"],
   SearchableCombobox: ["SearchableCombobox"],
   tokens: ["BRAND", "CARD", "FOCUS_RING", "INK", "LINE", "SURFACE", "TABULAR", "TRANSITION"],
   Typography: ["Body", "Caption", "MicroLabel", "PageHeader", "PageTitle", "SectionTitle"],
@@ -110,7 +108,6 @@ const DEFAULT_ALIAS: Record<string, string> = {
   Switch: "Switch",
   Tabs: "Tabs",
   ErrorBoundary: "ErrorBoundary",
-  ErrorPopupModal: "ErrorPopupModal",
 };
 
 const loadIndex = () => import("@/modules/foundation/ui") as Promise<Mod>;
