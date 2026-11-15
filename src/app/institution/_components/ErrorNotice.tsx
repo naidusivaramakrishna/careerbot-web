@@ -4,7 +4,13 @@ import React from 'react';
 import { Alert, AlertDescription } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
 import { InstitutionApiError } from '@/api/institutionApi';
-import { ERROR_MESSAGES, NO_SEATS_HINT } from '@/lib/institutionMessages';
+import {
+  ERROR_MESSAGES,
+  NO_SEATS_HINT,
+  SESSION_ENDED_ACTION,
+  SIGNED_OUT_ACTION,
+  SIGNED_OUT_MESSAGE,
+} from '@/lib/institutionMessages';
 import type { InstitutionErrorReason } from '@/lib/institutionMessages';
 
 /**
@@ -90,6 +96,21 @@ export function ErrorNotice({
           </span>
         ) : null}
         <NoSeatsHint error={error} />
+        {error.reason === 'INVALID_TOKEN' ? (
+          // The college token was refused and could not be renewed. A reload
+          // starts the college area afresh: the stored session is checked
+          // against this account, renewed or dropped, and the college opened
+          // again -- or, if the sign-in itself has gone, the gate says so.
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="mt-3"
+            onClick={() => window.location.reload()}
+          >
+            {SESSION_ENDED_ACTION}
+          </Button>
+        ) : null}
         {retryable && onRetry ? (
           // type="button": a notice inside a <form> (the assignments roster)
           // must retry, not also submit the form and assign the ticked rows.
@@ -132,4 +153,44 @@ function NoSeatsHint({ error }: { error: InstitutionApiError }) {
       {NO_SEATS_HINT}
     </span>
   );
+}
+
+/** Where "Sign in again" goes: the login modal, then back to this page.
+ *  Same shape as http.ts getUserLoginHref and the college layout's guard. */
+export function signInAgainHref(currentPath: string): string {
+  const params = new URLSearchParams({ showLogin: 'true' });
+  if (currentPath && currentPath !== '/') params.set('next', currentPath);
+  return `/?${params.toString()}`;
+}
+
+/**
+ * The login itself has ended (a 401 from a call on the login cookie that
+ * http.ts could not refresh). Shown by the gate instead of the college-session
+ * copy, with the one action that helps.
+ */
+export function SignedOutNotice({ className }: { className?: string }) {
+  return (
+    <Alert variant="destructive" className={className} role="alert">
+      <AlertDescription>
+        <span className="block text-[13px] font-medium leading-5">{SIGNED_OUT_MESSAGE}</span>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="mt-3"
+          onClick={() => {
+            const { pathname, search, hash } = window.location;
+            window.location.assign(signInAgainHref(`${pathname}${search}${hash}`));
+          }}
+        >
+          {SIGNED_OUT_ACTION}
+        </Button>
+      </AlertDescription>
+    </Alert>
+  );
+}
+
+/** True for a refusal of the LOGIN cookie (memberships, session exchange). */
+export function isSignedOutError(error: InstitutionApiError | null): boolean {
+  return Boolean(error && error.status === 401);
 }

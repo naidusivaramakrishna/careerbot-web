@@ -90,6 +90,19 @@ export const ERROR_MESSAGES: Record<InstitutionErrorReason, string> = {
   UNKNOWN: 'Something went wrong. Try again in a moment.',
 };
 
+/** The way forward from INVALID_TOKEN, as a button (AB#2951): the copy alone
+ *  told people to select their college but offered nothing to select with. */
+export const SESSION_ENDED_ACTION = 'Select my college again';
+
+/**
+ * The LOGIN ended, not just the college session: the memberships read or the
+ * college session exchange -- both on the login cookie -- were refused even
+ * after http.ts tried to refresh it. Selecting the college again cannot fix
+ * that, so this one does say sign in.
+ */
+export const SIGNED_OUT_MESSAGE = 'Your sign-in has expired. Sign in again to continue.';
+export const SIGNED_OUT_ACTION = 'Sign in again';
+
 /**
  * The next step after a NO_SEATS_LEFT refusal. Seats are added and renewed by
  * CareerBOT for now (online purchase comes later), so the placement officer is
