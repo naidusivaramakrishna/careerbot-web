@@ -97,6 +97,11 @@ export function useAttemptRecorder(): AttemptRecorder {
     recorderRef.current = null;
     streamRef.current?.getTracks().forEach(t => { try { t.stop(); } catch { /* ignore */ } });
     streamRef.current = null;
+    // Drop anything captured so far and report the recorder as no longer
+    // running. Without this, a page that stays mounted after cleanup() still
+    // reads isRecording === true and skips start() on the next section.
+    chunksRef.current = [];
+    setStatus('stopped');
   }, []);
 
   // Never leave the camera light on if the user navigates away mid-test.
@@ -171,9 +176,11 @@ export function useAttemptRecorder(): AttemptRecorder {
         // cluster, appending a fragment that can leave the container unreadable.
         recorder.stop();
       } catch {
+        // Read the chunks before cleanup() clears them.
+        const blob = chunksRef.current.length ? new Blob(chunksRef.current, { type: mimeRef.current.split(';')[0] }) : null;
         cleanup();
         setStatus('stopped');
-        resolve(chunksRef.current.length ? new Blob(chunksRef.current, { type: mimeRef.current.split(';')[0] }) : null);
+        resolve(blob);
       }
     });
   }, [cleanup]);

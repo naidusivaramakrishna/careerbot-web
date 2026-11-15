@@ -32,9 +32,24 @@ One pass (a systemd timer runs it every 3 minutes):
     the overshoot is one runner per repo that had none. A pinned
     runner that lost `ci` gets it back only into a free slot. Offline runners
     don't count as occupied, and unpinned offline ones lose a stale `ci`.
-  - Any API error or an incomplete snapshot -> no changes this pass, exit 1.
-    Labels are added before any are removed; a failed add skips all removals.
-    Below RATE_FLOOR API calls left, the pass is skipped.
+  - Queued and in-progress runs are read in pages of RUNS_PER_PAGE, up to
+    MAX_RUNS_SCANNED per status per repo: page 1 of every repo's lists first,
+    in progress, queued, then in progress again (see list_runs). Each
+    run's jobs are read within the pass's API budget (calls left above
+    RATE_FLOOR, at most PASS_CALL_BUDGET), split fairly between the repos,
+    in-progress runs of every repo first. A repo whose runs or jobs were not
+    all read, or one of whose run lists took more than one page, is PARTIAL:
+    its queue counts are lower bounds, so it may gain labels but none of its
+    online runners gives one up this pass (an offline runner's stale label
+    still goes). (Before 2026-11-14 more than 15 queued runs skipped the whole
+    pass, so a long queue was never balanced.)
+  - Any API error, or a runner list that cannot be read in full -> no changes
+    this pass, exit 1. Labels are added before any are removed; a failed add
+    skips all removals. Below RATE_FLOOR + SCAN_MIN API calls left, the pass
+    is skipped.
+  - Runners labelled `nightly` or `host2` (a second host, owner 2026-11-14)
+    are never relabelled and take no slot: the slots follow THIS host's load.
+    A nightly runner holding `ai-review` still counts toward the review cap.
 Default is a dry run that only prints; --apply edits labels.
 Owner request 2026-11-06: "can we swift the runners based on the PR's request".
 Canonical copy: careerbot-web scripts/ci/runner_balancer.py (tests: tests/unit/test_runner_balancer.py).
@@ -56,7 +71,12 @@ PINNED = {"careerbot-ai-wsl", "careerbot-api-wsl", "careerbot-web-wsl"}  # alway
 LABEL = "ci"
 REVIEW_LABEL = "ai-review"
 REVIEW_SLOTS = 3  # owner 11-07 rule 4: at most 3 AI-review jobs at once, shared by demand
-MAX_RUNS_SCANNED = 15                               # API budget per repo per pass
+RUNS_PER_PAGE = 100                                 # runs per list call (the API maximum)
+MAX_RUNS_SCANNED = 300                              # runs read per status per repo; more -> partial
+PASS_CALL_BUDGET = 100                              # scan API calls one pass may spend; then partial
+SCAN_MIN = 4 * len(REPOS)                           # per repo: runner list + page 1 of in progress, queued, in progress again
+STATUSES = ("in_progress", "queued")                # run lists, in read order: see list_runs
+HANDS_OFF = {"nightly", "host2"}                    # never relabelled, never counted in the slots
 LOG = os.environ.get("BALANCER_LOG") or os.path.expanduser("~/careerbot-runbook/runner-balancer.log")
 RATE_FLOOR = 1500                                   # skip the pass below this many API calls left
 
@@ -82,29 +102,156 @@ def lower(labels):
     return {l["name"].casefold() if isinstance(l, dict) else l.casefold() for l in labels}
 
 
-def snapshot(repo):
-    """Runners and the number of queued jobs that need `ci`. Raises if incomplete."""
+def spend(budget):
+    """Take one API call from the pass budget; False once it is spent."""
+    if budget["left"] <= 0:
+        return False
+    budget["left"] -= 1
+    return True
+
+
+def runner_list(repo):
+    """The repo's runners. Raises if the list is truncated."""
     rr = gh([f"repos/{ORG}/{repo}/actions/runners?per_page=100"])
     if rr.get("total_count", 0) > len(rr.get("runners", [])):
         raise RuntimeError(f"{repo}: runner list truncated")
+    return rr
+
+
+def list_runs(budget):
+    """{repo: (in-progress run ids, queued run ids, reasons the lists are incomplete)}.
+
+    Page 1 of each repo's lists is read in progress, queued, then in progress
+    again, for every repo before any later page (SCAN_MIN covers these reads).
+    A run is in progress at the end of the reads (so in the re-read), or was
+    queued at the queued read, or it (re-)entered the queue after the queued
+    read. Only that last kind is missed, and it is no different from a run
+    queued just after the scan, which no snapshot can see; the next pass
+    counts it. Two earlier orders missed runs the counts could not show
+    (review of #451): in progress then queued missed a run that started in
+    between (P2); queued then in progress missed a run re-run in between, as a
+    re-run puts a finished run back in the queue under the same id (Codex).
+    The re-read happens when both lists fit on page 1; a list that takes more
+    than one page makes the repo PARTIAL even when the counts add up: pages
+    are offsets into a list that changes while it is read, so a run can slide
+    from an unread page into one already read while another run takes its
+    place, and no count shows it (Codex, review of #451). Pages past the first
+    are read only while the calls left exceed the runs already listed, so they
+    never take a call from the per-run job reads (in-progress runs first).
+    With the default PASS_CALL_BUDGET a full page 1 already lists more runs
+    than the job reads can cover, so later pages are read only when that
+    budget is raised. The re-read is merged with the first in-progress read,
+    not swapped for it: a run in progress at the first read and re-run after
+    the queued read is then still read (its latest attempt's jobs).
+    """
+    # end: None while unread, "complete", or why the list is incomplete
+    lists = {(r, s): {"ids": set(), "total": 0, "pages": 0, "end": None}
+             for r in REPOS for s in STATUSES}
+
+    def read(r, status, page):
+        """One page of a list; returns the response and its runs."""
+        l = lists[(r, status)]
+        d = gh([f"repos/{ORG}/{r}/actions/runs?status={status}&per_page={RUNS_PER_PAGE}&page={page}"])
+        runs = d.get("workflow_runs", [])
+        l["total"] = max(l["total"], d.get("total_count", 0))
+        l["ids"] |= {x["id"] for x in runs}
+        l["pages"] = max(l["pages"], page)
+        if len(runs) < RUNS_PER_PAGE or 0 < l["total"] <= len(l["ids"]):
+            l["end"] = "complete"
+        return d, runs
+
+    def listed():
+        """Distinct runs listed so far: each may need a job read."""
+        return sum(len(lists[(r, "in_progress")]["ids"] | lists[(r, "queued")]["ids"]) for r in REPOS)
+
+    for r in REPOS:
+        for status in STATUSES:
+            if spend(budget):
+                read(r, status, 1)
+            else:
+                lists[(r, status)]["end"] = f"API budget spent before {status} runs page 1"
+        ip = lists[(r, "in_progress")]
+        if all(lists[(r, s)]["end"] == "complete" for s in STATUSES):
+            if not spend(budget):
+                ip["end"] = "API budget spent before the in_progress runs re-read"
+            else:
+                d, runs = read(r, "in_progress", 1)
+                # Judged on its own: merged with the first read, the ids
+                # could reach a total this page alone falls short of.
+                total = d.get("total_count", 0)
+                if total > len(runs) or (len(runs) >= RUNS_PER_PAGE and total != len(runs)):
+                    ip["end"] = f"in_progress runs: re-read listed {len(runs)} of {total or 'more'}"
+    for page in range(2, MAX_RUNS_SCANNED // RUNS_PER_PAGE + 1):
+        for r in REPOS:
+            for status in STATUSES:
+                l = lists[(r, status)]
+                if l["end"] is not None:
+                    continue
+                if budget["left"] <= listed():
+                    l["end"] = (f"{status} runs: read {len(l['ids'])} of {l['total'] or 'more'}; "
+                                "the calls left go to job reads")
+                elif not spend(budget):
+                    l["end"] = f"API budget spent before {status} runs page {page}"
+                else:
+                    read(r, status, page)
+    partial = {r: [] for r in REPOS}
+    for (r, status), l in lists.items():
+        if l["end"] not in (None, "complete"):
+            partial[r].append(l["end"])
+        elif l["end"] is None or l["pages"] > 1 or l["total"] > len(l["ids"]):
+            # Past the cap (the last page read was full), more than one page
+            # (a page boundary is not a snapshot), or fewer runs than counted.
+            partial[r].append(f"{status} runs: read {len(l['ids'])} of {l['total'] or 'more'}"
+                              + (f" in {l['pages']} pages (runs may move between pages)"
+                                 if l["pages"] > 1 else ""))
+    return {r: (lists[(r, "in_progress")]["ids"],
+                lists[(r, "queued")]["ids"] - lists[(r, "in_progress")]["ids"],
+                partial[r]) for r in REPOS}
+
+
+def fair_shares(needs, total):
+    """Split `total` job calls across repos max-min fairly: a repo needing less
+    than an equal share gets all it needs, the rest is split among the others."""
+    share, left = {}, total
+    pending = sorted(needs, key=lambda r: needs[r])
+    while pending:
+        each, extra = divmod(left, len(pending))
+        if needs[pending[0]] <= each:
+            r = pending.pop(0)
+            share[r] = needs[r]; left -= needs[r]
+            continue
+        for i, r in enumerate(pending):
+            share[r] = each + (1 if i < extra else 0)
+        break
+    return share
+
+
+def snapshot(repo, rr, runs, calls):
+    """Runners and the number of queued jobs per pool, reading the jobs of
+    `runs` (from list_runs) with at most `calls` API calls. queued["partial"]
+    is True when not every run or job was read: the counts are lower bounds."""
     runners = [{"id": r["id"], "name": r["name"], "online": r["status"] == "online",
                 "busy": bool(r["busy"]), "labels": lower(r["labels"])} for r in rr["runners"]
-               if "nightly" not in lower(r["labels"])]
+               if not HANDS_OFF & lower(r["labels"])]
     # Nightly runners are never relabelled, but one that carries ai-review could
-    # still take a review, so it counts toward the review cap.
+    # still take a review on this host, so it counts toward the review cap.
+    # host2 runners are on another machine and never count.
     nightly_reviewers = sum(1 for r in rr["runners"]
-                            if {"nightly", REVIEW_LABEL} <= lower(r["labels"]))
-    run_ids = set()
-    for status in ("queued", "in_progress"):
-        d = gh([f"repos/{ORG}/{repo}/actions/runs?status={status}&per_page={MAX_RUNS_SCANNED}"])
-        if d.get("total_count", 0) > MAX_RUNS_SCANNED:
-            raise RuntimeError(f"{repo}: {d['total_count']} {status} runs > scan budget {MAX_RUNS_SCANNED}")
-        run_ids |= {r["id"] for r in d.get("workflow_runs", [])}
+                            if {"nightly", REVIEW_LABEL} <= lower(r["labels"])
+                            and "host2" not in lower(r["labels"]))
+    in_progress, queued_runs, partial = runs
+    partial = list(partial)
+    # In-progress runs first: they tell which job each busy runner runs (an
+    # unseen one counts as a review), and they can hold queued jobs too.
+    order = sorted(in_progress) + sorted(queued_runs)
     queued, seen, running = {LABEL: 0, REVIEW_LABEL: 0}, set(), {}
-    for rid in sorted(run_ids):
+    for n, rid in enumerate(order):
+        if n >= calls:
+            partial.append(f"API budget spent: jobs of {len(order) - n} runs not read")
+            break
         jd = gh([f"repos/{ORG}/{repo}/actions/runs/{rid}/jobs?filter=latest&per_page=100"])
         if jd.get("total_count", 0) > len(jd.get("jobs", [])):
-            raise RuntimeError(f"{repo}: run {rid} jobs truncated")
+            partial.append(f"run {rid}: jobs truncated")
         for j in jd.get("jobs", []):
             if j["id"] in seen:
                 continue
@@ -121,6 +268,10 @@ def snapshot(repo):
         # outside the scan, or a job handed out after the scan): treat as a review.
         x["job"] = running.get(x["name"]) if x["busy"] else None
     queued["nightly_reviewers"] = nightly_reviewers
+    queued["partial"] = bool(partial)
+    if partial:
+        log(f"{repo}: partial scan ({'; '.join(partial)}): queue counts are lower bounds; "
+            "this repo gives up no label this pass")
     return runners, queued
 
 
@@ -172,10 +323,23 @@ def main(apply):
         return 1
     try:
         left = gh(["rate_limit"])["resources"]["core"]["remaining"]
-        if left < RATE_FLOOR:
-            log(f"SKIP pass: API remaining {left} < {RATE_FLOOR}")
+        # Every scan call counts against the floor. The runner lists come
+        # first (a pass cannot plan without them), then the run lists (the
+        # page-1 reads of every repo are within SCAN_MIN), then the per-run job
+        # calls, split fairly so one long queue cannot leave the other repos
+        # unread.
+        if left < RATE_FLOOR + SCAN_MIN:
+            log(f"SKIP pass: API remaining {left} < {RATE_FLOOR} + {SCAN_MIN}")
             return 0
-        snaps = {r: snapshot(r) for r in REPOS}
+        budget = {"left": min(left - RATE_FLOOR, PASS_CALL_BUDGET) - len(REPOS)}
+        lists = {r: runner_list(r) for r in REPOS}
+        runs = list_runs(budget)
+        # In-progress runs (they name each busy runner's job) are shared out
+        # first across all repos, then the queued runs from what is left.
+        first = fair_shares({r: len(runs[r][0]) for r in REPOS}, max(budget["left"], 0))
+        then = fair_shares({r: len(runs[r][1]) for r in REPOS}, max(budget["left"], 0) - sum(first.values()))
+        shares = {r: first[r] + then[r] for r in REPOS}
+        snaps = {r: snapshot(r, lists[r], runs[r], shares[r]) for r in REPOS}
     except Exception as e:
         log(f"SKIP pass (no changes): {e}")
         return 1
@@ -237,6 +401,10 @@ def plan(snaps, label, slots, slots_why, apply):
         demand[r] = {"want": min(len(runners), max(floor, busy + served(runners, queued))),
                      "busy": busy, "queued": queued[label]}
     alloc = allocate(demand, slots, floor)
+    # A partially scanned repo may have more queued than we counted: it gains
+    # labels on the lower bound but no online runner of it gives one up (no
+    # demotion, no trim); only a stale label on an offline runner still goes.
+    partial = {r for r, (_, q) in snaps.items() if q.get("partial")}
     # `unmet`: a queue its repo's idle holders cannot cover. For ci it counts
     # only where the repo can take one more label: alloc above the runners it
     # already has labelled, and an online runner without the label to take it.
@@ -252,7 +420,7 @@ def plan(snaps, label, slots, slots_why, apply):
         for r, (rs, q) in snaps.items())
     tag = "pass" if label == LABEL else "review"
     log(f"{tag} " + " ".join(
-        f"{r.split('-')[1]}:busy{demand[r]['busy']}/q{demand[r]['queued']}/{label}{sum(1 for x in snaps[r][0] if label in x['labels'])}->{alloc[r]}"
+        f"{r.split('-')[1]}:busy{demand[r]['busy']}/q{demand[r]['queued']}{'+' if r in partial else ''}/{label}{sum(1 for x in snaps[r][0] if label in x['labels'])}->{alloc[r]}"
         for r in REPOS) + f" slots={slots} ({slots_why}) apply={apply}")
     # Real occupancy, so a slot moves to another repo only after the donor's job
     # has finished: EVERY busy runner (a de-labelled one keeps running its job,
@@ -280,7 +448,7 @@ def plan(snaps, label, slots, slots_why, apply):
         for r in REPOS:
             runners, queued = snaps[r]
             for x in runners:
-                if label not in x["labels"]:
+                if label not in x["labels"] or r in partial:
                     continue
                 if label == LABEL:
                     # ci: only an idle, online holder in a repo with nothing queued.
@@ -345,10 +513,11 @@ def plan(snaps, label, slots, slots_why, apply):
         # An offline unpinned runner can't take jobs: drop its stale label so it
         # neither looks like capacity nor grabs work the moment it reconnects.
         for x in runners:
+            # Allowed in a partial repo too: an offline runner serves no queue.
             if (not x["online"] and not x["busy"] and label in x["labels"] and x["name"] not in PINNED
                     and x not in demoted):  # a reclaimed runner is already being removed
                 removes.append((r, x, label))
-        if len(with_l) > alloc[r]:
+        if len(with_l) > alloc[r] and r not in partial:
             # Drop from unpinned runners, idle ones first. Removing the label from a
             # BUSY runner is safe: GitHub matches labels only when it assigns a job,
             # so the running job continues; the runner just takes no new job of it.
