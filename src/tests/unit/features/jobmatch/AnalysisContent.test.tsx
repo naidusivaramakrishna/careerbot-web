@@ -1,12 +1,16 @@
 import React from "react";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import AnalysisContent from "@/app/(jobs)/jobmatch/_components/analysis/AnalysisContent";
+import { downloadResumePdf } from "@/api/parserApi";
+import { getDefaultTemplate, getTemplateById } from "@/api/resumeApi";
+import { toast } from "sonner";
 
 vi.mock("@/api/parserApi", () => ({ matcherEnhanceApply: vi.fn(), matcherEnhanceRemove: vi.fn(), matcherUpdateSections: vi.fn(), downloadResumePdf: vi.fn() }));
 vi.mock("@/app/(jobs)/jobmatch/_components/resume/ResumePreview", () => ({ default: () => <div>Resume document</div> }));
 vi.mock("@/app/(jobs)/jobmatch/_components/resume/JobMatchSectionEditor", () => ({ default: () => null }));
-vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() } }));
+vi.mock("@/api/resumeApi", () => ({ getDefaultTemplate: vi.fn(), getTemplateById: vi.fn() }));
 afterEach(() => { cleanup(); localStorage.clear(); sessionStorage.clear(); });
 const props = {
   jdText: "A role requiring React and SQL.",
@@ -49,6 +53,138 @@ describe("detailed report views", () => {
     fireEvent.click(screen.getByRole("button", {name: "Close Comparison"}));
     expect(screen.queryByRole("region", {name: "Job description comparison"})).toBeNull();
     expect(screen.getByRole("heading", {name: "Matched Keywords"})).toBeTruthy();
+  });
+  it("keeps Edit, Compare and Copy as icon buttons in the one toolbar row above the resume", () => {
+    render(<AnalysisContent {...props}/>);
+    const toolbarButton = (name: string) => screen.getByRole("button", {name});
+
+    // Resume tab: Edit toggles, Compare is there, Copy is not (it belongs to the job description tab).
+    expect(toolbarButton("Edit Resume").getAttribute("aria-pressed")).toBe("false");
+    expect(screen.queryByRole("button", {name: "Copy job description"})).toBeNull();
+    fireEvent.click(toolbarButton("Edit Resume"));
+    expect(toolbarButton("Close Editor").getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(toolbarButton("Close Editor"));
+
+    // Job description tab: Copy appears, Edit does not.
+    fireEvent.click(screen.getByRole("button", {name: "Job Description"}));
+    expect(toolbarButton("Copy job description")).toBeTruthy();
+    expect(screen.queryByRole("button", {name: "Edit Resume"})).toBeNull();
+    expect(toolbarButton("Compare Side by Side").getAttribute("aria-pressed")).toBe("false");
+  });
+  it("Customize tab: a colour and font size change the preview, and the download carries them", async () => {
+    vi.mocked(downloadResumePdf).mockReset().mockResolvedValue(undefined);
+    vi.mocked(getDefaultTemplate).mockResolvedValue({ name: "Clean Simple", template_id: "clean_simple", typography: { font_family: "Arial", heading_size: 14, section_heading_size: 11, body_size: 10, line_height: 1.2 }, styling: {} });
+    const { container } = render(<AnalysisContent {...props}/>);
+
+    expect(container.querySelector("[data-jm-accent]")).toBeNull();
+    fireEvent.click(screen.getByRole("button", {name: "Customize"}));
+    fireEvent.click(screen.getByRole("radio", {name: "Green"}));
+    expect(container.querySelector("[data-jm-accent]")?.getAttribute("data-jm-accent")).toBe("#1f9d55");
+    fireEvent.change(screen.getByLabelText("Font Size"), {target: {value: "11"}});
+
+    fireEvent.click(screen.getByRole("button", {name: "Download updated resume"}));
+    fireEvent.click(screen.getByRole("menuitem", {name: /Download PDF/}));
+    // The Job Match download route (the one that serves these resumes) gets the template with the settings in it
+    await waitFor(() => expect(downloadResumePdf).toHaveBeenCalledTimes(1));
+    const [, , , options] = vi.mocked(downloadResumePdf).mock.calls[0];
+    expect(options).toMatchObject({ format: "pdf" });
+    const template = (options as { templateObject: Record<string, Record<string, unknown>> }).templateObject;
+    expect(template.styling).toMatchObject({ section_heading_color: "#1f9d55", name_color: "#1f9d55" });
+    expect(template.typography).toMatchObject({ body_size: 11, font_family: "Arial" });
+    expect(getDefaultTemplate).toHaveBeenCalledTimes(1); // this resume has no saved template of its own
+
+    // Reset puts the page back to the plain download
+    fireEvent.click(screen.getByRole("button", {name: "Reset"}));
+    expect(container.querySelector("[data-jm-accent]")).toBeNull();
+  });
+  it("Customize tab: uses the resume's saved template as the base when it has one", async () => {
+    vi.mocked(downloadResumePdf).mockReset().mockResolvedValue(undefined);
+    vi.mocked(getTemplateById).mockResolvedValue({ name: "IP Attorney", template_id: "ip_attorney", typography: { font_family: "Georgia", heading_size: 14, section_heading_size: 11, body_size: 10, line_height: 1.2 } });
+    render(<AnalysisContent {...props} parsedResumeData={{ ...props.parsedResumeData, selected_template_id: "ip_attorney" }}/>);
+    fireEvent.click(screen.getByRole("button", {name: "Customize"}));
+    fireEvent.click(screen.getByRole("radio", {name: "Red"}));
+    fireEvent.click(screen.getByRole("button", {name: "Download updated resume"}));
+    fireEvent.click(screen.getByRole("menuitem", {name: /Download DOCX/}));
+    await waitFor(() => expect(downloadResumePdf).toHaveBeenCalledTimes(1));
+    expect(getTemplateById).toHaveBeenCalledWith("ip_attorney");
+    const options = vi.mocked(downloadResumePdf).mock.calls[0][3] as { format: string; templateObject: Record<string, unknown> };
+    expect(options.format).toBe("docx");
+    expect(options.templateObject.template_id).toBe("ip_attorney");
+  });
+  const openCustomizedPdfDownload = () => {
+    fireEvent.click(screen.getByRole("button", {name: "Customize"}));
+    fireEvent.click(screen.getByRole("radio", {name: "Red"}));
+    fireEvent.click(screen.getByRole("button", {name: "Download updated resume"}));
+    fireEvent.click(screen.getByRole("menuitem", {name: /Download PDF/}));
+  };
+  it("Customize tab: if the styled template cannot be built, the default-style file is still downloaded and the reason is shown", async () => {
+    vi.mocked(downloadResumePdf).mockReset().mockResolvedValue(undefined);
+    vi.mocked(toast.warning).mockClear();
+    vi.mocked(toast.error).mockClear();
+    vi.mocked(getDefaultTemplate).mockRejectedValueOnce(new Error("Template not found"));
+    render(<AnalysisContent {...props}/>);
+    openCustomizedPdfDownload();
+    await waitFor(() => expect(toast.warning).toHaveBeenCalledTimes(1));
+    // only the plain download ran: no template in it
+    expect(downloadResumePdf).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(downloadResumePdf).mock.calls[0][3]).toEqual({ format: "pdf" });
+    expect(vi.mocked(toast.warning).mock.calls[0][0]).toContain("Template not found");
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+  it("Customize tab: a failure of the styled download itself is a download error, with no style warning and no plain retry", async () => {
+    // ai-review e37fa303 P2 (AnalysisContent.tsx:1098): the reviewer's own example, "Resume not found" on the styled
+    // POST. A plain retry would succeed here, so a retry would hide the real error behind a style warning.
+    vi.mocked(downloadResumePdf).mockReset()
+      .mockRejectedValueOnce(new Error("Resume not found"))
+      .mockResolvedValue(undefined);
+    vi.mocked(toast.warning).mockClear();
+    vi.mocked(toast.error).mockClear();
+    vi.mocked(getDefaultTemplate).mockResolvedValue({ name: "Clean Simple", template_id: "clean_simple" });
+    render(<AnalysisContent {...props}/>);
+    openCustomizedPdfDownload();
+    await waitFor(() => expect(toast.error).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(toast.error).mock.calls[0][0]).toContain("Couldn't download your resume: Resume not found");
+    expect(downloadResumePdf).toHaveBeenCalledTimes(1);
+    expect((vi.mocked(downloadResumePdf).mock.calls[0][3] as { templateObject?: unknown }).templateObject).toBeTruthy();
+    expect(toast.warning).not.toHaveBeenCalled();
+  });
+  it("Customize tab: template build AND plain download fail: only the download error is shown", async () => {
+    vi.mocked(downloadResumePdf).mockReset().mockRejectedValueOnce(new Error("Resume not found")).mockResolvedValue(undefined);
+    vi.mocked(toast.warning).mockClear();
+    vi.mocked(toast.error).mockClear();
+    vi.mocked(getDefaultTemplate).mockRejectedValueOnce(new Error("Template not found"));
+    render(<AnalysisContent {...props}/>);
+    openCustomizedPdfDownload();
+    await waitFor(() => expect(toast.error).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(toast.error).mock.calls[0][0]).toContain("Couldn't download your resume: Resume not found");
+    expect(vi.mocked(downloadResumePdf).mock.calls[0][3]).toEqual({ format: "pdf" });
+    expect(toast.warning).not.toHaveBeenCalled();
+  });
+  it("downloads the updated resume as PDF or DOCX", async () => {
+    // mockReset, not mockClear: a rejecting implementation from an earlier test must not leak into this success path
+    vi.mocked(downloadResumePdf).mockReset().mockResolvedValue(undefined);
+    vi.mocked(toast.success).mockClear();
+    vi.mocked(toast.error).mockClear();
+    render(<AnalysisContent {...props}/>);
+
+    // The only download control is the "Download Updated Resume" card (none above the preview);
+    // the format is chosen in its menu, which is closed until opened.
+    expect(screen.queryByRole("button", {name: "Download resume"})).toBeNull();
+    expect(screen.queryByRole("menuitem", {name: /Download DOCX/})).toBeNull();
+    fireEvent.click(screen.getByRole("button", {name: "Download updated resume"}));
+    fireEvent.click(screen.getByRole("menuitem", {name: /Download DOCX/}));
+    await waitFor(() => expect(downloadResumePdf).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(downloadResumePdf).mock.calls[0][3]).toEqual({ format: "docx" });
+    expect(screen.queryByRole("menuitem", {name: /Download DOCX/})).toBeNull();
+
+    await waitFor(() => expect((screen.getByRole("button", {name: "Download updated resume"}) as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(screen.getByRole("button", {name: "Download updated resume"}));
+    fireEvent.click(screen.getByRole("menuitem", {name: /Download PDF/}));
+    await waitFor(() => expect(downloadResumePdf).toHaveBeenCalledTimes(2));
+    expect(vi.mocked(downloadResumePdf).mock.calls[1][3]).toEqual({ format: "pdf" });
+    await waitFor(() => expect(toast.success).toHaveBeenCalledTimes(2));
+    expect(vi.mocked(toast.success).mock.calls.map(([message]) => message)).toEqual(["Resume downloaded as DOCX", "Resume downloaded"]);
+    expect(toast.error).not.toHaveBeenCalled();
   });
 });
 

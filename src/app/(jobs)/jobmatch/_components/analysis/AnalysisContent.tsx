@@ -9,8 +9,15 @@ import {
   Pencil, User, Briefcase, GraduationCap,
   Star, Award, ArrowLeft, ChevronRight, BookOpen, Trophy,
   Heart, Building2, Plus, Globe, AlignLeft, Users, X,
-  Copy, Info, Download, Loader2, CheckCircle2, Sparkles, Minus, Maximize,
+  Copy, Info, Download, Loader2, CheckCircle2, Sparkles, Minus, SquareSplitHorizontal,
 } from "lucide-react";
+import DownloadMenu from "./DownloadMenu";
+import CustomizePanel from "./CustomizePanel";
+import { applyResumeLayout } from "./applyResumeLayout";
+import {
+  DEFAULT_CUSTOMIZATION, applyCustomizationToTemplate, fontStackFor, isDefaultCustomization, type ResumeCustomization,
+} from "./customization";
+import { getDefaultTemplate, getTemplateById } from "@/api/resumeApi";
 import JobMatchSectionEditor from "../resume/JobMatchSectionEditor";
 import JDHighlighter from "../highlighter/JDHighlighter";
 import { matcherEnhanceApply, matcherEnhanceRemove, matcherUpdateSections, downloadResumePdf } from "@/api/parserApi";
@@ -476,7 +483,22 @@ export default function AnalysisContent({
   // (which had its own internal All/High/Medium/Low sub-tabs — a confusing
   // tab-bar-inside-a-tab-bar) and the "Match Details"/"Keywords" placeholders,
   // which never had real content behind them.
-  const [rightTab, setRightTab] = React.useState<"sections" | "keywords" | "all" | "high" | "medium" | "low">("sections");
+  const [rightTab, setRightTab] = React.useState<"sections" | "keywords" | "customize" | "all" | "high" | "medium" | "low">("sections");
+  // Style & Layout for the resume: applied to the preview as it changes and sent with the download. Kept for
+  // this visit to the page only.
+  const [customization, setCustomization] = React.useState<ResumeCustomization>(DEFAULT_CUSTOMIZATION);
+  const resumeLayoutRef = React.useRef<HTMLDivElement>(null);
+  const layoutWasApplied = React.useRef(false);
+  // The preview is re-rendered by React as fixes are applied; re-apply the size / spacing / alignment each time,
+  // and skip the work while nothing has been customized.
+  React.useEffect(() => {
+    const root = resumeLayoutRef.current;
+    if (!root) return;
+    const isDefault = isDefaultCustomization(customization);
+    if (isDefault && !layoutWasApplied.current) return;
+    applyResumeLayout(root, customization);
+    layoutWasApplied.current = !isDefault;
+  });
 
 
   // Every matcherEnhanceApply call (skills, bullet/text fixes, contact fields)
@@ -1073,12 +1095,41 @@ export default function AnalysisContent({
   const potentialScore = Math.min(100, Math.max(score, initialScore + Math.abs(Number(matchResult?.Match_Penalties?.total_penalty) || 0)));
   const potentialGain = Math.max(0, Math.round(potentialScore) - Math.round(score));
   const downloadDisabled = !resumeId || isSavingSection || isDownloading;
-  const handleDownload = async () => {
+  const handleDownload = async (format: "pdf" | "docx" = "pdf") => {
     if (downloadDisabled) return;
     setIsDownloading(true);
     try {
-      await runSerially(() => downloadResumePdf(resumeId, undefined, matchId));
-      toast.success("Resume downloaded");
+      if (isDefaultCustomization(customization)) {
+        await runSerially(() => downloadResumePdf(resumeId, undefined, matchId, { format }));
+      } else {
+        // Customized: the resume's own template (the one the plain download uses) with the settings written into
+        // it, sent to the same download route. (The Resume Builder's download route only finds builder resumes;
+        // the ones that reach Job Match are parser resumes, so it answers "not found" for them.) If the styled
+        // template cannot be built, the user still gets the default-style file, and is told why it is not styled.
+        // Only the template build is caught here: a failure of the download itself (resume not found, network,
+        // server) is not a style problem, so it goes to the outer catch as a download error, with no plain retry.
+        let templateObject: Record<string, unknown> | null = null;
+        let styleErr: unknown = null;
+        try {
+          const savedTemplateId = parsedResumeData?.selected_template_id;
+          const baseTemplate = savedTemplateId ? await getTemplateById(String(savedTemplateId)) : await getDefaultTemplate();
+          templateObject = applyCustomizationToTemplate(baseTemplate as unknown as Record<string, unknown>, customization);
+        } catch (err) {
+          styleErr = err;
+          console.error("[download] could not build the styled template:", err);
+        }
+        if (templateObject) {
+          const styled = templateObject;
+          await runSerially(() => downloadResumePdf(resumeId, undefined, matchId, { format, templateObject: styled }));
+        } else {
+          // The style warning appears once the default-style file is saved; if that download fails too, only the
+          // outer download error is shown.
+          await runSerially(() => downloadResumePdf(resumeId, undefined, matchId, { format }));
+          const detail = styleErr instanceof Error && styleErr.message ? ` (${styleErr.message})` : "";
+          toast.warning(`Couldn't apply your style to the download${detail}, so it was downloaded with the default style.`);
+        }
+      }
+      toast.success(format === "docx" ? "Resume downloaded as DOCX" : "Resume downloaded");
     } catch (err) {
       // downloadResumePdf now decodes the backend's actual error detail (see
       // its own comment) instead of leaving every failure as an opaque axios
@@ -1460,46 +1511,62 @@ export default function AnalysisContent({
             <div className={styles.viewerToolbar}>
               <span>{compareDocuments ? "Resume preview" : previewTab === "resume" ? "Resume preview" : "Job description"}</span>
               <div><button type="button" aria-label="Zoom out" disabled={zoomPct <= 60} onClick={() => setZoomPct(v => Math.max(60, v - 10))}><Minus/></button><output aria-label="Preview zoom">{zoomPct}%</output><button type="button" aria-label="Zoom in" disabled={zoomPct >= 150} onClick={() => setZoomPct(v => Math.min(150, v + 10))}><Plus/></button></div>
-              <div><button type="button" aria-label="Download resume" onClick={handleDownload} disabled={downloadDisabled}><Download/></button><button type="button" aria-label="Fullscreen preview" onClick={() => { if (document.fullscreenElement) void document.exitFullscreen(); else void documentViewerRef.current?.requestFullscreen().catch(() => toast.error("Fullscreen is not available in this browser.")); }}><Maximize/></button></div>
+              {/* Edit / Compare / Copy live in the same row as the tabs and zoom. Edit applies to the
+                  resume (also in comparison, which shows it); Copy applies to the job description tab. */}
+              <div>
+                {(previewTab !== "jd" || compareDocuments) && (
+                  <button
+                    type="button"
+                    onClick={() => setIsEditMode((v) => !v)}
+                    aria-pressed={isEditMode}
+                    aria-label={isEditMode ? "Close Editor" : "Edit Resume"}
+                    title={isEditMode ? "Close Editor" : "Edit Resume"}
+                    data-action="edit-resume"
+                  >
+                    <Pencil/>
+                  </button>
+                )}
+                {previewTab === "jd" && !compareDocuments && (
+                  <button
+                    type="button"
+                    onClick={() => { navigator.clipboard.writeText(jdText).catch(() => {}); }}
+                    aria-label="Copy job description"
+                    title="Copy job description"
+                  >
+                    <Copy/>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  aria-pressed={compareDocuments}
+                  aria-label={compareDocuments ? "Close Comparison" : "Compare Side by Side"}
+                  title={compareDocuments ? "Close Comparison" : "Compare Side by Side"}
+                  onClick={() => setCompareDocuments(v => !v)}
+                >
+                  <SquareSplitHorizontal/>
+                </button>
+              </div>
             </div>
-
-            {/* File-card sub-toolbar — resume tab only; the JD tab keeps its
-                own "Copy" header below instead, since there's no file behind
-                it to describe. */}
-            {(previewTab !== "jd" || compareDocuments) && (
-              <div className={styles.documentFile} style={{ justifyContent: "flex-start" }}>
-                <button
-                  type="button"
-                  onClick={() => setIsEditMode((v) => !v)}
-                  aria-pressed={isEditMode}
-                  data-action="edit-resume"
-                  className={`flex shrink-0 min-h-9 items-center gap-1.5 px-3.5 py-2 text-[14px] font-bold rounded-lg border transition-all ${isEditMode ? "bg-[#2557A7] text-white border-[#2557A7] hover:bg-[#2557A7] text-label" : "text-[#2557A7] border-[#D0D5DD] hover:bg-blue-50 text-label"}`}
-                >
-                  <Pencil className="w-4 h-4" />
-                  {isEditMode ? "Close Editor" : "Edit Resume"}
-                </button>
-                <button type="button" className={styles.compareButton} aria-pressed={compareDocuments} onClick={() => setCompareDocuments(v => !v)}>{compareDocuments ? "Close Comparison" : "Compare Side by Side"}</button>
-              </div>
-            )}
-            {previewTab === "jd" && !compareDocuments && (
-              <div className={`${styles.documentFile} flex items-center justify-between gap-3 px-5 py-4 border-b border-[#F2F4F7] bg-white`}>
-                <button
-                  type="button"
-                  onClick={() => { navigator.clipboard.writeText(jdText).catch(() => {}); }}
-                  className="flex min-h-9 items-center gap-1.5 rounded-lg border border-[#D0D5DD] bg-white px-3 py-1.5 text-label text-[#2557A7] shadow-sm transition-all hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2557A7] focus-visible:ring-offset-2"
-                >
-                  <Copy className="w-3 h-3" /> Copy
-                </button>
-                <button type="button" className={styles.compareButton} aria-pressed={compareDocuments} onClick={() => setCompareDocuments(v => !v)}>{compareDocuments ? "Close Comparison" : "Compare Side by Side"}</button>
-              </div>
-            )}
 
             {/* This view always has parsedData synchronously from props —
                 there's no PDF/DOCX blob or async load here — so those
                 ResumePreview props are fixed no-ops rather than real state. */}
             {(previewTab === "resume" || compareDocuments) && (
               <div className={styles.resumePreview} data-resume-scroll-container>
-                <div className="mx-auto max-w-[960px]" style={{ zoom: zoomPct / 100 }}>
+                <div
+                  ref={resumeLayoutRef}
+                  className="mx-auto max-w-[960px]"
+                  data-jm-accent={customization.accentColor || undefined}
+                  data-jm-line={customization.lineSpacing || undefined}
+                  data-jm-font={fontStackFor(customization.fontFamily) ? customization.fontFamily : undefined}
+                  data-jm-margin={customization.pageMargin !== DEFAULT_CUSTOMIZATION.pageMargin ? customization.pageMargin : undefined}
+                  style={{
+                    zoom: zoomPct / 100,
+                    ["--jm-accent" as string]: customization.accentColor || undefined,
+                    ["--jm-line" as string]: customization.lineSpacing || undefined,
+                    ["--jm-font" as string]: fontStackFor(customization.fontFamily),
+                  }}
+                >
                   <ResumePreview
                     pdfBlobUrl={null}
                     pdfError={null}
@@ -1581,18 +1648,16 @@ export default function AnalysisContent({
               <div><h2><AnalysisHelp trigger="Current Match Score" label="About the current match score">Your latest reported overall score. Accepted changes may update this number, while section scores still reflect the last full analysis. Analyze again to refresh the complete report.</AnalysisHelp></h2><span className={styles.scoreBadge} style={{color: scoreBand.color, background: scoreBand.background}}>{scoreBand.label}</span><p>Based on your current resume</p></div>
             </section>
             <section className={styles.potentialScore}><h2><AnalysisHelp trigger="Potential Match Score" label="About the potential match score">An estimate based on the suggested improvements. It is not a guaranteed score or hiring outcome. Apply only accurate changes and analyze the updated resume to measure the result.</AnalysisHelp></h2><strong>{Math.round(potentialScore)}%</strong><p>Estimated, not guaranteed (+{potentialGain} pts)</p></section>
-            <section className={styles.downloadCard} data-jobmatch-tour="download"><h2>{appliedSuggestionIds.length} of {Math.max(fixCounts.all, appliedSuggestionIds.length)} applied</h2><progress aria-label="Applied fixes" value={appliedSuggestionIds.length} max={Math.max(1, fixCounts.all, appliedSuggestionIds.length)}/><button type="button" className={appliedSuggestionIds.length > 0 ? styles.hasFixes : undefined} onClick={handleDownload} disabled={downloadDisabled}>{isDownloading ? <Loader2 className="animate-spin"/> : <Download/>}{isDownloading ? "Downloading..." : "Download Updated Resume"} <span>({appliedSuggestionIds.length} fixes)</span></button><p>{isSavingSection ? "Saving changes..." : "Review changes; re-analyze for full results."}</p></section>
+            <section className={styles.downloadCard} data-jobmatch-tour="download"><h2>{appliedSuggestionIds.length} of {Math.max(fixCounts.all, appliedSuggestionIds.length)} applied</h2><progress aria-label="Applied fixes" value={appliedSuggestionIds.length} max={Math.max(1, fixCounts.all, appliedSuggestionIds.length)}/><DownloadMenu label="Download updated resume" onDownload={handleDownload} disabled={downloadDisabled} className={appliedSuggestionIds.length > 0 ? styles.hasFixes : undefined} menuClassName="left-0 w-full">{isDownloading ? <Loader2 className="animate-spin"/> : <Download/>}{isDownloading ? "Downloading..." : "Download Updated Resume"} <span>({appliedSuggestionIds.length} fixes)</span></DownloadMenu><p>{isSavingSection ? "Saving changes..." : "Review changes; re-analyze for full results."}</p></section>
           </div>
         {compareDocuments ? (
           <section className={`${styles.documentColumn} ${styles.comparisonJd}`} aria-label="Job description comparison">
             <div className={styles.documentCard}>
-              <div className={styles.documentFile}>
-                <button type="button" onClick={() => { void navigator.clipboard.writeText(jdText); }}><Copy/> Copy</button>
-              </div>
               <div className={styles.documentTabs}><span>Job description preview</span></div>
               <div className={styles.viewerToolbar}>
                 <span>Job Description</span>
                 <div><button type="button" aria-label="Zoom out job description" disabled={jdZoomPct <= 60} onClick={() => setJdZoomPct(v => Math.max(60, v - 10))}><Minus/></button><output aria-label="Job description zoom">{jdZoomPct}%</output><button type="button" aria-label="Zoom in job description" disabled={jdZoomPct >= 150} onClick={() => setJdZoomPct(v => Math.min(150, v + 10))}><Plus/></button></div>
+                <div><button type="button" aria-label="Copy job description" title="Copy job description" onClick={() => { void navigator.clipboard.writeText(jdText); }}><Copy/></button></div>
               </div>
               <div className={styles.jdPreview} style={{ zoom: jdZoomPct / 100 }}>
                 {jdText ? (
@@ -1625,15 +1690,16 @@ export default function AnalysisContent({
                 { id: "sections", label: "Breakdown" },
                 { id: "keywords", label: "Keywords" },
                 { id: "all", label: "Recommendations" },
+                { id: "customize", label: "Customize" },
               ] as const).map((tab) => (
                 <button
                   key={tab.id}
                   type="button"
                   data-jobmatch-tour={tab.id}
-                  aria-pressed={tab.id === "all" ? !["sections", "keywords"].includes(rightTab) : rightTab === tab.id}
+                  aria-pressed={tab.id === "all" ? !["sections", "keywords", "customize"].includes(rightTab) : rightTab === tab.id}
                   onClick={() => setRightTab(tab.id)}
                   className={`min-h-11 shrink-0 border-b-2 px-3 py-2.5 text-body-sm font-semibold transition-colors ${
-                    (tab.id === "all" ? !["sections", "keywords"].includes(rightTab) : rightTab === tab.id)
+                    (tab.id === "all" ? !["sections", "keywords", "customize"].includes(rightTab) : rightTab === tab.id)
                       ? "border-[#2557A7] text-[#2557A7] text-label"
                       : "border-transparent text-[#475467] hover:text-slate-800 text-label"
                   }`}
@@ -1663,7 +1729,8 @@ export default function AnalysisContent({
                 </section>
               )}
               {rightTab === "keywords" && <KeywordAnalysis matchResult={matchResult}/>}
-              {rightTab !== "sections" && rightTab !== "keywords" && (
+              {rightTab === "customize" && <CustomizePanel value={customization} onChange={setCustomization}/>}
+              {rightTab !== "sections" && rightTab !== "keywords" && rightTab !== "customize" && (
                 <MatchPenalties
                   matchResult={matchResult}
                   recommendations

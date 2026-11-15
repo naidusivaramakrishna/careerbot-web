@@ -14,7 +14,9 @@
 .tourActions { display: flex; align-items: center; gap: 8px; margin-top: 22px; }
 .tourActions .skip { margin-right: auto; border-color: transparent; padding-inline: 0; }
 .tourActions .next { background: #2557A7; border-color: #2557A7; color: #fff; }
-.tourActions .next:hover { background: #1F4E98; }
+/* Must out-rank `.tour button:hover:not(:disabled)` above, or hover paints the
+   white "Next" label on a near-white background. */
+.tour .tourActions .next:hover:not(:disabled) { background: #1F4E98; color: #fff; }
 .help { display: inline; }
 .helpPanel { position: fixed; z-index: 1300; width: min(290px, calc(100vw - 24px)); padding: 14px; box-sizing: border-box; border: 1px solid #EAECF0; border-radius: 10px; background: #fff; color: #475467; box-shadow: 0 8px 24px #18223024; font: 400 var(--text-body-sm)/var(--text-body-sm--line-height) Arial, Helvetica, sans-serif; }
 @media (forced-colors: active) { .spotlight { border-color: Highlight; } .tourCard { border: 2px solid CanvasText; } }

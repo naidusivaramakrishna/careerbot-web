@@ -49,7 +49,7 @@ export default function WizardStepJobDescription({
     jdSkills.forEach(s => {
       h = h.replace(
         new RegExp(String.raw`\b(${s.replaceAll("+", String.raw`\+`)})\b`, "gi"),
-        '<mark style="background:rgba(37,87,167,0.12);color:#2557A7;border-radius:3px;padding:0">$1</mark>'
+        '<mark style="background:rgba(37,87,167,0.12);color:#1d4fa8;border-radius:3px;padding:0">$1</mark>'
       );
     });
     // Sanitize final HTML — only allow <mark> and safe inline styles

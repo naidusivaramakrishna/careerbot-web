@@ -364,6 +364,25 @@ const JobMatchTemplateThree: React.FC<JobMatchTemplateTHREEProps> = ({
 
   let publications = parsedData.publications || llmData.publications || [];
   if (!Array.isArray(publications)) publications = [];
+  // One reading of each entry, shared by the section gate and the rows, so the heading is hidden when every
+  // entry has nothing to show. An entry can be a plain string, or an object with no title whose text lives
+  // in description/summary/details (the download shows all of it).
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const publicationRows = publications.map((pub: any) => {
+    const isText = typeof pub === "string";
+    const pubTitle = isText ? toStr(pub) : toStr(pub?.title || pub?.name || "");
+    const url = isText ? "" : toStr(pub?.url || pub?.link || "");
+    const authors = isText ? "" : toStr(pub?.authors || pub?.author || "");
+    const pubName = isText ? "" : toStr(pub?.publicationName || pub?.publication_name || pub?.journal || "");
+    const date = isText ? "" : toStr(pub?.date || pub?.year || "");
+    const descriptionRaw = isText ? "" : (pub?.description || pub?.summary || pub?.details || pub?.abstract || "");
+    const description = Array.isArray(descriptionRaw)
+      ? descriptionRaw.map(toStr).filter(Boolean).join(" ")
+      : toStr(descriptionRaw);
+    return { pubTitle, url, authors, pubName, date, description };
+  }).filter(({ pubTitle, url, authors, pubName, date, description }: Record<string, string>) =>
+    // Nothing to show: skip the row instead of leaving a blank block under the heading.
+    Boolean(pubTitle || getSafeExternalUrl(url) || authors || pubName || date || description));
 
   let references = parsedData.references || llmData.references || [];
   if (!Array.isArray(references)) references = [];
@@ -1246,32 +1265,29 @@ const JobMatchTemplateThree: React.FC<JobMatchTemplateTHREEProps> = ({
             )}
 
             {/* ══ PUBLICATIONS ══ */}
-            {!deleted.includes("publications") && publications.length > 0 && (
+            {!deleted.includes("publications") && publicationRows.length > 0 && (
               <div id="resume-section-publications" className={sc("publications")} style={{ marginBottom: "14px" }}>
                 <SectionActions onEditSection={onEditSection} onDeleteSection={onDeleteSection} sectionKey="publications" />
                 <SectionDivider baseFont={baseFont} label="Publications" />
-                {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-                {publications.map((pub: any, idx: number) => {
-                  const pubTitle = toStr(pub.title || pub.name || "");
-                  const url = toStr(pub.url || pub.link || "");
-                  const authors = toStr(pub.authors || pub.author || "");
-                  const pubName = toStr(pub.publicationName || pub.publication_name || pub.journal || "");
-                  const date = toStr(pub.date || pub.year || "");
+                {publicationRows.map(({ pubTitle, url, authors, pubName, date, description }: Record<string, string>, idx: number) => {
                   return (
-                    <div key={`${pubTitle}-${idx}`} style={{ marginBottom: "8px" }} className="page-break-inside-avoid">
-                      <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-                        <span style={{ fontSize: "14px", fontWeight: 700, color: "#101828" }}>{pubTitle}</span>
-                        {getSafeExternalUrl(url) && (
-                          <a href={getSafeExternalUrl(url)} target="_blank" rel="noopener noreferrer"
-                            style={{ fontSize: "12.5px", color: "#2557A7", textDecoration: "none" }}>[Link]</a>
-                        )}
-                      </div>
+                    <div key={`${pubTitle || pubName || description.slice(0, 24)}-${idx}`} style={{ marginBottom: "8px" }} className="page-break-inside-avoid">
+                      {(pubTitle || getSafeExternalUrl(url)) && (
+                        <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                          {pubTitle && <span style={{ fontSize: "14px", fontWeight: 700, color: "#101828" }}>{pubTitle}</span>}
+                          {getSafeExternalUrl(url) && (
+                            <a href={getSafeExternalUrl(url)} target="_blank" rel="noopener noreferrer"
+                              style={{ fontSize: "12.5px", color: "#2557A7", textDecoration: "none" }}>[Link]</a>
+                          )}
+                        </div>
+                      )}
                       {authors && <div style={{ fontSize: "13px", color: "#475467" }}>{authors}</div>}
                       {(pubName || date) && (
                         <div style={{ fontSize: "13px", color: "#475467" }}>
                           {pubName && <em>{pubName}</em>}{pubName && date && " · "}{date && formatDate(date)}
                         </div>
                       )}
+                      {description && <div style={{ fontSize: "13px", color: "#101828", lineHeight: 1.6 }}>{description}</div>}
                     </div>
                   );
                 })}

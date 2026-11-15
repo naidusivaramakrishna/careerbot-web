@@ -88,6 +88,11 @@ async function safeDelete<T = unknown>(url: string, config?: AxiosRequestConfig)
 
 export interface PreviewOptions {
   template_id?: string;
+  /**
+   * GET query form: a JSON *string*. careerbot-api declares it `template_json: Optional[str] = Query(...)` on
+   * GET /parser/preview and GET /parser/download and json.loads it. The POST body form is an object instead:
+   * see ExportResumeRequestBody.
+   */
   template_json?: string;
   use_original?: boolean;
   preserve_template?: boolean;
@@ -401,28 +406,81 @@ export async function matcherEnhanceRemove(match_id: string, suggestion_id: stri
 
 /* ========== RESUME DOWNLOAD ========== */
 
+/**
+ * Body of POST /parser/download/{resume_id}: careerbot-api's ExportResumeRequest (develop2 7d15c4cc,
+ * app/api/v1/endpoints/resume_parser.py:1184-1208; PreviewResumeRequest has extra="forbid", so any other key,
+ * e.g. match_id, is a 422). Here template_json is an OBJECT (`Optional[Dict[str, Any]]`); the handler
+ * json.dumps it and passes the string to the GET handler (resume_parser.py:3653-3681). Its JSON Schema, generated
+ * by pydantic from those lines, is pinned in src/tests/fixtures/parser/__fixtures__/exportResumeRequest.schema.json
+ * and checked by src/tests/unit/api/parserApi.downloadContract.test.ts.
+ */
+export interface ExportResumeRequestBody {
+  format: 'pdf' | 'docx';
+  template_id?: string;
+  template_json?: Record<string, unknown> | null;
+  use_original?: boolean;
+  preserve_template?: boolean;
+  preserve_exact?: boolean;
+  use_run_level_formatting?: boolean;
+}
+
+export type DownloadResumeOptions = PreviewOptions & { format?: 'pdf' | 'docx' } & (
+  | { templateObject?: undefined }
+  | {
+    /**
+     * A whole template (the resume's template with the user's colour / font / layout changes applied), sent
+     * in the request body so its size is not limited by the URL. It replaces the resume's own template for
+     * this download only; nothing is saved. Not combinable with the string `template_json` (GET form).
+     */
+    templateObject: Record<string, unknown>;
+    template_json?: never;
+  }
+);
+
+/** The POST body for a download with an inline template object (see ExportResumeRequestBody). */
+export function buildExportRequestBody(
+  format: 'pdf' | 'docx',
+  templateObject: Record<string, unknown>,
+  previewOpts: Omit<PreviewOptions, 'template_json'> = {}
+): ExportResumeRequestBody {
+  return {
+    format,
+    template_json: templateObject,
+    ...(previewOpts.template_id && { template_id: previewOpts.template_id }),
+    ...(previewOpts.use_original != null && { use_original: previewOpts.use_original }),
+    ...(previewOpts.preserve_template != null && { preserve_template: previewOpts.preserve_template }),
+    ...(previewOpts.preserve_exact != null && { preserve_exact: previewOpts.preserve_exact }),
+    ...(previewOpts.use_run_level_formatting != null && { use_run_level_formatting: previewOpts.use_run_level_formatting }),
+  };
+}
+
 export async function downloadResumePdf(
   resume_id: string,
   filename?: string,
   match_id?: string,
-  options: PreviewOptions & { format?: 'pdf' | 'docx' } = {}
+  options: DownloadResumeOptions = {}
 ): Promise<void> {
-  const { format = 'pdf', ...previewOpts } = options;
+  const { format = 'pdf', templateObject, ...previewOpts } = options;
   let response;
   try {
-    response = await httpClient.get(`/parser/download/${resume_id}`, {
-      params: {
-        format,
-        use_original: previewOpts.use_original ?? false,
-        preserve_template: previewOpts.preserve_template ?? false,
-        ...(previewOpts.preserve_exact != null && { preserve_exact: previewOpts.preserve_exact }),
-        ...(previewOpts.use_run_level_formatting != null && { use_run_level_formatting: previewOpts.use_run_level_formatting }),
-        ...(previewOpts.template_json && { template_json: previewOpts.template_json }),
-        ...(previewOpts.template_id && { template_id: previewOpts.template_id }),
-        ...(match_id ? { match_id } : {}),
-      },
-      responseType: "blob",
-    });
+    // With a template object: POST with an ExportResumeRequestBody (template_json as an object). match_id is not
+    // a field there, so it is not sent (the GET handler declares no match_id parameter either; the GET branch
+    // below still passes it). Without one: the GET query form, template_json as a string.
+    response = templateObject
+      ? await httpClient.post(`/parser/download/${resume_id}`, buildExportRequestBody(format, templateObject, previewOpts), { responseType: "blob" })
+      : await httpClient.get(`/parser/download/${resume_id}`, {
+        params: {
+          format,
+          use_original: previewOpts.use_original ?? false,
+          preserve_template: previewOpts.preserve_template ?? false,
+          ...(previewOpts.preserve_exact != null && { preserve_exact: previewOpts.preserve_exact }),
+          ...(previewOpts.use_run_level_formatting != null && { use_run_level_formatting: previewOpts.use_run_level_formatting }),
+          ...(previewOpts.template_json && { template_json: previewOpts.template_json }),
+          ...(previewOpts.template_id && { template_id: previewOpts.template_id }),
+          ...(match_id ? { match_id } : {}),
+        },
+        responseType: "blob",
+      });
   } catch (err: unknown) {
     // responseType: "blob" means a JSON error body (FastAPI's {"detail": "..."}) still
     // arrives as an opaque Blob, not parsed JSON — axios (and http.ts's own

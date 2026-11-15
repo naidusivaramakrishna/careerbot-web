@@ -97,33 +97,11 @@ describe("score bands", () => {
   });
 });
 
-describe("report actions", () => {
-  it("the overview button says it opens the report (it does not download by itself)", () => {
+describe("results overview", () => {
+  it("has no View Report button, only View Detailed Analysis", () => {
     render(<MatchResultsOverview matchResults={{ data: { ats_score: 67 } }} resumeName="Resume.pdf" jobDescriptionName="Role.txt" onDetails={vi.fn()} onBack={vi.fn()} />);
-    expect(screen.queryByRole("button", { name: /download report/i })).toBeNull();
-    const open = vi.spyOn(window, "open").mockReturnValue(null);
-    screen.getByRole("button", { name: /view report/i }).click();
-    expect(open).toHaveBeenCalledOnce();
-    open.mockRestore();
-  });
-
-  it("the report preview's Download PDF button saves the PDF export", async () => {
-    const save = vi.fn().mockResolvedValue(undefined);
-    const pdf = await import("@/app/(jobs)/jobmatch/_components/analysis/matchReportPdf");
-    const create = vi.spyOn(pdf, "createMatchReportPdf").mockReturnValue({ save } as unknown as ReturnType<typeof pdf.createMatchReportPdf>);
-    const { openMatchReportPreview } = await import("@/app/(jobs)/jobmatch/_components/analysis/matchReportPrint");
-    const doc = document.implementation.createHTMLDocument();
-    const preview = { document: doc, print: vi.fn(), focus: vi.fn(), close: vi.fn(), opener: window };
-    const open = vi.spyOn(window, "open").mockReturnValue(preview as unknown as Window);
-    openMatchReportPreview({ data: { ats_score: 67 } }, "Resume.pdf", "Role.txt");
-    const button = doc.getElementById("download-report") as HTMLButtonElement;
-    expect(button.textContent).toMatch(/download pdf/i);
-    button.click();
-    await vi.waitFor(() => expect(save).toHaveBeenCalledWith("CareerBOT-match-report.pdf", { returnPromise: true }));
-    expect(create).toHaveBeenCalledWith({ data: { ats_score: 67 } }, "Resume.pdf", "Role.txt");
-    expect(preview.print).not.toHaveBeenCalled();
-    open.mockRestore();
-    create.mockRestore();
+    expect(screen.queryByRole("button", { name: /view report/i })).toBeNull();
+    expect(screen.getByRole("button", { name: "View Detailed Analysis" })).toBeTruthy();
   });
 
   it("score bars and the band chip carry their colour inline, so they never render blank", () => {

@@ -143,7 +143,7 @@
 .analysisPanel { grid-column: 2; grid-row: 2; min-width: 0; height: calc(100dvh - 88px); min-height: 520px; overflow: auto; scrollbar-width: thin; scrollbar-color: #D0D5DD transparent; }
 .analysisPanel > div { background: transparent; }
 .analysisTabs { background: #FFFFFF; border: 1px solid #EAECF0; border-radius: 10px 10px 0 0; box-shadow: 0 1px 2px #18223004; position: sticky; top: 0; z-index: 2; border-color: #EAECF0; }
-.analysisTabs > div { display: grid; grid-template-columns: repeat(3, 1fr); }
+.analysisTabs > div { display: grid; grid-template-columns: repeat(4, 1fr); }
 .analysisTabs button { min-height: 42px; padding: 9px 6px; color: #344054; font-size: var(--text-label); line-height: var(--text-label--line-height); font-weight: var(--text-label--font-weight); }
 .analysisTabs button[aria-pressed="true"] { color: #2557A7; border-color: #2557A7; }
 .analysisBody { min-width: 0; border: 0; margin: 0; padding: 0; }
@@ -565,12 +565,36 @@
 .documentFile { border-radius: 0 0 12px 12px; border-top: 1px solid #eef2f7; margin-top: -8px; }
 .viewerToolbar { border-bottom: 1px solid #eef2f7; }
 
-/* Compact: row 1 = tabs (left) + zoom/icons (right); row 2 = Edit/Compare.
-   Rows 1-2 form ONE card; the resume is its own card in row 3. */
-.documentCard { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); gap: 0; }
-.documentTabs { grid-column: 1; grid-row: 1; margin: 0; padding: 0 6px; border: 1px solid #e3e9f2; border-right: 0; border-bottom: 1px solid #eef2f7; border-radius: 12px 0 0 0; }
-.viewerToolbar { grid-column: 2; grid-row: 1; margin: 0; min-height: 0; justify-content: flex-end; border: 1px solid #e3e9f2; border-left: 0; border-bottom: 1px solid #eef2f7; border-radius: 0 12px 0 0; }
+/* Compact: ONE toolbar row = tabs (left) + zoom and the Edit / Compare / Copy
+   icon buttons (right). The resume is its own card in row 2. */
+.documentCard { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 0; }
+.documentTabs { grid-column: 1; grid-row: 1; margin: 0; padding: 0 6px; border: 1px solid #e3e9f2; border-right: 0; border-radius: 12px 0 0 12px; }
+.viewerToolbar { grid-column: 2; grid-row: 1; margin: 0; min-height: 0; justify-content: flex-end; gap: 10px; border: 1px solid #e3e9f2; border-left: 0; border-radius: 0 12px 12px 0; }
 .viewerToolbar > span { display: none; }
-.documentFile { grid-column: 1 / -1; grid-row: 2; margin: 0; border: 1px solid #e3e9f2; border-top: 0; border-radius: 0 0 12px 12px; }
-.resumePreview, .jdPreview { grid-column: 1 / -1; grid-row: 3; margin-top: 8px; }
-.comparing > .resumePreview, .comparing > .jdPreview { grid-row: 3; }
+.viewerToolbar > div:nth-of-type(2) { gap: 6px; }
+/* Switched-on state of the Edit / Compare toggles. */
+.viewerToolbar > div:nth-of-type(2) button[aria-pressed="true"] { background: #1d4fa8; border-color: #1d4fa8; color: #FFFFFF; }
+.viewerToolbar > div:nth-of-type(2) button[aria-pressed="true"]:hover:not(:disabled) { background: #184488; }
+.resumePreview, .jdPreview { grid-column: 1 / -1; grid-row: 2; margin-top: 8px; }
+.comparing > .resumePreview, .comparing > .jdPreview { grid-row: 2; }
+
+/* Style & Layout (Customize tab) on the resume preview: colour, line spacing, font and page margin come in as
+   data attributes + CSS variables on the preview wrapper; font size, section spacing and alignment are applied
+   to the rendered text by applyResumeLayout. The template writes its own colours and sizes inline, hence !important. */
+.resumePreview [data-jm-accent] h1,
+.resumePreview [data-jm-accent] h2 { color: var(--jm-accent) !important; }
+.resumePreview [data-jm-accent] h2 { border-bottom-color: var(--jm-accent) !important; }
+.resumePreview [data-jm-accent] hr { border-top-color: var(--jm-accent) !important; }
+.resumePreview [data-jm-line] :where(p, li, div) { line-height: var(--jm-line) !important; }
+.resumePreview [data-jm-font] [data-resume-document="true"],
+.resumePreview [data-jm-font] [data-resume-document="true"] * { font-family: var(--jm-font) !important; }
+.resumePreview [data-jm-margin="narrow"] [data-resume-document="true"] { padding: 8px 2px !important; }
+/* "Wide" is wider than "normal" in each context: on screen "normal" is the preview's compact 8px 4px (@media screen
+   above), in print it is the template's inline 32px 48px, so each gets its own wide value (print: x1.4, the same
+   factor the download applies to the template's margins). Narrow (8px 2px) is below both. */
+@media screen {
+  .resumePreview [data-jm-margin="wide"] [data-resume-document="true"] { padding: 28px 24px !important; }
+}
+@media print {
+  .resumePreview [data-jm-margin="wide"] [data-resume-document="true"] { padding: 45px 67px !important; }
+}
