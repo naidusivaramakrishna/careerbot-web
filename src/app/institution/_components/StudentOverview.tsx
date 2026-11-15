@@ -58,11 +58,19 @@ export const formatRecordDateLabel = (iso?: string): string => {
  * readiness card that said "Based on 2 of 5 activities". Both now count
  * activities out of the same five. A withdrawn (voided) row does not count,
  * matching the readiness computation on the server.
+ *
+ * Only the activities this page knows (ACTIVITY_TYPES, the denominator). A
+ * newer API may send a sixth type first, and counting it would read "6 of 5".
  */
 export const completedActivityCount = (rows: ProgressRecord[]): number =>
   new Set(
     rows
-      .filter((r) => r.status?.toLowerCase() === 'completed' && !r.voided_at)
+      .filter(
+        (r) =>
+          ACTIVITY_TYPES.includes(r.activity_type) &&
+          r.status?.toLowerCase() === 'completed' &&
+          !r.voided_at,
+      )
       .map((r) => r.activity_type),
   ).size;
 
@@ -137,7 +145,17 @@ export function StudentOverview() {
       <PageHeader
         // AB#2870: the full name, not its first word -- "Pranav Hegde" was
         // greeted as "Pranav" here while the dashboard showed the whole name.
-        title={student ? `Hello, ${student.full_name}` : 'My progress'}
+        // A long unbroken name must wrap rather than run off a phone screen.
+        // Local to this greeting: PageTitle is used for headings everywhere.
+        title={
+          student ? (
+            <span data-testid="student-greeting" className="break-words [overflow-wrap:anywhere]">
+              {`Hello, ${student.full_name}`}
+            </span>
+          ) : (
+            'My progress'
+          )
+        }
         description={
           student
             ? 'Everything your college has recorded for you so far.'

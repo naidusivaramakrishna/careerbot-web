@@ -71,6 +71,16 @@ describe('completedActivityCount (AB#3192)', () => {
   it('status is compared case-insensitively, as the row list already does', () => {
     expect(completedActivityCount([row({ status: 'Completed' })])).toBe(1);
   });
+
+  it('an activity type this page does not know is not counted, so it never reads "6 of 5"', () => {
+    const known = ['mock_test', 'coding_test', 'mock_interview', 'english_assessment', 'resume_ats'] as const;
+    const rows = [
+      ...known.map((t) => row({ activity_type: t })),
+      // A newer API may send a sixth activity before this build knows it.
+      row({ activity_type: 'portfolio_review' as unknown as ProgressRecord['activity_type'] }),
+    ];
+    expect(completedActivityCount(rows)).toBe(5);
+  });
 });
 
 describe('My progress info strip', () => {
@@ -93,5 +103,15 @@ describe('My progress info strip', () => {
     fullName = 'Pranav Hegde';
     render(<StudentOverview />);
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Hello, Pranav Hegde');
+  });
+
+  it('a long unbroken name wraps instead of overflowing the header on a phone', () => {
+    progressRows = [];
+    fullName = 'Venkatanarasimharajuvaripetaramakrishnaswamy';
+    render(<StudentOverview />);
+    const greeting = screen.getByTestId('student-greeting');
+    expect(greeting.textContent).toBe(`Hello, ${fullName}`);
+    expect(greeting.className).toContain('[overflow-wrap:anywhere]');
+    fullName = 'Pranav Hegde';
   });
 });
