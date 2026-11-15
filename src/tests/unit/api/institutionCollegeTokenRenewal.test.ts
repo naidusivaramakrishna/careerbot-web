@@ -252,6 +252,42 @@ describe('a college switch while the request was in flight (AB#2951 review)', ()
     expect(stale).not.toHaveBeenCalled();
   });
 
+  it('[R2 P1] same membership but a different role while in flight: no resend under the new role', async () => {
+    let refuse!: (e: unknown) => void;
+    httpPost.mockReturnValueOnce(new Promise((_res, rej) => { refuse = rej; }));
+    const pending = recordProgress(
+      { student_id: 's1', activity_type: 'mock_test', status: 'completed' } as never,
+    );
+    const sameMembershipOtherRole = {
+      ...STORED,
+      access_token: 'other-role-token',
+      role: 'faculty' as const,
+    };
+    setInstitutionSession(sameMembershipOtherRole);
+    refuse(refused(401, 'Bearer old-college-token'));
+
+    await expect(pending).rejects.toMatchObject({ cancelled: true });
+    expect(httpPost).toHaveBeenCalledTimes(1); // no resend, no mint
+    expect(getInstitutionSession()).toEqual(sameMembershipOtherRole);
+    expect(stale).not.toHaveBeenCalled();
+  });
+
+  it('[R2 P2] a switch while the resend is in flight does not clear college B', async () => {
+    let refuseRetry!: (e: unknown) => void;
+    httpGet
+      .mockRejectedValueOnce(refused(401, 'Bearer old-college-token'))
+      .mockReturnValueOnce(new Promise((_res, rej) => { refuseRetry = rej; }));
+    httpPost.mockResolvedValueOnce(minted('new-a-token'));
+    const pending = listDepartments();
+    await vi.waitFor(() => expect(httpGet).toHaveBeenCalledTimes(2));
+    setInstitutionSession(B);
+    refuseRetry(refused(401, 'Bearer new-a-token'));
+
+    await expect(pending).rejects.toMatchObject({ cancelled: true });
+    expect(getInstitutionSession()).toEqual(B);
+    expect(stale).not.toHaveBeenCalled();
+  });
+
   it('an account change while in flight is cancelled too, not stale', async () => {
     let refuse!: (e: unknown) => void;
     httpGet.mockReturnValueOnce(new Promise((_res, rej) => { refuse = rej; }));

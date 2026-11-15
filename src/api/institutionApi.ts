@@ -519,20 +519,26 @@ function renewCollegeSession(refused: string): Promise<string | null> {
 interface SessionIdentity {
   membershipId: string;
   institutionId: string;
+  role: string;
   epoch: number;
 }
 
 function activeSessionIdentity(): SessionIdentity | null {
   const s = getInstitutionSession();
   return s
-    ? { membershipId: s.membership_id, institutionId: s.institution_id, epoch: renewalEpoch }
+    ? {
+        membershipId: s.membership_id,
+        institutionId: s.institution_id,
+        role: s.role,
+        epoch: renewalEpoch,
+      }
     : null;
 }
 
 function sameSession(a: SessionIdentity | null, b: SessionIdentity | null): boolean {
   return Boolean(
     a && b && a.membershipId === b.membershipId && a.institutionId === b.institutionId
-      && a.epoch === b.epoch,
+      && a.role === b.role && a.epoch === b.epoch,
   );
 }
 
@@ -578,7 +584,15 @@ async function sendWithCollegeRenewal<R>(
     if (!sameSession(origin, activeSessionIdentity())) throw sessionSwitched(err);
     if (!renewed) throw err;
     const headers = { ...(config.headers as Record<string, string> | undefined), Authorization: renewed };
-    return send({ ...config, headers });
+    try {
+      return await send({ ...config, headers });
+    } catch (retryErr) {
+      // The resend is bound the same way: if the user switched college,
+      // role or account while it was in flight, its failure belongs to the
+      // session they left and must not be published as stale for the new one.
+      if (!sameSession(origin, activeSessionIdentity())) throw sessionSwitched(retryErr);
+      throw retryErr;
+    }
   }
 }
 
