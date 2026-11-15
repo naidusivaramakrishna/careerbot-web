@@ -212,6 +212,58 @@ describe('college token renewal on 401', () => {
   });
 });
 
+describe('a college switch while the request was in flight (AB#2951 review)', () => {
+  const B = {
+    access_token: 'b-college-token',
+    token_type: 'bearer',
+    institution_id: 'srm',
+    role: 'faculty' as const,
+    membership_id: 'm-srm-1',
+  };
+
+  it('[P1] a write sent under college A is NOT resent with college B token', async () => {
+    let refuse!: (e: unknown) => void;
+    httpPost.mockReturnValueOnce(new Promise((_res, rej) => { refuse = rej; }));
+    const pending = recordProgress(
+      { student_id: 's1', activity_type: 'mock_test', status: 'completed' } as never,
+    );
+    // The user opens college B before A's (expired-token) request comes back.
+    setInstitutionSession(B);
+    refuse(refused(401, 'Bearer old-college-token'));
+
+    await expect(pending).rejects.toMatchObject({ cancelled: true });
+    expect(httpPost).toHaveBeenCalledTimes(1); // no resend, no mint
+    expect(getInstitutionSession()).toEqual(B);
+    expect(stale).not.toHaveBeenCalled();
+  });
+
+  it('[P2] a switch during the renewal does not resend and does not clear college B', async () => {
+    let mint!: (v: unknown) => void;
+    httpGet.mockRejectedValueOnce(refused(401, 'Bearer old-college-token'));
+    httpPost.mockReturnValueOnce(new Promise((res) => { mint = res; }));
+    const pending = listDepartments();
+    await vi.waitFor(() => expect(httpPost).toHaveBeenCalledTimes(1));
+    setInstitutionSession(B);
+    mint(minted('new-a-token'));
+
+    await expect(pending).rejects.toMatchObject({ cancelled: true });
+    expect(httpGet).toHaveBeenCalledTimes(1);
+    expect(getInstitutionSession()).toEqual(B);
+    expect(stale).not.toHaveBeenCalled();
+  });
+
+  it('an account change while in flight is cancelled too, not stale', async () => {
+    let refuse!: (e: unknown) => void;
+    httpGet.mockReturnValueOnce(new Promise((_res, rej) => { refuse = rej; }));
+    const pending = listDepartments();
+    announceAccountChanged();
+    refuse(refused(401, 'Bearer old-college-token'));
+    await expect(pending).rejects.toMatchObject({ cancelled: true });
+    expect(httpPost).not.toHaveBeenCalled();
+    expect(stale).not.toHaveBeenCalled();
+  });
+});
+
 describe('login-cookie calls made by the college area', () => {
   function headersOf(call: unknown[]): Record<string, string> {
     return (call[call.length - 1] as { headers: Record<string, string> }).headers;

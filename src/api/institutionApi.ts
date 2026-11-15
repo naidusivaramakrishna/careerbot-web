@@ -119,6 +119,11 @@ export class InstitutionApiError extends Error {
   readonly backendErrorCode?: string;
   readonly errorId?: string;
   readonly requestId?: string;
+  /** The request belonged to a college session that is no longer the active
+   *  one (a college switch or account change while it was in flight). It is
+   *  not a failure of the current college: never published as stale or
+   *  read-only, and never shown (ErrorNotice / FormError render nothing). */
+  readonly cancelled: boolean;
 
   constructor(args: {
     reason: InstitutionErrorReason;
@@ -128,6 +133,7 @@ export class InstitutionApiError extends Error {
     backendErrorCode?: string;
     errorId?: string;
     requestId?: string;
+    cancelled?: boolean;
   }) {
     super(args.message?.trim() || ERROR_MESSAGES[args.reason]);
     this.name = 'InstitutionApiError';
@@ -137,6 +143,7 @@ export class InstitutionApiError extends Error {
     this.backendErrorCode = args.backendErrorCode;
     this.errorId = args.errorId;
     this.requestId = args.requestId;
+    this.cancelled = args.cancelled ?? false;
   }
 
   /** True when the college is readable but not writable. */
@@ -353,6 +360,10 @@ function mapError(err: unknown): InstitutionApiError {
 /** Map, publish read-only and stale-session state, then rethrow. */
 function fail(err: unknown): never {
   const mapped = mapError(err);
+  // A request from a college session that is no longer active says nothing
+  // about the current one: publishing it as stale would clear the college
+  // the user has just switched to.
+  if (mapped.cancelled) throw mapped;
   publishReadOnly(mapped);
   publishStaleSession(
     mapped,
@@ -424,7 +435,7 @@ const SIGNED_IN_CONSUMER_HEADERS = { 'X-Skip-Login-Redirect': 'true' } as const;
  * in flight, or an in-page account change all leave it unrenewed, and the
  * refused request then goes through the stale-session recovery as before.
  */
-let collegeRenewal: Promise<string | null> | null = null;
+let collegeRenewal: { membershipId: string; promise: Promise<string | null> } | null = null;
 // Bumped on every in-page account change: a renewal started for the previous
 // account must not store its token for the next one.
 let renewalEpoch = 0;
@@ -481,17 +492,57 @@ async function mintCollegeToken(): Promise<string | null> {
  * A fresh college Authorization value after `refused` was turned down, or null
  * when the college session cannot be renewed. Exported for tests.
  */
-export function renewCollegeSession(refused: string | null): Promise<string | null> {
-  // Another request already renewed it while this one was in flight.
+function renewCollegeSession(refused: string): Promise<string | null> {
+  const stored = getInstitutionSession();
+  if (!stored) return Promise.resolve(null);
+  // Another request already renewed THIS session while this one was in
+  // flight. (The caller has already checked the session is still the one the
+  // request was sent under, so a different header here is a renewal, not a
+  // different college.)
   const current = institutionAuthHeader();
-  if (current && refused && current !== refused) return Promise.resolve(current);
-  if (!collegeRenewal) {
-    const pending = mintCollegeToken().finally(() => {
-      if (collegeRenewal === pending) collegeRenewal = null;
-    });
-    collegeRenewal = pending;
+  if (current && current !== refused) return Promise.resolve(current);
+  // Shared only by requests of the SAME membership: a renewal still running
+  // for the college the user just left must not answer for the new one.
+  if (!collegeRenewal || collegeRenewal.membershipId !== stored.membership_id) {
+    const entry = {
+      membershipId: stored.membership_id,
+      promise: mintCollegeToken().finally(() => {
+        if (collegeRenewal === entry) collegeRenewal = null;
+      }),
+    };
+    collegeRenewal = entry;
   }
-  return collegeRenewal;
+  return collegeRenewal.promise;
+}
+
+/** Which college session a request was sent under. */
+interface SessionIdentity {
+  membershipId: string;
+  institutionId: string;
+  epoch: number;
+}
+
+function activeSessionIdentity(): SessionIdentity | null {
+  const s = getInstitutionSession();
+  return s
+    ? { membershipId: s.membership_id, institutionId: s.institution_id, epoch: renewalEpoch }
+    : null;
+}
+
+function sameSession(a: SessionIdentity | null, b: SessionIdentity | null): boolean {
+  return Boolean(
+    a && b && a.membershipId === b.membershipId && a.institutionId === b.institutionId
+      && a.epoch === b.epoch,
+  );
+}
+
+function sessionSwitched(err: unknown): InstitutionApiError {
+  return new InstitutionApiError({
+    reason: 'INVALID_TOKEN',
+    status: axios.isAxiosError(err) ? err.response?.status : undefined,
+    message: 'This request was for a college you are no longer in.',
+    cancelled: true,
+  });
 }
 
 /**
@@ -505,12 +556,26 @@ async function sendWithCollegeRenewal<R>(
   config: AxiosRequestConfig,
   send: (config: AxiosRequestConfig) => Promise<R>,
 ): Promise<R> {
+  // BOUND TO THE COLLEGE IT WAS SENT FOR (AB#2951 review). The URL and body
+  // were built for this session; resending them under another college's
+  // token would create that invite, student or record in the wrong college.
+  // withInstitutionAuth() ran at the call site in this same tick, so the
+  // session read here is the one the Authorization header came from.
+  const origin = activeSessionIdentity();
   try {
     return await send(config);
   } catch (err) {
     const refused = authorizationSent(err);
     if (!axios.isAxiosError(err) || err.response?.status !== 401 || !refused) throw err;
+    // No stored session when it was sent: nothing to bind a renewal to, so
+    // nothing is renewed and the refusal is handled as before.
+    if (!origin) throw err;
+    // Switched college (or account) while in flight: neither resent nor
+    // reported as a stale session -- the session now active is not the one
+    // that was refused.
+    if (!sameSession(origin, activeSessionIdentity())) throw sessionSwitched(err);
     const renewed = await renewCollegeSession(refused);
+    if (!sameSession(origin, activeSessionIdentity())) throw sessionSwitched(err);
     if (!renewed) throw err;
     const headers = { ...(config.headers as Record<string, string> | undefined), Authorization: renewed };
     return send({ ...config, headers });

@@ -73,6 +73,8 @@ export function ErrorNotice({
   onRetry?: () => void;
   className?: string;
 }) {
+  // Belonged to a college the user has since left; nothing to tell them here.
+  if (error.cancelled) return null;
   const isSubscriptionState = error.isReadOnlyState;
   // No seats left is a state of the college to act on, not a failure.
   const variant = isSubscriptionState || error.reason === 'NO_SEATS_LEFT'
@@ -129,7 +131,7 @@ export function ErrorNotice({
  * `FormField`, so this only fires for the remainder.
  */
 export function FormError({ error }: { error: InstitutionApiError | null }) {
-  if (!error) return null;
+  if (!error || error.cancelled) return null;
   if (error.reason === 'INVALID_REQUEST' && error.fieldErrors.length > 0) return null;
 
   return (

@@ -90,6 +90,15 @@ describe('page notice: the college session could not be renewed', () => {
     expect(reload).toHaveBeenCalledTimes(1);
   });
 
+  it('a request cancelled by a college switch shows nothing for the new college', () => {
+    const { container } = render(
+      <ErrorNotice
+        error={new InstitutionApiError({ reason: 'INVALID_TOKEN', status: 401, cancelled: true })}
+      />,
+    );
+    expect(container).toBeEmptyDOMElement();
+  });
+
   it('other refusals get no such button', () => {
     render(<ErrorNotice error={new InstitutionApiError({ reason: 'FORBIDDEN', status: 403 })} />);
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
