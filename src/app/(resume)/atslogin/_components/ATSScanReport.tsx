@@ -248,7 +248,9 @@ export default function ATSScanReport({
 }: ATSScanReportProps) {
   // Keep the presentation tied to the actual score returned by the scan. The
   // model's descriptive band can be stale when a report is recomputed.
-  const scoreTone = model.score >= 80 ? "good" : model.score >= 60 ? "fair" : "poor";
+  // One whole number is used everywhere: the ring, the band, the gap and the progress agree with what the user reads.
+  const shownScore = Math.round(model.score);
+  const scoreTone = shownScore >= 80 ? "good" : shownScore >= 60 ? "fair" : "poor";
   const tone = TONE[scoreTone];
   const scoreTile = scoreTone === "good" ? "bg-emerald-100" : scoreTone === "fair" ? "bg-[#ffedc7]" : "bg-red-200";
   const scoreLabel = scoreTone === "good" ? "Good" : scoreTone === "fair" ? "Fair" : "Needs work";
@@ -317,10 +319,7 @@ export default function ATSScanReport({
   }, [openRecommendation, recommendationIds]);
   const [activeView, setActiveView] = useState<"overview" | "improvements">("overview");
   const [targetScore, setTargetScore] = useState(95);
-  // The score is shown as a whole number everywhere, so the gap and the progress are worked out from that same number.
-  const shownScore = Math.round(model.score);
   const targetGap = Math.max(0, targetScore - shownScore);
-  const targetGapLabel = targetGap.toFixed(1);
   const progress = Math.min(100, Math.round((shownScore / targetScore) * 100));
   // Every finding is listed. The target gap is shown above; it does not decide which findings exist.
   const targetRecommendations = namedRoadmapRecommendations;
@@ -365,7 +364,7 @@ export default function ATSScanReport({
             <div className="mt-2 flex flex-wrap items-start">
               <div className="w-40 py-2 text-center"><div className={`inline-block rounded-lg px-3 py-2 text-center ${scoreTile}`}><p className="text-xs font-bold text-slate-700">Current ATS Score</p><p className="mt-0.5 text-2xl font-extrabold tabular-nums text-slate-900">{shownScore}<span className="ml-1 text-xs">/100</span></p></div></div>
               <label className="w-40 border-l border-slate-100 px-3 py-2 text-xs font-bold text-slate-700">Target Score<select aria-label="Target score" value={targetScore} onChange={(event) => setTargetScore(Number(event.target.value))} className="mt-1 block w-28 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-extrabold text-slate-900"><option value={95}>95</option><option value={96}>96</option><option value={97}>97</option><option value={98}>98</option><option value={99}>99</option><option value={100}>100</option></select><span className="mt-1 block text-xs font-normal text-slate-500">Your goal for this resume</span></label>
-              <div className="w-44 border-l border-slate-100 px-3 py-2"><p className="text-xs font-bold text-slate-700">Points Remaining</p><p className="mt-1 text-xl font-extrabold tabular-nums text-slate-900">+{targetGapLabel} pts</p><p className="mt-1 text-xs text-slate-500">To reach your target of {targetScore}</p>{model.potentialScore !== null && <p data-testid="potential-vs-target" className="mt-1 text-xs text-slate-500">The suggestions reach about {model.potentialScore}.</p>}</div>
+              <div className="w-44 border-l border-slate-100 px-3 py-2"><p className="text-xs font-bold text-slate-700">Points Remaining</p><p className="mt-1 text-xl font-extrabold tabular-nums text-slate-900">+{targetGap} pts</p><p className="mt-1 text-xs text-slate-500">To reach your target of {targetScore}</p>{model.potentialScore !== null && <p data-testid="potential-vs-target" className="mt-1 text-xs text-slate-500">The suggestions reach about {model.potentialScore}.</p>}</div>
               <div className="w-80 border-l border-slate-100 px-3 py-2"><p className="text-xs font-bold text-slate-700">Improvement Progress</p><p className="mt-1 text-xs font-extrabold tabular-nums text-slate-900">{shownScore} → {targetScore}</p><div className="mt-2 flex items-center gap-2"><div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full" style={{ width: `${progress}%`, backgroundColor: tone.ring }} /></div><span className="shrink-0 text-xs font-bold text-slate-800">{progress}%</span></div></div>
             </div>
           </section>
@@ -374,7 +373,7 @@ export default function ATSScanReport({
         {activeView === "overview" && (<>
         <div className="grid gap-4 lg:grid-cols-[0.9fr_1.1fr]">
         <section aria-label="ATS score" className="flex items-center gap-5 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-          <ScoreRing score={model.score} color={tone.ring} />
+          <ScoreRing score={shownScore} color={tone.ring} />
           <div className="min-w-0 flex-1 border-l border-slate-100 pl-5 text-center sm:text-left">
             <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
               <h2 className="text-xl font-extrabold text-slate-900">Your Overall ATS Score</h2>

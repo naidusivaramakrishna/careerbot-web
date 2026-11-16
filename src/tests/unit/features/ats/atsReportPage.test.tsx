@@ -73,6 +73,7 @@ describe("ATS scan report page", () => {
     clearStored.mockClear();
   });
   afterEach(() => {
+    vi.unstubAllEnvs();
     vi.mocked(window.localStorage.setItem).mockImplementation(realLocalSetItem);
   });
 
@@ -491,6 +492,7 @@ describe("ATS scan report page", () => {
     });
 
     it("scans the original again only after the user confirms, then clears the banner", async () => {
+      vi.stubEnv("NEXT_PUBLIC_ATS_REUSE_SAVED_SCAN", "true");
       window.localStorage.setItem("atsAnalysis_src-1", JSON.stringify(report()));
       vi.mocked(enhanceResume)
         .mockResolvedValueOnce({
@@ -673,7 +675,27 @@ describe("ATS scan report page", () => {
       expect(screen.queryByTestId("prior-fixes-dialog")).toBeNull();
     });
 
+    it("does not send reuse_saved_scan while the backend change is not deployed (flag off)", async () => {
+      window.localStorage.setItem("atsAnalysis_src-1", JSON.stringify(report()));
+      vi.mocked(enhanceResume)
+        .mockResolvedValueOnce({
+          success: true, enhanced_resume_id: "enh-1", enhanced_resume: {}, applied_fixes: [{ suggestion_id: "a" }],
+        } as never)
+        .mockResolvedValueOnce({
+          success: true, enhanced_resume_id: "enh-2", enhanced_resume: {}, applied_fixes: [],
+        } as never);
+
+      render(<ATSLoginReportPage />);
+      await screen.findByTestId("prior-fixes-dialog");
+      fireEvent.click(screen.getByText("Start with fresh data"));
+      fireEvent.click(screen.getByText("Yes, start fresh"));
+
+      await waitFor(() => expect(screen.queryByTestId("prior-fixes-dialog")).toBeNull());
+      expect(enhanceResume).toHaveBeenLastCalledWith({ resume_id: "src-1", mode: "manual", target_role: "Software Developer", force_refresh: true });
+    });
+
     it("ties the fresh scan to the same ATS breakdown the first scan used", async () => {
+      vi.stubEnv("NEXT_PUBLIC_ATS_REUSE_SAVED_SCAN", "true");
       window.localStorage.setItem("atsAnalysis_src-1", JSON.stringify(report({ ats_breakdown_id: "bd-9" })));
       vi.mocked(enhanceResume)
         .mockResolvedValueOnce({

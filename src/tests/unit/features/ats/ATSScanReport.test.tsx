@@ -359,7 +359,7 @@ describe("ATSScanReport", () => {
     const target = screen.getByLabelText("Target score") as HTMLSelectElement;
     expect(target.value).toBe("95");
     fireEvent.change(target, { target: { value: "100" } });
-    expect(screen.getByText(`+${(100 - Math.round(model.score)).toFixed(1)} pts`)).toBeTruthy();
+    expect(screen.getByText(`+${(100 - Math.round(model.score))} pts`)).toBeTruthy();
     expect(screen.getByText("To reach your target of 100")).toBeTruthy();
   });
 

@@ -395,9 +395,18 @@ export default function ATSLoginPage() {
 
   // Set the moment a scan starts: a held-down Enter or a double click must not send a second parse + enhance.
   const scanInFlight = useRef(false);
-  // The report redirect waits 600 ms after a finished scan. If the user leaves the page in that window, cancel it.
+  // A user who leaves while the scan runs must not be sent to the report when it finishes: the scan cannot be
+  // cancelled, but its result must not move them. `unmounted` covers a scan that ends after they left; the timer
+  // covers the 600 ms wait before the redirect.
+  const unmounted = useRef(false);
   const redirectTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  useEffect(() => () => { if (redirectTimer.current) clearTimeout(redirectTimer.current); }, []);
+  useEffect(() => {
+    unmounted.current = false;                       // React Strict Mode runs mount, unmount, mount in development
+    return () => {
+      unmounted.current = true;
+      if (redirectTimer.current) clearTimeout(redirectTimer.current);
+    };
+  }, []);
   // The parse of this file when a role had to be asked for: the scan goes on from it instead of uploading the file again.
   const parsedRef = useRef<ScanOptions["parsed"]>(undefined);
   const canScan = Boolean(file && agreed) && !isLoading;
@@ -432,6 +441,7 @@ export default function ATSLoginPage() {
     setIsLoading(true);
     try {
       const result = await processResumeComplete(file, { targetRole, parsed: parsedRef.current, onStage: setScanStage });
+      if (unmounted.current) return;                 // the user left while the scan ran
       if (!result.success) {
         parsedRef.current = result.parsed;       // kept only when a role is needed; any other failure starts over
         // A resume with no role anywhere cannot be scored: ask for one instead of failing.
@@ -449,6 +459,7 @@ export default function ATSLoginPage() {
       const resumeId = typeof result.resume_id === "string" ? result.resume_id : "";
       redirectTimer.current = setTimeout(() => router.push(buildAtsReportRoute(resumeId)), 600);
     } catch (err: unknown) {
+      if (unmounted.current) return;
       setErrorSource("scan");
       setError(normalizeResumeScanError(err, "Unable to process your resume. Please try again."));
       scanInFlight.current = false;
@@ -466,14 +477,6 @@ export default function ATSLoginPage() {
 
   return (
     <div className="relative min-h-[calc(100vh-56px)] overflow-x-hidden bg-[#f3f7fc] py-0">
-
-      {/* ── Background layers ── */}
-      {/* Dot grid */}
-      
-      {/* Top bloom */}
-      
-      {/* Bottom-right accent */}
-      
 
       <ErrorModal
         error={error || null}
@@ -501,13 +504,7 @@ export default function ATSLoginPage() {
       {/* ── Main workspace ── */}
       <div className="relative mx-auto w-full max-w-[1380px] px-3 sm:px-4">
 
-        {/* ── Badge — above grid so heading aligns with card top ── */}
-        
-
         <div className="grid grid-cols-1 items-start gap-3">
-
-          {/* ── LEFT: Hero content ── */}
-          
 
           {/* ── RIGHT: Upload card ── */}
           <div className="relative w-full self-start">
@@ -529,7 +526,6 @@ export default function ATSLoginPage() {
                 <path d="M184 125L210 151" stroke="#2557A7" strokeWidth="7" strokeLinecap="round" />
               </svg>
             </section>
-            
 
             <motion.div
               initial={{ opacity: 0, y: 14 }}
@@ -595,12 +591,7 @@ export default function ATSLoginPage() {
                   {!file ? "Analyze My Resume" : !agreed ? "Accept terms to continue" : "Analyze My Resume"}
                 </motion.button>
 
-                {/* Security note */}
-                
-
               </div>
-
-              
 
             </motion.div>
             <div className="mb-6 mt-3 flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-center text-[13px] font-semibold text-slate-700 shadow-sm">
@@ -611,7 +602,6 @@ export default function ATSLoginPage() {
 
         </div>
 
-        
       </div>
     </div>
   );

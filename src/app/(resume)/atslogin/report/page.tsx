@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { enhanceResume, getEnhancedResume } from "@/api/enhancerApi";
 import { cleanTargetRole, resolveTargetRole } from "@/utils/targetRole";
 import { countUserAppliedFixes } from "@/utils/appliedFixes";
+import { reuseSavedScanEnabled } from "@/utils/reuseSavedScan";
 import { verifyFreshEnhancement } from "@/utils/verifyEnhancedRefresh";
 import PriorFixesDialog from "@/components/common/PriorFixesDialog";
 import { clearStoredFixedSuggestions, clearStoredFixedText } from "@/app/(resume)/builder/creation/_utils/fixedSuggestionsStorage";
@@ -281,8 +282,9 @@ function ATSLoginReport() {
       const result = await enhanceResume({
         resume_id: resumeId,
         force_refresh: true,
-        // Discard the saved fixes, but keep the score of the same file and role steady between presses.
-        reuse_saved_scan: true,
+        // Discard the saved fixes, but keep the score of the same file and role steady between presses. Sent only
+        // when the build says the backend has the change (see reuseSavedScan.ts); this is the one reset call site.
+        ...(reuseSavedScanEnabled() ? { reuse_saved_scan: true } : {}),
         mode: "manual",
         target_role: reportRole(d),
         // Same breakdown the first scan was tied to.

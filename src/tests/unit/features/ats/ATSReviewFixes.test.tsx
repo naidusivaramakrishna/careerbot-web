@@ -163,7 +163,7 @@ describe("review round 2: whole-number score on Improvements", () => {
     render(<ATSScanReport {...props(buildAtsReport({ ats_display: { score: 59.6, sections: [] } })!)} />);
     showView("Improvements");
     expect(screen.queryByText(/59\.6/)).toBeNull();
-    expect(screen.getByText("+35.0 pts")).toBeTruthy();                       // 95 - 60
+    expect(screen.getByText("+35 pts")).toBeTruthy();                       // 95 - 60
   });
 });
 
@@ -204,5 +204,28 @@ describe("review round 2: status and impact words are matched at the start, not 
         fixes: [{ id: "contact_issue_0", fix_type: "manual", impact: "not high", penalty_pts: 1, reason: "Missing LinkedIn profile" }] },
     ] } })!;
     expect(model.sections[0].items[0].impact).toBe("low");
+  });
+});
+
+describe("review round 3: band follows the number the user sees", () => {
+  it("shows Good for a score of 79.6, which the ring shows as 80", () => {
+    render(<ATSScanReport {...props(buildAtsReport({ ats_display: { score: 79.6, sections: [] } })!)} />);
+    expect(screen.getByTestId("ats-score").textContent).toBe("80");
+    expect(screen.getByTestId("ats-band").textContent).toBe("Good");
+  });
+
+  it("shows Fair for a score of 59.6, which the ring shows as 60", () => {
+    render(<ATSScanReport {...props(buildAtsReport({ ats_display: { score: 59.6, sections: [] } })!)} />);
+    expect(screen.getByTestId("ats-score").textContent).toBe("60");
+    expect(screen.getByTestId("ats-band").textContent).toBe("Fair");
+  });
+});
+
+describe("review round 3: points remaining is a whole number", () => {
+  it("shows +35 pts, not +35.0 pts", () => {
+    render(<ATSScanReport {...props(buildAtsReport({ ats_display: { score: 59.6, sections: [] } })!)} />);
+    showView("Improvements");
+    expect(screen.getByText("+35 pts")).toBeTruthy();
+    expect(screen.queryByText("+35.0 pts")).toBeNull();
   });
 });

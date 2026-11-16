@@ -180,9 +180,10 @@ export interface EnhanceResumeRequest {
    */
   force_refresh?: boolean;
   /**
-   * Only with force_refresh. The report's reset actions send it: the user's applied fixes are discarded, and a resume
+   * Only with force_refresh. The report's reset action sends it: the user's applied fixes are discarded, and a resume
    * already scanned cleanly for the same content and role replays its saved scan, so the score stays the same.
-   * Without it, force_refresh always asks the AI again. A backend that does not define the field ignores it.
+   * Without it, force_refresh always asks the AI again. A backend that does not define the field ignores it, so the
+   * ATS report sends it only when NEXT_PUBLIC_ATS_REUSE_SAVED_SCAN=true (see utils/reuseSavedScan.ts).
    */
   reuse_saved_scan?: boolean;
   /**
