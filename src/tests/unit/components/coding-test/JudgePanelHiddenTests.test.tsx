@@ -89,7 +89,7 @@ describe('JudgePanel hidden test cases (ADO 3222)', () => {
     expect(screen.queryByText('(empty)')).not.toBeInTheDocument();
   });
 
-  it('says hidden cases were not run when execution was unavailable', () => {
+  it('reports hidden counts, not "not run", when execution was unavailable', () => {
     const results = [sample(0, false), ...[1, 2].map((i) => hiddenRow(i, false))];
     render(
       <JudgePanel
@@ -99,7 +99,27 @@ describe('JudgePanel hidden test cases (ADO 3222)', () => {
     );
 
     expect(screen.getAllByText(/^Test Case \d$/)).toHaveLength(1);
-    expect(screen.getByText('2 hidden test cases not run')).toBeInTheDocument();
+    expect(screen.getByText('0 of 2 hidden test cases passed')).toBeInTheDocument();
+  });
+
+  it('counts only hidden cases on a compile error, never the sample rows', () => {
+    // Shape careerbot-api returns for compile_error under aggregate_only:
+    // judge_service runs every case, comparator keeps the sample rows (stdout
+    // is a string) and the hidden ones are filtered out of results.
+    const compileRow = (index: number): JudgeTestCaseResult => ({
+      index, passed: false, status: 'compile_error' as unknown as JudgeTestCaseResult['status'],
+      stdout: '', expected_output: `out-${index}`, stderr: 'SyntaxError', wall_time_ms: 0,
+    });
+    render(
+      <JudgePanel
+        result={judge({ verdict: 'compile_error', passed: 0, total: 7, results: [0, 1, 2].map(compileRow) })}
+        mode="submit"
+      />,
+    );
+
+    expect(screen.getAllByText(/^Test Case \d$/)).toHaveLength(3);
+    expect(screen.getByText('0 of 4 hidden test cases passed')).toBeInTheDocument();
+    expect(screen.queryByText(/not run/)).not.toBeInTheDocument();
   });
 
   it('keeps the hidden pass count when execution became unavailable part-way', () => {
@@ -113,7 +133,6 @@ describe('JudgePanel hidden test cases (ADO 3222)', () => {
     );
 
     expect(screen.getByText('1 of 2 hidden test cases passed')).toBeInTheDocument();
-    expect(screen.queryByText(/not run/)).not.toBeInTheDocument();
   });
 
   it('shows only the hidden count when every case is hidden', () => {

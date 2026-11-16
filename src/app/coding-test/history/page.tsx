@@ -48,13 +48,15 @@ function attemptNumbers(
   const oldestFirst = [...submissions].sort(
     (a, b) => new Date(a.submitted_at).getTime() - new Date(b.submitted_at).getTime(),
   );
-  // Two submissions of one problem with the same timestamp have no order
-  // the API guarantees, so that problem gets no numbers at all.
+  // Two submissions of one problem with the same (or an unparseable)
+  // timestamp have no order we can trust, so that problem gets no numbers.
   const seen = new Set<string>();
   const tied = new Set<string>();
   for (const s of submissions) {
-    const key = `${s.problem_slug}\u0000${new Date(s.submitted_at).getTime()}`;
-    if (seen.has(key)) tied.add(s.problem_slug);
+    const at = new Date(s.submitted_at).getTime();
+    const key = `${s.problem_slug}\u0000${at}`;
+    // An unparseable timestamp cannot be ordered either.
+    if (Number.isNaN(at) || seen.has(key)) tied.add(s.problem_slug);
     seen.add(key);
   }
   const perProblem: Record<string, number> = {};

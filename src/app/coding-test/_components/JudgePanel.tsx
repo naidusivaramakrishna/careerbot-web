@@ -112,13 +112,6 @@ function isHiddenResult(tc: JudgeTestCaseResult): boolean {
   return tc.stdout == null && tc.expected_output == null;
 }
 
-/* Verdicts where the hidden cases never produced a pass/fail of their own. */
-const NOT_RUN_VERDICTS: ReadonlySet<JudgeVerdict> = new Set<JudgeVerdict>([
-  'execution_unavailable',
-  'compile_error',
-  'time_limit_compile',
-]);
-
 /* ── history entry type (internal) ── */
 interface HistoryItem {
   id: number;
@@ -286,17 +279,14 @@ export default function JudgePanel({
             const shownPassed = shown.filter((tc) => tc.passed).length;
             const hiddenPassed = Math.min(hiddenTotal, Math.max(0, sel.passed - shownPassed));
             const plural = hiddenTotal !== 1 ? 's' : '';
-            // "not run" only when nothing hidden passed: execution can become
-            // unavailable part-way, after some hidden cases already passed.
-            const hiddenNotRun = NOT_RUN_VERDICTS.has(sel.verdict) && hiddenPassed === 0;
+            // Counts only. No "not run" wording: a zero pass count cannot tell
+            // "failed" from "never executed" (execution can stop part-way).
             const hiddenLabel = hiddenTotal === 0
               ? ''
-              : hiddenNotRun
-              ? `${hiddenTotal} hidden test case${plural} not run`
               : hiddenPassed === hiddenTotal
               ? `${hiddenTotal} hidden test case${plural} passed`
               : `${hiddenPassed} of ${hiddenTotal} hidden test case${plural} passed`;
-            const hiddenOk = hiddenPassed === hiddenTotal && !hiddenNotRun;
+            const hiddenOk = hiddenPassed === hiddenTotal;
             const hiddenSummary = hiddenTotal > 0 && (
               <div className="flex items-center gap-3 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3">
                 <div className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${

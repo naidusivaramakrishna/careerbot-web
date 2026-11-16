@@ -24,10 +24,6 @@ vi.mock('@/app/coding-test/_lib/api', () => ({
 
 import CodingTestHistoryPage from '@/app/coding-test/history/page';
 
-// The page pulls in lucide-react and next/link; the first render is slow on a
-// shared runner, so give it more than the 5 s default.
-vi.setConfig({ testTimeout: 30_000 });
-
 // What the API really returns: no problem_title, error or grading_result
 // (HistoryEntry in careerbot-api grading_schemas.py forbids extra fields).
 function row(id: string, slug: string, submittedAt: string, score = 100): HistoryEntry {
@@ -107,6 +103,21 @@ describe('Graded Submissions attempts (ADO 3202)', () => {
     expect(within(items[0]).getByText('Attempt 1')).toBeInTheDocument();
     expect(within(items[1]).queryByText(/^Attempt \d+$/)).not.toBeInTheDocument();
     expect(within(items[2]).queryByText(/^Attempt \d+$/)).not.toBeInTheDocument();
+  });
+
+  it('omits attempt numbers for a problem with an unparseable timestamp', async () => {
+    fetchSubmissions.mockResolvedValue({
+      entries: [
+        row('s2', 'two-sum', 'not-a-date'),
+        row('s1', 'two-sum', '2026-11-10T10:01:00Z'),
+      ],
+      total: 2, page: 1, page_size: 50,
+    });
+
+    render(<CodingTestHistoryPage />);
+    await screen.findByRole('heading', { name: 'Graded Submissions' }, { timeout: 15_000 });
+
+    expect(within(graded()).queryByText(/^Attempt \d+$/)).not.toBeInTheDocument();
   });
 
   it('falls back to the slug when the problem list has no title for it', async () => {
