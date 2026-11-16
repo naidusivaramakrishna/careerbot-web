@@ -89,6 +89,9 @@ describe("b2c marketing bridges (AB#3049)", () => {
         "getAllArticles",
         "getArticleBySlug",
         "getFeaturedGuide",
+        // Moved in P2a-5b (AB#3278), see b2cMarketingBlogBridges.test.ts.
+        "TeamAvatar",
+        "illustrations",
       ].sort(),
     );
   });
