@@ -5,14 +5,15 @@ import type { ReportResponse } from "@/api/mockInterviewApi";
 // read as 8/10):
 //
 //   0-100 ("percent"): *_score keys in `scores` (hr_score, communication_score,
-//                      ...), each answer's competency_scores, the report-level
-//                      competency_scores (the backend's plain average of the
-//                      per-answer ones), a supplied radar.
+//                      ...), each answer's competency_scores, a supplied radar.
 //   0-10  ("tenths"):  the older keys in `scores` (overall, hr, communication,
 //                      confidence, technical).
 //
-// The one field that cannot be told apart by name is overall_score, so its
-// scale comes from the payload type: a live realtime report is on 0-100.
+// Two fields cannot be told apart by name:
+//   - overall_score: a live realtime report is on 0-100 (see isPercentScaleReport).
+//   - report-level competency_scores: careerbot-api writes the plain average of
+//     the per-answer 0-100 values, but older stored reports (and this suite's
+//     earlier fixture) carry 0-10 values there. See competencyScoresScale.
 
 export type ScoreScale = "tenths" | "percent";
 
@@ -101,12 +102,38 @@ function categoryDimensions(report: ReportResponse, fillFromOverall: boolean): R
   return [...named.filter((d): d is ReportDimension => d.score !== null), ...extras];
 }
 
-/** Breakdown rows: report-level competencies (0-100), else a supplied radar (0-100), else category scores. */
+/**
+ * Scale of the report-level competency_scores. careerbot-api writes them as the
+ * plain average of each answer's 0-100 competency_scores, so they are read as
+ * 0-100 (reading them as 0-10 turned a 45 into 450, clamped to 100: every
+ * competency showed 100/100, ADO 3000). An older 0-10 shape still exists in
+ * stored reports, and it is recognised by comparing with the answers, never by
+ * the value alone: only when EVERY report-level value is <= 10 while the
+ * per-answer values of the same keys average above 10 can the report be on
+ * 0-10 (on 0-100 the two would match). With no per-answer values to compare,
+ * the 0-100 contract is followed.
+ */
+export function competencyScoresScale(report: ReportResponse): ScoreScale {
+  const reportLevel = Object.entries(report.competency_scores ?? {}).filter(
+    ([, v]) => typeof v === "number" && Number.isFinite(v),
+  );
+  if (reportLevel.length === 0 || reportLevel.some(([, v]) => v > 10)) return "percent";
+  let compared = 0;
+  for (const [key] of reportLevel) {
+    const perAnswer = (report.answers ?? [])
+      .map((a) => a?.competency_scores?.[key])
+      .filter((v): v is number => typeof v === "number" && Number.isFinite(v));
+    if (perAnswer.length === 0) continue;
+    const mean = perAnswer.reduce((sum, v) => sum + v, 0) / perAnswer.length;
+    if (mean <= 10) return "percent";
+    compared += 1;
+  }
+  return compared > 0 ? "tenths" : "percent";
+}
+
+/** Breakdown rows: report-level competencies, else a supplied radar (0-100), else category scores. */
 export function getReportDimensions(report: ReportResponse, options: { fillFromOverall?: boolean } = {}): ReportDimension[] {
-  // 0-100, not 0-10: careerbot-api averages each answer's 0-100 competency
-  // scores into this field unchanged. Reading it as 0-10 turned a 45 into 450,
-  // clamped to 100, so every competency showed 100/100 (ADO 3000).
-  const competencies = mapCompetencyScores(report.competency_scores, "percent");
+  const competencies = mapCompetencyScores(report.competency_scores, competencyScoresScale(report));
   if (competencies.length > 0) return competencies;
   if (report.radar) return report.radar.map((d) => ({ key: d.dimension, label: d.dimension, score: toPercent(d.score, "percent") }));
   return categoryDimensions(report, options.fillFromOverall ?? false);

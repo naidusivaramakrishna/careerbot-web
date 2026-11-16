@@ -197,7 +197,8 @@ export interface ReportResponse {
   performance_level?: string;
   end_reason?: string;
   time_limit_seconds?: number;
-  // Overall competency scores: 0-100, the average of each answer's competency_scores.
+  // Overall competency scores: 0-100, the average of each answer's competency_scores
+  // (older stored reports may be 0-10; see competencyScoresScale in reportScores.ts).
   competency_scores?: Record<string, number>;
   interview_readiness?: {
     ready_for_interview?: boolean;

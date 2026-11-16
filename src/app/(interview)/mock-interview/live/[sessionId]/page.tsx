@@ -1314,7 +1314,10 @@ export default function LiveInterviewSessionPage() {
         // Append, don't replace, or an earlier item's text is lost the moment
         // the candidate speaks again after a pause.
         setTranscript((prev) => (prev ? `${prev} ${msg.text}` : msg.text));
-        clearPartialTranscript();
+        // Clear the partial only when this final is for the item that is
+        // streaming. A late final for an EARLIER item must not drop the words
+        // of the item still being spoken.
+        if (!msg.item_id || partialItemIdRef.current === null || msg.item_id === partialItemIdRef.current) clearPartialTranscript();
         // Each accepted final segment restarts the AI's own silence window —
         // mirror that on the fallback timer so it doesn't fire mid-answer.
         scheduleAnswerCaptureFallback();

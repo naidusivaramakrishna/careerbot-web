@@ -60,6 +60,32 @@ describe("competency breakdown (ADO 3000)", () => {
     ]);
   });
 
+  it("reads the older 0-10 report-level shape only when the answers prove it (report <= 10, answers average > 10)", () => {
+    const ans = (comm: number, conf: number) => ({ question_id: "q", question_text: "q", score: 3, competency_scores: { communication: comm, confidence: conf } });
+    // Legacy: 3.7 beside per-answer 20-27 can only be 0-10 -> 37.
+    const legacy = getReportDimensions(base({
+      score_source: "hybrid_rule_openai",
+      competency_scores: { communication: 3.7, confidence: 2.3 },
+      answers: [ans(20, 20), ans(27.4, 25), ans(26, 24)],
+    }));
+    expect(legacy.map((d) => d.score)).toEqual([37, 23]);
+    // Genuinely weak 0-100 scores: the answers average <= 10 too, so 8 stays 8.
+    const weak = getReportDimensions(base({
+      competency_scores: { communication: 8, confidence: 6 },
+      answers: [ans(8, 6), ans(8, 6)],
+    }));
+    expect(weak.map((d) => d.score)).toEqual([8, 6]);
+    // No per-answer competencies to compare with: follow the contract (0-100).
+    const noAnswers = getReportDimensions(base({ competency_scores: { communication: 5 } }));
+    expect(noAnswers.map((d) => d.score)).toEqual([5]);
+    // Mixed: one value above 10 means the report is on 0-100.
+    const mixed = getReportDimensions(base({
+      competency_scores: { communication: 24.5, confidence: 9 },
+      answers: [ans(20, 9), ans(29, 9)],
+    }));
+    expect(mixed.map((d) => d.score)).toEqual([25, 9]);
+  });
+
   it("flags a focus area only when one competency is strictly lower than every other", () => {
     const d = (key: string, score: number) => ({ key, label: key, score });
     expect(getFocusDimension([d("a", 60), d("b", 40), d("c", 70)])?.key).toBe("b");
