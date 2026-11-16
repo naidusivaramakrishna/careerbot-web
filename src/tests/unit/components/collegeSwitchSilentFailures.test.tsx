@@ -136,6 +136,34 @@ describe('a write cancelled by a college switch is not reported as "not saved"',
     expect(screen.queryByText(/has not changed|could not/i)).not.toBeInTheDocument();
   });
 
+  it("leaderboard consent: a save cancelled after the switch ends on the NEW session's value, not the old one", async () => {
+    // Codex on f8435fa9: A is off, the student turns it on; they switch to B,
+    // where consent is ON, while the save is in flight (the prop changes but
+    // the sync effect skips it mid-save); the cancelled save must not put A's
+    // "off" back over B's "on".
+    let refuse!: (e: unknown) => void;
+    setMyLeaderboardConsent.mockReturnValueOnce(new Promise((_res, rej) => { refuse = rej; }));
+    const { rerender } = render(<LeaderboardConsentToggle optIn={false} />);
+    await toggle();
+    rerender(<LeaderboardConsentToggle optIn />);
+    await act(async () => { refuse(cancelled()); });
+    const sw = screen.getByRole('switch', { name: /show my name on the leaderboard/i });
+    expect(sw).toHaveAttribute('aria-checked', 'true');
+    expect(sw).toBeEnabled();
+    expect(screen.queryByText(/has not changed|could not/i)).not.toBeInTheDocument();
+  });
+
+  it('leaderboard consent: a cancelled save with B also OFF ends off (control for the above)', async () => {
+    let refuse!: (e: unknown) => void;
+    setMyLeaderboardConsent.mockReturnValueOnce(new Promise((_res, rej) => { refuse = rej; }));
+    const { rerender } = render(<LeaderboardConsentToggle optIn={false} />);
+    await toggle();
+    rerender(<LeaderboardConsentToggle optIn={false} />);
+    await act(async () => { refuse(cancelled()); });
+    expect(screen.getByRole('switch', { name: /show my name on the leaderboard/i }))
+      .toHaveAttribute('aria-checked', 'false');
+  });
+
   it('leaderboard consent: a real failure still says so (control)', async () => {
     setMyLeaderboardConsent.mockRejectedValueOnce(realFailure());
     render(<LeaderboardConsentToggle optIn={false} />);

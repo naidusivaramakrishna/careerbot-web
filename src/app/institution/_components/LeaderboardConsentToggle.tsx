@@ -70,6 +70,10 @@ export function LeaderboardConsentToggle({
   // A ref as well as state: the effect below must not re-run when a save
   // FINISHES (the prop is still the pre-save value then, and would undo it).
   const saving = useRef(false);
+  // The latest prop, which the effect below does not apply mid-save. A save
+  // cancelled by a college switch restores THIS, not the old session's value.
+  const latestOptIn = useRef(optIn);
+  latestOptIn.current = optIn;
 
   // A refetched profile is the newer truth -- but never mid-save, or the
   // optimistic state would flicker back before the answer arrives.
@@ -98,10 +102,15 @@ export function LeaderboardConsentToggle({
       // Something may have landed either way, so the board reads again.
       onChanged?.();
     } catch (err) {
+      if (isCancelledRequest(err)) {
+        // Sent for a college session the user has since left: it may have been
+        // saved there, so "has not changed" would be wrong. Say nothing, and
+        // show the CURRENT session's answer -- `previous` is the old one's.
+        setChecked(latestOptIn.current);
+        return;
+      }
       setChecked(previous);
-      // Sent for a college session the user has since left: it may have been
-      // saved there, so "has not changed" would be wrong. Say nothing.
-      if (!isCancelledRequest(err)) setError(saveFailedMessage(err));
+      setError(saveFailedMessage(err));
     } finally {
       saving.current = false;
       setBusy(false);
