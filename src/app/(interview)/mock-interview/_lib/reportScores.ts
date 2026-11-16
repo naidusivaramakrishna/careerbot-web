@@ -5,10 +5,11 @@ import type { ReportResponse } from "@/api/mockInterviewApi";
 // read as 8/10):
 //
 //   0-100 ("percent"): *_score keys in `scores` (hr_score, communication_score,
-//                      ...), each answer's competency_scores, a supplied radar.
+//                      ...), each answer's competency_scores, the report-level
+//                      competency_scores (the backend's plain average of the
+//                      per-answer ones), a supplied radar.
 //   0-10  ("tenths"):  the older keys in `scores` (overall, hr, communication,
-//                      confidence, technical) and the report-level
-//                      competency_scores.
+//                      confidence, technical).
 //
 // The one field that cannot be told apart by name is overall_score, so its
 // scale comes from the payload type: a live realtime report is on 0-100.
@@ -100,10 +101,28 @@ function categoryDimensions(report: ReportResponse, fillFromOverall: boolean): R
   return [...named.filter((d): d is ReportDimension => d.score !== null), ...extras];
 }
 
-/** Breakdown rows: report-level competencies (0-10), else a supplied radar (0-100), else category scores. */
+/** Breakdown rows: report-level competencies (0-100), else a supplied radar (0-100), else category scores. */
 export function getReportDimensions(report: ReportResponse, options: { fillFromOverall?: boolean } = {}): ReportDimension[] {
-  const competencies = mapCompetencyScores(report.competency_scores, "tenths");
+  // 0-100, not 0-10: careerbot-api averages each answer's 0-100 competency
+  // scores into this field unchanged. Reading it as 0-10 turned a 45 into 450,
+  // clamped to 100, so every competency showed 100/100 (ADO 3000).
+  const competencies = mapCompetencyScores(report.competency_scores, "percent");
   if (competencies.length > 0) return competencies;
   if (report.radar) return report.radar.map((d) => ({ key: d.dimension, label: d.dimension, score: toPercent(d.score, "percent") }));
   return categoryDimensions(report, options.fillFromOverall ?? false);
 }
+
+/**
+ * The breakdown row to flag as the focus area: the one competency scoring
+ * strictly lower than every other. With a tie for lowest (or all equal) none
+ * stands out, so nothing is flagged -- a plain min-reduce flagged the first row.
+ */
+export function getFocusDimension(dimensions: ReportDimension[]): ReportDimension | null {
+  if (dimensions.length < 2) return null;
+  const lowest = Math.min(...dimensions.map((d) => d.score));
+  const atLowest = dimensions.filter((d) => d.score === lowest);
+  return atLowest.length === 1 ? atLowest[0] : null;
+}
+
+/** Y-axis ticks for the 0-10 "score by question" chart (auto ticks gave 0, 3, 6, 10). */
+export const QUESTION_SCORE_TICKS = [0, 2, 4, 6, 8, 10];

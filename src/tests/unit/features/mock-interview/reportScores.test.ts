@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ReportResponse } from "@/api/mockInterviewApi";
-import { isPercentScaleReport, normalizeOverallScore, toPercent } from "@/app/(interview)/mock-interview/_lib/reportScores";
+import { QUESTION_SCORE_TICKS, getFocusDimension, getReportDimensions, isPercentScaleReport, normalizeOverallScore, toPercent } from "@/app/(interview)/mock-interview/_lib/reportScores";
 
 const base = (overrides: Record<string, unknown> = {}) =>
   ({ report_id: "r", session_id: "s", user_id: "u", type: "live_hr", answers: [], pressure_tag: null, created_at: "2026-09-24T00:00:00Z", scores: {}, overall_score: 0, ...overrides }) as unknown as ReportResponse;
@@ -40,5 +40,38 @@ describe("isPercentScaleReport / normalizeOverallScore", () => {
   it("keeps the 10-or-less rule only for older reports with no live markers", () => {
     expect(normalizeOverallScore(base({ overall_score: 8.1, scores: { overall: 8.1 } }))).toBe(81);
     expect(normalizeOverallScore(base({ overall_score: 84, scores: { overall: 8.4 } }))).toBe(84);
+  });
+});
+
+describe("competency breakdown (ADO 3000)", () => {
+  it("reads report-level competency_scores on the 0-100 scale the backend averages them on", () => {
+    // Per-answer competency scores are 0-100 and the backend's report-level
+    // value is their plain average, so ~45 here is 45/100. Reading it as 0-10
+    // made it 450, clamped to 100 -- every competency showed 100/100 while the
+    // answers scored 4-5 out of 10.
+    const dims = getReportDimensions(base({
+      score_source: "hybrid_rule_openai",
+      competency_scores: { domain_knowledge: 46.5, problem_solving: 41, communication: 52.25 },
+    }));
+    expect(dims.map((d) => [d.key, d.score])).toEqual([
+      ["domain_knowledge", 47],
+      ["problem_solving", 41],
+      ["communication", 52],
+    ]);
+  });
+
+  it("flags a focus area only when one competency is strictly lower than every other", () => {
+    const d = (key: string, score: number) => ({ key, label: key, score });
+    expect(getFocusDimension([d("a", 60), d("b", 40), d("c", 70)])?.key).toBe("b");
+    // All equal: nothing stands out, so no flag (it used to default to the first row).
+    expect(getFocusDimension([d("a", 100), d("b", 100), d("c", 100)])).toBeNull();
+    // Two share the lowest score: neither is "the" focus area.
+    expect(getFocusDimension([d("a", 40), d("b", 40), d("c", 70)])).toBeNull();
+    expect(getFocusDimension([d("a", 40)])).toBeNull();
+    expect(getFocusDimension([])).toBeNull();
+  });
+
+  it("uses evenly spaced ticks for the 0-10 score-by-question axis", () => {
+    expect(QUESTION_SCORE_TICKS).toEqual([0, 2, 4, 6, 8, 10]);
   });
 });

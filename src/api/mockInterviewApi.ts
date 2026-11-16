@@ -197,7 +197,7 @@ export interface ReportResponse {
   performance_level?: string;
   end_reason?: string;
   time_limit_seconds?: number;
-  // Overall competency scores (0-10 scale on the current backend).
+  // Overall competency scores: 0-100, the average of each answer's competency_scores.
   competency_scores?: Record<string, number>;
   interview_readiness?: {
     ready_for_interview?: boolean;

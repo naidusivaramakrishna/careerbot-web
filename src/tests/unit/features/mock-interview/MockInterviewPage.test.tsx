@@ -245,6 +245,26 @@ describe("LiveInterviewSessionPage", () => {
     expect(screen.queryByText("I led a smal")).not.toBeInTheDocument();
   });
 
+  it("keeps the finalized part of the answer on screen while the next part is still streaming (ADO 3014)", async () => {
+    const LiveSessionPage = await importLiveSessionPage();
+    render(<LiveSessionPage />);
+    const ws = MockWebSocket.instances[0];
+    act(() => {
+      ws.open();
+      ws.emit({ type: "session_ready", session_id: "live-session-123", total_questions: 6, estimated_duration_m: 20 });
+      ws.emit({ type: "turn_complete" });
+      ws.emit({ type: "transcript_final", item_id: "item-1", text: "I led a small team." });
+      // The candidate paused and carried on: server VAD opened a second item.
+      ws.emit({ type: "transcript_partial", item_id: "item-2", text: "We shipped" });
+      ws.emit({ type: "transcript_partial", item_id: "item-2", text: " on time" });
+    });
+    // The first sentence used to vanish here: the caption showed the partial OR the final, never both.
+    expect(screen.getByText("I led a small team. We shipped on time")).toBeInTheDocument();
+
+    act(() => { ws.emit({ type: "transcript_final", item_id: "item-2", text: "We shipped on time." }); });
+    expect(screen.getByText("I led a small team. We shipped on time.")).toBeInTheDocument();
+  });
+
   it("shows a transcription-unavailable notice on transcription_error and ignores late/ignored transcript events", async () => {
     const LiveSessionPage = await importLiveSessionPage();
     render(<LiveSessionPage />);
@@ -738,7 +758,7 @@ describe("ReportPage", () => {
       type: "live_hr",
       overall_score: 8, // 0-100: a very weak interview, NOT 8/10
       scores: { hr_score: 8, communication_score: 5, confidence_score: 9 }, // 0-100
-      competency_scores: { communication: 0.8 }, // report-level competencies are 0-10 -> 8
+      competency_scores: { communication: 8 }, // report-level competencies are 0-100 (average of the per-answer ones) -> 8
       answers: [
         {
           question_id: "q1",
@@ -759,7 +779,7 @@ describe("ReportPage", () => {
 
     // Overall score stays 8 (not 80 / "Strong").
     expect(screen.getByRole("img", { name: /overall score 8 out of 100, needs improvement/i })).toBeInTheDocument();
-    // Report-level competency 0.8 on the 0-10 scale is 8.
+    // Report-level competency 8 on the 0-100 scale is 8, not 80.
     expect(screen.getByRole("meter", { name: "Communication" })).toHaveAttribute("aria-valuenow", "8");
 
     // Per-answer competency 1.8 on the 0-100 scale is 2, not 18.
@@ -806,8 +826,9 @@ describe("ReportPage", () => {
       note,
     });
     // Shape taken from a real live_hr report: duration_seconds, *_score keys
-    // on a 0-100 scale, a `note` per answer, overall competency_scores on a
-    // 0-10 scale, end_reason, grade and interview_readiness.
+    // on a 0-100 scale, a `note` per answer, overall competency_scores on the
+    // same 0-100 scale (careerbot-api averages the per-answer ones), end_reason,
+    // grade and interview_readiness.
     mocks.getReport.mockResolvedValue({
       report_id: "r1",
       session_id: "report-123",
@@ -824,7 +845,7 @@ describe("ReportPage", () => {
       pressure_tag: null,
       end_reason: "max_questions_reached",
       duration_seconds: 906.1,
-      competency_scores: { communication: 3.7, behavioral_competency: 3.2, confidence_articulation: 2.3 },
+      competency_scores: { communication: 24.5, behavioral_competency: 22.0, confidence_articulation: 20.6 },
       performance_level: "Incomplete",
       grade: "D",
       performance_summary: "Significant areas for improvement in self-introduction and collaboration.",
@@ -852,10 +873,10 @@ describe("ReportPage", () => {
     expect(screen.getByText("Not yet interview-ready")).toBeInTheDocument();
     expect(screen.getByText("team collaboration")).toBeInTheDocument();
 
-    // Competency breakdown uses the backend's competencies (0-10 scaled to 0-100), lowest flagged.
+    // Competency breakdown uses the backend's competencies (0-100, as sent), lowest flagged.
     const confidence = screen.getByRole("meter", { name: "Confidence articulation" });
-    expect(confidence).toHaveAttribute("aria-valuenow", "23");
-    expect(screen.getByRole("meter", { name: "Communication" })).toHaveAttribute("aria-valuenow", "37");
+    expect(confidence).toHaveAttribute("aria-valuenow", "21");
+    expect(screen.getByRole("meter", { name: "Communication" })).toHaveAttribute("aria-valuenow", "25");
     expect(screen.getByText("Focus area")).toBeInTheDocument();
 
     // Redo list keeps each question's REAL number (Q1 and Q3, not Q1 and Q2) and its note.
