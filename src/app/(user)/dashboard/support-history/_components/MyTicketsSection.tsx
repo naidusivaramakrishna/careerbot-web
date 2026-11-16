@@ -43,12 +43,14 @@ const SUMMARY_CARDS: {
   label: string;
   icon: React.ElementType;
   tint: string;
+  /** Replaces `tint` while the card is the selected one */
+  active: string;
   iconTint: string;
 }[] = [
-  { key: "all", label: "Total Tickets", icon: TicketIcon, tint: "bg-[#eef4ff] border-[#d9e5f8]", iconTint: "bg-[#dbe7fb] text-[#2557a7]" },
-  { key: "open", label: "Open", icon: FolderOpen, tint: "bg-[#eef4ff] border-[#d9e5f8]", iconTint: "bg-[#dbe7fb] text-[#2557a7]" },
-  { key: "in_progress", label: "In Progress", icon: Clock, tint: "bg-amber-50 border-amber-100", iconTint: "bg-amber-100 text-amber-600" },
-  { key: "resolved", label: "Resolved", icon: CircleCheck, tint: "bg-green-50 border-green-100", iconTint: "bg-green-100 text-green-600" },
+  { key: "all", label: "Total Tickets", icon: TicketIcon, tint: "bg-[#eef4ff] border-[#d9e5f8]", active: "bg-[#dbe7fb] border-[#2557a7] ring-2 ring-[#2557a7]/30 shadow-md", iconTint: "bg-[#dbe7fb] text-[#2557a7]" },
+  { key: "open", label: "Open", icon: FolderOpen, tint: "bg-[#eef4ff] border-[#d9e5f8]", active: "bg-[#dbe7fb] border-[#2557a7] ring-2 ring-[#2557a7]/30 shadow-md", iconTint: "bg-[#dbe7fb] text-[#2557a7]" },
+  { key: "in_progress", label: "In Progress", icon: Clock, tint: "bg-amber-50 border-amber-100", active: "bg-amber-100 border-amber-500 ring-2 ring-amber-400/40 shadow-md", iconTint: "bg-amber-100 text-amber-600" },
+  { key: "resolved", label: "Resolved", icon: CircleCheck, tint: "bg-green-50 border-green-100", active: "bg-green-100 border-green-500 ring-2 ring-green-400/40 shadow-md", iconTint: "bg-green-100 text-green-600" },
 ];
 
 const selectClass =
@@ -161,18 +163,18 @@ export default function MyTicketsSection({
         <div className="grid grid-cols-2 gap-3 px-5 py-4 sm:px-6 lg:grid-cols-4">
           {SUMMARY_CARDS.map((card) => {
             const Icon = card.icon;
-            // A status card filters the table to that status (click again to undo);
-            // "Total Tickets" shows everything.
-            const isStatusCard = card.key !== "all";
-            const pressed = isStatusCard && statusFilter === card.key;
+            // The selected card is highlighted. A status card filters the table to that
+            // status (click again to undo); "Total Tickets" -- selected whenever no status
+            // filter is on -- shows everything.
+            const pressed = statusFilter === card.key || (card.key === "all" && statusFilter === "all");
             return (
               <button
                 key={card.key}
                 type="button"
-                aria-pressed={isStatusCard ? pressed : undefined}
-                onClick={() => setStatusFilter(!isStatusCard || pressed ? "all" : card.key)}
-                className={`flex items-center gap-3 rounded-2xl border px-4 py-3 text-left transition hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2557a7] ${card.tint} ${
-                  pressed ? "ring-2 ring-[#2557a7]" : ""
+                aria-pressed={pressed}
+                onClick={() => setStatusFilter(card.key === "all" || pressed ? "all" : card.key)}
+                className={`flex items-center gap-3 rounded-2xl border px-4 py-3 text-left transition hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2557a7] ${
+                  pressed ? card.active : card.tint
                 }`}
               >
                 <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${card.iconTint}`}>
@@ -182,7 +184,6 @@ export default function MyTicketsSection({
                   <span className="block truncate text-sm font-semibold text-gray-600">{card.label}</span>
                   <span className="block text-2xl font-black text-gray-950">{counts[card.key] || 0}</span>
                 </span>
-                <ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-gray-400" />
               </button>
             );
           })}
