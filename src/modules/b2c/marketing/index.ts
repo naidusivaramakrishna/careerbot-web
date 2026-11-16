@@ -18,3 +18,4 @@ export { default as MainLandingPage } from './landing/MainLandingPage';
 export { default as ResumeLandingPage } from './landing/ResumeLandingPage';
 export * from './blogFormat';
 export * from './blog';
+export * from './ArticleIllustrations';
