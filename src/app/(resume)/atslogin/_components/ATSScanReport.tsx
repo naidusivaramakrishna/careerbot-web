@@ -141,7 +141,6 @@ function ImprovementCard({ item, items = [item], section, displayTitle = item.ti
 /** Shown only with the scan's own format checks. No text guessing: a section name or a reason is not a format check. */
 function FormatParsingIssues({ scanChecks }: { scanChecks: FormatCheck[] }) {
   if (scanChecks.length === 0) return null;
-  const checks = scanChecks;
 
   const statusStyle: Record<string, string> = {
     Pass: "bg-emerald-100 text-emerald-700",
@@ -153,7 +152,7 @@ function FormatParsingIssues({ scanChecks }: { scanChecks: FormatCheck[] }) {
     <section aria-label="Format and parsing issues" className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
       <h2 className="text-base font-extrabold tracking-[-0.02em] text-slate-900">Format &amp; Parsing Issues</h2>
       <div className="mt-3 divide-y divide-slate-100">
-        {checks.length > 0 ? checks.map((check) => <div key={check.id} className="flex items-center justify-between gap-4 py-2.5 text-xs text-slate-700"><span className="min-w-0 truncate">{check.label}</span><span className={`shrink-0 rounded-md px-2.5 py-1 text-[11px] font-bold ${statusStyle[check.status]}`}>{check.status}</span></div>) : <p className="py-3 text-xs text-slate-500">No format or parsing checks were returned by this scan.</p>}
+        {scanChecks.map((check) => <div key={check.id} className="flex items-center justify-between gap-4 py-2.5 text-xs text-slate-700"><span className="min-w-0 truncate">{check.label}</span><span className={`shrink-0 rounded-md px-2.5 py-1 text-[11px] font-bold ${statusStyle[check.status]}`}>{check.status}</span></div>)}
       </div>
     </section>
   );
@@ -161,7 +160,8 @@ function FormatParsingIssues({ scanChecks }: { scanChecks: FormatCheck[] }) {
 
 function RoleInferredKeywords({ role, matched, missing }: { role: string | null; matched: string[]; missing: string[] }) {
   if (role === null && matched.length === 0 && missing.length === 0) return null;
-  const roleLabel = role ? `${role.charAt(0).toUpperCase()}${role.slice(1).toLowerCase()}` : null;
+  // Keep the role's own capitals ("UI/UX Designer"); only the first letter is raised.
+  const roleLabel = role ? `${role.charAt(0).toUpperCase()}${role.slice(1)}` : null;
   return (
     <section aria-label="Role-inferred keyword presence" className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
       <h2 className="text-base font-extrabold tracking-[-0.02em] text-slate-900">Role-Inferred Keyword Presence</h2>
@@ -317,9 +317,11 @@ export default function ATSScanReport({
   }, [openRecommendation, recommendationIds]);
   const [activeView, setActiveView] = useState<"overview" | "improvements">("overview");
   const [targetScore, setTargetScore] = useState(95);
-  const targetGap = Math.max(0, targetScore - model.score);
+  // The score is shown as a whole number everywhere, so the gap and the progress are worked out from that same number.
+  const shownScore = Math.round(model.score);
+  const targetGap = Math.max(0, targetScore - shownScore);
   const targetGapLabel = targetGap.toFixed(1);
-  const progress = Math.min(100, Math.round((model.score / targetScore) * 100));
+  const progress = Math.min(100, Math.round((shownScore / targetScore) * 100));
   // Every finding is listed. The target gap is shown above; it does not decide which findings exist.
   const targetRecommendations = namedRoadmapRecommendations;
   return (
@@ -361,10 +363,10 @@ export default function ATSScanReport({
           <section aria-label="Score overview" className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
             <h2 className="text-sm font-extrabold text-slate-900">Score Overview</h2>
             <div className="mt-2 flex flex-wrap items-start">
-              <div className="w-40 py-2 text-center"><div className={`inline-block rounded-lg px-3 py-2 text-center ${scoreTile}`}><p className="text-xs font-bold text-slate-700">Current ATS Score</p><p className="mt-0.5 text-2xl font-extrabold tabular-nums text-slate-900">{model.score}<span className="ml-1 text-xs">/100</span></p></div></div>
+              <div className="w-40 py-2 text-center"><div className={`inline-block rounded-lg px-3 py-2 text-center ${scoreTile}`}><p className="text-xs font-bold text-slate-700">Current ATS Score</p><p className="mt-0.5 text-2xl font-extrabold tabular-nums text-slate-900">{shownScore}<span className="ml-1 text-xs">/100</span></p></div></div>
               <label className="w-40 border-l border-slate-100 px-3 py-2 text-xs font-bold text-slate-700">Target Score<select aria-label="Target score" value={targetScore} onChange={(event) => setTargetScore(Number(event.target.value))} className="mt-1 block w-28 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-extrabold text-slate-900"><option value={95}>95</option><option value={96}>96</option><option value={97}>97</option><option value={98}>98</option><option value={99}>99</option><option value={100}>100</option></select><span className="mt-1 block text-xs font-normal text-slate-500">Your goal for this resume</span></label>
               <div className="w-44 border-l border-slate-100 px-3 py-2"><p className="text-xs font-bold text-slate-700">Points Remaining</p><p className="mt-1 text-xl font-extrabold tabular-nums text-slate-900">+{targetGapLabel} pts</p><p className="mt-1 text-xs text-slate-500">To reach your target of {targetScore}</p>{model.potentialScore !== null && <p data-testid="potential-vs-target" className="mt-1 text-xs text-slate-500">The suggestions reach about {model.potentialScore}.</p>}</div>
-              <div className="w-80 border-l border-slate-100 px-3 py-2"><p className="text-xs font-bold text-slate-700">Improvement Progress</p><p className="mt-1 text-xs font-extrabold tabular-nums text-slate-900">{model.score} → {targetScore}</p><div className="mt-2 flex items-center gap-2"><div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full" style={{ width: `${progress}%`, backgroundColor: tone.ring }} /></div><span className="shrink-0 text-xs font-bold text-slate-800">{progress}%</span></div></div>
+              <div className="w-80 border-l border-slate-100 px-3 py-2"><p className="text-xs font-bold text-slate-700">Improvement Progress</p><p className="mt-1 text-xs font-extrabold tabular-nums text-slate-900">{shownScore} → {targetScore}</p><div className="mt-2 flex items-center gap-2"><div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full" style={{ width: `${progress}%`, backgroundColor: tone.ring }} /></div><span className="shrink-0 text-xs font-bold text-slate-800">{progress}%</span></div></div>
             </div>
           </section>
         )}
@@ -428,7 +430,9 @@ export default function ATSScanReport({
                   onFix={onFix}
                 />
               )) : (
-                <div className="rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600">Your current score already meets this target.</div>
+                <div className="rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600">
+                  {targetGap === 0 ? "Your current score already meets this target." : "This scan has no suggestions."}
+                </div>
               )}
             </section>
             <RoleInferredKeywords role={model.roleFocus} matched={model.matchedKeywords} missing={model.missingKeywords} />

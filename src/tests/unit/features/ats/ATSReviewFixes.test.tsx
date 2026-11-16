@@ -157,3 +157,52 @@ describe("review: setup error and preparing state are visible on every tab", () 
     expect(status.closest(".hidden")).toBeNull();
   });
 });
+
+describe("review round 2: whole-number score on Improvements", () => {
+  it("shows the score as a whole number and works the gap out from it", () => {
+    render(<ATSScanReport {...props(buildAtsReport({ ats_display: { score: 59.6, sections: [] } })!)} />);
+    showView("Improvements");
+    expect(screen.queryByText(/59\.6/)).toBeNull();
+    expect(screen.getByText("+35.0 pts")).toBeTruthy();                       // 95 - 60
+  });
+});
+
+describe("review round 2: role label keeps its capitals", () => {
+  it("shows UI/UX Designer as the scan wrote it", () => {
+    const model = buildAtsReport({ ats_display: { score: 60, role_focus: "UI/UX Designer", sections: [] } })!;
+    render(<ATSScanReport {...props(model)} />);
+    showView("Improvements");
+    expect(screen.getByText("UI/UX Designer")).toBeTruthy();
+  });
+});
+
+describe("review round 2: empty roadmap message", () => {
+  it("does not claim the target is met when the score is short of it", () => {
+    render(<ATSScanReport {...props(buildAtsReport({ ats_display: { score: 55, sections: [] } })!)} />);
+    showView("Improvements");
+    expect(screen.getByText("This scan has no suggestions.")).toBeTruthy();
+    expect(screen.queryByText("Your current score already meets this target.")).toBeNull();
+  });
+
+  it("says the target is met when the score is at or above it", () => {
+    render(<ATSScanReport {...props(buildAtsReport({ ats_display: { score: 96, sections: [] } })!)} />);
+    showView("Improvements");
+    expect(screen.getByText("Your current score already meets this target.")).toBeTruthy();
+  });
+});
+
+describe("review round 2: status and impact words are matched at the start, not anywhere", () => {
+  it("reads 'not ok' as Review and 'ok' as Pass", () => {
+    const model = buildAtsReport({ ats_display: { score: 60, sections: [],
+      format_issues: [{ id: "a", message: "first", status: "not ok" }, { id: "b", message: "second", status: "ok" }] } })!;
+    expect(model.formatChecks.map((c) => c.status)).toEqual(["Review", "Pass"]);
+  });
+
+  it("does not read 'not high' as a High impact", () => {
+    const model = buildAtsReport({ ats_display: { score: 60, sections: [
+      { name: "Contact", score_pct: 80, weighted_pts: 5, max_pts: 7, is_not_applicable: false,
+        fixes: [{ id: "contact_issue_0", fix_type: "manual", impact: "not high", penalty_pts: 1, reason: "Missing LinkedIn profile" }] },
+    ] } })!;
+    expect(model.sections[0].items[0].impact).toBe("low");
+  });
+});

@@ -68,7 +68,7 @@ const mixedPayload = {
 };
 
 describe("ATSScanReport", () => {
-  it("shows the score, its band and an overall summary, with no 'could raise your score' estimate", () => {
+  it("shows the score, its band, an overall summary and the projected-score line", () => {
     renderReport();
     expect(screen.getByTestId("ats-score").textContent).toBe("61");
     expect(screen.getByTestId("ats-band").textContent).toBe("Fair");
@@ -359,7 +359,7 @@ describe("ATSScanReport", () => {
     const target = screen.getByLabelText("Target score") as HTMLSelectElement;
     expect(target.value).toBe("95");
     fireEvent.change(target, { target: { value: "100" } });
-    expect(screen.getByText(`+${(100 - model.score).toFixed(1)} pts`)).toBeTruthy();
+    expect(screen.getByText(`+${(100 - Math.round(model.score)).toFixed(1)} pts`)).toBeTruthy();
     expect(screen.getByText("To reach your target of 100")).toBeTruthy();
   });
 

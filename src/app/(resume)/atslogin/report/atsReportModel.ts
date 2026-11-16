@@ -116,9 +116,10 @@ function nestedRecords(value: unknown, depth = 0): Rec[] {
 function formatChecksFrom(records: Rec[]): FormatCheck[] {
   const statusFor = (value: unknown): FormatCheck["status"] => {
     const valueText = text(value)?.toLowerCase() ?? "";
-    if (/pass|ok|success|clear/.test(valueText)) return "Pass";
-    if (/fail|error|critical|high/.test(valueText)) return "Fail";
-    if (/warn|medium/.test(valueText)) return "Warning";
+    // Anchored at the start of the value: "not ok" or "passive" must not read as a pass.
+    if (/^(pass|passed|ok|success|clear)\b/.test(valueText)) return "Pass";
+    if (/^(fail|failed|error|critical|high)\b/.test(valueText)) return "Fail";
+    if (/^(warn|warning|medium)\b/.test(valueText)) return "Warning";
     return "Review";
   };
   const keys = ["format_issues", "parsing_issues", "format_checks", "parsing_checks", "ats_checks"];
@@ -194,9 +195,10 @@ function kindOf(id: string, fixType: unknown): ReportFixKind {
 
 function impactOf(value: unknown, points: number | null, rank: number | null): ReportImpact {
   const normalized = text(value)?.trim().toLowerCase() ?? "";
-  if (/critical|urgent|high/.test(normalized)) return "high";
-  if (/moderate|medium|med/.test(normalized)) return "medium";
-  if (/minor|low/.test(normalized)) return "low";
+  // Anchored at the start of the label: "not high" must not count as High.
+  if (/^(critical|urgent|high)\b/.test(normalized)) return "high";
+  if (/^(moderate|medium|med)\b/.test(normalized)) return "medium";
+  if (/^(minor|low)\b/.test(normalized)) return "low";
   // Older scan responses provide a global rank but no impact label. Preserve
   // that real priority rather than classifying every small per-item estimate
   // as Low: first two findings are High, the next four are Medium.
@@ -232,58 +234,13 @@ function toItem(raw: Rec, section: string): ReportItem | null {
 /** Only these can be opened in the enhancer: format findings, an off-field resume and `info` items just explain. */
 export const canFix = (item: ReportItem) => item.kind !== "info" && !/^ats_|_domain_mismatch$/.test(item.id);
 
+
+
 function bySeverity(a: ReportItem, b: ReportItem): number {
   if (a.rank !== null && b.rank !== null && a.rank !== b.rank) return a.rank - b.rank;
   if (a.rank !== null && b.rank === null) return -1;
   if (a.rank === null && b.rank !== null) return 1;
   return (b.points ?? 0) - (a.points ?? 0);
-}
-
-/** The impact levels in the order the report lists them, and the words it uses for them. */
-export const IMPACT_ORDER: readonly ReportImpact[] = ["high", "medium", "low"];
-export const IMPACT_LABEL: Record<ReportImpact, string> = {
-  high: "High impact",
-  medium: "Medium impact",
-  low: "Low impact",
-};
-
-/** One section's suggestions of one impact level. */
-export interface ImpactSectionGroup {
-  section: ReportSection;
-  items: ReportItem[];
-}
-
-export interface ImpactGroup {
-  impact: ReportImpact;
-  /** Every suggestion of this level, across sections, most urgent first. */
-  items: ReportItem[];
-  /** The same suggestions under the sections they belong to; the section with the most urgent one comes first. */
-  sections: ImpactSectionGroup[];
-  /** Points the suggestions of this level recover together. */
-  points: number;
-}
-
-/**
- * The suggestions of every applicable section, grouped by their impact (high first), most urgent first inside a group,
- * and inside a group again by section. A level with no suggestion has no group.
- */
-export function groupByImpact(sections: ReportSection[]): ImpactGroup[] {
-  const applicable = sections.filter((section) => !section.notApplicable);
-  const items = applicable.flatMap((section) => section.items);
-  return IMPACT_ORDER.map((impact) => {
-    const inGroup = items.filter((item) => item.impact === impact).sort(bySeverity);
-    const bySection: ImpactSectionGroup[] = [];
-    for (const item of inGroup) {
-      const existing = bySection.find((entry) => entry.section.name === item.section);
-      if (existing) {
-        existing.items.push(item);
-        continue;
-      }
-      const section = applicable.find((candidate) => candidate.name === item.section);
-      if (section) bySection.push({ section, items: [item] });
-    }
-    return { impact, items: inGroup, sections: bySection, points: round1(inGroup.reduce((sum, item) => sum + (item.points ?? 0), 0)) };
-  }).filter((group) => group.items.length > 0);
 }
 
 function sectionFrom(raw: Rec, actionItems: Rec): ReportSection | null {
@@ -503,8 +460,3 @@ export function buildEnhancerFixUrl(enhancedResumeId: string, atsSectionName?: s
   return `/builder/creation/${encodeURIComponent(enhancedResumeId)}?${params.toString()}`;
 }
 
-export const FIX_KIND_LABEL: Record<ReportFixKind, string> = {
-  auto: "Quick fix",
-  manual: "You need to add this",
-  info: "Good to know",
-};

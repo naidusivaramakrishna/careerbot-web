@@ -3,7 +3,7 @@
 import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Sparkles, Check, ArrowRight, Clock, UploadCloud, FileCheck2, BookOpenCheck, ShieldCheck, BarChart3, Target, FileWarning, Scissors, TrendingUp, Users, Star, RefreshCw } from "lucide-react";
+import { Sparkles, Check, UploadCloud, FileCheck2, ShieldCheck, BarChart3, RefreshCw } from "lucide-react";
 import { FaFilePdf, FaFileWord } from "react-icons/fa";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { processResumeComplete, type ScanOptions, type ScanStage } from "@/api/resumeatsapi";
@@ -17,33 +17,6 @@ import { buildAtsReportRoute, normalizeResumeScanError } from "@/app/(resume)/at
 // ─── Constants ────────────────────────────────────────────────────────────────
 
 const EASE = [0.22, 1, 0.36, 1] as const;
-
-const DROPZONE_INDICATORS = [
-  {
-    label: "ATS Compatible",
-    icon: (
-      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
-        <path d="M12 2l8 4v6c0 5-3.5 9-8 10-4.5-1-8-5-8-10V6l8-4z"/>
-      </svg>
-    ),
-  },
-  {
-    label: "Keywords parsed",
-    icon: (
-      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
-        <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>
-      </svg>
-    ),
-  },
-  {
-    label: "Format checked",
-    icon: (
-      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
-        <path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/>
-      </svg>
-    ),
-  },
-] as const;
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -140,14 +113,7 @@ function LegacyUploadZone({ isDragging, onDragOver, onDragLeave, onDrop, onAnaly
           <span>· Max 5MB</span>
         </div>
 
-        <div className="hidden">
-          {DROPZONE_INDICATORS.map(({ label, icon }) => (
-            <div key={label} className="flex items-center gap-1.5 text-[11.5px] text-slate-500 font-medium">
-              <span className="text-slate-400">{icon}</span>
-              {label}
-            </div>
-          ))}
-        </div>
+        
 
         <button
           type="button"
@@ -246,7 +212,10 @@ function FilePreview({ file, onReplace }: FilePreviewProps) {
   );
 }
 
-/** The scan's real stages: each flips when its API call starts or finishes. Nothing here is estimated. */
+/**
+ * The three scan steps reported by the scan (`onStage`): each one changes when its API call starts or finishes.
+ * The "Checking formatting" row is not a separate API step; it finishes together with the reading step.
+ */
 const SCAN_STAGES: ReadonlyArray<{ id: ScanStage; label: string; Icon: typeof UploadCloud }> = [
   { id: "parsing",   label: "Reading resume content",         Icon: UploadCloud },
   { id: "scoring",   label: "Evaluating ATS compatibility",   Icon: BarChart3 },
@@ -500,29 +469,11 @@ export default function ATSLoginPage() {
 
       {/* ── Background layers ── */}
       {/* Dot grid */}
-      <div className="hidden"
-        style={{
-          backgroundImage: "radial-gradient(circle,rgba(148,163,184,0.18) 1px,transparent 1px)",
-          backgroundSize: "24px 24px",
-        }}
-      />
+      
       {/* Top bloom */}
-      <div className="hidden"
-        style={{
-          width: 900, height: 480,
-          transform: "translateX(-50%) translateY(-30%)",
-          background: "radial-gradient(ellipse at center,rgba(37,87,167,0.09) 0%,rgba(37,87,167,0.07) 40%,transparent 70%)",
-          filter: "blur(48px)",
-        }}
-      />
+      
       {/* Bottom-right accent */}
-      <div className="hidden"
-        style={{
-          width: 500, height: 400,
-          background: "radial-gradient(ellipse at bottom right,rgba(16,185,129,0.05) 0%,transparent 60%)",
-          filter: "blur(40px)",
-        }}
-      />
+      
 
       <ErrorModal
         error={error || null}
@@ -551,115 +502,12 @@ export default function ATSLoginPage() {
       <div className="relative mx-auto w-full max-w-[1380px] px-3 sm:px-4">
 
         {/* ── Badge — above grid so heading aligns with card top ── */}
-        <motion.div
-          initial={{ opacity: 0, y: -6 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.28, ease: EASE }}
-          className="hidden"
-        >
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full"
-            style={{ background: "white", boxShadow: "0 0 0 1px rgba(37,87,167,0.2), 0 2px 8px rgba(37,87,167,0.10)" }}
-          >
-            <div className="w-4 h-4 rounded-full grid place-items-center"
-              style={{ background: "linear-gradient(135deg,#2557a7,#1a3a8f)" }}
-            >
-              <Sparkles className="w-2.5 h-2.5 text-white"/>
-            </div>
-            <span className="text-[11px] font-bold tracking-widest uppercase"
-              style={{ background: "linear-gradient(90deg,#2557a7,#1a3a8f)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}
-            >
-              AI Resume Analysis
-            </span>
-          </div>
-        </motion.div>
+        
 
         <div className="grid grid-cols-1 items-start gap-3">
 
           {/* ── LEFT: Hero content ── */}
-          <motion.div
-            initial={{ opacity: 0, x: -10 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.36, ease: EASE }}
-            className="hidden"
-          >
-            {/* Heading */}
-            <div>
-              <h1 className="mb-4 text-3xl font-bold leading-tight tracking-[-0.035em] text-slate-950 sm:text-4xl">
-                AI Resume Analysis
-              </h1>
-              <p className="max-w-[300px] text-[15px] leading-7 text-slate-500">
-                Upload your resume and get an instant AI-powered analysis with actionable insights.
-              </p>
-            </div>
-
-            {/* Trusted-user proof */}
-            <div className="hidden">
-              <div className="flex -space-x-2" aria-hidden="true">
-                {["A", "M", "R"].map((initial, index) => (
-                  <span key={initial} className={`grid h-7 w-7 place-items-center rounded-full border-2 border-white text-[9px] font-bold text-white ${["bg-rose-400", "bg-slate-700", "bg-amber-500"][index]}`}>{initial}</span>
-                ))}
-              </div>
-              <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
-              <span className="font-semibold">Trusted by 1M+ Job Seekers</span>
-              <span className="text-blue-400">•</span>
-              <span className="font-semibold text-[#2557a7]">2.5M+ Resumes Analyzed</span>
-            </div>
-
-            {/* What the analysis includes */}
-            <div>
-              <div className="divide-y divide-slate-200 border-y border-slate-200">
-                {([
-                  [FileCheck2, "Format Check", "Resume readability and structure."],
-                  [BookOpenCheck, "Content Scan", "Key skills, experience, and achievements."],
-                  [Target, "ATS Compatibility", "Match potential and optimization spots."],
-                ] as const).map(([Icon, title, detail]) => (
-                  <div key={title as string} className="flex items-start gap-4 py-5">
-                    <div className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#2557a7] text-white">
-                      <Icon className="h-4 w-4" strokeWidth={2.4} />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-bold leading-5 text-slate-900">{title}</p>
-                      <p className="mt-1 text-xs leading-5 text-slate-500">{detail}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-              <div className="hidden">
-                <Sparkles className="h-4 w-4 text-[#2563eb]" />
-                <p className="text-sm font-bold text-slate-800">What you’ll receive</p>
-              </div>
-              <div className="hidden">
-                {([
-                  [BarChart3, "bg-blue-600", "ATS Compatibility Score", "Know how ATS-friendly your resume is"],
-                  [Target, "bg-emerald-500", "Keyword Match Analysis", "See how well you match the job description"],
-                  [FileWarning, "bg-amber-500", "Missing Sections", "Identify important gaps in your resume"],
-                  [Scissors, "bg-violet-500", "Formatting Review", "Check structure, style & readability"],
-                  [Sparkles, "bg-rose-500", "AI Recommendations", "Get AI-powered improvement suggestions"],
-                  [TrendingUp, "bg-teal-500", "Resume Improvement Plan", "Actionable steps to boost your score"],
-                ] as const).map(([Icon, color, title, detail]) => (
-                  <div key={title as string} className="flex items-center gap-3">
-                    <div className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg ${color} text-white`}><Icon className="h-4 w-4" /></div>
-                    <div className="min-w-0 flex-1"><p className="text-[12px] font-bold leading-4 text-slate-800">{title}</p><p className="text-[10px] leading-4 text-slate-500">{detail}</p></div>
-                    <ArrowRight className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-                  </div>
-                ))}
-                <div className="hidden">
-                {([
-                  { n: "01", title: "Upload Your Resume",  desc: "PDF, DOCX or DOC · up to 5 MB"               },
-                  { n: "02", title: "AI Scans Instantly",  desc: "Keywords, format & ATS compatibility checked"  },
-                  { n: "03", title: "Get Your Report",     desc: "Score breakdown + prioritised action fixes"     },
-                ] as const).map((step) => (
-                  <div key={step.n} className="flex items-center gap-3">
-                    <div className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-blue-600 text-white"><BarChart3 className="h-4 w-4" /></div>
-                    <div className="min-w-0 flex-1"><p className="text-[12px] font-bold leading-4 text-slate-800">{step.title}</p><p className="text-[10px] leading-4 text-slate-500">{step.desc}</p></div>
-                    <ArrowRight className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-                  </div>
-                ))}
-              </div>
-              </div>
-            </div>
-
-          </motion.div>
+          
 
           {/* ── RIGHT: Upload card ── */}
           <div className="relative w-full self-start">
@@ -681,12 +529,7 @@ export default function ATSLoginPage() {
                 <path d="M184 125L210 151" stroke="#2557A7" strokeWidth="7" strokeLinecap="round" />
               </svg>
             </section>
-            <div className="hidden"
-              style={{
-                background: "radial-gradient(ellipse at 50% 60%,rgba(37,87,167,0.13) 0%,transparent 65%)",
-                filter: "blur(20px)",
-              }}
-            />
+            
 
             <motion.div
               initial={{ opacity: 0, y: 14 }}
@@ -753,44 +596,11 @@ export default function ATSLoginPage() {
                 </motion.button>
 
                 {/* Security note */}
-                <div className="hidden">
-                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="2.2" strokeLinecap="round">
-                    <path d="M12 2l8 4v6c0 5-3.5 9-8 10-4.5-1-8-5-8-10V6l8-4z"/>
-                  </svg>
-                  <span className="text-[11.5px] text-slate-400 font-medium">End-to-end encrypted · never stored · 100% private</span>
-                </div>
+                
 
               </div>
 
-              <div className="hidden">
-                <div className="rounded-xl border border-slate-200 bg-white p-3">
-                  <p className="text-xs font-bold text-slate-600">Supported formats</p>
-                  <div className="mt-2 grid grid-cols-3 gap-2">
-                    {[
-                      { label: "PDF", badge: "Preferred", Icon: FaFilePdf, color: "text-red-500" },
-                      { label: "DOCX", badge: "Recommended", Icon: FaFileWord, color: "text-[#2563d8]" },
-                      { label: "DOC", badge: "Supported", Icon: FaFileWord, color: "text-[#2563d8]" },
-                    ].map(({ label, badge, Icon, color }) => (
-                      <div key={label} className="flex flex-col items-center gap-1 rounded-xl border border-slate-200 bg-white px-1.5 py-2 shadow-sm">
-                        <Icon className={`h-7 w-7 ${color}`} aria-hidden="true" />
-                        <span className="text-[10px] font-bold text-slate-700">{label}</span>
-                        <span className="rounded-full bg-blue-50 px-1.5 py-0.5 text-[8px] font-semibold text-blue-600">{badge}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-                <div className="flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-3">
-                  <ShieldCheck className="mt-0.5 h-9 w-9 shrink-0 text-emerald-600" strokeWidth={1.8} />
-                  <div>
-                    <p className="text-xs font-bold text-emerald-700">Your data is 100% secure</p>
-                    <div className="mt-1 grid gap-1 text-[10px] leading-4 text-slate-500">
-                      {["Bank-level encryption (AES-256)", "Files auto-deleted after analysis", "Never shared with anyone", "Private AI processing"].map((item) => (
-                        <span key={item} className="flex items-center gap-1.5"><Check className="h-3 w-3 shrink-0 text-emerald-600" strokeWidth={3} />{item}</span>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              </div>
+              
 
             </motion.div>
             <div className="mb-6 mt-3 flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-center text-[13px] font-semibold text-slate-700 shadow-sm">
@@ -801,19 +611,7 @@ export default function ATSLoginPage() {
 
         </div>
 
-        <div className="hidden">
-          {[
-            { Icon: Users, value: "2.5M+", label: "Resumes Analyzed", tone: "bg-blue-50 text-[#2563eb]" },
-            { Icon: ShieldCheck, value: "98%", label: "ATS Accuracy", tone: "bg-emerald-50 text-emerald-600" },
-            { Icon: Clock, value: "~30 Sec", label: "Average Analysis Time", tone: "bg-violet-50 text-violet-500" },
-            { Icon: Star, value: "4.9/5", label: "User Rating", tone: "bg-amber-50 text-amber-500" },
-          ].map(({ Icon, value, label, tone }) => (
-            <div key={label} className="flex items-center gap-3 border-slate-100 sm:border-r sm:pr-4">
-              <div className={`grid h-9 w-9 shrink-0 place-items-center rounded-full ${tone}`}><Icon className="h-4 w-4" /></div>
-              <div><p className="text-base font-black text-slate-800">{value}</p><p className="text-[10px] text-slate-500">{label}</p></div>
-            </div>
-          ))}
-        </div>
+        
       </div>
     </div>
   );
