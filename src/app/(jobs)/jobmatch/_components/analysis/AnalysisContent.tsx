@@ -30,7 +30,7 @@ import {
   addBullet, addCertification, removeBullet, removeCertification, shiftHighlightsAfterRemoval,
 } from "../_lib/utils/fixMirror";
 
-import { ANALYSIS_DRAFT_KEY, analysisMatchId } from "./analysisDraft";
+import { ANALYSIS_DRAFT_KEY, analysisMatchId, patchAnalysisDraftScore } from "./analysisDraft";
 
 // Match-score band shown in the RIGHT column's header card (donut + label +
 // blurb): the shared Job Match bands (lib/job-match/bands.ts via
@@ -683,6 +683,13 @@ export default function AnalysisContent({
   // Live ATS score — updates when skills are added/removed
   const initialScore = Math.min(100, Math.max(0, Number.parseFloat(String(liveMatchResults?.data?.ats_score || "0"))));
   const [liveScore, setLiveScore] = React.useState<number>(() => restoredDraft?.liveScore ?? initialScore);
+  // Every score a fix response reports goes through here: also written to the
+  // draft directly, so a response that lands after the student went back to
+  // the results still reaches the overview, which reads it from there (ADO 3021).
+  const setResponseScore = React.useCallback((score: number) => {
+    setLiveScore(score);
+    patchAnalysisDraftScore(matchId, score);
+  }, [matchId]);
 
   React.useEffect(() => {
     try {
@@ -753,10 +760,10 @@ export default function AnalysisContent({
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const res = await runSerially(() => matcherEnhanceApply(matchId, resolvedSuggestionId)) as any;
       const newScore = res?.score_diff?.after ?? res?.data?.score_diff?.after ?? res?.match_result?.ats_score;
-      if (typeof newScore === "number") setLiveScore(Math.min(100, Math.max(0, newScore)));
+      if (typeof newScore === "number") setResponseScore(Math.min(100, Math.max(0, newScore)));
       else if (typeof newScore === "string") {
         const n = Number.parseFloat(newScore);
-        if (!Number.isNaN(n)) setLiveScore(Math.min(100, Math.max(0, n)));
+        if (!Number.isNaN(n)) setResponseScore(Math.min(100, Math.max(0, n)));
       }
       return true;
     } catch {
@@ -767,7 +774,7 @@ export default function AnalysisContent({
       });
       return false;
     }
-  }, [matchId, findSkillSuggestionId, runSerially]);
+  }, [matchId, findSkillSuggestionId, runSerially, setResponseScore]);
 
   // ScoreBreakdown's own "+pts / Add" chip controls (Hard/Soft Skills in the
   // Suggestion card) call this instead of directAddSkill directly.
@@ -798,7 +805,7 @@ export default function AnalysisContent({
     const { res, manualValue, blankText } = attempt;
 
     const newScore = res?.score_diff?.after ?? res?.data?.score_diff?.after ?? res?.match_result?.ats_score;
-    applyClampedScore(newScore, setLiveScore);
+    applyClampedScore(newScore, setResponseScore);
 
     if (res?.applied === false) {
       toast.info(res?.message || "Nothing to update for this suggestion yet.");
@@ -936,7 +943,7 @@ export default function AnalysisContent({
     }
 
     return mirrored;
-  }, [matchId, matchResult, jobTitle, starCheck, markHighlighted, runSerially, askForNumber]);
+  }, [matchId, matchResult, jobTitle, starCheck, markHighlighted, runSerially, askForNumber, setResponseScore]);
 
   // Undo a non-skill fix (job title / summary / bullet rewrite) — the inverse
   // of applyTextFix above. The backend endpoint (POST /enhance/remove) fully
@@ -960,7 +967,7 @@ export default function AnalysisContent({
     }
 
     const newScore = res?.score_diff?.after ?? res?.data?.score_diff?.after;
-    applyClampedScore(newScore, setLiveScore);
+    applyClampedScore(newScore, setResponseScore);
 
     const penalties = matchResult?.Match_Penalties?.penalties ?? [];
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -1040,7 +1047,7 @@ export default function AnalysisContent({
     }
 
     return mirrored;
-  }, [matchId, matchResult, jobTitle, starCheck, parsedResumeData, unmarkHighlighted, runSerially]);
+  }, [matchId, matchResult, jobTitle, starCheck, parsedResumeData, unmarkHighlighted, runSerially, setResponseScore]);
 
   // Remove a skill: enhance/remove updates the match score AND removes the
   // skill from the resume document server-side (see job_matcher.py
@@ -1071,10 +1078,10 @@ export default function AnalysisContent({
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const res = await runSerially(() => matcherEnhanceRemove(matchId, resolvedSuggestionId)) as any;
       const newScore = res?.score_diff?.after ?? res?.data?.score_diff?.after ?? res?.match_result?.ats_score;
-      if (typeof newScore === "number") setLiveScore(Math.min(100, Math.max(0, newScore)));
+      if (typeof newScore === "number") setResponseScore(Math.min(100, Math.max(0, newScore)));
       else if (typeof newScore === "string") {
         const n = Number.parseFloat(newScore);
-        if (!Number.isNaN(n)) setLiveScore(Math.min(100, Math.max(0, n)));
+        if (!Number.isNaN(n)) setResponseScore(Math.min(100, Math.max(0, n)));
       }
       return true;
     } catch {
@@ -1085,7 +1092,7 @@ export default function AnalysisContent({
       });
       return false;
     }
-  }, [matchId, findSkillSuggestionId, addedSkillFields, runSerially]);
+  }, [matchId, findSkillSuggestionId, addedSkillFields, runSerially, setResponseScore]);
 
   const score = liveScore;
   const fixCounts = getFixImpactCounts(matchResult);
@@ -1807,10 +1814,10 @@ export default function AnalysisContent({
                   }
                   toast.success("Personal Info saved — ready to download");
                   const newScore = last?.score_diff?.after ?? last?.data?.score_diff?.after ?? last?.match_result?.ats_score;
-                  if (typeof newScore === "number") setLiveScore(Math.min(100, Math.max(0, newScore)));
+                  if (typeof newScore === "number") setResponseScore(Math.min(100, Math.max(0, newScore)));
                   else if (typeof newScore === "string") {
                     const n = Number.parseFloat(newScore);
-                    if (!Number.isNaN(n)) setLiveScore(Math.min(100, Math.max(0, n)));
+                    if (!Number.isNaN(n)) setResponseScore(Math.min(100, Math.max(0, n)));
                   }
                 } catch (err: any) { // eslint-disable-line @typescript-eslint/no-explicit-any
                   console.error("[JobMatch] contact save failed", err);

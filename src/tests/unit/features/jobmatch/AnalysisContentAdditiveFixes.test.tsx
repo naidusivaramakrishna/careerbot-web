@@ -266,3 +266,23 @@ describe("resume template renders fix-added content", () => {
     expect(screen.getAllByText("Cut costs")).toHaveLength(1);
   });
 });
+
+describe("a fix that finishes after leaving the detailed analysis (ADO 3021, Codex review)", () => {
+  it("still writes its score to the draft the results overview reads", async () => {
+    let resolveApply: (value: unknown) => void = () => {};
+    vi.mocked(matcherEnhanceApply).mockReturnValue(new Promise(resolve => { resolveApply = resolve; }) as never);
+    const view = renderWithPenalty({
+      suggestion_id: "suggest_add_cert_1", category: "certifications", target: "CBAP certification",
+      fix_type: "auto", severity: "critical", penalty: -4.75,
+      message: "Add 'CBAP certification' to your resume — this required certification is missing and costs ~4.8 pts.",
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Recommendations" }));
+    fireEvent.click(screen.getByRole("button", { name: "Apply Fix" }));
+    await waitFor(() => expect(matcherEnhanceApply).toHaveBeenCalled());
+
+    view.unmount(); // the student went back to Your Match Results
+    resolveApply({ applied: true, resume_updated: true, score_diff: { after: 91 } });
+
+    await waitFor(() => expect(JSON.parse(sessionStorage.getItem("jm_analysisDraft") ?? "{}").liveScore).toBe(91));
+  });
+});

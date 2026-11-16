@@ -34,3 +34,21 @@ export function readAnalysisProgress(matchResults: unknown): AnalysisProgress | 
     return null;
   }
 }
+
+/**
+ * Writes a fix response's score straight to the stored draft. The draft is
+ * normally saved by AnalysisContent's effect, but a request still in flight
+ * when the student goes back to the results resolves after unmount, where its
+ * setState is discarded -- the overview would then show the old score.
+ */
+export function patchAnalysisDraftScore(matchId: string | undefined, score: number): void {
+  try {
+    if (!matchId || !Number.isFinite(score)) return;
+    const raw = sessionStorage.getItem(ANALYSIS_DRAFT_KEY);
+    if (!raw) return;
+    const draft = JSON.parse(raw) as { matchId?: unknown; liveScore?: unknown };
+    if (!draft || draft.matchId !== matchId) return;
+    draft.liveScore = score;
+    sessionStorage.setItem(ANALYSIS_DRAFT_KEY, JSON.stringify(draft));
+  } catch {}
+}
