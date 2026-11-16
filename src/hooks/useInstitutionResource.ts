@@ -14,6 +14,8 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { InstitutionApiError } from '@/api/institutionApi';
 import {
+  getActiveInstitutionId,
+  getActiveInstitutionIdServer,
   getActiveSessionScope,
   getActiveSessionScopeServer,
   subscribeToInstitutionSession,
@@ -75,6 +77,15 @@ function toApiError(err: unknown): InstitutionApiError {
         reason: 'UNKNOWN',
         message: err instanceof Error ? err.message : undefined,
       });
+}
+
+/** The active college id alone (the tenant), or null. */
+export function useActiveInstitutionId(): string | null {
+  return useSyncExternalStore(
+    subscribeToInstitutionSession,
+    getActiveInstitutionId,
+    getActiveInstitutionIdServer,
+  );
 }
 
 /** The active college session (institution + membership + role), as one

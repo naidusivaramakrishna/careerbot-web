@@ -17,6 +17,7 @@ const mocks = vi.hoisted(() => ({
   moveStudentsBetweenFaculty: vi.fn(),
   assignStudentsToFaculty: vi.fn(),
   useActiveSessionScope: vi.fn(() => 'vit'),
+  useActiveInstitutionId: vi.fn(() => 'vit'),
 }));
 
 vi.mock('@/contexts/InstitutionContext', () => ({ useInstitution: mocks.useInstitution }));
@@ -26,6 +27,7 @@ vi.mock('@/hooks/useInstitutionResource', () => ({
   useSections: mocks.useSections,
   useStudentsPaged: mocks.useStudentsPaged,
   useActiveSessionScope: mocks.useActiveSessionScope,
+  useActiveInstitutionId: mocks.useActiveInstitutionId,
 }));
 vi.mock('@/hooks/useStructureNames', () => ({ useStructureNames: mocks.useStructureNames }));
 vi.mock('@/api/institutionApi', () => ({
@@ -75,6 +77,7 @@ function setup({ roster = ['s1'], students = [student('s1', 'On Roster'), studen
   mocks.useInstitution.mockReturnValue({ readOnlyReason: null, canWrite: () => true,
     allows: () => true, role: 'hod' });
   mocks.useActiveSessionScope.mockReturnValue('vit');
+  mocks.useActiveInstitutionId.mockReturnValue('vit');
   mocks.useMembers.mockReturnValue(state(FACULTY));
   mocks.useDepartments.mockReturnValue(state([{ id: 'cse', name: 'CSE' }, { id: 'ece', name: 'ECE' }]));
   mocks.useSections.mockReturnValue(state([{ id: 'sec-a', name: 'Section A' }]));
@@ -242,6 +245,7 @@ describe('fix round (ai-review at 1b56ca28)', () => {
     expect(await screen.findByText(/1 student on this roster/)).toBeInTheDocument();
     fireEvent.click(screen.getByLabelText('Assign On Roster'));
     mocks.useActiveSessionScope.mockReturnValue('other-college');
+    mocks.useActiveInstitutionId.mockReturnValue('other-college');
     mocks.useMembers.mockReturnValue(state([{ membership_id: 'mem-z', account_id: 'fac-z',
       institution_id: 'other-college', role: 'faculty', department_id: 'mech',
       display_name: 'Prof Z' }]));
@@ -273,6 +277,7 @@ describe('fix round (ai-review at 1b56ca28)', () => {
       target: { value: 'mem-a' },
     });
     mocks.useActiveSessionScope.mockReturnValue('other-college');
+    mocks.useActiveInstitutionId.mockReturnValue('other-college');
     view.rerender(<FacultyAssignmentsPage />);
     resolveA({ faculty_membership_id: 'mem-a', student_ids: ['s1', 's2'], count: 2 });
     await new Promise((r) => setTimeout(r, 0));
@@ -364,6 +369,7 @@ describe('fix round (ai-review at 1b56ca28)', () => {
     fireEvent.click(screen.getByRole('button', { name: /assign 1 student/i }));
     await screen.findByText('Assigning');
     mocks.useActiveSessionScope.mockReturnValue('other-college');
+    mocks.useActiveInstitutionId.mockReturnValue('other-college');
     view.rerender(<FacultyAssignmentsPage />);
     expect(screen.getByLabelText(/faculty member/i, { selector: 'select' })).not.toBeDisabled();
     expect(screen.queryByText('Assigning')).not.toBeInTheDocument();
@@ -381,6 +387,7 @@ describe('fix round (ai-review at 1b56ca28)', () => {
     fireEvent.click(screen.getByRole('button', { name: /assign 1 student/i }));
     await screen.findByText('Assigning');
     mocks.useActiveSessionScope.mockReturnValue('other-college');
+    mocks.useActiveInstitutionId.mockReturnValue('other-college');
     view.rerender(<FacultyAssignmentsPage />);
     await chooseFacultyA();
     await screen.findByText(/1 student on this roster/);
@@ -402,8 +409,10 @@ describe('fix round (ai-review at 1b56ca28)', () => {
     fireEvent.click(screen.getByLabelText('Assign On Roster'));
     fireEvent.click(screen.getByRole('button', { name: /remove 1 from this faculty member/i }));
     mocks.useActiveSessionScope.mockReturnValue('other-college');
+    mocks.useActiveInstitutionId.mockReturnValue('other-college');
     view.rerender(<FacultyAssignmentsPage />);
     mocks.useActiveSessionScope.mockReturnValue('vit');
+    mocks.useActiveInstitutionId.mockReturnValue('vit');
     view.rerender(<FacultyAssignmentsPage />);
     fireEvent.change(screen.getByLabelText(/faculty member/i, { selector: 'select' }), {
       target: { value: 'mem-b' },
@@ -451,8 +460,10 @@ describe('fix round (ai-review at 1b56ca28)', () => {
     fireEvent.click(screen.getByLabelText('Assign On Roster'));
     fireEvent.click(screen.getByRole('button', { name: /remove 1 from this faculty member/i }));
     mocks.useActiveSessionScope.mockReturnValue('other-college');
+    mocks.useActiveInstitutionId.mockReturnValue('other-college');
     view.rerender(<FacultyAssignmentsPage />);
     mocks.useActiveSessionScope.mockReturnValue('vit');
+    mocks.useActiveInstitutionId.mockReturnValue('vit');
     view.rerender(<FacultyAssignmentsPage />);
     await chooseFacultyA();
     await screen.findByText(/1 student on this roster/);
@@ -460,6 +471,26 @@ describe('fix round (ai-review at 1b56ca28)', () => {
     resolveOld({ removed: 1 });
     await waitFor(() => expect(mocks.listFacultyAssignments.mock.calls.length).toBe(calls + 1));
     expect(mocks.listFacultyAssignments).toHaveBeenLastCalledWith('mem-a');
+    expect(screen.queryByText(/removed from this faculty member/)).not.toBeInTheDocument();
+  });
+
+  it('a write that lands after a role switch in the SAME college reloads the roster now on screen', async () => {
+    let resolveOld: (v: unknown) => void = () => {};
+    mocks.removeStudentsFromFaculty.mockImplementationOnce(
+      () => new Promise((r) => { resolveOld = r; }));
+    const view = setup();
+    await chooseFacultyA();
+    await screen.findByText(/1 student on this roster/);
+    fireEvent.click(screen.getByLabelText('Assign On Roster'));
+    fireEvent.click(screen.getByRole('button', { name: /remove 1 from this faculty member/i }));
+    // Same college, different membership/role: a new visit, same tenant.
+    mocks.useActiveSessionScope.mockReturnValue('vit\u0000mem-other\u0000hod');
+    view.rerender(<FacultyAssignmentsPage />);
+    await chooseFacultyA();
+    await screen.findByText(/1 student on this roster/);
+    const calls = mocks.listFacultyAssignments.mock.calls.length;
+    resolveOld({ removed: 1 });
+    await waitFor(() => expect(mocks.listFacultyAssignments.mock.calls.length).toBe(calls + 1));
     expect(screen.queryByText(/removed from this faculty member/)).not.toBeInTheDocument();
   });
 
