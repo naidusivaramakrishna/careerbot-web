@@ -22,6 +22,14 @@ function sample(index: number, passed = true): JudgeTestCaseResult {
   };
 }
 
+function hiddenRow(index: number, passed: boolean): JudgeTestCaseResult {
+  // Shape the API returns for a hidden case: no stdout, expected or stderr.
+  return {
+    index, passed, status: passed ? 'passed' : 'wrong_answer',
+    stdout: null, expected_output: null, stderr: null, wall_time_ms: null,
+  } as unknown as JudgeTestCaseResult;
+}
+
 function judge(overrides: Partial<JudgeResponse>): JudgeResponse {
   return { verdict: 'accepted', passed: 7, total: 7, results: [sample(0), sample(1), sample(2)], ...overrides };
 }
@@ -64,6 +72,48 @@ describe('JudgePanel hidden test cases (ADO 3222)', () => {
     render(<JudgePanel result={judge({ passed: 3, total: 3 })} mode="submit" />);
 
     expect(screen.queryByText(/hidden test case/)).not.toBeInTheDocument();
+  });
+
+  it('folds hidden rows returned under pass_fail_per_case into the count, never a row', () => {
+    // pass_fail_per_case: the API returns hidden cases with stdout and
+    // expected_output nulled (careerbot-api comparator). 3 samples + 4 hidden.
+    const results = [
+      sample(0), sample(1), sample(2),
+      ...[3, 4, 5, 6].map((i) => hiddenRow(i, i !== 6)),
+    ];
+    render(<JudgePanel result={judge({ verdict: 'wrong_answer', passed: 6, results })} mode="submit" />);
+
+    expect(screen.getAllByText(/^Test Case \d$/)).toHaveLength(3);
+    expect(screen.getByText('3 sample tests shown')).toBeInTheDocument();
+    expect(screen.getByText('3 of 4 hidden test cases passed')).toBeInTheDocument();
+    expect(screen.queryByText('(empty)')).not.toBeInTheDocument();
+  });
+
+  it('says hidden cases were not run when execution was unavailable', () => {
+    const results = [sample(0, false), ...[1, 2].map((i) => hiddenRow(i, false))];
+    render(
+      <JudgePanel
+        result={judge({ verdict: 'execution_unavailable', passed: 0, total: 3, results })}
+        mode="submit"
+      />,
+    );
+
+    expect(screen.getAllByText(/^Test Case \d$/)).toHaveLength(1);
+    expect(screen.getByText('2 hidden test cases not run')).toBeInTheDocument();
+  });
+
+  it('shows only the hidden count when every case is hidden', () => {
+    render(<JudgePanel result={judge({ passed: 4, total: 4, results: [] })} mode="submit" />);
+
+    expect(screen.getByText('4 hidden test cases passed')).toBeInTheDocument();
+    expect(screen.queryByText(/^Test Case/)).not.toBeInTheDocument();
+  });
+
+  it('does not call a problem with no test cases "hidden"', () => {
+    render(<JudgePanel result={judge({ verdict: 'no_test_cases', passed: 0, total: 0, results: [] })} mode="submit" />);
+
+    expect(screen.queryByText(/hidden test case/)).not.toBeInTheDocument();
+    expect(screen.getByText('No test case details available.')).toBeInTheDocument();
   });
 
   it('does not invent hidden cases for a Run, which only executes the samples', () => {

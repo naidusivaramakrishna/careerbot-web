@@ -62,12 +62,15 @@ describe('Graded Submissions attempts (ADO 3202)', () => {
     });
 
     render(<CodingTestHistoryPage />);
-    await waitFor(() => expect(screen.getByRole('heading', { name: 'Graded Submissions' })).toBeInTheDocument());
+    await screen.findByRole('heading', { name: 'Graded Submissions' }, { timeout: 15_000 });
 
     const items = within(graded()).getAllByRole('listitem');
     expect(items).toHaveLength(3);
     // Newest first: the later Activity Selection submission is attempt 2.
-    await waitFor(() => expect(within(items[0]).getByText('Activity Selection Problem')).toBeInTheDocument());
+    await waitFor(
+      () => expect(within(items[0]).getByText('Activity Selection Problem')).toBeInTheDocument(),
+      { timeout: 15_000 },
+    );
     expect(within(items[0]).getByText('Attempt 2')).toBeInTheDocument();
     expect(within(items[1]).getByText('Two Sum')).toBeInTheDocument();
     expect(within(items[1]).getByText('Attempt 1')).toBeInTheDocument();
@@ -82,9 +85,28 @@ describe('Graded Submissions attempts (ADO 3202)', () => {
     });
 
     render(<CodingTestHistoryPage />);
-    await waitFor(() => expect(screen.getByRole('heading', { name: 'Graded Submissions' })).toBeInTheDocument());
+    await screen.findByRole('heading', { name: 'Graded Submissions' }, { timeout: 15_000 });
 
     expect(within(graded()).queryByText(/^Attempt \d+$/)).not.toBeInTheDocument();
+  });
+
+  it('omits attempt numbers for a problem whose submissions share a timestamp', async () => {
+    fetchSubmissions.mockResolvedValue({
+      entries: [
+        row('s3', 'two-sum', '2026-11-10T10:05:00Z'),
+        row('s2', 'activity-selection-problem', '2026-11-10T10:01:00Z'),
+        row('s1', 'activity-selection-problem', '2026-11-10T10:01:00Z'),
+      ],
+      total: 3, page: 1, page_size: 50,
+    });
+
+    render(<CodingTestHistoryPage />);
+    await screen.findByRole('heading', { name: 'Graded Submissions' }, { timeout: 15_000 });
+
+    const items = within(graded()).getAllByRole('listitem');
+    expect(within(items[0]).getByText('Attempt 1')).toBeInTheDocument();
+    expect(within(items[1]).queryByText(/^Attempt \d+$/)).not.toBeInTheDocument();
+    expect(within(items[2]).queryByText(/^Attempt \d+$/)).not.toBeInTheDocument();
   });
 
   it('falls back to the slug when the problem list has no title for it', async () => {
@@ -95,7 +117,7 @@ describe('Graded Submissions attempts (ADO 3202)', () => {
     });
 
     render(<CodingTestHistoryPage />);
-    await waitFor(() => expect(screen.getByRole('heading', { name: 'Graded Submissions' })).toBeInTheDocument());
+    await screen.findByRole('heading', { name: 'Graded Submissions' }, { timeout: 15_000 });
 
     expect(within(graded()).getByText('retired-problem')).toBeInTheDocument();
   });

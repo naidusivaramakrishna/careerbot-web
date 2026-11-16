@@ -48,9 +48,19 @@ function attemptNumbers(
   const oldestFirst = [...submissions].sort(
     (a, b) => new Date(a.submitted_at).getTime() - new Date(b.submitted_at).getTime(),
   );
+  // Two submissions of one problem with the same timestamp have no order
+  // the API guarantees, so that problem gets no numbers at all.
+  const seen = new Set<string>();
+  const tied = new Set<string>();
+  for (const s of submissions) {
+    const key = `${s.problem_slug}\u0000${new Date(s.submitted_at).getTime()}`;
+    if (seen.has(key)) tied.add(s.problem_slug);
+    seen.add(key);
+  }
   const perProblem: Record<string, number> = {};
   const result: Record<string, number> = {};
   for (const s of oldestFirst) {
+    if (tied.has(s.problem_slug)) continue;
     perProblem[s.problem_slug] = (perProblem[s.problem_slug] ?? 0) + 1;
     result[s.submission_id] = perProblem[s.problem_slug];
   }
