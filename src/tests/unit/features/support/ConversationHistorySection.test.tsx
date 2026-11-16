@@ -172,15 +172,14 @@ describe('conversation rows', () => {
     expect(screen.getByLabelText('1 conversation')).toBeInTheDocument();
   });
 
-  it('keep the remove button reachable without hovering (touch screens): it is only hidden-until-hover from sm up', async () => {
+  it('keep the remove button visible at all times, not only on hover', async () => {
     history([session()]);
     render(<ConversationHistorySection searchQuery="" />);
     await heading();
     const button = within(rowOf('How do I reset my password?')).getByRole('button', { name: 'Remove from history' });
     const classes = button.className.split(/\s+/);
-    expect(classes).toContain('opacity-100');
-    expect(classes).toContain('sm:opacity-0');
-    expect(classes).toContain('sm:group-hover:opacity-100');
+    expect(button).toBeVisible();
+    expect(classes.filter((c) => /opacity-0|invisible|hidden/.test(c))).toEqual([]);
   });
 });
 

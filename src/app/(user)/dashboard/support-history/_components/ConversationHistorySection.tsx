@@ -129,14 +129,14 @@ export default function ConversationHistorySection({ searchQuery }: { searchQuer
 
   return (
     <section className={cardClass}>
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 px-5 py-4 sm:px-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 px-4 py-3.5 sm:px-6">
         <div className="flex min-w-0 items-center gap-3">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#eef4ff] text-[#2557a7] ring-1 ring-[#d9e5f8]">
             <MessagesSquare className="h-5 w-5" />
           </span>
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h2 className="text-lg font-black tracking-[-0.025em] text-gray-950">Conversation History</h2>
+              <h2 className="text-base font-bold leading-6 tracking-[-0.02em] text-gray-950 sm:text-lg">Conversation History</h2>
               {/* Only conversations actually loaded and open are counted ("+" while older pages remain), so the
                   number never claims more or fewer than the list can show. */}
               {!error && activeSessions.length > 0 && (
@@ -149,12 +149,12 @@ export default function ConversationHistorySection({ searchQuery }: { searchQuer
                 </span>
               )}
             </div>
-            <p className="text-xs text-gray-500">Pick up where you left off.</p>
+            <p className="text-xs leading-4 text-gray-500">Pick up where you left off.</p>
           </div>
         </div>
         <button
           onClick={startNewConversation}
-          className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-[#d9e5f8] bg-[#eef4ff] px-3.5 py-2 text-xs font-black text-[#2557a7] transition-colors duration-150 hover:border-[#2557a7]/40 hover:bg-[#dbe7fb] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2557a7]/40"
+          className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-[#d9e5f8] bg-[#eef4ff] px-3.5 py-2 text-xs font-black text-[#2557a7] transition-colors duration-150 hover:border-[#2557a7]/40 hover:bg-[#dbe7fb] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2557a7]/40 active:scale-[0.98] active:bg-[#cfdef8] motion-reduce:transform-none"
         >
           <MessageSquarePlus className="h-4 w-4" />
           New Conversation
@@ -226,11 +226,11 @@ export default function ConversationHistorySection({ searchQuery }: { searchQuer
               </div>
             )
           ) : (
-            <ul className="space-y-1.5 p-3 sm:p-4">
+            <ul className="divide-y divide-gray-100">
               {visibleSessions.map((session) => (
                 <li
                   key={session.session_id}
-                  className="group flex cursor-pointer items-center gap-3 rounded-xl border border-transparent px-3 py-3.5 transition-colors duration-150 hover:border-[#d9e5f8] hover:bg-[#f5f8ff] focus:outline-none focus-visible:border-[#2557a7]/50 focus-visible:ring-2 focus-visible:ring-[#2557a7]/30 sm:gap-4 sm:px-4"
+                  className="group flex min-h-[72px] cursor-pointer items-center gap-3 px-4 py-3 shadow-[inset_3px_0_0_transparent] transition duration-150 hover:bg-[#f5f8ff] hover:shadow-[inset_3px_0_0_#2557a7] focus:outline-none focus-visible:bg-[#f5f8ff] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#2557a7]/40 sm:gap-4 sm:px-6"
                   role="button"
                   tabIndex={0}
                   onClick={() => continueConversation(session.session_id)}
@@ -241,20 +241,20 @@ export default function ConversationHistorySection({ searchQuery }: { searchQuer
                     }
                   }}
                 >
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#eef4ff] text-[#2557a7] transition-colors duration-150 group-hover:bg-[#dbe7fb]">
-                    <MessageSquareText className="h-5 w-5" />
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#eef4ff] text-[#2557a7] transition-colors duration-150 group-hover:bg-[#dbe7fb]">
+                    <MessageSquareText className="h-[18px] w-[18px]" />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-black text-gray-950" title={session.title}>{session.title}</p>
-                    <p className="mt-0.5 truncate text-sm text-gray-500" title={session.preview}>{session.preview}</p>
+                    <p className="truncate text-sm font-semibold text-gray-950" title={session.title}>{session.title}</p>
+                    <p className="mt-0.5 truncate text-[13px] text-gray-500" title={session.preview}>{session.preview}</p>
                     {/* Small screens have no right-hand column, so the date and count sit under the preview */}
-                    <p className="mt-1 text-[11px] font-bold text-gray-400 sm:hidden">
+                    <p className="mt-1 text-[11px] font-medium text-gray-400 sm:hidden">
                       {formatDate(session.updated_at || session.created_at)} · {messageCountLabel(session.message_count)}
                     </p>
                   </div>
                   <div className="hidden shrink-0 flex-col items-end gap-0.5 text-right sm:flex">
-                    <p className="text-xs font-bold text-gray-500">{formatDate(session.updated_at || session.created_at)}</p>
-                    <p className="text-xs text-gray-400">{messageCountLabel(session.message_count)}</p>
+                    <p className="text-xs font-medium text-gray-600">{formatDate(session.updated_at || session.created_at)}</p>
+                    <p className="text-[11px] text-gray-400">{messageCountLabel(session.message_count)}</p>
                   </div>
                   <button
                     type="button"
@@ -262,8 +262,8 @@ export default function ConversationHistorySection({ searchQuery }: { searchQuer
                     title="Remove from history"
                     disabled={deletingSessionId === session.session_id}
                     onClick={(event) => handleDeleteSession(session, event)}
-                    // Always visible without a mouse (no hover on touch screens); fades in on hover from sm up
-                    className="shrink-0 rounded-lg p-1.5 text-gray-300 opacity-100 transition hover:bg-red-50 hover:text-red-500 focus-visible:opacity-100 disabled:opacity-50 sm:opacity-0 sm:group-hover:opacity-100"
+                    // Always visible on every screen size (also without a mouse); only the colour changes on hover
+                    className="shrink-0 rounded-lg p-1.5 text-gray-400 transition-colors hover:bg-red-50 hover:text-red-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-300 disabled:opacity-50"
                   >
                     {deletingSessionId === session.session_id ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
