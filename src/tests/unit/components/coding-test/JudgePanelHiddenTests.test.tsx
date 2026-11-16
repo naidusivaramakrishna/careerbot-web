@@ -1,0 +1,74 @@
+/**
+ * ADO 3222 - after Submit the panel said "7 of 7 tests passed" but listed only
+ * Test Case 1-3. The backend runs the hidden cases too and, under the default
+ * aggregate_only disclosure policy, leaves them out of `results` on purpose.
+ * The panel must account for them as hidden, and must never show anything
+ * about them beyond the count.
+ */
+import { describe, it, expect } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import JudgePanel from '@/app/coding-test/_components/JudgePanel';
+import type { JudgeResponse, JudgeTestCaseResult } from '@/app/coding-test/_lib/types';
+
+function sample(index: number, passed = true): JudgeTestCaseResult {
+  return {
+    index,
+    passed,
+    status: passed ? 'passed' : 'wrong_answer',
+    stdout: passed ? `out-${index}` : 'wrong',
+    expected_output: `out-${index}`,
+    stderr: '',
+    wall_time_ms: 12,
+  };
+}
+
+function judge(overrides: Partial<JudgeResponse>): JudgeResponse {
+  return { verdict: 'accepted', passed: 7, total: 7, results: [sample(0), sample(1), sample(2)], ...overrides };
+}
+
+describe('JudgePanel hidden test cases (ADO 3222)', () => {
+  it('explains the tests that are not listed as hidden test cases that passed', () => {
+    render(<JudgePanel result={judge({})} mode="submit" />);
+
+    expect(screen.getByText('7 of 7 tests passed')).toBeInTheDocument();
+    expect(screen.getAllByText(/^Test Case \d$/)).toHaveLength(3);
+    expect(screen.getByText('3 sample tests shown')).toBeInTheDocument();
+    expect(screen.getByText('4 hidden test cases passed')).toBeInTheDocument();
+  });
+
+  it('reports how many hidden cases failed without exposing them', () => {
+    // 3 samples passed, 2 of 4 hidden passed -> 5 of 7 overall.
+    render(<JudgePanel result={judge({ verdict: 'wrong_answer', passed: 5 })} mode="submit" />);
+
+    expect(screen.getByText('2 of 4 hidden test cases passed')).toBeInTheDocument();
+    // Still only the three sample rows; no row, input or output for a hidden case.
+    expect(screen.getAllByText(/^Test Case \d$/)).toHaveLength(3);
+    expect(screen.queryByText(/Test Case [4-7]/)).not.toBeInTheDocument();
+  });
+
+  it('subtracts failed sample cases before counting hidden passes', () => {
+    // 2 of 3 samples passed, all 4 hidden passed -> 6 of 7 overall.
+    const results = [sample(0), sample(1, false), sample(2)];
+    render(<JudgePanel result={judge({ verdict: 'wrong_answer', passed: 6, results })} mode="submit" />);
+
+    expect(screen.getByText('4 hidden test cases passed')).toBeInTheDocument();
+  });
+
+  it('uses the singular for one hidden test case', () => {
+    render(<JudgePanel result={judge({ passed: 4, total: 4 })} mode="submit" />);
+
+    expect(screen.getByText('1 hidden test case passed')).toBeInTheDocument();
+  });
+
+  it('shows no hidden summary when every case is listed', () => {
+    render(<JudgePanel result={judge({ passed: 3, total: 3 })} mode="submit" />);
+
+    expect(screen.queryByText(/hidden test case/)).not.toBeInTheDocument();
+  });
+
+  it('does not invent hidden cases for a Run, which only executes the samples', () => {
+    render(<JudgePanel result={judge({})} mode="run" />);
+
+    expect(screen.queryByText(/hidden test cases? passed/)).not.toBeInTheDocument();
+  });
+});

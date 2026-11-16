@@ -260,6 +260,22 @@ export default function JudgePanel({
             /* Highlight non-pass, non-wrong-answer verdicts distinctly */
             const isDiagnosticVerdict = !!VERDICT_HEADING[sel.verdict];
 
+            /* Submit runs the hidden cases too, but the API leaves them out of
+               `results` (aggregate_only disclosure). Account for them by count
+               only, so "7 of 7 passed" over 3 listed rows adds up (ADO 3222).
+               Never derive or show anything else about a hidden case. */
+            const hiddenTotal =
+              selMode === 'submit' && sel.results.length > 0
+                ? Math.max(0, sel.total - sel.results.length)
+                : 0;
+            const listedPassed = sel.results.filter((tc) => tc.passed).length;
+            const hiddenPassed = Math.min(hiddenTotal, Math.max(0, sel.passed - listedPassed));
+            const hiddenLabel = hiddenTotal === 0
+              ? ''
+              : hiddenPassed === hiddenTotal
+              ? `${hiddenTotal} hidden test case${hiddenTotal !== 1 ? 's' : ''} passed`
+              : `${hiddenPassed} of ${hiddenTotal} hidden test case${hiddenTotal !== 1 ? 's' : ''} passed`;
+
             return (
               <div className="flex flex-1 flex-col overflow-hidden">
                 {/* ── Inline error banner when a new run errored but prior results are browseable ── */}
@@ -338,9 +354,31 @@ export default function JudgePanel({
                     </div>
                   ) : (
                     <div className="mt-4 space-y-2">
+                      {hiddenTotal > 0 && (
+                        <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+                          {`${sel.results.length} sample test${sel.results.length !== 1 ? 's' : ''} shown`}
+                        </p>
+                      )}
                       {sel.results.map((tc, i) => (
                         <TestCaseRow key={tc.index} tc={tc} num={i + 1} />
                       ))}
+                      {hiddenTotal > 0 && (
+                        <div className="flex items-center gap-3 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3">
+                          <div className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${
+                            hiddenPassed === hiddenTotal ? 'bg-emerald-100' : 'bg-rose-100'
+                          }`}>
+                            <Lock className={`h-3.5 w-3.5 ${
+                              hiddenPassed === hiddenTotal ? 'text-emerald-600' : 'text-rose-500'
+                            }`} aria-hidden />
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <p className="text-sm font-semibold text-slate-800">{hiddenLabel}</p>
+                            <p className="mt-px text-[11px] text-slate-400">
+                              Hidden test inputs and outputs are not shown.
+                            </p>
+                          </div>
+                        </div>
+                      )}
                     </div>
                   )}
 
