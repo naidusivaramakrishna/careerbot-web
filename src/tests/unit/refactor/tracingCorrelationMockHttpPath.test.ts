@@ -17,6 +17,9 @@ import { createApiLogger } from '@/lib/tracing';
 
 describe('vi.mock of the old foundation/http/correlationId path', () => {
   it('does not reach the moved trace logger', () => {
-    expect(createApiLogger('/x', 'GET').getContext().correlationId).not.toBe('MOCKED-CORRELATION-ID');
+    const id = createApiLogger('/x', 'GET').getContext().correlationId;
+    // The logger gets the REAL id (session_<12 chars> from sessionStorage), not the mock.
+    expect(id).not.toBe('MOCKED-CORRELATION-ID');
+    expect(id).toMatch(/^session_.{12}$/);
   });
 });
