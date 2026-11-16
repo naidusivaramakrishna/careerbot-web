@@ -56,3 +56,42 @@ export function patchAnalysisDraftScore(matchId: string | undefined, score: numb
     window.dispatchEvent(new Event(ANALYSIS_DRAFT_EVENT));
   } catch {}
 }
+
+/**
+ * Writes a skill add/remove outcome straight to the stored draft, for the same
+ * reason as patchAnalysisDraftScore: a request that settles after the student
+ * left the detailed analysis can no longer roll its optimistic state back, and
+ * the overview counts `addedSkillFields` as matched skills.
+ * `present` puts the skill in (or takes it out of) the resume's skills; the
+ * added list follows it unless `markAdded` is false (a removal being undone
+ * for a skill the student never added from here).
+ */
+export function patchAnalysisDraftAddedSkill(
+  matchId: string | undefined,
+  skill: string,
+  present: boolean,
+  markAdded = true,
+): void {
+  try {
+    if (!matchId || !skill) return;
+    const raw = sessionStorage.getItem(ANALYSIS_DRAFT_KEY);
+    if (!raw) return;
+    const draft = JSON.parse(raw) as {
+      matchId?: unknown;
+      addedSkillFields?: unknown;
+      resumeSections?: { skills?: unknown } & Record<string, unknown>;
+    };
+    if (!draft || draft.matchId !== matchId) return;
+    const toggle = (list: unknown): string[] => {
+      const items = Array.isArray(list) ? list.filter((item): item is string => typeof item === "string") : [];
+      if (!present) return items.filter((item) => item !== skill);
+      return items.includes(skill) ? items : [...items, skill];
+    };
+    if (!present || markAdded) draft.addedSkillFields = toggle(draft.addedSkillFields);
+    if (draft.resumeSections && typeof draft.resumeSections === "object") {
+      draft.resumeSections = { ...draft.resumeSections, skills: toggle(draft.resumeSections.skills) };
+    }
+    sessionStorage.setItem(ANALYSIS_DRAFT_KEY, JSON.stringify(draft));
+    window.dispatchEvent(new Event(ANALYSIS_DRAFT_EVENT));
+  } catch {}
+}

@@ -30,7 +30,7 @@ import {
   addBullet, addCertification, removeBullet, removeCertification, shiftHighlightsAfterRemoval,
 } from "../_lib/utils/fixMirror";
 
-import { ANALYSIS_DRAFT_KEY, analysisMatchId, patchAnalysisDraftScore } from "./analysisDraft";
+import { ANALYSIS_DRAFT_KEY, analysisMatchId, patchAnalysisDraftAddedSkill, patchAnalysisDraftScore } from "./analysisDraft";
 
 // Match-score band shown in the RIGHT column's header card (donut + label +
 // blurb): the shared Job Match bands (lib/job-match/bands.ts via
@@ -765,8 +765,12 @@ export default function AnalysisContent({
         const n = Number.parseFloat(newScore);
         if (!Number.isNaN(n)) setResponseScore(Math.min(100, Math.max(0, n)));
       }
+      // Also straight to the draft: this may settle after the student left
+      // the detailed analysis, where the setState calls are discarded.
+      patchAnalysisDraftAddedSkill(matchId, s, true);
       return true;
     } catch {
+      patchAnalysisDraftAddedSkill(matchId, s, false);
       setAddedSkillFields((prev) => prev.filter((item) => item !== s));
       setResumeSections((prev: Record<string, unknown>) => {
         const existing: string[] = Array.isArray(prev.skills) ? prev.skills as string[] : [];
@@ -1083,8 +1087,11 @@ export default function AnalysisContent({
         const n = Number.parseFloat(newScore);
         if (!Number.isNaN(n)) setResponseScore(Math.min(100, Math.max(0, n)));
       }
+      patchAnalysisDraftAddedSkill(matchId, s, false);
       return true;
     } catch {
+      // Undo the optimistic removal in the draft too (see directAddSkill).
+      patchAnalysisDraftAddedSkill(matchId, s, true, wasHighlighted);
       if (wasHighlighted) setAddedSkillFields((prev) => prev.includes(s) ? prev : [...prev, s]);
       setResumeSections((prev: Record<string, unknown>) => {
         const existing: string[] = Array.isArray(prev.skills) ? prev.skills as string[] : [];

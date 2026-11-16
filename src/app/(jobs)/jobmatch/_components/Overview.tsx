@@ -274,6 +274,11 @@ const Overview = ({ sessionId }: { sessionId?: string }) => {
   const [jdSizeMB, setJdSizeMB] = useState<number | null>(() => {
     try { const v = sessionStorage.getItem("jm_jdSizeMB"); return v ? Number.parseFloat(v) : null; } catch { return null; }
   });
+  // The files the shown results were computed from. uploadedFile/jdFile follow
+  // the wizard, so after Back and a new pick they would no longer match the
+  // results, and View would open the wrong document. Not stored: a refresh
+  // loses them and View falls back to the detailed analysis.
+  const [analyzedFiles, setAnalyzedFiles] = useState<{ resume: File | null; jd: File | null }>({ resume: null, jd: null });
   const [analyzedAt, setAnalyzedAt] = useState<string | null>(() => {
     try { return sessionStorage.getItem("jm_analyzedAt") || null; } catch { return null; }
   });
@@ -549,6 +554,7 @@ const Overview = ({ sessionId }: { sessionId?: string }) => {
       const resolvedAnalyzedAt = new Date().toISOString();
 
       setMatchResults(newMatchResults);
+      setAnalyzedFiles({ resume: uploadedFile, jd: jdFile });
       setParsedResumeData(fullResumeData);
       setParsedJDData(jdParsed);
       setResumeFileName(resolvedResumeName);
@@ -617,12 +623,12 @@ const Overview = ({ sessionId }: { sessionId?: string }) => {
           // Read on every render, so it is current when the student comes back
           // from the detailed analysis, where fixes change the score (ADO 3021).
           progress={readAnalysisProgress(matchResults)}
-          resumeFile={uploadedFile}
-          jdFile={jdFile}
-          resumeName={uploadedFile?.name || sessionResumeName || resumeFileName || "Your resume"}
-          jobDescriptionName={jdFile?.name || jdFileName || "Job description"}
-          resumeSizeMB={(uploadedFile ? uploadedFile.size / (1024 * 1024) : resumeSizeMB) ?? undefined}
-          jdSizeMB={(jdFile ? jdFile.size / (1024 * 1024) : jdSizeMB) ?? undefined}
+          resumeFile={analyzedFiles.resume}
+          jdFile={analyzedFiles.jd}
+          resumeName={analyzedFiles.resume?.name || sessionResumeName || resumeFileName || "Your resume"}
+          jobDescriptionName={analyzedFiles.jd?.name || jdFileName || "Job description"}
+          resumeSizeMB={(analyzedFiles.resume ? analyzedFiles.resume.size / (1024 * 1024) : resumeSizeMB) ?? undefined}
+          jdSizeMB={(analyzedFiles.jd ? analyzedFiles.jd.size / (1024 * 1024) : jdSizeMB) ?? undefined}
           analyzedAt={analyzedAt ?? undefined}
           onBack={() => { setActiveTab("upload"); try { sessionStorage.setItem("jm_activeTab", "upload"); } catch {} setWizardStep(0); setShowDetailedAnalysis(false); }}
           // Only an explicit "jd" selects the JD tab. Anything else (including a click event that

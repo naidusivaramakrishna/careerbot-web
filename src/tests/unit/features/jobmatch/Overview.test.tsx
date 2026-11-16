@@ -19,7 +19,7 @@ vi.mock("@/utils/jobmatchSession", () => ({ writeJobmatchSessionSnapshot: vi.fn(
 vi.mock("sonner", () => ({ toast: { warning: vi.fn(), error: vi.fn(), success: vi.fn(), info: vi.fn() } }));
 vi.mock("@/app/(jobs)/jobmatch/_components/analysis/MatchResultsOverview", () => ({
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  default: (p: any) => <div data-testid="results-overview" data-progress={JSON.stringify(p.progress ?? null)}>
+  default: (p: any) => <div data-testid="results-overview" data-progress={JSON.stringify(p.progress ?? null)} data-resume-file={p.resumeFile?.name ?? ""} data-resume-name={p.resumeName}>
     <button onClick={p.onDetails}>Open details</button>
     <button onClick={p.onBack}>Back to Job Match</button>
   </div>,
@@ -378,6 +378,32 @@ describe("Overview: URL follows the screen", () => {
     goTo("?view=results");
     expect(sessionStorage.getItem("jm_activeTab")).toBe("analysis");
   });
+
+  it("View on the results keeps the file that was analysed after a new one is picked (ai-review 754b132e)", async () => {
+    vi.mocked(matchResumeAndJD).mockResolvedValue(ineligible as never);
+    render(<Overview sessionId="s1" />);
+    await screen.findByText(REASON, undefined, SLOW);
+    const fileA = new File(["resume A"], "A.pdf", { type: "application/pdf" });
+    fireEvent.click(screen.getByRole("button", { name: "Replace" }));
+    fireEvent.change(screen.getByLabelText("Choose resume file"), { target: { files: [fileA] } });
+    vi.mocked(parseResume).mockResolvedValue({ resume_id: "resume-a" } as never);
+    vi.mocked(matchResumeAndJD).mockResolvedValue(eligible as never);
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    fireEvent.click(screen.getByRole("button", { name: /Analyze Match/ }));
+    const overview = await screen.findByTestId("results-overview", undefined, SLOW);
+    expect(overview.getAttribute("data-resume-file")).toBe("A.pdf");
+
+    // Back into the wizard, pick resume B, then Forward to the results of A.
+    goTo("?view=confirm");
+    fireEvent.click(screen.getByRole("button", { name: "Replace" }));
+    fireEvent.change(screen.getByLabelText("Choose resume file"), { target: { files: [new File(["resume B"], "B.pdf", { type: "application/pdf" })] } });
+    goTo("?view=results");
+
+    const again = screen.getByTestId("results-overview");
+    expect(again.getAttribute("data-resume-file")).toBe("A.pdf");
+    expect(again.getAttribute("data-resume-name")).toBe("A.pdf");
+  }, TEST_TIMEOUT);
 
   it("Back to a wizard view leaves the results screen", async () => {
     await analyze();

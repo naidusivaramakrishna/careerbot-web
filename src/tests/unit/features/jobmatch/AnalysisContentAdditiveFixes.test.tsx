@@ -286,3 +286,42 @@ describe("a fix that finishes after leaving the detailed analysis (ADO 3021, Cod
     await waitFor(() => expect(JSON.parse(sessionStorage.getItem("jm_analysisDraft") ?? "{}").liveScore).toBe(91));
   });
 });
+
+describe("a skill fix that fails after leaving the detailed analysis (ai-review 754b132e P2)", () => {
+  const SQL_PENALTY = {
+    suggestion_id: "sql", category: "technical_skills", target: "SQL",
+    fix_type: "auto", severity: "important", penalty: -4, message: "SQL is missing",
+  };
+  const draft = () => JSON.parse(sessionStorage.getItem("jm_analysisDraft") ?? "{}");
+
+  it("takes a rejected add back out of the draft the results overview reads", async () => {
+    let rejectApply: (reason: unknown) => void = () => {};
+    vi.mocked(matcherEnhanceApply).mockReturnValue(new Promise((_, reject) => { rejectApply = reject; }) as never);
+    const view = renderWithPenalty(SQL_PENALTY);
+    fireEvent.click(screen.getByRole("button", { name: "Recommendations" }));
+    fireEvent.click(screen.getByRole("button", { name: "Apply Fix" }));
+    await waitFor(() => expect(matcherEnhanceApply).toHaveBeenCalled());
+    await waitFor(() => expect(draft().addedSkillFields).toContain("SQL"));
+
+    view.unmount(); // the student went back to Your Match Results
+    rejectApply(new Error("server error"));
+
+    await waitFor(() => expect(draft().addedSkillFields).not.toContain("SQL"));
+    expect(draft().resumeSections?.skills ?? []).not.toContain("SQL");
+  });
+
+  it("keeps a confirmed add in the draft when it lands after leaving", async () => {
+    let resolveApply: (value: unknown) => void = () => {};
+    vi.mocked(matcherEnhanceApply).mockReturnValue(new Promise(resolve => { resolveApply = resolve; }) as never);
+    const view = renderWithPenalty(SQL_PENALTY);
+    fireEvent.click(screen.getByRole("button", { name: "Recommendations" }));
+    fireEvent.click(screen.getByRole("button", { name: "Apply Fix" }));
+    await waitFor(() => expect(matcherEnhanceApply).toHaveBeenCalled());
+
+    view.unmount();
+    resolveApply({ applied: true, score_diff: { after: 84 } });
+
+    await waitFor(() => expect(draft().liveScore).toBe(84));
+    expect(draft().addedSkillFields).toContain("SQL");
+  });
+});
