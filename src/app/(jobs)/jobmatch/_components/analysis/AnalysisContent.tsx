@@ -701,8 +701,7 @@ export default function AnalysisContent({
   // stale values back the next time anything changes. This instance's own
   // patches are skipped: its state already has them.
   React.useEffect(() => {
-    const onDraftPatched = (event: Event) => {
-      if (analysisDraftPatchSource(event) === instanceId) return;
+    const takeInDraft = () => {
       const draft = readAnalysisDraft(matchId);
       if (!draft) return;
       if (typeof draft.liveScore === "number" && Number.isFinite(draft.liveScore)) setLiveScore(draft.liveScore);
@@ -712,7 +711,13 @@ export default function AnalysisContent({
       const skills = (draft.resumeSections as Record<string, unknown> | undefined)?.skills;
       if (Array.isArray(skills)) setResumeSections((prev: Record<string, unknown>) => ({ ...prev, skills }));
     };
+    const onDraftPatched = (event: Event) => {
+      if (analysisDraftPatchSource(event) !== instanceId) takeInDraft();
+    };
     window.addEventListener(ANALYSIS_DRAFT_EVENT, onDraftPatched);
+    // A patch that landed between this instance's first render and this
+    // subscription raised its event before anyone here listened: re-read once.
+    takeInDraft();
     return () => window.removeEventListener(ANALYSIS_DRAFT_EVENT, onDraftPatched);
   }, [matchId, instanceId]);
 
