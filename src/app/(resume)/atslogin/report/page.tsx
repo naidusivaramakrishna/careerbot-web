@@ -6,13 +6,14 @@ import { RefreshCw, XCircle } from "lucide-react";
 import { toast } from "sonner";
 
 import { enhanceResume, getEnhancedResume } from "@/api/enhancerApi";
+import { cleanTargetRole, resolveTargetRole } from "@/utils/targetRole";
+import { countUserAppliedFixes } from "@/utils/appliedFixes";
+import { reuseSavedScanEnabled } from "@/utils/reuseSavedScan";
 import { verifyFreshEnhancement } from "@/utils/verifyEnhancedRefresh";
 import PriorFixesDialog from "@/components/common/PriorFixesDialog";
 import { clearStoredFixedSuggestions, clearStoredFixedText } from "@/app/(resume)/builder/creation/_utils/fixedSuggestionsStorage";
 import { cacheBuilderResume, readEnhancedResumeIds, rememberEnhancedResumeId, writeReportCache } from "./atsReportCache";
 import { buildAtsReport, buildEnhancerFixUrl } from "./atsReportModel";
-import { countUserAppliedFixes } from "@/utils/appliedFixes";
-import { cleanTargetRole, resolveTargetRole } from "@/utils/targetRole";
 import ATSScanReport from "../_components/ATSScanReport";
 import { readAtsAnalysis } from "@/api/resumeatsapi";
 import { PROJECTION_KEYS } from "@/utils/aiScanResponse";
@@ -46,6 +47,11 @@ function latestScan(record: EnhancedResumeHistoryItem | null, scanned: Record<st
     out.finalWeightedScore = display.score;
   }
   if (isObject(rec.ats_score)) out.ats_score = rec.ats_score;
+  // Keep the scan signals that drive the lower Improvements cards when a saved enhancer record refreshes the report.
+  for (const key of ["role_focus", "detected_role", "matched_keywords", "present_keywords", "keywords_present", "strength_keywords", "missing_keywords", "keywords_missing", "required_keywords", "missing_skills", "keyword_gaps", "missing_terms", "keyword_analysis", "enhancement_report", "format_issues", "parsing_issues", "format_checks", "parsing_checks", "ats_checks"]) {
+    const value = rec[key] ?? state?.[key];
+    if (value !== undefined) out[key] = value;
+  }
   // The server's projection (estimate of the score after the fixes ...) belongs to one score. When the record has a
   // projection of its own, or a score other than the scan's (the user fixed things), the projection of the scan must not
   // stay: take the record's own, or none, and the report works the estimate out from the fixes that are left. A record
@@ -234,6 +240,9 @@ function ATSLoginReport() {
       return { enhancedResumeId, report: updated };
     }
 
+    // Same mode as the scan (report only, nothing applied), so the score matches the first scan. Cost: the server
+    // answers from its cache for the same resume, role and mode (0 credits, `credits_used = 0 if cache_hit`); only a
+    // cache miss runs the AI scan again and is charged.
     const result = await enhanceResume({
       resume_id: resumeId,
       mode: "manual",
@@ -251,11 +260,15 @@ function ATSLoginReport() {
     return { enhancedResumeId: result.enhanced_resume_id, report: updated };
   };
 
-  /** Fixes the returned record already carries: from the response, else the saved record. */
+  /** User-applied fixes the returned record already carries: from the response, else the saved record. */
   const countAppliedFixes = async (response: Record<string, unknown>, enhancedResumeId: string): Promise<number> => {
     if (Array.isArray(response.applied_fixes)) return countUserAppliedFixes(response.applied_fixes);
-    const saved = await readSavedRecord(enhancedResumeId);
-    return saved === "missing" ? 0 : saved.count; // the note is informational; never block the report on it
+    try {
+      const record = await getEnhancedResume(enhancedResumeId);
+      return countUserAppliedFixes(record.applied_fixes);
+    } catch {
+      return 0; // the note is informational; never block the workspace on it
+    }
   };
 
   /** Scan the uploaded file again, discarding the fixes saved on its record. */
@@ -269,6 +282,9 @@ function ATSLoginReport() {
       const result = await enhanceResume({
         resume_id: resumeId,
         force_refresh: true,
+        // Discard the saved fixes, but keep the score of the same file and role steady between presses. Sent only
+        // when the build says the backend has the change (see reuseSavedScan.ts); this is the one reset call site.
+        ...(reuseSavedScanEnabled() ? { reuse_saved_scan: true } : {}),
         mode: "manual",
         target_role: reportRole(d),
         // Same breakdown the first scan was tied to.

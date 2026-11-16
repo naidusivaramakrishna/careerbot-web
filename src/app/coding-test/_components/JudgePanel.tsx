@@ -105,6 +105,13 @@ function TestCaseRow({
   );
 }
 
+/* A hidden case comes back (pass_fail_per_case policy, or when execution
+   was unavailable) with stdout AND expected_output nulled by the API's
+   comparator; a visible case always carries a stdout string. */
+function isHiddenResult(tc: JudgeTestCaseResult): boolean {
+  return tc.stdout == null && tc.expected_output == null;
+}
+
 /* ── history entry type (internal) ── */
 interface HistoryItem {
   id: number;
@@ -260,6 +267,42 @@ export default function JudgePanel({
             /* Highlight non-pass, non-wrong-answer verdicts distinctly */
             const isDiagnosticVerdict = !!VERDICT_HEADING[sel.verdict];
 
+            /* Submit runs the hidden cases too. The API either leaves them out
+               of `results` (aggregate_only, the default) or returns them with
+               stdout and expected_output nulled (pass_fail_per_case, and the
+               execution-unavailable path). Either way the panel accounts for
+               them by COUNT only, so "7 of 7 passed" over 3 listed rows adds
+               up (ADO 3222). Nothing else about a hidden case is shown. */
+            const shown = sel.results.filter((tc) => !isHiddenResult(tc));
+            const hiddenTotal =
+              selMode === 'submit' ? Math.max(0, sel.total - shown.length) : 0;
+            const shownPassed = shown.filter((tc) => tc.passed).length;
+            const hiddenPassed = Math.min(hiddenTotal, Math.max(0, sel.passed - shownPassed));
+            const plural = hiddenTotal !== 1 ? 's' : '';
+            // Counts only. No "not run" wording: a zero pass count cannot tell
+            // "failed" from "never executed" (execution can stop part-way).
+            const hiddenLabel = hiddenTotal === 0
+              ? ''
+              : hiddenPassed === hiddenTotal
+              ? `${hiddenTotal} hidden test case${plural} passed`
+              : `${hiddenPassed} of ${hiddenTotal} hidden test case${plural} passed`;
+            const hiddenOk = hiddenPassed === hiddenTotal;
+            const hiddenSummary = hiddenTotal > 0 && (
+              <div className="flex items-center gap-3 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3">
+                <div className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${
+                  hiddenOk ? 'bg-emerald-100' : 'bg-rose-100'
+                }`}>
+                  <Lock className={`h-3.5 w-3.5 ${hiddenOk ? 'text-emerald-600' : 'text-rose-500'}`} aria-hidden />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-semibold text-slate-800">{hiddenLabel}</p>
+                  <p className="mt-px text-[11px] text-slate-400">
+                    Hidden test inputs and outputs are not shown.
+                  </p>
+                </div>
+              </div>
+            );
+
             return (
               <div className="flex flex-1 flex-col overflow-hidden">
                 {/* ── Inline error banner when a new run errored but prior results are browseable ── */}
@@ -328,19 +371,25 @@ export default function JudgePanel({
                   )}
 
                   {/* Test case checklist OR hidden-test summary */}
-                  {sel.results.length === 0 ? (
-                    <div className="mt-4 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3">
-                      <p className="text-sm text-slate-500">
-                        {selMode === 'submit'
-                          ? `${sel.passed} of ${sel.total} hidden test cases passed.`
-                          : 'No test case details available.'}
-                      </p>
-                    </div>
+                  {shown.length === 0 ? (
+                    hiddenTotal > 0 ? (
+                      <div className="mt-4">{hiddenSummary}</div>
+                    ) : (
+                      <div className="mt-4 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3">
+                        <p className="text-sm text-slate-500">No test case details available.</p>
+                      </div>
+                    )
                   ) : (
                     <div className="mt-4 space-y-2">
-                      {sel.results.map((tc, i) => (
+                      {hiddenTotal > 0 && (
+                        <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+                          {`${shown.length} sample test${shown.length !== 1 ? 's' : ''} shown`}
+                        </p>
+                      )}
+                      {shown.map((tc, i) => (
                         <TestCaseRow key={tc.index} tc={tc} num={i + 1} />
                       ))}
+                      {hiddenSummary}
                     </div>
                   )}
 
