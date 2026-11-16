@@ -4,6 +4,7 @@ import React, { useState, useRef, useEffect } from "react";
 import { useJobMatchFocusMode } from "./JobMatchShellContext";
 import AnalysisContent from "./analysis/AnalysisContent";
 import MatchResultsOverview from "./analysis/MatchResultsOverview";
+import { readAnalysisProgress } from "./analysis/analysisDraft";
 import LoadingAnimation from "./ui/LoadingAnimation";
 import ErrorPopupModal from "@/components/ErrorPopupModal";
 import JobMatchStartCard from "./wizard/JobMatchStartCard";
@@ -94,6 +95,9 @@ async function resolveJDForMatch(
       const trimmedText = jdText.trim();
       const isUrl = /^https?:\/\/.+/i.test(trimmedText);
       jdParsed = isUrl ? await parseJDUrl(trimmedText) : await parseJDText(trimmedText);
+      // A job URL stands in for the text: show the scraped job description,
+      // not the link the student typed (ADO 3206). Same as the file branch.
+      if (isUrl && jdParsed?.jd_text) { resolvedJdText = jdParsed.jd_text; setJdText(jdParsed.jd_text); }
     } else {
       throw new Error("No job description provided");
     }
@@ -600,6 +604,11 @@ const Overview = ({ sessionId }: { sessionId?: string }) => {
           onBackToUpload={() => setShowDetailedAnalysis(false)}
         /> : <MatchResultsOverview
           matchResults={matchResults}
+          // Read on every render, so it is current when the student comes back
+          // from the detailed analysis, where fixes change the score (ADO 3021).
+          progress={readAnalysisProgress(matchResults)}
+          resumeFile={uploadedFile}
+          jdFile={jdFile}
           resumeName={uploadedFile?.name || sessionResumeName || resumeFileName || "Your resume"}
           jobDescriptionName={jdFile?.name || jdFileName || "Job description"}
           resumeSizeMB={(uploadedFile ? uploadedFile.size / (1024 * 1024) : resumeSizeMB) ?? undefined}

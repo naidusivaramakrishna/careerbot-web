@@ -1,0 +1,36 @@
+// The detailed analysis keeps the student's in-progress work on one match
+// (applied fixes, added skills, the live score) in sessionStorage under this
+// key — see AnalysisContent. The results overview reads it back so both
+// screens show the same score for the same match (ADO 3021).
+export const ANALYSIS_DRAFT_KEY = "jm_analysisDraft";
+
+/** The id a draft is stored under. Newer results keep it on the wrapper, older ones inside `data`. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export const analysisMatchId = (results: any): string | undefined =>
+  results?.data?.id ?? results?.data?._id ?? results?.data?.match_id ?? results?.match_id;
+
+export interface AnalysisProgress {
+  /** The Current Match Score the detailed analysis last showed. */
+  score: number;
+  /** Skills the student added from the detailed analysis. */
+  addedSkills: string[];
+}
+
+/** What the detailed analysis has changed for this match, or null when it has nothing stored for it. */
+export function readAnalysisProgress(matchResults: unknown): AnalysisProgress | null {
+  try {
+    const matchId = analysisMatchId(matchResults);
+    if (!matchId) return null;
+    const raw = sessionStorage.getItem(ANALYSIS_DRAFT_KEY);
+    if (!raw) return null;
+    const draft = JSON.parse(raw) as { matchId?: unknown; liveScore?: unknown; addedSkillFields?: unknown };
+    if (!draft || draft.matchId !== matchId) return null;
+    if (typeof draft.liveScore !== "number" || !Number.isFinite(draft.liveScore)) return null;
+    const addedSkills = Array.isArray(draft.addedSkillFields)
+      ? draft.addedSkillFields.filter((skill): skill is string => typeof skill === "string")
+      : [];
+    return { score: draft.liveScore, addedSkills };
+  } catch {
+    return null;
+  }
+}

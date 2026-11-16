@@ -30,7 +30,7 @@ import {
   addBullet, addCertification, removeBullet, removeCertification, shiftHighlightsAfterRemoval,
 } from "../_lib/utils/fixMirror";
 
-const ANALYSIS_DRAFT_KEY = "jm_analysisDraft";
+import { ANALYSIS_DRAFT_KEY, analysisMatchId } from "./analysisDraft";
 
 // Match-score band shown in the RIGHT column's header card (donut + label +
 // blurb): the shared Job Match bands (lib/job-match/bands.ts via
@@ -448,11 +448,8 @@ export default function AnalysisContent({
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [liveMatchResults] = React.useState<any>(matchResults);
 
-  const matchId: string | undefined =
-    liveMatchResults?.data?.id ??
-    liveMatchResults?.data?._id ??
-    liveMatchResults?.data?.match_id ??
-    liveMatchResults?.match_id;
+  // Shared with the results overview, which reads this draft back by the same id.
+  const matchId: string | undefined = analysisMatchId(liveMatchResults);
   const restoredDraft = React.useMemo(() => readAnalysisDraft(matchId), [matchId]);
 
   const [isEditMode, setIsEditMode] = React.useState(false);

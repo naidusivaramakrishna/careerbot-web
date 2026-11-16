@@ -75,3 +75,27 @@ describe("public band API", () => {
     for (const value of [NaN, Infinity, -Infinity]) expect(() => getBand(value)).toThrow(RangeError);
   });
 });
+
+describe("resultsSummary with detailed-analysis progress (ADO 3021)", () => {
+  const results = {data: {ats_score: 35, match_result: {Technical_Skills_Check: {
+    matched_critical_skills: ["Python"], missing_critical_skills: ["Docker", "Kubernetes"],
+  }}}};
+
+  it("uses the live score and moves added skills from missing to matched", () => {
+    const summary = resultsSummary(results, {score: 42.9, addedSkills: [" Docker "]});
+    expect(summary.score).toBe(42.9);
+    expect(summary.breakdown[0]).toEqual({label: "Overall Match", score: 42.9});
+    expect(summary.matched).toEqual(["Python", "Docker"]);
+    expect(summary.missing).toEqual(["Kubernetes"]);
+  });
+
+  it("is unchanged without progress", () => {
+    const summary = resultsSummary(results, null);
+    expect(summary.score).toBe(35);
+    expect(summary.missing).toEqual(["Docker", "Kubernetes"]);
+  });
+
+  it("does not invent a score for a match that never returned one", () => {
+    expect(resultsSummary({data: {}}, {score: 0, addedSkills: []}).score).toBeNull();
+  });
+});
