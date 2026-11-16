@@ -84,6 +84,18 @@ describe("competency breakdown (ADO 3000)", () => {
       answers: [ans(20, 9), ans(29, 9)],
     }));
     expect(mixed.map((d) => d.score)).toEqual([25, 9]);
+    // A zero competency in a 0-10 report proves nothing either way: still 0-10.
+    const legacyWithZero = getReportDimensions(base({
+      competency_scores: { communication: 3.7, confidence: 0 },
+      answers: [ans(20, 0), ans(30, 0)],
+    }));
+    expect(legacyWithZero.map((d) => d.score)).toEqual([37, 0]);
+    // One key matches its 0-100 average while another looks 0-10: conflicting, so the 0-100 contract wins.
+    const conflicting = getReportDimensions(base({
+      competency_scores: { communication: 2.5, confidence: 6 },
+      answers: [ans(20, 6), ans(30, 6)],
+    }));
+    expect(conflicting.map((d) => d.score)).toEqual([3, 6]);
   });
 
   it("flags a focus area only when one competency is strictly lower than every other", () => {

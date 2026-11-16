@@ -280,6 +280,13 @@ describe("LiveInterviewSessionPage", () => {
     });
     // Clearing on any final used to drop "We shipped" here.
     expect(screen.getByText("I led a small team. We shipped on time")).toBeInTheDocument();
+
+    // A final with no item id cannot be matched to item-2, so item-2 keeps streaming.
+    act(() => {
+      ws.emit({ type: "transcript_final", text: "Then we celebrated." });
+      ws.emit({ type: "transcript_partial", item_id: "item-2", text: " again" });
+    });
+    expect(screen.getByText("I led a small team. Then we celebrated. We shipped on time again")).toBeInTheDocument();
   });
 
   it("shows a transcription-unavailable notice on transcription_error and ignores late/ignored transcript events", async () => {

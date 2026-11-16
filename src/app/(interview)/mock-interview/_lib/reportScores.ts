@@ -102,33 +102,39 @@ function categoryDimensions(report: ReportResponse, fillFromOverall: boolean): R
   return [...named.filter((d): d is ReportDimension => d.score !== null), ...extras];
 }
 
+const SAME_AVERAGE_TOLERANCE = 0.5; // careerbot-api rounds the average to 0.1
+
 /**
  * Scale of the report-level competency_scores. careerbot-api writes them as the
  * plain average of each answer's 0-100 competency_scores, so they are read as
  * 0-100 (reading them as 0-10 turned a 45 into 450, clamped to 100: every
  * competency showed 100/100, ADO 3000). An older 0-10 shape still exists in
  * stored reports, and it is recognised by comparing with the answers, never by
- * the value alone: only when EVERY report-level value is <= 10 while the
- * per-answer values of the same keys average above 10 can the report be on
- * 0-10 (on 0-100 the two would match). With no per-answer values to compare,
- * the 0-100 contract is followed.
+ * the value alone. All report-level values must be <= 10; then, per key:
+ *   - the per-answer values average above 10: on 0-100 the report value would
+ *     be that average, so it is 0-10 (evidence for "tenths");
+ *   - the report value matches a non-zero per-answer average: it is that
+ *     average, on 0-100 (evidence for "percent");
+ *   - anything else (zeros, no answers for the key) proves nothing.
+ * The report is read as 0-10 only with tenths evidence and no percent
+ * evidence; otherwise the 0-100 contract is followed.
  */
 export function competencyScoresScale(report: ReportResponse): ScoreScale {
   const reportLevel = Object.entries(report.competency_scores ?? {}).filter(
     ([, v]) => typeof v === "number" && Number.isFinite(v),
   );
   if (reportLevel.length === 0 || reportLevel.some(([, v]) => v > 10)) return "percent";
-  let compared = 0;
-  for (const [key] of reportLevel) {
+  let tenthsEvidence = false;
+  for (const [key, value] of reportLevel) {
     const perAnswer = (report.answers ?? [])
       .map((a) => a?.competency_scores?.[key])
       .filter((v): v is number => typeof v === "number" && Number.isFinite(v));
     if (perAnswer.length === 0) continue;
     const mean = perAnswer.reduce((sum, v) => sum + v, 0) / perAnswer.length;
-    if (mean <= 10) return "percent";
-    compared += 1;
+    if (mean > 10) tenthsEvidence = true;
+    else if (mean > 0 && Math.abs(value - mean) <= SAME_AVERAGE_TOLERANCE) return "percent";
   }
-  return compared > 0 ? "tenths" : "percent";
+  return tenthsEvidence ? "tenths" : "percent";
 }
 
 /** Breakdown rows: report-level competencies, else a supplied radar (0-100), else category scores. */
