@@ -13,7 +13,7 @@ import {
 } from '@/api/institutionApi';
 import { useInstitution } from '@/contexts/InstitutionContext';
 import {
-  useActiveInstitutionId,
+  useActiveSessionScope,
   useDepartments,
   useMembers,
   useSections,
@@ -97,7 +97,10 @@ function FacultyAssignments() {
   // student ids mean nothing in college B. Every await below checks the visit
   // before writing. A counter, not the college id: A -> B -> A is a new
   // visit, and an answer from the first one must not land in the third.
-  const institutionId = useActiveInstitutionId();
+  // The whole college session (college, membership, role), not the college
+  // id alone: a role switch within the same college is a new visit too
+  // (ADO 2951 review r3).
+  const institutionId = useActiveSessionScope();
   const [rosterCollege, setRosterCollege] = useState(institutionId);
   const [collegeVisit, setCollegeVisit] = useState(0);
   const visitRef = useRef(collegeVisit);

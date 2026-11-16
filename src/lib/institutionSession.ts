@@ -120,6 +120,23 @@ export function getActiveInstitutionIdServer(): string | null {
   return null;
 }
 
+/**
+ * WHICH college session is active: institution, membership and role, as one
+ * string (a stable `useSyncExternalStore` snapshot), or null. The token is
+ * deliberately left out -- a renewed token is the same session -- so this
+ * changes on a college, membership or role switch and on nothing else
+ * (ADO 2951 review r3).
+ */
+export function getActiveSessionScope(): string | null {
+  const s = getInstitutionSession();
+  return s ? `${s.institution_id}\u0000${s.membership_id}\u0000${s.role}` : null;
+}
+
+/** Server snapshot: there is no sessionStorage during SSR. */
+export function getActiveSessionScopeServer(): string | null {
+  return null;
+}
+
 export function institutionAuthHeader(): string | null {
   const session = getInstitutionSession();
   if (!session) return null;

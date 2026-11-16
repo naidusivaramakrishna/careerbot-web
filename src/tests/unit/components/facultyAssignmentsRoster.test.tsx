@@ -16,7 +16,7 @@ const mocks = vi.hoisted(() => ({
   removeStudentsFromFaculty: vi.fn(),
   moveStudentsBetweenFaculty: vi.fn(),
   assignStudentsToFaculty: vi.fn(),
-  useActiveInstitutionId: vi.fn(() => 'vit'),
+  useActiveSessionScope: vi.fn(() => 'vit'),
 }));
 
 vi.mock('@/contexts/InstitutionContext', () => ({ useInstitution: mocks.useInstitution }));
@@ -25,7 +25,7 @@ vi.mock('@/hooks/useInstitutionResource', () => ({
   useDepartments: mocks.useDepartments,
   useSections: mocks.useSections,
   useStudentsPaged: mocks.useStudentsPaged,
-  useActiveInstitutionId: mocks.useActiveInstitutionId,
+  useActiveSessionScope: mocks.useActiveSessionScope,
 }));
 vi.mock('@/hooks/useStructureNames', () => ({ useStructureNames: mocks.useStructureNames }));
 vi.mock('@/api/institutionApi', () => ({
@@ -74,7 +74,7 @@ function student(id: string, name: string) {
 function setup({ roster = ['s1'], students = [student('s1', 'On Roster'), student('s2', 'Not Yet')] } = {}) {
   mocks.useInstitution.mockReturnValue({ readOnlyReason: null, canWrite: () => true,
     allows: () => true, role: 'hod' });
-  mocks.useActiveInstitutionId.mockReturnValue('vit');
+  mocks.useActiveSessionScope.mockReturnValue('vit');
   mocks.useMembers.mockReturnValue(state(FACULTY));
   mocks.useDepartments.mockReturnValue(state([{ id: 'cse', name: 'CSE' }, { id: 'ece', name: 'ECE' }]));
   mocks.useSections.mockReturnValue(state([{ id: 'sec-a', name: 'Section A' }]));
@@ -241,7 +241,7 @@ describe('fix round (ai-review at 1b56ca28)', () => {
     await chooseFacultyA();
     expect(await screen.findByText(/1 student on this roster/)).toBeInTheDocument();
     fireEvent.click(screen.getByLabelText('Assign On Roster'));
-    mocks.useActiveInstitutionId.mockReturnValue('other-college');
+    mocks.useActiveSessionScope.mockReturnValue('other-college');
     mocks.useMembers.mockReturnValue(state([{ membership_id: 'mem-z', account_id: 'fac-z',
       institution_id: 'other-college', role: 'faculty', department_id: 'mech',
       display_name: 'Prof Z' }]));
@@ -250,6 +250,17 @@ describe('fix round (ai-review at 1b56ca28)', () => {
     expect(screen.queryByRole('button', { name: /remove 1/i })).not.toBeInTheDocument();
     expect(screen.getByLabelText(/faculty member/i, { selector: 'select' })).toHaveValue('');
     expect(screen.getByRole('button', { name: 'Assign students' })).toBeInTheDocument();
+  });
+
+  it('a role switch within the same college also drops the roster (ADO 2951 review r3)', async () => {
+    const view = setup();
+    await chooseFacultyA();
+    expect(await screen.findByText(/1 student on this roster/)).toBeInTheDocument();
+    // Same college id, different session scope (membership/role changed).
+    mocks.useActiveSessionScope.mockReturnValue('vit\u0000mem-other\u0000hod');
+    view.rerender(<FacultyAssignmentsPage />);
+    expect(screen.queryByText(/on this roster/)).not.toBeInTheDocument();
+    expect(screen.getByLabelText(/faculty member/i, { selector: 'select' })).toHaveValue('');
   });
 
   it('a roster answer from the previous college is ignored', async () => {
@@ -261,7 +272,7 @@ describe('fix round (ai-review at 1b56ca28)', () => {
     fireEvent.change(screen.getByLabelText(/faculty member/i, { selector: 'select' }), {
       target: { value: 'mem-a' },
     });
-    mocks.useActiveInstitutionId.mockReturnValue('other-college');
+    mocks.useActiveSessionScope.mockReturnValue('other-college');
     view.rerender(<FacultyAssignmentsPage />);
     resolveA({ faculty_membership_id: 'mem-a', student_ids: ['s1', 's2'], count: 2 });
     await new Promise((r) => setTimeout(r, 0));
@@ -352,7 +363,7 @@ describe('fix round (ai-review at 1b56ca28)', () => {
     fireEvent.click(screen.getByLabelText('Assign Not Yet'));
     fireEvent.click(screen.getByRole('button', { name: /assign 1 student/i }));
     await screen.findByText('Assigning');
-    mocks.useActiveInstitutionId.mockReturnValue('other-college');
+    mocks.useActiveSessionScope.mockReturnValue('other-college');
     view.rerender(<FacultyAssignmentsPage />);
     expect(screen.getByLabelText(/faculty member/i, { selector: 'select' })).not.toBeDisabled();
     expect(screen.queryByText('Assigning')).not.toBeInTheDocument();
@@ -369,7 +380,7 @@ describe('fix round (ai-review at 1b56ca28)', () => {
     fireEvent.click(screen.getByLabelText('Assign Not Yet'));
     fireEvent.click(screen.getByRole('button', { name: /assign 1 student/i }));
     await screen.findByText('Assigning');
-    mocks.useActiveInstitutionId.mockReturnValue('other-college');
+    mocks.useActiveSessionScope.mockReturnValue('other-college');
     view.rerender(<FacultyAssignmentsPage />);
     await chooseFacultyA();
     await screen.findByText(/1 student on this roster/);
@@ -390,9 +401,9 @@ describe('fix round (ai-review at 1b56ca28)', () => {
     await screen.findByText(/1 student on this roster/);
     fireEvent.click(screen.getByLabelText('Assign On Roster'));
     fireEvent.click(screen.getByRole('button', { name: /remove 1 from this faculty member/i }));
-    mocks.useActiveInstitutionId.mockReturnValue('other-college');
+    mocks.useActiveSessionScope.mockReturnValue('other-college');
     view.rerender(<FacultyAssignmentsPage />);
-    mocks.useActiveInstitutionId.mockReturnValue('vit');
+    mocks.useActiveSessionScope.mockReturnValue('vit');
     view.rerender(<FacultyAssignmentsPage />);
     fireEvent.change(screen.getByLabelText(/faculty member/i, { selector: 'select' }), {
       target: { value: 'mem-b' },
@@ -439,9 +450,9 @@ describe('fix round (ai-review at 1b56ca28)', () => {
     await screen.findByText(/1 student on this roster/);
     fireEvent.click(screen.getByLabelText('Assign On Roster'));
     fireEvent.click(screen.getByRole('button', { name: /remove 1 from this faculty member/i }));
-    mocks.useActiveInstitutionId.mockReturnValue('other-college');
+    mocks.useActiveSessionScope.mockReturnValue('other-college');
     view.rerender(<FacultyAssignmentsPage />);
-    mocks.useActiveInstitutionId.mockReturnValue('vit');
+    mocks.useActiveSessionScope.mockReturnValue('vit');
     view.rerender(<FacultyAssignmentsPage />);
     await chooseFacultyA();
     await screen.findByText(/1 student on this roster/);

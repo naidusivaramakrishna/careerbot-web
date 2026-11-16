@@ -23,6 +23,7 @@ import {
   createInstitutionSession,
   listDepartments,
   listMemberships,
+  onInstitutionReadOnly,
   onInstitutionSessionStale,
   recordProgress,
 } from '@/api/institutionApi';
@@ -304,6 +305,97 @@ describe('a college switch while the request was in flight (AB#2951 review)', ()
     await expect(pending).rejects.toMatchObject({ cancelled: true });
     expect(httpPost).not.toHaveBeenCalled();
     expect(stale).not.toHaveBeenCalled();
+  });
+});
+
+describe('EVERY completion is bound to the session it was sent under (ADO 2951 review r3)', () => {
+  const B = {
+    access_token: 'b-college-token',
+    token_type: 'bearer',
+    institution_id: 'srm',
+    role: 'faculty' as const,
+    membership_id: 'm-srm-1',
+  };
+
+  function trialEnded() {
+    return {
+      isAxiosError: true,
+      config: { headers: { Authorization: OLD_AUTH } },
+      response: {
+        status: 403,
+        data: { error: { message: 'Trial ended', details: { reason: 'TRIAL_ENDED' } } },
+      },
+      message: 'Request failed with status code 403',
+    };
+  }
+
+  it("a college-A 403 arriving after the switch is cancelled: B is not marked read-only", async () => {
+    const readOnly = vi.fn();
+    const off = onInstitutionReadOnly(readOnly);
+    let refuse!: (e: unknown) => void;
+    httpGet.mockReturnValueOnce(new Promise((_res, rej) => { refuse = rej; }));
+    const pending = listDepartments();
+    setInstitutionSession(B);
+    refuse(trialEnded());
+
+    await expect(pending).rejects.toMatchObject({ cancelled: true });
+    expect(readOnly).not.toHaveBeenCalled();
+    expect(stale).not.toHaveBeenCalled();
+    expect(getInstitutionSession()).toEqual(B);
+    off();
+  });
+
+  it('a college-A 403 with no switch still publishes read-only (control)', async () => {
+    const readOnly = vi.fn();
+    const off = onInstitutionReadOnly(readOnly);
+    httpGet.mockRejectedValueOnce(trialEnded());
+    await expect(listDepartments()).rejects.toMatchObject({ reason: 'TRIAL_ENDED', cancelled: false });
+    expect(readOnly).toHaveBeenCalledWith('TRIAL_ENDED');
+    off();
+  });
+
+  it("a college-A success arriving after the switch is not delivered into B's view", async () => {
+    let answer!: (v: unknown) => void;
+    httpGet.mockReturnValueOnce(new Promise((res) => { answer = res; }));
+    const pending = listDepartments();
+    setInstitutionSession(B);
+    answer({ data: [{ id: 'a-dept', name: 'A only' }] });
+
+    await expect(pending).rejects.toMatchObject({ cancelled: true });
+    expect(stale).not.toHaveBeenCalled();
+  });
+
+  it('a renewed resend that succeeds after the switch is not delivered either', async () => {
+    let answer!: (v: unknown) => void;
+    httpGet
+      .mockRejectedValueOnce(refused(401, OLD_AUTH))
+      .mockReturnValueOnce(new Promise((res) => { answer = res; }));
+    httpPost.mockResolvedValueOnce(minted('new-a-token'));
+    const pending = listDepartments();
+    await vi.waitFor(() => expect(httpGet).toHaveBeenCalledTimes(2));
+    setInstitutionSession(B);
+    answer({ data: [{ id: 'a-dept', name: 'A only' }] });
+
+    await expect(pending).rejects.toMatchObject({ cancelled: true });
+    expect(getInstitutionSession()).toEqual(B);
+  });
+
+  it('a role change within the same college cancels a late success too', async () => {
+    let answer!: (v: unknown) => void;
+    httpGet.mockReturnValueOnce(new Promise((res) => { answer = res; }));
+    const pending = listDepartments();
+    setInstitutionSession({ ...STORED, access_token: 'other-role-token', role: 'faculty' as const });
+    answer({ data: [] });
+    await expect(pending).rejects.toMatchObject({ cancelled: true });
+  });
+
+  it('a token renewed by another request (same session) does not cancel a late success', async () => {
+    let answer!: (v: unknown) => void;
+    httpGet.mockReturnValueOnce(new Promise((res) => { answer = res; }));
+    const pending = listDepartments();
+    setInstitutionSession({ ...STORED, access_token: 'renewed-elsewhere' });
+    answer({ data: [{ id: 'd1', name: 'CSE' }] });
+    await expect(pending).resolves.toEqual([{ id: 'd1', name: 'CSE' }]);
   });
 });
 

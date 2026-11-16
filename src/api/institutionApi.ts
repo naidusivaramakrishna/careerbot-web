@@ -557,43 +557,53 @@ function sessionSwitched(err: unknown): InstitutionApiError {
  * handler ran, so resending is safe for writes too (http.ts replays the same
  * way after a login refresh). Every other failure, and a second 401, is
  * returned to the caller unchanged, so fail() still publishes stale/read-only.
+ *
+ * EVERY completion -- success or failure, first attempt or resend -- is bound
+ * to the session it was sent under (ADO 2951 review r3). If the user switched
+ * college, role or account while it was in flight, the answer belongs to the
+ * session they left: a success is not delivered into the new session's view
+ * and a failure is not published as stale or read-only for it. Either way the
+ * caller gets a cancelled InstitutionApiError.
  */
 async function sendWithCollegeRenewal<R>(
   config: AxiosRequestConfig,
   send: (config: AxiosRequestConfig) => Promise<R>,
 ): Promise<R> {
-  // BOUND TO THE COLLEGE IT WAS SENT FOR (AB#2951 review). The URL and body
+  // BOUND TO THE COLLEGE IT WAS SENT FOR (ADO 2951 review). The URL and body
   // were built for this session; resending them under another college's
   // token would create that invite, student or record in the wrong college.
   // withInstitutionAuth() ran at the call site in this same tick, so the
   // session read here is the one the Authorization header came from.
   const origin = activeSessionIdentity();
+  // No stored session when it was sent: nothing to bind to, so nothing is
+  // cancelled or renewed and the result is handled as before.
+  const switched = (): boolean => origin !== null && !sameSession(origin, activeSessionIdentity());
+
+  let first: { ok: true; value: R } | { ok: false; error: unknown };
   try {
-    return await send(config);
-  } catch (err) {
-    const refused = authorizationSent(err);
-    if (!axios.isAxiosError(err) || err.response?.status !== 401 || !refused) throw err;
-    // No stored session when it was sent: nothing to bind a renewal to, so
-    // nothing is renewed and the refusal is handled as before.
-    if (!origin) throw err;
-    // Switched college (or account) while in flight: neither resent nor
-    // reported as a stale session -- the session now active is not the one
-    // that was refused.
-    if (!sameSession(origin, activeSessionIdentity())) throw sessionSwitched(err);
-    const renewed = await renewCollegeSession(refused);
-    if (!sameSession(origin, activeSessionIdentity())) throw sessionSwitched(err);
-    if (!renewed) throw err;
-    const headers = { ...(config.headers as Record<string, string> | undefined), Authorization: renewed };
-    try {
-      return await send({ ...config, headers });
-    } catch (retryErr) {
-      // The resend is bound the same way: if the user switched college,
-      // role or account while it was in flight, its failure belongs to the
-      // session they left and must not be published as stale for the new one.
-      if (!sameSession(origin, activeSessionIdentity())) throw sessionSwitched(retryErr);
-      throw retryErr;
-    }
+    first = { ok: true, value: await send(config) };
+  } catch (error) {
+    first = { ok: false, error };
   }
+  if (switched()) throw sessionSwitched(first.ok ? undefined : first.error);
+  if (first.ok) return first.value;
+
+  const err = first.error;
+  const refused = authorizationSent(err);
+  if (!origin || !axios.isAxiosError(err) || err.response?.status !== 401 || !refused) throw err;
+  const renewed = await renewCollegeSession(refused);
+  if (switched()) throw sessionSwitched(err);
+  if (!renewed) throw err;
+  const headers = { ...(config.headers as Record<string, string> | undefined), Authorization: renewed };
+  let retry: { ok: true; value: R } | { ok: false; error: unknown };
+  try {
+    retry = { ok: true, value: await send({ ...config, headers }) };
+  } catch (error) {
+    retry = { ok: false, error };
+  }
+  if (switched()) throw sessionSwitched(retry.ok ? undefined : retry.error);
+  if (retry.ok) return retry.value;
+  throw retry.error;
 }
 
 /** httpClient for the college-token routes: same calls, plus renewal. */
