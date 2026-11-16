@@ -102,6 +102,20 @@ describe('JudgePanel hidden test cases (ADO 3222)', () => {
     expect(screen.getByText('2 hidden test cases not run')).toBeInTheDocument();
   });
 
+  it('keeps the hidden pass count when execution became unavailable part-way', () => {
+    // 1 sample passed, 1 hidden passed, 1 hidden unavailable -> 2 of 3.
+    const results = [sample(0), hiddenRow(1, true), hiddenRow(2, false)];
+    render(
+      <JudgePanel
+        result={judge({ verdict: 'execution_unavailable', passed: 2, total: 3, results })}
+        mode="submit"
+      />,
+    );
+
+    expect(screen.getByText('1 of 2 hidden test cases passed')).toBeInTheDocument();
+    expect(screen.queryByText(/not run/)).not.toBeInTheDocument();
+  });
+
   it('shows only the hidden count when every case is hidden', () => {
     render(<JudgePanel result={judge({ passed: 4, total: 4, results: [] })} mode="submit" />);
 

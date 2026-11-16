@@ -286,14 +286,17 @@ export default function JudgePanel({
             const shownPassed = shown.filter((tc) => tc.passed).length;
             const hiddenPassed = Math.min(hiddenTotal, Math.max(0, sel.passed - shownPassed));
             const plural = hiddenTotal !== 1 ? 's' : '';
+            // "not run" only when nothing hidden passed: execution can become
+            // unavailable part-way, after some hidden cases already passed.
+            const hiddenNotRun = NOT_RUN_VERDICTS.has(sel.verdict) && hiddenPassed === 0;
             const hiddenLabel = hiddenTotal === 0
               ? ''
-              : NOT_RUN_VERDICTS.has(sel.verdict)
+              : hiddenNotRun
               ? `${hiddenTotal} hidden test case${plural} not run`
               : hiddenPassed === hiddenTotal
               ? `${hiddenTotal} hidden test case${plural} passed`
               : `${hiddenPassed} of ${hiddenTotal} hidden test case${plural} passed`;
-            const hiddenOk = hiddenPassed === hiddenTotal && !NOT_RUN_VERDICTS.has(sel.verdict);
+            const hiddenOk = hiddenPassed === hiddenTotal && !hiddenNotRun;
             const hiddenSummary = hiddenTotal > 0 && (
               <div className="flex items-center gap-3 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3">
                 <div className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${
