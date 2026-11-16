@@ -310,6 +310,23 @@ describe("a skill fix that fails after leaving the detailed analysis (ai-review 
     expect(draft().resumeSections?.skills ?? []).not.toContain("SQL");
   });
 
+  it("a detailed analysis reopened before the add fails drops the skill too (Codex 10dab688)", async () => {
+    let rejectApply: (reason: unknown) => void = () => {};
+    vi.mocked(matcherEnhanceApply).mockReturnValue(new Promise((_, reject) => { rejectApply = reject; }) as never);
+    const first = renderWithPenalty(SQL_PENALTY);
+    fireEvent.click(screen.getByRole("button", { name: "Recommendations" }));
+    fireEvent.click(screen.getByRole("button", { name: "Apply Fix" }));
+    await waitFor(() => expect(draft().addedSkillFields).toContain("SQL"));
+
+    first.unmount();
+    renderWithPenalty(SQL_PENALTY); // reopened: restores the optimistic SQL from the draft
+    expect(preview().added.skills).toContain("SQL");
+    rejectApply(new Error("server error"));
+
+    await waitFor(() => expect(preview().added.skills).not.toContain("SQL"));
+    expect(draft().addedSkillFields).not.toContain("SQL");
+  });
+
   it("keeps a confirmed add in the draft when it lands after leaving", async () => {
     let resolveApply: (value: unknown) => void = () => {};
     vi.mocked(matcherEnhanceApply).mockReturnValue(new Promise(resolve => { resolveApply = resolve; }) as never);

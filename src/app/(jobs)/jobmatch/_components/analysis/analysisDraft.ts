@@ -6,6 +6,23 @@ export const ANALYSIS_DRAFT_KEY = "jm_analysisDraft";
 /** Fired on window when a late fix response patches the draft, so a results overview already on screen re-reads it. */
 export const ANALYSIS_DRAFT_EVENT = "jm-analysis-draft-updated";
 
+/**
+ * Tells listeners the draft was patched outside React state. `source` is the
+ * id of the detailed-analysis instance that made the request, so a reopened
+ * instance can tell a late patch from an earlier, unmounted one (which it must
+ * take in) from its own (which its state already has).
+ */
+export function notifyAnalysisDraftPatched(source?: string): void {
+  // sessionStorage writes raise no "storage" event in the same document.
+  window.dispatchEvent(new CustomEvent(ANALYSIS_DRAFT_EVENT, { detail: { source } }));
+}
+
+/** The `source` a draft patch event carries, if any. */
+export function analysisDraftPatchSource(event: Event): string | undefined {
+  const detail = (event as CustomEvent<{ source?: unknown } | null>).detail;
+  return typeof detail?.source === "string" ? detail.source : undefined;
+}
+
 /** The id a draft is stored under. Newer results keep it on the wrapper, older ones inside `data`. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const analysisMatchId = (results: any): string | undefined =>
@@ -43,7 +60,7 @@ export function readAnalysisProgress(matchResults: unknown): AnalysisProgress | 
  * when the student goes back to the results resolves after unmount, where its
  * setState is discarded -- the overview would then show the old score.
  */
-export function patchAnalysisDraftScore(matchId: string | undefined, score: number): void {
+export function patchAnalysisDraftScore(matchId: string | undefined, score: number, source?: string): void {
   try {
     if (!matchId || !Number.isFinite(score)) return;
     const raw = sessionStorage.getItem(ANALYSIS_DRAFT_KEY);
@@ -52,8 +69,7 @@ export function patchAnalysisDraftScore(matchId: string | undefined, score: numb
     if (!draft || draft.matchId !== matchId) return;
     draft.liveScore = score;
     sessionStorage.setItem(ANALYSIS_DRAFT_KEY, JSON.stringify(draft));
-    // sessionStorage writes raise no "storage" event in the same document.
-    window.dispatchEvent(new Event(ANALYSIS_DRAFT_EVENT));
+    notifyAnalysisDraftPatched(source);
   } catch {}
 }
 
@@ -71,6 +87,7 @@ export function patchAnalysisDraftAddedSkill(
   skill: string,
   present: boolean,
   markAdded = true,
+  source?: string,
 ): void {
   try {
     if (!matchId || !skill) return;
@@ -92,6 +109,6 @@ export function patchAnalysisDraftAddedSkill(
       draft.resumeSections = { ...draft.resumeSections, skills: toggle(draft.resumeSections.skills) };
     }
     sessionStorage.setItem(ANALYSIS_DRAFT_KEY, JSON.stringify(draft));
-    window.dispatchEvent(new Event(ANALYSIS_DRAFT_EVENT));
+    notifyAnalysisDraftPatched(source);
   } catch {}
 }
