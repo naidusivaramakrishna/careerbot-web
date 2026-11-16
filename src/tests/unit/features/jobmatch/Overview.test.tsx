@@ -2,9 +2,10 @@ import React from "react";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Overview from "@/app/(jobs)/jobmatch/_components/Overview";
-import { getMatchAnalytics, getResume, matchResumeAndJD, parseJDFile, parseJDText, parseResume } from "@/api/parserApi";
+import { getMatchAnalytics, getResume, matchResumeAndJD, parseJDFile, parseJDText, parseJDUrl, parseResume } from "@/api/parserApi";
 import { getExtensionSession } from "@/api/extensionApi";
 import { writeJobmatchSessionSnapshot } from "@/utils/jobmatchSession";
+import { patchAnalysisDraftScore } from "@/app/(jobs)/jobmatch/_components/analysis/analysisDraft";
 
 // Each test renders the whole wizard and waits on a 1.5s results delay; on a loaded CI runner the default 5s is too tight.
 vi.setConfig({ testTimeout: 200000 });
@@ -18,14 +19,14 @@ vi.mock("@/utils/jobmatchSession", () => ({ writeJobmatchSessionSnapshot: vi.fn(
 vi.mock("sonner", () => ({ toast: { warning: vi.fn(), error: vi.fn(), success: vi.fn(), info: vi.fn() } }));
 vi.mock("@/app/(jobs)/jobmatch/_components/analysis/MatchResultsOverview", () => ({
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  default: (p: any) => <div data-testid="results-overview">
+  default: (p: any) => <div data-testid="results-overview" data-progress={JSON.stringify(p.progress ?? null)} data-resume-file={p.resumeFile?.name ?? ""} data-resume-name={p.resumeName}>
     <button onClick={p.onDetails}>Open details</button>
     <button onClick={p.onBack}>Back to Job Match</button>
   </div>,
 }));
 vi.mock("@/app/(jobs)/jobmatch/_components/analysis/AnalysisContent", () => ({
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  default: (p: any) => <div data-testid="detailed-analysis"><button onClick={p.onBackToUpload}>Back from details</button></div>,
+  default: (p: any) => <div data-testid="detailed-analysis"><pre data-testid="jd-text">{p.jdText}</pre><button onClick={p.onBackToUpload}>Back from details</button></div>,
 }));
 vi.mock("@/app/(jobs)/jobmatch/_components/ui/LoadingAnimation", () => ({ default: () => <div>Analyzing</div> }));
 vi.mock("@/app/(jobs)/jobmatch/_components/wizard/JobMatchStartCard", () => ({ default: () => <div>Start card</div> }));
@@ -104,6 +105,70 @@ describe("Overview: results screens", () => {
     fireEvent.click(screen.getByRole("button", { name: "Back from details" }));
     expect(screen.getByTestId("results-overview")).toBeTruthy();
     expect(screen.queryByTestId("detailed-analysis")).toBeNull();
+  });
+});
+
+describe("Overview: results reflect fixes applied in the detailed analysis (ADO 3021)", () => {
+  it("passes the detailed analysis' live score back to the results overview", async () => {
+    vi.mocked(matchResumeAndJD).mockResolvedValue(eligible as never);
+    render(<Overview sessionId="s1" />);
+    await screen.findByTestId("results-overview", undefined, { timeout: 4000 });
+
+    fireEvent.click(screen.getByRole("button", { name: "Open details" }));
+    // What AnalysisContent stores while the student applies fixes for match m2.
+    sessionStorage.setItem("jm_analysisDraft", JSON.stringify({ matchId: "m2", liveScore: 86.5, addedSkillFields: ["Docker"] }));
+    fireEvent.click(screen.getByRole("button", { name: "Back from details" }));
+
+    const progress = JSON.parse(screen.getByTestId("results-overview").getAttribute("data-progress") ?? "null");
+    expect(progress).toEqual({ score: 86.5, addedSkills: ["Docker"] });
+  });
+
+  it("updates a results overview already on screen when a late fix patches the draft", async () => {
+    vi.mocked(matchResumeAndJD).mockResolvedValue(eligible as never);
+    render(<Overview sessionId="s1" />);
+    await screen.findByTestId("results-overview", undefined, { timeout: 4000 });
+    sessionStorage.setItem("jm_analysisDraft", JSON.stringify({ matchId: "m2", liveScore: 80, addedSkillFields: [] }));
+
+    act(() => { patchAnalysisDraftScore("m2", 88); });
+
+    const progress = JSON.parse(screen.getByTestId("results-overview").getAttribute("data-progress") ?? "null");
+    expect(progress).toEqual({ score: 88, addedSkills: [] });
+  });
+
+  it("ignores a draft left by a different match", async () => {
+    sessionStorage.setItem("jm_analysisDraft", JSON.stringify({ matchId: "other", liveScore: 99, addedSkillFields: [] }));
+    vi.mocked(matchResumeAndJD).mockResolvedValue(eligible as never);
+    render(<Overview sessionId="s1" />);
+    const overview = await screen.findByTestId("results-overview", undefined, { timeout: 4000 });
+    expect(overview.getAttribute("data-progress")).toBe("null");
+  });
+});
+
+describe("Overview: a job URL shows the scraped job description (ADO 3206)", () => {
+  const URL_JD = "https://boards.greenhouse.io/acme/jobs/123";
+  const SCRAPED = "Acme is hiring a backend engineer. You will build payment services in Python. ".repeat(4);
+
+  it("hands the scraped text, not the URL, to the detailed analysis and the saved session", async () => {
+    vi.mocked(getExtensionSession).mockResolvedValue(session({ jd_id: null, job_description: URL_JD }));
+    vi.mocked(parseJDUrl).mockResolvedValue({ jd_id: "jd-url", jd_text: SCRAPED } as never);
+    vi.mocked(matchResumeAndJD).mockResolvedValue(eligible as never);
+    render(<Overview sessionId="s1" />);
+    await screen.findByTestId("results-overview", undefined, { timeout: 4000 });
+
+    expect(parseJDUrl).toHaveBeenCalledWith(URL_JD);
+    expect(vi.mocked(writeJobmatchSessionSnapshot).mock.calls[0][0]).toMatchObject({ jdText: SCRAPED });
+    fireEvent.click(screen.getByRole("button", { name: "Open details" }));
+    expect(screen.getByTestId("jd-text").textContent).toBe(SCRAPED);
+  });
+
+  it("keeps the URL when the extraction returned no text", async () => {
+    vi.mocked(getExtensionSession).mockResolvedValue(session({ jd_id: null, job_description: URL_JD }));
+    vi.mocked(parseJDUrl).mockResolvedValue({ jd_id: "jd-url", jd_text: null } as never);
+    vi.mocked(matchResumeAndJD).mockResolvedValue(eligible as never);
+    render(<Overview sessionId="s1" />);
+    await screen.findByTestId("results-overview", undefined, { timeout: 4000 });
+    fireEvent.click(screen.getByRole("button", { name: "Open details" }));
+    expect(screen.getByTestId("jd-text").textContent).toBe(URL_JD);
   });
 });
 
@@ -313,6 +378,32 @@ describe("Overview: URL follows the screen", () => {
     goTo("?view=results");
     expect(sessionStorage.getItem("jm_activeTab")).toBe("analysis");
   });
+
+  it("View on the results keeps the file that was analysed after a new one is picked (ai-review 754b132e)", async () => {
+    vi.mocked(matchResumeAndJD).mockResolvedValue(ineligible as never);
+    render(<Overview sessionId="s1" />);
+    await screen.findByText(REASON, undefined, SLOW);
+    const fileA = new File(["resume A"], "A.pdf", { type: "application/pdf" });
+    fireEvent.click(screen.getByRole("button", { name: "Replace" }));
+    fireEvent.change(screen.getByLabelText("Choose resume file"), { target: { files: [fileA] } });
+    vi.mocked(parseResume).mockResolvedValue({ resume_id: "resume-a" } as never);
+    vi.mocked(matchResumeAndJD).mockResolvedValue(eligible as never);
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    fireEvent.click(screen.getByRole("button", { name: /Analyze Match/ }));
+    const overview = await screen.findByTestId("results-overview", undefined, SLOW);
+    expect(overview.getAttribute("data-resume-file")).toBe("A.pdf");
+
+    // Back into the wizard, pick resume B, then Forward to the results of A.
+    goTo("?view=confirm");
+    fireEvent.click(screen.getByRole("button", { name: "Replace" }));
+    fireEvent.change(screen.getByLabelText("Choose resume file"), { target: { files: [new File(["resume B"], "B.pdf", { type: "application/pdf" })] } });
+    goTo("?view=results");
+
+    const again = screen.getByTestId("results-overview");
+    expect(again.getAttribute("data-resume-file")).toBe("A.pdf");
+    expect(again.getAttribute("data-resume-name")).toBe("A.pdf");
+  }, TEST_TIMEOUT);
 
   it("Back to a wizard view leaves the results screen", async () => {
     await analyze();
