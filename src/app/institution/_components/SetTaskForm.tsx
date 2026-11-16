@@ -5,6 +5,7 @@ import { Loader2 } from 'lucide-react';
 
 import { Button } from '@/components/ui/Button';
 import { setTasks } from '@/api/institutionApi';
+import { isCancelledRequest } from '@/lib/institutionMessages';
 import type { SetTasksResult } from '@/types/institution';
 import { Caption, SectionTitle } from './Typography';
 import { CARD, INK } from './tokens';
@@ -61,7 +62,10 @@ export function SetTaskForm({
       setDetails('');
       setDue('');
       onDone?.();
-    } catch {
+    } catch (err) {
+      // Sent for a college session the user has since left: it may have been
+      // set there, so "could not" would be wrong. Say nothing.
+      if (isCancelledRequest(err)) return;
       setError('Could not set the task. Please try again.');
     } finally {
       setBusy(false);
