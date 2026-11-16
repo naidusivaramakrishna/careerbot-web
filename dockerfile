@@ -27,6 +27,13 @@ ENV NEXT_PUBLIC_FRONTEND_URL=$NEXT_PUBLIC_FRONTEND_URL
 ENV NEXT_PUBLIC_WS_HOST=$NEXT_PUBLIC_WS_HOST
 ENV BACKEND_URL=$BACKEND_URL
 
+# Release flag for the Confident and Analytical cover-letter tones (src/lib/coverLetterTones.ts). Off by default:
+# a backend that predates those tones answers 422 when one is chosen. Pass --build-arg
+# NEXT_PUBLIC_COVER_LETTER_NEW_TONES=true only for an image whose backend has them. Deliberately NOT in the
+# must-not-be-empty list below: an empty or missing value means "off", not a broken build.
+ARG NEXT_PUBLIC_COVER_LETTER_NEW_TONES=false
+ENV NEXT_PUBLIC_COVER_LETTER_NEW_TONES=$NEXT_PUBLIC_COVER_LETTER_NEW_TONES
+
 # Escape hatch for local/experimental images only. Never set in a release build.
 ARG ALLOW_LOCALHOST=0
 
