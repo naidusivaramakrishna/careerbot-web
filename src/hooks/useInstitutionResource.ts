@@ -16,6 +16,8 @@ import { InstitutionApiError } from '@/api/institutionApi';
 import {
   getActiveInstitutionId,
   getActiveInstitutionIdServer,
+  getActiveSessionScope,
+  getActiveSessionScopeServer,
   subscribeToInstitutionSession,
 } from '@/lib/institutionSession';
 import {
@@ -77,11 +79,7 @@ function toApiError(err: unknown): InstitutionApiError {
       });
 }
 
-/**
- * @param fetcher  must be stable (wrap in useCallback at the call site)
- * @param enabled  false keeps the hook idle — used when a prerequisite (an
- *                 institution session, a selected student) is not there yet
- */
+/** The active college id alone (the tenant), or null. */
 export function useActiveInstitutionId(): string | null {
   return useSyncExternalStore(
     subscribeToInstitutionSession,
@@ -90,6 +88,21 @@ export function useActiveInstitutionId(): string | null {
   );
 }
 
+/** The active college session (institution + membership + role), as one
+ *  string; a renewed token for the same session does not change it. */
+export function useActiveSessionScope(): string | null {
+  return useSyncExternalStore(
+    subscribeToInstitutionSession,
+    getActiveSessionScope,
+    getActiveSessionScopeServer,
+  );
+}
+
+/**
+ * @param fetcher  must be stable (wrap in useCallback at the call site)
+ * @param enabled  false keeps the hook idle — used when a prerequisite (an
+ *                 institution session, a selected student) is not there yet
+ */
 export function useInstitutionResource<T>(
   fetcher: () => Promise<T>,
   enabled: boolean = true,
@@ -112,7 +125,14 @@ export function useInstitutionResource<T>(
   // under college B's name. The server was never fooled -- the next request
   // carried the new token and was scoped correctly -- but a screenshot of that
   // screen is a cross-tenant leak as far as a customer is concerned.
-  const institutionId = useActiveInstitutionId();
+  //
+  // Keyed on the whole session -- institution, membership AND role -- not the
+  // institution id alone (ADO 2951 review r3): a role or membership switch
+  // within the same college is a different scope too. Keyed on the id only,
+  // it neither cleared nor refetched, and the old request (cancelled by the
+  // api client because its session is gone) left the resource with no data,
+  // no error and no retry.
+  const sessionScope = useActiveSessionScope();
 
   // Cleared DURING RENDER, not in an effect. The rule is "never render
   // out-of-scope data, even briefly while loading", and an effect runs after
@@ -123,7 +143,7 @@ export function useInstitutionResource<T>(
   //
   // The resource key (e.g. the selected student) is part of the same scope:
   // switching from one student to another is the same hazard on one screen.
-  const scopeKey = `${institutionId ?? ''}\u0000${resourceKey ?? ''}`;
+  const scopeKey = `${sessionScope ?? ''}\u0001${resourceKey ?? ''}`;
   const scopeRef = useRef(scopeKey);
   scopeRef.current = scopeKey;
   const [renderedFor, setRenderedFor] = useState(scopeKey);
@@ -158,11 +178,9 @@ export function useInstitutionResource<T>(
     } finally {
       if (mySeq === seqRef.current && scopeRef.current === scopeKey) setIsLoading(false);
     }
-    // institutionId is not read in the body -- the token is attached by the
-    // api client -- but it MUST stay in the dependency list: it is what makes
-    // a college switch re-run the fetch.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fetcher, enabled, institutionId, scopeKey]);
+    // scopeKey carries the session (college, membership, role): it is what
+    // makes a switch re-run the fetch.
+  }, [fetcher, enabled, scopeKey]);
 
   useEffect(() => {
     void run();
