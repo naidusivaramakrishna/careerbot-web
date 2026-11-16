@@ -47,7 +47,7 @@ import { ERROR_MESSAGES } from "@/lib/coverLetterMessages";
 import { cacheGeneratedCoverLetter } from "@/lib/coverLetterNavigationCache";
 import { getCoverLetterParsedResumeId, getCoverLetterResumeSource } from "@/lib/coverLetterResume";
 import type { CoverLetterFormSubmit, CoverLetterGenerationProgress, CoverLetterResumeOption, CoverLetterTemplate, CoverLetterTemplateId, CoverLetterTone } from "@/types/coverLetter";
-import { COVER_LETTER_TONES } from "@/lib/coverLetterTones";
+import { availableCoverLetterTones, refusedGatedTone } from "@/lib/coverLetterTones";
 import { notifyOcrOutOfTime } from "@/utils/parseWarnings";
 
 const MAX_RESUME_UPLOAD_MB = 10;
@@ -1094,7 +1094,13 @@ export default function CoverLetterNewPage() {
           correlationId: getCorrelationId(),
         });
       }
-      const baseMessage = err.validationErrors?.length
+      // A backend that does not know the chosen tone yet answers 422 on options.tone. Say that, and go back to
+      // Professional, which every backend accepts; otherwise the user is told to fix fields that are not marked.
+      const refusedTone = err.reason === "validation" ? refusedGatedTone(tone, err.validationErrors) : undefined;
+      if (refusedTone) setTone("professional");
+      const baseMessage = refusedTone
+        ? `The ${refusedTone.label} tone isn't available yet. We switched back to Professional, so you can generate your letter now.`
+        : err.validationErrors?.length
         ? "Please fix the highlighted fields and try again."
         : err.reason === "not_found"
           ? getGenerateNotFoundMessage(err.message)
@@ -2138,7 +2144,7 @@ function CoverLetterStepOneMock({
           Choose the tone that best matches the role and your personal style.
         </p>
         <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:mt-7 2xl:grid-cols-5 2xl:gap-5">
-          {COVER_LETTER_TONES.map((option) => {
+          {availableCoverLetterTones().map((option) => {
             const selected = tone === option.id;
             const { Icon: ToneIcon, tint } = toneStyles[option.id];
             return (
