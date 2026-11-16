@@ -6,6 +6,7 @@ import {
   InstitutionApiError,
   setMyLeaderboardConsent,
 } from '@/api/institutionApi';
+import { isCancelledRequest } from '@/lib/institutionMessages';
 import { displayMessage } from './ErrorNotice';
 import { Caption } from './Typography';
 import { CARD, INK } from './tokens';
@@ -47,7 +48,9 @@ async function readBackOptIn(): Promise<boolean | null> {
   try {
     const me = await getMyStudentProfile();
     return typeof me?.leaderboard_opt_in === 'boolean' ? me.leaderboard_opt_in : null;
-  } catch {
+  } catch (err) {
+    // The user left this college session meanwhile: the caller stays silent.
+    if (isCancelledRequest(err)) throw err;
     return null;
   }
 }
@@ -96,7 +99,9 @@ export function LeaderboardConsentToggle({
       onChanged?.();
     } catch (err) {
       setChecked(previous);
-      setError(saveFailedMessage(err));
+      // Sent for a college session the user has since left: it may have been
+      // saved there, so "has not changed" would be wrong. Say nothing.
+      if (!isCancelledRequest(err)) setError(saveFailedMessage(err));
     } finally {
       saving.current = false;
       setBusy(false);

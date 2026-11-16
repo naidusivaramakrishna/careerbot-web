@@ -403,12 +403,15 @@ describe('EVERY completion is bound to the session it was sent under (ADO 2951 r
   });
 });
 
-describe('a WRITE that completed after a switch is the caller\'s own result (ADO 2951 review r3, shepherd round 3)', () => {
-  // ai-review P2 on 528bdeac: round 2 turned EVERY late completion into a
-  // cancelled error, so a write that the server had already applied came back
-  // as a failure and screens said "not saved". The answer to a write belongs
-  // to the action the user took; reads (which fill the view) stay cancelled
-  // and failures stay unpublished.
+describe('a write completing after a switch stays cancelled (ADO 2951 review r3, shepherd round 3)', () => {
+  // ai-review P2 on 528bdeac said a write that succeeded after a switch came
+  // back as an error and screens said "not saved". Returning the write's
+  // result instead (first attempt at this round) let a multi-step caller go
+  // on under the NEW college: the bulk import sends its next chunk with the
+  // active token, importing the rest of college A's file into college B
+  // (Codex, DO-NOT-SHIP). So the transport keeps cancelling every late
+  // completion, and the callers that write their own failure copy stay
+  // silent for a cancelled error instead (see collegeSwitchSilentFailures).
   const B = {
     access_token: 'b-college-token',
     token_type: 'bearer',
@@ -430,7 +433,7 @@ describe('a WRITE that completed after a switch is the caller\'s own result (ADO
     };
   }
 
-  it('a POST that succeeds after the switch resolves with its result, nothing published', async () => {
+  it('a POST that succeeds after the switch is cancelled, nothing published (a bulk import stops)', async () => {
     const readOnly = vi.fn();
     const off = onInstitutionReadOnly(readOnly);
     let answer!: (v: unknown) => void;
@@ -441,7 +444,7 @@ describe('a WRITE that completed after a switch is the caller\'s own result (ADO
     setInstitutionSession(B);
     answer({ data: RECORD });
 
-    await expect(pending).resolves.toEqual(RECORD);
+    await expect(pending).rejects.toMatchObject({ cancelled: true });
     expect(httpPost).toHaveBeenCalledTimes(1);
     expect(stale).not.toHaveBeenCalled();
     expect(readOnly).not.toHaveBeenCalled();
@@ -449,7 +452,7 @@ describe('a WRITE that completed after a switch is the caller\'s own result (ADO
     off();
   });
 
-  it('a renewed write resend that succeeds after the switch resolves too', async () => {
+  it('a renewed write resend that succeeds after the switch is cancelled too', async () => {
     let answer!: (v: unknown) => void;
     httpPost
       .mockRejectedValueOnce(refused(401, OLD_AUTH)) // the write, refused for the token
@@ -462,12 +465,12 @@ describe('a WRITE that completed after a switch is the caller\'s own result (ADO
     setInstitutionSession(B);
     answer({ data: RECORD });
 
-    await expect(pending).resolves.toEqual(RECORD);
+    await expect(pending).rejects.toMatchObject({ cancelled: true });
     expect(stale).not.toHaveBeenCalled();
     expect(getInstitutionSession()).toEqual(B);
   });
 
-  it('PATCH and PUT writes that succeed after the switch resolve too (sibling methods)', async () => {
+  it('PATCH and PUT writes that succeed after the switch are cancelled too (sibling methods)', async () => {
     let patched!: (v: unknown) => void;
     let put!: (v: unknown) => void;
     httpPatch.mockReturnValueOnce(new Promise((res) => { patched = res; }));
@@ -478,8 +481,8 @@ describe('a WRITE that completed after a switch is the caller\'s own result (ADO
     patched({ data: { id: 's1', full_name: 'A' } });
     put({ data: { id: 's1', status: 'enrolled' } });
 
-    await expect(update).resolves.toMatchObject({ id: 's1', full_name: 'A' });
-    await expect(status).resolves.toMatchObject({ id: 's1', status: 'enrolled' });
+    await expect(update).rejects.toMatchObject({ cancelled: true });
+    await expect(status).rejects.toMatchObject({ cancelled: true });
     expect(stale).not.toHaveBeenCalled();
   });
 
