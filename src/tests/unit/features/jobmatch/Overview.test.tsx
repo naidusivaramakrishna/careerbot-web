@@ -5,6 +5,7 @@ import Overview from "@/app/(jobs)/jobmatch/_components/Overview";
 import { getMatchAnalytics, getResume, matchResumeAndJD, parseJDFile, parseJDText, parseJDUrl, parseResume } from "@/api/parserApi";
 import { getExtensionSession } from "@/api/extensionApi";
 import { writeJobmatchSessionSnapshot } from "@/utils/jobmatchSession";
+import { patchAnalysisDraftScore } from "@/app/(jobs)/jobmatch/_components/analysis/analysisDraft";
 
 // Each test renders the whole wizard and waits on a 1.5s results delay; on a loaded CI runner the default 5s is too tight.
 vi.setConfig({ testTimeout: 200000 });
@@ -120,6 +121,18 @@ describe("Overview: results reflect fixes applied in the detailed analysis (ADO 
 
     const progress = JSON.parse(screen.getByTestId("results-overview").getAttribute("data-progress") ?? "null");
     expect(progress).toEqual({ score: 86.5, addedSkills: ["Docker"] });
+  });
+
+  it("updates a results overview already on screen when a late fix patches the draft", async () => {
+    vi.mocked(matchResumeAndJD).mockResolvedValue(eligible as never);
+    render(<Overview sessionId="s1" />);
+    await screen.findByTestId("results-overview", undefined, { timeout: 4000 });
+    sessionStorage.setItem("jm_analysisDraft", JSON.stringify({ matchId: "m2", liveScore: 80, addedSkillFields: [] }));
+
+    act(() => { patchAnalysisDraftScore("m2", 88); });
+
+    const progress = JSON.parse(screen.getByTestId("results-overview").getAttribute("data-progress") ?? "null");
+    expect(progress).toEqual({ score: 88, addedSkills: [] });
   });
 
   it("ignores a draft left by a different match", async () => {

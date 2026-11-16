@@ -3,6 +3,8 @@
 // key — see AnalysisContent. The results overview reads it back so both
 // screens show the same score for the same match (ADO 3021).
 export const ANALYSIS_DRAFT_KEY = "jm_analysisDraft";
+/** Fired on window when a late fix response patches the draft, so a results overview already on screen re-reads it. */
+export const ANALYSIS_DRAFT_EVENT = "jm-analysis-draft-updated";
 
 /** The id a draft is stored under. Newer results keep it on the wrapper, older ones inside `data`. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -50,5 +52,7 @@ export function patchAnalysisDraftScore(matchId: string | undefined, score: numb
     if (!draft || draft.matchId !== matchId) return;
     draft.liveScore = score;
     sessionStorage.setItem(ANALYSIS_DRAFT_KEY, JSON.stringify(draft));
+    // sessionStorage writes raise no "storage" event in the same document.
+    window.dispatchEvent(new Event(ANALYSIS_DRAFT_EVENT));
   } catch {}
 }

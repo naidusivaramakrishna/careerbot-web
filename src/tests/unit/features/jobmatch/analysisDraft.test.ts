@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { patchAnalysisDraftScore, readAnalysisProgress } from "@/app/(jobs)/jobmatch/_components/analysis/analysisDraft";
 
 const KEY = "jm_analysisDraft";
@@ -27,7 +27,11 @@ describe("analysis draft shared by the detailed analysis and the results overvie
     patchAnalysisDraftScore(undefined, 99);
     patchAnalysisDraftScore("m1", Number.NaN);
     expect(JSON.parse(sessionStorage.getItem(KEY)!).liveScore).toBe(35);
+    const heard = vi.fn();
+    window.addEventListener("jm-analysis-draft-updated", heard);
     patchAnalysisDraftScore("m1", 42.9);
+    window.removeEventListener("jm-analysis-draft-updated", heard);
+    expect(heard).toHaveBeenCalledOnce();
     expect(JSON.parse(sessionStorage.getItem(KEY)!)).toEqual({ matchId: "m1", liveScore: 42.9, addedSkillFields: ["Go"] });
   });
 });

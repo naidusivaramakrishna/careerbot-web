@@ -4,7 +4,7 @@ import React, { useState, useRef, useEffect } from "react";
 import { useJobMatchFocusMode } from "./JobMatchShellContext";
 import AnalysisContent from "./analysis/AnalysisContent";
 import MatchResultsOverview from "./analysis/MatchResultsOverview";
-import { readAnalysisProgress } from "./analysis/analysisDraft";
+import { ANALYSIS_DRAFT_EVENT, readAnalysisProgress } from "./analysis/analysisDraft";
 import LoadingAnimation from "./ui/LoadingAnimation";
 import ErrorPopupModal from "@/components/ErrorPopupModal";
 import JobMatchStartCard from "./wizard/JobMatchStartCard";
@@ -331,6 +331,16 @@ const Overview = ({ sessionId }: { sessionId?: string }) => {
   const [sessionJdId, setSessionJdId] = useState<string | null>(null);
 
   useEffect(() => { setMounted(true); }, []);
+
+  // A fix that finishes after the student came back to the results patches the
+  // draft; re-render so the overview shows that score (readAnalysisProgress
+  // runs on every render).
+  const [, setDraftVersion] = useState(0);
+  useEffect(() => {
+    const onDraft = () => setDraftVersion(v => v + 1);
+    window.addEventListener(ANALYSIS_DRAFT_EVENT, onDraft);
+    return () => window.removeEventListener(ANALYSIS_DRAFT_EVENT, onDraft);
+  }, []);
 
   // ── URL <-> screen sync ────────────────────────────────────────────────────
   // The whole flow lives on one route, so each screen is mirrored into `?view=`.
