@@ -34,6 +34,10 @@ export const WARNING_MESSAGES = {
     "The draft is shorter than usual. Add more detail if it feels thin.",
   W_COVER_LETTER_LONG:
     "The draft is longer than recommended. Trim before exporting.",
+  // A general "needs review" code: the AI layer sends it for several reasons (a sentence it could not tidy, such as one
+  // naming more than three technologies, a spent generation budget, low parser confidence), so the copy stays general.
+  W_COVER_LETTER_REVIEW_REQUIRED:
+    "This draft needs a closer look before you send it. Check the technologies, names, and numbers against your resume.",
 } as const satisfies Record<string, string>;
 
 /**

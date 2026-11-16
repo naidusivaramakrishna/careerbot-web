@@ -5,6 +5,7 @@ import type { ComponentType, DragEvent } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
+  BarChart3,
   BriefcaseBusiness,
   CheckCircle2,
   Clock3,
@@ -19,6 +20,7 @@ import {
   Star,
   ShieldCheck,
   Sparkles,
+  Target,
   Upload,
   WandSparkles,
   Zap,
@@ -44,7 +46,8 @@ import { logger } from "@/lib/logger";
 import { ERROR_MESSAGES } from "@/lib/coverLetterMessages";
 import { cacheGeneratedCoverLetter } from "@/lib/coverLetterNavigationCache";
 import { getCoverLetterParsedResumeId, getCoverLetterResumeSource } from "@/lib/coverLetterResume";
-import type { CoverLetterFormSubmit, CoverLetterGenerationProgress, CoverLetterResumeOption, CoverLetterTemplate, CoverLetterTemplateId } from "@/types/coverLetter";
+import type { CoverLetterFormSubmit, CoverLetterGenerationProgress, CoverLetterResumeOption, CoverLetterTemplate, CoverLetterTemplateId, CoverLetterTone } from "@/types/coverLetter";
+import { COVER_LETTER_TONES } from "@/lib/coverLetterTones";
 import { notifyOcrOutOfTime } from "@/utils/parseWarnings";
 
 const MAX_RESUME_UPLOAD_MB = 10;
@@ -95,7 +98,7 @@ const ALLOWED_JD_FILE_TYPES = new Set([
 type ParsedResumeBlob = Record<string, unknown>;
 type BuilderStep = "resume" | "generate";
 type CreationSource = "jd" | "tracker" | "upload";
-type ToneChoice = "professional" | "warm" | "concise";
+type ToneChoice = CoverLetterTone;
 type JobAnalysisStatus = "idle" | "analyzing" | "ready" | "incomplete" | "failed";
 type AutoFilledJobField = "company" | "title" | "location";
 type TemplateStyleId =
@@ -231,11 +234,14 @@ const sourceOptions: Array<{
   },
 ];
 
-const toneOptions: Array<{ id: ToneChoice; label: string; helper: string }> = [
-  { id: "professional", label: "Professional", helper: "Balanced and recruiter-friendly" },
-  { id: "concise", label: "Concise", helper: "Shorter, sharper paragraphs" },
-  { id: "warm", label: "Warm", helper: "Human but still polished" },
-];
+// Icon and colour of each tone card. The tones themselves (ids, labels, helper lines) are in @/lib/coverLetterTones.
+const toneStyles: Record<ToneChoice, { Icon: ComponentType<{ className?: string }>; tint: string }> = {
+  professional: { Icon: BriefcaseBusiness, tint: "bg-blue-50 text-[#2557a7]" },
+  concise: { Icon: PenLine, tint: "bg-orange-50 text-orange-500" },
+  warm: { Icon: Sparkles, tint: "bg-purple-50 text-purple-600" },
+  confident: { Icon: Target, tint: "bg-emerald-50 text-emerald-600" },
+  analytical: { Icon: BarChart3, tint: "bg-sky-50 text-sky-600" },
+};
 
 const jobTitleSuggestions = [
   "Junior Backend Developer",
@@ -2131,21 +2137,22 @@ function CoverLetterStepOneMock({
         <p className="mt-3 text-sm font-medium leading-6 text-[#344272] 2xl:text-[15px] 2xl:leading-7">
           Choose the tone that best matches the role and your personal style.
         </p>
-        <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4 2xl:mt-7 2xl:gap-5">
-          {toneOptions.map((option) => {
+        <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:mt-7 2xl:grid-cols-5 2xl:gap-5">
+          {COVER_LETTER_TONES.map((option) => {
             const selected = tone === option.id;
-            const ToneIcon = option.id === "professional" ? BriefcaseBusiness : option.id === "warm" ? Sparkles : PenLine;
+            const { Icon: ToneIcon, tint } = toneStyles[option.id];
             return (
               <button
                 key={option.id}
                 type="button"
+                aria-pressed={selected}
                 onClick={() => onToneChange(option.id)}
                 className={[
                   "group relative min-h-[132px] rounded-lg border bg-white p-4 text-left transition duration-300 hover:-translate-y-1 hover:shadow-xl 2xl:min-h-[172px] 2xl:p-5",
                   selected ? "border-[#2557a7] bg-blue-50/30 shadow-[0_16px_36px_rgba(37,87,167,0.12)]" : "border-[#dfe6f5]",
                 ].join(" ")}
               >
-                <span className={["flex h-11 w-11 items-center justify-center rounded-full 2xl:h-16 2xl:w-16", option.id === "professional" ? "bg-blue-50 text-[#2557a7]" : option.id === "warm" ? "bg-purple-50 text-purple-600" : "bg-orange-50 text-orange-500"].join(" ")}>
+                <span className={["flex h-11 w-11 items-center justify-center rounded-full 2xl:h-16 2xl:w-16", tint].join(" ")}>
                   <ToneIcon className="h-5 w-5 2xl:h-8 2xl:w-8" />
                 </span>
                 <span className="absolute right-5 top-5 flex h-5 w-5 items-center justify-center rounded-full border border-[#bfd0ef] bg-white 2xl:right-7 2xl:top-7 2xl:h-6 2xl:w-6">
