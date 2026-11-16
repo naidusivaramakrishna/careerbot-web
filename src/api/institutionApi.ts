@@ -561,11 +561,20 @@ function sessionSwitched(err: unknown): InstitutionApiError {
  * EVERY completion -- success or failure, first attempt or resend -- is bound
  * to the session it was sent under (ADO 2951 review r3). If the user switched
  * college, role or account while it was in flight, the answer belongs to the
- * session they left: a success is not delivered into the new session's view
- * and a failure is not published as stale or read-only for it. Either way the
- * caller gets a cancelled InstitutionApiError.
+ * session they left:
+ *   - a FAILURE is never published as stale or read-only for the new session;
+ *     the caller gets a cancelled InstitutionApiError.
+ *   - a READ's success is not delivered into the new session's view; the
+ *     caller gets a cancelled InstitutionApiError.
+ *   - a WRITE's success IS returned. The server already applied it, and the
+ *     answer is about the action the user took, not data for the new view;
+ *     reporting it as a failure made screens say "not saved" for a write that
+ *     was saved (ADO 2951 review r3, ai-review P2 on 528bdeac). Screens that
+ *     refresh a list after a write already re-check the college themselves
+ *     (assignments page: afterStaleWrite).
  */
 async function sendWithCollegeRenewal<R>(
+  kind: 'read' | 'write',
   config: AxiosRequestConfig,
   send: (config: AxiosRequestConfig) => Promise<R>,
 ): Promise<R> {
@@ -585,6 +594,7 @@ async function sendWithCollegeRenewal<R>(
   } catch (error) {
     first = { ok: false, error };
   }
+  if (first.ok && kind === 'write') return first.value;
   if (switched()) throw sessionSwitched(first.ok ? undefined : first.error);
   if (first.ok) return first.value;
 
@@ -601,6 +611,7 @@ async function sendWithCollegeRenewal<R>(
   } catch (error) {
     retry = { ok: false, error };
   }
+  if (retry.ok && kind === 'write') return retry.value;
   if (switched()) throw sessionSwitched(retry.ok ? undefined : retry.error);
   if (retry.ok) return retry.value;
   throw retry.error;
@@ -609,15 +620,15 @@ async function sendWithCollegeRenewal<R>(
 /** httpClient for the college-token routes: same calls, plus renewal. */
 const scopedHttp = {
   get: <T = unknown>(url: string, config: AxiosRequestConfig) =>
-    sendWithCollegeRenewal(config, (c) => httpClient.get<T>(url, c)),
+    sendWithCollegeRenewal('read', config, (c) => httpClient.get<T>(url, c)),
   post: <T = unknown>(url: string, data: object | undefined, config: AxiosRequestConfig) =>
-    sendWithCollegeRenewal(config, (c) => httpClient.post<T>(url, data, c)),
+    sendWithCollegeRenewal('write', config, (c) => httpClient.post<T>(url, data, c)),
   put: <T = unknown>(url: string, data: object | undefined, config: AxiosRequestConfig) =>
-    sendWithCollegeRenewal(config, (c) => httpClient.put<T>(url, data, c)),
+    sendWithCollegeRenewal('write', config, (c) => httpClient.put<T>(url, data, c)),
   patch: <T = unknown>(url: string, data: object | undefined, config: AxiosRequestConfig) =>
-    sendWithCollegeRenewal(config, (c) => httpClient.patch<T>(url, data, c)),
+    sendWithCollegeRenewal('write', config, (c) => httpClient.patch<T>(url, data, c)),
   delete: <T = unknown>(url: string, config: AxiosRequestConfig) =>
-    sendWithCollegeRenewal(config, (c) => httpClient.delete<T>(url, c)),
+    sendWithCollegeRenewal('write', config, (c) => httpClient.delete<T>(url, c)),
 };
 
 // ── session bootstrap (consumer token) ────────────────────────

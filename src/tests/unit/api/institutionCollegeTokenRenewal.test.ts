@@ -26,12 +26,16 @@ import {
   onInstitutionReadOnly,
   onInstitutionSessionStale,
   recordProgress,
+  setStudentStatus,
+  updateStudent,
 } from '@/api/institutionApi';
 import { httpClient as mockHttp } from '@/lib/http';
 
 // Loosely typed: the mocks return bare { data } objects, not full AxiosResponses.
 const httpGet = mockHttp.get as unknown as Mock;
 const httpPost = mockHttp.post as unknown as Mock;
+const httpPut = mockHttp.put as unknown as Mock;
+const httpPatch = mockHttp.patch as unknown as Mock;
 import { announceAccountChanged } from '@/lib/accountChange';
 import {
   clearInstitutionSession,
@@ -396,6 +400,114 @@ describe('EVERY completion is bound to the session it was sent under (ADO 2951 r
     setInstitutionSession({ ...STORED, access_token: 'renewed-elsewhere' });
     answer({ data: [{ id: 'd1', name: 'CSE' }] });
     await expect(pending).resolves.toEqual([{ id: 'd1', name: 'CSE' }]);
+  });
+});
+
+describe('a WRITE that completed after a switch is the caller\'s own result (ADO 2951 review r3, shepherd round 3)', () => {
+  // ai-review P2 on 528bdeac: round 2 turned EVERY late completion into a
+  // cancelled error, so a write that the server had already applied came back
+  // as a failure and screens said "not saved". The answer to a write belongs
+  // to the action the user took; reads (which fill the view) stay cancelled
+  // and failures stay unpublished.
+  const B = {
+    access_token: 'b-college-token',
+    token_type: 'bearer',
+    institution_id: 'srm',
+    role: 'faculty' as const,
+    membership_id: 'm-srm-1',
+  };
+  const RECORD = { id: 'p1', student_id: 's1', activity_type: 'mock_test', status: 'completed' };
+
+  function trialEnded() {
+    return {
+      isAxiosError: true,
+      config: { headers: { Authorization: OLD_AUTH } },
+      response: {
+        status: 403,
+        data: { error: { message: 'Trial ended', details: { reason: 'TRIAL_ENDED' } } },
+      },
+      message: 'Request failed with status code 403',
+    };
+  }
+
+  it('a POST that succeeds after the switch resolves with its result, nothing published', async () => {
+    const readOnly = vi.fn();
+    const off = onInstitutionReadOnly(readOnly);
+    let answer!: (v: unknown) => void;
+    httpPost.mockReturnValueOnce(new Promise((res) => { answer = res; }));
+    const pending = recordProgress(
+      { student_id: 's1', activity_type: 'mock_test', status: 'completed' } as never,
+    );
+    setInstitutionSession(B);
+    answer({ data: RECORD });
+
+    await expect(pending).resolves.toEqual(RECORD);
+    expect(httpPost).toHaveBeenCalledTimes(1);
+    expect(stale).not.toHaveBeenCalled();
+    expect(readOnly).not.toHaveBeenCalled();
+    expect(getInstitutionSession()).toEqual(B);
+    off();
+  });
+
+  it('a renewed write resend that succeeds after the switch resolves too', async () => {
+    let answer!: (v: unknown) => void;
+    httpPost
+      .mockRejectedValueOnce(refused(401, OLD_AUTH)) // the write, refused for the token
+      .mockResolvedValueOnce(minted('new-a-token')) // the renewal
+      .mockReturnValueOnce(new Promise((res) => { answer = res; })); // the resend
+    const pending = recordProgress(
+      { student_id: 's1', activity_type: 'mock_test', status: 'completed' } as never,
+    );
+    await vi.waitFor(() => expect(httpPost).toHaveBeenCalledTimes(3));
+    setInstitutionSession(B);
+    answer({ data: RECORD });
+
+    await expect(pending).resolves.toEqual(RECORD);
+    expect(stale).not.toHaveBeenCalled();
+    expect(getInstitutionSession()).toEqual(B);
+  });
+
+  it('PATCH and PUT writes that succeed after the switch resolve too (sibling methods)', async () => {
+    let patched!: (v: unknown) => void;
+    let put!: (v: unknown) => void;
+    httpPatch.mockReturnValueOnce(new Promise((res) => { patched = res; }));
+    httpPut.mockReturnValueOnce(new Promise((res) => { put = res; }));
+    const update = updateStudent('s1', { full_name: 'A' } as never);
+    const status = setStudentStatus('s1', 'enrolled' as never);
+    setInstitutionSession(B);
+    patched({ data: { id: 's1', full_name: 'A' } });
+    put({ data: { id: 's1', status: 'enrolled' } });
+
+    await expect(update).resolves.toMatchObject({ id: 's1', full_name: 'A' });
+    await expect(status).resolves.toMatchObject({ id: 's1', status: 'enrolled' });
+    expect(stale).not.toHaveBeenCalled();
+  });
+
+  it('a write that FAILS after the switch is still cancelled and not published for B', async () => {
+    const readOnly = vi.fn();
+    const off = onInstitutionReadOnly(readOnly);
+    let refuse!: (e: unknown) => void;
+    httpPost.mockReturnValueOnce(new Promise((_res, rej) => { refuse = rej; }));
+    const pending = recordProgress(
+      { student_id: 's1', activity_type: 'mock_test', status: 'completed' } as never,
+    );
+    setInstitutionSession(B);
+    refuse(trialEnded());
+
+    await expect(pending).rejects.toMatchObject({ cancelled: true });
+    expect(readOnly).not.toHaveBeenCalled();
+    expect(stale).not.toHaveBeenCalled();
+    expect(getInstitutionSession()).toEqual(B);
+    off();
+  });
+
+  it('a READ that succeeds after the switch is still cancelled (unchanged)', async () => {
+    let answer!: (v: unknown) => void;
+    httpGet.mockReturnValueOnce(new Promise((res) => { answer = res; }));
+    const pending = listDepartments();
+    setInstitutionSession(B);
+    answer({ data: [{ id: 'a-dept', name: 'A only' }] });
+    await expect(pending).rejects.toMatchObject({ cancelled: true });
   });
 });
 
