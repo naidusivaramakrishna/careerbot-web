@@ -61,6 +61,17 @@ function bulletTexts(v: unknown): string[] {
     .filter(Boolean);
 }
 
+/**
+ * The technologies of a job or an internship: the builder's own `technologies`, else the parser's `tech_stack`
+ * (careerbot-ai folds a project's technologies into the job it belongs to as `tech_stack`). Same order as projects.
+ */
+function entryTechnologies(entry: AnyRecord): string[] {
+  const own = strArr(entry.technologies);
+  if (own.length > 0) return own;
+  const fromStack = strArr(entry.tech_stack);
+  return fromStack.length > 0 ? fromStack : strArr(entry.techStack);
+}
+
 function strArr(v: unknown): string[] {
   if (Array.isArray(v)) {
     return (v as unknown[])
@@ -435,7 +446,7 @@ export function mapParserOutputToBuilderData(rawParsedData: unknown): Partial<Re
           ...bulletTexts(exp.contributions),
         ].join("\n") ||
         str(exp.description),
-      technologies: strArr(exp.technologies) || [],
+      technologies: entryTechnologies(exp),
     };
   });
 
@@ -548,7 +559,7 @@ export function mapParserOutputToBuilderData(rawParsedData: unknown): Partial<Re
           ...bulletTexts(intern.contributions),
         ].join("\n") ||
         str(intern.description),
-      technologies: strArr(intern.technologies) || [],
+      technologies: entryTechnologies(intern),
     };
   });
 
