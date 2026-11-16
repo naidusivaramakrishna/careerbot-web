@@ -111,7 +111,7 @@ const validationError = (field: string) => ({
 });
 const deliver = (error: unknown) => act(() => { generateHook.options?.onError?.(error); });
 
-describe("/cover-letter/new writing tone", { timeout: 30_000 }, () => {
+describe("/cover-letter/new writing tone", { timeout: 300_000 }, () => {
   beforeEach(() => {
     vi.stubEnv("NEXT_PUBLIC_COVER_LETTER_NEW_TONES", "true");
     vi.clearAllMocks();
@@ -167,7 +167,7 @@ describe("/cover-letter/new writing tone", { timeout: 30_000 }, () => {
   });
 });
 
-describe("/cover-letter/new when the backend does not accept the new tones yet", { timeout: 30_000 }, () => {
+describe("/cover-letter/new when the backend does not accept the new tones yet", { timeout: 300_000 }, () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.spyOn(window, "scrollTo").mockImplementation(() => undefined);

@@ -18,7 +18,7 @@
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { CL_FIXTURES, CL_ERROR_FIXTURES, CL_GENERATION_PROGRESS_FIXTURE } from "@/tests/mocks/coverLetter/fixtures";
-import { COVER_LETTER_TONES } from "@/lib/coverLetterTones";
+import toneContract from "@/tests/mocks/coverLetter/fixtures/tone_contract.json";
 import type {
   CoverLetterResponse,
   CoverLetterListResponse,
@@ -154,11 +154,11 @@ describe("CL_FIXTURES — CoverLetterResponse contract", () => {
     assertCoverLetterResponseShape(CL_FIXTURES.failedNoModel, "failedNoModel");
   });
 
-  // The tone the AI layer echoes back in metadata must be one the builder offers. This is the part of the tone
-  // contract this repo can check against real captured data. The captured letters all used "professional"; when
-  // letters for the other tones are captured from nightly, add them to the fixtures and this loop covers them.
-  it("every captured letter's metadata.tone is a tone the builder offers", () => {
-    const offered = COVER_LETTER_TONES.map((tone) => tone.id);
+  // The tone the AI layer echoes back in metadata must be one its own ToneLiteral lists (tone_contract.json, captured
+  // from the services). The captured letters all used "professional"; when letters for the other tones are captured
+  // from nightly, add them to the fixtures and this loop covers them.
+  it("every captured letter's metadata.tone is a tone the AI layer's contract lists", () => {
+    const offered = toneContract.ai_layer.tones;
     const captured = [
       CL_FIXTURES.readyToReview,
       CL_FIXTURES.needsReview,

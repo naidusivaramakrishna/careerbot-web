@@ -1,12 +1,13 @@
 /**
- * The tones the cover-letter builder offers should be exactly the tones the AI layer accepts (careerbot-ai
- * src/services/cover_letter/schemas.py ToneLiteral). The AI layer answers 422 for any other value, so a missing or
- * extra tone here is a broken or dead choice for the user.
+ * The tones the cover-letter builder offers must be exactly the tones the AI layer accepts (careerbot-ai
+ * src/services/cover_letter/schemas.py ToneLiteral), and the backend must list the same ones. The AI layer answers 422
+ * for any other value, so a missing or extra tone here is a broken or dead choice for the user.
  *
- * This repo cannot read that enum. What these tests can hold is the list recorded here: the card list, the
- * CoverLetterTone type and the tones seen in responses captured from the live API (integration/coverLetter/
- * contract.spec.ts) must agree with each other. If the AI layer changes ToneLiteral, update RECORDED_AI_LAYER_TONES
- * with it; the careerbot-api test TestToneContractParity is the check that compares against the AI layer itself.
+ * The tests compare the tone cards and the CoverLetterTone type with tone_contract.json, a fixture that
+ * scripts/capture_cover_letter_tone_contract.py writes from the two services' own ToneLiteral definitions. That is a
+ * capture, like the other contract fixtures: it is as current as the day it was taken. When either service changes its
+ * tones, run the script again; this suite then fails until the cards and the type follow. Nothing here can notice a
+ * service changing on its own, and the careerbot-api test TestToneContractParity guards the backend against the AI layer.
  */
 import { afterEach, describe, it, expect, vi } from "vitest";
 import {
@@ -16,22 +17,38 @@ import {
   refusedGatedTone,
 } from "@/lib/coverLetterTones";
 import type { CoverLetterTone } from "@/types/coverLetter";
+import toneContract from "@/tests/mocks/coverLetter/fixtures/tone_contract.json";
 
 // Typed as Record so that adding a tone to the CoverLetterTone type fails the type check here until it is listed.
-const RECORDED_TONE_TYPE: Record<CoverLetterTone, true> = {
+const TONE_TYPE_MEMBERS: Record<CoverLetterTone, true> = {
   professional: true,
   warm: true,
   concise: true,
   confident: true,
   analytical: true,
 };
-const RECORDED_AI_LAYER_TONES = Object.keys(RECORDED_TONE_TYPE) as CoverLetterTone[];
+const sorted = (values: readonly string[]) => [...values].sort();
 
-describe("COVER_LETTER_TONES", () => {
-  it("lists the same five tones as the CoverLetterTone type and the tones recorded from the AI layer", () => {
-    expect([...COVER_LETTER_TONES.map((tone) => tone.id)].sort()).toEqual([...RECORDED_AI_LAYER_TONES].sort());
+describe("the tone cards against the captured service contract", () => {
+  it("offers exactly the tones the AI layer's ToneLiteral lists", () => {
+    expect(sorted(COVER_LETTER_TONES.map((tone) => tone.id))).toEqual(sorted(toneContract.ai_layer.tones));
   });
 
+  it("is backed by a backend that lists the same tones as the AI layer", () => {
+    expect(sorted(toneContract.backend.tones)).toEqual(sorted(toneContract.ai_layer.tones));
+  });
+
+  it("matches the CoverLetterTone type", () => {
+    expect(sorted(Object.keys(TONE_TYPE_MEMBERS))).toEqual(sorted(toneContract.ai_layer.tones));
+  });
+
+  it("was captured from clean checkouts, so the fixture shows what the services really contain", () => {
+    expect(toneContract.ai_layer.file_has_uncommitted_changes).toBe(false);
+    expect(toneContract.backend.file_has_uncommitted_changes).toBe(false);
+  });
+});
+
+describe("COVER_LETTER_TONES", () => {
   it("lists Professional first, so it stays the default choice", () => {
     expect(COVER_LETTER_TONES[0].id).toBe("professional");
   });
