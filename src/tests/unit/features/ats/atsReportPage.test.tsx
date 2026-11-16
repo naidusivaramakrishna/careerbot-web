@@ -676,6 +676,7 @@ describe("ATS scan report page", () => {
     });
 
     it("does not send reuse_saved_scan while the backend change is not deployed (flag off)", async () => {
+      vi.stubEnv("NEXT_PUBLIC_ATS_REUSE_SAVED_SCAN", "");     // off, whatever the environment of the machine running the test
       window.localStorage.setItem("atsAnalysis_src-1", JSON.stringify(report()));
       vi.mocked(enhanceResume)
         .mockResolvedValueOnce({

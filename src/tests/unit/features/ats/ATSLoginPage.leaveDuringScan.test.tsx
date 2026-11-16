@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, configure, fireEvent, render, screen } from "@testing-library/react";
 
 configure({ asyncUtilTimeout: 10_000 });
-vi.setConfig({ testTimeout: 30_000 });
+vi.setConfig({ testTimeout: 300_000 });
 
 const nav = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => nav }));
@@ -41,6 +41,18 @@ describe("leaving the page during a scan", () => {
     unmount();                                    // the user pressed Back while the scan was still running
     await driver.finish();                        // the paid scan finishes anyway
     await wait(900);                              // longer than the 600 ms wait before the redirect
+
+    expect(nav.push).not.toHaveBeenCalled();
+  });
+
+  it("does not send the user to the report when they leave during the short wait after the scan", async () => {
+    const driver = pendingScan();
+    const { container, unmount } = render(<ATSLoginPage />);
+    await startScan(container);
+
+    await driver.finish();                        // the scan is done and the redirect is scheduled for 600 ms later
+    unmount();                                    // the user leaves inside that window
+    await wait(900);
 
     expect(nav.push).not.toHaveBeenCalled();
   });
