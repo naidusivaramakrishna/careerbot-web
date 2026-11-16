@@ -179,6 +179,7 @@ export interface EnhanceResumeRequest {
    * explicitly asks to scan the original again.
    */
   force_refresh?: boolean;
+  reuse_saved_scan?: boolean;
   /**
    * "manual" (default) returns the score and every suggestion. "auto" also applies every automatic
    * fix first, so only the fixes that need the user's own value stay pending. The fixes that were

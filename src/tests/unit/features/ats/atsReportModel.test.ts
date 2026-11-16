@@ -395,9 +395,22 @@ describe("groupByImpact: suggestions by the impact careerbot-ai gave them", () =
     expect(groups.map((g) => g.impact)).toEqual(["low"]);
   });
 
-  it("derives the level from the points when the AI sends none, as the AI service itself does", () => {
+  it("derives the level from the global rank when the AI sends no label: first two High, next four Medium, the rest Low", () => {
     const groups = groupByImpact(sections([
-      { name: "Skills", fixes: [fix("a_big", undefined, 1, 6), fix("a_mid", undefined, 2, 3), fix("a_small", undefined, 3, 1)] },
+      { name: "Skills", fixes: [fix("a_1", undefined, 1, 1), fix("a_2", undefined, 2, 1), fix("a_3", undefined, 3, 1), fix("a_7", undefined, 7, 1)] },
+    ]));
+
+    expect(groups.map((g) => [g.impact, g.items.map((i) => i.id)])).toEqual([
+      ["high", ["a_1", "a_2"]],
+      ["medium", ["a_3"]],
+      ["low", ["a_7"]],
+    ]);
+  });
+
+  it("derives the level from the points when the AI sends neither a label nor a rank", () => {
+    const noRank = (id: string, pts: number) => ({ id, fix_type: "manual", penalty_pts: pts, reason: `reason of ${id}` });
+    const groups = groupByImpact(sections([
+      { name: "Skills", fixes: [noRank("a_big", 6), noRank("a_mid", 3), noRank("a_small", 1)] },
     ]));
 
     expect(groups.map((g) => [g.impact, g.items[0].id])).toEqual([["high", "a_big"], ["medium", "a_mid"], ["low", "a_small"]]);
