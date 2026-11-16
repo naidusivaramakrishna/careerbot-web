@@ -37,7 +37,8 @@ export interface CoverLetterGenerationProgress {
   updated_at: string;
 }
 
-export type CoverLetterTone = "professional" | "warm" | "concise";
+// The five tones careerbot-ai accepts (ToneLiteral); the backend lists the same five. Lowercase only.
+export type CoverLetterTone = "professional" | "warm" | "concise" | "confident" | "analytical";
 
 export type CoverLetterExportFormat = "pdf" | "docx";
 
