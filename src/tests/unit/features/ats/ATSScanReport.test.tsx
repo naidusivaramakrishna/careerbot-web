@@ -363,12 +363,14 @@ describe("ATSScanReport", () => {
     expect(screen.getByText("To reach your target of 100")).toBeTruthy();
   });
 
-  it("lists the format and parsing checks of the scan, with a status for each", () => {
-    renderReport();
+  it("lists the format and parsing checks the scan sends, with their status", () => {
+    const model = buildAtsReport({ ats_display: { score: 60, sections: [],
+      format_issues: [{ id: "ats_tables", message: "The file uses tables", status: "fail" }] } })!;
+    renderReport({ model });
     showView("Improvements");
     const section = screen.getByLabelText("Format and parsing issues");
     const row = within(section).getByText("The file uses tables").parentElement;
-    expect(row?.textContent).toContain("Review");                                       // low impact, no clear pass or fail
+    expect(row?.textContent).toContain("Fail");
   });
 
   it("shows the role and its present and missing keywords only when the scan returned them", () => {
@@ -398,12 +400,9 @@ describe("ATSScanReport", () => {
     expect(within(section).getByText("Docker")).toBeTruthy();
   });
 
-  it("shows the score breakdown in three weighted parts", () => {
+  it("does not show a weight breakdown the scan did not provide", () => {
     renderReport();
-    const breakdown = screen.getByLabelText("Score breakdown by weight");
-    expect(within(breakdown).getByText(/Format & Parseability \(30%\)/)).toBeTruthy();
-    expect(within(breakdown).getByText(/Content Quality \(40%\)/)).toBeTruthy();
-    expect(within(breakdown).getByText(/Resume Structure \(30%\)/)).toBeTruthy();
+    expect(screen.queryByLabelText("Score breakdown by weight")).toBeNull();
   });
 
   it("counts each roadmap action once, as one recommendation per suggestion", () => {

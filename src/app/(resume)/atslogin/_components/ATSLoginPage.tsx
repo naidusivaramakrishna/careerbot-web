@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Sparkles, Check, ArrowRight, Clock, UploadCloud, FileCheck2, BookOpenCheck, ShieldCheck, BarChart3, Target, FileWarning, Scissors, TrendingUp, Users, Star, RefreshCw } from "lucide-react";
@@ -279,7 +279,7 @@ function LoadingOverlay({ stage, elapsedSeconds }: LoadingOverlayProps) {
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.25 }}
-      className="fixed bottom-0 right-0 top-14 z-40 flex items-center justify-center bg-[#f3f7fc] px-4 py-8 [left:var(--sidebar-width,64px)]"
+      className="fixed inset-0 z-40 flex items-center justify-center bg-[#f3f7fc] px-4 py-8"
       style={{}}
       role="dialog"
       aria-modal="true"
@@ -426,6 +426,9 @@ export default function ATSLoginPage() {
 
   // Set the moment a scan starts: a held-down Enter or a double click must not send a second parse + enhance.
   const scanInFlight = useRef(false);
+  // The report redirect waits 600 ms after a finished scan. If the user leaves the page in that window, cancel it.
+  const redirectTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => { if (redirectTimer.current) clearTimeout(redirectTimer.current); }, []);
   // The parse of this file when a role had to be asked for: the scan goes on from it instead of uploading the file again.
   const parsedRef = useRef<ScanOptions["parsed"]>(undefined);
   const canScan = Boolean(file && agreed) && !isLoading;
@@ -475,7 +478,7 @@ export default function ATSLoginPage() {
       setRoleInput("");
       parsedRef.current = undefined;
       const resumeId = typeof result.resume_id === "string" ? result.resume_id : "";
-      setTimeout(() => router.push(buildAtsReportRoute(resumeId)), 600);
+      redirectTimer.current = setTimeout(() => router.push(buildAtsReportRoute(resumeId)), 600);
     } catch (err: unknown) {
       setErrorSource("scan");
       setError(normalizeResumeScanError(err, "Unable to process your resume. Please try again."));

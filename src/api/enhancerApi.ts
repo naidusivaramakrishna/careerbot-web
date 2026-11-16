@@ -179,6 +179,11 @@ export interface EnhanceResumeRequest {
    * explicitly asks to scan the original again.
    */
   force_refresh?: boolean;
+  /**
+   * Only with force_refresh. The report's reset actions send it: the user's applied fixes are discarded, and a resume
+   * already scanned cleanly for the same content and role replays its saved scan, so the score stays the same.
+   * Without it, force_refresh always asks the AI again. A backend that does not define the field ignores it.
+   */
   reuse_saved_scan?: boolean;
   /**
    * "manual" (default) returns the score and every suggestion. "auto" also applies every automatic

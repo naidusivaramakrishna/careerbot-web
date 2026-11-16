@@ -32,11 +32,6 @@ const TONE = {
   poor: { ring: "#dc2626", chip: "bg-red-50 text-red-700 border-red-200" },
 } as const;
 
-function barColor(pct: number): string {
-  if (pct >= 80) return "#16a34a";
-  if (pct >= 60) return "#d97706";
-  return "#dc2626";
-}
 
 function ScoreRing({ score, color }: { score: number; color: string }) {
   const radius = 54;
@@ -143,17 +138,10 @@ function ImprovementCard({ item, items = [item], section, displayTitle = item.ti
   );
 }
 
-function FormatParsingIssues({ sections, scanChecks }: { sections: ReportSection[]; scanChecks: FormatCheck[] }) {
-  const formatMatch = /format|parse|file|date|heading|table|column|graphic|ats compatibility/i;
-  const formatSections = sections.filter((section) => formatMatch.test(section.name) || section.items.some((item) => formatMatch.test(`${item.id} ${item.title} ${item.reason ?? ""}`)));
-  const checks = scanChecks.length > 0 ? scanChecks : formatSections.flatMap((section) => {
-    if (section.items.length > 0) return section.items.map((item) => ({
-      id: item.id,
-      label: item.reason ?? item.title,
-      status: item.impact === "high" ? "Fail" : item.impact === "medium" ? "Warning" : "Review",
-    }));
-    return [{ id: section.name, label: section.name, status: section.scorePct >= 80 ? "Pass" : section.scorePct >= 60 ? "Warning" : "Fail" }];
-  });
+/** Shown only with the scan's own format checks. No text guessing: a section name or a reason is not a format check. */
+function FormatParsingIssues({ scanChecks }: { scanChecks: FormatCheck[] }) {
+  if (scanChecks.length === 0) return null;
+  const checks = scanChecks;
 
   const statusStyle: Record<string, string> = {
     Pass: "bg-emerald-100 text-emerald-700",
@@ -187,9 +175,10 @@ function RoleInferredKeywords({ role, matched, missing }: { role: string | null;
 
 
 const IMPACT_TONE: Record<ReportImpact, { dot: string; chip: string }> = {
-  high: { dot: "bg-emerald-500", chip: "border-emerald-200 bg-emerald-50 text-emerald-700" },
+  // Urgency colours: High is red (act first), Medium amber, Low neutral.
+  high: { dot: "bg-red-500", chip: "border-red-200 bg-red-50 text-red-700" },
   medium: { dot: "bg-amber-500", chip: "border-amber-200 bg-amber-50 text-amber-700" },
-  low: { dot: "bg-red-500", chip: "border-red-200 bg-red-50 text-red-700" },
+  low: { dot: "bg-slate-400", chip: "border-slate-200 bg-slate-50 text-slate-600" },
 };
 
 /** What the scan already fixed for the user, so the score above is understood. Undo lives in the enhancer. */
@@ -271,17 +260,9 @@ export default function ATSScanReport({
   const applicable = model.sections.filter((s) => !s.notApplicable);
   const fixDisabled = !fixReady;
   const impactOrder: Record<ReportItem["impact"], number> = { high: 0, medium: 1, low: 2 };
-  const seenSuggestions = new Set<string>();
+  // Duplicate findings are already removed by id in the report model; no text comparison happens here.
   const recommendations = applicable
     .flatMap((section) => section.items.map((item) => ({ section, item })))
-    // Some scan payloads repeat the same item in a section. Keep one copy of
-    // identical scan data; distinct suggestions are left untouched.
-    .filter(({ item }) => {
-      const key = [item.section, item.title, item.reason ?? "", item.after ?? ""].join("\u0001");
-      if (seenSuggestions.has(key)) return false;
-      seenSuggestions.add(key);
-      return true;
-    })
     .sort((a, b) => impactOrder[a.item.impact] - impactOrder[b.item.impact]
       || (a.item.rank ?? Number.MAX_SAFE_INTEGER) - (b.item.rank ?? Number.MAX_SAFE_INTEGER)
       || (b.item.points ?? 0) - (a.item.points ?? 0));
@@ -339,42 +320,8 @@ export default function ATSScanReport({
   const targetGap = Math.max(0, targetScore - model.score);
   const targetGapLabel = targetGap.toFixed(1);
   const progress = Math.min(100, Math.round((model.score / targetScore) * 100));
-  const targetRecommendations = (() => {
-    let recovered = 0;
-    return namedRoadmapRecommendations.filter(({ item }) => {
-      if (recovered >= targetGap) return false;
-      recovered += item.points ?? 0;
-      return true;
-    });
-  })();
-  const categoryDefinitions = [
-    { label: "Format & Parseability", weight: 30, match: /contact|format|file|date|heading|parse|table|column|graphic/i },
-    { label: "Content Quality", weight: 40, match: /summary|skill|project|achievement|content|experience|internship/i },
-    { label: "Resume Structure", weight: 30, match: /education|certification|section|structure/i },
-  ];
-  const assignedSections = new Set<string>();
-  const weightedCategories = categoryDefinitions.map((category, index) => {
-    // Each scanned section is counted only once. Any uncategorised section is
-    // included in Structure so the breakdown never falls back to a fake score.
-    const matches = index === categoryDefinitions.length - 1
-      ? applicable.filter((section) => !assignedSections.has(section.name))
-      : applicable.filter((section) => !assignedSections.has(section.name) && category.match.test(section.name));
-    matches.forEach((section) => assignedSections.add(section.name));
-    const availablePoints = matches.reduce((sum, section) => sum + Math.max(0, section.maxPts), 0);
-    const earnedPoints = matches.reduce((sum, section) => sum + Math.max(0, section.weightedPts), 0);
-    const percentage = availablePoints > 0
-      ? Math.round((earnedPoints / availablePoints) * 100)
-      : matches.length
-        ? Math.round(matches.reduce((sum, section) => sum + section.scorePct, 0) / matches.length)
-        : 0;
-    // The number beside the bar is the source of truth for the reader. Build
-    // the fill and its colour back from that rounded value so 24/40 can never
-    // appear as a red 59% bar.
-    const points = Math.round((percentage / 100) * category.weight);
-    const displayPercentage = Math.round((points / category.weight) * 100);
-    return { ...category, percentage: displayPercentage, points };
-  });
-
+  // Every finding is listed. The target gap is shown above; it does not decide which findings exist.
+  const targetRecommendations = namedRoadmapRecommendations;
   return (
     <div className="min-h-screen bg-[#f3f7fc]">
       <header className="px-4 pt-6 sm:px-7 lg:px-10">
@@ -400,6 +347,15 @@ export default function ATSScanReport({
           <button type="button" role="tab" aria-selected={activeView === "overview"} onClick={() => setActiveView("overview")} className={`min-w-32 rounded-[9px] px-5 py-2.5 text-sm font-bold transition-colors ${activeView === "overview" ? "bg-[#2557a7] text-white" : "text-[#2557a7] hover:bg-blue-50"}`}>Overview</button>
           <button type="button" role="tab" aria-selected={activeView === "improvements"} onClick={() => setActiveView("improvements")} className={`min-w-32 rounded-[9px] px-5 py-2.5 text-sm font-bold transition-colors ${activeView === "improvements" ? "bg-[#2557a7] text-white" : "text-[#2557a7] hover:bg-blue-50"}`}>Improvements</button>
         </div>
+
+        {/* Setup status is shown on both tabs: the Fix buttons on Improvements depend on it. */}
+        {preparing && <p role="status" className="text-sm text-slate-600">Getting the enhancer ready…</p>}
+        {setupError && (
+          <p role="alert" className="text-sm text-red-700">
+            {setupError}{" "}
+            {!fixReady && <button type="button" onClick={onRetrySetup} className="font-bold underline">Try again</button>}
+          </p>
+        )}
 
         {activeView === "improvements" && (
           <section aria-label="Score overview" className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
@@ -428,28 +384,7 @@ export default function ATSScanReport({
                 Fixing the suggestions could raise your score to about {model.potentialScore}.
               </p>
             )}
-            <div className="hidden">
-              {preparing && <span className="text-xs text-slate-500" role="status">Getting the enhancer ready…</span>}
-            </div>
-            {setupError && (
-              <p role="alert" className="mt-3 text-sm text-red-700">
-                {setupError}{" "}
-                {!fixReady && <button type="button" onClick={onRetrySetup} className="font-bold underline">Try again</button>}
-              </p>
-            )}
           </div>
-        </section>
-          <section aria-label="Score breakdown by weight" className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-            <h2 className="text-[18px] font-extrabold tracking-[-0.02em] text-slate-900">Score Breakdown by Weight</h2>
-            <div className="mt-4 space-y-4">
-              {weightedCategories.map((category) => {
-                const color = barColor(category.percentage);
-                return <div key={category.label}>
-                  <div className="flex items-center justify-between gap-3 text-[13px] font-bold text-slate-800"><span>{category.label} ({category.weight}%)</span><span>{category.points}/{category.weight}</span></div>
-                  <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full" style={{ width: `${category.percentage}%`, background: color }} /></div>
-                </div>;
-              })}
-            </div>
         </section>
         </div>
 
@@ -497,7 +432,7 @@ export default function ATSScanReport({
               )}
             </section>
             <RoleInferredKeywords role={model.roleFocus} matched={model.matchedKeywords} missing={model.missingKeywords} />
-            <FormatParsingIssues sections={applicable} scanChecks={model.formatChecks} />
+            <FormatParsingIssues scanChecks={model.formatChecks} />
             {(model.autoFixed.length > 0 || model.autoFixedCount > 0) && <AutoFixedCard items={model.autoFixed} total={model.autoFixedCount} />}
           </>
         )}

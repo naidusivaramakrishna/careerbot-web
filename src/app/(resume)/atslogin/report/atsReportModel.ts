@@ -337,18 +337,15 @@ function sectionFrom(raw: Rec, actionItems: Rec): ReportSection | null {
  * content signature catches duplicate records that were assigned a new ID.
  */
 function dedupeReportItems(sections: ReportSection[]): ReportSection[] {
+  // The scorer gives every finding its own id (for example projects_1_tech_stack_missing), so an id seen twice is the
+  // same finding repeated by the payload. Text is never used: two real findings can share a title and a reason.
   const seenIds = new Set<string>();
-  const seenContent = new Set<string>();
-  const normalize = (value: string | null) => (value ?? "").trim().replace(/\s+/g, " ").toLowerCase();
-
   return sections.map((section) => ({
     ...section,
     items: section.items.filter((item) => {
-      const id = normalize(item.id);
-      const content = [item.title, item.reason, item.before, item.after].map(normalize).join("\u0001");
-      if (seenIds.has(id) || seenContent.has(content)) return false;
+      const id = item.id.trim().toLowerCase();
+      if (seenIds.has(id)) return false;
       seenIds.add(id);
-      seenContent.add(content);
       return true;
     }),
   }));
@@ -459,13 +456,27 @@ export function buildAtsReport(raw: unknown): AtsReportModel | null {
     .find((n): n is number => n !== null && n >= score && n <= 100);
   const potentialScore = estimate !== undefined ? Math.round(estimate)
     : fixablePoints > 0 ? Math.min(100, Math.round(score + fixablePoints)) : null;
-  const nested = sources.flatMap((source) => nestedRecords(source));
+  // Only the scan's own envelopes are searched for role and keywords. The resume itself (enhancer_state.resume,
+  // enhanced_resume, parsed data) is never searched: it holds past job titles and skill lists, not the scan's answer.
+  const scanEnvelopes: Array<Rec | undefined> = [
+    display,
+    atsScore,
+    isRec(raw.keyword_analysis) ? raw.keyword_analysis : undefined,
+    isRec(raw.enhancement_report) ? raw.enhancement_report : undefined,
+  ];
+  const nested: Rec[] = [...scanEnvelopes.flatMap((source) => nestedRecords(source)), raw];
   const unique = (values: string[]) => Array.from(new Set(values.map((value) => value.trim()).filter(Boolean)));
-  const roleFocus = nested.map((source) => text(source.role_focus ?? source.detected_role ?? source.target_role ?? source.role)).find((value) => value !== null) ?? null;
-  const matchedFromScan = unique(nested.flatMap((source) => textList(source.matched_keywords ?? source.strength_keywords ?? source.present_keywords ?? source.found_keywords ?? source.matched ?? source.present ?? source.keywords_present)));
+  const roleFocus = nested.map((source) => text(source.role_focus ?? source.detected_role ?? source.target_role)).find((value) => value !== null) ?? null;
+  const matchedFromScan = unique(nested.flatMap((source) => textList(source.matched_keywords ?? source.strength_keywords ?? source.present_keywords ?? source.found_keywords ?? source.keywords_present)));
   // Only keywords the scan itself returned: skills parsed from the resume are not role keywords and are not shown as such.
   const matchedKeywords = matchedFromScan;
-  const missingKeywords = unique(nested.flatMap((source) => textList(source.missing_keywords ?? source.keyword_gaps ?? source.missing_skills ?? source.missing_terms ?? source.missing ?? source.keywords_missing ?? source.required_keywords)));
+  const requiredKeywords = unique(nested.flatMap((source) => textList(source.required_keywords)));
+  const scanMissing = unique(nested.flatMap((source) => textList(source.missing_keywords ?? source.keyword_gaps ?? source.missing_skills ?? source.missing_terms ?? source.keywords_missing)));
+  // A required keyword is only missing when the scan reports which keywords are present. Without that, nothing is claimed.
+  const missingKeywords = scanMissing.length > 0 ? scanMissing
+    : matchedFromScan.length > 0
+      ? requiredKeywords.filter((keyword) => !matchedFromScan.some((present) => present.toLowerCase() === keyword.toLowerCase()))
+      : [];
   const formatChecks = formatChecksFrom(nested);
 
   const autoFixed = autoFixedFrom(raw.applied_fixes);
