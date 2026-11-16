@@ -8,6 +8,7 @@
  *   - ERROR_MESSAGES — exhaustive over CoverLetterApiErrorReason, all non-empty
  */
 
+import { describe, it, expect } from "vitest";
 import {
   warningMessage,
   WARNING_MESSAGES,
