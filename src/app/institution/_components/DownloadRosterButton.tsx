@@ -5,6 +5,7 @@ import { Download, Loader2 } from 'lucide-react';
 
 import { Button } from '@/components/ui/Button';
 import { downloadRosterCsv } from '@/api/institutionApi';
+import { isCancelledRequest } from '@/lib/institutionMessages';
 import { Caption } from './Typography';
 
 /**
@@ -38,7 +39,10 @@ export function DownloadRosterButton() {
       a.click();
       a.remove();
       URL.revokeObjectURL(url);
-    } catch {
+    } catch (err) {
+      // The export was for a college the user has since left: do not save it
+      // and do not call it a failure of this one.
+      if (isCancelledRequest(err)) return;
       setError('Could not build the export. Please try again.');
     } finally {
       setBusy(false);

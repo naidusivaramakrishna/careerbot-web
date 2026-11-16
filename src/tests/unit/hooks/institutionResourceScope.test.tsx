@@ -14,6 +14,7 @@ import {
   clearInstitutionSession,
 } from '@/lib/institutionSession';
 import { useInstitutionResource } from '@/hooks/useInstitutionResource';
+import { InstitutionApiError } from '@/api/institutionApi';
 
 function session(institutionId: string) {
   return {
@@ -161,5 +162,88 @@ describe('useInstitutionResource is keyed by the active college', () => {
       await staleRefetch();
     });
     expect(result.current.data).toEqual(['student-b-row']);
+  });
+});
+
+/**
+ * ADO 2951 review r3: the resource is keyed on the whole college session
+ * (institution + membership + role), not the institution id alone. Switching
+ * role or membership within the SAME college used to leave the scope
+ * unchanged: no refetch, and the old request -- now cancelled by the api
+ * client -- left the resource with no data, no error and no retry.
+ */
+describe('useInstitutionResource is keyed by membership and role too', () => {
+  it('refetches when the role changes within the same college', async () => {
+    setInstitutionSession(session('college-a'));
+    const fetcher = vi
+      .fn<[], Promise<string[]>>()
+      .mockResolvedValueOnce(['as-cpo'])
+      .mockResolvedValueOnce(['as-faculty']);
+
+    const { result } = renderHook(() => useInstitutionResource(fetcher));
+    await waitFor(() => expect(result.current.data).toEqual(['as-cpo']));
+
+    act(() => {
+      setInstitutionSession({ ...session('college-a'), role: 'faculty' as never });
+    });
+
+    expect(result.current.data).toBeNull();
+    await waitFor(() => expect(result.current.data).toEqual(['as-faculty']));
+    expect(fetcher).toHaveBeenCalledTimes(2);
+  });
+
+  it('refetches when the membership changes within the same college', async () => {
+    setInstitutionSession(session('college-a'));
+    const fetcher = vi
+      .fn<[], Promise<string[]>>()
+      .mockResolvedValueOnce(['membership-1'])
+      .mockResolvedValueOnce(['membership-2']);
+
+    const { result } = renderHook(() => useInstitutionResource(fetcher));
+    await waitFor(() => expect(result.current.data).toEqual(['membership-1']));
+
+    act(() => {
+      setInstitutionSession({ ...session('college-a'), membership_id: 'membership-2' });
+    });
+
+    await waitFor(() => expect(result.current.data).toEqual(['membership-2']));
+    expect(fetcher).toHaveBeenCalledTimes(2);
+  });
+
+  it('a cancelled in-flight request is replaced by the refetch, never left blank', async () => {
+    setInstitutionSession(session('college-a'));
+    let rejectOld!: (e: unknown) => void;
+    const fetcher = vi
+      .fn<[], Promise<string[]>>()
+      .mockImplementationOnce(() => new Promise<string[]>((_res, rej) => { rejectOld = rej; }))
+      .mockResolvedValueOnce(['as-faculty']);
+
+    const { result } = renderHook(() => useInstitutionResource(fetcher));
+    await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(1));
+
+    act(() => {
+      setInstitutionSession({ ...session('college-a'), role: 'faculty' as never });
+    });
+    await act(async () => {
+      rejectOld(new InstitutionApiError({ reason: 'INVALID_TOKEN', cancelled: true }));
+    });
+
+    await waitFor(() => expect(result.current.data).toEqual(['as-faculty']));
+    expect(result.current.error).toBeNull();
+  });
+
+  it('a renewed token for the same session does NOT refetch', async () => {
+    setInstitutionSession(session('college-a'));
+    const fetcher = vi.fn<[], Promise<string[]>>().mockResolvedValue(['rows']);
+
+    const { result } = renderHook(() => useInstitutionResource(fetcher));
+    await waitFor(() => expect(result.current.data).toEqual(['rows']));
+
+    act(() => {
+      setInstitutionSession({ ...session('college-a'), access_token: 'renewed' });
+    });
+
+    expect(result.current.data).toEqual(['rows']);
+    expect(fetcher).toHaveBeenCalledTimes(1);
   });
 });

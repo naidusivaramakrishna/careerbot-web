@@ -30,12 +30,17 @@
  *
  * Goes through `httpClient` (src/lib/http.ts) for the shared base URL,
  * correlation id and tenant header, but opts OUT of its 401 redirect: an
- * expired *institution* token means "pick your college again", not "your
- * CareerBOT session ended".
+ * expired *institution* token means "renew the college token" (scopedHttp),
+ * not "your CareerBOT session ended".
  */
-import axios from 'axios';
+import axios, { type AxiosRequestConfig } from 'axios';
 import { httpClient } from '@/lib/http';
-import { institutionAuthHeader } from '@/lib/institutionSession';
+import { onAccountChanged } from '@/lib/accountChange';
+import {
+  getInstitutionSession,
+  institutionAuthHeader,
+  setInstitutionSession,
+} from '@/lib/institutionSession';
 import type { InstitutionErrorReason, ReadOnlyReason } from '@/lib/institutionMessages';
 import { ERROR_MESSAGES, isReadOnlyReason } from '@/lib/institutionMessages';
 import type {
@@ -114,6 +119,11 @@ export class InstitutionApiError extends Error {
   readonly backendErrorCode?: string;
   readonly errorId?: string;
   readonly requestId?: string;
+  /** The request belonged to a college session that is no longer the active
+   *  one (a college switch or account change while it was in flight). It is
+   *  not a failure of the current college: never published as stale or
+   *  read-only, and never shown (ErrorNotice / FormError render nothing). */
+  readonly cancelled: boolean;
 
   constructor(args: {
     reason: InstitutionErrorReason;
@@ -123,6 +133,7 @@ export class InstitutionApiError extends Error {
     backendErrorCode?: string;
     errorId?: string;
     requestId?: string;
+    cancelled?: boolean;
   }) {
     super(args.message?.trim() || ERROR_MESSAGES[args.reason]);
     this.name = 'InstitutionApiError';
@@ -132,6 +143,7 @@ export class InstitutionApiError extends Error {
     this.backendErrorCode = args.backendErrorCode;
     this.errorId = args.errorId;
     this.requestId = args.requestId;
+    this.cancelled = args.cancelled ?? false;
   }
 
   /** True when the college is readable but not writable. */
@@ -183,12 +195,7 @@ export function onInstitutionSessionStale(listener: StaleSessionListener): () =>
  *  calls (memberships, session exchange) authenticate with the cookie and carry
  *  no Authorization header, so a 401 on those is a different problem. */
 function carriedCollegeToken(err: unknown): boolean {
-  if (!axios.isAxiosError(err)) return false;
-  const headers = err.config?.headers as
-    | { Authorization?: unknown; get?: (name: string) => unknown }
-    | undefined;
-  const value = headers?.Authorization ?? headers?.get?.('Authorization');
-  return typeof value === 'string' && value.length > 0;
+  return authorizationSent(err) !== null;
 }
 
 function publishStaleSession(
@@ -353,6 +360,10 @@ function mapError(err: unknown): InstitutionApiError {
 /** Map, publish read-only and stale-session state, then rethrow. */
 function fail(err: unknown): never {
   const mapped = mapError(err);
+  // A request from a college session that is no longer active says nothing
+  // about the current one: publishing it as stale would clear the college
+  // the user has just switched to.
+  if (mapped.cancelled) throw mapped;
   publishReadOnly(mapped);
   publishStaleSession(
     mapped,
@@ -390,6 +401,225 @@ function withInstitutionAuth(extraHeaders: Record<string, string> = {}) {
   return { headers: { ...SKIP_REDIRECT_HEADERS, ...extraHeaders, Authorization: auth } };
 }
 
+/**
+ * Headers for the calls that run on the LOGIN cookie and only ever for a
+ * signed-in account (the memberships read inside /institution, the college
+ * session exchange).
+ *
+ * `X-Skip-Login-Redirect`, not `X-Skip-Auth-Redirect`: http.ts still runs its
+ * single-flight 401 refresh and replays the call, and only skips the bounce to
+ * the login modal if the refresh itself is refused. `X-Skip-Auth-Redirect`
+ * skipped the refresh too, so once the 30-minute login access token lapsed --
+ * nothing refreshes it proactively inside /institution -- these calls failed
+ * and the college area showed "Your college session ended" with no way on
+ * (AB#2951). The college-token calls keep `X-Skip-Auth-Redirect`: a 401 there
+ * is the college token, which a login refresh cannot fix (see scopedHttp).
+ */
+const SIGNED_IN_CONSUMER_HEADERS = { 'X-Skip-Login-Redirect': 'true' } as const;
+
+// ── college token renewal ─────────────────────────────────────
+/**
+ * The college token is a normal access token with an `inst_mid` claim, minted
+ * once by POST /institution/session, so it expires on the same clock as the
+ * login access token -- and nothing renewed it. Every college screen opened
+ * longer than that ended in "Your college session ended" (AB#2951).
+ *
+ * Renewal mints a new one for the SAME membership on the login cookie (which
+ * http.ts refreshes on its own 401 when it has lapsed too), stores it the way
+ * selectMembership does, and the refused request is sent once more. One
+ * renewal at a time, shared by every request refused meanwhile -- the same
+ * single-flight shape as the login refresh (userRefreshCoordinator).
+ *
+ * Renewal never changes which college or role the tab is in: a token minted
+ * for a different college or role, a session cleared or switched while it was
+ * in flight, or an in-page account change all leave it unrenewed, and the
+ * refused request then goes through the stale-session recovery as before.
+ */
+let collegeRenewal: { membershipId: string; promise: Promise<string | null> } | null = null;
+// Bumped on every in-page account change: a renewal started for the previous
+// account must not store its token for the next one.
+let renewalEpoch = 0;
+
+onAccountChanged(() => {
+  renewalEpoch += 1;
+  collegeRenewal = null;
+});
+
+function authorizationSent(err: unknown): string | null {
+  if (!axios.isAxiosError(err)) return null;
+  const headers = err.config?.headers as
+    | { Authorization?: unknown; get?: (name: string) => unknown }
+    | undefined;
+  const value = headers?.Authorization ?? headers?.get?.('Authorization');
+  return typeof value === 'string' && value.length > 0 ? value : null;
+}
+
+async function mintCollegeToken(): Promise<string | null> {
+  const stored = getInstitutionSession();
+  if (!stored) return null;
+  const epoch = renewalEpoch;
+  let minted: InstitutionSession;
+  try {
+    const response = await httpClient.post<InstitutionSession>(
+      `${BASE}/session`,
+      { membership_id: stored.membership_id },
+      { headers: SIGNED_IN_CONSUMER_HEADERS },
+    );
+    minted = response.data;
+  } catch (err) {
+    // Refused or unreachable: not renewed. Anything that is not an HTTP
+    // failure is a bug and is not swallowed.
+    if (axios.isAxiosError(err)) return null;
+    throw err;
+  }
+  if (epoch !== renewalEpoch) return null;
+  const now = getInstitutionSession();
+  if (!now || now.membership_id !== stored.membership_id) return null;
+  if (
+    !minted ||
+    typeof minted.access_token !== 'string' ||
+    !minted.access_token ||
+    minted.institution_id !== stored.institution_id ||
+    minted.role !== stored.role
+  ) {
+    return null;
+  }
+  setInstitutionSession({ ...minted, membership_id: stored.membership_id });
+  return institutionAuthHeader();
+}
+
+/**
+ * A fresh college Authorization value after `refused` was turned down, or null
+ * when the college session cannot be renewed. Exported for tests.
+ */
+function renewCollegeSession(refused: string): Promise<string | null> {
+  const stored = getInstitutionSession();
+  if (!stored) return Promise.resolve(null);
+  // Another request already renewed THIS session while this one was in
+  // flight. (The caller has already checked the session is still the one the
+  // request was sent under, so a different header here is a renewal, not a
+  // different college.)
+  const current = institutionAuthHeader();
+  if (current && current !== refused) return Promise.resolve(current);
+  // Shared only by requests of the SAME membership: a renewal still running
+  // for the college the user just left must not answer for the new one.
+  if (!collegeRenewal || collegeRenewal.membershipId !== stored.membership_id) {
+    const entry = {
+      membershipId: stored.membership_id,
+      promise: mintCollegeToken().finally(() => {
+        if (collegeRenewal === entry) collegeRenewal = null;
+      }),
+    };
+    collegeRenewal = entry;
+  }
+  return collegeRenewal.promise;
+}
+
+/** Which college session a request was sent under. */
+interface SessionIdentity {
+  membershipId: string;
+  institutionId: string;
+  role: string;
+  epoch: number;
+}
+
+function activeSessionIdentity(): SessionIdentity | null {
+  const s = getInstitutionSession();
+  return s
+    ? {
+        membershipId: s.membership_id,
+        institutionId: s.institution_id,
+        role: s.role,
+        epoch: renewalEpoch,
+      }
+    : null;
+}
+
+function sameSession(a: SessionIdentity | null, b: SessionIdentity | null): boolean {
+  return Boolean(
+    a && b && a.membershipId === b.membershipId && a.institutionId === b.institutionId
+      && a.role === b.role && a.epoch === b.epoch,
+  );
+}
+
+function sessionSwitched(err: unknown): InstitutionApiError {
+  return new InstitutionApiError({
+    reason: 'INVALID_TOKEN',
+    status: axios.isAxiosError(err) ? err.response?.status : undefined,
+    message: 'This request was for a college you are no longer in.',
+    cancelled: true,
+  });
+}
+
+/**
+ * Send a college-token request; on a 401 for that token, renew it once and
+ * send the request again. A 401 means the token was refused before the
+ * handler ran, so resending is safe for writes too (http.ts replays the same
+ * way after a login refresh). Every other failure, and a second 401, is
+ * returned to the caller unchanged, so fail() still publishes stale/read-only.
+ *
+ * EVERY completion -- success or failure, first attempt or resend -- is bound
+ * to the session it was sent under (ADO 2951 review r3). If the user switched
+ * college, role or account while it was in flight, the answer belongs to the
+ * session they left: a success is not delivered into the new session's view
+ * and a failure is not published as stale or read-only for it. Either way the
+ * caller gets a cancelled InstitutionApiError.
+ */
+async function sendWithCollegeRenewal<R>(
+  config: AxiosRequestConfig,
+  send: (config: AxiosRequestConfig) => Promise<R>,
+): Promise<R> {
+  // BOUND TO THE COLLEGE IT WAS SENT FOR (ADO 2951 review). The URL and body
+  // were built for this session; resending them under another college's
+  // token would create that invite, student or record in the wrong college.
+  // withInstitutionAuth() ran at the call site in this same tick, so the
+  // session read here is the one the Authorization header came from.
+  const origin = activeSessionIdentity();
+  // No stored session when it was sent: nothing to bind to, so nothing is
+  // cancelled or renewed and the result is handled as before.
+  const switched = (): boolean => origin !== null && !sameSession(origin, activeSessionIdentity());
+
+  let first: { ok: true; value: R } | { ok: false; error: unknown };
+  try {
+    first = { ok: true, value: await send(config) };
+  } catch (error) {
+    first = { ok: false, error };
+  }
+  if (switched()) throw sessionSwitched(first.ok ? undefined : first.error);
+  if (first.ok) return first.value;
+
+  const err = first.error;
+  const refused = authorizationSent(err);
+  if (!origin || !axios.isAxiosError(err) || err.response?.status !== 401 || !refused) throw err;
+  const renewed = await renewCollegeSession(refused);
+  if (switched()) throw sessionSwitched(err);
+  if (!renewed) throw err;
+  const headers = { ...(config.headers as Record<string, string> | undefined), Authorization: renewed };
+  let retry: { ok: true; value: R } | { ok: false; error: unknown };
+  try {
+    retry = { ok: true, value: await send({ ...config, headers }) };
+  } catch (error) {
+    retry = { ok: false, error };
+  }
+  if (switched()) throw sessionSwitched(retry.ok ? undefined : retry.error);
+  if (retry.ok) return retry.value;
+  throw retry.error;
+}
+
+/** httpClient for the college-token routes: same calls, plus renewal. */
+const scopedHttp = {
+  get: <T = unknown>(url: string, config: AxiosRequestConfig) =>
+    sendWithCollegeRenewal(config, (c) => httpClient.get<T>(url, c)),
+  post: <T = unknown>(url: string, data: object | undefined, config: AxiosRequestConfig) =>
+    sendWithCollegeRenewal(config, (c) => httpClient.post<T>(url, data, c)),
+  put: <T = unknown>(url: string, data: object | undefined, config: AxiosRequestConfig) =>
+    sendWithCollegeRenewal(config, (c) => httpClient.put<T>(url, data, c)),
+  patch: <T = unknown>(url: string, data: object | undefined, config: AxiosRequestConfig) =>
+    sendWithCollegeRenewal(config, (c) => httpClient.patch<T>(url, data, c)),
+  delete: <T = unknown>(url: string, config: AxiosRequestConfig) =>
+    sendWithCollegeRenewal(config, (c) => httpClient.delete<T>(url, c)),
+};
+
 // ── session bootstrap (consumer token) ────────────────────────
 /**
  * GET /institution/memberships
@@ -398,10 +628,16 @@ function withInstitutionAuth(extraHeaders: Record<string, string> = {}) {
  * this person is a jobseeker, not a college user. Callers must render nothing
  * college-related rather than treating it as an error.
  */
-export async function listMemberships(): Promise<InstitutionMembership[]> {
+export async function listMemberships(
+  options: { signedIn?: boolean } = {},
+): Promise<InstitutionMembership[]> {
   try {
+    // `signedIn`: the caller only runs for a signed-in account (the college
+    // area, behind its server-side guard), so an expired login access token is
+    // refreshed and the read replayed instead of failing. The Header asks
+    // without it on every page, guests included, and keeps the old behaviour.
     const response = await httpClient.get<InstitutionMembership[]>(`${BASE}/memberships`, {
-      headers: SKIP_REDIRECT_HEADERS,
+      headers: options.signedIn ? SIGNED_IN_CONSUMER_HEADERS : SKIP_REDIRECT_HEADERS,
     });
     return Array.isArray(response.data) ? response.data : [];
   } catch (err) {
@@ -443,7 +679,7 @@ export async function createInstitutionSession(
 ): Promise<InstitutionSession> {
   try {
     const response = await httpClient.post<InstitutionSession>(`${BASE}/session`, body, {
-      headers: SKIP_REDIRECT_HEADERS,
+      headers: SIGNED_IN_CONSUMER_HEADERS,
     });
     return response.data;
   } catch (err) {
@@ -454,7 +690,7 @@ export async function createInstitutionSession(
 // ── departments ───────────────────────────────────────────────
 export async function listDepartments(): Promise<Department[]> {
   try {
-    const response = await httpClient.get<Department[]>(
+    const response = await scopedHttp.get<Department[]>(
       `${BASE}/departments`,
       withInstitutionAuth(),
     );
@@ -466,7 +702,7 @@ export async function listDepartments(): Promise<Department[]> {
 
 export async function createDepartment(body: CreateDepartmentRequest): Promise<Department> {
   try {
-    const response = await httpClient.post<Department>(
+    const response = await scopedHttp.post<Department>(
       `${BASE}/departments`,
       body,
       withInstitutionAuth(),
@@ -480,7 +716,7 @@ export async function createDepartment(body: CreateDepartmentRequest): Promise<D
 // ── batches ───────────────────────────────────────────────────
 export async function listBatches(): Promise<Batch[]> {
   try {
-    const response = await httpClient.get<Batch[]>(`${BASE}/batches`, withInstitutionAuth());
+    const response = await scopedHttp.get<Batch[]>(`${BASE}/batches`, withInstitutionAuth());
     return Array.isArray(response.data) ? response.data : [];
   } catch (err) {
     return fail(err);
@@ -489,7 +725,7 @@ export async function listBatches(): Promise<Batch[]> {
 
 export async function createBatch(body: CreateBatchRequest): Promise<Batch> {
   try {
-    const response = await httpClient.post<Batch>(`${BASE}/batches`, body, withInstitutionAuth());
+    const response = await scopedHttp.post<Batch>(`${BASE}/batches`, body, withInstitutionAuth());
     return response.data;
   } catch (err) {
     return fail(err);
@@ -499,7 +735,7 @@ export async function createBatch(body: CreateBatchRequest): Promise<Batch> {
 // ── sections ──────────────────────────────────────────────────
 export async function listSections(params: ListSectionsParams = {}): Promise<Section[]> {
   try {
-    const response = await httpClient.get<Section[]>(`${BASE}/sections`, {
+    const response = await scopedHttp.get<Section[]>(`${BASE}/sections`, {
       ...withInstitutionAuth(),
       params: params.department_id ? { department_id: params.department_id } : undefined,
     });
@@ -511,7 +747,7 @@ export async function listSections(params: ListSectionsParams = {}): Promise<Sec
 
 export async function createSection(body: CreateSectionRequest): Promise<Section> {
   try {
-    const response = await httpClient.post<Section>(
+    const response = await scopedHttp.post<Section>(
       `${BASE}/sections`,
       body,
       withInstitutionAuth(),
@@ -558,7 +794,7 @@ export async function lookupStaff(
   email: string, role: 'hod' | 'faculty',
 ): Promise<StaffLookupResult> {
   try {
-    const response = await httpClient.get<StaffLookupResult>(
+    const response = await scopedHttp.get<StaffLookupResult>(
       `${BASE}/staff-lookup`,
       { ...withInstitutionAuth(), params: { email, role } },
     );
@@ -571,7 +807,7 @@ export async function lookupStaff(
 /** POST /institution/members — onboard an HOD, faculty member or student. */
 export async function createMember(body: CreateMemberRequest): Promise<MemberRecord> {
   try {
-    const response = await httpClient.post<MemberRecord>(
+    const response = await scopedHttp.post<MemberRecord>(
       `${BASE}/members`,
       body,
       withInstitutionAuth(),
@@ -586,7 +822,7 @@ export async function listStudents(
   params: ListStudentsParams = {},
 ): Promise<Paged<Student>> {
   try {
-    const response = await httpClient.get<Paged<Student>>(`${BASE}/students`, {
+    const response = await scopedHttp.get<Paged<Student>>(`${BASE}/students`, {
       ...withInstitutionAuth(),
       params,
     });
@@ -615,7 +851,7 @@ export async function listStudents(
  *  with no error anywhere. */
 export async function getMyStudentProfile(): Promise<Student | null> {
   try {
-    const response = await httpClient.get<Student>(
+    const response = await scopedHttp.get<Student>(
       `${BASE}/students/me`, withInstitutionAuth());
     return response.data ?? null;
   } catch (err) {
@@ -638,7 +874,7 @@ export async function getMyStudentProfile(): Promise<Student | null> {
  *  403. This lets the UI show the read-only state up front. */
 export async function getInstitutionContext(): Promise<InstitutionContext> {
   try {
-    const response = await httpClient.get<InstitutionContext>(
+    const response = await scopedHttp.get<InstitutionContext>(
       `${BASE}/context`, withInstitutionAuth());
     return response.data;
   } catch (err) {
@@ -653,7 +889,7 @@ export async function issueInvite(
   studentId: string, expiresDays = 30, sendEmail = false,
 ): Promise<IssuedInvite> {
   try {
-    const response = await httpClient.post<IssuedInvite>(
+    const response = await scopedHttp.post<IssuedInvite>(
       `${BASE}/students/${encodeURIComponent(studentId)}/invite`,
       { expires_days: expiresDays, send_email: sendEmail },
       withInstitutionAuth(),
@@ -674,7 +910,7 @@ export async function emailCurrentInvite(
   studentId: string, code: string,
 ): Promise<{ emailed: boolean; email_error: string | null }> {
   try {
-    const response = await httpClient.post<{ emailed: boolean; email_error: string | null }>(
+    const response = await scopedHttp.post<{ emailed: boolean; email_error: string | null }>(
       `${BASE}/students/${encodeURIComponent(studentId)}/invite/email`,
       { code },
       withInstitutionAuth(),
@@ -688,7 +924,7 @@ export async function emailCurrentInvite(
 /** Cancel every live code for a student without issuing a new one. */
 export async function revokeInvites(studentId: string): Promise<number> {
   try {
-    const response = await httpClient.post<{ revoked: number }>(
+    const response = await scopedHttp.post<{ revoked: number }>(
       `${BASE}/students/${encodeURIComponent(studentId)}/invite/revoke`,
       {},
       withInstitutionAuth(),
@@ -723,7 +959,7 @@ export async function listMembers(
   role?: 'cpo' | 'hod' | 'faculty' | 'student',
 ): Promise<MemberRecord[]> {
   try {
-    const response = await httpClient.get<MemberRecord[]>(`${BASE}/members`, {
+    const response = await scopedHttp.get<MemberRecord[]>(`${BASE}/members`, {
       ...withInstitutionAuth(),
       params: role ? { role } : undefined,
     });
@@ -735,7 +971,7 @@ export async function listMembers(
 
 export async function getStudent(studentId: string): Promise<Student> {
   try {
-    const response = await httpClient.get<Student>(
+    const response = await scopedHttp.get<Student>(
       `${BASE}/students/${encodeURIComponent(studentId)}`,
       withInstitutionAuth(),
     );
@@ -755,7 +991,7 @@ export async function updateStudent(
   studentId: string, changes: UpdateStudentRequest,
 ): Promise<Student> {
   try {
-    const response = await httpClient.patch<Student>(
+    const response = await scopedHttp.patch<Student>(
       `${BASE}/students/${encodeURIComponent(studentId)}`,
       changes,
       withInstitutionAuth(),
@@ -775,7 +1011,7 @@ export async function setStudentStatus(
   studentId: string, status: StudentStatus,
 ): Promise<StudentStatusResult> {
   try {
-    const response = await httpClient.put<StudentStatusResult>(
+    const response = await scopedHttp.put<StudentStatusResult>(
       `${BASE}/students/${encodeURIComponent(studentId)}/status`,
       { status },
       withInstitutionAuth(),
@@ -788,7 +1024,7 @@ export async function setStudentStatus(
 
 export async function createStudent(body: CreateStudentRequest): Promise<Student> {
   try {
-    const response = await httpClient.post<Student>(
+    const response = await scopedHttp.post<Student>(
       `${BASE}/students`,
       body,
       withInstitutionAuth(),
@@ -826,7 +1062,7 @@ export async function bulkOnboardStudents(
   students: BulkStudentRow[],
 ): Promise<BulkImportResponse> {
   try {
-    const response = await httpClient.post<BulkImportResponse>(
+    const response = await scopedHttp.post<BulkImportResponse>(
       `${BASE}/students/bulk`,
       { students },
       withInstitutionAuth(),
@@ -841,7 +1077,7 @@ export async function assignStudentsToFaculty(
   body: CreateFacultyAssignmentRequest,
 ): Promise<FacultyAssignmentResult> {
   try {
-    const response = await httpClient.post<FacultyAssignmentResult>(
+    const response = await scopedHttp.post<FacultyAssignmentResult>(
       `${BASE}/faculty-assignments`,
       body,
       withInstitutionAuth(),
@@ -857,7 +1093,7 @@ export async function listFacultyAssignments(
   facultyMembershipId: string,
 ): Promise<FacultyRoster> {
   try {
-    const response = await httpClient.get<FacultyRoster>(
+    const response = await scopedHttp.get<FacultyRoster>(
       `${BASE}/faculty-assignments`,
       { ...withInstitutionAuth(), params: { faculty_membership_id: facultyMembershipId } },
     );
@@ -872,7 +1108,7 @@ export async function removeStudentsFromFaculty(
   body: CreateFacultyAssignmentRequest,
 ): Promise<RemoveAssignmentsResult> {
   try {
-    const response = await httpClient.post<RemoveAssignmentsResult>(
+    const response = await scopedHttp.post<RemoveAssignmentsResult>(
       `${BASE}/faculty-assignments/remove`,
       body,
       withInstitutionAuth(),
@@ -888,7 +1124,7 @@ export async function moveStudentsBetweenFaculty(
   body: MoveAssignmentsRequest,
 ): Promise<MoveAssignmentsResult> {
   try {
-    const response = await httpClient.post<MoveAssignmentsResult>(
+    const response = await scopedHttp.post<MoveAssignmentsResult>(
       `${BASE}/faculty-assignments/move`,
       body,
       withInstitutionAuth(),
@@ -908,7 +1144,7 @@ export async function moveStudentsBetweenFaculty(
  */
 export async function recordProgress(body: CreateProgressRequest): Promise<ProgressRecord> {
   try {
-    const response = await httpClient.post<ProgressRecord>(
+    const response = await scopedHttp.post<ProgressRecord>(
       `${BASE}/progress`,
       body,
       withInstitutionAuth(),
@@ -929,7 +1165,7 @@ export async function recordProgress(body: CreateProgressRequest): Promise<Progr
  *  reaches nobody else's, so there is no id for them to supply. */
 export async function getStudentReadiness(studentId: string): Promise<Readiness> {
   try {
-    const response = await httpClient.get<Readiness>(
+    const response = await scopedHttp.get<Readiness>(
       `${BASE}/students/${encodeURIComponent(studentId)}/readiness`,
       withInstitutionAuth());
     return response.data;
@@ -947,7 +1183,7 @@ export async function getStudentReadiness(studentId: string): Promise<Readiness>
  *  other student scored lower, exactly, about somebody the reader can name. */
 export async function getMyStanding(): Promise<Standing> {
   try {
-    const response = await httpClient.get<Standing>(
+    const response = await scopedHttp.get<Standing>(
       `${BASE}/students/me/standing`, withInstitutionAuth());
     return response.data;
   } catch (err) {
@@ -964,7 +1200,7 @@ export async function getMyStanding(): Promise<Standing> {
  *  between the two names either side. */
 export async function getLeaderboard(limit = 10): Promise<Leaderboard> {
   try {
-    const response = await httpClient.get<Leaderboard>(
+    const response = await scopedHttp.get<Leaderboard>(
       `${BASE}/leaderboard?limit=${encodeURIComponent(String(limit))}`,
       withInstitutionAuth());
     return response.data;
@@ -983,7 +1219,7 @@ export async function setMyLeaderboardConsent(
   optIn: boolean,
 ): Promise<LeaderboardConsent> {
   try {
-    const response = await httpClient.put<LeaderboardConsent>(
+    const response = await scopedHttp.put<LeaderboardConsent>(
       `${BASE}/students/me/leaderboard`, { opt_in: optIn },
       withInstitutionAuth());
     return response.data;
@@ -999,7 +1235,7 @@ export async function setMyLeaderboardConsent(
  *  belongs to a person. */
 export async function getCohortComparison(): Promise<CohortComparison> {
   try {
-    const response = await httpClient.get<CohortComparison>(
+    const response = await scopedHttp.get<CohortComparison>(
       `${BASE}/reports/comparison`, withInstitutionAuth());
     return response.data;
   } catch (err) {
@@ -1012,7 +1248,7 @@ export async function getCohortComparison(): Promise<CohortComparison> {
  *  college is read-only. */
 export async function getSeatOverview(): Promise<SeatOverview> {
   try {
-    const response = await httpClient.get<SeatOverview>(
+    const response = await scopedHttp.get<SeatOverview>(
       `${BASE}/seats`, withInstitutionAuth());
     return response.data;
   } catch (err) {
@@ -1024,7 +1260,7 @@ export async function getSeatOverview(): Promise<SeatOverview> {
  *  roster: faster than opening each student in turn, not wider. */
 export async function getRosterReport(): Promise<RosterReport> {
   try {
-    const response = await httpClient.get<RosterReport>(
+    const response = await scopedHttp.get<RosterReport>(
       `${BASE}/reports/roster`, withInstitutionAuth());
     return response.data;
   } catch (err) {
@@ -1037,7 +1273,7 @@ export async function getRosterReport(): Promise<RosterReport> {
  *  the whole staff list, never one per faculty member. */
 export async function getFacultyReport(): Promise<FacultyReport> {
   try {
-    const response = await httpClient.get<FacultyReport>(
+    const response = await scopedHttp.get<FacultyReport>(
       `${BASE}/reports/faculty`, withInstitutionAuth());
     return response.data;
   } catch (err) {
@@ -1059,7 +1295,7 @@ export async function getFacultyReport(): Promise<FacultyReport> {
  */
 export async function downloadRosterCsv(): Promise<{ blob: Blob; filename: string }> {
   try {
-    const response = await httpClient.get(`${BASE}/reports/roster.csv`, {
+    const response = await scopedHttp.get(`${BASE}/reports/roster.csv`, {
       ...withInstitutionAuth(),
       responseType: 'blob',
     });
@@ -1085,7 +1321,7 @@ export async function downloadRosterCsv(): Promise<{ blob: Blob; filename: strin
  *  them. */
 export async function getMyPeople(): Promise<MyPeople> {
   try {
-    const response = await httpClient.get<MyPeople>(
+    const response = await scopedHttp.get<MyPeople>(
       `${BASE}/students/me/people`, withInstitutionAuth());
     return response.data;
   } catch (err) {
@@ -1099,7 +1335,7 @@ export async function getMyPeople(): Promise<MyPeople> {
  *  section of forty does not lose the other thirty-nine. */
 export async function setTasks(body: SetTasksRequest): Promise<SetTasksResult> {
   try {
-    const response = await httpClient.post<SetTasksResult>(
+    const response = await scopedHttp.post<SetTasksResult>(
       `${BASE}/tasks`, body, withInstitutionAuth());
     return response.data;
   } catch (err) {
@@ -1110,7 +1346,7 @@ export async function setTasks(body: SetTasksRequest): Promise<SetTasksResult> {
 /** The caller's own tasks. Outstanding first, soonest deadline first. */
 export async function listMyTasks(): Promise<StudentTask[]> {
   try {
-    const response = await httpClient.get<StudentTaskList>(
+    const response = await scopedHttp.get<StudentTaskList>(
       `${BASE}/students/me/tasks`, withInstitutionAuth());
     return response.data?.items ?? [];
   } catch (err) {
@@ -1121,7 +1357,7 @@ export async function listMyTasks(): Promise<StudentTask[]> {
 /** One student's tasks, for staff who can already read that student. */
 export async function listStudentTasks(studentId: string): Promise<StudentTask[]> {
   try {
-    const response = await httpClient.get<StudentTaskList>(
+    const response = await scopedHttp.get<StudentTaskList>(
       `${BASE}/students/${encodeURIComponent(studentId)}/tasks`,
       withInstitutionAuth());
     return response.data?.items ?? [];
@@ -1137,7 +1373,7 @@ export async function listStudentTasks(studentId: string): Promise<StudentTask[]
  *  first completion time alone. */
 export async function completeTask(taskId: string): Promise<{ changed: boolean }> {
   try {
-    const response = await httpClient.post<{ changed: boolean }>(
+    const response = await scopedHttp.post<{ changed: boolean }>(
       `${BASE}/tasks/${encodeURIComponent(taskId)}/done`, undefined,
       withInstitutionAuth());
     return response.data;
@@ -1148,7 +1384,7 @@ export async function completeTask(taskId: string): Promise<{ changed: boolean }
 
 export async function listStudentProgress(studentId: string): Promise<ProgressRecord[]> {
   try {
-    const response = await httpClient.get<ProgressRecord[]>(
+    const response = await scopedHttp.get<ProgressRecord[]>(
       `${BASE}/students/${encodeURIComponent(studentId)}/progress`,
       withInstitutionAuth(),
     );
@@ -1170,7 +1406,7 @@ export async function listStudentProgress(studentId: string): Promise<ProgressRe
  */
 export async function getRenewal(): Promise<RenewalOverview> {
   try {
-    const response = await httpClient.get<RenewalOverview>(
+    const response = await scopedHttp.get<RenewalOverview>(
       `${BASE}/renewal`,
       withInstitutionAuth(),
     );
@@ -1190,7 +1426,7 @@ export async function getRenewal(): Promise<RenewalOverview> {
  */
 export async function submitRenewal(body: SubmitRenewalRequest): Promise<SubmitRenewalResult> {
   try {
-    const response = await httpClient.put<SubmitRenewalResult>(
+    const response = await scopedHttp.put<SubmitRenewalResult>(
       `${BASE}/renewal`,
       {
         leavers: body.leavers.map((l) => ({ student_id: l.student_id, status: l.status })),

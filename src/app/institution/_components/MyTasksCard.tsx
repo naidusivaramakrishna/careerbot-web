@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { CheckCircle2, Circle, Loader2 } from 'lucide-react';
 
 import { completeTask } from '@/api/institutionApi';
+import { isCancelledRequest } from '@/lib/institutionMessages';
 import type { StudentTask } from '@/types/institution';
 import { Caption, SectionTitle } from './Typography';
 import { CARD, INK } from './tokens';
@@ -67,7 +68,10 @@ export function MyTasksCard({
     try {
       await completeTask(task.id);
       onChanged?.();
-    } catch {
+    } catch (err) {
+      // Sent for a college session the user has since left: not a failure of
+      // this screen, and it may have been saved there. Say nothing.
+      if (isCancelledRequest(err)) return;
       // Put it back. A student who thinks they recorded something they did
       // not is worse off than one who saw it fail.
       setDone((current) => {
