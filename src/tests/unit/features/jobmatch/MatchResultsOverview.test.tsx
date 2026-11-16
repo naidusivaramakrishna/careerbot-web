@@ -1,6 +1,6 @@
 import React from "react";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { OVERVIEW_BREAKDOWN_LABELS } from "@/app/(jobs)/jobmatch/_components/analysis/MatchResultsOverview";
 import { resultsSummary } from "@/app/(jobs)/jobmatch/_components/analysis/resultsSummary";
 import MatchResultsOverview from "@/app/(jobs)/jobmatch/_components/analysis/MatchResultsOverview";
@@ -108,5 +108,77 @@ describe("OVERVIEW_BREAKDOWN_LABELS stays in sync with resultsSummary", () => {
     const summary = resultsSummary({ data: { ats_score: 70 } });
     expect(summary.breakdown.filter(r => OVERVIEW_BREAKDOWN_LABELS.includes(r.label)))
       .toHaveLength(OVERVIEW_BREAKDOWN_LABELS.length);
+  });
+});
+
+describe("View opens the uploaded document (ADO 3153, 3155)", () => {
+  const open = vi.fn();
+  const revoke = vi.fn();
+  beforeEach(() => {
+    open.mockReset().mockReturnValue({} as Window);
+    revoke.mockReset();
+    vi.stubGlobal("open", open);
+    URL.createObjectURL = vi.fn(() => "blob:uploaded") as typeof URL.createObjectURL;
+    URL.revokeObjectURL = revoke as typeof URL.revokeObjectURL;
+  });
+  afterEach(() => { vi.unstubAllGlobals(); });
+
+  const renderWith = (files: {resumeFile?: File; jdFile?: File}) => {
+    const onDetails = vi.fn();
+    render(<MatchResultsOverview matchResults={{data: {ats_score: 67}}} resumeName={files.resumeFile?.name ?? "Resume.pdf"}
+      jobDescriptionName={files.jdFile?.name ?? "Job description"} onDetails={onDetails} onBack={vi.fn()} {...files}/>);
+    return onDetails;
+  };
+
+  it("Resume View opens the uploaded PDF in a new tab, not the detailed analysis", () => {
+    const onDetails = renderWith({resumeFile: new File(["%PDF-1.4"], "Resume.pdf", {type: "application/pdf"})});
+    fireEvent.click(screen.getByRole("button", {name: "View Your Resume"}));
+    expect(open).toHaveBeenCalledWith("blob:uploaded", "_blank");
+    expect(onDetails).not.toHaveBeenCalled();
+  });
+
+  it("Job Description View opens the uploaded file", () => {
+    const onDetails = renderWith({jdFile: new File(["We are hiring"], "Role.txt", {type: ""})});
+    fireEvent.click(screen.getByRole("button", {name: "View Job Description"}));
+    expect(open).toHaveBeenCalledWith("blob:uploaded", "_blank");
+    expect(onDetails).not.toHaveBeenCalled();
+  });
+
+  it("a file named without an extension still opens when its type is PDF", () => {
+    const onDetails = renderWith({resumeFile: new File(["%PDF"], "Resume", {type: "application/pdf"})});
+    fireEvent.click(screen.getByRole("button", {name: "View Your Resume"}));
+    expect(open).toHaveBeenCalledWith("blob:uploaded", "_blank");
+    expect(onDetails).not.toHaveBeenCalled();
+  });
+
+  it("a DOCX the browser can't show falls back to the document's detailed-analysis tab", () => {
+    const onDetails = renderWith({resumeFile: new File(["x"], "Resume.docx")});
+    fireEvent.click(screen.getByRole("button", {name: "View Your Resume in detailed analysis"}));
+    expect(open).not.toHaveBeenCalled();
+    expect(onDetails).toHaveBeenCalledWith("resume");
+  });
+
+  it("a blocked tab falls back to the detailed analysis and frees the file URL", () => {
+    open.mockReturnValue(null);
+    const onDetails = renderWith({jdFile: new File(["%PDF"], "Role.pdf", {type: "application/pdf"})});
+    fireEvent.click(screen.getByRole("button", {name: "View Job Description"}));
+    expect(onDetails).toHaveBeenCalledWith("jd");
+    expect(revoke).toHaveBeenCalledWith("blob:uploaded");
+  });
+});
+
+describe("results after fixes in the detailed analysis (ADO 3021)", () => {
+  const scored = {data: {ats_score: 35, match_result: {Technical_Skills_Check: {
+    matched_critical_skills: ["Python"], missing_critical_skills: ["Docker", "Kubernetes"],
+  }}}};
+
+  it("shows the live score, its band and the added skill as matched", () => {
+    render(<MatchResultsOverview matchResults={scored} progress={{score: 92.5, addedSkills: ["docker"]}}
+      resumeName="Resume.pdf" jobDescriptionName="Role.txt" onDetails={vi.fn()} onBack={vi.fn()}/>);
+    expect(screen.getByText("92.5%")).toBeTruthy();
+    expect(screen.getByText("Strong match")).toBeTruthy();
+    const count = (label: string) => screen.getByText(label).closest("button")?.querySelector("strong")?.textContent;
+    expect(count("Matched Keywords")).toBe("2");
+    expect(count("Missing Keywords")).toBe("1");
   });
 });

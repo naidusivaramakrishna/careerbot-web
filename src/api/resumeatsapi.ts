@@ -6,6 +6,7 @@ import { getResume } from "./parserApi";
 import { apiErrorCode, TARGET_ROLE_REQUIRED } from "@/utils/apiErrorCode";
 import { cleanTargetRole, resolveTargetRole } from "@/utils/targetRole";
 import { PROJECTION_KEYS } from "@/utils/aiScanResponse";
+import { isNetworkFetchFailure, NETWORK_FAILURE_MESSAGE } from "@/utils/networkError";
 
 /**
  * No role anywhere on the resume: the caller asks the user for one (the API requires it, as careerbot-ai does).
@@ -302,7 +303,12 @@ export const processResumeComplete = async (file: File, options: ScanOptions = {
         parsed = await parseResume(file);
       } catch (parseErr) {
         const parseMessage = (parseErr as { message?: string })?.message ?? String(parseErr);
-        throw new Error(isServerFailure(parseErr) ? PARSE_SERVER_ERROR_MESSAGE : parseMessage);
+        // No HTTP answer at all (the browser's bare "Failed to fetch"): say what to try, not the browser's text.
+        throw new Error(
+          isServerFailure(parseErr) ? PARSE_SERVER_ERROR_MESSAGE
+            : isNetworkFetchFailure(parseErr) ? NETWORK_FAILURE_MESSAGE
+              : parseMessage,
+        );
       }
       const parserError = parserFailureMessage(parsed);
       if (parserError) throw new Error(parserError);
@@ -449,6 +455,8 @@ export const processResumeComplete = async (file: File, options: ScanOptions = {
         lowerMsg.includes("payment required") ||
         lowerMsg.includes("402")) {
       message = "You don't have enough credits to analyze this resume. Please upgrade your plan or purchase credits.";
+    } else if (isNetworkFetchFailure(err)) {
+      message = NETWORK_FAILURE_MESSAGE;
     }
 
     return {

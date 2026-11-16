@@ -30,7 +30,7 @@ import {
   addBullet, addCertification, removeBullet, removeCertification, shiftHighlightsAfterRemoval,
 } from "../_lib/utils/fixMirror";
 
-const ANALYSIS_DRAFT_KEY = "jm_analysisDraft";
+import { ANALYSIS_DRAFT_EVENT, ANALYSIS_DRAFT_KEY, analysisDraftPatchSource, analysisMatchId, notifyAnalysisDraftPatched, patchAnalysisDraftAddedSkill, patchAnalysisDraftScore } from "./analysisDraft";
 
 // Match-score band shown in the RIGHT column's header card (donut + label +
 // blurb): the shared Job Match bands (lib/job-match/bands.ts via
@@ -101,6 +101,7 @@ function patchAnalysisDraftApplied(
   matchId: string | undefined,
   suggestionId: string,
   applied: boolean,
+  source?: string,
 ): void {
   try {
     if (!matchId) return;
@@ -120,6 +121,7 @@ function patchAnalysisDraftApplied(
     draft.appliedSuggestionIds = Array.from(ids);
     draft.bulkAppliedSuggestionIds = Array.from(bulk);
     sessionStorage.setItem(ANALYSIS_DRAFT_KEY, JSON.stringify(draft));
+    notifyAnalysisDraftPatched(source);
   } catch {}
 }
 
@@ -448,12 +450,11 @@ export default function AnalysisContent({
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [liveMatchResults] = React.useState<any>(matchResults);
 
-  const matchId: string | undefined =
-    liveMatchResults?.data?.id ??
-    liveMatchResults?.data?._id ??
-    liveMatchResults?.data?.match_id ??
-    liveMatchResults?.match_id;
+  // Shared with the results overview, which reads this draft back by the same id.
+  const matchId: string | undefined = analysisMatchId(liveMatchResults);
   const restoredDraft = React.useMemo(() => readAnalysisDraft(matchId), [matchId]);
+  // Tags this instance's direct draft patches (see the draft-patch listener below).
+  const instanceId = React.useId();
 
   const [isEditMode, setIsEditMode] = React.useState(false);
   const [openSection, setOpenSection] = React.useState<string | null>(null);
@@ -577,13 +578,13 @@ export default function AnalysisContent({
     // Write through to the stored draft as well as React state: this callback
     // still runs if the request completes after the user navigated away, when
     // setState no longer does anything.
-    patchAnalysisDraftApplied(matchId, suggestionId, applied);
+    patchAnalysisDraftApplied(matchId, suggestionId, applied, instanceId);
     if (!applied) setBulkAppliedSuggestionIds((prev) => prev.filter((id) => id !== suggestionId));
     setAppliedSuggestionIds((prev) => {
       if (!applied) return prev.filter((id) => id !== suggestionId);
       return prev.includes(suggestionId) ? prev : [...prev, suggestionId];
     });
-  }, [matchId]);
+  }, [matchId, instanceId]);
 
   // Track which other fields (job title, summary, individual experience/
   // internship/project bullets) were just changed by an applied fix — same
@@ -686,6 +687,39 @@ export default function AnalysisContent({
   // Live ATS score — updates when skills are added/removed
   const initialScore = Math.min(100, Math.max(0, Number.parseFloat(String(liveMatchResults?.data?.ats_score || "0"))));
   const [liveScore, setLiveScore] = React.useState<number>(() => restoredDraft?.liveScore ?? initialScore);
+  // Every score a fix response reports goes through here: also written to the
+  // draft directly, so a response that lands after the student went back to
+  // the results still reaches the overview, which reads it from there (ADO 3021).
+  const setResponseScore = React.useCallback((score: number) => {
+    setLiveScore(score);
+    patchAnalysisDraftScore(matchId, score, instanceId);
+  }, [matchId, instanceId]);
+
+  // A fix started by an earlier, since-closed detailed analysis of this match
+  // can settle while this one is open; it patches the draft directly. Take its
+  // result into this instance's state, or the effect below would write the
+  // stale values back the next time anything changes. This instance's own
+  // patches are skipped: its state already has them.
+  React.useEffect(() => {
+    const takeInDraft = () => {
+      const draft = readAnalysisDraft(matchId);
+      if (!draft) return;
+      if (typeof draft.liveScore === "number" && Number.isFinite(draft.liveScore)) setLiveScore(draft.liveScore);
+      if (Array.isArray(draft.addedSkillFields)) setAddedSkillFields(draft.addedSkillFields);
+      if (Array.isArray(draft.appliedSuggestionIds)) setAppliedSuggestionIds(draft.appliedSuggestionIds);
+      if (Array.isArray(draft.bulkAppliedSuggestionIds)) setBulkAppliedSuggestionIds(draft.bulkAppliedSuggestionIds);
+      const skills = (draft.resumeSections as Record<string, unknown> | undefined)?.skills;
+      if (Array.isArray(skills)) setResumeSections((prev: Record<string, unknown>) => ({ ...prev, skills }));
+    };
+    const onDraftPatched = (event: Event) => {
+      if (analysisDraftPatchSource(event) !== instanceId) takeInDraft();
+    };
+    window.addEventListener(ANALYSIS_DRAFT_EVENT, onDraftPatched);
+    // A patch that landed between this instance's first render and this
+    // subscription raised its event before anyone here listened: re-read once.
+    takeInDraft();
+    return () => window.removeEventListener(ANALYSIS_DRAFT_EVENT, onDraftPatched);
+  }, [matchId, instanceId]);
 
   React.useEffect(() => {
     try {
@@ -756,13 +790,17 @@ export default function AnalysisContent({
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const res = await runSerially(() => matcherEnhanceApply(matchId, resolvedSuggestionId)) as any;
       const newScore = res?.score_diff?.after ?? res?.data?.score_diff?.after ?? res?.match_result?.ats_score;
-      if (typeof newScore === "number") setLiveScore(Math.min(100, Math.max(0, newScore)));
+      if (typeof newScore === "number") setResponseScore(Math.min(100, Math.max(0, newScore)));
       else if (typeof newScore === "string") {
         const n = Number.parseFloat(newScore);
-        if (!Number.isNaN(n)) setLiveScore(Math.min(100, Math.max(0, n)));
+        if (!Number.isNaN(n)) setResponseScore(Math.min(100, Math.max(0, n)));
       }
+      // Also straight to the draft: this may settle after the student left
+      // the detailed analysis, where the setState calls are discarded.
+      patchAnalysisDraftAddedSkill(matchId, s, true, true, instanceId);
       return true;
     } catch {
+      patchAnalysisDraftAddedSkill(matchId, s, false, true, instanceId);
       setAddedSkillFields((prev) => prev.filter((item) => item !== s));
       setResumeSections((prev: Record<string, unknown>) => {
         const existing: string[] = Array.isArray(prev.skills) ? prev.skills as string[] : [];
@@ -770,7 +808,7 @@ export default function AnalysisContent({
       });
       return false;
     }
-  }, [matchId, findSkillSuggestionId, runSerially]);
+  }, [matchId, findSkillSuggestionId, runSerially, setResponseScore, instanceId]);
 
   // ScoreBreakdown's own "+pts / Add" chip controls (Hard/Soft Skills in the
   // Suggestion card) call this instead of directAddSkill directly.
@@ -801,7 +839,7 @@ export default function AnalysisContent({
     const { res, manualValue, blankText } = attempt;
 
     const newScore = res?.score_diff?.after ?? res?.data?.score_diff?.after ?? res?.match_result?.ats_score;
-    applyClampedScore(newScore, setLiveScore);
+    applyClampedScore(newScore, setResponseScore);
 
     if (res?.applied === false) {
       toast.info(res?.message || "Nothing to update for this suggestion yet.");
@@ -939,7 +977,7 @@ export default function AnalysisContent({
     }
 
     return mirrored;
-  }, [matchId, matchResult, jobTitle, starCheck, markHighlighted, runSerially, askForNumber]);
+  }, [matchId, matchResult, jobTitle, starCheck, markHighlighted, runSerially, askForNumber, setResponseScore]);
 
   // Undo a non-skill fix (job title / summary / bullet rewrite) — the inverse
   // of applyTextFix above. The backend endpoint (POST /enhance/remove) fully
@@ -963,7 +1001,7 @@ export default function AnalysisContent({
     }
 
     const newScore = res?.score_diff?.after ?? res?.data?.score_diff?.after;
-    applyClampedScore(newScore, setLiveScore);
+    applyClampedScore(newScore, setResponseScore);
 
     const penalties = matchResult?.Match_Penalties?.penalties ?? [];
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -1043,7 +1081,7 @@ export default function AnalysisContent({
     }
 
     return mirrored;
-  }, [matchId, matchResult, jobTitle, starCheck, parsedResumeData, unmarkHighlighted, runSerially]);
+  }, [matchId, matchResult, jobTitle, starCheck, parsedResumeData, unmarkHighlighted, runSerially, setResponseScore]);
 
   // Remove a skill: enhance/remove updates the match score AND removes the
   // skill from the resume document server-side (see job_matcher.py
@@ -1074,13 +1112,16 @@ export default function AnalysisContent({
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const res = await runSerially(() => matcherEnhanceRemove(matchId, resolvedSuggestionId)) as any;
       const newScore = res?.score_diff?.after ?? res?.data?.score_diff?.after ?? res?.match_result?.ats_score;
-      if (typeof newScore === "number") setLiveScore(Math.min(100, Math.max(0, newScore)));
+      if (typeof newScore === "number") setResponseScore(Math.min(100, Math.max(0, newScore)));
       else if (typeof newScore === "string") {
         const n = Number.parseFloat(newScore);
-        if (!Number.isNaN(n)) setLiveScore(Math.min(100, Math.max(0, n)));
+        if (!Number.isNaN(n)) setResponseScore(Math.min(100, Math.max(0, n)));
       }
+      patchAnalysisDraftAddedSkill(matchId, s, false, true, instanceId);
       return true;
     } catch {
+      // Undo the optimistic removal in the draft too (see directAddSkill).
+      patchAnalysisDraftAddedSkill(matchId, s, true, wasHighlighted, instanceId);
       if (wasHighlighted) setAddedSkillFields((prev) => prev.includes(s) ? prev : [...prev, s]);
       setResumeSections((prev: Record<string, unknown>) => {
         const existing: string[] = Array.isArray(prev.skills) ? prev.skills as string[] : [];
@@ -1088,7 +1129,7 @@ export default function AnalysisContent({
       });
       return false;
     }
-  }, [matchId, findSkillSuggestionId, addedSkillFields, runSerially]);
+  }, [matchId, findSkillSuggestionId, addedSkillFields, runSerially, setResponseScore, instanceId]);
 
   const score = liveScore;
   const fixCounts = getFixImpactCounts(matchResult);
@@ -1810,10 +1851,10 @@ export default function AnalysisContent({
                   }
                   toast.success("Personal Info saved — ready to download");
                   const newScore = last?.score_diff?.after ?? last?.data?.score_diff?.after ?? last?.match_result?.ats_score;
-                  if (typeof newScore === "number") setLiveScore(Math.min(100, Math.max(0, newScore)));
+                  if (typeof newScore === "number") setResponseScore(Math.min(100, Math.max(0, newScore)));
                   else if (typeof newScore === "string") {
                     const n = Number.parseFloat(newScore);
-                    if (!Number.isNaN(n)) setLiveScore(Math.min(100, Math.max(0, n)));
+                    if (!Number.isNaN(n)) setResponseScore(Math.min(100, Math.max(0, n)));
                   }
                 } catch (err: any) { // eslint-disable-line @typescript-eslint/no-explicit-any
                   console.error("[JobMatch] contact save failed", err);
