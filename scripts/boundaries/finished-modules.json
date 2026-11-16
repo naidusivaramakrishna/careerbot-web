@@ -3,6 +3,7 @@
   "finished": [
     "src/modules/foundation/utils",
     "src/modules/foundation/config",
-    "src/modules/foundation/api-refusal"
+    "src/modules/foundation/api-refusal",
+    "src/modules/foundation/tracing"
   ]
 }
