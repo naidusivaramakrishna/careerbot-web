@@ -1,4 +1,5 @@
 import { getBand, bandStyles, bandColors, type MatchBand } from "@/lib/job-match/bands";
+import type { AnalysisProgress } from "./analysisDraft";
 
 type RecordValue = Record<string, unknown>;
 const record = (value: unknown): RecordValue => value && typeof value === "object" ? value as RecordValue : {};
@@ -36,7 +37,12 @@ export const scoreBandTone = (score: number | null): ScoreBandTone => getScoreBa
 export const resultColor = (score: number | null) => getScoreBand(score).text;
 export const resultBg = (score: number | null) => getScoreBand(score).bg;
 
-export function resultsSummary(results: unknown) {
+/**
+ * `progress` is what the detailed analysis changed since this match was scored
+ * (applied fixes, added skills). Without it the overview kept showing the
+ * original score after the student raised it there (ADO 3021).
+ */
+export function resultsSummary(results: unknown, progress?: AnalysisProgress | null) {
   const data = record(record(results).data);
   const match = record(data.match_result);
   const tech = record(match.Technical_Skills_Check ?? match.Technical_Skills);
@@ -44,10 +50,17 @@ export function resultsSummary(results: unknown) {
   const careerProg = record(match.Career_Progression_Check);
   const leadership = record(match.Leadership_Check);
   const names = (values: unknown[]) => Array.from(new Set(values.map(value => typeof value === "string" ? value : String(record(value).skill ?? "")).filter(Boolean)));
-  const matched = names([ ...list(tech.matched_critical_skills), ...list(tech.matched_important_skills), ...list(tech.matched_nice_to_have), ...list(soft.matched_skills)]);
-  const missing = names([ ...list(tech.missing_critical_skills), ...list(tech.missing_important_skills), ...list(tech.missing_nice_to_have), ...list(soft.missing_skills)]);
+  const added = new Set((progress?.addedSkills ?? []).map(skill => skill.trim().toLowerCase()));
+  const wasAdded = (skill: string) => added.has(skill.trim().toLowerCase());
+  const missingAsScored = names([ ...list(tech.missing_critical_skills), ...list(tech.missing_important_skills), ...list(tech.missing_nice_to_have), ...list(soft.missing_skills)]);
+  // A missing skill the student has since added counts as matched.
+  const matched = names([ ...list(tech.matched_critical_skills), ...list(tech.matched_important_skills), ...list(tech.matched_nice_to_have), ...list(soft.matched_skills), ...missingAsScored.filter(wasAdded)]);
+  const missing = missingAsScored.filter(skill => !wasAdded(skill));
   const areas = Array.from(new Set(list(record(match.Match_Penalties).penalties).map(value => String(record(value).category ?? "")).filter(value => value && !["technical_skills", "soft_skills"].includes(value))));
-  const score = resultScore(data.ats_score);
+  const scoredAt = resultScore(data.ats_score);
+  // The live score replaces a real one only: a match whose score was never
+  // returned stays "Score unavailable" (the detailed page starts that at 0).
+  const score = scoredAt == null ? null : resultScore(progress?.score) ?? scoredAt;
   const sectionScore = (section: RecordValue) => section.execution_failed ? null : resultScore(section.match_score);
   // Mirrors every section ScoreBreakdown.tsx renders on the detailed analysis
   // page, so the Overview's quick table and the detailed page never disagree

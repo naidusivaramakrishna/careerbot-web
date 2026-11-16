@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useRef, Fragment } from "react";
+import { useState, useRef, useEffect } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Sparkles, Check, ArrowRight, Clock, X, UploadCloud, FileCheck2, BookOpenCheck, ShieldCheck, BarChart3, Target, FileWarning, Scissors, TrendingUp, Users, Star } from "lucide-react";
+import { Sparkles, Check, UploadCloud, FileCheck2, ShieldCheck, BarChart3, RefreshCw } from "lucide-react";
 import { FaFilePdf, FaFileWord } from "react-icons/fa";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { processResumeComplete, type ScanOptions, type ScanStage } from "@/api/resumeatsapi";
@@ -17,47 +18,12 @@ import { buildAtsReportRoute, normalizeResumeScanError } from "@/app/(resume)/at
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
-const STEPS = [
-  { n: "01", label: "Upload"  },
-  { n: "02", label: "AI Analysis" },
-  { n: "03", label: "Report"  },
-] as const;
-
-const DROPZONE_INDICATORS = [
-  {
-    label: "ATS Compatible",
-    icon: (
-      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
-        <path d="M12 2l8 4v6c0 5-3.5 9-8 10-4.5-1-8-5-8-10V6l8-4z"/>
-      </svg>
-    ),
-  },
-  {
-    label: "Keywords parsed",
-    icon: (
-      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
-        <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>
-      </svg>
-    ),
-  },
-  {
-    label: "Format checked",
-    icon: (
-      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
-        <path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/>
-      </svg>
-    ),
-  },
-] as const;
-
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 
 interface FilePreviewProps {
   file: File;
-  onRemove: () => void;
-  agreed: boolean;
-  onAgree: (v: boolean) => void;
+  onReplace: () => void;
 }
 
 interface UploadZoneProps {
@@ -147,14 +113,7 @@ function LegacyUploadZone({ isDragging, onDragOver, onDragLeave, onDrop, onAnaly
           <span>· Max 5MB</span>
         </div>
 
-        <div className="hidden">
-          {DROPZONE_INDICATORS.map(({ label, icon }) => (
-            <div key={label} className="flex items-center gap-1.5 text-[11.5px] text-slate-500 font-medium">
-              <span className="text-slate-400">{icon}</span>
-              {label}
-            </div>
-          ))}
-        </div>
+        
 
         <button
           type="button"
@@ -185,49 +144,47 @@ function UploadZone({ isDragging, onDragOver, onDragLeave, onDrop }: UploadZoneP
       <label
         htmlFor="ats-file-upload"
         className={[
-          "group flex min-h-[360px] cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed px-6 text-center transition-all duration-200",
+          "group flex min-h-[188px] cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed px-5 text-center transition-all duration-200",
           isDragging
             ? "border-[#2557a7] bg-blue-50"
-            : "border-blue-200 bg-white hover:border-[#2557a7] hover:bg-blue-50/30",
+            : "border-blue-300 bg-[#fbfdff] hover:border-[#2557a7] hover:bg-blue-50/30",
         ].join(" ")}
       >
         <motion.div
           animate={isDragging ? { scale: 1.08, y: -4 } : { scale: 1, y: 0 }}
           transition={{ duration: 0.2, ease: EASE }}
-          className="grid h-24 w-24 place-items-center rounded-full border border-blue-100 bg-blue-50 text-[#2557a7] shadow-[0_12px_30px_rgba(37,87,167,0.12)]"
+          className="text-[#2557a7]"
         >
-          <UploadCloud className="h-11 w-11" strokeWidth={1.8} />
+          <UploadCloud className="h-9 w-9" strokeWidth={1.9} />
         </motion.div>
 
-        <div className="mt-7 space-y-2">
-          <p className="text-xl font-bold tracking-[-0.02em] text-slate-950 sm:text-2xl">
-            {isDragging ? "Release to upload" : "Drop your resume here"}
+        <div className="mt-2 space-y-1">
+          <p className="text-[16px] font-bold tracking-[-0.02em] text-slate-950">
+            {isDragging ? "Release to upload" : "Drag and drop your resume here"}
           </p>
-          <p className="text-sm text-slate-500">
-            or <span className="font-semibold text-[#2557a7] underline decoration-blue-200 underline-offset-4">browse files</span>
-          </p>
+          <p className="text-[13px] text-slate-500">or</p>
         </div>
 
-        <div className="mt-7 inline-flex items-center rounded-xl bg-[#2557a7] px-7 py-3.5 text-sm font-bold text-white shadow-[0_10px_22px_rgba(37,87,167,0.22)] transition-transform group-hover:-translate-y-0.5">
-          <UploadCloud className="mr-2.5 h-5 w-5" />
-          Browse resume
+        <div className="mt-2 inline-flex items-center rounded-md bg-[#2557a7] px-3 py-1.5 text-[12px] font-bold text-white shadow-sm transition-transform group-hover:-translate-y-0.5">
+          <UploadCloud className="mr-2 h-4 w-4" />
+          Browse Files
         </div>
-        <p className="mt-5 text-sm font-medium text-slate-500">PDF, DOCX or DOC</p>
+        <p className="mt-3 text-[12px] text-slate-600">Supported formats: <strong>PDF, DOCX, DOC</strong><span className="mx-2 text-slate-300">|</span>Maximum file size: <strong>5 MB</strong></p>
       </label>
     </div>
   );
 }
 
-function FilePreview({ file, onRemove, agreed, onAgree }: FilePreviewProps) {
+function FilePreview({ file, onReplace }: FilePreviewProps) {
   const ext      = file.name.split(".").pop()?.toUpperCase() ?? "";
   const sizeKB   = formatFileSize(file.size);
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex items-center gap-4 px-4 py-4 rounded-xl bg-blue-50/60 border border-blue-100"
+    <div className="flex flex-col">
+      <div className="flex items-center gap-3 rounded-xl border border-blue-100 bg-[#f4f8ff] px-4 py-1.5"
         style={{ boxShadow: "inset 0 1px 0 rgba(255,255,255,0.6)" }}
       >
-        <div className="relative shrink-0 w-10 h-12 rounded-lg bg-white border border-slate-200 flex flex-col justify-center gap-1 px-1.5"
+        <div className="relative shrink-0 w-9 h-10 rounded-lg bg-white border border-slate-200 flex flex-col justify-center gap-1 px-1.5"
           style={{ boxShadow: "0 2px 8px rgba(0,0,0,0.07)" }}
         >
           <div className="h-0.5 rounded-full bg-slate-200" />
@@ -240,42 +197,29 @@ function FilePreview({ file, onRemove, agreed, onAgree }: FilePreviewProps) {
         <div className="flex-1 min-w-0">
           <p className="text-[14px] font-semibold text-slate-900 truncate">{file.name}</p>
           <p className="text-[12px] text-slate-400 mt-0.5">{sizeKB} · {ext}</p>
-          <p className="text-[12px] text-emerald-600 mt-1.5 flex items-center gap-1.5 font-semibold">
-            <Check className="w-3 h-3" strokeWidth={3} /> Ready to scan
-          </p>
         </div>
         <button
-          onClick={onRemove}
-          className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-white/80 rounded-lg transition-all shrink-0"
-          aria-label="Remove file"
+          type="button"
+          onClick={onReplace}
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1.5 text-[13px] font-bold text-[#2557a7] hover:bg-white"
+          aria-label="Replace file"
         >
-          <X className="w-4 h-4" />
+          <RefreshCw className="h-4 w-4" /> Replace
         </button>
       </div>
 
-      <label className="flex items-start gap-2.5 cursor-pointer px-0.5">
-        <input
-          type="checkbox"
-          checked={agreed}
-          onChange={(e) => onAgree(e.target.checked)}
-          className="w-3.5 h-3.5 mt-0.5 accent-blue-600 shrink-0 cursor-pointer"
-        />
-        <span className="text-[12px] text-slate-500 leading-relaxed">
-          I agree to CareerBot&apos;s{" "}
-          <span className="text-blue-600 underline cursor-pointer font-medium">Terms of Service</span> and confirm this
-          resume is processed for analysis only and{" "}
-          <strong className="text-slate-800 font-semibold">never stored</strong>.
-        </span>
-      </label>
     </div>
   );
 }
 
-/** The scan's real stages: each flips when its API call starts or finishes. Nothing here is estimated. */
+/**
+ * The three scan steps reported by the scan (`onStage`): each one changes when its API call starts or finishes.
+ * The "Checking formatting" row is not a separate API step; it finishes together with the reading step.
+ */
 const SCAN_STAGES: ReadonlyArray<{ id: ScanStage; label: string; Icon: typeof UploadCloud }> = [
-  { id: "parsing",   label: "Uploading and reading your resume", Icon: UploadCloud },
-  { id: "scoring",   label: "Scoring your resume",               Icon: BarChart3 },
-  { id: "finishing", label: "Preparing your report",             Icon: FileCheck2 },
+  { id: "parsing",   label: "Reading resume content",         Icon: UploadCloud },
+  { id: "scoring",   label: "Evaluating ATS compatibility",   Icon: BarChart3 },
+  { id: "finishing", label: "Generating your ATS report",     Icon: FileCheck2 },
 ];
 
 function LoadingOverlay({ stage, elapsedSeconds }: LoadingOverlayProps) {
@@ -288,6 +232,14 @@ function LoadingOverlay({ stage, elapsedSeconds }: LoadingOverlayProps) {
   const radius = 58;
   const circumference = 2 * Math.PI * radius;
   const completedFraction = Math.max(0, Math.min(1, activeIndex / SCAN_STAGES.length));
+  const scanRows = [
+    { id: "parsing", label: "Reading resume content", state: activeIndex > 0 ? "done" : "active" },
+    { id: "formatting", label: "Checking formatting and structure", state: activeIndex > 0 ? "done" : "queued" },
+    { id: "scoring", label: "Evaluating ATS compatibility", state: activeIndex > 1 ? "done" : activeIndex === 1 ? "active" : "queued" },
+    { id: "finishing", label: "Generating your ATS report", state: activeIndex > 2 ? "done" : activeIndex === 2 ? "active" : "queued" },
+  ] as const;
+  // Stage progress, not a measure of the scan: each finished stage adds 25%, and the bar stays between 25% and 75% until the report is ready.
+  const progressPercentage = Math.max(25, Math.min(75, (activeIndex + 1) * 25));
 
   return (
     <motion.div
@@ -296,8 +248,8 @@ function LoadingOverlay({ stage, elapsedSeconds }: LoadingOverlayProps) {
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.25 }}
-      className="fixed inset-0 z-40 flex items-center justify-center p-3 sm:p-4"
-      style={{ background: "rgba(15,23,42,0.45)", backdropFilter: "blur(8px)" }}
+      className="fixed inset-0 z-40 flex items-center justify-center bg-[#f3f7fc] px-4 py-8"
+      style={{}}
       role="dialog"
       aria-modal="true"
       aria-label="Scanning your resume"
@@ -307,21 +259,17 @@ function LoadingOverlay({ stage, elapsedSeconds }: LoadingOverlayProps) {
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.93, y: 18 }}
         transition={{ duration: 0.3, ease: EASE }}
-        className="relative w-full max-w-lg overflow-hidden rounded-2xl"
-        style={{
-          background: "linear-gradient(135deg,#FFFFFF 0%,#F8FAFC 48%,#EEF6FF 100%)",
-          boxShadow: "0 0 0 1px rgba(226,232,240,0.95), 0 24px 60px rgba(15,23,42,0.30), 0 8px 20px rgba(15,23,42,0.10)",
-        }}
+        className="relative w-full max-w-2xl"
+        style={{}}
       >
-        <div className="relative z-10 px-4 py-3 flex flex-col items-center gap-2">
+        <div className="relative z-10 flex flex-col items-center gap-4 px-4 py-3">
           {!isComplete ? (
             <>
-              <div className="w-full rounded-2xl border border-[#E8EEF7] bg-linear-to-b from-white to-[#F0F6FF] px-4 py-3 flex flex-col items-center gap-2"
-                style={{ boxShadow: "0 4px 24px rgba(37,99,235,0.08)" }}>
-                <p className="text-[15px] font-bold text-[#2563EB]">ATS Scan</p>
+              <div className="flex w-full flex-col items-center gap-3 px-4 py-3">
+                <p className="sr-only">ATS Scan</p>
 
                 {/* Ring: the arc is the share of stages already finished; the turning arc shows work in progress. */}
-                <div className="relative grid place-items-center" style={{ width: ringSize, height: ringSize }}>
+                <div className="sr-only" style={{ width: ringSize, height: ringSize }}>
                   <div className="absolute inset-0 rounded-full" style={{ background: "radial-gradient(circle, rgba(37,99,235,0.12) 0%, transparent 70%)", filter: "blur(8px)" }} />
                   <svg width={ringSize} height={ringSize} viewBox={`0 0 ${ringSize} ${ringSize}`} overflow="visible" aria-hidden="true">
                     <defs>
@@ -358,7 +306,23 @@ function LoadingOverlay({ stage, elapsedSeconds }: LoadingOverlayProps) {
                   </div>
                 </div>
 
-                <p className="text-[14px] font-bold text-[#2563EB] text-center" aria-live="polite">
+                <svg className="h-[158px] w-[194px] text-[#2557a7]" viewBox="0 0 220 180" fill="none" aria-hidden="true">
+                  <ellipse cx="110" cy="89" rx="73" ry="64" fill="#DDEBFC" />
+                  <path d="M42 41V21H62M158 21H178V41M42 139V159H62M158 159H178V139" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+                  <path d="M70 30C70 23.4 75.4 18 82 18H129L151 40V119C151 125.6 145.6 131 139 131H82C75.4 131 70 125.6 70 119V30Z" fill="white" stroke="currentColor" strokeWidth="3" strokeLinejoin="round" />
+                  <path d="M129 18V40H151" stroke="currentColor" strokeWidth="3" strokeLinejoin="round" />
+                  <circle cx="93" cy="55" r="10" stroke="currentColor" strokeWidth="2.5" />
+                  <path d="M83 77C84.8 68.7 89.3 65 93 65C96.7 65 101.2 68.7 103 77" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
+                  <path d="M113 54H135M113 67H135M84 92H136M84 105H136" stroke="#B9D2F2" strokeWidth="4" strokeLinecap="round" />
+                  <circle cx="145" cy="112" r="32" fill="white" stroke="currentColor" strokeWidth="4" />
+                  <text x="145" y="119" textAnchor="middle" fill="currentColor" fontSize="17" fontWeight="800" fontFamily="Arial, sans-serif">ATS</text>
+                  <path d="M168 135L193 160" stroke="currentColor" strokeWidth="7" strokeLinecap="round" />
+                </svg>
+                <h1 className="text-[24px] font-extrabold tracking-[-0.03em] text-slate-950">Analyzing Your Resume</h1>
+                <p className="text-center text-[13px] text-slate-600">We&apos;re checking your resume for ATS compatibility. This may take a few moments.</p>
+                <div className="mt-2 flex w-full max-w-xl items-center gap-3"><div className="h-2.5 flex-1 overflow-hidden rounded-full bg-[#dce7f4]" role="progressbar" aria-label="ATS analysis progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progressPercentage}><div className="h-full rounded-full bg-[#2557a7] transition-all duration-500" style={{ width: `${progressPercentage}%` }} /></div><span data-testid="scan-progress" className="w-10 text-right text-[15px] font-extrabold text-slate-900">{progressPercentage}%</span></div>
+
+                <p className="sr-only" aria-live="polite">
                   {SCAN_STAGES[Math.max(0, activeIndex)].label}…
                 </p>
                 {elapsedSeconds >= 45 && (
@@ -368,26 +332,22 @@ function LoadingOverlay({ stage, elapsedSeconds }: LoadingOverlayProps) {
                 )}
               </div>
 
-              <ul className="w-full rounded-[8px] border border-[#E6EAF0] overflow-hidden bg-white">
-                {SCAN_STAGES.map((item, index) => {
-                  const done = index < activeIndex;
-                  const active = index === activeIndex;
+              <ul className="w-full max-w-xl space-y-2 bg-transparent">
+                {scanRows.map((row) => {
+                  const done = row.state === "done";
+                  const active = row.state === "active";
                   return (
-                    <li key={item.id} data-testid={`scan-stage-${item.id}`} data-state={done ? "done" : active ? "active" : "queued"}
-                      className="flex h-9 items-center gap-3 border-b border-[#F1F5F9] px-4 last:border-b-0">
-                      <span className="grid h-4 w-4 shrink-0 place-items-center rounded-full" style={{ background: done ? "#ECFDF3" : active ? "#FFFBEB" : "#F1F5F9", color: done ? "#22C55E" : active ? "#F59E0B" : "#94A3B8" }}>
-                        {done ? <Check className="h-2.5 w-2.5" strokeWidth={3} /> : active ? (
-                          <motion.span animate={reduceMotion ? undefined : { rotate: 360 }} transition={{ duration: 0.9, repeat: Infinity, ease: "linear" }} className="block h-3 w-3 rounded-full border border-current border-t-transparent" />
-                        ) : <span className="h-1 w-1 rounded-full bg-current" />}
-                      </span>
-                      <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-[#101828]">{item.label}</span>
-                      <span className="text-[12px] font-bold" style={{ color: done ? "#16A34A" : active ? "#F59E0B" : "#94A3B8" }}>
-                        {done ? "Done" : active ? "In progress" : "Waiting"}
-                      </span>
+                    <li key={row.id} data-testid={row.id === "formatting" ? undefined : `scan-stage-${row.id}`} data-state={row.state}
+                      className="flex min-h-9 items-center gap-3 px-4">
+                      <motion.span animate={active && !reduceMotion ? { rotate: 360 } : undefined} transition={{ duration: 1.2, repeat: Infinity, ease: "linear" }} className="grid h-6 w-6 shrink-0 place-items-center rounded-full" style={{ background: done ? "#2557A7" : "#FFFFFF", color: done ? "#FFFFFF" : active ? "#2557A7" : "#94A3B8", border: active ? "2px dotted #2557A7" : "1px solid #CBD5E1" }}>
+                        {done ? <Check className="h-2.5 w-2.5" strokeWidth={3} /> : !active && <span className="h-2 w-2 rounded-full border border-current" />}
+                      </motion.span>
+                      <span className={`min-w-0 flex-1 text-[14px] font-semibold ${done || active ? "text-slate-900" : "text-slate-400"}`}>{row.label}</span>
                     </li>
                   );
                 })}
               </ul>
+              <p className="pt-5 text-center text-[11px] text-slate-400">Progress updates as each scan stage completes. Please keep this page open.</p>
             </>
           ) : (
             <div className="flex flex-col items-center py-4 text-center" role="status">
@@ -435,6 +395,18 @@ export default function ATSLoginPage() {
 
   // Set the moment a scan starts: a held-down Enter or a double click must not send a second parse + enhance.
   const scanInFlight = useRef(false);
+  // A user who leaves while the scan runs must not be sent to the report when it finishes: the scan cannot be
+  // cancelled, but its result must not move them. `unmounted` covers a scan that ends after they left; the timer
+  // covers the 600 ms wait before the redirect.
+  const unmounted = useRef(false);
+  const redirectTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => {
+    unmounted.current = false;                       // React Strict Mode runs mount, unmount, mount in development
+    return () => {
+      unmounted.current = true;
+      if (redirectTimer.current) clearTimeout(redirectTimer.current);
+    };
+  }, []);
   // The parse of this file when a role had to be asked for: the scan goes on from it instead of uploading the file again.
   const parsedRef = useRef<ScanOptions["parsed"]>(undefined);
   const canScan = Boolean(file && agreed) && !isLoading;
@@ -450,7 +422,6 @@ export default function ATSLoginPage() {
     if (e.target.files?.[0]) validateAndSetFile(e.target.files[0]);
     e.target.value = "";
   };
-  const handleRemoveFile = () => { setFile(null); setError(""); setAgreed(false); setRoleInput(""); parsedRef.current = undefined; };
 
   const validateAndSetFile = (f: File) => {
     setError("");
@@ -470,6 +441,7 @@ export default function ATSLoginPage() {
     setIsLoading(true);
     try {
       const result = await processResumeComplete(file, { targetRole, parsed: parsedRef.current, onStage: setScanStage });
+      if (unmounted.current) return;                 // the user left while the scan ran
       if (!result.success) {
         parsedRef.current = result.parsed;       // kept only when a role is needed; any other failure starts over
         // A resume with no role anywhere cannot be scored: ask for one instead of failing.
@@ -485,8 +457,9 @@ export default function ATSLoginPage() {
       setRoleInput("");
       parsedRef.current = undefined;
       const resumeId = typeof result.resume_id === "string" ? result.resume_id : "";
-      setTimeout(() => router.push(buildAtsReportRoute(resumeId)), 600);
+      redirectTimer.current = setTimeout(() => router.push(buildAtsReportRoute(resumeId)), 600);
     } catch (err: unknown) {
+      if (unmounted.current) return;
       setErrorSource("scan");
       setError(normalizeResumeScanError(err, "Unable to process your resume. Please try again."));
       scanInFlight.current = false;
@@ -503,33 +476,7 @@ export default function ATSLoginPage() {
   // ─────────────────────────────────────────────────────────────────────────────
 
   return (
-    <div className="relative min-h-[calc(100vh-56px)] overflow-x-hidden bg-white py-8 sm:py-12 lg:flex lg:items-center lg:py-16">
-
-      {/* ── Background layers ── */}
-      {/* Dot grid */}
-      <div className="hidden"
-        style={{
-          backgroundImage: "radial-gradient(circle,rgba(148,163,184,0.18) 1px,transparent 1px)",
-          backgroundSize: "24px 24px",
-        }}
-      />
-      {/* Top bloom */}
-      <div className="hidden"
-        style={{
-          width: 900, height: 480,
-          transform: "translateX(-50%) translateY(-30%)",
-          background: "radial-gradient(ellipse at center,rgba(37,87,167,0.09) 0%,rgba(37,87,167,0.07) 40%,transparent 70%)",
-          filter: "blur(48px)",
-        }}
-      />
-      {/* Bottom-right accent */}
-      <div className="hidden"
-        style={{
-          width: 500, height: 400,
-          background: "radial-gradient(ellipse at bottom right,rgba(16,185,129,0.05) 0%,transparent 60%)",
-          filter: "blur(40px)",
-        }}
-      />
+    <div className="relative min-h-[calc(100vh-56px)] overflow-x-hidden bg-[#f3f7fc] py-0">
 
       <ErrorModal
         error={error || null}
@@ -555,133 +502,36 @@ export default function ATSLoginPage() {
       )}
 
       {/* ── Main workspace ── */}
-      <div className="relative mx-auto w-full max-w-[1380px] px-5 sm:px-8 lg:px-12">
+      <div className="relative mx-auto w-full max-w-[1380px] px-3 sm:px-4">
 
-        {/* ── Badge — above grid so heading aligns with card top ── */}
-        <motion.div
-          initial={{ opacity: 0, y: -6 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.28, ease: EASE }}
-          className="hidden"
-        >
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full"
-            style={{ background: "white", boxShadow: "0 0 0 1px rgba(37,87,167,0.2), 0 2px 8px rgba(37,87,167,0.10)" }}
-          >
-            <div className="w-4 h-4 rounded-full grid place-items-center"
-              style={{ background: "linear-gradient(135deg,#2557a7,#1a3a8f)" }}
-            >
-              <Sparkles className="w-2.5 h-2.5 text-white"/>
-            </div>
-            <span className="text-[11px] font-bold tracking-widest uppercase"
-              style={{ background: "linear-gradient(90deg,#2557a7,#1a3a8f)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}
-            >
-              AI Resume Analysis
-            </span>
-          </div>
-        </motion.div>
-
-        <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-[320px_minmax(0,1fr)] lg:gap-12 xl:gap-16">
-
-          {/* ── LEFT: Hero content ── */}
-          <motion.div
-            initial={{ opacity: 0, x: -10 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.36, ease: EASE }}
-            className="flex flex-col gap-8"
-          >
-            {/* Heading */}
-            <div>
-              <h1 className="mb-4 text-3xl font-bold leading-tight tracking-[-0.035em] text-slate-950 sm:text-4xl">
-                AI Resume Analysis
-              </h1>
-              <p className="max-w-[300px] text-[15px] leading-7 text-slate-500">
-                Upload your resume and get an instant AI-powered analysis with actionable insights.
-              </p>
-            </div>
-
-            {/* Trusted-user proof */}
-            <div className="hidden">
-              <div className="flex -space-x-2" aria-hidden="true">
-                {["A", "M", "R"].map((initial, index) => (
-                  <span key={initial} className={`grid h-7 w-7 place-items-center rounded-full border-2 border-white text-[9px] font-bold text-white ${["bg-rose-400", "bg-slate-700", "bg-amber-500"][index]}`}>{initial}</span>
-                ))}
-              </div>
-              <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
-              <span className="font-semibold">Trusted by 1M+ Job Seekers</span>
-              <span className="text-blue-400">•</span>
-              <span className="font-semibold text-[#2557a7]">2.5M+ Resumes Analyzed</span>
-            </div>
-
-            {/* What the analysis includes */}
-            <div>
-              <div className="divide-y divide-slate-200 border-y border-slate-200">
-                {([
-                  [FileCheck2, "Format Check", "Resume readability and structure."],
-                  [BookOpenCheck, "Content Scan", "Key skills, experience, and achievements."],
-                  [Target, "ATS Compatibility", "Match potential and optimization spots."],
-                ] as const).map(([Icon, title, detail]) => (
-                  <div key={title as string} className="flex items-start gap-4 py-5">
-                    <div className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#2557a7] text-white">
-                      <Icon className="h-4 w-4" strokeWidth={2.4} />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-bold leading-5 text-slate-900">{title}</p>
-                      <p className="mt-1 text-xs leading-5 text-slate-500">{detail}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-              <div className="hidden">
-                <Sparkles className="h-4 w-4 text-[#2563eb]" />
-                <p className="text-sm font-bold text-slate-800">What you’ll receive</p>
-              </div>
-              <div className="hidden">
-                {([
-                  [BarChart3, "bg-blue-600", "ATS Compatibility Score", "Know how ATS-friendly your resume is"],
-                  [Target, "bg-emerald-500", "Keyword Match Analysis", "See how well you match the job description"],
-                  [FileWarning, "bg-amber-500", "Missing Sections", "Identify important gaps in your resume"],
-                  [Scissors, "bg-violet-500", "Formatting Review", "Check structure, style & readability"],
-                  [Sparkles, "bg-rose-500", "AI Recommendations", "Get AI-powered improvement suggestions"],
-                  [TrendingUp, "bg-teal-500", "Resume Improvement Plan", "Actionable steps to boost your score"],
-                ] as const).map(([Icon, color, title, detail]) => (
-                  <div key={title as string} className="flex items-center gap-3">
-                    <div className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg ${color} text-white`}><Icon className="h-4 w-4" /></div>
-                    <div className="min-w-0 flex-1"><p className="text-[12px] font-bold leading-4 text-slate-800">{title}</p><p className="text-[10px] leading-4 text-slate-500">{detail}</p></div>
-                    <ArrowRight className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-                  </div>
-                ))}
-                <div className="hidden">
-                {([
-                  { n: "01", title: "Upload Your Resume",  desc: "PDF, DOCX or DOC · up to 5 MB"               },
-                  { n: "02", title: "AI Scans Instantly",  desc: "Keywords, format & ATS compatibility checked"  },
-                  { n: "03", title: "Get Your Report",     desc: "Score breakdown + prioritised action fixes"     },
-                ] as const).map((step) => (
-                  <div key={step.n} className="flex items-center gap-3">
-                    <div className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-blue-600 text-white"><BarChart3 className="h-4 w-4" /></div>
-                    <div className="min-w-0 flex-1"><p className="text-[12px] font-bold leading-4 text-slate-800">{step.title}</p><p className="text-[10px] leading-4 text-slate-500">{step.desc}</p></div>
-                    <ArrowRight className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-                  </div>
-                ))}
-              </div>
-              </div>
-            </div>
-
-          </motion.div>
+        <div className="grid grid-cols-1 items-start gap-3">
 
           {/* ── RIGHT: Upload card ── */}
           <div className="relative w-full self-start">
-            <div className="hidden"
-              style={{
-                background: "radial-gradient(ellipse at 50% 60%,rgba(37,87,167,0.13) 0%,transparent 65%)",
-                filter: "blur(20px)",
-              }}
-            />
+            <h1 className="mb-1 mt-4 text-[19px] font-extrabold tracking-[-0.025em] text-slate-950">ATS Resume Checker</h1>
+            <section className="mb-3 flex min-h-[120px] items-center justify-between gap-6 overflow-hidden rounded-2xl bg-[#e8f1ff] px-4 py-0 sm:px-5">
+              <div className="max-w-2xl">
+                <h2 className="text-[20px] font-extrabold tracking-[-0.025em] text-slate-950">Check Your Resume&apos;s ATS Compatibility</h2>
+                <p className="mt-3 max-w-xl text-[13px] leading-6 text-slate-700">Analyze your resume to identify formatting issues, content gaps, and areas for improvement. Get a clear ATS score with actionable insights.</p>
+              </div>
+              <svg className="hidden h-[104px] w-[144px] shrink-0 sm:block" viewBox="0 0 220 160" fill="none" aria-hidden="true">
+                <ellipse cx="116" cy="82" rx="86" ry="66" fill="#D8E8FC" />
+                <path d="M62 24C62 17.4 67.4 12 74 12H140L166 38V111C166 117.6 160.6 123 154 123H74C67.4 123 62 117.6 62 111V24Z" fill="white" stroke="#2557A7" strokeWidth="3" strokeLinejoin="round" />
+                <path d="M140 12V38H166" stroke="#2557A7" strokeWidth="3" strokeLinejoin="round" />
+                <circle cx="88" cy="50" r="12" stroke="#2557A7" strokeWidth="2.6" />
+                <path d="M78 74C79.8 66.7 84.1 63 88 63C91.9 63 96.2 66.7 98 74" stroke="#2557A7" strokeWidth="2.6" strokeLinecap="round" />
+                <path d="M110 48H143M110 62H137M78 88H145M78 102H145" stroke="#B9D2F2" strokeWidth="4" strokeLinecap="round" />
+                <circle cx="160" cy="100" r="35" fill="white" stroke="#2557A7" strokeWidth="4" />
+                <text x="160" y="107" textAnchor="middle" fill="#2557A7" fontSize="18" fontWeight="800" fontFamily="Arial, sans-serif">ATS</text>
+                <path d="M184 125L210 151" stroke="#2557A7" strokeWidth="7" strokeLinecap="round" />
+              </svg>
+            </section>
 
             <motion.div
               initial={{ opacity: 0, y: 14 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.36, delay: 0.06, ease: EASE }}
-              className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_18px_55px_rgba(15,23,42,0.10)]"
+              className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_12px_28px_rgba(15,23,42,0.08)]"
               style={{
                 background: "#ffffff",
               }}
@@ -690,35 +540,11 @@ export default function ATSLoginPage() {
                 style={{ background: "linear-gradient(90deg,transparent,rgba(37,87,167,0.3) 30%,rgba(37,87,167,0.4) 60%,transparent)" }}
               />
 
-              <div className="flex flex-col gap-5 p-5 sm:p-7">
+              <div className="flex flex-col gap-3 p-4">
 
-                {/* Stepper */}
-                <div className="flex items-center">
-                  {STEPS.map((step, i) => (
-                    <Fragment key={step.n}>
-                      <div className="flex items-center gap-2">
-                        <div
-                          className="w-8 h-8 rounded-full flex items-center justify-center text-[10px] font-black shrink-0 tracking-wide"
-                          style={i === 0 ? {
-                            background: "#2557a7",
-                            color: "white",
-                            boxShadow: "0 3px 8px rgba(37,87,167,0.35)",
-                          } : {
-                            background: "#F1F5F9",
-                            color: "#94A3B8",
-                          }}
-                        >
-                          {step.n}
-                        </div>
-                        <span className={`text-[13px] font-semibold ${i === 0 ? "text-slate-800" : "text-slate-400"}`}>
-                          {step.label}
-                        </span>
-                      </div>
-                      {i < STEPS.length - 1 && (
-                        <div className="flex-1 mx-3" style={{ height: 1, background: "linear-gradient(90deg,rgba(226,232,240,0.8),rgba(226,232,240,0.3))" }}/>
-                      )}
-                    </Fragment>
-                  ))}
+                <div>
+                  <h2 className="text-[18px] font-extrabold tracking-[-0.02em] text-slate-950">Upload Your Resume</h2>
+                  <p className="mt-1 text-[13px] text-slate-500">Upload your latest resume to get started with the ATS scan.</p>
                 </div>
 
                 {/* Hidden file input */}
@@ -730,110 +556,52 @@ export default function ATSLoginPage() {
                   className="hidden"
                 />
 
-                {/* Dropzone / FilePreview */}
+                <UploadZone
+                  isDragging={isDragging}
+                  onDragOver={handleDragOver}
+                  onDragLeave={handleDragLeave}
+                  onDrop={handleDrop}
+                  onAnalyze={handleScanResume}
+                  canScan={canScan}
+                  buttonLabel="Analyze My Resume"
+                />
+
                 <AnimatePresence mode="wait">
-                  {!file ? (
-                    <motion.div key="idle" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.14 }}>
-                      <UploadZone
-                        isDragging={isDragging}
-                        onDragOver={handleDragOver}
-                        onDragLeave={handleDragLeave}
-                        onDrop={handleDrop}
-                        onAnalyze={handleScanResume}
-                        canScan={canScan}
-                        buttonLabel={!file ? "Analyze My Resume" : !agreed ? "Accept terms to continue" : "Analyze My Resume"}
-                      />
-                    </motion.div>
-                  ) : (
+                  {file && (
                     <motion.div key="ready" initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.16 }}>
-                      <FilePreview
-                        file={file}
-                        onRemove={handleRemoveFile}
-                        agreed={agreed}
-                        onAgree={setAgreed}
-                      />
+                      <FilePreview file={file} onReplace={() => document.getElementById("ats-file-upload")?.click()} />
                     </motion.div>
                   )}
                 </AnimatePresence>
 
-                {file && (
-                  <motion.button
-                    type="button"
-                    onClick={handleScanResume}
-                    disabled={!canScan}
-                    whileHover={canScan ? { y: -1 } : {}}
-                    whileTap={canScan ? { scale: 0.99 } : {}}
-                    className={`flex h-11 w-full items-center justify-center gap-2 rounded-xl text-sm font-bold transition-colors ${canScan ? "bg-[#2563eb] text-white shadow-md shadow-blue-200" : "bg-blue-100 text-blue-300 cursor-not-allowed"}`}
-                  >
-                    <UploadCloud className="h-4 w-4" />
-                    {!agreed ? "Accept terms to continue" : "Analyze My Resume"}
-                  </motion.button>
-                )}
-
-                {/* Security note */}
-                <div className="hidden">
-                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="2.2" strokeLinecap="round">
-                    <path d="M12 2l8 4v6c0 5-3.5 9-8 10-4.5-1-8-5-8-10V6l8-4z"/>
-                  </svg>
-                  <span className="text-[11.5px] text-slate-400 font-medium">End-to-end encrypted · never stored · 100% private</span>
+                <div className="flex items-start gap-2.5 px-0.5">
+                  <input id="ats-terms-consent" type="checkbox" checked={agreed} disabled={!file} onChange={(event) => setAgreed(event.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-[#2557a7] disabled:cursor-not-allowed disabled:opacity-45" />
+                  <label className={`text-[12px] leading-relaxed ${file ? "cursor-pointer text-slate-600" : "cursor-not-allowed text-slate-400"}`} htmlFor="ats-terms-consent">I agree to CareerBot&apos;s <Link href="/terms-of-service" className="font-medium text-[#2557a7] underline" target="_blank" rel="noreferrer">Terms of Service</Link> and confirm this resume is processed for analysis only and <strong className={file ? "font-bold text-slate-800" : "font-bold text-slate-500"}>never stored</strong>.</label>
                 </div>
 
-              </div>
+                <motion.button
+                  type="button"
+                  onClick={handleScanResume}
+                  disabled={!canScan}
+                  whileHover={canScan ? { y: -1 } : {}}
+                  whileTap={canScan ? { scale: 0.99 } : {}}
+                  className={`flex h-11 w-full items-center justify-center gap-2 rounded-lg text-[13px] font-bold transition-colors ${canScan ? "bg-[#2557a7] text-white shadow-md shadow-blue-200" : "bg-[#b9c7dc] text-white cursor-not-allowed"}`}
+                >
+                  <Sparkles className="h-4 w-4" />
+                  {!file ? "Analyze My Resume" : !agreed ? "Accept terms to continue" : "Analyze My Resume"}
+                </motion.button>
 
-              <div className="grid gap-3 border-t border-slate-200 px-5 py-5 text-sm text-slate-500 sm:grid-cols-3 sm:px-7">
-                <span className="flex items-center gap-2"><FileCheck2 className="h-4 w-4 shrink-0 text-[#2557a7]" />PDF, DOCX, DOC</span>
-                <span className="flex items-center gap-2"><Clock className="h-4 w-4 shrink-0 text-[#2557a7]" />5MB maximum</span>
-                <span className="flex items-center gap-2"><ShieldCheck className="h-4 w-4 shrink-0 text-[#2557a7]" />Encrypted &amp; private</span>
-              </div>
-
-              <div className="hidden">
-                <div className="rounded-xl border border-slate-200 bg-white p-3">
-                  <p className="text-xs font-bold text-slate-600">Supported formats</p>
-                  <div className="mt-2 grid grid-cols-3 gap-2">
-                    {[
-                      { label: "PDF", badge: "Preferred", Icon: FaFilePdf, color: "text-red-500" },
-                      { label: "DOCX", badge: "Recommended", Icon: FaFileWord, color: "text-[#2563d8]" },
-                      { label: "DOC", badge: "Supported", Icon: FaFileWord, color: "text-[#2563d8]" },
-                    ].map(({ label, badge, Icon, color }) => (
-                      <div key={label} className="flex flex-col items-center gap-1 rounded-xl border border-slate-200 bg-white px-1.5 py-2 shadow-sm">
-                        <Icon className={`h-7 w-7 ${color}`} aria-hidden="true" />
-                        <span className="text-[10px] font-bold text-slate-700">{label}</span>
-                        <span className="rounded-full bg-blue-50 px-1.5 py-0.5 text-[8px] font-semibold text-blue-600">{badge}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-                <div className="flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-3">
-                  <ShieldCheck className="mt-0.5 h-9 w-9 shrink-0 text-emerald-600" strokeWidth={1.8} />
-                  <div>
-                    <p className="text-xs font-bold text-emerald-700">Your data is 100% secure</p>
-                    <div className="mt-1 grid gap-1 text-[10px] leading-4 text-slate-500">
-                      {["Bank-level encryption (AES-256)", "Files auto-deleted after analysis", "Never shared with anyone", "Private AI processing"].map((item) => (
-                        <span key={item} className="flex items-center gap-1.5"><Check className="h-3 w-3 shrink-0 text-emerald-600" strokeWidth={3} />{item}</span>
-                      ))}
-                    </div>
-                  </div>
-                </div>
               </div>
 
             </motion.div>
+            <div className="mb-6 mt-3 flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-center text-[13px] font-semibold text-slate-700 shadow-sm">
+              <ShieldCheck className="h-5 w-5 shrink-0 text-[#2557a7]" />
+              <span>Your resume is securely processed and your information stays private.</span>
+            </div>
           </div>
 
         </div>
 
-        <div className="hidden">
-          {[
-            { Icon: Users, value: "2.5M+", label: "Resumes Analyzed", tone: "bg-blue-50 text-[#2563eb]" },
-            { Icon: ShieldCheck, value: "98%", label: "ATS Accuracy", tone: "bg-emerald-50 text-emerald-600" },
-            { Icon: Clock, value: "~30 Sec", label: "Average Analysis Time", tone: "bg-violet-50 text-violet-500" },
-            { Icon: Star, value: "4.9/5", label: "User Rating", tone: "bg-amber-50 text-amber-500" },
-          ].map(({ Icon, value, label, tone }) => (
-            <div key={label} className="flex items-center gap-3 border-slate-100 sm:border-r sm:pr-4">
-              <div className={`grid h-9 w-9 shrink-0 place-items-center rounded-full ${tone}`}><Icon className="h-4 w-4" /></div>
-              <div><p className="text-base font-black text-slate-800">{value}</p><p className="text-[10px] text-slate-500">{label}</p></div>
-            </div>
-          ))}
-        </div>
       </div>
     </div>
   );

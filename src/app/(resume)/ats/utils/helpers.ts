@@ -1,5 +1,6 @@
 import { X, AlertTriangle, Lightbulb, CheckCircle } from "lucide-react";
 import type { AnalysisItem } from "./data";
+import { isNetworkFetchFailure, NETWORK_FAILURE_MESSAGE } from "@/utils/networkError";
 
 // ─── ATS localStorage keys ────────────────────────────────────────────────────
 
@@ -62,6 +63,8 @@ export function extractErrorMessage(
   err: unknown,
   fallback = "An error occurred. Please try again."
 ): string {
+  // The browser's bare "Failed to fetch" (no HTTP answer) is not something a user can act on.
+  if (isNetworkFetchFailure(err)) return NETWORK_FAILURE_MESSAGE;
   if (err instanceof Error) {
     try {
       const p = JSON.parse(err.message);
