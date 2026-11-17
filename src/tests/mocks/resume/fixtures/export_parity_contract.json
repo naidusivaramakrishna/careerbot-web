@@ -1,0 +1,197 @@
+{
+  "_about": "What the builder preview and careerbot-api's PDF/DOCX download must both print for a job's date and Technologies. `entry` is a saved resume entry (the shapes careerbot-ai and the builder produce). `download` is CAPTURED from careerbot-api's real generate_pdf and generate_docx by scripts/capture_export_parity_contract.py; do not edit it by hand, run the script again when the backend export changes. The test compares the preview with `download`.",
+  "backend": {
+    "repo": "careerbot-api",
+    "branch": "fix/export-cleared-technologies",
+    "commit": "7c2ef542",
+    "template": "default (no template passed to generate_pdf / generate_docx)"
+  },
+  "cases": [
+    {
+      "id": "one_date_job",
+      "section": "workExperience",
+      "entry": {
+        "company": "Globex",
+        "role": "Developer",
+        "startDate": "Oct 2023",
+        "endDate": "Oct 2023"
+      },
+      "download": {
+        "dates": [
+          "Oct 2023"
+        ],
+        "technologies": []
+      }
+    },
+    {
+      "id": "one_date_internship",
+      "section": "internships",
+      "entry": {
+        "company": "Globex",
+        "role": "Intern",
+        "startDate": "Oct 2023",
+        "endDate": "Oct 2023"
+      },
+      "download": {
+        "dates": [
+          "Oct 2023"
+        ],
+        "technologies": []
+      }
+    },
+    {
+      "id": "normal_range_job",
+      "section": "workExperience",
+      "entry": {
+        "company": "Globex",
+        "role": "Developer",
+        "startDate": "Jan 2019",
+        "endDate": "Dec 2020"
+      },
+      "download": {
+        "dates": [
+          "Jan 2019 - Dec 2020"
+        ],
+        "technologies": []
+      }
+    },
+    {
+      "id": "current_job",
+      "section": "workExperience",
+      "entry": {
+        "company": "Globex",
+        "role": "Developer",
+        "startDate": "Oct 2021",
+        "endDate": "",
+        "currentlyWorking": true
+      },
+      "download": {
+        "dates": [
+          "Oct 2021 - Present"
+        ],
+        "technologies": []
+      }
+    },
+    {
+      "id": "undated_internship",
+      "section": "internships",
+      "entry": {
+        "company": "Globex",
+        "role": "Intern",
+        "startDate": "",
+        "endDate": ""
+      },
+      "download": {
+        "dates": [],
+        "technologies": []
+      }
+    },
+    {
+      "id": "fresh_parse_tech_stack",
+      "section": "workExperience",
+      "entry": {
+        "company": "Globex",
+        "role": "Developer",
+        "startDate": "Jan 2019",
+        "endDate": "Dec 2020",
+        "tech_stack": [
+          "ParserStackAlpha"
+        ]
+      },
+      "download": {
+        "dates": [
+          "Jan 2019 - Dec 2020"
+        ],
+        "technologies": [
+          "ParserStackAlpha"
+        ]
+      }
+    },
+    {
+      "id": "null_technologies",
+      "section": "workExperience",
+      "entry": {
+        "company": "Globex",
+        "role": "Developer",
+        "startDate": "Jan 2019",
+        "endDate": "Dec 2020",
+        "technologies": null,
+        "tech_stack": [
+          "ParserStackAlpha"
+        ]
+      },
+      "download": {
+        "dates": [
+          "Jan 2019 - Dec 2020"
+        ],
+        "technologies": [
+          "ParserStackAlpha"
+        ]
+      }
+    },
+    {
+      "id": "cleared_technologies_job",
+      "section": "workExperience",
+      "entry": {
+        "company": "Globex",
+        "role": "Developer",
+        "startDate": "Jan 2019",
+        "endDate": "Dec 2020",
+        "technologies": [],
+        "tech_stack": [
+          "ParserStackAlpha"
+        ]
+      },
+      "download": {
+        "dates": [
+          "Jan 2019 - Dec 2020"
+        ],
+        "technologies": []
+      }
+    },
+    {
+      "id": "cleared_technologies_internship",
+      "section": "internships",
+      "entry": {
+        "company": "Globex",
+        "role": "Intern",
+        "startDate": "Jun 2018",
+        "endDate": "Aug 2018",
+        "technologies": [],
+        "tech_stack": [
+          "ParserStackAlpha"
+        ]
+      },
+      "download": {
+        "dates": [
+          "Jun 2018 - Aug 2018"
+        ],
+        "technologies": []
+      }
+    },
+    {
+      "id": "edited_technologies",
+      "section": "workExperience",
+      "entry": {
+        "company": "Globex",
+        "role": "Developer",
+        "startDate": "Jan 2019",
+        "endDate": "Dec 2020",
+        "technologies": [
+          "UserStackBeta"
+        ],
+        "tech_stack": [
+          "ParserStackAlpha"
+        ]
+      },
+      "download": {
+        "dates": [
+          "Jan 2019 - Dec 2020"
+        ],
+        "technologies": [
+          "UserStackBeta"
+        ]
+      }
+    }
+  ]
+}
