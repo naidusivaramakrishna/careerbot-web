@@ -14,6 +14,7 @@ import {
 import { useInstitution } from '@/contexts/InstitutionContext';
 import {
   useActiveInstitutionId,
+  useActiveSessionScope,
   useDepartments,
   useMembers,
   useSections,
@@ -97,8 +98,14 @@ function FacultyAssignments() {
   // student ids mean nothing in college B. Every await below checks the visit
   // before writing. A counter, not the college id: A -> B -> A is a new
   // visit, and an answer from the first one must not land in the third.
+  // A VISIT is the whole college session (college, membership, role), not
+  // the college id alone: a role switch within the same college is a new
+  // visit too (ADO 2951 review r3). The TENANT a stale write landed in is
+  // still the college id: a write from the previous role in this same college
+  // changed the roster now on screen, so it must reload it.
+  const sessionScope = useActiveSessionScope();
   const institutionId = useActiveInstitutionId();
-  const [rosterCollege, setRosterCollege] = useState(institutionId);
+  const [rosterCollege, setRosterCollege] = useState(sessionScope);
   const [collegeVisit, setCollegeVisit] = useState(0);
   const visitRef = useRef(collegeVisit);
   visitRef.current = collegeVisit;
@@ -165,8 +172,8 @@ function FacultyAssignments() {
   // roster and ticks were all college A's. Cleared DURING RENDER, the way
   // useInstitutionResource clears its data, so no frame shows A's roster
   // count or Yes/No column under B's name.
-  if (rosterCollege !== institutionId) {
-    setRosterCollege(institutionId);
+  if (rosterCollege !== sessionScope) {
+    setRosterCollege(sessionScope);
     setCollegeVisit((v) => v + 1);
     setFacultyMembershipId('');
     setSectionFilter('');

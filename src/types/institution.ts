@@ -661,6 +661,8 @@ export interface ProgressRecord {
   activity_ref: string | null;
   created_at?: string;
   updated_at?: string;
+  /** Set when the result was withdrawn; such a row no longer counts. */
+  voided_at?: string | null;
 }
 
 // ── seat renewal (S3-C3b) ─────────────────────────────────────

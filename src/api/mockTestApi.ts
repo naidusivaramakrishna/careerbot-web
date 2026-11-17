@@ -555,6 +555,8 @@ export const getParentSessionResult = async (parentSessionId: string): Promise<T
 export interface TestResult {
   total_score: number;
   total_questions: number;
+  /** True while the backend has no per-question scoring for this result yet. */
+  scores_pending?: boolean;
   grade: string;
   average_accuracy?: number;
   time_taken?: number;
@@ -629,6 +631,22 @@ const retryWithBackoff = async <T>(
   throw new Error('Max retries exceeded');
 };
 
+/** The per-question fields the topic-label lookup reads; everything else is ignored. */
+interface RawQuestionTopicFields {
+  section_id?: string;
+  subcategory?: unknown;
+  topic?: unknown;
+}
+
+/** A 413 from the video upload, carrying the user-facing message for it. */
+export class VideoTooLargeError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'VideoTooLargeError';
+    Object.setPrototypeOf(this, VideoTooLargeError.prototype);
+  }
+}
+
 const mapRawResult = (rawData: any): TestResult => {
   // The section's actual topic(s), for the Section Breakdown's sub-label.
   // Two possible sources, tried in order: the section_scores row itself
@@ -638,7 +656,7 @@ const mapRawResult = (rawData: any): TestResult => {
   // distinct value names the topic; none, or more than one (a company test,
   // or a custom section with nothing picked, draws across every stored
   // topic), means there is no single topic to name.
-  const rawQuestions: any[] = Array.isArray(rawData.questions) ? rawData.questions : [];
+  const rawQuestions: RawQuestionTopicFields[] = Array.isArray(rawData.questions) ? rawData.questions : [];
   const topicsBySectionId = new Map<string, Set<string>>();
   for (const q of rawQuestions) {
     const sid = q.section_id;
@@ -768,13 +786,17 @@ const mapRawResult = (rawData: any): TestResult => {
   const timeTakenSeconds = typeof rawData.time_taken === 'number'
     ? rawData.time_taken
     : (rawData.section_scores || []).reduce(
-        (sum: number, s: any) => sum + (typeof s.time_taken_minutes === 'number' ? s.time_taken_minutes * 60 : 0),
+        (sum: number, s: { time_taken_minutes?: unknown }) => sum + (typeof s.time_taken_minutes === 'number' ? s.time_taken_minutes * 60 : 0),
         0,
       ) || undefined;
 
   return {
     total_score: scoreForDisplay,
     total_questions: questionsForDisplay,
+    // Taken from the raw section counts, before the display fallback above
+    // (total_marks ?? 100) can hide them: true means no section has any
+    // question data yet, so the results page shows its "still processing" banner.
+    scores_pending: totalQuestions === 0,
     grade,
     average_accuracy: Math.round(overallAccuracy),
     time_taken: timeTakenSeconds,
@@ -975,7 +997,7 @@ export const uploadSessionVideo = async (
       // own detail when it sent one; say only "too large" otherwise,
       // without inventing a number.
       const detail = (error as { response?: { data?: { detail?: unknown } } })?.response?.data?.detail;
-      throw new Error(typeof detail === 'string' && detail.trim() ? detail : 'The video file was rejected for being too large.');
+      throw new VideoTooLargeError(typeof detail === 'string' && detail.trim() ? detail : 'The video file was rejected for being too large.');
     }
     if (status === 408 || status === 504) {
       throw new Error('Video upload timed out. Please try with a shorter recording or better internet connection.');

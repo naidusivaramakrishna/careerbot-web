@@ -31,9 +31,48 @@ function formatDate(iso: string): string {
   return Number.isNaN(d.getTime()) ? iso : d.toLocaleString();
 }
 
+/**
+ * Attempt number of each submission within its problem, oldest = 1.
+ *
+ * Every Submit stores its own row, so the same problem legitimately appears
+ * once per attempt -- two "100 / 100" rows read as a duplicate unless they
+ * say which attempt each one is (ADO 3202). Numbers are only correct when the
+ * whole history is loaded; when older rows sit on a later page, return none
+ * rather than numbers that would be wrong.
+ */
+function attemptNumbers(
+  submissions: readonly HistoryEntry[],
+  total: number,
+): Record<string, number> {
+  if (total > submissions.length) return {};
+  const oldestFirst = [...submissions].sort(
+    (a, b) => new Date(a.submitted_at).getTime() - new Date(b.submitted_at).getTime(),
+  );
+  // Two submissions of one problem with the same (or an unparseable)
+  // timestamp have no order we can trust, so that problem gets no numbers.
+  const seen = new Set<string>();
+  const tied = new Set<string>();
+  for (const s of submissions) {
+    const at = new Date(s.submitted_at).getTime();
+    const key = `${s.problem_slug}\u0000${at}`;
+    // An unparseable timestamp cannot be ordered either.
+    if (Number.isNaN(at) || seen.has(key)) tied.add(s.problem_slug);
+    seen.add(key);
+  }
+  const perProblem: Record<string, number> = {};
+  const result: Record<string, number> = {};
+  for (const s of oldestFirst) {
+    if (tied.has(s.problem_slug)) continue;
+    perProblem[s.problem_slug] = (perProblem[s.problem_slug] ?? 0) + 1;
+    result[s.submission_id] = perProblem[s.problem_slug];
+  }
+  return result;
+}
+
 export default function CodingTestHistoryPage() {
   const [entries, setEntries] = useState<UserProgressEntry[]>([]);
   const [submissions, setSubmissions] = useState<HistoryEntry[]>([]);
+  const [submissionsTotal, setSubmissionsTotal] = useState(0);
   const [state, setState] = useState<LoadState>('loading');
   const [errorMessage, setErrorMessage] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
@@ -54,7 +93,7 @@ export default function CodingTestHistoryPage() {
 
     Promise.all([
       fetchProgress(),
-      fetchSubmissions(1, 50).catch(() => ({ entries: [] as HistoryEntry[] })),
+      fetchSubmissions(1, 50).catch(() => ({ entries: [] as HistoryEntry[], total: 0 })),
     ])
       .then(([progressRes, historyRes]) => {
         if (!active) return;
@@ -63,6 +102,7 @@ export default function CodingTestHistoryPage() {
         );
         setEntries(sorted);
         setSubmissions(historyRes.entries);
+        setSubmissionsTotal(historyRes.total ?? historyRes.entries.length);
         setState('ready');
       })
       .catch((err: unknown) => {
@@ -77,6 +117,8 @@ export default function CodingTestHistoryPage() {
 
     return () => { active = false; };
   }, [reloadKey]);
+
+  const attempts = attemptNumbers(submissions, submissionsTotal);
 
   return (
     <main className="min-h-screen bg-slate-50">
@@ -203,35 +245,44 @@ export default function CodingTestHistoryPage() {
               </span>
             </header>
             <ul className="space-y-2">
-              {submissions.map((s) => (
-                <li key={s.submission_id}>
-                  <Link
-                    href={`/coding-test/${s.problem_slug}?submission=${s.submission_id}`}
-                    className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white px-4 py-3 transition hover:border-indigo-300 hover:shadow-sm"
-                  >
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-medium text-slate-800">
-                        {s.problem_title ?? s.problem_slug}
-                      </p>
-                      <p className="text-xs text-slate-400">
-                        <span className="capitalize">{s.language}</span>
-                        {' · '}{formatDate(s.submitted_at)}
-                      </p>
-                      {s.error && (
-                        <p className="mt-0.5 text-xs text-rose-500">{s.error}</p>
-                      )}
-                    </div>
-                    <div className="flex shrink-0 items-baseline gap-0.5">
-                      <span className={`text-xl font-bold tabular-nums ${scoreColor(s.score)}`}>
-                        {s.score ?? '—'}
-                      </span>
-                      {s.score != null && (
-                        <span className="text-xs text-slate-400">/ 100</span>
-                      )}
-                    </div>
-                  </Link>
-                </li>
-              ))}
+              {submissions.map((s) => {
+                const attempt = attempts[s.submission_id];
+                return (
+                  <li key={s.submission_id}>
+                    <Link
+                      href={`/coding-test/${s.problem_slug}?submission=${s.submission_id}`}
+                      className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white px-4 py-3 transition hover:border-indigo-300 hover:shadow-sm"
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium text-slate-800">
+                          {s.problem_title ?? titleMap[s.problem_slug] ?? s.problem_slug}
+                        </p>
+                        <p className="text-xs text-slate-400">
+                          {attempt != null && (
+                            <>
+                              <span className="font-medium text-slate-500">{`Attempt ${attempt}`}</span>
+                              {' · '}
+                            </>
+                          )}
+                          <span className="capitalize">{s.language}</span>
+                          {' · '}{formatDate(s.submitted_at)}
+                        </p>
+                        {s.error && (
+                          <p className="mt-0.5 text-xs text-rose-500">{s.error}</p>
+                        )}
+                      </div>
+                      <div className="flex shrink-0 items-baseline gap-0.5">
+                        <span className={`text-xl font-bold tabular-nums ${scoreColor(s.score)}`}>
+                          {s.score ?? '—'}
+                        </span>
+                        {s.score != null && (
+                          <span className="text-xs text-slate-400">/ 100</span>
+                        )}
+                      </div>
+                    </Link>
+                  </li>
+                );
+              })}
             </ul>
           </section>
         )}

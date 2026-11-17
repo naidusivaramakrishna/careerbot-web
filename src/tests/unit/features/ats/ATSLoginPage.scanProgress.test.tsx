@@ -68,7 +68,7 @@ describe("ATS scan progress shows what the scan is really doing", () => {
     await waitFor(() => expect(nav.push).toHaveBeenCalledWith("/atslogin/report?resume_id=r-1"));
   });
 
-  it("shows no invented numbers: no percentage, no countdown, no checks that were never run", async () => {
+  it("shows the current scan-stage percentage, without a countdown or invented checks", async () => {
     controlledScan();
     const { container } = render(<ATSLoginPage />);
     await startScan(container);
@@ -79,7 +79,7 @@ describe("ATS scan progress shows what the scan is really doing", () => {
     expect(overlay.textContent).not.toMatch(/premium/i);
     expect(overlay.textContent).not.toMatch(/elapsed/i);                         // no running clock in the overlay
     expect(screen.queryByTestId("scan-elapsed")).toBeNull();
-    expect(overlay.textContent).not.toMatch(/\d+\s*%/);
+    expect(screen.getByTestId("scan-progress").textContent).toBe("25%");
     expect(overlay.textContent).not.toMatch(/sec left/i);
     for (const invented of ["Skills Validation", "Keyword Optimization", "Readability Analysis", "Finding missing keywords"]) {
       expect(overlay.textContent).not.toContain(invented);

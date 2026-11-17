@@ -425,12 +425,12 @@ export default function MockTestResultsPage() {
         </div>
       )}
 
-      {/* Processing banner. Gated on totalQuestions === 0 (nothing scored at
-          all yet), not totalScore === 0 — a real, fully-scored attempt can
+      {/* Processing banner. Gated on scores_pending (nothing scored at all
+          yet, decided from the raw counts), not totalScore === 0 — a real, fully-scored attempt can
           legitimately end at 0 correct, and that is not "still processing".
           Checking the score itself treated every genuine zero as incomplete,
           and Refresh never cleared it because the data was already final. */}
-      {result && totalQuestions === 0 && (
+      {result && (result.scores_pending || totalQuestions === 0) && (
         <div className="bg-amber-50 border-b border-amber-200 px-6 py-3 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <div className="w-4 h-4 border-2 border-amber-500 border-t-transparent rounded-full animate-spin shrink-0" />

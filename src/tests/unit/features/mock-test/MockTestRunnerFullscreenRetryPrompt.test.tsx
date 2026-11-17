@@ -74,10 +74,10 @@ describe('mock-test runner: fullscreen that failed to engage gets a resume promp
     render(<MockTestPage />);
     fireEvent.click(await screen.findByRole('button', { name: /start arithmetic/i }));
     await screen.findByText('Question one');
-    const calls = (document.documentElement.requestFullscreen as any).mock.calls.length;
+    const calls = vi.mocked(document.documentElement.requestFullscreen).mock.calls.length;
 
     fireEvent.click(await screen.findByRole('button', { name: /enter fullscreen/i }));
-    await waitFor(() => expect((document.documentElement.requestFullscreen as any).mock.calls.length).toBe(calls + 1));
+    await waitFor(() => expect(vi.mocked(document.documentElement.requestFullscreen).mock.calls.length).toBe(calls + 1));
     await waitFor(() => expect(screen.queryByRole('button', { name: /enter fullscreen/i })).not.toBeInTheDocument());
   });
 });

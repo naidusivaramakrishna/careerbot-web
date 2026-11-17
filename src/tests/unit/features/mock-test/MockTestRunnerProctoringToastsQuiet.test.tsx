@@ -7,6 +7,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { fireEvent, render, screen, waitFor, act } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { toast } from 'sonner';
+import { VideoTooLargeError } from '@/api/mockTestApi';
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn(), prefetch: vi.fn() }),
@@ -73,8 +74,8 @@ describe('mock-test runner: proctoring upload stays quiet unless it fails', { ti
     await act(() => new Promise(r => setTimeout(r, 20)));
 
     const allMessages = [
-      ...(toast as any).mock.calls, ...(toast.info as any).mock.calls, ...(toast.success as any).mock.calls,
-    ].map((c: any[]) => String(c[0]));
+      ...vi.mocked(toast).mock.calls, ...vi.mocked(toast.info).mock.calls, ...vi.mocked(toast.success).mock.calls,
+    ].map(c => String(c[0]));
     expect(allMessages.some(m => /uploading/i.test(m))).toBe(false);
     expect(allMessages.some(m => /uploaded/i.test(m))).toBe(false);
     expect(allMessages.some(m => /\bMB\b/.test(m))).toBe(false);
@@ -87,8 +88,20 @@ describe('mock-test runner: proctoring upload stays quiet unless it fails', { ti
     await act(() => new Promise(r => setTimeout(r, 20)));
 
     expect(toast.warning).toHaveBeenCalledTimes(1);
-    const message = String((toast.warning as any).mock.calls[0][0]);
+    const message = String(vi.mocked(toast.warning).mock.calls[0][0]);
     expect(message).not.toMatch(/500|INTERNAL_SERVER_ERROR|status code/i);
     expect(message).toMatch(/couldn't save the proctoring recording/i);
+  });
+
+  it('a too-large rejection keeps the plain message and adds the size the backend measured', async () => {
+    api.uploadSessionVideo.mockRejectedValueOnce(new VideoTooLargeError('Video is 103.0 MB — the limit is 50 MB.'));
+    await finishTheOnlySection();
+    await waitFor(() => expect(api.submitParentSession).toHaveBeenCalled());
+    await act(() => new Promise(r => setTimeout(r, 20)));
+
+    expect(toast.warning).toHaveBeenCalledTimes(1);
+    const message = String(vi.mocked(toast.warning).mock.calls[0][0]);
+    expect(message).toMatch(/couldn't save the proctoring recording/i);
+    expect(message).toContain('Video is 103.0 MB — the limit is 50 MB.');
   });
 });

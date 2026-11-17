@@ -7,24 +7,18 @@ import {
   AlertCircle,
   ArrowLeft,
   Bot,
-  ChevronRight,
   CircleCheck,
-  Loader2,
   MessageSquareText,
   MessagesSquare,
   Plus,
   Search,
   Ticket as TicketIcon,
-  Trash2,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
-  getChatSessionHistory,
-  deleteChatSession,
   escalateToSupport,
   uploadTicketAttachment,
-  type ChatSessionSummary,
   type TicketAttachmentSummary,
 } from "@/api/chatbotApi";
 import { getProfile } from "@/api/userApi";
@@ -39,8 +33,8 @@ import {
   clearTicketContext,
 } from "@/lib/ticketCategories";
 import TicketAttachmentLink from "@/components/common/TicketAttachmentLink";
+import ConversationHistorySection from "./_components/ConversationHistorySection";
 import MyTicketsSection from "./_components/MyTicketsSection";
-import { formatDate } from "./_components/ticketView";
 
 type DashboardView = "overview" | "tickets";
 
@@ -232,8 +226,8 @@ export default function SupportHistoryPage() {
   }, []);
 
   return (
-    <div className="flex min-h-screen bg-[#f6f7f9] text-gray-950">
-      <aside className="flex w-16 shrink-0 flex-col border-r border-gray-200 bg-white px-2 py-5 sm:w-60 sm:px-4">
+    <div className="flex min-h-screen bg-gradient-to-b from-[#f7f9fd] to-[#f1f4f9] text-gray-950">
+      <aside className="flex w-16 shrink-0 flex-col border-r border-gray-200/80 bg-white px-2 py-5 sm:w-64 sm:px-4">
         <Link
           href="/dashboard"
           className="mb-4 inline-flex items-center gap-1.5 px-1 text-xs font-bold text-gray-400 transition hover:text-[#2557a7]"
@@ -243,8 +237,8 @@ export default function SupportHistoryPage() {
         </Link>
 
         <div className="mb-6 flex items-center gap-2 px-1">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#2557a7] text-white">
-            <Bot className="h-4 w-4" />
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#3a73c9] to-[#2557a7] text-white shadow-[0_6px_16px_rgba(37,87,167,0.3)]">
+            <Bot className="h-[18px] w-[18px]" />
           </span>
           <span className="hidden text-base font-black tracking-[-0.02em] text-gray-950 sm:inline">CareerBot</span>
         </div>
@@ -258,38 +252,42 @@ export default function SupportHistoryPage() {
                 key={item.id}
                 onClick={() => setActiveView(item.id)}
                 title={item.label}
-                className={`flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm font-black transition ${
-                  isActive ? "bg-[#eef4ff] text-[#2557a7]" : "text-gray-500 hover:bg-gray-50 hover:text-gray-700"
+                aria-current={isActive ? "page" : undefined}
+                className={`group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-black transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2557a7]/40 ${
+                  isActive ? "bg-[#eef4ff] text-[#2557a7]" : "text-gray-500 hover:bg-gray-100 hover:text-gray-900"
                 }`}
               >
-                <Icon className="h-4 w-4 shrink-0" />
+                {isActive && (
+                  <span aria-hidden className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-[#2557a7]" />
+                )}
+                <Icon className="h-[18px] w-[18px] shrink-0 transition-transform duration-150 group-hover:scale-110 motion-reduce:transform-none" />
                 <span className="hidden sm:inline">{item.label}</span>
               </button>
             );
           })}
         </nav>
 
-        <div className="mt-auto hidden flex-col items-center rounded-2xl px-3 py-4 text-center sm:flex">
-          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#eef4ff] text-[#2557a7]">
+        <div className="mt-auto hidden flex-col items-center rounded-2xl border border-[#e3ecfb] bg-gradient-to-b from-[#f5f8ff] to-white px-4 py-5 text-center shadow-sm sm:flex">
+          <span className="flex h-11 w-11 items-center justify-center rounded-full bg-white text-[#2557a7] shadow-sm ring-1 ring-[#d9e5f8]">
             <MessagesSquare className="h-5 w-5" />
           </span>
-          <p className="mt-2 text-sm font-black text-gray-950">Need help?</p>
-          <p className="text-xs text-gray-500">We&apos;re here for you</p>
+          <p className="mt-3 text-sm font-black text-gray-950">Need help?</p>
+          <p className="mt-0.5 text-xs text-gray-500">We&apos;re here for you</p>
         </div>
       </aside>
 
       <main className="min-w-0 flex-1 px-4 py-5 sm:px-6 lg:px-8 lg:py-6">
         <div className="mx-auto max-w-5xl space-y-5">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-            <div className="relative flex-1">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+            <div className="group relative flex-1">
+              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400 transition-colors group-focus-within:text-[#2557a7]" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search conversations or tickets…"
                 aria-label="Search conversations or tickets"
-                className="w-full rounded-xl border border-gray-200 bg-white py-2.5 pl-9 pr-3 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#2557a7]"
+                className="h-11 w-full rounded-xl border border-gray-200 bg-white py-2.5 pl-10 pr-3 text-sm text-gray-700 shadow-sm transition duration-150 placeholder:text-gray-400 focus:border-[#2557a7] focus:outline-none focus:ring-4 focus:ring-[#2557a7]/10"
               />
             </div>
             <button
@@ -299,9 +297,9 @@ export default function SupportHistoryPage() {
                 clearRaiseContext();
                 setShowCreateForm(true);
               }}
-              className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#2557a7] px-4 text-sm font-black text-white shadow-[0_12px_28px_rgba(37,87,167,0.2)] transition hover:bg-[#1f4a91]"
+              className="group inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-b from-[#2f68c0] to-[#2557a7] px-5 text-sm font-black text-white shadow-[0_12px_28px_rgba(37,87,167,0.25)] transition duration-150 hover:-translate-y-0.5 hover:shadow-[0_16px_32px_rgba(37,87,167,0.32)] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#2557a7]/30 active:translate-y-0 motion-reduce:transform-none"
             >
-              <Plus className="h-4 w-4" />
+              <Plus className="h-4 w-4 transition-transform duration-150 group-hover:rotate-90 motion-reduce:transform-none" />
               Create Ticket
             </button>
           </div>
@@ -337,231 +335,7 @@ export default function SupportHistoryPage() {
   );
 }
 
-/* ══════════════════════════════════════════════════════════════
-   CONVERSATION HISTORY
-══════════════════════════════════════════════════════════════ */
-
-// getChatSessionHistory's own default -- kept explicit here so loadMore's
-// skip math (sessions.length is always a multiple of this after a full
-// page) matches the page size actually requested.
-const SESSIONS_PAGE_SIZE = 20;
-
-function ConversationHistorySection({ searchQuery }: { searchQuery: string }) {
-  const [sessions, setSessions] = useState<ChatSessionSummary[]>([]);
-  const [total, setTotal] = useState(0);
-  const [loading, setLoading] = useState(true);
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [deletingSessionId, setDeletingSessionId] = useState<string | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        setLoading(true);
-        setError(null);
-        const { sessions: data, total: count } = await getChatSessionHistory(0, SESSIONS_PAGE_SIZE);
-        if (!cancelled) {
-          setSessions(data);
-          setTotal(count);
-        }
-      } catch (err) {
-        if (!cancelled) setError(describeError(err, "Failed to load conversation history."));
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  const loadMore = async () => {
-    setLoadingMore(true);
-    try {
-      const { sessions: data, total: count } = await getChatSessionHistory(sessions.length, SESSIONS_PAGE_SIZE);
-      setSessions((prev) => [...prev, ...data]);
-      setTotal(count);
-    } catch (err) {
-      toast.error(describeError(err, "Failed to load more conversations."));
-    } finally {
-      setLoadingMore(false);
-    }
-  };
-
-  // This page is chatbot-excluded (see chatbotVisibility.ts) so it can be a
-  // true full-screen view -- the floating widget never sits on top of it.
-  // That means continuing/starting a chat has to navigate to a page where
-  // the widget IS allowed, so it's actually there to open. /dashboard
-  // always qualifies. A full reload (not router.push) is required either
-  // way: the widget only reads ?chat_session=/?chat=new from the URL once, on
-  // its own mount.
-  const continueConversation = (sessionId: string) => {
-    window.location.href = `/dashboard?chat_session=${encodeURIComponent(sessionId)}`;
-  };
-
-  const startNewConversation = () => {
-    window.location.href = `/dashboard?chat=new`;
-  };
-
-  // DELETE only closes a session on the backend (it is not erased) -- the
-  // same semantics the old in-widget History sidebar's "Remove from
-  // history" used, before conversation history moved to this page. Closed
-  // sessions are already filtered out of visibleSessions above, but the
-  // row is also dropped from `sessions`/`total` directly here so it
-  // disappears immediately instead of waiting on that filter alone.
-  const handleDeleteSession = async (session: ChatSessionSummary, event: React.MouseEvent) => {
-    event.stopPropagation();
-    if (!window.confirm("Remove this conversation from your history?")) return;
-
-    setDeletingSessionId(session.session_id);
-    try {
-      await deleteChatSession(session.session_id);
-      setSessions((prev) => prev.filter((s) => s.session_id !== session.session_id));
-      setTotal((prev) => Math.max(0, prev - 1));
-    } catch (err) {
-      toast.error(describeError(err, "Failed to remove conversation. Please try again."));
-    } finally {
-      setDeletingSessionId(null);
-    }
-  };
-
-  if (loading) {
-    return (
-      <section className="flex min-h-[40vh] items-center justify-center rounded-2xl border border-gray-200 bg-white shadow-[0_18px_55px_rgba(15,23,42,0.055)]">
-        <div className="text-center">
-          <Loader2 className="mx-auto h-8 w-8 animate-spin text-[#2557a7]" />
-          <p className="mt-3 text-sm font-black text-gray-950">Loading conversations</p>
-        </div>
-      </section>
-    );
-  }
-
-  const query = searchQuery.trim().toLowerCase();
-  // A closed session has no live conversation to continue -- the backend
-  // keeps it (and still returns it from history) but a follow-up message
-  // into it 409s, so it must not appear as an open, clickable row here.
-  const visibleSessions = sessions.filter(
-    (s) =>
-      s.status !== "closed" &&
-      (!query || s.title.toLowerCase().includes(query) || s.preview.toLowerCase().includes(query))
-  );
-
-  return (
-    <section className="rounded-2xl border border-gray-200 bg-white shadow-[0_18px_55px_rgba(15,23,42,0.055)]">
-      <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4 sm:px-6">
-        <h2 className="text-lg font-black tracking-[-0.025em] text-gray-950">Conversation History</h2>
-        <button
-          onClick={startNewConversation}
-          className="shrink-0 whitespace-nowrap text-xs font-black text-[#2557a7] hover:underline"
-        >
-          ✨ New Conversation
-        </button>
-      </div>
-
-      {error && (
-        <div className="m-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">
-          {error}
-        </div>
-      )}
-
-      {!error && (
-        <>
-          {/* "Load more" must be reachable regardless of whether the
-              CURRENTLY loaded sessions happen to all be closed (filtered out
-              above) -- nesting it inside the non-empty branch would strand a
-              user whose most recent page is entirely closed conversations
-              with no way to reach their older, still-active ones. */}
-          {visibleSessions.length === 0 ? (
-            <div className="px-5 py-12 text-center sm:px-6">
-              <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#eef4ff] text-[#2557a7] ring-1 ring-[#d9e5f8]">
-                <MessageSquareText className="h-5 w-5" />
-              </span>
-              <h3 className="mt-4 text-base font-black text-gray-950">
-                {total === 0
-                  ? "No conversations yet"
-                  : query
-                    ? "No conversations match your search"
-                    : "No active conversations on this page"}
-              </h3>
-              <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-gray-500">
-                {total === 0
-                  ? "Start chatting with CareerBot and your conversations will show up here."
-                  : query
-                    ? // Search only runs against the sessions already loaded
-                      // on this page -- with more still unloaded, "no match"
-                      // would otherwise read as "none of your conversations
-                      // match" when really only some were ever checked.
-                      sessions.length < total
-                      ? "Try a different search term, or load more conversations to search within them too."
-                      : "Try a different search term."
-                    : sessions.length < total
-                      ? "Load more to see older conversations."
-                      : "Closed conversations are hidden here."}
-              </p>
-            </div>
-          ) : (
-            <ul className="divide-y divide-gray-100">
-              {visibleSessions.map((session) => (
-                <li
-                  key={session.session_id}
-                  className="group flex cursor-pointer items-center gap-3 px-5 py-4 transition hover:bg-gray-50 sm:px-6"
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => continueConversation(session.session_id)}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter" || event.key === " ") {
-                      event.preventDefault();
-                      continueConversation(session.session_id);
-                    }
-                  }}
-                >
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#eef4ff] text-[#2557a7]">
-                    <MessageSquareText className="h-4 w-4" />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-black text-gray-950">{session.title}</p>
-                    <p className="mt-0.5 truncate text-xs text-gray-500">{session.preview}</p>
-                  </div>
-                  <div className="hidden shrink-0 text-right text-xs text-gray-400 sm:block">
-                    <p>{formatDate(session.updated_at || session.created_at)}</p>
-                    <p>{session.message_count} message{session.message_count === 1 ? "" : "s"}</p>
-                  </div>
-                  <button
-                    type="button"
-                    aria-label="Remove from history"
-                    title="Remove from history"
-                    disabled={deletingSessionId === session.session_id}
-                    onClick={(event) => handleDeleteSession(session, event)}
-                    className="shrink-0 rounded-lg p-1.5 text-gray-300 opacity-0 transition hover:bg-red-50 hover:text-red-500 focus-visible:opacity-100 disabled:opacity-50 group-hover:opacity-100"
-                  >
-                    {deletingSessionId === session.session_id ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : (
-                      <Trash2 className="h-4 w-4" />
-                    )}
-                  </button>
-                  <ChevronRight className="h-4 w-4 shrink-0 text-gray-300" />
-                </li>
-              ))}
-            </ul>
-          )}
-          {sessions.length < total && (
-            <div className="border-t border-gray-100 px-5 py-4 text-center sm:px-6">
-              <button
-                onClick={loadMore}
-                disabled={loadingMore}
-                className="text-xs font-black text-[#2557a7] hover:underline disabled:opacity-50"
-              >
-                {loadingMore ? "Loading…" : `Load more (${total - sessions.length} remaining)`}
-              </button>
-            </div>
-          )}
-        </>
-      )}
-    </section>
-  );
-}
+// The conversation list lives in ./_components/ConversationHistorySection.
 
 /* ══════════════════════════════════════════════════════════════
    SUPPORT TICKETS

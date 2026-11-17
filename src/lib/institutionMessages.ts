@@ -90,6 +90,19 @@ export const ERROR_MESSAGES: Record<InstitutionErrorReason, string> = {
   UNKNOWN: 'Something went wrong. Try again in a moment.',
 };
 
+/** The way forward from INVALID_TOKEN, as a button (AB#2951): the copy alone
+ *  told people to select their college but offered nothing to select with. */
+export const SESSION_ENDED_ACTION = 'Select my college again';
+
+/**
+ * The LOGIN ended, not just the college session: the memberships read or the
+ * college session exchange -- both on the login cookie -- were refused even
+ * after http.ts tried to refresh it. Selecting the college again cannot fix
+ * that, so this one does say sign in.
+ */
+export const SIGNED_OUT_MESSAGE = 'Your sign-in has expired. Sign in again to continue.';
+export const SIGNED_OUT_ACTION = 'Sign in again';
+
 /**
  * The next step after a NO_SEATS_LEFT refusal. Seats are added and renewed by
  * CareerBOT for now (online purchase comes later), so the placement officer is
@@ -343,4 +356,20 @@ export function principalEmailMessage(reason: string, status?: number): string {
   if (status === 422 || status === 400) return PRINCIPAL_EMAIL_MESSAGES.INVALID_REQUEST;
   if (status === 401 || status === 403) return PRINCIPAL_EMAIL_MESSAGES.FORBIDDEN;
   return 'Could not save the principal email. Try again in a moment.';
+}
+
+/**
+ * True for a request that belonged to a college session the user has since
+ * left (InstitutionApiError.cancelled). Callers that write their OWN failure
+ * copy ("Could not save that", "Your choice has not changed") must stay
+ * silent for it: it is not a failure of the screen the user is now on, and
+ * for a write the server may well have applied it (ADO 2951 review r3,
+ * ai-review P2 on 528bdeac). ErrorNotice and FormError already render nothing.
+ *
+ * Duck-typed rather than `instanceof InstitutionApiError` so it lives here,
+ * beside the copy it gates, without importing the API module.
+ */
+export function isCancelledRequest(err: unknown): boolean {
+  return typeof err === 'object' && err !== null
+    && (err as { cancelled?: unknown }).cancelled === true;
 }

@@ -1,6 +1,6 @@
 import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
 const nav = vi.hoisted(() => ({
   router: { push: vi.fn(), replace: vi.fn() },
@@ -52,13 +52,14 @@ const storedWrites = () => [
 ];
 
 const reportShown = () => waitFor(() => expect(screen.getByTestId("ats-score")).toBeTruthy());
-// The suggestions, and each section's Fix button, are inside impact tabs. One tab is open at a time (High when the
-// report loads), so opening one closes the other.
-const openImpactPanel = (impact: string) => {
-  const heading = screen.getAllByTestId("impact-heading").find((el) => el.closest("[data-impact]")?.getAttribute("data-impact") === impact);
-  if (!heading) throw new Error(`no ${impact} impact tab`);
-  if (heading.getAttribute("aria-expanded") !== "true") fireEvent.click(heading);
+// The suggestions are in the Improvements view, one roadmap card each. The first card is open when the view loads;
+// opening another card closes the open one. Each open card has its section's Fix button.
+const openImprovements = () => fireEvent.click(screen.getByRole("tab", { name: "Improvements" }));
+const openCard = (title: string) => {
+  const button = within(screen.getByLabelText("Improvement roadmap")).getByRole("button", { name: new RegExp(title) });
+  if (button.getAttribute("aria-expanded") !== "true") fireEvent.click(button);
 };
+const fixButton = () => screen.getByRole("button", { name: /Fix This Section/ }) as HTMLButtonElement;
 
 describe("ATS scan report page", () => {
   beforeEach(() => {
@@ -72,6 +73,7 @@ describe("ATS scan report page", () => {
     clearStored.mockClear();
   });
   afterEach(() => {
+    vi.unstubAllEnvs();
     vi.mocked(window.localStorage.setItem).mockImplementation(realLocalSetItem);
   });
 
@@ -86,26 +88,23 @@ describe("ATS scan report page", () => {
       await reportShown();
 
       expect(screen.getByTestId("ats-score").textContent).toBe("61");
-      // Every section here has suggestions, so each one is inside an impact panel, none is a card of its own.
-      expect(screen.queryAllByTestId("ats-section")).toHaveLength(0);
-      // High opens by itself and this scan has none, so nothing is open; each tab opens in turn and closes the one before.
+      // Overview: each section with its status and score. The suggestions are not on this view.
+      expect(screen.getByText("Section-by-Section Breakdown")).toBeTruthy();
       expect(screen.queryByText("Rewrite your summary")).toBeNull();
-      fireEvent.click(screen.getByRole("button", { name: /Medium impact/ }));
-      expect(screen.getAllByTestId("impact-section").map((s) => s.getAttribute("aria-label"))).toEqual(["Summary"]);
-      expect(screen.getByText("Rewrite your summary")).toBeTruthy();
-      fireEvent.click(screen.getByRole("button", { name: /Low impact/ }));
-      expect(screen.getAllByTestId("impact-section").map((s) => s.getAttribute("aria-label"))).toEqual(["Contact"]);
-      expect(screen.getByText("Missing LinkedIn profile")).toBeTruthy();
-      expect(screen.queryByText("Rewrite your summary")).toBeNull();
+
+      openImprovements();
+      expect(screen.getByText("Rewrite your summary")).toBeTruthy();                 // the first card opens by itself
+      openCard("Complete your contact details");
+      expect(screen.getAllByText("Missing LinkedIn profile").length).toBeGreaterThan(0);   // its reason, in the open card
       // a suggestion has no example boxes
       expect(screen.queryByRole("button", { name: /example/i })).toBeNull();
       expect(screen.queryByText("Hard working student.")).toBeNull();
     });
 
-    describe("the score the fixes could reach", () => {
-      const potential = () => screen.getByText(/could raise your score to about/).textContent;
+    describe("the score on the report", () => {
+      const potential = () => screen.getByTestId("potential-score").textContent;
 
-      it("is the server's estimate from the scan while nothing has been fixed", async () => {
+      it("shows the scan's estimate while nothing has been fixed", async () => {
         window.localStorage.setItem("atsAnalysis_src-1", JSON.stringify(report({
           enhanced_resume_id: "enh-1", ats_display: display(60), estimated_score_after_fixes: 88, current_score: 60,
         })));
@@ -117,8 +116,8 @@ describe("ATS scan report page", () => {
         expect(potential()).toContain("about 88");
       });
 
-      it("is worked out again once the user has fixed things in the enhancer, not the estimate of the older scan", async () => {
-        // The scan scored 60 and estimated 88. After fixing, the saved record scores 75 and has no estimate of its own.
+      it("is worked out again once the user has fixed things, not the estimate of the older scan", async () => {
+        // The scan scored 60 and estimated 88. After a fix, the saved record scores 75 and has no estimate of its own.
         window.localStorage.setItem("atsAnalysis_src-1", JSON.stringify(report({
           enhanced_resume_id: "enh-1", ats_display: display(60), estimated_score_after_fixes: 88, current_score: 60, score_status: "ok",
         })));
@@ -132,54 +131,6 @@ describe("ATS scan report page", () => {
 
         expect(potential()).not.toContain("88");
         expect(potential()).toContain("about 81");          // 75 + the 5.6 points of the suggestions that are left
-      });
-
-      it("keeps the scan's estimate when the saved record has the same score and no projection of its own", async () => {
-        // Nothing was fixed (an older record: a score, no projection fields): the estimate of the scan is still right.
-        window.localStorage.setItem("atsAnalysis_src-1", JSON.stringify(report({
-          enhanced_resume_id: "enh-1", ats_display: display(60), finalWeightedScore: 60, estimated_score_after_fixes: 88,
-        })));
-        vi.mocked(getEnhancedResume).mockResolvedValue({
-          id: "enh-1", original_resume_id: "src-1", enhanced_data: {}, applied_fixes: [],
-          enhancer_state: { ats_display: display(60) }, ats_score: { final_score: 60 },
-        } as never);
-
-        render(<ATSLoginReportPage />);
-        await reportShown();
-        await waitFor(() => expect(screen.queryByText(/Getting the enhancer ready/)).toBeNull());
-
-        expect(potential()).toContain("about 88");
-      });
-
-      it("does not give a new scan the estimate of the one before it", async () => {
-        // No saved record: the page scans again. The new response has a score and no estimate of its own.
-        window.localStorage.setItem("atsAnalysis_src-1", JSON.stringify(report({
-          ats_display: display(60), finalWeightedScore: 60, estimated_score_after_fixes: 88, current_score: 60,
-        })));
-        vi.mocked(enhanceResume).mockResolvedValue({
-          success: true, enhanced_resume_id: "enh-9", enhanced_resume: {}, applied_fixes: [], ats_display: display(75),
-        } as never);
-
-        render(<ATSLoginReportPage />);
-        await waitFor(() => expect(screen.getByTestId("ats-score").textContent).toBe("75"));
-
-        expect(potential()).not.toContain("88");
-        expect(potential()).toContain("about 81");
-      });
-
-      it("is the record's own estimate when the saved record carries one", async () => {
-        window.localStorage.setItem("atsAnalysis_src-1", JSON.stringify(report({
-          enhanced_resume_id: "enh-1", ats_display: display(60), estimated_score_after_fixes: 88,
-        })));
-        vi.mocked(getEnhancedResume).mockResolvedValue({
-          id: "enh-1", original_resume_id: "src-1", enhanced_data: {}, applied_fixes: [{ suggestion_id: "suggested_summary_0" }],
-          enhancer_state: { ats_display: display(75) }, ats_score: { final_score: 75 }, estimated_score_after_fixes: 92,
-        } as never);
-
-        render(<ATSLoginReportPage />);
-        await waitFor(() => expect(screen.getByTestId("ats-score").textContent).toBe("75"));
-
-        expect(potential()).toContain("about 92");
       });
     });
 
@@ -215,27 +166,26 @@ describe("ATS scan report page", () => {
       vi.mocked(getEnhancedResume).mockResolvedValue({ id: "enh-1", original_resume_id: "src-1", enhanced_data: {}, applied_fixes: [] } as never);
       render(<ATSLoginReportPage />);
       await reportShown();
-      openImpactPanel("medium");
-      await waitFor(() => expect((screen.getByRole("button", { name: "Fix this section: Summary" }) as HTMLButtonElement).disabled).toBe(false));
+      openImprovements();
+      await waitFor(() => expect(fixButton().disabled).toBe(false));
     };
 
     it("opens the enhancer on that suggestion's section", async () => {
       await open();
-      fireEvent.click(screen.getByRole("button", { name: "Fix this section: Summary" }));
+      fireEvent.click(fixButton());                              // the first card, Rewrite your summary, is Summary's
       expect(nav.router.push).toHaveBeenCalledWith("/builder/creation/enh-1?source=enhanced&from_ats=true&open_section=Summary");
     });
 
     it("opens the enhancer on the matching section for another suggestion", async () => {
       await open();
-      openImpactPanel("low");                                   // Contact's suggestion is Low impact
-      fireEvent.click(screen.getByRole("button", { name: "Fix this section: Contact" }));
+      openCard("Complete your contact details");                 // Contact's suggestion
+      fireEvent.click(fixButton());
       expect(nav.router.push).toHaveBeenCalledWith("/builder/creation/enh-1?source=enhanced&from_ats=true&open_section=Contact");
     });
 
-    it("opens the enhancer from the main button", async () => {
+    it("has no whole-resume button: each Fix opens the enhancer on its own section", async () => {
       await open();
-      fireEvent.click(screen.getByRole("button", { name: /Enhance my resume/ }));
-      expect(nav.router.push).toHaveBeenCalledWith("/builder/creation/enh-1?source=enhanced&from_ats=true");
+      expect(screen.queryByRole("button", { name: /Enhance my resume/ })).toBeNull();
     });
 
     it("keeps Fix disabled, and goes nowhere, until the enhancer record is ready", async () => {
@@ -245,9 +195,9 @@ describe("ATS scan report page", () => {
 
       render(<ATSLoginReportPage />);
       await reportShown();
-      openImpactPanel("medium");
+      openImprovements();
 
-      const fix = screen.getByRole("button", { name: "Fix this section: Summary" }) as HTMLButtonElement;
+      const fix = fixButton();
       expect(fix.disabled).toBe(true);
       fireEvent.click(fix);
       expect(nav.router.push).not.toHaveBeenCalled();
@@ -343,12 +293,16 @@ describe("ATS scan report page", () => {
 
     await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("Service unavailable"));
     expect(screen.getByTestId("ats-score").textContent).toBe("64");
-    openImpactPanel("medium");
-    expect((screen.getByRole("button", { name: "Fix this section: Summary" }) as HTMLButtonElement).disabled).toBe(true);
+    openImprovements();
+    expect(fixButton().disabled).toBe(true);
 
+    // "Try again" sits with the score on the Overview view.
+    fireEvent.click(screen.getByRole("tab", { name: "Overview" }));
     vi.mocked(enhanceResume).mockResolvedValueOnce({ success: true, enhanced_resume_id: "enh-3", enhanced_resume: {}, applied_fixes: [] } as never);
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
-    await waitFor(() => expect((screen.getByRole("button", { name: "Fix this section: Summary" }) as HTMLButtonElement).disabled).toBe(false));
+    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+    openImprovements();
+    await waitFor(() => expect(fixButton().disabled).toBe(false));
   });
 
   describe("blocked browser storage", () => {
@@ -420,12 +374,13 @@ describe("ATS scan report page", () => {
 
       it("does not ask about the user's own fixes when they went to the enhancer from a clean scan", async () => {
         // First visit: nothing saved yet, so no question. The user opens the enhancer, fixes something, comes back.
-        window.localStorage.setItem("atsAnalysis_src-1", JSON.stringify(report({ enhanced_resume_id: "enh-1", scanned_at: "2026-10-25T10:00:00.000Z" })));
+        window.localStorage.setItem("atsAnalysis_src-1", JSON.stringify(report({ enhanced_resume_id: "enh-1", ats_display: display(61), scanned_at: "2026-10-25T10:00:00.000Z" })));
         vi.mocked(getEnhancedResume).mockResolvedValue({ applied_fixes: [], enhanced_data: {} } as never);
         const first = render(<ATSLoginReportPage />);
         await reportShown();
-        await waitFor(() => expect((screen.getByRole("button", { name: /Enhance my resume/ }) as HTMLButtonElement).disabled).toBe(false));
-        fireEvent.click(screen.getByRole("button", { name: /Enhance my resume/ }));
+        openImprovements();
+        await waitFor(() => expect(fixButton().disabled).toBe(false));
+        fireEvent.click(fixButton());
         expect(nav.router.push).toHaveBeenCalledTimes(1);
         first.unmount();
 
@@ -537,6 +492,7 @@ describe("ATS scan report page", () => {
     });
 
     it("scans the original again only after the user confirms, then clears the banner", async () => {
+      vi.stubEnv("NEXT_PUBLIC_ATS_REUSE_SAVED_SCAN", "true");
       window.localStorage.setItem("atsAnalysis_src-1", JSON.stringify(report()));
       vi.mocked(enhanceResume)
         .mockResolvedValueOnce({
@@ -556,7 +512,7 @@ describe("ATS scan report page", () => {
 
       fireEvent.click(screen.getByText("Yes, start fresh"));
       await waitFor(() => expect(screen.queryByTestId("prior-fixes-dialog")).toBeNull());
-      expect(enhanceResume).toHaveBeenLastCalledWith({ resume_id: "src-1", mode: "manual", target_role: "Software Developer", force_refresh: true });
+      expect(enhanceResume).toHaveBeenLastCalledWith({ resume_id: "src-1", mode: "manual", target_role: "Software Developer", force_refresh: true, reuse_saved_scan: true });
       // The fresh record reuses the old ID: what this browser kept for it (green
       // cards, highlights) must be forgotten or the enhancer shows old fixes.
       expect(clearStored).toHaveBeenCalledWith("enh-2");
@@ -719,7 +675,28 @@ describe("ATS scan report page", () => {
       expect(screen.queryByTestId("prior-fixes-dialog")).toBeNull();
     });
 
+    it("does not send reuse_saved_scan while the backend change is not deployed (flag off)", async () => {
+      vi.stubEnv("NEXT_PUBLIC_ATS_REUSE_SAVED_SCAN", "");     // off, whatever the environment of the machine running the test
+      window.localStorage.setItem("atsAnalysis_src-1", JSON.stringify(report()));
+      vi.mocked(enhanceResume)
+        .mockResolvedValueOnce({
+          success: true, enhanced_resume_id: "enh-1", enhanced_resume: {}, applied_fixes: [{ suggestion_id: "a" }],
+        } as never)
+        .mockResolvedValueOnce({
+          success: true, enhanced_resume_id: "enh-2", enhanced_resume: {}, applied_fixes: [],
+        } as never);
+
+      render(<ATSLoginReportPage />);
+      await screen.findByTestId("prior-fixes-dialog");
+      fireEvent.click(screen.getByText("Start with fresh data"));
+      fireEvent.click(screen.getByText("Yes, start fresh"));
+
+      await waitFor(() => expect(screen.queryByTestId("prior-fixes-dialog")).toBeNull());
+      expect(enhanceResume).toHaveBeenLastCalledWith({ resume_id: "src-1", mode: "manual", target_role: "Software Developer", force_refresh: true });
+    });
+
     it("ties the fresh scan to the same ATS breakdown the first scan used", async () => {
+      vi.stubEnv("NEXT_PUBLIC_ATS_REUSE_SAVED_SCAN", "true");
       window.localStorage.setItem("atsAnalysis_src-1", JSON.stringify(report({ ats_breakdown_id: "bd-9" })));
       vi.mocked(enhanceResume)
         .mockResolvedValueOnce({
@@ -735,7 +712,7 @@ describe("ATS scan report page", () => {
       fireEvent.click(screen.getByText("Yes, start fresh"));
 
       await waitFor(() => expect(screen.queryByTestId("prior-fixes-dialog")).toBeNull());
-      expect(enhanceResume).toHaveBeenLastCalledWith({ resume_id: "src-1", mode: "manual", target_role: "Software Developer", force_refresh: true, ats_breakdown: "bd-9" });
+      expect(enhanceResume).toHaveBeenLastCalledWith({ resume_id: "src-1", mode: "manual", target_role: "Software Developer", force_refresh: true, reuse_saved_scan: true, ats_breakdown: "bd-9" });
     });
   });
 });

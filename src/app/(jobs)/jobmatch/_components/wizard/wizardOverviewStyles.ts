@@ -44,7 +44,7 @@ export const WIZARD_OVERVIEW_STYLES = `
   .jm-action-btn:hover {
     background: #F8FAFC !important;
     border-color: rgba(37,87,167,0.25) !important;
-    color: #2557A7 !important;
+    color: #1d4fa8 !important;
   }
   .jm-sample-item:hover { background: #F8FAFC !important; }
   .jm-start-btn:hover {

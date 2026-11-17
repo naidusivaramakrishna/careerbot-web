@@ -155,7 +155,10 @@ export function InstitutionProvider({ children }: { children: React.ReactNode })
     setIsLoadingMemberships(true);
     setMembershipsError(null);
     try {
-      const rows = await listMemberships();
+      // signedIn: this provider is mounted only behind the college area's
+      // server-side sign-in guard, so a lapsed login access token is refreshed
+      // here rather than failing the whole area (AB#2951).
+      const rows = await listMemberships({ signedIn: true });
       if (!mountedRef.current) return;
       setMemberships(rows);
       // The Header/Sidebar membership cache gets the same answer, so a student

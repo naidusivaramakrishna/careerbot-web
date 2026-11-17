@@ -19,6 +19,7 @@ import {
   getParentSessionResult,
   parseMockTestError,
   uploadSessionVideo,
+  VideoTooLargeError,
   MockTestSection,
   MockTestSession,
   MockTestApiError,
@@ -282,6 +283,9 @@ export default function MockTestPage() {
   // drag a candidate who had already moved on back into the section. So
   // handleStartSection re-checks this ref after EVERY await before touching state.
   const startCancelledRef = useRef(false);
+  // The finished recording, kept for a Retry after a failed submit. recorder.stop() hands it over once (its
+  // cleanup() clears the chunks), so stopping again on Retry resolved null and the video was never uploaded.
+  const attemptVideoRef = useRef<Blob | null>(null);
   useEffect(() => {
     return () => {
       startCancelledRef.current = true;
@@ -581,6 +585,7 @@ export default function MockTestPage() {
     // section so the upload covers the whole attempt rather than the last part.
     // A refusal aborts the section instead of silently running unproctored.
     if (!recorder.isRecording) {
+      attemptVideoRef.current = null; // a new recording: never upload an earlier attempt's video with it
       try {
         await recorder.start();
       } catch (camErr: unknown) {
@@ -1405,11 +1410,14 @@ export default function MockTestPage() {
 
     // Stop the proctoring recording BEFORE submitting, so the camera light goes
     // out as soon as the test is over and the blob is ready to upload.
-    let attemptVideo: Blob | null = null;
-    try {
-      attemptVideo = await recorder.stop();
-    } catch (recErr) {
-      console.error('[finalSubmit] could not finalise recording:', recErr);
+    let attemptVideo: Blob | null = attemptVideoRef.current;
+    if (!attemptVideo) {
+      try {
+        attemptVideo = await recorder.stop();
+        attemptVideoRef.current = attemptVideo;
+      } catch (recErr) {
+        console.error('[finalSubmit] could not finalise recording:', recErr);
+      }
     }
 
     try {
@@ -1428,6 +1436,7 @@ export default function MockTestPage() {
       toast.error(`Could not submit your test: ${parsed.message}`);
       return;
     }
+    attemptVideoRef.current = null; // submitted: the upload below holds the only reference it needs
 
     // Upload the proctoring recording WITHOUT awaiting it.
     //
@@ -1466,7 +1475,12 @@ export default function MockTestPage() {
       )
         .catch((videoErr: unknown) => {
           console.error('[finalSubmit] proctoring upload failed:', videoErr);
-          toast.warning(PROCTORING_SAVE_FAILED_MESSAGE);
+          // A too-large rejection carries the real size limit (or the fallback
+          // "too large" wording); surface it, since it is the one fact the
+          // candidate can act on. Every other failure stays the plain message.
+          toast.warning(videoErr instanceof VideoTooLargeError
+            ? `${PROCTORING_SAVE_FAILED_MESSAGE} ${videoErr.message}`
+            : PROCTORING_SAVE_FAILED_MESSAGE);
         });
     }
 

@@ -27,9 +27,10 @@ import { ReadinessCard } from './ReadinessCard';
 import { StandingCard } from './StandingCard';
 import { CARD } from './tokens';
 
-// Bug report: the per-activity list showed a score but never a completion
-// date, for every activity type -- not something specific to mock tests,
-// just never implemented. ProgressRecord carries created_at; this only
+// Bug report: the per-activity list showed a score but never a date, for
+// every activity type -- not something specific to mock tests, just never
+// implemented. This shows the record's created date (ProgressRecord.created_at),
+// not a completion date: ProgressRecord has no completion timestamp. It only
 // formats it for display, so a missing/unparsable value renders nothing
 // rather than "Invalid Date".
 export const formatRecordDate = (iso?: string): string => {
@@ -39,6 +40,39 @@ export const formatRecordDate = (iso?: string): string => {
     ? ''
     : d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
 };
+
+// The row shows that date labelled "Created date" so nobody reads a bare
+// date as the completion date (for an in-progress record created_at is when
+// it started). Empty when there is no usable date, so no dangling label.
+export const RECORD_DATE_LABEL = 'Created date';
+export const formatRecordDateLabel = (iso?: string): string => {
+  const date = formatRecordDate(iso);
+  return date ? `${RECORD_DATE_LABEL}: ${date}` : '';
+};
+
+/**
+ * How many of the five ACTIVITIES the student has completed at least once.
+ *
+ * AB#3192: this used to count progress RECORDS over records, so five
+ * completed attempts at two activities read "Completed: 5 of 5" right above a
+ * readiness card that said "Based on 2 of 5 activities". Both now count
+ * activities out of the same five. A withdrawn (voided) row does not count,
+ * matching the readiness computation on the server.
+ *
+ * Only the activities this page knows (ACTIVITY_TYPES, the denominator). A
+ * newer API may send a sixth type first, and counting it would read "6 of 5".
+ */
+export const completedActivityCount = (rows: ProgressRecord[]): number =>
+  new Set(
+    rows
+      .filter(
+        (r) =>
+          ACTIVITY_TYPES.includes(r.activity_type) &&
+          r.status?.toLowerCase() === 'completed' &&
+          !r.voided_at,
+      )
+      .map((r) => r.activity_type),
+  ).size;
 
 /**
  * The student's own record.
@@ -95,9 +129,7 @@ export function StudentOverview() {
   }, [progress.data]);
 
   const total = progress.data?.length ?? 0;
-  const completed = (progress.data ?? []).filter(
-    (r) => r.status?.toLowerCase() === 'completed',
-  ).length;
+  const completed = completedActivityCount(progress.data ?? []);
 
   if (self.error) {
     return (
@@ -111,7 +143,19 @@ export function StudentOverview() {
   return (
     <>
       <PageHeader
-        title={student ? `Hello, ${student.full_name.split(' ')[0]}` : 'My progress'}
+        // AB#2870: the full name, not its first word -- "Pranav Hegde" was
+        // greeted as "Pranav" here while the dashboard showed the whole name.
+        // A long unbroken name must wrap rather than run off a phone screen.
+        // Local to this greeting: PageTitle is used for headings everywhere.
+        title={
+          student ? (
+            <span data-testid="student-greeting" className="break-words [overflow-wrap:anywhere]">
+              {`Hello, ${student.full_name}`}
+            </span>
+          ) : (
+            'My progress'
+          )
+        }
         description={
           student
             ? 'Everything your college has recorded for you so far.'
@@ -170,10 +214,13 @@ export function StudentOverview() {
               </div>
             ) : null}
             <div>
-              <MicroLabel as="div">Completed</MicroLabel>
-              <p className="mt-1 text-[13px] font-medium tabular-nums text-[#0f172a]">
+              <MicroLabel as="div">Activities completed</MicroLabel>
+              <p
+                data-testid="activities-completed"
+                className="mt-1 text-[13px] font-medium tabular-nums text-[#0f172a]"
+              >
                 {completed}
-                <span className="font-normal text-[#94a3b8]">{` of ${total}`}</span>
+                <span className="font-normal text-[#94a3b8]">{` of ${ACTIVITY_TYPES.length}`}</span>
               </p>
             </div>
           </div>
@@ -290,7 +337,7 @@ export function StudentOverview() {
                               ) : null}
                             </span>
                             <span className="flex items-center gap-3 shrink-0">
-                              <Caption>{formatRecordDate(record.created_at)}</Caption>
+                              <Caption>{formatRecordDateLabel(record.created_at)}</Caption>
                               <ScoreCell score={record.score} maxScore={record.max_score} />
                             </span>
                           </li>
