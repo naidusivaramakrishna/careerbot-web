@@ -111,6 +111,21 @@ describe("the fixture itself", () => {
     ]));
   });
 
+  it("covers the AI parser's own spelling (start_date, end_date, is_current, tech_stack) as well as the builder's", () => {
+    const twins: Array<[string, string]> = [
+      ["ai_one_date_job", "one_date_job"], ["ai_one_date_internship", "one_date_internship"],
+      ["ai_normal_range_job", "normal_range_job"], ["ai_current_job", "current_job"],
+      ["ai_undated_internship", "undated_internship"], ["ai_fresh_tech_stack", "fresh_parse_tech_stack"],
+    ];
+    const byId = new Map(cases.map((c) => [c.id, c]));
+    for (const [ai, builder] of twins) {
+      expect(byId.get(ai), ai).toBeDefined();
+      // Production normalises both spellings before rendering, so the two must print the same.
+      expect(byId.get(ai)?.download, ai).toEqual(byId.get(builder)?.download);
+      expect(Object.keys(byId.get(ai)?.entry ?? {}).some((k) => k.includes("_")), `${ai} uses snake_case keys`).toBe(true);
+    }
+  });
+
   it("also covers year-only dates, a current job with no start date, and a lone start or end date", () => {
     const ids = cases.map((c) => c.id);
     expect(ids).toEqual(expect.arrayContaining([
@@ -120,10 +135,13 @@ describe("the fixture itself", () => {
 });
 
 describe("release order", () => {
-  // The preview in this PR only matches the download once careerbot-api's export fix is released. This fixture must
-  // therefore come from a clean checkout of the backend's develop2. It fails until the backend PR is merged and the
-  // fixture is captured again (python scripts/capture_export_parity_contract.py <careerbot-api checkout on develop2>),
-  // which makes "backend first" something CI enforces, not only something the description asks for.
+  // The preview in this PR only matches the download once careerbot-api's export fix is on develop2, so this fixture must
+  // come from a clean checkout of the backend's develop2. These two tests fail until the backend PR is merged and the
+  // fixture is captured again (python scripts/capture_export_parity_contract.py <careerbot-api checkout on develop2>).
+  //
+  // This is a reminder, NOT a merge lock: the Frontend CI unit-test job is advisory, and a value in a JSON file can be
+  // edited by hand. Keep the PR in Draft until the backend PR is merged, capture again, and merge only with these green.
+  // Merging while they are red would leave them red on the base branch, where the new-failure gate ignores them.
   it("the fixture was captured from a clean checkout", () => {
     expect(contract.backend?.dirty).toBe(false);
   });

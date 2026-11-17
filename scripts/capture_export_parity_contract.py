@@ -61,6 +61,12 @@ def main() -> None:
         sys.exit(f"python-docx and pypdf are needed to read the exports back: {exc}")
     sys.path.insert(0, str(backend))
     from app.shared.utils.exporters import generate_docx, generate_pdf  # noqa: E402
+    from app.services.resume_export_service.service import ResumeExportService  # noqa: E402
+
+    # Production never hands a saved entry to the renderers as it is stored: ResumeExportService runs every job and
+    # internship through _normalize_experience first (it maps start_date to startDate, and so on). Do the same here, so the
+    # fixture describes what a user really downloads. (_normalize_experience does not use the service's own state.)
+    normalise = ResumeExportService.__new__(ResumeExportService)._normalize_experience
 
     # What the fixture claims about its source: a clean checkout whose commit is on the backend's integration branch.
     # A capture from a dirty tree or from a branch that was never merged would bake behaviour nobody ships into the test.
@@ -71,7 +77,7 @@ def main() -> None:
 
     data = json.loads(FIXTURE.read_text(encoding="utf-8"))
     for case in data["cases"]:
-        entry = {**case["entry"], "description": "Built things."}
+        entry = normalise([{**case["entry"], "description": "Built things."}])[0]
         resume = {"personalInfo": {"fullname": "Asha Rao", "email": "asha@example.com"}, case["section"]: [entry]}
         from_docx = features(docx_text(generate_docx(resume)))
         from_pdf = features(pdf_text(generate_pdf(resume)))
