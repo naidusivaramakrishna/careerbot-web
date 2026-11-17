@@ -10,11 +10,16 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, expectTypeOf, it } from "vitest";
 
 import * as oldMatchBand from "@/app/(jobs)/jobslogin/_components/utils/matchBand";
+import type {
+  MatchBand as OldMatchBand,
+  MatchBandConfig as OldMatchBandConfig,
+} from "@/app/(jobs)/jobslogin/_components/utils/matchBand";
 
 import * as jobs from "@/modules/b2c/jobs";
+import type { MatchBand, MatchBandConfig } from "@/modules/b2c/jobs";
 
 type Mod = Record<string, unknown>;
 
@@ -43,6 +48,13 @@ describe("b2c jobs bridges (AB#3317)", () => {
     );
     expect(src).toContain(`export * from '@/modules/b2c/jobs/${leaf}';`);
     expect(src).not.toMatch(/from ['"]@\/modules\/b2c\/jobs['"]/);
+  });
+
+  it("the old path still exports the 2 type-only names (checked by tsc, not at runtime)", () => {
+    expectTypeOf<OldMatchBand>().toEqualTypeOf<MatchBand>();
+    expectTypeOf<OldMatchBandConfig>().toEqualTypeOf<MatchBandConfig>();
+    const band: OldMatchBand = "strong";
+    expect(oldMatchBand.getMatchBandConfig(band)).toBe(jobs.MATCH_BAND_CONFIG.strong);
   });
 
   it("the front door exposes exactly the moved file's exports", () => {
