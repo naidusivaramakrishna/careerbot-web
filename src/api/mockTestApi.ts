@@ -124,6 +124,10 @@ export const MAX_QUESTIONS_PER_GENERATE = Math.min(
 // Belt-and-braces cap: keeps stale localStorage contents from older
 // versions (which stored up to 800 IDs) from breaking the request.
 const MAX_EXCLUDE_IDS = 50;
+
+// careerbot-api GenerateTestRequest.company_template_id: max_length=50,
+// pattern ^[A-Za-z0-9_-]+$.
+const COMPANY_TEMPLATE_ID_RE = /^[A-Za-z0-9_-]{1,50}$/;
 const limitExcludeIds = (ids: string[]): string[] =>
   ids.length <= MAX_EXCLUDE_IDS ? ids : ids.slice(-MAX_EXCLUDE_IDS);
 
@@ -278,8 +282,11 @@ export const generateMockTest = async (
   // attempts_count) is keyed by whatever company_template_id a generate call
   // actually sends — without it, every company's attempt count reads 0
   // regardless of how many times it was really taken. Not sent for a custom
-  // test, which has no company template at all.
-  if (companyId && companyId !== 'custom') {
+  // test, which has no company template at all. Only an id the backend's
+  // field accepts (COMPANY_TEMPLATE_ID_RE) is sent: the request has
+  // extra='forbid' validation, so an unacceptable id from a hand-typed URL
+  // would fail the whole generate call instead of just going uncounted.
+  if (companyId && companyId !== 'custom' && COMPANY_TEMPLATE_ID_RE.test(companyId)) {
     payload.company_template_id = companyId;
   }
 

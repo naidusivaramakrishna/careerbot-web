@@ -19,7 +19,7 @@ import {
   WeakAreasAnalytics,
   HistoryRecord,
 } from '@/api/mockTestApi';
-import { resolveCompanyInfo, resolveCompanyId, STANDARD_TEST_TOTALS, resolveResumeRoute } from '@/lib/mockTestConstants';
+import { resolveCompanyInfo, resolveCompanyId, isSameCompany, STANDARD_TEST_TOTALS, resolveResumeRoute } from '@/lib/mockTestConstants';
 
 function formatRelTime(iso?: string): string {
   if (!iso) return '';
@@ -215,7 +215,7 @@ export default function MockTestPage() {
   }, []);
 
   const activeTestName = activeSession?.company_id
-    ? (tests.find(t => t.id === activeSession.company_id)?.company ?? 'Test')
+    ? (tests.find(t => isSameCompany(t.id, activeSession.company_id))?.company ?? 'Test')
     : 'Test';
 
   const topEntries = (leaderboard?.entries ?? []).slice(0, 4);
@@ -299,15 +299,15 @@ export default function MockTestPage() {
             <div className="flex items-center gap-2 flex-wrap">
               {activeSession && (
                 <button
-                  // NOT handled by resolveResumeRoute (pre-existing, not introduced by
-                  // this PR): careerbot-api's session document never stores company_id
-                  // for ANY session — verified directly against generate_test()'s
-                  // session_data construction, which has no company_id field at all. So
-                  // every Resume click currently falls back to the builder, even for a
-                  // company session. The same gap breaks the "Active" company-card
-                  // highlight below and per-company attempts_count. Needs a backend fix
-                  // (store company_id, or derive it from parent_session_id) before Resume
-                  // can be made to land back on the actual company session.
+                  // careerbot-api stores the company_template_id that generateMockTest
+                  // sends as the session's company_id (the canonical id, e.g. 'tcs'), so
+                  // resolveResumeRoute can route a company session to its own test and
+                  // the "Active" company-card highlight below can match it
+                  // (isSameCompany). Custom sessions, and sessions started before that
+                  // field was sent, have no company_id and fall back to the builder.
+                  // Pre-existing, not changed here: getActiveSession reads `data`, but
+                  // GET /mock-test/active-session returns the session under `session`,
+                  // so activeSession stays empty and this button does not show yet.
                   onClick={() => router.push(resolveResumeRoute(activeSession.company_id))}
                   className="flex items-center gap-1 sm:gap-1.5 px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition hover:bg-white active:opacity-80"
                   style={{ border: '1px solid #1e3a8a', color: '#1e3a8a' }}
@@ -389,7 +389,7 @@ export default function MockTestPage() {
           ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-4 lg:gap-5">
             {filteredTests.map((test, i) => {
-              const isActive = activeSession?.company_id === test.id;
+              const isActive = isSameCompany(activeSession?.company_id, test.id);
               const attStr   = fmtAttempts(test.attempts);
 
               // Fixed, not derived from a company's stored categories — a stale

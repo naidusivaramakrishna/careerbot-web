@@ -58,4 +58,31 @@ describe('generateMockTest payload', () => {
     await generateMockTest('tcs', ['arithmetic'], [], undefined, 60000, 20, 25);
     expect(post.mock.calls[0][1]).not.toHaveProperty('subcategory');
   });
+
+  // careerbot-api #727: GenerateTestRequest.company_template_id is optional,
+  // max_length=50, pattern ^[A-Za-z0-9_-]+$, under extra='forbid'. The attempt
+  // count is keyed by it.
+  it('sends company_template_id for a company test', async () => {
+    await generateMockTest('tcs', ['arithmetic'], [], 'parent-1', 60000, 20, 25);
+    expect(post.mock.calls[0][1].company_template_id).toBe('tcs');
+  });
+
+  it('never sends company_template_id for a custom test', async () => {
+    await generateMockTest('custom', ['arithmetic'], ['percentages'], 'parent-1', 60000, 20, 25);
+    expect(post.mock.calls[0][1]).not.toHaveProperty('company_template_id');
+  });
+
+  it('leaves out an id the backend would reject, so the section still generates', async () => {
+    // A hand-typed /mock-test/<id> URL reaches generate as-is; before
+    // company_template_id existed such an id still started a test. A value the
+    // backend's pattern/length rejects would now fail the whole request (422).
+    for (const id of ['tcs.nqt', 'tcs nqt', 'tcs%20nqt', 'x'.repeat(51)]) {
+      post.mockClear();
+      await generateMockTest(id, ['arithmetic'], [], 'parent-1', 60000, 20, 25);
+      expect(post.mock.calls[0][1]).not.toHaveProperty('company_template_id');
+    }
+    post.mockClear();
+    await generateMockTest('x'.repeat(50), ['arithmetic'], [], 'parent-1', 60000, 20, 25);
+    expect(post.mock.calls[0][1].company_template_id).toBe('x'.repeat(50));
+  });
 });
