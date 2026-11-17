@@ -103,7 +103,8 @@ const preview: Array<[string, Make]> = previewTemplates.map(([name, Tpl]) => [
 afterEach(cleanup);
 
 describe("the fixture itself", () => {
-  it("was captured from the backend's real export, and says from which branch and commit", () => {
+  it("names the backend repo and commit it says it was captured from, and a download per case", () => {
+    // The fields a capture writes; the checksum test below and the script's --check say more than this test can.
     expect(contract.backend).toMatchObject({ repo: "careerbot-api" });
     expect(contract.backend?.commit).toMatch(/^[0-9a-f]{7,40}$/);
     expect(cases.every((c) => c.download && Array.isArray(c.download.dates))).toBe(true);
@@ -135,9 +136,10 @@ describe("the fixture itself", () => {
     }
   });
 
-  // Both spellings carry the same value in these cases. When they differ, the preview takes the parser's key
-  // (resumeMappers.ts) and the download the key that comes later in the entry (careerbot-api _normalize_experience); that
-  // rule predates this PR and is not covered here.
+  // In these cases the two date spellings carry the same value, so the preview and the download print the same date.
+  // The Technologies differ (tech_stack holds ParserStackAlpha; technologies holds [] or UserStackBeta), and both the
+  // preview (entryTechnologies in resumeMappers.ts) and the captured download take the builder's `technologies`.
+  // Differing date spellings are NOT captured: see "known gap" below.
   it("covers a saved entry that holds both spellings at once (the parser's keys kept next to the builder's)", () => {
     const pairs = [["startDate", "start_date"], ["endDate", "end_date"], ["currentlyWorking", "is_current"], ["technologies", "tech_stack"]];
     for (const id of ["mixed_spellings_job", "mixed_spellings_current_internship"]) {
@@ -153,6 +155,10 @@ describe("the fixture itself", () => {
     expect(datesIn("12345 Presentation Currently")).toEqual([]);
     expect(datesIn("DeveloperOct 2023 | Jan 2019 – Present")).toEqual(["Oct 2023", "Jan 2019 - Present"]);
     expect(datesIn("Oct 2023remote 2019 – 2020")).toEqual(["Oct 2023", "2019 - 2020"]);
+    // Two inputs the script's test (test_dates_stand_on_their_own) also pins, where Python and JS regexes could differ.
+    // The lists are kept by hand: a new input on one side must be copied to the other.
+    expect(datesIn("\u0661\u0662\u0663\u0664 ２０１９")).toEqual([]);   // non-ASCII digits are not years
+    expect(datesIn("2019\ufeff-\ufeff2020")).toEqual(["2019", "2020"]);   // U+FEFF is not in the spelled-out gap
   });
 
   it("also covers year-only dates, a current job with no start date, and a lone start or end date", () => {
@@ -178,16 +184,18 @@ const contentsHash = () => createHash("sha256").update(canonical({
   cases: cases.map(({ id, section, entry, download }) => ({ id, section, entry, download })),
 }), "utf8").digest("hex");
 
-describe("the fixture was captured, not edited by hand", () => {
+describe("the fixture has no accidental hand edits since its capture (a checksum, not a signature)", () => {
   // What this protects, and what it cannot. The values in the fixture are what the preview is held to, so the risk is a
   // value changed by hand (a download edited so a preview test passes, or the provenance flags flipped). The capture
   // script stamps a checksum of the contents, so an accidental or partial hand edit fails here, in CI, on every PR.
-  // It is not a signature: someone who edits on purpose can recompute it. Nor can it prove the backend still prints
-  // these values (this repo cannot run careerbot-api). Both are checked by
+  // That is all it shows. It does not prove the fixture was captured: anyone who edits on purpose can recompute the
+  // checksum and this test passes. Nor can it prove the backend still prints these values (this repo cannot run
+  // careerbot-api). Only
   //   python scripts/capture_export_parity_contract.py <careerbot-api checkout> --check
-  // which renders every case with the backend again, checks this checksum, and checks that the recorded commit exists and
-  // is merged into develop2; it exits non-zero otherwise. Nothing in CI runs it. Whenever the backend export changes,
-  // merge the backend PR into develop2 first and then capture again.
+  // checks those: it renders every case with the backend again, checks this checksum, checks that the recorded commit
+  // exists and is merged into develop2, and exits non-zero otherwise, or when the checkout is dirty or behind the
+  // develop2 tip. Nothing in CI runs it. Whenever the backend export changes, merge the backend PR into develop2 first
+  // and then capture again.
   it("its checksum matches its contents (capture again with the script instead of editing it)", () => {
     expect(contract.integrity?.sha256).toBe(contentsHash());
   });
@@ -197,6 +205,25 @@ describe("the fixture was captured, not edited by hand", () => {
     // later capture too. Merged is all it shows: whether that backend is deployed is not visible from a checkout.
     expect(contract.backend?.dirty).toBe(false);
     expect(contract.backend?.on_develop2).toBe(true);
+  });
+});
+
+// Known gap, hand-written here and NOT captured from the backend, so it pins only the preview side. When a saved entry
+// holds both date spellings with different values (a parsed job whose date the user edited, with the parser's keys kept
+// beside the builder's), the preview takes the parser's start_date / end_date (resumeMappers.ts, a rule older than this
+// PR), while careerbot-api's _normalize_experience maps start_date onto startDate in key order, so the download takes
+// whichever spelling comes later in the entry. The two can then disagree. If the preview rule changes, update this test
+// and add a captured mixed_* case with differing dates to the fixture.
+describe("known gap (hand-written, not captured): two different date spellings in one saved entry", () => {
+  const entry = {
+    company: "Globex", role: "Developer",
+    start_date: "Jan 2019", end_date: "Dec 2020", startDate: "Mar 2019", endDate: "Jun 2021",
+  };
+  describe.each(["workExperience", "internships"] as const)("%s", (section) => {
+    it.each([...builder, ...preview])("%s prints the parser's spelling", (_name, make) => {
+      const c: Case = { id: "hand_written_differing_dates", section, entry, download: { dates: [], technologies: [] } };
+      expect(datesIn(textOf(make(dataFor(c))))).toEqual(["Jan 2019 - Dec 2020"]);
+    });
   });
 });
 

@@ -112,6 +112,43 @@ def test_check_exit_code(drift, problems, dirty, on_develop2, code):
     assert cap.check_exit_code(drift, problems, dirty, on_develop2) == code
 
 
+@pytest.mark.parametrize("drift, problems, behind, code", [
+    ([], [], 0, 0),
+    ([], [], 1, 2),                # was 0: an older develop2 commit reported a match for develop2
+    (["x"], [], 1, 1),             # drift still wins
+    ([], ["p"], 3, 1),
+])
+def test_check_exit_code_for_a_checkout_behind_the_tip(drift, problems, behind, code):
+    assert cap.check_exit_code(drift, problems, False, True, behind) == code
+
+
+def test_check_sees_a_checkout_behind_the_develop2_tip(backend):
+    clone, _tip, older, _feature = backend
+    assert cap.commits_behind_develop2(clone) == 0                       # detached at the tip
+    _git(clone, "checkout", "-q", "--detach", older)
+    assert cap.merged_into_develop2(clone)                               # merged, so the old check said 0
+    behind = cap.commits_behind_develop2(clone)
+    assert behind == 1
+    assert cap.check_exit_code([], [], False, cap.merged_into_develop2(clone), behind) == 2
+
+
+def test_behind_count_reads_the_remote_tracking_ref_as_it_is(backend, tmp_path):
+    # Only the helper: it neither fetches nor moves origin/develop2 (main() runs the one fetch before calling it).
+    clone, tip, _older, _feature = backend
+    origin = tmp_path / "origin"
+    _git(origin, "checkout", "-q", "develop2")
+    _git(origin, "commit", "-q", "--allow-empty", "-m", "three")         # origin moves; the clone does not fetch
+    assert cap.commits_behind_develop2(clone) == 0
+    assert _git(clone, "rev-parse", "origin/develop2") == tip            # the remote-tracking ref is untouched
+
+
+def test_checked_line_names_the_commit_its_changes_and_the_lag():
+    line = cap.checked_line("a" * 40, False, "bbbbbbb", 3)
+    assert line == (f"CHECKED: backend commit {'a' * 40}; origin/develop2 is at bbbbbbb, "
+                    "3 commit(s) the checkout does not have.")
+    assert "plus local changes (dirty)" in cap.checked_line("a" * 40, True, "bbbbbbb", 0)
+
+
 @pytest.mark.parametrize("source", [
     "transformed = something_else(resume_dict)\n",
     "    # transformed = export_service._transform_parsed_to_pdf_format(resume_dict)\n",   # only a comment

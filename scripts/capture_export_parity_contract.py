@@ -17,10 +17,12 @@ It is found only when someone runs --check against a careerbot-api checkout (or 
 
 --check writes nothing: not the fixture, not the backend's files (no .pyc either). Like a capture, it runs
 `git fetch origin develop2` in the backend checkout, which updates only the remote-tracking ref origin/develop2.
+It prints the backend commit it checked and, if the checkout is behind origin/develop2, by how many commits.
 Exit codes:
-  0  every case matches, the fixture's own claims hold, and the checkout is a clean commit merged into develop2
+  0  every case matches, the fixture's own claims hold, and the checkout is a clean checkout of the develop2 tip
   1  a case differs, or the fixture's claims do not hold (checksum, recorded commit merged into develop2)
-  2  every case matches, but the checkout is dirty or not merged into develop2, so this says nothing about develop2
+  2  every case matches, but the checkout is dirty, not merged into develop2, or behind origin/develop2 (an older
+     develop2 commit: a later one may have changed the export), so this says nothing about develop2 as it is now
 "Merged into develop2" (on_develop2) is all the provenance can record: it cannot tell whether that backend is deployed.
 """
 import hashlib
@@ -90,6 +92,20 @@ def merged_into_develop2(repo: Path, rev: str = "HEAD") -> bool:
     return probe.returncode == 0
 
 
+def commits_behind_develop2(repo: Path) -> int:
+    """How many origin/develop2 commits the checkout does not have (0 at the tip). It reads the remote-tracking ref as it
+    is and fetches nothing; main() fetches it first."""
+    return int(git(repo, "rev-list", "--count", "HEAD..origin/develop2"))
+
+
+def checked_line(head: str, dirty: bool, develop2_tip: str, behind: int) -> str:
+    """The line --check prints about what it checked: the full commit, whether local changes were rendered with it, and
+    how far it is behind origin/develop2."""
+    changes = " plus local changes (dirty)" if dirty else ""
+    return (f"CHECKED: backend commit {head}{changes}; origin/develop2 is at {develop2_tip}, "
+            f"{behind} commit(s) the checkout does not have.")
+
+
 def backend_branch(repo: Path) -> str:
     """The branch name both modes print and a capture records: a detached checkout of exactly the develop2 tip is
     develop2, not an unnamed "HEAD"."""
@@ -115,10 +131,10 @@ def provenance_problems(repo: Path, data: dict) -> list:
     return problems
 
 
-def check_exit_code(drift: list, problems: list, dirty: bool, on_develop2: bool) -> int:
+def check_exit_code(drift: list, problems: list, dirty: bool, on_develop2: bool, behind: int = 0) -> int:
     if drift or problems:
         return 1
-    return 2 if dirty or not on_develop2 else 0
+    return 2 if dirty or not on_develop2 or behind else 0
 
 
 def download_transform(repo: Path):
@@ -162,6 +178,8 @@ def main() -> None:
     dirty = bool(git(backend, "status", "--porcelain", "--untracked-files=no"))
     git(backend, "fetch", "origin", "develop2")
     on_develop2 = merged_into_develop2(backend)
+    behind = commits_behind_develop2(backend)
+    develop2_tip = git(backend, "rev-parse", "--short", "origin/develop2")
 
     data = json.loads(FIXTURE.read_text(encoding="utf-8"))
     problems = provenance_problems(backend, data) if check else []
@@ -180,18 +198,20 @@ def main() -> None:
 
     if check:  # report whether the committed fixture still describes this backend; write nothing
         branch, commit = backend_branch(backend), git(backend, "rev-parse", "--short", "HEAD")
+        head = git(backend, "rev-parse", "HEAD")
         if drift:
             print(f"DRIFT: {len(drift)} of {len(data['cases'])} cases differ from the backend at {branch} @ {commit}:")
             print("\n".join(drift))
         else:
             print(f"MATCH: all {len(data['cases'])} committed cases match the backend at {branch} @ {commit} "
-                  f"(clean={not dirty}, merged into develop2={on_develop2}).")
+                  f"(clean={not dirty}, merged into develop2={on_develop2}, behind origin/develop2={behind}).")
+        print(checked_line(head, dirty, develop2_tip, behind))
         for problem in problems:
             print(f"PROVENANCE: {problem}")
-        if dirty or not on_develop2:
-            print("NOT VERIFIED: this checkout is dirty or not merged into develop2, so the result says nothing about "
-                  "develop2 (and it cannot refresh the fixture's provenance).")
-        sys.exit(check_exit_code(drift, problems, dirty, on_develop2))
+        if dirty or not on_develop2 or behind:
+            print("NOT VERIFIED: this checkout is dirty, not merged into develop2, or behind origin/develop2, so the "
+                  "result says nothing about develop2 as it is now (and it cannot refresh the fixture's provenance).")
+        sys.exit(check_exit_code(drift, problems, dirty, on_develop2, behind))
 
     data["backend"] = {
         "repo": "careerbot-api",
@@ -207,6 +227,9 @@ def main() -> None:
         print("WARNING: dirty=%s on_develop2=%s. The fixture now says so, and exportParityContract.test.tsx fails on a "
               "fixture that was not captured from a clean checkout of the backend's develop2 (merge the backend change "
               "first, then capture again)." % (dirty, on_develop2))
+    if behind:
+        print(f"WARNING: this checkout is {behind} commit(s) behind origin/develop2 ({develop2_tip}): the fixture now "
+              "describes an older develop2 commit.")
     FIXTURE.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"captured {len(data['cases'])} cases from {data['backend']['branch']} @ {data['backend']['commit']}")
 
