@@ -43,7 +43,7 @@ describe("b2c cover-letter bridges (AB#3312)", () => {
 
   it.each(OLD)("%s: the bridge has the bridge marker and re-exports its own moved leaf, not the front door", (oldPath, _m, _e, leaf) => {
     const src = readFileSync(join(process.cwd(), "src", `${oldPath}.ts`), "utf8");
-    expect(src.split("\n")[0]).toBe(
+    expect(src.split(/\r?\n/)[0]).toBe(
       `// @refactor-bridge AB#3312: moved to src/modules/b2c/cover-letter/${leaf}.ts - delete in Stage 5`,
     );
     expect(src).toContain(`export * from '@/modules/b2c/cover-letter/${leaf}';`);
