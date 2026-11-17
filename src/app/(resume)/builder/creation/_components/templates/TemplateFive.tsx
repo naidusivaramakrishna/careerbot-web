@@ -6,6 +6,7 @@ import { hasRenderableCustomSectionContent, isRedundantCustomSectionFieldLabel }
 import AutoPaginator from "./AutoPaginator";
 import { ExternalLink } from "lucide-react";
 import AchievementRow from "@/components/common/AchievementRow";
+import { joinDateRange } from "@/app/(resume)/templates/_utils/dateRange";
 
 // TemplateFive — classic_professional
 // Backend config: Times-Roman, 18pt name, 12pt section heading, 11pt body, 1.6 line-height
@@ -212,7 +213,7 @@ const TemplateFive: React.FC<Props> = ({ data, onPageCountChange }) => {
                   <div className="flex justify-between items-baseline mb-0.5">
                     <span className="font-bold" style={titleStyle}>{exp.role}</span>
                     <span className="whitespace-nowrap ml-4" style={baseTextStyle}>
-                      {formatDate(exp.startDate)} – {exp.currentlyWorking ? "Present" : formatDate(exp.endDate)}
+                      {joinDateRange(formatDate(exp.startDate), exp.currentlyWorking ? "Present" : formatDate(exp.endDate), "–")}
                     </span>
                   </div>
                   <div className="font-semibold mb-1" style={baseTextStyle}>{exp.company}</div>
@@ -301,7 +302,7 @@ const TemplateFive: React.FC<Props> = ({ data, onPageCountChange }) => {
                   <div className="flex justify-between items-baseline mb-0.5">
                     <span className="font-bold" style={titleStyle}>{intern.role || intern.company}</span>
                     <span className="whitespace-nowrap ml-4" style={baseTextStyle}>
-                      {formatDate(intern.startDate)} – {intern.currentlyWorking ? "Present" : formatDate(intern.endDate)}
+                      {joinDateRange(formatDate(intern.startDate), intern.currentlyWorking ? "Present" : formatDate(intern.endDate), "–")}
                     </span>
                   </div>
                   <div className="font-semibold mb-1" style={baseTextStyle}>{intern.company}</div>
