@@ -20,6 +20,39 @@ it("shows the whole suggested summary red until applied, then green after applyi
   expect(container.querySelector('[data-resume-edit="pending"]')).toBeNull();
 });
 
+it("shows a publication that has no title: its journal, date and description", () => {
+  const { container } = render(<JobMatchTemplateThree data={{ publications: [{
+    journal: "Journal of Systems Engineering and Electronics",
+    date: "01/12/2023",
+    description: "This study investigates the effect of curb space congestion on the traffic environment in Bangalore's North Urban Area traffic.",
+  }] }}/>);
+  const section = container.querySelector("#resume-section-publications") as HTMLElement;
+  expect(section.textContent).toContain("Journal of Systems Engineering and Electronics");
+  expect(section.textContent).toContain("This study investigates the effect of curb space congestion");
+});
+
+it("shows plain-string publications and skips entries with nothing to show", () => {
+  const { container } = render(<JobMatchTemplateThree data={{ publications: ["A study of urban traffic, 2023", {}, { summary: "Summary only entry" }] }}/>);
+  const section = container.querySelector("#resume-section-publications") as HTMLElement;
+  expect(section.textContent).toContain("A study of urban traffic, 2023");
+  expect(section.textContent).toContain("Summary only entry");
+  // the empty {} entry renders no row of its own
+  expect(section.querySelectorAll(".page-break-inside-avoid")).toHaveLength(2);
+});
+
+it("hides the PUBLICATIONS heading when every entry has nothing to show (ai-review b02f0e62 P2)", () => {
+  const { container } = render(<JobMatchTemplateThree data={{ publications: [{}, { title: "" }, { url: "javascript:alert(1)" }] }}/>);
+  expect(container.querySelector("#resume-section-publications")).toBeNull();
+});
+
+it("still shows a titled publication as before", () => {
+  const { container } = render(<JobMatchTemplateThree data={{ publications: [{ title: "Curb Space Study", authors: "A. Rao", journal: "Traffic Journal", date: "2023" }] }}/>);
+  const section = container.querySelector("#resume-section-publications") as HTMLElement;
+  expect(section.textContent).toContain("Curb Space Study");
+  expect(section.textContent).toContain("A. Rao");
+  expect(section.textContent).toContain("Traffic Journal");
+});
+
 it("colors whole keywords without changing the resume text", () => {
   const text = "JavaScript, Java, PYTHON, C++ and CI/CD.";
   const { container } = render(<>{highlightResumeKeywords(text, ["Java", "Python", "C++"], ["CI/CD"])}</>);

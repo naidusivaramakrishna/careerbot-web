@@ -83,6 +83,39 @@ describe('summary cards', () => {
     expect(within(t).getByText('Open one')).toBeInTheDocument();
   });
 
+  it('highlight the selected card, starting with Total Tickets, and move the highlight with the selection', async () => {
+    listOf([ticket({ ticket_id: 'CB-1' }), ticket({ ticket_id: 'CB-2', status: 'in_progress' })]);
+    render(<MyTicketsSection searchQuery="" />);
+    await table();
+    // the exact class: every card also has a focus-visible:ring-2 class
+    const highlighted = (el: HTMLElement) => el.className.split(/\s+/).includes('ring-2');
+
+    expect(card('Total Tickets')).toHaveAttribute('aria-pressed', 'true');
+    expect(highlighted(card('Total Tickets'))).toBe(true);
+    expect(highlighted(card('Open'))).toBe(false);
+
+    fireEvent.click(card('Open'));
+    expect(card('Open')).toHaveAttribute('aria-pressed', 'true');
+    expect(highlighted(card('Open'))).toBe(true);
+    expect(card('Total Tickets')).toHaveAttribute('aria-pressed', 'false');
+    expect(highlighted(card('Total Tickets'))).toBe(false);
+
+    // The dropdown drives the same selection
+    fireEvent.change(status(), { target: { value: 'in_progress' } });
+    expect(highlighted(card('In Progress'))).toBe(true);
+    expect(highlighted(card('Open'))).toBe(false);
+  });
+
+  it('have no arrow icon', async () => {
+    listOf([ticket()]);
+    render(<MyTicketsSection searchQuery="" />);
+    await table();
+    for (const label of ['Total Tickets', 'Open', 'In Progress', 'Resolved']) {
+      // the only icon is the round status icon on the left
+      expect(card(label).querySelectorAll('svg')).toHaveLength(1);
+    }
+  });
+
   it('keep counting every ticket while the table is filtered', async () => {
     listOf([ticket({ ticket_id: 'CB-1' }), ticket({ ticket_id: 'CB-2', status: 'resolved' })]);
     render(<MyTicketsSection searchQuery="CB-2" />);

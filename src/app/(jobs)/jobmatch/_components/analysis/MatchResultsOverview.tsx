@@ -1,10 +1,9 @@
 "use client";
 
 import React from "react";
-import { toast } from "sonner";
 import { ArrowLeft, ArrowRight, CheckCircle2, ChevronRight, File, FileText, Info, Lightbulb, XCircle } from "lucide-react";
 import { getScoreBand, resultsSummary, resultColor, scoreBandTone } from "./resultsSummary";
-import { openMatchReportPreview } from "./matchReportPrint";
+import type { AnalysisProgress } from "./analysisDraft";
 import styles from "./MatchResultsOverview.module.css";
 
 // The full breakdown (all ~12 categories) lives on the detailed analysis
@@ -17,8 +16,13 @@ export const OVERVIEW_BREAKDOWN_LABELS = ["Technical Skills", "Soft Skills", "Jo
 
 interface Props {
   matchResults: unknown;
+  /** Fixes applied in the detailed analysis since this match was scored. */
+  progress?: AnalysisProgress | null;
   resumeName: string;
   jobDescriptionName: string;
+  /** The files picked in this visit. A refresh loses them (File objects are not stored). */
+  resumeFile?: File | null;
+  jdFile?: File | null;
   resumeSizeMB?: number;
   jdSizeMB?: number;
   analyzedAt?: string;
@@ -43,26 +47,42 @@ function formatFileMeta(sizeMB: number | undefined, analyzedAt: string | undefin
   return parts.length ? parts.join("  |  ") : null;
 }
 
-export default function MatchResultsOverview({matchResults, resumeName, jobDescriptionName, resumeSizeMB, jdSizeMB, analyzedAt, onBack, onDetails}: Props) {
-  const summary = resultsSummary(matchResults);
+// Types a browser shows in a tab. Anything else (DOC/DOCX) would just download.
+const PREVIEW_TYPES: Record<string, string> = {pdf: "application/pdf", txt: "text/plain"};
+
+function previewType(file: File | null | undefined): string | null {
+  if (!file) return null;
+  const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
+  if (PREVIEW_TYPES[ext]) return PREVIEW_TYPES[ext];
+  return Object.values(PREVIEW_TYPES).includes(file.type) ? file.type : null;
+}
+
+/** Opens the uploaded file in a new tab. False when it can't be shown (or the tab was blocked). */
+function openUploadedFile(file: File | null | undefined): boolean {
+  const type = previewType(file);
+  if (!file || !type) return false;
+  // Re-typed so a file the OS gave no MIME type still renders instead of downloading.
+  const url = URL.createObjectURL(new Blob([file], {type}));
+  const tab = window.open(url, "_blank");
+  if (!tab) { URL.revokeObjectURL(url); return false; }
+  // The new tab has loaded the blob by then; this only frees the memory.
+  window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  return true;
+}
+
+export default function MatchResultsOverview({matchResults, progress, resumeName, jobDescriptionName, resumeFile, jdFile, resumeSizeMB, jdSizeMB, analyzedAt, onBack, onDetails}: Props) {
+  const summary = resultsSummary(matchResults, progress);
   const scoreColor = resultColor;
   const scoreTone = scoreBandTone;
   const color = scoreColor(summary.score);
   const [wholeScore, fractionalScore] = String(summary.score ?? "--").split(".");
   const band = getScoreBand(summary.score);
-  const previewReport = () => {
-    try {
-      openMatchReportPreview(matchResults, resumeName, jobDescriptionName);
-    } catch {
-      toast.error("Couldn't open the report preview. Allow pop-ups for this site and try again.");
-    }
-  };
   return <main className={styles.page}>
     <div className={styles.container}>
       <button className={styles.back} onClick={onBack}><ArrowLeft size={16}/> Back to Job Match</button>
       <header className={styles.header}>
         <div><h1>Your Match <span>Results</span></h1><p>Here&apos;s how your resume matches the job description.</p></div>
-        <div className={styles.actions}><button onClick={previewReport}><FileText size={17}/> View Report</button><button className={styles.primary} onClick={() => onDetails()}>View Detailed Analysis <ArrowRight size={17}/></button></div>
+        <div className={styles.actions}><button className={styles.primary} onClick={() => onDetails()}>View Detailed Analysis <ArrowRight size={17}/></button></div>
       </header>
       <div className={styles.grid}>
         <section className={styles.score} aria-label="Overall match result">
@@ -73,17 +93,20 @@ export default function MatchResultsOverview({matchResults, resumeName, jobDescr
           {[{label: "Matched Keywords", text: "Skills aligned with the job requirements", count: summary.matched.length, Icon: CheckCircle2, tone: "positive"}, {label: "Missing Keywords", text: "Skills to work on for a better match", count: summary.missing.length, Icon: XCircle, tone: "negative"}, {label: "Sections to Improve", text: "Other areas to strengthen your profile", count: summary.areas.length, Icon: FileText, tone: "warning"}].map(({label,text,count,Icon,tone}) => <button key={label} onClick={() => onDetails()} className={styles.stat}><span className={`${styles.statIcon} ${styles[tone]}`} data-filled={Icon !== FileText}><Icon size={25}/></span><strong>{count}</strong><ChevronRight className={styles.chevron} size={14}/><span className={styles.statLabel}>{label}</span><small>{text}</small></button>)}
         </div></section>
         {[
-          {label: "Your Resume", name: resumeName, sizeMB: resumeSizeMB, isJd: false},
-          {label: "Job Description", name: jobDescriptionName, sizeMB: jdSizeMB, isJd: true},
+          {label: "Your Resume", name: resumeName, sizeMB: resumeSizeMB, isJd: false, upload: resumeFile},
+          {label: "Job Description", name: jobDescriptionName, sizeMB: jdSizeMB, isJd: true, upload: jdFile},
         ].map(file => {
           const ext = file.name?.split(".").pop()?.toUpperCase();
           const docType = ext === "PDF" ? "pdf" : ext === "DOC" || ext === "DOCX" ? "doc" : undefined;
           const meta = formatFileMeta(file.sizeMB, analyzedAt, docType ? ext : undefined);
-          // Both cards open the report page (detailed analysis), each on its own
-          // tab: the Job Description card lands on the job description, the Resume
-          // card on the resume.
-          const handleView = () => onDetails(file.isJd ? "jd" : "resume");
-          const viewLabel = `View ${file.label} in detailed analysis`;
+          // View opens the document the student uploaded (ADO 3153, 3155). When
+          // there is no file to show (pasted text, a job URL, a DOC/DOCX, or a
+          // refresh that dropped the File), it opens that document's tab on the
+          // detailed analysis instead: the parsed resume, or the JD text.
+          const canOpenFile = previewType(file.upload) != null;
+          const showInDetails = () => onDetails(file.isJd ? "jd" : "resume");
+          const handleView = () => { if (!openUploadedFile(file.upload)) showInDetails(); };
+          const viewLabel = canOpenFile ? `View ${file.label}` : `View ${file.label} in detailed analysis`;
           return <section key={file.label} className={styles.file}>
             <div className={styles.fileHeading}><span className={styles.fileHeadIcon}><FileText size={24} strokeWidth={1.7}/></span><h2>{file.label}</h2></div>
             <div className={styles.fileRow}>

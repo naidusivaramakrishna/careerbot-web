@@ -1,0 +1,64 @@
+{
+  "$comment": "careerbot-api ExportResumeRequest request body for POST /api/v1/parser/download/{resume_id}. Generated, not hand-written: ExportResumeRequest.model_json_schema() (pydantic 2) run on the class definitions copied verbatim from careerbot-api develop2 7d15c4cc952f05174070196b277285ba4d264862, app/api/v1/endpoints/resume_parser.py:1184-1208 (PreviewResumeRequest, extra=\"forbid\"; ExportResumeRequest adds format). Regenerate the same way when that model changes.",
+  "additionalProperties": false,
+  "properties": {
+    "format": {
+      "default": "pdf",
+      "enum": [
+        "pdf",
+        "docx"
+      ],
+      "title": "Format",
+      "type": "string"
+    },
+    "preserve_exact": {
+      "default": false,
+      "title": "Preserve Exact",
+      "type": "boolean"
+    },
+    "preserve_template": {
+      "default": false,
+      "title": "Preserve Template",
+      "type": "boolean"
+    },
+    "template_id": {
+      "anyOf": [
+        {
+          "maxLength": 128,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Template Id"
+    },
+    "template_json": {
+      "anyOf": [
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Template Json"
+    },
+    "use_original": {
+      "default": false,
+      "title": "Use Original",
+      "type": "boolean"
+    },
+    "use_run_level_formatting": {
+      "default": false,
+      "title": "Use Run Level Formatting",
+      "type": "boolean"
+    }
+  },
+  "title": "ExportResumeRequest",
+  "type": "object"
+}

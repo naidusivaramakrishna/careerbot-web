@@ -1339,12 +1339,12 @@ export const getTemplateCategories = async (): Promise<string[]> => {
 /**
  * Get the default template
  */
-export const getDefaultTemplate = async (): Promise<{ template_id?: string; id?: string }> => {
+export const getDefaultTemplate = async (): Promise<TemplateResponse> => {
 
   try {
     logger.debug("📋 Fetching default template");
 
-    const response = await httpClient.get<{ template_id?: string; id?: string }>(
+    const response = await httpClient.get<TemplateResponse>(
       `/templates/default`
     );
 

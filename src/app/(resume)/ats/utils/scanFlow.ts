@@ -1,4 +1,5 @@
 import { extractErrorMessage } from './helpers';
+import { isNetworkFetchFailure, NETWORK_FAILURE_MESSAGE } from '@/utils/networkError';
 
 const CREDIT_MESSAGE =
   "You don't have enough credits to analyze this resume. Please upgrade your plan or purchase credits.";
@@ -33,6 +34,11 @@ function normalizeCreditError(message: string): string {
   return message;
 }
 
+/** A message from a scan failure payload: credit wording, or the browser's bare "Failed to fetch", made readable. */
+function normalizeScanMessage(message: string): string {
+  return isNetworkFetchFailure(message) ? NETWORK_FAILURE_MESSAGE : normalizeCreditError(message);
+}
+
 export function normalizeResumeScanError(
   err: unknown,
   fallback = 'Unable to process your resume. Please try again.'
@@ -41,12 +47,12 @@ export function normalizeResumeScanError(
     const rawError = err.error;
 
     if (typeof rawError === 'string') {
-      return normalizeCreditError(rawError);
+      return normalizeScanMessage(rawError);
     }
 
     if (rawError && typeof rawError === 'object' && 'message' in rawError) {
       const message = String((rawError as { message?: unknown }).message ?? '');
-      if (message) return normalizeCreditError(message);
+      if (message) return normalizeScanMessage(message);
     }
   }
 

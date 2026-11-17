@@ -424,6 +424,10 @@ export default function LiveInterviewSessionPage() {
   const [transcript, setTranscript] = useState("");
   const [partialTranscript, setPartialTranscript] = useState("");
   const [transcriptionError, setTranscriptionError] = useState(false);
+  // What the candidate sees: the finalized segments of this answer, then the
+  // item still streaming. Showing the partial OR the finals hid everything
+  // already said whenever the candidate paused and carried on (ADO 3014).
+  const liveCaption = [transcript, partialTranscript].filter(Boolean).join(" ");
   // Partials are temporary UI only: dropped if no transcript_final follows
   // within PARTIAL_STALE_MS.
   const partialStaleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -1310,7 +1314,12 @@ export default function LiveInterviewSessionPage() {
         // Append, don't replace, or an earlier item's text is lost the moment
         // the candidate speaks again after a pause.
         setTranscript((prev) => (prev ? `${prev} ${msg.text}` : msg.text));
-        clearPartialTranscript();
+        // Clear the partial only when this final is for the item that is
+        // streaming (or the partial has no item id to compare). A late final
+        // for an EARLIER item -- or a final without an item id while an
+        // identified item streams -- must not drop the words still being
+        // spoken; the stale timer drops that partial if no final follows.
+        if (partialItemIdRef.current === null || msg.item_id === partialItemIdRef.current) clearPartialTranscript();
         // Each accepted final segment restarts the AI's own silence window —
         // mirror that on the fallback timer so it doesn't fire mid-answer.
         scheduleAnswerCaptureFallback();
@@ -1875,9 +1884,9 @@ export default function LiveInterviewSessionPage() {
                       <div className="min-h-0 flex-1 overflow-y-auto rounded-lg bg-gray-50 px-3 py-3">
                         {micError ? (
                           <p className="text-sm text-gray-500">Microphone is unavailable. Use Retry mic above after allowing permission.</p>
-                        ) : partialTranscript || transcript ? (
+                        ) : liveCaption ? (
                           <p className="text-sm leading-relaxed text-gray-700">
-                            {partialTranscript || transcript}
+                            {liveCaption}
                             <span className="ml-0.5 inline-block h-4 w-0.5 animate-pulse bg-[#2557a7]" />
                           </p>
                         ) : transcriptionError ? (
@@ -1889,10 +1898,10 @@ export default function LiveInterviewSessionPage() {
                         )}
                       </div>
                     </div>
-                  ) : phase === "processing" && (transcript || partialTranscript) ? (
+                  ) : phase === "processing" && liveCaption ? (
                     <div className="flex h-full min-h-0 flex-col">
                       <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-gray-400">Your answer</p>
-                      <p className="min-h-0 flex-1 overflow-y-auto rounded-lg bg-gray-50 px-3 py-3 text-sm leading-relaxed text-gray-700">{transcript || partialTranscript}</p>
+                      <p className="min-h-0 flex-1 overflow-y-auto rounded-lg bg-gray-50 px-3 py-3 text-sm leading-relaxed text-gray-700">{liveCaption}</p>
                     </div>
                   ) : (
                     <div className="flex h-full min-h-[160px] items-center justify-center rounded-lg bg-gray-50 px-4 text-center text-sm text-gray-500">

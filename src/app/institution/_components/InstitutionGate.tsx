@@ -11,7 +11,7 @@ import { usePathname } from 'next/navigation';
 import { useInstitution } from '@/contexts/InstitutionContext';
 import { ROLE_LABELS, ROLE_SCOPE_HINT } from '@/lib/institutionMessages';
 import { EmptyState } from './EmptyState';
-import { ErrorNotice } from './ErrorNotice';
+import { ErrorNotice, isSignedOutError, SignedOutNotice } from './ErrorNotice';
 import { InstitutionShell } from './InstitutionShell';
 import { PairingCodeCard } from './PairingCodeCard';
 import { FOCUS_RING } from './tokens';
@@ -102,7 +102,13 @@ function CollegePicker() {
         You belong to more than one. Everything you do next applies to the college you pick here.
       </p>
 
-      {switchError ? <ErrorNotice error={switchError} className="mt-4" /> : null}
+      {switchError ? (
+        isSignedOutError(switchError) ? (
+          <SignedOutNotice className="mt-4" />
+        ) : (
+          <ErrorNotice error={switchError} className="mt-4" />
+        )
+      ) : null}
 
       <ul className="mt-4 space-y-2">
         {memberships.map((m) => {
@@ -167,7 +173,8 @@ const UNGATED = ['/institution/join'];
 
 export function InstitutionGate({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const { memberships, isLoadingMemberships, membershipsError, session } = useInstitution();
+  const { memberships, isLoadingMemberships, membershipsError, session, refreshMemberships } =
+    useInstitution();
 
   // Exact match: a prefix test also ungated siblings such as /institution/joined.
   if (pathname && UNGATED.includes(pathname)) {
@@ -188,7 +195,15 @@ export function InstitutionGate({ children }: { children: React.ReactNode }) {
   if (membershipsError) {
     return (
       <GateFrame>
-        <ErrorNotice error={membershipsError} />
+        {/* The memberships read runs on the LOGIN cookie, so a 401 here means
+            the sign-in ended (http.ts already tried to refresh it). Before
+            AB#2951 this showed the college-session copy with no button at
+            all -- no sidebar, no picker, nothing to press. */}
+        {isSignedOutError(membershipsError) ? (
+          <SignedOutNotice />
+        ) : (
+          <ErrorNotice error={membershipsError} onRetry={() => void refreshMemberships()} />
+        )}
       </GateFrame>
     );
   }
