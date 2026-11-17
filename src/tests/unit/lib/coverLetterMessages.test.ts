@@ -8,6 +8,7 @@
  *   - ERROR_MESSAGES — exhaustive over CoverLetterApiErrorReason, all non-empty
  */
 
+import { describe, it, expect } from "vitest";
 import {
   warningMessage,
   WARNING_MESSAGES,
@@ -75,6 +76,15 @@ describe("warningMessage()", () => {
     );
   });
 
+  it("has its own copy for W_COVER_LETTER_REVIEW_REQUIRED, which stays general because the AI layer sends it for several reasons", () => {
+    const message = warningMessage("W_COVER_LETTER_REVIEW_REQUIRED");
+
+    expect(message).toBe(WARNING_MESSAGES.W_COVER_LETTER_REVIEW_REQUIRED);
+    expect(message).not.toBe(UNKNOWN_WARNING_MESSAGE);
+    expect(message).toMatch(/closer look/i);
+    expect(message).not.toMatch(/three technologies/i);   // true of one reason only
+  });
+
   it("returns UNKNOWN_WARNING_MESSAGE for an unrecognized code", () => {
     expect(warningMessage("W_COVER_LETTER_FUTURE_CODE")).toBe(
       UNKNOWN_WARNING_MESSAGE
@@ -105,6 +115,7 @@ describe("WARNING_MESSAGES", () => {
     "W_COVER_LETTER_FALLBACK_USED",
     "W_COVER_LETTER_SHORT",
     "W_COVER_LETTER_LONG",
+    "W_COVER_LETTER_REVIEW_REQUIRED",
   ];
 
   it.each(EXPECTED_KEYS)("has key %s", (key) => {
