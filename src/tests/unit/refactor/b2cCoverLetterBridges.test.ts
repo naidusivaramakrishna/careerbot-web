@@ -4,15 +4,15 @@
  * - P2a-13b (AB#3322): src/app/cover-letter/_utils/matchLabel.ts
  * Each old path is a bridge that re-exports the moved file. This test proves
  * that every old path exposes exactly the runtime export names the file had
- * before the move (types are erased; the type-only names are checked by tsc
- * below), with the very same values (same identity) as the module front door,
+ * before the move (types are erased; the type-only MatchBand is checked with
+ * expectTypeOf, which only tsc enforces), with the very same values (same identity) as the module front door,
  * and that each bridge points at its own leaf (not the front door). Delete
  * together with the bridges in Stage 5.
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, expectTypeOf, it } from "vitest";
 
 import * as oldMatchLabel from "@/app/cover-letter/_utils/matchLabel";
 import type { MatchBand as OldMatchBand } from "@/app/cover-letter/_utils/matchLabel";
@@ -22,10 +22,6 @@ import * as coverLetter from "@/modules/b2c/cover-letter";
 import type { MatchBand } from "@/modules/b2c/cover-letter";
 
 type Mod = Record<string, unknown>;
-
-// Type-only re-export check (erased at runtime; tsc fails if the bridge drops it).
-const bandFromOld: MatchBand = "excellent" as OldMatchBand;
-const bandFromNew: OldMatchBand = bandFromOld;
 
 // [old path under src/, old module, runtime names at base, leaf file name, ADO id of the move]
 const OLD: Array<[string, Mod, string[], string, string]> = [
@@ -71,7 +67,10 @@ describe("b2c cover-letter bridges (AB#3312, AB#3322)", () => {
     expect(names(coverLetter as Mod)).toEqual(OLD.flatMap(([, , e]) => e).sort());
   });
 
-  it("the MatchBand type is the same through the bridge and the front door", () => {
-    expect(bandFromNew).toBe("excellent");
+  it("the old path still exports the type-only MatchBand (checked by tsc, not at runtime)", () => {
+    expectTypeOf<OldMatchBand>().toEqualTypeOf<MatchBand>();
+    const band: OldMatchBand = oldMatchLabel.getMatchBand(85);
+    expect(band).toBe("excellent");
+    expect(oldMatchLabel.getMatchLabel(85)).toBe(coverLetter.getMatchLabel(85));
   });
 });
