@@ -11,6 +11,7 @@ The PDF and the DOCX must agree; the script stops if they do not. The test
 src/tests/unit/features/resume-builder-enhancer/exportParityContract.test.tsx then holds the builder preview to the
 same values, so a change on either side that makes the preview and the download disagree fails a test.
 """
+import hashlib
 import io
 import json
 import re
@@ -27,6 +28,16 @@ DATE_RE = re.compile(_DATE + r"(?:\s*[-–—]\s*" + _DATE + r")?")
 def features(text: str) -> dict:
     dates = [re.sub(r"\s*[-–—]\s*", " - ", m) for m in DATE_RE.findall(text)]
     return {"dates": dates, "technologies": [name for name in STACK_NAMES if name in text]}
+
+
+def contents_hash(data: dict) -> str:
+    """Checksum of what the fixture claims: the backend provenance and every case's entry and captured download.
+    The test recomputes it with the same canonical form (sorted keys, no spaces), so a value edited by hand, such as
+    a download that was changed to make a preview test pass or an on_develop2 flag flipped, no longer matches."""
+    covered = {"backend": data["backend"],
+               "cases": [{k: c[k] for k in ("id", "section", "entry", "download")} for c in data["cases"]]}
+    text = json.dumps(covered, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
 def docx_text(blob: bytes) -> str:
@@ -114,9 +125,11 @@ def main() -> None:
         "on_develop2": on_develop2,
         "template": "default (no template passed to generate_pdf / generate_docx)",
     }
+    data["integrity"] = {"sha256": contents_hash(data), "covers": "backend and cases (id, section, entry, download)"}
     if dirty or not on_develop2:
-        print("WARNING: dirty=%s on_develop2=%s. The test 'release order' will fail until you capture from a clean "
-              "checkout of the backend's develop2." % (dirty, on_develop2))
+        print("WARNING: dirty=%s on_develop2=%s. The fixture now says so, and exportParityContract.test.tsx fails on a "
+              "fixture that was not captured from a clean checkout of the backend's develop2 (merge the backend change "
+              "first, then capture again)." % (dirty, on_develop2))
     FIXTURE.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"captured {len(data['cases'])} cases from {data['backend']['branch']} @ {data['backend']['commit']}")
 

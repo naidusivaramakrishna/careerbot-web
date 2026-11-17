@@ -10,6 +10,7 @@
  * Dates are checked on all nine templates. Technologies are checked on the four preview templates (Template1 to
  * Template4): the builder's editing templates (TemplateOne to TemplateFive) never print a job's technologies.
  */
+import { createHash } from "node:crypto";
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, cleanup } from "@testing-library/react";
 import React from "react";
@@ -134,19 +135,35 @@ describe("the fixture itself", () => {
   });
 });
 
-describe("release order", () => {
-  // The preview in this PR only matches the download once careerbot-api's export fix is on develop2, so this fixture must
-  // come from a clean checkout of the backend's develop2. These two tests fail until the backend PR is merged and the
-  // fixture is captured again (python scripts/capture_export_parity_contract.py <careerbot-api checkout on develop2>).
-  //
-  // This is a reminder, NOT a merge lock: the Frontend CI unit-test job is advisory, and a value in a JSON file can be
-  // edited by hand. Keep the PR in Draft until the backend PR is merged, capture again, and merge only with these green.
-  // Merging while they are red would leave them red on the base branch, where the new-failure gate ignores them.
-  it("the fixture was captured from a clean checkout", () => {
-    expect(contract.backend?.dirty).toBe(false);
+// The checksum the capture script writes (scripts/capture_export_parity_contract.py, `contents_hash`): sha256 of the
+// canonical JSON (sorted keys, no spaces) of the backend provenance and every case's id, section, entry and download.
+const canonical = (value: unknown): string => {
+  if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
+  if (value && typeof value === "object") {
+    const record = value as Record<string, unknown>;
+    return `{${Object.keys(record).sort().map((k) => `${JSON.stringify(k)}:${canonical(record[k])}`).join(",")}}`;
+  }
+  return JSON.stringify(value);
+};
+const contentsHash = () => createHash("sha256").update(canonical({
+  backend: contract.backend,
+  cases: cases.map(({ id, section, entry, download }) => ({ id, section, entry, download })),
+}), "utf8").digest("hex");
+
+describe("the fixture was captured, not edited by hand", () => {
+  // What this protects, and what it cannot. The values in the fixture are what the preview is held to, so the risk is a
+  // value changed by hand (a download edited so a preview test passes, or the provenance flags flipped). The capture
+  // script stamps a checksum of the contents; any hand edit no longer matches it, in CI, in every PR, not only once.
+  // It cannot prove the backend still prints these values (this repo cannot run careerbot-api): for that run
+  //   python scripts/capture_export_parity_contract.py <careerbot-api checkout> --check
+  // and, whenever the backend export changes, merge the backend PR first and then capture again from develop2.
+  it("its checksum matches its contents (capture again with the script instead of editing it)", () => {
+    expect(contract.integrity?.sha256).toBe(contentsHash());
   });
 
-  it("the backend export fix is on develop2 (merge the careerbot-api PR first, then capture again)", () => {
+  it("was captured from a clean checkout of the backend's develop2", () => {
+    // A capture from a feature branch fails here, which is how "backend first" applies to every later recapture too.
+    expect(contract.backend?.dirty).toBe(false);
     expect(contract.backend?.on_develop2).toBe(true);
   });
 });

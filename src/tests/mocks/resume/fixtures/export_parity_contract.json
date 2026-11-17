@@ -376,5 +376,9 @@
         ]
       }
     }
-  ]
+  ],
+  "integrity": {
+    "sha256": "9f7d1e8be223e2d515f5b9002bc839cb995d118eb2e77d6be9a12f9c8c9cf791",
+    "covers": "backend and cases (id, section, entry, download)"
+  }
 }
