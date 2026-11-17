@@ -23,7 +23,7 @@ import { submitPracticeAnswer, getNotes, SubmitAnswerResponse, HrQuestion, Gener
 
 const HR_QUESTIONS_KEY = "hr_generated_questions";
 import { useMockInterview } from "@/app/(interview)/mock-interview/_context/MockInterviewContext";
-import { isEnglishTranscript } from "@/lib/englishTranscript";
+import { getTranscriptRejection } from "@/lib/englishTranscript";
 
 // ─── Note-matching helpers ────────────────────────────────────────────────────
 
@@ -273,8 +273,9 @@ function HRPracticeContent() {
       formData.append("question_id", question.question_id);
 
       const apiResponse = await submitPracticeAnswer(formData) as unknown as SubmitAnswerResponse;
-      if (!isEnglishTranscript(apiResponse.transcript, apiResponse)) {
-        showSubmitError("English speech only, please. Re-record your answer in English.");
+      const transcriptRejection = getTranscriptRejection(apiResponse.transcript, apiResponse);
+      if (transcriptRejection) {
+        showSubmitError(transcriptRejection);
         return;
       }
       const q = questions[currentIndex];

@@ -309,6 +309,9 @@ export const getNextQuestion = async (data: NextQuestionRequest) => {
  * - video file is sent as-is (no conversion)
  * - Uses httpClient for automatic correlation ID tracking
  */
+// Backend video-analysis limit (10 min) plus upload/network headroom (2 min).
+export const VIDEO_EVALUATION_TIMEOUT_MS = 12 * 60 * 1000;
+
 export const submitVideoEvaluation = async (data: VideoEvaluationRequest): Promise<VideoEvaluationResponse> => {
   try {
     logger.debug('🎬 Processing video for submission...');
@@ -356,8 +359,9 @@ export const submitVideoEvaluation = async (data: VideoEvaluationRequest): Promi
         // Video analysis is synchronous and the backend allows up to 10 minutes.
         // The shared client timeout is 120 seconds, which aborts this request
         // while the server is still processing and leaves the browser with no
-        // HTTP response/status to display.
-        timeout: 600000,
+        // HTTP response/status to display. This timer also covers the upload,
+        // so it allows 2 minutes on top of the backend's 10-minute limit.
+        timeout: VIDEO_EVALUATION_TIMEOUT_MS,
       }
     );
 
@@ -547,7 +551,8 @@ export interface AudioStatusResponse {
   completed: number;
   processing: number;
   failed: number;
-  overall_status: 'complete' | 'partial' | 'pending' | 'failed';
+  // Values the backend sends (careerbot-api english_assessment.py, get_audio_status).
+  overall_status: 'completed' | 'partial' | 'not_started';
   questions: {
     [key: string]: 'completed' | 'processing' | 'pending' | 'failed';
   };
@@ -572,6 +577,53 @@ export const getAudioStatus = async (sessionId: string): Promise<AudioStatusResp
     logger.error('❌ Error getting audio status:', error);
     throw error;
   }
+};
+
+/**
+ * True once no transcription is in flight and every expected question has a
+ * final status. A failed transcription counts as final: the evaluation call
+ * sends allow_partial and decides what a missing answer means.
+ */
+export const isAudioStatusSettled = (status: AudioStatusResponse): boolean =>
+  status.total_expected > 0 &&
+  status.processing === 0 &&
+  status.completed + status.failed >= status.total_expected;
+
+export const AUDIO_STILL_PROCESSING_MESSAGE =
+  'Audio transcriptions are still processing on the server. Please wait a moment and try again.';
+
+/**
+ * Before the audio evaluation, wait until the server's transcriptions settle
+ * (the summary panel's last poll can be stale when the user clicks Finish).
+ * Throws only if a transcription is still processing when the wait ends;
+ * otherwise (questions missing or failed, or the status call unavailable) it
+ * returns and lets the evaluation's allow_partial handling decide.
+ */
+export const waitForAudioTranscriptions = async (
+  sessionId: string,
+  { attempts = 20, delayMs = 3000 }: { attempts?: number; delayMs?: number } = {},
+): Promise<void> => {
+  let lastStatus: AudioStatusResponse | null = null;
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    try {
+      const status = await getAudioStatus(sessionId);
+      lastStatus = status;
+      if (isAudioStatusSettled(status)) {
+        logger.info(`✅ Audio transcriptions settled: ${status.completed}/${status.total_expected} completed, ${status.failed} failed`);
+        return;
+      }
+      logger.info(
+        `⏳ Waiting for audio transcriptions (${status.completed}/${status.total_expected} complete, ${status.processing} processing)`
+      );
+    } catch (statusError) {
+      lastStatus = null; // an older "processing" result is no longer evidence
+      logger.warn('⚠️ Audio status check failed; retrying:', statusError);
+    }
+    if (attempt < attempts - 1) await new Promise((resolve) => setTimeout(resolve, delayMs));
+  }
+
+  if (lastStatus && lastStatus.processing > 0) throw new Error(AUDIO_STILL_PROCESSING_MESSAGE);
+  logger.warn('⚠️ Audio transcriptions did not all complete; evaluating with allow_partial');
 };
 
 // ==================== AUDIO EVALUATION API ====================

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import logger from '@/lib/logger';
-import { getAudioStatus } from '@/api/communicationApi';
+import { getAudioStatus, isAudioStatusSettled } from '@/api/communicationApi';
 
 interface AssessmentSummaryPanelProps {
   isOpen: boolean;
@@ -97,15 +97,16 @@ export default function AssessmentSummaryPanel({
 
       logger.info(` Transcription status: ${status.completed}/${status.total_expected} completed, ${status.processing} processing, ${status.failed} failed`);
 
-      // Check if all transcriptions are complete
-      if (status.overall_status === 'completed' && status.completed === status.total_expected) {
+      // Ready once nothing is processing and every answer has a final status:
+      // a failed transcription must not block Finish (evaluation sends allow_partial).
+      if (isAudioStatusSettled(status)) {
         setIsTranscriptionReady(true);
         setWaitingTimeLeft(0);
         logger.info(' All audio transcriptions are complete');
       } else {
         setIsTranscriptionReady(false);
-        // Calculate remaining questions (processing + pending)
-        const remaining = status.total_expected - status.completed;
+        // Remaining questions (processing + pending); failed ones are final
+        const remaining = Math.max(0, status.total_expected - status.completed - status.failed);
         setWaitingTimeLeft(remaining);
         logger.info(` Waiting for ${remaining} transcriptions (${status.processing} processing, ${status.missing.length} pending)`);
       }

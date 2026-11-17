@@ -19,6 +19,8 @@ interface AudioRecorderProps {
   captured?: boolean;
 }
 
+export const NO_SPEECH_DETECTED_MESSAGE = 'No speech detected. Please speak clearly and try again.';
+
 export default function AudioRecorder({
   onRecordingComplete,
   onRecordingError,
@@ -79,13 +81,18 @@ export default function AudioRecorder({
       const durationMs = recordingStartRef.current != null ? Date.now() - recordingStartRef.current : undefined;
       recordingStartRef.current = null;
       setLastDurationMs(durationMs ?? null);
-      if (!speechDetectedRef.current) {
-        onRecordingError?.('No speech detected. Please speak clearly and try again.');
-      } else {
-        onRecordingComplete?.(blob, durationMs);
-      }
+      const speechDetected = speechDetectedRef.current;
       speechDetectedRef.current = false;
       chunksRef.current = [];
+
+      // The no-speech rejection applies only where the page handles it
+      // (onRecordingError). Pages without that handler keep receiving every
+      // recording and run their own audio validation, as before this check.
+      if (!speechDetected && onRecordingError) {
+        onRecordingError(NO_SPEECH_DETECTED_MESSAGE);
+        return;
+      }
+      onRecordingComplete?.(blob, durationMs);
 
       if (enableProgressiveUpload && sessionId && questionId) {
         onUploadStatusChange?.(questionId, 'uploading');

@@ -2,10 +2,16 @@
 
 import Image from "next/image";
 import { useState } from "react";
+import { notFound } from "next/navigation";
 import { Clock, Maximize2, Mic, MicOff, PhoneOff, Settings, Video, VideoOff, Volume2, VolumeX } from "lucide-react";
 import { MOCK_INTERVIEWERS } from "../../_lib/interviewers";
+import { isMockInterviewPreviewEnabled } from "../../_lib/livePreview";
 
 export default function MockInterviewLivePreviewPage() {
+  // A local design preview with static data, not a real session: production
+  // builds answer 404 unless NEXT_PUBLIC_ENABLE_MOCK_INTERVIEW_PREVIEW=true.
+  if (!isMockInterviewPreviewEnabled()) notFound();
+
   const [isAudioMuted, setIsAudioMuted] = useState(false);
   const [isVideoMuted, setIsVideoMuted] = useState(false);
 

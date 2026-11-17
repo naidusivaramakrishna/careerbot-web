@@ -15,7 +15,7 @@ import {
 
 const TECH_QUESTIONS_KEY = "tech_generated_questions";
 import { useMockInterview } from "@/app/(interview)/mock-interview/_context/MockInterviewContext";
-import { isEnglishTranscript } from "@/lib/englishTranscript";
+import { getTranscriptRejection } from "@/lib/englishTranscript";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -196,8 +196,9 @@ function TechnicalPracticeContent() {
       formData.append("question_id", question.id);
 
       const api = await submitPracticeAnswer(formData) as unknown as SubmitAnswerResponse;
-      if (!isEnglishTranscript(api.transcript, api)) {
-        showSubmitError("English speech only, please. Re-record your answer in English.");
+      const transcriptRejection = getTranscriptRejection(api.transcript, api);
+      if (transcriptRejection) {
+        showSubmitError(transcriptRejection);
         return;
       }
       const answer: AnswerState = {
