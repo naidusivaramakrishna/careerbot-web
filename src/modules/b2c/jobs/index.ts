@@ -3,7 +3,8 @@
 // their old paths: the app/(jobs) route files and their _components (incl. the other
 // jobslogin/_components/utils helpers smartMatchError.ts, fixResumeForJob.ts), utils/jobIdHelper.ts
 // (gates the premium/credit action), utils/jobApplication.ts (http), utils/jobTracking.ts
-// (localStorage) and api/jobsApi.ts. utils/jobLevelUtils.ts has no importers (Stage 5 delete candidate).
+// (localStorage) and api/jobsApi.ts. utils/jobLevelUtils.ts has no importers (Stage 5 delete candidate);
+// neither do EXPERIENCE_LEVELS, DEFAULT_*_PRESETS and extract*Presets in ./filterConstants (kept as moved).
 export * from './matchBand';
 export * from './jobFilterUtils';
 export * from './filterConstants';

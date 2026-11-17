@@ -122,9 +122,11 @@ describe("b2c jobs bridges (AB#3317, AB#3324, AB#3332)", () => {
 
   it("the filterConstants old path still exports the type-only name FilterParams (checked by tsc, not at runtime)", () => {
     expectTypeOf<OldFilterParams>().toEqualTypeOf<FilterParams>();
-    const params: OldFilterParams = { work_model: "Remote", years_min: 1 };
-    expect(params.work_model).toBe(oldFilterConstants.WORK_MODELS[2]);
-    expect(oldFilterConstants.extractYearsPresets([])).toBe(jobs.DEFAULT_YEARS_PRESETS);
+    const params: OldFilterParams = { work_model: "Remote", years_min: 1, years_max: 3 };
+    expect(oldFilterConstants.WORK_MODELS).toContain(params.work_model);
+    expect(oldFilterConstants.extractYearsPresets([{ experience: "1-3 years" }])).toEqual([
+      { label: "1-3 years", min: params.years_min, max: params.years_max },
+    ]);
   });
 
   it("the front door exposes exactly the moved files' exports", () => {
