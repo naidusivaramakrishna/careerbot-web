@@ -63,11 +63,15 @@ function bulletTexts(v: unknown): string[] {
 
 /**
  * The technologies of a job or an internship: the builder's own `technologies`, else the parser's `tech_stack`
- * (careerbot-ai folds a project's technologies into the job it belongs to as `tech_stack`). Same order as projects.
+ * (careerbot-ai folds a project's technologies into the job it belongs to as `tech_stack`).
+ *
+ * `tech_stack` is read only when `technologies` is missing (undefined or null), as in a fresh parse: the AI never sends
+ * `technologies` for a job. A saved record always has the list, and the backend keeps the parser's `tech_stack` beside
+ * it, so an empty list there means the user cleared the field and it must stay cleared on reload. Projects keep their
+ * own rule (an empty list also falls back) because the AI does send projects with `technologies: []`.
  */
 function entryTechnologies(entry: AnyRecord): string[] {
-  const own = strArr(entry.technologies);
-  if (own.length > 0) return own;
+  if (entry.technologies !== undefined && entry.technologies !== null) return strArr(entry.technologies);
   const fromStack = strArr(entry.tech_stack);
   return fromStack.length > 0 ? fromStack : strArr(entry.techStack);
 }
@@ -905,6 +909,10 @@ const SKIP_KEYS = new Set([
   "summary_analysis", "enhancer_state", "image_warning", "image_message",
   "headline", "personal_details", "tokens_used",
   "strategy_used", "user_id", "correlation_id", "trace_id",
+  // The Objective the AI parser sends when a resume has both an Objective and a Summary. The app accepts it but does
+  // not show it (the resume's own summary is kept), so a section_metadata row that points at it must not become a
+  // custom section either.
+  "professional_summary_text",
 ]);
 
 function uid(): string {

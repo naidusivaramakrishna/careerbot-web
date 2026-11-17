@@ -22,6 +22,35 @@ describe("professional_summary_text from the parser", () => {
     expect((withField.professionalSummary as { summary?: string }).summary).toBe(base.summary);
   });
 
+  describe("through section_metadata (the custom-section fallback)", () => {
+    const meta = [{ original_name: "Objective", mapped_to: "professional_summary_text" }];
+
+    it("is not turned into a custom section", () => {
+      const mapped = mapParserOutputToBuilderData({ ...base, professional_summary_text: OBJECTIVE, section_metadata: meta });
+      expect(JSON.stringify(mapped.customSections ?? [])).not.toContain(OBJECTIVE);
+      expect(JSON.stringify(mapped)).not.toContain(OBJECTIVE);
+    });
+
+    it("is not turned into a custom section when the value is a list", () => {
+      const mapped = mapParserOutputToBuilderData({
+        ...base, professional_summary_text: [OBJECTIVE], section_metadata: meta,
+      });
+      expect(JSON.stringify(mapped)).not.toContain(OBJECTIVE);
+    });
+
+    it("leaves the other custom sections of the same resume as they were", () => {
+      const other = { original_name: "Leadership", mapped_to: "leadership" };
+      const payload = { ...base, leadership: ["Captain of the college cricket team"] };
+      const without = mapParserOutputToBuilderData({ ...payload, section_metadata: [other] });
+      const withField = mapParserOutputToBuilderData({
+        ...payload, professional_summary_text: OBJECTIVE, section_metadata: [meta[0], other],
+      });
+      const names = (m: typeof without) => (m.customSections ?? []).map((s) => s.sectionName);
+      expect(names(without)).toEqual(["Leadership"]);
+      expect(names(withField)).toEqual(["Leadership"]);
+    });
+  });
+
   it("accepts null, an empty string and a missing field", () => {
     for (const value of [null, "", undefined]) {
       expect(() => mapParserOutputToBuilderData({ ...base, professional_summary_text: value })).not.toThrow();

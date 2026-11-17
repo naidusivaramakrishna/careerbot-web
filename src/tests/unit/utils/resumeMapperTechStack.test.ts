@@ -28,10 +28,28 @@ describe("job technologies from the parser", () => {
       .toEqual(["Redis"]);
   });
 
-  it("falls back to tech_stack when technologies is present but empty", () => {
-    const mapped = mapParserOutputToBuilderData(job({ technologies: [], tech_stack: ["Docker"] }));
+  it("reads tech_stack when technologies is null (a saved record that never had a value)", () => {
+    const mapped = mapParserOutputToBuilderData(job({ technologies: null, tech_stack: ["Docker"] }));
 
     expect(mapped.workExperience?.[0].technologies).toEqual(["Docker"]);
+  });
+
+  it("keeps a cleared list cleared when a saved record still holds the parser's tech_stack", () => {
+    // The backend merges a saved entry over the stored one (extra keys are kept), so the user's `technologies: []`
+    // arrives next to the parser's old tech_stack. The mapper also runs on saved data, so this must not bring it back.
+    const mapped = mapParserOutputToBuilderData(job({ technologies: [], tech_stack: ["Docker"] }));
+
+    expect(mapped.workExperience?.[0].technologies).toEqual([]);
+  });
+
+  it("does not bring a cleared list back on a second load either", () => {
+    const first = mapParserOutputToBuilderData(job({ tech_stack: ["Docker", "Redis"] }));
+    expect(first.workExperience?.[0].technologies).toEqual(["Docker", "Redis"]);
+
+    // The user clears the field; the saved entry keeps the parser's tech_stack beside the new empty list.
+    const saved = { experience: [{ ...job({}).experience[0], technologies: [], tech_stack: ["Docker", "Redis"] }] };
+    expect(mapParserOutputToBuilderData(saved).workExperience?.[0].technologies).toEqual([]);
+    expect(mapParserOutputToBuilderData(saved).workExperience?.[0].technologies).toEqual([]);
   });
 
   it("keeps technologies when both are present (the builder's own field wins)", () => {
@@ -58,12 +76,25 @@ describe("internship technologies from the parser", () => {
     expect(mapped.internships?.[0].technologies).toEqual(["Go"]);
   });
 
+  it("keeps a cleared list cleared when a saved record still holds the parser's tech_stack", () => {
+    const mapped = mapParserOutputToBuilderData(internship({ technologies: [], tech_stack: ["Python"] }));
+
+    expect(mapped.internships?.[0].technologies).toEqual([]);
+  });
+
   it("is empty when the internship has neither", () => {
     expect(mapParserOutputToBuilderData(internship({})).internships?.[0].technologies).toEqual([]);
   });
 });
 
 describe("project technologies are unchanged", () => {
+  it("still falls back to tech_stack when technologies is empty (the AI sends projects that way)", () => {
+    // careerbot-ai's project recovery emits `technologies: []` next to a filled tech_stack, so projects keep this rule.
+    const mapped = mapParserOutputToBuilderData({ projects: [{ title: "C", technologies: [], tech_stack: ["Rust"] }] });
+
+    expect(mapped.projects?.[0].technologies).toEqual(["Rust"]);
+  });
+
   it("still read technologies first, then tech_stack", () => {
     const mapped = mapParserOutputToBuilderData({
       projects: [
