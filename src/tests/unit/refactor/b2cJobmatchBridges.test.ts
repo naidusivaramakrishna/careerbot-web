@@ -6,6 +6,8 @@
  *   src/app/(jobs)/jobmatch/_components/_lib/{_types.ts, utils/constants.ts, utils/helpers.ts}
  *   (the last three keep their relative layout under src/modules/b2c/jobmatch/highlighter/;
  *   highlighter/_types is type-only and not re-exported by the front door)
+ * - batch 2 (AB#3340): src/app/(jobs)/jobmatch/_components/_types/{match.ts, skills.ts} -> types/ (types only;
+ *   the _types/index.ts barrel is unchanged and now re-exports them through the bridges)
  * Each old path is a bridge that re-exports the moved file. This test proves
  * that every old path exposes exactly the runtime export names the file had
  * before the move (types are erased; the type-only names are checked with
@@ -33,11 +35,43 @@ import type {
 import * as oldConstants from "@/app/(jobs)/jobmatch/_components/_lib/utils/constants";
 import * as oldHelpers from "@/app/(jobs)/jobmatch/_components/_lib/utils/helpers";
 import * as oldWizardOverviewStyles from "@/app/(jobs)/jobmatch/_components/wizard/wizardOverviewStyles";
+import * as oldMatchTypes from "@/app/(jobs)/jobmatch/_components/_types/match";
+import type {
+  AnalysisContentProps as OldAnalysisContentProps,
+  MatchedMap as OldMatchedMap,
+  TopAnalysisBarProps as OldTopAnalysisBarProps,
+} from "@/app/(jobs)/jobmatch/_components/_types/match";
+import * as oldSkillsTypes from "@/app/(jobs)/jobmatch/_components/_types/skills";
+import type {
+  ListSectionProps as OldListSectionProps,
+  MissingSoftSkillsCardProps as OldMissingSoftSkillsCardProps,
+  MissingTechnicalSkillsCardProps as OldMissingTechnicalSkillsCardProps,
+  TokenPillProps as OldTokenPillProps,
+} from "@/app/(jobs)/jobmatch/_components/_types/skills";
+import type {
+  AnalysisContentProps as BarrelAnalysisContentProps,
+  ListSectionProps as BarrelListSectionProps,
+  MatchedMap as BarrelMatchedMap,
+  MissingSoftSkillsCardProps as BarrelMissingSoftSkillsCardProps,
+  MissingTechnicalSkillsCardProps as BarrelMissingTechnicalSkillsCardProps,
+  TokenPillProps as BarrelTokenPillProps,
+  TopAnalysisBarProps as BarrelTopAnalysisBarProps,
+} from "@/app/(jobs)/jobmatch/_components/_types";
 import * as oldMetricBlank from "@/lib/job-match/metricBlank";
 import * as oldSectionImpact from "@/lib/job-match/sectionImpact";
 
 import * as jobmatch from "@/modules/b2c/jobmatch";
-import type { MirrorStatus, ResumeSections } from "@/modules/b2c/jobmatch";
+import type {
+  AnalysisContentProps,
+  ListSectionProps,
+  MatchedMap,
+  MirrorStatus,
+  MissingSoftSkillsCardProps,
+  MissingTechnicalSkillsCardProps,
+  ResumeSections,
+  TokenPillProps,
+  TopAnalysisBarProps,
+} from "@/modules/b2c/jobmatch";
 import * as newTypes from "@/modules/b2c/jobmatch/highlighter/_types";
 import type {
   HighlightSpan,
@@ -49,7 +83,7 @@ import type {
 type Mod = Record<string, unknown>;
 
 // [old path under src/, old module, runtime names at base (metricBlank/sectionImpact: 290bed78; fixMirror: bcebdf54;
-// AB#3337 files: 52eb29ce, copied from `git show <base>:<old path>.ts`), leaf path under src/modules/b2c/jobmatch/,
+// AB#3337 files: 52eb29ce; AB#3340 files: 33a785a3, copied from `git show <base>:<old path>.ts`), leaf path under src/modules/b2c/jobmatch/,
 // ADO id of the move]
 const OLD: Array<[string, Mod, string[], string, string]> = [
   ["lib/job-match/metricBlank", oldMetricBlank as Mod, ["hasMetricBlank"], "metricBlank", "AB#3310"],
@@ -91,17 +125,19 @@ const OLD: Array<[string, Mod, string[], string, string]> = [
     "highlighter/utils/helpers",
     "AB#3337",
   ],
+  ["app/(jobs)/jobmatch/_components/_types/match", oldMatchTypes as Mod, [], "types/match", "AB#3340"],
+  ["app/(jobs)/jobmatch/_components/_types/skills", oldSkillsTypes as Mod, [], "types/skills", "AB#3340"],
 ];
 
 const names = (m: Mod) => Object.keys(m).sort();
 
-describe("b2c jobmatch bridges (AB#3310, AB#3334, AB#3337)", () => {
+describe("b2c jobmatch bridges (AB#3310, AB#3334, AB#3337, AB#3340)", () => {
   it.each(OLD)("%s: exports exactly what it had before the move", (_name, oldMod, expected) => {
     expect(names(oldMod)).toEqual([...expected].sort());
   });
 
   it.each(OLD)("%s: every export is the very same value as in the front door", (_name, oldMod) => {
-    // (the type-only highlighter/_types row has no runtime names, so it is not in the front door)
+    // (the type-only rows highlighter/_types, types/match and types/skills have no runtime names)
     for (const k of names(oldMod)) {
       expect(oldMod[k]).toBe((jobmatch as Mod)[k]);
     }
@@ -137,6 +173,26 @@ describe("b2c jobmatch bridges (AB#3310, AB#3334, AB#3337)", () => {
     expectTypeOf<OldMatchResult>().toEqualTypeOf<MatchResult>();
     const aliases: OldTokenAliases = oldConstants.TOKEN_ALIASES;
     expect(aliases.React).toEqual(["React", "React.js"]);
+  });
+
+  it("the match/skills old paths and the unchanged _types barrel still export the 7 type-only names (checked by tsc, not at runtime)", () => {
+    expectTypeOf<OldAnalysisContentProps>().toEqualTypeOf<AnalysisContentProps>();
+    expectTypeOf<OldMatchedMap>().toEqualTypeOf<MatchedMap>();
+    expectTypeOf<OldTopAnalysisBarProps>().toEqualTypeOf<TopAnalysisBarProps>();
+    expectTypeOf<OldTokenPillProps>().toEqualTypeOf<TokenPillProps>();
+    expectTypeOf<OldListSectionProps>().toEqualTypeOf<ListSectionProps>();
+    expectTypeOf<OldMissingTechnicalSkillsCardProps>().toEqualTypeOf<MissingTechnicalSkillsCardProps>();
+    expectTypeOf<OldMissingSoftSkillsCardProps>().toEqualTypeOf<MissingSoftSkillsCardProps>();
+    expectTypeOf<BarrelAnalysisContentProps>().toEqualTypeOf<AnalysisContentProps>();
+    expectTypeOf<BarrelMatchedMap>().toEqualTypeOf<MatchedMap>();
+    expectTypeOf<BarrelTopAnalysisBarProps>().toEqualTypeOf<TopAnalysisBarProps>();
+    expectTypeOf<BarrelTokenPillProps>().toEqualTypeOf<TokenPillProps>();
+    expectTypeOf<BarrelListSectionProps>().toEqualTypeOf<ListSectionProps>();
+    expectTypeOf<BarrelMissingTechnicalSkillsCardProps>().toEqualTypeOf<MissingTechnicalSkillsCardProps>();
+    expectTypeOf<BarrelMissingSoftSkillsCardProps>().toEqualTypeOf<MissingSoftSkillsCardProps>();
+    const matched: OldMatchedMap = { React: true };
+    const section: OldListSectionProps = { title: "Critical", items: ["React"], matchedMap: matched, onToggle: () => {} };
+    expect(section.matchedMap.React).toBe(true);
   });
 
   it("the helpers old path calls the moved functions", () => {

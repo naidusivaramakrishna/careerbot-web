@@ -1,6 +1,7 @@
-// Front door of b2c/jobs (Stage 3 moves P2a-11a AB#3317, P2a-11b AB#3324, P2a-11c AB#3332). The Smart
-// Match band helper, the client-side job filter helper and the filter chip constants so far. Still at
-// their old paths: the app/(jobs) route files and their _components (incl. the other
+// Front door of b2c/jobs (Stage 3 moves P2a-11a AB#3317, P2a-11b AB#3324, P2a-11c AB#3332, batch 2 AB#3340).
+// The Smart Match band helper, the client-side job filter helper, the filter chip constants and the job
+// tracker's sample data + state hook (tracking/, relative layout kept) so far. Still at their old paths:
+// the app/(jobs) route files and their _components (incl. tracking/_components/JobTracker.tsx and the other
 // jobslogin/_components/utils helpers smartMatchError.ts, fixResumeForJob.ts), utils/jobIdHelper.ts
 // (gates the premium/credit action), utils/jobApplication.ts (http), utils/jobTracking.ts
 // (localStorage) and api/jobsApi.ts. utils/jobLevelUtils.ts has no importers (Stage 5 delete candidate);
@@ -8,3 +9,5 @@
 export * from './matchBand';
 export * from './jobFilterUtils';
 export * from './filterConstants';
+export * from './tracking/_components/mockTrackerData';
+export * from './tracking/_hooks/useJobTracker';

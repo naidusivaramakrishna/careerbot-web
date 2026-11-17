@@ -3,6 +3,9 @@
  * - P2a-11a (AB#3317): src/app/(jobs)/jobslogin/_components/utils/matchBand.ts
  * - P2a-11b (AB#3324): src/app/(jobs)/jobslogin/_components/utils/jobFilterUtils.ts
  * - P2a-11c (AB#3332): src/app/(jobs)/jobslogin/_components/filters/filterConstants.ts
+ * - batch 2 (AB#3340): src/app/(jobs)/jobs/tracking/_components/mockTrackerData.ts and
+ *   src/app/(jobs)/jobs/tracking/_hooks/useJobTracker.ts ('use client'; its bridge repeats the
+ *   directive on line 1). Both keep their relative layout under src/modules/b2c/jobs/tracking/.
  * Each old path is a bridge that re-exports the moved file. This test proves
  * that every old path exposes exactly the runtime export names the file had
  * before the move (types are erased; the type-only names are checked with
@@ -23,6 +26,9 @@ import type {
   JobFilterOptions as OldJobFilterOptions,
 } from "@/app/(jobs)/jobslogin/_components/utils/jobFilterUtils";
 import * as oldMatchBand from "@/app/(jobs)/jobslogin/_components/utils/matchBand";
+import * as oldMockTrackerData from "@/app/(jobs)/jobs/tracking/_components/mockTrackerData";
+import type { JobApplicationRecord as OldJobApplicationRecord } from "@/app/(jobs)/jobs/tracking/_components/mockTrackerData";
+import * as oldUseJobTracker from "@/app/(jobs)/jobs/tracking/_hooks/useJobTracker";
 import type {
   MatchBand as OldMatchBand,
   MatchBandConfig as OldMatchBandConfig,
@@ -31,6 +37,7 @@ import type {
 import * as jobs from "@/modules/b2c/jobs";
 import type {
   FilterParams,
+  JobApplicationRecord,
   JobFilterCandidate,
   JobFilterOptions,
   MatchBand,
@@ -40,14 +47,16 @@ import type {
 type Mod = Record<string, unknown>;
 
 // [old path under src/, old module, runtime names at base (matchBand: 25bf7dbc; jobFilterUtils: 6185ccfa;
-// filterConstants: bcebdf54; copied from `git show <base>:<old path>.ts`), leaf file name, ADO id of the move]
-const OLD: Array<[string, Mod, string[], string, string]> = [
+// filterConstants: bcebdf54; AB#3340 files: 33a785a3; copied from `git show <base>:<old path>.ts`), leaf path under
+// src/modules/b2c/jobs/, ADO id of the move, whether the moved file (and so its bridge) starts with 'use client']
+const OLD: Array<[string, Mod, string[], string, string, boolean]> = [
   [
     "app/(jobs)/jobslogin/_components/utils/matchBand",
     oldMatchBand as Mod,
     ["MATCH_BAND_CONFIG", "getMatchBandConfig"],
     "matchBand",
     "AB#3317",
+    false,
   ],
   [
     "app/(jobs)/jobslogin/_components/utils/jobFilterUtils",
@@ -63,6 +72,7 @@ const OLD: Array<[string, Mod, string[], string, string]> = [
     ],
     "jobFilterUtils",
     "AB#3324",
+    false,
   ],
   [
     "app/(jobs)/jobslogin/_components/filters/filterConstants",
@@ -79,12 +89,29 @@ const OLD: Array<[string, Mod, string[], string, string]> = [
     ],
     "filterConstants",
     "AB#3332",
+    false,
+  ],
+  [
+    "app/(jobs)/jobs/tracking/_components/mockTrackerData",
+    oldMockTrackerData as Mod,
+    ["mockTrackerData"],
+    "tracking/_components/mockTrackerData",
+    "AB#3340",
+    false,
+  ],
+  [
+    "app/(jobs)/jobs/tracking/_hooks/useJobTracker",
+    oldUseJobTracker as Mod,
+    ["useJobTracker"],
+    "tracking/_hooks/useJobTracker",
+    "AB#3340",
+    true,
   ],
 ];
 
 const names = (m: Mod) => Object.keys(m).sort();
 
-describe("b2c jobs bridges (AB#3317, AB#3324, AB#3332)", () => {
+describe("b2c jobs bridges (AB#3317, AB#3324, AB#3332, AB#3340)", () => {
   it.each(OLD)("%s: exports exactly what it had before the move", (_name, oldMod, expected) => {
     expect(names(oldMod)).toEqual([...expected].sort());
   });
@@ -95,9 +122,18 @@ describe("b2c jobs bridges (AB#3317, AB#3324, AB#3332)", () => {
     }
   });
 
-  it.each(OLD)("%s: the bridge has the bridge marker and re-exports its own moved leaf, not the front door", (oldPath, _m, _e, leaf, ab) => {
+  it.each(OLD)("%s: the bridge has the bridge marker and re-exports its own moved leaf, not the front door", (oldPath, _m, _e, leaf, ab, useClient) => {
     const src = readFileSync(join(process.cwd(), "src", `${oldPath}.ts`), "utf8");
-    expect(src.split(/\r?\n/)[0]).toBe(
+    const lines = src.split(/\r?\n/);
+    const moved = readFileSync(join(process.cwd(), "src", "modules", "b2c", "jobs", `${leaf}.ts`), "utf8");
+    if (useClient) {
+      // a 'use client' module keeps the directive and its bridge repeats it on line 1
+      expect(moved.split(/\r?\n/)[0]).toBe("'use client';");
+      expect(lines[0]).toBe("'use client';");
+    } else {
+      expect(moved).not.toMatch(/^\s*['"]use client['"]/);
+    }
+    expect(lines[useClient ? 1 : 0]).toBe(
       `// @refactor-bridge ${ab}: moved to src/modules/b2c/jobs/${leaf}.ts - delete in Stage 5`,
     );
     expect(src).toContain(`export * from '@/modules/b2c/jobs/${leaf}';`);
@@ -127,6 +163,14 @@ describe("b2c jobs bridges (AB#3317, AB#3324, AB#3332)", () => {
     expect(oldFilterConstants.extractYearsPresets([{ experience: "1-3 years" }])).toEqual([
       { label: "1-3 years", min: params.years_min, max: params.years_max },
     ]);
+  });
+
+  it("the mockTrackerData old path still exports the type-only name JobApplicationRecord (checked by tsc, not at runtime)", () => {
+    expectTypeOf<OldJobApplicationRecord>().toEqualTypeOf<JobApplicationRecord>();
+    const rows: OldJobApplicationRecord[] = oldMockTrackerData.mockTrackerData;
+    expect(rows).toBe(jobs.mockTrackerData);
+    expect(rows).toHaveLength(8);
+    expect(oldUseJobTracker.useJobTracker).toBe(jobs.useJobTracker);
   });
 
   it("the front door exposes exactly the moved files' exports", () => {
