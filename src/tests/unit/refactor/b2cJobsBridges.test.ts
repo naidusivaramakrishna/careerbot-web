@@ -30,7 +30,8 @@ import type { JobFilterCandidate, JobFilterOptions, MatchBand, MatchBandConfig }
 
 type Mod = Record<string, unknown>;
 
-// [old path under src/, old module, runtime names at base, leaf file name, ADO id of the move]
+// [old path under src/, old module, runtime names at base (matchBand: 25bf7dbc; jobFilterUtils: 6185ccfa,
+// copied from `git show 6185ccfa:<old path>.ts`), leaf file name, ADO id of the move]
 const OLD: Array<[string, Mod, string[], string, string]> = [
   [
     "app/(jobs)/jobslogin/_components/utils/matchBand",
