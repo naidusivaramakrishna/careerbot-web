@@ -28,7 +28,13 @@ const messageCountLabel = (count: number) => `${count} message${count === 1 ? ""
 
 export default function ConversationHistorySection({ searchQuery }: { searchQuery: string }) {
   const [sessions, setSessions] = useState<ChatSessionSummary[]>([]);
+  // `total` drops by one on a local delete so the empty state can show up; the
+  // server's own total and how many rows have been fetched are kept apart,
+  // because a delete only closes the session on the backend (it still counts
+  // there) -- paging by the shrunken local length would re-fetch a loaded row.
   const [total, setTotal] = useState(0);
+  const [serverTotal, setServerTotal] = useState(0);
+  const [fetchedCount, setFetchedCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -44,6 +50,8 @@ export default function ConversationHistorySection({ searchQuery }: { searchQuer
         if (!cancelled) {
           setSessions(data);
           setTotal(count);
+          setServerTotal(count);
+          setFetchedCount(data.length);
         }
       } catch (err) {
         if (!cancelled) setError(describeError(err, "Failed to load conversation history."));
@@ -59,9 +67,11 @@ export default function ConversationHistorySection({ searchQuery }: { searchQuer
   const loadMore = async () => {
     setLoadingMore(true);
     try {
-      const { sessions: data, total: count } = await getChatSessionHistory(sessions.length, SESSIONS_PAGE_SIZE);
+      const { sessions: data, total: count } = await getChatSessionHistory(fetchedCount, SESSIONS_PAGE_SIZE);
       setSessions((prev) => [...prev, ...data]);
       setTotal(count);
+      setServerTotal(count);
+      setFetchedCount((prev) => prev + data.length);
     } catch (err) {
       toast.error(describeError(err, "Failed to load more conversations."));
     } finally {
@@ -125,7 +135,7 @@ export default function ConversationHistorySection({ searchQuery }: { searchQuer
   const visibleSessions = activeSessions.filter(
     (s) => !query || s.title.toLowerCase().includes(query) || s.preview.toLowerCase().includes(query)
   );
-  const hasMore = sessions.length < total;
+  const hasMore = fetchedCount < serverTotal;
 
   return (
     <section className={cardClass}>
@@ -141,6 +151,7 @@ export default function ConversationHistorySection({ searchQuery }: { searchQuer
                   number never claims more or fewer than the list can show. */}
               {!error && activeSessions.length > 0 && (
                 <span
+                  role="img"
                   aria-label={`${activeSessions.length}${hasMore ? " or more" : ""} conversation${activeSessions.length === 1 && !hasMore ? "" : "s"}`}
                   className="inline-flex min-w-6 items-center justify-center rounded-full bg-[#eef4ff] px-2 py-0.5 text-[11px] font-black text-[#2557a7] ring-1 ring-[#d9e5f8]"
                 >
@@ -235,6 +246,8 @@ export default function ConversationHistorySection({ searchQuery }: { searchQuer
                   tabIndex={0}
                   onClick={() => continueConversation(session.session_id)}
                   onKeyDown={(event) => {
+                    // Enter/Space on the delete button inside the row must act on the button only
+                    if (event.target !== event.currentTarget) return;
                     if (event.key === "Enter" || event.key === " ") {
                       event.preventDefault();
                       continueConversation(session.session_id);
@@ -283,7 +296,7 @@ export default function ConversationHistorySection({ searchQuery }: { searchQuer
                 disabled={loadingMore}
                 className="rounded-xl border border-gray-200 bg-white px-4 py-2 text-xs font-black text-[#2557a7] transition-colors hover:border-[#2557a7]/40 hover:bg-[#f5f8ff] disabled:opacity-50"
               >
-                {loadingMore ? "Loading…" : `Load more (${total - sessions.length} remaining)`}
+                {loadingMore ? "Loading…" : `Load more (${serverTotal - fetchedCount} remaining)`}
               </button>
             </div>
           )}

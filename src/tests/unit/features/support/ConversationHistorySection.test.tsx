@@ -183,6 +183,43 @@ describe('conversation rows', () => {
   });
 });
 
+describe('keyboard on the remove button', () => {
+  it('Enter and Space on the remove button do not open the conversation', async () => {
+    history([session({ session_id: 'a', title: 'Keep me' })]);
+    render(<ConversationHistorySection searchQuery="" />);
+    await heading();
+    const button = within(rowOf('Keep me')).getByRole('button', { name: 'Remove from history' });
+
+    fireEvent.keyDown(button, { key: 'Enter' });
+    fireEvent.keyDown(button, { key: ' ' });
+    expect(window.location.href).toBe('');
+  });
+});
+
+describe('Load more after a delete', () => {
+  it('asks for the next page by what was fetched, not by the shrunken local list', async () => {
+    mockGetChatSessionHistory.mockResolvedValueOnce({
+      total: 22, skip: 0, limit: 20,
+      sessions: Array.from({ length: 20 }, (_, i) => session({ session_id: `s-${i}`, title: `Conversation ${i}` })),
+    });
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    render(<ConversationHistorySection searchQuery="" />);
+    await screen.findByText('Conversation 0');
+
+    await act(async () => {
+      fireEvent.click(within(rowOf('Conversation 0')).getByText('', { selector: 'button[aria-label="Remove from history"]' }));
+    });
+    await waitFor(() => expect(mockDeleteChatSession).toHaveBeenCalledWith('s-0'));
+
+    mockGetChatSessionHistory.mockResolvedValueOnce({
+      total: 22, skip: 20, limit: 20, sessions: [session({ session_id: 's-20', title: 'Conversation 20' })],
+    });
+    fireEvent.click(screen.getByText(/Load more \(2 remaining\)/));
+    await screen.findByText('Conversation 20');
+    expect(mockGetChatSessionHistory).toHaveBeenLastCalledWith(20, 20);
+  });
+});
+
 describe('empty states', () => {
   it('invites a first conversation, with a Start New Conversation button that opens a new chat', async () => {
     history([]);

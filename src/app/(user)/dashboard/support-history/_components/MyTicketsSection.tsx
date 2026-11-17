@@ -164,9 +164,9 @@ export default function MyTicketsSection({
           {SUMMARY_CARDS.map((card) => {
             const Icon = card.icon;
             // The selected card is highlighted. A status card filters the table to that
-            // status (click again to undo); "Total Tickets" -- selected whenever no status
-            // filter is on -- shows everything.
-            const pressed = statusFilter === card.key || (card.key === "all" && statusFilter === "all");
+            // status (click again to undo); "Total Tickets" (key "all") is the selected one
+            // whenever no status filter is on, and shows everything.
+            const pressed = statusFilter === card.key;
             return (
               <button
                 key={card.key}
