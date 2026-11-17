@@ -2,10 +2,10 @@
   "_about": "What the builder preview and careerbot-api's PDF/DOCX download must both print for a job's date and Technologies. `entry` is a saved resume entry in one of two spellings: the builder's own (startDate, endDate, currentlyWorking, technologies) and the AI parser's (start_date, end_date, is_current, tech_stack), the cases named ai_* use the second. `download` is CAPTURED from careerbot-api's real generate_pdf and generate_docx by scripts/capture_export_parity_contract.py; do not edit it by hand, run the script again when the backend export changes, from a clean checkout of the backend's develop2. The test compares the preview with `download`.",
   "backend": {
     "repo": "careerbot-api",
-    "branch": "fix/export-cleared-technologies",
-    "commit": "7c2ef542",
+    "branch": "develop2",
+    "commit": "b25bdd53",
     "dirty": false,
-    "on_develop2": false,
+    "on_develop2": true,
     "template": "default (no template passed to generate_pdf / generate_docx)"
   },
   "cases": [

@@ -103,9 +103,12 @@ def main() -> None:
             print("NOTE: this checkout is dirty or not on develop2, so it cannot be used to refresh the fixture's provenance.")
         return
 
+    branch = git(backend, "rev-parse", "--abbrev-ref", "HEAD")
+    if branch == "HEAD" and git(backend, "rev-parse", "HEAD") == git(backend, "rev-parse", "origin/develop2"):
+        branch = "develop2"  # a detached checkout of exactly the tip of develop2 is develop2, not an unnamed "HEAD"
     data["backend"] = {
         "repo": "careerbot-api",
-        "branch": git(backend, "rev-parse", "--abbrev-ref", "HEAD"),
+        "branch": branch,
         "commit": git(backend, "rev-parse", "--short", "HEAD"),
         "dirty": dirty,
         "on_develop2": on_develop2,
