@@ -4,7 +4,8 @@
  * - P2a-12b (AB#3334): src/app/(jobs)/jobmatch/_components/_lib/utils/fixMirror.ts
  * - P2a-12c (AB#3337): src/app/(jobs)/jobmatch/_components/wizard/wizardOverviewStyles.ts and
  *   src/app/(jobs)/jobmatch/_components/_lib/{_types.ts, utils/constants.ts, utils/helpers.ts}
- *   (the last three keep their relative layout under src/modules/b2c/jobmatch/highlighter/)
+ *   (the last three keep their relative layout under src/modules/b2c/jobmatch/highlighter/;
+ *   highlighter/_types is type-only and not re-exported by the front door)
  * Each old path is a bridge that re-exports the moved file. This test proves
  * that every old path exposes exactly the runtime export names the file had
  * before the move (types are erased; the type-only names are checked with
@@ -36,14 +37,14 @@ import * as oldMetricBlank from "@/lib/job-match/metricBlank";
 import * as oldSectionImpact from "@/lib/job-match/sectionImpact";
 
 import * as jobmatch from "@/modules/b2c/jobmatch";
+import type { MirrorStatus, ResumeSections } from "@/modules/b2c/jobmatch";
+import * as newTypes from "@/modules/b2c/jobmatch/highlighter/_types";
 import type {
   HighlightSpan,
   MatchResult,
-  MirrorStatus,
-  ResumeSections,
   SkillMatch,
   TokenAliases,
-} from "@/modules/b2c/jobmatch";
+} from "@/modules/b2c/jobmatch/highlighter/_types";
 
 type Mod = Record<string, unknown>;
 
@@ -100,6 +101,7 @@ describe("b2c jobmatch bridges (AB#3310, AB#3334, AB#3337)", () => {
   });
 
   it.each(OLD)("%s: every export is the very same value as in the front door", (_name, oldMod) => {
+    // (the type-only highlighter/_types row has no runtime names, so it is not in the front door)
     for (const k of names(oldMod)) {
       expect(oldMod[k]).toBe((jobmatch as Mod)[k]);
     }
@@ -125,7 +127,10 @@ describe("b2c jobmatch bridges (AB#3310, AB#3334, AB#3337)", () => {
     expect(oldFixMirror.addCertification(sections, "aws").status).toBe("present");
   });
 
-  it("the highlighter _types old path still exports the 4 type-only names (checked by tsc, not at runtime)", () => {
+  it("the highlighter _types old path still exports the 4 type-only names of the moved leaf (checked by tsc, not at runtime)", () => {
+    // highlighter/_types is deliberately not in the front door (see src/modules/b2c/jobmatch/index.ts),
+    // so the types are compared with the moved leaf itself; both modules are type-only (no runtime names).
+    expect(names(newTypes as Mod)).toEqual([]);
     expectTypeOf<OldTokenAliases>().toEqualTypeOf<TokenAliases>();
     expectTypeOf<OldHighlightSpan>().toEqualTypeOf<HighlightSpan>();
     expectTypeOf<OldSkillMatch>().toEqualTypeOf<SkillMatch>();
