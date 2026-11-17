@@ -1,6 +1,7 @@
 """Capture what careerbot-api's real PDF and DOCX download prints for the export parity cases.
 
-Usage:  python scripts/capture_export_parity_contract.py <path to a careerbot-api checkout>
+Usage:  python scripts/capture_export_parity_contract.py <path to a careerbot-api checkout>          # capture and write
+        python scripts/capture_export_parity_contract.py <path to a careerbot-api checkout> --check  # read-only drift check
 
 Reads src/tests/mocks/resume/fixtures/export_parity_contract.json, renders every case with the backend's own
 generate_pdf and generate_docx, and writes the result back into each case as `download`:
@@ -51,9 +52,11 @@ def git(repo: Path, *args: str) -> str:
 
 
 def main() -> None:
-    if len(sys.argv) != 2:
+    args = [a for a in sys.argv[1:] if a != "--check"]
+    check = "--check" in sys.argv[1:]
+    if len(args) != 1:
         sys.exit(__doc__)
-    backend = Path(sys.argv[1]).resolve()
+    backend = Path(args[0]).resolve()
     try:  # fail before any work if the readers are missing
         import docx  # noqa: F401
         import pypdf  # noqa: F401
@@ -76,6 +79,7 @@ def main() -> None:
     on_develop2 = probe.returncode == 0
 
     data = json.loads(FIXTURE.read_text(encoding="utf-8"))
+    drift = []
     for case in data["cases"]:
         entry = normalise([{**case["entry"], "description": "Built things."}])[0]
         resume = {"personalInfo": {"fullname": "Asha Rao", "email": "asha@example.com"}, case["section"]: [entry]}
@@ -83,7 +87,22 @@ def main() -> None:
         from_pdf = features(pdf_text(generate_pdf(resume)))
         if from_docx != from_pdf:
             sys.exit(f"{case['id']}: the DOCX and the PDF print different things: {from_docx} vs {from_pdf}")
+        if check and case.get("download") != from_docx:
+            drift.append(f"  {case['id']}: committed {case.get('download')} but this backend prints {from_docx}")
         case["download"] = from_docx
+
+    if check:  # read-only: report whether the committed fixture still describes this backend; write nothing
+        branch, commit = git(backend, "rev-parse", "--abbrev-ref", "HEAD"), git(backend, "rev-parse", "--short", "HEAD")
+        if drift:
+            print(f"DRIFT: {len(drift)} of {len(data['cases'])} cases differ from the backend at {branch} @ {commit}:")
+            print("\n".join(drift))
+            sys.exit(1)
+        print(f"OK: all {len(data['cases'])} committed cases match the backend at {branch} @ {commit} "
+              f"(clean={not dirty}, on develop2={on_develop2}).")
+        if dirty or not on_develop2:
+            print("NOTE: this checkout is dirty or not on develop2, so it cannot be used to refresh the fixture's provenance.")
+        return
+
     data["backend"] = {
         "repo": "careerbot-api",
         "branch": git(backend, "rev-parse", "--abbrev-ref", "HEAD"),
