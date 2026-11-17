@@ -45,11 +45,15 @@ type Case = {
 const cases = contract.cases as unknown as Case[];
 
 const STACK_NAMES = ["ParserStackAlpha", "UserStackBeta"];
-// Same matcher as the capture script: "Oct 2023", a bare year, or Present/Current, alone or as "a - b".
-const DATE_PART = "(?:[A-Z][a-z]{2} \\d{4}|\\d{4}|Present|Current)";
-const DATE_RE = new RegExp(`${DATE_PART}(?:\\s*[-–—]\\s*${DATE_PART})?`, "g");
+// Same matcher as the capture script: "Oct 2023", a bare year, or Present/Current, alone or as "a - b". A year is bounded
+// by digits ("12345" holds none), a word by the lower-case letters that would continue it ("Presentation" holds no
+// "Present"). Not by \b: a template's text runs words together ("DeveloperOct 2023"), and \b would miss those dates.
+const DATE_PART =
+  "(?:[A-Z][a-z]{2} [0-9]{4}(?![0-9])|(?<![0-9])[0-9]{4}(?![0-9])|Present(?![a-z])|Current(?![a-z]))";
+const GAP = "[ \\t\\r\\n\\u00a0]*"; // spaces spelled out, as in the script: Python and JS disagree on \s
+const DATE_RE = new RegExp(`${DATE_PART}(?:${GAP}[-–—]${GAP}${DATE_PART})?`, "g");
 // The preview says "Current" where the download says "Present"; both mean the same, so compare them as one word.
-const normaliseDate = (text: string) => text.replace(/\s*[-–—]\s*/g, " - ").replace(/Current$/, "Present");
+const normaliseDate = (text: string) => text.replace(new RegExp(`${GAP}[-–—]${GAP}`, "g"), " - ").replace(/Current$/, "Present");
 
 const baseData = {
   personalInfo: { fullname: "", email: "", countryCode: "", phone: "", location: "", linkedinUrl: "", githubUrl: "", portfolioUrl: "" },
@@ -118,13 +122,37 @@ describe("the fixture itself", () => {
       ["ai_normal_range_job", "normal_range_job"], ["ai_current_job", "current_job"],
       ["ai_undated_internship", "undated_internship"], ["ai_fresh_tech_stack", "fresh_parse_tech_stack"],
     ];
+    const PARSER_SPELLING: Record<string, string> = { startDate: "start_date", endDate: "end_date", currentlyWorking: "is_current" };
+    const inParserSpelling = (entry: Record<string, unknown>) =>
+      Object.fromEntries(Object.entries(entry).map(([key, value]) => [PARSER_SPELLING[key] ?? key, value]));
     const byId = new Map(cases.map((c) => [c.id, c]));
     for (const [ai, builder] of twins) {
       expect(byId.get(ai), ai).toBeDefined();
+      // The same entry, key for key, only spelled the parser's way: so any difference in print comes from the spelling.
+      expect(byId.get(ai)?.entry, `${ai} is ${builder} in the parser's spelling`).toEqual(inParserSpelling(byId.get(builder)?.entry ?? {}));
       // Production normalises both spellings before rendering, so the two must print the same.
       expect(byId.get(ai)?.download, ai).toEqual(byId.get(builder)?.download);
-      expect(Object.keys(byId.get(ai)?.entry ?? {}).some((k) => k.includes("_")), `${ai} uses snake_case keys`).toBe(true);
     }
+  });
+
+  // Both spellings carry the same value in these cases. When they differ, the preview takes the parser's key
+  // (resumeMappers.ts) and the download the key that comes later in the entry (careerbot-api _normalize_experience); that
+  // rule predates this PR and is not covered here.
+  it("covers a saved entry that holds both spellings at once (the parser's keys kept next to the builder's)", () => {
+    const pairs = [["startDate", "start_date"], ["endDate", "end_date"], ["currentlyWorking", "is_current"], ["technologies", "tech_stack"]];
+    for (const id of ["mixed_spellings_job", "mixed_spellings_current_internship"]) {
+      const entry = cases.find((c) => c.id === id)?.entry;
+      expect(entry, id).toBeDefined();
+      for (const [builderKey, parserKey] of pairs) {
+        expect(Object.keys(entry ?? {}), `${id} has ${builderKey} and ${parserKey}`).toEqual(expect.arrayContaining([builderKey, parserKey]));
+      }
+    }
+  });
+
+  it("finds a date only where it stands on its own (no year inside a longer number, no Present inside a word)", () => {
+    expect(datesIn("12345 Presentation Currently")).toEqual([]);
+    expect(datesIn("DeveloperOct 2023 | Jan 2019 – Present")).toEqual(["Oct 2023", "Jan 2019 - Present"]);
+    expect(datesIn("Oct 2023remote 2019 – 2020")).toEqual(["Oct 2023", "2019 - 2020"]);
   });
 
   it("also covers year-only dates, a current job with no start date, and a lone start or end date", () => {
@@ -153,16 +181,20 @@ const contentsHash = () => createHash("sha256").update(canonical({
 describe("the fixture was captured, not edited by hand", () => {
   // What this protects, and what it cannot. The values in the fixture are what the preview is held to, so the risk is a
   // value changed by hand (a download edited so a preview test passes, or the provenance flags flipped). The capture
-  // script stamps a checksum of the contents; any hand edit no longer matches it, in CI, in every PR, not only once.
-  // It cannot prove the backend still prints these values (this repo cannot run careerbot-api): for that run
+  // script stamps a checksum of the contents, so an accidental or partial hand edit fails here, in CI, on every PR.
+  // It is not a signature: someone who edits on purpose can recompute it. Nor can it prove the backend still prints
+  // these values (this repo cannot run careerbot-api). Both are checked by
   //   python scripts/capture_export_parity_contract.py <careerbot-api checkout> --check
-  // and, whenever the backend export changes, merge the backend PR first and then capture again from develop2.
+  // which renders every case with the backend again, checks this checksum, and checks that the recorded commit exists and
+  // is merged into develop2; it exits non-zero otherwise. Nothing in CI runs it. Whenever the backend export changes,
+  // merge the backend PR into develop2 first and then capture again.
   it("its checksum matches its contents (capture again with the script instead of editing it)", () => {
     expect(contract.integrity?.sha256).toBe(contentsHash());
   });
 
   it("was captured from a clean checkout of the backend's develop2", () => {
-    // A capture from a feature branch fails here, which is how "backend first" applies to every later recapture too.
+    // A capture from a feature branch fails here, which is how "backend merged into develop2 first" applies to every
+    // later capture too. Merged is all it shows: whether that backend is deployed is not visible from a checkout.
     expect(contract.backend?.dirty).toBe(false);
     expect(contract.backend?.on_develop2).toBe(true);
   });

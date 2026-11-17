@@ -1,12 +1,13 @@
 {
-  "_about": "What the builder preview and careerbot-api's PDF/DOCX download must both print for a job's date and Technologies. `entry` is a saved resume entry in one of two spellings: the builder's own (startDate, endDate, currentlyWorking, technologies) and the AI parser's (start_date, end_date, is_current, tech_stack), the cases named ai_* use the second. `download` is CAPTURED from careerbot-api's real generate_pdf and generate_docx by scripts/capture_export_parity_contract.py; do not edit it by hand, run the script again when the backend export changes, from a clean checkout of the backend's develop2. The test compares the preview with `download`.",
+  "_about": "What the builder preview and careerbot-api's PDF/DOCX download must both print for a job's date and Technologies. `entry` is a saved resume entry in one of two spellings: the builder's own (startDate, endDate, currentlyWorking, technologies) and the AI parser's (start_date, end_date, is_current, tech_stack), the cases named ai_* use the second, and the cases named mixed_* hold both at once (the parser's keys kept next to the builder's, as a saved record can). `download` is CAPTURED from careerbot-api's real generate_pdf and generate_docx by scripts/capture_export_parity_contract.py; do not edit it by hand, run the script again when the backend export changes, from a clean checkout whose commit is merged into the backend's develop2. The test compares the preview with `download`.",
   "backend": {
     "repo": "careerbot-api",
     "branch": "develop2",
-    "commit": "b25bdd53",
+    "commit": "6180d155bda89b9d43cc967572d22f56ff872386",
     "dirty": false,
     "on_develop2": true,
-    "template": "default (no template passed to generate_pdf / generate_docx)"
+    "template": "default (no template passed to generate_pdf / generate_docx)",
+    "rendered_via": "ResumeExportService._transform_parsed_to_pdf_format, as app/api/v1/endpoints/resume/export_download.py calls it"
   },
   "cases": [
     {
@@ -375,10 +376,62 @@
           "ParserStackAlpha"
         ]
       }
+    },
+    {
+      "id": "mixed_spellings_job",
+      "section": "workExperience",
+      "entry": {
+        "company": "Globex",
+        "role": "Developer",
+        "start_date": "Jan 2019",
+        "end_date": "Dec 2020",
+        "is_current": false,
+        "tech_stack": [
+          "ParserStackAlpha"
+        ],
+        "startDate": "Jan 2019",
+        "endDate": "Dec 2020",
+        "currentlyWorking": false,
+        "technologies": []
+      },
+      "download": {
+        "dates": [
+          "Jan 2019 - Dec 2020"
+        ],
+        "technologies": []
+      }
+    },
+    {
+      "id": "mixed_spellings_current_internship",
+      "section": "internships",
+      "entry": {
+        "company": "Globex",
+        "role": "Intern",
+        "start_date": "Jun 2018",
+        "end_date": "",
+        "is_current": true,
+        "tech_stack": [
+          "ParserStackAlpha"
+        ],
+        "startDate": "Jun 2018",
+        "endDate": "",
+        "currentlyWorking": true,
+        "technologies": [
+          "UserStackBeta"
+        ]
+      },
+      "download": {
+        "dates": [
+          "Jun 2018 - Present"
+        ],
+        "technologies": [
+          "UserStackBeta"
+        ]
+      }
     }
   ],
   "integrity": {
-    "sha256": "9f7d1e8be223e2d515f5b9002bc839cb995d118eb2e77d6be9a12f9c8c9cf791",
+    "sha256": "2e2c8a10cb57c9a4b0efbabec32b6aa0a4efff6d6e03b8b05076766f6d337110",
     "covers": "backend and cases (id, section, entry, download)"
   }
 }

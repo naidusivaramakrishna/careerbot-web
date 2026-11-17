@@ -1,15 +1,27 @@
 """Capture what careerbot-api's real PDF and DOCX download prints for the export parity cases.
 
 Usage:  python scripts/capture_export_parity_contract.py <path to a careerbot-api checkout>          # capture and write
-        python scripts/capture_export_parity_contract.py <path to a careerbot-api checkout> --check  # read-only drift check
+        python scripts/capture_export_parity_contract.py <path to a careerbot-api checkout> --check  # compare, write nothing
 
-Reads src/tests/mocks/resume/fixtures/export_parity_contract.json, renders every case with the backend's own
-generate_pdf and generate_docx, and writes the result back into each case as `download`:
+Reads src/tests/mocks/resume/fixtures/export_parity_contract.json, renders every case the way the download endpoint
+does (ResumeExportService._transform_parsed_to_pdf_format, then the backend's own generate_pdf and generate_docx), and
+writes the result back into each case as `download`:
   dates         every "Mon YYYY" or "Mon YYYY - Mon YYYY|Present" the document prints (dashes normalised to "-")
   technologies  which of the two stack names used by the cases the document prints
-The PDF and the DOCX must agree; the script stops if they do not. The test
-src/tests/unit/features/resume-builder-enhancer/exportParityContract.test.tsx then holds the builder preview to the
-same values, so a change on either side that makes the preview and the download disagree fails a test.
+The PDF and the DOCX must agree; the script stops if they do not.
+
+What fails where. The test src/tests/unit/features/resume-builder-enhancer/exportParityContract.test.tsx holds the
+builder preview to the committed values, so a PREVIEW change that disagrees with them fails that test in CI. A BACKEND
+change fails nothing by itself: this repo cannot run careerbot-api and nothing captures the fixture again on its own.
+It is found only when someone runs --check against a careerbot-api checkout (or captures again).
+
+--check writes nothing: not the fixture, not the backend's files (no .pyc either). Like a capture, it runs
+`git fetch origin develop2` in the backend checkout, which updates only the remote-tracking ref origin/develop2.
+Exit codes:
+  0  every case matches, the fixture's own claims hold, and the checkout is a clean commit merged into develop2
+  1  a case differs, or the fixture's claims do not hold (checksum, recorded commit merged into develop2)
+  2  every case matches, but the checkout is dirty or not merged into develop2, so this says nothing about develop2
+"Merged into develop2" (on_develop2) is all the provenance can record: it cannot tell whether that backend is deployed.
 """
 import hashlib
 import io
@@ -21,19 +33,29 @@ from pathlib import Path
 
 FIXTURE = Path(__file__).resolve().parents[1] / "src/tests/mocks/resume/fixtures/export_parity_contract.json"
 STACK_NAMES = ("ParserStackAlpha", "UserStackBeta")
-_DATE = r"(?:[A-Z][a-z]{2} \d{4}|\d{4}|Present|Current)"
-DATE_RE = re.compile(_DATE + r"(?:\s*[-–—]\s*" + _DATE + r")?")
+# The download endpoint runs a saved resume through this call before generate_pdf / generate_docx; so does the script.
+DOWNLOAD_ENDPOINT = "app/api/v1/endpoints/resume/export_download.py"
+# A call on a line that is not a comment; any receiver name (export_service., service., ...).
+DOWNLOAD_TRANSFORM = re.compile(r"^[^#\n]*\._transform_parsed_to_pdf_format\(", re.MULTILINE)
+# A year is bounded by digits ("12345" holds none) and a word by the lower-case letters that would continue it
+# ("Presentation" holds no "Present"). Not by \b: extracted text runs words together ("DeveloperOct 2023",
+# "Oct 2023remote"), and \b would miss those dates. [0-9], not \d: Python's \d also matches non-ASCII digits, JS's not.
+_DATE = r"(?:[A-Z][a-z]{2} [0-9]{4}(?![0-9])|(?<![0-9])[0-9]{4}(?![0-9])|Present(?![a-z])|Current(?![a-z]))"
+# Spaces spelled out, not \s: Python and JS disagree on what \s matches (U+0085, U+FEFF).
+_GAP = "[ \t\r\n\u00a0]*"
+DATE_RE = re.compile(_DATE + "(?:" + _GAP + "[-–—]" + _GAP + _DATE + ")?")
 
 
 def features(text: str) -> dict:
-    dates = [re.sub(r"\s*[-–—]\s*", " - ", m) for m in DATE_RE.findall(text)]
+    dates = [re.sub(_GAP + "[-–—]" + _GAP, " - ", m) for m in DATE_RE.findall(text)]
     return {"dates": dates, "technologies": [name for name in STACK_NAMES if name in text]}
 
 
 def contents_hash(data: dict) -> str:
     """Checksum of what the fixture claims: the backend provenance and every case's entry and captured download.
-    The test recomputes it with the same canonical form (sorted keys, no spaces), so a value edited by hand, such as
-    a download that was changed to make a preview test pass or an on_develop2 flag flipped, no longer matches."""
+    The test recomputes it with the same canonical form (sorted keys, no spaces), so an accidental or partial hand edit,
+    such as a download changed to make a preview test pass or an on_develop2 flag flipped, no longer matches. It is not
+    a signature: someone who edits on purpose can recompute it. --check verifies the values against the backend."""
     covered = {"backend": data["backend"],
                "cases": [{k: c[k] for k in ("id", "section", "entry", "download")} for c in data["cases"]]}
     text = json.dumps(covered, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
@@ -62,6 +84,58 @@ def git(repo: Path, *args: str) -> str:
     return subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, check=True).stdout.strip()
 
 
+def merged_into_develop2(repo: Path, rev: str = "HEAD") -> bool:
+    probe = subprocess.run(["git", "-C", str(repo), "merge-base", "--is-ancestor", rev, "origin/develop2"],
+                           capture_output=True)
+    return probe.returncode == 0
+
+
+def backend_branch(repo: Path) -> str:
+    """The branch name both modes print and a capture records: a detached checkout of exactly the develop2 tip is
+    develop2, not an unnamed "HEAD"."""
+    branch = git(repo, "rev-parse", "--abbrev-ref", "HEAD")
+    if branch == "HEAD" and git(repo, "rev-parse", "HEAD") == git(repo, "rev-parse", "origin/develop2"):
+        return "develop2"
+    return branch
+
+
+def provenance_problems(repo: Path, data: dict) -> list:
+    """What is wrong with the fixture's own claims, checked against the backend repository instead of read from the
+    file: the checksum, and that the recorded commit exists and is merged into develop2."""
+    problems = []
+    if (data.get("integrity") or {}).get("sha256") != contents_hash(data):
+        problems.append("the checksum does not match the contents (edited by hand?)")
+    commit = str((data.get("backend") or {}).get("commit") or "")
+    exists = bool(commit) and subprocess.run(["git", "-C", str(repo), "cat-file", "-e", commit + "^{commit}"],
+                                             capture_output=True).returncode == 0
+    if not exists:
+        problems.append(f"the recorded backend commit {commit!r} is not in this checkout")
+    elif not merged_into_develop2(repo, commit):
+        problems.append(f"the recorded backend commit {commit} is not merged into origin/develop2")
+    return problems
+
+
+def check_exit_code(drift: list, problems: list, dirty: bool, on_develop2: bool) -> int:
+    if drift or problems:
+        return 1
+    return 2 if dirty or not on_develop2 else 0
+
+
+def download_transform(repo: Path):
+    """The backend function the download endpoint calls on a saved resume. The script stops if the endpoint no longer
+    calls it, so the capture cannot quietly drift away from the real download path."""
+    if not DOWNLOAD_TRANSFORM.search((repo / DOWNLOAD_ENDPOINT).read_text(encoding="utf-8")):
+        sys.exit(f"{DOWNLOAD_ENDPOINT} no longer calls _transform_parsed_to_pdf_format; render the cases the way it now does.")
+    from app.services.resume_export_service.service import ResumeExportService  # noqa: E402
+
+    try:
+        service = ResumeExportService()
+    except Exception as exc:  # the constructor sets up the export repository; the transform does not use it
+        print(f"NOTE: ResumeExportService() failed ({exc!r}); using the transform without the constructor.")
+        service = ResumeExportService.__new__(ResumeExportService)
+    return service._transform_parsed_to_pdf_format
+
+
 def main() -> None:
     args = [a for a in sys.argv[1:] if a != "--check"]
     check = "--check" in sys.argv[1:]
@@ -73,27 +147,29 @@ def main() -> None:
         import pypdf  # noqa: F401
     except ImportError as exc:
         sys.exit(f"python-docx and pypdf are needed to read the exports back: {exc}")
+    sys.dont_write_bytecode = True  # importing the backend must not leave .pyc files in its checkout
     sys.path.insert(0, str(backend))
     from app.shared.utils.exporters import generate_docx, generate_pdf  # noqa: E402
-    from app.services.resume_export_service.service import ResumeExportService  # noqa: E402
 
-    # Production never hands a saved entry to the renderers as it is stored: ResumeExportService runs every job and
-    # internship through _normalize_experience first (it maps start_date to startDate, and so on). Do the same here, so the
-    # fixture describes what a user really downloads. (_normalize_experience does not use the service's own state.)
-    normalise = ResumeExportService.__new__(ResumeExportService)._normalize_experience
+    # Production never hands a saved resume to the renderers as it is stored: the download endpoint runs it through
+    # _transform_parsed_to_pdf_format first (which runs every job and internship through _normalize_experience: it maps
+    # start_date to startDate, and so on). Do the same here, so the fixture describes what a user really downloads.
+    transform = download_transform(backend)
 
-    # What the fixture claims about its source: a clean checkout whose commit is on the backend's integration branch.
-    # A capture from a dirty tree or from a branch that was never merged would bake behaviour nobody ships into the test.
+    # What the fixture claims about its source: a clean checkout whose commit is merged into the backend's integration
+    # branch (develop2). A capture from a dirty tree or from a branch that was never merged would bake behaviour nobody
+    # ships into the test. Merged is all it can say: whether that backend is deployed is not visible from a checkout.
     dirty = bool(git(backend, "status", "--porcelain", "--untracked-files=no"))
     git(backend, "fetch", "origin", "develop2")
-    probe = subprocess.run(["git", "-C", str(backend), "merge-base", "--is-ancestor", "HEAD", "origin/develop2"])
-    on_develop2 = probe.returncode == 0
+    on_develop2 = merged_into_develop2(backend)
 
     data = json.loads(FIXTURE.read_text(encoding="utf-8"))
+    problems = provenance_problems(backend, data) if check else []
     drift = []
     for case in data["cases"]:
-        entry = normalise([{**case["entry"], "description": "Built things."}])[0]
-        resume = {"personalInfo": {"fullname": "Asha Rao", "email": "asha@example.com"}, case["section"]: [entry]}
+        stored = {"personalInfo": {"fullname": "Asha Rao", "email": "asha@example.com"},
+                  case["section"]: [{**case["entry"], "description": "Built things."}]}
+        resume = transform(json.loads(json.dumps(stored)))  # a deep copy: the transform may change what it is given
         from_docx = features(docx_text(generate_docx(resume)))
         from_pdf = features(pdf_text(generate_pdf(resume)))
         if from_docx != from_pdf:
@@ -102,28 +178,29 @@ def main() -> None:
             drift.append(f"  {case['id']}: committed {case.get('download')} but this backend prints {from_docx}")
         case["download"] = from_docx
 
-    if check:  # read-only: report whether the committed fixture still describes this backend; write nothing
-        branch, commit = git(backend, "rev-parse", "--abbrev-ref", "HEAD"), git(backend, "rev-parse", "--short", "HEAD")
+    if check:  # report whether the committed fixture still describes this backend; write nothing
+        branch, commit = backend_branch(backend), git(backend, "rev-parse", "--short", "HEAD")
         if drift:
             print(f"DRIFT: {len(drift)} of {len(data['cases'])} cases differ from the backend at {branch} @ {commit}:")
             print("\n".join(drift))
-            sys.exit(1)
-        print(f"OK: all {len(data['cases'])} committed cases match the backend at {branch} @ {commit} "
-              f"(clean={not dirty}, on develop2={on_develop2}).")
+        else:
+            print(f"MATCH: all {len(data['cases'])} committed cases match the backend at {branch} @ {commit} "
+                  f"(clean={not dirty}, merged into develop2={on_develop2}).")
+        for problem in problems:
+            print(f"PROVENANCE: {problem}")
         if dirty or not on_develop2:
-            print("NOTE: this checkout is dirty or not on develop2, so it cannot be used to refresh the fixture's provenance.")
-        return
+            print("NOT VERIFIED: this checkout is dirty or not merged into develop2, so the result says nothing about "
+                  "develop2 (and it cannot refresh the fixture's provenance).")
+        sys.exit(check_exit_code(drift, problems, dirty, on_develop2))
 
-    branch = git(backend, "rev-parse", "--abbrev-ref", "HEAD")
-    if branch == "HEAD" and git(backend, "rev-parse", "HEAD") == git(backend, "rev-parse", "origin/develop2"):
-        branch = "develop2"  # a detached checkout of exactly the tip of develop2 is develop2, not an unnamed "HEAD"
     data["backend"] = {
         "repo": "careerbot-api",
-        "branch": branch,
-        "commit": git(backend, "rev-parse", "--short", "HEAD"),
+        "branch": backend_branch(backend),
+        "commit": git(backend, "rev-parse", "HEAD"),  # the full SHA: a short one can become ambiguous
         "dirty": dirty,
         "on_develop2": on_develop2,
         "template": "default (no template passed to generate_pdf / generate_docx)",
+        "rendered_via": f"ResumeExportService._transform_parsed_to_pdf_format, as {DOWNLOAD_ENDPOINT} calls it",
     }
     data["integrity"] = {"sha256": contents_hash(data), "covers": "backend and cases (id, section, entry, download)"}
     if dirty or not on_develop2:
