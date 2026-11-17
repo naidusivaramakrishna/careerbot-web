@@ -19,7 +19,8 @@ from pathlib import Path
 
 FIXTURE = Path(__file__).resolve().parents[1] / "src/tests/mocks/resume/fixtures/export_parity_contract.json"
 STACK_NAMES = ("ParserStackAlpha", "UserStackBeta")
-DATE_RE = re.compile(r"[A-Z][a-z]{2} \d{4}(?:\s*[-–—]\s*(?:[A-Z][a-z]{2} \d{4}|Present))?")
+_DATE = r"(?:[A-Z][a-z]{2} \d{4}|\d{4}|Present|Current)"
+DATE_RE = re.compile(_DATE + r"(?:\s*[-–—]\s*" + _DATE + r")?")
 
 
 def features(text: str) -> dict:
@@ -53,8 +54,20 @@ def main() -> None:
     if len(sys.argv) != 2:
         sys.exit(__doc__)
     backend = Path(sys.argv[1]).resolve()
+    try:  # fail before any work if the readers are missing
+        import docx  # noqa: F401
+        import pypdf  # noqa: F401
+    except ImportError as exc:
+        sys.exit(f"python-docx and pypdf are needed to read the exports back: {exc}")
     sys.path.insert(0, str(backend))
     from app.shared.utils.exporters import generate_docx, generate_pdf  # noqa: E402
+
+    # What the fixture claims about its source: a clean checkout whose commit is on the backend's integration branch.
+    # A capture from a dirty tree or from a branch that was never merged would bake behaviour nobody ships into the test.
+    dirty = bool(git(backend, "status", "--porcelain", "--untracked-files=no"))
+    git(backend, "fetch", "origin", "develop2")
+    probe = subprocess.run(["git", "-C", str(backend), "merge-base", "--is-ancestor", "HEAD", "origin/develop2"])
+    on_develop2 = probe.returncode == 0
 
     data = json.loads(FIXTURE.read_text(encoding="utf-8"))
     for case in data["cases"]:
@@ -69,8 +82,13 @@ def main() -> None:
         "repo": "careerbot-api",
         "branch": git(backend, "rev-parse", "--abbrev-ref", "HEAD"),
         "commit": git(backend, "rev-parse", "--short", "HEAD"),
+        "dirty": dirty,
+        "on_develop2": on_develop2,
         "template": "default (no template passed to generate_pdf / generate_docx)",
     }
+    if dirty or not on_develop2:
+        print("WARNING: dirty=%s on_develop2=%s. The test 'release order' will fail until you capture from a clean "
+              "checkout of the backend's develop2." % (dirty, on_develop2))
     FIXTURE.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"captured {len(data['cases'])} cases from {data['backend']['branch']} @ {data['backend']['commit']}")
 

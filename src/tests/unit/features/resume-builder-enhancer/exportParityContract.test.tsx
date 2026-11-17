@@ -44,7 +44,9 @@ type Case = {
 const cases = contract.cases as unknown as Case[];
 
 const STACK_NAMES = ["ParserStackAlpha", "UserStackBeta"];
-const DATE_RE = /[A-Z][a-z]{2} \d{4}(?:\s*[-–—]\s*(?:[A-Z][a-z]{2} \d{4}|Present|Current))?/g;
+// Same matcher as the capture script: "Oct 2023", a bare year, or Present/Current, alone or as "a - b".
+const DATE_PART = "(?:[A-Z][a-z]{2} \\d{4}|\\d{4}|Present|Current)";
+const DATE_RE = new RegExp(`${DATE_PART}(?:\\s*[-–—]\\s*${DATE_PART})?`, "g");
 // The preview says "Current" where the download says "Present"; both mean the same, so compare them as one word.
 const normaliseDate = (text: string) => text.replace(/\s*[-–—]\s*/g, " - ").replace(/Current$/, "Present");
 
@@ -107,6 +109,27 @@ describe("the fixture itself", () => {
     expect(ids).toEqual(expect.arrayContaining([
       "one_date_job", "one_date_internship", "undated_internship", "cleared_technologies_job", "edited_technologies",
     ]));
+  });
+
+  it("also covers year-only dates, a current job with no start date, and a lone start or end date", () => {
+    const ids = cases.map((c) => c.id);
+    expect(ids).toEqual(expect.arrayContaining([
+      "year_only_range", "same_year_only", "current_without_start", "end_date_only", "start_date_only_internship",
+    ]));
+  });
+});
+
+describe("release order", () => {
+  // The preview in this PR only matches the download once careerbot-api's export fix is released. This fixture must
+  // therefore come from a clean checkout of the backend's develop2. It fails until the backend PR is merged and the
+  // fixture is captured again (python scripts/capture_export_parity_contract.py <careerbot-api checkout on develop2>),
+  // which makes "backend first" something CI enforces, not only something the description asks for.
+  it("the fixture was captured from a clean checkout", () => {
+    expect(contract.backend?.dirty).toBe(false);
+  });
+
+  it("the backend export fix is on develop2 (merge the careerbot-api PR first, then capture again)", () => {
+    expect(contract.backend?.on_develop2).toBe(true);
   });
 });
 
