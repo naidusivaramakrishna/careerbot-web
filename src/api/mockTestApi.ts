@@ -64,6 +64,30 @@ export const getMockTestCompanies = async (): Promise<MockTestCompany[]> => {
   }
 };
 
+/**
+ * GET /mock-test/companies/attempts — {company_id: attempts} for the signed-in
+ * user, keyed by whatever company_template_id generateMockTest actually sent.
+ *
+ * The seeded templates' own company_id can differ from the short slug the
+ * frontend uses everywhere else (e.g. "tcs_nqt" vs "tcs"), which the list
+ * endpoint's own embedded attempts_count is keyed by — so that field can read
+ * 0 for a company whose template id doesn't match what was actually sent at
+ * generate time, even once genuinely attempted. This endpoint is keyed by the
+ * real sent id instead, so it is the reliable source for a card's count.
+ */
+export const getCompanyAttempts = async (): Promise<Record<string, number>> => {
+  try {
+    const response = await httpClient.get<{ attempts?: Record<string, number> }>(
+      '/mock-test/companies/attempts',
+    );
+    return response.data?.attempts ?? {};
+  } catch {
+    // Advisory only — a failed fetch here should not block the companies list
+    // from rendering; callers fall back to the list's own attempts_count.
+    return {};
+  }
+};
+
 export const getMockTestCompanyById = async (companyId: string): Promise<any> => {
   try {
     const response = await httpClient.get<any>(`/mock-test/companies/${companyId}`);
@@ -248,6 +272,15 @@ export const generateMockTest = async (
 
   if (parentSessionId) {
     payload.parent_session_id = parentSessionId;
+  }
+
+  // Attempts tracking (getCompanyAttempts / the companies list's own
+  // attempts_count) is keyed by whatever company_template_id a generate call
+  // actually sends — without it, every company's attempt count reads 0
+  // regardless of how many times it was really taken. Not sent for a custom
+  // test, which has no company template at all.
+  if (companyId && companyId !== 'custom') {
+    payload.company_template_id = companyId;
   }
 
   console.log('[generateMockTest] sending payload:', JSON.stringify({ ...payload, exclude_question_ids: `<${excludeIds.length} ids>` }, null, 2));

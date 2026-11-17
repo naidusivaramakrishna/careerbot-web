@@ -7,6 +7,7 @@ import HighlightBox from '../_components/HighlightBox';
 import { motion } from 'framer-motion';
 import {
   getMockTestCompanies,
+  getCompanyAttempts,
   getActiveSession,
   getLeaderboard,
   getProgressAnalytics,
@@ -140,8 +141,8 @@ export default function MockTestPage() {
   const [sortBy, setSortBy] = useState<'attempts' | 'company' | 'difficulty'>('attempts');
 
   useEffect(() => {
-    getMockTestCompanies()
-      .then((companies: any[]) => {
+    Promise.all([getMockTestCompanies(), getCompanyAttempts()])
+      .then(([companies, companyAttempts]: [any[], Record<string, number>]) => {
         const mapped: MockTest[] = companies.map((c: any) => {
           const id   = c.company_id || c.id;
           const name = c.company_name || c.name;
@@ -169,10 +170,16 @@ export default function MockTestPage() {
             difficulty: (['Easy', 'Medium', 'Hard'] as const).find(
               d => d.toLowerCase() === String(c.difficulty ?? '').toLowerCase()
             ) ?? 'Medium',
-            // The backend counts submitted attempts per company and returns them as
-            // `attempts_count` (mock_test_service list_companies). The older names are
-            // kept only as a fallback for any deployment that predates that field.
-            attempts: c.attempts_count ?? c.attempts ?? c.total_attempts ?? 0,
+            // /companies/attempts is keyed by whatever company_template_id a
+            // generate call actually sent (the canonical id, e.g. "tcs") —
+            // reliable even when a seeded template's own company_id differs
+            // from it (e.g. "tcs_nqt"), which the list's own embedded
+            // attempts_count is keyed by and can then read 0 for. Preferred;
+            // falls back to the list's own field (older deployments, or this
+            // endpoint failing) so a count still shows either way.
+            attempts: companyAttempts[resolveCompanyId(id)]
+              ?? companyAttempts[id]
+              ?? (c.attempts_count ?? c.attempts ?? c.total_attempts ?? 0),
             tier: TIER_MAP[id] ?? 1,
           };
         });
