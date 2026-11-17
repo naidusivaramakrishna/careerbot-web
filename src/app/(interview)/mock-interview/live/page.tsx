@@ -425,11 +425,8 @@ function PreInterviewScreen({
   initialResumeFileName,
   initialUploadedResumeId,
   onResumeChange,
-<<<<<<< HEAD
-=======
   onRoleChange,
   onExperienceChange,
->>>>>>> f1c416f7a0a0734ec68b72d3e7a0ba3c273c2f2c
   starting,
 }: {
   isMobile: boolean;
@@ -443,12 +440,9 @@ function PreInterviewScreen({
   initialResumeFileName?: string | null;
   initialUploadedResumeId?: string;
   onResumeChange: (resumeId: string, fileName: string | null, uploaded: boolean) => void;
-<<<<<<< HEAD
-=======
   // Keep the in-progress choices in the parent, which saves them for a refresh.
   onRoleChange?: (roleTitle: string | undefined) => void;
   onExperienceChange?: (level: ExperienceLevel) => void;
->>>>>>> f1c416f7a0a0734ec68b72d3e7a0ba3c273c2f2c
   starting: boolean;
 }) {
   const [selectedRole, setSelectedRole] = useState<RoleCard | null>(() => ROLE_CARDS.find((role) => role.title === selectedRoleTitle) ?? null);
@@ -579,10 +573,7 @@ function PreInterviewScreen({
 
   const openRoleModal = (role: RoleCard) => {
     setSelectedRole(role);
-<<<<<<< HEAD
-=======
     onRoleChange?.(role.title);
->>>>>>> f1c416f7a0a0734ec68b72d3e7a0ba3c273c2f2c
     setModalType((currentType) => {
       const roleSupportsCoding = role.category === "Tech";
       return currentType === "Technical + Coding" && !roleSupportsCoding ? null : currentType;
@@ -592,10 +583,7 @@ function PreInterviewScreen({
   const closeRoleModal = () => {
     if (starting) return;
     setSelectedRole(null);
-<<<<<<< HEAD
-=======
     onRoleChange?.(undefined);
->>>>>>> f1c416f7a0a0734ec68b72d3e7a0ba3c273c2f2c
     requestAnimationFrame(() => {
       const scrollContainer = document.querySelector(".mi-content") as HTMLElement | null;
       if (scrollContainer) {
@@ -634,17 +622,10 @@ function PreInterviewScreen({
         <div className="mi-role-setup-grid">
           <section className="mi-role-setup-main">
             <p className="mi-eyebrow">STEP 02 / MAKE IT YOURS</p><h1 id="role-confirm-title">Personalise your mock interview</h1><p className="mi-role-setup-lede">You&apos;re preparing for a <strong>{selectedRole.title}</strong> interview. Choose the format that best matches the conversation you want to practise.</p>
-<<<<<<< HEAD
-            <div className="mi-modal-section"><div className="mi-panel-heading"><h3>Experience level</h3><span className="mi-caption">Required</span></div><div className="mi-type-grid mi-experience-grid">{([['fresher', 'Fresher', 'Starting your career'], ['mid', 'Mid', 'Growing professional experience'], ['senior', 'Senior', 'Experienced specialist or lead']] as const).map(([value, label, description]) => <button type="button" key={value} aria-pressed={experienceLevel === value} onClick={() => setExperienceLevel(value)} className={experienceLevel === value ? "is-active" : ""}><span>{label}</span><small>{description}</small>{experienceLevel === value && <CheckCircle2 size={17} />}</button>)}</div></div>
-            <div className="mi-modal-section"><div className="mi-panel-heading"><h3>Interview type</h3><span className="mi-caption">Required</span></div><div className="mi-type-grid">{availableInterviewTypes.map(type => <button type="button" key={type} aria-pressed={modalType === type} onClick={() => { setModalType(type); onTypeChange(type); }} className={modalType === type ? "is-active" : ""}><span>{type}</span><small>{type === "HR" ? "Experience & communication" : type === "Managerial" ? "Leadership & decision-making" : type === "Technical + Coding" ? "Technical interview format" : "Skills & problem-solving"}</small>{modalType === type && <CheckCircle2 size={17} />}</button>)}</div></div>
-          <div className="mi-resume-row">
-          <div className="mi-resume-picker" aria-label="Choose a saved resume"><div className="mi-panel-heading"><h3>Choose a resume</h3><span className="mi-caption">Required</span></div>{resumesLoading ? <p className="mi-caption">Loading your resumes…</p> : resumesError ? <p className="mi-form-error"><AlertCircle size={15} />{resumesError}</p> : resumes.length === 0 ? <p className="mi-caption">No saved resumes found. Upload one to continue.</p> : <div className="mi-resume-list">{resumes.map((resume) => <label className={selectedResumeId === resume.id ? "mi-resume-option is-selected" : "mi-resume-option"} key={resume.id}><input type="radio" name="mock-interview-resume" value={resume.id} checked={selectedResumeId === resume.id} onChange={() => { setSelectedResumeId(resume.id); setResumeFileName(null); localStorage.setItem("current_resume_id", resume.id); }} /><span className="mi-resume-file"><FileText size={18} /><span><strong>{resume.name}</strong><small>{resume.updatedAt ? `Updated ${new Date(resume.updatedAt).toLocaleDateString()}` : "Saved resume"}</small></span></span><CheckCircle2 size={17} aria-hidden="true" /></label>)}</div>}</div>
-=======
             <div className="mi-modal-section"><div className="mi-panel-heading"><h3>Experience level</h3><span className="mi-caption">Required</span></div><div className="mi-type-grid mi-experience-grid">{([['fresher', 'Fresher', 'Starting your career'], ['mid', 'Mid', 'Growing professional experience'], ['senior', 'Senior', 'Experienced specialist or lead']] as const).map(([value, label, description]) => <button type="button" key={value} aria-pressed={experienceLevel === value} onClick={() => { setExperienceLevel(value); onExperienceChange?.(value); }} className={experienceLevel === value ? "is-active" : ""}><span>{label}</span><small>{description}</small>{experienceLevel === value && <CheckCircle2 size={17} />}</button>)}</div></div>
             <div className="mi-modal-section"><div className="mi-panel-heading"><h3>Interview type</h3><span className="mi-caption">Required</span></div><div className="mi-type-grid">{availableInterviewTypes.map(type => <button type="button" key={type} aria-pressed={modalType === type} onClick={() => { setModalType(type); onTypeChange(type); }} className={modalType === type ? "is-active" : ""}><span>{type}</span><small>{type === "HR" ? "Experience & communication" : type === "Managerial" ? "Leadership & decision-making" : type === "Technical + Coding" ? "Technical interview format" : "Skills & problem-solving"}</small>{modalType === type && <CheckCircle2 size={17} />}</button>)}</div></div>
           <div className="mi-resume-row">
           <div className="mi-resume-picker" aria-label="Choose a saved resume"><div className="mi-panel-heading"><h3>Choose a resume</h3><span className="mi-caption">Required</span></div>{resumesLoading ? <p className="mi-caption">Loading your resumes…</p> : resumesError ? <p className="mi-form-error"><AlertCircle size={15} />{resumesError}</p> : resumes.length === 0 ? <p className="mi-caption">No saved resumes found. Upload one to continue.</p> : <div className="mi-resume-list">{resumes.map((resume) => <label className={selectedResumeId === resume.id ? "mi-resume-option is-selected" : "mi-resume-option"} key={resume.id}><input type="radio" name="mock-interview-resume" value={resume.id} checked={selectedResumeId === resume.id} onChange={() => { setSelectedResumeId(resume.id); setResumeFileName(null); localStorage.setItem("current_resume_id", resume.id); onResumeChange(resume.id, null, false); }} /><span className="mi-resume-file"><FileText size={18} /><span><strong>{resume.name}</strong><small>{resume.updatedAt ? `Updated ${new Date(resume.updatedAt).toLocaleDateString()}` : "Saved resume"}</small></span></span><CheckCircle2 size={17} aria-hidden="true" /></label>)}</div>}</div>
->>>>>>> f1c416f7a0a0734ec68b72d3e7a0ba3c273c2f2c
           <div className="mi-upload-area"><span className="mi-icon-tile">{isUploadingResume ? <Loader2 size={22} className="animate-spin" /> : <FileText size={22} />}</span><div><strong>{resumeFileName ?? "Upload your resume"}</strong><p>Required · PDF, DOC, or DOCX. Max 10MB.</p></div><button type="button" className="mi-button mi-button-secondary" onClick={() => resumeInputRef.current?.click()} disabled={starting || isUploadingResume}>{isUploadingResume ? "Uploading" : resumeFileName ? "Replace" : "Upload"}</button><input ref={resumeInputRef} type="file" aria-label="Upload resume" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" className="sr-only" onChange={event => void handleResumeUpload(event.target.files?.[0])} /></div>
           </div>
           {resumeUploadError && <p className="mi-form-error" role="alert"><AlertCircle size={15} />{resumeUploadError}</p>}{resumeFileName && !resumeUploadError && <p className="mi-form-success"><CheckCircle2 size={15} />Resume ready for this interview.</p>}
@@ -659,15 +640,6 @@ function PreInterviewScreen({
 
 export default function LiveSetupPage() {
   const router = useRouter();
-<<<<<<< HEAD
-  const [phase, setPhase] = useState<SetupPhase>(() => readSavedSetupState().phase ?? "info");
-  const [sessionType, setSessionType] = useState<SessionType | undefined>(() => readSavedSetupState().sessionType);
-  const [targetRole, setTargetRole] = useState<string | undefined>(() => readSavedSetupState().targetRole);
-  const [selectedResumeId, setSelectedResumeId] = useState<string | undefined>(() => readSavedSetupState().selectedResumeId);
-  const [uploadedResumeId, setUploadedResumeId] = useState<string | undefined>(() => readSavedSetupState().uploadedResumeId);
-  const [resumeFileName, setResumeFileName] = useState<string | null>(() => readSavedSetupState().resumeFileName ?? null);
-  const [experienceLevel, setExperienceLevel] = useState<ExperienceLevel | undefined>(() => readSavedSetupState().experienceLevel);
-=======
   // Start from the server's defaults and restore the saved setup after mount:
   // reading sessionStorage during the first render made the client's markup
   // differ from the server's (hydration mismatch) after a refresh.
@@ -679,7 +651,6 @@ export default function LiveSetupPage() {
   const [resumeFileName, setResumeFileName] = useState<string | null>(null);
   const [experienceLevel, setExperienceLevel] = useState<ExperienceLevel | undefined>();
   const [setupRestored, setSetupRestored] = useState(false);
->>>>>>> f1c416f7a0a0734ec68b72d3e7a0ba3c273c2f2c
   const [isMobile, setIsMobile] = useState(false);
   const [startError, setStartError] = useState<string | null>(null);
 
@@ -688,9 +659,6 @@ export default function LiveSetupPage() {
   }, []);
 
   useEffect(() => {
-<<<<<<< HEAD
-    if (phase === "connecting") return;
-=======
     const saved = readSavedSetupState();
     if (saved.phase) setPhase(saved.phase);
     setSessionType(saved.sessionType);
@@ -705,7 +673,6 @@ export default function LiveSetupPage() {
   useEffect(() => {
     // Never save before the restore above: it would overwrite the saved setup with the defaults.
     if (!setupRestored || phase === "connecting") return;
->>>>>>> f1c416f7a0a0734ec68b72d3e7a0ba3c273c2f2c
     sessionStorage.setItem("mock_interview_setup_state", JSON.stringify({
       phase,
       sessionType,
@@ -715,11 +682,7 @@ export default function LiveSetupPage() {
       resumeFileName,
       experienceLevel,
     } satisfies SavedSetupState));
-<<<<<<< HEAD
-  }, [phase, sessionType, targetRole, selectedResumeId, uploadedResumeId, resumeFileName, experienceLevel]);
-=======
   }, [setupRestored, phase, sessionType, targetRole, selectedResumeId, uploadedResumeId, resumeFileName, experienceLevel]);
->>>>>>> f1c416f7a0a0734ec68b72d3e7a0ba3c273c2f2c
 
   // Prefetch the [sessionId] bundle as soon as setup page mounts so the JS is
   // already cached by the time the user clicks "Start Interview" and we push.
@@ -836,11 +799,8 @@ export default function LiveSetupPage() {
               setResumeFileName(fileName);
               setUploadedResumeId(uploaded ? resumeId : undefined);
             }}
-<<<<<<< HEAD
-=======
             onRoleChange={setTargetRole}
             onExperienceChange={setExperienceLevel}
->>>>>>> f1c416f7a0a0734ec68b72d3e7a0ba3c273c2f2c
             starting={false}
           />
         </>

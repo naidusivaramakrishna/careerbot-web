@@ -121,7 +121,7 @@ describe("LiveInterviewSessionPage", () => {
     expect(screen.getByText("Question 1")).toBeInTheDocument();
     expect(screen.queryByText("1/6")).not.toBeInTheDocument();
     expect(screen.getByText("Ananya, AI Interviewer")).toBeInTheDocument();
-  }, 150_000);
+  }, 15_000);
 
   it("streams the interviewer's question via transcript deltas, then enters listening on turn_complete", async () => {
     const LiveSessionPage = await importLiveSessionPage();
@@ -557,10 +557,10 @@ describe("LiveInterviewSessionPage", () => {
     const gainNode = MockAudioContext.gainInstances.at(-1)!;
     expect(gainNode.gain.value).toBe(1);
 
-    fireEvent.click(screen.getByRole("button", { name: "Audio" }));
+    fireEvent.click(screen.getByRole("button", { name: /mute interviewer audio/i }));
     expect(gainNode.gain.value).toBe(0);
 
-    fireEvent.click(screen.getByRole("button", { name: "Audio" }));
+    fireEvent.click(screen.getByRole("button", { name: /unmute interviewer audio/i }));
     expect(gainNode.gain.value).toBe(1);
   });
 
@@ -671,10 +671,7 @@ describe("LiveInterviewSessionPage", () => {
 });
 
 describe("LiveInterviewSessionPage session timer", () => {
-<<<<<<< HEAD
-=======
   // PR #421 changed the clock to MM:SS on purpose; minutes keep counting past 59.
->>>>>>> f1c416f7a0a0734ec68b72d3e7a0ba3c273c2f2c
   it("shows the elapsed session time as MM:SS in the room header", async () => {
     vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date"] });
     const LiveSessionPage = await importLiveSessionPage();
@@ -686,12 +683,7 @@ describe("LiveInterviewSessionPage session timer", () => {
     expect(screen.getByLabelText("Session duration 01:05")).toBeInTheDocument();
     act(() => { vi.advanceTimersByTime(3_600_000); });
     expect(screen.getByLabelText("Session duration 61:05")).toBeInTheDocument();
-<<<<<<< HEAD
   }, 15_000);
-});
-=======
-  }, 150_000);
->>>>>>> f1c416f7a0a0734ec68b72d3e7a0ba3c273c2f2c
 
   it("counts down from the create response's time_limit_seconds when there is one", async () => {
     vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date"] });
@@ -703,14 +695,14 @@ describe("LiveInterviewSessionPage session timer", () => {
     expect(screen.getByLabelText("Time remaining 20:00")).toBeInTheDocument();
     act(() => { vi.advanceTimersByTime(65_000); });
     expect(screen.getByLabelText("Time remaining 18:55")).toBeInTheDocument();
-  }, 150_000);
+  }, 15_000);
 });
 
 describe("ReportPage", () => {
   // Warm the report page's import tree once, outside any single test's time limit.
   beforeAll(async () => {
     await importReportPage();
-  }, 600_000);
+  }, 60_000);
 
   it("loads completed report with summary, transcript and actions", async () => {
     mocks.params = { sessionId: "report-123" };
@@ -721,7 +713,7 @@ describe("ReportPage", () => {
     expect(screen.getByText("Strong interview performance.")).toBeInTheDocument();
     expect(screen.getByText("Tell me about teamwork.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /download pdf/i })).toBeInTheDocument();
-  }, 150_000);
+  }, 15_000);
 
   it.each([
     ["HR", "/prep/hr"],

@@ -95,16 +95,6 @@ export default function CommunicationEntryPage() {
       });
     } catch (err) {
       logger.error('Error generating test:', err);
-<<<<<<< HEAD
-      const error = err as {
-        response?: { data?: { error?: { message?: string }; message?: string } };
-      };
-      setError(
-        error?.response?.data?.error?.message ||
-        error?.response?.data?.message ||
-        'Failed to generate test. Please try again.'
-      );
-=======
       // The backend nests the text as { error: { message } } (e.g. the rate-limit response),
       // and older endpoints put it at the top level as { message } or { detail }.
       const error = err as {
@@ -126,7 +116,6 @@ export default function CommunicationEntryPage() {
       } else {
         setError(message);
       }
->>>>>>> f1c416f7a0a0734ec68b72d3e7a0ba3c273c2f2c
       setLoading(false);
     }
   };

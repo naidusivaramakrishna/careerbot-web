@@ -1174,14 +1174,14 @@ section.docx {
 .mi-live-room-grid>aside.mi-live-interviewee-panel{align-self:end;width:92%;margin-left:auto;margin-top:28px}
 @media(max-width:1023px){.mi-live-room-grid>aside.mi-live-interviewee-panel{width:100%;margin-top:12px}}
 .mi-live-control-vertical{min-width:76px!important;gap:3px!important;padding:2px 7px!important}.mi-live-control-vertical .mi-live-control-icon{height:34px;width:34px}
-<<<<<<< HEAD
 .mi-live-control-vertical:not(.mi-live-control-end) .mi-live-control-icon{border:0;background:transparent}
-.mi-live-room-content .mi-live-room-controls{border-color:transparent;background:transparent;box-shadow:none}
+.mi-live-room-content .mi-live-room-controls{border-color:#e2e8f0;background:#fff;box-shadow:0 4px 16px rgba(15,23,42,.05);border-radius:12px}
 .mi-live-room-content{padding-bottom:8px!important}
 .mi-live-room-content>div{gap:6px}
-.mi-live-room-content .mi-live-room-controls{padding-top:4px!important;padding-bottom:2px!important}
-=======
->>>>>>> f1c416f7a0a0734ec68b72d3e7a0ba3c273c2f2c
+.mi-live-room-content .mi-live-room-controls{padding:6px 14px!important}
+.mi-live-room-content .mi-live-room-controls>div{min-height:52px;flex-wrap:nowrap;justify-content:center;gap:clamp(10px,2.2vw,28px)}
+@media(max-width:640px){.mi-live-room-content .mi-live-room-controls>div{flex-wrap:wrap;gap:6px}.mi-live-room-content .mi-live-room-controls{padding-inline:6px!important}}
+@media(min-width:1024px){.mi-live-room-grid>.mi-live-room-conversation{grid-column:2;grid-row:1}.mi-live-room-grid>aside.mi-live-interviewee-panel{grid-column:2;grid-row:2}}
 @media(min-width:641px){.mi-sidebar .mi-logo{padding:18px 20px}.mi-sidebar-body{padding:20px 14px 14px}.mi-sidebar nav{gap:4px;margin-top:12px}.mi-nav-item{padding:10px 11px}.mi-nav-item small{margin-top:3px}.mi-prep-note{margin:24px 4px 16px;padding:16px 14px}.mi-prep-note h2{margin-top:10px}.mi-prep-note p{line-height:1.6;margin-top:6px}.mi-prep-note button{padding-top:12px;margin-top:14px}.mi-sidebar-bottom{padding-top:16px}.mi-exit{padding:10px 12px}}
 @media(min-width:641px){.mi-sidebar .mi-logo{padding-block:14px}.mi-sidebar-body{padding-block:14px 10px}.mi-sidebar nav{gap:2px;margin-top:9px}.mi-nav-item{padding-block:8px}.mi-prep-note{margin-block:16px 12px;padding:12px}.mi-prep-note h2{margin-top:8px}.mi-prep-note p{line-height:1.5;margin-top:4px}.mi-prep-note button{padding-top:9px;margin-top:10px}.mi-sidebar-bottom{padding-top:10px}.mi-exit{padding-block:8px}}
 @media(min-width:641px){.mi-prep-note{margin-top:auto}.mi-sidebar-bottom{margin-top:0}}
