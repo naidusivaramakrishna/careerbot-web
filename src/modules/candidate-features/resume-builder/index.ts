@@ -5,3 +5,8 @@ export * from './data/companies';
 export * from './data/locations';
 export * from './data/technologies';
 export * from './careerLevelDetection';
+// Batch 9 (AB#3376): the templates page's section-order helpers and domain thumbnail constants (from app/(resume)/templates/_utils and
+// _constants; relative layout templates/_utils, templates/_constants kept). The templates page and its components stay at their old paths.
+export * from './templates/_utils/sectionOrder';
+export * from './templates/_utils/domainSectionOrder';
+export * from './templates/_constants/templateImages';
