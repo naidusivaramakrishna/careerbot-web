@@ -181,6 +181,7 @@ describe("b2c jobs bridges (AB#3317, AB#3324, AB#3332, AB#3340)", () => {
   });
 
   it("the front door exposes exactly the moved files' exports", () => {
-    expect(names(jobs as Mod)).toEqual(OLD.flatMap(([, , e]) => e).sort());
+    // + PromptCard: batch 3 (AB#3347) default-export component, checked in b2cLeafBatch3Bridges.test.ts
+    expect(names(jobs as Mod)).toEqual([...OLD.flatMap(([, , e]) => e), "PromptCard"].sort());
   });
 });

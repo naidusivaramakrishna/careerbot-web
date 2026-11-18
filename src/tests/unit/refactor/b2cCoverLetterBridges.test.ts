@@ -64,7 +64,10 @@ describe("b2c cover-letter bridges (AB#3312, AB#3322)", () => {
   });
 
   it("the front door exposes exactly the moved files' exports", () => {
-    expect(names(coverLetter as Mod)).toEqual(OLD.flatMap(([, , e]) => e).sort());
+    // + the 3 batch 3 (AB#3347) default-export components, checked in b2cLeafBatch3Bridges.test.ts
+    expect(names(coverLetter as Mod)).toEqual(
+      [...OLD.flatMap(([, , e]) => e), "CoverLetterEmpty", "CoverLetterLayout", "CoverLetterTopBar"].sort(),
+    );
   });
 
   it("the old path still exports the type-only MatchBand (checked by tsc, not at runtime)", () => {
