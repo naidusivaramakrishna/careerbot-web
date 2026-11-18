@@ -20,3 +20,9 @@ export * from './creation/_utils/typography';
 export * from './creation/_lib/summaryLimit';
 export * from './creation/_lib/previewScoreTypes';
 export * from './creation/_utils/sectionPayloadKeys';
+// Batch 13 (AB#3395): the templates' date-range and preview-section-marker helpers (from app/(resume)/templates/_utils) and the
+// builder section list / icons / required fields / country codes (sectionsConfig.ts, from app/(resume)/builder/creation/_utils).
+// Relative layout kept; their importers stay at the old paths.
+export * from './templates/_utils/dateRange';
+export * from './templates/_utils/previewSectionMarker';
+export * from './creation/_utils/sectionsConfig';
