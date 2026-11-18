@@ -112,8 +112,36 @@ describe(`leaf batch 7 bridges (${AB})`, () => {
       ITEMS.filter(([, , , , d]) => d === door)
         .flatMap(([, , n]) => n)
         .sort();
+    // names later batches added to these front doors, per door (batch 8 AB#3369; its own test pins the full front-door name sets)
+    const later = new Map<Mod, string[]>([
+      [kit as Mod, ["useAttemptRecorder", "useVideoRecording", "VideoRecordingProvider"]],
+      [
+        profile as Mod,
+        [
+          "splitBulletPoints",
+          "bulletPointsToHtmlList",
+          "appendBulletToHtmlList",
+          "mergeEducationDegree",
+          "normalizeEducationForBuilder",
+          "prepareEducationForPersistence",
+        ],
+      ],
+      [
+        resumeCore as Mod,
+        [
+          "DOMAIN_SKILLS",
+          "getSkillsForDomain",
+          "findSkillCategory",
+          "skillCategoryApiName",
+          "slugifySkillCategory",
+          "domainSkillKeyForSlug",
+          "getDomainFromTemplate",
+        ],
+      ],
+    ]);
     for (const door of [kit, resumeCore, enhancer, profile] as Mod[]) {
-      expect(names(door)).toEqual(expectedFor(door));
+      const added = later.get(door) ?? [];
+      expect(names(door).filter((n) => !added.includes(n))).toEqual(expectedFor(door));
     }
   });
 
