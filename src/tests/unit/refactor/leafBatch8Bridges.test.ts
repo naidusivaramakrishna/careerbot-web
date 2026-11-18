@@ -95,10 +95,26 @@ describe(`batch 8 leaf bridges (${AB})`, () => {
   });
 
   it("the three front doors expose exactly batch 7 + batch 8 names", () => {
-    expect(names(kit as Mod)).toEqual(
+    // names batch 10 (AB#3378) added to the kit and profile front doors; leafBatch10Bridges pins those full name sets
+    const batch10 = new Set([
+      "CodingTransition",
+      "industries",
+      "roles",
+      "locations",
+      "jobTypes",
+      "noticePeriod",
+      "ynOptions",
+      "disabilityOptions",
+      "workModeOptions",
+      "genderOptions",
+      "employmentStatusOptions",
+      "suggestedSkills",
+    ]);
+    const before10 = (door: Mod) => names(door).filter((n) => !batch10.has(n));
+    expect(before10(kit as Mod)).toEqual(
       ["VideoRecordingProvider", "formatElapsed", "useAttemptRecorder", "useElapsedSeconds", "useVideoRecording"].sort(),
     );
-    expect(names(profile as Mod)).toEqual(
+    expect(before10(profile as Mod)).toEqual(
       [
         "appendBulletToHtmlList",
         "bulletPointsToHtmlList",
