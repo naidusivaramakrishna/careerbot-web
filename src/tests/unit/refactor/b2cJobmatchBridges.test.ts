@@ -201,6 +201,7 @@ describe("b2c jobmatch bridges (AB#3310, AB#3334, AB#3337, AB#3340)", () => {
   });
 
   it("the front door exposes exactly the moved files' exports", () => {
-    expect(names(jobmatch as Mod)).toEqual(OLD.flatMap(([, , e]) => e).sort());
+    // + DownloadMenu: batch 4 (AB#3348) default-export component, checked in b2cLeafBatch4Bridges.test.ts
+    expect(names(jobmatch as Mod)).toEqual([...OLD.flatMap(([, , e]) => e), "DownloadMenu"].sort());
   });
 });

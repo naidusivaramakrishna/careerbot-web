@@ -2,6 +2,7 @@
 // batch 2 AB#3340: the match/skills prop types of the app-side _types folder, types only, under types/;
 // batch 3 AB#3347: its highlighter.ts/suggestions.ts prop types too, types only, under types/; the folder's
 // index.ts barrel stays in app/(jobs)/jobmatch/_components/_types/ and re-exports all four through the bridges).
+// batch 4 AB#3348: analysis/DownloadMenu.tsx, a 'use client' download-format menu (default export + type DownloadFormat).
 // The HighlightSpan/TokenAliases published here are the LIVE ones from types/highlighter.ts.
 // The pure score helpers, the fix-mirror helpers (fixMirror.ts), the overview page CSS text
 // (wizardOverviewStyles.ts) and the JD highlighter's TOKEN_ALIASES and escapeRegex/clamp01
@@ -23,3 +24,5 @@ export * from './types/match';
 export * from './types/skills';
 export * from './types/highlighter';
 export * from './types/suggestions';
+export { default as DownloadMenu } from './analysis/DownloadMenu';
+export type { DownloadFormat } from './analysis/DownloadMenu';

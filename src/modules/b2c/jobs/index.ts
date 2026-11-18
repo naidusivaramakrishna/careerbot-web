@@ -1,5 +1,5 @@
 // Front door of b2c/jobs (Stage 3 moves P2a-11a AB#3317, P2a-11b AB#3324, P2a-11c AB#3332, batch 2 AB#3340,
-// batch 3 AB#3347).
+// batch 3 AB#3347, batch 4 AB#3348).
 // The Smart Match band helper, the client-side job filter helper, the filter chip constants and the job
 // tracker's sample data + state hook (tracking/, relative layout kept) so far. Still at their old paths:
 // the app/(jobs) route files and their _components (incl. tracking/_components/JobTracker.tsx and the other
@@ -17,3 +17,10 @@ export * from './filterConstants';
 export * from './tracking/_components/mockTrackerData';
 export * from './tracking/_hooks/useJobTracker';
 export { default as PromptCard } from './chat/PromptCard';
+// Batch 4 (AB#3348): the jobs list tabs/pagination ('use client' components, components/) and the sidebar's top-pick
+// card ('use client', sidebar/). components/JobSkeleton.tsx is NOT published here: a second, different JobSkeleton
+// (jobslogin/_components/job-cards/JobSkeleton.tsx) still lives at its old path; its front-door name is decided when it moves.
+export { default as JobsTabs } from './components/JobsTabs';
+export type { TabType, SortType, FilterSort } from './components/JobsTabs';
+export { default as Pagination } from './components/Pagination';
+export { default as TopPickCard } from './sidebar/TopPickCard';
