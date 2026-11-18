@@ -30,46 +30,36 @@ import * as oldTopPickCard from "@/app/(jobs)/jobslogin/_components/sidebar/TopP
 import * as oldCoverLetterListItem from "@/components/cover-letter/CoverLetterListItem";
 import type { CoverLetterListItemProps as OldCoverLetterListItemProps } from "@/components/cover-letter/CoverLetterListItem";
 
+// Only the two components that have no front-door name are imported from their moved leaf directly; the other four
+// are compared through the front door (keeps this test's own W6 boundary findings to the minimum).
 import type { CoverLetterListItemProps } from "@/modules/b2c/cover-letter/components/CoverLetterListItem";
 import * as newCoverLetterListItem from "@/modules/b2c/cover-letter/components/CoverLetterListItem";
 import * as jobmatch from "@/modules/b2c/jobmatch";
 import type { DownloadFormat } from "@/modules/b2c/jobmatch";
-import * as newDownloadMenu from "@/modules/b2c/jobmatch/analysis/DownloadMenu";
-import type { DownloadFormat as LeafDownloadFormat } from "@/modules/b2c/jobmatch/analysis/DownloadMenu";
 import * as jobs from "@/modules/b2c/jobs";
 import type { FilterSort, SortType, TabType } from "@/modules/b2c/jobs";
 import * as newJobSkeleton from "@/modules/b2c/jobs/components/JobSkeleton";
-import * as newJobsTabs from "@/modules/b2c/jobs/components/JobsTabs";
-import type {
-  FilterSort as LeafFilterSort,
-  SortType as LeafSortType,
-  TabType as LeafTabType,
-} from "@/modules/b2c/jobs/components/JobsTabs";
-import * as newPagination from "@/modules/b2c/jobs/components/Pagination";
-import * as newTopPickCard from "@/modules/b2c/jobs/sidebar/TopPickCard";
 
 type Mod = Record<string, unknown>;
 
 const names = (m: Mod) => Object.keys(m).sort();
 const AB = "AB#3348";
 
-// [old path under src/ (with extension), old module, moved leaf under src/modules/b2c/ (with extension), moved module,
-//  front door module + front-door name of the default export (null = not published in the front door),
+// [old path under src/ (with extension), old module, moved leaf under src/modules/b2c/ (with extension),
+//  where the moved default is reachable: [front door, its name] or, when not published there, [moved leaf module, "default"],
 //  type-only names the bridge re-exports with `export type` (empty = none)]
-const ITEMS: Array<[string, Mod, string, Mod, [Mod, string] | null, string[]]> = [
+const ITEMS: Array<[string, Mod, string, [Mod, string], string[]]> = [
   [
     "app/(jobs)/jobslogin/_components/JobSkeleton.tsx",
     oldJobSkeleton as Mod,
     "jobs/components/JobSkeleton.tsx",
-    newJobSkeleton as Mod,
-    null,
+    [newJobSkeleton as Mod, "default"],
     [],
   ],
   [
     "app/(jobs)/jobslogin/_components/JobsTabs.tsx",
     oldJobsTabs as Mod,
     "jobs/components/JobsTabs.tsx",
-    newJobsTabs as Mod,
     [jobs as Mod, "JobsTabs"],
     ["TabType", "SortType", "FilterSort"],
   ],
@@ -77,7 +67,6 @@ const ITEMS: Array<[string, Mod, string, Mod, [Mod, string] | null, string[]]> =
     "app/(jobs)/jobslogin/_components/Pagination.tsx",
     oldPagination as Mod,
     "jobs/components/Pagination.tsx",
-    newPagination as Mod,
     [jobs as Mod, "Pagination"],
     [],
   ],
@@ -85,7 +74,6 @@ const ITEMS: Array<[string, Mod, string, Mod, [Mod, string] | null, string[]]> =
     "app/(jobs)/jobslogin/_components/sidebar/TopPickCard.tsx",
     oldTopPickCard as Mod,
     "jobs/sidebar/TopPickCard.tsx",
-    newTopPickCard as Mod,
     [jobs as Mod, "TopPickCard"],
     [],
   ],
@@ -93,7 +81,6 @@ const ITEMS: Array<[string, Mod, string, Mod, [Mod, string] | null, string[]]> =
     "app/(jobs)/jobmatch/_components/analysis/DownloadMenu.tsx",
     oldDownloadMenu as Mod,
     "jobmatch/analysis/DownloadMenu.tsx",
-    newDownloadMenu as Mod,
     [jobmatch as Mod, "DownloadMenu"],
     ["DownloadFormat"],
   ],
@@ -101,8 +88,7 @@ const ITEMS: Array<[string, Mod, string, Mod, [Mod, string] | null, string[]]> =
     "components/cover-letter/CoverLetterListItem.tsx",
     oldCoverLetterListItem as Mod,
     "cover-letter/components/CoverLetterListItem.tsx",
-    newCoverLetterListItem as Mod,
-    null,
+    [newCoverLetterListItem as Mod, "default"],
     ["CoverLetterListItemProps"],
   ],
 ];
@@ -114,25 +100,25 @@ const FRONT_DOOR_IMPORT = /from ['"]@\/modules\/b2c\/(jobmatch|jobs|cover-letter
 const USE_CLIENT = /^\s*['"]use client['"]/;
 
 describe(`b2c leaf batch 4 bridges (${AB})`, () => {
-  it.each(ITEMS)("%s: exports exactly what it had before the move (default only at runtime)", (_p, oldMod, _l, newMod) => {
+  it.each(ITEMS)("%s: exports exactly what it had before the move (default only at runtime)", (_p, oldMod) => {
     expect(names(oldMod)).toEqual(["default"]);
-    expect(names(newMod)).toEqual(["default"]);
     expect(oldMod.default).toBeDefined();
   });
 
-  it.each(ITEMS)("%s: the default export is the very same object as the moved leaf's and the front door's", (_p, oldMod, _l, newMod, front) => {
+  it("the two unpublished moved leaves export default only at runtime", () => {
+    expect(names(newJobSkeleton as Mod)).toEqual(["default"]);
+    expect(names(newCoverLetterListItem as Mod)).toEqual(["default"]);
+  });
+
+  it.each(ITEMS)("%s: the default export is the very same object as the moved one", (_p, oldMod, _l, [mod, name]) => {
     // TopPickCard's default is memo(TopPickCard): an object created once in the moved module, so identity also proves no second memo()
-    expect(oldMod.default).toBe(newMod.default);
-    if (front) {
-      const [frontMod, name] = front;
-      expect(frontMod[name]).toBeDefined();
-      expect(oldMod.default).toBe(frontMod[name]);
-    }
+    expect(mod[name]).toBeDefined();
+    expect(oldMod.default).toBe(mod[name]);
   });
 
   it.each(ITEMS)(
     "%s: the bridge has the marker, keeps the directive and re-exports its own moved leaf, not the front door",
-    (oldPath, _m, leaf, _n, _f, types) => {
+    (oldPath, _m, leaf, _w, types) => {
       const src = read(oldPath);
       const moved = read(`modules/b2c/${leaf}`);
       const lines = src.split(/\r?\n/).filter((l) => l !== "");
@@ -161,14 +147,10 @@ describe(`b2c leaf batch 4 bridges (${AB})`, () => {
     ]);
   });
 
-  it("the old paths, the moved leaves and the front doors expose the same type-only names (checked by tsc)", () => {
-    expectTypeOf<OldTabType>().toEqualTypeOf<LeafTabType>();
-    expectTypeOf<OldSortType>().toEqualTypeOf<LeafSortType>();
-    expectTypeOf<OldFilterSort>().toEqualTypeOf<LeafFilterSort>();
+  it("the old paths, the front doors (and the CoverLetterListItem leaf) expose the same type-only names (checked by tsc)", () => {
     expectTypeOf<OldTabType>().toEqualTypeOf<TabType>();
     expectTypeOf<OldSortType>().toEqualTypeOf<SortType>();
     expectTypeOf<OldFilterSort>().toEqualTypeOf<FilterSort>();
-    expectTypeOf<OldDownloadFormat>().toEqualTypeOf<LeafDownloadFormat>();
     expectTypeOf<OldDownloadFormat>().toEqualTypeOf<DownloadFormat>();
     expectTypeOf<OldCoverLetterListItemProps>().toEqualTypeOf<CoverLetterListItemProps>();
     const tab: OldTabType = "saved";
