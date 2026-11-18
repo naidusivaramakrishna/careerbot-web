@@ -81,6 +81,8 @@ const ITEMS: Array<[string, Mod, Mod, string[], string]> = [
 ];
 
 const noExt = (leaf: string) => leaf.replace(/\.tsx?$/, "");
+// old paths whose bridge is a 'use client' module with named re-exports (checked line by line below)
+const CLIENT = new Set(["hooks/useAttemptRecorder.ts", "contexts/VideoRecordingContext.tsx"]);
 
 describe(`batch 8 leaf bridges (${AB})`, () => {
   it.each(ITEMS)("%s: exports exactly the runtime names it had before the move", (_p, oldMod, _n, expected) => {
@@ -96,7 +98,9 @@ describe(`batch 8 leaf bridges (${AB})`, () => {
   });
 
   it("plain bridges are the marker plus one export * of their own moved leaf", () => {
-    for (const [oldPath, , , , leaf] of ITEMS.slice(2)) {
+    const plain = ITEMS.filter(([oldPath]) => !CLIENT.has(oldPath));
+    expect(plain).toHaveLength(ITEMS.length - CLIENT.size);
+    for (const [oldPath, , , , leaf] of plain) {
       expect(lines(oldPath)).toEqual([marker(leaf), `export * from '@/modules/${noExt(leaf)}';`]);
       expect(read(`modules/${leaf}`)).not.toMatch(/^\s*['"]use client['"]/);
     }
