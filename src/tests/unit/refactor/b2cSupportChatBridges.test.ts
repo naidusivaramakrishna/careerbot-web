@@ -50,8 +50,6 @@ describe("b2c support-chat bridges (AB#3052)", () => {
       "AccountOrganizationIcon", "BrowserExtensionIcon", "ChatbotIcon", "CoverLetterIcon", "JobMatchIcon", "JobSearchIcon", "LoginIcon",
       "MockInterviewIcon", "MockTestIcon", "PaymentBillingIcon", "ResumeBuilderIcon", "ResumeEnhancerIcon", "ResumeParserIcon",
     ];
-    // + the 2 'use client' components ChatbotWidget and TicketAttachmentLink: AB#3354, checked in b2cSupportChatComponentsBridges.test.ts
-    const components = ["ChatbotWidget", "TicketAttachmentLink"];
-    expect(names(supportChat as Mod)).toEqual([...OLD.flatMap(([, , e]) => e), ...featureIcons, ...components].sort());
+    expect(names(supportChat as Mod)).toEqual([...OLD.flatMap(([, , e]) => e), ...featureIcons].sort());
   });
 });

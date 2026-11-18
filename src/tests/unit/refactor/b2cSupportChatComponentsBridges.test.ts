@@ -4,7 +4,8 @@
  * - src/components/chatbot/ChatbotWidget.tsx -> support-chat/components/ChatbotWidget.tsx
  * Each old path is a bridge that re-exports its own moved leaf (default + the exported props type). This test proves
  * that every old path exposes exactly the runtime export names the file had before the move, that every runtime
- * export is the very same object as the moved leaf's and the module front door's, that the untouched
+ * export is the very same object as the moved leaf's, that the module front door does NOT publish them (so leaf-helper
+ * importers of the front door never load chatbotApi/http or the lazily loaded widget), that the untouched
  * src/components/chatbot/index.ts still hands out the same ChatbotWidget, and that each bridge file repeats the
  * moved file's directive, carries the bridge marker and points at its own leaf (not the front door).
  * Delete together with the bridges in Stage 5.
@@ -20,9 +21,9 @@ import * as oldTicketAttachmentLink from "@/components/common/TicketAttachmentLi
 import type { TicketAttachmentLinkProps as OldTicketAttachmentLinkProps } from "@/components/common/TicketAttachmentLink";
 
 import * as supportChat from "@/modules/b2c/support-chat";
-import type { TicketAttachmentLinkProps } from "@/modules/b2c/support-chat";
 import * as movedChatbotWidget from "@/modules/b2c/support-chat/components/ChatbotWidget";
 import * as movedTicketAttachmentLink from "@/modules/b2c/support-chat/components/TicketAttachmentLink";
+import type { TicketAttachmentLinkProps } from "@/modules/b2c/support-chat/components/TicketAttachmentLink";
 
 type Mod = Record<string, unknown>;
 
@@ -31,14 +32,13 @@ const AB = "AB#3354";
 const ROOT = process.cwd();
 const read = (rel: string) => readFileSync(join(ROOT, rel), "utf8");
 
-const ITEMS: Array<{ name: string; oldPath: string; newPath: string; oldMod: Mod; movedMod: Mod; frontDoorName: string }> = [
+const ITEMS: Array<{ name: string; oldPath: string; newPath: string; oldMod: Mod; movedMod: Mod }> = [
   {
     name: "TicketAttachmentLink",
     oldPath: "src/components/common/TicketAttachmentLink.tsx",
     newPath: "src/modules/b2c/support-chat/components/TicketAttachmentLink.tsx",
     oldMod: oldTicketAttachmentLink as Mod,
     movedMod: movedTicketAttachmentLink as Mod,
-    frontDoorName: "TicketAttachmentLink",
   },
   {
     name: "ChatbotWidget",
@@ -46,7 +46,6 @@ const ITEMS: Array<{ name: string; oldPath: string; newPath: string; oldMod: Mod
     newPath: "src/modules/b2c/support-chat/components/ChatbotWidget.tsx",
     oldMod: oldChatbotWidget as Mod,
     movedMod: movedChatbotWidget as Mod,
-    frontDoorName: "ChatbotWidget",
   },
 ];
 
@@ -55,15 +54,20 @@ describe("b2c support-chat component bridges (AB#3354)", () => {
     expect(names(oldMod)).toEqual(["default"]);
   });
 
-  it.each(ITEMS)("$name: old default === moved leaf default === front-door export", ({ oldMod, movedMod, frontDoorName }) => {
+  it.each(ITEMS)("$name: old default === moved leaf default", ({ oldMod, movedMod }) => {
     expect(typeof oldMod.default).toBe("function");
     expect(oldMod.default).toBe(movedMod.default);
-    expect(oldMod.default).toBe((supportChat as Mod)[frontDoorName]);
+  });
+
+  it("the front door does not publish the client components (leaf-helper importers stay light)", () => {
+    expect(supportChat as Mod).not.toHaveProperty("TicketAttachmentLink");
+    expect(supportChat as Mod).not.toHaveProperty("ChatbotWidget");
+    expect(read("src/modules/b2c/support-chat/index.ts")).not.toMatch(/components\/(TicketAttachmentLink|ChatbotWidget)/);
   });
 
   it("components/chatbot/index.ts (not moved) still exports the same ChatbotWidget", () => {
     expect(names(oldChatbotIndex as Mod)).toEqual(["ChatbotWidget"]);
-    expect((oldChatbotIndex as Mod).ChatbotWidget).toBe(supportChat.ChatbotWidget);
+    expect((oldChatbotIndex as Mod).ChatbotWidget).toBe(movedChatbotWidget.default);
   });
 
   it.each(ITEMS)("$name: bridge file repeats the directive, has the marker and re-exports only its own leaf", ({ oldPath, newPath }) => {
