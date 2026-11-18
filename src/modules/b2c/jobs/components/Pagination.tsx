@@ -26,7 +26,7 @@ export default function Pagination({
 
     // Always show a window of 5 consecutive pages
     let start = Math.max(1, currentPage - 2);
-    let end = Math.min(totalPages, start + 4);
+    const end = Math.min(totalPages, start + 4);
     if (end === totalPages) start = Math.max(1, totalPages - 4);
 
     if (start > 1) {
