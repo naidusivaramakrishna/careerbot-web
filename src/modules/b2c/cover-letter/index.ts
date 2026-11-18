@@ -4,8 +4,11 @@
 // mirror of the api/ai CL-1.2 schemas) so far. Still at their old paths:
 // lib/coverLetterTones.ts and lib/coverLetterMessages.ts (import @/types/coverLetter, now an old-path bridge),
 // lib/coverLetterNavigationCache.ts (cache), api/coverLetterApi.ts, the cover-letter hooks and
-// the other components/cover-letter files (CoverLetterSidebar, CoverLetterListItem,
-// CoverLetterDetailPanel) and the app/cover-letter route files.
+// the other components/cover-letter files (CoverLetterSidebar, CoverLetterDetailPanel) and the app/cover-letter
+// route files.
+// Batch 4 (AB#3348) moved components/CoverLetterListItem.tsx ('use client') here but does NOT publish it in this
+// front door: the contract types published below (batch 5) have a TYPE of the same name (CoverLetterListItem);
+// the component's front-door name is decided in Stage 5.
 export * from './coverLetterResume';
 export * from './matchLabel';
 export { default as CoverLetterLayout } from './components/CoverLetterLayout';
