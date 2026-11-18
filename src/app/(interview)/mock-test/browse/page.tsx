@@ -7,18 +7,20 @@ import HighlightBox from '../_components/HighlightBox';
 import { motion } from 'framer-motion';
 import {
   getMockTestCompanies,
+  getCompanyAttempts,
   getActiveSession,
   getLeaderboard,
   getProgressAnalytics,
   getWeakAreasAnalytics,
   getMockTestHistory,
+  MockTestCompany,
   ActiveSession,
   Leaderboard,
   ProgressAnalytics,
   WeakAreasAnalytics,
   HistoryRecord,
 } from '@/api/mockTestApi';
-import { resolveCompanyInfo, resolveCompanyId, STANDARD_TEST_TOTALS, resolveResumeRoute } from '@/lib/mockTestConstants';
+import { resolveCompanyInfo, resolveCompanyId, isSameCompany, STANDARD_TEST_TOTALS, resolveResumeRoute } from '@/lib/mockTestConstants';
 
 function formatRelTime(iso?: string): string {
   if (!iso) return '';
@@ -140,64 +142,80 @@ export default function MockTestPage() {
   const [sortBy, setSortBy] = useState<'attempts' | 'company' | 'difficulty'>('attempts');
 
   useEffect(() => {
-    getMockTestCompanies()
-      .then((companies: any[]) => {
-        const mapped: MockTest[] = companies.map((c: any) => {
-          const id   = c.company_id || c.id;
-          const name = c.company_name || c.name;
-          const rawSections = Array.isArray(c.sections) ? c.sections : [];
-          const cats = rawSections.length > 0
-            ? rawSections.map((s: any) => s.section_name.slice(0, 4).toUpperCase())
-            : ['ARITH', 'APT', 'REAS', 'TECH'];
-          const info = resolveCompanyInfo(id);
-          return {
-            id,
-            // Prefer our canonical label for companies we recognise. A stale row
-            // stored as company_name "TCS" and the seeded "TCS NQT" are the same
-            // company, and showing both backend spellings is what made the list
-            // look like it held different companies.
-            company: info.logoPath ? info.name : name,
-            logoPath: info.logoPath, initials: info.initials, color: info.color,
-            categories: cats,
-            // Every company runs the same standardized test now (SECTION_CONFIG) —
-            // matches the page header, which reads STANDARD_TEST_TOTALS directly.
-            questions: STANDARD_TEST_TOTALS.questions,
-            duration:  STANDARD_TEST_TOTALS.minutes,
-            sections:  STANDARD_TEST_TOTALS.sections,
-            // Normalised: API difficulty may be lowercase, but the filter/sort
-            // below compare against exact 'Easy'/'Medium'/'Hard'.
-            difficulty: (['Easy', 'Medium', 'Hard'] as const).find(
-              d => d.toLowerCase() === String(c.difficulty ?? '').toLowerCase()
-            ) ?? 'Medium',
-            // The backend counts submitted attempts per company and returns them as
-            // `attempts_count` (mock_test_service list_companies). The older names are
-            // kept only as a fallback for any deployment that predates that field.
-            attempts: c.attempts_count ?? c.attempts ?? c.total_attempts ?? 0,
-            tier: TIER_MAP[id] ?? 1,
-          };
-        });
-        // Collapse rows that are the same company under different ids. Some
-        // environments carry legacy short-slug templates (tcs alongside tcs_nqt,
-        // wipro alongside wipro_nlth, …) that the old seeder never cleaned up,
-        // which listed 10 companies instead of 6. resolveCompanyId maps both
-        // spellings onto one backend id, so that is the identity to dedupe on.
-        // The backend seeder now retires those rows too; this keeps the list
-        // correct on any environment that hasn't restarted yet.
-        const byCanonicalId = new Map<string, MockTest>();
-        for (const test of mapped) {
-          const key = resolveCompanyId(test.id);
-          const existing = byCanonicalId.get(key);
-          // Keep whichever row has real usage behind it; ties keep the first.
-          if (!existing || test.attempts > existing.attempts) {
-            byCanonicalId.set(key, existing ? { ...test, attempts: Math.max(test.attempts, existing.attempts) } : test);
-          }
+    // The list renders as soon as /companies answers, with the list's own
+    // attempts_count, and again once /companies/attempts lands: a slow
+    // attempts call must not hold back the whole list. companiesReq's own
+    // .then is registered before Promise.all's, so the list-only render
+    // always runs first and never overwrites the merged counts.
+    const showCompanies = (companies: MockTestCompany[], companyAttempts: Record<string, number>) => {
+      // A row with neither company_id nor id would be a card linking to
+      // /mock-test/company/ (empty id), so it is skipped rather than shown.
+      const mapped: MockTest[] = companies.filter((c) => !!(c.company_id || c.id)).map((c) => {
+        const id   = c.company_id || c.id || '';
+        const name = c.company_name || c.name || '';
+        const rawSections = Array.isArray(c.sections) ? c.sections : [];
+        const cats = rawSections.length > 0
+          ? rawSections.map((s) => s.section_name.slice(0, 4).toUpperCase())
+          : ['ARITH', 'APT', 'REAS', 'TECH'];
+        const info = resolveCompanyInfo(id);
+        return {
+          id,
+          // Prefer our canonical label for companies we recognise. A stale row
+          // stored as company_name "TCS" and the seeded "TCS NQT" are the same
+          // company, and showing both backend spellings is what made the list
+          // look like it held different companies.
+          company: info.logoPath ? info.name : name,
+          logoPath: info.logoPath, initials: info.initials, color: info.color,
+          categories: cats,
+          // Every company runs the same standardized test now (SECTION_CONFIG) —
+          // matches the page header, which reads STANDARD_TEST_TOTALS directly.
+          questions: STANDARD_TEST_TOTALS.questions,
+          duration:  STANDARD_TEST_TOTALS.minutes,
+          sections:  STANDARD_TEST_TOTALS.sections,
+          // Normalised: API difficulty may be lowercase, but the filter/sort
+          // below compare against exact 'Easy'/'Medium'/'Hard'.
+          difficulty: (['Easy', 'Medium', 'Hard'] as const).find(
+            d => d.toLowerCase() === String(c.difficulty ?? '').toLowerCase()
+          ) ?? 'Medium',
+          // /companies/attempts is keyed by whatever company_template_id a
+          // generate call actually sent (the canonical id, e.g. "tcs") —
+          // reliable even when a seeded template's own company_id differs
+          // from it (e.g. "tcs_nqt"), which the list's own embedded
+          // attempts_count is keyed by and can then read 0 for. Preferred;
+          // falls back to the list's own field (older deployments, or this
+          // endpoint failing) so a count still shows either way.
+          attempts: companyAttempts[resolveCompanyId(id)]
+            ?? companyAttempts[id]
+            ?? (c.attempts_count ?? c.attempts ?? c.total_attempts ?? 0),
+          tier: TIER_MAP[id] ?? 1,
+        };
+      });
+      // Collapse rows that are the same company under different ids. Some
+      // environments carry legacy short-slug templates (tcs alongside tcs_nqt,
+      // wipro alongside wipro_nlth, …) that the old seeder never cleaned up,
+      // which listed 10 companies instead of 6. resolveCompanyId maps both
+      // spellings onto one backend id, so that is the identity to dedupe on.
+      // The backend seeder now retires those rows too; this keeps the list
+      // correct on any environment that hasn't restarted yet.
+      const byCanonicalId = new Map<string, MockTest>();
+      for (const test of mapped) {
+        const key = resolveCompanyId(test.id);
+        const existing = byCanonicalId.get(key);
+        // Keep whichever row has real usage behind it; ties keep the first.
+        if (!existing || test.attempts > existing.attempts) {
+          byCanonicalId.set(key, existing ? { ...test, attempts: Math.max(test.attempts, existing.attempts) } : test);
         }
-        const unique = [...byCanonicalId.values()];
-        if (unique.length !== mapped.length) {
-          console.warn(`[mock-test] collapsed ${mapped.length} company rows to ${unique.length} unique companies`);
-        }
-        if (unique.length > 0) setTests(unique);
-      })
+      }
+      const unique = [...byCanonicalId.values()];
+      if (unique.length !== mapped.length) {
+        console.warn(`[mock-test] collapsed ${mapped.length} company rows to ${unique.length} unique companies`);
+      }
+      if (unique.length > 0) setTests(unique);
+    };
+    const companiesReq = getMockTestCompanies();
+    companiesReq.then((companies) => showCompanies(companies, {})).catch(() => {});
+    Promise.all([companiesReq, getCompanyAttempts()])
+      .then(([companies, companyAttempts]) => showCompanies(companies, companyAttempts))
       .catch(() => {});
 
     getLeaderboard().then(setLeaderboard).catch(() => {});
@@ -208,7 +226,7 @@ export default function MockTestPage() {
   }, []);
 
   const activeTestName = activeSession?.company_id
-    ? (tests.find(t => t.id === activeSession.company_id)?.company ?? 'Test')
+    ? (tests.find(t => isSameCompany(t.id, activeSession.company_id))?.company ?? 'Test')
     : 'Test';
 
   const topEntries = (leaderboard?.entries ?? []).slice(0, 4);
@@ -292,15 +310,15 @@ export default function MockTestPage() {
             <div className="flex items-center gap-2 flex-wrap">
               {activeSession && (
                 <button
-                  // NOT handled by resolveResumeRoute (pre-existing, not introduced by
-                  // this PR): careerbot-api's session document never stores company_id
-                  // for ANY session — verified directly against generate_test()'s
-                  // session_data construction, which has no company_id field at all. So
-                  // every Resume click currently falls back to the builder, even for a
-                  // company session. The same gap breaks the "Active" company-card
-                  // highlight below and per-company attempts_count. Needs a backend fix
-                  // (store company_id, or derive it from parent_session_id) before Resume
-                  // can be made to land back on the actual company session.
+                  // careerbot-api stores the company_template_id that generateMockTest
+                  // sends as the session's company_id (the canonical id, e.g. 'tcs'), so
+                  // resolveResumeRoute can route a company session to its own test and
+                  // the "Active" company-card highlight below can match it
+                  // (isSameCompany). Custom sessions, and sessions started before that
+                  // field was sent, have no company_id and fall back to the builder.
+                  // Pre-existing, not changed here: getActiveSession reads `data`, but
+                  // GET /mock-test/active-session returns the session under `session`,
+                  // so activeSession stays empty and this button does not show yet.
                   onClick={() => router.push(resolveResumeRoute(activeSession.company_id))}
                   className="flex items-center gap-1 sm:gap-1.5 px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition hover:bg-white active:opacity-80"
                   style={{ border: '1px solid #1e3a8a', color: '#1e3a8a' }}
@@ -382,7 +400,7 @@ export default function MockTestPage() {
           ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-4 lg:gap-5">
             {filteredTests.map((test, i) => {
-              const isActive = activeSession?.company_id === test.id;
+              const isActive = isSameCompany(activeSession?.company_id, test.id);
               const attStr   = fmtAttempts(test.attempts);
 
               // Fixed, not derived from a company's stored categories — a stale
