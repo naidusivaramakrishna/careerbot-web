@@ -17,11 +17,10 @@ vi.mock('framer-motion', () => ({
   },
 }));
 
-// Minimal shape of one /mock-test/companies list row, as actually sent over
-// the wire -- MockTestCompany (mockTestApi.ts) has no attempts_count/
-// total_attempts field and types difficulty as capitalized, which is why the
-// page itself reads this row as `any`; this test fixture matches the wire
-// shape instead of that narrower type.
+// A minimal, test-local shape of one /mock-test/companies list row -- just
+// the fields these tests actually set, rather than the full MockTestCompany
+// (mockTestApi.ts), which has several more optional fields these fixtures
+// don't need.
 interface FakeCompanyRow {
   company_id: string;
   company_name?: string;
