@@ -3,8 +3,10 @@
 // empty state components (components/) so far. Still at their old paths:
 // lib/coverLetterTones.ts and lib/coverLetterMessages.ts (import types/coverLetter, not moved yet),
 // lib/coverLetterNavigationCache.ts (cache), api/coverLetterApi.ts, the cover-letter hooks and
-// the other components/cover-letter files (CoverLetterSidebar, CoverLetterListItem,
-// CoverLetterDetailPanel), types/coverLetter.ts and the app/cover-letter route files.
+// the other components/cover-letter files (CoverLetterSidebar, CoverLetterDetailPanel),
+// types/coverLetter.ts and the app/cover-letter route files.
+// Batch 4 (AB#3348) moved components/CoverLetterListItem.tsx ('use client') here but does NOT publish it in this
+// front door: types/coverLetter.ts (still unmoved) has a TYPE of the same name; the name is decided when it moves.
 export * from './coverLetterResume';
 export * from './matchLabel';
 export { default as CoverLetterLayout } from './components/CoverLetterLayout';
