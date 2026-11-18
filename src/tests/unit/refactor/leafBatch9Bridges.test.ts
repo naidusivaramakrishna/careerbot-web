@@ -106,6 +106,7 @@ describe(`leaf batch 9 bridges (${AB})`, () => {
   });
 
   it("the type-only export keeps the same shape", () => {
+    // Enforced by the tsc type check (tsconfig includes src/tests); at vitest runtime this call is a no-op.
     expectTypeOf<OldPageSlice>().toEqualTypeOf<PageSlice>();
   });
 
