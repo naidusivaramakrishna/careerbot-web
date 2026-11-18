@@ -71,6 +71,26 @@ const ITEMS: Array<[string, Mod, string[], string, Mod]> = [
 
 // The resume-builder front door already held 4 names from AB#3366 (candidateResumeBuilderBridges.test.ts).
 const RESUME_BUILDER_EARLIER = ["companies", "detectCareerLevel", "locations", "technologies"];
+// Batch 11 (AB#3388) added more names to the resume-builder front door later (leafBatch11Bridges.test.ts checks the full set).
+const RESUME_BUILDER_LATER = new Set([
+  "roles",
+  "getScoreSectionAction",
+  "RESUME_NAME_FONT_SIZE",
+  "RESUME_SECTION_HEADING_FONT_SIZE",
+  "RESUME_BODY_FONT_SIZE",
+  "withResumeTypeScale",
+  "SUMMARY_MAX_LENGTH",
+  "SUMMARY_WARN_AT",
+  "SUMMARY_MAX_STORED_LENGTH",
+  "summaryVisibleLength",
+  "clipTextToRoom",
+  "toBuilderPayloadKey",
+  "buildBuilderSectionPayload",
+  "SECTION_STATE_KEYS",
+  "isSectionKnownEmpty",
+  "sectionsForOrderList",
+  "sectionHasSavedData",
+]);
 
 const read = (p: string) => readFileSync(join(process.cwd(), "src", p), "utf8");
 const marker = (leaf: string) => `// @refactor-bridge ${AB}: moved to src/${ZONE}/${leaf} - delete in Stage 5`;
@@ -97,12 +117,14 @@ describe(`leaf batch 9 bridges (${AB})`, () => {
     expect(USE_CLIENT.test(read(`${ZONE}/${leaf}`))).toBe(false);
   });
 
-  it("each front door exposes exactly the names of its moved files", () => {
+  it("each front door exposes exactly the names of its moved files (resume-builder: apart from the batch 11 names)", () => {
     const expectedFor = (door: Mod) =>
       ITEMS.filter(([, , , , d]) => d === door).flatMap(([, , n]) => n);
     expect(names(ats as Mod)).toEqual(expectedFor(ats as Mod).sort());
     expect(names(practice as Mod)).toEqual(expectedFor(practice as Mod).sort());
-    expect(names(resumeBuilder as Mod)).toEqual([...RESUME_BUILDER_EARLIER, ...expectedFor(resumeBuilder as Mod)].sort());
+    expect(names(resumeBuilder as Mod).filter((n) => !RESUME_BUILDER_LATER.has(n))).toEqual(
+      [...RESUME_BUILDER_EARLIER, ...expectedFor(resumeBuilder as Mod)].sort(),
+    );
   });
 
   it("the type-only export keeps the same shape", () => {

@@ -1,6 +1,7 @@
-// Front door of candidate-features/resume-builder (Stage 3 AB#3366, owner Q6 decision 2026-11-18). So far only the builder's
+// Front door of candidate-features/resume-builder (Stage 3 AB#3366, owner Q6 decision 2026-11-18). First: the builder's
 // static suggestion lists (data/: companies, locations, technologies; from src/types/) and detectCareerLevel (from src/utils/).
-// Still at their old paths: the builder editor (app/(resume)/builder, ResumeContext), app/(resume)/templates and their components.
+// Later batches added more leaf files (notes below). Still at their old paths: the builder screens and components
+// (app/(resume)/builder, ResumeContext, the other creation/_utils and _lib files), app/(resume)/templates and their components.
 export * from './data/companies';
 export * from './data/locations';
 export * from './data/technologies';
@@ -10,3 +11,12 @@ export * from './careerLevelDetection';
 export * from './templates/_utils/sectionOrder';
 export * from './templates/_utils/domainSectionOrder';
 export * from './templates/_constants/templateImages';
+// Batch 11 (AB#3388): the role suggestion list (data/roles.ts, from src/types/; owner decision 2026-11-18) and 5 builder leaves from
+// app/(resume)/builder/creation (_utils and _lib layout kept under creation/). The builder screens, ResumeContext and the other _utils/_lib
+// files stay at their old paths.
+export * from './data/roles';
+export * from './creation/_utils/scoreSectionRouting';
+export * from './creation/_utils/typography';
+export * from './creation/_lib/summaryLimit';
+export * from './creation/_lib/previewScoreTypes';
+export * from './creation/_utils/sectionPayloadKeys';

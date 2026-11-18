@@ -6,6 +6,7 @@ import AutoPaginator from "./AutoPaginator";
 import { ExternalLink } from "lucide-react";
 import SafeHTML from "@/components/common/SafeHTML";
 import AchievementRow from "@/components/common/AchievementRow";
+import { joinDateRange } from "@/app/(resume)/templates/_utils/dateRange";
 
 interface Props {
   data: ResumeData;
@@ -181,7 +182,7 @@ const TemplateThree: React.FC<Props> = ({ data, onPageCountChange }) => {
                       {exp.company}
                     </h3>
                     <span className="resume-body-text whitespace-nowrap ml-4" style={baseTextStyle}>
-                      {formatDate(exp.startDate)} – {exp.currentlyWorking ? "Present" : formatDate(exp.endDate)}
+                      {joinDateRange(formatDate(exp.startDate), exp.currentlyWorking ? "Present" : formatDate(exp.endDate), "–")}
                     </span>
                   </div>
                   <div className="font-semibold mb-2" style={titleStyle}>
@@ -338,7 +339,7 @@ const TemplateThree: React.FC<Props> = ({ data, onPageCountChange }) => {
                       {intern.company}
                     </h3>
                     <span className="resume-body-text whitespace-nowrap ml-4" style={baseTextStyle}>
-                      {formatDate(intern.startDate)} – {intern.currentlyWorking ? "Present" : formatDate(intern.endDate)}
+                      {joinDateRange(formatDate(intern.startDate), intern.currentlyWorking ? "Present" : formatDate(intern.endDate), "–")}
                     </span>
                   </div>
                   <div className="font-semibold mb-2" style={titleStyle}>
