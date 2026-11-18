@@ -10,10 +10,14 @@
 // tracking/_hooks/useJobTracker.ts is a 'use client' React hook (same pattern as foundation/session-ui):
 // call it only from client components. mockTrackerData is the tracker's sample data (its TODO: real API).
 // chat/PromptCard.tsx (AB#3347) is the 'use client' prompt button of the jobslogin Nancy guide modal
-// (jobslogin/_components/chat/NancyGuideModal.tsx stays at its old path).
+// chat/NancyGuideModal.tsx (batch 5 AB#3350, 'use client'; it imports ./PromptCard next to it).
+// job-cards/ResumeCustomizePrompt.tsx (batch 5 AB#3350) is the 'use client' "customize your resume first?"
+// prompt of the jobslogin JobCard (job-cards/JobCard.tsx stays at its old path).
 export * from './matchBand';
 export * from './jobFilterUtils';
 export * from './filterConstants';
 export * from './tracking/_components/mockTrackerData';
 export * from './tracking/_hooks/useJobTracker';
 export { default as PromptCard } from './chat/PromptCard';
+export { default as NancyGuideModal } from './chat/NancyGuideModal';
+export { default as ResumeCustomizePrompt } from './job-cards/ResumeCustomizePrompt';
