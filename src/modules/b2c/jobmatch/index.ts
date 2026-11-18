@@ -1,4 +1,5 @@
 // Front door of b2c/jobmatch (Stage 3 moves P2a-12a AB#3310, P2a-12b AB#3334, P2a-12c AB#3337,
+// batch 4 AB#3348: analysis/DownloadMenu.tsx, a 'use client' component;
 // batch 2 AB#3340: the match/skills prop types of the app-side _types folder, types only, under types/;
 // the folder's index.ts barrel and its highlighter.ts/suggestions.ts stay in app/(jobs)/jobmatch/_components/_types/).
 // The pure score helpers, the fix-mirror helpers (fixMirror.ts), the overview page CSS text
@@ -19,3 +20,5 @@ export * from './highlighter/utils/constants';
 export * from './highlighter/utils/helpers';
 export * from './types/match';
 export * from './types/skills';
+export { default as DownloadMenu } from './analysis/DownloadMenu';
+export type { DownloadFormat } from './analysis/DownloadMenu';
