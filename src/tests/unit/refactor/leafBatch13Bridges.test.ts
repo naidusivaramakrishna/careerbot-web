@@ -95,7 +95,8 @@ const ITEMS: Array<[string, Mod, string[], string, Mod]> = [
 
 // Names the three front doors already held before batch 13 (batches 7-11; leafBatch9/11Bridges.test.ts and
 // candidateResumeBuilderBridges.test.ts check where they came from).
-// Batch 14 (AB#3397) added the ATS landing sections to the ats front door later (leafBatch14Bridges.test.ts checks the full ats set).
+// Batch 14 (AB#3397) added the ATS landing sections to the ats front door later (leafBatch14Bridges.test.ts checks the full ats set);
+// only the ats door skips these names.
 const LATER = new Set(["ATSScannerChecks", "BeforeAfterSection", "CTABand", "FAQPage", "HeroSection", "TestimonialsSection"]);
 const EARLIER = new Map<Mod, string[]>([
   [ats as Mod, ["NETWORK_FAILURE_MESSAGE", "isNetworkFetchFailure"]],
@@ -164,7 +165,7 @@ describe(`leaf batch 13 bridges (${AB})`, () => {
   it("each front door exposes exactly its earlier names plus the names of its batch 13 files (apart from the batch 14 names)", () => {
     for (const [door, earlier] of EARLIER) {
       const added = ITEMS.filter(([, , , , d]) => d === door).flatMap(([, , n]) => n);
-      expect(names(door).filter((n) => !LATER.has(n))).toEqual([...earlier, ...added].sort());
+      expect(names(door).filter((n) => door !== ats || !LATER.has(n))).toEqual([...earlier, ...added].sort());
     }
   });
 
