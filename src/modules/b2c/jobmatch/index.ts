@@ -4,7 +4,9 @@
 // index.ts barrel stays in app/(jobs)/jobmatch/_components/_types/ and re-exports all four through the bridges).
 // batch 4 AB#3348: analysis/DownloadMenu.tsx, a 'use client' download-format menu (default export + type DownloadFormat).
 // batch 6 AB#3352: bands.ts (the shared Job Match score bands, from lib/job-match/) and resume/ResumeHeader.tsx, a 'use client'
-// resume header whose RESUME_FONTS list the Job Match resume template uses (default export + RESUME_FONTS).
+// resume header whose RESUME_FONTS list the Job Match resume template uses. Only the component is published here: RESUME_FONTS
+// is a plain data array inside a 'use client' module, so a server importer of this front door would get a client reference.
+// Its users keep importing it from the leaf (old path bridge or modules/b2c/jobmatch/resume/ResumeHeader).
 // The HighlightSpan/TokenAliases published here are the LIVE ones from types/highlighter.ts.
 // The pure score helpers, the fix-mirror helpers (fixMirror.ts), the overview page CSS text
 // (wizardOverviewStyles.ts) and the JD highlighter's TOKEN_ALIASES and escapeRegex/clamp01
@@ -29,4 +31,4 @@ export * from './types/suggestions';
 export { default as DownloadMenu } from './analysis/DownloadMenu';
 export type { DownloadFormat } from './analysis/DownloadMenu';
 export * from './bands';
-export { default as ResumeHeader, RESUME_FONTS } from './resume/ResumeHeader';
+export { default as ResumeHeader } from './resume/ResumeHeader';

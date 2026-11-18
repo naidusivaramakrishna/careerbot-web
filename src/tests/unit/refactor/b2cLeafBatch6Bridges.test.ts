@@ -37,6 +37,8 @@ import * as dashboard from "@/modules/b2c/dashboard";
 import type { Activity, DashboardSummary, RecommendedStep, TrendingRole } from "@/modules/b2c/dashboard";
 import * as jobmatch from "@/modules/b2c/jobmatch";
 import type { MatchBand } from "@/modules/b2c/jobmatch";
+// RESUME_FONTS (data array of a 'use client' module) is not published in the jobmatch front door; it is compared via its leaf
+import * as newResumeHeader from "@/modules/b2c/jobmatch/resume/ResumeHeader";
 
 type Mod = Record<string, unknown>;
 
@@ -44,8 +46,8 @@ const names = (m: Mod) => Object.keys(m).sort();
 const AB = "AB#3352";
 
 // [old path under src/ (with extension), old module, runtime names at base, moved leaf under src/modules/b2c/ (with extension),
-//  front door, front-door name of the default export (or null)]
-const ITEMS: Array<[string, Mod, string[], string, Mod, string | null]> = [
+//  front door, front-door name of the default export (or null), names compared with the moved leaf instead of the front door]
+const ITEMS: Array<[string, Mod, string[], string, Mod, string | null, string[]?]> = [
   [
     "app/(jobs)/jobmatch/_components/resume/ResumeHeader.tsx",
     oldResumeHeader as Mod,
@@ -53,6 +55,7 @@ const ITEMS: Array<[string, Mod, string[], string, Mod, string | null]> = [
     "jobmatch/resume/ResumeHeader.tsx",
     jobmatch as Mod,
     "ResumeHeader",
+    ["RESUME_FONTS"],
   ],
   [
     "lib/job-match/bands.ts",
@@ -92,8 +95,13 @@ describe(`b2c leaf batch 6 bridges (${AB})`, () => {
     expect(names(oldMod)).toEqual([...expected].sort());
   });
 
-  it.each(ITEMS)("%s: every export is the very same value as in the front door", (_p, oldMod, _e, _l, door, defaultName) => {
-    for (const k of names(oldMod)) {
+  it.each(ITEMS)("%s: every export is the very same value as in the front door", (_p, oldMod, _e, _l, door, defaultName, viaLeaf = []) => {
+    for (const k of viaLeaf) {
+      expect(oldMod[k]).toBeDefined();
+      expect(oldMod[k]).toBe((newResumeHeader as Mod)[k]);
+      expect((door as Mod)[k]).toBeUndefined();
+    }
+    for (const k of names(oldMod).filter((n) => !viaLeaf.includes(n))) {
       const doorName = k === "default" ? defaultName : k;
       expect(doorName).not.toBeNull();
       expect((door as Mod)[doorName as string]).toBeDefined();

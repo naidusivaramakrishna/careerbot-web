@@ -212,7 +212,6 @@ describe("b2c jobmatch bridges (AB#3310, AB#3334, AB#3337, AB#3340)", () => {
         "bandStyles",
         "getBand",
         "ResumeHeader",
-        "RESUME_FONTS",
       ].sort(),
     );
   });
