@@ -30,7 +30,6 @@ import type {
   KeywordReport as OldKeywordReport,
 } from "@/types/coverLetter";
 
-import * as coverLetter from "@/modules/b2c/cover-letter";
 import type {
   CoverLetterListItem,
   CoverLetterResponse,
@@ -161,8 +160,8 @@ describe(`b2c leaf batch 5 bridges (${AB})`, () => {
     expectTypeOf<OldKeywordReport>().toEqualTypeOf<KeywordReport>();
     const status: OldCoverLetterStatus = "ready_to_review";
     expect(status).toBe("ready_to_review");
-    // the type file adds no runtime name to the cover-letter front door (the moved file has none, see above;
-    // the front door's exact runtime name list is asserted in b2cCoverLetterBridges.test.ts)
-    expect(names(coverLetter as Mod)).not.toContain("CoverLetterStatus");
+    // expectTypeOf is erased at runtime: these type checks are enforced by tsc (CI tsc gate / local tsc run).
+    // The type file adds no runtime name to the cover-letter front door: the moved file has none (see the
+    // type-only test above) and the front door's exact runtime name list is asserted in b2cCoverLetterBridges.test.ts.
   });
 });
