@@ -59,8 +59,9 @@ describe(`candidate-features/resume-builder bridges (${AB})`, () => {
     expect(read(`${ZONE}/${leaf}.ts`)).not.toMatch(/^\s*['"]use client['"]/);
   });
 
-  it("the front door exposes exactly the 4 moved names, apart from the batch 9 and batch 11 names", () => {
-    // Batch 9 (AB#3376) and batch 11 (AB#3388) added more files to the same front door; leafBatch11Bridges.test.ts checks the full set.
+  it("the front door exposes exactly the 4 moved names, apart from the batch 9, 11 and 13 names", () => {
+    // Batch 9 (AB#3376), batch 11 (AB#3388) and batch 13 (AB#3395) added more files to the same front door; leafBatch13Bridges.test.ts
+    // checks the full set.
     const LATER = new Set([
       "getSectionOrder",
       "SECTION_KEY_TO_DISPLAY_NAME",
@@ -88,6 +89,14 @@ describe(`candidate-features/resume-builder bridges (${AB})`, () => {
       "isSectionKnownEmpty",
       "sectionsForOrderList",
       "sectionHasSavedData",
+      // batch 13 (AB#3395)
+      "joinDateRange",
+      "previewSectionKey",
+      "markPreviewSection",
+      "initialSections",
+      "sectionIcons",
+      "sectionRequiredFields",
+      "countryCodes",
     ]);
     expect(names(resumeBuilder as Mod).filter((n) => !LATER.has(n))).toEqual(["companies", "detectCareerLevel", "locations", "technologies"]);
   });

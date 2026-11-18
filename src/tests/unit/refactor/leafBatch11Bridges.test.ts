@@ -97,6 +97,17 @@ const RESUME_BUILDER_EARLIER = [
   "FALLBACK_TEMPLATE_IMAGE",
 ];
 
+// Batch 13 (AB#3395) names, checked in leafBatch13Bridges.test.ts.
+const RESUME_BUILDER_LATER = new Set([
+  "joinDateRange",
+  "previewSectionKey",
+  "markPreviewSection",
+  "initialSections",
+  "sectionIcons",
+  "sectionRequiredFields",
+  "countryCodes",
+]);
+
 const read = (p: string) => readFileSync(join(process.cwd(), "src", p), "utf8");
 const marker = (leaf: string) => `// @refactor-bridge ${AB}: moved to src/${ZONE}/${leaf} - delete in Stage 5`;
 const spec = (leaf: string) => `@/${ZONE}/${leaf.replace(/\.ts$/, "")}`;
@@ -126,8 +137,9 @@ describe(`leaf batch 11 bridges (${AB})`, () => {
     expect(USE_CLIENT.test(read(`${ZONE}/${leaf}`))).toBe(false);
   });
 
-  it("the front door exposes exactly the earlier names plus the names of the batch 11 files", () => {
-    expect(names(resumeBuilder as Mod)).toEqual([...RESUME_BUILDER_EARLIER, ...ITEMS.flatMap(([, , n]) => n)].sort());
+  it("the front door exposes exactly the earlier names plus the names of the batch 11 files (apart from the batch 13 names)", () => {
+    // Batch 13 (AB#3395) added more names to the same front door later (leafBatch13Bridges.test.ts checks the full set).
+    expect(names(resumeBuilder as Mod).filter((n) => !RESUME_BUILDER_LATER.has(n))).toEqual([...RESUME_BUILDER_EARLIER, ...ITEMS.flatMap(([, , n]) => n)].sort());
   });
 
   it("the type exports keep the same shape", () => {

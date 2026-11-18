@@ -71,7 +71,8 @@ const ITEMS: Array<[string, Mod, string[], string, Mod]> = [
 
 // The resume-builder front door already held 4 names from AB#3366 (candidateResumeBuilderBridges.test.ts).
 const RESUME_BUILDER_EARLIER = ["companies", "detectCareerLevel", "locations", "technologies"];
-// Batch 11 (AB#3388) added more names to the resume-builder front door later (leafBatch11Bridges.test.ts checks the full set).
+// Batch 11 (AB#3388) and batch 13 (AB#3395) added more names to the resume-builder front door later (leafBatch13Bridges.test.ts checks
+// the full set).
 const RESUME_BUILDER_LATER = new Set([
   "roles",
   "getScoreSectionAction",
@@ -90,6 +91,30 @@ const RESUME_BUILDER_LATER = new Set([
   "isSectionKnownEmpty",
   "sectionsForOrderList",
   "sectionHasSavedData",
+  // batch 13 (AB#3395)
+  "joinDateRange",
+  "previewSectionKey",
+  "markPreviewSection",
+  "initialSections",
+  "sectionIcons",
+  "sectionRequiredFields",
+  "countryCodes",
+]);
+// Batch 13 (AB#3395) added more names to the ats and practice front doors later (leafBatch13Bridges.test.ts checks the full sets).
+const ATS_LATER = new Set(["breakdownData", "initialAnalysisData"]);
+const PRACTICE_LATER = new Set([
+  "CATEGORY_SUBCATEGORIES",
+  "SUBCATEGORY_TO_DB_TOPIC",
+  "SECTION_CONFIG",
+  "sectionConfigFor",
+  "STANDARD_SECTIONS",
+  "STANDARD_TEST_TOTALS",
+  "resolveCompanyInfo",
+  "resolveCompanyId",
+  "isSameCompany",
+  "toTestRouteSlug",
+  "resolveResumeRoute",
+  "parseSubcategoriesParam",
 ]);
 
 const read = (p: string) => readFileSync(join(process.cwd(), "src", p), "utf8");
@@ -117,11 +142,11 @@ describe(`leaf batch 9 bridges (${AB})`, () => {
     expect(USE_CLIENT.test(read(`${ZONE}/${leaf}`))).toBe(false);
   });
 
-  it("each front door exposes exactly the names of its moved files (resume-builder: apart from the batch 11 names)", () => {
+  it("each front door exposes exactly the names of its moved files (apart from the batch 11 and 13 names)", () => {
     const expectedFor = (door: Mod) =>
       ITEMS.filter(([, , , , d]) => d === door).flatMap(([, , n]) => n);
-    expect(names(ats as Mod)).toEqual(expectedFor(ats as Mod).sort());
-    expect(names(practice as Mod)).toEqual(expectedFor(practice as Mod).sort());
+    expect(names(ats as Mod).filter((n) => !ATS_LATER.has(n))).toEqual(expectedFor(ats as Mod).sort());
+    expect(names(practice as Mod).filter((n) => !PRACTICE_LATER.has(n))).toEqual(expectedFor(practice as Mod).sort());
     expect(names(resumeBuilder as Mod).filter((n) => !RESUME_BUILDER_LATER.has(n))).toEqual(
       [...RESUME_BUILDER_EARLIER, ...expectedFor(resumeBuilder as Mod)].sort(),
     );
