@@ -60,11 +60,16 @@ import MockTestPage from '@/app/(interview)/mock-test/browse/page';
 // immediately below it. Polls until the card reads the EXACT expected text
 // (not just until a heading with this name exists) so a result that only the
 // stale fallback card could produce is never mistaken for the real one.
+// The count line is matched as "<count> attempts" (fmtAttempts: "3", "1.2k"),
+// not just /attempts$/: the same card's info tooltip also ends in "attempts"
+// ("See the full section breakdown and your past attempts"), and a bare
+// /attempts$/ matches both, so getByText threw "Found multiple elements".
+const ATTEMPTS_LINE = /^\S+ attempts$/;
 const expectAttempts = async (companyName: string, expectedText: string): Promise<void> => {
   await waitFor(() => {
     const heading = screen.getByRole('heading', { name: companyName });
     const card = heading.closest('[class*="rounded-2xl"]') as HTMLElement;
-    expect(within(card).getByText(/attempts$/).textContent).toBe(expectedText);
+    expect(within(card).getByText(ATTEMPTS_LINE).textContent).toBe(expectedText);
   });
 };
 
@@ -116,5 +121,52 @@ describe('mock-test browse: a card prefers /companies/attempts over the list fie
     const heading = await screen.findByRole('heading', { name: 'TCS NQT' });
     const card = heading.closest('[class*="rounded-2xl"]') as HTMLElement;
     await waitFor(() => expect(within(card).getByText('Active session')).toBeInTheDocument());
+  });
+
+  // AI review P3 (PR #486): the list used to wait for /companies/attempts
+  // (Promise.all), so a slow attempts call held back the whole company list.
+  it('shows the list as soon as /companies arrives, then fills in the attempts count when it lands', async () => {
+    let resolveAttempts: (v: Record<string, number>) => void = () => {};
+    api.getMockTestCompanies.mockResolvedValueOnce([
+      { company_id: 'zzzco', company_name: 'Zzz Co', attempts_count: 5, difficulty: 'hard' },
+    ]);
+    api.getCompanyAttempts.mockReturnValueOnce(new Promise((r) => { resolveAttempts = r; }));
+
+    render(<MockTestPage />);
+
+    await expectAttempts('Zzz Co', '5 attempts');
+    resolveAttempts({ zzzco: 2 });
+    await expectAttempts('Zzz Co', '2 attempts');
+  });
+
+  it('keeps the attempts count when /companies/attempts answers before /companies', async () => {
+    let resolveCompanies: (v: FakeCompanyRow[]) => void = () => {};
+    api.getMockTestCompanies.mockReturnValueOnce(new Promise((r) => { resolveCompanies = r; }));
+    api.getCompanyAttempts.mockResolvedValueOnce({ zzzco: 2 });
+
+    render(<MockTestPage />);
+    await waitFor(() => expect(api.getCompanyAttempts).toHaveBeenCalled());
+    resolveCompanies([{ company_id: 'zzzco', company_name: 'Zzz Co', attempts_count: 5, difficulty: 'hard' }]);
+
+    await expectAttempts('Zzz Co', '2 attempts');
+    // Not a passing glance: the list-only render must not land after the
+    // merged one and put the stale count back.
+    await new Promise((r) => setTimeout(r, 50));
+    await expectAttempts('Zzz Co', '2 attempts');
+  });
+
+  // AI review P3 (PR #486): a row with neither company_id nor id became a card
+  // whose links pointed at /mock-test/company/ (empty id).
+  it('skips a companies row that has no id instead of rendering a card with a broken link', async () => {
+    api.getMockTestCompanies.mockResolvedValueOnce([
+      { company_id: '', company_name: 'No Id Co', attempts_count: 1, difficulty: 'hard' },
+      { company_id: 'zzzco', company_name: 'Zzz Co', attempts_count: 4, difficulty: 'hard' },
+    ]);
+    api.getCompanyAttempts.mockResolvedValueOnce({});
+
+    render(<MockTestPage />);
+
+    await expectAttempts('Zzz Co', '4 attempts');
+    expect(screen.queryByRole('heading', { name: 'No Id Co' })).toBeNull();
   });
 });

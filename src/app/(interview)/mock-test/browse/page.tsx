@@ -142,70 +142,80 @@ export default function MockTestPage() {
   const [sortBy, setSortBy] = useState<'attempts' | 'company' | 'difficulty'>('attempts');
 
   useEffect(() => {
-    Promise.all([getMockTestCompanies(), getCompanyAttempts()])
-      .then(([companies, companyAttempts]: [MockTestCompany[], Record<string, number>]) => {
-        const mapped: MockTest[] = companies.map((c) => {
-          const id   = c.company_id || c.id || '';
-          const name = c.company_name || c.name || '';
-          const rawSections = Array.isArray(c.sections) ? c.sections : [];
-          const cats = rawSections.length > 0
-            ? rawSections.map((s) => s.section_name.slice(0, 4).toUpperCase())
-            : ['ARITH', 'APT', 'REAS', 'TECH'];
-          const info = resolveCompanyInfo(id);
-          return {
-            id,
-            // Prefer our canonical label for companies we recognise. A stale row
-            // stored as company_name "TCS" and the seeded "TCS NQT" are the same
-            // company, and showing both backend spellings is what made the list
-            // look like it held different companies.
-            company: info.logoPath ? info.name : name,
-            logoPath: info.logoPath, initials: info.initials, color: info.color,
-            categories: cats,
-            // Every company runs the same standardized test now (SECTION_CONFIG) —
-            // matches the page header, which reads STANDARD_TEST_TOTALS directly.
-            questions: STANDARD_TEST_TOTALS.questions,
-            duration:  STANDARD_TEST_TOTALS.minutes,
-            sections:  STANDARD_TEST_TOTALS.sections,
-            // Normalised: API difficulty may be lowercase, but the filter/sort
-            // below compare against exact 'Easy'/'Medium'/'Hard'.
-            difficulty: (['Easy', 'Medium', 'Hard'] as const).find(
-              d => d.toLowerCase() === String(c.difficulty ?? '').toLowerCase()
-            ) ?? 'Medium',
-            // /companies/attempts is keyed by whatever company_template_id a
-            // generate call actually sent (the canonical id, e.g. "tcs") —
-            // reliable even when a seeded template's own company_id differs
-            // from it (e.g. "tcs_nqt"), which the list's own embedded
-            // attempts_count is keyed by and can then read 0 for. Preferred;
-            // falls back to the list's own field (older deployments, or this
-            // endpoint failing) so a count still shows either way.
-            attempts: companyAttempts[resolveCompanyId(id)]
-              ?? companyAttempts[id]
-              ?? (c.attempts_count ?? c.attempts ?? c.total_attempts ?? 0),
-            tier: TIER_MAP[id] ?? 1,
-          };
-        });
-        // Collapse rows that are the same company under different ids. Some
-        // environments carry legacy short-slug templates (tcs alongside tcs_nqt,
-        // wipro alongside wipro_nlth, …) that the old seeder never cleaned up,
-        // which listed 10 companies instead of 6. resolveCompanyId maps both
-        // spellings onto one backend id, so that is the identity to dedupe on.
-        // The backend seeder now retires those rows too; this keeps the list
-        // correct on any environment that hasn't restarted yet.
-        const byCanonicalId = new Map<string, MockTest>();
-        for (const test of mapped) {
-          const key = resolveCompanyId(test.id);
-          const existing = byCanonicalId.get(key);
-          // Keep whichever row has real usage behind it; ties keep the first.
-          if (!existing || test.attempts > existing.attempts) {
-            byCanonicalId.set(key, existing ? { ...test, attempts: Math.max(test.attempts, existing.attempts) } : test);
-          }
+    // The list renders as soon as /companies answers, with the list's own
+    // attempts_count, and again once /companies/attempts lands: a slow
+    // attempts call must not hold back the whole list. companiesReq's own
+    // .then is registered before Promise.all's, so the list-only render
+    // always runs first and never overwrites the merged counts.
+    const showCompanies = (companies: MockTestCompany[], companyAttempts: Record<string, number>) => {
+      // A row with neither company_id nor id would be a card linking to
+      // /mock-test/company/ (empty id), so it is skipped rather than shown.
+      const mapped: MockTest[] = companies.filter((c) => !!(c.company_id || c.id)).map((c) => {
+        const id   = c.company_id || c.id || '';
+        const name = c.company_name || c.name || '';
+        const rawSections = Array.isArray(c.sections) ? c.sections : [];
+        const cats = rawSections.length > 0
+          ? rawSections.map((s) => s.section_name.slice(0, 4).toUpperCase())
+          : ['ARITH', 'APT', 'REAS', 'TECH'];
+        const info = resolveCompanyInfo(id);
+        return {
+          id,
+          // Prefer our canonical label for companies we recognise. A stale row
+          // stored as company_name "TCS" and the seeded "TCS NQT" are the same
+          // company, and showing both backend spellings is what made the list
+          // look like it held different companies.
+          company: info.logoPath ? info.name : name,
+          logoPath: info.logoPath, initials: info.initials, color: info.color,
+          categories: cats,
+          // Every company runs the same standardized test now (SECTION_CONFIG) —
+          // matches the page header, which reads STANDARD_TEST_TOTALS directly.
+          questions: STANDARD_TEST_TOTALS.questions,
+          duration:  STANDARD_TEST_TOTALS.minutes,
+          sections:  STANDARD_TEST_TOTALS.sections,
+          // Normalised: API difficulty may be lowercase, but the filter/sort
+          // below compare against exact 'Easy'/'Medium'/'Hard'.
+          difficulty: (['Easy', 'Medium', 'Hard'] as const).find(
+            d => d.toLowerCase() === String(c.difficulty ?? '').toLowerCase()
+          ) ?? 'Medium',
+          // /companies/attempts is keyed by whatever company_template_id a
+          // generate call actually sent (the canonical id, e.g. "tcs") —
+          // reliable even when a seeded template's own company_id differs
+          // from it (e.g. "tcs_nqt"), which the list's own embedded
+          // attempts_count is keyed by and can then read 0 for. Preferred;
+          // falls back to the list's own field (older deployments, or this
+          // endpoint failing) so a count still shows either way.
+          attempts: companyAttempts[resolveCompanyId(id)]
+            ?? companyAttempts[id]
+            ?? (c.attempts_count ?? c.attempts ?? c.total_attempts ?? 0),
+          tier: TIER_MAP[id] ?? 1,
+        };
+      });
+      // Collapse rows that are the same company under different ids. Some
+      // environments carry legacy short-slug templates (tcs alongside tcs_nqt,
+      // wipro alongside wipro_nlth, …) that the old seeder never cleaned up,
+      // which listed 10 companies instead of 6. resolveCompanyId maps both
+      // spellings onto one backend id, so that is the identity to dedupe on.
+      // The backend seeder now retires those rows too; this keeps the list
+      // correct on any environment that hasn't restarted yet.
+      const byCanonicalId = new Map<string, MockTest>();
+      for (const test of mapped) {
+        const key = resolveCompanyId(test.id);
+        const existing = byCanonicalId.get(key);
+        // Keep whichever row has real usage behind it; ties keep the first.
+        if (!existing || test.attempts > existing.attempts) {
+          byCanonicalId.set(key, existing ? { ...test, attempts: Math.max(test.attempts, existing.attempts) } : test);
         }
-        const unique = [...byCanonicalId.values()];
-        if (unique.length !== mapped.length) {
-          console.warn(`[mock-test] collapsed ${mapped.length} company rows to ${unique.length} unique companies`);
-        }
-        if (unique.length > 0) setTests(unique);
-      })
+      }
+      const unique = [...byCanonicalId.values()];
+      if (unique.length !== mapped.length) {
+        console.warn(`[mock-test] collapsed ${mapped.length} company rows to ${unique.length} unique companies`);
+      }
+      if (unique.length > 0) setTests(unique);
+    };
+    const companiesReq = getMockTestCompanies();
+    companiesReq.then((companies) => showCompanies(companies, {})).catch(() => {});
+    Promise.all([companiesReq, getCompanyAttempts()])
+      .then(([companies, companyAttempts]) => showCompanies(companies, companyAttempts))
       .catch(() => {});
 
     getLeaderboard().then(setLeaderboard).catch(() => {});
