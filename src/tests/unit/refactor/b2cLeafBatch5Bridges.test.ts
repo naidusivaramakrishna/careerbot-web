@@ -40,7 +40,6 @@ import type {
   GenerateOptions,
   KeywordReport,
 } from "@/modules/b2c/cover-letter";
-import * as newCoverLetterTypes from "@/modules/b2c/cover-letter/types/coverLetter";
 import * as jobs from "@/modules/b2c/jobs";
 import * as supportChat from "@/modules/b2c/support-chat";
 
@@ -140,8 +139,8 @@ describe(`b2c leaf batch 5 bridges (${AB})`, () => {
   });
 
   it("types/coverLetter: type-only, no runtime export before or after the move", () => {
+    // the old path is `export *` of the moved file (asserted below), so an empty old path = an empty moved file
     expect(names(oldCoverLetterTypes as Mod)).toEqual([]);
-    expect(names(newCoverLetterTypes as Mod)).toEqual([]);
   });
 
   it("types/coverLetter: the bridge has the marker and re-exports its own moved leaf, not the front door", () => {
