@@ -64,9 +64,10 @@ describe(`candidate-features/resume-builder bridges (${AB})`, () => {
   });
 
   it("the old paths give the same data and behaviour", () => {
-    expect(oldCompanies.companies.length).toBeGreaterThan(0);
-    expect(oldLocations.locations.length).toBeGreaterThan(0);
-    expect(oldTechnologies.technologies.length).toBeGreaterThan(0);
+    // lengths at base 7ca2190d (pinned so a truncated list is caught; companies/locations carry one pre-existing duplicate each)
+    expect(oldCompanies.companies).toHaveLength(129);
+    expect(oldLocations.locations).toHaveLength(186);
+    expect(oldTechnologies.technologies).toHaveLength(250);
     expect(oldCareerLevel.detectCareerLevel("Lead Architect")).toBe("Architect");
     expect(oldCareerLevel.detectCareerLevel("Junior Developer")).toBe("Fresher");
     expect(oldCareerLevel.detectCareerLevel("")).toBeNull();
