@@ -1,0 +1,141 @@
+/**
+ * Stage 3 batch 8 (AB#3369): 5 leaf files moved into src/modules/:
+ * - src/hooks/useAttemptRecorder.ts -> assessment-runner/kit/useAttemptRecorder.ts ('use client')
+ * - src/contexts/VideoRecordingContext.tsx -> assessment-runner/kit/VideoRecordingContext.tsx ('use client')
+ * - src/lib/bulletPoints.ts -> candidate-features/profile/bulletPoints.ts
+ * - src/utils/educationPersistence.ts -> candidate-features/profile/educationPersistence.ts
+ * - src/config/domainSkills.ts -> candidate-features/resume-core/domainSkills.ts
+ * Each old path is a bridge that re-exports its own moved leaf. This test proves that every old path exposes exactly the
+ * runtime export names the file had before the move, that every value is the very same object as the moved leaf's, and
+ * that each bridge file is exactly the expected text (client bridges keep 'use client' and use named re-exports).
+ * Delete together with the bridges in Stage 5.
+ */
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+import { describe, expect, expectTypeOf, it } from "vitest";
+
+import * as oldVideoRecording from "@/contexts/VideoRecordingContext";
+import * as oldDomainSkills from "@/config/domainSkills";
+import type { SkillCategory as OldSkillCategory, SkillDomain as OldSkillDomain } from "@/config/domainSkills";
+import * as oldAttemptRecorder from "@/hooks/useAttemptRecorder";
+import type { AttemptRecorder as OldAttemptRecorder, RecorderStatus as OldRecorderStatus } from "@/hooks/useAttemptRecorder";
+import * as oldBulletPoints from "@/lib/bulletPoints";
+import * as oldEducationPersistence from "@/utils/educationPersistence";
+
+import * as newVideoRecording from "@/modules/assessment-runner/kit/VideoRecordingContext";
+import * as newAttemptRecorder from "@/modules/assessment-runner/kit/useAttemptRecorder";
+import type { AttemptRecorder, RecorderStatus } from "@/modules/assessment-runner/kit/useAttemptRecorder";
+import * as newBulletPoints from "@/modules/candidate-features/profile/bulletPoints";
+import * as newEducationPersistence from "@/modules/candidate-features/profile/educationPersistence";
+import * as newDomainSkills from "@/modules/candidate-features/resume-core/domainSkills";
+import type { SkillCategory, SkillDomain } from "@/modules/candidate-features/resume-core/domainSkills";
+
+type Mod = Record<string, unknown>;
+
+const names = (m: Mod) => Object.keys(m).sort();
+const AB = "AB#3369";
+const marker = (leaf: string) => `// @refactor-bridge ${AB}: moved to src/modules/${leaf} - delete in Stage 5`;
+const read = (p: string) => readFileSync(join(process.cwd(), "src", p), "utf8");
+const lines = (p: string) => read(p).split(/\r?\n/).filter((l) => l !== "");
+
+// [old path under src/, old module, new module, runtime names at base 165cf899, moved leaf under src/modules/ (with extension)]
+const ITEMS: Array<[string, Mod, Mod, string[], string]> = [
+  ["hooks/useAttemptRecorder.ts", oldAttemptRecorder as Mod, newAttemptRecorder as Mod, ["useAttemptRecorder"], "assessment-runner/kit/useAttemptRecorder.ts"],
+  [
+    "contexts/VideoRecordingContext.tsx",
+    oldVideoRecording as Mod,
+    newVideoRecording as Mod,
+    ["VideoRecordingProvider", "useVideoRecording"],
+    "assessment-runner/kit/VideoRecordingContext.tsx",
+  ],
+  [
+    "lib/bulletPoints.ts",
+    oldBulletPoints as Mod,
+    newBulletPoints as Mod,
+    ["appendBulletToHtmlList", "bulletPointsToHtmlList", "splitBulletPoints"],
+    "candidate-features/profile/bulletPoints.ts",
+  ],
+  [
+    "utils/educationPersistence.ts",
+    oldEducationPersistence as Mod,
+    newEducationPersistence as Mod,
+    ["mergeEducationDegree", "normalizeEducationForBuilder", "prepareEducationForPersistence"],
+    "candidate-features/profile/educationPersistence.ts",
+  ],
+  [
+    "config/domainSkills.ts",
+    oldDomainSkills as Mod,
+    newDomainSkills as Mod,
+    [
+      "DOMAIN_SKILLS",
+      "domainSkillKeyForSlug",
+      "findSkillCategory",
+      "getDomainFromTemplate",
+      "getSkillsForDomain",
+      "skillCategoryApiName",
+      "slugifySkillCategory",
+    ],
+    "candidate-features/resume-core/domainSkills.ts",
+  ],
+];
+
+const noExt = (leaf: string) => leaf.replace(/\.tsx?$/, "");
+
+describe(`batch 8 leaf bridges (${AB})`, () => {
+  it.each(ITEMS)("%s: exports exactly the runtime names it had before the move", (_p, oldMod, _n, expected) => {
+    expect(names(oldMod)).toEqual([...expected].sort());
+  });
+
+  it.each(ITEMS)("%s: every export is the very same value as the moved leaf's", (_p, oldMod, newMod) => {
+    expect(names(newMod)).toEqual(names(oldMod));
+    for (const k of names(oldMod)) {
+      expect(oldMod[k]).toBeDefined();
+      expect(oldMod[k]).toBe(newMod[k]);
+    }
+  });
+
+  it("plain bridges are the marker plus one export * of their own moved leaf", () => {
+    for (const [oldPath, , , , leaf] of ITEMS.slice(2)) {
+      expect(lines(oldPath)).toEqual([marker(leaf), `export * from '@/modules/${noExt(leaf)}';`]);
+      expect(read(`modules/${leaf}`)).not.toMatch(/^\s*['"]use client['"]/);
+    }
+  });
+
+  it("client bridges keep 'use client' and re-export by name from their own moved leaf", () => {
+    const rec = "assessment-runner/kit/useAttemptRecorder.ts";
+    expect(lines("hooks/useAttemptRecorder.ts")).toEqual([
+      "'use client';",
+      marker(rec),
+      `export { useAttemptRecorder } from '@/modules/${noExt(rec)}';`,
+      `export type { AttemptRecorder, RecorderStatus } from '@/modules/${noExt(rec)}';`,
+    ]);
+    const vid = "assessment-runner/kit/VideoRecordingContext.tsx";
+    expect(lines("contexts/VideoRecordingContext.tsx")).toEqual([
+      "'use client';",
+      marker(vid),
+      `export { useVideoRecording, VideoRecordingProvider } from '@/modules/${noExt(vid)}';`,
+    ]);
+    for (const leaf of [rec, vid]) expect(read(`modules/${leaf}`)).toMatch(/^'use client';\r?\n/);
+  });
+
+  it("types are the same through the old paths", () => {
+    expectTypeOf<OldRecorderStatus>().toEqualTypeOf<RecorderStatus>();
+    expectTypeOf<OldAttemptRecorder>().toEqualTypeOf<AttemptRecorder>();
+    expectTypeOf<OldSkillDomain>().toEqualTypeOf<SkillDomain>();
+    expectTypeOf<OldSkillCategory>().toEqualTypeOf<SkillCategory>();
+  });
+
+  it("the old paths give the same data and behaviour", () => {
+    expect(oldBulletPoints.splitBulletPoints("- a\n• b")).toEqual(["a", "b"]);
+    expect(oldEducationPersistence.mergeEducationDegree("B.Tech", "Computer Science")).toBe("B.Tech Computer Science");
+    expect(oldEducationPersistence.mergeEducationDegree("B.Tech Computer Science Computer Science", "Computer Science")).toBe(
+      "B.Tech Computer Science",
+    );
+    expect(Object.keys(oldDomainSkills.DOMAIN_SKILLS)).toHaveLength(19);
+    expect(oldDomainSkills.getDomainFromTemplate("Healthcare Pro")).toBe("healthcare");
+    expect(oldDomainSkills.getDomainFromTemplate(undefined)).toBe("general");
+    expect(typeof oldAttemptRecorder.useAttemptRecorder).toBe("function");
+    expect(typeof oldVideoRecording.VideoRecordingProvider).toBe("function");
+  });
+});
