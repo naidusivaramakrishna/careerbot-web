@@ -112,9 +112,10 @@ describe(`leaf batch 7 bridges (${AB})`, () => {
       ITEMS.filter(([, , , , d]) => d === door)
         .flatMap(([, , n]) => n)
         .sort();
-    // names later batches added to these front doors, per door (batch 8 AB#3369; its own test pins the full front-door name sets)
+    // names later batches added to these front doors, per door (batch 8 AB#3369, batch 10 AB#3378; leafBatch10Bridges pins the full kit and
+    // profile front-door name sets)
     const later = new Map<Mod, string[]>([
-      [kit as Mod, ["useAttemptRecorder", "useVideoRecording", "VideoRecordingProvider"]],
+      [kit as Mod, ["useAttemptRecorder", "useVideoRecording", "VideoRecordingProvider", "CodingTransition"]],
       [
         profile as Mod,
         [
@@ -124,6 +125,17 @@ describe(`leaf batch 7 bridges (${AB})`, () => {
           "mergeEducationDegree",
           "normalizeEducationForBuilder",
           "prepareEducationForPersistence",
+          "industries",
+          "roles",
+          "locations",
+          "jobTypes",
+          "noticePeriod",
+          "ynOptions",
+          "disabilityOptions",
+          "workModeOptions",
+          "genderOptions",
+          "employmentStatusOptions",
+          "suggestedSkills",
         ],
       ],
       [
