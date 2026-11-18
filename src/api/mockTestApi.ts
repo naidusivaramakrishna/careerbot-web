@@ -13,8 +13,13 @@ export interface MockTestCompany {
   total_questions?: number;
   duration?: number;
   total_duration_minutes?: number;
-  difficulty?: 'Easy' | 'Medium' | 'Hard';
+  // Not a strict 'Easy' | 'Medium' | 'Hard' union: the API sends this
+  // lowercase in practice, which callers normalise themselves (see
+  // mock-test/browse/page.tsx's case-insensitive match against it).
+  difficulty?: string;
   attempts?: number;
+  attempts_count?: number;
+  total_attempts?: number;
   description?: string;
   config?: Record<string, any>;
   sections?: MockTestSection[];

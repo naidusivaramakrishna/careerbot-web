@@ -144,12 +144,12 @@ export default function MockTestPage() {
   useEffect(() => {
     Promise.all([getMockTestCompanies(), getCompanyAttempts()])
       .then(([companies, companyAttempts]: [MockTestCompany[], Record<string, number>]) => {
-        const mapped: MockTest[] = companies.map((c: any) => {
-          const id   = c.company_id || c.id;
-          const name = c.company_name || c.name;
+        const mapped: MockTest[] = companies.map((c) => {
+          const id   = c.company_id || c.id || '';
+          const name = c.company_name || c.name || '';
           const rawSections = Array.isArray(c.sections) ? c.sections : [];
           const cats = rawSections.length > 0
-            ? rawSections.map((s: any) => s.section_name.slice(0, 4).toUpperCase())
+            ? rawSections.map((s) => s.section_name.slice(0, 4).toUpperCase())
             : ['ARITH', 'APT', 'REAS', 'TECH'];
           const info = resolveCompanyInfo(id);
           return {
