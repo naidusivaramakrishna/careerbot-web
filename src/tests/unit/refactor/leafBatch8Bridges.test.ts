@@ -6,7 +6,7 @@
  * - src/utils/educationPersistence.ts -> candidate-features/profile/educationPersistence.ts
  * - src/config/domainSkills.ts -> candidate-features/resume-core/domainSkills.ts
  * Each old path is a bridge that re-exports its own moved leaf. This test proves that every old path exposes exactly the
- * runtime export names the file had before the move, that every value is the very same object as the moved leaf's, and
+ * runtime export names the file had before the move, that every value is the very same object as its module front door's, and
  * that each bridge file is exactly the expected text (client bridges keep 'use client' and use named re-exports).
  * Delete together with the bridges in Stage 5.
  */
@@ -23,13 +23,11 @@ import type { AttemptRecorder as OldAttemptRecorder, RecorderStatus as OldRecord
 import * as oldBulletPoints from "@/lib/bulletPoints";
 import * as oldEducationPersistence from "@/utils/educationPersistence";
 
-import * as newVideoRecording from "@/modules/assessment-runner/kit/VideoRecordingContext";
-import * as newAttemptRecorder from "@/modules/assessment-runner/kit/useAttemptRecorder";
-import type { AttemptRecorder, RecorderStatus } from "@/modules/assessment-runner/kit/useAttemptRecorder";
-import * as newBulletPoints from "@/modules/candidate-features/profile/bulletPoints";
-import * as newEducationPersistence from "@/modules/candidate-features/profile/educationPersistence";
-import * as newDomainSkills from "@/modules/candidate-features/resume-core/domainSkills";
-import type { SkillCategory, SkillDomain } from "@/modules/candidate-features/resume-core/domainSkills";
+import * as kit from "@/modules/assessment-runner/kit";
+import type { AttemptRecorder, RecorderStatus } from "@/modules/assessment-runner/kit";
+import * as profile from "@/modules/candidate-features/profile";
+import * as resumeCore from "@/modules/candidate-features/resume-core";
+import type { SkillCategory, SkillDomain } from "@/modules/candidate-features/resume-core";
 
 type Mod = Record<string, unknown>;
 
@@ -39,34 +37,34 @@ const marker = (leaf: string) => `// @refactor-bridge ${AB}: moved to src/module
 const read = (p: string) => readFileSync(join(process.cwd(), "src", p), "utf8");
 const lines = (p: string) => read(p).split(/\r?\n/).filter((l) => l !== "");
 
-// [old path under src/, old module, new module, runtime names at base 165cf899, moved leaf under src/modules/ (with extension)]
+// [old path under src/, old module, its module front door, runtime names at base 165cf899, moved leaf under src/modules/ (with extension)]
 const ITEMS: Array<[string, Mod, Mod, string[], string]> = [
-  ["hooks/useAttemptRecorder.ts", oldAttemptRecorder as Mod, newAttemptRecorder as Mod, ["useAttemptRecorder"], "assessment-runner/kit/useAttemptRecorder.ts"],
+  ["hooks/useAttemptRecorder.ts", oldAttemptRecorder as Mod, kit as Mod, ["useAttemptRecorder"], "assessment-runner/kit/useAttemptRecorder.ts"],
   [
     "contexts/VideoRecordingContext.tsx",
     oldVideoRecording as Mod,
-    newVideoRecording as Mod,
+    kit as Mod,
     ["VideoRecordingProvider", "useVideoRecording"],
     "assessment-runner/kit/VideoRecordingContext.tsx",
   ],
   [
     "lib/bulletPoints.ts",
     oldBulletPoints as Mod,
-    newBulletPoints as Mod,
+    profile as Mod,
     ["appendBulletToHtmlList", "bulletPointsToHtmlList", "splitBulletPoints"],
     "candidate-features/profile/bulletPoints.ts",
   ],
   [
     "utils/educationPersistence.ts",
     oldEducationPersistence as Mod,
-    newEducationPersistence as Mod,
+    profile as Mod,
     ["mergeEducationDegree", "normalizeEducationForBuilder", "prepareEducationForPersistence"],
     "candidate-features/profile/educationPersistence.ts",
   ],
   [
     "config/domainSkills.ts",
     oldDomainSkills as Mod,
-    newDomainSkills as Mod,
+    resumeCore as Mod,
     [
       "DOMAIN_SKILLS",
       "domainSkillKeyForSlug",
@@ -89,12 +87,34 @@ describe(`batch 8 leaf bridges (${AB})`, () => {
     expect(names(oldMod)).toEqual([...expected].sort());
   });
 
-  it.each(ITEMS)("%s: every export is the very same value as the moved leaf's", (_p, oldMod, newMod) => {
-    expect(names(newMod)).toEqual(names(oldMod));
+  it.each(ITEMS)("%s: every export is the very same value as in the front door", (_p, oldMod, door) => {
     for (const k of names(oldMod)) {
       expect(oldMod[k]).toBeDefined();
-      expect(oldMod[k]).toBe(newMod[k]);
+      expect(oldMod[k]).toBe(door[k]);
     }
+  });
+
+  it("the three front doors expose exactly batch 7 + batch 8 names", () => {
+    expect(names(kit as Mod)).toEqual(
+      ["VideoRecordingProvider", "formatElapsed", "useAttemptRecorder", "useElapsedSeconds", "useVideoRecording"].sort(),
+    );
+    expect(names(profile as Mod)).toEqual(
+      [
+        "appendBulletToHtmlList",
+        "bulletPointsToHtmlList",
+        "degrees",
+        "mergeEducationDegree",
+        "normalizeEducationForBuilder",
+        "prepareEducationForPersistence",
+        "splitBulletPoints",
+        "streams",
+      ].sort(),
+    );
+    const batch8 = ITEMS.find(([p]) => p === "config/domainSkills.ts")![3];
+    expect(names(resumeCore as Mod).filter((n) => batch8.includes(n))).toEqual([...batch8].sort());
+    expect(names(resumeCore as Mod).filter((n) => !batch8.includes(n))).toEqual(
+      ["OCR_OUT_OF_TIME_ACTION", "OCR_OUT_OF_TIME_WARNING_CODE", "findOcrOutOfTimeWarning", "formatDateResume", "notifyOcrOutOfTime"].sort(),
+    );
   });
 
   it("plain bridges are the marker plus one export * of their own moved leaf", () => {

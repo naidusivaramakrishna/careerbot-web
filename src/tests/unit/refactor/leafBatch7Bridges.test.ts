@@ -112,8 +112,16 @@ describe(`leaf batch 7 bridges (${AB})`, () => {
       ITEMS.filter(([, , , , d]) => d === door)
         .flatMap(([, , n]) => n)
         .sort();
+    // names later batches added to the same front doors (batch 8 AB#3369; its own test pins the full front-door name sets)
+    const later = new Set([
+      "useAttemptRecorder", "useVideoRecording", "VideoRecordingProvider",
+      "splitBulletPoints", "bulletPointsToHtmlList", "appendBulletToHtmlList",
+      "mergeEducationDegree", "normalizeEducationForBuilder", "prepareEducationForPersistence",
+      "DOMAIN_SKILLS", "getSkillsForDomain", "findSkillCategory", "skillCategoryApiName", "slugifySkillCategory",
+      "domainSkillKeyForSlug", "getDomainFromTemplate",
+    ]);
     for (const door of [kit, resumeCore, enhancer, profile] as Mod[]) {
-      expect(names(door)).toEqual(expectedFor(door));
+      expect(names(door).filter((n) => !later.has(n))).toEqual(expectedFor(door));
     }
   });
 
