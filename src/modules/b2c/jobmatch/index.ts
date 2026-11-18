@@ -3,6 +3,10 @@
 // batch 3 AB#3347: its highlighter.ts/suggestions.ts prop types too, types only, under types/; the folder's
 // index.ts barrel stays in app/(jobs)/jobmatch/_components/_types/ and re-exports all four through the bridges).
 // batch 4 AB#3348: analysis/DownloadMenu.tsx, a 'use client' download-format menu (default export + type DownloadFormat).
+// batch 6 AB#3352: bands.ts (the shared Job Match score bands, from lib/job-match/) and resume/ResumeHeader.tsx, a 'use client'
+// resume header whose RESUME_FONTS list the Job Match resume template uses. Only the component is published here: RESUME_FONTS
+// is a plain data array inside a 'use client' module, so a server importer of this front door would get a client reference.
+// Its users keep importing it from the leaf (old path bridge or modules/b2c/jobmatch/resume/ResumeHeader).
 // The HighlightSpan/TokenAliases published here are the LIVE ones from types/highlighter.ts.
 // The pure score helpers, the fix-mirror helpers (fixMirror.ts), the overview page CSS text
 // (wizardOverviewStyles.ts) and the JD highlighter's TOKEN_ALIASES and escapeRegex/clamp01
@@ -11,7 +15,7 @@
 // have no users and differ from the live types in ./types/highlighter.ts (moved from
 // app/(jobs)/jobmatch/_components/_types/ in AB#3347; Stage 5 cleanup: one definition). Still at their old paths: the highlighter itself
 // (app/(jobs)/jobmatch/_components/_lib/utils/highlighter.ts imports the app-side _types folder),
-// lib/job-match/bands.ts (path-whitelisted by statusColors.test.ts), utils/jobmatchSession.ts
+// utils/jobmatchSession.ts
 // (sessionStorage) and the app/(jobs)/jobmatch route files. api/parserApi.ts is shared with ATS,
 // cover letter and mock interview; its destination is decided separately.
 export * from './metricBlank';
@@ -26,3 +30,5 @@ export * from './types/highlighter';
 export * from './types/suggestions';
 export { default as DownloadMenu } from './analysis/DownloadMenu';
 export type { DownloadFormat } from './analysis/DownloadMenu';
+export * from './bands';
+export { default as ResumeHeader } from './resume/ResumeHeader';

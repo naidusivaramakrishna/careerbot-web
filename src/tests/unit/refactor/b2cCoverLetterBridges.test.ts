@@ -43,6 +43,10 @@ const OLD: Array<[string, Mod, string[], string, string]> = [
 
 const names = (m: Mod) => Object.keys(m).sort();
 
+// batch 6 (AB#3352) runtime names published by the front door (lib/coverLetterTones.ts, lib/coverLetterMessages.ts)
+const BATCH6_TONES = ["COVER_LETTER_TONES", "availableCoverLetterTones", "newTonesEnabled", "refusedGatedTone"];
+const BATCH6_MESSAGES = ["ERROR_MESSAGES", "FAILED_REASON_MESSAGES", "UNKNOWN_WARNING_MESSAGE", "WARNING_MESSAGES", "warningMessage"];
+
 describe("b2c cover-letter bridges (AB#3312, AB#3322)", () => {
   it.each(OLD)("%s: exports exactly what it had before the move", (_name, oldMod, expected) => {
     expect(names(oldMod)).toEqual([...expected].sort());
@@ -65,8 +69,16 @@ describe("b2c cover-letter bridges (AB#3312, AB#3322)", () => {
 
   it("the front door exposes exactly the moved files' exports", () => {
     // + the 3 batch 3 (AB#3347) default-export components, checked in b2cLeafBatch3Bridges.test.ts
+    // + the batch 6 (AB#3352) tones/messages runtime names, checked in b2cLeafBatch6Bridges.test.ts
     expect(names(coverLetter as Mod)).toEqual(
-      [...OLD.flatMap(([, , e]) => e), "CoverLetterEmpty", "CoverLetterLayout", "CoverLetterTopBar"].sort(),
+      [
+        ...OLD.flatMap(([, , e]) => e),
+        "CoverLetterEmpty",
+        "CoverLetterLayout",
+        "CoverLetterTopBar",
+        ...BATCH6_TONES,
+        ...BATCH6_MESSAGES,
+      ].sort(),
     );
   });
 

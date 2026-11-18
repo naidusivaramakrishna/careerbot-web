@@ -202,6 +202,17 @@ describe("b2c jobmatch bridges (AB#3310, AB#3334, AB#3337, AB#3340)", () => {
 
   it("the front door exposes exactly the moved files' exports", () => {
     // + DownloadMenu: batch 4 (AB#3348) default-export component, checked in b2cLeafBatch4Bridges.test.ts
-    expect(names(jobmatch as Mod)).toEqual([...OLD.flatMap(([, , e]) => e), "DownloadMenu"].sort());
+    // + bands.ts and resume/ResumeHeader.tsx: batch 6 (AB#3352), checked in b2cLeafBatch6Bridges.test.ts
+    expect(names(jobmatch as Mod)).toEqual(
+      [
+        ...OLD.flatMap(([, , e]) => e),
+        "DownloadMenu",
+        "BANDS",
+        "bandColors",
+        "bandStyles",
+        "getBand",
+        "ResumeHeader",
+      ].sort(),
+    );
   });
 });
