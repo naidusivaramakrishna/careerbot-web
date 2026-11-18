@@ -102,6 +102,14 @@ describe(`batch 10 leaf bridges (${AB})`, () => {
   });
 
   it("the kit and profile front doors expose exactly the names moved so far (batches 7, 8 and 10)", () => {
+    // names batch 12 (AB#3393) added to the profile front door; leafBatch12Bridges pins the full profile name set
+    const batch12 = new Set([
+      "CertificationEmptyState",
+      "EducationEmptyState",
+      "EmploymentInfoEmptyState",
+      "ExperienceEmptyState",
+      "ProjectsEmptyState",
+    ]);
     expect(names(kit as Mod)).toEqual(
       [
         "CodingTransition",
@@ -112,7 +120,7 @@ describe(`batch 10 leaf bridges (${AB})`, () => {
         "useVideoRecording",
       ].sort(),
     );
-    expect(names(profile as Mod)).toEqual(
+    expect(names(profile as Mod).filter((n) => !batch12.has(n))).toEqual(
       [
         "appendBulletToHtmlList",
         "bulletPointsToHtmlList",
