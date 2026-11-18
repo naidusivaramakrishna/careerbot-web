@@ -283,9 +283,10 @@ export const generateMockTest = async (
   // actually sends — without it, every company's attempt count reads 0
   // regardless of how many times it was really taken. Not sent for a custom
   // test, which has no company template at all. Only an id the backend's
-  // field accepts (COMPANY_TEMPLATE_ID_RE) is sent: the request has
-  // extra='forbid' validation, so an unacceptable id from a hand-typed URL
-  // would fail the whole generate call instead of just going uncounted.
+  // field accepts (COMPANY_TEMPLATE_ID_RE's own length/pattern limits) is
+  // sent: the request has extra='forbid', so this field is a hard dependency
+  // on careerbot-api #727 — a value it rejects would fail the whole generate
+  // call instead of just going uncounted.
   if (companyId && companyId !== 'custom' && COMPANY_TEMPLATE_ID_RE.test(companyId)) {
     payload.company_template_id = companyId;
   }

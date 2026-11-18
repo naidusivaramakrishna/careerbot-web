@@ -13,6 +13,7 @@ import {
   getProgressAnalytics,
   getWeakAreasAnalytics,
   getMockTestHistory,
+  MockTestCompany,
   ActiveSession,
   Leaderboard,
   ProgressAnalytics,
@@ -142,7 +143,7 @@ export default function MockTestPage() {
 
   useEffect(() => {
     Promise.all([getMockTestCompanies(), getCompanyAttempts()])
-      .then(([companies, companyAttempts]: [any[], Record<string, number>]) => {
+      .then(([companies, companyAttempts]: [MockTestCompany[], Record<string, number>]) => {
         const mapped: MockTest[] = companies.map((c: any) => {
           const id   = c.company_id || c.id;
           const name = c.company_name || c.name;
