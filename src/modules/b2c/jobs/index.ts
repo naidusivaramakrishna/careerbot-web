@@ -6,6 +6,8 @@
 // (gates the premium/credit action), utils/jobApplication.ts (http), utils/jobTracking.ts
 // (localStorage) and api/jobsApi.ts. utils/jobLevelUtils.ts has no importers (Stage 5 delete candidate);
 // neither do EXPERIENCE_LEVELS, DEFAULT_*_PRESETS and extract*Presets in ./filterConstants (kept as moved).
+// tracking/_hooks/useJobTracker.ts is a 'use client' React hook (same pattern as foundation/session-ui):
+// call it only from client components. mockTrackerData is the tracker's sample data (its TODO: real API).
 export * from './matchBand';
 export * from './jobFilterUtils';
 export * from './filterConstants';

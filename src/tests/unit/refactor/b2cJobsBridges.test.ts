@@ -5,7 +5,7 @@
  * - P2a-11c (AB#3332): src/app/(jobs)/jobslogin/_components/filters/filterConstants.ts
  * - batch 2 (AB#3340): src/app/(jobs)/jobs/tracking/_components/mockTrackerData.ts and
  *   src/app/(jobs)/jobs/tracking/_hooks/useJobTracker.ts ('use client'; its bridge repeats the
- *   directive on line 1). Both keep their relative layout under src/modules/b2c/jobs/tracking/.
+ *   directive on line 1 and uses a named re-export, since Next.js rejects `export *` in a client module). Both keep their relative layout under src/modules/b2c/jobs/tracking/.
  * Each old path is a bridge that re-exports the moved file. This test proves
  * that every old path exposes exactly the runtime export names the file had
  * before the move (types are erased; the type-only names are checked with
@@ -122,7 +122,7 @@ describe("b2c jobs bridges (AB#3317, AB#3324, AB#3332, AB#3340)", () => {
     }
   });
 
-  it.each(OLD)("%s: the bridge has the bridge marker and re-exports its own moved leaf, not the front door", (oldPath, _m, _e, leaf, ab, useClient) => {
+  it.each(OLD)("%s: the bridge has the bridge marker and re-exports its own moved leaf, not the front door", (oldPath, _m, expected, leaf, ab, useClient) => {
     const src = readFileSync(join(process.cwd(), "src", `${oldPath}.ts`), "utf8");
     const lines = src.split(/\r?\n/);
     const moved = readFileSync(join(process.cwd(), "src", "modules", "b2c", "jobs", `${leaf}.ts`), "utf8");
@@ -136,7 +136,14 @@ describe("b2c jobs bridges (AB#3317, AB#3324, AB#3332, AB#3340)", () => {
     expect(lines[useClient ? 1 : 0]).toBe(
       `// @refactor-bridge ${ab}: moved to src/modules/b2c/jobs/${leaf}.ts - delete in Stage 5`,
     );
-    expect(src).toContain(`export * from '@/modules/b2c/jobs/${leaf}';`);
+    if (useClient) {
+      // Next.js does not allow `export *` in a 'use client' module: the bridge names every runtime export
+      // (the hook file has no type exports), as the earlier 'use client' bridges do (AB#3174)
+      expect(src).not.toContain("export *");
+      expect(src).toContain(`export { ${[...expected].sort().join(", ")} } from '@/modules/b2c/jobs/${leaf}';`);
+    } else {
+      expect(src).toContain(`export * from '@/modules/b2c/jobs/${leaf}';`);
+    }
     expect(src).not.toMatch(/from ['"]@\/modules\/b2c\/jobs['"]/);
   });
 
