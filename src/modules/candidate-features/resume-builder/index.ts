@@ -10,3 +10,12 @@ export * from './careerLevelDetection';
 export * from './templates/_utils/sectionOrder';
 export * from './templates/_utils/domainSectionOrder';
 export * from './templates/_constants/templateImages';
+// Batch 11 (AB#3388): the role suggestion list (data/roles.ts, from src/types/; owner decision 2026-11-18) and 5 builder leaves from
+// app/(resume)/builder/creation (_utils and _lib layout kept under creation/). The builder screens, ResumeContext and the other _utils/_lib
+// files stay at their old paths.
+export * from './data/roles';
+export * from './creation/_utils/scoreSectionRouting';
+export * from './creation/_utils/typography';
+export * from './creation/_lib/summaryLimit';
+export * from './creation/_lib/previewScoreTypes';
+export * from './creation/_utils/sectionPayloadKeys';
