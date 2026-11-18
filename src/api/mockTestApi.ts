@@ -13,8 +13,13 @@ export interface MockTestCompany {
   total_questions?: number;
   duration?: number;
   total_duration_minutes?: number;
-  difficulty?: 'Easy' | 'Medium' | 'Hard';
+  // Not a strict 'Easy' | 'Medium' | 'Hard' union: the API sends this
+  // lowercase in practice, which callers normalise themselves (see
+  // mock-test/browse/page.tsx's case-insensitive match against it).
+  difficulty?: string;
   attempts?: number;
+  attempts_count?: number;
+  total_attempts?: number;
   description?: string;
   config?: Record<string, any>;
   sections?: MockTestSection[];
@@ -64,6 +69,30 @@ export const getMockTestCompanies = async (): Promise<MockTestCompany[]> => {
   }
 };
 
+/**
+ * GET /mock-test/companies/attempts — {company_id: attempts} for the signed-in
+ * user, keyed by whatever company_template_id generateMockTest actually sent.
+ *
+ * The seeded templates' own company_id can differ from the short slug the
+ * frontend uses everywhere else (e.g. "tcs_nqt" vs "tcs"), which the list
+ * endpoint's own embedded attempts_count is keyed by — so that field can read
+ * 0 for a company whose template id doesn't match what was actually sent at
+ * generate time, even once genuinely attempted. This endpoint is keyed by the
+ * real sent id instead, so it is the reliable source for a card's count.
+ */
+export const getCompanyAttempts = async (): Promise<Record<string, number>> => {
+  try {
+    const response = await httpClient.get<{ attempts?: Record<string, number> }>(
+      '/mock-test/companies/attempts',
+    );
+    return response.data?.attempts ?? {};
+  } catch {
+    // Advisory only — a failed fetch here should not block the companies list
+    // from rendering; callers fall back to the list's own attempts_count.
+    return {};
+  }
+};
+
 export const getMockTestCompanyById = async (companyId: string): Promise<any> => {
   try {
     const response = await httpClient.get<any>(`/mock-test/companies/${companyId}`);
@@ -100,6 +129,29 @@ export const MAX_QUESTIONS_PER_GENERATE = Math.min(
 // Belt-and-braces cap: keeps stale localStorage contents from older
 // versions (which stored up to 800 IDs) from breaking the request.
 const MAX_EXCLUDE_IDS = 50;
+
+// careerbot-api GenerateTestRequest.company_template_id: max_length=50,
+// pattern ^[A-Za-z0-9_-]+$.
+const COMPANY_TEMPLATE_ID_RE = /^[A-Za-z0-9_-]{1,50}$/;
+
+// True for careerbot-api's 422 validation body (platform/errors/
+// exception_handler.py: error.validation_errors, mirrored under
+// error.details) when company_template_id is the ONLY field it names: an api
+// without the field (before #727, extra='forbid') or one that refuses its
+// value. Any other 422, or one that names another field too, is not this.
+const rejectsOnlyCompanyTemplateId = (err: unknown): boolean => {
+  interface ValidationEntry { field?: unknown }
+  interface ValidationBody {
+    error?: { validation_errors?: ValidationEntry[]; details?: { validation_errors?: ValidationEntry[] } };
+  }
+  const e = err as { response?: { status?: number; data?: ValidationBody } };
+  if (e?.response?.status !== 422) return false;
+  const apiError = e.response.data?.error;
+  const entries = apiError?.validation_errors ?? apiError?.details?.validation_errors;
+  return Array.isArray(entries) && entries.length > 0
+    && entries.every((v) => v?.field === 'company_template_id');
+};
+
 const limitExcludeIds = (ids: string[]): string[] =>
   ids.length <= MAX_EXCLUDE_IDS ? ids : ids.slice(-MAX_EXCLUDE_IDS);
 
@@ -250,6 +302,20 @@ export const generateMockTest = async (
     payload.parent_session_id = parentSessionId;
   }
 
+  // Attempts tracking (getCompanyAttempts / the companies list's own
+  // attempts_count) is keyed by whatever company_template_id a generate call
+  // actually sends — without it, every company's attempt count reads 0
+  // regardless of how many times it was really taken. Not sent for a custom
+  // test, which has no company template at all. Only an id the backend's
+  // field accepts (COMPANY_TEMPLATE_ID_RE's own length/pattern limits) is
+  // sent: the request has extra='forbid', so a value it rejects would fail the
+  // whole generate call instead of just going uncounted. careerbot-api before
+  // #727 has no such field at all; that 422 is retried once without it below
+  // (rejectsOnlyCompanyTemplateId), so either deploy order still starts tests.
+  if (companyId && companyId !== 'custom' && COMPANY_TEMPLATE_ID_RE.test(companyId)) {
+    payload.company_template_id = companyId;
+  }
+
   console.log('[generateMockTest] sending payload:', JSON.stringify({ ...payload, exclude_question_ids: `<${excludeIds.length} ids>` }, null, 2));
 
   try {
@@ -267,7 +333,22 @@ export const generateMockTest = async (
     // and wrapped in `{ data }`, and the unwrap below relies on that. An `any`
     // here hid which shape was expected, and the lint gate counts it as a new
     // error the moment this line is touched.
-    const response = await httpClient.post<GenerateMockTestResponse>('/mock-test/generate', payload, { timeout: timeoutMs, _skipAiRetry: true, _skipCrashReplay: true });
+    const postGenerate = (body: typeof payload) =>
+      httpClient.post<GenerateMockTestResponse>('/mock-test/generate', body, { timeout: timeoutMs, _skipAiRetry: true, _skipCrashReplay: true });
+    let response;
+    try {
+      response = await postGenerate(payload);
+    } catch (firstErr: unknown) {
+      if (!('company_template_id' in payload) || !rejectsOnlyCompanyTemplateId(firstErr)) throw firstErr;
+      // An older careerbot-api (before #727) rejected the request only for
+      // company_template_id; a 422 creates no session and spends no credits,
+      // so send it once more without the field. The attempt goes uncounted,
+      // which is what that api does anyway.
+      console.warn('[generateMockTest] backend does not accept company_template_id yet; retrying without it');
+      const withoutTemplateId = { ...payload };
+      delete withoutTemplateId.company_template_id;
+      response = await postGenerate(withoutTemplateId);
+    }
     console.log('[generateMockTest] response:', JSON.stringify(response.data, null, 2));
     const session = response.data?.data ?? response.data;
     return session;

@@ -135,6 +135,16 @@ export function resolveCompanyId(urlId: string): string {
 }
 
 /**
+ * Whether two company ids name the same company. An active session stores the
+ * canonical id generateMockTest sent as company_template_id ('tcs'), while a
+ * companies-list row can carry a template's own id ('tcs_nqt'), so compare the
+ * canonical forms. A missing id never matches.
+ */
+export function isSameCompany(a: string | null | undefined, b: string | null | undefined): boolean {
+  return !!a && !!b && resolveCompanyId(a) === resolveCompanyId(b);
+}
+
+/**
  * Inverse of resolveCompanyId, for building a `/mock-test/{slug}` link from a
  * stored/backend company id — needed because '/mock-test/custom' is the STATIC
  * builder route, not the test runner. Routing an existing attempt there (e.g.
@@ -150,10 +160,10 @@ export function toTestRouteSlug(companyId: string): string {
  * session's company_id. A custom session's difficulty/categories/
  * parentSessionId aren't in ActiveSession, so the runner can't resume it
  * directly — the builder is the only page that can reconstruct that config.
- * A falsy company_id (currently true of every session — careerbot-api's
- * session document never stores company_id for ANY session, company or
- * custom) falls back to the builder too, rather than building a broken
- * `/mock-test/undefined` or `/mock-test/null` link.
+ * A falsy company_id (a custom session, or any session started before
+ * generateMockTest sent company_template_id, which careerbot-api stores as the
+ * session's company_id) falls back to the builder too, rather than building a
+ * broken `/mock-test/undefined` or `/mock-test/null` link.
  */
 export function resolveResumeRoute(companyId: string | null | undefined): string {
   if (!companyId || companyId === 'custom') return '/mock-test/custom';
