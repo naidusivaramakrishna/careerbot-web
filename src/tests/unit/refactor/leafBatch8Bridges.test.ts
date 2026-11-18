@@ -95,7 +95,8 @@ describe(`batch 8 leaf bridges (${AB})`, () => {
   });
 
   it("the three front doors expose exactly batch 7 + batch 8 names", () => {
-    // names batch 10 (AB#3378) added to the kit and profile front doors; leafBatch10Bridges pins those full name sets
+    // names batch 10 (AB#3378) and batch 12 (AB#3393) added to the kit and profile front doors; leafBatch10Bridges and leafBatch12Bridges
+    // pin those full name sets
     const batch10 = new Set([
       "CodingTransition",
       "industries",
@@ -109,6 +110,11 @@ describe(`batch 8 leaf bridges (${AB})`, () => {
       "genderOptions",
       "employmentStatusOptions",
       "suggestedSkills",
+      "CertificationEmptyState",
+      "EducationEmptyState",
+      "EmploymentInfoEmptyState",
+      "ExperienceEmptyState",
+      "ProjectsEmptyState",
     ]);
     const before10 = (door: Mod) => names(door).filter((n) => !batch10.has(n));
     expect(before10(kit as Mod)).toEqual(
