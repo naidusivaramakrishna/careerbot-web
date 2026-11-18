@@ -28,7 +28,7 @@ describe("TokenPill", () => {
 });
 
 describe("resume editor restyle: hover feedback", () => {
-  it.each(["resume/JobMatchSectionEditor.tsx", "resume/JobMatchTemplateThree.tsx", "resume/ResumeHeader.tsx", "resume/ResumePreview.tsx"])("%s: no hover colour equals its base colour", (file) => {
+  it.each(["resume/JobMatchSectionEditor.tsx", "resume/JobMatchTemplateThree.tsx", "../../../../modules/b2c/jobmatch/resume/ResumeHeader.tsx", "resume/ResumePreview.tsx"])("%s: no hover colour equals its base colour", (file) => {
     const source = readFileSync(path.join(COMPONENTS, file), "utf8");
     const noOps: string[] = [];
     for (const m of source.matchAll(/"([^"\n]*)"/g)) {
@@ -51,7 +51,7 @@ describe("resume editor restyle: hover feedback", () => {
 const UTILITY_SHAPE = /^(?:[a-z0-9-]+:)*-?(?:text|bg|border|from|to|via|ring)-[A-Za-z0-9[\]#/.%_()-]+$/;
 const FILES = [
   "resume/JobMatchSectionEditor.tsx", "resume/JobMatchTemplate.tsx", "resume/JobMatchTemplateThree.tsx",
-  "resume/ResumeHeader.tsx", "resume/ResumePreview.tsx", "skills/ListSection.tsx", "skills/MissingSoftSkillsCard.tsx",
+  "../../../../modules/b2c/jobmatch/resume/ResumeHeader.tsx", "resume/ResumePreview.tsx", "skills/ListSection.tsx", "skills/MissingSoftSkillsCard.tsx",
   "skills/MissingTechnicalSkillsCard.tsx", "skills/TokenPill.tsx", "highlighter/JDHeader.tsx", "highlighter/JDHighlighter.tsx",
 ];
 const hasStatusColors = existsSync(path.join(ROOT, "src/styles/status-colors.css"));
