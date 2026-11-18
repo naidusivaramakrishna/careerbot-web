@@ -59,8 +59,19 @@ describe(`candidate-features/resume-builder bridges (${AB})`, () => {
     expect(read(`${ZONE}/${leaf}.ts`)).not.toMatch(/^\s*['"]use client['"]/);
   });
 
-  it("the front door exposes exactly the 4 moved names", () => {
-    expect(names(resumeBuilder as Mod)).toEqual(["companies", "detectCareerLevel", "locations", "technologies"]);
+  it("the front door exposes exactly the 4 moved names, apart from the batch 9 names", () => {
+    // Batch 9 (AB#3376) added the templates helpers to the same front door; leafBatch9Bridges.test.ts checks the full set.
+    const BATCH9 = new Set([
+      "getSectionOrder",
+      "SECTION_KEY_TO_DISPLAY_NAME",
+      "addCareerLevelSections",
+      "getDomainSectionOrder",
+      "getSectionOrderByDomainAndCareer",
+      "getSectionOrderFromTemplate",
+      "DOMAIN_FAMILY_IMAGES",
+      "FALLBACK_TEMPLATE_IMAGE",
+    ]);
+    expect(names(resumeBuilder as Mod).filter((n) => !BATCH9.has(n))).toEqual(["companies", "detectCareerLevel", "locations", "technologies"]);
   });
 
   it("the old paths give the same data and behaviour", () => {
