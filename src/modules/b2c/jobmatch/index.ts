@@ -7,8 +7,8 @@
 // (wizardOverviewStyles.ts) and the JD highlighter's TOKEN_ALIASES and escapeRegex/clamp01
 // (highlighter/utils/) so far. highlighter/_types.ts is NOT re-exported here: only its
 // TokenAliases is used (by highlighter/utils/constants.ts); its HighlightSpan/SkillMatch/MatchResult
-// have no users and differ from the live types in app/(jobs)/jobmatch/_components/_types/
-// (Stage 5 cleanup). Still at their old paths: the highlighter itself
+// have no users and differ from the live types in ./types/highlighter.ts (moved from
+// app/(jobs)/jobmatch/_components/_types/ in AB#3347; Stage 5 cleanup: one definition). Still at their old paths: the highlighter itself
 // (app/(jobs)/jobmatch/_components/_lib/utils/highlighter.ts imports the app-side _types folder),
 // lib/job-match/bands.ts (path-whitelisted by statusColors.test.ts), utils/jobmatchSession.ts
 // (sessionStorage) and the app/(jobs)/jobmatch route files. api/parserApi.ts is shared with ATS,

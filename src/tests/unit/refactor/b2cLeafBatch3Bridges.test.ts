@@ -35,8 +35,9 @@ import * as oldCoverLetterLayout from "@/components/cover-letter/CoverLetterLayo
 import * as oldCoverLetterTopBar from "@/components/cover-letter/CoverLetterTopBar";
 
 import * as coverLetter from "@/modules/b2c/cover-letter";
-import * as jobmatch from "@/modules/b2c/jobmatch";
 import type { HighlightSpan, JDHighlighterProps, SuggestionItem, TokenAliases } from "@/modules/b2c/jobmatch";
+import * as newHighlighterTypes from "@/modules/b2c/jobmatch/types/highlighter";
+import * as newSuggestionsTypes from "@/modules/b2c/jobmatch/types/suggestions";
 import * as jobs from "@/modules/b2c/jobs";
 
 type Mod = Record<string, unknown>;
@@ -109,8 +110,10 @@ describe(`b2c leaf batch 3 bridges (${AB})`, () => {
     const span: OldHighlightSpan = { text: "React", match: true, matchType: "matched-tech" };
     const tip: OldSuggestionItem = { title: "t", tip: "p" };
     expect([span.matchType, tip.title]).toEqual(["matched-tech", "t"]);
-    // the jobmatch front door gains no runtime name from these type-only files
-    expect(names(jobmatch as Mod)).not.toContain("HighlightSpan");
+    // the moved files are type-only too, so the jobmatch front door gains no runtime name from them
+    // (its exact runtime name list is asserted in b2cJobmatchBridges.test.ts)
+    expect(names(newHighlighterTypes as Mod)).toEqual([]);
+    expect(names(newSuggestionsTypes as Mod)).toEqual([]);
   });
 
   it.each(COMPONENTS)("%s: exports exactly what it had before the move (default only)", (_p, oldMod) => {
