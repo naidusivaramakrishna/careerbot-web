@@ -34,7 +34,9 @@ export function SlateThumbnail({ accentColor }: { accentColor?: string }) {
       </div>
 
       <Section title="Summary" accent={accent}>
-        <p style={{ fontSize: '5.5px', textAlign: 'justify', margin: 0, lineHeight: 1.45 }}>HR generalist with 8 years of experience in hiring, employee relations, and workplace training.</p>
+        <p style={{ fontSize: '5.5px', textAlign: 'justify', margin: 0, lineHeight: 1.45 }}>
+          Human resources generalist with 8 years of experience in HR, including hiring and terminating, disciplining employees, and helping department managers improve employee performance. Worked with labor unions to negotiate compensation packages for workers. Organized new hire training initiatives as well as ongoing training to adhere to workplace safety standards. Worked with OSHA to ensure that all safety regulations are followed.
+        </p>
       </Section>
 
       <Section title="Experience" accent={accent}>
@@ -45,6 +47,7 @@ export function SlateThumbnail({ accentColor }: { accentColor?: string }) {
           items={[
             'Implement effective company policies to ensure that all practices comply with labor and employment regulations.',
             'Increased employee retention rates by managing workplace satisfaction to an over 90% success rate by creating and maintaining a positive work environment.',
+            'Develop targeted outreach practices to increase minority recruitment and ensure compliance with affirmative action policies.',
           ]}
         />
         <ExpEntry
@@ -54,6 +57,17 @@ export function SlateThumbnail({ accentColor }: { accentColor?: string }) {
           items={[
             'Ensured HR policies aligned with state and federal regulations, maintaining 100% compliance in audits.',
             'Implemented a conflict resolution system, decreasing workplace disputes by 40%.',
+            'Organized leadership training sessions to enhance managerial effectiveness and team collaboration.',
+          ]}
+        />
+        <ExpEntry
+          title="Talent Acquisition & Retention Lead"
+          company="Jim's Widget Factory, Plano, TX"
+          date="Jan 2012 — Dec 2015"
+          items={[
+            'Developed and implemented company-wide HR policies to ensure compliance with labor laws and improve workplace culture.',
+            'Spearheaded initiatives to boost employee satisfaction, resulting in a 90% retention rate.',
+            'Led diversity and inclusion programs, increasing minority recruitment by 30%.',
           ]}
         />
       </Section>
@@ -67,6 +81,8 @@ export function SlateThumbnail({ accentColor }: { accentColor?: string }) {
         <SkillRow label="HR Operations" value="Hiring, Termination, Performance Management" />
         <SkillRow label="Compliance" value="Labor Laws, OSHA, Employment Regulations" />
         <SkillRow label="People Strategy" value="Diversity, Inclusion, Talent Acquisition" />
+        <SkillRow label="Training" value="Onboarding, Leadership Development, Mentoring" />
+        <SkillRow label="Soft Skills" value="Detail-oriented, Platform expertise, Analytics, Communication" />
       </Section>
     </div>
   )

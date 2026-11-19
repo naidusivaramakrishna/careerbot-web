@@ -29,13 +29,18 @@ export function GalaxyThumbnail({ accentColor }: { accentColor?: string }) {
       </div>
 
       <Section title="PROFESSIONAL SUMMARY" accent={accent}>
-        <p style={{ fontSize: '5.5px', textAlign: 'justify', margin: 0, lineHeight: 1.45 }}>Software Engineer with 2 years building full-stack web apps with the MERN stack, serving 10K+ users.</p>
+        <p style={{ fontSize: '5.5px', textAlign: 'justify', margin: 0, lineHeight: 1.45 }}>
+          Software Engineer with 2 years of experience building full-stack web applications using modern technologies. Proven expertise in MERN stack development with strong focus on clean code and user experience. Successfully delivered production applications impacting 10K+ users. Passionate about continuous learning and contributing to collaborative engineering teams.
+        </p>
       </Section>
 
       <Section title="SKILLS" accent={accent}>
         <SkillRow label="Programming Languages" value="Java, Python, JavaScript" />
         <SkillRow label="Web Technologies" value="HTML, CSS, TypeScript" />
         <SkillRow label="Frameworks" value="React.js, Node.js, Express.js" />
+        <SkillRow label="Database" value="MongoDB, MySQL, PostgreSQL, Firebase" />
+        <SkillRow label="Testing" value="Jest, React Testing Library, Postman, Manual Testing" />
+        <SkillRow label="Tools & DevOps" value="Git, GitHub, VS Code, Jira, Docker basics" />
       </Section>
 
       <Section title="PROFESSIONAL EXPERIENCE" accent={accent}>
@@ -48,12 +53,16 @@ export function GalaxyThumbnail({ accentColor }: { accentColor?: string }) {
           items={[
             'Developed full-stack food ordering web application using MERN stack serving 10K+ users with 95%+ uptime.',
             'Implemented secure JWT-based authentication with role-based access control, improving security compliance by 40%.',
+            'Integrated MongoDB for efficient menu and order management, optimizing query performance by 30%.',
+            'Built responsive UI using React and Tailwind, achieving 98% Lighthouse score and <2s page load time.',
+            'Deployed application on AWS EC2 with automated CI/CD pipeline using GitHub Actions, reducing deploy time by 80%.',
           ]}
         />
       </Section>
 
       <Section title="EDUCATION" accent={accent}>
         <EduEntry degree="Master of Science in Software Engineering" date="Jun 2020 – May 2022" school="Delhi Technological University (DTU), New Delhi" />
+        <EduEntry degree="Bachelor of Technology in Computer Science" date="Jun 2016 – May 2020" school="National Institute of Technology (NIT), Warangal" />
       </Section>
 
       <Section title="CERTIFICATIONS" accent={accent}>

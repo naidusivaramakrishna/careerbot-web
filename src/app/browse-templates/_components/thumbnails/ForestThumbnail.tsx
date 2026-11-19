@@ -36,7 +36,9 @@ export function ForestThumbnail({ accentColor }: { accentColor?: string }) {
       <div style={{ borderTop: `0.5px solid ${COLOR_DIVIDER}`, margin: '6px 0' }} />
 
       <Section title="SUMMARY" accent={accent}>
-        <p style={{ fontSize: '5.5px', textAlign: 'justify', margin: 0, lineHeight: 1.45 }}>Senior Analyst with 5+ years in data analysis, business intelligence, and process optimization.</p>
+        <p style={{ fontSize: '5.5px', textAlign: 'justify', margin: 0, lineHeight: 1.45 }}>
+          Senior Analyst with 5+ years of experience in data analysis, business intelligence, and process optimization. Skilled in driving operational efficiency, forecasting, and leading data-driven strategies to support business decisions and improvements. Strong communicator focused on results.
+        </p>
       </Section>
 
       <Section title="EXPERIENCE" accent={accent}>
@@ -47,6 +49,7 @@ export function ForestThumbnail({ accentColor }: { accentColor?: string }) {
           items={[
             'Spearhead data analysis and reporting for key business functions, identifying trends and providing insights to improve company performance and profitability.',
             'Conduct in-depth market analysis and competitive benchmarking to inform strategic decisions, resulting in a 15% increase in market share within one year.',
+            'Develop predictive models to forecast sales performance and customer behavior, contributing to more accurate budgeting and resource allocation.',
           ]}
           accent={accent}
         />
@@ -57,6 +60,7 @@ export function ForestThumbnail({ accentColor }: { accentColor?: string }) {
           items={[
             'Analyzed and interpreted large datasets to identify business opportunities and recommend process improvements, leading to a 20% reduction in operational costs.',
             'Created detailed financial models and dashboards to track key performance indicators (KPIs), enabling data-driven decision-making across departments.',
+            'Worked closely with project managers to monitor progress on major initiatives, ensuring projects were delivered on time and within budget.',
           ]}
           accent={accent}
         />
@@ -76,6 +80,9 @@ export function ForestThumbnail({ accentColor }: { accentColor?: string }) {
         <SkillRow label="Programming Languages" value="Java, Python, JavaScript" />
         <SkillRow label="Web Technologies" value="HTML, CSS, TypeScript" />
         <SkillRow label="Frameworks" value="React.js, Node.js, Express.js" />
+        <SkillRow label="Database" value="MongoDB, MySQL, PostgreSQL, Firebase" />
+        <SkillRow label="Testing" value="Jest, React Testing Library, Postman, Manual Testing" />
+        <SkillRow label="Tools & DevOps" value="Git, GitHub, VS Code, Jira, Docker basics" />
       </Section>
     </div>
   )
