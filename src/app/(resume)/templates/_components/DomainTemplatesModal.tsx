@@ -12,10 +12,10 @@ import { Button } from '@/components/ui/Button';
 import { DOMAIN_FAMILY_IMAGES, FALLBACK_TEMPLATE_IMAGE } from '../_constants/templateImages';
 import { resolveTemplateImageUrl } from '@/lib/imageUtils';
 import { TemplatePreviewRenderer } from '@/components/templates';
-import { DEFAULT_RESUME_REGION, RESUME_REGIONS, type ResumeRegion } from '@/lib/resumeRegion';
+import { RESUME_REGIONS, type ResumeRegion } from '@/lib/resumeRegion';
 interface DomainTemplatesModalProps {
   /** The region the page fetched these templates for. The badge names it. */
-  region?: ResumeRegion;
+  region: ResumeRegion;
   domainName: string;
   domainFamily: string;
   templates: TemplateResponse[];
@@ -71,7 +71,7 @@ export default function DomainTemplatesModal({
   sourceResumeId,
   source,
   selectedStyle = '',
-  region = DEFAULT_RESUME_REGION,
+  region,
 }: DomainTemplatesModalProps) {
   const router = useRouter();
   const domainFallback = DOMAIN_FAMILY_IMAGES[domainFamily] || FALLBACK_TEMPLATE_IMAGE;

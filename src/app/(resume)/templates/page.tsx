@@ -1134,6 +1134,7 @@ function TemplatesPageContent() {
           onClose={() => setSelectedDomainModal(null)}
           sourceResumeId={urlResumeId}
           source={urlSource}
+          region={resumeRegion}
         />
       )}
 

@@ -70,3 +70,18 @@ export const saveResumeRegion = (region: ResumeRegion): void => {
     // Storage can be unavailable (private mode); the picker still works for this page view.
   }
 };
+
+// The region save in flight, if any. Exports wait for it, so a download never runs before
+// the server has the region the user just picked.
+let pendingRegionSave: Promise<unknown> | null = null;
+
+export const trackRegionSave = (save: Promise<unknown>): void => {
+  const tracked: Promise<unknown> = save.finally(() => {
+    if (pendingRegionSave === tracked) pendingRegionSave = null;
+  });
+  pendingRegionSave = tracked;
+};
+
+export const waitForPendingRegionSave = async (): Promise<void> => {
+  if (pendingRegionSave) await pendingRegionSave.catch(() => undefined);
+};

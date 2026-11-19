@@ -27,7 +27,7 @@ import Template2 from "../../../templates/Template2";
 import Template3 from "../../../templates/Template3";
 import Template4 from "../../../templates/Template4";
 import { downloadResume } from "../../../../../api/resumeApi";
-import { DEFAULT_RESUME_REGION, type ResumeRegion } from "@/lib/resumeRegion";
+import { DEFAULT_RESUME_REGION, waitForPendingRegionSave, type ResumeRegion } from "@/lib/resumeRegion";
 import ResumeRegionSelect from "./ResumeRegionSelect";
 import { downloadEnhancedResume } from "../../../../../api/enhancerApi";
 import type { LayoutOptions } from "../../../../../api/layoutOptions";
@@ -312,6 +312,8 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
     setDownloadError(null);
 
     try {
+      // A region change that is still saving must reach the server before the export reads it.
+      await waitForPendingRegionSave();
       const resumeId = resumeIdProp ?? localStorage.getItem("current_resume_id");
 
       if (!resumeId) {

@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { updateResume } from "@/api/resumeApi";
 import { setEnhancedResumeRegion } from "@/api/enhancerApi";
-import { DEFAULT_RESUME_REGION, RESUME_REGIONS, type ResumeRegion } from "@/lib/resumeRegion";
+import { DEFAULT_RESUME_REGION, RESUME_REGIONS, trackRegionSave, type ResumeRegion } from "@/lib/resumeRegion";
 import { useResume } from "../_context/ResumeContext";
 
 /**
@@ -27,11 +27,12 @@ const ResumeRegionSelect: React.FC = () => {
     if (!targetId) return;
     setSaving(true);
     try {
-      if (isEnhancedResume) {
-        await setEnhancedResumeRegion(targetId, next);
-      } else {
-        await updateResume(targetId, { region: next });
-      }
+      // Exports wait for this save (see waitForPendingRegionSave), so they never run first.
+      const save = isEnhancedResume
+        ? setEnhancedResumeRegion(targetId, next)
+        : updateResume(targetId, { region: next });
+      trackRegionSave(save);
+      await save;
     } catch {
       // Put the saved region back, so the preview and the exports match what the server has.
       setResumeData((prev) => ({ ...prev, region: previous }));
