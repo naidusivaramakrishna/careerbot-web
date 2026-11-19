@@ -248,7 +248,7 @@ describe('DomainTemplatesModal — Apply This Template button', () => {
     Object.defineProperty(window, 'location', { configurable: true, value: fakeLocation });
     try {
       vi.mocked(window.localStorage.setItem).mockClear();
-      render(<DomainTemplatesModal {...defaultProps} source="jobmatch" />);
+      render(<DomainTemplatesModal region="india" {...defaultProps} source="jobmatch" />);
       fireEvent.click(screen.getByText('Apply This Template'));
 
       await waitFor(() => expect(fakeLocation.href).toBe('/jobmatch/app?view=details&appliedTemplate=tmpl-1'));
