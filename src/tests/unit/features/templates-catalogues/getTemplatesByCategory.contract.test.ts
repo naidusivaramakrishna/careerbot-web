@@ -107,7 +107,19 @@ describe('getTemplatesForRegion', () => {
     const result = await getTemplatesForRegion('uk');
     expect(result).toHaveLength(109);
     expect(mockGet.mock.calls.length).toBeGreaterThan(1);
-    for (const [url] of mockGet.mock.calls) expect(query(url).get('region')).toBe('uk');
+    for (const [url] of mockGet.mock.calls) {
+      expect(query(url).get('region')).toBe('uk');
+      expect(query(url).get('domain_family')).toBeNull();
+      expect(query(url).get('search')).toBeNull();
+    }
+  });
+
+  it('returns every template as an array against develop2\'s api', async () => {
+    mockGet.mockImplementation(develop2Server);
+    const result = await getTemplatesForRegion('us');
+    expect(Array.isArray(result)).toBe(true);
+    expect(result).toHaveLength(109);
+    expect(query(mockGet.mock.calls[0][0]).get('region')).toBe('us');
   });
 
   it('getTemplatesByCategory keeps using the saved region', async () => {

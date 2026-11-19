@@ -16,11 +16,12 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => params.value,
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
 }));
-const { mockApply, mockApplyEnhanced, mockGetTemplates } = vi.hoisted(() => ({
-  mockApply: vi.fn(), mockApplyEnhanced: vi.fn(), mockGetTemplates: vi.fn(),
+const { mockApply, mockApplyEnhanced, mockGetTemplates, mockGetByCategory } = vi.hoisted(() => ({
+  mockApply: vi.fn(), mockApplyEnhanced: vi.fn(), mockGetTemplates: vi.fn(), mockGetByCategory: vi.fn(),
 }));
 vi.mock('@/api/resumeApi', () => ({
-  getTemplatesByCategory: (...args: unknown[]) => mockGetTemplates(...args),
+  // Kept separate so the tests catch the page going back to the storage-region fetch.
+  getTemplatesByCategory: (...args: unknown[]) => mockGetByCategory(...args),
   // The page fetches with its own region state (page.tsx: getTemplatesForRegion(resumeRegion)).
   getTemplatesForRegion: (...args: unknown[]) => mockGetTemplates(...args),
   getTemplateCategories: vi.fn().mockResolvedValue([]),
@@ -97,6 +98,7 @@ describe('/templates region picker', () => {
     await waitFor(() => expect(screen.getByTestId('region-note')).toHaveTextContent(/UK CVs/));
     await waitFor(() => expect(mockGetTemplates).toHaveBeenCalledTimes(1));
     expect(mockGetTemplates).toHaveBeenCalledWith('uk');
+    expect(mockGetByCategory).not.toHaveBeenCalled();
   });
 
   it('ignores an older region fetch that finishes after the newer one', async () => {
