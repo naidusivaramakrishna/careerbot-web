@@ -34,9 +34,7 @@ export function AmberThumbnail({ accentColor }: { accentColor?: string }) {
       <div style={{ borderTop: `0.5px solid ${COLOR_DIVIDER}`, margin: '6px 0' }} />
 
       <Section title="SUMMARY" accent={accent}>
-        <p style={{ fontSize: '5.5px', textAlign: 'justify', margin: 0, lineHeight: 1.45 }}>
-          Results-Driven Full Stack Developer with 5+ years building scalable web applications, expertise in React and Node.js, and a track record of reducing load times by 40% while serving 100K+ users
-        </p>
+        <p style={{ fontSize: '5.5px', textAlign: 'justify', margin: 0, lineHeight: 1.45 }}>Full Stack Developer with 5+ years building scalable web apps in React and Node.js, serving 100K+ users.</p>
       </Section>
 
       <Section title="SKILLS" accent={accent}>
@@ -47,7 +45,6 @@ export function AmberThumbnail({ accentColor }: { accentColor?: string }) {
 
       <Section title="EDUCATION" accent={accent}>
         <EduEntry degree="Master of Science in Software Engineering" date="Jun 20 – May 22" school="Delhi Technological University - [DTU]" />
-        <EduEntry degree="Bachelor of Science in Computer Science" date="Jun 16 – Apr 20" school="University of Mumbai" />
       </Section>
 
       <Section title="EXPERIENCE" accent={accent} last>
@@ -58,8 +55,6 @@ export function AmberThumbnail({ accentColor }: { accentColor?: string }) {
           items={[
             'Designed and implemented scalable cloud-based infrastructure, resulting in 40% cost savings and 50% increase in system capacity.',
             'Led migration of legacy services to a microservices architecture, improving deployment frequency by 3x.',
-            'Mentored 5 junior engineers through code reviews and pair-programming sessions.',
-            'Introduced GitHub Actions CI/CD pipeline, reducing manual release effort by 80%.',
           ]}
         />
         <ExpEntry
@@ -69,8 +64,6 @@ export function AmberThumbnail({ accentColor }: { accentColor?: string }) {
           items={[
             'Built customer-facing React dashboards used by 100K+ monthly active users.',
             'Optimised PostgreSQL queries and added Redis caching, reducing average API latency by 40%.',
-            'Collaborated with product and design on the redesign of the onboarding flow, lifting conversion by 22%.',
-            'Owned the migration from REST to GraphQL for the public API.',
           ]}
         />
       </Section>
