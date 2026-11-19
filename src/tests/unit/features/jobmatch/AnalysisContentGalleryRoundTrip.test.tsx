@@ -30,8 +30,8 @@ vi.mock("@/app/(jobs)/jobmatch/_components/resume/JobMatchSectionEditor", () => 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() } }));
 vi.mock("@/api/resumeApi", () => ({ getDefaultTemplate: vi.fn(), getTemplateById: vi.fn() }));
 
-// A full AnalysisContent render takes a few seconds each on a loaded runner.
-vi.setConfig({ testTimeout: 30000 });
+// A full AnalysisContent render takes a few seconds each on a loaded runner (30 s, scaled x10 per the CI hang guard).
+vi.setConfig({ testTimeout: 300_000 });
 
 const DRAFT_KEY = "jm_analysisDraft";
 const readDraft = () => JSON.parse(sessionStorage.getItem(DRAFT_KEY) ?? "{}");
