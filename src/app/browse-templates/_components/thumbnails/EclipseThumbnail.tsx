@@ -52,9 +52,7 @@ export function EclipseThumbnail({ sectionBgColor }: { sectionBgColor?: string }
       <div style={{ borderTop: `0.5px solid ${COLOR_DIVIDER}`, margin: '5px 0' }} />
 
       <Section title="SUMMARY" bg={sectionBg}>
-        <p style={{ fontSize: '5.5px', textAlign: 'justify', margin: '2px 0 0', lineHeight: 1.45 }}>
-          Experienced lawyer dedicated to justice, skilled in trial preparation, legal research, and achieving favourable outcomes for clients.
-        </p>
+        <p style={{ fontSize: '5.5px', textAlign: 'justify', margin: '2px 0 0', lineHeight: 1.45 }}>Experienced lawyer dedicated to justice, skilled in trial preparation, legal research, and achieving favourable outcomes for clients.</p>
       </Section>
 
       <Section title="SKILLS" bg={sectionBg}>

@@ -39,7 +39,7 @@ export function EmberThumbnail({ accentColor }: { accentColor?: string }) {
           company="Tech Innovation Inc | Hyderabad, India"
           date="Apr 24 - Present"
           items={[
-            'Designed and implemented scalable cloud-based infrastructure, resulting in 40% cost savings and 50% increase in system capacity for Tech Innovations Inc.'
+            'Designed and implemented scalable cloud-based infrastructure, resulting in 40% cost savings and 50% increase in system capacity for Tech Innovations Inc.',
           ]}
         />
         <ExpEntry
@@ -47,7 +47,7 @@ export function EmberThumbnail({ accentColor }: { accentColor?: string }) {
           company="WebCraft Solutions | Bangalore, India"
           date="Jul 21 - Mar 24"
           items={[
-            'Built customer-facing React dashboards used by 100k+ monthly active users.'
+            'Built customer-facing React dashboards used by 100K+ monthly active users.',
           ]}
         />
       </Section>
