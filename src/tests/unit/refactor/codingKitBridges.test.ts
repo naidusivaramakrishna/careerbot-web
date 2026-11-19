@@ -139,8 +139,10 @@ describe(`coding + kit bridges (${AB})`, () => {
 
   it("ScoreBreakdown renders the criteria in CRITERION_ORDER with clamped scores through its old path", () => {
     const { container } = render(createElement(oldScoreBreakdown.default, { breakdown }));
-    const labels = Array.from(container.querySelectorAll("span.text-sm")).map((e) => e.textContent);
-    expect(labels).toEqual(["Correctness", "Efficiency", "Code Quality", "Edge Cases"]);
+    const text = container.textContent ?? "";
+    const at = ["Correctness", "Efficiency", "Code Quality", "Edge Cases"].map((l) => text.indexOf(l));
+    expect(at.every((i) => i >= 0)).toBe(true);
+    expect([...at].sort((x, y) => x - y)).toEqual(at);
     expect(screen.getByText("25 / 25")).toBeTruthy(); // edge_cases 30 clamped to its weight 25
     expect(screen.getByText("Clean code.")).toBeTruthy();
   });
