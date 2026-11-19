@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import ResumeListPage from '@/app/(resume)/builder/start/list/page';
 import {
@@ -653,6 +653,27 @@ describe('ResumeListPage', () => {
       expect(mockDownloadEnhancedResume).toHaveBeenCalledWith('enhanced-1', 'docx');
     });
   }, 200000);
+
+  // PR #519: the list download also waits for a region save still running from the builder,
+  // since the export uses the region saved on the resume.
+  it('waits for a running region save before downloading', async () => {
+    const { trackRegionSave } = await import('@/lib/resumeRegion');
+    let finishSave!: () => void;
+    trackRegionSave(new Promise<void>((r) => { finishSave = r; }));
+    render(<ResumeListPage />);
+
+    await screen.findByTestId('resume-row-builder-1');
+    fireEvent.click(screen.getByRole('button', { name: 'Download builder-1' }));
+    fireEvent.click(screen.getByRole('button', { name: 'PDF' }));
+    await act(async () => { await Promise.resolve(); });
+    expect(mockDownloadResume).not.toHaveBeenCalled();
+
+    await act(async () => { finishSave(); });
+    await waitFor(() => {
+      expect(mockDownloadResume).toHaveBeenCalledWith('builder-1', 'pdf');
+    });
+  }, 200000);
+
   it('reads no more than the per-minute budget (50) at once, and fills those cards without waiting for the rest', async () => {
     const { getEnhancedResume } = await import('@/api/enhancerApi');
     const many = Array.from({ length: 55 }, (_, i) => ({

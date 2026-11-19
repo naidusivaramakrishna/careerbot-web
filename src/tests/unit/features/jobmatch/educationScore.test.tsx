@@ -1,7 +1,8 @@
 import React from "react";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import JobMatchTemplateThree from "@/app/(jobs)/jobmatch/_components/resume/JobMatchTemplateThree";
+import JobMatchTemplateCatalogue from "@/app/(jobs)/jobmatch/_components/resume/JobMatchTemplateCatalogue";
+import { getJobMatchCatalogue } from "@/app/(jobs)/jobmatch/_components/resume/jobMatchCatalogues";
 import JobMatchTemplate from "@/app/(jobs)/jobmatch/_components/resume/JobMatchTemplate";
 import JobMatchSectionEditor from "@/app/(jobs)/jobmatch/_components/resume/JobMatchSectionEditor";
 import ATSResumePreview from "@/app/(resume)/atslogin/_components/ATSResumePreview";
@@ -15,28 +16,29 @@ afterEach(cleanup);
 // same stored document.
 const builderEdu = { school: "State University", degree: "B.Tech", scoreType: "CGPA", scoreValue: "8.5" };
 const withEducation = (education: unknown[]) => ({ education });
+const amberCatalogue = getJobMatchCatalogue("amber");
 
-describe("JobMatch preview (JobMatchTemplateThree) education score", () => {
+describe("JobMatch preview (JobMatchTemplateCatalogue) education score", () => {
   it("shows a builder-saved scoreValue/scoreType score", () => {
-    render(<JobMatchTemplateThree data={withEducation([builderEdu])} />);
+    render(<JobMatchTemplateCatalogue data={withEducation([builderEdu])} catalogue={amberCatalogue} />);
     expect(screen.getByText("CGPA: 8.5")).toBeTruthy();
   });
 
   it("adds the % suffix the builder stores without", () => {
-    render(<JobMatchTemplateThree data={withEducation([{ ...builderEdu, scoreType: "Percentage", scoreValue: "86" }])} />);
+    render(<JobMatchTemplateCatalogue data={withEducation([{ ...builderEdu, scoreType: "Percentage", scoreValue: "86" }])} catalogue={amberCatalogue} />);
     expect(screen.getByText("Percentage: 86%")).toBeTruthy();
   });
 
   it("reads the snake_case keys the API stores after a PATCH (score_type/score_value)", () => {
-    render(<JobMatchTemplateThree data={withEducation([{ school: "X", degree: "M.Sc", score_type: "Percentage", score_value: "78" }])} />);
+    render(<JobMatchTemplateCatalogue data={withEducation([{ school: "X", degree: "M.Sc", score_type: "Percentage", score_value: "78" }])} catalogue={amberCatalogue} />);
     expect(screen.getByText("Percentage: 78%")).toBeTruthy();
   });
 
   it("control: parser-only legacy aliases still render as before", () => {
-    render(<JobMatchTemplateThree data={withEducation([
+    render(<JobMatchTemplateCatalogue data={withEducation([
       { school: "A", degree: "B.Sc", cgpa: "7.9" },
       { school: "B", degree: "XII", percentage: "91", gradeType: "Percentage" },
-    ])} />);
+    ])} catalogue={amberCatalogue} />);
     expect(screen.getByText("Grade: 7.9")).toBeTruthy();
     expect(screen.getByText("Percentage: 91")).toBeTruthy();
   });
@@ -68,6 +70,24 @@ describe("JobMatch section editor education score field", () => {
     return { onSave, field: screen.getByPlaceholderText("e.g. 8.5 CGPA") as HTMLInputElement };
   }
 
+  it("does not save, or report a save, when nothing was changed", () => {
+    const { onSave } = renderEduEditor([builderEdu]);
+    const save = screen.getByRole("button", { name: "Save" }) as HTMLButtonElement;
+    expect(save.disabled).toBe(true);
+    expect(screen.getByText("No changes to save")).toBeTruthy();
+    fireEvent.click(save);
+    expect(onSave).not.toHaveBeenCalled();
+  });
+
+  it("enables Save once a field changes, and disables it again when the change is undone", () => {
+    const { field } = renderEduEditor([builderEdu]);
+    const save = screen.getByRole("button", { name: "Save" }) as HTMLButtonElement;
+    fireEvent.change(field, { target: { value: "9.1" } });
+    expect(save.disabled).toBe(false);
+    fireEvent.change(field, { target: { value: "8.5" } });
+    expect(save.disabled).toBe(true);
+  });
+
   it("shows the builder-saved score and writes edits back to scoreValue", () => {
     const { onSave, field } = renderEduEditor([builderEdu]);
     expect(field.value).toBe("8.5");
@@ -89,7 +109,7 @@ describe("JobMatch section editor education score field", () => {
 
     const [, saved] = onSave.mock.calls[0];
     cleanup();
-    render(<JobMatchTemplateThree data={withEducation(saved)} />);
+    render(<JobMatchTemplateCatalogue data={withEducation(saved)} catalogue={amberCatalogue} />);
     expect(screen.getByText("Grade: 8.0")).toBeTruthy();
   });
 });

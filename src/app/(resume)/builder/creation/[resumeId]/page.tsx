@@ -6,6 +6,7 @@ import Header, { useCoverLetterHandoff } from "../_components/Header";
 import FindMatchingJobsPanel from "../_components/job/FindMatchingJobsPanel";
 import ResumeSide from "../_components/resumeSidebar/ResumeSide";
 import PreviewPanel, { type PreviewExportApi } from "../_components/PreviewPanel";
+import ResumeRegionSelect from "../_components/ResumeRegionSelect";
 import { useResume } from "../_context/ResumeContext";
 import { useBuilderDisplayScore } from "../_hooks/useBuilderDisplayScore";
 import { clearBuilderFixUnits } from "../_lib/builderFixHighlights";
@@ -182,6 +183,9 @@ function BuilderPageInner({ resumeId }: { resumeId: string }) {
 
             {/* Preview and export (PDF, DOCX, Use for Cover Letter) on the right */}
             <div className="flex items-center justify-end gap-2">
+              <div className={isJobMatchTab ? "hidden" : "flex"}>
+                <ResumeRegionSelect />
+              </div>
               <button
                 type="button"
                 aria-label="Preview"

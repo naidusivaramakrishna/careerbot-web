@@ -27,6 +27,8 @@ import Template2 from "../../../templates/Template2";
 import Template3 from "../../../templates/Template3";
 import Template4 from "../../../templates/Template4";
 import { downloadResume } from "../../../../../api/resumeApi";
+import { DEFAULT_RESUME_REGION, waitForPendingRegionSave, type ResumeRegion } from "@/lib/resumeRegion";
+import ResumeRegionSelect from "./ResumeRegionSelect";
 import { downloadEnhancedResume } from "../../../../../api/enhancerApi";
 import type { LayoutOptions } from "../../../../../api/layoutOptions";
 import { detectCareerLevel as detectCareerLevelUtil } from "@/utils/careerLevelDetection";
@@ -128,6 +130,8 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
   zoom,
 }) => {
   const { selectedTemplate, resumeData, resumeStyle, enhancedAtsScore, enhancedSuggestions, sectionOrder: contextSectionOrder, previewCatalogueKey, isLoadingResume } = useResume();
+  // The region saved on this resume drives the preview and the exports.
+  const previewRegion: ResumeRegion = resumeData.region ?? DEFAULT_RESUME_REGION;
   // A section with content is always in the order the preview and the export are given (see sectionOrderFill)
   // Level-only sections (Internships) are dropped here, so the preview and the download payload
   // both leave them out for non-fresher roles, even when the resume still holds such data.
@@ -308,6 +312,8 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
     setDownloadError(null);
 
     try {
+      // A region change that is still saving must reach the server before the export reads it.
+      await waitForPendingRegionSave();
       const resumeId = resumeIdProp ?? localStorage.getItem("current_resume_id");
 
       if (!resumeId) {
@@ -341,9 +347,12 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
       const careerLevel = getCareerLevel();
       const layout = layoutFromStyle(resumeStyle);
 
+      // `previewRegion` goes out as `?region=`, which the backend ignores on downloads: the
+      // export follows the region saved on the resume. That is why the wait above matters, and
+      // why a value left stale by a failed (rolled-back) save does not reach the document.
       const blob = isEnhancedResume
-        ? await downloadEnhancedResume(resumeId, format, getEnhancedTemplateId(resumeId) ?? catalogueTemplateId, domainTemplateId, sectionBgColor, accentColor, sectionOrder, fontFamily, lineSpacing, careerLevel, layout)
-        : await downloadResume(resumeId, format, catalogueTemplateId, domainTemplateId, sectionBgColor, accentColor, sectionOrder, fontFamily, lineSpacing, careerLevel, layout);
+        ? await downloadEnhancedResume(resumeId, format, getEnhancedTemplateId(resumeId) ?? catalogueTemplateId, domainTemplateId, sectionBgColor, accentColor, sectionOrder, fontFamily, lineSpacing, careerLevel, layout, previewRegion)
+        : await downloadResume(resumeId, format, catalogueTemplateId, domainTemplateId, sectionBgColor, accentColor, sectionOrder, fontFamily, lineSpacing, careerLevel, layout, previewRegion);
 
       // ✅ Generate filename from person's name
       const fullname = resumeData.personalInfo?.fullname || "";
@@ -414,13 +423,13 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
         case 'marine_merchant_navy':
         case 'core_engineering':
         case 'finance':
-          return <Template2 data={resumeData} style={resumeStyle} careerLevel={careerLevel} domainFamily={domainFamily} sectionOrder={sectionOrder} layoutVariant={layoutVariant} />;
+          return <Template2 data={resumeData} style={resumeStyle} careerLevel={careerLevel} domainFamily={domainFamily} sectionOrder={sectionOrder} layoutVariant={layoutVariant} region={previewRegion} />;
         case 'legal':
-          return <Template4 data={resumeData} style={resumeStyle} careerLevel={careerLevel} domainFamily={domainFamily} sectionOrder={sectionOrder} layoutVariant={layoutVariant} />;
+          return <Template4 data={resumeData} style={resumeStyle} careerLevel={careerLevel} domainFamily={domainFamily} sectionOrder={sectionOrder} layoutVariant={layoutVariant} region={previewRegion} />;
         case 'government_standard':
-          return <Template3 data={resumeData} style={resumeStyle} careerLevel={careerLevel} domainFamily={domainFamily} sectionOrder={sectionOrder} layoutVariant={layoutVariant} />;
+          return <Template3 data={resumeData} style={resumeStyle} careerLevel={careerLevel} domainFamily={domainFamily} sectionOrder={sectionOrder} layoutVariant={layoutVariant} region={previewRegion} />;
         default:
-          return <Template2 data={resumeData} style={resumeStyle} careerLevel={careerLevel} domainFamily={domainFamily} sectionOrder={sectionOrder} layoutVariant={layoutVariant} />;
+          return <Template2 data={resumeData} style={resumeStyle} careerLevel={careerLevel} domainFamily={domainFamily} sectionOrder={sectionOrder} layoutVariant={layoutVariant} region={previewRegion} />;
       }
     };
 
@@ -512,6 +521,7 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
             <span>PREVIEW</span>
           </div>
 
+          <ResumeRegionSelect />
           <div className="relative">
             <button
               onClick={() => setShowExportOptions((prev) => !prev)}
@@ -613,6 +623,7 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
               </button>
             )}
 
+            <ResumeRegionSelect />
             <div className="relative">
               <button
                 onClick={() => setShowExportOptions((prev) => !prev)}

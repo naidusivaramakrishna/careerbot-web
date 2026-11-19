@@ -258,6 +258,9 @@ const PortsExperience: React.FC = () => {
                           } focus:outline-none`}
                           maxLength={100}
                         />
+                        {errors[`ports_experience-${globalIndex}-portName`] && (
+                          <span className="text-xs text-red-500">{errors[`ports_experience-${globalIndex}-portName`]}</span>
+                        )}
                       </div>
 
                       <div className="flex-1 flex flex-col gap-1">
@@ -273,6 +276,9 @@ const PortsExperience: React.FC = () => {
                           } focus:outline-none`}
                           maxLength={50}
                         />
+                        {errors[`ports_experience-${globalIndex}-region`] && (
+                          <span className="text-xs text-red-500">{errors[`ports_experience-${globalIndex}-region`]}</span>
+                        )}
                       </div>
                     </div>
 
