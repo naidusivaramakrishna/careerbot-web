@@ -206,6 +206,7 @@
 .jobs-premium-theme .jobs-filter-row {
   container-type: inline-size;
   flex-wrap: nowrap;
+  position: relative;
 }
 
 .jobs-premium-theme .jobs-filter-row > * {
@@ -228,6 +229,15 @@
    their dropdowns towards the left so they stay inside the panel. Phones wrap the row instead. */
 @media (min-width: 481px) {
   .jobs-premium-theme .jobs-filter-row .jobs-filter-dropdown-end { left: auto; right: 0; }
+}
+
+/* A narrow row (a phone, where the pills wrap, or the sidebar narrowing it) leaves no room for a
+   dropdown anchored to its pill (up to 18rem wide): any pill can sit near the panel's right edge.
+   There every dropdown is anchored to the row and takes its width, so it stays inside the panel.
+   Keyed to the row's own width, and placed after the rule above so it wins when both apply. */
+@container (max-width: 560px) {
+  .jobs-premium-theme .jobs-filter-row > * { position: static; }
+  .jobs-premium-theme .jobs-filter-row .jobs-filter-dropdown { left: 0; right: 0; width: auto; max-width: 100%; }
 }
 
 /* When the row narrows (e.g. the sidebar opens) the pills shrink on one line instead of wrapping. */

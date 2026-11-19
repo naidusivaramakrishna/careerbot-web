@@ -301,7 +301,7 @@ export default function JobsFilterSidebar({
           </button>
 
           {openDropdown === "jobType" && (
-            <div className="absolute top-full left-0 mt-2 w-60 bg-white border border-gray-100 rounded-2xl z-50 py-2 animate-in fade-in slide-in-from-top-2 duration-150" style={{ boxShadow: "0 8px 32px rgba(0,0,0,0.12), 0 2px 8px rgba(0,0,0,0.06), 0 0 0 1px rgba(0,0,0,0.04)" }}>
+            <div className="jobs-filter-dropdown absolute top-full left-0 mt-2 w-60 bg-white border border-gray-100 rounded-2xl z-50 py-2 animate-in fade-in slide-in-from-top-2 duration-150" style={{ boxShadow: "0 8px 32px rgba(0,0,0,0.12), 0 2px 8px rgba(0,0,0,0.06), 0 0 0 1px rgba(0,0,0,0.04)" }}>
               <div className="px-4 py-2 flex items-center justify-between">
                 <p className="text-xs font-bold text-gray-800 uppercase tracking-wide">Job Type</p>
                 {activeJobTypes.length > 0 && (
@@ -368,7 +368,7 @@ export default function JobsFilterSidebar({
           </button>
 
           {openDropdown === "experience" && (
-            <div className="absolute top-full left-0 mt-2 w-64 bg-white border border-gray-100 rounded-2xl z-50 animate-in fade-in slide-in-from-top-2 duration-150" style={{ boxShadow: "0 8px 32px rgba(0,0,0,0.12), 0 2px 8px rgba(0,0,0,0.06), 0 0 0 1px rgba(0,0,0,0.04)" }}>
+            <div className="jobs-filter-dropdown absolute top-full left-0 mt-2 w-64 bg-white border border-gray-100 rounded-2xl z-50 animate-in fade-in slide-in-from-top-2 duration-150" style={{ boxShadow: "0 8px 32px rgba(0,0,0,0.12), 0 2px 8px rgba(0,0,0,0.06), 0 0 0 1px rgba(0,0,0,0.04)" }}>
               {/* Header */}
               <div className="px-4 pt-3 pb-2 flex items-center justify-between border-b border-gray-100">
                 <p className="text-sm font-semibold text-gray-800">Experience <span className="text-gray-400 font-normal">(yrs)</span></p>
@@ -463,7 +463,7 @@ export default function JobsFilterSidebar({
             const thumbR = 9; // 18px / 2
             const tooltipLeft = `calc(${pct}% + ${(1 - 2 * pct / 100) * thumbR}px)`;
             return (
-              <div className="absolute top-full left-0 mt-2 w-72 bg-white border border-gray-100 rounded-2xl z-50 animate-in fade-in slide-in-from-top-2 duration-150" style={{ boxShadow: "0 8px 32px rgba(0,0,0,0.12), 0 2px 8px rgba(0,0,0,0.06), 0 0 0 1px rgba(0,0,0,0.04)" }}>
+              <div className="jobs-filter-dropdown absolute top-full left-0 mt-2 w-72 bg-white border border-gray-100 rounded-2xl z-50 animate-in fade-in slide-in-from-top-2 duration-150" style={{ boxShadow: "0 8px 32px rgba(0,0,0,0.12), 0 2px 8px rgba(0,0,0,0.06), 0 0 0 1px rgba(0,0,0,0.04)" }}>
                 {/* Header */}
                 <div className="px-4 pt-3 pb-2 flex items-center justify-between border-b border-gray-100">
                   <p className="text-sm font-semibold text-gray-800">
@@ -575,7 +575,7 @@ export default function JobsFilterSidebar({
           </button>
 
           {openDropdown === "location" && (
-            <div className="jobs-filter-dropdown-end absolute top-full left-0 mt-2 w-72 bg-white border border-gray-100 rounded-2xl z-50 animate-in fade-in slide-in-from-top-2 duration-150" style={{ boxShadow: "0 8px 32px rgba(0,0,0,0.12), 0 2px 8px rgba(0,0,0,0.06), 0 0 0 1px rgba(0,0,0,0.04)" }}>
+            <div className="jobs-filter-dropdown jobs-filter-dropdown-end absolute top-full left-0 mt-2 w-72 bg-white border border-gray-100 rounded-2xl z-50 animate-in fade-in slide-in-from-top-2 duration-150" style={{ boxShadow: "0 8px 32px rgba(0,0,0,0.12), 0 2px 8px rgba(0,0,0,0.06), 0 0 0 1px rgba(0,0,0,0.04)" }}>
               {/* Header */}
               <div className="px-4 pt-3 pb-2 flex items-center justify-between border-b border-gray-100">
                 <p className="text-sm font-semibold text-gray-800">Location</p>
@@ -702,7 +702,7 @@ export default function JobsFilterSidebar({
           </button>
 
           {openDropdown === "datePosted" && (
-            <div className="jobs-filter-dropdown-end absolute top-full left-0 mt-2 w-52 bg-white border border-gray-100 rounded-2xl z-50 py-2 animate-in fade-in slide-in-from-top-2 duration-150" style={{ boxShadow: "0 8px 32px rgba(0,0,0,0.12), 0 2px 8px rgba(0,0,0,0.06), 0 0 0 1px rgba(0,0,0,0.04)" }}>
+            <div className="jobs-filter-dropdown jobs-filter-dropdown-end absolute top-full left-0 mt-2 w-52 bg-white border border-gray-100 rounded-2xl z-50 py-2 animate-in fade-in slide-in-from-top-2 duration-150" style={{ boxShadow: "0 8px 32px rgba(0,0,0,0.12), 0 2px 8px rgba(0,0,0,0.06), 0 0 0 1px rgba(0,0,0,0.04)" }}>
               <div className="px-4 py-2 flex items-center justify-between">
                 <p className="text-xs font-bold text-gray-800 uppercase tracking-wide">Date Posted</p>
                 {hasDateFilter && (

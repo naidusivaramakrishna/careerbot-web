@@ -26,6 +26,7 @@ import JobsTabs from '@/app/(jobs)/jobslogin/_components/JobsTabs';
 import TopPickCard from '@/app/(jobs)/jobslogin/_components/sidebar/TopPickCard';
 import TrendingSkillsCard from '@/app/(jobs)/jobslogin/_components/sidebar/TrendingSkillsCard';
 import NancyChat from '@/app/(jobs)/jobslogin/_components/chat/NancyChat';
+import * as filterConstants from '@/app/(jobs)/jobslogin/_components/filters/filterConstants';
 
 afterEach(() => {
   cleanup();
@@ -102,9 +103,11 @@ describe('jobs-premium.css — phone layout of the filter row', () => {
   // A media query adds no specificity, so the phone-only "wrap" rule only wins
   // when it comes after the general "nowrap" rule for the same selector.
   it('puts the 480px wrap rule after the general nowrap rule', () => {
-    const css = readFileSync(path.resolve(process.cwd(), 'src/app/(jobs)/jobslogin/jobs-premium.css'), 'utf8');
-    const nowrapAt = css.search(/\.jobs-premium-theme \.jobs-filter-row \{[^}]*flex-wrap:\s*nowrap/);
-    const wrapAt = css.search(/@media \(max-width: 480px\) \{\s*\.jobs-premium-theme \.jobs-filter-row \{ flex-wrap: wrap; \}/);
+    const css = readFileSync(path.resolve(process.cwd(), 'src/app/(jobs)/jobslogin/jobs-premium.css'), 'utf8')
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/\s+/g, ' ');
+    const nowrapAt = css.search(/\.jobs-premium-theme \.jobs-filter-row \{[^}]*flex-wrap: nowrap/);
+    const wrapAt = css.search(/@media \(max-width: 480px\) \{ \.jobs-premium-theme \.jobs-filter-row \{[^}]*flex-wrap: wrap;/);
     expect(nowrapAt).toBeGreaterThanOrEqual(0);
     expect(wrapAt).toBeGreaterThan(nowrapAt);
   });
@@ -124,6 +127,85 @@ describe('JobsFilterSidebar — dropdowns of the right-hand pills', () => {
 
     const css = readFileSync(path.resolve(process.cwd(), 'src/app/(jobs)/jobslogin/jobs-premium.css'), 'utf8');
     expect(css).toMatch(/@media \(min-width: 481px\) \{\s*\.jobs-premium-theme \.jobs-filter-row \.jobs-filter-dropdown-end \{ left: auto; right: 0; \}/);
+  });
+});
+
+// A narrow row (phones wrap it; the sidebar can narrow it) puts pills near the panel's right edge, so a
+// pill-anchored dropdown (up to 18rem wide) would overflow the panel. There every dropdown is anchored
+// to the row instead and takes the row's width. jsdom does no layout or cascade, so the rules are read
+// from the stylesheet (comments and whitespace normalised, declaration order free) and each dropdown is
+// checked for the class they target.
+describe('JobsFilterSidebar — dropdowns of a narrow row stay inside the panel', () => {
+  const css = () =>
+    readFileSync(path.resolve(process.cwd(), 'src/app/(jobs)/jobslogin/jobs-premium.css'), 'utf8')
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/\s+/g, ' ');
+  // Declarations of every rule for `selector` inside `scope` (the top level when scope is null).
+  const declarations = (source: string, scope: string | null, selector: string) => {
+    let text = source;
+    if (scope) {
+      const at = source.indexOf(`${scope} {`);
+      if (at < 0) return [];
+      let depth = 0;
+      let i = source.indexOf('{', at);
+      const from = i + 1;
+      for (; i < source.length; i += 1) {
+        if (source[i] === '{') depth += 1;
+        if (source[i] === '}' && --depth === 0) break;
+      }
+      text = source.slice(from, i);
+    } else {
+      text = source.replace(/@[^{]+\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, '');
+    }
+    const out: string[] = [];
+    for (const m of text.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      if (m[1].split(',').map((x) => x.trim()).includes(selector)) {
+        out.push(...m[2].split(';').map((d) => d.trim()).filter(Boolean));
+      }
+    }
+    return out;
+  };
+
+  it('anchors the dropdowns to the row and fits them to its width when the row is narrow', () => {
+    const source = css();
+    expect(declarations(source, null, '.jobs-premium-theme .jobs-filter-row')).toContain('position: relative');
+    const narrow = '@container (max-width: 560px)';
+    expect(declarations(source, narrow, '.jobs-premium-theme .jobs-filter-row > *')).toContain('position: static');
+    expect(declarations(source, narrow, '.jobs-premium-theme .jobs-filter-row .jobs-filter-dropdown')).toEqual(
+      expect.arrayContaining(['left: 0', 'right: 0', 'width: auto', 'max-width: 100%']),
+    );
+    // Same specificity as the wide-screen right-edge rule, so it must come after it to win.
+    expect(source.indexOf(narrow)).toBeGreaterThan(source.indexOf('.jobs-filter-dropdown-end { left: auto; right: 0; }'));
+  });
+
+  it('gives every pill dropdown the class the phone rule targets', () => {
+    renderSidebar(0);
+    for (const name of [/Job Type/, /Experience/, /Salary/, /Location/, /Date Posted/]) {
+      fireEvent.click(screen.getByRole('button', { name }));
+      const open = document.querySelectorAll('.jobs-filter-row > * > .absolute.top-full');
+      expect(open.length).toBe(1);
+      expect(open[0]).toHaveClass('jobs-filter-dropdown');
+      fireEvent.click(screen.getByRole('button', { name }));
+    }
+  });
+});
+
+// Product note: the page no longer offers Work Model or Education filters (developer's design in #512).
+describe('Jobs page — Work Model and Education filters are gone', () => {
+  it('offers neither as a pill or a drawer section', () => {
+    const { rerender } = renderSidebar(0);
+    expect(screen.queryByRole('button', { name: /Work Model/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Education/ })).not.toBeInTheDocument();
+    rerender(
+      <JobsFilterSidebar selectedFilters={[]} onFilterToggle={vi.fn()} onFilterChange={vi.fn()} jobs={[]} openAllFiltersRequest={1} />,
+    );
+    expect(drawerIsOpen()).toBe(true);
+    expect(screen.queryByText('Work Model')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Education/ })).not.toBeInTheDocument();
+  });
+
+  it('leaves no orphaned Work Model option list behind', () => {
+    expect('WORK_MODELS' in filterConstants).toBe(false);
   });
 });
 
@@ -193,10 +275,18 @@ describe('TrendingSkillsCard — "View All Skills"', () => {
 });
 
 describe('NancyChat — opened without a job', () => {
+  const originalScrollIntoView = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollIntoView');
+
   beforeEach(() => {
     mockChatAboutJob.mockReset();
     mockChatAboutJob.mockResolvedValue({ response: 'You qualify.', session_id: 's1', intent_type: 'free' });
+    // jsdom has no scrollIntoView; stub it for these tests and put the original back afterwards.
     Element.prototype.scrollIntoView = vi.fn();
+  });
+
+  afterEach(() => {
+    if (originalScrollIntoView) Object.defineProperty(Element.prototype, 'scrollIntoView', originalScrollIntoView);
+    else delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
   });
 
   const send = async (text: string) => {
@@ -210,10 +300,34 @@ describe('NancyChat — opened without a job', () => {
     render(<NancyChat job={null} jobOptions={[]} onClose={vi.fn()} />);
     await send('Do I qualify?');
     expect(mockChatAboutJob).not.toHaveBeenCalled();
-    expect(screen.getByText(/I can help once I know which job you mean/)).toBeInTheDocument();
+    // Nothing to pick from: the greeting and the reply must not point at a list "below".
+    const reply = screen.getByText(/I can help once I know which job you mean/);
+    expect(reply).not.toHaveTextContent(/below/i);
+    // ...nor at job cards that may not exist (a search with no results): it says what to do once there are.
+    expect(reply).toHaveTextContent('When you find a job, tap "Ask Nancy" on its card and ask me again.');
+    expect(screen.getByText(/I answer questions about a specific job/)).toHaveTextContent(/when you find one, tap "Ask Nancy" on its card/);
+    expect(screen.getByText(/I answer questions about a specific job/)).not.toHaveTextContent(/below/i);
+    expect(screen.queryByText('Pick a job to chat about')).not.toBeInTheDocument();
     expect(screen.queryByText(/Sorry, I couldn't process that/)).not.toBeInTheDocument();
     // No job in context: the job-specific quick prompts stay hidden.
     expect(screen.queryByText('Ask Nancy — Free')).not.toBeInTheDocument();
+  });
+
+  it('points at the job list below when there is one', async () => {
+    render(<NancyChat job={null} jobOptions={[{ id: 'j1', title: 'Software Engineer' }]} onClose={vi.fn()} />);
+    expect(screen.getByText(/I answer questions about a specific job/)).toHaveTextContent(/pick one below/);
+    expect(screen.getByText('Pick a job to chat about')).toBeInTheDocument();
+    await send('Do I qualify?');
+    expect(mockChatAboutJob).not.toHaveBeenCalled();
+    expect(screen.getByText(/I can help once I know which job you mean/)).toHaveTextContent(/Pick one of the jobs below/);
+  });
+
+  it('updates the greeting when the job list arrives after opening', () => {
+    const { rerender } = render(<NancyChat job={null} jobOptions={[]} onClose={vi.fn()} />);
+    expect(screen.getByText(/I answer questions about a specific job/)).not.toHaveTextContent(/below/i);
+    rerender(<NancyChat job={null} jobOptions={[{ id: 'j1', title: 'Software Engineer' }]} onClose={vi.fn()} />);
+    expect(screen.getByText(/I answer questions about a specific job/)).toHaveTextContent(/pick one below/);
+    expect(screen.getByText('Pick a job to chat about')).toBeInTheDocument();
   });
 
   it('chats about the job the user picks', async () => {

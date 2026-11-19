@@ -51,6 +51,14 @@ const FREE_ACTIONS = [
 ];
 
 
+// Opened without a job: the greeting points at the job list (and the job cards) only when there are
+// jobs to pick from; with none (e.g. a search with no results) it says what to do once there are.
+function noJobGreeting(hasJobList: boolean): string {
+  return `Hi! I'm Nancy, your AI job assistant. I answer questions about a specific job — ${
+    hasJobList ? "pick one below, or tap \"Ask Nancy\" on any job card" : "when you find one, tap \"Ask Nancy\" on its card"
+  } — and I can check your qualification, skill gaps, requirements, and more.`;
+}
+
 export default function NancyChat({
   job,
   jobOptions = [],
@@ -66,12 +74,14 @@ export default function NancyChat({
   // panel there is none yet, so the user picks one of the listed jobs instead of hitting an error.
   const [pickedJob, setPickedJob] = useState<JobType | null>(null);
   const currentJob = job?.id ? job : pickedJob;
+  // The job list below is shown only when there are jobs to offer; the wording follows it.
+  const hasJobList = jobOptions.length > 0;
   const [messages, setMessages] = useState<Message[]>([
     {
       type: "bot",
       text: job?.id
         ? `Hi! I'm Nancy, your AI job assistant. Ask me anything about the ${job?.title || "this"} role — I can check your qualification, skill gaps, requirements, and more.`
-        : "Hi! I'm Nancy, your AI job assistant. I answer questions about a specific job — pick one below, or tap \"Ask Nancy\" on any job card — and I can check your qualification, skill gaps, requirements, and more.",
+        : noJobGreeting(hasJobList),
       timestamp: Date.now(),
     },
   ]);
@@ -114,7 +124,11 @@ export default function NancyChat({
         ...prev,
         {
           type: "bot",
-          text: "I can help once I know which job you mean. Pick one of the jobs below, or tap \"Ask Nancy\" on any job card, and then ask me again.",
+          text: `I can help once I know which job you mean. ${
+            hasJobList
+              ? "Pick one of the jobs below, or tap \"Ask Nancy\" on any job card, and then ask me again."
+              : "When you find a job, tap \"Ask Nancy\" on its card and ask me again."
+          }`,
           timestamp: Date.now(),
         },
       ]);
@@ -247,7 +261,8 @@ export default function NancyChat({
                       : "rounded-bl-sm border border-white bg-white text-gray-800 shadow-[0_10px_24px_rgba(15,23,42,0.07)]"
                   }`}
                 >
-                  {msg.text}
+                  {/* The no-job greeting follows the job list, which can arrive or change after opening. */}
+                  {idx === 0 && msg.type === "bot" && !job?.id ? noJobGreeting(hasJobList) : msg.text}
                 </div>
               </div>
 
@@ -311,7 +326,7 @@ export default function NancyChat({
           )}
 
           {/* Quick actions — show remaining unused suggestions after every bot reply */}
-          {!isTyping && !currentJob?.id && jobOptions.length > 0 && (
+          {!isTyping && !currentJob?.id && hasJobList && (
             <div className="mt-1">
               <p className="mb-2 px-1 text-[10px] font-bold uppercase tracking-widest text-gray-400">
                 Pick a job to chat about
