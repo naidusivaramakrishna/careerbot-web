@@ -47,7 +47,7 @@ vi.mock('@/api/chatbotApi', () => ({
 import ChatApp from '@/app/(ai)/chatbot/_components/ChatApp';
 
 const CHAT_APP_CSS = readFileSync(
-  path.resolve(__dirname, '../../../../app/(ai)/chatbot/_components/ChatApp.css'),
+  path.resolve(__dirname, '../../../../modules/b2c/support-chat/components/ChatApp.css'),
   'utf8',
 );
 
