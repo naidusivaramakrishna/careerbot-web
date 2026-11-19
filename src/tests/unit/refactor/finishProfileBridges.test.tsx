@@ -183,7 +183,12 @@ describe("candidate-features/profile finish-3 bridges (AB#3422)", () => {
 
   it("the profile front door does not publish any of the 22 moved files (its exact name set stays pinned in leafBatch12Bridges.test.ts)", () => {
     const door = read("modules/candidate-features/profile/index.ts");
-    for (const [p] of ITEMS) expect(door).not.toContain(`'./${p.replace(/\.tsx?$/, "")}'`);
+    for (const [p] of ITEMS) {
+      const rel = `./${p.replace(/\.tsx?$/, "")}`;
+      // any quote style, runtime or type-only re-export
+      expect(door).not.toContain(`'${rel}'`);
+      expect(door).not.toContain(`"${rel}"`);
+    }
     const doorValues = Object.values(profile as Mod);
     for (const [, oldMod, , expected] of ITEMS) for (const k of expected) expect(doorValues).not.toContain(oldMod[k]);
   });

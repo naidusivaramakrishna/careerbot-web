@@ -8,7 +8,8 @@
 // education-normalizer, resumeMapper, context/ProfileContext, _components/ConfirmDeleteModal, ProfilePreview, CollegeProfileSection and the
 // Card/List/Form leaves of the sections); they are reached by their leaf paths and are NOT published here (export list unchanged).
 // Still at their old paths: the *Section components, ProfileTabs, Main/Right/Resume/PersonalInfo sections, ExperienceForm, ProjectsForm,
-// EmploymentInfoForm, ClientLayout, onboarding, api/userApi, linkedinParsingApi and hooks/useResumeProfileFill.
+// EmploymentInfoForm, ClientLayout, onboarding, api/userApi, linkedinParsingApi and hooks/useResumeProfileFill; and (no product importer,
+// waiting for developer confirmation) _types/resume.ts, _utils/linkedinMapper.ts, LinkedinImportModal.tsx and employmentInfo/EmploymentInfoList.tsx.
 export * from './education-data';
 export * from './bulletPoints';
 export * from './educationPersistence';
