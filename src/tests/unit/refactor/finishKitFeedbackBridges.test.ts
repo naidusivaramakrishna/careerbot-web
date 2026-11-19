@@ -51,7 +51,9 @@ describe(`finish-1 kit bridge (${AB})`, () => {
   });
 
   it("the kit front door exposes exactly the names moved so far (batches 7, 8, 10 and finish-1)", () => {
-    expect(names(kit as Mod)).toEqual(
+    // coding (AB#3410) added GradingResult, ScoreBreakdown and CodingPerformanceSection; codingKitBridges pins the full kit name set
+    const codingNames = new Set(["GradingResult", "ScoreBreakdown", "CodingPerformanceSection"]);
+    expect(names(kit as Mod).filter((n) => !codingNames.has(n))).toEqual(
       [
         "CodingTransition",
         "FeedbackSection",
