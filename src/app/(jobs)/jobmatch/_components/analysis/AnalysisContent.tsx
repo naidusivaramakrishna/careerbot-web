@@ -9,18 +9,21 @@ import {
   Pencil, User, Briefcase, GraduationCap,
   Star, Award, ArrowLeft, ChevronRight, BookOpen, Trophy,
   Heart, Building2, Plus, Globe, AlignLeft, Users, X,
-  Copy, Info, Download, Loader2, CheckCircle2, Sparkles, Minus, SquareSplitHorizontal,
+  Copy, Info, Download, Loader2, CheckCircle2, Sparkles, Minus, SquareSplitHorizontal, TrendingUp,
+  BarChart3, Search, Settings,
 } from "lucide-react";
 import DownloadMenu from "./DownloadMenu";
 import CustomizePanel from "./CustomizePanel";
 import { applyResumeLayout } from "./applyResumeLayout";
 import {
-  DEFAULT_CUSTOMIZATION, applyCustomizationToTemplate, fontStackFor, isDefaultCustomization, type ResumeCustomization,
+  DEFAULT_CUSTOMIZATION, accentColorFromParam, applyCustomizationToTemplate, applyCatalogueToTemplate, fontStackFor, isDefaultCustomization, restoreCustomization, type ResumeCustomization,
 } from "./customization";
-import { getDefaultTemplate, getTemplateById } from "@/api/resumeApi";
+import { getDefaultTemplate, getTemplateById, type TemplateResponse } from "@/api/resumeApi";
+import { getJobMatchTemplate, DEFAULT_TEMPLATE_KEY, JOBMATCH_TEMPLATES } from "../resume/jobMatchTemplates";
 import JobMatchSectionEditor from "../resume/JobMatchSectionEditor";
 import JDHighlighter from "../highlighter/JDHighlighter";
-import { matcherEnhanceApply, matcherEnhanceRemove, matcherUpdateSections, downloadResumePdf } from "@/api/parserApi";
+import { matcherEnhanceApply, matcherEnhanceRemove, matcherUpdateSections, matcherDeleteSection, downloadResumePdf } from "@/api/parserApi";
+import { normalizeForEditor, toSectionItems } from "./sectionItems";
 import { toast } from "sonner";
 import ScoreBreakdown from "./ScoreBreakdown";
 import KeywordAnalysis from "./KeywordAnalysis";
@@ -82,6 +85,16 @@ interface AnalysisDraft {
   // own child id 404s. Without persisting this, a restored draft made every
   // child look individually applied and re-enabled an Undo that always failed.
   bulkAppliedSuggestionIds: string[];
+  /** Which live-preview/download template is picked — see jobMatchTemplates.ts. */
+  selectedTemplateId?: string;
+  /** A structural template id applied from the gallery's Industries section
+   * (see the appliedTemplate URL-signal effect below). Overrides the resume's
+   * own selected_template_id for downloads, and switches the live preview to
+   * the Builder's layout for it, still styled by selectedTemplateId. */
+  appliedStructuralTemplateId?: string | null;
+  /** Section checks from the last apply/remove response; see sectionChecksFrom. */
+  sectionChecks?: Record<string, unknown> | null;
+  customization?: ResumeCustomization; // Style & Layout, kept across the "Browse More Templates" round trip
 }
 
 /**
@@ -120,6 +133,17 @@ function patchAnalysisDraftApplied(
     }
     draft.appliedSuggestionIds = Array.from(ids);
     draft.bulkAppliedSuggestionIds = Array.from(bulk);
+    sessionStorage.setItem(ANALYSIS_DRAFT_KEY, JSON.stringify(draft));
+    notifyAnalysisDraftPatched(source);
+  } catch {}
+}
+
+// Same reason as patchAnalysisDraftApplied: section checks of a fix that settles after unmount.
+function patchAnalysisDraftSectionChecks(matchId: string | undefined, checks: Record<string, unknown>, source?: string): void {
+  try {
+    const draft = readAnalysisDraft(matchId);
+    if (!draft) return;
+    draft.sectionChecks = { ...(draft.sectionChecks ?? {}), ...checks };
     sessionStorage.setItem(ANALYSIS_DRAFT_KEY, JSON.stringify(draft));
     notifyAnalysisDraftPatched(source);
   } catch {}
@@ -343,6 +367,19 @@ function normalizeBlankText(rawBlank: unknown): string | undefined {
 // score-diff parsing: the backend reports the post-fix ATS score under one of
 // a couple of shapes depending on the endpoint, as a number or (occasionally)
 // a numeric string. Clamped the same way every call site already clamped it.
+// The per-section results (Technical_Skills_Check, Soft_Skills_Check, ...) of a re-scored match in an
+// apply/remove response. Match_Penalties is left out on purpose: the backend drops applied fixes from
+// it, and the recommendations list needs them to keep showing "Added" and Undo.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function sectionChecksFrom(res: any): Record<string, unknown> | null {
+  const matchResult = res?.data?.match_result ?? res?.match_result;
+  if (!matchResult || typeof matchResult !== "object") return null;
+  const checks = Object.fromEntries(Object.entries(matchResult as Record<string, unknown>).filter(
+    ([key, value]) => (key.endsWith("_Check") || key === "Technical_Skills" || key === "Soft_Skills") && value && typeof value === "object"
+  ));
+  return Object.keys(checks).length ? checks : null;
+}
+
 function applyClampedScore(newScore: unknown, setLiveScore: (score: number) => void): void {
   if (typeof newScore === "number") {
     setLiveScore(Math.min(100, Math.max(0, newScore)));
@@ -458,6 +495,8 @@ export default function AnalysisContent({
 
   const [isEditMode, setIsEditMode] = React.useState(false);
   const [openSection, setOpenSection] = React.useState<string | null>(null);
+  // Set while the editor is showing a deleted section's old text for re-adding.
+  const [restoringSectionId, setRestoringSectionId] = React.useState<string | null>(null);
   // Value itself isn't read anywhere now (it used to gate the removed
   // download button's disabled/label state) — only the setter is still
   // needed, to serialize concurrent section-save requests below.
@@ -486,8 +525,76 @@ export default function AnalysisContent({
   // which never had real content behind them.
   const [rightTab, setRightTab] = React.useState<"sections" | "keywords" | "customize" | "all" | "high" | "medium" | "low">("sections");
   // Style & Layout for the resume: applied to the preview as it changes and sent with the download. Kept for
-  // this visit to the page only.
-  const [customization, setCustomization] = React.useState<ResumeCustomization>(DEFAULT_CUSTOMIZATION);
+  // this match in this tab's session (in the draft, so the "Browse More Templates" round trip keeps it).
+  const [customization, setCustomization] = React.useState<ResumeCustomization>(() => restoreCustomization(restoredDraft?.customization));
+  // Which visual template (one of the 10 Resume Builder style catalogues —
+  // see jobMatchTemplates.ts) the live preview and the download both render.
+  // Defaults to DEFAULT_TEMPLATE_KEY ("amber"), the closest continuity with
+  // this feature's original bespoke look.
+  const [selectedTemplateId, setSelectedTemplateId] = React.useState<string>(
+    () => restoredDraft?.selectedTemplateId ?? DEFAULT_TEMPLATE_KEY
+  );
+  // A structural/industry template (one of the ~109 in the gallery's
+  // Industries section) applied from "Browse More Templates". Separate from
+  // selectedTemplateId: the catalogue still styles it, as in the Builder.
+  const [appliedStructuralTemplateId, setAppliedStructuralTemplateId] = React.useState<string | null>(
+    () => restoredDraft?.appliedStructuralTemplateId ?? null
+  );
+  // The applied industry template itself — the live preview needs its
+  // domain_family, level and section order to render it.
+  const [structuralTemplate, setStructuralTemplate] = React.useState<TemplateResponse | null>(null);
+  const announceAppliedTemplate = React.useRef<string | null>(null); // the gallery's "applied" toast waits for the load
+  React.useEffect(() => {
+    if (!appliedStructuralTemplateId) {
+      setStructuralTemplate(null);
+      return;
+    }
+    let cancelled = false;
+    getTemplateById(appliedStructuralTemplateId)
+      .then((template) => {
+        if (cancelled) return;
+        setStructuralTemplate(template);
+        if (announceAppliedTemplate.current === appliedStructuralTemplateId) toast.success("Template applied to your resume");
+        announceAppliedTemplate.current = null;
+      })
+      .catch(() => {
+        if (cancelled) return;
+        // Drop the id too: kept, it had no Remove banner and every download retried it.
+        announceAppliedTemplate.current = null;
+        setStructuralTemplate(null);
+        setAppliedStructuralTemplateId(null);
+        toast.error("Couldn't load the selected template, so it was not applied. Please pick it again.");
+      });
+    return () => { cancelled = true; };
+  }, [appliedStructuralTemplateId]);
+  // Picking up a catalogue or structural template applied from the shared
+  // "Browse More Templates" gallery (/templates?...&source=jobmatch) on
+  // return — a one-shot URL signal, consumed once and stripped so a later
+  // refresh doesn't re-apply it.
+  React.useEffect(() => {
+    try {
+      const url = new URL(window.location.href);
+      let changed = false;
+      const appliedCatalogue = url.searchParams.get("appliedCatalogue");
+      if (appliedCatalogue && appliedCatalogue in JOBMATCH_TEMPLATES) {
+        setSelectedTemplateId(appliedCatalogue);
+        url.searchParams.delete("appliedCatalogue");
+        changed = true;
+      }
+      const appliedColor = accentColorFromParam(url.searchParams.get("appliedColor")); // the gallery's custom colour
+      if (appliedColor && appliedCatalogue && appliedCatalogue in JOBMATCH_TEMPLATES) setCustomization((prev) => ({ ...prev, accentColor: appliedColor }));
+      if (url.searchParams.has("appliedColor")) { url.searchParams.delete("appliedColor"); changed = true; }
+      const appliedTemplate = url.searchParams.get("appliedTemplate");
+      if (appliedTemplate) {
+        announceAppliedTemplate.current = appliedTemplate;
+        setAppliedStructuralTemplateId(appliedTemplate);
+        url.searchParams.delete("appliedTemplate");
+        changed = true;
+      }
+      if (changed) window.history.replaceState({}, "", url.toString());
+    } catch {}
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const resumeLayoutRef = React.useRef<HTMLDivElement>(null);
   const layoutWasApplied = React.useRef(false);
   // The preview is re-rendered by React as fixes are applied; re-apply the size / spacing / alignment each time,
@@ -513,12 +620,20 @@ export default function AnalysisContent({
   // the burst is large enough, trips the AI rate limit and shows as "Couldn't
   // apply this fix"). Routing every call through this queue forces them to
   // run one at a time regardless of how fast the user clicks.
+  // Every apply/remove response carries the match re-scored after that change. Its section checks
+  // replace the analyzed ones so the section scores and keyword lists follow the overall score.
+  const [sectionChecks, setSectionChecks] = React.useState<Record<string, unknown> | null>(() => restoredDraft?.sectionChecks ?? null);
   const applyQueueRef = React.useRef<Promise<unknown>>(Promise.resolve());
   const runSerially = React.useCallback(<T,>(fn: () => Promise<T>): Promise<T> => {
-    const run = applyQueueRef.current.then(fn, fn);
+    const run = applyQueueRef.current.then(fn, fn).then((res) => {
+      const checks = sectionChecksFrom(res);
+      if (checks) patchAnalysisDraftSectionChecks(matchId, checks, instanceId); // also after an unmount
+      if (checks) setSectionChecks((prev) => ({ ...prev, ...checks }));
+      return res;
+    });
     applyQueueRef.current = run.then(() => undefined, () => undefined);
     return run;
-  }, []);
+  }, [matchId, instanceId]);
 
   // Fill-in-the-blank prompt for a fix whose suggested text still has an
   // unfilled metric ("...by n%"). Deliberately NOT window.prompt() — native
@@ -673,7 +788,11 @@ export default function AnalysisContent({
     parsedResumeData?.parsed_data?.resume_id ??
     parsedResumeData?.data?.resume_id;
 
-  const matchResult = liveMatchResults?.data?.match_result ?? {};
+  const analyzedMatchResult = liveMatchResults?.data?.match_result;
+  const matchResult = React.useMemo(
+    () => (sectionChecks ? { ...(analyzedMatchResult ?? {}), ...sectionChecks } : analyzedMatchResult ?? {}),
+    [analyzedMatchResult, sectionChecks]
+  );
   // Same old/new key fallback as ScoreBreakdown.tsx — see the comment there
   // (careerbot-api app/shared/contracts/matcher_keys.py: these two blocks are
   // not mirrored across the rename the way the score is).
@@ -708,6 +827,7 @@ export default function AnalysisContent({
       if (Array.isArray(draft.addedSkillFields)) setAddedSkillFields(draft.addedSkillFields);
       if (Array.isArray(draft.appliedSuggestionIds)) setAppliedSuggestionIds(draft.appliedSuggestionIds);
       if (Array.isArray(draft.bulkAppliedSuggestionIds)) setBulkAppliedSuggestionIds(draft.bulkAppliedSuggestionIds);
+      if (draft.sectionChecks && typeof draft.sectionChecks === "object") setSectionChecks(draft.sectionChecks);
       const skills = (draft.resumeSections as Record<string, unknown> | undefined)?.skills;
       if (Array.isArray(skills)) setResumeSections((prev: Record<string, unknown>) => ({ ...prev, skills }));
     };
@@ -735,10 +855,14 @@ export default function AnalysisContent({
         liveScore,
         appliedSuggestionIds,
         bulkAppliedSuggestionIds,
+        selectedTemplateId,
+        appliedStructuralTemplateId,
+        sectionChecks,
+        customization,
       };
       sessionStorage.setItem(ANALYSIS_DRAFT_KEY, JSON.stringify(draft));
     } catch {}
-  }, [matchId, resumeSections, activeSectionIds, deletedSectionIds, customSections, addedSkillFields, highlightFields, liveScore, appliedSuggestionIds, bulkAppliedSuggestionIds]);
+  }, [matchId, resumeSections, activeSectionIds, deletedSectionIds, customSections, addedSkillFields, highlightFields, liveScore, appliedSuggestionIds, bulkAppliedSuggestionIds, selectedTemplateId, appliedStructuralTemplateId, sectionChecks, customization]);
 
   // Resolve a suggestion_id for a skill name from Match_Penalties — needed
   // when a skill is added/removed from a source that doesn't already carry
@@ -1140,35 +1264,36 @@ export default function AnalysisContent({
     if (downloadDisabled) return;
     setIsDownloading(true);
     try {
-      if (isDefaultCustomization(customization)) {
-        await runSerially(() => downloadResumePdf(resumeId, undefined, matchId, { format }));
+      // Every download — including the default style — applies the selected catalogue's look, so the live
+      // preview and the download agree. The base is always a real structural template (the applied industry
+      // template, the resume's own, or the backend default): catalogue ids like "compact_professional" only exist
+      // in the backend's catalogues.json, so they are never looked up as templates. (The Resume Builder's download
+      // route only finds builder resumes; the ones that reach Job Match are parser resumes, so this route is
+      // used.) If the styled template cannot be built, the user still gets the default-style file and is told why
+      // it is not styled. Only the template build is caught here: a failure of the download itself (resume not
+      // found, network, server) is not a style problem, so it goes to the outer catch as a download error, with
+      // no plain retry.
+      let templateObject: Record<string, unknown> | null = null;
+      let styleErr: unknown = null;
+      try {
+        const savedTemplateId = appliedStructuralTemplateId ?? parsedResumeData?.selected_template_id;
+        const baseTemplate = savedTemplateId ? await getTemplateById(String(savedTemplateId)) : await getDefaultTemplate();
+        const catalogue = getJobMatchTemplate(selectedTemplateId).catalogue;
+        const withCatalogue = applyCatalogueToTemplate(baseTemplate as unknown as Record<string, unknown>, catalogue as unknown as { typography: Record<string, unknown>; colors: Record<string, unknown>; styling: Record<string, unknown> });
+        templateObject = applyCustomizationToTemplate(withCatalogue, customization);
+      } catch (err) {
+        styleErr = err;
+        console.error("[download] could not build the styled template:", err);
+      }
+      if (templateObject) {
+        const styled = templateObject;
+        await runSerially(() => downloadResumePdf(resumeId, undefined, matchId, { format, templateObject: styled }));
       } else {
-        // Customized: the resume's own template (the one the plain download uses) with the settings written into
-        // it, sent to the same download route. (The Resume Builder's download route only finds builder resumes;
-        // the ones that reach Job Match are parser resumes, so it answers "not found" for them.) If the styled
-        // template cannot be built, the user still gets the default-style file, and is told why it is not styled.
-        // Only the template build is caught here: a failure of the download itself (resume not found, network,
-        // server) is not a style problem, so it goes to the outer catch as a download error, with no plain retry.
-        let templateObject: Record<string, unknown> | null = null;
-        let styleErr: unknown = null;
-        try {
-          const savedTemplateId = parsedResumeData?.selected_template_id;
-          const baseTemplate = savedTemplateId ? await getTemplateById(String(savedTemplateId)) : await getDefaultTemplate();
-          templateObject = applyCustomizationToTemplate(baseTemplate as unknown as Record<string, unknown>, customization);
-        } catch (err) {
-          styleErr = err;
-          console.error("[download] could not build the styled template:", err);
-        }
-        if (templateObject) {
-          const styled = templateObject;
-          await runSerially(() => downloadResumePdf(resumeId, undefined, matchId, { format, templateObject: styled }));
-        } else {
-          // The style warning appears once the default-style file is saved; if that download fails too, only the
-          // outer download error is shown.
-          await runSerially(() => downloadResumePdf(resumeId, undefined, matchId, { format }));
-          const detail = styleErr instanceof Error && styleErr.message ? ` (${styleErr.message})` : "";
-          toast.warning(`Couldn't apply your style to the download${detail}, so it was downloaded with the default style.`);
-        }
+        // The style warning appears once the default-style file is saved; if that download fails too, only the
+        // outer download error is shown.
+        await runSerially(() => downloadResumePdf(resumeId, undefined, matchId, { format }));
+        const detail = styleErr instanceof Error && styleErr.message ? ` (${styleErr.message})` : "";
+        toast.warning(`Couldn't apply your style to the download${detail}, so it was downloaded with the default style.`);
       }
       toast.success(format === "docx" ? "Resume downloaded as DOCX" : "Resume downloaded");
     } catch (err) {
@@ -1273,8 +1398,28 @@ export default function AnalysisContent({
   // Sections available to add
   const additionalPredefined = ALL_SECTIONS.filter((s) => !activeSectionIds.includes(s.id));
 
+  // Adding a section opens its editor. Nothing reaches the stored resume until
+  // the user presses Save there, which sends PUT /matcher/{id}/sections.
+  // A section deleted earlier keeps its text in resumeSections: the editor
+  // opens with that text and Save works at once, so the user can put it back
+  // as it was, or clear it and type something else first.
   const addSection = (id: string) => {
-    setActiveSectionIds((prev) => [...prev, id]);
+    const hasDeletedText =
+      deletedSectionIds.includes(id) && toSectionItems(id, resumeSections[id]).length > 0;
+    setActiveSectionIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
+    // The preview hides every id in deletedSectionIds, so drop it here or the
+    // re-added section would never show.
+    setDeletedSectionIds((prev) => prev.filter((d) => d !== id));
+    setRestoringSectionId(hasDeletedText ? id : null);
+    setOpenSection(id);
+  };
+
+  // Closing a restore without saving puts the section back to deleted, so the
+  // preview never shows a section the download doesn't have.
+  const cancelRestore = (id: string) => {
+    setDeletedSectionIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
+    setActiveSectionIds((prev) => prev.filter((x) => x !== id));
+    setRestoringSectionId(null);
   };
 
   const addCustomSection = () => {
@@ -1288,9 +1433,44 @@ export default function AnalysisContent({
     setShowCustomInput(false);
   };
 
+  // Delete a section from the preview AND from the stored resume. It used to be
+  // browser-only, so the download still contained the section the candidate had
+  // removed. The screen updates immediately; if the server refuses for a real
+  // reason (network, 5xx) the section is put back so screen and file agree.
+  const deleteSection = (key: string) => {
+    if (key === "contact") {
+      toast.error("Personal Info can't be removed — it's the header of your resume.");
+      return;
+    }
+    const label =
+      customSections.find((c) => c.id === key)?.label ??
+      ALL_SECTIONS.find((s) => s.id === key)?.label ??
+      key;
+    setDeletedSectionIds((prev) => [...prev, key]);
+    setActiveSectionIds((prev) => prev.filter((id) => id !== key));
+    if (!matchId) return;
+    runSerially(() => matcherDeleteSection(matchId, label)).catch((err: any) => { // eslint-disable-line @typescript-eslint/no-explicit-any
+      // 400 = the name matches nothing on the stored resume (e.g. a custom
+      // section that was never saved) — nothing to remove server-side.
+      if (err?.status === 400) return;
+      console.error("[JobMatch] section delete failed", err);
+      setDeletedSectionIds((prev) => prev.filter((id) => id !== key));
+      setActiveSectionIds((prev) => (prev.includes(key) ? prev : [...prev, key]));
+      toast.error(`Failed to delete ${label}: ${err?.message || err}`);
+    });
+  };
+
   const openSectionLabel =
     ALL_SECTIONS.find((s) => s.id === openSection)?.label ??
     customSections.find((s) => s.id === openSection)?.label ?? "";
+
+  // The parser stores text under keys the editor's fields don't read (e.g. a
+  // certification's `full_name`), so the editor opened with empty boxes.
+  // Memoized because the editor resets its form whenever this reference changes.
+  const editorInitialData = React.useMemo(
+    () => (openSection ? normalizeForEditor(openSection, resumeSections[openSection] ?? []) : []),
+    [openSection, resumeSections],
+  );
 
   // All sections in the active list (predefined + custom)
   const allActiveSections = [
@@ -1301,7 +1481,7 @@ export default function AnalysisContent({
   ];
 
   return (
-    <div ref={guidanceScopeRef} className={`${styles.analysis} relative flex min-h-[calc(100vh-3.5rem)] w-full flex-col bg-[#f1f6fc]`}>
+    <div ref={guidanceScopeRef} className={`${styles.analysis} relative flex min-h-[calc(100vh-3.5rem)] w-full flex-col bg-[#EEF4FC]`}>
 
 
       {guideOpen && <AnalysisTour scopeRef={guidanceScopeRef} onClose={() => {
@@ -1331,34 +1511,31 @@ export default function AnalysisContent({
             stacking into a much wider gutter in the middle of the page than
             on the outer left/right edges. */}
         <div className={styles.pageHeading}>
-          <button type="button" className={styles.guideButton} aria-haspopup="dialog" onClick={() => {
-            previousGuideView.current = { compare: compareDocuments, edit: isEditMode };
-            setCompareDocuments(false);
-            setIsEditMode(false);
-            setGuideOpen(true);
-          }}><BookOpen size={14} aria-hidden="true" /> Guide me</button>
-          <div className="flex items-start gap-3">
-          {onBackToUpload && (
-            <button
-              type="button"
-              onClick={onBackToUpload}
-              aria-label="Back to Results"
-              title="Back to Results"
-              className="!mb-0 mt-0.5 flex !h-9 !w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-[#d5deec] bg-white !p-0 !text-[#1d4fa8] transition hover:bg-[#f4f7fc]"
-            >
-              <ArrowLeft size={18} strokeWidth={2} />
-            </button>
-          )}
-          <div>
-          <h1 className="!text-[24px] !font-bold !leading-tight text-gray-900">
-            Detailed Analysis
-          </h1>
-          <p className="mt-1 text-sm text-gray-600">
-            In-depth insights on how your resume matches with the job description.
-          </p>
+          <div className={styles.headingRow}>
+            {onBackToUpload && (
+              <button
+                type="button"
+                onClick={onBackToUpload}
+                aria-label="Back to Results"
+                title="Back to Results"
+                className={styles.backButton}
+              >
+                <ArrowLeft size={20} strokeWidth={2.25} />
+              </button>
+            )}
+            <div className="min-w-0">
+              <div className={styles.titleLine}>
+                <h1>Detailed Analysis</h1>
+                <button type="button" className={styles.guideButton} aria-haspopup="dialog" onClick={() => {
+                  previousGuideView.current = { compare: compareDocuments, edit: isEditMode };
+                  setCompareDocuments(false);
+                  setIsEditMode(false);
+                  setGuideOpen(true);
+                }}><BookOpen size={18} aria-hidden="true" /> Guide me</button>
+              </div>
+              <p>In-depth insights on how your resume matches with the job description.</p>
+            </div>
           </div>
-          </div>
-
         </div>
 
         {/* LEFT — Section list sidebar (edit mode only) — fixed overlay, does
@@ -1624,8 +1801,15 @@ export default function AnalysisContent({
                     pendingFields={pendingFields}
                     editOverrides={resumeSections}
                     onEditSection={(key) => { setIsEditMode(true); setOpenSection(key); }}
-                    onDeleteSection={(key) => { setDeletedSectionIds((prev) => [...prev, key]); setActiveSectionIds((prev) => prev.filter((id) => id !== key)); }}
+                    onDeleteSection={deleteSection}
                     deletedSections={deletedSectionIds}
+                    templateKey={selectedTemplateId}
+                    structuralTemplate={structuralTemplate}
+                    structuralStyle={{
+                      accentColor: customization.accentColor || undefined,
+                      lineSpacing: customization.lineSpacing || undefined,
+                      fontFamily: fontStackFor(customization.fontFamily),
+                    }}
                   />
                 </div>
                 <div className={styles.matchLegend} aria-label="Resume keyword highlights"><span><i data-status="matched"/>Present in both (Resume &amp; JD)</span><span><i data-status="missing"/>In JD, missing from Resume</span></div>
@@ -1686,10 +1870,10 @@ export default function AnalysisContent({
                 <svg viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r={scoreRingRadius} fill="none" stroke="#EAECF0" strokeWidth="7"/><circle cx="36" cy="36" r={scoreRingRadius} fill="none" stroke={scoreBand.color} strokeWidth="7" strokeLinecap="round" strokeDasharray={scoreRingCirc} strokeDashoffset={scoreRingDash}/></svg>
                 <strong>{score}%</strong>
               </div>
-              <div><h2><AnalysisHelp trigger="Current Match Score" label="About the current match score">Your latest reported overall score. Accepted changes may update this number, while section scores still reflect the last full analysis. Analyze again to refresh the complete report.</AnalysisHelp></h2><span className={styles.scoreBadge} style={{color: scoreBand.color, background: scoreBand.background}}>{scoreBand.label}</span><p>Based on your current resume</p></div>
+              <div><h2><AnalysisHelp trigger="Current Match Score" label="About the current match score">Your latest overall score. It and the section scores update as you apply or undo changes. Analyze your updated resume again for a complete new report.</AnalysisHelp></h2><span className={styles.scoreBadge} style={{color: scoreBand.color, background: scoreBand.background}}>{scoreBand.label}</span><p>Based on your current resume</p></div>
             </section>
-            <section className={styles.potentialScore}><h2><AnalysisHelp trigger="Potential Match Score" label="About the potential match score">An estimate based on the suggested improvements. It is not a guaranteed score or hiring outcome. Apply only accurate changes and analyze the updated resume to measure the result.</AnalysisHelp></h2><strong>{Math.round(potentialScore)}%</strong><p>Estimated, not guaranteed (+{potentialGain} pts)</p></section>
-            <section className={styles.downloadCard} data-jobmatch-tour="download"><h2>{appliedSuggestionIds.length} of {Math.max(fixCounts.all, appliedSuggestionIds.length)} applied</h2><progress aria-label="Applied fixes" value={appliedSuggestionIds.length} max={Math.max(1, fixCounts.all, appliedSuggestionIds.length)}/><DownloadMenu label="Download updated resume" onDownload={handleDownload} disabled={downloadDisabled} className={appliedSuggestionIds.length > 0 ? styles.hasFixes : undefined} menuClassName="left-0 w-full">{isDownloading ? <Loader2 className="animate-spin"/> : <Download/>}{isDownloading ? "Downloading..." : "Download Updated Resume"} <span>({appliedSuggestionIds.length} fixes)</span></DownloadMenu><p>{isSavingSection ? "Saving changes..." : "Review changes; re-analyze for full results."}</p></section>
+            <section className={styles.potentialScore}><h2><AnalysisHelp trigger="Potential Match Score" label="About the potential match score">An estimate based on the suggested improvements. It is not a guaranteed score or hiring outcome. Apply only accurate changes and analyze the updated resume to measure the result.</AnalysisHelp></h2><div className={styles.potentialValue}><strong>{Math.round(potentialScore)}%</strong><span className={styles.trendIcon} aria-hidden="true"><TrendingUp/></span></div><p>Estimated, not guaranteed (+{potentialGain} pts)</p></section>
+            <section className={styles.downloadCard} data-jobmatch-tour="download"><h2>{appliedSuggestionIds.length} of {Math.max(fixCounts.all, appliedSuggestionIds.length)} applied</h2><progress aria-label="Applied fixes" value={appliedSuggestionIds.length} max={Math.max(1, fixCounts.all, appliedSuggestionIds.length)}/><DownloadMenu label="Download updated resume" onDownload={handleDownload} disabled={downloadDisabled} className={styles.hasFixes} menuClassName="left-0 w-full">{isDownloading ? <Loader2 className="animate-spin"/> : <Download/>}{isDownloading ? "Downloading..." : "Download Updated Resume"} <span>({appliedSuggestionIds.length} fixes)</span></DownloadMenu><p>{isSavingSection ? "Saving changes..." : "Review changes; re-analyze for full results."}</p></section>
           </div>
         {compareDocuments ? (
           <section className={`${styles.documentColumn} ${styles.comparisonJd}`} aria-label="Job description comparison">
@@ -1728,10 +1912,10 @@ export default function AnalysisContent({
             <div className={styles.analysisTabs}>
               <div className="flex" role="group" aria-label="Analysis view">
               {([
-                { id: "sections", label: "Breakdown" },
-                { id: "keywords", label: "Keywords" },
-                { id: "all", label: "Recommendations" },
-                { id: "customize", label: "Customize" },
+                { id: "sections", label: "Breakdown", Icon: BarChart3 },
+                { id: "keywords", label: "Keywords", Icon: Search },
+                { id: "all", label: "Recommendations", Icon: Star },
+                { id: "customize", label: "Customize", Icon: Settings },
               ] as const).map((tab) => (
                 <button
                   key={tab.id}
@@ -1745,6 +1929,7 @@ export default function AnalysisContent({
                       : "border-transparent text-[#475467] hover:text-slate-800 text-label"
                   }`}
                 >
+                  <tab.Icon aria-hidden="true" />
                   {tab.label}
                 </button>
               ))}
@@ -1755,7 +1940,7 @@ export default function AnalysisContent({
               {rightTab === "sections" && (
                 <section className={styles.breakdownView}>
                 <div className={styles.detailHeading}><h2>Detailed Analysis</h2><button type="button" aria-expanded={expandAllBreakdown === true} onClick={() => setExpandAllBreakdown(value => value !== true)}>{expandAllBreakdown === true ? "Collapse All" : "Expand All"} <ChevronRight aria-hidden="true" /></button></div>
-                <p className={styles.breakdownDescription}><Info className="mt-0.5 h-4 w-4 shrink-0" /><span>Section scores reflect the last full analysis.{appliedSuggestionIds.length > 0 && " Analyze your updated resume again to refresh these scores."}</span></p>
+                <p className={styles.breakdownDescription}><Info className="mt-0.5 h-4 w-4 shrink-0" /><span>Section scores update as you apply or undo fixes. Analyze your updated resume again for a complete new report.</span></p>
                 <ScoreBreakdown
                   matchResult={matchResult}
                   currentSummary={
@@ -1770,7 +1955,17 @@ export default function AnalysisContent({
                 </section>
               )}
               {rightTab === "keywords" && <KeywordAnalysis matchResult={matchResult}/>}
-              {rightTab === "customize" && <CustomizePanel value={customization} onChange={setCustomization}/>}
+              {rightTab === "customize" && (
+                <CustomizePanel
+                  value={customization}
+                  onChange={setCustomization}
+                  selectedTemplateId={selectedTemplateId}
+                  onTemplateChange={setSelectedTemplateId}
+                  resumeId={resumeId}
+                  industryTemplateName={structuralTemplate?.name}
+                  onRemoveIndustryTemplate={() => setAppliedStructuralTemplateId(null)}
+                />
+              )}
               {rightTab !== "sections" && rightTab !== "keywords" && rightTab !== "customize" && (
                 <MatchPenalties
                   matchResult={matchResult}
@@ -1801,8 +1996,10 @@ export default function AnalysisContent({
         <JobMatchSectionEditor
           sectionKey={openSection}
           sectionLabel={openSectionLabel}
-          initialData={resumeSections[openSection] ?? []}
+          initialData={editorInitialData}
+          restoring={restoringSectionId === openSection}
           onSave={(key, data) => {
+            setRestoringSectionId(null);
             const previousValue = resumeSections[key];
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             setResumeSections((prev: Record<string, any>) => ({ ...prev, [key]: data }));
@@ -1870,15 +2067,26 @@ export default function AnalysisContent({
 
             if (matchId) {
               const sectionLabel = openSectionLabel || key;
-              // eslint-disable-next-line @typescript-eslint/no-explicit-any
-              const items = Array.isArray(data) ? data.map((item: any) => {
-                if (typeof item === "string") return item;
-                if (item && typeof item === "object") {
-                  return { title: item.title || item.name || "", description: item.description || item.text || "" };
-                }
-                return String(item);
-              }) : [];
+              // Structured sections (education, experience, ...) are folded
+              // into readable title/description text — see sectionItems.ts.
+              const items = toSectionItems(key, data);
               setIsSavingSection(true);
+              // Every entry removed in the editor = the user emptied the section.
+              // Storing an empty custom section would print a bare heading in the
+              // download, so remove the section from the resume instead.
+              if (items.length === 0) {
+                runSerially(() => matcherDeleteSection(matchId, sectionLabel))
+                  .then(() => toast.success(`${sectionLabel} cleared`))
+                  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                  .catch((err: any) => {
+                    if (err?.status === 400) return; // was not on the stored resume
+                    console.error("[JobMatch] section clear failed", err);
+                    setResumeSections((prev) => (prev[key] === data ? { ...prev, [key]: previousValue } : prev)); // unless saved again since
+                    toast.error(`Failed to clear ${sectionLabel}: ${err?.message || err}`);
+                  })
+                  .finally(() => setIsSavingSection(false));
+                return;
+              }
               console.warn("[JobMatch] matcherUpdateSections →", { matchId, sectionLabel, items });
               // Same read-modify-write invariant as the enhance calls above:
               // update_resume_custom_sections reads the whole parsed_data,
@@ -1891,7 +2099,10 @@ export default function AnalysisContent({
                 .finally(() => setIsSavingSection(false));
             }
           }}
-          onClose={() => setOpenSection(null)}
+          onClose={() => {
+            if (restoringSectionId && restoringSectionId === openSection) cancelRestore(restoringSectionId);
+            setOpenSection(null);
+          }}
         />
       )}
 

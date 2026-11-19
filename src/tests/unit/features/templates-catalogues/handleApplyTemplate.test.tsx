@@ -238,4 +238,28 @@ describe('DomainTemplatesModal — Apply This Template button', () => {
     await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/builder/creation/resume-abc'));
     expect(mockApplyTemplateToResume).toHaveBeenCalledWith('resume-abc', 'tmpl-1');
   });
+
+  // PR #518: from JobMatch only the template id goes back, in the URL. ai-review (d3285b48) P2: nothing checked
+  // that the Builder's localStorage and the resume are left untouched; P3 :71: the profile lookup still wrote
+  // userEmail, and a missing resumeId could create a Builder resume.
+  it('from JobMatch: returns the template id and touches no localStorage, profile or resume', async () => {
+    const realLocation = window.location;
+    const fakeLocation = { href: 'http://localhost/templates' };
+    Object.defineProperty(window, 'location', { configurable: true, value: fakeLocation });
+    try {
+      vi.mocked(window.localStorage.setItem).mockClear();
+      render(<DomainTemplatesModal {...defaultProps} source="jobmatch" />);
+      fireEvent.click(screen.getByText('Apply This Template'));
+
+      await waitFor(() => expect(fakeLocation.href).toBe('/jobmatch/app?view=details&appliedTemplate=tmpl-1'));
+      expect(window.localStorage.setItem).not.toHaveBeenCalled();
+      expect(mockGetProfile).not.toHaveBeenCalled();
+      expect(mockGetAllResumes).not.toHaveBeenCalled();
+      expect(mockCreateResumeWithAuth).not.toHaveBeenCalled();
+      expect(mockApplyTemplateToResume).not.toHaveBeenCalled();
+      expect(mockPush).not.toHaveBeenCalled();
+    } finally {
+      Object.defineProperty(window, 'location', { configurable: true, value: realLocation });
+    }
+  });
 });

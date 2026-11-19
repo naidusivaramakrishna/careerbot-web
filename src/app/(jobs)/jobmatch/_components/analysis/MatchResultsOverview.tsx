@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { ArrowLeft, ArrowRight, CheckCircle2, ChevronRight, File, FileText, Info, Lightbulb, XCircle } from "lucide-react";
+import { ArrowLeft, ArrowRight, BarChart3, CheckCircle2, ChevronRight, File, FileText, Info, Lightbulb, XCircle } from "lucide-react";
 import { getScoreBand, resultsSummary, resultColor, scoreBandTone } from "./resultsSummary";
 import type { AnalysisProgress } from "./analysisDraft";
 import styles from "./MatchResultsOverview.module.css";
@@ -87,9 +87,9 @@ export default function MatchResultsOverview({matchResults, progress, resumeName
       <div className={styles.grid}>
         <section className={styles.score} aria-label="Overall match result">
           <div className={styles.ring} style={{background: `conic-gradient(${color} ${(summary.score ?? 0) * 3.6}deg, #F2F4F7 0deg)`}}><div><strong><span className={styles.srOnly}>{summary.score == null ? "Score unavailable" : `${summary.score}%`}</span><span aria-hidden="true"><span>{wholeScore}</span>{fractionalScore && <span className={styles.scoreFraction}>.{fractionalScore}</span>}{summary.score != null && <span className={styles.percent}>%</span>}</span></strong><small>Match Score</small></div></div>
-          <div><h2 className={`${styles.band} ${band.classes.text} ${band.classes.bg}`} style={{color: band.text, background: band.bg}}>{summary.band}</h2><p>{getScoreBand(summary.score).description}</p></div>
+          <div><h2 className={`${styles.band} ${band.classes.text} ${band.classes.bg}`} style={{color: band.text, background: band.bg}}><Lightbulb aria-hidden="true"/>{summary.band}</h2><p>{getScoreBand(summary.score).description}</p></div>
         </section>
-        <section className={`${styles.panel} ${styles.summaryPanel}`}><div className={styles.panelHeading}><h2>Quick Summary <Info size={14}/></h2><small>Click on each card to view details</small></div><div className={styles.stats}>
+        <section className={`${styles.panel} ${styles.summaryPanel}`}><div className={styles.panelHeading}><h2><BarChart3 aria-hidden="true" className={styles.headingIcon}/>Quick Summary <Info size={14}/></h2><small>Click on each card to view details</small></div><div className={styles.stats}>
           {[{label: "Matched Keywords", text: "Skills aligned with the job requirements", count: summary.matched.length, Icon: CheckCircle2, tone: "positive"}, {label: "Missing Keywords", text: "Skills to work on for a better match", count: summary.missing.length, Icon: XCircle, tone: "negative"}, {label: "Sections to Improve", text: "Other areas to strengthen your profile", count: summary.areas.length, Icon: FileText, tone: "warning"}].map(({label,text,count,Icon,tone}) => <button key={label} onClick={() => onDetails()} className={styles.stat}><span className={`${styles.statIcon} ${styles[tone]}`} data-filled={Icon !== FileText}><Icon size={25}/></span><strong>{count}</strong><ChevronRight className={styles.chevron} size={14}/><span className={styles.statLabel}>{label}</span><small>{text}</small></button>)}
         </div></section>
         {[
