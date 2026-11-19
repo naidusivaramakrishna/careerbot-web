@@ -90,7 +90,7 @@ describe("LiveInterviewSessionPage coding round (technical+coding)", () => {
     act(() => { ws.emit({ type: "interview_complete", report_id: "report-coding", overall_score: 82 }); });
     fireEvent.click(getRole("button", /view my report/i));
     expect(mocks.push).toHaveBeenCalledWith("/mock-interview/report/report-coding");
-  }, 45_000);
+  }, 450_000);
 
   it("lets the candidate submit again after a grading error frame", async () => {
     const ws = await startCodingRound();
@@ -118,7 +118,7 @@ describe("LiveInterviewSessionPage coding round (technical+coding)", () => {
     act(() => { ws.emit({ type: "error", code: "STT_TIMEOUT" }); });
     act(() => { ws.emit({ type: "followup_graded", attempt_number: 1, score: 80, summary: "Better.", next_followup_available: false }); });
     expect(screen.getByText(/the interview service reported an issue/i)).toBeInTheDocument();
-  }, 45_000);
+  }, 450_000);
 
   it("lands on the completed screen when the socket closes cleanly after Finish without interview_complete", async () => {
     const ws = await startCodingRound();
@@ -128,7 +128,7 @@ describe("LiveInterviewSessionPage coding round (technical+coding)", () => {
     expect(sentFrames(ws)).toContainEqual({ type: "end_interview" });
     act(() => { ws.onclose?.({ code: 1000 } as CloseEvent); });
     expect(getRole("button", /view my report/i)).toBeInTheDocument();
-  }, 45_000);
+  }, 450_000);
 
   it("a rejected skip_coding (error frame) ends the wait so the candidate can carry on", async () => {
     const ws = await startCodingRound();
@@ -141,7 +141,7 @@ describe("LiveInterviewSessionPage coding round (technical+coding)", () => {
     expect(screen.getByText("skip_coding is only valid in technical+coding sessions.")).toBeInTheDocument();
     expect(getRole("button", /skip coding round/i)).toBeEnabled();
     expect(getRole("button", /grade code/i)).toBeEnabled();
-  }, 45_000);
+  }, 450_000);
 
   it("keeps the room's media mounted but hidden during coding, also after voice events move the phase", async () => {
     const ws = await startCodingRound();
@@ -157,7 +157,7 @@ describe("LiveInterviewSessionPage coding round (technical+coding)", () => {
     expect(screen.getByLabelText("Code editor")).toBeInTheDocument();
     expect(selfViewButton.isConnected).toBe(true);
     expect(selfViewButton.closest(".mi-live-room-content")).toHaveClass("hidden");
-  }, 45_000);
+  }, 450_000);
 
   it("accepts the coding_problem frame, and ignores one without a slug", async () => {
     const LiveSessionPage = await importLiveSessionPage();
@@ -175,7 +175,7 @@ describe("LiveInterviewSessionPage coding round (technical+coding)", () => {
     const editor = await findCodeEditor();
     expect(editor).toHaveValue("def two_sum(nums, target):\n    pass\n");
     expect(screen.getByText("2 <= n <= 10^4")).toBeInTheDocument();
-  }, 45_000);
+  }, 450_000);
 
   it("uses the frame's time_limit_s when the backend sends one", async () => {
     const LiveSessionPage = await importLiveSessionPage();

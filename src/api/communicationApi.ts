@@ -309,6 +309,9 @@ export const getNextQuestion = async (data: NextQuestionRequest) => {
  * - video file is sent as-is (no conversion)
  * - Uses httpClient for automatic correlation ID tracking
  */
+// Backend video-analysis limit (10 min) plus upload/network headroom (2 min).
+export const VIDEO_EVALUATION_TIMEOUT_MS = 12 * 60 * 1000;
+
 export const submitVideoEvaluation = async (data: VideoEvaluationRequest): Promise<VideoEvaluationResponse> => {
   try {
     logger.debug('🎬 Processing video for submission...');
@@ -356,8 +359,9 @@ export const submitVideoEvaluation = async (data: VideoEvaluationRequest): Promi
         // Video analysis is synchronous and the backend allows up to 10 minutes.
         // The shared client timeout is 120 seconds, which aborts this request
         // while the server is still processing and leaves the browser with no
-        // HTTP response/status to display.
-        timeout: 600000,
+        // HTTP response/status to display. This timer also covers the upload,
+        // so it allows 2 minutes on top of the backend's 10-minute limit.
+        timeout: VIDEO_EVALUATION_TIMEOUT_MS,
       }
     );
 
@@ -547,7 +551,8 @@ export interface AudioStatusResponse {
   completed: number;
   processing: number;
   failed: number;
-  overall_status: 'completed' | 'partial' | 'pending' | 'failed';
+  // Values the backend sends (careerbot-api english_assessment.py, get_audio_status).
+  overall_status: 'completed' | 'partial' | 'not_started';
   questions: {
     [key: string]: 'completed' | 'processing' | 'pending' | 'failed';
   };
@@ -572,6 +577,55 @@ export const getAudioStatus = async (sessionId: string): Promise<AudioStatusResp
     logger.error('❌ Error getting audio status:', error);
     throw error;
   }
+};
+
+/** True only when every required transcription completed successfully. */
+export const isAudioStatusSettled = (status: AudioStatusResponse): boolean =>
+  status.total_expected > 0 &&
+  status.processing === 0 &&
+  status.failed === 0 &&
+  status.missing.length === 0 &&
+  status.completed >= status.total_expected;
+
+export const AUDIO_STILL_PROCESSING_MESSAGE =
+  'Audio transcriptions are still processing on the server. Please wait a moment and try again.';
+export const AUDIO_TRANSCRIPTIONS_INCOMPLETE_MESSAGE =
+  'Some audio transcriptions failed or are missing. Please record the affected answers again before finishing.';
+export const AUDIO_STATUS_UNAVAILABLE_MESSAGE =
+  'Unable to verify all audio transcriptions. Please check your connection and try again.';
+
+/**
+ * Before evaluation, wait until every required transcription completes. The
+ * summary panel's last poll can be stale when the user clicks Finish, so this
+ * performs a final server-side check. Missing, failed, processing, or
+ * unverifiable transcriptions never fall through to a partial evaluation.
+ */
+export const waitForAudioTranscriptions = async (
+  sessionId: string,
+  { attempts = 20, delayMs = 3000 }: { attempts?: number; delayMs?: number } = {},
+): Promise<void> => {
+  let lastStatus: AudioStatusResponse | null = null;
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    try {
+      const status = await getAudioStatus(sessionId);
+      lastStatus = status;
+      if (isAudioStatusSettled(status)) {
+        logger.info(`✅ Audio transcriptions complete: ${status.completed}/${status.total_expected}`);
+        return;
+      }
+      logger.info(
+        `⏳ Waiting for audio transcriptions (${status.completed}/${status.total_expected} complete, ${status.processing} processing)`
+      );
+    } catch (statusError) {
+      lastStatus = null; // an older "processing" result is no longer evidence
+      logger.warn('⚠️ Audio status check failed; retrying:', statusError);
+    }
+    if (attempt < attempts - 1) await new Promise((resolve) => setTimeout(resolve, delayMs));
+  }
+
+  if (lastStatus?.processing) throw new Error(AUDIO_STILL_PROCESSING_MESSAGE);
+  if (lastStatus) throw new Error(AUDIO_TRANSCRIPTIONS_INCOMPLETE_MESSAGE);
+  throw new Error(AUDIO_STATUS_UNAVAILABLE_MESSAGE);
 };
 
 // ==================== AUDIO EVALUATION API ====================
@@ -612,7 +666,7 @@ export const evaluateAudio = async (data: AudioEvaluationRequest): Promise<Audio
         session_id: data.session_id,
         email_id: data.email_id,
         test_id: data.test_id,
-        allow_partial: data.allow_partial ?? true, // Default to true to allow partial evaluation
+        allow_partial: data.allow_partial ?? false,
       }
     );
 

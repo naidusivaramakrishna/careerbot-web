@@ -91,6 +91,8 @@ export interface StartPracticeResponse {
 }
 
 export interface SubmitAnswerResponse {
+  status?: 'completed';
+  accepted?: true;
   transcript: string;
   language?: string;
   detected_language?: string;
@@ -120,6 +122,19 @@ export interface SubmitAnswerResponse {
   model?: string;
   processing_time_ms?: number;
 }
+
+export interface PracticeAnswerRejectedResponse {
+  status: 'rejected';
+  accepted?: false;
+  reason: 'no_speech' | 'non_english' | string;
+  message?: string;
+  transcript?: string;
+  language?: string;
+  detected_language?: string;
+  lang?: string;
+}
+
+export type SubmitPracticeAnswerResponse = SubmitAnswerResponse | PracticeAnswerRejectedResponse;
 
 export interface PracticeProgress {
   session_id: string;
@@ -215,8 +230,8 @@ export const startPractice = async (data: StartPracticeRequest): Promise<StartPr
  * POST /api/v1/interview-prep/practice/answer  (multipart/form-data)
  * Credit cost: 5 credits (only if LLM is called; 0 if rule score >= 7.0)
  */
-export const submitPracticeAnswer = async (formData: FormData): Promise<SubmitAnswerResponse> => {
-  const response = await httpClient.post<SubmitAnswerResponse>(
+export const submitPracticeAnswer = async (formData: FormData): Promise<SubmitPracticeAnswerResponse> => {
+  const response = await httpClient.post<SubmitPracticeAnswerResponse>(
     '/interview-prep/practice/answer',
     formData as unknown as Record<string, unknown>,
     { headers: { 'Content-Type': 'multipart/form-data' } }

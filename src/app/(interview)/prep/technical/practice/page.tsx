@@ -15,7 +15,11 @@ import {
 
 const TECH_QUESTIONS_KEY = "tech_generated_questions";
 import { useMockInterview } from "@/app/(interview)/mock-interview/_context/MockInterviewContext";
-import { isEnglishTranscript } from "@/lib/englishTranscript";
+import {
+  getPracticeAnswerErrorRejection,
+  getPracticeAnswerRejection,
+  getTranscriptRejection,
+} from "@/lib/englishTranscript";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -195,9 +199,16 @@ function TechnicalPracticeContent() {
       if (sessionId) formData.append("session_id", sessionId);
       formData.append("question_id", question.id);
 
-      const api = await submitPracticeAnswer(formData) as unknown as SubmitAnswerResponse;
-      if (!isEnglishTranscript(api.transcript, api)) {
-        showSubmitError("English speech only, please. Re-record your answer in English.");
+      const result = await submitPracticeAnswer(formData);
+      const serverRejection = getPracticeAnswerRejection(result);
+      if (serverRejection) {
+        showSubmitError(serverRejection);
+        return;
+      }
+      const api = result as SubmitAnswerResponse;
+      const transcriptRejection = getTranscriptRejection(api.transcript, api);
+      if (transcriptRejection) {
+        showSubmitError(transcriptRejection);
         return;
       }
       const answer: AnswerState = {
@@ -222,7 +233,12 @@ function TechnicalPracticeContent() {
       };
       setAnsweredMap((m) => ({ ...m, [question.id]: answer }));
       setCurrentAnswer(answer);
-    } catch {
+    } catch (error) {
+      const serverRejection = getPracticeAnswerErrorRejection(error);
+      if (serverRejection) {
+        showSubmitError(serverRejection);
+        return;
+      }
       const fallback: AnswerState = {
         transcript: "Transcript unavailable — re-record to get a full transcript.",
         duration: durationMs !== undefined ? Math.round(durationMs / 1000) : 0,
