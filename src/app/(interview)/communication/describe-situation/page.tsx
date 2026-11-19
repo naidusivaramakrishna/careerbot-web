@@ -15,6 +15,9 @@ import {
   countUnusableAudioAnswers,
   incompleteAudioMessage,
   AUDIO_STILL_PROCESSING_MESSAGE,
+  audioStatusQuestionKey,
+  isOnlyUnusableAnswer,
+  RERECORD_ANSWER_MESSAGE,
 } from '@/api/communicationApi';
 import type { AudioStatusResponse, CurrentQuestionResponse } from '@/api/communicationApi';
 import { getProfile } from '@/api/userApi';
@@ -27,6 +30,11 @@ const SectionStartModal = dynamic(() => import('../components/SectionStartModal'
 const AssessmentSummaryPanel = dynamic(() => import('../components/AssessmentSummaryPanel'), { loading: () => null, ssr: false });
 const QuestionProgressBar = dynamic(() => import('../components/QuestionProgressBar'), { loading: () => <div className="mb-3 h-12 shrink-0 rounded-xl border border-gray-200 bg-white animate-pulse" /> });
 
+// Times this page's own answer may be recorded again after the server could not transcribe it.
+const MAX_ANSWER_RERECORDS = 2;
+// /audio/status always reports the describe-situation answer as Q44 (careerbot-api), like q_44_completed below.
+const OWN_ANSWER_STATUS_KEY = audioStatusQuestionKey(44);
+
 export default function SituationExplainingPage() {
   const router = useRouter();
   const [showModal, setShowModal] = useState(true);
@@ -37,6 +45,7 @@ export default function SituationExplainingPage() {
   const [error, setError] = useState('');
   const [, setValidationWarning] = useState('');
   const [isPanelOpen, setIsPanelOpen] = useState(false);
+  const [answerRerecords, setAnswerRerecords] = useState(0);
   const { stopRecording } = useVideoRecording();
 
   // ✅ Track section-specific question number for display only (1 of 1 for "Situation Explaining")
@@ -221,9 +230,12 @@ export default function SituationExplainingPage() {
       // can be stale), and stop when an answer failed or never arrived. The
       // evaluation would refuse it, and session completion, MCQ and the long
       // video analysis would run again on every retry.
+      const ownAnswerKey = currentQuestion ? OWN_ANSWER_STATUS_KEY : null;
       let audioStatus: AudioStatusResponse | null;
       try {
-        audioStatus = await waitForAudioTranscriptions(sessionId);
+        audioStatus = await waitForAudioTranscriptions(sessionId, {
+          reuploaded: ownAnswerKey && answerRerecords > 0 ? [ownAnswerKey] : [],
+        });
       } catch (statusError) {
         alert(statusError instanceof Error ? statusError.message : AUDIO_STILL_PROCESSING_MESSAGE);
         setIsSubmitting(false);
@@ -231,7 +243,28 @@ export default function SituationExplainingPage() {
       }
       const unusableAudio = audioStatus ? countUnusableAudioAnswers(audioStatus) : 0;
       if (audioStatus && unusableAudio > 0) {
-        alert(incompleteAudioMessage(unusableAudio, audioStatus.total_expected));
+        if (ownAnswerKey && answerRerecords < MAX_ANSWER_RERECORDS && isOnlyUnusableAnswer(audioStatus, ownAnswerKey)) {
+          // Only this page's answer is unusable: record it again here (the
+          // assessment goes on, so the camera keeps recording).
+          setAnswerRerecords((n) => n + 1);
+          setRecordedAudio(null);
+          setIsPanelOpen(false);
+          alert(RERECORD_ANSWER_MESSAGE);
+          setIsSubmitting(false);
+          return;
+        }
+        // Final: release the camera, mic and recorder before stopping here.
+        try {
+          await stopRecording();
+        } catch (stopError) {
+          logger.warn('⚠️ Could not stop video recording:', stopError);
+        }
+        const blockedMessage = incompleteAudioMessage(unusableAudio, audioStatus.total_expected);
+        alert(blockedMessage);
+        // No partial submission (allow_partial stays false): close the panel and
+        // show the reason in place of the recorder, whose recording has ended.
+        setIsPanelOpen(false);
+        setError(blockedMessage);
         setIsSubmitting(false);
         return;
       }
@@ -564,7 +597,7 @@ export default function SituationExplainingPage() {
                 {/* Recorder Card */}
                 <div className="flex min-h-0 items-center justify-center overflow-y-auto assessment-scroll rounded-2xl border border-gray-200 bg-white p-3 shadow-sm">
                   <AudioRecorder
-                    key={currentQuestion.question_id}
+                    key={`${currentQuestion.question_id}-${answerRerecords}`}
                     onRecordingComplete={handleRecordingComplete}
                     onRecordingError={handleRecordingError}
                     maxDuration={currentQuestion.time_limit || 60}
@@ -606,6 +639,7 @@ export default function SituationExplainingPage() {
       <AssessmentSummaryPanel
         isOpen={isPanelOpen}
         onFinish={handleFinalSubmit}
+        onClose={() => setIsPanelOpen(false)}
         isSubmitting={isSubmitting}
       />
     </>

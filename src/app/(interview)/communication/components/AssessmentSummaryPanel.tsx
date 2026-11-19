@@ -2,11 +2,13 @@
 
 import { useEffect, useState } from 'react';
 import logger from '@/lib/logger';
-import { getAudioStatus, isAudioStatusFinishable } from '@/api/communicationApi';
+import { countUnusableAudioAnswers, getAudioStatus, isAudioStatusFinishable } from '@/api/communicationApi';
 
 interface AssessmentSummaryPanelProps {
   isOpen: boolean;
   onFinish: () => void;
+  /** Lets the user close the panel (e.g. to record this section's answer again). */
+  onClose?: () => void;
   isSubmitting: boolean;
 }
 
@@ -20,6 +22,7 @@ type TranscriptionBlocker = 'processing' | 'attention' | 'unavailable' | null;
 export default function AssessmentSummaryPanel({
   isOpen,
   onFinish,
+  onClose,
   isSubmitting,
 }: AssessmentSummaryPanelProps) {
   const [questionStatuses, setQuestionStatuses] = useState<QuestionStatus[]>([]);
@@ -107,18 +110,16 @@ export default function AssessmentSummaryPanel({
       if (isAudioStatusFinishable(status)) {
         setIsTranscriptionReady(true);
         setWaitingTimeLeft(0);
-        setTranscriptionBlocker(null);
+        // Failed and missing transcriptions still require attention: Finish
+        // stays enabled for the final check, which offers the re-record or
+        // explains why the assessment cannot be submitted.
+        setTranscriptionBlocker(countUnusableAudioAnswers(status) > 0 ? 'attention' : null);
         logger.info(` No audio transcription in progress (${status.completed}/${status.total_expected} completed)`);
       } else {
         setIsTranscriptionReady(false);
-        // Failed and missing transcriptions still require attention.
         const remaining = Math.max(0, status.total_expected - status.completed);
         setWaitingTimeLeft(remaining);
-        setTranscriptionBlocker(
-          status.failed > 0 || (status.processing === 0 && status.missing.length > 0)
-            ? 'attention'
-            : 'processing',
-        );
+        setTranscriptionBlocker('processing');
         logger.info(` Waiting for ${remaining} transcriptions (${status.processing} processing, ${status.missing.length} pending)`);
       }
     } catch (error) {
@@ -156,6 +157,15 @@ export default function AssessmentSummaryPanel({
                 <p className="mb-0.5 text-[10px] font-black uppercase tracking-[0.22em] text-[#2557a7]">Overview</p>
                 <h2 className="text-base font-black text-slate-950">Assessment Summary</h2>
               </div>
+              {onClose && !isSubmitting && (
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="rounded-lg px-3 py-1.5 text-xs font-bold text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900"
+                >
+                  Close
+                </button>
+              )}
             </div>
 
             {/* Circular Progress */}
@@ -228,7 +238,7 @@ export default function AssessmentSummaryPanel({
           {/* Footer */}
           <div className="shrink-0 border-t border-slate-100 bg-white px-6 pb-6 pt-4">
             {/* Transcription warning */}
-            {!isTranscriptionReady && !isSubmitting && transcriptionBlocker && (
+            {!isSubmitting && transcriptionBlocker && (
               <div
                 className={`mb-4 rounded-xl border px-4 py-3 ${
                   transcriptionBlocker === 'attention'
@@ -245,7 +255,7 @@ export default function AssessmentSummaryPanel({
                 </p>
                 <p className={`mt-0.5 text-xs font-semibold ${transcriptionBlocker === 'attention' ? 'text-red-800' : 'text-amber-800'}`}>
                   {transcriptionBlocker === 'attention'
-                    ? 'Some audio is missing or could not be transcribed. Re-record the affected answers before finishing.'
+                    ? 'Some audio is missing or could not be transcribed. Finish checks it again: if it is this section\'s answer, you can record it again; earlier answers cannot be recorded again here.'
                     : transcriptionBlocker === 'unavailable'
                       ? 'Check your connection and try again. Finish remains unavailable until every transcription is verified.'
                       : `${waitingTimeLeft} transcription${waitingTimeLeft !== 1 ? 's' : ''} remaining - please wait...`}
@@ -282,10 +292,9 @@ export default function AssessmentSummaryPanel({
                   </svg>
                   Processing Transcriptions...
                 </>
-              ) : transcriptionBlocker === 'attention' ? (
-                'Re-record required'
               ) : !isTranscriptionReady ? (
-                'Retry transcription check'
+                // Not a button action: the status is re-checked every 3 seconds.
+                'Checking transcriptions...'
               ) : (
                 'Finish Assessment ->'
               )}

@@ -613,9 +613,27 @@ export const AUDIO_STATUS_UNAVAILABLE_MESSAGE =
 export const countUnusableAudioAnswers = (status: AudioStatusResponse): number =>
   status.processing > 0 ? 0 : Math.max(0, status.total_expected - status.completed);
 
+/** The key /audio/status uses for a global question number (careerbot-api: `Q{n:02d}`). */
+export const audioStatusQuestionKey = (questionNumber: number): string =>
+  `Q${String(questionNumber).padStart(2, '0')}`;
+
+/**
+ * True when the one unusable answer is `questionKey`, so the page that asks
+ * that question can let the user record it again: /audio/upload-progressive
+ * accepts the same question again and marks it completed once transcribed.
+ */
+export const isOnlyUnusableAnswer = (status: AudioStatusResponse, questionKey: string): boolean =>
+  countUnusableAudioAnswers(status) === 1 &&
+  (status.missing.includes(questionKey) || status.questions?.[questionKey] === 'failed') &&
+  status.missing.every((key) => key === questionKey);
+
+export const RERECORD_ANSWER_MESSAGE =
+  'Your answer to this question could not be processed. Please record it again and click "Finish" to upload it.';
+
 export const incompleteAudioMessage = (unusable: number, total: number): string =>
   `${unusable} of ${total} audio answer${unusable === 1 ? '' : 's'} could not be transcribed or did not reach the server. ` +
-  'The evaluation needs every answer, so the assessment cannot be submitted. Please re-record the affected answers.';
+  'The evaluation needs every answer, so the assessment cannot be submitted. ' +
+  'These answers cannot be recorded again from this page. Please contact support.';
 
 /**
  * Before the audio evaluation, wait until the server's transcriptions settle
@@ -626,11 +644,14 @@ export const incompleteAudioMessage = (unusable: number, total: number): string 
  * not reset it) to arrive, not the whole wait. Processing and unverifiable
  * status both fail closed; failed or missing answers are returned to the
  * caller, which blocks submission before any evaluation work begins.
+ * `reuploaded` lists answers sent again: the server keeps their old "failed"
+ * status until the new transcription finishes, so "failed" is waited on (up
+ * to `attempts`) for them.
  */
 export const waitForAudioTranscriptions = async (
   sessionId: string,
-  { attempts = 20, delayMs = 3000, missingGraceAttempts = 3 }:
-    { attempts?: number; delayMs?: number; missingGraceAttempts?: number } = {},
+  { attempts = 20, delayMs = 3000, missingGraceAttempts = 3, reuploaded = [] }:
+    { attempts?: number; delayMs?: number; missingGraceAttempts?: number; reuploaded?: string[] } = {},
 ): Promise<AudioStatusResponse> => {
   let lastStatus: AudioStatusResponse | null = null;
   let idleMissingPolls = 0;
@@ -638,11 +659,12 @@ export const waitForAudioTranscriptions = async (
     try {
       const status = await getAudioStatus(sessionId);
       lastStatus = status;
-      if (isAudioStatusSettled(status)) {
+      const awaitingReupload = reuploaded.some((key) => status.questions?.[key] === 'failed');
+      if (isAudioStatusSettled(status) && !awaitingReupload) {
         logger.info(`✅ Audio transcriptions settled: ${status.completed}/${status.total_expected} completed, ${status.failed} failed`);
         return status;
       }
-      idleMissingPolls = status.processing === 0 ? idleMissingPolls + 1 : 0;
+      idleMissingPolls = status.processing === 0 && !awaitingReupload ? idleMissingPolls + 1 : 0;
       if (idleMissingPolls >= missingGraceAttempts) break;
       logger.info(
         `⏳ Waiting for audio transcriptions (${status.completed}/${status.total_expected} complete, ${status.processing} processing)`
