@@ -347,6 +347,9 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
       const careerLevel = getCareerLevel();
       const layout = layoutFromStyle(resumeStyle);
 
+      // `previewRegion` goes out as `?region=`, which the backend ignores on downloads: the
+      // export follows the region saved on the resume. That is why the wait above matters, and
+      // why a value left stale by a failed (rolled-back) save does not reach the document.
       const blob = isEnhancedResume
         ? await downloadEnhancedResume(resumeId, format, getEnhancedTemplateId(resumeId) ?? catalogueTemplateId, domainTemplateId, sectionBgColor, accentColor, sectionOrder, fontFamily, lineSpacing, careerLevel, layout, previewRegion)
         : await downloadResume(resumeId, format, catalogueTemplateId, domainTemplateId, sectionBgColor, accentColor, sectionOrder, fontFamily, lineSpacing, careerLevel, layout, previewRegion);

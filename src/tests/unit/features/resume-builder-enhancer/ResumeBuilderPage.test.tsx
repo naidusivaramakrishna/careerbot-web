@@ -65,6 +65,11 @@ vi.mock('@/app/(resume)/builder/creation/_components/resumeSidebar/ResumeSide', 
   ),
 }));
 
+// The header's region select (PR #519) reads resumeData, which this test's context omits.
+vi.mock('@/app/(resume)/builder/creation/_components/ResumeRegionSelect', () => ({
+  default: () => <div data-testid="resume-region-select" />,
+}));
+
 vi.mock('@/app/(resume)/builder/creation/_components/PreviewPanel', () => ({
   default: ({
     resumeId,
@@ -129,6 +134,7 @@ describe('ResumeBuilderPage', () => {
     expect(screen.getByText('Preview resume ID: builder-resume-1')).toBeInTheDocument();
     expect(screen.getByText('Enhanced: false')).toBeInTheDocument();
     expect(screen.getByText('Toolbar hidden: true')).toBeInTheDocument();
+    expect(screen.getByTestId('resume-region-select')).toBeInTheDocument();
   });
 
   it('opens the Score tab for enhanced resumes', () => {

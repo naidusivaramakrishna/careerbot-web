@@ -71,17 +71,24 @@ export const saveResumeRegion = (region: ResumeRegion): void => {
   }
 };
 
-// The region save in flight, if any. Exports wait for it, so a download never runs before
-// the server has the region the user just picked.
-let pendingRegionSave: Promise<unknown> | null = null;
+// The region saves in flight. Exports wait for them, so a download never runs before
+// the server has the region the user just picked. A set, not one slot: the builder has more
+// than one select, and a later save finishing first must not hide an earlier one.
+const pendingRegionSaves = new Set<Promise<void>>();
 
 export const trackRegionSave = (save: Promise<unknown>): void => {
-  const tracked: Promise<unknown> = save.finally(() => {
-    if (pendingRegionSave === tracked) pendingRegionSave = null;
+  // The tracked copy never rejects, so a failed save is not an unhandled rejection here.
+  // The caller still awaits `save` itself and sees the error.
+  const tracked: Promise<void> = save.then(
+    () => undefined,
+    () => undefined,
+  ).then(() => {
+    pendingRegionSaves.delete(tracked);
   });
-  pendingRegionSave = tracked;
+  pendingRegionSaves.add(tracked);
 };
 
+/** Resolves once no region save is running. A failed save also counts as finished. */
 export const waitForPendingRegionSave = async (): Promise<void> => {
-  if (pendingRegionSave) await pendingRegionSave.catch(() => undefined);
+  while (pendingRegionSaves.size > 0) await Promise.all(pendingRegionSaves);
 };
