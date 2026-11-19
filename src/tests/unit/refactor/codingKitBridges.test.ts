@@ -104,7 +104,9 @@ describe(`coding + kit bridges (${AB})`, () => {
   });
 
   it("the coding front door exposes exactly the names moved so far", () => {
-    expect(names(coding as Mod)).toEqual(
+    // AB#3413 added the screen components; their full door set is pinned in codingComponentsBridges.test.tsx
+    const later = ["CelebrationModal", "JudgePanel", "OutputPanel"];
+    expect(names(coding as Mod).filter((n) => !later.includes(n))).toEqual(
       ["CRITERION_ORDER", "DIFFICULTIES", "DIFFICULTY_BADGE", "LANGUAGES", "MONACO_LANGUAGE", "normalizeScore"].sort(),
     );
   });
