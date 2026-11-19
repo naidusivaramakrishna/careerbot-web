@@ -205,6 +205,29 @@ describe("describe-situation Finish: re-recording this page's own answer", () =>
     expect(alertSpy).toHaveBeenCalledTimes(1);
   }, 60_000);
 
+  it("reopening the closed panel does not upload the same recording again", async () => {
+    render(<Page />);
+    fireEvent.click(screen.getByRole("button", { name: "Start Section" }));
+    await recordAndOpenPanel();
+    expect(mocks.uploadAudio).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(screen.getByTestId("panel")).toHaveAttribute("data-open", "true"));
+    fireEvent.click(screen.getByRole("button", { name: "Panel Close" }));
+    await waitFor(() => expect(screen.getByTestId("panel")).toHaveAttribute("data-open", "false"));
+    fireEvent.click(screen.getByRole("button", { name: /^Finish/ }));
+    await waitFor(() => expect(screen.getByTestId("panel")).toHaveAttribute("data-open", "true"));
+    expect(mocks.uploadAudio).toHaveBeenCalledTimes(1);
+  }, 60_000);
+
+  it("clears the answered marker of the answer that must be recorded again", async () => {
+    mocks.waitForAudioTranscriptions.mockResolvedValue(ownFailed);
+    render(<Page />);
+    fireEvent.click(screen.getByRole("button", { name: "Start Section" }));
+    await recordAndOpenPanel();
+    await waitFor(() => expect(sessionStorage.getItem("q_44_completed")).toBe("true"));
+    expect(await finishAndGetAlert(1)).toBe(RERECORD_ANSWER_MESSAGE);
+    expect(sessionStorage.getItem("q_44_completed")).toBeNull();
+  }, 60_000);
+
   it("stops for good after the bounded re-records and releases the camera", async () => {
     mocks.waitForAudioTranscriptions.mockResolvedValue(ownFailed);
     render(<Page />);

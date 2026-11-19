@@ -255,7 +255,7 @@ export default function AssessmentSummaryPanel({
                 </p>
                 <p className={`mt-0.5 text-xs font-semibold ${transcriptionBlocker === 'attention' ? 'text-red-800' : 'text-amber-800'}`}>
                   {transcriptionBlocker === 'attention'
-                    ? 'Some audio is missing or could not be transcribed. Finish checks it again: if it is this section\'s answer, you can record it again; earlier answers cannot be recorded again here.'
+                    ? 'Some audio is missing or could not be transcribed. Finish checks it again and tells you whether this section\'s answer can be recorded again; earlier answers cannot be recorded again here.'
                     : transcriptionBlocker === 'unavailable'
                       ? 'Check your connection and try again. Finish remains unavailable until every transcription is verified.'
                       : `${waitingTimeLeft} transcription${waitingTimeLeft !== 1 ? 's' : ''} remaining - please wait...`}

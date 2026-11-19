@@ -46,6 +46,8 @@ export default function SituationExplainingPage() {
   const [, setValidationWarning] = useState('');
   const [isPanelOpen, setIsPanelOpen] = useState(false);
   const [answerRerecords, setAnswerRerecords] = useState(0);
+  // The recording already uploaded: reopening the closed panel must not send it again.
+  const [uploadedAudio, setUploadedAudio] = useState<Blob | null>(null);
   const { stopRecording } = useVideoRecording();
 
   // ✅ Track section-specific question number for display only (1 of 1 for "Situation Explaining")
@@ -136,6 +138,10 @@ export default function SituationExplainingPage() {
       alert('Please record your answer before finishing.');
       return;
     }
+    if (recordedAudio === uploadedAudio) {
+      setIsPanelOpen(true);
+      return;
+    }
 
     setIsSubmitting(true);
 
@@ -189,6 +195,7 @@ export default function SituationExplainingPage() {
 
       // Mark question as completed in sessionStorage for Assessment Summary Panel
       sessionStorage.setItem(`q_44_completed`, 'true');
+      setUploadedAudio(recordedAudio);
       logger.info('✅ Marked question 44 as completed');
 
       // Stop the timer as soon as the panel opens — assessment questions are all done
@@ -248,6 +255,7 @@ export default function SituationExplainingPage() {
           // assessment goes on, so the camera keeps recording).
           setAnswerRerecords((n) => n + 1);
           setRecordedAudio(null);
+          sessionStorage.removeItem('q_44_completed');
           setIsPanelOpen(false);
           alert(RERECORD_ANSWER_MESSAGE);
           setIsSubmitting(false);

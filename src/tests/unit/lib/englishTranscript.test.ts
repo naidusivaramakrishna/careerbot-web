@@ -163,3 +163,17 @@ describe("explicit rejection without a transcript", () => {
       .toBe(NON_ENGLISH_TRANSCRIPT_MESSAGE);
   });
 });
+
+describe("explicit rejection: language without transcript, transcript on the body", () => {
+  it("a reported non-English language without a transcript is a language rejection", () => {
+    expect(getPracticeAnswerRejection({ status: "rejected", language: "hi" })).toBe(NON_ENGLISH_TRANSCRIPT_MESSAGE);
+  });
+
+  it("an English language without a transcript gives the generic message, not 'no speech'", () => {
+    expect(getPracticeAnswerRejection({ status: "rejected", language: "en" })).toBe(PRACTICE_ANSWER_REJECTED_MESSAGE);
+  });
+
+  it("uses the body's transcript when the rejection is declared in a nested envelope", () => {
+    expect(getPracticeAnswerRejection({ transcript: "", error: { status: "rejected" } })).toBe(EMPTY_TRANSCRIPT_MESSAGE);
+  });
+});

@@ -78,21 +78,32 @@ export function getPracticeAnswerRejection(payload: unknown): string | null {
   if (reasons.some((reason) => NO_SPEECH_REASONS.has(reason))) return EMPTY_TRANSCRIPT_MESSAGE;
   if (reasons.some((reason) => NON_ENGLISH_REASONS.has(reason))) return NON_ENGLISH_TRANSCRIPT_MESSAGE;
 
-  // The envelope that declares the rejection also carries its transcript.
+  // Prefer the transcript and language of the envelope that rejects; fall
+  // back to the body's.
   const isRejection = (source: Record<string, unknown> | null) =>
     !!source && (source.status === "rejected" || source.accepted === false);
   const rejection = [body, nestedError, detail].find(isRejection) ??
     (reasons.some((reason) => RERECORD_REASONS.has(reason)) ? body : null);
   if (!rejection) return null;
 
-  // Only a transcript or language the server sent says why; without one the
-  // reason is unknown, so the generic guidance is shown, not "no speech".
-  const transcript = typeof rejection.transcript === "string" ? rejection.transcript : undefined;
-  const metadata = rejection as TranscriptMetadata;
-  const hasLanguage = [metadata.language, metadata.detected_language, metadata.lang]
-    .some((value) => typeof value === "string" && value.trim() !== "");
-  if (transcript === undefined && !hasLanguage) return PRACTICE_ANSWER_REJECTED_MESSAGE;
-  return getTranscriptRejection(transcript, metadata) ?? PRACTICE_ANSWER_REJECTED_MESSAGE;
+  const pickString = (key: string): string | undefined => {
+    const value = rejection[key] ?? body[key];
+    return typeof value === "string" ? value : undefined;
+  };
+  const transcript = pickString("transcript");
+  const metadata: TranscriptMetadata = {
+    language: pickString("language"),
+    detected_language: pickString("detected_language"),
+    lang: pickString("lang"),
+  };
+  if (transcript !== undefined) {
+    return getTranscriptRejection(transcript, metadata) ?? PRACTICE_ANSWER_REJECTED_MESSAGE;
+  }
+  // No transcript: only a reported non-English language says why; otherwise
+  // the reason is unknown, so the generic guidance is shown, not "no speech".
+  const detected = metadata.language ?? metadata.detected_language ?? metadata.lang;
+  if (detected?.trim() && !detected.trim().toLowerCase().startsWith("en")) return NON_ENGLISH_TRANSCRIPT_MESSAGE;
+  return PRACTICE_ANSWER_REJECTED_MESSAGE;
 }
 
 export function getPracticeAnswerErrorRejection(error: unknown): string | null {
