@@ -10,6 +10,8 @@ export const PRACTICE_ANSWER_REJECTED_MESSAGE = "Your answer was not accepted. P
 
 const NO_SPEECH_REASONS = new Set(["no_speech", "no_speech_detected", "empty_transcript"]);
 const NON_ENGLISH_REASONS = new Set(["non_english", "non_english_speech", "unsupported_language"]);
+// careerbot-api rejects these recordings before scoring or saving (HTTP 422).
+const RERECORD_REASONS = new Set(["audio_rejected", "audio_conversion_failed"]);
 
 // The speech service may return a language field. The script check is a safe
 // client-side fallback for scripts that cannot be mistaken for English.
@@ -40,7 +42,9 @@ export function getTranscriptRejection(
 
 /**
  * Converts a structured practice-answer rejection into safe user guidance.
- * Supports both a direct 2xx rejection body and common nested 4xx envelopes.
+ * Supports both a direct 2xx rejection body and common nested 4xx envelopes,
+ * including careerbot-api's error envelope
+ * `{ error: { error_code, details: { error: "NO_SPEECH_DETECTED" } } }`.
  * Unknown server failures intentionally return null so existing error handling
  * can continue to handle genuine availability failures.
  */
@@ -48,34 +52,47 @@ export function getPracticeAnswerRejection(payload: unknown): string | null {
   if (!payload || typeof payload !== "object") return null;
 
   const body = payload as Record<string, unknown>;
-  const nestedError = body.error && typeof body.error === "object"
-    ? body.error as Record<string, unknown>
-    : null;
-  const detail = body.detail && typeof body.detail === "object"
-    ? body.detail as Record<string, unknown>
-    : null;
+  const asObject = (value: unknown): Record<string, unknown> | null =>
+    value && typeof value === "object" ? value as Record<string, unknown> : null;
+  const nestedError = asObject(body.error);
+  const detail = asObject(body.detail);
+  const errorDetails = asObject(nestedError?.details);
 
-  const rawReason =
-    body.reason ??
-    body.rejection_reason ??
-    body.error_code ??
-    nestedError?.reason ??
-    nestedError?.code ??
-    detail?.reason ??
-    detail?.code;
-  const reason = typeof rawReason === "string" ? rawReason.trim().toLowerCase() : "";
+  const reasons = [
+    body.reason,
+    body.rejection_reason,
+    body.error_code,
+    nestedError?.reason,
+    nestedError?.code,
+    nestedError?.error_code,
+    errorDetails?.error,
+    errorDetails?.reason,
+    detail?.reason,
+    detail?.code,
+    detail?.error,
+    detail?.error_code,
+  ]
+    .filter((value): value is string => typeof value === "string")
+    .map((value) => value.trim().toLowerCase());
 
-  if (NO_SPEECH_REASONS.has(reason)) return EMPTY_TRANSCRIPT_MESSAGE;
-  if (NON_ENGLISH_REASONS.has(reason)) return NON_ENGLISH_TRANSCRIPT_MESSAGE;
+  if (reasons.some((reason) => NO_SPEECH_REASONS.has(reason))) return EMPTY_TRANSCRIPT_MESSAGE;
+  if (reasons.some((reason) => NON_ENGLISH_REASONS.has(reason))) return NON_ENGLISH_TRANSCRIPT_MESSAGE;
 
-  const explicitlyRejected =
-    body.status === "rejected" ||
-    body.accepted === false ||
-    nestedError?.status === "rejected";
-  if (!explicitlyRejected) return null;
+  // The envelope that declares the rejection also carries its transcript.
+  const isRejection = (source: Record<string, unknown> | null) =>
+    !!source && (source.status === "rejected" || source.accepted === false);
+  const rejection = [body, nestedError, detail].find(isRejection) ??
+    (reasons.some((reason) => RERECORD_REASONS.has(reason)) ? body : null);
+  if (!rejection) return null;
 
-  const transcript = typeof body.transcript === "string" ? body.transcript : undefined;
-  return getTranscriptRejection(transcript, body as TranscriptMetadata) ?? PRACTICE_ANSWER_REJECTED_MESSAGE;
+  // Only a transcript or language the server sent says why; without one the
+  // reason is unknown, so the generic guidance is shown, not "no speech".
+  const transcript = typeof rejection.transcript === "string" ? rejection.transcript : undefined;
+  const metadata = rejection as TranscriptMetadata;
+  const hasLanguage = [metadata.language, metadata.detected_language, metadata.lang]
+    .some((value) => typeof value === "string" && value.trim() !== "");
+  if (transcript === undefined && !hasLanguage) return PRACTICE_ANSWER_REJECTED_MESSAGE;
+  return getTranscriptRejection(transcript, metadata) ?? PRACTICE_ANSWER_REJECTED_MESSAGE;
 }
 
 export function getPracticeAnswerErrorRejection(error: unknown): string | null {
