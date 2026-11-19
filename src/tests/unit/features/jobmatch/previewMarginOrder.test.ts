@@ -6,7 +6,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 const ANALYSIS = path.join(process.cwd(), "src/app/(jobs)/jobmatch/_components/analysis");
-const RESUME = path.join(process.cwd(), "src/app/(jobs)/jobmatch/_components/resume");
+const RESUME = path.join(process.cwd(), "src/modules/b2c/jobmatch/resume");
 const DOC = '[data-resume-document="true"]';
 
 type Rule = { media: string; selector: string; padding: string };
