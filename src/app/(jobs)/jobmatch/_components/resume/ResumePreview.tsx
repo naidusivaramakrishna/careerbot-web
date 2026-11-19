@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
 import DOMPurify from "dompurify";
-import JobMatchTemplateThree from "./JobMatchTemplateThree";
+import { getJobMatchTemplate, DEFAULT_TEMPLATE_KEY } from "./jobMatchTemplates";
+import type { TemplateResponse } from "@/api/resumeApi";
+import JobMatchStructuralPreview, { type StructuralStyleOverrides } from "./JobMatchStructuralPreview";
 
 interface ResumePreviewProps {
   pdfBlobUrl: string | null;
@@ -27,6 +29,11 @@ interface ResumePreviewProps {
   onDeleteSection?: (key: string) => void;
   deletedSections?: string[];
   fontFamily?: string;
+  /** Which visual template to render live — see jobMatchTemplates.ts. Defaults to the existing "classic" look. */
+  templateKey?: string;
+  /** An industry template from the gallery; when set it is rendered (styled by templateKey's catalogue) instead of the catalogue layout. */
+  structuralTemplate?: TemplateResponse | null;
+  structuralStyle?: StructuralStyleOverrides;
 }
 
 // Add a reload counter to force iframe refresh
@@ -53,6 +60,9 @@ const ResumePreview: React.FC<ResumePreviewProps> = ({
   onDeleteSection,
   deletedSections,
   fontFamily,
+  templateKey,
+  structuralTemplate,
+  structuralStyle,
 }) => {
   const [docxPreview, setDocxPreview] = useState<string | null>(null);
   const [docxError, setDocxError] = useState<string | null>(null);
@@ -80,7 +90,7 @@ const ResumePreview: React.FC<ResumePreviewProps> = ({
           <html>
             <head>
               <style>
-                body { font-family: Arial, sans-serif; padding: 40px; line-height: 1.6; max-width: 8.5in; }
+                body { font-family: var(--font-sans, Arial, sans-serif); padding: 40px; line-height: 1.6; max-width: 8.5in; }
                 h1, h2, h3 { margin-top: 12px; margin-bottom: 6px; }
                 .section { margin-bottom: 20px; }
               </style>
@@ -155,7 +165,14 @@ const ResumePreview: React.FC<ResumePreviewProps> = ({
           </div>
         )}
         <div ref={scrollContainerRef}>
-          <JobMatchTemplateThree data={parsedData} activeSection={activeSection} editOverrides={editOverrides} addedFields={addedFields} pendingSkills={pendingSkills} matchedKeywords={matchedKeywords} pendingSoftSkills={pendingSoftSkills} pendingFields={pendingFields} onEditSection={onEditSection} onDeleteSection={onDeleteSection} deletedSections={deletedSections} fontFamily={fontFamily} />
+          {(() => {
+            const templateProps = { data: parsedData, activeSection, editOverrides, addedFields, pendingSkills, matchedKeywords, pendingSoftSkills, pendingFields, onEditSection, onDeleteSection, deletedSections, fontFamily };
+            if (structuralTemplate) {
+              return <JobMatchStructuralPreview {...templateProps} template={structuralTemplate} catalogueKey={templateKey ?? DEFAULT_TEMPLATE_KEY} styleOverrides={structuralStyle} />;
+            }
+            const { Component: Template } = getJobMatchTemplate(templateKey ?? DEFAULT_TEMPLATE_KEY);
+            return <Template {...templateProps} />;
+          })()}
         </div>
       </div>
     );
@@ -188,7 +205,7 @@ const ResumePreview: React.FC<ResumePreviewProps> = ({
             <button
               type="button"
               onClick={onRegenerate}
-              className="px-4 py-2 bg-[#2557A7] text-white rounded hover:bg-[#1F4E98] text-sm font-medium"
+              className="px-4 py-2 bg-[#2557A7] text-white rounded-lg hover:bg-[#1F4E98] text-sm font-medium transition-colors"
             >
               Convert & Update Resume
             </button>

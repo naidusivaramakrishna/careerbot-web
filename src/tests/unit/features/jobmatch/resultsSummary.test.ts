@@ -74,6 +74,61 @@ describe("public band API", () => {
     expect(getBand(101)).toBe('strong');
     for (const value of [NaN, Infinity, -Infinity]) expect(() => getBand(value)).toThrow(RangeError);
   });
+  it("uses the re-scored section checks for the breakdown and keyword lists", () => {
+    const input = {data: {ats_score: 40, match_result: {
+      Technical_Skills_Check: {match_score: "14.7%", matched_critical_skills: [{skill: "Python"}], missing_critical_skills: [{skill: "SQL"}, {skill: "Excel"}]},
+    }}};
+    const summary = resultsSummary(input, {score: 40, addedSkills: [], sectionChecks: {Technical_Skills_Check: {match_score: "33.5%", matched_critical_skills: [{skill: "Python"}, {skill: "SQL"}], missing_critical_skills: [{skill: "Excel"}]}}});
+    expect(summary.breakdown.find(row => row.label === "Technical Skills")?.score).toBe(33.5);
+    expect(summary.matched).toEqual(["Python", "SQL"]);
+    expect(summary.missing).toEqual(["Excel"]);
+  });
+  it("reflects fixes applied on the detailed analysis: added skills move to matched, fully fixed areas drop out", () => {
+    const input = {data: {ats_score: 40, match_result: {
+      Technical_Skills_Check: {matched_critical_skills: [{skill: "React"}], missing_critical_skills: [{skill: "SQL"}, {skill: "Excel"}, {skill: "Power BI"}]},
+      Soft_Skills_Check: {missing_skills: ["Leadership"]},
+      Match_Penalties: {penalties: [
+        {suggestion_id: "s-excel", category: "technical_skills", target: "Excel"},
+        {suggestion_id: "sum-1", category: "summary"},
+        {suggestion_id: "exp-1", category: "experience"},
+        {suggestion_id: "exp-2", category: "experience"},
+      ]},
+    }}};
+    const summary = resultsSummary(input, {score: 52.5, addedSkills: ["sql"], appliedSuggestionIds: ["s-excel", "sum-1", "exp-1"]});
+    expect(summary.score).toBe(52.5);
+    expect(summary.matched).toEqual(["React", "SQL", "Excel"]);
+    expect(summary.missing).toEqual(["Power BI", "Leadership"]);
+    expect(summary.areas).toEqual(["experience"]);
+    expect(resultsSummary(input).areas).toEqual(["summary", "experience"]);
+  });
+  // PR #518 ai-review (d3285b48) codex MISSED P2 (resultsSummary.ts:78): "apply all" records the children's ids,
+  // so the bulk parent (and an informational note) kept a fully fixed area in "Sections to Improve".
+  it("drops an area once all its individual fixes are applied, whatever its bulk parent and notes", () => {
+    const input = {data: {ats_score: 40, match_result: {
+      Match_Penalties: {penalties: [
+        {suggestion_id: "star-all", category: "star_pattern", is_bulk_parent: true},
+        {suggestion_id: "star-master", category: "star_pattern", is_master: true},
+        {suggestion_id: "star-1", category: "star_pattern"},
+        {suggestion_id: "star-2", category: "star_pattern"},
+        {category: "star_pattern", message: "why this score may stay below 100%"},
+        {suggestion_id: "req-1", category: "requirements"},
+        {category: "formatting", message: "note only"},
+      ]},
+    }}};
+    expect(resultsSummary(input, {score: 50, addedSkills: [], appliedSuggestionIds: ["star-1", "star-2", "req-1"]}).areas).toEqual(["formatting"]);
+    // control: one child still open keeps the area
+    expect(resultsSummary(input, {score: 50, addedSkills: [], appliedSuggestionIds: ["star-1"]}).areas).toEqual(["star_pattern", "requirements", "formatting"]);
+    // an area that only has its bulk parent clears when that parent is applied
+    const parentOnly = {data: {ats_score: 40, match_result: {Match_Penalties: {penalties: [{suggestion_id: "exp-all", category: "experience", is_bulk_parent: true}]}}}};
+    expect(resultsSummary(parentOnly, {score: 50, addedSkills: [], appliedSuggestionIds: ["exp-all"]}).areas).toEqual([]);
+  });
+  // P3 (resultsSummary.ts:65): an analyzer skill with surrounding spaces stayed missing after it was added.
+  it("matches added skills against analyzer skills that carry spaces", () => {
+    const input = {data: {ats_score: 40, match_result: {Technical_Skills_Check: {missing_critical_skills: ["SQL ", "Excel"]}}}};
+    const summary = resultsSummary(input, {score: 45, addedSkills: ["sql"]});
+    expect(summary.missing).toEqual(["Excel"]);
+    expect(summary.matched).toEqual(["SQL "]);
+  });
 });
 
 describe("resultsSummary with detailed-analysis progress (ADO 3021)", () => {
