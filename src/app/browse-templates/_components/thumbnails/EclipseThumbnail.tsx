@@ -52,19 +52,13 @@ export function EclipseThumbnail({ sectionBgColor }: { sectionBgColor?: string }
       <div style={{ borderTop: `0.5px solid ${COLOR_DIVIDER}`, margin: '5px 0' }} />
 
       <Section title="SUMMARY" bg={sectionBg}>
-        <p style={{ fontSize: '5.5px', textAlign: 'justify', margin: '2px 0 0', lineHeight: 1.45 }}>
-          Experienced and innovative Lawyer with a passion and dedication to justice. Highly organized and skilled in public speaking, with a proven track record of achieving favourable outcomes for clients. Adept in preparing for trials, reviewing documents, and effectively presenting cases in court. A strong leader who works well under pressure and understands the complexities of the legal system.
-        </p>
+        <p style={{ fontSize: '5.5px', textAlign: 'justify', margin: '2px 0 0', lineHeight: 1.45 }}>Experienced lawyer dedicated to justice, skilled in trial preparation, legal research, and achieving favourable outcomes for clients.</p>
       </Section>
 
       <Section title="SKILLS" bg={sectionBg}>
         <SkillRow label="Practice Areas" value="Family Law, Immigration Law, Criminal Defense" />
         <SkillRow label="Compliance" value="Regulatory Compliance, Contract Negotiation" />
         <SkillRow label="Communication" value="Mediation, Negotiation, Public Speaking" />
-        <SkillRow label="Documentation" value="Legal Briefs, Case Filings, Affidavits" />
-        <SkillRow label="Research" value="Case Law, Statutory Analysis, LexisNexis" />
-        <SkillRow label="Litigation" value="Trial Preparation, Depositions, Cross-Examination" />
-        <SkillRow label="Soft Skills" value="Leadership, Time Management, Critical Thinking" />
       </Section>
 
       <Section title="EXPERIENCE" bg={sectionBg}>
@@ -75,8 +69,6 @@ export function EclipseThumbnail({ sectionBgColor }: { sectionBgColor?: string }
           items={[
             'Performed legal research to ensure a deep understanding of cases.',
             'Prepared legal documents without error and in a timely manner.',
-            'Filed briefings, collected evidence, and presented cases to judges.',
-            'Built and fostered trusting relationships with clients.',
           ]}
         />
         <ExpEntry
@@ -86,15 +78,12 @@ export function EclipseThumbnail({ sectionBgColor }: { sectionBgColor?: string }
           items={[
             'Worked with clients to understand their circumstances and needs.',
             'Mediated disputes and counselled clients on the law and legal options.',
-            'Represented clients in criminal and civil court proceedings.',
-            'Maintained the integrity and confidentiality of all cases.',
           ]}
         />
       </Section>
 
       <Section title="EDUCATION" bg={sectionBg}>
         <EduEntry school="New York Law School" date="Aug 2003 — May 2006" degree="Juris, Doctor" />
-        <EduEntry school="New York University" date="Aug 1999 — May 2003" degree="Juris, Bachelor of Economics" />
       </Section>
     </div>
   )
