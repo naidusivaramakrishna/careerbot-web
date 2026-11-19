@@ -547,7 +547,7 @@ export interface AudioStatusResponse {
   completed: number;
   processing: number;
   failed: number;
-  overall_status: 'complete' | 'partial' | 'pending' | 'failed';
+  overall_status: 'completed' | 'partial' | 'pending' | 'failed';
   questions: {
     [key: string]: 'completed' | 'processing' | 'pending' | 'failed';
   };

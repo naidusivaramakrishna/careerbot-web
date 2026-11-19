@@ -79,15 +79,16 @@ export default function AudioRecorder({
       const durationMs = recordingStartRef.current != null ? Date.now() - recordingStartRef.current : undefined;
       recordingStartRef.current = null;
       setLastDurationMs(durationMs ?? null);
-      if (!speechDetectedRef.current) {
-        onRecordingError?.('No speech detected. Please speak clearly and try again.');
+      const hasSpeech = speechDetectedRef.current;
+      if (!hasSpeech) {
+        onRecordingError?.('No speech detected. Please record again and speak clearly.');
       } else {
         onRecordingComplete?.(blob, durationMs);
       }
       speechDetectedRef.current = false;
       chunksRef.current = [];
 
-      if (enableProgressiveUpload && sessionId && questionId) {
+      if (hasSpeech && enableProgressiveUpload && sessionId && questionId) {
         onUploadStatusChange?.(questionId, 'uploading');
 
         try {

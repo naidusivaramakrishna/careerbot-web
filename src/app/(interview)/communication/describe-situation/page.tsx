@@ -114,6 +114,10 @@ export default function SituationExplainingPage() {
     // We only need to keep in state for immediate upload via progressive API
   };
 
+  const handleRecordingError = (message: string) => {
+    alert(message);
+  };
+
   // Step 1: Upload current question audio and open summary panel
   const handleUploadCurrentAudio = async () => {
     if (!recordedAudio) {
@@ -354,7 +358,8 @@ export default function SituationExplainingPage() {
               session_id: sessionId,
               email_id: emailId,
               test_id: testId,
-              allow_partial: true,
+              // Final submission requires every audio transcript.
+              allow_partial: false,
             });
 
             logger.info('✅ Audio evaluation completed:', audioEvalResponse.status);
@@ -573,6 +578,7 @@ export default function SituationExplainingPage() {
                   <AudioRecorder
                     key={currentQuestion.question_id}
                     onRecordingComplete={handleRecordingComplete}
+                    onRecordingError={handleRecordingError}
                     maxDuration={currentQuestion.time_limit || 60}
                     disabled={!!recordedAudio}
                   />
