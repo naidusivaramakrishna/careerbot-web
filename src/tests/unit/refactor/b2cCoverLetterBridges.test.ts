@@ -52,9 +52,6 @@ const FINISH2_DOOR_NAMES = [
   "DeleteConfirmModal",
   "FailureCard",
   "WarningBanner",
-  "cacheGeneratedCoverLetter",
-  "clearCachedGeneratedCoverLetter",
-  "getCachedGeneratedCoverLetter",
 ];
 
 describe("b2c cover-letter bridges (AB#3312, AB#3322)", () => {
@@ -88,7 +85,7 @@ describe("b2c cover-letter bridges (AB#3312, AB#3322)", () => {
         "CoverLetterTopBar",
         ...BATCH6_TONES,
         ...BATCH6_MESSAGES,
-        // + the finish-2 (AB#3418) components and navigation-cache names, checked in finishCoverLetterBridges.test.tsx
+        // + the finish-2 (AB#3418) components, checked in finishCoverLetterBridges.test.tsx
         ...FINISH2_DOOR_NAMES,
       ].sort(),
     );

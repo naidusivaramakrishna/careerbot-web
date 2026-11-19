@@ -8,7 +8,7 @@
  * runtime export names the file had before the move, that every value is the very same object as the moved leaf's (and the
  * front door's where published), that each bridge keeps the directive of its moved file, names each export (no `export *` in a
  * "use client" module) and points at its own leaf, that the type-only names are unchanged (expectTypeOf, enforced by tsc), that
- * the in-memory navigation cache is one instance behind the bridge, and that DeleteConfirmModal's document keydown listener
+ * the in-memory navigation cache is one instance behind the bridge (and not published in the front door), and that DeleteConfirmModal's document keydown listener
  * still closes the dialog. Delete together with the bridges in Stage 5.
  */
 import { readFileSync } from "node:fs";
@@ -155,17 +155,8 @@ const ITEMS: Array<[string, Mod, Mod, string[], string, string[], string | null]
     "coverLetterNavigationCache.ts", [], null],
 ];
 
-// names the front door gained in this move (the batch pins in b2cCoverLetterBridges.test.ts list them too)
-const DOOR_ADDED = [
-  "CoverLetterSidebar",
-  "CoverLetterStatusPill",
-  "DeleteConfirmModal",
-  "FailureCard",
-  "WarningBanner",
-  "cacheGeneratedCoverLetter",
-  "clearCachedGeneratedCoverLetter",
-  "getCachedGeneratedCoverLetter",
-];
+// names the front door gained in this move, derived from the table (default exports with a front-door name)
+const DOOR_ADDED = ITEMS.flatMap(([, , , , , , doorName]) => (doorName ? [doorName] : [])).sort();
 
 const letter = (over: Partial<CoverLetterResponse> = {}): CoverLetterResponse =>
   ({
@@ -202,8 +193,6 @@ describe("b2c cover-letter finish-2 bridges (AB#3418)", () => {
     if (expected.includes("default")) {
       if (doorName) expect(door[doorName]).toBe(oldMod.default);
       else expect(Object.values(door)).not.toContain(oldMod.default);
-    } else if (_p.startsWith("lib/")) {
-      for (const k of expected) expect(door[k]).toBe(oldMod[k]);
     } else {
       for (const k of expected) expect(door[k]).toBeUndefined();
     }
@@ -234,12 +223,18 @@ describe("b2c cover-letter finish-2 bridges (AB#3418)", () => {
   });
 
   it("the front door gained exactly the planned names", () => {
-    // the names before this move are pinned in b2cCoverLetterBridges.test.ts; here: every added name is present
-    for (const n of DOOR_ADDED) expect((coverLetter as Mod)[n]).toBeDefined();
-    const doorExports = read("modules/b2c/cover-letter/index.ts")
+    // the full door name set is pinned in b2cCoverLetterBridges.test.ts; here: the export lines that reach any moved leaf
+    // are exactly the planned default re-exports (nothing else of the 17 files is published)
+    expect(DOOR_ADDED).toEqual(["CoverLetterSidebar", "CoverLetterStatusPill", "DeleteConfirmModal", "FailureCard", "WarningBanner"]);
+    const leafSpecs = ITEMS.map(([, , , , leaf]) => `./${leaf.replace(/\.tsx?$/, "")}`);
+    const doorLines = read("modules/b2c/cover-letter/index.ts")
       .split(/\r?\n/)
-      .filter((l) => l.startsWith("export "));
-    expect(doorExports.filter((l) => /\/hooks\/|CoverLetterDetailPanel|CoverLetterDashboardShell/.test(l))).toEqual([]);
+      .filter((l) => l.startsWith("export ") && leafSpecs.some((sp) => l.includes(`'${sp}'`)));
+    const planned = ITEMS.flatMap(([, , , , leaf, , doorName]) =>
+      doorName ? [`export { default as ${doorName} } from './${leaf.replace(/\.tsx?$/, "")}';`] : [],
+    );
+    expect(doorLines).toEqual(planned);
+    for (const n of DOOR_ADDED) expect((coverLetter as Mod)[n]).toBeDefined();
   });
 
   it("the old paths keep the same type-only names (checked by tsc)", () => {
@@ -265,12 +260,15 @@ describe("b2c cover-letter finish-2 bridges (AB#3418)", () => {
 
   it("the navigation cache is one instance behind the bridge (shared Map)", () => {
     const l = letter({ letter_id: "cl-shared", status: "ready_to_review" } as Partial<CoverLetterResponse>);
-    oldNavCache.cacheGeneratedCoverLetter(l);
-    expect(newNavCache.getCachedGeneratedCoverLetter("cl-shared")).toBe(l);
-    expect(coverLetter.getCachedGeneratedCoverLetter("cl-shared")).toBe(l);
-    newNavCache.clearCachedGeneratedCoverLetter("cl-shared");
-    expect(oldNavCache.getCachedGeneratedCoverLetter("cl-shared")).toBeNull();
-    expect(oldNavCache.getCachedGeneratedCoverLetter(null)).toBeNull();
+    try {
+      oldNavCache.cacheGeneratedCoverLetter(l);
+      expect(newNavCache.getCachedGeneratedCoverLetter("cl-shared")).toBe(l);
+      newNavCache.clearCachedGeneratedCoverLetter("cl-shared");
+      expect(oldNavCache.getCachedGeneratedCoverLetter("cl-shared")).toBeNull();
+      expect(oldNavCache.getCachedGeneratedCoverLetter(null)).toBeNull();
+    } finally {
+      newNavCache.clearCachedGeneratedCoverLetter("cl-shared");
+    }
   });
 
   it("DeleteConfirmModal via the old path: Escape on the document calls onCancel", () => {

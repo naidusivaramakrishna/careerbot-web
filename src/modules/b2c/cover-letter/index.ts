@@ -18,13 +18,12 @@ export * from './types/coverLetter';
 // Batch 6 (AB#3352): the tone options (coverLetterTones.ts) and the user-facing copy lookups (coverLetterMessages.ts), from lib/.
 export * from './coverLetterTones';
 export * from './coverLetterMessages';
-// Finish-2 (AB#3418): 5 light components and the in-memory navigation cache. Not published here (import them by their leaf
-// path): the 9 hooks/ files and components/CoverLetterDetailPanel (they reach @/api/coverLetterApi -> @/lib/http) and
-// components/CoverLetterDashboardShell (layout Header/Sidebar + DashboardContext), so the front door does not pull the API
-// client or the app shell into its importers' graph.
+// Finish-2 (AB#3418): 5 light components. Not published here (import them by their leaf path): the 9 hooks/ files and
+// components/CoverLetterDetailPanel (they reach @/api/coverLetterApi -> @/lib/http), components/CoverLetterDashboardShell
+// (layout Header/Sidebar + DashboardContext) and coverLetterNavigationCache.ts (module-level Map holding letter contents;
+// kept off the door so a server-side importer of the door's pure helpers never gets a copy of it).
 export { default as CoverLetterStatusPill } from './components/CoverLetterStatusPill';
 export { default as FailureCard } from './components/FailureCard';
 export { default as WarningBanner } from './components/WarningBanner';
 export { default as DeleteConfirmModal } from './components/DeleteConfirmModal';
 export { default as CoverLetterSidebar } from './components/CoverLetterSidebar';
-export * from './coverLetterNavigationCache';
