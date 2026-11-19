@@ -12,7 +12,10 @@ import { Button } from '@/components/ui/Button';
 import { DOMAIN_FAMILY_IMAGES, FALLBACK_TEMPLATE_IMAGE } from '../_constants/templateImages';
 import { resolveTemplateImageUrl } from '@/lib/imageUtils';
 import { TemplatePreviewRenderer } from '@/components/templates';
+import { RESUME_REGIONS, type ResumeRegion } from '@/lib/resumeRegion';
 interface DomainTemplatesModalProps {
+  /** The region the page fetched these templates for. The badge names it. */
+  region: ResumeRegion;
   domainName: string;
   domainFamily: string;
   templates: TemplateResponse[];
@@ -30,6 +33,7 @@ export default function DomainTemplatesModal({
   sourceResumeId,
   source,
   selectedStyle = '',
+  region,
 }: DomainTemplatesModalProps) {
   const router = useRouter();
   const isFromJobMatch = source === 'jobmatch';
@@ -256,8 +260,11 @@ export default function DomainTemplatesModal({
 
           <div className="flex gap-6 p-8 flex-1 min-h-0">
             {/* Left: Main Template Preview */}
-            <div className="flex-1 h-full">
-              <div className="w-full h-full overflow-hidden bg-white">
+            <div className="flex-1 h-full flex flex-col gap-2">
+              <span className="self-start px-2.5 py-0.5 text-[11px] font-semibold rounded-full bg-[#EEF3FB] text-[#2257a7] ring-1 ring-[#dde8f7]">
+                {RESUME_REGIONS.find((r) => r.value === region)?.label ?? 'India'} preview
+              </span>
+              <div className="w-full flex-1 min-h-0 overflow-hidden bg-white">
                 <TemplatePreviewRenderer
                   previewHtml={((selectedTemplate as unknown) as Record<string, unknown>)?.preview_html as string | undefined}
                   previewCss={((selectedTemplate as unknown) as Record<string, unknown>)?.preview_css as string | undefined}

@@ -85,7 +85,7 @@ describe('DomainTemplatesModal — Apply This Template button', () => {
   });
 
   it('renders the Apply This Template button', () => {
-    render(<DomainTemplatesModal {...defaultProps} />);
+    render(<DomainTemplatesModal region="india" {...defaultProps} />);
     expect(screen.getByText('Apply This Template')).toBeInTheDocument();
   });
 
@@ -94,7 +94,7 @@ describe('DomainTemplatesModal — Apply This Template button', () => {
     mockGetProfile.mockReturnValue(new Promise(resolve => setTimeout(() => resolve({ email: 'user@example.com' }), 50)));
     mockGetAllResumes.mockResolvedValue([{ id: 'resume-123' }]);
 
-    render(<DomainTemplatesModal {...defaultProps} />);
+    render(<DomainTemplatesModal region="india" {...defaultProps} />);
     fireEvent.click(screen.getByText('Apply This Template'));
 
     await waitFor(() => {
@@ -105,7 +105,7 @@ describe('DomainTemplatesModal — Apply This Template button', () => {
   it('navigates to /builder/creation/<id> using the first existing resume', async () => {
     mockGetAllResumes.mockResolvedValue([{ id: 'resume-abc' }]);
 
-    render(<DomainTemplatesModal {...defaultProps} />);
+    render(<DomainTemplatesModal region="india" {...defaultProps} />);
     fireEvent.click(screen.getByText('Apply This Template'));
 
     await waitFor(() => {
@@ -116,7 +116,7 @@ describe('DomainTemplatesModal — Apply This Template button', () => {
   it('falls back to _id when resume.id is absent', async () => {
     mockGetAllResumes.mockResolvedValue([{ _id: 'resume-xyz' }]);
 
-    render(<DomainTemplatesModal {...defaultProps} />);
+    render(<DomainTemplatesModal region="india" {...defaultProps} />);
     fireEvent.click(screen.getByText('Apply This Template'));
 
     await waitFor(() => {
@@ -128,7 +128,7 @@ describe('DomainTemplatesModal — Apply This Template button', () => {
     mockGetAllResumes.mockResolvedValue([]);
     mockCreateResumeWithAuth.mockResolvedValue({ id: 'new-resume-456' });
 
-    render(<DomainTemplatesModal {...defaultProps} />);
+    render(<DomainTemplatesModal region="india" {...defaultProps} />);
     fireEvent.click(screen.getByText('Apply This Template'));
 
     await waitFor(() => {
@@ -141,7 +141,7 @@ describe('DomainTemplatesModal — Apply This Template button', () => {
     mockGetAllResumes.mockResolvedValue(null);
     mockCreateResumeWithAuth.mockResolvedValue({ id: 'new-resume-789' });
 
-    render(<DomainTemplatesModal {...defaultProps} />);
+    render(<DomainTemplatesModal region="india" {...defaultProps} />);
     fireEvent.click(screen.getByText('Apply This Template'));
 
     await waitFor(() => {
@@ -153,7 +153,7 @@ describe('DomainTemplatesModal — Apply This Template button', () => {
     mockGetProfile.mockResolvedValue({ email: 'user@example.com' });
     mockGetAllResumes.mockResolvedValue([{ id: 'resume-123' }]);
 
-    render(<DomainTemplatesModal {...defaultProps} />);
+    render(<DomainTemplatesModal region="india" {...defaultProps} />);
     fireEvent.click(screen.getByText('Apply This Template'));
 
     await waitFor(() => {
@@ -170,7 +170,7 @@ describe('DomainTemplatesModal — Apply This Template button', () => {
     mockGetProfile.mockResolvedValue(null);
     mockGetAllResumes.mockResolvedValue([{ id: 'resume-123' }]);
 
-    render(<DomainTemplatesModal {...defaultProps} />);
+    render(<DomainTemplatesModal region="india" {...defaultProps} />);
     fireEvent.click(screen.getByText('Apply This Template'));
 
     await waitFor(() => {
@@ -186,7 +186,7 @@ describe('DomainTemplatesModal — Apply This Template button', () => {
     // createResumeWithAuth rejects — this reaches the outer catch and calls setIsLoading(false)
     mockCreateResumeWithAuth.mockRejectedValue(new Error('Create resume failed'));
 
-    render(<DomainTemplatesModal {...defaultProps} />);
+    render(<DomainTemplatesModal region="india" {...defaultProps} />);
     fireEvent.click(screen.getByText('Apply This Template'));
 
     await waitFor(() => {
@@ -200,7 +200,7 @@ describe('DomainTemplatesModal — Apply This Template button', () => {
   it('button is disabled while loading', async () => {
     mockGetProfile.mockReturnValue(new Promise(() => {})); // never resolves
 
-    render(<DomainTemplatesModal {...defaultProps} />);
+    render(<DomainTemplatesModal region="india" {...defaultProps} />);
     fireEvent.click(screen.getByText('Apply This Template'));
 
     await waitFor(() => {
@@ -220,7 +220,7 @@ describe('DomainTemplatesModal — Apply This Template button', () => {
     mockApplyTemplateToResume.mockImplementation(async () => { order.push('apply'); return {}; });
     mockPush.mockImplementationOnce(() => { order.push('push'); });
 
-    render(<DomainTemplatesModal {...defaultProps} sourceResumeId="enh-9" source="enhanced" />);
+    render(<DomainTemplatesModal region="india" {...defaultProps} sourceResumeId="enh-9" source="enhanced" />);
     fireEvent.click(screen.getByText('Apply This Template'));
 
     await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/builder/creation/enh-9?source=enhanced'));
@@ -232,7 +232,7 @@ describe('DomainTemplatesModal — Apply This Template button', () => {
     mockGetAllResumes.mockResolvedValue([{ id: 'resume-abc' }]);
     mockApplyTemplateToResume.mockRejectedValue(new Error('500'));
 
-    render(<DomainTemplatesModal {...defaultProps} />);
+    render(<DomainTemplatesModal region="india" {...defaultProps} />);
     fireEvent.click(screen.getByText('Apply This Template'));
 
     await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/builder/creation/resume-abc'));
@@ -248,7 +248,7 @@ describe('DomainTemplatesModal — Apply This Template button', () => {
     Object.defineProperty(window, 'location', { configurable: true, value: fakeLocation });
     try {
       vi.mocked(window.localStorage.setItem).mockClear();
-      render(<DomainTemplatesModal {...defaultProps} source="jobmatch" />);
+      render(<DomainTemplatesModal region="india" {...defaultProps} source="jobmatch" />);
       fireEvent.click(screen.getByText('Apply This Template'));
 
       await waitFor(() => expect(fakeLocation.href).toBe('/jobmatch/app?view=details&appliedTemplate=tmpl-1'));

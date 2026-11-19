@@ -38,11 +38,14 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => params.value,
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
 }));
-const { mockApply, mockApplyEnhanced, mockGetTemplates } = vi.hoisted(() => ({
-  mockApply: vi.fn(), mockApplyEnhanced: vi.fn(), mockGetTemplates: vi.fn(),
+const { mockApply, mockApplyEnhanced, mockGetTemplates, mockGetByCategory } = vi.hoisted(() => ({
+  mockApply: vi.fn(), mockApplyEnhanced: vi.fn(), mockGetTemplates: vi.fn(), mockGetByCategory: vi.fn(),
 }));
 vi.mock('@/api/resumeApi', () => ({
-  getTemplatesByCategory: (...args: unknown[]) => mockGetTemplates(...args),
+  // Kept separate so the tests catch the page going back to the storage-region fetch.
+  getTemplatesByCategory: (...args: unknown[]) => mockGetByCategory(...args),
+  // The page fetches with its own region state (page.tsx: getTemplatesForRegion(resumeRegion)).
+  getTemplatesForRegion: (...args: unknown[]) => mockGetTemplates(...args),
   getTemplateCategories: vi.fn().mockResolvedValue([]),
   applyCatalogueToResume: (...args: unknown[]) => mockApply(...args),
   applyCatalogueToEnhancedResume: (...args: unknown[]) => mockApplyEnhanced(...args),
@@ -256,7 +259,9 @@ describe('/templates industry grid', () => {
     fireEvent.click(screen.getByTestId('domain-card-d00'));
     expect(screen.getByTestId('domain-modal')).toHaveTextContent('3');
     expect(mockGetTemplates).toHaveBeenCalledTimes(1);
-    expect(mockGetTemplates.mock.calls[0]).toEqual([]);
+    // One request for the whole catalogue, for the default region (no domain filter).
+    expect(mockGetTemplates.mock.calls[0]).toEqual(['india']);
+    expect(mockGetByCategory).not.toHaveBeenCalled();
   });
 
   it('searches the fetched catalogue without another request per keystroke', async () => {

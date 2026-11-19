@@ -39,6 +39,7 @@ describe('DomainTemplatesModal career-level thumbnails', () => {
       <DomainTemplatesModal
         domainName="Healthcare"
         domainFamily="healthcare"
+        region="india"
         templates={TEMPLATES as never}
         onClose={vi.fn()}
       />,
