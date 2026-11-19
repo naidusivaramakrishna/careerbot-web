@@ -32,23 +32,17 @@ export function AetherThumbnail({ accentColor }: { accentColor?: string }) {
       </div>
 
       <Section title="SUMMARY" accent={accent}>
-        <p style={{ fontSize: '5.5px', textAlign: 'justify', margin: 0, lineHeight: 1.45 }}>
-          Results-Driven Full Stack Developer with 5+ years building scalable web applications, expertise in React and Node.js, and a track record of reducing load times by 40% while serving 100K+ users
-        </p>
+        <p style={{ fontSize: '5.5px', textAlign: 'justify', margin: 0, lineHeight: 1.45 }}>Full Stack Developer with 5+ years building scalable web apps in React and Node.js, serving 100K+ users.</p>
       </Section>
 
       <Section title="SKILLS" accent={accent}>
         <SkillRow label="Programming Languages" value="Java, Python, JavaScript" />
         <SkillRow label="Web Technologies" value="HTML, CSS, TypeScript" />
         <SkillRow label="Frameworks" value="React.js, Node.js, Express.js" />
-        <SkillRow label="Database" value="MongoDB, MySQL, PostgreSQL, Firebase" />
-        <SkillRow label="Testing" value="Jest, React Testing Library, Postman, Manual Testing" />
-        <SkillRow label="Tools & DevOps" value="Git, GitHub, VS Code, Jira, Docker basics" />
       </Section>
 
       <Section title="EDUCATION" accent={accent}>
         <EduEntry degree="Master of Science in Software Engineering" date="Jun 20 – May 22" school="Delhi Technological University - [DTU]" />
-        <EduEntry degree="Bachelor of Science in Computer Science" date="Jun 16 – Apr 20" school="University of Mumbai" />
       </Section>
 
       <Section title="EXPERIENCE" accent={accent}>
@@ -59,8 +53,6 @@ export function AetherThumbnail({ accentColor }: { accentColor?: string }) {
           items={[
             'Designed and implemented scalable cloud-based infrastructure, resulting in 40% cost savings and 50% increase in system capacity for Tech Innovations Inc.',
             'Led migration of legacy services to a microservices architecture, improving deployment frequency by 3x.',
-            'Mentored 5 junior engineers through code reviews and pair-programming sessions.',
-            'Introduced GitHub Actions CI/CD pipeline, reducing manual release effort by 80%.',
           ]}
         />
         <ExpEntry
@@ -70,8 +62,6 @@ export function AetherThumbnail({ accentColor }: { accentColor?: string }) {
           items={[
             'Spearheaded development of real-time analytics dashboard using GraphQL, Apache Kafka, and Tableau, providing data-driven insights and informing business decisions that drove 20% revenue growth.',
             'Built customer-facing React dashboards used by 100K+ monthly active users.',
-            'Optimised PostgreSQL queries and added Redis caching, reducing average API latency by 40%.',
-            'Collaborated with product and design on the onboarding redesign, lifting conversion by 22%.',
           ]}
         />
       </Section>

@@ -31,9 +31,7 @@ export function PillarThumbnail({ accentColor }: { accentColor?: string }) {
       <div style={{ borderTop: `0.5px solid ${COLOR_DIVIDER}`, margin: '4px 0 6px' }} />
 
       <Section title="Summary" accent={accent}>
-        <p style={{ fontSize: '5.5px', textAlign: 'justify', margin: 0, lineHeight: 1.45 }}>
-          Results-Driven Full Stack developer with 5+ years building scalable web applications, expertise in React and Node.js and a track record of reducing load times by 40% while serving 100k+ users.
-        </p>
+        <p style={{ fontSize: '5.5px', textAlign: 'justify', margin: 0, lineHeight: 1.45 }}>Full Stack Developer with 5+ years building scalable web apps in React and Node.js, serving 100K+ users.</p>
       </Section>
 
       <Section title="Experience" accent={accent}>
@@ -42,8 +40,7 @@ export function PillarThumbnail({ accentColor }: { accentColor?: string }) {
           company="Tech Innovation Inc | Hyderabad, India"
           date="Apr 24 - Present"
           items={[
-            'Designed and implemented scalable cloud-based infrastructure, resulting in 40% cost savings and 50% increase in system capacity for Tech Innovations Inc.',
-            'Led migration of legacy services to a microservices architecture, improving deployment frequency by 3x.',
+            'Designed and implemented scalable cloud-based infrastructure, resulting in 40% cost savings and 50% increase in system capacity for Tech Innovations Inc.'
           ]}
         />
         <ExpEntry
@@ -51,22 +48,19 @@ export function PillarThumbnail({ accentColor }: { accentColor?: string }) {
           company="WebCraft Solutions | Bangalore, India"
           date="Jul 21 - Mar 24"
           items={[
-            'Built customer-facing React dashboards used by 100k+ monthly active users.',
-            'Optimised PostgreSQL queries and added caching, reducing average API latency by 40%.',
+            'Built customer-facing React dashboards used by 100k+ monthly active users.'
           ]}
         />
       </Section>
 
       <Section title="Education" accent={accent}>
         <EduEntry degree="Master of Science in Software Engineering" school="Delhi Technological University | DTU" date="Jun 20 - May 22" />
-        <EduEntry degree="Bachelor of Science in Computer Science" school="University of Mumbai" date="Jun 16 - May 20" />
       </Section>
 
       <Section title="Skills" accent={accent} last>
         <SkillRow label="Programming Languages" value="Python, JavaScript, PHP, Java" />
         <SkillRow label="Frameworks" value="FastAPI, React, Node.js, Express" />
         <SkillRow label="Databases" value="MongoDB, PostgreSQL, Redis" />
-        <SkillRow label="Cloud & DevOps" value="AWS, Docker, GitHub Actions, Kubernetes" />
       </Section>
     </div>
   )
