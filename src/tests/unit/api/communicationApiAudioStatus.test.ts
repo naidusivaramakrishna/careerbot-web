@@ -9,8 +9,12 @@ import {
   AUDIO_STATUS_UNAVAILABLE_MESSAGE,
   AUDIO_STILL_PROCESSING_MESSAGE,
   VIDEO_EVALUATION_TIMEOUT_MS,
+  audioStatusQuestionKey,
+  countFinalFailedAudioAnswers,
+  countNotArrivedAudioAnswers,
   countUnusableAudioAnswers,
   evaluateAudio,
+  isOnlyUnusableAnswer,
   isAudioStatusFinishable,
   isAudioStatusSettled,
   submitVideoEvaluation,
@@ -141,5 +145,82 @@ describe("submitVideoEvaluation timeout", () => {
     const config = http.post.mock.calls[0][2] as { timeout?: number };
     expect(config.timeout).toBe(VIDEO_EVALUATION_TIMEOUT_MS);
     expect(config.timeout).toBeGreaterThan(10 * 60 * 1000);
+  });
+});
+
+describe("re-recording one answer (describe-situation)", () => {
+  it("builds the status key the way careerbot-api does (Q{n:02d})", () => {
+    expect(audioStatusQuestionKey(44)).toBe("Q44");
+    expect(audioStatusQuestionKey(3)).toBe("Q03");
+  });
+
+  it("is true only when that answer is the single unusable one", () => {
+    const own = status({ completed: 20, failed: 1, missing: ["Q44"], questions: { Q44: "failed" }, overall_status: "partial" });
+    expect(isOnlyUnusableAnswer(own, "Q44")).toBe(true);
+    expect(isOnlyUnusableAnswer(status({ completed: 20, missing: ["Q44"], overall_status: "partial" }), "Q44")).toBe(true);
+    expect(isOnlyUnusableAnswer(status({ completed: 20, failed: 1, missing: ["Q07"], overall_status: "partial" }), "Q44")).toBe(false);
+    expect(isOnlyUnusableAnswer(status({ completed: 19, failed: 1, missing: ["Q07", "Q44"], overall_status: "partial" }), "Q44")).toBe(false);
+    expect(isOnlyUnusableAnswer(status({ completed: 20, processing: 1, missing: ["Q44"], overall_status: "partial" }), "Q44")).toBe(false);
+    expect(isOnlyUnusableAnswer(status({}), "Q44")).toBe(false);
+  });
+
+  it("waits past a re-uploaded answer's stale 'failed' status until it completes", async () => {
+    const stale = status({ completed: 20, failed: 1, missing: ["Q44"], questions: { Q44: "failed" }, overall_status: "partial" });
+    const done = status({ questions: { Q44: "completed" } });
+    http.get
+      .mockResolvedValueOnce({ data: stale })
+      .mockResolvedValueOnce({ data: stale })
+      .mockResolvedValueOnce({ data: stale })
+      .mockResolvedValueOnce({ data: stale })
+      .mockResolvedValueOnce({ data: done });
+    const result = await waitForAudioTranscriptions("session_1", { delayMs: 0, reuploaded: ["Q44"] });
+    expect(result).toEqual(done);
+    expect(http.get).toHaveBeenCalledTimes(5);
+  });
+
+  it("returns a re-uploaded answer that is still 'failed' when the wait ends (bounded)", async () => {
+    const stale = status({ completed: 20, failed: 1, missing: ["Q44"], questions: { Q44: "failed" }, overall_status: "partial" });
+    http.get.mockResolvedValue({ data: stale });
+    const result = await waitForAudioTranscriptions("session_1", { attempts: 6, delayMs: 0, reuploaded: ["Q44"] });
+    expect(result).toEqual(stale);
+    expect(http.get).toHaveBeenCalledTimes(6);
+  });
+
+  it("control: without a re-upload, a failed answer is final at once", async () => {
+    const failed = status({ completed: 20, failed: 1, missing: ["Q44"], questions: { Q44: "failed" }, overall_status: "partial" });
+    http.get.mockResolvedValue({ data: failed });
+    expect(await waitForAudioTranscriptions("session_1", { delayMs: 0 })).toEqual(failed);
+    expect(http.get).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("isOnlyUnusableAnswer: a failed answer not listed in `missing`", () => {
+  it("still counts it as this question's (defensive: the api lists failed answers in `missing` today)", () => {
+    expect(isOnlyUnusableAnswer(status({ completed: 20, failed: 1, missing: [], questions: { Q44: "failed" }, overall_status: "partial" }), "Q44")).toBe(true);
+    expect(isOnlyUnusableAnswer(status({ completed: 20, failed: 1, missing: [], questions: { Q07: "failed" }, overall_status: "partial" }), "Q44")).toBe(false);
+  });
+});
+
+describe("countFinalFailedAudioAnswers: only a failed answer is final", () => {
+  it("does not count an answer that has not arrived yet (careerbot-api `pending`)", () => {
+    expect(countFinalFailedAudioAnswers(status({ completed: 20, missing: ["Q07"], questions: { Q07: "pending" }, overall_status: "partial" }))).toBe(0);
+  });
+
+  it("counts failed answers, except one the page can still have recorded again", () => {
+    const mixed = status({ completed: 19, failed: 1, missing: ["Q07", "Q44"], questions: { Q07: "pending", Q44: "failed" }, overall_status: "partial" });
+    expect(countFinalFailedAudioAnswers(mixed)).toBe(1);
+    expect(countFinalFailedAudioAnswers(mixed, "Q44")).toBe(0);
+    expect(countFinalFailedAudioAnswers(status({ completed: 20, failed: 1, missing: ["Q07"], questions: { Q07: "failed" }, overall_status: "partial" }), "Q44")).toBe(1);
+  });
+
+  it("countNotArrivedAudioAnswers counts the unusable answers that are not failed", () => {
+    expect(countNotArrivedAudioAnswers(status({ completed: 19, failed: 1, missing: ["Q07", "Q44"], questions: { Q07: "pending", Q44: "failed" }, overall_status: "partial" }))).toBe(1);
+    expect(countNotArrivedAudioAnswers(status({ completed: 20, failed: 1, missing: ["Q07"], questions: { Q07: "failed" }, overall_status: "partial" }))).toBe(0);
+    expect(countNotArrivedAudioAnswers(status({ completed: 19, processing: 2, overall_status: "partial" }))).toBe(0);
+  });
+
+  it("is 0 while anything is processing or when every answer is usable", () => {
+    expect(countFinalFailedAudioAnswers(status({ completed: 19, processing: 1, failed: 1, overall_status: "partial" }))).toBe(0);
+    expect(countFinalFailedAudioAnswers(status({}))).toBe(0);
   });
 });
