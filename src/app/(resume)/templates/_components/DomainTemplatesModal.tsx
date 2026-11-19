@@ -276,7 +276,7 @@ export default function DomainTemplatesModal({
             {/* Left: Main Template Preview */}
             <div className="flex-1 h-full flex flex-col gap-2">
               <span className="self-start px-2.5 py-0.5 text-[11px] font-semibold rounded-full bg-[#EEF3FB] text-[#2257a7] ring-1 ring-[#dde8f7]">
-                {RESUME_REGIONS.find((r) => r.value === getSavedResumeRegion())?.label ?? 'US'} preview
+                {RESUME_REGIONS.find((r) => r.value === getSavedResumeRegion())?.label ?? 'India'} preview
               </span>
               <div className="w-full flex-1 min-h-0 overflow-hidden bg-white">
                 <TemplatePreviewRenderer

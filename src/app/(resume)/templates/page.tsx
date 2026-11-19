@@ -4,7 +4,7 @@ import { Suspense, useState, useEffect, useMemo, useCallback } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import { Search, LayoutTemplate, Sparkles, User, ChevronLeft, ChevronRight } from 'lucide-react';
-import { getTemplatesByCategory, getTemplateCategories, type TemplateResponse } from '@/api/resumeApi';
+import { getTemplatesForRegion, getTemplateCategories, type TemplateResponse } from '@/api/resumeApi';
 import { createCataloguePersister } from './_utils/cataloguePersister';
 import logger from '@/lib/logger';
 import CategorySidebar from './_components/CategorySidebar';
@@ -326,7 +326,7 @@ function TemplatesPageContent() {
           return;
         }
 
-        const allTemplates = await getTemplatesByCategory();
+        const allTemplates = await getTemplatesForRegion(resumeRegion);
         if (stale) return;
 
         logger.debug('Templates: fetched all templates', {

@@ -341,8 +341,6 @@ export const createResumeFromParsed = async (
     // Step 1 — create with the minimal payload the backend accepts on POST
     const createResponse = await httpClient.post<ResumeResponse>('/resumes/', {
       personalInfo: data.personalInfo,
-      // Same rule as createResumeWithAuth: the parsed region, else the templates-page pick, else the phone's country code.
-      region: data.region ?? (hasSavedResumeRegion() ? getSavedResumeRegion() : regionFromPhone(data.personalInfo?.phone)),
     });
 
     const resumeId =
@@ -1180,12 +1178,26 @@ export async function getTemplatesByCategory(
   offset?: number,
   limit?: number
 ): Promise<TemplateResponse[] | TemplatesResponse> {
+  return fetchTemplatesWithRegion(getSavedResumeRegion(), domainFamily, search, offset, limit);
+}
+
+/** Every template for a region, as an array. The templates page passes its own region state. */
+export const getTemplatesForRegion = (region: ResumeRegion): Promise<TemplateResponse[]> =>
+  fetchTemplatesWithRegion(region) as Promise<TemplateResponse[]>;
+
+async function fetchTemplatesWithRegion(
+  region: ResumeRegion,
+  domainFamily?: string,
+  search?: string,
+  offset?: number,
+  limit?: number
+): Promise<TemplateResponse[] | TemplatesResponse> {
   try {
     logger.debug("📋 Fetching templates:", { domainFamily, search, offset, limit });
 
     const params = new URLSearchParams();
-    // The region picked on the templates page changes each preview's labels and declaration.
-    params.append('region', getSavedResumeRegion());
+    // The region changes each preview's labels and declaration.
+    params.append('region', region);
     // domainFamily from UI (e.g., 'Catalogues', 'Core Engineering') maps to API domain_family parameter
     if (domainFamily && domainFamily !== 'All') {
       params.append('domain_family', domainFamily.toLowerCase());
@@ -1313,8 +1325,10 @@ export const applyCatalogueToEnhancedResume = async (enhancedId: string, catalog
  * rendering. Backend: GET /api/v1/templates/{template_id} (TemplateOut).
  * Errors propagate so callers can fall back to the list data.
  */
-export const getTemplateById = async (templateId: string): Promise<TemplateResponse> => {
-  const region = getSavedResumeRegion();
+export const getTemplateById = async (
+  templateId: string,
+  region: ResumeRegion = getSavedResumeRegion()
+): Promise<TemplateResponse> => {
   const response = await httpClient.get<TemplateResponse>(`/templates/${encodeURIComponent(templateId)}?region=${region}`);
   return response.data;
 };

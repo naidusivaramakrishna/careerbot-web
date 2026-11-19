@@ -8,9 +8,8 @@
  *  - P1 the shared score contracts (mappers, persistence) dropped Classification
  *    on reload, so a saved "2:1" came back with no score type.
  *  - P2 (regrade) the government/compact table cells printed "2:1 Classification".
- *  - P2 createResumeFromParsed sent no region.
  */
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 
 const { mockPost, mockPatch } = vi.hoisted(() => ({ mockPost: vi.fn(), mockPatch: vi.fn() }));
 vi.mock("@/lib/http", () => ({
@@ -23,12 +22,11 @@ vi.mock("@/lib/logger", () => ({
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 
-import { regionFromPhone, RESUME_REGION_KEY } from "@/lib/resumeRegion";
+import { regionFromPhone } from "@/lib/resumeRegion";
 import { convertScoreValue, validateScoreValue } from "@/app/(resume)/builder/creation/_components/editor/sections/Education";
 import { formatEducationScoreCell } from "@/app/(resume)/templates/_utils/educationScoreCell";
 import { mapParserOutputToBuilderData } from "@/utils/resumeMappers";
 import { normalizeEducationForBuilder, prepareEducationForPersistence } from "@/utils/educationPersistence";
-import { createResumeFromParsed } from "@/api/resumeApi";
 
 describe("regionFromPhone", () => {
   it.each([
@@ -113,27 +111,3 @@ describe("table score cell", () => {
   });
 });
 
-describe("createResumeFromParsed sends a region", () => {
-  beforeEach(() => {
-    mockPost.mockReset().mockResolvedValue({ data: { id: "r1" } });
-    mockPatch.mockReset().mockResolvedValue({ data: {} });
-    window.localStorage.clear();
-  });
-
-  it("uses the templates-page pick when there is one", async () => {
-    window.localStorage.setItem(RESUME_REGION_KEY, "uk");
-    await createResumeFromParsed({ personalInfo: { phone: "+1 212 555 0100" } });
-    expect(mockPost).toHaveBeenCalledWith("/resumes/", expect.objectContaining({ region: "uk" }));
-  });
-
-  it("falls back to the phone's country code", async () => {
-    await createResumeFromParsed({ personalInfo: { phone: "+1 212 555 0100" } });
-    expect(mockPost).toHaveBeenCalledWith("/resumes/", expect.objectContaining({ region: "us" }));
-  });
-
-  it("keeps a region the parsed data already carries", async () => {
-    window.localStorage.setItem(RESUME_REGION_KEY, "uk");
-    await createResumeFromParsed({ region: "india", personalInfo: { phone: "+44 20 7946 0958" } });
-    expect(mockPost).toHaveBeenCalledWith("/resumes/", expect.objectContaining({ region: "india" }));
-  });
-});
