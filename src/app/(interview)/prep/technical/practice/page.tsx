@@ -15,6 +15,11 @@ import {
 
 const TECH_QUESTIONS_KEY = "tech_generated_questions";
 import { useMockInterview } from "@/app/(interview)/mock-interview/_context/MockInterviewContext";
+import {
+  getPracticeAnswerErrorRejection,
+  getPracticeAnswerRejection,
+  getTranscriptRejection,
+} from "@/lib/englishTranscript";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -120,7 +125,6 @@ function TechnicalPracticeContent() {
   const [currentAnswer, setCurrentAnswer] = useState<AnswerState>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [notesMap, setNotesMap] = useState<Record<string, string>>({});
   const [showNotes, setShowNotes] = useState(true);
 
@@ -194,7 +198,20 @@ function TechnicalPracticeContent() {
       if (sessionId) formData.append("session_id", sessionId);
       formData.append("question_id", question.id);
 
-      const api = await submitPracticeAnswer(formData) as unknown as SubmitAnswerResponse;
+      const result = await submitPracticeAnswer(formData);
+      const serverRejection = getPracticeAnswerRejection(result);
+      if (serverRejection) {
+        showSubmitError(serverRejection);
+        return;
+      }
+      const api = result as SubmitAnswerResponse;
+      // The server must reject unsupported speech before scoring or saving.
+      // This transcript check remains as a defensive compatibility fallback.
+      const transcriptRejection = getTranscriptRejection(api.transcript, api);
+      if (transcriptRejection) {
+        showSubmitError(transcriptRejection);
+        return;
+      }
       const answer: AnswerState = {
         transcript: api.transcript,
         duration: durationMs !== undefined ? Math.round(durationMs / 1000) : 0,
@@ -217,7 +234,12 @@ function TechnicalPracticeContent() {
       };
       setAnsweredMap((m) => ({ ...m, [question.id]: answer }));
       setCurrentAnswer(answer);
-    } catch {
+    } catch (error) {
+      const serverRejection = getPracticeAnswerErrorRejection(error);
+      if (serverRejection) {
+        showSubmitError(serverRejection);
+        return;
+      }
       const fallback: AnswerState = {
         transcript: "Transcript unavailable — re-record to get a full transcript.",
         duration: durationMs !== undefined ? Math.round(durationMs / 1000) : 0,
@@ -420,6 +442,7 @@ function TechnicalPracticeContent() {
               </div>
               <AudioRecorder
                 onRecordingComplete={handleRecordingComplete}
+                onRecordingError={showSubmitError}
                 maxDuration={Math.min(Math.round(question.expected_duration_s * 1.5), 120)}
               />
             </div>

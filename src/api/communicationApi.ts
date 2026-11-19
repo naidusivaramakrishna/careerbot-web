@@ -303,6 +303,9 @@ export const getNextQuestion = async (data: NextQuestionRequest) => {
 
 
 
+// Backend video-analysis limit (10 min) plus upload/network headroom (2 min).
+export const VIDEO_EVALUATION_TIMEOUT_MS = 12 * 60 * 1000;
+
 /**
  * Submit video for evaluation
  * - email_id, test_id, and file are all sent as multipart/form-data fields
@@ -352,7 +355,13 @@ export const submitVideoEvaluation = async (data: VideoEvaluationRequest): Promi
       {
         headers: {
           'Content-Type': undefined
-        }
+        },
+        // Video analysis is synchronous and the backend allows up to 10 minutes.
+        // The shared client timeout is 120 seconds, which aborts this request
+        // while the server is still processing and leaves the browser with no
+        // HTTP response/status to display. This timer also covers the upload,
+        // so it allows 2 minutes on top of the backend's 10-minute limit.
+        timeout: VIDEO_EVALUATION_TIMEOUT_MS,
       }
     );
 
@@ -542,7 +551,8 @@ export interface AudioStatusResponse {
   completed: number;
   processing: number;
   failed: number;
-  overall_status: 'complete' | 'partial' | 'pending' | 'failed';
+  // Values the backend sends (careerbot-api english_assessment.py, get_audio_status).
+  overall_status: 'completed' | 'partial' | 'not_started';
   questions: {
     [key: string]: 'completed' | 'processing' | 'pending' | 'failed';
   };
@@ -567,6 +577,87 @@ export const getAudioStatus = async (sessionId: string): Promise<AudioStatusResp
     logger.error('❌ Error getting audio status:', error);
     throw error;
   }
+};
+
+/**
+ * True once no transcription is in flight and every expected question has a
+ * final status (completed or failed). waitForAudioTranscriptions waits for
+ * this before the evaluation, so an upload that is still arriving gets time.
+ */
+export const isAudioStatusSettled = (status: AudioStatusResponse): boolean =>
+  status.total_expected > 0 &&
+  status.processing === 0 &&
+  status.completed + status.failed >= status.total_expected;
+
+/**
+ * Whether the summary panel may enable "Finish Assessment": nothing is being
+ * transcribed. A failed or never-received answer does not change by waiting,
+ * so it must not keep Finish disabled; the click path then reports it
+ * (incompleteAudioMessage) instead of submitting. careerbot-api's evaluation
+ * currently requires every transcript (allow_partial is reserved there).
+ */
+export const isAudioStatusFinishable = (status: AudioStatusResponse): boolean =>
+  status.processing === 0;
+
+export const AUDIO_STILL_PROCESSING_MESSAGE =
+  'Audio transcriptions are still processing on the server. Please wait a moment and try again.';
+export const AUDIO_TRANSCRIPTIONS_INCOMPLETE_MESSAGE =
+  'Some audio transcriptions failed or are missing. Please record the affected answers again before finishing.';
+export const AUDIO_STATUS_UNAVAILABLE_MESSAGE =
+  'Unable to verify all audio transcriptions. Please check your connection and try again.';
+
+/**
+ * Answers without a usable transcript (failed or never received) once nothing
+ * is processing; 0 while anything is still processing.
+ */
+export const countUnusableAudioAnswers = (status: AudioStatusResponse): number =>
+  status.processing > 0 ? 0 : Math.max(0, status.total_expected - status.completed);
+
+export const incompleteAudioMessage = (unusable: number, total: number): string =>
+  `${unusable} of ${total} audio answer${unusable === 1 ? '' : 's'} could not be transcribed or did not reach the server. ` +
+  'The evaluation needs every answer, so the assessment cannot be submitted. Please re-record the affected answers.';
+
+/**
+ * Before the audio evaluation, wait until the server's transcriptions settle
+ * (the summary panel's last poll can be stale when the user clicks Finish).
+ * Returns the last verified status. An answer that is not processing and has
+ * no status yet gets a short grace
+ * (missingGraceAttempts polls that see it, failed status calls in between do
+ * not reset it) to arrive, not the whole wait. Processing and unverifiable
+ * status both fail closed; failed or missing answers are returned to the
+ * caller, which blocks submission before any evaluation work begins.
+ */
+export const waitForAudioTranscriptions = async (
+  sessionId: string,
+  { attempts = 20, delayMs = 3000, missingGraceAttempts = 3 }:
+    { attempts?: number; delayMs?: number; missingGraceAttempts?: number } = {},
+): Promise<AudioStatusResponse> => {
+  let lastStatus: AudioStatusResponse | null = null;
+  let idleMissingPolls = 0;
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    try {
+      const status = await getAudioStatus(sessionId);
+      lastStatus = status;
+      if (isAudioStatusSettled(status)) {
+        logger.info(`✅ Audio transcriptions settled: ${status.completed}/${status.total_expected} completed, ${status.failed} failed`);
+        return status;
+      }
+      idleMissingPolls = status.processing === 0 ? idleMissingPolls + 1 : 0;
+      if (idleMissingPolls >= missingGraceAttempts) break;
+      logger.info(
+        `⏳ Waiting for audio transcriptions (${status.completed}/${status.total_expected} complete, ${status.processing} processing)`
+      );
+    } catch (statusError) {
+      lastStatus = null; // an older "processing" result is no longer evidence
+      logger.warn('⚠️ Audio status check failed; retrying:', statusError);
+    }
+    if (attempt < attempts - 1) await new Promise((resolve) => setTimeout(resolve, delayMs));
+  }
+
+  if (lastStatus && lastStatus.processing > 0) throw new Error(AUDIO_STILL_PROCESSING_MESSAGE);
+  if (!lastStatus) throw new Error(AUDIO_STATUS_UNAVAILABLE_MESSAGE);
+  logger.warn('⚠️ Audio transcriptions did not all complete');
+  return lastStatus;
 };
 
 // ==================== AUDIO EVALUATION API ====================
@@ -607,7 +698,7 @@ export const evaluateAudio = async (data: AudioEvaluationRequest): Promise<Audio
         session_id: data.session_id,
         email_id: data.email_id,
         test_id: data.test_id,
-        allow_partial: data.allow_partial ?? true, // Default to true to allow partial evaluation
+        allow_partial: data.allow_partial ?? false,
       }
     );
 

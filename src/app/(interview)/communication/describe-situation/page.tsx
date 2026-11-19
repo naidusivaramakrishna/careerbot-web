@@ -11,8 +11,12 @@ import {
   evaluateAudio,
   completeSession,
   evaluateMcq,
+  waitForAudioTranscriptions,
+  countUnusableAudioAnswers,
+  incompleteAudioMessage,
+  AUDIO_STILL_PROCESSING_MESSAGE,
 } from '@/api/communicationApi';
-import type { CurrentQuestionResponse } from '@/api/communicationApi';
+import type { AudioStatusResponse, CurrentQuestionResponse } from '@/api/communicationApi';
 import { getProfile } from '@/api/userApi';
 import logger from '@/lib/logger';
 import { validateAudioBlob, formatDuration, formatFileSize } from '@/utils/audioUtils';
@@ -113,6 +117,10 @@ export default function SituationExplainingPage() {
     // We only need to keep in state for immediate upload via progressive API
   };
 
+  const handleRecordingError = (message: string) => {
+    alert(message);
+  };
+
   // Step 1: Upload current question audio and open summary panel
   const handleUploadCurrentAudio = async () => {
     if (!recordedAudio) {
@@ -208,6 +216,26 @@ export default function SituationExplainingPage() {
         return;
       }
 
+      // ==================== STEP 0: Audio transcriptions ====================
+      // Before any submission: wait for the transcriptions (the panel's last poll
+      // can be stale), and stop when an answer failed or never arrived. The
+      // evaluation would refuse it, and session completion, MCQ and the long
+      // video analysis would run again on every retry.
+      let audioStatus: AudioStatusResponse | null;
+      try {
+        audioStatus = await waitForAudioTranscriptions(sessionId);
+      } catch (statusError) {
+        alert(statusError instanceof Error ? statusError.message : AUDIO_STILL_PROCESSING_MESSAGE);
+        setIsSubmitting(false);
+        return;
+      }
+      const unusableAudio = audioStatus ? countUnusableAudioAnswers(audioStatus) : 0;
+      if (audioStatus && unusableAudio > 0) {
+        alert(incompleteAudioMessage(unusableAudio, audioStatus.total_expected));
+        setIsSubmitting(false);
+        return;
+      }
+
       // ==================== STEP 1: Complete Session ====================
       logger.info('📋 STEP 1: Completing session...');
 
@@ -299,7 +327,11 @@ export default function SituationExplainingPage() {
         const MAX_RETRIES = 2;
         const RETRY_DELAY_MS = 3000;
 
+        // Too few recordings for an evaluation: final, so not retried as "still processing".
+        class InsufficientAudioError extends Error {}
+
         const isIncompleteError = (err: unknown): boolean => {
+          if (err instanceof InsufficientAudioError) return false;
           const e = err as { response?: { data?: { error?: string } }; message?: string };
           const msg = (e?.message || '').toLowerCase();
           return (
@@ -316,18 +348,15 @@ export default function SituationExplainingPage() {
               session_id: sessionId,
               email_id: emailId,
               test_id: testId,
-              allow_partial: true,
+              // A final assessment requires every expected transcription.
+              allow_partial: false,
             });
 
             logger.info('✅ Audio evaluation completed:', audioEvalResponse.status);
 
-            if (audioEvalResponse.status === 'insufficient') {
+            if (audioEvalResponse.status === 'insufficient' || audioEvalResponse.status === 'partial') {
               const missing = audioEvalResponse.missing_sections?.length || 0;
-              throw new Error(`Missing ${missing} audio recordings. Please complete all sections.`);
-            }
-
-            if (audioEvalResponse.status === 'partial') {
-              logger.warn(`⚠️ Partial evaluation: ${audioEvalResponse.missing_sections?.join(', ')}`);
+              throw new InsufficientAudioError(`Missing ${missing} audio recordings. Please complete all sections.`);
             }
 
             if (audioEvalResponse.audio_evaluation_id) {
@@ -346,8 +375,10 @@ export default function SituationExplainingPage() {
             logger.error('❌ Audio evaluation failed:', audioError);
 
             if (isIncompleteError(audioError)) {
+              // STEP 0 saw every transcript (or could not read the status), so
+              // this is usually the evaluate endpoint lagging behind.
               throw new Error(
-                `Audio transcriptions are still processing on the server.\n\nPlease wait a moment and click "Finish Assessment" again.`
+                `Not every audio answer has a transcript on the server yet.\n\nPlease wait a moment and click "Finish Assessment" again. If this message repeats, a recording could not be processed.`
               );
             }
 
@@ -535,6 +566,7 @@ export default function SituationExplainingPage() {
                   <AudioRecorder
                     key={currentQuestion.question_id}
                     onRecordingComplete={handleRecordingComplete}
+                    onRecordingError={handleRecordingError}
                     maxDuration={currentQuestion.time_limit || 60}
                     disabled={!!recordedAudio}
                   />
