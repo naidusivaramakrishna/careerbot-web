@@ -147,10 +147,6 @@
 .jobs-premium-theme .jobs-search-filters svg,
 .jobs-premium-theme .jobs-search-button svg { width: 15px; height: 15px; }
 
-@media (max-width: 480px) {
-  .jobs-premium-theme .jobs-filter-row { flex-wrap: wrap; }
-}
-
 @media (max-width: 640px) {
   .jobs-premium-theme .jobs-page-topbar h1 { font-size: 22px; line-height: 30px; }
   .jobs-premium-theme .jobs-search-filters { padding: 0 10px; }
@@ -220,6 +216,18 @@
 .jobs-premium-theme .jobs-filter-row .jobs-filter-pill {
   width: 100%;
   justify-content: center;
+}
+
+/* Phones: let the pills wrap. This must come after the nowrap rule above: a media query adds no
+   specificity, so placed earlier it was always overridden. */
+@media (max-width: 480px) {
+  .jobs-premium-theme .jobs-filter-row { flex-wrap: wrap; }
+}
+
+/* The pills share the row's width, so the last two (Location, Date Posted) sit at its right edge: open
+   their dropdowns towards the left so they stay inside the panel. Phones wrap the row instead. */
+@media (min-width: 481px) {
+  .jobs-premium-theme .jobs-filter-row .jobs-filter-dropdown-end { left: auto; right: 0; }
 }
 
 /* When the row narrows (e.g. the sidebar opens) the pills shrink on one line instead of wrapping. */

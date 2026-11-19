@@ -58,7 +58,7 @@ function formatActiveFilterLabel(filter: string): string {
   if (scorePrefix) {
     return `${SCORE_CHIP_PREFIXES[scorePrefix]} ${filter.slice(scorePrefix.length)}`;
   }
-  return filter.replace(/^(date:|salary:|years:|location:|education:)/, "");
+  return filter.replace(/^(date:|salary:|years:|location:)/, "");
 }
 
 export default function JobsFilterSidebar({
@@ -70,8 +70,13 @@ export default function JobsFilterSidebar({
 }: JobsFilterPanelProps) {
   const [openDropdown, setOpenDropdown] = useState<DropdownKey>(null);
   const [showMoreFiltersModal, setShowMoreFiltersModal] = useState(false);
+  // Open the drawer only for a NEW request. This sidebar unmounts while a job's details are shown, and
+  // Back mounts it again with the old (non-zero) count, which must not reopen a drawer the user closed.
+  const handledAllFiltersRequest = useRef(openAllFiltersRequest);
   useEffect(() => {
-    if (openAllFiltersRequest) setShowMoreFiltersModal(true);
+    if (!openAllFiltersRequest || openAllFiltersRequest === handledAllFiltersRequest.current) return;
+    handledAllFiltersRequest.current = openAllFiltersRequest;
+    setShowMoreFiltersModal(true);
   }, [openAllFiltersRequest]);
   // One ref per pill, not a single ref around the whole row — outside-click
   // must only compare against the CURRENTLY OPEN pill's own boundary.
@@ -570,7 +575,7 @@ export default function JobsFilterSidebar({
           </button>
 
           {openDropdown === "location" && (
-            <div className="absolute top-full left-0 mt-2 w-72 bg-white border border-gray-100 rounded-2xl z-50 animate-in fade-in slide-in-from-top-2 duration-150" style={{ boxShadow: "0 8px 32px rgba(0,0,0,0.12), 0 2px 8px rgba(0,0,0,0.06), 0 0 0 1px rgba(0,0,0,0.04)" }}>
+            <div className="jobs-filter-dropdown-end absolute top-full left-0 mt-2 w-72 bg-white border border-gray-100 rounded-2xl z-50 animate-in fade-in slide-in-from-top-2 duration-150" style={{ boxShadow: "0 8px 32px rgba(0,0,0,0.12), 0 2px 8px rgba(0,0,0,0.06), 0 0 0 1px rgba(0,0,0,0.04)" }}>
               {/* Header */}
               <div className="px-4 pt-3 pb-2 flex items-center justify-between border-b border-gray-100">
                 <p className="text-sm font-semibold text-gray-800">Location</p>
@@ -697,7 +702,7 @@ export default function JobsFilterSidebar({
           </button>
 
           {openDropdown === "datePosted" && (
-            <div className="absolute top-full left-0 mt-2 w-52 bg-white border border-gray-100 rounded-2xl z-50 py-2 animate-in fade-in slide-in-from-top-2 duration-150" style={{ boxShadow: "0 8px 32px rgba(0,0,0,0.12), 0 2px 8px rgba(0,0,0,0.06), 0 0 0 1px rgba(0,0,0,0.04)" }}>
+            <div className="jobs-filter-dropdown-end absolute top-full left-0 mt-2 w-52 bg-white border border-gray-100 rounded-2xl z-50 py-2 animate-in fade-in slide-in-from-top-2 duration-150" style={{ boxShadow: "0 8px 32px rgba(0,0,0,0.12), 0 2px 8px rgba(0,0,0,0.06), 0 0 0 1px rgba(0,0,0,0.04)" }}>
               <div className="px-4 py-2 flex items-center justify-between">
                 <p className="text-xs font-bold text-gray-800 uppercase tracking-wide">Date Posted</p>
                 {hasDateFilter && (
@@ -766,6 +771,7 @@ export default function JobsFilterSidebar({
             sections={DRAWER_SECTIONS as unknown as { key: string; label: string; sub: string }[]}
             selectedFilters={selectedFilters}
             onFilterToggle={onFilterToggle}
+            onFilterChange={onFilterChange}
             onClose={() => setShowMoreFiltersModal(false)}
             jobTypes={JOB_TYPES}
             datePresets={DATE_PRESETS}
@@ -855,8 +861,8 @@ function toggleYearsFilter(prev: string[], filter: string): string[] | null {
   return [...without, filter];
 }
 
-function toggleLocationOrEducationFilter(prev: string[], filter: string): string[] | null {
-  if (!filter.startsWith("location:") && !filter.startsWith("education:")) return null;
+function toggleLocationFilter(prev: string[], filter: string): string[] | null {
+  if (!filter.startsWith("location:")) return null;
   return prev.includes(filter) ? prev.filter((f) => f !== filter) : [...prev, filter];
 }
 
@@ -895,7 +901,7 @@ function DrawerContent(props: any) {
     setLocalFilters((prev) =>
       toggleSalaryFilter(prev, filter) ??
       toggleYearsFilter(prev, filter) ??
-      toggleLocationOrEducationFilter(prev, filter) ??
+      toggleLocationFilter(prev, filter) ??
       toggleDateFilter(prev, filter) ??
       toggleScoreFilter(prev, filter) ??
       (prev.includes(filter) ? prev.filter((f) => f !== filter) : [...prev, filter])

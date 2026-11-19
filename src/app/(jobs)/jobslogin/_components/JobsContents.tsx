@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { getSmartMatchedJobs, getJobById, getJobTitleSuggestions } from "@/api/jobsApi";
 import type { MatchedJobItem, SmartMatchParams, SmartMatchResponse } from "@/api/jobsApi";
 import type { FilterParams } from "./filters/filterConstants";
-import { WORK_MODELS, JOB_TYPES, DATE_PRESETS } from "./filters/filterConstants";
+import { JOB_TYPES, DATE_PRESETS } from "./filters/filterConstants";
 import { toast } from "sonner";
 import { getSavedJobs, getSavedJobsCount, getApplicationHistory, recordJobApplication, removeApplication } from "@/utils/jobTracking";
 import { getJobId } from "@/utils/jobIdHelper";
@@ -21,7 +21,7 @@ import JobsRightSidebar from "./sidebar/JobsRightSidebar";
 import NancyChat from "./chat/NancyChat";
 import JobSkeleton from "./JobSkeleton";
 import JobsFilterSidebar from "./JobsFilterSidebar";
-import { educationLevelRank, matchesJobFilters } from "./utils/jobFilterUtils";
+import { matchesJobFilters } from "./utils/jobFilterUtils";
 import { describeSmartMatchError, isNoSkillsList } from "./utils/smartMatchError";
 import logger from "@/lib/logger";
 
@@ -269,7 +269,7 @@ function toggleRadioFilter(prev: string[], filter: string, prefix: string): stri
   return prev.includes(filter) ? without : [...without, filter];
 }
 
-// location:/education: chips (and the default case): plain multi-select toggle.
+// location: chips (and the default case): plain multi-select toggle.
 function toggleSimpleFilter(prev: string[], filter: string): string[] {
   return prev.includes(filter) ? prev.filter((f) => f !== filter) : [...prev, filter];
 }
@@ -461,6 +461,13 @@ export default function JobsContents() {
     // searchQuery/filteredJobs behind the scenes but left the detail panel
     // on screen, so the results list never actually appeared for it.
     setDetailsJob(null);
+    // Searching from a job's details: show the new results from the top, not at the offset the user
+    // had scrolled to inside the details (the list and the details share #jobs-main-scroll).
+    if (detailsJob) {
+      requestAnimationFrame(() => {
+        document.getElementById("jobs-main-scroll")?.scrollTo?.({ top: 0 });
+      });
+    }
   };
 
   // ── Seed search from ?q= (e.g. arriving from the homepage search bar) ──
@@ -535,13 +542,15 @@ export default function JobsContents() {
   // filtered whichever ~50-job page happened to be loaded, so paginating
   // reshuffled the very set the filter was supposed to be narrowing, and the
   // per-option counts in the dropdown swung wildly page to page even though
-  // nothing about the filter itself had changed. Education has no
-  // server-side equivalent on this endpoint. Everything here still gets
+  // nothing about the filter itself had changed. The page has no Work Model
+  // or Education filter (removed in #512), so no mode/education_level is
+  // sent from here; matchesJobFilters keeps its generic handling of those
+  // chips (unit-tested on its own) until product confirms the removal.
+  // Everything here still gets
   // re-applied client-side afterward via matchesJobFilters, same as before,
   // so this can only narrow the search further (to the whole pool) — never
   // behave worse than today.
   const matchedServerFiltersMemo = useMemo(() => {
-    const workModels = WORK_MODELS.filter((m) => selectedFilters.includes(m));
     const jobTypes = JOB_TYPES.filter((t) => selectedFilters.includes(t));
     const locations = selectedFilters
       .filter((f) => f.startsWith("location:"))
@@ -560,22 +569,14 @@ export default function JobsContents() {
     const minEducationScore = parseScoreChipValue(selectedFilters, "eduscore:");
     const yearsLabel = selectedFilters.find((f) => f.startsWith("years:"))?.replace("years:", "");
     const experienceYears = computeExperienceYearsFromLabel(yearsLabel);
-    // The Education chips are the backend's own levels; the endpoint takes one.
-    const educationLevels = selectedFilters
-      .filter((f) => f.startsWith("education:"))
-      .map((f) => f.replace("education:", ""))
-      .filter((label) => educationLevelRank(label) >= 0);
 
     const params: {
-      mode?: string; job_type?: string; location?: string; posted_within_days?: number; query?: string;
-      education_level?: string;
+      job_type?: string; location?: string; posted_within_days?: number; query?: string;
       min_salary_lpa?: number; min_score?: number; min_skill_score?: number; min_experience_score?: number; min_education_score?: number;
       experience_years?: number;
     } = {};
-    if (workModels.length === 1) params.mode = workModels[0].toLowerCase();
     if (jobTypes.length === 1) params.job_type = jobTypes[0].toLowerCase();
     if (locations.length === 1) params.location = locations[0];
-    if (educationLevels.length === 1) params.education_level = educationLevels[0].toLowerCase();
     if (datePreset?.days) params.posted_within_days = datePreset.days;
     if (searchQuery.trim()) params.query = searchQuery.trim();
     if (experienceYears !== undefined && !Number.isNaN(experienceYears)) params.experience_years = experienceYears;
@@ -1302,7 +1303,7 @@ export default function JobsContents() {
       if (filter.startsWith("years:")) {
         return toggleExclusiveFilterWithSentinel(prev, filter, "years:", "years:Any requirements");
       }
-      if (filter.startsWith("location:") || filter.startsWith("education:")) {
+      if (filter.startsWith("location:")) {
         return toggleSimpleFilter(prev, filter);
       }
       // date: is radio-style (only one at a time)

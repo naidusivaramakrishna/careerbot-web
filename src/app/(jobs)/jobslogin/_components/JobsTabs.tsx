@@ -57,8 +57,9 @@ export default function JobsTabs({
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 overflow-visible pt-2">
-      {/* Tabs — one rounded group with dividers; the active tab is a raised white card with a blue underline */}
-      <div className="mb-2 flex min-w-0 items-center rounded-2xl border border-[#E3E9F2] bg-[#F7F9FD] p-1 shadow-[0_2px_10px_rgba(16,24,40,0.05)]" role="group" aria-label="Job lists">
+      {/* Tabs — one rounded group with dividers; the active tab is a raised white card with a blue underline.
+          max-w-full + overflow-x-auto: on phone widths the group scrolls sideways instead of overflowing the panel. */}
+      <div className="mb-2 flex min-w-0 max-w-full items-center overflow-x-auto rounded-2xl border border-[#E3E9F2] bg-[#F7F9FD] p-1 shadow-[0_2px_10px_rgba(16,24,40,0.05)]" role="group" aria-label="Job lists">
         {TABS.map((tab, idx) => {
           const isActive = activeTab === tab.id;
           const isAI = tab.id === "matched";
