@@ -110,7 +110,8 @@ describe(`batch 10 leaf bridges (${AB})`, () => {
       "ExperienceEmptyState",
       "ProjectsEmptyState",
     ]);
-    expect(names(kit as Mod)).toEqual(
+    // finish-1 (AB#3405) added FeedbackSection to the kit front door; finishKitFeedbackBridges pins the full kit name set
+    expect(names(kit as Mod).filter((n) => n !== "FeedbackSection")).toEqual(
       [
         "CodingTransition",
         "VideoRecordingProvider",

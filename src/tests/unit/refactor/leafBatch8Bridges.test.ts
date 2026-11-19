@@ -95,10 +95,11 @@ describe(`batch 8 leaf bridges (${AB})`, () => {
   });
 
   it("the three front doors expose exactly batch 7 + batch 8 names", () => {
-    // names batch 10 (AB#3378) and batch 12 (AB#3393) added to the kit and profile front doors; leafBatch10Bridges and leafBatch12Bridges
-    // pin those full name sets
+    // names batch 10 (AB#3378), batch 12 (AB#3393) and finish-1 (AB#3405) added to the kit and profile front doors;
+    // finishKitFeedbackBridges and leafBatch12Bridges pin those full name sets
     const addedAfterBatch8 = new Set([
       "CodingTransition",
+      "FeedbackSection",
       "industries",
       "roles",
       "locations",
