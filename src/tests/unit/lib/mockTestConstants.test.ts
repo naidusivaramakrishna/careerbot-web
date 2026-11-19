@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { resolveResumeRoute, toTestRouteSlug, sectionConfigFor, STANDARD_TEST_TOTALS, STANDARD_SECTIONS, parseSubcategoriesParam } from '@/lib/mockTestConstants';
+import { resolveResumeRoute, isSameCompany, toTestRouteSlug, sectionConfigFor, STANDARD_TEST_TOTALS, STANDARD_SECTIONS, parseSubcategoriesParam } from '@/lib/mockTestConstants';
 
 describe('resolveResumeRoute', () => {
-  // Every session currently comes back with a falsy company_id (see the
+  // Custom sessions, and sessions started before generateMockTest sent
+  // company_template_id, come back with a falsy company_id (see the
   // function's own comment) — these are the cases that have twice produced a
   // broken link (`/mock-test/undefined`, `/mock-test/null`, `/mock-test/`)
   // when this logic was written inline instead of as a tested function.
   it.each([
-    ['undefined (the real-world case — careerbot-api never stores company_id)', undefined, '/mock-test/custom'],
+    ['undefined (a custom session, or one started before company_template_id was sent)', undefined, '/mock-test/custom'],
     ['null', null, '/mock-test/custom'],
     ['empty string', '', '/mock-test/custom'],
     ["the literal 'custom'", 'custom', '/mock-test/custom'],
@@ -75,5 +76,23 @@ describe('STANDARD_TEST_TOTALS', () => {
   });
   it('matches STANDARD_SECTIONS length', () => {
     expect(STANDARD_TEST_TOTALS.sections).toBe(STANDARD_SECTIONS.length);
+  });
+});
+
+describe('isSameCompany', () => {
+  // The active session stores the canonical id generateMockTest sent as
+  // company_template_id ('tcs'); a companies-list row can carry a template id
+  // ('tcs_nqt'). Browse's Active badge and Resume label compare the two.
+  it.each([
+    ['tcs', 'tcs_nqt', true],
+    ['tcs_nqt', 'tcs', true],
+    ['cognizant', 'cognizant_genc', true],
+    ['tcs', 'tcs', true],
+    ['tcs', 'infosys', false],
+    [null, 'tcs', false],
+    [undefined, 'tcs', false],
+    ['', '', false],
+  ])('%s vs %s -> %s', (a, b, expected) => {
+    expect(isSameCompany(a, b)).toBe(expected);
   });
 });
