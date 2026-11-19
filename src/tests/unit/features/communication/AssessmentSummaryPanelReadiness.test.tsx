@@ -1,8 +1,4 @@
-/**
- * The summary panel's Finish gate uses the same "settled" rule as the
- * describe-situation Finish flow: every required transcription must complete
- * successfully before the assessment can be submitted.
- */
+/** Panel waits for processing; the click path blocks unusable final answers. */
 import React from "react";
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, cleanup } from "@testing-library/react";
@@ -25,33 +21,31 @@ afterEach(() => {
   localStorage.clear();
 });
 
-async function finishButton(status: Record<string, unknown>) {
+async function renderStatus(status: Record<string, unknown>) {
   localStorage.setItem("session_id", "session_1");
   getAudioStatus.mockResolvedValue({ ...base, ...status });
   render(<AssessmentSummaryPanel isOpen onFinish={vi.fn()} isSubmitting={false} />);
   await vi.waitFor(() => expect(getAudioStatus).toHaveBeenCalled());
-  return screen.findByRole("button", {
-    name: /finish assessment|processing transcriptions|re-record required/i,
-  });
 }
 
 describe("AssessmentSummaryPanel Finish gate", () => {
   it("enables Finish when every transcription completed", async () => {
-    await finishButton({ completed: 21, processing: 0, failed: 0, overall_status: "completed" });
+    await renderStatus({ completed: 21, processing: 0, failed: 0, overall_status: "completed" });
     expect(await screen.findByRole("button", { name: /finish assessment/i })).toBeEnabled();
   });
 
-  it("keeps Finish disabled when one transcription failed", async () => {
-    const button = await finishButton({ completed: 20, processing: 0, failed: 1, overall_status: "partial" });
-    expect(button).toBeDisabled();
-    expect(button).toHaveAccessibleName(/re-record required/i);
-    expect(screen.getByText(/re-record the affected answers before finishing/i)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /finish assessment/i })).not.toBeInTheDocument();
+  it("enables the final check when a failed answer is no longer processing", async () => {
+    await renderStatus({ completed: 20, processing: 0, failed: 1, overall_status: "partial" });
+    expect(await screen.findByRole("button", { name: /finish assessment/i })).toBeEnabled();
+  });
+
+  it("enables the final check when an answer never arrived and none is processing", async () => {
+    await renderStatus({ completed: 20, processing: 0, failed: 0, overall_status: "partial", missing: ["Q21"] });
+    expect(await screen.findByRole("button", { name: /finish assessment/i })).toBeEnabled();
   });
 
   it("keeps Finish disabled while a transcription is processing", async () => {
-    const button = await finishButton({ completed: 20, processing: 1, failed: 0, overall_status: "partial" });
-    expect(button).toBeDisabled();
-    expect(screen.queryByRole("button", { name: /finish assessment/i })).not.toBeInTheDocument();
+    await renderStatus({ completed: 20, processing: 1, failed: 0, overall_status: "partial" });
+    expect(await screen.findByRole("button", { name: /processing transcriptions/i })).toBeDisabled();
   });
 });

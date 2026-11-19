@@ -125,7 +125,6 @@ function TechnicalPracticeContent() {
   const [currentAnswer, setCurrentAnswer] = useState<AnswerState>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [notesMap, setNotesMap] = useState<Record<string, string>>({});
   const [showNotes, setShowNotes] = useState(true);
 
@@ -206,6 +205,8 @@ function TechnicalPracticeContent() {
         return;
       }
       const api = result as SubmitAnswerResponse;
+      // The server must reject unsupported speech before scoring or saving.
+      // This transcript check remains as a defensive compatibility fallback.
       const transcriptRejection = getTranscriptRejection(api.transcript, api);
       if (transcriptRejection) {
         showSubmitError(transcriptRejection);

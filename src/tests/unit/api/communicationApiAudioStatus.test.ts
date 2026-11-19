@@ -1,7 +1,4 @@
-/**
- * Audio-status readiness used before "Finish Assessment" (describe-situation),
- * and the video-evaluation request timeout (PR #487).
- */
+/** Audio readiness, strict evaluation, and video timeout regression tests. */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
@@ -11,9 +8,10 @@ vi.mock("@/lib/logger", () => ({ default: { info: vi.fn(), warn: vi.fn(), error:
 import {
   AUDIO_STATUS_UNAVAILABLE_MESSAGE,
   AUDIO_STILL_PROCESSING_MESSAGE,
-  AUDIO_TRANSCRIPTIONS_INCOMPLETE_MESSAGE,
   VIDEO_EVALUATION_TIMEOUT_MS,
+  countUnusableAudioAnswers,
   evaluateAudio,
+  isAudioStatusFinishable,
   isAudioStatusSettled,
   submitVideoEvaluation,
   waitForAudioTranscriptions,
@@ -21,15 +19,8 @@ import {
 } from "@/api/communicationApi";
 
 const status = (over: Partial<AudioStatusResponse>): AudioStatusResponse => ({
-  session_id: "session_1",
-  total_expected: 21,
-  completed: 21,
-  processing: 0,
-  failed: 0,
-  overall_status: "completed",
-  questions: {},
-  missing: [],
-  ...over,
+  session_id: "session_1", total_expected: 21, completed: 21, processing: 0, failed: 0,
+  overall_status: "completed", questions: {}, missing: [], ...over,
 });
 
 beforeEach(() => {
@@ -38,57 +29,100 @@ beforeEach(() => {
 });
 
 describe("isAudioStatusSettled", () => {
-  it("is settled when every question completed (the backend sends overall_status 'completed')", () => {
+  it("is settled when every question has a final status", () => {
     expect(isAudioStatusSettled(status({}))).toBe(true);
+    expect(isAudioStatusSettled(status({ completed: 20, failed: 1, overall_status: "partial" }))).toBe(true);
   });
 
-  it("is not ready when any transcription failed or is missing", () => {
-    expect(isAudioStatusSettled(status({ completed: 20, failed: 1, overall_status: "partial" }))).toBe(false);
-    expect(isAudioStatusSettled(status({ completed: 20, missing: ["Q21"], overall_status: "partial" }))).toBe(false);
-  });
-
-  it("is not settled while a transcription is processing or a question is still pending", () => {
+  it("is not settled while processing or while an answer has no final status", () => {
     expect(isAudioStatusSettled(status({ completed: 20, processing: 1, overall_status: "partial" }))).toBe(false);
-    expect(isAudioStatusSettled(status({ completed: 20, overall_status: "partial" }))).toBe(false);
+    expect(isAudioStatusSettled(status({ completed: 20, missing: ["Q21"], overall_status: "partial" }))).toBe(false);
     expect(isAudioStatusSettled(status({ total_expected: 0, completed: 0, overall_status: "not_started" }))).toBe(false);
   });
 });
 
+describe("isAudioStatusFinishable", () => {
+  it("allows the final check once nothing is processing", () => {
+    expect(isAudioStatusFinishable(status({}))).toBe(true);
+    expect(isAudioStatusFinishable(status({ completed: 20, failed: 1, overall_status: "partial" }))).toBe(true);
+    expect(isAudioStatusFinishable(status({ completed: 20, missing: ["Q21"], overall_status: "partial" }))).toBe(true);
+  });
+
+  it("keeps Finish blocked while a transcription is processing", () => {
+    expect(isAudioStatusFinishable(status({ completed: 20, processing: 1, overall_status: "partial" }))).toBe(false);
+  });
+});
+
 describe("waitForAudioTranscriptions", () => {
-  it("rejects when a transcription failed instead of allowing a partial evaluation", async () => {
-    http.get.mockResolvedValue({ data: status({ completed: 20, failed: 1, overall_status: "partial" }) });
-    await expect(waitForAudioTranscriptions("session_1", { attempts: 2, delayMs: 0 })).rejects.toThrow(AUDIO_TRANSCRIPTIONS_INCOMPLETE_MESSAGE);
-    expect(http.get).toHaveBeenCalledTimes(2);
+  it("returns a final failed status so the caller can block submission", async () => {
+    const failed = status({ completed: 20, failed: 1, overall_status: "partial" });
+    http.get.mockResolvedValue({ data: failed });
+    await expect(waitForAudioTranscriptions("session_1", { attempts: 3, delayMs: 0 })).resolves.toEqual(failed);
+    expect(http.get).toHaveBeenCalledTimes(1);
   });
 
   it("waits until the last transcription completes", async () => {
     http.get
       .mockResolvedValueOnce({ data: status({ completed: 20, processing: 1, overall_status: "partial" }) })
       .mockResolvedValueOnce({ data: status({}) });
-    await waitForAudioTranscriptions("session_1", { attempts: 3, delayMs: 0 });
+    await expect(waitForAudioTranscriptions("session_1", { attempts: 3, delayMs: 0 })).resolves.toEqual(status({}));
     expect(http.get).toHaveBeenCalledTimes(2);
   });
 
-  it("throws only when a transcription is still processing after the last attempt", async () => {
+  it("throws when processing remains after the last attempt", async () => {
     http.get.mockResolvedValue({ data: status({ completed: 20, processing: 1, overall_status: "partial" }) });
     await expect(waitForAudioTranscriptions("session_1", { attempts: 3, delayMs: 0 })).rejects.toThrow(AUDIO_STILL_PROCESSING_MESSAGE);
     expect(http.get).toHaveBeenCalledTimes(3);
   });
 
-  it("does not trust an old status when the later status calls failed", async () => {
+  it("fails closed when current status cannot be verified", async () => {
     http.get
       .mockResolvedValueOnce({ data: status({ completed: 20, processing: 1, overall_status: "partial" }) })
       .mockRejectedValue(new Error("network"));
     await expect(waitForAudioTranscriptions("session_1", { attempts: 3, delayMs: 0 })).rejects.toThrow(AUDIO_STATUS_UNAVAILABLE_MESSAGE);
-  });
-
-  it("rejects when a question never arrives or status cannot be verified", async () => {
-    http.get.mockResolvedValue({ data: status({ completed: 20, overall_status: "partial", missing: ["Q44"] }) });
-    await expect(waitForAudioTranscriptions("session_1", { attempts: 2, delayMs: 0 })).rejects.toThrow(AUDIO_TRANSCRIPTIONS_INCOMPLETE_MESSAGE);
 
     http.get.mockReset();
     http.get.mockRejectedValue(new Error("network"));
     await expect(waitForAudioTranscriptions("session_1", { attempts: 2, delayMs: 0 })).rejects.toThrow(AUDIO_STATUS_UNAVAILABLE_MESSAGE);
+  });
+
+  it("returns a missing status after a short grace", async () => {
+    const missing = status({ completed: 20, missing: ["Q21"], overall_status: "partial" });
+    http.get.mockResolvedValue({ data: missing });
+    await expect(waitForAudioTranscriptions("session_1", { attempts: 20, delayMs: 0, missingGraceAttempts: 3 })).resolves.toEqual(missing);
+    expect(http.get).toHaveBeenCalledTimes(3);
+  });
+
+  it("does not restart missing grace when status calls fail in between", async () => {
+    const missing = { data: status({ completed: 20, missing: ["Q21"], overall_status: "partial" }) };
+    http.get
+      .mockResolvedValueOnce(missing)
+      .mockRejectedValueOnce(new Error("network"))
+      .mockResolvedValueOnce(missing)
+      .mockRejectedValueOnce(new Error("network"))
+      .mockResolvedValue(missing);
+    await waitForAudioTranscriptions("session_1", { attempts: 20, delayMs: 0, missingGraceAttempts: 3 });
+    expect(http.get).toHaveBeenCalledTimes(5);
+  });
+
+  it("accepts a late upload that arrives within the grace", async () => {
+    http.get
+      .mockResolvedValueOnce({ data: status({ completed: 20, missing: ["Q21"], overall_status: "partial" }) })
+      .mockResolvedValueOnce({ data: status({}) });
+    await expect(waitForAudioTranscriptions("session_1", { attempts: 20, delayMs: 0 })).resolves.toEqual(status({}));
+    expect(http.get).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("countUnusableAudioAnswers", () => {
+  it("counts failed and never-received answers once nothing is processing", () => {
+    expect(countUnusableAudioAnswers(status({}))).toBe(0);
+    expect(countUnusableAudioAnswers(status({ completed: 19, failed: 1, missing: ["Q21"], overall_status: "partial" }))).toBe(2);
+    expect(countUnusableAudioAnswers(status({ total_expected: 0, completed: 0, overall_status: "not_started" }))).toBe(0);
+  });
+
+  it("counts nothing while a transcription is processing", () => {
+    expect(countUnusableAudioAnswers(status({ completed: 20, processing: 1, overall_status: "partial" }))).toBe(0);
   });
 });
 

@@ -6,6 +6,7 @@ import SafeHTML from "@/components/common/SafeHTML";
 import { filterSkillsByDomain, hasPrintableSkills } from "./skillsFilterByDomain";
 import { isRedundantCustomSectionFieldLabel, extractNamedCustomSection, splitCompetencyLabel } from "../builder/creation/_utils/customSectionIdentity";
 import AchievementRow from "@/components/common/AchievementRow";
+import { joinDateRange } from "@/app/(resume)/templates/_utils/dateRange";
 
 interface Props {
   data: ResumeData;
@@ -320,7 +321,7 @@ const Template1: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
                   <>
                     <div style={{ marginBottom: "2px" }}>
                       <span style={{ ...baseTextStyle, fontWeight: "bold", fontSize: style.bodyFontSize }}>{exp.role}</span>
-                      <span style={{ ...baseTextStyle, fontSize: style.bodyFontSize }}>, {formatDate(exp.startDate)} - {exp.currentlyWorking ? "Current" : formatDate(exp.endDate)}</span>
+                      <span style={{ ...baseTextStyle, fontSize: style.bodyFontSize }}>{joinDateRange(formatDate(exp.startDate), exp.currentlyWorking ? "Current" : formatDate(exp.endDate), "-", ", ")}</span>
                     </div>
                     <div style={{ ...baseTextStyle, fontWeight: "bold", fontSize: style.bodyFontSize, marginBottom: "4px" }}>
                       {exp.company}{exp.location ? <span style={{ fontWeight: "normal" }}>{`, ${exp.location}`}</span> : ""}
@@ -330,7 +331,7 @@ const Template1: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
                   <>
                     <div style={{ marginBottom: "2px" }}>
                       <span style={{ ...titleStyle, fontSize: style.bodyFontSize, color: style.headingColor }}>{exp.role}</span>
-                      <span style={{ ...baseTextStyle, fontSize: style.bodyFontSize }}> | {formatDate(exp.startDate)} — {exp.currentlyWorking ? "Present" : formatDate(exp.endDate)}</span>
+                      <span style={{ ...baseTextStyle, fontSize: style.bodyFontSize }}>{joinDateRange(formatDate(exp.startDate), exp.currentlyWorking ? "Present" : formatDate(exp.endDate), "—", " | ")}</span>
                     </div>
                     <div style={{ ...baseTextStyle, fontSize: style.bodyFontSize, marginBottom: "4px" }}>
                       {exp.company}{exp.location ? ` - ${exp.location}` : ""}
@@ -341,7 +342,7 @@ const Template1: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: "2px" }}>
                       <h3 style={{ ...titleStyle, margin: 0, fontSize: style.bodyFontSize }}>{exp.role}</h3>
                       <span style={{ ...baseTextStyle, fontSize: style.bodyFontSize, whiteSpace: "nowrap", marginLeft: "8px" }}>
-                        {formatDate(exp.startDate)} — {exp.currentlyWorking ? "Present" : formatDate(exp.endDate)}
+                        {joinDateRange(formatDate(exp.startDate), exp.currentlyWorking ? "Present" : formatDate(exp.endDate), "—")}
                       </span>
                     </div>
                     <div style={{ ...baseTextStyle, fontSize: style.bodyFontSize, marginBottom: "4px" }}>
@@ -356,7 +357,7 @@ const Template1: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
                         {exp.company}{exp.location ? `, ${exp.location}` : ""}
                       </span>
                       <span style={{ ...baseTextStyle, fontSize: style.bodyFontSize, whiteSpace: "nowrap", marginLeft: "8px" }}>
-                        {formatDate(exp.startDate)} — {exp.currentlyWorking ? "Current" : formatDate(exp.endDate)}
+                        {joinDateRange(formatDate(exp.startDate), exp.currentlyWorking ? "Current" : formatDate(exp.endDate), "—")}
                       </span>
                     </div>
                   </>
@@ -367,7 +368,7 @@ const Template1: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
                       {exp.company}{exp.location ? ` | ${exp.location}` : ""}
                     </div>
                     <div style={{ ...baseTextStyle, fontSize: style.bodyFontSize, marginBottom: "4px" }}>
-                      {formatDate(exp.startDate)} - {exp.currentlyWorking ? "Present" : formatDate(exp.endDate)}
+                      {joinDateRange(formatDate(exp.startDate), exp.currentlyWorking ? "Present" : formatDate(exp.endDate), "-")}
                     </div>
                   </>
                 ) : (
@@ -375,7 +376,7 @@ const Template1: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
                     <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "4px" }}>
                       <h3 style={{ ...titleStyle, margin: 0, textTransform: "capitalize" }}>{exp.role}</h3>
                       <span style={{ ...baseTextStyle, fontSize: style.bodyFontSize }}>
-                        {formatDate(exp.startDate)} – {exp.currentlyWorking ? "Present" : formatDate(exp.endDate)}
+                        {joinDateRange(formatDate(exp.startDate), exp.currentlyWorking ? "Present" : formatDate(exp.endDate), "–")}
                       </span>
                     </div>
                     <p style={{ ...baseTextStyle, fontWeight: "500", margin: "4px 0", fontSize: style.bodyFontSize, fontStyle: "italic" }}>
@@ -531,7 +532,7 @@ const Template1: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
                   <>
                     <div style={{ marginBottom: "2px" }}>
                       <span style={{ ...titleStyle, fontSize: style.bodyFontSize }}>{intern.role || intern.company}</span>
-                      <span style={{ ...baseTextStyle, fontSize: style.bodyFontSize }}>, {formatDate(intern.startDate)} - {intern.currentlyWorking ? "Current" : formatDate(intern.endDate)}</span>
+                      <span style={{ ...baseTextStyle, fontSize: style.bodyFontSize }}>{joinDateRange(formatDate(intern.startDate), intern.currentlyWorking ? "Current" : formatDate(intern.endDate), "-", ", ")}</span>
                     </div>
                     <div style={{ ...titleStyle, fontSize: style.bodyFontSize, marginBottom: "4px" }}>
                       {intern.company}{intern.location ? <span style={{ fontWeight: "normal" }}>{`, ${intern.location}`}</span> : ""}
@@ -541,7 +542,7 @@ const Template1: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
                   <>
                     <div style={{ marginBottom: "2px" }}>
                       <span style={{ ...titleStyle, fontSize: style.bodyFontSize, color: style.headingColor }}>{intern.role || intern.company}</span>
-                      <span style={{ ...baseTextStyle, fontSize: style.bodyFontSize }}> | {formatDate(intern.startDate)} — {intern.currentlyWorking ? "Present" : formatDate(intern.endDate)}</span>
+                      <span style={{ ...baseTextStyle, fontSize: style.bodyFontSize }}>{joinDateRange(formatDate(intern.startDate), intern.currentlyWorking ? "Present" : formatDate(intern.endDate), "—", " | ")}</span>
                     </div>
                     <div style={{ ...baseTextStyle, fontSize: style.bodyFontSize, marginBottom: "4px" }}>
                       {intern.company}{intern.location ? ` - ${intern.location}` : ""}
@@ -552,7 +553,7 @@ const Template1: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: "2px" }}>
                       <h3 style={{ ...titleStyle, margin: 0, fontSize: style.bodyFontSize }}>{intern.role || intern.company}</h3>
                       <span style={{ ...baseTextStyle, fontSize: style.bodyFontSize, whiteSpace: "nowrap", marginLeft: "8px" }}>
-                        {formatDate(intern.startDate)} — {intern.currentlyWorking ? "Present" : formatDate(intern.endDate)}
+                        {joinDateRange(formatDate(intern.startDate), intern.currentlyWorking ? "Present" : formatDate(intern.endDate), "—")}
                       </span>
                     </div>
                     <div style={{ ...baseTextStyle, fontSize: style.bodyFontSize, marginBottom: "4px" }}>
@@ -567,7 +568,7 @@ const Template1: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
                         {intern.company}{intern.location ? `, ${intern.location}` : ""}
                       </span>
                       <span style={{ ...baseTextStyle, fontSize: style.bodyFontSize, whiteSpace: "nowrap", marginLeft: "8px" }}>
-                        {formatDate(intern.startDate)} — {intern.currentlyWorking ? "Current" : formatDate(intern.endDate)}
+                        {joinDateRange(formatDate(intern.startDate), intern.currentlyWorking ? "Current" : formatDate(intern.endDate), "—")}
                       </span>
                     </div>
                   </>
@@ -578,7 +579,7 @@ const Template1: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
                       {intern.company}{intern.location ? ` | ${intern.location}` : ""}
                     </div>
                     <div style={{ ...baseTextStyle, fontSize: style.bodyFontSize, marginBottom: "4px" }}>
-                      {formatDate(intern.startDate)} - {intern.currentlyWorking ? "Present" : formatDate(intern.endDate)}
+                      {joinDateRange(formatDate(intern.startDate), intern.currentlyWorking ? "Present" : formatDate(intern.endDate), "-")}
                     </div>
                   </>
                 ) : (
@@ -586,7 +587,7 @@ const Template1: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
                     <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "4px" }}>
                       <h3 style={{ ...titleStyle, margin: 0, textTransform: "capitalize" }}>{intern.role || intern.company}</h3>
                       <span style={{ ...baseTextStyle, fontSize: style.bodyFontSize }}>
-                        {formatDate(intern.startDate)} – {formatDate(intern.endDate)}
+                        {joinDateRange(formatDate(intern.startDate), formatDate(intern.endDate), "–")}
                       </span>
                     </div>
                     <p style={{ ...baseTextStyle, fontWeight: "500", margin: "4px 0", fontSize: style.bodyFontSize, fontStyle: "italic" }}>

@@ -12,8 +12,11 @@ import {
   completeSession,
   evaluateMcq,
   waitForAudioTranscriptions,
+  countUnusableAudioAnswers,
+  incompleteAudioMessage,
+  AUDIO_STILL_PROCESSING_MESSAGE,
 } from '@/api/communicationApi';
-import type { CurrentQuestionResponse } from '@/api/communicationApi';
+import type { AudioStatusResponse, CurrentQuestionResponse } from '@/api/communicationApi';
 import { getProfile } from '@/api/userApi';
 import logger from '@/lib/logger';
 import { validateAudioBlob, formatDuration, formatFileSize } from '@/utils/audioUtils';
@@ -213,6 +216,26 @@ export default function SituationExplainingPage() {
         return;
       }
 
+      // ==================== STEP 0: Audio transcriptions ====================
+      // Before any submission: wait for the transcriptions (the panel's last poll
+      // can be stale), and stop when an answer failed or never arrived. The
+      // evaluation would refuse it, and session completion, MCQ and the long
+      // video analysis would run again on every retry.
+      let audioStatus: AudioStatusResponse | null;
+      try {
+        audioStatus = await waitForAudioTranscriptions(sessionId);
+      } catch (statusError) {
+        alert(statusError instanceof Error ? statusError.message : AUDIO_STILL_PROCESSING_MESSAGE);
+        setIsSubmitting(false);
+        return;
+      }
+      const unusableAudio = audioStatus ? countUnusableAudioAnswers(audioStatus) : 0;
+      if (audioStatus && unusableAudio > 0) {
+        alert(incompleteAudioMessage(unusableAudio, audioStatus.total_expected));
+        setIsSubmitting(false);
+        return;
+      }
+
       // ==================== STEP 1: Complete Session ====================
       logger.info('📋 STEP 1: Completing session...');
 
@@ -321,10 +344,6 @@ export default function SituationExplainingPage() {
 
         for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
           try {
-            // The summary panel's last status poll can be stale when the user
-            // clicks Finish: re-check and wait for the final transcription first
-            // (once; the retries below cover the evaluate endpoint's lag).
-            if (attempt === 0) await waitForAudioTranscriptions(sessionId);
             const audioEvalResponse = await evaluateAudio({
               session_id: sessionId,
               email_id: emailId,
@@ -356,8 +375,10 @@ export default function SituationExplainingPage() {
             logger.error('❌ Audio evaluation failed:', audioError);
 
             if (isIncompleteError(audioError)) {
+              // STEP 0 saw every transcript (or could not read the status), so
+              // this is usually the evaluate endpoint lagging behind.
               throw new Error(
-                `Audio transcriptions are still processing on the server.\n\nPlease wait a moment and click "Finish Assessment" again.`
+                `Not every audio answer has a transcript on the server yet.\n\nPlease wait a moment and click "Finish Assessment" again. If this message repeats, a recording could not be processed.`
               );
             }
 

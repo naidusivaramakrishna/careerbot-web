@@ -38,6 +38,12 @@ const pages = [
     load: () => import("@/app/(interview)/communication/sentence-completion/page"),
     question: { question_id: "sq1", question_number: 9, section_name: "sentence_completion", question_text: "Pick one ___", options: ["Option one", "Option two"] },
   },
+  {
+    // No story_text: the page shows the question directly (no story audio step).
+    name: "story-listen-facts",
+    load: () => import("@/app/(interview)/communication/story-listen-facts/page"),
+    question: { question_id: "lq1", question_number: 17, section_name: "story_listen_facts", question_text: "What happened first?", options: ["Option one", "Option two"] },
+  },
 ];
 
 beforeEach(() => {

@@ -283,6 +283,8 @@ function HRPracticeContent() {
         return;
       }
       const apiResponse = result as SubmitAnswerResponse;
+      // The server must reject unsupported speech before scoring or saving.
+      // This transcript check remains as a defensive compatibility fallback.
       const transcriptRejection = getTranscriptRejection(apiResponse.transcript, apiResponse);
       if (transcriptRejection) {
         showSubmitError(transcriptRejection);
