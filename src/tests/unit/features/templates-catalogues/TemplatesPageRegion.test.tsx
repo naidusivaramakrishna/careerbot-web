@@ -21,6 +21,8 @@ const { mockApply, mockApplyEnhanced, mockGetTemplates } = vi.hoisted(() => ({
 }));
 vi.mock('@/api/resumeApi', () => ({
   getTemplatesByCategory: (...args: unknown[]) => mockGetTemplates(...args),
+  // The page fetches with its own region state (page.tsx: getTemplatesForRegion(resumeRegion)).
+  getTemplatesForRegion: (...args: unknown[]) => mockGetTemplates(...args),
   getTemplateCategories: vi.fn().mockResolvedValue([]),
   applyCatalogueToResume: (...args: unknown[]) => mockApply(...args),
   applyCatalogueToEnhancedResume: (...args: unknown[]) => mockApplyEnhanced(...args),
@@ -94,6 +96,7 @@ describe('/templates region picker', () => {
     fireEvent.click(screen.getByTestId('sidebar-All'));
     await waitFor(() => expect(screen.getByTestId('region-note')).toHaveTextContent(/UK CVs/));
     await waitFor(() => expect(mockGetTemplates).toHaveBeenCalledTimes(1));
+    expect(mockGetTemplates).toHaveBeenCalledWith('uk');
   });
 
   it('ignores an older region fetch that finishes after the newer one', async () => {
@@ -104,6 +107,7 @@ describe('/templates region picker', () => {
     await waitFor(() => expect(pending).toHaveLength(1));
     fireEvent.click(screen.getByTestId('region-uk'));
     await waitFor(() => expect(pending).toHaveLength(2));
+    expect(mockGetTemplates.mock.calls.map((c) => c[0])).toEqual(['india', 'uk']);
     // The UK fetch answers first, then the older India fetch.
     await act(async () => { pending[1]([tpl('u1', 'uk-domain')]); });
     await act(async () => { pending[0]([tpl('i1', 'india-domain')]); });
