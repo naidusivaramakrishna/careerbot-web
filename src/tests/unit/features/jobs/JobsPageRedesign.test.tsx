@@ -99,15 +99,45 @@ describe('JobsFilterSidebar — the search card\'s "Filters" request', () => {
   });
 });
 
+// jsdom does no layout or cascade, so the CSS checks read the stylesheet itself, with comments removed,
+// whitespace collapsed and declaration order free (selectors and at-rule headers are matched as written).
+const css = () =>
+  readFileSync(path.resolve(process.cwd(), 'src/app/(jobs)/jobslogin/jobs-premium.css'), 'utf8')
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/\s+/g, ' ');
+// Declarations of every rule for `selector` inside `scope` (the top level when scope is null).
+const declarations = (source: string, scope: string | null, selector: string) => {
+  let text = source;
+  if (scope) {
+    const at = source.indexOf(`${scope} {`);
+    if (at < 0) return [];
+    let depth = 0;
+    let i = source.indexOf('{', at);
+    const from = i + 1;
+    for (; i < source.length; i += 1) {
+      if (source[i] === '{') depth += 1;
+      if (source[i] === '}' && --depth === 0) break;
+    }
+    text = source.slice(from, i);
+  } else {
+    text = source.replace(/@[^{]+\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, '');
+  }
+  const out: string[] = [];
+  for (const m of text.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    if (m[1].split(',').map((x) => x.trim()).includes(selector)) {
+      out.push(...m[2].split(';').map((d) => d.trim()).filter(Boolean));
+    }
+  }
+  return out;
+};
+
 describe('jobs-premium.css — phone layout of the filter row', () => {
   // A media query adds no specificity, so the phone-only "wrap" rule only wins
   // when it comes after the general "nowrap" rule for the same selector.
   it('puts the 480px wrap rule after the general nowrap rule', () => {
-    const css = readFileSync(path.resolve(process.cwd(), 'src/app/(jobs)/jobslogin/jobs-premium.css'), 'utf8')
-      .replace(/\/\*[\s\S]*?\*\//g, '')
-      .replace(/\s+/g, ' ');
-    const nowrapAt = css.search(/\.jobs-premium-theme \.jobs-filter-row \{[^}]*flex-wrap: nowrap/);
-    const wrapAt = css.search(/@media \(max-width: 480px\) \{ \.jobs-premium-theme \.jobs-filter-row \{[^}]*flex-wrap: wrap;/);
+    const source = css();
+    const nowrapAt = source.search(/\.jobs-premium-theme \.jobs-filter-row \{[^}]*flex-wrap: nowrap/);
+    const wrapAt = source.search(/@media \(max-width: 480px\) \{ \.jobs-premium-theme \.jobs-filter-row \{[^}]*flex-wrap: wrap;/);
     expect(nowrapAt).toBeGreaterThanOrEqual(0);
     expect(wrapAt).toBeGreaterThan(nowrapAt);
   });
@@ -125,8 +155,9 @@ describe('JobsFilterSidebar — dropdowns of the right-hand pills', () => {
     fireEvent.click(screen.getByRole('button', { name: /Job Type/ }));
     expect(document.querySelector('.jobs-filter-dropdown-end')).toBeNull();
 
-    const css = readFileSync(path.resolve(process.cwd(), 'src/app/(jobs)/jobslogin/jobs-premium.css'), 'utf8');
-    expect(css).toMatch(/@media \(min-width: 481px\) \{\s*\.jobs-premium-theme \.jobs-filter-row \.jobs-filter-dropdown-end \{ left: auto; right: 0; \}/);
+    // Exactly these two (any order): a later `left: 0` for the same selector would undo the right anchor.
+    expect(declarations(css(), '@media (min-width: 481px)', '.jobs-premium-theme .jobs-filter-row .jobs-filter-dropdown-end').sort())
+      .toEqual(['left: auto', 'right: 0']);
   });
 });
 
@@ -136,36 +167,6 @@ describe('JobsFilterSidebar — dropdowns of the right-hand pills', () => {
 // from the stylesheet (comments and whitespace normalised, declaration order free) and each dropdown is
 // checked for the class they target.
 describe('JobsFilterSidebar — dropdowns of a narrow row stay inside the panel', () => {
-  const css = () =>
-    readFileSync(path.resolve(process.cwd(), 'src/app/(jobs)/jobslogin/jobs-premium.css'), 'utf8')
-      .replace(/\/\*[\s\S]*?\*\//g, '')
-      .replace(/\s+/g, ' ');
-  // Declarations of every rule for `selector` inside `scope` (the top level when scope is null).
-  const declarations = (source: string, scope: string | null, selector: string) => {
-    let text = source;
-    if (scope) {
-      const at = source.indexOf(`${scope} {`);
-      if (at < 0) return [];
-      let depth = 0;
-      let i = source.indexOf('{', at);
-      const from = i + 1;
-      for (; i < source.length; i += 1) {
-        if (source[i] === '{') depth += 1;
-        if (source[i] === '}' && --depth === 0) break;
-      }
-      text = source.slice(from, i);
-    } else {
-      text = source.replace(/@[^{]+\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, '');
-    }
-    const out: string[] = [];
-    for (const m of text.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
-      if (m[1].split(',').map((x) => x.trim()).includes(selector)) {
-        out.push(...m[2].split(';').map((d) => d.trim()).filter(Boolean));
-      }
-    }
-    return out;
-  };
-
   it('anchors the dropdowns to the row and fits them to its width when the row is narrow', () => {
     const source = css();
     expect(declarations(source, null, '.jobs-premium-theme .jobs-filter-row')).toContain('position: relative');
@@ -175,7 +176,9 @@ describe('JobsFilterSidebar — dropdowns of a narrow row stay inside the panel'
       expect.arrayContaining(['left: 0', 'right: 0', 'width: auto', 'max-width: 100%']),
     );
     // Same specificity as the wide-screen right-edge rule, so it must come after it to win.
-    expect(source.indexOf(narrow)).toBeGreaterThan(source.indexOf('.jobs-filter-dropdown-end { left: auto; right: 0; }'));
+    const wide = source.indexOf('@media (min-width: 481px)');
+    expect(wide).toBeGreaterThanOrEqual(0);
+    expect(source.indexOf(narrow)).toBeGreaterThan(wide);
   });
 
   it('gives every pill dropdown the class the phone rule targets', () => {
@@ -345,6 +348,24 @@ describe('NancyChat — opened without a job', () => {
     await send('Do I qualify?');
     expect(mockChatAboutJob).toHaveBeenCalledWith('j1', 'Do I qualify?', undefined);
     expect(await screen.findByText('You qualify.')).toBeInTheDocument();
+  });
+
+  // The redesign removes no quick prompt: with a job in context all ten "Ask Nancy — Free" prompts show.
+  it('offers all ten quick prompts when opened with a job', () => {
+    render(<NancyChat job={{ id: 'j9', title: 'Data Analyst' }} jobOptions={[]} onClose={vi.fn()} />);
+    const group = screen.getByText('Ask Nancy — Free').parentElement as HTMLElement;
+    expect(within(group).getAllByRole('button').map((b) => b.textContent)).toEqual([
+      'Do I qualify for this role?',
+      'What skills am I missing?',
+      'What are the key requirements?',
+      'How can I improve my match score?',
+      'Is my experience enough?',
+      'What education is required?',
+      "What's the salary for this role?",
+      'Is this remote or onsite?',
+      'Tell me about the company',
+      'How does this compare to other jobs?',
+    ]);
   });
 
   it('uses the job it was opened with', async () => {

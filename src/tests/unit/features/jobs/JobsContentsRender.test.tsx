@@ -656,15 +656,21 @@ describe('JobsContents — add-skills popup for a profile with no skills', () =>
     vi.useRealTimers();
   });
 
+  // The card is a labelled region; screen readers hear it through a polite live region that is mounted
+  // before the prompt opens (not an alert: it carries buttons and is not urgent).
+  const popup = () => screen.queryByRole('region', { name: 'Get your match score for every job' });
+  const announcer = () => screen.getByTestId('add-skills-announcer');
+
   it('shows once and closes itself after 5 seconds', async () => {
     render(<JobsContents />);
     await advance(0);
-    expect(screen.getByRole('alert')).toHaveTextContent('Get your match score for every job');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(popup()).toHaveTextContent('Add your skills to your profile');
 
     await advance(4_900);
-    expect(screen.getByRole('alert')).toBeInTheDocument();
+    expect(popup()).toBeInTheDocument();
     await advance(200);
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(popup()).not.toBeInTheDocument();
 
     // A new search refetches the same no-skills list: no second popup.
     const input = screen.getByPlaceholderText('Search by title or company...');
@@ -672,20 +678,71 @@ describe('JobsContents — add-skills popup for a profile with no skills', () =>
     fireEvent.keyDown(input, { key: 'Enter' });
     await advance(0);
     expect(mockGetSmartMatchedJobs).toHaveBeenCalledTimes(2);
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(popup()).not.toBeInTheDocument();
+  });
+
+  // WCAG 2.2.1: it must not close under someone reading it or about to press one of its buttons.
+  it('waits while the pointer is over it, then closes 5 seconds after the pointer leaves', async () => {
+    render(<JobsContents />);
+    await advance(0);
+    await advance(3_000);
+    fireEvent.mouseEnter(popup() as HTMLElement);
+    await advance(10_000);
+    expect(popup()).toBeInTheDocument();
+
+    fireEvent.mouseLeave(popup() as HTMLElement);
+    await advance(4_900);
+    expect(popup()).toBeInTheDocument();
+    await advance(200);
+    expect(popup()).not.toBeInTheDocument();
+  });
+
+  it('waits while keyboard focus is inside it, including moves between its buttons', async () => {
+    render(<JobsContents />);
+    await advance(0);
+    const box = popup() as HTMLElement;
+    const close = within(box).getByRole('button', { name: 'Close' });
+    const addSkills = within(box).getByRole('button', { name: /Add Skills/ });
+    fireEvent.focus(close);
+    await advance(6_000);
+    fireEvent.blur(close, { relatedTarget: addSkills });
+    fireEvent.focus(addSkills);
+    await advance(6_000);
+    expect(popup()).toBeInTheDocument();
+
+    fireEvent.blur(addSkills, { relatedTarget: document.body });
+    await advance(4_900);
+    expect(popup()).toBeInTheDocument();
+    await advance(200);
+    expect(popup()).not.toBeInTheDocument();
+  });
+
+  it('announces itself through a live region that is mounted before it opens', async () => {
+    render(<JobsContents />);
+    // Mounted (and empty) before the no-skills response arrives, so adding text to it is announced.
+    expect(announcer()).toHaveAttribute('role', 'status');
+    expect(announcer()).toBeEmptyDOMElement();
+    await advance(0);
+    expect(popup()).toBeInTheDocument();
+    expect(announcer()).toHaveTextContent(
+      "Get your match score for every job. Add your skills to your profile and we'll rank these jobs by how well they match you.",
+    );
+    await advance(5_100);
+    expect(popup()).not.toBeInTheDocument();
+    expect(announcer()).toBeEmptyDOMElement();
   });
 
   it('closes on its Close button', async () => {
     render(<JobsContents />);
     await advance(0);
-    fireEvent.click(within(screen.getByRole('alert')).getByRole('button', { name: 'Close' }));
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    fireEvent.click(within(popup() as HTMLElement).getByRole('button', { name: 'Close' }));
+    expect(popup()).not.toBeInTheDocument();
   });
 
   it('does not show when the profile has skills', async () => {
     mockGetSmartMatchedJobs.mockResolvedValue({ ...NO_SKILLS, scored: true, unscored_reason: null });
     render(<JobsContents />);
     await advance(0);
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(popup()).not.toBeInTheDocument();
   });
 });

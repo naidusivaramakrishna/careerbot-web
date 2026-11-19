@@ -627,11 +627,23 @@ export default function JobsContents() {
     addSkillsPromptShown.current = true;
     setShowAddSkillsPrompt(true);
   }, [matchedNoSkills]);
+  // The 5s countdown waits while the pointer is over the prompt or keyboard focus is inside it, so it
+  // never closes under someone reading it or about to press one of its buttons (WCAG 2.2.1); it starts
+  // again from 5s once both have left.
+  const ADD_SKILLS_PROMPT_TITLE = "Get your match score for every job";
+  const ADD_SKILLS_PROMPT_TEXT = "Add your skills to your profile and we'll rank these jobs by how well they match you.";
+  const [addSkillsPromptHovered, setAddSkillsPromptHovered] = useState(false);
+  const [addSkillsPromptFocused, setAddSkillsPromptFocused] = useState(false);
+  const closeAddSkillsPrompt = useCallback(() => {
+    setShowAddSkillsPrompt(false);
+    setAddSkillsPromptHovered(false);
+    setAddSkillsPromptFocused(false);
+  }, []);
   useEffect(() => {
-    if (!showAddSkillsPrompt) return;
-    const timer = setTimeout(() => setShowAddSkillsPrompt(false), 5000);
+    if (!showAddSkillsPrompt || addSkillsPromptHovered || addSkillsPromptFocused) return;
+    const timer = setTimeout(closeAddSkillsPrompt, 5000);
     return () => clearTimeout(timer);
-  }, [showAddSkillsPrompt]);
+  }, [showAddSkillsPrompt, addSkillsPromptHovered, addSkillsPromptFocused, closeAddSkillsPrompt]);
   // True when the currently-loaded matchedJobs were already narrowed by the
   // search box server-side (via /jobs/scored's own `query` param) — see the
   // filtering effect below, which must NOT re-apply a client-side text match
@@ -1711,19 +1723,34 @@ export default function JobsContents() {
           </div>
       </main>
 
-      {/* Add-skills alert — a wide, short card centred on screen; closes itself after 5s or on the
-          close button. No dimming or blur, and the page behind stays fully visible and clickable. */}
+      {/* Screen-reader announcement of the add-skills prompt: a polite live region, always mounted, so the
+          text put into it when the prompt opens is read out (one inserted together with its text often is
+          not). Polite, not an alert: the prompt has buttons and is not urgent. */}
+      <div role="status" data-testid="add-skills-announcer" className="sr-only">
+        {showAddSkillsPrompt ? `${ADD_SKILLS_PROMPT_TITLE}. ${ADD_SKILLS_PROMPT_TEXT}` : ""}
+      </div>
+
+      {/* Add-skills prompt — a wide, short card centred on screen; closes itself after 5s (paused while
+          hovered or focused) or on the close button. No dimming or blur, and the page behind stays fully
+          visible and clickable. Nothing is lost when it closes: the no-skills banner / Top picks card keep
+          the same prompt and Add Skills. */}
       {showAddSkillsPrompt && typeof document !== "undefined" && createPortal(
         <div className="pointer-events-none fixed inset-0 z-[60] flex items-center justify-center p-4">
           <div
-            role="alert"
+            role="region"
             aria-labelledby="add-skills-alert-title"
             aria-describedby="add-skills-alert-text"
+            onMouseEnter={() => setAddSkillsPromptHovered(true)}
+            onMouseLeave={() => setAddSkillsPromptHovered(false)}
+            onFocus={() => setAddSkillsPromptFocused(true)}
+            onBlur={(e) => {
+              if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setAddSkillsPromptFocused(false);
+            }}
             className="pointer-events-auto relative w-full max-w-[680px] rounded-2xl border border-[#E3E9F2] bg-white px-6 py-5 shadow-[0_24px_60px_rgba(15,27,61,0.22)] animate-in fade-in zoom-in-95 duration-200"
           >
             <button
               type="button"
-              onClick={() => setShowAddSkillsPrompt(false)}
+              onClick={closeAddSkillsPrompt}
               aria-label="Close"
               className="absolute right-4 top-4 flex h-8 w-8 items-center justify-center rounded-full bg-[#F1F5FB] text-[#0F1B3D] transition-colors hover:bg-[#E3EAF6]"
             >
@@ -1736,10 +1763,10 @@ export default function JobsContents() {
               </span>
               <div className="min-w-0">
                 <h2 id="add-skills-alert-title" className="text-[18px] font-bold leading-tight text-[#0F1B3D]">
-                  Get your match score for every job
+                  {ADD_SKILLS_PROMPT_TITLE}
                 </h2>
                 <p id="add-skills-alert-text" className="mt-1 text-[13.5px] leading-snug text-[#475467]">
-                  Add your skills to your profile and we&apos;ll rank these jobs by how well they match you.
+                  {ADD_SKILLS_PROMPT_TEXT}
                 </p>
               </div>
             </div>
@@ -1753,7 +1780,7 @@ export default function JobsContents() {
               </div>
               <button
                 type="button"
-                onClick={() => { setShowAddSkillsPrompt(false); router.push("/profile"); }}
+                onClick={() => { closeAddSkillsPrompt(); router.push("/profile"); }}
                 className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#1D4FA8] px-5 text-[14px] font-semibold text-white shadow-[0_6px_16px_rgba(29,79,168,0.25)] transition-colors hover:bg-[#184488]"
               >
                 <Plus size={17} strokeWidth={2.25} aria-hidden="true" />

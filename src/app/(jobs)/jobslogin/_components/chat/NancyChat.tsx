@@ -325,7 +325,7 @@ export default function NancyChat({
             </div>
           )}
 
-          {/* Quick actions — show remaining unused suggestions after every bot reply */}
+          {/* No job in context yet: offer jobs to pick (the quick actions below need a job). */}
           {!isTyping && !currentJob?.id && hasJobList && (
             <div className="mt-1">
               <p className="mb-2 px-1 text-[10px] font-bold uppercase tracking-widest text-gray-400">
@@ -347,6 +347,8 @@ export default function NancyChat({
             </div>
           )}
 
+          {/* Quick actions — all ten FREE_ACTIONS are kept (none removed in the redesign); the remaining
+              unused ones show after every bot reply once a job is in context. */}
           {!isTyping && !!currentJob?.id && (() => {
             const remaining = FREE_ACTIONS.filter((a) => !usedActions.has(a));
             if (remaining.length === 0) return null;
