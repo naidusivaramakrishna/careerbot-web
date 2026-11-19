@@ -1,7 +1,8 @@
 /**
- * The summary panel's Finish gate uses the same "settled" rule as the
- * describe-situation Finish flow (isAudioStatusSettled): a failed
- * transcription is final and must not block Finish for good (PR #487).
+ * The summary panel enables Finish once nothing is being transcribed
+ * (isAudioStatusFinishable): a failed or never-received answer does not change
+ * by waiting and must not block Finish for good (PR #487). The click path then
+ * gives late uploads a short grace and reports what is still missing.
  */
 import React from "react";
 import { describe, it, expect, vi, afterEach } from "vitest";
@@ -41,6 +42,11 @@ describe("AssessmentSummaryPanel Finish gate", () => {
 
   it("enables Finish when one transcription failed and none is processing", async () => {
     await finishButton({ completed: 20, processing: 0, failed: 1, overall_status: "partial" });
+    expect(await screen.findByRole("button", { name: /finish assessment/i })).toBeEnabled();
+  });
+
+  it("enables Finish when an answer never arrived and none is processing", async () => {
+    await finishButton({ completed: 20, processing: 0, failed: 0, overall_status: "partial", missing: ["Q21"] });
     expect(await screen.findByRole("button", { name: /finish assessment/i })).toBeEnabled();
   });
 

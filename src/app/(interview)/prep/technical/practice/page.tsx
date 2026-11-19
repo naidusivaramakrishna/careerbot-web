@@ -196,6 +196,9 @@ function TechnicalPracticeContent() {
       formData.append("question_id", question.id);
 
       const api = await submitPracticeAnswer(formData) as unknown as SubmitAnswerResponse;
+      // The transcript only exists after this call, which has already saved
+      // and scored the answer on the server; an earlier language check needs
+      // a backend change. A near-silent recording is rejected before upload.
       const transcriptRejection = getTranscriptRejection(api.transcript, api);
       if (transcriptRejection) {
         showSubmitError(transcriptRejection);

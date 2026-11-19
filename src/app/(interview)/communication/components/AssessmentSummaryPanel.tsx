@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import logger from '@/lib/logger';
-import { getAudioStatus, isAudioStatusSettled } from '@/api/communicationApi';
+import { getAudioStatus, isAudioStatusFinishable } from '@/api/communicationApi';
 
 interface AssessmentSummaryPanelProps {
   isOpen: boolean;
@@ -97,12 +97,12 @@ export default function AssessmentSummaryPanel({
 
       logger.info(` Transcription status: ${status.completed}/${status.total_expected} completed, ${status.processing} processing, ${status.failed} failed`);
 
-      // Ready once nothing is processing and every answer has a final status:
-      // a failed transcription must not block Finish (evaluation sends allow_partial).
-      if (isAudioStatusSettled(status)) {
+      // Ready once nothing is processing: a failed or missing answer does not
+      // change by waiting, so it must not block Finish; Finish then reports it.
+      if (isAudioStatusFinishable(status)) {
         setIsTranscriptionReady(true);
         setWaitingTimeLeft(0);
-        logger.info(' All audio transcriptions are complete');
+        logger.info(` No audio transcription in progress (${status.completed}/${status.total_expected} completed)`);
       } else {
         setIsTranscriptionReady(false);
         // Remaining questions (processing + pending); failed ones are final

@@ -146,9 +146,10 @@ export default function AudioRecorder({
       peak = Math.max(peak, Math.abs(dataArray[i] - 128));
     }
 
-    // Ignore recordings where the microphone never receives a meaningful
-    // signal. A short background-noise spike is intentionally tolerated by
-    // using a conservative amplitude threshold.
+    // Reject only recordings where the microphone stayed near-silent the whole
+    // time (muted or disconnected mic). One frame at or above the threshold
+    // counts as speech, so a noise spike also passes: deliberately lenient,
+    // the server's transcription decides about the content.
     if (peak >= 10) speechDetectedRef.current = true;
 
     setInputLevel(Math.min(100, Math.round((peak / 48) * 100)));
