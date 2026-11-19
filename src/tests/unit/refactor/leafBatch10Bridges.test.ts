@@ -110,8 +110,9 @@ describe(`batch 10 leaf bridges (${AB})`, () => {
       "ExperienceEmptyState",
       "ProjectsEmptyState",
     ]);
-    // finish-1 (AB#3405) added FeedbackSection to the kit front door; finishKitFeedbackBridges pins the full kit name set
-    expect(names(kit as Mod).filter((n) => n !== "FeedbackSection")).toEqual(
+    // finish-1 (AB#3405) and coding (AB#3410) added names to the kit front door; codingKitBridges pins the full kit name set
+    const laterKit = new Set(["FeedbackSection", "GradingResult", "ScoreBreakdown", "CodingPerformanceSection"]);
+    expect(names(kit as Mod).filter((n) => !laterKit.has(n))).toEqual(
       [
         "CodingTransition",
         "VideoRecordingProvider",
