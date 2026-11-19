@@ -46,6 +46,16 @@ const names = (m: Mod) => Object.keys(m).sort();
 // batch 6 (AB#3352) runtime names published by the front door (lib/coverLetterTones.ts, lib/coverLetterMessages.ts)
 const BATCH6_TONES = ["COVER_LETTER_TONES", "availableCoverLetterTones", "newTonesEnabled", "refusedGatedTone"];
 const BATCH6_MESSAGES = ["ERROR_MESSAGES", "FAILED_REASON_MESSAGES", "UNKNOWN_WARNING_MESSAGE", "WARNING_MESSAGES", "warningMessage"];
+const FINISH2_DOOR_NAMES = [
+  "CoverLetterSidebar",
+  "CoverLetterStatusPill",
+  "DeleteConfirmModal",
+  "FailureCard",
+  "WarningBanner",
+  "cacheGeneratedCoverLetter",
+  "clearCachedGeneratedCoverLetter",
+  "getCachedGeneratedCoverLetter",
+];
 
 describe("b2c cover-letter bridges (AB#3312, AB#3322)", () => {
   it.each(OLD)("%s: exports exactly what it had before the move", (_name, oldMod, expected) => {
@@ -78,6 +88,8 @@ describe("b2c cover-letter bridges (AB#3312, AB#3322)", () => {
         "CoverLetterTopBar",
         ...BATCH6_TONES,
         ...BATCH6_MESSAGES,
+        // + the finish-2 (AB#3418) components and navigation-cache names, checked in finishCoverLetterBridges.test.tsx
+        ...FINISH2_DOOR_NAMES,
       ].sort(),
     );
   });

@@ -3,9 +3,9 @@
 // and empty state components (components/), the cover-letter contract types (types/coverLetter.ts, type-only;
 // mirror of the api/ai CL-1.2 schemas), the tone options (coverLetterTones.ts) and the user-facing copy lookups
 // (coverLetterMessages.ts) so far. Still at their old paths:
-// lib/coverLetterNavigationCache.ts (cache), api/coverLetterApi.ts, the cover-letter hooks and
-// the other components/cover-letter files (CoverLetterSidebar, CoverLetterDetailPanel) and the app/cover-letter
-// route files.
+// api/coverLetterApi.ts and the app/cover-letter route files and the _components still there (finish-2 AB#3418 moved the
+// navigation cache, the 9 cover-letter hooks (hooks/), CoverLetterSidebar, CoverLetterDetailPanel and 5 app/cover-letter
+// _components into components/).
 // Batch 4 (AB#3348) moved components/CoverLetterListItem.tsx ('use client') here but does NOT publish it in this
 // front door: the contract types published below (batch 5) have a TYPE of the same name (CoverLetterListItem);
 // the component's front-door name is decided in Stage 5.
@@ -18,3 +18,13 @@ export * from './types/coverLetter';
 // Batch 6 (AB#3352): the tone options (coverLetterTones.ts) and the user-facing copy lookups (coverLetterMessages.ts), from lib/.
 export * from './coverLetterTones';
 export * from './coverLetterMessages';
+// Finish-2 (AB#3418): 5 light components and the in-memory navigation cache. Not published here (import them by their leaf
+// path): the 9 hooks/ files and components/CoverLetterDetailPanel (they reach @/api/coverLetterApi -> @/lib/http) and
+// components/CoverLetterDashboardShell (layout Header/Sidebar + DashboardContext), so the front door does not pull the API
+// client or the app shell into its importers' graph.
+export { default as CoverLetterStatusPill } from './components/CoverLetterStatusPill';
+export { default as FailureCard } from './components/FailureCard';
+export { default as WarningBanner } from './components/WarningBanner';
+export { default as DeleteConfirmModal } from './components/DeleteConfirmModal';
+export { default as CoverLetterSidebar } from './components/CoverLetterSidebar';
+export * from './coverLetterNavigationCache';
