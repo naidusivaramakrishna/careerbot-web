@@ -12,7 +12,10 @@ import { deleteSectionItemFromEnhancedResume } from "@/api/enhancerApi";
 import { waitForSectionAutosaveBeforeDelete } from "../../../_utils/sectionDeleteGuard";
 import { useSearchParams } from "next/navigation";
 
-type ScoreType = "CGPA" | "Marks" | "GPA" | "Percentage";
+type ScoreType = "CGPA" | "Marks" | "GPA" | "Percentage" | "Classification";
+
+// UK honours degree classifications. Shown as "Classification: 2:1" in exports (UK region).
+export const UK_CLASSIFICATIONS = ["First", "2:1", "2:2", "Third"] as const;
 
 interface EducationEntry {
   school: string;
@@ -24,7 +27,7 @@ interface EducationEntry {
   id?: string; // ✅ Backend uses "id" field, not "_id"
 }
 
-const SCORE_TYPES: ScoreType[] = ["CGPA", "Marks", "GPA", "Percentage"];
+const SCORE_TYPES: ScoreType[] = ["CGPA", "Marks", "GPA", "Percentage", "Classification"];
 
 const normalizeScoreValue = (value: string, scoreType?: ScoreType): string =>
   scoreType === "Percentage"
@@ -45,12 +48,19 @@ export const SCORE_LIMITS: Record<ScoreType, [number, number]> = {
   CGPA: [0, 10],
   GPA: [0, 4],
   Marks: [0, Infinity],
+  // Classification is a category, not a number: validated against UK_CLASSIFICATIONS.
+  Classification: [0, Infinity],
 };
 
 /** The range/parse message for a score value, or null when it is fine. */
 export const validateScoreValue = (value: string, scoreType?: ScoreType): string | null => {
   const trimmed = value.trim();
   if (!trimmed || !scoreType) return null;
+  if (scoreType === "Classification") {
+    return (UK_CLASSIFICATIONS as readonly string[]).includes(trimmed)
+      ? null
+      : `Choose one of: ${UK_CLASSIFICATIONS.join(", ")}`;
+  }
   // An "earned/total" pair, not a point on a scale: no range to check.
   if (scoreType === "Marks") return null;
   const numeric = parseFloat(normalizeScoreValue(trimmed, scoreType));
@@ -63,6 +73,8 @@ export const validateScoreValue = (value: string, scoreType?: ScoreType): string
 export const scoreAsPercentage = (value: string, scoreType?: ScoreType): number | null => {
   const normalized = normalizeScoreValue(value, scoreType).trim();
   if (!normalized || !scoreType) return null;
+  // A classification has no percentage equivalent.
+  if (scoreType === "Classification") return null;
   if (scoreType === "Marks") {
     const fraction = normalized.match(/^\s*(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)\s*$/);
     if (fraction) {
@@ -567,7 +579,22 @@ const Education: React.FC = () => {
                     <div className="flex flex-col gap-1">
                       <label className="text-sm font-semibold text-[#3b3b3b]">Score</label>
                       <div className={`flex items-center rounded-md bg-[#faf9f8] border-b-2 hover:bg-gray-100 ${errors[`education-${globalIndex}-scoreValue`] ? "border-red-500" : "border-transparent focus-within:border-blue-500"}`}>
-                        {/* Score Value Input */}
+                        {/* Score Value: a classification dropdown for UK degrees, otherwise a text input */}
+                        {education.scoreType === "Classification" ? (
+                        <select
+                          value={education.scoreValue || ""}
+                          onChange={(e) => {
+                            handleChange(editIndex, "scoreValue", e.target.value);
+                            clearError("education", globalIndex, "scoreValue");
+                          }}
+                          className="flex-1 px-3 py-3.5 text-sm bg-transparent text-black outline-none"
+                        >
+                          <option value="">Select classification</option>
+                          {UK_CLASSIFICATIONS.map((c) => (
+                            <option key={c} value={c}>{c}</option>
+                          ))}
+                        </select>
+                        ) : (
                         <input
                           type="text"
                           value={education.scoreValue || ""}
@@ -594,6 +621,7 @@ const Education: React.FC = () => {
                           maxLength={10}
                           className="flex-1 px-3 py-3.5 text-sm bg-transparent text-black outline-none"
                         />
+                        )}
 
                         {/* Vertical Separator */}
                         <div className="w-px h-6 bg-gray-300 ml-1 mr-8" />

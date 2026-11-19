@@ -2,6 +2,7 @@
 import React, { createContext, useContext, useState, ReactNode, useEffect, useMemo, useRef } from "react";
 import { getResumeById } from "@/api/resumeApi";
 import { httpClient } from "@/lib/http";
+import { isResumeRegion, type ResumeRegion } from "@/lib/resumeRegion";
 import { withResumeTypeScale } from "../_utils/typography";
 import { getEnhancedResume, applyFix, deleteFix, addSkillToEnhancedResume } from "@/api/enhancerApi";
 import type { ATSScore, ATSSectionScore, ATSSectionDeduction, AtsDisplay, EnhancedSuggestion, EnhanceResumeResponse } from "@/types/api.types";
@@ -809,6 +810,8 @@ export interface CustomSection {
 // Resume data structure
 export interface ResumeData {
   resume_id?: string;
+  /** Export rules for this resume. Undefined on older resumes, which export as US. */
+  region?: ResumeRegion;
   personalInfo: {
     fullname: string;
     email: string;
@@ -1658,6 +1661,7 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
           processedData = {
             ...mapped,
             id: resumeData.id ?? resumeId,
+            region: isResumeRegion((resumeData as { region?: unknown }).region) ? (resumeData as { region: ResumeRegion }).region : undefined,
             personalInfo: {
               ...mapped.personalInfo,
               fullname: mapped.personalInfo?.fullname || resumeData.display_name || "",
@@ -1894,6 +1898,7 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
 
         const loadedData: ResumeData = {
           resume_id: data.id,
+          region: isResumeRegion(data.region) ? data.region : undefined,
           personalInfo: {
             fullname: data.personalInfo?.fullname || data.personalInfo?.name || data.personalInfo?.full_name || "",
             email: data.personalInfo?.email || "",

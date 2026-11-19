@@ -77,7 +77,7 @@ const Licenses: React.FC = () => {
   useEffect(() => {
     type ValidateEvent = CustomEvent<{ section: string; resultRef: { valid: boolean } }>;
     const handleValidateSave = (e: ValidateEvent) => {
-      if (e.detail.section !== "Licenses") return;
+      if (e.detail.section !== "Licenses and Credentials") return;
       let allValid = true;
       editingEntries.forEach((license, editIndex) => {
         const globalIndex = savedEntries.length + editIndex;
@@ -95,7 +95,7 @@ const Licenses: React.FC = () => {
   useEffect(() => {
     type OpenEntryEvent = CustomEvent<{ section: string; entryIndex: number }>;
     const handleOpenEntry = (e: OpenEntryEvent) => {
-      if (e.detail.section !== "Licenses") return;
+      if (e.detail.section !== "Licenses and Credentials") return;
       const idx = e.detail.entryIndex;
       if (idx >= 0 && idx < savedEntries.length) {
         editEntry(idx);

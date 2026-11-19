@@ -1,0 +1,70 @@
+/**
+ * The resume region the user picked on the templates page (US, UK or India).
+ * The region controls page size and optional personal details in PDF/DOCX exports.
+ * Stored per browser; the default is India.
+ */
+export type ResumeRegion = 'us' | 'uk' | 'india';
+
+export const RESUME_REGION_KEY = 'resume_region';
+export const DEFAULT_RESUME_REGION: ResumeRegion = 'india';
+
+export const RESUME_REGIONS: { value: ResumeRegion; label: string }[] = [
+  { value: 'us', label: 'US' },
+  { value: 'uk', label: 'UK' },
+  { value: 'india', label: 'India' },
+];
+
+export const isResumeRegion = (value: unknown): value is ResumeRegion =>
+  value === 'us' || value === 'uk' || value === 'india';
+
+export const getSavedResumeRegion = (): ResumeRegion => {
+  if (typeof window === 'undefined') return DEFAULT_RESUME_REGION;
+  try {
+    const saved = window.localStorage.getItem(RESUME_REGION_KEY);
+    return isResumeRegion(saved) ? saved : DEFAULT_RESUME_REGION;
+  } catch {
+    return DEFAULT_RESUME_REGION;
+  }
+};
+
+/**
+ * Personal details as this region prints them. Date of birth and nationality are India-only,
+ * matching the export and the backend preview. Other fields are kept for every region.
+ */
+export const withRegionPersonalFields = <T extends object>(info: T, region: ResumeRegion): T => {
+  if (!info || region === 'india') return info;
+  const copy = { ...info } as Record<string, unknown>;
+  delete copy.dateOfBirth;
+  delete copy.nationality;
+  return copy as T;
+};
+
+/** True when the user has picked a region on the templates page (not just the default). */
+export const hasSavedResumeRegion = (): boolean => {
+  if (typeof window === 'undefined') return false;
+  try {
+    return isResumeRegion(window.localStorage.getItem(RESUME_REGION_KEY));
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * Default region for a new resume when the user has not picked one. The profile has no
+ * country field, so the phone's country code is used. Other codes use the default region.
+ */
+export const regionFromPhone = (phone?: string): ResumeRegion => {
+  const digits = (phone ?? '').replace(/[\s().-]/g, '');
+  if (digits.startsWith('+91')) return 'india';
+  if (digits.startsWith('+44')) return 'uk';
+  return DEFAULT_RESUME_REGION;
+};
+
+export const saveResumeRegion = (region: ResumeRegion): void => {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(RESUME_REGION_KEY, region);
+  } catch {
+    // Storage can be unavailable (private mode); the picker still works for this page view.
+  }
+};

@@ -18,6 +18,7 @@ interface Props {
   sectionOrder?: string[];
   onPageCountChange?: (count: number) => void;
   layoutVariant?: "centered" | "left-right" | "left-stacked" | "classic-formal" | "classic" | "executive" | "slate" | "aether" | "pillar" | "ember";
+  region?: "us" | "uk" | "india";
 }
 
 const CORPORATE_DOMAINS = ['software_engineering', 'cybersecurity', 'finance', 'sales_business_development', 'core_engineering', 'electronics_and_vlsi', 'customer_support_service', 'product_engineering_leadership', 'marketing_creative', 'operations_management', 'human_resources', 'logistics_warehouse_operations'];
@@ -28,7 +29,7 @@ const formatEducationScoreValue = (scoreValue?: string, scoreType?: string): str
   return `${value.replace(/\s*(?:%|percent(?:age)?)\s*$/i, "").trim()}%`;
 };
 
-const Template4: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", domainFamily = "legal", sectionOrder = [], layoutVariant = "centered" }) => {
+const Template4: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", domainFamily = "legal", sectionOrder = [], layoutVariant = "centered", region }) => {
   const {
     personalInfo,
     professionalSummary,
@@ -65,6 +66,8 @@ const Template4: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
   );
 
   const getSectionTitle = (section: string): string => {
+    // UK CVs use a personal statement, in the same capitals as the other headings.
+    if (region === "uk" && section === "Professional Summary") return "PERSONAL STATEMENT";
     if (section === "Professional Summary") {
       if (careerLevel === "Fresher") return "OBJECTIVE";
       if (careerLevel === "Architect" || careerLevel === "Manager" || careerLevel === "Director" || careerLevel === "Vice President") return "EXECUTIVE SUMMARY";

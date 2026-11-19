@@ -43,9 +43,17 @@ const DOMAIN_NAMES: Record<string, string> = {
 
 import { DOMAIN_FAMILY_IMAGES, FALLBACK_TEMPLATE_IMAGE } from './_constants/templateImages';
 import { resolveTemplateImageUrl } from '@/lib/imageUtils';
+import { RESUME_REGIONS, getSavedResumeRegion, saveResumeRegion, type ResumeRegion } from '@/lib/resumeRegion';
 import { TemplatePreviewRenderer } from '@/components/templates';
 
 const TRUST_BADGES = ['100% ATS Friendly', '18 Industries', '100+ Templates'];
+
+// What each region changes in an export. Shown under the region picker.
+const REGION_NOTES: Record<ResumeRegion, string> = {
+  us: 'US resumes: Letter page. Dates show as month and year. No photo or date of birth.',
+  uk: 'UK CVs: A4 page, a Personal Statement. No photo or date of birth. Degree classification is shown instead of numeric marks.',
+  india: 'India resumes: A4 page. Date of birth and nationality appear only if you fill them in. Government templates end with a declaration.',
+};
 
 interface DomainModal {
   domainFamily: string;
@@ -60,6 +68,7 @@ function TemplatesPageContent() {
   const [categories, setCategories] = useState<string[]>([]);
   const [templates, setTemplates] = useState<TemplateResponse[]>([]);
   const [selectedCategory, setSelectedCategory] = useState('Catalogues');
+  const [resumeRegion, setResumeRegion] = useState<ResumeRegion>(getSavedResumeRegion);
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedSearchQuery, setDebouncedSearchQuery] = useState('');
   const [selectedDomainModal, setSelectedDomainModal] = useState<DomainModal | null>(null);
@@ -320,7 +329,7 @@ function TemplatesPageContent() {
     };
 
     fetchTemplates();
-  }, [isCataloguesView]);
+  }, [isCataloguesView, resumeRegion]);
 
   // Debounce search query to avoid filtering on every keystroke
   useEffect(() => {
@@ -640,6 +649,28 @@ function TemplatesPageContent() {
           </div>
         </div>
 
+        {/* ── Resume region (page size and optional personal details in exports) ── */}
+        <div className="flex items-center gap-3 pt-6 px-1">
+          <span className="text-xs font-semibold text-slate-500">Resume region</span>
+          <div className="inline-flex rounded-full border border-slate-200 bg-white p-0.5">
+            {RESUME_REGIONS.map((r) => (
+              <button
+                key={r.value}
+                type="button"
+                data-testid={`region-${r.value}`}
+                onClick={() => {
+                  setResumeRegion(r.value);
+                  saveResumeRegion(r.value);
+                }}
+                className={`px-3 py-1 text-xs font-semibold rounded-full transition-colors ${resumeRegion === r.value ? 'bg-[#2257a7] text-white' : 'text-slate-600 hover:text-[#2257a7]'}`}
+              >
+                {r.label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <p data-testid="region-note" className="pt-2 px-1 text-xs text-slate-500 max-w-3xl">{REGION_NOTES[resumeRegion]}</p>
+
         {/* ── Content area ──────────────────────────────────────── */}
         <div className="flex gap-6 py-8">
           <div className="shrink-0">
@@ -740,6 +771,7 @@ function TemplatesPageContent() {
                                       data={liveResumeData}
                                       style={buildStyleForCatalogue(key)}
                                       layoutVariant={getLayoutVariant(key)}
+                                      region={resumeRegion}
                                       sectionOrder={liveSectionOrder}
                                     />
                                   </div>
