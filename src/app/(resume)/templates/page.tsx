@@ -57,6 +57,7 @@ function TemplatesPageContent() {
   const searchParams = useSearchParams();
   const urlResumeId = searchParams.get("resumeId") || undefined;
   const urlSource = searchParams.get("source") || undefined;
+  const isFromJobMatch = urlSource === 'jobmatch';
   const [categories, setCategories] = useState<string[]>([]);
   const [templates, setTemplates] = useState<TemplateResponse[]>([]);
   const [selectedCategory, setSelectedCategory] = useState('Catalogues');
@@ -161,6 +162,15 @@ function TemplatesPageContent() {
     createCataloguePersister((err) => logger.warn(`Failed to apply catalogue via API: ${err}`))
   );
 
+  // From JobMatch the pick is handed back through the URL only. Nothing is
+  // written to the Builder's localStorage or to the resume itself (JobMatch
+  // resumes share the Builder's `resumes` collection), so the Builder is
+  // untouched. A hard navigation, not router.push: a soft one restored
+  // JobMatch's stale router-cached page and landed on view=results.
+  const returnToJobMatch = useCallback((catalogueKey: string) => {
+    window.location.href = `/jobmatch/app?view=details&appliedCatalogue=${encodeURIComponent(catalogueKey)}`;
+  }, []);
+
   const handleCatalogueSelect = (key: string) => {
     setPendingCatalogue(key);
   };
@@ -168,24 +178,31 @@ function TemplatesPageContent() {
   const confirmCatalogueSelection = useCallback(() => {
     if (!pendingCatalogue) return;
 
+    if (isFromJobMatch) {
+      returnToJobMatch(pendingCatalogue);
+      return;
+    }
+
     setPreviousSelection({ catalogue: selectedCatalogue, colors: { [selectedCatalogue]: selectedBg[selectedCatalogue] } });
     setSelectedCatalogue(pendingCatalogue);
     localStorage.setItem('selected_catalogue', pendingCatalogue);
     persistColorForBuilder(pendingCatalogue, selectedBg[pendingCatalogue]);
 
-    // Automatically switch to showing industry templates after catalogue selection
-    setSelectedCategory('All');
+    const confirmedCatalogue = pendingCatalogue;
     setPendingCatalogue(null);
 
     // Success notification
-    toast.success(`${cataloguesMap[pendingCatalogue]?.label} selected!`, {
+    toast.success(`${cataloguesMap[confirmedCatalogue]?.label} selected!`, {
       description: 'Your resume style has been updated',
     });
 
     if (urlResumeId) {
-      persistToResume(urlResumeId, pendingCatalogue, urlSource === 'enhanced');
+      persistToResume(urlResumeId, confirmedCatalogue, urlSource === 'enhanced');
     }
-  }, [pendingCatalogue, selectedCatalogue, selectedBg, urlResumeId, urlSource, cataloguesMap, persistColorForBuilder, persistToResume]);
+
+    // Automatically switch to showing industry templates after catalogue selection
+    setSelectedCategory('All');
+  }, [pendingCatalogue, selectedCatalogue, selectedBg, urlResumeId, urlSource, isFromJobMatch, returnToJobMatch, cataloguesMap, persistColorForBuilder, persistToResume]);
 
   const cancelCatalogueSelection = () => {
     setPendingCatalogue(null);
@@ -219,6 +236,11 @@ function TemplatesPageContent() {
   const confirmColorSelection = useCallback(() => {
     if (!pendingCatalogue || !pendingColor) return;
 
+    if (isFromJobMatch) {
+      returnToJobMatch(pendingCatalogue);
+      return;
+    }
+
     setPreviousSelection({
       catalogue: selectedCatalogue,
       colors: { [pendingCatalogue]: selectedBg[pendingCatalogue], [selectedCatalogue]: selectedBg[selectedCatalogue] },
@@ -229,20 +251,22 @@ function TemplatesPageContent() {
     localStorage.setItem(`selected_color_${pendingCatalogue}`, pendingColor);
     persistColorForBuilder(pendingCatalogue, pendingColor);
 
-    // Automatically switch to showing industry templates after colour selection
-    setSelectedCategory('All');
+    const confirmedCatalogue = pendingCatalogue;
     setPendingCatalogue(null);
     setPendingColor(null);
 
     // Success notification
-    toast.success(`${cataloguesMap[pendingCatalogue]?.label} with custom color selected!`, {
+    toast.success(`${cataloguesMap[confirmedCatalogue]?.label} with custom color selected!`, {
       description: 'Your resume style has been updated',
     });
 
     if (urlResumeId) {
-      persistToResume(urlResumeId, pendingCatalogue, urlSource === 'enhanced');
+      persistToResume(urlResumeId, confirmedCatalogue, urlSource === 'enhanced');
     }
-  }, [pendingCatalogue, pendingColor, selectedCatalogue, selectedBg, urlResumeId, urlSource, cataloguesMap, persistColorForBuilder, persistToResume]);
+
+    // Automatically switch to showing industry templates after colour selection
+    setSelectedCategory('All');
+  }, [pendingCatalogue, pendingColor, selectedCatalogue, selectedBg, urlResumeId, urlSource, isFromJobMatch, returnToJobMatch, cataloguesMap, persistColorForBuilder, persistToResume]);
 
   // Keyboard support: Enter to confirm, Escape to cancel
   useEffect(() => {

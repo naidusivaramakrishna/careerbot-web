@@ -6,7 +6,7 @@ import { X } from "lucide-react";
 import styles from "./AnalysisGuidance.module.css";
 
 const STEPS = [
-  { target: "score", title: "Understand your match", text: "This compares your resume with the job description. The overall score may update after you apply a change. Section scores still reflect the last full analysis; analyze again to refresh the complete report." },
+  { target: "score", title: "Understand your match", text: "This compares your resume with the job description. The overall score may update after you apply a change. Section scores update too; analyze again for a complete new report." },
   { target: "resume", title: "Review your resume", text: "Read your resume alongside the findings. Use Edit Resume to make changes, or Compare Side by Side to check the job description. Add skills and experience only when they are accurate." },
   { target: "sections", title: "Find the gaps", text: "Breakdown shows the checks by category. Expand a section to see the evidence. Matched means the check passed; Needs attention means there are gaps. Not evaluated means no usable score was returned." },
   { target: "all", title: "Choose your next improvement", text: "Open Recommendations to review suggested changes. Start with high-impact items that fit your experience. Review each change before applying it. Keywords shows which terms are present or missing." },

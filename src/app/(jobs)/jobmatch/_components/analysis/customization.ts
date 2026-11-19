@@ -161,3 +161,21 @@ export function applyCustomizationToTemplate(base: Json, value: ResumeCustomizat
   }
   return template;
 }
+
+/**
+ * The resume's template with a chosen style catalogue's look applied, for the download. The live preview
+ * counterpart is JobMatchTemplateCatalogue.tsx, which reads the same catalogue object directly. Catalogue ids
+ * (e.g. "compact_professional") are not valid `GET /templates/{id}` lookups (they only exist in the backend's
+ * catalogues.json), so this merges the catalogue's typography/colors/styling onto a real structural base
+ * template. Call it BEFORE applyCustomizationToTemplate so a user's manual Style & Layout tweaks win last.
+ */
+export function applyCatalogueToTemplate(base: Json, catalogue: { typography: Json; colors: Json; styling: Json }): Json {
+  const template = JSON.parse(JSON.stringify(base)) as Json;
+  for (const key of ["preview_html", "preview_css", "preview_url"]) delete template[key];
+
+  Object.assign(childObject(template, "typography"), catalogue.typography);
+  Object.assign(childObject(template, "colors"), catalogue.colors);
+  Object.assign(childObject(template, "styling"), catalogue.styling);
+
+  return template;
+}

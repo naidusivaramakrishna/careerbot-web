@@ -74,6 +74,33 @@ describe("public band API", () => {
     expect(getBand(101)).toBe('strong');
     for (const value of [NaN, Infinity, -Infinity]) expect(() => getBand(value)).toThrow(RangeError);
   });
+  it("uses the re-scored section checks for the breakdown and keyword lists", () => {
+    const input = {data: {ats_score: 40, match_result: {
+      Technical_Skills_Check: {match_score: "14.7%", matched_critical_skills: [{skill: "Python"}], missing_critical_skills: [{skill: "SQL"}, {skill: "Excel"}]},
+    }}};
+    const summary = resultsSummary(input, {score: 40, addedSkills: [], sectionChecks: {Technical_Skills_Check: {match_score: "33.5%", matched_critical_skills: [{skill: "Python"}, {skill: "SQL"}], missing_critical_skills: [{skill: "Excel"}]}}});
+    expect(summary.breakdown.find(row => row.label === "Technical Skills")?.score).toBe(33.5);
+    expect(summary.matched).toEqual(["Python", "SQL"]);
+    expect(summary.missing).toEqual(["Excel"]);
+  });
+  it("reflects fixes applied on the detailed analysis: added skills move to matched, fully fixed areas drop out", () => {
+    const input = {data: {ats_score: 40, match_result: {
+      Technical_Skills_Check: {matched_critical_skills: [{skill: "React"}], missing_critical_skills: [{skill: "SQL"}, {skill: "Excel"}, {skill: "Power BI"}]},
+      Soft_Skills_Check: {missing_skills: ["Leadership"]},
+      Match_Penalties: {penalties: [
+        {suggestion_id: "s-excel", category: "technical_skills", target: "Excel"},
+        {suggestion_id: "sum-1", category: "summary"},
+        {suggestion_id: "exp-1", category: "experience"},
+        {suggestion_id: "exp-2", category: "experience"},
+      ]},
+    }}};
+    const summary = resultsSummary(input, {score: 52.5, addedSkills: ["sql"], appliedSuggestionIds: ["s-excel", "sum-1", "exp-1"]});
+    expect(summary.score).toBe(52.5);
+    expect(summary.matched).toEqual(["React", "SQL", "Excel"]);
+    expect(summary.missing).toEqual(["Power BI", "Leadership"]);
+    expect(summary.areas).toEqual(["experience"]);
+    expect(resultsSummary(input).areas).toEqual(["summary", "experience"]);
+  });
 });
 
 describe("resultsSummary with detailed-analysis progress (ADO 3021)", () => {
