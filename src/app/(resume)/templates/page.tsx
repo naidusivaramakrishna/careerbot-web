@@ -43,7 +43,7 @@ const DOMAIN_NAMES: Record<string, string> = {
 
 import { DOMAIN_FAMILY_IMAGES, FALLBACK_TEMPLATE_IMAGE } from './_constants/templateImages';
 import { resolveTemplateImageUrl } from '@/lib/imageUtils';
-import { RESUME_REGIONS, getSavedResumeRegion, saveResumeRegion, type ResumeRegion } from '@/lib/resumeRegion';
+import { DEFAULT_RESUME_REGION, RESUME_REGIONS, getSavedResumeRegion, saveResumeRegion, type ResumeRegion } from '@/lib/resumeRegion';
 import { TemplatePreviewRenderer } from '@/components/templates';
 
 const TRUST_BADGES = ['100% ATS Friendly', '18 Industries', '100+ Templates'];
@@ -68,7 +68,15 @@ function TemplatesPageContent() {
   const [categories, setCategories] = useState<string[]>([]);
   const [templates, setTemplates] = useState<TemplateResponse[]>([]);
   const [selectedCategory, setSelectedCategory] = useState('Catalogues');
-  const [resumeRegion, setResumeRegion] = useState<ResumeRegion>(getSavedResumeRegion);
+  // The server render has no localStorage, so start on the default and read the saved
+  // region after mount; reading it in the initializer made the first client render differ
+  // from the server HTML (hydration mismatch) for a saved US/UK pick.
+  const [resumeRegion, setResumeRegion] = useState<ResumeRegion>(DEFAULT_RESUME_REGION);
+  const [regionLoaded, setRegionLoaded] = useState(false);
+  useEffect(() => {
+    setResumeRegion(getSavedResumeRegion());
+    setRegionLoaded(true);
+  }, []);
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedSearchQuery, setDebouncedSearchQuery] = useState('');
   const [selectedDomainModal, setSelectedDomainModal] = useState<DomainModal | null>(null);
@@ -302,6 +310,11 @@ function TemplatesPageContent() {
   // Fetching only the selected category would hide other categories from search.
   // Skip fetch for Catalogues view (template style selection)
   useEffect(() => {
+    // Wait for the saved region, so the first fetch is not an India one that a second fetch replaces.
+    if (!regionLoaded) return;
+    // A region change starts a new fetch; an older one that finishes later must not
+    // replace the newer region's previews.
+    let stale = false;
     const fetchTemplates = async () => {
       try {
         setLoading(true);
@@ -314,6 +327,7 @@ function TemplatesPageContent() {
         }
 
         const allTemplates = await getTemplatesByCategory();
+        if (stale) return;
 
         logger.debug('Templates: fetched all templates', {
           count: allTemplates.length,
@@ -321,15 +335,19 @@ function TemplatesPageContent() {
 
         setTemplates(allTemplates);
       } catch (err) {
+        if (stale) return;
         logger.error('Templates: failed to fetch templates', err);
         setTemplates([]);
       } finally {
-        setLoading(false);
+        if (!stale) setLoading(false);
       }
     };
 
     fetchTemplates();
-  }, [isCataloguesView, resumeRegion]);
+    return () => {
+      stale = true;
+    };
+  }, [isCataloguesView, resumeRegion, regionLoaded]);
 
   // Debounce search query to avoid filtering on every keystroke
   useEffect(() => {

@@ -57,6 +57,8 @@ export const regionFromPhone = (phone?: string): ResumeRegion => {
   const digits = (phone ?? '').replace(/[\s().-]/g, '');
   if (digits.startsWith('+91')) return 'india';
   if (digits.startsWith('+44')) return 'uk';
+  // +1 is the North American plan; US rules are the closest of the three regions.
+  if (digits.startsWith('+1')) return 'us';
   return DEFAULT_RESUME_REGION;
 };
 

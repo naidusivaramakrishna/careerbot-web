@@ -810,7 +810,7 @@ export interface CustomSection {
 // Resume data structure
 export interface ResumeData {
   resume_id?: string;
-  /** Export rules for this resume. Undefined on older resumes, which export as US. */
+  /** Export rules for this resume. Undefined on older resumes, which export as India. */
   region?: ResumeRegion;
   personalInfo: {
     fullname: string;
@@ -861,7 +861,7 @@ export interface ResumeData {
     degree: string;
     startDate: string;
     endDate: string;
-    scoreType?: "CGPA" | "Marks" | "GPA" | "Percentage";
+    scoreType?: "CGPA" | "Marks" | "GPA" | "Percentage" | "Classification";
     scoreValue?: string;
   }[];
   workExperience: {

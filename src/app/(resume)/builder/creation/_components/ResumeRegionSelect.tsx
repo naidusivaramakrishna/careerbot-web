@@ -14,13 +14,18 @@ const ResumeRegionSelect: React.FC = () => {
   const searchParams = useSearchParams();
   const isEnhancedResume = searchParams.get("source") === "enhanced";
   const [saveError, setSaveError] = useState<string | null>(null);
+  // One save at a time: the select is disabled until the save settles, so two saves
+  // cannot finish out of order and leave the server on a region the UI no longer shows.
+  const [saving, setSaving] = useState(false);
   const region: ResumeRegion = resumeData.region ?? DEFAULT_RESUME_REGION;
 
   const handleChange = async (next: ResumeRegion) => {
     const targetId = isEnhancedResume ? resumeId : resumeData.resume_id;
+    const previous = resumeData.region;
     setResumeData((prev) => ({ ...prev, region: next }));
     setSaveError(null);
     if (!targetId) return;
+    setSaving(true);
     try {
       if (isEnhancedResume) {
         await setEnhancedResumeRegion(targetId, next);
@@ -28,7 +33,11 @@ const ResumeRegionSelect: React.FC = () => {
         await updateResume(targetId, { region: next });
       }
     } catch {
+      // Put the saved region back, so the preview and the exports match what the server has.
+      setResumeData((prev) => ({ ...prev, region: previous }));
       setSaveError("Could not save the region. Please try again.");
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -38,6 +47,7 @@ const ResumeRegionSelect: React.FC = () => {
       <select
         data-testid="resume-region-select"
         value={region}
+        disabled={saving}
         onChange={(e) => handleChange(e.target.value as ResumeRegion)}
         className="h-8 rounded-lg border border-[#d5deec] bg-white px-2 text-xs text-gray-900"
       >

@@ -9,6 +9,7 @@ import { filterSkillsByDomain, hasPrintableSkills } from "./skillsFilterByDomain
 import { isRedundantCustomSectionFieldLabel, extractNamedCustomSection, splitCompetencyLabel } from "../builder/creation/_utils/customSectionIdentity";
 import AchievementRow from "@/components/common/AchievementRow";
 import { joinDateRange } from "@/app/(resume)/templates/_utils/dateRange";
+import { formatEducationScoreCell } from "./_utils/educationScoreCell";
 
 interface Props {
   data: ResumeData;
@@ -473,7 +474,7 @@ const Template3: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
                             : edu.endDate ? formatDate(edu.endDate)
                               : ''}
                       </td>
-                      <td style={{ border: '1px solid #c0c0c0', padding: '4px 6px' }}>{edu.scoreValue ? `${edu.scoreValue}${edu.scoreType === 'Percentage' ? '%' : (edu.scoreType ? ` ${edu.scoreType}` : '')}` : ''}</td>
+                      <td style={{ border: '1px solid #c0c0c0', padding: '4px 6px' }}>{formatEducationScoreCell(edu.scoreValue, edu.scoreType)}</td>
                     </tr>
                   ))}
                 </tbody>

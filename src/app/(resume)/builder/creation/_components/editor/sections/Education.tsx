@@ -61,6 +61,9 @@ export const validateScoreValue = (value: string, scoreType?: ScoreType): string
       ? null
       : `Choose one of: ${UK_CLASSIFICATIONS.join(", ")}`;
   }
+  // A classification ("2:1", "2:2") is not a number, though parseFloat reads it as 2.
+  // parseFloat's tolerance of other trailing text stays (see the "trailing junk" test).
+  if ((UK_CLASSIFICATIONS as readonly string[]).includes(trimmed)) return `Score must be a number for ${scoreType}`;
   // An "earned/total" pair, not a point on a scale: no range to check.
   if (scoreType === "Marks") return null;
   const numeric = parseFloat(normalizeScoreValue(trimmed, scoreType));
@@ -95,6 +98,13 @@ export const scoreAsPercentage = (value: string, scoreType?: ScoreType): number 
 };
 
 export const convertScoreValue = (value: string, fromType: ScoreType | undefined, toType: ScoreType): string => {
+  // A classification is a category, not a number: it has no value on a numeric scale
+  // and no numeric value maps onto it. Keep only a value that is already a valid
+  // classification; otherwise start empty so the user picks again.
+  if (toType === "Classification") {
+    return (UK_CLASSIFICATIONS as readonly string[]).includes(value.trim()) ? value.trim() : "";
+  }
+  if (fromType === "Classification") return "";
   if (!value.trim() || !fromType || fromType === toType) return normalizeScoreValue(value, toType);
   const percentage = scoreAsPercentage(value, fromType);
   if (percentage === null) return normalizeScoreValue(value, toType);

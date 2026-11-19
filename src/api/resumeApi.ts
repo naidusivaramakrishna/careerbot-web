@@ -21,7 +21,7 @@ export interface CategorizedSkills {
 
 export interface ResumeResponse {
   id: string;
-  /** Export rules for this resume. Missing on older resumes, which export as US. */
+  /** Export rules for this resume. Missing on older resumes, which export as India. */
   region?: ResumeRegion;
   personalInfo?: {
     fullname?: string;
@@ -44,7 +44,7 @@ export interface ResumeResponse {
     degree: string;
     startDate: string;
     endDate: string;
-    scoreType?: "CGPA" | "Marks" | "GPA" | "Percentage";
+    scoreType?: "CGPA" | "Marks" | "GPA" | "Percentage" | "Classification";
     scoreValue?: string;
   }>;
   workExperience?: Array<{
@@ -341,6 +341,8 @@ export const createResumeFromParsed = async (
     // Step 1 — create with the minimal payload the backend accepts on POST
     const createResponse = await httpClient.post<ResumeResponse>('/resumes/', {
       personalInfo: data.personalInfo,
+      // Same rule as createResumeWithAuth: the parsed region, else the templates-page pick, else the phone's country code.
+      region: data.region ?? (hasSavedResumeRegion() ? getSavedResumeRegion() : regionFromPhone(data.personalInfo?.phone)),
     });
 
     const resumeId =
