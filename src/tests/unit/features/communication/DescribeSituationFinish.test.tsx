@@ -70,7 +70,7 @@ vi.mock("@/api/communicationApi", async (importOriginal) => ({
 vi.mock("@/lib/logger", () => ({ default: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() } }));
 
 import Page from "@/app/(interview)/communication/describe-situation/page";
-import { AUDIO_STILL_PROCESSING_MESSAGE, RERECORD_ANSWER_MESSAGE, incompleteAudioMessage } from "@/api/communicationApi";
+import { AUDIO_STILL_PROCESSING_MESSAGE, RERECORD_ANSWER_MESSAGE, audioNotArrivedMessage, incompleteAudioMessage } from "@/api/communicationApi";
 
 const audioStatus = (over: Record<string, unknown>) => ({
   session_id: "session_1", total_expected: 21, completed: 21, processing: 0, failed: 0,
@@ -243,6 +243,75 @@ describe("describe-situation Finish: re-recording this page's own answer", () =>
     // The recorder is replaced by the reason: no further re-record is offered.
     await waitFor(() => expect(screen.queryByRole("button", { name: "Record" })).not.toBeInTheDocument());
     expect(screen.getByText(incompleteAudioMessage(1, 21))).toBeInTheDocument();
+  }, 60_000);
+
+  it("an earlier answer that has not arrived yet is retryable: camera and panel kept, then it finishes", async () => {
+    const notArrived = audioStatus({ completed: 20, missing: ["Q07"], questions: { Q07: "pending" }, overall_status: "partial" });
+    mocks.waitForAudioTranscriptions.mockResolvedValueOnce(notArrived).mockResolvedValueOnce(audioStatus({}));
+    mocks.evaluateAudio.mockResolvedValue({ status: "completed", audio_evaluation_id: "a1" });
+    render(<Page />);
+    fireEvent.click(screen.getByRole("button", { name: "Start Section" }));
+    await recordAndOpenPanel();
+    expect(await finishAndGetAlert(1)).toBe(audioNotArrivedMessage(1, 21));
+    expect(mocks.stopRecording).not.toHaveBeenCalled();
+    expect(mocks.completeSession).not.toHaveBeenCalled();
+    expect(screen.getByTestId("panel")).toHaveAttribute("data-open", "true");
+    expect(screen.getByRole("button", { name: "Record" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Panel Finish" }));
+    await waitFor(() => expect(mocks.push).toHaveBeenCalledWith("/communication/feedback"), { timeout: 20_000 });
+    expect(mocks.completeSession).toHaveBeenCalledTimes(1);
+    expect(alertSpy).toHaveBeenCalledTimes(1);
+  }, 60_000);
+
+  it("waits for a missing answer while this page's own failed answer can still be recorded again", async () => {
+    mocks.waitForAudioTranscriptions.mockResolvedValue(audioStatus({
+      completed: 19, failed: 1, missing: ["Q07", "Q44"], questions: { Q07: "pending", Q44: "failed" }, overall_status: "partial",
+    }));
+    render(<Page />);
+    fireEvent.click(screen.getByRole("button", { name: "Start Section" }));
+    await recordAndOpenPanel();
+    expect(await finishAndGetAlert(1)).toBe(audioNotArrivedMessage(1, 21));
+    expect(mocks.stopRecording).not.toHaveBeenCalled();
+    expect(screen.getByTestId("panel")).toHaveAttribute("data-open", "true");
+  }, 60_000);
+
+  it("waits for this page's own answer while it has no status yet instead of discarding it", async () => {
+    mocks.waitForAudioTranscriptions.mockResolvedValue(audioStatus({ completed: 20, missing: ["Q44"], questions: { Q44: "pending" }, overall_status: "partial" }));
+    render(<Page />);
+    fireEvent.click(screen.getByRole("button", { name: "Start Section" }));
+    await recordAndOpenPanel();
+    expect(await finishAndGetAlert(1)).toBe(audioNotArrivedMessage(1, 21));
+    expect(sessionStorage.getItem("q_44_completed")).toBe("true");
+    expect(screen.getByTestId("panel")).toHaveAttribute("data-open", "true");
+  }, 60_000);
+
+  it("waits a bounded number of times for an answer that never arrives, then stops for good", async () => {
+    mocks.waitForAudioTranscriptions.mockResolvedValue(audioStatus({ completed: 20, missing: ["Q07"], questions: { Q07: "pending" }, overall_status: "partial" }));
+    render(<Page />);
+    fireEvent.click(screen.getByRole("button", { name: "Start Section" }));
+    await recordAndOpenPanel();
+    for (let n = 1; n <= 3; n += 1) expect(await finishAndGetAlert(n)).toBe(audioNotArrivedMessage(1, 21));
+    expect(mocks.stopRecording).not.toHaveBeenCalled();
+    expect(await finishAndGetAlert(4)).toBe(incompleteAudioMessage(1, 21));
+    expect(mocks.stopRecording).toHaveBeenCalledTimes(1);
+    expect(mocks.completeSession).not.toHaveBeenCalled();
+  }, 60_000);
+
+  it("a re-recorded answer gets its own waits, not the ones an earlier answer used up", async () => {
+    const q07Pending = audioStatus({ completed: 20, missing: ["Q07"], questions: { Q07: "pending" }, overall_status: "partial" });
+    const ownPending = audioStatus({ completed: 20, missing: ["Q44"], questions: { Q44: "pending" }, overall_status: "partial" });
+    mocks.waitForAudioTranscriptions
+      .mockResolvedValueOnce(q07Pending).mockResolvedValueOnce(q07Pending).mockResolvedValueOnce(q07Pending)
+      .mockResolvedValueOnce(ownFailed).mockResolvedValue(ownPending);
+    render(<Page />);
+    fireEvent.click(screen.getByRole("button", { name: "Start Section" }));
+    await recordAndOpenPanel();
+    for (let n = 1; n <= 3; n += 1) expect(await finishAndGetAlert(n)).toBe(audioNotArrivedMessage(1, 21));
+    expect(await finishAndGetAlert(4)).toBe(RERECORD_ANSWER_MESSAGE);
+    await recordAndOpenPanel();
+    expect(await finishAndGetAlert(5)).toBe(audioNotArrivedMessage(1, 21));
+    expect(mocks.stopRecording).not.toHaveBeenCalled();
   }, 60_000);
 
   it("control: another section's unusable answer is not offered for re-recording here", async () => {

@@ -630,6 +630,25 @@ export const isOnlyUnusableAnswer = (status: AudioStatusResponse, questionKey: s
 export const RERECORD_ANSWER_MESSAGE =
   'Your answer to this question could not be processed. Please record it again and click "Finish" to upload it.';
 
+/**
+ * Unusable answers that can no longer change: "failed" ones, except
+ * `recoverableKey` (an answer the page can still have recorded again). An
+ * answer with no status yet (careerbot-api "pending") is not final: it may
+ * still arrive after waitForAudioTranscriptions' short grace.
+ */
+export const countFinalFailedAudioAnswers = (status: AudioStatusResponse, recoverableKey?: string | null): number =>
+  countUnusableAudioAnswers(status) === 0
+    ? 0
+    : Math.max(0, status.failed - (recoverableKey && status.questions?.[recoverableKey] === 'failed' ? 1 : 0));
+
+/** Unusable answers with no final status yet (not "failed"): they may still arrive. */
+export const countNotArrivedAudioAnswers = (status: AudioStatusResponse): number =>
+  Math.max(0, countUnusableAudioAnswers(status) - status.failed);
+
+export const audioNotArrivedMessage = (notArrived: number, total: number): string =>
+  `${notArrived} of ${total} audio answer${notArrived === 1 ? ' has' : 's have'} not reached the server yet, so nothing was submitted. ` +
+  'Please wait a moment and click "Finish Assessment" again. If this keeps happening, please contact support.';
+
 export const incompleteAudioMessage = (unusable: number, total: number): string =>
   `${unusable} of ${total} audio answer${unusable === 1 ? '' : 's'} could not be transcribed or did not reach the server. ` +
   'The evaluation needs every answer, so the assessment cannot be submitted. ' +

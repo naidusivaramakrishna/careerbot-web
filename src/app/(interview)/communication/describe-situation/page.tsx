@@ -13,6 +13,9 @@ import {
   evaluateMcq,
   waitForAudioTranscriptions,
   countUnusableAudioAnswers,
+  countFinalFailedAudioAnswers,
+  countNotArrivedAudioAnswers,
+  audioNotArrivedMessage,
   incompleteAudioMessage,
   AUDIO_STILL_PROCESSING_MESSAGE,
   audioStatusQuestionKey,
@@ -32,6 +35,8 @@ const QuestionProgressBar = dynamic(() => import('../components/QuestionProgress
 
 // Times this page's own answer may be recorded again after the server could not transcribe it.
 const MAX_ANSWER_RERECORDS = 2;
+// Finish clicks that may wait again for answers with no status yet before the final stop.
+const MAX_NOT_ARRIVED_RETRIES = 3;
 // /audio/status always reports the describe-situation answer as Q44 (careerbot-api), like q_44_completed below.
 const OWN_ANSWER_STATUS_KEY = audioStatusQuestionKey(44);
 
@@ -46,6 +51,7 @@ export default function SituationExplainingPage() {
   const [, setValidationWarning] = useState('');
   const [isPanelOpen, setIsPanelOpen] = useState(false);
   const [answerRerecords, setAnswerRerecords] = useState(0);
+  const [notArrivedRetries, setNotArrivedRetries] = useState(0);
   // The recording already uploaded: reopening the closed panel must not send it again.
   const [uploadedAudio, setUploadedAudio] = useState<Blob | null>(null);
   const { stopRecording } = useVideoRecording();
@@ -250,10 +256,26 @@ export default function SituationExplainingPage() {
       }
       const unusableAudio = audioStatus ? countUnusableAudioAnswers(audioStatus) : 0;
       if (audioStatus && unusableAudio > 0) {
-        if (ownAnswerKey && answerRerecords < MAX_ANSWER_RERECORDS && isOnlyUnusableAnswer(audioStatus, ownAnswerKey)) {
+        const canRerecord = !!ownAnswerKey && answerRerecords < MAX_ANSWER_RERECORDS;
+        const notArrived = countNotArrivedAudioAnswers(audioStatus);
+        if (
+          notArrived > 0 &&
+          notArrivedRetries < MAX_NOT_ARRIVED_RETRIES &&
+          countFinalFailedAudioAnswers(audioStatus, canRerecord ? ownAnswerKey : null) === 0
+        ) {
+          // No answer failed for good; some have no status yet and may still
+          // arrive. Retryable (bounded), like a processing answer: the camera
+          // keeps recording and the panel stays open for another Finish.
+          setNotArrivedRetries((n) => n + 1);
+          alert(audioNotArrivedMessage(notArrived, audioStatus.total_expected));
+          setIsSubmitting(false);
+          return;
+        }
+        if (canRerecord && ownAnswerKey && isOnlyUnusableAnswer(audioStatus, ownAnswerKey)) {
           // Only this page's answer is unusable: record it again here (the
           // assessment goes on, so the camera keeps recording).
           setAnswerRerecords((n) => n + 1);
+          setNotArrivedRetries(0); // the new upload gets its own waits
           setRecordedAudio(null);
           sessionStorage.removeItem('q_44_completed');
           setIsPanelOpen(false);

@@ -10,6 +10,8 @@ import {
   AUDIO_STILL_PROCESSING_MESSAGE,
   VIDEO_EVALUATION_TIMEOUT_MS,
   audioStatusQuestionKey,
+  countFinalFailedAudioAnswers,
+  countNotArrivedAudioAnswers,
   countUnusableAudioAnswers,
   evaluateAudio,
   isOnlyUnusableAnswer,
@@ -196,5 +198,29 @@ describe("isOnlyUnusableAnswer: a failed answer not listed in `missing`", () => 
   it("still counts it as this question's (defensive: the api lists failed answers in `missing` today)", () => {
     expect(isOnlyUnusableAnswer(status({ completed: 20, failed: 1, missing: [], questions: { Q44: "failed" }, overall_status: "partial" }), "Q44")).toBe(true);
     expect(isOnlyUnusableAnswer(status({ completed: 20, failed: 1, missing: [], questions: { Q07: "failed" }, overall_status: "partial" }), "Q44")).toBe(false);
+  });
+});
+
+describe("countFinalFailedAudioAnswers: only a failed answer is final", () => {
+  it("does not count an answer that has not arrived yet (careerbot-api `pending`)", () => {
+    expect(countFinalFailedAudioAnswers(status({ completed: 20, missing: ["Q07"], questions: { Q07: "pending" }, overall_status: "partial" }))).toBe(0);
+  });
+
+  it("counts failed answers, except one the page can still have recorded again", () => {
+    const mixed = status({ completed: 19, failed: 1, missing: ["Q07", "Q44"], questions: { Q07: "pending", Q44: "failed" }, overall_status: "partial" });
+    expect(countFinalFailedAudioAnswers(mixed)).toBe(1);
+    expect(countFinalFailedAudioAnswers(mixed, "Q44")).toBe(0);
+    expect(countFinalFailedAudioAnswers(status({ completed: 20, failed: 1, missing: ["Q07"], questions: { Q07: "failed" }, overall_status: "partial" }), "Q44")).toBe(1);
+  });
+
+  it("countNotArrivedAudioAnswers counts the unusable answers that are not failed", () => {
+    expect(countNotArrivedAudioAnswers(status({ completed: 19, failed: 1, missing: ["Q07", "Q44"], questions: { Q07: "pending", Q44: "failed" }, overall_status: "partial" }))).toBe(1);
+    expect(countNotArrivedAudioAnswers(status({ completed: 20, failed: 1, missing: ["Q07"], questions: { Q07: "failed" }, overall_status: "partial" }))).toBe(0);
+    expect(countNotArrivedAudioAnswers(status({ completed: 19, processing: 2, overall_status: "partial" }))).toBe(0);
+  });
+
+  it("is 0 while anything is processing or when every answer is usable", () => {
+    expect(countFinalFailedAudioAnswers(status({ completed: 19, processing: 1, failed: 1, overall_status: "partial" }))).toBe(0);
+    expect(countFinalFailedAudioAnswers(status({}))).toBe(0);
   });
 });
