@@ -39,7 +39,7 @@ export function EmberThumbnail({ accentColor }: { accentColor?: string }) {
           company="Tech Innovation Inc | Hyderabad, India"
           date="Apr 24 - Present"
           items={[
-            'Designed and implemented scalable cloud-based infrastructure, resulting in 40% cost savings and 50% increase in system capacity for Tech Innovations Inc.',
+            'Designed and implemented scalable cloud-based infrastructure, resulting in 40% cost savings and 50% increase in system capacity.',
           ]}
         />
         <ExpEntry
