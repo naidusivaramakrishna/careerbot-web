@@ -16,7 +16,7 @@ import DownloadMenu from "./DownloadMenu";
 import CustomizePanel from "./CustomizePanel";
 import { applyResumeLayout } from "./applyResumeLayout";
 import {
-  DEFAULT_CUSTOMIZATION, applyCustomizationToTemplate, applyCatalogueToTemplate, fontStackFor, isDefaultCustomization, type ResumeCustomization,
+  DEFAULT_CUSTOMIZATION, accentColorFromParam, applyCustomizationToTemplate, applyCatalogueToTemplate, fontStackFor, isDefaultCustomization, restoreCustomization, type ResumeCustomization,
 } from "./customization";
 import { getDefaultTemplate, getTemplateById, type TemplateResponse } from "@/api/resumeApi";
 import { getJobMatchTemplate, DEFAULT_TEMPLATE_KEY, JOBMATCH_TEMPLATES } from "../resume/jobMatchTemplates";
@@ -94,6 +94,7 @@ interface AnalysisDraft {
   appliedStructuralTemplateId?: string | null;
   /** Section checks from the last apply/remove response; see sectionChecksFrom. */
   sectionChecks?: Record<string, unknown> | null;
+  customization?: ResumeCustomization; // Style & Layout, kept across the "Browse More Templates" round trip
 }
 
 /**
@@ -132,6 +133,17 @@ function patchAnalysisDraftApplied(
     }
     draft.appliedSuggestionIds = Array.from(ids);
     draft.bulkAppliedSuggestionIds = Array.from(bulk);
+    sessionStorage.setItem(ANALYSIS_DRAFT_KEY, JSON.stringify(draft));
+    notifyAnalysisDraftPatched(source);
+  } catch {}
+}
+
+// Same reason as patchAnalysisDraftApplied: section checks of a fix that settles after unmount.
+function patchAnalysisDraftSectionChecks(matchId: string | undefined, checks: Record<string, unknown>, source?: string): void {
+  try {
+    const draft = readAnalysisDraft(matchId);
+    if (!draft) return;
+    draft.sectionChecks = { ...(draft.sectionChecks ?? {}), ...checks };
     sessionStorage.setItem(ANALYSIS_DRAFT_KEY, JSON.stringify(draft));
     notifyAnalysisDraftPatched(source);
   } catch {}
@@ -513,8 +525,8 @@ export default function AnalysisContent({
   // which never had real content behind them.
   const [rightTab, setRightTab] = React.useState<"sections" | "keywords" | "customize" | "all" | "high" | "medium" | "low">("sections");
   // Style & Layout for the resume: applied to the preview as it changes and sent with the download. Kept for
-  // this visit to the page only.
-  const [customization, setCustomization] = React.useState<ResumeCustomization>(DEFAULT_CUSTOMIZATION);
+  // this match in this tab's session (in the draft, so the "Browse More Templates" round trip keeps it).
+  const [customization, setCustomization] = React.useState<ResumeCustomization>(() => restoreCustomization(restoredDraft?.customization));
   // Which visual template (one of the 10 Resume Builder style catalogues —
   // see jobMatchTemplates.ts) the live preview and the download both render.
   // Defaults to DEFAULT_TEMPLATE_KEY ("amber"), the closest continuity with
@@ -531,6 +543,7 @@ export default function AnalysisContent({
   // The applied industry template itself — the live preview needs its
   // domain_family, level and section order to render it.
   const [structuralTemplate, setStructuralTemplate] = React.useState<TemplateResponse | null>(null);
+  const announceAppliedTemplate = React.useRef<string | null>(null); // the gallery's "applied" toast waits for the load
   React.useEffect(() => {
     if (!appliedStructuralTemplateId) {
       setStructuralTemplate(null);
@@ -538,11 +551,19 @@ export default function AnalysisContent({
     }
     let cancelled = false;
     getTemplateById(appliedStructuralTemplateId)
-      .then((template) => { if (!cancelled) setStructuralTemplate(template); })
+      .then((template) => {
+        if (cancelled) return;
+        setStructuralTemplate(template);
+        if (announceAppliedTemplate.current === appliedStructuralTemplateId) toast.success("Template applied to your resume");
+        announceAppliedTemplate.current = null;
+      })
       .catch(() => {
         if (cancelled) return;
+        // Drop the id too: kept, it had no Remove banner and every download retried it.
+        announceAppliedTemplate.current = null;
         setStructuralTemplate(null);
-        toast.error("Couldn't load the selected template's preview.");
+        setAppliedStructuralTemplateId(null);
+        toast.error("Couldn't load the selected template, so it was not applied. Please pick it again.");
       });
     return () => { cancelled = true; };
   }, [appliedStructuralTemplateId]);
@@ -560,12 +581,15 @@ export default function AnalysisContent({
         url.searchParams.delete("appliedCatalogue");
         changed = true;
       }
+      const appliedColor = accentColorFromParam(url.searchParams.get("appliedColor")); // the gallery's custom colour
+      if (appliedColor && appliedCatalogue && appliedCatalogue in JOBMATCH_TEMPLATES) setCustomization((prev) => ({ ...prev, accentColor: appliedColor }));
+      if (url.searchParams.has("appliedColor")) { url.searchParams.delete("appliedColor"); changed = true; }
       const appliedTemplate = url.searchParams.get("appliedTemplate");
       if (appliedTemplate) {
+        announceAppliedTemplate.current = appliedTemplate;
         setAppliedStructuralTemplateId(appliedTemplate);
         url.searchParams.delete("appliedTemplate");
         changed = true;
-        toast.success("Template applied to your resume");
       }
       if (changed) window.history.replaceState({}, "", url.toString());
     } catch {}
@@ -603,12 +627,13 @@ export default function AnalysisContent({
   const runSerially = React.useCallback(<T,>(fn: () => Promise<T>): Promise<T> => {
     const run = applyQueueRef.current.then(fn, fn).then((res) => {
       const checks = sectionChecksFrom(res);
+      if (checks) patchAnalysisDraftSectionChecks(matchId, checks, instanceId); // also after an unmount
       if (checks) setSectionChecks((prev) => ({ ...prev, ...checks }));
       return res;
     });
     applyQueueRef.current = run.then(() => undefined, () => undefined);
     return run;
-  }, []);
+  }, [matchId, instanceId]);
 
   // Fill-in-the-blank prompt for a fix whose suggested text still has an
   // unfilled metric ("...by n%"). Deliberately NOT window.prompt() — native
@@ -802,6 +827,7 @@ export default function AnalysisContent({
       if (Array.isArray(draft.addedSkillFields)) setAddedSkillFields(draft.addedSkillFields);
       if (Array.isArray(draft.appliedSuggestionIds)) setAppliedSuggestionIds(draft.appliedSuggestionIds);
       if (Array.isArray(draft.bulkAppliedSuggestionIds)) setBulkAppliedSuggestionIds(draft.bulkAppliedSuggestionIds);
+      if (draft.sectionChecks && typeof draft.sectionChecks === "object") setSectionChecks(draft.sectionChecks);
       const skills = (draft.resumeSections as Record<string, unknown> | undefined)?.skills;
       if (Array.isArray(skills)) setResumeSections((prev: Record<string, unknown>) => ({ ...prev, skills }));
     };
@@ -832,10 +858,11 @@ export default function AnalysisContent({
         selectedTemplateId,
         appliedStructuralTemplateId,
         sectionChecks,
+        customization,
       };
       sessionStorage.setItem(ANALYSIS_DRAFT_KEY, JSON.stringify(draft));
     } catch {}
-  }, [matchId, resumeSections, activeSectionIds, deletedSectionIds, customSections, addedSkillFields, highlightFields, liveScore, appliedSuggestionIds, bulkAppliedSuggestionIds, selectedTemplateId, appliedStructuralTemplateId, sectionChecks]);
+  }, [matchId, resumeSections, activeSectionIds, deletedSectionIds, customSections, addedSkillFields, highlightFields, liveScore, appliedSuggestionIds, bulkAppliedSuggestionIds, selectedTemplateId, appliedStructuralTemplateId, sectionChecks, customization]);
 
   // Resolve a suggestion_id for a skill name from Match_Penalties — needed
   // when a skill is added/removed from a source that doesn't already carry
@@ -2054,6 +2081,7 @@ export default function AnalysisContent({
                   .catch((err: any) => {
                     if (err?.status === 400) return; // was not on the stored resume
                     console.error("[JobMatch] section clear failed", err);
+                    setResumeSections((prev) => (prev[key] === data ? { ...prev, [key]: previousValue } : prev)); // unless saved again since
                     toast.error(`Failed to clear ${sectionLabel}: ${err?.message || err}`);
                   })
                   .finally(() => setIsSavingSection(false));

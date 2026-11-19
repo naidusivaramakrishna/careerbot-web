@@ -66,6 +66,12 @@ export default function DomainTemplatesModal({
 
   const handleApplyTemplate = async () => {
     setIsLoading(true);
+    // From JobMatch only the template id goes back; nothing below is used on that path.
+    if (isFromJobMatch) {
+      const id = selectedTemplate.id || selectedTemplate._id;
+      window.location.href = `/jobmatch/app?view=details${id ? `&appliedTemplate=${encodeURIComponent(String(id))}` : ''}`;
+      return;
+    }
     try {
       // Skip getAllResumes when sourceResumeId is already known (came from builder)
       const [userProfile, resumes] = await Promise.all([

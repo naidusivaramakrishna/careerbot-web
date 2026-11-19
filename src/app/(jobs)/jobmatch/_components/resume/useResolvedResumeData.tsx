@@ -1,7 +1,7 @@
 "use client";
 
 // Shared resume-data resolution layer for JobMatch's live-preview templates.
-// Extracted from JobMatchTemplateThree.tsx so additional visual templates
+// Extracted from the former JobMatchTemplateThree.tsx so additional visual templates
 // (see jobMatchTemplates.ts) can reuse the exact same field-resolution,
 // override/highlight, and generic-section-rendering logic instead of
 // duplicating it — only the JSX layout differs between templates.
@@ -203,7 +203,7 @@ const GENERIC_ITEM_KNOWN_KEYS = new Set([
  * — contact fields, each section's array, override/highlight state and
  * helper closures, plus generic renderers for dynamic/custom sections —
  * independent of visual layout. A template component calls this once and
- * builds its own JSX from the returned values; see JobMatchTemplateThree.tsx
+ * builds its own JSX from the returned values; see JobMatchTemplateCatalogue.tsx
  * for the reference layout consuming it.
  */
 export function resolveResumeData(props: JobMatchTemplateProps) {

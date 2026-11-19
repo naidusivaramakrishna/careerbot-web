@@ -167,8 +167,9 @@ function TemplatesPageContent() {
   // resumes share the Builder's `resumes` collection), so the Builder is
   // untouched. A hard navigation, not router.push: a soft one restored
   // JobMatch's stale router-cached page and landed on view=results.
-  const returnToJobMatch = useCallback((catalogueKey: string) => {
-    window.location.href = `/jobmatch/app?view=details&appliedCatalogue=${encodeURIComponent(catalogueKey)}`;
+  // A custom colour confirmed with it goes back too, as JobMatch's accent colour.
+  const returnToJobMatch = useCallback((catalogueKey: string, color?: string) => {
+    window.location.href = `/jobmatch/app?view=details&appliedCatalogue=${encodeURIComponent(catalogueKey)}${color ? `&appliedColor=${encodeURIComponent(color)}` : ''}`;
   }, []);
 
   const handleCatalogueSelect = (key: string) => {
@@ -237,7 +238,8 @@ function TemplatesPageContent() {
     if (!pendingCatalogue || !pendingColor) return;
 
     if (isFromJobMatch) {
-      returnToJobMatch(pendingCatalogue);
+      // Eclipse's colour is a section background (see persistColorForBuilder), not an accent colour.
+      returnToJobMatch(pendingCatalogue, pendingCatalogue === 'eclipse' ? undefined : pendingColor);
       return;
     }
 

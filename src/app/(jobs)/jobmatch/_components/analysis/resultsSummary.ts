@@ -62,15 +62,18 @@ export function resultsSummary(results: unknown, progress?: AnalysisProgress | n
     ...penalties.filter(p => SKILL_CATEGORIES.includes(String(p.category ?? "")) && isApplied(p)).map(p => String(p.target ?? "")),
   ].map(skill => skill.trim().toLowerCase()).filter(Boolean));
   const analyzedMissing = names([ ...list(tech.missing_critical_skills), ...list(tech.missing_important_skills), ...list(tech.missing_nice_to_have), ...list(soft.missing_skills)]);
-  const nowAdded = analyzedMissing.filter(skill => added.has(skill.toLowerCase()));
+  const nowAdded = analyzedMissing.filter(skill => added.has(skill.trim().toLowerCase()));
   const matched = names([ ...list(tech.matched_critical_skills), ...list(tech.matched_important_skills), ...list(tech.matched_nice_to_have), ...list(soft.matched_skills), ...nowAdded]);
-  const missing = analyzedMissing.filter(skill => !added.has(skill.toLowerCase()));
+  const missing = analyzedMissing.filter(skill => !added.has(skill.trim().toLowerCase()));
 
-  // An area stays "to improve" while any of its fixes is still unapplied.
-  const areas = Array.from(new Set(penalties
-    .filter(p => !SKILL_CATEGORIES.includes(String(p.category ?? "")) && !isApplied(p))
-    .map(p => String(p.category ?? ""))
-    .filter(Boolean)));
+  // An area stays "to improve" while any of its individual fixes is unapplied ("apply all" records the children,
+  // not the bulk parent; a note has no suggestion_id). An area with no individual fix falls back to all its rows.
+  const isFix = (p: RecordValue) => Boolean(p.suggestion_id) && !p.is_bulk_parent && !p.is_master; // as src/lib/job-match/sectionImpact.ts
+  const areas = Array.from(new Set(penalties.map(p => String(p.category ?? "")))).filter(category => {
+    const rows = penalties.filter(p => String(p.category ?? "") === category);
+    const fixes = rows.filter(isFix);
+    return category && !SKILL_CATEGORIES.includes(category) && (fixes.length ? fixes : rows).some(p => !isApplied(p));
+  });
   const scoredAt = resultScore(data.ats_score);
   // The live score replaces a real one only: a match whose score was never
   // returned stays "Score unavailable" (the detailed page starts that at 0).

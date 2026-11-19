@@ -176,7 +176,7 @@ function ContactBlock({ items, styling }: {
   // "inline" (default) and "left_right_email" — a single row joined by the separator.
   return (
     <div style={{ display: "flex", flexWrap: "wrap", justifyContent: justify, alignItems: "baseline", gap: "0 6px", fontSize: "11px", color: "#344054" }}>
-      {items.map((it, i) => <React.Fragment key={it.key}>{i > 0 && <span dangerouslySetInnerHTML={{ __html: sep }} />}{it.node}</React.Fragment>)}
+      {items.map((it, i) => <React.Fragment key={it.key}>{i > 0 && <span>{sep}</span>}{it.node}</React.Fragment>)}
     </div>
   );
 }

@@ -95,6 +95,20 @@ export function isDefaultCustomization(value: ResumeCustomization): boolean {
   );
 }
 
+/** Style & Layout read back from the stored analysis draft: known string settings only, the rest default. */
+export function restoreCustomization(stored: unknown): ResumeCustomization {
+  const next = { ...DEFAULT_CUSTOMIZATION };
+  for (const key of Object.keys(next) as (keyof ResumeCustomization)[]) {
+    const value = stored && typeof stored === "object" ? (stored as Record<string, unknown>)[key] : undefined;
+    if (typeof value === "string") next[key] = value;
+  }
+  return next;
+}
+
+/** A colour handed back in a URL (the template gallery's custom colour): a hex colour, or null. */
+export const accentColorFromParam = (value: string | null): string | null =>
+  value && /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(value) ? value : null;
+
 type Json = Record<string, unknown>;
 const SPACING_FACTOR: Record<string, number> = { compact: 0.6, relaxed: 1.5 };
 const MARGIN_FACTOR: Record<string, number> = { narrow: 0.6, wide: 1.4 };

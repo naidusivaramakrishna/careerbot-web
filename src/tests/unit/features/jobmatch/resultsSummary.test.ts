@@ -101,6 +101,34 @@ describe("public band API", () => {
     expect(summary.areas).toEqual(["experience"]);
     expect(resultsSummary(input).areas).toEqual(["summary", "experience"]);
   });
+  // PR #518 ai-review (d3285b48) codex MISSED P2 (resultsSummary.ts:78): "apply all" records the children's ids,
+  // so the bulk parent (and an informational note) kept a fully fixed area in "Sections to Improve".
+  it("drops an area once all its individual fixes are applied, whatever its bulk parent and notes", () => {
+    const input = {data: {ats_score: 40, match_result: {
+      Match_Penalties: {penalties: [
+        {suggestion_id: "star-all", category: "star_pattern", is_bulk_parent: true},
+        {suggestion_id: "star-master", category: "star_pattern", is_master: true},
+        {suggestion_id: "star-1", category: "star_pattern"},
+        {suggestion_id: "star-2", category: "star_pattern"},
+        {category: "star_pattern", message: "why this score may stay below 100%"},
+        {suggestion_id: "req-1", category: "requirements"},
+        {category: "formatting", message: "note only"},
+      ]},
+    }}};
+    expect(resultsSummary(input, {score: 50, addedSkills: [], appliedSuggestionIds: ["star-1", "star-2", "req-1"]}).areas).toEqual(["formatting"]);
+    // control: one child still open keeps the area
+    expect(resultsSummary(input, {score: 50, addedSkills: [], appliedSuggestionIds: ["star-1"]}).areas).toEqual(["star_pattern", "requirements", "formatting"]);
+    // an area that only has its bulk parent clears when that parent is applied
+    const parentOnly = {data: {ats_score: 40, match_result: {Match_Penalties: {penalties: [{suggestion_id: "exp-all", category: "experience", is_bulk_parent: true}]}}}};
+    expect(resultsSummary(parentOnly, {score: 50, addedSkills: [], appliedSuggestionIds: ["exp-all"]}).areas).toEqual([]);
+  });
+  // P3 (resultsSummary.ts:65): an analyzer skill with surrounding spaces stayed missing after it was added.
+  it("matches added skills against analyzer skills that carry spaces", () => {
+    const input = {data: {ats_score: 40, match_result: {Technical_Skills_Check: {missing_critical_skills: ["SQL ", "Excel"]}}}};
+    const summary = resultsSummary(input, {score: 45, addedSkills: ["sql"]});
+    expect(summary.missing).toEqual(["Excel"]);
+    expect(summary.matched).toEqual(["SQL "]);
+  });
 });
 
 describe("resultsSummary with detailed-analysis progress (ADO 3021)", () => {
