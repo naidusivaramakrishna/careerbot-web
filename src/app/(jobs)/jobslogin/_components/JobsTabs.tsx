@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { ChevronDown } from "lucide-react";
+import { Fragment, useEffect, useRef, useState } from "react";
+import { Bookmark, ChevronDown, Send, Sparkles, type LucideIcon } from "lucide-react";
 
 export type TabType = "matched" | "saved" | "applied";
 export type SortType = "relevance" | "date" | "salary";
@@ -37,10 +37,10 @@ export default function JobsTabs({
   const btnRef = useRef<HTMLButtonElement>(null);
   const dropRef = useRef<HTMLDivElement>(null);
 
-  const TABS: Array<{ id: TabType; label: string; count?: number; prefix?: string }> = [
-    { id: "matched", label: "Smart Match", count: matchedCount },
-    { id: "saved",   label: "Saved",       count: savedCount   },
-    { id: "applied", label: "Applied",     count: appliedCount },
+  const TABS: Array<{ id: TabType; label: string; count?: number; Icon: LucideIcon }> = [
+    { id: "matched", label: "Smart Match", count: matchedCount, Icon: Sparkles },
+    { id: "saved",   label: "Saved",       count: savedCount,   Icon: Bookmark },
+    { id: "applied", label: "Applied",     count: appliedCount, Icon: Send },
   ];
 
   const selectedLabel = FILTER_OPTIONS.find((o) => o.id === filterSort)?.label ?? "Most Recent";
@@ -57,48 +57,44 @@ export default function JobsTabs({
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 overflow-visible pt-2">
-      {/* Tabs */}
-      <div className="flex min-w-0 flex-wrap gap-1.5">
-        {TABS.map((tab) => {
-          const isActive   = activeTab === tab.id;
-          const isAI       = tab.id === "matched";
+      {/* Tabs — one rounded group with dividers; the active tab is a raised white card with a blue underline */}
+      <div className="mb-2 flex min-w-0 items-center rounded-2xl border border-[#E3E9F2] bg-[#F7F9FD] p-1 shadow-[0_2px_10px_rgba(16,24,40,0.05)]" role="group" aria-label="Job lists">
+        {TABS.map((tab, idx) => {
+          const isActive = activeTab === tab.id;
+          const isAI = tab.id === "matched";
           return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => onTabChange?.(tab.id)}
-              className={`relative flex items-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 py-2 text-[13px] font-bold transition-all duration-150 ${
-                isActive
-                  ? "bg-[#eef3ff] text-[#4F46E5]"
-                  : "text-slate-500 hover:bg-slate-50 hover:text-slate-800"
-              }`}
-            >
-              {isAI && (
-                <svg
-                  className={`w-3.5 h-3.5 shrink-0 transition-colors ${isActive ? "text-[#4F46E5]" : "text-amber-400"}`}
-                  viewBox="0 0 24 24" fill="currentColor"
-                >
-                  <path d="M13 10V3L4 14h7v7l9-11h-7z" />
-                </svg>
-              )}
-              {tab.label}
-              {isAI && (
-                <span className="text-[8.5px] px-1 py-0.5 rounded font-black leading-none bg-amber-100 text-amber-700">
-                  BETA
-                </span>
-              )}
-              {tab.count !== undefined && tab.count > 0 && (
-                <span
-                  className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold leading-none tabular-nums ${
-                    isActive
-                      ? "bg-[#4F46E5] text-white shadow-sm"
-                      : "bg-gray-200/70 text-gray-500"
-                  }`}
-                >
-                  {tab.count}
-                </span>
-              )}
-            </button>
+            <Fragment key={tab.id}>
+              {idx > 0 && <span className="mx-1 h-5 w-px shrink-0 bg-[#DCE4F0]" aria-hidden="true" />}
+              <button
+                type="button"
+
+                aria-pressed={isActive}
+                onClick={() => onTabChange?.(tab.id)}
+                className={`relative flex items-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-[13px] font-semibold transition-all duration-150 ${
+                  isActive
+                    ? "bg-white text-[#1D4FA8] shadow-[0_1px_4px_rgba(16,24,40,0.08)]"
+                    : "text-[#334155] hover:bg-white/70 hover:text-[#0F1B3D]"
+                }`}
+              >
+                <tab.Icon size={16} strokeWidth={2} className="shrink-0" aria-hidden="true" />
+                {tab.label}
+                {isAI && (
+                  <span className="rounded-md bg-[#F59E0B] px-1.5 py-0.5 text-[9px] font-extrabold leading-none tracking-wide text-[#FFF7D6] shadow-[inset_0_-1px_0_rgba(0,0,0,0.08)]">
+                    BETA
+                  </span>
+                )}
+                {tab.count !== undefined && tab.count > 0 && (
+                  <span
+                    className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none tabular-nums ${
+                      isActive ? "bg-[#EAF1FB] text-[#1D4FA8]" : "bg-[#EEF2F7] text-[#64748B]"
+                    }`}
+                  >
+                    {tab.count}
+                  </span>
+                )}
+                {isActive && <span className="absolute -bottom-1 left-4 right-4 h-[3px] rounded-full bg-[#1D4FA8]" aria-hidden="true" />}
+              </button>
+            </Fragment>
           );
         })}
       </div>
@@ -112,9 +108,9 @@ export default function JobsTabs({
           ref={btnRef}
           type="button"
           onClick={() => setOpen((v) => !v)}
-          className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-2.5 shadow-sm transition-all hover:border-[#4F46E5]/30 hover:shadow-md"
+          className="flex items-center gap-2 rounded-xl border border-[#E3E9F2] bg-white px-4 py-2.5 shadow-[0_2px_10px_rgba(16,24,40,0.05)] transition-all hover:border-[#B9CBE8]"
         >
-          <span className="text-[13px] font-semibold leading-none text-gray-700">
+          <span className="text-[13px] font-semibold leading-none text-[#0F1B3D]">
             {selectedLabel}
           </span>
           <ChevronDown

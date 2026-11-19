@@ -4,24 +4,20 @@ import { useState, useRef, useEffect, useMemo } from "react";
 import { createPortal } from "react-dom";
 import {
   ChevronDown,
-  Building2,
   Briefcase,
-  GraduationCap,
+  Star,
   IndianRupee,
   Check,
   X,
   MapPin,
-  BookOpen,
   Calendar,
-  SlidersHorizontal,
 } from "lucide-react";
 import {
-  WORK_MODELS,
   JOB_TYPES,
   DATE_PRESETS,
   type FilterParams,
 } from "./filters/filterConstants";
-import { EDUCATION_LEVELS, matchesEducation, matchesLocation } from "./utils/jobFilterUtils";
+import { matchesLocation } from "./utils/jobFilterUtils";
 
 interface JobsFilterPanelProps {
   readonly selectedFilters: string[];
@@ -29,9 +25,11 @@ interface JobsFilterPanelProps {
   readonly onFilterChange: (filters: FilterParams) => void;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   readonly jobs: any[];
+  /** Bumped by the search bar's "Filters" button to open the All Filters drawer. */
+  readonly openAllFiltersRequest?: number;
 }
 
-type DropdownKey = "workModel" | "jobType" | "experience" | "salary" | "location" | "education" | "datePosted" | null;
+type DropdownKey = "jobType" | "experience" | "salary" | "location" | "datePosted" | null;
 
 const SCORE_STEPS = [50, 60, 70, 80, 90];
 
@@ -51,9 +49,8 @@ const SCORE_CHIP_PREFIXES: Record<string, string> = {
 // Shared class resolver for the 8 filter pills below — every pill uses the
 // exact same active/open/default class triad, only the two booleans differ.
 function pillClassName(hasActive: boolean, isOpen: boolean): string {
-  if (hasActive) return "bg-[#4F46E5] text-white shadow-md shadow-[#4F46E5]/20 hover:bg-[#4338CA]";
-  if (isOpen) return "bg-[#f0f4ff] text-[#4F46E5] border border-[#4F46E5]/30 shadow-sm";
-  return "bg-white text-gray-700 border border-gray-200 hover:border-[#4F46E5]/40 hover:bg-[#fafbff] hover:shadow-sm";
+  if (hasActive || isOpen) return "jobs-filter-pill jobs-filter-pill-active";
+  return "jobs-filter-pill";
 }
 
 function formatActiveFilterLabel(filter: string): string {
@@ -69,29 +66,29 @@ export default function JobsFilterSidebar({
   onFilterToggle,
   onFilterChange,
   jobs,
+  openAllFiltersRequest,
 }: JobsFilterPanelProps) {
   const [openDropdown, setOpenDropdown] = useState<DropdownKey>(null);
   const [showMoreFiltersModal, setShowMoreFiltersModal] = useState(false);
+  useEffect(() => {
+    if (openAllFiltersRequest) setShowMoreFiltersModal(true);
+  }, [openAllFiltersRequest]);
   // One ref per pill, not a single ref around the whole row — outside-click
   // must only compare against the CURRENTLY OPEN pill's own boundary.
   // Sharing one ref across all 8 pills meant a click on a different pill's
   // padding, the gap between pills, or the "Active:" chips strip (all still
   // "inside" that one shared wrapper) never closed the open dropdown — only
   // a click truly outside the whole row did.
-  const workModelRef = useRef<HTMLDivElement>(null);
   const jobTypeRef = useRef<HTMLDivElement>(null);
   const experienceRef = useRef<HTMLDivElement>(null);
   const salaryRef = useRef<HTMLDivElement>(null);
   const locationRef = useRef<HTMLDivElement>(null);
-  const educationRef = useRef<HTMLDivElement>(null);
   const datePostedRef = useRef<HTMLDivElement>(null);
   const dropdownRefs: Record<Exclude<DropdownKey, null>, React.RefObject<HTMLDivElement | null>> = {
-    workModel: workModelRef,
     jobType: jobTypeRef,
     experience: experienceRef,
     salary: salaryRef,
     location: locationRef,
-    education: educationRef,
     datePosted: datePostedRef,
   };
 
@@ -109,10 +106,6 @@ export default function JobsFilterSidebar({
   const [locSearch, setLocSearch] = useState("");
   const [locTab, setLocTab] = useState<"cities" | "states">("cities");
 
-  // Education filter state
-  const [showAllEdu, setShowAllEdu] = useState(false);
-  const [pendingEducation, setPendingEducation] = useState<string[]>([]);
-  const [eduSearch, setEduSearch] = useState("");
 
   // Fixed salary steps: 2 LPA → 20 LPA in steps of 2, then "Any" at right
   // end — see the no-counts note above experienceOptions.
@@ -149,19 +142,6 @@ export default function JobsFilterSidebar({
       .sort((a, b) => b.count - a.count);
   }, [jobs]);
 
-  // Build education options — labels discovered by splitting each job's
-  // education field into tokens, but the count reuses matchesEducation (the
-  // same substring-containment check Apply filters with) rather than a plain
-  // per-token increment, so it can't drift from what selecting that option
-  // actually returns.
-  // The options are the education levels /jobs/scored understands, not labels
-  // read off the jobs: `education` is empty on nearly every posting, so a
-  // list built from it offered nothing to pick and anything picked matched
-  // nothing. Lowest level first, the order a candidate thinks of them in.
-  const educationOptions = useMemo(
-    () => EDUCATION_LEVELS.map((label) => ({ label, count: jobs.filter((job) => matchesEducation(job.education, [label])).length })),
-    [jobs]
-  );
 
   // Experience options — a job's count against any of these facets only
   // ever reflects the currently-loaded ~50-job page, not the full pool
@@ -212,14 +192,11 @@ export default function JobsFilterSidebar({
   }, [openDropdown]);
 
   // Count active filters per category
-  const activeWorkModels = WORK_MODELS.filter((w) => selectedFilters.includes(w));
   const activeJobTypes = JOB_TYPES.filter((t) => selectedFilters.includes(t));
   const hasExpFilter = selectedFilters.some((f) => f.startsWith("years:"));
   const hasSalaryFilter = selectedFilters.some((f) => f.startsWith("salary:"));
   const activeLocFilters = selectedFilters.filter((f) => f.startsWith("location:")).map((f) => f.replace("location:", ""));
   const hasLocFilter = activeLocFilters.length > 0;
-  const activeEduFilters = selectedFilters.filter((f) => f.startsWith("education:")).map((f) => f.replace("education:", ""));
-  const hasEduFilter = activeEduFilters.length > 0;
   const activeDateFilter = selectedFilters.find((f) => f.startsWith("date:")) ?? null;
   const hasDateFilter = activeDateFilter !== null;
 
@@ -235,18 +212,6 @@ export default function JobsFilterSidebar({
     ? activeLocOptions.filter((o) => o.label.toLowerCase().includes(locSearch.toLowerCase()))
     : activeLocOptions;
   const visibleLocOptions = showAllLoc ? filteredLocOptions : filteredLocOptions.slice(0, 5);
-
-  // Education options filtered by search
-  const filteredEduOptions = eduSearch.trim()
-    ? educationOptions.filter((o) => o.label.toLowerCase().includes(eduSearch.toLowerCase()))
-    : educationOptions;
-  const visibleEduOptions = showAllEdu ? filteredEduOptions : filteredEduOptions.slice(0, 5);
-
-  const handleEduApply = () => {
-    activeEduFilters.forEach((e) => onFilterToggle(`education:${e}`));
-    pendingEducation.forEach((e) => onFilterToggle(`education:${e}`));
-    setOpenDropdown(null);
-  };
 
   const handleLocApply = () => {
     activeLocFilters.forEach((loc) => onFilterToggle(`location:${loc}`));
@@ -301,11 +266,6 @@ export default function JobsFilterSidebar({
       setShowAllLoc(false);
       setLocTab("cities");
     }
-    if (next === "education") {
-      setPendingEducation(activeEduFilters);
-      setEduSearch("");
-      setShowAllEdu(false);
-    }
     setOpenDropdown(next);
   };
 
@@ -314,100 +274,24 @@ export default function JobsFilterSidebar({
   return (
     <div className="pt-3 pb-1">
       {/* Filter pills — all in one wrapping row */}
-      <div className="flex items-center gap-2 flex-wrap">
-        {/* ── WORK MODEL PILL ── */}
-        <div className="relative" ref={workModelRef}>
-          <button
-            type="button"
-            onClick={() => toggleDropdown("workModel")}
-            className={`group flex items-center gap-2 pl-3.5 pr-3 py-2 rounded-full text-[13px] font-medium transition-all duration-200 ${pillClassName(activeWorkModels.length > 0, openDropdown === "workModel")}`}
-          >
-            <Building2 size={14} className={activeWorkModels.length > 0 ? "text-white/80" : "text-gray-400 group-hover:text-[#4F46E5]"} />
-            <span>Work Model</span>
-            {activeWorkModels.length > 1 && (
-              <span className="bg-white/20 text-[10px] font-bold rounded-full w-4.5 h-4.5 flex items-center justify-center">
-                {activeWorkModels.length}
-              </span>
-            )}
-            <ChevronDown
-              size={13}
-              className={`transition-transform duration-200 ${openDropdown === "workModel" ? "rotate-180" : ""} ${
-                activeWorkModels.length > 0 ? "text-white/60" : "text-gray-400"
-              }`}
-            />
-          </button>
-
-          {openDropdown === "workModel" && (
-            <div className="absolute top-full left-0 mt-2 w-64 bg-white border border-gray-100 rounded-2xl z-50 py-2 animate-in fade-in slide-in-from-top-2 duration-150" style={{ boxShadow: "0 8px 32px rgba(0,0,0,0.12), 0 2px 8px rgba(0,0,0,0.06), 0 0 0 1px rgba(0,0,0,0.04)" }}>
-              <div className="px-4 py-2 flex items-center justify-between">
-                <p className="text-xs font-bold text-gray-800 uppercase tracking-wide">Work Model</p>
-                {activeWorkModels.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => activeWorkModels.forEach((m) => onFilterToggle(m))}
-                    className="text-[11px] text-[#4F46E5] hover:text-[#4338CA] font-semibold"
-                  >
-                    Reset
-                  </button>
-                )}
-              </div>
-              <div className="h-px bg-gradient-to-r from-transparent via-gray-200 to-transparent mx-3" />
-              <div className="p-1.5">
-                {WORK_MODELS.map((model) => {
-                  const isChecked = selectedFilters.includes(model);
-                  return (
-                    <label
-                      key={model}
-                      onClick={() => onFilterToggle(model)}
-                      role="button"
-                      tabIndex={0}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" || e.key === " ") {
-                          e.preventDefault();
-                          onFilterToggle(model);
-                        }
-                      }}
-                      className={`flex items-center gap-3 py-2.5 px-3 rounded-xl cursor-pointer transition-all ${
-                        isChecked ? "bg-[#f0f4ff]" : "hover:bg-gray-50"
-                      }`}
-                    >
-                      <div className={`w-4.5 h-4.5 rounded-md border-2 flex items-center justify-center transition-all ${
-                        isChecked
-                          ? "bg-[#4F46E5] border-[#4F46E5]"
-                          : "border-gray-300 group-hover:border-gray-400"
-                      }`}>
-                        {isChecked && <Check size={11} className="text-white" strokeWidth={3} />}
-                      </div>
-                      <span className={`text-[13px] ${isChecked ? "text-[#4F46E5] font-semibold" : "text-gray-700"}`}>
-                        {model}
-                      </span>
-                    </label>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-        </div>
-
+      <div className="jobs-filter-row flex items-center gap-2.5">
         {/* ── JOB TYPE PILL ── */}
         <div className="relative" ref={jobTypeRef}>
           <button
             type="button"
             onClick={() => toggleDropdown("jobType")}
-            className={`group flex items-center gap-2 pl-3.5 pr-3 py-2 rounded-full text-[13px] font-medium transition-all duration-200 ${pillClassName(activeJobTypes.length > 0, openDropdown === "jobType")}`}
+            className={`group ${pillClassName(activeJobTypes.length > 0, openDropdown === "jobType")}`}
           >
-            <Briefcase size={14} className={activeJobTypes.length > 0 ? "text-white/80" : "text-gray-400 group-hover:text-[#4F46E5]"} />
+            <Briefcase size={15} className="jobs-filter-pill-icon" />
             <span>Job Type</span>
             {activeJobTypes.length > 1 && (
-              <span className="bg-white/20 text-[10px] font-bold rounded-full w-4.5 h-4.5 flex items-center justify-center">
+              <span className="jobs-filter-pill-count">
                 {activeJobTypes.length}
               </span>
             )}
             <ChevronDown
               size={13}
-              className={`transition-transform duration-200 ${openDropdown === "jobType" ? "rotate-180" : ""} ${
-                activeJobTypes.length > 0 ? "text-white/60" : "text-gray-400"
-              }`}
+              className={`transition-transform duration-200 ${openDropdown === "jobType" ? "rotate-180" : ""} `}
             />
           </button>
 
@@ -468,15 +352,13 @@ export default function JobsFilterSidebar({
           <button
             type="button"
             onClick={() => toggleDropdown("experience")}
-            className={`group flex items-center gap-2 pl-3.5 pr-3 py-2 rounded-full text-[13px] font-medium transition-all duration-200 ${pillClassName(hasExpFilter, openDropdown === "experience")}`}
+            className={`group ${pillClassName(hasExpFilter, openDropdown === "experience")}`}
           >
-            <GraduationCap size={14} className={hasExpFilter ? "text-white/80" : "text-gray-400 group-hover:text-[#4F46E5]"} />
+            <Star size={15} className="jobs-filter-pill-icon" />
             <span>Experience</span>
             <ChevronDown
               size={13}
-              className={`transition-transform duration-200 ${openDropdown === "experience" ? "rotate-180" : ""} ${
-                hasExpFilter ? "text-white/60" : "text-gray-400"
-              }`}
+              className={`transition-transform duration-200 ${openDropdown === "experience" ? "rotate-180" : ""} `}
             />
           </button>
 
@@ -555,15 +437,13 @@ export default function JobsFilterSidebar({
           <button
             type="button"
             onClick={() => toggleDropdown("salary")}
-            className={`group flex items-center gap-2 pl-3.5 pr-3 py-2 rounded-full text-[13px] font-medium transition-all duration-200 ${pillClassName(hasSalaryFilter, openDropdown === "salary")}`}
+            className={`group ${pillClassName(hasSalaryFilter, openDropdown === "salary")}`}
           >
-            <IndianRupee size={14} className={hasSalaryFilter ? "text-white/80" : "text-gray-400 group-hover:text-[#4F46E5]"} />
+            <IndianRupee size={15} className="jobs-filter-pill-icon" />
             <span>Salary</span>
             <ChevronDown
               size={13}
-              className={`transition-transform duration-200 ${openDropdown === "salary" ? "rotate-180" : ""} ${
-                hasSalaryFilter ? "text-white/60" : "text-gray-400"
-              }`}
+              className={`transition-transform duration-200 ${openDropdown === "salary" ? "rotate-180" : ""} `}
             />
           </button>
 
@@ -674,20 +554,18 @@ export default function JobsFilterSidebar({
           <button
             type="button"
             onClick={() => toggleDropdown("location")}
-            className={`group flex items-center gap-2 pl-3.5 pr-3 py-2 rounded-full text-[13px] font-medium transition-all duration-200 ${pillClassName(hasLocFilter, openDropdown === "location")}`}
+            className={`group ${pillClassName(hasLocFilter, openDropdown === "location")}`}
           >
-            <MapPin size={14} className={hasLocFilter ? "text-white/80" : "text-gray-400 group-hover:text-[#4F46E5]"} />
+            <MapPin size={15} className="jobs-filter-pill-icon" />
             <span>Location</span>
             {activeLocFilters.length > 1 && (
-              <span className="bg-white/20 text-[10px] font-bold rounded-full w-4.5 h-4.5 flex items-center justify-center">
+              <span className="jobs-filter-pill-count">
                 {activeLocFilters.length}
               </span>
             )}
             <ChevronDown
               size={13}
-              className={`transition-transform duration-200 ${openDropdown === "location" ? "rotate-180" : ""} ${
-                hasLocFilter ? "text-white/60" : "text-gray-400"
-              }`}
+              className={`transition-transform duration-200 ${openDropdown === "location" ? "rotate-180" : ""} `}
             />
           </button>
 
@@ -803,145 +681,18 @@ export default function JobsFilterSidebar({
           )}
         </div>
 
-        {/* ── EDUCATION PILL ── */}
-        <div className="relative" ref={educationRef}>
-          <button
-            type="button"
-            onClick={() => toggleDropdown("education")}
-            className={`group flex items-center gap-2 pl-3.5 pr-3 py-2 rounded-full text-[13px] font-medium transition-all duration-200 ${pillClassName(hasEduFilter, openDropdown === "education")}`}
-          >
-            <BookOpen size={14} className={hasEduFilter ? "text-white/80" : "text-gray-400 group-hover:text-[#4F46E5]"} />
-            <span>Education</span>
-            {activeEduFilters.length > 1 && (
-              <span className="bg-white/20 text-[10px] font-bold rounded-full w-4.5 h-4.5 flex items-center justify-center">
-                {activeEduFilters.length}
-              </span>
-            )}
-            <ChevronDown
-              size={13}
-              className={`transition-transform duration-200 ${openDropdown === "education" ? "rotate-180" : ""} ${
-                hasEduFilter ? "text-white/60" : "text-gray-400"
-              }`}
-            />
-          </button>
-
-          {openDropdown === "education" && (
-            <div className="absolute top-full left-0 mt-2 w-72 bg-white border border-gray-100 rounded-2xl z-50 animate-in fade-in slide-in-from-top-2 duration-150" style={{ boxShadow: "0 8px 32px rgba(0,0,0,0.12), 0 2px 8px rgba(0,0,0,0.06), 0 0 0 1px rgba(0,0,0,0.04)" }}>
-              {/* Header */}
-              <div className="px-4 pt-3 pb-2 flex items-center justify-between border-b border-gray-100">
-                <p className="text-sm font-semibold text-gray-800">Education</p>
-                <button
-                  type="button"
-                  onClick={() => setOpenDropdown(null)}
-                  className="text-gray-400 hover:text-gray-600 transition-colors p-0.5 rounded-full hover:bg-gray-100"
-                >
-                  <X size={15} />
-                </button>
-              </div>
-
-              {/* Search */}
-              <div className="px-4 pt-3 pb-2">
-                <div className="relative">
-                  <input
-                    type="text"
-                    placeholder="Search Education"
-                    value={eduSearch}
-                    onChange={(e) => { setEduSearch(e.target.value); setShowAllEdu(false); }}
-                    className="w-full px-3 py-2 pr-8 text-[13px] border border-gray-200 rounded-lg placeholder-gray-400 focus:outline-none focus:border-[#4F46E5] transition-colors"
-                  />
-                  {eduSearch && (
-                    <button
-                      type="button"
-                      onClick={() => setEduSearch("")}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-                    >
-                      <X size={13} />
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              {/* Options */}
-              <div className="px-3 pb-1 max-h-56 overflow-y-auto">
-                {visibleEduOptions.length === 0 ? (
-                  <p className="text-[12px] text-gray-400 text-center py-4">No results found</p>
-                ) : (
-                  visibleEduOptions.map((opt) => {
-                    const isChecked = pendingEducation.includes(opt.label);
-                    return (
-                      <label
-                        key={opt.label}
-                        className="flex items-center gap-2.5 py-2 px-2 rounded-lg cursor-pointer hover:bg-gray-50 transition-colors"
-                      >
-                        <div
-                          className={`w-4 h-4 rounded-sm border-2 shrink-0 flex items-center justify-center transition-all ${
-                            isChecked ? "bg-[#4F46E5] border-[#4F46E5]" : "border-gray-300"
-                          }`}
-                        >
-                          {isChecked && <Check size={10} className="text-white" strokeWidth={3} />}
-                        </div>
-                        <input
-                          type="checkbox"
-                          checked={isChecked}
-                          onChange={() =>
-                            setPendingEducation((prev) =>
-                              prev.includes(opt.label)
-                                ? prev.filter((e) => e !== opt.label)
-                                : [...prev, opt.label]
-                            )
-                          }
-                          className="sr-only"
-                        />
-                        <span className={`text-[13px] ${isChecked ? "text-[#4F46E5] font-semibold" : "text-gray-700"}`}>
-                          {opt.label}
-                        </span>
-                      </label>
-                    );
-                  })
-                )}
-              </div>
-
-              {/* View more / View less */}
-              {filteredEduOptions.length > 5 && (
-                <div className="px-5 pb-1">
-                  <button
-                    type="button"
-                    onClick={() => setShowAllEdu(!showAllEdu)}
-                    className="text-[12px] text-[#4F46E5] font-semibold hover:text-[#4338CA] transition-colors flex items-center gap-1"
-                  >
-                    {showAllEdu ? "View less" : "View more"}
-                  </button>
-                </div>
-              )}
-
-              {/* Apply button */}
-              <div className="px-4 py-3 border-t border-gray-100 flex justify-end">
-                <button
-                  type="button"
-                  onClick={handleEduApply}
-                  className="px-5 py-2 bg-[#4F46E5] text-white rounded-full text-xs font-bold hover:bg-[#4338CA] active:scale-[0.98] transition-all shadow-sm"
-                >
-                  Apply
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
-
         {/* ── DATE POSTED PILL ── */}
         <div className="relative" ref={datePostedRef}>
           <button
             type="button"
             onClick={() => toggleDropdown("datePosted")}
-            className={`group flex items-center gap-2 pl-3.5 pr-3 py-2 rounded-full text-[13px] font-medium transition-all duration-200 ${pillClassName(hasDateFilter, openDropdown === "datePosted")}`}
+            className={`group ${pillClassName(hasDateFilter, openDropdown === "datePosted")}`}
           >
-            <Calendar size={14} className={hasDateFilter ? "text-white/80" : "text-gray-400 group-hover:text-[#4F46E5]"} />
+            <Calendar size={15} className="jobs-filter-pill-icon" />
             <span>{activeDateFilter ? activeDateFilter.replace("date:", "") : "Date Posted"}</span>
             <ChevronDown
               size={13}
-              className={`transition-transform duration-200 ${openDropdown === "datePosted" ? "rotate-180" : ""} ${
-                hasDateFilter ? "text-white/60" : "text-gray-400"
-              }`}
+              className={`transition-transform duration-200 ${openDropdown === "datePosted" ? "rotate-180" : ""} `}
             />
           </button>
 
@@ -997,34 +748,15 @@ export default function JobsFilterSidebar({
           )}
         </div>
 
-        {/* ── MORE FILTERS BUTTON ── */}
-        <button
-          type="button"
-          onClick={() => setShowMoreFiltersModal(true)}
-          className={`flex items-center gap-2 pl-3.5 pr-3 py-2 rounded-full text-[13px] font-medium transition-all duration-200 ${
-            selectedFilters.length > 0
-              ? "bg-[#4F46E5] text-white shadow-md shadow-[#4F46E5]/20 hover:bg-[#4338CA]"
-              : "bg-white text-gray-700 border border-gray-200 hover:border-[#4F46E5]/40 hover:bg-[#fafbff] hover:shadow-sm"
-          }`}
-        >
-          <SlidersHorizontal size={14} className={selectedFilters.length > 0 ? "text-white/80" : "text-gray-400"} />
-          <span>All Filters</span>
-          {selectedFilters.length > 0 && (
-            <span className="bg-white text-[#4F46E5] text-[10px] font-bold rounded-full px-1.5 py-0.5 leading-none">
-              +{selectedFilters.length}
-            </span>
-          )}
-        </button>
 
       </div>
 
       {/* More Filters — portal drawer so it escapes sticky/overflow parents */}
       {showMoreFiltersModal && typeof document !== "undefined" && createPortal((() => {
         const DRAWER_SECTIONS = [
-          { key: "basic",        label: "Basic Job Criteria",        sub: "Job Type / Work Model / Experience" },
+          { key: "basic",        label: "Basic Job Criteria",        sub: "Job Type / Experience" },
           { key: "compensation", label: "Compensation",              sub: "Annual Salary" },
           { key: "date",         label: "Date Posted",               sub: "Date Posted" },
-          { key: "education",    label: "Education",                 sub: "Qualification / Degree" },
           { key: "location",     label: "Location",                  sub: "City / State" },
           { key: "matchQuality", label: "Match Quality",             sub: "Overall / Skills / Experience / Education score" },
         ] as const;
@@ -1035,39 +767,28 @@ export default function JobsFilterSidebar({
             selectedFilters={selectedFilters}
             onFilterToggle={onFilterToggle}
             onClose={() => setShowMoreFiltersModal(false)}
-            workModels={WORK_MODELS}
             jobTypes={JOB_TYPES}
             datePresets={DATE_PRESETS}
             salarySteps={salarySteps}
             experienceOptions={experienceOptions}
             visibleLocOptions={visibleLocOptions}
             filteredLocOptions={filteredLocOptions}
-            visibleEduOptions={visibleEduOptions}
-            filteredEduOptions={filteredEduOptions}
             matchScoreOptions={matchScoreOptions}
             skillScoreOptions={skillScoreOptions}
             expScoreOptions={expScoreOptions}
             eduScoreOptions={eduScoreOptions}
             activeLocFilters={activeLocFilters}
-            activeEduFilters={activeEduFilters}
             pendingLocations={pendingLocations}
             setPendingLocations={setPendingLocations}
-            pendingEducation={pendingEducation}
-            setPendingEducation={setPendingEducation}
             locSearch={locSearch}
             setLocSearch={setLocSearch}
             locTab={locTab}
             setLocTab={setLocTab}
             showAllLoc={showAllLoc}
             setShowAllLoc={setShowAllLoc}
-            eduSearch={eduSearch}
-            setEduSearch={setEduSearch}
-            showAllEdu={showAllEdu}
-            setShowAllEdu={setShowAllEdu}
             salarySliderIndex={salarySliderIndex}
             setSalarySliderIndex={setSalarySliderIndex}
             handleLocApply={handleLocApply}
-            handleEduApply={handleEduApply}
             handleSalaryApply={handleSalaryApply}
             pendingExpLabel={pendingExpLabel}
             setPendingExpLabel={setPendingExpLabel}
@@ -1196,7 +917,6 @@ function DrawerContent(props: any) {
     setPendingSalaryMin(undefined);
     props.setPendingExpLabel(null);
     props.setPendingLocations([]);
-    props.setPendingEducation([]);
   };
 
   const handleLocalSalaryApply = () => {
@@ -1223,13 +943,6 @@ function DrawerContent(props: any) {
       const newLoc = props.pendingLocations.map((l: string) => `location:${l}`);
       if (!newLoc.length && props.locSearch?.trim()) newLoc.push(`location:${props.locSearch.trim()}`);
       return [...without, ...newLoc];
-    });
-  };
-
-  const handleLocalEduApply = () => {
-    setLocalFilters((prev) => {
-      const without = prev.filter((f) => !f.startsWith("education:"));
-      return [...without, ...props.pendingEducation.map((e: string) => `education:${e}`)];
     });
   };
 
@@ -1366,7 +1079,7 @@ function DrawerContent(props: any) {
           {/* Right content */}
           <div className="flex-1 overflow-y-auto px-6 py-6 bg-white">
 
-            {/* BASIC — Job Function + Excluded Title + Job Type + Work Model + Experience */}
+            {/* BASIC — Job Function + Excluded Title + Job Type + Experience */}
             {activeSection === "basic" && (
               <div className="space-y-7">
 
@@ -1454,21 +1167,6 @@ function DrawerContent(props: any) {
                         label={type}
                         checked={localFilters.includes(type)}
                         onChange={() => localToggle(type)}
-                      />
-                    ))}
-                  </div>
-                </div>
-
-                {/* Work Model */}
-                <div>
-                  <p className="text-[13px] font-bold text-gray-900 mb-3">Work Model</p>
-                  <div className="grid grid-cols-2 gap-2">
-                    {props.workModels.map((model: string) => (
-                      <CheckItem
-                        key={model}
-                        label={model}
-                        checked={localFilters.includes(model)}
-                        onChange={() => localToggle(model)}
                       />
                     ))}
                   </div>
@@ -1570,53 +1268,6 @@ function DrawerContent(props: any) {
                     })}
                   </div>
                 </div>
-              </div>
-            )}
-
-            {/* EDUCATION */}
-            {activeSection === "education" && (
-              <div>
-                <p className="text-[13px] font-bold text-gray-900 mb-1">Education Level</p>
-                <p className="text-[11.5px] text-gray-400 mb-3">Filter by minimum qualification</p>
-                <div className="relative mb-4">
-                  <input type="text" placeholder="Search qualification…" value={props.eduSearch}
-                    onChange={(e) => { props.setEduSearch(e.target.value); props.setShowAllEdu(false); }}
-                    className="w-full px-3 py-2 pr-8 text-[13px] border border-gray-200 rounded-lg placeholder-gray-400 focus:outline-none focus:border-[#4F46E5] focus:ring-1 focus:ring-[#4F46E5]/20 transition-colors" />
-                  {props.eduSearch && (
-                    <button type="button" onClick={() => props.setEduSearch("")}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
-                      <X size={13} />
-                    </button>
-                  )}
-                </div>
-                <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
-                  {props.visibleEduOptions.length === 0 ? (
-                    <p className="text-[12px] text-gray-400 text-center py-4">No results found</p>
-                  ) : props.visibleEduOptions.map((opt: { label: string; count: number }) => (
-                    <CheckItem
-                      key={opt.label}
-                      label={opt.label}
-                      checked={props.pendingEducation.includes(opt.label)}
-                      onChange={() => props.setPendingEducation((prev: string[]) =>
-                        prev.includes(opt.label) ? prev.filter((e: string) => e !== opt.label) : [...prev, opt.label]
-                      )}
-                    />
-                  ))}
-                </div>
-                {props.filteredEduOptions.length > 5 && (
-                  <button type="button" onClick={() => props.setShowAllEdu(!props.showAllEdu)}
-                    className="mt-3 text-[12px] text-[#4F46E5] font-semibold hover:underline">
-                    {props.showAllEdu ? "Show less" : `Show all ${props.filteredEduOptions.length}`}
-                  </button>
-                )}
-                {props.pendingEducation.length > 0 && (
-                  <div className="mt-4 flex justify-end">
-                    <button type="button" onClick={handleLocalEduApply}
-                      className="px-5 py-2 bg-[#4F46E5] hover:bg-[#4338CA] text-white rounded-xl text-[12px] font-bold transition-all shadow-sm">
-                      Apply
-                    </button>
-                  </div>
-                )}
               </div>
             )}
 

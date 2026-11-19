@@ -53,15 +53,25 @@ const FREE_ACTIONS = [
 
 export default function NancyChat({
   job,
+  jobOptions = [],
   onClose,
 }: {
-  readonly job: JobType;
+  /** The job to chat about; null when Nancy is opened from the side panel rather than from a job. */
+  readonly job: JobType | null;
+  /** Jobs offered as choices when no job is selected. */
+  readonly jobOptions?: readonly JobType[];
   readonly onClose: () => void;
 }) {
+  // Nancy's answers are per job. Opened from a job card, that job is the context; opened from the side
+  // panel there is none yet, so the user picks one of the listed jobs instead of hitting an error.
+  const [pickedJob, setPickedJob] = useState<JobType | null>(null);
+  const currentJob = job?.id ? job : pickedJob;
   const [messages, setMessages] = useState<Message[]>([
     {
       type: "bot",
-      text: `Hi! I'm Nancy, your AI job assistant. Ask me anything about the ${job?.title || "this"} role — I can check your qualification, skill gaps, requirements, and more.`,
+      text: job?.id
+        ? `Hi! I'm Nancy, your AI job assistant. Ask me anything about the ${job?.title || "this"} role — I can check your qualification, skill gaps, requirements, and more.`
+        : "Hi! I'm Nancy, your AI job assistant. I answer questions about a specific job — pick one below, or tap \"Ask Nancy\" on any job card — and I can check your qualification, skill gaps, requirements, and more.",
       timestamp: Date.now(),
     },
   ]);
@@ -99,11 +109,21 @@ export default function NancyChat({
     setInput("");
     setIsTyping(true);
 
-    try {
-      const jobId = job?.id as string;
-      if (!jobId) throw new Error("Job ID missing");
+    if (!currentJob?.id) {
+      setMessages((prev) => [
+        ...prev,
+        {
+          type: "bot",
+          text: "I can help once I know which job you mean. Pick one of the jobs below, or tap \"Ask Nancy\" on any job card, and then ask me again.",
+          timestamp: Date.now(),
+        },
+      ]);
+      setIsTyping(false);
+      return;
+    }
 
-      const result = await chatAboutJob(jobId, trimmed, sessionId);
+    try {
+      const result = await chatAboutJob(currentJob.id as string, trimmed, sessionId);
 
       if (result.session_id) setSessionId(result.session_id);
 
@@ -129,6 +149,20 @@ export default function NancyChat({
     } finally {
       setIsTyping(false);
     }
+  };
+
+  const pickJob = (option: JobType) => {
+    setPickedJob(option);
+    setSessionId(undefined);
+    setUsedActions(new Set());
+    setMessages((prev) => [
+      ...prev,
+      {
+        type: "bot",
+        text: `Great — I'm looking at ${option.title || "this job"}${option.company ? ` at ${option.company}` : ""}. Ask me anything about it.`,
+        timestamp: Date.now(),
+      },
+    ]);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -184,11 +218,11 @@ export default function NancyChat({
         </div>
 
         {/* Job context strip */}
-        {job?.title && (
+        {currentJob?.title && (
           <div className="shrink-0 border-b border-[#dce8ff] bg-[#f5f8ff] px-5 py-2.5">
             <p className="truncate text-[11px] font-semibold text-[#4F46E5]">
-              Chatting about: <span className="font-bold">{job.title}</span>
-              {job.company ? ` · ${job.company}` : ""}
+              Chatting about: <span className="font-bold">{currentJob.title}</span>
+              {currentJob.company ? ` · ${currentJob.company}` : ""}
             </p>
           </div>
         )}
@@ -277,7 +311,28 @@ export default function NancyChat({
           )}
 
           {/* Quick actions — show remaining unused suggestions after every bot reply */}
-          {!isTyping && (() => {
+          {!isTyping && !currentJob?.id && jobOptions.length > 0 && (
+            <div className="mt-1">
+              <p className="mb-2 px-1 text-[10px] font-bold uppercase tracking-widest text-gray-400">
+                Pick a job to chat about
+              </p>
+              <div className="space-y-1.5">
+                {jobOptions.slice(0, 5).map((option) => (
+                  <button
+                    key={String(option.id)}
+                    type="button"
+                    onClick={() => pickJob(option)}
+                    className="w-full rounded-xl border border-white bg-white px-3 py-2 text-left shadow-[0_8px_18px_rgba(15,23,42,0.05)] transition-all duration-150 hover:border-[#4F46E5]/30 hover:bg-[#f0f4ff] focus:outline-none active:scale-[0.99]"
+                  >
+                    <span className="block truncate text-[12.5px] font-semibold text-gray-800">{option.title}</span>
+                    {option.company && <span className="block truncate text-[11px] text-gray-500">{option.company}</span>}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {!isTyping && !!currentJob?.id && (() => {
             const remaining = FREE_ACTIONS.filter((a) => !usedActions.has(a));
             if (remaining.length === 0) return null;
             return (

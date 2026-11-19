@@ -11,12 +11,13 @@ const mockGetSmartMatchedJobs = vi.fn();
 
 vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(),
+  useRouter: () => ({ push: vi.fn() }),
 }));
 vi.mock('@/hooks/useCurrentUserId', () => ({
   useCurrentUserId: () => ({ userId: 'test-user' }),
 }));
 vi.mock('sonner', () => ({
-  toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() },
+  toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() }),
 }));
 vi.mock('@/api/jobsApi', () => ({
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -235,7 +236,7 @@ describe('JobsContents — Smart Match warm-up retry loop', () => {
     await advance(0);
     expect(mockGetSmartMatchedJobs).toHaveBeenCalledTimes(1);
 
-    const input = screen.getByPlaceholderText('Search by title or company');
+    const input = screen.getByPlaceholderText('Search by title or company...');
     fireEvent.change(input, { target: { value: 'engineer' } });
     fireEvent.keyDown(input, { key: 'Enter' });
     await advance(0);
@@ -425,7 +426,7 @@ describe('JobsContents — Smart Match for a profile with no skills', () => {
 
     expect(screen.getByText('view first job')).toBeInTheDocument();
     expect(screen.getByText(/aren.t ranked for you yet/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Add skills' })).toHaveAttribute('href', '/profile');
+    expect(screen.getByRole('link', { name: 'Add Skills' })).toHaveAttribute('href', '/profile');
 
     await advance(120_000);
     expect(mockGetSmartMatchedJobs).toHaveBeenCalledTimes(1);
