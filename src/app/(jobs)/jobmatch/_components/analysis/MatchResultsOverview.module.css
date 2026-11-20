@@ -1,3 +1,5 @@
+/* Font: intentionally switched from Arial to the app's shared --font-sans (Inter, globals.css), like the rest of the
+   app. The old Arial/Helvetica stack is only the var() fallback, used if --font-sans is ever undefined. */
 .page { min-height: calc(100dvh - 56px); background: #F8FAFC; padding: 18px 12px 16px 32px; color: #101828; font-family: var(--font-sans, Arial, Helvetica, sans-serif); }
 .container { max-width: 1400px; margin: auto; }
 .page button { display: inline-flex; align-items: center; justify-content: center; gap: 9px; cursor: pointer; font: inherit; border: 1px solid #D0D5DD; background: white; color: #2557A7; border-radius: 9px; padding: 0 18px; font-size: var(--text-label); line-height: var(--text-label--line-height); font-weight: var(--text-label--font-weight); }
@@ -330,7 +332,13 @@
 }
 
 /* Compact score card and Quick Summary: smaller ring, pill badge with a lightbulb, icon before the
-   Quick Summary heading, tighter stat cards. Sizes only; colours stay the score band's. */
+   Quick Summary heading, tighter stat cards. Sizes only; colours stay the score band's (the heading icon uses the
+   page blue #2557A7).
+   Type: the band (all widths) uses the --text-label role exactly; the overline-sized labels reuse the
+   --text-overline size/line-height (12/16) with their own weight. The other px sizes in the 701px+ block below
+   (score 24/28, % sign 17px and fraction 15px sized to that score, 11/14, 13/19, 15/20 bold, 22/28, 11/15) match
+   no shared typography role (src/styles/jobmatch-typography.css), so they stay px; below 701px the earlier sizes
+   still apply. */
 .score .band { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 8px; padding: 4px 12px; border-radius: 999px; font-size: var(--text-label); line-height: var(--text-label--line-height); font-weight: var(--text-label--font-weight); }
 .score .band > svg { flex-shrink: 0; width: 16px; height: 16px; }
 .panelHeading h2 .headingIcon { width: 18px; height: 18px; color: #2557A7; }
@@ -356,7 +364,8 @@
   .summaryPanel .stat small { max-width: 140px; font-size: 11px; line-height: 15px; }
 }
 
-/* Page header: white pill back button, all-dark title, grey subtitle, light-blue page like the detailed analysis. */
+/* Page header: white pill back button, all-dark title, grey subtitle, light-blue page like the detailed analysis.
+   The px title/back sizes (32/40, 26/32, 15/20 semibold) match no shared typography role. */
 .page { background: #EEF4FC; }
 .page .back { display: inline-flex; align-items: center; gap: 12px; min-height: 40px; margin-bottom: 10px; padding: 0 18px; border: 1px solid #D5DEEC; border-radius: 999px; background: #FFFFFF; color: #2557A7; font-size: 15px; line-height: 20px; font-weight: 600; box-shadow: 0 2px 8px rgba(16, 24, 40, 0.06); transition: background-color 150ms, box-shadow 150ms; }
 .page .back:hover { background: #F4F7FC; color: #2557A7; box-shadow: 0 4px 12px rgba(16, 24, 40, 0.10); }
@@ -369,13 +378,16 @@
   .header p { font-size: var(--text-body-sm); line-height: var(--text-body-sm--line-height); }
 }
 
-/* Tablet (701-1050px): the earlier tablet spacing still applies on top of the compact block above. Sizes that block
-   already makes smaller than the earlier tablet ones (ring 104px, score 24px, band 14px, stat value 22px) and its
-   min-height 0 stay as they are at every width. */
+/* Tablet (701-1050px): the earlier tablet values restated below (score card gap/padding, Quick Summary padding, stat
+   grid, padding and column/row gaps, stat icon) still apply on top of the compact block above; its other compact
+   spacing (e.g. Quick Summary heading margin, band padding) applies at tablet widths too. Sizes that
+   block already makes smaller than the earlier tablet ones (ring 104px, score 24px, ring label 11px, band 14px,
+   score text 13px, Quick Summary heading 15px, stat value 22px) and its min-height 0 stay as they are from 701px
+   up. */
 @media (max-width: 1050px) and (min-width: 701px) {
   .score { gap: 14px; padding: 9px 13px; }
   .summaryPanel { padding: 8px 10px; }
-  .page .summaryPanel .stat { grid-template-columns: 34px minmax(0, 1fr) 8px; grid-template-rows: 34px auto 1fr; padding: 1px 7px; }
+  .page .summaryPanel .stat { grid-template-columns: 34px minmax(0, 1fr) 8px; grid-template-rows: 34px auto 1fr; column-gap: clamp(6px, 1.8cqw, 10px); row-gap: 3px; padding: 1px 7px; }
   .summaryPanel .statIcon { width: 33px; height: 33px; }
 }
 @media (prefers-reduced-motion: reduce) {

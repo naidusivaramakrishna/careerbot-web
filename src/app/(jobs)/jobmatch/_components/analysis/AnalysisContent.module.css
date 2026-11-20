@@ -84,6 +84,8 @@
 }
 
 /* Detailed report: one shared grid aligns the document with the analysis. */
+/* Font: intentionally switched from Arial to the app's shared --font-sans (Inter, globals.css), like the rest of
+   the app. The old Arial/Helvetica stack is only the var() fallback, used if --font-sans is ever undefined. */
 .analysis { background: #EEF4FC; color: #101828; font-family: var(--font-sans, Arial, Helvetica, sans-serif); }
 .layout { display: grid; grid-template-columns: minmax(0, .76fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); align-items: start; gap: 10px 16px; width: 100%; max-width: 1600px; margin: 0 auto; padding: 14px 22px; }
 .pageHeading { grid-column: 1; grid-row: 1; min-width: 0; align-self: center; }
@@ -600,9 +602,15 @@
 }
 
 /* Premium-SaaS polish pass: modern rounded corners, consistent button
-   heights/padding, smoother hover/focus transitions. No new colors — every
-   value below reuses a color already established elsewhere in this file
-   (the same blues/grays/shadows the rest of the page already uses). The
+   heights/padding, smoother hover/focus transitions. This first block adds no
+   colours. The page restyle adds three hex colours new to this file: #EEF4FC
+   (page background, set above) and, in the blocks below, #EEF2F6 (score card
+   border) and #EAF1FB (active tab). The blocks below also add soft rgba()
+   shadows that use the page's existing #101828 / #2557A7 at low opacity.
+   Font sizes: a size/line-height/weight combination that exactly matches a
+   shared typography role (src/styles/jobmatch-typography.css) uses that role
+   (e.g. the tabs' --text-label); the compact combinations below (e.g. 24/32,
+   13/18, 11.5/15, 16/20, 22/26, 13px tabs) match no role, so they stay px. The
    toolbar's joined segmented-control buttons (zoom +/-, the Edit/Compare
    toggle) are deliberately left alone — their 0-radius inner segments inside
    a rounded outer group is an intentional pattern, not something to "fix". */
@@ -631,7 +639,8 @@
 .pageHeading .headingRow p { margin: 8px 0 0; color: #475467; font-size: clamp(12px, calc((100cqi - 56px) / 34), 14px); line-height: 20px; font-weight: 400; }
 
 /* Score cards: white rounded cards with a soft shadow, a pill score badge, a trend icon on the potential
-   score and a one-line blue download button. Last in the file so it wins over the earlier layers. */
+   score and a one-line blue download button. Last in the file so it wins over the earlier layers.
+   Their px type sizes match no shared typography role (no new token is added). */
 .scoreCards { gap: 10px; }
 .scoreCards > section { min-height: 0; padding: 12px 14px; border: 1px solid #EEF2F6; border-radius: 12px; background: #FFFFFF; box-shadow: 0 2px 10px rgba(16, 24, 40, 0.05); }
 .scoreCards h2 { margin: 0 0 6px; color: #101828; font-size: 13px; line-height: 18px; font-weight: 600; }
@@ -673,24 +682,35 @@
 }
 
 /* Responsive layer for the polish blocks above (kept last so the cascade is explicit). The blocks above set the
-   desktop look; the earlier tablet (761-1050px) and mobile (<=760px) spacing they would otherwise override is
-   restated here. Sizes the blocks above already make smaller than the earlier tablet ones (gauge 66px, gauge value
-   16px, card min-height 0) stay as they are at every width. */
+   desktop look; the tablet-only (761-1050px) and mobile-only (<=760px) spacing they would otherwise override is
+   restated here, with the values the earlier rules actually render at those widths. Card gap 6px, title and text
+   margins 3px, score gap 7px and badge padding 3px 6px come from the unconditional rules under "Detailed-analysis
+   reference surface", which already win over the older tablet rules (gap 5px, 4px, 6px, 3px 5px) at 761-1050px,
+   so these are the tablet values in effect before the polish blocks. Sizes the blocks
+   above already make smaller than the earlier tablet ones (gauge 66px, gauge value 16px with no side padding, card
+   min-height 0) and the download label's one-line scaling stay as they are at all widths. */
 @media (max-width: 1050px) and (min-width: 761px) {
+  .scoreCards { gap: 6px; }
   .scoreCards > section { padding: 12px 8px; }
-  .scoreCards h2 { line-height: 17px; }
-  .scoreCards p, .downloadCard p { font-size: 11px; line-height: 15px; }
+  .scoreCards h2 { margin-bottom: 3px; line-height: 17px; }
+  .currentScore { gap: 7px; }
+  .scoreBadge { padding: 3px 6px; }
+  .scoreCards p, .downloadCard p { margin-top: 3px; font-size: 11px; line-height: 15px; }
   .documentTabs > div > button { padding: 6px 9px; }
   .analysisPanel [data-fix-group] td button { min-height: 32px; }
 }
 /* The four analysis tabs keep one line each. When the tab bar is too narrow for them in one row (the tablet panel
    is ~400px at 761px, phones ~330px) they sit in two rows of two, so every tab stays visible; the 10px row gap keeps
    the active tab's underline clear of the row below. At any width, a bar too narrow even for its layout scrolls
-   sideways instead of spilling out of the panel (no scrollbar shows while the tabs fit). */
+   sideways instead of spilling out of the panel (no scrollbar shows while the tabs fit). The two-row layout only
+   applies at tablet/mobile widths (<=1050px), so desktop keeps one row even where a scrollbar narrows the panel
+   just above 1050px (it scrolls sideways there if ever needed). */
 .analysisTabs { container-type: inline-size; }
 .analysisTabs > div { overflow-x: auto; scrollbar-width: thin; scrollbar-color: #D0D5DD transparent; }
-@container (max-width: 559px) {
-  .analysisTabs > div { grid-template-columns: repeat(2, minmax(max-content, 1fr)); row-gap: 10px; }
+@media (max-width: 1050px) {
+  @container (max-width: 559px) {
+    .analysisTabs > div { grid-template-columns: repeat(2, minmax(max-content, 1fr)); row-gap: 10px; }
+  }
 }
 @media (max-width: 760px) {
   .documentTabs > div { padding-inline: 2px; }
