@@ -412,10 +412,20 @@ export default function MockTestPage() {
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: i * 0.05, duration: 0.4 }}
                   onClick={() => router.push(`/mock-test/company/${test.id}`)}
-                  className="group relative bg-white rounded-2xl cursor-pointer overflow-hidden transition-all duration-300 flex flex-col h-full"
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`${test.company} — ${isActive ? 'resume your active test' : 'start test'}`}
+                  onKeyDown={e => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      router.push(`/mock-test/company/${test.id}`);
+                    }
+                  }}
+                  className="group relative bg-white rounded-2xl cursor-pointer overflow-hidden transition-all duration-300 flex flex-col h-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
                   style={{
                     border: '1px solid rgba(15,23,42,0.07)',
                     boxShadow: '0 1px 2px rgba(15,23,42,0.04)',
+                    outlineColor: test.color,
                   }}
                   whileHover={{ y: -4, boxShadow: `0 16px 40px -16px ${toRGBA(test.color, 0.35)}, 0 4px 14px -4px rgba(15,23,42,0.08)` }}
                 >
@@ -525,21 +535,30 @@ export default function MockTestPage() {
                           >
                             View Details
                           </button>
-                          <div className="group relative cursor-help" title="See the full section breakdown and your past attempts">
+                          <button
+                            type="button"
+                            onClick={e => e.stopPropagation()}
+                            aria-label="See the full section breakdown and your past attempts"
+                            className="group relative cursor-help"
+                            title="See the full section breakdown and your past attempts"
+                          >
                             <Info size={13} style={{ color: '#CBD5E1' }} />
                             {/* Centered on the icon + width-capped + wrapping (not
                                 whitespace-nowrap) so it fits inside even the
                                 narrowest card (280px) instead of being anchored
                                 from one edge and clipped by the card's own
                                 overflow-hidden (needed for the top accent bar's
-                                rounded corners, so not removable here). */}
+                                rounded corners, so not removable here). group-focus
+                                (not just group-hover) so keyboard and touch users —
+                                who can't hover — can reveal it too, by tabbing/tapping
+                                this now-focusable button. */}
                             <div
-                              className="absolute hidden group-hover:block bottom-full mb-2 left-1/2 -translate-x-1/2 w-44 text-center bg-slate-900 text-white text-xs px-2.5 py-1.5 rounded-lg z-10"
+                              className="absolute hidden group-hover:block group-focus:block bottom-full mb-2 left-1/2 -translate-x-1/2 w-44 text-center bg-slate-900 text-white text-xs px-2.5 py-1.5 rounded-lg z-10"
                               style={{ fontSize: '11px' }}
                             >
                               See the full section breakdown and your past attempts
                             </div>
-                          </div>
+                          </button>
                         </div>
                       </div>
                       <button
@@ -606,18 +625,20 @@ export default function MockTestPage() {
                 <div>
                   <div className="flex items-center gap-1.5">
                     <p className="text-[10px] uppercase tracking-wider font-medium" style={{ color: '#94A3B8' }}>Avg accuracy</p>
-                    <div
+                    <button
+                      type="button"
+                      aria-label="Your average accuracy across all tests taken"
                       className="group relative cursor-help"
                       title="Your average accuracy across all tests taken"
                     >
                       <Info size={14} style={{ color: '#CBD5E1' }} />
                       <div
-                        className="absolute hidden group-hover:block bottom-full mb-2 right-0 bg-slate-900 text-white text-xs px-2.5 py-1.5 rounded-lg whitespace-nowrap z-10"
+                        className="absolute hidden group-hover:block group-focus:block bottom-full mb-2 right-0 bg-slate-900 text-white text-xs px-2.5 py-1.5 rounded-lg whitespace-nowrap z-10"
                         style={{ fontSize: '11px' }}
                       >
                         Average accuracy across all tests
                       </div>
-                    </div>
+                    </button>
                   </div>
                   <p
                     className="text-[22px] font-bold tabular-nums mt-0.5 tracking-tight"
@@ -635,18 +656,20 @@ export default function MockTestPage() {
                 <div>
                   <div className="flex items-center gap-1.5">
                     <p className="text-[10px] uppercase tracking-wider font-medium" style={{ color: '#94A3B8' }}>Best score</p>
-                    <div
+                    <button
+                      type="button"
+                      aria-label="Your highest score achieved"
                       className="group relative cursor-help"
                       title="Your highest score achieved"
                     >
                       <Info size={14} style={{ color: '#CBD5E1' }} />
                       <div
-                        className="absolute hidden group-hover:block bottom-full mb-2 right-0 bg-slate-900 text-white text-xs px-2.5 py-1.5 rounded-lg whitespace-nowrap z-10"
+                        className="absolute hidden group-hover:block group-focus:block bottom-full mb-2 right-0 bg-slate-900 text-white text-xs px-2.5 py-1.5 rounded-lg whitespace-nowrap z-10"
                         style={{ fontSize: '11px' }}
                       >
                         Your highest score achieved
                       </div>
-                    </div>
+                    </button>
                   </div>
                   <p className="text-[22px] font-bold tabular-nums mt-0.5 tracking-tight" style={{ color: '#0F172A', letterSpacing: '-0.02em' }}>
                     {analytics?.best_score ?? '—'}
