@@ -2223,6 +2223,18 @@ const EditorTab: React.FC<Props> = ({
                   <Icon size={16} />
                 </span>
                 <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-gray-900">{s.name}</span>
+                {/* A section offered here that the resume still holds content for is not printed or exported (it is not
+                    in the list above). Its content is kept; marking it shows the user where to add it back. Sections
+                    the sidebar does not offer here (template-only, and level-only for non-freshers) are not marked.
+                    Reads the live data, so a section the user just deleted (its data cleared) is not marked. */}
+                {sectionHasSavedData(resumeData as never, s.name) && (
+                  <span
+                    className="shrink-0 rounded bg-amber-50 px-1.5 py-0.5 text-[11px] font-semibold text-amber-700"
+                    title="This section has content that isn't shown on your resume. Add it to show it again."
+                  >
+                    Has content
+                  </span>
+                )}
                 <span className="inline-flex shrink-0 items-center gap-1 text-[12px] font-semibold text-[#1d4fa8]">
                   <Plus size={14} />Add
                 </span>

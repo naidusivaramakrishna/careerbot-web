@@ -89,6 +89,14 @@ describe("PreviewPanel prints the editor's main list", () => {
     renderWith(null);
     expect((await screen.findByTestId("printed-sections")).textContent).toBe("Personal Info|Projects|Work Experience");
   });
+
+  // Intended trade-off, pinned: a populated core section that the list leaves out is not printed (the
+  // editor offers it back under "Add New Sections", see hiddenSectionContent.test.tsx).
+  it("does not print a populated Professional Summary that the editor's list leaves out", async () => {
+    renderWith(["Personal Info", "Work Experience"]);
+    expect(baseResume.professionalSummary.summary).not.toBe("");
+    expect((await screen.findByTestId("printed-sections")).textContent).not.toContain("Professional Summary");
+  });
 });
 
 describe("a style template prints the editor's main list too", () => {

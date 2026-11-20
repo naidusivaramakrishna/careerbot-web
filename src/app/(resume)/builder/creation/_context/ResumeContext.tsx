@@ -2028,6 +2028,10 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
         // added again the backend correctly contains that data. On reload the
         // old code restored only custom section names, leaving populated
         // Certifications/Awards/Languages/etc. invisible in every template.
+        // Only these optional sections and custom sections are added back. Core
+        // sections (Professional Summary, Skills, Work Experience, Education,
+        // Projects) are not: a saved order without one keeps it out of the editor
+        // list, the preview and the export, and "Add New Sections" offers it back.
         const populatedStandardSections: Array<[string, unknown]> = [
           ["Certifications", loadedData.certifications],
           ["Internships", loadedData.internships],

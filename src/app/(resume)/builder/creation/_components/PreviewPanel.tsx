@@ -131,9 +131,14 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
   const { selectedTemplate, resumeData, resumeStyle, enhancedAtsScore, enhancedSuggestions, sectionOrder: contextSectionOrder, editorMainSections, previewCatalogueKey, isLoadingResume } = useResume();
   // The region saved on this resume drives the preview and the exports.
   const previewRegion: ResumeRegion = resumeData.region ?? DEFAULT_RESUME_REGION;
-  // The preview and the download show only the sections in the editor's main list. Data left over from
-  // another template or career level is not added back. Level-only sections (Internships) are dropped
-  // here, so the preview and the download payload both leave them out for non-fresher roles.
+  // The preview and the download show only the sections in the editor's main list (the saved order when
+  // the editor is not mounted). A section with content that is not in that list is not printed or exported,
+  // and this includes Professional Summary, Skills, Work Experience, Education and Projects when a saved
+  // order leaves them out. Their content is kept, and "Add New Sections" marks them as having content so
+  // the user can add them back. On reload ResumeContext still adds populated optional sections
+  // (Certifications, Achievements, Languages, ..., custom sections) back to the saved order, so those return
+  // to the list; core sections are not added back. Level-only sections (Internships) are dropped here, so the
+  // preview and the download payload both leave them out for non-fresher roles.
   const sectionOrder = useMemo(
     // The editor's main list is what the preview prints; the saved order is the fallback when the
     // editor is not mounted.
