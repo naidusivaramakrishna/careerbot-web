@@ -14,7 +14,7 @@ vi.mock('@/api/authApi', () => ({
 }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), loading: vi.fn(), dismiss: vi.fn() } }));
 vi.mock('@/lib/authRedirect', () => ({ sanitizeAuthRedirect: (r: string | undefined) => r || '/dashboard' }));
-vi.mock('@/components/SocialLoginButtons', () => ({
+vi.mock('@/modules/foundation/session-ui/SocialLoginButtons', () => ({
   default: () => React.createElement('div', { 'data-testid': 'social-login-mock' }),
 }));
 vi.mock('@/lib/logger', () => {

@@ -65,7 +65,7 @@ vi.mock('@/lib/authRedirect', () => ({
   sanitizeAuthRedirect: (r: string | undefined) => r || '/dashboard',
 }));
 
-vi.mock('@/components/SocialLoginButtons', () => ({
+vi.mock('@/modules/foundation/session-ui/SocialLoginButtons', () => ({
   default: () => React.createElement('div', { 'data-testid': 'social-login-mock' }),
 }));
 
