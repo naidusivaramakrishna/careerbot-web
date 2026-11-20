@@ -11,7 +11,7 @@
  */
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join, normalize } from "node:path";
 
 import { describe, expect, expectTypeOf, it } from "vitest";
 
@@ -175,7 +175,7 @@ const DOOR_NAMES = [
 ];
 
 const gitFiles = (...args: string[]) =>
-  execFileSync("git", ["grep", "-l", ...args], { cwd: process.cwd(), encoding: "utf8" }).split("\n").filter(Boolean);
+  execFileSync("git", ["grep", "-l", "--untracked", ...args], { cwd: process.cwd(), encoding: "utf8" }).split("\n").filter(Boolean);
 // git grep exits 1 when nothing matches; any other failure (no repository, no git) must fail the guard, not pass it
 const gitFilesOrNone = (...args: string[]) => {
   try {
@@ -187,11 +187,21 @@ const gitFilesOrNone = (...args: string[]) => {
 };
 const esc = (p: string) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 // whole-file scan: allows whitespace / newlines between `vi`, `.`, the call, a type argument and the quoted specifier; the specifier is
-// escaped and must match exactly, with an optional extension
+// escaped and must match exactly, with an optional extension (self-check only; the guard itself resolves every mocked specifier below)
 const mockCall = (p: string) =>
   new RegExp(`\\bvi\\s*\\.\\s*(mock|doMock|importActual|importMock)\\s*(<[^>]*>)?\\s*\\(\\s*['"\`]${esc(p)}(\\.tsx?)?['"\`]`);
-const mockers = (p: string) =>
-  gitFilesOrNone("-F", p.split("/").pop() as string, "--", "src").filter((f) => mockCall(p).test(readFileSync(join(process.cwd(), f), "utf8")));
+const ANY_MOCK = /\bvi\s*\.\s*(?:mock|doMock|importActual|importMock)\s*(?:<[^>]*>)?\s*\(\s*['"`]([^'"`]+)['"`]/g;
+// '@/x' -> 'src/x'; './x' or '../x' -> resolved against the test file's folder; extension and a trailing /index dropped
+const resolveSpec = (file: string, s: string) => {
+  const raw = s.startsWith("@/") ? `src/${s.slice(2)}` : s.startsWith(".") ? normalize(join(dirname(file), s)) : null;
+  return raw === null ? null : raw.replace(/\\/g, "/").replace(/\.(tsx?|jsx?)$/, "").replace(/\/index$/, "");
+};
+// files (tracked or untracked, under src/) whose vi.mock / doMock / importActual / importMock specifier - alias OR relative - resolves to p
+const mockers = (p: string) => {
+  const target = `src/${p.slice(2)}`;
+  return gitFilesOrNone("-F", p.split("/").pop() as string, "--", "src").filter((f) =>
+    [...readFileSync(join(process.cwd(), f), "utf8").matchAll(ANY_MOCK)].some((m) => resolveSpec(f, m[1]) === target));
+};
 
 describe("candidate-features/resume-core remaining files bridges (AB#3480)", () => {
   it("covers all 15 moved files", () => {
@@ -298,6 +308,12 @@ describe("candidate-features/resume-core remaining files bridges (AB#3480)", () 
     expect(mockCall(p).test(`vi .doMock ( '${p}.ts')`)).toBe(true);
     expect(mockCall(p).test(`vi.mock("@/modules/candidate-features/resume-core/layoutOptions")`)).toBe(false);
     expect(mockCall(p).test(`vi.mock("${p}X")`)).toBe(false);
+    // the guard resolves relative specifiers too
+    expect(resolveSpec("src/api/__tests__/x.test.ts", "../layoutOptions")).toBe("src/api/layoutOptions");
+    expect(resolveSpec("src/tests/unit/x.test.ts", "../../components/templates/TemplatePreviewRenderer.tsx")).toBe(
+      "src/components/templates/TemplatePreviewRenderer");
+    expect(resolveSpec("src/tests/unit/x.test.ts", "@/api/layoutOptions")).toBe("src/api/layoutOptions");
+    expect(resolveSpec("src/tests/unit/x.test.ts", "react")).toBeNull();
   });
 
   it("no product file imports the moved leaves directly (importers keep the old paths)", () => {
