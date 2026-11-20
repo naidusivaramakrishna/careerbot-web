@@ -8,3 +8,6 @@ export * from './TenantContext';
 export * from './useCurrentUserId';
 export * from './useEmailForm';
 export * from './PasswordRequirements';
+// AB#3489: the b2c/jobs /jobs landing (home/JobsHomePage.tsx) reaches its sign-up modal and auth hook here.
+export { useAuth } from './useAuth';
+export { default as SignUpModal } from './SignUpModal';

@@ -51,6 +51,7 @@ describe("b2c billing bridges (AB#3074)", () => {
   });
 
   it("the front door exposes exactly the 4 moved files' exports", () => {
-    expect(names(billing as Mod)).toEqual(OLD.flatMap(([, , e]) => e).sort());
+    // + parseResumeFromProfile and parseJdByJob: premiumApi.ts moved here in AB#3489, checked in finishJobs3Rewire.test.ts
+    expect(names(billing as Mod)).toEqual([...OLD.flatMap(([, , e]) => e), "parseJdByJob", "parseResumeFromProfile"].sort());
   });
 });

@@ -3,10 +3,10 @@
 // free match pipeline (resolve JD → parse resume → match → seed session →
 // hand off to /jobmatch/app), so it lives here once instead of drifting
 // out of sync between two copies.
-import { parseResumeFromProfile, parseJdByJob } from "@/api/premiumApi";
-import { matchResumeAndJD, getResume, getMatchAnalytics, parseJDText } from "@/api/parserApi";
-import { isValidBackendJobId } from "@/utils/jobIdHelper";
-import { writeJobmatchSessionSnapshot } from "@/utils/jobmatchSession";
+import { parseResumeFromProfile, parseJdByJob } from "@/modules/b2c/billing";
+import { matchResumeAndJD, getResume, getMatchAnalytics, parseJDText } from "@/modules/b2c/jobmatch";
+import { isValidBackendJobId } from "./jobIdHelper";
+import { writeJobmatchSessionSnapshot } from "@/modules/b2c/jobmatch";
 
 // Error codes the backend returns with no usable `message` field (the generic
 // exception handler falls back to "HTTP 404" etc. in that case) — map them to

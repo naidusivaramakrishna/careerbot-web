@@ -59,6 +59,8 @@ const DOOR_NAMES = [
   "BANDS", "BULLET_SECTIONS", "DownloadMenu", "ResumeHeader", "TOKEN_ALIASES", "WIZARD_OVERVIEW_STYLES", "addBullet",
   "addCertification", "bandColors", "bandStyles", "certificationName", "clamp01", "escapeRegex", "getBand", "hasMetricBlank",
   "impactFromPenalties", "removeBullet", "removeCertification", "shiftHighlightsAfterRemoval",
+  // + AB#3489 (b2c/jobs fixResumeForJob): four parserApi.ts calls and writeJobmatchSessionSnapshot, checked in finishJobs3Rewire.test.ts
+  "getMatchAnalytics", "getResume", "matchResumeAndJD", "parseJDText", "writeJobmatchSessionSnapshot",
 ];
 
 describe("b2c jobmatch finish-4 bridges (AB#3435)", () => {

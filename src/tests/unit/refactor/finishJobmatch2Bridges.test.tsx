@@ -109,7 +109,19 @@ const DOOR_NAMES = [
   "BANDS", "BULLET_SECTIONS", "DownloadMenu", "ResumeHeader", "TOKEN_ALIASES", "WIZARD_OVERVIEW_STYLES", "addBullet",
   "addCertification", "bandColors", "bandStyles", "certificationName", "clamp01", "escapeRegex", "getBand", "hasMetricBlank",
   "impactFromPenalties", "removeBullet", "removeCertification", "shiftHighlightsAfterRemoval",
+  // + AB#3489 (b2c/jobs fixResumeForJob): four parserApi.ts calls and writeJobmatchSessionSnapshot, checked in finishJobs3Rewire.test.ts
+  "getMatchAnalytics", "getResume", "matchResumeAndJD", "parseJDText", "writeJobmatchSessionSnapshot",
 ];
+
+const esc = (p: string) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+// One regex per bypassed old path p (under src/app/(jobs)/): a vi.mock / vi.doMock / vi.importActual call (any whitespace or newlines
+// between the parts, optional type argument nested up to 3 levels) whose quoted specifier is either a non-relative path ending in p
+// (alias, "(jobs)" included - matched inside the quotes) or a relative path ending in p's file name (over-reports, never misses).
+const bypassCall = (p: string) => {
+  const base = esc(p.split("/").pop() as string);
+  const target = `(?:[^'"\`.][^'"\`]*${esc(p)}|\\.\\.?/(?:[^'"\`]*/)?${base})`;
+  return new RegExp(`\\bvi\\s*\\.\\s*(?:mock|doMock|importActual)\\s*(?:<(?:[^<>]|<(?:[^<>]|<[^<>]*>)*>)*>)?\\s*\\(\\s*(['"\`])${target}(?:\\.tsx?)?\\1`);
+};
 
 const gitFiles = (...args: string[]) =>
   execFileSync("git", ["grep", "-l", ...args], { cwd: process.cwd(), encoding: "utf8" }).split("\n").filter(Boolean);
@@ -159,9 +171,11 @@ describe("b2c jobmatch slice 2 bridges (AB#3454)", () => {
     expect(read(oldPath)).not.toMatch(FRONT_DOOR_IMPORT);
   });
 
+  // AB#3489 published writeJobmatchSessionSnapshot for b2c/jobs fixResumeForJob.ts (identity checked in finishJobs3Rewire.test.ts)
+  const PUBLISHED_LATER = new Set(["writeJobmatchSessionSnapshot"]);
   it.each(ITEMS)("%s: nothing of the moved file is published in the front door", (_o, _l, _k, oldMod, _n, expected) => {
     const door = Object.values(jobmatch as Mod);
-    for (const k of expected) expect(door).not.toContain(oldMod[k]);
+    for (const k of expected) if (!PUBLISHED_LATER.has(k)) expect(door).not.toContain(oldMod[k]);
   });
 
   it("the front door export names are unchanged", () => {
@@ -178,10 +192,28 @@ describe("b2c jobmatch slice 2 bridges (AB#3454)", () => {
     for (const i of importers) expect(read(NEW_ROOT + i)).toContain(`from "./${base}"`);
   });
 
+  // AB#3489 (from AB#3471): the old `[^)]*` prefix stopped at the ")" of "(jobs)" in every real specifier, so this guard could never
+  // match (false pass). Same helper as finishJobs2Bridges.test.ts (AB#3463): match inside the quotes, plus relative specifiers.
   it("no test vi.mock / doMock / importActual targets an old path the moved files now bypass", () => {
-    const offenders = BYPASSED.flatMap((p) =>
-      gitFilesOrNone("-E", `vi\\.(mock|doMock|importActual)\\([^)]*${p.replace(/[()]/g, "\\$&")}(\\.tsx?)?['"]`, "--", "src"));
+    const offenders = BYPASSED.flatMap((p) => {
+      const call = bypassCall(p);
+      return gitFilesOrNone("-F", p.split("/").pop() as string, "--", "src")
+        .filter((f) => call.test(readFileSync(join(process.cwd(), f), "utf8")));
+    });
     expect(offenders).toEqual([]);
+  });
+
+  it("the bypass guard regex catches alias, multi-line and relative old-path mocks (self-check)", () => {
+    for (const p of BYPASSED) {
+      const call = bypassCall(p);
+      const base = p.split("/").pop() as string;
+      expect(call.test(`vi.mock(\n  "@/app/(jobs)/${p}",\n  () => ({}))`)).toBe(true);
+      expect(call.test(`vi .doMock ( '@/app/(jobs)/${p}.tsx')`)).toBe(true);
+      expect(call.test(`vi.importActual<typeof import("x")>("@/app/(jobs)/${p}")`)).toBe(true);
+      expect(call.test(`vi.mock("../landing/${base}")`)).toBe(true);
+      expect(call.test(`vi.mock("@/app/(jobs)/${p}X")`)).toBe(false);
+      expect(call.test(`import { x } from "@/app/(jobs)/${p}";`)).toBe(false);
+    }
   });
 
   it("no product file imports the moved leaves directly (importers keep the old paths)", () => {

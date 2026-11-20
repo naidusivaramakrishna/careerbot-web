@@ -1,4 +1,4 @@
-import httpClient from "@/lib/http";
+import httpClient from "@/modules/foundation/http";
 
 // ─── Response types ───────────────────────────────────────────────────────────
 

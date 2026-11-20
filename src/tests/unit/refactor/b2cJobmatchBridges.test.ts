@@ -212,6 +212,8 @@ describe("b2c jobmatch bridges (AB#3310, AB#3334, AB#3337, AB#3340)", () => {
         "bandStyles",
         "getBand",
         "ResumeHeader",
+        // + AB#3489: four parserApi.ts calls and writeJobmatchSessionSnapshot, checked in finishJobs3Rewire.test.ts
+        "getMatchAnalytics", "getResume", "matchResumeAndJD", "parseJDText", "writeJobmatchSessionSnapshot",
       ].sort(),
     );
   });

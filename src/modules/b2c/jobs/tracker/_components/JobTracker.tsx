@@ -12,10 +12,10 @@ import {
   removeSavedJob,
   JobApplication,
   SavedJob,
-} from "@/utils/jobTracking";
-import { getJobById } from "@/api/jobsApi";
-import { useCurrentUserId } from "@/hooks/useCurrentUserId";
-import { getSafeExternalUrl } from "@/utils/validators";
+} from "../../jobTracking";
+import { getJobById } from "../../jobsApi";
+import { useCurrentUserId } from "@/modules/foundation/session-ui";
+import { getSafeExternalUrl } from "@/modules/foundation/utils";
 
 /* ══════════════════════════════════════════
    Status management (localStorage)

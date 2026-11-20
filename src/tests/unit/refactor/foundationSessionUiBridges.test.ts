@@ -43,7 +43,8 @@ describe("foundation session-ui bridges (AB#3174)", () => {
   });
 
   it("the session-ui front door exposes exactly the 4 moved files' exports", () => {
-    expect(names(sessionUi as Mod)).toEqual(OLD.flatMap(([, , e]) => e).sort());
+    // + useAuth and SignUpModal: AB#3489 (b2c/jobs JobsHomePage), identity checked in finishJobs3Rewire.test.ts
+    expect(names(sessionUi as Mod)).toEqual([...OLD.flatMap(([, , e]) => e), "SignUpModal", "useAuth"].sort());
   });
 
   it("types/authTypes is types-only, before and after (no runtime exports)", () => {
