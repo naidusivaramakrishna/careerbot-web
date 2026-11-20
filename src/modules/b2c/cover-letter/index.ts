@@ -3,9 +3,10 @@
 // and empty state components (components/), the cover-letter contract types (types/coverLetter.ts, type-only;
 // mirror of the api/ai CL-1.2 schemas), the tone options (coverLetterTones.ts) and the user-facing copy lookups
 // (coverLetterMessages.ts) so far. Still at their old paths:
-// api/coverLetterApi.ts and the app/cover-letter route files and the _components still there (finish-2 AB#3418 moved the
-// navigation cache, the 9 cover-letter hooks (hooks/), CoverLetterSidebar, CoverLetterDetailPanel and 5 app/cover-letter
-// _components into components/).
+// the app/cover-letter route files and the unused / test-only _components (finish-2 AB#3418 moved the navigation cache, the 9
+// cover-letter hooks (hooks/), CoverLetterSidebar, CoverLetterDetailPanel and 5 app/cover-letter _components into components/;
+// AB#3478 moved coverLetterApi.ts and components/CoverLetterView, CoverLetterTemplatePreview, JDMatchMatrix, not published here:
+// import them by their leaf path; _utils/matchLabel.ts is a layout shim for their unchanged relative import).
 // Batch 4 (AB#3348) moved components/CoverLetterListItem.tsx ('use client') here but does NOT publish it in this
 // front door: the contract types published below (batch 5) have a TYPE of the same name (CoverLetterListItem);
 // the component's front-door name is decided in Stage 5.
