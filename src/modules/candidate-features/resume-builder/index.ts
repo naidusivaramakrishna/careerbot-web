@@ -30,3 +30,6 @@ export * from './creation/_utils/sectionsConfig';
 // page components and careerLevel/activeTemplateDomain/cataloguePersister (templates/) and the browse-templates catalogue thumbnails and
 // data (browse-templates/) moved here with their old relative layout. They are NOT published here (client components; careerLevel and
 // browse-templates/_data/constants would clash with detectCareerLevel / CAREER_LEVELS); importers keep the old paths (bridges).
+// Part 2 (AB#3493): builder creation _utils/_lib/_hooks, ScoreContext, FullAtsScoreCard + MultiColorCircularScore, educationScoreCell and
+// start ResumeCard/YourResumes moved here (old relative layout); NOT published here (client hooks/components; importers keep the old paths).
+// creation/_context/ResumeContext.ts, start/page.ts and start/list/page.ts are TYPE-ONLY layout shims (delete in Stage 5).
