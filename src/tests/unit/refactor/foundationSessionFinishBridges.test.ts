@@ -104,6 +104,27 @@ describe("foundation/session finish bridges (AB#3443)", () => {
     expect(offenders).toEqual([]);
   });
 
+  it("no production file imports the moved leaves directly (the old-path vi.mock calls keep applying)", () => {
+    // ~30 tests vi.mock the OLD paths (@/components/SignUpModal, @/hooks/useAuth, @/api/chatbotAuth, ...).
+    // Those mocks replace what product code loads only while product code imports the old paths.
+    // A later rewire to the new paths must move those mocks in the same PR.
+    const LEAF = /@\/modules\/foundation\/session(-ui)?\/(chatbotAuth|SignUpModal|SocialLoginButtons|OTPVerificationInput|VerificationRecovery|EmailVerificationBanner|useAuth|useTokenRefresh)['"]/;
+    const bridges = new Set(OLD.map(([f]) => path.join(SRC, f)));
+    const offenders: string[] = [];
+    const walk = (dir: string) => {
+      for (const e of readdirSync(dir)) {
+        const f = path.join(dir, e);
+        if (statSync(f).isDirectory()) {
+          if (f !== path.join(SRC, "tests")) walk(f);
+        } else if (/\.(ts|tsx)$/.test(e) && !bridges.has(f) && LEAF.test(readFileSync(f, "utf8"))) {
+          offenders.push(path.relative(SRC, f));
+        }
+      }
+    };
+    walk(SRC);
+    expect(offenders).toEqual([]);
+  });
+
   it("the front doors do not publish the moved files", () => {
     for (const fd of ["modules/foundation/session/index.ts", "modules/foundation/session-ui/index.ts"]) {
       expect(read(fd)).not.toMatch(/chatbotAuth|SignUpModal|SocialLoginButtons|OTPVerificationInput|VerificationRecovery|EmailVerificationBanner|useAuth|useTokenRefresh/);
