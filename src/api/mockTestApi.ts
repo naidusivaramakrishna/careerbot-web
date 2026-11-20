@@ -1074,14 +1074,13 @@ export interface ActiveSession {
 
 export const getActiveSession = async (): Promise<ActiveSession | null> => {
   try {
-    const response = await httpClient.get<{ data: ActiveSession | null }>('/mock-test/active-session');
-    const activeSession = response.data.data;
-
-    if (activeSession) {
-    } else {
-    }
-    return activeSession;
-  } catch (err: any) {
+    // GET /mock-test/active-session returns {has_active_session, session},
+    // not {data} -- this read `.data` and always got undefined, so the
+    // browse page's Resume button and "Active" card badge never showed for
+    // any session, even a genuinely in-progress one.
+    const response = await httpClient.get<{ session: ActiveSession | null }>('/mock-test/active-session');
+    return response.data.session;
+  } catch {
     return null;
   }
 };
