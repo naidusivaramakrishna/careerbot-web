@@ -5,6 +5,7 @@ import logger from '@/lib/logger';
 
 interface AudioRecorderProps {
   onRecordingComplete?: (audioBlob: Blob, durationMs?: number) => void;
+  onRecordingError?: (message: string) => void;
   maxDuration?: number;
   sessionId?: string;
   questionId?: string;
@@ -18,8 +19,11 @@ interface AudioRecorderProps {
   captured?: boolean;
 }
 
+export const NO_SPEECH_DETECTED_MESSAGE = 'No speech detected. Please speak clearly and try again.';
+
 export default function AudioRecorder({
   onRecordingComplete,
+  onRecordingError,
   maxDuration = 15,
   sessionId,
   questionId,
@@ -44,6 +48,7 @@ export default function AudioRecorder({
   const dataArrayRef = useRef<Uint8Array | null>(null);
   const animationRef = useRef<number | null>(null);
   const recordingStartRef = useRef<number | null>(null);
+  const speechDetectedRef = useRef(false);
 
   const elapsed = maxDuration - timeLeft;
   const capturedSeconds = lastDurationMs ? Math.max(1, Math.round(lastDurationMs / 1000)) : null;
@@ -76,8 +81,18 @@ export default function AudioRecorder({
       const durationMs = recordingStartRef.current != null ? Date.now() - recordingStartRef.current : undefined;
       recordingStartRef.current = null;
       setLastDurationMs(durationMs ?? null);
-      onRecordingComplete?.(blob, durationMs);
+      const speechDetected = speechDetectedRef.current;
+      speechDetectedRef.current = false;
       chunksRef.current = [];
+
+      // The no-speech rejection applies only where the page handles it
+      // (onRecordingError). Pages without that handler keep receiving every
+      // recording and run their own audio validation, as before this check.
+      if (!speechDetected && onRecordingError) {
+        onRecordingError(NO_SPEECH_DETECTED_MESSAGE);
+        return;
+      }
+      onRecordingComplete?.(blob, durationMs);
 
       if (enableProgressiveUpload && sessionId && questionId) {
         onUploadStatusChange?.(questionId, 'uploading');
@@ -131,6 +146,12 @@ export default function AudioRecorder({
       peak = Math.max(peak, Math.abs(dataArray[i] - 128));
     }
 
+    // Reject only recordings where the microphone stayed near-silent the whole
+    // time (muted or disconnected mic). One frame at or above the threshold
+    // counts as speech, so a noise spike also passes: deliberately lenient,
+    // the server's transcription decides about the content.
+    if (peak >= 10) speechDetectedRef.current = true;
+
     setInputLevel(Math.min(100, Math.round((peak / 48) * 100)));
     animationRef.current = requestAnimationFrame(draw);
   };
@@ -147,6 +168,7 @@ export default function AudioRecorder({
     setIsRecording(true);
     setTimeLeft(maxDuration);
     setInputLevel(0);
+    speechDetectedRef.current = false;
 
     draw();
 
@@ -215,6 +237,7 @@ export default function AudioRecorder({
     setIsRecording(false);
     setTimeLeft(maxDuration);
     setInputLevel(0);
+    speechDetectedRef.current = false;
   };
 
   useEffect(() => {

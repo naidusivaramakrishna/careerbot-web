@@ -6,7 +6,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 const ANALYSIS = path.join(process.cwd(), "src/app/(jobs)/jobmatch/_components/analysis");
-const RESUME = path.join(process.cwd(), "src/modules/b2c/jobmatch/resume");
+const RESUME = path.join(process.cwd(), "src/app/(jobs)/jobmatch/_components/resume");
 const DOC = '[data-resume-document="true"]';
 
 type Rule = { media: string; selector: string; padding: string };
@@ -49,7 +49,7 @@ const appliesIn = (media: string, context: "screen" | "print") => media === "" |
 describe("Customize tab page margin in the preview", () => {
   const rules = paddingRules(readFileSync(path.join(ANALYSIS, "AnalysisContent.module.css"), "utf8"));
   const inline = /data-resume-document="true"[\s\S]{0,200}?padding:\s*"([^"]+)"/.exec(
-    readFileSync(path.join(RESUME, "JobMatchTemplateThree.tsx"), "utf8"),
+    readFileSync(path.join(RESUME, "JobMatchTemplateCatalogue.tsx"), "utf8"),
   )?.[1];
 
   /** The padding the document gets for a margin option: the last matching !important rule wins (same specificity). */
@@ -61,7 +61,7 @@ describe("Customize tab page margin in the preview", () => {
   }
 
   it("reads the template's inline padding (the print 'normal')", () => {
-    expect(inline).toBe("32px 48px");
+    expect(inline).toBe("28px 40px");
   });
 
   for (const context of ["screen", "print"] as const) {

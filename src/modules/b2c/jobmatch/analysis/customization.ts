@@ -95,6 +95,20 @@ export function isDefaultCustomization(value: ResumeCustomization): boolean {
   );
 }
 
+/** Style & Layout read back from the stored analysis draft: known string settings only, the rest default. */
+export function restoreCustomization(stored: unknown): ResumeCustomization {
+  const next = { ...DEFAULT_CUSTOMIZATION };
+  for (const key of Object.keys(next) as (keyof ResumeCustomization)[]) {
+    const value = stored && typeof stored === "object" ? (stored as Record<string, unknown>)[key] : undefined;
+    if (typeof value === "string") next[key] = value;
+  }
+  return next;
+}
+
+/** A colour handed back in a URL (the template gallery's custom colour): a hex colour, or null. */
+export const accentColorFromParam = (value: string | null): string | null =>
+  value && /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(value) ? value : null;
+
 type Json = Record<string, unknown>;
 const SPACING_FACTOR: Record<string, number> = { compact: 0.6, relaxed: 1.5 };
 const MARGIN_FACTOR: Record<string, number> = { narrow: 0.6, wide: 1.4 };
@@ -159,5 +173,23 @@ export function applyCustomizationToTemplate(base: Json, value: ResumeCustomizat
     styling.contact_alignment = value.alignment;
     styling.section_heading_alignment = value.alignment;
   }
+  return template;
+}
+
+/**
+ * The resume's template with a chosen style catalogue's look applied, for the download. The live preview
+ * counterpart is JobMatchTemplateCatalogue.tsx, which reads the same catalogue object directly. Catalogue ids
+ * (e.g. "compact_professional") are not valid `GET /templates/{id}` lookups (they only exist in the backend's
+ * catalogues.json), so this merges the catalogue's typography/colors/styling onto a real structural base
+ * template. Call it BEFORE applyCustomizationToTemplate so a user's manual Style & Layout tweaks win last.
+ */
+export function applyCatalogueToTemplate(base: Json, catalogue: { typography: Json; colors: Json; styling: Json }): Json {
+  const template = JSON.parse(JSON.stringify(base)) as Json;
+  for (const key of ["preview_html", "preview_css", "preview_url"]) delete template[key];
+
+  Object.assign(childObject(template, "typography"), catalogue.typography);
+  Object.assign(childObject(template, "colors"), catalogue.colors);
+  Object.assign(childObject(template, "styling"), catalogue.styling);
+
   return template;
 }

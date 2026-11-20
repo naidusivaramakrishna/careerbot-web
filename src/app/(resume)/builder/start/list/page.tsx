@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { getAllResumesUnified, downloadResume, getBuilderScore, getResumeById, ResumeResponse } from '@/api/resumeApi';
 import { getProfile } from '@/api/userApi';
 import { downloadEnhancedResume, getEnhancedResume } from '@/api/enhancerApi';
+import { waitForPendingRegionSave } from '@/lib/resumeRegion';
 import type { ATSScore, EnhancedResumeSummary } from '@/types/api.types';
 import { getEnhancedCurrentScore } from '@/app/(resume)/builder/creation/_utils/enhancedScore';
 import { formatDateResume } from '@/utils/formatDateResume';
@@ -335,6 +336,8 @@ const ResumeListContent = () => {
   const handleDownloadResume = async (resumeId: string, format: 'pdf' | 'docx') => {
     try {
       setDownloading(true);
+      // A region change made in the builder may still be saving; the export uses the saved region.
+      await waitForPendingRegionSave();
 
       // ✅ No manual token check needed - httpClient sends cookies automatically
       const isEnhanced = resumes.find(r => r.id === resumeId)?.source === 'enhanced';

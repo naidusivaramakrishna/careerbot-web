@@ -29,7 +29,7 @@
  * (the window handler cancelled the button's own click). P3: the modal's
  * "Previous Selection" showed the last Undo snapshot, not the current style.
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, act, within } from '@testing-library/react';
 import React from 'react';
 
@@ -38,11 +38,14 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => params.value,
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
 }));
-const { mockApply, mockApplyEnhanced, mockGetTemplates } = vi.hoisted(() => ({
-  mockApply: vi.fn(), mockApplyEnhanced: vi.fn(), mockGetTemplates: vi.fn(),
+const { mockApply, mockApplyEnhanced, mockGetTemplates, mockGetByCategory } = vi.hoisted(() => ({
+  mockApply: vi.fn(), mockApplyEnhanced: vi.fn(), mockGetTemplates: vi.fn(), mockGetByCategory: vi.fn(),
 }));
 vi.mock('@/api/resumeApi', () => ({
-  getTemplatesByCategory: (...args: unknown[]) => mockGetTemplates(...args),
+  // Kept separate so the tests catch the page going back to the storage-region fetch.
+  getTemplatesByCategory: (...args: unknown[]) => mockGetByCategory(...args),
+  // The page fetches with its own region state (page.tsx: getTemplatesForRegion(resumeRegion)).
+  getTemplatesForRegion: (...args: unknown[]) => mockGetTemplates(...args),
   getTemplateCategories: vi.fn().mockResolvedValue([]),
   applyCatalogueToResume: (...args: unknown[]) => mockApply(...args),
   applyCatalogueToEnhancedResume: (...args: unknown[]) => mockApplyEnhanced(...args),
@@ -61,8 +64,11 @@ vi.mock('@/app/(resume)/builder/creation/_utils/templateStyles', () => ({
 }));
 vi.mock('@/app/browse-templates/_components/CatalogueThumbnail', () => ({
   default: () => null,
-  CATALOGUE_PALETTES: { eclipse: { palette: ['#aaa111', '#bbb222'], defaultColor: '#aaa111' } },
-  CODE_THUMBNAIL_CATALOGUES: new Set<string>(['eclipse']),
+  CATALOGUE_PALETTES: {
+    eclipse: { palette: ['#aaa111', '#bbb222'], defaultColor: '#aaa111' },
+    ocean: { palette: ['#123456', '#654321'], defaultColor: '#123456' },
+  },
+  CODE_THUMBNAIL_CATALOGUES: new Set<string>(['eclipse', 'ocean']),
 }));
 vi.mock('@/app/(resume)/templates/_components/CategorySidebar', () => ({
   default: ({ onSelectCategory }: { onSelectCategory: (c: string) => void }) => (
@@ -253,7 +259,9 @@ describe('/templates industry grid', () => {
     fireEvent.click(screen.getByTestId('domain-card-d00'));
     expect(screen.getByTestId('domain-modal')).toHaveTextContent('3');
     expect(mockGetTemplates).toHaveBeenCalledTimes(1);
-    expect(mockGetTemplates.mock.calls[0]).toEqual([]);
+    // One request for the whole catalogue, for the default region (no domain filter).
+    expect(mockGetTemplates.mock.calls[0]).toEqual(['india']);
+    expect(mockGetByCategory).not.toHaveBeenCalled();
   });
 
   it('searches the fetched catalogue without another request per keystroke', async () => {
@@ -389,5 +397,55 @@ describe('/templates confirm modal and Undo', () => {
     const prev = screen.getByText('Previous Selection').parentElement!;
     expect(within(prev).getByText('Ocean')).toBeInTheDocument();
     expect(within(prev).queryByText('Galaxy')).toBeNull();
+  });
+});
+
+// PR #518: from JobMatch (?source=jobmatch) the pick goes back through the URL only. ai-review (d3285b48) P2
+// page.tsx:240: a custom colour confirmed with the catalogue was dropped; P2: nothing here checked that the
+// Builder's localStorage and the resume are left untouched.
+describe('/templates opened from JobMatch', () => {
+  const realLocation = window.location;
+  let fakeLocation: { href: string };
+  beforeEach(() => {
+    fakeLocation = { href: 'http://localhost/templates' };
+    Object.defineProperty(window, 'location', { configurable: true, value: fakeLocation });
+  });
+  afterEach(() => {
+    Object.defineProperty(window, 'location', { configurable: true, value: realLocation });
+  });
+
+  it('confirming a catalogue returns it to JobMatch and writes nothing to localStorage or the resume', async () => {
+    params.value = new URLSearchParams('resumeId=r9&source=jobmatch');
+    render(<TemplatesPage />);
+    await act(async () => {});
+    vi.mocked(window.localStorage.setItem).mockClear();
+    await choose('ocean');
+    expect(fakeLocation.href).toBe('/jobmatch/app?view=details&appliedCatalogue=ocean');
+    expect(window.localStorage.setItem).not.toHaveBeenCalled();
+    expect(mockApply).not.toHaveBeenCalled();
+    expect(mockApplyEnhanced).not.toHaveBeenCalled();
+  });
+
+  it('confirming a custom colour returns the colour with the catalogue', async () => {
+    params.value = new URLSearchParams('resumeId=r9&source=jobmatch');
+    render(<TemplatesPage />);
+    await act(async () => {});
+    vi.mocked(window.localStorage.setItem).mockClear();
+    fireEvent.click(screen.getByLabelText('Select colour #654321'));
+    fireEvent.click(screen.getByText('Yes, Select'));
+    await act(async () => {});
+    expect(fakeLocation.href).toBe('/jobmatch/app?view=details&appliedCatalogue=ocean&appliedColor=%23654321');
+    expect(window.localStorage.setItem).not.toHaveBeenCalled();
+    expect(mockApply).not.toHaveBeenCalled();
+  });
+
+  it("Eclipse's colour (a section background) is not sent back as an accent colour", async () => {
+    params.value = new URLSearchParams('resumeId=r9&source=jobmatch');
+    render(<TemplatesPage />);
+    await act(async () => {});
+    fireEvent.click(screen.getByLabelText('Select colour #bbb222'));
+    fireEvent.click(screen.getByText('Yes, Select'));
+    await act(async () => {});
+    expect(fakeLocation.href).toBe('/jobmatch/app?view=details&appliedCatalogue=eclipse');
   });
 });

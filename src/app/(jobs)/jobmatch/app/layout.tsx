@@ -12,7 +12,7 @@ export default function JobMatchAppLayout({ children }: { readonly children: Rea
   const shell = useMemo(() => ({ setFocusMode }), []);
   return (
     <DashboardProvider>
-      <div className={`flex min-h-screen ${focusMode ? "bg-[#f1f6fc]" : "bg-gray-50"}`}>
+      <div className={`flex min-h-screen ${focusMode ? "bg-[#EEF4FC]" : "bg-gray-50"}`}>
         <Header />
         {!focusMode && <Sidebar />}
         <JobMatchShellContext.Provider value={shell}>

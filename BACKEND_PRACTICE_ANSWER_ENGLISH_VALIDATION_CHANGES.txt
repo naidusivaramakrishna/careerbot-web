@@ -1,0 +1,104 @@
+BACKEND CHANGES: INTERVIEW-PREP PRACTICE ANSWER LANGUAGE VALIDATION
+=================================================================
+
+Scope
+-----
+Endpoint: POST /api/v1/interview-prep/practice/answer
+Modes: HR practice, managerial practice, and technical practice.
+
+Problem
+-------
+The frontend can only inspect the transcript after the practice-answer endpoint
+returns. The endpoint currently transcribes and scores the recording before the
+frontend can reject empty or non-English speech. This can consume scoring/LLM
+work and may record progress before the user is asked to re-record.
+
+Required processing order
+-------------------------
+1. Validate the request, session, and question.
+2. Transcribe the audio.
+3. Detect whether speech exists and determine the language.
+4. If no speech or non-English speech is detected, return a structured rejection
+   immediately. Do not run rule scoring, LLM scoring, or feedback generation.
+5. Only valid English speech may proceed to scoring and persistence.
+6. Persist the answer and increment progress only after scoring succeeds.
+
+Required rejection contract
+---------------------------
+Recommended HTTP status: 422 Unprocessable Entity.
+
+No speech:
+{
+  "status": "rejected",
+  "accepted": false,
+  "reason": "no_speech",
+  "message": "No speech detected. Please re-record your answer.",
+  "transcript": "",
+  "language": null
+}
+
+Non-English speech:
+{
+  "status": "rejected",
+  "accepted": false,
+  "reason": "non_english",
+  "message": "English speech is required. Please re-record your answer in English.",
+  "transcript": "...",
+  "language": "<detected language code>"
+}
+
+The frontend accepts the same payload with HTTP 200 for transition compatibility,
+but HTTP 422 is preferred because the answer was not accepted.
+
+Stable reason values
+--------------------
+- no_speech
+- non_english
+
+Do not make the frontend parse message text to determine rejection behavior.
+
+Data and billing guarantees
+---------------------------
+For rejected answers, the backend must guarantee all of the following:
+- No answer or score record is created.
+- The practice session answered count is not incremented.
+- No history/report entry is created or updated with the rejected answer.
+- No LLM scoring or feedback request is made.
+- No scoring-related credits are charged.
+- Re-recording the same question remains allowed.
+- Repeated rejected submissions remain idempotent with respect to progress.
+
+Successful response compatibility
+---------------------------------
+Keep the existing successful response fields used by the frontend:
+- transcript
+- language, detected_language, or lang
+- rule_based
+- scores
+- feedback
+- rule_scores
+- usage, model, and processing_time_ms when available
+
+The backend may additionally return:
+  "status": "completed",
+  "accepted": true
+
+Required backend tests
+----------------------
+1. Empty/silent audio returns reason=no_speech.
+2. Non-English audio returns reason=non_english and its detected language.
+3. Rejected audio does not call rule scoring, LLM scoring, or feedback generation.
+4. Rejected audio does not create an answer, score, history, or report record.
+5. Rejected audio does not increment practice progress.
+6. Rejected audio does not consume scoring credits.
+7. A valid English answer still returns the existing scoring response.
+8. Re-recording after rejection successfully records exactly one accepted answer.
+9. HR, managerial, and technical practice sessions all enforce the same rules.
+10. Concurrent/retried rejected requests do not mutate progress.
+
+Frontend compatibility already prepared
+---------------------------------------
+The frontend now recognizes structured rejection payloads from both 2xx responses
+and common 4xx error envelopes. It keeps the current question unanswered, displays
+the correct re-recording guidance, and does not create fallback scores for known
+speech rejections. Existing transcript checks remain as a defensive fallback.

@@ -143,12 +143,14 @@ export function mapParserOutputToBuilderData(rawParsedData: unknown): Partial<Re
   const piCamel: AnyRecord = (p.personalInfo as AnyRecord) || {};
   const catSkills: AnyRecord = (p.categorizedSkills as AnyRecord) || {};
 
-  type EducationScoreType = "CGPA" | "Marks" | "GPA" | "Percentage";
+  type EducationScoreType = "CGPA" | "Marks" | "GPA" | "Percentage" | "Classification";
   const normalizeScoreType = (value: unknown): EducationScoreType | undefined => {
     const normalized = str(value).trim().toLowerCase();
     const aliases: Record<string, EducationScoreType> = {
       cgpa: "CGPA", gpa: "GPA", marks: "Marks",
       percentage: "Percentage", percent: "Percentage", "%": "Percentage",
+      // UK honours degree classification ("2:1"), a category rather than a number.
+      classification: "Classification",
     };
     return aliases[normalized];
   };

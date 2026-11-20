@@ -2,11 +2,14 @@ import React from "react";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import AnalysisContent from "@/app/(jobs)/jobmatch/_components/analysis/AnalysisContent";
-import JobMatchTemplateThree from "@/app/(jobs)/jobmatch/_components/resume/JobMatchTemplateThree";
+import JobMatchTemplateCatalogue from "@/app/(jobs)/jobmatch/_components/resume/JobMatchTemplateCatalogue";
+import { getJobMatchCatalogue } from "@/app/(jobs)/jobmatch/_components/resume/jobMatchCatalogues";
 import { matcherEnhanceApply, matcherEnhanceRemove } from "@/api/parserApi";
 import { toast } from "sonner";
 
-vi.mock("@/api/parserApi", () => ({ matcherEnhanceApply: vi.fn(), matcherEnhanceRemove: vi.fn(), matcherUpdateSections: vi.fn(), downloadResumePdf: vi.fn() }));
+const amberCatalogue = getJobMatchCatalogue("amber");
+
+vi.mock("@/api/parserApi", () => ({ matcherEnhanceApply: vi.fn(), matcherEnhanceRemove: vi.fn(), matcherUpdateSections: vi.fn(), matcherDeleteSection: vi.fn(), downloadResumePdf: vi.fn() }));
 vi.mock("@/app/(jobs)/jobmatch/_components/resume/ResumePreview", () => ({
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   default: (p: any) => <pre data-testid="preview">{JSON.stringify({ certifications: p.editOverrides?.certifications, experience: p.editOverrides?.experience, added: p.addedFields })}</pre>,
@@ -199,15 +202,15 @@ describe("fixes the backend did not write to the resume", () => {
 
 describe("resume template renders fix-added content", () => {
   it("lists every certification including the added one", () => {
-    render(<JobMatchTemplateThree data={{ parsed_data: { contact: { name: "T" } } }} editOverrides={{ certifications: ["Certified Kubernetes Administrator (CKA)", "CBAP certification"] }} />);
+    render(<JobMatchTemplateCatalogue data={{ parsed_data: { contact: { name: "T" } } }} catalogue={amberCatalogue} editOverrides={{ certifications: ["Certified Kubernetes Administrator (CKA)", "CBAP certification"] }} />);
     expect(screen.getByText("CBAP certification")).toBeTruthy();
     expect(screen.getByText("Certified Kubernetes Administrator (CKA)")).toBeTruthy();
   });
 
   it("shows bullets that only live in achievements next to a project or internship description", () => {
     render(
-      <JobMatchTemplateThree
-        data={{ parsed_data: { contact: { name: "T" } } }}
+      <JobMatchTemplateCatalogue
+        data={{ parsed_data: { contact: { name: "T" } } }} catalogue={amberCatalogue}
         editOverrides={{
           projects: [{ title: "Side project", description: "Built the thing", achievements: ["Led stakeholder workshops"] }],
           internships: [{ company: "Intern Co", description: "Assisted the team", responsibilities: ["Wrote reports"] }],
@@ -225,8 +228,8 @@ describe("resume template renders fix-added content", () => {
   // responsibilities/details array gets the generated bullet in that array.
   it("shows experience bullets from responsibilities and details next to a description", () => {
     render(
-      <JobMatchTemplateThree
-        data={{ parsed_data: { contact: { name: "T" } } }}
+      <JobMatchTemplateCatalogue
+        data={{ parsed_data: { contact: { name: "T" } } }} catalogue={amberCatalogue}
         editOverrides={{
           experience: [
             { company: "Acme", role: "Engineer", description: "Owned the billing platform", responsibilities: ["Built APIs", "Led stakeholder workshops"] },
@@ -242,8 +245,8 @@ describe("resume template renders fix-added content", () => {
 
   it("shows project and internship bullets next to an HTML description", () => {
     render(
-      <JobMatchTemplateThree
-        data={{ parsed_data: { contact: { name: "T" } } }}
+      <JobMatchTemplateCatalogue
+        data={{ parsed_data: { contact: { name: "T" } } }} catalogue={amberCatalogue}
         editOverrides={{
           projects: [{ title: "Side project", description: "<p>Built the thing</p>", achievements: ["Led stakeholder workshops", "Built the thing"] }],
           internships: [{ company: "Intern Co", description: "<ul><li>Assisted the team</li></ul>", responsibilities: ["Wrote reports"] }],
@@ -258,8 +261,8 @@ describe("resume template renders fix-added content", () => {
 
   it("does not duplicate a bullet that is already in the description", () => {
     render(
-      <JobMatchTemplateThree
-        data={{ parsed_data: { contact: { name: "T" } } }}
+      <JobMatchTemplateCatalogue
+        data={{ parsed_data: { contact: { name: "T" } } }} catalogue={amberCatalogue}
         editOverrides={{ projects: [{ title: "P", description: ["Shipped v1", "Cut costs"], achievements: ["Cut costs"] }] }}
       />
     );

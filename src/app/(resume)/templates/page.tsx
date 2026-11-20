@@ -4,7 +4,7 @@ import { Suspense, useState, useEffect, useMemo, useCallback } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import { Search, LayoutTemplate, Sparkles, User, ChevronLeft, ChevronRight } from 'lucide-react';
-import { getTemplatesByCategory, getTemplateCategories, type TemplateResponse } from '@/api/resumeApi';
+import { getTemplatesForRegion, getTemplateCategories, type TemplateResponse } from '@/api/resumeApi';
 import { createCataloguePersister } from './_utils/cataloguePersister';
 import logger from '@/lib/logger';
 import CategorySidebar from './_components/CategorySidebar';
@@ -43,9 +43,17 @@ const DOMAIN_NAMES: Record<string, string> = {
 
 import { DOMAIN_FAMILY_IMAGES, FALLBACK_TEMPLATE_IMAGE } from './_constants/templateImages';
 import { resolveTemplateImageUrl } from '@/lib/imageUtils';
+import { DEFAULT_RESUME_REGION, RESUME_REGIONS, getSavedResumeRegion, saveResumeRegion, type ResumeRegion } from '@/lib/resumeRegion';
 import { TemplatePreviewRenderer } from '@/components/templates';
 
 const TRUST_BADGES = ['100% ATS Friendly', '18 Industries', '100+ Templates'];
+
+// What each region changes in an export. Shown under the region picker.
+const REGION_NOTES: Record<ResumeRegion, string> = {
+  us: 'US resumes: Letter page. Dates show as month and year. No photo or date of birth.',
+  uk: 'UK CVs: A4 page, a Personal Statement. No photo or date of birth. Degree classification is shown instead of numeric marks.',
+  india: 'India resumes: A4 page. Date of birth and nationality appear only if you fill them in. Government templates end with a declaration.',
+};
 
 interface DomainModal {
   domainFamily: string;
@@ -57,9 +65,19 @@ function TemplatesPageContent() {
   const searchParams = useSearchParams();
   const urlResumeId = searchParams.get("resumeId") || undefined;
   const urlSource = searchParams.get("source") || undefined;
+  const isFromJobMatch = urlSource === 'jobmatch';
   const [categories, setCategories] = useState<string[]>([]);
   const [templates, setTemplates] = useState<TemplateResponse[]>([]);
   const [selectedCategory, setSelectedCategory] = useState('Catalogues');
+  // The server render has no localStorage, so start on the default and read the saved
+  // region after mount; reading it in the initializer made the first client render differ
+  // from the server HTML (hydration mismatch) for a saved US/UK pick.
+  const [resumeRegion, setResumeRegion] = useState<ResumeRegion>(DEFAULT_RESUME_REGION);
+  const [regionLoaded, setRegionLoaded] = useState(false);
+  useEffect(() => {
+    setResumeRegion(getSavedResumeRegion());
+    setRegionLoaded(true);
+  }, []);
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedSearchQuery, setDebouncedSearchQuery] = useState('');
   const [selectedDomainModal, setSelectedDomainModal] = useState<DomainModal | null>(null);
@@ -161,6 +179,16 @@ function TemplatesPageContent() {
     createCataloguePersister((err) => logger.warn(`Failed to apply catalogue via API: ${err}`))
   );
 
+  // From JobMatch the pick is handed back through the URL only. Nothing is
+  // written to the Builder's localStorage or to the resume itself (JobMatch
+  // resumes share the Builder's `resumes` collection), so the Builder is
+  // untouched. A hard navigation, not router.push: a soft one restored
+  // JobMatch's stale router-cached page and landed on view=results.
+  // A custom colour confirmed with it goes back too, as JobMatch's accent colour.
+  const returnToJobMatch = useCallback((catalogueKey: string, color?: string) => {
+    window.location.href = `/jobmatch/app?view=details&appliedCatalogue=${encodeURIComponent(catalogueKey)}${color ? `&appliedColor=${encodeURIComponent(color)}` : ''}`;
+  }, []);
+
   const handleCatalogueSelect = (key: string) => {
     setPendingCatalogue(key);
   };
@@ -168,24 +196,31 @@ function TemplatesPageContent() {
   const confirmCatalogueSelection = useCallback(() => {
     if (!pendingCatalogue) return;
 
+    if (isFromJobMatch) {
+      returnToJobMatch(pendingCatalogue);
+      return;
+    }
+
     setPreviousSelection({ catalogue: selectedCatalogue, colors: { [selectedCatalogue]: selectedBg[selectedCatalogue] } });
     setSelectedCatalogue(pendingCatalogue);
     localStorage.setItem('selected_catalogue', pendingCatalogue);
     persistColorForBuilder(pendingCatalogue, selectedBg[pendingCatalogue]);
 
-    // Automatically switch to showing industry templates after catalogue selection
-    setSelectedCategory('All');
+    const confirmedCatalogue = pendingCatalogue;
     setPendingCatalogue(null);
 
     // Success notification
-    toast.success(`${cataloguesMap[pendingCatalogue]?.label} selected!`, {
+    toast.success(`${cataloguesMap[confirmedCatalogue]?.label} selected!`, {
       description: 'Your resume style has been updated',
     });
 
     if (urlResumeId) {
-      persistToResume(urlResumeId, pendingCatalogue, urlSource === 'enhanced');
+      persistToResume(urlResumeId, confirmedCatalogue, urlSource === 'enhanced');
     }
-  }, [pendingCatalogue, selectedCatalogue, selectedBg, urlResumeId, urlSource, cataloguesMap, persistColorForBuilder, persistToResume]);
+
+    // Automatically switch to showing industry templates after catalogue selection
+    setSelectedCategory('All');
+  }, [pendingCatalogue, selectedCatalogue, selectedBg, urlResumeId, urlSource, isFromJobMatch, returnToJobMatch, cataloguesMap, persistColorForBuilder, persistToResume]);
 
   const cancelCatalogueSelection = () => {
     setPendingCatalogue(null);
@@ -219,6 +254,12 @@ function TemplatesPageContent() {
   const confirmColorSelection = useCallback(() => {
     if (!pendingCatalogue || !pendingColor) return;
 
+    if (isFromJobMatch) {
+      // Eclipse's colour is a section background (see persistColorForBuilder), not an accent colour.
+      returnToJobMatch(pendingCatalogue, pendingCatalogue === 'eclipse' ? undefined : pendingColor);
+      return;
+    }
+
     setPreviousSelection({
       catalogue: selectedCatalogue,
       colors: { [pendingCatalogue]: selectedBg[pendingCatalogue], [selectedCatalogue]: selectedBg[selectedCatalogue] },
@@ -229,20 +270,22 @@ function TemplatesPageContent() {
     localStorage.setItem(`selected_color_${pendingCatalogue}`, pendingColor);
     persistColorForBuilder(pendingCatalogue, pendingColor);
 
-    // Automatically switch to showing industry templates after colour selection
-    setSelectedCategory('All');
+    const confirmedCatalogue = pendingCatalogue;
     setPendingCatalogue(null);
     setPendingColor(null);
 
     // Success notification
-    toast.success(`${cataloguesMap[pendingCatalogue]?.label} with custom color selected!`, {
+    toast.success(`${cataloguesMap[confirmedCatalogue]?.label} with custom color selected!`, {
       description: 'Your resume style has been updated',
     });
 
     if (urlResumeId) {
-      persistToResume(urlResumeId, pendingCatalogue, urlSource === 'enhanced');
+      persistToResume(urlResumeId, confirmedCatalogue, urlSource === 'enhanced');
     }
-  }, [pendingCatalogue, pendingColor, selectedCatalogue, selectedBg, urlResumeId, urlSource, cataloguesMap, persistColorForBuilder, persistToResume]);
+
+    // Automatically switch to showing industry templates after colour selection
+    setSelectedCategory('All');
+  }, [pendingCatalogue, pendingColor, selectedCatalogue, selectedBg, urlResumeId, urlSource, isFromJobMatch, returnToJobMatch, cataloguesMap, persistColorForBuilder, persistToResume]);
 
   // Keyboard support: Enter to confirm, Escape to cancel
   useEffect(() => {
@@ -293,6 +336,11 @@ function TemplatesPageContent() {
   // Fetching only the selected category would hide other categories from search.
   // Skip fetch for Catalogues view (template style selection)
   useEffect(() => {
+    // Wait for the saved region, so the first fetch is not an India one that a second fetch replaces.
+    if (!regionLoaded) return;
+    // A region change starts a new fetch; an older one that finishes later must not
+    // replace the newer region's previews.
+    let stale = false;
     const fetchTemplates = async () => {
       try {
         setLoading(true);
@@ -304,7 +352,8 @@ function TemplatesPageContent() {
           return;
         }
 
-        const allTemplates = await getTemplatesByCategory();
+        const allTemplates = await getTemplatesForRegion(resumeRegion);
+        if (stale) return;
 
         logger.debug('Templates: fetched all templates', {
           count: allTemplates.length,
@@ -312,15 +361,19 @@ function TemplatesPageContent() {
 
         setTemplates(allTemplates);
       } catch (err) {
+        if (stale) return;
         logger.error('Templates: failed to fetch templates', err);
         setTemplates([]);
       } finally {
-        setLoading(false);
+        if (!stale) setLoading(false);
       }
     };
 
     fetchTemplates();
-  }, [isCataloguesView]);
+    return () => {
+      stale = true;
+    };
+  }, [isCataloguesView, resumeRegion, regionLoaded]);
 
   // Debounce search query to avoid filtering on every keystroke
   useEffect(() => {
@@ -640,6 +693,28 @@ function TemplatesPageContent() {
           </div>
         </div>
 
+        {/* ── Resume region (page size and optional personal details in exports) ── */}
+        <div className="flex items-center gap-3 pt-6 px-1">
+          <span className="text-xs font-semibold text-slate-500">Resume region</span>
+          <div className="inline-flex rounded-full border border-slate-200 bg-white p-0.5">
+            {RESUME_REGIONS.map((r) => (
+              <button
+                key={r.value}
+                type="button"
+                data-testid={`region-${r.value}`}
+                onClick={() => {
+                  setResumeRegion(r.value);
+                  saveResumeRegion(r.value);
+                }}
+                className={`px-3 py-1 text-xs font-semibold rounded-full transition-colors ${resumeRegion === r.value ? 'bg-[#2257a7] text-white' : 'text-slate-600 hover:text-[#2257a7]'}`}
+              >
+                {r.label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <p data-testid="region-note" className="pt-2 px-1 text-xs text-slate-500 max-w-3xl">{REGION_NOTES[resumeRegion]}</p>
+
         {/* ── Content area ──────────────────────────────────────── */}
         <div className="flex gap-6 py-8">
           <div className="shrink-0">
@@ -740,6 +815,7 @@ function TemplatesPageContent() {
                                       data={liveResumeData}
                                       style={buildStyleForCatalogue(key)}
                                       layoutVariant={getLayoutVariant(key)}
+                                      region={resumeRegion}
                                       sectionOrder={liveSectionOrder}
                                     />
                                   </div>
@@ -1084,6 +1160,7 @@ function TemplatesPageContent() {
           onClose={() => setSelectedDomainModal(null)}
           sourceResumeId={urlResumeId}
           source={urlSource}
+          region={resumeRegion}
         />
       )}
 

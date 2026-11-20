@@ -23,7 +23,6 @@ export default function SentenceCompletionPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
-  const [answerSaved, setAnswerSaved] = useState(false);
 
   //  Track section-specific question number for display only (1-8 for "Sentence Completion")
   // Note: currentQuestion.question_number remains global for backend upload API
@@ -42,7 +41,6 @@ export default function SentenceCompletionPage() {
       const response = await getCurrentQuestion(sessionId);
       setCurrentQuestion(response);
       setSelectedAnswer(null);
-      setAnswerSaved(false);
       logger.info(' Sentence Completion - Now showing question:', response.question_id);
     } catch (err) {
       const error = err instanceof Error ? err : new Error('Failed to fetch question');
@@ -63,22 +61,15 @@ export default function SentenceCompletionPage() {
 
   const handleSelect = (optionText: string) => {
     if (!currentQuestion?.question_id) return;
-    if (answerSaved) return; // Prevent re-selection after answer is saved
 
     setSelectedAnswer(optionText);
 
-    // Save the selected option directly to sessionStorage
-    saveTextAnswer(currentQuestion.question_id, optionText);
-
     logger.info(' Selected answer:', optionText);
-    logger.info(' Saved answer as-is');
-
-    // Mark as saved immediately
-    setAnswerSaved(true);
   };
 
   const handleNext = async () => {
     if (!currentQuestion?.question_id) return;
+    if (!selectedAnswer) return;
 
     setLoading(true);
     setError('');
@@ -93,6 +84,9 @@ export default function SentenceCompletionPage() {
         sessionStorage.setItem(`q_${currentQuestion.question_number}_completed`, 'true');
         logger.info(` Marked question ${currentQuestion.question_number} as completed`);
       }
+
+      saveTextAnswer(currentQuestion.question_id, selectedAnswer);
+      logger.info(' Saved answer on Next Question:', selectedAnswer);
 
       // Fetch next question directly (no audio upload for sentence completion)
       logger.info('Fetching next question for:', currentQuestion.question_id);
@@ -129,7 +123,6 @@ export default function SentenceCompletionPage() {
         question_number: currentQuestion.question_number ? currentQuestion.question_number + 1 : response.question_number,
       });
       setSelectedAnswer(null);
-      setAnswerSaved(false);
       setSectionQuestionNumber((prev) => prev + 1);
       setLoading(false);
     } catch (err) {
@@ -207,12 +200,12 @@ export default function SentenceCompletionPage() {
                     </p>
                   </div>
 
-                  {answerSaved && (
+                  {selectedAnswer && (
                     <div className="mt-4 flex items-center gap-2 rounded-xl border border-green-200 bg-green-50 px-4 py-2.5">
                       <svg className="h-4 w-4 shrink-0 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                       </svg>
-                      <span className="text-sm font-medium text-green-800">Answer selected and saved</span>
+                      <span className="text-sm font-medium text-green-800">Answer selected</span>
                     </div>
                   )}
                 </div>
@@ -227,17 +220,12 @@ export default function SentenceCompletionPage() {
                         <button
                           key={index}
                           type="button"
-                          disabled={answerSaved}
                           aria-pressed={selectedAnswer === option}
                           onClick={() => handleSelect(option)}
-                          className={`flex w-full items-center justify-between rounded-xl border px-4 py-3.5 text-left transition-all focus:outline-none focus:ring-2 focus:ring-[#2557a7] focus:ring-offset-2 ${
-                            answerSaved ? 'cursor-not-allowed' : 'cursor-pointer'
-                          } ${
+                          className={`flex w-full cursor-pointer items-center justify-between rounded-xl border px-4 py-3.5 text-left transition-all focus:outline-none focus:ring-2 focus:ring-[#2557a7] focus:ring-offset-2 ${
                             selectedAnswer === option
                               ? 'border-[#2557a7] bg-[#2557a7]/5'
-                              : answerSaved
-                                ? 'border-gray-100 bg-gray-50 opacity-50'
-                                : 'border-gray-200 hover:border-[#2557a7]/40 hover:bg-gray-50'
+                              : 'border-gray-200 hover:border-[#2557a7]/40 hover:bg-gray-50'
                           }`}
                         >
                           <div className="flex items-center gap-3">
@@ -272,9 +260,9 @@ export default function SentenceCompletionPage() {
                 <button
                   type="button"
                   onClick={handleNext}
-                  disabled={!answerSaved || loading}
+                  disabled={!selectedAnswer || loading}
                   className={`px-6 py-2.5 rounded-xl font-semibold text-sm transition-colors ${
-                    answerSaved && !loading
+                    selectedAnswer && !loading
                       ? 'bg-[#2557a7] hover:bg-[#1e4a94] text-white'
                       : 'bg-gray-100 text-gray-400 cursor-not-allowed'
                   }`}

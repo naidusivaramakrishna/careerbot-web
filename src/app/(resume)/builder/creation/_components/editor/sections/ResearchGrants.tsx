@@ -35,7 +35,7 @@ const ResearchGrants: React.FC = () => {
   const { resumeData, setResumeData } = useResume();
   const searchParams = useSearchParams();
   const isEnhancedResume = searchParams.get("source") === "enhanced";
-  const { validateRequired, clearError } = useValidation();
+  const { errors, validateRequired, clearError } = useValidation();
 
   const showTips = true;
   const [deletingIndex, setDeletingIndex] = useState<number | null>(null);
@@ -247,8 +247,14 @@ const ResearchGrants: React.FC = () => {
                     placeholder="e.g., Machine Learning for Cancer Treatment"
                     value={grant.grantTitle}
                     onChange={(e) => handleChange(editIndex, 'grantTitle', e.target.value)}
-                    className="w-full px-3 py-3.5 text-sm rounded-md text-black hover:bg-gray-100 bg-[#faf9f8] border-2 border-transparent focus:border-[#2557a7] focus:outline-none"
+                    onBlur={() => validateRequired("research_grants", savedEntries.length + editIndex, { grantTitle: grant.grantTitle })}
+                    className={`w-full px-3 py-3.5 text-sm rounded-md text-black hover:bg-gray-100 bg-[#faf9f8] border-2 ${
+                      errors[`research_grants-${savedEntries.length + editIndex}-grantTitle`] ? "border-red-500 focus:border-red-500" : "border-transparent focus:border-[#2557a7]"
+                    } focus:outline-none`}
                   />
+                  {errors[`research_grants-${savedEntries.length + editIndex}-grantTitle`] && (
+                    <span className="text-xs text-red-500">{errors[`research_grants-${savedEntries.length + editIndex}-grantTitle`]}</span>
+                  )}
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
@@ -261,8 +267,14 @@ const ResearchGrants: React.FC = () => {
                       placeholder="NIH, NSF, EU, Foundation, etc."
                       value={grant.fundingAgency}
                       onChange={(e) => handleChange(editIndex, 'fundingAgency', e.target.value)}
-                      className="w-full px-3 py-3.5 text-sm rounded-md text-black hover:bg-gray-100 bg-[#faf9f8] border-2 border-transparent focus:border-[#2557a7] focus:outline-none"
+                      onBlur={() => validateRequired("research_grants", savedEntries.length + editIndex, { fundingAgency: grant.fundingAgency })}
+                      className={`w-full px-3 py-3.5 text-sm rounded-md text-black hover:bg-gray-100 bg-[#faf9f8] border-2 ${
+                        errors[`research_grants-${savedEntries.length + editIndex}-fundingAgency`] ? "border-red-500 focus:border-red-500" : "border-transparent focus:border-[#2557a7]"
+                      } focus:outline-none`}
                     />
+                    {errors[`research_grants-${savedEntries.length + editIndex}-fundingAgency`] && (
+                      <span className="text-xs text-red-500">{errors[`research_grants-${savedEntries.length + editIndex}-fundingAgency`]}</span>
+                    )}
                   </div>
                   <div>
                     <label className="block text-sm font-semibold text-[#3b3b3b] mb-1">

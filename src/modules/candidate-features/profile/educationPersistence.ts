@@ -47,7 +47,7 @@ const LEGACY_EDUCATION_ALIASES = [
   "grade_type",
 ] as const;
 
-type EducationScoreType = "CGPA" | "Marks" | "GPA" | "Percentage";
+type EducationScoreType = "CGPA" | "Marks" | "GPA" | "Percentage" | "Classification";
 
 const normalizeScoreType = (value: unknown): EducationScoreType | undefined => {
   const aliases: Record<string, EducationScoreType> = {
@@ -57,6 +57,8 @@ const normalizeScoreType = (value: unknown): EducationScoreType | undefined => {
     percentage: "Percentage",
     percent: "Percentage",
     "%": "Percentage",
+    // UK honours degree classification ("2:1"), a category rather than a number.
+    classification: "Classification",
   };
   return aliases[text(value).toLowerCase()];
 };
