@@ -15,7 +15,7 @@ vi.mock("@/api/resumeApi", () => ({
   getAllResumesUnified: vi.fn().mockResolvedValue({ builder_resumes: [], enhanced_resumes: [{ id: "r1", display_name: "My resume" }] }),
 }));
 vi.mock("@/api/enhancerApi", () => ({ parseResumeForEnhancer: vi.fn() }));
-vi.mock("@/app/(interview)/mock-interview/_context/MockInterviewContext", () => ({
+vi.mock("@/modules/candidate-features/practice/mock-interview/_context/MockInterviewContext", () => ({
   useMockInterview: () => ({ setNotesGenerated: vi.fn(), progressLoading: false }),
 }));
 
