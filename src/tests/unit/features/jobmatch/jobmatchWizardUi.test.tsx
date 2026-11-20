@@ -68,7 +68,7 @@ function fontSizes(css: string): { selector: string; px: number }[] {
 }
 
 describe("wizard and start-card styles: minimum text size", () => {
-  it.each(["wizard/WizardUpload.module.css", "ui/LoadingAnimation.module.css", "wizard/JobMatchStartCard.module.css"])("%s", (file) => {
+  it.each(["../../../../modules/b2c/jobmatch/wizard/WizardUpload.module.css", "ui/LoadingAnimation.module.css", "../../../../modules/b2c/jobmatch/wizard/JobMatchStartCard.module.css"])("%s", (file) => {
     const sizes = fontSizes(read(file));
     expect(sizes.length).toBeGreaterThan(0);
     const tiny = sizes.filter(({ selector, px }) => px < 11 && !/\.pdfTag\b/.test(selector)).map(({ selector, px }) => `${selector}: ${px}px`);
@@ -149,7 +149,7 @@ describe("neutral theme (jobmatch/neutral-theme.css)", () => {
 // must exist under public/ (a missing file renders a broken image).
 // ---------------------------------------------------------------------------
 describe("Job Match start card and wizard: referenced images exist", () => {
-  const files = ["wizard/JobMatchStartCard.tsx", "wizard/WizardStepResume.tsx", "wizard/WizardStepJobDescription.tsx", "wizard/WizardStepConfirm.tsx", "wizard/WizardModalShell.tsx"];
+  const files = ["../../../../modules/b2c/jobmatch/wizard/JobMatchStartCard.tsx", "../../../../modules/b2c/jobmatch/wizard/WizardStepResume.tsx", "../../../../modules/b2c/jobmatch/wizard/WizardStepJobDescription.tsx", "../../../../modules/b2c/jobmatch/wizard/WizardStepConfirm.tsx", "../../../../modules/b2c/jobmatch/wizard/WizardModalShell.tsx"];
   it.each(files)("%s", (file) => {
     const refs = [...read(file).matchAll(/["'(](\/images\/[^"')]+)["')]/g)].map((m) => m[1]);
     const missing = refs.filter((ref) => !existsSync(path.join(ROOT, "public", decodeURI(ref))));
@@ -157,6 +157,6 @@ describe("Job Match start card and wizard: referenced images exist", () => {
   });
 
   it("the start-card hero is a referenced image (control)", () => {
-    expect(read("wizard/JobMatchStartCard.tsx")).toContain('src="/images/Job match hero image.svg"');
+    expect(read("../../../../modules/b2c/jobmatch/wizard/JobMatchStartCard.tsx")).toContain('src="/images/Job match hero image.svg"');
   });
 });
