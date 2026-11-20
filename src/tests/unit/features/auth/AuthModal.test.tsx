@@ -626,3 +626,29 @@ describe('AuthModal — wrong sign-in credentials', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });
+
+describe('AuthModal — sign-in error and forgot password details', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('clears the credential error when the email is edited', async () => {
+    mockIsAxiosError.mockReturnValue(true);
+    mockSignIn.mockRejectedValue({ response: { status: 401, data: { detail: 'Incorrect email or password' } } });
+    renderSignin();
+    fireEvent.click(screen.getByTestId('auth-submit-btn'));
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Email or password is incorrect'));
+
+    fireEvent.change(screen.getByTestId('signup-email-input'), { target: { value: 'new@example.com' } });
+
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('Forgot Password is a button, and clicking the empty row beside it does nothing', () => {
+    renderSignin();
+    const link = screen.getByTestId('forgot-password-link');
+    expect(link.tagName).toBe('BUTTON');
+    fireEvent.click(link.parentElement!);
+    expect(mockPush).not.toHaveBeenCalled();
+  });
+});

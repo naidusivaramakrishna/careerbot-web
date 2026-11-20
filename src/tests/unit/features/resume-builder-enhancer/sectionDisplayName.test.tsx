@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, afterEach } from "vitest";
 import { render } from "@testing-library/react";
 import React from "react";
 import { getSectionDisplayName, previewSectionOrder, resolveSectionTitleContext } from "@/app/(resume)/builder/creation/_utils/sectionLevelRules";
@@ -109,5 +109,17 @@ describe("the section order the preview prints", () => {
 
   it("drops Internships for non-fresher roles", () => {
     expect(previewSectionOrder(["Personal Info", "Internships"], null)).toEqual(["Personal Info"]);
+  });
+});
+
+describe("previewSectionOrder keeps Internships for a Fresher template", () => {
+  afterEach(() => {
+    localStorage.clear();
+  });
+
+  it("keeps Internships when a Fresher template is applied", () => {
+    localStorage.setItem("careerLevelTemplates", JSON.stringify([{ id: "1", name: "Software Engineering - Fresher" }]));
+    localStorage.setItem("selectedTemplateId", "1");
+    expect(previewSectionOrder(["Personal Info", "Internships"], null)).toEqual(["Personal Info", "Internships"]);
   });
 });

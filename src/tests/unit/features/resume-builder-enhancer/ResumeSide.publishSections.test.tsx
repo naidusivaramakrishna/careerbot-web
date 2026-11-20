@@ -40,9 +40,9 @@ describe("ResumeSide publishes its main section list to the preview", () => {
   it("publishes the names of the sections it lists, in the list's order", () => {
     render(<ResumeSide initialTab="Editor" />);
     const published = spies.setEditorMainSections.mock.calls.map((call) => call[0]).pop() as string[];
-    expect(published).toContain("Personal Info");
-    expect(published).toContain("Professional Summary");
-    expect(published.indexOf("Personal Info")).toBeLessThan(published.indexOf("Professional Summary"));
+    // The saved order's sections come first, in their order, and no section is listed twice.
+    expect(published.slice(0, 3)).toEqual(["Personal Info", "Professional Summary", "Work Experience"]);
+    expect(new Set(published).size).toBe(published.length);
   });
 
   it("clears the published list when the sidebar unmounts", () => {

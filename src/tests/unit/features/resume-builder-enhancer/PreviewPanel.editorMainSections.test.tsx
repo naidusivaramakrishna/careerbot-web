@@ -1,6 +1,7 @@
 import React from "react";
 import { describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
+import { downloadResume } from "@/api/resumeApi";
 
 const ctx = vi.hoisted(() => ({
   value: {} as Record<string, unknown>,
@@ -49,7 +50,7 @@ const baseResume = {
   workExperience: [], education: [], projects: [], skills: {}, certifications: [],
 };
 
-const renderWith = (editorMainSections: string[] | null) => {
+const renderWith = (editorMainSections: string[] | null, exportApiRef?: React.MutableRefObject<unknown>) => {
   ctx.value = {
     selectedTemplate: "clean_simple",
     resumeData: baseResume,
@@ -63,7 +64,7 @@ const renderWith = (editorMainSections: string[] | null) => {
     isLoadingResume: false,
   };
   return render(
-    <PreviewPanel isTemplateSidebarOpen={false} onTabClick={vi.fn()} />,
+    <PreviewPanel isTemplateSidebarOpen={false} onTabClick={vi.fn()} resumeId="resume-1" exportApiRef={exportApiRef as never} />,
   );
 };
 
@@ -76,5 +77,16 @@ describe("PreviewPanel prints the editor's main list", () => {
   it("falls back to the saved order when the editor is not mounted", async () => {
     renderWith(null);
     expect((await screen.findByTestId("printed-sections")).textContent).toBe("Personal Info|Projects|Work Experience");
+  });
+});
+
+describe("the export uses the editor's main list", () => {
+  it("passes the editor's list as the section order to the download", async () => {
+    const exportApiRef = { current: null as unknown };
+    renderWith(["Personal Info", "Work Experience"], exportApiRef as React.MutableRefObject<unknown>);
+    await waitFor(() => expect(exportApiRef.current).not.toBeNull());
+    await (exportApiRef.current as { exportAs: (type: string) => Promise<void> }).exportAs("pdf");
+    const call = (downloadResume as unknown as { mock: { calls: unknown[][] } }).mock.calls.at(-1)!;
+    expect(call[6]).toEqual(["Personal Info", "Work Experience"]);
   });
 });
