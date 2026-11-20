@@ -54,7 +54,7 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 
-vi.mock("@/app/(interview)/mock-interview/_context/MockInterviewContext", () => ({
+vi.mock("@/modules/candidate-features/practice/mock-interview/_context/MockInterviewContext", () => ({
   useMockInterview: () => ({
     stageState: mocks.stageState,
     activeSession: null,

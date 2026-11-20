@@ -22,7 +22,7 @@ vi.mock("@/api/mockInterviewApi", () => ({
   getReport: mocks.getReport,
 }));
 
-vi.mock("@/app/(interview)/mock-interview/_context/MockInterviewContext", () => ({
+vi.mock("@/modules/candidate-features/practice/mock-interview/_context/MockInterviewContext", () => ({
   useMockInterview: () => ({
     userId: mocks.userId,
     userProgress: mocks.userProgress,
