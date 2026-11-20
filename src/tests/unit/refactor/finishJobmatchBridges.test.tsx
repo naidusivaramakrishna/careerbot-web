@@ -137,6 +137,8 @@ describe("b2c jobmatch finish-4 bridges (AB#3435)", () => {
     const onChange = vi.fn();
     const Panel = oldCustomizePanel.default;
     render(<Panel value={oldCustomization.DEFAULT_CUSTOMIZATION} onChange={onChange} />);
+    // develop2 2026-11-19 opens the panel on its Templates tab; the style controls sit behind "Style & Layout".
+    fireEvent.click(screen.getByRole("button", { name: "Style & Layout" }));
     expect(screen.getByText("Customize the look and feel")).toBeInTheDocument();
     const select = screen.getAllByRole("combobox")[0];
     const other = Array.from((select as HTMLSelectElement).options).find((o) => !o.selected);
