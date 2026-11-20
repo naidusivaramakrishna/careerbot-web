@@ -445,12 +445,16 @@ export default function MockTestPage() {
                       below is pointer-events-none so clicks on blank card
                       space fall through to this, while each real button inside
                       it opts back in with pointer-events-auto and so stays
-                      independently clickable on top of it. */}
+                      independently clickable on top of it.
+                      Focus ring is INSET (negative outline-offset) and rounded
+                      like the card: this button exactly fills the card, whose
+                      overflow-hidden would clip a ring drawn outside it,
+                      leaving keyboard users no visible focus at all. */}
                   <button
                     type="button"
                     onClick={() => router.push(`/mock-test/company/${test.id}`)}
                     aria-label={`${test.company} — ${isActive ? 'restart your active test' : 'start test'}`}
-                    className="absolute inset-0 z-0 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+                    className="absolute inset-0 z-0 rounded-2xl cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2"
                     style={{ outlineColor: test.color }}
                   />
 

@@ -443,6 +443,13 @@ export const submitSection = async (sessionId: string, sectionId: string, answer
   }
 };
 
+/**
+ * @deprecated careerbot-api has no `POST /mock-test/{session_id}/submit` (only
+ * `.../section/{section_id}/submit` and `/parent/{parent_session_id}/submit`), so
+ * this always 404s. No app code calls it any more; use submitSection /
+ * submitParentSession. Left in place (not deleted) to keep this change minimal;
+ * runner tests still name it as a mock key. Safe to delete in a follow-up.
+ */
 export const submitTest = async (sessionId: string): Promise<void> => {
   try {
     await httpClient.post(`/mock-test/${sessionId}/submit`, {});

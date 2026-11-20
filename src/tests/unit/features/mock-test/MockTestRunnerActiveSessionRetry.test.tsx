@@ -78,6 +78,25 @@ describe('mock-test runner: ACTIVE_SESSION_EXISTS retry on generate', { timeout:
     expect(api.generateMockTest).toHaveBeenCalledTimes(2);
   });
 
+  // The two tests above make only the FIRST generate fail, so the retry
+  // "succeeds" because the mock says so -- nothing on this path closes the
+  // stale session (see the comment at the retry in [id]/page.tsx). This one
+  // pins what really happens when the conflict persists: exactly one retry
+  // (no loop), the section does not start, and the candidate is told.
+  it('conflict persists on the retry: exactly one retry, the section does not start, the error is surfaced', async () => {
+    api.generateMockTest
+      .mockRejectedValueOnce(rejectActiveSessionExists('stale-session-1'))
+      .mockRejectedValueOnce(rejectActiveSessionExists('stale-session-1'));
+
+    render(<MockTestPage />);
+    fireEvent.click(await screen.findByRole('button', { name: /start arithmetic/i }));
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+    expect(api.generateMockTest).toHaveBeenCalledTimes(2);
+    expect(screen.queryByText('1 + 1 = ?')).not.toBeInTheDocument();
+    expect(api.submitTest).not.toHaveBeenCalled();
+  });
+
   it('control: a different error code is not treated as ACTIVE_SESSION_EXISTS -- no retry, no submitTest, surfaced to the candidate', async () => {
     api.generateMockTest.mockRejectedValueOnce(
       Object.assign(new Error('Request failed with status code 400'), {
