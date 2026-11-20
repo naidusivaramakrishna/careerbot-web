@@ -4,8 +4,9 @@
 // exported as values: callers load them lazily with next/dynamic by file path (CodeEditor pulls @monaco-editor/react), so the door must
 // not invite a static import. CodeEditorProps is exported as a type (erased at build).
 // _lib/ holds layout shims only (the moved components keep their '../_lib/*' imports byte-for-byte); they are not part of the door.
-// Still at their old path: the coding-test API clients (_lib/api.ts, gradingApi.ts, runApi.ts, sessionApi.ts, streamSse.ts - they send
-// session cookies / tenant headers) and the unused _components (GradingResultPanel, SubmissionPanel, TestCasePanel).
+// The coding-test API clients (api.ts, gradingApi.ts, runApi.ts, sessionApi.ts, streamSse.ts - they send session cookies / tenant
+// headers) moved to this folder's root (AB#3487) but are NOT exported from this door: a door importer must not pull @/lib/http.
+// Still at their old path: the unused _components (GradingResultPanel, SubmissionPanel, TestCasePanel; Stage 5 list).
 export * from './types';
 export * from './ui';
 export { default as CelebrationModal } from './_components/CelebrationModal';
