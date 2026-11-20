@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, act, cleanup } from '@testing-library/react';
+import { render, screen, fireEvent, act, cleanup, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
 // Renders the real JobsContents component with its network layer and the
@@ -11,12 +11,13 @@ const mockGetSmartMatchedJobs = vi.fn();
 
 vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(),
+  useRouter: () => ({ push: vi.fn() }),
 }));
 vi.mock('@/hooks/useCurrentUserId', () => ({
   useCurrentUserId: () => ({ userId: 'test-user' }),
 }));
 vi.mock('sonner', () => ({
-  toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() },
+  toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() }),
 }));
 vi.mock('@/api/jobsApi', () => ({
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -37,7 +38,13 @@ vi.mock('@/app/(jobs)/jobslogin/_components/sidebar/JobsRightSidebar', () => ({
 const mockLogger = vi.hoisted(() => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() }));
 vi.mock('@/lib/logger', () => ({ default: mockLogger, logger: mockLogger }));
 vi.mock('@/app/(jobs)/jobslogin/_components/chat/NancyChat', () => ({ default: () => null }));
-vi.mock('@/app/(jobs)/jobslogin/_components/JobsFilterSidebar', () => ({ default: () => null }));
+// Exposes the "Filters" request count JobsContents hands the sidebar.
+vi.mock('@/app/(jobs)/jobslogin/_components/JobsFilterSidebar', () => ({
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  default: ({ openAllFiltersRequest }: any) => (
+    <span data-testid="filters-request">{String(openAllFiltersRequest ?? 0)}</span>
+  ),
+}));
 // Minimal stand-ins that expose the callbacks JobsContents wires up.
 vi.mock('@/app/(jobs)/jobslogin/_components/sidebar/JobList', () => ({
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -50,8 +57,9 @@ vi.mock('@/app/(jobs)/jobslogin/_components/sidebar/JobList', () => ({
 }));
 vi.mock('@/app/(jobs)/jobslogin/_components/JobDetailsInline', () => ({
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  default: ({ job, onApplyClick }: any) => (
+  default: ({ job, onApplyClick, onBack }: any) => (
     <div>
+      <button type="button" onClick={() => onBack?.()}>details back</button>
       <span data-testid="details-applied">{String(job.is_applied)}</span>
       <span data-testid="details-match">{job.matchText}</span>
       <button type="button" onClick={() => onApplyClick?.()}>inline apply</button>
@@ -235,7 +243,7 @@ describe('JobsContents — Smart Match warm-up retry loop', () => {
     await advance(0);
     expect(mockGetSmartMatchedJobs).toHaveBeenCalledTimes(1);
 
-    const input = screen.getByPlaceholderText('Search by title or company');
+    const input = screen.getByPlaceholderText('Search by title or company...');
     fireEvent.change(input, { target: { value: 'engineer' } });
     fireEvent.keyDown(input, { key: 'Enter' });
     await advance(0);
@@ -425,7 +433,7 @@ describe('JobsContents — Smart Match for a profile with no skills', () => {
 
     expect(screen.getByText('view first job')).toBeInTheDocument();
     expect(screen.getByText(/aren.t ranked for you yet/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Add skills' })).toHaveAttribute('href', '/profile');
+    expect(screen.getByRole('link', { name: 'Add Skills' })).toHaveAttribute('href', '/profile');
 
     await advance(120_000);
     expect(mockGetSmartMatchedJobs).toHaveBeenCalledTimes(1);
@@ -546,5 +554,201 @@ describe('JobsContents — Smart Match load failures say what failed', () => {
     expect(toast.error).toHaveBeenCalledWith(
       "Couldn't reach CareerBOT. Please check your internet connection and try again.",
     );
+  });
+});
+
+// The list and the job details share one scroll container (#jobs-main-scroll).
+describe('JobsContents — job details scroll position and the Filters request', () => {
+  beforeEach(() => {
+    sessionStorage.clear();
+    localStorage.clear();
+    mockGetSmartMatchedJobs.mockReset();
+    mockGetSmartMatchedJobs.mockResolvedValue({
+      ...EMPTY_SCORED,
+      total: 1,
+      jobs: [{ job: { id: 'job-9', title: 'Frontend Engineer', company: 'Acme' }, match: { score: 80 } }],
+    });
+  });
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+  });
+
+  it('opens details at the top and puts the list back where it was on Back', async () => {
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
+      cb(0);
+      return 0;
+    });
+    render(<JobsContents />);
+    const viewFirst = await screen.findByText('view first job');
+    const panel = document.getElementById('jobs-main-scroll') as HTMLElement;
+    const scrollTo = vi.fn();
+    panel.scrollTo = scrollTo as unknown as typeof panel.scrollTo;
+    Object.defineProperty(panel, 'scrollTop', { configurable: true, value: 640 });
+
+    fireEvent.click(viewFirst);
+    expect(screen.getByTestId('details-match')).toBeInTheDocument();
+    expect(scrollTo).toHaveBeenLastCalledWith({ top: 0 });
+
+    fireEvent.click(screen.getByText('details back'));
+    expect(await screen.findByText('view first job')).toBeInTheDocument();
+    expect(scrollTo).toHaveBeenLastCalledWith({ top: 640 });
+  });
+
+  it('shows new results from the top when searching from a job\'s details', async () => {
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
+      cb(0);
+      return 0;
+    });
+    render(<JobsContents />);
+    const viewFirst = await screen.findByText('view first job');
+    const panel = document.getElementById('jobs-main-scroll') as HTMLElement;
+    const scrollTo = vi.fn();
+    panel.scrollTo = scrollTo as unknown as typeof panel.scrollTo;
+
+    fireEvent.click(viewFirst);
+    scrollTo.mockClear();
+    const input = screen.getByPlaceholderText('Search by title or company...');
+    fireEvent.change(input, { target: { value: 'engineer' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+
+    expect(await screen.findByText('view first job')).toBeInTheDocument();
+    expect(scrollTo).toHaveBeenCalledWith({ top: 0 });
+  });
+
+  // The search card's Filters button bumps the request; the sidebar is not
+  // rendered while details are open and gets the same count back on Back
+  // (JobsFilterSidebar itself ignores that old count: JobsPageRedesign.test.tsx).
+  it('hides Filters while details are open and keeps the request count across Back', async () => {
+    render(<JobsContents />);
+    await screen.findByText('view first job');
+    expect(screen.getByTestId('filters-request')).toHaveTextContent('0');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
+    expect(screen.getByTestId('filters-request')).toHaveTextContent('1');
+
+    fireEvent.click(screen.getByText('view first job'));
+    expect(screen.queryByTestId('filters-request')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Filters' })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByText('details back'));
+    expect(await screen.findByTestId('filters-request')).toHaveTextContent('1');
+  });
+});
+
+describe('JobsContents — add-skills popup for a profile with no skills', () => {
+  const NO_SKILLS = {
+    ...EMPTY_SCORED,
+    jobs: [{ job: { id: 'j1', title: 'Software Engineer', company: 'Zepto' }, match: null }],
+    total: 1,
+    scored: false,
+    unscored_reason: 'no_profile_skills',
+  };
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    sessionStorage.clear();
+    mockGetSmartMatchedJobs.mockReset();
+    mockGetSmartMatchedJobs.mockResolvedValue(NO_SKILLS);
+  });
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+  });
+
+  // The card is a labelled region; screen readers hear it through a polite live region that is mounted
+  // before the prompt opens (not an alert: it carries buttons and is not urgent).
+  const popup = () => screen.queryByRole('region', { name: 'Get your match score for every job' });
+  const announcer = () => screen.getByTestId('add-skills-announcer');
+
+  it('shows once and closes itself after 5 seconds', async () => {
+    render(<JobsContents />);
+    await advance(0);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(popup()).toHaveTextContent('Add your skills to your profile');
+
+    await advance(4_900);
+    expect(popup()).toBeInTheDocument();
+    await advance(200);
+    expect(popup()).not.toBeInTheDocument();
+
+    // A new search refetches the same no-skills list: no second popup.
+    const input = screen.getByPlaceholderText('Search by title or company...');
+    fireEvent.change(input, { target: { value: 'engineer' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    await advance(0);
+    expect(mockGetSmartMatchedJobs).toHaveBeenCalledTimes(2);
+    expect(popup()).not.toBeInTheDocument();
+  });
+
+  // WCAG 2.2.1: it must not close under someone reading it or about to press one of its buttons.
+  it('waits while the pointer is over it, then closes 5 seconds after the pointer leaves', async () => {
+    render(<JobsContents />);
+    await advance(0);
+    await advance(3_000);
+    fireEvent.mouseEnter(popup() as HTMLElement);
+    await advance(10_000);
+    expect(popup()).toBeInTheDocument();
+
+    fireEvent.mouseLeave(popup() as HTMLElement);
+    await advance(4_900);
+    expect(popup()).toBeInTheDocument();
+    await advance(200);
+    expect(popup()).not.toBeInTheDocument();
+  });
+
+  it('waits while keyboard focus is inside it, including moves between its buttons', async () => {
+    render(<JobsContents />);
+    await advance(0);
+    const box = popup() as HTMLElement;
+    const close = within(box).getByRole('button', { name: 'Close' });
+    const addSkills = within(box).getByRole('button', { name: /Add Skills/ });
+    fireEvent.focus(close);
+    await advance(6_000);
+    fireEvent.blur(close, { relatedTarget: addSkills });
+    fireEvent.focus(addSkills);
+    await advance(6_000);
+    expect(popup()).toBeInTheDocument();
+
+    fireEvent.blur(addSkills, { relatedTarget: document.body });
+    await advance(4_900);
+    expect(popup()).toBeInTheDocument();
+    await advance(200);
+    expect(popup()).not.toBeInTheDocument();
+  });
+
+  it('announces itself through a live region that is mounted before it opens', async () => {
+    render(<JobsContents />);
+    // Mounted (and empty) before the no-skills response arrives, so adding text to it is announced.
+    expect(announcer()).toHaveAttribute('role', 'status');
+    expect(announcer()).toBeEmptyDOMElement();
+    await advance(0);
+    expect(popup()).toBeInTheDocument();
+    // The gist in other words, not the prompt's own title and text, so a screen reader reading through
+    // the page meets those once (in the prompt), not twice.
+    const cue = 'Tip: add your skills in Profile to see a match score for every job.';
+    expect(announcer()).toHaveTextContent(cue);
+    await advance(4_900);
+    expect(popup()).toBeInTheDocument();
+    expect(announcer()).toHaveTextContent(cue);
+    expect(screen.getAllByText('Get your match score for every job', { exact: false })).toHaveLength(1);
+    expect(screen.getAllByText("Add your skills to your profile and we'll rank these jobs", { exact: false })).toHaveLength(1);
+    await advance(200);
+    expect(popup()).not.toBeInTheDocument();
+    expect(announcer()).toBeEmptyDOMElement();
+  });
+
+  it('closes on its Close button', async () => {
+    render(<JobsContents />);
+    await advance(0);
+    fireEvent.click(within(popup() as HTMLElement).getByRole('button', { name: 'Close' }));
+    expect(popup()).not.toBeInTheDocument();
+  });
+
+  it('does not show when the profile has skills', async () => {
+    mockGetSmartMatchedJobs.mockResolvedValue({ ...NO_SKILLS, scored: true, unscored_reason: null });
+    render(<JobsContents />);
+    await advance(0);
+    expect(popup()).not.toBeInTheDocument();
   });
 });

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { MessageCircle, X } from "lucide-react";
+import { ChevronRight, MessageCircle, MessageCircleMore, X } from "lucide-react";
 import TopPickCard from "./TopPickCard";
 import TrendingSkillsCard from "./TrendingSkillsCard";
 
@@ -20,12 +20,14 @@ export default function JobsRightSidebar({
   topPicks = [],
   topPicksLoading = false,
   topPicksEmptyMessage,
+  topPicksEmptyAction,
   onChatOpen,
   onViewAllRecommendations,
 }: {
   readonly topPicks?: Job[];
   readonly topPicksLoading?: boolean;
   readonly topPicksEmptyMessage?: string;
+  readonly topPicksEmptyAction?: { readonly label: string; readonly href: string };
   readonly onChatOpen?: () => void;
   readonly onViewAllRecommendations?: () => void;
 }) {
@@ -35,18 +37,19 @@ export default function JobsRightSidebar({
     <>
       <div className="jobs-intelligence-body scrollbar-hide relative min-h-0 flex-1 overflow-y-auto scroll-smooth bg-white px-3 pb-3 pt-2">
         <div className="divide-y divide-slate-100">
-          <div className="mb-3 overflow-hidden rounded-lg border border-slate-200 bg-white">
+          <div className="mb-3 overflow-hidden rounded-2xl border border-[#E3E9F2] bg-white shadow-[0_4px_16px_rgba(16,24,40,0.06)]">
             <TopPickCard
               jobs={topPicks}
               loading={topPicksLoading}
               emptyMessage={topPicksEmptyMessage}
+              emptyAction={topPicksEmptyAction}
               onViewAll={onViewAllRecommendations}
             />
           </div>
-          <div className="my-3 overflow-hidden rounded-lg border border-slate-200 bg-white">
+          <div className="my-3 overflow-hidden rounded-2xl border border-[#E3E9F2] bg-white shadow-[0_4px_16px_rgba(16,24,40,0.06)]">
             <TrendingSkillsCard />
           </div>
-          <div className="my-3 rounded-lg border border-slate-200 bg-white p-4">
+          <div className="my-3 overflow-hidden rounded-2xl border border-[#E3E9F2] bg-white p-4 shadow-[0_4px_16px_rgba(16,24,40,0.06)]">
             <div className="flex items-start gap-3">
               <button
                 type="button"
@@ -54,7 +57,8 @@ export default function JobsRightSidebar({
                   setBubbleDismissed(false);
                   onChatOpen?.();
                 }}
-                className="relative h-10 w-10 shrink-0 rounded-full focus:outline-none"
+                aria-label="Open Nancy chat"
+                className="relative h-[60px] w-[60px] shrink-0 rounded-full bg-[#EAF1FB] p-0.5 ring-2 ring-[#DCE6F6] focus:outline-none"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
@@ -62,25 +66,32 @@ export default function JobsRightSidebar({
                   alt="Nancy AI"
                   className="h-full w-full rounded-full object-cover"
                 />
-                <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-white bg-emerald-400" />
               </button>
-              <div className="min-w-0 flex-1">
+              <div className="min-w-0 flex-1 pt-0.5">
                 <div className="flex items-center gap-2">
-                  <h3 className="text-[15px] font-semibold text-gray-900">Nancy AI Assistant</h3>
-                  <span className="rounded bg-gray-100 px-1.5 py-0.5 text-[10px] font-semibold text-gray-500">BETA</span>
+                  <h3 className="text-[16px] font-bold leading-tight text-[#0F1B3D]">Nancy AI Assistant</h3>
+                  <span className="rounded-full bg-[#E3ECF9] px-2 py-0.5 text-[10px] font-bold text-[#1D4FA8]">BETA</span>
                 </div>
-                <p className="mt-1 text-[12px] leading-relaxed text-gray-500">
-                  Ask about fit, salary, gaps, and your next best move.
+                <p className="mt-1.5 flex items-center gap-1.5 text-[13px] font-semibold text-[#16A34A]">
+                  <span className="h-2 w-2 rounded-full bg-[#22C55E]" aria-hidden="true" />
+                  Online
                 </p>
-                <button
-                  type="button"
-                  onClick={onChatOpen}
-                  className="mt-3 w-full rounded border border-slate-200 bg-white px-4 py-2 text-[13px] font-semibold text-[#4F46E5] transition-colors hover:bg-gray-50"
-                >
-                  Chat with Nancy
-                </button>
               </div>
             </div>
+
+            <p className="mt-3 text-[13.5px] leading-snug text-[#334155]">
+              Get guidance on job fit, salary, skill gaps, and your next career move.
+            </p>
+
+            <button
+              type="button"
+              onClick={onChatOpen}
+              className="mt-3 flex h-12 w-full items-center justify-center gap-2.5 rounded-xl bg-[#1D4FA8] px-4 text-[14px] font-semibold text-white shadow-[0_6px_16px_rgba(29,79,168,0.25)] transition-colors hover:bg-[#184488]"
+            >
+              <MessageCircleMore size={19} aria-hidden="true" />
+              <span className="flex-1 text-center">Chat with Nancy</span>
+              <ChevronRight size={17} strokeWidth={2.25} aria-hidden="true" />
+            </button>
           </div>
         </div>
       </div>
