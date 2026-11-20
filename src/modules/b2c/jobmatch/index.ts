@@ -18,7 +18,7 @@
 // and the app/(jobs)/jobmatch route files.
 // finish-4 AB#3435: JobMatchShellContext.tsx, analysis/CustomizePanel.tsx, analysis/customization.ts, resume/JobMatchSectionEditor.tsx,
 // resume/JobMatchTemplateThree.tsx and resume/resumeKeywordHighlights.tsx moved here; they are reached by their leaf paths, not published here.
-// slice 2 AB#3454: JobMatchHomePage.tsx, landing/* (9 sections), wizard/* (5), analysis/applyResumeLayout.ts with the 11 CSS modules they
+// slice 2 AB#3454: JobMatchHomePage.tsx, landing/* (9 sections), wizard/* (5), analysis/applyResumeLayout.ts with the 12 CSS modules they
 // import, plus jobmatchSession.ts (from utils/, sessionStorage). Reached by their leaf paths (old-path bridges), not published here.
 // api/parserApi.ts (shared with ATS, cover letter and mock interview; roadmap -> b2c/jobmatch) still waits at its old path.
 export * from './metricBlank';

@@ -1,7 +1,7 @@
 /**
- * Stage 3 finish b2c/jobmatch, slice 2 (AB#3454): 18 used b2c/jobmatch .ts/.tsx files moved into src/modules/b2c/jobmatch/ (same
+ * Stage 3 finish b2c/jobmatch, slice 2 (AB#3454): 17 used b2c/jobmatch .ts/.tsx files moved into src/modules/b2c/jobmatch/ (same
  * relative layout for src/app/(jobs)/jobmatch/_components/*: JobMatchHomePage, landing/* (9), wizard/* (5), analysis/applyResumeLayout;
- * src/utils/jobmatchSession.ts flat at the module root), plus the 11 CSS modules they import (owner 2026-11-20 "A": a CSS module moves
+ * src/utils/jobmatchSession.ts flat at the module root), plus the 12 CSS modules they import (owner 2026-11-20 "A": a CSS module moves
  * with its importers, no CSS bridge). Each old .ts/.tsx path is a bridge that re-exports its own moved leaf. This test proves: every old
  * path exposes exactly the runtime export names the file had before the move and every value is the very same object as the moved
  * leaf's; each bridge keeps the "use client" line of its moved file, names its exports (no `export *` in a client module) and points at
@@ -113,14 +113,20 @@ const DOOR_NAMES = [
 
 const gitFiles = (...args: string[]) =>
   execFileSync("git", ["grep", "-l", ...args], { cwd: process.cwd(), encoding: "utf8" }).split("\n").filter(Boolean);
+// git grep exits 1 when nothing matches; any other failure (no repository, no git) must fail the guard, not pass it
 const gitFilesOrNone = (...args: string[]) => {
-  try { return gitFiles(...args); } catch { return []; }
+  try {
+    return gitFiles(...args);
+  } catch (err) {
+    if ((err as { status?: number }).status === 1) return [];
+    throw err;
+  }
 };
 
 describe("b2c jobmatch slice 2 bridges (AB#3454)", () => {
-  it("covers all 18 moved .ts/.tsx files and 11 CSS modules", () => {
-    expect(ITEMS).toHaveLength(18);
-    expect(CSS).toHaveLength(11);
+  it("covers all 17 moved .ts/.tsx files and 12 CSS modules", () => {
+    expect(ITEMS).toHaveLength(17);
+    expect(CSS).toHaveLength(12);
   });
 
   it.each(ITEMS)("%s: the old path exports exactly its runtime names at base", (_o, _l, _k, oldMod, _n, expected) => {
@@ -174,7 +180,7 @@ describe("b2c jobmatch slice 2 bridges (AB#3454)", () => {
 
   it("no test vi.mock / doMock / importActual targets an old path the moved files now bypass", () => {
     const offenders = BYPASSED.flatMap((p) =>
-      gitFilesOrNone("-E", `vi\\.(mock|doMock|importActual)\\([^)]*${p.replace(/[()]/g, "\\$&")}['"]`, "--", "src"));
+      gitFilesOrNone("-E", `vi\\.(mock|doMock|importActual)\\([^)]*${p.replace(/[()]/g, "\\$&")}(\\.tsx?)?['"]`, "--", "src"));
     expect(offenders).toEqual([]);
   });
 
