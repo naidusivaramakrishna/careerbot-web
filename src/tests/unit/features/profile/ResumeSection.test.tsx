@@ -26,7 +26,7 @@ vi.mock('@/api/userApi', () => ({
 }));
 
 const mockSetProfileData = vi.fn();
-vi.mock('@/app/(user)/profile/context/ProfileContext', () => ({
+vi.mock('@/modules/candidate-features/profile/context/ProfileContext', () => ({
   useProfileContext: vi.fn(() => ({ profileData: {}, setProfileData: mockSetProfileData })),
 }));
 

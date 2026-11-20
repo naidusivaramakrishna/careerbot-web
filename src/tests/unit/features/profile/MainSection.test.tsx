@@ -45,7 +45,7 @@ const mockSetProfileData = vi.fn();
 const mockSetActiveTab = vi.fn();
 const mockSetProfilePicUrl = vi.fn();
 
-vi.mock('@/app/(user)/profile/context/ProfileContext', () => ({
+vi.mock('@/modules/candidate-features/profile/context/ProfileContext', () => ({
   useProfileContext: () => ({
     profileData: profileDataOverride,
     setProfileData: mockSetProfileData,
@@ -81,7 +81,7 @@ vi.mock('@/components/EmailVerificationBanner', () => ({
 }));
 
 // ProfileTabs renders all profile sections — mock to avoid deep render tree
-vi.mock('@/app/(user)/profile/_components/ProfileTabs', () => ({
+vi.mock('@/modules/candidate-features/profile/_components/ProfileTabs', () => ({
   default: () => React.createElement('div', { 'data-testid': 'profile-tabs-mock' }),
 }));
 

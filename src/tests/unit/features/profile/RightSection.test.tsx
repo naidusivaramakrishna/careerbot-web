@@ -53,7 +53,7 @@ vi.mock('@/api/linkedinParsingApi', () => ({
   importLinkedInProfile: vi.fn(),
 }));
 
-vi.mock('@/app/(user)/profile/context/ProfileContext', () => ({
+vi.mock('@/modules/candidate-features/profile/context/ProfileContext', () => ({
   useProfileContext: () => ({ setProfileData: vi.fn() }),
 }));
 
@@ -69,7 +69,7 @@ vi.mock('@/lib/logger', () => {
   return { default: mock, logger: mock };
 });
 
-vi.mock('@/app/(user)/profile/_utils/resumeMapper', () => ({
+vi.mock('@/modules/candidate-features/profile/_utils/resumeMapper', () => ({
   mapResumeToProfile: vi.fn(),
 }));
 
@@ -450,7 +450,7 @@ describe('RightSection — a parse that yields nothing changes nothing', () => {
   });
 
   it('keeps every section when the real mapper turns a blank education entry into "Other" placeholders', async () => {
-    const real = await vi.importActual<typeof import('@/app/(user)/profile/_utils/resumeMapper')>('@/app/(user)/profile/_utils/resumeMapper');
+    const real = await vi.importActual<typeof import('@/modules/candidate-features/profile/_utils/resumeMapper')>('@/modules/candidate-features/profile/_utils/resumeMapper');
     const mapped = real.mapResumeToProfile({ parsed_data: { education: [{}] } } as unknown as Parameters<typeof mapResumeToProfile>[0]);
     expect(mapped.education?.[0]).toMatchObject({ institution: '', degree: 'Other', stream: 'Other' });
     mockMapResumeToProfile.mockReturnValue(mapped);
@@ -464,7 +464,7 @@ describe('RightSection — a parse that yields nothing changes nothing', () => {
   });
 
   it('keeps every section when the only contact text is the "+91 " the mapper puts before a blank phone', async () => {
-    const real = await vi.importActual<typeof import('@/app/(user)/profile/_utils/resumeMapper')>('@/app/(user)/profile/_utils/resumeMapper');
+    const real = await vi.importActual<typeof import('@/modules/candidate-features/profile/_utils/resumeMapper')>('@/modules/candidate-features/profile/_utils/resumeMapper');
     const mapped = real.mapResumeToProfile({ parsed_data: { contact: { phone: ' ' } } } as unknown as Parameters<typeof mapResumeToProfile>[0]);
     expect(mapped.personalInformation?.phone).toMatch(/^\+91 /);
     mockMapResumeToProfile.mockReturnValue(mapped);

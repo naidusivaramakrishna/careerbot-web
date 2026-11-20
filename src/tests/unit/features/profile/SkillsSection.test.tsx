@@ -25,12 +25,12 @@ vi.mock('@/api/userApi', () => ({
 }));
 
 const mockAddSkillItem = vi.fn();
-vi.mock('@/app/(user)/profile/_utils/autoFillHelper', () => ({
+vi.mock('@/modules/candidate-features/profile/_utils/autoFillHelper', () => ({
   addSkillItem: (...args: unknown[]) => mockAddSkillItem(...args),
 }));
 
 const mockSetProfileData = vi.fn();
-vi.mock('@/app/(user)/profile/context/ProfileContext', () => ({
+vi.mock('@/modules/candidate-features/profile/context/ProfileContext', () => ({
   useProfileContext: () => ({ setProfileData: mockSetProfileData }),
 }));
 
@@ -45,7 +45,7 @@ vi.mock('@/lib/logger', () => {
   return { default: mock, logger: mock };
 });
 
-vi.mock('@/app/(user)/profile/_utils/skillsData', () => ({
+vi.mock('@/modules/candidate-features/profile/_utils/skillsData', () => ({
   suggestedSkills: ['React', 'TypeScript', 'Node.js', 'Python'],
 }));
 
