@@ -277,6 +277,14 @@ jobs:
           DATED=$(printf '%s\n' "$ALL" | { grep -E '^staging-[0-9]{8}-[0-9a-f]{8}$' || [ "$?" -eq 1 ]; } | sort -r)
           OLD=$(printf '%s\n' "$DATED" | tail -n +"$((KEEP + 1))")
           if [ -z "$OLD" ]; then echo "nothing to prune"; exit 0; fi
+          # Fail safe (AB#3451 follow-up): staging-live marks the image staging runs.
+          # Without it we cannot tell which image is live, so delete nothing.
+          if ! printf '%s\n' "$ALL" | grep -qx 'staging-live'; then
+            echo "::warning::$IMAGE has no staging-live tag: prune skipped so the running image is never deleted"
+            exit 0
+          fi
+          LIVE=$(digest staging-live) || { echo "::error::could not read the staging-live digest"; exit 1; }
+          [ -n "$LIVE" ] || { echo "::error::empty staging-live digest"; exit 1; }
           # DELETE by digest removes every tag on that manifest, so delete a digest
           # only when all its tags are old dated tags: :staging, the newest $KEEP
           # dated tags and any other tag (e.g. main staging) keep their image.
@@ -295,6 +303,7 @@ jobs:
               case " ${TAGS_OF[$d]} " in *" $t "*) ;; *) continue ;; esac
               [ -z "${SEEN[$d]:-}" ] || continue
               SEEN[$d]=1
+              if [ "$d" = "$LIVE" ]; then echo "keep $t (digest $d is staging-live)"; continue; fi
               keep=""
               for other in ${TAGS_OF[$d]}; do
                 [[ "$NL$OLD$NL" == *"$NL$other$NL"* ]] || keep="$other"   # literal match
