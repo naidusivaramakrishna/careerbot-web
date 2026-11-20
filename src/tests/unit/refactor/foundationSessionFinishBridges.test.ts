@@ -139,6 +139,14 @@ describe("foundation/session finish bridges (AB#3443)", () => {
     expect(legacy.manualTokenRefresh).toBe(fresh.manualTokenRefresh);
   });
 
+  it("cold import, legacy path first: one useTokenRefresh module instance", async () => {
+    vi.resetModules();
+    const legacy = (await import("@/hooks/useTokenRefresh")) as Mod;
+    const fresh = (await import("@/modules/foundation/session-ui/useTokenRefresh")) as Mod;
+    expect(legacy.useTokenRefresh).toBe(fresh.useTokenRefresh);
+    expect(legacy.manualTokenRefresh).toBe(fresh.manualTokenRefresh);
+  });
+
   it("cold import, legacy path first: one chatbotAuth module instance", async () => {
     vi.resetModules();
     const legacy = (await import("@/api/chatbotAuth")) as Mod;
