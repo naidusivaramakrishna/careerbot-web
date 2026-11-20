@@ -481,6 +481,9 @@ const EditorTab: React.FC<Props> = ({
   const accountEmail = useAccountEmail();
   const sectionTitleContext = useMemo(
     () => resolveSectionTitleContext(getAppliedCareerTemplate(accountEmail), resumeData.region),
+    // selectedTemplate and sectionOrder are not read here: getAppliedCareerTemplate reads localStorage, so
+    // these values only tell the memo when the applied template may have changed (they change on apply).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [accountEmail, selectedTemplate, sectionOrder, resumeData.region],
   );
   const listedSectionNames = useMemo(() => sections.map((section) => section.name), [sections]);

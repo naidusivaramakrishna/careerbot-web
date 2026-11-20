@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { render } from "@testing-library/react";
 import React from "react";
-import { getSectionDisplayName, resolveSectionTitleContext } from "@/app/(resume)/builder/creation/_utils/sectionLevelRules";
+import { getSectionDisplayName, previewSectionOrder, resolveSectionTitleContext } from "@/app/(resume)/builder/creation/_utils/sectionLevelRules";
 import Template2 from "@/app/(resume)/templates/Template2";
 
 const applied = (name: string, domain_family?: string) => ({ id: "t1", name, domain_family });
@@ -94,5 +94,20 @@ describe("the preview prints a section only when it is in the editor's order", (
 
   it("prints projects once they are in the order", () => {
     expect(textFor(["Personal Info", "Professional Summary", "Projects"])).toMatch(/Zebra Project/);
+  });
+});
+
+describe("the section order the preview prints", () => {
+  it("uses the editor's main list when it is published, even when it differs from the saved order", () => {
+    expect(previewSectionOrder(["Personal Info", "Work Experience"], ["Personal Info", "Projects"])).toEqual(["Personal Info", "Work Experience"]);
+  });
+
+  it("falls back to the saved order when the editor is not mounted", () => {
+    expect(previewSectionOrder(null, ["Personal Info", "Projects"])).toEqual(["Personal Info", "Projects"]);
+    expect(previewSectionOrder(undefined, undefined)).toEqual([]);
+  });
+
+  it("drops Internships for non-fresher roles", () => {
+    expect(previewSectionOrder(["Personal Info", "Internships"], null)).toEqual(["Personal Info"]);
   });
 });

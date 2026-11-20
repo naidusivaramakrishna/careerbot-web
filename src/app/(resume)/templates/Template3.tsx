@@ -84,7 +84,7 @@ const Template3: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
       return "SERVICE RECORD";
     }
     if (section === "Skills") {
-      const isCorporateDomain = CORPORATE_DOMAINS.ind(domainFamily || '');
+      const isCorporateDomain = CORPORATE_DOMAINS.includes(domainFamily || '');
       const isSeniorLevel = careerLevel === "Senior-Level" || careerLevel === "Lead" || careerLevel === "Architect" || careerLevel === "Manager" || careerLevel === "Director" || careerLevel === "Vice President";
       // A real Core Competencies section (achievement-style phrases from the
       // resume) always wins that heading -- relabeling Skills to the same

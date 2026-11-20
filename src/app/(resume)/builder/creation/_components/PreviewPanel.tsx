@@ -15,7 +15,7 @@ import { useResumeScorePreview } from "../_hooks/useResumeScorePreview";
 import { useFixedTextHighlights } from "../_hooks/useFixedTextHighlights";
 import { useBuilderFixHighlightUnits } from "../_lib/builderFixHighlights";
 import { usePreviewLayout } from "../_hooks/usePreviewLayout";
-import { filterLevelOnlySectionNames } from "../_utils/sectionLevelRules";
+import { previewSectionOrder } from "../_utils/sectionLevelRules";
 import { findHighlightRanges } from "../_utils/fixedTextHighlight";
 import TemplateOne from "./templates/TemplateOne";
 import TemplateTwo from "./templates/TemplateTwo";
@@ -137,7 +137,7 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
   const sectionOrder = useMemo(
     // The editor's main list is what the preview prints; the saved order is the fallback when the
     // editor is not mounted.
-    () => filterLevelOnlySectionNames(editorMainSections ?? contextSectionOrder ?? []),
+    () => previewSectionOrder(editorMainSections, contextSectionOrder),
     [editorMainSections, contextSectionOrder],
   );
   const { canonicalScore, canonicalStatus, setCanonicalScore, markScoreStale } = useScore();

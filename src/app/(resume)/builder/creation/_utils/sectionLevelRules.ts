@@ -50,6 +50,15 @@ export const isFresherSelected = (): boolean => appliedTemplateName().includes('
 export const filterLevelOnlySectionNames = (names: string[]): string[] =>
   isFresherSelected() ? names : names.filter((name) => !LEVEL_ONLY_SECTIONS.has(name));
 
+/**
+ * The section order the preview and the download use: the editor's main list when it is published,
+ * otherwise the saved order. Level-only sections are dropped for non-fresher roles.
+ */
+export const previewSectionOrder = (
+  editorMainSections: string[] | null | undefined,
+  savedOrder: string[] | null | undefined,
+): string[] => filterLevelOnlySectionNames(editorMainSections ?? savedOrder ?? []);
+
 // ── Section titles in the editor ───────────────────────────────────────────
 // The preview renders the applied career-level template. Its career level comes from the template
 // name (PreviewPanel.getCareerLevel) and its domain from domain_family (PreviewPanel.getTemplateByDomain).
