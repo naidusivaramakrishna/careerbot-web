@@ -27,7 +27,8 @@ vi.mock('@/api/resumeatsapi', () => ({ runAtsScan: vi.fn() }));
 vi.mock('sonner', () => ({ toast: { info: vi.fn(), error: vi.fn() } }));
 
 // ── ProfileFillModal — stub avoids focus-trap errors in jsdom ─────────────────
-vi.mock('@/app/(user)/dashboard/_components/ProfileFillModal', () => ({
+// Mocked at its moved leaf (AB#3483): the moved FirstTimeDashboard imports './ProfileFillModal', which resolves there, not to the old-path bridge.
+vi.mock('@/modules/b2c/dashboard/components/ProfileFillModal', () => ({
   default: ({
     isOpen,
     step,
