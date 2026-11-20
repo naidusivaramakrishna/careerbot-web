@@ -1,7 +1,7 @@
 /**
  * Stage 3 b2c/jobs import rewire (AB#3489, follow-up of AB#3463 / AB#3471; owner 2026-11-20 "3 yes": moved files may have their
  * imports rewritten to module paths). Only the rewires that do not change any route bundle are done here: own files relative
- * (jobsApi, jobTracking, jobIdHelper) and the shared HTTP layer through the foundation/http and foundation/tracing front doors.
+ * (jobsApi, jobTracking, jobIdHelper). Front-door rewires (even foundation/http + foundation/tracing) grew route bundles by ~1 kB.
  * Proves: each rewritten import yields the very same values as the old path (same module instance); every import inside
  * src/modules/b2c/jobs is a package, a relative path that stays inside the module, a module front door, or one of the listed
  * legacy imports that wait for owner decisions (see src/modules/b2c/jobs/index.ts) - the list must shrink, never grow.
@@ -12,10 +12,6 @@ import { dirname, join, relative, resolve, sep } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import * as oldHttp from "@/lib/http";
-import * as httpDoor from "@/modules/foundation/http";
-import * as oldCorrelation from "@/lib/correlationId";
-import * as tracingDoor from "@/modules/foundation/tracing";
 import * as oldJobsApi from "@/api/jobsApi";
 import * as newJobsApi from "@/modules/b2c/jobs/jobsApi";
 import * as oldJobTracking from "@/utils/jobTracking";
@@ -30,8 +26,6 @@ const read = (p: string) => readFileSync(join(JOBS_ROOT, p), "utf8");
 
 // [old specifier, old module, new module, names the rewritten files import from it]
 const SAME: Array<[string, Mod, Mod, string[]]> = [
-  ["@/lib/http (default + httpClient)", oldHttp as Mod, httpDoor as Mod, ["default", "httpClient"]],
-  ["@/lib/correlationId", oldCorrelation as Mod, tracingDoor as Mod, ["getCorrelationId"]],
   ["@/api/jobsApi", oldJobsApi as Mod, newJobsApi as Mod, ["getJobById"]],
   ["@/utils/jobTracking", oldJobTracking as Mod, newJobTracking as Mod,
     ["getApplicationHistory", "getSavedJobs", "removeApplication", "removeSavedJob"]],
@@ -40,10 +34,6 @@ const SAME: Array<[string, Mod, Mod, string[]]> = [
 
 // exact import lines after the rewrite (file -> line that must be present)
 const REWRITTEN: Array<[string, string]> = [
-  ["extensionApi.ts", 'import httpClient from "@/modules/foundation/http";'],
-  ["jobApplication.ts", 'import { httpClient } from "@/modules/foundation/http";'],
-  ["jobsApi.ts", "import { httpClient } from '@/modules/foundation/http';"],
-  ["jobsApi.ts", "import { getCorrelationId } from '@/modules/foundation/tracing';"],
   ["smartMatchError.ts", 'import type { SmartMatchResponse } from "./jobsApi";'],
   ["fixResumeForJob.ts", 'import { isValidBackendJobId } from "./jobIdHelper";'],
   ["tracker/_components/JobTracker.tsx", '} from "../../jobTracking";'],
@@ -56,9 +46,13 @@ const walk = (dir: string): string[] =>
 // static `from "x"` (imports and re-exports), side-effect `import "x"`, dynamic `import("x")` and `require("x")` specifiers
 const SPEC = /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+|\brequire\s*\(\s*)["'`]([^"'`]+)["'`]/g;
 const FRONT_DOOR = /^@\/modules\/(foundation|candidate-features|assessment-runner|b2c|college)\/[a-z0-9-]+$/;
-// legacy imports that wait for owner decisions (AB#3471): the marketing door publishes the server-only blog loader; the session-ui,
-// foundation/utils, b2c/jobmatch and b2c/billing doors would grow the /jobs, /tracker, /jobs/tracking and /jobslogin bundles
+// legacy imports that wait for owner decisions (AB#3471): the marketing door publishes the server-only blog loader; every other
+// front door (barrel re-exports, nothing marked side-effect free) grows route bundles when reached instead of the leaf bridge
 const PENDING = [
+  "extensionApi.ts|@/lib/http",
+  "jobApplication.ts|@/lib/http",
+  "jobsApi.ts|@/lib/correlationId",
+  "jobsApi.ts|@/lib/http",
   "fixResumeForJob.ts|@/api/parserApi",
   "fixResumeForJob.ts|@/api/premiumApi",
   "fixResumeForJob.ts|@/utils/jobmatchSession",

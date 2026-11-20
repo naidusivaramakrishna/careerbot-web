@@ -1,4 +1,4 @@
-import { httpClient } from "@/modules/foundation/http";
+import { httpClient } from "@/lib/http";
 
 export interface ApplicationData {
   cover_letter: string;

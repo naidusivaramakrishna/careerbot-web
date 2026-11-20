@@ -9,13 +9,13 @@
 // and tracker/_components/JobTracker.tsx (/tracker). Still at their old paths: the app/(jobs) route files, the
 // jobslogin files open PR #512 edits, and JobCard/JobPreviewModal/MatchAnalysisModal/JobList/JobDetailsInline
 // (relative imports that would not resolve at the new path). AB#3489 rewired the moved files' imports that cost nothing: own
-// files relative (jobsApi, jobTracking, jobIdHelper) and the shared HTTP layer through its front doors (foundation/http,
-// foundation/tracing). Still legacy (AB#3471, owner decisions): home/JobsHomePage.tsx -> @/app/(landing)/_components/LandingNavbar +
+// files relative (jobsApi, jobTracking, jobIdHelper). Still legacy (AB#3471, owner decisions): jobsApi.ts -> @/lib/http +
+// @/lib/correlationId, extensionApi.ts and jobApplication.ts -> @/lib/http; home/JobsHomePage.tsx -> @/app/(landing)/_components/LandingNavbar +
 // LandingFooter (the b2c/marketing door also publishes the server-only blog loader), @/components/SignUpModal, @/hooks/useAuth;
 // fixResumeForJob.ts -> @/api/premiumApi, @/api/parserApi, @/utils/jobmatchSession; tracker/_components/JobTracker.tsx ->
-// @/hooks/useCurrentUserId, @/utils/validators (also tracking/_components/JobTracker.tsx). Through the foundation/session-ui,
-// foundation/utils, b2c/jobmatch and b2c/billing front doors these grew the /tracker, /jobs/tracking and /jobslogin bundles
-// (the doors re-export everything and nothing is marked side-effect free), so they wait. The old-path bridges
+// @/hooks/useCurrentUserId, @/utils/validators (also tracking/_components/JobTracker.tsx). Through the front doors (foundation/
+// http, tracing, session-ui, utils, b2c/jobmatch, billing) these grew route bundles (/tracker +51 kB, /jobs/tracking +23 kB,
+// ~1 kB on 12 routes: the doors re-export everything and nothing is marked side-effect free), so they wait. The old-path bridges
 // app/(jobs)/jobs/tracking/_hooks/useJobTracker.ts and _components/mockTrackerData.ts have no product importer any more
 // (Stage 5 delete candidates). utils/jobLevelUtils.ts has no importers (Stage 5 delete candidate);
 // neither do EXPERIENCE_LEVELS, DEFAULT_*_PRESETS and extract*Presets in ./filterConstants (kept as moved).
