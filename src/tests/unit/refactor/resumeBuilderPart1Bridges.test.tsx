@@ -260,6 +260,19 @@ describe("resume-builder part 1 bridges: start components, templates page, catal
     expect(ITEMS).toHaveLength(30);
   });
 
+  // the runtime name lists above were taken from the TypeScript checker at base 81f3b572; this pins them to the base tree itself
+  // (the moved leaves must stay byte-identical to their base blobs in this PR, so a removal from both leaf and bridge cannot pass)
+  it.each(ITEMS)("%s: the moved leaf is byte-identical to the file at base 81f3b572", (oldPath, leaf) => {
+    let base: string;
+    try {
+      base = execFileSync("git", ["rev-parse", `81f3b572:src/${oldPath}`], { cwd: process.cwd(), encoding: "utf8" }).trim();
+    } catch {
+      return; // base commit not in this clone (shallow CI checkout): the name lists above still pin the exports
+    }
+    const now = execFileSync("git", ["hash-object", join("src/modules", leaf)], { cwd: process.cwd(), encoding: "utf8" }).trim();
+    expect(now).toBe(base);
+  });
+
   it.each(ITEMS)("%s: the old path exports exactly its runtime names at base", (_o, _l, _c, _k, oldMod, _n, expected) => {
     expect(names(oldMod)).toEqual([...expected].sort());
   });
@@ -372,7 +385,9 @@ describe("resume-builder part 1 bridges: start components, templates page, catal
 
   it("no product file imports the moved leaves directly (importers keep the old paths)", () => {
     const leafSpecs = ITEMS.map(([, leaf]) => spec(leaf));
-    const direct = gitFilesOrNone("-F", ...leafSpecs.flatMap((s) => ["-e", `'${s}'`, "-e", `"${s}"`]), "--", "src")
+    // quoted specifier with or without an explicit .ts / .tsx / .js extension
+    const quoted = (s: string) => ["", ".ts", ".tsx", ".js"].flatMap((ext) => ["-e", `'${s}${ext}'`, "-e", `"${s}${ext}"`]);
+    const direct = gitFilesOrNone("-F", ...leafSpecs.flatMap(quoted), "--", "src")
       .filter((f) => !f.includes("/tests/") && !ITEMS.some(([oldPath]) => f === `src/${oldPath}`));
     expect(direct).toEqual([]);
   });
