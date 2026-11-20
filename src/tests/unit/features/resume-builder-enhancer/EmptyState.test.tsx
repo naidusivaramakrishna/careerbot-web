@@ -28,7 +28,7 @@ vi.mock('@/lib/logger', () => ({
   },
 }));
 
-vi.mock('@/app/(resume)/builder/start/_components/UploadResumeModal', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/start/_components/UploadResumeModal', () => ({
   default: ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) =>
     isOpen ? (
       <div role="dialog" aria-label="Upload resume modal">
