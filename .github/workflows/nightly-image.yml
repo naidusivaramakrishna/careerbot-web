@@ -4,8 +4,15 @@
 # Every develop2 image goes to main staging (app.intelicoreai.com), deployed by
 # /root/deploy_main_1119.sh on the VM. Tags are staging-YYYYMMDD-<sha8> plus the
 # moving :staging; old nightly-* tags are left alone (never pruned by this file).
-# File name, runner label `nightly` and secret ACR_NIGHTLY_PASSWORD keep their old
-# names so the runners, secrets and `gh workflow run nightly-image` keep working.
+# File name, workflow name, runner label `nightly` and secret ACR_NIGHTLY_PASSWORD keep
+# their old names so the runners, secrets and `gh workflow run nightly-image` keep working.
+#
+# The image staging is running must never be pruned (19-Nov the prune deleted it):
+# every staging deploy also tags the deployed digest `staging-live` in ACR, e.g.
+#   az acr import -n intelicorecareerbotacr --force \
+#     --source <registry>/<image>:staging-YYYYMMDD-<sha8> --image <image>:staging-live
+# The prune below deletes a digest only when ALL its tags are old dated tags, so a
+# digest that also carries staging-live is always kept, however old it gets.
 #
 # Frontend twin of careerbot-api's and careerbot-ai's nightly-image.yml; the
 # registry logic is the same, only the image name and the build differ.
@@ -77,7 +84,7 @@
 # The registry login goes to a per-job auth file under $RUNNER_TEMP (removed by
 # an always() step) and curl gets the credentials on stdin, so nothing outlives
 # the job or shows in argv.
-name: staging-image
+name: nightly-image   # kept: `gh workflow run nightly-image` matches this name
 
 on:
   schedule:
@@ -110,7 +117,7 @@ jobs:
       REGISTRY: intelicorecareerbotacr-fvb2abghdkase8a4.azurecr.io
       IMAGE: careerbot-web
       ACR_USER: nightly-ci
-      KEEP: "5"   # staging rollback needs more than 3 (19-Nov: the running image was pruned)
+      KEEP: "5"   # rollback depth only; the RUNNING image is protected by its staging-live tag (see header)
       ACCEPT: "application/vnd.docker.distribution.manifest.v2+json,application/vnd.oci.image.manifest.v1+json,application/vnd.oci.image.index.v1+json,application/vnd.docker.distribution.manifest.list.v2+json"
       # Registry API helpers, eval'd by the steps that call ACR.
       ACR_LIB: |
