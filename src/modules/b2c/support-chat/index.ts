@@ -6,8 +6,13 @@
 // through next/dynamic, ssr:false) - but they are NOT re-exported here: an importer of a leaf helper (e.g.
 // ClientLayout's isChatbotAllowedOnPage) must not eagerly load chatbotApi/http/auth or the widget, which
 // ClientLayout loads lazily by file path. Their users import the leaf file (old path bridge or
-// ./components/<File>). Still at their old paths: ChatApp (with ChatApp.css), api/chatbotApi.ts,
-// api/chatbotAuth.ts and the support pages - they follow after the http/session work.
+// ./components/<File>). AB#3440 moved the chatbot UI (components/ChatApp.tsx with its ChatApp.css) and the
+// support chat/ticket API client (chatbotApi.ts) here as well; they are NOT re-exported here either, for the
+// same reason (importers keep the old-path bridges). Status: moved, not finished (old-path imports inside moved
+// files remain, e.g. components/ChatApp.tsx -> @/api/chatbotApi, @/api/chatbotAuth; chatbotApi.ts -> @/lib/http).
+// Follow-up AB#3444 rewrites them and the test mocks, then adds this module to scripts/boundaries/finished-modules.json.
+// api/chatbotAuth.ts belongs to foundation/session (architecture/CAREERBOT_FOLDER_STRUCTURE_AND_ROADMAP_2026-11-01.txt:298
+// and :1261) and the support pages are route files; they stay at their old paths.
 // src/components/chatbot/index.ts has no importer (Stage 5 delete candidate).
 export * from './chatbotVisibility';
 export * from './resolveTopicTarget';
