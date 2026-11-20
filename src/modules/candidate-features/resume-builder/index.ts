@@ -1,7 +1,8 @@
 // Front door of candidate-features/resume-builder (Stage 3 AB#3366, owner Q6 decision 2026-11-18). First: the builder's
 // static suggestion lists (data/: companies, locations, technologies; from src/types/) and detectCareerLevel (from src/utils/).
-// Later batches added more leaf files (notes below). Still at their old paths: the builder screens and components
-// (app/(resume)/builder, ResumeContext, the other creation/_utils and _lib files), app/(resume)/templates and their components.
+// Later batches added more leaf files (notes below). Still at their old paths (after part 2, AB#3493): the builder route files,
+// ResumeContext, PreviewPanel, EditorTab, ResumeSide, the editor/resumeGPT/score/templates components, useBuilderDisplayScore,
+// sectionLevelRules, sectionOrderFill, skillsFilterByDomain, start ResumeTableRow, templates Template1-4, and the Stage 5 delete list.
 export * from './data/companies';
 export * from './data/locations';
 export * from './data/technologies';

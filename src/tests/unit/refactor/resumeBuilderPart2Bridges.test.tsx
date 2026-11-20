@@ -263,7 +263,9 @@ describe("resume-builder part 2 bridges: builder utils/hooks/score, resume list 
     try {
       base = execFileSync("git", ["rev-parse", `12fb20c6:src/${oldPath}`], { cwd: process.cwd(), encoding: "utf8" }).trim();
     } catch {
-      return; // base commit not in this clone (shallow CI checkout): the name lists above still pin the exports
+      // base commit not in this clone (shallow CI checkout): the name lists above still pin the exports; say so instead of a silent pass
+      console.warn(`resumeBuilderPart2Bridges: base 12fb20c6 not in this clone - blob check skipped for ${oldPath}`);
+      return;
     }
     const now = execFileSync("git", ["hash-object", join("src/modules", leaf)], { cwd: process.cwd(), encoding: "utf8" }).trim();
     expect(now).toBe(base);
@@ -309,13 +311,17 @@ describe("resume-builder part 2 bridges: builder utils/hooks/score, resume list 
   });
 
   it("exported types are the same at the old and the new path", () => {
-    expectTypeOf<OldSortOption>().toEqualTypeOf<NewSortOption>();
-    expectTypeOf<OldViewMode>().toEqualTypeOf<NewViewMode>();
-    expectTypeOf<OldAtsTone>().toEqualTypeOf<NewAtsTone>();
-    expectTypeOf<OldHeaderLayout>().toEqualTypeOf<NewHeaderLayout>();
+    expectTypeOf<OldAiScoreReadiness>().toEqualTypeOf<NewAiScoreReadiness>();
+    expectTypeOf<OldReadinessItem>().toEqualTypeOf<NewReadinessItem>();
+    expectTypeOf<OldTextUnit>().toEqualTypeOf<NewTextUnit>();
+    expectTypeOf<OldSkillAddedDetail>().toEqualTypeOf<NewSkillAddedDetail>();
+    expectTypeOf<OldConfirmableSuggestion>().toEqualTypeOf<NewConfirmableSuggestion>();
     expectTypeOf<OldNormalizedResumeData>().toEqualTypeOf<NewNormalizedResumeData>();
-    expectTypeOf<OldAppliedCareerTemplate>().toEqualTypeOf<NewAppliedCareerTemplate>();
-    expectTypeOf<OldCareerLevel>().toEqualTypeOf<NewCareerLevel>();
+    expectTypeOf<OldPreviewScoreBreakdown>().toEqualTypeOf<NewPreviewScoreBreakdown>();
+    expectTypeOf<OldPreviewScoreResult>().toEqualTypeOf<NewPreviewScoreResult>();
+    expectTypeOf<OldPreviewScoreSuggestion>().toEqualTypeOf<NewPreviewScoreSuggestion>();
+    expectTypeOf<OldPreviewLayoutSettings>().toEqualTypeOf<NewPreviewLayoutSettings>();
+    expectTypeOf<OldCanonicalScoreStatus>().toEqualTypeOf<NewCanonicalScoreStatus>();
   });
 
   it("the moved files keep exactly their relative imports", () => {
