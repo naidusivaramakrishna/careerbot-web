@@ -23,6 +23,11 @@ import { submitPracticeAnswer, getNotes, SubmitAnswerResponse, HrQuestion, Gener
 
 const HR_QUESTIONS_KEY = "hr_generated_questions";
 import { useMockInterview } from "@/app/(interview)/mock-interview/_context/MockInterviewContext";
+import {
+  getPracticeAnswerErrorRejection,
+  getPracticeAnswerRejection,
+  getTranscriptRejection,
+} from "@/lib/englishTranscript";
 
 // ─── Note-matching helpers ────────────────────────────────────────────────────
 
@@ -271,7 +276,20 @@ function HRPracticeContent() {
       if (sessionId) formData.append("session_id", sessionId);
       formData.append("question_id", question.question_id);
 
-      const apiResponse = await submitPracticeAnswer(formData) as unknown as SubmitAnswerResponse;
+      const result = await submitPracticeAnswer(formData);
+      const serverRejection = getPracticeAnswerRejection(result);
+      if (serverRejection) {
+        showSubmitError(serverRejection);
+        return;
+      }
+      const apiResponse = result as SubmitAnswerResponse;
+      // The server must reject unsupported speech before scoring or saving.
+      // This transcript check remains as a defensive compatibility fallback.
+      const transcriptRejection = getTranscriptRejection(apiResponse.transcript, apiResponse);
+      if (transcriptRejection) {
+        showSubmitError(transcriptRejection);
+        return;
+      }
       const q = questions[currentIndex];
       const answer: AnswerState = {
         transcript: apiResponse.transcript,
@@ -297,7 +315,12 @@ function HRPracticeContent() {
 
       setCurrentAnswer(answer);
       setAnsweredMap((m) => ({ ...m, [question.question_id]: answer }));
-    } catch {
+    } catch (error) {
+      const serverRejection = getPracticeAnswerErrorRejection(error);
+      if (serverRejection) {
+        showSubmitError(serverRejection);
+        return;
+      }
       const q = questions[currentIndex];
       const fallback: AnswerState = {
         transcript: "Transcript unavailable — re-record to get a full transcript.",
@@ -325,7 +348,7 @@ function HRPracticeContent() {
     } finally {
       setIsSubmitting(false);
     }
-  }, [sessionId, question?.question_id, roundNumber, questions, currentIndex]);
+  }, [sessionId, question?.question_id, roundNumber, questions, currentIndex, showSubmitError]);
 
   const handleNext = () => {
     setCurrentAnswer(null);
@@ -504,6 +527,7 @@ function HRPracticeContent() {
               </div>
               <AudioRecorder
                 onRecordingComplete={handleRecordingComplete}
+                onRecordingError={showSubmitError}
                 maxDuration={Math.min(Math.round(question.expected_duration_s * 1.5), 120)}
               />
             </div>

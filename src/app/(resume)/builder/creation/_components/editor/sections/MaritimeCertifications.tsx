@@ -33,7 +33,7 @@ const MaritimeCertifications: React.FC = () => {
   const { resumeData, setResumeData } = useResume();
   const searchParams = useSearchParams();
   const isEnhancedResume = searchParams.get("source") === "enhanced";
-  const { validateRequired, clearError } = useValidation();
+  const { errors, validateRequired, clearError } = useValidation();
 
   const [showTips, setShowTips] = useState(true);
   const [deletingIndex, setDeletingIndex] = useState<number | null>(null);
@@ -252,8 +252,14 @@ const MaritimeCertifications: React.FC = () => {
                       placeholder="e.g., STCW, ECDIS, Radar, ARPA"
                       value={cert.certificateType}
                       onChange={(e) => handleChange(editIndex, 'certificateType', e.target.value)}
-                      className="w-full px-3 py-3.5 text-sm rounded-md text-black hover:bg-gray-100 bg-[#faf9f8] border-2 border-transparent focus:border-[#2557a7] focus:outline-none"
+                      onBlur={() => validateRequired("maritime_certifications", savedEntries.length + editIndex, { certificateType: cert.certificateType })}
+                      className={`w-full px-3 py-3.5 text-sm rounded-md text-black hover:bg-gray-100 bg-[#faf9f8] border-2 ${
+                        errors[`maritime_certifications-${savedEntries.length + editIndex}-certificateType`] ? "border-red-500 focus:border-red-500" : "border-transparent focus:border-[#2557a7]"
+                      } focus:outline-none`}
                     />
+                    {errors[`maritime_certifications-${savedEntries.length + editIndex}-certificateType`] && (
+                      <span className="text-xs text-red-500">{errors[`maritime_certifications-${savedEntries.length + editIndex}-certificateType`]}</span>
+                    )}
                   </div>
                   <div className="flex-1 flex flex-col gap-1">
                     <label className="text-sm font-semibold text-[#3b3b3b]">Issuing Authority <span className="text-red-500">*</span></label>
@@ -262,8 +268,14 @@ const MaritimeCertifications: React.FC = () => {
                       placeholder="e.g., Maritime Administration"
                       value={cert.issuingAuthority}
                       onChange={(e) => handleChange(editIndex, 'issuingAuthority', e.target.value)}
-                      className="w-full px-3 py-3.5 text-sm rounded-md text-black hover:bg-gray-100 bg-[#faf9f8] border-2 border-transparent focus:border-[#2557a7] focus:outline-none"
+                      onBlur={() => validateRequired("maritime_certifications", savedEntries.length + editIndex, { issuingAuthority: cert.issuingAuthority })}
+                      className={`w-full px-3 py-3.5 text-sm rounded-md text-black hover:bg-gray-100 bg-[#faf9f8] border-2 ${
+                        errors[`maritime_certifications-${savedEntries.length + editIndex}-issuingAuthority`] ? "border-red-500 focus:border-red-500" : "border-transparent focus:border-[#2557a7]"
+                      } focus:outline-none`}
                     />
+                    {errors[`maritime_certifications-${savedEntries.length + editIndex}-issuingAuthority`] && (
+                      <span className="text-xs text-red-500">{errors[`maritime_certifications-${savedEntries.length + editIndex}-issuingAuthority`]}</span>
+                    )}
                   </div>
                 </div>
 

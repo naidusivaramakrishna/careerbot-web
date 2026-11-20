@@ -336,7 +336,7 @@ function PenaltyRow({
               <button
                 type="button"
                 onClick={() => onOpenSection(manualSectionKey)}
-                className="flex min-h-8 items-center gap-1.5 rounded-lg px-3 py-1.5 text-label text-white shadow-sm transition-all hover:opacity-90"
+                className="flex min-h-9 items-center gap-1.5 rounded-lg px-3.5 py-2 text-label text-white shadow-sm transition-all hover:opacity-90"
                 style={{ background: meta.color }}
               >
                 <Pencil className="w-3 h-3" /> Edit {prettifySectionKey(manualSectionKey)}
@@ -347,7 +347,7 @@ function PenaltyRow({
                   type="button"
                   onClick={onAdd}
                   disabled={isAdded || isLoading}
-                  className="flex min-h-8 items-center gap-1.5 rounded-lg px-3 py-1.5 text-label text-white shadow-sm transition-all hover:opacity-90 disabled:opacity-80"
+                  className="flex min-h-9 items-center gap-1.5 rounded-lg px-3.5 py-2 text-label text-white shadow-sm transition-all hover:opacity-90 disabled:opacity-80"
                   style={{ background: isAdded ? "#067647" : meta.color }}
                 >
                   {(compact || recommendationIndex !== undefined) && !isLoading && !isAdded ? "Apply Fix" : actionButtonContent(isLoading, isAdded, isBulkUnverified, false)}
@@ -360,7 +360,7 @@ function PenaltyRow({
                 disabled={isRemoving}
                 aria-label="Undo applied fix"
                 onClick={isSkillActionable ? onRemoveSkillClick : onRemoveTextFix}
-                className="flex min-h-8 items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1.5 text-label text-[#475467] transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
+                className="flex min-h-9 items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-label text-[#475467] transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {isRemoving ? <Loader2 className="w-3 h-3 animate-spin" /> : <RotateCcw className="h-3 w-3" aria-hidden="true" />}
               </button>
@@ -733,7 +733,7 @@ function CategoryGroup({
                     type="button"
                     onClick={() => handleGroupBulkAdd(sg.items, sg.parent)}
                     disabled={isGroupLoading || groupAllAdded}
-                    className="flex min-h-8 items-center gap-1.5 rounded-lg px-3 py-1.5 text-label text-white shadow-sm transition-all hover:opacity-90 disabled:opacity-80"
+                    className="flex min-h-9 items-center gap-1.5 rounded-lg px-3.5 py-2 text-label text-white shadow-sm transition-all hover:opacity-90 disabled:opacity-80"
                     style={{ background: groupAllAdded ? "#067647" : meta.color }}
                   >
                     {bulkButtonContent(isGroupLoading, groupAllAdded, multiBulk ? `${bulkActionLabel} (${sevMeta.label})` : bulkActionLabel)}

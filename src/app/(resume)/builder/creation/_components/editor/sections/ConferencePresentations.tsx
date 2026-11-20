@@ -31,7 +31,7 @@ const ConferencePresentations: React.FC = () => {
   const { resumeData, setResumeData } = useResume();
   const searchParams = useSearchParams();
   const isEnhancedResume = searchParams.get("source") === "enhanced";
-  const { validateRequired, clearError } = useValidation();
+  const { errors, validateRequired, clearError } = useValidation();
 
   const showTips = true;
   const [deletingIndex, setDeletingIndex] = useState<number | null>(null);
@@ -277,8 +277,14 @@ const ConferencePresentations: React.FC = () => {
                     placeholder="e.g., AI Applications in Precision Medicine"
                     value={presentation.title}
                     onChange={(e) => handleChange(editIndex, 'title', e.target.value)}
-                    className="w-full px-3 py-3.5 text-sm rounded-md text-black hover:bg-gray-100 bg-[#faf9f8] border-2 border-transparent focus:border-[#2557a7] focus:outline-none"
+                    onBlur={() => validateRequired("conference_presentations", savedEntries.length + editIndex, { title: presentation.title })}
+                    className={`w-full px-3 py-3.5 text-sm rounded-md text-black hover:bg-gray-100 bg-[#faf9f8] border-2 ${
+                      errors[`conference_presentations-${savedEntries.length + editIndex}-title`] ? "border-red-500 focus:border-red-500" : "border-transparent focus:border-[#2557a7]"
+                    } focus:outline-none`}
                   />
+                  {errors[`conference_presentations-${savedEntries.length + editIndex}-title`] && (
+                    <span className="text-xs text-red-500">{errors[`conference_presentations-${savedEntries.length + editIndex}-title`]}</span>
+                  )}
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
@@ -291,8 +297,14 @@ const ConferencePresentations: React.FC = () => {
                       placeholder="e.g., American Association for Cancer Research"
                       value={presentation.conferenceName}
                       onChange={(e) => handleChange(editIndex, 'conferenceName', e.target.value)}
-                      className="w-full px-3 py-3.5 text-sm rounded-md text-black hover:bg-gray-100 bg-[#faf9f8] border-2 border-transparent focus:border-[#2557a7] focus:outline-none"
+                      onBlur={() => validateRequired("conference_presentations", savedEntries.length + editIndex, { conferenceName: presentation.conferenceName })}
+                      className={`w-full px-3 py-3.5 text-sm rounded-md text-black hover:bg-gray-100 bg-[#faf9f8] border-2 ${
+                        errors[`conference_presentations-${savedEntries.length + editIndex}-conferenceName`] ? "border-red-500 focus:border-red-500" : "border-transparent focus:border-[#2557a7]"
+                      } focus:outline-none`}
                     />
+                    {errors[`conference_presentations-${savedEntries.length + editIndex}-conferenceName`] && (
+                      <span className="text-xs text-red-500">{errors[`conference_presentations-${savedEntries.length + editIndex}-conferenceName`]}</span>
+                    )}
                   </div>
                   <div>
                     <label className="block text-sm font-semibold text-[#3b3b3b] mb-1">

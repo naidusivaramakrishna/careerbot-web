@@ -31,7 +31,7 @@ const EditorialActivities: React.FC = () => {
   const { resumeData, setResumeData } = useResume();
   const searchParams = useSearchParams();
   const isEnhancedResume = searchParams.get("source") === "enhanced";
-  const { validateRequired, clearError } = useValidation();
+  const { errors, validateRequired, clearError } = useValidation();
 
   const showTips = true;
   const [deletingIndex, setDeletingIndex] = useState<number | null>(null);
@@ -242,7 +242,10 @@ const EditorialActivities: React.FC = () => {
                   <select
                     value={activity.activityType}
                     onChange={(e) => handleChange(editIndex, 'activityType', e.target.value)}
-                    className="w-full px-3 py-3.5 text-sm rounded-md text-black hover:bg-gray-100 bg-[#faf9f8] border-2 border-transparent focus:border-[#2557a7] focus:outline-none"
+                    onBlur={() => validateRequired("editorial_activities", savedEntries.length + editIndex, { activityType: activity.activityType })}
+                    className={`w-full px-3 py-3.5 text-sm rounded-md text-black hover:bg-gray-100 bg-[#faf9f8] border-2 ${
+                      errors[`editorial_activities-${savedEntries.length + editIndex}-activityType`] ? "border-red-500 focus:border-red-500" : "border-transparent focus:border-[#2557a7]"
+                    } focus:outline-none`}
                   >
                     <option value="">Select Type</option>
                     <option value="Editor-in-Chief">Editor-in-Chief</option>
@@ -253,6 +256,9 @@ const EditorialActivities: React.FC = () => {
                     <option value="Study Section">Study Section Member</option>
                     <option value="Review Panel">Review Panel Member</option>
                   </select>
+                  {errors[`editorial_activities-${savedEntries.length + editIndex}-activityType`] && (
+                    <span className="text-xs text-red-500">{errors[`editorial_activities-${savedEntries.length + editIndex}-activityType`]}</span>
+                  )}
                 </div>
 
                 <div>
@@ -264,8 +270,14 @@ const EditorialActivities: React.FC = () => {
                     placeholder="Nature, Science, NIH Study Section, etc."
                     value={activity.organizationJournal}
                     onChange={(e) => handleChange(editIndex, 'organizationJournal', e.target.value)}
-                    className="w-full px-3 py-3.5 text-sm rounded-md text-black hover:bg-gray-100 bg-[#faf9f8] border-2 border-transparent focus:border-[#2557a7] focus:outline-none"
+                    onBlur={() => validateRequired("editorial_activities", savedEntries.length + editIndex, { organizationJournal: activity.organizationJournal })}
+                    className={`w-full px-3 py-3.5 text-sm rounded-md text-black hover:bg-gray-100 bg-[#faf9f8] border-2 ${
+                      errors[`editorial_activities-${savedEntries.length + editIndex}-organizationJournal`] ? "border-red-500 focus:border-red-500" : "border-transparent focus:border-[#2557a7]"
+                    } focus:outline-none`}
                   />
+                  {errors[`editorial_activities-${savedEntries.length + editIndex}-organizationJournal`] && (
+                    <span className="text-xs text-red-500">{errors[`editorial_activities-${savedEntries.length + editIndex}-organizationJournal`]}</span>
+                  )}
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">

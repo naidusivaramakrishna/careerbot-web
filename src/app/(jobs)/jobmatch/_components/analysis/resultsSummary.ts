@@ -37,26 +37,43 @@ export const scoreBandTone = (score: number | null): ScoreBandTone => getScoreBa
 export const resultColor = (score: number | null) => getScoreBand(score).text;
 export const resultBg = (score: number | null) => getScoreBand(score).bg;
 
+const SKILL_CATEGORIES = ["technical_skills", "soft_skills"];
+
 /**
- * `progress` is what the detailed analysis changed since this match was scored
- * (applied fixes, added skills). Without it the overview kept showing the
- * original score after the student raised it there (ADO 3021).
+ * `progress` is what the detailed analysis changed since this match was scored (applied fixes, added skills,
+ * the re-scored section checks). Without it the overview kept showing the original score after the student
+ * raised it there (ADO 3021).
  */
 export function resultsSummary(results: unknown, progress?: AnalysisProgress | null) {
   const data = record(record(results).data);
-  const match = record(data.match_result);
+  const match = progress?.sectionChecks ? {...record(data.match_result), ...progress.sectionChecks} : record(data.match_result);
   const tech = record(match.Technical_Skills_Check ?? match.Technical_Skills);
   const soft = record(match.Soft_Skills_Check ?? match.Soft_Skills);
   const careerProg = record(match.Career_Progression_Check);
   const leadership = record(match.Leadership_Check);
   const names = (values: unknown[]) => Array.from(new Set(values.map(value => typeof value === "string" ? value : String(record(value).skill ?? "")).filter(Boolean)));
-  const added = new Set((progress?.addedSkills ?? []).map(skill => skill.trim().toLowerCase()));
-  const wasAdded = (skill: string) => added.has(skill.trim().toLowerCase());
-  const missingAsScored = names([ ...list(tech.missing_critical_skills), ...list(tech.missing_important_skills), ...list(tech.missing_nice_to_have), ...list(soft.missing_skills)]);
-  // A missing skill the student has since added counts as matched.
-  const matched = names([ ...list(tech.matched_critical_skills), ...list(tech.matched_important_skills), ...list(tech.matched_nice_to_have), ...list(soft.matched_skills), ...missingAsScored.filter(wasAdded)]);
-  const missing = missingAsScored.filter(skill => !wasAdded(skill));
-  const areas = Array.from(new Set(list(record(match.Match_Penalties).penalties).map(value => String(record(value).category ?? "")).filter(value => value && !["technical_skills", "soft_skills"].includes(value))));
+  const penalties = list(record(match.Match_Penalties).penalties).map(record);
+  const applied = new Set(progress?.appliedSuggestionIds ?? []);
+  const isApplied = (penalty: RecordValue) => typeof penalty.suggestion_id === "string" && applied.has(penalty.suggestion_id);
+
+  // A skill counts as added when it was added directly or its "add skill" fix was applied.
+  const added = new Set([
+    ...(progress?.addedSkills ?? []),
+    ...penalties.filter(p => SKILL_CATEGORIES.includes(String(p.category ?? "")) && isApplied(p)).map(p => String(p.target ?? "")),
+  ].map(skill => skill.trim().toLowerCase()).filter(Boolean));
+  const analyzedMissing = names([ ...list(tech.missing_critical_skills), ...list(tech.missing_important_skills), ...list(tech.missing_nice_to_have), ...list(soft.missing_skills)]);
+  const nowAdded = analyzedMissing.filter(skill => added.has(skill.trim().toLowerCase()));
+  const matched = names([ ...list(tech.matched_critical_skills), ...list(tech.matched_important_skills), ...list(tech.matched_nice_to_have), ...list(soft.matched_skills), ...nowAdded]);
+  const missing = analyzedMissing.filter(skill => !added.has(skill.trim().toLowerCase()));
+
+  // An area stays "to improve" while any of its individual fixes is unapplied ("apply all" records the children,
+  // not the bulk parent; a note has no suggestion_id). An area with no individual fix falls back to all its rows.
+  const isFix = (p: RecordValue) => Boolean(p.suggestion_id) && !p.is_bulk_parent && !p.is_master; // as src/lib/job-match/sectionImpact.ts
+  const areas = Array.from(new Set(penalties.map(p => String(p.category ?? "")))).filter(category => {
+    const rows = penalties.filter(p => String(p.category ?? "") === category);
+    const fixes = rows.filter(isFix);
+    return category && !SKILL_CATEGORIES.includes(category) && (fixes.length ? fixes : rows).some(p => !isApplied(p));
+  });
   const scoredAt = resultScore(data.ats_score);
   // The live score replaces a real one only: a match whose score was never
   // returned stays "Score unavailable" (the detailed page starts that at 0).

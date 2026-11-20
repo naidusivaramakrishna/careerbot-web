@@ -4,6 +4,10 @@
  * GET /api/v1/templates/{template_id} (careerbot-api
  * app/api/v1/endpoints/templates.py `get_template`), whose TemplateOut
  * response carries preview_html / preview_css.
+ *
+ * PR #519: the request also carries the region picked on the templates page
+ * (`?region=`, careerbot-api templates.py `get_template` region query; India
+ * when nothing is saved), so the preview shows that region's headings.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
@@ -21,7 +25,10 @@ vi.mock('@/lib/logger', () => ({
 import * as resumeApi from '@/api/resumeApi';
 
 describe('getTemplateById', () => {
-  beforeEach(() => mockGet.mockClear());
+  beforeEach(() => {
+    mockGet.mockClear();
+    window.localStorage.clear();
+  });
 
   it('GETs /templates/{id} and returns the template with preview html/css', async () => {
     mockGet.mockResolvedValue({
@@ -29,7 +36,7 @@ describe('getTemplateById', () => {
     });
     expect(typeof resumeApi.getTemplateById).toBe('function');
     const tpl = await resumeApi.getTemplateById('691343f036780d3128eec4a9');
-    expect(mockGet).toHaveBeenCalledWith('/templates/691343f036780d3128eec4a9');
+    expect(mockGet).toHaveBeenCalledWith('/templates/691343f036780d3128eec4a9?region=india');
     expect(tpl.preview_html).toBe('<p>x</p>');
     expect(tpl.preview_css).toBe('p{}');
   });
@@ -37,6 +44,13 @@ describe('getTemplateById', () => {
   it('encodes the id into the path', async () => {
     mockGet.mockResolvedValue({ data: { id: 'a/b', name: 'n' } });
     await resumeApi.getTemplateById('a/b');
-    expect(mockGet).toHaveBeenCalledWith('/templates/a%2Fb');
+    expect(mockGet).toHaveBeenCalledWith('/templates/a%2Fb?region=india');
+  });
+
+  it('sends the region saved on the templates page', async () => {
+    window.localStorage.setItem('resume_region', 'uk');
+    mockGet.mockResolvedValue({ data: { id: 't1', name: 'n' } });
+    await resumeApi.getTemplateById('t1');
+    expect(mockGet).toHaveBeenCalledWith('/templates/t1?region=uk');
   });
 });

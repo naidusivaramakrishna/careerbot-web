@@ -33,6 +33,10 @@ export interface AnalysisProgress {
   score: number;
   /** Skills the student added from the detailed analysis. */
   addedSkills: string[];
+  /** Suggestions (fixes) the student applied; a fixed area stops counting as "to improve". */
+  appliedSuggestionIds?: string[];
+  /** Section checks of the match as re-scored after the last fix; they replace the analyzed ones. */
+  sectionChecks?: Record<string, unknown> | null;
 }
 
 /** What the detailed analysis has changed for this match, or null when it has nothing stored for it. */
@@ -42,13 +46,25 @@ export function readAnalysisProgress(matchResults: unknown): AnalysisProgress | 
     if (!matchId) return null;
     const raw = sessionStorage.getItem(ANALYSIS_DRAFT_KEY);
     if (!raw) return null;
-    const draft = JSON.parse(raw) as { matchId?: unknown; liveScore?: unknown; addedSkillFields?: unknown };
+    const draft = JSON.parse(raw) as { matchId?: unknown; liveScore?: unknown; addedSkillFields?: unknown; appliedSuggestionIds?: unknown; sectionChecks?: unknown };
     if (!draft || draft.matchId !== matchId) return null;
     if (typeof draft.liveScore !== "number" || !Number.isFinite(draft.liveScore)) return null;
     const addedSkills = Array.isArray(draft.addedSkillFields)
       ? draft.addedSkillFields.filter((skill): skill is string => typeof skill === "string")
       : [];
-    return { score: draft.liveScore, addedSkills };
+    const appliedSuggestionIds = Array.isArray(draft.appliedSuggestionIds)
+      ? draft.appliedSuggestionIds.filter((id): id is string => typeof id === "string")
+      : [];
+    const sectionChecks = draft.sectionChecks && typeof draft.sectionChecks === "object" && !Array.isArray(draft.sectionChecks)
+      ? draft.sectionChecks as Record<string, unknown>
+      : null;
+    // Only present when the draft has them, so a draft without applied fixes reads back as before.
+    return {
+      score: draft.liveScore,
+      addedSkills,
+      ...(appliedSuggestionIds.length > 0 ? { appliedSuggestionIds } : {}),
+      ...(sectionChecks ? { sectionChecks } : {}),
+    };
   } catch {
     return null;
   }

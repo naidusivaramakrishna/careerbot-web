@@ -6,6 +6,7 @@ import logger from "@/lib/logger";
 import { appendLayoutParams, type LayoutOptions } from "./layoutOptions";
 import type { ParseResumeResponse, EnhancedResumeHistoryItem, EnhanceResumeResponse, UpdateEnhancedResumeRequest } from '@/types/api.types';
 import { normalizeScanResponse } from '@/utils/aiScanResponse';
+import type { ResumeRegion } from '@/lib/resumeRegion';
 
 // The Skills API declares `category` as FastAPI `{category:path}`, so a slash
 // belongs to a category such as `CI/CD` or `AI/ML`. Preserve `/` for that path
@@ -390,6 +391,14 @@ export async function autoSaveEnhancedResume(
 }
 
 /**
+ * Save the export region (us, uk, india) on an enhanced resume
+ * PATCH /api/v1/resume/enhance/{enhanced_id}/region
+ */
+export async function setEnhancedResumeRegion(enhanced_id: string, region: ResumeRegion): Promise<void> {
+  await safePatch(`/resume/enhance/${enhanced_id}/region`, { region });
+}
+
+/**
  * STEP 5: Delete Enhanced Resume
  * DELETE /api/v1/resume/enhance/{enhanced_id}
  *
@@ -580,7 +589,8 @@ export async function downloadEnhancedResume(
   fontFamily?: string,
   lineSpacing?: string,
   careerLevel?: string,
-  layout?: LayoutOptions
+  layout?: LayoutOptions,
+  region?: 'us' | 'uk' | 'india'
 ): Promise<Blob> {
   try {
     // careerbot-api defaults preserve_template to false (resume_enhancer.py
@@ -597,6 +607,7 @@ export async function downloadEnhancedResume(
     if (fontFamily) params.append('font_family', fontFamily);
     if (lineSpacing) params.append('line_height', lineSpacing);
     if (careerLevel) params.append('career_level', careerLevel);
+    if (region) params.append('region', region);
     appendLayoutParams(params, layout);
 
     const response = await httpClient.get<Blob>(`/resume/enhance/${enhanced_id}/download?${params.toString()}`, {
