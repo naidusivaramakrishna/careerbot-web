@@ -629,8 +629,15 @@ export default function MockTestPage() {
       try {
         newSession = await generateMockTest(testId, [activeCategory], subcategoriesToSend, parentSessionIdRef.current, 180000, currentSection.question_count, currentSection.duration_minutes);
       } catch (genErr: unknown) {
-        const _genErr = genErr as { response?: { data?: { error_code?: string; details?: { session_id?: string } } } };
-        if (_genErr?.response?.data?.error_code === 'ACTIVE_SESSION_EXISTS') {
+        // careerbot-api's real envelope nests this under `error`
+        // ({ success: false, error: { error_code, ... } }) -- same shape
+        // parseMockTestError and generateMockTest's own error logging read
+        // (mockTestApi.ts's `d?.error?.error_code`). A flat `data.error_code`
+        // is also accepted defensively, but the nested one is the documented,
+        // actually-sent shape.
+        const _genErr = genErr as { response?: { data?: { error_code?: string; error?: { error_code?: string } } } };
+        const genErrCode = _genErr?.response?.data?.error?.error_code ?? _genErr?.response?.data?.error_code;
+        if (genErrCode === 'ACTIVE_SESSION_EXISTS') {
           // There's no backend endpoint to close a session by id mid-test
           // (careerbot-api only exposes section-submit and parent-submit, and
           // this retry has no section/parent id for the STALE session to call

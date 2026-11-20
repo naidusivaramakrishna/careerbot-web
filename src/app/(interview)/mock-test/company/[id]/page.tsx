@@ -86,13 +86,22 @@ export default function CompanyDetailPage() {
   useEffect(() => {
     getMockTestCompanyById(companyId)
       .then(data => setCompany(transformCompanyData(data)))
-      // Real company ids are slugs ('tcs', 'infosys', ...), not the numeric
-      // ids an older hardcoded template table used to have -- so a lookup
-      // keyed by companyId here never matched a real company and this page
-      // just showed "Company not found" on any transient API failure.
-      // Synthesizing from resolveCompanyInfo (the same source the header
-      // above already uses) means the brief degrades gracefully instead.
-      .catch(() => setCompany(transformCompanyData({ name: resolveCompanyInfo(companyId).name })))
+      // A TRANSIENT failure (network blip, 500) for a company we recognise
+      // should still show a real brief -- the old fallback was keyed by
+      // legacy numeric ids ('1'-'6') that no real slug id ('tcs', 'infosys',
+      // ...) could ever match, so it always fell through to "Company not
+      // found" instead. But a genuine 404, or an id we don't recognise at
+      // all (resolveCompanyInfo's own FALLBACK_INFO, logoPath ''), means
+      // there really is no such company -- synthesizing a brief for THAT
+      // case would show an invented "Mock Test" brief with a working-looking
+      // "Begin Exam" button for a company that doesn't exist.
+      .catch((err: unknown) => {
+        const status = (err as { response?: { status?: number } })?.response?.status;
+        const info = resolveCompanyInfo(companyId);
+        if (status !== 404 && info.logoPath !== '') {
+          setCompany(transformCompanyData({ name: info.name }));
+        }
+      })
       .finally(() => setLoading(false));
     getProgressAnalytics().then(setAnalytics).catch(() => {});
   }, [companyId]);

@@ -35,8 +35,19 @@ vi.mock('@/api/mockTestApi', async (orig) => ({ ...(await orig<typeof import('@/
 import MockTestPage from '@/app/(interview)/mock-test/[id]/page';
 
 const rejectActiveSessionExists = (sessionId: string) =>
+  // The real, documented careerbot-api envelope: { success: false, error: {
+  // message, error_code, details } } -- same shape parseMockTestError and
+  // generateMockTest's own error logging read (mockTestApi.ts's
+  // `d?.error?.error_code`). This is NOT the same as a flat
+  // `data.error_code`, which this page's retry check used to test for only
+  // -- against the documented envelope that flat check never matches.
   Object.assign(new Error('Request failed with status code 409'), {
-    response: { status: 409, data: { error_code: 'ACTIVE_SESSION_EXISTS', details: { session_id: sessionId } } },
+    response: { status: 409, data: { error: { error_code: 'ACTIVE_SESSION_EXISTS', details: { session_id: sessionId } } } },
+  });
+
+const rejectActiveSessionExistsFlatShape = () =>
+  Object.assign(new Error('Request failed with status code 409'), {
+    response: { status: 409, data: { error_code: 'ACTIVE_SESSION_EXISTS' } },
   });
 
 describe('mock-test runner: ACTIVE_SESSION_EXISTS retry on generate', { timeout: 60_000 }, () => {
@@ -46,7 +57,7 @@ describe('mock-test runner: ACTIVE_SESSION_EXISTS retry on generate', { timeout:
   });
   afterEach(() => { vi.restoreAllMocks(); });
 
-  it('retries generate once and starts the section normally, without ever calling the removed submitTest', async () => {
+  it('retries generate once and starts the section normally, against the real nested error envelope, without ever calling the removed submitTest', async () => {
     api.generateMockTest.mockRejectedValueOnce(rejectActiveSessionExists('stale-session-1'));
 
     render(<MockTestPage />);
@@ -55,6 +66,16 @@ describe('mock-test runner: ACTIVE_SESSION_EXISTS retry on generate', { timeout:
     await screen.findByText('1 + 1 = ?');
     expect(api.generateMockTest).toHaveBeenCalledTimes(2);
     expect(api.submitTest).not.toHaveBeenCalled();
+  });
+
+  it('also retries against the flat shape (defensive fallback, not the documented envelope)', async () => {
+    api.generateMockTest.mockRejectedValueOnce(rejectActiveSessionExistsFlatShape());
+
+    render(<MockTestPage />);
+    fireEvent.click(await screen.findByRole('button', { name: /start arithmetic/i }));
+
+    await screen.findByText('1 + 1 = ?');
+    expect(api.generateMockTest).toHaveBeenCalledTimes(2);
   });
 
   it('control: a different error code is not treated as ACTIVE_SESSION_EXISTS -- no retry, no submitTest, surfaced to the candidate', async () => {
