@@ -84,7 +84,6 @@ const Template1: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
       return domainFamily === "core_engineering" ? "KEY PROJECTS" : "PROJECTS";
     }
     if (section === "Work Experience") {
-      if (domainFamily === "marine_merchant_navy") return "SEA SERVICE RECORD";
       if (domainFamily === "education") return "TEACHING EXPERIENCE";
       return "PROFESSIONAL EXPERIENCE";
     }

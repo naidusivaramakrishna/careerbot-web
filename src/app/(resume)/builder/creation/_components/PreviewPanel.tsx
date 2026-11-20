@@ -15,7 +15,6 @@ import { useResumeScorePreview } from "../_hooks/useResumeScorePreview";
 import { useFixedTextHighlights } from "../_hooks/useFixedTextHighlights";
 import { useBuilderFixHighlightUnits } from "../_lib/builderFixHighlights";
 import { usePreviewLayout } from "../_hooks/usePreviewLayout";
-import { withFilledCoreSections } from "../_utils/sectionOrderFill";
 import { filterLevelOnlySectionNames } from "../_utils/sectionLevelRules";
 import { findHighlightRanges } from "../_utils/fixedTextHighlight";
 import TemplateOne from "./templates/TemplateOne";
@@ -132,12 +131,12 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
   const { selectedTemplate, resumeData, resumeStyle, enhancedAtsScore, enhancedSuggestions, sectionOrder: contextSectionOrder, previewCatalogueKey, isLoadingResume } = useResume();
   // The region saved on this resume drives the preview and the exports.
   const previewRegion: ResumeRegion = resumeData.region ?? DEFAULT_RESUME_REGION;
-  // A section with content is always in the order the preview and the export are given (see sectionOrderFill)
-  // Level-only sections (Internships) are dropped here, so the preview and the download payload
-  // both leave them out for non-fresher roles, even when the resume still holds such data.
+  // The preview and the download show only the sections in the editor's main list. Data left over from
+  // another template or career level is not added back. Level-only sections (Internships) are dropped
+  // here, so the preview and the download payload both leave them out for non-fresher roles.
   const sectionOrder = useMemo(
-    () => filterLevelOnlySectionNames(withFilledCoreSections(contextSectionOrder, resumeData)),
-    [contextSectionOrder, resumeData],
+    () => filterLevelOnlySectionNames(contextSectionOrder ?? []),
+    [contextSectionOrder],
   );
   const { canonicalScore, canonicalStatus, setCanonicalScore, markScoreStale } = useScore();
   const previewScore = useResumeScorePreview(resumeData);

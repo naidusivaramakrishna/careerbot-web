@@ -1,5 +1,6 @@
 "use client";
 import React, { useState, useEffect, useCallback, useRef, useMemo } from "react";
+import { getSectionDisplayName } from "../../_utils/sectionLevelRules";
 
 // Module-level constant — single source of truth for all section → backend key mapping.
 // Previously duplicated three times inside the component (component body, triggerAutoSave, handleSaveForm).
@@ -2019,7 +2020,7 @@ const EditorTab: React.FC<Props> = ({
                         }`}
                       >
                         <SectionItem
-                          title={s.name}
+                          title={getSectionDisplayName(s.name, sections.map((section) => section.name))}
                           icon={<Icon size={16} />}
                           ai={s.ai}
                           dragHandleProps={p.dragHandleProps}
