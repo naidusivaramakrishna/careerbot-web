@@ -25,6 +25,7 @@ export interface CatalogueConfig {
     body: string;
     accent: string;
   };
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   styling: Record<string, any>;
 }
 

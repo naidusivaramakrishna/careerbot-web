@@ -791,7 +791,7 @@ export const addSkillToCategory = async (
 ): Promise<{ id?: string }> => {
   try {
     logger.debug("➕ Adding skill to category:", { category, skillName });
-    const response = await httpClient.post<{ id?: string; _id?: string }>(
+    const response = await httpClient.post<{ id?: string; _id?: string; skill?: { id?: string } }>(
       `/resumes/${resumeId}/skills/${encodeCategoryPath(category)}`,
       { name: skillName }
     );
