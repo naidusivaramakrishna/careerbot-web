@@ -632,8 +632,11 @@ export default function MockTestPage() {
                       title="Your average accuracy across all tests taken"
                     >
                       <Info size={14} style={{ color: '#CBD5E1' }} />
+                      {/* Width-capped + wrapping, not whitespace-nowrap, so it
+                          can't run past the card's own left edge on a narrow
+                          viewport (same fix as the company-card tooltip). */}
                       <div
-                        className="absolute hidden group-hover:block group-focus:block bottom-full mb-2 right-0 bg-slate-900 text-white text-xs px-2.5 py-1.5 rounded-lg whitespace-nowrap z-10"
+                        className="absolute hidden group-hover:block group-focus:block bottom-full mb-2 right-0 w-40 text-left bg-slate-900 text-white text-xs px-2.5 py-1.5 rounded-lg z-10"
                         style={{ fontSize: '11px' }}
                       >
                         Average accuracy across all tests
@@ -664,7 +667,7 @@ export default function MockTestPage() {
                     >
                       <Info size={14} style={{ color: '#CBD5E1' }} />
                       <div
-                        className="absolute hidden group-hover:block group-focus:block bottom-full mb-2 right-0 bg-slate-900 text-white text-xs px-2.5 py-1.5 rounded-lg whitespace-nowrap z-10"
+                        className="absolute hidden group-hover:block group-focus:block bottom-full mb-2 right-0 w-36 text-left bg-slate-900 text-white text-xs px-2.5 py-1.5 rounded-lg z-10"
                         style={{ fontSize: '11px' }}
                       >
                         Your highest score achieved
