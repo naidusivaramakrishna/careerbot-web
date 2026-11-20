@@ -31,7 +31,6 @@ export default function StoryListenFactsPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
-  const [answerSaved, setAnswerSaved] = useState(false);
   const [audioCompleted, setAudioCompleted] = useState(false); // Track if audio has finished playing
 
   // Track which story has been played (by story text content)
@@ -95,7 +94,6 @@ export default function StoryListenFactsPage() {
         section_name: 'Story Listen Facts', // Backend uses this name
       });
       setSelectedAnswer(null);
-      setAnswerSaved(false);
 
       logger.info('Story Listening - Now showing question:', response.question_id);
       logger.info('Has story_text:', !!response.story_text);
@@ -123,18 +121,10 @@ export default function StoryListenFactsPage() {
   // Handle option selection for MCQ
   const handleOptionSelect = (optionText: string) => {
     if (!currentQuestion?.question_id) return;
-    if (answerSaved) return; // Prevent re-selection after answer is saved
 
     setSelectedAnswer(optionText);
 
-    // Save the selected option directly to sessionStorage
-    saveTextAnswer(currentQuestion.question_id, optionText);
-
     logger.info(' Selected answer:', optionText);
-    logger.info(' Saved answer as-is');
-
-    // Mark as saved immediately
-    setAnswerSaved(true);
   };
 
   // Handle "Start Questions" button after story audio
@@ -155,6 +145,7 @@ export default function StoryListenFactsPage() {
   // Next question
   const handleNext = async () => {
     if (!currentQuestion?.question_id) return;
+    if (!selectedAnswer) return;
 
     setLoading(true);
     setError('');
@@ -169,6 +160,9 @@ export default function StoryListenFactsPage() {
         sessionStorage.setItem(`q_${currentQuestion.question_number}_completed`, 'true');
         logger.info(` Marked question ${currentQuestion.question_number} as completed`);
       }
+
+      saveTextAnswer(currentQuestion.question_id, selectedAnswer);
+      logger.info(' Saved answer on Next Question:', selectedAnswer);
 
       // Fetch next question directly (no audio upload for story listen facts)
       logger.info('Fetching next question for:', currentQuestion.question_id);
@@ -220,7 +214,6 @@ export default function StoryListenFactsPage() {
         question_number: currentQuestion.question_number ? currentQuestion.question_number + 1 : response.question_number,
       });
       setSelectedAnswer(null);
-      setAnswerSaved(false); // Reset answer saved state
 
       // Reset audio completion for new story (if it has story_text and hasn't been played)
       if (response.story_text && !playedStories.has(response.story_text)) {
@@ -370,17 +363,12 @@ export default function StoryListenFactsPage() {
                           <button
                             key={option.id}
                             type="button"
-                            disabled={answerSaved}
                             aria-pressed={selectedAnswer === option.text}
                             onClick={() => handleOptionSelect(option.text)}
-                            className={`w-full flex items-center gap-3 px-4 py-3.5 rounded-xl border text-left transition-all focus:outline-none focus:ring-2 focus:ring-[#2557a7] focus:ring-offset-2 ${
-                              answerSaved ? 'cursor-not-allowed' : 'cursor-pointer'
-                            } ${
+                            className={`w-full flex cursor-pointer items-center gap-3 px-4 py-3.5 rounded-xl border text-left transition-all focus:outline-none focus:ring-2 focus:ring-[#2557a7] focus:ring-offset-2 ${
                               selectedAnswer === option.text
                                 ? 'border-[#2557a7] bg-[#2557a7]/5'
-                                : answerSaved
-                                  ? 'border-gray-100 bg-gray-50 opacity-50'
-                                  : 'border-gray-200 hover:border-[#2557a7]/40 hover:bg-gray-50'
+                                : 'border-gray-200 hover:border-[#2557a7]/40 hover:bg-gray-50'
                             }`}
                           >
                             <div className={`shrink-0 w-7 h-7 rounded-lg flex items-center justify-center font-bold text-xs ${
@@ -410,9 +398,9 @@ export default function StoryListenFactsPage() {
                     <button
                       type="button"
                       onClick={handleNext}
-                      disabled={!answerSaved || loading}
+                      disabled={!selectedAnswer || loading}
                       className={`px-6 py-2.5 rounded-xl font-semibold text-sm transition-colors ${
-                        answerSaved && !loading
+                        selectedAnswer && !loading
                           ? 'bg-[#2557a7] hover:bg-[#1e4a94] text-white'
                           : 'bg-gray-100 text-gray-400 cursor-not-allowed'
                       }`}

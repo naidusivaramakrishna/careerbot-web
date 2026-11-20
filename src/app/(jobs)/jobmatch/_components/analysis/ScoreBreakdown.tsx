@@ -270,7 +270,7 @@ function SectionCard({
   }
 
   return (
-    <div data-analysis-section className="overflow-hidden rounded-md border border-[#EAECF0] bg-white">
+    <div data-analysis-section className="overflow-hidden rounded-lg border border-[#EAECF0] bg-white">
       <div
         role={hasDetails ? "button" : undefined}
         aria-expanded={hasDetails ? expanded : undefined}
@@ -280,7 +280,7 @@ function SectionCard({
         onKeyDown={hasDetails ? (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setExpanded((v) => !v); } } : undefined}
         className={`flex items-center gap-2.5 bg-white px-3 ${passed ? "min-h-12 py-2" : "min-h-16 py-2.5"} ${hasDetails ? "cursor-pointer hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-600" : ""}`}
       >
-        <div data-analysis-icon data-status={unavailable ? "unavailable" : passed ? "matched" : "attention"} title={unavailable ? "Not evaluated" : passed ? "Matched" : "Needs attention"} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-[#F8FAFC] text-[#2557A7]">
+        <div data-analysis-icon data-status={unavailable ? "unavailable" : passed ? "matched" : "attention"} title={unavailable ? "Not evaluated" : passed ? "Matched" : "Needs attention"} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#F8FAFC] text-[#2557A7]">
           <Icon className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
           <span data-status-mark aria-hidden="true">{unavailable ? <Minus /> : passed ? <Check /> : <AlertCircle />}</span>
         </div>
@@ -297,7 +297,7 @@ function SectionCard({
             <span
               aria-hidden="true"
               data-analysis-chevron
-              className="flex h-7 w-7 items-center justify-center rounded-md text-slate-600"
+              className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-600"
             >
               {expanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
             </span>

@@ -113,6 +113,10 @@ export default function AssessmentMain() {
     logger.info(`✅ Valid audio saved (${formatDuration(validation.duration)}, ${formatFileSize(blob.size)})`);
   };
 
+  const handleRecordingError = (message: string) => {
+    alert(message);
+  };
+
   // ================= NEXT QUESTION =================
   const handleNext = async () => {
     if (!currentQuestion?.question_id) {
@@ -308,6 +312,7 @@ export default function AssessmentMain() {
                 key={currentQuestion?.question_id}
                 maxDuration={15}
                 onRecordingComplete={handleRecordingComplete}
+                onRecordingError={handleRecordingError}
                 disabled={!!hasRecording}
               />
             </div>

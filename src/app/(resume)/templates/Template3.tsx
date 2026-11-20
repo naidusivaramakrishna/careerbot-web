@@ -3,11 +3,13 @@ import React from "react";
 import { markPreviewSection } from "./_utils/previewSectionMarker";
 import { ResumeData, ResumeStyle } from "../builder/creation/_context/ResumeContext";
 import { DEFAULT_DECLARATION } from "../builder/creation/_components/editor/sections/Declaration";
+import { DEFAULT_RESUME_REGION, withRegionPersonalFields } from "@/lib/resumeRegion";
 import SafeHTML from "@/components/common/SafeHTML";
 import { filterSkillsByDomain, hasPrintableSkills } from "./skillsFilterByDomain";
 import { isRedundantCustomSectionFieldLabel, extractNamedCustomSection, splitCompetencyLabel } from "../builder/creation/_utils/customSectionIdentity";
 import AchievementRow from "@/components/common/AchievementRow";
 import { joinDateRange } from "@/app/(resume)/templates/_utils/dateRange";
+import { formatEducationScoreCell } from "./_utils/educationScoreCell";
 
 interface Props {
   data: ResumeData;
@@ -17,6 +19,7 @@ interface Props {
   sectionOrder?: string[];
   onPageCountChange?: (count: number) => void;
   layoutVariant?: "centered" | "left-right" | "left-stacked" | "classic-formal" | "classic" | "executive" | "slate" | "aether" | "pillar" | "ember";
+  region?: "us" | "uk" | "india";
 }
 
 const CORPORATE_DOMAINS = ['software_engineering', 'cybersecurity', 'finance', 'sales_business_development', 'core_engineering', 'electronics_and_vlsi', 'customer_support_service', 'product_engineering_leadership', 'marketing_creative', 'operations_management', 'human_resources', 'logistics_warehouse_operations'];
@@ -27,9 +30,9 @@ const formatEducationScoreValue = (scoreValue?: string, scoreType?: string): str
   return `${value.replace(/\s*(?:%|percent(?:age)?)\s*$/i, "").trim()}%`;
 };
 
-const Template3: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", domainFamily = "government_standard", sectionOrder = [], layoutVariant = "centered" }) => {
+const Template3: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", domainFamily = "government_standard", sectionOrder = [], layoutVariant = "centered", region = DEFAULT_RESUME_REGION }) => {
   const {
-    personalInfo,
+    personalInfo: rawPersonalInfo,
     professionalSummary,
     education,
     workExperience,
@@ -51,6 +54,8 @@ const Template3: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
     customSections,
     categorizedSkills,
   } = data;
+  // Date of birth and nationality print for India only.
+  const personalInfo = withRegionPersonalFields(rawPersonalInfo, region);
 
   // Filter skills by domain
   const filteredCategorizedSkills = filterSkillsByDomain(categorizedSkills, domainFamily);
@@ -64,10 +69,12 @@ const Template3: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
 
   // Debug: Log personalInfo to check if government fields are populated
   React.useEffect(() => {
-    console.warn("Template3 - personalInfo:", personalInfo);
-  }, [personalInfo]);
+    console.warn("Template3 - personalInfo:", rawPersonalInfo);
+  }, [rawPersonalInfo]);
 
   const getSectionTitle = (section: string): string => {
+    // UK CVs use a personal statement, in the same capitals as the other headings.
+    if (region === "uk" && section === "Professional Summary") return "PERSONAL STATEMENT";
     if (section === "Professional Summary") {
       if (careerLevel === "Fresher") return "OBJECTIVE";
       if (careerLevel === "Architect" || careerLevel === "Manager" || careerLevel === "Director" || careerLevel === "Vice President") return "EXECUTIVE SUMMARY";
@@ -467,7 +474,7 @@ const Template3: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
                             : edu.endDate ? formatDate(edu.endDate)
                               : ''}
                       </td>
-                      <td style={{ border: '1px solid #c0c0c0', padding: '4px 6px' }}>{edu.scoreValue ? `${edu.scoreValue}${edu.scoreType === 'Percentage' ? '%' : (edu.scoreType ? ` ${edu.scoreType}` : '')}` : ''}</td>
+                      <td style={{ border: '1px solid #c0c0c0', padding: '4px 6px' }}>{formatEducationScoreCell(edu.scoreValue, edu.scoreType)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -915,6 +922,8 @@ const Template3: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
         ) : null;
 
       case "Declaration":
+        // India only: the export and the backend preview print the declaration for India alone.
+        if (region !== "india") return null;
         return (
           <div style={{ marginBottom: "16px" }}>
             {renderSectionHeading("DECLARATION")}

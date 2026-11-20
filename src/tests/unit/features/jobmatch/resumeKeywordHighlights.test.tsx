@@ -2,18 +2,20 @@ import React from "react";
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
 import { highlightResumeKeywords, ResumeKeywordHtml } from "@/app/(jobs)/jobmatch/_components/resume/resumeKeywordHighlights";
-import JobMatchTemplateThree from "@/app/(jobs)/jobmatch/_components/resume/JobMatchTemplateThree";
+import JobMatchTemplateCatalogue from "@/app/(jobs)/jobmatch/_components/resume/JobMatchTemplateCatalogue";
+import { getJobMatchCatalogue } from "@/app/(jobs)/jobmatch/_components/resume/jobMatchCatalogues";
 
 afterEach(cleanup);
+const amberCatalogue = getJobMatchCatalogue("amber");
 
 it("shows the whole suggested summary red until applied, then green after applying", () => {
   const props = { data: { summary: "Experienced Python developer." }, matchedKeywords: ["Python"], pendingFields: { summary: ["text"] } };
-  const { container, rerender } = render(<JobMatchTemplateThree {...props}/>);
+  const { container, rerender } = render(<JobMatchTemplateCatalogue {...props} catalogue={amberCatalogue}/>);
   const pending = container.querySelector('[data-resume-edit="pending"]') as HTMLElement;
   expect(pending.textContent).toBe("Experienced Python developer.");
   expect(pending.style.backgroundColor).toBe("rgb(254, 228, 226)");
   expect(pending.querySelector("mark")).toBeNull();
-  rerender(<JobMatchTemplateThree {...props} addedFields={{ summary: ["text"] }}/>);
+  rerender(<JobMatchTemplateCatalogue {...props} addedFields={{ summary: ["text"] }} catalogue={amberCatalogue}/>);
   const applied = container.querySelector('[data-resume-edit="applied"]') as HTMLElement;
   expect(applied.textContent).toBe("Experienced Python developer.");
   expect(applied.style.backgroundColor).toBe("rgba(34, 197, 94, 0.25)");
@@ -21,18 +23,18 @@ it("shows the whole suggested summary red until applied, then green after applyi
 });
 
 it("shows a publication that has no title: its journal, date and description", () => {
-  const { container } = render(<JobMatchTemplateThree data={{ publications: [{
+  const { container } = render(<JobMatchTemplateCatalogue data={{ publications: [{
     journal: "Journal of Systems Engineering and Electronics",
     date: "01/12/2023",
     description: "This study investigates the effect of curb space congestion on the traffic environment in Bangalore's North Urban Area traffic.",
-  }] }}/>);
+  }] }} catalogue={amberCatalogue}/>);
   const section = container.querySelector("#resume-section-publications") as HTMLElement;
   expect(section.textContent).toContain("Journal of Systems Engineering and Electronics");
   expect(section.textContent).toContain("This study investigates the effect of curb space congestion");
 });
 
 it("shows plain-string publications and skips entries with nothing to show", () => {
-  const { container } = render(<JobMatchTemplateThree data={{ publications: ["A study of urban traffic, 2023", {}, { summary: "Summary only entry" }] }}/>);
+  const { container } = render(<JobMatchTemplateCatalogue data={{ publications: ["A study of urban traffic, 2023", {}, { summary: "Summary only entry" }] }} catalogue={amberCatalogue}/>);
   const section = container.querySelector("#resume-section-publications") as HTMLElement;
   expect(section.textContent).toContain("A study of urban traffic, 2023");
   expect(section.textContent).toContain("Summary only entry");
@@ -41,12 +43,12 @@ it("shows plain-string publications and skips entries with nothing to show", () 
 });
 
 it("hides the PUBLICATIONS heading when every entry has nothing to show (ai-review b02f0e62 P2)", () => {
-  const { container } = render(<JobMatchTemplateThree data={{ publications: [{}, { title: "" }, { url: "javascript:alert(1)" }] }}/>);
+  const { container } = render(<JobMatchTemplateCatalogue data={{ publications: [{}, { title: "" }, { url: "javascript:alert(1)" }] }} catalogue={amberCatalogue}/>);
   expect(container.querySelector("#resume-section-publications")).toBeNull();
 });
 
 it("still shows a titled publication as before", () => {
-  const { container } = render(<JobMatchTemplateThree data={{ publications: [{ title: "Curb Space Study", authors: "A. Rao", journal: "Traffic Journal", date: "2023" }] }}/>);
+  const { container } = render(<JobMatchTemplateCatalogue data={{ publications: [{ title: "Curb Space Study", authors: "A. Rao", journal: "Traffic Journal", date: "2023" }] }} catalogue={amberCatalogue}/>);
   const section = container.querySelector("#resume-section-publications") as HTMLElement;
   expect(section.textContent).toContain("Curb Space Study");
   expect(section.textContent).toContain("A. Rao");

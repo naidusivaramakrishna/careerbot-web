@@ -62,6 +62,7 @@ vi.mock('next/navigation', () => ({
 }));
 vi.mock('@/api/resumeApi', () => ({
   getTemplatesByCategory: vi.fn().mockResolvedValue([]),
+  getTemplatesForRegion: vi.fn().mockResolvedValue([]),
   getTemplateCategories: vi.fn().mockResolvedValue([]),
   applyCatalogueToResume: vi.fn().mockResolvedValue(undefined),
   applyCatalogueToEnhancedResume: vi.fn().mockResolvedValue(undefined),

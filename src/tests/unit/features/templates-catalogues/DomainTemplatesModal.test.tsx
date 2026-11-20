@@ -66,6 +66,7 @@ const mockOnClose = vi.fn();
 const defaultProps = {
   domainName: 'Healthcare',
   domainFamily: 'healthcare',
+  region: 'india' as const,
   templates: TEMPLATES,
   onClose: mockOnClose,
 };

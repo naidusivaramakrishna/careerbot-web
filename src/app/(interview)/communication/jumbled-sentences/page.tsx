@@ -30,7 +30,6 @@ export default function JumbledSentencesPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
-  const [answerSaved, setAnswerSaved] = useState(false);
 
   const [sectionQuestionNumber, setSectionQuestionNumber] = useState(1);
   const SECTION_TOTAL_QUESTIONS = 8;
@@ -44,7 +43,6 @@ export default function JumbledSentencesPage() {
       const response = await getCurrentQuestion(sessionId);
       setCurrentQuestion(response);
       setSelectedAnswer(null);
-      setAnswerSaved(false);
       logger.info('➡️ Jumbled Sentences - Now showing question:', response.question_id);
     } catch (err) {
       const error = err instanceof Error ? err : new Error('Failed to fetch question');
@@ -69,15 +67,14 @@ export default function JumbledSentencesPage() {
   const backendOptions = currentQuestion?.options || [];
 
   const handleOptionSelect = (optionOrdering: string) => {
-    if (!currentQuestion?.question_id || answerSaved) return;
+    if (!currentQuestion?.question_id) return;
     setSelectedAnswer(optionOrdering);
-    saveTextAnswer(currentQuestion.question_id, optionOrdering);
     logger.info('✅ Selected ordering:', optionOrdering);
-    setAnswerSaved(true);
   };
 
   const handleNext = async () => {
     if (!currentQuestion?.question_id) return;
+    if (!selectedAnswer) return;
     setLoading(true);
     setError('');
     try {
@@ -88,6 +85,9 @@ export default function JumbledSentencesPage() {
         sessionStorage.setItem(`q_${currentQuestion.question_number}_completed`, 'true');
         logger.info(`✅ Marked question ${currentQuestion.question_number} as completed`);
       }
+
+      saveTextAnswer(currentQuestion.question_id, selectedAnswer);
+      logger.info('✅ Saved ordering on Next Question:', selectedAnswer);
 
       logger.info('📬 Fetching next question for:', currentQuestion.question_id);
       const response = await getNextQuestion({
@@ -121,7 +121,6 @@ export default function JumbledSentencesPage() {
         question_number: currentQuestion.question_number ? currentQuestion.question_number + 1 : response.question_number,
       });
       setSelectedAnswer(null);
-      setAnswerSaved(false);
       setSectionQuestionNumber((prev) => prev + 1);
       setLoading(false);
     } catch (err: unknown) {
@@ -208,7 +207,7 @@ export default function JumbledSentencesPage() {
                     </p>
                   </div>
 
-                  {answerSaved && (
+                  {selectedAnswer && (
                     <div className="mt-4 flex items-center gap-2 px-4 py-2.5 rounded-xl bg-green-50 border border-green-200">
                       <svg className="w-4 h-4 text-green-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
@@ -235,16 +234,11 @@ export default function JumbledSentencesPage() {
                     <button
                       key={index}
                       type="button"
-                      disabled={answerSaved}
                       onClick={() => handleOptionSelect(optionOrdering)}
-                      className={`w-full text-left p-4 rounded-xl border-2 transition-all flex items-center gap-3 ${
-                        answerSaved ? 'cursor-not-allowed' : 'cursor-pointer'
-                      } ${
+                      className={`w-full text-left p-4 rounded-xl border-2 transition-all flex items-center gap-3 cursor-pointer ${
                         selectedAnswer === optionOrdering
                           ? 'border-[#2557a7] bg-[#2557a7]/5'
-                          : answerSaved
-                            ? 'border-gray-100 bg-gray-50 opacity-50'
-                            : 'border-gray-200 hover:border-gray-300 bg-white'
+                          : 'border-gray-200 hover:border-gray-300 bg-white'
                       }`}
                     >
                       {/* Letter badge */}
@@ -288,9 +282,9 @@ export default function JumbledSentencesPage() {
             <button
               type="button"
               onClick={handleNext}
-              disabled={!answerSaved || loading}
+              disabled={!selectedAnswer || loading}
               className={`px-6 py-2.5 rounded-xl font-semibold text-sm transition-colors ${
-                answerSaved && !loading
+                selectedAnswer && !loading
                   ? 'bg-[#2557a7] hover:bg-[#1e4a94] text-white'
                   : 'bg-gray-100 text-gray-400 cursor-not-allowed'
               }`}

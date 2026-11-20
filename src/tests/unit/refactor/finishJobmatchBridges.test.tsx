@@ -2,7 +2,8 @@
  * Stage 3 finish-4 (AB#3435): 6 used b2c/jobmatch leftovers moved from src/app/(jobs)/jobmatch/_components/ into
  * src/modules/b2c/jobmatch/ (same relative layout): JobMatchShellContext.tsx, analysis/CustomizePanel.tsx,
  * analysis/customization.ts, resume/JobMatchSectionEditor.tsx, resume/JobMatchTemplateThree.tsx,
- * resume/resumeKeywordHighlights.tsx. Each old path is a bridge that re-exports its own moved leaf. This test proves that every
+ * resume/resumeKeywordHighlights.tsx (develop2 deleted JobMatchTemplateThree.tsx on 2026-11-19; the 2026-11-20 sync deleted its
+ * bridge and moved leaf too, and the customization.ts name list follows develop2's three added helpers). Each old path is a bridge that re-exports its own moved leaf. This test proves that every
  * old path exposes exactly the runtime export names the file had before the move, that every value is the very same object as
  * the moved leaf's, that each bridge keeps the directive of its moved file, names each export (no `export *` in a "use client"
  * module) and points at its own leaf, that the front door is unchanged, that the Job Match shell context is one instance behind
@@ -19,7 +20,6 @@ import * as oldCustomizePanel from "@/app/(jobs)/jobmatch/_components/analysis/C
 import * as oldCustomization from "@/app/(jobs)/jobmatch/_components/analysis/customization";
 import type { ResumeCustomization as OldResumeCustomization } from "@/app/(jobs)/jobmatch/_components/analysis/customization";
 import * as oldSectionEditor from "@/app/(jobs)/jobmatch/_components/resume/JobMatchSectionEditor";
-import * as oldTemplateThree from "@/app/(jobs)/jobmatch/_components/resume/JobMatchTemplateThree";
 import * as oldKeywords from "@/app/(jobs)/jobmatch/_components/resume/resumeKeywordHighlights";
 
 import * as jobmatch from "@/modules/b2c/jobmatch";
@@ -28,7 +28,6 @@ import * as newCustomizePanel from "@/modules/b2c/jobmatch/analysis/CustomizePan
 import * as newCustomization from "@/modules/b2c/jobmatch/analysis/customization";
 import type { ResumeCustomization } from "@/modules/b2c/jobmatch/analysis/customization";
 import * as newSectionEditor from "@/modules/b2c/jobmatch/resume/JobMatchSectionEditor";
-import * as newTemplateThree from "@/modules/b2c/jobmatch/resume/JobMatchTemplateThree";
 import * as newKeywords from "@/modules/b2c/jobmatch/resume/resumeKeywordHighlights";
 
 type Mod = Record<string, unknown>;
@@ -48,9 +47,9 @@ const ITEMS: Array<[string, Mod, Mod, string[]]> = [
   ["analysis/CustomizePanel.tsx", oldCustomizePanel as Mod, newCustomizePanel as Mod, ["default"]],
   ["analysis/customization.ts", oldCustomization as Mod, newCustomization as Mod, [
     "ALIGNMENT_OPTIONS", "COLOR_THEMES", "DEFAULT_CUSTOMIZATION", "FONT_OPTIONS", "FONT_SIZE_OPTIONS", "LINE_SPACING_OPTIONS",
-    "PAGE_MARGIN_OPTIONS", "SECTION_SPACING_OPTIONS", "applyCustomizationToTemplate", "fontStackFor", "isDefaultCustomization"]],
+    "PAGE_MARGIN_OPTIONS", "SECTION_SPACING_OPTIONS", "accentColorFromParam", "applyCatalogueToTemplate",
+    "applyCustomizationToTemplate", "fontStackFor", "isDefaultCustomization", "restoreCustomization"]],
   ["resume/JobMatchSectionEditor.tsx", oldSectionEditor as Mod, newSectionEditor as Mod, ["default"]],
-  ["resume/JobMatchTemplateThree.tsx", oldTemplateThree as Mod, newTemplateThree as Mod, ["default"]],
   ["resume/resumeKeywordHighlights.tsx", oldKeywords as Mod, newKeywords as Mod, [
     "ResumeKeywordHtml", "highlightResumeKeywords", "matchedKeywordStyle", "missingKeywordBorderColor", "missingKeywordStyle"]],
 ];
@@ -100,10 +99,10 @@ describe("b2c jobmatch finish-4 bridges (AB#3435)", () => {
     },
   );
 
-  it("the four components and the shell context stay client modules; the two helpers stay plain modules", () => {
+  it("the three components and the shell context stay client modules; the two helpers stay plain modules", () => {
     const client = ITEMS.filter(([leaf]) => USE_CLIENT.test(read(`modules/b2c/jobmatch/${leaf}`))).map(([leaf]) => leaf);
     expect(client).toEqual([
-      "JobMatchShellContext.tsx", "analysis/CustomizePanel.tsx", "resume/JobMatchSectionEditor.tsx", "resume/JobMatchTemplateThree.tsx",
+      "JobMatchShellContext.tsx", "analysis/CustomizePanel.tsx", "resume/JobMatchSectionEditor.tsx",
     ]);
   });
 
@@ -138,6 +137,8 @@ describe("b2c jobmatch finish-4 bridges (AB#3435)", () => {
     const onChange = vi.fn();
     const Panel = oldCustomizePanel.default;
     render(<Panel value={oldCustomization.DEFAULT_CUSTOMIZATION} onChange={onChange} />);
+    // develop2 2026-11-19 opens the panel on its Templates tab; the style controls sit behind "Style & Layout".
+    fireEvent.click(screen.getByRole("button", { name: "Style & Layout" }));
     expect(screen.getByText("Customize the look and feel")).toBeInTheDocument();
     const select = screen.getAllByRole("combobox")[0];
     const other = Array.from((select as HTMLSelectElement).options).find((o) => !o.selected);
@@ -150,13 +151,5 @@ describe("b2c jobmatch finish-4 bridges (AB#3435)", () => {
     render(<Editor sectionKey="summary" sectionLabel="Professional Summary" initialData="Developer" onSave={vi.fn()} onClose={vi.fn()} />);
     expect(screen.getByRole("dialog", { name: "Professional Summary" })).toBeInTheDocument();
     expect(screen.getByRole("textbox")).toHaveValue("Developer");
-  });
-
-  it("JobMatchTemplateThree via the old path highlights keywords through the moved resumeKeywordHighlights", () => {
-    const Template = oldTemplateThree.default;
-    const { container } = render(<Template data={{ summary: "Built React apps." }} matchedKeywords={["React"]} />);
-    const mark = container.querySelector('mark[data-resume-keyword="matched"]') as HTMLElement;
-    expect(mark.textContent).toBe("React");
-    expect(mark.style.backgroundColor).toBe("rgb(209, 250, 223)");
   });
 });

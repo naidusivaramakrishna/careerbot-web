@@ -264,6 +264,9 @@ const VesselsOperated: React.FC = () => {
                           } focus:outline-none`}
                           maxLength={100}
                         />
+                        {errors[`vessels_operated-${globalIndex}-vesselType`] && (
+                          <span className="text-xs text-red-500">{errors[`vessels_operated-${globalIndex}-vesselType`]}</span>
+                        )}
                       </div>
 
                       <div className="flex-1 flex flex-col gap-1">
@@ -279,6 +282,9 @@ const VesselsOperated: React.FC = () => {
                           } focus:outline-none`}
                           maxLength={50}
                         />
+                        {errors[`vessels_operated-${globalIndex}-vesselSize`] && (
+                          <span className="text-xs text-red-500">{errors[`vessels_operated-${globalIndex}-vesselSize`]}</span>
+                        )}
                       </div>
                     </div>
 

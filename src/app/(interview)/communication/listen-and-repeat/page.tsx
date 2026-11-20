@@ -133,6 +133,10 @@ export default function ListenAndRepeatPage() {
     logger.info(`✅ Valid audio saved (${formatDuration(validation.duration)}, ${formatFileSize(blob.size)})`);
   };
 
+  const handleRecordingError = (message: string) => {
+    alert(message);
+  };
+
   // Next question
   const handleNext = async () => {
     if (!currentQuestion?.question_id) return;
@@ -353,6 +357,7 @@ export default function ListenAndRepeatPage() {
                 key={currentQuestion?.question_id}
                 maxDuration={15}
                 onRecordingComplete={handleRecordingComplete}
+                onRecordingError={handleRecordingError}
                 disabled={!audioCompleted || !!hasRecording}
                 captured={!!hasRecording}
               />

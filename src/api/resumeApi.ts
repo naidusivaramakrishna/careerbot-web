@@ -1,5 +1,6 @@
 import { httpClient } from '@/lib/http';
 import logger from '@/lib/logger';
+import { getSavedResumeRegion, hasSavedResumeRegion, regionFromPhone, type ResumeRegion } from '@/lib/resumeRegion';
 import { appendLayoutParams, type LayoutOptions } from './layoutOptions';
 import { getProfile } from './userApi';
 import type { CustomSection, CustomField } from '@/app/(resume)/builder/creation/_context/ResumeContext';
@@ -20,6 +21,8 @@ export interface CategorizedSkills {
 
 export interface ResumeResponse {
   id: string;
+  /** Export rules for this resume. Missing on older resumes, which export as India. */
+  region?: ResumeRegion;
   personalInfo?: {
     fullname?: string;
     email?: string;
@@ -41,7 +44,7 @@ export interface ResumeResponse {
     degree: string;
     startDate: string;
     endDate: string;
-    scoreType?: "CGPA" | "Marks" | "GPA" | "Percentage";
+    scoreType?: "CGPA" | "Marks" | "GPA" | "Percentage" | "Classification";
     scoreValue?: string;
   }>;
   workExperience?: Array<{
@@ -286,6 +289,8 @@ export const createResumeWithAuth = async (): Promise<ResumeResponse> => {
         ...(profileLocation ? { location: profileLocation } : {}),
         ...(linkedInUrl && /^https?:\/\//i.test(linkedInUrl) ? { linkedinUrl: linkedInUrl } : {}),
       },
+      // The templates-page pick wins when the user made one; otherwise the phone's country code.
+      region: hasSavedResumeRegion() ? getSavedResumeRegion() : regionFromPhone(profilePhone),
     };
     logger.debug("📋 Creating resume with personalInfo:", resumeData.personalInfo);
 
@@ -1051,11 +1056,12 @@ export const downloadResume = async (
   fontFamily?: string,
   lineSpacing?: string,
   careerLevel?: string,
-  layout?: LayoutOptions
+  layout?: LayoutOptions,
+  region?: 'us' | 'uk' | 'india'
 ): Promise<Blob> => {
 
   try {
-    logger.debug("⬇️ Downloading resume:", resumeId, "Format:", format, "Catalogue:", catalogueTemplateId, "Domain:", domainTemplateId, "SectionBg:", sectionBgColor, "SectionOrder:", sectionOrder, "Font:", fontFamily, "LineSpacing:", lineSpacing, "CareerLevel:", careerLevel);
+    logger.debug("⬇️ Downloading resume:", resumeId, "Format:", format, "Catalogue:", catalogueTemplateId, "Domain:", domainTemplateId, "SectionBg:", sectionBgColor, "SectionOrder:", sectionOrder, "Font:", fontFamily, "LineSpacing:", lineSpacing, "CareerLevel:", careerLevel, "Region:", region);
 
     const backendFormat = format === 'doc' ? 'docx' : format;
     const params = new URLSearchParams({ format: backendFormat });
@@ -1067,6 +1073,7 @@ export const downloadResume = async (
     if (fontFamily) params.append('font_family', fontFamily);
     if (lineSpacing) params.append('line_height', lineSpacing);
     if (careerLevel) params.append('career_level', careerLevel);
+    if (region) params.append('region', region);
     appendLayoutParams(params, layout);
 
     logger.debug("🔍 Download URL:", `${httpClient.defaults.baseURL}/resumes/${resumeId}/download?${params.toString()}`);
@@ -1171,10 +1178,26 @@ export async function getTemplatesByCategory(
   offset?: number,
   limit?: number
 ): Promise<TemplateResponse[] | TemplatesResponse> {
+  return fetchTemplatesWithRegion(getSavedResumeRegion(), domainFamily, search, offset, limit);
+}
+
+/** Every template for a region, as an array. The templates page passes its own region state. */
+export const getTemplatesForRegion = (region: ResumeRegion): Promise<TemplateResponse[]> =>
+  fetchTemplatesWithRegion(region) as Promise<TemplateResponse[]>;
+
+async function fetchTemplatesWithRegion(
+  region: ResumeRegion,
+  domainFamily?: string,
+  search?: string,
+  offset?: number,
+  limit?: number
+): Promise<TemplateResponse[] | TemplatesResponse> {
   try {
     logger.debug("📋 Fetching templates:", { domainFamily, search, offset, limit });
 
     const params = new URLSearchParams();
+    // The region changes each preview's labels and declaration.
+    params.append('region', region);
     // domainFamily from UI (e.g., 'Catalogues', 'Core Engineering') maps to API domain_family parameter
     if (domainFamily && domainFamily !== 'All') {
       params.append('domain_family', domainFamily.toLowerCase());
@@ -1302,8 +1325,11 @@ export const applyCatalogueToEnhancedResume = async (enhancedId: string, catalog
  * rendering. Backend: GET /api/v1/templates/{template_id} (TemplateOut).
  * Errors propagate so callers can fall back to the list data.
  */
-export const getTemplateById = async (templateId: string): Promise<TemplateResponse> => {
-  const response = await httpClient.get<TemplateResponse>(`/templates/${encodeURIComponent(templateId)}`);
+export const getTemplateById = async (
+  templateId: string,
+  region: ResumeRegion = getSavedResumeRegion()
+): Promise<TemplateResponse> => {
+  const response = await httpClient.get<TemplateResponse>(`/templates/${encodeURIComponent(templateId)}?region=${region}`);
   return response.data;
 };
 
