@@ -81,12 +81,21 @@ describe("PreviewPanel prints the editor's main list", () => {
 });
 
 describe("the export uses the editor's main list", () => {
-  it("passes the editor's list as the section order to the download", async () => {
+  it("passes the editor's list as the section order to the download, and the download succeeds", async () => {
+    const createObjectURL = vi.fn(() => "blob:resume");
+    const revokeObjectURL = vi.fn();
+    Object.defineProperty(window.URL, "createObjectURL", { value: createObjectURL, configurable: true });
+    Object.defineProperty(window.URL, "revokeObjectURL", { value: revokeObjectURL, configurable: true });
+    vi.mocked(downloadResume).mockResolvedValue(new Blob(["resume"]) as never);
+
     const exportApiRef = { current: null as unknown };
     renderWith(["Personal Info", "Work Experience"], exportApiRef as React.MutableRefObject<unknown>);
     await waitFor(() => expect(exportApiRef.current).not.toBeNull());
     await (exportApiRef.current as { exportAs: (type: string) => Promise<void> }).exportAs("pdf");
+
     const call = (downloadResume as unknown as { mock: { calls: unknown[][] } }).mock.calls.at(-1)!;
     expect(call[6]).toEqual(["Personal Info", "Work Experience"]);
+    expect(createObjectURL).toHaveBeenCalled();
+    expect(screen.queryByText(/Failed to download/)).toBeNull();
   });
 });

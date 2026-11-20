@@ -642,6 +642,8 @@ describe('AuthModal — sign-in error and forgot password details', () => {
     fireEvent.change(screen.getByTestId('signup-email-input'), { target: { value: 'new@example.com' } });
 
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getByTestId('signup-email-input').className).not.toMatch(/border-red-400/);
+    expect(screen.getByTestId('signup-password-input').className).not.toMatch(/border-red-400/);
   });
 
   it('Forgot Password is a button, and clicking the empty row beside it does nothing', () => {
