@@ -1,14 +1,15 @@
 /**
  * Stage 3 foundation/session finish (AB#3443): chatbotAuth moved to src/modules/foundation/session;
  * SignUpModal, SocialLoginButtons, OTPVerificationInput, VerificationRecovery, EmailVerificationBanner,
- * useAuth and useTokenRefresh moved to src/modules/foundation/session-ui. Each old path is a bridge to its
+ * and useAuth moved to src/modules/foundation/session-ui (useTokenRefresh stays in src/hooks: it imports
+ * @/api/adminAuthApi -> admin feature code, R3; it moves once the admin refresh is injected). Each old path is a bridge to its
  * moved leaf. This test proves every old path exposes exactly the runtime names the file had on the base,
  * with the very same values as the moved leaf; that each bridge has the repo bridge shape; that the
  * relative sibling imports inside the moved files still point at the moved siblings; that no test mocks
  * an old path that the moved files no longer load; and that cold imports in both orders give one module
- * instance (useTokenRefresh keeps module-level refresh state).
+ * instance (chatbotAuth).
  */
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 
 import { describe, expect, it, vi } from "vitest";
@@ -20,7 +21,6 @@ import * as oldOTPVerificationInput from "@/components/OTPVerificationInput";
 import * as oldVerificationRecovery from "@/components/VerificationRecovery";
 import * as oldEmailVerificationBanner from "@/components/EmailVerificationBanner";
 import * as oldUseAuth from "@/hooks/useAuth";
-import * as oldUseTokenRefresh from "@/hooks/useTokenRefresh";
 
 import * as newChatbotAuth from "@/modules/foundation/session/chatbotAuth";
 import * as newSignUpModal from "@/modules/foundation/session-ui/SignUpModal";
@@ -29,7 +29,6 @@ import * as newOTPVerificationInput from "@/modules/foundation/session-ui/OTPVer
 import * as newVerificationRecovery from "@/modules/foundation/session-ui/VerificationRecovery";
 import * as newEmailVerificationBanner from "@/modules/foundation/session-ui/EmailVerificationBanner";
 import * as newUseAuth from "@/modules/foundation/session-ui/useAuth";
-import * as newUseTokenRefresh from "@/modules/foundation/session-ui/useTokenRefresh";
 
 type Mod = Record<string, unknown>;
 const SRC = path.resolve(process.cwd(), "src");
@@ -50,8 +49,6 @@ const OLD: Array<[string, Mod, Mod, string[], string, boolean]> = [
   ["components/EmailVerificationBanner.tsx", oldEmailVerificationBanner as Mod, newEmailVerificationBanner as Mod,
     ["EmailVerificationBanner", "default"], "session-ui/EmailVerificationBanner", true],
   ["hooks/useAuth.ts", oldUseAuth as Mod, newUseAuth as Mod, ["useAuth"], "session-ui/useAuth", false],
-  ["hooks/useTokenRefresh.ts", oldUseTokenRefresh as Mod, newUseTokenRefresh as Mod,
-    ["manualTokenRefresh", "useTokenRefresh"], "session-ui/useTokenRefresh", false],
 ];
 
 describe("foundation/session finish bridges (AB#3443)", () => {
@@ -131,20 +128,24 @@ describe("foundation/session finish bridges (AB#3443)", () => {
     }
   });
 
-  it("cold import, new path first: one useTokenRefresh module instance", async () => {
+  it("cold import, new path first: one chatbotAuth module instance", async () => {
     vi.resetModules();
-    const fresh = (await import("@/modules/foundation/session-ui/useTokenRefresh")) as Mod;
-    const legacy = (await import("@/hooks/useTokenRefresh")) as Mod;
-    expect(legacy.useTokenRefresh).toBe(fresh.useTokenRefresh);
-    expect(legacy.manualTokenRefresh).toBe(fresh.manualTokenRefresh);
+    const fresh = (await import("@/modules/foundation/session/chatbotAuth")) as Mod;
+    const legacy = (await import("@/api/chatbotAuth")) as Mod;
+    expect(legacy.default).toBe(fresh.default);
+    expect(legacy.classifyQuery).toBe(fresh.classifyQuery);
   });
 
-  it("cold import, legacy path first: one useTokenRefresh module instance", async () => {
-    vi.resetModules();
-    const legacy = (await import("@/hooks/useTokenRefresh")) as Mod;
-    const fresh = (await import("@/modules/foundation/session-ui/useTokenRefresh")) as Mod;
-    expect(legacy.useTokenRefresh).toBe(fresh.useTokenRefresh);
-    expect(legacy.manualTokenRefresh).toBe(fresh.manualTokenRefresh);
+  it("useTokenRefresh is NOT moved (R3: it imports @/api/adminAuthApi -> admin feature code)", () => {
+    expect(existsSync(path.join(SRC, "modules/foundation/session-ui/useTokenRefresh.ts"))).toBe(false);
+    const src = read("hooks/useTokenRefresh.ts");
+    expect(src).not.toContain("@refactor-bridge");
+    expect(src).toContain("import { refreshAdminToken } from '@/api/adminAuthApi';");
+    for (const dir of ["modules/foundation/session", "modules/foundation/session-ui"]) {
+      for (const f of readdirSync(path.join(SRC, dir))) {
+        expect(read(path.join(dir, f)), f).not.toMatch(/adminAuthApi|@\/app\/admin/);
+      }
+    }
   });
 
   it("cold import, legacy path first: one chatbotAuth module instance", async () => {
