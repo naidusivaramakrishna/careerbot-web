@@ -316,9 +316,6 @@ export default function MockTestPage() {
                   // the "Active" company-card highlight below can match it
                   // (isSameCompany). Custom sessions, and sessions started before that
                   // field was sent, have no company_id and fall back to the builder.
-                  // Pre-existing, not changed here: getActiveSession reads `data`, but
-                  // GET /mock-test/active-session returns the session under `session`,
-                  // so activeSession stays empty and this button does not show yet.
                   onClick={() => router.push(resolveResumeRoute(activeSession.company_id))}
                   className="flex items-center gap-1 sm:gap-1.5 px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition hover:bg-white active:opacity-80"
                   style={{ border: '1px solid #1e3a8a', color: '#1e3a8a' }}
