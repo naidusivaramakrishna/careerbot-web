@@ -21,8 +21,6 @@ export const DATE_PRESETS = [
   { label: "Last 3 months", days: 90 },
 ] as const;
 
-export const WORK_MODELS = ["Onsite", "Hybrid", "Remote"];
-
 export const JOB_TYPES = ["Full-time", "Contract", "Part-time", "Internship"];
 
 export const EXPERIENCE_LEVELS = [

@@ -2,16 +2,16 @@
 
 import { useEffect, useState, useCallback, useMemo, useRef } from "react";
 import { createPortal } from "react-dom";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { getSmartMatchedJobs, getJobById, getJobTitleSuggestions } from "@/api/jobsApi";
 import type { MatchedJobItem, SmartMatchParams, SmartMatchResponse } from "@/api/jobsApi";
 import type { FilterParams } from "./filters/filterConstants";
-import { WORK_MODELS, JOB_TYPES, DATE_PRESETS } from "./filters/filterConstants";
+import { JOB_TYPES, DATE_PRESETS } from "./filters/filterConstants";
 import { toast } from "sonner";
 import { getSavedJobs, getSavedJobsCount, getApplicationHistory, recordJobApplication, removeApplication } from "@/utils/jobTracking";
 import { getJobId } from "@/utils/jobIdHelper";
 import { useCurrentUserId } from "@/hooks/useCurrentUserId";
-import { Zap, RotateCcw, FileX, MessageCircle, Briefcase, X } from "lucide-react";
+import { Zap, RotateCcw, FileX, MessageCircle, Briefcase, X, Search, Filter, Sparkles, Plus, WandSparkles, Lightbulb, ChevronRight } from "lucide-react";
 
 import JobsTabs, { TabType, FilterSort } from "./JobsTabs";
 import JobList from "./sidebar/JobList";
@@ -21,7 +21,7 @@ import JobsRightSidebar from "./sidebar/JobsRightSidebar";
 import NancyChat from "./chat/NancyChat";
 import JobSkeleton from "./JobSkeleton";
 import JobsFilterSidebar from "./JobsFilterSidebar";
-import { educationLevelRank, matchesJobFilters } from "./utils/jobFilterUtils";
+import { matchesJobFilters } from "./utils/jobFilterUtils";
 import { describeSmartMatchError, isNoSkillsList } from "./utils/smartMatchError";
 import logger from "@/lib/logger";
 
@@ -269,7 +269,7 @@ function toggleRadioFilter(prev: string[], filter: string, prefix: string): stri
   return prev.includes(filter) ? without : [...without, filter];
 }
 
-// location:/education: chips (and the default case): plain multi-select toggle.
+// location: chips (and the default case): plain multi-select toggle.
 function toggleSimpleFilter(prev: string[], filter: string): string[] {
   return prev.includes(filter) ? prev.filter((f) => f !== filter) : [...prev, filter];
 }
@@ -346,6 +346,8 @@ export default function JobsContents() {
   // ── Search & filter — searchQuery filters client-side within whichever
   //    tab is active (Smart Match/Saved/Applied), see the filter effect ──
   const [searchQuery, setSearchQuery] = useState("");
+  // Bumped by the search card's "Filters" button; JobsFilterSidebar opens All Filters on each change.
+  const [allFiltersRequest, setAllFiltersRequest] = useState(0);
   const [selectedFilters, setSelectedFilters] = useState<string[]>([]);
   const [activeTab, setActiveTab] = useState<TabType>("matched");
   const [filterSort, setFilterSort] = useState<FilterSort>("most-recent");
@@ -459,6 +461,13 @@ export default function JobsContents() {
     // searchQuery/filteredJobs behind the scenes but left the detail panel
     // on screen, so the results list never actually appeared for it.
     setDetailsJob(null);
+    // Searching from a job's details: show the new results from the top, not at the offset the user
+    // had scrolled to inside the details (the list and the details share #jobs-main-scroll).
+    if (detailsJob) {
+      requestAnimationFrame(() => {
+        document.getElementById("jobs-main-scroll")?.scrollTo?.({ top: 0 });
+      });
+    }
   };
 
   // ── Seed search from ?q= (e.g. arriving from the homepage search bar) ──
@@ -503,6 +512,24 @@ export default function JobsContents() {
   // ── Inline job details — replaces the filter bar + job list (not a modal,
   // not a route) when a job title is clicked; "Back" clears it. ──
   const [detailsJob, setDetailsJob] = useState<NormalizedJob | null>(null);
+  // The list and the job details share one scroll container (#jobs-main-scroll). Opening a job from
+  // far down the list used to keep that offset and land mid-way through the details; open at the top
+  // instead, and put the list back where it was on Back.
+  const listScrollTopRef = useRef(0);
+  const detailsJobId = detailsJob?.id;
+  useEffect(() => {
+    if (detailsJobId) document.getElementById("jobs-main-scroll")?.scrollTo?.({ top: 0 });
+  }, [detailsJobId]);
+  const openJobDetails = useCallback((job: NormalizedJob) => {
+    listScrollTopRef.current = document.getElementById("jobs-main-scroll")?.scrollTop ?? 0;
+    setDetailsJob(job);
+  }, []);
+  const closeJobDetails = useCallback(() => {
+    setDetailsJob(null);
+    requestAnimationFrame(() => {
+      document.getElementById("jobs-main-scroll")?.scrollTo?.({ top: listScrollTopRef.current });
+    });
+  }, []);
 
   // ── Smart match ──
   // The subset of active filters that map onto /jobs/scored's own query
@@ -515,13 +542,15 @@ export default function JobsContents() {
   // filtered whichever ~50-job page happened to be loaded, so paginating
   // reshuffled the very set the filter was supposed to be narrowing, and the
   // per-option counts in the dropdown swung wildly page to page even though
-  // nothing about the filter itself had changed. Education has no
-  // server-side equivalent on this endpoint. Everything here still gets
+  // nothing about the filter itself had changed. The page has no Work Model
+  // or Education filter (removed in #512), so no mode/education_level is
+  // sent from here; matchesJobFilters keeps its generic handling of those
+  // chips (unit-tested on its own) until product confirms the removal.
+  // Everything here still gets
   // re-applied client-side afterward via matchesJobFilters, same as before,
   // so this can only narrow the search further (to the whole pool) — never
   // behave worse than today.
   const matchedServerFiltersMemo = useMemo(() => {
-    const workModels = WORK_MODELS.filter((m) => selectedFilters.includes(m));
     const jobTypes = JOB_TYPES.filter((t) => selectedFilters.includes(t));
     const locations = selectedFilters
       .filter((f) => f.startsWith("location:"))
@@ -540,22 +569,14 @@ export default function JobsContents() {
     const minEducationScore = parseScoreChipValue(selectedFilters, "eduscore:");
     const yearsLabel = selectedFilters.find((f) => f.startsWith("years:"))?.replace("years:", "");
     const experienceYears = computeExperienceYearsFromLabel(yearsLabel);
-    // The Education chips are the backend's own levels; the endpoint takes one.
-    const educationLevels = selectedFilters
-      .filter((f) => f.startsWith("education:"))
-      .map((f) => f.replace("education:", ""))
-      .filter((label) => educationLevelRank(label) >= 0);
 
     const params: {
-      mode?: string; job_type?: string; location?: string; posted_within_days?: number; query?: string;
-      education_level?: string;
+      job_type?: string; location?: string; posted_within_days?: number; query?: string;
       min_salary_lpa?: number; min_score?: number; min_skill_score?: number; min_experience_score?: number; min_education_score?: number;
       experience_years?: number;
     } = {};
-    if (workModels.length === 1) params.mode = workModels[0].toLowerCase();
     if (jobTypes.length === 1) params.job_type = jobTypes[0].toLowerCase();
     if (locations.length === 1) params.location = locations[0];
-    if (educationLevels.length === 1) params.education_level = educationLevels[0].toLowerCase();
     if (datePreset?.days) params.posted_within_days = datePreset.days;
     if (searchQuery.trim()) params.query = searchQuery.trim();
     if (experienceYears !== undefined && !Number.isNaN(experienceYears)) params.experience_years = experienceYears;
@@ -596,6 +617,35 @@ export default function JobsContents() {
   // skills. Unlike a warm-up, no amount of waiting scores it: the user has to
   // add skills, so the page says so instead of re-polling.
   const [matchedNoSkills, setMatchedNoSkills] = useState(false);
+  // On arriving at the page with no skills on the profile: a short prompt to add them, gone after 5s.
+  // Once per visit to the page, not on every refetch or tab change.
+  const router = useRouter();
+  const addSkillsPromptShown = useRef(false);
+  const [showAddSkillsPrompt, setShowAddSkillsPrompt] = useState(false);
+  useEffect(() => {
+    if (!matchedNoSkills || addSkillsPromptShown.current) return;
+    addSkillsPromptShown.current = true;
+    setShowAddSkillsPrompt(true);
+  }, [matchedNoSkills]);
+  // The 5s countdown waits while the pointer is over the prompt or keyboard focus is inside it, so it
+  // never closes under someone reading it or about to press one of its buttons (WCAG 2.2.1); it starts
+  // again from 5s once both have left.
+  const ADD_SKILLS_PROMPT_TITLE = "Get your match score for every job";
+  const ADD_SKILLS_PROMPT_TEXT = "Add your skills to your profile and we'll rank these jobs by how well they match you.";
+  // What the live region announces: the prompt's gist in other words than its own title and text.
+  const ADD_SKILLS_PROMPT_CUE = "Tip: add your skills in Profile to see a match score for every job.";
+  const [addSkillsPromptHovered, setAddSkillsPromptHovered] = useState(false);
+  const [addSkillsPromptFocused, setAddSkillsPromptFocused] = useState(false);
+  const closeAddSkillsPrompt = useCallback(() => {
+    setShowAddSkillsPrompt(false);
+    setAddSkillsPromptHovered(false);
+    setAddSkillsPromptFocused(false);
+  }, []);
+  useEffect(() => {
+    if (!showAddSkillsPrompt || addSkillsPromptHovered || addSkillsPromptFocused) return;
+    const timer = setTimeout(closeAddSkillsPrompt, 5000);
+    return () => clearTimeout(timer);
+  }, [showAddSkillsPrompt, addSkillsPromptHovered, addSkillsPromptFocused, closeAddSkillsPrompt]);
   // True when the currently-loaded matchedJobs were already narrowed by the
   // search box server-side (via /jobs/scored's own `query` param) — see the
   // filtering effect below, which must NOT re-apply a client-side text match
@@ -1267,7 +1317,7 @@ export default function JobsContents() {
       if (filter.startsWith("years:")) {
         return toggleExclusiveFilterWithSentinel(prev, filter, "years:", "years:Any requirements");
       }
-      if (filter.startsWith("location:") || filter.startsWith("education:")) {
+      if (filter.startsWith("location:")) {
         return toggleSimpleFilter(prev, filter);
       }
       // date: is radio-style (only one at a time)
@@ -1408,60 +1458,61 @@ export default function JobsContents() {
 
         
         <div>
-            {/* TOP BAR */}
-            <div className="jobs-page-topbar flex flex-col gap-4 border-b border-slate-200/80 bg-white px-5 py-5 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
-              <div className="flex flex-1 items-center gap-3 min-w-0">
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    {/* Search and/or filters active — clicking the X resets both
-                        back to the full unfiltered list. searchQuery drives the
-                        server-side Smart Match query and the client-side
-                        Saved/Applied filtering; selectedFilters drives the pill
-                        row above. No page refresh needed for either. */}
-                    {(searchQuery || selectedFilters.length > 0) && (
-                      <button
-                        type="button"
-                        onClick={() => { commitSearch(""); setSelectedFilters([]); }}
-                        aria-label="Clear search and filters"
-                        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
-                      >
-                        <X size={18} />
-                      </button>
-                    )}
-                    <h1 className="min-w-0 truncate text-[26px] font-extrabold leading-tight text-slate-950">
-                      {searchQuery || selectedFilters.length > 0
-                        ? `${resultsHeaderCount} results${searchQuery ? ` for "${searchQuery}"` : ""}`
-                        : pageTitle}
-                    </h1>
-                    <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#4F46E5]/15 bg-[#eef3ff] px-2.5 py-1 text-[9px] font-bold uppercase tracking-wide text-[#4F46E5] shadow-[inset_0_1px_0_rgba(255,255,255,0.8)]">
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#4F46E5] animate-pulse shrink-0" />{" "}
-                      Live
-                    </span>
-                  </div>
-                </div>
+            {/* TOP BAR — title, description, then the search card (with the Filters shortcut) and Search */}
+            <div className="jobs-page-topbar border-b border-slate-200/80 px-5 py-5 sm:px-6">
+              <div className="flex min-w-0 items-center gap-2.5">
+                {/* Search and/or filters active — clicking the X resets both
+                    back to the full unfiltered list. searchQuery drives the
+                    server-side Smart Match query and the client-side
+                    Saved/Applied filtering; selectedFilters drives the pill
+                    row below. No page refresh needed for either. */}
+                {(searchQuery || selectedFilters.length > 0) && (
+                  <button
+                    type="button"
+                    onClick={() => { commitSearch(""); setSelectedFilters([]); }}
+                    aria-label="Clear search and filters"
+                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
+                  >
+                    <X size={18} />
+                  </button>
+                )}
+                <h1 className="min-w-0 truncate">
+                  {searchQuery || selectedFilters.length > 0
+                    ? `${resultsHeaderCount} results${searchQuery ? ` for "${searchQuery}"` : ""}`
+                    : pageTitle}
+                </h1>
               </div>
+              <p className="jobs-page-subtitle">Discover the best job opportunities based on your skills and resume.</p>
 
               {/* Search input with autocomplete + button */}
-              <div ref={searchRef} className="relative flex w-full items-center gap-2 lg:w-auto lg:shrink-0">
-                <div className="relative min-w-0 flex-1 lg:flex-none">
-                  <svg
-                    className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none"
-                    fill="none" stroke="currentColor" viewBox="0 0 24 24"
-                  >
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z" />
-                  </svg>
+              <div ref={searchRef} className="jobs-search-row">
+                <div className="jobs-search-card">
+                  <Search size={18} className="jobs-search-icon" aria-hidden="true" />
                   <input
                     type="text"
                     value={inputValue}
                     onChange={(e) => handleSearchInput(e.target.value)}
                     onFocus={() => inputValue.trim() && setShowSuggestions(suggestions.length > 0)}
                     onKeyDown={(e) => { if (e.key === "Enter") commitSearch(inputValue); }}
-                    placeholder="Search by title or company"
-                    className="jobs-search-input w-full rounded-2xl border border-slate-200 bg-white py-3.5 pl-10 pr-4 text-[13px] text-slate-700 shadow-sm placeholder:text-slate-400 transition-all focus:border-[#4F46E5]/45 focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#4F46E5]/10 lg:w-[min(440px,36vw)]"
+                    placeholder="Search by title or company..."
+                    aria-label="Search by title or company"
+                    className="jobs-search-input"
                   />
+                  {!detailsJob && (
+                    <>
+                      <span className="jobs-search-divider" aria-hidden="true" />
+                      <button type="button" className="jobs-search-filters" onClick={() => setAllFiltersRequest((n) => n + 1)}>
+                        <Filter size={17} aria-hidden="true" />
+                        Filters
+                        {selectedFilters.length > 0 && (
+                          <span className="jobs-filter-pill-count" aria-label={`${selectedFilters.length} active`}>{selectedFilters.length}</span>
+                        )}
+                      </button>
+                    </>
+                  )}
                   {/* Autocomplete dropdown */}
                   {showSuggestions && (
-                    <div className="absolute top-full left-0 mt-1 w-full bg-white border border-gray-200 rounded-xl shadow-lg z-50 overflow-hidden">
+                    <div className="absolute top-full left-0 z-50 mt-1 w-full overflow-hidden rounded-xl border border-gray-200 bg-white shadow-lg">
                       {suggestions.map((s) => {
                         const idx = s.toLowerCase().indexOf(inputValue.toLowerCase());
                         return (
@@ -1469,16 +1520,14 @@ export default function JobsContents() {
                             key={s}
                             type="button"
                             onMouseDown={() => commitSearch(s)}
-                            className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-[13px] text-slate-700 transition-colors hover:bg-[#f0f4ff]"
+                            className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-[13px] text-slate-700 transition-colors hover:bg-[#EAF1FB]"
                           >
-                            <svg className="w-3.5 h-3.5 text-gray-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z" />
-                            </svg>
+                            <Search size={14} className="shrink-0 text-gray-400" aria-hidden="true" />
                             <span>
                               {idx >= 0 ? (
                                 <>
                                   {s.slice(0, idx)}
-                                  <span className="font-bold text-[#4F46E5]">{s.slice(idx, idx + inputValue.length)}</span>
+                                  <span className="font-bold text-[#1D4FA8]">{s.slice(idx, idx + inputValue.length)}</span>
                                   {s.slice(idx + inputValue.length)}
                                 </>
                               ) : s}
@@ -1489,14 +1538,8 @@ export default function JobsContents() {
                     </div>
                   )}
                 </div>
-                <button
-                  type="button"
-                  onClick={() => commitSearch(inputValue)}
-                  className="jobs-search-button flex shrink-0 items-center gap-1.5 rounded-2xl bg-[#4F46E5] px-6 py-3.5 text-[13px] font-bold text-white shadow-[0_12px_26px_rgba(79,70,229,0.22)] transition-all hover:bg-[#4338CA] hover:shadow-[0_16px_36px_rgba(79,70,229,0.30)] active:scale-95"
-                >
-                  <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z" />
-                  </svg>
+                <button type="button" onClick={() => commitSearch(inputValue)} className="jobs-search-button">
+                  <Search size={17} aria-hidden="true" />
                   Search
                 </button>
               </div>
@@ -1506,7 +1549,7 @@ export default function JobsContents() {
               {detailsJob ? (
                 <JobDetailsInline
                   job={detailsJob}
-                  onBack={() => setDetailsJob(null)}
+                  onBack={closeJobDetails}
                   onSaveToggle={(saved) => handleSaveToggle(detailsJob.id, saved)}
                   onApplyClick={() =>
                     markPendingApply({
@@ -1520,12 +1563,13 @@ export default function JobsContents() {
               ) : (
                 <>
               {/* STICKY FILTER + TABS BAR */}
-              <div className="jobs-controls sticky top-0 z-30 -mx-5 border-b border-slate-200/80 bg-white px-5 pb-0 sm:-mx-6 sm:px-6">
+              <div className="jobs-controls sticky top-0 z-20 -mx-5 border-b border-slate-200/80 bg-white px-5 pb-0 sm:-mx-6 sm:px-6">
                 <JobsFilterSidebar
                   selectedFilters={selectedFilters}
                   onFilterToggle={handleFilterToggle}
                   onFilterChange={handleFilterChange}
                   jobs={activeTabJobs}
+                  openAllFiltersRequest={allFiltersRequest}
                 />
 
                 <JobsTabs
@@ -1616,20 +1660,28 @@ export default function JobsContents() {
                   </div>
                 ) : (
                   <>
+                  {/* The right panel's Top picks card carries this same prompt and button from xl up, where
+                      the panel is visible; below that this banner is the only place it shows. */}
                   {isMatchedTab && matchedNoSkills && (
                     <div
                       role="status"
-                      className="mb-4 flex flex-col gap-3 rounded-2xl border border-indigo-100 bg-indigo-50/60 px-5 py-4 sm:flex-row sm:items-center sm:justify-between"
+                      className="mb-3 flex items-center justify-between gap-3 rounded-xl border border-[#DCE6F6] bg-[#EEF4FC] py-1.5 pl-2 pr-1.5 shadow-[0_2px_10px_rgba(16,24,40,0.04)] xl:hidden"
                     >
-                      <p className="text-[13px] leading-relaxed text-slate-700">
-                        <span className="font-semibold text-slate-900">These jobs aren&apos;t ranked for you yet.</span>{" "}
-                        Add your skills to see how well each job matches you.
-                      </p>
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#E1EAF8]" aria-hidden="true">
+                          <Sparkles size={15} className="fill-[#1D4FA8] text-[#1D4FA8]" />
+                        </span>
+                        <p className="min-w-0 truncate text-[12.5px] leading-5 text-[#1E293B]">
+                          <span className="font-bold text-[#0F1B3D]">These jobs aren&apos;t ranked for you yet.</span>{" "}
+                          Add your skills to see how well each job matches you.
+                        </p>
+                      </div>
                       <a
                         href="/profile"
-                        className="inline-flex shrink-0 items-center justify-center rounded-full bg-[#0f172a] px-5 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-[#1e293b]"
+                        className="inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[#1D4FA8] px-3.5 text-[12.5px] font-semibold text-white shadow-[0_3px_8px_rgba(29,79,168,0.2)] transition-colors hover:bg-[#184488]"
                       >
-                        Add skills
+                        <Plus size={15} strokeWidth={2.25} aria-hidden="true" />
+                        Add Skills
                       </a>
                     </div>
                   )}
@@ -1651,7 +1703,7 @@ export default function JobsContents() {
                     onRemoveApplication={activeTab === "applied" ? handleRemoveApplication : undefined}
                     onAppliedToggle={handleAppliedToggle}
                     allowDismiss={isMatchedTab}
-                    onViewDetails={(job) => setDetailsJob(job as unknown as NormalizedJob)}
+                    onViewDetails={(job) => openJobDetails(job as unknown as NormalizedJob)}
                   />
                   </>
                 )}
@@ -1673,6 +1725,77 @@ export default function JobsContents() {
           </div>
       </main>
 
+      {/* Screen-reader announcement of the add-skills prompt: a polite live region, always mounted, so the
+          text put into it when the prompt opens is read out (one inserted together with its text often is
+          not). Polite, not an alert: the prompt has buttons and is not urgent. It carries the gist in other
+          words, not the prompt's own title and text, so a read-through of the page meets those once. */}
+      <div role="status" data-testid="add-skills-announcer" className="sr-only">
+        {showAddSkillsPrompt ? ADD_SKILLS_PROMPT_CUE : ""}
+      </div>
+
+      {/* Add-skills prompt — a wide, short card centred on screen; closes itself after 5s (paused while
+          hovered or focused) or on the close button. No dimming or blur, and the page behind stays fully
+          visible and clickable. Nothing is lost when it closes: the no-skills banner / Top picks card keep
+          the same prompt and Add Skills. */}
+      {showAddSkillsPrompt && typeof document !== "undefined" && createPortal(
+        <div className="pointer-events-none fixed inset-0 z-[60] flex items-center justify-center p-4">
+          <div
+            role="region"
+            aria-labelledby="add-skills-alert-title"
+            aria-describedby="add-skills-alert-text"
+            onMouseEnter={() => setAddSkillsPromptHovered(true)}
+            onMouseLeave={() => setAddSkillsPromptHovered(false)}
+            onFocus={() => setAddSkillsPromptFocused(true)}
+            onBlur={(e) => {
+              if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setAddSkillsPromptFocused(false);
+            }}
+            className="pointer-events-auto relative w-full max-w-[680px] rounded-2xl border border-[#E3E9F2] bg-white px-6 py-5 shadow-[0_24px_60px_rgba(15,27,61,0.22)] animate-in fade-in zoom-in-95 duration-200"
+          >
+            <button
+              type="button"
+              onClick={closeAddSkillsPrompt}
+              aria-label="Close"
+              className="absolute right-4 top-4 flex h-8 w-8 items-center justify-center rounded-full bg-[#F1F5FB] text-[#0F1B3D] transition-colors hover:bg-[#E3EAF6]"
+            >
+              <X size={16} strokeWidth={2.25} />
+            </button>
+
+            <div className="flex items-center gap-4 pr-10">
+              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[#EAF1FB] ring-8 ring-[#F5F8FD]" aria-hidden="true">
+                <WandSparkles size={26} strokeWidth={2} className="text-[#1D4FA8]" />
+              </span>
+              <div className="min-w-0">
+                <h2 id="add-skills-alert-title" className="text-[18px] font-bold leading-tight text-[#0F1B3D]">
+                  {ADD_SKILLS_PROMPT_TITLE}
+                </h2>
+                <p id="add-skills-alert-text" className="mt-1 text-[13.5px] leading-snug text-[#475467]">
+                  {ADD_SKILLS_PROMPT_TEXT}
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center">
+              <div className="flex min-w-0 flex-1 items-center gap-2.5 rounded-xl bg-[#EEF4FC] px-3.5 py-2.5">
+                <Lightbulb size={18} className="shrink-0 text-[#1D4FA8]" aria-hidden="true" />
+                <p className="text-[12.5px] leading-snug text-[#1E293B]">
+                  <span className="font-semibold text-[#1D4FA8]">Pro tip:</span> add skills like communication, leadership or technical skills to unlock better matches.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => { closeAddSkillsPrompt(); router.push("/profile"); }}
+                className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#1D4FA8] px-5 text-[14px] font-semibold text-white shadow-[0_6px_16px_rgba(29,79,168,0.25)] transition-colors hover:bg-[#184488]"
+              >
+                <Plus size={17} strokeWidth={2.25} aria-hidden="true" />
+                Add Skills
+                <ChevronRight size={17} strokeWidth={2.25} aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
+
       {/* RIGHT SIDEBAR — fixed in place; the page itself never scrolls, only
           the job list (above) does, so this column just stays put. */}
       <aside className="jobs-intelligence-panel hidden h-full w-[360px] shrink-0 overflow-hidden rounded-[18px] border border-slate-200/80 bg-white shadow-[0_14px_44px_rgba(15,23,42,0.07)] xl:flex xl:flex-col 2xl:w-[400px]">
@@ -1685,6 +1808,13 @@ export default function JobsContents() {
               : matchedNoSkills
                 ? "Add your skills in Profile to get personalised picks."
                 : "No strong matches yet — check back soon."
+          }
+          topPicksEmptyAction={
+            matchedNoResume
+              ? { label: "Upload Resume in Profile", href: "/profile" }
+              : matchedNoSkills
+                ? { label: "Add Skills from Profile", href: "/profile" }
+                : undefined
           }
           onChatOpen={() => { setSelectedJob(null); setOpenChat(true); }}
           onViewAllRecommendations={() => {
@@ -1744,6 +1874,7 @@ export default function JobsContents() {
           >
             <NancyChat
               job={selectedJob as unknown as Parameters<typeof NancyChat>[0]["job"]}
+              jobOptions={filteredJobs.slice(0, 5).map((j) => ({ id: j.id, title: j.title, company: j.company }))}
               onClose={() => {
                 setOpenChat(false);
                 setSelectedJob(null);
