@@ -13,7 +13,8 @@
 // own old-path bridges (@/api/jobsApi, @/utils/jobTracking, @/utils/jobIdHelper); cross-module: home/JobsHomePage.tsx ->
 // @/app/(landing)/_components/LandingNavbar + LandingFooter, @/components/SignUpModal, @/hooks/useAuth; fixResumeForJob.ts ->
 // @/api/premiumApi, @/api/parserApi, @/utils/jobmatchSession (b2c/jobmatch bridge); tracker/_components/JobTracker.tsx ->
-// @/hooks/useCurrentUserId, @/utils/validators (also tracking/_components/JobTracker.tsx). The old-path bridges
+// @/hooks/useCurrentUserId, @/utils/validators (also tracking/_components/JobTracker.tsx); shared HTTP layer: jobsApi.ts ->
+// @/lib/http + @/lib/correlationId, extensionApi.ts and jobApplication.ts -> @/lib/http. The old-path bridges
 // app/(jobs)/jobs/tracking/_hooks/useJobTracker.ts and _components/mockTrackerData.ts have no product importer any more
 // (Stage 5 delete candidates). utils/jobLevelUtils.ts has no importers (Stage 5 delete candidate);
 // neither do EXPERIENCE_LEVELS, DEFAULT_*_PRESETS and extract*Presets in ./filterConstants (kept as moved).

@@ -111,14 +111,14 @@ const DOOR_NAMES: string[] = [
 
 const esc = (p: string) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 // One regex per bypassed old path p (under src/app/(jobs)/): a vi.mock / vi.doMock / vi.importActual call (any whitespace or newlines
-// between the parts, optional type argument) whose quoted specifier is either a non-relative path ending in p (alias, "(jobs)"
+// between the parts, optional type argument nested up to 3 levels) whose quoted specifier is either a non-relative path ending in p (alias, "(jobs)"
 // included - matched inside the quotes, not with a `[^)]*` prefix that would stop at its ")") or a relative path ("./" or "../")
 // ending in p's file name. The relative arm is deliberately broad (it would also flag a relative mock of the new leaf) - a guard
 // should over-report, never miss.
 const bypassCall = (p: string) => {
   const base = esc(p.split("/").pop() as string);
   const target = `(?:[^'"\`.][^'"\`]*${esc(p)}|\\.\\.?/(?:[^'"\`]*/)?${base})`;
-  return new RegExp(`\\bvi\\s*\\.\\s*(?:mock|doMock|importActual)\\s*(?:<[^>]*>)?\\s*\\(\\s*(['"\`])${target}(?:\\.tsx?)?\\1`);
+  return new RegExp(`\\bvi\\s*\\.\\s*(?:mock|doMock|importActual)\\s*(?:<(?:[^<>]|<(?:[^<>]|<[^<>]*>)*>)*>)?\\s*\\(\\s*(['"\`])${target}(?:\\.tsx?)?\\1`);
 };
 
 const gitFiles = (...args: string[]) =>
@@ -217,6 +217,7 @@ describe("b2c jobs remaining files bridges (AB#3463)", () => {
       expect(call.test(`vi.mock(\n  "@/app/(jobs)/${p}",\n  () => ({}))`)).toBe(true);
       expect(call.test(`vi .doMock ( '@/app/(jobs)/${p}.ts')`)).toBe(true);
       expect(call.test(`vi.importActual<typeof import("x")>("@/app/(jobs)/${p}")`)).toBe(true);
+      expect(call.test(`vi.mock<Foo<Bar<Baz>>>("@/app/(jobs)/${p}")`)).toBe(true);
       expect(call.test(`vi.mock("../_hooks/${base}")`)).toBe(true);
       expect(call.test(`vi.mock('./${base}.ts', () => ({}))`)).toBe(true);
       expect(call.test(`vi.mock("@/app/(jobs)/${p}X")`)).toBe(false);
