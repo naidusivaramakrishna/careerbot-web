@@ -1,4 +1,4 @@
-// Front door of candidate-features/profile (Stage 3 batch 7 AB#3367, batch 8 AB#3369, batch 10 AB#3378, batch 12 AB#3393, finish-3 AB#3422, finish AB#3447). So far the degree and stream lists
+// Front door of candidate-features/profile (Stage 3 batch 7 AB#3367, batch 8 AB#3369, batch 10 AB#3378, batch 12 AB#3393, finish-3 AB#3422, AB#3447). So far the degree and stream lists
 // (education-data.ts, from src/utils/), the bullet-point helpers of the experience/project forms (bulletPoints.ts, from src/lib/), the
 // degree + field-of-study merge used when education is loaded/saved (educationPersistence.ts, from src/utils/), and from app/(user)/profile:
 // the Employment Information dropdown options (_utils/employmentData.ts), the Skills suggestions (_utils/skillsData.ts) and the
@@ -7,7 +7,8 @@
 // Finish-3 AB#3422 moved 22 more files here at the same relative paths (_types/ProfileData + *-types, _utils/autoFillHelper,
 // education-normalizer, resumeMapper, context/ProfileContext, _components/ConfirmDeleteModal, ProfilePreview, CollegeProfileSection and the
 // Card/List/Form leaves of the sections); they are reached by their leaf paths and are NOT published here (export list unchanged).
-// Finish AB#3447 moved the rest here at the same relative paths: the *Section components, ProfileTabs, Main/Right/Resume/PersonalInfo
+// AB#3447 (profile: move remaining files - moved, not finished: module-internal imports still use legacy paths; follow-up AB#3460
+// rewires them + their mocks, then adds the module to finished-modules.json) moved the rest here at the same relative paths: the *Section components, ProfileTabs, Main/Right/Resume/PersonalInfo
 // sections, ExperienceForm, ProjectsForm, EmploymentInfoForm, and flat at this root userApi.ts, linkedinParsingApi.ts and useResumeProfileFill.ts;
 // they are also NOT published here (leaf paths only; publishing userApi would pull the HTTP client into every door importer).
 // Still at their old paths: the route files page.tsx/layout.tsx, ClientLayout.tsx (app shell, roadmap: foundation/shell), onboarding, and

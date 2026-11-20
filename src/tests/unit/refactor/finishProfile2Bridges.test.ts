@@ -13,7 +13,7 @@
  * the new leaf paths directly, and the profile front door is unchanged. Delete together with the bridges in Stage 5.
  */
 import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { join, posix } from "node:path";
 
 import { describe, expect, expectTypeOf, it } from "vitest";
 
@@ -134,15 +134,19 @@ const RELATIVE: Array<[string, string[]]> = [
 ];
 
 // old profile paths that moved files now import relatively: a vi.mock / vi.doMock / vi.importActual of the OLD path would be
-// bypassed (or, for importActual, would load the bridge over the mocked leaf), so tests must target the new path
-const BYPASSED_OLD = [
-  "context/ProfileContext", "_utils/autoFillHelper", "_utils/resumeMapper", "_utils/employmentData", "_utils/skillsData",
-  "_components/ProfileTabs", "_components/PersonalInfoSection", "_components/SkillsSection", "_components/ResumeSection",
-  "_components/education/EducationSection", "_components/certifications/CertificationsSection",
-  "_components/experience/WorkExperienceSection", "_components/employmentInfo/EmploymentInfoSection",
-  "_components/employmentInfo/EmploymentInfoForm", "_components/experience/ExperienceForm", "_components/projects/ProjectsSection",
-  "_components/projects/ProjectsForm",
-].map((p) => `@/app/(user)/profile/${p}`);
+// bypassed (or, for importActual, would load the bridge over the mocked leaf), so tests must target the new path. Built from the
+// relative specifiers actually found in the moved files (ai-review P3), so every newly-relative sibling is covered.
+const BYPASSED_OLD = Array.from(
+  new Set(
+    ITEMS.map(([, n]) => n).flatMap((n) =>
+      Array.from(read(n).matchAll(/from ['"](\.{1,2}\/[^'"]+)['"]/g), (m) =>
+        posix.join(posix.dirname(n), m[1]).slice(NEW_ROOT.length + 1),
+      ),
+    ),
+  ),
+)
+  .sort()
+  .map((rel) => `@/app/(user)/profile/${rel}`);
 
 const walk = (dir: string, out: string[] = []) => {
   for (const e of readdirSync(dir)) {
@@ -195,9 +199,27 @@ describe("candidate-features/profile finish bridges (AB#3447)", () => {
     for (const s of specs) expect(src).toMatch(new RegExp(`from ['"]${s.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")}['"]`));
   });
 
+  it("the bypassed-path list covers every newly-relative sibling of the moved files", () => {
+    for (const rel of ["context/ProfileContext", "_utils/autoFillHelper", "_utils/resumeMapper", "_utils/employmentData",
+      "_utils/skillsData", "_components/ProfileTabs", "_components/ConfirmDeleteModal", "_components/ProfilePreview",
+      "_components/CollegeProfileSection", "_components/education/EducationList", "_components/education/EducationForm",
+      "_components/education/EducationEmptyState", "_components/projects/ProjectsForm", "_types/ProfileData"]) {
+      expect(BYPASSED_OLD).toContain(`@/app/(user)/profile/${rel}`);
+    }
+    // every entry is a real module under the new root (no typo / unresolved specifier)
+    for (const old of BYPASSED_OLD) {
+      const rel = old.slice("@/app/(user)/profile/".length);
+      const exists = [".ts", ".tsx"].some((ext) => {
+        try { return statSync(join(SRC, NEW_ROOT, rel + ext)).isFile(); } catch { return false; }
+      });
+      expect(exists, old).toBe(true);
+    }
+  });
+
   it("no test mocks, doMocks or importActuals an old profile path that the moved files now import relatively", () => {
     const offenders: string[] = [];
-    for (const f of walk(join(SRC, "tests"))) {
+    // every test file under src, including colocated tests outside src/tests (ai-review P3)
+    for (const f of walk(SRC).filter((x) => /\.(test|spec)\.tsx?$/.test(x))) {
       if (f.endsWith("finishProfile2Bridges.test.ts")) continue;
       const src = readFileSync(f, "utf8");
       for (const old of BYPASSED_OLD) {
