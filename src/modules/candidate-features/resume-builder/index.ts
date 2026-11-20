@@ -26,3 +26,7 @@ export * from './creation/_utils/sectionPayloadKeys';
 export * from './templates/_utils/dateRange';
 export * from './templates/_utils/previewSectionMarker';
 export * from './creation/_utils/sectionsConfig';
+// Part 1 (AB#3492): the builder start components (start/_components), templateStyles and normalizeResumeData (creation/), the templates
+// page components and careerLevel/activeTemplateDomain/cataloguePersister (templates/) and the browse-templates catalogue thumbnails and
+// data (browse-templates/) moved here with their old relative layout. They are NOT published here (client components; careerLevel and
+// browse-templates/_data/constants would clash with detectCareerLevel / CAREER_LEVELS); importers keep the old paths (bridges).
