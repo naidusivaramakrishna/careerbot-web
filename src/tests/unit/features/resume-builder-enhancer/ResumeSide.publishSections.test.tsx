@@ -17,7 +17,13 @@ vi.mock("@/app/(resume)/builder/creation/_components/resumeGPT/ResumeGPTTab", ()
 vi.mock("@/app/(resume)/builder/creation/_components/aiReview/AIReviewTab", () => ({ default: () => null }));
 
 import ResumeSide from "@/app/(resume)/builder/creation/_components/resumeSidebar/ResumeSide";
-import { ResumeTestContext } from "@/app/(resume)/builder/creation/_context/ResumeContext";
+import * as MockedResumeContext from "@/app/(resume)/builder/creation/_context/ResumeContext";
+
+// The context exists only in the vi.mock factory above. The real module does not export it, so read it
+// through a typed cast; a named import would be a type error (TS2305) under tsc.
+const { ResumeTestContext } = MockedResumeContext as unknown as {
+  ResumeTestContext: React.Context<Record<string, unknown> | null>;
+};
 
 const emptyResume = {
   personalInfo: { fullname: "", email: "", phone: "", location: "" },
@@ -94,7 +100,8 @@ describe("ResumeSide publishes its main section list to the preview", () => {
 
     fireEvent.click(screen.getByText("Switch template"));
 
-    expect(published()!.slice(0, 2)).toEqual(["Personal Info", "Work Experience"]);
+    // The whole list: a section the new template dropped (Professional Summary) must not stay listed.
+    expect(published()).toEqual(["Personal Info", "Work Experience"]);
     // Only the switch itself called setSectionOrder; the sidebar's publish never writes the order.
     expect(spies.setSectionOrder).toHaveBeenCalledTimes(1);
   });

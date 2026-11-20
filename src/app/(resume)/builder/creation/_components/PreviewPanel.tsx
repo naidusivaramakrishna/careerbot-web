@@ -434,25 +434,26 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
       }
     };
 
-    // Template map with both string template_ids and numeric IDs
+    // Template map with both string template_ids and numeric IDs. Style templates print the same
+    // section order as the career-level templates and the export (the editor's main list).
     const templateMap: { [key: string]: JSX.Element } = {
       // String-based template IDs
-      'compact_professional': <TemplateOne data={resumeData} style={resumeStyle} />,
-      'clean_simple': <TemplateTwo data={resumeData} style={resumeStyle} />,
-      'minimalist_classic': <TemplateThree data={resumeData} style={resumeStyle} />,
+      'compact_professional': <TemplateOne data={resumeData} style={resumeStyle} sectionOrder={sectionOrder} />,
+      'clean_simple': <TemplateTwo data={resumeData} style={resumeStyle} sectionOrder={sectionOrder} />,
+      'minimalist_classic': <TemplateThree data={resumeData} style={resumeStyle} sectionOrder={sectionOrder} />,
       // Backwards compatibility for older picker selections. Without these
       // aliases, selecting a valid template looked successful but the preview
       // fell through to the default Template2 renderer.
-      'classic_horizontal_dividers': <TemplateThree data={resumeData} style={resumeStyle} />,
-      'professional_classic': <TemplateFour data={resumeData} style={resumeStyle} />,
-      'classic_professional': <TemplateFive data={resumeData} style={resumeStyle} />,
-      'classic_professional_variant': <TemplateFive data={resumeData} style={resumeStyle} />,
+      'classic_horizontal_dividers': <TemplateThree data={resumeData} style={resumeStyle} sectionOrder={sectionOrder} />,
+      'professional_classic': <TemplateFour data={resumeData} style={resumeStyle} sectionOrder={sectionOrder} />,
+      'classic_professional': <TemplateFive data={resumeData} style={resumeStyle} sectionOrder={sectionOrder} />,
+      'classic_professional_variant': <TemplateFive data={resumeData} style={resumeStyle} sectionOrder={sectionOrder} />,
       // Numeric IDs for backward compatibility
-      '1': <TemplateOne data={resumeData} style={resumeStyle} />,
-      '2': <TemplateTwo data={resumeData} style={resumeStyle} />,
-      '3': <TemplateThree data={resumeData} style={resumeStyle} />,
-      '4': <TemplateFour data={resumeData} style={resumeStyle} />,
-      '5': <TemplateFive data={resumeData} style={resumeStyle} />,
+      '1': <TemplateOne data={resumeData} style={resumeStyle} sectionOrder={sectionOrder} />,
+      '2': <TemplateTwo data={resumeData} style={resumeStyle} sectionOrder={sectionOrder} />,
+      '3': <TemplateThree data={resumeData} style={resumeStyle} sectionOrder={sectionOrder} />,
+      '4': <TemplateFour data={resumeData} style={resumeStyle} sectionOrder={sectionOrder} />,
+      '5': <TemplateFive data={resumeData} style={resumeStyle} sectionOrder={sectionOrder} />,
     };
 
     // Read and immediately consume the fresh-start flag so it only governs the first

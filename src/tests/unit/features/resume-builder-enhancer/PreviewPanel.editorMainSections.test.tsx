@@ -1,5 +1,5 @@
 import React from "react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import { downloadResume } from "@/api/resumeApi";
 
@@ -26,11 +26,22 @@ vi.mock("@/app/(resume)/templates/_utils/activeTemplateDomain", () => ({
   resolveAccountEmail: () => Promise.resolve(null),
 }));
 vi.mock("@/app/(resume)/builder/creation/_components/ResumeRegionSelect", () => ({ default: () => null }));
-vi.mock("@/app/(resume)/builder/creation/_components/templates/TemplateOne", () => ({ default: () => null }));
-vi.mock("@/app/(resume)/builder/creation/_components/templates/TemplateTwo", () => ({ default: () => null }));
-vi.mock("@/app/(resume)/builder/creation/_components/templates/TemplateThree", () => ({ default: () => null }));
-vi.mock("@/app/(resume)/builder/creation/_components/templates/TemplateFour", () => ({ default: () => null }));
-vi.mock("@/app/(resume)/builder/creation/_components/templates/TemplateFive", () => ({ default: () => null }));
+// A style template prints its name and the section order PreviewPanel hands it ("context" when it gets none).
+vi.mock("@/app/(resume)/builder/creation/_components/templates/TemplateOne", () => ({
+  default: ({ sectionOrder }: { sectionOrder?: string[] }) => <div data-testid="style-sections">TemplateOne:{sectionOrder ? sectionOrder.join("|") : "context"}</div>,
+}));
+vi.mock("@/app/(resume)/builder/creation/_components/templates/TemplateTwo", () => ({
+  default: ({ sectionOrder }: { sectionOrder?: string[] }) => <div data-testid="style-sections">TemplateTwo:{sectionOrder ? sectionOrder.join("|") : "context"}</div>,
+}));
+vi.mock("@/app/(resume)/builder/creation/_components/templates/TemplateThree", () => ({
+  default: ({ sectionOrder }: { sectionOrder?: string[] }) => <div data-testid="style-sections">TemplateThree:{sectionOrder ? sectionOrder.join("|") : "context"}</div>,
+}));
+vi.mock("@/app/(resume)/builder/creation/_components/templates/TemplateFour", () => ({
+  default: ({ sectionOrder }: { sectionOrder?: string[] }) => <div data-testid="style-sections">TemplateFour:{sectionOrder ? sectionOrder.join("|") : "context"}</div>,
+}));
+vi.mock("@/app/(resume)/builder/creation/_components/templates/TemplateFive", () => ({
+  default: ({ sectionOrder }: { sectionOrder?: string[] }) => <div data-testid="style-sections">TemplateFive:{sectionOrder ? sectionOrder.join("|") : "context"}</div>,
+}));
 // The template prints the section order it receives, so the test can read it.
 vi.mock("@/app/(resume)/templates/Template2", () => ({
   default: ({ sectionOrder }: { sectionOrder: string[] }) => <div data-testid="printed-sections">{sectionOrder.join("|")}</div>,
@@ -50,9 +61,9 @@ const baseResume = {
   workExperience: [], education: [], projects: [], skills: {}, certifications: [],
 };
 
-const renderWith = (editorMainSections: string[] | null, exportApiRef?: React.MutableRefObject<unknown>) => {
+const renderWith = (editorMainSections: string[] | null, exportApiRef?: React.MutableRefObject<unknown>, selectedTemplate = "clean_simple", isEnhancedResume = false) => {
   ctx.value = {
-    selectedTemplate: "clean_simple",
+    selectedTemplate,
     resumeData: baseResume,
     resumeStyle: {},
     enhancedAtsScore: null,
@@ -64,7 +75,7 @@ const renderWith = (editorMainSections: string[] | null, exportApiRef?: React.Mu
     isLoadingResume: false,
   };
   return render(
-    <PreviewPanel isTemplateSidebarOpen={false} onTabClick={vi.fn()} resumeId="resume-1" exportApiRef={exportApiRef as never} />,
+    <PreviewPanel isTemplateSidebarOpen={false} onTabClick={vi.fn()} resumeId="resume-1" exportApiRef={exportApiRef as never} isEnhancedResume={isEnhancedResume} />,
   );
 };
 
@@ -77,6 +88,35 @@ describe("PreviewPanel prints the editor's main list", () => {
   it("falls back to the saved order when the editor is not mounted", async () => {
     renderWith(null);
     expect((await screen.findByTestId("printed-sections")).textContent).toBe("Personal Info|Projects|Work Experience");
+  });
+});
+
+describe("a style template prints the editor's main list too", () => {
+  afterEach(() => localStorage.clear());
+
+  // Every style template id PreviewPanel knows, and the template it renders.
+  const STYLE_TEMPLATES: Array<[string, string]> = [
+    ["compact_professional", "TemplateOne"], ["clean_simple", "TemplateTwo"], ["minimalist_classic", "TemplateThree"],
+    ["classic_horizontal_dividers", "TemplateThree"], ["professional_classic", "TemplateFour"],
+    ["classic_professional", "TemplateFive"], ["classic_professional_variant", "TemplateFive"],
+    ["1", "TemplateOne"], ["2", "TemplateTwo"], ["3", "TemplateThree"], ["4", "TemplateFour"], ["5", "TemplateFive"],
+  ];
+
+  it.each(STYLE_TEMPLATES)("passes the editor's list to the applied style template %s (%s), not the saved order", async (id, name) => {
+    localStorage.setItem("user_chose_style", "true");
+    renderWith(["Personal Info", "Work Experience"], undefined, id);
+    expect((await screen.findByTestId("style-sections")).textContent).toBe(`${name}:Personal Info|Work Experience`);
+  });
+
+  it.each(STYLE_TEMPLATES)("passes the editor's list to the ATS template %s (%s) of an enhanced resume", async (id, name) => {
+    renderWith(["Personal Info", "Work Experience"], undefined, id, true);
+    expect((await screen.findByTestId("style-sections")).textContent).toBe(`${name}:Personal Info|Work Experience`);
+  });
+
+  it("passes the saved order when the editor is not mounted", async () => {
+    localStorage.setItem("user_chose_style", "true");
+    renderWith(null, undefined, "compact_professional");
+    expect((await screen.findByTestId("style-sections")).textContent).toBe("TemplateOne:Personal Info|Projects|Work Experience");
   });
 });
 
