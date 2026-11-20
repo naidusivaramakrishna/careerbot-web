@@ -331,7 +331,7 @@
 
 /* Compact score card and Quick Summary: smaller ring, pill badge with a lightbulb, icon before the
    Quick Summary heading, tighter stat cards. Sizes only; colours stay the score band's. */
-.score .band { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 8px; padding: 4px 12px; border-radius: 999px; font-size: 14px; line-height: 20px; font-weight: 600; }
+.score .band { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 8px; padding: 4px 12px; border-radius: 999px; font-size: var(--text-label); line-height: var(--text-label--line-height); font-weight: var(--text-label--font-weight); }
 .score .band > svg { flex-shrink: 0; width: 16px; height: 16px; }
 .panelHeading h2 .headingIcon { width: 18px; height: 18px; color: #2557A7; }
 @media (min-width: 701px) {
@@ -346,13 +346,13 @@
   .summaryPanel { padding: 12px 16px; }
   .summaryPanel .panelHeading { margin-bottom: 10px; }
   .summaryPanel .panelHeading h2 { gap: 8px; font-size: 15px; line-height: 20px; font-weight: 700; }
-  .summaryPanel .panelHeading small { font-size: 12px; line-height: 16px; }
+  .summaryPanel .panelHeading small { font-size: var(--text-overline); line-height: var(--text-overline--line-height); }
   .page .summaryPanel .stat { grid-template-columns: 34px minmax(0, 1fr) 10px; grid-template-rows: 34px auto auto; gap: 2px 10px; padding: 0 12px; }
   .summaryPanel .statIcon { width: 34px; height: 34px; }
   .summaryPanel .statIcon svg { width: 22px; height: 22px; }
   .summaryPanel .stat strong { align-self: center; font-size: 22px; line-height: 28px; }
   .summaryPanel .chevron { align-self: center; }
-  .summaryPanel .stat .statLabel { margin-top: 4px; font-size: 12px; line-height: 16px; font-weight: 700; }
+  .summaryPanel .stat .statLabel { margin-top: 4px; font-size: var(--text-overline); line-height: var(--text-overline--line-height); font-weight: 700; }
   .summaryPanel .stat small { max-width: 140px; font-size: 11px; line-height: 15px; }
 }
 
@@ -363,8 +363,21 @@
 .page .back > svg { flex-shrink: 0; width: 18px; height: 18px; }
 .header h1 { color: #101828; font-size: 32px; line-height: 40px; font-weight: 700; letter-spacing: -0.6px; }
 .header h1 span { color: inherit; }
-.header p { margin-top: 4px; color: #475467; font-size: 16px; line-height: 24px; }
+.header p { margin-top: 4px; color: #475467; font-size: var(--text-body-lg); line-height: var(--text-body-lg--line-height); }
 @media (max-width: 700px) {
   .header h1 { font-size: 26px; line-height: 32px; }
-  .header p { font-size: 14px; line-height: 20px; }
+  .header p { font-size: var(--text-body-sm); line-height: var(--text-body-sm--line-height); }
+}
+
+/* Tablet (701-1050px): the earlier tablet spacing still applies on top of the compact block above. Sizes that block
+   already makes smaller than the earlier tablet ones (ring 104px, score 24px, band 14px, stat value 22px) and its
+   min-height 0 stay as they are at every width. */
+@media (max-width: 1050px) and (min-width: 701px) {
+  .score { gap: 14px; padding: 9px 13px; }
+  .summaryPanel { padding: 8px 10px; }
+  .page .summaryPanel .stat { grid-template-columns: 34px minmax(0, 1fr) 8px; grid-template-rows: 34px auto 1fr; padding: 1px 7px; }
+  .summaryPanel .statIcon { width: 33px; height: 33px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .page button, .page .back { transition: none; }
 }

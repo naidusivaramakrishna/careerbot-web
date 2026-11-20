@@ -69,3 +69,6 @@
 .badge[data-status="partial"] { box-shadow: inset 0 0 0 1px #FEDF89; }
 
 .badge[data-status="missing"] { box-shadow: inset 0 0 0 1px #FECDCA; }
+@media (prefers-reduced-motion: reduce) {
+  .filter select { transition: none; }
+}

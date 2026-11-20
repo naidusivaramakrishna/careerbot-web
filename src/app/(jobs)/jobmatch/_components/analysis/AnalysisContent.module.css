@@ -657,7 +657,7 @@
 /* Tabs (Resume / Job Description and Breakdown / Keywords / Recommendations / Customize): the active tab is a
    rounded light-blue pill with blue text and a blue line under it; the others are plain text. */
 .documentTabs > div, .analysisTabs > div { gap: 6px; padding: 8px; }
-.documentTabs > div > button, .analysisTabs > div > button { position: relative; display: flex; align-items: center; justify-content: center; min-height: 38px; margin: 0; padding: 8px 16px; border: 0; border-radius: 10px; background: transparent; color: #344054; font-size: 14px; line-height: 20px; font-weight: 600; white-space: nowrap; transition: background-color 150ms, color 150ms; }
+.documentTabs > div > button, .analysisTabs > div > button { position: relative; display: flex; align-items: center; justify-content: center; min-height: 38px; margin: 0; padding: 8px 16px; border: 0; border-radius: 10px; background: transparent; color: #344054; font-size: var(--text-label); line-height: var(--text-label--line-height); font-weight: var(--text-label--font-weight); white-space: nowrap; transition: background-color 150ms, color 150ms; }
 .documentTabs > div > button:hover:not([aria-pressed="true"]), .analysisTabs > div > button:hover:not([aria-pressed="true"]) { background: #F4F7FC; color: #101828; }
 .documentTabs > div > button[aria-pressed="true"], .analysisTabs > div > button[aria-pressed="true"] { background: #EAF1FB; color: #2557A7; }
 .documentTabs > div > button[aria-pressed="true"]::after, .analysisTabs > div > button[aria-pressed="true"]::after { content: ""; position: absolute; right: 0; bottom: -8px; left: 0; height: 2px; border-radius: 2px; background: #2557A7; }
@@ -670,4 +670,38 @@
 @media (max-width: 1279px) {
   .analysisTabs > div > button { gap: 6px; }
   .analysisTabs > div > button > :global(svg.lucide) { width: 16px; height: 16px; }
+}
+
+/* Responsive layer for the polish blocks above (kept last so the cascade is explicit). The blocks above set the
+   desktop look; the earlier tablet (761-1050px) and mobile (<=760px) spacing they would otherwise override is
+   restated here. Sizes the blocks above already make smaller than the earlier tablet ones (gauge 66px, gauge value
+   16px, card min-height 0) stay as they are at every width. */
+@media (max-width: 1050px) and (min-width: 761px) {
+  .scoreCards > section { padding: 12px 8px; }
+  .scoreCards h2 { line-height: 17px; }
+  .scoreCards p, .downloadCard p { font-size: 11px; line-height: 15px; }
+  .documentTabs > div > button { padding: 6px 9px; }
+  .analysisPanel [data-fix-group] td button { min-height: 32px; }
+}
+/* The four analysis tabs keep one line each. When the tab bar is too narrow for them in one row (the tablet panel
+   is ~400px at 761px, phones ~330px) they sit in two rows of two, so every tab stays visible; the 10px row gap keeps
+   the active tab's underline clear of the row below. At any width, a bar too narrow even for its layout scrolls
+   sideways instead of spilling out of the panel (no scrollbar shows while the tabs fit). */
+.analysisTabs { container-type: inline-size; }
+.analysisTabs > div { overflow-x: auto; scrollbar-width: thin; scrollbar-color: #D0D5DD transparent; }
+@container (max-width: 559px) {
+  .analysisTabs > div { grid-template-columns: repeat(2, minmax(max-content, 1fr)); row-gap: 10px; }
+}
+@media (max-width: 760px) {
+  .documentTabs > div { padding-inline: 2px; }
+  .documentTabs > div > button { padding: 7px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .analysis button,
+  .downloadCard button,
+  .pageHeading .backButton,
+  .pageHeading .guideButton,
+  .analysisPanel [data-fix-group] td button,
+  .documentTabs > div > button,
+  .analysisTabs > div > button { transition: none; }
 }

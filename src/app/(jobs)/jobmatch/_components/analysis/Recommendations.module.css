@@ -95,3 +95,6 @@
 .filter select:hover { border-color: #9cabbf; }
 .priority { border-radius: 999px; padding: 4px 10px; }
 .table td button { transition: background-color 150ms, box-shadow 150ms; }
+@media (prefers-reduced-motion: reduce) {
+  .applyAll, .filter select, .table td button { transition: none; }
+}
