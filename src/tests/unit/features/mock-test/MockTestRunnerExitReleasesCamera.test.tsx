@@ -64,6 +64,10 @@ describe('mock-test runner: leaving mid-attempt releases the camera explicitly',
 
     await waitFor(() => expect(push).toHaveBeenCalledWith('/dashboard'));
     expect(recorderCleanup).toHaveBeenCalled();
+    // submitTest posts to an endpoint careerbot-api never defines (confirmed
+    // against the backend source) and always 404ed; it was removed from this
+    // handler rather than left as a no-op call.
+    expect(api.submitTest).not.toHaveBeenCalled();
   });
 
   it('leaving from a later section\'s intro screen releases the still-running camera', async () => {
