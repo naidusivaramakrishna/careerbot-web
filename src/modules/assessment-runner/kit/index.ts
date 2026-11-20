@@ -5,8 +5,9 @@
 // (FeedbackSection.tsx, from src/components/coding-test/, finish-1 AB#3405); the coding-test grading result card and its score breakdown
 // (GradingResult.tsx, ScoreBreakdown.tsx, from src/components/coding-test/) and the mock-interview report's coding round section
 // (CodingPerformanceSection.tsx, from src/components/interview/), coding AB#3410; all but the first are 'use client' modules.
-// Still at their old paths: utils/audioUtils, components/coding-test/OnboardingModal, components/interview/CodingStep and the other player
-// parts of components/interview and components/coding-test.
+// The coding-test onboarding modal (OnboardingModal.tsx), the live mock interview's coding round (CodingStep.tsx) and the audio helpers
+// (audioUtils.ts) moved here too (AB#3487) but are NOT exported from this door (callers keep their old-path bridges; audioUtils pulls
+// @ffmpeg/ffmpeg). Still at their old paths: the unused/test-only parts of components/coding-test (Stage 5 list).
 export * from './useElapsedSeconds';
 export * from './useAttemptRecorder';
 export * from './VideoRecordingContext';
