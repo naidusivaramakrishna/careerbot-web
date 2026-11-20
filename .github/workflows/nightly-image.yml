@@ -8,15 +8,26 @@
 # their old names so the runners, secrets and `gh workflow run nightly-image` keep working.
 #
 # The image staging is running must never be pruned (19-Nov the prune deleted it):
-# every staging deploy also tags the deployed digest `staging-live` in ACR, e.g.
+# every staging deploy, rollbacks included, also tags the deployed digest
+# `staging-live` in ACR (a rollback that skips it is NOT protected), e.g.
 #   az acr import -n intelicorecareerbotacr --force \
 #     --source <registry>/<image>:staging-YYYYMMDD-<sha8> --image <image>:staging-live
 # The prune below deletes a digest only when ALL its tags are old dated tags, so a
-# digest that also carries staging-live is always kept, however old it gets.
+# digest that also carries staging-live is always kept, however old it gets. It
+# also keeps every dated image from staging-live's date or later (a deploy that
+# forgot the tag), skips when staging-live is missing or not on a dated image,
+# and re-reads staging-live before and after each DELETE (stops if a deploy
+# moved it; fails loudly if it moved onto the image just deleted).
+# Pinned by tests/unit/test_nightly_image_prune.py, which runs the real step.
 #
 # Frontend twin of careerbot-api's and careerbot-ai's nightly-image.yml; the
-# registry logic is the same, only the image name and the build differ.
+# registry logic is the same, only the image name and the build differ. The
+# prune changes must land in every copy (this repo's master too: the schedule
+# runs master's copy), or each repo prunes by its own rules.
 # Main staging deploys these by hand (owner request), never automatically.
+# The old nightly lane is not driven from here any more: the VM's nightly
+# deploy timer must be off, and the old nightly-* / :nightly tags are cleaned
+# by hand once; this file never touches them.
 #
 # Tags pushed:
 #   careerbot-web:staging                     moving tag, newest develop2 build
@@ -36,7 +47,7 @@
 #                                    ws:// or wss://; dev fallback only)
 #   NEXT_PUBLIC_COVER_LETTER_NEW_TONES  shows the Confident and Analytical cover-letter tones. Taken from
 #                                    the repository variable of the same name (Settings > Secrets and variables >
-#                                    Actions > Variables); unset means false. Set it to true only once the nightly
+#                                    Actions > Variables); unset means false. Set it to true only once the staging
 #                                    careerbot-api accepts those tones, then let the next build run: the value is
 #                                    fixed into the image, so changing the variable alone changes nothing.
 #   BACKEND_URL=http://careerbot-api:8000  Next rewrites, container
@@ -57,7 +68,10 @@
 # careerbot-web: read/write/delete/metadata_read). The token itself can change
 # any tag in those repositories; this workflow deletes a manifest only when
 # every tag on it is an old `staging-YYYYMMDD-<sha8>` tag, so main staging's
-# careerbot-web tags in the same repository are never touched.
+# other careerbot-web tags (v21-app-*, v22-app-*, staging-live) are never
+# deleted. It does OWN `:staging` (moved on every build) and the
+# `staging-YYYYMMDD-<sha8>` names: nothing pushed by hand may use them. A
+# `:staging` whose image has no such dated tag stops the run before any push.
 #
 # Runs on this repo's `nightly` runner, careerbot-web-nightly-local (owner's
 # laptop, kept up by ~/nightly-runner-watchdog.sh from cron, next to
@@ -117,7 +131,7 @@ jobs:
       REGISTRY: intelicorecareerbotacr-fvb2abghdkase8a4.azurecr.io
       IMAGE: careerbot-web
       ACR_USER: nightly-ci
-      KEEP: "5"   # rollback depth only; the RUNNING image is protected by its staging-live tag (see header)
+      KEEP: "5"   # rollback depth (whole days: a busy day keeps more); the RUNNING image is protected by staging-live (see header)
       ACCEPT: "application/vnd.docker.distribution.manifest.v2+json,application/vnd.oci.image.manifest.v1+json,application/vnd.oci.image.index.v1+json,application/vnd.docker.distribution.manifest.list.v2+json"
       # Registry API helpers, eval'd by the steps that call ACR.
       ACR_LIB: |
@@ -198,17 +212,31 @@ jobs:
           DATE=$(TZ=Asia/Kolkata date +%Y%m%d)
           echo "sha=$SHA" >> "$GITHUB_OUTPUT"
           echo "tag=staging-$DATE-$SHA" >> "$GITHUB_OUTPUT"
-          if [ "$FORCE" = "true" ]; then exit 0; fi
           TAGS=$(list_tags) || { echo "::error::could not list the $IMAGE tags in ACR"; exit 1; }
-          # grep exit 1 = no match (fine); exit 2 = real error (fails the step).
+          NL=$'\n'
+          STAGING_DIGEST=""
+          if [[ "$NL$TAGS$NL" == *"${NL}staging${NL}"* ]]; then
+            # :staging belongs to this workflow. Never overwrite one that someone
+            # else pushed: its image then carries no staging-YYYYMMDD-SHA8 tag.
+            STAGING_DIGEST=$(digest staging)
+            OWN=""
+            # grep exit 1 = no match (fine); exit 2 = real error (fails the step).
+            DATED_ALL=$(printf '%s\n' "$TAGS" | { grep -E '^staging-[0-9]{8}-[0-9a-f]{8}$' || [ "$?" -eq 1 ]; })
+            for t in $DATED_ALL; do
+              d=$(digest "$t")
+              if [ "$d" = "$STAGING_DIGEST" ]; then OWN="$t"; break; fi
+            done
+            if [ -z "$OWN" ]; then
+              echo "::error::$IMAGE:staging was not pushed by this workflow (its image has no staging-YYYYMMDD-SHA8 tag); rename or remove it by hand, then re-run"; exit 1
+            fi
+          fi
+          if [ "$FORCE" = "true" ]; then exit 0; fi
           BUILT=$(printf '%s\n' "$TAGS" | { grep -E "^staging-[0-9]{8}-$SHA\$" || [ "$?" -eq 1 ]; } | sort -r)
           if [ -z "$BUILT" ]; then exit 0; fi
-          NL=$'\n'
-          if [[ "$NL$TAGS$NL" == *"${NL}staging${NL}"* ]]; then
-            NIGHTLY=$(digest staging)
+          if [ -n "$STAGING_DIGEST" ]; then
             for t in $BUILT; do
               d=$(digest "$t")
-              if [ "$d" = "$NIGHTLY" ]; then
+              if [ "$d" = "$STAGING_DIGEST" ]; then
                 echo "develop2 $SHA already has an image ($t) and :staging points to it; nothing to build."
                 echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0
               fi
@@ -274,27 +302,45 @@ jobs:
           eval "$ACR_LIB"
           acr_auth || { echo "::error::could not get an ACR token for $IMAGE (check ACR_NIGHTLY_PASSWORD / token nightly-ci)"; exit 1; }
           ALL=$(list_tags) || { echo "::error::could not list the $IMAGE tags in ACR"; exit 1; }
+          skip() { echo "::warning::$IMAGE prune skipped: $1"; echo "skipped=$1" >> "$GITHUB_OUTPUT"; }
+          # Newest first. A tag has the IST date but no time, and same-day tags sort
+          # by sha, not build time, so the cut is by DATE: every image from the day of
+          # the $KEEP-th newest tag is kept (a busy day keeps more, never fewer).
           DATED=$(printf '%s\n' "$ALL" | { grep -E '^staging-[0-9]{8}-[0-9a-f]{8}$' || [ "$?" -eq 1 ]; } | sort -r)
-          OLD=$(printf '%s\n' "$DATED" | tail -n +"$((KEEP + 1))")
+          CUT=$(printf '%s\n' "$DATED" | sed -n "${KEEP}p" | cut -d- -f2)
+          OLD=""
+          if [ -n "$CUT" ]; then OLD=$(printf '%s\n' "$DATED" | awk -F- -v cut="$CUT" '$2 < cut'); fi
           if [ -z "$OLD" ]; then echo "nothing to prune"; exit 0; fi
           # Fail safe (AB#3451 follow-up): staging-live marks the image staging runs.
           # Without it we cannot tell which image is live, so delete nothing.
           if ! printf '%s\n' "$ALL" | grep -qx 'staging-live'; then
-            echo "::warning::$IMAGE has no staging-live tag: prune skipped so the running image is never deleted"
-            exit 0
+            skip "no staging-live tag, so the running image cannot be told apart"; exit 0
           fi
           LIVE=$(digest staging-live) || { echo "::error::could not read the staging-live digest"; exit 1; }
           [ -n "$LIVE" ] || { echo "::error::empty staging-live digest"; exit 1; }
           # DELETE by digest removes every tag on that manifest, so delete a digest
-          # only when all its tags are old dated tags: :staging, the newest $KEEP
-          # dated tags and any other tag (e.g. main staging) keep their image.
-          # Every lookup must succeed before anything is deleted.
+          # only when all its tags are old dated tags: :staging, staging-live, the
+          # newest $KEEP dated tags and any other tag (e.g. main staging) keep their
+          # image. Every lookup must succeed before anything is deleted.
           declare -A TAGS_OF=()
           while IFS= read -r t; do
             [ -n "$t" ] || continue
             d=$(digest "$t")
             TAGS_OF[$d]="${TAGS_OF[$d]:-} $t"
           done <<< "$ALL"
+          # A deploy that forgot to move staging-live leaves it on an older image, so
+          # every dated image from staging-live's own date or later is kept as well.
+          LIVE_DATE=$(tr ' ' '\n' <<< "${TAGS_OF[$LIVE]:-}" | { grep -E '^staging-[0-9]{8}-[0-9a-f]{8}$' || [ "$?" -eq 1 ]; } | sort -r | sed -n 1p | cut -d- -f2)
+          if [ -z "$LIVE_DATE" ]; then
+            skip "staging-live is on an image with no staging-YYYYMMDD-SHA8 tag, so newer dated images may be live"; exit 0
+          fi
+          if [ "$LIVE_DATE" -lt "$CUT" ]; then
+            # Not an error (a rollback), but if no deploy re-tagged, ACR keeps growing.
+            W="staging-live ($LIVE_DATE) is older than the newest $KEEP days, so nothing from $LIVE_DATE on is pruned; check that every deploy moves it"
+            echo "::warning::$W"; echo "limited=$W" >> "$GITHUB_OUTPUT"
+          fi
+          OLD=$(printf '%s\n' "$OLD" | awk -F- -v live="$LIVE_DATE" '$2 < live')
+          if [ -z "$OLD" ]; then echo "nothing to prune older than the staging-live image ($LIVE_DATE)"; exit 0; fi
           declare -A SEEN=()
           NL=$'\n'
           FAILED=0
@@ -309,9 +355,21 @@ jobs:
                 [[ "$NL$OLD$NL" == *"$NL$other$NL"* ]] || keep="$other"   # literal match
               done
               if [ -n "$keep" ]; then echo "keep $t (digest $d is also tagged $keep)"; continue; fi
+              # A deploy may move staging-live while this runs: re-read it before and
+              # after every DELETE. Moved elsewhere: stop deleting. Moved onto the
+              # deleted image, or gone: fail loudly, the running image needs its tag back.
+              NOW=$(digest staging-live) || { echo "::error::could not re-read staging-live; nothing more deleted"; exit 1; }
+              if [ "$NOW" != "$LIVE" ]; then skip "staging-live moved during the prune ($LIVE -> $NOW); nothing more deleted"; break 2; fi
               echo "delete${TAGS_OF[$d]} ($d)"
               if ! acr_curl -X DELETE "https://$REGISTRY/v2/$IMAGE/manifests/$d"; then
                 echo "::warning::could not delete${TAGS_OF[$d]}"; FAILED=$((FAILED + 1))
+              fi
+              NOW=$(digest staging-live) || NOW=""
+              if [ "$NOW" != "$LIVE" ]; then
+                if [ -z "$NOW" ] || [ "$NOW" = "$d" ]; then
+                  echo "::error::staging-live moved onto $d while it was deleted (or is unreadable): re-push and re-tag the running image now"; exit 1
+                fi
+                skip "staging-live moved during the prune ($LIVE -> $NOW); nothing more deleted"; break 2
               fi
             done
           done
@@ -344,6 +402,8 @@ jobs:
           BUILD: ${{ steps.build.outcome }}
           PUSH: ${{ steps.push.outcome }}
           PRUNE: ${{ steps.prune.outcome }}
+          PRUNE_SKIPPED: ${{ steps.prune.outputs.skipped }}
+          PRUNE_LIMITED: ${{ steps.prune.outputs.limited }}
         run: |
           {
             echo "### $IMAGE staging"
@@ -355,6 +415,8 @@ jobs:
             elif [ "$PUSH" = "success" ]; then
               echo "- pushed: \`$IMAGE:$TAG\` and \`$IMAGE:staging\`"
               echo "- prune: ${PRUNE:-not run}"
+              if [ -n "$PRUNE_SKIPPED" ]; then echo "- prune **skipped**: \`$PRUNE_SKIPPED\`"; fi
+              if [ -n "$PRUNE_LIMITED" ]; then echo "- prune limited: \`$PRUNE_LIMITED\`"; fi
             else
               echo "- **not pushed** (build: ${BUILD:-not run}, push: ${PUSH:-not run}); see the failed step"
             fi
