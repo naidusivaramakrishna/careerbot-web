@@ -122,7 +122,7 @@
 .documentFile button { min-height: 36px; padding: 6px 11px; border-radius: 6px; color: #344054; border-color: #D0D5DD; font-size: var(--text-label); line-height: var(--text-label--line-height); font-weight: var(--text-label--font-weight); }
 .documentTabs { order: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; padding: 0 6px; border-bottom: 1px solid #EAECF0; flex-shrink: 0; border-bottom-color: #EAECF0; }
 .documentTabs > div { gap: 0; }
-.documentTabs > div > button { min-height: 42px; padding: 9px 12px; border-radius: 8px 8px 0 0; font-size: var(--text-label); line-height: var(--text-label--line-height); font-weight: var(--text-label--font-weight); }
+.documentTabs > div > button { min-height: 42px; padding: 9px 12px; font-size: var(--text-label); line-height: var(--text-label--line-height); font-weight: var(--text-label--font-weight); }
 .documentFile .compareButton { margin-left: auto; background: #FFFFFF; color: #475467; padding: 5px 8px; border: 1px solid #D0D5DD; border-radius: 6px; white-space: nowrap; border-color: #D0D5DD; box-shadow: 0 1px 2px #18223005; font-size: var(--text-label); line-height: var(--text-label--line-height); font-weight: var(--text-label--font-weight); }
 .viewerToolbar { order: 2; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 10px; background: #F8FAFC; color: #475467; flex-shrink: 0; font-size: var(--text-body-sm); line-height: var(--text-body-sm--line-height); font-weight: var(--text-body-sm--font-weight); }
 .viewerToolbar > div { display: flex; align-items: center; gap: 12px; }
@@ -146,7 +146,7 @@
 .analysisPanel > div { background: transparent; }
 .analysisTabs { background: #FFFFFF; border: 1px solid #EAECF0; border-radius: 10px 10px 0 0; box-shadow: 0 1px 2px #18223004; position: sticky; top: 0; z-index: 2; border-color: #EAECF0; }
 .analysisTabs > div { display: grid; grid-template-columns: repeat(4, 1fr); }
-.analysisTabs button { min-height: 42px; padding: 9px 6px; border-radius: 8px 8px 0 0; color: #344054; font-size: var(--text-label); line-height: var(--text-label--line-height); font-weight: var(--text-label--font-weight); }
+.analysisTabs button { min-height: 42px; padding: 9px 6px; color: #344054; font-size: var(--text-label); line-height: var(--text-label--line-height); font-weight: var(--text-label--font-weight); }
 .analysisTabs button[aria-pressed="true"] { color: #2557A7; border-color: #2557A7; }
 .analysisBody { min-width: 0; border: 0; margin: 0; padding: 0; }
 .detailHeading h2 { margin: 0; color: #101828; font-size: var(--text-h2); line-height: var(--text-h2--line-height); font-weight: var(--text-h2--font-weight); }
@@ -199,13 +199,7 @@
   .resumePreview [data-resume-document="true"] h3 { font-size: 14px !important; }
   .resumePreview [id="resume-section-contact"] h1 { font-size: 30px !important; font-weight: 750; letter-spacing: -.8px !important; }
 }
-@media (min-width: 1500px) { .layout { gap: 12px 18px; } .scoreCards h2 {
-    font-size: var(--text-h2);
-    line-height: var(--text-h2--line-height);
-    font-weight: var(--text-h2--font-weight); } .scoreCards p {
-    font-size: var(--text-body-sm);
-    line-height: var(--text-body-sm--line-height);
-    font-weight: var(--text-body-sm--font-weight); } .analysisPanel [data-fix-group] th, .analysisPanel [data-fix-group] td { } .analysisPanel [data-fix-group] th {
+@media (min-width: 1500px) { .layout { gap: 12px 18px; } .analysisPanel [data-fix-group] th, .analysisPanel [data-fix-group] td { } .analysisPanel [data-fix-group] th {
     font-size: var(--text-overline);
     line-height: var(--text-overline--line-height);
     font-weight: var(--text-overline--font-weight);
@@ -217,35 +211,14 @@
   } }
 @media (max-width: 1050px) and (min-width: 761px) {
   .layout { padding: 10px 16px; gap: 8px 12px; }
-  .pageHeading h1 {
-    font-size: var(--text-h1);
-    line-height: var(--text-h1--line-height);
-    font-weight: var(--text-h1--font-weight); } .pageHeading p {
-    font-size: var(--text-body-lg);
-    line-height: var(--text-body-lg--line-height);
-    font-weight: var(--text-body-lg--font-weight); }
-  .scoreCards { gap: 5px; } .scoreCards > section { padding: 7px; }
-  .scoreCards h2 { margin-bottom: 4px; font-size: var(--text-h2); line-height: var(--text-h2--line-height); font-weight: var(--text-h2--font-weight); } .scoreCards p {
-    font-size: var(--text-body-sm);
-    line-height: var(--text-body-sm--line-height);
-    font-weight: var(--text-body-sm--font-weight); }
-  .scoreGauge { width: 64px; height: 64px; flex-basis: 64px; } .scoreGauge strong {
-    font-size: var(--text-h2);
-    line-height: var(--text-h2--line-height);
-    font-weight: var(--text-h2--font-weight); }
-  .currentScore { gap: 6px; } .scoreBadge { padding: 3px 5px; font-size: var(--text-label); line-height: var(--text-label--line-height); font-weight: var(--text-label--font-weight); }
+  /* The page header, score card, download button and tab sizes at these widths are set once, by the polish blocks
+     at the end of the file (their own 761-1050px block holds the tablet values). */
   .potentialScore > strong {
     font-size: var(--text-h2);
     line-height: var(--text-h2--line-height);
-    font-weight: var(--text-h2--font-weight); } .downloadCard button {
-    font-size: var(--text-label);
-    line-height: var(--text-label--line-height);
-    font-weight: var(--text-label--font-weight); } .downloadCard button span {
-    font-size: var(--text-label);
-    line-height: var(--text-label--line-height);
-    font-weight: var(--text-label--font-weight); }
+    font-weight: var(--text-h2--font-weight); }
   .documentColumn, .analysisPanel { height: calc(100dvh - 88px); min-height: 480px; }
-  .documentTabs > div > button { padding: 6px 9px; font-size: var(--text-label); line-height: var(--text-label--line-height); font-weight: var(--text-label--font-weight); } .documentFile .compareButton { padding: 5px; font-size: var(--text-label); line-height: var(--text-label--line-height); font-weight: var(--text-label--font-weight); }
+  .documentFile .compareButton { padding: 5px; font-size: var(--text-label); line-height: var(--text-label--line-height); font-weight: var(--text-label--font-weight); }
   .resumePreview { padding: 10px 14px; }
   .analysisPanel [data-fix-group] th, .analysisPanel [data-fix-group] td { padding: 5px 6px; }
   .analysisPanel [data-fix-group] th {
@@ -259,7 +232,7 @@
     line-height: var(--text-body--line-height);
     font-weight: var(--text-body--font-weight);
   }
-  .analysisPanel [data-fix-group] td button { padding: 4px 6px; min-height: 32px; font-size: var(--text-label); line-height: var(--text-label--line-height); font-weight: var(--text-label--font-weight); }
+  .analysisPanel [data-fix-group] td button { padding: 4px 6px; font-size: var(--text-label); line-height: var(--text-label--line-height); font-weight: var(--text-label--font-weight); }
 }
 @media (max-width: 760px) {
   .layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto auto; padding: 14px; gap: 12px; }
@@ -269,7 +242,6 @@
   .documentColumn { grid-column: 1; grid-row: 3; position: static; height: 740px; min-height: 0; }
   .analysisPanel { grid-column: 1; grid-row: 4; height: auto; min-height: 0; overflow: visible; }
   .documentFile .compareButton { padding: 5px; font-size: var(--text-label); line-height: var(--text-label--line-height); font-weight: var(--text-label--font-weight); }
-  .documentTabs > div > button { padding: 7px; font-size: var(--text-label); line-height: var(--text-label--line-height); font-weight: var(--text-label--font-weight); }
   .viewerToolbar { gap: 4px; font-size: var(--text-body-sm); line-height: var(--text-body-sm--line-height); font-weight: var(--text-body-sm--font-weight); }
   .viewerToolbar > div { gap: 6px; }
   .analysisPanel [data-fix-group] table { min-width: 620px; }
@@ -531,13 +503,7 @@
 }
 
 @media (max-width: 1050px) and (min-width: 761px) {
-  .scoreCards > section { min-height: 112px; padding: 12px 8px; }
-  .scoreGauge { width: 74px; height: 74px; flex-basis: 74px; }
-  .scoreGauge strong { padding-inline: 7px; font-size: 18px; line-height: 24px; }
-  .scoreCards h2 { font-size: 13px; line-height: 17px; }
-  .scoreCards p, .downloadCard p { font-size: 11px; line-height: 15px; }
   .potentialScore > strong { font-size: 23px; line-height: 28px; }
-  .downloadCard button, .downloadCard button span { font-size: 10px; line-height: 14px; }
 }
 
 /* Resume Builder look: light-blue page, white bordered toolbar, blue controls. */
@@ -615,20 +581,17 @@
    toolbar's joined segmented-control buttons (zoom +/-, the Edit/Compare
    toggle) are deliberately left alone — their 0-radius inner segments inside
    a rounded outer group is an intentional pattern, not something to "fix". */
-.scoreCards > section { border-radius: 12px; }
-.downloadCard button { border-radius: 8px; min-height: 36px; padding: 8px 12px; transition: background-color 150ms, border-color 150ms, box-shadow 150ms; }
+.downloadCard button { transition: background-color 150ms, border-color 150ms, box-shadow 150ms; }
 .analysisPanel [data-fix-group] { border-radius: 10px; }
 .analysisPanel [data-fix-group] td button { border-radius: 8px; min-height: 36px; transition: background-color 150ms, box-shadow 150ms; }
 .analysisPanel [data-priority] { border-radius: 999px; padding: 4px 10px; }
-.scoreBadge { border-radius: 999px; padding: 3px 10px; }
 .documentFile button { border-radius: 8px; }
 .documentFile .compareButton { border-radius: 8px; }
-.pageHeading .guideButton { border-radius: 8px; transition: background-color 150ms, color 150ms; }
 
 /* Page header: back tile, title with the "Guide me" button beside it, one-line description.
-   Last in the file so it wins over the earlier .pageHeading layers. It applies at every width on purpose: the
-   earlier 761-1050px .pageHeading h1/p rules only restated the desktop --text-h1/--text-body-lg sizes, so the header
-   keeps one look on desktop, tablet and phone, as before this PR. */
+   Last in the file so it wins over the earlier .pageHeading layers. It applies at every width on purpose (one look
+   on desktop, tablet and phone, as before this PR); no responsive rule sets these header sizes (the 761-1050px
+   .pageHeading h1/p rules that only restated the desktop sizes were removed with this block). */
 .pageHeading { container-type: inline-size; }
 .pageHeading .headingRow { display: flex; align-items: flex-start; gap: 14px; }
 .pageHeading .backButton { display: flex; flex-shrink: 0; align-items: center; justify-content: center; width: 36px; height: 36px; margin: 0; padding: 0; border: 1px solid #EAECF0; border-radius: 10px; background: #FFFFFF; color: #2557A7; box-shadow: 0 2px 8px rgba(16, 24, 40, 0.08); cursor: pointer; transition: background-color 150ms, box-shadow 150ms; }
@@ -639,7 +602,7 @@
 .pageHeading .guideButton:hover { background: #F4F7FC; color: #2557A7; box-shadow: 0 4px 12px rgba(37, 87, 167, 0.14); }
 .pageHeading .guideButton > :global(svg.lucide) { width: 16px; height: 16px; }
 /* 14px like the design; on a narrower column it scales down (to 12px) so the line still fits on one row. */
-.pageHeading .headingRow p { margin: 8px 0 0; color: #475467; font-size: clamp(12px, calc((100cqi - 56px) / 34), 14px); line-height: 20px; font-weight: 400; }
+.pageHeading .headingRow p { margin: 8px 0 0; color: #475467; font-size: clamp(12px, calc((100cqi - 56px) / 34), var(--text-body-sm)); line-height: var(--text-body-sm--line-height); font-weight: var(--text-body-sm--font-weight); }
 
 /* Score cards: white rounded cards with a soft shadow, a pill score badge, a trend icon on the potential
    score and a one-line blue download button. Last in the file so it wins over the earlier layers.
@@ -661,7 +624,7 @@
 .downloadCard progress { height: 5px; margin: 0 0 8px; border-radius: 999px; }
 .downloadCard progress::-webkit-progress-bar, .downloadCard progress::-webkit-progress-value { border-radius: 999px; }
 /* The label stays on one line: below 12px of room per character it shrinks (to 9px) instead of wrapping or clipping. */
-.downloadCard button, .downloadCard button.hasFixes { flex-wrap: nowrap; gap: 5px; min-height: 32px; padding: 0 8px; border-radius: 8px; white-space: nowrap; font-size: clamp(9px, calc((100cqi - 46px) / 18.5), 12px); line-height: 16px; font-weight: 600; }
+.downloadCard button, .downloadCard button.hasFixes { flex-wrap: nowrap; gap: 5px; min-height: 32px; padding: 0 8px; border-radius: 8px; white-space: nowrap; font-size: clamp(9px, calc((100cqi - 46px) / 18.5), var(--text-overline)); line-height: var(--text-overline--line-height); font-weight: var(--text-overline--font-weight); }
 .downloadCard button span { font-size: inherit; line-height: inherit; font-weight: inherit; }
 .downloadCard button > :global(svg.lucide) { flex-shrink: 0; width: 14px; height: 14px; }
 .downloadCard p { margin-top: 6px; text-align: left; font-size: 11.5px; line-height: 15px; }
@@ -669,7 +632,7 @@
 /* Tabs (Resume / Job Description and Breakdown / Keywords / Recommendations / Customize): the active tab is a
    rounded light-blue pill with blue text and a blue line under it; the others are plain text. Tab text keeps
    develop2's --text-label size from 1280px up (the earlier tab rules set it; this rule does not) and is 13px below
-   (also at tablet and phone widths, where develop2's tablet/mobile rules only restated the 14px label size), with
+   (also at tablet and phone widths; the tablet/mobile tab rules that only restated the 14px label are removed), with
    the label line-height and weight at every width. */
 .documentTabs > div, .analysisTabs > div { gap: 6px; padding: 8px; }
 .documentTabs > div > button, .analysisTabs > div > button { position: relative; display: flex; align-items: center; justify-content: center; min-height: 38px; margin: 0; padding: 8px 16px; border: 0; border-radius: 10px; background: transparent; color: #344054; line-height: var(--text-label--line-height); font-weight: var(--text-label--font-weight); white-space: nowrap; transition: background-color 150ms, color 150ms; }
@@ -687,16 +650,16 @@
   .analysisTabs > div > button > :global(svg.lucide) { width: 16px; height: 16px; }
 }
 
-/* Responsive layer for the polish blocks above (kept last so the cascade is explicit). The blocks above set the
-   desktop look; the tablet-only (761-1050px) and mobile-only (<=760px) spacing they would otherwise override is
-   restated here, with the values the earlier rules actually render at those widths. Card gap 6px, title and text
-   margins 3px, score gap 7px and badge padding 3px 6px come from the unconditional rules under "Detailed-analysis
-   reference surface", which already win over the older tablet rules (gap 5px, 4px, 6px, 3px 5px) at 761-1050px,
-   so these are the tablet values in effect before the polish blocks; the progress bar keeps develop2's 5px bottom
-   margin there too (the unconditional rule under "Detailed-analysis reference surface"; on desktop and phones the
-   polish block's 8px applies, a deliberate change at those widths). Sizes the blocks
-   above already make smaller than the earlier tablet ones (gauge 66px, gauge value 16px with no side padding, card
-   min-height 0) and the download label's one-line scaling stay as they are at all widths. */
+/* Responsive layer for the polish blocks above (kept last so the cascade is explicit). The blocks above set every
+   width; the blocks below (with the tabs' own max-width: 1279px rules above) are the only tablet (761-1050px) and
+   mobile (<=760px) rules for these elements. The
+   earlier tablet/mobile rules for the header, score cards, download button and tabs, which the blocks above
+   overrode, are removed, so no earlier responsive rule is silently overridden here. The tablet values below are
+   the ones develop2 rendered at those widths (card gap 6px, card padding 12px 8px, title margin 3px and 17px
+   line-height, score gap 7px, badge padding 3px 6px, text 11/15 with a 3px margin, progress margin 5px, tab
+   padding 6px 9px, fix button height 32px). On desktop and phones the polish block's 8px progress margin applies,
+   a deliberate change at those widths. The gauge (66px, value 16px with no side padding), card min-height 0, the
+   13px card titles and the download label's one-line scaling apply at all widths. */
 @media (max-width: 1050px) and (min-width: 761px) {
   .scoreCards { gap: 6px; }
   .scoreCards > section { padding: 12px 8px; }

@@ -91,23 +91,18 @@
 .next p { margin-top: 2px; font-size: var(--text-body-sm); line-height: var(--text-body-sm--line-height); font-weight: var(--text-body-sm--font-weight); }
 .srOnly { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; }
 @media(min-width: 1500px) { .page { padding-top: 28px; } }
-@media(max-width: 1050px) and (min-width: 701px) { .page { padding: 14px 8px 12px 26px; } .header h1 { font-size: var(--text-h1); line-height: var(--text-h1--line-height); font-weight: var(--text-h1--font-weight); } .header p { font-size: var(--text-body-lg); line-height: var(--text-body-lg--line-height); font-weight: var(--text-body-lg--font-weight); } .page button { padding: 7px 12px; font-size: var(--text-label); line-height: var(--text-label--line-height); font-weight: var(--text-label--font-weight); } .page .back { margin-bottom: 12px; font-size: var(--text-body-sm); line-height: var(--text-body-sm--line-height); font-weight: var(--text-body-sm--font-weight); } .actions { margin-top: -9px; } .score { gap: 16px; padding: 9px 15px; } .ring { width: 98px; height: 98px; flex-basis: 98px; padding: 9px; } .ring strong { font-size: var(--text-score); line-height: var(--text-score--line-height); font-weight: var(--text-score--font-weight); } .ring small { font-size: var(--text-body-sm); line-height: var(--text-body-sm--line-height); font-weight: var(--text-body-sm--font-weight); } .score .band { font-size: var(--text-label); line-height: var(--text-label--line-height); font-weight: var(--text-label--font-weight); } .page p { font-size: var(--text-body-sm); line-height: var(--text-body-sm--line-height); font-weight: var(--text-body-sm--font-weight); } .page h2 { font-size: var(--text-h2); line-height: var(--text-h2--line-height); font-weight: var(--text-h2--font-weight); } .panel { padding: 8px 10px; } .panelHeading small { font-size: var(--text-body-sm); line-height: var(--text-body-sm--line-height); font-weight: var(--text-body-sm--font-weight); } .statIcon { width: 33px; height: 33px; } .page .stat { grid-template-columns: 32px 1fr 8px; gap: 3px 7px; padding: 0 8px; } .stat strong { font-size: var(--text-h2); line-height: var(--text-h2--line-height); font-weight: var(--text-h2--font-weight); } .stat .statLabel, .stat small { } .stat .statLabel { font-size: var(--text-label); line-height: var(--text-label--line-height); font-weight: var(--text-label--font-weight); } .stat small { font-size: var(--text-body-sm); line-height: var(--text-body-sm--line-height); font-weight: var(--text-body-sm--font-weight); } .file .fileNameText { font-size: var(--text-body-sm); line-height: var(--text-body-sm--line-height); font-weight: var(--text-body-sm--font-weight); } .file .fileMeta { font-size: var(--text-body-sm); line-height: var(--text-body-sm--line-height); font-weight: var(--text-body-sm--font-weight); } .fileRow { gap: 16px; padding: 4px 10px; } .breakdown { font-size: var(--text-body); line-height: var(--text-body--line-height); font-weight: var(--text-body--font-weight); } .breakdown th { font-size: var(--text-overline); line-height: var(--text-overline--line-height); font-weight: var(--text-overline--font-weight); text-transform: uppercase; } .breakdown th, .breakdown td { padding: 4px 19px; } .track { height: 9px; } .next { margin-top: 10px; padding: 6px 13px; gap: 17px; } .bulb { width: 34px; height: 34px; } .next strong { font-size: var(--text-h3); line-height: var(--text-h3--line-height); font-weight: var(--text-h3--font-weight); } .next p { font-size: var(--text-body-sm); line-height: var(--text-body-sm--line-height); font-weight: var(--text-body-sm--font-weight); } }
-@media(max-width: 700px) { .page { padding: 18px 14px; } .header { flex-direction: column; gap: 16px; margin-bottom: 14px; } .header h1 { font-size: var(--text-h1); line-height: var(--text-h1--line-height); font-weight: var(--text-h1--font-weight); } .header p { font-size: var(--text-body-lg); line-height: var(--text-body-lg--line-height); font-weight: var(--text-body-lg--font-weight); } .actions { margin: 0; width: 100%; } .actions button { flex: 1; padding: 10px 7px; font-size: var(--text-label); line-height: var(--text-label--line-height); font-weight: var(--text-label--font-weight); } .grid { grid-template-columns: minmax(0,1fr); gap: 10px; } .score { gap: 18px; } .ring { width: 106px; height: 106px; flex-basis: 106px; } .panelHeading { flex-wrap: wrap; gap: 6px; } .page .stat { padding: 0 6px; grid-template-columns: 30px 1fr 8px; gap: 4px; } .statIcon { width: 30px; height: 30px; } .stat strong { font-size: var(--text-h2); line-height: var(--text-h2--line-height); font-weight: var(--text-h2--font-weight); } .stat .statLabel { white-space: normal; font-size: var(--text-label); line-height: var(--text-label--line-height); font-weight: var(--text-label--font-weight); } .stat small { font-size: var(--text-body-sm); line-height: var(--text-body-sm--line-height); font-weight: var(--text-body-sm--font-weight); } .breakdown th, .breakdown td { padding: 8px 5px; } .breakdown th { font-size: var(--text-overline); line-height: var(--text-overline--line-height); font-weight: var(--text-overline--font-weight); text-transform: uppercase; } .breakdown td { font-size: var(--text-body); line-height: var(--text-body--line-height); font-weight: var(--text-body--font-weight); } .breakdown th:first-child { width: 30%; } .breakdown th:nth-child(2) { width: 51%; }  .breakdown th:last-child { width: 19%; } .fileRow { gap: 10px; } .next { gap: 12px; } }
+@media(max-width: 1050px) and (min-width: 701px) { .page { padding: 14px 8px 12px 26px; } .actions { margin-top: -9px; } .file .fileNameText { font-size: var(--text-body-sm); line-height: var(--text-body-sm--line-height); font-weight: var(--text-body-sm--font-weight); } .file .fileMeta { font-size: var(--text-body-sm); line-height: var(--text-body-sm--line-height); font-weight: var(--text-body-sm--font-weight); } .breakdown { font-size: var(--text-body); line-height: var(--text-body--line-height); font-weight: var(--text-body--font-weight); } .breakdown th, .breakdown td { padding: 4px 19px; } .track { height: 9px; } .next { gap: 17px; } .bulb { width: 34px; height: 34px; } .next strong { font-size: var(--text-h3); line-height: var(--text-h3--line-height); font-weight: var(--text-h3--font-weight); } .next p { font-size: var(--text-body-sm); line-height: var(--text-body-sm--line-height); font-weight: var(--text-body-sm--font-weight); } }
+@media(max-width: 700px) { .page { padding: 18px 14px; } .header { flex-direction: column; gap: 16px; margin-bottom: 14px; } .actions { margin: 0; width: 100%; } .actions button { flex: 1; } .grid { grid-template-columns: minmax(0,1fr); gap: 10px; } .score { gap: 18px; } .ring { width: 106px; height: 106px; flex-basis: 106px; } .panelHeading { flex-wrap: wrap; gap: 6px; } .page .stat { padding: 0 6px; grid-template-columns: 30px 1fr 8px; gap: 4px; } .statIcon { width: 30px; height: 30px; } .stat strong { font-size: var(--text-h2); line-height: var(--text-h2--line-height); font-weight: var(--text-h2--font-weight); } .stat small { font-size: var(--text-body-sm); line-height: var(--text-body-sm--line-height); font-weight: var(--text-body-sm--font-weight); } .breakdown th, .breakdown td { padding: 8px 5px; } .breakdown td { font-size: var(--text-body); line-height: var(--text-body--line-height); font-weight: var(--text-body--font-weight); } .breakdown th:first-child { width: 30%; } .breakdown th:nth-child(2) { width: 51%; }  .breakdown th:last-child { width: 19%; } .next { gap: 12px; } }
 @media (min-width: 701px) and (max-width: 1050px) {
   .page { padding-top: 10px; }
-  .page .back { margin-bottom: 5px; }
   .header { margin-bottom: 8px; }
-  .page .stat { grid-template-rows: 32px 12px 28px; align-content: start; }
   .file { gap: 10px; min-height: 120px; padding: 12px; }
   .fileHeadIcon { height: 20px; }
-  .fileRow { min-height: 62px; padding: 10px 12px; }
   .fileRow button { padding: 4px 2px; }
   .breakdown th, .breakdown td { padding-top: 5px; padding-bottom: 5px; }
 }
 @media (min-width: 701px) and (max-width: 1050px) {
   .grid { gap: 8px; }
-  .score { padding-top: 8px; padding-bottom: 8px; }
-  .page .stat { grid-template-rows: 32px 12px 22px; }
 }
 
 
@@ -213,7 +208,7 @@
 .header p { font-size: var(--text-body-lg); line-height: var(--text-body-lg--line-height); }
 .page .fileMeta, .page .next p { font-size: var(--text-body-sm); line-height: var(--text-body-sm--line-height); }
 .ring strong { white-space: nowrap; letter-spacing: -1px; }
-.ring .scoreFraction { font-size: var(--text-body-sm); line-height: var(--text-body-sm--line-height); font-weight: 400; letter-spacing: normal; }
+.ring .scoreFraction { line-height: var(--text-body-sm--line-height); font-weight: 400; letter-spacing: normal; }
 .summaryPanel .stat .statLabel, .panelHeading h2 { white-space: normal; overflow-wrap: anywhere; }
 
 /* Results overview reference layout. Existing brand and status tokens are reused. */
@@ -228,8 +223,8 @@
 .header h1 span { color: #2557A7; }
 .header p { color: #475467; font-size: var(--text-body-lg, 16px); line-height: var(--text-body-lg--line-height, 24px); }
 .actions { margin-top: 0; gap: 10px; }
-/* Applies at every width, as on develop2 (this rule already beat the tablet .page button and mobile .actions button
-   padding there); only its values change: 42px tall, 0 18px, 9px radius. */
+/* Applies at every width, as on develop2; the tablet .page button and mobile .actions button paddings it already
+   beat there are removed. Only its values change: 42px tall, 0 18px, 9px radius. */
 .actions button { min-height: 42px; padding: 0 18px; border-radius: 9px; }
 .grid { grid-template-columns: minmax(0, .94fr) minmax(0, 1.06fr); gap: 9px 10px; }
 .panel, .score, .file { border-radius: 12px; box-shadow: 0 1px 3px #163d7507; }
@@ -283,15 +278,6 @@
 
 @media (max-width: 1050px) and (min-width: 701px) {
   .page { padding: 7px 8px 9px 26px; }
-  .score, .summaryPanel { min-height: 147px; }
-  .score { gap: 14px; padding: 9px 13px; }
-  .ring { width: 108px; height: 108px; flex-basis: 108px; padding: 10px; }
-  .ring strong { font-size: 31px; line-height: 35px; }
-  .score .band { font-size: 16px; line-height: 22px; }
-  .summaryPanel { padding: 8px 10px; }
-  .page .summaryPanel .stat { grid-template-columns: 34px minmax(0, 1fr) 8px; grid-template-rows: 34px auto 1fr; padding: 1px 7px; }
-  .summaryPanel .statIcon { width: 33px; height: 33px; }
-  .summaryPanel .stat strong { font-size: 24px; line-height: 29px; }
   .summaryPanel .stat .statLabel { white-space: normal; }
   .file { min-height: 86px; padding: 7px 10px; }
   .fileRow { min-height: 49px; padding: 5px 9px; }
@@ -358,13 +344,12 @@
   .summaryPanel { padding: 12px 16px; }
   .summaryPanel .panelHeading { margin-bottom: 10px; }
   .summaryPanel .panelHeading h2 { gap: 8px; font-size: 15px; line-height: 20px; font-weight: 700; }
-  .summaryPanel .panelHeading small { font-size: var(--text-overline); line-height: var(--text-overline--line-height); }
   .page .summaryPanel .stat { grid-template-columns: 34px minmax(0, 1fr) 10px; grid-template-rows: 34px auto auto; gap: 2px 10px; padding: 0 12px; }
   .summaryPanel .statIcon { width: 34px; height: 34px; }
   .summaryPanel .statIcon svg { width: 22px; height: 22px; }
   .summaryPanel .stat strong { align-self: center; font-size: 22px; line-height: 28px; }
   .summaryPanel .chevron { align-self: center; }
-  .summaryPanel .stat .statLabel { margin-top: 4px; font-size: var(--text-overline); line-height: var(--text-overline--line-height); font-weight: 700; }
+  .summaryPanel .stat .statLabel { margin-top: 4px; font-weight: 700; }
   .summaryPanel .stat small { max-width: 140px; font-size: 11px; line-height: 15px; }
 }
 
@@ -374,34 +359,40 @@
    back button's soft rgba(16, 24, 40, 0.06 / 0.10) shadows (#101828 at low opacity); the "Results" span drops its
    #2557A7 for the title's #101828.
    The back button rule applies at every width on purpose (one look on desktop, tablet and phone, as before this
-   PR). It wins over develop2's 701-1050px .page .back rules, which are left as they are and lose no tablet-only
-   look: their size only restated the desktop --text-body-sm, and their 12px / 5px margins already lost to the
-   reference-layout .page .back margin (4px) on develop2. */
+   PR). The 701-1050px .page .back rules it overrode are removed (no tablet-only look is lost: their size only
+   restated the desktop --text-body-sm, and their 12px / 5px margins already lost to the reference-layout
+   .page .back margin (4px) on develop2), as are the tablet/mobile .header h1/p and .score .band rules that the
+   blocks here override at those widths, and the generic 701-1050px .page h2 / .page p / .page button rules,
+   which for every element here either lost to another rule or restated the base value. The subtitle size above
+   700px comes from the reference-layout .header p rule (--text-body-lg), so no responsive rule is overridden by
+   the rules below. */
 .page { background: #EEF4FC; }
 .page .back { display: inline-flex; align-items: center; gap: 12px; min-height: 40px; margin-bottom: 10px; padding: 0 18px; border: 1px solid #D5DEEC; border-radius: 999px; background: #FFFFFF; color: #2557A7; font-size: 15px; line-height: 20px; font-weight: 600; box-shadow: 0 2px 8px rgba(16, 24, 40, 0.06); transition: background-color 150ms, box-shadow 150ms; }
 .page .back:hover { background: #F4F7FC; color: #2557A7; box-shadow: 0 4px 12px rgba(16, 24, 40, 0.10); }
 .page .back > svg { flex-shrink: 0; width: 18px; height: 18px; }
 .header h1 { color: #101828; font-size: 32px; line-height: 40px; font-weight: 700; letter-spacing: -0.6px; }
 .header h1 span { color: inherit; }
-.header p { margin-top: 4px; color: #475467; font-size: var(--text-body-lg); line-height: var(--text-body-lg--line-height); }
+.header p { margin-top: 4px; color: #475467; }
 @media (max-width: 700px) {
   .header h1 { font-size: 26px; line-height: 32px; }
   .header p { font-size: var(--text-body-sm); line-height: var(--text-body-sm--line-height); }
 }
-/* develop2's sizes below 701px (12/16 semibold, 17/24) as the equal shared tokens; see the compact block, which
-   sets these sizes from 701px up. "not (min-width: 701px)" is its exact complement, so a fractional width such
+/* develop2's sizes below 701px (12/16 semibold, 17/24, score fraction 14px) as the equal shared tokens; see the
+   compact block, which sets these sizes from 701px up. "not (min-width: 701px)" is its exact complement, so a fractional width such
    as 700.5px (browser zoom) also keeps develop2's sizes. */
 @media not all and (min-width: 701px) {
+  .ring .scoreFraction { font-size: var(--text-body-sm); }
   .ring small { font-size: var(--text-overline); line-height: var(--text-overline--line-height); font-weight: var(--text-overline--font-weight); }
   .summaryPanel .panelHeading h2 { font-size: var(--text-h3); line-height: var(--text-h3--line-height); }
 }
 
-/* Tablet (701-1050px): the earlier tablet values restated below (score card gap/padding, Quick Summary padding, stat
-   grid, padding and column/row gaps, stat icon) still apply on top of the compact block above; its other compact
-   spacing (e.g. Quick Summary heading margin, band padding) applies at tablet widths too. Sizes that
-   block already makes smaller than the earlier tablet ones (ring 104px, score 24px, ring label 11px, band 14px,
-   score text 13px, Quick Summary heading 15px, stat value 22px) and its min-height 0 stay as they are from 701px
-   up. */
+/* Tablet (701-1050px): the only tablet rules for the score card and Quick Summary. The earlier 701-1050px rules
+   that the compact block above overrode (ring, score, ring label, stat value/label/icon/grid, card min-height and
+   padding, panel padding) are removed, so none is left for it to override. These keep develop2's tablet values
+   (score card gap/padding, Quick Summary padding, stat grid, padding and column/row gaps, stat icon); the compact
+   block's other spacing (e.g. Quick Summary heading margin, band padding) and its sizes (ring 104px, score 24px,
+   ring label 11px, band 14px, score text 13px, Quick Summary heading 15px, stat value 22px, min-height 0) apply
+   from 701px up. */
 @media (max-width: 1050px) and (min-width: 701px) {
   .score { gap: 14px; padding: 9px 13px; }
   .summaryPanel { padding: 8px 10px; }
