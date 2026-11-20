@@ -6,12 +6,11 @@
 .page button:hover:not(:disabled) { background: #F8FAFC; }
 .page button:focus-visible { outline: 3px solid #2557A7; outline-offset: 3px; }
 .page button:disabled { opacity: .65; cursor: not-allowed; box-shadow: none; }
-.page .back { padding: 0; border: 0; background: transparent; margin-bottom: 14px; color: #2557A7; font-size: var(--text-body-sm); line-height: var(--text-body-sm--line-height); font-weight: var(--text-body-sm--font-weight); }
+.page .back { padding: 0; border: 0; background: transparent; margin-bottom: 14px; color: #2557A7; }
 .header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 10px; position: relative; }
-.header h1 { letter-spacing: -1px; margin: 0 0 3px; font-size: var(--text-h1); line-height: var(--text-h1--line-height); font-weight: var(--text-h1--font-weight); }
+.header h1 { letter-spacing: -1px; margin: 0 0 3px; }
 .header h1 span { color: #2557A7; }
 .page p { color: #475467; margin: 0; font-size: var(--text-body-sm); line-height: var(--text-body-sm--line-height); font-weight: var(--text-body-sm--font-weight); }
-.header p { font-size: var(--text-body-lg); line-height: var(--text-body-lg--line-height); font-weight: var(--text-body-lg--font-weight); }
 .actions { display: flex; gap: 9px; flex-shrink: 0; margin-top: -10px; }
 .page .primary { background: #2557A7; border-color: #2557A7; color: white; box-shadow: inset 0 1px 0 #ffffff38, 0 3px 8px #145ac424; }
 .page .primary:hover:not(:disabled) { background: #1F4E98; box-shadow: inset 0 1px 0 #ffffff38, 0 4px 12px #145ac432; }
@@ -23,7 +22,6 @@
 .ring { width: 118px; height: 118px; flex: 0 0 118px; border-radius: 50%; padding: 10px; }
 .ring > div { background: #FFFFFF; box-shadow: inset 0 0 0 1px #F2F4F7; height: 100%; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .ring strong { font-size: var(--text-score); line-height: var(--text-score--line-height); font-weight: var(--text-score--font-weight); }
-.ring small { font-size: var(--text-body-sm); line-height: var(--text-body-sm--line-height); font-weight: var(--text-body-sm--font-weight); }
 .panelHeading { display: flex; align-items: center; gap: 12px; margin-bottom: 11px; }
 .panelHeading h2 { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
 .panelHeading svg { color: #2557A7; flex-shrink: 0; }
@@ -109,8 +107,8 @@
 /* Size the summary from its own card, keeping the reference's compact columns. */
 .summaryPanel { container-type: inline-size; }
 .summaryPanel .panelHeading { margin-bottom: 16px; }
-.summaryPanel .panelHeading h2 { font-size: var(--text-h2); line-height: var(--text-h2--line-height); font-weight: var(--text-h2--font-weight); }
-.summaryPanel .panelHeading small { font-size: var(--text-body-sm); line-height: var(--text-body-sm--line-height); font-weight: var(--text-body-sm--font-weight); }
+.summaryPanel .panelHeading h2 { font-weight: var(--text-h2--font-weight); }
+.summaryPanel .panelHeading small { font-weight: var(--text-body-sm--font-weight); }
 .summaryPanel .stats { align-items: stretch; }
 .page .summaryPanel .stat {
   grid-template-columns: clamp(30px, 8.2cqw, 44px) minmax(0, 1fr) 10px;
@@ -124,10 +122,10 @@
 .page .summaryPanel .stat:last-child { padding-right: 0; }
 .summaryPanel .statIcon { width: clamp(30px, 8.2cqw, 44px); height: clamp(30px, 8.2cqw, 44px); grid-column: 1; grid-row: 1; }
 .summaryPanel .statIcon svg { max-width: 72%; max-height: 72%; }
-.summaryPanel .stat strong { grid-column: 2; grid-row: 1; letter-spacing: -.6px; font-size: var(--text-h2); line-height: var(--text-h2--line-height); font-weight: var(--text-h2--font-weight); }
+.summaryPanel .stat strong { grid-column: 2; grid-row: 1; letter-spacing: -.6px; font-weight: var(--text-h2--font-weight); }
 .summaryPanel .chevron { grid-column: 3; grid-row: 1; }
-.summaryPanel .stat .statLabel { grid-column: 2 / 4; grid-row: 2; white-space: nowrap; font-size: var(--text-label); line-height: var(--text-label--line-height); font-weight: var(--text-label--font-weight); }
-.summaryPanel .stat small { grid-column: 2 / 4; grid-row: 3; max-width: 132px; padding-bottom: 2px; font-size: var(--text-body-sm); line-height: var(--text-body-sm--line-height); font-weight: var(--text-body-sm--font-weight); }
+.summaryPanel .stat .statLabel { grid-column: 2 / 4; grid-row: 2; white-space: nowrap; font-weight: var(--text-label--font-weight); }
+.summaryPanel .stat small { grid-column: 2 / 4; grid-row: 3; max-width: 132px; padding-bottom: 2px; font-weight: var(--text-body-sm--font-weight); }
 @media (max-width: 700px) { .summaryPanel .panelHeading { margin-bottom: 12px; } .summaryPanel .stat .statLabel { white-space: normal; } }
 
 .page button { min-height: 42px; transition: background-color 150ms, border-color 150ms, box-shadow 150ms; }
@@ -205,7 +203,6 @@
 
 /* Typography-only overrides: preserve card and ring geometry. */
 .page p { font-size: var(--text-body); line-height: var(--text-body--line-height); font-weight: 400; }
-.header p { font-size: var(--text-body-lg); line-height: var(--text-body-lg--line-height); }
 .page .fileMeta, .page .next p { font-size: var(--text-body-sm); line-height: var(--text-body-sm--line-height); }
 .ring strong { white-space: nowrap; letter-spacing: -1px; }
 .ring .scoreFraction { line-height: var(--text-body-sm--line-height); font-weight: 400; letter-spacing: normal; }
@@ -219,7 +216,7 @@
 .container { max-width: 1440px; }
 .page .back { margin-bottom: 4px; min-height: 20px; gap: 7px; color: #101828; }
 .header { align-items: center; margin-bottom: 9px; }
-.header h1 { margin-bottom: 0; font-size: var(--text-h1, 30px); line-height: var(--text-h1--line-height, 38px); font-weight: var(--text-h1--font-weight, 700); }
+.header h1 { margin-bottom: 0; }
 .header h1 span { color: #2557A7; }
 .header p { color: #475467; font-size: var(--text-body-lg, 16px); line-height: var(--text-body-lg--line-height, 24px); }
 .actions { margin-top: 0; gap: 10px; }

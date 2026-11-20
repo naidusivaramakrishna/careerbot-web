@@ -95,13 +95,13 @@
 .rightColumn { display: contents; }
 .scoreCards { grid-column: 2; grid-row: 1; display: grid; grid-template-columns: 1.35fr .9fr 1.3fr; gap: 7px; min-width: 0; align-self: stretch; }
 .scoreCards > section { border: 1px solid #e3e9f2; border-radius: 12px; background: #FFFFFF; box-shadow: 0 1px 2px #18223005; padding: 10px; min-width: 0; border-color: #EAECF0; }
-.scoreCards h2 { margin: 0 0 6px; color: #344054; font-size: var(--text-h2); line-height: var(--text-h2--line-height); font-weight: var(--text-h2--font-weight); }
-.scoreCards p { color: #475467; margin: 5px 0 0; font-size: var(--text-body-sm); line-height: var(--text-body-sm--line-height); font-weight: var(--text-body-sm--font-weight); }
+.scoreCards h2 { margin: 0 0 6px; color: #344054; }
+.scoreCards p { color: #475467; margin: 5px 0 0; }
 .currentScore { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .scoreGauge { position: relative; flex: 0 0 76px; width: 76px; height: 76px; }
 .scoreGauge svg { display: block; width: 100%; height: 100%; transform: rotate(-90deg); }
-.scoreGauge strong { position: absolute; inset: 0; display: grid; place-items: center; color: #101828; font-size: var(--text-h2); line-height: var(--text-h2--line-height); font-weight: var(--text-h2--font-weight); }
-.scoreBadge { display: inline-block; padding: 3px 7px; border-radius: 6px; box-shadow: none; font-size: var(--text-label); line-height: var(--text-label--line-height); font-weight: var(--text-label--font-weight); }
+.scoreGauge strong { position: absolute; inset: 0; display: grid; place-items: center; color: #101828; }
+.scoreBadge { display: inline-block; padding: 3px 7px; border-radius: 6px; box-shadow: none; }
 .potentialScore > strong { color: #101828; font-size: var(--text-h2); line-height: var(--text-h2--line-height); font-weight: var(--text-h2--font-weight); }
 .downloadCard progress { display: block; width: 100%; height: 6px; appearance: none; overflow: hidden; border: 0; border-radius: 5px; background: #F2F4F7; margin-bottom: 6px; }
 .downloadCard progress::-webkit-progress-bar { background: #F2F4F7; }
@@ -109,12 +109,12 @@
 .downloadCard progress::-moz-progress-bar { background: #2557A7; }
 /* Idle (no fixes applied yet): white background, blue text/border — turns
    into the filled blue button (.hasFixes) once there's something to download. */
-.downloadCard button { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 36px; flex-wrap: wrap; padding: 7px 6px; border: 1.5px solid #2557A7; border-radius: 6px; background: #FFFFFF; color: #344054; border-color: #D0D5DD; box-shadow: 0 1px 2px #18223008; font-size: var(--text-label); line-height: var(--text-label--line-height); font-weight: var(--text-label--font-weight); }
+.downloadCard button { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 36px; flex-wrap: wrap; padding: 7px 6px; border: 1.5px solid #2557A7; border-radius: 6px; background: #FFFFFF; color: #344054; border-color: #D0D5DD; box-shadow: 0 1px 2px #18223008; }
 .downloadCard button.hasFixes { border: 1px solid #2557A7; background: #2557A7; color: white; box-shadow: 0 1px 2px #18223014; border-color: #2557A7; }
-.downloadCard button span { white-space: nowrap; font-size: var(--text-label); line-height: var(--text-label--line-height); font-weight: var(--text-label--font-weight); }
+.downloadCard button span { white-space: nowrap; }
 .downloadCard button > :global(svg.lucide) { width: 18px; height: 18px; }
 .downloadCard button:disabled { opacity: .5; }
-.downloadCard p { text-align: center; font-size: var(--text-body-sm); line-height: var(--text-body-sm--line-height); font-weight: var(--text-body-sm--font-weight); }
+.downloadCard p { text-align: center; }
 .documentColumn { grid-column: 1; grid-row: 2; min-width: 0; height: calc(100dvh - 88px); min-height: 520px; position: sticky; top: 64px; }
 .documentColumn > div { height: 100%; }
 .documentCard { display: flex; flex-direction: column; height: 100%; overflow: hidden; border: 1px solid #e3e9f2; border-radius: 12px; background: white; box-shadow: 0 1px 3px #18223008, 0 6px 18px #18223004; border-color: #EAECF0; }
@@ -332,7 +332,7 @@
 
 /* Guidance controls occupy existing header space; report geometry stays unchanged. */
 .pageHeading { position: relative; }
-.pageHeading .guideButton { position: absolute; top: 0; right: 0; display: inline-flex; align-items: center; gap: 5px; min-height: 30px; margin: 0; padding: 4px 6px; border: 0; border-radius: 6px; background: transparent; color: #2557A7; font-size: var(--text-label); line-height: var(--text-label--line-height); font-weight: var(--text-label--font-weight); }
+.pageHeading .guideButton { position: absolute; top: 0; right: 0; display: inline-flex; align-items: center; gap: 5px; min-height: 30px; margin: 0; padding: 4px 6px; border: 0; border-radius: 6px; background: transparent; color: #2557A7; }
 .pageHeading .guideButton:hover { background: #F8FAFC; }
 .pageHeading .guideButton > :global(svg.lucide) { width: 14px; height: 14px; }
 .analysisPanel [data-analysis-icon] { position: relative; }
