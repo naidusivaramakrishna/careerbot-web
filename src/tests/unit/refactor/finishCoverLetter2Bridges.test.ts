@@ -130,16 +130,19 @@ const BYPASSED_NEVER_MOCKED = [
   "@/app/cover-letter/_utils/matchLabel",
 ];
 // still mocked by the 4 CoverLetterNewPage* tests: they render new/page.tsx, which imports this old path itself (the bridge), and must not
-// render the moved CoverLetterView (which would reach the leaf directly)
+// render the moved CoverLetterView (which would reach the leaf directly). Limit: the guard checks the import specifiers of those test files
+// (CoverLetterView and the [letterId] page are its only importers today), not the resolved module graph.
 const TEMPLATE_PREVIEW_OLD = "@/app/cover-letter/_components/CoverLetterTemplatePreview";
 const VIEW_IMPORTERS = /['"](@\/app\/cover-letter\/_components\/CoverLetterView|@\/modules\/b2c\/cover-letter\/components\/CoverLetterView|@\/app\/cover-letter\/\[letterId\]\/page)['"]/;
 
 // the front doors' runtime export names before this move (unchanged by it)
-const CL_DOOR_NAMES = names(coverLetter as Mod);
+const CL_DOOR_NAMES = [
+  "COVER_LETTER_TONES", "CoverLetterEmpty", "CoverLetterLayout", "CoverLetterSidebar", "CoverLetterStatusPill", "CoverLetterTopBar", "DeleteConfirmModal", "ERROR_MESSAGES", "FAILED_REASON_MESSAGES", "FailureCard", "UNKNOWN_WARNING_MESSAGE", "WARNING_MESSAGES", "WarningBanner", "availableCoverLetterTones", "getCoverLetterParsedResumeId", "getCoverLetterResumeSource", "getMatchAlignmentLabel", "getMatchBand", "getMatchBarTone", "getMatchLabel", "getMatchLabelTone", "hasCoverLetterUsableResume", "newTonesEnabled", "refusedGatedTone", "warningMessage",
+];
 const EN_DOOR_NAMES = ["PROJECTION_KEYS", "countUserAppliedFixes", "fixMessage", "isAiScanResponse", "normalizeScanResponse", "userAppliedFixes"];
 
 const gitFiles = (...args: string[]) =>
-  execFileSync("git", ["grep", "-l", ...args], { cwd: process.cwd(), encoding: "utf8" }).split("\n").filter(Boolean);
+  execFileSync("git", ["grep", "-l", "--untracked", ...args], { cwd: process.cwd(), encoding: "utf8" }).split("\n").filter(Boolean);
 // git grep exits 1 when nothing matches; any other failure (no repository, no git) must fail the guard, not pass it
 const gitFilesOrNone = (...args: string[]) => {
   try {
@@ -251,10 +254,7 @@ describe("b2c/cover-letter + candidate-features/enhancer remaining files bridges
   });
 
   it("the front doors' export names are unchanged", () => {
-    // cover-letter: the exact list is pinned in b2cCoverLetterBridges.test.ts; here: none of the moved names appears
-    for (const n of ["CoverLetterApiError", "CoverLetterTemplatePreview", "getTopSuggestions", "JDMatchMatrix", "CoverLetterView"]) {
-      expect(CL_DOOR_NAMES).not.toContain(n);
-    }
+    expect(names(coverLetter as Mod)).toEqual([...CL_DOOR_NAMES].sort());
     expect(names(enhancer as Mod)).toEqual([...EN_DOOR_NAMES].sort());
   });
 

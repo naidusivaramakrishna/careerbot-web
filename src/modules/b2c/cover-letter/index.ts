@@ -5,8 +5,8 @@
 // (coverLetterMessages.ts) so far. Still at their old paths:
 // the app/cover-letter route files and the unused / test-only _components (finish-2 AB#3418 moved the navigation cache, the 9
 // cover-letter hooks (hooks/), CoverLetterSidebar, CoverLetterDetailPanel and 5 app/cover-letter _components into components/;
-// AB#3478 moved coverLetterApi.ts and components/CoverLetterView, CoverLetterTemplatePreview, JDMatchMatrix, not published here:
-// import them by their leaf path; _utils/matchLabel.ts is a layout shim for their unchanged relative import).
+// AB#3478 moved coverLetterApi.ts and components/CoverLetterView, CoverLetterTemplatePreview, JDMatchMatrix, not published here;
+// importers keep the old bridge paths until Stage 5; _utils/matchLabel.ts is a layout shim for their unchanged relative import).
 // Batch 4 (AB#3348) moved components/CoverLetterListItem.tsx ('use client') here but does NOT publish it in this
 // front door: the contract types published below (batch 5) have a TYPE of the same name (CoverLetterListItem);
 // the component's front-door name is decided in Stage 5.
