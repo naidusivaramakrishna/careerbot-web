@@ -1,5 +1,6 @@
 /**
- * Stage 3 finish candidate-features/profile (AB#3447): the last used profile files moved byte-for-byte to
+ * Stage 3 candidate-features/profile: move remaining files (moved, not finished, AB#3460) (AB#3447): the last used profile files moved
+ * byte-for-byte to
  * src/modules/candidate-features/profile (same relative layout as the AB#3422 leaves; API client + hook flat at the module root):
  * - src/app/(user)/profile/_components/{MainSection,PersonalInfoSection,ProfileTabs,ResumeSection,RightSection,SkillsSection}.tsx
  * - src/app/(user)/profile/_components/certifications/CertificationsSection.tsx, education/EducationSection.tsx,
@@ -148,6 +149,12 @@ const BYPASSED_OLD = Array.from(
   .sort()
   .map((rel) => `@/app/(user)/profile/${rel}`);
 
+// specifiers (old and new) of the moved files that have relative sibling imports: a test that loads one of them is "profile-subject"
+const SUBJECT_SPECS = ITEMS.filter(([, n]) => /from ['"]\.{1,2}\//.test(read(n))).flatMap(([o, n]) => [
+  `@/${o.replace(/\.tsx?$/, "")}`,
+  spec(n),
+]);
+
 const walk = (dir: string, out: string[] = []) => {
   for (const e of readdirSync(dir)) {
     const f = join(dir, e);
@@ -157,7 +164,7 @@ const walk = (dir: string, out: string[] = []) => {
   return out;
 };
 
-describe("candidate-features/profile finish bridges (AB#3447)", () => {
+describe("candidate-features/profile move remaining files (moved, not finished, AB#3460) bridges (AB#3447)", () => {
   it.each(ITEMS)("%s: the old path exports exactly its runtime names at base", (_o, _n, oldMod, _m, expected) => {
     expect(names(oldMod)).toEqual([...expected].sort());
   });
@@ -220,8 +227,11 @@ describe("candidate-features/profile finish bridges (AB#3447)", () => {
     const offenders: string[] = [];
     // every test file under src, including colocated tests outside src/tests (ai-review P3)
     for (const f of walk(SRC).filter((x) => /\.(test|spec)\.tsx?$/.test(x))) {
-      if (f.endsWith("finishProfile2Bridges.test.ts")) continue;
+      if (f.endsWith("profileMoveRemainingBridges.test.ts")) continue;
       const src = readFileSync(f, "utf8");
+      // Only tests that load a moved profile component (old or new path) are bound by this rule. Other tests (e.g. admin pages,
+      // which still import ConfirmDeleteModal by its old path) may validly mock the old bridge path their subject loads.
+      if (!SUBJECT_SPECS.some((s) => src.includes(`'${s}'`) || src.includes(`"${s}"`))) continue;
       for (const old of BYPASSED_OLD) {
         const q = old.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
         if (new RegExp(`vi\\.(mock|doMock|importActual)\\s*(<[^>]*>)?\\(\\s*['"]${q}['"]`).test(src)) offenders.push(`${f}: ${old}`);
