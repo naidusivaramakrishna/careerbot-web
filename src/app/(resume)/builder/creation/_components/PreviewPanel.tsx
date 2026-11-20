@@ -128,15 +128,17 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
   onDownloadingChange,
   zoom,
 }) => {
-  const { selectedTemplate, resumeData, resumeStyle, enhancedAtsScore, enhancedSuggestions, sectionOrder: contextSectionOrder, previewCatalogueKey, isLoadingResume } = useResume();
+  const { selectedTemplate, resumeData, resumeStyle, enhancedAtsScore, enhancedSuggestions, sectionOrder: contextSectionOrder, editorMainSections, previewCatalogueKey, isLoadingResume } = useResume();
   // The region saved on this resume drives the preview and the exports.
   const previewRegion: ResumeRegion = resumeData.region ?? DEFAULT_RESUME_REGION;
   // The preview and the download show only the sections in the editor's main list. Data left over from
   // another template or career level is not added back. Level-only sections (Internships) are dropped
   // here, so the preview and the download payload both leave them out for non-fresher roles.
   const sectionOrder = useMemo(
-    () => filterLevelOnlySectionNames(contextSectionOrder ?? []),
-    [contextSectionOrder],
+    // The editor's main list is what the preview prints; the saved order is the fallback when the
+    // editor is not mounted.
+    () => filterLevelOnlySectionNames(editorMainSections ?? contextSectionOrder ?? []),
+    [editorMainSections, contextSectionOrder],
   );
   const { canonicalScore, canonicalStatus, setCanonicalScore, markScoreStale } = useScore();
   const previewScore = useResumeScorePreview(resumeData);

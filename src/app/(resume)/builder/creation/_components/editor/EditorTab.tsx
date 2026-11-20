@@ -1,6 +1,7 @@
 "use client";
 import React, { useState, useEffect, useCallback, useRef, useMemo } from "react";
-import { getSectionDisplayName } from "../../_utils/sectionLevelRules";
+import { getSectionDisplayName, resolveSectionTitleContext } from "../../_utils/sectionLevelRules";
+import { getAppliedCareerTemplate, useAccountEmail } from "@/app/(resume)/templates/_utils/activeTemplateDomain";
 
 // Module-level constant — single source of truth for all section → backend key mapping.
 // Previously duplicated three times inside the component (component body, triggerAutoSave, handleSaveForm).
@@ -452,6 +453,7 @@ const EditorTab: React.FC<Props> = ({
 
   const {
     setSectionOrder,
+    sectionOrder,
     selectedTemplate,
     setSelectedTemplate,
     setCompletionStatus,
@@ -474,6 +476,14 @@ const EditorTab: React.FC<Props> = ({
   const savedResumeData = useSavedResumeSnapshot(resumeData, isLoadingResume, resumeSavedVersion, enhancedDataVersion);
 
   const [openModalSection, setOpenModalSection] = useState<string | null>(null);
+  // Section titles follow the applied career-level template, as the preview renders it. Recomputed when
+  // the template or the section order changes (both are set when a template is applied).
+  const accountEmail = useAccountEmail();
+  const sectionTitleContext = useMemo(
+    () => resolveSectionTitleContext(getAppliedCareerTemplate(accountEmail), resumeData.region),
+    [accountEmail, selectedTemplate, sectionOrder, resumeData.region],
+  );
+  const listedSectionNames = useMemo(() => sections.map((section) => section.name), [sections]);
 
   // Keys the open section editor below; stable while the same section stays
   // open, fresh on every open. See useModalMountVersion.
@@ -2020,7 +2030,7 @@ const EditorTab: React.FC<Props> = ({
                         }`}
                       >
                         <SectionItem
-                          title={getSectionDisplayName(s.name, sections.map((section) => section.name))}
+                          title={getSectionDisplayName(s.name, sectionTitleContext, listedSectionNames)}
                           icon={<Icon size={16} />}
                           ai={s.ai}
                           dragHandleProps={p.dragHandleProps}

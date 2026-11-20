@@ -165,6 +165,7 @@ const ResumeSide: React.FC<ResumeSideProps> = ({
     setCompletionStatus,
     sectionOrder,
     setSectionOrder,
+    setEditorMainSections,
     enhancedDataVersion,
   } = useResume();
 
@@ -227,6 +228,13 @@ const ResumeSide: React.FC<ResumeSideProps> = ({
     return [...reordered, ...remaining];
   };
   const [sections, setSections] = useState(() => dropLevelOnlySectionsUnlessFresher(initialMainSections()));
+
+  // Publish the main list to the preview (one way, nothing is saved). The preview prints these sections.
+  useEffect(() => {
+    setEditorMainSections(sections.map((s) => s.name));
+  }, [sections, setEditorMainSections]);
+
+  useEffect(() => () => setEditorMainSections(null), [setEditorMainSections]);
 
   const [extraSections, setExtraSections] = useState(() => {
     if (!sectionOrder || sectionOrder.length === 0) {

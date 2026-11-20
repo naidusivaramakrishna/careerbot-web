@@ -1,3 +1,8 @@
+import { detectCareerLevel } from "@/utils/careerLevelDetection";
+import { DEFAULT_RESUME_REGION, type ResumeRegion } from "@/lib/resumeRegion";
+import { CORPORATE_DOMAINS } from "@/app/(resume)/templates/_utils/corporateDomains";
+import type { AppliedCareerTemplate } from "@/app/(resume)/templates/_utils/activeTemplateDomain";
+
 /**
  * Sections that only freshers get. Other career levels can still add them by hand.
  * Used by the sidebar, the preview, and the download payload so all three agree.
@@ -41,42 +46,51 @@ const appliedTemplateName = (): string => {
 /** True when the applied career-level template is a Fresher one (same name rule as ResumeContext). */
 export const isFresherSelected = (): boolean => appliedTemplateName().includes('fresher');
 
+/** Drops level-only section names unless the applied template is a Fresher one. */
+export const filterLevelOnlySectionNames = (names: string[]): string[] =>
+  isFresherSelected() ? names : names.filter((name) => !LEVEL_ONLY_SECTIONS.has(name));
+
+// ── Section titles in the editor ───────────────────────────────────────────
+// The preview renders the applied career-level template. Its career level comes from the template
+// name (PreviewPanel.getCareerLevel) and its domain from domain_family (PreviewPanel.getTemplateByDomain).
+// The editor uses the same two inputs, so its labels match what the preview prints.
+
+/** Career level and domain the preview renders for the applied template. */
+export interface SectionTitleContext {
+  careerLevel: string;
+  domainFamily: string;
+  region: ResumeRegion;
+}
+
+/** Same level rule as PreviewPanel.getCareerLevel: the detected level, else Mid-Level. */
+export const careerLevelOfTemplate = (templateName?: string): string => {
+  const name = (templateName || '').toLowerCase();
+  if (!name) return 'Mid-Level';
+  const detected = detectCareerLevel(name);
+  if (detected) return detected;
+  if (name.includes('early') && name.includes('career')) return 'Early Career';
+  return 'Mid-Level';
+};
+
 /**
- * Career level of the applied template, as the preview templates read it.
- * Whole-word matches, so "Leadership" in "Product Engineering Leadership - Fresher" is not "lead".
+ * Builds the title context from the applied career-level template (as returned by getAppliedCareerTemplate),
+ * the same way PreviewPanel does. With no applied template the preview uses software_engineering at Mid-Level.
  */
-const appliedCareerLevel = (): string => {
-  const name = appliedTemplateName();
-  if (/\bfresher\b/.test(name)) return 'fresher';
-  if (/\barchitect\b/.test(name)) return 'architect';
-  if (/\bmanager\b/.test(name)) return 'manager';
-  if (/\bdirector\b/.test(name)) return 'director';
-  if (/\bvice president\b/.test(name)) return 'vp';
-  if (/\blead\b/.test(name)) return 'lead';
-  if (/\bsenior\b/.test(name)) return 'senior';
-  return '';
-};
+export const resolveSectionTitleContext = (
+  applied: AppliedCareerTemplate | null,
+  region?: ResumeRegion | null,
+): SectionTitleContext => ({
+  careerLevel: careerLevelOfTemplate(applied?.name),
+  domainFamily: applied?.domain_family || 'software_engineering',
+  region: region ?? DEFAULT_RESUME_REGION,
+});
 
-/** Domain family of the resume, from the same storage key the templates tab writes. */
-const appliedDomainFamily = (): string => {
-  if (typeof window === 'undefined') return '';
-  try {
-    const userEmail = localStorage.getItem('userEmail');
-    return (localStorage.getItem(userEmail ? `domainFamily_${userEmail}` : 'domainFamily') || '').toLowerCase();
-  } catch {
-    return '';
-  }
-};
-
-// Same corporate-domain list the preview templates use for the Core Competencies heading.
-const CORPORATE_DOMAINS = ['software_engineering', 'cybersecurity', 'finance', 'sales_business_development', 'core_engineering', 'electronics_and_vlsi', 'customer_support_service', 'product_engineering_leadership', 'marketing_creative', 'operations_management', 'human_resources', 'logistics_warehouse_operations'];
-
-const SENIOR_AND_ABOVE = ['senior', 'lead', 'architect', 'manager', 'director', 'vp'];
-const EXECUTIVE_SUMMARY_LEVELS = ['architect', 'manager', 'director', 'vp'];
+const SENIOR_AND_ABOVE = ['Senior-Level', 'Lead', 'Architect', 'Manager', 'Director', 'Vice President'];
+const EXECUTIVE_SUMMARY_LEVELS = ['Architect', 'Manager', 'Director', 'Vice President'];
 
 /**
- * Domain-specific titles, matching the template the builder actually renders for each domain
- * (PreviewPanel getTemplateByDomain): legal uses Template4, government_standard uses Template3,
+ * Domain-specific titles, matching the template the builder renders for each domain
+ * (PreviewPanel.getTemplateByDomain): legal uses Template4, government_standard uses Template3,
  * every other domain uses Template2. Template1 is not rendered in the builder.
  * Keyed by the internal section name, then by domain family.
  */
@@ -94,39 +108,41 @@ const DOMAIN_SECTION_TITLES: Record<string, Record<string, string>> = {
 
 /**
  * Title shown for a section in the editor list. The internal section name stays the same,
- * so only the label changes, matching the preview templates:
+ * so only the label changes, matching the rendered preview template:
+ * - UK region: "Professional Summary" shows as "Personal Statement".
  * - Fresher: "Professional Summary" shows as "Objective".
- * - Architect, Manager, Director, VP: "Professional Summary" shows as "Executive Summary".
+ * - Architect, Manager, Director, Vice President: "Professional Summary" shows as "Executive Summary".
  * - Senior-Level and above in corporate domains: "Skills" shows as "Core Competencies",
  *   unless the resume already has its own "Core Competencies" section (listedNames).
+ * - Legal: "Skills" shows as "Skills and Tools".
  * - Domain-specific titles (e.g. "Key Projects", "Teaching Experience") follow the domain.
  * A title is never applied if another listed section already has that name.
  */
-export const getSectionDisplayName = (name: string, listedNames: string[] = []): string => {
-  const level = appliedCareerLevel();
-  const domain = appliedDomainFamily();
+export const getSectionDisplayName = (
+  name: string,
+  context: SectionTitleContext,
+  listedNames: string[] = [],
+): string => {
+  const { careerLevel, domainFamily, region } = context;
   let title = name;
 
   if (name === 'Professional Summary') {
-    if (level === 'fresher') title = 'Objective';
-    else if (EXECUTIVE_SUMMARY_LEVELS.includes(level)) title = 'Executive Summary';
+    if (region === 'uk') title = 'Personal Statement';
+    else if (careerLevel === 'Fresher') title = 'Objective';
+    else if (EXECUTIVE_SUMMARY_LEVELS.includes(careerLevel)) title = 'Executive Summary';
   } else if (name === 'Skills') {
     const hasOwnCoreSection = listedNames.includes('Core Competencies');
-    if (SENIOR_AND_ABOVE.includes(level) && CORPORATE_DOMAINS.includes(domain) && !hasOwnCoreSection) {
+    if (SENIOR_AND_ABOVE.includes(careerLevel) && CORPORATE_DOMAINS.includes(domainFamily) && !hasOwnCoreSection) {
       title = 'Core Competencies';
-    } else if (domain === 'legal') {
+    } else if (domainFamily === 'legal') {
       // Template4 labels the skills block this way for every level it does not override.
       title = 'Skills and Tools';
     }
   } else {
-    title = DOMAIN_SECTION_TITLES[name]?.[domain] ?? name;
+    title = DOMAIN_SECTION_TITLES[name]?.[domainFamily] ?? name;
   }
 
   // Keep the original name if the renamed title would clash with a section already listed.
   if (title !== name && listedNames.includes(title)) return name;
   return title;
 };
-
-/** Drops level-only section names unless the applied template is a Fresher one. */
-export const filterLevelOnlySectionNames = (names: string[]): string[] =>
-  isFresherSelected() ? names : names.filter((name) => !LEVEL_ONLY_SECTIONS.has(name));

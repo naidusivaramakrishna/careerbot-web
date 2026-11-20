@@ -1225,9 +1225,8 @@ section.docx {
   .ai-generating-dot { animation-name: ai-generating-dot-fade; }
 }
 
-/* Microsoft Edge adds its own eye icon inside password fields. The app already has a
-   show/hide toggle, so hide the browser one to avoid two eye icons side by side. */
-input::-ms-reveal,
-input::-ms-clear {
+/* Microsoft Edge adds its own eye icon inside password fields. Only the password inputs that have
+   the app's show/hide toggle (marked .password-field) hide it, so no field shows two eye icons. */
+.password-field::-ms-reveal {
   display: none;
 }

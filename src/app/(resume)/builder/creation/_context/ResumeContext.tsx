@@ -1118,6 +1118,9 @@ interface ResumeContextType {
   bumpResumeSavedVersion: () => void;
   sectionOrder: string[];
   setSectionOrder: React.Dispatch<React.SetStateAction<string[]>>;
+  /** Main section names the editor's section list shows, in its order (null until the editor has mounted). */
+  editorMainSections: string[] | null;
+  setEditorMainSections: React.Dispatch<React.SetStateAction<string[] | null>>;
   previewCatalogueKey: string | null;
   setPreviewCatalogueKey: React.Dispatch<React.SetStateAction<string | null>>;
   createResume: () => Promise<void>;
@@ -1438,6 +1441,8 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
 
   const [previewCatalogueKey, setPreviewCatalogueKey] = useState<string | null>(null);
 
+  // Published by the editor's section list (not saved): the preview prints exactly these sections.
+  const [editorMainSections, setEditorMainSections] = useState<string[] | null>(null);
   const [sectionOrder, setSectionOrder] = useState<string[]>(() => {
     try {
       // Try to load sectionOrder directly from localStorage first (set by DomainTemplatesModal)
@@ -3200,6 +3205,8 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
         createResume,
         sectionOrder,
         setSectionOrder,
+        editorMainSections,
+        setEditorMainSections,
         previewCatalogueKey,
         setPreviewCatalogueKey,
         completionStatus,

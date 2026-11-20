@@ -350,7 +350,7 @@ const AuthModal: React.FC<Props> = ({ open, onClose, initialFormType = "signup",
                             onChange={handleChange}
                             data-testid="login-password-input"
                             id="login-password"
-                            className="w-full rounded-md pl-10 pr-10 py-3 text-sm text-gray-800 placeholder-gray-400 outline-none focus:ring-2 transition-all bg-transparent border-0"
+                            className="password-field w-full rounded-md pl-10 pr-10 py-3 text-sm text-gray-800 placeholder-gray-400 outline-none focus:ring-2 transition-all bg-transparent border-0"
                             style={{
                                 boxShadow: errors.password || errors.email || errors.login ? '0 0 0 2px #fca5a5 inset' : 'none'
                             }}
@@ -522,7 +522,7 @@ const AuthModal: React.FC<Props> = ({ open, onClose, initialFormType = "signup",
                             onChange={handleChange}
                             data-testid="signup-email-input"
                             id="signup-email"
-                            className={`w-full rounded-md pl-10 pr-4 py-3 border text-sm text-gray-800 placeholder-gray-400 outline-none focus:ring-2 transition-all ${activeSignupError === 'email' ? 'bg-red-50 border-red-400 focus:ring-red-300' : 'bg-white border-gray-300 focus:border-blue-400 focus:ring-blue-200'}`}
+                            className={`w-full rounded-md pl-10 pr-4 py-3 border text-sm text-gray-800 placeholder-gray-400 outline-none focus:ring-2 transition-all ${activeSignupError === 'email' || (formType === 'signin' && !!errors.email && !!errors.password) ? 'bg-red-50 border-red-400 focus:ring-red-300' : 'bg-white border-gray-300 focus:border-blue-400 focus:ring-blue-200'}`}
                         />
                     </div>
                     {activeSignupError === 'email' && (formType === "signup" || !(errors.email && errors.password)) && <p role="alert" className="text-red-500 text-xs mt-1">{errors.email}</p>}
@@ -541,7 +541,7 @@ const AuthModal: React.FC<Props> = ({ open, onClose, initialFormType = "signup",
                             onChange={handleChange}
                             data-testid="signup-password-input"
                             id="signup-password"
-                            className={`w-full rounded-md pl-10 pr-10 py-3 border text-sm text-gray-800 placeholder-gray-400 outline-none focus:ring-2 transition-all ${(activeSignupError === 'email' && errors.email && errors.password) || activeSignupError === 'password' || activeSignupError === 'login' ? 'bg-red-50 border-red-400 focus:ring-red-300' : 'bg-white border-gray-300 focus:border-blue-400 focus:ring-blue-200'}`}
+                            className={`password-field w-full rounded-md pl-10 pr-10 py-3 border text-sm text-gray-800 placeholder-gray-400 outline-none focus:ring-2 transition-all ${(activeSignupError === 'email' && errors.email && errors.password) || activeSignupError === 'password' || activeSignupError === 'login' ? 'bg-red-50 border-red-400 focus:ring-red-300' : 'bg-white border-gray-300 focus:border-blue-400 focus:ring-blue-200'}`}
                         />
                         <button
                             type="button"

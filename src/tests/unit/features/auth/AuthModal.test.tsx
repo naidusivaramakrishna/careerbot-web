@@ -592,3 +592,37 @@ describe('AuthModal — email verified state', () => {
     expect(sessionStorage.getItem('emailVerified')).toBeNull();
   });
 });
+
+describe('AuthModal — wrong sign-in credentials', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('highlights both sign-in fields and shows the message once, under the password', async () => {
+    mockIsAxiosError.mockReturnValue(true);
+    mockSignIn.mockRejectedValue({ response: { status: 401, data: { detail: 'Incorrect email or password' } } });
+
+    renderSignin();
+    fireEvent.click(screen.getByTestId('auth-submit-btn'));
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent('Email or password is incorrect');
+    });
+    expect(screen.getAllByRole('alert')).toHaveLength(1);
+    expect(screen.getByTestId('signup-email-input').className).toMatch(/border-red-400/);
+    expect(screen.getByTestId('signup-password-input').className).toMatch(/border-red-400/);
+  });
+
+  it('clears the credential error when the password is edited', async () => {
+    mockIsAxiosError.mockReturnValue(true);
+    mockSignIn.mockRejectedValue({ response: { status: 401, data: { detail: 'Incorrect email or password' } } });
+
+    renderSignin();
+    fireEvent.click(screen.getByTestId('auth-submit-btn'));
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Email or password is incorrect'));
+
+    fireEvent.change(screen.getByTestId('signup-password-input'), { target: { value: 'New1!' } });
+
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+});
