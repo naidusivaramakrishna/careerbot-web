@@ -34,6 +34,7 @@ describe("type-scale variables", () => {
       }
     };
     walk(path.join(ROOT, "src/app/(jobs)/jobmatch/_components"));
+    walk(path.join(ROOT, "src/modules/b2c/jobmatch"));
     expect([...missing]).toEqual([]);
   });
 });

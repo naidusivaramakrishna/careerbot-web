@@ -14,12 +14,15 @@
 // TokenAliases is used (by highlighter/utils/constants.ts); its HighlightSpan/SkillMatch/MatchResult
 // have no users and differ from the live types in ./types/highlighter.ts (moved from
 // app/(jobs)/jobmatch/_components/_types/ in AB#3347; Stage 5 cleanup: one definition). Still at their old paths: the highlighter itself
-// (app/(jobs)/jobmatch/_components/_lib/utils/highlighter.ts imports the app-side _types folder),
-// utils/jobmatchSession.ts
-// (sessionStorage) and the app/(jobs)/jobmatch route files. api/parserApi.ts is shared with ATS,
-// cover letter and mock interview; its destination is decided separately.
+// (app/(jobs)/jobmatch/_components/_lib/utils/highlighter.ts imports the app-side _types folder)
+// and the app/(jobs)/jobmatch route files.
 // finish-4 AB#3435: JobMatchShellContext.tsx, analysis/CustomizePanel.tsx, analysis/customization.ts, resume/JobMatchSectionEditor.tsx,
 // resume/JobMatchTemplateThree.tsx and resume/resumeKeywordHighlights.tsx moved here; they are reached by their leaf paths, not published here.
+// slice 2 AB#3454: JobMatchHomePage.tsx, landing/* (9 sections), wizard/* (5), ui/LoadingAnimation.tsx, analysis/{AnalysisHelp,AnalysisTour,
+// ScoreBreakdown}.tsx, analysis/{resultsSummary,analysisDraft,applyResumeLayout}.ts, resume/ResumePreview.tsx, with the 14 CSS modules they import,
+// plus parserApi.ts (from api/, the session HTTP client user shared with ATS, cover letter and mock interview; roadmap api/parserApi.ts ->
+// b2c/jobmatch) and jobmatchSession.ts (from utils/, sessionStorage). Reached by their leaf paths (old-path bridges), not published here:
+// publishing parserApi would pull the HTTP client into every importer of this front door.
 export * from './metricBlank';
 export * from './sectionImpact';
 export * from './fixMirror';

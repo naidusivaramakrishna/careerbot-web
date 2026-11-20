@@ -12,7 +12,7 @@ import Tab from "@/app/(jobs)/jobmatch/_components/ui/Tab";
 import WizardStepJobDescription from "@/app/(jobs)/jobmatch/_components/wizard/WizardStepJobDescription";
 
 const ROOT = path.resolve(__dirname, "../../../../..");
-const COMPONENTS = path.join(ROOT, "src/app/(jobs)/jobmatch/_components");
+const COMPONENTS = path.join(ROOT, "src/modules/b2c/jobmatch");
 const read = (file: string) => readFileSync(path.join(COMPONENTS, file), "utf8");
 
 describe("analysis notice (wizard step 4)", () => {
