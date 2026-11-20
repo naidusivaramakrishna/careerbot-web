@@ -29,12 +29,12 @@ vi.mock('@/api/userApi', () => ({
 }));
 
 const mockAddEducationItem = vi.fn();
-vi.mock('@/app/(user)/profile/_utils/autoFillHelper', () => ({
+vi.mock('@/modules/candidate-features/profile/_utils/autoFillHelper', () => ({
   addEducationItem: (...args: unknown[]) => mockAddEducationItem(...args),
 }));
 
 const mockSetProfileData = vi.fn();
-vi.mock('@/app/(user)/profile/context/ProfileContext', () => ({
+vi.mock('@/modules/candidate-features/profile/context/ProfileContext', () => ({
   useProfileContext: () => ({ setProfileData: mockSetProfileData }),
 }));
 
