@@ -18,11 +18,9 @@
 // and the app/(jobs)/jobmatch route files.
 // finish-4 AB#3435: JobMatchShellContext.tsx, analysis/CustomizePanel.tsx, analysis/customization.ts, resume/JobMatchSectionEditor.tsx,
 // resume/JobMatchTemplateThree.tsx and resume/resumeKeywordHighlights.tsx moved here; they are reached by their leaf paths, not published here.
-// slice 2 AB#3454: JobMatchHomePage.tsx, landing/* (9 sections), wizard/* (5), ui/LoadingAnimation.tsx, analysis/{AnalysisHelp,AnalysisTour,
-// ScoreBreakdown}.tsx, analysis/{resultsSummary,analysisDraft,applyResumeLayout}.ts, resume/ResumePreview.tsx, with the 14 CSS modules they import,
-// plus parserApi.ts (from api/, the session HTTP client user shared with ATS, cover letter and mock interview; roadmap api/parserApi.ts ->
-// b2c/jobmatch) and jobmatchSession.ts (from utils/, sessionStorage). Reached by their leaf paths (old-path bridges), not published here:
-// publishing parserApi would pull the HTTP client into every importer of this front door.
+// slice 2 AB#3454: JobMatchHomePage.tsx, landing/* (9 sections), wizard/* (5), analysis/applyResumeLayout.ts with the 11 CSS modules they
+// import, plus jobmatchSession.ts (from utils/, sessionStorage). Reached by their leaf paths (old-path bridges), not published here.
+// api/parserApi.ts (shared with ATS, cover letter and mock interview; roadmap -> b2c/jobmatch) still waits at its old path.
 export * from './metricBlank';
 export * from './sectionImpact';
 export * from './fixMirror';

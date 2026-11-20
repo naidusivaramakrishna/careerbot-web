@@ -71,7 +71,7 @@ describe("status colours: Tailwind utilities", () => {
     const scales = [...new Set([...css.matchAll(/--color-([a-z-]+)-\d+\s*:/g)].map((m) => m[1]))];
     expect(scales).toEqual(expect.arrayContaining(["success", "error", "warning", "info", "jm-brand"]));
     const usage = new RegExp(`(?:^|[\\s"'\`:])-?[a-z]+(?:-[a-z]+)*-(?:${scales.join("|")})-\\d{2,3}\\b`);
-    const jobMatch = [/^src\/app\/\(jobs\)\/jobmatch\//, /^src\/modules\/b2c\/jobmatch\/(?:bands\.ts|resume\/(?:ResumeHeader|JobMatchSectionEditor|JobMatchTemplateThree)\.tsx|analysis\/ScoreBreakdown\.tsx)$/, /^src\/app\/\(resume\)\/builder\/creation\/_components\/job\//, /^src\/tests\//];
+    const jobMatch = [/^src\/app\/\(jobs\)\/jobmatch\//, /^src\/modules\/b2c\/jobmatch\/(?:bands\.ts|resume\/(?:ResumeHeader|JobMatchSectionEditor|JobMatchTemplateThree)\.tsx)$/, /^src\/app\/\(resume\)\/builder\/creation\/_components\/job\//, /^src\/tests\//];
     const offenders: string[] = [];
     const walk = (dir: string) => {
       for (const entry of readdirSync(path.join(ROOT, dir), { withFileTypes: true })) {

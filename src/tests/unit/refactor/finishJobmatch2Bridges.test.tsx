@@ -1,10 +1,10 @@
 /**
- * Stage 3 finish b2c/jobmatch, slice 2 (AB#3454): 25 used b2c/jobmatch .ts/.tsx files moved into src/modules/b2c/jobmatch/ (same
- * relative layout for src/app/(jobs)/jobmatch/_components/*; src/api/parserApi.ts and src/utils/jobmatchSession.ts flat at the module
- * root), plus the 14 CSS modules they import (owner 2026-11-20 "A": a CSS module moves with its importers, no CSS bridge). Each old
- * .ts/.tsx path is a bridge that re-exports its own moved leaf. This test proves: every old path exposes exactly the runtime export
- * names the file had before the move and every value is the very same object as the moved leaf's; each bridge keeps the directive line
- * of its moved file (BOM included where the original had one), names its exports in "use client" modules (no `export *`) and points at
+ * Stage 3 finish b2c/jobmatch, slice 2 (AB#3454): 18 used b2c/jobmatch .ts/.tsx files moved into src/modules/b2c/jobmatch/ (same
+ * relative layout for src/app/(jobs)/jobmatch/_components/*: JobMatchHomePage, landing/* (9), wizard/* (5), analysis/applyResumeLayout;
+ * src/utils/jobmatchSession.ts flat at the module root), plus the 11 CSS modules they import (owner 2026-11-20 "A": a CSS module moves
+ * with its importers, no CSS bridge). Each old .ts/.tsx path is a bridge that re-exports its own moved leaf. This test proves: every old
+ * path exposes exactly the runtime export names the file had before the move and every value is the very same object as the moved
+ * leaf's; each bridge keeps the "use client" line of its moved file, names its exports (no `export *` in a client module) and points at
  * its own leaf; every moved CSS module exists only at the new path and is imported only by moved files; no test mocks an old path that
  * the moved files now bypass through a relative sibling import; no product file imports the new leaves directly; the front door is
  * unchanged. Delete together with the bridges in Stage 5.
@@ -13,7 +13,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { describe, expect, expectTypeOf, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import * as oldHome from "@/app/(jobs)/jobmatch/_components/JobMatchHomePage";
 import * as oldComparison from "@/app/(jobs)/jobmatch/_components/landing/ComparisonTable";
@@ -30,18 +30,7 @@ import * as oldShell from "@/app/(jobs)/jobmatch/_components/wizard/WizardModalS
 import * as oldConfirm from "@/app/(jobs)/jobmatch/_components/wizard/WizardStepConfirm";
 import * as oldJd from "@/app/(jobs)/jobmatch/_components/wizard/WizardStepJobDescription";
 import * as oldResumeStep from "@/app/(jobs)/jobmatch/_components/wizard/WizardStepResume";
-import * as oldLoading from "@/app/(jobs)/jobmatch/_components/ui/LoadingAnimation";
-import * as oldHelp from "@/app/(jobs)/jobmatch/_components/analysis/AnalysisHelp";
-import * as oldTour from "@/app/(jobs)/jobmatch/_components/analysis/AnalysisTour";
-import * as oldBreakdown from "@/app/(jobs)/jobmatch/_components/analysis/ScoreBreakdown";
-import * as oldSummary from "@/app/(jobs)/jobmatch/_components/analysis/resultsSummary";
-import type { ScoreBandTone as OldScoreBandTone } from "@/app/(jobs)/jobmatch/_components/analysis/resultsSummary";
-import * as oldDraft from "@/app/(jobs)/jobmatch/_components/analysis/analysisDraft";
-import type { AnalysisProgress as OldAnalysisProgress } from "@/app/(jobs)/jobmatch/_components/analysis/analysisDraft";
 import * as oldLayout from "@/app/(jobs)/jobmatch/_components/analysis/applyResumeLayout";
-import * as oldPreview from "@/app/(jobs)/jobmatch/_components/resume/ResumePreview";
-import * as oldParserApi from "@/api/parserApi";
-import type { ExportResumeRequestBody as OldExportBody, ParsedJDDetails as OldParsedJD } from "@/api/parserApi";
 import * as oldSession from "@/utils/jobmatchSession";
 
 import * as jobmatch from "@/modules/b2c/jobmatch";
@@ -60,18 +49,7 @@ import * as newShell from "@/modules/b2c/jobmatch/wizard/WizardModalShell";
 import * as newConfirm from "@/modules/b2c/jobmatch/wizard/WizardStepConfirm";
 import * as newJd from "@/modules/b2c/jobmatch/wizard/WizardStepJobDescription";
 import * as newResumeStep from "@/modules/b2c/jobmatch/wizard/WizardStepResume";
-import * as newLoading from "@/modules/b2c/jobmatch/ui/LoadingAnimation";
-import * as newHelp from "@/modules/b2c/jobmatch/analysis/AnalysisHelp";
-import * as newTour from "@/modules/b2c/jobmatch/analysis/AnalysisTour";
-import * as newBreakdown from "@/modules/b2c/jobmatch/analysis/ScoreBreakdown";
-import * as newSummary from "@/modules/b2c/jobmatch/analysis/resultsSummary";
-import type { ScoreBandTone } from "@/modules/b2c/jobmatch/analysis/resultsSummary";
-import * as newDraft from "@/modules/b2c/jobmatch/analysis/analysisDraft";
-import type { AnalysisProgress } from "@/modules/b2c/jobmatch/analysis/analysisDraft";
 import * as newLayout from "@/modules/b2c/jobmatch/analysis/applyResumeLayout";
-import * as newPreview from "@/modules/b2c/jobmatch/resume/ResumePreview";
-import * as newParserApi from "@/modules/b2c/jobmatch/parserApi";
-import type { ExportResumeRequestBody, ParsedJDDetails } from "@/modules/b2c/jobmatch/parserApi";
 import * as newSession from "@/modules/b2c/jobmatch/jobmatchSession";
 
 type Mod = Record<string, unknown>;
@@ -86,7 +64,7 @@ const read = (p: string) => readFileSync(join(process.cwd(), "src", p), "utf8");
 const spec = (leaf: string) => `@/modules/b2c/jobmatch/${leaf.replace(/\.tsx?$/, "")}`;
 const marker = (leaf: string) => `// @refactor-bridge ${AB}: moved to src/modules/b2c/jobmatch/${leaf} - delete in Stage 5`;
 
-type Kind = "client" | "client-bom" | "plain-default" | "star" | "star-default";
+type Kind = "client" | "plain-default" | "star";
 // [old path under src/, new leaf under src/modules/b2c/jobmatch/, bridge kind, old module, new module, runtime names at base]
 const ITEMS: Array<[string, string, Kind, Mod, Mod, string[]]> = [
   [`${OLD_ROOT}JobMatchHomePage.tsx`, "JobMatchHomePage.tsx", "client", oldHome as Mod, newHome as Mod, ["default"]],
@@ -104,22 +82,7 @@ const ITEMS: Array<[string, string, Kind, Mod, Mod, string[]]> = [
   [`${OLD_ROOT}wizard/WizardStepConfirm.tsx`, "wizard/WizardStepConfirm.tsx", "client", oldConfirm as Mod, newConfirm as Mod, ["default"]],
   [`${OLD_ROOT}wizard/WizardStepJobDescription.tsx`, "wizard/WizardStepJobDescription.tsx", "client", oldJd as Mod, newJd as Mod, ["default"]],
   [`${OLD_ROOT}wizard/WizardStepResume.tsx`, "wizard/WizardStepResume.tsx", "client", oldResumeStep as Mod, newResumeStep as Mod, ["default"]],
-  [`${OLD_ROOT}ui/LoadingAnimation.tsx`, "ui/LoadingAnimation.tsx", "client", oldLoading as Mod, newLoading as Mod, ["default"]],
-  [`${OLD_ROOT}analysis/AnalysisHelp.tsx`, "analysis/AnalysisHelp.tsx", "client-bom", oldHelp as Mod, newHelp as Mod, ["default"]],
-  [`${OLD_ROOT}analysis/AnalysisTour.tsx`, "analysis/AnalysisTour.tsx", "client-bom", oldTour as Mod, newTour as Mod, ["default"]],
-  [`${OLD_ROOT}analysis/ScoreBreakdown.tsx`, "analysis/ScoreBreakdown.tsx", "client", oldBreakdown as Mod, newBreakdown as Mod, ["default"]],
-  [`${OLD_ROOT}analysis/resultsSummary.ts`, "analysis/resultsSummary.ts", "star", oldSummary as Mod, newSummary as Mod, [
-    "getScoreBand", "resultBg", "resultColor", "resultScore", "resultsSummary", "scoreBandTone"]],
-  [`${OLD_ROOT}analysis/analysisDraft.ts`, "analysis/analysisDraft.ts", "star", oldDraft as Mod, newDraft as Mod, [
-    "ANALYSIS_DRAFT_EVENT", "ANALYSIS_DRAFT_KEY", "analysisDraftPatchSource", "analysisMatchId", "notifyAnalysisDraftPatched",
-    "patchAnalysisDraftAddedSkill", "patchAnalysisDraftScore", "readAnalysisProgress"]],
   [`${OLD_ROOT}analysis/applyResumeLayout.ts`, "analysis/applyResumeLayout.ts", "star", oldLayout as Mod, newLayout as Mod, ["applyResumeLayout"]],
-  [`${OLD_ROOT}resume/ResumePreview.tsx`, "resume/ResumePreview.tsx", "plain-default", oldPreview as Mod, newPreview as Mod, ["default"]],
-  ["api/parserApi.ts", "parserApi.ts", "star-default", oldParserApi as Mod, newParserApi as Mod, [
-    "buildExportRequestBody", "default", "deleteResume", "downloadResumeJson", "downloadResumePdf", "enhanceKeywords",
-    "getMatchAnalytics", "getParsedJDDetails", "getResume", "listAllMatches", "matchResumeAndJD", "matcherEnhanceApply",
-    "matcherEnhanceRemove", "matcherUpdateSections", "parseJDByJob", "parseJDFile", "parseJDText", "parseJDUrl", "parseResume",
-    "parseResumeFromProfile", "parserApi", "previewResume"]],
   ["utils/jobmatchSession.ts", "jobmatchSession.ts", "star", oldSession as Mod, newSession as Mod, ["writeJobmatchSessionSnapshot"]],
 ];
 
@@ -131,8 +94,6 @@ const CSS: Array<[string, string[]]> = [
   ["wizard/JobMatchStartCard.module.css", ["wizard/JobMatchStartCard.tsx"]],
   ["wizard/WizardUpload.module.css", ["wizard/WizardModalShell.tsx", "wizard/WizardStepConfirm.tsx", "wizard/WizardStepJobDescription.tsx",
     "wizard/WizardStepResume.tsx"]],
-  ["ui/LoadingAnimation.module.css", ["ui/LoadingAnimation.tsx"]],
-  ["analysis/AnalysisGuidance.module.css", ["analysis/AnalysisHelp.tsx", "analysis/AnalysisTour.tsx"]],
 ];
 
 // old paths that no product file reaches any more after the move (their importers moved and import the sibling relatively):
@@ -140,8 +101,7 @@ const CSS: Array<[string, string[]]> = [
 const BYPASSED = [
   ...["ComparisonTable", "FAQSection", "FinalCTASection", "HeroSection", "JobMatchFooter", "MatchInsightsSection", "ResumeEditorSection",
     "TestimonialsSection", "ThreeStepsSection"].map((n) => `jobmatch/_components/landing/${n}`),
-  "jobmatch/_components/analysis/resultsSummary", "jobmatch/_components/analysis/analysisDraft",
-  "jobmatch/_components/analysis/customization", "jobmatch/_components/resume/JobMatchTemplateThree",
+  "jobmatch/_components/analysis/customization",
 ];
 
 // the front door's export names before this move (unchanged by it)
@@ -158,9 +118,9 @@ const gitFilesOrNone = (...args: string[]) => {
 };
 
 describe("b2c jobmatch slice 2 bridges (AB#3454)", () => {
-  it("covers all 25 moved .ts/.tsx files and 14 CSS modules", () => {
-    expect(ITEMS).toHaveLength(25);
-    expect(CSS).toHaveLength(14);
+  it("covers all 18 moved .ts/.tsx files and 11 CSS modules", () => {
+    expect(ITEMS).toHaveLength(18);
+    expect(CSS).toHaveLength(11);
   });
 
   it.each(ITEMS)("%s: the old path exports exactly its runtime names at base", (_o, _l, _k, oldMod, _n, expected) => {
@@ -180,15 +140,14 @@ describe("b2c jobmatch slice 2 bridges (AB#3454)", () => {
     const firstLine = moved.split(/\r?\n/, 1)[0];
     const s = spec(leaf);
     const lines: string[] = [];
-    if (kind === "client" || kind === "client-bom") {
-      expect(firstLine).toBe(kind === "client-bom" ? `${BOM}"use client";` : '"use client";');
+    if (kind === "client") {
+      expect(firstLine).toBe('"use client";');
       lines.push(firstLine);
     } else {
       expect(firstLine.replace(BOM, "")).not.toMatch(/^["']use client["']/);
     }
     lines.push(marker(leaf));
     if (kind === "star") lines.push(`export * from '${s}';`);
-    else if (kind === "star-default") lines.push(`export * from '${s}';`, `export { default } from '${s}';`);
     else lines.push(`export { default } from '${s}';`);
     expect(read(oldPath)).toBe(lines.join("\n") + "\n");
     expect(read(oldPath)).not.toMatch(FRONT_DOOR_IMPORT);
@@ -203,12 +162,6 @@ describe("b2c jobmatch slice 2 bridges (AB#3454)", () => {
     expect(names(jobmatch as Mod)).toEqual([...DOOR_NAMES].sort());
   });
 
-  it("type exports are the same types at both paths", () => {
-    expectTypeOf<OldScoreBandTone>().toEqualTypeOf<ScoreBandTone>();
-    expectTypeOf<OldAnalysisProgress>().toEqualTypeOf<AnalysisProgress>();
-    expectTypeOf<OldExportBody>().toEqualTypeOf<ExportResumeRequestBody>();
-    expectTypeOf<OldParsedJD>().toEqualTypeOf<ParsedJDDetails>();
-  });
 
   it.each(CSS)("%s: lives only at the new path and is imported only by the moved files", (leaf, importers) => {
     expect(existsSync(join(process.cwd(), "src", NEW_ROOT, leaf))).toBe(true);
