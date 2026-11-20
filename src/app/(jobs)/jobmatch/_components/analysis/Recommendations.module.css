@@ -87,13 +87,18 @@
 }
 
 /* Premium-SaaS polish pass: modern rounded corners, smoother transitions,
-   and a hover state on the filter dropdown (it had none before). No new
-   colors — #9cabbf below is the same hover-border color the download
-   button elsewhere in this page already uses. */
+   and a hover state on the filter dropdown (it had none before). New to this
+   file: #9cabbf (select hover border), the hover-border colour the download
+   button in AnalysisContent.module.css already uses, and the Apply-all
+   button's soft rgba(16, 24, 40, 0.05) shadow (#101828 at 5%). The pill
+   priority badge keeps develop2's narrower 4px 5px padding up to 1100px. */
 .applyAll { transition: background-color 150ms, border-color 150ms, box-shadow 150ms; box-shadow: 0 1px 2px rgba(16, 24, 40, 0.05); }
 .filter select { transition: border-color 150ms, box-shadow 150ms; }
 .filter select:hover { border-color: #9cabbf; }
 .priority { border-radius: 999px; padding: 4px 10px; }
+@media (max-width: 1100px) {
+  .priority { padding: 4px 5px; }
+}
 .table td button { transition: background-color 150ms, box-shadow 150ms; }
 @media (prefers-reduced-motion: reduce) {
   .applyAll, .filter select, .table td button { transition: none; }

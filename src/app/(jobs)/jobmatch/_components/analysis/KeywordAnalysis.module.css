@@ -4,6 +4,7 @@
 .header p { margin: 0; color: #2557A7; font-size: var(--text-body-lg); line-height: var(--text-body-lg--line-height); font-weight: var(--text-body-lg--font-weight); }
 .filter { position: relative; flex: 0 0 162px; }
 .filter select { appearance: none; width: 100%; min-height: 40px; padding: 8px 32px 8px 12px; border: 1px solid #D0D5DD; border-radius: 8px; background: #F8FAFC; color: #2557A7; font: inherit; cursor: pointer; transition: border-color 150ms, box-shadow 150ms; font-size: var(--text-body-sm); line-height: var(--text-body-sm--line-height); font-weight: var(--text-body-sm--font-weight); }
+/* New to this file: #9cabbf (select hover border; the download button in AnalysisContent.module.css already uses it) and the summary cards' rgba(16, 24, 40, 0.05) shadow (#101828 at 5%). */
 .filter select:hover { border-color: #9cabbf; }
 .filter select:focus-visible { outline: 2px solid #2557A7; outline-offset: 2px; }
 .filter svg { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); pointer-events: none; color: #2557A7; }

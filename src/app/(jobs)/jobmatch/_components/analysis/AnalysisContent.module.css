@@ -609,8 +609,9 @@
    shadows that use the page's existing #101828 / #2557A7 at low opacity.
    Font sizes: a size/line-height/weight combination that exactly matches a
    shared typography role (src/styles/jobmatch-typography.css) uses that role
-   (e.g. the tabs' --text-label); the compact combinations below (e.g. 24/32,
-   13/18, 11.5/15, 16/20, 22/26, 13px tabs) match no role, so they stay px. The
+   (e.g. the tabs keep develop2's --text-label from 1280px up); the compact combinations below
+   (e.g. 24/32, 13/18, 11.5/15, 16/20, 22/26, 13px tabs below 1280px) match no
+   role, so they stay px. The
    toolbar's joined segmented-control buttons (zoom +/-, the Edit/Compare
    toggle) are deliberately left alone — their 0-radius inner segments inside
    a rounded outer group is an intentional pattern, not something to "fix". */
@@ -625,7 +626,9 @@
 .pageHeading .guideButton { border-radius: 8px; transition: background-color 150ms, color 150ms; }
 
 /* Page header: back tile, title with the "Guide me" button beside it, one-line description.
-   Last in the file so it wins over the earlier .pageHeading layers. */
+   Last in the file so it wins over the earlier .pageHeading layers. It applies at every width on purpose: the
+   earlier 761-1050px .pageHeading h1/p rules only restated the desktop --text-h1/--text-body-lg sizes, so the header
+   keeps one look on desktop, tablet and phone, as before this PR. */
 .pageHeading { container-type: inline-size; }
 .pageHeading .headingRow { display: flex; align-items: flex-start; gap: 14px; }
 .pageHeading .backButton { display: flex; flex-shrink: 0; align-items: center; justify-content: center; width: 36px; height: 36px; margin: 0; padding: 0; border: 1px solid #EAECF0; border-radius: 10px; background: #FFFFFF; color: #2557A7; box-shadow: 0 2px 8px rgba(16, 24, 40, 0.08); cursor: pointer; transition: background-color 150ms, box-shadow 150ms; }
@@ -664,9 +667,12 @@
 .downloadCard p { margin-top: 6px; text-align: left; font-size: 11.5px; line-height: 15px; }
 
 /* Tabs (Resume / Job Description and Breakdown / Keywords / Recommendations / Customize): the active tab is a
-   rounded light-blue pill with blue text and a blue line under it; the others are plain text. */
+   rounded light-blue pill with blue text and a blue line under it; the others are plain text. Tab text keeps
+   develop2's --text-label size from 1280px up (the earlier tab rules set it; this rule does not) and is 13px below
+   (also at tablet and phone widths, where develop2's tablet/mobile rules only restated the 14px label size), with
+   the label line-height and weight at every width. */
 .documentTabs > div, .analysisTabs > div { gap: 6px; padding: 8px; }
-.documentTabs > div > button, .analysisTabs > div > button { position: relative; display: flex; align-items: center; justify-content: center; min-height: 38px; margin: 0; padding: 8px 16px; border: 0; border-radius: 10px; background: transparent; color: #344054; font-size: var(--text-label); line-height: var(--text-label--line-height); font-weight: var(--text-label--font-weight); white-space: nowrap; transition: background-color 150ms, color 150ms; }
+.documentTabs > div > button, .analysisTabs > div > button { position: relative; display: flex; align-items: center; justify-content: center; min-height: 38px; margin: 0; padding: 8px 16px; border: 0; border-radius: 10px; background: transparent; color: #344054; line-height: var(--text-label--line-height); font-weight: var(--text-label--font-weight); white-space: nowrap; transition: background-color 150ms, color 150ms; }
 .documentTabs > div > button:hover:not([aria-pressed="true"]), .analysisTabs > div > button:hover:not([aria-pressed="true"]) { background: #F4F7FC; color: #101828; }
 .documentTabs > div > button[aria-pressed="true"], .analysisTabs > div > button[aria-pressed="true"] { background: #EAF1FB; color: #2557A7; }
 .documentTabs > div > button[aria-pressed="true"]::after, .analysisTabs > div > button[aria-pressed="true"]::after { content: ""; position: absolute; right: 0; bottom: -8px; left: 0; height: 2px; border-radius: 2px; background: #2557A7; }
@@ -686,7 +692,9 @@
    restated here, with the values the earlier rules actually render at those widths. Card gap 6px, title and text
    margins 3px, score gap 7px and badge padding 3px 6px come from the unconditional rules under "Detailed-analysis
    reference surface", which already win over the older tablet rules (gap 5px, 4px, 6px, 3px 5px) at 761-1050px,
-   so these are the tablet values in effect before the polish blocks. Sizes the blocks
+   so these are the tablet values in effect before the polish blocks; the progress bar keeps develop2's 5px bottom
+   margin there too (the unconditional rule under "Detailed-analysis reference surface"; on desktop and phones the
+   polish block's 8px applies, a deliberate change at those widths). Sizes the blocks
    above already make smaller than the earlier tablet ones (gauge 66px, gauge value 16px with no side padding, card
    min-height 0) and the download label's one-line scaling stay as they are at all widths. */
 @media (max-width: 1050px) and (min-width: 761px) {
@@ -696,6 +704,7 @@
   .currentScore { gap: 7px; }
   .scoreBadge { padding: 3px 6px; }
   .scoreCards p, .downloadCard p { margin-top: 3px; font-size: 11px; line-height: 15px; }
+  .downloadCard progress { margin-bottom: 5px; }
   .documentTabs > div > button { padding: 6px 9px; }
   .analysisPanel [data-fix-group] td button { min-height: 32px; }
 }
