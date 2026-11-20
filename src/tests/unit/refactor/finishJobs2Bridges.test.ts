@@ -160,6 +160,16 @@ describe("b2c jobs remaining files bridges (AB#3463)", () => {
     if (kind === "client") expect(bridge).not.toMatch(/export \*/);
   });
 
+  it.each(ITEMS)("%s: the expected names are exactly the runtime exports declared in the moved (byte-identical) source", (_o, leaf, _k, _om, _nm, expected) => {
+    const src = read(NEW_ROOT + leaf);
+    const declared = [...src.matchAll(/^export\s+(?:async\s+)?(?:function\*?|const|let|var|class)\s+([A-Za-z_$][\w$]*)/gm)].map((m) => m[1]);
+    if (/^export\s+default\b/m.test(src)) declared.push("default");
+    // no re-export forms in the moved files (they would hide names from this scan)
+    expect(src).not.toMatch(/^export\s*(\*|\{)/m);
+    // `export default jobsApi` names an object that is not itself exported by name
+    expect(declared.filter((n) => !(leaf === "jobsApi.ts" && n === "jobsApi")).sort()).toEqual([...expected].sort());
+  });
+
   it("ApplicationData is the same type at the old and the new path", () => {
     expectTypeOf<OldApplicationData>().toEqualTypeOf<NewApplicationData>();
   });
@@ -180,10 +190,23 @@ describe("b2c jobs remaining files bridges (AB#3463)", () => {
   });
 
   it("no test vi.mock / doMock / importActual targets an old path the moved files now bypass", () => {
-    const offenders = BYPASSED.flatMap((p) =>
-      // match the quoted specifier itself: the old paths contain "(jobs)", so a `[^)]*` prefix would stop at its ")" and miss them
-      gitFilesOrNone("-E", `vi\\.(mock|doMock|importActual)(<[^>]*>)?\\(\\s*['"][^'"]*${p}(\\.tsx?)?['"]`, "--", "src"));
+    // whole-file scan (not line-based git grep): allows whitespace / newlines between `vi`, `.`, the call, a type argument and the
+    // quoted specifier. The old paths contain "(jobs)", so the specifier is matched as a quoted string, not with a `[^)]*` prefix.
+    const esc = (p: string) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const offenders = BYPASSED.flatMap((p) => {
+      const call = new RegExp(`\\bvi\\s*\\.\\s*(mock|doMock|importActual)\\s*(<[^>]*>)?\\s*\\(\\s*['"\`][^'"\`]*${esc(p)}(\\.tsx?)?['"\`]`);
+      return gitFilesOrNone("-F", p.split("/").pop() as string, "--", "src")
+        .filter((f) => call.test(readFileSync(join(process.cwd(), f), "utf8")));
+    });
     expect(offenders).toEqual([]);
+  });
+
+  it("the bypass guard regex catches a multi-line old-path mock (self-check)", () => {
+    const p = BYPASSED[0];
+    const call = new RegExp(`\\bvi\\s*\\.\\s*(mock|doMock|importActual)\\s*(<[^>]*>)?\\s*\\(\\s*['"\`][^'"\`]*${p}(\\.tsx?)?['"\`]`);
+    expect(call.test(`vi.mock(\n  "@/app/(jobs)/${p}",\n  () => ({}))`)).toBe(true);
+    expect(call.test(`vi .doMock ( '@/app/(jobs)/${p}.ts')`)).toBe(true);
+    expect(call.test(`vi.mock("@/modules/b2c/jobs/tracking/_hooks/useJobTrackerX")`)).toBe(false);
   });
 
   it("no product file imports the moved leaves directly (importers keep the old paths)", () => {
