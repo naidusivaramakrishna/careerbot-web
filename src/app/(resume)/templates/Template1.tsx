@@ -8,6 +8,7 @@ import { isRedundantCustomSectionFieldLabel, extractNamedCustomSection, splitCom
 import AchievementRow from "@/components/common/AchievementRow";
 import { joinDateRange } from "@/app/(resume)/templates/_utils/dateRange";
 import { formatEducationScoreCell } from "./_utils/educationScoreCell";
+import { CORPORATE_DOMAINS } from "@/app/(resume)/templates/_utils/corporateDomains";
 
 interface Props {
   data: ResumeData;
@@ -20,7 +21,6 @@ interface Props {
   region?: "us" | "uk" | "india";
 }
 
-const CORPORATE_DOMAINS = ['software_engineering', 'cybersecurity', 'finance', 'sales_business_development', 'core_engineering', 'electronics_and_vlsi', 'customer_support_service', 'product_engineering_leadership', 'marketing_creative', 'operations_management', 'human_resources', 'logistics_warehouse_operations'];
 
 // scoreValue is persisted without a suffix. Normalize legacy values that
 // already contain "%" as well, so every preview renders the symbol once.
@@ -84,7 +84,6 @@ const Template1: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
       return domainFamily === "core_engineering" ? "KEY PROJECTS" : "PROJECTS";
     }
     if (section === "Work Experience") {
-      if (domainFamily === "marine_merchant_navy") return "SEA SERVICE RECORD";
       if (domainFamily === "education") return "TEACHING EXPERIENCE";
       return "PROFESSIONAL EXPERIENCE";
     }

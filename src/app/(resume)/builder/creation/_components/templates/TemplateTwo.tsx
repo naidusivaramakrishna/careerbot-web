@@ -13,10 +13,13 @@ interface Props {
   data: ResumeData;
   style: ResumeStyle;
   onPageCountChange?: (count: number) => void;
+  /** Sections to print, in order (PreviewPanel passes the editor's main list). Defaults to the saved order. */
+  sectionOrder?: string[];
 }
 
-const TemplateTwo: React.FC<Props> = ({ data, onPageCountChange }) => {
-  const { resumeStyle, sectionOrder } = useResume();
+const TemplateTwo: React.FC<Props> = ({ data, onPageCountChange, sectionOrder: sectionOrderProp }) => {
+  const { resumeStyle, sectionOrder: savedSectionOrder } = useResume();
+  const sectionOrder = sectionOrderProp ?? savedSectionOrder;
   // The colour of the name and the section headings: the Color Theme (accentColor) when one is set, else the
   // style's own heading colour. The export is sent the same pair (accentColor || headingColor), so both match.
   const headingColor = resumeStyle.accentColor || resumeStyle.headingColor;

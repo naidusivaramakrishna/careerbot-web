@@ -20,6 +20,7 @@ vi.mock("@/app/(resume)/builder/creation/_context/ResumeContext", () => ({
     setCompletionStatus: vi.fn(),
     sectionOrder: [],
     setSectionOrder: vi.fn(),
+    setEditorMainSections: vi.fn(),
   }),
 }));
 vi.mock("@/app/(resume)/builder/creation/_components/resumeSidebar/Tabs", () => ({

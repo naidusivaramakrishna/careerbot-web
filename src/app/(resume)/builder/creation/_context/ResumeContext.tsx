@@ -1118,6 +1118,9 @@ interface ResumeContextType {
   bumpResumeSavedVersion: () => void;
   sectionOrder: string[];
   setSectionOrder: React.Dispatch<React.SetStateAction<string[]>>;
+  /** Main section names the editor's section list shows, in its order (null until the editor has mounted). */
+  editorMainSections: string[] | null;
+  setEditorMainSections: React.Dispatch<React.SetStateAction<string[] | null>>;
   previewCatalogueKey: string | null;
   setPreviewCatalogueKey: React.Dispatch<React.SetStateAction<string | null>>;
   createResume: () => Promise<void>;
@@ -1438,6 +1441,8 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
 
   const [previewCatalogueKey, setPreviewCatalogueKey] = useState<string | null>(null);
 
+  // Published by the editor's section list (not saved): the preview prints exactly these sections.
+  const [editorMainSections, setEditorMainSections] = useState<string[] | null>(null);
   const [sectionOrder, setSectionOrder] = useState<string[]>(() => {
     try {
       // Try to load sectionOrder directly from localStorage first (set by DomainTemplatesModal)
@@ -2023,6 +2028,10 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
         // added again the backend correctly contains that data. On reload the
         // old code restored only custom section names, leaving populated
         // Certifications/Awards/Languages/etc. invisible in every template.
+        // Only these optional sections and custom sections are added back. Core
+        // sections (Professional Summary, Skills, Work Experience, Education,
+        // Projects) are not: a saved order without one keeps it out of the editor
+        // list, the preview and the export, and "Add New Sections" offers it back.
         const populatedStandardSections: Array<[string, unknown]> = [
           ["Certifications", loadedData.certifications],
           ["Internships", loadedData.internships],
@@ -3200,6 +3209,8 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
         createResume,
         sectionOrder,
         setSectionOrder,
+        editorMainSections,
+        setEditorMainSections,
         previewCatalogueKey,
         setPreviewCatalogueKey,
         completionStatus,
