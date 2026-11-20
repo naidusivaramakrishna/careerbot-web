@@ -18,6 +18,8 @@
 // utils/jobmatchSession.ts
 // (sessionStorage) and the app/(jobs)/jobmatch route files. api/parserApi.ts is shared with ATS,
 // cover letter and mock interview; its destination is decided separately.
+// finish-4 AB#3435: JobMatchShellContext.tsx, analysis/CustomizePanel.tsx, analysis/customization.ts, resume/JobMatchSectionEditor.tsx,
+// resume/JobMatchTemplateThree.tsx and resume/resumeKeywordHighlights.tsx moved here; they are reached by their leaf paths, not published here.
 export * from './metricBlank';
 export * from './sectionImpact';
 export * from './fixMirror';
