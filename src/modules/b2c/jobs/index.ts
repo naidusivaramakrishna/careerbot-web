@@ -8,12 +8,14 @@
 // job-cards/ApplicationModal.tsx, home/JobsHomePage.tsx (/jobs), tracking/_components/JobTracker.tsx (/jobs/tracking)
 // and tracker/_components/JobTracker.tsx (/tracker). Still at their old paths: the app/(jobs) route files, the
 // jobslogin files open PR #512 edits, and JobCard/JobPreviewModal/MatchAnalysisModal/JobList/JobDetailsInline
-// (relative imports that would not resolve at the new path). AB#3489 rewired the moved files' imports to module paths: own files
-// relative (jobsApi, jobTracking, jobIdHelper), other modules through their front doors (foundation/http, foundation/tracing,
-// foundation/session-ui, foundation/utils, b2c/jobmatch for the parser calls + jobmatchSession, b2c/billing for premiumApi; parserApi
-// and premiumApi moved into those two modules). Left (owner decision, AB#3471): home/JobsHomePage.tsx ->
-// @/app/(landing)/_components/LandingNavbar + LandingFooter - the b2c/marketing front door also publishes the server-only blog
-// loader (Node fs), so this 'use client' file cannot import that door; b2c/jobs joins finished-modules.json after that. The old-path bridges
+// (relative imports that would not resolve at the new path). AB#3489 rewired the moved files' imports that cost nothing: own
+// files relative (jobsApi, jobTracking, jobIdHelper) and the shared HTTP layer through its front doors (foundation/http,
+// foundation/tracing). Still legacy (AB#3471, owner decisions): home/JobsHomePage.tsx -> @/app/(landing)/_components/LandingNavbar +
+// LandingFooter (the b2c/marketing door also publishes the server-only blog loader), @/components/SignUpModal, @/hooks/useAuth;
+// fixResumeForJob.ts -> @/api/premiumApi, @/api/parserApi, @/utils/jobmatchSession; tracker/_components/JobTracker.tsx ->
+// @/hooks/useCurrentUserId, @/utils/validators (also tracking/_components/JobTracker.tsx). Through the foundation/session-ui,
+// foundation/utils, b2c/jobmatch and b2c/billing front doors these grew the /tracker, /jobs/tracking and /jobslogin bundles
+// (the doors re-export everything and nothing is marked side-effect free), so they wait. The old-path bridges
 // app/(jobs)/jobs/tracking/_hooks/useJobTracker.ts and _components/mockTrackerData.ts have no product importer any more
 // (Stage 5 delete candidates). utils/jobLevelUtils.ts has no importers (Stage 5 delete candidate);
 // neither do EXPERIENCE_LEVELS, DEFAULT_*_PRESETS and extract*Presets in ./filterConstants (kept as moved).

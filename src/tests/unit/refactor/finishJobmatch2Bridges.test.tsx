@@ -109,8 +109,6 @@ const DOOR_NAMES = [
   "BANDS", "BULLET_SECTIONS", "DownloadMenu", "ResumeHeader", "TOKEN_ALIASES", "WIZARD_OVERVIEW_STYLES", "addBullet",
   "addCertification", "bandColors", "bandStyles", "certificationName", "clamp01", "escapeRegex", "getBand", "hasMetricBlank",
   "impactFromPenalties", "removeBullet", "removeCertification", "shiftHighlightsAfterRemoval",
-  // + AB#3489 (b2c/jobs fixResumeForJob): four parserApi.ts calls and writeJobmatchSessionSnapshot, checked in finishJobs3Rewire.test.ts
-  "getMatchAnalytics", "getResume", "matchResumeAndJD", "parseJDText", "writeJobmatchSessionSnapshot",
 ];
 
 const esc = (p: string) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -171,11 +169,9 @@ describe("b2c jobmatch slice 2 bridges (AB#3454)", () => {
     expect(read(oldPath)).not.toMatch(FRONT_DOOR_IMPORT);
   });
 
-  // AB#3489 published writeJobmatchSessionSnapshot for b2c/jobs fixResumeForJob.ts (identity checked in finishJobs3Rewire.test.ts)
-  const PUBLISHED_LATER = new Set(["writeJobmatchSessionSnapshot"]);
   it.each(ITEMS)("%s: nothing of the moved file is published in the front door", (_o, _l, _k, oldMod, _n, expected) => {
     const door = Object.values(jobmatch as Mod);
-    for (const k of expected) if (!PUBLISHED_LATER.has(k)) expect(door).not.toContain(oldMod[k]);
+    for (const k of expected) expect(door).not.toContain(oldMod[k]);
   });
 
   it("the front door export names are unchanged", () => {

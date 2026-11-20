@@ -124,10 +124,8 @@ describe("foundation/session finish bridges (AB#3443)", () => {
 
   it("the front doors do not publish the moved files", () => {
     for (const fd of ["modules/foundation/session/index.ts", "modules/foundation/session-ui/index.ts"]) {
-      expect(read(fd)).not.toMatch(/chatbotAuth|SocialLoginButtons|OTPVerificationInput|VerificationRecovery|EmailVerificationBanner|useTokenRefresh/);
+      expect(read(fd)).not.toMatch(/chatbotAuth|SignUpModal|SocialLoginButtons|OTPVerificationInput|VerificationRecovery|EmailVerificationBanner|useAuth|useTokenRefresh/);
     }
-    // AB#3489: the session-ui door publishes useAuth and SignUpModal for b2c/jobs (JobsHomePage); the session door still does not
-    expect(read("modules/foundation/session/index.ts")).not.toMatch(/SignUpModal|useAuth/);
   });
 
   it("cold import, new path first: one chatbotAuth module instance", async () => {

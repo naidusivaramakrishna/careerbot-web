@@ -20,9 +20,7 @@
 // resume/JobMatchTemplateThree.tsx and resume/resumeKeywordHighlights.tsx moved here; they are reached by their leaf paths, not published here.
 // slice 2 AB#3454: JobMatchHomePage.tsx, landing/* (9 sections), wizard/* (5), analysis/applyResumeLayout.ts with the 12 CSS modules they
 // import, plus jobmatchSession.ts (from utils/, sessionStorage). Reached by their leaf paths (old-path bridges), not published here.
-// AB#3489: api/parserApi.ts (shared with ATS, cover letter and mock interview; roadmap -> b2c/jobmatch) moved here as parserApi.ts
-// (old path is a bridge, all its other importers keep it). Published for b2c/jobs fixResumeForJob.ts: the four parser calls it uses
-// and writeJobmatchSessionSnapshot (jobmatchSession.ts); the rest stays leaf-only.
+// api/parserApi.ts (shared with ATS, cover letter and mock interview; roadmap -> b2c/jobmatch) still waits at its old path.
 export * from './metricBlank';
 export * from './sectionImpact';
 export * from './fixMirror';
@@ -37,5 +35,3 @@ export { default as DownloadMenu } from './analysis/DownloadMenu';
 export type { DownloadFormat } from './analysis/DownloadMenu';
 export * from './bands';
 export { default as ResumeHeader } from './resume/ResumeHeader';
-export { matchResumeAndJD, getResume, getMatchAnalytics, parseJDText } from './parserApi';
-export { writeJobmatchSessionSnapshot } from './jobmatchSession';

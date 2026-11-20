@@ -14,8 +14,8 @@ import {
   SavedJob,
 } from "../../jobTracking";
 import { getJobById } from "../../jobsApi";
-import { useCurrentUserId } from "@/modules/foundation/session-ui";
-import { getSafeExternalUrl } from "@/modules/foundation/utils";
+import { useCurrentUserId } from "@/hooks/useCurrentUserId";
+import { getSafeExternalUrl } from "@/utils/validators";
 
 /* ══════════════════════════════════════════
    Status management (localStorage)
