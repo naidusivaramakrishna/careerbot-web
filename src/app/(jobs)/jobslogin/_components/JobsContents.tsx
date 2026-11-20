@@ -632,6 +632,8 @@ export default function JobsContents() {
   // again from 5s once both have left.
   const ADD_SKILLS_PROMPT_TITLE = "Get your match score for every job";
   const ADD_SKILLS_PROMPT_TEXT = "Add your skills to your profile and we'll rank these jobs by how well they match you.";
+  // What the live region announces: the prompt's gist in other words than its own title and text.
+  const ADD_SKILLS_PROMPT_CUE = "Tip: add your skills in Profile to see a match score for every job.";
   const [addSkillsPromptHovered, setAddSkillsPromptHovered] = useState(false);
   const [addSkillsPromptFocused, setAddSkillsPromptFocused] = useState(false);
   const closeAddSkillsPrompt = useCallback(() => {
@@ -1725,9 +1727,10 @@ export default function JobsContents() {
 
       {/* Screen-reader announcement of the add-skills prompt: a polite live region, always mounted, so the
           text put into it when the prompt opens is read out (one inserted together with its text often is
-          not). Polite, not an alert: the prompt has buttons and is not urgent. */}
+          not). Polite, not an alert: the prompt has buttons and is not urgent. It carries the gist in other
+          words, not the prompt's own title and text, so a read-through of the page meets those once. */}
       <div role="status" data-testid="add-skills-announcer" className="sr-only">
-        {showAddSkillsPrompt ? `${ADD_SKILLS_PROMPT_TITLE}. ${ADD_SKILLS_PROMPT_TEXT}` : ""}
+        {showAddSkillsPrompt ? ADD_SKILLS_PROMPT_CUE : ""}
       </div>
 
       {/* Add-skills prompt — a wide, short card centred on screen; closes itself after 5s (paused while

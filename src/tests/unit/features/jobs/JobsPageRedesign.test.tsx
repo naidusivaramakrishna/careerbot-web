@@ -130,6 +130,11 @@ const declarations = (source: string, scope: string | null, selector: string) =>
   }
   return out;
 };
+// Where every rule whose selector list includes `selector` starts, at any nesting depth.
+const ruleStarts = (source: string, selector: string) =>
+  [...source.matchAll(/[^{}]+\{/g)]
+    .filter((m) => m[0].slice(0, -1).split(',').map((x) => x.trim()).includes(selector))
+    .map((m) => m.index as number);
 
 describe('jobs-premium.css — phone layout of the filter row', () => {
   // A media query adds no specificity, so the phone-only "wrap" rule only wins
@@ -175,10 +180,14 @@ describe('JobsFilterSidebar — dropdowns of a narrow row stay inside the panel'
     expect(declarations(source, narrow, '.jobs-premium-theme .jobs-filter-row .jobs-filter-dropdown')).toEqual(
       expect.arrayContaining(['left: 0', 'right: 0', 'width: auto', 'max-width: 100%']),
     );
-    // Same specificity as the wide-screen right-edge rule, so it must come after it to win.
-    const wide = source.indexOf('@media (min-width: 481px)');
-    expect(wide).toBeGreaterThanOrEqual(0);
-    expect(source.indexOf(narrow)).toBeGreaterThan(wide);
+    // Same specificity as the wide-screen right-edge rule, so it must come after every rule for that
+    // selector to win (wherever that rule sits: in the 481px block or any later block).
+    const rightEdge = ruleStarts(source, '.jobs-premium-theme .jobs-filter-row .jobs-filter-dropdown-end');
+    expect(rightEdge.length).toBeGreaterThan(0);
+    const narrowBlock = source.indexOf(`${narrow} {`);
+    const narrowRule = ruleStarts(source, '.jobs-premium-theme .jobs-filter-row .jobs-filter-dropdown').find((at) => at > narrowBlock);
+    expect(narrowBlock).toBeGreaterThanOrEqual(0);
+    expect(narrowRule).toBeGreaterThan(Math.max(...rightEdge));
   });
 
   it('gives every pill dropdown the class the phone rule targets', () => {

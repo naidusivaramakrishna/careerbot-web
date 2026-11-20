@@ -724,10 +724,16 @@ describe('JobsContents — add-skills popup for a profile with no skills', () =>
     expect(announcer()).toBeEmptyDOMElement();
     await advance(0);
     expect(popup()).toBeInTheDocument();
-    expect(announcer()).toHaveTextContent(
-      "Get your match score for every job. Add your skills to your profile and we'll rank these jobs by how well they match you.",
-    );
-    await advance(5_100);
+    // The gist in other words, not the prompt's own title and text, so a screen reader reading through
+    // the page meets those once (in the prompt), not twice.
+    const cue = 'Tip: add your skills in Profile to see a match score for every job.';
+    expect(announcer()).toHaveTextContent(cue);
+    await advance(4_900);
+    expect(popup()).toBeInTheDocument();
+    expect(announcer()).toHaveTextContent(cue);
+    expect(screen.getAllByText('Get your match score for every job', { exact: false })).toHaveLength(1);
+    expect(screen.getAllByText("Add your skills to your profile and we'll rank these jobs", { exact: false })).toHaveLength(1);
+    await advance(200);
     expect(popup()).not.toBeInTheDocument();
     expect(announcer()).toBeEmptyDOMElement();
   });
