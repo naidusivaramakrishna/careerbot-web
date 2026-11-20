@@ -21,7 +21,7 @@ vi.mock('@/api/userApi', () => ({
 }));
 
 const mockSetProfileData = vi.fn();
-vi.mock('@/app/(user)/profile/context/ProfileContext', () => ({
+vi.mock('@/modules/candidate-features/profile/context/ProfileContext', () => ({
   useProfileContext: () => ({ setProfileData: mockSetProfileData }),
 }));
 
@@ -35,7 +35,7 @@ vi.mock('@/hooks/useAIDescriptionGenerator', () => ({
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
-vi.mock('@/app/(user)/profile/_utils/resumeMapper', () => ({
+vi.mock('@/modules/candidate-features/profile/_utils/resumeMapper', () => ({
   formatPhoneNumber: (p: string) => p,
 }));
 

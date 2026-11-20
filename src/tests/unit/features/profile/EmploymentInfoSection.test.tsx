@@ -26,7 +26,7 @@ vi.mock('@/api/userApi', () => ({
 }));
 
 const mockSetProfileData = vi.fn();
-vi.mock('@/app/(user)/profile/context/ProfileContext', () => ({
+vi.mock('@/modules/candidate-features/profile/context/ProfileContext', () => ({
   useProfileContext: () => ({ setProfileData: mockSetProfileData }),
 }));
 
@@ -41,7 +41,7 @@ vi.mock('@/lib/logger', () => {
   return { default: mock, logger: mock };
 });
 
-vi.mock('@/app/(user)/profile/_utils/employmentData', () => ({
+vi.mock('@/modules/candidate-features/profile/_utils/employmentData', () => ({
   industries: [{ value: 'tech', label: 'Technology' }],
   roles: [{ value: 'engineer', label: 'Engineer' }],
   locations: [{ value: 'remote', label: 'Remote' }],
