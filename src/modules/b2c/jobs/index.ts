@@ -8,7 +8,14 @@
 // job-cards/ApplicationModal.tsx, home/JobsHomePage.tsx (/jobs), tracking/_components/JobTracker.tsx (/jobs/tracking)
 // and tracker/_components/JobTracker.tsx (/tracker). Still at their old paths: the app/(jobs) route files, the
 // jobslogin files open PR #512 edits, and JobCard/JobPreviewModal/MatchAnalysisModal/JobList/JobDetailsInline
-// (relative imports that would not resolve at the new path). utils/jobLevelUtils.ts has no importers (Stage 5 delete candidate);
+// (relative imports that would not resolve at the new path). The AB#3463 files still import legacy paths, inside and across
+// modules - each must be moved or reached through its owning module before b2c/jobs is marked finished (AB#3471):
+// own old-path bridges (@/api/jobsApi, @/utils/jobTracking, @/utils/jobIdHelper); cross-module: home/JobsHomePage.tsx ->
+// @/app/(landing)/_components/LandingNavbar + LandingFooter, @/components/SignUpModal, @/hooks/useAuth; fixResumeForJob.ts ->
+// @/api/premiumApi, @/api/parserApi, @/utils/jobmatchSession (b2c/jobmatch bridge); tracker/_components/JobTracker.tsx ->
+// @/hooks/useCurrentUserId, @/utils/validators (also tracking/_components/JobTracker.tsx). The old-path bridges
+// app/(jobs)/jobs/tracking/_hooks/useJobTracker.ts and _components/mockTrackerData.ts have no product importer any more
+// (Stage 5 delete candidates). utils/jobLevelUtils.ts has no importers (Stage 5 delete candidate);
 // neither do EXPERIENCE_LEVELS, DEFAULT_*_PRESETS and extract*Presets in ./filterConstants (kept as moved).
 // tracking/_hooks/useJobTracker.ts is a 'use client' React hook (same pattern as foundation/session-ui):
 // call it only from client components. mockTrackerData is the tracker's sample data (its TODO: real API).

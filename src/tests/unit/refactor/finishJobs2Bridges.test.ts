@@ -109,6 +109,18 @@ const DOOR_NAMES: string[] = [
   "matchesJobFilters", "matchesLocation", "matchesSalary", "mockTrackerData", "useJobTracker",
 ];
 
+const esc = (p: string) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+// One regex per bypassed old path p (under src/app/(jobs)/): a vi.mock / vi.doMock / vi.importActual call (any whitespace or newlines
+// between the parts, optional type argument) whose quoted specifier is either a non-relative path ending in p (alias, "(jobs)"
+// included - matched inside the quotes, not with a `[^)]*` prefix that would stop at its ")") or a relative path ("./" or "../")
+// ending in p's file name. The relative arm is deliberately broad (it would also flag a relative mock of the new leaf) - a guard
+// should over-report, never miss.
+const bypassCall = (p: string) => {
+  const base = esc(p.split("/").pop() as string);
+  const target = `(?:[^'"\`.][^'"\`]*${esc(p)}|\\.\\.?/(?:[^'"\`]*/)?${base})`;
+  return new RegExp(`\\bvi\\s*\\.\\s*(?:mock|doMock|importActual)\\s*(?:<[^>]*>)?\\s*\\(\\s*(['"\`])${target}(?:\\.tsx?)?\\1`);
+};
+
 const gitFiles = (...args: string[]) =>
   execFileSync("git", ["grep", "-l", ...args], { cwd: process.cwd(), encoding: "utf8" }).split("\n").filter(Boolean);
 // git grep exits 1 when nothing matches; any other failure (no repository, no git) must fail the guard, not pass it
@@ -190,23 +202,27 @@ describe("b2c jobs remaining files bridges (AB#3463)", () => {
   });
 
   it("no test vi.mock / doMock / importActual targets an old path the moved files now bypass", () => {
-    // whole-file scan (not line-based git grep): allows whitespace / newlines between `vi`, `.`, the call, a type argument and the
-    // quoted specifier. The old paths contain "(jobs)", so the specifier is matched as a quoted string, not with a `[^)]*` prefix.
-    const esc = (p: string) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     const offenders = BYPASSED.flatMap((p) => {
-      const call = new RegExp(`\\bvi\\s*\\.\\s*(mock|doMock|importActual)\\s*(<[^>]*>)?\\s*\\(\\s*['"\`][^'"\`]*${esc(p)}(\\.tsx?)?['"\`]`);
+      const call = bypassCall(p);
       return gitFilesOrNone("-F", p.split("/").pop() as string, "--", "src")
         .filter((f) => call.test(readFileSync(join(process.cwd(), f), "utf8")));
     });
     expect(offenders).toEqual([]);
   });
 
-  it("the bypass guard regex catches a multi-line old-path mock (self-check)", () => {
-    const p = BYPASSED[0];
-    const call = new RegExp(`\\bvi\\s*\\.\\s*(mock|doMock|importActual)\\s*(<[^>]*>)?\\s*\\(\\s*['"\`][^'"\`]*${p}(\\.tsx?)?['"\`]`);
-    expect(call.test(`vi.mock(\n  "@/app/(jobs)/${p}",\n  () => ({}))`)).toBe(true);
-    expect(call.test(`vi .doMock ( '@/app/(jobs)/${p}.ts')`)).toBe(true);
-    expect(call.test(`vi.mock("@/modules/b2c/jobs/tracking/_hooks/useJobTrackerX")`)).toBe(false);
+  it("the bypass guard regex catches alias, multi-line and relative old-path mocks (self-check)", () => {
+    for (const p of BYPASSED) {
+      const call = bypassCall(p);
+      const base = p.split("/").pop() as string;
+      expect(call.test(`vi.mock(\n  "@/app/(jobs)/${p}",\n  () => ({}))`)).toBe(true);
+      expect(call.test(`vi .doMock ( '@/app/(jobs)/${p}.ts')`)).toBe(true);
+      expect(call.test(`vi.importActual<typeof import("x")>("@/app/(jobs)/${p}")`)).toBe(true);
+      expect(call.test(`vi.mock("../_hooks/${base}")`)).toBe(true);
+      expect(call.test(`vi.mock('./${base}.ts', () => ({}))`)).toBe(true);
+      expect(call.test(`vi.mock("@/app/(jobs)/${p}X")`)).toBe(false);
+      expect(call.test(`vi.mock("./${base}X")`)).toBe(false);
+      expect(call.test(`import { x } from "@/app/(jobs)/${p}";`)).toBe(false);
+    }
   });
 
   it("no product file imports the moved leaves directly (importers keep the old paths)", () => {
