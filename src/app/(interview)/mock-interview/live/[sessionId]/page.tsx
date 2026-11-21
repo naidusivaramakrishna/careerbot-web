@@ -20,7 +20,7 @@ import type { SimliClient } from "simli-client";
 import { MOCK_INTERVIEWERS, isValidInterviewerIndex, pickInterviewerIndex } from "../../_lib/interviewers";
 import type { MockInterviewer } from "../../_lib/interviewers";
 import { useMockInterview } from "../../_context/MockInterviewContext";
-import { decideAvatarStart, mountOwnAvatar, unmountOwnAvatar, micRmsToLevel, ownAvatarAudioDelaySec, type OwnAvatarApi } from "../../_lib/ownAvatar";
+import { decideAvatarStart, interviewerAudioIdle, mountOwnAvatar, unmountOwnAvatar, micRmsToLevel, ownAvatarAudioDelaySec, type OwnAvatarApi } from "../../_lib/ownAvatar";
 import { CodingTransition } from "@/components/interview/CodingTransition";
 import { CodingStep, type CodeGraded, type FollowupGraded } from "@/components/interview/CodingStep";
 import {
@@ -329,6 +329,9 @@ interface InterviewerAudioPlayer {
   gainNode: GainNode;
   playAt: number;
   activeSources: Set<AudioBufferSourceNode>;
+  // Own avatar (testers only): a listen-only copy of the voice taken BEFORE the
+  // mute gain, so muting does not freeze the avatar's mouth. Unset otherwise.
+  avatarTap?: GainNode;
 }
 
 function createInterviewerAudioPlayer(): InterviewerAudioPlayer | null {
@@ -358,6 +361,7 @@ function scheduleInterviewerAudioDelta(player: InterviewerAudioPlayer, audioBase
   const source = player.context.createBufferSource();
   source.buffer = buffer;
   source.connect(player.gainNode);
+  if (player.avatarTap) source.connect(player.avatarTap); // listen-only, never reaches the speakers
   source.onended = () => player.activeSources.delete(source);
 
   const startAt = Math.max(player.playAt, player.context.currentTime);
@@ -520,6 +524,7 @@ export default function LiveInterviewSessionPage() {
   const ownAvatarRef = useRef<OwnAvatarApi | null>(null);
   const ownAvatarAttachedRef = useRef(false);
   const ownAvatarContainerRef = useRef<HTMLDivElement | null>(null);
+  const ownAvatarHiddenRef = useRef(false); // tile hidden (coding round): pause drawing
   // Called when the avatar finishes loading and before every interviewer
   // delta is scheduled. Refs only, so it is safe inside any callback.
   // gainNode is already wired to the speakers; attach moves that one route
@@ -530,9 +535,11 @@ export default function LiveInterviewSessionPage() {
   const attachOwnAvatarIfReady = () => {
     const api = ownAvatarRef.current, player = interviewerAudioPlayerRef.current;
     if (!api || !player || ownAvatarAttachedRef.current) return;
-    if (player.playAt > player.context.currentTime) return;
+    if (!interviewerAudioIdle(player)) return;
     ownAvatarAttachedRef.current = true;
-    api.attach(player.context, player.gainNode);
+    player.avatarTap = player.context.createGain();
+    api.attach(player.context, player.gainNode, { analyserSource: player.avatarTap });
+    api.setPaused(ownAvatarHiddenRef.current);
   };
   const attachOwnAvatarRef = useRef(attachOwnAvatarIfReady);
   attachOwnAvatarRef.current = attachOwnAvatarIfReady;
@@ -691,21 +698,36 @@ export default function LiveInterviewSessionPage() {
     mountOwnAvatar(container, interviewer.name).then((api) => {
       if (!alive) return;
       ownAvatarRef.current = api;
+      api?.setPaused(ownAvatarHiddenRef.current);
       attachOwnAvatarRef.current();
     });
     return () => {
       alive = false;
       ownAvatarRef.current = null;
       ownAvatarAttachedRef.current = false;
-      unmountOwnAvatar(container);
+      unmountOwnAvatar(container); // destroy(): voice back on its direct route
+      const player = interviewerAudioPlayerRef.current;
+      if (player) player.avatarTap = undefined;
     };
   }, [ownAvatarOn, interviewer.name]);
 
-  // Interview finished (any completion path): remove the own avatar now; the
-  // room is replaced by the completed screen while this page stays mounted.
+  // Interview finished (any completion path): the room is replaced by the
+  // completed screen while this page stays mounted, so remove the own avatar --
+  // but only once the closing words (incl. the avatar's short delay) have been
+  // heard; re-routing earlier would cut them off. Gives up waiting after 30 s.
   useEffect(() => {
-    if (phase === "completed") setOwnAvatarOn(false);
-  }, [phase]);
+    if (phase !== "completed" || !ownAvatarOn) return;
+    const startedAt = Date.now();
+    const timer = window.setInterval(() => {
+      const player = interviewerAudioPlayerRef.current;
+      const tail = ownAvatarAudioDelaySec(ownAvatarRef.current, ownAvatarAttachedRef.current);
+      if (!player || interviewerAudioIdle(player, tail) || Date.now() - startedAt > 30000) {
+        window.clearInterval(timer);
+        setOwnAvatarOn(false);
+      }
+    }, 100);
+    return () => window.clearInterval(timer);
+  }, [phase, ownAvatarOn]);
 
   // Disconnect on unmount (leaving the page) — interview_complete disconnects
   // it explicitly from handleWsMessage.
@@ -894,6 +916,12 @@ export default function LiveInterviewSessionPage() {
   // the coding round, and its voice events still move `phase`; the editor
   // must stay on screen regardless.
   const [codingActive, setCodingActive] = useState(false);
+  // Own avatar (testers only): its tile is hidden during the coding round -> pause drawing.
+  const ownAvatarHidden = codingActive && !!codingRound;
+  useEffect(() => {
+    ownAvatarHiddenRef.current = ownAvatarHidden;
+    ownAvatarRef.current?.setPaused(ownAvatarHidden);
+  }, [ownAvatarHidden]);
   const [codeGrade, setCodeGrade] = useState<CodeGraded | null>(null);
   const [followupGrades, setFollowupGrades] = useState<FollowupGraded[]>([]);
   const [codingPending, setCodingPending] = useState(false);

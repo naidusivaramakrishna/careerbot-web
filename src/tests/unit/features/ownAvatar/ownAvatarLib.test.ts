@@ -3,7 +3,7 @@
  * and mic levels map to the player's 0..1 range.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { getAvatarChoice, setAvatarChoice, fetchOwnAvatarEligibility, fetchOwnAvatarEligibilityState, micRmsToLevel, getSessionAvatarChoice, setSessionAvatarChoice, clearAvatarChoices, decideAvatarStart, ownAvatarAudioDelaySec, type OwnAvatarApi } from '@/app/(interview)/mock-interview/_lib/ownAvatar';
+import { getAvatarChoice, setAvatarChoice, fetchOwnAvatarEligibility, fetchOwnAvatarEligibilityState, micRmsToLevel, getSessionAvatarChoice, setSessionAvatarChoice, clearAvatarChoices, decideAvatarStart, ownAvatarAudioDelaySec, interviewerAudioIdle, type OwnAvatarApi } from '@/app/(interview)/mock-interview/_lib/ownAvatar';
 
 beforeEach(() => { window.localStorage.clear(); window.sessionStorage.clear(); });
 afterEach(() => { vi.unstubAllGlobals(); });
@@ -118,6 +118,8 @@ describe('eligibility state (a failed check never erases a tester choice)', () =
     expect(await fetchOwnAvatarEligibilityState()).toBe('not-eligible');
     vi.stubGlobal('fetch', vi.fn(async () => new Response('x', { status: 503 })));
     expect(await fetchOwnAvatarEligibilityState()).toBe('unknown');
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ eligible: null }), { status: 401 })));
+    expect(await fetchOwnAvatarEligibilityState()).toBe('unknown');
     vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('offline'); }));
     expect(await fetchOwnAvatarEligibilityState()).toBe('unknown');
   });
@@ -130,5 +132,15 @@ describe('own avatar audible delay for the mic gate', () => {
     expect(ownAvatarAudioDelaySec(api(110), false)).toBe(0);
     expect(ownAvatarAudioDelaySec(null, true)).toBe(0);
     expect(ownAvatarAudioDelaySec(api(null), true)).toBe(0);
+  });
+});
+
+describe('re-route only between sentences', () => {
+  const p = (playAt: number, now: number) => ({ playAt, context: { currentTime: now } });
+  it('idle when the queue has run out', () => { expect(interviewerAudioIdle(p(4.0, 5.0))).toBe(true); });
+  it('not idle while audio is still queued (attach must wait)', () => { expect(interviewerAudioIdle(p(6.0, 5.0))).toBe(false); });
+  it('teardown also waits for the delayed tail', () => {
+    expect(interviewerAudioIdle(p(4.95, 5.0), 0.11)).toBe(false);
+    expect(interviewerAudioIdle(p(4.85, 5.0), 0.11)).toBe(true);
   });
 });

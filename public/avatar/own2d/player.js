@@ -199,7 +199,10 @@
     analyser = context.createAnalyser();
     analyser.fftSize = 1024; analyser.smoothingTimeConstant = 0;
     timeBuf = new Float32Array(analyser.fftSize);
-    sourceNode.connect(analyser);                         // listen only: the analyser is not connected to the speakers
+    // opts.analyserSource: listen to a node BEFORE the page's mute gain, so muting the voice
+    // does not freeze the mouth. Default: listen to sourceNode itself.
+    const listenNode = opts.analyserSource || sourceNode;
+    listenNode.connect(analyser);                         // listen only: the analyser is not connected to the speakers
     let delay = null;
     if (delayMs > 0) {
       if (!opts.routeOwned) { try { sourceNode.disconnect(context.destination); } catch (e) { /* was not connected directly */ } }
@@ -211,14 +214,14 @@
     }
     lips = createLipSync({ sampleRate: context.sampleRate });
     applyMouthSpeed();
-    link = { context, sourceNode, delay, delayMs };
+    link = { context, sourceNode, listenNode, delay, delayMs };
     return detach;
   }
 
   function detach() {
     if (!link) return;
-    const { context, sourceNode, delay } = link;
-    try { sourceNode.disconnect(analyser); } catch (e) { /* already gone */ }
+    const { context, sourceNode, listenNode, delay } = link;
+    try { listenNode.disconnect(analyser); } catch (e) { /* already gone */ }
     if (delay) {
       try { sourceNode.disconnect(delay); } catch (e) { /* already gone */ }
       try { delay.disconnect(); } catch (e) { /* already gone */ }
@@ -507,6 +510,7 @@
   let pose = { x: 0, y: 0, r: 0 }, thinkS = 0, lastPerfEmit = 0;
 
   function frame(now) {
+    if (paused) { rafId = 0; return; }
     rafId = requestAnimationFrame(frame);
     const busy = jaw > 0.02 || blinkStart >= 0 || heldShape || mode !== 'idle' || nodStart >= 0 || browsW > 0.01 ||
       Object.values(gazeW).some((g) => g > 0.01) || Math.abs(smileLevel - (performance.now() < smileUntil ? smileStrength : 0)) > 0.01;
@@ -576,9 +580,12 @@
 
   // Hidden tab = no drawing (saves phone battery). The voice keeps playing; lips catch up instantly on return.
   function onVisibility() {
-    if (document.hidden) { cancelAnimationFrame(rafId); rafId = 0; }
+    if (document.hidden || paused) { cancelAnimationFrame(rafId); rafId = 0; }
     else if (!rafId && base && !destroyed) { lastDraw = 0; rafId = requestAnimationFrame(frame); }
   }
+  // The page hid the avatar (e.g. the coding round covers its tile): stop drawing until shown again.
+  let paused = false;
+  function setPaused(on) { paused = !!on; onVisibility(); }
   document.addEventListener('visibilitychange', onVisibility);
 
   // ---------- demo page UI ----------
@@ -650,6 +657,7 @@
     getStats: () => ({ assets: ASSETS, fps, p95, frames: frameCount, blink, smile: smileLevel, shapes: available.length, mouth: target, fallback, running: !!rafId,
                        headMotion: !!layers && !reducedMotion, pose, body, shoulders: !!(layers && layers.torso) }),
     getAudioInfo: () => ({ attached: !!link, audioDelayMs: link ? link.delayMs : null }),
+    setPaused,              // page: true while the avatar's tile is hidden (no drawing, no battery use)
     // AI notice on the tile: "<name> · AI interviewer" (name can be changed; label cannot be switched off in production)
     setName(name) { const el = $('aiName'); if (el) el.textContent = name ? String(name).slice(0, 40) + ' \u00b7 ' : ''; },
     // telemetry: numbers only (load time, picture set, size, frame rate, fallback, error codes). Never audio, text or images.

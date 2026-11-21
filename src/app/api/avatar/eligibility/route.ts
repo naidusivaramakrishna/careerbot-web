@@ -15,10 +15,21 @@ export const dynamic = 'force-dynamic';
  *   OWN_AVATAR_ENABLED=true            master switch, off unless set
  *   OWN_AVATAR_TESTER_USER_IDS=a,b,c   user ids (the access token's `sub`)
  *
- * Any problem (no cookie, bad token, switch off, misconfiguration) answers
- * { eligible: false } so the page silently keeps the classic avatar.
+ * Answers:
+ *   200 { eligible: true }   valid login, id on the list
+ *   200 { eligible: false }  switch off, empty list, or valid login not on the list
+ *                            (the client forgets any saved own-avatar choice)
+ *   401 { eligible: null }   no / invalid / expired login, or the server cannot verify
+ *                            logins (secret unset): "unknown", the client keeps choices
+ * Every answer keeps the classic avatar unless eligible is true.
+ *
+ * Which id: the `sub` of whichever login cookie the page uses, same order as
+ * middleware.ts (access_token, then admin_access_token). Normally that is the student
+ * account id; if a staff member tests while signed in only as admin, list their admin
+ * account id. The list may hold both kinds.
  */
 const NOT_ELIGIBLE = { eligible: false } as const;
+const UNKNOWN = { eligible: null } as const;
 const NO_STORE = { 'Cache-Control': 'no-store' };
 
 async function handleGET() {
@@ -31,15 +42,19 @@ async function handleGET() {
   const secret = process.env.JWT_SECRET || process.env.JWT_SECRET_KEY || undefined;
   const jar = await cookies();
   const token = jar.get('access_token')?.value || jar.get('admin_access_token')?.value;
-  if (!testers.size || !secret || !token) {
+  if (!testers.size) {
     return NextResponse.json(NOT_ELIGIBLE, { headers: NO_STORE });
+  }
+  if (!secret || !token) {
+    return NextResponse.json(UNKNOWN, { status: 401, headers: NO_STORE });
   }
   try {
     const { payload } = await jwtVerify(token, new TextEncoder().encode(secret));
     const eligible = typeof payload.sub === 'string' && testers.has(payload.sub);
     return NextResponse.json({ eligible }, { headers: NO_STORE });
   } catch {
-    return NextResponse.json(NOT_ELIGIBLE, { headers: NO_STORE });
+    // invalid or expired login: unknown, not "not a tester"
+    return NextResponse.json(UNKNOWN, { status: 401, headers: NO_STORE });
   }
 }
 

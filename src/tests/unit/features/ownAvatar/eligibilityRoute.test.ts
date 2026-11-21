@@ -33,6 +33,8 @@ import { testerIdsFromEnv } from '@/lib/ownAvatarEligibility';
 const SECRET = 'test-secret-for-own-avatar';
 const token = async (sub: string, signedWith = SECRET, state = 'ok') => `${state}|${signedWith}|${sub}`;
 const call = async () => (await (GET as unknown as () => Promise<Response>)()).json();
+const callFull = async () => { const r = await (GET as unknown as () => Promise<Response>)(); return { status: r.status, body: await r.json() }; };
+const UNKNOWN_401 = { status: 401, body: { eligible: null } };
 
 const saved = { ...process.env };
 beforeEach(() => {
@@ -69,12 +71,16 @@ describe('own avatar eligibility', () => {
     state.cookies.access_token = await token('tester-1');
     expect(await call()).toEqual({ eligible: false });
   });
-  it('signed out: not eligible', async () => {
-    expect(await call()).toEqual({ eligible: false });
+  it('signed out: 401 unknown (the client keeps a tester choice)', async () => {
+    expect(await callFull()).toEqual(UNKNOWN_401);
+  });
+  it('valid login not on the list: 200 not eligible (the client forgets choices)', async () => {
+    state.cookies.access_token = await token('student-9');
+    expect(await callFull()).toEqual({ status: 200, body: { eligible: false } });
   });
   it('token signed with another secret (forged): not eligible', async () => {
     state.cookies.access_token = await token('tester-1', 'some-other-secret');
-    expect(await call()).toEqual({ eligible: false });
+    expect(await callFull()).toEqual(UNKNOWN_401);
   });
   it('the tester list never reaches the browser', async () => {
     state.cookies.access_token = await token('tester-1');
@@ -93,19 +99,19 @@ describe('own avatar eligibility', () => {
     expect(await call()).toEqual({ eligible: true });
     expect(keysSeen).toEqual([SECRET]);
   });
-  it('expired token: not eligible', async () => {
+  it('expired login: 401 unknown, not "not a tester"', async () => {
     state.cookies.access_token = await token('tester-1', SECRET, 'expired');
-    expect(await call()).toEqual({ eligible: false });
+    expect(await callFull()).toEqual(UNKNOWN_401);
   });
   it('both cookies present: the user cookie is checked (middleware order)', async () => {
     state.cookies.access_token = await token('student-9');
     state.cookies.admin_access_token = await token('tester-1');
     expect(await call()).toEqual({ eligible: false });
   });
-  it('no secret at all: not eligible', async () => {
+  it('no secret at all: 401 unknown (cannot verify), never eligible', async () => {
     delete process.env.JWT_SECRET; delete process.env.JWT_SECRET_KEY;
     state.cookies.access_token = await token('tester-1');
-    expect(await call()).toEqual({ eligible: false });
+    expect(await callFull()).toEqual(UNKNOWN_401);
   });
   it('staff signed in with the admin cookie only: checked like middleware', async () => {
     state.cookies.admin_access_token = await token('tester-1');

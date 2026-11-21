@@ -70,7 +70,7 @@ export type EligibilityState = "eligible" | "not-eligible" | "unknown";
 export async function fetchOwnAvatarEligibilityState(): Promise<EligibilityState> {
   try {
     const res = await fetch("/api/avatar/eligibility", { cache: "no-store", credentials: "same-origin" });
-    if (!res.ok) return "unknown";
+    if (!res.ok) return "unknown"; // 401 = not signed in / login expired: not a reason to forget a choice
     const body = (await res.json()) as { eligible?: unknown };
     if (body.eligible === true) return "eligible";
     return body.eligible === false ? "not-eligible" : "unknown";
@@ -121,13 +121,23 @@ export function decideAvatarStart(
 
 /** The player's public API (window.CareerBOTAvatar), only the parts the live page uses. */
 export interface OwnAvatarApi {
-  attach(context: AudioContext, sourceNode: AudioNode, opts?: { routeOwned?: boolean }): () => void;
+  attach(context: AudioContext, sourceNode: AudioNode, opts?: { routeOwned?: boolean; analyserSource?: AudioNode }): () => void;
   destroy(): void;
   interrupt(): void;
   setCaption(text: string): void;
   studentSpeaking(level: number): void;
   setName(name: string): void;
   getAudioInfo(): { attached: boolean; audioDelayMs: number | null };
+  setPaused(on: boolean): void;
+}
+
+/**
+ * True when nothing the interviewer said is still waiting to be heard: the queue has run out
+ * (playAt) and, if the own avatar delays the voice, that delayed tail has played too.
+ * Used to re-route audio only between sentences (attach / teardown), never mid-sentence.
+ */
+export function interviewerAudioIdle(player: { playAt: number; context: { currentTime: number } }, tailSec = 0): boolean {
+  return player.playAt + tailSec <= player.context.currentTime;
 }
 
 /**
