@@ -5,7 +5,7 @@ import { getSkills, deleteSkill, Skill } from '@/api/userApi';
 import { addSkillItem } from '../_utils/autoFillHelper';
 import { toast } from "sonner";
 import { useProfileContext } from '../context/ProfileContext';
-import { useDashboard } from '@/contexts/DashboardContext';
+import { useDashboardRefresh } from '@/modules/foundation/dashboard-refresh/doors/dashboardRefresh';
 import { ProfileData } from '../_types/ProfileData';
 import logger from '@/lib/logger';
 import { suggestedSkills } from '../_utils/skillsData';
@@ -18,7 +18,7 @@ interface SkillsSectionProps {
 
 const SkillsSection = ({ tempProfile, setTempProfile, isAutoFill = false }: SkillsSectionProps) => {
     const { setProfileData } = useProfileContext();
-    const { refreshDashboard } = useDashboard();
+    const refreshDashboard = useDashboardRefresh();
     const [newSkill, setNewSkill] = useState<string>("");
     const [skills, setSkills] = useState<Skill[]>([]);
     const [isLoading, setIsLoading] = useState(false);

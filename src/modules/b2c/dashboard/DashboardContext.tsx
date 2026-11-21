@@ -22,6 +22,7 @@ import { DashboardSummary } from '@/types/dashboard.types';
 import { getDashboardSummary } from '@/api/dashboardApi';
 import { getQuotaBalance } from '@/api/quotaApi';
 import logger from '@/lib/logger';
+import { DashboardRefreshContext } from '@/modules/foundation/dashboard-refresh/doors/dashboardRefresh';
 
 /* ------------------------------------------------------------------ */
 /*  Types                                                               */
@@ -194,7 +195,8 @@ export function DashboardProvider({ children }: { children: React.ReactNode }) {
         refreshDashboard: fetchDashboard,
       }}
     >
-      {children}
+      {/* AB#3498: the same stable fetchDashboard, for code that may not import this module (profile) */}
+      <DashboardRefreshContext.Provider value={fetchDashboard}>{children}</DashboardRefreshContext.Provider>
     </DashboardContext.Provider>
   );
 }
