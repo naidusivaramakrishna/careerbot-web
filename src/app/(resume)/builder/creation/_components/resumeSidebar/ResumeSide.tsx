@@ -165,6 +165,7 @@ const ResumeSide: React.FC<ResumeSideProps> = ({
     setCompletionStatus,
     sectionOrder,
     setSectionOrder,
+    setEditorMainSections,
     enhancedDataVersion,
   } = useResume();
 
@@ -227,6 +228,13 @@ const ResumeSide: React.FC<ResumeSideProps> = ({
     return [...reordered, ...remaining];
   };
   const [sections, setSections] = useState(() => dropLevelOnlySectionsUnlessFresher(initialMainSections()));
+
+  // Publish the main list to the preview (one way, nothing is saved). The preview prints these sections.
+  useEffect(() => {
+    setEditorMainSections(sections.map((s) => s.name));
+  }, [sections, setEditorMainSections]);
+
+  useEffect(() => () => setEditorMainSections(null), [setEditorMainSections]);
 
   const [extraSections, setExtraSections] = useState(() => {
     if (!sectionOrder || sectionOrder.length === 0) {
@@ -480,8 +488,9 @@ const ResumeSide: React.FC<ResumeSideProps> = ({
     items.splice(result.destination.index, 0, moved);
     setSections(items);
     // Persist drag order so polling doesn't revert it
-    // Names in the current order that this list does not show stay in the order (after the listed
-    // ones), so reordering never removes a section from the preview or the download.
+    // Names in the current order that this list does not show stay in the saved order (after the listed
+    // ones), so reordering never drops them from storage. The preview and the download print only this
+    // list (editorMainSections), so those names are not printed while the editor is mounted.
     const listed = new Set(items.map(s => s.name));
     const newOrder = [...items.map(s => s.name), ...(sectionOrder || []).filter(n => !listed.has(n))];
     setSectionOrder(newOrder);

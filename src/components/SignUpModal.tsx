@@ -97,7 +97,13 @@ const AuthModal: React.FC<Props> = ({ open, onClose, initialFormType = "signup",
         const { name, value } = e.target
         if (formType === "signup") setSignUpForm((p) => ({ ...p, [name]: value }))
         else setLoginForm((p) => ({ ...p, [name]: value }))
-        setErrors((prev) => ({ ...prev, [name]: "" }))
+        // A wrong-credentials sign-in error is shared by email and password, so
+        // editing either sign-in field clears the whole credential error at once.
+        setErrors((prev) =>
+            formType === "signin" && (name === "email" || name === "password")
+                ? { email: "", username: "", password: "", login: "" }
+                : { ...prev, [name]: "" }
+        )
     }
 
     // ================== SIGN UP ==================
@@ -344,7 +350,7 @@ const AuthModal: React.FC<Props> = ({ open, onClose, initialFormType = "signup",
                             onChange={handleChange}
                             data-testid="login-password-input"
                             id="login-password"
-                            className="w-full rounded-md pl-10 pr-10 py-3 text-sm text-gray-800 placeholder-gray-400 outline-none focus:ring-2 transition-all bg-transparent border-0"
+                            className="password-field w-full rounded-md pl-10 pr-10 py-3 text-sm text-gray-800 placeholder-gray-400 outline-none focus:ring-2 transition-all bg-transparent border-0"
                             style={{
                                 boxShadow: errors.password || errors.email || errors.login ? '0 0 0 2px #fca5a5 inset' : 'none'
                             }}
@@ -362,16 +368,19 @@ const AuthModal: React.FC<Props> = ({ open, onClose, initialFormType = "signup",
                     {(errors.password || errors.email || errors.login) && <p role="alert" className="text-red-500 text-xs mt-1">{errors.password || errors.email || errors.login}</p>}
                 </div>
 
-                <p
-                    data-testid="forgot-password-link"
-                    className="text-xs font-semibold cursor-pointer flex justify-end mb-4 text-blue-600 hover:text-blue-700 transition-colors"
-                    onClick={() => {
-                        router.push(forgotPasswordHref)
-                        onClose()
-                    }}
-                >
-                    Forgot Password?
-                </p>
+                <div className="flex justify-end mb-4">
+                    <button
+                        type="button"
+                        data-testid="forgot-password-link"
+                        className="text-xs font-semibold cursor-pointer text-blue-600 hover:text-blue-700 transition-colors"
+                        onClick={() => {
+                            router.push(forgotPasswordHref)
+                            onClose()
+                        }}
+                    >
+                        Forgot Password?
+                    </button>
+                </div>
 
                 <button
                     type="submit"
@@ -463,7 +472,7 @@ const AuthModal: React.FC<Props> = ({ open, onClose, initialFormType = "signup",
 
         const activeSignupError = formType === "signup"
             ? (errors.username ? 'username' : errors.email ? 'email' : errors.password ? 'password' : null)
-            : (errors.email ? 'email' : errors.password ? 'password' : errors.login ? 'login' : null)
+            : (errors.password ? 'password' : errors.email ? 'email' : errors.login ? 'login' : null)
 
         return (
             <>
@@ -513,7 +522,7 @@ const AuthModal: React.FC<Props> = ({ open, onClose, initialFormType = "signup",
                             onChange={handleChange}
                             data-testid="signup-email-input"
                             id="signup-email"
-                            className={`w-full rounded-md pl-10 pr-4 py-3 border text-sm text-gray-800 placeholder-gray-400 outline-none focus:ring-2 transition-all ${activeSignupError === 'email' ? 'bg-red-50 border-red-400 focus:ring-red-300' : 'bg-white border-gray-300 focus:border-blue-400 focus:ring-blue-200'}`}
+                            className={`w-full rounded-md pl-10 pr-4 py-3 border text-sm text-gray-800 placeholder-gray-400 outline-none focus:ring-2 transition-all ${activeSignupError === 'email' || (formType === 'signin' && !!errors.email && !!errors.password) ? 'bg-red-50 border-red-400 focus:ring-red-300' : 'bg-white border-gray-300 focus:border-blue-400 focus:ring-blue-200'}`}
                         />
                     </div>
                     {activeSignupError === 'email' && (formType === "signup" || !(errors.email && errors.password)) && <p role="alert" className="text-red-500 text-xs mt-1">{errors.email}</p>}
@@ -532,7 +541,7 @@ const AuthModal: React.FC<Props> = ({ open, onClose, initialFormType = "signup",
                             onChange={handleChange}
                             data-testid="signup-password-input"
                             id="signup-password"
-                            className={`w-full rounded-md pl-10 pr-10 py-3 border text-sm text-gray-800 placeholder-gray-400 outline-none focus:ring-2 transition-all ${(activeSignupError === 'email' && errors.email && errors.password) || activeSignupError === 'password' || activeSignupError === 'login' ? 'bg-red-50 border-red-400 focus:ring-red-300' : 'bg-white border-gray-300 focus:border-blue-400 focus:ring-blue-200'}`}
+                            className={`password-field w-full rounded-md pl-10 pr-10 py-3 border text-sm text-gray-800 placeholder-gray-400 outline-none focus:ring-2 transition-all ${(activeSignupError === 'email' && errors.email && errors.password) || activeSignupError === 'password' || activeSignupError === 'login' ? 'bg-red-50 border-red-400 focus:ring-red-300' : 'bg-white border-gray-300 focus:border-blue-400 focus:ring-blue-200'}`}
                         />
                         <button
                             type="button"
@@ -550,16 +559,19 @@ const AuthModal: React.FC<Props> = ({ open, onClose, initialFormType = "signup",
 
                 {/* Forgot Password Link (Signin Only) */}
                 {formType === "signin" && (
-                    <p
-                        data-testid="forgot-password-link"
-                        className="text-xs font-semibold cursor-pointer flex justify-end mb-4 text-blue-600 hover:text-blue-700 transition-colors"
-                        onClick={() => {
-                            router.push(forgotPasswordHref)
-                            onClose()
-                        }}
-                    >
-                        Forgot Password?
-                    </p>
+                    <div className="flex justify-end mb-4">
+                        <button
+                            type="button"
+                            data-testid="forgot-password-link"
+                            className="text-xs font-semibold cursor-pointer text-blue-600 hover:text-blue-700 transition-colors"
+                            onClick={() => {
+                                router.push(forgotPasswordHref)
+                                onClose()
+                            }}
+                        >
+                            Forgot Password?
+                        </button>
+                    </div>
                 )}
 
                 {/* Submit Button */}

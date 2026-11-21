@@ -121,6 +121,10 @@ describe('mock-test browse: a card prefers /companies/attempts over the list fie
     const heading = await screen.findByRole('heading', { name: 'TCS NQT' });
     const card = heading.closest('[class*="rounded-2xl"]') as HTMLElement;
     await waitFor(() => expect(within(card).getByText('Active session')).toBeInTheDocument());
+    // Not "Resume": the runner can't actually continue a session mid-progression
+    // (it always regenerates section 1), so the label must not promise that.
+    expect(within(card).getByRole('button', { name: /^restart$/i })).toBeInTheDocument();
+    expect(within(card).queryByText(/^resume$/i)).toBeNull();
   });
 
   // AI review P3 (PR #486): the list used to wait for /companies/attempts
