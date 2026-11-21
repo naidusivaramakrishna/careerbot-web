@@ -151,13 +151,13 @@ describe("dashboard refresh signal (AB#3498)", () => {
     expect(mockSummary).toHaveBeenCalledTimes(2);
   });
 
-  it("the 9 profile files use the refresh door; none imports @/contexts/DashboardContext any more", () => {
+  it("the 9 profile files use the refresh door; none imports the dashboard context (old path, b2c/dashboard leaf or door) any more", () => {
     const root = join(process.cwd(), "src/modules/candidate-features/profile");
     const walk = (d: string): string[] =>
       readdirSync(d, { withFileTypes: true }).flatMap((e) =>
         e.isDirectory() ? walk(join(d, e.name)) : /\.tsx?$/.test(e.name) ? [join(d, e.name)] : []);
     const texts = walk(root).map((f) => [f, readFileSync(f, "utf8")] as const);
-    expect(texts.filter(([, t]) => /contexts\/DashboardContext|useDashboard\(/.test(t)).map(([f]) => f)).toEqual([]);
+    expect(texts.filter(([, t]) => /contexts\/DashboardContext|modules\/b2c\/dashboard|useDashboard\s*\(/.test(t)).map(([f]) => f)).toEqual([]);
     const users = texts.filter(([, t]) => t.includes("const refreshDashboard = useDashboardRefresh();"));
     expect(users).toHaveLength(9);
     for (const [f, t] of users) {

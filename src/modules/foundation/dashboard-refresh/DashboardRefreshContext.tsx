@@ -14,7 +14,11 @@ const NOOP = (): void => {};
 
 export const DashboardRefreshContext = createContext<() => void>(NOOP);
 
-/** The nearest DashboardProvider's refresh function, or a no-op outside one. Stable across renders. */
+/**
+ * The nearest DashboardProvider's refresh function, or a no-op outside one. Stable across renders. Fire-and-forget, typed
+ * `() => void` exactly like the `refreshDashboard` it replaces: the provider's refresh returns a promise that handles its own
+ * errors, and no caller awaits it.
+ */
 export function useDashboardRefresh(): () => void {
   return useContext(DashboardRefreshContext);
 }
