@@ -4,6 +4,7 @@ import { getSafeExternalUrl } from '@/utils/validators';
 
 vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(),
+  useRouter: () => ({ push: vi.fn() }),
 }));
 vi.mock('@/hooks/useCurrentUserId', () => ({
   useCurrentUserId: () => ({ userId: 'test-user' }),

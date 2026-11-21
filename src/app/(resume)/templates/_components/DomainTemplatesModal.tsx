@@ -7,12 +7,15 @@ import { type TemplateResponse, getAllResumes, createResumeWithAuth, applyTempla
 import { getProfile } from '@/api/userApi';
 import logger from '@/lib/logger';
 import { getSectionOrderByDomainAndCareer, getSectionOrderFromTemplate, addCareerLevelSections } from '../_utils/domainSectionOrder';
-import { detectCareerLevel as detectCareerLevelUtil } from '@/utils/careerLevelDetection';
+import { CAREER_LEVELS, detectCareerLevel } from '../_utils/careerLevel';
 import { Button } from '@/components/ui/Button';
 import { DOMAIN_FAMILY_IMAGES, FALLBACK_TEMPLATE_IMAGE } from '../_constants/templateImages';
 import { resolveTemplateImageUrl } from '@/lib/imageUtils';
 import { TemplatePreviewRenderer } from '@/components/templates';
+import { RESUME_REGIONS, type ResumeRegion } from '@/lib/resumeRegion';
 interface DomainTemplatesModalProps {
+  /** The region the page fetched these templates for. The badge names it. */
+  region: ResumeRegion;
   domainName: string;
   domainFamily: string;
   templates: TemplateResponse[];
@@ -22,44 +25,6 @@ interface DomainTemplatesModalProps {
   selectedStyle?: string;
 }
 
-const CAREER_LEVELS = ['Fresher', 'Early Career', 'Mid-Level', 'Senior-Level', 'Lead', 'Architect', 'Manager', 'Director', 'Vice President'];
-
-// Format backend level strings to display format
-const formatBackendLevel = (backendLevel?: string): string | undefined => {
-  if (!backendLevel) return undefined;
-  const level = backendLevel.toLowerCase();
-  if (level === 'fresher' || level === 'entry_level') return 'Fresher';
-  if (level === 'early_career') return 'Early Career';
-  if (level === 'mid_level' || level === 'mid-level') return 'Mid-Level';
-  if (level === 'senior_level' || level === 'senior-level') return 'Senior-Level';
-  if (level === 'lead') return 'Lead';
-  if (level === 'architect') return 'Architect';
-  if (level === 'manager') return 'Manager';
-  if (level === 'director') return 'Director';
-  if (level === 'vice_president' || level === 'vp') return 'Vice President';
-  return undefined;
-};
-
-// Canonical career-level detection — use shared utility or backend level for consistency
-const detectCareerLevel = (name: string, backendLevel?: string): string | undefined => {
-  // Prefer backend level if available
-  if (backendLevel) {
-    return formatBackendLevel(backendLevel);
-  }
-
-  const n = (name || '').toLowerCase();
-  // Use shared utility for most common levels
-  const detected = detectCareerLevelUtil(n);
-  if (detected) {
-    // Capitalize for display
-    return detected.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
-  }
-  // Fallback for compound labels
-  if (n.includes('early') && n.includes('career')) return 'Early Career';
-  if (n.includes('mid')) return 'Mid-Level';
-  return undefined;
-};
-
 export default function DomainTemplatesModal({
   domainName,
   domainFamily,
@@ -68,8 +33,10 @@ export default function DomainTemplatesModal({
   sourceResumeId,
   source,
   selectedStyle = '',
+  region,
 }: DomainTemplatesModalProps) {
   const router = useRouter();
+  const isFromJobMatch = source === 'jobmatch';
   const domainFallback = DOMAIN_FAMILY_IMAGES[domainFamily] || FALLBACK_TEMPLATE_IMAGE;
 
   // Sort templates by career level
@@ -103,6 +70,12 @@ export default function DomainTemplatesModal({
 
   const handleApplyTemplate = async () => {
     setIsLoading(true);
+    // From JobMatch only the template id goes back; nothing below is used on that path.
+    if (isFromJobMatch) {
+      const id = selectedTemplate.id || selectedTemplate._id;
+      window.location.href = `/jobmatch/app?view=details${id ? `&appliedTemplate=${encodeURIComponent(String(id))}` : ''}`;
+      return;
+    }
     try {
       // Skip getAllResumes when sourceResumeId is already known (came from builder)
       const [userProfile, resumes] = await Promise.all([
@@ -128,7 +101,9 @@ export default function DomainTemplatesModal({
 
       // Store the selected template ID in localStorage for the builder to use
       const templateId = selectedTemplate.id || selectedTemplate._id;
-      if (templateId) {
+      // These keys are user-scoped Builder state; writing them from JobMatch
+      // would silently change the Builder's own template and section order.
+      if (templateId && !isFromJobMatch) {
         localStorage.setItem(selectedTemplateKey, String(templateId));
         logger.info('Stored selectedTemplateId:', templateId, 'with key:', selectedTemplateKey);
 
@@ -210,7 +185,10 @@ export default function DomainTemplatesModal({
       // Save the chosen template on the resume (regular or enhanced), as the
       // builder's TemplatesTab does, so it survives another browser or cleared
       // storage. Best-effort: the builder still reads the localStorage choice.
-      if (templateId) {
+      // Not from JobMatch: its resumes share the Builder's `resumes` collection,
+      // so saving here would change the Builder too. JobMatch keeps the pick
+      // itself (via the appliedTemplate URL param below).
+      if (templateId && !isFromJobMatch) {
         try {
           await applyTemplateToResume(resumeId, String(templateId));
         } catch (applyError) {
@@ -219,7 +197,7 @@ export default function DomainTemplatesModal({
       }
 
       // Save the selected style/catalogue if one was chosen
-      if (selectedStyle) {
+      if (selectedStyle && !isFromJobMatch) {
         try {
           await applyCatalogueToResume(resumeId, selectedStyle);
           logger.info('Catalogue applied successfully:', selectedStyle);
@@ -229,15 +207,24 @@ export default function DomainTemplatesModal({
       }
 
       // Store templateDomain in localStorage for domain-aware features (e.g., domain-specific skills)
-      try {
-        localStorage.setItem(`templateDomain_${resumeId}`, correctDomainFamily);
-      } catch (storageError) {
-        logger.warn('Failed to store templateDomain to localStorage:', storageError);
-        // Don't throw - continue with navigation even if storage fails
+      if (!isFromJobMatch) {
+        try {
+          localStorage.setItem(`templateDomain_${resumeId}`, correctDomainFamily);
+        } catch (storageError) {
+          logger.warn('Failed to store templateDomain to localStorage:', storageError);
+          // Don't throw - continue with navigation even if storage fails
+        }
       }
 
-      // Redirect back to the builder, preserving source query param if present
-      router.push(`/builder/creation/${resumeId}${source ? `?source=${source}` : ''}`);
+      // Redirect back. JobMatch gets its own return trip (a hard navigation,
+      // same router-cache reasoning as the catalogue flow in page.tsx);
+      // everyone else returns to the builder, preserving source if present.
+      if (isFromJobMatch) {
+        const suffix = templateId ? `&appliedTemplate=${encodeURIComponent(String(templateId))}` : '';
+        window.location.href = `/jobmatch/app?view=details${suffix}`;
+      } else {
+        router.push(`/builder/creation/${resumeId}${source ? `?source=${source}` : ''}`);
+      }
     } catch (error) {
       logger.error('Error applying template:', error);
       setIsLoading(false);
@@ -253,8 +240,8 @@ export default function DomainTemplatesModal({
         <div data-testid="loading-overlay" className="fixed inset-0 bg-slate-950/30 flex items-center justify-center z-60 backdrop-blur-lg">
           <div className="flex flex-col items-center gap-4">
             <div className="w-12 h-12 border-4 border-white/30 border-t-blue-500 rounded-full animate-spin" />
-            <p className="text-black text-lg font-semibold">Loading Resume Builder...</p>
-            <p className="text-black/70 text-sm">Setting up your template</p>
+            <p className="text-black text-lg font-semibold">{isFromJobMatch ? 'Applying template...' : 'Loading Resume Builder...'}</p>
+            <p className="text-black/70 text-sm">{isFromJobMatch ? 'Taking you back to Job Match' : 'Setting up your template'}</p>
           </div>
         </div>
       )}
@@ -273,8 +260,11 @@ export default function DomainTemplatesModal({
 
           <div className="flex gap-6 p-8 flex-1 min-h-0">
             {/* Left: Main Template Preview */}
-            <div className="flex-1 h-full">
-              <div className="w-full h-full overflow-hidden bg-white">
+            <div className="flex-1 h-full flex flex-col gap-2">
+              <span className="self-start px-2.5 py-0.5 text-[11px] font-semibold rounded-full bg-[#EEF3FB] text-[#2257a7] ring-1 ring-[#dde8f7]">
+                {RESUME_REGIONS.find((r) => r.value === region)?.label ?? 'India'} preview
+              </span>
+              <div className="w-full flex-1 min-h-0 overflow-hidden bg-white">
                 <TemplatePreviewRenderer
                   previewHtml={((selectedTemplate as unknown) as Record<string, unknown>)?.preview_html as string | undefined}
                   previewCss={((selectedTemplate as unknown) as Record<string, unknown>)?.preview_css as string | undefined}

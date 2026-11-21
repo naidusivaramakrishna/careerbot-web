@@ -428,6 +428,19 @@ export async function matcherUpdateSections(
   return await safePut(`/matcher/${match_id}/sections`, { sections, replace });
 }
 
+/**
+ * DELETE /api/v1/matcher/{match_id}/sections/{section}
+ * Removes a section from the stored resume (permanent; affects the preview, the
+ * download and the next match). `section` may be a canonical name, an alias or
+ * the display name ("Hobbies", "Work Experience"). Contact details are rejected
+ * by the backend with 400.
+ */
+export async function matcherDeleteSection(match_id: string, section: string) {
+  return await safeDelete<Record<string, unknown>>(
+    `/matcher/${match_id}/sections/${encodeURIComponent(section)}`
+  );
+}
+
 export async function matcherEnhanceApply(match_id: string, suggestion_id: string, fix_type = "auto", value?: string) {
   const resp = await httpClient.post<Record<string, unknown>>(
     `/matcher/enhance/apply/${match_id}`,

@@ -2,6 +2,7 @@
 import React, { createContext, useContext, useState, ReactNode, useEffect, useMemo, useRef } from "react";
 import { getResumeById } from "@/api/resumeApi";
 import { httpClient } from "@/lib/http";
+import { isResumeRegion, type ResumeRegion } from "@/lib/resumeRegion";
 import { withResumeTypeScale } from "../_utils/typography";
 import { getEnhancedResume, applyFix, deleteFix, addSkillToEnhancedResume } from "@/api/enhancerApi";
 import type { ATSScore, ATSSectionScore, ATSSectionDeduction, AtsDisplay, EnhancedSuggestion, EnhanceResumeResponse } from "@/types/api.types";
@@ -809,6 +810,8 @@ export interface CustomSection {
 // Resume data structure
 export interface ResumeData {
   resume_id?: string;
+  /** Export rules for this resume. Undefined on older resumes, which export as India. */
+  region?: ResumeRegion;
   personalInfo: {
     fullname: string;
     email: string;
@@ -858,7 +861,7 @@ export interface ResumeData {
     degree: string;
     startDate: string;
     endDate: string;
-    scoreType?: "CGPA" | "Marks" | "GPA" | "Percentage";
+    scoreType?: "CGPA" | "Marks" | "GPA" | "Percentage" | "Classification";
     scoreValue?: string;
   }[];
   workExperience: {
@@ -1115,6 +1118,9 @@ interface ResumeContextType {
   bumpResumeSavedVersion: () => void;
   sectionOrder: string[];
   setSectionOrder: React.Dispatch<React.SetStateAction<string[]>>;
+  /** Main section names the editor's section list shows, in its order (null until the editor has mounted). */
+  editorMainSections: string[] | null;
+  setEditorMainSections: React.Dispatch<React.SetStateAction<string[] | null>>;
   previewCatalogueKey: string | null;
   setPreviewCatalogueKey: React.Dispatch<React.SetStateAction<string | null>>;
   createResume: () => Promise<void>;
@@ -1435,6 +1441,8 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
 
   const [previewCatalogueKey, setPreviewCatalogueKey] = useState<string | null>(null);
 
+  // Published by the editor's section list (not saved): the preview prints exactly these sections.
+  const [editorMainSections, setEditorMainSections] = useState<string[] | null>(null);
   const [sectionOrder, setSectionOrder] = useState<string[]>(() => {
     try {
       // Try to load sectionOrder directly from localStorage first (set by DomainTemplatesModal)
@@ -1658,6 +1666,7 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
           processedData = {
             ...mapped,
             id: resumeData.id ?? resumeId,
+            region: isResumeRegion((resumeData as { region?: unknown }).region) ? (resumeData as { region: ResumeRegion }).region : undefined,
             personalInfo: {
               ...mapped.personalInfo,
               fullname: mapped.personalInfo?.fullname || resumeData.display_name || "",
@@ -1894,6 +1903,7 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
 
         const loadedData: ResumeData = {
           resume_id: data.id,
+          region: isResumeRegion(data.region) ? data.region : undefined,
           personalInfo: {
             fullname: data.personalInfo?.fullname || data.personalInfo?.name || data.personalInfo?.full_name || "",
             email: data.personalInfo?.email || "",
@@ -2018,6 +2028,10 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
         // added again the backend correctly contains that data. On reload the
         // old code restored only custom section names, leaving populated
         // Certifications/Awards/Languages/etc. invisible in every template.
+        // Only these optional sections and custom sections are added back. Core
+        // sections (Professional Summary, Skills, Work Experience, Education,
+        // Projects) are not: a saved order without one keeps it out of the editor
+        // list, the preview and the export, and "Add New Sections" offers it back.
         const populatedStandardSections: Array<[string, unknown]> = [
           ["Certifications", loadedData.certifications],
           ["Internships", loadedData.internships],
@@ -3195,6 +3209,8 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
         createResume,
         sectionOrder,
         setSectionOrder,
+        editorMainSections,
+        setEditorMainSections,
         previewCatalogueKey,
         setPreviewCatalogueKey,
         completionStatus,

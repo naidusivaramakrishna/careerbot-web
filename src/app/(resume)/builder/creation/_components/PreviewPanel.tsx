@@ -15,8 +15,7 @@ import { useResumeScorePreview } from "../_hooks/useResumeScorePreview";
 import { useFixedTextHighlights } from "../_hooks/useFixedTextHighlights";
 import { useBuilderFixHighlightUnits } from "../_lib/builderFixHighlights";
 import { usePreviewLayout } from "../_hooks/usePreviewLayout";
-import { withFilledCoreSections } from "../_utils/sectionOrderFill";
-import { filterLevelOnlySectionNames } from "../_utils/sectionLevelRules";
+import { previewSectionOrder } from "../_utils/sectionLevelRules";
 import { findHighlightRanges } from "../_utils/fixedTextHighlight";
 import TemplateOne from "./templates/TemplateOne";
 import TemplateTwo from "./templates/TemplateTwo";
@@ -27,6 +26,8 @@ import Template2 from "../../../templates/Template2";
 import Template3 from "../../../templates/Template3";
 import Template4 from "../../../templates/Template4";
 import { downloadResume } from "../../../../../api/resumeApi";
+import { DEFAULT_RESUME_REGION, waitForPendingRegionSave, type ResumeRegion } from "@/lib/resumeRegion";
+import ResumeRegionSelect from "./ResumeRegionSelect";
 import { downloadEnhancedResume } from "../../../../../api/enhancerApi";
 import type { LayoutOptions } from "../../../../../api/layoutOptions";
 import { detectCareerLevel as detectCareerLevelUtil } from "@/utils/careerLevelDetection";
@@ -127,13 +128,22 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
   onDownloadingChange,
   zoom,
 }) => {
-  const { selectedTemplate, resumeData, resumeStyle, enhancedAtsScore, enhancedSuggestions, sectionOrder: contextSectionOrder, previewCatalogueKey, isLoadingResume } = useResume();
-  // A section with content is always in the order the preview and the export are given (see sectionOrderFill)
-  // Level-only sections (Internships) are dropped here, so the preview and the download payload
-  // both leave them out for non-fresher roles, even when the resume still holds such data.
+  const { selectedTemplate, resumeData, resumeStyle, enhancedAtsScore, enhancedSuggestions, sectionOrder: contextSectionOrder, editorMainSections, previewCatalogueKey, isLoadingResume } = useResume();
+  // The region saved on this resume drives the preview and the exports.
+  const previewRegion: ResumeRegion = resumeData.region ?? DEFAULT_RESUME_REGION;
+  // The preview and the download show only the sections in the editor's main list (the saved order when
+  // the editor is not mounted). A section with content that is not in that list is not printed or exported,
+  // and this includes Professional Summary, Skills, Work Experience, Education and Projects when a saved
+  // order leaves them out. Their content is kept, and "Add New Sections" marks them as having content so
+  // the user can add them back. On reload ResumeContext still adds populated optional sections
+  // (Certifications, Achievements, Languages, ..., custom sections) back to the saved order, so those return
+  // to the list; core sections are not added back. Level-only sections (Internships) are dropped here, so the
+  // preview and the download payload both leave them out for non-fresher roles.
   const sectionOrder = useMemo(
-    () => filterLevelOnlySectionNames(withFilledCoreSections(contextSectionOrder, resumeData)),
-    [contextSectionOrder, resumeData],
+    // The editor's main list is what the preview prints; the saved order is the fallback when the
+    // editor is not mounted.
+    () => previewSectionOrder(editorMainSections, contextSectionOrder),
+    [editorMainSections, contextSectionOrder],
   );
   const { canonicalScore, canonicalStatus, setCanonicalScore, markScoreStale } = useScore();
   const previewScore = useResumeScorePreview(resumeData);
@@ -308,6 +318,8 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
     setDownloadError(null);
 
     try {
+      // A region change that is still saving must reach the server before the export reads it.
+      await waitForPendingRegionSave();
       const resumeId = resumeIdProp ?? localStorage.getItem("current_resume_id");
 
       if (!resumeId) {
@@ -341,9 +353,12 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
       const careerLevel = getCareerLevel();
       const layout = layoutFromStyle(resumeStyle);
 
+      // `previewRegion` goes out as `?region=`, which the backend ignores on downloads: the
+      // export follows the region saved on the resume. That is why the wait above matters, and
+      // why a value left stale by a failed (rolled-back) save does not reach the document.
       const blob = isEnhancedResume
-        ? await downloadEnhancedResume(resumeId, format, getEnhancedTemplateId(resumeId) ?? catalogueTemplateId, domainTemplateId, sectionBgColor, accentColor, sectionOrder, fontFamily, lineSpacing, careerLevel, layout)
-        : await downloadResume(resumeId, format, catalogueTemplateId, domainTemplateId, sectionBgColor, accentColor, sectionOrder, fontFamily, lineSpacing, careerLevel, layout);
+        ? await downloadEnhancedResume(resumeId, format, getEnhancedTemplateId(resumeId) ?? catalogueTemplateId, domainTemplateId, sectionBgColor, accentColor, sectionOrder, fontFamily, lineSpacing, careerLevel, layout, previewRegion)
+        : await downloadResume(resumeId, format, catalogueTemplateId, domainTemplateId, sectionBgColor, accentColor, sectionOrder, fontFamily, lineSpacing, careerLevel, layout, previewRegion);
 
       // ✅ Generate filename from person's name
       const fullname = resumeData.personalInfo?.fullname || "";
@@ -414,35 +429,36 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
         case 'marine_merchant_navy':
         case 'core_engineering':
         case 'finance':
-          return <Template2 data={resumeData} style={resumeStyle} careerLevel={careerLevel} domainFamily={domainFamily} sectionOrder={sectionOrder} layoutVariant={layoutVariant} />;
+          return <Template2 data={resumeData} style={resumeStyle} careerLevel={careerLevel} domainFamily={domainFamily} sectionOrder={sectionOrder} layoutVariant={layoutVariant} region={previewRegion} />;
         case 'legal':
-          return <Template4 data={resumeData} style={resumeStyle} careerLevel={careerLevel} domainFamily={domainFamily} sectionOrder={sectionOrder} layoutVariant={layoutVariant} />;
+          return <Template4 data={resumeData} style={resumeStyle} careerLevel={careerLevel} domainFamily={domainFamily} sectionOrder={sectionOrder} layoutVariant={layoutVariant} region={previewRegion} />;
         case 'government_standard':
-          return <Template3 data={resumeData} style={resumeStyle} careerLevel={careerLevel} domainFamily={domainFamily} sectionOrder={sectionOrder} layoutVariant={layoutVariant} />;
+          return <Template3 data={resumeData} style={resumeStyle} careerLevel={careerLevel} domainFamily={domainFamily} sectionOrder={sectionOrder} layoutVariant={layoutVariant} region={previewRegion} />;
         default:
-          return <Template2 data={resumeData} style={resumeStyle} careerLevel={careerLevel} domainFamily={domainFamily} sectionOrder={sectionOrder} layoutVariant={layoutVariant} />;
+          return <Template2 data={resumeData} style={resumeStyle} careerLevel={careerLevel} domainFamily={domainFamily} sectionOrder={sectionOrder} layoutVariant={layoutVariant} region={previewRegion} />;
       }
     };
 
-    // Template map with both string template_ids and numeric IDs
+    // Template map with both string template_ids and numeric IDs. Style templates print the same
+    // section order as the career-level templates and the export (the editor's main list).
     const templateMap: { [key: string]: JSX.Element } = {
       // String-based template IDs
-      'compact_professional': <TemplateOne data={resumeData} style={resumeStyle} />,
-      'clean_simple': <TemplateTwo data={resumeData} style={resumeStyle} />,
-      'minimalist_classic': <TemplateThree data={resumeData} style={resumeStyle} />,
+      'compact_professional': <TemplateOne data={resumeData} style={resumeStyle} sectionOrder={sectionOrder} />,
+      'clean_simple': <TemplateTwo data={resumeData} style={resumeStyle} sectionOrder={sectionOrder} />,
+      'minimalist_classic': <TemplateThree data={resumeData} style={resumeStyle} sectionOrder={sectionOrder} />,
       // Backwards compatibility for older picker selections. Without these
       // aliases, selecting a valid template looked successful but the preview
       // fell through to the default Template2 renderer.
-      'classic_horizontal_dividers': <TemplateThree data={resumeData} style={resumeStyle} />,
-      'professional_classic': <TemplateFour data={resumeData} style={resumeStyle} />,
-      'classic_professional': <TemplateFive data={resumeData} style={resumeStyle} />,
-      'classic_professional_variant': <TemplateFive data={resumeData} style={resumeStyle} />,
+      'classic_horizontal_dividers': <TemplateThree data={resumeData} style={resumeStyle} sectionOrder={sectionOrder} />,
+      'professional_classic': <TemplateFour data={resumeData} style={resumeStyle} sectionOrder={sectionOrder} />,
+      'classic_professional': <TemplateFive data={resumeData} style={resumeStyle} sectionOrder={sectionOrder} />,
+      'classic_professional_variant': <TemplateFive data={resumeData} style={resumeStyle} sectionOrder={sectionOrder} />,
       // Numeric IDs for backward compatibility
-      '1': <TemplateOne data={resumeData} style={resumeStyle} />,
-      '2': <TemplateTwo data={resumeData} style={resumeStyle} />,
-      '3': <TemplateThree data={resumeData} style={resumeStyle} />,
-      '4': <TemplateFour data={resumeData} style={resumeStyle} />,
-      '5': <TemplateFive data={resumeData} style={resumeStyle} />,
+      '1': <TemplateOne data={resumeData} style={resumeStyle} sectionOrder={sectionOrder} />,
+      '2': <TemplateTwo data={resumeData} style={resumeStyle} sectionOrder={sectionOrder} />,
+      '3': <TemplateThree data={resumeData} style={resumeStyle} sectionOrder={sectionOrder} />,
+      '4': <TemplateFour data={resumeData} style={resumeStyle} sectionOrder={sectionOrder} />,
+      '5': <TemplateFive data={resumeData} style={resumeStyle} sectionOrder={sectionOrder} />,
     };
 
     // Read and immediately consume the fresh-start flag so it only governs the first
@@ -512,6 +528,7 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
             <span>PREVIEW</span>
           </div>
 
+          <ResumeRegionSelect />
           <div className="relative">
             <button
               onClick={() => setShowExportOptions((prev) => !prev)}
@@ -613,6 +630,7 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
               </button>
             )}
 
+            <ResumeRegionSelect />
             <div className="relative">
               <button
                 onClick={() => setShowExportOptions((prev) => !prev)}

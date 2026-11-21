@@ -5,8 +5,17 @@ import { OVERVIEW_BREAKDOWN_LABELS } from "@/app/(jobs)/jobmatch/_components/ana
 import { resultsSummary } from "@/app/(jobs)/jobmatch/_components/analysis/resultsSummary";
 import MatchResultsOverview from "@/app/(jobs)/jobmatch/_components/analysis/MatchResultsOverview";
 
-afterEach(cleanup);
+afterEach(() => { cleanup(); sessionStorage.clear(); });
 describe("results overview navigation", () => {
+  it("shows the score as updated on the detailed analysis for this match, not the analyzed one", () => {
+    render(<MatchResultsOverview matchResults={{data: {id: "m1", ats_score: 40.3}}} progress={{score: 52.4, addedSkills: []}} resumeName="Resume.pdf" jobDescriptionName="Role.txt" onDetails={vi.fn()} onBack={vi.fn()}/>);
+    expect(screen.getByText("52.4%")).toBeTruthy();
+    expect(screen.queryByText("40.3%")).toBeNull();
+  });
+  it("shows the analyzed score when the detailed analysis changed nothing for this match", () => {
+    render(<MatchResultsOverview matchResults={{data: {id: "m1", ats_score: 40.3}}} resumeName="Resume.pdf" jobDescriptionName="Role.txt" onDetails={vi.fn()} onBack={vi.fn()}/>);
+    expect(screen.getByText("40.3%")).toBeTruthy();
+  });
   it("uses distinct bar fills and widths for green, info, rose and neutral scores", () => {
     render(<MatchResultsOverview matchResults={{data: {ats_score: 78, match_result: {
       Technical_Skills_Check: {match_score: 85},

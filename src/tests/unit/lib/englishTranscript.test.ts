@@ -86,3 +86,94 @@ describe("practice-answer structured rejections", () => {
     })).toBe(PRACTICE_ANSWER_REJECTED_MESSAGE);
   });
 });
+
+describe("practice-answer rejections: nested envelopes and careerbot-api's 4xx shape", () => {
+  it("honours status/accepted inside `detail` and `error` (unknown reason: no fallback score)", () => {
+    expect(getPracticeAnswerErrorRejection({
+      response: { data: { detail: { status: "rejected", reason: "quality_gate" } } },
+    })).toBe(PRACTICE_ANSWER_REJECTED_MESSAGE);
+    expect(getPracticeAnswerErrorRejection({
+      response: { data: { detail: { accepted: false } } },
+    })).toBe(PRACTICE_ANSWER_REJECTED_MESSAGE);
+    expect(getPracticeAnswerErrorRejection({
+      response: { data: { error: { accepted: false, reason: "quality_gate" } } },
+    })).toBe(PRACTICE_ANSWER_REJECTED_MESSAGE);
+  });
+
+  it("reads the transcript and language from the envelope that rejects", () => {
+    expect(getPracticeAnswerErrorRejection({
+      response: { data: { detail: { status: "rejected", transcript: "मैंने टीम का नेतृत्व किया" } } },
+    })).toBe(NON_ENGLISH_TRANSCRIPT_MESSAGE);
+  });
+
+  it("maps careerbot-api's NO_SPEECH_DETECTED 422 envelope to the no-speech message", () => {
+    // app/platform/errors/exception_handler.py moves a dict detail's extra keys under error.details.
+    expect(getPracticeAnswerErrorRejection({
+      response: {
+        status: 422,
+        data: {
+          success: false,
+          error: {
+            message: "We couldn't hear an answer in that recording.",
+            error_code: "HTTP_422",
+            details: { error: "NO_SPEECH_DETECTED" },
+          },
+        },
+      },
+    })).toBe(EMPTY_TRANSCRIPT_MESSAGE);
+    // Same code in a raw FastAPI `detail`.
+    expect(getPracticeAnswerErrorRejection({
+      response: { data: { detail: { error: "NO_SPEECH_DETECTED", message: "..." } } },
+    })).toBe(EMPTY_TRANSCRIPT_MESSAGE);
+  });
+
+  it.each(["AUDIO_REJECTED", "AUDIO_CONVERSION_FAILED"])(
+    "treats careerbot-api's %s (rejected before saving) as a re-record, not a fallback score",
+    (code) => {
+      expect(getPracticeAnswerErrorRejection({
+        response: { data: { success: false, error: { error_code: "HTTP_422", details: { error: code } } } },
+      })).toBe(PRACTICE_ANSWER_REJECTED_MESSAGE);
+    },
+  );
+
+  it.each(["TRANSCRIPTION_UNAVAILABLE", "AUDIO_PROCESSING_UNAVAILABLE"])(
+    "control: careerbot-api's %s outage stays a non-rejection (existing fallback)",
+    (code) => {
+      expect(getPracticeAnswerErrorRejection({
+        response: { data: { success: false, error: { error_code: "HTTP_503", details: { error: code } } } },
+      })).toBeNull();
+    },
+  );
+});
+
+describe("explicit rejection without a transcript", () => {
+  it("shows the generic message for an unknown reason, not 'no speech'", () => {
+    expect(getPracticeAnswerRejection({ status: "rejected", reason: "quality_gate" }))
+      .toBe(PRACTICE_ANSWER_REJECTED_MESSAGE);
+    expect(getPracticeAnswerRejection({ accepted: false })).toBe(PRACTICE_ANSWER_REJECTED_MESSAGE);
+  });
+
+  it("still says 'no speech' when the server sent an empty transcript", () => {
+    expect(getPracticeAnswerRejection({ status: "rejected", reason: "quality_gate", transcript: "  " }))
+      .toBe(EMPTY_TRANSCRIPT_MESSAGE);
+  });
+
+  it("uses the language the server reported", () => {
+    expect(getPracticeAnswerRejection({ status: "rejected", transcript: "I led the team.", language: "hi" }))
+      .toBe(NON_ENGLISH_TRANSCRIPT_MESSAGE);
+  });
+});
+
+describe("explicit rejection: language without transcript, transcript on the body", () => {
+  it("a reported non-English language without a transcript is a language rejection", () => {
+    expect(getPracticeAnswerRejection({ status: "rejected", language: "hi" })).toBe(NON_ENGLISH_TRANSCRIPT_MESSAGE);
+  });
+
+  it("an English language without a transcript gives the generic message, not 'no speech'", () => {
+    expect(getPracticeAnswerRejection({ status: "rejected", language: "en" })).toBe(PRACTICE_ANSWER_REJECTED_MESSAGE);
+  });
+
+  it("uses the body's transcript when the rejection is declared in a nested envelope", () => {
+    expect(getPracticeAnswerRejection({ transcript: "", error: { status: "rejected" } })).toBe(EMPTY_TRANSCRIPT_MESSAGE);
+  });
+});

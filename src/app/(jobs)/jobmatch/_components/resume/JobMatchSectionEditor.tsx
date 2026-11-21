@@ -12,6 +12,12 @@ interface Props {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   onSave: (key: string, data: any) => void;
   onClose: () => void;
+  /**
+   * The section was deleted from the resume and is being added back with its
+   * old text. Save must work without an edit: the text is unchanged here, but
+   * the stored resume no longer has it.
+   */
+  restoring?: boolean;
 }
 
 /* ── Section tips for ATS Suggestions panel ── */
@@ -399,7 +405,7 @@ const renderProjectsSection = (localData: any, onChange: (v: any) => void) => {
 };
 
 /* ══ MAIN MODAL ══ */
-const JobMatchSectionEditor: React.FC<Props> = ({ sectionKey, sectionLabel, initialData, onSave, onClose }) => {
+const JobMatchSectionEditor: React.FC<Props> = ({ sectionKey, sectionLabel, initialData, onSave, onClose, restoring = false }) => {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [localData, setLocalData] = useState<any>(initialData);
   const [savedAt, setSavedAt] = useState<string | null>(null);
@@ -451,7 +457,13 @@ const JobMatchSectionEditor: React.FC<Props> = ({ sectionKey, sectionLabel, init
     }
   };
 
+  // The editors only change localData on a user edit, so equal content means nothing to save. Saving it
+  // anyway reported "saved — ready to download" for a section the user never touched.
+  const edited = JSON.stringify(localData ?? null) !== JSON.stringify(initialData ?? null);
+  const hasChanges = restoring || edited;
+
   const handleSave = () => {
+    if (!hasChanges) return;
     onSave(sectionKey, localData);
     setSavedAt(new Date().toLocaleTimeString());
   };
@@ -515,8 +527,12 @@ const JobMatchSectionEditor: React.FC<Props> = ({ sectionKey, sectionLabel, init
         {/* Footer */}
         <div className="flex items-center justify-between px-5 py-3 border-t border-gray-100 shrink-0">
           <div>
-            {savedAt && (
+            {savedAt ? (
               <span className="text-body-sm text-success-700">✓ Saved {savedAt}</span>
+            ) : restoring && !edited ? (
+              <span className="text-body-sm text-gray-600">Your deleted text is back — press Save to add it to the resume</span>
+            ) : !hasChanges && (
+              <span className="text-body-sm text-gray-600">No changes to save</span>
             )}
           </div>
           <div className="flex items-center gap-3">
@@ -530,7 +546,9 @@ const JobMatchSectionEditor: React.FC<Props> = ({ sectionKey, sectionLabel, init
             <button
               type="button"
               onClick={handleSave}
-              className="px-6 py-2 text-label text-white bg-[#2557A7] hover:bg-[#1F4E98] rounded-lg transition-colors"
+              disabled={!hasChanges}
+              title={hasChanges ? undefined : "No changes to save"}
+              className="px-6 py-2 text-label text-white bg-[#2557A7] hover:bg-[#1F4E98] rounded-lg transition-colors disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-[#2557A7]"
             >
               Save
             </button>
