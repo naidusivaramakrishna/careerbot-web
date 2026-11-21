@@ -91,7 +91,7 @@ describe("split front doors (AB#3494)", () => {
     expect(typeof (doorHttp.httpClient as { get?: unknown }).get).toBe("function");
   });
 
-  it("no 'use client' file under src reaches the server-only blog loader (transitive import walk)", () => {
+  it("no 'use client' file under src reaches any module server door or the blog loader (transitive import walk)", () => {
     const files = walk(SRC).filter((f) => !/\.(?:test|spec)\.[cm]?[jt]sx?$/.test(f) && !rel(f).startsWith("src/tests/"));
     const keys = new Set(files.map((f) => f.replace(CODE_EXT, "")));
     const norm = (k: string) => (keys.has(k) ? k : keys.has(join(k, "index")) ? join(k, "index") : k);
@@ -115,7 +115,12 @@ describe("split front doors (AB#3494)", () => {
       }).filter((d): d is string => !!d);
       graph.set(f.replace(CODE_EXT, ""), deps);
     }
-    const serverOnly = new Set([join(MODULES, "b2c/marketing/server"), join(MODULES, "b2c/marketing/blog")]);
+    // every module's server door (src/modules/<zone>/<module>/server.*) plus the fs-backed blog leaf it publishes
+    const serverDoors = files
+      .filter((f) => /^[^/]+\/[^/]+\/server\.[cm]?[jt]sx?$/.test(relative(MODULES, f).split(sep).join("/")))
+      .map((f) => f.replace(CODE_EXT, ""));
+    expect(serverDoors).toContain(join(MODULES, "b2c/marketing/server"));
+    const serverOnly = new Set([...serverDoors, join(MODULES, "b2c/marketing/blog")]);
     expect(clientRoots.length).toBeGreaterThan(50);
     const offenders: string[] = [];
     const seen = new Set<string>();
