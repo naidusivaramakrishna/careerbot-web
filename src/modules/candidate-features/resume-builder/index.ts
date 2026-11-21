@@ -38,3 +38,4 @@ export * from './creation/_utils/sectionsConfig';
 // Part 3 (AB#3495): builder editor parts, ResumeGPT tab + forms, job match tab, AI review tab, builder tabs and Header moved here
 // (creation/_components, old layout); NOT published here. creation/_context/ResumeContext.ts is now a RUNTIME layout shim re-exporting
 // the old ResumeContext path (delete in Stage 5).
+// Part 4 (AB#3499): the 29 section editors moved here (creation/_components/editor/sections, old layout); NOT published here.
