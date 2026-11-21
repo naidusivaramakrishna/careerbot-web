@@ -1,0 +1,135 @@
+/**
+ * Split front doors (AB#3494, owner decisions 2026-11-20 night (b) and (c)).
+ * A module's public entry files are index.ts(x), server.ts (server-only door) and doors/<topic>.ts(x) (small client-safe
+ * doors). Proves: every split door is a pure re-export of one leaf in its own module and exports exactly the leaf's names
+ * with the very same values; the list of split doors is the expected one (a new door gets a row here); and no client code
+ * reaches the server-only blog loader (walked transitively from every 'use client' file under src).
+ */
+import { readdirSync, readFileSync } from "node:fs";
+import { dirname, join, relative, resolve, sep } from "node:path";
+
+import { describe, expect, it } from "vitest";
+
+import * as marketingServer from "@/modules/b2c/marketing/server";
+import * as blog from "@/modules/b2c/marketing/blog";
+import * as doorLandingNavbar from "@/modules/b2c/marketing/doors/LandingNavbar";
+import * as landingNavbar from "@/modules/b2c/marketing/landing/LandingNavbar";
+import * as doorLandingFooter from "@/modules/b2c/marketing/doors/LandingFooter";
+import * as landingFooter from "@/modules/b2c/marketing/landing/LandingFooter";
+import * as doorUseAuth from "@/modules/foundation/session-ui/doors/useAuth";
+import * as useAuth from "@/modules/foundation/session-ui/useAuth";
+import * as doorSignUpModal from "@/modules/foundation/session-ui/doors/SignUpModal";
+import * as signUpModal from "@/modules/foundation/session-ui/SignUpModal";
+import * as doorUseCurrentUserId from "@/modules/foundation/session-ui/doors/useCurrentUserId";
+import * as useCurrentUserId from "@/modules/foundation/session-ui/useCurrentUserId";
+import * as doorValidators from "@/modules/foundation/utils/doors/validators";
+import * as validators from "@/modules/foundation/utils/validators";
+import * as doorJobmatchSession from "@/modules/b2c/jobmatch/doors/jobmatchSession";
+import * as jobmatchSession from "@/modules/b2c/jobmatch/jobmatchSession";
+import * as doorHttp from "@/modules/foundation/http/doors/http";
+import * as http from "@/modules/foundation/http/http";
+import * as doorCorrelationId from "@/modules/foundation/tracing/doors/correlationId";
+import * as correlationId from "@/modules/foundation/tracing/correlationId";
+
+type Mod = Record<string, unknown>;
+const SRC = join(process.cwd(), "src");
+const MODULES = join(SRC, "modules");
+const rel = (f: string) => relative(process.cwd(), f).split(sep).join("/");
+
+// [door file under src/modules, door module, leaf module, leaf file the door re-exports, client directive expected]
+const DOORS: Array<[string, Mod, Mod, string, boolean]> = [
+  ["b2c/marketing/server.ts", marketingServer as Mod, blog as Mod, "./blog", false],
+  ["b2c/marketing/doors/LandingNavbar.ts", doorLandingNavbar as Mod, landingNavbar as Mod, "../landing/LandingNavbar", true],
+  ["b2c/marketing/doors/LandingFooter.ts", doorLandingFooter as Mod, landingFooter as Mod, "../landing/LandingFooter", false],
+  ["foundation/session-ui/doors/useAuth.ts", doorUseAuth as Mod, useAuth as Mod, "../useAuth", false],
+  ["foundation/session-ui/doors/SignUpModal.ts", doorSignUpModal as Mod, signUpModal as Mod, "../SignUpModal", true],
+  ["foundation/session-ui/doors/useCurrentUserId.ts", doorUseCurrentUserId as Mod, useCurrentUserId as Mod, "../useCurrentUserId", true],
+  ["foundation/utils/doors/validators.ts", doorValidators as Mod, validators as Mod, "../validators", false],
+  ["b2c/jobmatch/doors/jobmatchSession.ts", doorJobmatchSession as Mod, jobmatchSession as Mod, "../jobmatchSession", false],
+  ["foundation/http/doors/http.ts", doorHttp as Mod, http as Mod, "../http", false],
+  ["foundation/tracing/doors/correlationId.ts", doorCorrelationId as Mod, correlationId as Mod, "../correlationId", false],
+];
+
+const CODE_EXT = /\.[cm]?[jt]sx?$/;
+const walk = (dir: string): string[] =>
+  readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+    e.isDirectory() ? walk(join(dir, e.name)) : CODE_EXT.test(e.name) ? [join(dir, e.name)] : []);
+const names = (m: Mod) => Object.keys(m).sort();
+const stripComments = (text: string) =>
+  text.replace(/("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`)|\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, (m, str) => str ?? " ");
+
+describe("split front doors (AB#3494)", () => {
+  it("the split doors under src/modules are exactly the listed ones", () => {
+    const found = walk(MODULES)
+      .map((f) => relative(MODULES, f).split(sep).join("/"))
+      .filter((f) => /^[^/]+\/[^/]+\/(?:server\.[cm]?[jt]sx?|doors\/.+)$/.test(f))
+      .sort();
+    expect(found).toEqual(DOORS.map(([f]) => f).sort());
+  });
+
+  it.each(DOORS)("%s is a pure re-export of %s's leaf only", (file, _door, _leaf, target, client) => {
+    const text = stripComments(readFileSync(join(MODULES, file), "utf8"));
+    const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+    const directive = /^['"]use client['"];?$/;
+    expect(directive.test(lines[0] ?? "")).toBe(client);
+    for (const l of lines.filter((x) => !directive.test(x))) {
+      expect(l).toMatch(/^export (?:\*|type \{[^}]*\}|\{[^}]*\}) from ['"]([^'"]+)['"];$/);
+      expect(l.match(/from ['"]([^'"]+)['"]/)?.[1]).toBe(target);
+    }
+  });
+
+  it.each(DOORS)("%s exports exactly the leaf's runtime names with the very same values", (_file, door, leaf) => {
+    expect(names(door)).toEqual(names(leaf).filter((k) => k !== "__esModule"));
+    for (const k of names(door)) expect(door[k]).toBe(leaf[k]);
+    expect(names(door).length).toBeGreaterThan(0);
+  });
+
+  it("the HTTP door hands out the very same client instance as the old path (default and named)", async () => {
+    const oldHttp = (await import("@/lib/http")) as Mod;
+    expect(doorHttp.default).toBe(oldHttp.default);
+    expect(doorHttp.httpClient).toBe(oldHttp.httpClient);
+    expect(typeof (doorHttp.httpClient as { get?: unknown }).get).toBe("function");
+  });
+
+  it("no 'use client' file under src reaches the server-only blog loader (transitive import walk)", () => {
+    const files = walk(SRC).filter((f) => !/\.(?:test|spec)\.[cm]?[jt]sx?$/.test(f) && !rel(f).startsWith("src/tests/"));
+    const keys = new Set(files.map((f) => f.replace(CODE_EXT, "")));
+    const norm = (k: string) => (keys.has(k) ? k : keys.has(join(k, "index")) ? join(k, "index") : k);
+    const SPEC = /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+|\brequire\s*\(\s*)["'`]([^"'`]+)["'`]/g;
+    const graph = new Map<string, string[]>();
+    const clientRoots: string[] = [];
+    for (const f of files) {
+      const raw = readFileSync(f, "utf8");
+      // type-only imports/exports are erased by the compiler and never load the module (ArticleIllustrations.tsx has
+      // `import type { ArticleIllustration } from '@/lib/blog'`), so they are not edges
+      const text = stripComments(raw).replace(/\b(?:import|export)\s+type\s+[^;]*?\bfrom\s*["'][^"']+["']/g, " ");
+      if (/^\s*['"]use client['"]/.test(text)) clientRoots.push(f.replace(CODE_EXT, ""));
+      const deps = [...text.matchAll(SPEC)].map((m) => {
+        const s = m[1].replace(CODE_EXT, "");
+        if (s.startsWith("@/")) return norm(join(SRC, s.slice(2)));
+        if (s.startsWith(".")) return norm(resolve(dirname(f), s));
+        return null;
+      }).filter((d): d is string => !!d);
+      graph.set(f.replace(CODE_EXT, ""), deps);
+    }
+    const serverOnly = new Set([join(MODULES, "b2c/marketing/server"), join(MODULES, "b2c/marketing/blog")]);
+    expect(clientRoots.length).toBeGreaterThan(50);
+    const offenders: string[] = [];
+    const seen = new Set<string>();
+    const stack = [...clientRoots];
+    const from = new Map<string, string>(clientRoots.map((r) => [r, r]));
+    for (const r of clientRoots) seen.add(r);
+    while (stack.length) {
+      const k = stack.pop() as string;
+      if (serverOnly.has(k)) offenders.push(`${rel(from.get(k) as string)} -> ${rel(k)}`);
+      for (const d of graph.get(k) ?? []) {
+        if (!seen.has(d)) { seen.add(d); from.set(d, from.get(k) as string); stack.push(d); }
+      }
+    }
+    expect(offenders).toEqual([]);
+    // self-check: the walk does reach the client-safe marketing files from client code, including the blog format helpers
+    // through the @/lib/blogFormat bridge
+    expect(seen.has(join(MODULES, "b2c/marketing/landing/LandingNavbar"))).toBe(true);
+    expect(seen.has(join(MODULES, "b2c/marketing/blogFormat"))).toBe(true);
+  });
+});

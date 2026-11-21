@@ -7,6 +7,9 @@
  * legacy imports that wait for owner decisions (see src/modules/b2c/jobs/index.ts) - the list must shrink, never grow; and no test
  * that imports a rewired consumer (tracker JobTracker, fixResumeForJob) mocks one of the three old paths those consumers now
  * bypass (such a mock would no longer replace what the consumer loads, so the test would silently run the real module).
+ * AB#3494 (owner decision 2026-11-20 night (b)/(c), split front doors): the remaining legacy imports except the two unmoved API
+ * clients now go through small split doors (<module>/doors/<topic>.ts, one leaf each) - they pull only that leaf into a page
+ * bundle, unlike the index.ts barrels. The same three proofs cover those rewires.
  * Delete together with the bridges in Stage 5.
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
@@ -20,6 +23,24 @@ import * as oldJobTracking from "@/utils/jobTracking";
 import * as newJobTracking from "@/modules/b2c/jobs/jobTracking";
 import * as oldJobIdHelper from "@/utils/jobIdHelper";
 import * as newJobIdHelper from "@/modules/b2c/jobs/jobIdHelper";
+import * as oldHttp from "@/lib/http";
+import * as doorHttp from "@/modules/foundation/http/doors/http";
+import * as oldCorrelationId from "@/lib/correlationId";
+import * as doorCorrelationId from "@/modules/foundation/tracing/doors/correlationId";
+import * as oldJobmatchSession from "@/utils/jobmatchSession";
+import * as doorJobmatchSession from "@/modules/b2c/jobmatch/doors/jobmatchSession";
+import * as oldSignUpModal from "@/components/SignUpModal";
+import * as doorSignUpModal from "@/modules/foundation/session-ui/doors/SignUpModal";
+import * as oldLandingNavbar from "@/app/(landing)/_components/LandingNavbar";
+import * as doorLandingNavbar from "@/modules/b2c/marketing/doors/LandingNavbar";
+import * as oldLandingFooter from "@/app/(landing)/_components/LandingFooter";
+import * as doorLandingFooter from "@/modules/b2c/marketing/doors/LandingFooter";
+import * as oldUseAuth from "@/hooks/useAuth";
+import * as doorUseAuth from "@/modules/foundation/session-ui/doors/useAuth";
+import * as oldUseCurrentUserId from "@/hooks/useCurrentUserId";
+import * as doorUseCurrentUserId from "@/modules/foundation/session-ui/doors/useCurrentUserId";
+import * as oldValidators from "@/utils/validators";
+import * as doorValidators from "@/modules/foundation/utils/doors/validators";
 
 type Mod = Record<string, unknown>;
 const SRC = join(process.cwd(), "src");
@@ -32,6 +53,16 @@ const SAME: Array<[string, Mod, Mod, string[]]> = [
   ["@/utils/jobTracking", oldJobTracking as Mod, newJobTracking as Mod,
     ["getApplicationHistory", "getSavedJobs", "removeApplication", "removeSavedJob"]],
   ["@/utils/jobIdHelper", oldJobIdHelper as Mod, newJobIdHelper as Mod, ["isValidBackendJobId"]],
+  // AB#3494 split doors
+  ["@/lib/http", oldHttp as Mod, doorHttp as Mod, ["httpClient", "default"]],
+  ["@/lib/correlationId", oldCorrelationId as Mod, doorCorrelationId as Mod, ["getCorrelationId"]],
+  ["@/utils/jobmatchSession", oldJobmatchSession as Mod, doorJobmatchSession as Mod, ["writeJobmatchSessionSnapshot"]],
+  ["@/components/SignUpModal", oldSignUpModal as Mod, doorSignUpModal as Mod, ["default"]],
+  ["@/app/(landing)/_components/LandingNavbar", oldLandingNavbar as Mod, doorLandingNavbar as Mod, ["default"]],
+  ["@/app/(landing)/_components/LandingFooter", oldLandingFooter as Mod, doorLandingFooter as Mod, ["default"]],
+  ["@/hooks/useAuth", oldUseAuth as Mod, doorUseAuth as Mod, ["useAuth"]],
+  ["@/hooks/useCurrentUserId", oldUseCurrentUserId as Mod, doorUseCurrentUserId as Mod, ["useCurrentUserId"]],
+  ["@/utils/validators", oldValidators as Mod, doorValidators as Mod, ["getSafeExternalUrl"]],
 ];
 
 // exact import lines after the rewrite (file -> line that must be present)
@@ -40,6 +71,19 @@ const REWRITTEN: Array<[string, string]> = [
   ["fixResumeForJob.ts", 'import { isValidBackendJobId } from "./jobIdHelper";'],
   ["tracker/_components/JobTracker.tsx", '} from "../../jobTracking";'],
   ["tracker/_components/JobTracker.tsx", 'import { getJobById } from "../../jobsApi";'],
+  // AB#3494 split doors
+  ["extensionApi.ts", 'import httpClient from "@/modules/foundation/http/doors/http";'],
+  ["jobApplication.ts", 'import { httpClient } from "@/modules/foundation/http/doors/http";'],
+  ["jobsApi.ts", "import { httpClient } from '@/modules/foundation/http/doors/http';"],
+  ["jobsApi.ts", "import { getCorrelationId } from '@/modules/foundation/tracing/doors/correlationId';"],
+  ["fixResumeForJob.ts", 'import { writeJobmatchSessionSnapshot } from "@/modules/b2c/jobmatch/doors/jobmatchSession";'],
+  ["home/JobsHomePage.tsx", 'import SignUpModal from "@/modules/foundation/session-ui/doors/SignUpModal";'],
+  ["home/JobsHomePage.tsx", 'import LandingNavbar from "@/modules/b2c/marketing/doors/LandingNavbar";'],
+  ["home/JobsHomePage.tsx", 'import LandingFooter from "@/modules/b2c/marketing/doors/LandingFooter";'],
+  ["home/JobsHomePage.tsx", 'import { useAuth } from "@/modules/foundation/session-ui/doors/useAuth";'],
+  ["tracker/_components/JobTracker.tsx", 'import { useCurrentUserId } from "@/modules/foundation/session-ui/doors/useCurrentUserId";'],
+  ["tracker/_components/JobTracker.tsx", 'import { getSafeExternalUrl } from "@/modules/foundation/utils/doors/validators";'],
+  ["tracking/_components/JobTracker.tsx", "import { getSafeExternalUrl } from '@/modules/foundation/utils/doors/validators';"],
 ];
 
 // The rewired consumers (old bridge and new leaf, under src/, no extension) and the old paths each one no longer loads: a
@@ -49,7 +93,16 @@ const CONSUMERS: Array<[string, string[]]> = [
   ["app/(jobs)/tracker/_components/JobTracker", ["api/jobsApi", "utils/jobTracking"]],
   ["modules/b2c/jobs/tracker/_components/JobTracker", ["api/jobsApi", "utils/jobTracking"]],
   ["app/(jobs)/jobslogin/_components/utils/fixResumeForJob", ["utils/jobIdHelper"]],
-  ["modules/b2c/jobs/fixResumeForJob", ["utils/jobIdHelper"]],
+  ["modules/b2c/jobs/fixResumeForJob", ["utils/jobIdHelper", "utils/jobmatchSession"]],
+  // AB#3494 split-door rewires (new leaf paths; every old-path bridge imports its leaf, so a test that reaches the bridge
+  // reaches the leaf in the graph too)
+  ["modules/b2c/jobs/tracker/_components/JobTracker", ["hooks/useCurrentUserId", "utils/validators"]],
+  ["modules/b2c/jobs/tracking/_components/JobTracker", ["utils/validators"]],
+  ["modules/b2c/jobs/jobsApi", ["lib/http", "lib/correlationId"]],
+  ["modules/b2c/jobs/extensionApi", ["lib/http"]],
+  ["modules/b2c/jobs/jobApplication", ["lib/http"]],
+  ["modules/b2c/jobs/home/JobsHomePage",
+    ["components/SignUpModal", "app/(landing)/_components/LandingNavbar", "app/(landing)/_components/LandingFooter", "hooks/useAuth"]],
 ];
 const BYPASSED = [...new Set(CONSUMERS.flatMap(([, b]) => b))];
 const esc = (p: string) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -155,31 +208,23 @@ const offendersIn = (files: string[], virtual = new Map<string, string>()) => {
     return out;
   });
 };
-const bypassOffenders = () => offendersIn(walkCode(SRC));
+// This guard file itself is left out: since AB#3494 it imports rewired consumers (jobsApi) for the identity checks and holds
+// old-path literals as table data and self-check fixtures, but it mocks nothing (it does not import `vi`, checked below).
+const SELF = join(SRC, "tests/unit/refactor/finishJobs3Rewire.test.ts");
+const bypassOffenders = () => offendersIn(walkCode(SRC).filter((f) => f !== SELF));
 
 const walk = (dir: string): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
     e.isDirectory() ? walk(join(dir, e.name)) : /\.(ts|tsx)$/.test(e.name) ? [join(dir, e.name)] : []);
 // static `from "x"` (imports and re-exports), side-effect `import "x"`, dynamic `import("x")` and `require("x")` specifiers
 const SPEC = /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+|\brequire\s*\(\s*)["'`]([^"'`]+)["'`]/g;
-const FRONT_DOOR = /^@\/modules\/(foundation|candidate-features|assessment-runner|b2c|college)\/[a-z0-9-]+$/;
-// legacy imports that wait for owner decisions (AB#3471): the marketing door publishes the server-only blog loader; every other
-// front door (barrel re-exports, nothing marked side-effect free) grows route bundles when reached instead of the leaf bridge
+// a module front door: index (the module path), server.ts or one level of doors/<topic> (AB#3494, same as boundary rule W6)
+const FRONT_DOOR = /^@\/modules\/(foundation|candidate-features|assessment-runner|b2c|college)\/[a-z0-9-]+(?:\/server|\/doors\/[A-Za-z0-9-]+)?$/;
+// legacy imports still pending: the two API clients are not moved yet (roadmap owners: parserApi -> b2c/jobmatch,
+// premiumApi -> b2c/billing), so b2c/jobs is not finished. Everything else goes through split doors (AB#3494).
 const PENDING = [
-  "extensionApi.ts|@/lib/http",
-  "jobApplication.ts|@/lib/http",
-  "jobsApi.ts|@/lib/correlationId",
-  "jobsApi.ts|@/lib/http",
   "fixResumeForJob.ts|@/api/parserApi",
   "fixResumeForJob.ts|@/api/premiumApi",
-  "fixResumeForJob.ts|@/utils/jobmatchSession",
-  "home/JobsHomePage.tsx|@/app/(landing)/_components/LandingFooter",
-  "home/JobsHomePage.tsx|@/app/(landing)/_components/LandingNavbar",
-  "home/JobsHomePage.tsx|@/components/SignUpModal",
-  "home/JobsHomePage.tsx|@/hooks/useAuth",
-  "tracker/_components/JobTracker.tsx|@/hooks/useCurrentUserId",
-  "tracker/_components/JobTracker.tsx|@/utils/validators",
-  "tracking/_components/JobTracker.tsx|@/utils/validators",
 ];
 
 const scan = () => {
@@ -220,6 +265,13 @@ describe("b2c/jobs import rewire (AB#3489)", () => {
 
   it("no test of a rewired consumer mocks an old path it now bypasses (the mock would be silently skipped)", () => {
     expect(bypassOffenders()).toEqual([]);
+  });
+
+  it("this guard file mocks nothing (it imports no `vi`), so leaving it out of the bypass scan hides no mock", () => {
+    expect(existsSync(SELF)).toBe(true);
+    const vitestImports = [...readFileSync(SELF, "utf8").matchAll(/import\s*\{([^}]*)\}\s*from\s*["']vitest["']/g)];
+    expect(vitestImports).toHaveLength(1);
+    expect(vitestImports[0][1].split(",").map((x) => x.trim()).filter(Boolean).sort()).toEqual(["describe", "expect", "it"]);
   });
 
   it("the bypass guard matches alias, multi-line, typed and relative mocks and finds direct and transitive consumers (self-check)", () => {
