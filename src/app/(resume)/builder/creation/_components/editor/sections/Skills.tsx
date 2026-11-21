@@ -1,8 +1,9 @@
 "use client";
 import React, { useRef, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { Pencil, Trash2 } from "lucide-react";
 import { useResume, type CustomCategory } from "../../../_context/ResumeContext";
+import AddEntryButton from "../AddEntryButton";
 import SectionTipsPanel from "../SectionTipsPanel";
 import { useValidation } from "../../../_hooks/useValidation";
 import TechnologyChipsInput, { type TechnologyChipsInputHandle } from "../TechnologyChipsInput";
@@ -13,8 +14,23 @@ import { findSkillCategory, getSkillsForDomain, skillCategoryApiName, type Skill
 import { printedSkillKeysForDomain, templateSkillCategoryLabel } from "@/app/(resume)/templates/skillsFilterByDomain";
 import { getSkillsEditorDomain, useAccountEmail } from "@/app/(resume)/templates/_utils/activeTemplateDomain";
 import logger from "@/lib/logger";
-import { isBuiltInCategoryName, renameCategoryErrorMessage } from "../../../_utils/skillCategoryName";
+import {
+  customCategoryApiName,
+  deleteCategoryErrorMessage,
+  isBuiltInCategoryName,
+  builtInCategoryKey,
+  removeFromEveryBucket,
+  removeFromFirstBucket,
+  renameCategoryErrorMessage,
+  skillCategoryApiNames,
+} from "../../../_utils/skillCategoryName";
 import { announceSkillAdded } from "../../../_utils/skillAddedEvent";
+import {
+  categoryDeleteBlockedReason,
+  countSkills,
+  deleteFailureMessage,
+  skillRemovalBlockedReason,
+} from "../../../_utils/sectionDeleteRules";
 
 function uid(): string {
   return Math.random().toString(36).slice(2, 10);
@@ -124,6 +140,11 @@ const Skills: React.FC = () => {
 
   const hiddenPredefined: string[] = (categorizedSkills as any).hidden_predefined_categories || [];
 
+  // The resume must keep at least one skill (the server refuses to remove the last: SECTION_POLICIES, AB#3240).
+  // Counted over ALL categories kept in state, not just the ones this domain shows, as the server counts them.
+  const totalSkills = countSkills(resumeData.categorizedSkills);
+  const lastSkillReason = skillRemovalBlockedReason(totalSkills);
+
   // DEBUG: Log what categories we have
   logger.debug('Skill categories available:', {
     skillCategoriesKeys: SKILL_CATEGORIES.map((c) => c.key),
@@ -162,16 +183,20 @@ const Skills: React.FC = () => {
     // does not know. Hiding it locally is the whole delete.
     const localSkills = (resumeData.categorizedSkills as unknown as Record<string, unknown> | undefined)?.[categoryKey];
     const neverSaved = !Array.isArray(localSkills) || localSkills.length === 0;
+    const blockedReason = categoryDeleteBlockedReason(totalSkills, Array.isArray(localSkills) ? localSkills.length : 0);
+    if (blockedReason) {
+      toast.info(blockedReason);
+      return;
+    }
     if (resumeId && !neverSaved) {
       try {
-        if (isEnhancedResume) {
-          await deleteSkillCategoryFromEnhancedResume(resumeId, skillCategoryApiName(categoryKey));
-        } else {
-          // Same name the add path sends — the API slugifies it to find the bucket.
-          await deleteSkillCategory(resumeId, skillCategoryApiName(categoryKey));
-        }
-      } catch {
-        toast.error("Failed to delete category. Please try again.");
+        // The name the add path sends (the API slugifies it to find the bucket), and
+        // the label's own name, which an older or imported save stored the skills under.
+        await removeFromEveryBucket(skillCategoryApiNames(categoryKey), (name) =>
+          isEnhancedResume ? deleteSkillCategoryFromEnhancedResume(resumeId, name) : deleteSkillCategory(resumeId, name),
+        );
+      } catch (err) {
+        toast.error(deleteCategoryErrorMessage(err));
         return;
       }
     }
@@ -237,6 +262,12 @@ const Skills: React.FC = () => {
   const isLockedBuiltIn = (custom: CustomCategory) =>
     custom.skills.length > 0 && isBuiltInCategoryName(nameOnFocusRef.current[custom.id] ?? custom.name);
 
+  // True when `name` means a built-in category that is still on screen (and so holds its own skills in that bucket).
+  const builtInBucketInUse = (name: string) => {
+    const key = builtInCategoryKey(name);
+    return Boolean(key) && !isEnhancedResume && EDITOR_CATEGORIES.some((c) => c.key === key && !hiddenPredefined.includes(c.key));
+  };
+
   const handleCustomCategoryNameBlur = async (id: string, name: string) => {
     const trimmed = name.trim();
     const savedName = (nameOnFocusRef.current[id] ?? "").trim();
@@ -275,9 +306,12 @@ const Skills: React.FC = () => {
     const renamesSavedCategory = Boolean(
       resumeId && savedName && savedName !== trimmed && custom && custom.skills.length > 0,
     );
-    // The API routes a built-in name to that built-in bucket and refuses to
-    // rename onto it, so say so now instead of after a round trip.
-    if (renamesSavedCategory && isBuiltInCategoryName(trimmed)) {
+    // The API routes a built-in name to that built-in bucket: a custom category called "Framework" would put its skills
+    // into the Frameworks bucket while that category is still on screen, and deleting the box would clear the bucket.
+    // So a new name that means a built-in category still on screen is refused, for a new box as well as for a rename
+    // of a saved one. Once that category has been deleted the name is free again (the API maps it back to the bucket).
+    // A name the box already had when it gained focus is left alone.
+    if (trimmed !== savedName && ((renamesSavedCategory && isBuiltInCategoryName(trimmed)) || builtInBucketInUse(trimmed))) {
       toast.error(`"${trimmed}" is a built-in category name. Please choose a different name.`);
       applyCustomCategoryName(id, savedName);
       return;
@@ -308,15 +342,26 @@ const Skills: React.FC = () => {
   const handleDeleteCustomCategory = async (id: string) => {
     const resumeId = resumeData.resume_id;
     const custom = customCategories.find((c) => c.id === id);
-    if (resumeId && custom?.name) {
+    const blockedReason = categoryDeleteBlockedReason(totalSkills, custom?.skills.length ?? 0);
+    if (blockedReason) {
+      toast.info(blockedReason);
+      return;
+    }
+    // An empty category has nothing stored on the server, so there is nothing to delete there. And a custom category whose
+    // name means a built-in one must not send a category delete: the server would clear the whole built-in bucket.
+    if (resumeId && custom?.name && custom.skills.length > 0) {
+      if (builtInBucketInUse(custom.name)) {
+        toast.error(`"${custom.name}" is a built-in category name. Remove its skills one by one, or rename the category.`);
+        return;
+      }
       try {
         if (isEnhancedResume) {
-          await deleteSkillCategoryFromEnhancedResume(resumeId, custom.name);
+          await deleteSkillCategoryFromEnhancedResume(resumeId, customCategoryApiName(custom.name));
         } else {
-          await deleteSkillCategory(resumeId, custom.name);
+          await deleteSkillCategory(resumeId, customCategoryApiName(custom.name));
         }
-      } catch {
-        toast.error("Failed to delete category. Please try again.");
+      } catch (err) {
+        toast.error(deleteCategoryErrorMessage(err));
         return;
       }
     }
@@ -370,6 +415,7 @@ const Skills: React.FC = () => {
                         label={cat.label}
                         selectedTechnologies={currentSkills}
                         onTechnologiesChange={(skills) => handleCategorySkillsChange(cat.key, skills)}
+                        removeBlockedReason={lastSkillReason}
                         suggestions={cat.suggestions}
                         placeholder={cat.placeholder}
                         error={errors[`Skills-0-${cat.key}`]}
@@ -409,6 +455,10 @@ const Skills: React.FC = () => {
                           }
                         } : undefined}
                         onRemoveSkill={resumeData.resume_id ? async (skill) => {
+                          if (lastSkillReason) {
+                            toast.info(lastSkillReason);
+                            throw new Error("api_failed");
+                          }
                           const storedSkillId = categorizedSkills.skill_id_map?.[`${cat.key}:${skill}`];
                           // The enhanced delete endpoint (delete_skill_from_enhanced_category)
                           // matches the skill's real backend id only and rejects a plain
@@ -428,15 +478,18 @@ const Skills: React.FC = () => {
                           }
                           try {
                             const apiCategory = skillCategoryApiName(cat.key);
+                            // Skills of an older or imported save sit under the label's name, not apiCategory.
+                            const removeFrom = (remove: (name: string) => Promise<unknown>) =>
+                              removeFromFirstBucket(skillCategoryApiNames(cat.key), remove);
                             if (isEnhancedResume) {
-                              await deleteSkillFromEnhancedResume(resumeData.resume_id!, apiCategory, skillIdentifier);
+                              await removeFrom((name) => deleteSkillFromEnhancedResume(resumeData.resume_id!, name, skillIdentifier));
                               // The delete endpoint only returns the technical_skills
                               // array, not a rescored ats_display -- resolve any "not
                               // demonstrated" suggestion for this exact skill locally
                               // instead of waiting on a rescore that never happens.
                               resolveSkillRemovedSuggestions(skill, apiCategory);
                             } else {
-                              await deleteSkillById(resumeData.resume_id!, apiCategory, skillIdentifier);
+                              await removeFrom((name) => deleteSkillById(resumeData.resume_id!, name, skillIdentifier));
                             }
                             setResumeData(prev => {
                               const newMap = { ...(prev.categorizedSkills?.skill_id_map ?? {}) };
@@ -457,7 +510,12 @@ const Skills: React.FC = () => {
                             bumpResumeSavedVersion();
                             toast.success("Skill removed successfully.");
                           } catch (err) {
-                            const errorMsg = err instanceof Error ? err.message : "Failed to remove skill. Please try again.";
+                            // Removing the last skill is refused by a business rule (400 / 422): say so, not "Request failed with status code 4xx".
+                          const errorMsg = deleteFailureMessage(
+                            err,
+                            err instanceof Error ? err.message : "Failed to remove skill. Please try again.",
+                            "skills",
+                          );
                             toast.error(errorMsg);
                             throw new Error("api_failed");
                           }
@@ -467,8 +525,12 @@ const Skills: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => handleDeletePredefinedCategory(cat.key)}
-                      className="mt-6 p-1.5 text-gray-300 hover:text-red-500 transition-colors opacity-0 group-hover:opacity-100"
-                      title={`Remove ${cat.label} category`}
+                      disabled={Boolean(categoryDeleteBlockedReason(totalSkills, currentSkills.length))}
+                      className={`mt-6 p-1.5 text-gray-300 transition-colors opacity-0 group-hover:opacity-100 ${
+                        categoryDeleteBlockedReason(totalSkills, currentSkills.length) ? "cursor-not-allowed" : "hover:text-red-500"
+                      }`}
+                      title={categoryDeleteBlockedReason(totalSkills, currentSkills.length) ?? `Remove ${cat.label} category`}
+                      aria-label={categoryDeleteBlockedReason(totalSkills, currentSkills.length) ?? `Remove ${cat.label} category`}
                     >
                       <Trash2 size={15} />
                     </button>
@@ -511,13 +573,15 @@ const Skills: React.FC = () => {
                       label=""
                       selectedTechnologies={custom.skills}
                       onTechnologiesChange={(skills) => handleCustomCategorySkillsChange(custom.id, skills)}
+                      removeBlockedReason={lastSkillReason}
                       suggestions={[]}
                       placeholder={custom.name ? `Add ${custom.name} skills...` : "Add skills..."}
                       onAddSkill={resumeData.resume_id && custom.name ? async (skill) => {
                         try {
+                          const apiCategory = customCategoryApiName(custom.name);
                           const { id } = isEnhancedResume
-                            ? await addSkillToEnhancedResume(resumeData.resume_id!, custom.name, skill)
-                            : await addSkillToCategory(resumeData.resume_id!, custom.name, skill);
+                            ? await addSkillToEnhancedResume(resumeData.resume_id!, apiCategory, skill)
+                            : await addSkillToCategory(resumeData.resume_id!, apiCategory, skill);
                           if (id) {
                             setResumeData(prev => ({
                               ...prev,
@@ -537,7 +601,7 @@ const Skills: React.FC = () => {
                           // unrelated save or a page refresh for the preview to catch up.
                           bumpResumeSavedVersion();
                           toast.success("Skill added successfully.");
-                          announceSkillAdded(skill, custom.name);
+                          announceSkillAdded(skill, apiCategory);
                         } catch (err) {
                           const errorMsg = err instanceof Error ? err.message : "Failed to add skill. Please try again.";
                           toast.error(errorMsg);
@@ -545,6 +609,10 @@ const Skills: React.FC = () => {
                         }
                       } : undefined}
                       onRemoveSkill={resumeData.resume_id && custom.name ? async (skill) => {
+                        if (lastSkillReason) {
+                          toast.info(lastSkillReason);
+                          throw new Error("api_failed");
+                        }
                         const storedSkillId = categorizedSkills.skill_id_map?.[`${custom.name}:${skill}`];
                         // See the predefined-category handler above: builder resumes can
                         // delete by name, enhanced resumes need the real backend id, and
@@ -555,11 +623,12 @@ const Skills: React.FC = () => {
                           throw new Error("api_failed");
                         }
                         try {
+                          const apiCategory = customCategoryApiName(custom.name);
                           if (isEnhancedResume) {
-                            await deleteSkillFromEnhancedResume(resumeData.resume_id!, custom.name, skillIdentifier);
-                            resolveSkillRemovedSuggestions(skill, custom.name);
+                            await deleteSkillFromEnhancedResume(resumeData.resume_id!, apiCategory, skillIdentifier);
+                            resolveSkillRemovedSuggestions(skill, apiCategory);
                           } else {
-                            await deleteSkillById(resumeData.resume_id!, custom.name, skillIdentifier);
+                            await deleteSkillById(resumeData.resume_id!, apiCategory, skillIdentifier);
                           }
                           setResumeData(prev => {
                             const newMap = { ...(prev.categorizedSkills?.skill_id_map ?? {}) };
@@ -580,7 +649,12 @@ const Skills: React.FC = () => {
                           bumpResumeSavedVersion();
                           toast.success("Skill removed successfully.");
                         } catch (err) {
-                          const errorMsg = err instanceof Error ? err.message : "Failed to remove skill. Please try again.";
+                          // Removing the last skill is refused by a business rule (400 / 422): say so, not "Request failed with status code 4xx".
+                          const errorMsg = deleteFailureMessage(
+                            err,
+                            err instanceof Error ? err.message : "Failed to remove skill. Please try again.",
+                            "skills",
+                          );
                           toast.error(errorMsg);
                           throw new Error("api_failed");
                         }
@@ -606,9 +680,14 @@ const Skills: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => handleDeleteCustomCategory(custom.id)}
-                      className="p-1.5 text-gray-300 hover:text-red-500 focus-visible:text-red-500 transition-colors opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
-                      title="Remove category"
-                      aria-label={`Remove ${custom.name || "category"}`}
+                      disabled={Boolean(categoryDeleteBlockedReason(totalSkills, custom.skills.length))}
+                      className={`p-1.5 text-gray-300 transition-colors opacity-0 group-hover:opacity-100 focus-visible:opacity-100 ${
+                        categoryDeleteBlockedReason(totalSkills, custom.skills.length)
+                          ? "cursor-not-allowed"
+                          : "hover:text-red-500 focus-visible:text-red-500"
+                      }`}
+                      title={categoryDeleteBlockedReason(totalSkills, custom.skills.length) ?? "Remove category"}
+                      aria-label={categoryDeleteBlockedReason(totalSkills, custom.skills.length) ?? `Remove ${custom.name || "category"}`}
                     >
                       <Trash2 size={15} />
                     </button>
@@ -617,15 +696,14 @@ const Skills: React.FC = () => {
               </div>
             ))}
 
+            {lastSkillReason && totalSkills === 1 && (
+              <p role="note" className="text-xs text-gray-500">
+                At least one skill is required, so the last one can&apos;t be removed.
+              </p>
+            )}
+
             {/* Add custom category button */}
-            <button
-              type="button"
-              onClick={handleAddCustomCategory}
-              className="flex items-center gap-2 text-sm text-blue-600 hover:text-blue-700 font-medium w-fit"
-            >
-              <Plus size={16} />
-              Add Custom Category
-            </button>
+            <AddEntryButton label="Add custom category" onClick={handleAddCustomCategory} />
           </div>
         </div>
 
@@ -642,7 +720,7 @@ const Skills: React.FC = () => {
                     <strong>Categorize your skills</strong> to make them easy to scan. Group them by Programming Languages, Frameworks, Databases, Tools, Cloud Platforms, and Soft Skills.
                   </p>
                   <p>
-                    Use <strong>Add Custom Category</strong> to create your own skill groups like "Architecture Patterns", "DevOps Tools", or any domain-specific set.
+                    Use <strong>Add custom category</strong> to create your own skill groups like "Architecture Patterns", "DevOps Tools", or any domain-specific set.
                   </p>
                   <p>
                     Use specific, searchable keywords that ATS systems recognize. Include both hard skills (technical) and soft skills (communication, leadership).

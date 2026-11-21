@@ -1,4 +1,5 @@
 "use client";
+import { entriesWithEditingInPlace } from "../../../_utils/entryOrder";
 import React, { useRef, useEffect, useState } from "react";
 import { useResume } from "../../../_context/ResumeContext";
 import { useAISuggestions } from "../../../_hooks/useAISuggestions";
@@ -18,7 +19,7 @@ import {
 } from "react-icons/fa";
 import { RiEdit2Fill } from 'react-icons/ri';
 import { Trash2, ArrowLeft } from 'lucide-react';
-import { LuPlus } from 'react-icons/lu';
+import AddEntryButton from '../AddEntryButton';
 import NibPenSparkleIcon from "../NibPenSparkleIcon";
 import { deleteResumeSectionItem } from "@/api/resumeApi";
 import { deleteSectionItemFromEnhancedResume } from "@/api/enhancerApi";
@@ -33,6 +34,10 @@ interface InterestEntry {
   category?: string;
   id?: string; // ✅ NEW: Add item ID for backend tracking
 }
+
+// The description is rich text, so a cleared editor can still hold "<br>" or "<p></p>".
+const visibleText = (html: string): string =>
+  (html || "").replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").trim();
 
 const emptyInterest = (): InterestEntry => ({
   name: "",
@@ -112,6 +117,7 @@ const Interests: React.FC = () => {
         const globalIndex = savedEntries.length + editIndex;
         const isValid = validateRequired("interest", globalIndex, {
           name: interest.name,
+          description: visibleText(interest.description),
         });
         if (!isValid) allValid = false;
       });
@@ -135,7 +141,7 @@ const Interests: React.FC = () => {
   useEffect(() => {
     // See Internships.tsx's sibling effect: an id-less entry is genuinely
     // new and must stay id-less — backfilling by array POSITION is unsound.
-    const allEntries = [...savedEntries, ...editingEntries.filter(hasValidData)];
+    const allEntries = entriesWithEditingInPlace(savedEntries, editingEntries.filter(hasValidData), editingOriginalIndex);
     setResumeData(prev => {
       if (JSON.stringify(prev.interests) === JSON.stringify(allEntries)) return prev;
       return { ...prev, interests: allEntries };
@@ -472,13 +478,7 @@ Master blockchain technologies and distributed systems architecture, contributin
           </div>
 
           <div className="pt-2">
-            <button
-              type="button"
-              onClick={addNewEntry}
-              className="flex w-fit p-3 items-center justify-center text-xs font-semibold bg-[#e5e5e5] hover:bg-[#2557a7] rounded-full transition-colors group"
-            >
-              <LuPlus size={20} className="text-[#595959] group-hover:text-white"/>
-            </button>
+            <AddEntryButton label="Add interest" onClick={addNewEntry} />
           </div>
         </div>
       )}
@@ -559,7 +559,7 @@ Master blockchain technologies and distributed systems architecture, contributin
                         </button>
                       </div>
 
-                      <div className="w-full rounded-lg bg-[#faf9f8] hover:bg-[#f3f2f1] mt-2 focus:border-b focus:border-b-[#2557a7] overflow-hidden">
+                      <div className={`w-full rounded-lg bg-[#faf9f8] hover:bg-[#f3f2f1] mt-2 focus:border-b focus:border-b-[#2557a7] overflow-hidden ${errors[`interest-${globalIndex}-description`] ? "border-2 border-red-500" : ""}`}>
                         {/* Toolbar */}
                         <div className="flex items-center gap-1 px-3 py-2 bg-[#faf9f8] flex-wrap">
                           <ToolbarButton onClick={() => exec(editIndex, "bold")} title="Bold" icon={<FaBold />} />
@@ -577,11 +577,17 @@ Master blockchain technologies and distributed systems architecture, contributin
                           contentEditable
                           suppressContentEditableWarning
                           lang="en"
+                          aria-invalid={!!errors[`interest-${globalIndex}-description`]}
                           onInput={() => onEditorInput(editIndex)}
                           className="w-full px-3 py-2 text-sm text-black min-h-[120px] focus:outline-none border-b-2 border-transparent focus:border-[#2557a7] [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5"
                           spellCheck={spellCheckEnabled}
                         />
                       </div>
+                      {errors[`interest-${globalIndex}-description`] && (
+                        <span className="text-xs text-red-500">
+                          {errors[`interest-${globalIndex}-description`]}
+                        </span>
+                      )}
                     </div>
                   </div>
                 );

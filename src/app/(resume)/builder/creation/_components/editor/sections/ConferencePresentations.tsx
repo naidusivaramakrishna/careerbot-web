@@ -1,10 +1,11 @@
 import React, { useRef, useEffect, useState } from "react";
+import { entriesWithEditingInPlace } from "../../../_utils/entryOrder";
 import { useResume } from "../../../_context/ResumeContext";
 import { useValidation } from "../../../_hooks/useValidation";
 import { toast } from "sonner";
 import { Trash2 } from 'lucide-react';
 import { RiEdit2Fill } from 'react-icons/ri';
-import { LuPlus } from 'react-icons/lu';
+import AddEntryButton from '../AddEntryButton';
 import { deleteResumeSectionItem } from "@/api/resumeApi";
 import { deleteSectionItemFromEnhancedResume } from "@/api/enhancerApi";
 import { waitForSectionAutosaveBeforeDelete } from "../../../_utils/sectionDeleteGuard";
@@ -57,6 +58,9 @@ const ConferencePresentations: React.FC = () => {
     return [];
   });
 
+  // Where the entry open in the editor was taken from, so it goes back there and not to the end.
+  const [editingOriginalIndex, setEditingOriginalIndex] = useState<number | null>(null);
+
   useEffect(() => {
     type ValidateEvent = CustomEvent<{ section: string; resultRef: { valid: boolean } }>;
     const handleValidateSave = (e: ValidateEvent) => {
@@ -77,10 +81,7 @@ const ConferencePresentations: React.FC = () => {
   }, [editingEntries, savedEntries, validateRequired]);
 
   useEffect(() => {
-    const validEntries = [
-      ...savedEntries,
-      ...editingEntries.filter(hasValidData)
-    ];
+    const validEntries = entriesWithEditingInPlace(savedEntries, editingEntries.filter(hasValidData), editingOriginalIndex);
     setResumeData(prev => {
       const prevItems = (prev.conferencePresentations ?? []) as Array<Record<string, unknown>>;
       const merged = validEntries.map((entry, idx) => {
@@ -91,7 +92,7 @@ const ConferencePresentations: React.FC = () => {
       if (JSON.stringify(prev.conferencePresentations) === JSON.stringify(merged)) return prev;
       return { ...prev, conferencePresentations: merged };
     });
-  }, [savedEntries, editingEntries]);
+  }, [savedEntries, editingEntries, editingOriginalIndex]);
 
   useEffect(() => {
     if (!resumeData.conferencePresentations?.length) return;
@@ -124,6 +125,7 @@ const ConferencePresentations: React.FC = () => {
   };
 
   const addNewEntry = () => {
+    setEditingOriginalIndex(null);
     setEditingEntries([emptyPresentation()]);
   };
 
@@ -161,6 +163,7 @@ const ConferencePresentations: React.FC = () => {
   };
 
   const editEntry = (index: number) => {
+    setEditingOriginalIndex(index);
     const entryToEdit = savedEntries[index];
     const updatedSaved = [...savedEntries];
     updatedSaved.splice(index, 1);
@@ -217,12 +220,7 @@ const ConferencePresentations: React.FC = () => {
           </div>
 
           {editingEntries.length === 0 && (
-            <button
-              onClick={addNewEntry}
-              className="flex items-center gap-2 text-blue-600 hover:text-blue-800 text-sm mt-4"
-            >
-              <LuPlus size={16} /> Add Conference Presentation
-            </button>
+            <AddEntryButton label="Add conference presentation" onClick={addNewEntry} />
           )}
         </div>
       )}
@@ -232,7 +230,11 @@ const ConferencePresentations: React.FC = () => {
         <div className="flex gap-6 items-start">
           <div className="flex-1 mt-6 pr-2">
             <div className="flex flex-col gap-3">
-          {editingEntries.map((presentation, editIndex) => (
+          {editingEntries.map((presentation, editIndex) => {
+            const globalIndex = savedEntries.length + editIndex;
+            const titleError = errors[`conference_presentations-${globalIndex}-title`];
+            const conferenceNameError = errors[`conference_presentations-${globalIndex}-conferenceName`];
+            return (
               <div key={editIndex} className="flex flex-col gap-3 pb-4">
                 <div className="grid grid-cols-2 gap-4">
                   <div>
@@ -277,14 +279,11 @@ const ConferencePresentations: React.FC = () => {
                     placeholder="e.g., AI Applications in Precision Medicine"
                     value={presentation.title}
                     onChange={(e) => handleChange(editIndex, 'title', e.target.value)}
-                    onBlur={() => validateRequired("conference_presentations", savedEntries.length + editIndex, { title: presentation.title })}
-                    className={`w-full px-3 py-3.5 text-sm rounded-md text-black hover:bg-gray-100 bg-[#faf9f8] border-2 ${
-                      errors[`conference_presentations-${savedEntries.length + editIndex}-title`] ? "border-red-500 focus:border-red-500" : "border-transparent focus:border-[#2557a7]"
-                    } focus:outline-none`}
+                    onBlur={() => validateRequired("conference_presentations", globalIndex, { title: presentation.title })}
+                    aria-invalid={!!titleError}
+                    className={`w-full px-3 py-3.5 text-sm rounded-md text-black hover:bg-gray-100 bg-[#faf9f8] border-2 focus:outline-none ${titleError ? "border-red-500 focus:border-red-500" : "border-transparent focus:border-[#2557a7]"}`}
                   />
-                  {errors[`conference_presentations-${savedEntries.length + editIndex}-title`] && (
-                    <span className="text-xs text-red-500">{errors[`conference_presentations-${savedEntries.length + editIndex}-title`]}</span>
-                  )}
+                  {titleError && <span className="text-xs text-red-500">{titleError}</span>}
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
@@ -297,14 +296,11 @@ const ConferencePresentations: React.FC = () => {
                       placeholder="e.g., American Association for Cancer Research"
                       value={presentation.conferenceName}
                       onChange={(e) => handleChange(editIndex, 'conferenceName', e.target.value)}
-                      onBlur={() => validateRequired("conference_presentations", savedEntries.length + editIndex, { conferenceName: presentation.conferenceName })}
-                      className={`w-full px-3 py-3.5 text-sm rounded-md text-black hover:bg-gray-100 bg-[#faf9f8] border-2 ${
-                        errors[`conference_presentations-${savedEntries.length + editIndex}-conferenceName`] ? "border-red-500 focus:border-red-500" : "border-transparent focus:border-[#2557a7]"
-                      } focus:outline-none`}
+                      onBlur={() => validateRequired("conference_presentations", globalIndex, { conferenceName: presentation.conferenceName })}
+                      aria-invalid={!!conferenceNameError}
+                      className={`w-full px-3 py-3.5 text-sm rounded-md text-black hover:bg-gray-100 bg-[#faf9f8] border-2 focus:outline-none ${conferenceNameError ? "border-red-500 focus:border-red-500" : "border-transparent focus:border-[#2557a7]"}`}
                     />
-                    {errors[`conference_presentations-${savedEntries.length + editIndex}-conferenceName`] && (
-                      <span className="text-xs text-red-500">{errors[`conference_presentations-${savedEntries.length + editIndex}-conferenceName`]}</span>
-                    )}
+                    {conferenceNameError && <span className="text-xs text-red-500">{conferenceNameError}</span>}
                   </div>
                   <div>
                     <label className="block text-sm font-semibold text-[#3b3b3b] mb-1">
@@ -320,7 +316,8 @@ const ConferencePresentations: React.FC = () => {
                   </div>
                 </div>
               </div>
-            ))}
+            );
+          })}
             </div>
           </div>
 

@@ -1,5 +1,7 @@
+import { entriesWithEditingInPlace } from "../../../_utils/entryOrder";
 import React, { useRef, useEffect, useState } from "react";
 import { useResume } from "../../../_context/ResumeContext";
+import { adoptResumeEntries } from "../../../_utils/adoptResumeEntries";
 import { useAISuggestions } from "../../../_hooks/useAISuggestions";
 import { useValidation } from "../../../_hooks/useValidation";
 import AISuggestions from "../AISuggestions";
@@ -24,7 +26,7 @@ import {
 } from "react-icons/fa";
 import { RiEdit2Fill } from 'react-icons/ri';
 import { Trash2, ArrowLeft } from 'lucide-react';
-import { LuPlus } from 'react-icons/lu';
+import AddEntryButton from '../AddEntryButton';
 import NibPenSparkleIcon from "../NibPenSparkleIcon";
 import { deleteResumeSectionItem } from "@/api/resumeApi";
 import { deleteSectionItemFromEnhancedResume } from "@/api/enhancerApi";
@@ -164,6 +166,9 @@ const Internships: React.FC = () => {
     return () => window.removeEventListener("resume-open-entry", handleOpenEntry as EventListener);
   }, [savedEntries]);
 
+  // What this editor last put into the resume: a change of the resume that equals it came from here, not from outside.
+  const writtenRef = useRef<typeof savedEntries | null>(null);
+
   useEffect(() => {
     // An entry without its own id is genuinely new and must stay id-less —
     // the backend appends it as a new item and assigns the real id (synced
@@ -173,7 +178,8 @@ const Internships: React.FC = () => {
     // id, and the next save then overwrites that existing entry instead of
     // creating a new one. See the sibling effect below for the safe,
     // identity-checked way to backfill backend-assigned ids.
-    const allEntries = [...savedEntries, ...editingEntries.filter(hasValidData)];
+    const allEntries = entriesWithEditingInPlace(savedEntries, editingEntries.filter(hasValidData), editingOriginalIndex);
+    writtenRef.current = allEntries;
     setResumeData(prev => {
       if (JSON.stringify(prev.internships) === JSON.stringify(allEntries)) return prev;
       return { ...prev, internships: allEntries };
@@ -194,15 +200,11 @@ const Internships: React.FC = () => {
         setEditingEntries([]);
         return validFromApi;
       }
-      if (editingEntries.length > 0) return prev;
-      if (prev.length !== resumeData.internships!.length) return prev;
-      let changed = false;
-      const updated = prev.map((entry, idx) => {
-        const backendId = resumeData.internships![idx]?.id;
-        if (backendId && !entry.id) { changed = true; return { ...entry, id: backendId }; }
-        return entry;
-      });
-      return changed ? updated : prev;
+      // An entry with data open in the form is not disturbed; a form with nothing typed in it is not "open".
+      const formUntouched = editingOriginalIndex === null && editingEntries.every(e => JSON.stringify(e) === JSON.stringify(emptyInternship()));
+      if (editingEntries.length > 0 && !formUntouched) return prev;
+      // The resume changed from outside this editor (backend ids, an enhancer fix, a reload): take the entries over.
+      return adoptResumeEntries(prev, resumeData.internships!.filter(hasValidData), writtenRef.current);
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resumeData.internships]);
@@ -534,13 +536,7 @@ Optimized database queries and API endpoints resulting in 50% faster load times 
           </div>
 
           <div className="pt-2">
-            <button
-              type="button"
-              onClick={addNewEntry}
-              className="flex w-fit p-3 items-center justify-center text-xs font-semibold bg-[#e5e5e5] hover:bg-[#2557a7] rounded-full transition-colors group"
-            >
-              <LuPlus size={20} className="text-[#595959] group-hover:text-white"/>
-            </button>
+            <AddEntryButton label="Add internship" onClick={addNewEntry} />
           </div>
         </div>
       )}
