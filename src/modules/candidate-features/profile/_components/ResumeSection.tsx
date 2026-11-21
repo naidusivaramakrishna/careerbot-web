@@ -3,7 +3,7 @@ import React, { useState, useEffect, useRef } from 'react'
 import { uploadResume, getResume, deleteResume, ResumeResponse, ResumeUploadResponse, ResumeDeleteResponse } from '@/api/userApi';
 import { toast } from "sonner";
 import { useProfileContext } from '../context/ProfileContext';
-import { useDashboard } from '@/contexts/DashboardContext';
+import { useDashboardRefresh } from '@/modules/foundation/dashboard-refresh/doors/dashboardRefresh';
 import { ProfileData } from '../_types/ProfileData';
 import logger from '@/lib/logger';
 import { CheckCircle, FileText, Info, Trash2, Upload } from 'lucide-react';
@@ -19,7 +19,7 @@ const savedFileName = () => (typeof window !== 'undefined' && localStorage.getIt
 
 const ResumeSection = ({ setTempProfile }: ResumeSectionProps) => {
     const { profileData, setProfileData } = useProfileContext();
-    const { refreshDashboard } = useDashboard();
+    const refreshDashboard = useDashboardRefresh();
     const fileInputRef = useRef<HTMLInputElement>(null);
     const [resumeUrl, setResumeUrl] = useState<string | null>(profileData.resume_url ?? null);
     const [fileName, setFileName] = useState<string>(profileData.filename ?? '');

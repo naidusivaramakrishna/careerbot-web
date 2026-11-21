@@ -11,7 +11,7 @@ import ConfirmDeleteModal from "../ConfirmDeleteModal";
 import Modal from "@/components/common/Modal";
 import CertificationEmptyState from "./CertificationEmptyState";
 import { useProfileContext } from "../../context/ProfileContext";
-import { useDashboard } from "@/contexts/DashboardContext";
+import { useDashboardRefresh } from "@/modules/foundation/dashboard-refresh/doors/dashboardRefresh";
 
 interface CertificationsSectionProps extends CertificationSectionProps {
     isAutoFill?: boolean; // Flag to indicate if data is from resume/LinkedIn import
@@ -23,7 +23,7 @@ export default function CertificationsSection({
     isAutoFill = false,
 }: CertificationsSectionProps) {
     const { setProfileData } = useProfileContext(); //  Get setProfileData from context
-    const { refreshDashboard } = useDashboard();
+    const refreshDashboard = useDashboardRefresh();
     const [editingIndex, setEditingIndex] = useState<number | null>(0);
     const [certificationForm, setCertificationForm] = useState<Partial<Certification>>({});
     const [validationErrors, setValidationErrors] = useState<ValidationError[]>([]);

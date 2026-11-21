@@ -2,7 +2,7 @@
 import { Camera, Github, Mail, MapPin, Phone, X } from 'lucide-react';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useProfileContext } from '../context/ProfileContext';
-import { useDashboard } from '@/contexts/DashboardContext';
+import { useDashboardRefresh } from '@/modules/foundation/dashboard-refresh/doors/dashboardRefresh';
 import ProfileTabs from './ProfileTabs';
 import Image from 'next/image';
 import { toast } from 'sonner';
@@ -88,7 +88,7 @@ function mapBackendToFrontend(backendProfile: UserProfile): ProfileData {
 
 const MainSection = ({ initialData }: { initialData?: ProfileData }) => {
   const { profileData, setProfileData, setActiveTab, setProfilePicUrl } = useProfileContext();
-  const { refreshDashboard } = useDashboard();
+  const refreshDashboard = useDashboardRefresh();
   const personalInfoRef = useRef<PersonalInfoRef | null>(null);
   const [username, setUsername] = useState<string | null>(null)
   const [selectedImage, setSelectedImage] = useState<string | null>(null);

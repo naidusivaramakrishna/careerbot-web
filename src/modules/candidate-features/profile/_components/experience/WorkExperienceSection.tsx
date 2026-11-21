@@ -8,7 +8,7 @@ import ExperienceForm from "./ExperienceForm";
 import ExperienceList from "./ExperienceList";
 import { ExperienceSectionProps, ValidationError } from "../../_types/experience-types";
 import { useProfileContext } from "../../context/ProfileContext";
-import { useDashboard } from "@/contexts/DashboardContext";
+import { useDashboardRefresh } from "@/modules/foundation/dashboard-refresh/doors/dashboardRefresh";
 import ExperienceEmptyState from "./ExperienceEmptyState";
 import Modal from "@/components/common/Modal";
 import ConfirmDeleteModal from "../ConfirmDeleteModal";
@@ -22,7 +22,7 @@ export default function WorkExperienceSection({
     isAutoFill = false,
 }: WorkExperienceSectionProps) {
     const { setProfileData } = useProfileContext();
-    const { refreshDashboard } = useDashboard();
+    const refreshDashboard = useDashboardRefresh();
     const [editingIndex, setEditingIndex] = useState<number | null>(0);
     const [experienceForm, setExperienceForm] = useState<Partial<Experience>>({});
     const [validationErrors, setValidationErrors] = useState<ValidationError[]>([]);
