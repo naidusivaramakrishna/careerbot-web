@@ -7,7 +7,8 @@ import Tabs from "./Tabs";
 import BuilderTabs from "./BuilderTabs";
 import TemplatesTab from "../templates/TemplatesTab";
 import JobMatchTab from "../job/JobMatchTab";
-import EditorTab from "../editor/EditorTab";
+import EditorTab, { blurValidationError } from "../editor/EditorTab";
+import { getAccountEmail, getActiveTemplateDomain } from "@/app/(resume)/templates/_utils/activeTemplateDomain";
 import ResumeGPTTab from "../resumeGPT/ResumeGPTTab";
 import AIReviewTab from "../aiReview/AIReviewTab";
 import ScoreTab from "../score/ScoreTab";
@@ -39,13 +40,14 @@ import Awards from "../editor/sections/Awards";
 
 import { initialSections } from "../../_utils/sectionsConfig";
 import { LEVEL_ONLY_SECTIONS, TEMPLATE_ONLY_SECTIONS, isFresherSelected } from "../../_utils/sectionLevelRules";
-import { isSectionKnownEmpty, sectionsForOrderList } from "../../_utils/sectionPayloadKeys";
+import { isSectionKnownEmpty, sectionCompletionStatus, sectionsForOrderList } from "../../_utils/sectionPayloadKeys";
 import Publications from "../editor/sections/Publications";
 import Patents from "../editor/sections/Patents";
 import Interests from "../editor/sections/Interests";
 import Hobbies from "../editor/sections/Hobbies";
 import Languages from "../editor/sections/Languages";
 import Declaration from "../editor/sections/Declaration";
+import { peekAddedSections, saveAddedSections, saveSectionOrder, sectionOrderKey as sectionOrderStorageKey } from "../../_lib/sectionOrderStorage";
 
 interface SectionProps {
   formData: Record<string, string>;
@@ -167,6 +169,7 @@ const ResumeSide: React.FC<ResumeSideProps> = ({
     setSectionOrder,
     setEditorMainSections,
     enhancedDataVersion,
+    resumeSource,
   } = useResume();
 
   // Defined before sections useState so both initializers can reference it
@@ -188,8 +191,7 @@ const ResumeSide: React.FC<ResumeSideProps> = ({
     }
 
     const userEmail = typeof window !== 'undefined' ? localStorage.getItem('userEmail') : null;
-    const sectionOrderKey = userEmail ? `sectionOrder_${userEmail}` : 'sectionOrder';
-    const hasSavedOrder = typeof window !== 'undefined' && !!localStorage.getItem(sectionOrderKey);
+    const hasSavedOrder = typeof window !== 'undefined' && !!resumeId && !!localStorage.getItem(sectionOrderStorageKey(userEmail, resumeId));
 
     if (hasSavedOrder) {
       // localStorage sectionOrder = exact main list (core + any extras the user added).
@@ -242,8 +244,7 @@ const ResumeSide: React.FC<ResumeSideProps> = ({
     }
 
     const userEmail = typeof window !== 'undefined' ? localStorage.getItem('userEmail') : null;
-    const sectionOrderKey = userEmail ? `sectionOrder_${userEmail}` : 'sectionOrder';
-    const hasSavedOrder = typeof window !== 'undefined' && !!localStorage.getItem(sectionOrderKey);
+    const hasSavedOrder = typeof window !== 'undefined' && !!resumeId && !!localStorage.getItem(sectionOrderStorageKey(userEmail, resumeId));
 
     // A level-only section that is not allowed here is not in the main list, so it is offered under Add New Sections.
     const mainNames = new Set(dropLevelOnlySectionsUnlessFresher(sectionOrder.map((name) => ({ name }))).map((s) => s.name));
@@ -307,14 +308,13 @@ const ResumeSide: React.FC<ResumeSideProps> = ({
       // score categories cannot fall through and create an empty modal.
       ?? (sections.some(section => section.name === openSection) ? openSection : null);
     if (!builderName) return;
-    const idx = sections.findIndex(s => s.name === builderName);
-    if (idx !== -1) {
+    if (sections.some(s => s.name === builderName)) {
       setIsOpen(true);
       setActiveTab("Editor");
-      setActiveSection(idx);
-      // A suggestion is an explicit intent to fix this section. Selecting the
-      // sidebar row alone leaves the user one click away from the form, which
-      // is especially confusing in the ATS workspace.
+      // ATS navigation opens one editor card but must not turn the editor into
+      // a single-section view. Closing or minimizing that card always leaves
+      // the full section list available.
+      setActiveSection(null);
       setPendingEditEntryIndex(null);
       setPendingOpenSection(builderName);
     }
@@ -434,6 +434,13 @@ const ResumeSide: React.FC<ResumeSideProps> = ({
     const allKnownSections = [...initialSections, ...defaultExtraSections, ...declarationSection];
     const sectionMap = new Map(allKnownSections.map(s => [s.name, s]));
 
+    // A resume with a saved layout of its own is shown exactly as saved (AB#3248): what the template listed and what the
+    // user added are the main list, empty or not, and what the user deleted is below. Without this, switching to another
+    // resume and back dropped an empty section the user had just added, because this list then belonged to the other
+    // resume and did not know it. Only a resume with no saved layout filters out empty extras.
+    const sectionOwnerEmail = typeof window !== 'undefined' ? localStorage.getItem('userEmail') : null;
+    const hasOwnLayout = typeof window !== 'undefined' && !!resumeId && !!localStorage.getItem(sectionOrderStorageKey(sectionOwnerEmail, resumeId));
+
     setSections(prev => {
       const prevMap = new Map(prev.map(s => [s.name, s]));
       const initialNames = new Set(initialSections.map(s => s.name));
@@ -450,6 +457,7 @@ const ResumeSide: React.FC<ResumeSideProps> = ({
         .filter((s): s is { name: string; ai: boolean } => !!s && (
           initialNames.has(s.name) ||
           prevMap.has(s.name) ||
+          (hasOwnLayout && (sectionMap.has(s.name) || customByName.has(s.name))) ||
           ((sectionMap.has(s.name) || customByName.has(s.name)) && !isSectionKnownEmpty(resumeData as never, s.name))
         )));
 
@@ -496,8 +504,7 @@ const ResumeSide: React.FC<ResumeSideProps> = ({
     setSectionOrder(newOrder);
     try {
       const email = typeof window !== 'undefined' ? localStorage.getItem('userEmail') : null;
-      const key = email ? `sectionOrder_${email}` : 'sectionOrder';
-      localStorage.setItem(key, JSON.stringify(newOrder));
+      if (resumeId) saveSectionOrder(email, resumeId, newOrder);
     } catch { /* ignore */ }
   };
 
@@ -543,14 +550,28 @@ const ResumeSide: React.FC<ResumeSideProps> = ({
     setSectionOrder(updatedOrder);
     try {
       const userEmail = typeof window !== 'undefined' ? localStorage.getItem('userEmail') : null;
-      const key = userEmail ? `sectionOrder_${userEmail}` : 'sectionOrder';
-      localStorage.setItem(key, JSON.stringify(updatedOrder));
+      if (resumeId) saveSectionOrder(userEmail, resumeId, updatedOrder);
     } catch { /* ignore */ }
   };
 
   // Section Order lists only sections the resume has content in, plus any the user added here
   // (a just-added section is still empty, but it belongs in the list).
-  const [addedSectionNames, setAddedSectionNames] = useState<string[]>([]);
+  const addedOwnerEmail = typeof window !== 'undefined' ? localStorage.getItem('userEmail') : null;
+  const [addedSectionNames, setAddedSectionNamesState] = useState<string[]>(() => peekAddedSections(addedOwnerEmail, resumeId));
+  // One ResumeSide can stay mounted while the resume id changes: follow the id in the same render it changes.
+  const [addedOwner, setAddedOwner] = useState(resumeId);
+  if (addedOwner !== resumeId) {
+    setAddedOwner(resumeId);
+    setAddedSectionNamesState(peekAddedSections(addedOwnerEmail, resumeId));
+  }
+  function setAddedSectionNames(update: (prev: string[]) => string[]) {
+    setAddedSectionNamesState((prev) => {
+      const next = update(prev);
+      if (next !== prev && resumeId) saveAddedSections(addedOwnerEmail, resumeId, next);
+      return next;
+    });
+  }
+
   const orderListSections = sectionsForOrderList(sections, resumeData as never, addedSectionNames);
   // The list above is a subset of `sections`: translate a move in it into the full list.
   const handleOrderListDragEnd = (result: DropResult) => {
@@ -575,8 +596,7 @@ const ResumeSide: React.FC<ResumeSideProps> = ({
     setSectionOrder(updatedOrder);
     try {
       const userEmail = typeof window !== 'undefined' ? localStorage.getItem('userEmail') : null;
-      const key = userEmail ? `sectionOrder_${userEmail}` : 'sectionOrder';
-      localStorage.setItem(key, JSON.stringify(updatedOrder));
+      if (resumeId) saveSectionOrder(userEmail, resumeId, updatedOrder);
     } catch { /* ignore */ }
   };
 
@@ -613,56 +633,10 @@ const ResumeSide: React.FC<ResumeSideProps> = ({
   //   }
   // };
   const handleBlur = (key: string, value: string) => {
-  const lowerKey = key.toLowerCase();
-  const optionalFields = [
-    "linkedin",
-    "github",
-    "portfolio",
-    "currentlyworking",
-    "link",
-    "technologies",
-    "description",
-    "achievement",
-    "category",
-    "proficiencylevel",
-  ];
-
-  const isRequired = !optionalFields.some((optional) => lowerKey.includes(optional));
-
-  const trimmed = value?.trim() ?? "";
-
-  // Required-field empty check
-  if (isRequired && !trimmed) {
-    setErrors(prev => ({ ...prev, [key]: "This field is required" }));
+  const error = blurValidationError(key, value, resumeSource === "enhanced");
+  if (error) {
+    setErrors(prev => ({ ...prev, [key]: error }));
     return;
-  }
-
-  // URL domain/prefix validation for LinkedIn, GitHub, Portfolio
-  if (trimmed) {
-    let urlError: string | null = null;
-
-    if (key === "linkedinUrl") {
-      if (!trimmed.startsWith("http://") && !trimmed.startsWith("https://")) {
-        urlError = "LinkedIn URL must start with http:// or https://";
-      } else if (!trimmed.includes("linkedin.com")) {
-        urlError = "LinkedIn URL must be a linkedin.com address";
-      }
-    } else if (key === "githubUrl") {
-      if (!trimmed.startsWith("http://") && !trimmed.startsWith("https://")) {
-        urlError = "GitHub URL must start with http:// or https://";
-      } else if (!trimmed.includes("github.com")) {
-        urlError = "GitHub URL must be a github.com address";
-      }
-    } else if (key === "portfolioUrl") {
-      if (!trimmed.startsWith("http://") && !trimmed.startsWith("https://")) {
-        urlError = "Portfolio URL must start with http:// or https://";
-      }
-    }
-
-    if (urlError) {
-      setErrors(prev => ({ ...prev, [key]: urlError as string }));
-      return;
-    }
   }
 
   // Clear error
@@ -691,62 +665,17 @@ const ResumeSide: React.FC<ResumeSideProps> = ({
     }
   };
 
-  // ✅ Calculate completion status and update context
+  // Completion status for the ticks and the progress counter: one rule for every section (sectionHasSavedData: the
+  // section shows content and every field its editor marks "*" is filled), the one the editor uses to tick a card.
+  // This used to be a copy of the rules, which drifted from the editor's (Interests, Languages and Publications
+  // ticked on a name alone; Skills ticked on the flat skills list, which the Skills section never shows).
+  // The domain is read here, not inside the effect, so applying another template re-evaluates the Skills tick.
+  const activeDomain = getActiveTemplateDomain(getAccountEmail()) || "";
   useEffect(() => {
-    const isFilled = (value?: string) => !!value && value.length > 0;
-    const isArrayFilled = (arr?: string[]) => !!arr && arr.length > 0;
-
-    const newStatus: Record<string, boolean> = {
-      "Personal Info":
-        !!resumeData.personalInfo.fullname &&
-        !!resumeData.personalInfo.email &&
-        !!resumeData.personalInfo.phone &&
-        !!resumeData.personalInfo.location,
-      "Professional Summary": !!resumeData.professionalSummary.summary?.trim(),
-      Education: resumeData.education.some(
-        (edu) =>
-          isFilled(edu.school) && isFilled(edu.degree)
-      ),
-      Skills: isArrayFilled(resumeData.skills),
-      "Work Experience": resumeData.workExperience.some(
-        (exp) =>
-          isFilled(exp.company) &&
-          isFilled(exp.role)
-      ),
-      Projects: resumeData.projects.some(
-        (proj) => isFilled(proj.title) && isArrayFilled(proj.technologies)
-      ),
-      Certifications: resumeData.certifications.some(
-        (cert) => isFilled(cert.name)),
-      Achievements: resumeData.achievements.some(
-        (ach) => isFilled(ach.title)),
-      Awards: resumeData.awards.some(
-        (awd) => isFilled(awd.title)),
-      Volunteering: resumeData.volunteering.some(
-        (vol) => isFilled(vol.organization) && isFilled(vol.role)
-      ),
-      References: resumeData.references.some(
-        (ref) => isFilled(ref.name) && isFilled(ref.contact)
-      ),
-      Internships: resumeData.internships.some(
-        (intern) => isFilled(intern.company) && isFilled(intern.role)
-      ),
-      Hobbies: resumeData.hobbies.some(
-        (hobby) => isFilled(hobby.name)),
-      Interests: resumeData.interests.some(
-        (interest) => isFilled(interest.name)),
-      Languages: resumeData.languages.some(
-        (lang) => isFilled(lang.name)),
-      Publications: resumeData.publications.some(
-        (pub) => isFilled(pub.title)),
-      Patents: (resumeData.patents ?? []).some(
-        (pat) => isFilled(pat.title)),
-    };
-
-    // ✅ Update context completion status (used for progress circle)
-    setCompletionStatus(newStatus);
-
-  }, [resumeData, setCompletionStatus]);
+    setCompletionStatus(
+      sectionCompletionStatus(resumeData as never, activeDomain, { enhanced: resumeSource === "enhanced" }),
+    );
+  }, [resumeData, activeDomain, resumeSource, setCompletionStatus]);
 
   // In the normal builder this is one column within a flex row. The ATS
   // workspace already owns its grid column, so applying 32% there leaves an

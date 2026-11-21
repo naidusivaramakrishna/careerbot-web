@@ -703,6 +703,17 @@ describe("resume parser Oct 2026 fields", () => {
     expect(mapped.projects?.[1]).toMatchObject({ startDate: "", endDate: "2023" });
   });
 
+  it("keeps a project's company so the Projects editor can show and settle it (AB#3078), and not its client", () => {
+    const mapped = mapParserOutputToBuilderData({
+      projects: [
+        { title: "Inventory App", company: "Acme Corp" },
+        { title: "Portal", client: "Globex" },   // the exports print a client on its own line, not as the company
+        { title: "Blog" },
+      ],
+    } as never);
+    expect(mapped.projects?.map((p) => p.company)).toEqual(["Acme Corp", "", ""]);
+  });
+
   it("maps project_title onto jobs and internships", () => {
     const mapped = mapParserOutputToBuilderData({
       experience: [{ company: "ABC Tech", role: "Software Engineer", project_title: "Billing System" }],
@@ -742,5 +753,63 @@ describe("resume parser Oct 2026 fields", () => {
 
   it("gives an empty targetRoles when the parser sent none (schema 2.0)", () => {
     expect(mapParserOutputToBuilderData({ technical_skills: [] } as never).targetRoles).toEqual([]);
+  });
+});
+
+describe("mapParserOutputToBuilderData: extra-curricular activities", () => {
+  const activities = ["NCC Cadet", "Completed two training camps.", "Basketball Player", "Represented college in tournaments."];
+
+  it("keeps them as a custom section when the enhanced resume carries the list without section_metadata", () => {
+    const out = mapParserOutputToBuilderData({ extracurricular_activities: activities });
+    expect(out.customSections).toHaveLength(1);
+    expect(out.customSections?.[0].sectionName).toBe("Extra-Curricular Activities");
+    // each "Heading" + description pair is one entry: the heading is the label, the description the value
+    expect(out.customSections?.[0].fields.map((f) => [f.fieldName, f.fieldType, f.value])).toEqual([
+      ["NCC Cadet", "textarea", "Completed two training camps."],
+      ["Basketball Player", "textarea", "Represented college in tournaments."],
+    ]);
+  });
+
+  it("keeps lines that have no heading as one plain list", () => {
+    const out = mapParserOutputToBuilderData({ extracurricular_activities: ["Chess club", "Football", "Volunteer at NGO"] });
+    expect(out.customSections?.[0].fields).toHaveLength(1);
+    expect(out.customSections?.[0].fields[0].value).toEqual(["Chess club", "Football", "Volunteer at NGO"]);
+  });
+
+  it("does not add a second copy when section_metadata already named the heading", () => {
+    const out = mapParserOutputToBuilderData({
+      extracurricular_activities: activities,
+      section_metadata: [{ original_name: "Extra-Curricular Activities", mapped_to: "extracurricular_activities" }],
+    });
+    expect(out.customSections).toHaveLength(1);
+  });
+
+  it("does not bring them back once the resume has saved custom sections", () => {
+    const out = mapParserOutputToBuilderData({ extracurricular_activities: activities, customSections: [] });
+    expect(out.customSections).toEqual([]);
+  });
+});
+
+describe("mapParserOutputToBuilderData: sections an earlier enhance promoted", () => {
+  it("keeps a section the backend promoted from additional_sections: it holds the user's content and is saved with the resume", () => {
+    // The backend gives every promoted section source "additional_section" (a typed section, a section word in the
+    // heading, or at least three lines). Hiding them here would also drop them from the next save.
+    const out = mapParserOutputToBuilderData({
+      customSections: [
+        { id: "a", sectionName: "Advanced Java", source: "additional_section", fields: [{ id: "f", fieldName: "Advanced Java", fieldType: "list", value: ["JDBC"] }] },
+        { id: "b", sectionName: "Extra-Curricular Activities", source: "parsed_section", fields: [] },
+        { id: "c", sectionName: "My Section", fields: [{ id: "g", fieldName: "My Section", fieldType: "list", value: ["x"] }] },
+      ],
+    });
+    expect(out.customSections?.map((s) => s.sectionName)).toEqual(["Advanced Java", "Extra-Curricular Activities", "My Section"]);
+  });
+
+  it("adds no second Extra-Curricular section when the resume's own heading was already mapped to that list", () => {
+    const out = mapParserOutputToBuilderData({
+      section_metadata: [{ original_name: "Extracurricular Activities", mapped_to: "extracurricular_activities" }],
+      extracurricular_activities: ["Captain of the college cricket team", "Volunteer, blood donation camp"],
+    });
+    const names = (out.customSections ?? []).map((s) => s.sectionName);
+    expect(names.filter((n) => /extra.?curricular/i.test(n))).toHaveLength(1);
   });
 });

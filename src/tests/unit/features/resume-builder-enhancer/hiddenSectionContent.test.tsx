@@ -110,6 +110,9 @@ describe("Add New Sections marks a section the resume still has content for", ()
   };
   const addButton = (name: string) => {
     const region = screen.getByRole("region", { name: "Additional resume sections" });
+    // the panel starts collapsed: open it once
+    const toggle = within(region).getByRole("button", { name: /Add New Sections/ });
+    if (toggle.getAttribute("aria-expanded") !== "true") fireEvent.click(toggle);
     return within(region).getAllByRole("button").find((b) => b.textContent?.startsWith(name))!;
   };
 

@@ -1,6 +1,7 @@
 "use client";
 import React, { createContext, useContext, useState, useCallback, useEffect } from "react";
 import type { CanonicalScoreStatus } from "../_components/score/FullAtsScoreCard";
+import { safeSetItem } from "../_utils/safeStorage";
 
 interface ScoreContextType {
   canonicalScore: number | null;
@@ -100,7 +101,7 @@ export const ScoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       const resumeId = localStorage.getItem("current_resume_id");
       if (resumeId) {
         const scoreKey = getScoreKey(resumeId);
-        localStorage.setItem(scoreKey, JSON.stringify({ score, calculatedAt: Date.now() }));
+        safeSetItem(scoreKey, JSON.stringify({ score, calculatedAt: Date.now() }), { keepFor: resumeId });
       }
     }
   }, [getScoreKey]);

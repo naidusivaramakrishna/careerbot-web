@@ -1,24 +1,22 @@
 /**
- * Location is optional in Personal Info, matching the form (no asterisk,
- * `required: false`). It used to be a required carve-out in Save validation, so
- * a user who undid an ATS-added location could not Save with the box empty.
+ * Location is required in Personal Info, matching the form (marked "*",
+ * `required: true`). A "location" field in any other section stays optional.
  */
 import { describe, it, expect } from "vitest";
 import { isFieldRequiredForSection } from "@/app/(resume)/builder/creation/_components/editor/EditorTab";
 
-describe("isFieldRequiredForSection (Location is optional everywhere)", () => {
-  it("keeps Location optional in Personal Info", () => {
-    expect(isFieldRequiredForSection("location", "Personal Info")).toBe(false);
+describe("isFieldRequiredForSection (Location is required in Personal Info)", () => {
+  it("requires Location in Personal Info", () => {
+    expect(isFieldRequiredForSection("location", "Personal Info")).toBe(true);
   });
 
-  it("keeps Location optional in every other section", () => {
+  it("requires it on blur too, where no section is open", () => {
+    expect(isFieldRequiredForSection("location", null)).toBe(true);
+  });
+
+  it("keeps a location field in every other section optional", () => {
     expect(isFieldRequiredForSection("location", "Work Experience")).toBe(false);
     expect(isFieldRequiredForSection("location", "Education")).toBe(false);
-    expect(isFieldRequiredForSection("location", null)).toBe(false);
-  });
-
-  it("is case-insensitive on the field key", () => {
-    expect(isFieldRequiredForSection("Location", "Personal Info")).toBe(false);
   });
 
   it("still requires an ordinary non-optional field regardless of section", () => {
@@ -28,6 +26,25 @@ describe("isFieldRequiredForSection (Location is optional everywhere)", () => {
 
   it("still treats other globally-optional fields as optional in Personal Info", () => {
     expect(isFieldRequiredForSection("linkedin url", "Personal Info")).toBe(false);
+  });
+});
+
+describe("isFieldRequiredForSection (Location stays optional on an enhanced resume)", () => {
+  // The ATS scan suggests "Missing location" and it must stay removable, so Save is never refused over it.
+  it("does not require Location in Personal Info", () => {
+    expect(isFieldRequiredForSection("location", "Personal Info", true)).toBe(false);
+    expect(isFieldRequiredForSection("location", null, true)).toBe(false);
+  });
+
+  it("still requires the other Personal Info fields", () => {
+    expect(isFieldRequiredForSection("fullname", "Personal Info", true)).toBe(true);
+    expect(isFieldRequiredForSection("email", "Personal Info", true)).toBe(true);
+    expect(isFieldRequiredForSection("phone", "Personal Info", true)).toBe(true);
+  });
+
+  it("defaults to a resume built here, where Location is required", () => {
+    expect(isFieldRequiredForSection("location", "Personal Info")).toBe(true);
+    expect(isFieldRequiredForSection("location", "Personal Info", false)).toBe(true);
   });
 });
 

@@ -5,12 +5,17 @@ import { httpClient } from "@/lib/http";
 import { isResumeRegion, type ResumeRegion } from "@/lib/resumeRegion";
 import { withResumeTypeScale } from "../_utils/typography";
 import { getEnhancedResume, applyFix, deleteFix, addSkillToEnhancedResume } from "@/api/enhancerApi";
+import { fillMetricBlank, fillMetricBlanks } from "../_utils/metricBlank";
+import { claimSectionOrderSeed, peekEffectiveSectionOrder, saveSectionOrder } from "../_lib/sectionOrderStorage";
+import { safeSetItem } from "../_utils/safeStorage";
 import type { ATSScore, ATSSectionScore, ATSSectionDeduction, AtsDisplay, EnhancedSuggestion, EnhanceResumeResponse } from "@/types/api.types";
 import { mapParserOutputToBuilderData } from "@/utils/resumeMappers";
 import { normalizeEducationForBuilder } from "@/utils/educationPersistence";
 import { toast } from "sonner";
 import { countryCodes } from "../_utils/sectionsConfig";
-import { SUGGESTION_SECTION_MAP } from "../_utils/suggestionSection";
+import { isPositionalEntryCard, isRejudgedBulletCard, isCardSettledByResume, sectionsResolvedBySave } from "../_utils/suggestionSection";
+import { isRenumberedIssue, isSameIssue, newlyOfferedSuggestions } from "../_utils/suggestionIdentity";
+import { resolutionFromLedger } from "../_utils/fixResolution";
 import { getEnhancedCurrentScore } from "../_utils/enhancedScore";
 
 /** Accept both the documented `message` field and the AI service's
@@ -214,6 +219,16 @@ export function reconcileServerSuggestions(
   // original file, a stale record recomputed): it is not fixed any more. Never set for apply/delete responses, where the
   // "stay green" rule protects a card from an older pending list racing the apply.
   reopenUnbackedFixed = false,
+  // Proof from the saved resume that a card is done. Needed for the section-save rule below only for
+  // cards whose id is a position or a model verdict (see isPositionalEntryCard: certificates, education,
+  // projects, internships, experience): for those a missing card is not proof, so without this a missing
+  // one stays pending.
+  isSettledBySave?: (suggestion: EnhancedSuggestion) => boolean,
+  // The `section` of the card an explicit Undo just reverted. The server restores that whole section to the state
+  // it had before the fix, so a pending card of the SAME section that the restored list no longer offers belongs to
+  // the undone fix (adding a certificate offered its issuer and year cards; undoing it must take them away). The
+  // other sections keep the partial-response rule: an omission there proves nothing.
+  undoneSection?: string,
 ): EnhancedSuggestion[] {
   // A suggestion the server list itself already marks "fixed" (see
   // resolveRemovedSkillDeductions) must stay fixed here too -- forcing every
@@ -230,29 +245,52 @@ export function reconcileServerSuggestions(
       { ...suggestion, status: suggestion.status === "fixed" ? "fixed" as const : "pending" as const },
     ]),
   );
-  const previousIds = new Set(previous.map(suggestion => suggestion.id));
+  // Server cards a card already on the page has been matched with. A server card whose id the page
+  // shows but for a DIFFERENT issue (see isSameIssue) is not matched: it is a new card, added below.
+  const matchedServerIds = new Set<string>();
   // Section names differ in case/punctuation between the editor map, the ATS
   // breakdown keys and suggestion payloads ("Summary" vs "summary"); compare
   // the same normalised token ScoreTab uses to group cards.
   const sectionToken = (value: string) => value.toLowerCase().replace(/[^a-z0-9]/g, "");
   const resolvedSectionTokens = new Set([...resolvedSections].map(sectionToken));
+  const undoneSectionToken = undoneSection ? sectionToken(undoneSection) : "";
 
   // Preserve the original display order. The previous implementation emitted
   // every pending card first and appended fixed cards last, which made a
   // successfully fixed Summary card appear to disappear below the viewport.
   const retained = previous.flatMap(suggestion => {
     const appliedUndoAvailable = appliedFixes?.get(suggestion.id);
-    if (appliedUndoAvailable !== undefined) {
+    // The ledger names an id, and the scan can offer that id for a different problem (see isSameIssue), so a
+    // pending card is applied only when its own problem is no longer offered. A pending card whose very
+    // problem the server still offers is still open: the ledger entry belongs to an earlier fix that
+    // used the id. (The backend now keeps that earlier fix in its ledger.)
+    const serverCard = serverById.get(suggestion.id);
+    const stillOffered = suggestion.status !== "fixed" && !!serverCard && isSameIssue(suggestion, serverCard);
+    if (appliedUndoAvailable !== undefined && !stillOffered) {
+      // The server's own pending card for this id is this fix again (not a new card) only when it is the
+      // same issue; a different problem under the id must stay visible as a pending card.
+      if (serverCard && isSameIssue(suggestion, serverCard)) matchedServerIds.add(suggestion.id);
       return [{
         ...suggestion,
         status: "fixed" as const,
         undoAvailable: appliedUndoAvailable,
       }];
     }
-    const fresh = serverById.get(suggestion.id);
+    const fresh = serverCard;
+    // The scan reuses an id for another problem (see isSameIssue). A card the user already fixed is a
+    // finished record of that earlier fix: keep it as it is. It must not take on the new problem's text,
+    // and the new problem must not inherit its "fixed" status or its Undo. Not for the card an Undo just
+    // reopened (the server re-lists it as it was), nor on load, where an unbacked green card is stale.
+    if (
+      fresh && suggestion.status === "fixed" && !isSameIssue(suggestion, fresh)
+      && suggestion.id !== reopenedSuggestionId && !reopenUnbackedFixed
+    ) {
+      return [suggestion];
+    }
     // A suggestion returned by the server is active again. This is the
     // essential Undo transition; local/session state must not keep it green.
     if (fresh) {
+      matchedServerIds.add(suggestion.id);
       // Applying one recommendation can return an older pending list for
       // unrelated sections. Keep locally server-confirmed cards fixed during
       // that apply reconciliation; only an explicit Undo may reopen them.
@@ -275,6 +313,16 @@ export function reconcileServerSuggestions(
     // cards round-trip through localStorage.
     if (suggestion.status === "pending") {
       if (dropMissingPending) return [];
+      // A card of the undone fix's section that the restored list no longer offers: it came with the fix. (A card the
+      // page made up locally for a deleted section is never in a server list, so it stays.)
+      if (
+        undoneSectionToken
+        && sectionToken(suggestion.section) === undoneSectionToken
+        && !suggestion.id.startsWith("section-deleted-")
+      ) return [];
+      // The scan still offers this very problem, under another id (a position that shifted when an earlier
+      // entry was deleted). It is not applied and not missing: the new id's card (added below) is it.
+      if (serverSuggestions.some((offered) => isRenumberedIssue(suggestion, offered))) return [];
       // The editor just saved this suggestion's own section (see
       // resolvedSections above) and the fresh breakdown no longer lists it --
       // that omission is real evidence within this one section, even though
@@ -282,6 +330,20 @@ export function reconcileServerSuggestions(
       // dropping it (an unrelated section's still-partial suggestions list
       // must not be treated as authoritative) or leaving it stuck pending.
       if (resolvedSectionTokens.has(sectionToken(suggestion.section))) {
+        // A certificate / education / project / internship / experience card is named by its position in
+        // the list (or by one scan's verdict), and the next scan renumbers or re-judges them, so being
+        // absent from this list does not mean the card was applied. Show it green only when the saved
+        // resume proves it for the SAME entry; otherwise it stays as it was and only the card the user
+        // acted on (the ledger / confirm path) turns green.
+        if (isPositionalEntryCard(suggestion.id) && !isSettledBySave?.(suggestion)) {
+          return [suggestion];
+        }
+        // A bullet-rewrite card is re-judged by every scan (see isRejudgedBulletCard): its absence is not
+        // proof either, and a Save cannot apply a rewrite. It stays as it was ("Fix"), never "Fix applied" with
+        // an After text that was never written and no Undo.
+        if (isRejudgedBulletCard(suggestion.id) && !isSettledBySave?.(suggestion)) {
+          return [suggestion];
+        }
         // Not backed by an applied-fix ledger entry (this is a section save,
         // not an /enhance/apply call), so there is nothing for an Undo
         // button to call -- explicitly false, not left as whatever the
@@ -305,7 +367,7 @@ export function reconcileServerSuggestions(
     return [{ ...suggestion, status: "fixed" as const }];
   });
   const newlyIntroduced = serverSuggestions
-    .filter(suggestion => !previousIds.has(suggestion.id))
+    .filter(suggestion => !matchedServerIds.has(suggestion.id))
     // A suggestion the server list itself already marks "fixed" (see
     // resolveRemovedSkillDeductions) must stay fixed even when it isn't in
     // `previous` yet -- e.g. right after a page reload, or once an earlier
@@ -392,6 +454,29 @@ function isLikelyRewordedDuplicate(serverItem: unknown, localItem: unknown): boo
     || [...localWords].every((word) => serverWords.has(word));
 }
 
+/**
+ * Who an entry is, for telling a COPY of it from a different entry: its exact name (a project's / achievement's /
+ * certificate's title or name), or for a job-like entry its organisation + role + start date. "" when it has
+ * neither, so nothing is ever matched on a guess. Compared exactly (case, spacing and markup aside): a title that
+ * merely contains or extends another ("... Mobile App") is a different entry.
+ *
+ * Content alone cannot say it: after an apply the server's copy of a project is re-formatted (description
+ * markup, key order, a company added), so it never equals the editor's copy field for field. That copy was then
+ * taken for a new, unsaved entry and added next to the server's, and every project appeared twice.
+ */
+function entryIdentity(item: unknown): string {
+  if (!item || typeof item !== "object") return "";
+  const record = item as Record<string, unknown>;
+  const text = (value: unknown) =>
+    (typeof value === "string" ? value : "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
+  const first = (...keys: string[]) => keys.map((key) => text(record[key])).find(Boolean) ?? "";
+  const name = first("title", "name");
+  if (name) return `name:${name}`;
+  const organisation = first("company", "organization", "school", "institution");
+  const role = first("role", "degree");
+  return organisation && role ? `org:${organisation}|${role}|${text(record.startDate)}` : "";
+}
+
 export function mergeSectionPreservingLocalIdLess<T extends { id?: unknown; _id?: unknown }>(
   serverItems: unknown,
   localItems: unknown,
@@ -400,6 +485,14 @@ export function mergeSectionPreservingLocalIdLess<T extends { id?: unknown; _id?
   if (!Array.isArray(serverItems)) return serverItems;
   if (!Array.isArray(localItems)) return serverItems;
   const serverContent = new Set((serverItems as unknown[]).map(contentKeyWithoutIdentity));
+  // Entries the server already holds WITH an id. An id-less local entry that is the same entry (see
+  // entryIdentity) is that entry's stale local copy, whatever else about its content differs.
+  const savedIdentities = new Set(
+    (serverItems as T[])
+      .filter((item) => item && typeof item === "object" && (item.id || item._id))
+      .map(entryIdentity)
+      .filter(Boolean),
+  );
   // A local entry is dropped as the stale original of a reworded server entry
   // only on a fix/undo response (dropRewordedCopies), where the server has just
   // rewritten content. On any other sync a changed id-less entry is more likely
@@ -420,17 +513,27 @@ export function mergeSectionPreservingLocalIdLess<T extends { id?: unknown; _id?
   const localIdLess = (localItems as T[]).filter(
     (item) => item && typeof item === "object" && !item.id && !item._id
       && !serverContent.has(contentKeyWithoutIdentity(item))
-      && !rewordedServerItems.some((serverItem) => isLikelyRewordedDuplicate(serverItem, item)),
+      && !savedIdentities.has(entryIdentity(item))
+      && !rewordedServerItems.some((serverItem) =>
+        isLikelyRewordedDuplicate(serverItem, item)
+        // On a fix response the same entry rewritten by the server (even a short title: "Quiz App").
+        || (entryIdentity(item) !== "" && entryIdentity(item) === entryIdentity(serverItem))),
   );
   return localIdLess.length > 0 ? [...serverItems, ...localIdLess] : serverItems;
 }
 
+/**
+ * Marks the card with this id fixed. `issue` is the card the user acted on: when given, only a card
+ * that is the same issue (see isSameIssue) is marked, because after a re-scan the id can name another
+ * problem, which is still open. Without it every card with the id is marked (callers whose ids are unique).
+ */
 function markSuggestionFixed(
   suggestions: EnhancedSuggestion[],
   suggestionId: string,
+  issue?: EnhancedSuggestion,
 ): EnhancedSuggestion[] {
   return suggestions.map(suggestion =>
-    suggestion.id === suggestionId
+    suggestion.id === suggestionId && (!issue || isSameIssue(suggestion, issue))
       ? { ...suggestion, status: "fixed" as const, undoAvailable: true }
       : suggestion,
   );
@@ -530,22 +633,36 @@ function resolveRemovedSkillDeductions(
   });
 }
 
-/** A confirmed apply must stay fixed even if an older suggestions list repeats its ID. */
-function reconcileConfirmedFix(
+/**
+ * A confirmed apply must stay fixed even if an older suggestions list repeats its ID.
+ *
+ * It is the card the user acted on that becomes fixed. The re-scan behind a manual fix can hand the same
+ * id to another problem (see isSameIssue); that one is still open, so it stays pending next to the
+ * fixed card, which keeps the text of what was fixed.
+ */
+export function reconcileConfirmedFix(
   previous: EnhancedSuggestion[],
   serverSuggestions: EnhancedSuggestion[] | null,
   suggestionId: string,
   hasExplicitSuggestionList: boolean,
+  // The card the user acted on, as it was when they did. Preferred over looking it up in `previous`: by now
+  // an earlier response may already have put a fixed card and a new problem under the same id.
+  acted?: EnhancedSuggestion,
 ): EnhancedSuggestion[] {
+  // The pending card (an id can also belong to a card fixed earlier, now shown next to a new problem).
+  const original = acted
+    ?? previous.find(suggestion => suggestion.id === suggestionId && suggestion.status !== "fixed")
+    ?? previous.find(suggestion => suggestion.id === suggestionId);
   const reconciled = hasExplicitSuggestionList && serverSuggestions
     ? reconcileServerSuggestions(previous, serverSuggestions, undefined, false, true)
     : previous;
-  const fixed = markSuggestionFixed(reconciled, suggestionId);
-  if (fixed.some(suggestion => suggestion.id === suggestionId)) return fixed;
-
-  const original = previous.find(suggestion => suggestion.id === suggestionId);
+  const fixed = markSuggestionFixed(reconciled, suggestionId, original);
   if (!original) return fixed;
-  const insertionIndex = Math.min(Math.max(0, previous.findIndex(suggestion => suggestion.id === suggestionId)), fixed.length);
+  if (fixed.some(suggestion =>
+    suggestion.id === suggestionId && suggestion.status === "fixed" && isSameIssue(suggestion, original),
+  )) return fixed;
+
+  const insertionIndex = Math.min(Math.max(0, previous.findIndex(suggestion => isSameIssue(suggestion, original))), fixed.length);
   return [
     ...fixed.slice(0, insertionIndex),
     { ...original, status: "fixed" as const, undoAvailable: true },
@@ -880,6 +997,7 @@ export interface ResumeData {
   projects: {
     id?: string;
     title: string;
+    company?: string;
     description: string;
     technologies: string[];
     startDate: string;
@@ -1086,6 +1204,8 @@ export interface ResumeStyle {
   bodyColor: string;
   sectionHeaderBg?: string;
   accentColor?: string;
+  /** The template's `degree_bold` setting: the Education degree is bold unless this is false (see catalogueDegreeBold). */
+  degreeBold?: boolean;
   /** Style & Layout tab: sent to the preview and the export (see api/layoutOptions.ts) */
   fontSize?: string;
   pageMargin?: string;
@@ -1116,6 +1236,11 @@ interface ResumeContextType {
    * keystroke, long before the backend has the new value. */
   resumeSavedVersion: number;
   bumpResumeSavedVersion: () => void;
+  /**
+   * Reads the saved builder resume again and replaces the editor state with it. For a change the server made on
+   * its own (an AI score fix). Leaves the template, style and section order alone. False when it could not.
+   */
+  reloadResumeFromServer: () => Promise<boolean>;
   sectionOrder: string[];
   setSectionOrder: React.Dispatch<React.SetStateAction<string[]>>;
   /** Main section names the editor's section list shows, in its order (null until the editor has mounted). */
@@ -1133,13 +1258,18 @@ interface ResumeContextType {
   addCustomField: (sectionId: string, fieldName: string, fieldType: CustomField["fieldType"]) => void;
   updateCustomFieldValue: (sectionId: string, fieldId: string, value: string | string[]) => void;
   deleteCustomField: (sectionId: string, fieldId: string) => void;
-  applyAutoFix: (suggestionId: string) => Promise<{ beforeScore: number; afterScore: number; scoreConfirmed: boolean }>;
+  /** `blankValue`: the number for the suggestion's blank, or one number for each blank (in the order of the text) */
+  applyAutoFix: (suggestionId: string, blankValue?: string | string[]) => Promise<{ beforeScore: number; afterScore: number; scoreConfirmed: boolean }>;
   applyManualFix: (suggestionId: string, value?: string, origin?: "autosave") => Promise<void>;
   resolveSkillRemovedSuggestions: (skillName: string, category?: string) => void;
   undoFix: (suggestionId: string) => Promise<void>;
   removeEnhancedScoreSection: (sectionName: string) => void;
   restoreEnhancedScoreSection: (sectionName: string) => void;
   syncEnhancedScore: (score: unknown, options?: EnhancedScoreSyncOptions) => void;
+  /** True while the server is confirming a fix. The score shown is the last confirmed one until it answers. */
+  scoreUpdating: boolean;
+  /** Ids of the cards whose fix the server is still confirming (from the editor or a Fix click). */
+  confirmingSuggestionIds: string[];
 }
 
 const ResumeContext = createContext<ResumeContextType | undefined>(undefined);
@@ -1149,6 +1279,145 @@ interface ResumeProviderProps {
   children: ReactNode;
   resumeId?: string;
   source?: string;
+}
+
+/**
+ * The builder's editor state for a resume the server returned (the shape the loader and a reload both use).
+ * Pure: it reads nothing but its arguments and the browser's stored template domain.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function buildBuilderResumeData(data: any, accountEmail: string | null | undefined, resumeId: string): ResumeData {
+  // Split combined phone (e.g. "+911234567890") into countryCode and phone
+  const { countryCode: parsedCode, phoneNumber: parsedPhone } = splitPhone(data.personalInfo?.phone || "");
+
+  // Backend may return countryCode as ISO2 ("IN") or as a dialing code ("+91").
+  // Only trust the stored value when it's already a dialing code; otherwise use
+  // the dialing code extracted from the E.164 phone string by splitPhone.
+  const storedCodeInitial = data.personalInfo?.countryCode || "";
+  const resolvedCodeInitial = storedCodeInitial.startsWith("+") ? storedCodeInitial : (parsedCode || "+91");
+
+  // Normalize MongoDB's _id to id for all section items
+  const normalizeId = <T extends Record<string, unknown>>(items: T[]): T[] =>
+    items.map(item => (!item.id && item._id) ? { ...item, id: item._id } : item);
+
+  const loadedData: ResumeData = {
+    resume_id: data.id,
+    region: isResumeRegion(data.region) ? data.region : undefined,
+    personalInfo: {
+      fullname: data.personalInfo?.fullname || data.personalInfo?.name || data.personalInfo?.full_name || "",
+      email: data.personalInfo?.email || "",
+      countryCode: resolvedCodeInitial,
+      phone: parsedPhone || "",
+      location: data.personalInfo?.location || "",
+      linkedinUrl: data.personalInfo?.linkedinUrl || "",
+      githubUrl: data.personalInfo?.githubUrl || "",
+      portfolioUrl: (data.personalInfo as Record<string, string>)?.portfolioUrl || data.personalInfo?.portifolioUrl || "",
+      notice_period_days: data.personalInfo?.notice_period_days || null,
+      work_mode: data.personalInfo?.work_mode || null,
+      dateOfBirth: data.personalInfo?.dateOfBirth || null,
+      nationality: data.personalInfo?.nationality || null,
+      category: data.personalInfo?.category || null,
+      languages: data.personalInfo?.languages || null,
+      titlePrefix: data.personalInfo?.titlePrefix || null,
+      qualifications: data.personalInfo?.qualifications || null,
+      // Domain-specific fields (government / healthcare / legal / marine /
+      // research). The API returns them in personalInfo; dropping them here
+      // blanked the Personal Info form after every reload.
+      fathersName: data.personalInfo?.fathersName || null,
+      gender: data.personalInfo?.gender || null,
+      maritalStatus: data.personalInfo?.maritalStatus || null,
+      permanentAddress: data.personalInfo?.permanentAddress || null,
+      specialisation: data.personalInfo?.specialisation || null,
+      medicalRegNo: data.personalInfo?.medicalRegNo || null,
+      barEnrollmentNo: data.personalInfo?.barEnrollmentNo || null,
+      yearOfEnrollment: data.personalInfo?.yearOfEnrollment || null,
+      courtsOfPractise: data.personalInfo?.courtsOfPractise || null,
+      rank: data.personalInfo?.rank || null,
+      cocNumber: data.personalInfo?.cocNumber || null,
+      vesselTypes: data.personalInfo?.vesselTypes || null,
+      stcwCertificates: data.personalInfo?.stcwCertificates || null,
+      orcidId: data.personalInfo?.orcidId || null,
+      googleScholarUrl: data.personalInfo?.googleScholarUrl || null,
+      hIndex: data.personalInfo?.hIndex || null,
+    },
+    professionalSummary: typeof data.professionalSummary === 'string'
+      ? { summary: data.professionalSummary, targetRole: "" }
+      : {
+        summary: data.professionalSummary?.summary || "",
+        targetRole: data.professionalSummary?.targetRole || (data.professionalSummary as Record<string, string>)?.target_role || "",
+      },
+    education: normalizeEducationForBuilder(
+      normalizeId((data.education || []) as Record<string, unknown>[]),
+    ) as ResumeData["education"],
+    workExperience: normalizeId((data.workExperience || []) as Record<string, unknown>[]) as ResumeData["workExperience"],
+    projects: normalizeId((data.projects || []) as Record<string, unknown>[]) as ResumeData["projects"],
+    // patents is required on ResumeData and defaulted to [] for a new
+    // resume, but was omitted here -- so LOADING a saved resume produced
+    // patents: undefined, which the Patents editor then indexed into.
+    patents: normalizeId((data.patents || []) as Record<string, unknown>[]) as ResumeData["patents"],
+    ...(() => {
+      let categorizedSkills: CategorizedSkills;
+      if (data.skills && typeof data.skills === 'object' && !Array.isArray(data.skills)) {
+        // New backend format: skills is an object with camelCase keys and {id,name} arrays
+        categorizedSkills = mapBackendSkillsToCategorized(data.skills, getSkillsEditorDomain(accountEmail));
+      } else {
+        // Legacy format: categorizedSkills with snake_case string arrays
+        categorizedSkills = (data.categorizedSkills as CategorizedSkills) || { ...EMPTY_CATEGORIZED_SKILLS };
+      }
+      const skills = [
+        ...categorizedSkills.programming_languages,
+        ...categorizedSkills.frameworks,
+        ...categorizedSkills.soft_skills,
+        ...(categorizedSkills.project_management || []),
+        ...(categorizedSkills.marketing_sales || []),
+        // Domain categories mapped back from custom_skills (see mapBackendSkillsToCategorized)
+        ...Object.entries(categorizedSkills)
+          .filter(([k, v]) => !FLAT_SKILLS_EXCLUDED_KEYS.has(k) && Array.isArray(v) && v.every(x => typeof x === 'string'))
+          .flatMap(([, v]) => v as string[]),
+        ...(categorizedSkills.custom_categories || []).flatMap(c => c.skills),
+      ];
+      return { skills, categorizedSkills };
+    })(),
+    certifications: (data.certifications || []).map((cert: Record<string, string | undefined>) => ({
+      id: cert.id || cert._id,
+      name: cert.name || "",
+      issuer: cert.issuer || cert.issuedBy || cert.issued_by || "",
+      issuedBy: cert.issuedBy || cert.issuer || cert.issued_by || "",
+      issueDate: cert.issueDate || cert.year || "",
+      year: cert.year || cert.issueDate || "",
+      expiryDate: cert.expiryDate || cert.expiry_date || "",
+      credentialId: cert.credentialId || cert.credential_id || "",
+    })),
+    licenses: normalizeId((data.licenses || []) as Record<string, unknown>[]) as ResumeData["licenses"],
+    certificatesAndClearances: normalizeId((data.certificatesAndClearances || []) as Record<string, unknown>[]) as ResumeData["certificatesAndClearances"],
+    barAdmissionsAndLicenses: normalizeId((data.barAdmissionsAndLicenses || []) as Record<string, unknown>[]) as ResumeData["barAdmissionsAndLicenses"],
+    achievements: normalizeId((data.achievements || []) as Record<string, unknown>[]) as ResumeData["achievements"],
+    volunteering: normalizeId((data.volunteering || []) as Record<string, unknown>[]) as ResumeData["volunteering"],
+    references: normalizeId((data.references || []) as Record<string, unknown>[]) as ResumeData["references"],
+    internships: normalizeId((data.internships || []) as Record<string, unknown>[]) as ResumeData["internships"],
+    awards: normalizeId((data.awards || []) as Record<string, unknown>[]) as ResumeData["awards"],
+    hobbies: normalizeId((data.hobbies || []) as Record<string, unknown>[]) as ResumeData["hobbies"],
+    interests: normalizeId((data.interests || []) as Record<string, unknown>[]) as ResumeData["interests"],
+    languages: normalizeId((data.languages || []) as Record<string, unknown>[]).map(l => ({
+      ...l,
+      name: (l.name as string) || (l.language as string) || "",
+    })) as ResumeData["languages"],
+    publications: normalizeId((data.publications || []) as Record<string, unknown>[]) as ResumeData["publications"],
+    serviceRecord: normalizeId(((data.service_record || data.serviceRecord) || []) as Record<string, unknown>[]) as ResumeData["serviceRecord"],
+    vesselsOperated: normalizeId(((data.vessels_operated || data.vesselsOperated) || []) as Record<string, unknown>[]) as ResumeData["vesselsOperated"],
+    portsExperience: normalizeId(((data.ports_experience || data.portsExperience) || []) as Record<string, unknown>[]) as ResumeData["portsExperience"],
+    seaServiceRecord: normalizeId(((data.sea_service_record || data.seaServiceRecord) || []) as Record<string, unknown>[]) as ResumeData["seaServiceRecord"],
+    maritimeCertifications: normalizeId(((data.maritime_certifications || data.maritimeCertifications) || []) as Record<string, unknown>[]) as ResumeData["maritimeCertifications"],
+    researchGrants: normalizeId(((data.research_grants || data.researchGrants) || []) as Record<string, unknown>[]) as ResumeData["researchGrants"],
+    editorialActivities: normalizeId(((data.editorial_activities || data.editorialActivities) || []) as Record<string, unknown>[]) as ResumeData["editorialActivities"],
+    conferencePresentations: normalizeId(((data.conference_presentations || data.conferencePresentations) || []) as Record<string, unknown>[]) as ResumeData["conferencePresentations"],
+    customSections: data.customSections || [],
+    coreCompetenciesDismissed: data.coreCompetenciesDismissed === true
+      || (data as Record<string, unknown>).core_competencies_dismissed === true,
+    // Restore templateDomain from localStorage (set when template was applied)
+    templateDomain: typeof window !== 'undefined' ? localStorage.getItem(`templateDomain_${resumeId}`) || undefined : undefined,
+  };
+  return loadedData;
 }
 
 export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: ResumeProviderProps) => {
@@ -1179,12 +1448,36 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
       localStorage.removeItem(storageKey);
       return;
     }
-    localStorage.setItem(storageKey, JSON.stringify(storedSuggestions));
+    // A convenience copy: a full browser storage must not crash the page. It drops other resumes' copies to make
+    // room (this resume's are kept), and if it still cannot save, the saved record on the server is read on reload.
+    safeSetItem(storageKey, JSON.stringify(storedSuggestions), { keepFor: resumeIdProp });
   }, [enhancedSuggestions, resumeIdProp]);
   // Guards against out-of-order apply-fix responses: each call bumps this ref;
   // a response whose id no longer matches the latest is dropped, so a slower,
   // older fix can't stomp the resume state written by a newer one.
   const latestFixRequestRef = useRef(0);
+  // Fixes the server is still confirming. A fix on a resume the user has edited since the scan needs a fresh scan,
+  // which takes about 15 s, and the score on screen is the last confirmed one until it answers. Counting (not a
+  // boolean) keeps the flag on while a second confirmation is still running after the first one returns.
+  const [scoreUpdatesInFlight, setScoreUpdatesInFlight] = useState(0);
+  // The cards whose confirmation is on its way, so a card the user fixed from the editor shows "Applying..." instead of
+  // an idle Fix button for the whole wait (a re-scan can take over a minute on a busy machine).
+  const [confirmingSuggestionIds, setConfirmingSuggestionIds] = useState<string[]>([]);
+  const trackScoreUpdate = async <T,>(work: Promise<T>, suggestionId?: string): Promise<T> => {
+    setScoreUpdatesInFlight(count => count + 1);
+    if (suggestionId) setConfirmingSuggestionIds(ids => [...ids, suggestionId]);
+    try {
+      return await work;
+    } finally {
+      setScoreUpdatesInFlight(count => Math.max(0, count - 1));
+      if (suggestionId) {
+        setConfirmingSuggestionIds(ids => {
+          const at = ids.indexOf(suggestionId);
+          return at < 0 ? ids : [...ids.slice(0, at), ...ids.slice(at + 1)];
+        });
+      }
+    }
+  };
   // Background reloads are ordered so an older acknowledgement cannot overwrite a newer mutation snapshot.
   const latestEnhancedRefreshRef = useRef(0);
 
@@ -1251,6 +1544,25 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
   const bumpResumeSavedVersion = React.useCallback(() => {
     setResumeSavedVersion((version) => version + 1);
   }, []);
+
+  const reloadResumeFromServer = React.useCallback(async (): Promise<boolean> => {
+    const id = resumeIdProp;
+    // an enhanced resume is a different record with its own server-authoritative flow
+    if (!id || id === 'null' || id === 'undefined' || source === 'enhanced') return false;
+    try {
+      const [fresh, accountEmail] = await Promise.all([getResumeById(id), resolveAccountEmail()]);
+      if (!fresh) return false;
+      // One provider is kept while the URL goes from one resume to the next: a slow reload of resume A must not put A's
+      // data into the editor after the user has moved on to B.
+      if (currentResumeIdRef.current !== id) return false;
+      setResumeData(buildBuilderResumeData(fresh, accountEmail, id));
+      // the preview image is rendered from the saved resume: ask for it again
+      bumpResumeSavedVersion();
+      return true;
+    } catch {
+      return false;
+    }
+  }, [resumeIdProp, source, bumpResumeSavedVersion]);
 
   // Helper function to return empty resume data
   function getEmptyResumeData(): ResumeData {
@@ -1443,27 +1755,30 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
 
   // Published by the editor's section list (not saved): the preview prints exactly these sections.
   const [editorMainSections, setEditorMainSections] = useState<string[] | null>(null);
-  const [sectionOrder, setSectionOrder] = useState<string[]>(() => {
+  // The section order a resume starts with: its own saved order (AB#3248), or a template seed for a resume that has
+  // none yet, else the career-level default. Pure: it reads and never writes.
+  const initialSectionOrderFor = (id: string | undefined): string[] => {
     try {
-      // Try to load sectionOrder directly from localStorage first (set by DomainTemplatesModal)
       const userEmail = typeof window !== 'undefined' ? localStorage.getItem('userEmail') : null;
-      const sectionOrderKey = userEmail ? `sectionOrder_${userEmail}` : 'sectionOrder';
-      const stored = typeof window !== 'undefined' ? localStorage.getItem(sectionOrderKey) : null;
-
-      if (stored) {
-        const parsed = JSON.parse(stored) as string[];
-        console.warn("🎯 Loaded sectionOrder from localStorage:", parsed);
-        return parsed;
-      }
+      const own = peekEffectiveSectionOrder(userEmail, id);
+      if (own) return own;
     } catch (err) {
       console.warn("🎯 Error loading sectionOrder from localStorage:", err);
     }
-
-    // Fallback: compute from career level
-    const careerLevel = getCareerLevelFromStorage();
-    const order = getSectionOrder(careerLevel);
-    return order;
-  });
+    return getSectionOrder(getCareerLevelFromStorage());
+  };
+  const [sectionOrder, setSectionOrder] = useState<string[]>(() => initialSectionOrderFor(resumeIdProp));
+  // creation/layout.tsx keeps ONE provider while the URL goes from one resume to the next, so everything below has
+  // to follow the resume id the provider has NOW. The id is kept in a ref for timers and for responses that arrive
+  // late, and the new resume's order is chosen during the render itself, so the previous resume's order is never
+  // shown (not even for one frame) in the next resume.
+  const currentResumeIdRef = useRef(resumeIdProp);
+  currentResumeIdRef.current = resumeIdProp;
+  const [sectionOrderOwner, setSectionOrderOwner] = useState(resumeIdProp);
+  if (sectionOrderOwner !== resumeIdProp) {
+    setSectionOrderOwner(resumeIdProp);
+    setSectionOrder(initialSectionOrderFor(resumeIdProp));
+  }
 
   // Persist resumeStyle to localStorage so font/spacing survive page refresh
   useEffect(() => {
@@ -1476,14 +1791,12 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
 
   // ✅ Update section order when career level changes or template is switched
   useEffect(() => {
-    // If user has a saved order in localStorage (e.g. after deleting a section), respect it
+    // If this resume has a saved order (e.g. after deleting a section), respect it
     try {
       const userEmail = typeof window !== 'undefined' ? localStorage.getItem('userEmail') : null;
-      const sectionOrderKey = userEmail ? `sectionOrder_${userEmail}` : 'sectionOrder';
-      const stored = typeof window !== 'undefined' ? localStorage.getItem(sectionOrderKey) : null;
-      if (stored) {
-        const parsed = JSON.parse(stored) as string[];
-        setSectionOrder(parsed);
+      const own = peekEffectiveSectionOrder(userEmail, resumeIdProp);
+      if (own) {
+        setSectionOrder(own);
         return;
       }
     } catch { /* ignore */ }
@@ -1504,15 +1817,14 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
       lastCheckTime = now;
 
       try {
-        // Try to load sectionOrder from localStorage first
+        // This resume's saved order, if it has one. The id is read from the ref on every tick: this effect is set up
+        // once, so a captured resumeIdProp would stay the FIRST resume's id and re-apply its order to the next one.
         const userEmail = localStorage.getItem('userEmail');
-        const sectionOrderKey = userEmail ? `sectionOrder_${userEmail}` : 'sectionOrder';
-        const stored = localStorage.getItem(sectionOrderKey);
+        const own = peekEffectiveSectionOrder(userEmail, currentResumeIdRef.current);
 
-        if (stored) {
-          const parsed = JSON.parse(stored) as string[];
-          console.warn("📋 Storage check - loaded sectionOrder from localStorage:", parsed);
-          setSectionOrder(parsed);
+        if (own) {
+          console.warn("📋 Storage check - loaded sectionOrder from localStorage:", own);
+          setSectionOrder(own);
           return;
         }
       } catch (err) {
@@ -1563,7 +1875,7 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
     if (selectedTemplate !== null) {
       const userEmail = typeof window !== 'undefined' ? localStorage.getItem('userEmail') : null;
       const key = userEmail ? `selected_template_${userEmail}` : 'selected_template';
-      localStorage.setItem(key, String(selectedTemplate));
+      safeSetItem(key, String(selectedTemplate));
     }
   }, [selectedTemplate]);
 
@@ -1572,7 +1884,7 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
     const userEmail = typeof window !== 'undefined' ? localStorage.getItem('userEmail') : null;
     const key = userEmail ? `selected_template_${userEmail}` : 'selected_template';
     if (id !== null) {
-      localStorage.setItem(key, String(id));
+      safeSetItem(key, String(id));
     } else {
       localStorage.removeItem(key);
     }
@@ -1580,6 +1892,9 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
 
   // ✅ Parallelize template initialization and resume loading for better performance
   useEffect(() => {
+    // Set when this effect is replaced (another resume or source) or the provider unmounts. A load that finishes after
+    // that must not write anything: it would put the previous resume's data and order into the one on screen.
+    let cancelled = false;
     const initializeBuilder = async () => {
       // ✅ Use resumeId from prop (URL param) instead of localStorage
       const resumeId = resumeIdProp;
@@ -1638,6 +1953,9 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
           })(),
           resolveAccountEmail(),
         ]);
+
+        // The user moved to another resume while this one was loading: leave the screen to the newer load.
+        if (cancelled) return;
 
         // Process resume data
         let processedData;
@@ -1826,6 +2144,9 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
 
         // ✅ Set default template (with fallback to clean_simple)
         const { TEMPLATE_DEFAULT_STYLES, STYLE_CATALOGUES } = await import("../_utils/templateStyles");
+        // The check above ran before this await: the user may have moved to another resume while the module loaded,
+        // and the template, styles, data and section order below are all writes into the provider.
+        if (cancelled) return;
         try {
           // The enhanced record owns its initial template. Fall back to the
           // application default only for legacy records that predate it.
@@ -1884,6 +2205,9 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
           // Re-apply user's saved font/spacing — must come last so template defaults don't overwrite them
           _reapplySavedFontPrefs(setResumeStyle);
         }
+
+        // Replaced while the template was being set: do not put this resume's data over the newer one.
+        if (cancelled) return;
 
         // Continue with resume data processing...
         data = processedData;
@@ -2052,17 +2376,26 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
           ...(loadedData.customSections || []).map(section => section.sectionName),
         );
 
+        // AB#3248. A resume opened without an order of its own takes a pending template seed, once (the state
+        // already shows it); this is the only place a seed is claimed.
+        const orderOwnerEmail = typeof window !== "undefined" ? localStorage.getItem("userEmail") : null;
+        try {
+          claimSectionOrderSeed(orderOwnerEmail, resumeId);
+        } catch { /* storage is optional */ }
+
+        // The order is saved as the resume's own order ONLY when a populated section was added to it. Saving it on
+        // every load froze the order of every resume the first time it was opened, so a template chosen later was
+        // never applied to it.
         if (restoredSectionNames.length > 0) {
           setSectionOrder(prev => {
             const existing = new Set(prev);
             const toAdd = restoredSectionNames.filter(name => !existing.has(name));
+            if (!toAdd.length) return prev;
             const restored = [...prev, ...toAdd];
             try {
-              const userEmail = typeof window !== "undefined" ? localStorage.getItem("userEmail") : null;
-              const key = userEmail ? `sectionOrder_${userEmail}` : "sectionOrder";
-              localStorage.setItem(key, JSON.stringify(restored));
+              saveSectionOrder(orderOwnerEmail, resumeId, restored);
             } catch { /* storage is optional */ }
-            return toAdd.length ? restored : prev;
+            return restored;
           });
         }
 
@@ -2088,15 +2421,22 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
         toast.success("Resume loaded successfully!");
 
       } catch (error) {
+        if (cancelled) return;
         // // console.error("❌ Failed to load resume:", error);
         toast.error("Failed to load resume data");
       } finally {
-        setIsLoadingResume(false);
-        setHasLoadedInitialData(true); // ✅ Mark as loaded after backend attempt
+        // A replaced load leaves the loading flags to the load that replaced it.
+        if (!cancelled) {
+          setIsLoadingResume(false);
+          setHasLoadedInitialData(true); // ✅ Mark as loaded after backend attempt
+        }
       }
     };
 
     initializeBuilder();
+    return () => {
+      cancelled = true;
+    };
   }, [resumeIdProp, source]); // Re-run when resumeId or source changes
 
   useEffect(() => {
@@ -2251,6 +2591,21 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
     return hasSuggestionSource ? serverSuggestions : null;
   };
 
+  /**
+   * A fix changes the resume (a manual one saves the user's text first), so the backend scans it again and the new
+   * scan can word, number or reuse suggestions differently. Say so, or the cards seem to change by
+   * themselves. The id replaces the previous notice instead of stacking when several cards are confirmed.
+   */
+  const notifyIfScanChanged = (shown: EnhancedSuggestion[], fresh: EnhancedSuggestion[] | null): void => {
+    if (!fresh) return;
+    const changed = newlyOfferedSuggestions(shown, fresh).length;
+    if (changed === 0) return;
+    toast.info(
+      `Your resume changed, so ${changed === 1 ? "1 suggestion was" : `${changed} suggestions were`} refreshed.`,
+      { id: "enhancer-scan-changed", duration: 6000 },
+    );
+  };
+
   const hasExplicitSuggestionsFromFixResponse = (response: EnhanceResumeResponse): boolean => {
     const nestedState = response.enhancer_state as unknown as {
       suggestions?: unknown;
@@ -2282,20 +2637,22 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
   const suggestionResolutionFromFixResponse = (
     response: EnhanceResumeResponse,
     suggestionId: string,
+    // The card the user acted on, as it was before the request: after a re-scan the ledger can leave
+    // the id out although the fix was applied (see resolutionFromLedger).
+    original?: EnhancedSuggestion,
   ): boolean | null => {
     const responseData = response as unknown as Record<string, unknown>;
     // The backend's persisted applied-fix ledger is the strongest completion
     // proof. It avoids inferring success from a partial score response and is
     // exactly the same data that makes the Undo button available after reload.
-    if (Array.isArray(responseData.applied_fixes)) {
-      const isApplied = responseData.applied_fixes.some(item =>
-        !!item && typeof item === "object"
-        && (item as { suggestion_id?: unknown }).suggestion_id === suggestionId,
-      );
-      if (isApplied) return true;
-      const operation = responseData.operation as { type?: unknown } | undefined;
-      if (operation?.type === "apply_fix") return false;
-    }
+    const fromLedger = resolutionFromLedger(
+      responseData.applied_fixes,
+      (responseData.operation as { type?: unknown } | undefined)?.type,
+      suggestionId,
+      original,
+      suggestionsFromFixResponse(response),
+    );
+    if (fromLedger !== undefined) return fromLedger;
     const nestedState = responseData.enhancer_state as Record<string, unknown> | undefined;
     const sources = [
       responseData.suggestions,
@@ -2665,13 +3022,10 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
         hasSkillUndoInfo,
       );
       // Expand the saved editor section key(s) (e.g. "Education") into the
-      // actual suggestion.section values that key covers (e.g. also
-      // "ContentQuality", "Leadership" for WorkExperience) via the same map
-      // EditorTab used to route a suggestion to its editor section.
+      // suggestion.section values that key's OWN data resolves (see sectionsResolvedBySave: saving Projects,
+      // Internships or Work Experience does not resolve the shared ContentQuality / Leadership / Skills cards).
       const resolvedSections = new Set(
-        (options?.resolvedSuggestionSections ?? []).flatMap(
-          (key) => SUGGESTION_SECTION_MAP[key] ?? [key],
-        ),
+        (options?.resolvedSuggestionSections ?? []).flatMap(sectionsResolvedBySave),
       );
       setEnhancedSuggestions(previous => reconcileServerSuggestions(
         previous,
@@ -2682,6 +3036,11 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
         options?.isFullSnapshot === true,
         resolvedSections,
         undoneSuggestionId,
+        undefined,
+        (card) => isCardSettledByResume(resumeDataRef.current, card),
+        // Only a reply that carries the applied-fix ledger is the restored state: an older, echo-only reply names
+        // just the touched card, and an omission there proves nothing about the section's other pending cards.
+        undoneSuggestionId && hasAppliedFixLedger ? previous.find(card => card.id === undoneSuggestionId)?.section : undefined,
       ));
       return;
     }
@@ -2813,15 +3172,20 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
     });
   };
 
-  const applyAutoFix = async (suggestionId: string): Promise<{ beforeScore: number; afterScore: number; scoreConfirmed: boolean }> => {
+  const applyAutoFix = async (suggestionId: string, blankValue?: string | string[]): Promise<{ beforeScore: number; afterScore: number; scoreConfirmed: boolean }> => {
+    // One number goes as blank_value (as it always has); a list, one for each blank, as blank_values.
+    const blankNumbers = Array.isArray(blankValue) ? blankValue : null;
     if (!resumeIdProp) throw new Error("Enhanced resume is not ready. Please refresh and try again.");
     const beforeScore = getEnhancedCurrentScore(enhancedAtsScore);
+    // The pending card being applied, as it is now (the response can replace its text).
+    const acted = enhancedSuggestions.find(item => item.id === suggestionId && item.status !== "fixed");
     const requestId = ++latestFixRequestRef.current;
-    const response = await applyFix({
+    const response = await trackScoreUpdate(applyFix({
       enhancer_state: resumeIdProp,
       suggestion_id: suggestionId,
       fix_type: "auto",
-    });
+      ...(blankNumbers ? (blankNumbers.length ? { blank_values: blankNumbers } : {}) : typeof blankValue === "string" && blankValue ? { blank_value: blankValue } : {}),
+    }));
     // Drop a response superseded by a newer apply-fix click (out-of-order guard).
     if (requestId !== latestFixRequestRef.current) {
       return { beforeScore, afterScore: beforeScore, scoreConfirmed: false };
@@ -2852,7 +3216,8 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
     // it is not enough evidence that unrelated suggestions are resolved.
     const hasExplicitSuggestionList = hasExplicitSuggestionsFromFixResponse(response);
     const freshSuggestions = suggestionsFromFixResponse(response);
-    const resolutionConfirmed = suggestionResolutionFromFixResponse(response, suggestionId);
+    notifyIfScanChanged(enhancedSuggestions, hasExplicitSuggestionList ? freshSuggestions : null);
+    const resolutionConfirmed = suggestionResolutionFromFixResponse(response, suggestionId, acted);
     setEnhancedSuggestions(previous => {
       if (resolutionConfirmed !== true) {
         // Retain the original card and its order until the server confirms it.
@@ -2867,8 +3232,19 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
         freshSuggestions,
         suggestionId,
         hasExplicitSuggestionList,
+        acted,
       );
     });
+    // The fixed card keeps the suggestion's own text: show it with the number the user typed, as the resume has it.
+    if (blankNumbers?.length || (typeof blankValue === "string" && blankValue)) {
+      const fill = (text: string) => (blankNumbers ? fillMetricBlanks(text, blankNumbers) : fillMetricBlank(text, blankValue as string));
+      // Only the fixed card: after a re-scan another, still-open card can carry the same id.
+      setEnhancedSuggestions(previous => previous.map(item => item.id !== suggestionId || item.status !== "fixed" ? item : {
+        ...item,
+        message: fill(item.message),
+        ...(typeof item.after_example === "string" ? { after_example: fill(item.after_example) } : {}),
+      }));
+    }
     const responseData = response as unknown as Record<string, unknown>;
     const responseState = responseData.enhancer_state as Record<string, unknown> | undefined;
     const scoreConfirmed = Boolean(
@@ -2924,13 +3300,15 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
       return;
     }
     if (!resumeIdProp) return;
+    // The pending card being confirmed, as it is now (the response can put another problem under its id).
+    const acted = enhancedSuggestions.find(item => item.id === suggestionId && item.status !== "fixed");
     const requestId = ++latestFixRequestRef.current;
-    const response = await applyFix({
+    const response = await trackScoreUpdate(applyFix({
       enhancer_state: resumeIdProp,
       suggestion_id: suggestionId,
       fix_type: "manual",
       ...(value === undefined ? {} : { value }),
-    });
+    }), suggestionId);
     // Drop a response superseded by a newer apply-fix click (out-of-order guard).
     if (requestId !== latestFixRequestRef.current) return;
     const applyResult = response as unknown as Record<string, unknown>;
@@ -2957,7 +3335,8 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
       setEnhancedAtsScore(prev => scoreStateFromFixResponse(response, prev));
       const freshSuggestions = suggestionsFromFixResponse(response);
       const hasExplicitSuggestionList = hasExplicitSuggestionsFromFixResponse(response);
-      const resolutionConfirmed = suggestionResolutionFromFixResponse(response, suggestionId);
+      notifyIfScanChanged(enhancedSuggestions, hasExplicitSuggestionList ? freshSuggestions : null);
+      const resolutionConfirmed = suggestionResolutionFromFixResponse(response, suggestionId, acted);
       setEnhancedSuggestions(previous => {
         if (resolutionConfirmed !== true) {
           return resolutionConfirmed === false && hasExplicitSuggestionList && freshSuggestions
@@ -2969,6 +3348,7 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
         freshSuggestions,
         suggestionId,
         hasExplicitSuggestionList,
+        acted,
       );
       });
     }
@@ -3179,6 +3559,10 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
         ? reconcileServerSuggestions(
             previous.filter(suggestion => suggestion.id !== suggestionId),
             freshSuggestions,
+            undefined, false, false, false, undefined, undefined, undefined, undefined,
+            Array.isArray(response.applied_fixes)
+              ? previous.find(suggestion => suggestion.id === suggestionId)?.section
+              : undefined,
           )
         : previous.map(suggestion => suggestion.id === suggestionId
           ? { ...suggestion, status: "pending" as const }
@@ -3223,6 +3607,7 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
         enhancedDataVersion,
         resumeSavedVersion,
         bumpResumeSavedVersion,
+        reloadResumeFromServer,
         addCustomSection,
         removeCustomSection,
         addCustomField,
@@ -3235,6 +3620,8 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
         removeEnhancedScoreSection,
         restoreEnhancedScoreSection,
         syncEnhancedScore,
+        scoreUpdating: scoreUpdatesInFlight > 0,
+        confirmingSuggestionIds,
       }}
     >
       {children}

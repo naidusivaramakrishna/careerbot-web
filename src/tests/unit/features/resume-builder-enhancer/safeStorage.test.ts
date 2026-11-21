@@ -1,0 +1,155 @@
+/**
+ * A full browser storage (QuotaExceededError) crashed the editor, because the enhancer's saved copy of its suggestions
+ * was written without a guard. The write is a convenience: it must never throw, and when the storage is full it may
+ * drop the cached copies of OTHER resumes (the server record rebuilds them) to make room.
+ */
+import { describe, it, expect, afterEach, beforeEach } from "vitest";
+import { isQuotaError, safeSetItem } from "@/app/(resume)/builder/creation/_utils/safeStorage";
+
+const SUGGESTIONS = "careerbot:enhanced-fixed-suggestions:";
+const HIGHLIGHTS = "ats-fixed-text:";
+
+/** An in-memory Storage that refuses a write once its contents would exceed `limit` characters, as a browser does. */
+class LimitedStorage implements Storage {
+  private data = new Map<string, string>();
+  constructor(private limit: number) {}
+  get length() { return this.data.size; }
+  key(index: number) { return Array.from(this.data.keys())[index] ?? null; }
+  getItem(key: string) { return this.data.get(key) ?? null; }
+  removeItem(key: string) { this.data.delete(key); }
+  clear() { this.data.clear(); }
+  used() { return Array.from(this.data.entries()).reduce((n, [k, v]) => n + k.length + v.length, 0); }
+  setItem(key: string, value: string) {
+    const without = this.used() - (this.data.has(key) ? key.length + (this.data.get(key) ?? "").length : 0);
+    if (without + key.length + value.length > this.limit) throw new DOMException("The quota has been exceeded.", "QuotaExceededError");
+    this.data.set(key, String(value));
+  }
+  keys() { return Array.from(this.data.keys()).sort(); }
+}
+
+const original = Object.getOwnPropertyDescriptor(window, "localStorage");
+const install = (storage: Storage | (() => never)) =>
+  Object.defineProperty(window, "localStorage", {
+    configurable: true,
+    ...(typeof storage === "function" ? { get: storage } : { value: storage }),
+  });
+
+afterEach(() => {
+  if (original) Object.defineProperty(window, "localStorage", original);
+});
+
+describe("isQuotaError", () => {
+  it.each([
+    [new DOMException("full", "QuotaExceededError")],
+    [Object.assign(new Error("full"), { name: "NS_ERROR_DOM_QUOTA_REACHED" })],
+    [Object.assign(new Error("full"), { code: 22 })],
+    [Object.assign(new Error("full"), { code: 1014 })],
+  ])("knows a full storage in every browser's wording (%#)", (error) => {
+    expect(isQuotaError(error)).toBe(true);
+  });
+
+  it("does not take other errors for a full storage", () => {
+    expect(isQuotaError(new DOMException("blocked", "SecurityError"))).toBe(false);
+    expect(isQuotaError(new Error("boom"))).toBe(false);
+    expect(isQuotaError(null)).toBe(false);
+  });
+});
+
+describe("safeSetItem", () => {
+  let storage: LimitedStorage;
+  beforeEach(() => {
+    storage = new LimitedStorage(500);
+    install(storage);
+  });
+
+  it("saves the value when there is room", () => {
+    expect(safeSetItem("k", "value")).toBe(true);
+    expect(storage.getItem("k")).toBe("value");
+  });
+
+  it("does not throw when the storage is full and there is nothing it may drop, and says it was not saved", () => {
+    storage.setItem("cached_resume_data", "x".repeat(450));
+
+    expect(() => safeSetItem(`${SUGGESTIONS}r1`, "y".repeat(100))).not.toThrow();
+    expect(safeSetItem(`${SUGGESTIONS}r1`, "y".repeat(100))).toBe(false);
+    expect(storage.getItem("cached_resume_data")).toBe("x".repeat(450));     // never dropped: it is not a rebuildable copy
+  });
+
+  it("drops other resumes' cached copies to make room, biggest first, and stops once it fits", () => {
+    storage.setItem(`${SUGGESTIONS}old-big`, "a".repeat(150));
+    storage.setItem(`${SUGGESTIONS}old-small`, "b".repeat(40));
+    storage.setItem(`${HIGHLIGHTS}old-text`, "c".repeat(100));
+
+    expect(safeSetItem(`${SUGGESTIONS}current`, "d".repeat(150))).toBe(true);
+
+    expect(storage.getItem(`${SUGGESTIONS}current`)).toBe("d".repeat(150));
+    expect(storage.getItem(`${SUGGESTIONS}old-big`)).toBeNull();                // the biggest went first
+    expect(storage.getItem(`${SUGGESTIONS}old-small`)).not.toBeNull();         // and the rest stayed once there was room
+  });
+
+  it("keeps the resume in use: neither its suggestions nor its text highlights are dropped", () => {
+    storage.setItem(`${SUGGESTIONS}mine`, "a".repeat(100));
+    storage.setItem(`${HIGHLIGHTS}mine`, "b".repeat(100));
+    storage.setItem(`${SUGGESTIONS}other`, "c".repeat(160));
+
+    expect(safeSetItem("score:mine", "z".repeat(90), { keepFor: "mine" })).toBe(true);
+
+    expect(storage.getItem(`${SUGGESTIONS}mine`)).not.toBeNull();
+    expect(storage.getItem(`${HIGHLIGHTS}mine`)).not.toBeNull();
+    expect(storage.getItem(`${SUGGESTIONS}other`)).toBeNull();
+  });
+
+  it("never drops anything that is not a rebuildable copy", () => {
+    storage.setItem("cached_resume_data", "a".repeat(100));
+    storage.setItem("userEmail", "me@example.com");
+    storage.setItem(`${SUGGESTIONS}other`, "b".repeat(200));
+
+    safeSetItem(`${SUGGESTIONS}current`, "c".repeat(120));
+
+    expect(storage.getItem("cached_resume_data")).toBe("a".repeat(100));
+    expect(storage.getItem("userEmail")).toBe("me@example.com");
+  });
+
+  it("replaces its own earlier value instead of counting it twice", () => {
+    storage.setItem("cached_resume_data", "f".repeat(100));
+    storage.setItem(`${SUGGESTIONS}current`, "a".repeat(200));
+
+    // 330 only fits because the 200 it replaces no longer counts
+    expect(safeSetItem(`${SUGGESTIONS}current`, "b".repeat(330))).toBe(true);
+    expect(storage.getItem(`${SUGGESTIONS}current`)).toBe("b".repeat(330));
+
+    // a value that cannot fit even so is refused, and the earlier one is left as it was
+    expect(safeSetItem(`${SUGGESTIONS}current`, "c".repeat(450))).toBe(false);
+    expect(storage.getItem(`${SUGGESTIONS}current`)).toBe("b".repeat(330));
+  });
+
+  it("does not drop anything for an error that is not a full storage", () => {
+    const blocking = new LimitedStorage(1000);
+    blocking.setItem(`${SUGGESTIONS}other`, "a".repeat(50));
+    blocking.setItem = () => { throw new DOMException("blocked", "SecurityError"); };
+    install(blocking);
+
+    expect(safeSetItem("k", "v")).toBe(false);
+    expect(blocking.getItem(`${SUGGESTIONS}other`)).not.toBeNull();
+  });
+
+  it("returns false instead of throwing when the browser denies access to storage at all", () => {
+    install(() => { throw new DOMException("denied", "SecurityError"); });
+
+    expect(() => safeSetItem("k", "v")).not.toThrow();
+    expect(safeSetItem("k", "v")).toBe(false);
+  });
+});
+
+describe("safeSetItem: the changed-text baseline is never evicted", () => {
+  it("drops cached fix copies of other resumes to make room, and leaves another resume's baseline alone", () => {
+    const storage = new LimitedStorage(400);
+    install(storage);
+    storage.setItem("ats-changed-text-baseline:other", "b".repeat(100));
+    storage.setItem(HIGHLIGHTS + "other", "h".repeat(150));
+    safeSetItem(HIGHLIGHTS + "mine", "m".repeat(200));
+    expect(storage.keys()).toContain("ats-changed-text-baseline:other");
+    expect(storage.keys()).not.toContain(HIGHLIGHTS + "other");
+    expect(storage.keys()).toContain(HIGHLIGHTS + "mine");
+  });
+});

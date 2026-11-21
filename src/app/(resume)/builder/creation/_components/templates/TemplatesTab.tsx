@@ -17,6 +17,7 @@ import { detectCareerLevel as detectCareerLevelUtil } from "@/utils/careerLevelD
 import { DOMAIN_FAMILY_IMAGES, FALLBACK_TEMPLATE_IMAGE } from "@/app/(resume)/templates/_constants/templateImages";
 import { resolveTemplateImageUrl } from "@/lib/imageUtils";
 import { TemplatePreviewRenderer } from "@/components/templates";
+import { applyTemplateSectionOrder, peekSectionOrder } from "../../_lib/sectionOrderStorage";
 
 // Format backend level strings to display format
 const formatBackendLevel = (backendLevel?: string): string | undefined => {
@@ -339,11 +340,14 @@ const TemplatesTab: React.FC<TemplatesTabProps> = ({ onTemplateSelect, resumeId,
               setAppliedTemplateId(earlyCareerTpl.id);
               setSelectedTemplate(null);
 
-              // Set section order for software_engineering + early career
-              const sectionOrder = getSectionOrderByDomainAndCareer('software_engineering', 'early career');
-              const sectionOrderKey = `sectionOrder_${userEmail}`;
-              localStorage.setItem(sectionOrderKey, JSON.stringify(sectionOrder));
-              setSectionOrder(sectionOrder);
+              // Set section order for software_engineering + early career, but only for a resume that has no order of
+              // its own yet. This is a first-run default, not a template choice by the user: writing it over an order
+              // the resume already has brought back sections the user had deleted (AB#3248).
+              if (!(resumeId && peekSectionOrder(userEmail, resumeId))) {
+                const sectionOrder = getSectionOrderByDomainAndCareer('software_engineering', 'early career');
+                applyTemplateSectionOrder(userEmail, resumeId, sectionOrder);
+                setSectionOrder(sectionOrder);
+              }
             }
 
             // Enrich with preview data
@@ -591,7 +595,6 @@ const TemplatesTab: React.FC<TemplatesTabProps> = ({ onTemplateSelect, resumeId,
           localStorage.setItem(selectedTemplateKey, target.id);
 
           // Extract and store section order from backend template config
-          const sectionOrderKey = userEmail ? `sectionOrder_${userEmail}` : 'sectionOrder';
 
           // Preserve current sections to restore user-added extras later
           const currentSectionOrder = selectedCardOrder ?? sectionOrder;
@@ -645,7 +648,7 @@ const TemplatesTab: React.FC<TemplatesTabProps> = ({ onTemplateSelect, resumeId,
 
           // Store section order
           if (finalOrder.length > 0) {
-            localStorage.setItem(sectionOrderKey, JSON.stringify(finalOrder));
+            applyTemplateSectionOrder(userEmail, resumeId, finalOrder);
             setSectionOrder(finalOrder);
             logger.info('Stored sectionOrder from career-level template with preserved extras:', finalOrder);
           }
@@ -755,7 +758,6 @@ const TemplatesTab: React.FC<TemplatesTabProps> = ({ onTemplateSelect, resumeId,
                         // Use localStorage.getItem('userEmail') directly — same source as ResumeContext's polling
                         // and ResumeSide.handleAddSection, so the key always matches.
                         const _lsEmail = typeof window !== 'undefined' ? localStorage.getItem('userEmail') : null;
-                        const sectionOrderKey = _lsEmail ? `sectionOrder_${_lsEmail}` : 'sectionOrder';
                         const domainFamilyKey = _lsEmail ? `domainFamily_${_lsEmail}` : 'domainFamily';
 
                         // Preserve only custom sections (not sections from old or new template).
@@ -771,7 +773,7 @@ const TemplatesTab: React.FC<TemplatesTabProps> = ({ onTemplateSelect, resumeId,
 
                         // Write to localStorage FIRST so that ResumeContext's useEffect([selectedTemplate])
                         // reads the correct finalOrder when setSelectedTemplate(null) triggers it below.
-                        localStorage.setItem(sectionOrderKey, JSON.stringify(finalOrder));
+                        applyTemplateSectionOrder(_lsEmail, resumeId, finalOrder);
                         localStorage.setItem(domainFamilyKey, careerTpl.domain_family || '');
                         setSectionOrder(finalOrder);
 
