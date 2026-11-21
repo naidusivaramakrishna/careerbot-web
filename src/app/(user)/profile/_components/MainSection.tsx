@@ -160,7 +160,7 @@ const MainSection = ({ initialData }: { initialData?: ProfileData }) => {
           getSkills().catch(() => []),
           getEmploymentInfo().catch(() => ({})),
           // Projects must load here too: the Preview tab reads them without the Projects tab being opened.
-          getProjects().catch(() => []),
+          getProjects().catch(() => null),
         ]);
 
         if (ignore) return;
@@ -172,7 +172,8 @@ const MainSection = ({ initialData }: { initialData?: ProfileData }) => {
           workExperience: experience,
           skills: skills.map((s: Skill) => s.name),
           employmentInfo: employmentInfo,
-          projects: projects,
+          // Left unset when the load failed, so the Projects tab knows to fetch again.
+          ...(projects ? { projects } : {}),
         }));
 
         try {

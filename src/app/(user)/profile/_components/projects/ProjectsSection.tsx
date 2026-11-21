@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState, useCallback } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { toast } from "sonner";
 import { Projects, deleteProject, getProjects, updateProjects } from "@/api/userApi";
 import { addProjectItem } from "../../_utils/autoFillHelper";
@@ -33,11 +33,11 @@ export default function ProjectsSection({
         index?: number;
     } | null>(null);
 
-    const hasExistingData = useRef((tempProfile.projects?.length ?? 0) > 0);
-
     useEffect(() => {
-        if (hasExistingData.current) {
-            setEditingIndex(null);
+        // MainSection loads projects on page load. Fetch here only when that load failed
+        // (projects left unset); an empty list from it is a real answer, not a reason to refetch.
+        if (tempProfile.projects !== undefined) {
+            if (tempProfile.projects.length > 0) setEditingIndex(null);
             return;
         }
         const fetchProjects = async () => {
@@ -54,7 +54,7 @@ export default function ProjectsSection({
             }
         };
         fetchProjects();
-    }, []); // safe: hasExistingData is a ref, setters are stable
+    }, []); // runs once on mount; setters are stable
 
     const handleSave = async () => {
         try {

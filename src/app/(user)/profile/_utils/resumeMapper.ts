@@ -210,6 +210,7 @@ export const mapResumeToProfile = (resumeData: ResumeExtractResponse): Partial<P
         try {
             const allWorkExperience: Array<{
                 company: string;
+                job_type?: string;
                 job_title: string;
                 location: string;
                 start_date: string;
@@ -270,7 +271,7 @@ export const mapResumeToProfile = (resumeData: ResumeExtractResponse): Partial<P
                 // The parser's regex recovery stores an internship as `title` and `employer`
                 // rather than `role`/`company`; read those as fallbacks.
                 const mapped = internshipsData
-                    .filter((intern) => intern.company || intern.role || intern.title)
+                    .filter((intern) => intern.company || intern.employer || intern.role || intern.title)
                     .map((intern) => {
                         let start = '', end = '';
                         if (intern.start_date) {
@@ -281,6 +282,7 @@ export const mapResumeToProfile = (resumeData: ResumeExtractResponse): Partial<P
                         }
 
                         return {
+                            job_type: 'internship',
                             company: asStr(intern.company) || asStr(intern.employer),
                             job_title: asStr(intern.role) || asStr(intern.title),
                             location: asStr(intern.location),

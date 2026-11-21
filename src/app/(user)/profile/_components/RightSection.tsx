@@ -299,7 +299,7 @@ const RightSection = ({ completeness, missingFields, weightedForStudent = false 
                         await addExperienceAutoFill({
                             job_title: exp.job_title || '',
                             company: exp.company || '',
-                            job_type: "full_time",
+                            job_type: exp.job_type || "full_time",
                             location: exp.location || "India",
                             start_date: exp.start_date || '',
                             end_date: exp.end_date,
