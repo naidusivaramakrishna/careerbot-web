@@ -1,0 +1,97 @@
+/**
+ * Moving from one uploaded resume to another in the same provider must not give the second resume the first one's
+ * text as its "changed text" baseline.
+ *
+ * creation/layout.tsx keeps ONE ResumeProvider while the URL goes from resume A to resume B. The provider's load
+ * effect sets isLoadingResume back to true, but an effect runs after the render: for one render the provider already
+ * has B's id while resumeData is still A's and isLoadingResume is still false. useChangedTextHighlights took its
+ * baseline in exactly that render, wrote A's text into the browser under B's key, and from then on (reloads included)
+ * every line of B that differs from A was painted green as "changed".
+ */
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { act, render, waitFor } from "@testing-library/react";
+
+import scan from "@/tests/fixtures/enhancer/real_fix_flow/get_after_scan.json";
+
+const mockHttp = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() }));
+vi.mock("@/lib/http", () => ({ default: mockHttp, httpClient: mockHttp }));
+vi.mock("@/lib/tracing", () => ({ logApiRequest: vi.fn(), logApiResponse: vi.fn(), logApiError: vi.fn() }));
+vi.mock("@/lib/logger", () => ({
+  default: { error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn(), api: { request: vi.fn() } },
+}));
+vi.mock("@/api/resumeApi", () => ({
+  getResumeById: vi.fn(),
+  getDefaultTemplate: vi.fn(async () => ({ template_id: "modern_blue" })),
+}));
+vi.mock("@/api/enhancerApi", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/api/enhancerApi")>()),
+  getEnhancedResume: vi.fn(),
+}));
+
+import { ResumeProvider, useResume } from "@/app/(resume)/builder/creation/_context/ResumeContext";
+import { useChangedTextHighlights, resetChangedTextBaselines } from "@/app/(resume)/builder/creation/_hooks/useChangedTextHighlights";
+import { getEnhancedResume } from "@/api/enhancerApi";
+
+const SUMMARY_A = "Summary written only in resume A about building data pipelines";
+const SUMMARY_B = "Summary written only in resume B about teaching mathematics";
+
+const withSummary = (id: string, summary: string) => {
+  const copy = JSON.parse(JSON.stringify(scan));
+  copy.id = id;
+  copy.enhanced_resume_id = id;
+  copy.enhanced_data.summary = summary;
+  if (copy.enhancer_state?.resume) copy.enhancer_state.resume.summary = summary;
+  return copy;
+};
+
+// What PreviewPanel does: the baseline waits for the provider to finish loading.
+let latestUnits: { text: string }[] = [];
+let latestSummary = "";
+const Preview = ({ id }: { id: string }) => {
+  const { resumeData, isLoadingResume } = useResume();
+  latestSummary = resumeData.professionalSummary.summary;
+  latestUnits = useChangedTextHighlights(id, resumeData, isLoadingResume !== true);
+  return null;
+};
+
+const Page = ({ id }: { id: string }) => (
+  <ResumeProvider resumeId={id} source="enhanced">
+    <Preview id={id} />
+  </ResumeProvider>
+);
+
+const storedBaseline = (id: string): string => window.localStorage.getItem(`ats-changed-text-baseline:${id}`) ?? "";
+
+describe("changed-text baseline when the provider moves to another resume", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    window.localStorage.clear();
+    resetChangedTextBaselines();
+    vi.mocked(getEnhancedResume).mockImplementation(async (id: string) =>
+      (id === "resume-b" ? withSummary("resume-b", SUMMARY_B) : withSummary("resume-a", SUMMARY_A)) as never,
+    );
+  });
+
+  it("takes resume B's baseline from B's own text, never from A's", async () => {
+    const page = render(<Page id="resume-a" />);
+    await waitFor(() => expect(latestSummary).toBe(SUMMARY_A));
+    await waitFor(() => expect(storedBaseline("resume-a")).toContain(SUMMARY_A));
+
+    await act(async () => {
+      page.rerender(<Page id="resume-b" />);
+    });
+    await waitFor(() => expect(latestSummary).toBe(SUMMARY_B));
+
+    // B's baseline is B as it was opened: A's text is not in it, and nothing of B is painted as changed.
+    expect(storedBaseline("resume-b")).toContain(SUMMARY_B);
+    expect(storedBaseline("resume-b")).not.toContain(SUMMARY_A);
+    expect(latestUnits.map((unit) => unit.text)).not.toContain(SUMMARY_B);
+  });
+
+  it("control: A's own baseline is A's text and the unchanged resume paints nothing", async () => {
+    render(<Page id="resume-a" />);
+    await waitFor(() => expect(latestSummary).toBe(SUMMARY_A));
+    await waitFor(() => expect(storedBaseline("resume-a")).toContain(SUMMARY_A));
+    expect(latestUnits).toEqual([]);
+  });
+});

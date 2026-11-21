@@ -1674,6 +1674,15 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   const [resumeId, setResumeId] = useState<string | null>(null);
   const [isLoadingResume, setIsLoadingResume] = useState(true);
+  // One provider is kept while the URL goes from one resume to the next, and the load effect below sets the flag only
+  // after the render. In that one render the id is the new resume's while resumeData is still the old one's: anything
+  // that waits for the flag (the preview's changed-text baseline, which it keeps in the browser) took the old resume's
+  // text as the new resume's. So the flag goes up in the same render the resume (or its source) changes.
+  const [loadingOwner, setLoadingOwner] = useState(`${resumeIdProp}|${source}`);
+  if (loadingOwner !== `${resumeIdProp}|${source}`) {
+    setLoadingOwner(`${resumeIdProp}|${source}`);
+    setIsLoadingResume(true);
+  }
 
   // ✅ NEW: Track if initial load is complete
   const [hasLoadedInitialData, setHasLoadedInitialData] = useState(false);
