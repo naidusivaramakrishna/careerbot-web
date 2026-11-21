@@ -262,10 +262,15 @@ const Skills: React.FC = () => {
   const isLockedBuiltIn = (custom: CustomCategory) =>
     custom.skills.length > 0 && isBuiltInCategoryName(nameOnFocusRef.current[custom.id] ?? custom.name);
 
-  // True when `name` means a built-in category that is still on screen (and so holds its own skills in that bucket).
+  // True when `name` means a built-in category that is still on screen (and so holds its own skills in that bucket), or
+  // whose bucket holds skills even though no row shows it (an enhanced resume lists no built-in rows): a category delete
+  // under that name would clear those skills too.
   const builtInBucketInUse = (name: string) => {
     const key = builtInCategoryKey(name);
-    return Boolean(key) && !isEnhancedResume && EDITOR_CATEGORIES.some((c) => c.key === key && !hiddenPredefined.includes(c.key));
+    if (!key) return false;
+    const bucket = (resumeData.categorizedSkills as unknown as Record<string, unknown> | undefined)?.[key];
+    if (Array.isArray(bucket) && bucket.length > 0) return true;
+    return !isEnhancedResume && EDITOR_CATEGORIES.some((c) => c.key === key && !hiddenPredefined.includes(c.key));
   };
 
   const handleCustomCategoryNameBlur = async (id: string, name: string) => {
