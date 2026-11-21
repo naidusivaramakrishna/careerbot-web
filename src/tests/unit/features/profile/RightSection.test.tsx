@@ -53,8 +53,9 @@ vi.mock('@/api/linkedinParsingApi', () => ({
   importLinkedInProfile: vi.fn(),
 }));
 
+const mockSetProfileData = vi.hoisted(() => vi.fn());
 vi.mock('@/app/(user)/profile/context/ProfileContext', () => ({
-  useProfileContext: () => ({ setProfileData: vi.fn() }),
+  useProfileContext: () => ({ setProfileData: mockSetProfileData }),
 }));
 
 vi.mock('@/contexts/DashboardContext', () => ({
@@ -520,5 +521,68 @@ describe('RightSection — a parse that yields nothing changes nothing', () => {
     triggerUpload();
     await waitFor(() => expect(mockToast.success).toHaveBeenCalled());
     for (const del of deletes) expect(del).toHaveBeenCalled();
+  });
+});
+
+// PR #556 Codex cross-check (7e2027cd) P2: ProjectsSection fetches only while `projects` is
+// unset, so the post-import refresh must not write [] when getProjects() fails -- that hid the
+// imported projects in the Projects tab and Preview until a page reload.
+describe('RightSection — post-import projects refresh', () => {
+  const mockMapResumeToProfile = vi.mocked(mapResumeToProfile);
+  type Profile = Record<string, unknown>;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(extractResume).mockResolvedValue({} as Awaited<ReturnType<typeof extractResume>>);
+    vi.mocked(uploadResume).mockResolvedValue({ resume_url: 'u', message: 'ok', filename: 'resume.pdf' });
+    vi.mocked(getEmploymentInfo).mockResolvedValue({ employment_status: 'student' });
+    vi.mocked(getProjects).mockResolvedValue([]);
+    mockMapResumeToProfile.mockReturnValue({
+      projects: [{ project_name: 'Imported project' }],
+    } as unknown as ReturnType<typeof mapResumeToProfile>);
+  });
+
+  function triggerUpload() {
+    const fileInput = document.querySelector('input[type="file"]') as HTMLInputElement;
+    Object.defineProperty(fileInput, 'files', {
+      value: [new File(['content'], 'resume.pdf', { type: 'application/pdf' })], configurable: true,
+    });
+    fireEvent.change(fileInput);
+  }
+
+  // Applies the refresh's state updater (the one that writes workExperience) to `prev`.
+  async function refreshedProfile(prev: Profile): Promise<Profile> {
+    let updater: ((p: Profile) => Profile) | undefined;
+    await waitFor(() => {
+      updater = mockSetProfileData.mock.calls
+        .map(([u]) => u as (p: Profile) => Profile)
+        .find((u) => {
+          if (typeof u !== 'function') return false;
+          try { return 'workExperience' in u({}); } catch { return false; }
+        });
+      expect(updater).toBeDefined();
+    });
+    return updater!(prev);
+  }
+
+  it('leaves projects unset when the refresh fails, so the Projects tab fetches again', async () => {
+    vi.mocked(getProjects)
+      .mockResolvedValueOnce([]) // clean-slate delete pass
+      .mockRejectedValueOnce(new Error('network')); // post-import refresh
+    render(<RightSection completeness={50} missingFields={[]} />);
+    triggerUpload();
+    const next = await refreshedProfile({ projects: [{ id: 'stale' }] });
+    expect(addProjectAutoFill).toHaveBeenCalled();
+    expect(next.projects).toBeUndefined();
+  });
+
+  it('stores the refreshed projects when the refresh succeeds', async () => {
+    vi.mocked(getProjects)
+      .mockResolvedValueOnce([]) // clean-slate delete pass
+      .mockResolvedValueOnce([{ id: 'p-1', project_name: 'Imported project' }] as Awaited<ReturnType<typeof getProjects>>);
+    render(<RightSection completeness={50} missingFields={[]} />);
+    triggerUpload();
+    const next = await refreshedProfile({});
+    expect(next.projects).toEqual([expect.objectContaining({ id: 'p-1', project_name: 'Imported project' })]);
   });
 });
