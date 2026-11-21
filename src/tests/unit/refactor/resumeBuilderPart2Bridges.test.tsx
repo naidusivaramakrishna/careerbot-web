@@ -359,6 +359,28 @@ describe("resume-builder part 2 bridges: builder utils/hooks/score, resume list 
     expect(result.current).toEqual([]);
   });
 
+  it("one fixed-text baseline map: forgetting a resume through the old path clears the baseline the new-path hook recorded", () => {
+    type Sug = Parameters<typeof newUseFixedTextHighlights.useFixedTextHighlights>[2][number];
+    const run = (forgetViaOld: boolean) => {
+      const key = `r-bridge-${forgetViaOld}`;
+      const pending = [{ id: "s1", status: "pending", section: "summary" }] as unknown as Sug[];
+      const fixed = [{ id: "s1", status: "fixed", section: "summary" }] as unknown as Sug[];
+      const { result, rerender } = renderHook(
+        ({ data, sugs }: { data: unknown; sugs: Sug[] }) =>
+          newUseFixedTextHighlights.useFixedTextHighlights(key, data, sugs, () => false),
+        { initialProps: { data: { summary: "Built web apps" } as unknown, sugs: pending } },
+      );
+      if (forgetViaOld) oldUseFixedTextHighlights.forgetFixedTextFor(key);
+      rerender({ data: { summary: "Built web apps. Led a team of five engineers" }, sugs: fixed });
+      rerender({ data: { summary: "Built web apps. Led a team of five engineers" }, sugs: fixed });
+      return result.current;
+    };
+    oldUseFixedTextHighlights.resetFixedTextBaselines();
+    expect(run(false).length).toBeGreaterThan(0); // baseline kept -> the fix's text is highlighted
+    expect(run(true)).toEqual([]); // the old-path forget cleared the same map -> nothing to compare -> no highlight
+    newUseFixedTextHighlights.resetFixedTextBaselines();
+  });
+
   it("the resume-builder front door publishes the same names and none of the moved files", () => {
     expect(names(resumeBuilder as Mod)).toEqual(DOOR_NAMES);
     const movedValues = new Set(ITEMS.flatMap(([, , , , , newMod, expected]) => expected.map((k) => newMod[k])));
