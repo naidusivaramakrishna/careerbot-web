@@ -142,7 +142,9 @@ describe("foundation/session finish bridges (AB#3443)", () => {
     expect(src).not.toContain("@refactor-bridge");
     expect(src).toContain("import { refreshAdminToken } from '@/api/adminAuthApi';");
     for (const dir of ["modules/foundation/session", "modules/foundation/session-ui"]) {
-      for (const f of readdirSync(path.join(SRC, dir))) {
+      // recursive: session-ui has a doors/ folder of split front doors since AB#3494
+      for (const f of readdirSync(path.join(SRC, dir), { recursive: true }) as string[]) {
+        if (statSync(path.join(SRC, dir, f)).isDirectory()) continue;
         expect(read(path.join(dir, f)), f).not.toMatch(/adminAuthApi|@\/app\/admin/);
       }
     }
