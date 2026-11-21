@@ -16,7 +16,7 @@ import ProfilePreview from "./ProfilePreview";
 import { FaAward, FaBriefcase, FaEye, FaFolderOpen, FaStar, FaUniversity, FaUserCircle, FaUserGraduate } from "react-icons/fa";
 import { FiFileText } from "react-icons/fi";
 import { FileUp } from "lucide-react";
-import { useStudentRecord } from "@/hooks/useStudentRecord";
+import { useProfileStudentRecord } from "../studentRecordSlot";
 import { onAccountChanged } from "@/lib/accountChange";
 import CollegeProfileSection from "./CollegeProfileSection";
 
@@ -43,7 +43,8 @@ export default function ProfileTabs({
 
   // STUDENTS ONLY: the College tab, first, and the tab they land on -- once.
   // After that their own choice sticks (a re-render must not yank them back).
-  const studentRecord = useStudentRecord();
+  // college record through the app-provided slot (AB#3498 follow-up): same hook, same call site as before
+  const studentRecord = useProfileStudentRecord();
   const isStudent = studentRecord.status === "ready";
   const landedOnCollege = useRef(false);
   // Set when the College tab vanished while open (below): it is reopened when

@@ -1,6 +1,6 @@
 'use client';
 
-import type { StudentRecord } from '@/hooks/useStudentRecord';
+import type { ProfileCollegeRecord } from '../studentRecordSlot';
 
 /**
  * The College tab on a student's profile (spec: "College tab first, and
@@ -17,7 +17,7 @@ export function facultyLabel(names: string[]): string | null {
   return `${names[0]} +${names.length - 1}`;
 }
 
-export default function CollegeProfileSection({ record }: { record: StudentRecord }) {
+export default function CollegeProfileSection({ record }: { record: ProfileCollegeRecord }) {
   const { college, student, people } = record;
   const facultyNames = (people?.faculty ?? [])
     .map((p) => (p.name ?? '').trim())
