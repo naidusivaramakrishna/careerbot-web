@@ -213,7 +213,8 @@ export default function AiImprovementGroups({ resumeId, suggestions, bulkSuggest
         );
         markApplied(suggestions.filter((item) => done.has(item.suggestion_id)), (item) => positive(item.penalty_pts));
         setDoneBulk((current) => ({ ...current, [bulkKey(offer)]: true }));
-        const failed = report?.failed?.length ?? 0;
+        // Not applied = failed OR still remaining (an id can be in both lists; a remaining one is as open as a failed one).
+        const failed = [...notApplied].filter((id) => !done.has(id)).length;
         if (result.reason === "partial" || failed > 0) {
           toast.success(`${done.size} of ${done.size + failed} fixes applied. The rest need your input.`);
           setProblem(offer.suggestion_id, `${failed} fix${failed === 1 ? "" : "es"} could not be applied and still need your input.`);
