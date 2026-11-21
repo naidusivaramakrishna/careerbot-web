@@ -224,6 +224,7 @@ const MOVED_PREFIXES: Array<[string, string]> = [
 const PATH_LITERAL = /['"`]((?:\.{1,2}\/)*(?:src\/)?app\/[^'"`$\n]+)['"`]/g;
 // a segmented path (path.join(..., "app", "(resume)", ...)) to a moved area cannot be resolved statically: flag it unless the file also
 // names the moved module folder
+const TEMPLATE_PREFIX = /`((?:\.{1,2}\/)*(?:src\/)?app\/[^`$\n]*)\$\{/g;
 const SEGMENTED_MOVED = /['"`]\(resume\)['"`]|['"`]browse-templates['"`]/;
 const FS_READ = /\b(readFileSync|readdirSync|readFile|readdir|existsSync|statSync|globSync|glob)\s*\(/;
 const isBridge = (p: string) => readFileSync(join(process.cwd(), p), "utf8").includes("@refactor-bridge");
@@ -233,7 +234,8 @@ const toRepoPath = (testFile: string, lit: string) => {
   return normalize(join(dirname(testFile), lit)).replace(/\\/g, "/");
 };
 // problems for one test file: bridge-only folders scanned without their moved counterpart, bridge files read by path, and segmented
-// fs paths into a moved area without any reference to the moved folder
+// fs paths into a moved area without any reference to the moved folder. Known limit: a fully segmented path.join scan only needs some
+// quoted resume-builder module path, not the exact counterpart (no such test exists; bridge-verification tests under refactor/ are excluded)
 // comments are stripped first, and the moved counterpart must appear as a quoted path literal (an import specifier is '@/modules/...',
 // so it does not count). Deliberately defeating the guard (an unused constant) is out of scope; accidental vacuity is what it catches.
 const stripComments = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:'"`\\])\/\/.*$/gm, "$1");
@@ -241,8 +243,11 @@ const pathScanProblems = (rawText: string, testFile = "src/tests/unit/x.test.ts"
   const text = stripComments(rawText);
   const quoted = (p: string) => ["'", '"', "`"].some((q) => text.includes(`${q}${p}${q}`) || text.includes(`${q}${p}/`));
   const problems: string[] = [];
-  for (const m of text.matchAll(PATH_LITERAL)) {
-    const p = toRepoPath(testFile, m[1]).replace(/\/+$/, "");
+  // contiguous literals, plus the static folder prefix of interpolated template paths (`src/app/x/${leaf}` -> src/app/x)
+  const literals = [...text.matchAll(PATH_LITERAL)].map((m) => m[1]);
+  for (const m of text.matchAll(TEMPLATE_PREFIX)) literals.push(m[1].replace(/[^/]*$/, ""));
+  for (const lit of literals) {
+    const p = toRepoPath(testFile, lit).replace(/\/+$/, "");
     if (!p.startsWith("src/app/")) continue;
     const abs = join(process.cwd(), p);
     if (!existsSync(abs)) continue;
@@ -431,6 +436,8 @@ describe("resume-builder part 4 bridges: the 29 section editors (AB#3499)", () =
     expect(pathScanProblems(`readdirSync('../../../../app/(resume)/builder/creation/_components/editor/sections')`,
       "src/tests/unit/features/resume/x.test.ts")).toEqual([`bridge-only folder ${OLD}`]);
     expect(pathScanProblems(`readdirSync('app/(resume)/builder/creation/_components/editor/sections')`)).toEqual([`bridge-only folder ${OLD}`]);
+    // the folder prefix of an interpolated template path is checked too
+    expect(pathScanProblems("readFileSync(`" + OLD + "/${leaf}.tsx`)")).toEqual([`bridge-only folder ${OLD}`]);
     // a counterpart named only in a comment does not count
     const NEW = "src/modules/candidate-features/resume-builder/creation/_components/editor/sections";
     expect(pathScanProblems(`// also see ${NEW}\nconst dir = '${OLD}';`)).toEqual([`bridge-only folder ${OLD}`]);
