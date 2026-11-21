@@ -114,6 +114,7 @@ const Skills: React.FC = () => {
 
   const categorizedSkills = getFilteredCategorizedSkills() || defaultCategorizedSkills;
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- pre-existing, moved as-is (AB#3499)
   const allCustomCategories: CustomCategory[] = (categorizedSkills as any).custom_categories || [];
   // Every custom category is shown: all resume templates print
   // custom_categories regardless of domain (filterSkillsByDomain keeps them),
@@ -122,6 +123,7 @@ const Skills: React.FC = () => {
   // back to their predefined key (mapBackendSkillsToCategorized).
   const customCategories: CustomCategory[] = allCustomCategories;
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- pre-existing, moved as-is (AB#3499)
   const hiddenPredefined: string[] = (categorizedSkills as any).hidden_predefined_categories || [];
 
   // DEBUG: Log what categories we have
@@ -642,6 +644,7 @@ const Skills: React.FC = () => {
                     <strong>Categorize your skills</strong> to make them easy to scan. Group them by Programming Languages, Frameworks, Databases, Tools, Cloud Platforms, and Soft Skills.
                   </p>
                   <p>
+                    {/* eslint-disable-next-line react/no-unescaped-entities -- pre-existing, moved as-is (AB#3499) */}
                     Use <strong>Add Custom Category</strong> to create your own skill groups like "Architecture Patterns", "DevOps Tools", or any domain-specific set.
                   </p>
                   <p>

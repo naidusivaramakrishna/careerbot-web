@@ -84,7 +84,7 @@ const ConferencePresentations: React.FC = () => {
     setResumeData(prev => {
       const prevItems = (prev.conferencePresentations ?? []) as Array<Record<string, unknown>>;
       const merged = validEntries.map((entry, idx) => {
-        if ((entry as Record<string, unknown>).id) return entry;
+        if ((entry as unknown as Record<string, unknown>).id) return entry;
         const prevId = prevItems[idx]?.id as string | undefined;
         return prevId ? { ...entry, id: prevId } : entry;
       });

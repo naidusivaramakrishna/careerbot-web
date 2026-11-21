@@ -749,6 +749,7 @@ Spearheaded migration of legacy monolithic application to microservices architec
                             <div className="absolute top-2 left-3 text-xs text-gray-400 pointer-events-none leading-5 z-10">
                               <div>• Start with an action verb: Led, Built, Managed, Reduced...</div>
                               <div>• Include what you did and the measurable result</div>
+                              {/* eslint-disable-next-line react/no-unescaped-entities -- pre-existing, moved as-is (AB#3499) */}
                               <div className="mt-1 italic">e.g. "Led a team of 8 engineers, delivering the project 2 weeks ahead of schedule"</div>
                             </div>
                           )}

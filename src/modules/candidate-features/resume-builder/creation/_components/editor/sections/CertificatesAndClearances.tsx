@@ -110,7 +110,7 @@ const CertificatesAndClearances: React.FC = () => {
     setResumeData(prev => {
       const prevItems = (prev.certificatesAndClearances ?? []) as Array<Record<string, unknown>>;
       const merged = allEntries.map((entry, idx) => {
-        if ((entry as Record<string, unknown>).id) return entry;
+        if ((entry as unknown as Record<string, unknown>).id) return entry;
         const prevId = prevItems[idx]?.id as string | undefined;
         return prevId ? { ...entry, id: prevId } : entry;
       });

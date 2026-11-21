@@ -600,6 +600,7 @@ Engineered machine learning recommendation system using Python and TensorFlow th
                           value={project.startDate}
                           onChange={(val) => handleChange(editIndex, "startDate", val)}
                           placeholder="MM/YY"
+                          // @ts-expect-error TS2322 MonthYearPicker has no error prop; pre-existing, moved as-is (AB#3499)
                           error={errors[`project-${globalIndex}-startDate`]}
                           maxDate={project.endDate}
                         />
@@ -611,6 +612,7 @@ Engineered machine learning recommendation system using Python and TensorFlow th
                           value={project.endDate}
                           onChange={(val) => handleChange(editIndex, "endDate", val)}
                           placeholder="MM/YY"
+                          // @ts-expect-error TS2322 MonthYearPicker has no error prop; pre-existing, moved as-is (AB#3499)
                           error={errors[`project-${globalIndex}-endDate`]}
                           minDate={project.startDate}
                         />

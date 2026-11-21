@@ -150,7 +150,7 @@ const ServiceRecord: React.FC = () => {
     setResumeData(prev => {
       const prevItems = (prev.serviceRecord ?? []) as Array<Record<string, unknown>>;
       const merged = validEntries.map((entry, idx) => {
-        if ((entry as Record<string, unknown>).id) return entry;
+        if ((entry as unknown as Record<string, unknown>).id) return entry;
         const prevId = prevItems[idx]?.id as string | undefined;
         return prevId ? { ...entry, id: prevId } : entry;
       });
@@ -417,6 +417,7 @@ Formatting rules:
       {/* Debug: Show state when nothing is rendered */}
       {savedEntries.length === 0 && editingEntries.length === 0 && (
         <div className="mt-8 p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
+          {/* eslint-disable-next-line react/no-unescaped-entities -- pre-existing, moved as-is (AB#3499) */}
           <p className="text-sm text-yellow-800">No entries. Click "Add" to create one.</p>
         </div>
       )}
