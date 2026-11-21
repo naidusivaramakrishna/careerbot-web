@@ -25,8 +25,8 @@ vi.mock("@/api/enhancerApi", () => ({ deleteSectionItemFromEnhancedResume: vi.fn
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() },
 }));
-vi.mock("@/app/(resume)/builder/creation/_components/editor/SectionTipsPanel", () => ({ default: () => null }));
-vi.mock("@/app/(resume)/builder/creation/_components/editor/MonthYearPicker", () => ({ default: () => null }));
+vi.mock("@/modules/candidate-features/resume-builder/creation/_components/editor/SectionTipsPanel", () => ({ default: () => null }));
+vi.mock("@/modules/candidate-features/resume-builder/creation/_components/editor/MonthYearPicker", () => ({ default: () => null }));
 
 const mockedUseResume = vi.mocked(useResume);
 

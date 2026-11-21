@@ -33,16 +33,16 @@ vi.mock('@/app/(resume)/builder/creation/_context/ScoreContext', () => ({
 vi.mock('@/app/(resume)/builder/creation/_hooks/useResumeScorePreview', () => ({
   useResumeScorePreview: () => ({ score: 50 }),
 }));
-vi.mock('@/app/(resume)/builder/creation/_hooks/useValidation', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/creation/_hooks/useValidation', () => ({
   useValidation: () => ({ errors: {} }),
 }));
 vi.mock('next/navigation', () => ({
   useSearchParams: () => ({ get: () => null }),
 }));
-vi.mock('@/app/(resume)/builder/creation/_components/editor/SectionTipsPanel', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/creation/_components/editor/SectionTipsPanel', () => ({
   default: () => null,
 }));
-vi.mock('@/app/(resume)/builder/creation/_components/editor/TechnologyChipsInput', () => {
+vi.mock('@/modules/candidate-features/resume-builder/creation/_components/editor/TechnologyChipsInput', () => {
   const Chips = React.forwardRef(function Chips(
     props: { label: string; placeholder?: string; selectedTechnologies: string[] },
     // eslint-disable-next-line @typescript-eslint/no-unused-vars

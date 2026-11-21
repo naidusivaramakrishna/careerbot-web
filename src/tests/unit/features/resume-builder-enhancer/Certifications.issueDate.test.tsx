@@ -17,7 +17,7 @@ import { useValidation } from "@/app/(resume)/builder/creation/_hooks/useValidat
 vi.mock("@/app/(resume)/builder/creation/_context/ResumeContext", () => ({
   useResume: vi.fn(),
 }));
-vi.mock("@/app/(resume)/builder/creation/_hooks/useValidation", () => ({
+vi.mock("@/modules/candidate-features/resume-builder/creation/_hooks/useValidation", () => ({
   useValidation: vi.fn(),
 }));
 vi.mock("next/navigation", () => ({
@@ -28,8 +28,8 @@ vi.mock("@/api/enhancerApi", () => ({ deleteSectionItemFromEnhancedResume: vi.fn
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() },
 }));
-vi.mock("@/app/(resume)/builder/creation/_components/editor/SectionTipsPanel", () => ({ default: () => null }));
-vi.mock("@/app/(resume)/builder/creation/_components/editor/MonthYearPicker", () => ({ default: () => null }));
+vi.mock("@/modules/candidate-features/resume-builder/creation/_components/editor/SectionTipsPanel", () => ({ default: () => null }));
+vi.mock("@/modules/candidate-features/resume-builder/creation/_components/editor/MonthYearPicker", () => ({ default: () => null }));
 
 const mockedUseResume = vi.mocked(useResume);
 const mockedUseValidation = vi.mocked(useValidation);

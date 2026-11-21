@@ -11,7 +11,7 @@ const ctx: { value: Record<string, unknown> } = { value: {} };
 const search: { source: string | null } = { source: null };
 vi.mock('@/app/(resume)/builder/creation/_context/ResumeContext', () => ({ useResume: () => ctx.value }));
 vi.mock('next/navigation', () => ({ useSearchParams: () => ({ get: () => search.source }) }));
-vi.mock('@/app/(resume)/builder/creation/_components/editor/SectionTipsPanel', () => ({ default: () => null }));
+vi.mock('@/modules/candidate-features/resume-builder/creation/_components/editor/SectionTipsPanel', () => ({ default: () => null }));
 vi.mock('@/api/userApi', () => ({ getProfile: vi.fn().mockResolvedValue({ email: 'account@example.com' }) }));
 vi.mock('@/lib/logger', () => ({ default: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() } }));
 
