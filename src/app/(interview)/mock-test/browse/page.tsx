@@ -316,15 +316,19 @@ export default function MockTestPage() {
                   // the "Active" company-card highlight below can match it
                   // (isSameCompany). Custom sessions, and sessions started before that
                   // field was sent, have no company_id and fall back to the builder.
-                  // Pre-existing, not changed here: getActiveSession reads `data`, but
-                  // GET /mock-test/active-session returns the session under `session`,
-                  // so activeSession stays empty and this button does not show yet.
+                  //
+                  // Labelled "Restart", not "Resume": the runner always begins the
+                  // progression at section 1 and generates a fresh session for it
+                  // (there is no stored per-section progress to jump back into), and
+                  // careerbot-api abandons the old active session the moment that
+                  // happens anyway. A candidate mid-way through section 3 who clicks
+                  // this loses that progress, so the label must not promise otherwise.
                   onClick={() => router.push(resolveResumeRoute(activeSession.company_id))}
                   className="flex items-center gap-1 sm:gap-1.5 px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition hover:bg-white active:opacity-80"
                   style={{ border: '1px solid #1e3a8a', color: '#1e3a8a' }}
                 >
-                  <span className="hidden sm:inline">Resume — {activeTestName}</span>
-                  <span className="sm:hidden">Resume</span>
+                  <span className="hidden sm:inline">Restart — {activeTestName}</span>
+                  <span className="sm:hidden">Restart</span>
                   <ChevronRight size={14} />
                 </button>
               )}
@@ -414,8 +418,7 @@ export default function MockTestPage() {
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: i * 0.05, duration: 0.4 }}
-                  onClick={() => router.push(`/mock-test/company/${test.id}`)}
-                  className="group relative bg-white rounded-2xl cursor-pointer overflow-hidden transition-all duration-300 flex flex-col h-full"
+                  className="group relative bg-white rounded-2xl overflow-hidden transition-all duration-300 flex flex-col h-full"
                   style={{
                     border: '1px solid rgba(15,23,42,0.07)',
                     boxShadow: '0 1px 2px rgba(15,23,42,0.04)',
@@ -432,7 +435,30 @@ export default function MockTestPage() {
                     style={{ background: `linear-gradient(180deg, ${toRGBA(test.color, 0.05)} 0%, transparent 100%)` }}
                   />
 
-                  <div className="relative p-4 sm:p-5 flex flex-col h-full">
+                  {/* Stretched control: fills the whole card as the primary way
+                      to open it (mouse anywhere, or Tab + Enter/Space), as a
+                      SIBLING beneath the content layer rather than an ancestor
+                      of its buttons -- a card with role="button" wrapping real
+                      <button> elements (View Details / Info / Start) nests
+                      interactive controls inside each other, which screen
+                      readers announce as nested controls. The content layer
+                      below is pointer-events-none so clicks on blank card
+                      space fall through to this, while each real button inside
+                      it opts back in with pointer-events-auto and so stays
+                      independently clickable on top of it.
+                      Focus ring is INSET (negative outline-offset) and rounded
+                      like the card: this button exactly fills the card, whose
+                      overflow-hidden would clip a ring drawn outside it,
+                      leaving keyboard users no visible focus at all. */}
+                  <button
+                    type="button"
+                    onClick={() => router.push(`/mock-test/company/${test.id}`)}
+                    aria-label={`${test.company} — ${isActive ? 'restart your active test' : 'start test'}`}
+                    className="absolute inset-0 z-0 rounded-2xl cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2"
+                    style={{ outlineColor: test.color }}
+                  />
+
+                  <div className="relative z-10 p-4 sm:p-5 flex flex-col h-full pointer-events-none">
                     <div className="flex items-start justify-between gap-2 sm:gap-3 mb-4 sm:mb-5">
                       <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
                         <div
@@ -522,38 +548,46 @@ export default function MockTestPage() {
                         </span>
                         <div className="flex items-center gap-1">
                           <button
-                            onClick={e => { e.stopPropagation(); router.push(`/mock-test/company/${test.id}`); }}
-                            className="text-[11px] sm:text-xs font-semibold hover:underline"
+                            onClick={() => router.push(`/mock-test/company/${test.id}`)}
+                            className="relative z-10 pointer-events-auto text-[11px] sm:text-xs font-semibold hover:underline"
                             style={{ color: '#475569' }}
                           >
                             View Details
                           </button>
-                          <div className="group relative cursor-help" title="See the full section breakdown and your past attempts">
+                          <button
+                            type="button"
+                            aria-label="See the full section breakdown and your past attempts"
+                            className="group relative z-10 pointer-events-auto cursor-help"
+                            title="See the full section breakdown and your past attempts"
+                          >
                             <Info size={13} style={{ color: '#CBD5E1' }} />
                             {/* Centered on the icon + width-capped + wrapping (not
                                 whitespace-nowrap) so it fits inside even the
                                 narrowest card (280px) instead of being anchored
                                 from one edge and clipped by the card's own
                                 overflow-hidden (needed for the top accent bar's
-                                rounded corners, so not removable here). */}
+                                rounded corners, so not removable here). group-focus
+                                (not just group-hover) so keyboard and touch users —
+                                who can't hover — can reveal it too, by tabbing/tapping
+                                this now-focusable button. */}
                             <div
-                              className="absolute hidden group-hover:block bottom-full mb-2 left-1/2 -translate-x-1/2 w-44 text-center bg-slate-900 text-white text-xs px-2.5 py-1.5 rounded-lg z-10"
+                              className="absolute hidden group-hover:block group-focus:block bottom-full mb-2 left-1/2 -translate-x-1/2 w-44 text-center bg-slate-900 text-white text-xs px-2.5 py-1.5 rounded-lg z-10"
                               style={{ fontSize: '11px' }}
                             >
                               See the full section breakdown and your past attempts
                             </div>
-                          </div>
+                          </button>
                         </div>
                       </div>
                       <button
-                        onClick={e => { e.stopPropagation(); router.push(`/mock-test/company/${test.id}`); }}
-                        className="flex items-center justify-center sm:justify-start gap-1 px-3 sm:px-4 py-2 rounded-lg text-xs font-semibold text-white transition-all group-hover:translate-x-0.5 active:opacity-80"
+                        onClick={() => router.push(`/mock-test/company/${test.id}`)}
+                        className="relative z-10 pointer-events-auto flex items-center justify-center sm:justify-start gap-1 px-3 sm:px-4 py-2 rounded-lg text-xs font-semibold text-white transition-all group-hover:translate-x-0.5 active:opacity-80"
                         style={{
                           background: BRAND_BLUE,
                           boxShadow: '0 2px 8px -2px rgba(30,58,138,0.35)',
                         }}
                       >
-                        {isActive ? 'Resume' : 'Start'}
+                        {isActive ? 'Restart' : 'Start'}
                         <ChevronRight size={14} />
                       </button>
                     </div>
@@ -609,18 +643,23 @@ export default function MockTestPage() {
                 <div>
                   <div className="flex items-center gap-1.5">
                     <p className="text-[10px] uppercase tracking-wider font-medium" style={{ color: '#94A3B8' }}>Avg accuracy</p>
-                    <div
+                    <button
+                      type="button"
+                      aria-label="Your average accuracy across all tests taken"
                       className="group relative cursor-help"
                       title="Your average accuracy across all tests taken"
                     >
                       <Info size={14} style={{ color: '#CBD5E1' }} />
+                      {/* Width-capped + wrapping, not whitespace-nowrap, so it
+                          can't run past the card's own left edge on a narrow
+                          viewport (same fix as the company-card tooltip). */}
                       <div
-                        className="absolute hidden group-hover:block bottom-full mb-2 right-0 bg-slate-900 text-white text-xs px-2.5 py-1.5 rounded-lg whitespace-nowrap z-10"
+                        className="absolute hidden group-hover:block group-focus:block bottom-full mb-2 right-0 w-40 text-left bg-slate-900 text-white text-xs px-2.5 py-1.5 rounded-lg z-10"
                         style={{ fontSize: '11px' }}
                       >
                         Average accuracy across all tests
                       </div>
-                    </div>
+                    </button>
                   </div>
                   <p
                     className="text-[22px] font-bold tabular-nums mt-0.5 tracking-tight"
@@ -638,18 +677,20 @@ export default function MockTestPage() {
                 <div>
                   <div className="flex items-center gap-1.5">
                     <p className="text-[10px] uppercase tracking-wider font-medium" style={{ color: '#94A3B8' }}>Best score</p>
-                    <div
+                    <button
+                      type="button"
+                      aria-label="Your highest score achieved"
                       className="group relative cursor-help"
                       title="Your highest score achieved"
                     >
                       <Info size={14} style={{ color: '#CBD5E1' }} />
                       <div
-                        className="absolute hidden group-hover:block bottom-full mb-2 right-0 bg-slate-900 text-white text-xs px-2.5 py-1.5 rounded-lg whitespace-nowrap z-10"
+                        className="absolute hidden group-hover:block group-focus:block bottom-full mb-2 right-0 w-36 text-left bg-slate-900 text-white text-xs px-2.5 py-1.5 rounded-lg z-10"
                         style={{ fontSize: '11px' }}
                       >
                         Your highest score achieved
                       </div>
-                    </div>
+                    </button>
                   </div>
                   <p className="text-[22px] font-bold tabular-nums mt-0.5 tracking-tight" style={{ color: '#0F172A', letterSpacing: '-0.02em' }}>
                     {analytics?.best_score ?? '—'}

@@ -102,9 +102,10 @@ const CLIENT_LINE1: Record<string, string> = {
 const BYPASSED = ["jobs/tracking/_hooks/useJobTracker", "jobs/tracking/_components/mockTrackerData"];
 
 // the front door's export names before this move (unchanged by it)
+// (WORK_MODELS left filterConstants on develop2 in PR #512 and was removed here by the 2026-11-21 develop2 sync)
 const DOOR_NAMES: string[] = [
   "DATE_PRESETS", "DEFAULT_SALARY_PRESETS", "DEFAULT_YEARS_PRESETS", "EDUCATION_LEVELS", "EXPERIENCE_LEVELS", "JOB_TYPES", "JobsTabs",
-  "MATCH_BAND_CONFIG", "NancyGuideModal", "Pagination", "PromptCard", "ResumeCustomizePrompt", "TopPickCard", "WORK_MODELS",
+  "MATCH_BAND_CONFIG", "NancyGuideModal", "Pagination", "PromptCard", "ResumeCustomizePrompt", "TopPickCard",
   "educationLevelRank", "extractSalaryPresets", "extractYearsPresets", "getMatchBandConfig", "matchesEducation", "matchesExperience",
   "matchesJobFilters", "matchesLocation", "matchesSalary", "mockTrackerData", "useJobTracker",
 ];

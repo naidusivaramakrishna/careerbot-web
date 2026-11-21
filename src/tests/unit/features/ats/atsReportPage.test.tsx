@@ -1,6 +1,10 @@
 import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { configure, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+// Load-tolerant waits (AB#3513): under a full combined vitest run on a busy machine the first render can take
+// more than the 1 s findBy/waitFor default and the 5 s test default; the awaited conditions are unchanged.
+configure({ asyncUtilTimeout: 10_000 });
+vi.setConfig({ testTimeout: 60_000 });
 
 const nav = vi.hoisted(() => ({
   router: { push: vi.fn(), replace: vi.fn() },

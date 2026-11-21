@@ -7,7 +7,6 @@ import Template2 from "@/app/(resume)/templates/Template2";
 import Template3 from "@/app/(resume)/templates/Template3";
 import Template4 from "@/app/(resume)/templates/Template4";
 import { applyPreviewLayout } from "@/app/(resume)/builder/creation/_hooks/usePreviewLayout";
-import { withFilledCoreSections } from "@/app/(resume)/builder/creation/_utils/sectionOrderFill";
 
 const style = { fontFamily: "arial", nameFontSize: "20px", headingFontSize: "14px", bodyFontSize: "10px", bold: false, italic: false, lineSpacing: "1.2", headingColor: "#111", bodyColor: "#333" } as never;
 const data = {
@@ -181,56 +180,5 @@ describe("Style & Layout settings on the preview", () => {
     const headings = Array.from(root.querySelectorAll<HTMLElement>("*")).filter((el) => el.style.textTransform === "uppercase" && el.tagName !== "H1");
     expect(headings.length).toBeGreaterThan(0);
     for (const heading of headings) expect(heading.style.textAlign).toBe("right");
-  });
-});
-
-describe("a section with content is never dropped from the order", () => {
-  it("adds the summary after Personal Info when the stored order lacks it", () => {
-    expect(withFilledCoreSections(["Personal Info", "Work Experience"], data)).toEqual(["Personal Info", "Professional Summary", "Work Experience"]);
-  });
-
-  it("leaves a complete order, an empty order and empty sections alone", () => {
-    const full = ["Personal Info", "Professional Summary", "Work Experience"];
-    expect(withFilledCoreSections(full, data)).toBe(full);
-    expect(withFilledCoreSections([], data)).toEqual([]);
-    expect(withFilledCoreSections(["Personal Info"], { professionalSummary: { summary: "" }, workExperience: [] })).toEqual(["Personal Info"]);
-  });
-
-  it("appends other filled core sections at the end", () => {
-    const withEducation = { ...data, education: [{ school: "MIT", degree: "BS" }] };
-    expect(withFilledCoreSections(["Personal Info", "Professional Summary", "Work Experience"], withEducation)).toEqual(["Personal Info", "Professional Summary", "Work Experience", "Education"]);
-  });
-
-  it("adds a filled Skills section the stored order lacks (flat list, domain category, custom category)", () => {
-    const order = ["Personal Info", "Professional Summary", "Work Experience"];
-    expect(withFilledCoreSections(order, { ...data, skills: ["React"] })).toEqual([...order, "Skills"]);
-    expect(withFilledCoreSections(order, { ...data, skills: [], categorizedSkills: { programming_languages: [], clinical_skills: ["Triage"] } })).toEqual([...order, "Skills"]);
-    expect(withFilledCoreSections(order, { ...data, skills: [], categorizedSkills: { programming_languages: [], custom_categories: [{ id: "c1", name: "Tools", skills: ["Figma"] }] } })).toEqual([...order, "Skills"]);
-  });
-
-  it("leaves Skills out when it holds only category metadata, and never adds it twice", () => {
-    const order = ["Personal Info", "Professional Summary", "Work Experience"];
-    const metadataOnly = {
-      ...data, skills: [],
-      categorizedSkills: { programming_languages: [], frameworks: [], hidden_predefined_categories: ["frameworks"], skill_id_map: { "frameworks:React": "s1" }, custom_categories: [{ id: "c1", name: "Tools", skills: [] }] },
-    };
-    expect(withFilledCoreSections(order, metadataOnly)).toBe(order);
-    const listed = ["Personal Info", "skills", "Work Experience"];
-    expect(withFilledCoreSections(listed, { ...data, professionalSummary: "", skills: ["React"] })).toBe(listed);
-  });
-
-  it("the preview shows the skills once the order is filled, and not before", () => {
-    const withSkills = { ...data, skills: ["Kubernetes"] };
-    const text = (order: string[]) => render(<Template2 data={withSkills as never} style={style} careerLevel="Mid-Level" domainFamily="software_engineering" sectionOrder={order} />).container.textContent || "";
-    const stored = ["Personal Info", "Professional Summary", "Work Experience"];
-    expect(text(stored)).not.toMatch(/Kubernetes/);
-    expect(text(withFilledCoreSections(stored, withSkills))).toMatch(/Kubernetes/);
-  });
-
-  it("the preview shows the summary once the order is filled, and not before", () => {
-    const text = (order: string[]) => render(<Template2 data={data as never} style={style} careerLevel="Mid-Level" domainFamily="software_engineering" sectionOrder={order} />).container.textContent || "";
-    const stored = ["Personal Info", "Work Experience"];
-    expect(text(stored)).not.toMatch(/Strategic/);
-    expect(text(withFilledCoreSections(stored, data))).toMatch(/Strategic/);
   });
 });

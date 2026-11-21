@@ -1,5 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { configure, fireEvent, render, screen, waitFor } from "@testing-library/react";
+// Load-tolerant waits (AB#3513): under a full combined vitest run on a busy machine the first render can take
+// more than the 1 s findBy/waitFor default and the 5 s test default; the awaited conditions are unchanged.
+configure({ asyncUtilTimeout: 10_000 });
+vi.setConfig({ testTimeout: 60_000 });
 import "@testing-library/jest-dom";
 
 const mockPush = vi.fn();
@@ -54,13 +58,13 @@ describe("ResumeUpload storage handling", () => {
 
     await uploadResume();
 
-    expect(await screen.findByText(/detailed.*report/i, {}, { timeout: 3000 })).toBeInTheDocument();
+    expect(await screen.findByText(/detailed.*report/i)).toBeInTheDocument();
     expect(screen.queryByText(/quota/i)).not.toBeInTheDocument();
   });
 
   it("does not write embedded images into storage", async () => {
     await uploadResume();
-    await screen.findByText(/detailed.*report/i, {}, { timeout: 3000 });
+    await screen.findByText(/detailed.*report/i);
 
     const writes = vi.mocked(window.localStorage.setItem).mock.calls
       .filter(([key]) => key === "atsAnalysisData")
@@ -73,7 +77,7 @@ describe("ResumeUpload storage handling", () => {
     vi.mocked(window.localStorage.setItem).mockImplementation(() => { throw quotaError(); });
 
     await uploadResume();
-    fireEvent.click(await screen.findByText(/detailed.*report/i, {}, { timeout: 3000 }));
+    fireEvent.click(await screen.findByText(/detailed.*report/i));
 
     expect(mockPush).toHaveBeenCalledWith("/atslogin/report?resume_id=resume-1");
   });
