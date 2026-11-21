@@ -32,10 +32,10 @@ import {
   Users,
   Zap,
 } from "lucide-react";
-import SignUpModal from "@/components/SignUpModal";
-import LandingNavbar from "@/app/(landing)/_components/LandingNavbar";
-import LandingFooter from "@/app/(landing)/_components/LandingFooter";
-import { useAuth } from "@/hooks/useAuth";
+import SignUpModal from "@/modules/foundation/session-ui/doors/SignUpModal";
+import LandingNavbar from "@/modules/b2c/marketing/doors/LandingNavbar";
+import LandingFooter from "@/modules/b2c/marketing/doors/LandingFooter";
+import { useAuth } from "@/modules/foundation/session-ui/doors/useAuth";
 
 /* ────────────────────────────────────────────────────────────────────────
    Sample content — static previews shown on the marketing home page only.

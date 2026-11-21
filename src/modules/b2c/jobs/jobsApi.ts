@@ -1,5 +1,5 @@
-import { httpClient } from '@/lib/http';
-import { getCorrelationId } from '@/lib/correlationId';
+import { httpClient } from '@/modules/foundation/http/doors/http';
+import { getCorrelationId } from '@/modules/foundation/tracing/doors/correlationId';
 
 // ==================== INTERFACES ====================
 

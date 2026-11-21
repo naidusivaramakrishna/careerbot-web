@@ -8,7 +8,7 @@ import {
 } from 'lucide-react';
 import { useJobTracker } from '../_hooks/useJobTracker';
 import { JobApplicationRecord } from './mockTrackerData';
-import { getSafeExternalUrl } from '@/utils/validators';
+import { getSafeExternalUrl } from '@/modules/foundation/utils/doors/validators';
 
 type TabType = 'Applied' | 'Saved' | 'Interview' | 'Offer' | 'Rejected';
 

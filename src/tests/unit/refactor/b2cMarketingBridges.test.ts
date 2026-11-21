@@ -25,6 +25,7 @@ import * as oldBlog from "@/lib/blog";
 import * as oldBlogFormat from "@/lib/blogFormat";
 
 import * as marketing from "@/modules/b2c/marketing";
+import * as marketingServer from "@/modules/b2c/marketing/server";
 
 type Mod = Record<string, unknown>;
 
@@ -68,14 +69,27 @@ describe("b2c marketing bridges (AB#3049)", () => {
     }
   });
 
-  it.each(BLOG)("%s: exports exactly what it had before the move, same values as the front door", (_name, oldMod, expected) => {
+  // AB#3494: the blog loader is published by the server-only door (server.ts), not by index.ts; the format helpers by both.
+  it.each(BLOG)("%s: exports exactly what it had before the move, same values as the server door", (_name, oldMod, expected) => {
     expect(names(oldMod)).toEqual(expected);
     for (const k of expected) {
-      expect(oldMod[k]).toBe((marketing as Mod)[k]);
+      expect(oldMod[k]).toBe((marketingServer as Mod)[k]);
     }
   });
 
-  it("the front door exposes exactly the moved components, the new landing pages and blog helpers", () => {
+  it("the server door publishes exactly the blog loader and its format helpers; the main door the same format helpers", () => {
+    expect(names(marketingServer as Mod)).toEqual(
+      ["formatReadTime", "formatUpdated", "getAllArticles", "getArticleBySlug", "getFeaturedGuide"],
+    );
+    for (const k of ["formatReadTime", "formatUpdated"]) {
+      expect((marketing as Mod)[k]).toBe((marketingServer as Mod)[k]);
+    }
+    for (const k of ["getAllArticles", "getArticleBySlug", "getFeaturedGuide"]) {
+      expect(k in (marketing as Mod)).toBe(false);
+    }
+  });
+
+  it("the front door exposes exactly the moved components, the new landing pages and the blog format helpers", () => {
     expect(names(marketing as Mod)).toEqual(
       [
         ...COMPONENTS.map(([n]) => n),
@@ -86,9 +100,7 @@ describe("b2c marketing bridges (AB#3049)", () => {
         "MockTestSection",
         "formatReadTime",
         "formatUpdated",
-        "getAllArticles",
-        "getArticleBySlug",
-        "getFeaturedGuide",
+        // getAllArticles / getArticleBySlug / getFeaturedGuide: server.ts only (AB#3494)
         // Moved in P2a-5b (AB#3278), see b2cMarketingBlogBridges.test.ts.
         "TeamAvatar",
         "illustrations",
