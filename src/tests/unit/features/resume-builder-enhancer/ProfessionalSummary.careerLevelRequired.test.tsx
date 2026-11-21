@@ -31,7 +31,7 @@ vi.mock("@/api/enhancerApi", async (importOriginal) => ({
 vi.mock("@/app/(resume)/templates/_utils/sectionOrder", () => ({
   getSectionOrder: vi.fn(() => ["Personal Info", "Professional Summary"]),
 }));
-vi.mock("@/app/(resume)/builder/creation/_hooks/useAISuggestions", () => ({
+vi.mock("@/modules/candidate-features/resume-builder/creation/_hooks/useAISuggestions", () => ({
   useAISuggestions: () => ({
     loadingIndex: null,
     suggestions: {},
