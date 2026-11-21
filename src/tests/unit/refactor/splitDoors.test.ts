@@ -102,7 +102,10 @@ describe("split front doors (AB#3494)", () => {
       const raw = readFileSync(f, "utf8");
       // type-only imports/exports are erased by the compiler and never load the module (ArticleIllustrations.tsx has
       // `import type { ArticleIllustration } from '@/lib/blog'`), so they are not edges
-      const text = stripComments(raw).replace(/\b(?:import|export)\s+type\s+[^;]*?\bfrom\s*["'][^"']+["']/g, " ");
+      // (only the `import type {...} from` / `import type * as X from` / `export type {...} from` forms; never a type
+      // declaration such as `export type X = ...`)
+      const text = stripComments(raw)
+        .replace(/\b(?:import|export)\s+type\s*(?:\{[^}]*\}|\*\s*as\s+\w+|\w+)\s*from\s*["'][^"']+["']/g, " ");
       if (/^\s*['"]use client['"]/.test(text)) clientRoots.push(f.replace(CODE_EXT, ""));
       const deps = [...text.matchAll(SPEC)].map((m) => {
         const s = m[1].replace(CODE_EXT, "");

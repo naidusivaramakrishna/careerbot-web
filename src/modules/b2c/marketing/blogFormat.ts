@@ -1,5 +1,5 @@
 // Client-safe helpers and types for blog content — no Node APIs here.
-// The fs-based loader lives in src/lib/blog.ts (server-only).
+// The fs-based loader is ./blog.ts, published by the server-only door ./server.ts (AB#3494; old path src/lib/blog.ts).
 
 export type ArticleIllustration = 'resume' | 'ats' | 'cover-letter' | 'interview';
 

@@ -219,7 +219,7 @@ const walk = (dir: string): string[] =>
 // static `from "x"` (imports and re-exports), side-effect `import "x"`, dynamic `import("x")` and `require("x")` specifiers
 const SPEC = /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+|\brequire\s*\(\s*)["'`]([^"'`]+)["'`]/g;
 // a module front door: index (the module path), server.ts or one level of doors/<topic> (AB#3494, same as boundary rule W6)
-const FRONT_DOOR = /^@\/modules\/(foundation|candidate-features|assessment-runner|b2c|college)\/[a-z0-9-]+(?:\/server|\/doors\/[A-Za-z0-9-]+)?$/;
+const FRONT_DOOR = /^@\/modules\/(foundation|candidate-features|assessment-runner|b2c|college)\/[a-z0-9-]+(?:\/server|\/doors\/[A-Za-z0-9_-]+)?$/;
 // legacy imports still pending: the two API clients are not moved yet (roadmap owners: parserApi -> b2c/jobmatch,
 // premiumApi -> b2c/billing), so b2c/jobs is not finished. Everything else goes through split doors (AB#3494).
 const PENDING = [
@@ -272,6 +272,9 @@ describe("b2c/jobs import rewire (AB#3489)", () => {
     const vitestImports = [...readFileSync(SELF, "utf8").matchAll(/import\s*\{([^}]*)\}\s*from\s*["']vitest["']/g)];
     expect(vitestImports).toHaveLength(1);
     expect(vitestImports[0][1].split(",").map((x) => x.trim()).filter(Boolean).sort()).toEqual(["describe", "expect", "it"]);
+    // vitest globals are on (vitest.config), so also: no statement in this file starts with `vi.` / `vi[` (a vi.mock /
+    // vi.doMock call is always a statement; the self-check fixtures hold their mock text inside one-line string literals)
+    expect(readFileSync(SELF, "utf8")).not.toMatch(/^\s*(?:await\s+)?vi\s*[.[]/m);
   });
 
   it("the bypass guard matches alias, multi-line, typed and relative mocks and finds direct and transitive consumers (self-check)", () => {

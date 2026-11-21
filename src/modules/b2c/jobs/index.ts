@@ -12,8 +12,8 @@
 // files relative (jobsApi, jobTracking, jobIdHelper). AB#3494 (owner 2026-11-20 night (b)/(c)) moved the other legacy
 // imports onto small split doors of their modules (foundation/http/doors/http, foundation/tracing/doors/correlationId,
 // foundation/session-ui/doors/{SignUpModal,useAuth,useCurrentUserId}, foundation/utils/doors/validators,
-// b2c/jobmatch/doors/jobmatchSession, b2c/marketing/doors/{LandingNavbar,LandingFooter}): one leaf each, so unlike the
-// index.ts barrels (which grew /tracker +51 kB, /jobs/tracking +23 kB in AB#3489) they add nothing to a page bundle.
+// b2c/jobmatch/doors/jobmatchSession, b2c/marketing/doors/{LandingNavbar,LandingFooter}): one leaf each (same as the old
+// bridges), unlike the index.ts barrels (which grew /tracker +51 kB, /jobs/tracking +23 kB in AB#3489); route sizes in AB#3494.
 // Still legacy: fixResumeForJob.ts -> @/api/premiumApi, @/api/parserApi (not moved yet), so b2c/jobs is not finished. The old-path bridges
 // app/(jobs)/jobs/tracking/_hooks/useJobTracker.ts and _components/mockTrackerData.ts have no product importer any more
 // (Stage 5 delete candidates). utils/jobLevelUtils.ts has no importers (Stage 5 delete candidate);
