@@ -95,6 +95,12 @@
   function showFallback(reason, code = 'unknown') {
     fallback = true; if (teleOn) { tele.fallback = true; tele.fallbackReason = code; }
     emit({ type: 'fallback', code });
+    if (CFG.embedded) {                                  // inside a page that has its own still photo: just step aside
+      if (canvas) canvas.remove();
+      const fill = document.getElementById('stageFill'); if (fill) fill.remove();
+      setStatus('Still image mode: ' + reason);
+      return;
+    }
     const img = document.createElement('img');
     img.src = ASSETS + 'base.webp'; img.onerror = () => { img.onerror = null; img.src = ASSETS + 'base.jpg'; };
     img.alt = 'AI interviewer'; img.id = 'fallback';

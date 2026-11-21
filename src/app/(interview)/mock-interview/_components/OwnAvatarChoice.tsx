@@ -3,7 +3,7 @@
 // Staff/testers only: choose the classic (Simli) interviewer or the new own 2D avatar (beta).
 // Renders nothing for everyone else, so students see the room-check page exactly as before.
 import { useEffect, useState } from "react";
-import { AvatarChoice, clearAvatarChoices, fetchOwnAvatarEligibility, getAvatarChoice, setAvatarChoice, setSessionAvatarChoice } from "../_lib/ownAvatar";
+import { AvatarChoice, clearAvatarChoices, fetchOwnAvatarEligibilityState, getAvatarChoice, setAvatarChoice, setSessionAvatarChoice } from "../_lib/ownAvatar";
 
 const OPTIONS: ReadonlyArray<readonly [AvatarChoice, string, string]> = [
   ["classic", "Classic avatar", "Current interviewer video"],
@@ -18,9 +18,11 @@ export function OwnAvatarChoice() {
     let alive = true;
     // Until the server confirms a tester, the next interview is classic.
     setSessionAvatarChoice(null);
-    fetchOwnAvatarEligibility().then((ok) => {
+    fetchOwnAvatarEligibilityState().then((state) => {
       if (!alive) return;
-      if (!ok) { clearAvatarChoices(); return; }
+      // Forget saved choices only on a clear "not a tester"; a failed check just hides the choice.
+      if (state === "not-eligible") { clearAvatarChoices(); return; }
+      if (state !== "eligible") return;
       const saved = getAvatarChoice();
       setChoice(saved);
       setSessionAvatarChoice(saved);

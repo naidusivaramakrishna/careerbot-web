@@ -64,15 +64,59 @@ export function clearAvatarChoices(): void {
   }
 }
 
-export async function fetchOwnAvatarEligibility(): Promise<boolean> {
+/** "unknown" = the check itself failed (network, 5xx): treat as not eligible, but do not forget choices. */
+export type EligibilityState = "eligible" | "not-eligible" | "unknown";
+
+export async function fetchOwnAvatarEligibilityState(): Promise<EligibilityState> {
   try {
     const res = await fetch("/api/avatar/eligibility", { cache: "no-store", credentials: "same-origin" });
-    if (!res.ok) return false;
+    if (!res.ok) return "unknown";
     const body = (await res.json()) as { eligible?: unknown };
-    return body.eligible === true;
+    if (body.eligible === true) return "eligible";
+    return body.eligible === false ? "not-eligible" : "unknown";
   } catch {
-    return false;
+    return "unknown";
   }
+}
+
+export async function fetchOwnAvatarEligibility(): Promise<boolean> {
+  return (await fetchOwnAvatarEligibilityState()) === "eligible";
+}
+
+/**
+ * Live page start decision (the branch that protects students).
+ * - No own-avatar decision in this tab (every normal student): onClassic() runs synchronously,
+ *   with no eligibility request, exactly like before this feature.
+ * - Decision "own2d": ask the server; eligible -> onOwn(), anything else -> clear the
+ *   decision and onClassic().
+ * Returns a cancel function for effect cleanup (nothing runs after cancel).
+ */
+export function decideAvatarStart(
+  onClassic: () => void,
+  onOwn: () => void,
+  checkEligibility: () => Promise<boolean> = fetchOwnAvatarEligibility,
+): () => void {
+  if (getSessionAvatarChoice() !== "own2d") {
+    onClassic();
+    return () => {};
+  }
+  let cancelled = false;
+  checkEligibility().then(
+    (ok) => {
+      if (cancelled) return;
+      if (ok) onOwn();
+      else {
+        setSessionAvatarChoice(null);
+        onClassic();
+      }
+    },
+    () => {
+      if (cancelled) return;
+      setSessionAvatarChoice(null);
+      onClassic();
+    },
+  );
+  return () => { cancelled = true; };
 }
 
 /** The player's public API (window.CareerBOTAvatar), only the parts the live page uses. */
@@ -83,6 +127,21 @@ export interface OwnAvatarApi {
   setCaption(text: string): void;
   studentSpeaking(level: number): void;
   setName(name: string): void;
+  getAudioInfo(): { attached: boolean; audioDelayMs: number | null };
+}
+
+/**
+ * Audible delay the own avatar adds to the interviewer voice (seconds), 0 when not attached.
+ * The page's "is the interviewer still audible" checks must add it (mic gate).
+ */
+export function ownAvatarAudioDelaySec(api: OwnAvatarApi | null, attached: boolean): number {
+  if (!api || !attached) return 0;
+  try {
+    const ms = api.getAudioInfo().audioDelayMs;
+    return typeof ms === "number" && ms > 0 ? ms / 1000 : 0;
+  } catch {
+    return 0;
+  }
 }
 
 type AvatarWindow = Window & {
