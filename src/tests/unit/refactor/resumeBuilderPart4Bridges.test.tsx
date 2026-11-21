@@ -9,7 +9,7 @@
  * Delete together with the bridges in Stage 5.
  */
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, normalize } from "node:path";
 
 import { describe, expect, it } from "vitest";
@@ -212,6 +212,36 @@ const FIXES: Record<string, Array<[string, string]>> = {
   [`${RB}creation/_components/editor/sections/WorkExperience.tsx`]: [["                              <div className=\"mt-1 italic\">e.g. \"Led a team of 8 engineers", "                              {/* eslint-disable-next-line react/no-unescaped-entities -- pre-existing, moved as-is (AB#3499) */}\n                              <div className=\"mt-1 italic\">e.g. \"Led a team of 8 engineers"]],
 };
 
+// path strings like 'src/app/...' in tests that read files from disk (readdirSync/readFileSync guards). A folder that now holds only
+// re-export bridges must not be the only thing such a test scans: it must also scan the moved folder, or the guard passes vacuously
+// (ai-review P1 on #550: suggestionBullet.test.ts scanned the bridge-only old sections folder).
+const MOVED_PREFIXES: Array<[string, string]> = [
+  ["src/app/(resume)/builder/", "src/modules/candidate-features/resume-builder/"],
+  ["src/app/(resume)/templates/", "src/modules/candidate-features/resume-builder/templates/"],
+  ["src/app/browse-templates/", "src/modules/candidate-features/resume-builder/browse-templates/"],
+];
+const PATH_LITERAL = /['"`](src\/app\/[^'"`$\n]+)['"`]/g;
+const isBridge = (p: string) => readFileSync(join(process.cwd(), p), "utf8").includes("@refactor-bridge");
+// problems for one test file's text: bridge-only folders scanned without their moved counterpart, and bridge files read by path
+const pathScanProblems = (text: string): string[] => {
+  const problems: string[] = [];
+  for (const m of text.matchAll(PATH_LITERAL)) {
+    const p = m[1].replace(/\/+$/, "");
+    const abs = join(process.cwd(), p);
+    if (!existsSync(abs)) continue;
+    if (statSync(abs).isDirectory()) {
+      const code = readdirSync(abs).filter((f) => /\.(tsx?|jsx?)$/.test(f)).map((f) => `${p}/${f}`);
+      if (code.length === 0 || !code.every(isBridge)) continue;
+      const mapped = MOVED_PREFIXES.find(([o]) => `${p}/`.startsWith(o));
+      const counterpart = mapped ? `${mapped[1]}${`${p}/`.slice(mapped[0].length)}`.replace(/\/+$/, "") : null;
+      if (counterpart ? !text.includes(counterpart) : !text.includes("src/modules/")) problems.push(`bridge-only folder ${p}`);
+    } else if (/\.(tsx?|jsx?)$/.test(p) && isBridge(p)) {
+      problems.push(`bridge file ${p}`);
+    }
+  }
+  return problems;
+};
+
 const gitFiles = (...args: string[]) =>
   execFileSync("git", ["grep", "-l", "--untracked", ...args], { cwd: process.cwd(), encoding: "utf8" }).split("\n").filter(Boolean);
 // git grep exits 1 when nothing matches; any other failure (no repository, no git) must fail the guard, not pass it
@@ -365,6 +395,16 @@ describe("resume-builder part 4 bridges: the 29 section editors (AB#3499)", () =
     expect(resolveSpec("src/tests/unit/x.test.ts", "react")).toBeNull();
     // the scan finds real old-path mocks (ResumeContext is mocked by many tests and is NOT bypassed thanks to the shim)
     expect(mockers(`${C}_context/ResumeContext`)).toContain("src/tests/unit/features/resume-builder-enhancer/JobMatchTab.test.tsx");
+  });
+
+  it("no test scans a bridge-only folder (or reads a bridge file) by path without the moved counterpart", () => {
+    const tests = gitFilesOrNone("-E", "src/app/", "--", "src").filter((f) => /\.test\.(ts|tsx)$/.test(f) && !f.includes("/tests/unit/refactor/"));
+    const bad = tests.flatMap((f) => pathScanProblems(readFileSync(join(process.cwd(), f), "utf8")).map((x) => `${f}: ${x}`));
+    expect(bad).toEqual([]);
+    // self-check: the pre-fix suggestionBullet guard (old folder only) is caught; scanning both folders passes
+    const OLD = "src/app/(resume)/builder/creation/_components/editor/sections";
+    expect(pathScanProblems(`const dir = '${OLD}';`)).toEqual([`bridge-only folder ${OLD}`]);
+    expect(pathScanProblems(`['src/modules/candidate-features/resume-builder/creation/_components/editor/sections', '${OLD}']`)).toEqual([]);
   });
 
   it("no product file imports the moved leaves directly (importers keep the old paths)", () => {
