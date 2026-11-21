@@ -603,6 +603,8 @@ Formatting rules:
               activePopup !== null && suggestions[activePopup] && (
                 <AISuggestions
                   options={suggestions[activePopup]}
+                  // Career Progression is a paragraph, not a bullet list: one pick, then the inline popup closes.
+                  selectionMode="single"
                   onSelect={(s) => {
                     const el = progressionRefs.current[activePopup];
                     if (el) {

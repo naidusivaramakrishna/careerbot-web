@@ -124,4 +124,29 @@ describe('appendSuggestionBullet keeps a list as the kind of list it is', () => 
 
     expect(items()).toEqual(['Intro', 'one', 'Outro', 'new']);
   });
+
+  it('a numbered list wrapped in a block stays numbered', () => {
+    el.innerHTML = '<div><ol><li>First</li><li>Second</li></ol></div>';
+    appendSuggestionBullet(el, 'Third point.');
+
+    expect(el.querySelectorAll('ol')).toHaveLength(1);
+    expect(el.querySelectorAll('ul')).toHaveLength(0);
+    expect(items()).toEqual(['First', 'Second', 'Third point.']);
+  });
+
+  it('a numbered list next to plain text becomes bullets (a mixed box has no one numbering to keep)', () => {
+    el.innerHTML = 'Intro<ol><li>First</li></ol>';
+    appendSuggestionBullet(el, 'Second');
+
+    expect(el.querySelectorAll('ol')).toHaveLength(0);
+    expect(items()).toEqual(['Intro', 'First', 'Second']);
+  });
+
+  it('lines separated by <br> inside a block each become a bullet', () => {
+    el.innerHTML = '<div>First<br>Second</div>';
+    appendSuggestionBullet(el, 'Third');
+
+    expect(items()).toEqual(['First', 'Second', 'Third']);
+    expect(el.querySelectorAll('li br')).toHaveLength(0);
+  });
 });

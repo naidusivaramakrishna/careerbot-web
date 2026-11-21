@@ -40,12 +40,13 @@ export function appendSuggestionBullet(el: HTMLElement, suggestion: string): voi
   // bullets, but once it holds a <ul> they draw only the list items as bullets and anything outside the list as a
   // plain paragraph. Appending a <ul> after plain text therefore turned the points that were bullets into a
   // paragraph (see toListItems). Nodes are moved or cloned, never re-parsed from a string.
-  const existing = toListItems(el);
+  // A box whose every point came from numbered lists (one wrapped in a <div>, say) stays numbered.
+  const { items: existing, ordered } = toListItems(el);
   el.innerHTML = '';
-  const ul = document.createElement('ul');
-  existing.forEach((item) => ul.appendChild(item));
-  ul.appendChild(li);
-  el.appendChild(ul);
+  const list = document.createElement(ordered ? 'ol' : 'ul');
+  existing.forEach((item) => list.appendChild(item));
+  list.appendChild(li);
+  el.appendChild(list);
 }
 
 const BLOCK_TAGS = new Set(['DIV', 'P', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'BLOCKQUOTE', 'PRE']);
@@ -54,11 +55,22 @@ const hasText = (node: Node) => (node.textContent ?? '').trim() !== '';
 
 /**
  * The points in a description box, as <li> elements, in order: one per list item, per line of plain text, per <br>
- * separated line and per block (<div>/<p>). Inline formatting (bold, italic, underline) is kept. Blank lines go.
+ * separated line (inside a block too) and per block (<div>/<p>). Inline formatting (bold, italic, underline) is kept.
+ * Blank lines go. `ordered` is true when every point came from a numbered list (<ol>).
  */
-function toListItems(el: HTMLElement): HTMLLIElement[] {
+function toListItems(el: HTMLElement): { items: HTMLLIElement[]; ordered: boolean } {
   const items: HTMLLIElement[] = [];
   let current: HTMLLIElement | null = null;
+  // How many points came from <ol> items; the box stays numbered only when that is all of them.
+  let numbered = 0;
+  const takeListItems = (list: Element) => {
+    Array.from(list.children).forEach((child) => {
+      if (child.tagName === 'LI' && hasText(child)) {
+        items.push(child as HTMLLIElement);
+        if (list.tagName === 'OL') numbered += 1;
+      }
+    });
+  };
 
   const flush = () => {
     if (current && hasText(current)) items.push(current);
@@ -80,9 +92,7 @@ function toListItems(el: HTMLElement): HTMLLIElement[] {
       flush();
     } else if (node.tagName === 'UL' || node.tagName === 'OL') {
       flush();
-      Array.from(node.children).forEach((child) => {
-        if (child.tagName === 'LI' && hasText(child)) items.push(child as HTMLLIElement);
-      });
+      takeListItems(node);
     } else if (BLOCK_TAGS.has(node.tagName)) {
       flush();
       // A block that wraps a list (what contentEditable can produce) contributes the list's items, not one item that
@@ -95,9 +105,9 @@ function toListItems(el: HTMLElement): HTMLLIElement[] {
       Array.from(node.childNodes).forEach((child) => {
         if (child instanceof HTMLElement && (child.tagName === 'UL' || child.tagName === 'OL')) {
           closeBlock();
-          Array.from(child.children).forEach((entry) => {
-            if (entry.tagName === 'LI' && hasText(entry)) items.push(entry as HTMLLIElement);
-          });
+          takeListItems(child);
+        } else if (child instanceof HTMLElement && child.tagName === 'BR') {
+          closeBlock();   // a line break inside a block ends that point, as it does outside one
         } else {
           block.appendChild(child.cloneNode(true));
         }
@@ -116,7 +126,7 @@ function toListItems(el: HTMLElement): HTMLLIElement[] {
     if (first && first.nodeType === Node.TEXT_NODE) first.textContent = (first.textContent ?? '').replace(/^\s+/, '');
     if (last && last.nodeType === Node.TEXT_NODE) last.textContent = (last.textContent ?? '').replace(/\s+$/, '');
   });
-  return items;
+  return { items, ordered: numbered > 0 && numbered === items.length };
 }
 
 /**
