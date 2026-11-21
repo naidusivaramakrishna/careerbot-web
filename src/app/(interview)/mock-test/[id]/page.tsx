@@ -12,7 +12,6 @@ import {
   generateMockTest,
   getSectionQuestions,
   submitAnswer,
-  submitTest,
   submitParentSession,
   reportIssue,
   getActiveSession,
@@ -630,12 +629,20 @@ export default function MockTestPage() {
       try {
         newSession = await generateMockTest(testId, [activeCategory], subcategoriesToSend, parentSessionIdRef.current, 180000, currentSection.question_count, currentSection.duration_minutes);
       } catch (genErr: unknown) {
-        const _genErr = genErr as { response?: { data?: { error_code?: string; details?: { session_id?: string } } } };
-        if (_genErr?.response?.data?.error_code === 'ACTIVE_SESSION_EXISTS') {
-          const existingId = _genErr.response?.data?.details?.session_id as string | undefined;
-          if (existingId) {
-            try { await submitTest(existingId); } catch { /* ignore close errors */ }
-          }
+        // careerbot-api's real envelope nests this under `error`
+        // ({ success: false, error: { error_code, ... } }) -- same shape
+        // parseMockTestError and generateMockTest's own error logging read
+        // (mockTestApi.ts's `d?.error?.error_code`). A flat `data.error_code`
+        // is also accepted defensively, but the nested one is the documented,
+        // actually-sent shape.
+        const _genErr = genErr as { response?: { data?: { error_code?: string; error?: { error_code?: string } } } };
+        const genErrCode = _genErr?.response?.data?.error?.error_code ?? _genErr?.response?.data?.error_code;
+        if (genErrCode === 'ACTIVE_SESSION_EXISTS') {
+          // There's no backend endpoint to close a session by id mid-test
+          // (careerbot-api only exposes section-submit and parent-submit, and
+          // this retry has no section/parent id for the STALE session to call
+          // those with) — so this retry can still hit ACTIVE_SESSION_EXISTS
+          // again until the backend adds a real "close this session" route.
           newSession = await generateMockTest(testId, [activeCategory], subcategoriesToSend, parentSessionIdRef.current, 180000, currentSection.question_count, currentSection.duration_minutes);
         } else {
           throw genErr;
@@ -1236,26 +1243,22 @@ export default function MockTestPage() {
     router.push(`/mock-test/results/${testId}?parentSession=${reviewParentSessionId}`);
   };
 
-  // ── Mid-test exit: best-effort close the active session, then go to dashboard.
+  // ── Mid-test exit: go to dashboard. Nothing needs to explicitly close the
+  // session here — careerbot-api abandons any existing active session itself
+  // the next time this candidate starts a fresh top-level test.
   const handleExitTest = async () => {
     setExitSubmitting(true);
-    try {
-      if (sessionId) {
-        await submitTest(sessionId).catch(() => { /* ignore — we're abandoning */ });
-      }
-    } finally {
-      // Release the camera/mic explicitly rather than relying on this
-      // component unmounting to trigger it. Next.js's client-side router
-      // cache can keep a previously-visited page mounted (not torn down)
-      // for a while after navigating away, so the unmount cleanup effect
-      // does not reliably fire right when the candidate leaves — exactly
-      // the reported "camera sometimes stays on, intermittently" symptom.
-      recorder.cleanup();
-      // Reset phase so the page-unload guard (beforeunload) and fullscreen
-      // cleanup don't fight the navigation.
-      setPhase('loading');
-      router.push('/dashboard');
-    }
+    // Release the camera/mic explicitly rather than relying on this
+    // component unmounting to trigger it. Next.js's client-side router
+    // cache can keep a previously-visited page mounted (not torn down)
+    // for a while after navigating away, so the unmount cleanup effect
+    // does not reliably fire right when the candidate leaves — exactly
+    // the reported "camera sometimes stays on, intermittently" symptom.
+    recorder.cleanup();
+    // Reset phase so the page-unload guard (beforeunload) and fullscreen
+    // cleanup don't fight the navigation.
+    setPhase('loading');
+    router.push('/dashboard');
   };
 
   // ── Section submit ─────────────────────────────────────────────────────────

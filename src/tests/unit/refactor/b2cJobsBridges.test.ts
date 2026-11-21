@@ -83,7 +83,6 @@ const OLD: Array<[string, Mod, string[], string, string, boolean]> = [
       "DEFAULT_YEARS_PRESETS",
       "EXPERIENCE_LEVELS",
       "JOB_TYPES",
-      "WORK_MODELS",
       "extractSalaryPresets",
       "extractYearsPresets",
     ],
@@ -166,7 +165,9 @@ describe("b2c jobs bridges (AB#3317, AB#3324, AB#3332, AB#3340)", () => {
   it("the filterConstants old path still exports the type-only name FilterParams (checked by tsc, not at runtime)", () => {
     expectTypeOf<OldFilterParams>().toEqualTypeOf<FilterParams>();
     const params: OldFilterParams = { work_model: "Remote", years_min: 1, years_max: 3 };
-    expect(oldFilterConstants.WORK_MODELS).toContain(params.work_model);
+    // develop2 PR #512 deleted the WORK_MODELS list (FilterParams still has work_model); neither path may bring it back
+    expect("WORK_MODELS" in oldFilterConstants).toBe(false);
+    expect("WORK_MODELS" in jobs).toBe(false);
     expect(oldFilterConstants.extractYearsPresets([{ experience: "1-3 years" }])).toEqual([
       { label: "1-3 years", min: params.years_min, max: params.years_max },
     ]);

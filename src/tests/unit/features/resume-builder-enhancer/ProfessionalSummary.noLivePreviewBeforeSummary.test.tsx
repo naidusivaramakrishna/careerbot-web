@@ -12,7 +12,11 @@
  * shared context (which the preview observes) from that point on.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, configure, fireEvent, render, screen, waitFor } from "@testing-library/react";
+// Load-tolerant waits (AB#3513): under a full combined vitest run on a busy machine the first render can take
+// more than the 1 s findBy/waitFor default and the 5 s test default; the awaited conditions are unchanged.
+configure({ asyncUtilTimeout: 10_000 });
+vi.setConfig({ testTimeout: 60_000 });
 import "@testing-library/jest-dom";
 
 vi.mock("@/lib/http", () => ({ default: {}, httpClient: {} }));

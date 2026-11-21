@@ -2,7 +2,8 @@
 // static suggestion lists (data/: companies, locations, technologies; from src/types/) and detectCareerLevel (from src/utils/).
 // Later batches added more leaf files (notes below). Still at their old paths (after part 2, AB#3493): the builder route files,
 // ResumeContext, PreviewPanel, EditorTab, ResumeSide, the editor/resumeGPT/score/templates components, useBuilderDisplayScore,
-// sectionLevelRules, sectionOrderFill, skillsFilterByDomain, start ResumeTableRow, templates Template1-4, and the Stage 5 delete list.
+// sectionLevelRules, skillsFilterByDomain, start ResumeTableRow, templates Template1-4, and the Stage 5 delete list. sectionOrderFill was
+// deleted on develop2 (PR #536); develop2's new templates/_utils/corporateDomains.ts stays at its old path (sync 2026-11-21, AB#3502).
 export * from './data/companies';
 export * from './data/locations';
 export * from './data/technologies';
