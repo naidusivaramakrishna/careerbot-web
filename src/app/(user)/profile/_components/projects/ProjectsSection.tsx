@@ -33,6 +33,10 @@ export default function ProjectsSection({
         index?: number;
     } | null>(null);
 
+    // Also re-run when projects become unset while this tab is open: RightSection's
+    // post-import refresh leaves them unset when its own fetch fails.
+    const projectsUnset = tempProfile.projects === undefined;
+
     useEffect(() => {
         // MainSection loads projects on page load. Fetch here only when that load failed
         // (projects left unset); an empty list from it is a real answer, not a reason to refetch.
@@ -54,7 +58,8 @@ export default function ProjectsSection({
             }
         };
         fetchProjects();
-    }, []); // runs once on mount; setters are stable
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [projectsUnset]); // runs on mount and whenever projects become unset; setters are stable
 
     const handleSave = async () => {
         try {

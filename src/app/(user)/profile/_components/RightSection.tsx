@@ -406,8 +406,12 @@ const RightSection = ({ completeness, missingFields, weightedForStudent = false 
             let updatedExp: Record<string, any>[] = [];
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             let updatedSkills: Record<string, any>[] = [];
+            // Stays undefined when the refresh fails. ProjectsSection fetches only while
+            // `projects` is unset, so writing [] here would hide the imported projects
+            // until a page reload. Unset, the Projects tab fetches them again (and
+            // Preview shows them once it has).
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            let updatedProjects: Record<string, any>[] = [];
+            let updatedProjects: Record<string, any>[] | undefined;
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             let updatedCertifications: Record<string, any>[] = [];
 
@@ -483,7 +487,7 @@ const RightSection = ({ completeness, missingFields, weightedForStudent = false 
                 education: updatedEducation,
                 workExperience: updatedExp || [],
                 skills: (updatedSkills || []).map((s) => s?.name || ''),
-                projects: (updatedProjects || []).map((p) => ({
+                projects: updatedProjects?.map((p) => ({
                     id: p?.id,
                     project_name: p?.project_name || '',
                     role: p?.role || '',
