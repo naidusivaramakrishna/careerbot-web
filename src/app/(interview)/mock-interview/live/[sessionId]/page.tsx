@@ -97,7 +97,6 @@ interface StoredInterviewerSelection {
   interviewer_index?: number;
   interviewer_name?: string;
   gender?: string;
-  voice?: string;
 }
 
 function readStoredInterviewerIndex(sessionId: string) {
@@ -317,11 +316,23 @@ function parseSimliTargetRate(audioInputFormat: string): number {
 // Candidate partial captions with no transcript_final after this long are dropped.
 const PARTIAL_STALE_MS = 5000;
 
-// Client-side noise gate for mic upload. Gated chunks are still sent, as
-// digital silence, so the server's turn detection keeps seeing continuous
-// audio and can still detect the end of an answer; only the noise is removed.
-const MIC_GATE_RMS_THRESHOLD = 0.008; // about -42 dBFS, below normal quiet speech
-const MIC_GATE_HANGOVER_CHUNKS = 5;   // ~500 ms of tail after speech so word endings aren't clipped
+type SavedDeviceSelection = { microphoneId?: string; cameraId?: string };
+const DEVICE_SELECTION_KEY = "mock_interview_device_selection";
+const INTERVIEW_AUDIO_CONSTRAINTS = {
+  channelCount: 1,
+  echoCancellation: true,
+  noiseSuppression: true,
+  autoGainControl: true,
+} satisfies MediaTrackConstraints;
+
+function readSavedDeviceSelection(): SavedDeviceSelection {
+  try {
+    const saved = sessionStorage.getItem(DEVICE_SELECTION_KEY);
+    return saved ? (JSON.parse(saved) as SavedDeviceSelection) : {};
+  } catch {
+    return {};
+  }
+}
 
 interface InterviewerAudioPlayer {
   context: AudioContext;
@@ -377,6 +388,7 @@ export default function LiveInterviewSessionPage() {
   const params = useParams();
   const router = useRouter();
   const sessionId = params.sessionId as string;
+  const selectedDevices = useMemo(readSavedDeviceSelection, [sessionId]);
   const interviewer = useMemo<MockInterviewer>(() => MOCK_INTERVIEWERS[readStoredInterviewerIndex(sessionId) ?? pickInterviewerIndex(sessionId)], [sessionId]);
   const sessionStartedAtRef = useRef(Date.now());
   const [sessionDuration, setSessionDuration] = useState(0);
@@ -419,6 +431,13 @@ export default function LiveInterviewSessionPage() {
     setIsMicMuted(isMicMutedRef.current);
   }, []);
   const interviewerAudioPlayerRef = useRef<InterviewerAudioPlayer | null>(null);
+  const stopInterviewerPlayback = useCallback(() => {
+    const player = interviewerAudioPlayerRef.current;
+    interviewerAudioPlayerRef.current = null;
+    if (!player) return;
+    stopInterviewerAudio(player);
+    player.context.close().catch(() => {});
+  }, []);
   const [isCandidateSpeaking, setIsCandidateSpeaking] = useState(false);
   const [isSessionClosing, setIsSessionClosing] = useState(false);
   const [transcript, setTranscript] = useState("");
@@ -479,11 +498,18 @@ export default function LiveInterviewSessionPage() {
   const [wsConnected, setWsConnected] = useState(false);
   const [micError, setMicError] = useState<string | null>(null);
   const [micLevel, setMicLevel] = useState(0);
+  const [micInputStatus, setMicInputStatus] = useState<"capturing" | "muted" | "playback-suppressed">("capturing");
   const [micRetryKey, setMicRetryKey] = useState(0);
   const [serverError, setServerError] = useState<string | null>(null);
   const [completedReportId, setCompletedReportId] = useState<string | null>(null);
   const sessionEndedRef = useRef(false);
   const wsRef = useRef<WebSocket | null>(null);
+  const connectionGenerationRef = useRef(0);
+  const activeConnectionRef = useRef<{
+    sessionId: string;
+    generation: number;
+    socket: WebSocket;
+  } | null>(null);
 
   // ─── Avatar (mock-interview-simli-avatar.txt) ───────────────────────────
   // Optional talking-face layer on top of the same interviewer_audio_delta
@@ -506,6 +532,8 @@ export default function LiveInterviewSessionPage() {
   const simliAudioLiveRef = useRef(false);
   const simliClientRef = useRef<SimliClient | null>(null);
   const simliAudioElRef = useRef<HTMLAudioElement | null>(null);
+  const simliVolumeListenerRef = useRef<{ element: HTMLAudioElement; listener: () => void } | null>(null);
+  const avatarGenerationRef = useRef(0);
   const simliTargetRateRef = useRef(16000); // overwritten from avatar.audio_input_format
 
   const { consumePendingAvatarSession } = useMockInterview();
@@ -513,12 +541,20 @@ export default function LiveInterviewSessionPage() {
   // There is no backend stop endpoint for Simli (mock-interview-simli-avatar.txt
   // §9) — the browser closing the connection is the only thing that ends it.
   const disconnectAvatar = useCallback(() => {
+    avatarGenerationRef.current += 1;
+    const volumeListener = simliVolumeListenerRef.current;
+    if (volumeListener) {
+      volumeListener.element.removeEventListener("volumechange", volumeListener.listener);
+      simliVolumeListenerRef.current = null;
+    }
+    if (simliAudioElRef.current) simliAudioElRef.current.muted = true;
     simliClientRef.current?.stop().catch(() => {});
     simliClientRef.current = null;
     simliAudioLiveRef.current = false;
   }, []);
 
   const joinAvatar = useCallback(async (avatar: SimliAvatarSession) => {
+    const avatarGeneration = ++avatarGenerationRef.current;
     setAvatarConnection("connecting");
     simliTargetRateRef.current = parseSimliTargetRate(avatar.audio_input_format);
 
@@ -527,6 +563,7 @@ export default function LiveInterviewSessionPage() {
     try {
       ({ SimliClient: SimliClientCtor, LogLevel } = await import("simli-client"));
     } catch {
+      if (avatarGeneration !== avatarGenerationRef.current) return;
       // Chunk failed to load (offline, blocked, etc.) — same silent fallback
       // as any other avatar-unavailable path.
       setAvatarConnection("fallback");
@@ -535,6 +572,7 @@ export default function LiveInterviewSessionPage() {
 
     const videoEl = avatarVideoElRef.current;
     const audioEl = simliAudioElRef.current;
+    if (avatarGeneration !== avatarGenerationRef.current) return;
     if (!videoEl || !audioEl) {
       setAvatarConnection("fallback");
       return;
@@ -551,10 +589,17 @@ export default function LiveInterviewSessionPage() {
     audioEl.muted = true;
     // After "start" the same applies to the candidate's own mute toggle: a
     // later re-attach (renegotiation) would otherwise un-mute a muted candidate.
-    audioEl.addEventListener("volumechange", () => {
+    const previousVolumeListener = simliVolumeListenerRef.current;
+    if (previousVolumeListener) {
+      previousVolumeListener.element.removeEventListener("volumechange", previousVolumeListener.listener);
+    }
+    const volumeListener = () => {
+      if (avatarGeneration !== avatarGenerationRef.current) return;
       const wanted = simliAudioLiveRef.current ? isAudioMutedRef.current : true;
       if (audioEl.muted !== wanted) audioEl.muted = wanted;
-    });
+    };
+    simliVolumeListenerRef.current = { element: audioEl, listener: volumeListener };
+    audioEl.addEventListener("volumechange", volumeListener);
 
     const client = new SimliClientCtor(
       avatar.session_token,
@@ -567,6 +612,7 @@ export default function LiveInterviewSessionPage() {
     simliClientRef.current = client;
 
     client.on("start", () => {
+      if (avatarGeneration !== avatarGenerationRef.current || simliClientRef.current !== client) return;
       setAvatarConnection((s) => (s === "connecting" ? "live" : s));
       // Simli's rendered output becomes the single audible source — unmute
       // it (respecting the candidate's own mute toggle) and stop feeding
@@ -578,10 +624,16 @@ export default function LiveInterviewSessionPage() {
       if (player) stopInterviewerAudio(player);
       audioEl.muted = isAudioMutedRef.current;
     });
-    client.on("speaking", () => setAvatarActivity("talking"));
-    client.on("silent", () => setAvatarActivity("idle"));
+    client.on("speaking", () => {
+      if (avatarGeneration === avatarGenerationRef.current && simliClientRef.current === client) setAvatarActivity("talking");
+    });
+    client.on("silent", () => {
+      if (avatarGeneration === avatarGenerationRef.current && simliClientRef.current === client) setAvatarActivity("idle");
+    });
     client.on("error", (detail: string) => {
+      if (avatarGeneration !== avatarGenerationRef.current || simliClientRef.current !== client) return;
       console.warn("Simli avatar error, continuing audio-only", detail);
+      avatarGenerationRef.current += 1;
       // No reconnect path for Simli (mock-interview-simli-avatar.txt §6/§9) —
       // treat it as gone for the rest of this session. Fall back to playDelta
       // and make sure Simli's own output can't still be heard. Accepted gap:
@@ -590,6 +642,8 @@ export default function LiveInterviewSessionPage() {
       // with the next delta.
       simliAudioLiveRef.current = false;
       audioEl.muted = true;
+      audioEl.removeEventListener("volumechange", volumeListener);
+      if (simliVolumeListenerRef.current?.listener === volumeListener) simliVolumeListenerRef.current = null;
       // Close Simli's LiveKit connection too -- dropping the ref alone leaves
       // it open until the page unmounts.
       client.stop().catch(() => {});
@@ -600,13 +654,20 @@ export default function LiveInterviewSessionPage() {
     try {
       await client.start();
     } catch (err) {
+      if (avatarGeneration !== avatarGenerationRef.current || simliClientRef.current !== client) {
+        client.stop().catch(() => {});
+        return;
+      }
       console.warn("Simli avatar failed to connect, continuing audio-only", err);
+      avatarGenerationRef.current += 1;
       // Same silent fallback as the "error" path: playDelta stays the audible
       // source, Simli's element stays muted, the half-open client is closed,
       // and the "Connecting avatar…" overlay is cleared (it otherwise stayed
       // up for the rest of the session).
       simliAudioLiveRef.current = false;
       audioEl.muted = true;
+      audioEl.removeEventListener("volumechange", volumeListener);
+      if (simliVolumeListenerRef.current?.listener === volumeListener) simliVolumeListenerRef.current = null;
       client.stop().catch(() => {});
       simliClientRef.current = null;
       setAvatarConnection("fallback");
@@ -626,11 +687,16 @@ export default function LiveInterviewSessionPage() {
   const avatarJoinStartedRef = useRef(false);
   // Cached in a ref (not just re-read from context) so a React StrictMode
   // double-mount doesn't lose it — same pattern as initialWsUrlRef below.
-  const consumedAvatarRef = useRef<{ done: boolean; avatar: SimliAvatarSession | null }>({ done: false, avatar: null });
+  const consumedAvatarRef = useRef<{ sessionId: string | null; done: boolean; avatar: SimliAvatarSession | null }>({ sessionId: null, done: false, avatar: null });
   useEffect(() => {
     if (!sessionId) return;
+    if (consumedAvatarRef.current.sessionId !== sessionId) {
+      disconnectAvatar();
+      avatarJoinStartedRef.current = false;
+      consumedAvatarRef.current = { sessionId, done: false, avatar: null };
+    }
     if (!consumedAvatarRef.current.done) {
-      consumedAvatarRef.current = { done: true, avatar: consumePendingAvatarSession(sessionId) };
+      consumedAvatarRef.current = { sessionId, done: true, avatar: consumePendingAvatarSession(sessionId) };
     }
     const avatar = consumedAvatarRef.current.avatar;
     if (avatar) {
@@ -642,7 +708,7 @@ export default function LiveInterviewSessionPage() {
       setAvatarConnection("fallback");
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sessionId]);
+  }, [sessionId, consumePendingAvatarSession, disconnectAvatar, joinAvatar]);
 
   // Disconnect on unmount (leaving the page) — interview_complete disconnects
   // it explicitly from handleWsMessage.
@@ -678,22 +744,14 @@ export default function LiveInterviewSessionPage() {
   }, []);
 
   // Tear down the audio player on unmount.
-  useEffect(() => {
-    return () => {
-      const player = interviewerAudioPlayerRef.current;
-      if (player) {
-        stopInterviewerAudio(player);
-        player.context.close().catch(() => {});
-        interviewerAudioPlayerRef.current = null;
-      }
-    };
-  }, []);
+  useEffect(() => () => stopInterviewerPlayback(), [stopInterviewerPlayback]);
 
   // ─── Camera self-view + fullscreen ─────────────────────────────────────────
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [cameraStream, setCameraStream] = useState<MediaStream | null>(null);
   const [isVideoMuted, setIsVideoMuted] = useState(false);
   const [cameraError, setCameraError] = useState(false);
+  const [cameraRetryKey, setCameraRetryKey] = useState(0);
   const [isFullscreen, setIsFullscreen] = useState(false);
 
   // Proctoring video recording — captured throughout the session, submitted on completion
@@ -705,13 +763,26 @@ export default function LiveInterviewSessionPage() {
     let cancelled = false;
     let localStream: MediaStream | null = null;
     navigator.mediaDevices
-      .getUserMedia({ video: true, audio: false })
+      .getUserMedia({
+        video: selectedDevices.cameraId ? { deviceId: { exact: selectedDevices.cameraId } } : true,
+        audio: false,
+      })
       .then((stream) => {
         if (cancelled) {
           stream.getTracks().forEach((t) => t.stop());
           return;
         }
         localStream = stream;
+        const videoTrack = stream.getVideoTracks?.()[0];
+        const actualSettings = videoTrack?.getSettings?.();
+        if (selectedDevices.cameraId && actualSettings?.deviceId && actualSettings.deviceId !== selectedDevices.cameraId) {
+          stream.getTracks().forEach((track) => track.stop());
+          setCameraError(true);
+          return;
+        }
+        videoTrack?.addEventListener?.("ended", () => {
+          if (!cancelled) setCameraError(true);
+        }, { once: true });
         setCameraStream(stream);
         setCameraError(false);
 
@@ -751,7 +822,7 @@ export default function LiveInterviewSessionPage() {
       }
       localStream?.getTracks().forEach((t) => t.stop());
     };
-  }, []);
+  }, [cameraRetryKey, selectedDevices.cameraId]);
 
   // Attach the stream to the <video> element once both are available
   useEffect(() => {
@@ -831,6 +902,7 @@ export default function LiveInterviewSessionPage() {
   // the coding round, and its voice events still move `phase`; the editor
   // must stay on screen regardless.
   const [codingActive, setCodingActive] = useState(false);
+  const codingActiveRef = useRef(false);
   const [codeGrade, setCodeGrade] = useState<CodeGraded | null>(null);
   const [followupGrades, setFollowupGrades] = useState<FollowupGraded[]>([]);
   const [codingPending, setCodingPending] = useState(false);
@@ -854,12 +926,45 @@ export default function LiveInterviewSessionPage() {
   // silently accepted and misheard. MediaRecorder produces WebM/Opus, which
   // this pipeline can't emit; ScriptProcessorNode gives raw Int16 PCM instead.
   //
-  // Streams continuously from connect to end — not gated to a "listening"
-  // phase. The AI does its own turn detection (VAD) server-side and expects
-  // audio_chunk frames the whole time; there is no client-side push-to-talk.
+  // Streams continuously throughout the spoken interview — not gated to a
+  // "listening" phase. The AI owns VAD, so spoken phases need a continuous
+  // stream; the capture graph is stopped only at the coding handoff or end.
   const audioContextRef = useRef<AudioContext | null>(null);
+  const micCaptureStreamRef = useRef<MediaStream | null>(null);
+  const micProcessorRef = useRef<ScriptProcessorNode | null>(null);
   const micLevelFrameRef = useRef<number | null>(null);
   const audioSeqRef = useRef(0);
+
+  const stopCandidateAudioCapture = useCallback(() => {
+    const processor = micProcessorRef.current;
+    micProcessorRef.current = null;
+    if (processor) {
+      processor.onaudioprocess = null;
+      processor.disconnect();
+    }
+
+    const stream = micCaptureStreamRef.current;
+    micCaptureStreamRef.current = null;
+    stream?.getTracks().forEach((track) => track.stop());
+
+    if (micLevelFrameRef.current !== null) {
+      cancelAnimationFrame(micLevelFrameRef.current);
+      micLevelFrameRef.current = null;
+    }
+
+    const context = audioContextRef.current;
+    audioContextRef.current = null;
+    context?.close().catch(() => {});
+  }, []);
+
+  const stopCandidateAudioForCoding = useCallback(() => {
+    // Guard first: a browser callback already queued for this tick must not
+    // leak one final audio_chunk while the capture graph is being torn down.
+    codingActiveRef.current = true;
+    stopCandidateAudioCapture();
+    setMicError(null);
+    setMicLevel(0);
+  }, [stopCandidateAudioCapture]);
 
   useEffect(() => {
     // Deliberately NOT keyed on `phase` — phase changes constantly through a
@@ -870,22 +975,52 @@ export default function LiveInterviewSessionPage() {
     // 60 frames/s cap), missing live transcripts (audio to STT kept getting
     // cut mid-stream), and the AI moving on without waiting (its own VAD saw
     // discontinuous audio, not silence-that-means-still-thinking). The
-    // pipeline is built once on connect and torn down once on disconnect;
-    // phaseRef below just stops it from sending once the interview is done.
-    if (!wsConnected) {
+    // pipeline is built once on connect and torn down at coding handoff or
+    // disconnect; the refs below prevent stale callbacks from sending later.
+    if (!wsConnected || codingActiveRef.current) {
       setMicLevel(0);
       return;
     }
 
     let localStream: MediaStream | null = null;
     let processor: ScriptProcessorNode | null = null;
+    const captureGeneration = activeConnectionRef.current?.generation ?? null;
     setMicError(null);
     audioSeqRef.current = 0;
 
     navigator.mediaDevices
-      .getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true }, video: false })
+      .getUserMedia({
+        audio: selectedDevices.microphoneId
+          ? { ...INTERVIEW_AUDIO_CONSTRAINTS, deviceId: { exact: selectedDevices.microphoneId } }
+          : INTERVIEW_AUDIO_CONSTRAINTS,
+        video: false,
+      })
       .then((stream) => {
+        const active = activeConnectionRef.current;
+        // The handoff can arrive while browser permission is still pending.
+        // Dispose that late stream instead of attaching it to a replacement
+        // socket or rebuilding capture during coding.
+        if (codingActiveRef.current || captureGeneration === null || active?.generation !== captureGeneration) {
+          stream.getTracks().forEach((track) => track.stop());
+          return;
+        }
         localStream = stream;
+        micCaptureStreamRef.current = stream;
+        const audioTrack = stream.getAudioTracks?.()[0];
+        const actualSettings = audioTrack?.getSettings?.();
+        if (selectedDevices.microphoneId && actualSettings?.deviceId && actualSettings.deviceId !== selectedDevices.microphoneId) {
+          stream.getTracks().forEach((track) => track.stop());
+          micCaptureStreamRef.current = null;
+          setMicError("The browser could not open the selected microphone. Return to the room check to select another microphone.");
+          return;
+        }
+        audioTrack?.addEventListener?.("ended", () => {
+          const current = activeConnectionRef.current;
+          if (!codingActiveRef.current && current?.generation === captureGeneration) {
+            setMicLevel(0);
+            setMicError("The selected microphone disconnected. Reconnect it or return to the room check to select another microphone.");
+          }
+        }, { once: true });
 
         const AudioContextCtor = window.AudioContext || (window as typeof window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
         if (!AudioContextCtor) return;
@@ -904,26 +1039,16 @@ export default function LiveInterviewSessionPage() {
 
         const source = ctx.createMediaStreamSource(stream);
 
-        // Analyser for the mic level bar
-        const analyser = ctx.createAnalyser();
-        analyser.fftSize = 256;
-        const freqData = new Uint8Array(analyser.frequencyBinCount);
-        source.connect(analyser);
-        const tick = () => {
-          analyser.getByteFrequencyData(freqData);
-          const avg = freqData.reduce((s, v) => s + v, 0) / Math.max(freqData.length, 1);
-          setMicLevel(Math.min(100, Math.round(avg * 2.2)));
-          micLevelFrameRef.current = requestAnimationFrame(tick);
-        };
-        tick();
-
         // Native buffer sized so each chunk yields ~100 ms at 24 kHz after downsampling
         // (2400 samples) — the documented sweet spot: ~10 frames/s, well under the
         // server's 60 frames/s cap. ScriptProcessorNode requires a power-of-2 buffer size.
         const nativeBufSize = Math.pow(2, Math.round(Math.log2(RATIO * 2400))) as 256 | 512 | 1024 | 2048 | 4096 | 8192 | 16384;
         processor = ctx.createScriptProcessor(nativeBufSize, 1, 1);
-        let gateHangover = 0;
+        micProcessorRef.current = processor;
         processor.onaudioprocess = (event) => {
+          if (codingActiveRef.current) return;
+          const active = activeConnectionRef.current;
+          if (captureGeneration === null || active?.generation !== captureGeneration || active.socket !== wsRef.current) return;
           const float32 = event.inputBuffer.getChannelData(0);
 
           // Linear-interpolation downsample: native rate → 24 kHz.
@@ -936,15 +1061,6 @@ export default function LiveInterviewSessionPage() {
             const hi  = Math.min(lo + 1, float32.length - 1);
             resampled[i] = float32[lo] + (float32[hi] - float32[lo]) * (pos - lo);
           }
-
-          // Noise gate + interviewer-speaking mute. Gated chunks are sent as
-          // digital silence (a zeroed Int16Array), not dropped — see
-          // MIC_GATE_* above. Speech opens the gate for a short hangover.
-          let sumSquares = 0;
-          for (let i = 0; i < resampled.length; i++) sumSquares += resampled[i] * resampled[i];
-          const rms = resampled.length ? Math.sqrt(sumSquares / resampled.length) : 0;
-          if (rms >= MIC_GATE_RMS_THRESHOLD) gateHangover = MIC_GATE_HANGOVER_CHUNKS;
-          else if (gateHangover > 0) gateHangover--;
 
           // Mute only while interviewer audio is genuinely playing through this
           // page's own player: the context must be running (a suspended one
@@ -960,11 +1076,20 @@ export default function LiveInterviewSessionPage() {
             player.playAt > player.context.currentTime;
           // A muted mic is sent as silence too, never dropped: the server's VAD
           // expects a continuous stream.
-          const gated = isMicMutedRef.current || interviewerAudible || gateHangover === 0;
+          const suppressInput = isMicMutedRef.current || interviewerAudible;
+          setMicInputStatus(isMicMutedRef.current ? "muted" : interviewerAudible ? "playback-suppressed" : "capturing");
+
+          // This meter represents the samples that are actually uploaded. A
+          // muted/playback-suppressed frame therefore reads zero, while quiet
+          // speech remains visible and is preserved for backend VAD/STT.
+          let sumSquares = 0;
+          for (let i = 0; i < resampled.length; i++) sumSquares += resampled[i] * resampled[i];
+          const transmittedRms = suppressInput || !resampled.length ? 0 : Math.sqrt(sumSquares / resampled.length);
+          setMicLevel(Math.min(100, Math.round(Math.sqrt(transmittedRms) * 140)));
 
           // Float32 → signed Int16 PCM (little-endian, as expected by backend)
           const int16 = new Int16Array(resampled.length);
-          if (!gated) {
+          if (!suppressInput) {
             for (let i = 0; i < resampled.length; i++) {
               int16[i] = Math.max(-32768, Math.min(32767, Math.round(resampled[i] * 32767)));
             }
@@ -996,18 +1121,23 @@ export default function LiveInterviewSessionPage() {
         silentMonitor.connect(ctx.destination);
       })
       .catch(() => {
-        setMicError("Microphone access is unavailable. Allow microphone permission in your browser, then retry.");
+        const active = activeConnectionRef.current;
+        if (!codingActiveRef.current && captureGeneration !== null && active?.generation === captureGeneration) {
+          setMicError("Microphone access is unavailable. Allow microphone permission in your browser, then retry.");
+        }
       });
 
     return () => {
       if (processor) { processor.disconnect(); processor.onaudioprocess = null; }
       localStream?.getTracks().forEach((t) => t.stop());
+      if (micProcessorRef.current === processor) micProcessorRef.current = null;
+      if (micCaptureStreamRef.current === localStream) micCaptureStreamRef.current = null;
       if (micLevelFrameRef.current) cancelAnimationFrame(micLevelFrameRef.current);
       audioContextRef.current?.close().catch(() => {});
       audioContextRef.current = null;
       setMicLevel(0);
     };
-  }, [wsConnected, micRetryKey]);
+  }, [wsConnected, micRetryKey, selectedDevices.microphoneId]);
 
   const wsSend = useCallback((msg: WsClientMessage) => {
     if (wsRef.current?.readyState === WebSocket.OPEN) {
@@ -1111,7 +1241,49 @@ export default function LiveInterviewSessionPage() {
 
   // Survives React StrictMode double-mount: stores the authenticated WS URL so
   // the second mount uses the ticket even after sessionStorage was cleared.
-  const initialWsUrlRef = useRef<string | null>(null);
+  const initialWsUrlRef = useRef<{ sessionId: string; url: string } | null>(null);
+
+  const clearSessionTimers = useCallback(() => {
+    if (heartbeatRef.current) clearInterval(heartbeatRef.current);
+    heartbeatRef.current = null;
+    if (partialStaleTimerRef.current) clearTimeout(partialStaleTimerRef.current);
+    partialStaleTimerRef.current = null;
+    partialItemIdRef.current = null;
+    if (answerCaptureTimerRef.current) clearTimeout(answerCaptureTimerRef.current);
+    answerCaptureTimerRef.current = null;
+    if (scoreToastTimerRef.current) clearTimeout(scoreToastTimerRef.current);
+    scoreToastTimerRef.current = null;
+    if (inactivityRef.current) clearTimeout(inactivityRef.current);
+    inactivityRef.current = null;
+    if (fullscreenWarningTimerRef.current) clearTimeout(fullscreenWarningTimerRef.current);
+    fullscreenWarningTimerRef.current = null;
+  }, []);
+
+  const stopSessionMedia = useCallback(() => {
+    stopCandidateAudioCapture();
+    stopInterviewerPlayback();
+    disconnectAvatar();
+    clearSessionTimers();
+  }, [clearSessionTimers, disconnectAvatar, stopCandidateAudioCapture, stopInterviewerPlayback]);
+
+  const closeActiveSocket = useCallback((socket?: WebSocket) => {
+    const active = activeConnectionRef.current;
+    const target = socket ?? active?.socket ?? wsRef.current;
+    if (!target) return;
+
+    // Invalidate before close: browser callbacks already queued for this tick
+    // must not mutate the new/current session.
+    connectionGenerationRef.current += 1;
+    target.onopen = null;
+    target.onmessage = null;
+    target.onclose = null;
+    target.onerror = null;
+    if (active?.socket === target) activeConnectionRef.current = null;
+    if (wsRef.current === target) wsRef.current = null;
+    if (target.readyState === 0 || target.readyState === WebSocket.OPEN) {
+      target.close();
+    }
+  }, []);
 
   // A grade answers the coding error before it: drop that banner, but not a later, unrelated error.
   const clearCodingError = useCallback(() => {
@@ -1124,6 +1296,8 @@ export default function LiveInterviewSessionPage() {
     switch (msg.type) {
       case "coding_round_start":
         if (!msg.problem?.slug) return;
+        stopCandidateAudioForCoding();
+        setServerError(null);
         setCodingRound({
           problem: msg.problem,
           instructions: msg.instructions,
@@ -1139,6 +1313,8 @@ export default function LiveInterviewSessionPage() {
         // Same guard as coding_round_start; the problem's fields are picked so
         // the frame's own `type` never ends up in LiveCodingProblem.
         if (!msg.slug) return;
+        stopCandidateAudioForCoding();
+        setServerError(null);
         const { slug, title, difficulty, statement, examples, constraints, starter_code } = msg;
         setCodingRound({
           problem: {
@@ -1156,6 +1332,7 @@ export default function LiveInterviewSessionPage() {
         return;
       }
       case "coding_started":
+        stopCandidateAudioForCoding();
         setCodingActive(true);
         return;
       case "code_graded":
@@ -1364,7 +1541,8 @@ export default function LiveInterviewSessionPage() {
         sessionEndedRef.current = true;
         setWsConnected(false);
         setServerError(null);
-        disconnectAvatar();
+        stopSessionMedia();
+        closeActiveSocket();
         // The session can end mid-answer (early ending, no answer_capture_complete
         // in between) with a fallback timer still ticking — clear it so it can't
         // fire later and overwrite the completed screen with "processing".
@@ -1385,6 +1563,9 @@ export default function LiveInterviewSessionPage() {
       case "error":
         {
           const message = msg.message || "The interview service reported an issue. You can retry or end for a partial report.";
+          // A frame already in flight at the exact handoff can still produce
+          // this response. Capture is now stopped, so it is not actionable.
+          if (codingActiveRef.current && /audio is not expected during the coding round/i.test(message)) break;
           const isCodingReply = CODING_REPLY_ERROR_CODES.has(msg.code);
           // Only once the interview is under way: before session_ready nothing
           // was saved, so "Interview Complete!" would be false (same rule as
@@ -1396,7 +1577,8 @@ export default function LiveInterviewSessionPage() {
             setWsConnected(false);
             setServerError(null);
             clearAnswerCaptureTimer();
-            disconnectAvatar();
+            stopSessionMedia();
+            closeActiveSocket();
             if (phaseRef.current !== "completed") setPhase("completed");
             break;
           }
@@ -1404,26 +1586,47 @@ export default function LiveInterviewSessionPage() {
           setServerError(message);
           // An unrelated error replaces the coding error's banner; a grade must not clear it.
           codingErrorRef.current = isCodingReply ? message : null;
-          // A rejected submit_code / followup_answer / skip_coding ends the "grading…" wait.
+          // A rejected submit_code or followup_answer ends the "grading…" wait.
           if (isCodingReply) setCodingPending(false);
         }
         break;
       default:
         break;
     }
-  }, [showScoreToast, disconnectAvatar, clearPartialTranscript, clearAnswerCaptureTimer, scheduleAnswerCaptureFallback, setIsAnswerCaptureFallback, clearCodingError]);
+  }, [showScoreToast, clearPartialTranscript, clearAnswerCaptureTimer, scheduleAnswerCaptureFallback, setIsAnswerCaptureFallback, clearCodingError, stopCandidateAudioForCoding, stopSessionMedia, closeActiveSocket]);
 
   const openWebSocket = useCallback((wsUrl: string) => {
-    if (wsRef.current) {
-      wsRef.current.close();
-      wsRef.current = null;
+    const existing = activeConnectionRef.current;
+    if (existing?.sessionId === sessionId &&
+        (existing.socket.readyState === 0 || existing.socket.readyState === WebSocket.OPEN)) {
+      return;
     }
+    if (existing || wsRef.current) {
+      closeActiveSocket(existing?.socket ?? wsRef.current ?? undefined);
+      stopSessionMedia();
+    }
+
+    const generation = ++connectionGenerationRef.current;
     const ws = new WebSocket(buildWsUrl(wsUrl));
     wsRef.current = ws;
+    activeConnectionRef.current = { sessionId, generation, socket: ws };
+    sessionEndedRef.current = false;
+    lastEventIdRef.current = 0;
 
-    ws.onopen = () => setWsConnected(true);
+    const isCurrentConnection = () => {
+      const active = activeConnectionRef.current;
+      return !sessionEndedRef.current && active?.sessionId === sessionId &&
+        active.generation === generation && active.socket === ws &&
+        connectionGenerationRef.current === generation;
+    };
+
+    ws.onopen = () => {
+      if (!isCurrentConnection()) return;
+      setWsConnected(true);
+    };
 
     ws.onmessage = (event) => {
+      if (!isCurrentConnection()) return;
       try {
         const raw = JSON.parse(event.data) as WsServerMessage & { event_id?: number; total_questions?: number };
         // Defensive dedup in case the server ever redelivers a frame (event_id
@@ -1441,19 +1644,17 @@ export default function LiveInterviewSessionPage() {
     };
 
     ws.onclose = (event) => {
-      // A socket we closed ourselves (unmount, or replaced by a newer one) has
-      // already been dropped from wsRef. Its async close event reports code 1005,
-      // which would otherwise reach the redirect below and pull the user back to
-      // /mock-interview/live right after they navigate away (e.g. View My Report).
-      if (wsRef.current !== ws) return;
+      if (!isCurrentConnection()) return;
+      activeConnectionRef.current = null;
+      wsRef.current = null;
+      connectionGenerationRef.current += 1;
       setWsConnected(false);
+      stopSessionMedia();
 
       // Clean close — interview ended normally; nothing more to do, unless
       // the candidate pressed Finish and is still waiting on interview_complete.
       if (event.code === 1000 || event.code === 1001) {
         if (finishRequestedRef.current && phaseRef.current !== "completed") {
-          // interview_complete normally stops the avatar; it never arrived here.
-          disconnectAvatar();
           setPhase("completed");
         }
         return;
@@ -1494,7 +1695,6 @@ export default function LiveInterviewSessionPage() {
       // back to sessionId when reportId is null.
       // interview_complete normally stops the avatar; on a bare drop it never
       // arrived, so stop it here or Simli keeps streaming on the completed screen.
-      disconnectAvatar();
       // Never reset completedReportId here: it starts null and only
       // interview_complete sets it. phaseRef syncs in an effect after commit,
       // so a close handled in the same burst as interview_complete still sees
@@ -1505,9 +1705,18 @@ export default function LiveInterviewSessionPage() {
     };
 
     ws.onerror = () => {
+      if (!isCurrentConnection()) return;
       setWsConnected(false);
+      stopSessionMedia();
+      closeActiveSocket(ws);
+      if (sessionReadyRef.current) {
+        sessionEndedRef.current = true;
+        if (phaseRef.current !== "completed") setPhase("completed");
+      } else {
+        routerRef.current.replace('/mock-interview/live');
+      }
     };
-  }, [handleWsMessage, disconnectAvatar]);
+  }, [sessionId, handleWsMessage, closeActiveSocket, stopSessionMedia]);
 
   // On mount: read session data from sessionStorage and open WebSocket.
   // initialWsUrlRef survives StrictMode double-mount: the first mount reads and
@@ -1516,7 +1725,7 @@ export default function LiveInterviewSessionPage() {
   useEffect(() => {
     if (!sessionId) return;
 
-    if (!initialWsUrlRef.current) {
+    if (initialWsUrlRef.current?.sessionId !== sessionId) {
       try {
         const raw = sessionStorage.getItem("live_session_data");
         if (raw) {
@@ -1527,30 +1736,33 @@ export default function LiveInterviewSessionPage() {
             const wsUrl = data.ticket_id && !data.ws_url.includes('ticket=')
               ? `${data.ws_url}${data.ws_url.includes('?') ? '&' : '?'}ticket=${data.ticket_id}`
               : data.ws_url;
-            initialWsUrlRef.current = wsUrl;
+            initialWsUrlRef.current = { sessionId, url: wsUrl };
           }
         }
       } catch { /* ignore parse error */ }
     }
 
-    const wsUrl = initialWsUrlRef.current ?? `/api/v1/mock-interview/live/${sessionId}`;
+    const wsUrl = initialWsUrlRef.current?.sessionId === sessionId
+      ? initialWsUrlRef.current.url
+      : `/api/v1/mock-interview/live/${sessionId}`;
     openWebSocket(wsUrl);
   }, [sessionId, openWebSocket]);
 
   useEffect(() => {
     return () => {
-      if (wsRef.current) {
-        wsRef.current.close();
-        wsRef.current = null;
-      }
+      stopSessionMedia();
+      closeActiveSocket();
     };
-  }, []);
+  }, [closeActiveSocket, stopSessionMedia]);
 
   const handleEndInterview = useCallback(() => {
     setShowEndModal(false);
     wsSend({ type: "end_interview" });
+    sessionEndedRef.current = true;
+    stopSessionMedia();
+    closeActiveSocket();
     router.push("/mock-interview/history");
-  }, [wsSend, router]);
+  }, [wsSend, stopSessionMedia, closeActiveSocket, router]);
 
   const isQuestionBeingSpoken = phase === "ai-talking";
   const questionTextForDisplay = currentQuestion
@@ -1565,10 +1777,6 @@ export default function LiveInterviewSessionPage() {
 
   const handleSubmitFollowup = useCallback((code: string, attemptNumber: number) => {
     if (wsSend({ type: "followup_answer", code, attempt_number: attemptNumber })) setCodingPending(true);
-  }, [wsSend]);
-
-  const handleSkipCoding = useCallback(() => {
-    if (wsSend({ type: "skip_coding" })) setCodingPending(true);
   }, [wsSend]);
 
   // The normal end of a technical+coding interview: unlike "End early", stay
@@ -1700,7 +1908,7 @@ export default function LiveInterviewSessionPage() {
                 <Mic size={15} className="mt-0.5 shrink-0 text-gray-500" />
                 <div>
                   <p className="text-xs font-semibold text-gray-800">Microphone permission needs attention</p>
-                  <p className="mt-0.5 text-xs text-gray-500">Allow microphone access from the browser address bar, then retry. Your completed answers remain saved.</p>
+                  <p className="mt-0.5 text-xs text-gray-500">{micError} Your completed answers remain saved.</p>
                 </div>
               </div>
               <button type="button" onClick={() => setMicRetryKey((key) => key + 1)} className="shrink-0 rounded-lg bg-[#2557a7] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#1e4a8f]">
@@ -1712,12 +1920,14 @@ export default function LiveInterviewSessionPage() {
 
         {cameraError && (
           <div className="border-b border-gray-200 bg-white px-4 py-2.5">
-            <div className="mx-auto flex max-w-3xl items-start gap-2.5 rounded-lg border border-gray-200 bg-gray-50 px-4 py-3">
-              <VideoOff size={15} className="mt-0.5 shrink-0 text-gray-500" />
+            <div className="mx-auto flex max-w-3xl items-start justify-between gap-3 rounded-lg border border-gray-200 bg-gray-50 px-4 py-3">
+              <div className="flex items-start gap-2.5"><VideoOff size={15} className="mt-0.5 shrink-0 text-gray-500" />
               <div>
                 <p className="text-xs font-semibold text-gray-800">Camera preview is unavailable</p>
-                <p className="mt-0.5 text-xs text-gray-500">You can continue if microphone works, but enabling camera creates a closer real interview simulation.</p>
+                <p className="mt-0.5 text-xs text-gray-500">Reconnect the selected camera or return to the room check to select another device.</p>
               </div>
+              </div>
+              <button type="button" onClick={() => setCameraRetryKey((key) => key + 1)} className="shrink-0 rounded-lg bg-[#2557a7] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#1e4a8f]">Retry camera</button>
             </div>
           </div>
         )}
@@ -1748,7 +1958,6 @@ export default function LiveInterviewSessionPage() {
               pending={codingPending}
               onSubmitCode={handleSubmitCode}
               onSubmitFollowup={handleSubmitFollowup}
-              onSkip={handleSkipCoding}
               onFinish={handleFinishCoding}
             />
           </div>
@@ -1877,7 +2086,7 @@ export default function LiveInterviewSessionPage() {
                         {!micError && (
                           <div className="flex items-center gap-2 rounded-full bg-gray-50 px-2 py-1" role="status" aria-label={`Microphone input level ${micLevel} percent`}>
                             <MicLevelMeter level={micLevel} />
-                            <span className="text-[10px] font-semibold text-gray-500">{isCandidateSpeaking || micLevel > 8 ? "Hearing you" : "Waiting"}</span>
+                            <span className="text-[10px] font-semibold text-gray-500">{micInputStatus === "muted" ? "Muted" : micInputStatus === "playback-suppressed" ? "Interviewer speaking" : isCandidateSpeaking || micLevel > 0 ? "Hearing you" : "Waiting"}</span>
                           </div>
                         )}
                       </div>

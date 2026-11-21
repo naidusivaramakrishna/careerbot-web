@@ -27,23 +27,26 @@ export default function TextToSpeechPlayer({
   const [hasPlayedOnce, setHasPlayedOnce] = useState(false);
 
   useEffect(() => {
-    // Load voices and select a foreign accent voice
+    // Load voices and prefer Indian English for the assessment playback.
     const loadVoices = async () => {
       const voices = await getAvailableVoices();
 
-      // Filter foreign accent voices (British, Australian, Indian, Irish)
+      const indianVoice = voices.find(voice =>
+        voice.lang.toLowerCase().startsWith('en-in') ||
+        voice.name.toLowerCase().includes('indian') ||
+        voice.name.toLowerCase().includes('india')
+      );
+
+      // Keep a foreign-English fallback for browsers without an Indian voice.
       const foreignVoices = voices.filter(voice =>
         voice.lang.includes('en-GB') || // British
         voice.lang.includes('en-AU') || // Australian
-        voice.lang.includes('en-IN') || // Indian
         voice.lang.includes('en-IE') || // Irish
         voice.name.toLowerCase().includes('british') ||
-        voice.name.toLowerCase().includes('indian') ||
         voice.name.toLowerCase().includes('australian')
       );
 
-      // Select the first foreign voice or fallback to first available
-      const voiceToUse = foreignVoices.length > 0 ? foreignVoices[0] : voices[0];
+      const voiceToUse = indianVoice || foreignVoices[0] || voices[0];
 
       if (voiceToUse) {
         setSelectedVoice(voiceToUse);
@@ -79,11 +82,11 @@ export default function TextToSpeechPlayer({
 
     try {
       await textToSpeech(text, {
-        rate: 0.85, // Slightly slower for better clarity
+        rate: 0.95, // Clear while avoiding choppy slow speech
         pitch: 1.0,
         volume: 1.0,
         voiceName: selectedVoice?.name,
-        lang: selectedVoice?.lang || 'en-GB',
+        lang: selectedVoice?.lang || 'en-IN',
       });
       setIsPlaying(false);
       setHasPlayedOnce(true); // Mark as played after completion

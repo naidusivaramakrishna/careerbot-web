@@ -363,36 +363,48 @@ export const textToSpeech = (text: string, options?: {
       return;
     }
 
-    const utterance = new SpeechSynthesisUtterance(text);
+    const normalizedText = text.replace(/\s+/g, ' ').trim();
+    if (!normalizedText) {
+      reject(new Error('No text available for speech playback'));
+      return;
+    }
+
+    // Clear any stale utterance before starting a new question. This avoids
+    // overlapping speech and the Chrome pause/resume glitch between prompts.
+    window.speechSynthesis.cancel();
+
+    const utterance = new SpeechSynthesisUtterance(normalizedText);
 
     // Set voice properties
-    utterance.rate = options?.rate ?? 0.9; // Slightly slower for clarity
+    utterance.rate = options?.rate ?? 0.95; // Clear while avoiding choppy slow speech
     utterance.pitch = options?.pitch ?? 1.0;
     utterance.volume = options?.volume ?? 1.0;
-    utterance.lang = options?.lang ?? 'en-GB'; // British English for foreign accent
+    utterance.lang = options?.lang ?? 'en-IN'; // Prefer Indian English for assessment playback
 
     // Try to use a specific voice if available
     const voices = window.speechSynthesis.getVoices();
 
     if (voices.length > 0) {
-      // Try to find a foreign accent voice (British, Australian, Indian, etc.)
+      const requestedVoice = options?.voiceName
+        ? voices.find(voice => voice.name === options.voiceName)
+        : undefined;
+
+      // Prefer Indian English, then fall back to another foreign-English voice.
+      const indianVoice = voices.find(voice =>
+        voice.lang.toLowerCase().startsWith('en-in') ||
+        voice.name.toLowerCase().includes('indian') ||
+        voice.name.toLowerCase().includes('india')
+      );
       const foreignVoice = voices.find(voice =>
         voice.lang.includes('en-GB') || // British
         voice.lang.includes('en-AU') || // Australian
-        voice.lang.includes('en-IN') || // Indian
         voice.lang.includes('en-IE') || // Irish
         voice.name.toLowerCase().includes('british') ||
-        voice.name.toLowerCase().includes('indian') ||
         voice.name.toLowerCase().includes('australian')
       );
 
-      if (foreignVoice) {
-        utterance.voice = foreignVoice;
-        // // console.log('🔊 Using voice:', foreignVoice.name, foreignVoice.lang);
-      } else if (options?.voiceName) {
-        const selectedVoice = voices.find(v => v.name === options.voiceName);
-        if (selectedVoice) utterance.voice = selectedVoice;
-      }
+      const voiceToUse = requestedVoice || indianVoice || foreignVoice;
+      if (voiceToUse) utterance.voice = voiceToUse;
     }
 
     utterance.onend = () => resolve();

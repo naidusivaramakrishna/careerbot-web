@@ -5,7 +5,7 @@ import { PageHeading } from "../_components/MockUI";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { MOCK_INTERVIEWERS, pickRandomInterviewerIndex } from "../_lib/interviewers";
-import { parseResume } from "@/api/parserApi";
+import { getParsedResumes, parseResume } from "@/api/parserApi";
 import { getAllResumesUnified } from "@/api/resumeApi";
 import {
   AlertCircle,
@@ -72,6 +72,29 @@ function readSavedSetupState(): SavedSetupState {
 interface DeviceOption {
   deviceId: string;
   label: string;
+}
+
+type SavedDeviceSelection = { microphoneId?: string; cameraId?: string };
+const DEVICE_SELECTION_KEY = "mock_interview_device_selection";
+const INTERVIEW_AUDIO_CONSTRAINTS = {
+  channelCount: 1,
+  echoCancellation: true,
+  noiseSuppression: true,
+  autoGainControl: true,
+} satisfies MediaTrackConstraints;
+
+function readSavedDeviceSelection(): SavedDeviceSelection {
+  if (typeof window === "undefined") return {};
+  try {
+    const saved = sessionStorage.getItem(DEVICE_SELECTION_KEY);
+    return saved ? (JSON.parse(saved) as SavedDeviceSelection) : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveDeviceSelection(microphoneId: string, cameraId: string) {
+  sessionStorage.setItem(DEVICE_SELECTION_KEY, JSON.stringify({ microphoneId, cameraId } satisfies SavedDeviceSelection));
 }
 
 const INTERVIEW_TYPES = ["HR", "Technical", "Managerial", "Technical + Coding"] as const;
@@ -225,10 +248,14 @@ function PreflightScreen({ onContinue, onBack }: { onContinue: () => void; onBac
   const [quietConfirmed, setQuietConfirmed] = useState(false);
   const [micDevices, setMicDevices] = useState<DeviceOption[]>([]);
   const [camDevices, setCamDevices] = useState<DeviceOption[]>([]);
-  const [selectedMic, setSelectedMic] = useState("");
-  const [selectedCam, setSelectedCam] = useState("");
+  const savedDevicesRef = useRef<SavedDeviceSelection | null>(null);
+  if (savedDevicesRef.current === null) savedDevicesRef.current = readSavedDeviceSelection();
+  const [selectedMic, setSelectedMic] = useState(savedDevicesRef.current.microphoneId ?? "");
+  const [selectedCam, setSelectedCam] = useState(savedDevicesRef.current.cameraId ?? "");
   const [micLevel, setMicLevel] = useState(0);
+  const [micFeedback, setMicFeedback] = useState<"idle" | "usable" | "low" | "clipping">("idle");
   const [cameraStream, setCameraStream] = useState<MediaStream | null>(null);
+  const cameraStreamRef = useRef<MediaStream | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   // "Back to step 2" can unmount this screen while a camera request is
   // still pending; a stream that arrives after that must be stopped.
@@ -241,6 +268,8 @@ function PreflightScreen({ onContinue, onBack }: { onContinue: () => void; onBac
       mountedRef.current = false;
       pendingCameraRef.current?.getTracks().forEach((track) => track.stop());
       pendingCameraRef.current = null;
+      cameraStreamRef.current?.getTracks().forEach((track) => track.stop());
+      cameraStreamRef.current = null;
     };
   }, []);
 
@@ -260,26 +289,54 @@ function PreflightScreen({ onContinue, onBack }: { onContinue: () => void; onBac
   useEffect(() => {
     refreshDevices().catch(() => {});
     const syncNetwork = () => setNetwork(getNetworkSummary());
+    const syncDevices = () => {
+      void navigator.mediaDevices.enumerateDevices().then((devices) => {
+        if (!mountedRef.current) return;
+        const microphones = devices.filter((device) => device.kind === "audioinput");
+        const cameras = devices.filter((device) => device.kind === "videoinput");
+        setMicDevices(microphones.map((device, index) => ({ deviceId: device.deviceId, label: device.label || `Microphone ${index + 1}` })));
+        setCamDevices(cameras.map((device, index) => ({ deviceId: device.deviceId, label: device.label || `Camera ${index + 1}` })));
+        if (selectedMic && !microphones.some((device) => device.deviceId === selectedMic)) {
+          setMicState("error");
+          setMicFeedback("idle");
+        }
+        if (selectedCam && !cameras.some((device) => device.deviceId === selectedCam)) {
+          cameraStream?.getTracks().forEach((track) => track.stop());
+          setCameraStream(null);
+          setCamState("error");
+        }
+      }).catch(() => {});
+    };
     window.addEventListener("online", syncNetwork);
     window.addEventListener("offline", syncNetwork);
+    navigator.mediaDevices?.addEventListener?.("devicechange", syncDevices);
     return () => {
       window.removeEventListener("online", syncNetwork);
       window.removeEventListener("offline", syncNetwork);
-      cameraStream?.getTracks().forEach((track) => track.stop());
+      navigator.mediaDevices?.removeEventListener?.("devicechange", syncDevices);
     };
-  }, [cameraStream]);
+  }, [cameraStream, selectedCam, selectedMic]);
 
   useEffect(() => {
+    cameraStreamRef.current = cameraStream;
     if (videoRef.current && cameraStream) videoRef.current.srcObject = cameraStream;
   }, [cameraStream]);
 
   const testMicrophone = async () => {
     setMicState("checking");
     setMicLevel(0);
+    setMicFeedback("idle");
+    let stream: MediaStream | null = null;
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        audio: selectedMic ? { deviceId: { exact: selectedMic } } : true,
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: selectedMic ? { ...INTERVIEW_AUDIO_CONSTRAINTS, deviceId: { exact: selectedMic } } : INTERVIEW_AUDIO_CONSTRAINTS,
+        video: false,
       });
+      if (!mountedRef.current) return;
+      const actualSettings = stream.getAudioTracks?.()[0]?.getSettings?.();
+      if (selectedMic && actualSettings?.deviceId && actualSettings.deviceId !== selectedMic) {
+        throw new DOMException("The browser did not open the selected microphone.", "NotFoundError");
+      }
       await refreshDevices();
 
       const AudioContextCtor = window.AudioContext || (window as typeof window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
@@ -287,19 +344,36 @@ function PreflightScreen({ onContinue, onBack }: { onContinue: () => void; onBac
         const ctx = new AudioContextCtor();
         const analyser = ctx.createAnalyser();
         const source = ctx.createMediaStreamSource(stream);
-        const data = new Uint8Array(analyser.frequencyBinCount);
+        analyser.fftSize = 1024;
+        const data = new Float32Array(analyser.fftSize);
         source.connect(analyser);
-        analyser.getByteFrequencyData(data);
-        const avg = data.reduce((sum, value) => sum + value, 0) / Math.max(data.length, 1);
-        setMicLevel(Math.min(Math.round(avg * 2), 100));
+        let observedPeak = 0;
+        let observedRms = 0;
+        for (let frame = 0; frame < 12; frame += 1) {
+          if (!mountedRef.current) break;
+          analyser.getFloatTimeDomainData(data);
+          let sumSquares = 0;
+          let peak = 0;
+          for (const sample of data) {
+            peak = Math.max(peak, Math.abs(sample));
+            sumSquares += sample * sample;
+          }
+          const rms = Math.sqrt(sumSquares / Math.max(data.length, 1));
+          observedPeak = Math.max(observedPeak, peak);
+          observedRms = Math.max(observedRms, rms);
+          if (mountedRef.current) setMicLevel(Math.min(100, Math.round(Math.sqrt(rms) * 140)));
+          await new Promise((resolve) => setTimeout(resolve, 50));
+        }
+        if (mountedRef.current) setMicFeedback(observedPeak >= 0.98 ? "clipping" : observedRms < 0.002 ? "low" : "usable");
         await ctx.close();
       }
 
-      stream.getTracks().forEach((track) => track.stop());
-      setMicState("ok");
+      if (mountedRef.current) setMicState("ok");
     } catch (err) {
       const e = err as DOMException;
       setMicState(e.name === "NotAllowedError" ? "denied" : "error");
+    } finally {
+      stream?.getTracks().forEach((track) => track.stop());
     }
   };
 
@@ -313,6 +387,16 @@ function PreflightScreen({ onContinue, onBack }: { onContinue: () => void; onBac
         audio: false,
       });
       const stopStream = () => stream.getTracks().forEach((track) => track.stop());
+      const actualSettings = stream.getVideoTracks?.()[0]?.getSettings?.();
+      if (selectedCam && actualSettings?.deviceId && actualSettings.deviceId !== selectedCam) {
+        stopStream();
+        throw new DOMException("The browser did not open the selected camera.", "NotFoundError");
+      }
+      stream.getVideoTracks?.()[0]?.addEventListener?.("ended", () => {
+        if (!mountedRef.current) return;
+        setCameraStream(null);
+        setCamState("error");
+      }, { once: true });
       if (!mountedRef.current) {
         stopStream();
         return;
@@ -334,6 +418,22 @@ function PreflightScreen({ onContinue, onBack }: { onContinue: () => void; onBac
       const e = err as DOMException;
       setCamState(e.name === "NotAllowedError" ? "denied" : "error");
     }
+  };
+
+  const changeMicrophone = (deviceId: string) => {
+    setSelectedMic(deviceId);
+    setMicState("idle");
+    setMicLevel(0);
+    setMicFeedback("idle");
+    saveDeviceSelection(deviceId, selectedCam);
+  };
+
+  const changeCamera = (deviceId: string) => {
+    cameraStream?.getTracks().forEach((track) => track.stop());
+    setCameraStream(null);
+    setSelectedCam(deviceId);
+    setCamState("idle");
+    saveDeviceSelection(selectedMic, deviceId);
   };
 
   const testSpeaker = async () => {
@@ -369,10 +469,10 @@ function PreflightScreen({ onContinue, onBack }: { onContinue: () => void; onBac
       <PageHeading eyebrow="STEP 03 / ROOM CHECK" title="Check your interview room" description="A quick check now helps you stay focused on the conversation later." />
       <div className="mi-preflight-layout">
         <section className="mi-device-grid" aria-label="Device checks">
-          <article className="mi-panel mi-device-card"><div className="mi-device-top"><span className="mi-icon-tile"><Mic size={24} /></span><DeviceReadyMark ready={micState === "ok"} label="Microphone" /></div><h2>Microphone</h2><p>{micState === "ok" ? "Microphone is available." : micState === "denied" ? "Microphone permission denied. Allow access and try again." : micState === "error" ? "Could not access microphone. Please retry." : "Make sure your voice can be heard clearly."}</p><DeviceSelect label="Microphone input" value={selectedMic} devices={micDevices} onChange={setSelectedMic} /><div className="mi-mic-track" aria-label="Microphone input level"><span style={{ width: micLevel + "%" }} /></div><button type="button" className="mi-button mi-button-secondary" aria-label="Test microphone" onClick={testMicrophone} disabled={micState === "checking"}>{micState === "checking" ? <Loader2 className="animate-spin" size={16} /> : <RefreshCw size={16} />}{micState === "checking" ? "Checking" : "Test microphone"}</button></article>
-          <article className="mi-panel mi-device-card"><div className="mi-device-top"><span className="mi-icon-tile"><Video size={24} /></span><DeviceReadyMark ready={camState === "ok"} label="Camera" /></div><h2>Camera</h2><p>{camState === "ok" ? "Camera preview is working." : camState === "denied" ? "Camera permission denied. Allow access and try again." : camState === "error" ? "Could not access camera. Please retry." : "Frame yourself as you would in a real interview."}</p><DeviceSelect label="Camera input" value={selectedCam} devices={camDevices} onChange={setSelectedCam} /><div className="mi-camera-preview">{cameraStream ? <video ref={videoRef} autoPlay playsInline muted /> : <span><VideoOff size={22} />Camera preview appears here</span>}</div><button type="button" className="mi-button mi-button-secondary" aria-label="Test camera" onClick={testCamera} disabled={camState === "checking"}>{camState === "checking" ? <Loader2 className="animate-spin" size={16} /> : <RefreshCw size={16} />}{camState === "checking" ? "Checking" : "Test camera"}</button></article>
+          <article className="mi-panel mi-device-card"><div className="mi-device-top"><span className="mi-icon-tile"><Mic size={24} /></span><DeviceReadyMark ready={micState === "ok"} label="Microphone" /></div><h2>Microphone</h2><p>{micState === "ok" ? micFeedback === "low" ? "Microphone connected, but input is low. Move closer or retry." : micFeedback === "clipping" ? "Microphone connected, but input is clipping. Move back or lower its level." : "Microphone is available and speech was detected." : micState === "denied" ? "Microphone permission denied. Allow access and try again." : micState === "error" ? "Selected microphone is unavailable. Choose another device and retry." : "Speak naturally from your normal interview position."}</p><DeviceSelect label="Microphone input" value={selectedMic} devices={micDevices} onChange={changeMicrophone} /><div className="mi-mic-track" aria-label="Microphone input level"><span style={{ width: micLevel + "%" }} /></div><button type="button" className="mi-button mi-button-secondary" aria-label="Test microphone" onClick={testMicrophone} disabled={micState === "checking"}>{micState === "checking" ? <Loader2 className="animate-spin" size={16} /> : <RefreshCw size={16} />}{micState === "checking" ? "Speak normally…" : "Test microphone"}</button></article>
+          <article className="mi-panel mi-device-card"><div className="mi-device-top"><span className="mi-icon-tile"><Video size={24} /></span><DeviceReadyMark ready={camState === "ok"} label="Camera" /></div><h2>Camera</h2><p>{camState === "ok" ? "Camera preview is working." : camState === "denied" ? "Camera permission denied. Allow access and try again." : camState === "error" ? "Selected camera is unavailable. Choose another device and retry." : "Frame yourself as you would in a real interview."}</p><DeviceSelect label="Camera input" value={selectedCam} devices={camDevices} onChange={changeCamera} /><div className="mi-camera-preview">{cameraStream ? <video ref={videoRef} autoPlay playsInline muted /> : <span><VideoOff size={22} />Camera preview appears here</span>}</div><button type="button" className="mi-button mi-button-secondary" aria-label="Test camera" onClick={testCamera} disabled={camState === "checking"}>{camState === "checking" ? <Loader2 className="animate-spin" size={16} /> : <RefreshCw size={16} />}{camState === "checking" ? "Checking" : "Test camera"}</button></article>
           <article className="mi-panel mi-device-card"><div className="mi-device-top"><span className="mi-icon-tile"><Volume2 size={24} /></span><DeviceReadyMark ready={speakerState === "ok"} label="Speakers" /></div><h2>Speakers</h2><p>{speakerState === "ok" ? "Speaker test completed." : speakerState === "error" ? "Could not play the test tone. Please retry." : "Play a short tone to check your audio output."}</p><button type="button" className="mi-button mi-button-secondary" aria-label="Test speaker" onClick={testSpeaker} disabled={speakerState === "playing"}>{speakerState === "playing" ? <Loader2 className="animate-spin" size={16} /> : <Volume2 size={16} />}{speakerState === "playing" ? "Playing" : "Test speaker"}</button></article>
-          <article className="mi-panel mi-device-card"><div className="mi-device-top"><span className="mi-icon-tile">{network.state === "offline" ? <WifiOff size={24} /> : <Wifi size={24} />}</span><span className={network.state === "ok" ? "mi-pill" : "mi-pill mi-pill-neutral"}>{network.state === "ok" ? "Ready" : network.state === "warning" ? "Slow connection" : network.state === "offline" ? "Offline" : "Checking"}</span></div><h2>Connection</h2><p>{network.label}</p><div className="mi-device-tip">A stable connection keeps the audio conversation flowing. Connection is checked automatically.</div></article>
+          <article className="mi-panel mi-device-card"><div className="mi-device-top"><span className="mi-icon-tile">{network.state === "offline" ? <WifiOff size={24} /> : <Wifi size={24} />}</span>{network.state === "ok" ? <DeviceReadyMark ready label="Connection" /> : <span className="mi-pill mi-pill-neutral">{network.state === "warning" ? "Slow connection" : network.state === "offline" ? "Offline" : "Checking"}</span>}</div><h2>Connection</h2><p>{network.label}</p><div className="mi-device-tip">A stable connection keeps the audio conversation flowing. Connection is checked automatically.</div></article>
         </section>
         <aside className="mi-panel mi-preflight-summary"><p className="mi-eyebrow">YOUR ROOM AT A GLANCE</p><h2>Make space to focus.</h2><div className="mi-readiness-count"><strong>{readyCount}<span>/4</span></strong><p>device checks ready</p></div><div className="mi-mic-track"><span style={{ width: readyCount * 25 + "%" }} /></div><ul>{[["Microphone", micState === "ok"], ["Camera", camState === "ok"], ["Speakers", speakerState === "ok"], ["Connection", network.state === "ok" || network.state === "warning"]].map(([label, ready]) => <li key={String(label)}><span>{label}</span>{ready ? <CheckCircle2 size={18} /> : <span className="mi-check-pending" />}</li>)}</ul><label className="mi-consent"><input type="checkbox" checked={quietConfirmed} onChange={event => setQuietConfirmed(event.target.checked)} /><span><strong>Quiet environment confirmed</strong><small>I am in a quiet room, understand my voice is transcribed for scoring, and can stay on this tab until the report is generated.</small></span></label><button type="button" className="mi-button" onClick={onContinue} disabled={!canContinue}>Continue to interview setup <ArrowRight size={17} /></button><p className="mi-caption">Complete the device checks and confirm your environment to continue.</p></aside>
       </div>
@@ -483,16 +583,38 @@ function PreInterviewScreen({
 
   useEffect(() => {
     let active = true;
-    void getAllResumesUnified({ skipAuthRedirect: true }).then((response) => {
+    void Promise.allSettled([
+      getAllResumesUnified({ skipAuthRedirect: true }),
+      getParsedResumes({ skipAuthRedirect: true }),
+    ]).then(([unifiedResult, parsedResult]) => {
       if (!active) return;
-      const candidates = [...(response.builder_resumes ?? []), ...(response.enhanced_resumes ?? [])] as Array<Record<string, unknown>>;
-      const options = candidates.map((resume) => {
+
+      if (unifiedResult.status === "rejected" && parsedResult.status === "rejected") {
+        setResumesError("Could not load your saved resumes.");
+        return;
+      }
+
+      const unifiedCandidates = unifiedResult.status === "fulfilled"
+        ? [...(unifiedResult.value.builder_resumes ?? []), ...(unifiedResult.value.enhanced_resumes ?? [])]
+        : [];
+      const parsedCandidates = parsedResult.status === "fulfilled" ? parsedResult.value : [];
+      const candidates = [...unifiedCandidates, ...parsedCandidates] as Array<Record<string, unknown>>;
+      const options = new Map<string, ResumeOption>();
+
+      candidates.forEach((resume) => {
         const id = String(resume.resume_id ?? resume.id ?? resume._id ?? resume.enhanced_resume_id ?? "");
-        return { id, name: String(resume.display_name ?? resume.file_name ?? resume.name ?? "Resume"), updatedAt: typeof resume.updated_at === "string" ? resume.updated_at : undefined };
-      }).filter((resume) => resume.id);
-      setResumes(options);
+        if (!id || options.has(id)) return;
+        const updatedAt = resume.updated_at ?? resume.uploaded_at ?? resume.created_at ?? resume.parsed_at;
+        options.set(id, {
+          id,
+          name: String(resume.display_name ?? resume.file_name ?? resume.filename ?? resume.original_filename ?? resume.name ?? "Resume"),
+          updatedAt: typeof updatedAt === "string" ? updatedAt : undefined,
+        });
+      });
+
+      setResumes(Array.from(options.values()));
       setResumesError(null);
-    }).catch(() => { if (active) setResumesError("Could not load your saved resumes."); }).finally(() => { if (active) setResumesLoading(false); });
+    }).finally(() => { if (active) setResumesLoading(false); });
     return () => { active = false; };
   }, []);
 
@@ -740,7 +862,6 @@ export default function LiveSetupPage() {
       resume_id: resumeId,
       experience_level: selectedExperienceLevel,
       target_role: targetRole,
-      voice: selectedInterviewer.voice,
       interviewer_index: interviewerIndex,
       interviewer_slug: selectedInterviewer.slug,
       interviewer_name: selectedInterviewer.name,
