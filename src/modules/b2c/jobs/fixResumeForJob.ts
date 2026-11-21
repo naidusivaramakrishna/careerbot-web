@@ -5,7 +5,7 @@
 // out of sync between two copies.
 import { parseResumeFromProfile, parseJdByJob } from "@/api/premiumApi";
 import { matchResumeAndJD, getResume, getMatchAnalytics, parseJDText } from "@/api/parserApi";
-import { isValidBackendJobId } from "@/utils/jobIdHelper";
+import { isValidBackendJobId } from "./jobIdHelper";
 import { writeJobmatchSessionSnapshot } from "@/utils/jobmatchSession";
 
 // Error codes the backend returns with no usable `message` field (the generic

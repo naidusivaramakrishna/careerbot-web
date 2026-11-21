@@ -1,4 +1,4 @@
-import type { SmartMatchResponse } from "@/api/jobsApi";
+import type { SmartMatchResponse } from "./jobsApi";
 
 // careerbot-api's MatchedJobsResponse.unscored_reason when the profile has no
 // skills (explicit or from project technologies): `jobs` is then a plain

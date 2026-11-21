@@ -12,8 +12,8 @@ import {
   removeSavedJob,
   JobApplication,
   SavedJob,
-} from "@/utils/jobTracking";
-import { getJobById } from "@/api/jobsApi";
+} from "../../jobTracking";
+import { getJobById } from "../../jobsApi";
 import { useCurrentUserId } from "@/hooks/useCurrentUserId";
 import { getSafeExternalUrl } from "@/utils/validators";
 
