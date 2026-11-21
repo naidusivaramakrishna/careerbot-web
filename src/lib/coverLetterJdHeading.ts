@@ -87,6 +87,29 @@ const COMPANY_WORD =
 const GENERIC_HEADING =
   /^(?:open\s+roles?|open\s+positions?|careers?|jobs?|job\s+openings?|hiring|we(?:'|’)?re\s+hiring|we\s+are\s+hiring|urgent|engineering|product|design|marketing|sales|operations|finance|hr|human\s+resources|technology|tech|data|platform|team|teams|department|openings?|vacanc(?:y|ies)|positions?|roles?)\b/i;
 
+/**
+ * Words that also name a team, an industry or a technology. A name made only of these ("Technology", "Payments
+ * Systems", "Financial Services", "Python") is not taken as the company; one word of its own ("Northstar Analytics")
+ * or a stronger company word ("Payments Technologies", "Software Inc") makes it a name.
+ */
+const GENERIC_NAME_WORDS = new Set([
+  "technology", "software", "system", "systems", "service", "services", "solution", "solutions", "analytics", "lab", "labs",
+  "group", "network", "networks", "consulting", "partners", "studio", "studios",
+  "team", "teams", "department", "engineering", "product", "products", "design", "marketing", "sales", "operations",
+  "finance", "financial", "hr", "human", "resources", "tech", "data", "platform", "platforms", "payment", "payments",
+  "banking", "insurance", "cloud", "infrastructure", "security", "it", "digital", "mobile", "web", "research",
+  "development", "ai", "ml", "retail", "healthcare", "business", "information", "core", "growth", "customer", "support",
+  "python", "java", "javascript", "typescript", "react", "node", "nodejs", "angular", "vue", "go", "golang", "ruby", "rust",
+  "php", "net", "dotnet", "sql", "aws", "azure", "gcp", "kotlin", "swift", "scala", "django", "flutter", "salesforce", "sap",
+  "c", "c++", "c#",
+  "and", "of", "the",
+]);
+
+function isGenericName(name: string): boolean {
+  const words = name.toLowerCase().split(/[^a-z0-9+#]+/).filter(Boolean);
+  return words.length > 0 && words.every((word) => GENERIC_NAME_WORDS.has(word));
+}
+
 /** "Acme Corp, Inc." keeps its legal suffix: "Inc" is not a place. */
 const LEGAL_SUFFIX = /^(?:inc|ltd|llc|llp|pvt\.?\s*ltd|private limited|limited|corp|co)\.?$/i;
 
@@ -102,8 +125,11 @@ function splitCompanyAndLocation(value: string, needsCompanyWord = false): JdHea
   }
   const company = cleanCompany(first);
   if (!company) return {};
-  if (needsCompanyWord && !COMPANY_WORD.test(company)) return {};
   const location = rest.length > 0 ? cleanLocation(rest.join(", ")) : undefined;
+  // "Backend Engineer - Financial Services, London": not a company, but London is still the location.
+  if (needsCompanyWord && (!COMPANY_WORD.test(company) || isGenericName(company))) {
+    return location && isPlace(tidy(rest[0])) ? { location } : {};
+  }
   return location ? { company, location } : { company };
 }
 
@@ -116,6 +142,9 @@ export function inferJdHeadingDetails(text: string): JdHeadingDetails {
   // "Role: ..." / "Company: ..." lines are the labelled formats, handled elsewhere.
   if (/^[A-Za-z ]{2,30}:\s/.test(heading)) return {};
 
+  // The title side of the first split whose other side is not a company, so "Software Engineer - Python" gives
+  // "Software Engineer", not the whole heading.
+  let splitTitle: string | undefined;
   for (const separator of SEPARATORS) {
     // Split at the first separator only, so a later ", City" stays in `right`.
     const match = separator.exec(heading);
@@ -131,18 +160,22 @@ export function inferJdHeadingDetails(text: string): JdHeadingDetails {
       // technology, so they have to look like an organisation.
       const explicit = /^\s*(?:at|@)\s*$/i.test(match[0]);
       const details = splitCompanyAndLocation(right, !explicit);
-      if (details.company) return { title, ...details };
+      if (details.company || details.location) return { title, ...details };
+      splitTitle ??= title;
     }
     // "Company — Title": the other way round.
     if (ROLE_WORDS.test(right) && !ROLE_WORDS.test(left)) {
       const company = cleanCompany(left);
       // "Intelicore AI — Software Engineer" is a company first; "Engineering — Software Engineer" or "Open Roles — ..." is a
       // department or a page heading, which is not a company.
-      if (company && (COMPANY_WORD.test(company) || !GENERIC_HEADING.test(company))) return { title: cleanTitle(right), company };
+      if (company && !isGenericName(company) && (COMPANY_WORD.test(company) || !GENERIC_HEADING.test(company))) {
+        return { title: cleanTitle(right), company };
+      }
+      splitTitle ??= cleanTitle(right);
     }
   }
   // A heading that is just a job title: "Junior Full Stack Web Developer".
-  const title = cleanTitle(heading);
+  const title = splitTitle ?? cleanTitle(heading);
   if (title && heading.split(/\s+/).length <= 10 && !/^(?:we|our|about|job description|the|you|join)\b/i.test(heading)) {
     return { title };
   }

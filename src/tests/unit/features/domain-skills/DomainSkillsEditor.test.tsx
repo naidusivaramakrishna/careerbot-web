@@ -524,6 +524,28 @@ describe('Skills editor — custom category named like a built-in category', () 
     await waitFor(() => expect(deleteSkillCategory).toHaveBeenCalledWith('r1', 'frameworks'));
   });
 
+  // An enhanced resume does not show the built-in rows, but its Frameworks bucket still holds React. A category delete
+  // for "Framework" goes out as "frameworks", so it would wipe React and leave the custom category's own bucket alone.
+  it('does NOT delete "Framework" of an enhanced resume while the built-in Frameworks bucket still holds skills', async () => {
+    search.source = 'enhanced';
+    const { deleteSkillCategoryFromEnhancedResume } = await import('@/api/enhancerApi');
+    const { toast } = await import('sonner');
+    render(<Harness initial={{ resume_id: 'r1', categorizedSkills: withCustom('Framework') }} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Framework' }));
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+    expect(deleteSkillCategoryFromEnhancedResume).not.toHaveBeenCalled();
+    expect(latest.data!.categorizedSkills!.frameworks).toEqual(['React']);
+  });
+
+  it('deletes "Framework" of an enhanced resume under the built-in name when the Frameworks bucket is empty', async () => {
+    search.source = 'enhanced';
+    const { deleteSkillCategoryFromEnhancedResume } = await import('@/api/enhancerApi');
+    vi.mocked(deleteSkillCategoryFromEnhancedResume).mockResolvedValueOnce(undefined as never);
+    render(<Harness initial={{ resume_id: 'r1', categorizedSkills: { ...withCustom('Framework'), frameworks: [] } }} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Framework' }));
+    await waitFor(() => expect(deleteSkillCategoryFromEnhancedResume).toHaveBeenCalledWith('r1', 'frameworks'));
+  });
+
   it('sends no request when an empty custom category is removed (nothing is stored for it)', async () => {
     const { deleteSkillCategory } = await import('@/api/resumeApi');
     const skills = { ...baseSkills(), custom_categories: [{ id: 'c1', name: 'Framework', skills: [] as string[] }] };

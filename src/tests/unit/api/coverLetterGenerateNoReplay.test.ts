@@ -79,3 +79,39 @@ describe("generateCoverLetter is sent once", () => {
     }
   });
 });
+
+describe("generateCoverLetter 409 from the backend's duplicate-request slot", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  // The backend raises HTTPException(409, detail={"error": "IDEMPOTENCY_IN_PROGRESS", "message": ...}); its
+  // HTTPException handler answers with error_code HTTP_409 and moves "error" into error.details.
+  it.each([
+    ["the handler's envelope", { success: false, error: { message: "A generation with this Idempotency-Key is already in progress. Retry in a few seconds.", error_code: "HTTP_409", details: { error: "IDEMPOTENCY_IN_PROGRESS" } } }],
+    ["a raw FastAPI dict detail", { detail: { error: "IDEMPOTENCY_IN_PROGRESS", message: "A generation with this Idempotency-Key is already in progress." } }],
+    ["a top-level error_code", { error: { error_code: "IDEMPOTENCY_IN_PROGRESS", message: "in progress" } }],
+  ])("carries the in-progress code the page follows the attempt on: %s", async (_label, data) => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const original = httpClient.defaults.adapter;
+    httpClient.defaults.adapter = failingAdapter(409, data, []);
+    try {
+      const error = await generateCoverLetter(body, "idem-key").catch((e: { reason?: string; backendErrorCode?: string }) => e);
+      expect(error).toMatchObject({ reason: "generation_in_progress", backendErrorCode: "IDEMPOTENCY_IN_PROGRESS" });
+    } finally {
+      httpClient.defaults.adapter = original;
+    }
+  });
+
+  it("keeps another 409 that mentions generation without the code (control)", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const original = httpClient.defaults.adapter;
+    httpClient.defaults.adapter = failingAdapter(409, { error: { error_code: "HTTP_409", message: "Generation failed for this key" } }, []);
+    try {
+      const error = await generateCoverLetter(body, "idem-key").catch((e: { reason?: string; backendErrorCode?: string }) => e);
+      expect(error).toMatchObject({ reason: "generation_in_progress", backendErrorCode: "HTTP_409" });
+    } finally {
+      httpClient.defaults.adapter = original;
+    }
+  });
+});
