@@ -30,6 +30,8 @@ import * as doorHttp from "@/modules/foundation/http/doors/http";
 import * as http from "@/modules/foundation/http/http";
 import * as doorCorrelationId from "@/modules/foundation/tracing/doors/correlationId";
 import * as correlationId from "@/modules/foundation/tracing/correlationId";
+import * as doorStudentRecordSlot from "@/modules/candidate-features/profile/doors/studentRecordSlot";
+import * as studentRecordSlot from "@/modules/candidate-features/profile/studentRecordSlot";
 
 type Mod = Record<string, unknown>;
 const SRC = join(process.cwd(), "src");
@@ -48,6 +50,8 @@ const DOORS: Array<[string, Mod, Mod, string, boolean]> = [
   ["b2c/jobmatch/doors/jobmatchSession.ts", doorJobmatchSession as Mod, jobmatchSession as Mod, "../jobmatchSession", false],
   ["foundation/http/doors/http.ts", doorHttp as Mod, http as Mod, "../http", false],
   ["foundation/tracing/doors/correlationId.ts", doorCorrelationId as Mod, correlationId as Mod, "../correlationId", false],
+  // AB#3532 profile college slot
+  ["candidate-features/profile/doors/studentRecordSlot.ts", doorStudentRecordSlot as Mod, studentRecordSlot as Mod, "../studentRecordSlot", true],
 ];
 
 const CODE_EXT = /\.[cm]?[jt]sx?$/;
