@@ -1,4 +1,4 @@
-import { ResumeData } from "../builder/creation/_context/ResumeContext";
+import { ResumeData } from "@/app/(resume)/builder/creation/_context/ResumeContext";
 import { DOMAIN_SKILLS, type SkillDomain } from "@/config/domainSkills";
 
 // Technical domains also print the general categories even when the domain's
