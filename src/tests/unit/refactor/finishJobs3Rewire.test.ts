@@ -190,6 +190,9 @@ const MOCK_CALL = /\bvi\s*(?:\.\s*(?:mock|doMock)\b|\[\s*"L"\s*\])\s*(?:<(?:[^<>
 const REGEX_BEFORE = /(?:^|[(,=:[!&|?{};+\-*%<>~^]|\b(?:return|typeof|case|do|else|in|of|new|delete|void|throw|yield|await))\s*$/;
 const codeView = (text: string): string => {
   const n = text.length;
+  // the code of every ${...} part, appended after the scanned text (not inline, so the lexical context after a template -
+  // e.g. a following division '/' - stays that of a template literal)
+  const hoisted: string[] = [];
   // scan code from `start`; with `inExpr` it stops after the '}' that closes a template's ${...} part (brace depth 0).
   // Returns the code view of what it scanned and the index after it.
   const scan = (start: number, inExpr: boolean): [string, number] => {
@@ -210,15 +213,20 @@ const codeView = (text: string): string => {
       }
       if (c === "`") {
         let j = i + 1;
-        const parts: string[] = [];
+        let interpolates = false;
         while (j < n && text[j] !== "`") {
           if (text[j] === "\\") { j += 2; continue; }
-          if (text[j] === "$" && text[j + 1] === "{") { const [code, end] = scan(j + 2, true); parts.push(code); j = end; continue; }
+          if (text[j] === "$" && text[j + 1] === "{") {
+            interpolates = true;
+            const [code, end] = scan(j + 2, true);
+            hoisted.push(code); // the ${...} parts are code: kept so a mock call written inside one is still seen
+            j = end;
+            continue;
+          }
           j += 1;
         }
         i = Math.min(j + 1, n);
-        // the ${...} parts are code: kept (after the placeholder) so a mock call written inside one is still seen
-        out += parts.length ? `\`\${X}\`${parts.map((x) => `;${x};`).join("")}` : '"L"';
+        out += interpolates ? "`${X}`" : '"L"';
         continue;
       }
       if (c === "/" && REGEX_BEFORE.test(out)) {
@@ -249,7 +257,8 @@ const codeView = (text: string): string => {
     }
     return [out, n];
   };
-  return scan(0, false)[0];
+  const main = scan(0, false)[0];
+  return main + hoisted.map((code) => `\n;${code};`).join("");
 };
 const hasNonLiteralMock = (text: string) => [...codeView(text).matchAll(MOCK_CALL)].some((m) => !m[1].startsWith('"L"'));
 // vitest.config setupFiles: its mocks apply to every test
@@ -432,6 +441,9 @@ describe("b2c/jobs import rewire (AB#3489)", () => {
       .toEqual(nonLiteralOf("x.test.tsx"));
     expect(hits(new Map([[join(dir, "y.test.tsx"), consumerHead + `const x = ${bt}a\${vi.doMock(id)}b${bt};\n`]])))
       .toEqual(nonLiteralOf("y.test.tsx"));
+    // Codex r2: a division right after an interpolating template is still a division, so the real mock between is seen
+    expect(hits(new Map([[join(dir, "z.test.tsx"), consumerHead + `const foo = 1;\nconst x = ${bt}\${foo}${bt} / vi.mock(id) / 2;\n`]])))
+      .toEqual(nonLiteralOf("z.test.tsx"));
     expect(hits(new Map([[join(dir, "v.test.tsx"), `import { vi } from ${q}vitest${q};\nimport Page from ${q}@/app/(jobs)/tracker/page${q};\n` +
       `const half = 4 / 2;\nconst id = ${q}@/lib/logger${q};\nvi.mock(id);\nconst r = half / 1;\n`]])))
       .toEqual(["src/tests/unit/zzSelfCheck/v.test.tsx: non-literal mock id in a test that loads a rewired consumer"]);
