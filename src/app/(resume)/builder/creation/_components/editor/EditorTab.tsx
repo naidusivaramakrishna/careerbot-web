@@ -1,5 +1,7 @@
 "use client";
 import React, { useState, useEffect, useCallback, useRef, useMemo } from "react";
+import { getSectionDisplayName, resolveSectionTitleContext } from "../../_utils/sectionLevelRules";
+import { getAppliedCareerTemplate, useAccountEmail } from "@/app/(resume)/templates/_utils/activeTemplateDomain";
 
 // Module-level constant — single source of truth for all section → backend key mapping.
 // Previously duplicated three times inside the component (component body, triggerAutoSave, handleSaveForm).
@@ -451,6 +453,7 @@ const EditorTab: React.FC<Props> = ({
 
   const {
     setSectionOrder,
+    sectionOrder,
     selectedTemplate,
     setSelectedTemplate,
     setCompletionStatus,
@@ -473,6 +476,17 @@ const EditorTab: React.FC<Props> = ({
   const savedResumeData = useSavedResumeSnapshot(resumeData, isLoadingResume, resumeSavedVersion, enhancedDataVersion);
 
   const [openModalSection, setOpenModalSection] = useState<string | null>(null);
+  // Section titles follow the applied career-level template, as the preview renders it. Recomputed when
+  // the template or the section order changes (both are set when a template is applied).
+  const accountEmail = useAccountEmail();
+  const sectionTitleContext = useMemo(
+    () => resolveSectionTitleContext(getAppliedCareerTemplate(accountEmail), resumeData.region),
+    // selectedTemplate and sectionOrder are not read here: getAppliedCareerTemplate reads localStorage, so
+    // these values only tell the memo when the applied template may have changed (they change on apply).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [accountEmail, selectedTemplate, sectionOrder, resumeData.region],
+  );
+  const listedSectionNames = useMemo(() => sections.map((section) => section.name), [sections]);
 
   // Keys the open section editor below; stable while the same section stays
   // open, fresh on every open. See useModalMountVersion.
@@ -2019,7 +2033,7 @@ const EditorTab: React.FC<Props> = ({
                         }`}
                       >
                         <SectionItem
-                          title={s.name}
+                          title={getSectionDisplayName(s.name, sectionTitleContext, listedSectionNames)}
                           icon={<Icon size={16} />}
                           ai={s.ai}
                           dragHandleProps={p.dragHandleProps}
@@ -2209,6 +2223,18 @@ const EditorTab: React.FC<Props> = ({
                   <Icon size={16} />
                 </span>
                 <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-gray-900">{s.name}</span>
+                {/* A section offered here that the resume still holds content for is not printed or exported (it is not
+                    in the list above). Its content is kept; marking it shows the user where to add it back. Sections
+                    the sidebar does not offer here (template-only, and level-only for non-freshers) are not marked.
+                    Reads the live data, so a section the user just deleted (its data cleared) is not marked. */}
+                {sectionHasSavedData(resumeData as never, s.name) && (
+                  <span
+                    className="shrink-0 rounded bg-amber-50 px-1.5 py-0.5 text-[11px] font-semibold text-amber-700"
+                    title="This section has content that isn't shown on your resume. Add it to show it again."
+                  >
+                    Has content
+                  </span>
+                )}
                 <span className="inline-flex shrink-0 items-center gap-1 text-[12px] font-semibold text-[#1d4fa8]">
                   <Plus size={14} />Add
                 </span>

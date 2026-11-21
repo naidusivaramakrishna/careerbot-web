@@ -14,20 +14,6 @@ import LoadingScreen from '../../_components/LoadingScreen';
 import HighlightBox from '../../_components/HighlightBox';
 import { resolveCompanyInfo, sectionConfigFor, STANDARD_TEST_TOTALS } from '@/lib/mockTestConstants';
 
-interface CompanyTemplate {
-  name: string;
-  totalQ: number;
-  totalMin: number;
-  navigation: string;
-  negativeMarking: boolean;
-  negativeValue: string | null;
-  passing: string;
-  lastVerified: string;
-  confidence: string;
-  rules: string[];
-  tips: string[];
-}
-
 interface MockSection {
   name: string;
   questions: number;
@@ -54,33 +40,6 @@ function toSectionSize(category: string): { questions: number; duration: number 
 // pre-flight tip) must read these so no two surfaces can disagree.
 const PRACTICE_TOTAL_Q   = STANDARD_TEST_TOTALS.questions;
 const PRACTICE_TOTAL_MIN = STANDARD_TEST_TOTALS.minutes;
-
-const companyTemplates: Record<string, CompanyTemplate> = {
-  '1': {
-    name: 'TCS NQT', totalQ: 92, totalMin: 190, navigation: 'locked',
-    negativeMarking: true, negativeValue: '-1/3', passing: '50%',
-    lastVerified: 'March 2026', confidence: 'approximate',
-    rules: ['Section-locked: finish each section before moving on', 'Once submitted, you cannot revisit a section', 'Negative marking (-1/3) applies to Quant, Reasoning, and Programming', 'Unanswered questions score 0'],
-    tips: ['Sectional time limits apply — manage time carefully', 'On the real exam, skip questions you are unsure about (negative marking) — this practice test has no penalty for a wrong guess', 'Verbal and Coding sections have no negative marking on the real exam'],
-  },
-  '2': {
-    name: 'IBM Aptitude Test', totalQ: 50, totalMin: 60, navigation: 'locked',
-    negativeMarking: false, negativeValue: null, passing: '60%',
-    lastVerified: 'March 2026', confidence: 'approximate',
-    rules: ['Section-locked navigation', 'No negative marking', 'Minimum 60% overall to qualify'],
-    tips: ['1 minute per question on average', 'Logical Reasoning section is most time-consuming', "Verbal questions are straightforward — don't overthink"],
-  },
-  '3': {
-    name: 'Infosys InfyTQ', totalQ: 55, totalMin: 125, navigation: 'locked',
-    negativeMarking: false, negativeValue: null, passing: '65%',
-    lastVerified: 'March 2026', confidence: 'approximate',
-    rules: ['Section-locked: cannot revisit previous sections', 'No negative marking in any section', 'Minimum 65% overall required to pass'],
-    tips: ['InfyTQ requires 65%+ overall — aim high', 'Programming section is separately evaluated', 'Puzzle Solving tests spatial and logical thinking'],
-  },
-  '4': { name: 'Cognizant GenC',     totalQ: 60,  totalMin: 120, navigation: 'locked', negativeMarking: false, negativeValue: null, passing: '50%', lastVerified: 'March 2026', confidence: 'approximate', rules: ['Section-locked navigation', 'No negative marking'], tips: ['Verbal section is scoring — maximize here', 'Coding quality determines placement tier'] },
-  '5': { name: 'L&T',                totalQ: 50,  totalMin: 75,  navigation: 'locked', negativeMarking: false, negativeValue: null, passing: '50%', lastVerified: 'March 2026', confidence: 'approximate', rules: ['Section-locked navigation', 'No negative marking'], tips: ['Technical questions are domain-specific', 'Aptitude and Reasoning are standard'] },
-  '6': { name: 'Wipro NLTH',         totalQ: 60,  totalMin: 75,  navigation: 'free',   negativeMarking: false, negativeValue: null, passing: '50%', lastVerified: 'March 2026', confidence: 'approximate', rules: ['Free navigation: jump between sections anytime', 'No negative marking'], tips: ['Use free navigation to your advantage', 'No negative marking — attempt all questions'] },
-};
 
 function transformCompanyData(data: any): any {
   if (!data) return null;
@@ -127,12 +86,27 @@ export default function CompanyDetailPage() {
   useEffect(() => {
     getMockTestCompanyById(companyId)
       .then(data => setCompany(transformCompanyData(data)))
-      .catch(() => { const f = companyTemplates[companyId]; if (f) setCompany(f); })
+      // A TRANSIENT failure (network blip, 500) for a company we recognise
+      // should still show a real brief -- the old fallback was keyed by
+      // legacy numeric ids ('1'-'6') that no real slug id ('tcs', 'infosys',
+      // ...) could ever match, so it always fell through to "Company not
+      // found" instead. But a genuine 404, or an id we don't recognise at
+      // all (resolveCompanyInfo's own FALLBACK_INFO, logoPath ''), means
+      // there really is no such company -- synthesizing a brief for THAT
+      // case would show an invented "Mock Test" brief with a working-looking
+      // "Begin Exam" button for a company that doesn't exist.
+      .catch((err: unknown) => {
+        const status = (err as { response?: { status?: number } })?.response?.status;
+        const info = resolveCompanyInfo(companyId);
+        if (status !== 404 && info.logoPath !== '') {
+          setCompany(transformCompanyData({ name: info.name }));
+        }
+      })
       .finally(() => setLoading(false));
     getProgressAnalytics().then(setAnalytics).catch(() => {});
   }, [companyId]);
 
-  const template   = company || companyTemplates[companyId];
+  const template   = company;
   const { logoPath, name: companyName, initials, color: companyColor } = resolveCompanyInfo(companyId);
 
   // Single source of truth — see PRACTICE_TOTAL_Q / PRACTICE_TOTAL_MIN.
