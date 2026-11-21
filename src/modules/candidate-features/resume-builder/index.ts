@@ -1,7 +1,8 @@
 // Front door of candidate-features/resume-builder (Stage 3 AB#3366, owner Q6 decision 2026-11-18). First: the builder's
 // static suggestion lists (data/: companies, locations, technologies; from src/types/) and detectCareerLevel (from src/utils/).
-// Later batches added more leaf files (notes below). Still at their old paths: the builder screens and components
-// (app/(resume)/builder, ResumeContext, the other creation/_utils and _lib files), app/(resume)/templates and their components.
+// Later batches added more leaf files (notes below). Still at their old paths (after part 2, AB#3493): the builder route files,
+// ResumeContext, PreviewPanel, EditorTab, ResumeSide, the editor/resumeGPT/score/templates components, useBuilderDisplayScore,
+// sectionLevelRules, sectionOrderFill, skillsFilterByDomain, start ResumeTableRow, templates Template1-4, and the Stage 5 delete list.
 export * from './data/companies';
 export * from './data/locations';
 export * from './data/technologies';
@@ -30,3 +31,6 @@ export * from './creation/_utils/sectionsConfig';
 // page components and careerLevel/activeTemplateDomain/cataloguePersister (templates/) and the browse-templates catalogue thumbnails and
 // data (browse-templates/) moved here with their old relative layout. They are NOT published here (client components; careerLevel and
 // browse-templates/_data/constants would clash with detectCareerLevel / CAREER_LEVELS); importers keep the old paths (bridges).
+// Part 2 (AB#3493): builder creation _utils/_lib/_hooks, ScoreContext, FullAtsScoreCard + MultiColorCircularScore, educationScoreCell and
+// start ResumeCard/YourResumes moved here (old relative layout); NOT published here (client hooks/components; importers keep the old paths).
+// creation/_context/ResumeContext.ts, start/page.ts and start/list/page.ts are TYPE-ONLY layout shims (delete in Stage 5).
