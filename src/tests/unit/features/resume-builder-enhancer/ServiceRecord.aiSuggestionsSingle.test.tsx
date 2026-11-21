@@ -2,7 +2,8 @@
  * Service Record's Career Progression is a paragraph field, not a bullet list: each AI Writer pick is appended as raw
  * text. AISuggestions' "append" mode (the default) keeps the inline popup open for several picks and says
  * "N bullets added", which is right for the bullet sections and wrong here (the picks run together into one
- * paragraph). Service Record asks for the "single" mode, as it behaved before: one pick, then the popup closes.
+ * paragraph). Inside the inline editor Service Record asks for the "single" mode, as it behaved before: one pick, then
+ * the popup closes. The side panel keeps "append", whose list of applied picks stops a duplicate.
  */
 import { describe, expect, it, vi } from "vitest";
 import { render } from "@testing-library/react";
@@ -35,15 +36,26 @@ vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.f
 vi.mock("@/lib/logger", () => ({ default: { error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
 import ServiceRecord from "@/app/(resume)/builder/creation/_components/editor/sections/ServiceRecord";
+import { InlineEditorContext } from "@/app/(resume)/builder/creation/_components/editor/InlineEditorContext";
+
+const lastProps = () => seen.props[seen.props.length - 1];
 
 describe("Service Record AI Writer", () => {
-  it("opens the suggestions in single mode (Career Progression is a paragraph, not bullets)", () => {
+  it("in the inline editor, opens the suggestions in single mode (one pick, then the popup closes)", () => {
+    seen.props.length = 0;
+    const anchor = document.createElement("button");
+    render(
+      <InlineEditorContext.Provider value={{ anchorRef: { current: anchor } }}>
+        <ServiceRecord />
+      </InlineEditorContext.Provider>,
+    );
+    expect(lastProps().selectionMode).toBe("single");
+    expect(lastProps().options).toEqual(["Promoted to Deputy Secretary in 2019", "Led the district revenue office"]);
+  });
+
+  it("in the side panel, keeps append mode (a suggestion already added cannot be added twice)", () => {
+    seen.props.length = 0;
     render(<ServiceRecord />);
-    expect(seen.props.length).toBeGreaterThan(0);
-    expect(seen.props[seen.props.length - 1].selectionMode).toBe("single");
-    expect(seen.props[seen.props.length - 1].options).toEqual([
-      "Promoted to Deputy Secretary in 2019",
-      "Led the district revenue office",
-    ]);
+    expect(lastProps().selectionMode).toBe("append");
   });
 });
