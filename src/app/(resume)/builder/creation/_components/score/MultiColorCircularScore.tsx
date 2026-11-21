@@ -1,5 +1,6 @@
 "use client";
 import React, { useEffect, useId, useState } from "react";
+import { SCORE_TONE_COLORS, getScoreTone } from "../../_lib/previewScoreRules";
 
 interface Props {
   value: number;
@@ -17,15 +18,10 @@ interface Props {
   unit?: string;
 }
 
-const TIER = {
-  good: { arc: "#10B981", arcLight: "#34D399", track: "#D1FAE5", text: "#10B981", glow: "rgba(16,185,129,0.20)" },
-  mid:  { arc: "#F59E0B", arcLight: "#FCD34D", track: "#FEF3C7", text: "#F59E0B", glow: "rgba(245,158,11,0.20)"  },
-  low:  { arc: "#EF4444", arcLight: "#FCA5A5", track: "#FEE2E2", text: "#EF4444", glow: "rgba(239,68,68,0.20)"   },
-} as const;
-
-function getTier(v: number) {
-  return v >= 70 ? "good" : v >= 40 ? "mid" : "low";
-}
+// One rule for every ring: the colour follows the same bands as the label printed inside it (see getScoreTone and
+// scoreToneLabel).
+const TIER = SCORE_TONE_COLORS;
+const getTier = getScoreTone;
 
 export default function MultiColorCircularScore({ value, size = 128, duration = 900, showMax = false, precision = 0, caption, color, unit }: Props) {
   const [anim, setAnim] = useState(0);
@@ -46,7 +42,9 @@ export default function MultiColorCircularScore({ value, size = 128, duration = 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value, duration]);
 
-  const tier = getTier(anim);
+  // From the score the ring is going to show, not from `anim`: anim starts at 0 on every mount, so a ring of 85 with
+  // no explicit colour would draw red, then orange, then green on its way up.
+  const tier = getTier(value);
   // With an explicit colour (builder Score tab) the ring is a single blue arc on a neutral track,
   // a dark number and a coloured caption.
   const c = color

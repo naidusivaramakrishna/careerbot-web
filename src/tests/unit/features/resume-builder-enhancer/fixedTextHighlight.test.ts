@@ -102,6 +102,14 @@ describe("unitBelongsToSuggestionSection", () => {
     expect(unitBelongsToSuggestionSection(unit("education"), "Leadership")).toBe(false);
   });
 
+  it("lets a keyword card claim the evidence it writes into bullets, like a skills card", () => {
+    for (const field of ["workExperience", "projects", "internships", "categorizedSkills"]) {
+      expect(unitBelongsToSuggestionSection(unit(field), "Keywords")).toBe(true);
+    }
+    expect(unitBelongsToSuggestionSection(unit("professionalSummary"), "Keywords")).toBe(false);
+    expect(unitBelongsToSuggestionSection(unit("education"), "Keywords")).toBe(false);
+  });
+
   it("never filters when the card's section or the text's field is unknown", () => {
     expect(unitBelongsToSuggestionSection(unit("workExperience"), "format")).toBe(true);
     expect(unitBelongsToSuggestionSection(unit("somethingNew"), "Keywords")).toBe(true);

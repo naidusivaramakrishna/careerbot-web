@@ -1,4 +1,5 @@
 "use client";
+import { hasExpiry } from "@/app/(resume)/templates/certificationLine";
 import React from "react";
 import { ResumeData, ResumeStyle } from "../../_context/ResumeContext";
 import { useResume } from "../../_context/ResumeContext";
@@ -111,8 +112,9 @@ const TemplateTwo: React.FC<Props> = ({ data, onPageCountChange, sectionOrder: s
     fontWeight: "bold",
   };
 
-  // Education text is regular weight (a heading element would otherwise default to bold).
-  const educationTitleStyle: React.CSSProperties = { ...baseTextStyle, fontWeight: "normal" };
+  // The degree is bold, as in the export (degree_bold: only Slate turns it off, and Slate is not drawn by this template);
+  // the rest of the education text is regular weight (a heading element would otherwise default to bold).
+  const educationTitleStyle: React.CSSProperties = { ...baseTextStyle, fontWeight: "bold" };
 
   const descriptionStyle: React.CSSProperties = {
     ...baseTextStyle,
@@ -209,7 +211,7 @@ const TemplateTwo: React.FC<Props> = ({ data, onPageCountChange, sectionOrder: s
                     </div>
                   </div>
                   {exp.projectTitle && (
-                    <div className="text-sm mb-1" style={baseTextStyle}>Project: {exp.projectTitle}</div>
+                    <div className="resume-body-text mb-1" style={baseTextStyle}>Project: {exp.projectTitle}</div>
                   )}
                   {/* ✅ Changed to support HTML formatting */}
                   {exp.description && (
@@ -261,7 +263,7 @@ const TemplateTwo: React.FC<Props> = ({ data, onPageCountChange, sectionOrder: s
                 <div key={idx} className="mb-3 page-break-inside-avoid">
                   <div className="flex justify-between items-start mb-1">
                     <div className="font-bold flex items-center" style={titleStyle}>
-                      <span>{proj.title}</span>
+                      <span>{proj.title}{proj.company?.trim() ? ` - ${proj.company.trim()}` : ""}</span>
                       {proj.link && (
                         <a
                           href={proj.link}
@@ -380,7 +382,7 @@ const TemplateTwo: React.FC<Props> = ({ data, onPageCountChange, sectionOrder: s
                     </div>
                   </div>
                   {intern.projectTitle && (
-                    <div className="text-sm mb-1" style={baseTextStyle}>Project: {intern.projectTitle}</div>
+                    <div className="resume-body-text mb-1" style={baseTextStyle}>Project: {intern.projectTitle}</div>
                   )}
                   {/* ✅ Changed to support HTML formatting */}
                   {intern.description && (
@@ -410,7 +412,7 @@ const TemplateTwo: React.FC<Props> = ({ data, onPageCountChange, sectionOrder: s
                       </div>
                       <div className="resume-body-text mt-1" style={baseTextStyle}>
                         {(cert.year || cert.issueDate) && <span>Issued: {cert.year || cert.issueDate}</span>}
-                        {cert.expiryDate && (
+                        {hasExpiry(cert.expiryDate) && (
                           <span className="ml-3">
                             Expires: {cert.expiryDate}
                           </span>

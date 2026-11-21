@@ -121,16 +121,25 @@ describe('preview education score', () => {
 // A weight heavier than regular, set on an element or inherited from one just above it.
 const HEAVY = new Set(['bold', 'bolder', '500', '600', '700', '800', '900']);
 
+/** Elements that hold the text itself (no element inside them). */
+const leavesWith = (container: HTMLElement, text: RegExp) =>
+  Array.from(container.querySelectorAll<HTMLElement>('*')).filter(el => el.children.length === 0 && text.test(el.textContent ?? ''));
+
+/** The weight a piece of text is drawn in: the nearest weight set on it or the elements just above it. */
+const weightOf = (leaf: HTMLElement): string => {
+  for (let el: HTMLElement | null = leaf, depth = 0; el && depth < 4; depth += 1, el = el.parentElement) {
+    if (el.style.fontWeight) return el.style.fontWeight;
+  }
+  return 'inherit';
+};
+
 describe('preview education text weight', () => {
-  it.each(CASES)('%s / %s: the school and degree are regular weight, not bold', (_name, variant, Tpl) => {
+  it.each(CASES)('%s / %s: the school is regular weight, not bold', (_name, variant, Tpl) => {
     const { container } = render(
       <Tpl data={resume({ endDate: '2023', scoreValue: '8.5' })} style={style} sectionOrder={['Education']} domainFamily="software_engineering" layoutVariant={variant} />,
     );
 
-    // Elements that hold the school or degree text itself (no element inside them).
-    const leaves = Array.from(container.querySelectorAll<HTMLElement>('*')).filter(
-      el => el.children.length === 0 && /krishna|b\.sc\./i.test(el.textContent ?? ''),
-    );
+    const leaves = leavesWith(container, /krishna/i);
     expect(leaves.length).toBeGreaterThan(0);
 
     for (const leaf of leaves) {
@@ -141,6 +150,25 @@ describe('preview education text weight', () => {
         if (/^H[1-6]$/.test(el.tagName)) expect(el.style.fontWeight).toBe('normal');
       }
     }
+  });
+
+  // The templates' own setting (degree_bold): the degree is bold, the same as the export prints it.
+  it.each(CASES)('%s / %s: the degree is bold', (_name, variant, Tpl) => {
+    const { container } = render(
+      <Tpl data={resume({ endDate: '2023', scoreValue: '8.5' })} style={style} sectionOrder={['Education']} domainFamily="software_engineering" layoutVariant={variant} />,
+    );
+
+    const leaves = leavesWith(container, /b\.sc\./i);
+    expect(leaves.length).toBeGreaterThan(0);
+    for (const leaf of leaves) expect(weightOf(leaf), leaf.outerHTML).toBe('bold');
+  });
+
+  it.each(CASES)('%s / %s: a template that turns degree_bold off (Slate) keeps the degree regular weight', (_name, variant, Tpl) => {
+    const { container } = render(
+      <Tpl data={resume({ endDate: '2023', scoreValue: '8.5' })} style={{ ...style, degreeBold: false }} sectionOrder={['Education']} domainFamily="software_engineering" layoutVariant={variant} />,
+    );
+
+    for (const leaf of leavesWith(container, /b\.sc\./i)) expect(HEAVY.has(weightOf(leaf)), leaf.outerHTML).toBe(false);
   });
 });
 

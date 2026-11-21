@@ -266,3 +266,40 @@ export const getScoreBand = (score: number): "weak" | "fair" | "good" | "strong"
   if (score < 80) return "good";
   return "strong";
 };
+
+export type ScoreTone = "good" | "mid" | "low";
+
+/**
+ * The shared ATS colour rule used by both the scanner and builder:
+ * green at 80+, orange at 60–79.9, red below 60. Use the raw score here;
+ * display rounding must never move 59.6 into the orange range.
+ */
+export const getScoreTone = (score: number): ScoreTone => {
+  if (score >= 80) return "good";
+  if (score >= 60) return "mid";
+  return "low";
+};
+
+/** Ring and badge colours of each tone (arc, its lighter end, the empty track, text, glow, and the pill's background and text). */
+export const SCORE_TONE_COLORS = {
+  good: { arc: "#10B981", arcLight: "#34D399", track: "#D1FAE5", text: "#10B981", glow: "rgba(16,185,129,0.20)", pillBg: "#ECFDF5", pillText: "#065F46" },
+  mid:  { arc: "#F59E0B", arcLight: "#FCD34D", track: "#FEF3C7", text: "#F59E0B", glow: "rgba(245,158,11,0.20)",  pillBg: "#FFFBEB", pillText: "#92400E" },
+  low:  { arc: "#EF4444", arcLight: "#FCA5A5", track: "#FEE2E2", text: "#EF4444", glow: "rgba(239,68,68,0.20)",   pillBg: "#FEF2F2", pillText: "#991B1B" },
+} as const;
+
+/** The colours for a score, by its tone. */
+export const scoreToneColors = (score: number) => SCORE_TONE_COLORS[getScoreTone(score)];
+
+/**
+ * The words that go with each colour, so the label inside a ring can never disagree with the ring: green is a Good
+ * Match, orange a Fair Match, red Needs Work. (`getScoreBand` above is the older four-step scale; the job-readiness
+ * card and the preview data still use it, but nothing that is drawn next to a score ring should.)
+ */
+export const SCORE_TONE_LABELS: Record<ScoreTone, string> = { good: "Good Match", mid: "Fair Match", low: "Needs Work" };
+
+/** The label for a score, from the same rule as its colour. */
+export const scoreToneLabel = (score: number): string => SCORE_TONE_LABELS[getScoreTone(score)];
+
+/** The short word of the small "Preview Score" pill ("weak", "fair", "good"), from the same rule as the colour it sits on. */
+export const getScoreToneBand = (score: number): "weak" | "fair" | "good" =>
+  ({ low: "weak", mid: "fair", good: "good" } as const)[getScoreTone(score)];

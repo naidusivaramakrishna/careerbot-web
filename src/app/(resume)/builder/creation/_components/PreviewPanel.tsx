@@ -13,10 +13,12 @@ import { useScore } from "../_context/ScoreContext";
 import type { CanonicalScoreStatus } from "./score/FullAtsScoreCard";
 import { useResumeScorePreview } from "../_hooks/useResumeScorePreview";
 import { useFixedTextHighlights } from "../_hooks/useFixedTextHighlights";
+import { useChangedTextHighlights } from "../_hooks/useChangedTextHighlights";
 import { useBuilderFixHighlightUnits } from "../_lib/builderFixHighlights";
 import { usePreviewLayout } from "../_hooks/usePreviewLayout";
 import { previewSectionOrder } from "../_utils/sectionLevelRules";
-import { findHighlightRanges } from "../_utils/fixedTextHighlight";
+import { findHighlightRanges, unitKey, type TextUnit } from "../_utils/fixedTextHighlight";
+import { withoutBlankEntries } from "@/utils/blankEntries";
 import TemplateOne from "./templates/TemplateOne";
 import TemplateTwo from "./templates/TemplateTwo";
 import TemplateThree from "./templates/TemplateThree";
@@ -32,8 +34,8 @@ import { downloadEnhancedResume } from "../../../../../api/enhancerApi";
 import type { LayoutOptions } from "../../../../../api/layoutOptions";
 import { detectCareerLevel as detectCareerLevelUtil } from "@/utils/careerLevelDetection";
 import logger from "@/lib/logger";
-import { STYLE_CATALOGUES, CATALOGUE_LAYOUT_MAP, HeaderLayout } from "../_utils/templateStyles";
-import { getEnhancedCurrentScore } from "../_utils/enhancedScore";
+import { STYLE_CATALOGUES, CATALOGUE_LAYOUT_MAP, HeaderLayout, catalogueDegreeBold } from "../_utils/templateStyles";
+import { formatEnhancedScore, getEnhancedCurrentScore, roundScoreForDisplay } from "../_utils/enhancedScore";
 import { useCatalogues } from "@/hooks/useCatalogues";
 import { getAppliedCareerTemplate, resolveAccountEmail } from "../../../templates/_utils/activeTemplateDomain";
 interface PreviewPanelProps {
@@ -145,6 +147,9 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
     () => previewSectionOrder(editorMainSections, contextSectionOrder),
     [editorMainSections, contextSectionOrder],
   );
+        // The templates draw a section when its list is not empty, so a blank entry (from older stored data, a parser's
+        // empty object ...) would show the section's heading over nothing. They are given the resume without them.
+        const previewData = useMemo(() => withoutBlankEntries(resumeData), [resumeData]);
   const { canonicalScore, canonicalStatus, setCanonicalScore, markScoreStale } = useScore();
   const previewScore = useResumeScorePreview(resumeData);
   const { getCataloguesMap } = useCatalogues();
@@ -153,7 +158,7 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
   // so the toolbar and any other score consumers show the correct value.
   useEffect(() => {
     if (isEnhancedResume && enhancedAtsScore) {
-      setCanonicalScore(Math.round(getEnhancedCurrentScore(enhancedAtsScore)));
+      setCanonicalScore(roundScoreForDisplay(getEnhancedCurrentScore(enhancedAtsScore)));
     }
   }, [isEnhancedResume, enhancedAtsScore, setCanonicalScore]);
 
@@ -175,9 +180,11 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
     canonicalScore,
     canonicalStatus,
     isEnhancedResume && enhancedAtsScore
-      ? Math.round(getEnhancedCurrentScore(enhancedAtsScore))
+      ? roundScoreForDisplay(getEnhancedCurrentScore(enhancedAtsScore))
       : undefined,
   );
+  // An enhanced score shows its decimal ("72.4"): a fix worth 0.2 points would not move a whole number.
+  const scoreText = isEnhancedResume && enhancedAtsScore ? formatEnhancedScore(displayScore) : displayScore;
   const scoreLabel = "Score";
   // The text applied ATS fixes added to the resume (undo removes it again).
   const fixedTextUnits = useFixedTextHighlights(
@@ -189,7 +196,22 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
   );
   // A resume built from scratch has no applied-fix cards: the score tab publishes the text its fixes added.
   const builderFixUnits = useBuilderFixHighlightUnits();
-  const highlightUnits = isEnhancedResume ? fixedTextUnits : builderFixUnits;
+  // On an uploaded (enhanced) resume, any other change to the text (typed, edited, a date or "Present" changed) is green
+  // too, in the same colour: the baseline is the file the user uploaded, so a change is a change to it. A resume built
+  // from scratch has no such baseline, it starts empty, so everything the user types would count as "changed" and be
+  // painted. Only the text a suggestion fix wrote is highlighted there (builderFixUnits above).
+  const changedTextUnits = useChangedTextHighlights(
+    resumeIdProp ?? "current",
+    resumeData,
+    isLoadingResume !== true && isEnhancedResume,
+  );
+  const highlightUnits = useMemo(() => {
+    const fixUnits = isEnhancedResume ? fixedTextUnits : builderFixUnits;
+    if (changedTextUnits.length === 0) return fixUnits;
+    const all = new Map<string, TextUnit>();
+    for (const unit of [...fixUnits, ...changedTextUnits]) all.set(unitKey(unit), unit);
+    return Array.from(all.values());
+  }, [isEnhancedResume, fixedTextUnits, builderFixUnits, changedTextUnits]);
   const hasFixedFormatting = enhancedSuggestions.some(suggestion =>
     suggestion.status === "fixed" && isFormattingFix(suggestion.section, suggestion.id),
   );
@@ -409,6 +431,8 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
     const activeCatalogueConfig = activeCatalogueKey ? (cataloguesMap[activeCatalogueKey] || STYLE_CATALOGUES[activeCatalogueKey]) : undefined;
     const catalogueTemplateId = activeCatalogueConfig?.template_id;
     const layoutVariant: HeaderLayout = (catalogueTemplateId && CATALOGUE_LAYOUT_MAP[catalogueTemplateId]) || "centered";
+    // The template's own degree_bold setting, the one the export reads, so the Education degree is bold in both
+    const templateStyle = { ...resumeStyle, degreeBold: catalogueDegreeBold(activeCatalogueConfig) };
 
     // Function to get the correct template component based on domain_family
     const getTemplateByDomain = (domainFamily?: string) => {
@@ -429,13 +453,13 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
         case 'marine_merchant_navy':
         case 'core_engineering':
         case 'finance':
-          return <Template2 data={resumeData} style={resumeStyle} careerLevel={careerLevel} domainFamily={domainFamily} sectionOrder={sectionOrder} layoutVariant={layoutVariant} region={previewRegion} />;
+          return <Template2 data={previewData} style={templateStyle} careerLevel={careerLevel} domainFamily={domainFamily} sectionOrder={sectionOrder} layoutVariant={layoutVariant} region={previewRegion} />;
         case 'legal':
-          return <Template4 data={resumeData} style={resumeStyle} careerLevel={careerLevel} domainFamily={domainFamily} sectionOrder={sectionOrder} layoutVariant={layoutVariant} region={previewRegion} />;
+          return <Template4 data={previewData} style={templateStyle} careerLevel={careerLevel} domainFamily={domainFamily} sectionOrder={sectionOrder} layoutVariant={layoutVariant} region={previewRegion} />;
         case 'government_standard':
-          return <Template3 data={resumeData} style={resumeStyle} careerLevel={careerLevel} domainFamily={domainFamily} sectionOrder={sectionOrder} layoutVariant={layoutVariant} region={previewRegion} />;
+          return <Template3 data={previewData} style={templateStyle} careerLevel={careerLevel} domainFamily={domainFamily} sectionOrder={sectionOrder} layoutVariant={layoutVariant} region={previewRegion} />;
         default:
-          return <Template2 data={resumeData} style={resumeStyle} careerLevel={careerLevel} domainFamily={domainFamily} sectionOrder={sectionOrder} layoutVariant={layoutVariant} region={previewRegion} />;
+          return <Template2 data={previewData} style={templateStyle} careerLevel={careerLevel} domainFamily={domainFamily} sectionOrder={sectionOrder} layoutVariant={layoutVariant} region={previewRegion} />;
       }
     };
 
@@ -443,22 +467,22 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
     // section order as the career-level templates and the export (the editor's main list).
     const templateMap: { [key: string]: JSX.Element } = {
       // String-based template IDs
-      'compact_professional': <TemplateOne data={resumeData} style={resumeStyle} sectionOrder={sectionOrder} />,
-      'clean_simple': <TemplateTwo data={resumeData} style={resumeStyle} sectionOrder={sectionOrder} />,
-      'minimalist_classic': <TemplateThree data={resumeData} style={resumeStyle} sectionOrder={sectionOrder} />,
+      'compact_professional': <TemplateOne data={previewData} style={resumeStyle} sectionOrder={sectionOrder} />,
+      'clean_simple': <TemplateTwo data={previewData} style={resumeStyle} sectionOrder={sectionOrder} />,
+      'minimalist_classic': <TemplateThree data={previewData} style={resumeStyle} sectionOrder={sectionOrder} />,
       // Backwards compatibility for older picker selections. Without these
       // aliases, selecting a valid template looked successful but the preview
       // fell through to the default Template2 renderer.
-      'classic_horizontal_dividers': <TemplateThree data={resumeData} style={resumeStyle} sectionOrder={sectionOrder} />,
-      'professional_classic': <TemplateFour data={resumeData} style={resumeStyle} sectionOrder={sectionOrder} />,
-      'classic_professional': <TemplateFive data={resumeData} style={resumeStyle} sectionOrder={sectionOrder} />,
-      'classic_professional_variant': <TemplateFive data={resumeData} style={resumeStyle} sectionOrder={sectionOrder} />,
+      'classic_horizontal_dividers': <TemplateThree data={previewData} style={resumeStyle} sectionOrder={sectionOrder} />,
+      'professional_classic': <TemplateFour data={previewData} style={resumeStyle} sectionOrder={sectionOrder} />,
+      'classic_professional': <TemplateFive data={previewData} style={resumeStyle} sectionOrder={sectionOrder} />,
+      'classic_professional_variant': <TemplateFive data={previewData} style={resumeStyle} sectionOrder={sectionOrder} />,
       // Numeric IDs for backward compatibility
-      '1': <TemplateOne data={resumeData} style={resumeStyle} sectionOrder={sectionOrder} />,
-      '2': <TemplateTwo data={resumeData} style={resumeStyle} sectionOrder={sectionOrder} />,
-      '3': <TemplateThree data={resumeData} style={resumeStyle} sectionOrder={sectionOrder} />,
-      '4': <TemplateFour data={resumeData} style={resumeStyle} sectionOrder={sectionOrder} />,
-      '5': <TemplateFive data={resumeData} style={resumeStyle} sectionOrder={sectionOrder} />,
+      '1': <TemplateOne data={previewData} style={resumeStyle} sectionOrder={sectionOrder} />,
+      '2': <TemplateTwo data={previewData} style={resumeStyle} sectionOrder={sectionOrder} />,
+      '3': <TemplateThree data={previewData} style={resumeStyle} sectionOrder={sectionOrder} />,
+      '4': <TemplateFour data={previewData} style={resumeStyle} sectionOrder={sectionOrder} />,
+      '5': <TemplateFive data={previewData} style={resumeStyle} sectionOrder={sectionOrder} />,
     };
 
     // Read and immediately consume the fresh-start flag so it only governs the first
@@ -521,7 +545,7 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
           style={{ width: expandPreview ? '100%' : (isTemplateSidebarOpen ? '99%' : '90%') }}
         >
           <div className="flex flex-col items-center justify-center bg-[#e8eff9] border border-[#c9dcf2] rounded-lg px-3 py-1 text-xs font-semibold">
-            <span className="text-[#2d2d2d]">{`${scoreLabel} ${displayScore}%`}</span>
+            <span className="text-[#2d2d2d]">{`${scoreLabel} ${scoreText}%`}</span>
           </div>
 
           <div className="text-base font-semibold text-[#2d2d2d]">
@@ -571,7 +595,7 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
                 onClick={handleResumeScoreClick}
                 className="flex flex-col items-center justify-center bg-[#e8eff9] border border-[#c9dcf2] rounded-lg px-4 py-1.5 text-xs font-semibold hover:bg-[#d4e6f7] transition cursor-pointer"
               >
-                <span className="text-[#2d2d2d]">{`${scoreLabel} ${displayScore}%`}</span>
+                <span className="text-[#2d2d2d]">{`${scoreLabel} ${scoreText}%`}</span>
               </button>
             )}
 
