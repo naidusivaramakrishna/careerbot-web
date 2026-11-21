@@ -1,0 +1,46 @@
+import { NextResponse } from 'next/server';
+import { cookies } from 'next/headers';
+import { jwtVerify } from 'jose';
+import { withApiMetrics } from '@/lib/observability/withApiMetrics';
+import { testerIdsFromEnv } from '@/lib/ownAvatarEligibility';
+
+export const dynamic = 'force-dynamic';
+
+/**
+ * Own 2D interviewer avatar (beta): may this user choose it?
+ *
+ * Staff/testers only (owner decision 21 Nov 2026). Everyone else keeps today's
+ * Simli avatar and never sees the choice. Both settings are server-only (never
+ * sent to the browser):
+ *   OWN_AVATAR_ENABLED=true            master switch, off unless set
+ *   OWN_AVATAR_TESTER_USER_IDS=a,b,c   user ids (the access token's `sub`)
+ *
+ * Any problem (no cookie, bad token, switch off, misconfiguration) answers
+ * { eligible: false } so the page silently keeps the classic avatar.
+ */
+const NOT_ELIGIBLE = { eligible: false } as const;
+const NO_STORE = { 'Cache-Control': 'no-store' };
+
+async function handleGET() {
+  if (process.env.OWN_AVATAR_ENABLED !== 'true') {
+    return NextResponse.json(NOT_ELIGIBLE, { headers: NO_STORE });
+  }
+  const testers = testerIdsFromEnv(process.env.OWN_AVATAR_TESTER_USER_IDS);
+  // Same rules as middleware.ts: JWT_SECRET (or its backend name JWT_SECRET_KEY);
+  // the user cookie first, then the admin cookie (staff signed in as admin).
+  const secret = process.env.JWT_SECRET || process.env.JWT_SECRET_KEY || undefined;
+  const jar = await cookies();
+  const token = jar.get('access_token')?.value || jar.get('admin_access_token')?.value;
+  if (!testers.size || !secret || !token) {
+    return NextResponse.json(NOT_ELIGIBLE, { headers: NO_STORE });
+  }
+  try {
+    const { payload } = await jwtVerify(token, new TextEncoder().encode(secret));
+    const eligible = typeof payload.sub === 'string' && testers.has(payload.sub);
+    return NextResponse.json({ eligible }, { headers: NO_STORE });
+  } catch {
+    return NextResponse.json(NOT_ELIGIBLE, { headers: NO_STORE });
+  }
+}
+
+export const GET = withApiMetrics('/api/avatar/eligibility', 'GET', handleGET);

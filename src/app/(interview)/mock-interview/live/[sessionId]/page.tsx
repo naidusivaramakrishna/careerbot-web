@@ -20,6 +20,7 @@ import type { SimliClient } from "simli-client";
 import { MOCK_INTERVIEWERS, isValidInterviewerIndex, pickInterviewerIndex } from "../../_lib/interviewers";
 import type { MockInterviewer } from "../../_lib/interviewers";
 import { useMockInterview } from "../../_context/MockInterviewContext";
+import { getSessionAvatarChoice, setSessionAvatarChoice, fetchOwnAvatarEligibility, mountOwnAvatar, unmountOwnAvatar, micRmsToLevel, type OwnAvatarApi } from "../../_lib/ownAvatar";
 import { CodingTransition } from "@/components/interview/CodingTransition";
 import { CodingStep, type CodeGraded, type FollowupGraded } from "@/components/interview/CodingStep";
 import {
@@ -510,6 +511,28 @@ export default function LiveInterviewSessionPage() {
 
   const { consumePendingAvatarSession } = useMockInterview();
 
+  // ─── Own 2D avatar (beta, staff/testers only; see _lib/ownAvatar.ts) ─────
+  // Off unless the tester picked it on the room-check page AND the server still
+  // says this user is a tester. When on, Simli is not started for this session
+  // and the avatar listens to the same interviewer voice (playDelta stays the
+  // only audible source). Any failure leaves the classic still photo + voice.
+  const [ownAvatarOn, setOwnAvatarOn] = useState(false);
+  const ownAvatarRef = useRef<OwnAvatarApi | null>(null);
+  const ownAvatarAttachedRef = useRef(false);
+  const ownAvatarContainerRef = useRef<HTMLDivElement | null>(null);
+  // Called when the avatar finishes loading and on every interviewer delta,
+  // whichever comes last wins. Refs only, so it is safe inside any callback.
+  // gainNode is already wired to the speakers; attach moves that one route
+  // behind a short delay so the lips lead the voice (mute keeps working).
+  const attachOwnAvatarIfReady = () => {
+    const api = ownAvatarRef.current, player = interviewerAudioPlayerRef.current;
+    if (!api || !player || ownAvatarAttachedRef.current) return;
+    ownAvatarAttachedRef.current = true;
+    api.attach(player.context, player.gainNode);
+  };
+  const attachOwnAvatarRef = useRef(attachOwnAvatarIfReady);
+  attachOwnAvatarRef.current = attachOwnAvatarIfReady;
+
   // There is no backend stop endpoint for Simli (mock-interview-simli-avatar.txt
   // §9) — the browser closing the connection is the only thing that ends it.
   const disconnectAvatar = useCallback(() => {
@@ -633,16 +656,57 @@ export default function LiveInterviewSessionPage() {
       consumedAvatarRef.current = { done: true, avatar: consumePendingAvatarSession(sessionId) };
     }
     const avatar = consumedAvatarRef.current.avatar;
-    if (avatar) {
-      if (!avatarJoinStartedRef.current) {
-        avatarJoinStartedRef.current = true;
-        joinAvatar(avatar);
+    const startClassicAvatar = () => {
+      if (avatar) {
+        if (!avatarJoinStartedRef.current) {
+          avatarJoinStartedRef.current = true;
+          joinAvatar(avatar);
+        }
+      } else {
+        setAvatarConnection("fallback");
       }
-    } else {
-      setAvatarConnection("fallback");
+    };
+    // Everyone who did not pick the beta avatar: exactly the previous flow.
+    if (getSessionAvatarChoice() !== "own2d") {
+      startClassicAvatar();
+      return;
     }
+    // A tester picked the own avatar: confirm with the server first. Not a
+    // tester (any more) or any error -> the classic flow above.
+    let cancelled = false;
+    fetchOwnAvatarEligibility().then((ok) => {
+      if (cancelled) return;
+      if (ok) {
+        setAvatarConnection("fallback"); // Simli is not started for this session
+        setOwnAvatarOn(true);
+      } else {
+        setSessionAvatarChoice(null);
+        startClassicAvatar();
+      }
+    });
+    return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sessionId]);
+
+  // Own avatar: build it in its tile, link it to the interviewer voice, and
+  // tear it down on leave (destroy() puts the voice back on its direct route).
+  useEffect(() => {
+    if (!ownAvatarOn) return;
+    const container = ownAvatarContainerRef.current;
+    if (!container) return;
+    let alive = true;
+    mountOwnAvatar(container, interviewer.name).then((api) => {
+      if (!alive) return;
+      ownAvatarRef.current = api;
+      attachOwnAvatarRef.current();
+    });
+    return () => {
+      alive = false;
+      ownAvatarRef.current = null;
+      ownAvatarAttachedRef.current = false;
+      unmountOwnAvatar(container);
+    };
+  }, [ownAvatarOn, interviewer.name]);
 
   // Disconnect on unmount (leaving the page) — interview_complete disconnects
   // it explicitly from handleWsMessage.
@@ -945,6 +1009,7 @@ export default function LiveInterviewSessionPage() {
           const rms = resampled.length ? Math.sqrt(sumSquares / resampled.length) : 0;
           if (rms >= MIC_GATE_RMS_THRESHOLD) gateHangover = MIC_GATE_HANGOVER_CHUNKS;
           else if (gateHangover > 0) gateHangover--;
+          ownAvatarRef.current?.studentSpeaking(micRmsToLevel(rms)); // own avatar: listening nods
 
           // Mute only while interviewer audio is genuinely playing through this
           // page's own player: the context must be running (a suspended one
@@ -1194,6 +1259,7 @@ export default function LiveInterviewSessionPage() {
           }
           const player = interviewerAudioPlayerRef.current;
           if (player) scheduleInterviewerAudioDelta(player, msg.audio_base64);
+          attachOwnAvatarRef.current();
         }
 
         // Simli has no server-side audio bridge (mock-interview-simli-avatar.txt
@@ -1225,6 +1291,7 @@ export default function LiveInterviewSessionPage() {
         setServerError(null);
         setVisibleQuestionText(msg.text);
         setCurrentQuestion((q) => (q ? { ...q, text: msg.text } : { number: questionNumberRef.current, text: msg.text }));
+        ownAvatarRef.current?.setCaption(msg.text); // a question lifts the own avatar's eyebrows
         break;
       case "interviewer_generation_complete":
       case "turn_complete":
@@ -1237,6 +1304,7 @@ export default function LiveInterviewSessionPage() {
         // hears (the local queue is empty -- flushed at "start"), so the
         // interruption has to cut Simli's buffered speech too.
         if (simliAudioLiveRef.current) simliClientRef.current?.ClearBuffer();
+        ownAvatarRef.current?.interrupt();
         break;
       }
       case "question_next": {
@@ -1365,6 +1433,7 @@ export default function LiveInterviewSessionPage() {
         setWsConnected(false);
         setServerError(null);
         disconnectAvatar();
+        ownAvatarRef.current?.interrupt();
         // The session can end mid-answer (early ending, no answer_capture_complete
         // in between) with a fallback timer still ticking — clear it so it can't
         // fire later and overwrite the completed screen with "processing".
@@ -1801,6 +1870,12 @@ export default function LiveInterviewSessionPage() {
                       className="mi-live-avatar-media object-cover object-top"
                     />
                   </div>
+                )}
+                {/* Own 2D avatar (beta, testers only). React renders this box
+                    empty; mountOwnAvatar fills it. If loading fails it stays
+                    empty and the still photo above shows through. */}
+                {ownAvatarOn && (
+                  <div ref={ownAvatarContainerRef} className="absolute inset-0 overflow-hidden" data-testid="own-avatar-stage" />
                 )}
                 <div className="absolute inset-0 bg-linear-to-t from-black/45 via-black/5 to-black/25" aria-hidden="true" />
                 <div className="absolute left-4 top-4 flex items-center gap-2 rounded-lg border border-white/20 bg-black/45 px-3 py-1.5 text-[11px] font-semibold text-white shadow-sm backdrop-blur-md">
