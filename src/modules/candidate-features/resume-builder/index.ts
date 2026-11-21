@@ -33,4 +33,8 @@ export * from './creation/_utils/sectionsConfig';
 // browse-templates/_data/constants would clash with detectCareerLevel / CAREER_LEVELS); importers keep the old paths (bridges).
 // Part 2 (AB#3493): builder creation _utils/_lib/_hooks, ScoreContext, FullAtsScoreCard + MultiColorCircularScore, educationScoreCell and
 // start ResumeCard/YourResumes moved here (old relative layout); NOT published here (client hooks/components; importers keep the old paths).
-// creation/_context/ResumeContext.ts, start/page.ts and start/list/page.ts are TYPE-ONLY layout shims (delete in Stage 5).
+// start/page.ts and start/list/page.ts are TYPE-ONLY layout shims (delete in Stage 5); creation/_context/ResumeContext.ts became a
+// runtime layout shim in part 3 (see below).
+// Part 3 (AB#3495): builder editor parts, ResumeGPT tab + forms, job match tab, AI review tab, builder tabs and Header moved here
+// (creation/_components, old layout); NOT published here. creation/_context/ResumeContext.ts is now a RUNTIME layout shim re-exporting
+// the old ResumeContext path (delete in Stage 5).
