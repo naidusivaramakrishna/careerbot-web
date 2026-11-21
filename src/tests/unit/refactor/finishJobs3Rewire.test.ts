@@ -188,12 +188,17 @@ const MOCK_CALL = /\bvi\s*(?:\.\s*(?:mock|doMock)\b|\[\s*"L"\s*\])\s*(?:<(?:[^<>
 // reports on the resume-builder bridge tests). A '/' starts a regex literal only where an expression can start (after an
 // operator, an opening bracket, a comma / semicolon, a keyword such as return, or at the start); a template's ${...} parts are
 // scanned as code (comments, literals and regex literals inside them are recognised too) up to their closing brace.
-// A '/' followed by '>' never starts a regex (ai-review P2: the self-closing JSX tag after an expression attribute,
-// `<X a={b} />`); after a '}' a regex can start (a statement-level regex after a block, Codex r5).
-// Limits (documented): a regex literal right after ')' (e.g. `if (ok) /x/.test(s)`), after a JSX '>' / '<', or one whose body
-// starts with '>' is read as a division; a real division right after '}' (e.g. `({}) / 2` style) is read as a regex.
+// After a '}' a regex can start (a statement-level regex after a block, Codex r5) - except `} />`, the self-closing JSX tag
+// after an expression attribute `<X a={b} />` (ai-review P2). A regex whose body starts with '>' elsewhere (`= />'/`) is still
+// a regex (Codex r6).
+// Limits (documented): a regex literal right after ')' (e.g. `if (ok) /x/.test(s)`), after a JSX '>' / '<', or a regex starting
+// with '>' right after a block's '}' is read as a division; a real division right after '}' (e.g. `({}) / 2`) is read as a regex.
 const REGEX_BEFORE = /(?:^|=>|[(,=:[!&|?{};*%~^]|(?<![+-])[+-]|\b(?:return|typeof|instanceof|case|do|else|in|of|new|delete|void|throw|yield|await|extends))\s*$/;
-const regexCanStart = (out: string, next: string) => next !== ">" && REGEX_BEFORE.test(out.slice(-24));
+const regexCanStart = (out: string, next: string) => {
+  const tail = out.slice(-24);
+  if (next === ">" && /}\s*$/.test(tail)) return false;
+  return REGEX_BEFORE.test(tail);
+};
 const codeView = (text: string, keepLiterals = false): string => {
   const n = text.length;
   // the code of every ${...} part, appended after the scanned text (not inline, so the lexical context after a template -
@@ -467,6 +472,9 @@ describe("b2c/jobs import rewire (AB#3489)", () => {
     // Codex r5: a statement-level regex literal after a block's '}' is still a regex, so its quote does not hide the real mock
     expect(hits(new Map([[join(dir, "rb.test.tsx"), consumerHead +
       `const ok = true;\nconst s = ${q}x${q};\nif (ok) { void 0; } /${q}/.test(s); vi.mock(id);\n`]]))).toEqual(nonLiteralOf("rb.test.tsx"));
+    // Codex r6: a regex whose body starts with '>' (not after a '}') is still a regex, so its quote does not hide the real mock
+    expect(hits(new Map([[join(dir, "rg.test.tsx"), consumerHead +
+      `const s = ${q}x${q};\nconst r = />'/.test(s); vi.mock(id);\n`]]))).toEqual(nonLiteralOf("rg.test.tsx"));
     expect(hits(new Map([[join(dir, "v.test.tsx"), `import { vi } from ${q}vitest${q};\nimport Page from ${q}@/app/(jobs)/tracker/page${q};\n` +
       `const id = ${q}@/lib/logger${q};\nconst half = 4 / 2; vi.mock(id); const r = half / 1;\n`]])))
       .toEqual(["src/tests/unit/zzSelfCheck/v.test.tsx: non-literal mock id in a test that loads a rewired consumer"]);
