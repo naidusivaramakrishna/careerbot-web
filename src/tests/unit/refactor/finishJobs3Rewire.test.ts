@@ -180,11 +180,76 @@ const mockedIn = (file: string, text: string) =>
 const MOCK_CALL = /\bvi\s*(?:\.\s*(?:mock|doMock)\b|\[\s*"L"\s*\])\s*(?:<(?:[^<>]|<(?:[^<>]|<[^<>]*>)*>)*>)?\s*\(\s*([\s\S]{0,200})/g;
 // every string / template literal becomes a placeholder first ("L", or `${X}` when it interpolates), so mock-call text inside
 // a literal (test fixtures) is not code, and the call's own argument is classified by its placeholder; a computed member
-// (vi["doMock"]) becomes vi["L"] and is treated as a mock call (over-reports, never misses)
-const LITERALS = /"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`/g;
-const hasNonLiteralMock = (text: string) =>
-  [...text.replace(LITERALS, (m) => (m.startsWith("`") && m.includes("${") ? "`${X}`" : '"L"')).matchAll(MOCK_CALL)]
-    .some((m) => !m[1].startsWith('"L"'));
+// (vi["doMock"]) becomes vi["L"] and is treated as a mock call (over-reports, never misses).
+// One left-to-right scan (AB#3504): comments, string / template literals AND regex literals are recognised where they start,
+// so a quote or backtick inside a regex literal (e.g. /["'`]/ in a guard's own scanner) can no longer throw the literal
+// pairing out of step and expose fixture text such as `vi.mock(\n  "${p}", ...)` as code (the false "non-literal mock id"
+// reports on the resume-builder bridge tests). A '/' starts a regex literal only where an expression can start (after an
+// operator, an opening bracket, a comma / semicolon, a keyword such as return, or at the start); a template's ${...} parts are
+// skipped with brace depth and nested literals.
+const REGEX_BEFORE = /(?:^|[(,=:[!&|?{};+\-*%<>~^]|\b(?:return|typeof|case|do|else|in|of|new|delete|void|throw|yield|await))\s*$/;
+const codeView = (text: string): string => {
+  let out = "";
+  let i = 0;
+  const n = text.length;
+  const skipQuoted = (q: string) => {
+    let j = i + 1;
+    while (j < n && text[j] !== q && text[j] !== "\n") j += text[j] === "\\" ? 2 : 1;
+    return Math.min(j + 1, n);
+  };
+  const skipTemplate = (start: number): number => {
+    let j = start + 1;
+    while (j < n && text[j] !== "`") {
+      if (text[j] === "\\") { j += 2; continue; }
+      if (text[j] === "$" && text[j + 1] === "{") {
+        let depth = 1;
+        j += 2;
+        while (j < n && depth > 0) {
+          const c = text[j];
+          if (c === "\\") { j += 2; continue; }
+          if (c === "`") { j = skipTemplate(j); continue; }
+          if (c === '"' || c === "'") { const save = i; i = j; j = skipQuoted(c); i = save; continue; }
+          if (c === "{") depth += 1;
+          else if (c === "}") depth -= 1;
+          j += 1;
+        }
+        continue;
+      }
+      j += 1;
+    }
+    return Math.min(j + 1, n);
+  };
+  while (i < n) {
+    const c = text[i];
+    const d = text[i + 1];
+    if (c === "/" && d === "/") { while (i < n && text[i] !== "\n") i += 1; out += " "; continue; }
+    if (c === "/" && d === "*") { const e = text.indexOf("*/", i + 2); i = e < 0 ? n : e + 2; out += " "; continue; }
+    if (c === '"' || c === "'") { i = skipQuoted(c); out += '"L"'; continue; }
+    if (c === "`") { const e = skipTemplate(i); out += text.slice(i, e).includes("${") ? "`${X}`" : '"L"'; i = e; continue; }
+    if (c === "/" && REGEX_BEFORE.test(out)) {
+      let j = i + 1;
+      let inClass = false;
+      while (j < n && text[j] !== "\n") {
+        if (text[j] === "\\") { j += 2; continue; }
+        if (text[j] === "[") inClass = true;
+        else if (text[j] === "]") inClass = false;
+        else if (text[j] === "/" && !inClass) break;
+        j += 1;
+      }
+      if (j < n && text[j] === "/") {
+        j += 1;
+        while (j < n && /[a-z]/i.test(text[j])) j += 1;
+        out += "/R/";
+        i = j;
+        continue;
+      }
+    }
+    out += c;
+    i += 1;
+  }
+  return out;
+};
+const hasNonLiteralMock = (text: string) => [...codeView(text).matchAll(MOCK_CALL)].some((m) => !m[1].startsWith('"L"'));
 // vitest.config setupFiles: its mocks apply to every test
 const SETUP = join(process.cwd(), "vitest.setup.ts");
 const TEST_FILE = /\.(?:test|spec)\.[cm]?[jt]sx?$/;
@@ -196,7 +261,8 @@ const offendersIn = (files: string[], virtual = new Map<string, string>()) => {
   const { graph, texts, norm } = buildGraph(all, virtual);
   const bypassOf = new Map(CONSUMERS.map(([c, b]) => [norm(join(SRC, c)), b]));
   const mocked = new Map(all.map((f) => [noExt(f), mockedIn(f, texts.get(f) as string)]));
-  const nonLiteral = new Set(all.filter((f) => hasNonLiteralMock(texts.get(f) as string)).map(noExt));
+  // raw text (codeView does its own comment / literal / regex scan; the regex-based stripComments text can be out of step)
+  const nonLiteral = new Set(all.filter((f) => hasNonLiteralMock(virtual.get(f) ?? readFileSync(f, "utf8"))).map(noExt));
   const setupSeen = existsSync(SETUP) ? reach(graph, noExt(SETUP)) : new Set<string>();
   return all.filter((f) => TEST_FILE.test(f)).flatMap((f) => {
     const seen = new Set([...reach(graph, noExt(f)), ...setupSeen]);
@@ -344,6 +410,19 @@ describe("b2c/jobs import rewire (AB#3489)", () => {
       "src/tests/unit/zzSelfCheck/q.test.tsx: mocks @/api/jobsApi",
       "src/tests/unit/zzSelfCheck/q.test.tsx: non-literal mock id in a test that loads a rewired consumer",
     ]);
+    // AB#3504 fixture shape (resume-builder part 1-4 bridge tests): a regex literal holding quotes and a backtick, then mock-call
+    // FIXTURE text inside an interpolating template literal - not code, so not a non-literal mock; the same file with a real
+    // runtime-composed mock id is still reported, and so is a real one after a division (a '/' that is not a regex)
+    const bt = "`";
+    const fixtureShape = `import { vi } from ${q}vitest${q};\nimport Page from ${q}@/app/(jobs)/tracker/page${q};\n` +
+      `const SPEC = /[${q}'${bt}]([^${q}'${bt}]+)[${q}'${bt}]/g;\nconst p = ${q}x${q};\n` +
+      `expect(call.test(${bt}vi.mock(\\n  ${q}\${p}${q},\\n  () => ({}))${bt})).toBe(true);\n`;
+    expect(hits(new Map([[join(dir, "t.test.tsx"), fixtureShape]]))).toEqual([]);
+    expect(hits(new Map([[join(dir, "u.test.tsx"), fixtureShape + `const root = ${q}@/api${q};\nvi.doMock(${bt}\${root}/jobsApi${bt});\n`]])))
+      .toEqual(["src/tests/unit/zzSelfCheck/u.test.tsx: non-literal mock id in a test that loads a rewired consumer"]);
+    expect(hits(new Map([[join(dir, "v.test.tsx"), `import { vi } from ${q}vitest${q};\nimport Page from ${q}@/app/(jobs)/tracker/page${q};\n` +
+      `const half = 4 / 2;\nconst id = ${q}@/lib/logger${q};\nvi.mock(id);\nconst r = half / 1;\n`]])))
+      .toEqual(["src/tests/unit/zzSelfCheck/v.test.tsx: non-literal mock id in a test that loads a rewired consumer"]);
     // the consumer loaded through vi.importActual (typed) next to an old-path mock
     expect(hits(new Map([[join(dir, "s.test.tsx"), `import { vi } from ${q}vitest${q};\nvi.mock(${q}@/api/jobsApi${q}, () => ({}));\n` +
       `const t = await vi.importActual<typeof import(${q}x${q})>(${q}@/app/(jobs)/tracker/_components/JobTracker${q});\n`]])))
