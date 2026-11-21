@@ -142,6 +142,7 @@ export function useResumeProfileFill(userId?: string) {
             await addExperienceAutoFill({
               job_title: exp.job_title,
               company: exp.company,
+              job_type: exp.job_type,
               location: exp.location,
               start_date: exp.start_date,
               end_date: exp.end_date,

@@ -210,6 +210,7 @@ export const mapResumeToProfile = (resumeData: ResumeExtractResponse): Partial<P
         try {
             const allWorkExperience: Array<{
                 company: string;
+                job_type?: string;
                 job_title: string;
                 location: string;
                 start_date: string;
@@ -267,27 +268,33 @@ export const mapResumeToProfile = (resumeData: ResumeExtractResponse): Partial<P
             );
 
             if (internshipsData.length > 0) {
-                const mapped = internshipsData.map((intern) => {
-                    let start = '', end = '';
-                    if (intern.start_date) {
-                        start = parseResumeDate(asStr(intern.start_date));
-                        end = parseResumeDate(asStr(intern.end_date));
-                    } else if (intern.duration) {
-                        ({ start, end } = splitResumeDateRange(asStr(intern.duration)));
-                    }
-                    return {
-                        company: asStr(intern.company),
-                        job_title: asStr(intern.role),
-                        location: asStr(intern.location),
-                        start_date: start,
-                        end_date: end,
-                        description: buildDescription(
-                            intern.achievements as Array<{ text: string }> | undefined,
-                            intern.responsibilities as Array<{ text: string }> | undefined
-                        ),
-                        currently_working: false,
-                    };
-                });
+                // The parser's regex recovery stores an internship as `title` and `employer`
+                // rather than `role`/`company`; read those as fallbacks.
+                const mapped = internshipsData
+                    .filter((intern) => intern.company || intern.employer || intern.role || intern.title)
+                    .map((intern) => {
+                        let start = '', end = '';
+                        if (intern.start_date) {
+                            start = parseResumeDate(asStr(intern.start_date));
+                            end = parseResumeDate(asStr(intern.end_date));
+                        } else if (intern.duration) {
+                            ({ start, end } = splitResumeDateRange(asStr(intern.duration)));
+                        }
+
+                        return {
+                            job_type: 'internship',
+                            company: asStr(intern.company) || asStr(intern.employer),
+                            job_title: asStr(intern.role) || asStr(intern.title),
+                            location: asStr(intern.location),
+                            start_date: start,
+                            end_date: end,
+                            description: buildDescription(
+                                intern.achievements as Array<{ text: string }> | undefined,
+                                intern.responsibilities as Array<{ text: string }> | undefined
+                            ),
+                            currently_working: false,
+                        };
+                    });
                 allWorkExperience.push(...mapped);
             }
 
