@@ -9,6 +9,7 @@
  * - a template order that leaves a core section out is kept (the section is not added back by itself).
  */
 import React, { useState } from "react";
+import { sectionOrderKey } from "@/app/(resume)/builder/creation/_lib/sectionOrderStorage";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 
@@ -147,7 +148,8 @@ describe("a saved order without a populated core section", () => {
   afterEach(() => localStorage.clear());
 
   const renderSide = async (savedOrder: string[]) => {
-    localStorage.setItem("sectionOrder", JSON.stringify(savedOrder));
+    // The order this resume saved (AB#3248: per resume; the old account-wide "sectionOrder" key is never read).
+    localStorage.setItem(sectionOrderKey(localStorage.getItem("userEmail"), "resume-1"), JSON.stringify(savedOrder));
     vi.doMock("@/app/(resume)/builder/creation/_components/editor/EditorTab", () => ({
       default: (props: typeof captured.props) => {
         captured.props = props;
@@ -179,7 +181,7 @@ describe("a saved order without a populated core section", () => {
     }
     render(
       <Provider>
-        <ResumeSide initialTab="Editor" />
+        <ResumeSide initialTab="Editor" resumeId="resume-1" />
       </Provider>,
     );
     return { setResumeData, published: () => published };

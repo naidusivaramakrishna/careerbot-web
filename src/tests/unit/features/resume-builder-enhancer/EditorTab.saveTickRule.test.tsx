@@ -1,0 +1,102 @@
+/**
+ * Save sets the section's tick by the one completion rule (sectionHasSavedData), not to true: an Education entry
+ * with no degree is saved (the data is kept) but its section is not complete, so the tick stays off.
+ */
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import "@testing-library/jest-dom";
+
+vi.mock("@/api/resumeApi", () => ({
+  deleteResumeSection: vi.fn(),
+  updateResume: vi.fn().mockResolvedValue({}),
+  getAllResumes: vi.fn().mockResolvedValue([]),
+  autoSaveResume: vi.fn(),
+  transformCustomSectionsForBackend: (sections: unknown) => sections,
+}));
+vi.mock("@/api/enhancerApi", () => ({
+  autoSaveEnhancedResume: vi.fn(),
+  updateEnhancedResume: vi.fn(),
+}));
+vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() } }));
+vi.mock("@/app/(resume)/builder/creation/_context/ResumeContext", () => ({ useResume: vi.fn() }));
+vi.mock("next/navigation", () => ({ useSearchParams: () => ({ get: () => null }) }));
+vi.mock("@/app/(resume)/builder/creation/_components/editor/AddNewSection", () => ({
+  default: () => <div>Add new sections area</div>,
+}));
+vi.mock("@/app/(resume)/builder/creation/_components/editor/CustomSectionEditor", () => ({ default: () => null }));
+
+import EditorTab from "@/app/(resume)/builder/creation/_components/editor/EditorTab";
+import { useResume } from "@/app/(resume)/builder/creation/_context/ResumeContext";
+
+import { updateResume } from "@/api/resumeApi";
+
+const renderWith = (education: Array<Record<string, unknown>>) => {
+  const setCompletionStatus = vi.fn();
+  vi.mocked(useResume).mockReturnValue({
+    setSectionOrder: vi.fn(),
+    selectedTemplate: 1,
+    setSelectedTemplate: vi.fn(),
+    setCompletionStatus,
+    removeCustomSection: vi.fn(),
+    addCustomSection: vi.fn(),
+    bumpResumeSavedVersion: vi.fn(),
+    setResumeData: vi.fn(),
+    resumeData: { customSections: [], education },
+    resumeId: "r1",
+    resumeSource: "builder",
+    enhancedDataVersion: 0,
+    resumeSavedVersion: 0,
+    isLoadingResume: false,
+    enhancedSuggestions: [],
+  } as never);
+  render(
+    <EditorTab
+      inline
+      sections={[{ name: "Education", ai: false }]}
+      extraSections={[]}
+      activeSection={null}
+      formData={{}}
+      errors={{}}
+      sectionComponents={{ Education: () => <div>Education form fields</div> }}
+      handleDeleteSection={vi.fn()}
+      handleAddSection={vi.fn()}
+      handleChange={vi.fn()}
+      handleBlur={vi.fn()}
+      setActiveSection={vi.fn()}
+      handleDragEnd={vi.fn()}
+      completionStatus={{}}
+      clearErrors={vi.fn()}
+      setErrors={vi.fn()}
+    />,
+  );
+  return setCompletionStatus;
+};
+
+/** The value the last setCompletionStatus call gave `section` (calls pass an updater). */
+const lastTick = (setCompletionStatus: ReturnType<typeof vi.fn>, section: string) => {
+  const calls = setCompletionStatus.mock.calls.filter(([update]) => typeof update === "function");
+  const next = (calls[calls.length - 1][0] as (prev: Record<string, boolean>) => Record<string, boolean>)({});
+  return next[section];
+};
+
+describe("EditorTab Save sets the tick by the completion rule", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("leaves Education without a tick when its entry has no degree", async () => {
+    const setCompletionStatus = renderWith([{ id: "e1", school: "State University", degree: "" }]);
+    fireEvent.click(screen.getByText("Education"));
+    fireEvent.click(screen.getByRole("button", { name: /^Save/ }));
+    await waitFor(() => expect(vi.mocked(updateResume)).toHaveBeenCalled());
+    await waitFor(() => expect(setCompletionStatus).toHaveBeenCalled());
+    expect(lastTick(setCompletionStatus, "Education")).toBe(false);
+  });
+
+  it("control: ticks Education when its entry has a school and a degree", async () => {
+    const setCompletionStatus = renderWith([{ id: "e1", school: "State University", degree: "BS" }]);
+    fireEvent.click(screen.getByText("Education"));
+    fireEvent.click(screen.getByRole("button", { name: /^Save/ }));
+    await waitFor(() => expect(vi.mocked(updateResume)).toHaveBeenCalled());
+    await waitFor(() => expect(setCompletionStatus).toHaveBeenCalled());
+    expect(lastTick(setCompletionStatus, "Education")).toBe(true);
+  });
+});

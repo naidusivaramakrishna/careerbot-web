@@ -209,8 +209,8 @@ describe("isSectionKnownEmpty (re-render the preview only after deleting content
 });
 
 describe("sectionHasSavedData (progress count)", () => {
-  it("counts Personal Info only once name, email and phone are set", () => {
-    const pi = { fullname: "Ada", email: "ada@example.com", phone: "" };
+  it("counts Personal Info only once name, email, phone and location are set", () => {
+    const pi = { fullname: "Ada", email: "ada@example.com", phone: "", location: "Pune" };
     expect(sectionHasSavedData({ personalInfo: pi }, "Personal Info")).toBe(false);
     expect(sectionHasSavedData({ personalInfo: { ...pi, phone: "+1 555" } }, "Personal Info")).toBe(true);
   });

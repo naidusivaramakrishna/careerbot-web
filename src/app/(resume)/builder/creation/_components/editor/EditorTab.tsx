@@ -1745,7 +1745,9 @@ const EditorTab: React.FC<Props> = ({
             return String(field.value).trim() !== '';
           }));
         })()
-      : true;
+      // Every other section: the one completion rule (the card's tick and the sidebar use it too). Forcing `true` here
+      // showed a green tick that the next change took away, e.g. a Skills save whose skills the domain does not print.
+      : sectionHasSavedData(resumeDataRef.current as never, openModalSection, getActiveDomain(), { enhanced: isEnhancedResume });
     setCompletionStatus((prev) => ({
       ...prev,
       [openModalSection]: isComplete,
