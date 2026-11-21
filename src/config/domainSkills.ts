@@ -1646,6 +1646,43 @@ export function skillCategoryApiName(key: string): string {
   return FIXED_API_CATEGORY_NAMES[key] ?? API_NAME_BY_KEY[key] ?? LABEL_BY_KEY[key] ?? key;
 }
 
+/**
+ * Every name whose slug may hold this category's skills on the server: the API name first, then the label when its
+ * slug differs (records parsed, AI-written or saved before API_NAME_BY_KEY; domainSkillKeyForSlug folds both).
+ */
+export function skillCategoryApiNames(key: string): string[] {
+  const names = [skillCategoryApiName(key)];
+  const label = LABEL_BY_KEY[key];
+  if (key in API_NAME_BY_KEY && label && slugifySkillCategory(label) !== slugifySkillCategory(names[0])) names.push(label);
+  return names;
+}
+
+/** The API's answer to a bucket it does not hold ("Category not found": 400/404/422), not a failed request. */
+function isMissingBucket(err: unknown): boolean {
+  const status = (err as { response?: { status?: number } } | null)?.response?.status;
+  return status === 400 || status === 404 || status === 422;
+}
+
+/**
+ * Delete a category, or one skill, from every bucket it may be stored under (reload shows both buckets as one
+ * category, so a copy left in either comes back). A bucket the API does not hold is skipped; any other failure
+ * rejects (the item then stays, and a retry finishes the rest). Rejects with the first error when nothing was deleted.
+ */
+export async function deleteFromEverySkillBucket(key: string, del: (name: string) => Promise<unknown>): Promise<void> {
+  let firstError: unknown;
+  let deleted = false;
+  for (const name of skillCategoryApiNames(key)) {
+    try {
+      await del(name);
+      deleted = true;
+    } catch (err) {
+      if (!isMissingBucket(err)) throw err;
+      if (firstError === undefined) firstError = err;
+    }
+  }
+  if (!deleted) throw firstError;
+}
+
 /** Mirror of the backend's slugify_category (camel_to_snake + non-alnum → "_"). */
 export function slugifySkillCategory(name: string): string {
   const snake = name

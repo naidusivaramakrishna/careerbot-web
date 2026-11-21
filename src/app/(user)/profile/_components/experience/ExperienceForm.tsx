@@ -116,8 +116,8 @@ Return ONLY the 5 options, one per line, with no numbering, bullets, dashes, or 
                     {getFieldError("company") && <p role="alert" className="text-red-500 text-xs">{getFieldError("company")}</p>}
                 </div>
                 <div className="flex flex-col gap-1.5">
-                    <label className="text-xs font-medium text-gray-600">Job Type</label>
-                    <select name="job_type" id="exp-job-type" data-testid="exp-job-type-select"
+                    <label htmlFor="exp-job-type" className="text-xs font-medium text-gray-600">Job Type <span className="text-red-500">*</span></label>
+                    <select name="job_type" id="exp-job-type" data-testid="exp-job-type-select" aria-required="true"
                         value={experienceForm.job_type || ""} onChange={handleChange} className={inputClass("job_type")}>
                         <option value="">Select Job Type</option>
                         {jobTypes.map((type) => (
@@ -127,14 +127,14 @@ Return ONLY the 5 options, one per line, with no numbering, bullets, dashes, or 
                     {getFieldError("job_type") && <p role="alert" className="text-red-500 text-xs">{getFieldError("job_type")}</p>}
                 </div>
                 <div className="flex flex-col gap-1.5">
-                    <label className="text-xs font-medium text-gray-600">Location</label>
-                    <input type="text" name="location" id="exp-location" data-testid="exp-location-input"
+                    <label htmlFor="exp-location" className="text-xs font-medium text-gray-600">Location <span className="text-red-500">*</span></label>
+                    <input type="text" name="location" id="exp-location" data-testid="exp-location-input" aria-required="true"
                         value={experienceForm.location || ""} onChange={handleChange} className={inputClass("location")} />
                     {getFieldError("location") && <p role="alert" className="text-red-500 text-xs">{getFieldError("location")}</p>}
                 </div>
                 <div className="flex flex-col gap-1.5">
-                    <label className="text-xs font-medium text-gray-600">Start Date</label>
-                    <input type="date" name="start_date" id="exp-start-date" data-testid="exp-start-date-input"
+                    <label htmlFor="exp-start-date" className="text-xs font-medium text-gray-600">Start Date <span className="text-red-500">*</span></label>
+                    <input type="date" name="start_date" id="exp-start-date" data-testid="exp-start-date-input" aria-required="true"
                         value={experienceForm.start_date || ""} onChange={handleChange} className={inputClass("start_date")} />
                     {getFieldError("start_date") && <p role="alert" className="text-red-500 text-xs">{getFieldError("start_date")}</p>}
                 </div>
@@ -148,7 +148,7 @@ Return ONLY the 5 options, one per line, with no numbering, bullets, dashes, or 
 
             <div className="flex flex-col gap-1.5">
                 <div className="flex items-center justify-between">
-                    <label className="text-xs font-medium text-gray-600">Description</label>
+                    <label className="text-xs font-medium text-gray-600">Description <span className="text-red-500">*</span></label>
                     <button
                         type="button"
                         disabled={loadingIndex === 0}
@@ -165,7 +165,7 @@ Return ONLY the 5 options, one per line, with no numbering, bullets, dashes, or 
                     placeholder="Describe your role and responsibilities..."
                     minHeight="150px"
                     disabled={false}
-                    error={!!getFieldError("description")}
+                    required error={!!getFieldError("description")}
                 />
                 {getFieldError("description") && <p role="alert" className="text-red-500 text-xs">{getFieldError("description")}</p>}
             </div>

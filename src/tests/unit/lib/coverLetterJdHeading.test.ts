@@ -147,3 +147,60 @@ describe("inferCompanyFromJdHeading: words that are not a company", () => {
     expect(inferJdHeadingDetails("Software Engineer - Acme, Pvt. Ltd" + NL).location).toBeUndefined();
   });
 });
+
+describe("inferJdHeadingDetails: names made only of team, industry or technology words", () => {
+  it.each([
+    "Software Developer - Technology",
+    "Backend Engineer - Payments Systems",
+    "Java Developer - Financial Services",
+    "Data Analyst - Software",
+    "Data Analyst | Cloud Solutions",
+    "Backend Engineer, Data Platform",
+  ])("takes no company after a dash, bar or comma from %s", (heading) => {
+    expect(inferCompanyFromJdHeading([heading, "", "About the role"].join(NL))).toBeUndefined();
+  });
+
+  it.each([
+    ["Python — Software Engineer", "Software Engineer"],
+    ["Technology — Software Engineer", "Software Engineer"],
+    ["Financial Services - Java Developer", "Java Developer"],
+  ])("takes no company before the title from %s and keeps only the title", (heading, title) => {
+    expect(inferJdHeadingDetails([heading, "", "About the role"].join(NL))).toEqual({ title });
+  });
+
+  it.each([
+    ["Software Engineer - Payments Technologies", "Payments Technologies"],
+    ["Data Analyst | Northstar Analytics", "Northstar Analytics"],
+    ["Backend Engineer - Software Inc", "Software Inc"],
+    ["Intelicore AI — Software Engineer", "Intelicore AI"],
+  ])("still takes a name with a word of its own or a strong company word: %s (control)", (heading, company) => {
+    expect(inferCompanyFromJdHeading([heading, "", "About the role"].join(NL))).toBe(company);
+  });
+});
+
+describe("inferJdHeadingDetails: a known place after a name that is not a company", () => {
+  it.each([
+    ["Backend Engineer - Financial Services, London", { title: "Backend Engineer", location: "London" }],
+    ["Software Engineer - Payments Team, Pune, India", { title: "Software Engineer", location: "Pune, India" }],
+    ["Software Engineer - Python, Django", { title: "Software Engineer" }],
+  ])("keeps the location, not the company, from %s", (heading, expected) => {
+    expect(inferJdHeadingDetails([heading, "", "About the role"].join(NL))).toEqual(expected);
+  });
+});
+
+describe("inferJdHeadingDetails: the title when the other side is not a company", () => {
+  it.each([
+    ["Software Engineer - Python", "Software Engineer"],
+    ["Software Engineer - Payments Team", "Software Engineer"],
+    ["Java Developer - Remote", "Java Developer"],
+    ["Software Engineer - San Jose", "Software Engineer"],
+    ["Engineering - Software Engineer", "Software Engineer"],
+  ])("reads only the role from %s", (heading, title) => {
+    expect(inferJdHeadingDetails([heading, "", "About the role"].join(NL))).toEqual({ title });
+    expect(inferRoleTitleFromJdText([heading, "", "About the role"].join(NL))).toBe(title);
+  });
+
+  it("still reads no title from a hiring sentence heading (control)", () => {
+    expect(inferJdHeadingDetails("We are hiring - Software Engineer" + NL)).toEqual({});
+  });
+});
