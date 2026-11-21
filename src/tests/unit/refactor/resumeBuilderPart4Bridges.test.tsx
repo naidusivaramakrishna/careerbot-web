@@ -234,7 +234,12 @@ const toRepoPath = (testFile: string, lit: string) => {
 };
 // problems for one test file: bridge-only folders scanned without their moved counterpart, bridge files read by path, and segmented
 // fs paths into a moved area without any reference to the moved folder
-const pathScanProblems = (text: string, testFile = "src/tests/unit/x.test.ts"): string[] => {
+// comments are stripped first, and the moved counterpart must appear as a quoted path literal (an import specifier is '@/modules/...',
+// so it does not count). Deliberately defeating the guard (an unused constant) is out of scope; accidental vacuity is what it catches.
+const stripComments = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:'"`\\])\/\/.*$/gm, "$1");
+const pathScanProblems = (rawText: string, testFile = "src/tests/unit/x.test.ts"): string[] => {
+  const text = stripComments(rawText);
+  const quoted = (p: string) => ["'", '"', "`"].some((q) => text.includes(`${q}${p}${q}`) || text.includes(`${q}${p}/`));
   const problems: string[] = [];
   for (const m of text.matchAll(PATH_LITERAL)) {
     const p = toRepoPath(testFile, m[1]).replace(/\/+$/, "");
@@ -246,12 +251,12 @@ const pathScanProblems = (text: string, testFile = "src/tests/unit/x.test.ts"): 
       if (code.length === 0 || !code.every(isBridge)) continue;
       const mapped = MOVED_PREFIXES.find(([o]) => `${p}/`.startsWith(o));
       const counterpart = mapped ? `${mapped[1]}${`${p}/`.slice(mapped[0].length)}`.replace(/\/+$/, "") : null;
-      if (counterpart ? !text.includes(counterpart) : !text.includes("src/modules/")) problems.push(`bridge-only folder ${p}`);
+      if (counterpart ? !quoted(counterpart) : !/['"`]src\/modules\//.test(text)) problems.push(`bridge-only folder ${p}`);
     } else if (/\.(tsx?|jsx?)$/.test(p) && isBridge(p)) {
       problems.push(`bridge file ${p}`);
     }
   }
-  if (FS_READ.test(text) && SEGMENTED_MOVED.test(text) && !text.includes("candidate-features/resume-builder")) {
+  if (FS_READ.test(text) && SEGMENTED_MOVED.test(text) && !/['"`](src\/modules\/)?candidate-features\/resume-builder/.test(text)) {
     problems.push("segmented fs path into a moved resume-builder area");
   }
   return problems;
@@ -426,6 +431,10 @@ describe("resume-builder part 4 bridges: the 29 section editors (AB#3499)", () =
     expect(pathScanProblems(`readdirSync('../../../../app/(resume)/builder/creation/_components/editor/sections')`,
       "src/tests/unit/features/resume/x.test.ts")).toEqual([`bridge-only folder ${OLD}`]);
     expect(pathScanProblems(`readdirSync('app/(resume)/builder/creation/_components/editor/sections')`)).toEqual([`bridge-only folder ${OLD}`]);
+    // a counterpart named only in a comment does not count
+    const NEW = "src/modules/candidate-features/resume-builder/creation/_components/editor/sections";
+    expect(pathScanProblems(`// also see ${NEW}\nconst dir = '${OLD}';`)).toEqual([`bridge-only folder ${OLD}`]);
+    expect(pathScanProblems(`/* ${NEW} */ const dir = '${OLD}';`)).toEqual([`bridge-only folder ${OLD}`]);
     expect(pathScanProblems(`readdirSync(path.join(process.cwd(), "src", "app", "(resume)", "builder"))`))
       .toEqual(["segmented fs path into a moved resume-builder area"]);
   });
