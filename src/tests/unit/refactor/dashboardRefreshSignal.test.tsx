@@ -60,7 +60,9 @@ beforeEach(() => {
   mockGetSkills.mockResolvedValue([]);
   mockAddSkillItem.mockResolvedValue({ id: "9", name: "Vue" });
 });
-afterEach(() => vi.useRealTimers());
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 describe("dashboard refresh signal (AB#3498)", () => {
   it("front door, split door and leaf publish the very same context and hook", () => {
