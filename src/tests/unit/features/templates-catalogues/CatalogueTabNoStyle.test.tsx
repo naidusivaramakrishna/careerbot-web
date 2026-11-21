@@ -25,7 +25,7 @@ vi.mock('@/app/browse-templates/_components/CatalogueThumbnail', () => ({
   CATALOGUE_PALETTES: {},
   CODE_THUMBNAIL_CATALOGUES: new Set(),
 }));
-vi.mock('@/app/(resume)/builder/creation/_utils/templateStyles', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/creation/_utils/templateStyles', () => ({
   STYLE_CATALOGUES: {
     galaxy: { label: 'Galaxy', swatches: ['#000'], style: { fontFamily: 'georgia', headingColor: '#5b21b6' } },
     classic: { label: 'Classic', swatches: ['#1A1A1A'], style: { fontFamily: 'garamond', headingColor: '#1A1A1A' } },

@@ -37,7 +37,7 @@ vi.mock('@/app/browse-templates/_components/CatalogueThumbnail', () => ({
 }));
 
 // ─── STYLE_CATALOGUES mock ────────────────────────────────────────────────────
-vi.mock('@/app/(resume)/builder/creation/_utils/templateStyles', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/creation/_utils/templateStyles', () => ({
   STYLE_CATALOGUES: {
     galaxy:  { label: 'Galaxy',  swatches: ['#1a1a1a', '#4b5563'], style: { fontFamily: 'arial',            headingColor: '#000000' } },
     eclipse: { label: 'Eclipse', swatches: ['#ececec', '#d1d5db'], style: { fontFamily: 'helvetica',        sectionHeaderBg: '#ececec' } },
@@ -51,8 +51,8 @@ import CatalogueTab from '@/app/(resume)/builder/creation/_components/templates/
 import { STYLE_CATALOGUES } from '@/app/(resume)/builder/creation/_utils/templateStyles';
 
 // Get real STYLE_CATALOGUES for test assertions (not the mock)
-const realSTYLE_CATALOGUES = await vi.importActual<typeof import('@/app/(resume)/builder/creation/_utils/templateStyles')>(
-  '@/app/(resume)/builder/creation/_utils/templateStyles'
+const realSTYLE_CATALOGUES = await vi.importActual<typeof import('@/modules/candidate-features/resume-builder/creation/_utils/templateStyles')>(
+  '@/modules/candidate-features/resume-builder/creation/_utils/templateStyles'
 ).then(m => m.STYLE_CATALOGUES);
 
 // ─── Tests ────────────────────────────────────────────────────────────────────

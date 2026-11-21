@@ -17,7 +17,7 @@ vi.mock('@/app/browse-templates/_components/CatalogueThumbnail', () => ({
   CATALOGUE_PALETTES: {},
   CODE_THUMBNAIL_CATALOGUES: new Set(),
 }));
-vi.mock('@/app/(resume)/builder/creation/_utils/templateStyles', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/creation/_utils/templateStyles', () => ({
   STYLE_CATALOGUES: { classic: { label: 'Classic', swatches: ['#1A1A1A'], style: { fontFamily: 'arial' } } },
 }));
 

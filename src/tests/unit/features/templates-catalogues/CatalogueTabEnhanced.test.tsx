@@ -31,7 +31,7 @@ vi.mock('@/app/browse-templates/_components/CatalogueThumbnail', () => ({
   CATALOGUE_PALETTES: {},
   CODE_THUMBNAIL_CATALOGUES: new Set<string>(),
 }));
-vi.mock('@/app/(resume)/builder/creation/_utils/templateStyles', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/creation/_utils/templateStyles', () => ({
   STYLE_CATALOGUES: {
     galaxy: { label: 'Galaxy', swatches: ['#111'], style: { fontFamily: 'arial' } },
     ocean: { label: 'Ocean', swatches: ['#222'], style: { fontFamily: 'arial' } },

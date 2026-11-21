@@ -22,7 +22,7 @@ vi.mock('@/app/browse-templates/_components/CatalogueThumbnail', () => ({
   CODE_THUMBNAIL_CATALOGUES: new Set<string>(),
 }));
 
-vi.mock('@/app/(resume)/builder/creation/_utils/templateStyles', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/creation/_utils/templateStyles', () => ({
   STYLE_CATALOGUES: {
     classic: { label: 'Classic', swatches: ['#1A1A1A'], style: { fontFamily: 'times new roman', lineSpacing: '1.3' } },
   },

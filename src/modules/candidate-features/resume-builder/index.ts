@@ -40,3 +40,6 @@ export * from './creation/_utils/sectionsConfig';
 // (creation/_components, old layout); NOT published here. creation/_context/ResumeContext.ts is now a RUNTIME layout shim re-exporting
 // the old ResumeContext path (delete in Stage 5).
 // Part 4 (AB#3499): the 29 section editors moved here (creation/_components/editor/sections, old layout); NOT published here.
+// Part 5a (AB#3530): creation templates tab helpers (AutoPaginator, CatalogueTab, SectionOrderPanel), ResumeRegionSelect, sectionLevelRules,
+// templates/skillsFilterByDomain and templates/_utils/corporateDomains moved here; NOT published here. Part 5b (PreviewPanel, EditorTab,
+// ResumeSide, ResumeContext, the templates, ScoreTab, ...) waits for the open develop2 builder PRs.
