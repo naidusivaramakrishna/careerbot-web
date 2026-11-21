@@ -212,7 +212,7 @@ const FIXES: Record<string, Array<[string, string]>> = {
   [`${RB}creation/_components/editor/sections/WorkExperience.tsx`]: [["                              <div className=\"mt-1 italic\">e.g. \"Led a team of 8 engineers", "                              {/* eslint-disable-next-line react/no-unescaped-entities -- pre-existing, moved as-is (AB#3499) */}\n                              <div className=\"mt-1 italic\">e.g. \"Led a team of 8 engineers"]],
 };
 
-// path strings like 'src/app/...' in tests that read files from disk (readdirSync/readFileSync guards). A folder that now holds only
+// path strings (literal, relative or segmented) in tests that read files from disk (readdirSync/readFileSync guards). A folder that now holds only
 // re-export bridges must not be the only thing such a test scans: it must also scan the moved folder, or the guard passes vacuously
 // (ai-review P1 on #550: suggestionBullet.test.ts scanned the bridge-only old sections folder).
 const MOVED_PREFIXES: Array<[string, string]> = [
@@ -220,13 +220,25 @@ const MOVED_PREFIXES: Array<[string, string]> = [
   ["src/app/(resume)/templates/", "src/modules/candidate-features/resume-builder/templates/"],
   ["src/app/browse-templates/", "src/modules/candidate-features/resume-builder/browse-templates/"],
 ];
-const PATH_LITERAL = /['"`](src\/app\/[^'"`$\n]+)['"`]/g;
+// quoted path literals: 'src/app/...', 'app/...' (resolved under src/) and './' / '../' paths into app/ (resolved against the test file)
+const PATH_LITERAL = /['"`]((?:\.{1,2}\/)*(?:src\/)?app\/[^'"`$\n]+)['"`]/g;
+// a segmented path (path.join(..., "app", "(resume)", ...)) to a moved area cannot be resolved statically: flag it unless the file also
+// names the moved module folder
+const SEGMENTED_MOVED = /['"`]\(resume\)['"`]|['"`]browse-templates['"`]/;
+const FS_READ = /\b(readFileSync|readdirSync|readFile|readdir|existsSync|statSync|globSync|glob)\s*\(/;
 const isBridge = (p: string) => readFileSync(join(process.cwd(), p), "utf8").includes("@refactor-bridge");
-// problems for one test file's text: bridge-only folders scanned without their moved counterpart, and bridge files read by path
-const pathScanProblems = (text: string): string[] => {
+const toRepoPath = (testFile: string, lit: string) => {
+  if (lit.startsWith("src/")) return lit;
+  if (lit.startsWith("app/")) return `src/${lit}`;
+  return normalize(join(dirname(testFile), lit)).replace(/\\/g, "/");
+};
+// problems for one test file: bridge-only folders scanned without their moved counterpart, bridge files read by path, and segmented
+// fs paths into a moved area without any reference to the moved folder
+const pathScanProblems = (text: string, testFile = "src/tests/unit/x.test.ts"): string[] => {
   const problems: string[] = [];
   for (const m of text.matchAll(PATH_LITERAL)) {
-    const p = m[1].replace(/\/+$/, "");
+    const p = toRepoPath(testFile, m[1]).replace(/\/+$/, "");
+    if (!p.startsWith("src/app/")) continue;
     const abs = join(process.cwd(), p);
     if (!existsSync(abs)) continue;
     if (statSync(abs).isDirectory()) {
@@ -238,6 +250,9 @@ const pathScanProblems = (text: string): string[] => {
     } else if (/\.(tsx?|jsx?)$/.test(p) && isBridge(p)) {
       problems.push(`bridge file ${p}`);
     }
+  }
+  if (FS_READ.test(text) && SEGMENTED_MOVED.test(text) && !text.includes("candidate-features/resume-builder")) {
+    problems.push("segmented fs path into a moved resume-builder area");
   }
   return problems;
 };
@@ -398,13 +413,21 @@ describe("resume-builder part 4 bridges: the 29 section editors (AB#3499)", () =
   });
 
   it("no test scans a bridge-only folder (or reads a bridge file) by path without the moved counterpart", () => {
-    const tests = gitFilesOrNone("-E", "src/app/", "--", "src").filter((f) => /\.test\.(ts|tsx)$/.test(f) && !f.includes("/tests/unit/refactor/"));
-    const bad = tests.flatMap((f) => pathScanProblems(readFileSync(join(process.cwd(), f), "utf8")).map((x) => `${f}: ${x}`));
+    const tests = gitFilesOrNone("-E", "app/|\\(resume\\)|browse-templates", "--", "src", "tests", "e2e")
+      .filter((f) => /\.(test|spec)\.(ts|tsx|js|mjs)$/.test(f) && !f.includes("/tests/unit/refactor/"));
+    expect(tests.length).toBeGreaterThan(50);
+    const bad = tests.flatMap((f) => pathScanProblems(readFileSync(join(process.cwd(), f), "utf8"), f).map((x) => `${f}: ${x}`));
     expect(bad).toEqual([]);
     // self-check: the pre-fix suggestionBullet guard (old folder only) is caught; scanning both folders passes
     const OLD = "src/app/(resume)/builder/creation/_components/editor/sections";
     expect(pathScanProblems(`const dir = '${OLD}';`)).toEqual([`bridge-only folder ${OLD}`]);
     expect(pathScanProblems(`['src/modules/candidate-features/resume-builder/creation/_components/editor/sections', '${OLD}']`)).toEqual([]);
+    // relative and src-less literals resolve too; segmented fs paths into a moved area are flagged
+    expect(pathScanProblems(`readdirSync('../../../../app/(resume)/builder/creation/_components/editor/sections')`,
+      "src/tests/unit/features/resume/x.test.ts")).toEqual([`bridge-only folder ${OLD}`]);
+    expect(pathScanProblems(`readdirSync('app/(resume)/builder/creation/_components/editor/sections')`)).toEqual([`bridge-only folder ${OLD}`]);
+    expect(pathScanProblems(`readdirSync(path.join(process.cwd(), "src", "app", "(resume)", "builder"))`))
+      .toEqual(["segmented fs path into a moved resume-builder area"]);
   });
 
   it("no product file imports the moved leaves directly (importers keep the old paths)", () => {
