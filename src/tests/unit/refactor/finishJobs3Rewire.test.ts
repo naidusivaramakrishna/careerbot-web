@@ -188,9 +188,12 @@ const MOCK_CALL = /\bvi\s*(?:\.\s*(?:mock|doMock)\b|\[\s*"L"\s*\])\s*(?:<(?:[^<>
 // reports on the resume-builder bridge tests). A '/' starts a regex literal only where an expression can start (after an
 // operator, an opening bracket, a comma / semicolon, a keyword such as return, or at the start); a template's ${...} parts are
 // scanned as code (comments, literals and regex literals inside them are recognised too) up to their closing brace.
-// Limits (documented): a regex literal right after ')' (e.g. `if (ok) /x/.test(s)`) or after a JSX '>' / '<' is read as a division.
-const REGEX_BEFORE = /(?:^|=>|[(,=:[!&|?{};*%~^]|(?<![+-])[+-]|\b(?:return|typeof|instanceof|case|do|else|in|of|new|delete|void|throw|yield|await|extends))\s*$/;
-const regexCanStart = (out: string) => REGEX_BEFORE.test(out.slice(-24));
+// '}' is not a regex start (ai-review P2: the '/' of a JSX self-closing tag after an expression attribute, `<X a={b} />`), and
+// neither is a '/' followed by '>' (any `/>`).
+// Limits (documented): a regex literal right after ')' (e.g. `if (ok) /x/.test(s)`), after a block-closing '}', after a JSX
+// '>' / '<', or one whose body starts with '>' is read as a division.
+const REGEX_BEFORE = /(?:^|=>|[(,=:[!&|?{;*%~^]|(?<![+-])[+-]|\b(?:return|typeof|instanceof|case|do|else|in|of|new|delete|void|throw|yield|await|extends))\s*$/;
+const regexCanStart = (out: string, next: string) => next !== ">" && REGEX_BEFORE.test(out.slice(-24));
 const codeView = (text: string, keepLiterals = false): string => {
   const n = text.length;
   // the code of every ${...} part, appended after the scanned text (not inline, so the lexical context after a template -
@@ -235,7 +238,7 @@ const codeView = (text: string, keepLiterals = false): string => {
         i = end;
         continue;
       }
-      if (c === "/" && regexCanStart(out)) {
+      if (c === "/" && regexCanStart(out, d)) {
         let j = i + 1;
         let inClass = false;
         while (j < n && text[j] !== "\n") {
@@ -455,6 +458,12 @@ describe("b2c/jobs import rewire (AB#3489)", () => {
       `render(<a>q</a>);const u = ${bt}\${id}/x${bt};\nvi.mock(id);\nconst w = ${bt}k${bt};\n`]]))).toEqual(nonLiteralOf("ja.test.tsx"));
     expect(hits(new Map([[join(dir, "pp.test.tsx"), consumerHead + `let i = 0;\nconst a = i++ / 2; vi.mock(id); const b = 3 / 1;\n`]])))
       .toEqual(nonLiteralOf("pp.test.tsx"));
+    // ai-review P2: a JSX self-closing tag after an expression attribute (`<X a={b} />`) is not a regex start - the real mock on
+    // the same line is still reported, and the fixture shape after such JSX is still not
+    expect(hits(new Map([[join(dir, "jx.test.tsx"), consumerHead +
+      `const b = 1;\nrender(<X a={b} />); const s = ${q}/${q}; vi.mock(id);\n`]]))).toEqual(nonLiteralOf("jx.test.tsx"));
+    expect(hits(new Map([[join(dir, "jy.test.tsx"), `import { vi } from ${q}vitest${q};\nimport Page from ${q}@/app/(jobs)/tracker/page${q};\n` +
+      `const b = 1;\nrender(<X a={b} />);\n` + fixtureShape.split("\n").slice(2).join("\n")]]))).toEqual([]);
     expect(hits(new Map([[join(dir, "v.test.tsx"), `import { vi } from ${q}vitest${q};\nimport Page from ${q}@/app/(jobs)/tracker/page${q};\n` +
       `const id = ${q}@/lib/logger${q};\nconst half = 4 / 2; vi.mock(id); const r = half / 1;\n`]])))
       .toEqual(["src/tests/unit/zzSelfCheck/v.test.tsx: non-literal mock id in a test that loads a rewired consumer"]);
