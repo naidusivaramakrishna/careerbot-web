@@ -3,6 +3,7 @@ import { generateAIDescription } from "@/api/suggestionGenerationApi";
 import type { AIContentType } from "@/api/suggestionGenerationApi";
 import logger from "@/lib/logger";
 import { toast } from "sonner";
+import { MIN_OPTIONS, mergeOptions } from "../_lib/suggestionOptions";
 
 export function useAISuggestions() {
   const [loadingIndex, setLoadingIndex] = useState<number | null>(null);
@@ -18,7 +19,18 @@ export function useAISuggestions() {
     setLoadingIndex(index);
 
     try {
-      const options = await generateAIDescription(type, prompt);
+      let options = await generateAIDescription(type, prompt);
+
+      // A bullet section needs several points to choose from, but the AI can answer with one. Ask once more and keep
+      // the new, different ones; if that request fails the first answer is still shown. (The summary is a single
+      // paragraph the user replaces, so it is left alone.)
+      if (type !== "summary" && options.length < MIN_OPTIONS) {
+        try {
+          options = mergeOptions(options, await generateAIDescription(type, prompt));
+        } catch (err) {
+          logger.warn("Could not top up AI suggestions:", err);
+        }
+      }
 
       setSuggestions((prev) => ({
         ...prev,

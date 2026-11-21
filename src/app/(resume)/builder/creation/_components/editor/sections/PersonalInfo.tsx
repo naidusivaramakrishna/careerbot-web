@@ -14,6 +14,7 @@ interface Field {
   type?: string;
   maxLength?: number;
   readOnly?: boolean;
+  inputMode?: "numeric";
   options?: Array<{ label: string; value: string }>;
 }
 
@@ -26,6 +27,28 @@ interface PersonalInfoProps {
 
 export function isValidEmailText(value: unknown): boolean {
   return typeof value === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value.trim());
+}
+
+export const NOTICE_PERIOD_MAX_DAYS = 365;
+
+export type NoticePeriodCheck = { ok: true; value: string } | { ok: false; message: string };
+
+/**
+ * Whether `raw` is an acceptable Notice Period: empty, or a whole number of days from 0 to 365. An
+ * accepted value comes back cleaned ("007" -> "7"); a refused one comes back with the message to show,
+ * so the field can say why a key press had no effect instead of silently ignoring it.
+ */
+export function checkNoticePeriodInput(raw: string): NoticePeriodCheck {
+  const value = (raw ?? "").trim();
+  if (value === "") return { ok: true, value: "" };
+  if (!/^\d+$/.test(value)) {
+    return { ok: false, message: `Enter digits only: a whole number of days from 0 to ${NOTICE_PERIOD_MAX_DAYS}.` };
+  }
+  const normalized = value.replace(/^0+(?=\d)/, "");
+  if (normalized.length > 3 || parseInt(normalized, 10) > NOTICE_PERIOD_MAX_DAYS) {
+    return { ok: false, message: `Notice period can be at most ${NOTICE_PERIOD_MAX_DAYS} days.` };
+  }
+  return { ok: true, value: normalized };
 }
 
 const enteredEmailKey = (resumeKey: string) => `enhanced-email-entered:${resumeKey}`;
@@ -67,6 +90,8 @@ const PersonalInfo: React.FC<PersonalInfoProps> = ({ formData, errors, onChange,
     const hasValidEmail = isValidEmailText(formData.email) || isValidEmailText(resumeData?.personalInfo?.email);
     emailEditable.current = isEnhancedResume && (!hasValidEmail || wasEmailEnteredHere(resumeKey));
   }
+  // Why the last Notice Period key press was refused (shown under the field until a valid entry or blur).
+  const [noticePeriodHint, setNoticePeriodHint] = useState("");
   const [codeDropdownOpen, setCodeDropdownOpen] = useState(false);
   const [isGovernmentTemplate, setIsGovernmentTemplate] = useState(false);
   const [isHealthcareTemplate, setIsHealthcareTemplate] = useState(false);
@@ -110,14 +135,17 @@ const PersonalInfo: React.FC<PersonalInfoProps> = ({ formData, errors, onChange,
     // The API owns the builder's account email: visible, not changeable through
     // a resume-section save. Enhanced resumes with no email may enter one.
     { field: "Email", key: "email", required: true, type: "email", maxLength: 254, readOnly: !emailEditable.current },
-    // Location improves ATS context but is not required to save a resume. It
-    // must remain removable so a user can undo an ATS-driven addition and let
-    // the server reopen the related recommendation.
-    { field: "Location", key: "location", required: false, maxLength: 100 },
+    // Required (marked "*") for a resume built here: Save, the blur check and the section tick all read it as
+    // required. On an enhanced resume it stays optional and removable: the ATS scan suggests it, and a user
+    // must be able to undo that fix and let the server reopen the recommendation.
+    { field: "Location", key: "location", required: !isEnhancedResume, maxLength: 100 },
     { field: "LinkedIn URL", key: "linkedinUrl", required: false, type: "url" },
     { field: "GitHub URL", key: "githubUrl", required: false, type: "url" },
     { field: "Portfolio URL", key: "portfolioUrl", required: false, type: "url" },
-    { field: "Notice Period (Days)", key: "notice_period_days", required: false, type: "number", maxLength: 3 },
+    // A text box with a numeric keypad, not type="number": a number input swallows "e", "-" and "." on its own
+    // (and reports "" for a half-typed "3e", which cleared the field), and maxLength would drop a 4th digit
+    // before handleChange could say why. checkNoticePeriodInput does the checking and the explaining.
+    { field: "Notice Period (Days)", key: "notice_period_days", required: false, type: "text", inputMode: "numeric" },
     {
       field: "Work Type",
       key: "work_mode",
@@ -134,15 +162,15 @@ const PersonalInfo: React.FC<PersonalInfoProps> = ({ formData, errors, onChange,
   type DomainFieldKey = "dateOfBirth" | "nationality" | "category" | "languages" | "titlePrefix" | "qualifications" | "fathersName" | "maritalStatus" | "gender" | "permanentAddress" | "specialisation" | "medicalRegNo" | "barEnrollmentNo" | "yearOfEnrollment" | "courtsOfPractise" | "rank" | "cocNumber" | "stcwCertificates" | "vesselTypes" | "orcidId" | "googleScholarUrl" | "hIndex" | "notice_period_days" | "work_mode";
 
   const handleChange = (field: Field["key"] | DomainFieldKey, value: string) => {
-    // Validate numeric fields
-    if (field === "notice_period_days" && value !== "") {
-      if (!/^\d{1,3}$/.test(value)) {
-        return; // Reject non-integer input (decimals, exponents, non-digits)
+    // Notice Period: whole days, 0-365. A refused entry leaves the field as it was, but says why.
+    if (field === "notice_period_days") {
+      const check = checkNoticePeriodInput(value);
+      if (!check.ok) {
+        setNoticePeriodHint(check.message);
+        return;
       }
-      const numValue = parseInt(value, 10);
-      if (numValue > 365) {
-        return; // Reject out-of-range values
-      }
+      setNoticePeriodHint("");
+      value = check.value;
     }
 
     // Once per resume is enough: the flag only says "entered here", so skip the write per keystroke.
@@ -166,6 +194,12 @@ const PersonalInfo: React.FC<PersonalInfoProps> = ({ formData, errors, onChange,
 
   const handleBlur = (field: Field) => {
     const value = formData[field.key] || "";
+    if (field.key === "notice_period_days") {
+      // Typing never lets a bad value in, but one that was loaded with the resume (e.g. "30 days" from an
+      // import) can still be here: flag it, and clear a message left over from a refused key press.
+      const check = checkNoticePeriodInput(value);
+      setNoticePeriodHint(check.ok ? "" : check.message);
+    }
     onBlur(field.key, value);
   };
 
@@ -253,6 +287,7 @@ const PersonalInfo: React.FC<PersonalInfoProps> = ({ formData, errors, onChange,
           <select
             name={f.key}
             value={formData[f.key] || ""}
+            data-empty={formData[f.key] ? "false" : "true"}
             onChange={(e) => handleChange(f.key, e.target.value)}
             onBlur={() => handleBlur(f)}
             className={`w-full px-2 py-3.5 rounded-md text-sm border-2 focus:outline-none transition-all duration-200 text-[#7b7b7a] bg-[#faf9f8] hover:bg-[#f3f2f1] ${errors[f.key] ? "border-red-500 focus:border-red-500" : "border-transparent focus:border-[#5896d7]"}`}
@@ -273,6 +308,8 @@ const PersonalInfo: React.FC<PersonalInfoProps> = ({ formData, errors, onChange,
       );
     }
 
+    // The Notice Period also shows why a key press was refused (see checkNoticePeriodInput).
+    const fieldError = errors[f.key] || (f.key === "notice_period_days" ? noticePeriodHint : "");
     return (
       <div key={f.key} className="flex flex-col gap-1 w-full">
         <label className="text-sm font-semibold text-[#3b3b3b]">
@@ -287,12 +324,13 @@ const PersonalInfo: React.FC<PersonalInfoProps> = ({ formData, errors, onChange,
           onBlur={() => !f.readOnly && handleBlur(f)}
           maxLength={f.readOnly ? undefined : f.maxLength}
           readOnly={f.readOnly}
-          {...(f.type === "number" && { min: "0", max: "365", step: "1" })}
-          className={`w-full px-2 py-3.5 rounded-md text-sm border-2 focus:outline-none transition-all duration-200 ${f.readOnly ? "bg-gray-100 text-gray-400 cursor-not-allowed border-transparent select-none" : `text-[#7b7b7a] bg-[#faf9f8] hover:bg-[#f3f2f1] ${errors[f.key] ? "border-red-500 focus:border-red-500" : "border-transparent focus:border-[#5896d7]"}`}`}
+          inputMode={f.inputMode}
+          aria-invalid={fieldError ? true : undefined}
+          className={`w-full px-2 py-3.5 rounded-md text-sm border-2 focus:outline-none transition-all duration-200 ${f.readOnly ? "bg-gray-100 text-gray-400 cursor-not-allowed border-transparent select-none" : `text-[#7b7b7a] bg-[#faf9f8] hover:bg-[#f3f2f1] ${fieldError ? "border-red-500 focus:border-red-500" : "border-transparent focus:border-[#5896d7]"}`}`}
         />
-        {errors[f.key] && (
-          <span className="text-xs text-red-500">
-            {errors[f.key]}
+        {fieldError && (
+          <span className="text-xs text-red-500" role="alert">
+            {fieldError}
           </span>
         )}
       </div>
@@ -304,7 +342,8 @@ const PersonalInfo: React.FC<PersonalInfoProps> = ({ formData, errors, onChange,
       <label className="text-sm font-semibold text-[#3b3b3b]">
         Phone Number <span className="text-red-500">*</span>
       </label>
-      <div className={`flex items-stretch rounded-md bg-[#faf9f8] border-2 hover:bg-[#f3f2f1] transition-all duration-200 w-full min-w-0 ${errors["phone"] || errors["countryCode"] ? "border-red-500" : "border-transparent focus-within:border-[#5896d7]"}`}>
+      {/* data-phone-field: the inline editor styles this wrapper like its other inputs (globals.css) */}
+      <div data-phone-field className={`flex items-stretch rounded-md bg-[#faf9f8] border-2 hover:bg-[#f3f2f1] transition-all duration-200 w-full min-w-0 ${errors["phone"] || errors["countryCode"] ? "border-red-500" : "border-transparent focus-within:border-[#5896d7]"}`}>
         {/* Country Code Dropdown */}
         <div ref={dropdownRef} className="relative flex items-stretch">
           <button

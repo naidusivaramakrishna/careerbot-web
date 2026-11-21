@@ -310,9 +310,12 @@ function ScorePanel({
   onJump?: (key: string) => void;
   onApply?: (id: string) => void;
 }) {
-  const value = typeof score === "number" ? Math.round(score) : null;
+  // Displaying a whole number must not move a score into the next colour band.
+  // For example, 59.6 displays as 60 but remains red until it truly reaches 60.
+  const rawValue = typeof score === "number" && Number.isFinite(score) ? score : null;
+  const value = rawValue == null ? null : Math.round(rawValue);
   const tone =
-    value == null ? "muted" : value >= 80 ? "good" : value >= 60 ? "warn" : "bad";
+    rawValue == null ? "muted" : rawValue >= 80 ? "good" : rawValue >= 60 ? "warn" : "bad";
 
   return (
     <div className="p-4">

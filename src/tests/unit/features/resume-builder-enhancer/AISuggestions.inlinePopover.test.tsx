@@ -32,12 +32,38 @@ describe('AISuggestions inside the inline editor', () => {
     expect(dialog.querySelectorAll('svg.lucide-chevron-right').length).toBe(2);
   });
 
-  it('fills with the picked suggestion and closes by itself', () => {
-    const { onSelect, onClose } = renderInline();
+  it('a replacing suggestion (the summary) fills the box and closes by itself', () => {
+    const { onSelect, onClose } = renderInline({ selectionMode: 'single' });
 
     fireEvent.click(screen.getByText('Second suggestion'));
 
     expect(onSelect).toHaveBeenCalledWith('Second suggestion');
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  // AB#2990: a bullet section got one bullet per AI Writer click because the popup closed after the first pick.
+  it('a bullet section stays open so several points can be picked, each added once', () => {
+    const { onSelect, onClose } = renderInline();
+
+    fireEvent.click(screen.getByText('First suggestion'));
+    fireEvent.click(screen.getByText('Second suggestion'));
+    fireEvent.click(screen.getByText('First suggestion'));          // already added: ignored
+
+    expect(onSelect.mock.calls.map((c) => c[0])).toEqual(['First suggestion', 'Second suggestion']);
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByText('2 bullets added')).toBeInTheDocument();
+  });
+
+  it('marks what was added, and closes with Done', () => {
+    const { onClose } = renderInline();
+    expect(screen.queryByRole('button', { name: 'Done' })).toBeNull();     // nothing added yet
+
+    fireEvent.click(screen.getByText('First suggestion'));
+
+    expect(screen.getByRole('button', { name: /First suggestion/ })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /Second suggestion/ })).toBeEnabled();
+    expect(screen.getByText('1 bullet added')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 

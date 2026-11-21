@@ -77,6 +77,26 @@ describe('ResumeTableRow', () => {
     expect(screen.getByText('A')).toBeInTheDocument();
   });
 
+  // The score ring uses three colours only (red, orange, green), on the same cut-offs as the Score tab: 80 and 60.
+  it.each([
+    [95, '#10B981', '#065F46'],
+    [80, '#10B981', '#065F46'],
+    [79, '#F59E0B', '#92400E'],   // was green from 70
+    [60, '#F59E0B', '#92400E'],
+    [59, '#EF4444', '#991B1B'],   // was blue from 40
+    [40, '#EF4444', '#991B1B'],
+    [0, '#EF4444', '#991B1B'],
+  ])('draws a score of %s in the ring colour %s with the number in %s, never blue', (score, ring, text) => {
+    const { container } = renderRow({ ...baseResume, score });
+
+    const paths = Array.from(container.querySelectorAll('svg path'));
+    expect(paths[1]).toHaveAttribute('stroke', ring);                    // the filled arc
+    expect(screen.getByText(`${score}%`)).toHaveStyle({ color: text });
+    const everyColour = [...paths.map((p) => p.getAttribute('stroke')), text, ring].join(' ').toLowerCase();
+    expect(everyColour).not.toContain('#2557a7');                         // the old blue middle tier
+    expect(everyColour).not.toContain('#eff6ff');
+  });
+
   it('shows no source label for an enhanced resume and navigates with the source query param', () => {
     renderRow({
       ...baseResume,
