@@ -157,9 +157,10 @@ const reach = (graph: Map<string, string[]>, from: string) => {
   }
   return seen;
 };
-// comments removed (string and template literals kept), so `import(/* x */ "p")` and `vi.mock(/* x */ "p")` parse like the plain forms
-const stripComments = (text: string) =>
-  text.replace(/("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`)|\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, (m, str) => str ?? " ");
+// comments removed (string and template literals kept), so `import(/* x */ "p")` and `vi.mock(/* x */ "p")` parse like the plain forms;
+// regex literals become /R/ (AB#3504: same lexer as the non-literal backstop, so a quote inside a regex literal cannot put the
+// literal pairing out of step for the import graph and the old-path mock checks either)
+const stripComments = (text: string) => codeView(text, true);
 // Backstop for call forms bypassCall does not parse (a comment inside the call, vi["mock"](...), a specifier held in a const):
 // count the quoted literals in the file that resolve to old path p, minus those used as import specifiers. Any left over is
 // treated as a mock of p (over-reports, never misses).
@@ -180,11 +181,100 @@ const mockedIn = (file: string, text: string) =>
 const MOCK_CALL = /\bvi\s*(?:\.\s*(?:mock|doMock)\b|\[\s*"L"\s*\])\s*(?:<(?:[^<>]|<(?:[^<>]|<[^<>]*>)*>)*>)?\s*\(\s*([\s\S]{0,200})/g;
 // every string / template literal becomes a placeholder first ("L", or `${X}` when it interpolates), so mock-call text inside
 // a literal (test fixtures) is not code, and the call's own argument is classified by its placeholder; a computed member
-// (vi["doMock"]) becomes vi["L"] and is treated as a mock call (over-reports, never misses)
-const LITERALS = /"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`/g;
-const hasNonLiteralMock = (text: string) =>
-  [...text.replace(LITERALS, (m) => (m.startsWith("`") && m.includes("${") ? "`${X}`" : '"L"')).matchAll(MOCK_CALL)]
-    .some((m) => !m[1].startsWith('"L"'));
+// (vi["doMock"]) becomes vi["L"] and is treated as a mock call (over-reports, never misses).
+// One left-to-right scan (AB#3504): comments, string / template literals AND regex literals are recognised where they start,
+// so a quote or backtick inside a regex literal (e.g. /["'`]/ in a guard's own scanner) can no longer throw the literal
+// pairing out of step and expose fixture text such as `vi.mock(\n  "${p}", ...)` as code (the false "non-literal mock id"
+// reports on the resume-builder bridge tests). A '/' starts a regex literal only where an expression can start (after an
+// operator, an opening bracket, a comma / semicolon, a keyword such as return, or at the start); a template's ${...} parts are
+// scanned as code (comments, literals and regex literals inside them are recognised too) up to their closing brace.
+// After a '}' a regex can start (a statement-level regex after a block, Codex r5) - except `} />`, the self-closing JSX tag
+// after an expression attribute `<X a={b} />` (ai-review P2). A regex whose body starts with '>' elsewhere (`= />'/`) is still
+// a regex (Codex r6).
+// Limits (documented): a regex literal right after ')' (e.g. `if (ok) /x/.test(s)`), after a JSX '>' / '<', or a regex starting
+// with '>' right after a block's '}' is read as a division; a real division right after '}' (e.g. `({}) / 2`) is read as a regex.
+const REGEX_BEFORE = /(?:^|=>|[(,=:[!&|?{};*%~^]|(?<![+-])[+-]|\b(?:return|typeof|instanceof|case|do|else|in|of|new|delete|void|throw|yield|await|extends))\s*$/;
+const regexCanStart = (out: string, next: string) => {
+  const tail = out.slice(-24);
+  if (next === ">" && /}\s*$/.test(tail)) return false;
+  return REGEX_BEFORE.test(tail);
+};
+const codeView = (text: string, keepLiterals = false): string => {
+  const n = text.length;
+  // the code of every ${...} part, appended after the scanned text (not inline, so the lexical context after a template -
+  // e.g. a following division '/' - stays that of a template literal)
+  const hoisted: string[] = [];
+  // scan code from `start`; with `inExpr` it stops after the '}' that closes a template's ${...} part (brace depth 0).
+  // Returns the code view of what it scanned and the index after it.
+  const scan = (start: number, inExpr: boolean): [string, number] => {
+    let out = "";
+    let i = start;
+    let depth = 0;
+    while (i < n) {
+      const c = text[i];
+      const d = text[i + 1];
+      if (c === "/" && d === "/") { while (i < n && text[i] !== "\n") i += 1; out += " "; continue; }
+      if (c === "/" && d === "*") { const e = text.indexOf("*/", i + 2); i = e < 0 ? n : e + 2; out += " "; continue; }
+      if (c === '"' || c === "'") {
+        let j = i + 1;
+        while (j < n && text[j] !== c && text[j] !== "\n") j += text[j] === "\\" ? 2 : 1;
+        const end = Math.min(j + 1, n);
+        out += keepLiterals ? text.slice(i, end) : '"L"';
+        i = end;
+        continue;
+      }
+      if (c === "`") {
+        let j = i + 1;
+        let interpolates = false;
+        while (j < n && text[j] !== "`") {
+          if (text[j] === "\\") { j += 2; continue; }
+          if (text[j] === "$" && text[j + 1] === "{") {
+            interpolates = true;
+            const [code, end] = scan(j + 2, true);
+            hoisted.push(code); // the ${...} parts are code: kept so a mock call written inside one is still seen
+            j = end;
+            continue;
+          }
+          j += 1;
+        }
+        const end = Math.min(j + 1, n);
+        // keepLiterals: the template text verbatim (its ${...} code included); otherwise a placeholder
+        out += keepLiterals ? text.slice(i, end) : interpolates ? "`${X}`" : '"L"';
+        i = end;
+        continue;
+      }
+      if (c === "/" && regexCanStart(out, d)) {
+        let j = i + 1;
+        let inClass = false;
+        while (j < n && text[j] !== "\n") {
+          if (text[j] === "\\") { j += 2; continue; }
+          if (text[j] === "[") inClass = true;
+          else if (text[j] === "]") inClass = false;
+          else if (text[j] === "/" && !inClass) break;
+          j += 1;
+        }
+        if (j < n && text[j] === "/") {
+          j += 1;
+          while (j < n && /[a-z]/i.test(text[j])) j += 1;
+          out += "/R/";
+          i = j;
+          continue;
+        }
+      }
+      if (inExpr && c === "{") depth += 1;
+      if (inExpr && c === "}") {
+        if (depth === 0) return [out, i + 1];
+        depth -= 1;
+      }
+      out += c;
+      i += 1;
+    }
+    return [out, n];
+  };
+  const main = scan(0, false)[0];
+  return keepLiterals ? main : main + hoisted.map((code) => `\n;${code};`).join("");
+};
+const hasNonLiteralMock = (text: string) => [...codeView(text).matchAll(MOCK_CALL)].some((m) => !m[1].startsWith('"L"'));
 // vitest.config setupFiles: its mocks apply to every test
 const SETUP = join(process.cwd(), "vitest.setup.ts");
 const TEST_FILE = /\.(?:test|spec)\.[cm]?[jt]sx?$/;
@@ -196,7 +286,8 @@ const offendersIn = (files: string[], virtual = new Map<string, string>()) => {
   const { graph, texts, norm } = buildGraph(all, virtual);
   const bypassOf = new Map(CONSUMERS.map(([c, b]) => [norm(join(SRC, c)), b]));
   const mocked = new Map(all.map((f) => [noExt(f), mockedIn(f, texts.get(f) as string)]));
-  const nonLiteral = new Set(all.filter((f) => hasNonLiteralMock(texts.get(f) as string)).map(noExt));
+  // raw text (codeView does its own comment / literal / regex scan; the regex-based stripComments text can be out of step)
+  const nonLiteral = new Set(all.filter((f) => hasNonLiteralMock(virtual.get(f) ?? readFileSync(f, "utf8"))).map(noExt));
   const setupSeen = existsSync(SETUP) ? reach(graph, noExt(SETUP)) : new Set<string>();
   return all.filter((f) => TEST_FILE.test(f)).flatMap((f) => {
     const seen = new Set([...reach(graph, noExt(f)), ...setupSeen]);
@@ -344,6 +435,49 @@ describe("b2c/jobs import rewire (AB#3489)", () => {
       "src/tests/unit/zzSelfCheck/q.test.tsx: mocks @/api/jobsApi",
       "src/tests/unit/zzSelfCheck/q.test.tsx: non-literal mock id in a test that loads a rewired consumer",
     ]);
+    // AB#3504 fixture shape (resume-builder part 1-4 bridge tests): a regex literal holding quotes and a backtick, then mock-call
+    // FIXTURE text inside an interpolating template literal - not code, so not a non-literal mock; the same file with a real
+    // runtime-composed mock id is still reported, and so is a real one after a division (a '/' that is not a regex)
+    const bt = "`";
+    const fixtureShape = `import { vi } from ${q}vitest${q};\nimport Page from ${q}@/app/(jobs)/tracker/page${q};\n` +
+      `const SPEC = /[${q}'${bt}]([^${q}'${bt}]+)[${q}'${bt}]/g;\nconst p = ${q}x${q};\n` +
+      `expect(call.test(${bt}vi.mock(\\n  ${q}\${p}${q},\\n  () => ({}))${bt})).toBe(true);\n`;
+    expect(hits(new Map([[join(dir, "t.test.tsx"), fixtureShape]]))).toEqual([]);
+    expect(hits(new Map([[join(dir, "u.test.tsx"), fixtureShape + `const root = ${q}@/api${q};\nvi.doMock(${bt}\${root}/jobsApi${bt});\n`]])))
+      .toEqual(["src/tests/unit/zzSelfCheck/u.test.tsx: non-literal mock id in a test that loads a rewired consumer"]);
+    // a backtick inside a block comment or a regex character class inside ${...} does not swallow the rest of the file
+    // (Codex r1): the real runtime-composed mock after it is still reported; a mock call inside ${...} is code too
+    const consumerHead = `import { vi } from ${q}vitest${q};\nimport Page from ${q}@/app/(jobs)/tracker/page${q};\nconst id = ${q}@/lib/logger${q};\n`;
+    const nonLiteralOf = (name: string) => [`src/tests/unit/zzSelfCheck/${name}: non-literal mock id in a test that loads a rewired consumer`];
+    expect(hits(new Map([[join(dir, "w.test.tsx"), consumerHead + `const x = ${bt}\${/* ${bt} */ 0}${bt};\nvi.mock(id);\n`]])))
+      .toEqual(nonLiteralOf("w.test.tsx"));
+    expect(hits(new Map([[join(dir, "x.test.tsx"), consumerHead + `const x = ${bt}\${${q}a${q}.replace(/[${bt}]/g, ${q}${q})}${bt};\nvi.mock(id);\n`]])))
+      .toEqual(nonLiteralOf("x.test.tsx"));
+    expect(hits(new Map([[join(dir, "y.test.tsx"), consumerHead + `const x = ${bt}a\${vi.doMock(id)}b${bt};\n`]])))
+      .toEqual(nonLiteralOf("y.test.tsx"));
+    // Codex r2: a division right after an interpolating template is still a division, so the real mock between is seen
+    expect(hits(new Map([[join(dir, "z.test.tsx"), consumerHead + `const foo = 1;\nconst x = ${bt}\${foo}${bt} / vi.mock(id) / 2;\n`]])))
+      .toEqual(nonLiteralOf("z.test.tsx"));
+    // /code-review: a JSX closing tag and a postfix ++ before a division are not regex starts, so the real mock is still seen
+    expect(hits(new Map([[join(dir, "ja.test.tsx"), consumerHead +
+      `render(<a>q</a>);const u = ${bt}\${id}/x${bt};\nvi.mock(id);\nconst w = ${bt}k${bt};\n`]]))).toEqual(nonLiteralOf("ja.test.tsx"));
+    expect(hits(new Map([[join(dir, "pp.test.tsx"), consumerHead + `let i = 0;\nconst a = i++ / 2; vi.mock(id); const b = 3 / 1;\n`]])))
+      .toEqual(nonLiteralOf("pp.test.tsx"));
+    // ai-review P2: a JSX self-closing tag after an expression attribute (`<X a={b} />`) is not a regex start - the real mock on
+    // the same line is still reported, and the fixture shape after such JSX is still not
+    expect(hits(new Map([[join(dir, "jx.test.tsx"), consumerHead +
+      `const b = 1;\nrender(<X a={b} />); const s = ${q}/${q}; vi.mock(id);\n`]]))).toEqual(nonLiteralOf("jx.test.tsx"));
+    expect(hits(new Map([[join(dir, "jy.test.tsx"), `import { vi } from ${q}vitest${q};\nimport Page from ${q}@/app/(jobs)/tracker/page${q};\n` +
+      `const b = 1;\nrender(<X a={b} />);\n` + fixtureShape.split("\n").slice(2).join("\n")]]))).toEqual([]);
+    // Codex r5: a statement-level regex literal after a block's '}' is still a regex, so its quote does not hide the real mock
+    expect(hits(new Map([[join(dir, "rb.test.tsx"), consumerHead +
+      `const ok = true;\nconst s = ${q}x${q};\nif (ok) { void 0; } /${q}/.test(s); vi.mock(id);\n`]]))).toEqual(nonLiteralOf("rb.test.tsx"));
+    // Codex r6: a regex whose body starts with '>' (not after a '}') is still a regex, so its quote does not hide the real mock
+    expect(hits(new Map([[join(dir, "rg.test.tsx"), consumerHead +
+      `const s = ${q}x${q};\nconst r = />'/.test(s); vi.mock(id);\n`]]))).toEqual(nonLiteralOf("rg.test.tsx"));
+    expect(hits(new Map([[join(dir, "v.test.tsx"), `import { vi } from ${q}vitest${q};\nimport Page from ${q}@/app/(jobs)/tracker/page${q};\n` +
+      `const id = ${q}@/lib/logger${q};\nconst half = 4 / 2; vi.mock(id); const r = half / 1;\n`]])))
+      .toEqual(["src/tests/unit/zzSelfCheck/v.test.tsx: non-literal mock id in a test that loads a rewired consumer"]);
     // the consumer loaded through vi.importActual (typed) next to an old-path mock
     expect(hits(new Map([[join(dir, "s.test.tsx"), `import { vi } from ${q}vitest${q};\nvi.mock(${q}@/api/jobsApi${q}, () => ({}));\n` +
       `const t = await vi.importActual<typeof import(${q}x${q})>(${q}@/app/(jobs)/tracker/_components/JobTracker${q});\n`]])))
