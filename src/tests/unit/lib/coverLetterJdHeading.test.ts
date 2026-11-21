@@ -1,0 +1,149 @@
+import { describe, expect, it } from "vitest";
+import { inferCompanyFromJdHeading, inferJdHeadingDetails, inferLocationFromJdText, inferRoleTitleFromJdText } from "@/lib/coverLetterJdHeading";
+
+describe("inferCompanyFromJdHeading", () => {
+  it("reads the company after a dash in the heading (Solar Secure JD)", () => {
+    const jd = [
+      "Junior Full Stack Web Developer — Solar Secure Solutions",
+      "",
+      "We're hiring a Junior Full Stack Web Developer (0-1 years experience) to join",
+      "our engineering team building web applications for the renewable energy sector.",
+    ].join("\n");
+    expect(inferCompanyFromJdHeading(jd)).toBe("Solar Secure Solutions");
+  });
+
+  it.each([
+    ["Backend Engineer - Acme Corp", "Acme Corp"],
+    ["Data Analyst | Northstar Analytics", "Northstar Analytics"],
+    ["Senior QA Engineer at Globex Technologies", "Globex Technologies"],
+    ["Product Designer @ Pixel Labs", "Pixel Labs"],
+    ["Python Developer, Initech Systems", "Initech Systems"],
+    ["Intelicore AI — Software Engineer", "Intelicore AI"],
+    ["Java Developer – Acme Corp (Hybrid)", "Acme Corp"],
+  ])("handles %s", (heading, expected) => {
+    expect(inferCompanyFromJdHeading(`${heading}\n\nAbout the role`)).toBe(expected);
+  });
+
+  it.each([
+    ["no separator", "Junior Full Stack Web Developer\n\nRequirements:\n- HTML"],
+    ["location after the title", "Java Developer - Remote\n\nAbout us"],
+    ["employment type after the title", "Java Developer, Full-time\n\nAbout us"],
+    ["experience after the title", "Java Developer - 3-5 years\n\nAbout us"],
+    ["a section heading", "Requirements - Skills\n\n- Java"],
+    ["two role phrases", "Backend Engineer - Frontend Engineer\n\nabout"],
+    ["a sentence", "We are hiring a developer, and you should apply today if you like Java very much"],
+    ["labelled formats are handled elsewhere", "Job Title: Java Developer - Acme\nCompany name: Acme"],
+    ["empty text", ""],
+    ["lowercase fragment", "Backend Engineer - the best team in town"],
+  ])("returns nothing for %s", (_name, jd) => {
+    expect(inferCompanyFromJdHeading(jd)).toBeUndefined();
+  });
+});
+
+describe("company and location together", () => {
+  it("splits the city off the company (Solar Secure JD with Hyderabad)", () => {
+    const jd = "Junior Full Stack Web Developer \u2014 Solar Secure Solutions, Hyderabad.\n\nWe're hiring a developer";
+    expect(inferJdHeadingDetails(jd)).toMatchObject({ company: "Solar Secure Solutions", location: "Hyderabad" });
+    expect(inferCompanyFromJdHeading(jd)).toBe("Solar Secure Solutions");
+    expect(inferLocationFromJdText(jd)).toBe("Hyderabad");
+  });
+
+  it.each([
+    ["Java Developer \u2013 Acme Corp, Pune, India", { company: "Acme Corp", location: "Pune, India" }],
+    ["Backend Engineer | Globex Technologies, Bengaluru", { company: "Globex Technologies", location: "Bengaluru" }],
+    ["Data Analyst at Northstar Analytics, Hyderabad, Telangana, India", { company: "Northstar Analytics", location: "Hyderabad, Telangana, India" }],
+    ["Backend Engineer, Initech Systems, Chennai", { company: "Initech Systems", location: "Chennai" }],
+    ["Java Developer - Acme Corp (Hybrid)", { company: "Acme Corp" }],
+  ])("reads company and location from %s", (heading, expected) => {
+    expect(inferJdHeadingDetails(`${heading}\n\nAbout the role`)).toMatchObject(expected);
+  });
+
+  it.each([
+    ["Java Developer, Hyderabad", { location: "Hyderabad" }],
+    ["Java Developer - Pune, India", { location: "Pune, India" }],
+  ])("treats a lone place after the title as a location, not a company: %s", (heading, expected) => {
+    const details = inferJdHeadingDetails(`${heading}
+
+About us`);
+    expect(details).toMatchObject(expected);
+    expect(details.company).toBeUndefined();
+  });
+
+  it("reads 'based in <place>' from the text when the heading has no location", () => {
+    expect(inferLocationFromJdText("Backend Engineer\n\nOur team is based in Pune, India and builds payments.")).toBe("Pune, India");
+    expect(inferLocationFromJdText("Backend Engineer\n\nThe office in Hyderabad is hybrid.")).toBe("Hyderabad");
+  });
+
+  it("returns no location when none is stated", () => {
+    expect(inferLocationFromJdText("Junior Developer\n\nRequirements:\n- HTML\n- Python")).toBeUndefined();
+  });
+});
+
+describe("job title", () => {
+  it("reads title, company and location together (Solar Secure JD with Hyderabad)", () => {
+    const jd = "Junior Full Stack Web Developer \u2014 Solar Secure Solutions, Hyderabad.\n\nWe're hiring a developer";
+    expect(inferJdHeadingDetails(jd)).toEqual({
+      title: "Junior Full Stack Web Developer",
+      company: "Solar Secure Solutions",
+      location: "Hyderabad",
+    });
+    expect(inferRoleTitleFromJdText(jd)).toBe("Junior Full Stack Web Developer");
+  });
+
+  it.each([
+    ["Java Developer \u2013 Acme Corp, Pune, India", "Java Developer"],
+    ["Intelicore AI \u2014 Software Engineer", "Software Engineer"],
+    ["Senior QA Engineer at Globex Technologies", "Senior QA Engineer"],
+    ["Java Developer, Hyderabad", "Java Developer"],
+    ["Junior Full Stack Web Developer", "Junior Full Stack Web Developer"],
+  ])("reads the title from %s", (heading, expected) => {
+    expect(inferRoleTitleFromJdText(`${heading}\n\nAbout the role`)).toBe(expected);
+  });
+
+  it("falls back to a 'We're hiring a <title>' sentence when the heading is not a title", () => {
+    const jd = "About us\n\nWe're hiring a Junior Full Stack Web Developer (0-1 years experience) to join our team.";
+    expect(inferRoleTitleFromJdText(jd)).toBe("Junior Full Stack Web Developer");
+  });
+
+  it.each([
+    ["a section heading", "Requirements:\n- HTML"],
+    ["a sentence", "We are looking for someone who loves building things with code every day"],
+    ["a company-only heading", "Acme Corp\n\nAbout us"],
+    ["empty text", ""],
+  ])("returns no title for %s", (_name, jd) => {
+    expect(inferRoleTitleFromJdText(jd)).toBeUndefined();
+  });
+});
+
+const NL = String.fromCharCode(10);
+
+describe("inferCompanyFromJdHeading: words that are not a company", () => {
+  it.each([
+    "Software Engineer - Payments Team",
+    "Marketing Manager - Growth Team",
+    "Software Engineer - Machine Learning",
+    "Software Engineer - Python",
+    "Senior Engineer - Level 3",
+    "Software Engineer - L5",
+    "Software Engineer - San Jose",
+    "Software Engineer - Frankfurt",
+    "Associate Director - Operations",
+    "Software Engineer, Payments",
+    "Engineering - Software Engineer",
+    "Open Roles - Software Engineer",
+    "We are hiring - Software Engineer",
+  ])("does not take a team, a technology or a place from %s as the company", (heading) => {
+    expect(inferCompanyFromJdHeading([heading, "", "About the role"].join(NL))).toBeUndefined();
+  });
+
+  it("still takes a company that carries a company word, or follows at / @", () => {
+    expect(inferCompanyFromJdHeading("Software Engineer - Payments Technologies" + NL)).toBe("Payments Technologies");
+    expect(inferCompanyFromJdHeading("Software Engineer at Stripe" + NL)).toBe("Stripe");
+    expect(inferCompanyFromJdHeading("Software Engineer @ Zeta" + NL)).toBe("Zeta");
+  });
+
+  it("keeps a legal suffix with the company: Inc. and Pvt. Ltd are not locations", () => {
+    expect(inferJdHeadingDetails("Software Engineer - Acme Corp, Inc." + NL)).toEqual({ title: "Software Engineer", company: "Acme Corp, Inc" });
+    expect(inferJdHeadingDetails("Software Engineer - Acme, Pvt. Ltd" + NL).location).toBeUndefined();
+  });
+});

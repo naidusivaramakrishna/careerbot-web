@@ -302,6 +302,13 @@ export async function generateCoverLetter(
           "Idempotency-Key": idempotencyKey,
           "X-Skip-Auth-Redirect": "true",
         },
+        // The shared client must not silently resend this POST (same
+        // Idempotency-Key) after a 500/503. The resend can land while the first
+        // attempt still holds the backend's duplicate-request slot, which
+        // answers 409 IDEMPOTENCY_IN_PROGRESS even though the letter is being
+        // written. The page owns recovery (see the 409 handling there).
+        _skipAiRetry: true,
+        _skipCrashReplay: true,
       },
     );
     return data;

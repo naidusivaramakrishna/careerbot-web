@@ -1632,9 +1632,18 @@ Object.values(DOMAIN_SKILLS).forEach((categories) => {
   });
 });
 
+// The skills API refuses a category name none of whose words is a professional term
+// it knows ("Frameworks & Libraries" and "Pedagogical Expertise" are refused). For
+// those labels, send a name with a known word in it. The editor still shows the
+// label; the name only decides the slug the skills are stored under.
+const API_NAME_BY_KEY: Record<string, string> = {
+  frameworks_libraries: 'Software Frameworks & Libraries',
+  pedagogical_expertise: 'Pedagogical Design Expertise',
+};
+
 /** Category name to send to the skills API for an editor category key. */
 export function skillCategoryApiName(key: string): string {
-  return FIXED_API_CATEGORY_NAMES[key] ?? LABEL_BY_KEY[key] ?? key;
+  return FIXED_API_CATEGORY_NAMES[key] ?? API_NAME_BY_KEY[key] ?? LABEL_BY_KEY[key] ?? key;
 }
 
 /** Mirror of the backend's slugify_category (camel_to_snake + non-alnum → "_"). */
@@ -1655,8 +1664,12 @@ export function domainSkillKeyForSlug(slug: string, domain?: string | null): str
   if (!domain) return undefined;
   const categories = DOMAIN_SKILLS[domain as SkillDomain];
   if (!categories) return undefined;
+  // A record may hold the skills under the slug of the label too (a parsed or
+  // AI-written resume, or one saved before the API name above was sent).
   const match = categories.find(
-    (c) => !(c.key in FIXED_API_CATEGORY_NAMES) && slugifySkillCategory(skillCategoryApiName(c.key)) === slug,
+    (c) =>
+      !(c.key in FIXED_API_CATEGORY_NAMES) &&
+      (slugifySkillCategory(skillCategoryApiName(c.key)) === slug || slugifySkillCategory(c.label) === slug),
   );
   return match?.key;
 }

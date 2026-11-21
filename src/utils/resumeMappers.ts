@@ -4,6 +4,7 @@
 import type { ResumeData, CategorizedSkills, CustomSection, CustomField, CustomCategory } from "@/app/(resume)/builder/creation/_context/ResumeContext";
 import { mergeEducationDegree } from "@/utils/educationPersistence";
 import { headlineRole } from "@/utils/targetRole";
+import { withoutBlankEntries } from "@/utils/blankEntries";
 import { isAbbreviationPeriod, normalizeCustomSectionName } from "@/app/(resume)/builder/creation/_utils/customSectionIdentity";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -12,6 +13,9 @@ type AnyRecord = Record<string, any>;
 function str(v: unknown, fallback = ""): string {
   if (typeof v === "string") return v.trim();
   if (v == null) return fallback;
+  // A plain-string entry has no fields, but its property names still resolve to String's own methods
+  // ("text".link is a function): never print their source as the field's value.
+  if (typeof v === "function") return fallback;
   return String(v).trim();
 }
 
@@ -130,7 +134,16 @@ export function withEducationScoreValue(edu: AnyRecord, value: string): AnyRecor
  * to the builder's ResumeData shape.
  * Handles all field-name aliases: snake_case (parser), camelCase (enhanced_resume).
  */
+/**
+ * Parser / AI output as the builder's resume data. Entries that carry no content (`{}`, `""`, an object whose
+ * fields are all null or "") are dropped, so a section the resume does not have is not drawn as a heading over
+ * an empty body.
+ */
 export function mapParserOutputToBuilderData(rawParsedData: unknown): Partial<ResumeData> {
+  return withoutBlankEntries(mapParserOutput(rawParsedData));
+}
+
+function mapParserOutput(rawParsedData: unknown): Partial<ResumeData> {
   const p = (rawParsedData as AnyRecord) || {};
 
   // snake_case sources (raw parser output)
@@ -512,11 +525,16 @@ export function mapParserOutputToBuilderData(rawParsedData: unknown): Partial<Re
   ));
 
   /* ── Projects ── */
-  const projects = arr<AnyRecord>(
-    p.projects || p.project_details || llm.projects
+  // entries(): a plain-text project ("Quiz app") becomes the title instead of a blank entry
+  const projects = entries(
+    p.projects || p.project_details || llm.projects,
+    "title",
   ).map((proj) => ({
     ...mappedId(proj),
     title: str(proj.name) || str(proj.title) || str(proj.projectName),
+    // `company` only. A `client` is printed by the exports on its own line, not in the title, so folding it into
+    // the Company Name would make the preview ("Project - Client") differ from the PDF/DOCX.
+    company: str(proj.company),
     description:
       str(proj.description) ||
       str(proj.summary) ||
@@ -541,7 +559,8 @@ export function mapParserOutputToBuilderData(rawParsedData: unknown): Partial<Re
   }));
 
   /* ── Internships ── */
-  const internships = arr<AnyRecord>(p.internships || llm.internships).map((intern) => {
+  // entries(): a plain-text internship ("Summer intern at Acme") becomes the role instead of a blank entry
+  const internships = entries(p.internships || llm.internships, "role").map((intern) => {
     const isCurrentIntern = Boolean(
       intern.is_current ||
       intern.currently_working ||
@@ -1109,6 +1128,42 @@ function splitIntoPoints(raw: unknown): string[] {
   return [];
 }
 
+/**
+ * A listed section the resume wrote as "Heading" then "Description" lines (the parser flattens them into one
+ * list): one field per heading, label = heading, value = description. Lines with no heading stay a plain list.
+ */
+function toListedSectionFields(data: unknown, sectionName: string): CustomField[] {
+  const base = toCustomFields(data, sectionName);
+  const lines = base.length === 1 && base[0].fieldType === "list" ? (base[0].value as string[]) : [];
+  const isTitle = (line: string) => line.split(/\s+/).length <= 7 && !/[.!?]\s*$/.test(line);
+  const fields: CustomField[] = [];
+  let loose: string[] = [];
+  const flush = () => {
+    if (loose.length) fields.push({ id: uid(), fieldName: sectionName, fieldType: "list", value: loose });
+    loose = [];
+  };
+  let paired = false;
+  for (let i = 0; i < lines.length; i++) {
+    const next = lines[i + 1];
+    if (isTitle(lines[i]) && next !== undefined && !isTitle(next)) {
+      flush();
+      fields.push({ id: uid(), fieldName: lines[i], fieldType: "textarea", value: next });
+      paired = true;
+      i++;
+    } else {
+      loose.push(lines[i]);
+    }
+  }
+  flush();
+  return paired ? fields : base;
+}
+
+// Parsed section lists the builder has no editor section for, with the heading they are shown under.
+const UNHEADED_SECTION_KEYS: ReadonlyArray<readonly [string, string]> = [
+  ["extracurricular_activities", "Extra-Curricular Activities"],
+  ["co_curricular_activities", "Co-Curricular Activities"],
+];
+
 function buildCustomSections(p: AnyRecord, llm: AnyRecord = {}): CustomSection[] {
   // A saved builder/enhanced resume owns this collection. In particular, an
   // explicit [] means the user deleted every custom section and must not fall
@@ -1194,6 +1249,19 @@ function buildCustomSections(p: AnyRecord, llm: AnyRecord = {}): CustomSection[]
         fields,
         ...(mappedTo === "core_competencies" ? { source: "core_competencies" as const } : {}),
       });
+    }
+
+    // An enhanced resume (the builder's import path) keeps the parsed section lists but not section_metadata,
+    // so the loop above finds no heading for them. The builder has no editor section for these, so each one
+    // not already added by heading becomes a custom section instead of vanishing from the preview and export.
+    const haveHeading = new Set(sections.map(section => normalizeCustomSectionName(section.sectionName)));
+    // A heading the resume itself used for that list ("Extracurricular Activities") was already added by the loop above.
+    const mappedKeys = new Set(sectionMeta.map(meta => str(meta?.mapped_to)));
+    for (const [key, heading] of UNHEADED_SECTION_KEYS) {
+      if (haveHeading.has(normalizeCustomSectionName(heading)) || mappedKeys.has(key)) continue;
+      const fields = toListedSectionFields(p[key] ?? llm[key], heading);
+      if (fields.length === 0) continue;
+      sections.push({ id: uid(), sectionName: heading, fields });
     }
   }
 
