@@ -1,9 +1,9 @@
 /**
  * Stage 3 resume-builder part 2 (AB#3493): 27 used files moved by git mv (byte-identical) into src/modules/candidate-features/resume-builder/
  * (old relative layout kept): builder creation _utils (10), _lib (4), _hooks (7), _context/ScoreContext, _components/score/FullAtsScoreCard +
- * MultiColorCircularScore, templates/_utils/educationScoreCell, start/_components ResumeCard, YourResumes. Three TYPE-ONLY
- * layout shims serve the moved files' relative type imports of files that stay at their old paths (creation/_context/ResumeContext,
- * start/page, start/list/page).
+ * MultiColorCircularScore, templates/_utils/educationScoreCell, start/_components ResumeCard, YourResumes. Two TYPE-ONLY
+ * layout shims serve the moved files' relative type imports of route pages that stay (start/page, start/list/page); the part-2
+ * creation/_context/ResumeContext shim became a runtime re-export in part 3 (AB#3495, pinned by resumeBuilderPart3Bridges).
  * This test proves: exact runtime names at base and old === leaf identity; exact bridge and shim texts (shims export no runtime value);
  * exported types identical; relative imports verbatim; one ScoreContext and one fix-highlight store behind the bridges; leaves equal to
  * their base blobs; mock-bypass guard; no product import of the leaves; front door unchanged.

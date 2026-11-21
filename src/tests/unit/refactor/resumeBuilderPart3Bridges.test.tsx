@@ -13,6 +13,8 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { dirname, join, normalize } from "node:path";
 
+import React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, expectTypeOf, it } from "vitest";
 
 import * as oldAISuggestions from "@/app/(resume)/builder/creation/_components/editor/AISuggestions";
@@ -247,7 +249,7 @@ const DOOR_NAMES = [
   "sectionRequiredFields", "sectionsForOrderList", "summaryVisibleLength", "technologies", "toBuilderPayloadKey", "withResumeTypeScale",
 ];
 
-describe("resume-builder part 2 bridges: builder utils/hooks/score, resume list cards (AB#3493)", () => {
+describe("resume-builder part 3 bridges: editor parts, ResumeGPT, job match, AI review, header (AB#3495)", () => {
   it("covers all 35 moved files", () => {
     expect(ITEMS).toHaveLength(35);
   });
@@ -260,7 +262,7 @@ describe("resume-builder part 2 bridges: builder utils/hooks/score, resume list 
       base = execFileSync("git", ["rev-parse", `75b0408b:src/${oldPath}`], { cwd: process.cwd(), encoding: "utf8" }).trim();
     } catch {
       // base commit not in this clone (shallow CI checkout): the name lists above still pin the exports; say so instead of a silent pass
-      console.warn(`resumeBuilderPart2Bridges: base 75b0408b not in this clone - blob check skipped for ${oldPath}`);
+      console.warn(`resumeBuilderPart3Bridges: base 75b0408b not in this clone - blob check skipped for ${oldPath}`);
       return;
     }
     const now = execFileSync("git", ["hash-object", join("src/modules", leaf)], { cwd: process.cwd(), encoding: "utf8" }).trim();
@@ -323,6 +325,22 @@ describe("resume-builder part 2 bridges: builder utils/hooks/score, resume list 
     expect(names(resumeContextShim as Mod)).toEqual(names(oldResumeContext as Mod));
     for (const k of names(oldResumeContext as Mod)) expect((resumeContextShim as Mod)[k], k).toBe((oldResumeContext as Mod)[k]);
     expect(typeof (resumeContextShim as Mod).useResume).toBe("function");
+  });
+
+  it("one InlineEditorContext: a provider from the old path feeds a consumer of the moved leaf, and vice versa", () => {
+    const OldCtx = oldInlineEditorContext.InlineEditorContext as React.Context<unknown>;
+    const NewCtx = newInlineEditorContext.InlineEditorContext as React.Context<unknown>;
+    const value = { marker: "bridge" };
+    function ReadNew() {
+      const v = React.useContext(NewCtx) as { marker?: string } | null | undefined;
+      return <span>{v?.marker ?? "none"}</span>;
+    }
+    function ReadOld() {
+      const v = React.useContext(OldCtx) as { marker?: string } | null | undefined;
+      return <span>{v?.marker ?? "none"}</span>;
+    }
+    expect(renderToStaticMarkup(<OldCtx.Provider value={value}><ReadNew /></OldCtx.Provider>)).toContain("bridge");
+    expect(renderToStaticMarkup(<NewCtx.Provider value={value}><ReadOld /></NewCtx.Provider>)).toContain("bridge");
   });
 
   it("the resume-builder front door publishes the same names and none of the moved files", () => {
