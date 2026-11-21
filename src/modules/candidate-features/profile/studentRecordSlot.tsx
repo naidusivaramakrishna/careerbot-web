@@ -9,7 +9,9 @@
  * the very place it called useStudentRecord before: same mount timing, same session minting, same returned object.
  *
  * Safety (rules of hooks): the provider FREEZES the hook it gets on first render, so the hook a ProfileTabs calls can never
- * change between renders. Outside a provider the hook returns a stable `{ status: 'none' }` (no College tab).
+ * change between renders (development note: a Fast Refresh edit of useStudentRecord is picked up after a full remount).
+ * Outside a provider the hook returns a stable `{ status: 'none' }` (no College tab) - on purpose, the same as a
+ * non-student: today only the /profile page renders ProfileTabs, and it installs the provider (rendered test).
  * The record type is the profile's own structural view of exactly the fields the College tab shows.
  */
 import { createContext, useContext, useRef, type ReactNode } from 'react';

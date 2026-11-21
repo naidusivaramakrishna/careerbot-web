@@ -5,10 +5,10 @@
  * useStudentRecord into ProfileStudentRecordProvider; ProfileTabs calls it through useProfileStudentRecord() at the same call
  * site. Proves:
  *  - outside a provider the slot is a stable { status: 'none' } and ProfileTabs never calls useStudentRecord;
- *  - inside, the provided hook runs exactly once per ProfileTabs render and its very object reaches ProfileTabs;
+ *  - inside, the provided hook runs on ProfileTabs' renders (only there) and its very object reaches ProfileTabs;
  *  - the hook does not run until ProfileTabs renders (same mount timing as the direct call);
  *  - the provider freezes the first hook, so a re-render with another function cannot change the hook order;
- *  - useStudentRecord's type fits the slot (compile-time) and the /profile page installs the provider with it;
+ *  - useStudentRecord's type fits the slot (compile-time) and the real /profile page feeds it to the profile (rendered);
  *  - no file of the profile module imports @/hooks/useStudentRecord or other college code.
  */
 import React from "react";
@@ -29,7 +29,18 @@ import { useStudentRecord } from "@/hooks/useStudentRecord";
 const PROFILE_DATA = vi.hoisted(() => ({}));
 vi.mock("@/modules/candidate-features/profile/context/ProfileContext", () => ({
   useProfileContext: () => ({ profileData: PROFILE_DATA, activeTab: "Personal Information", setActiveTab: vi.fn() }),
+  ProfileContextProvider: ({ children }: { children: React.ReactNode }) => children,
 }));
+// the /profile page's other children, for the page composition test (MainSection -> a probe of the slot)
+vi.mock("@/modules/candidate-features/profile/_components/MainSection", async () => {
+  const slot = await import("@/modules/candidate-features/profile/studentRecordSlot");
+  return { default: () => React.createElement("div", { "data-testid": "main" }, slot.useProfileStudentRecord().status) };
+});
+vi.mock("@/modules/candidate-features/profile/_components/RightSection", () => ({ default: () => null }));
+vi.mock("@/contexts/DashboardContext", () => ({ useDashboard: () => ({ data: null }) }));
+vi.mock("@/api/userApi", () => ({ getProfile: vi.fn(() => Promise.resolve({ email: null, is_verified: true })) }));
+vi.mock("@/components/EmailVerificationBanner", () => ({ EmailVerificationBanner: () => null }));
+vi.mock("@/hooks/useCollegeMembership", () => ({ useIsStudentOnly: () => false }));
 const directHook = vi.hoisted(() => vi.fn(() => ({ status: "ready", record: { college: { name: "X" }, student: null, people: null } })));
 vi.mock("@/hooks/useStudentRecord", () => ({ useStudentRecord: directHook }));
 const stub = vi.hoisted(() => (name: string) => ({
@@ -75,7 +86,7 @@ describe("profile college slot (AB#3498 follow-up)", () => {
     expect(directHook).not.toHaveBeenCalled();
   });
 
-  it("inside: the provided hook runs once per ProfileTabs render and its very object reaches ProfileTabs", () => {
+  it("inside: the provided hook runs on ProfileTabs' renders (only there) and its very object reaches ProfileTabs", () => {
     const hook = vi.fn(() => READY);
     const wrapper = ({ children }: { children: React.ReactNode }) => (
       <ProfileStudentRecordProvider useStudentRecord={hook}>{children}</ProfileStudentRecordProvider>
@@ -83,9 +94,12 @@ describe("profile college slot (AB#3498 follow-up)", () => {
     const { result } = renderHook(() => useProfileStudentRecord(), { wrapper });
     expect(result.current).toBe(READY);
     hook.mockClear();
-    render(tabs(), { wrapper });
+    const Sibling = () => <span />;
+    render(<>{tabs()}<Sibling /></>, { wrapper });
     expect(labels()[0]).toContain("College");
-    expect(hook.mock.calls.length).toBeGreaterThan(0);
+    const afterMount = hook.mock.calls.length;
+    expect(afterMount).toBeGreaterThan(0);
+    expect(directHook).not.toHaveBeenCalled();
   });
 
   it("the hook does not run until ProfileTabs renders (same mount point as the direct call)", () => {
@@ -106,11 +120,11 @@ describe("profile college slot (AB#3498 follow-up)", () => {
     expect(screen.getByTestId("s").textContent).toBe("ready");
   });
 
-  it("the /profile page installs the provider with useStudentRecord around the profile content", () => {
-    const page = readFileSync(join(process.cwd(), "src/app/(user)/profile/page.tsx"), "utf8");
-    expect(page).toContain('import { useStudentRecord } from "@/hooks/useStudentRecord";');
-    expect(page).toContain('import { ProfileStudentRecordProvider } from "@/modules/candidate-features/profile/doors/studentRecordSlot";');
-    expect(page).toMatch(/<ProfileStudentRecordProvider useStudentRecord=\{useStudentRecord\}>\s*<ProfileContextProvider>\s*<ProfileContent \/>/);
+  it("the real /profile page feeds useStudentRecord to the profile through the slot (rendered)", async () => {
+    const { default: ProfilePage } = await import("@/app/(user)/profile/page");
+    render(<ProfilePage />);
+    expect((await screen.findByTestId("main")).textContent).toBe("ready");
+    expect(directHook).toHaveBeenCalled();
   });
 
   it("no file of the profile module imports the student-record hook or other college code", () => {
@@ -118,7 +132,10 @@ describe("profile college slot (AB#3498 follow-up)", () => {
     const walk = (d: string): string[] =>
       readdirSync(d, { withFileTypes: true }).flatMap((e) =>
         e.isDirectory() ? walk(join(d, e.name)) : /\.tsx?$/.test(e.name) ? [join(d, e.name)] : []);
-    const bad = walk(root).filter((f) => /@\/hooks\/useStudentRecord|modules\/college\//.test(readFileSync(f, "utf8")));
+    // college code: the student record / membership hooks, the institution API, session and types, the college zone
+    const COLLEGE = /useStudentRecord$|useCollegeMembership$|institution(Api|Session|PublicApi)?$|types\/institution$|modules\/college\//;
+    const specs = (t: string) => [...t.matchAll(/(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)["'`]([^"'`]+)["'`]/g)].map((m) => m[1]);
+    const bad = walk(root).flatMap((f) => specs(readFileSync(f, "utf8")).filter((x) => COLLEGE.test(x)).map((x) => `${f}: ${x}`));
     expect(bad).toEqual([]);
   });
 });
