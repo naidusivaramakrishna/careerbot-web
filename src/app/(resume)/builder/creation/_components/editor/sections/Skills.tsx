@@ -725,7 +725,7 @@ const Skills: React.FC = () => {
                     <strong>Categorize your skills</strong> to make them easy to scan. Group them by Programming Languages, Frameworks, Databases, Tools, Cloud Platforms, and Soft Skills.
                   </p>
                   <p>
-                    Use <strong>Add custom category</strong> to create your own skill groups like "Architecture Patterns", "DevOps Tools", or any domain-specific set.
+                    Use <strong>Add custom category</strong> to create your own skill groups like &quot;Architecture Patterns&quot;, &quot;DevOps Tools&quot;, or any domain-specific set.
                   </p>
                   <p>
                     Use specific, searchable keywords that ATS systems recognize. Include both hard skills (technical) and soft skills (communication, leadership).
