@@ -49,7 +49,7 @@ import WorkExperience from "@/app/(resume)/builder/creation/_components/editor/s
 vi.mock("@/app/(resume)/builder/creation/_context/ResumeContext", () => ({
   useResume: vi.fn(),
 }));
-vi.mock("@/app/(resume)/builder/creation/_hooks/useValidation", () => ({
+vi.mock("@/modules/candidate-features/resume-builder/creation/_hooks/useValidation", () => ({
   useValidation: vi.fn(),
 }));
 vi.mock("next/navigation", () => ({

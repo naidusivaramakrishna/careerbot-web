@@ -28,7 +28,7 @@ vi.mock('@/app/(resume)/builder/creation/_context/ResumeContext', () => ({
   useResume: () => ctx.value,
 }));
 
-vi.mock('@/app/(resume)/builder/creation/_hooks/useValidation', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/creation/_hooks/useValidation', () => ({
   useValidation: () => ({ errors: {} }),
 }));
 
@@ -37,12 +37,12 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => ({ get: (key: string) => (key === 'source' ? search.source : null) }),
 }));
 
-vi.mock('@/app/(resume)/builder/creation/_components/editor/SectionTipsPanel', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/creation/_components/editor/SectionTipsPanel', () => ({
   default: () => null,
 }));
 
 // Minimal chips input: shows the selected chips and exposes add/remove buttons.
-vi.mock('@/app/(resume)/builder/creation/_components/editor/TechnologyChipsInput', () => {
+vi.mock('@/modules/candidate-features/resume-builder/creation/_components/editor/TechnologyChipsInput', () => {
   const Chips = React.forwardRef(function Chips(
     props: {
       label: string;
