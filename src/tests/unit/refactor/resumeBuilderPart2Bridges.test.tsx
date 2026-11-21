@@ -199,11 +199,9 @@ const BYPASSED_MOCKERS: Record<string, string[]> = {
   ].map((p) => [`${B}${p}`, [] as string[]])),
 };
 
-// type-only layout shims: [path under src/modules/, exact text]
+// type-only layout shims: [path under src/modules/, exact text]. The part-2 ResumeContext shim became a runtime re-export in part 3
+// (AB#3495); resumeBuilderPart3Bridges.test.tsx pins its text now.
 const SHIMS: Array<[string, string]> = [
-  [`${RB}creation/_context/ResumeContext.ts`,
-    `// @refactor-bridge ${AB}: layout shim for the moved customSectionIdentity/suggestionSection ('../_context/ResumeContext', type-only); real file src/app/(resume)/builder/creation/_context/ResumeContext.tsx (not moved) - delete in Stage 5\n` +
-    `export type { CustomSection, ResumeData } from '@/app/(resume)/builder/creation/_context/ResumeContext';\n`],
   [`${RB}start/page.ts`,
     `// @refactor-bridge ${AB}: layout shim for the moved YourResumes ('../page', type-only); real file src/app/(resume)/builder/start/page.tsx (route, stays) - delete in Stage 5\n` +
     `export type { StartResume } from '@/app/(resume)/builder/start/page';\n`],

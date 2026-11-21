@@ -28,7 +28,7 @@ vi.mock('@/app/(resume)/builder/creation/_context/ResumeContext', () => ({
   }),
 }));
 
-vi.mock('@/app/(resume)/builder/creation/_hooks/useSavedResumeSnapshot', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/creation/_hooks/useSavedResumeSnapshot', () => ({
   useSavedResumeSnapshot: (data: unknown) => data,
 }));
 
