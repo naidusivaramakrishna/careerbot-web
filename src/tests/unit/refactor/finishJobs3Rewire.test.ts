@@ -101,6 +101,19 @@ const CONSUMERS: Array<[string, string[]]> = [
   ["modules/b2c/jobs/jobsApi", ["lib/http", "lib/correlationId"]],
   ["modules/b2c/jobs/extensionApi", ["lib/http"]],
   ["modules/b2c/jobs/jobApplication", ["lib/http"]],
+  // AB#3575: jobslogin UI files moved; their sibling imports now resolve to the module files, so a mock of the old bridge path
+  // would no longer replace what these consumers load
+  ["modules/b2c/jobs/components/JobsContents", ["app/(jobs)/jobslogin/_components/sidebar/JobList", "app/(jobs)/jobslogin/_components/sidebar/JobsRightSidebar", "app/(jobs)/jobslogin/_components/chat/NancyChat",
+    "app/(jobs)/jobslogin/_components/JobsFilterSidebar", "app/(jobs)/jobslogin/_components/JobDetailsInline", "app/(jobs)/jobslogin/_components/Pagination", "app/(jobs)/jobslogin/_components/JobsTabs", "app/(jobs)/jobslogin/_components/JobSkeleton", "app/(jobs)/jobslogin/_components/filters/filterConstants",
+    "app/(jobs)/jobslogin/_components/utils/jobFilterUtils", "app/(jobs)/jobslogin/_components/utils/smartMatchError"]],
+  ["modules/b2c/jobs/components/JobDetailsInline", ["app/(jobs)/jobslogin/_components/job-cards/ApplicationModal"]],
+  ["modules/b2c/jobs/components/JobsFilterSidebar", ["app/(jobs)/jobslogin/_components/filters/filterConstants", "app/(jobs)/jobslogin/_components/utils/jobFilterUtils"]],
+  ["modules/b2c/jobs/job-cards/JobCard", ["app/(jobs)/jobslogin/_components/job-cards/ApplicationModal", "app/(jobs)/jobslogin/_components/job-cards/JobPreviewModal",
+    "app/(jobs)/jobslogin/_components/job-cards/ResumeCustomizePrompt", "app/(jobs)/jobslogin/_components/utils/matchBand", "app/(jobs)/jobslogin/_components/utils/fixResumeForJob"]],
+  ["modules/b2c/jobs/job-cards/JobPreviewModal", ["app/(jobs)/jobslogin/_components/utils/matchBand"]],
+  ["modules/b2c/jobs/chat/NancyChat", ["app/(jobs)/jobslogin/_components/chat/NancyGuideModal"]],
+  ["modules/b2c/jobs/sidebar/JobList", ["app/(jobs)/jobslogin/_components/job-cards/JobCard"]],
+  ["modules/b2c/jobs/sidebar/JobsRightSidebar", ["app/(jobs)/jobslogin/_components/sidebar/TopPickCard", "app/(jobs)/jobslogin/_components/sidebar/TrendingSkillsCard"]],
   ["modules/b2c/jobs/home/JobsHomePage",
     ["components/SignUpModal", "app/(landing)/_components/LandingNavbar", "app/(landing)/_components/LandingFooter", "hooks/useAuth"]],
 ];

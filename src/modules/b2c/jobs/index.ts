@@ -7,7 +7,7 @@
 // premium/credit action), jobTracking.ts (localStorage), targetRole.ts, fixResumeForJob.ts, smartMatchError.ts,
 // job-cards/ApplicationModal.tsx, home/JobsHomePage.tsx (/jobs), tracking/_components/JobTracker.tsx (/jobs/tracking)
 // and tracker/_components/JobTracker.tsx (/tracker). Still at their old paths: the app/(jobs) route files, the
-// jobslogin files open PR #512 edits, and JobCard/JobPreviewModal/MatchAnalysisModal/JobList/JobDetailsInline
+// jobslogin files open PR #512 edits, and MatchAnalysisModal (premiumApi); AB#3575 moved JobCard/JobPreviewModal/JobList/JobDetailsInline/JobsContents/JobsFilterSidebar/NancyChat/JobsRightSidebar/TrendingSkillsCard (old paths are bridges)
 // (relative imports that would not resolve at the new path). AB#3489 rewired the moved files' imports that cost nothing: own
 // files relative (jobsApi, jobTracking, jobIdHelper). AB#3494 (owner 2026-11-20 night (b)/(c)) moved the other legacy
 // imports onto small split doors of their modules (foundation/http/doors/http, foundation/tracing/doors/correlationId,
@@ -23,7 +23,7 @@
 // chat/PromptCard.tsx (AB#3347) is the 'use client' prompt button of the jobslogin Nancy guide modal
 // chat/NancyGuideModal.tsx (batch 5 AB#3350, 'use client'; it imports ./PromptCard next to it).
 // job-cards/ResumeCustomizePrompt.tsx (batch 5 AB#3350) is the 'use client' "customize your resume first?"
-// prompt of the jobslogin JobCard (job-cards/JobCard.tsx stays at its old path).
+// prompt of the jobslogin JobCard (job-cards/JobCard.tsx moved by AB#3575).
 export * from './matchBand';
 export * from './jobFilterUtils';
 export * from './filterConstants';
