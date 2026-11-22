@@ -1463,6 +1463,25 @@ describe('ResumeContext', () => {
       expect(sameId).toEqual([expect.objectContaining({ status: 'pending', message: newProblem.message })]);
     });
 
+    // Sibling (ai-review on #560, ResumeContext undo request): the delete-fix request names the id only and the server
+    // undoes the LAST fix applied under it, so with two finished fixes of one id it may revert the other card.
+    it('two finished server fixes under one id: Undo sends nothing and says why', async () => {
+      await showFixedAndPendingWithOneId();
+      await act(async () => {
+        await latestContext.applyAutoFix('suggestion-1');
+      });
+      const fixed = latestContext.enhancedSuggestions.filter((s) => s.id === 'suggestion-1' && s.status === 'fixed');
+      expect(fixed).toHaveLength(2);
+
+      await act(async () => {
+        await expect(latestContext.undoFix('suggestion-1', fixed[0])).rejects.toThrow(/share this card's id/);
+      });
+
+      expect(mockDeleteFix).not.toHaveBeenCalled();
+      const after = latestContext.enhancedSuggestions.filter((s) => s.id === 'suggestion-1');
+      expect(after.map((s) => s.status)).toEqual(['fixed', 'fixed']);
+    });
+
     it('a successful Undo whose partial reply omits the id keeps the pending card', async () => {
       await showFixedAndPendingWithOneId();
       mockDeleteFix.mockResolvedValueOnce({
@@ -1537,8 +1556,31 @@ describe('ResumeContext', () => {
       expect(addSkillToEnhancedResume).toHaveBeenCalledWith('enhanced-1', 'tools', 'Kubernetes');
     });
 
-    it('a clicked card whose text no longer names the skill still finds the id\'s only skill Undo data', async () => {
+    // The same issue, reworded: it quotes the same resume text (before_example), so isSameIssue holds.
+    it('a clicked card reworded by a sync (same issue) still finds the id\'s only skill Undo data', async () => {
       vi.mocked(addSkillToEnhancedResume).mockResolvedValue({ id: 'restored-1' } as never);
+      renderProvider({ resumeId: 'enhanced-1', source: 'enhanced' });
+      await screen.findByText('Name: Enhanced Avery');
+      await act(async () => {
+        latestContext.setResumeData((previous) => ({ ...previous, skills: ['Docker'] }));
+      });
+      await act(async () => {
+        latestContext.syncEnhancedScore({ ...scoreWith('Docker'), suggestions: [{ ...skillCard('Docker'), before_example: 'Docker' }] });
+      });
+      await act(async () => { latestContext.resolveSkillRemovedSuggestions('Docker', 'tools'); });
+      const docker = latestContext.enhancedSuggestions.find((suggestion) => suggestion.id === 'skill-1')!;
+
+      await act(async () => { await latestContext.undoFix('skill-1', { ...docker, message: 'Show Docker in a project.' }); });
+
+      expect(addSkillToEnhancedResume).toHaveBeenCalledWith('enhanced-1', 'tools', 'Docker');
+      expect(mockDeleteFix).not.toHaveBeenCalled();
+    });
+
+    // ai-review at 22bcadf6: the id's only skill entry was taken for ANY clicked card that names no skill. A later scan
+    // reused the id for another issue that the user fixed on the server; its Undo re-added the deleted skill instead.
+    it('Undo on a server-fixed card of another issue under the same id goes to the server, not the skill entry', async () => {
+      vi.mocked(addSkillToEnhancedResume).mockResolvedValue({ id: 'restored-1' } as never);
+      mockDeleteFix.mockResolvedValueOnce({ success: true, deleted_suggestion_id: 'skill-1' } as never);
       renderProvider({ resumeId: 'enhanced-1', source: 'enhanced' });
       await screen.findByText('Name: Enhanced Avery');
       await act(async () => {
@@ -1546,11 +1588,27 @@ describe('ResumeContext', () => {
       });
       await act(async () => { latestContext.syncEnhancedScore(scoreWith('Docker')); });
       await act(async () => { latestContext.resolveSkillRemovedSuggestions('Docker', 'tools'); });
-      const docker = latestContext.enhancedSuggestions.find((suggestion) => suggestion.id === 'skill-1')!;
+      const otherIssue = { id: 'skill-1', section: 'Skills', fix_type: 'manual', message: 'Group your skills by category.' };
+      await act(async () => {
+        latestContext.syncEnhancedScore({ ...scoreWith('Docker'), suggestions: [otherIssue] });
+      });
+      const pendingOther = latestContext.enhancedSuggestions.find((s) => s.id === 'skill-1' && s.status !== 'fixed')!;
+      expect(pendingOther.message).toBe(otherIssue.message);
+      mockApplyFix.mockResolvedValueOnce({
+        success: true,
+        suggestions: [],
+        applied_fixes: [{ suggestion_id: 'skill-1', status: 'applied', undo_available: true }],
+        operation: { type: 'apply_fix', suggestion_id: 'skill-1' },
+      } as never);
+      await act(async () => { await latestContext.applyAutoFix('skill-1'); });
+      const fixedOther = latestContext.enhancedSuggestions.find((s) =>
+        s.id === 'skill-1' && s.status === 'fixed' && s.message === otherIssue.message)!;
+      expect(fixedOther).toBeDefined();
 
-      await act(async () => { await latestContext.undoFix('skill-1', { ...docker, message: 'Show Docker in a project.' }); });
+      await act(async () => { await latestContext.undoFix('skill-1', fixedOther); });
 
-      expect(addSkillToEnhancedResume).toHaveBeenCalledWith('enhanced-1', 'tools', 'Docker');
+      expect(addSkillToEnhancedResume).not.toHaveBeenCalled();
+      expect(mockDeleteFix).toHaveBeenCalledWith({ enhancer_state: 'enhanced-1', suggestion_id: 'skill-1' });
     });
 
     it('a clicked card that names another skill never takes the id\'s only entry (it restores nothing local)', async () => {
