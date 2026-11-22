@@ -1,11 +1,11 @@
 'use client';
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import LandingNavbar from '@/app/(landing)/_components/LandingNavbar';
-import LandingFooter from '@/app/(landing)/_components/LandingFooter';
-import SignUpModal from '@/components/SignUpModal';
-import { useTenant } from '@/contexts/TenantContext';
-import { sanitizeAuthRedirect } from '@/lib/authRedirect';
+import LandingNavbar from './landing/LandingNavbar';
+import LandingFooter from './landing/LandingFooter';
+import SignUpModal from '@/modules/foundation/session-ui/doors/SignUpModal';
+import { useTenant } from '@/modules/foundation/session-ui/doors/TenantContext';
+import { sanitizeAuthRedirect } from '@/modules/foundation/session/doors/authRedirect';
 
 type BlogChromeContextValue = { openSignup: () => void; openSignin: () => void };
 

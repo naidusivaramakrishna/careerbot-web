@@ -18,11 +18,11 @@ vi.mock('next/navigation', () => ({
   },
 }));
 
-vi.mock('@/contexts/TenantContext', () => ({
+vi.mock('@/modules/foundation/session-ui/doors/TenantContext', () => ({
   useTenant: () => ({ setActiveTenant }),
 }));
 
-vi.mock('@/components/SignUpModal', () => ({
+vi.mock('@/modules/foundation/session-ui/doors/SignUpModal', () => ({
   default: ({
     open,
     onClose,
