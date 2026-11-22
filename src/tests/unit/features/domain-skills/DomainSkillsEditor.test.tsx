@@ -634,6 +634,42 @@ describe('Skills editor — domain category stored under the label name', () => 
     expect(toast.error).not.toHaveBeenCalled();
   });
 
+  it('removes both copies, each with its own id, when the load recorded the skill in both buckets', async () => {
+    applyCareerTemplate('software_engineering');
+    const { skillBucketIdKey } = await import('@/config/domainSkills');
+    const { toast } = await import('sonner');
+    const map = {
+      'frameworks_libraries:React / Vue / Angular': 'old-1',
+      [skillBucketIdKey('frameworks_libraries', 'Software Frameworks & Libraries', 'React / Vue / Angular')]: 'new-1',
+      [skillBucketIdKey('frameworks_libraries', 'Frameworks & Libraries', 'React / Vue / Angular')]: 'old-1',
+    };
+    render(<Harness initial={{ resume_id: 'r1', categorizedSkills: frameworksSkills(map) }} />);
+    fireEvent.click(await screen.findByTestId('remove-Frameworks & Libraries'));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Skill removed successfully.'));
+    expect(mockDeleteSkillById).toHaveBeenCalledTimes(2);
+    expect(mockDeleteSkillById).toHaveBeenNthCalledWith(1, 'r1', 'Software Frameworks & Libraries', 'new-1');
+    expect(mockDeleteSkillById).toHaveBeenNthCalledWith(2, 'r1', 'Frameworks & Libraries', 'old-1');
+  });
+
+  it('with both buckets recorded, a copy already gone is skipped, but a skill found in neither is an error', async () => {
+    applyCareerTemplate('software_engineering');
+    const { skillBucketIdKey } = await import('@/config/domainSkills');
+    const { toast } = await import('sonner');
+    const map = {
+      'frameworks_libraries:React / Vue / Angular': 'old-1',
+      [skillBucketIdKey('frameworks_libraries', 'Software Frameworks & Libraries', 'React / Vue / Angular')]: 'new-1',
+      [skillBucketIdKey('frameworks_libraries', 'Frameworks & Libraries', 'React / Vue / Angular')]: 'old-1',
+    };
+    mockDeleteSkillById
+      .mockRejectedValueOnce(notFound("Skill with ID 'new-1' not found in Software Frameworks & Libraries"))
+      .mockRejectedValueOnce(notFound("Skill with ID 'old-1' not found in Frameworks & Libraries"));
+    render(<Harness initial={{ resume_id: 'r1', categorizedSkills: frameworksSkills(map) }} />);
+    fireEvent.click(await screen.findByTestId('remove-Frameworks & Libraries'));
+    await waitFor(() => expect(mockDeleteSkillById).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+    expect(toast.success).not.toHaveBeenCalledWith('Skill removed successfully.');
+  });
+
   it('does not try the second name when the first one removed the skill', async () => {
     applyCareerTemplate('software_engineering');
     render(<Harness initial={{ resume_id: 'r1', categorizedSkills: frameworksSkills({ 'frameworks_libraries:React / Vue / Angular': 'new-1' }) }} />);

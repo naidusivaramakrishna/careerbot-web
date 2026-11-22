@@ -11,7 +11,6 @@ import { addSkillToCategory, deleteSkillCategory, deleteSkillById, renameSkillCa
 import { addSkillToEnhancedResume, deleteSkillFromEnhancedResume, deleteSkillCategoryFromEnhancedResume, renameSkillCategoryInEnhancedResume } from "@/api/enhancerApi";
 import { toast } from "sonner";
 import {
-  deleteFromEverySkillBucket,
   findSkillCategory,
   getSkillsForDomain,
   skillBucketIdKey,
@@ -28,8 +27,10 @@ import {
   customCategoryApiName,
   deleteCategoryErrorMessage,
   isBuiltInCategoryName,
+  isSkillNotFoundError,
   builtInCategoryKey,
   removeFromEveryBucket,
+  removeFromFirstBucket,
   renameCategoryErrorMessage,
   skillCategoryApiNames,
 } from "../../../_utils/skillCategoryName";
@@ -497,12 +498,31 @@ const Skills: React.FC = () => {
                           }
                           try {
                             const apiCategory = skillCategoryApiName(cat.key);
-                            // Skills of an older or imported save sit under the label's name, not apiCategory. Each
-                            // bucket keeps its own copy with its own id (skillIdForBucket), so every bucket that holds
-                            // the skill is cleared (a copy left in either comes back on reload); a bucket without it is
-                            // skipped, and the delete fails only when no bucket held it (deleteFromEverySkillBucket).
-                            const removeFrom = (remove: (name: string) => Promise<unknown>) =>
-                              deleteFromEverySkillBucket(cat.key, remove);
+                            // Skills of an older or imported save sit under the label's name, not apiCategory.
+                            // Each bucket's copy has its own id (skillIdForBucket); the category-wide id is the fallback.
+                            // When the load recorded a copy in more than one bucket, every one of them is deleted (a copy
+                            // left behind comes back on reload); otherwise the first bucket that holds it is enough.
+                            const bucketNames = skillCategoryApiNames(cat.key);
+                            const recordedBuckets = bucketNames.filter(
+                              (name) => categorizedSkills.skill_id_map?.[skillBucketIdKey(cat.key, name, skill)] !== undefined,
+                            );
+                            const removeFrom = async (remove: (name: string) => Promise<unknown>) => {
+                              if (recordedBuckets.length <= 1) return removeFromFirstBucket(bucketNames, remove);
+                              // Every recorded copy; a bucket that no longer holds it is skipped, but a delete that
+                              // found the skill nowhere still fails (the chip then stays).
+                              let deleted = false;
+                              let notFound: unknown;
+                              for (const name of recordedBuckets) {
+                                try {
+                                  await remove(name);
+                                  deleted = true;
+                                } catch (err) {
+                                  if (!isSkillNotFoundError(err)) throw err;
+                                  notFound ??= err;
+                                }
+                              }
+                              if (!deleted) throw notFound;
+                            };
                             const bucketSkillId = (name: string) =>
                               skillIdForBucket(categorizedSkills.skill_id_map, cat.key, name, skill, skillIdentifier);
                             if (isEnhancedResume) {

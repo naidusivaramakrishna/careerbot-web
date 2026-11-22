@@ -20,14 +20,24 @@ interface AIGenerateResponse {
   content?: string;
 }
 
+export type GenerateAIDescriptionOptions = {
+  /**
+   * Do not let the shared HTTP layer re-send this request: neither on AI_SERVICE_UNAVAILABLE (up to 3 more tries) nor
+   * after the token refresh of a plain-text 500 (one replay); see http.ts. For an optional extra request (the AI Writer
+   * top-up): one POST, or none.
+   */
+  skipAiRetry?: boolean;
+};
+
 export const generateAIDescription = async (
   type: AIContentType,
-  prompt: string
+  prompt: string,
+  options: GenerateAIDescriptionOptions = {}
 ): Promise<string[]> => {
-  const response = await httpClient.post<AIGenerateResponse>(
-    "/ai/generate-description",
-    { type, prompt }
-  );
+  const request = { type, prompt };
+  const response = options.skipAiRetry
+    ? await httpClient.post<AIGenerateResponse>("/ai/generate-description", request, { _skipAiRetry: true, _skipCrashReplay: true })
+    : await httpClient.post<AIGenerateResponse>("/ai/generate-description", request);
 
   const body = response.data;
 

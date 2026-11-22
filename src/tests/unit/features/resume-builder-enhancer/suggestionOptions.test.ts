@@ -103,3 +103,141 @@ describe("useAISuggestions: who may send the top-up request", () => {
     }
   });
 });
+
+// The request budget per click stated at useAISuggestions: 1 by default, at most 2 with the top-up, nothing extra for
+// a click on an entry that is still loading, and no top-up after unmount.
+describe("useAISuggestions: request budget per click", () => {
+  beforeEach(() => { generate.mockReset(); });
+
+  const deferred = () => {
+    let resolve!: (value: string[]) => void;
+    const promise = new Promise<string[]>((r) => { resolve = r; });
+    return { promise, resolve };
+  };
+
+  it("a profile-form click (no top-up) sends exactly 1 request, even when the answer has one point", async () => {
+    generate.mockResolvedValue(["only one"]);
+    const { result } = renderHook(() => useAISuggestions());
+    await act(async () => { await result.current.generateSuggestions(0, "prompt", "experience"); });
+    expect(generate).toHaveBeenCalledTimes(1);
+  });
+
+  it("a builder click sends at most 2 requests, and 1 when the first answer is long enough", async () => {
+    generate.mockResolvedValue(["only one"]);
+    const { result } = renderHook(() => useAISuggestions({ topUp: true }));
+    await act(async () => { await result.current.generateSuggestions(0, "prompt", "experience"); });
+    expect(generate).toHaveBeenCalledTimes(2);
+    generate.mockReset();
+    generate.mockResolvedValue(["a", "b", "c", "d"]);
+    await act(async () => { await result.current.generateSuggestions(1, "prompt", "experience"); });
+    expect(generate).toHaveBeenCalledTimes(1);
+  });
+
+  it("a rapid double-click on the same entry does not multiply requests (builder: still at most 2)", async () => {
+    const first = deferred();
+    generate.mockReturnValueOnce(first.promise).mockResolvedValue(["b", "c", "d"]);
+    const { result } = renderHook(() => useAISuggestions({ topUp: true }));
+    let one!: Promise<void>;
+    let two!: Promise<void>;
+    act(() => {
+      one = result.current.generateSuggestions(0, "prompt", "experience");
+      two = result.current.generateSuggestions(0, "prompt", "experience");
+    });
+    expect(generate).toHaveBeenCalledTimes(1);
+    await act(async () => { first.resolve(["a"]); await one; await two; });
+    expect(generate).toHaveBeenCalledTimes(2);
+    expect(result.current.suggestions[0]).toEqual(["a", "b", "c", "d"]);
+  });
+
+  it("a rapid double-click from a profile form sends 1 request", async () => {
+    const first = deferred();
+    generate.mockReturnValueOnce(first.promise);
+    const { result } = renderHook(() => useAISuggestions());
+    let one!: Promise<void>;
+    act(() => {
+      one = result.current.generateSuggestions(0, "prompt", "project");
+      void result.current.generateSuggestions(0, "prompt", "project");
+      void result.current.generateSuggestions(0, "prompt", "project");
+    });
+    await act(async () => { first.resolve(["only one"]); await one; });
+    expect(generate).toHaveBeenCalledTimes(1);
+  });
+
+  it("the entry can be asked again once its request has finished", async () => {
+    generate.mockResolvedValue(["a", "b", "c", "d"]);
+    const { result } = renderHook(() => useAISuggestions({ topUp: true }));
+    await act(async () => { await result.current.generateSuggestions(0, "prompt", "experience"); });
+    await act(async () => { await result.current.generateSuggestions(0, "prompt", "experience"); });
+    expect(generate).toHaveBeenCalledTimes(2);
+  });
+
+  it("a click on another entry while one loads is its own click, and keeps its spinner", async () => {
+    const first = deferred();
+    const second = deferred();
+    generate.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+    const { result } = renderHook(() => useAISuggestions({ topUp: true }));
+    let one!: Promise<void>;
+    let two!: Promise<void>;
+    act(() => { one = result.current.generateSuggestions(0, "prompt", "experience"); });
+    act(() => { two = result.current.generateSuggestions(1, "prompt", "experience"); });
+    expect(generate).toHaveBeenCalledTimes(2);
+    await act(async () => { first.resolve(["a", "b", "c", "d"]); await one; });
+    expect(result.current.loadingIndex).toBe(1);
+    await act(async () => { second.resolve(["e", "f", "g", "h"]); await two; });
+    expect(result.current.loadingIndex).toBeNull();
+    expect(generate).toHaveBeenCalledTimes(2);
+  });
+
+  it("sends no top-up when the editor unmounts before the first answer", async () => {
+    const first = deferred();
+    generate.mockReturnValueOnce(first.promise).mockResolvedValue(["b", "c", "d"]);
+    const { result, unmount } = renderHook(() => useAISuggestions({ topUp: true }));
+    let one!: Promise<void>;
+    act(() => { one = result.current.generateSuggestions(0, "prompt", "experience"); });
+    unmount();
+    await act(async () => { first.resolve(["a"]); await one; });
+    expect(generate).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows no error toast for a request that fails after the editor unmounted (control: it does while mounted)", async () => {
+    const { toast } = await import("sonner");
+    vi.mocked(toast.error).mockClear();
+    let reject!: (err: Error) => void;
+    generate.mockReturnValueOnce(new Promise<string[]>((_, r) => { reject = r; }));
+    const { result, unmount } = renderHook(() => useAISuggestions({ topUp: true }));
+    let one!: Promise<void>;
+    act(() => { one = result.current.generateSuggestions(0, "prompt", "experience"); });
+    unmount();
+    await act(async () => { reject(new Error("boom")); await one; });
+    expect(toast.error).not.toHaveBeenCalled();
+
+    generate.mockRejectedValueOnce(new Error("boom"));
+    const mounted = renderHook(() => useAISuggestions({ topUp: true }));
+    await act(async () => { await mounted.result.current.generateSuggestions(0, "prompt", "experience"); });
+    expect(toast.error).toHaveBeenCalledTimes(1);
+  });
+
+  it("the top-up opts out of the HTTP layer's AI re-send; the first request does not", async () => {
+    generate.mockResolvedValueOnce(["only one"]).mockResolvedValueOnce(["b", "c", "d"]);
+    const { result } = renderHook(() => useAISuggestions({ topUp: true }));
+    await act(async () => { await result.current.generateSuggestions(0, "prompt", "experience"); });
+    expect(generate).toHaveBeenCalledTimes(2);
+    expect(generate.mock.calls[0]).toEqual(["experience", "prompt"]);
+    expect(generate.mock.calls[1]).toEqual(["experience", "prompt", { skipAiRetry: true }]);
+  });
+
+  it("when the later entry answers first, the spinner goes back to the entry still loading", async () => {
+    const first = deferred();
+    const second = deferred();
+    generate.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+    const { result } = renderHook(() => useAISuggestions({ topUp: true }));
+    let one!: Promise<void>;
+    let two!: Promise<void>;
+    act(() => { one = result.current.generateSuggestions(0, "prompt", "experience"); });
+    act(() => { two = result.current.generateSuggestions(1, "prompt", "experience"); });
+    await act(async () => { second.resolve(["e", "f", "g", "h"]); await two; });
+    expect(result.current.loadingIndex).toBe(0);
+    await act(async () => { first.resolve(["a", "b", "c", "d"]); await one; });
+    expect(result.current.loadingIndex).toBeNull();
+  });
+});
