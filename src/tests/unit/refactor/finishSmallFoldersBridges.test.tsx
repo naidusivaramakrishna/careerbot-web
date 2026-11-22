@@ -68,10 +68,10 @@ import type {
 import type { SseEvent as NewSseEvent } from "@/modules/assessment-runner/coding/streamSse";
 
 // BlogChrome's own collaborators (not moved here) are stubbed so the provider can render in jsdom; the moved values themselves are real.
-vi.mock("@/contexts/TenantContext", () => ({ useTenant: () => ({ setActiveTenant: vi.fn() }) }));
-vi.mock("@/components/SignUpModal", () => ({ default: () => null }));
-vi.mock("@/app/(landing)/_components/LandingNavbar", () => ({ default: () => null }));
-vi.mock("@/app/(landing)/_components/LandingFooter", () => ({ default: () => null }));
+vi.mock("@/modules/foundation/session-ui/doors/TenantContext", () => ({ useTenant: () => ({ setActiveTenant: vi.fn() }) }));
+vi.mock("@/modules/foundation/session-ui/doors/SignUpModal", () => ({ default: () => null }));
+vi.mock("@/modules/b2c/marketing/landing/LandingNavbar", () => ({ default: () => null }));
+vi.mock("@/modules/b2c/marketing/landing/LandingFooter", () => ({ default: () => null }));
 
 type Mod = Record<string, unknown>;
 
@@ -115,9 +115,10 @@ const ITEMS: Item[] = [
   ["app/coding-test/_lib/streamSse.ts", `${C}streamSse.ts`, null, oldStreamSse as Mod, newStreamSse as Mod, ["streamSse"], []],
 ];
 
-// the relative imports each moved file had at its old path (byte-identical, so unchanged); empty = none
+// the relative imports each moved file has (AB#3543 rewired the marketing legacy imports to module-relative paths); empty = none
 const RELATIVE: Record<string, string[]> = {
-  [`${M}BlogPageClient.tsx`]: ["./ArticleIllustrations", "./BlogChrome"],
+  [`${M}BlogChrome.tsx`]: ["./landing/LandingNavbar", "./landing/LandingFooter"],
+  [`${M}BlogPageClient.tsx`]: ["./blogFormat", "./blogFormat", "./ArticleIllustrations", "./BlogChrome"],
   [`${C}api.ts`]: ["./config/codingTest", "./types"],
   [`${C}gradingApi.ts`]: ["./types"],
   [`${C}runApi.ts`]: ["./types"],

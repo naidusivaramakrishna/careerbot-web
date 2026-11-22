@@ -16,11 +16,11 @@ vi.mock('@/api/authApi', () => ({
   isAuthenticated: vi.fn(),
 }));
 
-vi.mock('@/contexts/TenantContext', () => ({
+vi.mock('@/modules/foundation/session-ui/doors/TenantContext', () => ({
   useTenant: () => ({ setActiveTenant: vi.fn() }),
 }));
 
-vi.mock('@/components/SignUpModal', () => ({
+vi.mock('@/modules/foundation/session-ui/doors/SignUpModal', () => ({
   default: ({
     open,
     initialFormType,
