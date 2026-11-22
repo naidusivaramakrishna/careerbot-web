@@ -287,7 +287,7 @@ const Education: React.FC<{ onDraftChange?: (hasDraft: boolean) => void }> = ({ 
       // The lists go in before the repeated entries are dropped: a form entry identical to a saved one would otherwise
       // have no copy of its own in the resume's list, and the cut would take the saved one.
       const listedInResume = resumeData.education.filter(hasValidData);
-      const next = adoptResumeEntriesAroundOpenForm(savedEntries, listedInResume, writtenRef.current, editingEntries.filter(hasValidData), editingOriginalIndex, true, savedFromResume, reloaded);
+      const next = adoptResumeEntriesAroundOpenForm(savedEntries, listedInResume, writtenRef.current, editingEntries.filter(hasValidData), editingOriginalIndex, true, savedFromResume, reloaded, editingOriginalEntry?.id);
       // The server's copy has no unsaved new entry in it: a new list makes the write-back put the form's entries in again.
       if (reloaded) setSavedEntries([...next.saved]);
       else if (next.saved !== savedEntries) setSavedEntries(next.saved);

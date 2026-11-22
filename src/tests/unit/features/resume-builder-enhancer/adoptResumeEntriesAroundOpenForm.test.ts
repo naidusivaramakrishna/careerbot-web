@@ -216,6 +216,8 @@ describe("formHasDraft and mergeEdits (a server reload while the form is open)",
     expect(formHasDraft<Entry>([{ ...opened, school: "Typed" }], opened, empty, listed)).toBe(true);
     expect(formHasDraft<Entry>([{ ...opened, school: "" }], opened, empty, listed)).toBe(true);
     expect(formHasDraft<Entry>([{ school: "Typed" }], { school: "Old" }, empty, listed)).toBe(true);
+    // opened and untouched, but the server never had it
+    expect(formHasDraft<Entry>([{ school: "Old" }], { school: "Old" }, empty, listed)).toBe(true);
   });
   it("a listed entry the server never had (no id) is unsaved input too, even with no form open", () => {
     expect(formHasDraft<Entry>([], null, empty, [...listed, { school: "Added, not saved" }])).toBe(true);
@@ -248,12 +250,26 @@ describe("adoptResumeEntriesAroundOpenForm after a server reload", () => {
 describe("adoptResumeEntriesAroundOpenForm after a server reload: an opened entry it cannot find", () => {
   const e1: Entry = { id: "e1", school: "One" };
   const e2: Entry = { id: "e2", school: "Two" };
-  it("an opened entry whose fields were all cleared is handled as removed: the server's entries are taken, no duplicate", () => {
+  it("an opened entry whose fields were all cleared is found by its id: it stays open, the server's copy is not listed twice", () => {
     // saved without the opened e2 (the non-Education editors take it out while it is open); the form has no data
-    const next = around([e1], [{ ...e1, endDate: "2022" }, e2], [e1], [], 1, false, undefined, true);
+    const next = around([e1], [{ ...e1, endDate: "2022" }, { ...e2, endDate: "2023" }], [e1], [], 1, false, undefined, true, "e2");
+    expect(next.openedRemoved).toBeFalsy();
+    expect(next.openIndex).toBe(1);
+    expect(next.opened).toEqual({ ...e2, endDate: "2023" });
+    expect(next.saved).toEqual([{ ...e1, endDate: "2022" }]);
+  });
+  it("a cleared opened entry found by its id moves to its place in the server's list", () => {
+    // the server added e0 in front: the opened e2 is now third
+    const e0: Entry = { id: "e0", school: "Zero" };
+    const next = around([e1], [e0, e1, e2], [e1], [], 1, false, undefined, true, "e2");
+    expect(next.openIndex).toBe(2);
+    expect(next.saved).toEqual([e0, e1]);
+  });
+  it("a cleared opened entry the server no longer has is handled as removed", () => {
+    const next = around([e1], [{ ...e1, endDate: "2022" }], [e1], [], 1, false, undefined, true, "e2");
     expect(next.openedRemoved).toBe(true);
     expect(next.openIndex).toBeNull();
-    expect(next.saved).toEqual([{ ...e1, endDate: "2022" }, e2]);
+    expect(next.saved).toEqual([{ ...e1, endDate: "2022" }]);
   });
   it("Education (keepsOriginal): an id-less opened entry the server cannot have is not kept twice", () => {
     const idless: Entry = { school: "Local" };

@@ -227,7 +227,7 @@ const WorkExperience: React.FC<{ onDraftChange?: (hasDraft: boolean) => void }> 
     // or removed in front of it.
     // After a reload the form is kept even with nothing saved yet (populatesFromApi would clear it).
     if ((!populatesFromApi || reloaded) && editingEntries.length > 0 && !formUntouched) {
-      const next = adoptResumeEntriesAroundOpenForm(savedEntries, resumeData.workExperience.filter(hasValidData), writtenRef.current, editingEntries.filter(hasValidData), editingOriginalIndex, false, undefined, reloaded);
+      const next = adoptResumeEntriesAroundOpenForm(savedEntries, resumeData.workExperience.filter(hasValidData), writtenRef.current, editingEntries.filter(hasValidData), editingOriginalIndex, false, undefined, reloaded, editingOriginalEntry?.id);
       // The server's copy has no unsaved new entry in it: a new list makes the write-back put the form's entries in again.
       if (reloaded) setSavedEntries([...next.saved]);
       else if (next.saved !== savedEntries) setSavedEntries(next.saved);

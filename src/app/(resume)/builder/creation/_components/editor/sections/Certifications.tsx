@@ -166,7 +166,7 @@ const Certifications: React.FC<{ onDraftChange?: (hasDraft: boolean) => void }> 
     // A form with data in it: only its own entries are protected; an outside fix to the other entries is taken over now,
     // or the next keystroke would write the old ones back over it.
     if (editingEntries.length > 0 && !formUntouched) {
-      const next = adoptResumeEntriesAroundOpenForm(savedEntries, fromResume, writtenRef.current, editingEntries.filter(hasValidData), editingOriginalIndex, false, undefined, reloaded);
+      const next = adoptResumeEntriesAroundOpenForm(savedEntries, fromResume, writtenRef.current, editingEntries.filter(hasValidData), editingOriginalIndex, false, undefined, reloaded, editingOriginalEntry?.id);
       // The server's copy has no unsaved new entry in it: a new list makes the write-back put the form's entries in again.
       if (reloaded) setSavedEntries([...next.saved]);
       else if (next.saved !== savedEntries) setSavedEntries(next.saved);
