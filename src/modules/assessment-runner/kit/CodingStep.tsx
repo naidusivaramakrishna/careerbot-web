@@ -6,7 +6,7 @@ import {
   Play, BarChart2, Clock, Loader2, CheckCircle2, BookOpen,
 } from "lucide-react";
 import type { CodingTestLanguage, RunResult } from "@/modules/assessment-runner/coding/doors/types";
-import { runAsync } from "@/modules/assessment-runner/coding/doors/runApi";
+import { runAsync } from "@/app/coding-test/_lib/runApi";
 import type { LiveCodingProblem, WsServerMessage } from "./liveInterviewTypes";
 
 const CodeEditor = dynamic(

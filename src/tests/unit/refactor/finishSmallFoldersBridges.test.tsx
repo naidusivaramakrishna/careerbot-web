@@ -285,8 +285,8 @@ describe("finish small folders bridges: b2c/marketing blog, assessment-runner ki
     expect(resolveSpec("src/app/blog/_components/x.test.tsx", "./BlogChrome")).toBe("src/app/blog/_components/BlogChrome");
     expect(resolveSpec("src/tests/unit/x.test.ts", "../../app/coding-test/_lib/types.ts")).toBe("src/app/coding-test/_lib/types");
     expect(resolveSpec("src/tests/unit/x.test.ts", "react")).toBeNull();
-    // and existing mocks are still found (the scan works on real files; CodingStep.test.tsx mocks the coding door since AB#3542)
-    expect(mockers("@/modules/assessment-runner/coding/doors/runApi")).toContain("src/tests/unit/components/interview/CodingStep.test.tsx");
+    // and the existing old-path mocks of non-bypassed files are still found (the scan works on real files)
+    expect(mockers("@/app/coding-test/_lib/runApi")).toContain("src/tests/unit/components/interview/CodingStep.test.tsx");
   });
 
   it("no product file imports the moved leaves directly (importers keep the old paths)", () => {

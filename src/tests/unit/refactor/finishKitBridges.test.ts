@@ -1,8 +1,11 @@
 /**
- * Finish of assessment-runner/kit (AB#3542). The kit's last legacy imports now go through module front doors:
- * - the coding-test shapes/constants, UI helpers, run client and the lazily loaded editor / output panel through 5 new split doors of
- *   assessment-runner/coding (doors/types, doors/ui, doors/runApi, doors/CodeEditor, doors/OutputPanel - each re-exports one leaf, pinned
- *   in splitDoors.test.ts);
+ * assessment-runner/kit legacy imports (AB#3542, moved, not finished). The kit's legacy imports now go through module front doors, but one:
+ * - the coding-test shapes/constants, UI helpers and the lazily loaded editor / output panel through 4 new split doors of
+ *   assessment-runner/coding (doors/types, doors/ui, doors/CodeEditor, doors/OutputPanel - each re-exports one leaf, pinned in
+ *   splitDoors.test.ts);
+ * - NOT the run client: kit/CodingStep.tsx keeps `@/app/coding-test/_lib/runApi`. A run-client door made webpack keep that bridge as a
+ *   module in /coding-test/playground and /coding-test/[slug] (page JS grew; owner rule: no page-JS growth), so kit stays off the
+ *   finished-modules list until that import can move without growth;
  * - the logger through the foundation/logger front door (audioUtils imports it but never calls it);
  * - the type declarations LiveCodingProblem, AnswerEvaluation and WsServerMessage moved (text unchanged) from
  *   candidate-features/practice/mockInterviewApi.ts into kit/liveInterviewTypes.ts (wall W2: the kit may not import practice); practice
@@ -10,7 +13,8 @@
  * Proves: each old specifier the kit used and its new one give the very same runtime value (also through dynamic import, which
  * next/dynamic uses); the moved types are identical at every path; practice/mockInterviewApi keeps its runtime names and holds no second
  * copy of the moved types; no kit file imports a legacy path or a zone it may not import (type-only imports included); no test mocks an
- * old path the kit now bypasses; kit is on the finished list. Delete together with the bridges in Stage 5.
+ * old path the kit now bypasses; the one legacy import left is exactly the run client, and kit is not on the finished list yet.
+ * Delete together with the bridges in Stage 5.
  */
 import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
@@ -25,12 +29,10 @@ import type {
   WsServerMessage as OldWsServerMessage,
 } from "@/api/mockInterviewApi";
 import * as oldTypes from "@/app/coding-test/_lib/types";
-import * as oldRunApi from "@/app/coding-test/_lib/runApi";
 import * as oldUi from "@/app/coding-test/_lib/ui";
 import * as oldLogger from "@/lib/logger";
 import * as codingTestBarrel from "@/types/codingTest";
 import * as doorTypes from "@/modules/assessment-runner/coding/doors/types";
-import * as doorRunApi from "@/modules/assessment-runner/coding/doors/runApi";
 import * as doorUi from "@/modules/assessment-runner/coding/doors/ui";
 import * as kit from "@/modules/assessment-runner/kit";
 import type {
@@ -66,7 +68,6 @@ const MOVED = ["AnswerEvaluation", "LiveCodingProblem", "WsServerMessage"];
 const BYPASSED = [
   "@/app/coding-test/_components/CodeEditor",
   "@/app/coding-test/_components/OutputPanel",
-  "@/app/coding-test/_lib/runApi",
   "@/app/coding-test/_lib/ui",
   "@/app/coding-test/_lib/types",
   "@/types/codingTest",
@@ -103,7 +104,6 @@ describe("finish assessment-runner/kit (AB#3542)", () => {
     expect(doorTypes.CRITERION_ORDER).toBe(oldTypes.CRITERION_ORDER);
     expect(doorTypes.CRITERION_ORDER).toBe(codingTestBarrel.CRITERION_ORDER);
     expect(doorUi.normalizeScore).toBe(oldUi.normalizeScore);
-    expect(doorRunApi.runAsync).toBe(oldRunApi.runAsync);
     expect(foundationLogger.default).toBe(oldLogger.default);
     // next/dynamic loads the editor and the output panel with import(); the door and the old bridge hand out the same component
     const [oldEditor, doorEditor, oldOutput, doorOutput] = await Promise.all([
@@ -153,7 +153,7 @@ describe("finish assessment-runner/kit (AB#3542)", () => {
     expect(leaf).not.toMatch(/^export\s+(?!interface\b|type\b)/m);
   });
 
-  it("no kit file imports a legacy path, another module's internals or a zone the kit may not import (type-only included)", () => {
+  it("no kit file imports a legacy path (but the run client), another module's internals or a zone the kit may not import (type-only included)", () => {
     const files = readdirSync(join(process.cwd(), KIT)).filter((f) => /\.[cm]?[jt]sx?$/.test(f));
     expect(files.length).toBeGreaterThanOrEqual(13);
     const offenders: string[] = [];
@@ -165,7 +165,8 @@ describe("finish assessment-runner/kit (AB#3542)", () => {
         if (!door) offenders.push(`${f}: ${s}`);
       }
     }
-    expect(offenders).toEqual([]);
+    // the only legacy import left (kept on purpose, see the header): moving it is the last step before kit can be finished
+    expect(offenders).toEqual(["CodingStep.tsx: @/app/coding-test/_lib/runApi"]);
   });
 
   it("product code loads the editor and output panel doors only lazily (import(), as next/dynamic needs; no static import of Monaco)", () => {
@@ -197,13 +198,14 @@ describe("finish assessment-runner/kit (AB#3542)", () => {
       "src/tests/unit/features/mock-interview/SimliAvatar.test.tsx",
       "src/tests/unit/features/mock-interview/mockInterviewPageHarness.tsx",
     ]);
-    expect(mockers("@/modules/assessment-runner/coding/doors/runApi")).toEqual(["src/tests/unit/components/interview/CodingStep.test.tsx"]);
+    // CodingStep still loads the run client through the old bridge, so its test mocks that path
+    expect(mockers("@/app/coding-test/_lib/runApi")).toEqual(["src/tests/unit/components/interview/CodingStep.test.tsx"]);
     expect(resolveSpec("src/tests/unit/x.test.ts", "../../app/coding-test/_lib/ui.ts")).toBe("src/app/coding-test/_lib/ui");
     expect(resolveSpec("src/tests/unit/x.test.ts", "react")).toBeNull();
   });
 
-  it("kit is on the finished-modules list (its boundary rules block in CI)", () => {
+  it("kit is not on the finished-modules list while the run-client import is legacy (add it when that import moves)", () => {
     const list = JSON.parse(read("scripts/boundaries/finished-modules.json")) as { finished: string[] };
-    expect(list.finished).toContain(KIT);
+    expect(list.finished).not.toContain(KIT);
   });
 });
