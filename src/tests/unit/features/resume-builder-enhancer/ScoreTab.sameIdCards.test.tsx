@@ -93,4 +93,14 @@ describe("ScoreTab cards that share an id", () => {
     expect(duplicateKey).toBe(false);
     expect(screen.getAllByText(/Fix applied/)).toHaveLength(2);
   });
+
+  it("Undo passes the clicked card, so only that finished fix is reverted", () => {
+    const second = { ...pendingCard, status: "fixed", undoAvailable: true };
+    resumeState.enhancedSuggestions = [fixedCard, second];
+    resumeState.undoFix.mockResolvedValue(undefined);
+    render(<ScoreTab />);
+    fireEvent.click(screen.getByRole("button", { name: "Expand Keywords ATS recommendations" }));
+    fireEvent.click(screen.getByRole("button", { name: `Undo fix: ${second.message}` }));
+    expect(resumeState.undoFix).toHaveBeenCalledWith("cert_0_year", second);
+  });
 });

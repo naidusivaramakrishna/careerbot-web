@@ -1721,7 +1721,7 @@ const EditorTab: React.FC<Props> = ({
           const rid = getActiveResumeId();
           if (rid) saveSectionOrder(userEmail, rid, restored);
           // Saving data into the section puts it back for good: the next load may list it again.
-          if (rid) setSectionRemoved(userEmail, rid, openModalSection, false);
+          if (rid) setSectionRemoved(userEmail, rid, openModalSection, null);
         } catch { /* storage is optional */ }
         return alreadyPresent ? previous : restored;
       });

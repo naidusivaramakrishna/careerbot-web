@@ -116,6 +116,11 @@ describe("a new id-less entry that shares its name with a saved entry the editor
     expect(merge(server, [project({ id: "n1" }), second])).toEqual([...server, second]);
   });
 
+  it("an id-less copy identical to the entry the editor holds under its id is dropped, not added twice", () => {
+    const server = [cert({ id: "c1", year: "2021 " })];                     // the server's copy, re-formatted
+    expect(merge(server, [cert({ id: "c1" }), cert()])).toEqual(server);
+  });
+
   it("the stale id-less copy is still dropped when the editor does not hold the saved entry's id yet", () => {
     const server = [cert({ id: "c1", year: "2021 " })];
     expect(merge(server, [cert()])).toEqual(server);

@@ -155,38 +155,71 @@ export function saveAddedSections(email: string | null | undefined, resumeId: st
 }
 
 /**
- * The optional sections the user removed from this resume's list by hand, kept in this browser.
+ * The optional sections the user removed from this resume's list by hand, kept in this browser, each with a
+ * fingerprint of the section's entries at that moment (sectionDataFingerprint).
  *
  * On load, an optional section that has data is added back to the list when the order does not name it (a template
- * order that leaves it out must not hide the user's data). A section the user removed is not added back that way: it
- * stays removed until the user adds it again or saves data into it from the editor.
+ * order that leaves it out must not hide the user's data). A section the user removed is not added back that way while
+ * its saved entries are the ones it had when it was removed. New or other entries (an applied fix that added a
+ * certificate, another device's save) bring it back, so data added later is never hidden. Adding the section again or
+ * saving data into it from the editor clears the record.
  */
 export function removedSectionsKey(email: string | null | undefined, resumeId: string): string {
   return `removedSections_${email || ANONYMOUS}_${resumeId}`;
 }
 
-/** The sections the user removed from this resume by hand. Pure. */
-export function peekRemovedSections(email: string | null | undefined, resumeId: string | null | undefined): string[] {
-  if (!resumeId) return [];
-  return readKey(removedSectionsKey(email, resumeId)) ?? [];
+/** Which entries a section holds: their ids (or, for an entry without one, its content), order-independent. */
+export function sectionDataFingerprint(items: unknown): string {
+  if (!Array.isArray(items)) return "";
+  return items
+    .map((item) => {
+      if (item && typeof item === "object") {
+        const { id, _id } = item as { id?: unknown; _id?: unknown };
+        if (id || _id) return `id:${String(id || _id)}`;
+      }
+      return `content:${JSON.stringify(item ?? null)}`;
+    })
+    .sort()
+    .join("\u0001");
 }
 
-/** Records (`removed` true) or clears (false) that the user removed `name` from this resume's list. */
+/** The sections the user removed from this resume by hand -> the fingerprint of their entries then. Pure. */
+export function peekRemovedSections(
+  email: string | null | undefined,
+  resumeId: string | null | undefined,
+): Record<string, string> {
+  const store = storage();
+  if (!store || !resumeId) return {};
+  try {
+    const parsed: unknown = JSON.parse(store.getItem(removedSectionsKey(email, resumeId)) ?? "null");
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
+    return Object.fromEntries(
+      Object.entries(parsed as Record<string, unknown>).filter((entry): entry is [string, string] => typeof entry[1] === "string"),
+    );
+  } catch {
+    return {};
+  }
+}
+
+/**
+ * Records that the user removed `name` from this resume's list while it held the entries `fingerprint` names
+ * (sectionDataFingerprint), or clears that record (`fingerprint` null).
+ */
 export function setSectionRemoved(
   email: string | null | undefined,
   resumeId: string | null | undefined,
   name: string,
-  removed: boolean,
+  fingerprint: string | null,
 ): void {
   const store = storage();
   if (!store || !resumeId || !name) return;
   const current = peekRemovedSections(email, resumeId);
-  const next = removed
-    ? (current.includes(name) ? current : [...current, name])
-    : current.filter((existing) => existing !== name);
-  if (next.length === current.length && next.every((n, i) => n === current[i])) return;
+  if (fingerprint === null ? !(name in current) : current[name] === fingerprint) return;
+  const next = { ...current };
+  if (fingerprint === null) delete next[name];
+  else next[name] = fingerprint;
   try {
-    if (next.length) store.setItem(removedSectionsKey(email, resumeId), JSON.stringify(next));
+    if (Object.keys(next).length) store.setItem(removedSectionsKey(email, resumeId), JSON.stringify(next));
     else store.removeItem(removedSectionsKey(email, resumeId));
   } catch { /* storage is optional */ }
 }

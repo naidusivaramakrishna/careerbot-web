@@ -19,6 +19,7 @@ import {
   seedSectionOrder,
   peekRemovedSections,
   removedSectionsKey,
+  sectionDataFingerprint,
   setSectionRemoved,
 } from "@/app/(resume)/builder/creation/_lib/sectionOrderStorage";
 
@@ -198,24 +199,48 @@ describe("unreadable values are ignored", () => {
 });
 
 describe("the sections the user removed by hand are kept per resume", () => {
-  it("records a removal once, clears it again, and leaves other resumes alone", () => {
-    setSectionRemoved(EMAIL, "A", "Achievements", true);
-    setSectionRemoved(EMAIL, "A", "Achievements", true);
-    setSectionRemoved(EMAIL, "A", "Languages", true);
-    expect(peekRemovedSections(EMAIL, "A")).toEqual(["Achievements", "Languages"]);
-    expect(peekRemovedSections(EMAIL, "B")).toEqual([]);
+  it("records a removal with its entries, clears it again, and leaves other resumes alone", () => {
+    setSectionRemoved(EMAIL, "A", "Achievements", "fp-1");
+    setSectionRemoved(EMAIL, "A", "Languages", "fp-2");
+    expect(peekRemovedSections(EMAIL, "A")).toEqual({ Achievements: "fp-1", Languages: "fp-2" });
+    expect(peekRemovedSections(EMAIL, "B")).toEqual({});
 
-    setSectionRemoved(EMAIL, "A", "Achievements", false);
-    expect(peekRemovedSections(EMAIL, "A")).toEqual(["Languages"]);
-    setSectionRemoved(EMAIL, "A", "Languages", false);
+    setSectionRemoved(EMAIL, "A", "Achievements", null);
+    expect(peekRemovedSections(EMAIL, "A")).toEqual({ Languages: "fp-2" });
+    setSectionRemoved(EMAIL, "A", "Languages", null);
     expect(window.localStorage.getItem(removedSectionsKey(EMAIL, "A"))).toBeNull();
   });
 
   it("does nothing without a resume id, and writes nothing when nothing changes", () => {
+    setSectionRemoved(EMAIL, "A", "Achievements", "fp-1");
     clearWriteCounts();
-    setSectionRemoved(EMAIL, null, "Achievements", true);
-    setSectionRemoved(EMAIL, "A", "Achievements", false);
+    setSectionRemoved(EMAIL, null, "Achievements", "fp-1");
+    setSectionRemoved(EMAIL, "A", "Achievements", "fp-1");
+    setSectionRemoved(EMAIL, "A", "Languages", null);
     expect(writeCount()).toBe(0);
-    expect(peekRemovedSections(EMAIL, null)).toEqual([]);
+    expect(peekRemovedSections(EMAIL, null)).toEqual({});
+  });
+
+  it("ignores an unreadable record", () => {
+    window.localStorage.setItem(removedSectionsKey(EMAIL, "A"), "[\"Achievements\"]");
+    expect(peekRemovedSections(EMAIL, "A")).toEqual({});
+    window.localStorage.setItem(removedSectionsKey(EMAIL, "A"), "{not json");
+    expect(peekRemovedSections(EMAIL, "A")).toEqual({});
+  });
+});
+
+describe("sectionDataFingerprint", () => {
+  it("names the entries by id (or content), whatever their order", () => {
+    const a = { id: "a1", title: "Hackathon" };
+    const b = { _id: "b1", title: "Prize" };
+    expect(sectionDataFingerprint([a, b])).toBe(sectionDataFingerprint([b, { ...a, title: "Hackathon winner" }]));
+    expect(sectionDataFingerprint(["English", "Hindi"])).toBe(sectionDataFingerprint(["Hindi", "English"]));
+  });
+
+  it("changes when an entry is added or replaced", () => {
+    const a = { id: "a1", title: "Hackathon" };
+    expect(sectionDataFingerprint([a])).not.toBe(sectionDataFingerprint([a, { id: "a2" }]));
+    expect(sectionDataFingerprint([a])).not.toBe(sectionDataFingerprint([{ id: "a3" }]));
+    expect(sectionDataFingerprint(["English"])).not.toBe(sectionDataFingerprint(["English", "Hindi"]));
   });
 });

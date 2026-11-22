@@ -600,10 +600,11 @@ const openManualFix = (suggestionId: string, section: string, entryIndex?: numbe
     }
   };
 
-  const handleUndo = async (suggestionId: string) => {
+  // `card` is the clicked card: a reused id can name two finished fixes, and only this one is undone.
+  const handleUndo = async (suggestionId: string, card?: (typeof enhancedSuggestions)[number]) => {
     setUndoingSuggestionId(suggestionId);
     try {
-      await undoFix(suggestionId);
+      await undoFix(suggestionId, card);
       toast.success("Fix undone. Your ATS score has been refreshed.");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Unable to undo this fix.");
@@ -804,7 +805,7 @@ const openManualFix = (suggestionId: string, section: string, entryIndex?: numbe
                             <div className="flex items-center justify-between gap-3 bg-[#dff7e6] px-4 py-2.5 text-[13px] font-semibold text-[#17803d]">
                               <span className="min-w-0">Fix applied — your resume content has been updated.</span>
                               {canUndo ? (
-                                <button type="button" aria-label={`Undo fix: ${suggestion.message}`} onClick={() => void handleUndo(suggestion.id)} disabled={undoingSuggestionId !== null} className="inline-flex shrink-0 items-center gap-1 text-[13px] font-bold text-[#1d4fa8] transition hover:underline disabled:cursor-not-allowed disabled:opacity-60">
+                                <button type="button" aria-label={`Undo fix: ${suggestion.message}`} onClick={() => void handleUndo(suggestion.id, suggestion)} disabled={undoingSuggestionId !== null} className="inline-flex shrink-0 items-center gap-1 text-[13px] font-bold text-[#1d4fa8] transition hover:underline disabled:cursor-not-allowed disabled:opacity-60">
                                   <Undo2 size={13} className={isUndoing ? "animate-pulse" : undefined} />{isUndoing ? "Undoing..." : "Undo"}
                                 </button>
                               ) : onFixNow && route ? (

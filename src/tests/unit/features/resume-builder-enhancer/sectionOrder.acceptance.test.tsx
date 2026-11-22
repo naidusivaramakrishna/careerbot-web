@@ -150,7 +150,7 @@ describe("c2) a removed section stays removed even if the saved resume still has
     await waitFor(() => expect(names("main")).toContain("Achievements"));    // populated, so the loader lists it
     click("delete Achievements");
     expect(names("main")).not.toContain("Achievements");
-    expect(peekRemovedSections(EMAIL, "A")).toEqual(["Achievements"]);
+    expect(Object.keys(peekRemovedSections(EMAIL, "A"))).toEqual(["Achievements"]);
     first.unmount();
 
     const second = render(<Harness resumeId="A" />);
@@ -161,7 +161,7 @@ describe("c2) a removed section stays removed even if the saved resume still has
 
     click("add Achievements");
     expect(names("main")).toContain("Achievements");
-    expect(peekRemovedSections(EMAIL, "A")).toEqual([]);
+    expect(peekRemovedSections(EMAIL, "A")).toEqual({});
     second.unmount();
   }, 60000);
 });

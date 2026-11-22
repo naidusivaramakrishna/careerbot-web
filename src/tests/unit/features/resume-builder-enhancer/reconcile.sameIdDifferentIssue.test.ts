@@ -9,7 +9,7 @@
  */
 import { describe, it, expect } from "vitest";
 import type { EnhancedSuggestion } from "@/types/api.types";
-import { reconcileConfirmedFix, reconcileServerSuggestions } from "@/app/(resume)/builder/creation/_context/ResumeContext";
+import { reconcileConfirmedFix, reconcileServerSuggestions, reopenUndoneCard } from "@/app/(resume)/builder/creation/_context/ResumeContext";
 
 const card = (
   id: string,
@@ -245,5 +245,30 @@ describe("reconcileConfirmedFix: only the card the user acted on becomes fixed",
   it("falls back to marking by id when the card was never on the page", () => {
     const next = reconcileConfirmedFix([], [card("x", "Server card.")], "x", true);
     expect(next.map((c) => [c.id, c.status])).toEqual([["x", "fixed"]]);
+  });
+});
+
+// An Undo with no suggestion list in its reply (and the skill-removal Undo) reopens the undone card locally.
+describe("reopenUndoneCard: Undo of an id that also has a pending card", () => {
+  it("reopens the fixed card when it is the only card of the id", () => {
+    const next = reopenUndoneCard([fixed("x", OFF3), card("y", "Other.")], "x");
+    expect(next.map((c) => [c.id, c.status, c.undoAvailable])).toEqual([["x", "pending", undefined], ["y", "pending", undefined]]);
+  });
+
+  it("drops the undone card instead of showing a second pending card of the same id, and keeps the new problem", () => {
+    const next = reopenUndoneCard([fixed("x", OFF3), card("x", OFF1)], "x");
+    expect(next).toEqual([card("x", OFF1)]);
+  });
+
+  it("with the clicked card given, reopens only that finished fix: a second fixed card of the id stays green", () => {
+    const older = fixed("x", OFF3);
+    const newer = fixed("x", OFF1);
+    const next = reopenUndoneCard([older, newer], "x", older);
+    expect(next.map((c) => [c.message, c.status])).toEqual([[OFF3, "pending"], [OFF1, "fixed"]]);
+  });
+
+  it("never turns a pending card of the id into anything else", () => {
+    const pendingOnly = [card("x", OFF1)];
+    expect(reopenUndoneCard(pendingOnly, "x")).toEqual(pendingOnly);
   });
 });
