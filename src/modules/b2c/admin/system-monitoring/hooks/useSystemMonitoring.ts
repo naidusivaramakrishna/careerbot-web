@@ -13,6 +13,7 @@ import {
     type MonitoringPeriod,
     type LogLevel,
     type LogSource,
+    type LogsQueryParams,
 } from '@/api/adminMonitoringApi'
 import { logger } from '@/lib/logger'
 
@@ -74,7 +75,7 @@ export const useSystemMonitoring = ({
     const fetchLogs = useCallback(async () => {
         const requestId = ++latestLogsRequest.current
         try {
-            const logsParams: Record<string, any> = { page: 1, page_size: 10 }
+            const logsParams: LogsQueryParams = { page: 1, page_size: 10 }
             if (logsFilters?.level) logsParams.level = logsFilters.level
             if (logsFilters?.source) logsParams.source = logsFilters.source
             if (logsFilters?.search) logsParams.search = logsFilters.search
