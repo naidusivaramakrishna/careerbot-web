@@ -35,7 +35,8 @@ describe('changed-text baselines and a session teardown', () => {
 
   it('removes the stored baselines, and an open builder that re-renders afterwards does not write them back', () => {
     const hook = renderHook((p: { data: unknown }) => useChangedTextHighlights('r1', p.data, true), { initialProps: { data: RESUME } });
-    expect(window.localStorage.getItem(`${CHANGED_TEXT_STORAGE_PREFIX}r1`)).toContain('Built data pipelines');
+    expect(window.localStorage.getItem(`${CHANGED_TEXT_STORAGE_PREFIX}r1`)).toMatch(/^\{"v":2,/);
+    expect(window.localStorage.getItem(`${CHANGED_TEXT_STORAGE_PREFIX}r1`)).not.toContain('Built data pipelines');
 
     clearStoredResumeTextBaselines();
     expect(window.localStorage.getItem(`${CHANGED_TEXT_STORAGE_PREFIX}r1`)).toBeNull();

@@ -1,11 +1,13 @@
 /**
  * The resume builder's changed-text baselines, as far as the session is concerned.
  *
- * The builder (useChangedTextHighlights) keeps, per resume, the full text of the resume as it was first opened in this
- * browser, under `CHANGED_TEXT_STORAGE_PREFIX + <resume id>`. The key carries the resume id only, not the account, so
- * every session teardown removes them: an explicit sign-out (authApi.signOut) and a session the server ended
- * (foundation/http clearAllTokens). The prefix lives here so foundation code can sweep the keys without importing
- * feature code; the builder re-exports it from its own changedTextBaselines util.
+ * The builder (useChangedTextHighlights) keeps, per resume, a hash of each line of the resume as it was first opened in
+ * this browser, under `CHANGED_TEXT_STORAGE_PREFIX + <resume id>` (bounded: 30 days since last opened, 10 resumes; see
+ * the builder's changedTextBaselines). The key carries the resume id only, not the account, so every session teardown
+ * removes them: an explicit sign-out (authApi.signOut), a session the server ended on a request (foundation/http
+ * clearAllTokens) and one the background refresh found ended (useTokenRefresh handleUserSessionExpired). The prefix
+ * lives here so foundation code can sweep the keys without importing feature code; the builder re-exports it from its
+ * own changedTextBaselines util.
  */
 export const CHANGED_TEXT_STORAGE_PREFIX = "ats-changed-text-baseline:";
 

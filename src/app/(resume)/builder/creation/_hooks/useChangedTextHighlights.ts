@@ -1,6 +1,14 @@
 import { useMemo } from "react";
 import { collectTextUnits, unitKey, type TextUnit } from "../_utils/fixedTextHighlight";
-import { baselinesByResume, CHANGED_TEXT_STORAGE_PREFIX } from "../_utils/changedTextBaselines";
+import {
+  baselinesByResume,
+  CHANGED_TEXT_BASELINE_TTL_MS,
+  CHANGED_TEXT_STORAGE_PREFIX,
+  hashUnitKey,
+  isPlainTextFormat,
+  parseStoredBaseline,
+  pruneStoredChangedTextBaselines,
+} from "../_utils/changedTextBaselines";
 import { safeSetItem } from "../_utils/safeStorage";
 
 export { forgetChangedTextFor, resetChangedTextBaselines } from "../_utils/changedTextBaselines";
@@ -11,34 +19,51 @@ const NONE: TextUnit[] = [];
 // component so it survives the preview unmounting (tab switch, mobile panel), and in the browser so it survives a
 // reload: the text changed since then must stay green after a refresh, when the saved resume already contains it.
 // Resumes opened without an id all share the key "current" and are different resumes: nothing is kept for them.
+// What is kept is each line's hash, not its readable text, and only within the bounds in changedTextBaselines (30 days since the
+// resume was last opened here, 10 resumes); every session teardown removes it (foundation/session resumeTextBaselines).
 const isPersisted = (resumeKey: string): boolean => resumeKey !== "current";
+
+const lineId = (unit: TextUnit): string => hashUnitKey(unitKey(unit));
 
 const countUnits = (units: TextUnit[]): Map<string, number> => {
   const counts = new Map<string, number>();
-  for (const unit of units) counts.set(unitKey(unit), (counts.get(unitKey(unit)) ?? 0) + 1);
+  for (const unit of units) {
+    const id = lineId(unit);
+    counts.set(id, (counts.get(id) ?? 0) + 1);
+  }
   return counts;
 };
 
-function readBaseline(resumeKey: string): Map<string, number> | undefined {
-  if (!isPersisted(resumeKey) || typeof window === "undefined") return undefined;
-  try {
-    const raw = window.localStorage.getItem(CHANGED_TEXT_STORAGE_PREFIX + resumeKey);
-    const parsed: unknown = raw ? JSON.parse(raw) : null;
-    if (!Array.isArray(parsed)) return undefined;
-    const counts = new Map<string, number>();
-    for (const entry of parsed) {
-      if (Array.isArray(entry) && typeof entry[0] === "string" && typeof entry[1] === "number") counts.set(entry[0], entry[1]);
-    }
-    return counts;
-  } catch {
-    // Storage blocked or corrupt: behave as if nothing was kept.
-    return undefined;
-  }
+function writeBaseline(resumeKey: string, counts: Map<string, number>): boolean {
+  if (!isPersisted(resumeKey)) return false;
+  pruneStoredChangedTextBaselines(resumeKey);
+  const stored = { v: 2, at: Date.now(), units: Array.from(counts) };
+  return safeSetItem(CHANGED_TEXT_STORAGE_PREFIX + resumeKey, JSON.stringify(stored), { keepFor: resumeKey });
 }
 
-function writeBaseline(resumeKey: string, counts: Map<string, number>): void {
-  if (!isPersisted(resumeKey)) return;
-  safeSetItem(CHANGED_TEXT_STORAGE_PREFIX + resumeKey, JSON.stringify(Array.from(counts)), { keepFor: resumeKey });
+function readBaseline(resumeKey: string): Map<string, number> | undefined {
+  if (!isPersisted(resumeKey) || typeof window === "undefined") return undefined;
+  let raw: string | null;
+  try {
+    raw = window.localStorage.getItem(CHANGED_TEXT_STORAGE_PREFIX + resumeKey);
+  } catch {
+    // Storage blocked: behave as if nothing was kept.
+    return undefined;
+  }
+  const stored = parseStoredBaseline(raw);
+  // Corrupt, or not opened here for longer than the TTL: start again from this text.
+  if (!stored || Date.now() - stored.at > CHANGED_TEXT_BASELINE_TTL_MS) return undefined;
+  const counts = new Map<string, number>(stored.units);
+  // Opened again: its 30 days start over (and a first-format baseline is written back hashed). A first-format one
+  // that cannot be rewritten is removed rather than left as text; this page keeps using it from memory.
+  if (!writeBaseline(resumeKey, counts) && isPlainTextFormat(raw)) {
+    try {
+      window.localStorage.removeItem(CHANGED_TEXT_STORAGE_PREFIX + resumeKey);
+    } catch {
+      // storage blocked
+    }
+  }
+  return counts;
 }
 
 /**
@@ -48,7 +73,7 @@ function writeBaseline(resumeKey: string, counts: Map<string, number>): void {
  * a field) that is not in the baseline is "changed": a word edited inside a bullet makes the whole bullet a new
  * line, so the whole bullet is painted. Lines are counted, not just looked up, so a date moved to a value another
  * entry already has still counts as a change. Putting a line back as it was removes its highlight. The baseline is
- * kept in the browser, so the highlights are still there after a reload. UI-only, like the fix highlights: the
+ * kept in the browser (as line hashes, within the bounds above), so the highlights are still there after a reload. UI-only, like the fix highlights: the
  * resume data and the export are never touched.
  *
  * `ready` is false while the resume is still loading; the baseline waits for it, or the placeholder the page
@@ -76,7 +101,7 @@ export function useChangedTextHighlights(resumeKey: string, resumeData: unknown,
     const seen = new Map<string, number>();
     const changed = new Map<string, TextUnit>();
     for (const unit of currentUnits) {
-      const id = unitKey(unit);
+      const id = lineId(unit);
       const position = (seen.get(id) ?? 0) + 1;
       seen.set(id, position);
       if (position > (baseline.get(id) ?? 0)) changed.set(id, unit);

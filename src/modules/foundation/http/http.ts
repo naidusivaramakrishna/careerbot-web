@@ -157,7 +157,7 @@ const clearAllTokens = () => {
   sessionStorage.clear();
   localStorage.removeItem('token_last_refreshed_at');
   localStorage.removeItem('token_last_refresh_attempt_at');
-  // The resume builder's changed-text baselines (full resume text, keyed by resume id, not by account): a session the
+  // The resume builder's changed-text baselines (resume lines, hashed; keyed by resume id, not by account): a session the
   // server ended must not leave them for the next person who signs in on this browser, the same as signOut().
   clearStoredResumeTextBaselines();
   clearCorrelationId();

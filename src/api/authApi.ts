@@ -159,9 +159,9 @@ export const signOut = async () => {
   }
   codingKeys.forEach((k) => localStorage.removeItem(k));
 
-  // The resume builder's changed-text baselines: each is the full text of a resume as it was first opened in this
-  // browser, keyed by resume id only (not by account), so the next person signing in here could read them.
-  // The same sweep runs when the server ends the session (http.ts clearAllTokens).
+  // The resume builder's changed-text baselines: each holds a resume's lines (hashed) as it was first opened in this
+  // browser, keyed by resume id only (not by account), so they must not stay for the next person signing in here.
+  // The same sweep runs when the server ends the session (http.ts clearAllTokens, useTokenRefresh).
   clearStoredResumeTextBaselines();
 
   localStorage.removeItem('token_last_refreshed_at');
