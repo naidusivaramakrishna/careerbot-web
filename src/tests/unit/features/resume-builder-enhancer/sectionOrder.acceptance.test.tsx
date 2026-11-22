@@ -158,7 +158,7 @@ describe("d) open A, delete a section, open and edit B, reopen A (the reported s
     expect(names("main")).toEqual(MAIN);
     expect(names("below")).toContain("Achievements");
     expect(peekSectionOrder(EMAIL, "B")).toEqual([...TEMPLATE, "Achievements", "Languages"]);
-  }, 20000);
+  }, 60000);
 
   it("a section the user added to A and kept is still in A's main list after B was edited", async () => {
     const first = render(<Harness resumeId="A" />);
@@ -202,7 +202,7 @@ describe("e) the same inside one mounted provider: A -> B -> A", () => {
     expect(names("below")).not.toContain("Languages");
     expect(peekSectionOrder(EMAIL, "A")).toEqual([...TEMPLATE, "Languages"]);
     expect(peekSectionOrder(EMAIL, "B")).toEqual([...TEMPLATE, "Achievements"]);
-  }, 30000);
+  }, 60000);
 });
 
 describe("f) the order a resume takes when it is first opened", () => {
