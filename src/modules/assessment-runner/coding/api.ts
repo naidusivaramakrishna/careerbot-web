@@ -1,4 +1,4 @@
-import { CODING_TEST_API } from '@/config/codingTest';
+import { CODING_TEST_API } from './config/codingTest';
 import type {
   CodingProblemDetail,
   CodingProblemListFilters,

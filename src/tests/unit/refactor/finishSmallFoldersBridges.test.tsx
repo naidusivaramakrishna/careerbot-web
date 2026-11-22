@@ -118,7 +118,7 @@ const ITEMS: Item[] = [
 // the relative imports each moved file had at its old path (byte-identical, so unchanged); empty = none
 const RELATIVE: Record<string, string[]> = {
   [`${M}BlogPageClient.tsx`]: ["./ArticleIllustrations", "./BlogChrome"],
-  [`${C}api.ts`]: ["./types"],
+  [`${C}api.ts`]: ["./config/codingTest", "./types"],
   [`${C}gradingApi.ts`]: ["./types"],
   [`${C}runApi.ts`]: ["./types"],
   [`${C}sessionApi.ts`]: ["./types"],
