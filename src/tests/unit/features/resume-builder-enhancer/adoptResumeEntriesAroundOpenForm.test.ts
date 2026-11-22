@@ -204,20 +204,21 @@ describe("a new-entry form whose entry is identical to an id-less saved entry (E
 // A server reload (AI fix) leaves an editor mounted only while its form has unsaved input (useModalMountVersion).
 describe("formHasDraft and mergeEdits (a server reload while the form is open)", () => {
   const empty: Entry = { school: "" };
-  const hasData = (entry: Entry) => Boolean(entry.school);
+  const listed: Entry[] = [{ id: "e1", school: "One" }];
   it("a new entry's form is a draft once anything is typed in it", () => {
-    expect(formHasDraft([empty], null, empty, hasData)).toBe(false);
-    expect(formHasDraft([{ school: "New" }], null, empty, hasData)).toBe(true);
-    expect(formHasDraft([], null, empty, hasData)).toBe(false);
+    expect(formHasDraft([empty], null, empty, listed)).toBe(false);
+    expect(formHasDraft([{ school: "New" }], null, empty, listed)).toBe(true);
+    expect(formHasDraft([], null, empty, listed)).toBe(false);
   });
-  it("an opened entry is a draft once it differs from what was opened, and never without an id", () => {
+  it("an opened entry is a draft once it differs from what was opened, with or without an id, cleared or not", () => {
     const opened = { id: "e1", school: "Old" };
-    expect(formHasDraft<Entry>([opened], opened, empty, hasData)).toBe(false);
-    expect(formHasDraft<Entry>([{ ...opened, school: "Typed" }], opened, empty, hasData)).toBe(true);
-    // every field cleared: nothing to find the entry by, so the reload remounts
-    expect(formHasDraft<Entry>([{ ...opened, school: "" }], opened, empty, hasData)).toBe(false);
-    // the server's copy cannot be matched to an id-less entry: the reload remounts, as before
-    expect(formHasDraft<Entry>([{ school: "Typed" }], { school: "Old" }, empty, hasData)).toBe(false);
+    expect(formHasDraft<Entry>([opened], opened, empty, listed)).toBe(false);
+    expect(formHasDraft<Entry>([{ ...opened, school: "Typed" }], opened, empty, listed)).toBe(true);
+    expect(formHasDraft<Entry>([{ ...opened, school: "" }], opened, empty, listed)).toBe(true);
+    expect(formHasDraft<Entry>([{ school: "Typed" }], { school: "Old" }, empty, listed)).toBe(true);
+  });
+  it("a listed entry the server never had (no id) is unsaved input too, even with no form open", () => {
+    expect(formHasDraft<Entry>([], null, empty, [...listed, { school: "Added, not saved" }])).toBe(true);
   });
   it("mergeEdits keeps the typed fields and takes the server's value for the rest", () => {
     const base = { id: "e1", school: "Old", endDate: "" };
@@ -241,5 +242,24 @@ describe("adoptResumeEntriesAroundOpenForm after a server reload", () => {
     const draft: Entry = { school: "Typing" };
     const saved = [e1, card];
     expect(around(saved, [{ ...e1, endDate: "2022" }], [e1, card, draft], [draft], null).saved).toBe(saved);
+  });
+});
+
+describe("adoptResumeEntriesAroundOpenForm after a server reload: an opened entry it cannot find", () => {
+  const e1: Entry = { id: "e1", school: "One" };
+  const e2: Entry = { id: "e2", school: "Two" };
+  it("an opened entry whose fields were all cleared is handled as removed: the server's entries are taken, no duplicate", () => {
+    // saved without the opened e2 (the non-Education editors take it out while it is open); the form has no data
+    const next = around([e1], [{ ...e1, endDate: "2022" }, e2], [e1], [], 1, false, undefined, true);
+    expect(next.openedRemoved).toBe(true);
+    expect(next.openIndex).toBeNull();
+    expect(next.saved).toEqual([{ ...e1, endDate: "2022" }, e2]);
+  });
+  it("Education (keepsOriginal): an id-less opened entry the server cannot have is not kept twice", () => {
+    const idless: Entry = { school: "Local" };
+    const typed: Entry = { school: "Local, edited" };
+    const next = around([e1, idless], [e1], [e1, typed], [typed], 1, true, undefined, true);
+    expect(next.openedRemoved).toBe(true);
+    expect(next.saved).toEqual([e1]);
   });
 });

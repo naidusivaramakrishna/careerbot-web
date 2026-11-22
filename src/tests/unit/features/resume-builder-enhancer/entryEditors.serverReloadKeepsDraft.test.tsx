@@ -227,6 +227,46 @@ describe.each(SECTIONS)("%s: a server reload (AI fix) while the form is open", (
     expect(listOf(key)[0]?.[field]).toBe("Fixed by AI");
   }, 60000);
 
+  it("keeps a listed entry the server never had (no id) through a reload, with no form open", async () => {
+    const local = { ...entry(3), id: undefined };
+    await openSection(Section, key, [entry(1), local]);
+    await waitFor(() => expect(listOf(key).length).toBe(2));
+
+    await reloadWith(key, [{ ...entry(1), [field]: "Fixed by AI" }]);
+
+    expect(listOf(key).map((e) => e.id ?? "(new)")).toEqual(["e1", "(new)"]);
+    expect(listOf(key)[0]?.[field]).toBe("Fixed by AI");
+  }, 60000);
+
+  it("keeps an OPENED id-less entry's typing as one new entry", async () => {
+    const local = { ...entry(2), id: undefined };
+    const { container } = await openSection(Section, key, [entry(1), local]);
+    await waitFor(() => expect(listOf(key).length).toBe(2));
+    await act(async () => { fireEvent.click(container.querySelectorAll("button")[2]); });
+    const input = () => container.querySelector("input") as HTMLInputElement;
+    fireEvent.change(input(), { target: { value: `${input().value} edited` } });
+    await settle();
+
+    await reloadWith(key, [{ ...entry(1), [field]: "Fixed by AI" }]);
+
+    expect(input()?.value).toMatch(/ edited$/);
+    expect(listOf(key).map((e) => e.id ?? "(new)")).toEqual(["e1", "(new)"]);
+    expect(String(listOf(key)[1]?.[first])).toMatch(/ edited$/);
+  }, 60000);
+
+  it("keeps an OPENED entry's typing as a new entry when the fix emptied the section", async () => {
+    const { container } = await openSection(Section, key);
+    await act(async () => { fireEvent.click(container.querySelectorAll("button")[2]); });
+    const input = () => container.querySelector("input") as HTMLInputElement;
+    fireEvent.change(input(), { target: { value: `${input().value} edited` } });
+    await settle();
+
+    await reloadWith(key, []);
+
+    expect(input()?.value).toMatch(/ edited$/);
+    expect(listOf(key).map((e) => e.id ?? "(new)")).toEqual(["(new)"]);
+  }, 60000);
+
   it("keeps the form's entry in the resume when the section had nothing saved and the fix was elsewhere", async () => {
     const { container } = await openSection(Section, key, []);
     const input = () => container.querySelector("input") as HTMLInputElement;

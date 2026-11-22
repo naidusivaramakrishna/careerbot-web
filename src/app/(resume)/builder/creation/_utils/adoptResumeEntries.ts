@@ -97,7 +97,8 @@ export function adoptResumeEntriesAroundOpenForm<T extends { id?: string }>(
     else if (places.length === 1) at = places[0];
   }
   // After a reload a form that is not found is not in the server's copy: a new entry never is, an opened one was removed.
-  const formNotInReload = at < 0 && reloaded;
+  // An opened entry whose fields were all cleared cannot be looked for either: it is handled as removed.
+  const formNotInReload = reloaded && (at < 0 || (openIndex !== null && count === 0));
   const openedRemoved = formNotInReload && openIndex !== null;
   if (formNotInReload) at = fromResume.length;
   if (at < 0) return unchanged;
@@ -123,8 +124,8 @@ export function adoptResumeEntriesAroundOpenForm<T extends { id?: string }>(
   if (reloaded) {
     // The server's copy is the truth for every entry but the form's (it may also have removed some), plus the saved
     // entries it never had (no id: auto-save leaves them out). An opened entry it removed stays in the form as a new one.
-    const unsent = saved.filter((entry) => idOf(entry) === "" && !rest.some((other) => same(other, entry)));
-    return { saved: [...rest, ...unsent], openIndex: openedRemoved ? null : openIndex !== null && count > 0 ? formPlace : openIndex, opened, openedRemoved };
+    const others = keepsOriginal && openIndex !== null ? saved.filter((_, index) => index !== openIndex) : saved;
+    return { saved: entriesAfterReload(others, rest), openIndex: openedRemoved ? null : openIndex !== null && count > 0 ? formPlace : openIndex, opened, openedRemoved };
   }
   const adopted = adoptResumeEntries(saved, rest, restWritten);
   // The form moves to its place in the resume's list only when the list it goes into is in the resume's order.
@@ -133,16 +134,20 @@ export function adoptResumeEntriesAroundOpenForm<T extends { id?: string }>(
 }
 
 /**
- * Whether the form holds input the user has not saved: a new entry with anything typed in it, or an opened entry
- * (`opened`, null for a new one) changed since it was opened. While it does, a server reload does not remount the
- * editor (useModalMountVersion): the editor takes the reload over itself and keeps the form. An opened entry counts only
- * with an id (to find it in the server's copy) and with data left in it (`hasData`); otherwise the reload remounts the
- * editor, as before.
+ * Whether the editor holds input the server does not have: a saved entry without an id (auto-save leaves those out), a
+ * new entry's form with anything typed in it, or an opened entry (`opened`, null for a new one) changed since it was
+ * opened. While it does, a server reload does not remount the editor (useModalMountVersion): the editor takes the reload
+ * over itself and keeps that input.
  */
-export function formHasDraft<T extends { id?: string }>(editing: T[], opened: T | null, empty: T, hasData: (entry: T) => boolean): boolean {
+export function formHasDraft<T extends { id?: string }>(editing: T[], opened: T | null, empty: T, saved: T[]): boolean {
+  if (saved.some((entry) => !entry.id)) return true;
   if (editing.length === 0) return false;
-  if (!opened) return editing.some((entry) => !same(entry, empty));
-  return Boolean(opened.id) && editing.some(hasData) && !same(editing, [opened]);
+  return opened ? !same(editing, [opened]) : editing.some((entry) => !same(entry, empty));
+}
+
+/** After a server reload: the server's entries, then the saved entries it never had (no id: auto-save leaves them out). */
+export function entriesAfterReload<T extends { id?: string }>(saved: T[], fromServer: T[]): T[] {
+  return [...fromServer, ...saved.filter((entry) => !entry.id && !fromServer.some((other) => same(other, entry)))];
 }
 
 /** The opened entry after a reload: each field the user changed since `base` keeps the form's value, the rest the server's. */

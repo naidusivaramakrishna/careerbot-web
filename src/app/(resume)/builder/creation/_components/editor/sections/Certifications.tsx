@@ -1,7 +1,7 @@
 import { entriesWithEditingInPlace } from "../../../_utils/entryOrder";
 import React, { useRef, useEffect, useState } from "react";
 import { useResume } from "../../../_context/ResumeContext";
-import { adoptResumeEntries, adoptResumeEntriesAroundOpenForm, formHasDraft, mergeEdits } from "../../../_utils/adoptResumeEntries";
+import { adoptResumeEntries, adoptResumeEntriesAroundOpenForm, entriesAfterReload, formHasDraft, mergeEdits } from "../../../_utils/adoptResumeEntries";
 import { useReportFormDraft } from "../../../_hooks/useModalMountVersion";
 import { useValidation } from "../../../_hooks/useValidation";
 import { RiEdit2Fill } from 'react-icons/ri';
@@ -141,15 +141,22 @@ const Certifications: React.FC<{ onDraftChange?: (hasDraft: boolean) => void }> 
 
   // A form with unsaved input keeps this editor mounted through a server reload (useModalMountVersion): it takes the
   // reload over below instead.
-  useReportFormDraft(onDraftChange, formHasDraft(editingEntries, editingOriginalIndex !== null ? editingOriginalEntry : null, emptyCertification(), hasValidData));
+  useReportFormDraft(onDraftChange, formHasDraft(editingEntries, editingOriginalIndex !== null ? editingOriginalEntry : null, emptyCertification(), savedEntries));
   const reloadSeenRef = useRef(serverReloadVersion);
 
   useEffect(() => {
     const reloaded = reloadSeenRef.current !== serverReloadVersion;
     reloadSeenRef.current = serverReloadVersion;
     if (!resumeData.certifications?.length) {
-      // The server's copy has none of these entries: the write-back then puts only the form's entries in.
-      if (reloaded) setSavedEntries([]);
+      if (reloaded) {
+        // The server's copy has none of these entries: only the ones it never had stay; an opened entry stays as a new one.
+        setSavedEntries(prev => entriesAfterReload(prev, []));
+        if (editingOriginalIndex !== null) {
+          setEditingEntries(prev => prev.map(entry => ({ ...entry, id: undefined })));
+          setEditingOriginalEntry(null);
+          setEditingOriginalIndex(null);
+        }
+      }
       return;
     }
     const fromResume = savedFromResume(resumeData.certifications);
@@ -174,6 +181,11 @@ const Certifications: React.FC<{ onDraftChange?: (hasDraft: boolean) => void }> 
         setEditingOriginalEntry(null);
       }
       if (next.openIndex !== editingOriginalIndex) setEditingOriginalIndex(next.openIndex);
+      return;
+    }
+    // A reload with no form open while the list has entries the server never had (formHasDraft): they stay.
+    if (reloaded) {
+      setSavedEntries(prev => entriesAfterReload(prev, fromResume));
       return;
     }
     // With nothing saved yet the empty form hides the list: show the resume's entries instead.
