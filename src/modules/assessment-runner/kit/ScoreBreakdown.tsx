@@ -1,7 +1,7 @@
 'use client';
 
-import type { ScoreBreakdown } from '@/types/codingTest';
-import { CRITERION_ORDER } from '@/types/codingTest';
+import type { ScoreBreakdown } from '@/modules/assessment-runner/coding/doors/types';
+import { CRITERION_ORDER } from '@/modules/assessment-runner/coding/doors/types';
 
 const CRITERION_LABEL: Record<string, string> = {
   correctness: 'Correctness',

@@ -30,6 +30,10 @@ import * as doorValidators from "@/modules/foundation/utils/doors/validators";
 import * as validators from "@/modules/foundation/utils/validators";
 import * as doorJobmatchSession from "@/modules/b2c/jobmatch/doors/jobmatchSession";
 import * as jobmatchSession from "@/modules/b2c/jobmatch/jobmatchSession";
+import * as doorCodingTypes from "@/modules/assessment-runner/coding/doors/types";
+import * as codingTypes from "@/modules/assessment-runner/coding/types";
+import * as doorCodingUi from "@/modules/assessment-runner/coding/doors/ui";
+import * as codingUi from "@/modules/assessment-runner/coding/ui";
 import * as doorHttp from "@/modules/foundation/http/doors/http";
 import * as http from "@/modules/foundation/http/http";
 import * as doorCorrelationId from "@/modules/foundation/tracing/doors/correlationId";
@@ -59,6 +63,9 @@ const DOORS: Array<[string, Mod, Mod, string, boolean]> = [
   ["foundation/session/doors/authRedirect.ts", doorAuthRedirect as Mod, authRedirect as Mod, "../authRedirect", false],
   ["foundation/utils/doors/validators.ts", doorValidators as Mod, validators as Mod, "../validators", false],
   ["b2c/jobmatch/doors/jobmatchSession.ts", doorJobmatchSession as Mod, jobmatchSession as Mod, "../jobmatchSession", false],
+  // AB#3542 assessment-runner/coding doors for the kit (finish assessment-runner/kit)
+  ["assessment-runner/coding/doors/types.ts", doorCodingTypes as Mod, codingTypes as Mod, "../types", false],
+  ["assessment-runner/coding/doors/ui.ts", doorCodingUi as Mod, codingUi as Mod, "../ui", false],
   ["foundation/http/doors/http.ts", doorHttp as Mod, http as Mod, "../http", false],
   ["foundation/tracing/doors/correlationId.ts", doorCorrelationId as Mod, correlationId as Mod, "../correlationId", false],
   // AB#3498 dashboard refresh signal

@@ -2,8 +2,8 @@
 
 import { CheckCircle2, Clock, Code2, AlertCircle, ChevronDown, ChevronUp } from "lucide-react";
 import { useState } from "react";
-import { CRITERION_ORDER } from "@/app/coding-test/_lib/types";
-import type { GradingResult } from "@/app/coding-test/_lib/types";
+import { CRITERION_ORDER } from "@/modules/assessment-runner/coding/doors/types";
+import type { GradingResult } from "@/modules/assessment-runner/coding/doors/types";
 
 const CRITERION_LABEL: Record<string, string> = {
   correctness: "Correctness",
