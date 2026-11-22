@@ -5,6 +5,7 @@ import { clearUnscopedJobTrackingData } from '@/utils/jobTracking';
 import { clearPendingVerification } from '@/lib/pendingVerification';
 import { clearInstitutionSession } from '@/lib/institutionSession';
 import { announceAccountChanged } from '@/lib/accountChange';
+import { clearStoredResumeTextBaselines } from "@/modules/foundation/session";
 
 export interface LoginRequest {
   email: string;
@@ -157,6 +158,11 @@ export const signOut = async () => {
     if (k?.startsWith('code:')) codingKeys.push(k);
   }
   codingKeys.forEach((k) => localStorage.removeItem(k));
+
+  // The resume builder's changed-text baselines: each holds a resume's lines (hashed) as it was first opened in this
+  // browser, keyed by resume id only (not by account), so they must not stay for the next person signing in here.
+  // The same sweep runs when the server ends the session (http.ts clearAllTokens, useTokenRefresh).
+  clearStoredResumeTextBaselines();
 
   localStorage.removeItem('token_last_refreshed_at');
   localStorage.removeItem('token_expires_in_seconds');

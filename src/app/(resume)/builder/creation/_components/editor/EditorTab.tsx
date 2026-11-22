@@ -56,7 +56,7 @@ function omitAccountManagedEmail(
   return editableFields;
 }
 import { useSearchParams } from "next/navigation";
-import { isValidEmailText } from "./sections/PersonalInfo";
+import { checkNoticePeriodInput, isValidEmailText } from "./sections/PersonalInfo";
 import {
   DragDropContext,
   Droppable,
@@ -70,7 +70,7 @@ import SectionItem from "./SectionItem";
 import CircularProgress from "./CircularProgress";
 import CustomSectionEditor from "./CustomSectionEditor";
 import { sectionIcons } from "../../_utils/sectionsConfig";
-import { buildBuilderSectionPayload, isSectionKnownEmpty, sectionHasSavedData, SECTION_STATE_KEYS } from "../../_utils/sectionPayloadKeys";
+import { buildBuilderSectionPayload, domainRequiredPersonalInfoKeys, isSectionKnownEmpty, sectionHasAnyContent, sectionHasSavedData, SECTION_STATE_KEYS } from "../../_utils/sectionPayloadKeys";
 import { findCustomSectionByName, normalizeCustomSectionName } from "../../_utils/customSectionIdentity";
 import { prepareEducationForPersistence } from "@/utils/educationPersistence";
 import { Plus, X, LayoutGrid, ChevronDown, ChevronUp, FilePlus2, CodeXml } from "lucide-react";
@@ -80,10 +80,13 @@ import { useModalMountVersion } from "../../_hooks/useModalMountVersion";
 import { useSavedResumeSnapshot } from "../../_hooks/useSavedResumeSnapshot";
 import { updateResume, getAllResumes, autoSaveResume, transformCustomSectionsForBackend } from "@/api/resumeApi";
 import { autoSaveEnhancedResume, updateEnhancedResume } from "@/api/enhancerApi";
+import { getAccountEmail, getActiveTemplateDomain } from "@/app/(resume)/templates/_utils/activeTemplateDomain";
 import { findSoftSkillSuggestion, getSectionValue, isSameCardStillPending, suggestionsToConfirm, toSuggestionSectionKey } from "../../_utils/suggestionSection";
+import { confirmFailureNotice, confirmManualFixes } from "../../_utils/confirmManualFixes";
 import { SKILL_ADDED_EVENT, type SkillAddedDetail } from "../../_utils/skillAddedEvent";
 import { toast } from "sonner";
 import logger from "@/lib/logger";
+import { peekRemovedSections, saveSectionOrder, setSectionRemoved } from "../../_lib/sectionOrderStorage";
 
 /**
  * Custom sections are a collection-level resource. Enhanced-resume autosave
@@ -179,15 +182,73 @@ function isRequiredField(key: string): boolean {
 }
 
 /**
- * Whether `key` must be filled to Save the open section. Location is optional
- * everywhere, Personal Info included: the Personal Info form declares it
- * `required: false` (no asterisk), and it has to stay removable so a user can
- * undo an ATS-driven addition without Save being refused. Exported (and pulled
- * out of the component) so the rule is directly testable without rendering
+ * Whether `key` must be filled to Save the open section. Location is required in
+ * Personal Info of a resume built here (the form marks it "*"); a "location" field in
+ * any other section stays optional. On an ENHANCED resume it is optional too: the ATS
+ * scan suggests it ("Missing location"), and it must stay removable so a user can undo
+ * that fix, and so Save is not refused while they fix another Contact card. A null
+ * section is the blur check, which only sees Personal Info style form keys. Exported
+ * (and pulled out of the component) so the rule is directly testable without rendering
  * EditorTab.
  */
-export function isFieldRequiredForSection(key: string, _openModalSection: string | null): boolean {
+export function isFieldRequiredForSection(key: string, openModalSection: string | null, enhanced = false): boolean {
+  if (key === "location") return !enhanced && (openModalSection === null || openModalSection === "Personal Info");
   return isRequiredField(key);
+}
+
+/** The active template's domain (determines which domain-specific fields are required). */
+export function getActiveDomain(): string {
+  // Same lookup the Personal Info form uses to decide which domain fields to show,
+  // so a field that is shown as required is the one Save and blur treat as required.
+  return getActiveTemplateDomain(getAccountEmail()) || '';
+}
+
+/** Whether a Personal Info field is required by the given template domain. */
+export function isDomainSpecificFieldRequired(key: string, domain: string): boolean {
+  const lowerKey = key.toLowerCase();
+  // The same list the section tick uses, so a field is required for Save, blur and the tick alike.
+  return domainRequiredPersonalInfoKeys(domain).some((f) => lowerKey.includes(f.toLowerCase()));
+}
+
+/**
+ * Whether a blank Personal Info / form field should show "This field is required".
+ * The one rule both Save and the on-blur check use: they used to keep separate
+ * optional-field lists, and the blur copy went stale (Notice Period, Work Type
+ * and Location were flagged as required while Save accepted them blank).
+ */
+export function isFormFieldRequired(key: string, openModalSection: string | null = null, enhanced = false): boolean {
+  return isFieldRequiredForSection(key, openModalSection, enhanced) || isDomainSpecificFieldRequired(key, getActiveDomain());
+}
+
+/** Why Personal Info's Save must not send this Notice Period (the API answers 422), or null when it may. */
+export function noticePeriodSaveError(formData: Record<string, unknown>): string | null {
+  const check = checkNoticePeriodInput(String(formData["notice_period_days"] ?? ""));
+  return check.ok ? null : check.message;
+}
+
+/** The message to show under a form field when the user leaves it, or null when it is fine. */
+export function blurValidationError(key: string, value: string, enhanced = false): string | null {
+  // String(): a value loaded from the API can be a number (a Notice Period of 30), which has no trim().
+  const trimmed = String(value ?? "").trim();
+
+  if (!trimmed) return isFormFieldRequired(key, null, enhanced) ? "This field is required" : null;
+
+  // URL prefix / domain checks for LinkedIn, GitHub, Portfolio
+  const hasScheme = trimmed.startsWith("http://") || trimmed.startsWith("https://");
+  if (key === "linkedinUrl") {
+    if (!hasScheme) return "LinkedIn URL must start with http:// or https://";
+    if (!trimmed.includes("linkedin.com")) return "LinkedIn URL must be a linkedin.com address";
+  } else if (key === "githubUrl") {
+    if (!hasScheme) return "GitHub URL must start with http:// or https://";
+    if (!trimmed.includes("github.com")) return "GitHub URL must be a github.com address";
+  } else if (key === "portfolioUrl") {
+    if (!hasScheme) return "Portfolio URL must start with http:// or https://";
+  } else if (key === "notice_period_days") {
+    // Typing cannot enter a bad value, but one loaded with the resume (e.g. "30 days" from an import) can be here.
+    const check = checkNoticePeriodInput(trimmed);
+    if (!check.ok) return check.message;
+  }
+  return null;
 }
 
 /**
@@ -203,6 +264,38 @@ export function isFieldRequiredForSection(key: string, _openModalSection: string
  */
 export function shouldAutoSaveProfessionalSummary(summary: string): boolean {
   return summary.trim().length > 0;
+}
+
+const FOCUSABLE_FIELD = 'input, select, textarea, [contenteditable="true"]';
+
+/**
+ * Bring the first field that shows a validation error into view and focus it,
+ * so a blocked Save doesn't leave the user hunting for the empty field.
+ *
+ * Every section marks an invalid field the same way -- `aria-invalid` or a
+ * `border-red-500` on the field (or on the box wrapping it) -- so one lookup
+ * covers them all. Runs on the next frame: the sections set their error state
+ * in the same tick as the validate event, so the red state isn't in the DOM yet.
+ */
+export function focusFirstInvalidField(root: ParentNode = document): void {
+  window.requestAnimationFrame(() => {
+    const byAttribute = root.querySelector<HTMLElement>('[data-section-editor] [aria-invalid="true"]');
+    const byBorder = root.querySelector<HTMLElement>("[data-section-editor] .border-red-500");
+    // The earlier one on the page, whichever way it is marked.
+    const invalid =
+      byAttribute && byBorder
+        ? byAttribute.compareDocumentPosition(byBorder) & Node.DOCUMENT_POSITION_PRECEDING
+          ? byBorder
+          : byAttribute
+        : (byAttribute ?? byBorder);
+    if (!invalid) return;
+    const field = invalid.matches(FOCUSABLE_FIELD)
+      ? invalid
+      : invalid.querySelector<HTMLElement>(FOCUSABLE_FIELD);
+    const target = field ?? invalid;
+    target.scrollIntoView?.({ block: "center", behavior: "smooth" });
+    field?.focus({ preventScroll: true });
+  });
 }
 
 export function handleStaleSectionAutosaveEvent(
@@ -342,6 +435,33 @@ export function restoreCancelledAutosave(ctx: {
 }
 
 /**
+ * Builder (non-enhanced) resume: a Save into a section the user removed from this resume's list by hand (the Score
+ * tab can open one) puts it back, as the enhanced path below does. Saving clears the removal record and appends the
+ * section to the render order again. Without this the load keeps the section hidden: the record matches entries by id
+ * only (sectionDataFingerprint), so editing an existing entry does not change it, and preview/export never show the
+ * data just saved. A section the user never removed is left alone (the builder never touched the order on Save).
+ * Returns whether the section was restored.
+ */
+export function restoreRemovedSectionAfterBuilderSave(ctx: {
+  section: string | null;
+  email: string | null;
+  resumeId: string | null;
+  setSectionOrder: (update: (previous: string[]) => string[]) => void;
+}): boolean {
+  const { section, email, resumeId, setSectionOrder } = ctx;
+  if (!section || !resumeId) return false;
+  if (!Object.prototype.hasOwnProperty.call(peekRemovedSections(email, resumeId), section)) return false;
+  setSectionRemoved(email, resumeId, section, null);
+  setSectionOrder(previous => {
+    if (previous.includes(section)) return previous;
+    const restored = [...previous, section];
+    saveSectionOrder(email, resumeId, restored);
+    return restored;
+  });
+  return true;
+}
+
+/**
  * Give items that have no id yet the id the backend assigned to the item at
  * the same index. Shared by the autosave write-back to state and to
  * resumeDataRef, so an explicit Save that awaited that autosave sends the ids.
@@ -464,6 +584,7 @@ const EditorTab: React.FC<Props> = ({
     removeCustomSection,
     resumeSource,
     enhancedDataVersion,
+    serverReloadVersion,
     removeEnhancedScoreSection,
     syncEnhancedScore,
     enhancedSuggestions,
@@ -490,7 +611,8 @@ const EditorTab: React.FC<Props> = ({
 
   // Keys the open section editor below; stable while the same section stays
   // open, fresh on every open. See useModalMountVersion.
-  const modalMountVersion = useModalMountVersion(openModalSection, enhancedDataVersion);
+  // A server reload (an AI fix) remounts it from the fixed data. serverReloadVersion is undefined in partial test mocks.
+  const modalMountVersion = useModalMountVersion(openModalSection, enhancedDataVersion, serverReloadVersion ?? 0);
 
   // Tracks the last enhancedDataVersion the autosave-triggering effect below
   // has already accounted for, so a resumeData change caused by a server
@@ -530,7 +652,7 @@ const EditorTab: React.FC<Props> = ({
 
   const [isAddingCustomSection, setIsAddingCustomSection] = useState(false);
   // "Add New Sections" card: open by default, collapsible
-  const [addSectionsOpen, setAddSectionsOpen] = useState(true);
+  const [addSectionsOpen, setAddSectionsOpen] = useState(false);
   const [newCustomSectionName, setNewCustomSectionName] = useState("");
   const [isSaving, setIsSaving] = useState(false);
   const [isAutoSaving, setIsAutoSaving] = useState(false);
@@ -659,13 +781,17 @@ const EditorTab: React.FC<Props> = ({
   };
 
 
-  const visibleSections =
-    activeSection !== null
-      ? sections.filter((_, idx) => idx === activeSection)
-      : sections;
+  // Inline builder mode is an accordion: opening one editor must never filter
+  // the remaining section cards out of the page. The selected-section filter
+  // is retained only for the legacy modal editor.
+  const visibleSections = inline || activeSection === null
+    ? sections
+    : sections.filter((_, idx) => idx === activeSection);
 
-  // Inline (builder page) editor: while a section is open, the other sections are tucked away so the
-  // open one has the whole panel. Saving or cancelling brings the full list back.
+  // Inline builder mode focuses the currently open section. Closing or
+  // minimizing it clears openModalSection, which immediately restores the
+  // complete section list. This is separate from the legacy active-section
+  // filter, so it cannot remain stuck after Cancel.
   const focusOpenSection = inline && openModalSection !== null && sections.some((section) => section.name === openModalSection);
   const listedSections = focusOpenSection
     ? sections.filter((section) => section.name === openModalSection)
@@ -769,6 +895,7 @@ const EditorTab: React.FC<Props> = ({
           "medicalRegNo",
         ],
         legal: [
+          "qualifications",
           "barEnrollmentNo",
           "yearOfEnrollment",
           "courtsOfPractise",
@@ -890,6 +1017,7 @@ const EditorTab: React.FC<Props> = ({
    * each objectively satisfied issue with the backend before changing its UI
    * state; the response then refreshes score, preview, progress and Undo.
    */
+  const confirmInFlightRef = useRef<Set<string>>(new Set());
   const confirmSavedManualFixes = useCallback(async (sectionName: string, savedResume: typeof resumeData) => {
     if (!isEnhancedResume) return;
     const confirmable = suggestionsToConfirm(
@@ -898,16 +1026,25 @@ const EditorTab: React.FC<Props> = ({
       sectionName,
       pendingManualSuggestionRef.current,
     );
-    for (const { suggestion, value, explicitlyTargeted } of confirmable) {
-      // An earlier confirmation in this loop returns a fresh scan whose ids can be renumbered.
+    const failures = await confirmManualFixes(confirmable, {
+      // An earlier confirmation returns a fresh scan whose ids can be renumbered.
       // Only confirm a card that is still pending and still says the same thing.
-      if (!isSameCardStillPending(enhancedSuggestionsRef.current, suggestion)) continue;
+      isStillPending: (suggestion) => isSameCardStillPending(enhancedSuggestionsRef.current, suggestion),
       // "autosave" origin: this runs right after this section's own save, while its
       // editor modal may still be open. Skip the resumeData replacement
       // applyManualFix would otherwise do -- it would overwrite anything typed in
       // the few seconds since that save was sent.
-      await applyManualFixRef.current(suggestion.id, value, "autosave");
-      if (explicitlyTargeted) pendingManualSuggestionRef.current = null;
+      apply: ({ suggestion, value }) => applyManualFixRef.current(suggestion.id, value, "autosave"),
+      inFlight: confirmInFlightRef.current,
+      keyOf: ({ suggestion, value }) => `${suggestion.id}\u0000${value}`,
+      onConfirmed: ({ explicitlyTargeted }) => {
+        if (explicitlyTargeted) pendingManualSuggestionRef.current = null;
+      },
+    });
+    if (failures.length > 0) {
+      // The data is saved; only the card was not confirmed. One notice for the whole save (the same id
+      // replaces it on the next autosave instead of stacking).
+      toast.warning(confirmFailureNotice(failures), { id: "enhancer-confirm-failed", duration: 8000 });
     }
   }, [isEnhancedResume]);
 
@@ -1199,14 +1336,16 @@ const EditorTab: React.FC<Props> = ({
 
     const dataKey = multiEntrySections[openModalSection];
     if (dataKey) {
-      const sectionData = resumeData[dataKey];
-      const hasData = Array.isArray(sectionData) && sectionData.length > 0;
+      // The same rule as the card's tick everywhere else (sectionHasSavedData): an entry with every field the
+      // editor marks "*" filled. "Any entry exists" ticked a section whose only entry was still missing a required
+      // field while its modal was open.
+      const complete = sectionHasSavedData(resumeData as never, openModalSection, getActiveDomain(), { enhanced: isEnhancedResume });
       setCompletionStatus(prev => ({
         ...prev,
-        [openModalSection]: hasData,
+        [openModalSection]: complete,
       }));
     }
-  }, [resumeData, openModalSection, setCompletionStatus]);
+  }, [resumeData, openModalSection, setCompletionStatus, isEnhancedResume]);
 
   useEffect(() => {
     return () => {
@@ -1216,45 +1355,6 @@ const EditorTab: React.FC<Props> = ({
     };
   }, []);
 
-
-  // ✅ Check if a template domain is active (determines if domain-specific fields are required)
-  const getActiveDomain = (): string => {
-    try {
-      const userEmail = typeof window !== 'undefined' ? localStorage.getItem('userEmail') : null;
-      const careerLevelKey = userEmail ? `careerLevelTemplates_${userEmail}` : 'careerLevelTemplates';
-      const selectedTemplateKey = userEmail ? `selectedTemplateId_${userEmail}` : 'selectedTemplateId';
-
-      const careerLevelStorage = localStorage.getItem(careerLevelKey);
-      const selectedTemplateId = localStorage.getItem(selectedTemplateKey);
-
-      if (careerLevelStorage && selectedTemplateId) {
-        const careerLevels = JSON.parse(careerLevelStorage) as Array<{ id?: string | number; domain_family?: string }>;
-        const activeTemplate = careerLevels.find(t => String(t.id) === String(selectedTemplateId));
-        return activeTemplate?.domain_family || '';
-      }
-      return '';
-    } catch {
-      return '';
-    }
-  };
-
-  // ✅ Check if a field is required for the current template domain
-  const isDomainSpecificFieldRequired = (key: string, domain: string): boolean => {
-    const lowerKey = key.toLowerCase();
-
-    if (domain === 'government_standard') {
-      return ['dateofbirth', 'nationality', 'category', 'languages', 'gender', 'maritalstatus', 'fathersname', 'permanentaddress'].some(f => lowerKey.includes(f));
-    } else if (domain === 'healthcare') {
-      return ['titleprefix', 'qualifications', 'specialisation', 'medicalregno'].some(f => lowerKey.includes(f));
-    } else if (domain === 'legal') {
-      return ['barenrollmentno', 'yearofenrollment', 'courtsofpractise'].some(f => lowerKey.includes(f));
-    } else if (domain === 'marine_merchant_navy') {
-      return ['rank', 'cocnumber', 'vesseltypes', 'stcwcertificates'].some(f => lowerKey.includes(f));
-    } else if (domain === 'research_scholar') {
-      return ['qualifications', 'orcidid', 'hindex', 'googlescholarurl'].some(f => lowerKey.includes(f));
-    }
-    return false;
-  };
 
 
   // ✅ FIXED: Validate and return new errors, don't rely on stale state
@@ -1292,7 +1392,7 @@ const EditorTab: React.FC<Props> = ({
     sectionFields.forEach((key) => {
       const value = formData[key] || "";
       // Determine if this field is required
-      let isRequired = isFieldRequiredForSection(key, openModalSection);
+      let isRequired = isFieldRequiredForSection(key, openModalSection, isEnhancedResume);
 
       // For Personal Info, check if domain-specific fields are required for the current template
       if (openModalSection === "Personal Info" && !isRequired) {
@@ -1308,8 +1408,16 @@ const EditorTab: React.FC<Props> = ({
       }
     });
 
+    // A Notice Period loaded with the resume ("30 days") is refused by the API (422): block Save here and say why.
+    const noticePeriodError = openModalSection === "Personal Info" ? noticePeriodSaveError(formData) : null;
+    let hasInvalidNoticePeriod = false;
+    if (noticePeriodError && !newErrors["notice_period_days"]) {
+      newErrors["notice_period_days"] = noticePeriodError;
+      hasInvalidNoticePeriod = true;
+    }
+
     return {
-      isValid: !hasEmptyRequiredFields,
+      isValid: !hasEmptyRequiredFields && !hasInvalidNoticePeriod,
       newErrors
     };
   };
@@ -1488,7 +1596,12 @@ const EditorTab: React.FC<Props> = ({
       Object.entries(newErrors).forEach(([key]) => {
         handleBlur(key, formData[key] || "");
       });
-      toast.error("Please fill in all required fields");
+      // The toast names the reason when a refused Notice Period is the only problem; otherwise the usual message.
+      const noticePeriodError = openModalSection === "Personal Info" ? noticePeriodSaveError(formData) : null;
+      const onlyNoticePeriod = !!noticePeriodError && sectionValidationResult.valid
+        && Object.keys(newErrors).length === 1 && newErrors["notice_period_days"] === noticePeriodError;
+      toast.error(onlyNoticePeriod && noticePeriodError ? noticePeriodError : "Please fill in all required fields");
+      focusFirstInvalidField();
       blockedByValidation = true;
       setIsSaving(false);
       return;
@@ -1657,11 +1770,23 @@ const EditorTab: React.FC<Props> = ({
         const restored = alreadyPresent ? previous : [...previous, openModalSection];
         try {
           const userEmail = typeof window !== "undefined" ? localStorage.getItem("userEmail") : null;
-          const key = userEmail ? `sectionOrder_${userEmail}` : "sectionOrder";
-          localStorage.setItem(key, JSON.stringify(restored));
+          const rid = getActiveResumeId();
+          if (rid) saveSectionOrder(userEmail, rid, restored);
+          // Saving data into the section puts it back for good: the next load may list it again.
+          if (rid) setSectionRemoved(userEmail, rid, openModalSection, null);
         } catch { /* storage is optional */ }
         return alreadyPresent ? previous : restored;
       });
+    } else if (openModalSection) {
+      // Builder resume: the same restore for a section the user removed (see restoreRemovedSectionAfterBuilderSave).
+      try {
+        restoreRemovedSectionAfterBuilderSave({
+          section: openModalSection,
+          email: typeof window !== "undefined" ? localStorage.getItem("userEmail") : null,
+          resumeId: getActiveResumeId(),
+          setSectionOrder,
+        });
+      } catch { /* storage is optional */ }
     }
 
     // The Save call above (bulk_update_enhanced) only saves the data: it does NOT re-score, and
@@ -1684,7 +1809,21 @@ const EditorTab: React.FC<Props> = ({
             return String(field.value).trim() !== '';
           }));
         })()
-      : true;
+      // Every other section: the one completion rule (the card's tick and the sidebar use it too). Forcing `true` here
+      // showed a green tick that the next change took away, e.g. a Skills save whose skills the domain does not print.
+      // Personal Info is saved from the form, which the resume does not hold yet: check what was just saved. A section
+      // the rule does not cover (Declaration and the like, also saved from the form) keeps the tick its Save validated.
+      : (() => {
+          const rule = (data: unknown) =>
+            sectionHasSavedData(data as never, openModalSection, getActiveDomain(), { enhanced: isEnhancedResume });
+          if (openModalSection === "Personal Info") {
+            const saved = transformFormDataToBackend(openModalSection) as Record<string, unknown>;
+            return rule({ ...resumeDataRef.current, personalInfo: { ...resumeDataRef.current.personalInfo, ...saved } });
+          }
+          const ruleCovers = Boolean(SECTION_STATE_KEYS[openModalSection])
+            || openModalSection === "Skills" || openModalSection === "Professional Summary";
+          return ruleCovers ? rule(resumeDataRef.current) : true;
+        })();
     setCompletionStatus((prev) => ({
       ...prev,
       [openModalSection]: isComplete,
@@ -1860,7 +1999,7 @@ const EditorTab: React.FC<Props> = ({
 
   // Section form shared by the modal and the inline (accordion) editor.
   const renderSectionBody = () => (
-    <>
+    <div className="contents" data-section-editor>
       {(() => {
                 if (!openModalSection) return null;
                 // Render CustomSectionEditor only if it's a custom section (never for a
@@ -1896,13 +2035,13 @@ const EditorTab: React.FC<Props> = ({
                   />
                 );
               })()}
-    </>
+    </div>
   );
 
   // Autosave status + Cancel / Save, shared by the modal and the inline editor.
   const renderSectionFooter = (compact: boolean) => (
-    <div className={`flex items-center justify-between gap-3 ${compact ? "mt-4" : "border-t border-gray-200 mt-4 pt-4"}`}>
-      <div className="flex items-center gap-1.5 text-xs min-w-0">
+    <div className={`flex items-center justify-between gap-3 ${compact ? "mt-4 min-h-10" : "border-t border-gray-200 mt-4 pt-4"}`}>
+      <div className="flex items-center gap-1.5 text-xs leading-none min-w-0">
         {isAutoSaving && (
           <>
             <div className="w-3 h-3 border-2 border-blue-400 border-t-transparent rounded-full animate-spin shrink-0" />
@@ -1921,7 +2060,7 @@ const EditorTab: React.FC<Props> = ({
           onClick={closeModal}
           disabled={isSaving}
           className={compact
-            ? "h-9 min-w-[96px] rounded-md border border-[#1d4fa8] bg-white text-sm font-semibold text-[#1d4fa8] hover:bg-[#eef3fa] transition disabled:opacity-50 disabled:cursor-not-allowed"
+            ? "h-10 min-w-[96px] rounded-md border border-[#1d4fa8] bg-white text-sm font-semibold text-[#1d4fa8] hover:bg-[#eef3fa] transition disabled:opacity-50 disabled:cursor-not-allowed"
             : "text-[16px] bg-gray-100 text-gray-700 font-semibold rounded-lg min-h-[48px] min-w-[112px] hover:bg-gray-200 transition disabled:opacity-50 disabled:cursor-not-allowed"}
         >
           Cancel
@@ -1930,7 +2069,7 @@ const EditorTab: React.FC<Props> = ({
           onClick={handleSaveForm}
           disabled={isSaving}
           className={compact
-            ? "h-9 min-w-[96px] rounded-md bg-[#1d4fa8] text-sm font-semibold text-white hover:bg-[#184488] transition disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+            ? "h-10 min-w-[96px] rounded-md bg-[#1d4fa8] text-sm font-semibold text-white hover:bg-[#184488] transition disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
             : "text-[16px] bg-[#2557a7] font-semibold text-white min-h-[48px] min-w-[112px] rounded-lg hover:bg-[#184284] transition disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"}
         >
           {isSaving ? (
@@ -1951,7 +2090,7 @@ const EditorTab: React.FC<Props> = ({
   // A section counts as complete when it was Saved OR its saved data is filled in, so the
   // counter matches what the preview renders even for data that arrived via autosave/load.
   const isSectionComplete = (name: string) =>
-    Boolean(completionStatus[name]) || sectionHasSavedData(savedResumeData as never, name);
+    Boolean(completionStatus[name]) || sectionHasSavedData(savedResumeData as never, name, getActiveDomain(), { enhanced: isEnhancedResume });
   const completedCount = sections.filter((s) => isSectionComplete(s.name)).length;
   const completionPercentage = totalSections > 0 ? Math.round((completedCount / totalSections) * 100) : 0;
 
@@ -2010,7 +2149,7 @@ const EditorTab: React.FC<Props> = ({
               {listedSections.map((s, idx) => {
                 const originalIndex = focusOpenSection
                   ? sections.findIndex((section) => section.name === s.name)
-                  : activeSection !== null ? activeSection : idx;
+                  : !inline && activeSection !== null ? activeSection : idx;
                 const Icon = sectionIcons[s.name] || LayoutGrid;
                 const id = `${s.name}-${originalIndex}`;
                 // Saved content only: an unsaved draft never reached the server preview.
@@ -2022,7 +2161,7 @@ const EditorTab: React.FC<Props> = ({
                     key={id}
                     draggableId={id}
                     index={originalIndex}
-                    isDragDisabled={activeSection !== null || focusOpenSection}
+                    isDragDisabled={(!inline && activeSection !== null) || focusOpenSection}
                   >
                     {(p: DraggableProvided, snap: DraggableStateSnapshot) => (
                       <div
@@ -2227,7 +2366,7 @@ const EditorTab: React.FC<Props> = ({
                     in the list above). Its content is kept; marking it shows the user where to add it back. Sections
                     the sidebar does not offer here (template-only, and level-only for non-freshers) are not marked.
                     Reads the live data, so a section the user just deleted (its data cleared) is not marked. */}
-                {sectionHasSavedData(resumeData as never, s.name) && (
+                {sectionHasAnyContent(resumeData as never, s.name) && (
                   <span
                     className="shrink-0 rounded bg-amber-50 px-1.5 py-0.5 text-[11px] font-semibold text-amber-700"
                     title="This section has content that isn't shown on your resume. Add it to show it again."

@@ -1,0 +1,202 @@
+/**
+ * An outside fix (an enhancer fix, a reload) that reaches the resume while an entry editor's form has data in it used to
+ * be skipped, and the editor's next write-back (the next keystroke) put the old saved entries back over it. Now only the
+ * form's own entries are protected and the rest is taken over.
+ */
+import { describe, it, expect } from "vitest";
+import { adoptResumeEntriesAroundOpenForm as around } from "@/app/(resume)/builder/creation/_utils/adoptResumeEntries";
+import { entriesWithEditingInPlace } from "@/app/(resume)/builder/creation/_utils/entryOrder";
+
+type Entry = { id?: string; school: string; endDate?: string };
+type Listed = (entries: Entry[]) => Entry[];
+/** The saved list the editor keeps; `openAt` is where its form goes (the answer's openIndex). */
+const adopt = (saved: Entry[], fromResume: Entry[], written: Entry[] | null, open: Entry[], openIndex: number | null, keepsOriginal = false, listed?: Listed) =>
+  around(saved, fromResume, written, open, openIndex, keepsOriginal, listed).saved;
+const openAt = (saved: Entry[], fromResume: Entry[], written: Entry[] | null, open: Entry[], openIndex: number | null, keepsOriginal = false, listed?: Listed) =>
+  around(saved, fromResume, written, open, openIndex, keepsOriginal, listed).openIndex;
+const a: Entry = { id: "e1", school: "A", endDate: "" };
+const b: Entry = { id: "e2", school: "B", endDate: "" };
+const typed: Entry = { school: "New College" };
+
+describe("a new-entry form with data in it", () => {
+  const written = [a, b, typed];
+
+  it("takes over a fix to a saved entry and leaves the typed entry to the form", () => {
+    const fixed = [a, { ...b, endDate: "2022" }, typed];
+    expect(adopt([a, b], fixed, written, [typed], null)).toEqual([a, { ...b, endDate: "2022" }]);
+  });
+
+  it("takes over an entry the fix added before the typed one", () => {
+    const added: Entry = { id: "e3", school: "C" };
+    expect(adopt([a, b], [a, b, added, typed], written, [typed], null)).toEqual([a, b, added]);
+  });
+
+  it("keeps the saved list when nothing came from outside", () => {
+    const saved = [a, b];
+    expect(adopt(saved, written, written, [typed], null)).toBe(saved);
+  });
+
+  it("keeps the saved list when the resume's last entries are not the form's (cannot tell them apart)", () => {
+    const saved = [a, b];
+    expect(adopt(saved, [a, { ...b, endDate: "2022" }], written, [typed], null)).toBe(saved);
+    expect(adopt(saved, [a, b, { school: "Other" }], written, [typed], null)).toBe(saved);
+  });
+
+  it("keeps the saved list before the editor wrote anything", () => {
+    const saved = [a, b];
+    expect(adopt(saved, [a, { ...b, endDate: "2022" }, typed], null, [typed], null)).toBe(saved);
+  });
+});
+
+describe("an entry opened for editing", () => {
+  const c: Entry = { id: "e3", school: "C", endDate: "" };
+  const editing: Entry = { ...b, school: "B (renamed)" };
+
+  it("editors that take the entry out of their list: the open slot is left to the form", () => {
+    const saved = [a, c];                                                      // b is open in the form
+    const written = entriesWithEditingInPlace(saved, [editing], 1);           // [a, editing, c]
+    // the fix wrote an end year to c, and the server's copy of b came back as it was saved
+    const fromResume = [a, b, { ...c, endDate: "2020" }];
+    expect(adopt(saved, fromResume, written, [editing], 1)).toEqual([a, { ...c, endDate: "2020" }]);
+  });
+
+  it("Education keeps the opened entry in its list: it stays there, untouched", () => {
+    const saved = [a, b, c];
+    const written = [a, editing, c];
+    const fromResume = [{ ...a, endDate: "2019" }, b, c];
+    expect(adopt(saved, fromResume, written, [editing], 1, true)).toEqual([{ ...a, endDate: "2019" }, b, c]);
+  });
+
+  it("a reorder from outside: the form's entry is found by its id (never a saved entry cut) and the form moves with it", () => {
+    const saved = [a, c];
+    const written = entriesWithEditingInPlace(saved, [editing], 1);           // [a, editing, c]
+    expect(adopt(saved, [b, a, c], written, [editing], 1)).toBe(saved);
+    expect(openAt(saved, [b, a, c], written, [editing], 1)).toBe(0);
+    expect(adopt([a, b, c], [b, a, c], [a, editing, c], [editing], 1, true)).toEqual([b, a, c]);
+    expect(openAt([a, b, c], [b, a, c], [a, editing, c], [editing], 1, true)).toBe(0);
+  });
+
+  it("keeps the saved list when the form's slot holds an id-less entry that is not the form's", () => {
+    const fresh: Entry = { school: "Fresh" };
+    const saved = [a, c];
+    const written = entriesWithEditingInPlace(saved, [fresh], 1);             // [a, fresh, c]
+    expect(adopt(saved, [a, c, fresh], written, [fresh], 1)).toBe(saved);
+  });
+
+  it("takes over an entry added or removed from outside; the open entry stays with the form", () => {
+    const saved = [a, c];
+    const written = entriesWithEditingInPlace(saved, [editing], 1);            // [a, editing, c]
+    const d: Entry = { id: "e4", school: "D" };
+    // an enhancer fix adds D and writes an end year to c
+    expect(adopt(saved, [a, editing, { ...c, endDate: "2020" }, d], written, [editing], 1)).toEqual([a, { ...c, endDate: "2020" }, d]);
+    // the server's list no longer has c (the server's copy of b, by id, is the form's entry)
+    expect(adopt(saved, [a, b], written, [editing], 1)).toEqual([a]);
+    // an entry added in front of the open one: found by its id one place further on, and the form moves with it
+    expect(adopt(saved, [d, a, b, c], written, [editing], 1)).toEqual([d, a, c]);
+    expect(openAt(saved, [d, a, b, c], written, [editing], 1)).toBe(2);
+    expect(entriesWithEditingInPlace([d, a, c], [editing], 2).map((e) => e.id)).toEqual(["e4", "e1", "e2", "e3"]);
+    // nothing taken over: the form stays where it is
+    expect(openAt(saved, written, written, [editing], 1)).toBe(1);
+  });
+
+  it("Education: an entry added from outside is taken over and the opened entry stays at its index", () => {
+    const d: Entry = { id: "e4", school: "D" };
+    expect(adopt([a, b, c], [a, editing, { ...c, endDate: "2020" }, d], [a, editing, c], [editing], 1, true))
+      .toEqual([a, b, { ...c, endDate: "2020" }, d]);
+    // an entry added in front: the opened entry stays where the form is in the resume's list
+    expect(adopt([a, b, c], [d, a, editing, c], [a, editing, c], [editing], 1, true)).toEqual([d, a, b, c]);
+    expect(openAt([a, b, c], [d, a, editing, c], [a, editing, c], [editing], 1, true)).toBe(2);
+  });
+
+  it("Education: an outside removal in front of the opened entry is taken over, and the form moves with its entry", () => {
+    const atEnd: Entry = { ...b, school: "B (renamed)" };
+    expect(adopt([a, c, b], [atEnd], [a, c, atEnd], [atEnd], 2, true)).toEqual([b]);
+    expect(openAt([a, c, b], [atEnd], [a, c, atEnd], [atEnd], 2, true)).toBe(0);
+  });
+
+  it("keeps the saved list when one of two identical id-less entries was removed from outside (which one is unknown)", () => {
+    const twin: Entry = { school: "Twin" };
+    const y: Entry = { id: "e5", school: "Y" };
+    const saved = [twin, y];                                                   // the first twin is open in the form
+    const written = entriesWithEditingInPlace(saved, [twin], 0);              // [twin, twin, y]
+    expect(adopt(saved, [twin, { ...y, endDate: "2020" }], written, [twin], 0)).toBe(saved);
+    // a new form identical to a saved id-less entry, and the resume lost one copy
+    expect(adopt([twin], [twin, { school: "Twin!" }], [twin, twin], [twin], null)).toEqual([twin]);
+  });
+
+  it("finds an id-less entry the sync moved out of the form's slot", () => {
+    const fresh: Entry = { school: "Fresh" };
+    const saved = [a, c];
+    const written = entriesWithEditingInPlace(saved, [fresh], 1);             // [a, fresh, c]
+    expect(adopt(saved, [a, { ...c, endDate: "2020" }, fresh], written, [fresh], 1)).toEqual([a, { ...c, endDate: "2020" }]);
+  });
+
+  it("keeps the saved list when the edited id-less entry is in the list twice (cannot tell which is the form's)", () => {
+    const fresh: Entry = { school: "Fresh" };
+    const saved = [a, c];
+    expect(adopt(saved, [fresh, a, { ...c, endDate: "2020" }, fresh], [a, fresh, c], [fresh], 1)).toBe(saved);
+  });
+});
+
+describe("a new-entry form whose entry is identical to an id-less saved entry (Education drops repeated entries)", () => {
+  const listed = (entries: Entry[]) => entries.filter((entry, index) => entries.findIndex((other) => JSON.stringify(other) === JSON.stringify(entry)) === index);
+  const idless: Entry = { school: "Same College", endDate: "" };
+  const same: Entry = { school: "Same College", endDate: "" };
+
+  it("keeps the saved entry: the form's copy is cut, not the saved one", () => {
+    const saved = [a, idless];
+    const written = [a, idless, same];
+    expect(adopt(saved, written, written, [same], null, false, listed)).toBe(saved);
+  });
+
+  it("still takes over a fix to another entry", () => {
+    const saved = [a, idless];
+    expect(adopt(saved, [{ ...a, endDate: "2019" }, idless, same], [a, idless, same], [same], null, false, listed))
+      .toEqual([{ ...a, endDate: "2019" }, idless]);
+  });
+
+  it("Education: the opened entry goes back before repeated entries are dropped (it keeps its index)", () => {
+    const t: Entry = { school: "Twin" };
+    const t2: Entry = { id: "e6", school: "T2" };
+    const typed2: Entry = { school: "Twin (typed)" };
+    const result = around([t, t2, t], [t, { ...t2, endDate: "2021" }, typed2], [t, t2, typed2], [typed2], 2, true, listed);
+    expect(result.saved).toEqual([t, { ...t2, endDate: "2021" }, t]);
+    expect(result.openIndex).toBe(2);
+  });
+
+  it("Education: repeated entries elsewhere do not stop the takeover, and the form's index counts only listed entries", () => {
+    const t: Entry = { school: "Twin" };
+    const e: Entry = { id: "e7", school: "E" };
+    const typedE: Entry = { ...e, school: "E (typed)" };
+    const g: Entry = { id: "e8", school: "G", endDate: "" };
+    // the resume holds the twin twice in front of the open entry; Education lists it once
+    const result = around([t, e, g], [t, t, typedE, { ...g, endDate: "2020" }], [t, typedE, g], [typedE], 1, true, listed);
+    expect(result.saved).toEqual([t, e, { ...g, endDate: "2020" }]);
+    expect(result.openIndex).toBe(1);
+  });
+
+  it("an opened entry with an id is found by its id only (another entry with the same content is not the form's)", () => {
+    const x5: Entry = { id: "e5", school: "X" };
+    const x9: Entry = { id: "e9", school: "X" };
+    const y: Entry = { id: "e10", school: "Y" };
+    const result = around([x9, y], [y, x9, x5], [x5, x9, y], [x5], 0);
+    expect(result.saved).toEqual([y, x9]);
+    expect(result.openIndex).toBe(2);
+  });
+
+  it("takes over the id a sync gave to a saved twin of the new form's entry", () => {
+    const twin: Entry = { school: "Twin" };
+    expect(adopt([twin], [{ ...twin, id: "e11" }, twin], [twin, twin], [twin], null)).toEqual([{ ...twin, id: "e11" }]);
+  });
+
+  it("an opened entry whose fields were all cleared stays where it is", () => {
+    const saved = [a, b];
+    expect(openAt(saved, [b], [a, b], [], 2)).toBe(2);
+    expect(openAt(saved, [a, { ...b, endDate: "2020" }], [a, b], [], 1)).toBe(1);
+  });
+
+  it("control: with the list deduplicated before the cut, the fix to another entry cannot be taken over", () => {
+    const saved = [a, idless];
+    expect(adopt(saved, listed([{ ...a, endDate: "2019" }, idless, same]), [a, idless, same], [same], null)).toBe(saved);
+  });
+});

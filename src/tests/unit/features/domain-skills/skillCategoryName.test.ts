@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  customCategoryApiName,
   isBuiltInCategoryName,
   renameCategoryErrorMessage,
 } from '@/app/(resume)/builder/creation/_utils/skillCategoryName';
@@ -17,6 +18,30 @@ describe('isBuiltInCategoryName', () => {
   ])('treats %s as a normal custom name', (name) => {
     expect(isBuiltInCategoryName(name)).toBe(false);
   });
+});
+
+describe('customCategoryApiName', () => {
+  // The API matches singular/plural case-sensitively, so a typed "Framework" is not
+  // routed to the built-in bucket and is refused as an unrecognized custom name.
+  it.each([
+    ['Framework', 'frameworks'],
+    ['framework', 'frameworks'],
+    ['Frameworks', 'frameworks'],
+    ['Soft Skill', 'softSkills'],
+    ['Soft Skills', 'softSkills'],
+    ['programming_language', 'programmingLanguages'],
+    ['Project Management', 'projectManagement'],
+    ['Marketing Sales', 'marketingSales'],
+  ])('sends %s as the built-in name %s', (typed, apiName) => {
+    expect(customCategoryApiName(typed)).toBe(apiName);
+  });
+
+  it.each(['DevOps Tools', 'Cloud & DevOps', 'Frameworks & Libraries', 'AI/ML', 'Marketing Analytics', 'Tool'])(
+    'sends %s as typed',
+    (typed) => {
+      expect(customCategoryApiName(typed)).toBe(typed);
+    },
+  );
 });
 
 describe('renameCategoryErrorMessage', () => {

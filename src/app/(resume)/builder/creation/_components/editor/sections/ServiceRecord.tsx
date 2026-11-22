@@ -1,4 +1,6 @@
-import React, { useRef, useEffect, useState } from "react";
+import React, { useRef, useEffect, useState, useContext } from "react";
+import { InlineEditorContext } from "../InlineEditorContext";
+import { entriesWithEditingInPlace } from "../../../_utils/entryOrder";
 import { useResume } from "../../../_context/ResumeContext";
 import { useAISuggestions } from "../../../_hooks/useAISuggestions";
 import { useValidation } from "../../../_hooks/useValidation";
@@ -8,7 +10,7 @@ import SectionTipsPanel from "../SectionTipsPanel";
 import AutocompleteInput from "../AutocompleteInput";
 import { Trash2, ArrowLeft } from 'lucide-react';
 import { RiEdit2Fill } from 'react-icons/ri';
-import { LuPlus } from 'react-icons/lu';
+import AddEntryButton from '../AddEntryButton';
 import NibPenSparkleIcon from "../NibPenSparkleIcon";
 import { deleteResumeSectionItem } from "@/api/resumeApi";
 import { deleteSectionItemFromEnhancedResume } from "@/api/enhancerApi";
@@ -66,7 +68,9 @@ const ServiceRecord: React.FC = () => {
     activePopup,
     setActivePopup,
     generateSuggestions,
-  } = useAISuggestions();
+  } = useAISuggestions({ topUp: true });   // bullet section: top up a short answer (once per click)
+  // Inside the inline editor the suggestions are a popup (see AISuggestions).
+  const isInlineEditor = useContext(InlineEditorContext) !== null;
 
   const {
     errors,
@@ -143,10 +147,7 @@ const ServiceRecord: React.FC = () => {
 
   // Sync to resume context
   useEffect(() => {
-    const validEntries = [
-      ...savedEntries,
-      ...editingEntries.filter(hasValidData)
-    ];
+    const validEntries = entriesWithEditingInPlace(savedEntries, editingEntries.filter(hasValidData), editingOriginalIndex);
     setResumeData(prev => {
       const prevItems = (prev.serviceRecord ?? []) as Array<Record<string, unknown>>;
       const merged = validEntries.map((entry, idx) => {
@@ -403,13 +404,7 @@ Formatting rules:
           </div>
 
           <div className="pt-2">
-            <button
-              type="button"
-              onClick={addNewEntry}
-              className="flex w-fit p-3 items-center justify-center text-xs font-semibold bg-[#e5e5e5] hover:bg-[#2557a7] rounded-full transition-colors group"
-            >
-              <LuPlus size={20} className="text-[#595959] group-hover:text-white"/>
-            </button>
+            <AddEntryButton label="Add service record" onClick={addNewEntry} />
           </div>
         </div>
       )}
@@ -611,6 +606,10 @@ Formatting rules:
               activePopup !== null && suggestions[activePopup] && (
                 <AISuggestions
                   options={suggestions[activePopup]}
+                  // Career Progression is a paragraph, not a bullet list. Inline, the popup closes after one pick ("single"),
+                  // as it did before bullet sections could take several; the side panel keeps "append", which also
+                  // stops the same suggestion being added twice.
+                  selectionMode={isInlineEditor ? "single" : "append"}
                   onSelect={(s) => {
                     const el = progressionRefs.current[activePopup];
                     if (el) {

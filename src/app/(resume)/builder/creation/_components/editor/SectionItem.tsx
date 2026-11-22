@@ -49,17 +49,19 @@ const SectionItem: React.FC<Props> = ({
   const [isDeleting, setIsDeleting] = useState(false); // ✅ NEW: Loading state
   const [showConfirmModal, setShowConfirmModal] = useState(false); // ✅ NEW: Confirmation modal state
   const deleteButtonRef = useRef<HTMLButtonElement>(null);
+  const rowRef = useRef<HTMLDivElement>(null);
 
   const handleHeaderClick = () => {
     if (isDragging) return;
     onToggle();
   };
 
-  const showDelete = !disableDelete && hovered && !isActive;
+  // The icon is not offered while the dialog is open, so it cannot be clicked behind it.
+  const showDelete = !disableDelete && hovered && !isActive && !showConfirmModal;
 
   const handleDelete = (e: React.MouseEvent) => {
     e.stopPropagation();
-    setShowConfirmModal(true); // ✅ Show confirmation modal instead of deleting immediately
+    openConfirm(); // ✅ Show confirmation modal instead of deleting immediately
   };
 
   const handleConfirmDelete = async () => {
@@ -68,7 +70,7 @@ const SectionItem: React.FC<Props> = ({
       try {
         setIsDeleting(true);
         await onDeleteAsync();
-        setShowConfirmModal(false);
+        closeConfirm();
         toast.success("Section deleted successfully.");
         onDeleted?.();
       } catch {
@@ -79,13 +81,18 @@ const SectionItem: React.FC<Props> = ({
       return;
     }
 
-    if (!resumeId || !sectionKey) return;
+    if (!resumeId || !sectionKey) {
+      // Nothing can be sent: close the dialog and say so, instead of leaving it open with a button that does nothing.
+      closeConfirm();
+      toast.error("This section cannot be deleted right now. Please reload the resume and try again.");
+      return;
+    }
 
     try {
       setIsDeleting(true);
       await deleteResumeSection(resumeId, sectionKey);
       onDelete();
-      setShowConfirmModal(false);
+      closeConfirm();
       toast.success("Section deleted successfully.");
       onDeleted?.();
     } catch {
@@ -95,9 +102,28 @@ const SectionItem: React.FC<Props> = ({
     }
   };
 
-  const handleCancelDelete = () => {
+  // The dialog is a portal, but React still counts it as part of this card: moving the pointer from the card onto
+  // the dialog never fires the card's mouse-leave. So the hover state cannot be trusted once the dialog is open or
+  // has closed (AB#3249). When it closes, ask the browser where the pointer really is (`:hover` is true only while the
+  // pointer is over the row itself, and the dialog is not a DOM child of the row); a browser does not always send a
+  // fresh mouse-enter after the dialog unmounts, so the first real move over the row also sets it (see onMouseMove).
+  const openConfirm = () => {
+    setHovered(false);
+    setDeleteHovered(false);
+    setShowConfirmModal(true);
+  };
+  const closeConfirm = () => {
+    let overRow = false;
+    try {
+      overRow = Boolean(rowRef.current?.matches(":hover"));
+    } catch {
+      overRow = false;
+    }
+    setHovered(overRow);
+    setDeleteHovered(false);
     setShowConfirmModal(false);
   };
+  const handleCancelDelete = () => closeConfirm();
 
   // Update tooltip position when hovering
   useEffect(() => {
@@ -112,9 +138,16 @@ const SectionItem: React.FC<Props> = ({
 
   return (
     <div
+      ref={rowRef}
       className="group relative"
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
+      onMouseMove={(e) => {
+        // A move that React delivers from the dialog (a portal child of this card in React's tree) is not a move over
+        // the row. A real move over the row sets the hover that a missing mouse-enter left unset.
+        if (hovered || showConfirmModal) return;
+        if (rowRef.current?.contains(e.target as Node)) setHovered(true);
+      }}
     >
       <div className="flex items-stretch gap-2">
         <div className="flex-1 relative min-w-0">
@@ -217,7 +250,7 @@ const SectionItem: React.FC<Props> = ({
           {/* Blur Background */}
           <div
             className="absolute inset-0 bg-black/30 backdrop-blur-sm"
-            onClick={handleCancelDelete}
+            onClick={isDeleting ? undefined : handleCancelDelete}
           />
 
           {/* Modal */}

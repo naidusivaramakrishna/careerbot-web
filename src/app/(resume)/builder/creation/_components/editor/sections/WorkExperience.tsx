@@ -1,5 +1,7 @@
 import React, { useRef, useEffect, useState } from "react";
+import { entriesWithEditingInPlace } from "../../../_utils/entryOrder";
 import { useResume } from "../../../_context/ResumeContext";
+import { adoptResumeEntries, adoptResumeEntriesAroundOpenForm } from "../../../_utils/adoptResumeEntries";
 import { useAISuggestions } from "../../../_hooks/useAISuggestions";
 import { useValidation } from "../../../_hooks/useValidation";
 import AISuggestions from "../AISuggestions";
@@ -24,7 +26,7 @@ import {
 } from "react-icons/fa";
 import { RiEdit2Fill } from 'react-icons/ri';
 import { Trash2, ArrowLeft } from 'lucide-react';
-import { LuPlus } from 'react-icons/lu';
+import AddEntryButton from '../AddEntryButton';
 import NibPenSparkleIcon from "../NibPenSparkleIcon";
 import { deleteResumeSectionItem } from "@/api/resumeApi";
 import { deleteSectionItemFromEnhancedResume } from "@/api/enhancerApi";
@@ -89,7 +91,7 @@ const WorkExperience: React.FC = () => {
     activePopup,
     setActivePopup,
     generateSuggestions,
-  } = useAISuggestions();
+  } = useAISuggestions({ topUp: true });   // bullet section: top up a short answer (once per click)
 
   const {
     errors,
@@ -180,23 +182,36 @@ const WorkExperience: React.FC = () => {
     return () => window.removeEventListener("resume-open-entry", handleOpenEntry as EventListener);
   }, [savedEntries]);
 
+  // What this editor last put into the resume: a change of the resume that equals it came from here, not from outside.
+  const writtenRef = useRef<typeof savedEntries | null>(null);
+
   useEffect(() => {
     // See the sibling effect in Internships.tsx: an id-less entry is
     // genuinely new and must stay id-less — backfilling by array POSITION
     // is unsound.
-    const validEntries = [
-      ...savedEntries,
-      ...editingEntries.filter(hasValidData)
-    ];
+    const validEntries = entriesWithEditingInPlace(savedEntries, editingEntries.filter(hasValidData), editingOriginalIndex);
+    writtenRef.current = validEntries;
     setResumeData(prev => {
       if (JSON.stringify(prev.workExperience) === JSON.stringify(validEntries)) return prev;
       return { ...prev, workExperience: validEntries };
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [savedEntries, editingEntries]);
+  }, [savedEntries, editingEntries, editingOriginalIndex]);
 
   useEffect(() => {
     if (!resumeData.workExperience?.length) return;
+    // An entry with data open in the form is not disturbed; a form with nothing typed in it is not "open".
+    const formUntouched = editingOriginalIndex === null && editingEntries.every(e => JSON.stringify(e) === JSON.stringify(emptyWork()));
+    const populatesFromApi = savedEntries.length === 0 && editingEntries.every(e => !hasValidData(e));
+    // A form with data in it: only its own entries are protected (an outside fix to the others is taken over now, or
+    // the next keystroke would write the old ones back over it). The form moves with its entry when entries were added
+    // or removed in front of it.
+    if (!populatesFromApi && editingEntries.length > 0 && !formUntouched) {
+      const next = adoptResumeEntriesAroundOpenForm(savedEntries, resumeData.workExperience.filter(hasValidData), writtenRef.current, editingEntries.filter(hasValidData), editingOriginalIndex);
+      if (next.saved !== savedEntries) setSavedEntries(next.saved);
+      if (next.openIndex !== editingOriginalIndex) setEditingOriginalIndex(next.openIndex);
+      return;
+    }
     setSavedEntries(prev => {
       // If savedEntries is empty but API data has arrived, populate from API.
       // Only when that data is actually valid, though: the parsed resume can
@@ -214,15 +229,8 @@ const WorkExperience: React.FC = () => {
         setEditingEntries([]);
         return validFromApi;
       }
-      if (editingEntries.length > 0) return prev;
-      if (prev.length !== resumeData.workExperience!.length) return prev;
-      let changed = false;
-      const updated = prev.map((entry, idx) => {
-        const backendId = resumeData.workExperience![idx]?.id;
-        if (backendId && !entry.id) { changed = true; return { ...entry, id: backendId }; }
-        return entry;
-      });
-      return changed ? updated : prev;
+      // The resume changed from outside this editor (backend ids, an enhancer fix, a reload): take the entries over.
+      return adoptResumeEntries(prev, resumeData.workExperience!.filter(hasValidData), writtenRef.current);
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resumeData.workExperience]);
@@ -566,13 +574,7 @@ Spearheaded migration of legacy monolithic application to microservices architec
           </div>
 
           <div className="pt-2">
-            <button
-              type="button"
-              onClick={addNewEntry}
-              className="flex w-fit p-3 items-center justify-center text-xs font-semibold bg-[#e5e5e5] hover:bg-[#2557a7] rounded-full transition-colors group"
-            >
-              <LuPlus size={20} className="text-[#595959] group-hover:text-white"/>
-            </button>
+            <AddEntryButton label="Add work experience" onClick={addNewEntry} />
           </div>
         </div>
       )}

@@ -5,6 +5,7 @@ import { getProfile } from '@/api/userApi'
 import { getSectionOrderByDomainAndCareer } from '@/app/(resume)/templates/_utils/domainSectionOrder'
 import { detectCareerLevel } from '@/utils/careerLevelDetection'
 import { logger } from '@/lib/logger'
+import { applyTemplateSectionOrderKeepingExtras } from "@/app/(resume)/builder/creation/_lib/sectionOrderStorage";
 
 // Map family codes to display names
 const FAMILY_TO_DISPLAY_NAME: Record<string, string> = {
@@ -49,6 +50,8 @@ export function useTemplateRedirect() {
         ])
 
         let userEmail = ''
+        // The order the pending template gives its resume, applied below once the resume it opens is known (AB#3248).
+        let templateSectionOrder: string[] | null = null
         if (userProfile?.email) {
           userEmail = userProfile.email
           logger.info('User email for scoped storage:', userEmail)
@@ -58,7 +61,6 @@ export function useTemplateRedirect() {
         // Create user-scoped localStorage keys
         const selectedTemplateKey = userEmail ? `selectedTemplateId_${userEmail}` : 'selectedTemplateId'
         const careerLevelKey = userEmail ? `careerLevelTemplates_${userEmail}` : 'careerLevelTemplates'
-        const sectionOrderKey = userEmail ? `sectionOrder_${userEmail}` : 'sectionOrder'
         const domainFamilyKey = userEmail ? `domainFamily_${userEmail}` : 'domainFamily'
 
         // Fetch all templates from API (no category filter)
@@ -126,9 +128,8 @@ export function useTemplateRedirect() {
             careerLevel = 'mid-level'
           }
 
-          const sectionOrder = getSectionOrderByDomainAndCareer(pendingTemplateFamily, careerLevel)
-          localStorage.setItem(sectionOrderKey, JSON.stringify(sectionOrder))
-          logger.info('Stored sectionOrder for domain:', pendingTemplateFamily, 'career level:', careerLevel)
+          templateSectionOrder = getSectionOrderByDomainAndCareer(pendingTemplateFamily, careerLevel)
+          logger.info('Section order for domain:', pendingTemplateFamily, 'career level:', careerLevel)
         } else {
           logger.warn('No career level templates found from API')
         }
@@ -140,6 +141,12 @@ export function useTemplateRedirect() {
         } else {
           const newResume = await createResumeWithAuth()
           resumeId = newResume.id || (newResume as unknown as Record<string, unknown>)._id as string
+        }
+
+        // The template's order is the order of the resume that is opened, and of no other (no seed is left behind).
+        // Extra sections the user added to that resume stay after it, the same as in the gallery modal.
+        if (resumeId && templateSectionOrder) {
+          applyTemplateSectionOrderKeepingExtras(userEmail, resumeId, templateSectionOrder)
         }
 
         // Clear pending template

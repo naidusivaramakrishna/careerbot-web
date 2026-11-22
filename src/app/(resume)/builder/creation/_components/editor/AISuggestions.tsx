@@ -71,8 +71,10 @@ const AISuggestions: React.FC<Props> = ({
     setSelectedIndex(i);
     if (!isSingleSelect) setAppliedIndices(prev => new Set(prev).add(i));
     onSelect(s);
-    // Side-panel mode stays open (only X closes it); the popover closes once a suggestion is used.
-    if (isPopover) onClose();
+    // Side-panel mode stays open (only X closes it). The popover closes once a REPLACING suggestion is used (the
+    // summary). A bullet section ("append") stays open so several points can be picked in one go (AB#2990); the
+    // user closes it with Done or X.
+    if (isPopover && isSingleSelect) onClose();
   };
 
   const panel = (
@@ -164,6 +166,9 @@ const AISuggestions: React.FC<Props> = ({
           </button>
         </div>
         <p className="mt-1 text-xs text-gray-600">{description}</p>
+        {!isSingleSelect && options.length > 1 && (
+          <p className="mt-1 text-xs font-medium text-[#1d4fa8]">Pick as many as you like: each one is added as its own bullet.</p>
+        )}
 
         <div className="mt-4 flex flex-col gap-2.5 overflow-y-auto pr-0.5 scrollbar-hide">
           {options.map((s, i) =>
@@ -176,14 +181,37 @@ const AISuggestions: React.FC<Props> = ({
                 key={i}
                 type="button"
                 onClick={() => handleSelect(s, i)}
-                className="flex w-full items-center justify-between gap-3 rounded-lg border border-[#d9e3f3] bg-white px-4 py-3 text-left text-[13px] leading-snug text-gray-900 transition-colors hover:border-[#9db9e6] hover:bg-[#eef4fd] focus-visible:border-[#9db9e6] focus-visible:bg-[#eef4fd] focus-visible:outline-none"
+                disabled={isRetired(i)}
+                aria-pressed={isSingleSelect ? undefined : isRetired(i)}
+                className={`flex w-full items-center justify-between gap-3 rounded-lg border px-4 py-3 text-left text-[13px] leading-snug transition-colors focus-visible:outline-none ${
+                  isRetired(i)
+                    ? "cursor-default border-green-300 bg-green-50 text-green-900"
+                    : "border-[#d9e3f3] bg-white text-gray-900 hover:border-[#9db9e6] hover:bg-[#eef4fd] focus-visible:border-[#9db9e6] focus-visible:bg-[#eef4fd]"
+                }`}
               >
                 <span className="flex-1">{s}</span>
-                <ChevronRight size={18} className="shrink-0 text-gray-900" aria-hidden="true" />
+                {isRetired(i)
+                  ? <Check size={16} className="shrink-0 text-green-600" aria-hidden="true" />
+                  : <ChevronRight size={18} className="shrink-0 text-gray-900" aria-hidden="true" />}
               </button>
             ),
           )}
         </div>
+
+        {!isSingleSelect && appliedIndices.size > 0 && (
+          <div className="mt-4 flex items-center justify-between gap-3 border-t border-gray-100 pt-3">
+            <p className="text-xs text-gray-600">
+              {appliedIndices.size} bullet{appliedIndices.size > 1 ? "s" : ""} added
+            </p>
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-lg bg-[#2557a7] px-4 py-1.5 text-sm font-semibold text-white hover:bg-[#1f4e98]"
+            >
+              Done
+            </button>
+          </div>
+        )}
       </div>
     </div>,
     host ?? document.body,

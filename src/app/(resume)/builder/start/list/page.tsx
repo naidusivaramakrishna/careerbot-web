@@ -15,12 +15,9 @@ import ResumeTableRow from '../_components/ResumeTableRow';
 import { getPrimaryResumeId, setPrimaryResumeId } from '@/lib/primaryResume';
 import SortSelect, { type SortOption } from '../_components/SortSelect';
 import ViewModeSelect, { type ViewMode } from '../_components/ViewModeSelect';
-import AddResumeModal from '../_components/AddResumeModal';
-import UploadResumeModal from '../_components/UploadResumeModal';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ArrowLeft, Search } from 'lucide-react';
 import logger from "@/lib/logger";
-import { createResumeWithAuth } from '@/api/resumeApi';
 import { computePreviewScore } from '../../creation/_lib/computePreviewScore';
 import { enhancedReadBudget } from '../_components/enhancedReadQueue';
 
@@ -73,9 +70,6 @@ const ResumeListContent = () => {
   const [downloading, setDownloading] = useState(false);
   const [downloadModalOpen, setDownloadModalOpen] = useState(false);
   const [selectedResumeId, setSelectedResumeId] = useState<string | null>(null);
-  const [addMenuOpen, setAddMenuOpen] = useState(false);
-  const [showUploadModal, setShowUploadModal] = useState(false);
-  const [isCreating, setIsCreating] = useState(false);
   const [viewMode, setViewMode] = useState<ViewMode>('card');
   const [primaryId, setPrimaryId] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
@@ -374,23 +368,6 @@ const ResumeListContent = () => {
     }
   };
 
-  const handleCreateWithAI = async () => {
-    setIsCreating(true);
-    try {
-      const newResume = await createResumeWithAuth();
-      localStorage.setItem("cached_resume_data", JSON.stringify({ resumeId: newResume.id, data: newResume }));
-      localStorage.setItem("current_resume_id", newResume.id);
-      router.push(buildCreationUrl(newResume.id));
-    } catch (err) {
-      const error = err as { response?: { status?: number } };
-      if (error?.response?.status === 401 || error?.response?.status === 403) {
-        toast.error("Please sign in to create a resume");
-      } else {
-        toast.error("Failed to create resume. Please try again.");
-      }
-      setIsCreating(false);
-    }
-  };
 
   // Plain render function, not a component: a component declared in render gets a new
   // identity every render, which remounts the tree and drops focus from the search box.
@@ -398,54 +375,27 @@ const ResumeListContent = () => {
     <div className="min-h-screen bg-[#f7f9fc]">
       {/* Page header */}
       <div className="mx-auto max-w-[1180px] px-8 pt-4 pb-4">
-        <button
-          type="button"
-          onClick={() => router.push('/builder/start')}
-          className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#1d4fa8] hover:underline mb-2"
-        >
-          <ArrowLeft className="w-4 h-4" /> Back to Resume Management
-        </button>
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-[24px] font-bold text-gray-900 tracking-tight leading-tight">My Resumes</h1>
-            <p className="text-sm text-gray-600 mt-1">Manage and continue editing your saved resumes.</p>
-          </div>
-
-          {/* Add Resume button + dropdown */}
-          <div className="relative">
+        <div className="flex items-start justify-between">
+          <div className="flex items-start gap-3">
+            {/* Back to Resume Management: icon only, same as the editor page */}
             <button
-              onClick={() => setAddMenuOpen((v) => !v)}
-              disabled={isCreating}
-              className="flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white rounded-xl transition-all hover:opacity-90 active:scale-95 disabled:opacity-60 shadow-md"
-              style={{ background: "linear-gradient(135deg,#5896d7,#1f4e98)", boxShadow: "0 4px 14px rgba(37,87,167,0.35)" }}
+              type="button"
+              onClick={() => router.push('/builder/start')}
+              className="mt-0.5 flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-[#d5deec] bg-white text-[#1d4fa8] transition hover:bg-[#f4f7fc]"
+              aria-label="Back to Resume Management"
+              title="Back to Resume Management"
             >
-              {isCreating ? (
-                <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
-                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
-                </svg>
-              ) : (
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" />
-                </svg>
-              )}
-              Add Resume
+              <ArrowLeft size={18} strokeWidth={2} />
             </button>
-
-            <AddResumeModal
-              isOpen={addMenuOpen}
-              onClose={() => setAddMenuOpen(false)}
-              onCreateWithAI={handleCreateWithAI}
-              onUploadExisting={() => setShowUploadModal(true)}
-            />
+            <div>
+              <h1 className="text-[24px] font-bold text-gray-900 tracking-tight leading-tight">My Resumes</h1>
+              <p className="text-sm text-gray-600 mt-1">Manage and continue editing your saved resumes.</p>
+            </div>
           </div>
+
         </div>
       </div>
 
-      <UploadResumeModal
-        isOpen={showUploadModal}
-        onClose={() => setShowUploadModal(false)}
-      />
 
       {children}
     </div>
@@ -509,7 +459,7 @@ const ResumeListContent = () => {
                 </svg>
               </div>
               <p className="text-sm font-medium text-gray-500">No resumes yet</p>
-              <p className="text-xs text-gray-400">Click <strong className="text-[#1d4fa8]">Add Resume</strong> to get started</p>
+              <p className="text-xs text-gray-400">Go back to <strong className="text-[#1d4fa8]">Resume Management</strong> to create or upload one</p>
             </div>
           </div>
         ) : viewMode === 'card' ? (

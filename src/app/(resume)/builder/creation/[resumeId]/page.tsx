@@ -10,6 +10,7 @@ import ResumeRegionSelect from "../_components/ResumeRegionSelect";
 import { useResume } from "../_context/ResumeContext";
 import { useBuilderDisplayScore } from "../_hooks/useBuilderDisplayScore";
 import { clearBuilderFixUnits } from "../_lib/builderFixHighlights";
+import { formatEnhancedScore } from "../_utils/enhancedScore";
 
 interface BuilderPageProps {
   params: Promise<{
@@ -27,7 +28,7 @@ function BuilderPageInner({ resumeId }: { resumeId: string }) {
   const openSection = searchParams.get("open_section") ?? undefined;
 
   // ✅ Get loading state from context to prevent rendering before data loads
-  const { isLoadingResume, resumeData } = useResume();
+  const { isLoadingResume, resumeData, enhancedAtsScore } = useResume();
   const ownName = (resumeData?.personalInfo?.fullname ?? "").trim();
 
   const displayScore = useBuilderDisplayScore(isEnhancedResume);
@@ -122,7 +123,8 @@ function BuilderPageInner({ resumeId }: { resumeId: string }) {
       onClick={() => setTabRequest((current) => ({ tab: "Score", id: (current?.id ?? 0) + 1 }))}
       className="inline-flex h-8 items-center rounded-lg bg-[#dce9fb] px-3.5 text-[13px] font-semibold text-[#1d4fa8] transition hover:bg-[#cfe0f8]"
     >
-      Score {Math.round(displayScore)}%
+      {/* An enhanced score keeps its decimal: a fix worth 0.2 points would not move a whole number. */}
+      Score {isEnhancedResume && enhancedAtsScore ? formatEnhancedScore(displayScore) : Math.round(displayScore)}%
     </button>
   );
 
