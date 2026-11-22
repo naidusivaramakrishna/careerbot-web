@@ -1,6 +1,6 @@
 /**
  * Stage 3 candidate-features/practice, finish slice 3 (AB#3546): api/mockTestApi.ts, the own-avatar lib (mock-interview/_lib/ownAvatar.ts)
- * and OwnAvatarChoice.tsx moved into src/modules/candidate-features/practice/ by git mv (byte-identical; mockTestApi.ts only gains a one-line
+ * and OwnAvatarChoice.tsx moved into src/modules/candidate-features/practice/ by git mv (byte-identical, except that mockTestApi.ts gains a one-line
  * eslint-disable header because the CI new-error gate treats a moved file as new). Each old path is a
  * bridge that re-exports its own moved leaf. Proves: every old path exposes exactly the runtime names the file had before the move and
  * each value is the very same object as the moved leaf's; the bridge text is exactly the repo bridge style; the one client bridge keeps
