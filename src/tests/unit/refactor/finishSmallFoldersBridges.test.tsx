@@ -254,10 +254,10 @@ describe("finish small folders bridges: b2c/marketing blog, assessment-runner ki
     }
   });
 
-  it("CodingStep still loads the editor and output panel lazily (the editor by its unchanged specifier, the output panel through its coding split door since AB#3542)", () => {
+  it("CodingStep still loads the editor and output panel lazily (both by their unchanged specifiers, AB#3542)", () => {
     const src = read(`modules/${K}CodingStep.tsx`);
     expect(src).toContain('import("@/app/coding-test/_components/CodeEditor")');
-    expect(src).toContain('import("@/modules/assessment-runner/coding/doors/OutputPanel")');
+    expect(src).toContain('import("@/app/coding-test/_components/OutputPanel")');
   });
 
   it("the front doors publish none of the moved files", () => {

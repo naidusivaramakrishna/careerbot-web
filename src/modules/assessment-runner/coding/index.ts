@@ -8,8 +8,8 @@
 // headers) moved to this folder's root (AB#3487) but are NOT exported from this door: a door importer must not pull the http client (the clients reach it through foundation/http/doors/http).
 // config/codingTest.ts (CODING_TEST_API, AB#3538, from candidate-features/practice) is read by leaf path and not exported here.
 // Still at their old path: the unused _components (GradingResultPanel, SubmissionPanel, TestCasePanel; Stage 5 list).
-// Split doors (doors/, AB#3542, used by assessment-runner/kit): types, ui and OutputPanel (OutputPanel for next/dynamic only).
-// No run-client or CodeEditor door: kit/CodingStep keeps @/app/coding-test/_lib/runApi and its lazy legacy CodeEditor import (both doors grew page JS).
+// Split doors (doors/, AB#3542, used by assessment-runner/kit): types and ui.
+// No run-client, CodeEditor or OutputPanel door: kit/CodingStep keeps @/app/coding-test/_lib/runApi and its lazy legacy CodeEditor and OutputPanel imports (a door added a re-export module to JS chunks).
 export * from './types';
 export * from './ui';
 export { default as CelebrationModal } from './_components/CelebrationModal';

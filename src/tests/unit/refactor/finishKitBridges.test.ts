@@ -1,21 +1,19 @@
 /**
- * assessment-runner/kit legacy imports (AB#3542, moved, not finished). The kit's legacy imports now go through module front doors, but two:
- * - the coding-test shapes/constants, UI helpers and the lazily loaded output panel through 3 new split doors of
- *   assessment-runner/coding (doors/types, doors/ui, doors/OutputPanel - each re-exports one leaf, pinned in
- *   splitDoors.test.ts);
- * - NOT the run client and NOT the lazily loaded editor: kit/CodingStep.tsx keeps `@/app/coding-test/_lib/runApi` and
- *   `import("@/app/coding-test/_components/CodeEditor")`. A run-client door made webpack keep that bridge as a module in
+ * assessment-runner/kit legacy imports (AB#3542, moved, not finished). The kit's legacy imports now go through module front doors, but three:
+ * - the coding-test shapes/constants and UI helpers through 2 new split doors of assessment-runner/coding (doors/types, doors/ui -
+ *   each re-exports one leaf, pinned in splitDoors.test.ts);
+ * - NOT the run client and NOT the two lazily loaded components: kit/CodingStep.tsx keeps `@/app/coding-test/_lib/runApi`,
+ *   `import("@/app/coding-test/_components/CodeEditor")` and `import("@/app/coding-test/_components/OutputPanel")`. A run-client door made webpack keep that bridge as a module in
  *   /coding-test/playground and /coding-test/[slug]; a CodeEditor door added a re-export module to the async editor chunk (+45 B raw) and
- *   to the playground / [slug] editor chunk (+51 B raw) (owner rule: no growth), so kit stays off the finished-modules list until
- *   those two imports can move without growth;
+ *   to the playground / [slug] editor chunk (+51 B raw) (owner rule: no growth); the OutputPanel door was reverted the same way to keep
+ *   the lazy imports uniform, so kit stays off the finished-modules list until those three imports can move without growth;
  * - the logger through the foundation/logger front door (audioUtils imports it but never calls it);
  * - the type declarations LiveCodingProblem, AnswerEvaluation and WsServerMessage moved (text unchanged) from
  *   candidate-features/practice/mockInterviewApi.ts into kit/liveInterviewTypes.ts (wall W2: the kit may not import practice); practice
  *   re-exports them type-only through the kit front door, so every old import keeps working.
- * Proves: each old specifier the kit used and its new one give the very same runtime value (also through dynamic import, which
- * next/dynamic uses); the moved types are identical at every path; practice/mockInterviewApi keeps its runtime names and holds no second
+ * Proves: each old specifier the kit used and its new one give the very same runtime value; the moved types are identical at every path; practice/mockInterviewApi keeps its runtime names and holds no second
  * copy of the moved types; no kit file imports a legacy path or a zone it may not import (type-only imports included); no test mocks an
- * old path the kit now bypasses; the legacy imports left are exactly the run client and the editor, and kit is not on the finished list yet.
+ * old path the kit now bypasses; the legacy imports left are exactly the run client, the editor and the output panel, and kit is not on the finished list yet.
  * Delete together with the bridges in Stage 5.
  */
 import { execFileSync } from "node:child_process";
@@ -68,7 +66,6 @@ const MOVED = ["AnswerEvaluation", "LiveCodingProblem", "WsServerMessage"];
 // stop replacing what the kit loads. @/lib/logger is not listed: audioUtils imports the logger but never calls it (checked below), and
 // @/api/mockInterviewApi gave the kit types only (erased at build).
 const BYPASSED = [
-  "@/app/coding-test/_components/OutputPanel",
   "@/app/coding-test/_lib/ui",
   "@/app/coding-test/_lib/types",
   "@/types/codingTest",
@@ -106,13 +103,6 @@ describe("finish assessment-runner/kit (AB#3542)", () => {
     expect(doorTypes.CRITERION_ORDER).toBe(codingTestBarrel.CRITERION_ORDER);
     expect(doorUi.normalizeScore).toBe(oldUi.normalizeScore);
     expect(foundationLogger.default).toBe(oldLogger.default);
-    // next/dynamic loads the output panel with import(); the door and the old bridge hand out the same component
-    const [oldOutput, doorOutput] = await Promise.all([
-      import("@/app/coding-test/_components/OutputPanel"),
-      import("@/modules/assessment-runner/coding/doors/OutputPanel"),
-    ]);
-    expect(typeof doorOutput.default).toBe("function");
-    expect(doorOutput.default).toBe(oldOutput.default);
   });
 
   it("the moved types are identical at the old paths, the kit door and the leaf", () => {
@@ -166,18 +156,18 @@ describe("finish assessment-runner/kit (AB#3542)", () => {
     expect(offenders).toEqual([
       "CodingStep.tsx: @/app/coding-test/_lib/runApi",
       "CodingStep.tsx: @/app/coding-test/_components/CodeEditor",
+      "CodingStep.tsx: @/app/coding-test/_components/OutputPanel",
     ]);
   });
 
-  it("product code loads the output panel door only lazily (import(), as next/dynamic needs; no static import of Monaco)", () => {
-    const users = gitFilesOrNone("-E", "-e", "coding/doors/OutputPanel", "--", "src").filter((f) => !f.startsWith("src/tests/"));
-    expect(users).toEqual([`${KIT}/CodingStep.tsx`]);
-    for (const f of users) {
-      const refs = [...stripComments(read(f)).matchAll(SPEC)].filter((m) => /coding\/doors\/OutputPanel$/.test(m[1]));
-      expect(refs.map((m) => m[0].replace(/\s+/g, ""))).toEqual([
-        'import("@/modules/assessment-runner/coding/doors/OutputPanel"',
-      ]);
-    }
+  it("the editor and the output panel are loaded only lazily through their legacy specifiers (import(), as next/dynamic needs; no coding door for them)", () => {
+    const users = gitFilesOrNone("-E", "-e", "coding/doors/(CodeEditor|OutputPanel)", "--", "src").filter((f) => !f.startsWith("src/tests/"));
+    expect(users).toEqual([]);
+    const refs = [...stripComments(read(`${KIT}/CodingStep.tsx`)).matchAll(SPEC)].filter((m) => /coding-test\/_components\/(CodeEditor|OutputPanel)$/.test(m[1]));
+    expect(refs.map((m) => m[0].replace(/\s+/g, ""))).toEqual([
+      'import("@/app/coding-test/_components/CodeEditor"',
+      'import("@/app/coding-test/_components/OutputPanel"',
+    ]);
   });
 
   it("audioUtils imports the logger but never calls it, so the @/lib/logger mocks never mattered to it", () => {
@@ -203,7 +193,7 @@ describe("finish assessment-runner/kit (AB#3542)", () => {
     expect(resolveSpec("src/tests/unit/x.test.ts", "react")).toBeNull();
   });
 
-  it("kit is not on the finished-modules list while the run-client and lazy CodeEditor imports are legacy (add it when both move)", () => {
+  it("kit is not on the finished-modules list while the run-client and the lazy CodeEditor and OutputPanel imports are legacy (add it when all three move)", () => {
     const list = JSON.parse(read("scripts/boundaries/finished-modules.json")) as { finished: string[] };
     expect(list.finished).not.toContain(KIT);
   });

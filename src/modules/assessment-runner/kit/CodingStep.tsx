@@ -14,7 +14,7 @@ const CodeEditor = dynamic(
   { ssr: false, loading: () => <div className="flex-1 bg-[#1e1e1e] rounded-lg animate-pulse" /> },
 );
 const OutputPanel = dynamic(
-  () => import("@/modules/assessment-runner/coding/doors/OutputPanel"),
+  () => import("@/app/coding-test/_components/OutputPanel"),
   { ssr: false },
 );
 
