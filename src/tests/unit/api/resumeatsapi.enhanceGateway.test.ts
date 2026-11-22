@@ -12,6 +12,9 @@ vi.mock("@/lib/correlationId", () => ({ getCorrelationId: () => "corr-1" }));
 vi.mock("@/lib/tracing", () => ({
   logApiRequest: vi.fn(), logApiResponse: vi.fn(), logApiError: vi.fn(),
 }));
+vi.mock("@/modules/foundation/tracing", () => ({
+  logApiRequest: vi.fn(), logApiResponse: vi.fn(), logApiError: vi.fn(),
+}));
 vi.mock("@/lib/logger", () => ({
   default: { api: { request: vi.fn() }, debug: vi.fn() },
 }));

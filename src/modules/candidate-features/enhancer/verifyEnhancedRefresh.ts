@@ -1,5 +1,5 @@
 import { getEnhancedResume } from "@/api/enhancerApi";
-import { countUserAppliedFixes } from "@/utils/appliedFixes";
+import { countUserAppliedFixes } from "./appliedFixes";
 
 type RefreshResult = {
   enhanced_resume_id: string;
