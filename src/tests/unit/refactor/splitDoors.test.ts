@@ -26,8 +26,6 @@ import * as doorTenantContext from "@/modules/foundation/session-ui/doors/Tenant
 import * as tenantContext from "@/modules/foundation/session-ui/TenantContext";
 import * as doorAuthRedirect from "@/modules/foundation/session/doors/authRedirect";
 import * as authRedirect from "@/modules/foundation/session/authRedirect";
-import * as doorImageUtils from "@/modules/foundation/utils/doors/imageUtils";
-import * as imageUtils from "@/modules/foundation/utils/imageUtils";
 import * as doorValidators from "@/modules/foundation/utils/doors/validators";
 import * as validators from "@/modules/foundation/utils/validators";
 import * as doorJobmatchSession from "@/modules/b2c/jobmatch/doors/jobmatchSession";
@@ -57,7 +55,6 @@ const DOORS: Array<[string, Mod, Mod, string, boolean]> = [
   // AB#3543 marketing legacy imports
   ["foundation/session-ui/doors/TenantContext.ts", doorTenantContext as Mod, tenantContext as Mod, "../TenantContext", true],
   ["foundation/session/doors/authRedirect.ts", doorAuthRedirect as Mod, authRedirect as Mod, "../authRedirect", false],
-  ["foundation/utils/doors/imageUtils.ts", doorImageUtils as Mod, imageUtils as Mod, "../imageUtils", false],
   ["foundation/utils/doors/validators.ts", doorValidators as Mod, validators as Mod, "../validators", false],
   ["b2c/jobmatch/doors/jobmatchSession.ts", doorJobmatchSession as Mod, jobmatchSession as Mod, "../jobmatchSession", false],
   ["foundation/http/doors/http.ts", doorHttp as Mod, http as Mod, "../http", false],

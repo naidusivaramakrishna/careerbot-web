@@ -1,9 +1,8 @@
 /**
- * Stage 3 finish b2c/marketing (AB#3543): no file moves; the legacy (W5) imports inside src/modules/b2c/marketing now name
- * the module's own files or the front / split doors of foundation. The old bridge paths the moved files used to import
- * through are untouched. This test proves: the three new split doors hand out the very same values as the old bridges the
- * marketing files used; every non-relative import inside the module is a src/modules path; no module file imports a
- * legacy path; the old marketing paths are still bridges. Delete together with the bridges in Stage 5.
+ * Stage 3 finish b2c/marketing (AB#3543): no file moves; 11 of the 15 legacy (W5) import lines inside src/modules/b2c/marketing now name
+ * the module's own files or split doors of foundation (4 stay legacy, see KEPT_LEGACY). The old bridge paths the moved files used to import
+ * through are untouched. This test proves: the two new split doors hand out the very same values as the old bridges the
+ * marketing files used; only the four kept legacy imports remain; the old marketing paths are still bridges. Delete together with the bridges in Stage 5.
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
@@ -12,11 +11,8 @@ import { describe, expect, it } from "vitest";
 
 import * as oldTenantContext from "@/contexts/TenantContext";
 import * as oldAuthRedirect from "@/lib/authRedirect";
-import * as oldImageUtils from "@/lib/imageUtils";
 import * as doorTenantContext from "@/modules/foundation/session-ui/doors/TenantContext";
 import * as doorAuthRedirect from "@/modules/foundation/session/doors/authRedirect";
-import * as doorImageUtils from "@/modules/foundation/utils/doors/imageUtils";
-import * as auth from "@/modules/foundation/auth";
 import * as oldBlogFormat from "@/lib/blogFormat";
 import * as blogFormat from "@/modules/b2c/marketing/blogFormat";
 
@@ -33,17 +29,10 @@ describe("finish b2c/marketing (AB#3543)", () => {
   it.each([
     ["TenantContext", oldTenantContext, doorTenantContext],
     ["authRedirect", oldAuthRedirect, doorAuthRedirect],
-    ["imageUtils", oldImageUtils, doorImageUtils],
   ] as Array<[string, Mod, Mod]>)("the %s door exports the very same values as the old bridge", (_n, oldMod, door) => {
     expect(names(door)).toEqual(names(oldMod));
     for (const k of names(door)) expect(door[k]).toBe(oldMod[k]);
     expect(names(door).length).toBeGreaterThan(0);
-  });
-
-  it("the auth front door exports the isAuthenticated the marketing landing files use, same function as the old bridge", async () => {
-    const oldAuth = (await import("@/api/authApi")) as Mod;
-    expect(typeof auth.isAuthenticated).toBe("function");
-    expect(auth.isAuthenticated).toBe(oldAuth.isAuthenticated);
   });
 
   it("blogFormat is the same module through the module path and the old lib bridge", () => {
@@ -51,7 +40,16 @@ describe("finish b2c/marketing (AB#3543)", () => {
     for (const k of names(blogFormat as Mod)) expect((oldBlogFormat as Mod)[k]).toBe((blogFormat as Mod)[k]);
   });
 
-  it("every non-relative import in the module is a src/modules path (no legacy import left)", () => {
+  // These four imports stay legacy on purpose: rewiring them to the auth front door / an imageUtils split door grew the page JS
+  // of / and /builder (+0.3 kB gz) and /blog (+0.1 kB gz) - owner rule b, zero growth. Remove with the bridges in Stage 5.
+  const KEPT_LEGACY = [
+    "modules/b2c/marketing/landing/BuildResumeButton.tsx: @/api/authApi",
+    "modules/b2c/marketing/landing/TemplatePreviewModal.tsx: @/lib/imageUtils",
+    "modules/b2c/marketing/landing/TemplateShowcase.tsx: @/api/authApi",
+    "modules/b2c/marketing/landing/TemplateShowcase.tsx: @/lib/imageUtils",
+  ];
+
+  it("the only legacy (non src/modules) imports left in the module are the four kept for zero page-JS growth", () => {
     const offenders: string[] = [];
     for (const f of walk(MARKETING)) {
       const text = readFileSync(f, "utf8");
@@ -60,7 +58,7 @@ describe("finish b2c/marketing (AB#3543)", () => {
         if (s.startsWith("@/") && !s.startsWith("@/modules/")) offenders.push(`${relative(SRC, f).split(sep).join("/")}: ${s}`);
       }
     }
-    expect(offenders).toEqual([]);
+    expect(offenders.sort()).toEqual([...KEPT_LEGACY].sort());
   });
 
   it("the module imports foundation only through front doors (index or doors/<topic>)", () => {

@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { motion, useReducedMotion } from 'framer-motion';
 import { X } from 'lucide-react';
-import { resolveTemplateImageUrl } from '@/modules/foundation/utils/doors/imageUtils';
+import { resolveTemplateImageUrl } from '@/lib/imageUtils';
 
 export interface PreviewTemplate {
   label: string;

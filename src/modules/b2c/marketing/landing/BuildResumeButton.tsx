@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
-import { isAuthenticated } from '@/modules/foundation/auth';
+import { isAuthenticated } from '@/api/authApi';
 
 // `/builder` is this landing page itself; the builder tool starts at `/builder/start`.
 const BUILDER_START = '/builder/start';
