@@ -33,6 +33,10 @@ vi.mock('@/modules/candidate-features/profile/_components/ResumeSection', () => 
 vi.mock('@/modules/candidate-features/profile/_components/projects/ProjectsSection', () => stub('projects'));
 
 import ProfileTabs from '@/app/(user)/profile/_components/ProfileTabs';
+// AB#3498 follow-up: the College record reaches ProfileTabs through the profile's student-record slot, which the /profile
+// page fills with useStudentRecord (mocked above) - the same wiring here.
+import { ProfileStudentRecordProvider } from '@/modules/candidate-features/profile/doors/studentRecordSlot';
+import { useStudentRecord } from '@/hooks/useStudentRecord';
 import CollegeProfileSection, { facultyLabel } from '@/app/(user)/profile/_components/CollegeProfileSection';
 
 const RECORD = {
@@ -44,8 +48,11 @@ const RECORD = {
 };
 
 const tabLabels = () => screen.getAllByRole('tab').map((t) => t.textContent?.trim());
+const slot = ({ children }: { children: React.ReactNode }) => (
+  <ProfileStudentRecordProvider useStudentRecord={useStudentRecord as never}>{children}</ProfileStudentRecordProvider>
+);
 const renderTabs = () =>
-  render(<ProfileTabs profile={{} as never} setProfile={vi.fn()} personalInfoRef={{ current: null }} />);
+  render(<ProfileTabs profile={{} as never} setProfile={vi.fn()} personalInfoRef={{ current: null }} />, { wrapper: slot });
 
 beforeEach(() => {
   activeTab = 'Personal Information';

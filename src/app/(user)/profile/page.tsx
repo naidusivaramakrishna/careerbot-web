@@ -7,6 +7,8 @@ import { useDashboard } from "@/contexts/DashboardContext";
 import { getProfile } from "@/api/userApi";
 import { EmailVerificationBanner } from "@/components/EmailVerificationBanner";
 import { useIsStudentOnly } from "@/hooks/useCollegeMembership";
+import { useStudentRecord } from "@/hooks/useStudentRecord";
+import { ProfileStudentRecordProvider } from "@/modules/candidate-features/profile/doors/studentRecordSlot";
 
 const ProfileContent = () => {
     const { data: dashboardData } = useDashboard();
@@ -57,9 +59,13 @@ const ProfileContent = () => {
 };
 
 export default function ProfilePage() {
+    // AB#3498 follow-up: the profile's College tab gets the college student record through this slot (the profile module
+    // may not import college code); ProfileTabs still calls the hook itself, at the same place as before.
     return (
-        <ProfileContextProvider>
-            <ProfileContent />
-        </ProfileContextProvider>
+        <ProfileStudentRecordProvider useStudentRecord={useStudentRecord}>
+            <ProfileContextProvider>
+                <ProfileContent />
+            </ProfileContextProvider>
+        </ProfileStudentRecordProvider>
     );
 }
