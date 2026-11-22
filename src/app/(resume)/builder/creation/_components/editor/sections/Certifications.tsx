@@ -1,7 +1,8 @@
 import { entriesWithEditingInPlace } from "../../../_utils/entryOrder";
 import React, { useRef, useEffect, useState } from "react";
 import { useResume } from "../../../_context/ResumeContext";
-import { adoptResumeEntries, adoptResumeEntriesAroundOpenForm } from "../../../_utils/adoptResumeEntries";
+import { adoptResumeEntries, adoptResumeEntriesAroundOpenForm, formHasDraft, mergeEdits } from "../../../_utils/adoptResumeEntries";
+import { useReportFormDraft } from "../../../_hooks/useModalMountVersion";
 import { useValidation } from "../../../_hooks/useValidation";
 import { RiEdit2Fill } from 'react-icons/ri';
 import { Trash2, ArrowLeft } from 'lucide-react';
@@ -36,8 +37,8 @@ const emptyCertification = (): CertificationEntry => ({
   credentialId: "",
 });
 
-const Certifications: React.FC = () => {
-  const { resumeData, setResumeData, resumeSource } = useResume();
+const Certifications: React.FC<{ onDraftChange?: (hasDraft: boolean) => void }> = ({ onDraftChange }) => {
+  const { resumeData, setResumeData, resumeSource, serverReloadVersion } = useResume();
   const searchParams = useSearchParams();
   const isEnhancedResume = resumeSource === "enhanced" || searchParams.get("source") === "enhanced";
 
@@ -138,8 +139,19 @@ const Certifications: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [savedEntries, editingEntries, editingOriginalIndex]);
 
+  // A form with unsaved input keeps this editor mounted through a server reload (useModalMountVersion): it takes the
+  // reload over below instead.
+  useReportFormDraft(onDraftChange, formHasDraft(editingEntries, editingOriginalIndex !== null ? editingOriginalEntry : null, emptyCertification(), hasValidData));
+  const reloadSeenRef = useRef(serverReloadVersion);
+
   useEffect(() => {
-    if (!resumeData.certifications?.length) return;
+    const reloaded = reloadSeenRef.current !== serverReloadVersion;
+    reloadSeenRef.current = serverReloadVersion;
+    if (!resumeData.certifications?.length) {
+      // The server's copy has none of these entries: the write-back then puts only the form's entries in.
+      if (reloaded) setSavedEntries([]);
+      return;
+    }
     const fromResume = savedFromResume(resumeData.certifications);
     // An entry with data open in the form is not disturbed. A form with nothing typed in it is not "open": a fix that reaches
     // the resume must show in the list, and it must not be put back by this editor's next write-back.
@@ -147,8 +159,20 @@ const Certifications: React.FC = () => {
     // A form with data in it: only its own entries are protected; an outside fix to the other entries is taken over now,
     // or the next keystroke would write the old ones back over it.
     if (editingEntries.length > 0 && !formUntouched) {
-      const next = adoptResumeEntriesAroundOpenForm(savedEntries, fromResume, writtenRef.current, editingEntries.filter(hasValidData), editingOriginalIndex);
-      if (next.saved !== savedEntries) setSavedEntries(next.saved);
+      const next = adoptResumeEntriesAroundOpenForm(savedEntries, fromResume, writtenRef.current, editingEntries.filter(hasValidData), editingOriginalIndex, false, undefined, reloaded);
+      // The server's copy has no unsaved new entry in it: a new list makes the write-back put the form's entries in again.
+      if (reloaded) setSavedEntries([...next.saved]);
+      else if (next.saved !== savedEntries) setSavedEntries(next.saved);
+      if (next.opened && editingOriginalEntry && editingEntries.length === 1) {
+        // The opened entry keeps what was typed and takes the fix everywhere else; Back now restores the fixed entry.
+        setEditingEntries([mergeEdits(editingOriginalEntry, editingEntries[0], next.opened)]);
+        setEditingOriginalEntry(next.opened);
+      }
+      if (next.openedRemoved) {
+        // The fix removed the entry open in the form: what was typed stays, as a new entry.
+        setEditingEntries(prev => prev.map(entry => ({ ...entry, id: undefined })));
+        setEditingOriginalEntry(null);
+      }
       if (next.openIndex !== editingOriginalIndex) setEditingOriginalIndex(next.openIndex);
       return;
     }

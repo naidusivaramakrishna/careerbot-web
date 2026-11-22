@@ -4,7 +4,7 @@
  * form's own entries are protected and the rest is taken over.
  */
 import { describe, it, expect } from "vitest";
-import { adoptResumeEntriesAroundOpenForm as around } from "@/app/(resume)/builder/creation/_utils/adoptResumeEntries";
+import { adoptResumeEntriesAroundOpenForm as around, formHasDraft, mergeEdits } from "@/app/(resume)/builder/creation/_utils/adoptResumeEntries";
 import { entriesWithEditingInPlace } from "@/app/(resume)/builder/creation/_utils/entryOrder";
 
 type Entry = { id?: string; school: string; endDate?: string };
@@ -198,5 +198,48 @@ describe("a new-entry form whose entry is identical to an id-less saved entry (E
   it("control: with the list deduplicated before the cut, the fix to another entry cannot be taken over", () => {
     const saved = [a, idless];
     expect(adopt(saved, listed([{ ...a, endDate: "2019" }, idless, same]), [a, idless, same], [same], null)).toBe(saved);
+  });
+});
+
+// A server reload (AI fix) leaves an editor mounted only while its form has unsaved input (useModalMountVersion).
+describe("formHasDraft and mergeEdits (a server reload while the form is open)", () => {
+  const empty: Entry = { school: "" };
+  const hasData = (entry: Entry) => Boolean(entry.school);
+  it("a new entry's form is a draft once anything is typed in it", () => {
+    expect(formHasDraft([empty], null, empty, hasData)).toBe(false);
+    expect(formHasDraft([{ school: "New" }], null, empty, hasData)).toBe(true);
+    expect(formHasDraft([], null, empty, hasData)).toBe(false);
+  });
+  it("an opened entry is a draft once it differs from what was opened, and never without an id", () => {
+    const opened = { id: "e1", school: "Old" };
+    expect(formHasDraft<Entry>([opened], opened, empty, hasData)).toBe(false);
+    expect(formHasDraft<Entry>([{ ...opened, school: "Typed" }], opened, empty, hasData)).toBe(true);
+    // every field cleared: nothing to find the entry by, so the reload remounts
+    expect(formHasDraft<Entry>([{ ...opened, school: "" }], opened, empty, hasData)).toBe(false);
+    // the server's copy cannot be matched to an id-less entry: the reload remounts, as before
+    expect(formHasDraft<Entry>([{ school: "Typed" }], { school: "Old" }, empty, hasData)).toBe(false);
+  });
+  it("mergeEdits keeps the typed fields and takes the server's value for the rest", () => {
+    const base = { id: "e1", school: "Old", endDate: "" };
+    expect(mergeEdits(base, { ...base, school: "Typed" }, { ...base, endDate: "2022" })).toEqual({ id: "e1", school: "Typed", endDate: "2022" });
+    // a field both changed: the user's typing wins
+    expect(mergeEdits(base, { ...base, school: "Typed" }, { ...base, school: "Fixed" }).school).toBe("Typed");
+  });
+});
+
+describe("adoptResumeEntriesAroundOpenForm after a server reload", () => {
+  const e1: Entry = { id: "e1", school: "One" };
+  it("keeps a saved entry the server never had (no id) next to the server's entries and the new entry's form", () => {
+    const card: Entry = { school: "Added, not saved" };
+    const draft: Entry = { school: "Typing" };
+    const next = around([e1, card], [{ ...e1, endDate: "2022" }], [e1, card, draft], [draft], null, false, undefined, true);
+    expect(next.saved).toEqual([{ ...e1, endDate: "2022" }, card]);
+    expect(next.openIndex).toBeNull();
+  });
+  it("control: without the reload the same lists keep the editor's saved entries (the form is not found)", () => {
+    const card: Entry = { school: "Added, not saved" };
+    const draft: Entry = { school: "Typing" };
+    const saved = [e1, card];
+    expect(around(saved, [{ ...e1, endDate: "2022" }], [e1, card, draft], [draft], null).saved).toBe(saved);
   });
 });

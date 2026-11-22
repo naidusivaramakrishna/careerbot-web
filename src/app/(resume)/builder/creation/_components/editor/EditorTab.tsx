@@ -76,7 +76,7 @@ import { prepareEducationForPersistence } from "@/utils/educationPersistence";
 import { Plus, X, LayoutGrid, ChevronDown, ChevronUp, FilePlus2, CodeXml } from "lucide-react";
 import { useResume, CustomSection } from "../../_context/ResumeContext";
 import { InlineEditorContext } from "./InlineEditorContext";
-import { useModalMountVersion } from "../../_hooks/useModalMountVersion";
+import { reloadAndOpenSection, useModalMountVersion } from "../../_hooks/useModalMountVersion";
 import { useSavedResumeSnapshot } from "../../_hooks/useSavedResumeSnapshot";
 import { updateResume, getAllResumes, autoSaveResume, transformCustomSectionsForBackend } from "@/api/resumeApi";
 import { autoSaveEnhancedResume, updateEnhancedResume } from "@/api/enhancerApi";
@@ -113,11 +113,16 @@ export async function persistEnhancedCustomSections(
   return readSyncedCustomSections(response as unknown as Record<string, unknown>, true);
 }
 
+// The entry editors that take a server reload over themselves while their form has unsaved input (onDraftChange).
+const RELOAD_AWARE_SECTIONS = new Set(["Education", "Work Experience", "Projects", "Internships", "Certifications"]);
+
 interface SectionComponentProps {
   formData: Record<string, string>;
   errors: Record<string, string>;
   onChange: (key: string, value: string) => void;
   onBlur: (key: string, value: string) => void;
+  /** Entry editors report unsaved input in their form here (useReportFormDraft). */
+  onDraftChange?: (hasDraft: boolean) => void;
 }
 
 /**
@@ -612,7 +617,34 @@ const EditorTab: React.FC<Props> = ({
   // Keys the open section editor below; stable while the same section stays
   // open, fresh on every open. See useModalMountVersion.
   // A server reload (an AI fix) remounts it from the fixed data. serverReloadVersion is undefined in partial test mocks.
-  const modalMountVersion = useModalMountVersion(openModalSection, enhancedDataVersion, serverReloadVersion ?? 0);
+  // Not while its form holds unsaved input: that editor takes the fix over itself and keeps what was typed.
+  const [openFormHasDraft, setOpenFormHasDraft] = useState(false);
+  // The other entry editors: when the reload left their section as it was, they stay mounted and get back the entries
+  // the server never had (reloadAndOpenSection); when it changed the section, they remount and the user is told.
+  const liveResumeDataRef = useRef(resumeData);
+  const seenReloadRef = useRef(serverReloadVersion ?? 0);
+  const openListKey = openModalSection ? SECTION_STATE_KEYS[openModalSection] : undefined;
+  const openListOf = (data: unknown) => (openListKey ? (data as Record<string, unknown>)[openListKey] : undefined);
+  const reloadOfOpenList = openListKey && (serverReloadVersion ?? 0) !== seenReloadRef.current
+    ? reloadAndOpenSection(openListOf(liveResumeDataRef.current), openListOf(resumeData))
+    : null;
+  const keepOnReload = openFormHasDraft || (Boolean(reloadOfOpenList?.keep) && !RELOAD_AWARE_SECTIONS.has(openModalSection ?? ""));
+  const modalMountVersion = useModalMountVersion(openModalSection, enhancedDataVersion, serverReloadVersion ?? 0, keepOnReload);
+  useEffect(() => {
+    const reload = serverReloadVersion ?? 0;
+    if (reload === seenReloadRef.current) return;
+    seenReloadRef.current = reload;
+    if (!reloadOfOpenList?.unsaved || openFormHasDraft || !openListKey) return;
+    if (keepOnReload) {
+      const before = openListOf(liveResumeDataRef.current);
+      setResumeData((prev) => ({ ...prev, [openListKey]: before }) as typeof prev);
+    } else {
+      toast.warning(`${openModalSection}: the AI fix changed this section, so the entries you had not saved here were cleared.`);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [serverReloadVersion]);
+  // After the effect above: it reads the resume as it was before the reload.
+  useEffect(() => { liveResumeDataRef.current = resumeData; });
 
   // Tracks the last enhancedDataVersion the autosave-triggering effect below
   // has already accounted for, so a resumeData change caused by a server
@@ -2032,6 +2064,7 @@ const EditorTab: React.FC<Props> = ({
                     errors={errors}
                     onChange={handleChange}
                     onBlur={handleBlur}
+                    onDraftChange={setOpenFormHasDraft}
                   />
                 );
               })()}

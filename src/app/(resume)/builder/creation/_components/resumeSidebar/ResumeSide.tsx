@@ -54,6 +54,8 @@ interface SectionProps {
   errors: Record<string, string>;
   onChange: (fieldKey: string, value: string) => void;
   onBlur: (fieldKey: string, value: string) => void;
+  /** Entry editors report unsaved input in their form (EditorTab, useModalMountVersion). */
+  onDraftChange?: (hasDraft: boolean) => void;
 }
 
 const sectionComponents: Record<string, React.FC<SectionProps>> = {
