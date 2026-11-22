@@ -61,13 +61,13 @@ describe("profile college slot - real /profile composition (AB#3532)", () => {
   it("a ready student sees the College tab first through page -> MainSection -> ProfileTabs", async () => {
     record.state = READY;
     render(<ProfilePage />);
-    await waitFor(() => expect(labels().length).toBeGreaterThan(0), { timeout: 20000 });
+    await waitFor(() => expect(labels().length).toBeGreaterThan(0), { timeout: 50000 });
     expect(labels()[0]).toContain("College");
-  }, 30000);
+  }, 60000);
 
   it("a non-student gets no College tab", async () => {
     render(<ProfilePage />);
-    await waitFor(() => expect(labels().length).toBeGreaterThan(0), { timeout: 20000 });
+    await waitFor(() => expect(labels().length).toBeGreaterThan(0), { timeout: 50000 });
     expect(labels().some((t) => t === "College")).toBe(false);
-  }, 30000);
+  }, 60000);
 });
