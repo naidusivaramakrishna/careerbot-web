@@ -9,7 +9,7 @@ const api = vi.hoisted(() => ({
 }))
 const router = vi.hoisted(() => ({ push: vi.fn() }))
 
-vi.mock('@/api/adminNotificationsApi', () => api)
+vi.mock('@/modules/b2c/admin/api/adminNotificationsApi', () => api)
 vi.mock('next/navigation', () => ({ useRouter: () => router }))
 vi.mock('@/lib/logger', () => ({ logger: { error: vi.fn(), info: vi.fn() }, default: { error: vi.fn(), info: vi.fn() } }))
 
