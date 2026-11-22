@@ -20,6 +20,10 @@
 // resume/JobMatchTemplateThree.tsx and resume/resumeKeywordHighlights.tsx moved here; they are reached by their leaf paths, not published here.
 // slice 2 AB#3454: JobMatchHomePage.tsx, landing/* (9 sections), wizard/* (5), analysis/applyResumeLayout.ts with the 12 CSS modules they
 // import, plus jobmatchSession.ts (from utils/, sessionStorage). Reached by their leaf paths (old-path bridges), not published here.
+// slice 3 AB#3576: Overview.tsx, OverviewClient.tsx, analysis/{AnalysisContent,AnalysisHelp,AnalysisTour,KeywordAnalysis,MatchPenalties,
+// MatchResultsOverview,ScoreBreakdown}.tsx with 5 CSS modules, highlighter/utils/highlighter.ts and types/index.ts (the old _types barrel). Reached by
+// their leaf paths (old-path bridges), not published here. analysisDraft/resultsSummary/sectionItems, resume/ResumePreview, the ui/skills/jd-upload
+// folders and the route files still wait at their old paths.
 // api/parserApi.ts (shared with ATS, cover letter and mock interview; roadmap -> b2c/jobmatch) still waits at its old path.
 export * from './metricBlank';
 export * from './sectionImpact';

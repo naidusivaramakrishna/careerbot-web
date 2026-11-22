@@ -11,6 +11,10 @@ afterEach(cleanup);
 
 const ROOT = path.resolve(__dirname, "../../../../..");
 const COMPONENTS = path.join(ROOT, "src/app/(jobs)/jobmatch/_components");
+const MODULE_PREFIX = "../../../../modules/b2c/jobmatch/";
+// files moved to src/modules/b2c/jobmatch keep their list entry as MODULE_PREFIX + leaf; the rest still live under the app folder
+const resolveFile = (file: string) =>
+  file.startsWith(MODULE_PREFIX) ? path.join(ROOT, "src/modules/b2c/jobmatch", file.slice(MODULE_PREFIX.length)) : path.join(COMPONENTS, file);
 
 describe("TokenPill", () => {
   const classes = (name: RegExp) => screen.getByRole("button", { name }).className.split(/\s+/).filter(Boolean);
@@ -29,7 +33,7 @@ describe("TokenPill", () => {
 
 describe("resume editor restyle: hover feedback", () => {
   it.each(["../../../../modules/b2c/jobmatch/resume/JobMatchSectionEditor.tsx", "resume/useResolvedResumeData.tsx", "../../../../modules/b2c/jobmatch/resume/ResumeHeader.tsx", "resume/ResumePreview.tsx"])("%s: no hover colour equals its base colour", (file) => {
-    const source = readFileSync(path.join(COMPONENTS, file), "utf8");
+    const source = readFileSync(resolveFile(file), "utf8");
     const noOps: string[] = [];
     for (const m of source.matchAll(/"([^"\n]*)"/g)) {
       const classes = m[1].split(/\s+/);
@@ -68,7 +72,7 @@ describe("resume editor restyle: Tailwind utilities", () => {
     const escapeClass = (cls: string) => cls.replace(/[^A-Za-z0-9_-]/g, (ch) => `\\${ch}`);
     const missing: string[] = [];
     for (const file of FILES) {
-      const source = readFileSync(path.join(COMPONENTS, file), "utf8");
+      const source = readFileSync(resolveFile(file), "utf8");
       const literals = [...source.matchAll(/"([^"\n]*)"|`([^`]*)`/g)].map((m) => m[1] ?? m[2]);
       const candidates = [...new Set(literals.flatMap((lit) => lit.replace(/\$\{[^}]*\}/g, " ").split(/\s+/)).filter((t) => UTILITY_SHAPE.test(t)))];
       const css = compiler.build(candidates);

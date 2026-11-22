@@ -17,19 +17,19 @@ vi.mock("@/api/parserApi", () => ({
 vi.mock("@/api/extensionApi", () => ({ getExtensionSession: vi.fn() }));
 vi.mock("@/utils/jobmatchSession", () => ({ writeJobmatchSessionSnapshot: vi.fn(() => true) }));
 vi.mock("sonner", () => ({ toast: { warning: vi.fn(), error: vi.fn(), success: vi.fn(), info: vi.fn() } }));
-vi.mock("@/app/(jobs)/jobmatch/_components/analysis/MatchResultsOverview", () => ({
+vi.mock("@/modules/b2c/jobmatch/analysis/MatchResultsOverview", () => ({
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   default: (p: any) => <div data-testid="results-overview" data-progress={JSON.stringify(p.progress ?? null)} data-resume-file={p.resumeFile?.name ?? ""} data-resume-name={p.resumeName}>
     <button onClick={p.onDetails}>Open details</button>
     <button onClick={p.onBack}>Back to Job Match</button>
   </div>,
 }));
-vi.mock("@/app/(jobs)/jobmatch/_components/analysis/AnalysisContent", () => ({
+vi.mock("@/modules/b2c/jobmatch/analysis/AnalysisContent", () => ({
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   default: (p: any) => <div data-testid="detailed-analysis"><pre data-testid="jd-text">{p.jdText}</pre><button onClick={p.onBackToUpload}>Back from details</button></div>,
 }));
 vi.mock("@/app/(jobs)/jobmatch/_components/ui/LoadingAnimation", () => ({ default: () => <div>Analyzing</div> }));
-vi.mock("@/app/(jobs)/jobmatch/_components/wizard/JobMatchStartCard", () => ({ default: () => <div>Start card</div> }));
+vi.mock("@/modules/b2c/jobmatch/wizard/JobMatchStartCard", () => ({ default: () => <div>Start card</div> }));
 vi.mock("@/components/ErrorPopupModal", () => ({ default: () => null }));
 
 const REASON = "Needs 8+ years of experience";

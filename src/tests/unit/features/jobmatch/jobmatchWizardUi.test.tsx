@@ -13,7 +13,11 @@ import WizardStepJobDescription from "@/app/(jobs)/jobmatch/_components/wizard/W
 
 const ROOT = path.resolve(__dirname, "../../../../..");
 const COMPONENTS = path.join(ROOT, "src/app/(jobs)/jobmatch/_components");
-const read = (file: string) => readFileSync(path.join(COMPONENTS, file), "utf8");
+const MODULE_PREFIX = "../../../../modules/b2c/jobmatch/";
+// files moved to src/modules/b2c/jobmatch keep their list entry as MODULE_PREFIX + leaf; the rest still live under the app folder
+const resolveFile = (file: string) =>
+  file.startsWith(MODULE_PREFIX) ? path.join(ROOT, "src/modules/b2c/jobmatch", file.slice(MODULE_PREFIX.length)) : path.join(COMPONENTS, file);
+const read = (file: string) => readFileSync(resolveFile(file), "utf8");
 
 describe("analysis notice (wizard step 4)", () => {
   // The analysis runs in the browser (Overview.tsx awaits resolve resume ->

@@ -1,11 +1,3 @@
 "use client";
-
-import dynamic from "next/dynamic";
-
-// ssr: false must live in a Client Component — this wrapper allows page.tsx
-// (a Server Component) to use it while still disabling SSR for Overview.
-const Overview = dynamic(() => import("./Overview"), { ssr: false });
-
-export default function OverviewClient({ sessionId }: { readonly sessionId?: string }) {
-  return <Overview sessionId={sessionId} />;
-}
+// @refactor-bridge AB#3576: moved to src/modules/b2c/jobmatch/OverviewClient.tsx - delete in Stage 5
+export { default } from '@/modules/b2c/jobmatch/OverviewClient';

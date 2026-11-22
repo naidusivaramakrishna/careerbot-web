@@ -21,7 +21,7 @@ vi.mock("@/app/(jobs)/jobmatch/_components/resume/ResumePreview", () => ({
     <div>Resume document<button type="button" onClick={() => onEditSection?.("summary")}>Edit summary</button></div>
   ),
 }));
-vi.mock("@/app/(jobs)/jobmatch/_components/resume/JobMatchSectionEditor", () => ({
+vi.mock("@/modules/b2c/jobmatch/resume/JobMatchSectionEditor", () => ({
   default: ({ sectionKey, onSave }: { sectionKey: string; onSave: (key: string, data: unknown) => void }) => (
     <><button type="button" onClick={() => onSave(sectionKey, "")}>Save empty section</button>
       <button type="button" onClick={() => onSave(sectionKey, "New summary")}>Save new text</button></>
