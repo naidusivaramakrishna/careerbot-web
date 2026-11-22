@@ -1683,6 +1683,27 @@ export async function deleteFromEverySkillBucket(key: string, del: (name: string
   if (!deleted) throw firstError;
 }
 
+/**
+ * skill_id_map key of the id a skill has in ONE stored bucket. Reload folds a category's buckets (the current API name
+ * and an old label slug) into one editor category, and the same skill can sit in both with different backend ids;
+ * the plain `${key}:${skill}` entry then holds only one of them. The delete-by-id endpoints match the id strictly, so
+ * each bucket's delete has to send that bucket's own id (skillIdForBucket).
+ */
+export function skillBucketIdKey(editorKey: string, skill: string, bucketName: string): string {
+  return `${editorKey}:${skill}::bucket::${slugifySkillCategory(bucketName)}`;
+}
+
+/** The id `skill` has in the bucket `bucketName` (see skillBucketIdKey), else `fallback` (the category-wide id). */
+export function skillIdForBucket(
+  idMap: Record<string, string> | undefined,
+  editorKey: string,
+  skill: string,
+  bucketName: string,
+  fallback: string,
+): string {
+  return idMap?.[skillBucketIdKey(editorKey, skill, bucketName)] ?? fallback;
+}
+
 /** Mirror of the backend's slugify_category (camel_to_snake + non-alnum → "_"). */
 export function slugifySkillCategory(name: string): string {
   const snake = name

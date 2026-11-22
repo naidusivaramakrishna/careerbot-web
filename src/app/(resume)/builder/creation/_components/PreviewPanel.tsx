@@ -130,7 +130,7 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
   onDownloadingChange,
   zoom,
 }) => {
-  const { selectedTemplate, resumeData, resumeStyle, enhancedAtsScore, enhancedSuggestions, sectionOrder: contextSectionOrder, editorMainSections, previewCatalogueKey, isLoadingResume } = useResume();
+  const { selectedTemplate, resumeData, resumeStyle, enhancedAtsScore, enhancedSuggestions, sectionOrder: contextSectionOrder, editorMainSections, previewCatalogueKey, isLoadingResume, isResumeDataCurrent } = useResume();
   // The region saved on this resume drives the preview and the exports.
   const previewRegion: ResumeRegion = resumeData.region ?? DEFAULT_RESUME_REGION;
   // The preview and the download show only the sections in the editor's main list (the saved order when
@@ -203,7 +203,8 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
   const changedTextUnits = useChangedTextHighlights(
     resumeIdProp ?? "current",
     resumeData,
-    isLoadingResume !== true && isEnhancedResume,
+    // isResumeDataCurrent: after a switch whose load failed, resumeData still holds the previous resume.
+    isLoadingResume !== true && isResumeDataCurrent !== false && isEnhancedResume,
   );
   const highlightUnits = useMemo(() => {
     const fixUnits = isEnhancedResume ? fixedTextUnits : builderFixUnits;

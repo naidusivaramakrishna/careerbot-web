@@ -546,6 +546,7 @@ const EditorTab: React.FC<Props> = ({
     removeCustomSection,
     resumeSource,
     enhancedDataVersion,
+    serverReloadVersion,
     removeEnhancedScoreSection,
     syncEnhancedScore,
     enhancedSuggestions,
@@ -572,7 +573,8 @@ const EditorTab: React.FC<Props> = ({
 
   // Keys the open section editor below; stable while the same section stays
   // open, fresh on every open. See useModalMountVersion.
-  const modalMountVersion = useModalMountVersion(openModalSection, enhancedDataVersion);
+  // A server reload (an AI fix) remounts it from the fixed data. serverReloadVersion is undefined in partial test mocks.
+  const modalMountVersion = useModalMountVersion(openModalSection, enhancedDataVersion, serverReloadVersion ?? 0);
 
   // Tracks the last enhancedDataVersion the autosave-triggering effect below
   // has already accounted for, so a resumeData change caused by a server

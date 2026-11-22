@@ -208,16 +208,27 @@ export default function AiImprovementGroups({ resumeId, suggestions, bulkSuggest
         // Without `applied_ids`, every offered fix counts as applied EXCEPT the ones the server says failed or are still
         // remaining: marking those green would take them off the pending list with no way to retry.
         const notApplied = new Set([...(report?.failed ?? []).map((entry) => entry.id), ...(report?.remaining_ids ?? [])]);
+        const isPartial = result.reason === "partial" || report?.outcome === "partial";
+        // A partial result that lists nothing (no applied, failed or remaining ids; all optional) does not say WHICH
+        // fixes landed. Marking every offered fix green would take the unapplied ones off the list with no retry, so
+        // none is marked and the offer stays open; the refreshed list (onApplied) shows what is still pending.
+        const unlistedPartial = isPartial && !report?.applied_ids?.length && notApplied.size === 0;
         const done = new Set(
-          report?.applied_ids?.length ? report.applied_ids : (offer.fix_ids ?? []).filter((id) => !notApplied.has(id)),
+          unlistedPartial
+            ? []
+            : report?.applied_ids?.length ? report.applied_ids : (offer.fix_ids ?? []).filter((id) => !notApplied.has(id)),
         );
         markApplied(suggestions.filter((item) => done.has(item.suggestion_id)), (item) => positive(item.penalty_pts));
-        setDoneBulk((current) => ({ ...current, [bulkKey(offer)]: true }));
+        if (!unlistedPartial) setDoneBulk((current) => ({ ...current, [bulkKey(offer)]: true }));
         // Not applied = failed OR still remaining (an id can be in both lists; a remaining one is as open as a failed one).
         const failed = [...notApplied].filter((id) => !done.has(id)).length;
-        if (result.reason === "partial" || failed > 0) {
+        if (failed > 0) {
           toast.success(`${done.size} of ${done.size + failed} fixes applied. The rest need your input.`);
           setProblem(offer.suggestion_id, `${failed} fix${failed === 1 ? "" : "es"} could not be applied and still need your input.`);
+        } else if (isPartial) {
+          // Partial with no count of what is left: never "0 fixes could not be applied".
+          toast.success("Some fixes were applied. The rest need your input.");
+          setProblem(offer.suggestion_id, "Some fixes still need your input.");
         } else {
           toast.success("Fixes applied. Your score will update shortly.");
         }

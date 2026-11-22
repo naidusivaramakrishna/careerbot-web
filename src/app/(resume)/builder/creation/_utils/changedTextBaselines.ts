@@ -20,6 +20,27 @@ export const forgetChangedTextFor = (resumeKey: string): void => {
   }
 };
 
+/**
+ * Remove every stored baseline from this browser (and forget the in-memory copies). Each one is the full text of a
+ * resume as it was first opened here, keyed by resume id only (not by account), so every session teardown calls this:
+ * an explicit sign-out (authApi.signOut) and a session the server ended (http.ts clearAllTokens).
+ */
+export const clearStoredChangedTextBaselines = (): void => {
+  baselinesByResume.clear();
+  try {
+    if (typeof window === "undefined") return;
+    const storage = window.localStorage;
+    const keys: string[] = [];
+    for (let i = 0; i < storage.length; i += 1) {
+      const key = storage.key(i);
+      if (key?.startsWith(CHANGED_TEXT_STORAGE_PREFIX)) keys.push(key);
+    }
+    keys.forEach((key) => storage.removeItem(key));
+  } catch {
+    // storage blocked: nothing was kept
+  }
+};
+
 /** Test hook: forget every recorded baseline (and, unless `keepStored`, what was kept in the browser). */
 export const resetChangedTextBaselines = (options: { keepStored?: boolean } = {}): void => {
   baselinesByResume.clear();

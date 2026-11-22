@@ -34,7 +34,8 @@ describe("ScoreTab: an applied fix whose message is the text it added", () => {
     }];
     render(<ScoreTab />);
     fireEvent.click(screen.getByRole("button", { name: "Expand Skills ATS recommendations" }));
-    return { text, card: document.getElementById("ats-fix-skills_evidence_gap") as HTMLElement };
+    // The scroll target id (ats-fix-<id>) is on open cards only; data-fix-card marks every card, applied ones too.
+    return { text, card: document.querySelector('[data-fix-card="skills_evidence_gap"]') as HTMLElement };
   };
 
   it("shows the text once, in the After box, not again as the card's title", () => {

@@ -44,13 +44,15 @@ const withSummary = (id: string, summary: string) => {
   return copy;
 };
 
-// What PreviewPanel does: the baseline waits for the provider to finish loading.
+// What PreviewPanel does: the baseline waits for the provider to finish loading THIS resume's data.
 let latestUnits: { text: string }[] = [];
 let latestSummary = "";
+let latestLoading: boolean | undefined;
 const Preview = ({ id }: { id: string }) => {
-  const { resumeData, isLoadingResume } = useResume();
+  const { resumeData, isLoadingResume, isResumeDataCurrent } = useResume();
   latestSummary = resumeData.professionalSummary.summary;
-  latestUnits = useChangedTextHighlights(id, resumeData, isLoadingResume !== true);
+  latestLoading = isLoadingResume;
+  latestUnits = useChangedTextHighlights(id, resumeData, isLoadingResume !== true && isResumeDataCurrent !== false);
   return null;
 };
 
@@ -84,6 +86,35 @@ describe("changed-text baseline when the provider moves to another resume", () =
 
     // B's baseline is B as it was opened: A's text is not in it, and nothing of B is painted as changed.
     expect(storedBaseline("resume-b")).toContain(SUMMARY_B);
+    expect(storedBaseline("resume-b")).not.toContain(SUMMARY_A);
+    expect(latestUnits.map((unit) => unit.text)).not.toContain(SUMMARY_B);
+  });
+
+  // The load of B fails: the loading flag drops while resumeData still holds A. A's text must not become B's baseline.
+  it("a failed load of resume B stores no baseline for B, and B's later successful open takes B's own text", async () => {
+    const page = render(<Page id="resume-a" />);
+    await waitFor(() => expect(latestSummary).toBe(SUMMARY_A));
+    await waitFor(() => expect(storedBaseline("resume-a")).toContain(SUMMARY_A));
+
+    vi.mocked(getEnhancedResume).mockImplementation(async (id: string) => {
+      if (id === "resume-b") throw new Error("network down");
+      return withSummary("resume-a", SUMMARY_A) as never;
+    });
+    await act(async () => {
+      page.rerender(<Page id="resume-b" />);
+    });
+    await waitFor(() => expect(latestLoading).toBe(false));
+    expect(latestSummary).toBe(SUMMARY_A);
+    expect(storedBaseline("resume-b")).toBe("");
+    expect(latestUnits).toEqual([]);
+
+    // B opens fine later (a fresh provider, as after a reload): its baseline is B's text, nothing of B painted.
+    page.unmount();
+    resetChangedTextBaselines();
+    vi.mocked(getEnhancedResume).mockImplementation(async () => withSummary("resume-b", SUMMARY_B) as never);
+    render(<Page id="resume-b" />);
+    await waitFor(() => expect(latestSummary).toBe(SUMMARY_B));
+    await waitFor(() => expect(storedBaseline("resume-b")).toContain(SUMMARY_B));
     expect(storedBaseline("resume-b")).not.toContain(SUMMARY_A);
     expect(latestUnits.map((unit) => unit.text)).not.toContain(SUMMARY_B);
   });

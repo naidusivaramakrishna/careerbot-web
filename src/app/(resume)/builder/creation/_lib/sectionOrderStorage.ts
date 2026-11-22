@@ -129,6 +129,26 @@ export function applyTemplateSectionOrder(
   else seedSectionOrder(email, order);
 }
 
+/** Sections a user adds to a resume by hand ("Add New Sections"); a template's order never lists them all. */
+const ADDABLE_EXTRA_SECTIONS = new Set(['Achievements', 'Publications', 'Patents', 'Volunteering', 'Awards', 'Hobbies', 'Interests', 'Languages', 'References']);
+
+/**
+ * Applies a template's section order to `resumeId` and keeps the extra sections the user added to that resume's own
+ * order (Achievements, Publications, ...) after it. Used by every path that applies a template to an existing resume
+ * (the gallery modal and the sign-up redirect), so none of them drops a section the user added.
+ */
+export function applyTemplateSectionOrderKeepingExtras(
+  email: string | null | undefined,
+  resumeId: string | null | undefined,
+  templateOrder: string[],
+): string[] {
+  const templateSet = new Set(templateOrder);
+  const preservedExtras = (peekSectionOrder(email, resumeId) ?? []).filter(name => ADDABLE_EXTRA_SECTIONS.has(name) && !templateSet.has(name));
+  const finalOrder = [...templateOrder, ...preservedExtras];
+  applyTemplateSectionOrder(email, resumeId, finalOrder);
+  return finalOrder;
+}
+
 /**
  * The sections the user added to this resume's editor by hand (from "Add New Sections"), kept in this browser.
  *

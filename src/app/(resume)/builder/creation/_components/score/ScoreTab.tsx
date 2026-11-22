@@ -905,7 +905,7 @@ const openManualFix = (suggestionId: string, section: string, entryIndex?: numbe
                     const fixButtonClass = "inline-flex shrink-0 items-center gap-1.5 rounded-md bg-[#2557a7] px-4 py-1.5 text-[13px] font-semibold text-white transition hover:bg-[#1a4585] disabled:cursor-not-allowed disabled:opacity-60";
 
                     return (
-                      <div key={`${suggestion.id}:${suggestion.status ?? "pending"}`} id={isFixed ? undefined : `ats-fix-${suggestion.id}`} className={`transition-shadow ${!isFixed && spotlightId === suggestion.id ? "rounded-lg ring-2 ring-[#2557A7] ring-offset-1" : ""}`}>
+                      <div key={`${suggestion.id}:${suggestion.status ?? "pending"}`} id={isFixed ? undefined : `ats-fix-${suggestion.id}`} data-fix-card={suggestion.id} className={`transition-shadow ${!isFixed && spotlightId === suggestion.id ? "rounded-lg ring-2 ring-[#2557A7] ring-offset-1" : ""}`}>
                         {isFixed ? (
                           /* A fix that was applied: one green line, with Undo when it can be undone */
                           <div className="overflow-hidden rounded-lg border border-[#cdeedb] bg-white">

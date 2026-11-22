@@ -469,7 +469,7 @@ const Template3: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
                 <tbody>
                   {education.map((edu, idx) => (
                     <tr key={idx}>
-                      <td style={{ border: '1px solid #c0c0c0', padding: '4px 6px' }}>{edu.degree}</td>
+                      <td style={{ border: '1px solid #c0c0c0', padding: '4px 6px', fontWeight: degreeWeight }}>{edu.degree}</td>
                       <td style={{ border: '1px solid #c0c0c0', padding: '4px 6px' }}>{edu.school}</td>
                       <td style={{ border: '1px solid #c0c0c0', padding: '4px 6px' }}>
                         {edu.startDate && edu.endDate

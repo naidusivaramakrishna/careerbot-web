@@ -17,11 +17,25 @@ import { useState } from "react";
  * version and the next re-render (a keystroke, the auto-save indicator, a
  * sync) changed the key and remounted the editor mid-edit (#83 review P1-3).
  */
-export function useModalMountVersion(openModalSection: string | null, enhancedDataVersion: number): number {
-  const [snapshot, setSnapshot] = useState({ section: openModalSection, version: enhancedDataVersion });
-  if (snapshot.section !== openModalSection) {
-    setSnapshot({ section: openModalSection, version: enhancedDataVersion });
-    return enhancedDataVersion;
+/*
+ * `serverReloadVersion` is the one exception: it moves only when the provider replaced the resume with the server's
+ * copy after a change the server made on its own (an AI score fix, reloadResumeFromServer), never on an auto-save.
+ * An editor left open behind the Score tab still holds the entries from before that fix; keeping it mounted would let
+ * its next edit or Save write them back and undo the fix. So a server reload remounts the open editor from the fresh
+ * data, once per reload.
+ */
+export function useModalMountVersion(
+  openModalSection: string | null,
+  enhancedDataVersion: number,
+  serverReloadVersion = 0,
+): number {
+  const [snapshot, setSnapshot] = useState({ section: openModalSection, version: enhancedDataVersion, reload: serverReloadVersion });
+  if (snapshot.section !== openModalSection || snapshot.reload !== serverReloadVersion) {
+    // The reload's own enhancedDataVersion bump makes this version differ from the open editor's, so its key changes.
+    // Should the two counters ever arrive in different renders, the max keeps the key moving forward.
+    const version = snapshot.section === openModalSection ? Math.max(enhancedDataVersion, snapshot.version + 1) : enhancedDataVersion;
+    setSnapshot({ section: openModalSection, version, reload: serverReloadVersion });
+    return version;
   }
   return snapshot.version;
 }

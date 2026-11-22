@@ -154,7 +154,7 @@ describe("gallery opened from a resume: the template applies to that resume only
 describe("sign-up redirect with a pending template family (useTemplateRedirect)", () => {
   const SE = (name: string, id: string) => ({ id, _id: id, name, domain_family: "software_engineering", preview_url: "/x.png", description: "d", ats_friendly: true });
 
-  it("applies the template order to the resume it opens, replacing a frozen order, and leaves no seed", async () => {
+  it("applies the template order to the resume it opens, replacing a frozen order, keeps the user's extras, and leaves no seed", async () => {
     window.localStorage.setItem("pendingTemplateFamily", "software_engineering");
     api.getTemplatesByCategory.mockResolvedValue([SE("Software Engineering - Fresher", "se-fr")]);
     saveSectionOrder(EMAIL, "first", FROZEN);
@@ -162,7 +162,10 @@ describe("sign-up redirect with a pending template family (useTemplateRedirect)"
     renderHook(() => useTemplateRedirect());
 
     await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/builder/creation/first"));
-    expect(peekSectionOrder(EMAIL, "first")).toEqual(getSectionOrderByDomainAndCareer("software_engineering", "fresher"));
+    // Same rule as the gallery modal: the template order, then the sections the user added (Achievements) after it.
+    const template = getSectionOrderByDomainAndCareer("software_engineering", "fresher");
+    expect(peekSectionOrder(EMAIL, "first")).toEqual([...template, ...(template.includes("Achievements") ? [] : ["Achievements"])]);
+    expect(peekSectionOrder(EMAIL, "first")).toContain("Achievements");
     expect(peekSectionOrder(EMAIL, "second")).toBeNull();
     expect(peekSectionOrderSeed(EMAIL)).toBeNull();
   });

@@ -85,6 +85,20 @@ describe("reloadResumeFromServer", () => {
     expect(latest.enhancedDataVersion).toBeGreaterThan(before);
   });
 
+  // The open section editor (EditorTab) is keyed on this counter through useModalMountVersion: only a server reload
+  // moves it, so an editor left open behind the Score tab remounts from the fixed data, and an auto-save never does.
+  it("moves serverReloadVersion once per server reload", async () => {
+    vi.mocked(getResumeById).mockResolvedValue(resume("A", "Ada") as never);
+    render(<Harness resumeId="A" />);
+    await waitFor(() => expect(latest.isLoadingResume).toBe(false));
+    const before = latest.serverReloadVersion;
+
+    vi.mocked(getResumeById).mockResolvedValue(resume("A", "Ada Lovelace") as never);
+    await act(async () => { await latest.reloadResumeFromServer(); });
+
+    expect(latest.serverReloadVersion).toBe(before + 1);
+  });
+
   it("ignores a slow reload of resume A that finishes after the user moved to resume B", async () => {
     vi.mocked(getResumeById).mockImplementation(async (id: string) => resume(id, id === "A" ? "Resume A" : "Resume B") as never);
     const { rerender } = render(<Harness resumeId="A" />);

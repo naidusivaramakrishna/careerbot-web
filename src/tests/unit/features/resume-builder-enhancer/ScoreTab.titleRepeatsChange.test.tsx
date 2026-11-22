@@ -43,7 +43,8 @@ function open(section: string, suggestion: Record<string, unknown>) {
   resumeState.enhancedSuggestions = [{ id: ID, section, fix_type: "auto", status: "pending", ...suggestion }];
   const view = render(<ScoreTab />);
   fireEvent.click(screen.getByRole("button", { name: `Expand ${section} ATS recommendations` }));
-  return { card: document.getElementById(`ats-fix-${ID}`) as HTMLElement, view };
+  // The scroll target id (ats-fix-<id>) is on open cards only; data-fix-card marks every card, applied ones too.
+  return { card: document.querySelector(`[data-fix-card="${ID}"]`) as HTMLElement, view };
 }
 
 describe.each(["Skills", "Projects", "Experience", "Education", "Certifications"])("ScoreTab %s card with a rewritten text", (section) => {

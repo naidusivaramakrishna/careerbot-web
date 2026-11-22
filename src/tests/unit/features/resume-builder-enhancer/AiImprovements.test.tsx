@@ -363,6 +363,22 @@ describe("AI improvements — apply all", () => {
     expect(vi.mocked(toast.success)).toHaveBeenCalledWith("1 of 2 fixes applied. The rest need your input.");
   });
 
+  // A partial result that lists no ids at all does not say which fixes landed: none is marked applied, the offer and
+  // the single cards stay available for retry, and the text never says "0 fixes could not be applied".
+  it("keeps every fix open after a partial result that lists no ids, and never says 0 fixes failed", async () => {
+    mockApply.mockResolvedValue({ ...APPLIED, reason: "partial", apply_all: { section: "All", outcome: "partial" } });
+    const { onApplied } = renderList({ suggestions: two, bulkSuggestions: [ALL] });
+    fireEvent.click(screen.getByRole("button", { name: /Apply all:/ }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Some fixes still need your input.");
+    expect(screen.getByRole("alert")).not.toHaveTextContent(/\b0 fix/);
+    expect(vi.mocked(toast.success)).toHaveBeenCalledWith("Some fixes were applied. The rest need your input.");
+    expect(onApplied).toHaveBeenCalledTimes(1);
+    expect(screen.queryAllByText(/Fix applied — your resume content has been updated/)).toHaveLength(0);
+    expect(screen.getAllByRole("button", { name: /Apply fix:/ })).toHaveLength(2);
+    expect(screen.getByRole("button", { name: /Apply all:/ })).toBeInTheDocument();
+  });
+
   it("shows the reason when the whole batch was refused", async () => {
     mockApply.mockResolvedValue({ success: true, was_applied: false, reason: "not_applied", correction_applied: "Nothing could be applied." });
     renderList({ suggestions: two, bulkSuggestions: [ALL] });

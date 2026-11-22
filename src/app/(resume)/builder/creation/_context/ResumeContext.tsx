@@ -689,7 +689,7 @@ function loadFixedSuggestions(resumeId?: string): EnhancedSuggestion[] {
 }
 import { getSectionOrder } from "../../../templates/_utils/sectionOrder";
 import { getSkillsEditorDomain, resolveAccountEmail } from "../../../templates/_utils/activeTemplateDomain";
-import { domainSkillKeyForSlug } from "@/config/domainSkills";
+import { domainSkillKeyForSlug, skillBucketIdKey } from "@/config/domainSkills";
 import logger from "@/lib/logger";
 import { FIXED_SUGGESTIONS_STORAGE_PREFIX } from "../_utils/fixedSuggestionsStorage";
 
@@ -871,6 +871,9 @@ export function mapBackendSkillsToCategorized(backendSkills: unknown, domain?: s
     const domainKey = domainSkillKeyForSlug(key, domain);
     if (domainKey) {
       buildIdMap(domainKey, items);
+      // Two stored buckets can fold into this one category with the same skill under different ids: keep each
+      // bucket's own id too, so a delete reaches every copy (Skills.tsx, skillIdForBucket).
+      (items || []).forEach(i => { if (i.id && i.name) idMap[skillBucketIdKey(domainKey, i.name, key)] = i.id; });
       domainCategories[domainKey] = [...(domainCategories[domainKey] || []), ...extractNames(items)];
       return;
     }
@@ -1229,6 +1232,8 @@ interface ResumeContextType {
   enhancedSuggestions: EnhancedSuggestion[];
   /** Bumps only after a server-authoritative enhanced-resume mutation. */
   enhancedDataVersion: number;
+  /** Moves only when reloadResumeFromServer replaced the data (a change the server made, e.g. an AI fix). */
+  serverReloadVersion: number;
   /** Bumps after a debounced autosave or explicit Save actually lands on
    * the backend (builder + enhanced). Use this, not resumeData, to trigger
    * anything that re-fetches PERSISTED state (e.g. PreviewPanel's
@@ -1253,6 +1258,12 @@ interface ResumeContextType {
   setCompletionStatus: React.Dispatch<React.SetStateAction<Record<string, boolean>>>;
   getCompletionPercentage: () => number;
   isLoadingResume: boolean;
+  /**
+   * True once resumeData holds the resume (and source) the provider is showing now. False after a switch to another
+   * resume until that resume has loaded, including when its load failed and resumeData still holds the previous one.
+   * Anything that keeps a per-resume copy of the text (the preview's changed-text baseline) waits for it.
+   */
+  isResumeDataCurrent: boolean;
   addCustomSection: (section: CustomSection) => void;
   removeCustomSection: (id: string) => void;
   addCustomField: (sectionId: string, fieldName: string, fieldType: CustomField["fieldType"]) => void;
@@ -1528,6 +1539,7 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
   // the active editor remount from the canonical server snapshot after an
   // apply/save/delete response, without remounting on normal typing.
   const [enhancedDataVersion, setEnhancedDataVersion] = useState(0);
+  const [serverReloadVersion, setServerReloadVersion] = useState(0);
 
   // Bumped by EditorTab right after a debounced autosave or an explicit Save
   // actually lands on the backend (both builder and enhanced flows). The
@@ -1559,6 +1571,8 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
       // The server changed the resume: the form-backed editors (Personal Info's form, an open section modal) rebuild
       // from it when this moves, or their next Save would send the values from before the fix and undo it.
       setEnhancedDataVersion(version => version + 1);
+      // An editor still open (behind the Score tab) is keyed on this, so it remounts from the fixed data (useModalMountVersion).
+      setServerReloadVersion(version => version + 1);
       // the preview image is rendered from the saved resume: ask for it again
       bumpResumeSavedVersion();
       return true;
@@ -1686,6 +1700,11 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
     setLoadingOwner(`${resumeIdProp}|${source}`);
     setIsLoadingResume(true);
   }
+  // Which resume (and source) resumeData was last loaded for. The loading flag alone is not enough: a load that FAILS
+  // drops the flag while resumeData still holds the previous resume, and the preview would then store that resume's
+  // text as the new one's baseline.
+  const [loadedDataOwner, setLoadedDataOwner] = useState<string | null>(null);
+  const isResumeDataCurrent = loadedDataOwner === `${resumeIdProp}|${source}`;
 
   // ✅ NEW: Track if initial load is complete
   const [hasLoadedInitialData, setHasLoadedInitialData] = useState(false);
@@ -1912,6 +1931,7 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
       const resumeId = resumeIdProp;
 
       if (!resumeId || resumeId === 'null' || resumeId === 'undefined') {
+        setLoadedDataOwner(`${resumeIdProp}|${source}`);
         setIsLoadingResume(false);
         setHasLoadedInitialData(true);
         return;
@@ -2358,6 +2378,7 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
         // ✅ Replace data completely (don't merge with previous state)
         // This ensures new resumes start fresh without old data
         setResumeData(loadedData);
+        setLoadedDataOwner(`${resumeId}|${source}`);
 
         // Reconcile persisted content with the render order. Optional standard
         // sections can be removed from sectionOrder, but when data is later
@@ -3613,10 +3634,12 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
         setCompletionStatus,
         getCompletionPercentage,
         isLoadingResume,
+        isResumeDataCurrent,
         resumeSource: source ?? null,
         enhancedAtsScore,
         enhancedSuggestions,
         enhancedDataVersion,
+        serverReloadVersion,
         resumeSavedVersion,
         bumpResumeSavedVersion,
         reloadResumeFromServer,
