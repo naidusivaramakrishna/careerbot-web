@@ -3,8 +3,11 @@
  * was written without a guard. The write is a convenience: it must never throw, and when the storage is full it may
  * drop the cached copies of OTHER resumes (the server record rebuilds them) to make room.
  */
-import { describe, it, expect, afterEach, beforeEach } from "vitest";
-import { isQuotaError, safeSetItem } from "@/app/(resume)/builder/creation/_utils/safeStorage";
+import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
+import { toast } from "sonner";
+import { isQuotaError, resetStorageFullNotice, safeSetItem, STORAGE_FULL_MESSAGE } from "@/app/(resume)/builder/creation/_utils/safeStorage";
+
+vi.mock("sonner", () => ({ toast: { error: vi.fn() } }));
 
 const SUGGESTIONS = "careerbot:enhanced-fixed-suggestions:";
 const HIGHLIGHTS = "ats-fixed-text:";
@@ -36,6 +39,8 @@ const install = (storage: Storage | (() => never)) =>
 
 afterEach(() => {
   if (original) Object.defineProperty(window, "localStorage", original);
+  vi.mocked(toast.error).mockClear();
+  resetStorageFullNotice();
 });
 
 describe("isQuotaError", () => {
@@ -158,15 +163,15 @@ describe("safeSetItem: the changed-text baseline is never evicted", () => {
     const storage = new LimitedStorage(400);
     install(storage);
     storage.setItem("ats-changed-text-baseline:other", "b".repeat(100));
-    storage.setItem(HIGHLIGHTS + "other", "h".repeat(150));
+    storage.setItem(SUGGESTIONS + "other", "s".repeat(150));
     safeSetItem(HIGHLIGHTS + "mine", "m".repeat(200));
     expect(storage.keys()).toContain("ats-changed-text-baseline:other");
-    expect(storage.keys()).not.toContain(HIGHLIGHTS + "other");
+    expect(storage.keys()).not.toContain(SUGGESTIONS + "other");
     expect(storage.keys()).toContain(HIGHLIGHTS + "mine");
   });
 });
 
-describe("safeSetItem: another resume's text highlights go last", () => {
+describe("safeSetItem: another resume's text highlights are never dropped", () => {
   // Another resume's fixed-suggestions copy is rebuilt from the server; its highlights are not. A bigger highlights copy
   // must not be dropped while a suggestions copy could still make room.
   it("drops other resumes' suggestion copies before any highlights copy, even a bigger one", () => {
@@ -181,15 +186,49 @@ describe("safeSetItem: another resume's text highlights go last", () => {
     expect(storage.keys()).not.toContain(`${SUGGESTIONS}other`);
   });
 
-  it("drops a highlights copy only when no suggestions copy is left to drop", () => {
+  // ai-review at 31b30c80 (STILL-OPEN after the tiers): the highlights were still dropped as a last resort, and nothing
+  // rebuilds them. The write now fails, visibly, and the highlights stay.
+  it("keeps every highlights copy when dropping the suggestion copies is not enough: the write fails with a visible error", () => {
     const storage = new LimitedStorage(500);
     install(storage);
     storage.setItem(`${HIGHLIGHTS}other`, "h".repeat(200));
     storage.setItem(`${SUGGESTIONS}other`, "s".repeat(50));
 
+    expect(safeSetItem(`${SUGGESTIONS}mine`, "m".repeat(300))).toBe(false);
+
+    expect(storage.getItem(`${HIGHLIGHTS}other`)).toBe("h".repeat(200));
+    expect(storage.getItem(`${SUGGESTIONS}mine`)).toBeNull();
+    expect(toast.error).toHaveBeenCalledWith(STORAGE_FULL_MESSAGE, { id: "careerbot-storage-full" });
+
+    // a later failed write (a background effect writing again) does not bring the notice back
+    expect(safeSetItem(`${SUGGESTIONS}mine`, "m".repeat(301))).toBe(false);
+    expect(toast.error).toHaveBeenCalledTimes(1);
+  });
+
+  it("writing a highlights copy never drops another resume's highlights or baseline either", () => {
+    const storage = new LimitedStorage(400);
+    install(storage);
+    storage.setItem(`${HIGHLIGHTS}other`, "h".repeat(150));
+    storage.setItem("ats-changed-text-baseline:other", "b".repeat(100));
+
+    expect(safeSetItem(`${HIGHLIGHTS}mine`, "m".repeat(200))).toBe(false);
+
+    expect(storage.getItem(`${HIGHLIGHTS}other`)).toBe("h".repeat(150));
+    expect(storage.getItem("ats-changed-text-baseline:other")).toBe("b".repeat(100));
+    expect(toast.error).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows no error when the write fits after dropping a suggestions copy, or fails for another reason", () => {
+    const storage = new LimitedStorage(500);
+    install(storage);
+    storage.setItem(`${SUGGESTIONS}other`, "s".repeat(200));
     expect(safeSetItem(`${SUGGESTIONS}mine`, "m".repeat(300))).toBe(true);
 
-    expect(storage.keys()).not.toContain(`${SUGGESTIONS}other`);
-    expect(storage.keys()).not.toContain(`${HIGHLIGHTS}other`);
+    const blocking = new LimitedStorage(1000);
+    blocking.setItem = () => { throw new DOMException("blocked", "SecurityError"); };
+    install(blocking);
+    expect(safeSetItem("k", "v")).toBe(false);
+
+    expect(toast.error).not.toHaveBeenCalled();
   });
 });

@@ -9,7 +9,7 @@ import {
   type CustomSection,
 } from '@/app/(resume)/builder/creation/_context/ResumeContext';
 import { getResumeById, getDefaultTemplate } from '@/api/resumeApi';
-import { getEnhancedResume, applyFix, deleteFix } from '@/api/enhancerApi';
+import { getEnhancedResume, applyFix, deleteFix, addSkillToEnhancedResume } from '@/api/enhancerApi';
 import { httpClient } from '@/lib/http';
 import { toast } from 'sonner';
 import { fixedEducationSnapshot } from '@/tests/fixtures/enhancer/canonicalSnapshots';
@@ -23,6 +23,7 @@ vi.mock('@/api/enhancerApi', () => ({
   getEnhancedResume: vi.fn(),
   applyFix: vi.fn(),
   deleteFix: vi.fn(),
+  addSkillToEnhancedResume: vi.fn(),
 }));
 
 vi.mock('@/lib/http', () => ({
@@ -1478,6 +1479,95 @@ describe('ResumeContext', () => {
 
       const sameId = latestContext.enhancedSuggestions.filter((suggestion) => suggestion.id === 'suggestion-1');
       expect(sameId).toEqual([expect.objectContaining({ status: 'pending', message: newProblem.message })]);
+    });
+  });
+
+  // ai-review at 31b30c80 (Codex regrade of F3 to P2): the local Undo data of a skill resolved by deleting it was keyed by
+  // the suggestion id. A scan reused the id for a second "not demonstrated" skill; deleting that one overwrote the first
+  // card's data, and an Undo of the first card put the second skill back.
+  describe('skill Undo when a scan reuses the id for a second skill', () => {
+    const skillCard = (skill: string) => ({
+      id: 'skill-1', section: 'Skills', fix_type: 'manual',
+      message: `'${skill}' is listed but not demonstrated in your experience.`,
+    });
+    const scoreWith = (skill: string) => ({
+      ats_score: { final_score: 80, section_breakdown: { skills: { deductions: [{ id: 'skill-1', penalty: 2 }] } } },
+      suggestions: [skillCard(skill)],
+    });
+
+    const deleteBothSkills = async () => {
+      vi.mocked(addSkillToEnhancedResume).mockResolvedValue({ id: 'restored-1' } as never);
+      renderProvider({ resumeId: 'enhanced-1', source: 'enhanced' });
+      await screen.findByText('Name: Enhanced Avery');
+      await act(async () => {
+        latestContext.setResumeData((previous) => ({ ...previous, skills: ['Docker', 'Kubernetes'] }));
+      });
+      await act(async () => { latestContext.syncEnhancedScore(scoreWith('Docker')); });
+      await act(async () => {
+        latestContext.resolveSkillRemovedSuggestions('Docker', 'tools');
+        latestContext.setResumeData((previous) => ({ ...previous, skills: ['Kubernetes'] }));
+      });
+      await act(async () => { latestContext.syncEnhancedScore(scoreWith('Kubernetes')); });
+      await act(async () => { latestContext.resolveSkillRemovedSuggestions('Kubernetes', 'tools'); });
+      const cards = latestContext.enhancedSuggestions.filter((suggestion) => suggestion.id === 'skill-1');
+      expect(cards.map((card) => [card.message.slice(1, card.message.indexOf("'", 1)), card.status])).toEqual(
+        expect.arrayContaining([['Docker', 'fixed'], ['Kubernetes', 'fixed']]),
+      );
+      return cards;
+    };
+
+    it('Undo on the first card restores the first skill, not the one deleted later', async () => {
+      const cards = await deleteBothSkills();
+      const docker = cards.find((card) => card.message.includes('Docker'))!;
+
+      await act(async () => { await latestContext.undoFix('skill-1', docker); });
+
+      expect(addSkillToEnhancedResume).toHaveBeenCalledTimes(1);
+      expect(addSkillToEnhancedResume).toHaveBeenCalledWith('enhanced-1', 'tools', 'Docker');
+      const after = latestContext.enhancedSuggestions.filter((suggestion) => suggestion.id === 'skill-1');
+      expect(after).toContainEqual(expect.objectContaining({ status: 'fixed', message: skillCard('Kubernetes').message }));
+    });
+
+    it('Undo on the second card restores the second skill (control)', async () => {
+      const cards = await deleteBothSkills();
+      const kubernetes = cards.find((card) => card.message.includes('Kubernetes'))!;
+
+      await act(async () => { await latestContext.undoFix('skill-1', kubernetes); });
+
+      expect(addSkillToEnhancedResume).toHaveBeenCalledWith('enhanced-1', 'tools', 'Kubernetes');
+    });
+
+    it('a clicked card whose text no longer names the skill still finds the id\'s only skill Undo data', async () => {
+      vi.mocked(addSkillToEnhancedResume).mockResolvedValue({ id: 'restored-1' } as never);
+      renderProvider({ resumeId: 'enhanced-1', source: 'enhanced' });
+      await screen.findByText('Name: Enhanced Avery');
+      await act(async () => {
+        latestContext.setResumeData((previous) => ({ ...previous, skills: ['Docker'] }));
+      });
+      await act(async () => { latestContext.syncEnhancedScore(scoreWith('Docker')); });
+      await act(async () => { latestContext.resolveSkillRemovedSuggestions('Docker', 'tools'); });
+      const docker = latestContext.enhancedSuggestions.find((suggestion) => suggestion.id === 'skill-1')!;
+
+      await act(async () => { await latestContext.undoFix('skill-1', { ...docker, message: 'Show Docker in a project.' }); });
+
+      expect(addSkillToEnhancedResume).toHaveBeenCalledWith('enhanced-1', 'tools', 'Docker');
+    });
+
+    it('a clicked card that names another skill never takes the id\'s only entry (it restores nothing local)', async () => {
+      vi.mocked(addSkillToEnhancedResume).mockResolvedValue({ id: 'restored-1' } as never);
+      mockDeleteFix.mockRejectedValueOnce(new Error('Suggestion skill-1 not found in applied history'));
+      renderProvider({ resumeId: 'enhanced-1', source: 'enhanced' });
+      await screen.findByText('Name: Enhanced Avery');
+      await act(async () => {
+        latestContext.setResumeData((previous) => ({ ...previous, skills: ['Docker'] }));
+      });
+      await act(async () => { latestContext.syncEnhancedScore(scoreWith('Docker')); });
+      await act(async () => { latestContext.resolveSkillRemovedSuggestions('Docker', 'tools'); });
+      const docker = latestContext.enhancedSuggestions.find((suggestion) => suggestion.id === 'skill-1')!;
+
+      await act(async () => { await latestContext.undoFix('skill-1', { ...docker, message: skillCard('Kubernetes').message }); });
+
+      expect(addSkillToEnhancedResume).not.toHaveBeenCalled();
     });
   });
 });

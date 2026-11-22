@@ -410,10 +410,27 @@ function SuggestionChange({ suggestion, section }: { suggestion: { message?: str
   );
 }
 
+type UndoCardFields = { id: string; message: string; before_example?: unknown; after_example?: unknown };
+/**
+ * Which card an Undo spinner belongs to: its score section, id, text and examples, plus its position among cards that
+ * match in all of those (only exact look-alikes). Not the React key: that counts same-id cards within one section only,
+ * and shifts when a sync adds or removes any same-id card before it.
+ */
+function undoCardIdentity(sectionName: string, suggestion: UndoCardFields, sectionCards: UndoCardFields[], index: number): string {
+  const base = (card: UndoCardFields) =>
+    JSON.stringify([sectionName, card.id, card.message, card.before_example ?? null, card.after_example ?? null]);
+  const own = base(suggestion);
+  const twinsBefore = sectionCards.slice(0, index).filter((card) => base(card) === own).length;
+  return `${own}#${twinsBefore}`;
+}
+
 function EnhancedScorePanel({ onFixNow }: { onFixNow?: (section: string, entryIndex?: number) => void }) {
-  const { enhancedAtsScore, enhancedSuggestions, applyAutoFix, undoFix, resumeId: openResumeId } = useResume();
+  const { enhancedAtsScore, enhancedSuggestions, applyAutoFix, undoFix, resumeId: openResumeId, scoreUpdating, confirmingSuggestionIds } = useResume();
   const [applyingSuggestionId, setApplyingSuggestionId] = useState<string | null>(null);
   const [undoingSuggestionId, setUndoingSuggestionId] = useState<string | null>(null);
+  // The card whose Undo is running (undoCardIdentity): a reused id can show two fixed cards, in one section or in two,
+  // and only the clicked one says "Undoing...".
+  const [undoingCardKey, setUndoingCardKey] = useState<string | null>(null);
   const [targetPickerSuggestionId, setTargetPickerSuggestionId] = useState<string | null>(null);
   // Sections intentionally begin collapsed so the report stays scannable and
   // the user can address one focused group of recommendations at a time.
@@ -601,8 +618,9 @@ const openManualFix = (suggestionId: string, section: string, entryIndex?: numbe
   };
 
   // `card` is the clicked card: a reused id can name two finished fixes, and only this one is undone.
-  const handleUndo = async (suggestionId: string, card?: (typeof enhancedSuggestions)[number]) => {
+  const handleUndo = async (suggestionId: string, card?: (typeof enhancedSuggestions)[number], cardKey?: string) => {
     setUndoingSuggestionId(suggestionId);
+    setUndoingCardKey(cardKey ?? null);
     try {
       await undoFix(suggestionId, card);
       toast.success("Fix undone. Your ATS score has been refreshed.");
@@ -610,6 +628,7 @@ const openManualFix = (suggestionId: string, section: string, entryIndex?: numbe
       toast.error(error instanceof Error ? error.message : "Unable to undo this fix.");
     } finally {
       setUndoingSuggestionId(null);
+      setUndoingCardKey(null);
     }
   };
 
@@ -636,6 +655,12 @@ const openManualFix = (suggestionId: string, section: string, entryIndex?: numbe
             <MultiColorCircularScore value={score} size={104} showMax caption={enhBandLabel} color="#1d4fa8" />
           </div>
           <div className="flex flex-wrap items-center justify-center gap-1.5">
+            {/* The number above is the last one the server confirmed; a fix that needs a fresh scan takes a few seconds. */}
+            {scoreUpdating && (
+              <span data-testid="score-updating" role="status" aria-live="polite" className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-[#1d4fa8]">
+                <RefreshCw size={10} className="animate-spin" aria-hidden="true" />Updating score…
+              </span>
+            )}
             {scoreGain && (
               <span key={scoreGain.key} role="status" className="ats-gain-pop inline-flex items-center gap-0.5 rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-700">
                 <TrendingUp size={11} aria-hidden="true" />+{Number(scoreGain.amount.toFixed(1))}
@@ -784,7 +809,10 @@ const openManualFix = (suggestionId: string, section: string, entryIndex?: numbe
                       .filter((other) => other.id === suggestion.id && (other.status ?? "pending") === (suggestion.status ?? "pending")).length;
                     const cardKey = `${suggestion.id}:${suggestion.status ?? "pending"}${sameKeyBefore ? `:${sameKeyBefore}` : ""}`;
                     const isApplying = applyingSuggestionId === suggestion.id;
-                    const isUndoing = undoingSuggestionId === suggestion.id;
+                    const undoIdentity = undoCardIdentity(name, suggestion, sectionSuggestions, cardIndex);
+                    const isUndoing = undoingCardKey === undoIdentity;
+                    // A manual or editor fix the server is still confirming (pending cards only; one per id).
+                    const isConfirming = !isFixed && (confirmingSuggestionIds ?? []).includes(suggestion.id);
                     const isAuto = suggestion.fix_type === "auto";
                     const route = getScoreSectionAction(suggestion.section, suggestion.message);
                     const canUndo = isFixed && suggestion.undoAvailable === true;
@@ -805,7 +833,7 @@ const openManualFix = (suggestionId: string, section: string, entryIndex?: numbe
                             <div className="flex items-center justify-between gap-3 bg-[#dff7e6] px-4 py-2.5 text-[13px] font-semibold text-[#17803d]">
                               <span className="min-w-0">Fix applied — your resume content has been updated.</span>
                               {canUndo ? (
-                                <button type="button" aria-label={`Undo fix: ${suggestion.message}`} onClick={() => void handleUndo(suggestion.id, suggestion)} disabled={undoingSuggestionId !== null} className="inline-flex shrink-0 items-center gap-1 text-[13px] font-bold text-[#1d4fa8] transition hover:underline disabled:cursor-not-allowed disabled:opacity-60">
+                                <button type="button" aria-label={`Undo fix: ${suggestion.message}`} onClick={() => void handleUndo(suggestion.id, suggestion, undoIdentity)} disabled={undoingSuggestionId !== null} className="inline-flex shrink-0 items-center gap-1 text-[13px] font-bold text-[#1d4fa8] transition hover:underline disabled:cursor-not-allowed disabled:opacity-60">
                                   <Undo2 size={13} className={isUndoing ? "animate-pulse" : undefined} />{isUndoing ? "Undoing..." : "Undo"}
                                 </button>
                               ) : onFixNow && route ? (
@@ -859,6 +887,10 @@ const openManualFix = (suggestionId: string, section: string, entryIndex?: numbe
                               ) : isAuto ? (
                                 <button type="button" aria-label={`Auto fix: ${suggestion.message}`} onClick={() => void handleApplyAutoFix(suggestion.id)} disabled={applyingSuggestionId !== null || undoingSuggestionId !== null} className={fixButtonClass}>
                                   <Zap size={13} className={isApplying ? "animate-pulse" : undefined} />{isApplying ? "Fixing..." : "Fix"}
+                                </button>
+                              ) : isConfirming ? (
+                                <button type="button" disabled aria-label={`Applying: ${suggestion.message}`} className={fixButtonClass}>
+                                  <Zap size={13} className="animate-pulse" />Applying...
                                 </button>
                               ) : canOpenEditor ? (
                                 <button type="button" aria-label={`Manually fix: ${suggestion.message}`} onClick={() => openManualFix(suggestion.id, route!.editorSection, route!.entryIndex)} className={fixButtonClass}>

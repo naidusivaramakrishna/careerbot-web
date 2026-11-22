@@ -191,15 +191,18 @@ function isUndoneCard(suggestion: EnhancedSuggestion, suggestionId: string, clic
 }
 
 /**
- * The clicked card when the list still shows it as a fixed card of the id; otherwise undefined, so the Undo applies to
- * every fixed card of the id (a sync during the request can reword the card the user clicked).
+ * The clicked card when the list still shows it as a fixed card of the id. A sync during the request can reword the
+ * card the user clicked: then the Undo falls back to the id's fixed card (undefined = every fixed card of the id) only
+ * when the id has exactly one. With two or more, which one the server undid is unknown, so the clicked card is kept as
+ * the target, it matches none of them, and none is touched (the next scan settles the list).
  */
-function undoTargetIn(
+export function undoTargetIn(
   previous: EnhancedSuggestion[],
   suggestionId: string,
   clicked?: EnhancedSuggestion,
 ): EnhancedSuggestion | undefined {
-  return clicked && previous.some(suggestion => isUndoneCard(suggestion, suggestionId, clicked)) ? clicked : undefined;
+  if (!clicked || previous.some(suggestion => isUndoneCard(suggestion, suggestionId, clicked))) return clicked;
+  return previous.filter(suggestion => isUndoneCard(suggestion, suggestionId)).length === 1 ? undefined : clicked;
 }
 
 /**
@@ -671,13 +674,30 @@ function extractSkillNamesFromResumePayload(payload: unknown): Set<string> | nul
   return found ? names : null;
 }
 
+const LISTED_NOT_DEMONSTRATED = /^['"]([^'"]+)['"]\s+is listed but not demonstrated/i;
+
+/**
+ * Key of the local Undo data of a skill card resolved by deleting the skill: the id AND the skill. A scan can reuse an
+ * id for a second "'Y' is listed but not demonstrated" card; keyed by id alone, deleting Y overwrote X's data and an
+ * Undo of the X card put Y back.
+ */
+export function skillUndoKey(suggestionId: string, skillName: string): string {
+  return `${suggestionId}\u0000${skillName.trim().toLowerCase()}`;
+}
+
+/** The skillUndoKey of a "'X' is listed but not demonstrated" card, or null for any other card. */
+export function skillUndoKeyForCard(suggestionId: string, message: string): string | null {
+  const match = message.match(LISTED_NOT_DEMONSTRATED);
+  return match ? skillUndoKey(suggestionId, match[1]) : null;
+}
+
 function resolveRemovedSkillDeductions(
   suggestions: EnhancedSuggestion[],
   currentSkills: Set<string>,
-  hasUndoInfo: (suggestionId: string) => boolean,
+  hasUndoInfo: (suggestionId: string, skillName: string) => boolean,
 ): EnhancedSuggestion[] {
   return suggestions.map(suggestion => {
-    const match = suggestion.message.match(/^['"]([^'"]+)['"]\s+is listed but not demonstrated/i);
+    const match = suggestion.message.match(LISTED_NOT_DEMONSTRATED);
     if (!match || currentSkills.has(match[1].trim().toLowerCase())) return suggestion;
     // Undo only actually works when skillUndoInfoRef has this suggestion's
     // {skillName, category, removedDeductions} -- captured solely at the
@@ -687,7 +707,7 @@ function resolveRemovedSkillDeductions(
     // the button lie -- it always fell through to the unrelated deleteFix
     // path, 404'd with "not found in applied history", and permanently
     // disabled itself. Only offer Undo when it can genuinely succeed.
-    return { ...suggestion, status: "fixed" as const, undoAvailable: hasUndoInfo(suggestion.id) };
+    return { ...suggestion, status: "fixed" as const, undoAvailable: hasUndoInfo(suggestion.id, match[1]) };
   });
 }
 
@@ -747,7 +767,7 @@ function loadFixedSuggestions(resumeId?: string): EnhancedSuggestion[] {
 }
 import { getSectionOrder } from "../../../templates/_utils/sectionOrder";
 import { getSkillsEditorDomain, resolveAccountEmail } from "../../../templates/_utils/activeTemplateDomain";
-import { domainSkillKeyForSlug } from "@/config/domainSkills";
+import { domainSkillKeyForSlug, slugifySkillCategory } from "@/config/domainSkills";
 import logger from "@/lib/logger";
 import { FIXED_SUGGESTIONS_STORAGE_PREFIX } from "../_utils/fixedSuggestionsStorage";
 
@@ -929,6 +949,9 @@ export function mapBackendSkillsToCategorized(backendSkills: unknown, domain?: s
     const domainKey = domainSkillKeyForSlug(key, domain);
     if (domainKey) {
       buildIdMap(domainKey, items);
+      // Each bucket's own ids too: two slugs fold into one category, and a delete must reach each copy by its id
+      // (skillBucketIdKey).
+      buildIdMap(`${domainKey}@${slugifySkillCategory(key)}`, items);
       domainCategories[domainKey] = [...(domainCategories[domainKey] || []), ...extractNames(items)];
       return;
     }
@@ -1572,7 +1595,8 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
   const resumeDataRef = useRef(resumeData);
   resumeDataRef.current = resumeData;
   // Category key + skill name needed to re-add a skill on Undo, keyed by the
-  // "not demonstrated" suggestion id it resolved. Populated only at the
+  // "not demonstrated" suggestion id it resolved plus its skill (skillUndoKey:
+  // a reused id can name two skills). Populated only at the
   // moment of deletion (Skills.tsx), since that's the only place both are
   // known together -- the skill name alone (parseable from the suggestion
   // message) isn't enough to call addSkillToEnhancedResume, which requires
@@ -2181,7 +2205,7 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
               resolveRemovedSkillDeductions(
                 serverSuggestions,
                 loadedSkillNames,
-                id => Boolean(skillUndoInfoRef.current[id]),
+                (id, skill) => Boolean(skillUndoInfoRef.current[skillUndoKey(id, skill)]),
               ),
               hasLoadedLedger ? loadedApplied : undefined,
               false,
@@ -3084,7 +3108,7 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
     if (nextScore) setEnhancedAtsScore(nextScore);
 
     const liveSkillNames = payloadSkillNames ?? currentSkillNames(resumeDataRef.current);
-    const hasSkillUndoInfo = (id: string) => Boolean(skillUndoInfoRef.current[id]);
+    const hasSkillUndoInfo = (id: string, skill: string) => Boolean(skillUndoInfoRef.current[skillUndoKey(id, skill)]);
 
     if (hasSuggestionSource) {
       const normalizedServerSuggestions = resolveRemovedSkillDeductions(
@@ -3468,7 +3492,7 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
       );
       if (category) {
         for (const id of matchingIds) {
-          skillUndoInfoRef.current[id] = {
+          skillUndoInfoRef.current[skillUndoKey(id, skillName)] = {
             skillName,
             category,
             removedDeductions: removedBySection.filter(({ deduction }) => deduction.id === id),
@@ -3502,7 +3526,7 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
   ): Promise<void> => {
     if (!resumeIdProp) return;
     const { id: newSkillId } = await addSkillToEnhancedResume(resumeIdProp, category, skillName);
-    delete skillUndoInfoRef.current[suggestionId];
+    delete skillUndoInfoRef.current[skillUndoKey(suggestionId, skillName)];
     setResumeData(previous => {
       const cats = previous.categorizedSkills ?? {
         programming_languages: [], frameworks: [], soft_skills: [],
@@ -3571,7 +3595,14 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
   };
 
   const undoFix = async (suggestionId: string, card?: EnhancedSuggestion): Promise<void> => {
-    const skillUndoInfo = skillUndoInfoRef.current[suggestionId];
+    // The clicked card's own skill data (skillUndoKey): a card that names a skill uses only that skill's entry. A card
+    // whose text no longer names a skill (reworded) uses the id's only entry. With no card, the last written, as before.
+    const idKeys = Object.keys(skillUndoInfoRef.current).filter(key => key.startsWith(`${suggestionId}\u0000`));
+    const cardKey = card ? skillUndoKeyForCard(suggestionId, card.message) : null;
+    const skillKey = cardKey
+      ? (skillUndoInfoRef.current[cardKey] ? cardKey : null)
+      : card ? (idKeys.length === 1 ? idKeys[0] : null) : idKeys.pop() ?? null;
+    const skillUndoInfo = skillKey ? skillUndoInfoRef.current[skillKey] : undefined;
     if (skillUndoInfo) {
       await undoSkillRemoval(
         suggestionId,
