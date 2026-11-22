@@ -68,4 +68,16 @@ describe("ScoreTab cards that share an id", () => {
     expect(screen.getAllByText(/Fix applied/)).toHaveLength(1);
     expect(screen.getAllByText(/Google Cloud Professional/).length).toBeGreaterThan(0);
   });
+
+  // "Next best fix" scrolls to `ats-fix-<id>` and rings that card: it must be the open (pending) card, and only one
+  // element may carry the id.
+  it("gives the scroll target id only to the pending card", () => {
+    resumeState.enhancedSuggestions = [fixedCard, pendingCard];
+    const { container } = render(<ScoreTab />);
+    fireEvent.click(screen.getByRole("button", { name: "Expand Keywords ATS recommendations" }));
+    const targets = container.querySelectorAll('[id="ats-fix-cert_0_year"]');
+    expect(targets).toHaveLength(1);
+    expect(targets[0].textContent).toContain("Google Cloud Professional");
+    expect(targets[0].textContent).not.toContain("Fix applied");
+  });
 });
