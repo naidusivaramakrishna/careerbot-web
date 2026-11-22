@@ -1,4 +1,4 @@
-import type { Notification } from '@/api/notificationsApi';
+import type { Notification } from './notificationsApi';
 
 // Only confirmed, fully-implemented pages
 const VALID_EXACT_PATHS = new Set([

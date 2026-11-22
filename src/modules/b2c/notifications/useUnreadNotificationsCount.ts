@@ -5,7 +5,7 @@
  */
 
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { getUnreadNotificationCount } from '@/api/notificationsApi';
+import { getUnreadNotificationCount } from './notificationsApi';
 
 interface UseUnreadNotificationsCountOptions {
   autoRefresh?: boolean;

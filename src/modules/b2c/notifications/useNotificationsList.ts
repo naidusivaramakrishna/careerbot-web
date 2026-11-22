@@ -8,7 +8,7 @@ import { useState, useEffect, useCallback } from 'react';
 import {
   getNotifications,
   NotificationListResponse,
-} from '@/api/notificationsApi';
+} from './notificationsApi';
 
 export function useNotificationsList(initialPage: number = 1, limit: number = 20) {
   const [data, setData] = useState<NotificationListResponse | null>(null);

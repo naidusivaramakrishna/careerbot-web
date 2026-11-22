@@ -6,7 +6,7 @@ import {
   deleteNotification,
   getNotifications,
   Notification,
-} from '@/api/notificationsApi';
+} from './notificationsApi';
 
 const MAX_RECONNECT_ATTEMPTS = 5;
 const RECONNECT_BASE_DELAY_MS = 5000;

@@ -4,6 +4,7 @@
     "src/modules/foundation/utils",
     "src/modules/foundation/config",
     "src/modules/foundation/api-refusal",
-    "src/modules/foundation/tracing"
+    "src/modules/foundation/tracing",
+    "src/modules/b2c/notifications"
   ]
 }
