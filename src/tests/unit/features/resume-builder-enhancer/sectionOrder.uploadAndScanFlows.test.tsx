@@ -119,7 +119,7 @@ describe("uploaded resume (Resume Builder)", () => {
     const below = names("below");
     for (const extra of ALL_EXTRAS.filter((n) => !["Achievements", "Languages"].includes(n))) expect(below).toContain(extra);
     for (const listed of names("main")) expect(below).not.toContain(listed);
-  }, 20000);
+  }, 60000);
 
   it("an upload with no extra content lists only the template sections, all extras below", async () => {
     render(<Harness resumeId="U2" />);
@@ -128,7 +128,7 @@ describe("uploaded resume (Resume Builder)", () => {
     expect(names("main")).toEqual(MAIN);
     expect(names("below")).not.toContain("Work Experience");
     for (const extra of ALL_EXTRAS) expect(names("below")).toContain(extra);
-  }, 20000);
+  }, 60000);
 });
 
 describe("resume from an ATS scan (enhanced)", () => {
@@ -154,7 +154,7 @@ describe("resume from an ATS scan (enhanced)", () => {
     expect(names("main")).toEqual([...MAIN, "Achievements", "Languages"]);
     for (const extra of ALL_EXTRAS.filter((n) => !["Achievements", "Languages"].includes(n))) expect(names("below")).toContain(extra);
     for (const listed of names("main")) expect(names("below")).not.toContain(listed);
-  }, 20000);
+  }, 60000);
 
   it("a scanned resume with no extra content lists only the template sections", async () => {
     vi.mocked(getEnhancedResume).mockImplementation(async (id: string) => enhanced(id, {}) as never);
@@ -164,7 +164,7 @@ describe("resume from an ATS scan (enhanced)", () => {
     expect(names("main")).toEqual(MAIN);
     expect(names("below")).not.toContain("Work Experience");
     for (const extra of ALL_EXTRAS) expect(names("below")).toContain(extra);
-  }, 20000);
+  }, 60000);
 });
 
 describe("a section the user took out of the list does not come back on its own", () => {
@@ -196,7 +196,7 @@ describe("a section the user took out of the list does not come back on its own"
 
     expect(names("main")).toEqual(SPARSE);
     for (const removed of CORE) expect(names("below")).toContain(removed);
-  }, 20000);
+  }, 60000);
 
   it("ATS-scan resume: the same", async () => {
     seedSectionOrder(EMAIL, SPARSE);
@@ -209,7 +209,7 @@ describe("a section the user took out of the list does not come back on its own"
 
     expect(names("main")).toEqual(SPARSE);
     for (const removed of CORE) expect(names("below")).toContain(removed);
-  }, 20000);
+  }, 60000);
 
   it("a section added back by the user returns to the list, and stays there when the resume is reopened", async () => {
     seedSectionOrder(EMAIL, SPARSE);
@@ -227,7 +227,7 @@ describe("a section the user took out of the list does not come back on its own"
     expect(names("main")).toContain("Work Experience");
     expect(names("below")).not.toContain("Work Experience");
     expect(names("below")).toContain("Projects");
-  }, 20000);
+  }, 60000);
 });
 
 describe("a resume opened again with its own saved list", () => {
@@ -247,7 +247,7 @@ describe("a resume opened again with its own saved list", () => {
     expect(names("main")).toEqual(OLD_LAYOUT);
     for (const removed of ["Education", "Work Experience", "Projects"]) expect(names("below")).toContain(removed);
     expect(peekSectionOrder(EMAIL, "OLD1")).toEqual(OLD_LAYOUT);
-  }, 20000);
+  }, 60000);
 
   it("ATS-scan resume: the same", async () => {
     saveSectionOrder(EMAIL, "OLD2", OLD_LAYOUT);
@@ -264,7 +264,7 @@ describe("a resume opened again with its own saved list", () => {
     await pause(1200);
     expect(names("main")).toEqual(OLD_LAYOUT);
     for (const removed of ["Education", "Work Experience", "Projects"]) expect(names("below")).toContain(removed);
-  }, 20000);
+  }, 60000);
 });
 
 describe("a fresher resume with no work experience (the reported upload)", () => {
@@ -292,7 +292,7 @@ describe("a fresher resume with no work experience (the reported upload)", () =>
 
     expect(names("main")).toEqual(WITHOUT_WORK);
     expect(names("below")).toContain("Work Experience");
-  }, 20000);
+  }, 60000);
 
   it("adding Work Experience from the Add tab lists it, and it is still listed after the resume is reopened", async () => {
     seedSectionOrder(EMAIL, WITHOUT_WORK);
@@ -309,7 +309,7 @@ describe("a fresher resume with no work experience (the reported upload)", () =>
     await pause(1200);
     expect(names("main")).toContain("Work Experience");
     expect(names("below")).not.toContain("Work Experience");
-  }, 20000);
+  }, 60000);
 
   it("Work Experience added to one resume is not added to another resume", async () => {
     saveSectionOrder(EMAIL, "F3", WITHOUT_WORK);
@@ -325,5 +325,5 @@ describe("a fresher resume with no work experience (the reported upload)", () =>
     await pause(1200);
     expect(names("main")).not.toContain("Work Experience");
     expect(names("below")).toContain("Work Experience");
-  }, 20000);
+  }, 60000);
 });

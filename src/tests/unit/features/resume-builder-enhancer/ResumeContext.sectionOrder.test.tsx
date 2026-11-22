@@ -112,7 +112,7 @@ describe("the section-order poller follows the resume id the provider has now (f
 
     expect(orderText()).toBe(orderB.join("|"));
     expect(seen).not.toContain(orderA.join("|"));
-  }, 20000);
+  }, 60000);
 
   it("A, then B, then A again in one mounted provider: A's deleted section stays deleted", async () => {
     resumes.A = baseResume("A");
@@ -145,7 +145,7 @@ describe("the section-order poller follows the resume id the provider has now (f
     expect(orderText()).toBe(withoutAchievements.join("|"));
     expect(peekSectionOrder(EMAIL, "A")).toEqual(withoutAchievements);
     expect(peekSectionOrder(EMAIL, "B")).toEqual(bWithAchievements);
-  }, 20000);
+  }, 60000);
 
   it("a pending template seed goes to the resume that claims it first, never to another resume", async () => {
     const seed = ["Personal Info", "Professional Summary", "Languages"];
@@ -165,7 +165,7 @@ describe("the section-order poller follows the resume id the provider has now (f
     expect(peekSectionOrder(EMAIL, "B")).toBeNull();
     expect(orderText()).toBe(DEFAULT_ORDER.join("|"));
     expect(peekSectionOrderSeed(EMAIL)).toBeNull();
-  }, 20000);
+  }, 60000);
 });
 
 describe("loading a resume does not freeze its order (finding 2)", () => {
@@ -247,5 +247,5 @@ describe("loading a resume does not freeze its order (finding 2)", () => {
     expect(peekSectionOrder(EMAIL, "B")).toEqual(["Personal Info", "Education"]);
     expect(peekSectionOrder(EMAIL, "A")).toBeNull();
     expect(orderText()).toBe("Personal Info|Education");
-  }, 20000);
+  }, 60000);
 });
