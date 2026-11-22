@@ -7,6 +7,8 @@
 // The coding-test API clients (api.ts, gradingApi.ts, runApi.ts, sessionApi.ts, streamSse.ts - they send session cookies / tenant
 // headers) moved to this folder's root (AB#3487) but are NOT exported from this door: a door importer must not pull @/lib/http.
 // Still at their old path: the unused _components (GradingResultPanel, SubmissionPanel, TestCasePanel; Stage 5 list).
+// Split doors (doors/, AB#3542, used by assessment-runner/kit): types, ui, runApi (the run client: session cookies / tenant
+// headers) and CodeEditor / OutputPanel (for next/dynamic only - CodeEditor pulls @monaco-editor/react).
 export * from './types';
 export * from './ui';
 export { default as CelebrationModal } from './_components/CelebrationModal';

@@ -168,6 +168,18 @@ describe("finish assessment-runner/kit (AB#3542)", () => {
     expect(offenders).toEqual([]);
   });
 
+  it("product code loads the editor and output panel doors only lazily (import(), as next/dynamic needs; no static import of Monaco)", () => {
+    const users = gitFilesOrNone("-E", "-e", "coding/doors/(CodeEditor|OutputPanel)", "--", "src").filter((f) => !f.startsWith("src/tests/"));
+    expect(users).toEqual([`${KIT}/CodingStep.tsx`]);
+    for (const f of users) {
+      const refs = [...stripComments(read(f)).matchAll(SPEC)].filter((m) => /coding\/doors\/(CodeEditor|OutputPanel)$/.test(m[1]));
+      expect(refs.map((m) => m[0].replace(/\s+/g, ""))).toEqual([
+        'import("@/modules/assessment-runner/coding/doors/CodeEditor"',
+        'import("@/modules/assessment-runner/coding/doors/OutputPanel"',
+      ]);
+    }
+  });
+
   it("audioUtils imports the logger but never calls it, so the @/lib/logger mocks never mattered to it", () => {
     const src = stripComments(read(`${KIT}/audioUtils.ts`));
     const IMPORT = "import logger from '@/modules/foundation/logger';";
