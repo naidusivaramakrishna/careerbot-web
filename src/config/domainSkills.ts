@@ -1657,10 +1657,44 @@ export function skillCategoryApiNames(key: string): string[] {
   return names;
 }
 
-/** The API's answer to a bucket it does not hold ("Category not found": 400/404/422), not a failed request. */
+/**
+ * skill_id_map key of a skill's id in ONE bucket (the slug `bucketName` is stored under). Each bucket keeps its own copy
+ * of a skill, with its own id, and the enhanced delete route matches the id only ("Skill with ID '<id>' not found in
+ * <category>" otherwise), so the id kept for the folded category (`${key}:${skill}`) cannot delete the other bucket's
+ * copy. mapBackendSkillsToCategorized records these per-bucket ids on load.
+ */
+export function skillBucketIdKey(key: string, bucketName: string, skill: string): string {
+  return `${key}@${slugifySkillCategory(bucketName)}:${skill}`;
+}
+
+/** The id to send when deleting `skill` from `bucketName`: that bucket's own id when known, else `fallback`. */
+export function skillIdForBucket(
+  idMap: Record<string, string> | undefined,
+  key: string,
+  bucketName: string,
+  skill: string,
+  fallback: string,
+): string {
+  return idMap?.[skillBucketIdKey(key, bucketName, skill)] ?? fallback;
+}
+
+/**
+ * The API's answer to a bucket that does not hold the item: 404, or a 400/422 that says "not found" ("Category not
+ * found: <name>", "Skill with ID '<id>' not found in <category>"). Any other 400/422 is a real refusal (for example
+ * "Cannot delete the last skill") and is not hidden.
+ */
 function isMissingBucket(err: unknown): boolean {
-  const status = (err as { response?: { status?: number } } | null)?.response?.status;
-  return status === 400 || status === 404 || status === 422;
+  const e = err as { message?: unknown; response?: { status?: number; data?: unknown } } | null;
+  const status = e?.response?.status;
+  if (status === 404) return true;
+  if (status !== 400 && status !== 422) return false;
+  let text = typeof e?.message === "string" ? e.message : "";
+  try {
+    text += ` ${JSON.stringify(e?.response?.data ?? "")}`;
+  } catch {
+    // unserialisable body: the message alone decides
+  }
+  return /not found/i.test(text);
 }
 
 /**
@@ -1681,27 +1715,6 @@ export async function deleteFromEverySkillBucket(key: string, del: (name: string
     }
   }
   if (!deleted) throw firstError;
-}
-
-/**
- * skill_id_map key of the id a skill has in ONE stored bucket. Reload folds a category's buckets (the current API name
- * and an old label slug) into one editor category, and the same skill can sit in both with different backend ids;
- * the plain `${key}:${skill}` entry then holds only one of them. The delete-by-id endpoints match the id strictly, so
- * each bucket's delete has to send that bucket's own id (skillIdForBucket).
- */
-export function skillBucketIdKey(editorKey: string, skill: string, bucketName: string): string {
-  return `${editorKey}:${skill}::bucket::${slugifySkillCategory(bucketName)}`;
-}
-
-/** The id `skill` has in the bucket `bucketName` (see skillBucketIdKey), else `fallback` (the category-wide id). */
-export function skillIdForBucket(
-  idMap: Record<string, string> | undefined,
-  editorKey: string,
-  skill: string,
-  bucketName: string,
-  fallback: string,
-): string {
-  return idMap?.[skillBucketIdKey(editorKey, skill, bucketName)] ?? fallback;
 }
 
 /** Mirror of the backend's slugify_category (camel_to_snake + non-alnum → "_"). */

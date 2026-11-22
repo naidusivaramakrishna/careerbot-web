@@ -9,7 +9,7 @@
  */
 import { describe, it, expect } from "vitest";
 import type { EnhancedSuggestion } from "@/types/api.types";
-import { reconcileConfirmedFix, reconcileServerSuggestions } from "@/app/(resume)/builder/creation/_context/ResumeContext";
+import { reconcileConfirmedFix, reconcileServerSuggestions, reopenUndoneCard, skillUndoKey, skillUndoKeyForCard, undoTargetIn } from "@/app/(resume)/builder/creation/_context/ResumeContext";
 
 const card = (
   id: string,
@@ -245,5 +245,67 @@ describe("reconcileConfirmedFix: only the card the user acted on becomes fixed",
   it("falls back to marking by id when the card was never on the page", () => {
     const next = reconcileConfirmedFix([], [card("x", "Server card.")], "x", true);
     expect(next.map((c) => [c.id, c.status])).toEqual([["x", "fixed"]]);
+  });
+});
+
+// An Undo with no suggestion list in its reply (and the skill-removal Undo) reopens the undone card locally.
+describe("reopenUndoneCard: Undo of an id that also has a pending card", () => {
+  it("reopens the fixed card when it is the only card of the id", () => {
+    const next = reopenUndoneCard([fixed("x", OFF3), card("y", "Other.")], "x");
+    expect(next.map((c) => [c.id, c.status, c.undoAvailable])).toEqual([["x", "pending", undefined], ["y", "pending", undefined]]);
+  });
+
+  it("drops the undone card instead of showing a second pending card of the same id, and keeps the new problem", () => {
+    const next = reopenUndoneCard([fixed("x", OFF3), card("x", OFF1)], "x");
+    expect(next).toEqual([card("x", OFF1)]);
+  });
+
+  it("with the clicked card given, reopens only that finished fix: a second fixed card of the id stays green", () => {
+    const older = fixed("x", OFF3);
+    const newer = fixed("x", OFF1);
+    const next = reopenUndoneCard([older, newer], "x", older);
+    expect(next.map((c) => [c.message, c.status])).toEqual([[OFF3, "pending"], [OFF1, "fixed"]]);
+  });
+
+  it("when the clicked card was reworded meanwhile (no fixed card is that issue any more), reopens the fixed card of the id", () => {
+    const next = reopenUndoneCard([fixed("x", OFF1)], "x", fixed("x", OFF3));
+    expect(next.map((c) => [c.message, c.status])).toEqual([[OFF1, "pending"]]);
+  });
+
+  it("never turns a pending card of the id into anything else", () => {
+    const pendingOnly = [card("x", OFF1)];
+    expect(reopenUndoneCard(pendingOnly, "x")).toEqual(pendingOnly);
+  });
+});
+
+// ai-review at 31b30c80 (P3, Codex CONFIRM; same mechanism as the carried F3): with the clicked card reworded during the
+// Undo request, the fallback targeted EVERY fixed card of the id. With two finished fixes under one id, a reply with no
+// list reopened both as pending (two pending cards of one id). It falls back only when the id has one fixed card.
+describe("undoTargetIn / reopenUndoneCard: the clicked card was reworded and the id has two finished fixes", () => {
+  const OTHER = "Reworded meanwhile: add the issuing year.";
+  it("touches neither fixed card when it cannot tell which one the server undid", () => {
+    const previous = [fixed("x", OFF3), fixed("x", OFF1)];
+    const clicked = fixed("x", OTHER);
+    expect(undoTargetIn(previous, "x", clicked)).toBe(clicked);
+    expect(reopenUndoneCard(previous, "x", clicked)).toEqual(previous);
+  });
+
+  it("still falls back to the only fixed card of the id (control)", () => {
+    const previous = [fixed("x", OFF1), card("y", "Other.")];
+    expect(undoTargetIn(previous, "x", fixed("x", OTHER))).toBeUndefined();
+    expect(reopenUndoneCard(previous, "x", fixed("x", OTHER)).map((c) => [c.id, c.status])).toEqual([["x", "pending"], ["y", "pending"]]);
+  });
+
+  it("keeps the clicked card as the target when the list still shows it", () => {
+    const older = fixed("x", OFF3);
+    expect(undoTargetIn([older, fixed("x", OFF1)], "x", older)).toBe(older);
+  });
+});
+
+describe("skillUndoKey: local skill Undo data is per card, not per (reusable) id", () => {
+  it("two skills under one id get two keys; a card's key is its own skill's", () => {
+    expect(skillUndoKey("s1", "Docker")).not.toBe(skillUndoKey("s1", "Kubernetes"));
+    expect(skillUndoKeyForCard("s1", "'Docker' is listed but not demonstrated in your experience.")).toBe(skillUndoKey("s1", " docker "));
+    expect(skillUndoKeyForCard("s1", "Add a metric to your summary.")).toBeNull();
   });
 });

@@ -452,6 +452,20 @@ function SuggestionChange({ suggestion }: { suggestion: { message?: string; befo
   );
 }
 
+type UndoCardFields = { id: string; message: string; before_example?: unknown; after_example?: unknown };
+/**
+ * Which card an Undo spinner belongs to: its score section, id, text and examples, plus its position among cards that
+ * match in all of those (only exact look-alikes). Not the React key: that counts same-id cards within one section only,
+ * and shifts when a sync adds or removes any same-id card before it.
+ */
+function undoCardIdentity(sectionName: string, suggestion: UndoCardFields, sectionCards: UndoCardFields[], index: number): string {
+  const base = (card: UndoCardFields) =>
+    JSON.stringify([sectionName, card.id, card.message, card.before_example ?? null, card.after_example ?? null]);
+  const own = base(suggestion);
+  const twinsBefore = sectionCards.slice(0, index).filter((card) => base(card) === own).length;
+  return `${own}#${twinsBefore}`;
+}
+
 function EnhancedScorePanel({ onFixNow }: { onFixNow?: (section: string, entryIndex?: number) => void }) {
   const { enhancedAtsScore, enhancedSuggestions, applyAutoFix, undoFix, resumeId: openResumeId, scoreUpdating, confirmingSuggestionIds } = useResume();
   const [applyingSuggestionId, setApplyingSuggestionId] = useState<string | null>(null);
@@ -470,6 +484,9 @@ function EnhancedScorePanel({ onFixNow }: { onFixNow?: (section: string, entryIn
       });
     });
   const [undoingSuggestionId, setUndoingSuggestionId] = useState<string | null>(null);
+  // The card whose Undo is running (undoCardIdentity): a reused id can show two fixed cards, in one section or in two,
+  // and only the clicked one says "Undoing...".
+  const [undoingCardKey, setUndoingCardKey] = useState<string | null>(null);
   const [targetPickerSuggestionId, setTargetPickerSuggestionId] = useState<string | null>(null);
   // Sections intentionally begin collapsed so the report stays scannable and
   // the user can address one focused group of recommendations at a time.
@@ -677,15 +694,18 @@ const openManualFix = (suggestionId: string, section: string, entryIndex?: numbe
     }
   };
 
-  const handleUndo = async (suggestionId: string) => {
+  // `card` is the clicked card: a reused id can name two finished fixes, and only this one is undone.
+  const handleUndo = async (suggestionId: string, card?: (typeof enhancedSuggestions)[number], cardKey?: string) => {
     setUndoingSuggestionId(suggestionId);
+    setUndoingCardKey(cardKey ?? null);
     try {
-      await undoFix(suggestionId);
+      await undoFix(suggestionId, card);
       toast.success("Fix undone. Your ATS score has been refreshed.");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Unable to undo this fix.");
     } finally {
       setUndoingSuggestionId(null);
+      setUndoingCardKey(null);
     }
   };
 
@@ -867,11 +887,18 @@ const openManualFix = (suggestionId: string, section: string, entryIndex?: numbe
                           <Pencil size={11} />Open {getScoreSectionAction(name)!.editorSection} in editor
                         </button>
                       ) : null}
-                      {sectionSuggestions.map((suggestion) => {
+                      {sectionSuggestions.map((suggestion, cardIndex) => {
                     const isFixed = suggestion.status === "fixed";
+                    // A reused id can leave two cards of the same id and status (two finished fixes): the later one
+                    // gets its position in the key, so React never sees one key twice.
+                    const sameKeyBefore = sectionSuggestions.slice(0, cardIndex)
+                      .filter((other) => other.id === suggestion.id && (other.status ?? "pending") === (suggestion.status ?? "pending")).length;
+                    const cardKey = `${suggestion.id}:${suggestion.status ?? "pending"}${sameKeyBefore ? `:${sameKeyBefore}` : ""}`;
                     const isApplying = applyingSuggestionId === suggestion.id;
-                    const isConfirming = (confirmingSuggestionIds ?? []).includes(suggestion.id);
-                    const isUndoing = undoingSuggestionId === suggestion.id;
+                    const undoIdentity = undoCardIdentity(name, suggestion, sectionSuggestions, cardIndex);
+                    const isUndoing = undoingCardKey === undoIdentity;
+                    // A manual or editor fix the server is still confirming (pending cards only; one per id).
+                    const isConfirming = !isFixed && (confirmingSuggestionIds ?? []).includes(suggestion.id);
                     const isAuto = suggestion.fix_type === "auto";
                     const route = getScoreSectionAction(suggestion.section, suggestion.message);
                     const canUndo = isFixed && suggestion.undoAvailable === true;
@@ -905,7 +932,7 @@ const openManualFix = (suggestionId: string, section: string, entryIndex?: numbe
                     const fixButtonClass = "inline-flex shrink-0 items-center gap-1.5 rounded-md bg-[#2557a7] px-4 py-1.5 text-[13px] font-semibold text-white transition hover:bg-[#1a4585] disabled:cursor-not-allowed disabled:opacity-60";
 
                     return (
-                      <div key={`${suggestion.id}:${suggestion.status ?? "pending"}`} id={isFixed ? undefined : `ats-fix-${suggestion.id}`} data-fix-card={suggestion.id} className={`transition-shadow ${!isFixed && spotlightId === suggestion.id ? "rounded-lg ring-2 ring-[#2557A7] ring-offset-1" : ""}`}>
+                      <div key={cardKey} id={isFixed ? undefined : `ats-fix-${suggestion.id}`} data-fix-card={suggestion.id} className={`transition-shadow ${!isFixed && spotlightId === suggestion.id ? "rounded-lg ring-2 ring-[#2557A7] ring-offset-1" : ""}`}>
                         {isFixed ? (
                           /* A fix that was applied: one green line, with Undo when it can be undone */
                           <div className="overflow-hidden rounded-lg border border-[#cdeedb] bg-white">
@@ -913,7 +940,7 @@ const openManualFix = (suggestionId: string, section: string, entryIndex?: numbe
                             <div className="flex items-center justify-between gap-3 bg-[#dff7e6] px-4 py-2.5 text-[13px] font-semibold text-[#17803d]">
                               <span className="min-w-0">Fix applied — your resume content has been updated.</span>
                               {canUndo ? (
-                                <button type="button" aria-label={`Undo fix: ${buttonTitle}`} onClick={() => void handleUndo(suggestion.id)} disabled={undoingSuggestionId !== null} className="inline-flex shrink-0 items-center gap-1 text-[13px] font-bold text-[#1d4fa8] transition hover:underline disabled:cursor-not-allowed disabled:opacity-60">
+                                <button type="button" aria-label={`Undo fix: ${buttonTitle}`} onClick={() => void handleUndo(suggestion.id, suggestion, undoIdentity)} disabled={undoingSuggestionId !== null} className="inline-flex shrink-0 items-center gap-1 text-[13px] font-bold text-[#1d4fa8] transition hover:underline disabled:cursor-not-allowed disabled:opacity-60">
                                   <Undo2 size={13} className={isUndoing ? "animate-pulse" : undefined} />{isUndoing ? "Undoing..." : "Undo"}
                                 </button>
                               ) : onFixNow && route ? (

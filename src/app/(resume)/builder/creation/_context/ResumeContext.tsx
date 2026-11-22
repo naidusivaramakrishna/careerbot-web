@@ -6,7 +6,7 @@ import { isResumeRegion, type ResumeRegion } from "@/lib/resumeRegion";
 import { withResumeTypeScale } from "../_utils/typography";
 import { getEnhancedResume, applyFix, deleteFix, addSkillToEnhancedResume } from "@/api/enhancerApi";
 import { fillMetricBlank, fillMetricBlanks } from "../_utils/metricBlank";
-import { claimSectionOrderSeed, peekEffectiveSectionOrder, saveSectionOrder } from "../_lib/sectionOrderStorage";
+import { claimSectionOrderSeed, peekEffectiveSectionOrder, peekRemovedSections, saveSectionOrder, sectionDataFingerprint, setSectionRemoved } from "../_lib/sectionOrderStorage";
 import { safeSetItem } from "../_utils/safeStorage";
 import type { ATSScore, ATSSectionScore, ATSSectionDeduction, AtsDisplay, EnhancedSuggestion, EnhanceResumeResponse } from "@/types/api.types";
 import { mapParserOutputToBuilderData } from "@/utils/resumeMappers";
@@ -181,6 +181,49 @@ function hasAtsDisplaySuggestions(value: unknown): boolean {
       && Array.isArray((section as Record<string, unknown>).deductions),
   );
 }
+/**
+ * The card an Undo of `suggestionId` reverts: a FIXED card of that id (a reused id can also have a pending card, see
+ * isSameIssue). `clicked` is the card whose Undo the user pressed: when given, only a fixed card of the same issue
+ * matches, so a second finished fix under the same id stays green.
+ */
+function isUndoneCard(suggestion: EnhancedSuggestion, suggestionId: string, clicked?: EnhancedSuggestion): boolean {
+  return suggestion.id === suggestionId && suggestion.status === "fixed" && (!clicked || isSameIssue(suggestion, clicked));
+}
+
+/**
+ * The clicked card when the list still shows it as a fixed card of the id. A sync during the request can reword the
+ * card the user clicked: then the Undo falls back to the id's fixed card (undefined = every fixed card of the id) only
+ * when the id has exactly one. With two or more, which one the server undid is unknown, so the clicked card is kept as
+ * the target, it matches none of them, and none is touched (the next scan settles the list).
+ */
+export function undoTargetIn(
+  previous: EnhancedSuggestion[],
+  suggestionId: string,
+  clicked?: EnhancedSuggestion,
+): EnhancedSuggestion | undefined {
+  if (!clicked || previous.some(suggestion => isUndoneCard(suggestion, suggestionId, clicked))) return clicked;
+  return previous.filter(suggestion => isUndoneCard(suggestion, suggestionId)).length === 1 ? undefined : clicked;
+}
+
+/**
+ * An Undo whose reply carries no suggestion list: the undone (fixed) card is open again. When the page already shows a
+ * pending card under the same id, the undone card is dropped rather than shown as a second pending card of that id:
+ * the server now uses the id for that pending problem, so a Fix on a second card of the id would apply that problem,
+ * not the undone one (the next scan offers the undone problem again under its own id).
+ */
+export function reopenUndoneCard(
+  previous: EnhancedSuggestion[],
+  suggestionId: string,
+  clicked?: EnhancedSuggestion,
+): EnhancedSuggestion[] {
+  const pendingAlready = previous.some(suggestion => suggestion.id === suggestionId && suggestion.status !== "fixed");
+  const target = undoTargetIn(previous, suggestionId, clicked);
+  return previous.flatMap(suggestion => {
+    if (!isUndoneCard(suggestion, suggestionId, target)) return [suggestion];
+    return pendingAlready ? [] : [{ ...suggestion, status: "pending" as const, undoAvailable: undefined }];
+  });
+}
+
 /** Keep completed cards visible until the user explicitly undoes that fix.
  * A delayed/stale server response may still contain an old suggestion ID; it
  * must never turn a green card back into a pending card or make it disappear. */
@@ -486,10 +529,20 @@ export function mergeSectionPreservingLocalIdLess<T extends { id?: unknown; _id?
   if (!Array.isArray(localItems)) return serverItems;
   const serverContent = new Set((serverItems as unknown[]).map(contentKeyWithoutIdentity));
   // Entries the server already holds WITH an id. An id-less local entry that is the same entry (see
-  // entryIdentity) is that entry's stale local copy, whatever else about its content differs.
+  // entryIdentity) is that entry's stale local copy, whatever else about its content differs -- but only while the
+  // local list does not hold that server entry under its id already. When it does, the id-less entry of the same name
+  // is a second, new entry (a renewed certificate, a second "Portfolio" project) and is kept.
+  const localIds = new Set(
+    (localItems as T[])
+      .filter((item) => item && typeof item === "object")
+      .flatMap((item) => [item.id, item._id])
+      .filter(Boolean)
+      .map(String),
+  );
   const savedIdentities = new Set(
     (serverItems as T[])
       .filter((item) => item && typeof item === "object" && (item.id || item._id))
+      .filter((item) => !localIds.has(String(item.id ?? "")) && !localIds.has(String(item._id ?? "")))
       .map(entryIdentity)
       .filter(Boolean),
   );
@@ -510,9 +563,17 @@ export function mergeSectionPreservingLocalIdLess<T extends { id?: unknown; _id?
         && !localContent.has(contentKeyWithoutIdentity(item)),
     )
     : [];
+  // An id-less entry identical (apart from the id) to an entry the editor holds under its id is that entry's leftover
+  // copy, not a new entry: the "new entry of the same name" rule above keeps only one that differs.
+  const localIdContent = new Set(
+    (localItems as T[])
+      .filter((item) => item && typeof item === "object" && (item.id || item._id))
+      .map(contentKeyWithoutIdentity),
+  );
   const localIdLess = (localItems as T[]).filter(
     (item) => item && typeof item === "object" && !item.id && !item._id
       && !serverContent.has(contentKeyWithoutIdentity(item))
+      && !localIdContent.has(contentKeyWithoutIdentity(item))
       && !savedIdentities.has(entryIdentity(item))
       && !rewordedServerItems.some((serverItem) =>
         isLikelyRewordedDuplicate(serverItem, item)
@@ -613,13 +674,30 @@ function extractSkillNamesFromResumePayload(payload: unknown): Set<string> | nul
   return found ? names : null;
 }
 
+const LISTED_NOT_DEMONSTRATED = /^['"]([^'"]+)['"]\s+is listed but not demonstrated/i;
+
+/**
+ * Key of the local Undo data of a skill card resolved by deleting the skill: the id AND the skill. A scan can reuse an
+ * id for a second "'Y' is listed but not demonstrated" card; keyed by id alone, deleting Y overwrote X's data and an
+ * Undo of the X card put Y back.
+ */
+export function skillUndoKey(suggestionId: string, skillName: string): string {
+  return `${suggestionId}\u0000${skillName.trim().toLowerCase()}`;
+}
+
+/** The skillUndoKey of a "'X' is listed but not demonstrated" card, or null for any other card. */
+export function skillUndoKeyForCard(suggestionId: string, message: string): string | null {
+  const match = message.match(LISTED_NOT_DEMONSTRATED);
+  return match ? skillUndoKey(suggestionId, match[1]) : null;
+}
+
 function resolveRemovedSkillDeductions(
   suggestions: EnhancedSuggestion[],
   currentSkills: Set<string>,
-  hasUndoInfo: (suggestionId: string) => boolean,
+  hasUndoInfo: (suggestionId: string, skillName: string) => boolean,
 ): EnhancedSuggestion[] {
   return suggestions.map(suggestion => {
-    const match = suggestion.message.match(/^['"]([^'"]+)['"]\s+is listed but not demonstrated/i);
+    const match = suggestion.message.match(LISTED_NOT_DEMONSTRATED);
     if (!match || currentSkills.has(match[1].trim().toLowerCase())) return suggestion;
     // Undo only actually works when skillUndoInfoRef has this suggestion's
     // {skillName, category, removedDeductions} -- captured solely at the
@@ -629,7 +707,7 @@ function resolveRemovedSkillDeductions(
     // the button lie -- it always fell through to the unrelated deleteFix
     // path, 404'd with "not found in applied history", and permanently
     // disabled itself. Only offer Undo when it can genuinely succeed.
-    return { ...suggestion, status: "fixed" as const, undoAvailable: hasUndoInfo(suggestion.id) };
+    return { ...suggestion, status: "fixed" as const, undoAvailable: hasUndoInfo(suggestion.id, match[1]) };
   });
 }
 
@@ -689,7 +767,7 @@ function loadFixedSuggestions(resumeId?: string): EnhancedSuggestion[] {
 }
 import { getSectionOrder } from "../../../templates/_utils/sectionOrder";
 import { getSkillsEditorDomain, resolveAccountEmail } from "../../../templates/_utils/activeTemplateDomain";
-import { domainSkillKeyForSlug, skillBucketIdKey } from "@/config/domainSkills";
+import { domainSkillKeyForSlug, slugifySkillCategory } from "@/config/domainSkills";
 import logger from "@/lib/logger";
 import { FIXED_SUGGESTIONS_STORAGE_PREFIX } from "../_utils/fixedSuggestionsStorage";
 
@@ -871,9 +949,9 @@ export function mapBackendSkillsToCategorized(backendSkills: unknown, domain?: s
     const domainKey = domainSkillKeyForSlug(key, domain);
     if (domainKey) {
       buildIdMap(domainKey, items);
-      // Two stored buckets can fold into this one category with the same skill under different ids: keep each
-      // bucket's own id too, so a delete reaches every copy (Skills.tsx, skillIdForBucket).
-      (items || []).forEach(i => { if (i.id && i.name) idMap[skillBucketIdKey(domainKey, i.name, key)] = i.id; });
+      // Each bucket's own ids too: two slugs fold into one category, and a delete must reach each copy by its id
+      // (skillBucketIdKey).
+      buildIdMap(`${domainKey}@${slugifySkillCategory(key)}`, items);
       domainCategories[domainKey] = [...(domainCategories[domainKey] || []), ...extractNames(items)];
       return;
     }
@@ -1273,7 +1351,8 @@ interface ResumeContextType {
   applyAutoFix: (suggestionId: string, blankValue?: string | string[]) => Promise<{ beforeScore: number; afterScore: number; scoreConfirmed: boolean }>;
   applyManualFix: (suggestionId: string, value?: string, origin?: "autosave") => Promise<void>;
   resolveSkillRemovedSuggestions: (skillName: string, category?: string) => void;
-  undoFix: (suggestionId: string) => Promise<void>;
+  /** `card`: the card whose Undo was pressed (a reused id can name two finished fixes); without it, every fixed card of the id. */
+  undoFix: (suggestionId: string, card?: EnhancedSuggestion) => Promise<void>;
   removeEnhancedScoreSection: (sectionName: string) => void;
   restoreEnhancedScoreSection: (sectionName: string) => void;
   syncEnhancedScore: (score: unknown, options?: EnhancedScoreSyncOptions) => void;
@@ -1524,7 +1603,8 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
   const resumeDataRef = useRef(resumeData);
   resumeDataRef.current = resumeData;
   // Category key + skill name needed to re-add a skill on Undo, keyed by the
-  // "not demonstrated" suggestion id it resolved. Populated only at the
+  // "not demonstrated" suggestion id it resolved plus its skill (skillUndoKey:
+  // a reused id can name two skills). Populated only at the
   // moment of deletion (Skills.tsx), since that's the only place both are
   // known together -- the skill name alone (parseable from the suggestion
   // message) isn't enough to call addSkillToEnhancedResume, which requires
@@ -2154,7 +2234,7 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
               resolveRemovedSkillDeductions(
                 serverSuggestions,
                 loadedSkillNames,
-                id => Boolean(skillUndoInfoRef.current[id]),
+                (id, skill) => Boolean(skillUndoInfoRef.current[skillUndoKey(id, skill)]),
               ),
               hasLoadedLedger ? loadedApplied : undefined,
               false,
@@ -2402,16 +2482,28 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
           ["Interests", loadedData.interests],
           ["Languages", loadedData.languages],
         ];
+        // AB#3248. A resume opened without an order of its own takes a pending template seed, once (the state
+        // already shows it); this is the only place a seed is claimed.
+        const orderOwnerEmail = typeof window !== "undefined" ? localStorage.getItem("userEmail") : null;
+        // "A removed section stays removed even if the resume still has data in it": an optional section the user
+        // removed from this resume's list by hand is not added back here while it holds the entries it had then (see
+        // removedSectionsKey). Other entries (added later by a fix or another device) bring it back, and a template
+        // order that merely leaves a populated section out still gets it back, so data is never hidden.
+        const removedByUser = peekRemovedSections(orderOwnerEmail, resumeId);
         const restoredSectionNames = populatedStandardSections
-          .filter(([, value]) => Array.isArray(value) && value.length > 0)
+          .filter(([name, value]) => {
+            if (!Array.isArray(value) || value.length === 0) return false;
+            if (!(name in removedByUser)) return true;
+            if (removedByUser[name] === sectionDataFingerprint(value)) return false;
+            try {
+              setSectionRemoved(orderOwnerEmail, resumeId, name, null);
+            } catch { /* storage is optional */ }
+            return true;
+          })
           .map(([name]) => name);
         restoredSectionNames.push(
           ...(loadedData.customSections || []).map(section => section.sectionName),
         );
-
-        // AB#3248. A resume opened without an order of its own takes a pending template seed, once (the state
-        // already shows it); this is the only place a seed is claimed.
-        const orderOwnerEmail = typeof window !== "undefined" ? localStorage.getItem("userEmail") : null;
         try {
           claimSectionOrderSeed(orderOwnerEmail, resumeId);
         } catch { /* storage is optional */ }
@@ -3046,7 +3138,7 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
     if (nextScore) setEnhancedAtsScore(nextScore);
 
     const liveSkillNames = payloadSkillNames ?? currentSkillNames(resumeDataRef.current);
-    const hasSkillUndoInfo = (id: string) => Boolean(skillUndoInfoRef.current[id]);
+    const hasSkillUndoInfo = (id: string, skill: string) => Boolean(skillUndoInfoRef.current[skillUndoKey(id, skill)]);
 
     if (hasSuggestionSource) {
       const normalizedServerSuggestions = resolveRemovedSkillDeductions(
@@ -3297,7 +3389,9 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
     // /enhance/apply can only return 404/422. The section save/autosave has
     // already persisted and rescored the populated section, so completion here
     // is a local projection cleanup only.
-    const suggestion = enhancedSuggestions.find(item => item.id === suggestionId);
+    // The card being fixed is the open one; a fixed card can share its (reused) id.
+    const suggestion = enhancedSuggestions.find(item => item.id === suggestionId && item.status !== "fixed")
+      ?? enhancedSuggestions.find(item => item.id === suggestionId);
     const suggestionMessage = suggestion?.message.toLowerCase() ?? "";
     // Only locally-created deletion deductions have no backend suggestion id.
     // Real ATS presence/count suggestions must go through /enhance/apply so the
@@ -3428,7 +3522,7 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
       );
       if (category) {
         for (const id of matchingIds) {
-          skillUndoInfoRef.current[id] = {
+          skillUndoInfoRef.current[skillUndoKey(id, skillName)] = {
             skillName,
             category,
             removedDeductions: removedBySection.filter(({ deduction }) => deduction.id === id),
@@ -3458,10 +3552,11 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
     skillName: string,
     category: string,
     removedDeductions: { section: string; deduction: ATSSectionDeduction }[],
+    card?: EnhancedSuggestion,
   ): Promise<void> => {
     if (!resumeIdProp) return;
     const { id: newSkillId } = await addSkillToEnhancedResume(resumeIdProp, category, skillName);
-    delete skillUndoInfoRef.current[suggestionId];
+    delete skillUndoInfoRef.current[skillUndoKey(suggestionId, skillName)];
     setResumeData(previous => {
       const cats = previous.categorizedSkills ?? {
         programming_languages: [], frameworks: [], soft_skills: [],
@@ -3507,9 +3602,8 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
         skills: Array.from(new Set([...(previous.skills ?? []), skillName])),
       };
     });
-    setEnhancedSuggestions(previous => previous.map(s =>
-      s.id === suggestionId ? { ...s, status: "pending" as const, undoAvailable: undefined } : s
-    ));
+    // The fixed card only: a pending card under the same (reused) id is a different, still open problem.
+    setEnhancedSuggestions(previous => reopenUndoneCard(previous, suggestionId, card));
     // Put the deduction(s) back exactly where resolveSkillRemovedSuggestions
     // removed them from, so the card survives the next background sync
     // instead of vanishing (nothing in section_breakdown to reconcile
@@ -3530,14 +3624,22 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
     toast.success(`'${skillName}' restored to Skills.`);
   };
 
-  const undoFix = async (suggestionId: string): Promise<void> => {
-    const skillUndoInfo = skillUndoInfoRef.current[suggestionId];
+  const undoFix = async (suggestionId: string, card?: EnhancedSuggestion): Promise<void> => {
+    // The clicked card's own skill data (skillUndoKey): a card that names a skill uses only that skill's entry. A card
+    // whose text no longer names a skill (reworded) uses the id's only entry. With no card, the last written, as before.
+    const idKeys = Object.keys(skillUndoInfoRef.current).filter(key => key.startsWith(`${suggestionId}\u0000`));
+    const cardKey = card ? skillUndoKeyForCard(suggestionId, card.message) : null;
+    const skillKey = cardKey
+      ? (skillUndoInfoRef.current[cardKey] ? cardKey : null)
+      : card ? (idKeys.length === 1 ? idKeys[0] : null) : idKeys.pop() ?? null;
+    const skillUndoInfo = skillKey ? skillUndoInfoRef.current[skillKey] : undefined;
     if (skillUndoInfo) {
       await undoSkillRemoval(
         suggestionId,
         skillUndoInfo.skillName,
         skillUndoInfo.category,
         skillUndoInfo.removedDeductions,
+        card,
       );
       return;
     }
@@ -3557,11 +3659,16 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
       // retrying the identical request. The saved resume is left untouched.
       if (/not found in applied history/i.test(message)) {
         if (requestId !== latestFixRequestRef.current) return;
-        setEnhancedSuggestions(previous => previous.map(suggestion =>
-          suggestion.id === suggestionId
-            ? { ...suggestion, status: "fixed" as const, undoAvailable: false }
-            : suggestion,
-        ));
+        // Only the fixed card that was undone: a pending card the scan offers under the same (reused) id is a new
+        // problem, and it must not turn into "Fix applied".
+        setEnhancedSuggestions(previous => {
+          const target = undoTargetIn(previous, suggestionId, card);
+          return previous.map(suggestion =>
+            isUndoneCard(suggestion, suggestionId, target)
+              ? { ...suggestion, undoAvailable: false }
+              : suggestion,
+          );
+        });
         toast.info("This saved fix has no undo record on the server. Edit the section to change it.");
         return;
       }
@@ -3588,18 +3695,21 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
       setEnhancedAtsScore(prev => scoreStateFromFixResponse(response, prev));
       // Rebuild suggestions — the deleted fix's suggestion should reappear in the fresh list
       const freshSuggestions = suggestionsFromFixResponse(response);
-      setEnhancedSuggestions(previous => freshSuggestions
-        ? reconcileServerSuggestions(
-            previous.filter(suggestion => suggestion.id !== suggestionId),
-            freshSuggestions,
-            undefined, false, false, false, undefined, undefined, undefined, undefined,
-            Array.isArray(response.applied_fixes)
-              ? previous.find(suggestion => suggestion.id === suggestionId)?.section
-              : undefined,
-          )
-        : previous.map(suggestion => suggestion.id === suggestionId
-          ? { ...suggestion, status: "pending" as const }
-          : suggestion));
+      // Undo reverts the FIXED card of this id. A pending card under the same (reused) id is a different, still open
+      // problem (see isSameIssue): it is neither removed with the undone card nor duplicated by it.
+      setEnhancedSuggestions(previous => {
+        if (!freshSuggestions) return reopenUndoneCard(previous, suggestionId, card);
+        const target = undoTargetIn(previous, suggestionId, card);
+        return reconcileServerSuggestions(
+          previous.filter(suggestion => !isUndoneCard(suggestion, suggestionId, target)),
+          freshSuggestions,
+          undefined, false, false, false, undefined, undefined, undefined, undefined,
+          Array.isArray(response.applied_fixes)
+            ? (previous.find(suggestion => isUndoneCard(suggestion, suggestionId, target))
+              ?? previous.find(suggestion => suggestion.id === suggestionId))?.section
+            : undefined,
+        );
+      });
     }
   };
 

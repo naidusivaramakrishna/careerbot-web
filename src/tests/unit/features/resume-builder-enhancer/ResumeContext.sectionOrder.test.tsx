@@ -37,7 +37,10 @@ import {
   peekSectionOrderSeed,
   saveSectionOrder,
   sectionOrderKey,
+  peekRemovedSections,
+  sectionDataFingerprint,
   seedSectionOrder,
+  setSectionRemoved,
 } from "@/app/(resume)/builder/creation/_lib/sectionOrderStorage";
 
 const EMAIL = "user@example.com";
@@ -215,6 +218,44 @@ describe("loading a resume does not freeze its order (finding 2)", () => {
     await pause(100);
 
     expect(orderText()).toBe("Personal Info|Skills");
+  });
+
+  it("a populated section the user removed by hand does not come back on load (the data is still saved)", async () => {
+    const languages = [{ id: "l1", name: "English", proficiency: "Fluent" }];
+    resumes.R = baseResume("R", { languages });
+    saveSectionOrder(EMAIL, "R", ["Personal Info", "Skills"]);
+    setSectionRemoved(EMAIL, "R", "Languages", sectionDataFingerprint(languages));
+
+    render(<Harness resumeId="R" />);
+    await loaded();
+    await pause(100);
+
+    expect(orderText()).toBe("Personal Info|Skills");
+    expect(peekSectionOrder(EMAIL, "R")).toEqual(["Personal Info", "Skills"]);
+  });
+
+  it("a removed section comes back on load when it holds other entries than when it was removed (e.g. a fix added one)", async () => {
+    const before = [{ id: "l1", name: "English", proficiency: "Fluent" }];
+    resumes.R = baseResume("R", { languages: [...before, { id: "l2", name: "Hindi", proficiency: "Native" }] });
+    saveSectionOrder(EMAIL, "R", ["Personal Info", "Skills"]);
+    setSectionRemoved(EMAIL, "R", "Languages", sectionDataFingerprint(before));
+
+    render(<Harness resumeId="R" />);
+    await loaded();
+
+    await waitFor(() => expect(orderText()).toBe("Personal Info|Skills|Languages"));
+    expect(peekRemovedSections(EMAIL, "R")).toEqual({});
+  });
+
+  it("a populated section a template order merely leaves out still comes back on load", async () => {
+    resumes.R = baseResume("R", { languages: [{ id: "l1", name: "English", proficiency: "Fluent" }] });
+    saveSectionOrder(EMAIL, "R", ["Personal Info", "Skills"]);
+    setSectionRemoved(EMAIL, "OTHER", "Languages", sectionDataFingerprint([{ id: "l1", name: "English", proficiency: "Fluent" }]));                            // another resume's removal
+
+    render(<Harness resumeId="R" />);
+    await loaded();
+
+    await waitFor(() => expect(orderText()).toBe("Personal Info|Skills|Languages"));
   });
 
   it("a resume with no own order claims the pending template seed on load, once", async () => {

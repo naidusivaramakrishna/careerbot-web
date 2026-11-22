@@ -53,7 +53,7 @@ describe('a skill held in two folded buckets with different ids', () => {
     expect(['old-1', 'new-1']).toContain(fallback);
 
     const server = strictServer(buckets);
-    await deleteFromEverySkillBucket(KEY, (name) => server.del(name, skillIdForBucket(mapped.skill_id_map, KEY, 'React', name, fallback)));
+    await deleteFromEverySkillBucket(KEY, (name) => server.del(name, skillIdForBucket(mapped.skill_id_map, KEY, name, 'React', fallback)));
 
     expect(server.store[OLD_SLUG]).toEqual([]);
     expect(server.store[NEW_SLUG]).toEqual([]);
@@ -70,7 +70,7 @@ describe('a skill held in two folded buckets with different ids', () => {
   });
 
   it('falls back to the category-wide id when no bucket id is recorded (a skill just added in the editor)', () => {
-    expect(skillIdForBucket({ [`${KEY}:Vue`]: 'v1' }, KEY, 'Vue', skillCategoryApiName(KEY), 'v1')).toBe('v1');
-    expect(skillIdForBucket(undefined, KEY, 'Vue', skillCategoryApiName(KEY), 'v1')).toBe('v1');
+    expect(skillIdForBucket({ [`${KEY}:Vue`]: 'v1' }, KEY, skillCategoryApiName(KEY), 'Vue', 'v1')).toBe('v1');
+    expect(skillIdForBucket(undefined, KEY, skillCategoryApiName(KEY), 'Vue', 'v1')).toBe('v1');
   });
 });
