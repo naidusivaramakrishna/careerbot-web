@@ -380,3 +380,114 @@ describe("inferJdHeadingDetails: a discipline, tool or team label is never the c
     expect(inferCompanyFromJdHeading([heading, "", "About the role"].join(NL))).toBe(company);
   });
 });
+
+describe("inferJdHeadingDetails: a team label with a company word is still a team", () => {
+  it.each([
+    ["Risk Technology Team — Software Engineer", { title: "Software Engineer" }],
+    ["Software Engineer - Global Technology Team", { title: "Software Engineer" }],
+    ["Payments Technology Squad | Backend Engineer", { title: "Backend Engineer" }],
+    ["Backend Engineer | Payments Technology Squad", { title: "Backend Engineer" }],
+    ["Technology Practice — Consultant", { title: "Consultant" }],
+    ["Enterprise Data Division | Data Engineer", { title: "Data Engineer" }],
+    ["Software Engineer - Retail Bank Team", { title: "Software Engineer" }],
+    ["Private Banking Team — Relationship Manager", { title: "Relationship Manager" }],
+    ["Software Engineer - Global Technology Team, Pune", { title: "Software Engineer", location: "Pune" }],
+  ])("takes no company from %s", (heading, expected) => {
+    expect(inferJdHeadingDetails([heading, "", "About the role"].join(NL))).toEqual(expected);
+  });
+
+  it.each([
+    ["Software Engineer at Risk Team Inc", "Risk Team Inc"],
+    ["Team Computers Pvt Ltd — Software Engineer", "Team Computers Pvt Ltd"],
+    ["Investment Technology Group - Software Engineer", "Investment Technology Group"],
+    ["SaaS Labs — Software Engineer", "SaaS Labs"],
+    ["Risk Management Solutions — Business Analyst", "Risk Management Solutions"],
+    ["Software Engineer - Team Technologies", "Team Technologies"],
+    // A name of its own before the team word keeps it a company when a company word is there
+    ["Software Engineer at Acme Technologies Team", "Acme Technologies Team"],
+    ["Zeta Labs Division — Backend Engineer", "Zeta Labs Division"],
+    ["The Software Guild — Software Engineer", "The Software Guild"],
+    // "Big Data" and "Power BI" are read as phrases, so a plain word next to "Power" or "Big" is still a name
+    ["Power Finance — Analyst", "Power Finance"],
+    ["Big Cloud — Engineer", "Big Cloud"],
+    ["Big Data Analytics — Data Engineer", "Big Data Analytics"],
+  ])("still takes a name that ends in a company word: %s (control)", (heading, company) => {
+    expect(inferCompanyFromJdHeading([heading, "", "About the role"].join(NL))).toBe(company);
+  });
+});
+
+describe("inferJdHeadingDetails: a technology before the title, read from the heading and the JD body", () => {
+  it.each([
+    // The reviewer's examples, heading only
+    ["Big Data — Hadoop Developer", "Hadoop Developer"],
+    ["Power BI — Developer", "Developer"],
+    ["Hadoop — Big Data Developer", "Big Data Developer"],
+    ["PostgreSQL — Database Developer", "Database Developer"],
+    ["Kafka | Backend Engineer", "Backend Engineer"],
+    ["MySQL - Database Engineer", "Database Engineer"],
+    ["Git — DevOps Engineer", "DevOps Engineer"],
+  ])("takes no company from %s", (heading, title) => {
+    expect(inferJdHeadingDetails([heading, "", "About the role"].join(NL))).toEqual({ title });
+  });
+
+  it.each([
+    ["Snowflake — Data Engineer", "We need 3+ years of experience in Snowflake and SQL."],
+    ["Informatica - ETL Engineer", "Requirements:\n- Informatica\n- Oracle"],
+    ["Looker | BI Engineer", "Skills: SQL, Looker, Python"],
+    ["Databricks — Data Engineer", "You will build pipelines using Databricks for our clients."],
+    ["Snowflake — Data Engineer", "Experience in Snowflake (preferred)."],
+    ["Snowflake — Data Engineer", "Zeta is a must-know for any fintech company.\nSnowflake is a must-know for any data company. Experience with Snowflake - must have"],
+    ["Snowflake — Data Engineer", "Hands-on experience with Snowflake is a must."],
+    ["MongoDB — Software Engineer", "Strong knowledge of MongoDB."],
+    // "about" is an employer only at the start of a line, so "knowledge about X" is still a skill
+    ["Snowflake — Data Engineer", "Good knowledge about Snowflake."],
+    ["Snowflake — Data Engineer", "Deep understanding of Snowflake's architecture. Experience in Snowflake."],
+    ["Databricks — Data Engineer", "Join the Databricks team at Acme. Experience with Databricks."],
+    ["SNOWFLAKE — Data Engineer", "Experience in Snowflake and dbt."],
+    // "at" after a skill word is not an employer
+    ["Tableau — BI Developer", "Must be proficient at Tableau and SQL."],
+    ["Tailwind — Frontend Developer", "Experience with Tailwind and React."],
+  ])("takes no company from %s when the JD uses it as a skill", (heading, body) => {
+    expect(inferCompanyFromJdHeading([heading, "", body].join(NL))).toBeUndefined();
+    expect(inferRoleTitleFromJdText([heading, "", body].join(NL))).toBeDefined();
+  });
+
+  it.each([
+    ["Snowflake — Data Engineer", "About Snowflake\nSnowflake is a cloud data company. Experience in Snowflake helps.", "Snowflake"],
+    ["Intelicore AI — Software Engineer", "At Intelicore AI, you will work with React and experience in Python.", "Intelicore AI"],
+    ["Acme — Developer", "Join Acme and build things.", "Acme"],
+    ["Zeta — Backend Engineer", "Zeta's mission is simple.\nSkills: Java, Zeta, SQL", "Zeta"],
+    ["MongoDB — Software Engineer", "At MongoDB we build the database. Experience with MongoDB is a plus.", "MongoDB"],
+    ["Intelicore AI — Software Engineer", "We need experience in Python and React.", "Intelicore AI"],
+    ["Spring Health — Software Engineer", "Experience with TypeScript.", "Spring Health"],
+    ["Acme.io — Backend Developer", "Skills: Node.js, Go", "Acme.io"],
+    ["Spring Health — Software Engineer", "We are Spring Health, a mental health company.\nExperience with Spring Health products.", "Spring Health"],
+    ["Tailwind — Frontend Developer", "About Tailwind\nTailwind is hiring frontend developers.", "Tailwind"],
+    // The name matches only as written, and plain employer prose is not a skill
+    ["Notion — Product Engineer", "Strong knowledge of notion, abstraction and design.", "Notion"],
+    ["Zeta — Backend Engineer", "Zeta technology powers 10M credit cards across India.", "Zeta"],
+    ["Acme — Backend Engineer", "You will work closely with the Acme team on Acme products.", "Acme"],
+    // A bare title alone is no evidence
+    ["Infosys — Engineer", "Infosys is a global leader in next-generation digital services.", "Infosys"],
+    ["Tableau — Developer", "About the role", "Tableau"],
+    // Phrases that do not end at the name, and possessives without an employer noun, are no evidence
+    ["Acme — Developer", "Experience with Acme products is a plus.", "Acme"],
+    ["Zoho — Developer", "Experience with Zoho CRM. Acme experience preferred.", "Zoho"],
+    ["Spring Health — Software Engineer", "About us\nSpring Health is transforming care.\nYou will build the Spring Health experience.", "Spring Health"],
+    ["SNOWFLAKE — Data Engineer", "About Snowflake\nExperience in Snowflake.", "SNOWFLAKE"],
+    // Employer phrasing on an indented or bulleted line, with a legal suffix, or "work for"
+    ["Zeta — Backend Engineer", "  At Zeta, we build cards.\nExperience with Zeta.", "Zeta"],
+    ["Acme — Developer", "\u2022 At Acme we build.\nExperience with Acme.", "Acme"],
+    ["Acme — Developer", "About Acme Inc.\nExperience with Acme.", "Acme"],
+    ["Notion — Product Engineer", "Why work for Notion?\nExperience with Notion is required.", "Notion"],
+    ["Oracle — Database Developer", "Oracle certifications preferred.", "Oracle"],
+    ["Snowflake — Data Engineer", "Snowflake is a Fortune 500 company.\nExperience in Snowflake.", "Snowflake"],
+  ])("still takes %s when the JD names it as the employer or not as a skill (control)", (heading, body, company) => {
+    expect(inferCompanyFromJdHeading([heading, "", body].join(NL))).toBe(company);
+  });
+
+  it("keeps a company word name even when the JD uses it as a skill (control)", () => {
+    expect(inferCompanyFromJdHeading(["Redis Labs — Backend Engineer", "", "Experience with Redis Labs tools."].join(NL))).toBe("Redis Labs");
+  });
+
+});
