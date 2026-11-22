@@ -100,3 +100,24 @@ describe("job-like and education entries", () => {
     expect(merge(server, [edu(), other])).toEqual([...server, other]);
   });
 });
+
+describe("a new id-less entry that shares its name with a saved entry the editor already holds", () => {
+  const cert = (extra: Record<string, unknown> = {}) => ({ name: "AWS Solutions Architect", issuedBy: "Amazon", year: "2021", ...extra });
+
+  it.each([false, true])("a renewed certificate survives an unrelated sync (fixResponse=%s)", (fix) => {
+    const server = [cert({ id: "c1" })];
+    const renewed = cert({ year: "2025" });
+    expect(merge(server, [cert({ id: "c1" }), renewed], fix)).toEqual([...server, renewed]);
+  });
+
+  it("a second project of the same title survives an unrelated sync", () => {
+    const server = [project({ id: "n1" })];
+    const second = project({ company: "", description: "<ul><li>Rewrote it in Rust</li></ul>" });
+    expect(merge(server, [project({ id: "n1" }), second])).toEqual([...server, second]);
+  });
+
+  it("the stale id-less copy is still dropped when the editor does not hold the saved entry's id yet", () => {
+    const server = [cert({ id: "c1", year: "2021 " })];
+    expect(merge(server, [cert()])).toEqual(server);
+  });
+});
