@@ -12,8 +12,8 @@ const mockProcessResumeComplete = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mockPush }) }));
 vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ isAuthenticated: true }) }));
 vi.mock("@/components/SignUpModal", () => ({ default: () => null }));
-vi.mock("@/modules/candidate-features/ats/resumeatsapi", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/modules/candidate-features/ats/resumeatsapi")>()),
+vi.mock("@/api/resumeatsapi", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/api/resumeatsapi")>()),
   processResumeComplete: (...args: unknown[]) => mockProcessResumeComplete(...args),
 }));
 

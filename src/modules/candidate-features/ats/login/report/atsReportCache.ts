@@ -1,5 +1,5 @@
 import { mapParserOutputToBuilderData } from "@/utils/resumeMappers";
-import { withoutEmbeddedImages } from "@/modules/candidate-features/ats/resumeatsapi";
+import { withoutEmbeddedImages } from "@/api/resumeatsapi";
 
 function hasResumeContent(value: unknown): value is Record<string, unknown> {
   if (!value || typeof value !== "object") return false;

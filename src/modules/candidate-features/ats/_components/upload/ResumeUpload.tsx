@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { FaFileUpload } from "react-icons/fa";
 import { formatFileSize, clearAtsUploadStorage, validateResumeFile, safeSetItem, readCachedAtsAnalysis } from "../../utils/helpers";
-import { processResumeComplete, storeAtsAnalysis, type ScanOptions, type ScanStage } from "@/modules/candidate-features/ats/resumeatsapi";
+import { processResumeComplete, storeAtsAnalysis, type ScanOptions, type ScanStage } from "@/api/resumeatsapi";
 import { buildAtsReportRoute, normalizeResumeScanError } from "../../utils/scanFlow";
 import { useAuth } from "@/hooks/useAuth";
 import SignUpModal from "@/components/SignUpModal";

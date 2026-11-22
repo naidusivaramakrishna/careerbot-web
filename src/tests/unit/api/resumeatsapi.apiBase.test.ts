@@ -21,7 +21,7 @@ vi.mock('@/api/parserApi', () => ({ getResume: vi.fn() }));
 // these tests for the wrong reason.
 async function load() {
   vi.resetModules();
-  return import('@/modules/candidate-features/ats/resumeatsapi');
+  return import('@/api/resumeatsapi');
 }
 
 const fetchMock = vi.fn();

@@ -9,7 +9,7 @@ vi.mock("@/api/parserApi", () => ({ getResume: mocks.getResume }));
 vi.mock("@/lib/tracing", () => ({ logApiRequest: vi.fn(), logApiResponse: vi.fn(), logApiError: vi.fn() }));
 vi.mock("@/lib/correlationId", () => ({ getCorrelationId: () => "corr-1" }));
 
-import { runAtsScan } from "@/modules/candidate-features/ats/resumeatsapi";
+import { runAtsScan } from "@/api/resumeatsapi";
 import { TARGET_ROLE_REQUIRED } from "@/utils/apiErrorCode";
 
 // What GET /parser/get_resume/ returns: the stored document, with the parsed resume under parsed_data.

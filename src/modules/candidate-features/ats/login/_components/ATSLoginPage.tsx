@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { Sparkles, Check, UploadCloud, FileCheck2, ShieldCheck, BarChart3, RefreshCw } from "lucide-react";
 import { FaFilePdf, FaFileWord } from "react-icons/fa";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
-import { processResumeComplete, type ScanOptions, type ScanStage } from "@/modules/candidate-features/ats/resumeatsapi";
+import { processResumeComplete, type ScanOptions, type ScanStage } from "@/api/resumeatsapi";
 import ErrorModal from "./ErrorModal";
 import TargetRolePrompt from "@/components/common/TargetRolePrompt";
 import { useElapsedSeconds } from "@/hooks/useElapsedSeconds";

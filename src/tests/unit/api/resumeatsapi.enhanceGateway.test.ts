@@ -17,7 +17,7 @@ vi.mock("@/lib/logger", () => ({
 }));
 vi.mock("@/api/parserApi", () => ({ getResume: vi.fn() }));
 
-import { processResumeComplete } from "@/modules/candidate-features/ats/resumeatsapi";
+import { processResumeComplete } from "@/api/resumeatsapi";
 
 const file = () => new File(["x"], "resume.pdf", { type: "application/pdf" });
 const parsedOk = () =>

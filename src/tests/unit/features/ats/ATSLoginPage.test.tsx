@@ -22,7 +22,7 @@ vi.mock('framer-motion', () => ({
 
 const mockProcessResumeComplete = vi.fn();
 
-vi.mock('@/modules/candidate-features/ats/resumeatsapi', () => ({
+vi.mock('@/api/resumeatsapi', () => ({
   processResumeComplete: (...args: any[]) => mockProcessResumeComplete(...args),
 }));
 

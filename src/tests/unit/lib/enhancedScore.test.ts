@@ -13,7 +13,7 @@ describe("getEnhancedCurrentScore", () => {
     } as ATSScore)).toBe(83);
   });
 
-  // The variants below are the same set src/modules/candidate-features/ats/resumeatsapi.ts resolves from
+  // The variants below are the same set src/api/resumeatsapi.ts resolves from
   // an ats_breakdown, and the same set EnhancedResumeSummary.ats_score
   // declares. Any one of them arriving alone must still produce the number --
   // reading none of them is what made the v2 editor header show no score.
@@ -43,7 +43,7 @@ describe("getEnhancedCurrentScore", () => {
 // ── Headline variants that resolved to 0 here (added 2026-10-02) ───────────
 // TotalScore, total_score and score_calculation.final_score are declared in
 // api.types.ts (ATSScore :316, :338) and resolved to 0 by this function.
-// Only TotalScore was a disagreement with src/modules/candidate-features/ats/resumeatsapi.ts, whose chain
+// Only TotalScore was a disagreement with src/api/resumeatsapi.ts, whose chain
 // also reads it; the other two resolve to 0 in BOTH readers.
 describe("getEnhancedCurrentScore — variants that used to resolve to 0", () => {
   it.each([
@@ -92,7 +92,7 @@ describe("getEnhancedCurrentScore — variants that used to resolve to 0", () =>
 // this test, which is the drift the docstring claims to prevent.
 describe("parity with resumeatsapi.ts's finalScore chain", () => {
   const source = readFileSync(
-    resolve(__dirname, "../../../modules/candidate-features/ats/resumeatsapi.ts"), "utf8");
+    resolve(__dirname, "../../../api/resumeatsapi.ts"), "utf8");
   // Bound the slice to the finalScore expression itself. An earlier version
   // sliced to the next "0\n" and ran into the estimatedScore block that
   // follows, picking up estimated_score_after_fixes -- a projected score, not a

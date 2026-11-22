@@ -11,7 +11,7 @@ vi.mock("@/api/authApi", () => ({ isAuthenticated: mocks.isAuthenticated }));
 vi.mock("@/lib/tracing", () => ({ logApiRequest: vi.fn(), logApiResponse: vi.fn(), logApiError: vi.fn() }));
 vi.mock("@/lib/correlationId", () => ({ getCorrelationId: () => "corr-1" }));
 
-import { processResumeComplete } from "@/modules/candidate-features/ats/resumeatsapi";
+import { processResumeComplete } from "@/api/resumeatsapi";
 import targetRoleRequiredBody from "@/tests/fixtures/enhancer/__fixtures__/targetRoleRequired.json";
 
 const file = () => new File(["x"], "resume.pdf", { type: "application/pdf" });

@@ -9,7 +9,7 @@ const nav = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => nav }));
 
 const scan = vi.hoisted(() => vi.fn());
-vi.mock("@/modules/candidate-features/ats/resumeatsapi", () => ({ processResumeComplete: scan }));
+vi.mock("@/api/resumeatsapi", () => ({ processResumeComplete: scan }));
 
 import ATSLoginPage from "@/modules/candidate-features/ats/login/_components/ATSLoginPage";
 

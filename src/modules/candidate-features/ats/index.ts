@@ -1,7 +1,7 @@
 // Front door of candidate-features/ats (Stage 3 batch 9 AB#3376). So far the "request never got an HTTP answer" helper (networkError.ts,
-// from src/utils/) used by the ATS upload flow. AB#3548 moved 12 more real files here (resumeatsapi, _components/HomePage, landing/FeaturesSection,
+// from src/utils/) used by the ATS upload flow. AB#3548 moved 11 more real files here (_components/HomePage, landing/FeaturesSection,
 // upload/*, utils/helpers+scanFlow, login/*); they are not re-exported from this index on purpose (adding exports would add modules to page JS).
-// Still at their old paths: the route files (page/layout), app/api/ats-score, ATSResumePreview and 3 unused files.
+// Still at their old paths: src/api/resumeatsapi.ts (importers outside the module would gain a bridge module in page JS), the route files (page/layout), app/api/ats-score, ATSResumePreview and 3 unused files.
 export * from './networkError';
 // Batch 13 (AB#3395): the ATS analysis item type and sample data (utils/data.ts, from app/(resume)/ats/utils; relative layout kept).
 // (ats/utils/helpers.ts moved here in AB#3548; not re-exported from this index.)
