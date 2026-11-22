@@ -123,6 +123,8 @@ const RELATIVE: Record<string, string[]> = {
   [`${C}gradingApi.ts`]: ["./types"],
   [`${C}runApi.ts`]: ["./types"],
   [`${C}sessionApi.ts`]: ["./types"],
+  // AB#3542 (finish kit): the live interview types CodingStep reads moved type-only next to it
+  [`${K}CodingStep.tsx`]: ["./liveInterviewTypes"],
 };
 
 // old paths that a moved file now bypasses (its relative import reaches the moved sibling or the already-moved real file): a vi.mock of
@@ -252,7 +254,7 @@ describe("finish small folders bridges: b2c/marketing blog, assessment-runner ki
     }
   });
 
-  it("CodingStep still loads the editor and output panel lazily by their unchanged specifiers", () => {
+  it("CodingStep still loads the editor and output panel lazily (both by their unchanged specifiers, AB#3542)", () => {
     const src = read(`modules/${K}CodingStep.tsx`);
     expect(src).toContain('import("@/app/coding-test/_components/CodeEditor")');
     expect(src).toContain('import("@/app/coding-test/_components/OutputPanel")');

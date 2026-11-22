@@ -1,8 +1,8 @@
 'use client';
 
 import { AlertTriangle } from 'lucide-react';
-import type { SubmitSolutionResponse } from '@/types/codingTest';
-import { normalizeScore } from '@/app/coding-test/_lib/ui';
+import type { SubmitSolutionResponse } from '@/modules/assessment-runner/coding/doors/types';
+import { normalizeScore } from '@/modules/assessment-runner/coding/doors/ui';
 import ScoreBreakdown from './ScoreBreakdown';
 import FeedbackSection from './FeedbackSection';
 
