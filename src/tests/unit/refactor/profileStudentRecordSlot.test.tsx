@@ -5,9 +5,11 @@
  * useStudentRecord into ProfileStudentRecordProvider; ProfileTabs calls it through useProfileStudentRecord() at the same call
  * site. Proves:
  *  - outside a provider the slot is a stable { status: 'none' } and ProfileTabs never calls useStudentRecord;
- *  - inside, the provided hook runs on ProfileTabs' renders (only there) and its very object reaches ProfileTabs;
+ *  - inside, the provided hook runs on ProfileTabs' renders and its very object reaches ProfileTabs;
  *  - the hook does not run until ProfileTabs renders (same mount timing as the direct call);
  *  - the provider freezes the first hook, so a re-render with another function cannot change the hook order;
+ *  - a full record built from the REAL types (@/types/institution, @/hooks/useStudentRecord) renders in CollegeProfileSection with
+ *    the shown fields (runtime, so a field rename or type change fails a test even though CI's tsc gate is touched-files only);
  *  - useStudentRecord's type fits the slot (compile-time) and the real /profile page feeds it to the profile (rendered);
  *  - no file of the profile module imports @/hooks/useStudentRecord or other college code.
  */
@@ -24,7 +26,9 @@ import {
 } from "@/modules/candidate-features/profile/studentRecordSlot";
 import * as door from "@/modules/candidate-features/profile/doors/studentRecordSlot";
 import * as leaf from "@/modules/candidate-features/profile/studentRecordSlot";
-import { useStudentRecord } from "@/hooks/useStudentRecord";
+import { useStudentRecord, type StudentRecord, type StudentRecordState } from "@/hooks/useStudentRecord";
+import type { MyPeople, Student } from "@/types/institution";
+import CollegeProfileSection from "@/modules/candidate-features/profile/_components/CollegeProfileSection";
 
 const PROFILE_DATA = vi.hoisted(() => ({}));
 vi.mock("@/modules/candidate-features/profile/context/ProfileContext", () => ({
@@ -88,7 +92,7 @@ describe("profile college slot (AB#3498 follow-up)", () => {
     expect(directHook).not.toHaveBeenCalled();
   });
 
-  it("inside: the provided hook runs on ProfileTabs' renders (only there) and its very object reaches ProfileTabs", () => {
+  it("inside: the provided hook runs on ProfileTabs' renders and its very object reaches ProfileTabs", () => {
     const hook = vi.fn(() => READY);
     const wrapper = ({ children }: { children: React.ReactNode }) => (
       <ProfileStudentRecordProvider useStudentRecord={hook}>{children}</ProfileStudentRecordProvider>
@@ -96,12 +100,34 @@ describe("profile college slot (AB#3498 follow-up)", () => {
     const { result } = renderHook(() => useProfileStudentRecord(), { wrapper });
     expect(result.current).toBe(READY);
     hook.mockClear();
-    const Sibling = () => <span />;
-    render(<>{tabs()}<Sibling /></>, { wrapper });
+    render(tabs(), { wrapper });
     expect(labels()[0]).toContain("College");
     const afterMount = hook.mock.calls.length;
     expect(afterMount).toBeGreaterThan(0);
     expect(directHook).not.toHaveBeenCalled();
+  });
+
+  it("a full StudentRecord built from the real types renders in CollegeProfileSection with the shown fields", () => {
+    const student: Student = {
+      id: "s1", account_id: "a1", claim_status: "claimed", institution_id: "i1", department_id: "d1",
+      full_name: "Asha K", admission_number: "21CS042", college_email: null, batch_year: 2026, section_id: "sec1",
+      department_name: "Computer Science", section_name: "B", status: "enrolled",
+    };
+    const people: MyPeople = {
+      faculty: [{ name: "Dr Rao", role: "faculty" }, { name: "Dr Iyer", role: "faculty" }],
+      hods: [], placement_officers: [],
+    };
+    const record: StudentRecord = {
+      college: { id: "c1", name: "VIT Chennai", membershipId: "m1" },
+      student, readiness: null, standing: null, people,
+    };
+    const state: StudentRecordState = { status: "ready", record };
+    // the real hook's state is accepted by the slot type, and the section shows the fields it is documented to show
+    const slotState: ProfileStudentRecordState = state;
+    if (slotState.status !== "ready") throw new Error("unreachable");
+    render(<CollegeProfileSection record={slotState.record} />);
+    expect(screen.getByText(/From VIT Chennai/)).toBeTruthy();
+    for (const v of ["Computer Science", "B", "2026", "21CS042", "Dr Rao +1"]) expect(screen.getByText(v)).toBeTruthy();
   });
 
   it("the hook does not run until ProfileTabs renders (same mount point as the direct call)", () => {
