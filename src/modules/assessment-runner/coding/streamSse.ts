@@ -5,7 +5,7 @@
  * credentials (httpOnly cookies) and the X-Tenant-Id header, which EventSource
  * does not support.
  */
-import { getTenantId } from '@/lib/tenantStorage';
+import { getTenantId } from '@/modules/foundation/session/doors/tenantStorage';
 
 export type SseEvent =
   | { type: 'status'; status: string }
