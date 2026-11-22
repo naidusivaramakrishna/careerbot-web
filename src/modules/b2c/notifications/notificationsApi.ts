@@ -4,7 +4,7 @@
  * Handles real-time notifications via Server-Sent Events (SSE)
  */
 
-import { httpClient } from '@/lib/http';
+import { httpClient } from '@/modules/foundation/http/doors/http';
 
 export interface NotificationMetadata {
   [key: string]: string | number | boolean;
