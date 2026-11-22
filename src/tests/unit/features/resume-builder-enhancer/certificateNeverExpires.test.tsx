@@ -60,3 +60,50 @@ describe('a certificate that never expires is not drawn as an expiry', () => {
     expect(container.textContent).toContain('2027');
   });
 });
+
+// The editor's "Never expires" box treats "Lifetime" and "Permanent" as never expiring too (isNeverExpires): the
+// templates must not print them as an expiry date either.
+describe('every never-expiring value the editor accepts is left out by the templates', () => {
+  it.each(ALL)('%s prints no expiry for "Lifetime" or "Permanent"', (_name, Tpl) => {
+    for (const value of ['Lifetime', 'Permanent']) {
+      const { container, unmount } = render(<Tpl data={resume(value)} style={style} sectionOrder={ORDER} domainFamily="software_engineering" careerLevel="Mid-Level" layoutVariant="centered" />);
+      expect(container.textContent).toContain('AWS CLOUD');
+      expect(container.textContent).not.toMatch(new RegExp(value, 'i'));
+      unmount();
+    }
+  });
+
+  it.each(SIMPLE)('%s prints no expiry for "Lifetime" or "Permanent"', (_name, Tpl) => {
+    for (const value of ['Lifetime', 'Permanent']) {
+      const { container, unmount } = render(<Tpl data={resume(value)} style={style} sectionOrder={ORDER} />);
+      expect(container.textContent).not.toMatch(new RegExp(value, 'i'));
+      unmount();
+    }
+  });
+});
+
+// Licenses, Bar Admissions, Certificates and Clearances and Maritime Certifications have an expiry of their own: "Never expires" there is not a date either.
+describe('licenses and maritime certificates that never expire', () => {
+  const withLicense = (expiryDate: string) => ({
+    ...resume(''),
+    certifications: [],
+    licenses: [{ name: 'Nursing Licence', issuer: 'State Council', issueDate: '2020', expiryDate }],
+    barAdmissionsAndLicenses: [{ name: 'Nursing Licence', issuer: 'State Council', issueDate: '2020', expiryDate }],
+    certificatesAndClearances: [{ name: 'Nursing Licence', issuer: 'State Council', issueDate: '2020', expiryDate }],
+    maritimeCertifications: [{ certificateType: 'STCW Basic Safety', issuingAuthority: 'DG Shipping', issueDate: '2021', expiryDate }],
+  }) as unknown as ResumeData;
+  const LICENSE_ORDER = ['Personal Info', 'Licenses and Credentials', 'Bar Admissions and Licenses', 'Certificates and Clearances', 'Maritime Certifications'];
+  const WITH_LICENSES = [['Template2', Template2], ['Template4', Template4]] as const;
+
+  it.each(WITH_LICENSES)('%s prints no "Expires: Never expires"', (_name, Tpl) => {
+    const { container } = render(<Tpl data={withLicense('Never expires')} style={style} sectionOrder={LICENSE_ORDER} domainFamily="healthcare" careerLevel="Mid-Level" layoutVariant="centered" />);
+    expect(container.textContent).toContain('Nursing Licence');
+    expect(container.textContent).not.toMatch(/never/i);
+  });
+
+  it.each(WITH_LICENSES)('%s still prints a real license expiry', (_name, Tpl) => {
+    const { container } = render(<Tpl data={withLicense('2030-01')} style={style} sectionOrder={LICENSE_ORDER} domainFamily="healthcare" careerLevel="Mid-Level" layoutVariant="centered" />);
+    expect(container.textContent).toContain('Nursing Licence');
+    expect(container.textContent).toMatch(/Expires/);
+  });
+});

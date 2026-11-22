@@ -1556,6 +1556,9 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
       // data into the editor after the user has moved on to B.
       if (currentResumeIdRef.current !== id) return false;
       setResumeData(buildBuilderResumeData(fresh, accountEmail, id));
+      // The server changed the resume: the form-backed editors (Personal Info's form, an open section modal) rebuild
+      // from it when this moves, or their next Save would send the values from before the fix and undo it.
+      setEnhancedDataVersion(version => version + 1);
       // the preview image is rendered from the saved resume: ask for it again
       bumpResumeSavedVersion();
       return true;

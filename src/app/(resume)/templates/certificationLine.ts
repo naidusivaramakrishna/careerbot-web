@@ -13,10 +13,18 @@ export interface CertificationLike {
   credentialId?: string;
 }
 
-const NEVER_EXPIRES = new Set(["", "never", "never expires"]);
+/**
+ * True when an expiry value means the certificate never expires ("Never expires", "Lifetime", "Permanent"). The one
+ * rule for the editor's "Never expires" box and for every template, so a value the editor shows as never expiring is
+ * never printed as a date.
+ */
+export const isNeverExpires = (value?: string): boolean => {
+  const lower = (value ?? "").trim().toLowerCase();
+  return lower.includes("never") || lower.includes("lifetime") || lower.includes("permanent");
+};
 
-/** True when an expiry value is a date to print: "Never expires" (and an empty value) is not one. */
-export const hasExpiry = (value?: string): boolean => !NEVER_EXPIRES.has((value || "").trim().toLowerCase());
+/** True when an expiry value is a date to print: a never-expiring value (and an empty one) is not. */
+export const hasExpiry = (value?: string): boolean => (value ?? "").trim() !== "" && !isNeverExpires(value);
 
 export function certificationDetailParts(
   cert: CertificationLike,
@@ -28,7 +36,7 @@ export function certificationDetailParts(
 
   const issued = formatDate((cert.issueDate || cert.year || "").trim());
   const expiryRaw = (cert.expiryDate || "").trim();
-  const expiry = NEVER_EXPIRES.has(expiryRaw.toLowerCase()) ? "" : formatDate(expiryRaw);
+  const expiry = hasExpiry(expiryRaw) ? formatDate(expiryRaw) : "";
   const dates = [issued, expiry].filter(Boolean).join(" – ");
   if (dates) parts.push(dates);
 
