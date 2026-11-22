@@ -204,3 +204,61 @@ describe("inferJdHeadingDetails: the title when the other side is not a company"
     expect(inferJdHeadingDetails("We are hiring - Software Engineer" + NL)).toEqual({});
   });
 });
+
+describe("inferJdHeadingDetails: a technology or hiring banner before the title is not the company", () => {
+  it.each([
+    ["Spring Boot — Java Developer", "Java Developer"],
+    ["Node.js — Backend Developer", "Backend Developer"],
+    ["Now Hiring — Backend Developer", "Backend Developer"],
+    ["Vue.js – Frontend Developer", "Frontend Developer"],
+    ["ASP.NET - Software Engineer", "Software Engineer"],
+    ["Ruby on Rails | Software Engineer", "Software Engineer"],
+    ["Machine Learning, Software Engineer", "Software Engineer"],
+    ["Urgent Openings — Java Developer", "Java Developer"],
+    ["Immediate Joiners - QA Engineer", "QA Engineer"],
+    ["100% Remote | Backend Developer", "Backend Developer"],
+    ["MERN Stack — Full Stack Developer", "Full Stack Developer"],
+    ["SAP ABAP - Consultant", "Consultant"],
+    ["Docker Compose — DevOps Engineer", "DevOps Engineer"],
+    ["Work From Home — Backend Developer", "Backend Developer"],
+    ["Now Hiring Freshers — Java Developer", "Java Developer"],
+    ["React Native — Mobile Developer", "Mobile Developer"],
+  ])("takes no company from %s and keeps the title", (heading, title) => {
+    expect(inferJdHeadingDetails([heading, "", "About the role"].join(NL))).toEqual({ title });
+  });
+
+  it.each([
+    ["Java Developer - Spring Boot", { title: "Java Developer" }],
+    ["Backend Developer | Node.js", { title: "Backend Developer" }],
+    ["Backend Developer, Now Hiring", { title: "Backend Developer" }],
+    ["Backend Developer - Now Hiring, Pune", { title: "Backend Developer", location: "Pune" }],
+    ["Backend Developer - Hiring Solutions, Inc.", { title: "Backend Developer" }],
+  ])("takes no company from the other direction either: %s", (heading, expected) => {
+    expect(inferJdHeadingDetails([heading, "", "About the role"].join(NL))).toEqual(expected);
+  });
+
+  it.each([
+    ["Intelicore AI — Software Engineer", "Intelicore AI"],
+    ["Northstar Analytics | Data Analyst", "Northstar Analytics"],
+    ["Payments Technologies - Software Engineer", "Payments Technologies"],
+    ["Spring Health — Software Engineer", "Spring Health"],
+    ["Acme.io — Backend Developer", "Acme.io"],
+    ["Backend Developer at Stripe", "Stripe"],
+    // A hiring word inside a name that carries a company word, or after an explicit "at"
+    ["Software Engineer at ABC Recruitment Ltd", "ABC Recruitment Ltd"],
+    ["ABC Recruitment Pvt Ltd — Java Developer", "ABC Recruitment Pvt Ltd"],
+    ["Software Engineer at Career Launcher", "Career Launcher"],
+    // A domain name that ends in .net is not ".NET"; a plain English word next to a company word is a name
+    ["Rediff.net — Software Engineer", "Rediff.net"],
+    ["Next Solutions — Software Engineer", "Next Solutions"],
+    ["Software Engineer - Vision Technology", "Vision Technology"],
+    // A tech word next to a company word, or a hiring word next to a word of its own, is a name
+    ["Redis Labs — Backend Engineer", "Redis Labs"],
+    ["Software Engineer - Spark Technologies, Pune", "Spark Technologies"],
+    ["Hire Quotient — Software Engineer", "Hire Quotient"],
+    ["Home Office — Policy Analyst", "Home Office"],
+    ["MongoDB — Software Engineer", "MongoDB"],
+  ])("still takes a real name: %s (control)", (heading, company) => {
+    expect(inferCompanyFromJdHeading([heading, "", "About the role"].join(NL))).toBe(company);
+  });
+});
