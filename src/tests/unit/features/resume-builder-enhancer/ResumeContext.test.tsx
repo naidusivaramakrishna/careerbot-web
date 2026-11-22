@@ -1436,6 +1436,20 @@ describe('ResumeContext', () => {
       expect(sameId).toContainEqual(expect.objectContaining({ status: 'pending', message: newProblem.message }));
     });
 
+    it('with the clicked card passed, a 404 marks only that fixed card, and the pending card stays pending', async () => {
+      await showFixedAndPendingWithOneId();
+      const clicked = latestContext.enhancedSuggestions.find((s) => s.id === 'suggestion-1' && s.status === 'fixed')!;
+      mockDeleteFix.mockRejectedValueOnce(new Error('Suggestion suggestion-1 not found in applied history'));
+
+      await act(async () => {
+        await latestContext.undoFix('suggestion-1', { ...clicked, message: 'Reworded by a sync meanwhile.' });
+      });
+
+      const sameId = latestContext.enhancedSuggestions.filter((suggestion) => suggestion.id === 'suggestion-1');
+      expect(sameId).toContainEqual(expect.objectContaining({ status: 'fixed', undoAvailable: false }));
+      expect(sameId).toContainEqual(expect.objectContaining({ status: 'pending', message: newProblem.message }));
+    });
+
     it('a successful Undo whose reply lists no cards leaves one pending card for the id, not two', async () => {
       await showFixedAndPendingWithOneId();
       mockDeleteFix.mockResolvedValueOnce({ success: true, deleted_suggestion_id: 'suggestion-1' } as never);

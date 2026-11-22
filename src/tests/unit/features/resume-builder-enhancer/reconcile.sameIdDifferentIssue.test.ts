@@ -267,6 +267,11 @@ describe("reopenUndoneCard: Undo of an id that also has a pending card", () => {
     expect(next.map((c) => [c.message, c.status])).toEqual([[OFF3, "pending"], [OFF1, "fixed"]]);
   });
 
+  it("when the clicked card was reworded meanwhile (no fixed card is that issue any more), reopens the fixed card of the id", () => {
+    const next = reopenUndoneCard([fixed("x", OFF1)], "x", fixed("x", OFF3));
+    expect(next.map((c) => [c.message, c.status])).toEqual([[OFF1, "pending"]]);
+  });
+
   it("never turns a pending card of the id into anything else", () => {
     const pendingOnly = [card("x", OFF1)];
     expect(reopenUndoneCard(pendingOnly, "x")).toEqual(pendingOnly);

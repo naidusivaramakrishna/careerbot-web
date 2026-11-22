@@ -5,7 +5,8 @@
  * deleted from resume A came back when A was reopened after B had been edited. Now each resume has its own key.
  *
  * Reading is PURE (peek*): it never writes, removes or consumes anything, so it is safe in a state initialiser, an
- * effect or a poll. The only read-side change is claimSectionOrderSeed, which is explicit and idempotent.
+ * effect or a poll. The only read-side change is claimSectionOrderSeed, which is explicit and idempotent (and the
+ * loader clearing a removed-section record whose entries have changed, see removedSectionsKey).
  *
  * A template choice made for a known resume sets that resume's order and nothing else. A choice made before any
  * resume exists is a SEED: the first resume that is opened without an order of its own claims it, once.

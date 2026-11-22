@@ -191,6 +191,18 @@ function isUndoneCard(suggestion: EnhancedSuggestion, suggestionId: string, clic
 }
 
 /**
+ * The clicked card when the list still shows it as a fixed card of the id; otherwise undefined, so the Undo applies to
+ * every fixed card of the id (a sync during the request can reword the card the user clicked).
+ */
+function undoTargetIn(
+  previous: EnhancedSuggestion[],
+  suggestionId: string,
+  clicked?: EnhancedSuggestion,
+): EnhancedSuggestion | undefined {
+  return clicked && previous.some(suggestion => isUndoneCard(suggestion, suggestionId, clicked)) ? clicked : undefined;
+}
+
+/**
  * An Undo whose reply carries no suggestion list: the undone (fixed) card is open again. When the page already shows a
  * pending card under the same id, the undone card is dropped rather than shown as a second pending card of that id:
  * the server now uses the id for that pending problem, so a Fix on a second card of the id would apply that problem,
@@ -202,8 +214,9 @@ export function reopenUndoneCard(
   clicked?: EnhancedSuggestion,
 ): EnhancedSuggestion[] {
   const pendingAlready = previous.some(suggestion => suggestion.id === suggestionId && suggestion.status !== "fixed");
+  const target = undoTargetIn(previous, suggestionId, clicked);
   return previous.flatMap(suggestion => {
-    if (!isUndoneCard(suggestion, suggestionId, clicked)) return [suggestion];
+    if (!isUndoneCard(suggestion, suggestionId, target)) return [suggestion];
     return pendingAlready ? [] : [{ ...suggestion, status: "pending" as const, undoAvailable: undefined }];
   });
 }
@@ -3485,6 +3498,7 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
     skillName: string,
     category: string,
     removedDeductions: { section: string; deduction: ATSSectionDeduction }[],
+    card?: EnhancedSuggestion,
   ): Promise<void> => {
     if (!resumeIdProp) return;
     const { id: newSkillId } = await addSkillToEnhancedResume(resumeIdProp, category, skillName);
@@ -3535,7 +3549,7 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
       };
     });
     // The fixed card only: a pending card under the same (reused) id is a different, still open problem.
-    setEnhancedSuggestions(previous => reopenUndoneCard(previous, suggestionId));
+    setEnhancedSuggestions(previous => reopenUndoneCard(previous, suggestionId, card));
     // Put the deduction(s) back exactly where resolveSkillRemovedSuggestions
     // removed them from, so the card survives the next background sync
     // instead of vanishing (nothing in section_breakdown to reconcile
@@ -3564,6 +3578,7 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
         skillUndoInfo.skillName,
         skillUndoInfo.category,
         skillUndoInfo.removedDeductions,
+        card,
       );
       return;
     }
@@ -3585,11 +3600,14 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
         if (requestId !== latestFixRequestRef.current) return;
         // Only the fixed card that was undone: a pending card the scan offers under the same (reused) id is a new
         // problem, and it must not turn into "Fix applied".
-        setEnhancedSuggestions(previous => previous.map(suggestion =>
-          isUndoneCard(suggestion, suggestionId, card)
-            ? { ...suggestion, undoAvailable: false }
-            : suggestion,
-        ));
+        setEnhancedSuggestions(previous => {
+          const target = undoTargetIn(previous, suggestionId, card);
+          return previous.map(suggestion =>
+            isUndoneCard(suggestion, suggestionId, target)
+              ? { ...suggestion, undoAvailable: false }
+              : suggestion,
+          );
+        });
         toast.info("This saved fix has no undo record on the server. Edit the section to change it.");
         return;
       }
@@ -3618,17 +3636,19 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
       const freshSuggestions = suggestionsFromFixResponse(response);
       // Undo reverts the FIXED card of this id. A pending card under the same (reused) id is a different, still open
       // problem (see isSameIssue): it is neither removed with the undone card nor duplicated by it.
-      setEnhancedSuggestions(previous => freshSuggestions
-        ? reconcileServerSuggestions(
-            previous.filter(suggestion => !isUndoneCard(suggestion, suggestionId, card)),
-            freshSuggestions,
-            undefined, false, false, false, undefined, undefined, undefined, undefined,
-            Array.isArray(response.applied_fixes)
-              ? (previous.find(suggestion => isUndoneCard(suggestion, suggestionId, card))
-                ?? previous.find(suggestion => suggestion.id === suggestionId))?.section
-              : undefined,
-          )
-        : reopenUndoneCard(previous, suggestionId, card));
+      setEnhancedSuggestions(previous => {
+        if (!freshSuggestions) return reopenUndoneCard(previous, suggestionId, card);
+        const target = undoTargetIn(previous, suggestionId, card);
+        return reconcileServerSuggestions(
+          previous.filter(suggestion => !isUndoneCard(suggestion, suggestionId, target)),
+          freshSuggestions,
+          undefined, false, false, false, undefined, undefined, undefined, undefined,
+          Array.isArray(response.applied_fixes)
+            ? (previous.find(suggestion => isUndoneCard(suggestion, suggestionId, target))
+              ?? previous.find(suggestion => suggestion.id === suggestionId))?.section
+            : undefined,
+        );
+      });
     }
   };
 
