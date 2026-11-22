@@ -7,7 +7,7 @@ import "@/tests/shared/pageSuiteSetup";
 import { CodingStep, type CodingStepProps } from "@/components/interview/CodingStep";
 
 // Monaco does not run in jsdom; a textarea stands in for the editor.
-vi.mock("@/modules/assessment-runner/coding/doors/CodeEditor", () => ({
+vi.mock("@/app/coding-test/_components/CodeEditor", () => ({
   default: ({ value, onChange }: { value: string; onChange: (v: string) => void }) => (
     <textarea aria-label="Code editor" value={value} onChange={(e) => onChange(e.target.value)} />
   ),

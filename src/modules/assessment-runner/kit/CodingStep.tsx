@@ -10,7 +10,7 @@ import { runAsync } from "@/app/coding-test/_lib/runApi";
 import type { LiveCodingProblem, WsServerMessage } from "./liveInterviewTypes";
 
 const CodeEditor = dynamic(
-  () => import("@/modules/assessment-runner/coding/doors/CodeEditor"),
+  () => import("@/app/coding-test/_components/CodeEditor"),
   { ssr: false, loading: () => <div className="flex-1 bg-[#1e1e1e] rounded-lg animate-pulse" /> },
 );
 const OutputPanel = dynamic(
