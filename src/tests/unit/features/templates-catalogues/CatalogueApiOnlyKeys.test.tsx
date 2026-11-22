@@ -40,7 +40,7 @@ vi.mock('@/hooks/useCatalogues', () => ({
     };
   },
 }));
-vi.mock('@/app/(resume)/builder/creation/_utils/templateStyles', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/creation/_utils/templateStyles', () => ({
   STYLE_CATALOGUES: {
     galaxy: { label: 'Galaxy', swatches: ['#111'], style: { fontFamily: 'arial' }, template_id: 'clean_simple' },
     ocean: { label: 'Ocean', swatches: ['#222'], style: { fontFamily: 'arial' }, template_id: 'compact_professional' },
