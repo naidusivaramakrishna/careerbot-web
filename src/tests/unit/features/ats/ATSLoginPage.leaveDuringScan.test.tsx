@@ -11,7 +11,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => nav }));
 const scan = vi.hoisted(() => vi.fn());
 vi.mock("@/api/resumeatsapi", () => ({ processResumeComplete: scan }));
 
-import ATSLoginPage from "@/app/(resume)/atslogin/_components/ATSLoginPage";
+import ATSLoginPage from "@/modules/candidate-features/ats/login/_components/ATSLoginPage";
 
 /** A scan the test finishes by hand, so the test decides whether the page is still open when it ends. */
 function pendingScan() {

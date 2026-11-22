@@ -17,7 +17,7 @@ vi.mock("@/api/resumeatsapi", async (importOriginal) => ({
   processResumeComplete: (...args: unknown[]) => mockProcessResumeComplete(...args),
 }));
 
-import ResumeUpload from "@/app/(resume)/ats/_components/upload/ResumeUpload";
+import ResumeUpload from "@/modules/candidate-features/ats/_components/upload/ResumeUpload";
 
 const quotaError = () => new DOMException("The quota has been exceeded.", "QuotaExceededError");
 const photo = "data:image/png;base64," + "A".repeat(4096);

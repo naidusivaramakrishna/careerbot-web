@@ -1,8 +1,8 @@
 import React from "react";
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import ATSScanReport from "@/app/(resume)/atslogin/_components/ATSScanReport";
-import { buildAtsReport } from "@/app/(resume)/atslogin/report/atsReportModel";
+import ATSScanReport from "@/modules/candidate-features/ats/login/_components/ATSScanReport";
+import { buildAtsReport } from "@/modules/candidate-features/ats/login/report/atsReportModel";
 
 // Regression tests for the PR review findings. Each block is named after the finding it covers.
 

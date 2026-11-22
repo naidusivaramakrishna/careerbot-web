@@ -16,7 +16,7 @@ vi.mock("@/api/resumeatsapi", async (importOriginal) => ({
   processResumeComplete: (...args: unknown[]) => mockProcessResumeComplete(...args),
 }));
 
-import ResumeUpload from "@/app/(resume)/ats/_components/upload/ResumeUpload";
+import ResumeUpload from "@/modules/candidate-features/ats/_components/upload/ResumeUpload";
 
 type Options = { targetRole?: string; parsed?: unknown; onStage?: (stage: "parsing" | "scoring" | "finishing") => void };
 const KEPT_PARSE = { resume_id: "src-1", parsed_data: { contact: { name: "Asha" } } };   // the parse the first attempt already paid for

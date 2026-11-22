@@ -97,7 +97,7 @@ describe("processResumeComplete reports what it is really doing", () => {
     it("is what the report then shows as the score the fixes could reach", async () => {
       await scanned({ estimated_score_after_fixes: 88 });
       const stored = JSON.parse(localStorage.getItem("atsAnalysisData") ?? "{}");
-      const { buildAtsReport } = await import("@/app/(resume)/atslogin/report/atsReportModel");
+      const { buildAtsReport } = await import("@/modules/candidate-features/ats/login/report/atsReportModel");
 
       expect(buildAtsReport(stored)?.potentialScore).toBe(88);
     });
