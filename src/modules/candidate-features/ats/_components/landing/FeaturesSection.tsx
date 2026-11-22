@@ -1,3 +1,4 @@
+/* eslint-disable prefer-const -- pre-existing lint debt of this moved file (AB#3548); comment-only */
 
 "use client";
 
