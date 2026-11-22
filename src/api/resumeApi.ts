@@ -243,6 +243,70 @@ export interface TriggerScoreResponse {
   reused?: boolean;
 }
 
+/** A fix returned by the builder-only score service. The ATS enhancer has its own API and types. */
+export interface BuilderScoreSuggestion {
+  suggestion_id: string;
+  section?: string | null;
+  fix_type?: "auto" | "manual" | string | null;
+  impact?: string | null;
+  rank?: number | null;
+  penalty_pts?: number | null;
+  before_example?: string | null;
+  after_example?: string | null;
+  /** Why this is flagged when there is no before/after text (a missing contact field, say). */
+  reason?: string | null;
+  messages?: string[];
+  /** False for an item that only explains the score (no fix_type): there is nothing to apply. */
+  edits_resume?: boolean;
+  needs_value?: boolean;
+}
+
+/** An "Apply all" offer: `apply_all_fixes` (section "All") or `<section>_apply_all`. Not an individual fix. */
+export interface BuilderScoreBulkSuggestion {
+  suggestion_id: string;
+  section?: string | null;
+  fix_type?: string | null;
+  fix_ids?: string[];
+  penalty_pts?: number | null;
+  reason?: string | null;
+  edits_resume?: boolean;
+  needs_value?: boolean;
+}
+
+export interface BuilderScoreSuggestionsResponse {
+  resume_id: string;
+  /** The engine scores to a decimal (74.6). */
+  score?: number | null;
+  /** Most urgent first. */
+  suggestions: BuilderScoreSuggestion[];
+  bulk_suggestions?: BuilderScoreBulkSuggestion[];
+}
+
+/** Result of applying an "Apply all" offer. */
+export interface BuilderScoreApplyAllReport {
+  section?: string;
+  outcome?: "applied" | "partial" | "failed" | "nothing_to_apply" | string;
+  applied_ids?: string[];
+  failed?: Array<{ id: string; reason: string }>;
+  remaining_ids?: string[];
+}
+
+export interface ApplyBuilderScoreFixResponse {
+  success: boolean;
+  was_applied: boolean;
+  /**
+   * Why nothing (or not everything) was applied: unknown_suggestion | manual_edit_required | no_fix_available |
+   * account_email | not_applied | cannot_save | not_saved | preview_only | partial (an apply-all that did only some).
+   */
+  reason?: string | null;
+  score_diff?: { before?: number; after?: number; delta?: number };
+  resume_changed_fields?: string[];
+  needs_recalculation?: boolean;
+  /** A sentence for the user: what was fixed, or why it was not (the engine's own reason when it refused). */
+  correction_applied?: string | null;
+  apply_all?: BuilderScoreApplyAllReport | null;
+}
+
 
 // ==================== CREATE RESUME ====================
 export const createResumeWithAuth = async (): Promise<ResumeResponse> => {
@@ -892,6 +956,21 @@ export const getBuilderScore = async (resumeId: string): Promise<BuilderScoreRes
     logger.error("❌ Error fetching builder score:", error);
     throw error;
   }
+};
+
+/** Fetch actionable AI suggestions for a completed builder score. */
+export const getBuilderScoreSuggestions = async (resumeId: string): Promise<BuilderScoreSuggestionsResponse> => {
+  const response = await httpClient.get<BuilderScoreSuggestionsResponse>(`/resumes/${resumeId}/score/suggestions`);
+  return response.data;
+};
+
+/** Apply one builder-score recommendation. This never calls the ATS enhancer endpoint. */
+export const applyBuilderScoreFix = async (
+  resumeId: string,
+  input: { suggestion_id: string; fix_type?: string; value?: string },
+): Promise<ApplyBuilderScoreFixResponse> => {
+  const response = await httpClient.post<ApplyBuilderScoreFixResponse>(`/resumes/${resumeId}/score/apply`, input);
+  return response.data;
 };
 
 // ==================== GET RESUME SCORE WITH POLLING (DEPRECATED) ====================

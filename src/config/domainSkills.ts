@@ -1632,9 +1632,55 @@ Object.values(DOMAIN_SKILLS).forEach((categories) => {
   });
 });
 
+// The skills API refuses a category name none of whose words is a professional term
+// it knows ("Frameworks & Libraries" and "Pedagogical Expertise" are refused). For
+// those labels, send a name with a known word in it. The editor still shows the
+// label; the name only decides the slug the skills are stored under.
+const API_NAME_BY_KEY: Record<string, string> = {
+  frameworks_libraries: 'Software Frameworks & Libraries',
+  pedagogical_expertise: 'Pedagogical Design Expertise',
+};
+
 /** Category name to send to the skills API for an editor category key. */
 export function skillCategoryApiName(key: string): string {
-  return FIXED_API_CATEGORY_NAMES[key] ?? LABEL_BY_KEY[key] ?? key;
+  return FIXED_API_CATEGORY_NAMES[key] ?? API_NAME_BY_KEY[key] ?? LABEL_BY_KEY[key] ?? key;
+}
+
+/**
+ * Every name whose slug may hold this category's skills on the server: the API name first, then the label when its
+ * slug differs (records parsed, AI-written or saved before API_NAME_BY_KEY; domainSkillKeyForSlug folds both).
+ */
+export function skillCategoryApiNames(key: string): string[] {
+  const names = [skillCategoryApiName(key)];
+  const label = LABEL_BY_KEY[key];
+  if (key in API_NAME_BY_KEY && label && slugifySkillCategory(label) !== slugifySkillCategory(names[0])) names.push(label);
+  return names;
+}
+
+/** The API's answer to a bucket it does not hold ("Category not found": 400/404/422), not a failed request. */
+function isMissingBucket(err: unknown): boolean {
+  const status = (err as { response?: { status?: number } } | null)?.response?.status;
+  return status === 400 || status === 404 || status === 422;
+}
+
+/**
+ * Delete a category, or one skill, from every bucket it may be stored under (reload shows both buckets as one
+ * category, so a copy left in either comes back). A bucket the API does not hold is skipped; any other failure
+ * rejects (the item then stays, and a retry finishes the rest). Rejects with the first error when nothing was deleted.
+ */
+export async function deleteFromEverySkillBucket(key: string, del: (name: string) => Promise<unknown>): Promise<void> {
+  let firstError: unknown;
+  let deleted = false;
+  for (const name of skillCategoryApiNames(key)) {
+    try {
+      await del(name);
+      deleted = true;
+    } catch (err) {
+      if (!isMissingBucket(err)) throw err;
+      if (firstError === undefined) firstError = err;
+    }
+  }
+  if (!deleted) throw firstError;
 }
 
 /** Mirror of the backend's slugify_category (camel_to_snake + non-alnum → "_"). */
@@ -1655,8 +1701,12 @@ export function domainSkillKeyForSlug(slug: string, domain?: string | null): str
   if (!domain) return undefined;
   const categories = DOMAIN_SKILLS[domain as SkillDomain];
   if (!categories) return undefined;
+  // A record may hold the skills under the slug of the label too (a parsed or
+  // AI-written resume, or one saved before the API name above was sent).
   const match = categories.find(
-    (c) => !(c.key in FIXED_API_CATEGORY_NAMES) && slugifySkillCategory(skillCategoryApiName(c.key)) === slug,
+    (c) =>
+      !(c.key in FIXED_API_CATEGORY_NAMES) &&
+      (slugifySkillCategory(skillCategoryApiName(c.key)) === slug || slugifySkillCategory(c.label) === slug),
   );
   return match?.key;
 }

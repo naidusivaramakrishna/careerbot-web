@@ -9,7 +9,7 @@ import TechnologyChipsInput, { type TechnologyChipsInputHandle } from "../Techno
 import { addSkillToCategory, deleteSkillCategory, deleteSkillById, renameSkillCategory } from "@/api/resumeApi";
 import { addSkillToEnhancedResume, deleteSkillFromEnhancedResume, deleteSkillCategoryFromEnhancedResume, renameSkillCategoryInEnhancedResume } from "@/api/enhancerApi";
 import { toast } from "sonner";
-import { findSkillCategory, getSkillsForDomain, skillCategoryApiName, type SkillCategory, type SkillDomain } from "@/config/domainSkills";
+import { deleteFromEverySkillBucket, findSkillCategory, getSkillsForDomain, skillCategoryApiName, type SkillCategory, type SkillDomain } from "@/config/domainSkills";
 import { printedSkillKeysForDomain, templateSkillCategoryLabel } from "@/app/(resume)/templates/skillsFilterByDomain";
 import { getSkillsEditorDomain, useAccountEmail } from "@/app/(resume)/templates/_utils/activeTemplateDomain";
 import logger from "@/lib/logger";
@@ -164,11 +164,12 @@ const Skills: React.FC = () => {
     const neverSaved = !Array.isArray(localSkills) || localSkills.length === 0;
     if (resumeId && !neverSaved) {
       try {
+        // Same name the add path sends — the API slugifies it to find the bucket — plus the label's
+        // slug the category may still be stored under (deleteFromEverySkillBucket).
         if (isEnhancedResume) {
-          await deleteSkillCategoryFromEnhancedResume(resumeId, skillCategoryApiName(categoryKey));
+          await deleteFromEverySkillBucket(categoryKey, (name) => deleteSkillCategoryFromEnhancedResume(resumeId, name));
         } else {
-          // Same name the add path sends — the API slugifies it to find the bucket.
-          await deleteSkillCategory(resumeId, skillCategoryApiName(categoryKey));
+          await deleteFromEverySkillBucket(categoryKey, (name) => deleteSkillCategory(resumeId, name));
         }
       } catch {
         toast.error("Failed to delete category. Please try again.");
@@ -429,14 +430,14 @@ const Skills: React.FC = () => {
                           try {
                             const apiCategory = skillCategoryApiName(cat.key);
                             if (isEnhancedResume) {
-                              await deleteSkillFromEnhancedResume(resumeData.resume_id!, apiCategory, skillIdentifier);
+                              await deleteFromEverySkillBucket(cat.key, (name) => deleteSkillFromEnhancedResume(resumeData.resume_id!, name, skillIdentifier));
                               // The delete endpoint only returns the technical_skills
                               // array, not a rescored ats_display -- resolve any "not
                               // demonstrated" suggestion for this exact skill locally
                               // instead of waiting on a rescore that never happens.
                               resolveSkillRemovedSuggestions(skill, apiCategory);
                             } else {
-                              await deleteSkillById(resumeData.resume_id!, apiCategory, skillIdentifier);
+                              await deleteFromEverySkillBucket(cat.key, (name) => deleteSkillById(resumeData.resume_id!, name, skillIdentifier));
                             }
                             setResumeData(prev => {
                               const newMap = { ...(prev.categorizedSkills?.skill_id_map ?? {}) };
