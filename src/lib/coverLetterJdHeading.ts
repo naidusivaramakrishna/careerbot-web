@@ -132,20 +132,63 @@ const GENERIC_NAME_WORDS = new Set([
 ]);
 
 /**
+ * Disciplines, practices and departments that name a team, not an organisation: "Microservices — Java Developer",
+ * "Testing — QA Engineer", "Risk Management — Analyst". A name made only of these is not taken as the company; a word
+ * of its own ("Automation Anywhere") or a company word ("SaaS Labs", "Risk Management Solutions") makes it a name.
+ */
+const DISCIPLINE_NAME_WORDS = new Set([
+  "microservices", "microservice", "automation", "testing", "test", "quality", "assurance", "embedded", "firmware",
+  "hardware", "networking", "infra", "cybersecurity", "infosec", "reliability", "observability", "integration",
+  "integrations", "middleware", "frontend", "backend", "fullstack", "devops", "devsecops", "mlops", "sre", "qa", "sdet",
+  "bi", "ui", "ux", "etl", "database", "databases", "api", "apis", "blockchain", "web3", "iot", "saas", "genai", "llm",
+  "nlp", "cicd", "ci", "cd",
+  "risk", "compliance", "legal", "accounting", "audit", "procurement", "admin", "administration", "management",
+  "governance", "regulatory", "reporting", "internal", "strategy", "asset", "wealth", "investment",
+  "credit", "lending", "treasury", "trading", "fraud", "claims", "underwriting", "billing", "payroll", "tax", "taxation",
+  "logistics", "ops", "talent", "acquisition", "architecture", "project", "projects", "program", "programme", "pmo",
+]);
+
+/**
+ * Open-source frameworks and tools: no employer is called just "Flask" or "Terraform", so a lone one, or one next to
+ * other tech words ("Spring Boot"), is not the company. With a company word it is a name of its own: "Spring Labs",
+ * "Terraform Labs".
+ */
+const TOOL_NAME_WORDS = new Set([
+  "html", "css", "graphql", "redux", "kubernetes", "k8s", "linux", "unix", "android", "ios", "selenium", "playwright",
+  "hibernate", "laravel", "flask", "fastapi", "spring", "rails", "mvc", "nestjs", "nextjs", "nuxt", "abap", "ansible",
+  "jenkins", "terraform", "mern", "mean",
+]);
+
+/** Not the company when there is no company word: one word, or a name made only of these. */
+const SOLO_NAME_WORDS = new Set([...GENERIC_NAME_WORDS, ...DISCIPLINE_NAME_WORDS, ...TOOL_NAME_WORDS]);
+
+/**
+ * The last word of a team label: "Risk Team", "Payments Squad", "Credit Division". Only as the last word, so
+ * "Team Liquid" is not refused for it.
+ */
+const TEAM_WORDS = new Set(["team", "teams", "squad", "squads", "department", "departments", "dept", "division", "divisions"]);
+
+/**
+ * Words that end a team label only after discipline or generic words ("Cloud Practice", "Platform Pod", "Risk Office"),
+ * because they also end brand names ("The Guild", "Dream Unit"); and never as the first word ("Practice Fusion", "Pod
+ * Foods", "Tribe Capital").
+ */
+const WEAK_TEAM_WORDS = new Set(["tribe", "pod", "pods", "guild", "practice", "unit", "vertical", "verticals", "office"]);
+const JOINING_WORDS = new Set(["and", "of", "the"]);
+
+
+/**
  * Frameworks, tools and disciplines that stand before a title ("Spring Boot — Java Developer", "MERN Stack — ...").
- * Used only for a name of two or more words with no company word, so "Redis Labs", "Spark Technologies" or a lone
- * "MongoDB" stays a company.
+ * The words added here refuse a name only next to another tech word, never alone: some are vendor names that are also
+ * companies (a lone "MongoDB" stays a company), others are parts of a tech name ("Boot", "Stack", "Learning"). With a
+ * company word they are a name: "Redis Labs", "Spark Technologies".
  */
 const TECH_NAME_WORDS = new Set([
-  ...GENERIC_NAME_WORDS,
-  "spring", "boot", "mvc", "hibernate", "microservices", "nest", "nestjs", "nextjs", "nuxt",
-  "laravel", "rails", "native", "flask", "fastapi", "asp", "js", "ts", "html", "css", "tailwind", "redux", "graphql",
-  "api", "apis", "kubernetes", "k8s", "terraform", "ansible", "jenkins", "linux", "unix", "android", "ios",
-  "embedded", "firmware", "selenium", "cypress", "playwright", "automation", "testing", "quality", "assurance",
-  "mongodb", "mongo", "postgres", "postgresql", "mysql", "redis", "kafka", "spark", "hadoop", "etl", "database",
-  "machine", "learning", "science", "artificial", "intelligence", "genai", "llm", "nlp",
-  "bi", "ui", "ux", "devops", "mlops", "mern", "blockchain", "web3", "iot", "saas",
-  "stack", "abap", "framework", "frameworks", "docker", "compose", "git", "ci", "cd", "cicd", "on",
+  ...SOLO_NAME_WORDS,
+  "boot", "nest", "native", "asp", "js", "ts", "tailwind", "cypress",
+  "mongodb", "mongo", "postgres", "postgresql", "mysql", "redis", "kafka", "spark", "hadoop",
+  "machine", "learning", "science", "artificial", "intelligence",
+  "stack", "framework", "frameworks", "docker", "compose", "git", "on",
 ]);
 
 /**
@@ -170,7 +213,20 @@ function isGenericName(name: string): boolean {
     return words.length > 0 && words.every((word) => GENERIC_NAME_WORDS.has(word));
   }
   const tokens = name.toLowerCase().split(/\s+/).filter(Boolean);
-  const words = tokens.length > 1 ? TECH_NAME_WORDS : GENERIC_NAME_WORDS;
+  // "Risk Team", "Payments Squad": a team label, whatever the words before it are. "Cloud Practice": a weak team word
+  // after discipline or generic words only. Whole words only, so "A-Team" stays a name.
+  if (tokens.length > 1) {
+    const last = tokens[tokens.length - 1].replace(/[^a-z0-9+#]+/g, "");
+    const before = tokens.slice(0, -1).flatMap((token) => token.split(/[^a-z0-9+#]+/).filter(Boolean));
+    if (TEAM_WORDS.has(last)) return true;
+    if (
+      WEAK_TEAM_WORDS.has(last) && before.length > 0 && before.every((word) => SOLO_NAME_WORDS.has(word))
+      && before.some((word) => !JOINING_WORDS.has(word))
+    ) {
+      return true;
+    }
+  }
+  const words = tokens.length > 1 ? TECH_NAME_WORDS : SOLO_NAME_WORDS;
   return tokens.length > 0 && tokens.every((token) =>
     isDottedTechWord(token) || token.split(/[^a-z0-9+#]+/).filter(Boolean).every((word) => words.has(word)));
 }

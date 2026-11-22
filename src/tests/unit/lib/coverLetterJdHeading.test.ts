@@ -262,3 +262,121 @@ describe("inferJdHeadingDetails: a technology or hiring banner before the title 
     expect(inferCompanyFromJdHeading([heading, "", "About the role"].join(NL))).toBe(company);
   });
 });
+
+describe("inferJdHeadingDetails: a discipline, tool or team label is never the company", () => {
+  const SEPARATORS = [" — ", " – ", " - ", " | ", ", "];
+
+  it.each(
+    [
+      ["Microservices", "Java Developer"],
+      ["Testing", "QA Engineer"],
+      ["Automation", "QA Engineer"],
+      ["Embedded", "Firmware Engineer"],
+      ["Firmware", "Embedded Engineer"],
+      ["Selenium", "Test Engineer"],
+      ["Hibernate", "Java Developer"],
+      ["Laravel", "PHP Developer"],
+      ["Flask", "Python Developer"],
+      ["Spring", "Java Developer"],
+      ["Kubernetes", "Platform Engineer"],
+      ["Android", "Mobile Developer"],
+      ["Blockchain", "Software Engineer"],
+      ["Quality", "Test Engineer"],
+      ["Cloud", "Software Engineer"],
+      ["Security", "Software Engineer"],
+      ["Mobile", "Software Engineer"],
+      ["Platform", "Software Engineer"],
+      ["Data", "Software Engineer"],
+    ].flatMap(([name, title]) => SEPARATORS.map((separator) => [`${name}${separator}${title}`, title])),
+  )("takes no company from %s and keeps the title", (heading, title) => {
+    expect(inferJdHeadingDetails([heading, "", "About the role"].join(NL))).toEqual({ title });
+  });
+
+  it.each([
+    "DevOps — Cloud Engineer",
+    "Frontend - React Developer",
+    "Backend | Java Developer",
+    "QA – Automation Engineer",
+    "Java Developer - Microservices",
+    "QA Engineer — Testing",
+    "QA Engineer | Automation",
+    "Firmware Engineer, Embedded",
+  ])("takes no company from %s", (heading) => {
+    expect(inferCompanyFromJdHeading([heading, "", "About the role"].join(NL))).toBeUndefined();
+  });
+
+  it.each([
+    // A team label, before or after the title
+    ["Risk Team — Software Engineer", "Software Engineer"],
+    ["Payments Squad | Backend Engineer", "Backend Engineer"],
+    ["Credit Division - Business Analyst", "Business Analyst"],
+    ["Software Engineer - Risk Team", "Software Engineer"],
+    ["Platform Pod | Backend Engineer", "Backend Engineer"],
+    ["Payments Guild - Software Engineer", "Software Engineer"],
+    ["Cloud Practice — Solutions Architect", "Solutions Architect"],
+    // A department or function name with no word of its own
+    ["Credit Risk — Business Analyst", "Business Analyst"],
+    ["Fraud Ops | Data Analyst", "Data Analyst"],
+    ["Treasury — Software Engineer", "Software Engineer"],
+    ["Talent Acquisition - HR Executive", "HR Executive"],
+    ["Risk Management — Software Engineer", "Software Engineer"],
+    ["Compliance Management | Software Engineer", "Software Engineer"],
+    ["Management - Software Engineer", "Software Engineer"],
+    ["Wealth Management — Business Analyst", "Business Analyst"],
+    ["Risk Office | Software Engineer", "Software Engineer"],
+    ["Architecture — Software Engineer", "Software Engineer"],
+    ["Project Management - Software Engineer", "Software Engineer"],
+    // A dotted or slashed tech stack is not a domain
+    ["C#/.NET — Software Engineer", "Software Engineer"],
+    ["C#.NET - Software Developer", "Software Developer"],
+    ["ML.NET — Software Engineer", "Software Engineer"],
+    ["AI.NET - Software Developer", "Software Developer"],
+    ["Core.NET | Software Developer", "Software Developer"],
+    ["Spring.NET Microservices — Software Developer", "Software Developer"],
+    ["Web3.js Blockchain - Software Developer", "Software Developer"],
+    ["AI.ML — Software Engineer", "Software Engineer"],
+    ["CI.CD | DevOps Engineer", "DevOps Engineer"],
+  ])("takes no company from the team or practice name in %s", (heading, title) => {
+    expect(inferJdHeadingDetails([heading, "", "About the role"].join(NL))).toEqual({ title });
+  });
+
+  it.each([
+    // A lone vendor name is still a company (MongoDB, Redis, Docker are companies too)
+    ["MongoDB — Software Engineer", "MongoDB"],
+    ["Redis | Backend Engineer", "Redis"],
+    ["Docker - Software Engineer", "Docker"],
+    // A discipline word next to a word of its own, or a strong company word, is a name
+    ["Automation Anywhere — RPA Developer", "Automation Anywhere"],
+    ["Automation Technologies - QA Engineer", "Automation Technologies"],
+    ["Spring Health | Software Engineer", "Spring Health"],
+    ["Team Computers Pvt Ltd — Software Engineer", "Team Computers Pvt Ltd"],
+    ["QA Engineer at Testbook", "Testbook"],
+    ["Treasury Prime — Software Engineer", "Treasury Prime"],
+    ["Kotak Mahindra Bank — Credit Analyst", "Kotak Mahindra Bank"],
+    ["Software Engineer at Risk Team Inc", "Risk Team Inc"],
+    // A team word that is not the last word is part of a name
+    ["Practice Fusion — Software Engineer", "Practice Fusion"],
+    ["Tribe Capital — Software Engineer", "Tribe Capital"],
+    ["Pod Foods - Software Engineer", "Pod Foods"],
+    ["Squad Wealth | Backend Engineer", "Squad Wealth"],
+    ["Unit — Backend Engineer", "Unit"],
+    // A tool name with a company word is a name of its own
+    ["Spring Labs — Software Engineer", "Spring Labs"],
+    ["Terraform Labs - Software Engineer", "Terraform Labs"],
+    ["Selenium Software | Test Engineer", "Selenium Software"],
+    // A domain of its own is a possible company
+    ["Rediff.net | Software Engineer", "Rediff.net"],
+    // A discipline with a company word is a name: the company-word check is unchanged
+    ["SaaS Labs — Software Engineer", "SaaS Labs"],
+    ["Software Engineer - SaaS Labs", "SaaS Labs"],
+    ["Risk Management Solutions — Business Analyst", "Risk Management Solutions"],
+    ["Quality Systems | Software Engineer", "Quality Systems"],
+    ["Investment Technology Group - Software Engineer", "Investment Technology Group"],
+    // A weak team word after a word of its own, or after only "The", is part of a name
+    ["The Guild — Software Engineer", "The Guild"],
+    ["Dream Unit | Software Engineer", "Dream Unit"],
+    ["A-Team — Software Engineer", "A-Team"],
+  ])("still takes a real name: %s (control)", (heading, company) => {
+    expect(inferCompanyFromJdHeading([heading, "", "About the role"].join(NL))).toBe(company);
+  });
+});
