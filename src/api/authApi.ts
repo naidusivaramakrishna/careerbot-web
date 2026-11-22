@@ -5,6 +5,7 @@ import { clearUnscopedJobTrackingData } from '@/utils/jobTracking';
 import { clearPendingVerification } from '@/lib/pendingVerification';
 import { clearInstitutionSession } from '@/lib/institutionSession';
 import { announceAccountChanged } from '@/lib/accountChange';
+import { CHANGED_TEXT_STORAGE_PREFIX } from "@/app/(resume)/builder/creation/_utils/changedTextBaselines";
 
 export interface LoginRequest {
   email: string;
@@ -157,6 +158,15 @@ export const signOut = async () => {
     if (k?.startsWith('code:')) codingKeys.push(k);
   }
   codingKeys.forEach((k) => localStorage.removeItem(k));
+
+  // The resume builder's changed-text baselines: each is the full text of a resume as it was first opened in this
+  // browser, keyed by resume id only (not by account), so the next person signing in here could read them.
+  const baselineKeys: string[] = [];
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (k?.startsWith(CHANGED_TEXT_STORAGE_PREFIX)) baselineKeys.push(k);
+  }
+  baselineKeys.forEach((k) => localStorage.removeItem(k));
 
   localStorage.removeItem('token_last_refreshed_at');
   localStorage.removeItem('token_expires_in_seconds');

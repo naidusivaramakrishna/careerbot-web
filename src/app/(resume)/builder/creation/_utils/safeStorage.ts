@@ -31,7 +31,8 @@ function evictionCandidates(storage: Storage, writing: string, keepFor?: string)
   for (let i = 0; i < storage.length; i += 1) {
     const key = storage.key(i);
     if (!key || key === writing || !REBUILDABLE_PREFIXES.some((prefix) => key.startsWith(prefix))) continue;
-    if (keepFor && key.endsWith(keepFor)) continue;
+    // The copies of the resume in use, by exact key: a suffix match would also keep "...112" for resume "12".
+    if (keepFor && REBUILDABLE_PREFIXES.some((prefix) => key === prefix + keepFor)) continue;
     found.push({ key, size: (storage.getItem(key) ?? "").length });
   }
   return found.sort((a, b) => b.size - a.size).map((entry) => entry.key);

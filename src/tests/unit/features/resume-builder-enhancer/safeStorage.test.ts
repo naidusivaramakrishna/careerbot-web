@@ -99,6 +99,18 @@ describe("safeSetItem", () => {
     expect(storage.getItem(`${SUGGESTIONS}other`)).toBeNull();
   });
 
+  it("keeps only the resume in use, by its exact id: another resume whose id ends the same way can be dropped", () => {
+    storage.setItem(`${SUGGESTIONS}12`, "a".repeat(100));
+    storage.setItem(`${HIGHLIGHTS}12`, "b".repeat(100));
+    storage.setItem(`${SUGGESTIONS}112`, "c".repeat(160));
+
+    expect(safeSetItem("score:12", "z".repeat(90), { keepFor: "12" })).toBe(true);
+
+    expect(storage.getItem(`${SUGGESTIONS}12`)).not.toBeNull();
+    expect(storage.getItem(`${HIGHLIGHTS}12`)).not.toBeNull();
+    expect(storage.getItem(`${SUGGESTIONS}112`)).toBeNull();
+  });
+
   it("never drops anything that is not a rebuildable copy", () => {
     storage.setItem("cached_resume_data", "a".repeat(100));
     storage.setItem("userEmail", "me@example.com");

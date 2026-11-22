@@ -265,11 +265,16 @@ const Skills: React.FC = () => {
   // True when `name` means a built-in category that is still on screen (and so holds its own skills in that bucket), or
   // whose bucket holds skills even though no row shows it (an enhanced resume lists no built-in rows): a category delete
   // under that name would clear those skills too.
-  const builtInBucketInUse = (name: string) => {
+  // `exceptId` is the box being checked itself. Another box whose name means the same built-in category (an enhanced
+  // resume lists its built-in buckets as boxes: "Soft Skills" next to a new "Soft Skill") shares that bucket on the server.
+  const builtInBucketInUse = (name: string, exceptId?: string) => {
     const key = builtInCategoryKey(name);
     if (!key) return false;
     const bucket = (resumeData.categorizedSkills as unknown as Record<string, unknown> | undefined)?.[key];
     if (Array.isArray(bucket) && bucket.length > 0) return true;
+    if (customCategories.some((other) => other.id !== exceptId && other.skills.length > 0 && builtInCategoryKey(other.name) === key)) {
+      return true;
+    }
     return !isEnhancedResume && EDITOR_CATEGORIES.some((c) => c.key === key && !hiddenPredefined.includes(c.key));
   };
 
@@ -316,7 +321,7 @@ const Skills: React.FC = () => {
     // So a new name that means a built-in category still on screen is refused, for a new box as well as for a rename
     // of a saved one. Once that category has been deleted the name is free again (the API maps it back to the bucket).
     // A name the box already had when it gained focus is left alone.
-    if (trimmed !== savedName && ((renamesSavedCategory && isBuiltInCategoryName(trimmed)) || builtInBucketInUse(trimmed))) {
+    if (trimmed !== savedName && ((renamesSavedCategory && isBuiltInCategoryName(trimmed)) || builtInBucketInUse(trimmed, id))) {
       toast.error(`"${trimmed}" is a built-in category name. Please choose a different name.`);
       applyCustomCategoryName(id, savedName);
       return;
@@ -355,7 +360,7 @@ const Skills: React.FC = () => {
     // An empty category has nothing stored on the server, so there is nothing to delete there. And a custom category whose
     // name means a built-in one must not send a category delete: the server would clear the whole built-in bucket.
     if (resumeId && custom?.name && custom.skills.length > 0) {
-      if (builtInBucketInUse(custom.name)) {
+      if (builtInBucketInUse(custom.name, custom.id)) {
         toast.error(`"${custom.name}" is a built-in category name. Remove its skills one by one, or rename the category.`);
         return;
       }
