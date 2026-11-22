@@ -60,6 +60,13 @@ export function adoptResumeEntries<T extends { id?: string }>(saved: T[], fromRe
  * is `saved` and `openIndex` as they were) when the form's entries cannot be found (an outside change to an id-less form
  * entry), or when a form entry found by its content has fewer copies in the resume than the editor wrote (one was
  * removed from outside, and nothing tells whether it was the form's or a saved one).
+ * `reloaded`: the resume is the server's copy (reloadResumeFromServer, after an AI fix), which never holds an unsaved new
+ * entry (auto-save leaves out entries without an id). A new entry's form that is not found is then simply not in it: the
+ * resume's entries are all taken over and the form stays as it is (also for an opened entry the server's copy no longer
+ * has: `openedRemoved`, the caller keeps the form as a new entry; an opened entry without an id was never in it and stays
+ * opened, in its place among the saved entries the server never had). For an entry opened for editing, the answer also has
+ * the server's copy of it (`opened`): the caller merges it into the form (mergeEdits), and Education's kept original is
+ * that copy, so Back after the reload keeps the fix.
  */
 export function adoptResumeEntriesAroundOpenForm<T extends { id?: string }>(
   saved: T[],
@@ -69,7 +76,10 @@ export function adoptResumeEntriesAroundOpenForm<T extends { id?: string }>(
   openIndex: number | null,
   keepsOriginal = false,
   listed: (entries: T[]) => T[] = (entries) => entries,
-): { saved: T[]; openIndex: number | null } {
+  reloaded = false,
+  openedId?: string,
+  openedOriginal?: T,
+): { saved: T[]; openIndex: number | null; opened?: T; openedRemoved?: boolean } {
   const unchanged = { saved, openIndex };
   if (!written) return unchanged;
   const count = open.length;
@@ -89,27 +99,82 @@ export function adoptResumeEntriesAroundOpenForm<T extends { id?: string }>(
     if (openIndex === null) at = places.length ? places[places.length - 1] : -1;
     else if (places.length === 1) at = places[0];
   }
+  // After a reload a form that is not found is not in the server's copy: a new entry never is, an opened one was removed
+  // (or, without an id, was never in it).
+  // An opened entry whose fields were all cleared is looked for by its id (`openedId`); not found, it is handled as removed.
+  const clearedAt = reloaded && openIndex !== null && count === 0 && openedId ? fromResume.findIndex((entry) => idOf(entry) === openedId) : -1;
+  if (clearedAt >= 0) at = clearedAt;
+  const formNotInReload = reloaded && (at < 0 || (openIndex !== null && count === 0 && clearedAt < 0));
+  // An opened entry the server never had (no id) was not removed by it: it stays open, in its place among the entries the
+  // server never had, so Back still puts it back. Handled as removed, Back dropped it from the resume. One the server's copy
+  // holds under an id (the entry as opened, `openedOriginal`, is there without its id: saved before the id reached the
+  // editor) is handled as before, so Back does not list it twice. Only an id this editor does not hold yet can be that
+  // entry's: an id it already lists (or wrote) belongs to another entry, which may have the very same fields.
+  const knownIds = new Set([...saved, ...written].map(idOf).filter((id) => id !== ""));
+  const onServerUnderId = (entry: T | undefined) => entry !== undefined && fromResume.some((other) => idOf(other) !== "" && !knownIds.has(idOf(other)) && same({ ...other, id: undefined }, { ...entry, id: undefined }));
+  const openedHasId = Boolean(openedId) || formWritten.some((entry) => idOf(entry) !== "") || onServerUnderId(openedOriginal);
+  const openedRemoved = formNotInReload && openIndex !== null && openedHasId;
+  const openedNotOnServer = formNotInReload && openIndex !== null && !openedHasId;
+  if (formNotInReload) at = fromResume.length;
   if (at < 0) return unchanged;
   // Copies are counted without ids: a sync that gives a saved twin its id has removed nothing.
   const copies = (list: T[], entry: T) => withoutIds(list).filter((other) => same(other, { ...entry, id: undefined })).length;
-  if (formWritten.some((entry) => idOf(entry) === "" && copies(fromResume, entry) < copies(written, entry))) {
+  if (!formNotInReload && formWritten.some((entry) => idOf(entry) === "" && copies(fromResume, entry) < copies(written, entry))) {
     return unchanged;
   }
-  const without = (list: T[], from: number): T[] => [...list.slice(0, from), ...list.slice(from + count)];
-  const restRaw = without(fromResume, at);
+  const opened = clearedAt >= 0 || (reloaded && !formNotInReload && openIndex !== null && count === 1 && idOf(formWritten[0]) !== "") ? fromResume[at] : undefined;
+  const without = (list: T[], from: number, n = count): T[] => [...list.slice(0, from), ...list.slice(from + n)];
+  const restRaw = without(fromResume, at, clearedAt >= 0 ? 1 : count);
   const restWrittenRaw = without(written, writtenAt);
   let rest = listed(restRaw);
   let restWritten = listed(restWrittenRaw);
   // Where the form is in the filtered lists: the entries in front of it that `listed` keeps.
   const formPlace = listed(restRaw.slice(0, at)).length;
   const writtenPlace = listed(restWrittenRaw.slice(0, writtenAt)).length;
-  if (openIndex !== null && keepsOriginal && saved[openIndex] !== undefined) {
+  if (openIndex !== null && keepsOriginal && saved[openIndex] !== undefined && !openedRemoved && !openedNotOnServer) {
     // The opened entry goes back where the form is.
-    rest = [...rest.slice(0, formPlace), saved[openIndex], ...rest.slice(formPlace)];
+    rest = [...rest.slice(0, formPlace), opened ?? saved[openIndex], ...rest.slice(formPlace)];
     restWritten = [...restWritten.slice(0, writtenPlace), saved[openIndex], ...restWritten.slice(writtenPlace)];
+  }
+  if (reloaded) {
+    // The server's copy is the truth for every entry but the form's (it may also have removed some), plus the saved
+    // entries it never had (no id: auto-save leaves them out). An opened entry it removed stays in the form as a new one.
+    const others = keepsOriginal && openIndex !== null && !openedNotOnServer ? saved.filter((_, index) => index !== openIndex) : saved;
+    // An opened entry the server never had keeps its place among the entries it never had (they follow the server's).
+    const nextOpenIndex = openIndex === null || openedRemoved ? null
+      : openedNotOnServer ? entriesAfterReload(others.slice(0, openIndex), rest).length
+      : count > 0 || clearedAt >= 0 ? formPlace : openIndex;
+    return { saved: entriesAfterReload(others, rest), openIndex: nextOpenIndex, opened, openedRemoved };
   }
   const adopted = adoptResumeEntries(saved, rest, restWritten);
   // The form moves to its place in the resume's list only when the list it goes into is in the resume's order.
   const inResumeOrder = same(withoutIds(adopted), withoutIds(rest));
-  return { saved: adopted, openIndex: openIndex !== null && count > 0 && inResumeOrder ? formPlace : openIndex };
+  return { saved: adopted, openIndex: openIndex !== null && count > 0 && inResumeOrder ? formPlace : openIndex, opened };
+}
+
+/**
+ * Whether the editor holds input the server does not have: a saved entry without an id (auto-save leaves those out), a
+ * new entry's form with anything typed in it, or an opened entry (`opened`, null for a new one) without an id or
+ * changed since it was opened. While it does, a server reload does not remount the editor (useModalMountVersion): the editor takes the reload
+ * over itself and keeps that input.
+ */
+export function formHasDraft<T extends { id?: string }>(editing: T[], opened: T | null, empty: T, saved: T[]): boolean {
+  if (saved.some((entry) => !entry.id)) return true;
+  if (editing.length === 0) return false;
+  // An opened entry without an id is not on the server either, changed or not.
+  return opened ? !opened.id || !same(editing, [opened]) : editing.some((entry) => !same(entry, empty));
+}
+
+/** After a server reload: the server's entries, then the saved entries it never had (no id: auto-save leaves them out). */
+export function entriesAfterReload<T extends { id?: string }>(saved: T[], fromServer: T[]): T[] {
+  return [...fromServer, ...saved.filter((entry) => !entry.id && !fromServer.some((other) => same(other, entry)))];
+}
+
+/** The opened entry after a reload: each field the user changed since `base` keeps the form's value, the rest the server's. */
+export function mergeEdits<T extends object>(base: T, form: T, server: T): T {
+  const merged = { ...server };
+  for (const key of Object.keys(form) as (keyof T)[]) {
+    if (!same(form[key], base[key])) merged[key] = form[key];
+  }
+  return merged;
 }

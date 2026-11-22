@@ -1,7 +1,8 @@
 import React, { useRef, useEffect, useState } from "react";
 import { entriesWithEditingInPlace } from "../../../_utils/entryOrder";
 import { useResume } from "../../../_context/ResumeContext";
-import { adoptResumeEntries, adoptResumeEntriesAroundOpenForm } from "../../../_utils/adoptResumeEntries";
+import { adoptResumeEntries, adoptResumeEntriesAroundOpenForm, entriesAfterReload, formHasDraft, mergeEdits } from "../../../_utils/adoptResumeEntries";
+import { useReportFormDraft } from "../../../_hooks/useModalMountVersion";
 import { useAISuggestions } from "../../../_hooks/useAISuggestions";
 import { useValidation } from "../../../_hooks/useValidation";
 import AISuggestions from "../AISuggestions";
@@ -78,8 +79,8 @@ const ToolbarButton: React.FC<ToolbarButtonProps> = ({ onClick, title, icon, isA
   </button>
 );
 
-const Projects: React.FC = () => {
-  const { resumeData, setResumeData } = useResume();
+const Projects: React.FC<{ onDraftChange?: (hasDraft: boolean) => void }> = ({ onDraftChange }) => {
+  const { resumeData, setResumeData, serverReloadVersion } = useResume();
   const searchParams = useSearchParams();
   const isEnhancedResume = searchParams.get("source") === "enhanced";
   const {
@@ -190,8 +191,29 @@ const Projects: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [savedEntries, editingEntries, editingOriginalIndex]);
 
+  // A form with unsaved input keeps this editor mounted through a server reload (useModalMountVersion): it takes the
+  // reload over below instead.
+  useReportFormDraft(onDraftChange, formHasDraft(editingEntries, editingOriginalIndex !== null ? editingOriginalEntry : null, emptyProject(), savedEntries));
+  const reloadSeenRef = useRef(serverReloadVersion);
+
   useEffect(() => {
-    if (!resumeData.projects?.length) return;
+    const reloaded = reloadSeenRef.current !== serverReloadVersion;
+    reloadSeenRef.current = serverReloadVersion;
+    if (!resumeData.projects?.length) {
+      if (reloaded) {
+        // The server's copy has none of these entries: only the ones it never had stay; an opened entry with an id stays as a new one.
+        setSavedEntries(prev => entriesAfterReload(prev, []));
+        if (editingOriginalIndex !== null && editingOriginalEntry !== null && !editingOriginalEntry.id) {
+          // An opened entry the server never had (no id) stays opened, in its place among the entries that stay: Back puts it back.
+          setEditingOriginalIndex(savedEntries.slice(0, editingOriginalIndex).filter(entry => !entry.id).length);
+        } else if (editingOriginalIndex !== null) {
+          setEditingEntries(prev => prev.map(entry => ({ ...entry, id: undefined })));
+          setEditingOriginalEntry(null);
+          setEditingOriginalIndex(null);
+        }
+      }
+      return;
+    }
     const fromResume = savedFromResume(resumeData.projects);
     // An entry with data open in the form is not disturbed. A form with nothing typed in it is not "open": a fix that reaches
     // the resume must show in the list, and it must not be put back by this editor's next write-back.
@@ -199,9 +221,26 @@ const Projects: React.FC = () => {
     // A form with data in it: only its own entries are protected; an outside fix to the other entries is taken over now,
     // or the next keystroke would write the old ones back over it.
     if (editingEntries.length > 0 && !formUntouched) {
-      const next = adoptResumeEntriesAroundOpenForm(savedEntries, fromResume, writtenRef.current, editingEntries.filter(hasValidData), editingOriginalIndex);
-      if (next.saved !== savedEntries) setSavedEntries(next.saved);
+      const next = adoptResumeEntriesAroundOpenForm(savedEntries, fromResume, writtenRef.current, editingEntries.filter(hasValidData), editingOriginalIndex, false, undefined, reloaded, editingOriginalEntry?.id, editingOriginalEntry ?? undefined);
+      // The server's copy has no unsaved new entry in it: a new list makes the write-back put the form's entries in again.
+      if (reloaded) setSavedEntries([...next.saved]);
+      else if (next.saved !== savedEntries) setSavedEntries(next.saved);
+      if (next.opened && editingOriginalEntry && editingEntries.length === 1) {
+        // The opened entry keeps what was typed and takes the fix everywhere else; Back now restores the fixed entry.
+        setEditingEntries([mergeEdits(editingOriginalEntry, editingEntries[0], next.opened)]);
+        setEditingOriginalEntry(next.opened);
+      }
+      if (next.openedRemoved) {
+        // The fix removed the entry open in the form: what was typed stays, as a new entry.
+        setEditingEntries(prev => prev.map(entry => ({ ...entry, id: undefined })));
+        setEditingOriginalEntry(null);
+      }
       if (next.openIndex !== editingOriginalIndex) setEditingOriginalIndex(next.openIndex);
+      return;
+    }
+    // A reload with no form open while the list has entries the server never had (formHasDraft): they stay.
+    if (reloaded) {
+      setSavedEntries(prev => entriesAfterReload(prev, fromResume));
       return;
     }
     // With nothing saved yet the empty form hides the list: show the resume's entries instead.

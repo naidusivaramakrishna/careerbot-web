@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   customCategoryApiName,
   isBuiltInCategoryName,
+  removeSkillFromBuckets,
   renameCategoryErrorMessage,
 } from '@/app/(resume)/builder/creation/_utils/skillCategoryName';
 
@@ -83,5 +84,60 @@ describe('renameCategoryErrorMessage', () => {
       .toBe('"X Tools" is not an allowed category name.');
     expect(renameCategoryErrorMessage(new Error('network'), 'X Tools'))
       .toBe('Failed to rename category. Please try again.');
+  });
+});
+
+describe('removeSkillFromBuckets', () => {
+  const names = ['Software Frameworks & Libraries', 'Frameworks & Libraries'];
+  const notFound = () => new Error("Validation error on field 'category': Skill with ID 'x' not found in Software Frameworks & Libraries");
+  const status = (code: number, message: string) => Object.assign(new Error(message), { response: { status: code } });
+
+  it('stops at the first bucket that removed the skill when no second copy is recorded', async () => {
+    const remove = vi.fn().mockResolvedValue(undefined);
+    await removeSkillFromBuckets(names, () => false, remove);
+    expect(remove.mock.calls).toEqual([[names[0]]]);
+  });
+
+  it('also removes a second copy the loader recorded in the other bucket', async () => {
+    const remove = vi.fn().mockResolvedValue(undefined);
+    await removeSkillFromBuckets(names, (name) => name === names[1], remove);
+    expect(remove.mock.calls).toEqual([[names[0]], [names[1]]]);
+  });
+
+  it.each([
+    ['a "not found" message', notFound],
+    ['a 404', () => status(404, 'Request failed with status code 404')],
+    ['a 400 whose body says "not found"', () =>
+      Object.assign(new Error('Request failed with status code 400'), {
+        response: { status: 400, data: { detail: "Skill 'React' not found in category" } },
+      })],
+  ])('skips a bucket that answers with %s and removes from the next one', async (_label, error) => {
+    const remove = vi.fn().mockRejectedValueOnce(error()).mockResolvedValueOnce(undefined);
+    await removeSkillFromBuckets(names, () => false, remove);
+    expect(remove.mock.calls).toEqual([[names[0]], [names[1]]]);
+  });
+
+  it('rejects with the "not found" error when no bucket held the skill', async () => {
+    const first = notFound();
+    const remove = vi.fn().mockRejectedValueOnce(first).mockRejectedValueOnce(notFound());
+    await expect(removeSkillFromBuckets(names, () => true, remove)).rejects.toBe(first);
+  });
+
+  it('rejects with an Error, not undefined, when there is no name to try', async () => {
+    await expect(removeSkillFromBuckets([], () => true, vi.fn())).rejects.toBeInstanceOf(Error);
+  });
+
+  it('rejects on a 5xx even when its message says "not found"', async () => {
+    const failure = status(500, "Skill with ID 'x' not found in Software Frameworks & Libraries");
+    const remove = vi.fn().mockRejectedValueOnce(failure);
+    await expect(removeSkillFromBuckets(names, () => true, remove)).rejects.toBe(failure);
+    expect(remove).toHaveBeenCalledTimes(1);
+  });
+
+  it('rejects on a real refusal and does not try the other bucket', async () => {
+    const refusal = status(400, 'Cannot delete the last skill');
+    const remove = vi.fn().mockRejectedValueOnce(refusal);
+    await expect(removeSkillFromBuckets(names, () => true, remove)).rejects.toBe(refusal);
+    expect(remove).toHaveBeenCalledTimes(1);
   });
 });

@@ -4,7 +4,7 @@
  * form's own entries are protected and the rest is taken over.
  */
 import { describe, it, expect } from "vitest";
-import { adoptResumeEntriesAroundOpenForm as around } from "@/app/(resume)/builder/creation/_utils/adoptResumeEntries";
+import { adoptResumeEntriesAroundOpenForm as around, formHasDraft, mergeEdits } from "@/app/(resume)/builder/creation/_utils/adoptResumeEntries";
 import { entriesWithEditingInPlace } from "@/app/(resume)/builder/creation/_utils/entryOrder";
 
 type Entry = { id?: string; school: string; endDate?: string };
@@ -198,5 +198,152 @@ describe("a new-entry form whose entry is identical to an id-less saved entry (E
   it("control: with the list deduplicated before the cut, the fix to another entry cannot be taken over", () => {
     const saved = [a, idless];
     expect(adopt(saved, listed([{ ...a, endDate: "2019" }, idless, same]), [a, idless, same], [same], null)).toBe(saved);
+  });
+});
+
+// A server reload (AI fix) leaves an editor mounted only while its form has unsaved input (useModalMountVersion).
+describe("formHasDraft and mergeEdits (a server reload while the form is open)", () => {
+  const empty: Entry = { school: "" };
+  const listed: Entry[] = [{ id: "e1", school: "One" }];
+  it("a new entry's form is a draft once anything is typed in it", () => {
+    expect(formHasDraft([empty], null, empty, listed)).toBe(false);
+    expect(formHasDraft([{ school: "New" }], null, empty, listed)).toBe(true);
+    expect(formHasDraft([], null, empty, listed)).toBe(false);
+  });
+  it("an opened entry is a draft once it differs from what was opened, with or without an id, cleared or not", () => {
+    const opened = { id: "e1", school: "Old" };
+    expect(formHasDraft<Entry>([opened], opened, empty, listed)).toBe(false);
+    expect(formHasDraft<Entry>([{ ...opened, school: "Typed" }], opened, empty, listed)).toBe(true);
+    expect(formHasDraft<Entry>([{ ...opened, school: "" }], opened, empty, listed)).toBe(true);
+    expect(formHasDraft<Entry>([{ school: "Typed" }], { school: "Old" }, empty, listed)).toBe(true);
+    // opened and untouched, but the server never had it
+    expect(formHasDraft<Entry>([{ school: "Old" }], { school: "Old" }, empty, listed)).toBe(true);
+  });
+  it("a listed entry the server never had (no id) is unsaved input too, even with no form open", () => {
+    expect(formHasDraft<Entry>([], null, empty, [...listed, { school: "Added, not saved" }])).toBe(true);
+  });
+  it("mergeEdits keeps the typed fields and takes the server's value for the rest", () => {
+    const base = { id: "e1", school: "Old", endDate: "" };
+    expect(mergeEdits(base, { ...base, school: "Typed" }, { ...base, endDate: "2022" })).toEqual({ id: "e1", school: "Typed", endDate: "2022" });
+    // a field both changed: the user's typing wins
+    expect(mergeEdits(base, { ...base, school: "Typed" }, { ...base, school: "Fixed" }).school).toBe("Typed");
+  });
+});
+
+describe("adoptResumeEntriesAroundOpenForm after a server reload", () => {
+  const e1: Entry = { id: "e1", school: "One" };
+  it("keeps a saved entry the server never had (no id) next to the server's entries and the new entry's form", () => {
+    const card: Entry = { school: "Added, not saved" };
+    const draft: Entry = { school: "Typing" };
+    const next = around([e1, card], [{ ...e1, endDate: "2022" }], [e1, card, draft], [draft], null, false, undefined, true);
+    expect(next.saved).toEqual([{ ...e1, endDate: "2022" }, card]);
+    expect(next.openIndex).toBeNull();
+  });
+  it("control: without the reload the same lists keep the editor's saved entries (the form is not found)", () => {
+    const card: Entry = { school: "Added, not saved" };
+    const draft: Entry = { school: "Typing" };
+    const saved = [e1, card];
+    expect(around(saved, [{ ...e1, endDate: "2022" }], [e1, card, draft], [draft], null).saved).toBe(saved);
+  });
+});
+
+describe("adoptResumeEntriesAroundOpenForm after a server reload: an opened entry it cannot find", () => {
+  const e1: Entry = { id: "e1", school: "One" };
+  const e2: Entry = { id: "e2", school: "Two" };
+  it("an opened entry whose fields were all cleared is found by its id: it stays open, the server's copy is not listed twice", () => {
+    // saved without the opened e2 (the non-Education editors take it out while it is open); the form has no data
+    const next = around([e1], [{ ...e1, endDate: "2022" }, { ...e2, endDate: "2023" }], [e1], [], 1, false, undefined, true, "e2");
+    expect(next.openedRemoved).toBeFalsy();
+    expect(next.openIndex).toBe(1);
+    expect(next.opened).toEqual({ ...e2, endDate: "2023" });
+    expect(next.saved).toEqual([{ ...e1, endDate: "2022" }]);
+  });
+  it("a cleared opened entry found by its id moves to its place in the server's list", () => {
+    // the server added e0 in front: the opened e2 is now third
+    const e0: Entry = { id: "e0", school: "Zero" };
+    const next = around([e1], [e0, e1, e2], [e1], [], 1, false, undefined, true, "e2");
+    expect(next.openIndex).toBe(2);
+    expect(next.saved).toEqual([e0, e1]);
+  });
+  it("a cleared opened entry the server no longer has is handled as removed", () => {
+    const next = around([e1], [{ ...e1, endDate: "2022" }], [e1], [], 1, false, undefined, true, "e2");
+    expect(next.openedRemoved).toBe(true);
+    expect(next.openIndex).toBeNull();
+    expect(next.saved).toEqual([{ ...e1, endDate: "2022" }]);
+  });
+  it("Education (keepsOriginal): an id-less opened entry the server cannot have stays opened, kept once, after the server's entries", () => {
+    const idless: Entry = { school: "Local" };
+    const typed: Entry = { school: "Local, edited" };
+    const next = around([e1, idless], [e1], [e1, typed], [typed], 1, true, undefined, true);
+    expect(next.openedRemoved).toBeFalsy();
+    expect(next.openIndex).toBe(1);
+    expect(next.saved).toEqual([e1, idless]);
+  });
+  it("an id-less opened entry (typed, unchanged or cleared) is not handled as removed: Back can still put it back", () => {
+    const idless: Entry = { school: "Local" };
+    const fixed = { ...e1, endDate: "2022" };
+    for (const [written, open] of [[[e1, idless], [idless]], [[e1, { school: "Local, edited" }], [{ school: "Local, edited" }]], [[e1], []]] as Entry[][][]) {
+      const next = around([e1], [fixed], written, open, 1, false, undefined, true);
+      expect(next.openedRemoved).toBeFalsy();
+      expect(next.openIndex).toBe(1);
+      expect(next.saved).toEqual([fixed]);
+    }
+  });
+  it("an id-less opened entry keeps its place among the other entries the server never had", () => {
+    const [localA, localB]: Entry[] = [{ school: "Local A" }, { school: "Local B" }];
+    const fixed = { ...e1, endDate: "2022" };
+    // [e1, localA, localB] with localB open: the non-Education editors list [e1, localA] while it is open
+    const next = around([e1, localA], [fixed], [e1, localA, localB], [localB], 2, false, undefined, true);
+    expect(next.openIndex).toBe(2);
+    expect(next.saved).toEqual([fixed, localA]);
+    expect(entriesWithEditingInPlace(next.saved, [localB], next.openIndex)).toEqual([fixed, localA, localB]);
+    // Education keeps the opened entry in its list
+    const edu = around([e1, localA, localB], [fixed], [e1, localA, localB], [localB], 2, true, undefined, true);
+    expect(edu.openIndex).toBe(2);
+    expect(edu.saved).toEqual([fixed, localA, localB]);
+    // opened in front of another id-less entry
+    const first = around([e1, localB], [fixed], [e1, localA, localB], [localA], 1, false, undefined, true);
+    expect(first.openIndex).toBe(1);
+    expect(first.saved).toEqual([fixed, localB]);
+  });
+  it("an id-less opened entry the server's copy holds under an id (saved before the id came back) is handled as removed, as before", () => {
+    const local: Entry = { school: "Local" };
+    const onServer: Entry = { id: "e9", school: "Local" };
+    // unchanged and typed form: the entry as opened is the server's entry
+    expect(around([e1], [e1, onServer], [e1, local], [local], 1, false, undefined, true, undefined, local).openedRemoved).toBe(true);
+    const typedForm: Entry = { school: "Local, edited" };
+    expect(around([e1], [e1, onServer], [e1, typedForm], [typedForm], 1, false, undefined, true, undefined, local).openedRemoved).toBe(true);
+    // control: the same typed form whose original the server does not have stays opened
+    expect(around([e1], [e1], [e1, typedForm], [typedForm], 1, false, undefined, true, undefined, local).openedRemoved).toBeFalsy();
+    // control: typing the form into another server entry's content does not make it that entry
+    const asE1: Entry = { school: "One" };
+    const next = around([e1], [e1], [e1, asE1], [asE1], 1, false, undefined, true, undefined, local);
+    expect(next.openedRemoved).toBeFalsy();
+    expect(next.openIndex).toBe(1);
+  });
+  it("an id-less opened entry identical to a SEPARATE server entry (one the editor already lists under its id) stays opened: Back keeps both", () => {
+    // [e1, twin of e1 without an id], the twin open: the server's e1 is the listed entry, not the opened one
+    const twin: Entry = { school: "One" };
+    for (const open of [[twin], [{ school: "One, edited" }], []] as Entry[][]) {
+      const written = open.length ? [e1, open[0]] : [e1];
+      const next = around([e1], [e1], written, open, 1, false, undefined, true, undefined, twin);
+      expect(next.openedRemoved).toBeFalsy();
+      expect(next.openIndex).toBe(1);
+      expect(entriesWithEditingInPlace(next.saved, [twin], next.openIndex)).toEqual([e1, twin]);
+    }
+    // Education keeps the opened entry in its list
+    const edu = around([e1, twin], [e1], [e1, twin], [twin], 1, true, undefined, true, undefined, twin);
+    expect(edu.openedRemoved).toBeFalsy();
+    expect(edu.openIndex).toBe(1);
+    expect(edu.saved).toEqual([e1, twin]);
+    // control: the twin saved meanwhile (the server has it under an id the editor does not know yet) is still handled as removed
+    const saved: Entry = { id: "e9", school: "One" };
+    expect(around([e1], [e1, saved], [e1, twin], [twin], 1, false, undefined, true, undefined, twin).openedRemoved).toBe(true);
+  });
+  it("control: an opened entry with an id the server no longer has is still handled as removed", () => {
+    const e2: Entry = { id: "e2", school: "Two" };
+    const next = around([e1], [e1], [e1, e2], [e2], 1, false, undefined, true, "e2");
+    expect(next.openedRemoved).toBe(true);
+    expect(next.openIndex).toBeNull();
   });
 });

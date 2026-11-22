@@ -27,10 +27,9 @@ import {
   customCategoryApiName,
   deleteCategoryErrorMessage,
   isBuiltInCategoryName,
-  isSkillNotFoundError,
   builtInCategoryKey,
   removeFromEveryBucket,
-  removeFromFirstBucket,
+  removeSkillFromBuckets,
   renameCategoryErrorMessage,
   skillCategoryApiNames,
 } from "../../../_utils/skillCategoryName";
@@ -499,41 +498,24 @@ const Skills: React.FC = () => {
                           try {
                             const apiCategory = skillCategoryApiName(cat.key);
                             // Skills of an older or imported save sit under the label's name, not apiCategory.
-                            // Each bucket's copy has its own id (skillIdForBucket); the category-wide id is the fallback.
-                            // When the load recorded a copy in more than one bucket, every one of them is deleted (a copy
-                            // left behind comes back on reload); otherwise the first bucket that holds it is enough.
-                            const bucketNames = skillCategoryApiNames(cat.key);
-                            const recordedBuckets = bucketNames.filter(
-                              (name) => categorizedSkills.skill_id_map?.[skillBucketIdKey(cat.key, name, skill)] !== undefined,
-                            );
-                            const removeFrom = async (remove: (name: string) => Promise<unknown>) => {
-                              if (recordedBuckets.length <= 1) return removeFromFirstBucket(bucketNames, remove);
-                              // Every recorded copy; a bucket that no longer holds it is skipped, but a delete that
-                              // found the skill nowhere still fails (the chip then stays).
-                              let deleted = false;
-                              let notFound: unknown;
-                              for (const name of recordedBuckets) {
-                                try {
-                                  await remove(name);
-                                  deleted = true;
-                                } catch (err) {
-                                  if (!isSkillNotFoundError(err)) throw err;
-                                  notFound ??= err;
-                                }
-                              }
-                              if (!deleted) throw notFound;
-                            };
-                            const bucketSkillId = (name: string) =>
-                              skillIdForBucket(categorizedSkills.skill_id_map, cat.key, name, skill, skillIdentifier);
+                            // The loader shows both buckets as one category, so a second copy the loader recorded
+                            // (skillBucketIdKey) is deleted too, each copy by its own id (skillIdForBucket).
+                            const idMap = categorizedSkills.skill_id_map;
+                            const removeFrom = (remove: (name: string, id: string) => Promise<unknown>) =>
+                              removeSkillFromBuckets(
+                                skillCategoryApiNames(cat.key),
+                                (name) => idMap?.[skillBucketIdKey(cat.key, name, skill)] !== undefined,
+                                (name) => remove(name, skillIdForBucket(idMap, cat.key, name, skill, skillIdentifier)),
+                              );
                             if (isEnhancedResume) {
-                              await removeFrom((name) => deleteSkillFromEnhancedResume(resumeData.resume_id!, name, bucketSkillId(name)));
+                              await removeFrom((name, id) => deleteSkillFromEnhancedResume(resumeData.resume_id!, name, id));
                               // The delete endpoint only returns the technical_skills
                               // array, not a rescored ats_display -- resolve any "not
                               // demonstrated" suggestion for this exact skill locally
                               // instead of waiting on a rescore that never happens.
                               resolveSkillRemovedSuggestions(skill, apiCategory);
                             } else {
-                              await removeFrom((name) => deleteSkillById(resumeData.resume_id!, name, bucketSkillId(name)));
+                              await removeFrom((name, id) => deleteSkillById(resumeData.resume_id!, name, id));
                             }
                             setResumeData(prev => {
                               const newMap = { ...(prev.categorizedSkills?.skill_id_map ?? {}) };
