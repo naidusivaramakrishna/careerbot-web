@@ -7,8 +7,9 @@
 // premium/credit action), jobTracking.ts (localStorage), targetRole.ts, fixResumeForJob.ts, smartMatchError.ts,
 // job-cards/ApplicationModal.tsx, home/JobsHomePage.tsx (/jobs), tracking/_components/JobTracker.tsx (/jobs/tracking)
 // and tracker/_components/JobTracker.tsx (/tracker). Still at their old paths: the app/(jobs) route files, the
-// jobslogin files open PR #512 edits, and MatchAnalysisModal (premiumApi); AB#3575 moved JobCard/JobPreviewModal/JobList/JobDetailsInline/JobsContents/JobsFilterSidebar/NancyChat/JobsRightSidebar/TrendingSkillsCard (old paths are bridges)
-// (relative imports that would not resolve at the new path). AB#3489 rewired the moved files' imports that cost nothing: own
+// jobslogin files open PR #512 edits, and MatchAnalysisModal (premiumApi). AB#3575 moved JobCard/JobPreviewModal/JobList/
+// JobDetailsInline/JobsContents/JobsFilterSidebar/NancyChat/JobsRightSidebar/TrendingSkillsCard (old paths are bridges; their
+// legacy @/ imports stay). AB#3489 rewired the moved files' imports that cost nothing: own
 // files relative (jobsApi, jobTracking, jobIdHelper). AB#3494 (owner 2026-11-20 night (b)/(c)) moved the other legacy
 // imports onto small split doors of their modules (foundation/http/doors/http, foundation/tracing/doors/correlationId,
 // foundation/session-ui/doors/{SignUpModal,useAuth,useCurrentUserId}, foundation/utils/doors/validators,
