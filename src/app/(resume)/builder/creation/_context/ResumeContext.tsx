@@ -3366,12 +3366,14 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
     // The fixed card keeps the suggestion's own text: show it with the number the user typed, as the resume has it.
     if (blankNumbers?.length || (typeof blankValue === "string" && blankValue)) {
       const fill = (text: string) => (blankNumbers ? fillMetricBlanks(text, blankNumbers) : fillMetricBlank(text, blankValue as string));
-      // Only the fixed card: after a re-scan another, still-open card can carry the same id.
-      setEnhancedSuggestions(previous => previous.map(item => item.id !== suggestionId || item.status !== "fixed" ? item : {
-        ...item,
-        message: fill(item.message),
-        ...(typeof item.after_example === "string" ? { after_example: fill(item.after_example) } : {}),
-      }));
+      // Only the fixed card: after a re-scan another, still-open card can carry the same id, and so can an earlier
+      // finished fix of another issue (isSameIssue), whose text must keep what it had.
+      setEnhancedSuggestions(previous => previous.map(item =>
+        item.id !== suggestionId || item.status !== "fixed" || (acted && !isSameIssue(item, acted)) ? item : {
+          ...item,
+          message: fill(item.message),
+          ...(typeof item.after_example === "string" ? { after_example: fill(item.after_example) } : {}),
+        }));
     }
     const responseData = response as unknown as Record<string, unknown>;
     const responseState = responseData.enhancer_state as Record<string, unknown> | undefined;
@@ -3501,8 +3503,12 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
       .filter(s => s.status !== "fixed" && s.section.toLowerCase() === "skills" && pattern.test(s.message));
     const matchingIds = matchingCards.map(s => s.id);
     if (matchingIds.length === 0) return;
-    setEnhancedSuggestions(previous =>
-      matchingIds.reduce((acc, id) => markSuggestionFixed(acc, id), previous));
+    // Only the open cards of this skill: a scan can reuse their id for another issue (see isSameIssue). Marked by id
+    // alone, that card turned green too, and a fixed one got its turned-off Undo back (then counted by undoFix's guard).
+    setEnhancedSuggestions(previous => previous.map(suggestion =>
+      suggestion.status !== "fixed" && matchingCards.some(card => isSameIssue(suggestion, card))
+        ? { ...suggestion, status: "fixed" as const, undoAvailable: true }
+        : suggestion));
     setEnhancedAtsScore(previous => {
       if (!previous?.section_breakdown) return previous;
       // Capture exactly what's removed (section name + full deduction
