@@ -537,6 +537,26 @@ describe('Skills editor — custom category named like a built-in category', () 
     expect(latest.data!.categorizedSkills!.frameworks).toEqual(['React']);
   });
 
+  // An enhanced resume lists its built-in buckets as custom boxes ("Soft Skills" from the parser). A second box named
+  // "Soft Skill" sends its skills to the same softSkills bucket, so deleting it would clear the parser's Soft Skills.
+  it('does NOT delete a box of an enhanced resume when another box with skills maps to the same built-in bucket', async () => {
+    search.source = 'enhanced';
+    const { deleteSkillCategoryFromEnhancedResume } = await import('@/api/enhancerApi');
+    const { toast } = await import('sonner');
+    const skills = {
+      ...baseSkills(),
+      soft_skills: [] as string[],
+      custom_categories: [
+        { id: 'c1', name: 'Soft Skills', skills: ['Leadership'] },
+        { id: 'c2', name: 'Soft Skill', skills: ['Empathy'] },
+      ],
+    };
+    render(<Harness initial={{ resume_id: 'r1', categorizedSkills: skills }} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Soft Skill' }));
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+    expect(deleteSkillCategoryFromEnhancedResume).not.toHaveBeenCalled();
+  });
+
   it('deletes "Framework" of an enhanced resume under the built-in name when the Frameworks bucket is empty', async () => {
     search.source = 'enhanced';
     const { deleteSkillCategoryFromEnhancedResume } = await import('@/api/enhancerApi');
