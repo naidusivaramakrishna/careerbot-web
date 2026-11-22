@@ -1745,7 +1745,21 @@ const EditorTab: React.FC<Props> = ({
             return String(field.value).trim() !== '';
           }));
         })()
-      : true;
+      // Every other section: the one completion rule (the card's tick and the sidebar use it too). Forcing `true` here
+      // showed a green tick that the next change took away, e.g. a Skills save whose skills the domain does not print.
+      // Personal Info is saved from the form, which the resume does not hold yet: check what was just saved. A section
+      // the rule does not cover (Declaration and the like, also saved from the form) keeps the tick its Save validated.
+      : (() => {
+          const rule = (data: unknown) =>
+            sectionHasSavedData(data as never, openModalSection, getActiveDomain(), { enhanced: isEnhancedResume });
+          if (openModalSection === "Personal Info") {
+            const saved = transformFormDataToBackend(openModalSection) as Record<string, unknown>;
+            return rule({ ...resumeDataRef.current, personalInfo: { ...resumeDataRef.current.personalInfo, ...saved } });
+          }
+          const ruleCovers = Boolean(SECTION_STATE_KEYS[openModalSection])
+            || openModalSection === "Skills" || openModalSection === "Professional Summary";
+          return ruleCovers ? rule(resumeDataRef.current) : true;
+        })();
     setCompletionStatus((prev) => ({
       ...prev,
       [openModalSection]: isComplete,

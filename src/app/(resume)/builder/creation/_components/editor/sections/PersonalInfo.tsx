@@ -110,10 +110,10 @@ const PersonalInfo: React.FC<PersonalInfoProps> = ({ formData, errors, onChange,
     // The API owns the builder's account email: visible, not changeable through
     // a resume-section save. Enhanced resumes with no email may enter one.
     { field: "Email", key: "email", required: true, type: "email", maxLength: 254, readOnly: !emailEditable.current },
-    // Location improves ATS context but is not required to save a resume. It
-    // must remain removable so a user can undo an ATS-driven addition and let
-    // the server reopen the related recommendation.
-    { field: "Location", key: "location", required: false, maxLength: 100 },
+    // Required (marked "*") for a resume built here: Save, the blur check and the section tick all read it as
+    // required. On an enhanced resume it stays optional and removable: the ATS scan suggests it, and a user
+    // must be able to undo that fix and let the server reopen the recommendation.
+    { field: "Location", key: "location", required: !isEnhancedResume, maxLength: 100 },
     { field: "LinkedIn URL", key: "linkedinUrl", required: false, type: "url" },
     { field: "GitHub URL", key: "githubUrl", required: false, type: "url" },
     { field: "Portfolio URL", key: "portfolioUrl", required: false, type: "url" },

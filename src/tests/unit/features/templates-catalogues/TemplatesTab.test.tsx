@@ -10,6 +10,7 @@
  *   - Clicking a career-level card clears user_chose_style_{email}
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { sectionOrderKey, sectionOrderSeedKey } from '@/app/(resume)/builder/creation/_lib/sectionOrderStorage';
 import { render, screen, fireEvent, waitFor, within, configure } from '@testing-library/react';
 import React from 'react';
 
@@ -432,7 +433,8 @@ describe('TemplatesTab — section order preservation', () => {
     (window.localStorage.getItem as ReturnType<typeof vi.fn>).mockImplementation((key: string) => {
       if (key === 'userEmail') return USER_EMAIL;
       if (key === `domainFamily_${USER_EMAIL}`) return 'marine';
-      if (key === `sectionOrder_${USER_EMAIL}`) {
+      // this resume's own order (per resume since AB#3248)
+      if (key === sectionOrderKey(USER_EMAIL, 'resume-1')) {
         // Marine sections + Languages (user-added, not in any domain)
         return JSON.stringify(['Personal Info', 'Professional Summary', 'Maritime Certifications', 'Skills', 'Work Experience', 'Languages']);
       }
@@ -478,7 +480,7 @@ const cardOf = (cardName: string): HTMLElement =>
 const EARLY = 'Software Engineering Early Career Template';
 const FRESHER = 'Software Engineering Fresher Template';
 const sectionOrderWrites = () =>
-  (window.localStorage.setItem as ReturnType<typeof vi.fn>).mock.calls.filter(([key]) => key === `sectionOrder_${USER_EMAIL}`);
+  (window.localStorage.setItem as ReturnType<typeof vi.fn>).mock.calls.filter(([key]) => key === sectionOrderKey(USER_EMAIL, 'resume-1') || key === sectionOrderSeedKey(USER_EMAIL));
 
 describe('TemplatesTab — career-level card: Preview does not apply', () => {
   beforeEach(() => {
