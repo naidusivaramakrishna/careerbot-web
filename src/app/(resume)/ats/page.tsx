@@ -1,4 +1,4 @@
-import HomePage from "@/modules/candidate-features/ats/_components/HomePage";
+import HomePage from "./_components/HomePage";
 
 export default function AtsPage() {
   return <HomePage />;
