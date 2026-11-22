@@ -1,7 +1,7 @@
 /**
  * Stage 3 move (AB#3557): 4 institution overview dashboards moved from src/app/institution/_components to
- * src/modules/college/institution/overview/_components, and src/lib/facultyAssignment.ts moved to
- * src/modules/college/institution/assignments/lib. Each old path is a bridge re-exporting the moved file.
+ * src/modules/college/app-shell/_components/overview, and src/lib/facultyAssignment.ts moved to
+ * src/modules/college/institution/people/lib. Each old path is a bridge re-exporting the moved file.
  * This test proves every old path exposes exactly the runtime export names it had before the move, with the same
  * identity as the new path, that each bridge is the exact text (directive mirrors the original file), and that the
  * moved file is byte-identical to the original apart from the rewritten relative imports.
@@ -14,19 +14,19 @@ import { describe, expect, it } from "vitest";
 
 // [old path without extension, new path without extension, extension, runtime exports, original had 'use client']
 const FILES: Array<[string, string, string, string[], boolean]> = [
-  ["src/app/institution/_components/FacultyOverview", "src/modules/college/institution/overview/_components/FacultyOverview", "tsx", ["FacultyOverview"], true],
-  ["src/app/institution/_components/CpoOverview", "src/modules/college/institution/overview/_components/CpoOverview", "tsx", ["CpoOverview"], true],
-  ["src/app/institution/_components/HodOverview", "src/modules/college/institution/overview/_components/HodOverview", "tsx", ["HodOverview"], true],
+  ["src/app/institution/_components/FacultyOverview", "src/modules/college/app-shell/_components/overview/FacultyOverview", "tsx", ["FacultyOverview"], true],
+  ["src/app/institution/_components/CpoOverview", "src/modules/college/app-shell/_components/overview/CpoOverview", "tsx", ["CpoOverview"], true],
+  ["src/app/institution/_components/HodOverview", "src/modules/college/app-shell/_components/overview/HodOverview", "tsx", ["HodOverview"], true],
   [
     "src/app/institution/_components/StudentOverview",
-    "src/modules/college/institution/overview/_components/StudentOverview",
+    "src/modules/college/app-shell/_components/overview/StudentOverview",
     "tsx",
     ["formatRecordDate", "RECORD_DATE_LABEL", "formatRecordDateLabel", "completedActivityCount", "StudentOverview"],
     true,
   ],
   [
     "src/lib/facultyAssignment",
-    "src/modules/college/institution/assignments/lib/facultyAssignment",
+    "src/modules/college/institution/people/lib/facultyAssignment",
     "ts",
     ["assignmentOutcomeMessage", "facultyOptionLabel", "ROSTER_WARNING_SIZE"],
     false,
