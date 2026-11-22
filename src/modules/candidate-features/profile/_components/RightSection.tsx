@@ -31,7 +31,7 @@ import {
 
 import { useProfileContext } from '../context/ProfileContext'
 import { ResumeExtractResponse, extractResume } from "@/api/resumeParsingApi";
-import { useDashboard } from "@/contexts/DashboardContext";
+import { useDashboardRefresh } from "@/modules/foundation/dashboard-refresh/doors/dashboardRefresh";
 import { Crown, MessageSquare, Upload, User, CheckCircle } from "lucide-react";
 import { notifyOcrOutOfTime } from "@/utils/parseWarnings";
 
@@ -70,7 +70,7 @@ const hasImportableSection = (mapped: Partial<ProfileData>): boolean => {
 const RightSection = ({ completeness, missingFields, weightedForStudent = false }: RightSectionProps) => {
     const router = useRouter();
     const { setProfileData } = useProfileContext();
-    const { refreshDashboard } = useDashboard();
+    const refreshDashboard = useDashboardRefresh();
     const completionPercentage = completeness;
     const [uploading, setUploading] = useState(false)
     const fileInputRef = useRef<HTMLInputElement>(null)

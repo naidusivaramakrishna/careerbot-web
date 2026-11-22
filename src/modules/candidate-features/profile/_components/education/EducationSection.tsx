@@ -8,7 +8,7 @@ import EducationList from "./EducationList";
 import EducationForm from "./EducationForm";
 import { EducationSectionProps, ValidationError } from "../../_types/education-types";
 import { useProfileContext } from "../../context/ProfileContext";
-import { useDashboard } from "@/contexts/DashboardContext";
+import { useDashboardRefresh } from "@/modules/foundation/dashboard-refresh/doors/dashboardRefresh";
 import ConfirmDeleteModal from "../ConfirmDeleteModal";
 import Modal from "@/components/common/Modal";
 import EducationEmptyState from "./EducationEmptyState";
@@ -22,7 +22,7 @@ export default function EducationSection({
     isAutoFill = false,
 }: EducationSectionPropsWithAutoFill) {
     const { setProfileData } = useProfileContext(); //  Get setProfileData from context
-    const { refreshDashboard } = useDashboard();
+    const refreshDashboard = useDashboardRefresh();
     const [editingIndex, setEditingIndex] = useState<number | null>(0);
     const [educationForm, setEducationForm] = useState<Partial<Education>>({});
     const [validationErrors, setValidationErrors] = useState<ValidationError[]>([]);
