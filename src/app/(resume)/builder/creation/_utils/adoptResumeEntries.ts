@@ -16,7 +16,7 @@
  *    and only when both lists have the same length, as before. An entry the user has removed never comes back this way;
  *  - anything else changed from outside (a fix, a reload): take the resume's entries over.
  * An empty answer never empties the list: removing the last entry belongs to the editor's own Delete.
- * The caller does not call this while an entry with data is open in the editor.
+ * While an entry with data is open in the editor, the caller uses adoptResumeEntriesAroundOpenForm (below).
  */
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
 const withoutIds = <T extends { id?: string }>(list: T[]) => list.map((entry) => ({ ...entry, id: undefined }));
@@ -38,4 +38,46 @@ export function adoptResumeEntries<T extends { id?: string }>(saved: T[], fromRe
     return changed ? next : saved;
   }
   return same(fromResume, saved) ? saved : fromResume;
+}
+
+/**
+ * adoptResumeEntries for an editor whose form has data in it. The resume then holds the editor's saved entries with the
+ * form's entries (`open`, the ones with data) in them: appended for a new entry (`openIndex` null), or at `openIndex`
+ * for an entry opened for editing. Skipping the takeover in that state dropped an outside fix for good: the next
+ * keystroke wrote the old saved entries back over it. Here only the form's own entries are protected: they are cut out
+ * of the resume's list (and of `written`) and the rest is taken over as usual.
+ *
+ * `keepsOriginal`: the editor keeps the entry it opened for editing in `saved` (Education); the others take it out.
+ * When the form's entries cannot be told apart in the resume's list, `saved` is returned unchanged, as before:
+ *  - new entry: the resume's last entries must be exactly what the editor wrote for the form (a sync keeps local
+ *    id-less entries as they are and puts them after the server's);
+ *  - edited entry: the list must have the length the editor wrote (nothing added or removed from outside).
+ */
+export function adoptResumeEntriesAroundOpenForm<T extends { id?: string }>(
+  saved: T[],
+  fromResume: T[],
+  written: T[] | null,
+  open: T[],
+  openIndex: number | null,
+  keepsOriginal = false,
+): T[] {
+  if (!written) return saved;
+  const count = open.length;
+  let at: number;
+  if (openIndex === null) {
+    at = fromResume.length - count;
+    const writtenAt = written.length - count;
+    if (at < 0 || writtenAt < 0 || !same(fromResume.slice(at), written.slice(writtenAt))) return saved;
+  } else {
+    if (fromResume.length !== written.length) return saved;
+    at = Math.min(openIndex, fromResume.length - count);
+    if (at < 0) return saved;
+  }
+  const cut = (list: T[], from: number): T[] => {
+    const rest = [...list.slice(0, from), ...list.slice(from + count)];
+    if (openIndex !== null && keepsOriginal && saved[openIndex] !== undefined) rest.splice(openIndex, 0, saved[openIndex]);
+    return rest;
+  };
+  const writtenAt = openIndex === null ? written.length - count : at;
+  return adoptResumeEntries(saved, cut(fromResume, at), cut(written, writtenAt));
 }

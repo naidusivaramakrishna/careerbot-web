@@ -1,7 +1,7 @@
 import React, { useRef, useEffect, useState } from "react";
 import { entriesWithEditingInPlace } from "../../../_utils/entryOrder";
 import { useResume } from "../../../_context/ResumeContext";
-import { adoptResumeEntries } from "../../../_utils/adoptResumeEntries";
+import { adoptResumeEntries, adoptResumeEntriesAroundOpenForm } from "../../../_utils/adoptResumeEntries";
 import { useAISuggestions } from "../../../_hooks/useAISuggestions";
 import { useValidation } from "../../../_hooks/useValidation";
 import AISuggestions from "../AISuggestions";
@@ -196,7 +196,12 @@ const Projects: React.FC = () => {
     // An entry with data open in the form is not disturbed. A form with nothing typed in it is not "open": a fix that reaches
     // the resume must show in the list, and it must not be put back by this editor's next write-back.
     const formUntouched = editingOriginalIndex === null && editingEntries.every(e => JSON.stringify(e) === JSON.stringify(emptyProject()));
-    if (editingEntries.length > 0 && !formUntouched) return;
+    // A form with data in it: only its own entries are protected; an outside fix to the other entries is taken over now,
+    // or the next keystroke would write the old ones back over it.
+    if (editingEntries.length > 0 && !formUntouched) {
+      setSavedEntries(prev => adoptResumeEntriesAroundOpenForm(prev, fromResume, writtenRef.current, editingEntries.filter(hasValidData), editingOriginalIndex));
+      return;
+    }
     // With nothing saved yet the empty form hides the list: show the resume's entries instead.
     if (savedEntries.length === 0 && editingEntries.length > 0 && fromResume.length > 0) setEditingEntries([]);
     setSavedEntries(prev => adoptResumeEntries(prev, fromResume, writtenRef.current));

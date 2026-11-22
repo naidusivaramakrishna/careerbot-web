@@ -1,7 +1,7 @@
 import { entriesWithEditingInPlace } from "../../../_utils/entryOrder";
 import React, { useRef, useEffect, useState } from "react";
 import { useResume } from "../../../_context/ResumeContext";
-import { adoptResumeEntries } from "../../../_utils/adoptResumeEntries";
+import { adoptResumeEntries, adoptResumeEntriesAroundOpenForm } from "../../../_utils/adoptResumeEntries";
 import { useAISuggestions } from "../../../_hooks/useAISuggestions";
 import { useValidation } from "../../../_hooks/useValidation";
 import AISuggestions from "../AISuggestions";
@@ -202,7 +202,11 @@ const Internships: React.FC = () => {
       }
       // An entry with data open in the form is not disturbed; a form with nothing typed in it is not "open".
       const formUntouched = editingOriginalIndex === null && editingEntries.every(e => JSON.stringify(e) === JSON.stringify(emptyInternship()));
-      if (editingEntries.length > 0 && !formUntouched) return prev;
+      // A form with data in it: only its own entries are protected (an outside fix to the others is taken over now, or
+      // the next keystroke would write the old ones back over it).
+      if (editingEntries.length > 0 && !formUntouched) {
+        return adoptResumeEntriesAroundOpenForm(prev, resumeData.internships!.filter(hasValidData), writtenRef.current, editingEntries.filter(hasValidData), editingOriginalIndex);
+      }
       // The resume changed from outside this editor (backend ids, an enhancer fix, a reload): take the entries over.
       return adoptResumeEntries(prev, resumeData.internships!.filter(hasValidData), writtenRef.current);
     });
