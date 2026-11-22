@@ -203,7 +203,7 @@ describe("finish assessment-runner/kit (AB#3542)", () => {
     expect(resolveSpec("src/tests/unit/x.test.ts", "react")).toBeNull();
   });
 
-  it("kit is not on the finished-modules list while the run-client import is legacy (add it when that import moves)", () => {
+  it("kit is not on the finished-modules list while the run-client and lazy CodeEditor imports are legacy (add it when both move)", () => {
     const list = JSON.parse(read("scripts/boundaries/finished-modules.json")) as { finished: string[] };
     expect(list.finished).not.toContain(KIT);
   });
