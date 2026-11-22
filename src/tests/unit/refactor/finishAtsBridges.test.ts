@@ -50,7 +50,7 @@ const ITEMS: [string, string, string | null, Mod, Mod, string[]][] = [
     "clearCacheForResume", "downloadResume", "getAllResumes", "parseResume", "processResumeComplete", "readAtsAnalysis", "runAtsScan",
     "storeAtsAnalysis", "withoutEmbeddedImages"]],
   [`${R}ats/_components/HomePage.tsx`, "_components/HomePage.tsx", '"use client";', oHome as Mod, nHome as Mod, DEF],
-  [`${R}ats/_components/landing/FeaturesSection.tsx`, "_components/landing/FeaturesSection.tsx", null, oFeatures as Mod, nFeatures as Mod, DEF],
+  [`${R}ats/_components/landing/FeaturesSection.tsx`, "_components/landing/FeaturesSection.tsx", '"use client";', oFeatures as Mod, nFeatures as Mod, DEF],
   [`${R}ats/_components/upload/ResumeUpload.tsx`, "_components/upload/ResumeUpload.tsx", '"use client";', oUpload as Mod, nUpload as Mod, DEF],
   [`${R}ats/_components/upload/ResumeUploadModal.tsx`, "_components/upload/ResumeUploadModal.tsx", '"use client";', oUploadModal as Mod, nUploadModal as Mod, DEF],
   [`${R}ats/utils/helpers.ts`, "utils/helpers.ts", null, oHelpers as Mod, nHelpers as Mod, [

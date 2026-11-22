@@ -4,10 +4,10 @@
 // Still at their old paths: the route files (page/layout), app/api/ats-score, ATSResumePreview and 3 unused files.
 export * from './networkError';
 // Batch 13 (AB#3395): the ATS analysis item type and sample data (utils/data.ts, from app/(resume)/ats/utils; relative layout kept).
-// The ats screens and ats/utils/helpers.ts stay at their old paths.
+// (ats/utils/helpers.ts moved here in AB#3548; not re-exported from this index.)
 export * from './utils/data';
 // Batch 14 (AB#3397): six "use client" ATS landing sections (_components/landing/*.tsx, from app/(resume)/ats/_components/landing; default
-// exports). FeaturesSection.tsx and ats/_components/HomePage.tsx, which renders them, stay at their old paths.
+// exports). FeaturesSection.tsx and _components/HomePage.tsx, which renders them, moved here in AB#3548 (not re-exported from this index).
 export { default as ATSScannerChecks } from './_components/landing/ATSScannerChecks';
 export { default as BeforeAfterSection } from './_components/landing/BeforeAfterSection';
 export { default as CTABand } from './_components/landing/CTABand';
