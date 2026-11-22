@@ -9,7 +9,7 @@
  *  - the hook does not run until ProfileTabs renders (same mount timing as the direct call);
  *  - the provider freezes the first hook, so a re-render with another function cannot change the hook order;
  *  - a full record built from the REAL types (@/types/institution, @/hooks/useStudentRecord) renders in CollegeProfileSection with
- *    the shown fields (runtime, so a field rename or type change fails a test even though CI's tsc gate is touched-files only);
+ *    the shown fields (runtime: a renamed or removed field fails a test; a purely type-level drift is only seen by tsc, which CI gates on touched files);
  *  - useStudentRecord's type fits the slot (compile-time) and the real /profile page feeds it to the profile (rendered);
  *  - no file of the profile module imports @/hooks/useStudentRecord or other college code.
  */
@@ -61,7 +61,8 @@ vi.mock("@/modules/candidate-features/profile/_components/projects/ProjectsSecti
 
 import ProfileTabs from "@/modules/candidate-features/profile/_components/ProfileTabs";
 
-// compile-time: the real hook fits the slot (tsc fails here if StudentRecordState drifts from the profile's view)
+// compile-time: the real hook fits the slot (tsc reports here if StudentRecordState drifts; CI's tsc gate checks touched files only,
+// so the runtime test below is what guards field renames)
 const _fits: () => ProfileStudentRecordState = useStudentRecord;
 void _fits;
 
