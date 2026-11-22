@@ -135,7 +135,7 @@ Requirements for each summary:
 - Each summary should emphasize a different angle: technical expertise, leadership/impact, or specialized skills
 ${FORMAT_RULES}
 Example format:
-Results-driven Full Stack Developer with ${years} of experience building scalable web applications, with deep expertise in React and Node.js and a focus on performance and maintainable code
+Results-driven Full Stack Developer with ${years} of experience building scalable web applications, with deep expertise in front-end and back-end development and a focus on performance and maintainable code
 
 Strategic Product Manager with ${years} of experience taking features from discovery to launch, aligning cross-functional teams and customer needs in agile environments
 

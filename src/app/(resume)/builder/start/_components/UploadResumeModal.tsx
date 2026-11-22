@@ -383,13 +383,18 @@ export default function UploadResumeModal({ isOpen, onClose }: UploadResumeModal
         // build says the backend has the field (see reuseSavedScan.ts), as the ATS report page does.
         ...(reuseSavedScanEnabled() ? { reuse_saved_scan: true } : {}),
       });
+      // No liveness check yet: the rescan already reset the saved record, so even when the user has left, the
+      // browser's stale fixed state for it is cleared below (only the UI steps are skipped).
       const verification = await verifyFreshEnhancement(fresh);
       if (verification === "retained") {
+        if (!aliveRef.current) return;
+        const fixCount = await countAppliedFixes(fresh);
+        if (!aliveRef.current) return;
         // Keep the latest server response, not the pre-refresh browser copy.
         // If the service declined the refresh, Continue must still open its
         // current data rather than resurrecting an older cached snapshot.
         setPrior({
-          count: Math.max(1, await countAppliedFixes(fresh)),
+          count: Math.max(1, fixCount),
           resumeId: prior.resumeId,
           role: prior.role,
           result: fresh,
@@ -407,6 +412,9 @@ export default function UploadResumeModal({ isOpen, onClose }: UploadResumeModal
         clearStoredFixedSuggestions(id);
         forgetFixedTextFor(id);
       }
+      // Left mid-rescan: the stale fixed state above is still cleared (it would show on the next open), but nothing
+      // is shown here and the user is not pulled into the editor.
+      if (!aliveRef.current) return;
       if (verification === "unknown") {
         toast.warning("Opened the latest scan, but could not verify its saved-fix list.");
       }
@@ -424,10 +432,12 @@ export default function UploadResumeModal({ isOpen, onClose }: UploadResumeModal
       if (Array.isArray(record?.applied_fixes) && countUserAppliedFixes(record.applied_fixes) === 0) {
         clearStoredFixedSuggestions(recordId);
         forgetFixedTextFor(recordId);
+        if (!aliveRef.current) return;
         toast.error(`${message} The earlier fixes were already removed from this resume.`);
         reset();
         return;
       }
+      if (!aliveRef.current) return;
       toast.error(message);
       setStartingFresh(false);
     }

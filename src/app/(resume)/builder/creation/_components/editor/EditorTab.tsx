@@ -56,7 +56,7 @@ function omitAccountManagedEmail(
   return editableFields;
 }
 import { useSearchParams } from "next/navigation";
-import { isValidEmailText } from "./sections/PersonalInfo";
+import { checkNoticePeriodInput, isValidEmailText } from "./sections/PersonalInfo";
 import {
   DragDropContext,
   Droppable,
@@ -220,9 +220,16 @@ export function isFormFieldRequired(key: string, openModalSection: string | null
   return isFieldRequiredForSection(key, openModalSection, enhanced) || isDomainSpecificFieldRequired(key, getActiveDomain());
 }
 
+/** Why Personal Info's Save must not send this Notice Period (the API answers 422), or null when it may. */
+export function noticePeriodSaveError(formData: Record<string, unknown>): string | null {
+  const check = checkNoticePeriodInput(String(formData["notice_period_days"] ?? ""));
+  return check.ok ? null : check.message;
+}
+
 /** The message to show under a form field when the user leaves it, or null when it is fine. */
 export function blurValidationError(key: string, value: string, enhanced = false): string | null {
-  const trimmed = value?.trim() ?? "";
+  // String(): a value loaded from the API can be a number (a Notice Period of 30), which has no trim().
+  const trimmed = String(value ?? "").trim();
 
   if (!trimmed) return isFormFieldRequired(key, null, enhanced) ? "This field is required" : null;
 
@@ -236,6 +243,10 @@ export function blurValidationError(key: string, value: string, enhanced = false
     if (!trimmed.includes("github.com")) return "GitHub URL must be a github.com address";
   } else if (key === "portfolioUrl") {
     if (!hasScheme) return "Portfolio URL must start with http:// or https://";
+  } else if (key === "notice_period_days") {
+    // Typing cannot enter a bad value, but one loaded with the resume (e.g. "30 days" from an import) can be here.
+    const check = checkNoticePeriodInput(trimmed);
+    if (!check.ok) return check.message;
   }
   return null;
 }
@@ -1368,8 +1379,16 @@ const EditorTab: React.FC<Props> = ({
       }
     });
 
+    // A Notice Period loaded with the resume ("30 days") is refused by the API (422): block Save here and say why.
+    const noticePeriodError = openModalSection === "Personal Info" ? noticePeriodSaveError(formData) : null;
+    let hasInvalidNoticePeriod = false;
+    if (noticePeriodError && !newErrors["notice_period_days"]) {
+      newErrors["notice_period_days"] = noticePeriodError;
+      hasInvalidNoticePeriod = true;
+    }
+
     return {
-      isValid: !hasEmptyRequiredFields,
+      isValid: !hasEmptyRequiredFields && !hasInvalidNoticePeriod,
       newErrors
     };
   };
@@ -1548,7 +1567,11 @@ const EditorTab: React.FC<Props> = ({
       Object.entries(newErrors).forEach(([key]) => {
         handleBlur(key, formData[key] || "");
       });
-      toast.error("Please fill in all required fields");
+      // The toast names the reason when a refused Notice Period is the only problem; otherwise the usual message.
+      const noticePeriodError = openModalSection === "Personal Info" ? noticePeriodSaveError(formData) : null;
+      const onlyNoticePeriod = !!noticePeriodError && sectionValidationResult.valid
+        && Object.keys(newErrors).length === 1 && newErrors["notice_period_days"] === noticePeriodError;
+      toast.error(onlyNoticePeriod && noticePeriodError ? noticePeriodError : "Please fill in all required fields");
       focusFirstInvalidField();
       blockedByValidation = true;
       setIsSaving(false);

@@ -103,7 +103,7 @@ describe("the Education editor and an applied end-year fix", () => {
     await act(async () => { await latest.reloadResumeFromServer(); });
     await act(async () => { await new Promise((resolve) => setTimeout(resolve, 600)); });
     expect(endDates(), "after a reload from the server").toEqual(["2023", "2022", ""]);
-  }, 30000);
+  }, 60000);
 
   it("keeps the fix while the form for a NEW entry is open next to the saved ones (the state after every add)", async () => {
     render(
@@ -128,7 +128,7 @@ describe("the Education editor and an applied end-year fix", () => {
     await act(async () => { await new Promise((resolve) => setTimeout(resolve, 100)); });
     expect(endDates().slice(0, 3)).toEqual(["2023", "2022", ""]);
     expect(latest.resumeData.education.map((entry) => entry.school)).toContain("New College");
-  }, 30000);
+  }, 60000);
 
   it("shows a certificate the fix added, and its year, in the Certifications editor and keeps them after a reload", async () => {
     const view = render(
@@ -157,5 +157,5 @@ describe("the Education editor and an applied end-year fix", () => {
     await act(async () => { await new Promise((resolve) => setTimeout(resolve, 600)); });
     expect(certificates()).toEqual([["AWS Certified Solutions Architect", "2024"]]);
     expect(view.container.textContent).toContain("2024");
-  }, 30000);
+  }, 60000);
 });

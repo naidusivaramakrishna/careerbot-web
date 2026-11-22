@@ -68,7 +68,7 @@ const ServiceRecord: React.FC = () => {
     activePopup,
     setActivePopup,
     generateSuggestions,
-  } = useAISuggestions();
+  } = useAISuggestions({ topUp: true });   // bullet section: top up a short answer (once per click)
   // Inside the inline editor the suggestions are a popup (see AISuggestions).
   const isInlineEditor = useContext(InlineEditorContext) !== null;
 

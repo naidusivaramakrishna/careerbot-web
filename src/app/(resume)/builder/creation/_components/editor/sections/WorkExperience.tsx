@@ -91,7 +91,7 @@ const WorkExperience: React.FC = () => {
     activePopup,
     setActivePopup,
     generateSuggestions,
-  } = useAISuggestions();
+  } = useAISuggestions({ topUp: true });   // bullet section: top up a short answer (once per click)
 
   const {
     errors,

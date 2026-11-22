@@ -135,6 +135,25 @@ describe("Notice Period field", () => {
     expect(screen.getByRole("alert").textContent).toMatch(DIGITS_ONLY);
   });
 
+  // Save refuses "30 days", so the user must be able to Backspace it down to "30" (every step on the way is invalid).
+  it("lets a bad value that came with the resume be shortened to digits, and clears the message there", () => {
+    const { container } = render(<Form initial="30 days" />);
+    type(container, "30 day");
+    expect(field(container).value).toBe("30 day");
+    expect(screen.getByRole("alert").textContent).toMatch(DIGITS_ONLY);
+
+    type(container, "30 days!");   // growing it is still refused
+    expect(field(container).value).toBe("30 day");
+
+    type(container, "30");
+    expect(field(container).value).toBe("30");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("does not crash on a Notice Period the API returned as a number", () => {
+    expect(checkNoticePeriodInput(30 as unknown as string)).toEqual({ ok: true, value: "30" });
+  });
+
   it("lets the user empty the field", () => {
     const { container } = render(<Form initial="30" />);
     type(container, "");

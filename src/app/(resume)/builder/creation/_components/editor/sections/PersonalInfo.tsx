@@ -39,7 +39,8 @@ export type NoticePeriodCheck = { ok: true; value: string } | { ok: false; messa
  * so the field can say why a key press had no effect instead of silently ignoring it.
  */
 export function checkNoticePeriodInput(raw: string): NoticePeriodCheck {
-  const value = (raw ?? "").trim();
+  // String(): a value loaded from the API can be a number (30), which has no trim().
+  const value = String(raw ?? "").trim();
   if (value === "") return { ok: true, value: "" };
   if (!/^\d+$/.test(value)) {
     return { ok: false, message: `Enter digits only: a whole number of days from 0 to ${NOTICE_PERIOD_MAX_DAYS}.` };
@@ -167,10 +168,14 @@ const PersonalInfo: React.FC<PersonalInfoProps> = ({ formData, errors, onChange,
       const check = checkNoticePeriodInput(value);
       if (!check.ok) {
         setNoticePeriodHint(check.message);
-        return;
+        // A bad value loaded with the resume ("30 days") must stay editable: let edits that shorten it through, so
+        // Backspace can bring it down to digits (Save refuses it until then). A valid value still refuses the key.
+        const current = String(formData[field] ?? "");
+        if (checkNoticePeriodInput(current).ok || value.length >= current.length) return;
+      } else {
+        setNoticePeriodHint("");
+        value = check.value;
       }
-      setNoticePeriodHint("");
-      value = check.value;
     }
 
     // Once per resume is enough: the flag only says "entered here", so skip the write per keystroke.

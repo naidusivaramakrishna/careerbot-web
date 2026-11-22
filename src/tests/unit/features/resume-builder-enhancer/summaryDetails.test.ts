@@ -134,5 +134,18 @@ describe("buildSummaryPrompt", () => {
       expect(prompt).toMatch(/general to the role/);
       expect(prompt).not.toContain("Skills to feature");
     });
+
+    // The example a prompt gives is copied by the model: with no skills given, no example may name a tool.
+    const TOOL_NAMES = /\b(React|Node\.js|Angular|Vue|Java|JavaScript|TypeScript|Python|SQL|Selenium|AWS|Azure|Docker|Kubernetes|Figma|Jira|Excel|Salesforce)\b/;
+    it.each(["fresher", "intern", "experienced"] as const)("%s: without skills no example names a tool or technology", (level) => {
+      const prompt = buildSummaryPrompt({ ...base, role: "Software Engineer", level, skills: [] });
+      expect(prompt).not.toMatch(TOOL_NAMES);
+    });
+
+    it("Experienced: with skills given, the only tools named are those skills", () => {
+      const prompt = buildSummaryPrompt({ ...base, role: "Software Engineer", skills: ["Python"] });
+      const named = Array.from(prompt.matchAll(new RegExp(TOOL_NAMES.source, "g"))).map((m) => m[1]);
+      expect(new Set(named)).toEqual(new Set(["Python"]));
+    });
   });
 });

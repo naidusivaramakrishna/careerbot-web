@@ -5,7 +5,16 @@ import logger from "@/lib/logger";
 import { toast } from "sonner";
 import { MIN_OPTIONS, mergeOptions } from "../_lib/suggestionOptions";
 
-export function useAISuggestions() {
+export type UseAISuggestionsOptions = {
+  /**
+   * Ask the AI a second time when it answers with fewer than MIN_OPTIONS points (never for "summary"). Off unless
+   * a caller opts in: the top-up is a second, possibly billed /ai/generate-description call per click, so only the
+   * resume builder's bullet sections ask for it, never the profile forms.
+   */
+  topUp?: boolean;
+};
+
+export function useAISuggestions({ topUp = false }: UseAISuggestionsOptions = {}) {
   const [loadingIndex, setLoadingIndex] = useState<number | null>(null);
   const [suggestions, setSuggestions] = useState<Record<number, string[]>>({});
   const [activePopup, setActivePopup] = useState<number | null>(null);
@@ -24,7 +33,7 @@ export function useAISuggestions() {
       // A bullet section needs several points to choose from, but the AI can answer with one. Ask once more and keep
       // the new, different ones; if that request fails the first answer is still shown. (The summary is a single
       // paragraph the user replaces, so it is left alone.)
-      if (type !== "summary" && options.length < MIN_OPTIONS) {
+      if (topUp && type !== "summary" && options.length < MIN_OPTIONS) {
         try {
           options = mergeOptions(options, await generateAIDescription(type, prompt));
         } catch (err) {

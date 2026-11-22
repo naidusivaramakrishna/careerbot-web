@@ -916,6 +916,62 @@ describe('UploadResumeModal', () => {
       expect(mockPush).not.toHaveBeenCalled();
       expect(mockToast.success).not.toHaveBeenCalled();
     });
+
+    // "Start fresh" rescans the file (seconds): leaving during it must not pull the user into the editor either.
+    const leaveDuringStartFresh = async () => {
+      mockEnhanceResume.mockResolvedValueOnce({
+        enhanced_resume_id: 'enhanced-resume-1',
+        enhanced_resume: { personalInfo: { fullname: 'Jane Candidate' } },
+        applied_fixes: [{ suggestion_id: 's0' }],
+      } as never);
+      let settle: { resolve: (value: unknown) => void; reject: (err: unknown) => void } = { resolve: () => undefined, reject: () => undefined };
+      mockEnhanceResume.mockReturnValueOnce(new Promise((resolve, reject) => { settle = { resolve, reject }; }) as never);
+      const view = renderModal();
+      fireEvent.change(view.container.querySelector('input[type="file"]') as HTMLInputElement, { target: { files: [pdfFile()] } });
+      fireEvent.click(screen.getByRole('button', { name: /Upload & Analyze/ }));
+      await answerRolePrompt('Software Developer');
+      fireEvent.click(await screen.findByText('Start with fresh data'));
+      fireEvent.click(screen.getByText('Yes, start fresh'));
+      await waitFor(() => expect(mockEnhanceResume).toHaveBeenCalledTimes(2));
+      view.unmount();   // the user clicked another page in the sidebar
+      return settle;
+    };
+
+    it('does not open the editor when "Start fresh" finishes after the screen was left, but still forgets the stale fixes', async () => {
+      const settle = await leaveDuringStartFresh();
+      await act(async () => { settle.resolve({ enhanced_resume_id: 'enhanced-resume-1', enhanced_resume: {}, applied_fixes: [] }); });
+
+      expect(mockPush).not.toHaveBeenCalled();
+      expect(mockToast.success).not.toHaveBeenCalled();
+      expect(mockToast.warning).not.toHaveBeenCalled();
+      expect(mockClearStoredFixedSuggestions).toHaveBeenCalledWith('enhanced-resume-1');   // the rescan reset the record
+      expect(mockForgetFixedTextFor).toHaveBeenCalledWith('enhanced-resume-1');
+    });
+
+    it('shows nothing when "Start fresh" fails after the screen was left', async () => {
+      mockGetEnhancedResume.mockResolvedValue({ applied_fixes: [{ suggestion_id: 's0' }] } as never);
+      const settle = await leaveDuringStartFresh();
+      await act(async () => { settle.reject(new Error('Insufficient credits')); });
+
+      expect(mockToast.error).not.toHaveBeenCalled();
+      expect(mockPush).not.toHaveBeenCalled();
+    });
+
+    it('control: "Start fresh" on a screen that is still open opens the editor', async () => {
+      mockEnhanceResume.mockResolvedValueOnce({
+        enhanced_resume_id: 'enhanced-resume-1',
+        enhanced_resume: { personalInfo: { fullname: 'Jane Candidate' } },
+        applied_fixes: [{ suggestion_id: 's0' }],
+      } as never).mockResolvedValueOnce({ enhanced_resume_id: 'enhanced-resume-1', enhanced_resume: {}, applied_fixes: [] } as never);
+      const view = renderModal();
+      fireEvent.change(view.container.querySelector('input[type="file"]') as HTMLInputElement, { target: { files: [pdfFile()] } });
+      fireEvent.click(screen.getByRole('button', { name: /Upload & Analyze/ }));
+      await answerRolePrompt('Software Developer');
+      fireEvent.click(await screen.findByText('Start with fresh data'));
+      fireEvent.click(screen.getByText('Yes, start fresh'));
+
+      await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/builder/creation/enhanced-resume-1?source=enhanced'));
+    });
   });
 
   describe('progress is driven by what the import is really doing', () => {

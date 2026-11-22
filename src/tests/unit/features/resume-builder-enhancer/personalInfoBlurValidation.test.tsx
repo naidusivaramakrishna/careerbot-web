@@ -28,6 +28,7 @@ import PersonalInfo from "@/app/(resume)/builder/creation/_components/editor/sec
 import {
   blurValidationError,
   isFormFieldRequired,
+  noticePeriodSaveError,
 } from "@/app/(resume)/builder/creation/_components/editor/EditorTab";
 
 const REQUIRED = "This field is required";
@@ -87,6 +88,30 @@ describe("blurValidationError", () => {
     expect(blurValidationError("githubUrl", "https://example.com")).toMatch(/github\.com address/);
     expect(blurValidationError("portfolioUrl", "me.dev")).toMatch(/must start with http/);
     expect(blurValidationError("portfolioUrl", "https://me.dev")).toBeNull();
+  });
+
+  // Save marks each field in its error list through this check: a loaded "30 days" must stay marked, not be cleared.
+  it("flags a Notice Period loaded with the resume that the API would refuse (422)", () => {
+    expect(blurValidationError("notice_period_days", "30 days")).toMatch(/digits only/i);
+    expect(blurValidationError("notice_period_days", "400")).toMatch(/at most 365 days/i);
+    expect(blurValidationError("notice_period_days", "30")).toBeNull();
+    expect(blurValidationError("notice_period_days", 30 as unknown as string)).toBeNull();   // the API can send a number
+  });
+});
+
+describe("noticePeriodSaveError (Personal Info's Save check)", () => {
+  it("blocks Save for a loaded Notice Period like \"30 days\" or one above 365, with the reason", () => {
+    expect(noticePeriodSaveError({ notice_period_days: "30 days" })).toMatch(/digits only/i);
+    expect(noticePeriodSaveError({ notice_period_days: "1 month" })).toMatch(/digits only/i);
+    expect(noticePeriodSaveError({ notice_period_days: "400" })).toMatch(/at most 365 days/i);
+  });
+
+  it("lets Save through for an empty or whole-day Notice Period", () => {
+    expect(noticePeriodSaveError({})).toBeNull();
+    expect(noticePeriodSaveError({ notice_period_days: "" })).toBeNull();
+    expect(noticePeriodSaveError({ notice_period_days: "30" })).toBeNull();
+    expect(noticePeriodSaveError({ notice_period_days: "0" })).toBeNull();
+    expect(noticePeriodSaveError({ notice_period_days: "365" })).toBeNull();
   });
 });
 

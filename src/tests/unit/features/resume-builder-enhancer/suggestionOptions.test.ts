@@ -24,7 +24,7 @@ describe("useAISuggestions: bullet sections get 4 or 5 points", () => {
   beforeEach(() => { generate.mockReset(); });
 
   const run = async (type?: "experience" | "project" | "summary") => {
-    const { result } = renderHook(() => useAISuggestions());
+    const { result } = renderHook(() => useAISuggestions({ topUp: true }));   // what the builder's bullet sections use
     await act(async () => { await result.current.generateSuggestions(0, "prompt", type); });
     return result.current;
   };
@@ -63,5 +63,43 @@ describe("useAISuggestions: bullet sections get 4 or 5 points", () => {
     const out = await run("experience");
     expect(generate).toHaveBeenCalledTimes(1);
     expect(out.activePopup).toBeNull();
+  });
+});
+
+// The top-up is a second /ai/generate-description call per click and its cost is not settled: it is opt-in, the
+// builder's bullet sections opt in, and the profile forms (which share this hook) never send the extra request.
+describe("useAISuggestions: who may send the top-up request", () => {
+  beforeEach(() => { generate.mockReset(); });
+
+  it("sends one request per click by default (the profile forms' Experience, Projects and Summary)", async () => {
+    generate.mockResolvedValue(["only one"]);
+    const { result } = renderHook(() => useAISuggestions());
+    for (const type of ["experience", "project", "summary"] as const) {
+      await act(async () => { await result.current.generateSuggestions(0, "prompt", type); });
+    }
+    expect(generate).toHaveBeenCalledTimes(3);
+    expect(result.current.suggestions[0]).toEqual(["only one"]);
+  });
+
+  it("with the top-up on, sends at most two requests per click, even when the second answer is thin too", async () => {
+    generate.mockResolvedValue(["only one"]);
+    const { result } = renderHook(() => useAISuggestions({ topUp: true }));
+    await act(async () => { await result.current.generateSuggestions(0, "prompt", "experience"); });
+    expect(generate).toHaveBeenCalledTimes(2);
+    await act(async () => { await result.current.generateSuggestions(1, "prompt", "project"); });
+    expect(generate).toHaveBeenCalledTimes(4);
+  });
+
+  it("the profile forms do not opt in; every builder bullet section does", async () => {
+    const { readFileSync } = await import("node:fs");
+    const read = (path: string) => readFileSync(`${process.cwd()}/src/app/${path}`, "utf8");
+    for (const form of ["projects/ProjectsForm.tsx", "experience/ExperienceForm.tsx", "PersonalInfoSection.tsx"]) {
+      const source = read(`(user)/profile/_components/${form}`);
+      expect(source, form).toContain("useAISuggestions()");
+      expect(source, form).not.toMatch(/topUp/);
+    }
+    for (const section of ["WorkExperience", "Internships", "Projects", "Achievements", "Hobbies", "Interests", "ServiceRecord"]) {
+      expect(read(`(resume)/builder/creation/_components/editor/sections/${section}.tsx`), section).toContain("useAISuggestions({ topUp: true })");
+    }
   });
 });
