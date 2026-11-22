@@ -8,7 +8,7 @@ import Image from 'next/image';
 import { toast } from 'sonner';
 import { ProfileData } from '../_types/ProfileData';
 import { PersonalInfoRef } from '../_types/PersonalInfoRef';
-import { getProfile, getProfilePicture, uploadProfilePicture, deleteProfilePicture, UserProfile, getEducation, getExperience, getSkills, getEmploymentInfo, Skill } from '@/api/userApi';
+import { getProfile, getProfilePicture, uploadProfilePicture, deleteProfilePicture, UserProfile, getEducation, getExperience, getSkills, getEmploymentInfo, getProjects, Skill } from '@/api/userApi';
 import { logger } from '@/lib/logger';
 
 interface ProfileAvatarProps {
@@ -154,11 +154,13 @@ const MainSection = ({ initialData }: { initialData?: ProfileData }) => {
         const mappedProfile = mapBackendToFrontend(backendProfile);
 
         // Fetch all profile sections in parallel to ensure completion score calculates correctly
-        const [education, experience, skills, employmentInfo] = await Promise.all([
+        const [education, experience, skills, employmentInfo, projects] = await Promise.all([
           getEducation().catch(() => []),
           getExperience().catch(() => []),
           getSkills().catch(() => []),
-          getEmploymentInfo().catch(() => ({}))
+          getEmploymentInfo().catch(() => ({})),
+          // Projects must load here too: the Preview tab reads them without the Projects tab being opened.
+          getProjects().catch(() => null),
         ]);
 
         if (ignore) return;
@@ -170,6 +172,8 @@ const MainSection = ({ initialData }: { initialData?: ProfileData }) => {
           workExperience: experience,
           skills: skills.map((s: Skill) => s.name),
           employmentInfo: employmentInfo,
+          // Left unset when the load failed, so the Projects tab knows to fetch again.
+          ...(projects ? { projects } : {}),
         }));
 
         try {

@@ -104,6 +104,32 @@ describe('ProjectsSection — list rendering', () => {
     await waitFor(() => expect(screen.getByTestId('project-card-0')).toBeInTheDocument());
     expect(mockGetProjects).not.toHaveBeenCalled();
   });
+
+  it('does not refetch when page load already returned an empty list', async () => {
+    const setTempProfile = vi.fn();
+    render(<ProjectsSection tempProfile={emptyProfile} setTempProfile={setTempProfile} />);
+    await waitFor(() => expect(screen.getByTestId('add-project-btn')).toBeInTheDocument());
+    expect(mockGetProjects).not.toHaveBeenCalled();
+  });
+
+  it('fetches projects when page load left them unset (its fetch failed)', async () => {
+    mockGetProjects.mockResolvedValue([projectEntry]);
+    const setTempProfile = vi.fn();
+    render(<ProjectsSection tempProfile={{}} setTempProfile={setTempProfile} />);
+    await waitFor(() => expect(mockGetProjects).toHaveBeenCalledTimes(1));
+  });
+
+  // PR #556 review: RightSection's post-import refresh leaves projects unset when it fails.
+  // With this tab already open, it must fetch again rather than keep showing the stale list.
+  it('fetches again when projects become unset while the tab is open', async () => {
+    mockGetProjects.mockResolvedValue([projectEntry]);
+    const setTempProfile = vi.fn();
+    const { rerender } = render(<ProjectsSection tempProfile={emptyProfile} setTempProfile={setTempProfile} />);
+    await waitFor(() => expect(screen.getByTestId('add-project-btn')).toBeInTheDocument());
+    expect(mockGetProjects).not.toHaveBeenCalled();
+    rerender(<ProjectsSection tempProfile={{}} setTempProfile={setTempProfile} />);
+    await waitFor(() => expect(mockGetProjects).toHaveBeenCalledTimes(1));
+  });
 });
 
 describe('ProjectsSection — add project', () => {

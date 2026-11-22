@@ -119,7 +119,7 @@ const ITEMS: Item[] = [
 const RELATIVE: Record<string, string[]> = {
   [`${M}BlogChrome.tsx`]: ["./landing/LandingNavbar", "./landing/LandingFooter"],
   [`${M}BlogPageClient.tsx`]: ["./blogFormat", "./blogFormat", "./ArticleIllustrations", "./BlogChrome"],
-  [`${C}api.ts`]: ["./types"],
+  [`${C}api.ts`]: ["./config/codingTest", "./types"],
   [`${C}gradingApi.ts`]: ["./types"],
   [`${C}runApi.ts`]: ["./types"],
   [`${C}sessionApi.ts`]: ["./types"],

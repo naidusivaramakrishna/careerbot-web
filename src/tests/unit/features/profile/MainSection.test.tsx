@@ -27,6 +27,7 @@ const mockGetEducation = vi.fn();
 const mockGetExperience = vi.fn();
 const mockGetSkills = vi.fn();
 const mockGetEmploymentInfo = vi.fn();
+const mockGetProjects = vi.fn();
 
 vi.mock('@/api/userApi', () => ({
   getProfile: (...args: unknown[]) => mockGetProfile(...args),
@@ -37,6 +38,7 @@ vi.mock('@/api/userApi', () => ({
   getExperience: (...args: unknown[]) => mockGetExperience(...args),
   getSkills: (...args: unknown[]) => mockGetSkills(...args),
   getEmploymentInfo: (...args: unknown[]) => mockGetEmploymentInfo(...args),
+  getProjects: (...args: unknown[]) => mockGetProjects(...args),
 }));
 
 // Profile context — data is set per test via profileDataOverride
@@ -112,6 +114,7 @@ const setupDefaultMocks = () => {
   mockGetExperience.mockResolvedValue([]);
   mockGetSkills.mockResolvedValue([]);
   mockGetEmploymentInfo.mockResolvedValue({});
+  mockGetProjects.mockResolvedValue([]);
 };
 
 // ─── Tests ────────────────────────────────────────────────────────────────────
@@ -129,9 +132,41 @@ describe('MainSection — loading state', () => {
     mockGetExperience.mockReturnValue(new Promise(() => {}));
     mockGetSkills.mockReturnValue(new Promise(() => {}));
     mockGetEmploymentInfo.mockReturnValue(new Promise(() => {}));
+    mockGetProjects.mockReturnValue(new Promise(() => {}));
 
     render(<MainSection />);
     expect(screen.getByText('Loading your profile...')).toBeInTheDocument();
+  });
+});
+
+// Projects are loaded on mount so the Preview tab has them without the Projects tab being opened.
+describe('MainSection — projects load on mount', () => {
+  // Returns the projects value written by any setProfileData updater call, if one wrote it.
+  const projectsWritten = () =>
+    mockSetProfileData.mock.calls
+      .map(([updater]) => (updater as (prev: Record<string, unknown>) => Record<string, unknown>)({}))
+      .find((next) => 'projects' in next);
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    setupDefaultMocks();
+    profileDataOverride = {};
+  });
+
+  it('stores the projects returned by getProjects into profile data', async () => {
+    const projects = [{ id: 'p1', project_name: 'Portfolio site' }];
+    mockGetProjects.mockResolvedValue(projects);
+    render(<MainSection />);
+    await waitFor(() => expect(projectsWritten()).toBeDefined());
+    expect(projectsWritten()?.projects).toEqual(projects);
+  });
+
+  it('leaves projects unset when getProjects fails, so the Projects tab fetches again', async () => {
+    mockGetProjects.mockRejectedValue(new Error('network down'));
+    render(<MainSection />);
+    await waitFor(() => expect(mockSetProfileData).toHaveBeenCalled());
+    expect(projectsWritten()).toBeUndefined();
+    expect(mockToast.error).not.toHaveBeenCalledWith('Failed to load profile');
   });
 });
 

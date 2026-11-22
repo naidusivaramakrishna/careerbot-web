@@ -36,6 +36,8 @@ import * as doorCorrelationId from "@/modules/foundation/tracing/doors/correlati
 import * as correlationId from "@/modules/foundation/tracing/correlationId";
 import * as doorDashboardRefresh from "@/modules/foundation/dashboard-refresh/doors/dashboardRefresh";
 import * as dashboardRefresh from "@/modules/foundation/dashboard-refresh/DashboardRefreshContext";
+import * as doorTenantStorage from "@/modules/foundation/session/doors/tenantStorage";
+import * as tenantStorage from "@/modules/foundation/session/tenantStorage";
 import * as doorStudentRecordSlot from "@/modules/candidate-features/profile/doors/studentRecordSlot";
 import * as studentRecordSlot from "@/modules/candidate-features/profile/studentRecordSlot";
 
@@ -63,6 +65,8 @@ const DOORS: Array<[string, Mod, Mod, string, boolean]> = [
   ["foundation/dashboard-refresh/doors/dashboardRefresh.ts", doorDashboardRefresh as Mod, dashboardRefresh as Mod, "../DashboardRefreshContext", true],
   // AB#3532 profile college slot
   ["candidate-features/profile/doors/studentRecordSlot.ts", doorStudentRecordSlot as Mod, studentRecordSlot as Mod, "../studentRecordSlot", true],
+  // AB#3538 tenant id storage (assessment-runner/coding streamSse)
+  ["foundation/session/doors/tenantStorage.ts", doorTenantStorage as Mod, tenantStorage as Mod, "../tenantStorage", false],
 ];
 
 const CODE_EXT = /\.[cm]?[jt]sx?$/;

@@ -1,5 +1,5 @@
 import { isAxiosError } from 'axios';
-import { httpClient } from '@/lib/http';
+import { httpClient } from '@/modules/foundation/http/doors/http';
 import type { CodingTestLanguage } from './types';
 
 const BASE = '/coding-test/sessions';
