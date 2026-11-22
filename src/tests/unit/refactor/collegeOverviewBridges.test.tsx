@@ -1,0 +1,71 @@
+/**
+ * Stage 3 move (AB#3557): 4 institution overview dashboards moved from src/app/institution/_components to
+ * src/modules/college/institution/overview/_components, and src/lib/facultyAssignment.ts moved to
+ * src/modules/college/institution/assignments/lib. Each old path is a bridge re-exporting the moved file.
+ * This test proves every old path exposes exactly the runtime export names it had before the move, with the same
+ * identity as the new path, that each bridge is the exact text (directive mirrors the original file), and that the
+ * moved file is byte-identical to the original apart from the rewritten relative imports.
+ * Delete together with the bridges in Stage 5.
+ */
+import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+
+// [old path without extension, new path without extension, extension, runtime exports, original had 'use client']
+const FILES: Array<[string, string, string, string[], boolean]> = [
+  ["src/app/institution/_components/FacultyOverview", "src/modules/college/institution/overview/_components/FacultyOverview", "tsx", ["FacultyOverview"], true],
+  ["src/app/institution/_components/CpoOverview", "src/modules/college/institution/overview/_components/CpoOverview", "tsx", ["CpoOverview"], true],
+  ["src/app/institution/_components/HodOverview", "src/modules/college/institution/overview/_components/HodOverview", "tsx", ["HodOverview"], true],
+  [
+    "src/app/institution/_components/StudentOverview",
+    "src/modules/college/institution/overview/_components/StudentOverview",
+    "tsx",
+    ["formatRecordDate", "RECORD_DATE_LABEL", "formatRecordDateLabel", "completedActivityCount", "StudentOverview"],
+    true,
+  ],
+  [
+    "src/lib/facultyAssignment",
+    "src/modules/college/institution/assignments/lib/facultyAssignment",
+    "ts",
+    ["assignmentOutcomeMessage", "facultyOptionLabel", "ROSTER_WARNING_SIZE"],
+    false,
+  ],
+];
+
+// sha256 of each file as it was at its old path before the move (develop2-refactor 5f2d7c13).
+const ORIGINAL_SHA256: Record<string, string> = {
+  FacultyOverview: "5973ce322e9f038218ad8ec38c429e6912d015e79a339046ddd2265bd37764ad",
+  CpoOverview: "84f3e094772741239817a2c7af56267535b193a2df46b88c06c7fbdbfcdd6aa9",
+  HodOverview: "f30f614e42c9c7f847b2dc0578b40c644f7f5545b38d0b5eaf16ea4d2701e8bf",
+  StudentOverview: "cd9b9b033a0e318f9b456279fb7c86d4e93a25bc6958d2d91eba6956511ff596",
+  facultyAssignment: "8b6720bce0fbfe3ebfeb277f9cb7494b33b8218478cc731869bc95e00bdf5e35",
+};
+
+const root = process.cwd();
+const base = (p: string) => p.split("/").pop() as string;
+
+describe("college overview bridges (AB#3557)", () => {
+  it.each(FILES)("%s: old path exports the same names and values as the new path", async (oldP, newP, _x, expected) => {
+    const oldMod = (await import(/* @vite-ignore */ `@/${oldP.replace(/^src\//, "")}`)) as Record<string, unknown>;
+    const newMod = (await import(/* @vite-ignore */ `@/${newP.replace(/^src\//, "")}`)) as Record<string, unknown>;
+    expect(Object.keys(oldMod).sort()).toEqual([...expected].sort());
+    for (const k of expected) expect(oldMod[k]).toBe(newMod[k]);
+  });
+
+  it.each(FILES)("%s: old file is exactly the bridge", (oldP, newP, ext, expected, client) => {
+    const text = fs.readFileSync(path.join(root, `${oldP}.${ext}`), "utf8");
+    expect(text).toBe(
+      (client ? `'use client';\n` : "") +
+        `// @refactor-bridge AB#3557: moved to ${newP}.${ext} - delete in Stage 5\n` +
+        `export { ${expected.join(", ")} } from '@/${newP.replace(/^src\//, "")}';\n`,
+    );
+  });
+
+  it.each(FILES)("%s: moved file is byte-identical to the original except the rewritten relative imports", (_o, newP, ext, _e, client) => {
+    const text = fs.readFileSync(path.join(root, `${newP}.${ext}`), "utf8");
+    expect(text.startsWith("'use client';")).toBe(client);
+    const restored = text.replace(/from '@\/app\/institution\/_components\/([A-Za-z]+)'/g, "from './$1'");
+    expect(crypto.createHash("sha256").update(restored).digest("hex")).toBe(ORIGINAL_SHA256[base(newP)]);
+  });
+});
