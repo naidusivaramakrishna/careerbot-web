@@ -130,6 +130,31 @@ describe("the Education editor and an applied end-year fix", () => {
     expect(latest.resumeData.education.map((entry) => entry.school)).toContain("New College");
   }, 60000);
 
+  it("keeps the fix when it arrives while the user has ALREADY typed into the new-entry form", async () => {
+    render(
+      <ResumeProvider resumeId="enhanced-1" source="enhanced">
+        <Consumer />
+        <AfterLoad><Education /></AfterLoad>
+      </ResumeProvider>,
+    );
+    await screen.findByText(/Name: /);
+    await waitFor(() => expect(latest.resumeData.education.length).toBeGreaterThan(0));
+
+    fireEvent.click(screen.getByText("Add education"));
+    fireEvent.change(await screen.findByPlaceholderText("School Name"), { target: { value: "New College" } });
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 100)); });
+
+    vi.mocked(applyFix).mockResolvedValueOnce(fix2 as never);
+    await act(async () => { await latest.applyManualFix("education_issue_1_year", "2022"); });
+    expect(endDates().slice(0, 3)).toEqual(["2023", "2022", ""]);
+
+    // the next keystroke must not write the saved entries as they were before the fix back over it
+    fireEvent.change(screen.getByPlaceholderText("School Name"), { target: { value: "New College of Arts" } });
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 100)); });
+    expect(endDates().slice(0, 3)).toEqual(["2023", "2022", ""]);
+    expect(latest.resumeData.education.map((entry) => entry.school)).toContain("New College of Arts");
+  }, 60000);
+
   it("shows a certificate the fix added, and its year, in the Certifications editor and keeps them after a reload", async () => {
     const view = render(
       <ResumeProvider resumeId="enhanced-1" source="enhanced">

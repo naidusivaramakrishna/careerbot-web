@@ -1,6 +1,6 @@
 import React, { useRef, useEffect, useState } from "react";
 import { useResume } from "../../../_context/ResumeContext";
-import { adoptResumeEntries } from "../../../_utils/adoptResumeEntries";
+import { adoptResumeEntries, adoptResumeEntriesAroundOpenForm } from "../../../_utils/adoptResumeEntries";
 import { useValidation } from "../../../_hooks/useValidation";
 import MonthYearPicker, { toYearMonth } from "../MonthYearPicker";
 import SectionTipsPanel from "../SectionTipsPanel";
@@ -262,7 +262,17 @@ const Education: React.FC = () => {
     // An entry with data open in the form is not disturbed. A form with nothing typed in it is not "open": a fix that reaches
     // the resume must show in the list, and it must not be put back by this editor's next write-back.
     const formUntouched = editingOriginalIndex === null && editingEntries.every(e => JSON.stringify(e) === JSON.stringify(emptyEducation()));
-    if (editingEntries.length > 0 && !formUntouched) return;
+    // A form with data in it: only its own entries are protected; an outside fix to the other entries is taken over now,
+    // or the next keystroke would write the old ones back over it.
+    if (editingEntries.length > 0 && !formUntouched) {
+      // The lists go in before the repeated entries are dropped: a form entry identical to a saved one would otherwise
+      // have no copy of its own in the resume's list, and the cut would take the saved one.
+      const listedInResume = resumeData.education.filter(hasValidData);
+      const next = adoptResumeEntriesAroundOpenForm(savedEntries, listedInResume, writtenRef.current, editingEntries.filter(hasValidData), editingOriginalIndex, true, savedFromResume);
+      if (next.saved !== savedEntries) setSavedEntries(next.saved);
+      if (next.openIndex !== editingOriginalIndex) setEditingOriginalIndex(next.openIndex);
+      return;
+    }
     // With nothing saved yet the empty form hides the list: show the resume's entries instead.
     if (savedEntries.length === 0 && editingEntries.length > 0 && fromResume.length > 0) setEditingEntries([]);
     setSavedEntries(prev => adoptResumeEntries(prev, fromResume, writtenRef.current));
