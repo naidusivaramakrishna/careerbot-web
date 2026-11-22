@@ -316,6 +316,30 @@ const FRONT_DOOR = /^@\/modules\/(foundation|candidate-features|assessment-runne
 const PENDING = [
   "fixResumeForJob.ts|@/api/parserApi",
   "fixResumeForJob.ts|@/api/premiumApi",
+  // AB#3575: jobslogin UI files moved byte-identical with their original @/ specifiers (rewire = later step)
+  "chat/NancyChat.tsx|@/api/jobsApi",
+  "chat/NancyChat.tsx|@/api/jobsApi",
+  "components/JobDetailsInline.tsx|@/api/insightsApi",
+  "components/JobDetailsInline.tsx|@/hooks/useCurrentUserId",
+  "components/JobDetailsInline.tsx|@/utils/jobApplication",
+  "components/JobDetailsInline.tsx|@/utils/jobTracking",
+  "components/JobDetailsInline.tsx|@/utils/validators",
+  "components/JobsContents.tsx|@/api/jobsApi",
+  "components/JobsContents.tsx|@/api/jobsApi",
+  "components/JobsContents.tsx|@/hooks/useCurrentUserId",
+  "components/JobsContents.tsx|@/lib/logger",
+  "components/JobsContents.tsx|@/utils/jobIdHelper",
+  "components/JobsContents.tsx|@/utils/jobTracking",
+  "job-cards/JobCard.tsx|@/api/insightsApi",
+  "job-cards/JobCard.tsx|@/api/insightsApi",
+  "job-cards/JobCard.tsx|@/app/(jobs)/jobslogin/_components/job-cards/MatchAnalysisModal",
+  "job-cards/JobCard.tsx|@/hooks/useCurrentUserId",
+  "job-cards/JobCard.tsx|@/utils/jobApplication",
+  "job-cards/JobCard.tsx|@/utils/jobTracking",
+  "job-cards/JobCard.tsx|@/utils/validators",
+  "job-cards/JobPreviewModal.tsx|@/utils/validators",
+  "sidebar/TrendingSkillsCard.tsx|@/api/insightsApi",
+  "sidebar/TrendingSkillsCard.tsx|@/api/insightsApi",
 ];
 
 const scan = () => {
