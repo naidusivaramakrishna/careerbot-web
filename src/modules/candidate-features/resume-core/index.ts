@@ -4,6 +4,11 @@
 // layoutOptions, resumeMappers, sectionRouter, primaryResume, sectionReference, structureNames, hooks/*, components/templates/*); they are
 // reached by leaf paths through the old-path bridges and are NOT published here (the API clients would pull the HTTP client into every
 // door importer). Still at its old path: utils/resumeSkillInjector (no importer, Stage 5 candidate).
+// AB#3568 moved src/types/api.types.ts (types/api.types.ts) and src/lib/resumeRegion.ts (resumeRegion.ts) here. This door publishes their
+// TYPES only (erased, so door importers load no code); the region helpers are reached through the old-path bridge src/lib/resumeRegion.ts.
+// The layout options have their own split door (doors/layoutOptions.ts).
 export * from './parseWarnings';
 export * from './formatDateResume';
 export * from './domainSkills';
+export type * from './types/api.types';
+export type { ResumeRegion } from './resumeRegion';

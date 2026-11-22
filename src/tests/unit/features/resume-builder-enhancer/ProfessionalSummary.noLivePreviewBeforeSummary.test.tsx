@@ -20,7 +20,7 @@ vi.setConfig({ testTimeout: 60_000 });
 import "@testing-library/jest-dom";
 
 vi.mock("@/lib/http", () => ({ default: {}, httpClient: {} }));
-vi.mock("@/lib/tracing", () => ({
+vi.mock("@/modules/foundation/tracing", () => ({
   logApiRequest: vi.fn(), logApiResponse: vi.fn(), logApiError: vi.fn(),
 }));
 vi.mock("@/lib/logger", () => ({

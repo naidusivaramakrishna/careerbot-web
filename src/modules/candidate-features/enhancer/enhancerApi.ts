@@ -1,12 +1,12 @@
 import httpClient from "@/lib/http";
 import axios from "axios";
 import type { AxiosRequestConfig } from 'axios';
-import { logApiRequest, logApiResponse, logApiError } from "@/lib/tracing";
+import { logApiRequest, logApiResponse, logApiError } from "@/modules/foundation/tracing";
 import logger from "@/lib/logger";
 import { appendLayoutParams, type LayoutOptions } from "./layoutOptions";
-import type { ParseResumeResponse, EnhancedResumeHistoryItem, EnhanceResumeResponse, UpdateEnhancedResumeRequest } from '@/types/api.types';
-import { normalizeScanResponse } from '@/utils/aiScanResponse';
-import type { ResumeRegion } from '@/lib/resumeRegion';
+import type { ParseResumeResponse, EnhancedResumeHistoryItem, EnhanceResumeResponse, UpdateEnhancedResumeRequest } from '@/modules/candidate-features/resume-core';
+import { normalizeScanResponse } from './aiScanResponse';
+import type { ResumeRegion } from '@/modules/candidate-features/resume-core';
 
 // The Skills API declares `category` as FastAPI `{category:path}`, so a slash
 // belongs to a category such as `CI/CD` or `AI/ML`. Preserve `/` for that path
@@ -788,7 +788,7 @@ export async function processResumeEnhancement(
 
   // Set parsed_data from enhancer_state.resume if not already present
   if (resumeData && !parseResult.parsed_data) {
-    parseResult.parsed_data = resumeData as import('@/types/api.types').ResumeData;
+    parseResult.parsed_data = resumeData as import('@/modules/candidate-features/resume-core').ResumeData;
   }
 
   return { parseResult, enhanceResult };

@@ -101,24 +101,26 @@ const ITEMS: Item[] = [
     newVerifyEnhancedRefresh as Mod, ["verifyFreshEnhancement"], []],
 ];
 
-// the relative imports each moved file had at its old path (byte-identical, so unchanged), and what they resolve to now
+// the relative imports each moved file had at its old path (byte-identical, so unchanged), and what they resolve to now; AB#3568 (finish of
+// candidate-features/enhancer) rewired two own-module bridges to their siblings: enhancerApi + './aiScanResponse',
+// verifyEnhancedRefresh + './appliedFixes'
 const RELATIVE: Record<string, string[]> = {
   [`${CL}coverLetterApi.ts`]: [],
   [`${CL}components/CoverLetterTemplatePreview.tsx`]: [],
   [`${CL}components/CoverLetterView.tsx`]: ["./CoverLetterTemplatePreview", "./CoverLetterStatusPill", "./WarningBanner", "./JDMatchMatrix", "../_utils/matchLabel"],
   [`${CL}components/JDMatchMatrix.tsx`]: ["../_utils/matchLabel"],
-  [`${EN}enhancerApi.ts`]: ["./layoutOptions"],
-  [`${EN}verifyEnhancedRefresh.ts`]: [],
+  [`${EN}enhancerApi.ts`]: ["./layoutOptions", "./aiScanResponse"],
+  [`${EN}verifyEnhancedRefresh.ts`]: ["./appliedFixes"],
 };
 
-// layout shims: [file under src/, exact text]
+// layout shims: [file under src/, exact text]; AB#3568 pointed the enhancer shim at resume-core's layoutOptions split door
 const SHIMS: Array<[string, string]> = [
   [`modules/${CL}_utils/matchLabel.ts`,
     `// @refactor-bridge ${AB}: layout shim for the moved components ('../_utils/matchLabel'); real file src/modules/b2c/cover-letter/matchLabel.ts - delete in Stage 5\n` +
     "export * from '@/modules/b2c/cover-letter/matchLabel';\n"],
   [`modules/${EN}layoutOptions.ts`,
-    `// @refactor-bridge ${AB}: layout shim for the moved enhancerApi ('./layoutOptions'); real file src/api/layoutOptions.ts (resume-core, not moved yet) - delete in Stage 5\n` +
-    "export * from '@/api/layoutOptions';\n"],
+    `// @refactor-bridge ${AB} AB#3568: layout shim for the moved enhancerApi ('./layoutOptions'); real file src/modules/candidate-features/resume-core/layoutOptions.ts, reached through its split door - delete in Stage 5\n` +
+    "export * from '@/modules/candidate-features/resume-core/doors/layoutOptions';\n"],
 ];
 
 // old paths that a moved file now bypasses (CoverLetterView/JDMatchMatrix reach their siblings and the matchLabel shim relatively): a vi.mock
