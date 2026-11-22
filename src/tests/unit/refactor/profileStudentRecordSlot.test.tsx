@@ -68,7 +68,9 @@ const READY: ProfileStudentRecordState = {
 const tabs = () => <ProfileTabs profile={{} as never} setProfile={vi.fn()} personalInfoRef={{ current: null }} />;
 const labels = () => screen.getAllByRole("tab").map((t) => t.textContent?.trim());
 
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {
+  vi.clearAllMocks();
+});
 
 describe("profile college slot (AB#3498 follow-up)", () => {
   it("door and leaf publish the very same provider", () => {
