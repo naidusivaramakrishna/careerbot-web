@@ -17,6 +17,9 @@ import {
   sectionOrderKey,
   sectionOrderSeedKey,
   seedSectionOrder,
+  peekRemovedSections,
+  removedSectionsKey,
+  setSectionRemoved,
 } from "@/app/(resume)/builder/creation/_lib/sectionOrderStorage";
 
 const EMAIL = "user@example.com";
@@ -191,5 +194,28 @@ describe("unreadable values are ignored", () => {
 
     expect(peekSectionOrder(EMAIL, "")).toBeNull();
     expect(writeCount()).toBe(0);
+  });
+});
+
+describe("the sections the user removed by hand are kept per resume", () => {
+  it("records a removal once, clears it again, and leaves other resumes alone", () => {
+    setSectionRemoved(EMAIL, "A", "Achievements", true);
+    setSectionRemoved(EMAIL, "A", "Achievements", true);
+    setSectionRemoved(EMAIL, "A", "Languages", true);
+    expect(peekRemovedSections(EMAIL, "A")).toEqual(["Achievements", "Languages"]);
+    expect(peekRemovedSections(EMAIL, "B")).toEqual([]);
+
+    setSectionRemoved(EMAIL, "A", "Achievements", false);
+    expect(peekRemovedSections(EMAIL, "A")).toEqual(["Languages"]);
+    setSectionRemoved(EMAIL, "A", "Languages", false);
+    expect(window.localStorage.getItem(removedSectionsKey(EMAIL, "A"))).toBeNull();
+  });
+
+  it("does nothing without a resume id, and writes nothing when nothing changes", () => {
+    clearWriteCounts();
+    setSectionRemoved(EMAIL, null, "Achievements", true);
+    setSectionRemoved(EMAIL, "A", "Achievements", false);
+    expect(writeCount()).toBe(0);
+    expect(peekRemovedSections(EMAIL, null)).toEqual([]);
   });
 });

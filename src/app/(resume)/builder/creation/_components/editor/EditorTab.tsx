@@ -86,7 +86,7 @@ import { confirmFailureNotice, confirmManualFixes } from "../../_utils/confirmMa
 import { SKILL_ADDED_EVENT, type SkillAddedDetail } from "../../_utils/skillAddedEvent";
 import { toast } from "sonner";
 import logger from "@/lib/logger";
-import { saveSectionOrder } from "../../_lib/sectionOrderStorage";
+import { saveSectionOrder, setSectionRemoved } from "../../_lib/sectionOrderStorage";
 
 /**
  * Custom sections are a collection-level resource. Enhanced-resume autosave
@@ -1720,6 +1720,8 @@ const EditorTab: React.FC<Props> = ({
           const userEmail = typeof window !== "undefined" ? localStorage.getItem("userEmail") : null;
           const rid = getActiveResumeId();
           if (rid) saveSectionOrder(userEmail, rid, restored);
+          // Saving data into the section puts it back for good: the next load may list it again.
+          if (rid) setSectionRemoved(userEmail, rid, openModalSection, false);
         } catch { /* storage is optional */ }
         return alreadyPresent ? previous : restored;
       });

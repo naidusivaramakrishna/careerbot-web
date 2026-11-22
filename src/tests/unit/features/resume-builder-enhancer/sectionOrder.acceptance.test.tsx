@@ -66,6 +66,7 @@ import ResumeSide from "@/app/(resume)/builder/creation/_components/resumeSideba
 import { getResumeById } from "@/api/resumeApi";
 import {
   applyTemplateSectionOrder,
+  peekRemovedSections,
   peekSectionOrder,
   seedSectionOrder,
 } from "@/app/(resume)/builder/creation/_lib/sectionOrderStorage";
@@ -135,6 +136,34 @@ describe("b) and c) adding and deleting a section", () => {
     expect(names("below")).toContain("Achievements");
     expect(peekSectionOrder(EMAIL, "A")).toEqual(TEMPLATE);
   });
+});
+
+describe("c2) a removed section stays removed even if the saved resume still has data in it", () => {
+  // The server still holds A's achievements (the delete was not saved, or another device saved them): on reload the
+  // loader adds back populated sections the order does not name, but not one the user removed by hand.
+  it("delete Achievements, reload with its data still saved: it stays below; add it again: it is listed again", async () => {
+    vi.mocked(getResumeById).mockImplementation(async (id: string) =>
+      ({ ...resume(id), achievements: [{ id: "a1", title: "Hackathon winner" }] }) as never);
+
+    const first = render(<Harness resumeId="A" />);
+    await opened();
+    await waitFor(() => expect(names("main")).toContain("Achievements"));    // populated, so the loader lists it
+    click("delete Achievements");
+    expect(names("main")).not.toContain("Achievements");
+    expect(peekRemovedSections(EMAIL, "A")).toEqual(["Achievements"]);
+    first.unmount();
+
+    const second = render(<Harness resumeId="A" />);
+    await opened();
+    await pause(1500);                              // the 500 ms poll has run
+    expect(names("main")).not.toContain("Achievements");
+    expect(names("below")).toContain("Achievements");
+
+    click("add Achievements");
+    expect(names("main")).toContain("Achievements");
+    expect(peekRemovedSections(EMAIL, "A")).toEqual([]);
+    second.unmount();
+  }, 60000);
 });
 
 describe("d) open A, delete a section, open and edit B, reopen A (the reported steps)", () => {

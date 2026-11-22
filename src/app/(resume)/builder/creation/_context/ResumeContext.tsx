@@ -6,7 +6,7 @@ import { isResumeRegion, type ResumeRegion } from "@/lib/resumeRegion";
 import { withResumeTypeScale } from "../_utils/typography";
 import { getEnhancedResume, applyFix, deleteFix, addSkillToEnhancedResume } from "@/api/enhancerApi";
 import { fillMetricBlank, fillMetricBlanks } from "../_utils/metricBlank";
-import { claimSectionOrderSeed, peekEffectiveSectionOrder, saveSectionOrder } from "../_lib/sectionOrderStorage";
+import { claimSectionOrderSeed, peekEffectiveSectionOrder, peekRemovedSections, saveSectionOrder } from "../_lib/sectionOrderStorage";
 import { safeSetItem } from "../_utils/safeStorage";
 import type { ATSScore, ATSSectionScore, ATSSectionDeduction, AtsDisplay, EnhancedSuggestion, EnhanceResumeResponse } from "@/types/api.types";
 import { mapParserOutputToBuilderData } from "@/utils/resumeMappers";
@@ -181,6 +181,24 @@ function hasAtsDisplaySuggestions(value: unknown): boolean {
       && Array.isArray((section as Record<string, unknown>).deductions),
   );
 }
+/** The card an Undo of `suggestionId` reverts: the FIXED card of that id (a reused id can also have a pending card). */
+function isUndoneCard(suggestion: EnhancedSuggestion, suggestionId: string): boolean {
+  return suggestion.id === suggestionId && suggestion.status === "fixed";
+}
+
+/**
+ * An Undo whose reply carries no suggestion list: the undone (fixed) card is open again. When the page already shows a
+ * pending card under the same id, that card is the open problem of this id, so the undone card is dropped rather than
+ * shown as a second pending card with the same id.
+ */
+export function reopenUndoneCard(previous: EnhancedSuggestion[], suggestionId: string): EnhancedSuggestion[] {
+  const pendingAlready = previous.some(suggestion => suggestion.id === suggestionId && suggestion.status !== "fixed");
+  return previous.flatMap(suggestion => {
+    if (!isUndoneCard(suggestion, suggestionId)) return [suggestion];
+    return pendingAlready ? [] : [{ ...suggestion, status: "pending" as const, undoAvailable: undefined }];
+  });
+}
+
 /** Keep completed cards visible until the user explicitly undoes that fix.
  * A delayed/stale server response may still contain an old suggestion ID; it
  * must never turn a green card back into a pending card or make it disappear. */
@@ -2379,16 +2397,19 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
           ["Interests", loadedData.interests],
           ["Languages", loadedData.languages],
         ];
+        // AB#3248. A resume opened without an order of its own takes a pending template seed, once (the state
+        // already shows it); this is the only place a seed is claimed.
+        const orderOwnerEmail = typeof window !== "undefined" ? localStorage.getItem("userEmail") : null;
+        // "A removed section stays removed even if the resume still has data in it": an optional section the user
+        // removed from this resume's list by hand is not added back here (a template order that merely leaves a
+        // populated section out still gets it back, so the data is never hidden by a template change).
+        const removedByUser = new Set(peekRemovedSections(orderOwnerEmail, resumeId));
         const restoredSectionNames = populatedStandardSections
-          .filter(([, value]) => Array.isArray(value) && value.length > 0)
+          .filter(([name, value]) => Array.isArray(value) && value.length > 0 && !removedByUser.has(name))
           .map(([name]) => name);
         restoredSectionNames.push(
           ...(loadedData.customSections || []).map(section => section.sectionName),
         );
-
-        // AB#3248. A resume opened without an order of its own takes a pending template seed, once (the state
-        // already shows it); this is the only place a seed is claimed.
-        const orderOwnerEmail = typeof window !== "undefined" ? localStorage.getItem("userEmail") : null;
         try {
           claimSectionOrderSeed(orderOwnerEmail, resumeId);
         } catch { /* storage is optional */ }
@@ -3534,9 +3555,11 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
       // retrying the identical request. The saved resume is left untouched.
       if (/not found in applied history/i.test(message)) {
         if (requestId !== latestFixRequestRef.current) return;
+        // Only the fixed card that was undone: a pending card the scan offers under the same (reused) id is a new
+        // problem, and it must not turn into "Fix applied".
         setEnhancedSuggestions(previous => previous.map(suggestion =>
-          suggestion.id === suggestionId
-            ? { ...suggestion, status: "fixed" as const, undoAvailable: false }
+          isUndoneCard(suggestion, suggestionId)
+            ? { ...suggestion, undoAvailable: false }
             : suggestion,
         ));
         toast.info("This saved fix has no undo record on the server. Edit the section to change it.");
@@ -3565,18 +3588,19 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
       setEnhancedAtsScore(prev => scoreStateFromFixResponse(response, prev));
       // Rebuild suggestions — the deleted fix's suggestion should reappear in the fresh list
       const freshSuggestions = suggestionsFromFixResponse(response);
+      // Undo reverts the FIXED card of this id. A pending card under the same (reused) id is a different, still open
+      // problem (see isSameIssue): it is neither removed with the undone card nor duplicated by it.
       setEnhancedSuggestions(previous => freshSuggestions
         ? reconcileServerSuggestions(
-            previous.filter(suggestion => suggestion.id !== suggestionId),
+            previous.filter(suggestion => !isUndoneCard(suggestion, suggestionId)),
             freshSuggestions,
             undefined, false, false, false, undefined, undefined, undefined, undefined,
             Array.isArray(response.applied_fixes)
-              ? previous.find(suggestion => suggestion.id === suggestionId)?.section
+              ? (previous.find(suggestion => isUndoneCard(suggestion, suggestionId))
+                ?? previous.find(suggestion => suggestion.id === suggestionId))?.section
               : undefined,
           )
-        : previous.map(suggestion => suggestion.id === suggestionId
-          ? { ...suggestion, status: "pending" as const }
-          : suggestion));
+        : reopenUndoneCard(previous, suggestionId));
     }
   };
 

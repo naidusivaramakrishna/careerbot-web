@@ -47,7 +47,7 @@ import Interests from "../editor/sections/Interests";
 import Hobbies from "../editor/sections/Hobbies";
 import Languages from "../editor/sections/Languages";
 import Declaration from "../editor/sections/Declaration";
-import { peekAddedSections, saveAddedSections, saveSectionOrder, sectionOrderKey as sectionOrderStorageKey } from "../../_lib/sectionOrderStorage";
+import { peekAddedSections, saveAddedSections, saveSectionOrder, sectionOrderKey as sectionOrderStorageKey, setSectionRemoved } from "../../_lib/sectionOrderStorage";
 
 interface SectionProps {
   formData: Record<string, string>;
@@ -551,6 +551,8 @@ const ResumeSide: React.FC<ResumeSideProps> = ({
     try {
       const userEmail = typeof window !== 'undefined' ? localStorage.getItem('userEmail') : null;
       if (resumeId) saveSectionOrder(userEmail, resumeId, updatedOrder);
+      // A removed optional section stays removed on the next load even if the saved resume still has data in it.
+      if (resumeId && standardSectionNames.has(removed.name)) setSectionRemoved(userEmail, resumeId, removed.name, true);
     } catch { /* ignore */ }
   };
 
@@ -597,6 +599,7 @@ const ResumeSide: React.FC<ResumeSideProps> = ({
     try {
       const userEmail = typeof window !== 'undefined' ? localStorage.getItem('userEmail') : null;
       if (resumeId) saveSectionOrder(userEmail, resumeId, updatedOrder);
+      if (resumeId) setSectionRemoved(userEmail, resumeId, section.name, false);
     } catch { /* ignore */ }
   };
 

@@ -1400,6 +1400,72 @@ describe('ResumeContext', () => {
     expect(await screen.findByText('Loading: false')).toBeInTheDocument();
     expect(mockToast.error).toHaveBeenCalledWith('Failed to load resume data');
   });
+
+  // A scan can reuse an id for a different problem: the page then shows the earlier fix (fixed, with Undo) next to the
+  // new problem (pending) under the same id. Undo reverts the FIXED card only.
+  describe('Undo when a pending card shares the undone fix\'s id', () => {
+    const newProblem = { id: 'suggestion-1', section: 'Summary', message: 'Add a GitHub link to the summary.', fix_type: 'manual' };
+
+    const showFixedAndPendingWithOneId = async () => {
+      renderProvider({ resumeId: 'enhanced-1', source: 'enhanced' });
+      await screen.findByText('Name: Enhanced Avery');
+      await act(async () => {
+        await latestContext.applyAutoFix('suggestion-1');
+      });
+      await act(async () => {
+        latestContext.syncEnhancedScore({
+          ats_score: { final_score: 80, section_breakdown: enhancedResume.ats_score.section_breakdown },
+          suggestions: [newProblem],
+        });
+      });
+      const sameId = latestContext.enhancedSuggestions.filter((suggestion) => suggestion.id === 'suggestion-1');
+      expect(sameId.map((suggestion) => suggestion.status).sort()).toEqual(['fixed', 'pending']);
+    };
+
+    it('a 404 "not found in applied history" leaves the pending card pending', async () => {
+      await showFixedAndPendingWithOneId();
+      mockDeleteFix.mockRejectedValueOnce(new Error('Suggestion suggestion-1 not found in applied history'));
+
+      await act(async () => {
+        await latestContext.undoFix('suggestion-1');
+      });
+
+      const sameId = latestContext.enhancedSuggestions.filter((suggestion) => suggestion.id === 'suggestion-1');
+      expect(sameId).toHaveLength(2);
+      expect(sameId).toContainEqual(expect.objectContaining({ status: 'fixed', undoAvailable: false }));
+      expect(sameId).toContainEqual(expect.objectContaining({ status: 'pending', message: newProblem.message }));
+    });
+
+    it('a successful Undo whose reply lists no cards leaves one pending card for the id, not two', async () => {
+      await showFixedAndPendingWithOneId();
+      mockDeleteFix.mockResolvedValueOnce({ success: true, deleted_suggestion_id: 'suggestion-1' } as never);
+
+      await act(async () => {
+        await latestContext.undoFix('suggestion-1');
+      });
+
+      const sameId = latestContext.enhancedSuggestions.filter((suggestion) => suggestion.id === 'suggestion-1');
+      expect(sameId).toEqual([expect.objectContaining({ status: 'pending', message: newProblem.message })]);
+    });
+
+    it('a successful Undo whose partial reply omits the id keeps the pending card', async () => {
+      await showFixedAndPendingWithOneId();
+      mockDeleteFix.mockResolvedValueOnce({
+        success: true,
+        deleted_suggestion_id: 'suggestion-1',
+        enhanced_data: enhancedResume.enhanced_data,
+        ats_score: { final_score: 71, section_breakdown: {} },
+        suggestions: [{ id: 'contact-1', section: 'Contact', message: 'Add a GitHub profile.', fix_type: 'manual' }],
+      } as never);
+
+      await act(async () => {
+        await latestContext.undoFix('suggestion-1');
+      });
+
+      const sameId = latestContext.enhancedSuggestions.filter((suggestion) => suggestion.id === 'suggestion-1');
+      expect(sameId).toEqual([expect.objectContaining({ status: 'pending', message: newProblem.message })]);
+    });
+  });
 });
 
 /**

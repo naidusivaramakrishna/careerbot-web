@@ -153,3 +153,40 @@ export function saveAddedSections(email: string | null | undefined, resumeId: st
     store.setItem(addedSectionsKey(email, resumeId), JSON.stringify(names));
   } catch { /* storage is optional */ }
 }
+
+/**
+ * The optional sections the user removed from this resume's list by hand, kept in this browser.
+ *
+ * On load, an optional section that has data is added back to the list when the order does not name it (a template
+ * order that leaves it out must not hide the user's data). A section the user removed is not added back that way: it
+ * stays removed until the user adds it again or saves data into it from the editor.
+ */
+export function removedSectionsKey(email: string | null | undefined, resumeId: string): string {
+  return `removedSections_${email || ANONYMOUS}_${resumeId}`;
+}
+
+/** The sections the user removed from this resume by hand. Pure. */
+export function peekRemovedSections(email: string | null | undefined, resumeId: string | null | undefined): string[] {
+  if (!resumeId) return [];
+  return readKey(removedSectionsKey(email, resumeId)) ?? [];
+}
+
+/** Records (`removed` true) or clears (false) that the user removed `name` from this resume's list. */
+export function setSectionRemoved(
+  email: string | null | undefined,
+  resumeId: string | null | undefined,
+  name: string,
+  removed: boolean,
+): void {
+  const store = storage();
+  if (!store || !resumeId || !name) return;
+  const current = peekRemovedSections(email, resumeId);
+  const next = removed
+    ? (current.includes(name) ? current : [...current, name])
+    : current.filter((existing) => existing !== name);
+  if (next.length === current.length && next.every((n, i) => n === current[i])) return;
+  try {
+    if (next.length) store.setItem(removedSectionsKey(email, resumeId), JSON.stringify(next));
+    else store.removeItem(removedSectionsKey(email, resumeId));
+  } catch { /* storage is optional */ }
+}

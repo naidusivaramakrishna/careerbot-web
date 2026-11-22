@@ -165,3 +165,31 @@ describe("safeSetItem: the changed-text baseline is never evicted", () => {
     expect(storage.keys()).toContain(HIGHLIGHTS + "mine");
   });
 });
+
+describe("safeSetItem: another resume's text highlights go last", () => {
+  // Another resume's fixed-suggestions copy is rebuilt from the server; its highlights are not. A bigger highlights copy
+  // must not be dropped while a suggestions copy could still make room.
+  it("drops other resumes' suggestion copies before any highlights copy, even a bigger one", () => {
+    const storage = new LimitedStorage(500);
+    install(storage);
+    storage.setItem(`${HIGHLIGHTS}other`, "h".repeat(200));
+    storage.setItem(`${SUGGESTIONS}other`, "s".repeat(100));
+
+    expect(safeSetItem(`${SUGGESTIONS}mine`, "m".repeat(150))).toBe(true);
+
+    expect(storage.keys()).toContain(`${HIGHLIGHTS}other`);
+    expect(storage.keys()).not.toContain(`${SUGGESTIONS}other`);
+  });
+
+  it("drops a highlights copy only when no suggestions copy is left to drop", () => {
+    const storage = new LimitedStorage(500);
+    install(storage);
+    storage.setItem(`${HIGHLIGHTS}other`, "h".repeat(200));
+    storage.setItem(`${SUGGESTIONS}other`, "s".repeat(50));
+
+    expect(safeSetItem(`${SUGGESTIONS}mine`, "m".repeat(300))).toBe(true);
+
+    expect(storage.keys()).not.toContain(`${SUGGESTIONS}other`);
+    expect(storage.keys()).not.toContain(`${HIGHLIGHTS}other`);
+  });
+});

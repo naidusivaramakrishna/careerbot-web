@@ -80,4 +80,17 @@ describe("ScoreTab cards that share an id", () => {
     expect(targets[0].textContent).toContain("Google Cloud Professional");
     expect(targets[0].textContent).not.toContain("Fix applied");
   });
+
+  // The id can be reused twice: the earlier fix and the later fix of the new problem are both finished cards.
+  it("renders two fixed cards of one id with no duplicate-key warning", () => {
+    resumeState.enhancedSuggestions = [fixedCard, { ...pendingCard, status: "fixed", undoAvailable: true }];
+    const errors = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    render(<ScoreTab />);
+    fireEvent.click(screen.getByRole("button", { name: "Expand Keywords ATS recommendations" }));
+    const duplicateKey = errors.mock.calls.some((args) => String(args[0]).includes("same key"));
+    errors.mockRestore();
+
+    expect(duplicateKey).toBe(false);
+    expect(screen.getAllByText(/Fix applied/)).toHaveLength(2);
+  });
 });
