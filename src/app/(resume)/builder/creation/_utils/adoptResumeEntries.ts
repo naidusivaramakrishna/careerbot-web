@@ -63,7 +63,8 @@ export function adoptResumeEntries<T extends { id?: string }>(saved: T[], fromRe
  * `reloaded`: the resume is the server's copy (reloadResumeFromServer, after an AI fix), which never holds an unsaved new
  * entry (auto-save leaves out entries without an id). A new entry's form that is not found is then simply not in it: the
  * resume's entries are all taken over and the form stays as it is (also for an opened entry the server's copy no longer
- * has: `openedRemoved`, the caller keeps the form as a new entry). For an entry opened for editing, the answer also has
+ * has: `openedRemoved`, the caller keeps the form as a new entry; an opened entry without an id was never in it and stays
+ * opened, in its place among the saved entries the server never had). For an entry opened for editing, the answer also has
  * the server's copy of it (`opened`): the caller merges it into the form (mergeEdits), and Education's kept original is
  * that copy, so Back after the reload keeps the fix.
  */
@@ -77,6 +78,7 @@ export function adoptResumeEntriesAroundOpenForm<T extends { id?: string }>(
   listed: (entries: T[]) => T[] = (entries) => entries,
   reloaded = false,
   openedId?: string,
+  openedOriginal?: T,
 ): { saved: T[]; openIndex: number | null; opened?: T; openedRemoved?: boolean } {
   const unchanged = { saved, openIndex };
   if (!written) return unchanged;
@@ -97,12 +99,20 @@ export function adoptResumeEntriesAroundOpenForm<T extends { id?: string }>(
     if (openIndex === null) at = places.length ? places[places.length - 1] : -1;
     else if (places.length === 1) at = places[0];
   }
-  // After a reload a form that is not found is not in the server's copy: a new entry never is, an opened one was removed.
+  // After a reload a form that is not found is not in the server's copy: a new entry never is, an opened one was removed
+  // (or, without an id, was never in it).
   // An opened entry whose fields were all cleared is looked for by its id (`openedId`); not found, it is handled as removed.
   const clearedAt = reloaded && openIndex !== null && count === 0 && openedId ? fromResume.findIndex((entry) => idOf(entry) === openedId) : -1;
   if (clearedAt >= 0) at = clearedAt;
   const formNotInReload = reloaded && (at < 0 || (openIndex !== null && count === 0 && clearedAt < 0));
-  const openedRemoved = formNotInReload && openIndex !== null;
+  // An opened entry the server never had (no id) was not removed by it: it stays open, in its place among the entries the
+  // server never had, so Back still puts it back. Handled as removed, Back dropped it from the resume. One the server's copy
+  // holds under an id (the entry as opened, `openedOriginal`, is there without its id: saved before the id reached the
+  // editor) is handled as before, so Back does not list it twice.
+  const onServerUnderId = (entry: T | undefined) => entry !== undefined && fromResume.some((other) => idOf(other) !== "" && same({ ...other, id: undefined }, { ...entry, id: undefined }));
+  const openedHasId = Boolean(openedId) || formWritten.some((entry) => idOf(entry) !== "") || onServerUnderId(openedOriginal);
+  const openedRemoved = formNotInReload && openIndex !== null && openedHasId;
+  const openedNotOnServer = formNotInReload && openIndex !== null && !openedHasId;
   if (formNotInReload) at = fromResume.length;
   if (at < 0) return unchanged;
   // Copies are counted without ids: a sync that gives a saved twin its id has removed nothing.
@@ -119,7 +129,7 @@ export function adoptResumeEntriesAroundOpenForm<T extends { id?: string }>(
   // Where the form is in the filtered lists: the entries in front of it that `listed` keeps.
   const formPlace = listed(restRaw.slice(0, at)).length;
   const writtenPlace = listed(restWrittenRaw.slice(0, writtenAt)).length;
-  if (openIndex !== null && keepsOriginal && saved[openIndex] !== undefined && !openedRemoved) {
+  if (openIndex !== null && keepsOriginal && saved[openIndex] !== undefined && !openedRemoved && !openedNotOnServer) {
     // The opened entry goes back where the form is.
     rest = [...rest.slice(0, formPlace), opened ?? saved[openIndex], ...rest.slice(formPlace)];
     restWritten = [...restWritten.slice(0, writtenPlace), saved[openIndex], ...restWritten.slice(writtenPlace)];
@@ -127,8 +137,12 @@ export function adoptResumeEntriesAroundOpenForm<T extends { id?: string }>(
   if (reloaded) {
     // The server's copy is the truth for every entry but the form's (it may also have removed some), plus the saved
     // entries it never had (no id: auto-save leaves them out). An opened entry it removed stays in the form as a new one.
-    const others = keepsOriginal && openIndex !== null ? saved.filter((_, index) => index !== openIndex) : saved;
-    return { saved: entriesAfterReload(others, rest), openIndex: openedRemoved ? null : openIndex !== null && (count > 0 || clearedAt >= 0) ? formPlace : openIndex, opened, openedRemoved };
+    const others = keepsOriginal && openIndex !== null && !openedNotOnServer ? saved.filter((_, index) => index !== openIndex) : saved;
+    // An opened entry the server never had keeps its place among the entries it never had (they follow the server's).
+    const nextOpenIndex = openIndex === null || openedRemoved ? null
+      : openedNotOnServer ? entriesAfterReload(others.slice(0, openIndex), rest).length
+      : count > 0 || clearedAt >= 0 ? formPlace : openIndex;
+    return { saved: entriesAfterReload(others, rest), openIndex: nextOpenIndex, opened, openedRemoved };
   }
   const adopted = adoptResumeEntries(saved, rest, restWritten);
   // The form moves to its place in the resume's list only when the list it goes into is in the resume's order.

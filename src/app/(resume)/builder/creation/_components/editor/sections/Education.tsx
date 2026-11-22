@@ -267,9 +267,13 @@ const Education: React.FC<{ onDraftChange?: (hasDraft: boolean) => void }> = ({ 
     reloadSeenRef.current = serverReloadVersion;
     if (!resumeData.education?.length) {
       if (reloaded) {
-        // The server's copy has none of these entries: only the ones it never had stay; an opened entry stays as a new one.
-        setSavedEntries(prev => entriesAfterReload(prev.filter((_, index) => index !== editingOriginalIndex), []));
-        if (editingOriginalIndex !== null) {
+        // The server's copy has none of these entries: only the ones it never had stay; an opened entry with an id stays as a new one.
+        const openedWithoutId = editingOriginalIndex !== null && editingOriginalEntry !== null && !editingOriginalEntry.id;
+        setSavedEntries(prev => entriesAfterReload(openedWithoutId ? prev : prev.filter((_, index) => index !== editingOriginalIndex), []));
+        if (editingOriginalIndex !== null && openedWithoutId) {
+          // An opened entry the server never had (no id) stays opened, in its place among the entries that stay: Back puts it back.
+          setEditingOriginalIndex(savedEntries.slice(0, editingOriginalIndex).filter(entry => !entry.id).length);
+        } else if (editingOriginalIndex !== null) {
           setEditingEntries(prev => prev.map(entry => ({ ...entry, id: undefined })));
           setEditingOriginalEntry(null);
           setEditingOriginalIndex(null);
@@ -287,7 +291,7 @@ const Education: React.FC<{ onDraftChange?: (hasDraft: boolean) => void }> = ({ 
       // The lists go in before the repeated entries are dropped: a form entry identical to a saved one would otherwise
       // have no copy of its own in the resume's list, and the cut would take the saved one.
       const listedInResume = resumeData.education.filter(hasValidData);
-      const next = adoptResumeEntriesAroundOpenForm(savedEntries, listedInResume, writtenRef.current, editingEntries.filter(hasValidData), editingOriginalIndex, true, savedFromResume, reloaded, editingOriginalEntry?.id);
+      const next = adoptResumeEntriesAroundOpenForm(savedEntries, listedInResume, writtenRef.current, editingEntries.filter(hasValidData), editingOriginalIndex, true, savedFromResume, reloaded, editingOriginalEntry?.id, editingOriginalEntry ?? undefined);
       // The server's copy has no unsaved new entry in it: a new list makes the write-back put the form's entries in again.
       if (reloaded) setSavedEntries([...next.saved]);
       else if (next.saved !== savedEntries) setSavedEntries(next.saved);

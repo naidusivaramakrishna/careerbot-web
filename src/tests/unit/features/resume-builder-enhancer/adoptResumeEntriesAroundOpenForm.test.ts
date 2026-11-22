@@ -271,11 +271,60 @@ describe("adoptResumeEntriesAroundOpenForm after a server reload: an opened entr
     expect(next.openIndex).toBeNull();
     expect(next.saved).toEqual([{ ...e1, endDate: "2022" }]);
   });
-  it("Education (keepsOriginal): an id-less opened entry the server cannot have is not kept twice", () => {
+  it("Education (keepsOriginal): an id-less opened entry the server cannot have stays opened, kept once, after the server's entries", () => {
     const idless: Entry = { school: "Local" };
     const typed: Entry = { school: "Local, edited" };
     const next = around([e1, idless], [e1], [e1, typed], [typed], 1, true, undefined, true);
+    expect(next.openedRemoved).toBeFalsy();
+    expect(next.openIndex).toBe(1);
+    expect(next.saved).toEqual([e1, idless]);
+  });
+  it("an id-less opened entry (typed, unchanged or cleared) is not handled as removed: Back can still put it back", () => {
+    const idless: Entry = { school: "Local" };
+    const fixed = { ...e1, endDate: "2022" };
+    for (const [written, open] of [[[e1, idless], [idless]], [[e1, { school: "Local, edited" }], [{ school: "Local, edited" }]], [[e1], []]] as Entry[][][]) {
+      const next = around([e1], [fixed], written, open, 1, false, undefined, true);
+      expect(next.openedRemoved).toBeFalsy();
+      expect(next.openIndex).toBe(1);
+      expect(next.saved).toEqual([fixed]);
+    }
+  });
+  it("an id-less opened entry keeps its place among the other entries the server never had", () => {
+    const [localA, localB]: Entry[] = [{ school: "Local A" }, { school: "Local B" }];
+    const fixed = { ...e1, endDate: "2022" };
+    // [e1, localA, localB] with localB open: the non-Education editors list [e1, localA] while it is open
+    const next = around([e1, localA], [fixed], [e1, localA, localB], [localB], 2, false, undefined, true);
+    expect(next.openIndex).toBe(2);
+    expect(next.saved).toEqual([fixed, localA]);
+    expect(entriesWithEditingInPlace(next.saved, [localB], next.openIndex)).toEqual([fixed, localA, localB]);
+    // Education keeps the opened entry in its list
+    const edu = around([e1, localA, localB], [fixed], [e1, localA, localB], [localB], 2, true, undefined, true);
+    expect(edu.openIndex).toBe(2);
+    expect(edu.saved).toEqual([fixed, localA, localB]);
+    // opened in front of another id-less entry
+    const first = around([e1, localB], [fixed], [e1, localA, localB], [localA], 1, false, undefined, true);
+    expect(first.openIndex).toBe(1);
+    expect(first.saved).toEqual([fixed, localB]);
+  });
+  it("an id-less opened entry the server's copy holds under an id (saved before the id came back) is handled as removed, as before", () => {
+    const local: Entry = { school: "Local" };
+    const onServer: Entry = { id: "e9", school: "Local" };
+    // unchanged and typed form: the entry as opened is the server's entry
+    expect(around([e1], [e1, onServer], [e1, local], [local], 1, false, undefined, true, undefined, local).openedRemoved).toBe(true);
+    const typedForm: Entry = { school: "Local, edited" };
+    expect(around([e1], [e1, onServer], [e1, typedForm], [typedForm], 1, false, undefined, true, undefined, local).openedRemoved).toBe(true);
+    // control: the same typed form whose original the server does not have stays opened
+    expect(around([e1], [e1], [e1, typedForm], [typedForm], 1, false, undefined, true, undefined, local).openedRemoved).toBeFalsy();
+    // control: typing the form into another server entry's content does not make it that entry
+    const asE1: Entry = { school: "One" };
+    const next = around([e1], [e1], [e1, asE1], [asE1], 1, false, undefined, true, undefined, local);
+    expect(next.openedRemoved).toBeFalsy();
+    expect(next.openIndex).toBe(1);
+  });
+  it("control: an opened entry with an id the server no longer has is still handled as removed", () => {
+    const e2: Entry = { id: "e2", school: "Two" };
+    const next = around([e1], [e1], [e1, e2], [e2], 1, false, undefined, true, "e2");
     expect(next.openedRemoved).toBe(true);
-    expect(next.saved).toEqual([e1]);
+    expect(next.openIndex).toBeNull();
   });
 });

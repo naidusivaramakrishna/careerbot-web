@@ -201,9 +201,12 @@ const Projects: React.FC<{ onDraftChange?: (hasDraft: boolean) => void }> = ({ o
     reloadSeenRef.current = serverReloadVersion;
     if (!resumeData.projects?.length) {
       if (reloaded) {
-        // The server's copy has none of these entries: only the ones it never had stay; an opened entry stays as a new one.
+        // The server's copy has none of these entries: only the ones it never had stay; an opened entry with an id stays as a new one.
         setSavedEntries(prev => entriesAfterReload(prev, []));
-        if (editingOriginalIndex !== null) {
+        if (editingOriginalIndex !== null && editingOriginalEntry !== null && !editingOriginalEntry.id) {
+          // An opened entry the server never had (no id) stays opened, in its place among the entries that stay: Back puts it back.
+          setEditingOriginalIndex(savedEntries.slice(0, editingOriginalIndex).filter(entry => !entry.id).length);
+        } else if (editingOriginalIndex !== null) {
           setEditingEntries(prev => prev.map(entry => ({ ...entry, id: undefined })));
           setEditingOriginalEntry(null);
           setEditingOriginalIndex(null);
@@ -218,7 +221,7 @@ const Projects: React.FC<{ onDraftChange?: (hasDraft: boolean) => void }> = ({ o
     // A form with data in it: only its own entries are protected; an outside fix to the other entries is taken over now,
     // or the next keystroke would write the old ones back over it.
     if (editingEntries.length > 0 && !formUntouched) {
-      const next = adoptResumeEntriesAroundOpenForm(savedEntries, fromResume, writtenRef.current, editingEntries.filter(hasValidData), editingOriginalIndex, false, undefined, reloaded, editingOriginalEntry?.id);
+      const next = adoptResumeEntriesAroundOpenForm(savedEntries, fromResume, writtenRef.current, editingEntries.filter(hasValidData), editingOriginalIndex, false, undefined, reloaded, editingOriginalEntry?.id, editingOriginalEntry ?? undefined);
       // The server's copy has no unsaved new entry in it: a new list makes the write-back put the form's entries in again.
       if (reloaded) setSavedEntries([...next.saved]);
       else if (next.saved !== savedEntries) setSavedEntries(next.saved);

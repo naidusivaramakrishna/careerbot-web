@@ -101,6 +101,12 @@ async function reloadWithFix(key: string, field: string, id: string) {
 }
 
 const settle = () => act(async () => { await new Promise((resolve) => setTimeout(resolve, 50)); });
+async function pressBack(container: HTMLElement) {
+  const back = Array.from(container.querySelectorAll("button")).find((b) => b.textContent?.includes("Back"));
+  expect(back, "the form has a Back button").toBeTruthy();
+  await act(async () => { fireEvent.click(back!); });
+  await settle();
+}
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -254,7 +260,7 @@ describe.each(SECTIONS)("%s: a server reload (AI fix) while the form is open", (
     expect(String(listOf(key)[1]?.[first])).toMatch(/ edited$/);
   }, 60000);
 
-  it("keeps an OPENED id-less entry that was not changed (the server never had it)", async () => {
+  it("keeps an OPENED id-less entry that was not changed (the server never had it), and Back keeps it", async () => {
     const local = { ...entry(2), id: undefined };
     const { container } = await openSection(Section, key, [entry(1), local]);
     await waitFor(() => expect(listOf(key).length).toBe(2));
@@ -266,6 +272,29 @@ describe.each(SECTIONS)("%s: a server reload (AI fix) while the form is open", (
 
     expect(listOf(key).map((e) => e.id ?? "(new)")).toEqual(["e1", "(new)"]);
     expect(listOf(key)[1]?.[first]).toBe(entry(2)[first as keyof ReturnType<typeof entry>]);
+
+    // Back closes the form: the entry goes back to the list (it was dropped from the resume when handled as removed)
+    await pressBack(container);
+    expect(listOf(key).map((e) => e.id ?? "(new)")).toEqual(["e1", "(new)"]);
+    expect(listOf(key)[0]?.[field]).toBe("Fixed by AI");
+    expect(listOf(key)[1]?.[first]).toBe(entry(2)[first as keyof ReturnType<typeof entry>]);
+  }, 60000);
+
+  it("keeps an OPENED id-less entry when the fix emptied the section, and Back keeps it in its place", async () => {
+    const [local1, local2] = [{ ...entry(1), id: undefined }, { ...entry(2), id: undefined }];
+    const { container } = await openSection(Section, key, [local1, local2]);
+    await waitFor(() => expect(listOf(key).length).toBe(2));
+    await act(async () => { fireEvent.click(container.querySelectorAll("button")[2]); });
+    const input = () => container.querySelector("input") as HTMLInputElement;
+    fireEvent.change(input(), { target: { value: `${input().value} edited` } });
+    await settle();
+
+    await reloadWith(key, []);
+    expect(input()?.value).toMatch(/ edited$/);
+
+    // Back drops the typing and puts the entry back where it was
+    await pressBack(container);
+    expect(listOf(key).map((e) => e[first])).toEqual([entry(1), entry(2)].map((e) => e[first as keyof ReturnType<typeof entry>]));
   }, 60000);
 
   it("keeps an OPENED entry's typing as a new entry when the fix emptied the section", async () => {
