@@ -1614,6 +1614,9 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
     skillName: string;
     category: string;
     removedDeductions: { section: string; deduction: ATSSectionDeduction }[];
+    // The card the delete resolved: a scan can reuse its id for another issue, and Undo on that card must not
+    // restore this skill (isSameIssue decides, see undoFix).
+    card: Pick<EnhancedSuggestion, "id" | "message" | "before_example">;
   }>>({});
   // Item editor components deliberately keep local drafts.  This revision lets
   // the active editor remount from the canonical server snapshot after an
@@ -3363,12 +3366,14 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
     // The fixed card keeps the suggestion's own text: show it with the number the user typed, as the resume has it.
     if (blankNumbers?.length || (typeof blankValue === "string" && blankValue)) {
       const fill = (text: string) => (blankNumbers ? fillMetricBlanks(text, blankNumbers) : fillMetricBlank(text, blankValue as string));
-      // Only the fixed card: after a re-scan another, still-open card can carry the same id.
-      setEnhancedSuggestions(previous => previous.map(item => item.id !== suggestionId || item.status !== "fixed" ? item : {
-        ...item,
-        message: fill(item.message),
-        ...(typeof item.after_example === "string" ? { after_example: fill(item.after_example) } : {}),
-      }));
+      // Only the fixed card: after a re-scan another, still-open card can carry the same id, and so can an earlier
+      // finished fix of another issue (isSameIssue), whose text must keep what it had.
+      setEnhancedSuggestions(previous => previous.map(item =>
+        item.id !== suggestionId || item.status !== "fixed" || (acted && !isSameIssue(item, acted)) ? item : {
+          ...item,
+          message: fill(item.message),
+          ...(typeof item.after_example === "string" ? { after_example: fill(item.after_example) } : {}),
+        }));
     }
     const responseData = response as unknown as Record<string, unknown>;
     const responseState = responseData.enhancer_state as Record<string, unknown> | undefined;
@@ -3494,12 +3499,16 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
     const escaped = skillName.trim().toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     if (!escaped) return;
     const pattern = new RegExp(`^['"]${escaped}['"]\\s+is listed but not demonstrated`, "i");
-    const matchingIds = enhancedSuggestions
-      .filter(s => s.status !== "fixed" && s.section.toLowerCase() === "skills" && pattern.test(s.message))
-      .map(s => s.id);
+    const matchingCards = enhancedSuggestions
+      .filter(s => s.status !== "fixed" && s.section.toLowerCase() === "skills" && pattern.test(s.message));
+    const matchingIds = matchingCards.map(s => s.id);
     if (matchingIds.length === 0) return;
-    setEnhancedSuggestions(previous =>
-      matchingIds.reduce((acc, id) => markSuggestionFixed(acc, id), previous));
+    // Only the open cards of this skill: a scan can reuse their id for another issue (see isSameIssue). Marked by id
+    // alone, that card turned green too, and a fixed one got its turned-off Undo back (then counted by undoFix's guard).
+    setEnhancedSuggestions(previous => previous.map(suggestion =>
+      suggestion.status !== "fixed" && matchingCards.some(card => isSameIssue(suggestion, card))
+        ? { ...suggestion, status: "fixed" as const, undoAvailable: true }
+        : suggestion));
     setEnhancedAtsScore(previous => {
       if (!previous?.section_breakdown) return previous;
       // Capture exactly what's removed (section name + full deduction
@@ -3526,6 +3535,7 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
             skillName,
             category,
             removedDeductions: removedBySection.filter(({ deduction }) => deduction.id === id),
+            card: matchingCards.find(s => s.id === id)!,
           };
         }
       }
@@ -3626,12 +3636,15 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
 
   const undoFix = async (suggestionId: string, card?: EnhancedSuggestion): Promise<void> => {
     // The clicked card's own skill data (skillUndoKey): a card that names a skill uses only that skill's entry. A card
-    // whose text no longer names a skill (reworded) uses the id's only entry. With no card, the last written, as before.
+    // whose text no longer names a skill (reworded) uses the id's only entry, and only when it is the same issue as the
+    // card that entry resolved (a reused id can name another, server-fixed issue: its Undo goes to the server). With no
+    // card, the last written, as before.
     const idKeys = Object.keys(skillUndoInfoRef.current).filter(key => key.startsWith(`${suggestionId}\u0000`));
     const cardKey = card ? skillUndoKeyForCard(suggestionId, card.message) : null;
+    const sameIssueKeys = card ? idKeys.filter(key => isSameIssue(skillUndoInfoRef.current[key].card, card)) : [];
     const skillKey = cardKey
       ? (skillUndoInfoRef.current[cardKey] ? cardKey : null)
-      : card ? (idKeys.length === 1 ? idKeys[0] : null) : idKeys.pop() ?? null;
+      : card ? (sameIssueKeys.length === 1 ? sameIssueKeys[0] : null) : idKeys.pop() ?? null;
     const skillUndoInfo = skillKey ? skillUndoInfoRef.current[skillKey] : undefined;
     if (skillUndoInfo) {
       await undoSkillRemoval(
@@ -3644,6 +3657,19 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
       return;
     }
     if (!resumeIdProp) return;
+    // The request names the id only, and the server undoes the LAST fix applied under it. When a scan reused the id and
+    // two finished fixes of it for different issues are shown (skill-delete cards are local and not in that history),
+    // the server may revert the other one while the page reopens the clicked one, so nothing is sent. Thrown, so the
+    // caller shows it instead of "Fix undone".
+    const serverFixedOfId = enhancedSuggestions.filter(suggestion => {
+      if (!isUndoneCard(suggestion, suggestionId) || suggestion.undoAvailable === false) return false;
+      const ownSkillKey = skillUndoKeyForCard(suggestionId, suggestion.message);
+      return !(ownSkillKey && idKeys.includes(ownSkillKey))
+        && !idKeys.some(key => isSameIssue(skillUndoInfoRef.current[key].card, suggestion));
+    });
+    if (serverFixedOfId.some(other => !isSameIssue(other, serverFixedOfId[0]))) {
+      throw new Error("Two finished fixes share this card's id, so Undo could revert the other one. Edit the section to change it.");
+    }
     const requestId = ++latestFixRequestRef.current;
     let response: EnhanceResumeResponse;
     try {

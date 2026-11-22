@@ -1,0 +1,148 @@
+/**
+ * AB#3249 (follow-up): the delete dialog and the hover state of the card behind it.
+ *
+ * - After the dialog closes, the trash icon shows only if the pointer is actually over the row. A real browser does not
+ *   always send a fresh mouse-enter after the dialog unmounts, so the card asks the browser (`:hover`) and also accepts
+ *   the first real move over the row.
+ * - A click on the dimmed backdrop must not close the dialog while the delete is running.
+ * - A delete that cannot be sent (no resume id or section key) closes the dialog and says so; it used to return
+ *   silently and leave the dialog stuck.
+ */
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import "@testing-library/jest-dom";
+
+const deleteResumeSection = vi.hoisted(() => vi.fn());
+const toastError = vi.hoisted(() => vi.fn());
+vi.mock("@/api/resumeApi", () => ({ deleteResumeSection }));
+vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: toastError } }));
+
+import SectionItem from "@/app/(resume)/builder/creation/_components/editor/SectionItem";
+
+const renderCard = (overrides: Partial<React.ComponentProps<typeof SectionItem>> = {}) => {
+  const utils = render(
+    <SectionItem
+      title="Achievements"
+      icon={<span />}
+      ai={false}
+      isActive={false}
+      onToggle={vi.fn()}
+      onDelete={vi.fn()}
+      {...overrides}
+    />,
+  );
+  const card = utils.container.firstElementChild as HTMLElement;
+  return { ...utils, card };
+};
+
+/** What the browser answers for `row.matches(":hover")`. jsdom has no pointer, so the test says where it is. */
+const pointerOverRow = (card: HTMLElement, over: boolean) => {
+  const original = card.matches.bind(card);
+  vi.spyOn(card, "matches").mockImplementation((selector: string) => (selector === ":hover" ? over : original(selector)));
+};
+
+const trash = () => screen.queryByRole("button", { name: "Delete section" });
+const dialog = () => screen.queryByText("Delete Section?");
+const backdrop = () => document.querySelector(".backdrop-blur-sm") as HTMLElement;
+const openDialog = (card: HTMLElement) => {
+  fireEvent.mouseEnter(card);
+  fireEvent.click(trash()!);
+};
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.spyOn(window, "alert").mockImplementation(() => undefined);
+});
+
+describe("SectionItem: the trash icon after the dialog closes follows the real pointer (AB#3249)", () => {
+  it("shows the icon when the browser says the pointer is over the row", () => {
+    const { card } = renderCard({ resumeId: "r1", sectionKey: "achievements" });
+    openDialog(card);
+    pointerOverRow(card, true);
+
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+
+    expect(dialog()).not.toBeInTheDocument();
+    expect(trash()).toBeInTheDocument();
+  });
+
+  it("hides the icon when the browser says the pointer is elsewhere", () => {
+    const { card } = renderCard({ resumeId: "r1", sectionKey: "achievements" });
+    openDialog(card);
+    pointerOverRow(card, false);
+
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+
+    expect(dialog()).not.toBeInTheDocument();
+    expect(trash()).not.toBeInTheDocument();
+  });
+
+  it("shows the icon again on the first real move over the row, even with no mouse-enter", () => {
+    const { card } = renderCard({ resumeId: "r1", sectionKey: "achievements" });
+    openDialog(card);
+    pointerOverRow(card, false);
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(trash()).not.toBeInTheDocument();
+
+    fireEvent.mouseMove(card);
+
+    expect(trash()).toBeInTheDocument();
+  });
+
+  it("a move inside the dialog (a portal child of the card in React's tree) does not count as being over the row", () => {
+    const { card } = renderCard({ resumeId: "r1", sectionKey: "achievements" });
+    openDialog(card);
+    pointerOverRow(card, false);
+
+    fireEvent.mouseMove(screen.getByText("Delete Section?"));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+
+    expect(trash()).not.toBeInTheDocument();
+  });
+});
+
+describe("SectionItem: the backdrop while a delete is running", () => {
+  it("ignores a click on the backdrop until the delete has finished", async () => {
+    let finish: () => void = () => undefined;
+    const onDeleteAsync = vi.fn(() => new Promise<void>((resolve) => { finish = resolve; }));
+    const { card } = renderCard({ onDeleteAsync });
+    openDialog(card);
+
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    await waitFor(() => expect(screen.getByText("Deleting...")).toBeInTheDocument());
+    fireEvent.click(backdrop());
+
+    expect(dialog()).toBeInTheDocument();
+
+    await act(async () => { finish(); });
+    await waitFor(() => expect(dialog()).not.toBeInTheDocument());
+  });
+
+  it("still closes on a backdrop click when nothing is being deleted", () => {
+    const { card } = renderCard({ resumeId: "r1", sectionKey: "achievements" });
+    openDialog(card);
+
+    fireEvent.click(backdrop());
+
+    expect(dialog()).not.toBeInTheDocument();
+  });
+});
+
+describe("SectionItem: a delete that cannot be sent", () => {
+  it.each([
+    ["no resume id", { sectionKey: "achievements" }],
+    ["no section key", { resumeId: "r1" }],
+    ["neither", {}],
+  ])("%s: closes the dialog, tells the user and calls nothing", (_label, props) => {
+    const onDelete = vi.fn();
+    const { card } = renderCard({ ...props, onDelete });
+    openDialog(card);
+
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+
+    expect(dialog()).not.toBeInTheDocument();
+    expect(toastError).toHaveBeenCalledTimes(1);
+    expect(deleteResumeSection).not.toHaveBeenCalled();
+    expect(onDelete).not.toHaveBeenCalled();
+  });
+});

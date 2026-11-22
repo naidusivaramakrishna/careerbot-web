@@ -1,4 +1,5 @@
-import React, { useRef, useEffect, useState } from "react";
+import React, { useRef, useEffect, useState, useContext } from "react";
+import { InlineEditorContext } from "../InlineEditorContext";
 import { entriesWithEditingInPlace } from "../../../_utils/entryOrder";
 import { useResume } from "../../../_context/ResumeContext";
 import { useAISuggestions } from "../../../_hooks/useAISuggestions";
@@ -67,7 +68,9 @@ const ServiceRecord: React.FC = () => {
     activePopup,
     setActivePopup,
     generateSuggestions,
-  } = useAISuggestions();
+  } = useAISuggestions({ topUp: true });   // bullet section: top up a short answer (once per click)
+  // Inside the inline editor the suggestions are a popup (see AISuggestions).
+  const isInlineEditor = useContext(InlineEditorContext) !== null;
 
   const {
     errors,
@@ -603,6 +606,10 @@ Formatting rules:
               activePopup !== null && suggestions[activePopup] && (
                 <AISuggestions
                   options={suggestions[activePopup]}
+                  // Career Progression is a paragraph, not a bullet list. Inline, the popup closes after one pick ("single"),
+                  // as it did before bullet sections could take several; the side panel keeps "append", which also
+                  // stops the same suggestion being added twice.
+                  selectionMode={isInlineEditor ? "single" : "append"}
                   onSelect={(s) => {
                     const el = progressionRefs.current[activePopup];
                     if (el) {

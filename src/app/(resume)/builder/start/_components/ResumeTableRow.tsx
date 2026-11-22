@@ -6,6 +6,7 @@ import { createPortal } from "react-dom";
 import { Resume } from "../page";
 import { formatDateResume } from "@/utils/formatDateResume";
 import logger from "@/lib/logger";
+import { scoreToneColors } from "../../creation/_lib/previewScoreRules";
 
 const ResumeTableRow = ({
   resume,
@@ -88,8 +89,12 @@ const ResumeTableRow = ({
 
   const displayInitials = getInitials(resume.name || '');
 
-  const scoreColor = displayScore >= 70 ? "#16a34a" : displayScore >= 40 ? "#2557a7" : "#dc2626";
-  const scoreTrack = displayScore >= 70 ? "#dcfce7" : displayScore >= 40 ? "#eff6ff" : "#fee2e2";
+  // The same three colours and cut-offs as the Score tab and the ATS Results page: green from 80, orange from 60, red
+  // below. The small number takes the darker text shade so it stays readable at this size.
+  const scoreTone = scoreToneColors(displayScore);
+  const scoreColor = scoreTone.pillText;
+  const scoreRing = scoreTone.arc;
+  const scoreTrack = scoreTone.track;
 
   return (
     <tr onClick={handleRowClick} className="border-b border-gray-50 last:border-0 hover:bg-[#f8faff] transition-colors cursor-pointer group">
@@ -134,7 +139,7 @@ const ResumeTableRow = ({
               <path strokeWidth="3" fill="none" stroke={scoreTrack}
                 d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
               <path strokeWidth="3" strokeDasharray={`${displayScore}, 100`} fill="none"
-                strokeLinecap="round" stroke={scoreColor}
+                strokeLinecap="round" stroke={scoreRing}
                 d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
             </svg>
             <div className="absolute inset-0 flex items-center justify-center text-[10px] font-bold" style={{ color: scoreColor }}>

@@ -88,38 +88,26 @@ vi.mock('../../../../app/(resume)/builder/start/_components/ResumeTableRow', () 
   ),
 }));
 
-vi.mock('../../../../app/(resume)/builder/start/_components/AddResumeModal', () => ({
-  default: ({
-    isOpen,
-    onCreateWithAI,
-    onUploadExisting,
-  }: {
-    isOpen: boolean;
-    onCreateWithAI: () => void;
-    onUploadExisting: () => void;
-  }) =>
-    isOpen ? (
-      <div role="menu" aria-label="Add resume menu">
-        <button type="button" onClick={onCreateWithAI}>
-          Create with AI
-        </button>
-        <button type="button" onClick={onUploadExisting}>
-          Upload Existing
-        </button>
-      </div>
-    ) : null,
-}));
-
-vi.mock('../../../../app/(resume)/builder/start/_components/UploadResumeModal', () => ({
-  default: ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) =>
-    isOpen ? (
-      <div role="dialog" aria-label="Upload resume modal">
-        <button type="button" onClick={onClose}>
-          Close upload
-        </button>
-      </div>
-    ) : null,
-}));
+// The "Add Resume" button (its menu and the upload modal it opened) is removed from the list page, so the page
+// no longer imports AddResumeModal or UploadResumeModal. Their mocks, kept for when the button returns:
+// vi.mock('../../../../app/(resume)/builder/start/_components/AddResumeModal', () => ({
+//   default: ({ isOpen, onCreateWithAI, onUploadExisting }: { isOpen: boolean; onCreateWithAI: () => void; onUploadExisting: () => void }) =>
+//     isOpen ? (
+//       <div role="menu" aria-label="Add resume menu">
+//         <button type="button" onClick={onCreateWithAI}>Create with AI</button>
+//         <button type="button" onClick={onUploadExisting}>Upload Existing</button>
+//       </div>
+//     ) : null,
+// }));
+//
+// vi.mock('../../../../app/(resume)/builder/start/_components/UploadResumeModal', () => ({
+//   default: ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) =>
+//     isOpen ? (
+//       <div role="dialog" aria-label="Upload resume modal">
+//         <button type="button" onClick={onClose}>Close upload</button>
+//       </div>
+//     ) : null,
+// }));
 
 vi.mock('../../../../app/(resume)/builder/start/_components/DownloadModal', () => ({
   default: ({
@@ -311,7 +299,7 @@ describe('ResumeListPage', () => {
     render(<ResumeListPage />);
 
     expect(await screen.findByText('No resumes yet')).toBeInTheDocument();
-    expect(screen.getByText(/Click/)).toBeInTheDocument();
+    expect(screen.getByText(/to create or upload one/)).toBeInTheDocument();
   });
 
   it('shows card view by default and switches to the original list view from the view dropdown', async () => {
@@ -608,31 +596,54 @@ describe('ResumeListPage', () => {
     expect(mockPush).toHaveBeenCalledWith('/builder/start');
   });
 
-  it('creates a builder resume from the add menu and caches the new resume id', async () => {
+  // The "Add Resume" button is removed from the list page; these two tests went with it. Kept, commented out:
+  // it('creates a builder resume from the add menu and caches the new resume id', async () => {
+  //   render(<ResumeListPage />);
+  //
+  //   await screen.findByTestId('resume-row-builder-1');
+  //   fireEvent.click(screen.getByRole('button', { name: 'Add Resume' }));
+  //   fireEvent.click(screen.getByRole('button', { name: 'Create with AI' }));
+  //
+  //   await waitFor(() => {
+  //     expect(mockPush).toHaveBeenCalledWith('/builder/creation/created-resume-1');
+  //   });
+  //   expect(window.localStorage.setItem).toHaveBeenCalledWith('current_resume_id', 'created-resume-1');
+  //   expect(window.localStorage.setItem).toHaveBeenCalledWith(
+  //     'cached_resume_data',
+  //     expect.stringContaining('"resumeId":"created-resume-1"')
+  //   );
+  // });
+  //
+  // it('opens the upload modal from the add menu', async () => {
+  //   render(<ResumeListPage />);
+  //
+  //   await screen.findByTestId('resume-row-builder-1');
+  //   fireEvent.click(screen.getByRole('button', { name: 'Add Resume' }));
+  //   fireEvent.click(screen.getByRole('button', { name: 'Upload Existing' }));
+  //
+  //   expect(screen.getByRole('dialog', { name: 'Upload resume modal' })).toBeInTheDocument();
+  // });
+
+  it('has no "Add Resume" button or menu: resumes are added from Resume Management', async () => {
     render(<ResumeListPage />);
 
     await screen.findByTestId('resume-row-builder-1');
-    fireEvent.click(screen.getByRole('button', { name: 'Add Resume' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Create with AI' }));
 
-    await waitFor(() => {
-      expect(mockPush).toHaveBeenCalledWith('/builder/creation/created-resume-1');
-    });
-    expect(window.localStorage.setItem).toHaveBeenCalledWith('current_resume_id', 'created-resume-1');
-    expect(window.localStorage.setItem).toHaveBeenCalledWith(
-      'cached_resume_data',
-      expect.stringContaining('"resumeId":"created-resume-1"')
-    );
+    expect(screen.queryByRole('button', { name: 'Add Resume' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Create with AI' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Upload Existing' })).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'My Resumes' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Back to Resume Management/ })).toBeInTheDocument();
   });
 
-  it('opens the upload modal from the add menu', async () => {
+  it('does not tell an empty list to click a button that is not there', async () => {
+    mockGetAllResumesUnified.mockResolvedValue({ builder_resumes: [], enhanced_resumes: [] } as never);
+
     render(<ResumeListPage />);
 
-    await screen.findByTestId('resume-row-builder-1');
-    fireEvent.click(screen.getByRole('button', { name: 'Add Resume' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Upload Existing' }));
-
-    expect(screen.getByRole('dialog', { name: 'Upload resume modal' })).toBeInTheDocument();
+    expect(await screen.findByText('No resumes yet')).toBeInTheDocument();
+    expect(screen.queryByText(/Add Resume/)).not.toBeInTheDocument();
+    expect(screen.getByText(/to create or upload one/)).toBeInTheDocument();
   });
 
   it('downloads builder and enhanced resumes through their correct APIs', async () => {

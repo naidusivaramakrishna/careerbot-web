@@ -10,7 +10,16 @@ import TechnologyChipsInput, { type TechnologyChipsInputHandle } from "../Techno
 import { addSkillToCategory, deleteSkillCategory, deleteSkillById, renameSkillCategory } from "@/api/resumeApi";
 import { addSkillToEnhancedResume, deleteSkillFromEnhancedResume, deleteSkillCategoryFromEnhancedResume, renameSkillCategoryInEnhancedResume } from "@/api/enhancerApi";
 import { toast } from "sonner";
-import { findSkillCategory, getSkillsForDomain, skillBucketIdKey, skillCategoryApiName, skillIdForBucket, type SkillCategory, type SkillDomain } from "@/config/domainSkills";
+import {
+  findSkillCategory,
+  getSkillsForDomain,
+  skillBucketIdKey,
+  skillCategoryApiName,
+  skillCategoryApiNames as skillBucketApiNames,
+  skillIdForBucket,
+  type SkillCategory,
+  type SkillDomain,
+} from "@/config/domainSkills";
 import { printedSkillKeysForDomain, templateSkillCategoryLabel } from "@/app/(resume)/templates/skillsFilterByDomain";
 import { getSkillsEditorDomain, useAccountEmail } from "@/app/(resume)/templates/_utils/activeTemplateDomain";
 import logger from "@/lib/logger";
@@ -511,7 +520,7 @@ const Skills: React.FC = () => {
                             setResumeData(prev => {
                               const newMap = { ...(prev.categorizedSkills?.skill_id_map ?? {}) };
                               delete newMap[`${cat.key}:${skill}`];
-                              for (const name of skillCategoryApiNames(cat.key)) delete newMap[skillBucketIdKey(cat.key, name, skill)];
+                              for (const name of skillBucketApiNames(cat.key)) delete newMap[skillBucketIdKey(cat.key, name, skill)];
                               return {
                                 ...prev,
                                 categorizedSkills: {

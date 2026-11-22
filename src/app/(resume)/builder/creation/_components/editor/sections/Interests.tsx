@@ -75,7 +75,7 @@ const Interests: React.FC = () => {
     activePopup,
     setActivePopup,
     generateSuggestions,
-  } = useAISuggestions();
+  } = useAISuggestions({ topUp: true });   // bullet section: top up a short answer (once per click)
   const { errors, validateRequired, clearError, clearSectionIndexErrors, reindexErrors } = useValidation();
 
   const [spellCheckEnabled, setSpellCheckEnabled] = useState(true);

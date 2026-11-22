@@ -29,11 +29,12 @@ import EditorTab from "@/app/(resume)/builder/creation/_components/editor/Editor
 import { useResume } from "@/app/(resume)/builder/creation/_context/ResumeContext";
 
 import { updateResume } from "@/api/resumeApi";
+import { toast } from "sonner";
 
 const renderWith = (
   education: Array<Record<string, unknown>>,
   section = "Education",
-  extra: { personalInfo?: Record<string, unknown>; formData?: Record<string, string> } = {},
+  extra: { personalInfo?: Record<string, unknown>; formData?: Record<string, string>; handleBlur?: (key: string, value: string) => void } = {},
 ) => {
   const setCompletionStatus = vi.fn();
   vi.mocked(useResume).mockReturnValue({
@@ -65,7 +66,7 @@ const renderWith = (
       handleDeleteSection={vi.fn()}
       handleAddSection={vi.fn()}
       handleChange={vi.fn()}
-      handleBlur={vi.fn()}
+      handleBlur={extra.handleBlur ?? vi.fn()}
       setActiveSection={vi.fn()}
       handleDragEnd={vi.fn()}
       completionStatus={{}}
@@ -117,5 +118,32 @@ describe("EditorTab Save sets the tick by the completion rule", () => {
     await waitFor(() => expect(vi.mocked(updateResume)).toHaveBeenCalled());
     await waitFor(() => expect(setCompletionStatus).toHaveBeenCalled());
     expect(lastTick(setCompletionStatus, "Personal Info")).toBe(true);
+  });
+});
+
+// A Notice Period loaded with the resume ("30 days" from an import) is refused by the API with a 422: Save must
+// stop in the form with the reason, and mark the field, instead of sending it.
+describe("Personal Info Save and a loaded Notice Period", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+  const PERSON = { fullname: "Ada Lovelace", email: "ada@example.com", phone: "9876543210", countryCode: "+91", location: "London" };
+
+  it("does not send \"30 days\": Save is blocked with the reason and the field is marked", async () => {
+    const handleBlur = vi.fn();
+    renderWith([], "Personal Info", { personalInfo: PERSON, formData: { ...PERSON, notice_period_days: "30 days" }, handleBlur });
+    fireEvent.click(screen.getByText("Personal Info"));
+    fireEvent.click(screen.getByRole("button", { name: /^Save/ }));
+    await waitFor(() => expect(vi.mocked(toast.error)).toHaveBeenCalledWith(expect.stringMatching(/digits only/i)));
+    expect(handleBlur).toHaveBeenCalledWith("notice_period_days", "30 days");
+    expect(vi.mocked(updateResume)).not.toHaveBeenCalled();
+  });
+
+  it("control: saves a whole number of days", async () => {
+    renderWith([], "Personal Info", { personalInfo: PERSON, formData: { ...PERSON, notice_period_days: "30" } });
+    fireEvent.click(screen.getByText("Personal Info"));
+    fireEvent.click(screen.getByRole("button", { name: /^Save/ }));
+    await waitFor(() => expect(vi.mocked(updateResume)).toHaveBeenCalled());
+    expect(vi.mocked(toast.error).mock.calls.map(([message]) => message)).not.toContainEqual(expect.stringMatching(/digits only|at most 365|required fields/i));
   });
 });

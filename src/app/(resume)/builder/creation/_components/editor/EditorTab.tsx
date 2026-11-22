@@ -56,7 +56,7 @@ function omitAccountManagedEmail(
   return editableFields;
 }
 import { useSearchParams } from "next/navigation";
-import { isValidEmailText } from "./sections/PersonalInfo";
+import { checkNoticePeriodInput, isValidEmailText } from "./sections/PersonalInfo";
 import {
   DragDropContext,
   Droppable,
@@ -86,7 +86,7 @@ import { confirmFailureNotice, confirmManualFixes } from "../../_utils/confirmMa
 import { SKILL_ADDED_EVENT, type SkillAddedDetail } from "../../_utils/skillAddedEvent";
 import { toast } from "sonner";
 import logger from "@/lib/logger";
-import { saveSectionOrder, setSectionRemoved } from "../../_lib/sectionOrderStorage";
+import { peekRemovedSections, saveSectionOrder, setSectionRemoved } from "../../_lib/sectionOrderStorage";
 
 /**
  * Custom sections are a collection-level resource. Enhanced-resume autosave
@@ -220,9 +220,16 @@ export function isFormFieldRequired(key: string, openModalSection: string | null
   return isFieldRequiredForSection(key, openModalSection, enhanced) || isDomainSpecificFieldRequired(key, getActiveDomain());
 }
 
+/** Why Personal Info's Save must not send this Notice Period (the API answers 422), or null when it may. */
+export function noticePeriodSaveError(formData: Record<string, unknown>): string | null {
+  const check = checkNoticePeriodInput(String(formData["notice_period_days"] ?? ""));
+  return check.ok ? null : check.message;
+}
+
 /** The message to show under a form field when the user leaves it, or null when it is fine. */
 export function blurValidationError(key: string, value: string, enhanced = false): string | null {
-  const trimmed = value?.trim() ?? "";
+  // String(): a value loaded from the API can be a number (a Notice Period of 30), which has no trim().
+  const trimmed = String(value ?? "").trim();
 
   if (!trimmed) return isFormFieldRequired(key, null, enhanced) ? "This field is required" : null;
 
@@ -236,6 +243,10 @@ export function blurValidationError(key: string, value: string, enhanced = false
     if (!trimmed.includes("github.com")) return "GitHub URL must be a github.com address";
   } else if (key === "portfolioUrl") {
     if (!hasScheme) return "Portfolio URL must start with http:// or https://";
+  } else if (key === "notice_period_days") {
+    // Typing cannot enter a bad value, but one loaded with the resume (e.g. "30 days" from an import) can be here.
+    const check = checkNoticePeriodInput(trimmed);
+    if (!check.ok) return check.message;
   }
   return null;
 }
@@ -420,6 +431,33 @@ export function restoreCancelledAutosave(ctx: {
   if (!ctx.cancelledQueuedAutosave || ctx.saveSucceeded || ctx.blockedByValidation
     || isServerValidationRejection(ctx.saveError) || !ctx.section) return false;
   ctx.triggerAutoSave(ctx.section);
+  return true;
+}
+
+/**
+ * Builder (non-enhanced) resume: a Save into a section the user removed from this resume's list by hand (the Score
+ * tab can open one) puts it back, as the enhanced path below does. Saving clears the removal record and appends the
+ * section to the render order again. Without this the load keeps the section hidden: the record matches entries by id
+ * only (sectionDataFingerprint), so editing an existing entry does not change it, and preview/export never show the
+ * data just saved. A section the user never removed is left alone (the builder never touched the order on Save).
+ * Returns whether the section was restored.
+ */
+export function restoreRemovedSectionAfterBuilderSave(ctx: {
+  section: string | null;
+  email: string | null;
+  resumeId: string | null;
+  setSectionOrder: (update: (previous: string[]) => string[]) => void;
+}): boolean {
+  const { section, email, resumeId, setSectionOrder } = ctx;
+  if (!section || !resumeId) return false;
+  if (!Object.prototype.hasOwnProperty.call(peekRemovedSections(email, resumeId), section)) return false;
+  setSectionRemoved(email, resumeId, section, null);
+  setSectionOrder(previous => {
+    if (previous.includes(section)) return previous;
+    const restored = [...previous, section];
+    saveSectionOrder(email, resumeId, restored);
+    return restored;
+  });
   return true;
 }
 
@@ -1370,8 +1408,16 @@ const EditorTab: React.FC<Props> = ({
       }
     });
 
+    // A Notice Period loaded with the resume ("30 days") is refused by the API (422): block Save here and say why.
+    const noticePeriodError = openModalSection === "Personal Info" ? noticePeriodSaveError(formData) : null;
+    let hasInvalidNoticePeriod = false;
+    if (noticePeriodError && !newErrors["notice_period_days"]) {
+      newErrors["notice_period_days"] = noticePeriodError;
+      hasInvalidNoticePeriod = true;
+    }
+
     return {
-      isValid: !hasEmptyRequiredFields,
+      isValid: !hasEmptyRequiredFields && !hasInvalidNoticePeriod,
       newErrors
     };
   };
@@ -1550,7 +1596,11 @@ const EditorTab: React.FC<Props> = ({
       Object.entries(newErrors).forEach(([key]) => {
         handleBlur(key, formData[key] || "");
       });
-      toast.error("Please fill in all required fields");
+      // The toast names the reason when a refused Notice Period is the only problem; otherwise the usual message.
+      const noticePeriodError = openModalSection === "Personal Info" ? noticePeriodSaveError(formData) : null;
+      const onlyNoticePeriod = !!noticePeriodError && sectionValidationResult.valid
+        && Object.keys(newErrors).length === 1 && newErrors["notice_period_days"] === noticePeriodError;
+      toast.error(onlyNoticePeriod && noticePeriodError ? noticePeriodError : "Please fill in all required fields");
       focusFirstInvalidField();
       blockedByValidation = true;
       setIsSaving(false);
@@ -1727,6 +1777,16 @@ const EditorTab: React.FC<Props> = ({
         } catch { /* storage is optional */ }
         return alreadyPresent ? previous : restored;
       });
+    } else if (openModalSection) {
+      // Builder resume: the same restore for a section the user removed (see restoreRemovedSectionAfterBuilderSave).
+      try {
+        restoreRemovedSectionAfterBuilderSave({
+          section: openModalSection,
+          email: typeof window !== "undefined" ? localStorage.getItem("userEmail") : null,
+          resumeId: getActiveResumeId(),
+          setSectionOrder,
+        });
+      } catch { /* storage is optional */ }
     }
 
     // The Save call above (bulk_update_enhanced) only saves the data: it does NOT re-score, and

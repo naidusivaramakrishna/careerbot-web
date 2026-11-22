@@ -168,12 +168,11 @@ const AutocompleteInput: React.FC<AutocompleteInputProps> = ({
 
 
   const handleBlur = () => {
-    // Delay to allow click on dropdown item
-    setTimeout(() => {
-      setIsOpen(false);
-      setHighlightedIndex(-1);
-      onBlur?.();
-    }, 200);
+    // A tap or click on a suggestion never gets here: the list keeps the input focused (see its onMouseDown),
+    // so the list can close right away and the suggestion still receives its click.
+    setIsOpen(false);
+    setHighlightedIndex(-1);
+    onBlur?.();
   };
 
 
@@ -226,13 +225,17 @@ const AutocompleteInput: React.FC<AutocompleteInputProps> = ({
           ref={dropdownRef}
           className="absolute z-50 w-full bg-white border border-gray-300 rounded-md shadow-lg max-h-60 overflow-y-auto"
           style={{ top: "100%", marginTop: "4px" }}
+          // Pressing a suggestion must not take focus from the input: no blur, so the list stays and the keyboard stays.
+          onMouseDown={(e) => e.preventDefault()}
         >
           {filteredSuggestions.map((suggestion, index) => (
             <div
               key={index}
               onClick={() => handleSelect(suggestion)}
-              onMouseEnter={() => setHighlightedIndex(index)}
-              onMouseLeave={() => setHighlightedIndex(-1)}
+              // Highlight on hover for a mouse only. A touch tap that changed the item on "hover" is taken by the
+              // browser as the hover itself, and the click only arrives with a second tap.
+              onPointerEnter={(e) => { if (e.pointerType === "mouse") setHighlightedIndex(index); }}
+              onPointerLeave={(e) => { if (e.pointerType === "mouse") setHighlightedIndex(-1); }}
               className={`px-4 py-2.5 cursor-pointer text-sm transition-colors ${
                 index === highlightedIndex
                   ? "bg-[#2557a7] text-white"
