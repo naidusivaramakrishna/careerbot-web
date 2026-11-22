@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any, prefer-const -- AB#3546: pre-existing lint debt of the moved file (49 any, 1 prefer-const); the CI new-error gate sees a moved file as new, so the debt is silenced here, not fixed (Stage 5) */
 import { httpClient } from '@/lib/http';
 import { SECTION_CONFIG, sectionConfigFor, SUBCATEGORY_TO_DB_TOPIC } from './mockTestConstants';
 import { getExcludeQuestionIds } from './seenQuestionIds';
