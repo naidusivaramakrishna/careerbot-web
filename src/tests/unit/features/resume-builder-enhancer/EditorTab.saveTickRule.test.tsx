@@ -30,7 +30,11 @@ import { useResume } from "@/app/(resume)/builder/creation/_context/ResumeContex
 
 import { updateResume } from "@/api/resumeApi";
 
-const renderWith = (education: Array<Record<string, unknown>>) => {
+const renderWith = (
+  education: Array<Record<string, unknown>>,
+  section = "Education",
+  extra: { personalInfo?: Record<string, unknown>; formData?: Record<string, string> } = {},
+) => {
   const setCompletionStatus = vi.fn();
   vi.mocked(useResume).mockReturnValue({
     setSectionOrder: vi.fn(),
@@ -41,7 +45,7 @@ const renderWith = (education: Array<Record<string, unknown>>) => {
     addCustomSection: vi.fn(),
     bumpResumeSavedVersion: vi.fn(),
     setResumeData: vi.fn(),
-    resumeData: { customSections: [], education },
+    resumeData: { customSections: [], education, personalInfo: extra.personalInfo ?? {} },
     resumeId: "r1",
     resumeSource: "builder",
     enhancedDataVersion: 0,
@@ -52,12 +56,12 @@ const renderWith = (education: Array<Record<string, unknown>>) => {
   render(
     <EditorTab
       inline
-      sections={[{ name: "Education", ai: false }]}
+      sections={[{ name: section, ai: false }]}
       extraSections={[]}
       activeSection={null}
-      formData={{}}
+      formData={extra.formData ?? {}}
       errors={{}}
-      sectionComponents={{ Education: () => <div>Education form fields</div> }}
+      sectionComponents={{ [section]: () => <div>{section} form fields</div> }}
       handleDeleteSection={vi.fn()}
       handleAddSection={vi.fn()}
       handleChange={vi.fn()}
@@ -80,7 +84,9 @@ const lastTick = (setCompletionStatus: ReturnType<typeof vi.fn>, section: string
 };
 
 describe("EditorTab Save sets the tick by the completion rule", () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
   it("leaves Education without a tick when its entry has no degree", async () => {
     const setCompletionStatus = renderWith([{ id: "e1", school: "State University", degree: "" }]);
@@ -98,5 +104,18 @@ describe("EditorTab Save sets the tick by the completion rule", () => {
     await waitFor(() => expect(vi.mocked(updateResume)).toHaveBeenCalled());
     await waitFor(() => expect(setCompletionStatus).toHaveBeenCalled());
     expect(lastTick(setCompletionStatus, "Education")).toBe(true);
+  });
+
+  // Personal Info is saved from the form; the resume in context does not hold the new values yet.
+  it("ticks Personal Info from what was saved (the form), not from the resume's older copy", async () => {
+    const setCompletionStatus = renderWith([], "Personal Info", {
+      personalInfo: { fullname: "Ada Lovelace", email: "ada@example.com", phone: "9876543210", location: "" },
+      formData: { fullname: "Ada Lovelace", email: "ada@example.com", phone: "9876543210", countryCode: "+91", location: "London" },
+    });
+    fireEvent.click(screen.getByText("Personal Info"));
+    fireEvent.click(screen.getByRole("button", { name: /^Save/ }));
+    await waitFor(() => expect(vi.mocked(updateResume)).toHaveBeenCalled());
+    await waitFor(() => expect(setCompletionStatus).toHaveBeenCalled());
+    expect(lastTick(setCompletionStatus, "Personal Info")).toBe(true);
   });
 });
