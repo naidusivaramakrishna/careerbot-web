@@ -26,6 +26,16 @@ import * as doorValidators from "@/modules/foundation/utils/doors/validators";
 import * as validators from "@/modules/foundation/utils/validators";
 import * as doorJobmatchSession from "@/modules/b2c/jobmatch/doors/jobmatchSession";
 import * as jobmatchSession from "@/modules/b2c/jobmatch/jobmatchSession";
+import * as doorCodingTypes from "@/modules/assessment-runner/coding/doors/types";
+import * as codingTypes from "@/modules/assessment-runner/coding/types";
+import * as doorCodingUi from "@/modules/assessment-runner/coding/doors/ui";
+import * as codingUi from "@/modules/assessment-runner/coding/ui";
+import * as doorCodingRunApi from "@/modules/assessment-runner/coding/doors/runApi";
+import * as codingRunApi from "@/modules/assessment-runner/coding/runApi";
+import * as doorCodeEditor from "@/modules/assessment-runner/coding/doors/CodeEditor";
+import * as codeEditor from "@/modules/assessment-runner/coding/_components/CodeEditor";
+import * as doorOutputPanel from "@/modules/assessment-runner/coding/doors/OutputPanel";
+import * as outputPanel from "@/modules/assessment-runner/coding/_components/OutputPanel";
 import * as doorHttp from "@/modules/foundation/http/doors/http";
 import * as http from "@/modules/foundation/http/http";
 import * as doorCorrelationId from "@/modules/foundation/tracing/doors/correlationId";
@@ -50,6 +60,12 @@ const DOORS: Array<[string, Mod, Mod, string, boolean]> = [
   ["foundation/session-ui/doors/useCurrentUserId.ts", doorUseCurrentUserId as Mod, useCurrentUserId as Mod, "../useCurrentUserId", true],
   ["foundation/utils/doors/validators.ts", doorValidators as Mod, validators as Mod, "../validators", false],
   ["b2c/jobmatch/doors/jobmatchSession.ts", doorJobmatchSession as Mod, jobmatchSession as Mod, "../jobmatchSession", false],
+  // AB#3542 assessment-runner/coding doors for the kit (finish assessment-runner/kit)
+  ["assessment-runner/coding/doors/types.ts", doorCodingTypes as Mod, codingTypes as Mod, "../types", false],
+  ["assessment-runner/coding/doors/ui.ts", doorCodingUi as Mod, codingUi as Mod, "../ui", false],
+  ["assessment-runner/coding/doors/runApi.ts", doorCodingRunApi as Mod, codingRunApi as Mod, "../runApi", false],
+  ["assessment-runner/coding/doors/CodeEditor.tsx", doorCodeEditor as Mod, codeEditor as Mod, "../_components/CodeEditor", true],
+  ["assessment-runner/coding/doors/OutputPanel.tsx", doorOutputPanel as Mod, outputPanel as Mod, "../_components/OutputPanel", true],
   ["foundation/http/doors/http.ts", doorHttp as Mod, http as Mod, "../http", false],
   ["foundation/tracing/doors/correlationId.ts", doorCorrelationId as Mod, correlationId as Mod, "../correlationId", false],
   // AB#3498 dashboard refresh signal

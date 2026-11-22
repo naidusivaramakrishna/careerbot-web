@@ -122,6 +122,8 @@ const RELATIVE: Record<string, string[]> = {
   [`${C}gradingApi.ts`]: ["./types"],
   [`${C}runApi.ts`]: ["./types"],
   [`${C}sessionApi.ts`]: ["./types"],
+  // AB#3542 (finish kit): the live interview types CodingStep reads moved type-only next to it
+  [`${K}CodingStep.tsx`]: ["./liveInterviewTypes"],
 };
 
 // old paths that a moved file now bypasses (its relative import reaches the moved sibling or the already-moved real file): a vi.mock of
@@ -251,10 +253,10 @@ describe("finish small folders bridges: b2c/marketing blog, assessment-runner ki
     }
   });
 
-  it("CodingStep still loads the editor and output panel lazily by their unchanged specifiers", () => {
+  it("CodingStep still loads the editor and output panel lazily (through the coding split doors since AB#3542)", () => {
     const src = read(`modules/${K}CodingStep.tsx`);
-    expect(src).toContain('import("@/app/coding-test/_components/CodeEditor")');
-    expect(src).toContain('import("@/app/coding-test/_components/OutputPanel")');
+    expect(src).toContain('import("@/modules/assessment-runner/coding/doors/CodeEditor")');
+    expect(src).toContain('import("@/modules/assessment-runner/coding/doors/OutputPanel")');
   });
 
   it("the front doors publish none of the moved files", () => {
@@ -283,8 +285,8 @@ describe("finish small folders bridges: b2c/marketing blog, assessment-runner ki
     expect(resolveSpec("src/app/blog/_components/x.test.tsx", "./BlogChrome")).toBe("src/app/blog/_components/BlogChrome");
     expect(resolveSpec("src/tests/unit/x.test.ts", "../../app/coding-test/_lib/types.ts")).toBe("src/app/coding-test/_lib/types");
     expect(resolveSpec("src/tests/unit/x.test.ts", "react")).toBeNull();
-    // and the existing old-path mocks of non-bypassed files are still found (the scan works on real files)
-    expect(mockers("@/app/coding-test/_lib/runApi")).toContain("src/tests/unit/components/interview/CodingStep.test.tsx");
+    // and existing mocks are still found (the scan works on real files; CodingStep.test.tsx mocks the coding door since AB#3542)
+    expect(mockers("@/modules/assessment-runner/coding/doors/runApi")).toContain("src/tests/unit/components/interview/CodingStep.test.tsx");
   });
 
   it("no product file imports the moved leaves directly (importers keep the old paths)", () => {

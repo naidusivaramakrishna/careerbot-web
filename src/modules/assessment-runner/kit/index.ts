@@ -16,3 +16,6 @@ export { default as FeedbackSection } from './FeedbackSection';
 export { default as GradingResult } from './GradingResult';
 export { default as ScoreBreakdown } from './ScoreBreakdown';
 export * from './CodingPerformanceSection';
+// The live mock interview WebSocket types the coding round reads (liveInterviewTypes.ts, AB#3542, moved type-only from
+// candidate-features/practice/mockInterviewApi.ts, which re-exports them through this door). Types only: erased at build.
+export type { AnswerEvaluation, LiveCodingProblem, WsServerMessage } from './liveInterviewTypes';
