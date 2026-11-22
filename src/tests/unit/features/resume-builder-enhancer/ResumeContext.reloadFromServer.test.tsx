@@ -69,6 +69,22 @@ describe("reloadResumeFromServer", () => {
     expect(latest.resumeData.region).toBe("us");
   });
 
+  // The Personal Info form (ResumeSide's formData) and an open editor modal are rebuilt from the resume only when
+  // enhancedDataVersion moves. Without it the form kept the values from before the AI fix, and the next Personal Info
+  // Save sent those back and undid the fix on the server.
+  it("tells the form-backed editors the resume changed (enhancedDataVersion moves)", async () => {
+    vi.mocked(getResumeById).mockResolvedValue(resume("A", "Ada") as never);
+    render(<Harness resumeId="A" />);
+    await waitFor(() => expect(latest.isLoadingResume).toBe(false));
+    const before = latest.enhancedDataVersion;
+
+    vi.mocked(getResumeById).mockResolvedValue(resume("A", "Ada Lovelace") as never);
+    await act(async () => { await latest.reloadResumeFromServer(); });
+
+    expect(latest.resumeData.personalInfo.fullname).toBe("Ada Lovelace");
+    expect(latest.enhancedDataVersion).toBeGreaterThan(before);
+  });
+
   it("ignores a slow reload of resume A that finishes after the user moved to resume B", async () => {
     vi.mocked(getResumeById).mockImplementation(async (id: string) => resume(id, id === "A" ? "Resume A" : "Resume B") as never);
     const { rerender } = render(<Harness resumeId="A" />);

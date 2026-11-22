@@ -11,12 +11,11 @@ import { suppressNextSectionAutosave, waitForSectionAutosaveBeforeDelete } from 
 import { useSearchParams } from "next/navigation";
 import SectionTipsPanel from "../SectionTipsPanel";
 import MonthYearPicker from "../MonthYearPicker";
+import { isNeverExpires } from "@/app/(resume)/templates/certificationLine";
 
 const NEVER_EXPIRES_LABEL = "Never expires";
-const isNeverExpiresValue = (v?: string): boolean => {
-  const lower = (v ?? "").trim().toLowerCase();
-  return lower.includes("never") || lower.includes("lifetime") || lower.includes("permanent");
-};
+// The same rule the templates use when they print (or leave out) the expiry.
+const isNeverExpiresValue = isNeverExpires;
 
 interface CertificationEntry {
   name: string;

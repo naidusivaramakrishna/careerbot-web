@@ -5,7 +5,7 @@ import { ResumeData, ResumeStyle } from "../builder/creation/_context/ResumeCont
 import { DEFAULT_DECLARATION } from "../builder/creation/_components/editor/sections/Declaration";
 import SafeHTML from "@/components/common/SafeHTML";
 import { filterSkillsByDomain, hasPrintableSkills } from "./skillsFilterByDomain";
-import { certificationDetailParts } from "./certificationLine";
+import { certificationDetailParts, hasExpiry } from "./certificationLine";
 import { isRedundantCustomSectionFieldLabel, extractNamedCustomSection, splitCompetencyLabel } from "../builder/creation/_utils/customSectionIdentity";
 import AchievementRow from "@/components/common/AchievementRow";
 import { joinDateRange } from "@/app/(resume)/templates/_utils/dateRange";
@@ -550,7 +550,7 @@ const Template2: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
                   {(cert.issuedBy) && <span> – {cert.issuedBy}</span>}
                   {(cert.year) && <span> ({cert.year})</span>}
                   {(cert.credentialId) && <span> | License: {cert.credentialId}</span>}
-                  {cert.expiryDate && <span> | Expires: {formatDate(cert.expiryDate)}</span>}
+                  {hasExpiry(cert.expiryDate) && <span> | Expires: {formatDate(cert.expiryDate)}</span>}
                 </div>
               ))}
             </div>
@@ -960,7 +960,7 @@ const Template2: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
                   {(license.issuedBy) && <span> – {license.issuedBy}</span>}
                   {(license.year) && <span> ({license.year})</span>}
                   {(license.credentialId) && <span> | License: {license.credentialId}</span>}
-                  {license.expiryDate && <span> | Expires: {formatDate(license.expiryDate)}</span>}
+                  {hasExpiry(license.expiryDate) && <span> | Expires: {formatDate(license.expiryDate)}</span>}
                 </div>
               ))}
             </div>
@@ -1061,7 +1061,7 @@ const Template2: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
                   <span style={{ ...titleStyle }}>{cert.certificateType}</span>
                   {cert.issuingAuthority && <span> | {cert.issuingAuthority}</span>}
                   {cert.rankLevel && <span> | {cert.rankLevel}</span>}
-                  {cert.expiryDate && <span> | Expires: {formatDate(cert.expiryDate)}</span>}
+                  {hasExpiry(cert.expiryDate) && <span> | Expires: {formatDate(cert.expiryDate)}</span>}
                   {cert.issueDate && <span> | Issued: {formatDate(cert.issueDate)}</span>}
                   {cert.verificationNumber && <span> | Cert #: {cert.verificationNumber}</span>}
                 </div>
