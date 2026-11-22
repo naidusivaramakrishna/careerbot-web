@@ -156,8 +156,12 @@ const DISCIPLINE_NAME_WORDS = new Set([
 const TOOL_NAME_WORDS = new Set([
   "html", "css", "graphql", "redux", "kubernetes", "k8s", "linux", "unix", "android", "ios", "selenium", "playwright",
   "hibernate", "laravel", "flask", "fastapi", "spring", "rails", "mvc", "nestjs", "nextjs", "nuxt", "abap", "ansible",
-  "jenkins", "terraform", "mern", "mean",
+  "jenkins", "terraform", "mern", "mean", "kafka", "hadoop", "postgres", "postgresql", "mysql", "git",
+  "bigdata", "powerbi", "powerapps", "powerautomate", "powerquery",
 ]);
+
+/** Two-word technologies made of plain words ("Big Data", "Power BI"), read as one word so "Power Finance" stays a name. */
+const TECH_PHRASE = /\b(big)\s+(data)\b|\b(power)\s+(bi|apps|automate|query)\b/g;
 
 /** Not the company when there is no company word: one word, or a name made only of these. */
 const SOLO_NAME_WORDS = new Set([...GENERIC_NAME_WORDS, ...DISCIPLINE_NAME_WORDS, ...TOOL_NAME_WORDS]);
@@ -174,6 +178,8 @@ const TEAM_WORDS = new Set(["team", "teams", "squad", "squads", "department", "d
  * Foods", "Tribe Capital").
  */
 const WEAK_TEAM_WORDS = new Set(["tribe", "pod", "pods", "guild", "practice", "unit", "vertical", "verticals", "office"]);
+/** Words that qualify a team label without naming anyone: "Global Technology Team", "Enterprise Data Division". */
+const TEAM_MODIFIERS = new Set(["global", "enterprise", "corporate", "central", "shared", "regional", "international"]);
 const JOINING_WORDS = new Set(["and", "of", "the"]);
 
 
@@ -186,9 +192,9 @@ const JOINING_WORDS = new Set(["and", "of", "the"]);
 const TECH_NAME_WORDS = new Set([
   ...SOLO_NAME_WORDS,
   "boot", "nest", "native", "asp", "js", "ts", "tailwind", "cypress",
-  "mongodb", "mongo", "postgres", "postgresql", "mysql", "redis", "kafka", "spark", "hadoop",
+  "mongodb", "mongo", "redis", "spark",
   "machine", "learning", "science", "artificial", "intelligence",
-  "stack", "framework", "frameworks", "docker", "compose", "git", "on",
+  "stack", "framework", "frameworks", "docker", "compose", "on",
 ]);
 
 /**
@@ -207,28 +213,86 @@ function isDottedTechWord(token: string): boolean {
 }
 
 function isGenericName(name: string): boolean {
-  // A company word ("Labs", "Technologies") makes a tech word a name of its own: "Redis Labs".
-  if (COMPANY_WORD.test(name)) {
-    const words = name.toLowerCase().split(/[^a-z0-9+#]+/).filter(Boolean);
-    return words.length > 0 && words.every((word) => GENERIC_NAME_WORDS.has(word));
-  }
-  const tokens = name.toLowerCase().split(/\s+/).filter(Boolean);
-  // "Risk Team", "Payments Squad": a team label, whatever the words before it are. "Cloud Practice": a weak team word
-  // after discipline or generic words only. Whole words only, so "A-Team" stays a name.
+  const lower = name.toLowerCase().replace(TECH_PHRASE, (_match, ...parts: unknown[]) =>
+    parts.slice(0, 4).filter((part) => typeof part === "string").join(""));
+  const tokens = lower.split(/\s+/).filter(Boolean);
+  // "Risk Team", "Payments Squad": a team label, whatever the words before it are; also next to a generic company word
+  // ("Risk Technology Team", "Technology Practice"), so this runs before the company-word check. "Cloud Practice": a weak team
+  // word after discipline or generic words only. Whole words only, so "A-Team" stays a name; "Risk Team Inc" and
+  // "Investment Technology Group" end in a company word, not a team word.
   if (tokens.length > 1) {
     const last = tokens[tokens.length - 1].replace(/[^a-z0-9+#]+/g, "");
     const before = tokens.slice(0, -1).flatMap((token) => token.split(/[^a-z0-9+#]+/).filter(Boolean));
-    if (TEAM_WORDS.has(last)) return true;
+    // With a company word, only a team of generic or discipline words: "Acme Technologies Team" keeps its name.
+    // "Retail Bank Team" is still a team: a company word is not a word of its own. "The Software Guild" is a name.
+    const hasCompanyWord = COMPANY_WORD.test(name);
+    const ownWords = before.filter((word) => !SOLO_NAME_WORDS.has(word) && !TEAM_MODIFIERS.has(word) && !COMPANY_WORD.test(word));
+    if (TEAM_WORDS.has(last) && (!hasCompanyWord || ownWords.length === 0)) return true;
     if (
       WEAK_TEAM_WORDS.has(last) && before.length > 0 && before.every((word) => SOLO_NAME_WORDS.has(word))
-      && before.some((word) => !JOINING_WORDS.has(word))
+      && before.some((word) => !JOINING_WORDS.has(word)) && !(hasCompanyWord && before[0] === "the")
     ) {
       return true;
     }
   }
+  // A company word ("Labs", "Technologies") makes a tech word a name of its own: "Redis Labs".
+  if (COMPANY_WORD.test(name)) {
+    const words = lower.split(/[^a-z0-9+#]+/).filter(Boolean);
+    return words.length > 0 && words.every((word) => GENERIC_NAME_WORDS.has(word));
+  }
   const words = tokens.length > 1 ? TECH_NAME_WORDS : SOLO_NAME_WORDS;
   return tokens.length > 0 && tokens.every((token) =>
     isDottedTechWord(token) || token.split(/[^a-z0-9+#]+/).filter(Boolean).every((word) => words.has(word)));
+}
+
+function escapeForRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+const NAME_ENDS = "(?=[ \\t]*(?:[.,;:!?()/|\"'\u2013\u2014-]|$|(?:and|or|as|is|are|has|have|in|on|to|for|with|where|which|who|today|now|we|you|our|preferred|required|mandatory)\\b))";
+
+/**
+ * Does the JD body use `name` in one of these contexts? The context words match in any case, the name only as written
+ * in the heading, so "knowledge of notion" is not "Notion". The phrase must end at the name ("join Acme.", "experience in
+ * Snowflake and SQL"), so "join the Databricks team" or "experience with Acme products" is no evidence either way.
+ */
+function bodyNamesAs(name: string, body: string, patterns: readonly string[]): boolean {
+  const named = `(${escapeForRegExp(name).replace(/\s+/g, "\\s+")})(?![A-Za-z0-9])`;
+  // An all-caps heading ("SNOWFLAKE — Data Engineer") says nothing about how the body writes the name.
+  const anyCase = name === name.toUpperCase();
+  const key = (value: string) => (anyCase ? value.toLowerCase() : value).replace(/\s+/g, " ");
+  return patterns.some((pattern) =>
+    [...body.matchAll(new RegExp(pattern.replace("<N>", () => named), "gim"))].some((match) => key(match[1]) === key(name)));
+}
+
+/** "About Acme Inc." still ends at the name. */
+const EMPLOYER_ENDS = `(?:[ \\t,]+(?:inc|ltd|llc|llp|pvt\\.?(?:[ \\t]+ltd)?|private[ \\t]+limited|limited|corp|co)\\.?)?${NAME_ENDS}`;
+
+const EMPLOYER_CONTEXT = [
+  `(?:^[ \\t]*(?:[-*\u2022][ \\t]*)?|[.,;:!][ \\t]*|\\b(?:work|working|careers?|life|here|jobs?|roles?|positions?|openings?|teams?|us)[ \\t]+)at[ \\t]+(?:the[ \\t]+)?<N>${EMPLOYER_ENDS}`,
+  `\\b(?:join|joining|welcome[ \\t]+to|we[ \\t]+are|we(?:'|\u2019)re|work(?:ing)?[ \\t]+for)[ \\t]+(?:the[ \\t]+)?<N>${EMPLOYER_ENDS}`,
+  `^[ \\t]*about[ \\t]+(?:the[ \\t]+)?<N>${EMPLOYER_ENDS}`,
+  "(?:^|[^A-Za-z0-9])<N>(?:'s|\u2019s)[ \\t]+(?:mission|vision|culture|values|people|employees|customers|clients|founders?|leadership|offices?|headquarters|journey|growth|success|story)\\b",
+  "(?:^|[^A-Za-z0-9])<N>[ \\t]+(?:was[ \\t]+founded|is[ \\t]+headquartered|(?:is|are)[ \\t]+hiring)\\b",
+  "(?:^|[^A-Za-z0-9])<N>(?:,|[ \\t]+(?:is|was))[ \\t]+(?:a|an|the|one[ \\t]+of[ \\t]+the)(?:[ \\t]+[A-Za-z0-9&-]+){0,3}?[ \\t]+(?:company|firm|start-?up|provider|organi[sz]ation|bank|consultancy|agency|employer|multinational|mnc)\\b",
+];
+
+const SKILL_CONTEXT = [
+  `\\b(?:experience|exposure|expertise|proficiency|knowledge|background|skills?|understanding|familiarity|hands[- ]on|certified|proficient|skilled|expert|experienced|versed)\\b(?:[ \\t]+[A-Za-z-]+){0,2}?[ \\t]+(?:in|with|of|on|about|using|to)[ \\t]+<N>${NAME_ENDS}`,
+  `\\b(?:using|(?:proficient|skilled|expert|good|great|excellent|strong)[ \\t]+at)[ \\t]+<N>${NAME_ENDS}`,
+  "^[ \\t]*[-*\u2022\u25aa\u25e6][ \\t]*<N>[ \\t.]*$",
+  `^[ \\t]*(?:(?:key|technical|required|primary|mandatory|core)[ \\t]+)?(?:skills?|tech(?:nology)?[ \\t]+stack|stack|technologies|tools|must[- ]haves?|nice[- ]to[- ]haves?|requirements?)[ \\t]*:[^\\n]*?(?:^|[^A-Za-z0-9])<N>${NAME_ENDS}`,
+];
+
+/**
+ * A name before the title with no company word ("Intelicore AI", "Snowflake") is a guess, and word lists can never hold
+ * every technology, so the rest of the JD is read too. "About Acme", "work at Acme", "join Acme", "we are Acme",
+ * "Acme's mission", "Acme is hiring" or "Acme is a ... company" name the employer, and win. Otherwise "experience in
+ * Snowflake", "proficient at Snowflake", a "- Snowflake" bullet or a "Skills:" line use it as a skill: it is the role's
+ * technology, so the company is left for the user instead of guessed. No evidence either way keeps the name.
+ */
+function usedAsSkillInBody(name: string, body: string): boolean {
+  return !bodyNamesAs(name, body, EMPLOYER_CONTEXT) && bodyNamesAs(name, body, SKILL_CONTEXT);
 }
 
 /** "Acme Corp, Inc." keeps its legal suffix: "Inc" is not a place. */
@@ -260,6 +324,7 @@ export function inferJdHeadingDetails(text: string): JdHeadingDetails {
     .map((line) => line.trim())
     .find((line) => line.length > 0);
   if (!heading || heading.length > MAX_HEADING_LENGTH) return {};
+  const body = text.slice(text.indexOf(heading) + heading.length);
   // "Role: ..." / "Company: ..." lines are the labelled formats, handled elsewhere.
   if (/^[A-Za-z ]{2,30}:\s/.test(heading)) return {};
 
@@ -288,14 +353,17 @@ export function inferJdHeadingDetails(text: string): JdHeadingDetails {
     if (ROLE_WORDS.test(right) && !ROLE_WORDS.test(left)) {
       const company = cleanCompany(left);
       // "Intelicore AI — Software Engineer" is a company first; "Engineering — Software Engineer" or "Open Roles — ..." is a
-      // department or a page heading, which is not a company.
+      // department or a page heading, which is not a company. Without a company word, the body can still show it is the
+      // role's technology ("Snowflake — Data Engineer" with "experience in Snowflake").
+      const title = cleanTitle(right);
       if (
         company && !isGenericName(company)
-        && (COMPANY_WORD.test(company) || (!GENERIC_HEADING.test(company) && !isBannerHeading(company)))
+        && (COMPANY_WORD.test(company)
+          || (!GENERIC_HEADING.test(company) && !isBannerHeading(company) && !usedAsSkillInBody(company, body)))
       ) {
-        return { title: cleanTitle(right), company };
+        return { title, company };
       }
-      splitTitle ??= cleanTitle(right);
+      splitTitle ??= title;
     }
   }
   // A heading that is just a job title: "Junior Full Stack Web Developer".
