@@ -4,8 +4,13 @@
  * importing the preview.
  */
 
-/** Key under which the browser keeps a resume's baseline, so the changed text is still green after a reload. */
-export const CHANGED_TEXT_STORAGE_PREFIX = "ats-changed-text-baseline:";
+import { CHANGED_TEXT_STORAGE_PREFIX } from "@/modules/foundation/session";
+
+/**
+ * Key under which the browser keeps a resume's baseline, so the changed text is still green after a reload. Defined in
+ * foundation/session (resumeTextBaselines), whose clearStoredResumeTextBaselines removes them on every session teardown.
+ */
+export { CHANGED_TEXT_STORAGE_PREFIX };
 
 /** How often each line of text was in the resume when it was first opened, per resume (kept in memory). */
 export const baselinesByResume = new Map<string, Map<string, number>>();
@@ -17,27 +22,6 @@ export const forgetChangedTextFor = (resumeKey: string): void => {
     if (typeof window !== "undefined") window.localStorage.removeItem(CHANGED_TEXT_STORAGE_PREFIX + resumeKey);
   } catch {
     // ignore
-  }
-};
-
-/**
- * Remove every stored baseline from this browser (and forget the in-memory copies). Each one is the full text of a
- * resume as it was first opened here, keyed by resume id only (not by account), so every session teardown calls this:
- * an explicit sign-out (authApi.signOut) and a session the server ended (http.ts clearAllTokens).
- */
-export const clearStoredChangedTextBaselines = (): void => {
-  baselinesByResume.clear();
-  try {
-    if (typeof window === "undefined") return;
-    const storage = window.localStorage;
-    const keys: string[] = [];
-    for (let i = 0; i < storage.length; i += 1) {
-      const key = storage.key(i);
-      if (key?.startsWith(CHANGED_TEXT_STORAGE_PREFIX)) keys.push(key);
-    }
-    keys.forEach((key) => storage.removeItem(key));
-  } catch {
-    // storage blocked: nothing was kept
   }
 };
 

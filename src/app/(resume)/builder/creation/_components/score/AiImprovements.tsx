@@ -207,8 +207,13 @@ export default function AiImprovementGroups({ resumeId, suggestions, bulkSuggest
         const report = result.apply_all;
         // Without `applied_ids`, every offered fix counts as applied EXCEPT the ones the server says failed or are still
         // remaining: marking those green would take them off the pending list with no way to retry.
-        const notApplied = new Set([...(report?.failed ?? []).map((entry) => entry.id), ...(report?.remaining_ids ?? [])]);
         const isPartial = result.reason === "partial" || report?.outcome === "partial";
+        const notApplied = new Set([...(report?.failed ?? []).map((entry) => entry.id), ...(report?.remaining_ids ?? [])]);
+        // A partial result that lists what WAS applied: every other offered fix was not, whether or not it is listed.
+        if (isPartial && report?.applied_ids?.length) {
+          const applied = new Set(report.applied_ids);
+          for (const id of offer.fix_ids ?? []) if (!applied.has(id)) notApplied.add(id);
+        }
         // A partial result that lists nothing (no applied, failed or remaining ids; all optional) does not say WHICH
         // fixes landed. Marking every offered fix green would take the unapplied ones off the list with no retry, so
         // none is marked and the offer stays open; the refreshed list (onApplied) shows what is still pending.

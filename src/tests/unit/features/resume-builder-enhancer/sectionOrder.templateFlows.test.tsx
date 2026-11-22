@@ -72,6 +72,7 @@ import {
 import {
   peekSectionOrder,
   peekSectionOrderSeed,
+  saveAddedSections,
   saveSectionOrder,
   sectionOrderKey,
 } from "@/app/(resume)/builder/creation/_lib/sectionOrderStorage";
@@ -168,6 +169,21 @@ describe("sign-up redirect with a pending template family (useTemplateRedirect)"
     expect(peekSectionOrder(EMAIL, "first")).toContain("Achievements");
     expect(peekSectionOrder(EMAIL, "second")).toBeNull();
     expect(peekSectionOrderSeed(EMAIL)).toBeNull();
+  });
+
+  it("keeps a section the user added by hand that the template does not list (not only the optional ones)", async () => {
+    window.localStorage.setItem("pendingTemplateFamily", "software_engineering");
+    api.getTemplatesByCategory.mockResolvedValue([SE("Software Engineering - Fresher", "se-fr")]);
+    const template = getSectionOrderByDomainAndCareer("software_engineering", "fresher");
+    const handAdded = "Custom Research Notes";
+    expect(template).not.toContain(handAdded);
+    saveSectionOrder(EMAIL, "first", ["Personal Info", handAdded]);
+    saveAddedSections(EMAIL, "first", [handAdded]);
+
+    renderHook(() => useTemplateRedirect());
+
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/builder/creation/first"));
+    expect(peekSectionOrder(EMAIL, "first")).toEqual([...template, handAdded]);
   });
 
   it("a resume created for the redirect gets the order", async () => {

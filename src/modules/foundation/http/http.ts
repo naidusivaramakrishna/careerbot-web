@@ -8,12 +8,11 @@ import {
   getCorrelationId,
   clearCorrelationId,
 } from './correlationId';
-import { getTenantId, clearTenantId } from '@/modules/foundation/session';
+import { getTenantId, clearTenantId, clearStoredResumeTextBaselines } from '@/modules/foundation/session';
 import { sanitizeAuthRedirect } from '@/modules/foundation/session';
 import { logger } from '@/modules/foundation/logger';
 import { collegeFeatureFromError, notifyCollegeFeatureRefused } from '@/modules/foundation/api-refusal';
 import { coordinatedUserRefreshPost } from '@/modules/foundation/session';
-import { clearStoredChangedTextBaselines } from '@/app/(resume)/builder/creation/_utils/changedTextBaselines';
 
 /**
  * Opt-out flag for the AI_SERVICE_UNAVAILABLE retry in the response
@@ -160,7 +159,7 @@ const clearAllTokens = () => {
   localStorage.removeItem('token_last_refresh_attempt_at');
   // The resume builder's changed-text baselines (full resume text, keyed by resume id, not by account): a session the
   // server ended must not leave them for the next person who signs in on this browser, the same as signOut().
-  clearStoredChangedTextBaselines();
+  clearStoredResumeTextBaselines();
   clearCorrelationId();
   clearTenantId();
 };

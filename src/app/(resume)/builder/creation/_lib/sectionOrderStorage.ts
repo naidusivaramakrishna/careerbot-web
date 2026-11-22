@@ -133,9 +133,10 @@ export function applyTemplateSectionOrder(
 const ADDABLE_EXTRA_SECTIONS = new Set(['Achievements', 'Publications', 'Patents', 'Volunteering', 'Awards', 'Hobbies', 'Interests', 'Languages', 'References']);
 
 /**
- * Applies a template's section order to `resumeId` and keeps the extra sections the user added to that resume's own
- * order (Achievements, Publications, ...) after it. Used by every path that applies a template to an existing resume
- * (the gallery modal and the sign-up redirect), so none of them drops a section the user added.
+ * Applies a template's section order to `resumeId` and keeps the extra sections of that resume's own order after it:
+ * the optional ones (Achievements, Publications, ...) and any section the user added by hand (peekAddedSections, e.g.
+ * Projects re-added after a delete). Used by every path that applies a template to an existing resume (the gallery
+ * modal and the sign-up redirect), so none of them drops a section the user added.
  */
 export function applyTemplateSectionOrderKeepingExtras(
   email: string | null | undefined,
@@ -143,7 +144,10 @@ export function applyTemplateSectionOrderKeepingExtras(
   templateOrder: string[],
 ): string[] {
   const templateSet = new Set(templateOrder);
-  const preservedExtras = (peekSectionOrder(email, resumeId) ?? []).filter(name => ADDABLE_EXTRA_SECTIONS.has(name) && !templateSet.has(name));
+  const addedByHand = new Set(peekAddedSections(email, resumeId));
+  const preservedExtras = (peekSectionOrder(email, resumeId) ?? []).filter(
+    name => (ADDABLE_EXTRA_SECTIONS.has(name) || addedByHand.has(name)) && !templateSet.has(name),
+  );
   const finalOrder = [...templateOrder, ...preservedExtras];
   applyTemplateSectionOrder(email, resumeId, finalOrder);
   return finalOrder;

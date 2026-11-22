@@ -379,6 +379,18 @@ describe("AI improvements — apply all", () => {
     expect(screen.getByRole("button", { name: /Apply all:/ })).toBeInTheDocument();
   });
 
+  // A partial result that lists only the applied ids: every other offered fix was not applied and is counted.
+  it("counts an offered fix the partial result leaves out of applied_ids as not applied", async () => {
+    mockApply.mockResolvedValue({ ...APPLIED, reason: "partial", apply_all: { section: "All", outcome: "partial", applied_ids: ["skills_evidence_gap"] } });
+    renderList({ suggestions: two, bulkSuggestions: [ALL] });
+    fireEvent.click(screen.getByRole("button", { name: /Apply all:/ }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("1 fix could not be applied and still need your input");
+    expect(vi.mocked(toast.success)).toHaveBeenCalledWith("1 of 2 fixes applied. The rest need your input.");
+    expect(screen.getAllByText(/Fix applied — your resume content has been updated/)).toHaveLength(1);
+    expect(screen.getByRole("button", { name: /Apply fix:/ })).toBeInTheDocument();
+  });
+
   it("shows the reason when the whole batch was refused", async () => {
     mockApply.mockResolvedValue({ success: true, was_applied: false, reason: "not_applied", correction_applied: "Nothing could be applied." });
     renderList({ suggestions: two, bulkSuggestions: [ALL] });
