@@ -51,7 +51,8 @@ export function adoptResumeEntries<T extends { id?: string }>(saved: T[], fromRe
  * When the form's entries cannot be told apart in the resume's list, `saved` is returned unchanged, as before:
  *  - new entry: the resume's last entries must be exactly what the editor wrote for the form (a sync keeps local
  *    id-less entries as they are and puts them after the server's);
- *  - edited entry: the list must have the length the editor wrote (nothing added or removed from outside).
+ *  - edited entry: the list must have the length the editor wrote (nothing added or removed from outside), every entry
+ *    with an id must be where the editor wrote it, and the form's slot must hold the form's entry (same content or id).
  */
 export function adoptResumeEntriesAroundOpenForm<T extends { id?: string }>(
   saved: T[],
@@ -72,6 +73,14 @@ export function adoptResumeEntriesAroundOpenForm<T extends { id?: string }>(
     if (fromResume.length !== written.length) return saved;
     at = Math.min(openIndex, fromResume.length - count);
     if (at < 0) return saved;
+    // The entries must still be where the editor wrote them: an entry with an id at another position (a reorder from
+    // outside) would make the cut take a saved entry instead of the form's.
+    const idOf = (entry: T | undefined) => (entry?.id ? String(entry.id) : "");
+    if (fromResume.some((entry, index) => idOf(entry) && idOf(written[index]) && idOf(entry) !== idOf(written[index]))) return saved;
+    for (let index = at; index < at + count; index++) {
+      const isFormEntry = same(fromResume[index], written[index]) || (idOf(written[index]) !== "" && idOf(written[index]) === idOf(fromResume[index]));
+      if (!isFormEntry) return saved;
+    }
   }
   const cut = (list: T[], from: number): T[] => {
     const rest = [...list.slice(0, from), ...list.slice(from + count)];

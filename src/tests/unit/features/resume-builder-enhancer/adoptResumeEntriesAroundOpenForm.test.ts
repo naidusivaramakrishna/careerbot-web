@@ -61,6 +61,20 @@ describe("an entry opened for editing", () => {
     expect(adopt(saved, fromResume, written, [editing], 1, true)).toEqual([{ ...a, endDate: "2019" }, b, c]);
   });
 
+  it("keeps the saved list when the entries were reordered from outside (the cut would take a saved entry)", () => {
+    const saved = [a, c];
+    const written = entriesWithEditingInPlace(saved, [editing], 1);           // [a, editing, c]
+    expect(adopt(saved, [b, a, c], written, [editing], 1)).toBe(saved);
+    expect(adopt([a, b, c], [b, a, c], [a, editing, c], [editing], 1, true)).toEqual([a, b, c]);
+  });
+
+  it("keeps the saved list when the form's slot holds an id-less entry that is not the form's", () => {
+    const fresh: Entry = { school: "Fresh" };
+    const saved = [a, c];
+    const written = entriesWithEditingInPlace(saved, [fresh], 1);             // [a, fresh, c]
+    expect(adopt(saved, [a, c, fresh], written, [fresh], 1)).toBe(saved);
+  });
+
   it("keeps the saved list when an entry was added or removed from outside", () => {
     const saved = [a, c];
     const written = entriesWithEditingInPlace(saved, [editing], 1);
