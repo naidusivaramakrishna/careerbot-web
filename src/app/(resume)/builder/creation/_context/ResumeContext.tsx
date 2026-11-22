@@ -486,10 +486,20 @@ export function mergeSectionPreservingLocalIdLess<T extends { id?: unknown; _id?
   if (!Array.isArray(localItems)) return serverItems;
   const serverContent = new Set((serverItems as unknown[]).map(contentKeyWithoutIdentity));
   // Entries the server already holds WITH an id. An id-less local entry that is the same entry (see
-  // entryIdentity) is that entry's stale local copy, whatever else about its content differs.
+  // entryIdentity) is that entry's stale local copy, whatever else about its content differs -- but only while the
+  // local list does not hold that server entry under its id already. When it does, the id-less entry of the same name
+  // is a second, new entry (a renewed certificate, a second "Portfolio" project) and is kept.
+  const localIds = new Set(
+    (localItems as T[])
+      .filter((item) => item && typeof item === "object")
+      .flatMap((item) => [item.id, item._id])
+      .filter(Boolean)
+      .map(String),
+  );
   const savedIdentities = new Set(
     (serverItems as T[])
       .filter((item) => item && typeof item === "object" && (item.id || item._id))
+      .filter((item) => !localIds.has(String(item.id ?? "")) && !localIds.has(String(item._id ?? "")))
       .map(entryIdentity)
       .filter(Boolean),
   );
