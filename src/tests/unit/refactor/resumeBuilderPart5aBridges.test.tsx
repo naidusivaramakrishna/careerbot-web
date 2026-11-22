@@ -69,8 +69,9 @@ const RELATIVE: Record<string, string[]> = {
   [`${RB}creation/_components/ResumeRegionSelect.tsx`]: ["../_context/ResumeContext"],
 };
 
-// old paths the moved sections now bypass (their relative imports reach part-2/3 leaves). No test may mock them any more: the 20 mocks
-// that did were repointed to the leaves in this PR. ResumeContext is NOT bypassed: the layout shim imports the old alias.
+// old paths the moved files now bypass (their relative imports reach part-1 / batch-13 leaves). No test mocks the old sectionsConfig path.
+// templateStyles: 7 vi.mock lines + the vi.importActual in CatalogueTab.test were repointed to the leaf; 5 tests keep the old path because
+// they never load the moved CatalogueTab (checked below).
 const C = "@/app/(resume)/builder/creation/";
 const BYPASSED = ["_utils/templateStyles", "_utils/sectionsConfig"];
 const TC = "src/tests/unit/features/templates-catalogues/";
@@ -84,7 +85,7 @@ const OLD_PATH_TEMPLATE_STYLES_MOCKERS = ["src/tests/unit/features/resume-builde
 // type/comment-only fixes of pre-existing errors applied after the pure rename: leaf -> [[base text, new text], ...]
 const FIXES: Record<string, Array<[string, string]>> = {
   [`${RB}templates/skillsFilterByDomain.ts`]: [["import { ResumeData } from \"../builder/creation/_context/ResumeContext\";\n",
-    "import { ResumeData } from \"@/app/(resume)/builder/creation/_context/ResumeContext\";\n"]],
+    "import type { ResumeData } from \"@/app/(resume)/builder/creation/_context/ResumeContext\";\n"]],
 };
 
 const gitFiles = (...args: string[]) =>
@@ -201,10 +202,11 @@ describe("resume-builder part 5a bridges: templates tab helpers, region select, 
     }
   });
 
-  it("the only edit after the rename is the skillsFilterByDomain import specifier (same module, type-only use)", () => {
+  it("the only edit after the rename is the skillsFilterByDomain type import of ResumeData (same module, alias, import type)", () => {
     expect(Object.values(FIXES).flat()).toHaveLength(1);
     const [[before, after]] = FIXES[`${RB}templates/skillsFilterByDomain.ts`];
-    expect(before.replace("../builder/creation/_context/ResumeContext", "@/app/(resume)/builder/creation/_context/ResumeContext")).toBe(after);
+    expect(before.replace("import { ResumeData } from \"../builder/creation/_context/ResumeContext\"",
+      "import type { ResumeData } from \"@/app/(resume)/builder/creation/_context/ResumeContext\"")).toBe(after);
   });
 
   it("exported types are the same at the old and the new path", () => {
@@ -222,6 +224,13 @@ describe("resume-builder part 5a bridges: templates tab helpers, region select, 
 
   it("no test mocks an old path the moved files bypass; the 7 CatalogueTab tests mock the templateStyles leaf", () => {
     expect(mockers(`${C}_utils/templateStyles`).sort()).toEqual([...OLD_PATH_TEMPLATE_STYLES_MOCKERS].sort());
+    // the 5 old-path mockers never load the moved CatalogueTab: each mocks its old path or does not import it at all
+    for (const f of OLD_PATH_TEMPLATE_STYLES_MOCKERS) {
+      const txt = readFileSync(join(process.cwd(), f), "utf8");
+      const mocksCatalogueTab = mockCall("@/app/(resume)/builder/creation/_components/templates/CatalogueTab").test(txt);
+      const importsTemplatesTabOrCatalogueTab = /from\s+['"][^'"]*(TemplatesTab|CatalogueTab)['"]/.test(txt);
+      expect(mocksCatalogueTab || !importsTemplatesTabOrCatalogueTab, f).toBe(true);
+    }
     for (const p of BYPASSED.filter((x) => x !== "_utils/templateStyles")) expect(mockers(`${C}${p}`), p).toEqual([]);
     for (const f of REPOINTED_TESTS) {
       const txt = readFileSync(join(process.cwd(), f), "utf8");
