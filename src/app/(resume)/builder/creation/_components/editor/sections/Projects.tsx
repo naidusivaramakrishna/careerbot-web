@@ -188,7 +188,7 @@ const Projects: React.FC = () => {
       return { ...prev, projects: validEntries };
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [savedEntries, editingEntries]);
+  }, [savedEntries, editingEntries, editingOriginalIndex]);
 
   useEffect(() => {
     if (!resumeData.projects?.length) return;
@@ -199,7 +199,9 @@ const Projects: React.FC = () => {
     // A form with data in it: only its own entries are protected; an outside fix to the other entries is taken over now,
     // or the next keystroke would write the old ones back over it.
     if (editingEntries.length > 0 && !formUntouched) {
-      setSavedEntries(prev => adoptResumeEntriesAroundOpenForm(prev, fromResume, writtenRef.current, editingEntries.filter(hasValidData), editingOriginalIndex));
+      const next = adoptResumeEntriesAroundOpenForm(savedEntries, fromResume, writtenRef.current, editingEntries.filter(hasValidData), editingOriginalIndex);
+      if (next.saved !== savedEntries) setSavedEntries(next.saved);
+      if (next.openIndex !== editingOriginalIndex) setEditingOriginalIndex(next.openIndex);
       return;
     }
     // With nothing saved yet the empty form hides the list: show the resume's entries instead.

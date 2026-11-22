@@ -265,7 +265,12 @@ const Education: React.FC = () => {
     // A form with data in it: only its own entries are protected; an outside fix to the other entries is taken over now,
     // or the next keystroke would write the old ones back over it.
     if (editingEntries.length > 0 && !formUntouched) {
-      setSavedEntries(prev => adoptResumeEntriesAroundOpenForm(prev, fromResume, writtenRef.current, editingEntries.filter(hasValidData), editingOriginalIndex, true));
+      // The lists go in before the repeated entries are dropped: a form entry identical to a saved one would otherwise
+      // have no copy of its own in the resume's list, and the cut would take the saved one.
+      const listedInResume = resumeData.education.filter(hasValidData);
+      const next = adoptResumeEntriesAroundOpenForm(savedEntries, listedInResume, writtenRef.current, editingEntries.filter(hasValidData), editingOriginalIndex, true, savedFromResume);
+      if (next.saved !== savedEntries) setSavedEntries(next.saved);
+      if (next.openIndex !== editingOriginalIndex) setEditingOriginalIndex(next.openIndex);
       return;
     }
     // With nothing saved yet the empty form hides the list: show the resume's entries instead.

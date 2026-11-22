@@ -196,10 +196,22 @@ const WorkExperience: React.FC = () => {
       return { ...prev, workExperience: validEntries };
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [savedEntries, editingEntries]);
+  }, [savedEntries, editingEntries, editingOriginalIndex]);
 
   useEffect(() => {
     if (!resumeData.workExperience?.length) return;
+    // An entry with data open in the form is not disturbed; a form with nothing typed in it is not "open".
+    const formUntouched = editingOriginalIndex === null && editingEntries.every(e => JSON.stringify(e) === JSON.stringify(emptyWork()));
+    const populatesFromApi = savedEntries.length === 0 && editingEntries.every(e => !hasValidData(e));
+    // A form with data in it: only its own entries are protected (an outside fix to the others is taken over now, or
+    // the next keystroke would write the old ones back over it). The form moves with its entry when entries were added
+    // or removed in front of it.
+    if (!populatesFromApi && editingEntries.length > 0 && !formUntouched) {
+      const next = adoptResumeEntriesAroundOpenForm(savedEntries, resumeData.workExperience.filter(hasValidData), writtenRef.current, editingEntries.filter(hasValidData), editingOriginalIndex);
+      if (next.saved !== savedEntries) setSavedEntries(next.saved);
+      if (next.openIndex !== editingOriginalIndex) setEditingOriginalIndex(next.openIndex);
+      return;
+    }
     setSavedEntries(prev => {
       // If savedEntries is empty but API data has arrived, populate from API.
       // Only when that data is actually valid, though: the parsed resume can
@@ -216,13 +228,6 @@ const WorkExperience: React.FC = () => {
         if (validFromApi.length === 0) return prev;
         setEditingEntries([]);
         return validFromApi;
-      }
-      // An entry with data open in the form is not disturbed; a form with nothing typed in it is not "open".
-      const formUntouched = editingOriginalIndex === null && editingEntries.every(e => JSON.stringify(e) === JSON.stringify(emptyWork()));
-      // A form with data in it: only its own entries are protected (an outside fix to the others is taken over now, or
-      // the next keystroke would write the old ones back over it).
-      if (editingEntries.length > 0 && !formUntouched) {
-        return adoptResumeEntriesAroundOpenForm(prev, resumeData.workExperience!.filter(hasValidData), writtenRef.current, editingEntries.filter(hasValidData), editingOriginalIndex);
       }
       // The resume changed from outside this editor (backend ids, an enhancer fix, a reload): take the entries over.
       return adoptResumeEntries(prev, resumeData.workExperience!.filter(hasValidData), writtenRef.current);
