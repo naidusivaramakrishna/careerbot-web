@@ -5,7 +5,7 @@ import '@testing-library/jest-dom';
 import '@/tests/shared/pageSuiteSetup';
 import DashboardContent from '@/app/(user)/dashboard/_components/FirstTimeDashboard';
 import { useResumeProfileFill } from '@/hooks/useResumeProfileFill';
-import { runAtsScan } from '@/api/resumeatsapi';
+import { runAtsScan } from '@/modules/candidate-features/ats/resumeatsapi';
 import type { DashboardSummary } from '@/types/dashboard.types';
 
 // ── useDashboard ─────────────────────────────────────────────────────────────
@@ -21,7 +21,7 @@ vi.mock('@/hooks/useResumeProfileFill', () => ({
 const mockUseResumeProfileFill = vi.mocked(useResumeProfileFill);
 
 // ── ATS scan API (the dashboard now scans in a popup instead of navigating) ──
-vi.mock('@/api/resumeatsapi', () => ({ runAtsScan: vi.fn() }));
+vi.mock('@/modules/candidate-features/ats/resumeatsapi', () => ({ runAtsScan: vi.fn() }));
 
 // ── sonner toast ─────────────────────────────────────────────────────────────
 vi.mock('sonner', () => ({ toast: { info: vi.fn(), error: vi.fn() } }));

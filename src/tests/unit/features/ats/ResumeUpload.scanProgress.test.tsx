@@ -11,12 +11,12 @@ const mockProcessResumeComplete = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mockPush }) }));
 vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ isAuthenticated: true }) }));
 vi.mock("@/components/SignUpModal", () => ({ default: () => null }));
-vi.mock("@/api/resumeatsapi", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/api/resumeatsapi")>()),
+vi.mock("@/modules/candidate-features/ats/resumeatsapi", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/modules/candidate-features/ats/resumeatsapi")>()),
   processResumeComplete: (...args: unknown[]) => mockProcessResumeComplete(...args),
 }));
 
-import ResumeUpload from "@/app/(resume)/ats/_components/upload/ResumeUpload";
+import ResumeUpload from "@/modules/candidate-features/ats/_components/upload/ResumeUpload";
 
 type Options = { targetRole?: string; parsed?: unknown; onStage?: (stage: "parsing" | "scoring" | "finishing") => void };
 const KEPT_PARSE = { resume_id: "src-1", parsed_data: { contact: { name: "Asha" } } };   // the parse the first attempt already paid for

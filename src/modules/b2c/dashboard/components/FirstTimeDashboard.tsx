@@ -24,7 +24,7 @@ import { DashboardSummary, type Activity } from "@/types/dashboard.types";
 import { useResumeProfileFill } from "@/hooks/useResumeProfileFill";
 import { useDashboard } from "@/contexts/DashboardContext";
 import ProfileFillModal from "./ProfileFillModal";
-import { runAtsScan } from "@/api/resumeatsapi";
+import { runAtsScan } from "@/modules/candidate-features/ats/resumeatsapi";
 import TargetRolePrompt from "@/components/common/TargetRolePrompt";
 import { apiErrorCode, TARGET_ROLE_REQUIRED } from "@/utils/apiErrorCode";
 import { cleanTargetRole } from "@/utils/targetRole";

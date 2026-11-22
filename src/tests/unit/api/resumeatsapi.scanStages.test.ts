@@ -11,7 +11,7 @@ vi.mock("@/api/authApi", () => ({ isAuthenticated: mocks.isAuthenticated }));
 vi.mock("@/lib/tracing", () => ({ logApiRequest: vi.fn(), logApiResponse: vi.fn(), logApiError: vi.fn() }));
 vi.mock("@/lib/correlationId", () => ({ getCorrelationId: () => "corr-1" }));
 
-import { processResumeComplete } from "@/api/resumeatsapi";
+import { processResumeComplete } from "@/modules/candidate-features/ats/resumeatsapi";
 import targetRoleRequiredBody from "@/tests/fixtures/enhancer/__fixtures__/targetRoleRequired.json";
 
 const file = () => new File(["x"], "resume.pdf", { type: "application/pdf" });
@@ -97,7 +97,7 @@ describe("processResumeComplete reports what it is really doing", () => {
     it("is what the report then shows as the score the fixes could reach", async () => {
       await scanned({ estimated_score_after_fixes: 88 });
       const stored = JSON.parse(localStorage.getItem("atsAnalysisData") ?? "{}");
-      const { buildAtsReport } = await import("@/app/(resume)/atslogin/report/atsReportModel");
+      const { buildAtsReport } = await import("@/modules/candidate-features/ats/login/report/atsReportModel");
 
       expect(buildAtsReport(stored)?.potentialScore).toBe(88);
     });

@@ -12,9 +12,9 @@ vi.mock("@/lib/tracing", () => ({ logApiRequest: vi.fn(), logApiResponse: vi.fn(
 vi.mock("@/api/enhancerApi", () => ({ enhanceResume: vi.fn() }));
 vi.mock("@/api/parserApi", () => ({ getResume: vi.fn() }));
 
-import { processResumeComplete } from "@/api/resumeatsapi";
+import { processResumeComplete } from "@/modules/candidate-features/ats/resumeatsapi";
 import { NETWORK_FAILURE_MESSAGE } from "@/utils/networkError";
-import { normalizeResumeScanError } from "@/app/(resume)/ats/utils/scanFlow";
+import { normalizeResumeScanError } from "@/modules/candidate-features/ats/utils/scanFlow";
 
 const fetchMock = vi.fn();
 const file = new File(["resume"], "resume.pdf", { type: "application/pdf" });

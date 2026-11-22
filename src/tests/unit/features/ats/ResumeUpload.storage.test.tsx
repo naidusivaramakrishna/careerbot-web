@@ -12,12 +12,12 @@ const mockProcessResumeComplete = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mockPush }) }));
 vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ isAuthenticated: true }) }));
 vi.mock("@/components/SignUpModal", () => ({ default: () => null }));
-vi.mock("@/api/resumeatsapi", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/api/resumeatsapi")>()),
+vi.mock("@/modules/candidate-features/ats/resumeatsapi", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/modules/candidate-features/ats/resumeatsapi")>()),
   processResumeComplete: (...args: unknown[]) => mockProcessResumeComplete(...args),
 }));
 
-import ResumeUpload from "@/app/(resume)/ats/_components/upload/ResumeUpload";
+import ResumeUpload from "@/modules/candidate-features/ats/_components/upload/ResumeUpload";
 
 const quotaError = () => new DOMException("The quota has been exceeded.", "QuotaExceededError");
 const photo = "data:image/png;base64," + "A".repeat(4096);

@@ -22,7 +22,7 @@ vi.mock('@/app/(resume)/ats/_components/landing/HeroSection', () => ({
   ),
 }));
 
-vi.mock('@/app/(resume)/ats/_components/landing/FeaturesSection', () => ({
+vi.mock('@/modules/candidate-features/ats/_components/landing/FeaturesSection', () => ({
   default: () => <div data-testid="features-section">Features</div>,
 }));
 
@@ -58,7 +58,7 @@ vi.mock('@/app/(landing)/_components/LandingFooter', () => ({
   default: () => <footer data-testid="footer">Footer</footer>,
 }));
 
-vi.mock('@/app/(resume)/ats/_components/upload/ResumeUploadModal', () => ({
+vi.mock('@/modules/candidate-features/ats/_components/upload/ResumeUploadModal', () => ({
   default: ({ isOpen, onClose, children }: any) =>
     isOpen ? (
       <div data-testid="upload-modal">
@@ -68,22 +68,22 @@ vi.mock('@/app/(resume)/ats/_components/upload/ResumeUploadModal', () => ({
     ) : null,
 }));
 
-vi.mock('@/app/(resume)/ats/_components/upload/ResumeUpload', () => ({
+vi.mock('@/modules/candidate-features/ats/_components/upload/ResumeUpload', () => ({
   default: () => <div data-testid="resume-upload">Upload Form</div>,
 }));
 
 // ─── Lazy imports after mocks are hoisted ─────────────────────────────────────
 
 import HeroSection from '@/app/(resume)/ats/_components/landing/HeroSection';
-import FeaturesSection from '@/app/(resume)/ats/_components/landing/FeaturesSection';
+import FeaturesSection from '@/modules/candidate-features/ats/_components/landing/FeaturesSection';
 import ATSScannerChecks from '@/app/(resume)/ats/_components/landing/ATSScannerChecks';
 import BeforeAfterSection from '@/app/(resume)/ats/_components/landing/BeforeAfterSection';
 import TestimonialsSection from '@/app/(resume)/ats/_components/landing/TestimonialsSection';
 import CTABand from '@/app/(resume)/ats/_components/landing/CTABand';
 import FAQPage from '@/app/(resume)/ats/_components/landing/FAQPage';
 import Footer from '@/app/(landing)/_components/LandingFooter';
-import ResumeUploadModal from '@/app/(resume)/ats/_components/upload/ResumeUploadModal';
-import ResumeUpload from '@/app/(resume)/ats/_components/upload/ResumeUpload';
+import ResumeUploadModal from '@/modules/candidate-features/ats/_components/upload/ResumeUploadModal';
+import ResumeUpload from '@/modules/candidate-features/ats/_components/upload/ResumeUpload';
 
 // ─── Component under test ─────────────────────────────────────────────────────
 
@@ -209,7 +209,7 @@ describe('ATS HomePage', () => {
 
 const mockProcessResumeComplete = vi.fn();
 
-vi.mock('@/api/resumeatsapi', () => ({
+vi.mock('@/modules/candidate-features/ats/resumeatsapi', () => ({
   processResumeComplete: (...args: any[]) => mockProcessResumeComplete(...args),
 }));
 

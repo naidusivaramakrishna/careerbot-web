@@ -12,10 +12,10 @@ import { reuseSavedScanEnabled } from "@/utils/reuseSavedScan";
 import { verifyFreshEnhancement } from "@/utils/verifyEnhancedRefresh";
 import PriorFixesDialog from "@/components/common/PriorFixesDialog";
 import { clearStoredFixedSuggestions, clearStoredFixedText } from "@/app/(resume)/builder/creation/_utils/fixedSuggestionsStorage";
-import { cacheBuilderResume, readEnhancedResumeIds, rememberEnhancedResumeId, writeReportCache } from "./atsReportCache";
-import { buildAtsReport, buildEnhancerFixUrl } from "./atsReportModel";
-import ATSScanReport from "../_components/ATSScanReport";
-import { readAtsAnalysis } from "@/api/resumeatsapi";
+import { cacheBuilderResume, readEnhancedResumeIds, rememberEnhancedResumeId, writeReportCache } from "@/modules/candidate-features/ats/login/report/atsReportCache";
+import { buildAtsReport, buildEnhancerFixUrl } from "@/modules/candidate-features/ats/login/report/atsReportModel";
+import ATSScanReport from "@/modules/candidate-features/ats/login/_components/ATSScanReport";
+import { readAtsAnalysis } from "@/modules/candidate-features/ats/resumeatsapi";
 import { PROJECTION_KEYS } from "@/utils/aiScanResponse";
 import type { EnhancedResumeHistoryItem } from "@/types/api.types";
 

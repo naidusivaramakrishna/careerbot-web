@@ -9,7 +9,7 @@ vi.mock("@/api/enhancerApi", () => ({ enhanceResume: vi.fn() }));
 vi.mock("@/api/parserApi", () => ({ getResume: vi.fn() }));
 
 import { enhanceResume } from "@/api/enhancerApi";
-import { processResumeComplete } from "@/api/resumeatsapi";
+import { processResumeComplete } from "@/modules/candidate-features/ats/resumeatsapi";
 
 const file = () => new File(["x"], "resume.pdf", { type: "application/pdf" });
 const jsonResponse = (body: unknown, status = 200) =>
