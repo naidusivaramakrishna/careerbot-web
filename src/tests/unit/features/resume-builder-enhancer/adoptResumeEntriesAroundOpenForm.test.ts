@@ -321,6 +321,25 @@ describe("adoptResumeEntriesAroundOpenForm after a server reload: an opened entr
     expect(next.openedRemoved).toBeFalsy();
     expect(next.openIndex).toBe(1);
   });
+  it("an id-less opened entry identical to a SEPARATE server entry (one the editor already lists under its id) stays opened: Back keeps both", () => {
+    // [e1, twin of e1 without an id], the twin open: the server's e1 is the listed entry, not the opened one
+    const twin: Entry = { school: "One" };
+    for (const open of [[twin], [{ school: "One, edited" }], []] as Entry[][]) {
+      const written = open.length ? [e1, open[0]] : [e1];
+      const next = around([e1], [e1], written, open, 1, false, undefined, true, undefined, twin);
+      expect(next.openedRemoved).toBeFalsy();
+      expect(next.openIndex).toBe(1);
+      expect(entriesWithEditingInPlace(next.saved, [twin], next.openIndex)).toEqual([e1, twin]);
+    }
+    // Education keeps the opened entry in its list
+    const edu = around([e1, twin], [e1], [e1, twin], [twin], 1, true, undefined, true, undefined, twin);
+    expect(edu.openedRemoved).toBeFalsy();
+    expect(edu.openIndex).toBe(1);
+    expect(edu.saved).toEqual([e1, twin]);
+    // control: the twin saved meanwhile (the server has it under an id the editor does not know yet) is still handled as removed
+    const saved: Entry = { id: "e9", school: "One" };
+    expect(around([e1], [e1, saved], [e1, twin], [twin], 1, false, undefined, true, undefined, twin).openedRemoved).toBe(true);
+  });
   it("control: an opened entry with an id the server no longer has is still handled as removed", () => {
     const e2: Entry = { id: "e2", school: "Two" };
     const next = around([e1], [e1], [e1, e2], [e2], 1, false, undefined, true, "e2");

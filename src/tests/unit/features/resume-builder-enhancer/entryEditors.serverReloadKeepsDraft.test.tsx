@@ -280,6 +280,32 @@ describe.each(SECTIONS)("%s: a server reload (AI fix) while the form is open", (
     expect(listOf(key)[1]?.[first]).toBe(entry(2)[first as keyof ReturnType<typeof entry>]);
   }, 60000);
 
+  it("keeps an OPENED id-less entry identical to a separate server entry, and Back keeps both", async () => {
+    // two entries with the same fields: e1 on the server, its id-less twin only in the editor
+    const twin = { ...entry(1), id: undefined };
+    const { container } = await openSection(Section, key, [entry(1), twin]);
+    await waitFor(() => expect(listOf(key).length).toBe(2));
+    await act(async () => { fireEvent.click(container.querySelectorAll("button")[2]); });
+    const input = () => container.querySelector("input") as HTMLInputElement;
+    fireEvent.change(input(), { target: { value: `${input().value} edited` } });
+    await settle();
+    // the opened entry is the id-less twin, not e1: the typing is in the second, id-less entry
+    expect(listOf(key)[1]?.id, "the twin is open").toBeUndefined();
+    expect(String(listOf(key)[1]?.[first])).toMatch(/ edited$/);
+    expect(listOf(key)[0]?.[first]).toBe(entry(1)[first as keyof ReturnType<typeof entry>]);
+
+    // the fix was in another section: the server's copy of this section is e1 as it was
+    await reloadWith(key, [entry(1)], "Fixed by AI");
+    expect(listOf(key).map((e) => e.id ?? "(new)")).toEqual(["e1", "(new)"]);
+
+    expect(input()?.value).toMatch(/ edited$/);
+
+    // Back drops the typing and puts the twin back in its place
+    await pressBack(container);
+    expect(listOf(key).map((e) => e.id ?? "(new)")).toEqual(["e1", "(new)"]);
+    expect(listOf(key).map((e) => e[first])).toEqual([entry(1), entry(1)].map((e) => e[first as keyof ReturnType<typeof entry>]));
+  }, 60000);
+
   it("keeps an OPENED id-less entry when the fix emptied the section, and Back keeps it in its place", async () => {
     const [local1, local2] = [{ ...entry(1), id: undefined }, { ...entry(2), id: undefined }];
     const { container } = await openSection(Section, key, [local1, local2]);

@@ -108,8 +108,10 @@ export function adoptResumeEntriesAroundOpenForm<T extends { id?: string }>(
   // An opened entry the server never had (no id) was not removed by it: it stays open, in its place among the entries the
   // server never had, so Back still puts it back. Handled as removed, Back dropped it from the resume. One the server's copy
   // holds under an id (the entry as opened, `openedOriginal`, is there without its id: saved before the id reached the
-  // editor) is handled as before, so Back does not list it twice.
-  const onServerUnderId = (entry: T | undefined) => entry !== undefined && fromResume.some((other) => idOf(other) !== "" && same({ ...other, id: undefined }, { ...entry, id: undefined }));
+  // editor) is handled as before, so Back does not list it twice. Only an id this editor does not hold yet can be that
+  // entry's: an id it already lists (or wrote) belongs to another entry, which may have the very same fields.
+  const knownIds = new Set([...saved, ...written].map(idOf).filter((id) => id !== ""));
+  const onServerUnderId = (entry: T | undefined) => entry !== undefined && fromResume.some((other) => idOf(other) !== "" && !knownIds.has(idOf(other)) && same({ ...other, id: undefined }, { ...entry, id: undefined }));
   const openedHasId = Boolean(openedId) || formWritten.some((entry) => idOf(entry) !== "") || onServerUnderId(openedOriginal);
   const openedRemoved = formNotInReload && openIndex !== null && openedHasId;
   const openedNotOnServer = formNotInReload && openIndex !== null && !openedHasId;
