@@ -6,6 +6,7 @@
  * that each bridge is the exact three-line text, and that the implementation is at the new path.
  * Delete together with the bridges in Stage 5.
  */
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -30,6 +31,20 @@ const FILES: Array<[string, string, string[]]> = [
   ["progress", "ComparisonCard", ["ComparisonCard"]],
 ];
 
+// sha256 of each file as it was at src/app/institution/_components before the move (develop2-refactor 4a346e55).
+const ORIGINAL_SHA256: Record<string, string> = {
+  MyTasksCard: "90d4d1e6b56c96f16c792e963918562f445a6226ce3ca08ce6b072a74d629bbb",
+  SetTaskForm: "dc56899b10e21ccda3650e798656804577f110c4ae90205c391a4997c1c703e7",
+  StudentTasksPanel: "ff2cd9cdb7c5f6656ad317fc13618ab6768d76081f0424fe1943cf923c56f244",
+  MyPeopleCard: "f3572656f029d574b88579e103b5d4ae8191953737fe99106b12a16e4337f853",
+  RecordProgressForm: "2af873f25cae94101ebc2fd9a34a688959156c28573414351c51efb2d8f5c871",
+  StaffReadiness: "863fd0b35c29161658e1c89a5c3dd7be0efa9b325fe617743e5346fc51a30d13",
+  ReadinessCard: "4d64503b2f9dbef6eb3107a8a37c3c5e2078552bc7837d97f2a27972129974cd",
+  StandingCard: "7f88e5de19cac23075d626be19671633d3c34ea755253a187b58a2f10118b9d3",
+  LeaderboardCard: "5fcb8efc1eb2c55b2a329741a681ea768f8f3ef8e2c7211f890ee150eed7cce9",
+  ComparisonCard: "c03806552b74329cb9dd0bca838edd1da9b2a6464bb304c06fa596d650b61033",
+};
+
 const root = process.cwd();
 
 describe("college institution bridges (AB#3552)", () => {
@@ -49,8 +64,10 @@ describe("college institution bridges (AB#3552)", () => {
     );
   });
 
-  it.each(FILES)("%s/%s: implementation is at the new path and keeps 'use client'", (sub, name) => {
+  it.each(FILES)("%s/%s: moved file is byte-identical to the original except the rewritten relative imports", (sub, name) => {
     const text = fs.readFileSync(path.join(root, NEW_ROOT, sub, "_components", `${name}.tsx`), "utf8");
     expect(text.startsWith("'use client';")).toBe(true);
+    const restored = text.replace(/from '@\/app\/institution\/_components\/([A-Za-z]+)'/g, "from './$1'");
+    expect(crypto.createHash("sha256").update(restored).digest("hex")).toBe(ORIGINAL_SHA256[name]);
   });
 });
