@@ -72,7 +72,7 @@ function fontSizes(css: string): { selector: string; px: number }[] {
 }
 
 describe("wizard and start-card styles: minimum text size", () => {
-  it.each(["../../../../modules/b2c/jobmatch/wizard/WizardUpload.module.css", "ui/LoadingAnimation.module.css", "../../../../modules/b2c/jobmatch/wizard/JobMatchStartCard.module.css"])("%s", (file) => {
+  it.each(["../../../../modules/b2c/jobmatch/wizard/WizardUpload.module.css", "../../../../modules/b2c/jobmatch/ui/LoadingAnimation.module.css", "../../../../modules/b2c/jobmatch/wizard/JobMatchStartCard.module.css"])("%s", (file) => {
     const sizes = fontSizes(read(file));
     expect(sizes.length).toBeGreaterThan(0);
     const tiny = sizes.filter(({ selector, px }) => px < 11 && !/\.pdfTag\b/.test(selector)).map(({ selector, px }) => `${selector}: ${px}px`);
