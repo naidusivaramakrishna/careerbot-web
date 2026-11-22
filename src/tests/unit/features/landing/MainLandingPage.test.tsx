@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import Home from '@/app/page';
-import { isAuthenticated } from '@/api/authApi';
+import { isAuthenticated } from '@/modules/foundation/auth';
 
 const { mockPush } = vi.hoisted(() => ({ mockPush: vi.fn() }));
 
@@ -12,15 +12,15 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 
-vi.mock('@/api/authApi', () => ({
+vi.mock('@/modules/foundation/auth', () => ({
   isAuthenticated: vi.fn(),
 }));
 
-vi.mock('@/contexts/TenantContext', () => ({
+vi.mock('@/modules/foundation/session-ui/doors/TenantContext', () => ({
   useTenant: () => ({ setActiveTenant: vi.fn() }),
 }));
 
-vi.mock('@/components/SignUpModal', () => ({
+vi.mock('@/modules/foundation/session-ui/doors/SignUpModal', () => ({
   default: ({
     open,
     initialFormType,

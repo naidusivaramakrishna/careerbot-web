@@ -17,8 +17,8 @@ import {
   Star,
   Trophy,
 } from 'lucide-react';
-import type { Article } from '@/lib/blogFormat';
-import { formatReadTime, formatUpdated } from '@/lib/blogFormat';
+import type { Article } from './blogFormat';
+import { formatReadTime, formatUpdated } from './blogFormat';
 import { illustrations, TeamAvatar } from './ArticleIllustrations';
 import { useBlogChrome } from './BlogChrome';
 

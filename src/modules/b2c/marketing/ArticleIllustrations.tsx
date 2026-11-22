@@ -1,5 +1,5 @@
 import { Bot, Check, MessageCircle, Search, Shield, UserRound } from 'lucide-react';
-import type { ArticleIllustration } from '@/lib/blog';
+import type { ArticleIllustration } from './blog';
 
 const PRIMARY = '#2557A7';
 const SUCCESS = '#10B981';
