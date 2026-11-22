@@ -1,6 +1,7 @@
 /**
  * The AI Writer top-up is an optional extra request: with skipAiRetry it asks the shared HTTP layer not to re-send it
- * (_skipAiRetry, _skipCrashReplay), so it costs one POST at most. A normal call keeps the HTTP layer's re-send.
+ * (_skipAiRetry, _skipCrashReplay), so it costs one POST, or two after a 401 (see aiWriterRequestBudget.test.ts).
+ * A normal call keeps the HTTP layer's re-sends.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 

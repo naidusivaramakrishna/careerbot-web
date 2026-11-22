@@ -86,7 +86,7 @@ import { confirmFailureNotice, confirmManualFixes } from "../../_utils/confirmMa
 import { SKILL_ADDED_EVENT, type SkillAddedDetail } from "../../_utils/skillAddedEvent";
 import { toast } from "sonner";
 import logger from "@/lib/logger";
-import { saveSectionOrder, setSectionRemoved } from "../../_lib/sectionOrderStorage";
+import { peekRemovedSections, saveSectionOrder, setSectionRemoved } from "../../_lib/sectionOrderStorage";
 
 /**
  * Custom sections are a collection-level resource. Enhanced-resume autosave
@@ -431,6 +431,33 @@ export function restoreCancelledAutosave(ctx: {
   if (!ctx.cancelledQueuedAutosave || ctx.saveSucceeded || ctx.blockedByValidation
     || isServerValidationRejection(ctx.saveError) || !ctx.section) return false;
   ctx.triggerAutoSave(ctx.section);
+  return true;
+}
+
+/**
+ * Builder (non-enhanced) resume: a Save into a section the user removed from this resume's list by hand (the Score
+ * tab can open one) puts it back, as the enhanced path below does. Saving clears the removal record and appends the
+ * section to the render order again. Without this the load keeps the section hidden: the record matches entries by id
+ * only (sectionDataFingerprint), so editing an existing entry does not change it, and preview/export never show the
+ * data just saved. A section the user never removed is left alone (the builder never touched the order on Save).
+ * Returns whether the section was restored.
+ */
+export function restoreRemovedSectionAfterBuilderSave(ctx: {
+  section: string | null;
+  email: string | null;
+  resumeId: string | null;
+  setSectionOrder: (update: (previous: string[]) => string[]) => void;
+}): boolean {
+  const { section, email, resumeId, setSectionOrder } = ctx;
+  if (!section || !resumeId) return false;
+  if (!Object.prototype.hasOwnProperty.call(peekRemovedSections(email, resumeId), section)) return false;
+  setSectionRemoved(email, resumeId, section, null);
+  setSectionOrder(previous => {
+    if (previous.includes(section)) return previous;
+    const restored = [...previous, section];
+    saveSectionOrder(email, resumeId, restored);
+    return restored;
+  });
   return true;
 }
 
@@ -1750,6 +1777,16 @@ const EditorTab: React.FC<Props> = ({
         } catch { /* storage is optional */ }
         return alreadyPresent ? previous : restored;
       });
+    } else if (openModalSection) {
+      // Builder resume: the same restore for a section the user removed (see restoreRemovedSectionAfterBuilderSave).
+      try {
+        restoreRemovedSectionAfterBuilderSave({
+          section: openModalSection,
+          email: typeof window !== "undefined" ? localStorage.getItem("userEmail") : null,
+          resumeId: getActiveResumeId(),
+          setSectionOrder,
+        });
+      } catch { /* storage is optional */ }
     }
 
     // The Save call above (bulk_update_enhanced) only saves the data: it does NOT re-score, and
