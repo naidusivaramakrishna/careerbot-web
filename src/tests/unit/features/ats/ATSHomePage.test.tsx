@@ -13,7 +13,7 @@ vi.mock('framer-motion', () => ({
   AnimatePresence: ({ children }: any) => <>{children}</>,
 }));
 
-vi.mock('@/app/(resume)/ats/_components/landing/HeroSection', () => ({
+vi.mock('@/modules/candidate-features/ats/_components/landing/HeroSection', () => ({
   default: ({ onScanClick }: { onScanClick: () => void }) => (
     <div data-testid="hero-section">
       <h1>ATS Resume Scanner</h1>
@@ -26,11 +26,11 @@ vi.mock('@/modules/candidate-features/ats/_components/landing/FeaturesSection', 
   default: () => <div data-testid="features-section">Features</div>,
 }));
 
-vi.mock('@/app/(resume)/ats/_components/landing/ATSScannerChecks', () => ({
+vi.mock('@/modules/candidate-features/ats/_components/landing/ATSScannerChecks', () => ({
   default: () => <div data-testid="ats-scanner-checks">Scanner Checks</div>,
 }));
 
-vi.mock('@/app/(resume)/ats/_components/landing/BeforeAfterSection', () => ({
+vi.mock('@/modules/candidate-features/ats/_components/landing/BeforeAfterSection', () => ({
   default: ({ onScanClick }: { onScanClick: () => void }) => (
     <div data-testid="before-after-section">
       <button data-testid="before-after-scan-cta" onClick={onScanClick}>Get Your Score</button>
@@ -38,11 +38,11 @@ vi.mock('@/app/(resume)/ats/_components/landing/BeforeAfterSection', () => ({
   ),
 }));
 
-vi.mock('@/app/(resume)/ats/_components/landing/TestimonialsSection', () => ({
+vi.mock('@/modules/candidate-features/ats/_components/landing/TestimonialsSection', () => ({
   default: () => <div data-testid="testimonials-section">Testimonials</div>,
 }));
 
-vi.mock('@/app/(resume)/ats/_components/landing/CTABand', () => ({
+vi.mock('@/modules/candidate-features/ats/_components/landing/CTABand', () => ({
   default: ({ onScanClick }: { onScanClick: () => void }) => (
     <div data-testid="cta-band">
       <button data-testid="cta-band-scan" onClick={onScanClick}>Start for Free</button>
@@ -50,7 +50,7 @@ vi.mock('@/app/(resume)/ats/_components/landing/CTABand', () => ({
   ),
 }));
 
-vi.mock('@/app/(resume)/ats/_components/landing/FAQPage', () => ({
+vi.mock('@/modules/candidate-features/ats/_components/landing/FAQPage', () => ({
   default: () => <div data-testid="faq-section">FAQ</div>,
 }));
 
@@ -74,13 +74,13 @@ vi.mock('@/modules/candidate-features/ats/_components/upload/ResumeUpload', () =
 
 // ─── Lazy imports after mocks are hoisted ─────────────────────────────────────
 
-import HeroSection from '@/app/(resume)/ats/_components/landing/HeroSection';
+import HeroSection from '@/modules/candidate-features/ats/_components/landing/HeroSection';
 import FeaturesSection from '@/modules/candidate-features/ats/_components/landing/FeaturesSection';
-import ATSScannerChecks from '@/app/(resume)/ats/_components/landing/ATSScannerChecks';
-import BeforeAfterSection from '@/app/(resume)/ats/_components/landing/BeforeAfterSection';
-import TestimonialsSection from '@/app/(resume)/ats/_components/landing/TestimonialsSection';
-import CTABand from '@/app/(resume)/ats/_components/landing/CTABand';
-import FAQPage from '@/app/(resume)/ats/_components/landing/FAQPage';
+import ATSScannerChecks from '@/modules/candidate-features/ats/_components/landing/ATSScannerChecks';
+import BeforeAfterSection from '@/modules/candidate-features/ats/_components/landing/BeforeAfterSection';
+import TestimonialsSection from '@/modules/candidate-features/ats/_components/landing/TestimonialsSection';
+import CTABand from '@/modules/candidate-features/ats/_components/landing/CTABand';
+import FAQPage from '@/modules/candidate-features/ats/_components/landing/FAQPage';
 import Footer from '@/app/(landing)/_components/LandingFooter';
 import ResumeUploadModal from '@/modules/candidate-features/ats/_components/upload/ResumeUploadModal';
 import ResumeUpload from '@/modules/candidate-features/ats/_components/upload/ResumeUpload';
