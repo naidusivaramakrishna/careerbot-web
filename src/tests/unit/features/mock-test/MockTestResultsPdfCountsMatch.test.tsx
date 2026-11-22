@@ -15,8 +15,8 @@ vi.mock('next/navigation', () => ({
   useParams: () => ({ id: nav.id }),
   useSearchParams: () => new URLSearchParams(nav.search),
 }));
-vi.mock('@/api/mockTestApi', async (orig) => ({
-  ...(await orig<typeof import('@/api/mockTestApi')>()),
+vi.mock('@/modules/candidate-features/practice/mockTestApi', async (orig) => ({
+  ...(await orig<typeof import('@/modules/candidate-features/practice/mockTestApi')>()),
   getParentSessionResult: vi.fn(async () => ({
     total_score: 3,
     total_questions: 180,

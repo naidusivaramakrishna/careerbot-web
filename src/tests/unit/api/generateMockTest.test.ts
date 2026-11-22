@@ -5,7 +5,7 @@ vi.mock('@/lib/http', () => ({
 }));
 
 import { httpClient } from '@/lib/http';
-import { generateMockTest, MAX_QUESTIONS_PER_GENERATE } from '@/api/mockTestApi';
+import { generateMockTest, MAX_QUESTIONS_PER_GENERATE } from '@/modules/candidate-features/practice/mockTestApi';
 
 const post = httpClient.post as unknown as ReturnType<typeof vi.fn>;
 
