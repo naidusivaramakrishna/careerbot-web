@@ -1,5 +1,5 @@
 /**
- * Stage 3 finish b2c/marketing (AB#3543): no file moves; the 17 legacy imports inside src/modules/b2c/marketing now name
+ * Stage 3 finish b2c/marketing (AB#3543): no file moves; the legacy (W5) imports inside src/modules/b2c/marketing now name
  * the module's own files or the front / split doors of foundation. The old bridge paths the moved files used to import
  * through are untouched. This test proves: the three new split doors hand out the very same values as the old bridges the
  * marketing files used; every non-relative import inside the module is a src/modules path; no module file imports a
@@ -27,7 +27,7 @@ const walk = (dir: string): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
     e.isDirectory() ? walk(join(dir, e.name)) : /\.[cm]?[jt]sx?$/.test(e.name) ? [join(dir, e.name)] : []);
 const names = (m: Mod) => Object.keys(m).filter((k) => k !== "__esModule").sort();
-const SPEC = /(?:\bfrom\s*|\bimport\s*\(\s*|\brequire\s*\(\s*)["']([^"']+)["']/g;
+const SPEC = /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+|\brequire\s*\(\s*)["']([^"']+)["']/g;
 
 describe("finish b2c/marketing (AB#3543)", () => {
   it.each([
