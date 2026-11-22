@@ -642,6 +642,34 @@ describe('Skills editor — domain category stored under the label name', () => 
     expect(mockDeleteSkillById).toHaveBeenCalledWith('r1', 'Software Frameworks & Libraries', 'new-1');
   });
 
+  // The loader records each bucket's own id (skillBucketIdKey) when the skill sits in both buckets; the copy left in
+  // either would come back on reload, so both are deleted, each by its own id. Without a recorded second copy (above)
+  // the second name is not tried.
+  it('deletes both copies, each by its own id, when the skill sits in both buckets', async () => {
+    applyCareerTemplate('software_engineering');
+    const { toast } = await import('sonner');
+    render(
+      <Harness
+        initial={{
+          resume_id: 'r1',
+          categorizedSkills: frameworksSkills({
+            'frameworks_libraries:React / Vue / Angular': 'new-1',
+            'frameworks_libraries@software_frameworks_libraries:React / Vue / Angular': 'new-1',
+            'frameworks_libraries@frameworks_libraries:React / Vue / Angular': 'old-1',
+          }),
+        }}
+      />,
+    );
+    fireEvent.click(await screen.findByTestId('remove-Frameworks & Libraries'));
+
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Skill removed successfully.'));
+    expect(mockDeleteSkillById.mock.calls).toEqual([
+      ['r1', 'Software Frameworks & Libraries', 'new-1'],
+      ['r1', 'Frameworks & Libraries', 'old-1'],
+    ]);
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
   it('tells the user why the API refused the delete instead of a generic message', async () => {
     applyCareerTemplate('software_engineering');
     const { deleteSkillCategory } = await import('@/api/resumeApi');

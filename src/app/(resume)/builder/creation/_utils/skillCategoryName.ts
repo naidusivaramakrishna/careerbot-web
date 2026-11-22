@@ -1,4 +1,4 @@
-import { findSkillCategory, skillCategoryApiName, slugifySkillCategory } from "@/config/domainSkills";
+import { findSkillCategory, isMissingBucket, skillCategoryApiName, slugifySkillCategory } from "@/config/domainSkills";
 
 // The five categories the skills API stores as fixed fields. It routes any name
 // that slugifies to one of these (or its singular/plural) to that field instead
@@ -73,6 +73,38 @@ export async function removeFromFirstBucket(names: string[], remove: (name: stri
     }
   }
   throw notFound;
+}
+
+/**
+ * Removes ONE skill from the buckets an editor category may hold it under. The first name that holds it removes it
+ * (as removeFromFirstBucket: an older or imported save keeps it under the label's name). A later name is tried too,
+ * but only when `hasOwnCopy(name)` says the loader recorded that bucket's own copy of the skill (skillBucketIdKey):
+ * the loader shows both buckets as one category, so a known second copy left behind comes back on reload. A bucket
+ * that does not hold it (isSkillNotFoundError, or #560's isMissingBucket: 404, or 400/422 saying "not found") is
+ * skipped; any other error rejects. Rejects with the first
+ * "not found" error when no bucket removed it, so the caller keeps the chip.
+ */
+export async function removeSkillFromBuckets(
+  names: string[],
+  hasOwnCopy: (name: string) => boolean,
+  remove: (name: string) => Promise<unknown>,
+): Promise<void> {
+  let removed = false;
+  let notFound: unknown;
+  for (const name of names) {
+    if (removed && !hasOwnCopy(name)) continue;
+    try {
+      await remove(name);
+      removed = true;
+    } catch (err) {
+      // The message match alone only for an answer without a status or a 4xx: a 5xx is a failure, whatever it says.
+      const status = (err as { response?: { status?: number } } | null)?.response?.status;
+      const saysNotFound = isSkillNotFoundError(err) && (status === undefined || (status >= 400 && status < 500));
+      if (!saysNotFound && !isMissingBucket(err)) throw err;
+      if (notFound === undefined) notFound = err;
+    }
+  }
+  if (!removed) throw notFound ?? new Error("api_failed");
 }
 
 /**

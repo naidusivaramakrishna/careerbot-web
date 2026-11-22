@@ -10,7 +10,7 @@ import TechnologyChipsInput, { type TechnologyChipsInputHandle } from "../Techno
 import { addSkillToCategory, deleteSkillCategory, deleteSkillById, renameSkillCategory } from "@/api/resumeApi";
 import { addSkillToEnhancedResume, deleteSkillFromEnhancedResume, deleteSkillCategoryFromEnhancedResume, renameSkillCategoryInEnhancedResume } from "@/api/enhancerApi";
 import { toast } from "sonner";
-import { deleteFromEverySkillBucket, findSkillCategory, getSkillsForDomain, skillBucketIdKey, skillCategoryApiName, skillIdForBucket, type SkillCategory, type SkillDomain } from "@/config/domainSkills";
+import { findSkillCategory, getSkillsForDomain, skillBucketIdKey, skillCategoryApiName, skillIdForBucket, type SkillCategory, type SkillDomain } from "@/config/domainSkills";
 import { printedSkillKeysForDomain, templateSkillCategoryLabel } from "@/app/(resume)/templates/skillsFilterByDomain";
 import { getSkillsEditorDomain, useAccountEmail } from "@/app/(resume)/templates/_utils/activeTemplateDomain";
 import logger from "@/lib/logger";
@@ -20,6 +20,7 @@ import {
   isBuiltInCategoryName,
   builtInCategoryKey,
   removeFromEveryBucket,
+  removeSkillFromBuckets,
   renameCategoryErrorMessage,
   skillCategoryApiNames,
 } from "../../../_utils/skillCategoryName";
@@ -488,11 +489,14 @@ const Skills: React.FC = () => {
                           try {
                             const apiCategory = skillCategoryApiName(cat.key);
                             // Skills of an older or imported save sit under the label's name, not apiCategory.
-                            // The loader shows both buckets as one category, so a copy left in either comes back
-                            // on reload: delete from every bucket, each copy by its own id (skillIdForBucket).
+                            // The loader shows both buckets as one category, so a second copy the loader recorded
+                            // (skillBucketIdKey) is deleted too, each copy by its own id (skillIdForBucket).
+                            const idMap = categorizedSkills.skill_id_map;
                             const removeFrom = (remove: (name: string, id: string) => Promise<unknown>) =>
-                              deleteFromEverySkillBucket(cat.key, (name) =>
-                                remove(name, skillIdForBucket(categorizedSkills.skill_id_map, cat.key, name, skill, skillIdentifier)),
+                              removeSkillFromBuckets(
+                                skillCategoryApiNames(cat.key),
+                                (name) => idMap?.[skillBucketIdKey(cat.key, name, skill)] !== undefined,
+                                (name) => remove(name, skillIdForBucket(idMap, cat.key, name, skill, skillIdentifier)),
                               );
                             if (isEnhancedResume) {
                               await removeFrom((name, id) => deleteSkillFromEnhancedResume(resumeData.resume_id!, name, id));

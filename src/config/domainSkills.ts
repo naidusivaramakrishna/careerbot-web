@@ -1683,7 +1683,7 @@ export function skillIdForBucket(
  * found: <name>", "Skill with ID '<id>' not found in <category>"). Any other 400/422 is a real refusal (for example
  * "Cannot delete the last skill") and is not hidden.
  */
-function isMissingBucket(err: unknown): boolean {
+export function isMissingBucket(err: unknown): boolean {
   const e = err as { message?: unknown; response?: { status?: number; data?: unknown } } | null;
   const status = e?.response?.status;
   if (status === 404) return true;
