@@ -14,7 +14,7 @@ vi.mock("@/app/(jobs)/jobmatch/_components/resume/ResumePreview", () => ({
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   default: (p: any) => <pre data-testid="preview">{JSON.stringify({ certifications: p.editOverrides?.certifications, experience: p.editOverrides?.experience, added: p.addedFields })}</pre>,
 }));
-vi.mock("@/app/(jobs)/jobmatch/_components/resume/JobMatchSectionEditor", () => ({ default: () => null }));
+vi.mock("@/modules/b2c/jobmatch/resume/JobMatchSectionEditor", () => ({ default: () => null }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 
 beforeEach(() => {
