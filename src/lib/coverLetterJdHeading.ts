@@ -65,10 +65,36 @@ function cleanLocation(value: string): string | undefined {
   return cleaned;
 }
 
+/**
+ * A hiring or work-mode banner over the title ("Now Hiring", "Urgent Openings", "Immediate Joiners", "100% Remote",
+ * "Work From Home"): every word is banner vocabulary. NOT_A_COMPANY only matches at the start, so "Now Hiring" got past
+ * it. A name with any word of its own ("Hire Quotient", "ABC Recruitment Ltd") is not a banner, and neither is one made
+ * only of plain words ("Home Office"): at least one word must be a hiring or work-mode word.
+ */
+const BANNER_WORDS = new Set([
+  "now", "we", "we're", "are", "is", "urgent", "urgently", "immediate", "immediately", "hiring", "hire", "recruiting",
+  "recruitment", "openings", "opening", "open", "vacancy", "vacancies", "opportunity", "opportunities", "exciting", "new",
+  "multiple", "hot", "job", "jobs", "career", "careers", "position", "positions", "role", "roles", "joiner", "joiners",
+  "walk", "in", "ins", "drive", "apply", "alert", "remote", "hybrid", "onsite", "on", "site", "wfh", "work", "from", "home",
+  "office", "anywhere", "full", "part", "time", "freelance", "internship", "summer", "requirement", "requirements",
+  "fresher", "freshers", "experienced", "candidates",
+]);
+
+const STRONG_BANNER =
+  /\b(?:hiring|hire|recruiting|recruitment|openings?|vacanc(?:y|ies)|joiners?|walk[-\s]?ins?|remote|hybrid|on[-\s]?site|wfh|work\s+from\s+(?:home|office|anywhere)|freelance|internship|opportunit(?:y|ies)|careers?|jobs?)\b/i;
+
+function isBannerHeading(name: string): boolean {
+  const words = name.toLowerCase().replace(/[’']/g, "'").split(/[^a-z0-9%']+/).filter(Boolean);
+  return words.length > 0 && STRONG_BANNER.test(name)
+    && words.every((word) => BANNER_WORDS.has(word) || /^\d+%?$/.test(word));
+}
+
 function cleanCompany(value: string): string | undefined {
   const cleaned = tidy(value);
   if (!cleaned || cleaned.length > MAX_COMPANY_LENGTH) return undefined;
   if (NOT_A_COMPANY.test(cleaned) || ROLE_WORDS.test(cleaned) || isPlace(cleaned)) return undefined;
+  // A bare "Inc." / "Ltd" (the tail of "Hiring Solutions, Inc." once the name before it was refused) names nobody.
+  if (LEGAL_SUFFIX.test(cleaned)) return undefined;
   if (/:/.test(cleaned) || /\b(?:experience|years?|requirements?|responsibilities)\b/i.test(cleaned)) return undefined;
   if (!/^[A-Z0-9]/.test(cleaned)) return undefined;
   return cleaned;
@@ -105,9 +131,104 @@ const GENERIC_NAME_WORDS = new Set([
   "and", "of", "the",
 ]);
 
+/**
+ * Disciplines, practices and departments that name a team, not an organisation: "Microservices — Java Developer",
+ * "Testing — QA Engineer", "Risk Management — Analyst". A name made only of these is not taken as the company; a word
+ * of its own ("Automation Anywhere") or a company word ("SaaS Labs", "Risk Management Solutions") makes it a name.
+ */
+const DISCIPLINE_NAME_WORDS = new Set([
+  "microservices", "microservice", "automation", "testing", "test", "quality", "assurance", "embedded", "firmware",
+  "hardware", "networking", "infra", "cybersecurity", "infosec", "reliability", "observability", "integration",
+  "integrations", "middleware", "frontend", "backend", "fullstack", "devops", "devsecops", "mlops", "sre", "qa", "sdet",
+  "bi", "ui", "ux", "etl", "database", "databases", "api", "apis", "blockchain", "web3", "iot", "saas", "genai", "llm",
+  "nlp", "cicd", "ci", "cd",
+  "risk", "compliance", "legal", "accounting", "audit", "procurement", "admin", "administration", "management",
+  "governance", "regulatory", "reporting", "internal", "strategy", "asset", "wealth", "investment",
+  "credit", "lending", "treasury", "trading", "fraud", "claims", "underwriting", "billing", "payroll", "tax", "taxation",
+  "logistics", "ops", "talent", "acquisition", "architecture", "project", "projects", "program", "programme", "pmo",
+]);
+
+/**
+ * Open-source frameworks and tools: no employer is called just "Flask" or "Terraform", so a lone one, or one next to
+ * other tech words ("Spring Boot"), is not the company. With a company word it is a name of its own: "Spring Labs",
+ * "Terraform Labs".
+ */
+const TOOL_NAME_WORDS = new Set([
+  "html", "css", "graphql", "redux", "kubernetes", "k8s", "linux", "unix", "android", "ios", "selenium", "playwright",
+  "hibernate", "laravel", "flask", "fastapi", "spring", "rails", "mvc", "nestjs", "nextjs", "nuxt", "abap", "ansible",
+  "jenkins", "terraform", "mern", "mean",
+]);
+
+/** Not the company when there is no company word: one word, or a name made only of these. */
+const SOLO_NAME_WORDS = new Set([...GENERIC_NAME_WORDS, ...DISCIPLINE_NAME_WORDS, ...TOOL_NAME_WORDS]);
+
+/**
+ * The last word of a team label: "Risk Team", "Payments Squad", "Credit Division". Only as the last word, so
+ * "Team Liquid" is not refused for it.
+ */
+const TEAM_WORDS = new Set(["team", "teams", "squad", "squads", "department", "departments", "dept", "division", "divisions"]);
+
+/**
+ * Words that end a team label only after discipline or generic words ("Cloud Practice", "Platform Pod", "Risk Office"),
+ * because they also end brand names ("The Guild", "Dream Unit"); and never as the first word ("Practice Fusion", "Pod
+ * Foods", "Tribe Capital").
+ */
+const WEAK_TEAM_WORDS = new Set(["tribe", "pod", "pods", "guild", "practice", "unit", "vertical", "verticals", "office"]);
+const JOINING_WORDS = new Set(["and", "of", "the"]);
+
+
+/**
+ * Frameworks, tools and disciplines that stand before a title ("Spring Boot — Java Developer", "MERN Stack — ...").
+ * The words added here refuse a name only next to another tech word, never alone: some are vendor names that are also
+ * companies (a lone "MongoDB" stays a company), others are parts of a tech name ("Boot", "Stack", "Learning"). With a
+ * company word they are a name: "Redis Labs", "Spark Technologies".
+ */
+const TECH_NAME_WORDS = new Set([
+  ...SOLO_NAME_WORDS,
+  "boot", "nest", "native", "asp", "js", "ts", "tailwind", "cypress",
+  "mongodb", "mongo", "postgres", "postgresql", "mysql", "redis", "kafka", "spark", "hadoop",
+  "machine", "learning", "science", "artificial", "intelligence",
+  "stack", "framework", "frameworks", "docker", "compose", "git", "on",
+]);
+
+/**
+ * "Node.js", "Vue.js", "ASP.NET", ".NET": a known library name with a .js/.ts/.net suffix is a technology. Any other
+ * prefix ("Rediff.net", "SourceForge.net") is a domain name and stays a possible company.
+ */
+const DOTTED_TECH_WORD = /^([a-z0-9]*)\.(?:js|ts|net)$/i;
+const DOTTED_TECH_PREFIXES = new Set([
+  "", "node", "vue", "react", "angular", "next", "nuxt", "nest", "express", "three", "d3", "ember", "backbone", "svelte",
+  "solid", "asp", "vb", "ado",
+]);
+
+function isDottedTechWord(token: string): boolean {
+  const prefix = DOTTED_TECH_WORD.exec(token)?.[1];
+  return prefix !== undefined && DOTTED_TECH_PREFIXES.has(prefix);
+}
+
 function isGenericName(name: string): boolean {
-  const words = name.toLowerCase().split(/[^a-z0-9+#]+/).filter(Boolean);
-  return words.length > 0 && words.every((word) => GENERIC_NAME_WORDS.has(word));
+  // A company word ("Labs", "Technologies") makes a tech word a name of its own: "Redis Labs".
+  if (COMPANY_WORD.test(name)) {
+    const words = name.toLowerCase().split(/[^a-z0-9+#]+/).filter(Boolean);
+    return words.length > 0 && words.every((word) => GENERIC_NAME_WORDS.has(word));
+  }
+  const tokens = name.toLowerCase().split(/\s+/).filter(Boolean);
+  // "Risk Team", "Payments Squad": a team label, whatever the words before it are. "Cloud Practice": a weak team word
+  // after discipline or generic words only. Whole words only, so "A-Team" stays a name.
+  if (tokens.length > 1) {
+    const last = tokens[tokens.length - 1].replace(/[^a-z0-9+#]+/g, "");
+    const before = tokens.slice(0, -1).flatMap((token) => token.split(/[^a-z0-9+#]+/).filter(Boolean));
+    if (TEAM_WORDS.has(last)) return true;
+    if (
+      WEAK_TEAM_WORDS.has(last) && before.length > 0 && before.every((word) => SOLO_NAME_WORDS.has(word))
+      && before.some((word) => !JOINING_WORDS.has(word))
+    ) {
+      return true;
+    }
+  }
+  const words = tokens.length > 1 ? TECH_NAME_WORDS : SOLO_NAME_WORDS;
+  return tokens.length > 0 && tokens.every((token) =>
+    isDottedTechWord(token) || token.split(/[^a-z0-9+#]+/).filter(Boolean).every((word) => words.has(word)));
 }
 
 /** "Acme Corp, Inc." keeps its legal suffix: "Inc" is not a place. */
@@ -168,7 +289,10 @@ export function inferJdHeadingDetails(text: string): JdHeadingDetails {
       const company = cleanCompany(left);
       // "Intelicore AI — Software Engineer" is a company first; "Engineering — Software Engineer" or "Open Roles — ..." is a
       // department or a page heading, which is not a company.
-      if (company && !isGenericName(company) && (COMPANY_WORD.test(company) || !GENERIC_HEADING.test(company))) {
+      if (
+        company && !isGenericName(company)
+        && (COMPANY_WORD.test(company) || (!GENERIC_HEADING.test(company) && !isBannerHeading(company)))
+      ) {
         return { title: cleanTitle(right), company };
       }
       splitTitle ??= cleanTitle(right);

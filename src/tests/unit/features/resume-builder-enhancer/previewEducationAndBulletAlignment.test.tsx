@@ -170,6 +170,28 @@ describe('preview education text weight', () => {
 
     for (const leaf of leavesWith(container, /b\.sc\./i)) expect(HEAVY.has(weightOf(leaf)), leaf.outerHTML).toBe(false);
   });
+
+  // The government_standard domain prints education as a grid / table instead of the layout rows; the degree cell
+  // follows the same degree_bold setting there.
+  it.each(TEMPLATES)('%s / government_standard: the degree cell is bold', (_name, Tpl) => {
+    const { container } = render(
+      <Tpl data={resume({ endDate: '2023', scoreValue: '8.5' })} style={style} sectionOrder={['Education']} domainFamily="government_standard" />,
+    );
+
+    const leaves = leavesWith(container, /b\.sc\./i);
+    expect(leaves.length).toBeGreaterThan(0);
+    for (const leaf of leaves) expect(weightOf(leaf), leaf.outerHTML).toBe('bold');
+  });
+
+  it.each(TEMPLATES)('%s / government_standard: degree_bold off keeps the degree cell regular weight', (_name, Tpl) => {
+    const { container } = render(
+      <Tpl data={resume({ endDate: '2023', scoreValue: '8.5' })} style={{ ...style, degreeBold: false }} sectionOrder={['Education']} domainFamily="government_standard" />,
+    );
+
+    const leaves = leavesWith(container, /b\.sc\./i);
+    expect(leaves.length).toBeGreaterThan(0);
+    for (const leaf of leaves) expect(HEAVY.has(weightOf(leaf)), leaf.outerHTML).toBe(false);
+  });
 });
 
 describe('preview description bullets', () => {
