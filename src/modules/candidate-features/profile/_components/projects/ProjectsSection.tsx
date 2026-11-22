@@ -5,7 +5,7 @@ import { Projects, deleteProject, getProjects, updateProjects } from "@/api/user
 import { addProjectItem } from "../../_utils/autoFillHelper";
 import { ExperienceSectionProps, ValidationError } from "../../_types/experience-types";
 import { useProfileContext } from "../../context/ProfileContext";
-import { useDashboard } from "@/contexts/DashboardContext";
+import { useDashboardRefresh } from "@/modules/foundation/dashboard-refresh/doors/dashboardRefresh";
 import Modal from "@/components/common/Modal";
 import ConfirmDeleteModal from "../ConfirmDeleteModal";
 import ProjectsEmptyState from "./ProjectsEmptyState";
@@ -22,7 +22,7 @@ export default function ProjectsSection({
     isAutoFill = false,
 }: ProjectsSectionProps) {
     const { setProfileData } = useProfileContext();
-    const { refreshDashboard } = useDashboard();
+    const refreshDashboard = useDashboardRefresh();
     const [editingIndex, setEditingIndex] = useState<number | null>(0);
     const [projectsForm, setProjectsForm] = useState<Partial<Projects>>({});
     const [validationErrors, setValidationErrors] = useState<ValidationError[]>([]);

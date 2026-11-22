@@ -54,8 +54,9 @@ vi.mock('@/modules/candidate-features/profile/context/ProfileContext', () => ({
   }),
 }));
 
-vi.mock('@/contexts/DashboardContext', () => ({
-  useDashboard: () => ({ refreshDashboard: vi.fn() }),
+// AB#3498: profile components take the refresh function from the foundation dashboard refresh signal
+vi.mock('@/modules/foundation/dashboard-refresh/doors/dashboardRefresh', () => ({
+  useDashboardRefresh: () => vi.fn(),
 }));
 
 const mockToast = vi.hoisted(() => ({

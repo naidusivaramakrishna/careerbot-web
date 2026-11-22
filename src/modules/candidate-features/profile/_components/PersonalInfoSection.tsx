@@ -4,7 +4,7 @@ import { toast } from 'sonner';
 import { updateProfile } from '@/api/userApi';
 import { ProfileData } from '../_types/ProfileData';
 import { useProfileContext } from '../context/ProfileContext';
-import { useDashboard } from '@/contexts/DashboardContext';
+import { useDashboardRefresh } from '@/modules/foundation/dashboard-refresh/doors/dashboardRefresh';
 import { useAISuggestions } from '@/app/(resume)/builder/creation/_hooks/useAISuggestions';
 import AISuggestions from '@/app/(resume)/builder/creation/_components/editor/AISuggestions';
 import { InlineEditorContext } from '@/app/(resume)/builder/creation/_components/editor/InlineEditorContext';
@@ -30,7 +30,7 @@ interface PersonalInfoSectionProps {
 
 const PersonalInfoSection = forwardRef(({ tempProfile, setTempProfile, setProfile }: PersonalInfoSectionProps, ref) => {
     const { setProfileData } = useProfileContext();
-    const { refreshDashboard } = useDashboard();
+    const refreshDashboard = useDashboardRefresh();
     const linkedinRef = useRef<HTMLInputElement | null>(null);
     const githubRef = useRef<HTMLInputElement | null>(null);
     const [saving, setSaving] = useState(false);
