@@ -3,6 +3,7 @@ import { refreshAccessToken } from '@/api/authApi';
 import { refreshAdminToken } from '@/api/adminAuthApi';
 import { logger } from '@/lib/logger';
 import { setBackgroundInterval, setBackgroundTimeout } from '@/lib/backgroundTimer';
+import { clearStoredResumeTextBaselines } from '@/modules/foundation/session';
 
 /**
  * Hook for proactive token refresh with retry logic
@@ -102,6 +103,9 @@ const handleUserSessionExpired = (isAdminRoute?: boolean) => {
     localStorage.removeItem(LAST_REFRESH_KEY);
     localStorage.removeItem(LAST_ATTEMPT_KEY);
     localStorage.removeItem('token_expires_in_seconds');
+    // The resume builder's changed-text baselines are keyed by resume id, not by account: a session that ends while the
+    // page is idle (no request goes through the http.ts interceptor) must not leave them for the next person here.
+    clearStoredResumeTextBaselines();
 
     // Stop polling immediately
     sessionExpired = true;

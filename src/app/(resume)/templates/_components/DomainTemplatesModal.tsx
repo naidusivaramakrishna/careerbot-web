@@ -13,7 +13,7 @@ import { DOMAIN_FAMILY_IMAGES, FALLBACK_TEMPLATE_IMAGE } from '../_constants/tem
 import { resolveTemplateImageUrl } from '@/lib/imageUtils';
 import { TemplatePreviewRenderer } from '@/components/templates';
 import { RESUME_REGIONS, type ResumeRegion } from '@/lib/resumeRegion';
-import { applyTemplateSectionOrder, peekSectionOrder } from "@/app/(resume)/builder/creation/_lib/sectionOrderStorage";
+import { applyTemplateSectionOrderKeepingExtras } from "@/app/(resume)/builder/creation/_lib/sectionOrderStorage";
 interface DomainTemplatesModalProps {
   /** The region the page fetched these templates for. The badge names it. */
   region: ResumeRegion;
@@ -181,10 +181,7 @@ export default function DomainTemplatesModal({
       // The template's order becomes the order of THIS resume, and only of it: no seed is left for an unrelated
       // resume, and no other resume's order is touched. Extra sections the user added to this resume stay.
       if (templateSectionOrder) {
-        const addableExtras = new Set(['Achievements', 'Publications', 'Patents', 'Volunteering', 'Awards', 'Hobbies', 'Interests', 'Languages', 'References']);
-        const templateSet = new Set(templateSectionOrder);
-        const preservedExtras = (peekSectionOrder(userEmail, resumeId) ?? []).filter(name => addableExtras.has(name) && !templateSet.has(name));
-        applyTemplateSectionOrder(userEmail, resumeId, [...templateSectionOrder, ...preservedExtras]);
+        applyTemplateSectionOrderKeepingExtras(userEmail, resumeId, templateSectionOrder);
       }
 
       // Save the chosen template on the resume (regular or enhanced), as the

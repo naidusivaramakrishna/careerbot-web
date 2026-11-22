@@ -5,7 +5,8 @@
  * deleted from resume A came back when A was reopened after B had been edited. Now each resume has its own key.
  *
  * Reading is PURE (peek*): it never writes, removes or consumes anything, so it is safe in a state initialiser, an
- * effect or a poll. The only read-side change is claimSectionOrderSeed, which is explicit and idempotent.
+ * effect or a poll. The only read-side change is claimSectionOrderSeed, which is explicit and idempotent (and the
+ * loader clearing a removed-section record whose entries have changed, see removedSectionsKey).
  *
  * A template choice made for a known resume sets that resume's order and nothing else. A choice made before any
  * resume exists is a SEED: the first resume that is opened without an order of its own claims it, once.
@@ -129,6 +130,30 @@ export function applyTemplateSectionOrder(
   else seedSectionOrder(email, order);
 }
 
+/** Sections a user adds to a resume by hand ("Add New Sections"); a template's order never lists them all. */
+const ADDABLE_EXTRA_SECTIONS = new Set(['Achievements', 'Publications', 'Patents', 'Volunteering', 'Awards', 'Hobbies', 'Interests', 'Languages', 'References']);
+
+/**
+ * Applies a template's section order to `resumeId` and keeps the extra sections of that resume's own order after it:
+ * the optional ones (Achievements, Publications, ...) and any section the user added by hand (peekAddedSections, e.g.
+ * Projects re-added after a delete). Used by every path that applies a template to an existing resume (the gallery
+ * modal and the sign-up redirect), so none of them drops a section the user added.
+ */
+export function applyTemplateSectionOrderKeepingExtras(
+  email: string | null | undefined,
+  resumeId: string | null | undefined,
+  templateOrder: string[],
+): string[] {
+  const templateSet = new Set(templateOrder);
+  const addedByHand = new Set(peekAddedSections(email, resumeId));
+  const preservedExtras = (peekSectionOrder(email, resumeId) ?? []).filter(
+    name => (ADDABLE_EXTRA_SECTIONS.has(name) || addedByHand.has(name)) && !templateSet.has(name),
+  );
+  const finalOrder = [...templateOrder, ...preservedExtras];
+  applyTemplateSectionOrder(email, resumeId, finalOrder);
+  return finalOrder;
+}
+
 /**
  * The sections the user added to this resume's editor by hand (from "Add New Sections"), kept in this browser.
  *
@@ -151,5 +176,75 @@ export function saveAddedSections(email: string | null | undefined, resumeId: st
   if (!store || !resumeId) return;
   try {
     store.setItem(addedSectionsKey(email, resumeId), JSON.stringify(names));
+  } catch { /* storage is optional */ }
+}
+
+/**
+ * The optional sections the user removed from this resume's list by hand, kept in this browser, each with a
+ * fingerprint of the section's entries at that moment (sectionDataFingerprint).
+ *
+ * On load, an optional section that has data is added back to the list when the order does not name it (a template
+ * order that leaves it out must not hide the user's data). A section the user removed is not added back that way while
+ * its saved entries are the ones it had when it was removed. New or other entries (an applied fix that added a
+ * certificate, another device's save) bring it back, so data added later is never hidden. Adding the section again or
+ * saving data into it from the editor clears the record.
+ */
+export function removedSectionsKey(email: string | null | undefined, resumeId: string): string {
+  return `removedSections_${email || ANONYMOUS}_${resumeId}`;
+}
+
+/** Which entries a section holds: their ids (or, for an entry without one, its content), order-independent. */
+export function sectionDataFingerprint(items: unknown): string {
+  if (!Array.isArray(items)) return "";
+  return items
+    .map((item) => {
+      if (item && typeof item === "object") {
+        const { id, _id } = item as { id?: unknown; _id?: unknown };
+        if (id || _id) return `id:${String(id || _id)}`;
+      }
+      return `content:${JSON.stringify(item ?? null)}`;
+    })
+    .sort()
+    .join("\u0001");
+}
+
+/** The sections the user removed from this resume by hand -> the fingerprint of their entries then. Pure. */
+export function peekRemovedSections(
+  email: string | null | undefined,
+  resumeId: string | null | undefined,
+): Record<string, string> {
+  const store = storage();
+  if (!store || !resumeId) return {};
+  try {
+    const parsed: unknown = JSON.parse(store.getItem(removedSectionsKey(email, resumeId)) ?? "null");
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
+    return Object.fromEntries(
+      Object.entries(parsed as Record<string, unknown>).filter((entry): entry is [string, string] => typeof entry[1] === "string"),
+    );
+  } catch {
+    return {};
+  }
+}
+
+/**
+ * Records that the user removed `name` from this resume's list while it held the entries `fingerprint` names
+ * (sectionDataFingerprint), or clears that record (`fingerprint` null).
+ */
+export function setSectionRemoved(
+  email: string | null | undefined,
+  resumeId: string | null | undefined,
+  name: string,
+  fingerprint: string | null,
+): void {
+  const store = storage();
+  if (!store || !resumeId || !name) return;
+  const current = peekRemovedSections(email, resumeId);
+  if (fingerprint === null ? !(name in current) : current[name] === fingerprint) return;
+  const next = { ...current };
+  if (fingerprint === null) delete next[name];
+  else next[name] = fingerprint;
+  try {
+    if (Object.keys(next).length) store.setItem(removedSectionsKey(email, resumeId), JSON.stringify(next));
+    else store.removeItem(removedSectionsKey(email, resumeId));
   } catch { /* storage is optional */ }
 }

@@ -10,7 +10,17 @@ import TechnologyChipsInput, { type TechnologyChipsInputHandle } from "../Techno
 import { addSkillToCategory, deleteSkillCategory, deleteSkillById, renameSkillCategory } from "@/api/resumeApi";
 import { addSkillToEnhancedResume, deleteSkillFromEnhancedResume, deleteSkillCategoryFromEnhancedResume, renameSkillCategoryInEnhancedResume } from "@/api/enhancerApi";
 import { toast } from "sonner";
-import { findSkillCategory, getSkillsForDomain, skillCategoryApiName, type SkillCategory, type SkillDomain } from "@/config/domainSkills";
+import {
+  deleteFromEverySkillBucket,
+  findSkillCategory,
+  getSkillsForDomain,
+  skillBucketIdKey,
+  skillCategoryApiName,
+  skillCategoryApiNames as skillBucketApiNames,
+  skillIdForBucket,
+  type SkillCategory,
+  type SkillDomain,
+} from "@/config/domainSkills";
 import { printedSkillKeysForDomain, templateSkillCategoryLabel } from "@/app/(resume)/templates/skillsFilterByDomain";
 import { getSkillsEditorDomain, useAccountEmail } from "@/app/(resume)/templates/_utils/activeTemplateDomain";
 import logger from "@/lib/logger";
@@ -20,7 +30,6 @@ import {
   isBuiltInCategoryName,
   builtInCategoryKey,
   removeFromEveryBucket,
-  removeFromFirstBucket,
   renameCategoryErrorMessage,
   skillCategoryApiNames,
 } from "../../../_utils/skillCategoryName";
@@ -488,22 +497,28 @@ const Skills: React.FC = () => {
                           }
                           try {
                             const apiCategory = skillCategoryApiName(cat.key);
-                            // Skills of an older or imported save sit under the label's name, not apiCategory.
+                            // Skills of an older or imported save sit under the label's name, not apiCategory. Each
+                            // bucket keeps its own copy with its own id (skillIdForBucket), so every bucket that holds
+                            // the skill is cleared (a copy left in either comes back on reload); a bucket without it is
+                            // skipped, and the delete fails only when no bucket held it (deleteFromEverySkillBucket).
                             const removeFrom = (remove: (name: string) => Promise<unknown>) =>
-                              removeFromFirstBucket(skillCategoryApiNames(cat.key), remove);
+                              deleteFromEverySkillBucket(cat.key, remove);
+                            const bucketSkillId = (name: string) =>
+                              skillIdForBucket(categorizedSkills.skill_id_map, cat.key, name, skill, skillIdentifier);
                             if (isEnhancedResume) {
-                              await removeFrom((name) => deleteSkillFromEnhancedResume(resumeData.resume_id!, name, skillIdentifier));
+                              await removeFrom((name) => deleteSkillFromEnhancedResume(resumeData.resume_id!, name, bucketSkillId(name)));
                               // The delete endpoint only returns the technical_skills
                               // array, not a rescored ats_display -- resolve any "not
                               // demonstrated" suggestion for this exact skill locally
                               // instead of waiting on a rescore that never happens.
                               resolveSkillRemovedSuggestions(skill, apiCategory);
                             } else {
-                              await removeFrom((name) => deleteSkillById(resumeData.resume_id!, name, skillIdentifier));
+                              await removeFrom((name) => deleteSkillById(resumeData.resume_id!, name, bucketSkillId(name)));
                             }
                             setResumeData(prev => {
                               const newMap = { ...(prev.categorizedSkills?.skill_id_map ?? {}) };
                               delete newMap[`${cat.key}:${skill}`];
+                              for (const name of skillBucketApiNames(cat.key)) delete newMap[skillBucketIdKey(cat.key, name, skill)];
                               return {
                                 ...prev,
                                 categorizedSkills: {

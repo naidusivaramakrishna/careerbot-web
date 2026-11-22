@@ -419,7 +419,7 @@ const Template1: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
                 </div>
                 {education.map((edu, idx) => (
                   <div key={idx} style={{ display: 'grid', gridTemplateColumns: '2fr 2fr 1fr 1fr', ...baseTextStyle, fontSize: style.bodyFontSize, padding: '3px 0', borderBottom: '1px solid #e5e5e5' }}>
-                    <span>{edu.degree}</span>
+                    <span style={{ fontWeight: degreeWeight }}>{edu.degree}</span>
                     <span>{edu.school}</span>
                     <span>{edu.endDate ? formatDate(edu.endDate) : (edu.startDate ? formatDate(edu.startDate) : '')}</span>
                     <span>{formatEducationScoreCell(edu.scoreValue, edu.scoreType)}</span>
