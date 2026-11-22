@@ -19,7 +19,7 @@ import {
   ProgressAnalytics,
   WeakAreasAnalytics,
   HistoryRecord,
-} from '@/api/mockTestApi';
+} from '@/modules/candidate-features/practice/mockTestApi';
 import { resolveCompanyInfo, resolveCompanyId, isSameCompany, STANDARD_TEST_TOTALS, resolveResumeRoute } from '@/lib/mockTestConstants';
 
 function formatRelTime(iso?: string): string {

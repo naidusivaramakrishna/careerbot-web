@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Target, TrendingUp, AlertTriangle, ChevronRight, RefreshCcw } from 'lucide-react';
 import { motion } from 'framer-motion';
-import { getWeakAreasAnalytics, getProgressAnalytics, WeakAreasAnalytics, ProgressAnalytics } from '@/api/mockTestApi';
+import { getWeakAreasAnalytics, getProgressAnalytics, WeakAreasAnalytics, ProgressAnalytics } from '@/modules/candidate-features/practice/mockTestApi';
 import { resolveTopicTarget } from '@/lib/resolveTopicTarget';
 import LoadingScreen from '../_components/LoadingScreen';
 import HighlightBox from '../_components/HighlightBox';

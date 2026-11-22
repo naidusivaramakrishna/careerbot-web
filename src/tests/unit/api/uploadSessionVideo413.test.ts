@@ -5,7 +5,7 @@ vi.mock('@/lib/http', () => ({
 }));
 
 import { httpClient } from '@/lib/http';
-import { uploadSessionVideo } from '@/api/mockTestApi';
+import { uploadSessionVideo } from '@/modules/candidate-features/practice/mockTestApi';
 
 const post = httpClient.post as unknown as ReturnType<typeof vi.fn>;
 

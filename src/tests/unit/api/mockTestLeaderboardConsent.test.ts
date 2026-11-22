@@ -5,7 +5,7 @@ vi.mock('@/lib/http', () => ({
 }));
 
 import { httpClient } from '@/lib/http';
-import { getLeaderboard, setMyMockTestLeaderboardConsent } from '@/api/mockTestApi';
+import { getLeaderboard, setMyMockTestLeaderboardConsent } from '@/modules/candidate-features/practice/mockTestApi';
 
 const get = httpClient.get as unknown as ReturnType<typeof vi.fn>;
 const put = httpClient.put as unknown as ReturnType<typeof vi.fn>;

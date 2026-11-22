@@ -23,7 +23,7 @@ import {
   MockTestSession,
   MockTestApiError,
   AnswerFeedback,
-} from '@/api/mockTestApi';
+} from '@/modules/candidate-features/practice/mockTestApi';
 import { isAiServiceUnavailable } from '@/lib/http';
 
 // ─── Types ───────────────────────────────────────────────────────────────────

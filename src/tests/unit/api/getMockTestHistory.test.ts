@@ -5,7 +5,7 @@ vi.mock('@/lib/http', () => ({
 }));
 
 import { httpClient } from '@/lib/http';
-import { getMockTestHistory } from '@/api/mockTestApi';
+import { getMockTestHistory } from '@/modules/candidate-features/practice/mockTestApi';
 
 const get = httpClient.get as unknown as ReturnType<typeof vi.fn>;
 

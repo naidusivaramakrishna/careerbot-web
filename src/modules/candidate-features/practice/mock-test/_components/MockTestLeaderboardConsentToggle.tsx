@@ -5,7 +5,7 @@ import {
   getLeaderboard,
   parseMockTestError,
   setMyMockTestLeaderboardConsent,
-} from '@/api/mockTestApi';
+} from '@/modules/candidate-features/practice/mockTestApi';
 
 /**
  * The caller's own choice to be NAMED on the platform mock-test leaderboard.

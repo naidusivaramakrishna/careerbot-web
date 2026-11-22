@@ -3,7 +3,7 @@
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { LayoutGrid, Wand2, History, Target, Trophy, TrendingUp, TrendingDown, Minus } from 'lucide-react';
-import { getProgressAnalytics, ProgressAnalytics } from '@/api/mockTestApi';
+import { getProgressAnalytics, ProgressAnalytics } from '@/modules/candidate-features/practice/mockTestApi';
 
 interface NavItem {
   label: string;
