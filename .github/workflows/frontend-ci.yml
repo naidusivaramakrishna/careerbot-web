@@ -293,11 +293,8 @@ jobs:
           ADVISORY: ${{ github.event.pull_request.draft && '1' || '' }}
           BASE_SHA: ${{ steps.prdiff.outputs.base_sha }}
         run: |
-          if [ ! -s "$RUNNER_TEMP/pr-ts-files.txt" ]; then
-            echo "No .ts/.tsx files changed - skipping the type-check comparison."
-            echo "### TypeScript: no .ts/.tsx files changed" >> "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
+          # Always compare, even with no .ts/.tsx change: new errors in the gate's WATCHED_FILES block
+          # whatever the PR touched (a JS, config or dependency change can break them too).
           # Type-check the base (a plain `git archive` export sharing this
           # checkout's node_modules) and the head in parallel - tsc is
           # single-threaded - then compare per file by error code + message.
