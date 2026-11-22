@@ -161,7 +161,9 @@ describe("candidate-features/enhancer legacy imports (AB#3568)", () => {
     expect(mockCall(TRACING_DOOR).test(readFileSync(join(process.cwd(), file), "utf8"))).toBe(true);
   });
 
-  it("no test that imports the real enhancer API mocks only the old tracing path (it must mock the front door too)", () => {
+  // Limit: a static scan of test files that import enhancerApi directly (static `from`); tests that load it through another module
+  // (ResumeContext, ProfessionalSummary, resumeatsapi) are not found here and are pinned by the explicit REPOINTED list above.
+  it("no test that imports the real enhancer API directly mocks only the old tracing path (it must mock the front door too)", () => {
     const importers = gitFiles("-E", "-e", "from ['\"](@/api/enhancerApi|@/modules/candidate-features/enhancer/enhancerApi)['\"]", "--", "src/tests")
       .filter((f) => /\.test\.tsx?$/.test(f));
     const offenders = importers.filter((f) => {
