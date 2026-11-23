@@ -3,7 +3,7 @@ import React, { useRef, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
 import { Pencil, Trash2 } from "lucide-react";
 import { useResume, type CustomCategory } from "../../../_context/ResumeContext";
-import AddEntryButton from "../AddEntryButton";
+import AddEntryButton from "@/app/(resume)/builder/creation/_components/editor/AddEntryButton";
 import SectionTipsPanel from "../SectionTipsPanel";
 import { useValidation } from "../../../_hooks/useValidation";
 import TechnologyChipsInput, { type TechnologyChipsInputHandle } from "../TechnologyChipsInput";
@@ -39,7 +39,7 @@ import {
   countSkills,
   deleteFailureMessage,
   skillRemovalBlockedReason,
-} from "../../../_utils/sectionDeleteRules";
+} from "@/app/(resume)/builder/creation/_utils/sectionDeleteRules";
 
 function uid(): string {
   return Math.random().toString(36).slice(2, 10);

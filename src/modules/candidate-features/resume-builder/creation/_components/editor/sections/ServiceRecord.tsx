@@ -1,6 +1,6 @@
 import React, { useRef, useEffect, useState, useContext } from "react";
 import { InlineEditorContext } from "../InlineEditorContext";
-import { entriesWithEditingInPlace } from "../../../_utils/entryOrder";
+import { entriesWithEditingInPlace } from "@/app/(resume)/builder/creation/_utils/entryOrder";
 import { useResume } from "../../../_context/ResumeContext";
 import { useAISuggestions } from "../../../_hooks/useAISuggestions";
 import { useValidation } from "../../../_hooks/useValidation";
@@ -10,7 +10,7 @@ import SectionTipsPanel from "../SectionTipsPanel";
 import AutocompleteInput from "../AutocompleteInput";
 import { Trash2, ArrowLeft } from 'lucide-react';
 import { RiEdit2Fill } from 'react-icons/ri';
-import AddEntryButton from '../AddEntryButton';
+import AddEntryButton from '@/app/(resume)/builder/creation/_components/editor/AddEntryButton';
 import NibPenSparkleIcon from "../NibPenSparkleIcon";
 import { deleteResumeSectionItem } from "@/api/resumeApi";
 import { deleteSectionItemFromEnhancedResume } from "@/api/enhancerApi";

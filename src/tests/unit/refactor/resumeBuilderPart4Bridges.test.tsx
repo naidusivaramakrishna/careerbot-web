@@ -150,35 +150,35 @@ const ITEMS: Item[] = [
 
 // the relative imports each moved file had at its old path (byte-identical, so unchanged); missing = none
 const RELATIVE: Record<string, string[]> = {
-  [`${RB}creation/_components/editor/sections/Achievements.tsx`]: ["../../../_utils/entryOrder", "../../../_context/ResumeContext", "../../../_hooks/useAISuggestions", "../../../_hooks/useValidation", "../AISuggestions", "../SectionTipsPanel", "../AddEntryButton", "../NibPenSparkleIcon", "../../../_utils/sectionDeleteGuard", "../../../_lib/appendSuggestionBullet", "../GeneratingLabel"],
-  [`${RB}creation/_components/editor/sections/Awards.tsx`]: ["../../../_utils/entryOrder", "../../../_context/ResumeContext", "../../../_hooks/useValidation", "../AddEntryButton", "../../../_utils/sectionDeleteGuard", "../SectionTipsPanel"],
-  [`${RB}creation/_components/editor/sections/BarAdmissionsAndLicenses.tsx`]: ["../../../_utils/entryOrder", "../../../_context/ResumeContext", "../../../_hooks/useValidation", "../AddEntryButton", "../../../_utils/sectionDeleteGuard", "../SectionTipsPanel"],
-  [`${RB}creation/_components/editor/sections/CertificatesAndClearances.tsx`]: ["../../../_utils/entryOrder", "../../../_context/ResumeContext", "../../../_hooks/useValidation", "../AddEntryButton", "../../../_utils/sectionDeleteGuard", "../SectionTipsPanel"],
-  [`${RB}creation/_components/editor/sections/Certifications.tsx`]: ["../../../_utils/entryOrder", "../../../_context/ResumeContext", "../../../_utils/adoptResumeEntries", "../../../_hooks/useModalMountVersion", "../../../_hooks/useValidation", "../AddEntryButton", "../../../_utils/sectionDeleteGuard", "../SectionTipsPanel", "../MonthYearPicker"],
-  [`${RB}creation/_components/editor/sections/ConferencePresentations.tsx`]: ["../../../_utils/entryOrder", "../../../_context/ResumeContext", "../../../_hooks/useValidation", "../AddEntryButton", "../../../_utils/sectionDeleteGuard"],
+  [`${RB}creation/_components/editor/sections/Achievements.tsx`]: ["../../../_context/ResumeContext", "../../../_hooks/useAISuggestions", "../../../_hooks/useValidation", "../AISuggestions", "../SectionTipsPanel", "../NibPenSparkleIcon", "../../../_utils/sectionDeleteGuard", "../../../_lib/appendSuggestionBullet", "../GeneratingLabel"],
+  [`${RB}creation/_components/editor/sections/Awards.tsx`]: ["../../../_context/ResumeContext", "../../../_hooks/useValidation", "../../../_utils/sectionDeleteGuard", "../SectionTipsPanel"],
+  [`${RB}creation/_components/editor/sections/BarAdmissionsAndLicenses.tsx`]: ["../../../_context/ResumeContext", "../../../_hooks/useValidation", "../../../_utils/sectionDeleteGuard", "../SectionTipsPanel"],
+  [`${RB}creation/_components/editor/sections/CertificatesAndClearances.tsx`]: ["../../../_context/ResumeContext", "../../../_hooks/useValidation", "../../../_utils/sectionDeleteGuard", "../SectionTipsPanel"],
+  [`${RB}creation/_components/editor/sections/Certifications.tsx`]: ["../../../_context/ResumeContext", "../../../_hooks/useModalMountVersion", "../../../_hooks/useValidation", "../../../_utils/sectionDeleteGuard", "../SectionTipsPanel", "../MonthYearPicker"],
+  [`${RB}creation/_components/editor/sections/ConferencePresentations.tsx`]: ["../../../_context/ResumeContext", "../../../_hooks/useValidation", "../../../_utils/sectionDeleteGuard"],
   [`${RB}creation/_components/editor/sections/Declaration.tsx`]: ["../../../_context/ResumeContext"],
-  [`${RB}creation/_components/editor/sections/EditorialActivities.tsx`]: ["../../../_utils/entryOrder", "../../../_context/ResumeContext", "../../../_hooks/useValidation", "../AddEntryButton", "../../../_utils/sectionDeleteGuard"],
-  [`${RB}creation/_components/editor/sections/Education.tsx`]: ["../../../_context/ResumeContext", "../../../_utils/adoptResumeEntries", "../../../_hooks/useModalMountVersion", "../../../_hooks/useValidation", "../MonthYearPicker", "../SectionTipsPanel", "../AddEntryButton", "../../../_utils/sectionDeleteGuard", "../../../_utils/sectionDeleteRules"],
-  [`${RB}creation/_components/editor/sections/Hobbies.tsx`]: ["../../../_utils/entryOrder", "../../../_context/ResumeContext", "../../../_hooks/useAISuggestions", "../../../_hooks/useValidation", "../AISuggestions", "../SectionTipsPanel", "../AddEntryButton", "../NibPenSparkleIcon", "../../../_utils/sectionDeleteGuard", "../../../_lib/appendSuggestionBullet", "../GeneratingLabel"],
-  [`${RB}creation/_components/editor/sections/Interests.tsx`]: ["../../../_utils/entryOrder", "../../../_context/ResumeContext", "../../../_hooks/useAISuggestions", "../../../_hooks/useValidation", "../AISuggestions", "../SectionTipsPanel", "../AddEntryButton", "../NibPenSparkleIcon", "../../../_utils/sectionDeleteGuard", "../../../_lib/appendSuggestionBullet", "../GeneratingLabel"],
-  [`${RB}creation/_components/editor/sections/Internships.tsx`]: ["../../../_utils/entryOrder", "../../../_context/ResumeContext", "../../../_utils/adoptResumeEntries", "../../../_hooks/useModalMountVersion", "../../../_hooks/useAISuggestions", "../../../_hooks/useValidation", "../AISuggestions", "../MonthYearPicker", "../AutocompleteInput", "../TechnologyChipsInput", "../SectionTipsPanel", "../../../../../../../types/companies", "../../../../../../../types/locations", "../../../../../../../types/roles", "../../../../../../../types/technologies", "../AddEntryButton", "../NibPenSparkleIcon", "../../../_utils/sectionDeleteGuard", "../../../_lib/appendSuggestionBullet", "../GeneratingLabel"],
-  [`${RB}creation/_components/editor/sections/Languages.tsx`]: ["../../../_utils/entryOrder", "../../../_context/ResumeContext", "../../../_hooks/useValidation", "../AddEntryButton", "../../../_utils/sectionDeleteGuard", "../SectionTipsPanel"],
-  [`${RB}creation/_components/editor/sections/Licenses.tsx`]: ["../../../_utils/entryOrder", "../../../_context/ResumeContext", "../../../_hooks/useValidation", "../AddEntryButton", "../../../_utils/sectionDeleteGuard", "../SectionTipsPanel"],
-  [`${RB}creation/_components/editor/sections/MaritimeCertifications.tsx`]: ["../../../_utils/entryOrder", "../../../_context/ResumeContext", "../../../_hooks/useValidation", "../AddEntryButton", "../../../_utils/sectionDeleteGuard"],
-  [`${RB}creation/_components/editor/sections/Patents.tsx`]: ["../../../_utils/entryOrder", "../../../_context/ResumeContext", "../../../_hooks/useValidation", "../AddEntryButton", "../../../_utils/sectionDeleteGuard", "../SectionTipsPanel"],
+  [`${RB}creation/_components/editor/sections/EditorialActivities.tsx`]: ["../../../_context/ResumeContext", "../../../_hooks/useValidation", "../../../_utils/sectionDeleteGuard"],
+  [`${RB}creation/_components/editor/sections/Education.tsx`]: ["../../../_context/ResumeContext", "../../../_hooks/useModalMountVersion", "../../../_hooks/useValidation", "../MonthYearPicker", "../SectionTipsPanel", "../../../_utils/sectionDeleteGuard"],
+  [`${RB}creation/_components/editor/sections/Hobbies.tsx`]: ["../../../_context/ResumeContext", "../../../_hooks/useAISuggestions", "../../../_hooks/useValidation", "../AISuggestions", "../SectionTipsPanel", "../NibPenSparkleIcon", "../../../_utils/sectionDeleteGuard", "../../../_lib/appendSuggestionBullet", "../GeneratingLabel"],
+  [`${RB}creation/_components/editor/sections/Interests.tsx`]: ["../../../_context/ResumeContext", "../../../_hooks/useAISuggestions", "../../../_hooks/useValidation", "../AISuggestions", "../SectionTipsPanel", "../NibPenSparkleIcon", "../../../_utils/sectionDeleteGuard", "../../../_lib/appendSuggestionBullet", "../GeneratingLabel"],
+  [`${RB}creation/_components/editor/sections/Internships.tsx`]: ["../../../_context/ResumeContext", "../../../_hooks/useModalMountVersion", "../../../_hooks/useAISuggestions", "../../../_hooks/useValidation", "../AISuggestions", "../MonthYearPicker", "../AutocompleteInput", "../TechnologyChipsInput", "../SectionTipsPanel", "../../../../../../../types/companies", "../../../../../../../types/locations", "../../../../../../../types/roles", "../../../../../../../types/technologies", "../NibPenSparkleIcon", "../../../_utils/sectionDeleteGuard", "../../../_lib/appendSuggestionBullet", "../GeneratingLabel"],
+  [`${RB}creation/_components/editor/sections/Languages.tsx`]: ["../../../_context/ResumeContext", "../../../_hooks/useValidation", "../../../_utils/sectionDeleteGuard", "../SectionTipsPanel"],
+  [`${RB}creation/_components/editor/sections/Licenses.tsx`]: ["../../../_context/ResumeContext", "../../../_hooks/useValidation", "../../../_utils/sectionDeleteGuard", "../SectionTipsPanel"],
+  [`${RB}creation/_components/editor/sections/MaritimeCertifications.tsx`]: ["../../../_context/ResumeContext", "../../../_hooks/useValidation", "../../../_utils/sectionDeleteGuard"],
+  [`${RB}creation/_components/editor/sections/Patents.tsx`]: ["../../../_context/ResumeContext", "../../../_hooks/useValidation", "../../../_utils/sectionDeleteGuard", "../SectionTipsPanel"],
   [`${RB}creation/_components/editor/sections/PersonalInfo.tsx`]: ["../../../_context/ResumeContext", "../../../_utils/sectionsConfig", "../SectionTipsPanel"],
-  [`${RB}creation/_components/editor/sections/PortsExperience.tsx`]: ["../../../_utils/entryOrder", "../../../_context/ResumeContext", "../../../_hooks/useValidation", "../AddEntryButton", "../../../_utils/sectionDeleteGuard"],
-  [`${RB}creation/_components/editor/sections/ProfessionalSummary.tsx`]: ["../../../_context/ResumeContext", "../../../_hooks/useAISuggestions", "../SectionTipsPanel", "../../../_hooks/useValidation", "../AISuggestions", "../AutocompleteInput", "../../../../../../../types/roles", "../NibPenSparkleIcon", "../GeneratingLabel", "../../../_lib/appendSuggestionBullet", "../../../_lib/summaryDetails", "./SummaryDetailsModal", "../../../_lib/summaryLimit"],
-  [`${RB}creation/_components/editor/sections/Projects.tsx`]: ["../../../_utils/entryOrder", "../../../_context/ResumeContext", "../../../_utils/adoptResumeEntries", "../../../_hooks/useModalMountVersion", "../../../_hooks/useAISuggestions", "../../../_hooks/useValidation", "../AISuggestions", "../MonthYearPicker", "../TechnologyChipsInput", "../SectionTipsPanel", "../../../../../../../types/technologies", "../AddEntryButton", "../NibPenSparkleIcon", "../../../_utils/sectionDeleteGuard", "../../../_lib/appendSuggestionBullet", "../GeneratingLabel"],
-  [`${RB}creation/_components/editor/sections/Publications.tsx`]: ["../../../_utils/entryOrder", "../../../_context/ResumeContext", "../../../_hooks/useValidation", "../MonthYearPicker", "../AddEntryButton", "../../../_utils/sectionDeleteGuard", "../SectionTipsPanel"],
-  [`${RB}creation/_components/editor/sections/References.tsx`]: ["../../../_utils/entryOrder", "../../../_context/ResumeContext", "../../../_hooks/useValidation", "../AddEntryButton", "../../../_utils/sectionDeleteGuard", "../SectionTipsPanel"],
-  [`${RB}creation/_components/editor/sections/ResearchGrants.tsx`]: ["../../../_utils/entryOrder", "../../../_context/ResumeContext", "../../../_hooks/useValidation", "../AddEntryButton", "../../../_utils/sectionDeleteGuard"],
-  [`${RB}creation/_components/editor/sections/SeaServiceRecord.tsx`]: ["../../../_utils/entryOrder", "../../../_context/ResumeContext", "../../../_hooks/useValidation", "../AddEntryButton", "../../../_utils/sectionDeleteGuard"],
-  [`${RB}creation/_components/editor/sections/ServiceRecord.tsx`]: ["../InlineEditorContext", "../../../_utils/entryOrder", "../../../_context/ResumeContext", "../../../_hooks/useAISuggestions", "../../../_hooks/useValidation", "../AISuggestions", "../SectionTipsPanel", "../AutocompleteInput", "../AddEntryButton", "../NibPenSparkleIcon", "../../../_utils/sectionDeleteGuard", "../GeneratingLabel"],
-  [`${RB}creation/_components/editor/sections/Skills.tsx`]: ["../../../_context/ResumeContext", "../AddEntryButton", "../SectionTipsPanel", "../../../_hooks/useValidation", "../TechnologyChipsInput", "../../../_utils/skillCategoryName", "../../../_utils/skillAddedEvent", "../../../_utils/sectionDeleteRules"],
-  [`${RB}creation/_components/editor/sections/VesselsOperated.tsx`]: ["../../../_utils/entryOrder", "../../../_context/ResumeContext", "../../../_hooks/useValidation", "../AddEntryButton", "../../../_utils/sectionDeleteGuard"],
-  [`${RB}creation/_components/editor/sections/Volunteering.tsx`]: ["../../../_utils/entryOrder", "../../../_context/ResumeContext", "../../../_hooks/useValidation", "../MonthYearPicker", "../AddEntryButton", "../../../_utils/sectionDeleteGuard", "../SectionTipsPanel"],
-  [`${RB}creation/_components/editor/sections/WorkExperience.tsx`]: ["../../../_utils/entryOrder", "../../../_context/ResumeContext", "../../../_utils/adoptResumeEntries", "../../../_hooks/useModalMountVersion", "../../../_hooks/useAISuggestions", "../../../_hooks/useValidation", "../AISuggestions", "../MonthYearPicker", "../SectionTipsPanel", "../AutocompleteInput", "../TechnologyChipsInput", "../../../../../../../types/companies", "../../../../../../../types/locations", "../../../../../../../types/roles", "../../../../../../../types/technologies", "../AddEntryButton", "../NibPenSparkleIcon", "../../../_utils/sectionDeleteGuard", "../../../_lib/appendSuggestionBullet", "../GeneratingLabel"],
+  [`${RB}creation/_components/editor/sections/PortsExperience.tsx`]: ["../../../_context/ResumeContext", "../../../_hooks/useValidation", "../../../_utils/sectionDeleteGuard"],
+  [`${RB}creation/_components/editor/sections/ProfessionalSummary.tsx`]: ["../../../_context/ResumeContext", "../../../_hooks/useAISuggestions", "../SectionTipsPanel", "../../../_hooks/useValidation", "../AISuggestions", "../AutocompleteInput", "../../../../../../../types/roles", "../NibPenSparkleIcon", "../GeneratingLabel", "../../../_lib/appendSuggestionBullet", "../../../_lib/summaryLimit"],
+  [`${RB}creation/_components/editor/sections/Projects.tsx`]: ["../../../_context/ResumeContext", "../../../_hooks/useModalMountVersion", "../../../_hooks/useAISuggestions", "../../../_hooks/useValidation", "../AISuggestions", "../MonthYearPicker", "../TechnologyChipsInput", "../SectionTipsPanel", "../../../../../../../types/technologies", "../NibPenSparkleIcon", "../../../_utils/sectionDeleteGuard", "../../../_lib/appendSuggestionBullet", "../GeneratingLabel"],
+  [`${RB}creation/_components/editor/sections/Publications.tsx`]: ["../../../_context/ResumeContext", "../../../_hooks/useValidation", "../MonthYearPicker", "../../../_utils/sectionDeleteGuard", "../SectionTipsPanel"],
+  [`${RB}creation/_components/editor/sections/References.tsx`]: ["../../../_context/ResumeContext", "../../../_hooks/useValidation", "../../../_utils/sectionDeleteGuard", "../SectionTipsPanel"],
+  [`${RB}creation/_components/editor/sections/ResearchGrants.tsx`]: ["../../../_context/ResumeContext", "../../../_hooks/useValidation", "../../../_utils/sectionDeleteGuard"],
+  [`${RB}creation/_components/editor/sections/SeaServiceRecord.tsx`]: ["../../../_context/ResumeContext", "../../../_hooks/useValidation", "../../../_utils/sectionDeleteGuard"],
+  [`${RB}creation/_components/editor/sections/ServiceRecord.tsx`]: ["../InlineEditorContext", "../../../_context/ResumeContext", "../../../_hooks/useAISuggestions", "../../../_hooks/useValidation", "../AISuggestions", "../SectionTipsPanel", "../AutocompleteInput", "../NibPenSparkleIcon", "../../../_utils/sectionDeleteGuard", "../GeneratingLabel"],
+  [`${RB}creation/_components/editor/sections/Skills.tsx`]: ["../../../_context/ResumeContext", "../SectionTipsPanel", "../../../_hooks/useValidation", "../TechnologyChipsInput", "../../../_utils/skillCategoryName", "../../../_utils/skillAddedEvent"],
+  [`${RB}creation/_components/editor/sections/VesselsOperated.tsx`]: ["../../../_context/ResumeContext", "../../../_hooks/useValidation", "../../../_utils/sectionDeleteGuard"],
+  [`${RB}creation/_components/editor/sections/Volunteering.tsx`]: ["../../../_context/ResumeContext", "../../../_hooks/useValidation", "../MonthYearPicker", "../../../_utils/sectionDeleteGuard", "../SectionTipsPanel"],
+  [`${RB}creation/_components/editor/sections/WorkExperience.tsx`]: ["../../../_context/ResumeContext", "../../../_hooks/useModalMountVersion", "../../../_hooks/useAISuggestions", "../../../_hooks/useValidation", "../AISuggestions", "../MonthYearPicker", "../SectionTipsPanel", "../AutocompleteInput", "../TechnologyChipsInput", "../../../../../../../types/companies", "../../../../../../../types/locations", "../../../../../../../types/roles", "../../../../../../../types/technologies", "../NibPenSparkleIcon", "../../../_utils/sectionDeleteGuard", "../../../_lib/appendSuggestionBullet", "../GeneratingLabel"],
 };
 
 // old paths the moved sections now bypass (their relative imports reach part-2/3 leaves). No test may mock them any more: the 20 mocks
@@ -324,8 +324,8 @@ const DOOR_NAMES = [
 ];
 
 // develop2 sync 2026-11-23 (AB#3593, develop2 269cc04a = PRs #558-#562): develop2 changed the files in SYNCED after they moved here; the sync
-// ported each change into the moved leaf, so each leaf now equals the develop2 file at 269cc04a (+ FIXES) and the runtime-name and
-// relative-import lists below include what develop2 added (old path still the bridge exactly as before)
+// ported each change into the moved leaf, so each leaf now equals the develop2 file at 269cc04a (+ FIXES, + toOldAlias) and the
+// runtime-name and relative-import lists below include what develop2 added (old path still the bridge exactly as before)
 const SYNC_D2 = "269cc04a";
 const SYNCED = new Set<string>([
   "app/(resume)/builder/creation/_components/editor/sections/Achievements.tsx",
@@ -357,6 +357,19 @@ const SYNCED = new Set<string>([
   "app/(resume)/builder/creation/_components/editor/sections/Volunteering.tsx",
   "app/(resume)/builder/creation/_components/editor/sections/WorkExperience.tsx",
 ]);
+// the 10 files develop2 ADDED at old paths stay where develop2 put them (a sync moves nothing). Where develop2's file imported one of
+// them relatively, the ported leaf imports it by its old '@/app/...' alias instead (no layout shim, so no extra module in the page JS;
+// AB#3593 fix round); toOldAlias makes exactly that edit to develop2's text. sync1123OldPathImports.test pins every such import.
+const D2_LEFT_AT_OLD_PATH = [
+  "creation/_components/editor/AddEntryButton", "creation/_components/editor/sections/SummaryDetailsModal", "creation/_lib/suggestionOptions",
+  "creation/_lib/summaryDetails", "creation/_utils/adoptResumeEntries", "creation/_utils/changedTextBaselines", "creation/_utils/entryOrder",
+  "creation/_utils/safeStorage", "creation/_utils/sectionDeleteRules", "start/_components/importProgress",
+].map((p) => `app/(resume)/builder/${p}`);
+const toOldAlias = (oldPath: string, text: string) =>
+  text.replace(/(\bfrom\s*|\bimport\s*\(\s*)(['"])(\.{1,2}\/[^'"]+)\2/g, (m, pre: string, q: string, rel: string) => {
+    const target = normalize(join(dirname(oldPath), rel)).replace(/\\/g, "/").replace(/\.(tsx?|jsx?)$/, "");
+    return D2_LEFT_AT_OLD_PATH.includes(target) ? `${pre}${q}@/${target}${q}` : m;
+  });
 
 describe("resume-builder part 4 bridges: the 29 section editors (AB#3499)", () => {
   it("covers all 29 moved files", () => {
@@ -365,7 +378,7 @@ describe("resume-builder part 4 bridges: the 29 section editors (AB#3499)", () =
 
   // the runtime name lists above were taken from the TypeScript checker at base 734b69b1; this pins them to the base tree itself
   // (the moved leaves must stay byte-identical to their base blobs in this PR, so a removal from both leaf and bridge cannot pass)
-  it.each(ITEMS)("%s: the moved leaf is byte-identical to the file at base 734b69b1 (develop2 269cc04a for SYNCED)", (oldPath, leaf) => {
+  it.each(ITEMS)("%s: the moved leaf is byte-identical to the file at base 734b69b1 (develop2 269cc04a + toOldAlias for SYNCED)", (oldPath, leaf) => {
     let base: string;
     try {
       base = execFileSync("git", ["rev-parse", `${SYNCED.has(oldPath) ? SYNC_D2 : "734b69b1"}:src/${oldPath}`], { cwd: process.cwd(), encoding: "utf8" }).trim();
@@ -374,9 +387,10 @@ describe("resume-builder part 4 bridges: the 29 section editors (AB#3499)", () =
       console.warn(`resumeBuilderPart4Bridges: base 734b69b1 not in this clone - blob check skipped for ${oldPath}`);
       return;
     }
-    if (FIXES[leaf]) {
+    if (FIXES[leaf] || SYNCED.has(oldPath)) {
       let expected = execFileSync("git", ["show", `${SYNCED.has(oldPath) ? SYNC_D2 : "734b69b1"}:src/${oldPath}`], { cwd: process.cwd(), encoding: "utf8" });
-      for (const [before, after] of FIXES[leaf]) {
+      if (SYNCED.has(oldPath)) expected = toOldAlias(oldPath, expected);
+      for (const [before, after] of FIXES[leaf] ?? []) {
         expect(expected.split(before).length - 1, `${leaf}: ${before}`).toBe(1);
         expected = expected.replace(before, after);
       }

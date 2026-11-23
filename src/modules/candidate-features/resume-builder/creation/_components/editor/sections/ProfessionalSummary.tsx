@@ -20,8 +20,8 @@ import { toast } from "sonner";
 import NibPenSparkleIcon from "../NibPenSparkleIcon";
 import GeneratingLabel from "../GeneratingLabel";
 import { setSuggestionParagraph } from '../../../_lib/appendSuggestionBullet';
-import { buildSummaryPrompt } from '../../../_lib/summaryDetails';
-import SummaryDetailsModal, { type SummaryDetailsValue } from './SummaryDetailsModal';
+import { buildSummaryPrompt } from '@/app/(resume)/builder/creation/_lib/summaryDetails';
+import SummaryDetailsModal, { type SummaryDetailsValue } from '@/app/(resume)/builder/creation/_components/editor/sections/SummaryDetailsModal';
 import {
   SUMMARY_MAX_LENGTH,
   SUMMARY_MAX_STORED_LENGTH,

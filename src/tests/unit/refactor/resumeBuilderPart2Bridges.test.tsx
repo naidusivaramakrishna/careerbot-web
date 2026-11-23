@@ -175,14 +175,12 @@ const RELATIVE: Record<string, string[]> = {
   [`${RB}creation/_lib/builderFixHighlights.ts`]: ["../_utils/fixedTextHighlight"],
   [`${RB}creation/_lib/computePreviewScore.ts`]: ["./previewScoreTypes", "./normalizeResumeData", "./previewScoreRules", "./previewScoreTypes", "./normalizeResumeData"],
   [`${RB}creation/_lib/previewScoreRules.ts`]: ["./normalizeResumeData", "./previewScoreTypes"],
-  [`${RB}creation/_hooks/useFixedTextHighlights.ts`]: ["../_utils/fixedTextHighlight", "../_utils/fixedSuggestionsStorage", "../_utils/changedTextBaselines"],
+  [`${RB}creation/_hooks/useFixedTextHighlights.ts`]: ["../_utils/fixedTextHighlight", "../_utils/fixedSuggestionsStorage"],
   [`${RB}creation/_hooks/useResumeScorePreview.ts`]: ["../_lib/computePreviewScore"],
-  [`${RB}creation/_context/ScoreContext.tsx`]: ["../_components/score/FullAtsScoreCard", "../_utils/safeStorage"],
+  [`${RB}creation/_context/ScoreContext.tsx`]: ["../_components/score/FullAtsScoreCard"],
   [`${RB}start/_components/ResumeCard.tsx`]: ["../list/page", "./ResumeThumbnail", "./resumeCompletion"],
   [`${RB}start/_components/YourResumes.tsx`]: ["../page", "./ResumeThumbnail"],
   [`${RB}creation/_components/score/FullAtsScoreCard.tsx`]: ["./MultiColorCircularScore"],
-  [`${RB}creation/_utils/fixedSuggestionsStorage.ts`]: ["./changedTextBaselines"],
-  [`${RB}creation/_hooks/useAISuggestions.ts`]: ["../_lib/suggestionOptions"],
   [`${RB}creation/_components/score/MultiColorCircularScore.tsx`]: ["../../_lib/previewScoreRules"],
 };
 
@@ -255,8 +253,8 @@ const DOOR_NAMES = [
 ];
 
 // develop2 sync 2026-11-23 (AB#3593, develop2 269cc04a = PRs #558-#562): develop2 changed the files in SYNCED after they moved here; the sync
-// ported each change into the moved leaf, so each leaf now equals the develop2 file at 269cc04a (+ FIXES) and the runtime-name and
-// relative-import lists below include what develop2 added (old path still the bridge exactly as before)
+// ported each change into the moved leaf, so each leaf now equals the develop2 file at 269cc04a (+ FIXES, + toOldAlias) and the
+// runtime-name and relative-import lists below include what develop2 added (old path still the bridge exactly as before)
 const SYNC_D2 = "269cc04a";
 const SYNCED = new Set<string>([
   "app/(resume)/builder/creation/_utils/enhancedScore.ts",
@@ -272,6 +270,19 @@ const SYNCED = new Set<string>([
   "app/(resume)/builder/creation/_context/ScoreContext.tsx",
   "app/(resume)/builder/creation/_components/score/MultiColorCircularScore.tsx",
 ]);
+// the 10 files develop2 ADDED at old paths stay where develop2 put them (a sync moves nothing). Where develop2's file imported one of
+// them relatively, the ported leaf imports it by its old '@/app/...' alias instead (no layout shim, so no extra module in the page JS;
+// AB#3593 fix round); toOldAlias makes exactly that edit to develop2's text. sync1123OldPathImports.test pins every such import.
+const D2_LEFT_AT_OLD_PATH = [
+  "creation/_components/editor/AddEntryButton", "creation/_components/editor/sections/SummaryDetailsModal", "creation/_lib/suggestionOptions",
+  "creation/_lib/summaryDetails", "creation/_utils/adoptResumeEntries", "creation/_utils/changedTextBaselines", "creation/_utils/entryOrder",
+  "creation/_utils/safeStorage", "creation/_utils/sectionDeleteRules", "start/_components/importProgress",
+].map((p) => `app/(resume)/builder/${p}`);
+const toOldAlias = (oldPath: string, text: string) =>
+  text.replace(/(\bfrom\s*|\bimport\s*\(\s*)(['"])(\.{1,2}\/[^'"]+)\2/g, (m, pre: string, q: string, rel: string) => {
+    const target = normalize(join(dirname(oldPath), rel)).replace(/\\/g, "/").replace(/\.(tsx?|jsx?)$/, "");
+    return D2_LEFT_AT_OLD_PATH.includes(target) ? `${pre}${q}@/${target}${q}` : m;
+  });
 
 describe("resume-builder part 2 bridges: builder utils/hooks/score, resume list cards (AB#3493)", () => {
   it("covers all 27 moved files", () => {
@@ -280,13 +291,18 @@ describe("resume-builder part 2 bridges: builder utils/hooks/score, resume list 
 
   // the runtime name lists above were taken from the TypeScript checker at base 12fb20c6; this pins them to the base tree itself
   // (the moved leaves must stay byte-identical to their base blobs in this PR, so a removal from both leaf and bridge cannot pass)
-  it.each(ITEMS)("%s: the moved leaf is byte-identical to the file at base 12fb20c6 (develop2 269cc04a for SYNCED)", (oldPath, leaf) => {
+  it.each(ITEMS)("%s: the moved leaf is byte-identical to the file at base 12fb20c6 (develop2 269cc04a + toOldAlias for SYNCED)", (oldPath, leaf) => {
     let base: string;
     try {
       base = execFileSync("git", ["rev-parse", `${SYNCED.has(oldPath) ? SYNC_D2 : "12fb20c6"}:src/${oldPath}`], { cwd: process.cwd(), encoding: "utf8" }).trim();
     } catch {
       // base commit not in this clone (shallow CI checkout): the name lists above still pin the exports; say so instead of a silent pass
       console.warn(`resumeBuilderPart2Bridges: base 12fb20c6 not in this clone - blob check skipped for ${oldPath}`);
+      return;
+    }
+    if (SYNCED.has(oldPath)) {
+      const d2 = execFileSync("git", ["show", `${SYNC_D2}:src/${oldPath}`], { cwd: process.cwd(), encoding: "utf8" });
+      expect(read(`modules/${leaf}`)).toBe(toOldAlias(oldPath, d2));
       return;
     }
     const now = execFileSync("git", ["hash-object", join("src/modules", leaf)], { cwd: process.cwd(), encoding: "utf8" }).trim();

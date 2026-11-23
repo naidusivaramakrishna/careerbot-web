@@ -1,4 +1,4 @@
-import { CHANGED_TEXT_STORAGE_PREFIX } from "./changedTextBaselines";
+import { CHANGED_TEXT_STORAGE_PREFIX } from "@/app/(resume)/builder/creation/_utils/changedTextBaselines";
 
 /**
  * The browser keeps each enhanced resume's recommendation list (green "fixed" cards

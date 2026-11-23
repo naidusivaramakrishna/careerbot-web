@@ -23,7 +23,7 @@ import { parseResumeForEnhancer, enhanceResume, getEnhancedResume } from "@/api/
 import PriorFixesDialog from "@/components/common/PriorFixesDialog";
 import TargetRolePrompt from "@/components/common/TargetRolePrompt";
 import { useElapsedSeconds } from "@/hooks/useElapsedSeconds";
-import { describeParsedResume, describeSections, type ImportFacts } from "./importProgress";
+import { describeParsedResume, describeSections, type ImportFacts } from "@/app/(resume)/builder/start/_components/importProgress";
 import { clearStoredFixedSuggestions } from "@/app/(resume)/builder/creation/_utils/fixedSuggestionsStorage";
 import { forgetFixedTextFor } from "@/app/(resume)/builder/creation/_hooks/useFixedTextHighlights";
 import { mapParserOutputToBuilderData } from "@/utils/resumeMappers";

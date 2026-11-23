@@ -3,7 +3,7 @@ import { generateAIDescription } from "@/api/suggestionGenerationApi";
 import type { AIContentType } from "@/api/suggestionGenerationApi";
 import logger from "@/lib/logger";
 import { toast } from "sonner";
-import { MIN_OPTIONS, mergeOptions } from "../_lib/suggestionOptions";
+import { MIN_OPTIONS, mergeOptions } from "@/app/(resume)/builder/creation/_lib/suggestionOptions";
 
 export type UseAISuggestionsOptions = {
   /**

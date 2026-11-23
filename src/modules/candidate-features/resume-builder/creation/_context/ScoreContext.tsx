@@ -1,7 +1,7 @@
 "use client";
 import React, { createContext, useContext, useState, useCallback, useEffect } from "react";
 import type { CanonicalScoreStatus } from "../_components/score/FullAtsScoreCard";
-import { safeSetItem } from "../_utils/safeStorage";
+import { safeSetItem } from "@/app/(resume)/builder/creation/_utils/safeStorage";
 
 interface ScoreContextType {
   canonicalScore: number | null;
