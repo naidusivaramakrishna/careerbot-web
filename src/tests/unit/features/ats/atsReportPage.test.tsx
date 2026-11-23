@@ -20,6 +20,7 @@ vi.mock("@/app/(resume)/builder/creation/_utils/fixedSuggestionsStorage", () => 
 
 import { enhanceResume, getEnhancedResume } from "@/api/enhancerApi";
 import ATSLoginReportPage from "@/app/(resume)/atslogin/report/page";
+import { buildAtsReport } from "@/app/(resume)/atslogin/report/atsReportModel";
 
 const photo = "data:image/png;base64," + "A".repeat(4096);
 const report = (extra: Record<string, unknown> = {}) => ({
@@ -109,6 +110,103 @@ describe("ATS scan report page", () => {
       expect(within(keywords).getByText("Selenium")).toBeTruthy();
       expect(within(keywords).queryByText("Performance Optimization")).toBeNull();
       expect(within(keywords).queryByText(/Missing Keywords/)).toBeNull();     // the scan sent no role keyword list to compare against
+    });
+
+    it("shows the parsed resume's role as the detected role, but a re-scan still sends the role the report was scored for", async () => {
+      vi.stubEnv("NEXT_PUBLIC_ATS_REUSE_SAVED_SCAN", "true");
+      // the report was scored for "Software Developer"; the parsed resume names another role
+      window.localStorage.setItem("atsAnalysis_src-1", JSON.stringify(report({ enhanced_resume_id: "enh-1", ats_display: display(61.4) })));
+      vi.mocked(getEnhancedResume).mockResolvedValue({
+        id: "enh-1", original_resume_id: "src-1", applied_fixes: [{ suggestion_id: "a" }],
+        enhanced_data: { target_role: "Software Development Engineer in Test (SDET)" },
+      } as never);
+      vi.mocked(enhanceResume).mockResolvedValue({
+        success: true, enhanced_resume_id: "enh-2", applied_fixes: [],
+        enhanced_resume: { technical_skills: [{ skill: "Playwright" }] },          // the fresh scan's own parsed resume
+      } as never);
+
+      render(<ATSLoginReportPage />);
+      await screen.findByTestId("prior-fixes-dialog");
+      fireEvent.click(screen.getByText("Start with fresh data"));
+      fireEvent.click(screen.getByText("Yes, start fresh"));
+
+      await waitFor(() => expect(enhanceResume).toHaveBeenCalledTimes(1));
+      expect(enhanceResume).toHaveBeenLastCalledWith({ resume_id: "src-1", mode: "manual", target_role: "Software Developer", force_refresh: true, reuse_saved_scan: true });
+      const stored = JSON.parse(window.localStorage.getItem("atsAnalysis_src-1") ?? "{}");
+      expect(stored.target_role).toBe("Software Developer");
+      // what was read off the old record does not outlive the fresh scan
+      expect(stored.parser_target_role).toBeUndefined();
+      expect(stored.scan_skills).toEqual(["Playwright"]);                  // the fresh scan's own signals replace the old ones
+    });
+
+    it.each([
+      ["has none", undefined, []],
+      ["has its own", { formatting: { issues: ["Tables detected in the experience section."] } }, ["Tables detected in the experience section."]],
+    ])("after a fresh scan whose response %s, the old scan's format_analysis is not shown again", async (_label, fresh, expected) => {
+      vi.stubEnv("NEXT_PUBLIC_ATS_REUSE_SAVED_SCAN", "true");
+      const oldIssue = "Mixed font families detected (3 fonts); use one consistent font family.";
+      window.localStorage.setItem("atsAnalysis_src-1", JSON.stringify(report({
+        enhanced_resume_id: "enh-1", ats_display: display(61.4), format_analysis: { formatting: { issues: [oldIssue] } },
+      })));
+      vi.mocked(getEnhancedResume).mockResolvedValue({ id: "enh-1", original_resume_id: "src-1", applied_fixes: [{ suggestion_id: "a" }], enhanced_data: {} } as never);
+      vi.mocked(enhanceResume).mockResolvedValue({
+        success: true, enhanced_resume_id: "enh-2", applied_fixes: [], enhanced_resume: {}, ats_display: display(70),
+        ...(fresh ? { format_analysis: fresh } : {}),
+      } as never);
+
+      render(<ATSLoginReportPage />);
+      await screen.findByTestId("prior-fixes-dialog");
+      fireEvent.click(screen.getByText("Start with fresh data"));
+      fireEvent.click(screen.getByText("Yes, start fresh"));
+      await waitFor(() => expect(enhanceResume).toHaveBeenCalledTimes(1));
+
+      await waitFor(() => expect(JSON.parse(window.localStorage.getItem("atsAnalysis_src-1") ?? "{}").enhanced_resume_id).toBe("enh-2"));
+      const stored = JSON.parse(window.localStorage.getItem("atsAnalysis_src-1") ?? "{}");
+      const labels = buildAtsReport(stored)!.formatChecks.map((check) => check.label);
+      expect(labels).not.toContain(oldIssue);
+      expect(labels).toEqual(expected);
+    });
+
+    it("does not keep skills read off an older read of the record when the record no longer has them", async () => {
+      window.localStorage.setItem("atsAnalysis_src-1", JSON.stringify(report({
+        enhanced_resume_id: "enh-1", ats_display: display(61.4), scan_skills: ["Old Skill"], parser_target_role: "Old Role",
+      })));
+      vi.mocked(getEnhancedResume).mockResolvedValue({ id: "enh-1", original_resume_id: "src-1", applied_fixes: [], enhanced_data: {} } as never);
+
+      render(<ATSLoginReportPage />);
+      await reportShown();
+      openImprovements();
+
+      const keywords = screen.getByLabelText("Role-inferred keyword presence");
+      await waitFor(() => expect(within(keywords).queryByText("Old Skill")).toBeNull());
+      expect(within(keywords).queryByText(/Old Role/)).toBeNull();
+    });
+
+    it("does not bring back the scan's estimate or its findings under a saved record that changed since", async () => {
+      // The scan scored 60, estimated 88 inside its display and listed a finding for Experience. The record now scores 75,
+      // has no estimate of its own and its Experience section carries no fixes list.
+      window.localStorage.setItem("atsAnalysis_src-1", JSON.stringify(report({
+        enhanced_resume_id: "enh-1",
+        ats_display: { ...display(60), estimated_score_after_fixes: 88, current_score: 60,
+          action_items: { Experience: [{ id: "experience_issue_0", fix_type: "manual", impact: "high", rank: 1, penalty_pts: 6, reason: "Old experience finding" }] },
+          missing_keywords: ["Docker"] },
+      })));
+      vi.mocked(getEnhancedResume).mockResolvedValue({
+        id: "enh-1", original_resume_id: "src-1", enhanced_data: {}, applied_fixes: [{ suggestion_id: "suggested_summary_0" }],
+        enhancer_state: { ats_display: { ...display(75), sections: [...display(75).sections,
+          { name: "Experience", score_pct: 100, weighted_pts: 10, max_pts: 10, is_not_applicable: false }] } },
+        ats_score: { final_score: 75 },
+      } as never);
+
+      render(<ATSLoginReportPage />);
+      await waitFor(() => expect(screen.getByTestId("ats-score").textContent).toBe("75"));
+
+      expect(screen.getByTestId("potential-score").textContent).not.toContain("88");
+      expect(screen.queryByText(/Old experience finding/)).toBeNull();
+      openImprovements();
+      expect(screen.queryByText(/Old experience finding/)).toBeNull();
+      // the lower Improvements signals of the scan are still carried over
+      expect(within(screen.getByLabelText("Role-inferred keyword presence")).getByText("Docker")).toBeTruthy();
     });
 
     it("shows the score, the sections and every suggestion with its details", async () => {

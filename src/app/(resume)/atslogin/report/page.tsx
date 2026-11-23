@@ -29,11 +29,74 @@ function isObject(value: unknown): value is Record<string, unknown> {
  */
 const finiteNumber = (value: unknown): number | undefined => (typeof value === "number" && Number.isFinite(value) ? value : undefined);
 
-/** A report without the server's projection of the score: it belongs to one scan, so a newer scan must not inherit it. */
+/** What latestScan reads off a saved record (its parser analysis, skills and role): they belong to that record. */
+const RECORD_SIGNAL_KEYS = ["parser_format_analysis", "scan_skills", "parser_target_role"] as const;
+
+/**
+ * A report without the server's projection of the score: it belongs to one scan, so a newer scan must not inherit it.
+ * The signals read off the old saved record go too: the fresh scan's own (responseSignals) replace them. So does the
+ * old scan's top-level `format_analysis`: the report falls back to it for Format & Parsing Issues, and a fresh response
+ * that has its own puts it back.
+ */
 function withoutProjection(report: Record<string, unknown>): Record<string, unknown> {
   const rest = { ...report };
-  for (const key of PROJECTION_KEYS) delete rest[key];
+  for (const key of [...PROJECTION_KEYS, ...RECORD_SIGNAL_KEYS, "format_analysis"]) delete rest[key];
   return rest;
+}
+
+/**
+ * The scan signals that drive the lower Improvements cards (role, keywords, format checks), under the names the report
+ * reads them by. Only these are carried over from the scan response; its score, sections, findings (`action_items`) and
+ * projection belong to that scan and never to a record that has changed since.
+ */
+const LOWER_IMPROVEMENT_KEYS = [
+  "role_focus", "detected_role", "matched_keywords", "present_keywords", "keywords_present", "strength_keywords", "found_keywords",
+  "required_keywords", "target_keywords", "missing_keywords", "keywords_missing", "missing_skills", "keyword_gaps", "missing_terms",
+  "keyword_analysis", "enhancement_report", "format_issues", "parsing_issues", "format_checks", "parsing_checks", "ats_checks",
+  "document_checks",
+] as const;
+// Short keyword names the report reads only inside a scan envelope such as `ats_display`.
+const DISPLAY_KEYWORD_ALIASES = ["matched", "present", "found", "present_terms", "missing", "gaps", "absent_keywords"] as const;
+
+function pickKeys(source: Record<string, unknown> | undefined, keys: ReadonlyArray<string>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  if (!source) return out;
+  for (const key of keys) if (source[key] !== undefined) out[key] = source[key];
+  return out;
+}
+
+/**
+ * The parser's own document analysis and the skills the scan recognised: they feed Format & Parsing Issues and the
+ * present keywords. Only names and findings are kept, not the resume text. Every RECORD_SIGNAL_KEYS key is in the
+ * result (undefined when no source has it), so a value from an older read of the report never stays.
+ */
+function recordSignals(candidates: unknown[], fallbackFormatAnalysis?: unknown): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const key of RECORD_SIGNAL_KEYS) out[key] = undefined;
+  // Each field is taken from the first source that has it: a minimal `enhanced_data` must not hide the rest.
+  const sources = candidates.filter(isObject);
+  const firstWith = (key: string) => sources.map((source) => source[key]).find((value) => value !== undefined && value !== null && !(Array.isArray(value) && value.length === 0));
+  const formatAnalysis = firstWith("format_analysis") ?? fallbackFormatAnalysis;
+  // Own key: the report's scan-check reader treats any `format_analysis` key as a list of checks.
+  if (isObject(formatAnalysis)) out.parser_format_analysis = formatAnalysis;
+  // Only skills actually listed in the resume. Skills the parser inferred from verbs or the role are not present keywords.
+  const names = ["technical_skills"].flatMap((key) => {
+    const list = firstWith(key);
+    // a skill is a string, or an object named under `skill` (the scan's technical skills) or `name`
+    return Array.isArray(list) ? list.map((item) => (typeof item === "string" ? item : isObject(item) ? [item.skill, item.name, item.normalized_name].find((v): v is string => typeof v === "string" && v.trim() !== "") ?? "" : "")).filter(Boolean) : [];
+  });
+  if (names.length > 0) out.scan_skills = Array.from(new Set(names));
+  // The role the parsed resume names, shown as the detected role. Display only: `target_role` stays the role the report
+  // was scored for, because a re-scan sends it (another role is a cache miss, a charged scan and a different score).
+  const analysedRole = firstWith("target_role");
+  if (typeof analysedRole === "string" && analysedRole.trim()) out.parser_target_role = analysedRole.trim();
+  return out;
+}
+
+/** The signals of a fresh scan's response, read the same way as a saved record's. */
+function responseSignals(response: Record<string, unknown>): Record<string, unknown> {
+  const state = isObject(response.enhancer_state) ? response.enhancer_state : undefined;
+  return recordSignals([response.enhanced_data, state?.resume_json, state?.resume, response.enhanced_resume], response.format_analysis);
 }
 
 function latestScan(record: EnhancedResumeHistoryItem | null, scanned: Record<string, unknown>): Record<string, unknown> {
@@ -46,32 +109,13 @@ function latestScan(record: EnhancedResumeHistoryItem | null, scanned: Record<st
   if (isObject(display) && typeof display.score === "number") {
     // The record is authoritative for its current score and sections, but older saved records often do not persist
     // the lower Improvements signals. Keep those fields from the scan response when the record has no value.
-    out.ats_display = { ...scannedDisplay, ...display };
+    out.ats_display = { ...pickKeys(scannedDisplay, [...LOWER_IMPROVEMENT_KEYS, ...DISPLAY_KEYWORD_ALIASES]), ...display };
     out.finalWeightedScore = display.score;
   }
   if (isObject(rec.ats_score)) out.ats_score = rec.ats_score;
-  // The parser's own document analysis and the skills the scan recognised: they feed Format & Parsing Issues and the
-  // present keywords. Only names and findings are kept, not the resume text.
-  // Each field is taken from the first source that has it: a minimal `enhanced_data` must not hide the rest.
-  const sources = [rec.enhanced_data, state?.resume_json, state?.resume, scanned.enhanced_data].filter(isObject);
-  const firstWith = (key: string) => sources.map((source) => source[key]).find((value) => value !== undefined && value !== null && !(Array.isArray(value) && value.length === 0));
-  const formatAnalysis = firstWith("format_analysis") ?? scanned.format_analysis;
-  // Own key: the report's scan-check reader treats any `format_analysis` key as a list of checks.
-  if (isObject(formatAnalysis)) out.parser_format_analysis = formatAnalysis;
-  {
-    // Only skills actually listed in the resume. Skills the parser inferred from verbs or the role are not present keywords.
-    const names = ["technical_skills"].flatMap((key) => {
-      const list = firstWith(key);
-      // a skill is a string, or an object named under `skill` (the scan's technical skills) or `name`
-      return Array.isArray(list) ? list.map((item) => (typeof item === "string" ? item : isObject(item) ? [item.skill, item.name, item.normalized_name].find((v): v is string => typeof v === "string" && v.trim() !== "") ?? "" : "")).filter(Boolean) : [];
-    });
-    if (names.length > 0) out.scan_skills = Array.from(new Set(names));
-    // The role the scan was made for, when the record has no role field of its own.
-    const analysedRole = firstWith("target_role");
-    if (typeof analysedRole === "string" && analysedRole.trim() && out.target_role === undefined) out.target_role = analysedRole;
-  }
+  Object.assign(out, recordSignals([rec.enhanced_data, state?.resume_json, state?.resume, scanned.enhanced_data], scanned.format_analysis));
   // Keep the scan signals that drive the lower Improvements cards when a saved enhancer record refreshes the report.
-  for (const key of ["role_focus", "detected_role", "matched_keywords", "present_keywords", "keywords_present", "strength_keywords", "found_keywords", "required_keywords", "target_keywords", "missing_keywords", "keywords_missing", "missing_skills", "keyword_gaps", "missing_terms", "keyword_analysis", "enhancement_report", "format_issues", "parsing_issues", "format_checks", "parsing_checks", "ats_checks", "document_checks"]) {
+  for (const key of LOWER_IMPROVEMENT_KEYS) {
     const value = rec[key] ?? state?.[key] ?? scanned[key] ?? scannedDisplay?.[key];
     if (value !== undefined) out[key] = value;
   }
@@ -279,7 +323,7 @@ function ATSLoginReport() {
     cacheBuilderResume(result.enhanced_resume_id, sourceData);
     rememberEnhancedResumeId(result.enhanced_resume_id);
     setPriorFixCount(await countAppliedFixes(response, result.enhanced_resume_id));
-    const updated = { ...withoutProjection(d), ...response, target_role: response.target_role ?? d.target_role, enhanced_resume_id: result.enhanced_resume_id, enhanced_resume: sourceData };
+    const updated = { ...withoutProjection(d), ...response, ...responseSignals(response), target_role: response.target_role ?? d.target_role, enhanced_resume_id: result.enhanced_resume_id, enhanced_resume: sourceData };
     return { enhancedResumeId: result.enhanced_resume_id, report: updated };
   };
 
@@ -335,7 +379,7 @@ function ATSLoginReport() {
         clearStoredFixedSuggestions(id ?? undefined);
         clearStoredFixedText(id ?? "current");
       }
-      persistReport({ ...withoutProjection(d), ...response, target_role: response.target_role ?? d.target_role, enhanced_resume_id: result.enhanced_resume_id, enhanced_resume: sourceData });
+      persistReport({ ...withoutProjection(d), ...response, ...responseSignals(response), target_role: response.target_role ?? d.target_role, enhanced_resume_id: result.enhanced_resume_id, enhanced_resume: sourceData });
       markPriorFixesAsked(result.enhanced_resume_id, d);
       setPriorFixCount(0);
       setEnhancedId(result.enhanced_resume_id);

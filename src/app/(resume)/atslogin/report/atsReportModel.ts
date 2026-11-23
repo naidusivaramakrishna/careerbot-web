@@ -113,6 +113,9 @@ function nestedRecords(value: unknown, depth = 0): Rec[] {
   return [value, ...children];
 }
 
+/** Summary keys an object-valued check map may carry next to its checks. */
+const CHECK_MAP_METADATA = new Set(["score", "total", "count", "summary", "version", "max_score", "overall", "passed_count", "failed_count"]);
+
 function formatChecksFrom(records: Rec[]): FormatCheck[] {
   const statusFor = (value: unknown): FormatCheck["status"] => {
     if (value === true) return "Pass";
@@ -128,6 +131,9 @@ function formatChecksFrom(records: Rec[]): FormatCheck[] {
     "format_issues", "parsing_issues", "format_checks", "parsing_checks", "ats_checks",
     "format_analysis", "parsing_analysis", "document_checks",
   ];
+  // An analysis object (the parser's `format_analysis`: { formatting, length, ats_friendly }) is not a map of checks: only
+  // a list it holds under checks/issues/results is read here; the parser's shape goes through formatChecksFromAnalysis.
+  const analysisKeys = new Set(["format_analysis", "parsing_analysis"]);
   const checks: FormatCheck[] = [];
   for (const record of records) {
     for (const key of keys) {
@@ -140,11 +146,14 @@ function formatChecksFrom(records: Rec[]): FormatCheck[] {
             ? rawChecks.issues
             : isRec(rawChecks) && Array.isArray(rawChecks.results)
               ? rawChecks.results
-              : isRec(rawChecks)
-                ? Object.entries(rawChecks).map(([label, value]) => isRec(value)
-                  ? { label, ...value }
-                  // a bare true/false under an arbitrary name (has_tables: true) says a thing exists, not that a check passed
-                  : { label, status: typeof value === "boolean" ? "review" : value })
+              : isRec(rawChecks) && !analysisKeys.has(key)
+                ? Object.entries(rawChecks)
+                  // summary fields of a check map (score: 80, total: 5) are not checks
+                  .filter(([label, value]) => typeof value !== "number" && !CHECK_MAP_METADATA.has(label.toLowerCase()))
+                  .map(([label, value]) => isRec(value)
+                    ? { label, ...value }
+                    // a bare true/false under an arbitrary name (has_tables: true) says a thing exists, not that a check passed
+                    : { label, status: typeof value === "boolean" ? "review" : value })
                 : [];
       for (const row of rows) {
         const rowRecord = isRec(row) ? row : undefined;
@@ -161,8 +170,11 @@ function formatChecksFrom(records: Rec[]): FormatCheck[] {
   return checks.filter((check, index, values) => values.findIndex((candidate) => candidate.label === check.label) === index);
 }
 
+/** The recommended pages as [min, max]: a pair, or a single page count ([1] means exactly one page). */
 const PAGE_RANGE = (value: unknown): [number, number] | null =>
-  Array.isArray(value) && value.length === 2 && value.every((n) => typeof n === "number") ? [value[0], value[1]] : null;
+  Array.isArray(value) && (value.length === 1 || value.length === 2) && value.every((n) => typeof n === "number" && Number.isFinite(n))
+    ? [Math.min(...value), Math.max(...value)]
+    : null;
 
 /**
  * Format checks from the parser's own document analysis (`format_analysis`, which the scan record keeps): its verdict,
@@ -416,7 +428,7 @@ export interface WeightedCategory {
 }
 
 const CATEGORY_DEFINITIONS: ReadonlyArray<{ label: string; weight: number; match: RegExp }> = [
-  { label: "Format & Parseability", weight: 30, match: /\b(?:contact|format|file|date|heading|pars|table|column|graphic)/i },
+  { label: "Format & Parseability", weight: 30, match: /\b(?:contact|format|file|date|heading|pars|table|column|graphic|ats|compatib|readab)/i },
   { label: "Content Quality", weight: 40, match: /\b(?:summary|skill|project|achievement|content|experience|internship)/i },
   { label: "Resume Structure", weight: 30, match: /\b(?:education|certification|section|structure)/i },
 ];
@@ -541,7 +553,8 @@ export function buildAtsReport(raw: unknown): AtsReportModel | null {
   // scan envelope so a similarly named field in parsed resume data can never become a keyword result.
   const directScanRecords: Rec[] = [...scanRecords, raw];
   const unique = (values: string[]) => Array.from(new Set(values.map((value) => value.trim()).filter(Boolean)));
-  const roleFocus = directScanRecords.map((source) => text(source.role_focus ?? source.detected_role ?? source.target_role)).find((value) => value !== null) ?? null;
+  // `parser_target_role` is the role the parsed resume names (display only, see the report page): never sent on a re-scan.
+  const roleFocus = directScanRecords.map((source) => text(source.role_focus ?? source.detected_role ?? source.parser_target_role ?? source.target_role)).find((value) => value !== null) ?? null;
   const matchedFromScan = unique([
     ...directScanRecords.flatMap((source) => textList(source.matched_keywords ?? source.strength_keywords ?? source.present_keywords ?? source.found_keywords ?? source.keywords_present)),
     ...scanRecords.flatMap((source) => textList(source.matched ?? source.present ?? source.found ?? source.present_terms)),
@@ -561,7 +574,8 @@ export function buildAtsReport(raw: unknown): AtsReportModel | null {
       ? requiredKeywords.filter((keyword) => !matchedFromScan.some((present) => present.toLowerCase() === keyword.toLowerCase()))
       : [];
   const scanFormatChecks = formatChecksFrom(directScanRecords);
-  const formatChecks = scanFormatChecks.length > 0 ? scanFormatChecks : formatChecksFromAnalysis(raw.parser_format_analysis);
+  // A top-level `format_analysis` (the parser's shape, as some scan payloads carry it) is read the same way as the record's.
+  const formatChecks = scanFormatChecks.length > 0 ? scanFormatChecks : formatChecksFromAnalysis(raw.parser_format_analysis ?? raw.format_analysis);
 
   const autoFixed = autoFixedFrom(raw.applied_fixes);
   return {
