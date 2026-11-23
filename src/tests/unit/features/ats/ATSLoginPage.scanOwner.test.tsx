@@ -42,7 +42,7 @@ describe("the account a scan was made for", () => {
     account.id = "user-A";
     vi.stubGlobal("fetch", vi.fn(async (url: string) => {
       if (url !== "/api/auth/stream-token") throw new Error(`unexpected fetch ${url}`);
-      return (account.id === null ? { ok: false, json: async () => ({}) } : { ok: true, json: async () => ({ user_id: account.id }) }) as Response;
+      return (account.id === null ? { ok: false, status: 401, json: async () => ({}) } : { ok: true, json: async () => ({ user_id: account.id }) }) as Response;
     }));
   });
   afterEach(() => { cleanup(); vi.unstubAllGlobals(); });

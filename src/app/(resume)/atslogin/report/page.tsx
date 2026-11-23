@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState, Suspense } from "react";
+import React, { useEffect, useMemo, useRef, useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { RefreshCw, XCircle } from "lucide-react";
 import { toast } from "sonner";
@@ -17,8 +17,7 @@ import { buildAtsReport, buildEnhancerFixUrl } from "./atsReportModel";
 import ATSScanReport from "../_components/ATSScanReport";
 import { readAtsAnalysis } from "@/api/resumeatsapi";
 import { atsScanOwner, findStoredAtsReport, isAtsScanContested } from "@/lib/atsAnalysisStore";
-import { atsScanClaimSettled, fetchSignedInUserId, isAtsScanClaimPending } from "@/lib/resumeNavMemory";
-import { refreshAccessToken } from "@/api/authApi";
+import { atsScanClaimSettled, currentAccount, isAtsScanClaimPending, onAccountMayHaveChanged, recordAtsVisit } from "@/lib/resumeNavMemory";
 import { PROJECTION_KEYS } from "@/utils/aiScanResponse";
 import type { EnhancedResumeHistoryItem } from "@/types/api.types";
 
@@ -105,33 +104,22 @@ async function readSavedRecord(
 }
 
 /**
- * The signed-in account, refreshing the access token once when it cannot be read (the account check is a plain fetch,
- * outside the http.ts refresh interceptor, so an access token that just expired would otherwise read as "nobody").
- */
-async function signedInAccountForReport(): Promise<string | null> {
-  const account = await fetchSignedInUserId();
-  if (account !== null) return account;
-  // Bounded: a refresh that never answers must not keep the report loading.
-  const refreshed = await Promise.race([
-    refreshAccessToken().then(() => true, () => false),
-    new Promise<boolean>((resolve) => setTimeout(() => resolve(false), REFRESH_TIMEOUT_MS)),
-  ]);
-  return refreshed ? fetchSignedInUserId() : null;
-}
-const REFRESH_TIMEOUT_MS = 10_000;
-
-/**
  * Whether the stored `scan` may be shown to the account signed in now. Every account in this browser shares the cache
  * (atsAnalysisStore.ts): a scan recorded for an account is shown to that account only, and a scan during which the
  * signed-in account changed (contested) to nobody. A scan this tab is still recording waits for that record. A scan
- * with no record at all (older ones) shows as before.
+ * with no record at all (older ones) shows as before. The account is read as every other reader reads it (currentAccount:
+ * an access token that just expired is refreshed once before the account counts as unknown).
  */
-async function mayShowStoredScan(scan: Record<string, unknown>): Promise<boolean> {
+async function storedScanVisibility(scan: Record<string, unknown>): Promise<"show" | "hide" | "unknown"> {
   await atsScanClaimSettled(scan);
-  if (isAtsScanContested(scan)) return false;
+  if (isAtsScanContested(scan)) return "hide";
   const owner = atsScanOwner(scan);
-  return owner === null || (await signedInAccountForReport()) === owner;
+  if (owner === null) return "show";
+  const account = await currentAccount();
+  if (account === null) return "unknown"; // not read even after a refresh: not shown on open, not hidden on a re-check
+  return account === owner ? "show" : "hide";
 }
+const mayShowStoredScan = async (scan: Record<string, unknown>): Promise<boolean> => (await storedScanVisibility(scan)) === "show";
 
 /* ─── MAIN REPORT ─────────────────────────────────────── */
 /**
@@ -151,10 +139,20 @@ function ATSLoginReport() {
   // Fixes already on the record this scan returned (see PriorFixesDialog).
   const [priorFixCount, setPriorFixCount] = useState(0);
   const [rescanning, setRescanning] = useState(false);
+  // The scan this page is for (shown, or held back because it is not the signed-in account's), re-checked when the
+  // signed-in account may have changed.
+  const pageScan = useRef<Record<string, unknown> | null>(null);
+  const ownerCheck = useRef(0);
+  // Set while a re-check holds the report back from the signed-in account: work that finishes meanwhile (a rescan
+  // started before the account changed) updates the scan but does not show it.
+  const heldBack = useRef(false);
 
   useEffect(() => {
     let live = true;
     let checkingOwner = false;
+    const check = ++ownerCheck.current;
+    // pageScan is replaced only by a scan found for the new resume_id: when none is stored, the report already shown
+    // stays (as before), and so does its re-check.
     try {
       // The scan result is written to a resume-specific key and to the legacy
       // key for backwards compatibility. A reload can lose one storage entry
@@ -164,6 +162,8 @@ function ATSLoginReport() {
       const data = findStoredAtsReport(requestedResumeId);
 
       if (data) {
+        pageScan.current = data;
+        heldBack.current = false;
         if (requestedResumeId) {
           // Non-fatal cache recovery; also strips images from reports cached before image stripping existed.
           writeReportCache(`atsAnalysis_${requestedResumeId}`, data);
@@ -176,8 +176,9 @@ function ATSLoginReport() {
           checkingOwner = true;
           setLoading(true);
           void mayShowStoredScan(data).then((show) => {
-            if (!live) return;
+            if (!live || check !== ownerCheck.current) return;
             // Replaces a report shown for an earlier resume_id too, so another account's scan never sits under it.
+            heldBack.current = !show;
             setReportPayload(show ? data : null);
             setLoading(false);
           });
@@ -187,6 +188,46 @@ function ATSLoginReport() {
       if (!checkingOwner) setLoading(false);
     }
     return () => { live = false; };
+  }, [requestedResumeId]);
+
+  // The account can change while the report is open (another tab signs out and signs a different account in on the same
+  // cookies, or this page signs in): check the scan again, so a report stays visible only to the account it was made
+  // for. A sign-in or sign-out in this page hides it at once; the other signals keep it shown while it is re-checked.
+  // An account that cannot be read (offline, a stalled check) is not an account change: the report stays as it is,
+  // except after a sign-in or sign-out here. A hidden report comes back when a later check reads its account. Only the
+  // newest check counts.
+  useEffect(() => {
+    let live = true;
+    const recheck = (inThisPage: boolean) => {
+      const scan = pageScan.current;
+      if (!scan || (atsScanOwner(scan) === null && !isAtsScanContested(scan) && !isAtsScanClaimPending(scan))) return;
+      const check = ++ownerCheck.current;
+      if (inThisPage) {
+        heldBack.current = true;
+        setReportPayload(null);
+        setLoading(true);
+      }
+      void storedScanVisibility(scan).then((visibility) => {
+        if (!live || check !== ownerCheck.current) return;
+        setLoading(false);
+        if (visibility === "unknown" && !inThisPage) return;
+        // pageScan, not `scan`: the page may have rewritten the same scan meanwhile (persistReport adds its record).
+        heldBack.current = visibility !== "show";
+        setReportPayload(visibility === "show" ? pageScan.current : null);
+      });
+    };
+    const stop = onAccountMayHaveChanged(recheck);
+    return () => { live = false; stop(); };
+  }, []);
+
+  // The sidebar records the ATS page when the route changes. A new resume_id on this route is not a route change, so
+  // the report records it here (the first one is the sidebar's), and ATS Scan reopens the report the user saw last.
+  const recordedResumeId = useRef<string | null | undefined>(undefined);
+  useEffect(() => {
+    const first = recordedResumeId.current === undefined;
+    recordedResumeId.current = requestedResumeId;
+    if (first) return;
+    recordAtsVisit("/atslogin/report", requestedResumeId ? `?resume_id=${encodeURIComponent(requestedResumeId)}` : "");
   }, [requestedResumeId]);
 
   const model = useMemo(() => buildAtsReport(reportPayload), [reportPayload]);
@@ -215,7 +256,8 @@ function ATSLoginReport() {
     // localStorage copy when the fresh write fails.
     writeReportCache("atsAnalysisData", payload);
     if (resumeId) writeReportCache(`atsAnalysis_${resumeId}`, payload);
-    setReportPayload(payload);
+    pageScan.current = payload; // the scan the account re-check looks at
+    if (!heldBack.current) setReportPayload(payload);
   };
 
   /** Find or create the enhancer record for the scanned resume. The user stays on the report. */

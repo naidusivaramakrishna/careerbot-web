@@ -9,7 +9,7 @@ import { useDashboard } from "@/contexts/DashboardContext";
 import { useHasCollegeMembership, useStudentCollege } from "@/hooks/useCollegeMembership";
 import { useCollegeDisabledFeatures } from "@/hooks/useCollegeFeatureAccess";
 import { withoutDisabledFeatures } from "@/lib/collegeFeatures";
-import { atsScanClaimsSettled, fetchSignedInUserId, hasRememberedAtsPath, hasRememberedResumePath, recallResumePath, recordAtsVisit, recordResumeVisit, resolveAtsEntryPath, visitsRecorded } from "@/lib/resumeNavMemory";
+import { atsScanClaimsSettled, currentAccount, hasRememberedAtsPath, hasRememberedResumePath, recallResumePath, recordAtsVisit, recordResumeVisit, resolveAtsEntryPath, visitsRecorded } from "@/lib/resumeNavMemory";
 import {
   EnterpriseChevronRightIcon as IcoChevronRight,
   EnterpriseDashboardIcon as IcoDashboard,
@@ -369,6 +369,7 @@ export default function Sidebar() {
   // Each page is recorded for the signed-in account and only restored for it (resumeNavMemory.ts). Recording and
   // restoring both read the account fresh, so they agree after another tab signs a different account in.
   // A visit is kept even when the user leaves before the account check answers (only a newer visit replaces it).
+  // The report page records a change of its resume_id itself: the route stays the same, so this effect does not rerun.
   // navSeq: a newer click, a submenu link, a page change or the sidebar unmounting makes an awaited restore stale,
   // so it never navigates over where the user went meanwhile.
   const navSeq = useRef(0);
@@ -404,7 +405,7 @@ export default function Sidebar() {
       // The account is read fresh: another tab may have signed a different account in since this page loaded.
       // A visit still being recorded (the page the user just moved to) is read too, and so is the account of a scan
       // this tab just ran.
-      const [account] = await Promise.all([fetchSignedInUserId(), visitsRecorded(), atsScanClaimsSettled()]);
+      const [account] = await Promise.all([currentAccount(), visitsRecorded(), atsScanClaimsSettled()]);
       if (seq !== navSeq.current) return;
       router.push(resolveAtsEntryPath(account, item.path));
       return;
@@ -414,7 +415,7 @@ export default function Sidebar() {
       // Nothing remembered: straight to the list/start choice, without the account check.
       let lastResumePath: string | null = null;
       if (hasRememberedResumePath()) {
-        const [account] = await Promise.all([fetchSignedInUserId(), visitsRecorded()]);
+        const [account] = await Promise.all([currentAccount(), visitsRecorded()]);
         if (seq !== navSeq.current) return;
         lastResumePath = recallResumePath(account);
       }

@@ -29,6 +29,11 @@ vi.mock("@/contexts/DashboardContext", () => ({
 vi.mock("@/components/layout/Header", () => ({ default: () => null }));
 // The account /api/auth/stream-token answers with (null: 401).
 const account = vi.hoisted(() => ({ id: "user-A" as string | null }));
+// When the account cannot be read, the access token is refreshed once (currentAccount); here the refresh fails.
+vi.mock("@/api/authApi", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/api/authApi")>()),
+  refreshAccessToken: vi.fn(async () => { throw new Error("refresh rejected"); }),
+}));
 
 import BuilderCreationLayout from "@/app/(resume)/builder/creation/layout";
 import { LAST_RESUME_PATH_KEY, recallResumePath } from "@/lib/resumeNavMemory";
@@ -44,7 +49,7 @@ const openEditor = (resumeId: string, search = "") => {
 beforeEach(() => {
   account.id = "user-A";
   vi.stubGlobal("fetch", vi.fn(async () => (account.id === null
-    ? { ok: false, json: async () => ({}) }
+    ? { ok: false, status: 401, json: async () => ({}) }
     : { ok: true, json: async () => ({ user_id: account.id }) })));
   sessionStorage.clear();
   localStorage.clear();

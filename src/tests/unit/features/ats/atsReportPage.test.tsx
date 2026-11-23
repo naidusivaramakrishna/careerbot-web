@@ -1,6 +1,6 @@
 import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
 const nav = vi.hoisted(() => ({
   router: { push: vi.fn(), replace: vi.fn() },
@@ -28,7 +28,8 @@ vi.mock("@/api/authApi", async (importOriginal) => ({
 import { enhanceResume, getEnhancedResume } from "@/api/enhancerApi";
 import ATSLoginReportPage from "@/app/(resume)/atslogin/report/page";
 import { recordAtsScanContested, recordAtsScanOwner } from "@/lib/atsAnalysisStore";
-import { startAtsScanClaim } from "@/lib/resumeNavMemory";
+import { LAST_ATS_PATH_KEY, startAtsScanClaim } from "@/lib/resumeNavMemory";
+import { announceAccountChanged } from "@/lib/accountChange";
 
 const photo = "data:image/png;base64," + "A".repeat(4096);
 const report = (extra: Record<string, unknown> = {}) => ({
@@ -732,7 +733,7 @@ describe("ATS scan report page", () => {
       who.id = id;
       vi.stubGlobal("fetch", vi.fn(async (url: string) => {
         if (url !== "/api/auth/stream-token") throw new Error(`unexpected fetch ${url}`);
-        return (who.id === null ? { ok: false, json: async () => ({}) } : { ok: true, json: async () => ({ user_id: who.id }) }) as Response;
+        return (who.id === null ? { ok: false, status: 401, json: async () => ({}) } : { ok: true, json: async () => ({ user_id: who.id }) }) as Response;
       }));
     };
     const storeScanOf = (owner: string | null) => {
@@ -823,6 +824,161 @@ describe("ATS scan report page", () => {
       render(<ATSLoginReportPage />);
       await reportShown();
       expect(vi.mocked(fetch)).not.toHaveBeenCalled();
+      fireEvent(window, new Event("focus")); // nothing to re-check for a scan without an account
+      expect(vi.mocked(fetch)).not.toHaveBeenCalled();
+    });
+
+    // The report is open while another tab signs out and signs a different account in on the same cookies.
+    it.each([
+      ["the user comes back to this tab", () => fireEvent(window, new Event("focus"))],
+      ["the tab becomes visible", () => fireEvent(document, new Event("visibilitychange"))],
+      ["another tab writes storage", () => fireEvent(window, new StorageEvent("storage", { key: "tenant" }))],
+      ["the token is refreshed", () => fireEvent(window, new Event("tokenUpdated"))],
+    ])("is hidden once the signed-in account changes while it is open: %s", async (_signal, signal) => {
+      storeScanOf("user-A");
+      signedInAs("user-A");
+      render(<ATSLoginReportPage />);
+      await reportShown();
+      who.id = "user-B";
+      signal();
+      await waitFor(() => expect(screen.getByText("No Report Found")).toBeTruthy());
+      expect(screen.queryByTestId("ats-score")).toBeNull();
+    });
+
+    it("a report still shown after resume_id moved to a resume with no stored scan is re-checked too", async () => {
+      storeScanOf("user-A");
+      signedInAs("user-A");
+      const view = render(<ATSLoginReportPage />);
+      await reportShown();
+      nav.params = new URLSearchParams("resume_id=src-none");
+      try {
+        view.rerender(<ATSLoginReportPage />);
+        await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+        who.id = "user-B";
+        fireEvent(window, new Event("focus"));
+        await waitFor(() => expect(screen.getByText("No Report Found")).toBeTruthy());
+        expect(screen.queryByTestId("ats-score")).toBeNull();
+      } finally {
+        nav.params = new URLSearchParams("resume_id=src-1");
+      }
+    });
+
+    it("a rescan A started does not show its result after the account changed meanwhile", async () => {
+      storeScanOf("user-A");
+      signedInAs("user-A");
+      vi.mocked(getEnhancedResume).mockResolvedValue({ id: "enh-1", original_resume_id: "src-1", enhanced_data: {}, applied_fixes: [{ suggestion_id: "a" }] } as never);
+      let finishRescan: (value: unknown) => void = () => {};
+      vi.mocked(enhanceResume).mockImplementationOnce(() => new Promise((resolve) => { finishRescan = resolve; }) as never);
+      render(<ATSLoginReportPage />);
+      await screen.findByTestId("prior-fixes-dialog");
+      fireEvent.click(screen.queryByText("Yes, start fresh") ?? screen.getByText("Start with fresh data"));
+      if (screen.queryByText("Yes, start fresh")) fireEvent.click(screen.getByText("Yes, start fresh"));
+      await waitFor(() => expect(enhanceResume).toHaveBeenCalled());
+      who.id = "user-B"; // B signs in elsewhere while A's rescan runs
+      fireEvent(window, new Event("focus"));
+      await waitFor(() => expect(screen.getByText("No Report Found")).toBeTruthy());
+      await act(async () => { finishRescan({ success: true, enhanced_resume_id: "enh-1", enhanced_resume: {}, applied_fixes: [] }); });
+      await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+      expect(screen.queryByTestId("ats-score")).toBeNull();
+      expect(screen.getByText("No Report Found")).toBeTruthy();
+    });
+
+    it("stays shown when the re-check finds the same account (control)", async () => {
+      storeScanOf("user-A");
+      signedInAs("user-A");
+      render(<ATSLoginReportPage />);
+      await reportShown();
+      const checks = vi.mocked(fetch).mock.calls.length;
+      fireEvent(window, new Event("focus"));
+      await waitFor(() => expect(vi.mocked(fetch).mock.calls.length).toBeGreaterThan(checks));
+      await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+      expect(screen.getByTestId("ats-score")).toBeTruthy();
+    });
+
+    it("a sign-in in this page hides the report at once, before the account is read again", async () => {
+      storeScanOf("user-A");
+      signedInAs("user-A");
+      render(<ATSLoginReportPage />);
+      await reportShown();
+      vi.mocked(fetch).mockImplementationOnce(() => new Promise<Response>(() => {})); // the re-check never answers
+      act(() => { announceAccountChanged(); });
+      expect(screen.queryByTestId("ats-score")).toBeNull();
+    });
+
+    it("a re-check that cannot read the account keeps the report: unknown is not an account change", async () => {
+      storeScanOf("user-A");
+      signedInAs("user-A");
+      render(<ATSLoginReportPage />);
+      await reportShown();
+      who.id = null; // the check fails (offline), and so does the refresh
+      refresh.mockRejectedValue(new Error("offline"));
+      fireEvent(window, new Event("focus"));
+      await waitFor(() => expect(refresh).toHaveBeenCalled());
+      await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+      expect(screen.getByTestId("ats-score")).toBeTruthy();
+    });
+
+    it("a report hidden for another account comes back when a later check reads its own account", async () => {
+      storeScanOf("user-A");
+      signedInAs("user-A");
+      render(<ATSLoginReportPage />);
+      await reportShown();
+      who.id = "user-B";
+      fireEvent(window, new Event("focus"));
+      await waitFor(() => expect(screen.getByText("No Report Found")).toBeTruthy());
+      who.id = "user-A"; // A signs back in
+      fireEvent(window, new Event("focus"));
+      await reportShown();
+    });
+
+    it("a sign-out in this page keeps the report hidden when the account can no longer be read", async () => {
+      storeScanOf("user-A");
+      signedInAs("user-A");
+      render(<ATSLoginReportPage />);
+      await reportShown();
+      who.id = null;
+      refresh.mockRejectedValue(new Error("signed out"));
+      act(() => { announceAccountChanged(); });
+      await waitFor(() => expect(screen.getByText("No Report Found")).toBeTruthy());
+      expect(refresh).toHaveBeenCalledWith({ skipLoginRedirect: true }); // a read: never a forced logout or redirect
+    });
+
+    it("a resume_id change in place is recorded for ATS Scan (the sidebar sees no route change)", async () => {
+      storeScanOf("user-A");
+      const other = report({ resume_id: "src-2", enhanced_resume_id: "enh-2", ats_display: display(40), scanned_at: "2026-11-23T11:00:00.000Z" });
+      recordAtsScanOwner(other, "user-A");
+      window.localStorage.setItem("atsAnalysis_src-2", JSON.stringify(other));
+      signedInAs("user-A");
+      const view = render(<ATSLoginReportPage />);
+      await reportShown();
+      expect(window.sessionStorage.getItem(LAST_ATS_PATH_KEY)).toBeNull(); // the route itself is the sidebar's to record
+      nav.params = new URLSearchParams("resume_id=src-2");
+      try {
+        view.rerender(<ATSLoginReportPage />);
+        await waitFor(() => expect(JSON.parse(window.sessionStorage.getItem(LAST_ATS_PATH_KEY) ?? "null"))
+          .toEqual({ account: "user-A", path: "/atslogin/report?resume_id=src-2" }));
+      } finally {
+        nav.params = new URLSearchParams("resume_id=src-1");
+      }
+    });
+
+    // State matrix (report page): signed-in account known / unknown / changed × the scan's account same / other / none
+    // / contested. Only the scan's own account sees a scan recorded for it; a scan with no record shows as before.
+    const signedIn = { known: "user-A", unknown: null, changed: "user-B" } as const;
+    const owners = ["same", "other", "none", "contested"] as const;
+    it.each(
+      (Object.keys(signedIn) as Array<keyof typeof signedIn>).flatMap((who) => owners.map((owner) => [who, owner] as const)),
+    )("the account %s and a scan owner %s", async (whoKey, owner) => {
+      const scan = report({ enhanced_resume_id: "enh-1", ats_display: display(61.4), scanned_at: "2026-11-23T10:00:00.000Z" });
+      if (owner === "same") recordAtsScanOwner(scan, "user-A");
+      if (owner === "other") recordAtsScanOwner(scan, "user-B");
+      if (owner === "contested") recordAtsScanContested(scan);
+      window.localStorage.setItem("atsAnalysis_src-1", JSON.stringify(scan));
+      signedInAs(signedIn[whoKey]);
+      render(<ATSLoginReportPage />);
+      const shown = owner === "none" || (owner === "same" && whoKey === "known") || (owner === "other" && whoKey === "changed");
+      if (shown) await reportShown();
+      else await waitFor(() => expect(screen.getByText("No Report Found")).toBeTruthy());
     });
   });
 });

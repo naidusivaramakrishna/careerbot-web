@@ -18,6 +18,13 @@ vi.mock("@/contexts/DashboardContext", () => ({ useDashboard: () => ({ data: nul
 vi.mock("@/hooks/useCollegeMembership", () => ({ useHasCollegeMembership: () => false, useStudentCollege: () => null }));
 // `server`: the account the cookies sign in now, as /api/auth/stream-token answers (null: 401).
 const account = vi.hoisted(() => ({ server: "user-A" as string | null }));
+// currentAccount refreshes the access token once when the account cannot be read. By default the refresh fails (the
+// session is really gone); a test that lets it succeed sets `account.server` from it, as the rotated cookie would.
+const refresh = vi.hoisted(() => vi.fn());
+vi.mock("@/api/authApi", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/api/authApi")>()),
+  refreshAccessToken: refresh,
+}));
 
 import Sidebar from "@/components/layout/Sidebar";
 import { getAllResumesUnified } from "@/api/resumeApi";
@@ -25,8 +32,11 @@ import {
   LAST_ATS_PATH_KEY,
   LAST_RESUME_PATH_KEY,
   RESUME_NAV_MEMORY_KEYS,
+  atsScanClaimOutcome,
   clearResumeNavMemory,
+  currentAccount,
   fetchSignedInUserId,
+  onAccountMayHaveChanged,
   recallResumePath,
   recordAtsVisit,
   recordResumeVisit,
@@ -64,7 +74,7 @@ const holdNextAccountCheck = () => {
   let answer: (id: string | null) => void = () => {};
   vi.mocked(fetch).mockImplementationOnce(() => new Promise<Response>((resolve) => {
     answer = (id) => resolve((id === null
-      ? { ok: false, json: async () => ({}) }
+      ? { ok: false, status: 401, json: async () => ({}) }
       : { ok: true, json: async () => ({ user_id: id }) }) as Response);
   }));
   return (id: string | null) => answer(id);
@@ -88,10 +98,11 @@ beforeEach(() => {
   vi.stubGlobal("fetch", vi.fn(async (url: string) => {
     if (url !== "/api/auth/stream-token") throw new Error(`unexpected fetch ${url}`);
     return account.server === null
-      ? { ok: false, json: async () => ({ error: "Not authenticated" }) }
+      ? { ok: false, status: 401, json: async () => ({ error: "Not authenticated" }) }
       : { ok: true, json: async () => ({ user_id: account.server }) };
   }));
   nav.push.mockClear();
+  refresh.mockReset().mockRejectedValue(new Error("refresh rejected"));
   vi.mocked(getAllResumesUnified).mockReset();
   localStorage.clear();
   sessionStorage.clear();
@@ -502,15 +513,45 @@ describe("an ATS report is reopened only when its scan is the signed-in account'
     expect(resolveAtsEntryPath(B)).toBe("/atslogin");
   });
 
-  it.each([[null, A], [A, null]])("a scan whose account could be read at only one end (%s, then %s) is contested", async (before, after) => {
+  // An unreadable account is not an account change: the end that could be read names the scan's account, so the
+  // user's own (already charged) scan is never hidden from them, and no other account is shown it.
+  it.each([[null, A], [A, null]])("a scan whose account could be read at only one end (%s, then %s) is that account's, not contested", async (before, after) => {
     account.server = before;
     const claim = startAtsScanClaim();
     await flush();
     account.server = after;
     claim(stored);
     await atsScanClaimSettled(stored);
-    expect(atsScanOwner(stored)).toBeNull();
-    expect(isAtsScanContested(stored)).toBe(true);
+    expect(atsScanOwner(stored)).toBe(A);
+    expect(isAtsScanContested(stored)).toBe(false);
+    localStorage.setItem("atsAnalysis_r9", JSON.stringify(stored));
+    sessionStorage.setItem(LAST_ATS_PATH_KEY, entry("/atslogin/report?resume_id=r9", A));
+    expect(resolveAtsEntryPath(A)).toBe("/atslogin/report?resume_id=r9");
+    sessionStorage.setItem(LAST_ATS_PATH_KEY, entry("/atslogin/report?resume_id=r9", B));
+    expect(resolveAtsEntryPath(B)).toBe("/atslogin");
+  });
+
+  it("a scan started with an expired access token is the user's: the account is read again after one refresh", async () => {
+    account.server = null; // the access token expired; the refresh token is still good
+    refresh.mockImplementation(async () => { account.server = A; return {}; });
+    const claim = startAtsScanClaim();
+    claim(stored);
+    await atsScanClaimSettled(stored);
+    expect(refresh).toHaveBeenCalled();
+    expect(atsScanOwner(stored)).toBe(A);
+    expect(isAtsScanContested(stored)).toBe(false);
+  });
+
+  // State matrix of the claim rule: account at the start × account at the end (known A / unknown / other B).
+  it.each([
+    [A, A, { owner: A }],
+    [A, null, { owner: A }],
+    [null, A, { owner: A }],
+    [A, B, "contested"],
+    [B, A, "contested"],
+    [null, null, null],
+  ] as const)("claim outcome (%s, then %s) is %j", (before, after, expected) => {
+    expect(atsScanClaimOutcome(before, after)).toEqual(expected);
   });
 
   it("a scan made while signed out has no owner", async () => {
@@ -572,6 +613,85 @@ describe("an ATS report is reopened only when its scan is the signed-in account'
     } finally {
       Object.defineProperty(window, "localStorage", { value: shared, configurable: true });
     }
+  });
+});
+
+describe("currentAccount: every reader and writer reads the account the same way", () => {
+  it("is the server's answer, without a refresh, when the account can be read", async () => {
+    expect(await currentAccount()).toBe(A);
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it("refreshes the access token once and reads again when the account cannot be read", async () => {
+    account.server = null;
+    refresh.mockImplementation(async () => { account.server = A; return {}; });
+    expect(await currentAccount()).toBe(A);
+    expect(refresh).toHaveBeenCalledTimes(1);
+    // Only a read: a refresh that fails must not clear the tokens and redirect to the login page (http.ts).
+    expect(refresh).toHaveBeenCalledWith({ skipLoginRedirect: true });
+  });
+
+  it("a refresh that answers after the wait gave up asks the pages that read the account as unknown to read it again", async () => {
+    vi.useFakeTimers();
+    try {
+      account.server = null;
+      let finish: () => void = () => {};
+      refresh.mockImplementation(() => new Promise((resolve) => { finish = () => { account.server = A; resolve({}); }; }));
+      const handler = vi.fn();
+      const stop = onAccountMayHaveChanged(handler);
+      const read = currentAccount();
+      await vi.advanceTimersByTimeAsync(10_000); // the refresh wait gives up
+      expect(await read).toBeNull();
+      expect(handler).not.toHaveBeenCalled();
+      finish(); // ...and the refresh succeeds later
+      await vi.advanceTimersByTimeAsync(0);
+      expect(handler).toHaveBeenCalledWith(false);
+      stop();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it.each([
+    ["a 503", () => vi.mocked(fetch).mockResolvedValueOnce({ ok: false, status: 503, json: async () => ({}) } as Response)],
+    ["a network error", () => vi.mocked(fetch).mockRejectedValueOnce(new TypeError("network"))],
+  ])("does not refresh the token when the check fails with %s (only a 401 is an expired token)", async (_kind, failNext) => {
+    failNext();
+    expect(await currentAccount()).toBeNull();
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it("is null when the refresh fails (the session is gone)", async () => {
+    account.server = null;
+    expect(await currentAccount()).toBeNull();
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("the sidebar click reads it too: an expired access token still reopens the user's report", async () => {
+    localStorage.setItem("atsAnalysis_r1", scan("r1"));
+    sessionStorage.setItem(LAST_ATS_PATH_KEY, entry("/atslogin/report?resume_id=r1", A));
+    account.server = null;
+    refresh.mockImplementation(async () => { account.server = A; return {}; });
+    renderSidebarAt("/jobmatch/app");
+    click("ATS Scan");
+    await waitFor(() => expect(nav.push).toHaveBeenCalledWith("/atslogin/report?resume_id=r1"));
+  });
+
+  // State matrix (sidebar): signed-in account known / unknown / changed × the scan's account same / other / none.
+  const signedIn = { known: A, unknown: null, changed: B } as const;
+  const scanOwner = { same: A, other: B, none: null } as const;
+  it.each(
+    (Object.keys(signedIn) as Array<keyof typeof signedIn>).flatMap((who) =>
+      (Object.keys(scanOwner) as Array<keyof typeof scanOwner>).map((owner) => [who, owner] as const)),
+  )("ATS Scan with the account %s and a scan owner %s", async (who, owner) => {
+    localStorage.setItem("atsAnalysis_r1", scan("r1", scanOwner[owner]));
+    sessionStorage.setItem(LAST_ATS_PATH_KEY, entry("/atslogin/report?resume_id=r1", A)); // recorded while A was on it
+    account.server = signedIn[who];
+    renderSidebarAt("/jobmatch/app");
+    click("ATS Scan");
+    // Only A, signed in now, gets A's own scan back; anything else is the upload page.
+    const reopens = who === "known" && owner === "same";
+    await waitFor(() => expect(nav.push).toHaveBeenCalledWith(reopens ? "/atslogin/report?resume_id=r1" : "/atslogin"));
   });
 });
 

@@ -9,26 +9,25 @@
  *
  * Each path is stored with the account it was recorded for, and is only restored for that same account. sessionStorage
  * belongs to the tab, not to the account: another tab can sign out and sign a different account in on the same cookies,
- * and this tab's sign-out sweep never runs. The sidebar and the editor layout read the signed-in account fresh from the
- * server (fetchSignedInUserId) to record and to restore; another account's entry is dropped, never followed.
+ * and this tab's sign-out sweep never runs. Every reader and writer (the sidebar, the editor layout, scan claims, the
+ * report page) reads the signed-in account fresh from the server the same way (currentAccount) to record and to
+ * restore; another account's entry is dropped, never followed.
  * The scans themselves live in localStorage, shared by every account in this browser, so an ATS report is only
  * recorded and reopened when its scan was made for the same account (the scan owners in atsAnalysisStore.ts).
  */
 
+import { refreshAccessToken } from "@/api/authApi";
 import { onAccountChanged } from "@/lib/accountChange";
 import { atsScanOwner, atsScanStamp, findStoredAtsReport, recordAtsScanContested, recordAtsScanOwner } from "@/lib/atsAnalysisStore";
+import { LAST_ATS_PATH_KEY, LAST_RESUME_PATH_KEY, resumeNavMemoryGeneration } from "@/lib/resumeNavMemoryReset";
 
-/** The last resume page the user was on: the builder's list / start page, or the editor of a resume. */
-export const LAST_RESUME_PATH_KEY = "last_resume_path";
-export const LAST_ATS_PATH_KEY = "last_ats_path";
+// The keys and the sign-out sweep live in resumeNavMemoryReset.ts (authApi imports them without importing this module).
+export { LAST_ATS_PATH_KEY, LAST_RESUME_PATH_KEY, RESUME_NAV_MEMORY_KEYS, clearResumeNavMemory } from "@/lib/resumeNavMemoryReset";
 
 const ATS_ENTRY_PATH = "/atslogin";
 const ATS_REPORT_PATH = "/atslogin/report";
 /** Base for parsing a stored path: anything that resolves to another origin is not one of our pages. */
 const LOCAL_ORIGIN = "http://local.invalid";
-
-/** Both keys, for the sign-out sweep. */
-export const RESUME_NAV_MEMORY_KEYS = [LAST_RESUME_PATH_KEY, LAST_ATS_PATH_KEY] as const;
 
 function forget(key: string): void {
   try { sessionStorage.removeItem(key); } catch { /* storage unavailable: nothing stored */ }
@@ -51,15 +50,6 @@ function hasEntry(key: string): boolean {
 const latestVisit: Record<string, number> = {};
 /** Visits still waiting for their account check, per area: a click waits for them before it reads the memory. */
 const pendingVisits: Record<string, Promise<void>> = {};
-let clearedGeneration = 0;
-// A sign-in or sign-out in this page (no reload) ends the visits started before it, as clearResumeNavMemory does.
-onAccountChanged(() => { clearedGeneration += 1; });
-
-/** Sign-out / session end: forget both pages, and any visit still waiting for its account check. */
-export function clearResumeNavMemory(): void {
-  clearedGeneration += 1;
-  RESUME_NAV_MEMORY_KEYS.forEach(forget);
-}
 
 /**
  * Records `path` for `account`. With no known account nothing is written; an older entry stays, and is still only
@@ -96,22 +86,78 @@ function recall(key: string, account: string | null): string | null {
  * different account in, while this tab's module state still describes the previous one.
  */
 export async function fetchSignedInUserId(): Promise<string | null> {
+  return (await readSignedInAccount()).account;
+}
+
+/** The account check, and whether it was refused as signed out (401: the access token is missing or expired). */
+async function readSignedInAccount(): Promise<{ account: string | null; refused: boolean }> {
   // A stalled request must not leave a click or the report page waiting forever: after ACCOUNT_CHECK_TIMEOUT_MS the
   // account is unknown (null), as on any other failure.
   const controller = typeof AbortController === "undefined" ? null : new AbortController();
   const timer = controller ? setTimeout(() => controller.abort(), ACCOUNT_CHECK_TIMEOUT_MS) : null;
   try {
     const res = await fetch("/api/auth/stream-token", { cache: "no-store", ...(controller ? { signal: controller.signal } : {}) });
-    if (!res.ok) return null;
+    if (!res.ok) return { account: null, refused: res.status === 401 };
     const data = (await res.json()) as { user_id?: unknown };
-    return typeof data.user_id === "string" && data.user_id ? data.user_id : null;
+    return { account: typeof data.user_id === "string" && data.user_id ? data.user_id : null, refused: false };
   } catch {
-    return null;
+    return { account: null, refused: false };
   } finally {
     if (timer) clearTimeout(timer);
   }
 }
 const ACCOUNT_CHECK_TIMEOUT_MS = 5000;
+
+/**
+ * The signed-in account, as every reader and writer here asks for it (visits, clicks, scan claims, the report page):
+ * fetchSignedInUserId, and when the check answers 401, one access-token refresh and a second read. The account check is a
+ * plain fetch, outside the http.ts refresh interceptor, so an access token that just expired would otherwise read as
+ * "nobody" while the page's own API calls (refreshed by the interceptor) still run as the user. Null only when the
+ * account is still unknown after that: unknown is never treated as a different account.
+ */
+export async function currentAccount(): Promise<string | null> {
+  const { account, refused } = await readSignedInAccount();
+  // Only a 401 is an access token to refresh. A check that failed otherwise (timeout, network, 5xx) is just unknown:
+  // refreshing would rotate the single-use refresh token for nothing.
+  if (account !== null || !refused) return account;
+  // Bounded: a refresh that never answers must not keep a click, a claim or the report waiting. Only a read: a failed
+  // refresh here never signs the user out or redirects (skipLoginRedirect).
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let timedOut = false;
+  const refresh = Promise.resolve().then(() => refreshAccessToken({ skipLoginRedirect: true })).then(() => true, () => false);
+  const refreshed = await Promise.race([
+    refresh,
+    new Promise<boolean>((resolve) => { timer = setTimeout(() => { timedOut = true; resolve(false); }, REFRESH_TIMEOUT_MS); }),
+  ]);
+  clearTimeout(timer);
+  // A refresh that succeeds after the wait gave up: the account can be read now, so tell the pages that read it as
+  // unknown meanwhile (onAccountMayHaveChanged) to read it again.
+  if (timedOut) void refresh.then((ok) => { if (ok && typeof window !== "undefined") window.dispatchEvent(new Event(ACCOUNT_READABLE_EVENT)); });
+  return refreshed ? fetchSignedInUserId() : null;
+}
+const REFRESH_TIMEOUT_MS = 10_000;
+const ACCOUNT_READABLE_EVENT = "careerbot-account-readable";
+
+/**
+ * Calls `handler` whenever the signed-in account may have changed under a page that is showing an account's data:
+ * a sign-in or sign-out in this page (`inThisPage` true), a token refresh (also one currentAccount stopped waiting for),
+ * another tab writing storage (it signed in or out), or the user coming back to this tab (focus / visible). The cookies are shared by every tab, so this tab is
+ * never told directly. Returns the unsubscribe.
+ */
+export function onAccountMayHaveChanged(handler: (inThisPage: boolean) => void): () => void {
+  if (typeof window === "undefined") return () => {};
+  const maybe = () => handler(false);
+  const onVisible = () => { if (document.visibilityState === "visible") handler(false); };
+  const stopAccount = onAccountChanged(() => handler(true));
+  const windowEvents = ["focus", "storage", "tokenUpdated", "tokenRefreshed", ACCOUNT_READABLE_EVENT] as const;
+  windowEvents.forEach((name) => window.addEventListener(name, maybe));
+  document.addEventListener("visibilitychange", onVisible);
+  return () => {
+    stopAccount();
+    windowEvents.forEach((name) => window.removeEventListener(name, maybe));
+    document.removeEventListener("visibilitychange", onVisible);
+  };
+}
 
 /**
  * Query parameters that describe the resume itself and so come back with it. The editor is also opened with one-time
@@ -191,23 +237,36 @@ function hasOwnStoredScan(resumeId: string | null, account: string): boolean {
 }
 
 /**
- * Call when a scan starts; call what it returns with the stored scan once it is stored. The scan is recorded as the
- * account's only when the account signed in as the scan started is still the one signed in after it. A scan during
- * which another tab signed a different account in, or whose account could be read at only one end, is recorded as
- * contested: neither the sidebar nor the report page shows it to anyone. A scan already recorded keeps its record; one
- * made while signed out throughout gets none.
+ * Who a scan belongs to, from the account read as it started and as it was stored (currentAccount, so an expired
+ * access token is refreshed before it counts as unknown):
+ *   - two known, different accounts (another tab signed a different account in while it ran): contested, shown to
+ *     nobody, neither by the sidebar nor by the report page;
+ *   - otherwise the account that was known (both ends, or the one end that could be read): that account's. An unknown
+ *     end is not an account change, so the user's own, already-charged scan is never hidden from them; and recording
+ *     the known account keeps it from every other account, which no record at all would not;
+ *   - neither end known (signed out throughout): no record, like an older scan.
+ */
+export function atsScanClaimOutcome(before: string | null, after: string | null): { owner: string } | "contested" | null {
+  if (before && after && before !== after) return "contested";
+  const owner = before || after;
+  return owner ? { owner } : null;
+}
+
+/**
+ * Call when a scan starts; call what it returns with the stored scan once it is stored. The scan is recorded as
+ * atsScanClaimOutcome decides. A scan already recorded keeps its record.
  * (The "before" read is made on every scan attempt: it is what tells an account change apart.)
  */
 const pendingClaims: Record<string, Promise<void>> = {};
 export function startAtsScanClaim(): (scan: unknown) => void {
-  const startedFor = fetchSignedInUserId();
+  const startedFor = currentAccount();
   return (scan) => {
     const stamp = atsScanStamp(scan);
     if (!stamp) return;
-    const claim = Promise.all([startedFor, fetchSignedInUserId()]).then(([before, after]) => {
-      if (before && before === after) recordAtsScanOwner(scan, before);
-      // Changed, or not confirmed at one end (e.g. another tab signed out while it ran): nobody's.
-      else if (before || after) recordAtsScanContested(scan);
+    const claim = Promise.all([startedFor, currentAccount()]).then(([before, after]) => {
+      const outcome = atsScanClaimOutcome(before, after);
+      if (outcome === "contested") recordAtsScanContested(scan);
+      else if (outcome) recordAtsScanOwner(scan, outcome.owner);
     }).finally(() => {
       if (pendingClaims[stamp] === claim) delete pendingClaims[stamp];
     });
@@ -239,9 +298,9 @@ export async function atsScanClaimSettled(scan: unknown): Promise<void> {
 function recordVisit(key: string, write: (account: string) => void): void {
   const visit = (latestVisit[key] ?? 0) + 1;
   latestVisit[key] = visit;
-  const generation = clearedGeneration;
-  const pending = fetchSignedInUserId().then((account) => {
-    if (account && latestVisit[key] === visit && clearedGeneration === generation) write(account);
+  const generation = resumeNavMemoryGeneration();
+  const pending = currentAccount().then((account) => {
+    if (account && latestVisit[key] === visit && resumeNavMemoryGeneration() === generation) write(account);
   }).finally(() => {
     if (pendingVisits[key] === pending) delete pendingVisits[key];
   });
