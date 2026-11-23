@@ -65,7 +65,10 @@ describe("college overview bridges (AB#3557)", () => {
   it.each(FILES)("%s: moved file is byte-identical to the original except the rewritten relative imports", (_o, newP, ext, _e, client) => {
     const text = fs.readFileSync(path.join(root, `${newP}.${ext}`), "utf8");
     expect(text.startsWith("'use client';")).toBe(client);
-    const restored = text.replace(/from '@\/app\/institution\/_components\/([A-Za-z]+)'/g, "from './$1'");
+    // AB#3609: LeaderboardConsentToggle moved; StudentOverview imports its new leaf path.
+    const restored = text
+      .replace("from '@/modules/college/institution/progress/_components/LeaderboardConsentToggle'", "from '@/app/institution/_components/LeaderboardConsentToggle'")
+      .replace(/from '@\/app\/institution\/_components\/([A-Za-z]+)'/g, "from './$1'");
     expect(crypto.createHash("sha256").update(restored).digest("hex")).toBe(ORIGINAL_SHA256[base(newP)]);
   });
 });
