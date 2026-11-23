@@ -201,8 +201,11 @@ describe("no second copy of the completion rules", () => {
   const read = (relative: string) =>
     fs.readFileSync(path.resolve(__dirname, "../../../../app/(resume)/builder/creation", relative), "utf8");
 
+  const readLeaf = (relative: string) =>
+    fs.readFileSync(path.resolve(__dirname, "../../../../modules/candidate-features/resume-builder/creation/_components", relative), "utf8");
+
   it("the sidebar takes its status from the shared function", () => {
-    const sidebar = read("_components/resumeSidebar/ResumeSide.tsx");
+    const sidebar = readLeaf("resumeSidebar/ResumeSide.tsx");
 
     expect(sidebar).toContain("sectionCompletionStatus(");
     expect(sidebar).not.toContain("isArrayFilled");
@@ -210,7 +213,7 @@ describe("no second copy of the completion rules", () => {
   });
 
   it("the editor ticks an open multi-entry section by the same rule, not by 'has any entry'", () => {
-    const editor = read("_components/editor/EditorTab.tsx");
+    const editor = readLeaf("editor/EditorTab.tsx");
 
     expect(editor).not.toMatch(/const hasData = Array\.isArray\(sectionData\) && sectionData\.length > 0/);
     expect(editor).toContain("const complete = sectionHasSavedData(");

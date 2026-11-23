@@ -31,8 +31,8 @@ vi.mock("@/app/(resume)/builder/creation/_components/resumeSidebar/Tabs", () => 
     </div>
   ),
 }));
-vi.mock("@/app/(resume)/builder/creation/_components/editor/EditorTab", () => ({ default: () => <div data-testid="editor-tab" /> }));
-vi.mock("@/app/(resume)/builder/creation/_components/score/ScoreTab", () => ({ default: () => <div data-testid="score-tab" /> }));
+vi.mock("@/modules/candidate-features/resume-builder/creation/_components/editor/EditorTab", () => ({ default: () => <div data-testid="editor-tab" /> }));
+vi.mock("@/modules/candidate-features/resume-builder/creation/_components/score/ScoreTab", () => ({ default: () => <div data-testid="score-tab" /> }));
 vi.mock("@/app/(resume)/builder/creation/_components/resumeGPT/ResumeGPTTab", () => ({ default: () => null }));
 vi.mock("@/app/(resume)/builder/creation/_components/aiReview/AIReviewTab", () => ({ default: () => null }));
 
