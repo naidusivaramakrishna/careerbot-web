@@ -1,8 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { createRoot } from "react-dom/client";
-import { ArrowRight, Check, ChevronDown, Eye, FileText, Gauge, LineChart, Menu, Quote, RefreshCcw, Search, Sparkles, Star, Upload, UserRound, X } from "lucide-react";
+import { useRef, useState } from "react";
+import { ArrowRight, Check, ChevronDown, Eye, FileText, Gauge, LineChart, Menu, Quote, RefreshCcw, Search, Star, Upload, UserRound, X } from "lucide-react";
 import SignUpModal from "@/components/SignUpModal";
 import LandingFooter from "@/app/(landing)/_components/LandingFooter";
 import BrandLogo from "@/modules/b2c/marketing/landing/BrandLogo";
@@ -22,7 +21,6 @@ function Bar({ label, value, total = 100 }: { label: string; value: number; tota
 function Ring() { return <div className="relative grid h-[112px] w-[112px] place-items-center rounded-full" style={{ background: "conic-gradient(#16A36A 298.8deg,#E7EEF7 0)" }}><div className="grid h-[88px] w-[88px] place-items-center rounded-full bg-white"><b className="text-3xl text-[#0E2242]">83</b><span className="-mt-6 text-xs text-[#4A5568]">/100</span></div></div>; }
 function Crop({ children }: { children: React.ReactNode }) { return <div className="min-h-[439px] overflow-hidden rounded-[14px] border border-[#E7EEF7] bg-[#EEF4FC] p-5">{children}</div>; }
 function Card({ children, className = "" }: { children: React.ReactNode; className?: string }) { return <div className={`rounded-[14px] border border-[#E7EEF7] bg-white p-[18px] ${className}`}>{children}</div>; }
-function HeroPreview() { return <div role="img" aria-label="CareerBOT ATS Scan Results showing an overall score of 83 out of 100" className="overflow-hidden rounded-[18px] border border-[#DCE6F2] bg-white shadow-[0_18px_44px_-18px_rgba(18,46,92,.22),0_4px_14px_-6px_rgba(18,46,92,.1)]"><div className="flex items-center justify-between border-b border-[#E7EEF7] px-4 py-2.5"><div className="flex items-center gap-2"><span className="grid h-7 w-7 place-items-center rounded-full bg-[#2557A7] text-white"><Check size={16} /></span><b className="text-[16px] text-[#2557A7]">CareerBOT</b><i className="hidden h-5 border-l border-[#DCE6F2] sm:block" /><span className="hidden text-[13px] font-bold sm:inline">ATS Scan</span></div><span className="grid h-[30px] w-[30px] place-items-center rounded-full border border-[#DCE6F2] bg-[#EEF4FC] text-[#2557A7]">●</span></div><div className="bg-[#EEF4FC] p-4 sm:px-[18px] sm:pb-[18px]"><div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="text-xl font-extrabold text-[#0E2242]">ATS Scan Results</h3><p className="mt-0.5 text-sm">Here&apos;s your resume analysis and ATS compatibility score.</p></div><span className="rounded-lg border-[1.5px] border-[#2557A7] px-3 py-1.5 text-xs font-bold text-[#2557A7]">↻ Scan Again</span></div><div className="mt-3 inline-flex overflow-hidden rounded-[9px] border border-[#DCE6F2] bg-white text-xs font-bold"><span className="bg-[#2557A7] px-[15px] py-1.5 text-white">Overview</span><span className="px-[15px] py-1.5 text-[#2557A7]">Improvements</span></div><div className="mt-3 grid gap-3 sm:grid-cols-[1fr_1.12fr]"><Card className="p-[15px]"><div className="flex items-center gap-3"><div className="relative grid h-[84px] w-[84px] place-items-center rounded-full" style={{ background:"conic-gradient(#16A36A 298.8deg,#E7EEF7 0)" }}><div className="grid h-[62px] w-[62px] place-items-center rounded-full bg-white"><b className="text-[26px] text-[#0E2242]">83</b><span className="-mt-4 text-[11px]">/100</span></div></div><div><h4 className="text-[16px] font-extrabold text-[#0E2242]">Your Overall ATS Score</h4><span className="mt-2 inline-block"><Status>Good</Status></span></div></div><p className="mt-3 text-sm leading-[1.6]">Your resume has good ATS compatibility with minor improvements needed.</p></Card><Card className="p-[15px]"><h4 className="font-extrabold text-[#0E2242]">Score Breakdown by Weight</h4><Bar label="Format & Parseability (30%)" value={22} total={30} /><Bar label="Content Quality (40%)" value={34} total={40} /><Bar label="Resume Structure (30%)" value={27} total={30} /></Card><Card className="p-[15px] sm:col-span-2"><div className="flex flex-wrap items-baseline justify-between gap-2"><h4 className="font-extrabold text-[#0E2242]">Section-by-Section Breakdown</h4><span className="text-[13px]">Detailed analysis of each resume section.</span></div>{[["Contact Information","Pass","100/100"],["Technical Skills","Warn","70/100"],["Section Labels / Headings","Fail","52/100"]].map(([label,status,score]) => <div className="grid grid-cols-[minmax(0,1fr)_auto_62px] items-center gap-3 border-b border-[#EDF2F9] py-2.5 text-sm font-semibold last:border-0" key={label}><span>{label}</span><Status kind={status === "Pass" ? "pass" : status === "Warn" ? "warn" : "fail"}>{status}</Status><b className="text-right">{score}</b></div>)}</Card></div></div></div>; }
 function HeroPreviewDesign() {
   const scoreRows = [
     ["Contact Information", "Pass", "100/100"],
@@ -228,91 +226,18 @@ function Chips({ title, items, good = false }: { title: string; items: string[];
 function ScoreCell({ label, value, sub, green = false, progress }: { label: string; value: React.ReactNode; sub: string; green?: boolean; progress?: number }) { return <div className={`min-h-[132px] border-b border-[#E7EEF7] p-4 sm:even:border-l ${green ? "bg-[#E3F5EC]" : "bg-white"}`}><span className="text-[12px] font-bold tracking-[.07em] text-[#4A5568]">{label}</span><b className="mt-2 block text-[23px] text-[#0E2242]">{value}</b>{progress !== undefined && <div className="mt-2 h-[9px] overflow-hidden rounded-full bg-[#E7EEF7]"><i className="block h-full rounded-full bg-[#16A36A]" style={{ width: `${progress}%` }} /></div>}<span className="mt-1 block text-[12px] text-[#4A5568]">{sub}</span></div>; }
 
 export default function BeforeLoginAtsLanding() {
-  const [active, setActive] = useState(0), [target, setTarget] = useState(95), [auth, setAuth] = useState(false), [faq, setFaq] = useState<number | null>(null), [menu, setMenu] = useState(false);
+  const [active, setActive] = useState(0), [target, setTarget] = useState(95), [auth, setAuth] = useState(false), [menu, setMenu] = useState(false);
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
-  useEffect(() => {
-    const host = document.querySelector<HTMLElement>("#scan > div > div:nth-child(2)");
-    if (!host) return;
-    host.className = "mx-auto w-full max-w-[693px] lg:w-[91%]";
-    const previewRoot = createRoot(host);
-    previewRoot.render(<HeroPreviewDesign />);
-    const brandHost = document.querySelector<HTMLElement>('header a[href="#top"]');
-    const brandRoot = brandHost ? createRoot(brandHost) : null;
-    brandRoot?.render(<BrandLogo tone="brand" iconSize={36} textClassName="text-xl" />);
-    const compactSections = Array.from(document.querySelectorAll<HTMLElement>("#scan, #problems, #analysis"));
-    compactSections.forEach(section => {
-      section.style.paddingTop = "64px";
-      section.style.paddingBottom = "64px";
-    });
-    const workflowHost = document.querySelector<HTMLElement>("#analysis + section");
-    const workflowRoot = workflowHost ? createRoot(workflowHost) : null;
-    if (workflowHost) {
-      workflowHost.className = "bg-white";
-      workflowRoot?.render(<WorkflowSection />);
-    }
-    const faqHost = document.getElementById("faq");
-    let comparisonHost = document.getElementById("compare");
-    const createdComparisonHost = !comparisonHost && Boolean(faqHost);
-    if (!comparisonHost && faqHost) {
-      comparisonHost = document.createElement("section");
-      comparisonHost.id = "compare";
-      faqHost.before(comparisonHost);
-    }
-    const comparisonRoot = comparisonHost ? createRoot(comparisonHost) : null;
-    comparisonRoot?.render(<BeforeAfterSection />);
-    let storiesHost = document.getElementById("stories");
-    const createdStoriesHost = !storiesHost && Boolean(faqHost);
-    if (!storiesHost && faqHost) {
-      storiesHost = document.createElement("section");
-      storiesHost.id = "stories";
-      faqHost.before(storiesHost);
-    }
-    const storiesRoot = storiesHost ? createRoot(storiesHost) : null;
-    storiesRoot?.render(<TestimonialsSection />);
-    if (faqHost) faqHost.className = "";
-    const faqRoot = faqHost ? createRoot(faqHost) : null;
-    faqRoot?.render(<FAQSection />);
-    const finalHost = document.querySelector<HTMLElement>("#faq + section");
-    if (finalHost) finalHost.className = "";
-    const finalRoot = finalHost ? createRoot(finalHost) : null;
-    finalRoot?.render(<FinalCTASection onScan={() => setAuth(true)} />);
-    const footerHost = document.querySelector<HTMLElement>("#top > footer");
-    if (footerHost) footerHost.className = "";
-    const footerRoot = footerHost ? createRoot(footerHost) : null;
-    footerRoot?.render(<LandingFooter />);
-    const justifyParagraphs = () => document.querySelectorAll<HTMLElement>("#top p").forEach(paragraph => {
-      paragraph.style.textAlign = "justify";
-    });
-    justifyParagraphs();
-    const layoutFrame = requestAnimationFrame(() => {
-      justifyParagraphs();
-    });
-    return () => {
-      previewRoot.unmount();
-      brandRoot?.unmount();
-      workflowRoot?.unmount();
-      comparisonRoot?.unmount();
-      storiesRoot?.unmount();
-      faqRoot?.unmount();
-      finalRoot?.unmount();
-      footerRoot?.unmount();
-      cancelAnimationFrame(layoutFrame);
-      compactSections.forEach(section => {
-        section.style.paddingTop = "";
-        section.style.paddingBottom = "";
-      });
-      if (createdComparisonHost) comparisonHost?.remove();
-      if (createdStoriesHost) storiesHost?.remove();
-    };
-  }, []);
   const moveTab = (event: React.KeyboardEvent<HTMLButtonElement>, index: number) => { let next = index; if (event.key === "ArrowRight" || event.key === "ArrowDown") next = (index + 1) % tabs.length; else if (event.key === "ArrowLeft" || event.key === "ArrowUp") next = (index + tabs.length - 1) % tabs.length; else if (event.key === "Home") next = 0; else if (event.key === "End") next = tabs.length - 1; else return; event.preventDefault(); setActive(next); tabRefs.current[next]?.focus(); };
-  return <div id="top" className="min-h-screen overflow-x-hidden bg-white font-sans text-[#3D4B5F]"><header className="sticky top-0 z-50 border-b border-[#E7EEF7] bg-white"><nav className="mx-auto flex h-[72px] max-w-[1320px] items-center gap-4 px-6"><a href="#top" className="flex items-center gap-2 text-xl font-extrabold text-[#2557A7]"><span className="grid h-9 w-9 place-items-center rounded-full bg-[#2557A7] text-white"><Check size={21} /></span>CareerBOT</a><div className="ml-auto hidden gap-5 xl:flex">{["Resume Tools","Mock Interview","Mock Test","Coding Practice","Cover Letter","Jobs"].map(item => <button key={item} className="flex items-center gap-1 text-sm font-semibold text-[#1E2A3A]">{item}<ChevronDown size={14} /></button>)}</div><button onClick={() => setAuth(true)} className="ml-auto rounded-[10px] bg-[#2557A7] px-5 py-2.5 text-sm font-bold text-white xl:ml-0">Sign In</button><button onClick={() => setMenu(!menu)} className="grid h-10 w-10 place-items-center rounded-lg border border-[#DCE6F2] xl:hidden"><Menu size={21} /></button></nav>{menu && <div className="border-t border-[#E7EEF7] px-6 py-4 xl:hidden">{tabs.map(t => <p className="py-2 font-semibold" key={t}>{t}</p>)}</div>}</header>
-  <main><section id="scan" className="py-[72px] pb-[84px]"><div className="mx-auto grid max-w-[1300px] items-center gap-11 px-6 lg:grid-cols-[.74fr_1.26fr]"><div><h1 className="text-[clamp(2.15rem,4.6vw,3.35rem)] font-extrabold leading-[1.18] tracking-[-.02em] text-[#0E2242]">How <span className="text-[#2557A7]">ATS-Friendly</span> Is Your Resume?</h1><p className="mt-5 max-w-[480px] text-[18px] leading-[1.65]">Check your resume for ATS compatibility, identify formatting issues and content gaps, and get actionable suggestions to improve your resume.</p><a href="#analysis" className="mt-[30px] inline-flex min-h-[52px] items-center rounded-[10px] bg-[#2557A7] px-7 py-3.5 font-bold text-white">Scan Your Resume</a><p className="mt-4 max-w-[480px] text-sm leading-[1.55] text-[#5F5F5F]">Your resume stays in your account until you delete it. Your resume is never used to train AI.</p><div className="mt-5 flex flex-wrap gap-x-[22px] gap-y-2 text-sm font-semibold text-[#5F5F5F]"><span>✓ PDF &amp; DOCX supported</span><span>✓ Score, breakdown &amp; roadmap</span><span>✓ No resume rewrite needed to start</span></div></div><div className="rounded-[18px] border border-[#DCE6F2] bg-[#EEF4FC] p-5 shadow-[0_18px_44px_-18px_rgba(18,46,92,.22)]"><div className="flex justify-between"><b className="text-[#2557A7]">CareerBOT · ATS Scan</b><span>◉</span></div><h3 className="mt-5 text-xl font-extrabold text-[#0E2242]">ATS Scan Results</h3><p className="text-sm">Here&apos;s your resume analysis and ATS compatibility score.</p><div className="mt-4 grid gap-3 sm:grid-cols-2"><Card><div className="flex gap-3"><Ring /><div><b className="text-[#0E2242]">Your Overall ATS Score</b><span className="mt-2 block"><Status>Good</Status></span></div></div></Card><Card><b className="text-[#0E2242]">Score Breakdown by Weight</b><Bar label="Format & Parseability" value={22} total={30} /><Bar label="Content Quality" value={34} total={40} /><Bar label="Resume Structure" value={27} total={30} /></Card></div></div></div></section>
-  <section id="problems" className="py-[88px]"><div className="mx-auto max-w-[1180px] px-6"><Title heading="Know What's Holding Your Resume Back" text="Even small resume issues can affect your ATS compatibility. CareerBot helps identify the areas that need improvement." /><div className="grid gap-[22px] md:grid-cols-3">{[[Pencil,"Content Quality","Identify weak content, missing achievements and areas that need improvement - from vague bullet points to experience that isn't quantified."],[LayoutGrid,"Resume Structure","Check important resume sections and their organization - every section is scored individually so you can see exactly where structure lets you down."],[FileText,"ATS Formatting","Identify formatting issues that may affect resume readability - tables, columns, graphics and file format problems that stop systems parsing your resume."]].map(([Icon,title,text]) => { const I = Icon as unknown as React.ComponentType<{ size?: number }>; return <Card key={title as string}><span className="grid h-[52px] w-[52px] place-items-center rounded-[13px] bg-[#EEF4FC] text-[#2557A7]"><I size={26} /></span><h3 className="mt-[18px] text-[18px] font-extrabold text-[#2557A7]">{title as string}</h3><p className="mt-2 text-sm leading-6">{text as string}</p></Card>; })}</div></div></section>
-  <section id="analysis" className="py-[88px]"><div className="mx-auto max-w-[1180px] px-6"><Title heading="Everything You Need to Know About Your Resume" text="Explore how CareerBot analyzes your resume, identifies issues and helps you make meaningful improvements." /><div className="grid gap-7 lg:grid-cols-[330px_1fr]"><div role="tablist" className="grid content-start gap-[10px]">{tabs.map((tab,index) => { const Icon = [Gauge,Eye,Pencil,LayoutGrid,Search,Target][index]; return <button type="button" role="tab" aria-selected={active===index} ref={el => { tabRefs.current[index]=el; }} onClick={() => setActive(index)} onKeyDown={e => moveTab(e,index)} key={tab} className={`flex min-h-[56px] items-center gap-[13px] rounded-[13px] border-[1.5px] px-[18px] py-4 text-left text-base font-bold ${active===index ? "border-[#2557A7] bg-[#2557A7] text-white" : "border-[#E7EEF7] bg-white text-[#1E2A3A]"}`}><span className={`grid h-[38px] w-[38px] place-items-center rounded-[10px] ${active===index ? "bg-white/20" : "bg-[#EEF4FC] text-[#2557A7]"}`}><Icon size={22} /></span>{tab}</button>; })}</div><div role="tabpanel" className="min-h-[544px] rounded-[18px] border border-[#E7EEF7] bg-white p-5 shadow-[0_8px_24px_-12px_rgba(18,46,92,.18)] sm:p-[30px]"><AnalysisPanel active={active} target={target} setTarget={setTarget} /></div></div></div></section>
-  <section className="py-[88px]"><div className="mx-auto max-w-[1180px] px-6"><Title heading="How it works" text="A simple path from your resume to clear, actionable next steps." /><div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">{[[Upload,"Upload your resume"],[Search,"We analyze the details"],[Target,"Review your score"],[Sparkles,"Make focused improvements"]].map(([Icon,text]) => { const I=Icon as typeof Upload; return <Card key={text as string}><I className="text-[#2557A7]" /><h3 className="mt-4 font-extrabold text-[#0E2242]">{text as string}</h3></Card>; })}</div></div></section>
-  <section id="faq" className="py-[88px]"><div className="mx-auto max-w-[850px] px-6"><Title heading="Frequently asked questions" text="Everything you need to know before you scan." />{[["How does CareerBOT check my resume?","CareerBOT reviews structure, content, keywords and formatting signals to organize practical next steps."],["What file types can I scan?","You can scan PDF or DOCX resumes up to 5 MB after you sign in."],["Is my resume data private?","Your resume is used only to provide your scan and improvement suggestions."]].map(([question, answer], index) => <div className="border-b border-[#E7EEF7]" key={question}><button type="button" onClick={() => setFaq(faq === index ? null : index)} className="flex w-full justify-between py-5 text-left font-bold text-[#1E2A3A]"><span>{question}</span><span>+</span></button>{faq === index && <p className="pb-5">{answer}</p>}</div>)}</div></section>
-  <section className="py-[104px] text-center"><h2 className="text-4xl font-extrabold text-[#0E2242]">Ready to see how your resume performs?</h2><button onClick={() => setAuth(true)} className="mt-7 rounded-[10px] bg-[#2557A7] px-8 py-4 font-bold text-white">Scan Your Resume <ArrowRight className="inline" size={18} /></button></section></main>
-  <footer className="bg-[#2557A7] px-6 py-14 text-center text-white"><b className="text-xl">CareerBOT</b><p className="mt-3">Resume-ready, job-ready career workflows for job seekers worldwide.</p></footer><SignUpModal open={auth} onClose={() => setAuth(false)} initialFormType="signin" redirectTo="/atslogin" /></div>;
+  return <div id="top" className="min-h-screen overflow-x-hidden bg-white font-sans text-[#3D4B5F] [&_p]:text-justify"><header className="sticky top-0 z-50 border-b border-[#E7EEF7] bg-white"><nav className="mx-auto flex h-[72px] max-w-[1320px] items-center gap-4 px-6"><a href="#top" className="flex items-center gap-2 text-xl font-extrabold text-[#2557A7]"><BrandLogo tone="brand" iconSize={36} textClassName="text-xl" /></a><div className="ml-auto hidden gap-5 xl:flex">{["Resume Tools","Mock Interview","Mock Test","Coding Practice","Cover Letter","Jobs"].map(item => <button key={item} className="flex items-center gap-1 text-sm font-semibold text-[#1E2A3A]">{item}<ChevronDown size={14} /></button>)}</div><button onClick={() => setAuth(true)} className="ml-auto rounded-[10px] bg-[#2557A7] px-5 py-2.5 text-sm font-bold text-white xl:ml-0">Sign In</button><button onClick={() => setMenu(!menu)} className="grid h-10 w-10 place-items-center rounded-lg border border-[#DCE6F2] xl:hidden"><Menu size={21} /></button></nav>{menu && <div className="border-t border-[#E7EEF7] px-6 py-4 xl:hidden">{tabs.map(t => <p className="py-2 font-semibold" key={t}>{t}</p>)}</div>}</header>
+  <main><section id="scan" className="py-16"><div className="mx-auto grid max-w-[1300px] items-center gap-11 px-6 lg:grid-cols-[.74fr_1.26fr]"><div><h1 className="text-[clamp(2.15rem,4.6vw,3.35rem)] font-extrabold leading-[1.18] tracking-[-.02em] text-[#0E2242]">How <span className="text-[#2557A7]">ATS-Friendly</span> Is Your Resume?</h1><p className="mt-5 max-w-[480px] text-[18px] leading-[1.65]">Check your resume for ATS compatibility, identify formatting issues and content gaps, and get actionable suggestions to improve your resume.</p><button type="button" onClick={() => setAuth(true)} className="mt-[30px] inline-flex min-h-[52px] items-center rounded-[10px] bg-[#2557A7] px-7 py-3.5 font-bold text-white">Scan Your Resume</button><p className="mt-4 max-w-[480px] text-sm leading-[1.55] text-[#5F5F5F]">Your resume stays in your account until you delete it. Your resume is never used to train AI.</p><div className="mt-5 flex flex-wrap gap-x-[22px] gap-y-2 text-sm font-semibold text-[#5F5F5F]"><span>✓ PDF &amp; DOCX supported</span><span>✓ Score, breakdown &amp; roadmap</span><span>✓ No resume rewrite needed to start</span></div></div><div className="mx-auto w-full max-w-[693px] lg:w-[91%]"><HeroPreviewDesign /></div></div></section>
+  <section id="problems" className="py-16"><div className="mx-auto max-w-[1180px] px-6"><Title heading="Know What's Holding Your Resume Back" text="Even small resume issues can affect your ATS compatibility. CareerBot helps identify the areas that need improvement." /><div className="grid gap-[22px] md:grid-cols-3">{[[Pencil,"Content Quality","Identify weak content, missing achievements and areas that need improvement - from vague bullet points to experience that isn't quantified."],[LayoutGrid,"Resume Structure","Check important resume sections and their organization - every section is scored individually so you can see exactly where structure lets you down."],[FileText,"ATS Formatting","Identify formatting issues that may affect resume readability - tables, columns, graphics and file format problems that stop systems parsing your resume."]].map(([Icon,title,text]) => { const I = Icon as unknown as React.ComponentType<{ size?: number }>; return <Card key={title as string}><span className="grid h-[52px] w-[52px] place-items-center rounded-[13px] bg-[#EEF4FC] text-[#2557A7]"><I size={26} /></span><h3 className="mt-[18px] text-[18px] font-extrabold text-[#2557A7]">{title as string}</h3><p className="mt-2 text-sm leading-6">{text as string}</p></Card>; })}</div></div></section>
+  <section id="analysis" className="py-16"><div className="mx-auto max-w-[1180px] px-6"><Title heading="Everything You Need to Know About Your Resume" text="Explore how CareerBot analyzes your resume, identifies issues and helps you make meaningful improvements." /><div className="grid gap-7 lg:grid-cols-[330px_1fr]"><div role="tablist" className="grid content-start gap-[10px]">{tabs.map((tab,index) => { const Icon = [Gauge,Eye,Pencil,LayoutGrid,Search,Target][index]; return <button type="button" role="tab" aria-selected={active===index} ref={el => { tabRefs.current[index]=el; }} onClick={() => setActive(index)} onKeyDown={e => moveTab(e,index)} key={tab} className={`flex min-h-[56px] items-center gap-[13px] rounded-[13px] border-[1.5px] px-[18px] py-4 text-left text-base font-bold ${active===index ? "border-[#2557A7] bg-[#2557A7] text-white" : "border-[#E7EEF7] bg-white text-[#1E2A3A]"}`}><span className={`grid h-[38px] w-[38px] place-items-center rounded-[10px] ${active===index ? "bg-white/20" : "bg-[#EEF4FC] text-[#2557A7]"}`}><Icon size={22} /></span>{tab}</button>; })}</div><div role="tabpanel" className="min-h-[544px] rounded-[18px] border border-[#E7EEF7] bg-white p-5 shadow-[0_8px_24px_-12px_rgba(18,46,92,.18)] sm:p-[30px]"><AnalysisPanel active={active} target={target} setTarget={setTarget} /></div></div></div></section>
+  <section className="bg-white"><WorkflowSection /></section>
+  <section id="compare"><BeforeAfterSection /></section>
+  <section id="stories"><TestimonialsSection /></section>
+  <section id="faq"><FAQSection /></section>
+  <section><FinalCTASection onScan={() => setAuth(true)} /></section></main>
+  <footer><LandingFooter /></footer><SignUpModal open={auth} onClose={() => setAuth(false)} initialFormType="signin" redirectTo="/atslogin" /></div>;
 }
 function Title({ heading, text }: { heading: string; text: string }) { return <div className="mx-auto mb-12 max-w-[680px] text-center"><h2 className="text-[clamp(1.75rem,3.4vw,2.5rem)] font-extrabold leading-[1.2] tracking-[-.02em] text-[#0E2242]">{heading}</h2><p className="mt-[14px] text-[17px] leading-[1.65]">{text}</p></div>; }
