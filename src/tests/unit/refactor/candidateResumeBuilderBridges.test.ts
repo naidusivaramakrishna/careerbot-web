@@ -97,6 +97,14 @@ describe(`candidate-features/resume-builder bridges (${AB})`, () => {
       "sectionIcons",
       "sectionRequiredFields",
       "countryCodes",
+      // develop2 (2026-11-23 sync, AB#3593) added these to the batch 11 sectionPayloadKeys and batch 13 sectionsConfig
+      "COMPLETION_SECTIONS",
+      "REQUIRED_ENTRY_FIELDS",
+      "domainRequiredPersonalInfoKeys",
+      "sectionCompletionStatus",
+      "sectionHasAnyContent",
+      "canonicalSectionIcons",
+      "sectionIconAliases",
     ]);
     expect(names(resumeBuilder as Mod).filter((n) => !LATER.has(n))).toEqual(["companies", "detectCareerLevel", "locations", "technologies"]);
   });

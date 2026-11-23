@@ -4,6 +4,7 @@
 import type { ResumeData, CategorizedSkills, CustomSection, CustomField, CustomCategory } from "@/app/(resume)/builder/creation/_context/ResumeContext";
 import { mergeEducationDegree } from "@/utils/educationPersistence";
 import { headlineRole } from "@/utils/targetRole";
+import { withoutBlankEntries } from "@/utils/blankEntries";
 import { isAbbreviationPeriod, normalizeCustomSectionName } from "@/app/(resume)/builder/creation/_utils/customSectionIdentity";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -12,6 +13,9 @@ type AnyRecord = Record<string, any>;
 function str(v: unknown, fallback = ""): string {
   if (typeof v === "string") return v.trim();
   if (v == null) return fallback;
+  // A plain-string entry has no fields, but its property names still resolve to String's own methods
+  // ("text".link is a function): never print their source as the field's value.
+  if (typeof v === "function") return fallback;
   return String(v).trim();
 }
 
@@ -27,7 +31,7 @@ function arr<T>(v: unknown): T[] {
  * was drawn with nothing under it. Entries that already carry the main field
  * (or any other key the caller reads) are returned untouched.
  */
-function entries(v: unknown, mainKey: string): AnyRecord[] {
+function entries(v: unknown, mainKey: string, ...nameKeys: string[]): AnyRecord[] {
   return arr<unknown>(v).flatMap((entry): AnyRecord[] => {
     if (typeof entry === "string") {
       const text = entry.trim();
@@ -35,10 +39,18 @@ function entries(v: unknown, mainKey: string): AnyRecord[] {
     }
     if (entry && typeof entry === "object") {
       const record = entry as AnyRecord;
-      return !str(record[mainKey]) && str(record.text) ? [{ ...record, [mainKey]: str(record.text) }] : [record];
+      // `nameKeys`: the other fields the caller reads the name from ({ title, text } keeps its title as the role)
+      const named = [mainKey, ...nameKeys].some((key) => str(record[key]));
+      return !named && str(record.text) ? [{ ...record, [mainKey]: str(record.text) }] : [record];
     }
     return [];
   });
+}
+
+/** The `text` of an entry that already had a name (entries() kept the name), or "" when the text is the name. */
+function unusedText(record: AnyRecord, name: string): string {
+  const text = str(record.text);
+  return text && text !== name ? text : "";
 }
 
 // Enhanced-resume history can contain either the public `id` field or a
@@ -130,7 +142,16 @@ export function withEducationScoreValue(edu: AnyRecord, value: string): AnyRecor
  * to the builder's ResumeData shape.
  * Handles all field-name aliases: snake_case (parser), camelCase (enhanced_resume).
  */
+/**
+ * Parser / AI output as the builder's resume data. Entries that carry no content (`{}`, `""`, an object whose
+ * fields are all null or "") are dropped, so a section the resume does not have is not drawn as a heading over
+ * an empty body.
+ */
 export function mapParserOutputToBuilderData(rawParsedData: unknown): Partial<ResumeData> {
+  return withoutBlankEntries(mapParserOutput(rawParsedData));
+}
+
+function mapParserOutput(rawParsedData: unknown): Partial<ResumeData> {
   const p = (rawParsedData as AnyRecord) || {};
 
   // snake_case sources (raw parser output)
@@ -512,11 +533,18 @@ export function mapParserOutputToBuilderData(rawParsedData: unknown): Partial<Re
   ));
 
   /* ── Projects ── */
-  const projects = arr<AnyRecord>(
-    p.projects || p.project_details || llm.projects
+  // entries(): a plain-text project ("Quiz app") becomes the title instead of a blank entry
+  const projects = entries(
+    p.projects || p.project_details || llm.projects,
+    "title",
+    "name",
+    "projectName",
   ).map((proj) => ({
     ...mappedId(proj),
     title: str(proj.name) || str(proj.title) || str(proj.projectName),
+    // `company` only. A `client` is printed by the exports on its own line, not in the title, so folding it into
+    // the Company Name would make the preview ("Project - Client") differ from the PDF/DOCX.
+    company: str(proj.company),
     description:
       str(proj.description) ||
       str(proj.summary) ||
@@ -526,7 +554,8 @@ export function mapParserOutputToBuilderData(rawParsedData: unknown): Partial<Re
         ...bulletTexts(proj.contributions),
         ...bulletTexts(proj.responsibilities),
       ].join("\n") ||
-      "",
+      // A named { projectName, text } entry: the text is the description (a text-only entry already became the title)
+      unusedText(proj, str(proj.name) || str(proj.title) || str(proj.projectName)),
     technologies:
       strArr(proj.technologies).length > 0
         ? strArr(proj.technologies)
@@ -541,7 +570,8 @@ export function mapParserOutputToBuilderData(rawParsedData: unknown): Partial<Re
   }));
 
   /* ── Internships ── */
-  const internships = arr<AnyRecord>(p.internships || llm.internships).map((intern) => {
+  // entries(): a plain-text internship ("Summer intern at Acme") becomes the role instead of a blank entry
+  const internships = entries(p.internships || llm.internships, "role", "title").map((intern) => {
     const isCurrentIntern = Boolean(
       intern.is_current ||
       intern.currently_working ||
@@ -564,7 +594,8 @@ export function mapParserOutputToBuilderData(rawParsedData: unknown): Partial<Re
           ...bulletTexts(intern.responsibilities),
           ...bulletTexts(intern.contributions),
         ].join("\n") ||
-        str(intern.description),
+        str(intern.description) ||
+        unusedText(intern, str(intern.role) || str(intern.title)),
       technologies: entryTechnologies(intern),
     };
   });
@@ -689,22 +720,25 @@ export function mapParserOutputToBuilderData(rawParsedData: unknown): Partial<Re
   const hasCertContent = (list: AnyRecord[]): boolean =>
     list.some((c) => str(c.full_name) || str(c.name) || str(c.certification) || str(c.title));
 
+  // Every key certName below reads, so a { certification, text } entry keeps its name instead of taking the text.
+  const CERT_NAME_KEYS = ["name", "full_name", "certification", "title"] as const;
+
   const enhancerStateCerts = arr<AnyRecord>(
     (p.enhancer_state as AnyRecord)?.resume?.certifications
   );
 
   const rawCerts: AnyRecord[] =
-    hasCertContent(entries(p.certifications, "name"))
-      ? entries(p.certifications, "name")
-      : hasCertContent(entries(p.certificates, "name"))
-      ? entries(p.certificates, "name")
-      : entries(llm.certifications, "name").filter((c) => str(c.full_name) || str(c.name)).length > 0
-      ? entries(llm.certifications, "name")
+    hasCertContent(entries(p.certifications, ...CERT_NAME_KEYS))
+      ? entries(p.certifications, ...CERT_NAME_KEYS)
+      : hasCertContent(entries(p.certificates, ...CERT_NAME_KEYS))
+      ? entries(p.certificates, ...CERT_NAME_KEYS)
+      : hasCertContent(entries(llm.certifications, ...CERT_NAME_KEYS))
+      ? entries(llm.certifications, ...CERT_NAME_KEYS)
       : enhancerStateCerts;
 
   // p.certifications may be in builder format (issuer field) — used as cross-source fallback
   // when rawCerts comes from llm_data and is missing issuer/date fields
-  const pCertsArr = entries(p.certifications, "name");
+  const pCertsArr = entries(p.certifications, ...CERT_NAME_KEYS);
 
   const certifications = rawCerts.map((cert) => {
     const certName = str(cert.full_name) || str(cert.name) || str(cert.certification) || str(cert.title);
@@ -771,7 +805,7 @@ export function mapParserOutputToBuilderData(rawParsedData: unknown): Partial<Re
   }));
 
   /* ── Awards ── */
-  const awards = entries(p.awards || llm.awards, "title").map((awd) => ({
+  const awards = entries(p.awards || llm.awards, "title", "name", "award").map((awd) => ({
     ...mappedId(awd),
     title: str(awd.title) || str(awd.name) || str(awd.award),
     issuedBy: str(awd.issued_by) || str(awd.organization) || str(awd.issuer) || str(awd.issuedBy),
@@ -796,17 +830,17 @@ export function mapParserOutputToBuilderData(rawParsedData: unknown): Partial<Re
   const firstFilled = (...candidates: unknown[]): unknown =>
     candidates.find((value) => Array.isArray(value) && value.length > 0)
     ?? candidates.find((value) => Boolean(value));
-  const hobbies = entries(firstFilled(p.hobbies, llm.hobbies, p.hobbies_and_interests, llm.hobbies_and_interests), "name").map((h) => ({
+  const hobbies = entries(firstFilled(p.hobbies, llm.hobbies, p.hobbies_and_interests, llm.hobbies_and_interests), "name", "hobby").map((h) => ({
     ...mappedId(h),
     name: str(h.name) || str(h.hobby),
-    description: str(h.description),
+    description: str(h.description) || unusedText(h, str(h.name) || str(h.hobby)),
   }));
 
   /* ── Interests ── */
-  const interests = entries(p.interests || llm.interests, "name").map((i) => ({
+  const interests = entries(p.interests || llm.interests, "name", "interest").map((i) => ({
     ...mappedId(i),
     name: str(i.name) || str(i.interest),
-    description: str(i.description),
+    description: str(i.description) || unusedText(i, str(i.name) || str(i.interest)),
     category: str(i.category),
   }));
 
@@ -1109,6 +1143,42 @@ function splitIntoPoints(raw: unknown): string[] {
   return [];
 }
 
+/**
+ * A listed section the resume wrote as "Heading" then "Description" lines (the parser flattens them into one
+ * list): one field per heading, label = heading, value = description. Lines with no heading stay a plain list.
+ */
+function toListedSectionFields(data: unknown, sectionName: string): CustomField[] {
+  const base = toCustomFields(data, sectionName);
+  const lines = base.length === 1 && base[0].fieldType === "list" ? (base[0].value as string[]) : [];
+  const isTitle = (line: string) => line.split(/\s+/).length <= 7 && !/[.!?]\s*$/.test(line);
+  const fields: CustomField[] = [];
+  let loose: string[] = [];
+  const flush = () => {
+    if (loose.length) fields.push({ id: uid(), fieldName: sectionName, fieldType: "list", value: loose });
+    loose = [];
+  };
+  let paired = false;
+  for (let i = 0; i < lines.length; i++) {
+    const next = lines[i + 1];
+    if (isTitle(lines[i]) && next !== undefined && !isTitle(next)) {
+      flush();
+      fields.push({ id: uid(), fieldName: lines[i], fieldType: "textarea", value: next });
+      paired = true;
+      i++;
+    } else {
+      loose.push(lines[i]);
+    }
+  }
+  flush();
+  return paired ? fields : base;
+}
+
+// Parsed section lists the builder has no editor section for, with the heading they are shown under.
+const UNHEADED_SECTION_KEYS: ReadonlyArray<readonly [string, string]> = [
+  ["extracurricular_activities", "Extra-Curricular Activities"],
+  ["co_curricular_activities", "Co-Curricular Activities"],
+];
+
 function buildCustomSections(p: AnyRecord, llm: AnyRecord = {}): CustomSection[] {
   // A saved builder/enhanced resume owns this collection. In particular, an
   // explicit [] means the user deleted every custom section and must not fall
@@ -1170,8 +1240,12 @@ function buildCustomSections(p: AnyRecord, llm: AnyRecord = {}): CustomSection[]
     const sectionMeta = Array.isArray(p.section_metadata)
       ? (p.section_metadata as AnyRecord[])
       : [];
+    // Keys the loop below turned into a section. A key that is only named in section_metadata (its list is in
+    // llm_data, or the row has no heading) adds nothing here and is still synthesised further down.
+    const addedKeys = new Set<string>();
 
     for (const meta of sectionMeta) {
+      if (!meta || typeof meta !== "object") continue;
       const originalName = typeof meta.original_name === "string" ? meta.original_name.trim() : "";
       const mappedTo = typeof meta.mapped_to === "string" ? meta.mapped_to.trim() : "";
 
@@ -1184,6 +1258,7 @@ function buildCustomSections(p: AnyRecord, llm: AnyRecord = {}): CustomSection[]
 
       const fields = toCustomFields(sectionData, originalName);
       if (fields.length === 0) continue;
+      addedKeys.add(mappedTo);
 
       // careerbot-ai maps a "Core Competencies" (or "Key Competencies")
       // heading to core_competencies. Tag it so the synthesis below sees the
@@ -1194,6 +1269,36 @@ function buildCustomSections(p: AnyRecord, llm: AnyRecord = {}): CustomSection[]
         fields,
         ...(mappedTo === "core_competencies" ? { source: "core_competencies" as const } : {}),
       });
+    }
+
+    // An enhanced resume (the builder's import path) keeps the parsed section lists but not section_metadata,
+    // so the loop above finds no heading for them. The builder has no editor section for these, so each one
+    // not already added by heading becomes a custom section instead of vanishing from the preview and export.
+    const haveHeading = new Set(sections.map(section => normalizeCustomSectionName(section.sectionName)));
+    // Sections added here, by heading: both keys can carry the same metadata heading, and the second list joins the first.
+    const synthesised = new Map<string, CustomSection>();
+    for (const [key, defaultHeading] of UNHEADED_SECTION_KEYS) {
+      // A heading the resume itself used for that list ("Extracurricular Activities") was already added by the loop above.
+      if (addedKeys.has(key)) continue;
+      // The loop found no list for a heading section_metadata names (the list is only in llm_data): keep that heading,
+      // unless the loop already used it for another list; then the default heading.
+      const metaHeading = sectionMeta
+        .filter(meta => str(meta?.mapped_to) === key)
+        .map(meta => str(meta.original_name))
+        .find(Boolean);
+      const heading = [metaHeading, defaultHeading]
+        .find((name): name is string => Boolean(name) && !haveHeading.has(normalizeCustomSectionName(name as string)));
+      if (!heading) continue;
+      const fields = toListedSectionFields(p[key] ?? llm[key], heading);
+      if (fields.length === 0) continue;
+      const existing = synthesised.get(normalizeCustomSectionName(heading));
+      if (existing) {
+        existing.fields.push(...fields);
+        continue;
+      }
+      const section: CustomSection = { id: uid(), sectionName: heading, fields };
+      sections.push(section);
+      synthesised.set(normalizeCustomSectionName(heading), section);
     }
   }
 

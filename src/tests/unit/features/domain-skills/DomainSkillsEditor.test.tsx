@@ -49,6 +49,7 @@ vi.mock('@/modules/candidate-features/resume-builder/creation/_components/editor
       placeholder?: string;
       selectedTechnologies: string[];
       onTechnologiesChange: (s: string[]) => void;
+      onAddSkill?: (s: string) => Promise<void>;
       onRemoveSkill?: (s: string) => Promise<void>;
     },
     _ref,
@@ -62,6 +63,11 @@ vi.mock('@/modules/candidate-features/resume-builder/creation/_components/editor
         'button',
         { 'data-testid': `add-${id}`, onClick: () => props.onTechnologiesChange([...props.selectedTechnologies, 'NewSkill']) },
         'add',
+      ),
+      React.createElement(
+        'button',
+        { 'data-testid': `api-add-${id}`, onClick: () => props.onAddSkill?.('NewSkill').catch(() => undefined) },
+        'api add',
       ),
       React.createElement(
         'button',
@@ -282,7 +288,7 @@ describe('Skills editor — removing a skill that has no stored id', () => {
 
 describe('Skills editor — re-creating a deleted predefined category', () => {
   const nameCategory = (name: string) => {
-    fireEvent.click(screen.getByText('Add Custom Category'));
+    fireEvent.click(screen.getByText('Add custom category'));
     const input = screen.getByPlaceholderText('Category name (e.g. Architecture Patterns)');
     fireEvent.change(input, { target: { value: name } });
     fireEvent.blur(input);
@@ -458,5 +464,262 @@ describe('Skills editor — renaming a custom category', () => {
     fireEvent.blur(input);
     expect(mockRenameCategory).not.toHaveBeenCalled();
     expect(customNames()).toEqual(['DevOps Tools']);
+  });
+});
+
+// A custom category named like a built-in one ("Framework") is stored by the API in
+// that built-in bucket, but only when it is sent under the built-in's own name: sent as
+// typed, the API treats "Framework" as a new custom category and refuses it.
+describe('Skills editor — custom category named like a built-in category', () => {
+  const withCustom = (name: string, skillIdMap: Record<string, string> = {}) => ({
+    ...baseSkills(),
+    custom_categories: [{ id: 'c1', name, skills: ['Next.js'] }],
+    skill_id_map: skillIdMap,
+  });
+
+  it('adds a skill to "Framework" under the built-in name frameworks', async () => {
+    const { addSkillToCategory } = await import('@/api/resumeApi');
+    const { toast } = await import('sonner');
+    render(<Harness initial={{ resume_id: 'r1', categorizedSkills: withCustom('Framework') }} />);
+    fireEvent.click(screen.getByTestId('api-add-Add Framework skills...'));
+    await waitFor(() => expect(addSkillToCategory).toHaveBeenCalledWith('r1', 'frameworks', 'NewSkill'));
+    expect(toast.success).toHaveBeenCalledWith('Skill added successfully.');
+    // The box keeps the name the user typed; only the call to the API uses the built-in name.
+    expect(
+      (latest.data!.categorizedSkills as unknown as { skill_id_map: Record<string, string> }).skill_id_map,
+    ).toEqual({ 'Framework:NewSkill': 'new-id' });
+  });
+
+  it('adds a skill to "Framework" of an enhanced resume under the built-in name too', async () => {
+    search.source = 'enhanced';
+    const { addSkillToEnhancedResume } = await import('@/api/enhancerApi');
+    vi.mocked(addSkillToEnhancedResume).mockResolvedValueOnce({ id: 'enh-id' } as never);
+    render(<Harness initial={{ resume_id: 'r1', categorizedSkills: withCustom('Framework') }} />);
+    fireEvent.click(screen.getByTestId('api-add-Add Framework skills...'));
+    await waitFor(() => expect(addSkillToEnhancedResume).toHaveBeenCalledWith('r1', 'frameworks', 'NewSkill'));
+  });
+
+  it('removes a skill of "Framework" under the built-in name', async () => {
+    render(
+      <Harness initial={{ resume_id: 'r1', categorizedSkills: withCustom('Framework', { 'Framework:Next.js': 'skill-9' }) }} />,
+    );
+    fireEvent.click(screen.getByTestId('remove-Add Framework skills...'));
+    await waitFor(() => expect(mockDeleteSkillById).toHaveBeenCalledWith('r1', 'frameworks', 'skill-9'));
+  });
+
+  it('does NOT delete "Framework" while the built-in Frameworks category is still on screen (it would clear that bucket)', async () => {
+    const { deleteSkillCategory } = await import('@/api/resumeApi');
+    const { toast } = await import('sonner');
+    render(<Harness initial={{ resume_id: 'r1', categorizedSkills: withCustom('Framework') }} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Framework' }));
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+    expect(deleteSkillCategory).not.toHaveBeenCalled();
+  });
+
+  it('deletes "Framework" under the built-in name once the built-in Frameworks category has been deleted', async () => {
+    const { deleteSkillCategory } = await import('@/api/resumeApi');
+    const skills = { ...withCustom('Framework'), frameworks: [], hidden_predefined_categories: ['frameworks'] };
+    render(<Harness initial={{ resume_id: 'r1', categorizedSkills: skills }} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Framework' }));
+    await waitFor(() => expect(deleteSkillCategory).toHaveBeenCalledWith('r1', 'frameworks'));
+  });
+
+  // An enhanced resume does not show the built-in rows, but its Frameworks bucket still holds React. A category delete
+  // for "Framework" goes out as "frameworks", so it would wipe React and leave the custom category's own bucket alone.
+  it('does NOT delete "Framework" of an enhanced resume while the built-in Frameworks bucket still holds skills', async () => {
+    search.source = 'enhanced';
+    const { deleteSkillCategoryFromEnhancedResume } = await import('@/api/enhancerApi');
+    const { toast } = await import('sonner');
+    render(<Harness initial={{ resume_id: 'r1', categorizedSkills: withCustom('Framework') }} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Framework' }));
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+    expect(deleteSkillCategoryFromEnhancedResume).not.toHaveBeenCalled();
+    expect(latest.data!.categorizedSkills!.frameworks).toEqual(['React']);
+  });
+
+  // An enhanced resume lists its built-in buckets as custom boxes ("Soft Skills" from the parser). A second box named
+  // "Soft Skill" sends its skills to the same softSkills bucket, so deleting it would clear the parser's Soft Skills.
+  it('does NOT delete a box of an enhanced resume when another box with skills maps to the same built-in bucket', async () => {
+    search.source = 'enhanced';
+    const { deleteSkillCategoryFromEnhancedResume } = await import('@/api/enhancerApi');
+    const { toast } = await import('sonner');
+    const skills = {
+      ...baseSkills(),
+      soft_skills: [] as string[],
+      custom_categories: [
+        { id: 'c1', name: 'Soft Skills', skills: ['Leadership'] },
+        { id: 'c2', name: 'Soft Skill', skills: ['Empathy'] },
+      ],
+    };
+    render(<Harness initial={{ resume_id: 'r1', categorizedSkills: skills }} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Soft Skill' }));
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+    expect(deleteSkillCategoryFromEnhancedResume).not.toHaveBeenCalled();
+  });
+
+  it('deletes "Framework" of an enhanced resume under the built-in name when the Frameworks bucket is empty', async () => {
+    search.source = 'enhanced';
+    const { deleteSkillCategoryFromEnhancedResume } = await import('@/api/enhancerApi');
+    vi.mocked(deleteSkillCategoryFromEnhancedResume).mockResolvedValueOnce(undefined as never);
+    render(<Harness initial={{ resume_id: 'r1', categorizedSkills: { ...withCustom('Framework'), frameworks: [] } }} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Framework' }));
+    await waitFor(() => expect(deleteSkillCategoryFromEnhancedResume).toHaveBeenCalledWith('r1', 'frameworks'));
+  });
+
+  it('sends no request when an empty custom category is removed (nothing is stored for it)', async () => {
+    const { deleteSkillCategory } = await import('@/api/resumeApi');
+    const skills = { ...baseSkills(), custom_categories: [{ id: 'c1', name: 'Framework', skills: [] as string[] }] };
+    render(<Harness initial={{ resume_id: 'r1', categorizedSkills: skills }} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Framework' }));
+    await waitFor(() => expect(screen.queryByDisplayValue('Framework')).toBeNull());
+    expect(deleteSkillCategory).not.toHaveBeenCalled();
+  });
+
+  it('refuses to name a new category "Framework" while the built-in Frameworks category is on screen', async () => {
+    const { toast } = await import('sonner');
+    render(<Harness initial={{ resume_id: 'r1', categorizedSkills: baseSkills() }} />);
+    fireEvent.click(screen.getByText('Add custom category'));
+    const input = screen.getByPlaceholderText('Category name (e.g. Architecture Patterns)');
+    fireEvent.change(input, { target: { value: 'Framework' } });
+    fireEvent.blur(input);
+    expect(toast.error).toHaveBeenCalledWith('"Framework" is a built-in category name. Please choose a different name.');
+  });
+
+  it('still sends any other custom name as typed', async () => {
+    const { addSkillToCategory } = await import('@/api/resumeApi');
+    render(<Harness initial={{ resume_id: 'r1', categorizedSkills: withCustom('DevOps Tools') }} />);
+    fireEvent.click(screen.getByTestId('api-add-Add DevOps Tools skills...'));
+    await waitFor(() => expect(addSkillToCategory).toHaveBeenCalledWith('r1', 'DevOps Tools', 'NewSkill'));
+  });
+});
+
+// Frameworks & Libraries is sent to the API as "Software Frameworks & Libraries", but a record
+// saved earlier (or parsed / AI-written) holds its skills under the label's own slug. The editor
+// shows both as one category, so delete and remove have to reach the bucket that holds the skill.
+describe('Skills editor — domain category stored under the label name', () => {
+  const notFound = (what: string) => new Error(`Validation error on field 'category': ${what}`);
+  const frameworksSkills = (skill_id_map: Record<string, string> = {}) => ({
+    ...baseSkills(),
+    frameworks_libraries: ['React / Vue / Angular', 'React'],
+    skill_id_map,
+  });
+
+  it('removes the category from both names it can be stored under', async () => {
+    applyCareerTemplate('software_engineering');
+    const { deleteSkillCategory } = await import('@/api/resumeApi');
+    vi.mocked(deleteSkillCategory).mockRejectedValueOnce(notFound('Category not found: Software Frameworks & Libraries'));
+    const { toast } = await import('sonner');
+    render(<Harness initial={{ resume_id: 'r1', categorizedSkills: frameworksSkills() }} />);
+    fireEvent.click(await screen.findByTitle('Remove Frameworks & Libraries category'));
+
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Category deleted successfully.'));
+    expect(deleteSkillCategory).toHaveBeenNthCalledWith(1, 'r1', 'Software Frameworks & Libraries');
+    expect(deleteSkillCategory).toHaveBeenNthCalledWith(2, 'r1', 'Frameworks & Libraries');
+    expect(toast.error).not.toHaveBeenCalled();
+    expect((latest.data!.categorizedSkills as Record<string, unknown>).hidden_predefined_categories).toContain('frameworks_libraries');
+  });
+
+  it('removes a skill from the bucket that holds it when the first name does not', async () => {
+    applyCareerTemplate('software_engineering');
+    mockDeleteSkillById.mockRejectedValueOnce(notFound("Skill with ID 'old-1' not found in Software Frameworks & Libraries"));
+    const { toast } = await import('sonner');
+    render(
+      <Harness initial={{ resume_id: 'r1', categorizedSkills: frameworksSkills({ 'frameworks_libraries:React / Vue / Angular': 'old-1' }) }} />,
+    );
+    fireEvent.click(await screen.findByTestId('remove-Frameworks & Libraries'));
+
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Skill removed successfully.'));
+    expect(mockDeleteSkillById).toHaveBeenNthCalledWith(1, 'r1', 'Software Frameworks & Libraries', 'old-1');
+    expect(mockDeleteSkillById).toHaveBeenNthCalledWith(2, 'r1', 'Frameworks & Libraries', 'old-1');
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it('removes both copies, each with its own id, when the load recorded the skill in both buckets', async () => {
+    applyCareerTemplate('software_engineering');
+    const { skillBucketIdKey } = await import('@/config/domainSkills');
+    const { toast } = await import('sonner');
+    const map = {
+      'frameworks_libraries:React / Vue / Angular': 'old-1',
+      [skillBucketIdKey('frameworks_libraries', 'Software Frameworks & Libraries', 'React / Vue / Angular')]: 'new-1',
+      [skillBucketIdKey('frameworks_libraries', 'Frameworks & Libraries', 'React / Vue / Angular')]: 'old-1',
+    };
+    render(<Harness initial={{ resume_id: 'r1', categorizedSkills: frameworksSkills(map) }} />);
+    fireEvent.click(await screen.findByTestId('remove-Frameworks & Libraries'));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Skill removed successfully.'));
+    expect(mockDeleteSkillById).toHaveBeenCalledTimes(2);
+    expect(mockDeleteSkillById).toHaveBeenNthCalledWith(1, 'r1', 'Software Frameworks & Libraries', 'new-1');
+    expect(mockDeleteSkillById).toHaveBeenNthCalledWith(2, 'r1', 'Frameworks & Libraries', 'old-1');
+  });
+
+  it('with both buckets recorded, a copy already gone is skipped, but a skill found in neither is an error', async () => {
+    applyCareerTemplate('software_engineering');
+    const { skillBucketIdKey } = await import('@/config/domainSkills');
+    const { toast } = await import('sonner');
+    const map = {
+      'frameworks_libraries:React / Vue / Angular': 'old-1',
+      [skillBucketIdKey('frameworks_libraries', 'Software Frameworks & Libraries', 'React / Vue / Angular')]: 'new-1',
+      [skillBucketIdKey('frameworks_libraries', 'Frameworks & Libraries', 'React / Vue / Angular')]: 'old-1',
+    };
+    mockDeleteSkillById
+      .mockRejectedValueOnce(notFound("Skill with ID 'new-1' not found in Software Frameworks & Libraries"))
+      .mockRejectedValueOnce(notFound("Skill with ID 'old-1' not found in Frameworks & Libraries"));
+    render(<Harness initial={{ resume_id: 'r1', categorizedSkills: frameworksSkills(map) }} />);
+    fireEvent.click(await screen.findByTestId('remove-Frameworks & Libraries'));
+    await waitFor(() => expect(mockDeleteSkillById).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+    expect(toast.success).not.toHaveBeenCalledWith('Skill removed successfully.');
+  });
+
+  it('does not try the second name when the first one removed the skill', async () => {
+    applyCareerTemplate('software_engineering');
+    render(<Harness initial={{ resume_id: 'r1', categorizedSkills: frameworksSkills({ 'frameworks_libraries:React / Vue / Angular': 'new-1' }) }} />);
+    fireEvent.click(await screen.findByTestId('remove-Frameworks & Libraries'));
+    await waitFor(() => expect(mockDeleteSkillById).toHaveBeenCalledTimes(1));
+    expect(mockDeleteSkillById).toHaveBeenCalledWith('r1', 'Software Frameworks & Libraries', 'new-1');
+  });
+
+  // The loader records each bucket's own id (skillBucketIdKey) when the skill sits in both buckets; the copy left in
+  // either would come back on reload, so both are deleted, each by its own id. Without a recorded second copy (above)
+  // the second name is not tried.
+  it('deletes both copies, each by its own id, when the skill sits in both buckets', async () => {
+    applyCareerTemplate('software_engineering');
+    const { toast } = await import('sonner');
+    render(
+      <Harness
+        initial={{
+          resume_id: 'r1',
+          categorizedSkills: frameworksSkills({
+            'frameworks_libraries:React / Vue / Angular': 'new-1',
+            'frameworks_libraries@software_frameworks_libraries:React / Vue / Angular': 'new-1',
+            'frameworks_libraries@frameworks_libraries:React / Vue / Angular': 'old-1',
+          }),
+        }}
+      />,
+    );
+    fireEvent.click(await screen.findByTestId('remove-Frameworks & Libraries'));
+
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Skill removed successfully.'));
+    expect(mockDeleteSkillById.mock.calls).toEqual([
+      ['r1', 'Software Frameworks & Libraries', 'new-1'],
+      ['r1', 'Frameworks & Libraries', 'old-1'],
+    ]);
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it('tells the user why the API refused the delete instead of a generic message', async () => {
+    applyCareerTemplate('software_engineering');
+    const { deleteSkillCategory } = await import('@/api/resumeApi');
+    const refusal = Object.assign(new Error('refused'), {
+      response: { status: 400, data: { error: { message: "Validation error on field 'skills': Cannot delete category 'Software Frameworks & Libraries': at least 1 skill(s) required across the entire skills section. Current total: 2" } } },
+    });
+    vi.mocked(deleteSkillCategory).mockRejectedValueOnce(refusal);
+    const { toast } = await import('sonner');
+    render(<Harness initial={{ resume_id: 'r1', categorizedSkills: frameworksSkills() }} />);
+    fireEvent.click(await screen.findByTitle('Remove Frameworks & Libraries category'));
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(expect.stringContaining('at least 1 skill(s) required')));
+    expect(toast.success).not.toHaveBeenCalled();
+    // The delete did not land, so the category stays.
+    expect((latest.data!.categorizedSkills as Record<string, unknown>).hidden_predefined_categories ?? []).not.toContain('frameworks_libraries');
   });
 });

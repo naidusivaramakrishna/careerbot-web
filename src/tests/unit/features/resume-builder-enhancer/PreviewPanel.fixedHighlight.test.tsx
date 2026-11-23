@@ -76,6 +76,8 @@ describe("PreviewPanel — green highlight for text written by a fix", () => {
   beforeEach(() => {
     mockedUseResume.mockReset();
     resetFixedTextBaselines();
+    // the test setup's localStorage cannot be listed, so the reset above cannot clear the kept baselines
+    window.localStorage.clear();
     registry.clear();
     vi.stubGlobal("CSS", { highlights: registry });
     vi.stubGlobal("Highlight", FakeHighlight);
@@ -106,11 +108,12 @@ describe("PreviewPanel — green highlight for text written by a fix", () => {
     mockState([suggestion("c1", "Contact", "pending")], before, 0);
     const view = await renderPanel();
 
-    // Typing changes resumeData with no enhancedDataVersion bump.
+    // Typing changes resumeData with no enhancedDataVersion bump. The typed text is green already: any change
+    // to the resume is, whether or not a card is involved.
     mockState([suggestion("c1", "Contact", "pending")], typed, 0);
     view.rerender(panel());
     await settle();
-    expect(registry.has("ats-fixed-text")).toBe(false);
+    expect(registry.has("ats-fixed-text")).toBe(true);
 
     // Confirming only flips the card; the data does not change in that render.
     mockState([suggestion("c1", "Contact", "fixed")], typed, 1);
@@ -163,10 +166,10 @@ describe("PreviewPanel — green highlight for text written by a fix", () => {
     expect(view.queryByTestId("ats-fixed-section-style")).toBeNull();
   });
 
-  it("never highlights Formatting fixes or a non-enhanced resume", async () => {
+  it("highlights nothing for a Formatting fix, or a fix on a non-enhanced resume, that changed no text", async () => {
     mockState([suggestion("formatting_1", "Formatting", "pending")], OLD, 0);
     const first = await renderPanel();
-    mockState([suggestion("formatting_1", "Formatting", "fixed")], NEW, 1);
+    mockState([suggestion("formatting_1", "Formatting", "fixed")], OLD, 1);
     first.rerender(panel());
     await settle();
     expect(registry.has("ats-fixed-text")).toBe(false);
@@ -175,11 +178,58 @@ describe("PreviewPanel — green highlight for text written by a fix", () => {
 
     mockState([suggestion("s1", "Leadership", "pending")], OLD, 0);
     const second = await renderPanel(false);
-    mockState([suggestion("s1", "Leadership", "fixed")], NEW, 1);
+    mockState([suggestion("s1", "Leadership", "fixed")], OLD, 1);
     second.rerender(panel(false));
     await settle();
     expect(registry.has("ats-fixed-text")).toBe(false);
     expect(second.queryByTestId("ats-fixed-section-style")).toBeNull();
+  });
+
+  // An uploaded resume has a baseline (the file as uploaded), so a change to it is highlighted, suggestion or not.
+  it("highlights text changed by hand, with no suggestion involved, on an enhanced resume", async () => {
+    mockState([], OLD, 0);
+    const view = await renderPanel(true);
+    expect(registry.has("ats-fixed-text")).toBe(false);
+
+    mockState([], NEW, 0);
+    view.rerender(panel(true));
+    await settle();
+    expect(registry.has("ats-fixed-text")).toBe(true);
+    expect(sectionCss(view)).toBe("");
+
+    // Putting the text back as it was takes the highlight off.
+    mockState([], OLD, 0);
+    view.rerender(panel(true));
+    await settle();
+    expect(registry.has("ats-fixed-text")).toBe(false);
+  });
+
+  // A resume built from scratch starts empty: everything typed would count as "changed". Only a suggestion fix
+  // highlights there, never plain typing.
+  it("does not highlight text the user types into a from-scratch resume", async () => {
+    const EMPTY = { skills: [], workExperience: [] };
+    mockState([], EMPTY, 0);
+    const view = await renderPanel(false);
+    expect(registry.has("ats-fixed-text")).toBe(false);
+
+    mockState([], OLD, 0);
+    view.rerender(panel(false));
+    await settle();
+    expect(registry.has("ats-fixed-text")).toBe(false);
+
+    // ... and editing it afterwards does not either
+    mockState([], NEW, 0);
+    view.rerender(panel(false));
+    await settle();
+    expect(registry.has("ats-fixed-text")).toBe(false);
+    expect(sectionCss(view)).toBe("");
+  });
+
+  it("keeps no changed-text baseline in the browser for a from-scratch resume", async () => {
+    mockState([], OLD, 0);
+    await renderPanel(false);
+
+    expect(Object.keys(window.localStorage).filter((key) => key.startsWith("ats-changed-text-baseline:"))).toEqual([]);
   });
 });
 
@@ -187,6 +237,8 @@ describe("PreviewPanel — never highlights a whole section", () => {
   beforeEach(() => {
     mockedUseResume.mockReset();
     resetFixedTextBaselines();
+    // the test setup's localStorage cannot be listed, so the reset above cannot clear the kept baselines
+    window.localStorage.clear();
     registry.clear();
     vi.stubGlobal("CSS", { highlights: registry });
     vi.stubGlobal("Highlight", FakeHighlight);

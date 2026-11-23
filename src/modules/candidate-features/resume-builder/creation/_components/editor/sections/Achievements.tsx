@@ -1,3 +1,4 @@
+import { entriesWithEditingInPlace } from "../../../_utils/entryOrder";
 import React, { useRef, useEffect, useState } from "react";
 import { useResume } from "../../../_context/ResumeContext";
 import { useAISuggestions } from "../../../_hooks/useAISuggestions";
@@ -17,7 +18,7 @@ import {
 } from "react-icons/fa";
 import { RiEdit2Fill } from 'react-icons/ri';
 import { Trash2, ArrowLeft } from 'lucide-react';
-import { LuPlus } from 'react-icons/lu';
+import AddEntryButton from '../AddEntryButton';
 import NibPenSparkleIcon from "../NibPenSparkleIcon";
 import { deleteResumeSectionItem } from "@/api/resumeApi";
 import { deleteSectionItemFromEnhancedResume } from "@/api/enhancerApi";
@@ -70,7 +71,7 @@ const Achievements: React.FC = () => {
     activePopup,
     setActivePopup,
     generateSuggestions,
-  } = useAISuggestions();
+  } = useAISuggestions({ topUp: true });   // bullet section: top up a short answer (once per click)
 
   const {
     errors,
@@ -149,7 +150,7 @@ const Achievements: React.FC = () => {
     // Internships.tsx's sibling effect for why backfilling an id by array
     // POSITION is unsound (it can hand a new entry an existing entry's id,
     // and the next save then overwrites that existing entry).
-    const allEntries = [...savedEntries, ...editingEntries.filter(hasValidData)];
+    const allEntries = entriesWithEditingInPlace(savedEntries, editingEntries.filter(hasValidData), editingOriginalIndex);
     setResumeData(prev => {
       if (JSON.stringify(prev.achievements) === JSON.stringify(allEntries)) return prev;
       return { ...prev, achievements: allEntries };
@@ -477,13 +478,7 @@ Recognized with Employee of the Year award for driving 40% increase in team prod
           </div>
 
           <div className="pt-2">
-            <button
-              type="button"
-              onClick={addNewEntry}
-              className="flex w-fit p-3 items-center justify-center text-xs font-semibold bg-[#e5e5e5] hover:bg-[#2557a7] rounded-full transition-colors group"
-            >
-              <LuPlus size={20} className="text-[#595959] group-hover:text-white"/>
-            </button>
+            <AddEntryButton label="Add achievement" onClick={addNewEntry} />
           </div>
         </div>
       )}

@@ -8,8 +8,13 @@ import { useResume } from "../../_context/ResumeContext";
 import { useSavedResumeSnapshot } from "../../_hooks/useSavedResumeSnapshot";
 import { getAiScoreReadiness, joinLabels } from "../../_utils/aiScoreReadiness";
 import { useResumeScorePreview } from "../../_hooks/useResumeScorePreview";
+import { useBuilderScoreSuggestions } from "../../_hooks/useBuilderScoreSuggestions";
+import AiImprovementGroups from "./AiImprovements";
 import { ArrowRight, CheckCircle2, ChevronRight, ChevronUp, Clock, Loader2, Pencil, RefreshCw, TrendingUp, Undo2, Zap } from "lucide-react";
-import { getEnhancedCurrentScore } from "../../_utils/enhancedScore";
+import { formatPoints, getEnhancedCurrentScore } from "../../_utils/enhancedScore";
+import { splitScoreGain } from "../../_utils/splitScoreGain";
+import { getNeedsValue, type BlankSlot } from "@/api/enhancerApi";
+import BlankValueDialog from "./BlankValueDialog";
 import {
   isBulkAutoFixSuggestion,
   suggestionProgressWeight,
@@ -20,7 +25,7 @@ import { SECTION_STATE_KEYS } from "../../_utils/sectionPayloadKeys";
 import type { PreviewScoreSuggestion } from "../../_lib/computePreviewScore";
 import { setBuilderFixUnits } from "../../_lib/builderFixHighlights";
 import { collectTextUnits, unitKey } from "../../_utils/fixedTextHighlight";
-import { SCORE_WEIGHTS, getScoreBand } from "../../_lib/previewScoreRules";
+import { SCORE_TONE_COLORS, SCORE_WEIGHTS, getScoreToneBand, getScoreTone, scoreToneColors, scoreToneLabel } from "../../_lib/previewScoreRules";
 
 // After an edit makes the AI score stale, wait this long for the edits to settle before asking again
 // (the backend skips the AI when nothing it scores has changed, and caps AI calls per user per day).
@@ -30,19 +35,20 @@ const STALE_RECALC_DELAY_MS = 8000;
 const SCORE_POLL_INTERVAL_MS = 3000;
 const SCORE_POLL_WINDOW_MS = 240_000;
 
-// Section names the AI scores, in display order, with the label shown for each.
-const AI_SECTION_LABELS: ReadonlyArray<readonly [string, string]> = [
-  ["personalInfo", "Contact Information"],
-  ["headline", "Headline"],
-  ["professionalSummary", "Professional Summary"],
-  ["workExperience", "Work Experience"],
-  ["internships", "Internships"],
-  ["projects", "Projects"],
-  ["education", "Education"],
-  ["skills", "Skills"],
-  ["certifications", "Certifications"],
-  ["atsCompatibility", "ATS Compatibility"],
-  ["careerProgression", "Career Progression"],
+// Sections the AI scores, in display order, with the label shown for each. careerbot-ai names a section by its
+// display name ("Contact", "Experience", ...); a score stored before that used camelCase keys, so both are read.
+const AI_SECTION_LABELS: ReadonlyArray<readonly [readonly string[], string]> = [
+  [["Contact", "personalInfo"], "Contact Information"],
+  [["Headline", "headline"], "Headline"],
+  [["Summary", "professionalSummary"], "Professional Summary"],
+  [["Experience", "workExperience"], "Work Experience"],
+  [["Internships", "internships"], "Internships"],
+  [["Projects", "projects"], "Projects"],
+  [["Education", "education"], "Education"],
+  [["Skills", "skills"], "Skills"],
+  [["Certifications", "certifications"], "Certifications"],
+  [["ATS Compatibility", "atsCompatibility"], "ATS Compatibility"],
+  [["Career Progression", "careerProgression"], "Career Progression"],
 ];
 
 type AiSections = Record<string, { score: number; max_pts?: number }>;
@@ -60,11 +66,13 @@ const MISSING_FIELD_LABELS: Record<string, string> = {
   certifications: "Certifications",
 };
 
-// Semantic tier palette — independent from brand accent
+// Semantic tier palette, independent from the brand accent. It has no cut-offs of its own: a section's colour comes
+// from the same rule as the score ring (see getScoreTone), so a bar and the ring never use different bands.
+const TIER_DOT = { good: "bg-emerald-400", mid: "bg-amber-400", low: "bg-red-400" } as const;
 function tier(score: number) {
-  if (score >= 70) return { arc: "#10B981", light: "#ECFDF5", muted: "#D1FAE5", text: "#065F46", dot: "bg-emerald-400" };
-  if (score >= 40) return { arc: "#F59E0B", light: "#FFFBEB", muted: "#FEF3C7", text: "#92400E", dot: "bg-amber-400"   };
-  return               { arc: "#EF4444", light: "#FEF2F2", muted: "#FEE2E2", text: "#991B1B", dot: "bg-red-400"     };
+  const tone = getScoreTone(score);
+  const colors = SCORE_TONE_COLORS[tone];
+  return { arc: colors.arc, light: colors.pillBg, muted: colors.track, text: colors.pillText, dot: TIER_DOT[tone] };
 }
 
 // Extract 1-based entry number from messages like "Project 1: ...", "Education entry 2: ..."
@@ -287,7 +295,7 @@ export function ImprovementGroups({
                   const route = getScoreSectionAction(item.section, item.message);
                   return (
                     <div key={item.id} className="rounded-lg border border-[#e3e9f2] bg-white p-4">
-                      <p className="text-[14px] font-bold leading-snug text-gray-900">{item.message}</p>
+                      <p className="text-[13px] font-medium leading-snug text-gray-900">{item.message}</p>
                       <p className="mt-1 text-[13px] leading-snug text-gray-600">Fixing this improves your {item.section} score.</p>
                       {route && onFixNow ? (
                         <div className="mt-3 flex items-center justify-end">
@@ -384,16 +392,42 @@ export function simplifySuggestion(message: string): { entry?: string; text: str
 const sameText = (a?: string | null, b?: string | null) =>
   (a ?? "").toLowerCase().replace(/[^a-z0-9]/g, "") === (b ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
 
+const squash = (text?: string | null) => (text ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
+
+/**
+ * Would printing `text` repeat what the Before / After boxes print? careerbot-ai builds a rewrite's message as
+ * "before -> after", or sends the rewritten text itself, and the exact wording drifts (case, quotes, an ellipsis,
+ * a prefix such as "Suggested summary:"), so letters and digits are compared, not the raw strings. Text counts as a
+ * repeat when it equals one box, equals both joined, or shares a 40-letter run with one: a short instruction that
+ * merely mentions a short box ("Rename the section title to Professional Summary.") does not.
+ */
+export function repeatsChange(text: string | null | undefined, before?: string | null, after?: string | null): boolean {
+  const t = squash(text);
+  const boxes = [squash(before), squash(after)].filter(Boolean);
+  if (!t || boxes.length === 0) return false;
+  if (boxes.includes(t) || t === boxes.join("")) return true;
+  const run = Math.min(40, t.length);
+  if (t.length < 20) return false;
+  for (let at = 0; at + run <= t.length; at += 1) {
+    const window = t.slice(at, at + run);
+    if (boxes.some((box) => box.includes(window))) return true;
+  }
+  return false;
+}
+
+/** A button's accessible name keeps the instruction, but never the whole rewritten text the card also prints. */
+const MAX_ACCESSIBLE_TITLE = 80;
+const accessibleTitle = (title: string) => title.length > MAX_ACCESSIBLE_TITLE ? `${title.slice(0, MAX_ACCESSIBLE_TITLE - 1)}…` : title;
+
 /** What a suggestion would change: "Section title SUMMARY -> Professional Summary", or the proposed text. */
-function SuggestionChange({ suggestion, section }: { suggestion: { message?: string; before_example?: string | null; after_example?: string | null }; section?: string }) {
+function SuggestionChange({ suggestion }: { suggestion: { message?: string; before_example?: string | null; after_example?: string | null } }) {
   const before = suggestion.before_example?.trim();
   const after = suggestion.after_example?.trim();
   if (!after) return null;
-  const short = after.length <= 48 && (!before || before.length <= 48);
+  const short = Boolean(before) && after.length <= 48 && (before?.length ?? 0) <= 48;
   const isTitle = /\b(rename|title|heading)\b/i.test(suggestion.message ?? "");
-  const noun = (section ?? "").trim().split(/\s+/).pop()?.toLowerCase() || "text";
   return (
-    <div className="mt-3 rounded-lg border border-[#dde5f1] bg-[#f3f6fb] px-3 py-2.5 text-[14px] leading-snug">
+    <div className="mt-3 rounded-lg border border-[#dde5f1] bg-[#f3f6fb] px-3 py-2.5 text-[13px] leading-snug">
       {short ? (
         <p className="text-gray-700">
           <span className="text-gray-500">{isTitle ? "Section title" : "Change"} </span>
@@ -401,19 +435,58 @@ function SuggestionChange({ suggestion, section }: { suggestion: { message?: str
           <strong className="font-semibold text-[#1d4fa8]">{after}</strong>
         </p>
       ) : (
-        <>
-          <p className="text-[13px] font-semibold text-gray-500">Proposed {noun}</p>
-          <p className="mt-0.5 text-gray-800">{after}</p>
-        </>
+        <div className="flex flex-col gap-2.5">
+          {before && (
+            <div>
+              <p className="text-[11px] font-bold uppercase tracking-wide text-gray-500">Before</p>
+              <p className="mt-0.5 text-gray-500 line-through decoration-red-500">{before}</p>
+            </div>
+          )}
+          <div className={before ? "border-t border-dashed border-[#cfd9e8] pt-2.5" : undefined}>
+            <p className="text-[11px] font-bold uppercase tracking-wide text-[#17803d]">{before ? "After" : "Will be added"}</p>
+            <p className="mt-0.5 text-gray-900">{after}</p>
+          </div>
+        </div>
       )}
     </div>
   );
 }
 
+type UndoCardFields = { id: string; message: string; before_example?: unknown; after_example?: unknown };
+/**
+ * Which card an Undo spinner belongs to: its score section, id, text and examples, plus its position among cards that
+ * match in all of those (only exact look-alikes). Not the React key: that counts same-id cards within one section only,
+ * and shifts when a sync adds or removes any same-id card before it.
+ */
+function undoCardIdentity(sectionName: string, suggestion: UndoCardFields, sectionCards: UndoCardFields[], index: number): string {
+  const base = (card: UndoCardFields) =>
+    JSON.stringify([sectionName, card.id, card.message, card.before_example ?? null, card.after_example ?? null]);
+  const own = base(suggestion);
+  const twinsBefore = sectionCards.slice(0, index).filter((card) => base(card) === own).length;
+  return `${own}#${twinsBefore}`;
+}
+
 function EnhancedScorePanel({ onFixNow }: { onFixNow?: (section: string, entryIndex?: number) => void }) {
-  const { enhancedAtsScore, enhancedSuggestions, applyAutoFix, undoFix, resumeId: openResumeId } = useResume();
+  const { enhancedAtsScore, enhancedSuggestions, applyAutoFix, undoFix, resumeId: openResumeId, scoreUpdating, confirmingSuggestionIds } = useResume();
   const [applyingSuggestionId, setApplyingSuggestionId] = useState<string | null>(null);
+  // A suggestion whose rewrite still has a blank ("by n%") waits here for the number the user types.
+  // With several blanks it asks for one number for each, and the answer is the list in the order of the text.
+  const [blankPrompt, setBlankPrompt] = useState<{
+    blankText?: string;
+    slots?: BlankSlot[];
+    resolve: (value: string | string[] | null) => void;
+  } | null>(null);
+  const askForBlankValue = (blankText?: string, slots?: BlankSlot[]) =>
+    new Promise<string | string[] | null>((resolve) => {
+      setBlankPrompt((previous) => {
+        previous?.resolve(null);
+        return { blankText, slots, resolve };
+      });
+    });
   const [undoingSuggestionId, setUndoingSuggestionId] = useState<string | null>(null);
+  // The card whose Undo is running (undoCardIdentity): a reused id can show two fixed cards, in one section or in two,
+  // and only the clicked one says "Undoing...".
+  const [undoingCardKey, setUndoingCardKey] = useState<string | null>(null);
   const [targetPickerSuggestionId, setTargetPickerSuggestionId] = useState<string | null>(null);
   // Sections intentionally begin collapsed so the report stays scannable and
   // the user can address one focused group of recommendations at a time.
@@ -434,8 +507,21 @@ function EnhancedScorePanel({ onFixNow }: { onFixNow?: (section: string, entryIn
   // Fixed cards still waiting for the server-confirmed score that pays for them
   // (the status and the refreshed score can land in separate renders).
   const awaitingPointsRef = useRef<string[]>([]);
+  // What each pending card announced (`penalty_pts`), kept after it turns fixed: a bulk apply fixes several cards in one
+  // update, and the score gain is shared between them in proportion to these, not equally.
+  const announcedPointsRef = useRef<Map<string, number>>(new Map());
 
   useEffect(() => {
+    for (const item of enhancedSuggestions) {
+      if (item.status === "fixed") continue;
+      // An id can name another problem after a re-scan or an Undo: the number a pending card announces now replaces the
+      // old one, and a card announcing none must not keep a stale weight.
+      if (typeof item.penalty_pts === "number" && item.penalty_pts > 0) {
+        announcedPointsRef.current.set(item.id, item.penalty_pts);
+      } else {
+        announcedPointsRef.current.delete(item.id);
+      }
+    }
     const fixedNow = new Set(enhancedSuggestions.filter((item) => item.status === "fixed").map((item) => item.id));
     const newlyFixed = Array.from(fixedNow).filter((id) => !prevFixedRef.current.has(id));
     const undone = Array.from(prevFixedRef.current).filter((id) => !fixedNow.has(id));
@@ -457,12 +543,8 @@ function EnhancedScorePanel({ onFixNow }: { onFixNow?: (section: string, entryIn
       setScoreGain({ amount: delta, key: Date.now() });
       const payees = awaitingPointsRef.current;
       if (payees.length > 0) {
-        const share = Math.round((delta / payees.length) * 10) / 10;
-        setPointsBySuggestion((current) => {
-          const next = { ...current };
-          for (const id of payees) next[id] = share;
-          return next;
-        });
+        const shares = splitScoreGain(delta, payees, announcedPointsRef.current);
+        setPointsBySuggestion((current) => ({ ...current, ...shares }));
         awaitingPointsRef.current = [];
       }
     }
@@ -483,7 +565,10 @@ function EnhancedScorePanel({ onFixNow }: { onFixNow?: (section: string, entryIn
   const profile = enhancedAtsScore.profile;
   const breakdown = enhancedAtsScore.section_breakdown ?? {};
   const score = currentScore;
-  const scoreColor = tier(score);
+  // Ring and badge share one colour rule, the same bands as the label inside the ring: green for a good score,
+  // orange for a fair one, red for one that needs work.
+  const scoreTone = scoreToneColors(score);
+  const scoreColor = { light: scoreTone.pillBg, text: scoreTone.pillText };
   // A confirmed "Add all at once" fix must replace its still-pending child
   // cards (e.g. the individual 'Docker'/'AWS' Auto Fix cards) -- otherwise
   // they kept showing as pending even after the bulk fix that covers them
@@ -587,7 +672,16 @@ const openManualFix = (suggestionId: string, section: string, entryIndex?: numbe
   const handleApplyAutoFix = async (suggestionId: string) => {
     setApplyingSuggestionId(suggestionId);
     try {
-      const result = await applyAutoFix(suggestionId);
+      let result;
+      try {
+        result = await applyAutoFix(suggestionId);
+      } catch (error) {
+        const needsValue = getNeedsValue(error);
+        if (!needsValue) throw error;
+        const answer = await askForBlankValue(needsValue.blankText, needsValue.slots);
+        if (!answer) return;   // cancelled: the card stays pending
+        result = await applyAutoFix(suggestionId, answer);
+      }
       toast.success(
         result.scoreConfirmed
           ? `Fix applied. ATS score updated from ${result.beforeScore} to ${result.afterScore}.`
@@ -600,41 +694,59 @@ const openManualFix = (suggestionId: string, section: string, entryIndex?: numbe
     }
   };
 
-  const handleUndo = async (suggestionId: string) => {
+  // `card` is the clicked card: a reused id can name two finished fixes, and only this one is undone.
+  const handleUndo = async (suggestionId: string, card?: (typeof enhancedSuggestions)[number], cardKey?: string) => {
     setUndoingSuggestionId(suggestionId);
+    setUndoingCardKey(cardKey ?? null);
     try {
-      await undoFix(suggestionId);
+      await undoFix(suggestionId, card);
       toast.success("Fix undone. Your ATS score has been refreshed.");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Unable to undo this fix.");
     } finally {
       setUndoingSuggestionId(null);
+      setUndoingCardKey(null);
     }
   };
 
-  const enhBand = getScoreBand(score);
-  const enhBandLabel = { weak: "Needs Work", fair: "Fair Match", good: "Good Match", strong: "Strong Match" }[enhBand];
+  // The enhancer wording and colour bands are the ATS Results ones (see getScoreTone): red below 60, orange from 60 to
+  // 79.9, green from 80, and the label comes from the same rule as the colour.
+  const enhBandLabel = scoreToneLabel(score);
   const enhBandSubtitle = {
-    weak: "Your resume needs more work to match industry standards.",
-    fair: "Your resume is on track. A few improvements will help.",
+    low: "Your resume needs more work to match industry standards.",
+    mid: "Your resume is on track. A few improvements will help.",
     good: "Your resume matches well with industry standards.",
-    strong: "Your resume matches very well with industry standards.",
-  }[enhBand];
-  const rowColor = (pct: number) => (pct >= 75 ? "#22A45D" : pct >= 40 ? "#E0A12A" : "#EF4444");
+  }[getScoreTone(score)];
+  const rowColor = (pct: number) => scoreToneColors(pct).arc;
   const sectionScoreRows = Object.entries(breakdown).map(([name, sec]) => ({ name, pct: getSectionPercentage(sec) }));
   const enhCard = "rounded-xl border border-[#e3e9f2] bg-white p-4";
 
   return (
     <div className="flex min-w-0 flex-col gap-3">
+      {blankPrompt && (
+        <BlankValueDialog
+          blankText={blankPrompt.blankText}
+          slots={blankPrompt.slots}
+          onSubmit={(value) => { blankPrompt.resolve(value); setBlankPrompt(null); }}
+          onCancel={() => { blankPrompt.resolve(null); setBlankPrompt(null); }}
+        />
+      )}
       {/* ── Overall Resume Score ── */}
       <div className={enhCard}>
         <h3 className="text-[15px] font-bold text-gray-900">Overall Resume Score</h3>
         <p className="mt-0.5 text-xs text-gray-600">{enhBandSubtitle}</p>
         <div className="mt-3 flex flex-col items-center gap-2">
           <div key={scoreGain?.key ?? "idle"} className={scoreGain ? "ats-ring-pulse rounded-full" : undefined}>
-            <MultiColorCircularScore value={score} size={104} showMax caption={enhBandLabel} color="#1d4fa8" />
+            {/* One decimal: many fixes recover only 0.2 or 0.4 points, which a whole-number score never shows. */}
+            <MultiColorCircularScore value={score} size={104} showMax precision={1} caption={enhBandLabel} color={scoreTone.arc} />
           </div>
           <div className="flex flex-wrap items-center justify-center gap-1.5">
+            {/* The number above is the last one the server confirmed; a fix that needs a fresh scan takes a few seconds. */}
+            {scoreUpdating && (
+              <span data-testid="score-updating" role="status" aria-live="polite" className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-[#1d4fa8]">
+                <RefreshCw size={10} className="animate-spin" aria-hidden="true" />Updating score…
+              </span>
+            )}
             {scoreGain && (
               <span key={scoreGain.key} role="status" className="ats-gain-pop inline-flex items-center gap-0.5 rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-700">
                 <TrendingUp size={11} aria-hidden="true" />+{Number(scoreGain.amount.toFixed(1))}
@@ -775,10 +887,18 @@ const openManualFix = (suggestionId: string, section: string, entryIndex?: numbe
                           <Pencil size={11} />Open {getScoreSectionAction(name)!.editorSection} in editor
                         </button>
                       ) : null}
-                      {sectionSuggestions.map((suggestion) => {
+                      {sectionSuggestions.map((suggestion, cardIndex) => {
                     const isFixed = suggestion.status === "fixed";
+                    // A reused id can leave two cards of the same id and status (two finished fixes): the later one
+                    // gets its position in the key, so React never sees one key twice.
+                    const sameKeyBefore = sectionSuggestions.slice(0, cardIndex)
+                      .filter((other) => other.id === suggestion.id && (other.status ?? "pending") === (suggestion.status ?? "pending")).length;
+                    const cardKey = `${suggestion.id}:${suggestion.status ?? "pending"}${sameKeyBefore ? `:${sameKeyBefore}` : ""}`;
                     const isApplying = applyingSuggestionId === suggestion.id;
-                    const isUndoing = undoingSuggestionId === suggestion.id;
+                    const undoIdentity = undoCardIdentity(name, suggestion, sectionSuggestions, cardIndex);
+                    const isUndoing = undoingCardKey === undoIdentity;
+                    // A manual or editor fix the server is still confirming (pending cards only; one per id).
+                    const isConfirming = !isFixed && (confirmingSuggestionIds ?? []).includes(suggestion.id);
                     const isAuto = suggestion.fix_type === "auto";
                     const route = getScoreSectionAction(suggestion.section, suggestion.message);
                     const canUndo = isFixed && suggestion.undoAvailable === true;
@@ -787,11 +907,32 @@ const openManualFix = (suggestionId: string, section: string, entryIndex?: numbe
                     const isTargetPickerOpen = targetPickerSuggestionId === suggestion.id;
 
                     const simple = simplifySuggestion(suggestion.message);
-                    const detailBox = !isFixed ? <SuggestionChange suggestion={suggestion} section={suggestion.section} /> : null;
+                    // Title, why (grey), then a box only when there is a concrete change to show.
+                    // The boxes below print the before / after text; the title and the reason must not print it again
+                    // (a rewrite's message is "before -> after", or the rewritten text itself). A pending card
+                    // shows its boxes only with an after text.
+                    const boxBefore = isFixed || suggestion.after_example?.trim() ? suggestion.before_example : null;
+                    const messageRepeatsBoxes = repeatsChange(suggestion.message, boxBefore, suggestion.after_example);
+                    const reasonText = suggestion.reason
+                      && !sameText(suggestion.reason, suggestion.message) && !sameText(suggestion.reason, simple.text)
+                      && !repeatsChange(suggestion.reason, boxBefore, suggestion.after_example)
+                      ? suggestion.reason : undefined;
+                    const cardTitle = messageRepeatsBoxes ? (reasonText ?? "Suggested change") : simple.text;
+                    const cardReason = messageRepeatsBoxes ? undefined : reasonText;
+                    const appliedTitle = messageRepeatsBoxes
+                      ? (reasonText ?? (suggestion.before_example?.trim() ? "Suggested change" : "Suggested text added"))
+                      : `${simple.entry ? `${simple.entry}: ` : ""}${simple.text}`;
+                    // Buttons are named by the instruction; when the message is the rewritten text, by the short title.
+                    const buttonTitle = messageRepeatsBoxes ? accessibleTitle(isFixed ? appliedTitle : cardTitle) : suggestion.message;
+                    const detailBox = !isFixed ? <SuggestionChange suggestion={suggestion} /> : null;
+                    // Points this fix recovers (careerbot-ai's estimate); a review-only card has nothing to apply.
+                    const pendingPoints = !isFixed && suggestion.fix_type !== "info" && typeof suggestion.penalty_pts === "number" && suggestion.penalty_pts > 0
+                      ? suggestion.penalty_pts
+                      : 0;
                     const fixButtonClass = "inline-flex shrink-0 items-center gap-1.5 rounded-md bg-[#2557a7] px-4 py-1.5 text-[13px] font-semibold text-white transition hover:bg-[#1a4585] disabled:cursor-not-allowed disabled:opacity-60";
 
                     return (
-                      <div key={suggestion.id} id={`ats-fix-${suggestion.id}`} className={`transition-shadow ${spotlightId === suggestion.id ? "rounded-lg ring-2 ring-[#2557A7] ring-offset-1" : ""}`}>
+                      <div key={cardKey} id={isFixed ? undefined : `ats-fix-${suggestion.id}`} data-fix-card={suggestion.id} className={`transition-shadow ${!isFixed && spotlightId === suggestion.id ? "rounded-lg ring-2 ring-[#2557A7] ring-offset-1" : ""}`}>
                         {isFixed ? (
                           /* A fix that was applied: one green line, with Undo when it can be undone */
                           <div className="overflow-hidden rounded-lg border border-[#cdeedb] bg-white">
@@ -799,7 +940,7 @@ const openManualFix = (suggestionId: string, section: string, entryIndex?: numbe
                             <div className="flex items-center justify-between gap-3 bg-[#dff7e6] px-4 py-2.5 text-[13px] font-semibold text-[#17803d]">
                               <span className="min-w-0">Fix applied — your resume content has been updated.</span>
                               {canUndo ? (
-                                <button type="button" aria-label={`Undo fix: ${suggestion.message}`} onClick={() => void handleUndo(suggestion.id)} disabled={undoingSuggestionId !== null} className="inline-flex shrink-0 items-center gap-1 text-[13px] font-bold text-[#1d4fa8] transition hover:underline disabled:cursor-not-allowed disabled:opacity-60">
+                                <button type="button" aria-label={`Undo fix: ${buttonTitle}`} onClick={() => void handleUndo(suggestion.id, suggestion, undoIdentity)} disabled={undoingSuggestionId !== null} className="inline-flex shrink-0 items-center gap-1 text-[13px] font-bold text-[#1d4fa8] transition hover:underline disabled:cursor-not-allowed disabled:opacity-60">
                                   <Undo2 size={13} className={isUndoing ? "animate-pulse" : undefined} />{isUndoing ? "Undoing..." : "Undo"}
                                 </button>
                               ) : onFixNow && route ? (
@@ -810,9 +951,10 @@ const openManualFix = (suggestionId: string, section: string, entryIndex?: numbe
                             </div>
                             {/* what was fixed, and what it changed */}
                             <div className="px-4 py-3">
-                              <p className="text-[13px] font-semibold leading-snug text-gray-900">{simple.entry ? `${simple.entry}: ` : ""}{simple.text}</p>
-                              {suggestion.reason && !sameText(suggestion.reason, suggestion.message) && !sameText(suggestion.reason, simple.text) && (
-                                <p className="mt-1 text-[13px] leading-snug text-gray-600">{suggestion.reason}</p>
+                              {/* A card whose message repeats the Before / After text (a summary written from nothing, or "before -> after") shows that text once, in the boxes: not again as its title. */}
+                              <p className="text-[13px] font-semibold leading-snug text-gray-900">{appliedTitle}</p>
+                              {!messageRepeatsBoxes && reasonText && (
+                                <p className="mt-1 text-[13px] leading-snug text-gray-600">{reasonText}</p>
                               )}
                               {(suggestion.before_example || suggestion.after_example) && (
                                 <div className="mt-3 flex flex-col gap-2 text-[13px] leading-snug">
@@ -841,21 +983,32 @@ const openManualFix = (suggestionId: string, section: string, entryIndex?: numbe
                         ) : (
                           <div className="rounded-xl border border-[#e3e9f2] bg-white p-4 shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
                             {simple.entry && <p className="mb-0.5 text-[12px] font-semibold text-[#1d4fa8]">{simple.entry}</p>}
-                            <p className="text-[14px] font-bold leading-snug text-gray-900">{simple.text}</p>
-                            {suggestion.reason && !sameText(suggestion.reason, suggestion.message) && !sameText(suggestion.reason, simple.text) && (
-                              <p className="mt-1 text-[13px] leading-snug text-gray-600">{suggestion.reason}</p>
-                            )}
+                            <p className="text-[13px] font-medium leading-snug text-gray-900">{cardTitle}</p>
+                            {cardReason && <p className="mt-1 text-[13px] leading-snug text-gray-500">{cardReason}</p>}
                             {detailBox}
                             <div className="mt-3 flex items-center justify-end">
+                              {pendingPoints > 0 && (
+                                <span
+                                  data-testid="pending-points"
+                                  title="Estimated score gain. The score above shows the exact change once you apply it."
+                                  className="mr-auto rounded-full bg-[#eaf2fe] px-2 py-0.5 text-[11px] font-semibold text-[#1d4fa8]"
+                                >
+                                  +{formatPoints(pendingPoints)} pts
+                                </span>
+                              )}
                               {suggestion.fix_type === "info" ? (
                                 // Explains why the score is lower; there is nothing to apply, so no Fix button.
                                 <span className="text-[12px] font-medium text-[#64748B]">Review only</span>
                               ) : isAuto ? (
-                                <button type="button" aria-label={`Auto fix: ${suggestion.message}`} onClick={() => void handleApplyAutoFix(suggestion.id)} disabled={applyingSuggestionId !== null || undoingSuggestionId !== null} className={fixButtonClass}>
+                                <button type="button" aria-label={`Auto fix: ${buttonTitle}`} onClick={() => void handleApplyAutoFix(suggestion.id)} disabled={applyingSuggestionId !== null || undoingSuggestionId !== null} className={fixButtonClass}>
                                   <Zap size={13} className={isApplying ? "animate-pulse" : undefined} />{isApplying ? "Fixing..." : "Fix"}
                                 </button>
+                              ) : isConfirming ? (
+                                <button type="button" disabled aria-label={`Applying: ${buttonTitle}`} className={fixButtonClass}>
+                                  <Zap size={13} className="animate-pulse" />Applying...
+                                </button>
                               ) : canOpenEditor ? (
-                                <button type="button" aria-label={`Manually fix: ${suggestion.message}`} onClick={() => openManualFix(suggestion.id, route!.editorSection, route!.entryIndex)} className={fixButtonClass}>
+                                <button type="button" aria-label={`Manually fix: ${buttonTitle}`} onClick={() => openManualFix(suggestion.id, route!.editorSection, route!.entryIndex)} className={fixButtonClass}>
                                   <Pencil size={13} />Fix
                                 </button>
                               ) : canChooseTarget ? (
@@ -891,7 +1044,7 @@ const openManualFix = (suggestionId: string, section: string, entryIndex?: numbe
   );
 }
 export default function ATSScorePanel({ onFixNow }: { onFixNow?: (section: string, entryIndex?: number) => void; compact?: boolean } = {}) {
-  const { resumeData, resumeId: activeResumeId, resumeSource, isLoadingResume, resumeSavedVersion, enhancedDataVersion } = useResume();
+  const { resumeData, resumeId: activeResumeId, resumeSource, isLoadingResume, resumeSavedVersion, enhancedDataVersion, reloadResumeFromServer } = useResume();
   const { canonicalScore, canonicalStatus, lastCalculatedAt, setCanonicalScore, setCanonicalStatus } = useScore();
 
   const [isCalculating, setIsCalculating] = useState(false);
@@ -1056,6 +1209,16 @@ export default function ATSScorePanel({ onFixNow }: { onFixNow?: (section: strin
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isEnhanced, canonicalStatus, activeResumeId]);
 
+  // The AI's improvements for the calculated score, asked for again whenever a new score arrives. They stay on
+  // screen while an edit makes the score stale (a fix just applied is still shown), and are never asked for an
+  // enhanced resume, which has its own list.
+  const aiResumeId = activeResumeId ?? (typeof window !== "undefined" ? localStorage.getItem("current_resume_id") : null);
+  const aiSuggestions = useBuilderScoreSuggestions(
+    aiResumeId && aiResumeId !== "null" && aiResumeId !== "undefined" ? aiResumeId : null,
+    !isEnhanced && canonicalScore !== null && canonicalStatus === "ready",
+    lastCalculatedAt,
+  );
+
   if (isEnhanced) return <EnhancedScorePanel onFixNow={onFixNow} />;
 
   // PreviewPanel marks a canonical score stale when resume data changes, even
@@ -1068,23 +1231,34 @@ export default function ATSScorePanel({ onFixNow }: { onFixNow?: (section: strin
   const displayScore   = showFullScore ? (canonicalScore ?? previewScore.score) : previewScore.score;
   // What the server itself says is missing (when it refused) takes priority over the local guess.
   const serverMissingLabels = serverMissing.map((key) => MISSING_FIELD_LABELS[key] ?? key);
-  const tc = tier(displayScore);
+  const displayTone = scoreToneColors(displayScore);
+  const tc = { light: displayTone.pillBg, text: displayTone.pillText };
 
-  const band = getScoreBand(displayScore);
-  const bandLabel = { weak: "Needs Work", fair: "Fair Match", good: "Good Match", strong: "Strong Match" }[band];
+  // What the AI has for this score. An EMPTY list means "nothing left" only at a full score. Below 100 the rules-based list
+  // is shown instead (it prints the same "Nice work!" line itself when it is empty too), so a 55 never reads "Nice work!"
+  // with its improvements hidden.
+  const aiHasItems = Boolean(
+    aiSuggestions.data && aiResumeId
+      && (aiSuggestions.data.suggestions.length > 0 || (aiSuggestions.data.bulk_suggestions?.length ?? 0) > 0),
+  );
+  const aiSaysDone = Boolean(aiSuggestions.data && aiResumeId) && !aiHasItems;
+  const showNiceWork = aiSaysDone && displayScore >= 100;
+
+  // The same rule as the enhanced panel and the ATS Results page (see getScoreTone): the label follows the colour.
+  const bandLabel = scoreToneLabel(displayScore);
   const bandSubtitle = {
-    weak: "Your resume needs more content to match industry standards.",
-    fair: "Your resume is on track. A few improvements will help.",
+    low: "Your resume needs more content to match industry standards.",
+    mid: "Your resume is on track. A few improvements will help.",
     good: "Your resume matches well with industry standards.",
-    strong: "Your resume matches very well with industry standards.",
-  }[band];
-  const barColor = (pct: number) => (pct >= 75 ? "#22A45D" : pct >= 40 ? "#E0A12A" : "#EF4444");
+  }[getScoreTone(displayScore)];
+  const barColor = (pct: number) => scoreToneColors(pct).arc;
 
   // Real per-section percentages from the live score breakdown (points earned / points possible).
   const aiRows = showFullScore && aiSections
-    ? AI_SECTION_LABELS
-        .filter(([key]) => aiSections[key] && typeof aiSections[key].score === "number")
-        .map(([key, label]) => ({ label, pct: Math.max(0, Math.min(100, Math.round(aiSections[key].score))) }))
+    ? AI_SECTION_LABELS.flatMap(([names, label]) => {
+        const name = names.find((candidate) => aiSections[candidate] && typeof aiSections[candidate].score === "number");
+        return name ? [{ label, pct: Math.max(0, Math.min(100, Math.round(aiSections[name].score))) }] : [];
+      })
     : [];
 
   const previewRows = ([
@@ -1115,7 +1289,7 @@ export default function ATSScorePanel({ onFixNow }: { onFixNow?: (section: strin
 
         <div className="mt-3 flex flex-col items-center gap-3">
           <div className={isCalcRunning ? "animate-pulse" : undefined}>
-            <MultiColorCircularScore value={displayScore} size={104} showMax caption={bandLabel} color="#1d4fa8" />
+            <MultiColorCircularScore value={displayScore} size={104} showMax caption={bandLabel} color={displayTone.arc} />
           </div>
 
           {isCalcRunning ? (
@@ -1133,7 +1307,7 @@ export default function ATSScorePanel({ onFixNow }: { onFixNow?: (section: strin
                 className="text-[10px] font-semibold px-1.5 py-px rounded-full capitalize"
                 style={{ background: tc.light, color: tc.text }}
               >
-                {previewScore.band}
+                {getScoreToneBand(previewScore.score)}
               </span>
               <span className="text-[11px] text-[#9CA3AF]">· Updates as you edit</span>
             </div>
@@ -1242,7 +1416,29 @@ export default function ATSScorePanel({ onFixNow }: { onFixNow?: (section: strin
       <div className={cardClass}>
         <h3 className="text-[15px] font-bold text-gray-900">Improvements</h3>
         <p className="mt-0.5 text-xs text-gray-600">Take these actions to improve your resume.</p>
-        <ImprovementGroups suggestions={previewScore.suggestions} onFixNow={onFixNow} />
+        {aiHasItems && aiSuggestions.data && aiResumeId ? (
+          <AiImprovementGroups
+            resumeId={aiResumeId}
+            suggestions={aiSuggestions.data.suggestions}
+            bulkSuggestions={aiSuggestions.data.bulk_suggestions}
+            onFixNow={onFixNow}
+            // the server changed the resume: read it again (the score goes stale and is recalculated by itself)
+            onApplied={async () => { await reloadResumeFromServer?.(); }}
+          />
+        ) : showNiceWork ? (
+          <p className="mt-3 rounded-lg bg-emerald-50 px-3 py-2 text-[13px] font-medium text-emerald-800">
+            No improvements pending. Nice work!
+          </p>
+        ) : (
+          <>
+            <ImprovementGroups suggestions={previewScore.suggestions} onFixNow={onFixNow} />
+            {aiSuggestions.loading && (
+              <p className="mt-2 flex items-center gap-1.5 text-[11px] text-gray-500">
+                <Loader2 size={11} className="animate-spin" />Loading AI suggestions…
+              </p>
+            )}
+          </>
+        )}
       </div>
 
     </div>

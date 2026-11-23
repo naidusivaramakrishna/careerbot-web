@@ -4,6 +4,7 @@ import { ResumeData, ResumeStyle } from "../builder/creation/_context/ResumeCont
 import { DEFAULT_DECLARATION } from "../builder/creation/_components/editor/sections/Declaration";
 import SafeHTML from "@/components/common/SafeHTML";
 import { filterSkillsByDomain, hasPrintableSkills } from "./skillsFilterByDomain";
+import { certificationDetailParts } from "./certificationLine";
 import { isRedundantCustomSectionFieldLabel, extractNamedCustomSection, splitCompetencyLabel } from "../builder/creation/_utils/customSectionIdentity";
 import AchievementRow from "@/components/common/AchievementRow";
 import { joinDateRange } from "@/app/(resume)/templates/_utils/dateRange";
@@ -150,8 +151,11 @@ const Template1: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
     fontWeight: "bold",
   };
 
-  // Education text is regular weight (a heading element would otherwise default to bold).
-  const educationTitleStyle: React.CSSProperties = { ...baseTextStyle, fontWeight: "normal" };
+  // Template specs: the degree is the primary (dark) colour and bold unless the template says otherwise (Slate); the
+  // school, dates and score are the secondary one, in regular weight (a heading element would otherwise default to bold).
+  const degreeWeight: React.CSSProperties["fontWeight"] = style.degreeBold === false ? "normal" : "bold";
+  const educationTitleStyle: React.CSSProperties = { ...baseTextStyle, color: style.headingColor, fontWeight: degreeWeight };
+  const educationSchoolStyle: React.CSSProperties = { ...baseTextStyle, fontWeight: "normal" };
 
   const sectionHeadingStyle: React.CSSProperties = {
     color: accent,
@@ -415,7 +419,7 @@ const Template1: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
                 </div>
                 {education.map((edu, idx) => (
                   <div key={idx} style={{ display: 'grid', gridTemplateColumns: '2fr 2fr 1fr 1fr', ...baseTextStyle, fontSize: style.bodyFontSize, padding: '3px 0', borderBottom: '1px solid #e5e5e5' }}>
-                    <span>{edu.degree}</span>
+                    <span style={{ fontWeight: degreeWeight }}>{edu.degree}</span>
                     <span>{edu.school}</span>
                     <span>{edu.endDate ? formatDate(edu.endDate) : (edu.startDate ? formatDate(edu.startDate) : '')}</span>
                     <span>{formatEducationScoreCell(edu.scoreValue, edu.scoreType)}</span>
@@ -427,7 +431,7 @@ const Template1: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
                 {layoutVariant === "executive" ? (
                   <>
                     <div style={{ ...baseTextStyle, fontWeight: "normal", fontSize: style.bodyFontSize, marginBottom: "2px", display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: "12px" }}>
-                      <span>{edu.degree}</span>
+                      <span style={{ color: style.headingColor, fontWeight: degreeWeight }}>{edu.degree}</span>
                       {formatEducationRange(edu) && <span style={{ fontWeight: "normal", whiteSpace: "nowrap" }}>{formatEducationRange(edu)}</span>}
                     </div>
                     <div style={{ ...baseTextStyle, fontSize: style.bodyFontSize, marginBottom: "2px" }}>{edu.school}</div>
@@ -436,7 +440,7 @@ const Template1: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
                 ) : layoutVariant === "classic" ? (
                   <>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: "12px", marginBottom: "2px" }}>
-                      <span style={{ ...educationTitleStyle, fontSize: style.bodyFontSize, color: style.headingColor }}>{edu.school} | {edu.degree}</span>
+                      <span style={{ fontSize: style.bodyFontSize }}><span style={{ ...educationSchoolStyle }}>{edu.school} | </span><span style={{ ...educationTitleStyle }}>{edu.degree}</span></span>
                       {formatEducationRange(edu) && <span style={{ ...baseTextStyle, fontSize: style.bodyFontSize, whiteSpace: "nowrap" }}>{formatEducationRange(edu)}</span>}
                     </div>
                     {edu.scoreValue && <p style={{ ...baseTextStyle, margin: "2px 0", fontSize: style.bodyFontSize }}>{edu.scoreType}: {formatEducationScoreValue(edu.scoreValue, edu.scoreType)}</p>}
@@ -444,18 +448,18 @@ const Template1: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
                 ) : layoutVariant === "classic-formal" ? (
                   <>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: "2px" }}>
-                      <h3 style={{ ...educationTitleStyle, margin: 0, fontSize: style.bodyFontSize }}>{edu.school}</h3>
+                      <h3 style={{ ...educationSchoolStyle, margin: 0, fontSize: style.bodyFontSize }}>{edu.school}</h3>
                       <span style={{ ...baseTextStyle, fontSize: style.bodyFontSize, whiteSpace: "nowrap", marginLeft: "8px" }}>
                         {formatEducationRange(edu, " — ")}
                       </span>
                     </div>
-                    <p style={{ ...baseTextStyle, fontSize: style.bodyFontSize, fontStyle: "italic", margin: "2px 0" }}>{edu.degree}</p>
+                    <p style={{ ...educationTitleStyle, fontSize: style.bodyFontSize, fontStyle: "italic", margin: "2px 0" }}>{edu.degree}</p>
                     {edu.scoreValue && <p style={{ ...baseTextStyle, margin: "2px 0", fontSize: style.bodyFontSize }}>{edu.scoreType}: {formatEducationScoreValue(edu.scoreValue, edu.scoreType)}</p>}
                   </>
                 ) : layoutVariant === "slate" ? (
                   <>
                     <div style={{ ...baseTextStyle, fontSize: style.bodyFontSize, marginBottom: "2px", display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: "12px" }}>
-                      <span>{edu.degree}</span>
+                      <span style={{ color: style.headingColor, fontWeight: degreeWeight }}>{edu.degree}</span>
                       {formatEducationRange(edu) && <span style={{ whiteSpace: "nowrap" }}>{formatEducationRange(edu)}</span>}
                     </div>
                     <div style={{ ...baseTextStyle, fontSize: style.bodyFontSize, marginBottom: "2px" }}>{edu.school}</div>
@@ -507,10 +511,7 @@ const Template1: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
             {renderSectionHeading(getSectionTitle("Certifications"))}
             <div style={sectionBorderStyle("12px")} />
             {certifications.map((cert, idx) => {
-              const restParts = [];
-              if (cert.issuer) restParts.push(cert.issuer);
-              if (cert.issueDate) restParts.push(cert.issueDate);
-              if (cert.credentialId) restParts.push(`Credential ID: ${cert.credentialId}`);
+              const restParts = certificationDetailParts(cert, formatDate);
               return (
                 <div key={idx} style={{ ...baseTextStyle, marginBottom: "4px", display: "flex", alignItems: "flex-start", fontSize: style.bodyFontSize }}>
                   <span style={{ marginRight: "8px" }}>•</span>
@@ -622,7 +623,7 @@ const Template1: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
             {projects.map((proj, idx) => (
               <div key={idx} style={{ marginBottom: "4px" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: "2px" }}>
-                  <h3 style={{ ...titleStyle, fontSize: style.bodyFontSize, margin: 0, textTransform: "capitalize" }}>{proj.title}</h3>
+                  <h3 style={{ ...titleStyle, fontSize: style.bodyFontSize, margin: 0, textTransform: "capitalize" }}>{proj.title}{proj.company?.trim() ? ` - ${proj.company.trim()}` : ""}</h3>
                   {(proj.startDate || proj.endDate || proj.link) && (
                     <span style={{ ...baseTextStyle, fontSize: style.bodyFontSize, whiteSpace: "nowrap", marginLeft: "8px" }}>
                       {(proj.startDate || proj.endDate) && (

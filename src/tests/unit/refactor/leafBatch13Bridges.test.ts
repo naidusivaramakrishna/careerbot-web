@@ -60,7 +60,8 @@ const ITEMS: Array<[string, Mod, string[], string, Mod]> = [
   [
     "app/(resume)/builder/creation/_utils/sectionsConfig.ts",
     oldSectionsConfig as Mod,
-    ["countryCodes", "initialSections", "sectionIcons", "sectionRequiredFields"],
+    // + canonicalSectionIcons, sectionIconAliases: added by develop2 (2026-11-23 sync, AB#3593: develop2 269cc04a, PRs #558-#562)
+    ["canonicalSectionIcons", "countryCodes", "initialSections", "sectionIcons", "sectionIconAliases", "sectionRequiredFields"],
     "resume-builder/creation/_utils/sectionsConfig.ts",
     resumeBuilder as Mod,
   ],
@@ -133,6 +134,12 @@ const EARLIER = new Map<Mod, string[]>([
       "isSectionKnownEmpty",
       "sectionsForOrderList",
       "sectionHasSavedData",
+      // develop2 (2026-11-23 sync, AB#3593) added these to the batch 11 sectionPayloadKeys
+      "COMPLETION_SECTIONS",
+      "REQUIRED_ENTRY_FIELDS",
+      "domainRequiredPersonalInfoKeys",
+      "sectionCompletionStatus",
+      "sectionHasAnyContent",
     ],
   ],
 ]);

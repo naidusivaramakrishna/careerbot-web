@@ -76,6 +76,12 @@ const ITEMS: Array<[string, Mod, string[], string]> = [
       "sectionHasSavedData",
       "sectionsForOrderList",
       "toBuilderPayloadKey",
+      // develop2 (2026-11-23 sync, AB#3593: develop2 269cc04a, PRs #558-#562) added these exports to the moved file
+      "COMPLETION_SECTIONS",
+      "REQUIRED_ENTRY_FIELDS",
+      "domainRequiredPersonalInfoKeys",
+      "sectionCompletionStatus",
+      "sectionHasAnyContent",
     ],
     "creation/_utils/sectionPayloadKeys.ts",
   ],
@@ -106,6 +112,9 @@ const RESUME_BUILDER_LATER = new Set([
   "sectionIcons",
   "sectionRequiredFields",
   "countryCodes",
+  // develop2 (2026-11-23 sync, AB#3593) added these to the batch 13 sectionsConfig
+  "canonicalSectionIcons",
+  "sectionIconAliases",
 ]);
 
 const read = (p: string) => readFileSync(join(process.cwd(), "src", p), "utf8");

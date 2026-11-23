@@ -132,7 +132,7 @@ const ITEMS: Item[] = [
   ["app/(resume)/builder/start/_components/resumeCompletion.ts", "candidate-features/resume-builder/start/_components/resumeCompletion.ts", null, "n", oldResumeCompletion as Mod, newResumeCompletion as Mod,
     ["ATS_TONE_CLASSES", "CORE_SECTIONS", "atsTone", "computeEnhancedCompletion", "computeResumeCompletion", "readEnhancedTargetRole"], []],
   ["app/(resume)/builder/creation/_utils/templateStyles.ts", "candidate-features/resume-builder/creation/_utils/templateStyles.ts", null, "n", oldTemplateStyles as Mod, newTemplateStyles as Mod,
-    ["CATALOGUE_LAYOUT_MAP", "STYLE_CATALOGUES", "TEMPLATE_DEFAULT_STYLES"], []],
+    ["CATALOGUE_LAYOUT_MAP", "STYLE_CATALOGUES", "TEMPLATE_DEFAULT_STYLES", "catalogueDegreeBold"], []],
   ["app/(resume)/builder/creation/_lib/normalizeResumeData.ts", "candidate-features/resume-builder/creation/_lib/normalizeResumeData.ts", null, "n", oldNormalizeResumeData as Mod, newNormalizeResumeData as Mod,
     ["normalizeResumeData"], []],
   ["app/(resume)/templates/_components/CategorySidebar.tsx", "candidate-features/resume-builder/templates/_components/CategorySidebar.tsx", null, "d", oldCategorySidebar as Mod, newCategorySidebar as Mod,
@@ -192,6 +192,7 @@ const RELATIVE: Record<string, string[]> = {
   [`${RB}browse-templates/_components/thumbnails/OceanThumbnail.tsx`]: ["./_shared", "../CatalogueThumbnail"],
   [`${RB}browse-templates/_components/thumbnails/PillarThumbnail.tsx`]: ["./_shared", "../CatalogueThumbnail"],
   [`${RB}browse-templates/_components/thumbnails/SlateThumbnail.tsx`]: ["./_shared", "../CatalogueThumbnail"],
+  [`${RB}start/_components/UploadResumeModal.tsx`]: ["./importProgress"],
 };
 
 // old paths a moved file now bypasses (its relative import reaches the moved sibling or an already-moved leaf). A vi.mock of one of these
@@ -248,13 +249,25 @@ const mockers = (p: string) => {
 
 // resume-builder front door names at base 81f3b572 (this PR changes only its header comment)
 const DOOR_NAMES = [
-  "DOMAIN_FAMILY_IMAGES", "FALLBACK_TEMPLATE_IMAGE", "RESUME_BODY_FONT_SIZE", "RESUME_NAME_FONT_SIZE", "RESUME_SECTION_HEADING_FONT_SIZE", "SECTION_KEY_TO_DISPLAY_NAME",
-  "SECTION_STATE_KEYS", "SUMMARY_MAX_LENGTH", "SUMMARY_MAX_STORED_LENGTH", "SUMMARY_WARN_AT", "addCareerLevelSections", "buildBuilderSectionPayload",
-  "clipTextToRoom", "companies", "countryCodes", "detectCareerLevel", "getDomainSectionOrder", "getScoreSectionAction",
-  "getSectionOrder", "getSectionOrderByDomainAndCareer", "getSectionOrderFromTemplate", "initialSections", "isSectionKnownEmpty", "joinDateRange",
-  "locations", "markPreviewSection", "previewSectionKey", "roles", "sectionHasSavedData", "sectionIcons",
-  "sectionRequiredFields", "sectionsForOrderList", "summaryVisibleLength", "technologies", "toBuilderPayloadKey", "withResumeTypeScale",
+  "COMPLETION_SECTIONS", "DOMAIN_FAMILY_IMAGES", "FALLBACK_TEMPLATE_IMAGE", "REQUIRED_ENTRY_FIELDS", "RESUME_BODY_FONT_SIZE", "RESUME_NAME_FONT_SIZE",
+  "RESUME_SECTION_HEADING_FONT_SIZE", "SECTION_KEY_TO_DISPLAY_NAME", "SECTION_STATE_KEYS", "SUMMARY_MAX_LENGTH", "SUMMARY_MAX_STORED_LENGTH", "SUMMARY_WARN_AT",
+  "addCareerLevelSections", "buildBuilderSectionPayload", "canonicalSectionIcons", "clipTextToRoom", "companies", "countryCodes",
+  "detectCareerLevel", "domainRequiredPersonalInfoKeys", "getDomainSectionOrder", "getScoreSectionAction", "getSectionOrder", "getSectionOrderByDomainAndCareer",
+  "getSectionOrderFromTemplate", "initialSections", "isSectionKnownEmpty", "joinDateRange", "locations", "markPreviewSection",
+  "previewSectionKey", "roles", "sectionCompletionStatus", "sectionHasAnyContent", "sectionHasSavedData", "sectionIconAliases",
+  "sectionIcons", "sectionRequiredFields", "sectionsForOrderList", "summaryVisibleLength", "technologies", "toBuilderPayloadKey",
+  "withResumeTypeScale",
 ];
+
+// develop2 sync 2026-11-23 (AB#3593, develop2 269cc04a = PRs #558-#562): develop2 changed the files in SYNCED after they moved here; the sync
+// ported each change into the moved leaf, so each leaf now equals the develop2 file at 269cc04a (+ FIXES) and the runtime-name and
+// relative-import lists below include what develop2 added (old path still the bridge exactly as before)
+const SYNC_D2 = "269cc04a";
+const SYNCED = new Set<string>([
+  "app/(resume)/builder/start/_components/UploadResumeModal.tsx",
+  "app/(resume)/builder/creation/_utils/templateStyles.ts",
+  "app/(resume)/templates/_components/DomainTemplatesModal.tsx",
+]);
 
 describe("resume-builder part 1 bridges: start components, templates page, catalogue thumbnails (AB#3492)", () => {
   it("covers all 30 moved files", () => {
@@ -263,10 +276,10 @@ describe("resume-builder part 1 bridges: start components, templates page, catal
 
   // the runtime name lists above were taken from the TypeScript checker at base 81f3b572; this pins them to the base tree itself
   // (the moved leaves must stay byte-identical to their base blobs in this PR, so a removal from both leaf and bridge cannot pass)
-  it.each(ITEMS)("%s: the moved leaf is byte-identical to the file at base 81f3b572", (oldPath, leaf) => {
+  it.each(ITEMS)("%s: the moved leaf is byte-identical to the file at base 81f3b572 (develop2 269cc04a for SYNCED)", (oldPath, leaf) => {
     let base: string;
     try {
-      base = execFileSync("git", ["rev-parse", `81f3b572:src/${oldPath}`], { cwd: process.cwd(), encoding: "utf8" }).trim();
+      base = execFileSync("git", ["rev-parse", `${SYNCED.has(oldPath) ? SYNC_D2 : "81f3b572"}:src/${oldPath}`], { cwd: process.cwd(), encoding: "utf8" }).trim();
     } catch {
       return; // base commit not in this clone (shallow CI checkout): the name lists above still pin the exports
     }

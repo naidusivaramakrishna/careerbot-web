@@ -1,10 +1,11 @@
 import React, { useRef, useEffect, useState } from "react";
+import { entriesWithEditingInPlace } from "../../../_utils/entryOrder";
 import { useResume } from "../../../_context/ResumeContext";
 import { useValidation } from "../../../_hooks/useValidation";
 import { toast } from "sonner";
 import { Trash2, ArrowLeft } from 'lucide-react';
 import { RiEdit2Fill } from 'react-icons/ri';
-import { LuPlus } from 'react-icons/lu';
+import AddEntryButton from '../AddEntryButton';
 import { deleteResumeSectionItem } from "@/api/resumeApi";
 import { deleteSectionItemFromEnhancedResume } from "@/api/enhancerApi";
 import { waitForSectionAutosaveBeforeDelete } from "../../../_utils/sectionDeleteGuard";
@@ -56,6 +57,9 @@ const PortsExperience: React.FC = () => {
     return [];
   });
 
+  // Where the entry open in the editor was taken from, so it goes back there and not to the end.
+  const [editingOriginalIndex, setEditingOriginalIndex] = useState<number | null>(null);
+
   useEffect(() => {
     type ValidateEvent = CustomEvent<{ section: string; resultRef: { valid: boolean } }>;
     const handleValidateSave = (e: ValidateEvent) => {
@@ -76,10 +80,7 @@ const PortsExperience: React.FC = () => {
   }, [editingEntries, savedEntries, validateRequired]);
 
   useEffect(() => {
-    const validEntries = [
-      ...savedEntries,
-      ...editingEntries.filter(hasValidData)
-    ];
+    const validEntries = entriesWithEditingInPlace(savedEntries, editingEntries.filter(hasValidData), editingOriginalIndex);
     setResumeData(prev => {
       const prevItems = (prev.portsExperience ?? []) as Array<Record<string, unknown>>;
       const merged = validEntries.map((entry, idx) => {
@@ -90,7 +91,7 @@ const PortsExperience: React.FC = () => {
       if (JSON.stringify(prev.portsExperience) === JSON.stringify(merged)) return prev;
       return { ...prev, portsExperience: merged };
     });
-  }, [savedEntries, editingEntries]);
+  }, [savedEntries, editingEntries, editingOriginalIndex]);
 
   useEffect(() => {
     if (!resumeData.portsExperience?.length) return;
@@ -123,6 +124,7 @@ const PortsExperience: React.FC = () => {
   };
 
   const addNewEntry = () => {
+    setEditingOriginalIndex(null);
     setEditingEntries([emptyPort()]);
   };
 
@@ -160,6 +162,7 @@ const PortsExperience: React.FC = () => {
   };
 
   const editEntry = (index: number) => {
+    setEditingOriginalIndex(index);
     const entryToEdit = savedEntries[index];
     const updatedSaved = [...savedEntries];
     updatedSaved.splice(index, 1);
@@ -223,13 +226,7 @@ const PortsExperience: React.FC = () => {
           </div>
 
           <div className="pt-2">
-            <button
-              type="button"
-              onClick={addNewEntry}
-              className="flex w-fit p-3 items-center justify-center text-xs font-semibold bg-[#e5e5e5] hover:bg-[#2557a7] rounded-full transition-colors group"
-            >
-              <LuPlus size={20} className="text-[#595959] group-hover:text-white"/>
-            </button>
+            <AddEntryButton label="Add port experience" onClick={addNewEntry} />
           </div>
         </div>
       )}
@@ -257,6 +254,7 @@ const PortsExperience: React.FC = () => {
                             errors[`ports_experience-${globalIndex}-portName`] ? "border-red-500 focus:border-red-500" : "border-transparent focus:border-[#2557a7]"
                           } focus:outline-none`}
                           maxLength={100}
+                          aria-invalid={!!errors[`ports_experience-${globalIndex}-portName`]}
                         />
                         {errors[`ports_experience-${globalIndex}-portName`] && (
                           <span className="text-xs text-red-500">{errors[`ports_experience-${globalIndex}-portName`]}</span>
@@ -275,6 +273,7 @@ const PortsExperience: React.FC = () => {
                             errors[`ports_experience-${globalIndex}-region`] ? "border-red-500 focus:border-red-500" : "border-transparent focus:border-[#2557a7]"
                           } focus:outline-none`}
                           maxLength={50}
+                          aria-invalid={!!errors[`ports_experience-${globalIndex}-region`]}
                         />
                         {errors[`ports_experience-${globalIndex}-region`] && (
                           <span className="text-xs text-red-500">{errors[`ports_experience-${globalIndex}-region`]}</span>

@@ -1,10 +1,11 @@
+import { entriesWithEditingInPlace } from "../../../_utils/entryOrder";
 import React, { useRef, useEffect, useState } from "react";
 import { useResume } from "../../../_context/ResumeContext";
 import { useValidation } from "../../../_hooks/useValidation";
 import { RiEdit2Fill } from 'react-icons/ri';
 import { Trash2, ArrowLeft } from 'lucide-react';
 import { toast } from "sonner";
-import { LuPlus } from 'react-icons/lu';
+import AddEntryButton from '../AddEntryButton';
 import { deleteResumeSectionItem } from "@/api/resumeApi";
 import { deleteSectionItemFromEnhancedResume } from "@/api/enhancerApi";
 import { waitForSectionAutosaveBeforeDelete } from "../../../_utils/sectionDeleteGuard";
@@ -106,7 +107,7 @@ const BarAdmissionsAndLicenses: React.FC = () => {
   }, [savedEntries]);
 
   useEffect(() => {
-    const allEntries = [...savedEntries, ...editingEntries.filter(hasValidData)];
+    const allEntries = entriesWithEditingInPlace(savedEntries, editingEntries.filter(hasValidData), editingOriginalIndex);
     setResumeData(prev => {
       const prevItems = (prev.barAdmissionsAndLicenses ?? []) as Array<Record<string, unknown>>;
       const merged = allEntries.map((entry, idx) => {
@@ -301,13 +302,7 @@ const BarAdmissionsAndLicenses: React.FC = () => {
 
           {/* Add Button in Entry List */}
           <div className="pt-2">
-            <button
-              type="button"
-              onClick={addNewEntry}
-              className="flex w-fit p-3 items-center justify-center text-xs font-semibold bg-[#e5e5e5] hover:bg-[#2557a7] rounded-full transition-colors group"
-            >
-              <LuPlus size={20} className="text-[#595959] group-hover:text-white" />
-            </button>
+            <AddEntryButton label="Add bar admission" onClick={addNewEntry} />
           </div>
         </div>
       )}

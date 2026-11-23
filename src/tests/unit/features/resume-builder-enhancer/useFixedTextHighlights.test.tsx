@@ -27,6 +27,21 @@ const texts = (units: { text: string }[]) => units.map((u) => u.text).sort();
 beforeEach(() => resetFixedTextBaselines());
 
 describe('useFixedTextHighlights', () => {
+  it('does not paint text another card put back (an Undo) as written by an automatic fix', () => {
+    const auto = (id: string, status: 'pending' | 'fixed') => ({ ...sug(id, 'Skills', status), fix_type: 'auto' }) as EnhancedSuggestion;
+    const withoutSkills = { ...BEFORE, skills: ['React'] };
+    const skillsBack = { ...BEFORE, skills: ['React', 'Power BI', 'Tableau'] };
+
+    // the evidence card is first seen pending while the off-domain skills are removed ...
+    const hook = mount(withoutSkills, [auto('evidence', 'pending')]);
+    // ... then the user undoes that removal: the skills come back while the card is still pending
+    hook.rerender({ data: skillsBack, s: [auto('evidence', 'pending')] });
+    // ... and the evidence fix lands without touching the skills
+    hook.rerender({ data: skillsBack, s: [auto('evidence', 'fixed')] });
+
+    expect(hook.result.current).toEqual([]);
+  });
+
   it('highlights what a fix added', () => {
     const hook = mount(BEFORE, [sug('c', 'Contact', 'pending'), sug('k', 'Keywords', 'pending')]);
     hook.rerender({ data: AFTER_AB, s: [sug('c', 'Contact', 'fixed'), sug('k', 'Keywords', 'fixed')] });
@@ -321,5 +336,56 @@ describe('useFixedTextHighlights after a page reload', () => {
     });
 
     expect(texts(hook.result.current)).toEqual(['Docker']);
+  });
+});
+
+describe('useFixedTextHighlights - bulk fixes', () => {
+  const bulk = (status: 'pending' | 'fixed') =>
+    ({ id: 'apply_all_fixes', section: 'General', message: 'x', fix_type: 'auto', status }) as EnhancedSuggestion;
+  const bullets = (count: number) =>
+    Array.from({ length: count }, (_, index) => `Delivered measurable outcome number ${index} for the platform team`);
+
+  it('keeps every line a bulk fix wrote green after a reload, however many it wrote', () => {
+    const before = { workExperience: [{ description: 'Built UI' }] };
+    const after = { workExperience: [{ description: ['Built UI', ...bullets(120)].join('\n') }] };
+    const hook = renderHook((p: Props) => useFixedTextHighlights('bulk', p.data, p.s, never), {
+      initialProps: { data: before as unknown, s: [bulk('pending')] },
+    });
+    hook.rerender({ data: after, s: [bulk('fixed')] });
+    expect(hook.result.current).toHaveLength(120);
+    hook.unmount();
+
+    resetFixedTextBaselines({ keepStored: true });
+    const reopened = renderHook((p: Props) => useFixedTextHighlights('bulk', p.data, p.s, never), {
+      initialProps: { data: after as unknown, s: [bulk('fixed')] },
+    });
+    expect(reopened.result.current).toHaveLength(120);
+  });
+
+  it('paints the skill and the bullet an "Add all at once" keyword fix wrote, not the skill ids it stored', () => {
+    const keyword = (status: 'pending' | 'fixed') =>
+      ({ id: 'keyword_suggestions_apply_all', section: 'Keywords', message: 'x', fix_type: 'auto', status }) as EnhancedSuggestion;
+    const before = {
+      skills: ['React'],
+      categorizedSkills: { frameworks: ['React'], skill_id_map: {} },
+      workExperience: [{ description: 'Built UI' }],
+    };
+    const after = {
+      skills: ['React', 'Docker'],
+      categorizedSkills: { frameworks: ['React', 'Docker'], skill_id_map: { 'frameworks:Docker': 'uuid-1234-aaaa' } },
+      workExperience: [{ description: 'Built UI\nDeployed services with Docker in production' }],
+    };
+    const hook = renderHook((p: Props) => useFixedTextHighlights('kw', p.data, p.s, never), {
+      initialProps: { data: before as unknown, s: [keyword('pending')] },
+    });
+    hook.rerender({ data: after, s: [keyword('fixed')] });
+    expect(texts(hook.result.current)).toEqual(['Deployed services with Docker in production', 'Docker', 'Docker']);
+  });
+
+  it('does not paint text the user typed with no card involved', () => {
+    const summary = (status: 'pending' | 'fixed') => ({ ...sug('s1', 'Summary', status) }) as EnhancedSuggestion;
+    const hook = mount({ professionalSummary: { summary: '' } }, [summary('pending')]);
+    hook.rerender({ data: { professionalSummary: { summary: 'I typed this myself without any card.' } }, s: [summary('pending')] });
+    expect(hook.result.current).toEqual([]);
   });
 });

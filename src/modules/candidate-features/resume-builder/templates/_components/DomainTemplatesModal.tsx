@@ -13,6 +13,7 @@ import { DOMAIN_FAMILY_IMAGES, FALLBACK_TEMPLATE_IMAGE } from '../_constants/tem
 import { resolveTemplateImageUrl } from '@/lib/imageUtils';
 import { TemplatePreviewRenderer } from '@/components/templates';
 import { RESUME_REGIONS, type ResumeRegion } from '@/lib/resumeRegion';
+import { applyTemplateSectionOrderKeepingExtras } from "@/app/(resume)/builder/creation/_lib/sectionOrderStorage";
 interface DomainTemplatesModalProps {
   /** The region the page fetched these templates for. The badge names it. */
   region: ResumeRegion;
@@ -84,6 +85,9 @@ export default function DomainTemplatesModal({
       ]);
 
       let userEmail = '';
+      // The order the chosen template gives its resume. It is applied below, once the resume it belongs to is known
+      // (AB#3248): storing it before that, as a seed, left the opened resume with its old order and the seed behind.
+      let templateSectionOrder: string[] | null = null;
       if (userProfile?.email) {
         userEmail = userProfile.email;
         logger.info('User email for scoped storage:', userEmail);
@@ -94,7 +98,6 @@ export default function DomainTemplatesModal({
       // Create user-scoped localStorage keys
       const selectedTemplateKey = userEmail ? `selectedTemplateId_${userEmail}` : 'selectedTemplateId';
       const careerLevelKey = userEmail ? `careerLevelTemplates_${userEmail}` : 'careerLevelTemplates';
-      const sectionOrderKey = userEmail ? `sectionOrder_${userEmail}` : 'sectionOrder';
 
       // Use domainFamily prop directly (already correctly set from page.tsx)
       const correctDomainFamily = domainFamily;
@@ -156,15 +159,8 @@ export default function DomainTemplatesModal({
         // Add career-level specific sections (e.g., Internships for Freshers)
         newDomainOrder = addCareerLevelSections(newDomainOrder, careerLevel);
 
-        // Preserve extra sections the user had added before opening this modal
-        const addableExtras = new Set(['Achievements', 'Publications', 'Patents', 'Volunteering', 'Awards', 'Hobbies', 'Interests', 'Languages', 'References']);
-        const existingOrderStr = localStorage.getItem(sectionOrderKey);
-        const existingOrder: string[] = existingOrderStr ? (() => { try { return JSON.parse(existingOrderStr) } catch { return [] } })() : [];
-        const newOrderSet = new Set(newDomainOrder);
-        const preservedExtras = existingOrder.filter(name => addableExtras.has(name) && !newOrderSet.has(name));
-        const sectionOrder = [...newDomainOrder, ...preservedExtras];
-        localStorage.setItem(sectionOrderKey, JSON.stringify(sectionOrder));
-        logger.info('Stored sectionOrder with domain:', correctDomainFamily, 'career level:', careerLevel, 'Order:', sectionOrder);
+        templateSectionOrder = newDomainOrder;
+        logger.info('Section order of the chosen template, domain:', correctDomainFamily, 'career level:', careerLevel, 'Order:', newDomainOrder);
       }
 
       // Get resume ID — prefer the one passed from the builder (preserves source context)
@@ -180,6 +176,12 @@ export default function DomainTemplatesModal({
 
       if (!resumeId) {
         throw new Error('Failed to get or create resume ID');
+      }
+
+      // The template's order becomes the order of THIS resume, and only of it: no seed is left for an unrelated
+      // resume, and no other resume's order is touched. Extra sections the user added to this resume stay.
+      if (templateSectionOrder) {
+        applyTemplateSectionOrderKeepingExtras(userEmail, resumeId, templateSectionOrder);
       }
 
       // Save the chosen template on the resume (regular or enhanced), as the

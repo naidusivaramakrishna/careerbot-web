@@ -158,8 +158,10 @@ const CustomSectionEditor: React.FC<Props> = ({ section }) => {
           </div>
         </div>
 
-        {/* Tips panel */}
-        <div className="w-72 flex-shrink-0 sticky top-2 bg-[#faf9f8] rounded-lg p-5 mt-4">
+        {/* Tips panel. `w-80`, like every standard editor: the accordion (`.inline-section-editor`, globals.css) hides
+            the `w-80` Tips column to make room in its narrow panel. At another width (it was `w-72`) the column stayed,
+            squeezed the form (the "+ Add Field" button wrapped) and was pushed past the edge and clipped. */}
+        <div className="w-80 flex-shrink-0 sticky top-2 bg-[#faf9f8] rounded-lg p-5 mt-4">
           <h3 className="text-base font-bold text-[#2d2d2d] mb-3">Tips</h3>
           <div className="border-t border-gray-300 mb-3"></div>
           <div className="space-y-3 text-sm text-[#3b3b3b] leading-relaxed">

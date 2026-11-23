@@ -11,6 +11,9 @@ export type TextUnit = { key: string; text: string };
 const SKIP_KEYS = new Set([
   "id", "_id", "userId", "user_id", "resumeId", "resume_id",
   "createdAt", "updatedAt", "created_at", "updated_at",
+  // Bookkeeping, not resume text: each added skill brings an id into `skill_id_map`, and an automatic fix can
+  // return a new enhanced-resume id. Counted as text they would use up the slots kept for the fix's real text.
+  "skill_id_map", "enhanced_resume_id", "enhancedResumeId",
 ]);
 
 // Top-level resume field -> the `data-section` key the templates emit.
@@ -69,14 +72,22 @@ export function unitBelongsToSuggestionSection(unit: TextUnit, section: string):
   const unitSection = SECTION_BY_FIELD[unit.key];
   if (!unitSection) return true;
   const wanted = section.trim().toLowerCase();
+  // A keyword fix is a skills fix: the evidence it writes goes into experience, project and internship bullets
+  // exactly like a "Skills" card's does, so it may claim text from the same places.
+  const names = wanted === "keywords" ? [wanted, "skills"] : [wanted];
   const allowed = new Set<string>();
   for (const [editorKey, suggestionSections] of Object.entries(SUGGESTION_SECTION_MAP)) {
-    if (suggestionSections.some((name) => name.toLowerCase() === wanted)) {
+    if (suggestionSections.some((name) => names.includes(name.toLowerCase()))) {
       const preview = PREVIEW_SECTION_BY_EDITOR[editorKey];
       if (preview) allowed.add(preview);
     }
   }
   return allowed.size === 0 || allowed.has(unitSection);
+}
+
+/** Is this text part of a resume field the preview places in the suggestion's section (never an unmapped field)? */
+export function unitIsInSuggestionSection(unit: TextUnit, section: string): boolean {
+  return unit.key in SECTION_BY_FIELD && unitBelongsToSuggestionSection(unit, section);
 }
 
 /** Stable identity of a unit, used to tell "already there" from "newly written". */
@@ -112,6 +123,9 @@ export function collectTextUnits(data: unknown): TextUnit[] {
       return;
     }
     if (typeof value === "object") {
+      // "Currently working here" is a checkbox, not text, but the templates print it as "Present" in place
+      // of the end date: count it as a line so ticking it is a change the preview can show.
+      if ((value as Record<string, unknown>).currentlyWorking === true) units.push({ key, text: "Present" });
       for (const [field, child] of Object.entries(value as Record<string, unknown>)) {
         if (SKIP_KEYS.has(field)) continue;
         walk(child, key, depth + 1);
@@ -187,6 +201,16 @@ const MONTH_LONG = [
  */
 export function displayVariants(text: string): string[] {
   const value = collapse(text);
+
+  // The end date of a current job is printed as "Present" or "Current", depending on the template.
+  if (value === "Present") return ["Current"];
+
+  // "Aug 18" is printed in full by the classic templates ("Aug 2018").
+  const shortMonth = value.match(/^([A-Za-z]{3})\s(\d{2})$/);
+  if (shortMonth) {
+    const [, month, year] = shortMonth;
+    return [`${month} ${Number(year) < 50 ? "20" : "19"}${year}`];
+  }
 
   const date = value.match(/^(\d{4})-(\d{2})(?:-(\d{2}))?$/);
   if (date) {

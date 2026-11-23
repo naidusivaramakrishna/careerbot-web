@@ -128,7 +128,13 @@ describe.each(SECTIONS)("%s delete — waits for an in-flight autosave before DE
     vi.clearAllMocks();
     localStorage.setItem("current_resume_id", "resume-123");
     mockedUseResume.mockReturnValue({
-      resumeData: { [dataKey]: [{ ...savedItem }] },
+      // Education keeps at least one entry (the server refuses to delete the last one, AB#3240), so the entry
+      // this test deletes needs a neighbour. Every other section can be emptied.
+      resumeData: {
+        [dataKey]: dataKey === "education"
+          ? [{ ...savedItem }, { ...savedItem, id: "item-2", school: "Another University" }]
+          : [{ ...savedItem }],
+      },
       setResumeData: vi.fn(),
       resumeSource: "builder",
     } as never);

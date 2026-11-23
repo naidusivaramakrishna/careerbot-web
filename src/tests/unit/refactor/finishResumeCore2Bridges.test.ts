@@ -118,7 +118,9 @@ const ITEMS: Item[] = [
     "downloadResume", "getAllResumes", "getAllResumesUnified", "getBuilderScore", "getCompletedResumes", "getDefaultTemplate", "getDraftResumes",
     "getResumeById", "getResumePreviewImage", "getResumeScore", "getTemplateById", "getTemplateCategories", "getTemplatesByCategory",
     "getTemplatesForRegion", "publishResume", "renameSkillCategory", "setDefaultTemplate", "transformCustomSectionsForBackend",
-    "triggerScoreCalculation", "updateResume"], []],
+    "triggerScoreCalculation", "updateResume",
+    // develop2 (2026-11-23 sync, AB#3593: develop2 269cc04a, PRs #558-#562) added these exports to the moved file
+    "applyBuilderScoreFix", "getBuilderScoreSuggestions"], []],
   ["api/resumeParsingApi.ts", `${RC}resumeParsingApi.ts`, null, oldResumeParsingApi as Mod, newResumeParsingApi as Mod, ["extractResume"], []],
   ["api/suggestionGenerationApi.ts", `${RC}suggestionGenerationApi.ts`, null, oldSuggestionApi as Mod, newSuggestionApi as Mod,
     ["generateAIDescription"], []],
@@ -172,6 +174,8 @@ const DOOR_NAMES = [
   "DOMAIN_SKILLS", "OCR_OUT_OF_TIME_ACTION", "OCR_OUT_OF_TIME_WARNING_CODE", "domainSkillKeyForSlug", "findOcrOutOfTimeWarning",
   "findSkillCategory", "formatDateResume", "getDomainFromTemplate", "getSkillsForDomain", "notifyOcrOutOfTime", "skillCategoryApiName",
   "slugifySkillCategory",
+  // develop2 (2026-11-23 sync, AB#3593) added these exports to domainSkills, which the front door re-exports
+  "deleteFromEverySkillBucket", "isMissingBucket", "skillBucketIdKey", "skillCategoryApiNames", "skillIdForBucket",
 ];
 
 const gitFiles = (...args: string[]) =>

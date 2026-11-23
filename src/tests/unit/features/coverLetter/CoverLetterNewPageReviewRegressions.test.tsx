@@ -13,6 +13,8 @@ const {
   mockGetParsedResume,
   mockGetResumeById,
   mockGenerateMutate,
+  mockRouterPrefetch,
+  mockHookOptions,
   mockParseJDByJob,
   mockParseJDText,
 } = vi.hoisted(() => ({
@@ -21,6 +23,8 @@ const {
   mockGetParsedResume: vi.fn(),
   mockGetResumeById: vi.fn(),
   mockGenerateMutate: vi.fn(),
+  mockRouterPrefetch: vi.fn(),
+  mockHookOptions: { current: null as null | { onError?: (err: unknown, attempt: unknown) => void } },
   mockParseJDByJob: vi.fn(),
   mockParseJDText: vi.fn(),
 }));
@@ -30,7 +34,7 @@ let defaultResumeLoading = false;
 let latestResumeState: Record<string, unknown> | null = null;
 
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn(), refresh: vi.fn() }),
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn(), refresh: vi.fn(), prefetch: mockRouterPrefetch }),
   useSearchParams: () => mockSearchParams(),
 }));
 
@@ -81,14 +85,17 @@ vi.mock("@/hooks/useCurrentUserId", () => ({
   useCurrentUserId: () => ({ userId: "user-1", isLoading: false, error: null }),
 }));
 vi.mock("@/hooks/useGenerateCoverLetter", () => ({
-  useGenerateCoverLetter: () => ({
+  useGenerateCoverLetter: (options: { onError?: (err: unknown, attempt: unknown) => void }) => {
+    mockHookOptions.current = options;
+    return {
     mutate: mockGenerateMutate,
     retry: vi.fn(),
     abort: vi.fn(),
     isLoading: false,
     data: null,
     error: null,
-  }),
+    };
+  },
 }));
 vi.mock("@/components/SignUpModal", () => ({
   default: ({ open }: { open: boolean }) => (open ? <div data-testid="sign-in-modal" /> : null),
@@ -353,6 +360,75 @@ describe("/cover-letter/new agent fix round (bot F11, F12, retry, analysis, poll
     expect(companyField()).toHaveValue("Typed Co");
   });
 
+  const SOLAR_SECURE_JD = [
+    "Junior Full Stack Web Developer \u2014 Solar Secure Solutions",
+    "",
+    "We're hiring a Junior Full Stack Web Developer (0-1 years experience) to join",
+    "our engineering team building web applications for the renewable energy sector.",
+    "",
+    "Requirements:",
+    "- Proficiency in HTML, CSS, JavaScript, and Bootstrap",
+    "- Working knowledge of Python",
+    "- Familiarity with Git/GitHub version control",
+  ].join("\n");
+
+  it("fills the company from an unlabelled 'Title \u2014 Company' heading when the parser returns none", async () => {
+    mockGetParsedJDDetails.mockResolvedValueOnce({ job_title: "Junior Full Stack Web Developer" });
+    render(<CoverLetterNewPage />);
+    fireEvent.change(jdField(), { target: { value: SOLAR_SECURE_JD } });
+    fireEvent.blur(jdField());
+
+    await waitFor(() => expect(companyField()).toHaveValue("Solar Secure Solutions"));
+    expect(roleField()).toHaveValue("Junior Full Stack Web Developer");
+  });
+
+  it("fills company and location from an unlabelled heading with a city (Solar Secure, Hyderabad)", async () => {
+    mockGetParsedJDDetails.mockResolvedValueOnce({ job_title: "Junior Full Stack Web Developer" });
+    render(<CoverLetterNewPage />);
+    fireEvent.change(jdField(), {
+      target: { value: SOLAR_SECURE_JD.replace("Solar Secure Solutions", "Solar Secure Solutions, Hyderabad.") },
+    });
+    fireEvent.blur(jdField());
+
+    await waitFor(() => expect(companyField()).toHaveValue("Solar Secure Solutions"));
+    expect(locationField()).toHaveValue("Hyderabad");
+    expect(roleField()).toHaveValue("Junior Full Stack Web Developer");
+  });
+
+  it("fills job title, company and location from an unlabelled heading when the parser returns nothing", async () => {
+    mockGetParsedJDDetails.mockResolvedValueOnce({});
+    render(<CoverLetterNewPage />);
+    fireEvent.change(jdField(), {
+      target: { value: SOLAR_SECURE_JD.replace("Solar Secure Solutions", "Solar Secure Solutions, Hyderabad.") },
+    });
+    fireEvent.blur(jdField());
+
+    await waitFor(() => expect(roleField()).toHaveValue("Junior Full Stack Web Developer"));
+    expect(companyField()).toHaveValue("Solar Secure Solutions");
+    expect(locationField()).toHaveValue("Hyderabad");
+  });
+
+  it("prefers the parser's company over the heading", async () => {
+    mockGetParsedJDDetails.mockResolvedValueOnce({ company: "Parser Co", job_title: "Junior Full Stack Web Developer" });
+    render(<CoverLetterNewPage />);
+    fireEvent.change(jdField(), { target: { value: SOLAR_SECURE_JD } });
+    fireEvent.blur(jdField());
+
+    await waitFor(() => expect(companyField()).toHaveValue("Parser Co"));
+  });
+
+  it("leaves the company empty when the JD states none", async () => {
+    mockGetParsedJDDetails.mockResolvedValueOnce({ job_title: "Junior Full Stack Web Developer" });
+    render(<CoverLetterNewPage />);
+    fireEvent.change(jdField(), {
+      target: { value: SOLAR_SECURE_JD.replace(" \u2014 Solar Secure Solutions", "") },
+    });
+    fireEvent.blur(jdField());
+
+    await waitFor(() => expect(roleField()).toHaveValue("Junior Full Stack Web Developer"));
+    expect(companyField()).toHaveValue("");
+  });
+
   it("generates with the parsed JD ID while the optional details lookup is still pending", async () => {
     defaultResumeState = defaultResume("parser");
     mockGetParsedJDDetails.mockReturnValue(new Promise(() => undefined));
@@ -511,6 +587,73 @@ describe("/cover-letter/new agent fix round (bot F11, F12, retry, analysis, poll
     await waitFor(() => expect(mockProgress).toHaveBeenCalledTimes(2));
     await new Promise((resolve) => setTimeout(resolve, 2_500));
     expect(mockProgress).toHaveBeenCalledTimes(2);
+  });
+
+  // A 409 on our own Idempotency-Key means the first attempt is still running on
+  // the server. The page must follow it, not show an error or start a second run.
+  async function startGenerationThatGets409(backendErrorCode: string | undefined = "IDEMPOTENCY_IN_PROGRESS") {
+    defaultResumeState = defaultResume("parser");
+    mockGenerateMutate.mockImplementation(async () => {
+      mockHookOptions.current?.onError?.({ reason: "generation_in_progress", status: 409, backendErrorCode }, {});
+    });
+    render(<CoverLetterNewPage />);
+    fireEvent.change(jdField(), { target: { value: VALID_JD } });
+    fireEvent.blur(jdField());
+    await waitFor(() => expect(mockGetParsedJDDetails).toHaveBeenCalledWith("jd-1"));
+    fillManualDetails();
+    fireEvent.click(screen.getByRole("button", { name: /generate cover letter/i }));
+    await waitFor(() => expect(mockGenerateMutate).toHaveBeenCalledTimes(1));
+  }
+
+  const STILL_GENERATING = /still being generated/i;
+
+  it("409 on the same key: no error, keeps the progress popup and opens the letter when the first attempt finishes", async () => {
+    mockProgress
+      .mockResolvedValueOnce({ status: "in_progress", stage: "generating", progress: 55, message: "Writing", updated_at: "2026-10-15T00:00:00Z" })
+      .mockResolvedValue({ status: "completed", stage: "completed", progress: 100, message: "Done", letter_id: "letter-77", updated_at: "2026-10-15T00:00:05Z" });
+    await startGenerationThatGets409();
+
+    expect(screen.queryByText(STILL_GENERATING)).not.toBeInTheDocument();
+    await waitFor(() => expect(mockRouterPrefetch).toHaveBeenCalledWith("/cover-letter/letter-77"));
+    expect(mockGenerateMutate).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText(STILL_GENERATING)).not.toBeInTheDocument();
+  });
+
+  it("409 on the same key: shows the failure when the first attempt fails", async () => {
+    mockProgress.mockResolvedValue({
+      status: "failed", stage: "failed", progress: 40, message: "The AI service could not finish the letter.", updated_at: "2026-10-15T00:00:05Z",
+    });
+    await startGenerationThatGets409();
+
+    expect(await screen.findByText("The AI service could not finish the letter.")).toBeInTheDocument();
+    expect(mockRouterPrefetch).not.toHaveBeenCalled();
+  });
+
+  it("409 on the same key: stops waiting and points to History if the first attempt never finishes", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      mockProgress.mockResolvedValue({
+        status: "in_progress", stage: "generating", progress: 55, message: "Writing", updated_at: "2026-10-15T00:00:00Z",
+      });
+      await startGenerationThatGets409();
+      expect(screen.queryByText(STILL_GENERATING)).not.toBeInTheDocument();
+
+      await vi.advanceTimersByTimeAsync(241_000);
+
+      expect(await screen.findByText(STILL_GENERATING)).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("a 409 that only mentions generation (not the idempotency code) is an error, not a wait", async () => {
+    mockProgress.mockResolvedValue({
+      status: "in_progress", stage: "generating", progress: 55, message: "Writing", updated_at: "2026-10-15T00:00:00Z",
+    });
+    await startGenerationThatGets409("GENERATION_REJECTED");
+
+    expect(await screen.findByText(STILL_GENERATING)).toBeInTheDocument();   // the ordinary message, at once
+    expect(mockRouterPrefetch).not.toHaveBeenCalled();
   });
 
   it("stops polling once the backend reports a terminal status", async () => {

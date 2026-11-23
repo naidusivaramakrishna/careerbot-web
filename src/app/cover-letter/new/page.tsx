@@ -41,6 +41,7 @@ import { useGenerateCoverLetter } from "@/hooks/useGenerateCoverLetter";
 import { useHasParsedResume } from "@/hooks/useHasParsedResume";
 import { useLatestParsedResume } from "@/hooks/useLatestParsedResume";
 import { mintIdempotencyKey } from "@/lib/idempotencyKey";
+import { inferCompanyFromJdHeading, inferLocationFromJdText, inferRoleTitleFromJdText } from "@/lib/coverLetterJdHeading";
 import { getCorrelationId } from "@/lib/correlationId";
 import { logger } from "@/lib/logger";
 import { ERROR_MESSAGES } from "@/lib/coverLetterMessages";
@@ -65,6 +66,9 @@ const COVER_LETTER_REFRESH_MARKER_KEY = "careerbot:cover-letter-refresh-pending"
 const JOB_ANALYSIS_TOAST_ID = "cover-letter-job-analysis";
 // Consecutive empty progress reads (e.g. an API without the progress route) before polling stops.
 const MAX_PROGRESS_MISSES = 15;
+// How long to follow a still-running attempt (after a 409) before pointing the
+// user to History. Slightly above the backend's 180s AI deadline.
+const RESUMED_GENERATION_TIMEOUT_MS = 240_000;
 // The subset of an ExtensionSession this form prefills from. Narrower than the
 // API response on purpose: it is what gets cached in sessionStorage, and
 // user_id / profile have no business being persisted there.
@@ -181,15 +185,24 @@ function inferRoleTitleFromJd(text: string): string | undefined {
     const value = pattern.exec(text)?.[1]?.trim();
     if (value) return value.slice(0, MAX_ROLE_TITLE_CHARS);
   }
-  return undefined;
+  // No labelled line: read the heading or a "We're hiring a <title>" sentence.
+  return inferRoleTitleFromJdText(text)?.slice(0, MAX_ROLE_TITLE_CHARS);
 }
 
 function inferCompanyNameFromJd(text: string): string | undefined {
-  return inferJdHeaderValue(text, "company(?:\\s+name)?", MAX_COMPANY_LOCATION_CHARS);
+  // A "Company:" line wins; otherwise read a "Title — Company" style heading.
+  return (
+    inferJdHeaderValue(text, "company(?:\\s+name)?", MAX_COMPANY_LOCATION_CHARS)
+    ?? inferCompanyFromJdHeading(text)?.slice(0, MAX_COMPANY_LOCATION_CHARS)
+  );
 }
 
 function inferLocationFromJd(text: string): string | undefined {
-  return inferJdHeaderValue(text, "(?:job\\s+)?location", MAX_COMPANY_LOCATION_CHARS);
+  // A "Location:" line wins; otherwise read the heading or a "based in <place>" sentence.
+  return (
+    inferJdHeaderValue(text, "(?:job\\s+)?location", MAX_COMPANY_LOCATION_CHARS)
+    ?? inferLocationFromJdText(text)?.slice(0, MAX_COMPANY_LOCATION_CHARS)
+  );
 }
 
 function rememberGeneratedLetterTemplate(letterId: string, templateId: TemplateStyleId) {
@@ -495,6 +508,9 @@ export default function CoverLetterNewPage() {
   const [apiError, setApiError] = useState<string | null>(null);
   const [isPreparing, setIsPreparing] = useState(false);
   const [generatedLetterId, setGeneratedLetterId] = useState<string | null>(null);
+  // True while a 409 on our own Idempotency-Key told us the first attempt is
+  // still running on the server and we are following it by its progress record.
+  const [isResumingGeneration, setIsResumingGeneration] = useState(false);
   const [generationAttemptKey, setGenerationAttemptKey] = useState<string | null>(null);
   const [generationProgress, setGenerationProgress] = useState<CoverLetterGenerationProgress | null>(null);
   const uploader = useCoverLetterResumeUpload(
@@ -1083,6 +1099,14 @@ export default function CoverLetterNewPage() {
       setGeneratedLetterId(response.letter_id);
     },
     onError: (err) => {
+      // 409 on our own key: the first attempt is still running on the server.
+      // Not an error. Keep the progress popup and follow that attempt. Only the backend's own "in progress" code means
+      // that: any other 409 that merely mentions generation (a failed one, a key reused with other input) is an error.
+      if (err.reason === "generation_in_progress" && /IDEMPOTENCY_IN_PROGRESS/i.test(`${err.backendErrorCode ?? ""} ${err.message ?? ""}`)) {
+        setApiError(null);
+        setIsResumingGeneration(true);
+        return;
+      }
       setGeneratedLetterId(null);
       if (err.reason === "upstream_contract" || err.reason === "upstream_generation" || err.reason === "unknown") {
         logger.error("[cover-letter/generate] upstream failure", {
@@ -1113,7 +1137,7 @@ export default function CoverLetterNewPage() {
   });
 
   useEffect(() => {
-    if (!generationAttemptKey || activeStep !== "generate") return;
+    if (!generationAttemptKey || (activeStep !== "generate" && !isResumingGeneration)) return;
 
     let cancelled = false;
     let timer: number | undefined;
@@ -1151,7 +1175,41 @@ export default function CoverLetterNewPage() {
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [activeStep, generationAttemptKey]);
+  // isResumingGeneration restarts the poll (and its count of empty answers) when a 409 says the first attempt is still
+  // running: the poll may have given up before then, and following the attempt needs it.
+  }, [activeStep, generationAttemptKey, isResumingGeneration]);
+
+  // The server is still running this attempt (409 on its key): follow it through
+  // the progress record, which only the original request writes, instead of
+  // showing an error or starting a second run.
+  useEffect(() => {
+    if (!isResumingGeneration) return;
+    if (generationProgress?.status === "completed" && generationProgress.letter_id) {
+      const letterId = generationProgress.letter_id;
+      setIsResumingGeneration(false);
+      rememberGeneratedLetterTemplate(letterId, pendingTemplateIdRef.current);
+      router.prefetch(`/cover-letter/${encodeURIComponent(letterId)}`);
+      setGeneratedLetterId(letterId);
+      return;
+    }
+    if (generationProgress?.status === "failed") {
+      setIsResumingGeneration(false);
+      setApiError(generationProgress.message || ERROR_MESSAGES.upstream_generation);
+      setActiveStep("resume");
+    }
+  }, [isResumingGeneration, generationProgress, router]);
+
+  // Do not wait forever: if the followed attempt never finishes, fall back to
+  // the "check History" message.
+  useEffect(() => {
+    if (!isResumingGeneration) return;
+    const timer = window.setTimeout(() => {
+      setIsResumingGeneration(false);
+      setApiError(ERROR_MESSAGES.generation_in_progress);
+      setActiveStep("resume");
+    }, RESUMED_GENERATION_TIMEOUT_MS);
+    return () => window.clearTimeout(timer);
+  }, [isResumingGeneration]);
 
   async function handleSubmit() {
     if (!parsedResumeId) {
@@ -1193,6 +1251,7 @@ export default function CoverLetterNewPage() {
     pendingTemplateIdRef.current = selectedTemplateId;
     setApiError(null);
     setGeneratedLetterId(null);
+    setIsResumingGeneration(false);
     setGenerationAttemptKey(attemptKey);
     setGenerationProgress(null);
     setIsPreparing(true);
@@ -1244,7 +1303,6 @@ export default function CoverLetterNewPage() {
   const completeGenerationNavigation = useCallback(() => {
     if (!generatedLetterId) return;
     resetFormAfterGeneration();
-    toast.success("Cover letter generated.");
     router.push(`/cover-letter/${encodeURIComponent(generatedLetterId)}`);
   }, [generatedLetterId, resetFormAfterGeneration, router]);
 
@@ -1388,7 +1446,7 @@ export default function CoverLetterNewPage() {
           <StepRail
             activeStep={activeStep}
             onStepClick={
-              isPreparing || generation.isLoading
+              isPreparing || generation.isLoading || isResumingGeneration
                 ? () => undefined
                 : (step) => {
                     if (step === "resume") setActiveStep("resume");
@@ -1505,13 +1563,14 @@ export default function CoverLetterNewPage() {
             {(activeStep === "generate" || Boolean(generatedLetterId)) && (
               <GeneratingModal
                 isPreparing={isPreparing}
-                isGenerating={generation.isLoading}
+                isGenerating={generation.isLoading || isResumingGeneration}
                 isComplete={Boolean(generatedLetterId)}
                 progress={generationProgress}
                 onComplete={completeGenerationNavigation}
                 onReturnToForm={() => {
                   if (generatedLetterId) return;
                   generation.abort();
+                  setIsResumingGeneration(false);
                   setActiveStep("resume");
                   setIsPreparing(false);
                   setGeneratedLetterId(null);
@@ -3673,7 +3732,6 @@ function useCoverLetterResumeUpload(
       if (imageWarning) {
         toast.warning(imageWarning);
       }
-      toast.success("Resume parsed. Continue with your cover letter.");
       await onUploaded(mappedResume);
     } catch (err) {
       if (isUnauthorizedError(err)) {

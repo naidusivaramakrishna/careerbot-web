@@ -96,7 +96,9 @@ const ITEMS: Item[] = [
     "autoSaveEnhancedResume", "default", "deleteEnhancedResume", "deleteFix", "deleteSectionItemFromEnhancedResume",
     "deleteSkillCategoryFromEnhancedResume", "deleteSkillFromEnhancedResume", "downloadEnhancedResume", "enhanceResume", "enhancerApi",
     "getEnhancedResume", "getEnhancementHistory", "parseResumeForEnhancer", "previewEnhancedResume", "previewEnhancedResumePDFOnly",
-    "processResumeEnhancement", "renameSkillCategoryInEnhancedResume", "setEnhancedResumeRegion", "updateEnhancedResume"], []],
+    "processResumeEnhancement", "renameSkillCategoryInEnhancedResume", "setEnhancedResumeRegion", "updateEnhancedResume",
+    // develop2 (2026-11-23 sync, AB#3593: develop2 269cc04a, PRs #558-#562) added these exports to the moved file
+    "getNeedsValue"], []],
   ["utils/verifyEnhancedRefresh.ts", `${EN}verifyEnhancedRefresh.ts`, null, oldVerifyEnhancedRefresh as Mod,
     newVerifyEnhancedRefresh as Mod, ["verifyFreshEnhancement"], []],
 ];

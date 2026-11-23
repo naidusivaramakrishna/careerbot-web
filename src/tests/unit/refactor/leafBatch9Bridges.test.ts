@@ -99,6 +99,14 @@ const RESUME_BUILDER_LATER = new Set([
   "sectionIcons",
   "sectionRequiredFields",
   "countryCodes",
+  // develop2 (2026-11-23 sync, AB#3593) added these to the batch 11 sectionPayloadKeys and batch 13 sectionsConfig
+  "COMPLETION_SECTIONS",
+  "REQUIRED_ENTRY_FIELDS",
+  "domainRequiredPersonalInfoKeys",
+  "sectionCompletionStatus",
+  "sectionHasAnyContent",
+  "canonicalSectionIcons",
+  "sectionIconAliases",
 ]);
 // Batch 13 (AB#3395) added more names to the ats and practice front doors later (leafBatch13Bridges.test.ts checks the full sets);
 // batch 14 (AB#3397) added the ATS landing sections to the ats front door (leafBatch14Bridges.test.ts checks the full ats set).
