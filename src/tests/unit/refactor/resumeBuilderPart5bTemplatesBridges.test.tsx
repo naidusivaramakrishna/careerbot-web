@@ -26,8 +26,8 @@ const BASE = "f59c1f9e";
 const RB = "candidate-features/resume-builder/";
 const read = (p: string) => readFileSync(join(process.cwd(), "src", p), "utf8");
 // Template2 only: the one comment-only header line added after the move (CI new-error gate sees a moved file as new); stripped before comparing.
-const LINT_HEADER = /^\/\* eslint-disable react\/no-unescaped-entities -- AB#3595: [^\n]*\*\/\n/;
-const readLeaf = (leaf: string) => read(`modules/${leaf}`).replace(leaf.endsWith("templates/Template2.tsx") ? LINT_HEADER : /^$/, "");
+const LINT_HEADER = "/* eslint-disable react/no-unescaped-entities -- AB#3595: pre-existing lint debt of the moved file (2 errors at line 1128, same at old path app/(resume)/templates/Template2.tsx on base); the CI new-error gate sees a moved file as new, so it is silenced here, not fixed (Stage 5) */\n";
+const readLeaf = (leaf: string) => read(`modules/${leaf}`).replace(leaf.endsWith("templates/Template2.tsx") ? LINT_HEADER : "\u0000", "");
 const names = (m: Mod) => Object.keys(m).sort();
 const A = "@/app/(resume)/builder/creation/";
 
