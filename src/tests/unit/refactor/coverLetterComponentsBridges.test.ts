@@ -44,18 +44,14 @@ describe(`b2c/cover-letter components bridges (${AB})`, () => {
     expect(read("modules/b2c/cover-letter/components/CoverLetterListRow.tsx")).toContain('from "./CoverLetterStatusPill"');
   });
 
-  it("no product file imports the moved leaves directly (importers keep the old paths)", () => {
-    const args = ITEMS.flatMap(([n]) => ["-e", `cover-letter/components/${n}`]);
-    let hits: string[] = [];
-    try {
-      hits = execFileSync("git", ["grep", "-l", "--untracked", "-F", ...args, "--", "src"], { cwd: process.cwd(), encoding: "utf8" })
-        .split("\n").filter(Boolean);
-    } catch (err) {
-      if ((err as { status?: number }).status !== 1) throw err;
-    }
-    const allowed = (f: string) =>
-      f.includes("/tests/") || f.startsWith("src/modules/b2c/cover-letter/components/") ||
-      ITEMS.some(([n]) => f === `src/app/cover-letter/_components/${n}.tsx`);
-    expect(hits.filter((f) => !allowed(f))).toEqual([]);
+  it("no other product file imports any of the 8 components, by any path or relative specifier (leaves and bridges excepted)", () => {
+    const own = (f: string) =>
+      ITEMS.some(([n]) => f === `src/app/cover-letter/_components/${n}.tsx` || f === `src/modules/b2c/cover-letter/components/${n}.tsx`);
+    const files = execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard", "--", "src"], { cwd: process.cwd(), encoding: "utf8" })
+      .split("\n").filter((f) => /\.(ts|tsx)$/.test(f) && !f.includes("/tests/") && !own(f));
+    const names = ITEMS.map(([n]) => n).join("|");
+    const spec = new RegExp(`['"][^'"\\n]*/(${names})(\\.tsx?)?['"]`);
+    const hits = files.filter((f) => spec.test(readFileSync(join(process.cwd(), f), "utf8")));
+    expect(hits).toEqual([]);
   });
 });
