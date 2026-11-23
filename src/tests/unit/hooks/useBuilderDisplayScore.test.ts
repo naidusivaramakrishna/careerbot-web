@@ -16,7 +16,7 @@ vi.mock("@/app/(resume)/builder/creation/_context/ScoreContext", () => ({
 vi.mock("@/app/(resume)/builder/creation/_hooks/useResumeScorePreview", () => ({
   useResumeScorePreview: () => ({ score: 40 }),
 }));
-vi.mock("@/app/(resume)/builder/creation/_components/PreviewPanel", () => ({
+vi.mock("@/modules/candidate-features/resume-builder/creation/_components/PreviewPanel", () => ({
   selectPreviewScore: (preview: number, canonical: number | null, status: string, enhanced?: number) =>
     enhanced ?? (status === "ready" || status === "stale" ? (canonical ?? preview) : preview),
 }));

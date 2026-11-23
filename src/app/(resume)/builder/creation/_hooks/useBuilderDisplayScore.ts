@@ -2,7 +2,7 @@
 import { useResume } from "../_context/ResumeContext";
 import { useScore } from "../_context/ScoreContext";
 import { useResumeScorePreview } from "./useResumeScorePreview";
-import { selectPreviewScore } from "../_components/PreviewPanel";
+import { selectPreviewScore } from "@/modules/candidate-features/resume-builder/creation/_components/PreviewPanel";
 import { getEnhancedCurrentScore, roundScoreForDisplay } from "../_utils/enhancedScore";
 
 /**

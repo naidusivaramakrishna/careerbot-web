@@ -6,7 +6,7 @@
  * module and grew 5 routes); it stays a real file at the old path, byte-identical to base. Delete together with the bridges in Stage 5.
  */
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
@@ -94,20 +94,6 @@ describe("resume-builder part 5b-1 bridges: templates 1-4 (AB#3595)", () => {
     const ordered = ["default", ...expected.filter((n) => n !== "default").sort()];
     const lines = ['"use client";', `// @refactor-bridge ${AB}: moved to src/modules/${leaf} - delete in Stage 5`, `export { ${ordered.join(", ")} } from '${s}';`];
     expect(read(oldPath)).toBe(lines.join("\n") + "\n");
-  });
-
-  // ---- PreviewPanel stays at its old path, unchanged ----
-  it("PreviewPanel is not moved: the old path is the real file (byte-identical to base), no leaf exists", () => {
-    const old = "app/(resume)/builder/creation/_components/PreviewPanel.tsx";
-    expect(existsSync(join(process.cwd(), "src", "modules", RB, "creation/_components/PreviewPanel.tsx"))).toBe(false);
-    expect(read(old)).not.toContain("@refactor-bridge");
-    let base: string;
-    try {
-      base = execFileSync("git", ["show", `${BASE}:src/${old}`], { cwd: process.cwd(), encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
-    } catch {
-      return;
-    }
-    expect(read(old)).toBe(base);
   });
 
   // ---- importers outside the module keep the old bridge paths (no deep import, W6) ----

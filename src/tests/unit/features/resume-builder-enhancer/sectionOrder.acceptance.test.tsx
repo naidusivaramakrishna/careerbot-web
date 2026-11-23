@@ -40,10 +40,10 @@ vi.mock("@/api/enhancerApi", async (importOriginal) => ({
 vi.mock("@/app/(resume)/templates/_utils/sectionOrder", () => ({ getSectionOrder: vi.fn(() => TEMPLATE) }));
 vi.mock("next/navigation", () => ({ useSearchParams: () => ({ get: () => null }), useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/app/(resume)/builder/creation/_components/resumeSidebar/Tabs", () => ({ default: () => null }));
-vi.mock("@/app/(resume)/builder/creation/_components/score/ScoreTab", () => ({ default: () => null }));
+vi.mock("@/modules/candidate-features/resume-builder/creation/_components/score/ScoreTab", () => ({ default: () => null }));
 vi.mock("@/app/(resume)/builder/creation/_components/resumeGPT/ResumeGPTTab", () => ({ default: () => null }));
 vi.mock("@/app/(resume)/builder/creation/_components/aiReview/AIReviewTab", () => ({ default: () => null }));
-vi.mock("@/app/(resume)/builder/creation/_components/editor/EditorTab", () => ({
+vi.mock("@/modules/candidate-features/resume-builder/creation/_components/editor/EditorTab", () => ({
   blurValidationError: () => null,
   default: (p: {
     sections: { name: string; ai: boolean }[];

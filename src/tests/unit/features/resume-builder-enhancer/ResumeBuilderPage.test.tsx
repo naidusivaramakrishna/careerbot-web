@@ -41,7 +41,7 @@ vi.mock('@/app/(resume)/builder/creation/_components/Header', () => ({
   useCoverLetterHandoff: () => ({ handleUseForCoverLetter: vi.fn(), isUsingForCoverLetter: false }),
 }));
 
-vi.mock('@/app/(resume)/builder/creation/_components/resumeSidebar/ResumeSide', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/creation/_components/resumeSidebar/ResumeSide', () => ({
   default: ({
     resumeId,
     initialTab,
@@ -70,7 +70,7 @@ vi.mock('@/app/(resume)/builder/creation/_components/ResumeRegionSelect', () => 
   default: () => <div data-testid="resume-region-select" />,
 }));
 
-vi.mock('@/app/(resume)/builder/creation/_components/PreviewPanel', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/creation/_components/PreviewPanel', () => ({
   default: ({
     resumeId,
     isEnhancedResume,

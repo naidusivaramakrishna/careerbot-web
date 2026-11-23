@@ -36,7 +36,7 @@ vi.mock("@/app/(resume)/builder/creation/_context/ResumeContext", async () => {
 vi.mock("@/app/(resume)/builder/creation/_components/editor/AddNewSection", () => ({ default: () => null }));
 vi.mock("@/app/(resume)/builder/creation/_components/editor/CustomSectionEditor", () => ({ default: () => null }));
 vi.mock("@/app/(resume)/builder/creation/_components/resumeSidebar/Tabs", () => ({ default: () => <div /> }));
-vi.mock("@/app/(resume)/builder/creation/_components/score/ScoreTab", () => ({ default: () => <div /> }));
+vi.mock("@/modules/candidate-features/resume-builder/creation/_components/score/ScoreTab", () => ({ default: () => <div /> }));
 vi.mock("@/app/(resume)/builder/creation/_components/resumeGPT/ResumeGPTTab", () => ({ default: () => null }));
 vi.mock("@/app/(resume)/builder/creation/_components/aiReview/AIReviewTab", () => ({ default: () => null }));
 
@@ -150,7 +150,7 @@ describe("a saved order without a populated core section", () => {
   const renderSide = async (savedOrder: string[]) => {
     // The order this resume saved (AB#3248: per resume; the old account-wide "sectionOrder" key is never read).
     localStorage.setItem(sectionOrderKey(localStorage.getItem("userEmail"), "resume-1"), JSON.stringify(savedOrder));
-    vi.doMock("@/app/(resume)/builder/creation/_components/editor/EditorTab", () => ({
+    vi.doMock("@/modules/candidate-features/resume-builder/creation/_components/editor/EditorTab", () => ({
       default: (props: typeof captured.props) => {
         captured.props = props;
         return null;
