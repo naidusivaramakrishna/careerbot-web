@@ -9,7 +9,7 @@ import { useDashboard } from "@/contexts/DashboardContext";
 import { useHasCollegeMembership, useStudentCollege } from "@/hooks/useCollegeMembership";
 import { useCollegeDisabledFeatures } from "@/hooks/useCollegeFeatureAccess";
 import { withoutDisabledFeatures } from "@/lib/collegeFeatures";
-import { recallResumePath, rememberAtsPath, rememberResumePath, resolveAtsEntryPath } from "@/lib/resumeNavMemory";
+import { fetchSignedInUserId, recallResumePath, rememberAtsPath, rememberResumePath, resolveAtsEntryPath } from "@/lib/resumeNavMemory";
 import {
   EnterpriseChevronRightIcon as IcoChevronRight,
   EnterpriseDashboardIcon as IcoDashboard,
@@ -366,27 +366,44 @@ export default function Sidebar() {
   // Track the last resume-related page the user visited so the resume icon restores it exactly.
   // (The editor has no sidebar: builder/creation/layout.tsx records its own path.)
   // The same for ATS Scan, so coming back lands on the breakdown instead of an empty upload page.
+  // Each page is recorded for the signed-in account and only restored for it (resumeNavMemory.ts). Recording and
+  // restoring both read the account fresh, so they agree after another tab signs a different account in.
+  // navSeq: a newer click or page change makes an awaited restore stale, so it never navigates over it.
+  const navSeq = useRef(0);
   useEffect(() => {
+    navSeq.current += 1;
     const search = typeof window !== 'undefined' ? window.location.search : '';
+    let record: ((account: string) => void) | null = null;
     if (pathname.startsWith('/builder/creation/')) {
-      rememberResumePath(pathname, search);
+      record = (account) => rememberResumePath(account, pathname, search);
     } else if (pathname === '/builder/start/list' || pathname === '/builder/start') {
-      rememberResumePath(pathname);
+      record = (account) => rememberResumePath(account, pathname);
     } else if (pathname === '/atslogin' || pathname.startsWith('/atslogin/')) {
-      rememberAtsPath(pathname, search);
+      record = (account) => rememberAtsPath(account, pathname, search);
     }
+    if (!record) return;
+    const save = record;
+    let live = true;
+    void fetchSignedInUserId().then((account) => { if (live && account) save(account); });
+    return () => { live = false; };
   }, [pathname]);
 
   const handleNavigation = async (item: { id: string; path: string; smartNav?: boolean }) => {
     if (!item.path) return; // items with subItems have no direct path
+    const seq = ++navSeq.current;
     if (item.id === 'ats') {
-      // Back to the scan breakdown the user was on, if its scan is still stored
-      router.push(resolveAtsEntryPath(item.path));
+      // Back to the scan breakdown the user was on, if its scan is still stored and it was this account's.
+      // The account is read fresh: another tab may have signed a different account in since this page loaded.
+      const account = await fetchSignedInUserId();
+      if (seq !== navSeq.current) return;
+      router.push(resolveAtsEntryPath(account, item.path));
       return;
     }
     if (item.smartNav) {
-      // Restore exactly where the user last was in the resume section (the list or the editor)
-      const lastResumePath = recallResumePath();
+      // Restore exactly where the user last was in the resume section (the list or the editor), for this account only
+      const account = await fetchSignedInUserId();
+      if (seq !== navSeq.current) return;
+      const lastResumePath = recallResumePath(account);
       if (lastResumePath) {
         router.push(lastResumePath);
         return;
@@ -394,6 +411,7 @@ export default function Sidebar() {
       // No recorded path (new user / post-logout) - decide between list and start
       try {
         const { builder_resumes, enhanced_resumes } = await getAllResumesUnified();
+        if (seq !== navSeq.current) return;
         const hasAny = builder_resumes.length > 0 || enhanced_resumes.length > 0;
         router.push(hasAny ? "/builder/start/list" : "/builder/start");
       } catch {
@@ -404,6 +422,7 @@ export default function Sidebar() {
           ]);
           const hasBuilder  = builderResumes.status  === "fulfilled" && builderResumes.value.length  > 0;
           const hasEnhanced = enhancedResumes.status === "fulfilled" && enhancedResumes.value.length > 0;
+          if (seq !== navSeq.current) return;
           router.push(hasBuilder || hasEnhanced ? "/builder/start/list" : "/builder/start");
         } catch {
           router.push("/builder/start");

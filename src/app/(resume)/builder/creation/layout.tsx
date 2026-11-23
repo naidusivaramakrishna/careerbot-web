@@ -5,7 +5,7 @@ import Header from "../../../../components/layout/Header";
 import { useParams, usePathname, useSearchParams } from "next/navigation";
 import { useEffect, Suspense } from "react";
 import { DashboardProvider } from "@/contexts/DashboardContext";
-import { rememberResumePath } from "@/lib/resumeNavMemory";
+import { fetchSignedInUserId, rememberResumePath } from "@/lib/resumeNavMemory";
 
 function BuilderLayoutInner({ children }: { children: React.ReactNode }) {
   const params = useParams();
@@ -26,10 +26,16 @@ function BuilderLayoutInner({ children }: { children: React.ReactNode }) {
   }, [resumeId]);
 
   // The editor has no app sidebar, so the sidebar cannot record that the user is here. Record it
-  // ourselves: the Resume item restores the last resume page the user was on (this editor, or the list).
+  // ourselves: the Resume item restores the last resume page the user was on (this editor, or the list), for this
+  // signed-in account only (read fresh, as the sidebar's restore does).
   useEffect(() => {
-    if (resumeId) rememberResumePath(pathname ?? `/builder/creation/${encodeURIComponent(resumeId)}`, window.location.search);
-  }, [resumeId, pathname]);
+    if (!resumeId) return;
+    const path = pathname ?? `/builder/creation/${encodeURIComponent(resumeId)}`;
+    const search = window.location.search;
+    let live = true;
+    void fetchSignedInUserId().then((account) => { if (live && account) rememberResumePath(account, path, search); });
+    return () => { live = false; };
+  }, [resumeId, pathname, source]);
 
   return (
     <DashboardProvider>
