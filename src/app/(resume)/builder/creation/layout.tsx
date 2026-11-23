@@ -2,12 +2,14 @@
 import { ResumeProvider } from "./_context/ResumeContext";
 import { ScoreProvider } from "./_context/ScoreContext";
 import Header from "../../../../components/layout/Header";
-import { useParams, useSearchParams } from "next/navigation";
+import { useParams, usePathname, useSearchParams } from "next/navigation";
 import { useEffect, Suspense } from "react";
 import { DashboardProvider } from "@/contexts/DashboardContext";
+import { rememberResumePath } from "@/lib/resumeNavMemory";
 
 function BuilderLayoutInner({ children }: { children: React.ReactNode }) {
   const params = useParams();
+  const pathname = usePathname();
   const searchParams = useSearchParams();
   const source = searchParams.get("source") ?? undefined;
 
@@ -22,6 +24,12 @@ function BuilderLayoutInner({ children }: { children: React.ReactNode }) {
       localStorage.setItem("current_resume_id", resumeId);
     }
   }, [resumeId]);
+
+  // The editor has no app sidebar, so the sidebar cannot record that the user is here. Record it
+  // ourselves: the Resume item restores the last resume page the user was on (this editor, or the list).
+  useEffect(() => {
+    if (resumeId) rememberResumePath(pathname ?? `/builder/creation/${encodeURIComponent(resumeId)}`, window.location.search);
+  }, [resumeId, pathname]);
 
   return (
     <DashboardProvider>

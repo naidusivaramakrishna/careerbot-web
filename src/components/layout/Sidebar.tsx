@@ -9,6 +9,7 @@ import { useDashboard } from "@/contexts/DashboardContext";
 import { useHasCollegeMembership, useStudentCollege } from "@/hooks/useCollegeMembership";
 import { useCollegeDisabledFeatures } from "@/hooks/useCollegeFeatureAccess";
 import { withoutDisabledFeatures } from "@/lib/collegeFeatures";
+import { recallResumePath, rememberAtsPath, rememberResumePath, resolveAtsEntryPath } from "@/lib/resumeNavMemory";
 import {
   EnterpriseChevronRightIcon as IcoChevronRight,
   EnterpriseDashboardIcon as IcoDashboard,
@@ -362,21 +363,30 @@ export default function Sidebar() {
 
   const activeId = activeNavId(navGroups, pathname);
 
-  // Track the last resume-related page the user visited so the resume icon restores it exactly
+  // Track the last resume-related page the user visited so the resume icon restores it exactly.
+  // (The editor has no sidebar: builder/creation/layout.tsx records its own path.)
+  // The same for ATS Scan, so coming back lands on the breakdown instead of an empty upload page.
   useEffect(() => {
+    const search = typeof window !== 'undefined' ? window.location.search : '';
     if (pathname.startsWith('/builder/creation/')) {
-      const search = typeof window !== 'undefined' ? window.location.search : '';
-      sessionStorage.setItem('last_resume_path', pathname + search);
+      rememberResumePath(pathname, search);
     } else if (pathname === '/builder/start/list' || pathname === '/builder/start') {
-      sessionStorage.setItem('last_resume_path', pathname);
+      rememberResumePath(pathname);
+    } else if (pathname === '/atslogin' || pathname.startsWith('/atslogin/')) {
+      rememberAtsPath(pathname, search);
     }
   }, [pathname]);
 
   const handleNavigation = async (item: { id: string; path: string; smartNav?: boolean }) => {
     if (!item.path) return; // items with subItems have no direct path
+    if (item.id === 'ats') {
+      // Back to the scan breakdown the user was on, if its scan is still stored
+      router.push(resolveAtsEntryPath(item.path));
+      return;
+    }
     if (item.smartNav) {
-      // Restore exactly where the user last was in the resume section
-      const lastResumePath = sessionStorage.getItem('last_resume_path');
+      // Restore exactly where the user last was in the resume section (the list or the editor)
+      const lastResumePath = recallResumePath();
       if (lastResumePath) {
         router.push(lastResumePath);
         return;

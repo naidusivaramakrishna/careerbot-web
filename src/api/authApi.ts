@@ -6,6 +6,7 @@ import { clearPendingVerification } from '@/lib/pendingVerification';
 import { clearInstitutionSession } from '@/lib/institutionSession';
 import { announceAccountChanged } from '@/lib/accountChange';
 import { clearStoredResumeTextBaselines } from "@/modules/foundation/session";
+import { RESUME_NAV_MEMORY_KEYS } from '@/lib/resumeNavMemory';
 
 export interface LoginRequest {
   email: string;
@@ -176,7 +177,7 @@ export const signOut = async () => {
   // and correctly left alone.
   clearUnscopedJobTrackingData();
 
-  ['last_resume_path', 'builder_fresh_start'].forEach((key) => sessionStorage.removeItem(key));
+  [...RESUME_NAV_MEMORY_KEYS, 'builder_fresh_start'].forEach((key) => sessionStorage.removeItem(key));
 
   // The active COLLEGE session (careerbot_institution_session). It is a token
   // for this account's membership, sent as the Authorization header on every
