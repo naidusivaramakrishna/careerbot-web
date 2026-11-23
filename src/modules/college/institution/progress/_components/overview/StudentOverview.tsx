@@ -22,7 +22,7 @@ import { ProgressStatusPill, ScoreCell } from '@/app/institution/_components/Sta
 import { ComparisonCard } from '@/app/institution/_components/ComparisonCard';
 import { EnabledFeaturesCard } from '@/app/institution/_components/EnabledFeaturesCard';
 import { LeaderboardCard } from '@/app/institution/_components/LeaderboardCard';
-import { LeaderboardConsentToggle } from '@/app/institution/_components/LeaderboardConsentToggle';
+import { LeaderboardConsentToggle } from '@/modules/college/institution/progress/_components/LeaderboardConsentToggle';
 import { ReadinessCard } from '@/app/institution/_components/ReadinessCard';
 import { StandingCard } from '@/app/institution/_components/StandingCard';
 import { CARD } from '@/app/institution/_components/tokens';
