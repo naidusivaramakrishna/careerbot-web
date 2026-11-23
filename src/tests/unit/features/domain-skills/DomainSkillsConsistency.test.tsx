@@ -27,10 +27,10 @@ const latest: { data: AnyData | null } = { data: null };
 vi.mock('@/app/(resume)/builder/creation/_context/ResumeContext', () => ({
   useResume: () => ctx.value,
 }));
-vi.mock('@/app/(resume)/builder/creation/_context/ScoreContext', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/creation/_context/ScoreContext', () => ({
   useScore: () => ({ canonicalScore: 50, setCanonicalScore: vi.fn() }),
 }));
-vi.mock('@/app/(resume)/builder/creation/_hooks/useResumeScorePreview', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/creation/_hooks/useResumeScorePreview', () => ({
   useResumeScorePreview: () => ({ score: 50 }),
 }));
 vi.mock('@/modules/candidate-features/resume-builder/creation/_hooks/useValidation', () => ({
@@ -64,9 +64,9 @@ const { domainProbe } = vi.hoisted(() => ({
     },
   }),
 }));
-vi.mock('@/app/(resume)/templates/Template2', () => domainProbe('Template2'));
-vi.mock('@/app/(resume)/templates/Template3', () => domainProbe('Template3'));
-vi.mock('@/app/(resume)/templates/Template4', () => domainProbe('Template4'));
+vi.mock('@/modules/candidate-features/resume-builder/templates/Template2', () => domainProbe('Template2'));
+vi.mock('@/modules/candidate-features/resume-builder/templates/Template3', () => domainProbe('Template3'));
+vi.mock('@/modules/candidate-features/resume-builder/templates/Template4', () => domainProbe('Template4'));
 
 const { mockDeleteSkillCategory } = vi.hoisted(() => ({ mockDeleteSkillCategory: vi.fn() }));
 vi.mock('@/api/resumeApi', () => ({

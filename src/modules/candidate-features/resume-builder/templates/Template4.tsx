@@ -1,16 +1,16 @@
 "use client";
 import React from "react";
 import { markPreviewSection } from "./_utils/previewSectionMarker";
-import { ResumeData, ResumeStyle } from "../builder/creation/_context/ResumeContext";
-import { DEFAULT_DECLARATION } from "../builder/creation/_components/editor/sections/Declaration";
+import { ResumeData, ResumeStyle } from "@/app/(resume)/builder/creation/_context/ResumeContext";
+import { DEFAULT_DECLARATION } from "../creation/_components/editor/sections/Declaration";
 import SafeHTML from "@/components/common/SafeHTML";
 import { filterSkillsByDomain, hasPrintableSkills } from "./skillsFilterByDomain";
-import { certificationDetailParts, hasExpiry } from "./certificationLine";
-import { isRedundantCustomSectionFieldLabel, extractNamedCustomSection, splitCompetencyLabel } from "../builder/creation/_utils/customSectionIdentity";
+import { certificationDetailParts, hasExpiry } from "@/app/(resume)/templates/certificationLine";
+import { isRedundantCustomSectionFieldLabel, extractNamedCustomSection, splitCompetencyLabel } from "../creation/_utils/customSectionIdentity";
 import AchievementRow from "@/components/common/AchievementRow";
-import { joinDateRange } from "@/app/(resume)/templates/_utils/dateRange";
+import { joinDateRange } from "./_utils/dateRange";
 import { formatEducationScoreCell } from "./_utils/educationScoreCell";
-import { CORPORATE_DOMAINS } from "@/app/(resume)/templates/_utils/corporateDomains";
+import { CORPORATE_DOMAINS } from "./_utils/corporateDomains";
 
 
 interface Props {

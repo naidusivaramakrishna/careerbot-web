@@ -8,36 +8,36 @@ import {
   BarChart2,
   Shuffle,
 } from "lucide-react";
-import { useResume } from "../_context/ResumeContext";
+import { useResume } from "@/app/(resume)/builder/creation/_context/ResumeContext";
 import { useScore } from "../_context/ScoreContext";
 import type { CanonicalScoreStatus } from "./score/FullAtsScoreCard";
 import { useResumeScorePreview } from "../_hooks/useResumeScorePreview";
 import { useFixedTextHighlights } from "../_hooks/useFixedTextHighlights";
-import { useChangedTextHighlights } from "../_hooks/useChangedTextHighlights";
+import { useChangedTextHighlights } from "@/app/(resume)/builder/creation/_hooks/useChangedTextHighlights";
 import { useBuilderFixHighlightUnits } from "../_lib/builderFixHighlights";
 import { usePreviewLayout } from "../_hooks/usePreviewLayout";
 import { previewSectionOrder } from "../_utils/sectionLevelRules";
 import { findHighlightRanges, unitKey, type TextUnit } from "../_utils/fixedTextHighlight";
 import { withoutBlankEntries } from "@/utils/blankEntries";
-import TemplateOne from "./templates/TemplateOne";
-import TemplateTwo from "./templates/TemplateTwo";
-import TemplateThree from "./templates/TemplateThree";
-import TemplateFour from "./templates/TemplateFour";
-import TemplateFive from "./templates/TemplateFive";
-import Template2 from "../../../templates/Template2";
-import Template3 from "../../../templates/Template3";
-import Template4 from "../../../templates/Template4";
-import { downloadResume } from "../../../../../api/resumeApi";
+import TemplateOne from "@/app/(resume)/builder/creation/_components/templates/TemplateOne";
+import TemplateTwo from "@/app/(resume)/builder/creation/_components/templates/TemplateTwo";
+import TemplateThree from "@/app/(resume)/builder/creation/_components/templates/TemplateThree";
+import TemplateFour from "@/app/(resume)/builder/creation/_components/templates/TemplateFour";
+import TemplateFive from "@/app/(resume)/builder/creation/_components/templates/TemplateFive";
+import Template2 from "../../templates/Template2";
+import Template3 from "../../templates/Template3";
+import Template4 from "../../templates/Template4";
+import { downloadResume } from "@/api/resumeApi";
 import { DEFAULT_RESUME_REGION, waitForPendingRegionSave, type ResumeRegion } from "@/lib/resumeRegion";
 import ResumeRegionSelect from "./ResumeRegionSelect";
-import { downloadEnhancedResume } from "../../../../../api/enhancerApi";
-import type { LayoutOptions } from "../../../../../api/layoutOptions";
+import { downloadEnhancedResume } from "@/api/enhancerApi";
+import type { LayoutOptions } from "@/api/layoutOptions";
 import { detectCareerLevel as detectCareerLevelUtil } from "@/utils/careerLevelDetection";
 import logger from "@/lib/logger";
 import { STYLE_CATALOGUES, CATALOGUE_LAYOUT_MAP, HeaderLayout, catalogueDegreeBold } from "../_utils/templateStyles";
 import { formatEnhancedScore, getEnhancedCurrentScore, roundScoreForDisplay } from "../_utils/enhancedScore";
 import { useCatalogues } from "@/hooks/useCatalogues";
-import { getAppliedCareerTemplate, resolveAccountEmail } from "../../../templates/_utils/activeTemplateDomain";
+import { getAppliedCareerTemplate, resolveAccountEmail } from "../../templates/_utils/activeTemplateDomain";
 interface PreviewPanelProps {
   isTemplateSidebarOpen: boolean;
   onTabClick: (tab: string) => void;
@@ -766,15 +766,3 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
 };
 
 export default PreviewPanel;
-
-
-
-
-
-
-
-
-
-
-
-
