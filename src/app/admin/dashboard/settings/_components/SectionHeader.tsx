@@ -1,28 +1,3 @@
 "use client";
-import React, { memo, ReactNode } from 'react';
-
-interface SectionHeaderProps {
-    title: string;
-    description?: string;
-    action?: ReactNode;
-}
-
-const SectionHeader = memo<SectionHeaderProps>(({
-    title,
-    description,
-    action
-}) => (
-    <div className="flex justify-between items-center my-4">
-        <div>
-            <h1 className="font-semibold text-lg">{title}</h1>
-            {description && (
-                <p className="text-[#4A5565] text-xs">{description}</p>
-            )}
-        </div>
-        {action}
-    </div>
-));
-
-SectionHeader.displayName = 'SectionHeader';
-
-export default SectionHeader;
+// @refactor-bridge AB#3604: moved to src/modules/b2c/admin/settings/_components/SectionHeader.tsx - delete in Stage 5
+export { default } from '@/modules/b2c/admin/settings/_components/SectionHeader';
