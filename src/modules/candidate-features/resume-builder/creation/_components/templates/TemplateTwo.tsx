@@ -408,9 +408,11 @@ const TemplateTwo: React.FC<Props> = ({ data, onPageCountChange, sectionOrder: s
                     <div style={baseTextStyle}>
                       <div>
                         <span className="font-medium" style={titleStyle}>{cert.name || cert.issuer}</span>
+                        {/* @ts-expect-error TS2339 AB#3598: pre-existing type error (cert.issuedBy / cert.year), moved as-is */}
                         {cert.name && (cert.issuedBy || cert.issuer) && <span style={baseTextStyle}> - {cert.issuedBy || cert.issuer}</span>}
                       </div>
                       <div className="resume-body-text mt-1" style={baseTextStyle}>
+                        {/* @ts-expect-error TS2339 AB#3598: pre-existing type error (cert.issuedBy / cert.year), moved as-is */}
                         {(cert.year || cert.issueDate) && <span>Issued: {cert.year || cert.issueDate}</span>}
                         {hasExpiry(cert.expiryDate) && (
                           <span className="ml-3">

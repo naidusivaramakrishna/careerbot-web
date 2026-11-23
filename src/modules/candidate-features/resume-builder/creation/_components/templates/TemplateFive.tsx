@@ -332,8 +332,11 @@ const TemplateFive: React.FC<Props> = ({ data, onPageCountChange, sectionOrder: 
                 <div key={idx} className="mb-2 flex items-start">
                   <span className="mr-2" style={baseTextStyle}>–</span>
                   <div style={baseTextStyle}>
+                    {/* @ts-expect-error TS2339 AB#3598: pre-existing type error (cert.issuedBy / cert.year), moved as-is */}
                     <span className="font-semibold" style={titleStyle}>{cert.name || cert.issuedBy || cert.issuer}</span>
+                    {/* @ts-expect-error TS2339 AB#3598: pre-existing type error (cert.issuedBy / cert.year), moved as-is */}
                     {(cert.issuedBy || cert.issuer) && <span> — {cert.issuedBy || cert.issuer}</span>}
+                    {/* @ts-expect-error TS2339 AB#3598: pre-existing type error (cert.issuedBy / cert.year), moved as-is */}
                     {(cert.year || cert.issueDate) && <span> ({cert.year || cert.issueDate})</span>}
                     {hasExpiry(cert.expiryDate) && <span> · Expires {cert.expiryDate}</span>}
                   </div>
