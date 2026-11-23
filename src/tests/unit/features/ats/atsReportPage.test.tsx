@@ -230,16 +230,23 @@ describe("ATS scan report page", () => {
         expect(checkLabels(await refreshed())).toContain("Two-column layout detected");
       });
 
-      it("takes only the list from the scan's analysis object, and the record's own list wins", async () => {
+      it("takes only the list from the scan's analysis object", async () => {
+        window.localStorage.setItem("atsAnalysis_src-1", JSON.stringify(report({
+          enhanced_resume_id: "enh-1", ats_display: { ...display(60), parsing_analysis: { score: 60, checks: [{ message: "Scan check", status: "fail" }] } },
+        })));
+        const stored = await refreshed();
+        expect((stored.ats_display as Record<string, unknown>).parsing_analysis).toEqual({ checks: [{ message: "Scan check", status: "fail" }] });
+        expect(checkLabels(stored)).toEqual(["Scan check"]);
+      });
+
+      it("the record's own check list answers the format checks: the scan's lists under any check name go", async () => {
         window.localStorage.setItem("atsAnalysis_src-1", JSON.stringify(report({
           enhanced_resume_id: "enh-1",
           ats_display: { ...display(60), parsing_analysis: { score: 60, checks: [{ message: "Scan check", status: "fail" }] },
             format_analysis: { checks: [{ message: "Older format check", status: "fail" }] } },
         })));
         const stored = await refreshed({ ...display(75), format_analysis: { checks: [{ message: "Record check", status: "pass" }] } });
-        expect((stored.ats_display as Record<string, unknown>).parsing_analysis).toEqual({ checks: [{ message: "Scan check", status: "fail" }] });
-        expect(checkLabels(stored)).toEqual(expect.arrayContaining(["Scan check", "Record check"]));
-        expect(checkLabels(stored)).not.toContain("Older format check");
+        expect(checkLabels(stored)).toEqual(["Record check"]);
       });
 
       it("shows the record's own parser analysis, not the older scan's check list, when the record has one", async () => {

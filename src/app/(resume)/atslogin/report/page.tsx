@@ -13,7 +13,7 @@ import { verifyFreshEnhancement } from "@/utils/verifyEnhancedRefresh";
 import PriorFixesDialog from "@/components/common/PriorFixesDialog";
 import { clearStoredFixedSuggestions, clearStoredFixedText } from "@/app/(resume)/builder/creation/_utils/fixedSuggestionsStorage";
 import { cacheBuilderResume, readEnhancedResumeIds, rememberEnhancedResumeId, writeReportCache } from "./atsReportCache";
-import { buildAtsReport, buildEnhancerFixUrl } from "./atsReportModel";
+import { buildAtsReport, buildEnhancerFixUrl, FORMAT_CHECK_KEYS, formatChecksFromAnalysis, nestedRecords, readsAsKeywordList } from "./atsReportModel";
 import ATSScanReport from "../_components/ATSScanReport";
 import { readAtsAnalysis } from "@/api/resumeatsapi";
 import { PROJECTION_KEYS } from "@/utils/aiScanResponse";
@@ -55,15 +55,6 @@ const LOWER_IMPROVEMENT_KEYS = [
   "keyword_analysis", "enhancement_report", "format_issues", "parsing_issues", "format_checks", "parsing_checks", "ats_checks",
   "document_checks",
 ] as const;
-// Short keyword names the report reads only inside a scan envelope such as `ats_display`.
-const DISPLAY_KEYWORD_ALIASES = ["matched", "present", "found", "present_terms", "missing", "gaps", "absent_keywords"] as const;
-
-function pickKeys(source: Record<string, unknown> | undefined, keys: ReadonlyArray<string>): Record<string, unknown> {
-  const out: Record<string, unknown> = {};
-  if (!source) return out;
-  for (const key of keys) if (source[key] !== undefined) out[key] = source[key];
-  return out;
-}
 
 /**
  * The parser's own document analysis and the skills the scan recognised: they feed Format & Parsing Issues and the
@@ -125,6 +116,33 @@ function explicitCheckList(value: unknown): unknown[] | Record<string, unknown[]
   return listKey ? { [listKey]: value[listKey] as unknown[] } : undefined;
 }
 
+/**
+ * The fields a record refresh applies its precedence to, each with every name the report reads it by (buildAtsReport
+ * combines the names of one field, from the display, the envelopes in it and the top level).
+ */
+const ROLE_FIELD = ["role_focus", "detected_role"];
+const MATCHED_FIELD = ["matched_keywords", "present_keywords", "keywords_present", "strength_keywords", "found_keywords", "matched", "present", "found", "present_terms"];
+const REQUIRED_FIELD = ["required_keywords", "target_keywords"];
+const MISSING_FIELD = ["missing_keywords", "keywords_missing", "missing_skills", "keyword_gaps", "missing_terms", "missing", "gaps", "absent_keywords"];
+const REPORT_FIELDS: ReadonlyArray<ReadonlyArray<string>> = [ROLE_FIELD, MATCHED_FIELD, REQUIRED_FIELD, MISSING_FIELD, FORMAT_CHECK_KEYS];
+// Envelopes the report reads keyword lists from: containers of fields, merged rather than replaced.
+const KEYWORD_ENVELOPES = ["keyword_analysis", "enhancement_report"];
+// Fields the report reads through a chain of names in one object (`matched_keywords ?? strength_keywords ?? ...`).
+const CHAINED_FIELDS = [ROLE_FIELD, MATCHED_FIELD, REQUIRED_FIELD, MISSING_FIELD];
+// The report reads these at the top level too; the short keyword aliases (matched, missing, ...) only inside an envelope.
+const TOP_LEVEL_FIELD_KEYS: ReadonlyArray<string> = [...LOWER_IMPROVEMENT_KEYS, ...ANALYSIS_CHECK_KEYS];
+
+/**
+ * A copy of a scan envelope without the given fields, walked the way the report reads it (nestedRecords: every nested
+ * object and the objects in its lists, as deep as it goes).
+ */
+function withoutKeys(value: unknown, keys: ReadonlySet<string>, depth = 0): unknown {
+  if (keys.size === 0 || depth > 4) return value;
+  if (Array.isArray(value)) return value.map((entry) => (isObject(entry) ? withoutKeys(entry, keys, depth) : entry));
+  if (!isObject(value)) return value;
+  return Object.fromEntries(Object.entries(value).filter(([key]) => !keys.has(key)).map(([key, child]) => [key, withoutKeys(child, keys, depth + 1)]));
+}
+
 function latestScan(record: EnhancedResumeHistoryItem | null, scanned: Record<string, unknown>): Record<string, unknown> {
   if (!record) return {};
   const rec = record as unknown as Record<string, unknown>;
@@ -136,28 +154,114 @@ function latestScan(record: EnhancedResumeHistoryItem | null, scanned: Record<st
   // Where the record holds its parsed resume (its parser analysis, skills and role).
   const recordSources = [rec.enhanced_data, state?.resume_json, state?.resume];
   const out: Record<string, unknown> = {};
-  if (isObject(display) && typeof display.score === "number") {
-    // The record is authoritative for its current score and sections, but older saved records often do not persist
-    // the lower Improvements signals. Keep those fields from the scan response when the record has no value.
-    const merged: Record<string, unknown> = { ...pickKeys(scannedDisplay, [...LOWER_IMPROVEMENT_KEYS, ...DISPLAY_KEYWORD_ALIASES]), ...display };
-    // The scan's explicit format/parsing checks stay too (only the list, not the rest of the analysis object), unless
-    // the record lists its own or holds a parser analysis of its own: that one is current, and the report would prefer
-    // the older scan's list over it.
-    const recordAnalysis = recordSources.some((source) => isObject(source) && isObject(source.format_analysis));
-    for (const key of recordAnalysis ? [] : ANALYSIS_CHECK_KEYS) {
-      const scanChecks = explicitCheckList(scannedDisplay?.[key]);
-      if (scanChecks !== undefined && explicitCheckList(display[key]) === undefined) merged[key] = scanChecks;
+  const recordDisplay = isObject(display) && typeof display.score === "number" ? display : undefined;
+  // What the record itself would show for each field (see REPORT_FIELDS), read where the report reads it: its display and
+  // what nests in it, its ats_score and keyword envelopes, and its top level. Only a value the report reads as one
+  // counts: a keyword list as textList reads it (an empty one included), a check list or map (for format_analysis /
+  // parsing_analysis only an explicit list), a non-blank role. A count, an object without a list or a blank role is no
+  // answer. A parser analysis of the record's that finds something (an empty one is no answer) holds the checks too.
+  const fieldValue = (key: string, value: unknown) => {
+    if ((ANALYSIS_CHECK_KEYS as ReadonlyArray<string>).includes(key)) return explicitCheckList(value);
+    const reads = ROLE_FIELD.includes(key) ? typeof value === "string" && value.trim() !== ""
+      : [...MATCHED_FIELD, ...REQUIRED_FIELD, ...MISSING_FIELD].includes(key) ? readsAsKeywordList(value)
+        : Array.isArray(value) || isObject(value);
+    return reads ? value : undefined;
+  };
+  // (A record display without a score is not shown, but what it holds is still the record's answer.)
+  const recordEnvelopes = [display, rec.ats_score, rec.keyword_analysis ?? state?.keyword_analysis, rec.enhancement_report ?? state?.enhancement_report]
+    .flatMap((envelope) => nestedRecords(envelope));
+  const recordHas = (key: string) => recordEnvelopes.some((envelope) => fieldValue(key, envelope[key]) !== undefined)
+    || (TOP_LEVEL_FIELD_KEYS.includes(key) && [rec[key], state?.[key]].some((value) => fieldValue(key, value) !== undefined));
+  const ownSignals = recordSignals(recordSources);
+  // The record's parser analysis: the first one that finds something, in its parsed resume, display or top level.
+  const recordAnalysis = [...recordSources.map((source) => (isObject(source) ? source.format_analysis : undefined)),
+    display?.format_analysis, rec.format_analysis, state?.format_analysis].find((analysis) => formatChecksFromAnalysis(analysis).length > 0);
+  const checksHeld = FORMAT_CHECK_KEYS.some(recordHas) || recordAnalysis !== undefined;
+  // ONE precedence rule for every field: when the record holds it (any of its names, even as an empty list), that is
+  // the record's answer and the scan's value goes from everywhere the report reads it; otherwise the scan's value stays
+  // (older records often do not persist the lower Improvements signals).
+  // The report works the missing keywords out from the required ones when no missing list is given: the two are one answer.
+  const keywordGapsHeld = [...REQUIRED_FIELD, ...MISSING_FIELD].some(recordHas);
+  const holds = (names: ReadonlyArray<string>) => (names === FORMAT_CHECK_KEYS ? checksHeld
+    : names === REQUIRED_FIELD || names === MISSING_FIELD ? keywordGapsHeld : names.some(recordHas));
+  const held = new Set(REPORT_FIELDS.filter(holds).flat());
+  const notHeld = new Set(REPORT_FIELDS.flat().filter((key) => !held.has(key)));
+  const scanOnly = (value: unknown) => withoutKeys(value, held);
+  // The values of the given fields, under the path the report reads them by: the scan's (fields the record does not
+  // hold) or the record's (fields it holds). Lists such as sections and fixes, and the score and findings, are not
+  // taken; inside a keyword envelope its lists are looked into as well, as the report does.
+  const pickFields = (value: unknown, keys: ReadonlySet<string>, fromScan: boolean, inEnvelope = false, depth = 0): unknown => {
+    if (depth > 4) return undefined;
+    if (Array.isArray(value)) {
+      const entries = inEnvelope ? value.map((entry) => pickFields(entry, keys, fromScan, true, depth)).filter((entry) => entry !== undefined) : [];
+      return entries.length > 0 ? entries : undefined;
     }
-    out.ats_display = merged;
-    out.finalWeightedScore = display.score;
+    if (!isObject(value)) return undefined;
+    const picked: Record<string, unknown> = {};
+    for (const [key, child] of Object.entries(value)) {
+      if (fromScan && held.has(key)) continue;
+      // a name the report reads as a field, else a container to look into (`gaps: { missing_keywords }`)
+      const asField = keys.has(key) ? fieldValue(key, child) : undefined;
+      const own = asField !== undefined ? (fromScan ? scanOnly(asField) : asField)
+        : pickFields(child, keys, fromScan, inEnvelope || KEYWORD_ENVELOPES.includes(key), depth + 1);
+      if (own !== undefined) picked[key] = own;
+    }
+    return Object.keys(picked).length > 0 ? picked : undefined;
+  };
+  const scanFields = (value: unknown, inEnvelope = false) => pickFields(value, notHeld, true, inEnvelope);
+  // A record envelope over the scan's fields: the record's own values win; under a name the record gives no readable
+  // value, the scan's (a list-less analysis object of the record's keeps its other fields next to the scan's list).
+  const underRecord = (scanPart: unknown, recordPart: unknown): unknown => {
+    if (!isObject(scanPart) || !isObject(recordPart)) return recordPart ?? scanPart;
+    const merged: Record<string, unknown> = { ...scanPart };
+    for (const [key, value] of Object.entries(recordPart)) {
+      const scanValue = scanPart[key];
+      if (scanValue === undefined) {
+        // An unreadable value (a count) would stop the report's chain of names before the scan's list under another name.
+        const chain = notHeld.has(key) && fieldValue(key, value) === undefined ? CHAINED_FIELDS.find((names) => names.includes(key)) : undefined;
+        if (!chain?.some((name) => scanPart[name] !== undefined)) merged[key] = value;
+      } else {
+        merged[key] = notHeld.has(key) ? (isObject(value) && isObject(scanValue) ? { ...value, ...scanValue } : scanValue) : underRecord(scanValue, value);
+      }
+    }
+    return merged;
+  };
+  if (recordDisplay) {
+    // The record is authoritative for its current score and sections; the scan's display adds only the fields the
+    // record does not hold (only the list of an analysis object, not the rest of it).
+    out.ats_display = underRecord(scanFields(scannedDisplay), recordDisplay);
+    out.finalWeightedScore = recordDisplay.score;
+  } else if (scannedDisplay && held.size > 0) {
+    // The scan's display is still the one shown: without the fields the record holds, with the record's values of them.
+    out.ats_display = underRecord(scanOnly(scannedDisplay), pickFields(display, held, false));
   }
-  if (isObject(rec.ats_score)) out.ats_score = rec.ats_score;
+  // The score envelope is read for keywords and checks as well.
+  const scanScoreEnvelope = [scanned.ats_score, scanned.ats_breakdown, scannedState?.ats_breakdown].find(isObject);
+  if (isObject(rec.ats_score)) out.ats_score = underRecord(scanFields(scanScoreEnvelope), rec.ats_score);
+  else if (held.size > 0) {
+    for (const key of ["ats_score", "ats_breakdown"]) if (isObject(scanned[key])) out[key] = scanOnly(scanned[key]);
+    if (isObject(scannedState?.ats_breakdown)) out.enhancer_state = { ...scannedState, ats_breakdown: scanOnly(scannedState.ats_breakdown) };
+  }
   // The record's own parsed resume first, then every place a fresh scan reads them from (responseSignals).
   Object.assign(out, recordSignals(recordSources, scanned.format_analysis, scanSignalSources(scanned)));
-  // Keep the scan signals that drive the lower Improvements cards when a saved enhancer record refreshes the report.
-  for (const key of LOWER_IMPROVEMENT_KEYS) {
-    const value = rec[key] ?? state?.[key] ?? scanned[key] ?? scannedDisplay?.[key];
-    if (value !== undefined) out[key] = value;
+  // What the report falls back on when a field's list is empty: for a field the record holds, only the record's own.
+  // The parser analysis is the record's when it holds the checks, else the scan's (the record's finds nothing).
+  out.parser_format_analysis = checksHeld ? recordAnalysis : responseSignals(scanned).parser_format_analysis;
+  if (held.has(MATCHED_FIELD[0])) out.scan_skills = ownSignals.scan_skills;
+  if (held.has(ROLE_FIELD[0])) out.parser_target_role = ownSignals.parser_target_role;
+  // The same rule at the top level: the record's value of a field it holds (undefined when it holds it only in its
+  // display), else the scan's.
+  for (const key of TOP_LEVEL_FIELD_KEYS) {
+    if (KEYWORD_ENVELOPES.includes(key)) {
+      const recordEnvelope = rec[key] ?? state?.[key];
+      const scanEnvelope = scanned[key] ?? scannedDisplay?.[key];
+      const value = recordEnvelope !== undefined && recordEnvelope !== null ? underRecord(scanFields(scanEnvelope, true), recordEnvelope) : scanOnly(scanEnvelope);
+      if (value !== undefined) out[key] = value;
+    } else if (held.has(key)) out[key] = [rec[key], state?.[key]].map((value) => fieldValue(key, value)).find((value) => value !== undefined);
+    else if ((LOWER_IMPROVEMENT_KEYS as ReadonlyArray<string>).includes(key)) {
+      const value = scanOnly(scanned[key] ?? scannedDisplay?.[key]);
+      if (value !== undefined) out[key] = value;
+    }
   }
   // The server's projection (estimate of the score after the fixes ...) belongs to one score. When the record has a
   // projection of its own, or a score other than the scan's (the user fixed things), the projection of the scan must not

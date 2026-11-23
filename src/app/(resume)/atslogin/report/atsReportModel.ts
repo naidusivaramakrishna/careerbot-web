@@ -104,8 +104,12 @@ const textList = (value: unknown): string[] => {
   return [];
 };
 
+/** Whether textList reads `value` as a keyword list, an empty one included: a list, a text, or an object naming a list. */
+export const readsAsKeywordList = (value: unknown): boolean => Array.isArray(value) || text(value) !== null
+  || (isRec(value) && readsAsKeywordList(value.keywords ?? value.items ?? value.values ?? value.terms ?? value.skills ?? value.results));
+
 /** Read a small, bounded nested response tree because different scan versions store keyword signals in different envelopes. */
-function nestedRecords(value: unknown, depth = 0): Rec[] {
+export function nestedRecords(value: unknown, depth = 0): Rec[] {
   if (!isRec(value) || depth > 4) return [];
   const children = Object.values(value).flatMap((child) => Array.isArray(child)
     ? child.flatMap((entry) => nestedRecords(entry, depth + 1))
@@ -115,6 +119,12 @@ function nestedRecords(value: unknown, depth = 0): Rec[] {
 
 /** Summary keys an object-valued check map may carry next to its checks. */
 const CHECK_MAP_METADATA = new Set(["score", "total", "count", "summary", "version", "max_score", "overall", "passed_count", "failed_count"]);
+
+/** Every field the format checks are read from (the report page's record refresh applies its precedence to the same list). */
+export const FORMAT_CHECK_KEYS: ReadonlyArray<string> = [
+  "format_issues", "parsing_issues", "format_checks", "parsing_checks", "ats_checks",
+  "format_analysis", "parsing_analysis", "document_checks",
+];
 
 function formatChecksFrom(records: Rec[]): FormatCheck[] {
   const statusFor = (value: unknown): FormatCheck["status"] => {
@@ -127,16 +137,12 @@ function formatChecksFrom(records: Rec[]): FormatCheck[] {
     if (/^(warn|warning|medium)\b/.test(valueText)) return "Warning";
     return "Review";
   };
-  const keys = [
-    "format_issues", "parsing_issues", "format_checks", "parsing_checks", "ats_checks",
-    "format_analysis", "parsing_analysis", "document_checks",
-  ];
   // An analysis object (the parser's `format_analysis`: { formatting, length, ats_friendly }) is not a map of checks: only
   // a list it holds under checks/issues/results is read here; the parser's shape goes through formatChecksFromAnalysis.
   const analysisKeys = new Set(["format_analysis", "parsing_analysis"]);
   const checks: FormatCheck[] = [];
   for (const record of records) {
-    for (const key of keys) {
+    for (const key of FORMAT_CHECK_KEYS) {
       const rawChecks = record[key];
       const rows: unknown[] = Array.isArray(rawChecks)
         ? rawChecks
