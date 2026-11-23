@@ -25,6 +25,9 @@ const AB = "AB#3595";
 const BASE = "f59c1f9e";
 const RB = "candidate-features/resume-builder/";
 const read = (p: string) => readFileSync(join(process.cwd(), "src", p), "utf8");
+// Template2 only: the one comment-only header line added after the move (CI new-error gate sees a moved file as new); stripped before comparing.
+const LINT_HEADER = /^\/\* eslint-disable react\/no-unescaped-entities -- AB#3595: [^\n]*\*\/\n/;
+const readLeaf = (leaf: string) => read(`modules/${leaf}`).replace(leaf.endsWith("templates/Template2.tsx") ? LINT_HEADER : /^$/, "");
 const names = (m: Mod) => Object.keys(m).sort();
 const A = "@/app/(resume)/builder/creation/";
 
@@ -71,7 +74,7 @@ describe("resume-builder part 5b-1 bridges: templates 1-4 (AB#3595)", () => {
       }
     }
     expect(applied).toBeGreaterThan(0);
-    expect(read(`modules/${leaf}`)).toBe(expected);
+    expect(readLeaf(leaf)).toBe(expected);
   });
 
   it.each(ITEMS)("%s: old path exports exactly the base runtime names, each the very same value as the leaf", (_o, _l, oldMod, newMod, expected) => {
@@ -84,7 +87,7 @@ describe("resume-builder part 5b-1 bridges: templates 1-4 (AB#3595)", () => {
   });
 
   it.each(ITEMS)("%s: the bridge is exactly 'use client' + marker + re-exports of its own leaf", (oldPath, leaf, _o, _n, expected) => {
-    expect(read(`modules/${leaf}`).split(/\r?\n/, 1)[0]).toBe('"use client";');
+    expect(readLeaf(leaf).split(/\r?\n/, 1)[0]).toBe('"use client";');
     const s = `@/modules/${leaf.replace(/\.tsx?$/, "")}`;
     const ordered = ["default", ...expected.filter((n) => n !== "default").sort()];
     const lines = ['"use client";', `// @refactor-bridge ${AB}: moved to src/modules/${leaf} - delete in Stage 5`, `export { ${ordered.join(", ")} } from '${s}';`];
