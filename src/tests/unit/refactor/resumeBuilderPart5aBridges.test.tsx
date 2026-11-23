@@ -78,9 +78,9 @@ const TC = "src/tests/unit/features/templates-catalogues/";
 // the 7 catalogue tests that load the moved CatalogueTab mock the templateStyles leaf; 5 tests that never load CatalogueTab keep the old path
 // (pinned in resumeBuilderPart1Bridges): repointing them would also mock the leaf for modules that import it directly, which changes them.
 const REPOINTED_TESTS = ["CatalogueApiOnlyKeys", "CatalogueTab", "CatalogueTabApiCatalogues", "CatalogueTabApply", "CatalogueTabEnhanced",
-  "CatalogueTabNoStyle", "StyleLayoutSettings"].map((n) => `${TC}${n}.test.tsx`);
+  "CatalogueTabNoStyle", "StyleLayoutSettings", "TemplatesTab", "TemplatesTabPreviewFetch"].map((n) => `${TC}${n}.test.tsx`);
 const OLD_PATH_TEMPLATE_STYLES_MOCKERS = ["src/tests/unit/features/resume-builder-enhancer/ResumeContext.test.tsx",
-  ...["TemplatesPageCatalogueSelect", "TemplatesPageRegion", "TemplatesTab", "TemplatesTabPreviewFetch"].map((n) => `${TC}${n}.test.tsx`)];
+  ...["TemplatesPageCatalogueSelect", "TemplatesPageRegion"].map((n) => `${TC}${n}.test.tsx`)];
 
 // type/comment-only fixes of pre-existing errors applied after the pure rename: leaf -> [[base text, new text], ...]
 const FIXES: Record<string, Array<[string, string]>> = {
