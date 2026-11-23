@@ -127,6 +127,41 @@ describe("resolveAtsEntryPath", () => {
     },
   );
 
+  // The report shows a cached scan only if it parses and names this resume (atslogin/report/page.tsx): a cache
+  // entry it would refuse must not send the user to "No Report Found" instead of the upload page.
+  it("falls back to the upload page when the resume's cached scan is corrupt", () => {
+    localStorage.setItem("atsAnalysis_r1", "{not json");
+    rememberAtsPath("/atslogin/report", "?resume_id=r1");
+    expect(resolveAtsEntryPath()).toBe("/atslogin");
+  });
+
+  it("falls back to the upload page when the resume's cache entry holds another resume's scan", () => {
+    localStorage.setItem("atsAnalysis_r1", scan("r2"));
+    rememberAtsPath("/atslogin/report", "?resume_id=r1");
+    expect(resolveAtsEntryPath()).toBe("/atslogin");
+  });
+
+  it("still restores the report when a corrupt resume entry is backed by the matching latest scan", () => {
+    localStorage.setItem("atsAnalysis_r1", "{not json");
+    localStorage.setItem("atsAnalysisData", scan("r1"));
+    rememberAtsPath("/atslogin/report", "?resume_id=r1");
+    expect(resolveAtsEntryPath()).toBe("/atslogin/report?resume_id=r1");
+  });
+
+  it("falls back to the upload page when the latest scan is corrupt and the report has no resume id", () => {
+    localStorage.setItem("atsAnalysisData", "{not json");
+    rememberAtsPath("/atslogin/report");
+    expect(resolveAtsEntryPath()).toBe("/atslogin");
+  });
+
+  it("the sidebar opens the upload page when the cached scan is corrupt", () => {
+    localStorage.setItem("atsAnalysis_r1", "{not json");
+    sessionStorage.setItem(LAST_ATS_PATH_KEY, "/atslogin/report?resume_id=r1");
+    renderSidebarAt("/jobmatch/app");
+    click("ATS Scan");
+    expect(nav.push).toHaveBeenCalledWith("/atslogin");
+  });
+
   it("encodes the resume id it puts in the route", () => {
     localStorage.setItem("atsAnalysis_a b&c", scan("a b&c"));
     rememberAtsPath("/atslogin/report", "?resume_id=a%20b%26c");
@@ -156,6 +191,14 @@ describe("Resume returns to the last resume page the user was on", () => {
     click("Resume");
     await waitFor(() => expect(nav.push).toHaveBeenCalledWith("/builder/creation/abc"));
     expect(getAllResumesUnified).not.toHaveBeenCalled();
+  });
+
+  it("keeps only the resume's own query, not the editor's one-time parameters", () => {
+    // The ATS report's Fix URL (atsReportModel.ts) and the cover letter's hand-off (cover-letter/new)
+    rememberResumePath("/builder/creation/abc", "?source=enhanced&from_ats=true&open_section=skills");
+    expect(sessionStorage.getItem(LAST_RESUME_PATH_KEY)).toBe("/builder/creation/abc?source=enhanced");
+    rememberResumePath("/builder/creation/abc", "?return_to=/cover-letter/new");
+    expect(sessionStorage.getItem(LAST_RESUME_PATH_KEY)).toBe("/builder/creation/abc");
   });
 
   it("records the list page while the user is on it", () => {

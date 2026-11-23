@@ -7,6 +7,7 @@ import { apiErrorCode, TARGET_ROLE_REQUIRED } from "@/utils/apiErrorCode";
 import { cleanTargetRole, resolveTargetRole } from "@/utils/targetRole";
 import { PROJECTION_KEYS } from "@/utils/aiScanResponse";
 import { isNetworkFetchFailure, NETWORK_FAILURE_MESSAGE } from "@/utils/networkError";
+import { readAtsAnalysis } from "@/lib/atsAnalysisStore";
 
 /**
  * No role anywhere on the resume: the caller asks the user for one (the API requires it, as careerbot-ai does).
@@ -83,16 +84,9 @@ export function storeAtsAnalysis(key: string, payload: unknown): void {
   }
 }
 
-/** Reads an ATS analysis written by storeAtsAnalysis (localStorage first, then the quota fallback). */
-export function readAtsAnalysis(key: string): string | null {
-  for (const storage of [() => localStorage, () => sessionStorage]) {
-    try {
-      const value = storage().getItem(key);
-      if (value !== null) return value;
-    } catch { /* storage unavailable -- try the next one */ }
-  }
-  return null;
-}
+// readAtsAnalysis (localStorage first, then the quota fallback) lives in lib/atsAnalysisStore.ts, next to the
+// report lookup the sidebar shares with the report page; re-exported here for its existing importers.
+export { readAtsAnalysis };
 
 /** The mode every ATS scan is made in, and the mark a stored scan carries so an older one is not reused as this one. */
 const SCAN_MODE = "manual" as const;

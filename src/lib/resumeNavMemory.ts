@@ -7,6 +7,8 @@
  * scan cache. Both keys are cleared on sign-out (see signOut in authApi.ts).
  */
 
+import { findStoredAtsReport } from "@/lib/atsAnalysisStore";
+
 /** The last resume page the user was on: the builder's list / start page, or the editor of a resume. */
 export const LAST_RESUME_PATH_KEY = "last_resume_path";
 export const LAST_ATS_PATH_KEY = "last_ats_path";
@@ -25,9 +27,23 @@ function recall(key: string): string | null {
   try { return sessionStorage.getItem(key); } catch { return null; }
 }
 
-/** The builder page the user is on (the resume list, or the editor with the query it was opened with). */
+/**
+ * Query parameters that describe the resume itself and so come back with it. The editor is also opened with one-time
+ * parameters (the ATS Fix button's from_ats / open_section, the cover letter's return_to): replaying those later would
+ * force the Editor tab and reopen the section ATS picked, so they are not kept.
+ */
+const RESUME_PATH_KEPT_PARAMS = ["source"] as const;
+
+/** The builder page the user is on (the resume list, or the editor with the resume's own query, e.g. ?source=enhanced). */
 export function rememberResumePath(pathname: string, search = ""): void {
-  remember(LAST_RESUME_PATH_KEY, pathname + search);
+  const given = new URLSearchParams(search);
+  const kept = new URLSearchParams();
+  for (const name of RESUME_PATH_KEPT_PARAMS) {
+    const value = given.get(name);
+    if (value !== null) kept.set(name, value);
+  }
+  const query = kept.toString();
+  remember(LAST_RESUME_PATH_KEY, query ? `${pathname}?${query}` : pathname);
 }
 
 export function recallResumePath(): string | null {
@@ -39,24 +55,12 @@ export function rememberAtsPath(pathname: string, search = ""): void {
   remember(LAST_ATS_PATH_KEY, pathname + search);
 }
 
-/** Whether a scan the report can show is still stored (the report reads these same keys). */
+/**
+ * Whether a scan the report can show is still stored. The report page decides with the same lookup, so a cache entry
+ * it would refuse (corrupt, or another resume's scan) sends the user to the upload page, not to "No Report Found".
+ */
 function hasStoredScan(resumeId: string | null): boolean {
-  const read = (key: string): string | null => {
-    for (const store of [() => localStorage, () => sessionStorage]) {
-      try {
-        const value = store().getItem(key);
-        if (value !== null) return value;
-      } catch { /* try the next storage */ }
-    }
-    return null;
-  };
-
-  if (!resumeId) return read("atsAnalysisData") !== null;
-  if (read(`atsAnalysis_${resumeId}`) !== null) return true;
-  // The report also falls back to the latest scan when it belongs to the same resume.
-  const latest = read("atsAnalysisData");
-  if (latest === null) return false;
-  try { return (JSON.parse(latest) as { resume_id?: unknown } | null)?.resume_id === resumeId; } catch { return false; }
+  return findStoredAtsReport(resumeId) !== null;
 }
 
 /**

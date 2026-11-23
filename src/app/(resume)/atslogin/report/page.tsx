@@ -16,6 +16,7 @@ import { cacheBuilderResume, readEnhancedResumeIds, rememberEnhancedResumeId, wr
 import { buildAtsReport, buildEnhancerFixUrl } from "./atsReportModel";
 import ATSScanReport from "../_components/ATSScanReport";
 import { readAtsAnalysis } from "@/api/resumeatsapi";
+import { findStoredAtsReport } from "@/lib/atsAnalysisStore";
 import { PROJECTION_KEYS } from "@/utils/aiScanResponse";
 import type { EnhancedResumeHistoryItem } from "@/types/api.types";
 
@@ -126,24 +127,8 @@ function ATSLoginReport() {
       // key for backwards compatibility. A reload can lose one storage entry
       // (for example after a quota fallback), so safely recover from the
       // matching legacy payload rather than showing a false "No Report Found".
-      const keys = requestedResumeId
-        ? [`atsAnalysis_${requestedResumeId}`, "atsAnalysisData"]
-        : ["atsAnalysisData"];
-      let data: Record<string, unknown> | null = null;
-
-      for (const key of keys) {
-        const raw = readAtsAnalysis(key); // guarded: blocked storage reads as a miss, not a crash
-        if (!raw) continue;
-        try {
-          const candidate = JSON.parse(raw) as Record<string, unknown>;
-          if (!requestedResumeId || candidate.resume_id === requestedResumeId) {
-            data = candidate;
-            break;
-          }
-        } catch {
-          // Ignore only the corrupt cache entry and continue to the next safe fallback.
-        }
-      }
+      // The sidebar's "ATS Scan" restore uses the same lookup (resumeNavMemory.ts).
+      const data = findStoredAtsReport(requestedResumeId);
 
       if (data) {
         if (requestedResumeId) {
