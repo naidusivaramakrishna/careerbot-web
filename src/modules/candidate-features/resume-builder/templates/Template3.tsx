@@ -8,7 +8,7 @@ import SafeHTML from "@/components/common/SafeHTML";
 import { filterSkillsByDomain, hasPrintableSkills } from "./skillsFilterByDomain";
 import { certificationDetailParts } from "@/app/(resume)/templates/certificationLine";
 import { isRedundantCustomSectionFieldLabel, extractNamedCustomSection, splitCompetencyLabel } from "../creation/_utils/customSectionIdentity";
-import AchievementRow from "@/components/common/AchievementRow";
+import AchievementRow from "../creation/_components/AchievementRow";
 import { joinDateRange } from "./_utils/dateRange";
 import { formatEducationScoreCell } from "./_utils/educationScoreCell";
 import { CORPORATE_DOMAINS } from "./_utils/corporateDomains";

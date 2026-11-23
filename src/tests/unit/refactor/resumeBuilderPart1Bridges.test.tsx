@@ -205,7 +205,7 @@ const CATALOGUE_TESTS = ["CatalogueApiOnlyKeys", "CatalogueTab", "CatalogueTabAp
 const BYPASSED_MOCKERS: Record<string, string[]> = {
   // part 5a (AB#3530) repointed the 7 catalogue tests that load the moved CatalogueTab (it imports the leaf relatively); these 5 do not load it
   "@/app/(resume)/builder/creation/_utils/templateStyles": [`${RBE}ResumeContext.test.tsx`, `${TC}TemplatesPageCatalogueSelect.test.tsx`,
-    `${TC}TemplatesPageRegion.test.tsx`, `${TC}TemplatesTab.test.tsx`, `${TC}TemplatesTabPreviewFetch.test.tsx`],
+    `${TC}TemplatesPageRegion.test.tsx`], // TemplatesTab tests repointed to the leaf in part 5b-2 (AB#3598)
   "@/app/browse-templates/_components/CatalogueThumbnail": CATALOGUE_TESTS,
   "@/app/(resume)/templates/_utils/domainSectionOrder": [`${TC}TemplatesTab.test.tsx`, `${TC}TemplatesTabPreviewFetch.test.tsx`],
   "@/app/(resume)/templates/_constants/templateImages": [`${TC}TemplatesTab.test.tsx`, `${TC}TemplatesTabPreviewFetch.test.tsx`],

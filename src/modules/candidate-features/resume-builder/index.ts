@@ -44,4 +44,6 @@ export * from './creation/_utils/sectionsConfig';
 // templates/skillsFilterByDomain and templates/_utils/corporateDomains moved here; NOT published here. Part 5b (PreviewPanel, EditorTab,
 // ResumeSide, ResumeContext, the templates, ScoreTab, ...) waits for the open develop2 builder PRs.
 // Part 5b-1 (AB#3595): templates/Template1-4 moved here; NOT published here (importers outside the
-// module keep the old bridge paths). Still at old paths: PreviewPanel (size rule), EditorTab, ResumeSide, ResumeContext, ScoreTab, TemplatesTab, TemplateOne-Five, ...
+// module keep the old bridge paths). Still at old paths (see 5b-2 below): PreviewPanel (size rule), EditorTab, ResumeSide, ResumeContext, ScoreTab, ...
+// Part 5b-2 (AB#3598): creation/_components/templates/TemplateOne-Five + TemplatesTab and AchievementRow (from components/common) moved here;
+// NOT published here (importers keep the old bridge paths). Still at old paths: PreviewPanel (size rule), EditorTab, ResumeSide, ScoreTab, ResumeContext.
