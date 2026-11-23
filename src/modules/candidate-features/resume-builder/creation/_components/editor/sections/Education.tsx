@@ -1,15 +1,18 @@
 import React, { useRef, useEffect, useState } from "react";
 import { useResume } from "../../../_context/ResumeContext";
+import { adoptResumeEntries, adoptResumeEntriesAroundOpenForm, entriesAfterReload, formHasDraft, mergeEdits } from "@/app/(resume)/builder/creation/_utils/adoptResumeEntries";
+import { useReportFormDraft } from "../../../_hooks/useModalMountVersion";
 import { useValidation } from "../../../_hooks/useValidation";
 import MonthYearPicker, { toYearMonth } from "../MonthYearPicker";
 import SectionTipsPanel from "../SectionTipsPanel";
 import { toast } from "sonner";
 import { RiEdit2Fill } from 'react-icons/ri';
 import { Trash2, ArrowLeft } from 'lucide-react';
-import { LuPlus } from 'react-icons/lu';
+import AddEntryButton from '@/app/(resume)/builder/creation/_components/editor/AddEntryButton';
 import { deleteResumeSectionItem } from "@/api/resumeApi";
 import { deleteSectionItemFromEnhancedResume } from "@/api/enhancerApi";
 import { waitForSectionAutosaveBeforeDelete } from "../../../_utils/sectionDeleteGuard";
+import { deleteBlockedReason, deleteFailureMessage } from "@/app/(resume)/builder/creation/_utils/sectionDeleteRules";
 import { useSearchParams } from "next/navigation";
 
 type ScoreType = "CGPA" | "Marks" | "GPA" | "Percentage" | "Classification";
@@ -126,8 +129,8 @@ const emptyEducation = (): EducationEntry => ({
   scoreValue: "",
 });
 
-const Education: React.FC = () => {
-  const { resumeData, setResumeData, resumeSource } = useResume();
+const Education: React.FC<{ onDraftChange?: (hasDraft: boolean) => void }> = ({ onDraftChange }) => {
+  const { resumeData, setResumeData, resumeSource, serverReloadVersion } = useResume();
   const searchParams = useSearchParams();
   const isEnhancedResume = resumeSource === "enhanced" || searchParams.get("source") === "enhanced";
 
@@ -152,19 +155,22 @@ const Education: React.FC = () => {
     return !!(entry.school || entry.degree || entry.startDate || entry.endDate);
   };
 
-  const [savedEntries, setSavedEntries] = useState<EducationEntry[]>(() => {
-    if (resumeData.education && resumeData.education.length) {
-      const seen = new Set<string>();
-      return resumeData.education.filter(entry => {
-        if (!hasValidData(entry)) return false;
-        const key = `${entry.school}||${entry.degree}||${entry.startDate}`;
-        if (seen.has(key)) return false;
-        seen.add(key);
-        return true;
-      });
-    }
-    return [];
-  });
+  // The resume's entries as this editor lists them: the ones with content, without a repeated entry.
+  const savedFromResume = (entries: EducationEntry[] | undefined): EducationEntry[] => {
+    if (!entries || !entries.length) return [];
+    const seen = new Set<string>();
+    return entries.filter(entry => {
+      if (!hasValidData(entry)) return false;
+      // Two entries are the same only when everything that tells them apart is the same: a second entry that differs in its
+      // end date or score is its own entry (dropping it would also shift the ATS cards that number entries by position).
+      const key = [entry.id ?? "", entry.school, entry.degree, entry.startDate, entry.endDate, entry.scoreValue ?? ""].join("||");
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  };
+
+  const [savedEntries, setSavedEntries] = useState<EducationEntry[]>(() => savedFromResume(resumeData.education));
 
   const [editingEntries, setEditingEntries] = useState<EducationEntry[]>(() => {
     if (savedEntries.length === 0) {
@@ -226,6 +232,9 @@ const Education: React.FC = () => {
     return () => window.removeEventListener("resume-open-entry", handleOpenEntry as EventListener);
   }, [savedEntries]);
 
+  // What this editor last put into the resume: a change of the resume that equals it came from here, not from outside.
+  const writtenRef = useRef<typeof savedEntries | null>(null);
+
   useEffect(() => {
     const validEditingEntries = editingEntries.filter(hasValidData);
     const validEntries = [...savedEntries];
@@ -237,6 +246,7 @@ const Education: React.FC = () => {
     // An id-less entry is genuinely new and must stay id-less — see
     // Internships.tsx's sibling effect for why backfilling an id by array
     // POSITION is unsound.
+    writtenRef.current = validEntries;
     setResumeData(prev => {
       if (JSON.stringify(prev.education) === JSON.stringify(validEntries)) return prev;
       return { ...prev, education: validEntries };
@@ -244,25 +254,68 @@ const Education: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [savedEntries, editingEntries, editingOriginalIndex]);
 
-  // After save, EditorTab merges backend-assigned IDs into resumeData.education.
-  // Sync those IDs back into savedEntries so that subsequent deletes hit the API
-  // rather than silently falling back to local-only deletion.
+  // A form with unsaved input keeps this editor mounted through a server reload (useModalMountVersion): it takes the
+  // reload over below instead.
+  useReportFormDraft(onDraftChange, formHasDraft(editingEntries, editingOriginalIndex !== null ? editingOriginalEntry : null, emptyEducation(), savedEntries));
+  const reloadSeenRef = useRef(serverReloadVersion);
+
+  // The resume changed from outside this editor (the backend-assigned ids after a save, an enhancer fix that wrote an end
+  // year, a reload from the server): take the entries over, so the card shows them and this editor's next write-back
+  // does not put the old ones back. The ids are part of that, so later deletes hit the API.
   useEffect(() => {
-    if (editingEntries.length > 0) return; // don't disturb mid-edit state
-    if (!resumeData.education?.length) return;
-    setSavedEntries(prev => {
-      if (prev.length !== resumeData.education!.length) return prev;
-      let changed = false;
-      const updated = prev.map((entry, idx) => {
-        const backendId = resumeData.education![idx]?.id;
-        if (backendId && !entry.id) {
-          changed = true;
-          return { ...entry, id: backendId };
+    const reloaded = reloadSeenRef.current !== serverReloadVersion;
+    reloadSeenRef.current = serverReloadVersion;
+    if (!resumeData.education?.length) {
+      if (reloaded) {
+        // The server's copy has none of these entries: only the ones it never had stay; an opened entry with an id stays as a new one.
+        const openedWithoutId = editingOriginalIndex !== null && editingOriginalEntry !== null && !editingOriginalEntry.id;
+        setSavedEntries(prev => entriesAfterReload(openedWithoutId ? prev : prev.filter((_, index) => index !== editingOriginalIndex), []));
+        if (editingOriginalIndex !== null && openedWithoutId) {
+          // An opened entry the server never had (no id) stays opened, in its place among the entries that stay: Back puts it back.
+          setEditingOriginalIndex(savedEntries.slice(0, editingOriginalIndex).filter(entry => !entry.id).length);
+        } else if (editingOriginalIndex !== null) {
+          setEditingEntries(prev => prev.map(entry => ({ ...entry, id: undefined })));
+          setEditingOriginalEntry(null);
+          setEditingOriginalIndex(null);
         }
-        return entry;
-      });
-      return changed ? updated : prev;
-    });
+      }
+      return;
+    }
+    const fromResume = savedFromResume(resumeData.education);
+    // An entry with data open in the form is not disturbed. A form with nothing typed in it is not "open": a fix that reaches
+    // the resume must show in the list, and it must not be put back by this editor's next write-back.
+    const formUntouched = editingOriginalIndex === null && editingEntries.every(e => JSON.stringify(e) === JSON.stringify(emptyEducation()));
+    // A form with data in it: only its own entries are protected; an outside fix to the other entries is taken over now,
+    // or the next keystroke would write the old ones back over it.
+    if (editingEntries.length > 0 && !formUntouched) {
+      // The lists go in before the repeated entries are dropped: a form entry identical to a saved one would otherwise
+      // have no copy of its own in the resume's list, and the cut would take the saved one.
+      const listedInResume = resumeData.education.filter(hasValidData);
+      const next = adoptResumeEntriesAroundOpenForm(savedEntries, listedInResume, writtenRef.current, editingEntries.filter(hasValidData), editingOriginalIndex, true, savedFromResume, reloaded, editingOriginalEntry?.id, editingOriginalEntry ?? undefined);
+      // The server's copy has no unsaved new entry in it: a new list makes the write-back put the form's entries in again.
+      if (reloaded) setSavedEntries([...next.saved]);
+      else if (next.saved !== savedEntries) setSavedEntries(next.saved);
+      if (next.opened && editingOriginalEntry && editingEntries.length === 1) {
+        // The opened entry keeps what was typed and takes the fix everywhere else; Back now restores the fixed entry.
+        setEditingEntries([mergeEdits(editingOriginalEntry, editingEntries[0], next.opened)]);
+        setEditingOriginalEntry(next.opened);
+      }
+      if (next.openedRemoved) {
+        // The fix removed the entry open in the form: what was typed stays, as a new entry.
+        setEditingEntries(prev => prev.map(entry => ({ ...entry, id: undefined })));
+        setEditingOriginalEntry(null);
+      }
+      if (next.openIndex !== editingOriginalIndex) setEditingOriginalIndex(next.openIndex);
+      return;
+    }
+    // A reload with no form open while the list has entries the server never had (formHasDraft): they stay.
+    if (reloaded) {
+      setSavedEntries(prev => entriesAfterReload(prev, fromResume));
+      return;
+    }
+    // With nothing saved yet the empty form hides the list: show the resume's entries instead.
+    if (savedEntries.length === 0 && editingEntries.length > 0 && fromResume.length > 0) setEditingEntries([]);
+    setSavedEntries(prev => adoptResumeEntries(prev, fromResume, writtenRef.current));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resumeData.education]);
 
@@ -347,6 +400,12 @@ const Education: React.FC = () => {
 
   // ✅ UPDATED: Delete with API call
   const removeEducation = async (index: number) => {
+    // The last (required) entry is not deletable: the server refuses it with a 422. Say why instead of sending it.
+    const blockedReason = deleteBlockedReason("education", savedEntries, index);
+    if (blockedReason) {
+      toast.info(blockedReason);
+      return;
+    }
     const resumeId = localStorage.getItem("current_resume_id");
     const educationToDelete = savedEntries[index];
     const itemId = educationToDelete.id;
@@ -386,7 +445,8 @@ const Education: React.FC = () => {
 
     } catch (error) {
       // // console.error("❌ Failed to delete education item:", error);
-      toast.error("Failed to delete education entry. Please try again.");
+      // A refusal by a business rule (the last required entry) is explained; anything else stays generic.
+      toast.error(deleteFailureMessage(error, "Failed to delete education entry. Please try again.", "education"));
     } finally {
       setDeletingIndex(null);
     }
@@ -458,9 +518,13 @@ const Education: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => removeEducation(index)}
-                    disabled={deletingIndex === index}
+                    disabled={deletingIndex === index || Boolean(deleteBlockedReason("education", savedEntries, index))}
+                    title={deleteBlockedReason("education", savedEntries, index) ?? "Delete education entry"}
+                    aria-label={deleteBlockedReason("education", savedEntries, index) ?? "Delete education entry"}
                     className={`p-2 text-xs hover:bg-[#e5e5e5] rounded-full ${
-                      deletingIndex === index ? "opacity-50 cursor-not-allowed" : ""
+                      deletingIndex === index || deleteBlockedReason("education", savedEntries, index)
+                        ? "opacity-50 cursor-not-allowed"
+                        : ""
                     }`}
                   >
                     <Trash2
@@ -475,15 +539,15 @@ const Education: React.FC = () => {
             ))}
           </div>
 
+          {savedEntries.length <= 1 && (
+            <p role="note" className="text-xs text-gray-500">
+              At least one education entry is required, so the last one can&apos;t be deleted.
+            </p>
+          )}
+
           {/* Add Button in Entry List */}
           <div className="pt-2">
-            <button
-              type="button"
-              onClick={addNewEntry}
-              className="flex w-fit p-3 items-center justify-center text-xs font-semibold bg-[#e5e5e5] hover:bg-[#2557a7] rounded-full transition-colors group"
-            >
-              <LuPlus size={20} className="text-[#595959] group-hover:text-white"/>
-            </button>
+            <AddEntryButton label="Add education" onClick={addNewEntry} />
           </div>
         </div>
       )}

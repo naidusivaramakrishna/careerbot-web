@@ -44,14 +44,168 @@ export function toSuggestionSectionKey(displaySectionName: string): string {
 /** Counts bullet lines in a Project/Internship `description`, which is stored
  * as contentEditable-produced HTML (block tags per bullet), not plain text
  * with "\n" separators. */
-function countBulletLines(description: string | undefined): number {
-  if (!description) return 0;
+function plainLines(description: string | undefined): string[] {
+  if (!description) return [];
   return description
     .replace(/<\/(div|p|li)>|<br\s*\/?>/gi, "\n")
     .replace(/<[^>]*>/g, "")
+    .replace(/&nbsp;/gi, " ")
     .split("\n")
     .map((line) => line.trim())
-    .filter(Boolean).length;
+    .filter(Boolean);
+}
+
+function countBulletLines(description: string | undefined): number {
+  return plainLines(description).length;
+}
+
+/**
+ * A card about ONE date of ONE entry: "Internship 1 'X': no start date.", "Experience 2 'Y': no end date.",
+ * "Project 1 'Z': no duration.". Whether it is resolved is a plain presence check on that entry, so it
+ * must never be settled by "some text of the section changed" (that marked the card Applied while the
+ * date was still empty).
+ */
+export interface EntryDateCard {
+  list: "internships" | "workExperience" | "projects";
+  /** 0-based position in the resume's list (the card's number minus one). */
+  index: number;
+  field: "start" | "end" | "duration";
+}
+
+const ENTRY_DATE_CARD = /^(internship|experience|project)\s+(\d+)\b[\s\S]*?:\s*no\s+(start date|end date|duration)\b/i;
+const ENTRY_LIST = { internship: "internships", experience: "workExperience", project: "projects" } as const;
+
+export function parseEntryDateCard(message: string): EntryDateCard | null {
+  const match = ENTRY_DATE_CARD.exec(message.trim());
+  if (!match) return null;
+  const index = Number(match[2]) - 1;
+  if (!Number.isInteger(index) || index < 0) return null;
+  const what = match[3].toLowerCase();
+  return {
+    list: ENTRY_LIST[match[1].toLowerCase() as keyof typeof ENTRY_LIST],
+    index,
+    field: what === "start date" ? "start" : what === "end date" ? "end" : "duration",
+  };
+}
+
+/** The editor's "Jun 24" as the "Jun 2024" the apply endpoint accepts as a date; anything else is passed on as typed. */
+function dateForApply(raw: string | undefined): string {
+  const value = (raw ?? "").trim();
+  const short = /^([A-Za-z]{3})\s(\d{2})$/.exec(value);
+  if (!short) return value;
+  // Same cut-off as the preview's highlighter (fixedTextHighlight): under 50 is 20xx. A window around today's year
+  // sent an expected graduation ("Jun 29") as "Jun 1929" as soon as it was more than a year away.
+  const century = Number(short[2]) < 50 ? 20 : 19;
+  return `${short[1]} ${century}${short[2]}`;
+}
+
+/**
+ * A year still being typed ("2", "20", "202") is not a year yet. The editor autosaves while the user types, and
+ * confirming the card on "202" applied the fix four times (202, 2024, 2024, 2024), each one a full re-scan.
+ */
+function finishedYear(value: string): string {
+  return /^\d{1,3}$/.test(value) ? "" : value;
+}
+
+/** What the entry holds for the card's date, or "" while it is still empty. */
+export function entryDateValue(resumeData: ResumeData, card: EntryDateCard): string {
+  const entry = (resumeData[card.list] ?? [])[card.index] as
+    | { startDate?: string; endDate?: string; currentlyWorking?: boolean }
+    | undefined;
+  if (!entry) return "";
+  const start = dateForApply(entry.startDate);
+  // A role still running has no end date to give; "Present" is what the apply endpoint accepts for it.
+  const end = dateForApply(entry.endDate) || (entry.currentlyWorking ? "Present" : "");
+  if (card.field === "start") return start;
+  if (card.field === "end") return end;
+  return [start, end].filter(Boolean).join(" - ");
+}
+
+/**
+ * A card about ONE field of ONE entry that the editor can fill, read from the card's own id because the message does
+ * not carry the entry number in every wording ("Your B.Tech entry has no finishing year"):
+ *  - `education_issue_{N}_{year|degree|institution|grade}`: N is 0-based (careerbot-ai numbers education from 0).
+ *    `branch` is deliberately not here: the editor has no branch input (a branch is part of the degree text), so
+ *    "the degree is filled" cannot show that the BRANCH is, and a branch card keeps being settled the way it was.
+ *  - `{internship|experience|project}_{N}_{company|tech_stack|bullets}_missing`: N is 1-based, as in "Internship 2 'X'".
+ *  - `cert_{N}_{year|issuer}`: the certificate is the one whose NAME the message quotes, never the one at position N,
+ *    because careerbot-ai renumbers certificates between scans.
+ * Whether such a card is resolved is a plain presence check on that field, so only the field itself can settle it:
+ * adding a year must not wait for the list of certificate NAMES to change, and the value sent to /enhance/apply is
+ * the field's own value, not the section's text.
+ */
+export type EntryFieldCard =
+  | { kind: "education"; index: number; field: "year" | "degree" | "institution" | "grade" }
+  | { kind: "entry"; list: "internships" | "workExperience" | "projects"; index: number; field: "company" | "tech_stack" | "bullets" }
+  | { kind: "certificate"; field: "year" | "issuer"; name: string };
+
+const EDUCATION_FIELD_ID = /^education_issue_(\d+)_(year|degree|institution|grade)$/;
+const ENTRY_FIELD_ID = /^(internship|experience|project)_(\d+)_(company|tech_stack|bullets)_missing$/;
+const CERTIFICATE_FIELD_ID = /^cert_\d+_(year|issuer)$/;
+
+export function parseEntryFieldCard(suggestion: { id?: string; message: string }): EntryFieldCard | null {
+  const id = suggestion.id ?? "";
+  const education = EDUCATION_FIELD_ID.exec(id);
+  if (education) {
+    return { kind: "education", index: Number(education[1]), field: education[2] as "year" | "degree" | "institution" | "grade" };
+  }
+
+  const entry = ENTRY_FIELD_ID.exec(id);
+  if (entry) {
+    const index = Number(entry[2]) - 1;
+    if (!Number.isInteger(index) || index < 0) return null;
+    return {
+      kind: "entry",
+      list: ENTRY_LIST[entry[1] as keyof typeof ENTRY_LIST],
+      index,
+      field: entry[3] as "company" | "tech_stack" | "bullets",
+    };
+  }
+
+  const certificate = CERTIFICATE_FIELD_ID.exec(id);
+  if (certificate) {
+    const quoted = /"([^"]+)"/.exec(suggestion.message)?.[1];
+    const name = quoted ? certName(quoted) : "";
+    return name ? { kind: "certificate", field: certificate[1] as "year" | "issuer", name } : null;
+  }
+  return null;
+}
+
+/** The grade as /enhance/apply takes it ("8.2 CGPA"): the number, with its scale added when the number lacks it. */
+function educationGradeText(entry: { scoreValue?: string; scoreType?: string }): string {
+  const value = entry.scoreValue?.trim() ?? "";
+  if (!value) return "";
+  return entry.scoreType && !new RegExp(entry.scoreType, "i").test(value) ? `${value} ${entry.scoreType}` : value;
+}
+
+/**
+ * What the entry holds for the card's field, in the form /enhance/apply accepts, or "" while it is still empty.
+ * A project's company is the "Company Name" field of the Projects editor, like an internship's or a job's.
+ */
+export function entryFieldValue(resumeData: ResumeData, card: EntryFieldCard): string {
+  if (card.kind === "education") {
+    const entry = (resumeData.education ?? [])[card.index];
+    if (card.field === "year") return finishedYear(dateForApply(entry?.endDate));
+    if (!entry) return "";
+    if (card.field === "degree") return (entry.degree ?? "").trim();
+    if (card.field === "institution") return (entry.school ?? "").trim();
+    return educationGradeText(entry);
+  }
+  if (card.kind === "certificate") {
+    // Every certificate the name fits must hold the field, so a twin ("AWS (SAA)" / "AWS (DVA)") cannot settle the card.
+    const held = matchCertificates(resumeData.certifications ?? [], card.name);
+    if (held.length === 0) return "";
+    const values = held.map((cert) => card.field === "year" ? finishedYear(dateForApply(cert.issueDate)) : (cert.issuer ?? "").trim());
+    return values.every(Boolean) ? values[0] : "";
+  }
+  const entry = (resumeData[card.list] ?? [])[card.index] as
+    | { company?: string; technologies?: string[]; description?: string }
+    | undefined;
+  if (!entry) return "";
+  if (card.field === "company") return (entry.company ?? "").trim();
+  if (card.field === "tech_stack") return (entry.technologies ?? []).map((tech) => tech.trim()).filter(Boolean).join(", ");
+  // The apply endpoint takes plain sentences, one per line, and refuses markup.
+  return plainLines(entry.description).join("\n");
 }
 
 /**
@@ -61,9 +215,14 @@ function countBulletLines(description: string | undefined): number {
  */
 export function isStructuralSuggestionSatisfied(
   resumeData: ResumeData,
-  suggestion: { section?: string; message: string },
+  suggestion: { id?: string; section?: string; message: string },
 ): boolean {
   const message = suggestion.message.toLowerCase();
+
+  // One field of one entry (a certificate's year or issuer, an entry's finishing year, company, tech stack or
+  // sentences): satisfied only when that field now holds a value.
+  const fieldCard = parseEntryFieldCard(suggestion);
+  if (fieldCard) return Boolean(entryFieldValue(resumeData, fieldCard));
 
   // Example: "'Python' is listed but not demonstrated anywhere." The
   // suggestion's own wording ("use it in your work experience") is the AI
@@ -115,8 +274,11 @@ export function isStructuralSuggestionSatisfied(
   }
 
   if (suggestion.section?.toLowerCase() === "education") {
+    // The id names the entry (careerbot-ai numbers education from 0). The message often does not ("Your B.Tech
+    // entry ..."), and reading "entry 1" by default judged the SECOND entry's card by the FIRST entry.
+    const idIndex = /^education_issue_(\d+)_/.exec(suggestion.id ?? "");
     const entryMatch = message.match(/\bentry\s+(\d+)\b/i);
-    const entryIndex = entryMatch ? Number(entryMatch[1]) - 1 : 0;
+    const entryIndex = idIndex ? Number(idIndex[1]) : entryMatch ? Number(entryMatch[1]) - 1 : 0;
     const entry = resumeData.education?.[entryIndex];
     if (!entry) return false;
 
@@ -133,6 +295,12 @@ export function isStructuralSuggestionSatisfied(
       return Boolean(entry.endDate?.trim());
     }
   }
+
+  // "Internship 1 'X': no start date." and its Experience / Project siblings: satisfied only when that
+  // entry now holds the date. Without this branch they fell through to false and were settled by the
+  // loose "targeted card + the section's text changed" rule in suggestionsToConfirm.
+  const dateCard = parseEntryDateCard(suggestion.message);
+  if (dateCard) return Boolean(entryDateValue(resumeData, dateCard));
 
   // "Projects scored 0/0. Add 3+ bullet points per project with tech stack,
   // your role, and measurable outcomes..." / the same template for
@@ -184,6 +352,152 @@ export function isStructuralSuggestionSatisfied(
 
   return false;
 }
+
+/**
+ * Certificate cards whose id is a POSITION in the resume's certificate list (`cert_1_year`,
+ * `cert_0_unbacked`) or one scan's verdict on the whole list (`certifications_off_domain`).
+ * careerbot-ai renumbers them between scans, and the unbacked / off-domain ones come from a model
+ * judgement that can differ from scan to scan, so such a card missing from a later list proves nothing
+ * about it: the id may simply name another certificate now. (`missing_certifications` is not one.)
+ */
+export function isPositionalCertificateCard(id: string): boolean {
+  return /^cert_\d+_[a-z_]+$/.test(id) || id === "certifications_off_domain";
+}
+
+/**
+ * Every card whose id is a POSITION (or one scan's verdict), not only the certificate ones: education
+ * (`education_issue_1_year`), project / internship / experience (`project_2_company_missing`,
+ * `internship_1_tech_stack_missing`). The scan numbers them by the entry's place in the list, so deleting an
+ * earlier entry renumbers every later card, and such a card missing from the next list proves nothing about
+ * it. A section Save may show it applied only when the saved resume proves it (see isCardSettledByResume).
+ */
+export function isPositionalEntryCard(id: string): boolean {
+  return isPositionalCertificateCard(id)
+    || /^education_issue_\d+_[a-z_]+$/.test(id)
+    || /^(?:internship|experience|project)_\d+_[a-z0-9_]+$/.test(id);
+}
+
+/**
+ * A bullet-rewrite card (`project_1_sentence_weak_0`, `internship_2_sentence_weak_0`, ...): the scan decides which
+ * sentences are weak every time it runs, so the number is "whichever weak sentence it found this time". Such a card
+ * missing from a later list proves nothing about it (the scan simply judged other lines), and a section Save cannot
+ * apply a rewrite: only the card's own Fix (the applied-fix ledger, with an Undo) settles it.
+ */
+export function isRejudgedBulletCard(id: string): boolean {
+  return /^(?:education_issue|internship|experience|project)_\d+_sentence_weak_\d+$/.test(id);
+}
+
+// Suggestion sections that several editors share (see SUGGESTION_SECTION_MAP): model judgements about bullets,
+// leadership and skills, not data one editor owns.
+const SHARED_SUGGESTION_SECTIONS = ["ContentQuality", "content", "Leadership", "Skills"];
+const SHARED_GROUP_EDITORS = ["WorkExperience", "Projects", "Internships"];
+
+/**
+ * The suggestion sections a Save of editor section `key` can resolve BY ITS OWN DATA. Saving Projects, Internships or
+ * Work Experience also routes the shared ContentQuality / Leadership / Skills cards to that editor (so they can be
+ * opened from it), but saving one of those editors says nothing about them: a Skills card went green, without an
+ * Undo, because Projects was saved. They are settled by the confirm path (objective check) or by their own Fix.
+ */
+export function sectionsResolvedBySave(key: string): string[] {
+  const sections = SUGGESTION_SECTION_MAP[key] ?? [key];
+  return SHARED_GROUP_EDITORS.includes(key)
+    ? sections.filter((section) => !SHARED_SUGGESTION_SECTIONS.includes(section))
+    : sections;
+}
+
+/** Lower-cased and whitespace-collapsed. Bracketed text stays: it tells certificates apart ("AWS (SAA)" / "AWS (DVA)"). */
+const certName = (value: string): string => value.replace(/\s+/g, " ").trim().toLowerCase();
+
+const BRACKETED_TEXT = /\[[^\]]*\]|\([^)]*\)/g;
+
+/**
+ * The certificates a card's quoted name stands for. The full name decides; the name without its bracketed text
+ * ("AWS" for "AWS (SAA)") is used only when the card's own name has none, and it then stands for every
+ * certificate it fits, so two certificates that differ only in their brackets are never taken for one.
+ */
+function matchCertificates<T extends { name?: string }>(certificates: readonly T[], name: string): T[] {
+  const exact = certificates.filter((cert) => certName(cert.name ?? "") === name);
+  if (exact.length > 0 || /[[(]/.test(name)) return exact;
+  return certificates.filter((cert) => certName((cert.name ?? "").replace(BRACKETED_TEXT, " ")) === name);
+}
+
+const entryLabelKey = (value: string): string => value.toLowerCase().replace(/[^a-z0-9]/g, "");
+
+/**
+ * The words that say WHICH entry a card is about, read from its message: the quoted title ("Project 2 'Chat App'",
+ * `"AWS (SAA)"`) or "Your B.Tech entry". The number in the id and in "Project 2" is a position the scan renumbers,
+ * so it is not a label. A message with none of these (a bare "Project 2: No company.") names no entry.
+ */
+function entryLabels(message: string): string[] {
+  const labels: string[] = [];
+  const afterNumber = /\b(?:project|internship|experience|work experience|education|certification)\s+\d+\s*['"“‘]([^'"”’]+)['"”’]/i.exec(message);
+  if (afterNumber) labels.push(afterNumber[1]);
+  for (const quoted of message.matchAll(/"([^"]{2,})"/g)) labels.push(quoted[1]);
+  const your = /\byour\s+(.+?)\s+entry\b/i.exec(message);
+  if (your) labels.push(your[1]);
+  return labels.map(entryLabelKey).filter((label) => label.length >= 2);
+}
+
+// The fields of each list that name an entry (what a card's label is compared with).
+const ENTRY_NAME_FIELDS = {
+  education: ["school", "degree"],
+  projects: ["title"],
+  internships: ["company", "role"],
+  workExperience: ["company", "role"],
+} as const;
+
+/** Positions of the entries a card's label names: an entry's name equals the label, or one contains the other. */
+function entriesNamedBy(entries: readonly unknown[], fields: readonly string[], labels: string[]): number[] {
+  const hits: number[] = [];
+  entries.forEach((entry, index) => {
+    const row = entry as Record<string, unknown>;
+    const names = fields.map((field) => entryLabelKey(typeof row?.[field] === "string" ? (row[field] as string) : "")).filter((name) => name.length >= 2);
+    const named = names.some((name) => labels.some((label) =>
+      name === label || (label.length >= 3 && name.includes(label)) || (name.length >= 3 && label.includes(name))));
+    if (named) hits.push(index);
+  });
+  return hits;
+}
+
+/**
+ * Does the saved resume itself show that this positional card is done? Read from the entry the card NAMES,
+ * never from the number in its id (the scan renumbers them when an earlier entry is deleted):
+ *  - a certificate year / issuer card is done when the certificate it quotes now has the field; the off-domain card
+ *    is done when none of the certificates it lists remain (or, naming none, when no certificate is left);
+ *  - an education / project / internship / experience field or date card is done when every entry its label names
+ *    now holds the field. A card whose message names no entry cannot be tied to one, so it is never settled here.
+ * Anything else (a skill that backs a certificate, a branch, a sentence rewrite) cannot be checked from the
+ * resume, so a section Save alone never settles it.
+ */
+export function isCardSettledByResume(
+  resumeData: ResumeData,
+  suggestion: { id: string; message: string },
+): boolean {
+  const certificates = resumeData.certifications ?? [];
+  if (suggestion.id === "certifications_off_domain") {
+    const named = Array.from(suggestion.message.matchAll(/"([^"]+)"/g)).map((match) => certName(match[1])).filter(Boolean);
+    if (named.length === 0) return certificates.every((cert) => !certName(cert.name ?? ""));
+    return named.every((title) => matchCertificates(certificates, title).length === 0);
+  }
+
+  const card = parseEntryFieldCard(suggestion);
+  // A certificate card names its certificate by the quoted title: the one rule shared with the confirm path.
+  if (card?.kind === "certificate") return Boolean(entryFieldValue(resumeData, card));
+
+  const dateCard = card ? null : parseEntryDateCard(suggestion.message);
+  const target = card ?? dateCard;
+  if (!target) return false;
+  const list = "kind" in target ? (target.kind === "education" ? "education" : target.list) : target.list;
+  const labels = entryLabels(suggestion.message);
+  if (labels.length === 0) return false;
+  const named = entriesNamedBy(resumeData[list] ?? [], ENTRY_NAME_FIELDS[list], labels);
+  if (named.length === 0) return false;
+  return named.every((index) => Boolean(
+    card ? entryFieldValue(resumeData, { ...card, index } as EntryFieldCard) : entryDateValue(resumeData, { ...dateCard!, index }),
+  ));
+}
+/** The name the certificate-only version had; the rule now covers every positional card. */
+export const isCertificateCardSettledByResume = isCardSettledByResume;
 
 /**
  * Selects the exact manual deductions that a section Save may confirm.
@@ -299,9 +613,12 @@ export function suggestionsToConfirm<T extends ConfirmableSuggestion>(
     // the card can be stale -- e.g. Location was saved earlier, the card was never
     // cleared, and re-entering the same text is not a "change". Only a card that cannot be
     // checked objectively needs the explicit-target rule: the user must have changed it.
+    // A date card is objective too, but only the date itself can settle it: opening its entry and
+    // changing (or merely re-saving) other text must not mark it Applied.
     const satisfied =
       isStructuralSuggestionSatisfied(savedResume, suggestion)
-      || (explicitlyTargeted && value !== pendingTarget?.initialValue);
+      || (explicitlyTargeted && value !== pendingTarget?.initialValue
+        && !parseEntryDateCard(suggestion.message) && !parseEntryFieldCard(suggestion));
     if (value && satisfied) confirmable.push({ suggestion, value, explicitlyTargeted });
   }
   return confirmable;
@@ -312,10 +629,13 @@ export function suggestionsToConfirm<T extends ConfirmableSuggestion>(
 export function getSectionValue(
   resumeData: ResumeData,
   section: string,
-  suggestion?: { message: string },
+  suggestion?: { id?: string; message: string },
   ownerSection?: string,
 ): string {
   const s = section.toLowerCase();
+  // A card about one field of one entry is answered with that field's own value (see EntryFieldCard).
+  const fieldCard = suggestion ? parseEntryFieldCard(suggestion) : null;
+  if (fieldCard) return entryFieldValue(resumeData, fieldCard);
   const owner = ownerSection?.toLowerCase().replace(/\s+/g, "");
   if (["summary", "content"].includes(s)) {
     return resumeData.professionalSummary?.summary ?? "";
@@ -334,6 +654,9 @@ export function getSectionValue(
     return [p.fullname, p.email, p.phone, p.location, p.linkedinUrl, p.githubUrl, p.portfolioUrl]
       .filter(Boolean).join(", ");
   }
+  // A date card's value is the date itself (what /enhance/apply validates), not the section's text.
+  const dateCard = suggestion ? parseEntryDateCard(suggestion.message) : null;
+  if (dateCard) return entryDateValue(resumeData, dateCard);
   const isSkillDemonstration = s === "skills" && /['\"][^'\"]+['\"]\s+is listed but not demonstrated/i.test(suggestion?.message ?? "");
   if (isSkillDemonstration && owner === "projects") {
     return (resumeData.projects ?? [])
@@ -381,19 +704,16 @@ export function getSectionValue(
   }
   if (s === "education") {
     const message = suggestion?.message.toLowerCase() ?? "";
+    const idIndex = /^education_issue_(\d+)_/.exec(suggestion?.id ?? "");   // see isStructuralSuggestionSatisfied
     const entryMatch = message.match(/\bentry\s+(\d+)\b/i);
-    const entry = resumeData.education?.[(entryMatch ? Number(entryMatch[1]) : 1) - 1];
+    const entry = resumeData.education?.[idIndex ? Number(idIndex[1]) : (entryMatch ? Number(entryMatch[1]) : 1) - 1];
     if (!entry) return "";
 
     // /enhance/apply writes one targeted value. Sending a whole education
     // entry (degree, school, and both dates) corrupts the target field and
     // makes the AI service reject or fail to resolve the deduction.
     if (/grade|gpa|cgpa|percentage|score/.test(message)) {
-      const value = entry.scoreValue?.trim() ?? "";
-      if (!value) return "";
-      return entry.scoreType && !new RegExp(entry.scoreType, "i").test(value)
-        ? `${value} ${entry.scoreType}`
-        : value;
+      return educationGradeText(entry);
     }
     if (/duration|both\s+start\s+and\s+end|start\s+and\s+end/.test(message)) {
       return [entry.startDate, entry.endDate].filter(Boolean).join(" - ");
@@ -402,6 +722,12 @@ export function getSectionValue(
     if (/passed[_\s-]?out|graduation|year|end\s+date|completion/.test(message)) {
       return entry.endDate ?? "";
     }
+    // One value per card, never the degree and the school glued together: that text was sent as the branch, or as
+    // the college name, and is not what either card asks for. The editor has no separate branch input, so the
+    // branch is what the user wrote in the degree ("B.Tech Computer Science").
+    const slug = /^education_issue_\d+_([a-z_]+)$/.exec(suggestion?.id ?? "")?.[1];
+    if (slug === "institution") return (entry.school ?? "").trim();
+    if (slug === "degree" || slug === "branch") return (entry.degree ?? "").trim();
     return `${entry.degree ?? ""} ${entry.school ?? ""}`.trim();
   }
   if (s === "certifications") {

@@ -1,10 +1,11 @@
 import React, { useRef, useEffect, useState } from "react";
+import { entriesWithEditingInPlace } from "@/app/(resume)/builder/creation/_utils/entryOrder";
 import { useResume } from "../../../_context/ResumeContext";
 import { useValidation } from "../../../_hooks/useValidation";
 import { toast } from "sonner";
 import { Trash2 } from 'lucide-react';
 import { RiEdit2Fill } from 'react-icons/ri';
-import { LuPlus } from 'react-icons/lu';
+import AddEntryButton from '@/app/(resume)/builder/creation/_components/editor/AddEntryButton';
 import { deleteResumeSectionItem } from "@/api/resumeApi";
 import { deleteSectionItemFromEnhancedResume } from "@/api/enhancerApi";
 import { waitForSectionAutosaveBeforeDelete } from "../../../_utils/sectionDeleteGuard";
@@ -34,6 +35,8 @@ const MaritimeCertifications: React.FC = () => {
   const searchParams = useSearchParams();
   const isEnhancedResume = searchParams.get("source") === "enhanced";
   const { errors, validateRequired, clearError } = useValidation();
+  const errorOf = (editIndex: number, field: string) =>
+    errors[`maritime_certifications-${savedEntries.length + editIndex}-${field}`];
 
   const [showTips, setShowTips] = useState(true);
   const [deletingIndex, setDeletingIndex] = useState<number | null>(null);
@@ -60,6 +63,9 @@ const MaritimeCertifications: React.FC = () => {
     return [];
   });
 
+  // Where the entry open in the editor was taken from, so it goes back there and not to the end.
+  const [editingOriginalIndex, setEditingOriginalIndex] = useState<number | null>(null);
+
   useEffect(() => {
     type ValidateEvent = CustomEvent<{ section: string; resultRef: { valid: boolean } }>;
     const handleValidateSave = (e: ValidateEvent) => {
@@ -80,10 +86,7 @@ const MaritimeCertifications: React.FC = () => {
   }, [editingEntries, savedEntries, validateRequired]);
 
   useEffect(() => {
-    const validEntries = [
-      ...savedEntries,
-      ...editingEntries.filter(hasValidData)
-    ];
+    const validEntries = entriesWithEditingInPlace(savedEntries, editingEntries.filter(hasValidData), editingOriginalIndex);
     setResumeData(prev => {
       const prevItems = (prev.maritimeCertifications ?? []) as Array<Record<string, unknown>>;
       const merged = validEntries.map((entry, idx) => {
@@ -94,7 +97,7 @@ const MaritimeCertifications: React.FC = () => {
       if (JSON.stringify(prev.maritimeCertifications) === JSON.stringify(merged)) return prev;
       return { ...prev, maritimeCertifications: merged };
     });
-  }, [savedEntries, editingEntries]);
+  }, [savedEntries, editingEntries, editingOriginalIndex]);
 
   useEffect(() => {
     if (!resumeData.maritimeCertifications?.length) return;
@@ -127,6 +130,7 @@ const MaritimeCertifications: React.FC = () => {
   };
 
   const addNewEntry = () => {
+    setEditingOriginalIndex(null);
     setEditingEntries([emptyCert()]);
   };
 
@@ -164,6 +168,7 @@ const MaritimeCertifications: React.FC = () => {
   };
 
   const editEntry = (index: number) => {
+    setEditingOriginalIndex(index);
     const entryToEdit = savedEntries[index];
     const updatedSaved = [...savedEntries];
     updatedSaved.splice(index, 1);
@@ -226,12 +231,7 @@ const MaritimeCertifications: React.FC = () => {
           </div>
 
           {editingEntries.length === 0 && (
-            <button
-              onClick={addNewEntry}
-              className="flex items-center gap-2 text-blue-600 hover:text-blue-800 text-sm mt-4"
-            >
-              <LuPlus size={16} /> Add Maritime Certification
-            </button>
+            <AddEntryButton label="Add maritime certification" onClick={addNewEntry} />
           )}
         </div>
       )}
@@ -253,13 +253,10 @@ const MaritimeCertifications: React.FC = () => {
                       value={cert.certificateType}
                       onChange={(e) => handleChange(editIndex, 'certificateType', e.target.value)}
                       onBlur={() => validateRequired("maritime_certifications", savedEntries.length + editIndex, { certificateType: cert.certificateType })}
-                      className={`w-full px-3 py-3.5 text-sm rounded-md text-black hover:bg-gray-100 bg-[#faf9f8] border-2 ${
-                        errors[`maritime_certifications-${savedEntries.length + editIndex}-certificateType`] ? "border-red-500 focus:border-red-500" : "border-transparent focus:border-[#2557a7]"
-                      } focus:outline-none`}
+                      aria-invalid={!!errorOf(editIndex, 'certificateType')}
+                      className={`w-full px-3 py-3.5 text-sm rounded-md text-black hover:bg-gray-100 bg-[#faf9f8] border-2 focus:outline-none ${errorOf(editIndex, 'certificateType') ? "border-red-500 focus:border-red-500" : "border-transparent focus:border-[#2557a7]"}`}
                     />
-                    {errors[`maritime_certifications-${savedEntries.length + editIndex}-certificateType`] && (
-                      <span className="text-xs text-red-500">{errors[`maritime_certifications-${savedEntries.length + editIndex}-certificateType`]}</span>
-                    )}
+                    {errorOf(editIndex, 'certificateType') && <span className="text-xs text-red-500">{errorOf(editIndex, 'certificateType')}</span>}
                   </div>
                   <div className="flex-1 flex flex-col gap-1">
                     <label className="text-sm font-semibold text-[#3b3b3b]">Issuing Authority <span className="text-red-500">*</span></label>
@@ -269,13 +266,10 @@ const MaritimeCertifications: React.FC = () => {
                       value={cert.issuingAuthority}
                       onChange={(e) => handleChange(editIndex, 'issuingAuthority', e.target.value)}
                       onBlur={() => validateRequired("maritime_certifications", savedEntries.length + editIndex, { issuingAuthority: cert.issuingAuthority })}
-                      className={`w-full px-3 py-3.5 text-sm rounded-md text-black hover:bg-gray-100 bg-[#faf9f8] border-2 ${
-                        errors[`maritime_certifications-${savedEntries.length + editIndex}-issuingAuthority`] ? "border-red-500 focus:border-red-500" : "border-transparent focus:border-[#2557a7]"
-                      } focus:outline-none`}
+                      aria-invalid={!!errorOf(editIndex, 'issuingAuthority')}
+                      className={`w-full px-3 py-3.5 text-sm rounded-md text-black hover:bg-gray-100 bg-[#faf9f8] border-2 focus:outline-none ${errorOf(editIndex, 'issuingAuthority') ? "border-red-500 focus:border-red-500" : "border-transparent focus:border-[#2557a7]"}`}
                     />
-                    {errors[`maritime_certifications-${savedEntries.length + editIndex}-issuingAuthority`] && (
-                      <span className="text-xs text-red-500">{errors[`maritime_certifications-${savedEntries.length + editIndex}-issuingAuthority`]}</span>
-                    )}
+                    {errorOf(editIndex, 'issuingAuthority') && <span className="text-xs text-red-500">{errorOf(editIndex, 'issuingAuthority')}</span>}
                   </div>
                 </div>
 

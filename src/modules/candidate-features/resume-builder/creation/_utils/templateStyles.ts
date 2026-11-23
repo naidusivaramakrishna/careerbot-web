@@ -340,3 +340,13 @@ export const CATALOGUE_LAYOUT_MAP: Record<string, HeaderLayout> = {
   pillar_accent: "pillar",
   ember_right: "ember",
 };
+
+/**
+ * Whether a catalogue prints the Education degree in bold. It is the template's own `degree_bold` setting (the
+ * catalogue API sends it as `styling.degree_bold`; the export reads the same setting), true unless a template turns it
+ * off (Slate). A catalogue without the setting, or one that is not loaded yet, is bold, as in the export.
+ */
+export function catalogueDegreeBold(catalogue: unknown): boolean {
+  const styling = (catalogue as { styling?: { degree_bold?: unknown } } | null | undefined)?.styling;
+  return styling?.degree_bold !== false;
+}

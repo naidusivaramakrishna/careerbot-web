@@ -1,6 +1,7 @@
 /**
- * Education text is regular weight in the five builder live-preview templates (TemplateOne-Five): the degree and
- * school are not bold, and the year stays at the right edge of the same row.
+ * Education text in the five builder live-preview templates (TemplateOne-Five): the degree is bold (the templates'
+ * own degree_bold setting, as in the export) and the school is regular weight; the year stays at the right edge of
+ * the same row.
  */
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, cleanup, screen } from '@testing-library/react';
@@ -48,12 +49,13 @@ const resume = (education: Record<string, unknown> = {}): ResumeData => ({
 const HEAVY = new Set(['bold', 'bolder', '500', '600', '700', '800', '900']);
 
 describe('builder templates: education text', () => {
-  it.each(TEMPLATES)('%s: the degree and school are regular weight', (_name, Tpl) => {
+  const leavesWith = (container: HTMLElement, text: RegExp) =>
+    Array.from(container.querySelectorAll<HTMLElement>('*')).filter(el => el.children.length === 0 && text.test(el.textContent ?? ''));
+
+  it.each(TEMPLATES)('%s: the school is regular weight', (_name, Tpl) => {
     const { container } = render(<Tpl data={resume()} style={{} as ResumeStyle} />);
 
-    const leaves = Array.from(container.querySelectorAll<HTMLElement>('*')).filter(
-      el => el.children.length === 0 && /krishna|b\.sc\./i.test(el.textContent ?? ''),
-    );
+    const leaves = leavesWith(container, /krishna/i);
     expect(leaves.length).toBeGreaterThan(0);
 
     for (const leaf of leaves) {
@@ -64,6 +66,15 @@ describe('builder templates: education text', () => {
         if (/^H[1-6]$/.test(el.tagName)) expect(el.style.fontWeight).toBe('normal');
       }
     }
+  });
+
+  // The templates' own degree_bold setting, as the export prints it. (Slate, the only template that turns it off, is
+  // not one of these five.)
+  it.each(TEMPLATES)('%s: the degree is bold', (_name, Tpl) => {
+    const { container } = render(<Tpl data={resume()} style={{} as ResumeStyle} />);
+
+    const [degree] = leavesWith(container, /b\.sc\./i);
+    expect(degree.style.fontWeight || degree.parentElement?.style.fontWeight).toBe('bold');
   });
 
   it.each(TEMPLATES)('%s: a start date with no end date leaves no dangling dash', (_name, Tpl) => {

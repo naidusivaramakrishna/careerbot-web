@@ -241,13 +241,28 @@ const mockers = (p: string) => {
 
 // resume-builder front door names at base 75b0408b (this PR changes only its header comment)
 const DOOR_NAMES = [
-  "DOMAIN_FAMILY_IMAGES", "FALLBACK_TEMPLATE_IMAGE", "RESUME_BODY_FONT_SIZE", "RESUME_NAME_FONT_SIZE", "RESUME_SECTION_HEADING_FONT_SIZE", "SECTION_KEY_TO_DISPLAY_NAME",
-  "SECTION_STATE_KEYS", "SUMMARY_MAX_LENGTH", "SUMMARY_MAX_STORED_LENGTH", "SUMMARY_WARN_AT", "addCareerLevelSections", "buildBuilderSectionPayload",
-  "clipTextToRoom", "companies", "countryCodes", "detectCareerLevel", "getDomainSectionOrder", "getScoreSectionAction",
-  "getSectionOrder", "getSectionOrderByDomainAndCareer", "getSectionOrderFromTemplate", "initialSections", "isSectionKnownEmpty", "joinDateRange",
-  "locations", "markPreviewSection", "previewSectionKey", "roles", "sectionHasSavedData", "sectionIcons",
-  "sectionRequiredFields", "sectionsForOrderList", "summaryVisibleLength", "technologies", "toBuilderPayloadKey", "withResumeTypeScale",
+  "COMPLETION_SECTIONS", "DOMAIN_FAMILY_IMAGES", "FALLBACK_TEMPLATE_IMAGE", "REQUIRED_ENTRY_FIELDS", "RESUME_BODY_FONT_SIZE", "RESUME_NAME_FONT_SIZE",
+  "RESUME_SECTION_HEADING_FONT_SIZE", "SECTION_KEY_TO_DISPLAY_NAME", "SECTION_STATE_KEYS", "SUMMARY_MAX_LENGTH", "SUMMARY_MAX_STORED_LENGTH", "SUMMARY_WARN_AT",
+  "addCareerLevelSections", "buildBuilderSectionPayload", "canonicalSectionIcons", "clipTextToRoom", "companies", "countryCodes",
+  "detectCareerLevel", "domainRequiredPersonalInfoKeys", "getDomainSectionOrder", "getScoreSectionAction", "getSectionOrder", "getSectionOrderByDomainAndCareer",
+  "getSectionOrderFromTemplate", "initialSections", "isSectionKnownEmpty", "joinDateRange", "locations", "markPreviewSection",
+  "previewSectionKey", "roles", "sectionCompletionStatus", "sectionHasAnyContent", "sectionHasSavedData", "sectionIconAliases",
+  "sectionIcons", "sectionRequiredFields", "sectionsForOrderList", "summaryVisibleLength", "technologies", "toBuilderPayloadKey",
+  "withResumeTypeScale",
 ];
+
+// develop2 sync 2026-11-23 (AB#3593, develop2 269cc04a = PRs #558-#562): develop2 changed the files in SYNCED after they moved here; the sync
+// ported each change into the moved leaf, so each leaf now equals the develop2 file at 269cc04a (+ FIXES) and the runtime-name and
+// relative-import lists below include what develop2 added (old path still the bridge exactly as before)
+const SYNC_D2 = "269cc04a";
+const SYNCED = new Set<string>([
+  "app/(resume)/builder/creation/_components/editor/AISuggestions.tsx",
+  "app/(resume)/builder/creation/_components/editor/AutocompleteInput.tsx",
+  "app/(resume)/builder/creation/_components/editor/CustomSectionEditor.tsx",
+  "app/(resume)/builder/creation/_components/editor/SectionItem.tsx",
+  "app/(resume)/builder/creation/_components/editor/TechnologyChipsInput.tsx",
+  "app/(resume)/builder/creation/_components/job/JobMatchTab.tsx",
+]);
 
 describe("resume-builder part 3 bridges: editor parts, ResumeGPT, job match, AI review, header (AB#3495)", () => {
   it("covers all 35 moved files", () => {
@@ -256,10 +271,10 @@ describe("resume-builder part 3 bridges: editor parts, ResumeGPT, job match, AI 
 
   // the runtime name lists above were taken from the TypeScript checker at base 75b0408b; this pins them to the base tree itself
   // (the moved leaves must stay byte-identical to their base blobs in this PR, so a removal from both leaf and bridge cannot pass)
-  it.each(ITEMS)("%s: the moved leaf is byte-identical to the file at base 75b0408b", (oldPath, leaf) => {
+  it.each(ITEMS)("%s: the moved leaf is byte-identical to the file at base 75b0408b (develop2 269cc04a for SYNCED)", (oldPath, leaf) => {
     let base: string;
     try {
-      base = execFileSync("git", ["rev-parse", `75b0408b:src/${oldPath}`], { cwd: process.cwd(), encoding: "utf8" }).trim();
+      base = execFileSync("git", ["rev-parse", `${SYNCED.has(oldPath) ? SYNC_D2 : "75b0408b"}:src/${oldPath}`], { cwd: process.cwd(), encoding: "utf8" }).trim();
     } catch {
       // base commit not in this clone (shallow CI checkout): the name lists above still pin the exports; say so instead of a silent pass
       console.warn(`resumeBuilderPart3Bridges: base 75b0408b not in this clone - blob check skipped for ${oldPath}`);

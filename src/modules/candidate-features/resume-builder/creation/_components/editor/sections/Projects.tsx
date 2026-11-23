@@ -1,5 +1,8 @@
 import React, { useRef, useEffect, useState } from "react";
+import { entriesWithEditingInPlace } from "@/app/(resume)/builder/creation/_utils/entryOrder";
 import { useResume } from "../../../_context/ResumeContext";
+import { adoptResumeEntries, adoptResumeEntriesAroundOpenForm, entriesAfterReload, formHasDraft, mergeEdits } from "@/app/(resume)/builder/creation/_utils/adoptResumeEntries";
+import { useReportFormDraft } from "../../../_hooks/useModalMountVersion";
 import { useAISuggestions } from "../../../_hooks/useAISuggestions";
 import { useValidation } from "../../../_hooks/useValidation";
 import AISuggestions from "../AISuggestions";
@@ -20,7 +23,7 @@ import {
 } from "react-icons/fa";
 import { RiEdit2Fill } from 'react-icons/ri';
 import { Trash2, ArrowLeft } from 'lucide-react';
-import { LuPlus } from 'react-icons/lu';
+import AddEntryButton from '@/app/(resume)/builder/creation/_components/editor/AddEntryButton';
 import NibPenSparkleIcon from "../NibPenSparkleIcon";
 import { deleteResumeSectionItem } from "@/api/resumeApi";
 import { deleteSectionItemFromEnhancedResume } from "@/api/enhancerApi";
@@ -31,6 +34,9 @@ import GeneratingLabel from "../GeneratingLabel";
 
 interface ProjectEntry {
   title: string;
+  // Company / organisation the project was built for. careerbot-ai asks for it on a project card
+  // (`project_N_company_missing`), so the editor must have somewhere to enter it.
+  company?: string;
   description: string;
   technologies: string[];
   startDate: string;
@@ -44,6 +50,7 @@ interface ProjectEntry {
 // deletes id-less entries locally instead of calling the DELETE API.
 const emptyProject = (): ProjectEntry => ({
   title: "",
+  company: "",
   description: "",
   technologies: [],
   startDate: "",
@@ -72,8 +79,8 @@ const ToolbarButton: React.FC<ToolbarButtonProps> = ({ onClick, title, icon, isA
   </button>
 );
 
-const Projects: React.FC = () => {
-  const { resumeData, setResumeData } = useResume();
+const Projects: React.FC<{ onDraftChange?: (hasDraft: boolean) => void }> = ({ onDraftChange }) => {
+  const { resumeData, setResumeData, serverReloadVersion } = useResume();
   const searchParams = useSearchParams();
   const isEnhancedResume = searchParams.get("source") === "enhanced";
   const {
@@ -82,7 +89,7 @@ const Projects: React.FC = () => {
     activePopup,
     setActivePopup,
     generateSuggestions,
-  } = useAISuggestions();
+  } = useAISuggestions({ topUp: true });   // bullet section: top up a short answer (once per click)
 
   const {
     errors,
@@ -115,13 +122,10 @@ const Projects: React.FC = () => {
     );
   };
 
-  const [savedEntries, setSavedEntries] = useState<ProjectEntry[]>(() => {
-    if (resumeData.projects && resumeData.projects.length) {
-      const validEntries = resumeData.projects.filter(hasValidData);
-      return validEntries;
-    }
-    return [];
-  });
+  // The resume's entries as this editor lists them: the ones with content.
+  const savedFromResume = (entries: ProjectEntry[] | undefined): ProjectEntry[] => (entries ?? []).filter(hasValidData);
+
+  const [savedEntries, setSavedEntries] = useState<ProjectEntry[]>(() => savedFromResume(resumeData.projects));
 
   const [editingEntries, setEditingEntries] = useState<ProjectEntry[]>(() => {
     if (savedEntries.length === 0) {
@@ -163,41 +167,85 @@ const Projects: React.FC = () => {
     return () => window.removeEventListener("resume-open-entry", handleOpenEntry as EventListener);
   }, [savedEntries]);
 
-  // ✅ Sync technologies to skills whenever projects change
+  // Write the projects (with the one being edited in its place) to the resume as they change.
+  //
+  // A project's technologies belong to the project. They used to be merged into the resume's flat `skills` list here
+  // as well. That list mirrors the Skills section's categories and is not where a project's technologies are shown:
+  // the Skills editor and the templates print the categories only. So the merge put "CSS, JavaScript" into a list
+  // nobody displays, but the Skills tick counted it (a green tick on an empty Skills section), and because the merge
+  // only ever added, deleting the project never took the technologies back out (the tick came back after every
+  // delete and every re-open of Projects).
+  // What this editor last put into the resume: a change of the resume that equals it came from here, not from outside.
+  const writtenRef = useRef<typeof savedEntries | null>(null);
+
   useEffect(() => {
-    const validEntries = [
-      ...savedEntries,
-      ...editingEntries.filter(hasValidData)
-    ];
-    const allTechnologies = validEntries.flatMap(entry => entry.technologies);
-    const uniqueTechnologies = Array.from(new Set(allTechnologies));
+    const validEntries = entriesWithEditingInPlace(savedEntries, editingEntries.filter(hasValidData), editingOriginalIndex);
+    writtenRef.current = validEntries;
     // An id-less entry is genuinely new and must stay id-less — see
     // Internships.tsx's sibling effect for why backfilling an id by array
     // POSITION is unsound.
     setResumeData(prev => {
-      const currentSkills = Array.isArray(prev.skills) ? prev.skills : [];
-      const mergedSkills = Array.from(new Set([...currentSkills, ...uniqueTechnologies]));
-      const projectsChanged = JSON.stringify(prev.projects) !== JSON.stringify(validEntries);
-      const skillsChanged = JSON.stringify([...currentSkills].sort()) !== JSON.stringify([...mergedSkills].sort());
-      if (!projectsChanged && !skillsChanged) return prev;
-      return { ...prev, projects: validEntries, skills: skillsChanged ? mergedSkills : currentSkills };
+      if (JSON.stringify(prev.projects) === JSON.stringify(validEntries)) return prev;
+      return { ...prev, projects: validEntries };
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [savedEntries, editingEntries]);
+  }, [savedEntries, editingEntries, editingOriginalIndex]);
+
+  // A form with unsaved input keeps this editor mounted through a server reload (useModalMountVersion): it takes the
+  // reload over below instead.
+  useReportFormDraft(onDraftChange, formHasDraft(editingEntries, editingOriginalIndex !== null ? editingOriginalEntry : null, emptyProject(), savedEntries));
+  const reloadSeenRef = useRef(serverReloadVersion);
 
   useEffect(() => {
-    if (editingEntries.length > 0) return;
-    if (!resumeData.projects?.length) return;
-    setSavedEntries(prev => {
-      if (prev.length !== resumeData.projects!.length) return prev;
-      let changed = false;
-      const updated = prev.map((entry, idx) => {
-        const backendId = resumeData.projects![idx]?.id;
-        if (backendId && !entry.id) { changed = true; return { ...entry, id: backendId }; }
-        return entry;
-      });
-      return changed ? updated : prev;
-    });
+    const reloaded = reloadSeenRef.current !== serverReloadVersion;
+    reloadSeenRef.current = serverReloadVersion;
+    if (!resumeData.projects?.length) {
+      if (reloaded) {
+        // The server's copy has none of these entries: only the ones it never had stay; an opened entry with an id stays as a new one.
+        setSavedEntries(prev => entriesAfterReload(prev, []));
+        if (editingOriginalIndex !== null && editingOriginalEntry !== null && !editingOriginalEntry.id) {
+          // An opened entry the server never had (no id) stays opened, in its place among the entries that stay: Back puts it back.
+          setEditingOriginalIndex(savedEntries.slice(0, editingOriginalIndex).filter(entry => !entry.id).length);
+        } else if (editingOriginalIndex !== null) {
+          setEditingEntries(prev => prev.map(entry => ({ ...entry, id: undefined })));
+          setEditingOriginalEntry(null);
+          setEditingOriginalIndex(null);
+        }
+      }
+      return;
+    }
+    const fromResume = savedFromResume(resumeData.projects);
+    // An entry with data open in the form is not disturbed. A form with nothing typed in it is not "open": a fix that reaches
+    // the resume must show in the list, and it must not be put back by this editor's next write-back.
+    const formUntouched = editingOriginalIndex === null && editingEntries.every(e => JSON.stringify(e) === JSON.stringify(emptyProject()));
+    // A form with data in it: only its own entries are protected; an outside fix to the other entries is taken over now,
+    // or the next keystroke would write the old ones back over it.
+    if (editingEntries.length > 0 && !formUntouched) {
+      const next = adoptResumeEntriesAroundOpenForm(savedEntries, fromResume, writtenRef.current, editingEntries.filter(hasValidData), editingOriginalIndex, false, undefined, reloaded, editingOriginalEntry?.id, editingOriginalEntry ?? undefined);
+      // The server's copy has no unsaved new entry in it: a new list makes the write-back put the form's entries in again.
+      if (reloaded) setSavedEntries([...next.saved]);
+      else if (next.saved !== savedEntries) setSavedEntries(next.saved);
+      if (next.opened && editingOriginalEntry && editingEntries.length === 1) {
+        // The opened entry keeps what was typed and takes the fix everywhere else; Back now restores the fixed entry.
+        setEditingEntries([mergeEdits(editingOriginalEntry, editingEntries[0], next.opened)]);
+        setEditingOriginalEntry(next.opened);
+      }
+      if (next.openedRemoved) {
+        // The fix removed the entry open in the form: what was typed stays, as a new entry.
+        setEditingEntries(prev => prev.map(entry => ({ ...entry, id: undefined })));
+        setEditingOriginalEntry(null);
+      }
+      if (next.openIndex !== editingOriginalIndex) setEditingOriginalIndex(next.openIndex);
+      return;
+    }
+    // A reload with no form open while the list has entries the server never had (formHasDraft): they stay.
+    if (reloaded) {
+      setSavedEntries(prev => entriesAfterReload(prev, fromResume));
+      return;
+    }
+    // With nothing saved yet the empty form hides the list: show the resume's entries instead.
+    if (savedEntries.length === 0 && editingEntries.length > 0 && fromResume.length > 0) setEditingEntries([]);
+    setSavedEntries(prev => adoptResumeEntries(prev, fromResume, writtenRef.current));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resumeData.projects]);
 
@@ -528,13 +576,7 @@ Engineered machine learning recommendation system using Python and TensorFlow th
           </div>
 
           <div className="pt-2">
-            <button
-              type="button"
-              onClick={addNewEntry}
-              className="flex w-fit p-3 items-center justify-center text-xs font-semibold bg-[#e5e5e5] hover:bg-[#2557a7] rounded-full transition-colors group"
-            >
-              <LuPlus size={20} className="text-[#595959] group-hover:text-white"/>
-            </button>
+            <AddEntryButton label="Add project" onClick={addNewEntry} />
           </div>
         </div>
       )}
@@ -579,6 +621,20 @@ Engineered machine learning recommendation system using Python and TensorFlow th
                           {errors[`project-${globalIndex}-title`]}
                         </span>
                       )}
+                    </div>
+
+                    {/* Company Name (optional) */}
+                    <div className="flex flex-col gap-1">
+                      <label className="text-sm font-semibold text-[#3b3b3b]">Company Name</label>
+                      <input
+                        type="text"
+                        value={project.company || ""}
+                        placeholder="Company or organization this project was built for"
+                        onChange={(e) => handleChange(editIndex, "company", e.target.value)}
+                        maxLength={200}
+                        aria-label="Company Name"
+                        className="w-full px-3 py-3.5 text-sm rounded-md text-black hover:bg-gray-100 bg-[#faf9f8] border-2 border-transparent focus:border-blue-500 focus:outline-none"
+                      />
                     </div>
 
                     {/* Technologies with Chips */}

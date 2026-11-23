@@ -1,5 +1,8 @@
 import React, { useRef, useEffect, useState } from "react";
+import { entriesWithEditingInPlace } from "@/app/(resume)/builder/creation/_utils/entryOrder";
 import { useResume } from "../../../_context/ResumeContext";
+import { adoptResumeEntries, adoptResumeEntriesAroundOpenForm, entriesAfterReload, formHasDraft, mergeEdits } from "@/app/(resume)/builder/creation/_utils/adoptResumeEntries";
+import { useReportFormDraft } from "../../../_hooks/useModalMountVersion";
 import { useAISuggestions } from "../../../_hooks/useAISuggestions";
 import { useValidation } from "../../../_hooks/useValidation";
 import AISuggestions from "../AISuggestions";
@@ -24,7 +27,7 @@ import {
 } from "react-icons/fa";
 import { RiEdit2Fill } from 'react-icons/ri';
 import { Trash2, ArrowLeft } from 'lucide-react';
-import { LuPlus } from 'react-icons/lu';
+import AddEntryButton from '@/app/(resume)/builder/creation/_components/editor/AddEntryButton';
 import NibPenSparkleIcon from "../NibPenSparkleIcon";
 import { deleteResumeSectionItem } from "@/api/resumeApi";
 import { deleteSectionItemFromEnhancedResume } from "@/api/enhancerApi";
@@ -79,8 +82,8 @@ const ToolbarButton: React.FC<ToolbarButtonProps> = ({ onClick, title, icon, isA
   </button>
 );
 
-const WorkExperience: React.FC = () => {
-  const { resumeData, setResumeData } = useResume();
+const WorkExperience: React.FC<{ onDraftChange?: (hasDraft: boolean) => void }> = ({ onDraftChange }) => {
+  const { resumeData, setResumeData, serverReloadVersion } = useResume();
   const searchParams = useSearchParams();
   const isEnhancedResume = searchParams.get("source") === "enhanced";
   const {
@@ -89,7 +92,7 @@ const WorkExperience: React.FC = () => {
     activePopup,
     setActivePopup,
     generateSuggestions,
-  } = useAISuggestions();
+  } = useAISuggestions({ topUp: true });   // bullet section: top up a short answer (once per click)
 
   const {
     errors,
@@ -180,23 +183,75 @@ const WorkExperience: React.FC = () => {
     return () => window.removeEventListener("resume-open-entry", handleOpenEntry as EventListener);
   }, [savedEntries]);
 
+  // What this editor last put into the resume: a change of the resume that equals it came from here, not from outside.
+  const writtenRef = useRef<typeof savedEntries | null>(null);
+
   useEffect(() => {
     // See the sibling effect in Internships.tsx: an id-less entry is
     // genuinely new and must stay id-less — backfilling by array POSITION
     // is unsound.
-    const validEntries = [
-      ...savedEntries,
-      ...editingEntries.filter(hasValidData)
-    ];
+    const validEntries = entriesWithEditingInPlace(savedEntries, editingEntries.filter(hasValidData), editingOriginalIndex);
+    writtenRef.current = validEntries;
     setResumeData(prev => {
       if (JSON.stringify(prev.workExperience) === JSON.stringify(validEntries)) return prev;
       return { ...prev, workExperience: validEntries };
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [savedEntries, editingEntries]);
+  }, [savedEntries, editingEntries, editingOriginalIndex]);
+
+  // A form with unsaved input keeps this editor mounted through a server reload (useModalMountVersion): it takes the
+  // reload over below instead.
+  useReportFormDraft(onDraftChange, formHasDraft(editingEntries, editingOriginalIndex !== null ? editingOriginalEntry : null, emptyWork(), savedEntries));
+  const reloadSeenRef = useRef(serverReloadVersion);
 
   useEffect(() => {
-    if (!resumeData.workExperience?.length) return;
+    const reloaded = reloadSeenRef.current !== serverReloadVersion;
+    reloadSeenRef.current = serverReloadVersion;
+    if (!resumeData.workExperience?.length) {
+      if (reloaded) {
+        // The server's copy has none of these entries: only the ones it never had stay; an opened entry with an id stays as a new one.
+        setSavedEntries(prev => entriesAfterReload(prev, []));
+        if (editingOriginalIndex !== null && editingOriginalEntry !== null && !editingOriginalEntry.id) {
+          // An opened entry the server never had (no id) stays opened, in its place among the entries that stay: Back puts it back.
+          setEditingOriginalIndex(savedEntries.slice(0, editingOriginalIndex).filter(entry => !entry.id).length);
+        } else if (editingOriginalIndex !== null) {
+          setEditingEntries(prev => prev.map(entry => ({ ...entry, id: undefined })));
+          setEditingOriginalEntry(null);
+          setEditingOriginalIndex(null);
+        }
+      }
+      return;
+    }
+    // An entry with data open in the form is not disturbed; a form with nothing typed in it is not "open".
+    const formUntouched = editingOriginalIndex === null && editingEntries.every(e => JSON.stringify(e) === JSON.stringify(emptyWork()));
+    const populatesFromApi = savedEntries.length === 0 && editingEntries.every(e => !hasValidData(e));
+    // A form with data in it: only its own entries are protected (an outside fix to the others is taken over now, or
+    // the next keystroke would write the old ones back over it). The form moves with its entry when entries were added
+    // or removed in front of it.
+    // After a reload the form is kept even with nothing saved yet (populatesFromApi would clear it).
+    if ((!populatesFromApi || reloaded) && editingEntries.length > 0 && !formUntouched) {
+      const next = adoptResumeEntriesAroundOpenForm(savedEntries, resumeData.workExperience.filter(hasValidData), writtenRef.current, editingEntries.filter(hasValidData), editingOriginalIndex, false, undefined, reloaded, editingOriginalEntry?.id, editingOriginalEntry ?? undefined);
+      // The server's copy has no unsaved new entry in it: a new list makes the write-back put the form's entries in again.
+      if (reloaded) setSavedEntries([...next.saved]);
+      else if (next.saved !== savedEntries) setSavedEntries(next.saved);
+      if (next.opened && editingOriginalEntry && editingEntries.length === 1) {
+        // The opened entry keeps what was typed and takes the fix everywhere else; Back now restores the fixed entry.
+        setEditingEntries([mergeEdits(editingOriginalEntry, editingEntries[0], next.opened)]);
+        setEditingOriginalEntry(next.opened);
+      }
+      if (next.openedRemoved) {
+        // The fix removed the entry open in the form: what was typed stays, as a new entry.
+        setEditingEntries(prev => prev.map(entry => ({ ...entry, id: undefined })));
+        setEditingOriginalEntry(null);
+      }
+      if (next.openIndex !== editingOriginalIndex) setEditingOriginalIndex(next.openIndex);
+      return;
+    }
+    // A reload with no form open while the list has entries the server never had (formHasDraft): they stay.
+    if (reloaded) {
+      setSavedEntries(prev => entriesAfterReload(prev, resumeData.workExperience.filter(hasValidData)));
+      return;
+    }
     setSavedEntries(prev => {
       // If savedEntries is empty but API data has arrived, populate from API.
       // Only when that data is actually valid, though: the parsed resume can
@@ -214,15 +269,8 @@ const WorkExperience: React.FC = () => {
         setEditingEntries([]);
         return validFromApi;
       }
-      if (editingEntries.length > 0) return prev;
-      if (prev.length !== resumeData.workExperience!.length) return prev;
-      let changed = false;
-      const updated = prev.map((entry, idx) => {
-        const backendId = resumeData.workExperience![idx]?.id;
-        if (backendId && !entry.id) { changed = true; return { ...entry, id: backendId }; }
-        return entry;
-      });
-      return changed ? updated : prev;
+      // The resume changed from outside this editor (backend ids, an enhancer fix, a reload): take the entries over.
+      return adoptResumeEntries(prev, resumeData.workExperience!.filter(hasValidData), writtenRef.current);
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resumeData.workExperience]);
@@ -566,13 +614,7 @@ Spearheaded migration of legacy monolithic application to microservices architec
           </div>
 
           <div className="pt-2">
-            <button
-              type="button"
-              onClick={addNewEntry}
-              className="flex w-fit p-3 items-center justify-center text-xs font-semibold bg-[#e5e5e5] hover:bg-[#2557a7] rounded-full transition-colors group"
-            >
-              <LuPlus size={20} className="text-[#595959] group-hover:text-white"/>
-            </button>
+            <AddEntryButton label="Add work experience" onClick={addNewEntry} />
           </div>
         </div>
       )}

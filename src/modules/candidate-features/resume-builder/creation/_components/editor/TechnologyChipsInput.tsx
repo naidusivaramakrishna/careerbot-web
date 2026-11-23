@@ -32,16 +32,19 @@ interface TechnologyChipsInputProps {
   onRemoveSkill?: (skill: string) => Promise<void>;
   onAddSkill?: (skill: string) => Promise<void>;
   required?: boolean;
+  /** When set, no chip can be removed (the list may not be emptied): the X is disabled and this is why. */
+  removeBlockedReason?: string | null;
 }
- 
- 
+
+
 interface SortableChipProps {
   technology: string;
   onRemove: () => void;
   fullWidth?: boolean; // NEW: Control chip width
+  removeBlockedReason?: string | null;
 }
- 
-const SortableChip: React.FC<SortableChipProps> = ({ technology, onRemove, fullWidth = false }) => {
+
+const SortableChip: React.FC<SortableChipProps> = ({ technology, onRemove, fullWidth = false, removeBlockedReason = null }) => {
   const {
     attributes,
     listeners,
@@ -85,10 +88,15 @@ const SortableChip: React.FC<SortableChipProps> = ({ technology, onRemove, fullW
         type="button"
         onClick={(e) => {
           e.stopPropagation();
+          if (removeBlockedReason) return;
           onRemove();
         }}
-        className="flex-shrink-0 ml-2 hover:bg-gray-200 rounded p-0.5 transition-colors"
-        aria-label={`Remove ${technology}`}
+        disabled={Boolean(removeBlockedReason)}
+        className={`flex-shrink-0 ml-2 rounded p-0.5 transition-colors ${
+          removeBlockedReason ? "opacity-40 cursor-not-allowed" : "hover:bg-gray-200"
+        }`}
+        title={removeBlockedReason ?? undefined}
+        aria-label={removeBlockedReason ?? `Remove ${technology}`}
       >
         <X size={16} className="text-gray-600" />
       </button>
@@ -112,6 +120,7 @@ const TechnologyChipsInput = forwardRef<TechnologyChipsInputHandle, TechnologyCh
   onRemoveSkill,
   onAddSkill,
   required = false,
+  removeBlockedReason = null,
 }, ref) => {
   const [inputValue, setInputValue] = useState("");
   const [isOpen, setIsOpen] = useState(false);
@@ -190,6 +199,7 @@ const TechnologyChipsInput = forwardRef<TechnologyChipsInputHandle, TechnologyCh
   };
  
   const handleRemove = async (technology: string) => {
+    if (removeBlockedReason) return;
     if (onRemoveSkill) {
       try {
         await onRemoveSkill(technology);
@@ -258,10 +268,9 @@ const TechnologyChipsInput = forwardRef<TechnologyChipsInputHandle, TechnologyCh
   };
  
   const handleBlur = () => {
-    setTimeout(() => {
-      setIsOpen(false);
-      setHighlightedIndex(-1);
-    }, 200);
+    // A tap or click on a suggestion never gets here: the list keeps the input focused (see its onMouseDown).
+    setIsOpen(false);
+    setHighlightedIndex(-1);
   };
  
   const handleFocus = () => {
@@ -339,13 +348,16 @@ const TechnologyChipsInput = forwardRef<TechnologyChipsInputHandle, TechnologyCh
             ref={dropdownRef}
             className="absolute z-50 w-full bg-white border border-gray-300 rounded-md shadow-lg max-h-60 overflow-y-auto"
             style={{ top: "100%", marginTop: "4px" }}
+            // Pressing a suggestion must not take focus from the input: no blur, so the list stays and the keyboard stays.
+            onMouseDown={(e) => e.preventDefault()}
           >
             {filteredSuggestions.map((suggestion, index) => (
               <div
                 key={index}
                 onClick={() => handleSelect(suggestion)}
-                onMouseEnter={() => setHighlightedIndex(index)}
-                onMouseLeave={() => setHighlightedIndex(-1)}
+                // Highlight on hover for a mouse only (a touch tap that changed the item on "hover" needs two taps).
+                onPointerEnter={(e) => { if (e.pointerType === "mouse") setHighlightedIndex(index); }}
+                onPointerLeave={(e) => { if (e.pointerType === "mouse") setHighlightedIndex(-1); }}
                 className={`px-4 py-2.5 cursor-pointer text-sm transition-colors ${
                   index === highlightedIndex
                     ? "bg-blue-500 text-white"
@@ -378,6 +390,7 @@ const TechnologyChipsInput = forwardRef<TechnologyChipsInputHandle, TechnologyCh
                   key={technology}
                   technology={technology}
                   onRemove={() => handleRemove(technology)}
+                  removeBlockedReason={removeBlockedReason}
                   fullWidth={false}
                 />
               ))}

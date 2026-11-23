@@ -28,11 +28,14 @@ vi.mock("@/app/(resume)/builder/creation/_components/editor/CustomSectionEditor"
 
 import { toast } from "sonner";
 import SectionItem from "@/app/(resume)/builder/creation/_components/editor/SectionItem";
-import EditorTab from "@/app/(resume)/builder/creation/_components/editor/EditorTab";
+import EditorTab, { isDomainSpecificFieldRequired } from "@/app/(resume)/builder/creation/_components/editor/EditorTab";
 import { useResume } from "@/app/(resume)/builder/creation/_context/ResumeContext";
 import {
   isSectionKnownEmpty,
   sectionHasSavedData,
+  REQUIRED_ENTRY_FIELDS,
+  SECTION_STATE_KEYS,
+  domainRequiredPersonalInfoKeys,
 } from "@/app/(resume)/builder/creation/_utils/sectionPayloadKeys";
 
 const renderItem = (props: { onDeleteAsync?: () => Promise<void> } = {}) => {
@@ -209,8 +212,8 @@ describe("isSectionKnownEmpty (re-render the preview only after deleting content
 });
 
 describe("sectionHasSavedData (progress count)", () => {
-  it("counts Personal Info only once name, email and phone are set", () => {
-    const pi = { fullname: "Ada", email: "ada@example.com", phone: "" };
+  it("counts Personal Info only once name, email, phone and location are set", () => {
+    const pi = { fullname: "Ada", email: "ada@example.com", phone: "", location: "Pune" };
     expect(sectionHasSavedData({ personalInfo: pi }, "Personal Info")).toBe(false);
     expect(sectionHasSavedData({ personalInfo: { ...pi, phone: "+1 555" } }, "Personal Info")).toBe(true);
   });
@@ -241,6 +244,69 @@ describe("sectionHasSavedData (progress count)", () => {
     categorizedSkills.custom_categories[0].skills.push("Docker");
     expect(sectionHasSavedData({ categorizedSkills }, "Skills")).toBe(true);
     expect(isSectionKnownEmpty({ categorizedSkills }, "Skills")).toBe(false);
+  });
+
+  it("counts a list section only once an entry has every required field, not just any value", () => {
+    // Work Experience needs Company and Role: a description alone is not a finished entry.
+    expect(sectionHasSavedData({ workExperience: [{ description: "Built things" }] }, "Work Experience")).toBe(false);
+    expect(sectionHasSavedData({ workExperience: [{ company: "Acme", description: "Built things" }] }, "Work Experience")).toBe(false);
+    expect(sectionHasSavedData({ workExperience: [{ company: "Acme", role: "Engineer" }] }, "Work Experience")).toBe(true);
+    // One finished entry is enough, whatever the other holds.
+    expect(sectionHasSavedData({ workExperience: [{ company: "Acme" }, { company: "Beta", role: "Lead" }] }, "Work Experience")).toBe(true);
+    // Blank or whitespace-only values never count.
+    expect(sectionHasSavedData({ education: [{ school: "  ", degree: "BSc" }] }, "Education")).toBe(false);
+  });
+
+  it("reads the rich-text Interest description by what it shows", () => {
+    expect(sectionHasSavedData({ interests: [{ name: "Chess", description: "<p><br></p>" }] }, "Interests")).toBe(false);
+    expect(sectionHasSavedData({ interests: [{ name: "Chess", description: "<p>&nbsp;</p>" }] }, "Interests")).toBe(false);
+    expect(sectionHasSavedData({ interests: [{ name: "Chess", description: "<p>Strategy games</p>" }] }, "Interests")).toBe(true);
+  });
+
+  describe.each(Object.entries(REQUIRED_ENTRY_FIELDS))("%s", (section, required) => {
+    const stateKey = SECTION_STATE_KEYS[section];
+    const full = Object.fromEntries(required.map((key) => [key, `${key} value`]));
+
+    it("counts an entry with every required field", () => {
+      expect(sectionHasSavedData({ [stateKey]: [full] }, section)).toBe(true);
+    });
+
+    it.each(required)("does not count an entry missing %s", (missing) => {
+      expect(sectionHasSavedData({ [stateKey]: [{ ...full, [missing]: "" }] }, section)).toBe(false);
+    });
+
+    it("does not count an entry holding only an optional field", () => {
+      expect(sectionHasSavedData({ [stateKey]: [{ notes: "optional", location: "Pune" }] }, section)).toBe(false);
+    });
+  });
+
+  it("makes Personal Info wait for the template's own required fields", () => {
+    const pi = { fullname: "Ada", email: "ada@example.com", phone: "+1 555", location: "Pune" };
+    expect(sectionHasSavedData({ personalInfo: pi }, "Personal Info", "")).toBe(true);
+    expect(sectionHasSavedData({ personalInfo: pi }, "Personal Info", "legal")).toBe(false);
+    const legal = { ...pi, qualifications: "LLB", barEnrollmentNo: "D/1", yearOfEnrollment: "2018", courtsOfPractise: "Delhi HC" };
+    expect(sectionHasSavedData({ personalInfo: legal }, "Personal Info", "legal")).toBe(true);
+    expect(domainRequiredPersonalInfoKeys("legal")).toContain("qualifications");
+    // Save and blur read the same list: the Legal form marks Qualifications "*", so Save enforces it.
+    expect(isDomainSpecificFieldRequired("qualifications", "legal")).toBe(true);
+    expect(domainRequiredPersonalInfoKeys("software_engineering")).toEqual([]);
+  });
+
+  it("needs Location for Personal Info: it is a required field", () => {
+    const pi = { fullname: "Ada", email: "ada@example.com", phone: "+1 555", location: "" };
+    expect(sectionHasSavedData({ personalInfo: pi }, "Personal Info")).toBe(false);
+    expect(sectionHasSavedData({ personalInfo: { ...pi, location: "  " } }, "Personal Info")).toBe(false);
+    expect(sectionHasSavedData({ personalInfo: { ...pi, location: "Pune" } }, "Personal Info")).toBe(true);
+  });
+
+  it("does not need Location for Personal Info on an enhanced resume, where it is optional", () => {
+    const pi = { fullname: "Ada", email: "ada@example.com", phone: "+1 555", location: "" };
+    expect(sectionHasSavedData({ personalInfo: pi }, "Personal Info", "", { enhanced: true })).toBe(true);
+    expect(sectionHasSavedData({ personalInfo: pi }, "Personal Info", "", { enhanced: false })).toBe(false);
+    // the other required fields still count
+    expect(sectionHasSavedData({ personalInfo: { ...pi, phone: "" } }, "Personal Info", "", { enhanced: true })).toBe(false);
+    // and a domain template's own required fields still apply
+    expect(sectionHasSavedData({ personalInfo: pi }, "Personal Info", "legal", { enhanced: true })).toBe(false);
   });
 
   it("counts a custom section only when every field has a value", () => {

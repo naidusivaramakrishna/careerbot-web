@@ -1,22 +1,24 @@
+import { entriesWithEditingInPlace } from "@/app/(resume)/builder/creation/_utils/entryOrder";
 import React, { useRef, useEffect, useState } from "react";
 import { useResume } from "../../../_context/ResumeContext";
+import { adoptResumeEntries, adoptResumeEntriesAroundOpenForm, entriesAfterReload, formHasDraft, mergeEdits } from "@/app/(resume)/builder/creation/_utils/adoptResumeEntries";
+import { useReportFormDraft } from "../../../_hooks/useModalMountVersion";
 import { useValidation } from "../../../_hooks/useValidation";
 import { RiEdit2Fill } from 'react-icons/ri';
 import { Trash2, ArrowLeft } from 'lucide-react';
 import { toast } from "sonner";
-import { LuPlus } from 'react-icons/lu';
+import AddEntryButton from '@/app/(resume)/builder/creation/_components/editor/AddEntryButton';
 import { deleteResumeSectionItem } from "@/api/resumeApi";
 import { deleteSectionItemFromEnhancedResume } from "@/api/enhancerApi";
 import { suppressNextSectionAutosave, waitForSectionAutosaveBeforeDelete } from "../../../_utils/sectionDeleteGuard";
 import { useSearchParams } from "next/navigation";
 import SectionTipsPanel from "../SectionTipsPanel";
 import MonthYearPicker from "../MonthYearPicker";
+import { isNeverExpires } from "@/app/(resume)/templates/certificationLine";
 
 const NEVER_EXPIRES_LABEL = "Never expires";
-const isNeverExpiresValue = (v?: string): boolean => {
-  const lower = (v ?? "").trim().toLowerCase();
-  return lower.includes("never") || lower.includes("lifetime") || lower.includes("permanent");
-};
+// The same rule the templates use when they print (or leave out) the expiry.
+const isNeverExpiresValue = isNeverExpires;
 
 interface CertificationEntry {
   name: string;
@@ -35,8 +37,8 @@ const emptyCertification = (): CertificationEntry => ({
   credentialId: "",
 });
 
-const Certifications: React.FC = () => {
-  const { resumeData, setResumeData, resumeSource } = useResume();
+const Certifications: React.FC<{ onDraftChange?: (hasDraft: boolean) => void }> = ({ onDraftChange }) => {
+  const { resumeData, setResumeData, resumeSource, serverReloadVersion } = useResume();
   const searchParams = useSearchParams();
   const isEnhancedResume = resumeSource === "enhanced" || searchParams.get("source") === "enhanced";
 
@@ -61,18 +63,16 @@ const Certifications: React.FC = () => {
     return !!(entry.name || entry.issuedBy || entry.year || entry.expiryDate || entry.credentialId);
   };
 
-  const [savedEntries, setSavedEntries] = useState<CertificationEntry[]>(() => {
-    if (resumeData.certifications && resumeData.certifications.length) {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const validEntries = (resumeData.certifications as any[]).map((c) => ({
-        ...c,
-        issuedBy: c.issuedBy || c.issuer || '',
-        year: c.year || c.issueDate || '',
-      })).filter(hasValidData);
-      return validEntries;
-    }
-    return [];
-  });
+  // The resume's entries as this editor lists them: the builder's issuer/issueDate also under the editor's issuedBy/year.
+  const savedFromResume = (entries: unknown[] | undefined): CertificationEntry[] =>
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    ((entries ?? []) as any[]).map((c) => ({
+      ...c,
+      issuedBy: c.issuedBy || c.issuer || '',
+      year: c.year || c.issueDate || '',
+    })).filter(hasValidData);
+
+  const [savedEntries, setSavedEntries] = useState<CertificationEntry[]>(() => savedFromResume(resumeData.certifications));
 
   const [editingEntries, setEditingEntries] = useState<CertificationEntry[]>(() => {
     if (savedEntries.length === 0) {
@@ -114,40 +114,86 @@ const Certifications: React.FC = () => {
     return () => window.removeEventListener("resume-open-entry", handleOpenEntry as EventListener);
   }, [savedEntries]);
 
+  // What this editor last put into the resume: a change of the resume that equals it came from here, not from outside.
+  const writtenRef = useRef<typeof savedEntries | null>(null);
+
   useEffect(() => {
-    const allEntries = [...savedEntries, ...editingEntries.filter(hasValidData)];
+    const allEntries = entriesWithEditingInPlace(savedEntries, editingEntries.filter(hasValidData), editingOriginalIndex);
+    // Keep builder and AI/parser field names together. The ATS apply
+    // endpoint evaluates full_name/issuing_organization while templates
+    // and ResumeData use name/issuer. An id-less entry is genuinely new
+    // and stays id-less — see Internships.tsx's sibling effect for why
+    // backfilling an id by array POSITION is unsound.
+    const merged = allEntries.map((entry) => ({
+      ...entry,
+      issuer: entry.issuedBy,
+      issueDate: entry.year || (entry as { issueDate?: string }).issueDate || '',
+      full_name: entry.name,
+      issuing_organization: entry.issuedBy,
+    }));
+    writtenRef.current = savedFromResume(merged);
     setResumeData(prev => {
-      // Keep builder and AI/parser field names together. The ATS apply
-      // endpoint evaluates full_name/issuing_organization while templates
-      // and ResumeData use name/issuer. An id-less entry is genuinely new
-      // and stays id-less — see Internships.tsx's sibling effect for why
-      // backfilling an id by array POSITION is unsound.
-      const merged = allEntries.map((entry) => ({
-        ...entry,
-        issuer: entry.issuedBy,
-        issueDate: entry.year || (entry as { issueDate?: string }).issueDate || '',
-        full_name: entry.name,
-        issuing_organization: entry.issuedBy,
-      }));
       if (JSON.stringify(prev.certifications) === JSON.stringify(merged)) return prev;
       return { ...prev, certifications: merged };
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [savedEntries, editingEntries]);
+  }, [savedEntries, editingEntries, editingOriginalIndex]);
+
+  // A form with unsaved input keeps this editor mounted through a server reload (useModalMountVersion): it takes the
+  // reload over below instead.
+  useReportFormDraft(onDraftChange, formHasDraft(editingEntries, editingOriginalIndex !== null ? editingOriginalEntry : null, emptyCertification(), savedEntries));
+  const reloadSeenRef = useRef(serverReloadVersion);
 
   useEffect(() => {
-    if (editingEntries.length > 0) return;
-    if (!resumeData.certifications?.length) return;
-    setSavedEntries(prev => {
-      if (prev.length !== resumeData.certifications!.length) return prev;
-      let changed = false;
-      const updated = prev.map((entry, idx) => {
-        const backendId = resumeData.certifications![idx]?.id;
-        if (backendId && !entry.id) { changed = true; return { ...entry, id: backendId }; }
-        return entry;
-      });
-      return changed ? updated : prev;
-    });
+    const reloaded = reloadSeenRef.current !== serverReloadVersion;
+    reloadSeenRef.current = serverReloadVersion;
+    if (!resumeData.certifications?.length) {
+      if (reloaded) {
+        // The server's copy has none of these entries: only the ones it never had stay; an opened entry with an id stays as a new one.
+        setSavedEntries(prev => entriesAfterReload(prev, []));
+        if (editingOriginalIndex !== null && editingOriginalEntry !== null && !editingOriginalEntry.id) {
+          // An opened entry the server never had (no id) stays opened, in its place among the entries that stay: Back puts it back.
+          setEditingOriginalIndex(savedEntries.slice(0, editingOriginalIndex).filter(entry => !entry.id).length);
+        } else if (editingOriginalIndex !== null) {
+          setEditingEntries(prev => prev.map(entry => ({ ...entry, id: undefined })));
+          setEditingOriginalEntry(null);
+          setEditingOriginalIndex(null);
+        }
+      }
+      return;
+    }
+    const fromResume = savedFromResume(resumeData.certifications);
+    // An entry with data open in the form is not disturbed. A form with nothing typed in it is not "open": a fix that reaches
+    // the resume must show in the list, and it must not be put back by this editor's next write-back.
+    const formUntouched = editingOriginalIndex === null && editingEntries.every(e => JSON.stringify(e) === JSON.stringify(emptyCertification()));
+    // A form with data in it: only its own entries are protected; an outside fix to the other entries is taken over now,
+    // or the next keystroke would write the old ones back over it.
+    if (editingEntries.length > 0 && !formUntouched) {
+      const next = adoptResumeEntriesAroundOpenForm(savedEntries, fromResume, writtenRef.current, editingEntries.filter(hasValidData), editingOriginalIndex, false, undefined, reloaded, editingOriginalEntry?.id, editingOriginalEntry ?? undefined);
+      // The server's copy has no unsaved new entry in it: a new list makes the write-back put the form's entries in again.
+      if (reloaded) setSavedEntries([...next.saved]);
+      else if (next.saved !== savedEntries) setSavedEntries(next.saved);
+      if (next.opened && editingOriginalEntry && editingEntries.length === 1) {
+        // The opened entry keeps what was typed and takes the fix everywhere else; Back now restores the fixed entry.
+        setEditingEntries([mergeEdits(editingOriginalEntry, editingEntries[0], next.opened)]);
+        setEditingOriginalEntry(next.opened);
+      }
+      if (next.openedRemoved) {
+        // The fix removed the entry open in the form: what was typed stays, as a new entry.
+        setEditingEntries(prev => prev.map(entry => ({ ...entry, id: undefined })));
+        setEditingOriginalEntry(null);
+      }
+      if (next.openIndex !== editingOriginalIndex) setEditingOriginalIndex(next.openIndex);
+      return;
+    }
+    // A reload with no form open while the list has entries the server never had (formHasDraft): they stay.
+    if (reloaded) {
+      setSavedEntries(prev => entriesAfterReload(prev, fromResume));
+      return;
+    }
+    // With nothing saved yet the empty form hides the list: show the resume's entries instead.
+    if (savedEntries.length === 0 && editingEntries.length > 0 && fromResume.length > 0) setEditingEntries([]);
+    setSavedEntries(prev => adoptResumeEntries(prev, fromResume, writtenRef.current));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resumeData.certifications]);
 
@@ -340,13 +386,7 @@ const Certifications: React.FC = () => {
 
           {/* Add Button in Entry List */}
           <div className="pt-2">
-            <button
-              type="button"
-              onClick={addNewEntry}
-              className="flex w-fit p-3 items-center justify-center text-xs font-semibold bg-[#e5e5e5] hover:bg-[#2557a7] rounded-full transition-colors group"
-            >
-              <LuPlus size={20} className="text-[#595959] group-hover:text-white" />
-            </button>
+            <AddEntryButton label="Add certification" onClick={addNewEntry} />
           </div>
         </div>
       )}

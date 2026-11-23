@@ -1,7 +1,9 @@
 import type { ComponentType } from "react";
 import {
-  Anchor, Award, BadgeCheck, BookOpen, Briefcase, CodeXml, FileSearch, FileSignature, FileText,
-  FlaskConical, Folder, GraduationCap, Globe, Heart, Presentation, Settings, Trophy, User, Users,
+  Anchor, Award, BookOpen, Briefcase, Building2, Compass, Contact, FileSignature, FileText,
+  FlaskConical, FolderKanban, GraduationCap, HandHeart, IdCard, Info, Languages, Lightbulb,
+  LifeBuoy, Newspaper, Palette, Presentation, Scale, Shapes, Shield, ShieldCheck, Ship, Target,
+  Telescope, Trophy, UserRound, Wrench,
 } from "lucide-react";
 
 /** What a section icon accepts (lucide icons and the older react-icons both fit). */
@@ -34,41 +36,61 @@ export const initialSections: Section[] = [
   { name: "Internships", ai:true},
 ];
 
-export const sectionIcons: Record<string, SectionIcon> = {
-  "Personal Info": User,
+/**
+ * One icon per editor section. This is the single source of truth: the Resume Builder editor, the Resume
+ * Enhancer (it opens the same editor), the section rail and the section-order panel all read it, so a
+ * section shows the same icon everywhere.
+ *
+ * Every canonical section has its OWN icon (a unit test enforces it). A section that is only another name
+ * for the same content ("Volunteer Experience" for Volunteering) is listed in `sectionIconAliases` and
+ * shares its icon on purpose.
+ */
+export const canonicalSectionIcons: Readonly<Record<string, SectionIcon>> = {
+  "Personal Info": UserRound,
   "Professional Summary": FileText,
-  "Service Record": FileSignature,
+  "Service Record": Shield, // military / government service
   "Education": GraduationCap,
+  "Skills": Wrench,
   "Work Experience": Briefcase,
-  "Vessels Operated": Anchor,
+  "Vessels Operated": Ship,
   "Ports Experience": Anchor,
-  "Sea Service Record": FileSignature,
-  "Maritime Certifications": Award,
+  "Sea Service Record": Compass, // voyages and sea time
+  "Maritime Certifications": LifeBuoy, // sea-safety training and certificates
   "Research Grants": FlaskConical,
-  "Editorial Activities": FileText,
+  "Editorial Activities": Newspaper,
   "Conference Presentations": Presentation,
-  "Projects": Folder,
-  "Skills": Settings,
+  "Projects": FolderKanban,
   "Certifications": Award,
-  "Licenses and Credentials": BadgeCheck,
-  "Certificates and Clearances": BadgeCheck,
-  "Bar Admissions and Licenses": BadgeCheck,
-  "Achievements": Trophy,
-  "Volunteering": Users,
-  "Volunteer Experience": Users,
-  "References": User,
-  "Internships": FileText,
+  "Licenses and Credentials": IdCard,
+  "Certificates and Clearances": ShieldCheck,
+  "Bar Admissions and Licenses": Scale,
+  "Achievements": Target,
+  "Volunteering": HandHeart,
+  "Internships": Building2,
   "Awards": Trophy,
-  "Awards & Scholarships": Trophy,
-  "Languages": Globe,
+  "Hobbies": Palette,
+  "Interests": Telescope,
+  "Languages": Languages,
   "Publications": BookOpen,
-  "Patents": FileSearch,
-  "Hobbies": Heart,
-  "Interests": Heart,
-  "Interests & Hobbies": Heart,
-  "Additional Information": FileText,
-  "Custom Section": CodeXml,
+  "Patents": Lightbulb,
+  "References": Contact,
   "Declaration": FileSignature,
+  "Additional Information": Info,
+  "Custom Section": Shapes,
+};
+
+/** Other names the same section goes by (parser output, previews). They share the canonical icon. */
+export const sectionIconAliases: Readonly<Record<string, string>> = {
+  "Volunteer Experience": "Volunteering",
+  "Awards & Scholarships": "Awards",
+  "Interests & Hobbies": "Hobbies",
+};
+
+export const sectionIcons: Record<string, SectionIcon> = {
+  ...canonicalSectionIcons,
+  ...Object.fromEntries(
+    Object.entries(sectionIconAliases).map(([alias, canonical]) => [alias, canonicalSectionIcons[canonical]]),
+  ),
 };
 
 // ✅ Required fields for completion check

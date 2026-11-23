@@ -153,6 +153,12 @@ describe(`leaf batch 7 bridges (${AB})`, () => {
           "slugifySkillCategory",
           "domainSkillKeyForSlug",
           "getDomainFromTemplate",
+          // develop2 (2026-11-23 sync, AB#3593) added these exports to the moved domainSkills
+          "deleteFromEverySkillBucket",
+          "isMissingBucket",
+          "skillBucketIdKey",
+          "skillCategoryApiNames",
+          "skillIdForBucket",
         ],
       ],
     ]);

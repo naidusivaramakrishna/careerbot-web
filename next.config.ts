@@ -26,6 +26,16 @@ const nextConfig: NextConfig = {
     proxyTimeout: 340000,
   },
 
+  // Let a trailing slash on an /api URL reach the backend as it was written (AB#2996).
+  //
+  // Next.js strips a trailing slash from EVERY url with a 308 before it applies the rewrite below. The backend
+  // declares routes with the slash (POST /api/v1/parser/parse_resume/, /api/v1/resumes/, /api/v1/jobs/ ...), and
+  // FastAPI answers the slash-less spelling with a 307 to the slash URL, built from the Host header the proxy sent:
+  // the backend's own internal name (careerbot-api-nightly:8000). The browser cannot reach that, so the ATS upload
+  // died with "Failed to fetch". Skipping the redirect sends the exact url through; the redirect rule in redirects()
+  // puts the canonical "no trailing slash" behaviour back for every page, so only /api changes.
+  skipTrailingSlashRedirect: true,
+
   eslint: {
     ignoreDuringBuilds: true,
   },
@@ -89,6 +99,10 @@ const nextConfig: NextConfig = {
       { source: '/notes', destination: '/prep', permanent: true },
       { source: '/notes/generate', destination: '/prep/notes', permanent: true },
       { source: '/notes/:path*', destination: '/prep/:path*', permanent: true },
+      // skipTrailingSlashRedirect (above) turns off Next's own "/page/" -> "/page" redirect for every url; this keeps
+      // it for everything except /api, whose trailing slash must reach the backend untouched. Last, so the specific
+      // rules above win.
+      { source: '/:path((?!api(?:/|$)).+)/', destination: '/:path', permanent: true },
     ];
   },
 

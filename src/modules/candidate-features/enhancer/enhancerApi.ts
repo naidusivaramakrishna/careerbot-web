@@ -43,6 +43,21 @@ export const SCAN_TIMEOUT_MESSAGE =
 export const REQUEST_TIMEOUT_MESSAGE = 'The request timed out. Please try again.';
 const TIMEOUT_TEXT = /timeout of \d+\s*ms exceeded/i;
 
+/**
+ * The text of a structured server error: `{ error: "enhancer_scan_expired", message: "..." }` can sit under `detail`,
+ * `details` or `error`, at any depth of the envelope. Both `error` (a code) and `message` (the words for the user) must be
+ * strings, so a plain envelope (whose `error` is an object) is not taken for one.
+ */
+function structuredErrorMessage(node: unknown, depth = 0): string | undefined {
+  if (!isRecord(node) || depth > 4) return undefined;
+  if (typeof node.error === 'string' && typeof node.message === 'string' && node.message.trim()) return node.message;
+  for (const key of ['detail', 'details', 'error']) {
+    const found = structuredErrorMessage(node[key], depth + 1);
+    if (found) return found;
+  }
+  return undefined;
+}
+
 function friendlyErrorMessage(raw: unknown): string {
   // axios' own text ("timeout of 330000ms exceeded") means nothing to a user
   if (typeof raw === 'string') return TIMEOUT_TEXT.test(raw) ? REQUEST_TIMEOUT_MESSAGE : raw;
@@ -57,6 +72,10 @@ function friendlyErrorMessage(raw: unknown): string {
       const msg = topDetail[0].msg ?? topDetail[0].message;
       if (typeof msg === 'string' && msg.trim()) return msg;
     }
+    // A coded error the server wrote for the user (e.g. the saved scan has expired): its message, not the JSON around it.
+    // After the specific validation messages above, which are more precise than a coded error's general message.
+    const structured = structuredErrorMessage(raw);
+    if (structured) return structured;
 
     const errorMessage = error && typeof error.message === 'string' ? error.message : undefined;
     if (errorMessage && !/^HTTP \d{3}$/i.test(errorMessage)) {
@@ -695,7 +714,52 @@ export interface ApplyFixRequest {
   // The API accepts scalar updates as well as structured section values (for
   // example a project, certification, or a list of skills). Keeping this
   // contract broad lets the backend validate the suggestion-specific schema.
-  value?: string | string[] | Record<string, unknown>;
+  // The five cards that add a whole entry (missing_certifications, education_none, projects_none, internships_none,
+  // experience_none) take one entry as an object, or up to 10 as a list of objects; every other card stays text-only.
+  value?: string | string[] | Record<string, unknown> | Array<Record<string, unknown>>;
+  /** The number the user typed for a metric blank (n%, n+, $n) in an auto suggestion */
+  blank_value?: string;
+  /** One number for each blank when the suggestion has several, in the order of the text */
+  blank_values?: string[];
+}
+
+/** One blank of a suggestion that has several, as the server names it: its token and the words before it. */
+export interface BlankSlot {
+  token: string;
+  before: string;
+}
+
+/**
+ * The server answers 409 needs_value when an auto suggestion still has a blank for a number only the user
+ * knows ("improved efficiency by n%"). Returns the blank text for the dialog, or null for any other error.
+ *
+ * A suggestion with several blanks is answered 422 multiple_blanks. When the server names each blank
+ * (`blank_slots`) the result carries them, so the dialog asks for every number; without them it is an ordinary error.
+ */
+export function getNeedsValue(error: unknown): { blankText?: string; slots?: BlankSlot[] } | null {
+  const failure = error as { status?: number; __raw?: unknown } | null;
+  if (failure?.status !== 409 && failure?.status !== 422) return null;
+  const wanted = failure.status === 409 ? 'needs_value' : 'multiple_blanks';
+  const find = (node: unknown, depth = 0): Record<string, unknown> | null => {
+    if (!node || typeof node !== 'object' || depth > 4) return null;
+    const record = node as Record<string, unknown>;
+    if (record.error === wanted) return record;
+    for (const key of ['detail', 'details', 'error']) {
+      const found = find(record[key], depth + 1);
+      if (found) return found;
+    }
+    return null;
+  };
+  const payload = find(failure.__raw);
+  if (!payload) return null;
+  const text = Array.isArray(payload.text) ? payload.text.find((item) => typeof item === 'string') : payload.text;
+  const blankText = typeof text === 'string' ? text : undefined;
+  if (failure.status === 409) return { blankText };
+
+  const slots = (Array.isArray(payload.blank_slots) ? payload.blank_slots : [])
+    .filter((slot): slot is BlankSlot => !!slot && typeof (slot as BlankSlot).token === 'string' && typeof (slot as BlankSlot).before === 'string')
+    .map((slot) => ({ token: slot.token, before: slot.before }));
+  return slots.length >= 2 ? { blankText, slots } : null;
 }
 
 /**

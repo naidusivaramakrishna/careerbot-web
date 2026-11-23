@@ -119,12 +119,14 @@ const mockers = (p: string) => {
 
 // resume-builder front door names at base f4b9699f (this PR changes only its header comment)
 const DOOR_NAMES = [
-  "DOMAIN_FAMILY_IMAGES", "FALLBACK_TEMPLATE_IMAGE", "RESUME_BODY_FONT_SIZE", "RESUME_NAME_FONT_SIZE", "RESUME_SECTION_HEADING_FONT_SIZE", "SECTION_KEY_TO_DISPLAY_NAME",
-  "SECTION_STATE_KEYS", "SUMMARY_MAX_LENGTH", "SUMMARY_MAX_STORED_LENGTH", "SUMMARY_WARN_AT", "addCareerLevelSections", "buildBuilderSectionPayload",
-  "clipTextToRoom", "companies", "countryCodes", "detectCareerLevel", "getDomainSectionOrder", "getScoreSectionAction",
-  "getSectionOrder", "getSectionOrderByDomainAndCareer", "getSectionOrderFromTemplate", "initialSections", "isSectionKnownEmpty", "joinDateRange",
-  "locations", "markPreviewSection", "previewSectionKey", "roles", "sectionHasSavedData", "sectionIcons",
-  "sectionRequiredFields", "sectionsForOrderList", "summaryVisibleLength", "technologies", "toBuilderPayloadKey", "withResumeTypeScale",
+  "COMPLETION_SECTIONS", "DOMAIN_FAMILY_IMAGES", "FALLBACK_TEMPLATE_IMAGE", "REQUIRED_ENTRY_FIELDS", "RESUME_BODY_FONT_SIZE", "RESUME_NAME_FONT_SIZE",
+  "RESUME_SECTION_HEADING_FONT_SIZE", "SECTION_KEY_TO_DISPLAY_NAME", "SECTION_STATE_KEYS", "SUMMARY_MAX_LENGTH", "SUMMARY_MAX_STORED_LENGTH", "SUMMARY_WARN_AT",
+  "addCareerLevelSections", "buildBuilderSectionPayload", "canonicalSectionIcons", "clipTextToRoom", "companies", "countryCodes",
+  "detectCareerLevel", "domainRequiredPersonalInfoKeys", "getDomainSectionOrder", "getScoreSectionAction", "getSectionOrder", "getSectionOrderByDomainAndCareer",
+  "getSectionOrderFromTemplate", "initialSections", "isSectionKnownEmpty", "joinDateRange", "locations", "markPreviewSection",
+  "previewSectionKey", "roles", "sectionCompletionStatus", "sectionHasAnyContent", "sectionHasSavedData", "sectionIconAliases",
+  "sectionIcons", "sectionRequiredFields", "sectionsForOrderList", "summaryVisibleLength", "technologies", "toBuilderPayloadKey",
+  "withResumeTypeScale",
 ];
 
 describe("resume-builder part 5a bridges: templates tab helpers, region select, level rules, skills filter (AB#3530)", () => {

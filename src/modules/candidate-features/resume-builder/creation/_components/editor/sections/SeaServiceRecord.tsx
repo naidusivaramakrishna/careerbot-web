@@ -1,10 +1,11 @@
 import React, { useRef, useEffect, useState } from "react";
+import { entriesWithEditingInPlace } from "@/app/(resume)/builder/creation/_utils/entryOrder";
 import { useResume } from "../../../_context/ResumeContext";
 import { useValidation } from "../../../_hooks/useValidation";
 import { toast } from "sonner";
 import { Trash2 } from 'lucide-react';
 import { RiEdit2Fill } from 'react-icons/ri';
-import { LuPlus } from 'react-icons/lu';
+import AddEntryButton from '@/app/(resume)/builder/creation/_components/editor/AddEntryButton';
 import { deleteResumeSectionItem } from "@/api/resumeApi";
 import { deleteSectionItemFromEnhancedResume } from "@/api/enhancerApi";
 import { waitForSectionAutosaveBeforeDelete } from "../../../_utils/sectionDeleteGuard";
@@ -34,6 +35,8 @@ const SeaServiceRecord: React.FC = () => {
   const searchParams = useSearchParams();
   const isEnhancedResume = searchParams.get("source") === "enhanced";
   const { errors, validateRequired, clearError } = useValidation();
+  const errorOf = (editIndex: number, field: string) =>
+    errors[`sea_service_record-${savedEntries.length + editIndex}-${field}`];
 
   const showTips = true;
   const [deletingIndex, setDeletingIndex] = useState<number | null>(null);
@@ -60,6 +63,9 @@ const SeaServiceRecord: React.FC = () => {
     return [];
   });
 
+  // Where the entry open in the editor was taken from, so it goes back there and not to the end.
+  const [editingOriginalIndex, setEditingOriginalIndex] = useState<number | null>(null);
+
   useEffect(() => {
     type ValidateEvent = CustomEvent<{ section: string; resultRef: { valid: boolean } }>;
     const handleValidateSave = (e: ValidateEvent) => {
@@ -80,10 +86,7 @@ const SeaServiceRecord: React.FC = () => {
   }, [editingEntries, savedEntries, validateRequired]);
 
   useEffect(() => {
-    const validEntries = [
-      ...savedEntries,
-      ...editingEntries.filter(hasValidData)
-    ];
+    const validEntries = entriesWithEditingInPlace(savedEntries, editingEntries.filter(hasValidData), editingOriginalIndex);
     setResumeData(prev => {
       const prevItems = (prev.seaServiceRecord ?? []) as Array<Record<string, unknown>>;
       const merged = validEntries.map((entry, idx) => {
@@ -94,7 +97,7 @@ const SeaServiceRecord: React.FC = () => {
       if (JSON.stringify(prev.seaServiceRecord) === JSON.stringify(merged)) return prev;
       return { ...prev, seaServiceRecord: merged };
     });
-  }, [savedEntries, editingEntries]);
+  }, [savedEntries, editingEntries, editingOriginalIndex]);
 
   useEffect(() => {
     if (!resumeData.seaServiceRecord?.length) return;
@@ -127,6 +130,7 @@ const SeaServiceRecord: React.FC = () => {
   };
 
   const addNewEntry = () => {
+    setEditingOriginalIndex(null);
     setEditingEntries([emptyRecord()]);
   };
 
@@ -164,6 +168,7 @@ const SeaServiceRecord: React.FC = () => {
   };
 
   const editEntry = (index: number) => {
+    setEditingOriginalIndex(index);
     const entryToEdit = savedEntries[index];
     const updatedSaved = [...savedEntries];
     updatedSaved.splice(index, 1);
@@ -227,12 +232,7 @@ const SeaServiceRecord: React.FC = () => {
           </div>
 
           {editingEntries.length === 0 && (
-            <button
-              onClick={addNewEntry}
-              className="flex items-center gap-2 text-blue-600 hover:text-blue-800 text-sm mt-4"
-            >
-              <LuPlus size={16} /> Add Sea Service Record
-            </button>
+            <AddEntryButton label="Add sea service record" onClick={addNewEntry} />
           )}
         </div>
       )}
@@ -253,12 +253,11 @@ const SeaServiceRecord: React.FC = () => {
                       placeholder="e.g., Captain, Chief Officer"
                       value={record.currentRank}
                       onChange={(e) => handleChange(editIndex, 'currentRank', e.target.value)}
-                      onBlur={() => validateRequired("sea_service_record", (savedEntries.length + editIndex), { currentRank: record.currentRank })}
-                      className={`w-full px-3 py-3.5 text-sm rounded-md text-black hover:bg-gray-100 bg-[#faf9f8] border-2 ${errors[`sea_service_record-${(savedEntries.length + editIndex)}-currentRank`] ? "border-red-500 focus:border-red-500" : "border-transparent focus:border-[#2557a7]"} focus:outline-none`}
+                      onBlur={() => validateRequired("sea_service_record", savedEntries.length + editIndex, { currentRank: record.currentRank })}
+                      aria-invalid={!!errorOf(editIndex, 'currentRank')}
+                      className={`w-full px-3 py-3.5 text-sm rounded-md text-black hover:bg-gray-100 bg-[#faf9f8] border-2 focus:outline-none ${errorOf(editIndex, 'currentRank') ? "border-red-500 focus:border-red-500" : "border-transparent focus:border-[#2557a7]"}`}
                     />
-                    {errors[`sea_service_record-${(savedEntries.length + editIndex)}-currentRank`] && (
-                      <span className="text-xs text-red-500">{errors[`sea_service_record-${(savedEntries.length + editIndex)}-currentRank`]}</span>
-                    )}
+                    {errorOf(editIndex, 'currentRank') && <span className="text-xs text-red-500">{errorOf(editIndex, 'currentRank')}</span>}
                   </div>
                   <div className="flex-1 flex flex-col gap-1">
                     <label className="text-sm font-semibold text-[#3b3b3b]">Current Status</label>
@@ -303,14 +302,13 @@ const SeaServiceRecord: React.FC = () => {
                     placeholder="e.g., Officer Cadet → 3rd Officer → 2nd Officer → Chief Officer → Captain"
                     value={record.rankProgression}
                     onChange={(e) => handleChange(editIndex, 'rankProgression', e.target.value)}
-                    onBlur={() => validateRequired("sea_service_record", (savedEntries.length + editIndex), { rankProgression: record.rankProgression })}
+                    onBlur={() => validateRequired("sea_service_record", savedEntries.length + editIndex, { rankProgression: record.rankProgression })}
+                    aria-invalid={!!errorOf(editIndex, 'rankProgression')}
                     rows={3}
                     maxLength={500}
-                    className={`w-full px-3 py-3.5 text-sm rounded-md text-black hover:bg-gray-100 bg-[#faf9f8] border-2 ${errors[`sea_service_record-${(savedEntries.length + editIndex)}-rankProgression`] ? "border-red-500 focus:border-red-500" : "border-transparent focus:border-[#2557a7]"} focus:outline-none`}
+                    className={`w-full px-3 py-3.5 text-sm rounded-md text-black hover:bg-gray-100 bg-[#faf9f8] border-2 focus:outline-none ${errorOf(editIndex, 'rankProgression') ? "border-red-500 focus:border-red-500" : "border-transparent focus:border-[#2557a7]"}`}
                   />
-                  {errors[`sea_service_record-${(savedEntries.length + editIndex)}-rankProgression`] && (
-                    <span className="text-xs text-red-500">{errors[`sea_service_record-${(savedEntries.length + editIndex)}-rankProgression`]}</span>
-                  )}
+                  {errorOf(editIndex, 'rankProgression') && <span className="text-xs text-red-500">{errorOf(editIndex, 'rankProgression')}</span>}
                 </div>
 
                 {/* Verification Date */}

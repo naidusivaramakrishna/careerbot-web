@@ -1,3 +1,5 @@
+import { CHANGED_TEXT_STORAGE_PREFIX } from "@/app/(resume)/builder/creation/_utils/changedTextBaselines";
+
 /**
  * The browser keeps each enhanced resume's recommendation list (green "fixed" cards
  * included) under its saved-record ID. Kept in its own module so the upload flows
@@ -23,6 +25,7 @@ export function clearStoredFixedText(resumeKey?: string): void {
   if (!resumeKey || typeof window === "undefined") return;
   try {
     window.localStorage.removeItem(`${FIXED_TEXT_STORAGE_PREFIX}${resumeKey}`);
+    window.localStorage.removeItem(`${CHANGED_TEXT_STORAGE_PREFIX}${resumeKey}`);
   } catch {
     // storage unavailable: nothing was kept
   }

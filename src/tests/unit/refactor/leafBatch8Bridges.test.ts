@@ -73,6 +73,12 @@ const ITEMS: Array<[string, Mod, Mod, string[], string]> = [
       "getSkillsForDomain",
       "skillCategoryApiName",
       "slugifySkillCategory",
+      // develop2 (2026-11-23 sync, AB#3593: develop2 269cc04a, PRs #558-#562) added these exports to the moved file
+      "deleteFromEverySkillBucket",
+      "isMissingBucket",
+      "skillBucketIdKey",
+      "skillCategoryApiNames",
+      "skillIdForBucket",
     ],
     "candidate-features/resume-core/domainSkills.ts",
   ],

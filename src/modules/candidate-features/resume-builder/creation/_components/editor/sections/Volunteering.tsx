@@ -1,3 +1,4 @@
+import { entriesWithEditingInPlace } from "@/app/(resume)/builder/creation/_utils/entryOrder";
 import React, { useRef, useEffect, useState } from "react";
 import { useResume } from "../../../_context/ResumeContext";
 import { useValidation } from "../../../_hooks/useValidation";
@@ -5,7 +6,7 @@ import MonthYearPicker from "../MonthYearPicker";
 import { RiEdit2Fill } from 'react-icons/ri';
 import { toast } from "sonner";
 import { Trash2, ArrowLeft } from 'lucide-react';
-import { LuPlus } from 'react-icons/lu';
+import AddEntryButton from '@/app/(resume)/builder/creation/_components/editor/AddEntryButton';
 import { deleteResumeSectionItem } from "@/api/resumeApi";
 import { deleteSectionItemFromEnhancedResume } from "@/api/enhancerApi";
 import { waitForSectionAutosaveBeforeDelete } from "../../../_utils/sectionDeleteGuard";
@@ -103,7 +104,7 @@ const Volunteering: React.FC = () => {
   useEffect(() => {
     // See Internships.tsx's sibling effect: an id-less entry is genuinely
     // new and must stay id-less — backfilling by array POSITION is unsound.
-    const allEntries = [...savedEntries, ...editingEntries.filter(hasValidData)];
+    const allEntries = entriesWithEditingInPlace(savedEntries, editingEntries.filter(hasValidData), editingOriginalIndex);
     setResumeData(prev => {
       if (JSON.stringify(prev.volunteering) === JSON.stringify(allEntries)) return prev;
       return { ...prev, volunteering: allEntries };
@@ -316,13 +317,7 @@ const Volunteering: React.FC = () => {
 
           {/* Add Button in Entry List */}
           <div className="pt-2">
-            <button
-              type="button"
-              onClick={addNewEntry}
-              className="flex w-fit p-3 items-center justify-center text-xs font-semibold bg-[#e5e5e5] hover:bg-[#2557a7] rounded-full transition-colors group"
-            >
-              <LuPlus size={20} className="text-[#595959] group-hover:text-white"/>
-            </button>
+            <AddEntryButton label="Add volunteering" onClick={addNewEntry} />
           </div>
         </div>
       )}

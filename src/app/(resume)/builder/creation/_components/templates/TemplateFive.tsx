@@ -1,4 +1,5 @@
 "use client";
+import { hasExpiry } from "@/app/(resume)/templates/certificationLine";
 import React from "react";
 import { ResumeData, ResumeStyle } from "../../_context/ResumeContext";
 import { useResume } from "../../_context/ResumeContext";
@@ -111,8 +112,9 @@ const TemplateFive: React.FC<Props> = ({ data, onPageCountChange, sectionOrder: 
     fontWeight: "bold",
   };
 
-  // Education text is regular weight (a heading element would otherwise default to bold).
-  const educationTitleStyle: React.CSSProperties = { ...baseTextStyle, fontWeight: "normal" };
+  // The degree is bold, as in the export (degree_bold: only Slate turns it off, and Slate is not drawn by this template);
+  // the rest of the education text is regular weight (a heading element would otherwise default to bold).
+  const educationTitleStyle: React.CSSProperties = { ...baseTextStyle, fontWeight: "bold" };
 
   const descriptionStyle: React.CSSProperties = { ...baseTextStyle };
 
@@ -221,7 +223,7 @@ const TemplateFive: React.FC<Props> = ({ data, onPageCountChange, sectionOrder: 
                   </div>
                   <div className="font-semibold mb-1" style={baseTextStyle}>{exp.company}</div>
                   {exp.projectTitle && (
-                    <div className="text-sm mb-1" style={baseTextStyle}>Project: {exp.projectTitle}</div>
+                    <div className="resume-body-text mb-1" style={baseTextStyle}>Project: {exp.projectTitle}</div>
                   )}
                   {exp.description && (
                     <div className="resume-description" style={descriptionStyle} dangerouslySetInnerHTML={{ __html: exp.description }} />
@@ -268,7 +270,7 @@ const TemplateFive: React.FC<Props> = ({ data, onPageCountChange, sectionOrder: 
                 <div key={idx} className="mb-4 page-break-inside-avoid">
                   <div className="flex justify-between items-baseline mb-0.5">
                     <div className="font-bold flex items-center" style={titleStyle}>
-                      <span>{proj.title}</span>
+                      <span>{proj.title}{proj.company?.trim() ? ` - ${proj.company.trim()}` : ""}</span>
                       {proj.link && (
                         <a href={proj.link} target="_blank" rel="noopener noreferrer" style={linkIconStyle} className="hover:opacity-70">
                           <ExternalLink size={13} />
@@ -310,7 +312,7 @@ const TemplateFive: React.FC<Props> = ({ data, onPageCountChange, sectionOrder: 
                   </div>
                   <div className="font-semibold mb-1" style={baseTextStyle}>{intern.company}</div>
                   {intern.projectTitle && (
-                    <div className="text-sm mb-1" style={baseTextStyle}>Project: {intern.projectTitle}</div>
+                    <div className="resume-body-text mb-1" style={baseTextStyle}>Project: {intern.projectTitle}</div>
                   )}
                   {intern.description && (
                     <div className="resume-description" style={descriptionStyle} dangerouslySetInnerHTML={{ __html: intern.description }} />
@@ -333,6 +335,7 @@ const TemplateFive: React.FC<Props> = ({ data, onPageCountChange, sectionOrder: 
                     <span className="font-semibold" style={titleStyle}>{cert.name || cert.issuedBy || cert.issuer}</span>
                     {(cert.issuedBy || cert.issuer) && <span> — {cert.issuedBy || cert.issuer}</span>}
                     {(cert.year || cert.issueDate) && <span> ({cert.year || cert.issueDate})</span>}
+                    {hasExpiry(cert.expiryDate) && <span> · Expires {cert.expiryDate}</span>}
                   </div>
                 </div>
               ))}

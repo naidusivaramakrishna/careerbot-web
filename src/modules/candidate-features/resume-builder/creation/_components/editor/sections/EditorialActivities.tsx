@@ -1,10 +1,11 @@
 import React, { useRef, useEffect, useState } from "react";
+import { entriesWithEditingInPlace } from "@/app/(resume)/builder/creation/_utils/entryOrder";
 import { useResume } from "../../../_context/ResumeContext";
 import { useValidation } from "../../../_hooks/useValidation";
 import { toast } from "sonner";
 import { Trash2 } from 'lucide-react';
 import { RiEdit2Fill } from 'react-icons/ri';
-import { LuPlus } from 'react-icons/lu';
+import AddEntryButton from '@/app/(resume)/builder/creation/_components/editor/AddEntryButton';
 import { deleteResumeSectionItem } from "@/api/resumeApi";
 import { deleteSectionItemFromEnhancedResume } from "@/api/enhancerApi";
 import { waitForSectionAutosaveBeforeDelete } from "../../../_utils/sectionDeleteGuard";
@@ -32,6 +33,8 @@ const EditorialActivities: React.FC = () => {
   const searchParams = useSearchParams();
   const isEnhancedResume = searchParams.get("source") === "enhanced";
   const { errors, validateRequired, clearError } = useValidation();
+  const errorOf = (editIndex: number, field: string) =>
+    errors[`editorial_activities-${savedEntries.length + editIndex}-${field}`];
 
   const showTips = true;
   const [deletingIndex, setDeletingIndex] = useState<number | null>(null);
@@ -57,6 +60,9 @@ const EditorialActivities: React.FC = () => {
     return [];
   });
 
+  // Where the entry open in the editor was taken from, so it goes back there and not to the end.
+  const [editingOriginalIndex, setEditingOriginalIndex] = useState<number | null>(null);
+
   useEffect(() => {
     type ValidateEvent = CustomEvent<{ section: string; resultRef: { valid: boolean } }>;
     const handleValidateSave = (e: ValidateEvent) => {
@@ -77,10 +83,7 @@ const EditorialActivities: React.FC = () => {
   }, [editingEntries, savedEntries, validateRequired]);
 
   useEffect(() => {
-    const validEntries = [
-      ...savedEntries,
-      ...editingEntries.filter(hasValidData)
-    ];
+    const validEntries = entriesWithEditingInPlace(savedEntries, editingEntries.filter(hasValidData), editingOriginalIndex);
     setResumeData(prev => {
       const prevItems = (prev.editorialActivities ?? []) as Array<Record<string, unknown>>;
       const merged = validEntries.map((entry, idx) => {
@@ -91,7 +94,7 @@ const EditorialActivities: React.FC = () => {
       if (JSON.stringify(prev.editorialActivities) === JSON.stringify(merged)) return prev;
       return { ...prev, editorialActivities: merged };
     });
-  }, [savedEntries, editingEntries]);
+  }, [savedEntries, editingEntries, editingOriginalIndex]);
 
   useEffect(() => {
     if (!resumeData.editorialActivities?.length) return;
@@ -124,6 +127,7 @@ const EditorialActivities: React.FC = () => {
   };
 
   const addNewEntry = () => {
+    setEditingOriginalIndex(null);
     setEditingEntries([emptyActivity()]);
   };
 
@@ -161,6 +165,7 @@ const EditorialActivities: React.FC = () => {
   };
 
   const editEntry = (index: number) => {
+    setEditingOriginalIndex(index);
     const entryToEdit = savedEntries[index];
     const updatedSaved = [...savedEntries];
     updatedSaved.splice(index, 1);
@@ -218,12 +223,7 @@ const EditorialActivities: React.FC = () => {
           </div>
 
           {editingEntries.length === 0 && (
-            <button
-              onClick={addNewEntry}
-              className="flex items-center gap-2 text-blue-600 hover:text-blue-800 text-sm mt-4"
-            >
-              <LuPlus size={16} /> Add Editorial Activity
-            </button>
+            <AddEntryButton label="Add editorial activity" onClick={addNewEntry} />
           )}
         </div>
       )}
@@ -243,9 +243,8 @@ const EditorialActivities: React.FC = () => {
                     value={activity.activityType}
                     onChange={(e) => handleChange(editIndex, 'activityType', e.target.value)}
                     onBlur={() => validateRequired("editorial_activities", savedEntries.length + editIndex, { activityType: activity.activityType })}
-                    className={`w-full px-3 py-3.5 text-sm rounded-md text-black hover:bg-gray-100 bg-[#faf9f8] border-2 ${
-                      errors[`editorial_activities-${savedEntries.length + editIndex}-activityType`] ? "border-red-500 focus:border-red-500" : "border-transparent focus:border-[#2557a7]"
-                    } focus:outline-none`}
+                    aria-invalid={!!errorOf(editIndex, 'activityType')}
+                    className={`w-full px-3 py-3.5 text-sm rounded-md text-black hover:bg-gray-100 bg-[#faf9f8] border-2 focus:outline-none ${errorOf(editIndex, 'activityType') ? "border-red-500 focus:border-red-500" : "border-transparent focus:border-[#2557a7]"}`}
                   >
                     <option value="">Select Type</option>
                     <option value="Editor-in-Chief">Editor-in-Chief</option>
@@ -256,9 +255,7 @@ const EditorialActivities: React.FC = () => {
                     <option value="Study Section">Study Section Member</option>
                     <option value="Review Panel">Review Panel Member</option>
                   </select>
-                  {errors[`editorial_activities-${savedEntries.length + editIndex}-activityType`] && (
-                    <span className="text-xs text-red-500">{errors[`editorial_activities-${savedEntries.length + editIndex}-activityType`]}</span>
-                  )}
+                  {errorOf(editIndex, 'activityType') && <span className="text-xs text-red-500">{errorOf(editIndex, 'activityType')}</span>}
                 </div>
 
                 <div>
@@ -271,13 +268,10 @@ const EditorialActivities: React.FC = () => {
                     value={activity.organizationJournal}
                     onChange={(e) => handleChange(editIndex, 'organizationJournal', e.target.value)}
                     onBlur={() => validateRequired("editorial_activities", savedEntries.length + editIndex, { organizationJournal: activity.organizationJournal })}
-                    className={`w-full px-3 py-3.5 text-sm rounded-md text-black hover:bg-gray-100 bg-[#faf9f8] border-2 ${
-                      errors[`editorial_activities-${savedEntries.length + editIndex}-organizationJournal`] ? "border-red-500 focus:border-red-500" : "border-transparent focus:border-[#2557a7]"
-                    } focus:outline-none`}
+                    aria-invalid={!!errorOf(editIndex, 'organizationJournal')}
+                    className={`w-full px-3 py-3.5 text-sm rounded-md text-black hover:bg-gray-100 bg-[#faf9f8] border-2 focus:outline-none ${errorOf(editIndex, 'organizationJournal') ? "border-red-500 focus:border-red-500" : "border-transparent focus:border-[#2557a7]"}`}
                   />
-                  {errors[`editorial_activities-${savedEntries.length + editIndex}-organizationJournal`] && (
-                    <span className="text-xs text-red-500">{errors[`editorial_activities-${savedEntries.length + editIndex}-organizationJournal`]}</span>
-                  )}
+                  {errorOf(editIndex, 'organizationJournal') && <span className="text-xs text-red-500">{errorOf(editIndex, 'organizationJournal')}</span>}
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">

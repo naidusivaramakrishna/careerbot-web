@@ -1,10 +1,11 @@
+import { entriesWithEditingInPlace } from "@/app/(resume)/builder/creation/_utils/entryOrder";
 import React, { useRef, useEffect, useState } from "react";
 import { useResume } from "../../../_context/ResumeContext";
 import { useValidation } from "../../../_hooks/useValidation";
 import { RiEdit2Fill } from 'react-icons/ri';
 import { Trash2, ArrowLeft } from 'lucide-react';
 import { toast } from "sonner";
-import { LuPlus } from 'react-icons/lu';
+import AddEntryButton from '@/app/(resume)/builder/creation/_components/editor/AddEntryButton';
 import { deleteResumeSectionItem } from "@/api/resumeApi";
 import { deleteSectionItemFromEnhancedResume } from "@/api/enhancerApi";
 import { waitForSectionAutosaveBeforeDelete } from "../../../_utils/sectionDeleteGuard";
@@ -19,6 +20,11 @@ interface LicenseEntry {
   credentialId?: string;
   id?: string;
 }
+
+// The editor opens this section as "Licenses and Credentials" and sends that name with Save's validate
+// event and with "open this entry". Listening for just "Licenses" meant Save never validated it, so an
+// empty License Name was never marked. The short name stays accepted for any older caller.
+const isThisSection = (name: string): boolean => name === "Licenses and Credentials" || name === "Licenses";
 
 const emptyLicense = (): LicenseEntry => ({
   name: "",
@@ -77,7 +83,7 @@ const Licenses: React.FC = () => {
   useEffect(() => {
     type ValidateEvent = CustomEvent<{ section: string; resultRef: { valid: boolean } }>;
     const handleValidateSave = (e: ValidateEvent) => {
-      if (e.detail.section !== "Licenses and Credentials") return;
+      if (!isThisSection(e.detail.section)) return;
       let allValid = true;
       editingEntries.forEach((license, editIndex) => {
         const globalIndex = savedEntries.length + editIndex;
@@ -95,7 +101,7 @@ const Licenses: React.FC = () => {
   useEffect(() => {
     type OpenEntryEvent = CustomEvent<{ section: string; entryIndex: number }>;
     const handleOpenEntry = (e: OpenEntryEvent) => {
-      if (e.detail.section !== "Licenses and Credentials") return;
+      if (!isThisSection(e.detail.section)) return;
       const idx = e.detail.entryIndex;
       if (idx >= 0 && idx < savedEntries.length) {
         editEntry(idx);
@@ -106,7 +112,7 @@ const Licenses: React.FC = () => {
   }, [savedEntries]);
 
   useEffect(() => {
-    const allEntries = [...savedEntries, ...editingEntries.filter(hasValidData)];
+    const allEntries = entriesWithEditingInPlace(savedEntries, editingEntries.filter(hasValidData), editingOriginalIndex);
     setResumeData(prev => {
       const prevItems = (prev.licenses ?? []) as Array<Record<string, unknown>>;
       const merged = allEntries.map((entry, idx) => {
@@ -301,13 +307,7 @@ const Licenses: React.FC = () => {
 
           {/* Add Button in Entry List */}
           <div className="pt-2">
-            <button
-              type="button"
-              onClick={addNewEntry}
-              className="flex w-fit p-3 items-center justify-center text-xs font-semibold bg-[#e5e5e5] hover:bg-[#2557a7] rounded-full transition-colors group"
-            >
-              <LuPlus size={20} className="text-[#595959] group-hover:text-white" />
-            </button>
+            <AddEntryButton label="Add license" onClick={addNewEntry} />
           </div>
         </div>
       )}

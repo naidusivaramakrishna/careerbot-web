@@ -57,6 +57,38 @@ describe('mapBackendSkillsToCategorized — domain categories round-trip', () =>
   });
 });
 
+describe('category names the skills API refuses are not sent', () => {
+  // careerbot-api accepts a category only when one of its words is a professional term it knows (_validate_category_name);
+  // "frameworks" / "libraries" / "pedagogical" are not in that list, so a label made of them alone is refused (HTTP 400).
+  it('sends a name with a known word for Frameworks & Libraries (software engineering) and Pedagogical Expertise (education)', () => {
+    expect(skillCategoryApiName('frameworks_libraries')).toBe('Software Frameworks & Libraries');
+    expect(skillCategoryApiName('pedagogical_expertise')).toBe('Pedagogical Design Expertise');
+    expect(skillCategoryApiName('frameworks_libraries')).not.toBe('Frameworks & Libraries');
+  });
+
+  it('still shows the label in the editor, and loads the skills back under the same key', () => {
+    const softwareLabel = DOMAIN_SKILLS.software_engineering.find((c) => c.key === 'frameworks_libraries')!.label;
+    expect(softwareLabel).toBe('Frameworks & Libraries');
+    const out = mapBackendSkillsToCategorized(
+      { customSkills: { software_frameworks_libraries: [{ id: 'f1', name: 'React' }] } },
+      'software_engineering',
+    ) as Record<string, unknown>;
+    expect(out.frameworks_libraries).toEqual(['React']);
+    expect((out.skill_id_map as Record<string, string>)['frameworks_libraries:React']).toBe('f1');
+    expect(out.custom_categories ?? []).toEqual([]);
+  });
+
+  it('still loads skills a record holds under the label slug (parsed, AI-written or saved earlier)', () => {
+    expect(domainSkillKeyForSlug('frameworks_libraries', 'software_engineering')).toBe('frameworks_libraries');
+    expect(domainSkillKeyForSlug('pedagogical_expertise', 'education')).toBe('pedagogical_expertise');
+  });
+
+  it('keeps the other categories under the name they always had', () => {
+    expect(skillCategoryApiName('frameworks')).toBe('frameworks');
+    expect(skillCategoryApiName('clinical_skills')).toBe('Clinical Skills & Diagnostics');
+  });
+});
+
 describe('slugifySkillCategory mirrors careerbot-api slugify_category', () => {
   // Expected values produced by running develop2 app/shared/skills_taxonomy.py.
   it.each([

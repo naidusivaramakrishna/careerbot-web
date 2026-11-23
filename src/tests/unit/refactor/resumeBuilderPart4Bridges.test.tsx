@@ -121,7 +121,7 @@ const ITEMS: Item[] = [
   ["app/(resume)/builder/creation/_components/editor/sections/Patents.tsx", "candidate-features/resume-builder/creation/_components/editor/sections/Patents.tsx", "\"use client\";", "c", oldPatents as Mod, newPatents as Mod,
     ["default"], []],
   ["app/(resume)/builder/creation/_components/editor/sections/PersonalInfo.tsx", "candidate-features/resume-builder/creation/_components/editor/sections/PersonalInfo.tsx", null, "d", oldPersonalInfo as Mod, newPersonalInfo as Mod,
-    ["default", "isValidEmailText"], []],
+    ["NOTICE_PERIOD_MAX_DAYS", "checkNoticePeriodInput", "default", "isValidEmailText"], []],
   ["app/(resume)/builder/creation/_components/editor/sections/PortsExperience.tsx", "candidate-features/resume-builder/creation/_components/editor/sections/PortsExperience.tsx", null, "d", oldPortsExperience as Mod, newPortsExperience as Mod,
     ["default"], []],
   ["app/(resume)/builder/creation/_components/editor/sections/ProfessionalSummary.tsx", "candidate-features/resume-builder/creation/_components/editor/sections/ProfessionalSummary.tsx", null, "d", oldProfessionalSummary as Mod, newProfessionalSummary as Mod,
@@ -154,14 +154,14 @@ const RELATIVE: Record<string, string[]> = {
   [`${RB}creation/_components/editor/sections/Awards.tsx`]: ["../../../_context/ResumeContext", "../../../_hooks/useValidation", "../../../_utils/sectionDeleteGuard", "../SectionTipsPanel"],
   [`${RB}creation/_components/editor/sections/BarAdmissionsAndLicenses.tsx`]: ["../../../_context/ResumeContext", "../../../_hooks/useValidation", "../../../_utils/sectionDeleteGuard", "../SectionTipsPanel"],
   [`${RB}creation/_components/editor/sections/CertificatesAndClearances.tsx`]: ["../../../_context/ResumeContext", "../../../_hooks/useValidation", "../../../_utils/sectionDeleteGuard", "../SectionTipsPanel"],
-  [`${RB}creation/_components/editor/sections/Certifications.tsx`]: ["../../../_context/ResumeContext", "../../../_hooks/useValidation", "../../../_utils/sectionDeleteGuard", "../SectionTipsPanel", "../MonthYearPicker"],
+  [`${RB}creation/_components/editor/sections/Certifications.tsx`]: ["../../../_context/ResumeContext", "../../../_hooks/useModalMountVersion", "../../../_hooks/useValidation", "../../../_utils/sectionDeleteGuard", "../SectionTipsPanel", "../MonthYearPicker"],
   [`${RB}creation/_components/editor/sections/ConferencePresentations.tsx`]: ["../../../_context/ResumeContext", "../../../_hooks/useValidation", "../../../_utils/sectionDeleteGuard"],
   [`${RB}creation/_components/editor/sections/Declaration.tsx`]: ["../../../_context/ResumeContext"],
   [`${RB}creation/_components/editor/sections/EditorialActivities.tsx`]: ["../../../_context/ResumeContext", "../../../_hooks/useValidation", "../../../_utils/sectionDeleteGuard"],
-  [`${RB}creation/_components/editor/sections/Education.tsx`]: ["../../../_context/ResumeContext", "../../../_hooks/useValidation", "../MonthYearPicker", "../SectionTipsPanel", "../../../_utils/sectionDeleteGuard"],
+  [`${RB}creation/_components/editor/sections/Education.tsx`]: ["../../../_context/ResumeContext", "../../../_hooks/useModalMountVersion", "../../../_hooks/useValidation", "../MonthYearPicker", "../SectionTipsPanel", "../../../_utils/sectionDeleteGuard"],
   [`${RB}creation/_components/editor/sections/Hobbies.tsx`]: ["../../../_context/ResumeContext", "../../../_hooks/useAISuggestions", "../../../_hooks/useValidation", "../AISuggestions", "../SectionTipsPanel", "../NibPenSparkleIcon", "../../../_utils/sectionDeleteGuard", "../../../_lib/appendSuggestionBullet", "../GeneratingLabel"],
   [`${RB}creation/_components/editor/sections/Interests.tsx`]: ["../../../_context/ResumeContext", "../../../_hooks/useAISuggestions", "../../../_hooks/useValidation", "../AISuggestions", "../SectionTipsPanel", "../NibPenSparkleIcon", "../../../_utils/sectionDeleteGuard", "../../../_lib/appendSuggestionBullet", "../GeneratingLabel"],
-  [`${RB}creation/_components/editor/sections/Internships.tsx`]: ["../../../_context/ResumeContext", "../../../_hooks/useAISuggestions", "../../../_hooks/useValidation", "../AISuggestions", "../MonthYearPicker", "../AutocompleteInput", "../TechnologyChipsInput", "../SectionTipsPanel", "../../../../../../../types/companies", "../../../../../../../types/locations", "../../../../../../../types/roles", "../../../../../../../types/technologies", "../NibPenSparkleIcon", "../../../_utils/sectionDeleteGuard", "../../../_lib/appendSuggestionBullet", "../GeneratingLabel"],
+  [`${RB}creation/_components/editor/sections/Internships.tsx`]: ["../../../_context/ResumeContext", "../../../_hooks/useModalMountVersion", "../../../_hooks/useAISuggestions", "../../../_hooks/useValidation", "../AISuggestions", "../MonthYearPicker", "../AutocompleteInput", "../TechnologyChipsInput", "../SectionTipsPanel", "../../../../../../../types/companies", "../../../../../../../types/locations", "../../../../../../../types/roles", "../../../../../../../types/technologies", "../NibPenSparkleIcon", "../../../_utils/sectionDeleteGuard", "../../../_lib/appendSuggestionBullet", "../GeneratingLabel"],
   [`${RB}creation/_components/editor/sections/Languages.tsx`]: ["../../../_context/ResumeContext", "../../../_hooks/useValidation", "../../../_utils/sectionDeleteGuard", "../SectionTipsPanel"],
   [`${RB}creation/_components/editor/sections/Licenses.tsx`]: ["../../../_context/ResumeContext", "../../../_hooks/useValidation", "../../../_utils/sectionDeleteGuard", "../SectionTipsPanel"],
   [`${RB}creation/_components/editor/sections/MaritimeCertifications.tsx`]: ["../../../_context/ResumeContext", "../../../_hooks/useValidation", "../../../_utils/sectionDeleteGuard"],
@@ -169,16 +169,16 @@ const RELATIVE: Record<string, string[]> = {
   [`${RB}creation/_components/editor/sections/PersonalInfo.tsx`]: ["../../../_context/ResumeContext", "../../../_utils/sectionsConfig", "../SectionTipsPanel"],
   [`${RB}creation/_components/editor/sections/PortsExperience.tsx`]: ["../../../_context/ResumeContext", "../../../_hooks/useValidation", "../../../_utils/sectionDeleteGuard"],
   [`${RB}creation/_components/editor/sections/ProfessionalSummary.tsx`]: ["../../../_context/ResumeContext", "../../../_hooks/useAISuggestions", "../SectionTipsPanel", "../../../_hooks/useValidation", "../AISuggestions", "../AutocompleteInput", "../../../../../../../types/roles", "../NibPenSparkleIcon", "../GeneratingLabel", "../../../_lib/appendSuggestionBullet", "../../../_lib/summaryLimit"],
-  [`${RB}creation/_components/editor/sections/Projects.tsx`]: ["../../../_context/ResumeContext", "../../../_hooks/useAISuggestions", "../../../_hooks/useValidation", "../AISuggestions", "../MonthYearPicker", "../TechnologyChipsInput", "../SectionTipsPanel", "../../../../../../../types/technologies", "../NibPenSparkleIcon", "../../../_utils/sectionDeleteGuard", "../../../_lib/appendSuggestionBullet", "../GeneratingLabel"],
+  [`${RB}creation/_components/editor/sections/Projects.tsx`]: ["../../../_context/ResumeContext", "../../../_hooks/useModalMountVersion", "../../../_hooks/useAISuggestions", "../../../_hooks/useValidation", "../AISuggestions", "../MonthYearPicker", "../TechnologyChipsInput", "../SectionTipsPanel", "../../../../../../../types/technologies", "../NibPenSparkleIcon", "../../../_utils/sectionDeleteGuard", "../../../_lib/appendSuggestionBullet", "../GeneratingLabel"],
   [`${RB}creation/_components/editor/sections/Publications.tsx`]: ["../../../_context/ResumeContext", "../../../_hooks/useValidation", "../MonthYearPicker", "../../../_utils/sectionDeleteGuard", "../SectionTipsPanel"],
   [`${RB}creation/_components/editor/sections/References.tsx`]: ["../../../_context/ResumeContext", "../../../_hooks/useValidation", "../../../_utils/sectionDeleteGuard", "../SectionTipsPanel"],
   [`${RB}creation/_components/editor/sections/ResearchGrants.tsx`]: ["../../../_context/ResumeContext", "../../../_hooks/useValidation", "../../../_utils/sectionDeleteGuard"],
   [`${RB}creation/_components/editor/sections/SeaServiceRecord.tsx`]: ["../../../_context/ResumeContext", "../../../_hooks/useValidation", "../../../_utils/sectionDeleteGuard"],
-  [`${RB}creation/_components/editor/sections/ServiceRecord.tsx`]: ["../../../_context/ResumeContext", "../../../_hooks/useAISuggestions", "../../../_hooks/useValidation", "../AISuggestions", "../SectionTipsPanel", "../AutocompleteInput", "../NibPenSparkleIcon", "../../../_utils/sectionDeleteGuard", "../GeneratingLabel"],
+  [`${RB}creation/_components/editor/sections/ServiceRecord.tsx`]: ["../InlineEditorContext", "../../../_context/ResumeContext", "../../../_hooks/useAISuggestions", "../../../_hooks/useValidation", "../AISuggestions", "../SectionTipsPanel", "../AutocompleteInput", "../NibPenSparkleIcon", "../../../_utils/sectionDeleteGuard", "../GeneratingLabel"],
   [`${RB}creation/_components/editor/sections/Skills.tsx`]: ["../../../_context/ResumeContext", "../SectionTipsPanel", "../../../_hooks/useValidation", "../TechnologyChipsInput", "../../../_utils/skillCategoryName", "../../../_utils/skillAddedEvent"],
   [`${RB}creation/_components/editor/sections/VesselsOperated.tsx`]: ["../../../_context/ResumeContext", "../../../_hooks/useValidation", "../../../_utils/sectionDeleteGuard"],
   [`${RB}creation/_components/editor/sections/Volunteering.tsx`]: ["../../../_context/ResumeContext", "../../../_hooks/useValidation", "../MonthYearPicker", "../../../_utils/sectionDeleteGuard", "../SectionTipsPanel"],
-  [`${RB}creation/_components/editor/sections/WorkExperience.tsx`]: ["../../../_context/ResumeContext", "../../../_hooks/useAISuggestions", "../../../_hooks/useValidation", "../AISuggestions", "../MonthYearPicker", "../SectionTipsPanel", "../AutocompleteInput", "../TechnologyChipsInput", "../../../../../../../types/companies", "../../../../../../../types/locations", "../../../../../../../types/roles", "../../../../../../../types/technologies", "../NibPenSparkleIcon", "../../../_utils/sectionDeleteGuard", "../../../_lib/appendSuggestionBullet", "../GeneratingLabel"],
+  [`${RB}creation/_components/editor/sections/WorkExperience.tsx`]: ["../../../_context/ResumeContext", "../../../_hooks/useModalMountVersion", "../../../_hooks/useAISuggestions", "../../../_hooks/useValidation", "../AISuggestions", "../MonthYearPicker", "../SectionTipsPanel", "../AutocompleteInput", "../TechnologyChipsInput", "../../../../../../../types/companies", "../../../../../../../types/locations", "../../../../../../../types/roles", "../../../../../../../types/technologies", "../NibPenSparkleIcon", "../../../_utils/sectionDeleteGuard", "../../../_lib/appendSuggestionBullet", "../GeneratingLabel"],
 };
 
 // old paths the moved sections now bypass (their relative imports reach part-2/3 leaves). No test may mock them any more: the 20 mocks
@@ -187,14 +187,26 @@ const C = "@/app/(resume)/builder/creation/";
 const BYPASSED = ["_hooks/useAISuggestions", "_hooks/useValidation", "_components/editor/AISuggestions", "_components/editor/SectionTipsPanel",
   "_components/editor/NibPenSparkleIcon", "_utils/sectionDeleteGuard", "_lib/appendSuggestionBullet", "_components/editor/GeneratingLabel",
   "_components/editor/MonthYearPicker", "_components/editor/AutocompleteInput", "_components/editor/TechnologyChipsInput",
-  "_utils/sectionsConfig", "_lib/summaryLimit", "_utils/skillCategoryName", "_utils/skillAddedEvent"];
+  "_utils/sectionsConfig", "_lib/summaryLimit", "_utils/skillCategoryName", "_utils/skillAddedEvent",
+  // develop2 (2026-11-23 sync, AB#3593): the moved sections now also import these moved part-2/3 leaves relatively
+  "_hooks/useModalMountVersion", "_components/editor/InlineEditorContext"];
 const REPOINTED_TESTS = ["resume-builder-enhancer/Certifications.deleteRace", "resume-builder-enhancer/Certifications.issueDate",
   "domain-skills/DomainSkillsConsistency", "domain-skills/DomainSkillsEditor", "domain-skills/DomainSkillsPrintedEditable",
   "resume-builder-enhancer/domainSectionRequiredMarks", "resume-builder-enhancer/sectionDeleteRace", "resume-builder-enhancer/PersonalInfo.emailEditable",
   "domain-skills/PersonalInfoDomainFields", "resume-builder-enhancer/Projects.newEntryId",
   "resume-builder-enhancer/ProfessionalSummary.careerLevelRequired"].map((p) => `src/tests/unit/features/${p}.test.tsx`);
+// develop2 tests added after the move that mocked bypassed old paths; the 2026-11-23 sync (AB#3593) repointed those mocks to the leaves
+const SYNC_REPOINTED_TESTS = ["domain-skills/LastSkill", "resume-builder-enhancer/Certifications.editKeepsOrder",
+  "resume-builder-enhancer/Education.fixedEndYearSurvivesTemplateSwitch", "resume-builder-enhancer/Education.lastEntryDelete",
+  "resume-builder-enhancer/Interests.saveEnforcesMarkedFields", "resume-builder-enhancer/ProfessionalSummary.suggestionIsParagraph",
+  "resume-builder-enhancer/ProfessionalSummary.tailorPopup", "resume-builder-enhancer/ServiceRecord.aiSuggestionsSingle",
+  "resume-builder-enhancer/entryEditors.outsideChangeWhileFormOpen", "resume-builder-enhancer/entryEditors.serverReloadKeepsDraft",
+  "resume-builder-enhancer/entryOrder.everySection", "resume-builder-enhancer/entryOrder.realProvider", "resume-builder-enhancer/skillsTick",
+].map((p) => `src/tests/unit/features/${p}.test.tsx`);
 
 // type/comment-only fixes of pre-existing errors applied after the pure rename: leaf -> [[base text, new text], ...]
+// (Skills: develop2 escaped the quotes of its "Add custom category" tip, so that line needs no eslint-disable any more; the 2026-11-23
+// sync took develop2's line and dropped that fix: 17 fixes)
 const FIXES: Record<string, Array<[string, string]>> = {
   [`${RB}creation/_components/editor/sections/BarAdmissionsAndLicenses.tsx`]: [["(entry as Record<string, unknown>).id", "(entry as unknown as Record<string, unknown>).id"]],
   [`${RB}creation/_components/editor/sections/CertificatesAndClearances.tsx`]: [["(entry as Record<string, unknown>).id", "(entry as unknown as Record<string, unknown>).id"]],
@@ -208,7 +220,7 @@ const FIXES: Record<string, Array<[string, string]>> = {
   [`${RB}creation/_components/editor/sections/ServiceRecord.tsx`]: [["(entry as Record<string, unknown>).id", "(entry as unknown as Record<string, unknown>).id"], ["          <p className=\"text-sm text-yellow-800\">No entries. Click \"Add\" to create one.</p>\n", "          {/* eslint-disable-next-line react/no-unescaped-entities -- pre-existing, moved as-is (AB#3499) */}\n          <p className=\"text-sm text-yellow-800\">No entries. Click \"Add\" to create one.</p>\n"]],
   [`${RB}creation/_components/editor/sections/VesselsOperated.tsx`]: [["(entry as Record<string, unknown>).id", "(entry as unknown as Record<string, unknown>).id"]],
   [`${RB}creation/_components/editor/sections/Projects.tsx`]: [["                          error={errors[`project-${globalIndex}-startDate`]}\n", "                          // @ts-expect-error TS2322 MonthYearPicker has no error prop; pre-existing, moved as-is (AB#3499)\n                          error={errors[`project-${globalIndex}-startDate`]}\n"], ["                          error={errors[`project-${globalIndex}-endDate`]}\n", "                          // @ts-expect-error TS2322 MonthYearPicker has no error prop; pre-existing, moved as-is (AB#3499)\n                          error={errors[`project-${globalIndex}-endDate`]}\n"]],
-  [`${RB}creation/_components/editor/sections/Skills.tsx`]: [["                    Use <strong>Add Custom Category</strong> to create your own skill groups like \"Architecture Patterns\"", "                    {/* eslint-disable-next-line react/no-unescaped-entities -- pre-existing, moved as-is (AB#3499) */}\n                    Use <strong>Add Custom Category</strong> to create your own skill groups like \"Architecture Patterns\""], ["  const allCustomCategories: CustomCategory[] = (categorizedSkills as any).custom_categories || [];\n", "  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- pre-existing, moved as-is (AB#3499)\n  const allCustomCategories: CustomCategory[] = (categorizedSkills as any).custom_categories || [];\n"], ["  const hiddenPredefined: string[] = (categorizedSkills as any).hidden_predefined_categories || [];\n", "  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- pre-existing, moved as-is (AB#3499)\n  const hiddenPredefined: string[] = (categorizedSkills as any).hidden_predefined_categories || [];\n"]],
+  [`${RB}creation/_components/editor/sections/Skills.tsx`]: [["  const allCustomCategories: CustomCategory[] = (categorizedSkills as any).custom_categories || [];\n", "  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- pre-existing, moved as-is (AB#3499)\n  const allCustomCategories: CustomCategory[] = (categorizedSkills as any).custom_categories || [];\n"], ["  const hiddenPredefined: string[] = (categorizedSkills as any).hidden_predefined_categories || [];\n", "  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- pre-existing, moved as-is (AB#3499)\n  const hiddenPredefined: string[] = (categorizedSkills as any).hidden_predefined_categories || [];\n"]],
   [`${RB}creation/_components/editor/sections/WorkExperience.tsx`]: [["                              <div className=\"mt-1 italic\">e.g. \"Led a team of 8 engineers", "                              {/* eslint-disable-next-line react/no-unescaped-entities -- pre-existing, moved as-is (AB#3499) */}\n                              <div className=\"mt-1 italic\">e.g. \"Led a team of 8 engineers"]],
 };
 
@@ -228,6 +240,9 @@ const TEMPLATE_PREFIX = /`((?:\.{1,2}\/)*(?:src\/)?app\/[^`$\n]*)\$\{/g;
 const SEGMENTED_MOVED = /['"`]\(resume\)['"`]|['"`]browse-templates['"`]/;
 const FS_READ = /\b(readFileSync|readdirSync|readFile|readdir|existsSync|statSync|globSync|glob)\s*\(/;
 const isBridge = (p: string) => readFileSync(join(process.cwd(), p), "utf8").includes("@refactor-bridge");
+// a file develop2 added to the bridge-only sections folder after the move, left at its develop2 path by the 2026-11-23 sync (AB#3593):
+// the other 29 files there are still bridges, so a scan of that folder alone still misses the moved editors - count it like a bridge here
+const LEFT_BY_SYNC = new Set(["src/app/(resume)/builder/creation/_components/editor/sections/SummaryDetailsModal.tsx"]);
 const toRepoPath = (testFile: string, lit: string) => {
   if (lit.startsWith("src/")) return lit;
   if (lit.startsWith("app/")) return `src/${lit}`;
@@ -253,7 +268,7 @@ const pathScanProblems = (rawText: string, testFile = "src/tests/unit/x.test.ts"
     if (!existsSync(abs)) continue;
     if (statSync(abs).isDirectory()) {
       const code = readdirSync(abs).filter((f) => /\.(tsx?|jsx?)$/.test(f)).map((f) => `${p}/${f}`);
-      if (code.length === 0 || !code.every(isBridge)) continue;
+      if (code.length === 0 || !code.every((c) => isBridge(c) || LEFT_BY_SYNC.has(c))) continue;
       const mapped = MOVED_PREFIXES.find(([o]) => `${p}/`.startsWith(o));
       const counterpart = mapped ? `${mapped[1]}${`${p}/`.slice(mapped[0].length)}`.replace(/\/+$/, "") : null;
       if (counterpart ? !quoted(counterpart) : !/['"`]src\/modules\//.test(text)) problems.push(`bridge-only folder ${p}`);
@@ -298,13 +313,63 @@ const mockers = (p: string) => {
 
 // resume-builder front door names at base 734b69b1 (this PR changes only its header comment)
 const DOOR_NAMES = [
-  "DOMAIN_FAMILY_IMAGES", "FALLBACK_TEMPLATE_IMAGE", "RESUME_BODY_FONT_SIZE", "RESUME_NAME_FONT_SIZE", "RESUME_SECTION_HEADING_FONT_SIZE", "SECTION_KEY_TO_DISPLAY_NAME",
-  "SECTION_STATE_KEYS", "SUMMARY_MAX_LENGTH", "SUMMARY_MAX_STORED_LENGTH", "SUMMARY_WARN_AT", "addCareerLevelSections", "buildBuilderSectionPayload",
-  "clipTextToRoom", "companies", "countryCodes", "detectCareerLevel", "getDomainSectionOrder", "getScoreSectionAction",
-  "getSectionOrder", "getSectionOrderByDomainAndCareer", "getSectionOrderFromTemplate", "initialSections", "isSectionKnownEmpty", "joinDateRange",
-  "locations", "markPreviewSection", "previewSectionKey", "roles", "sectionHasSavedData", "sectionIcons",
-  "sectionRequiredFields", "sectionsForOrderList", "summaryVisibleLength", "technologies", "toBuilderPayloadKey", "withResumeTypeScale",
+  "COMPLETION_SECTIONS", "DOMAIN_FAMILY_IMAGES", "FALLBACK_TEMPLATE_IMAGE", "REQUIRED_ENTRY_FIELDS", "RESUME_BODY_FONT_SIZE", "RESUME_NAME_FONT_SIZE",
+  "RESUME_SECTION_HEADING_FONT_SIZE", "SECTION_KEY_TO_DISPLAY_NAME", "SECTION_STATE_KEYS", "SUMMARY_MAX_LENGTH", "SUMMARY_MAX_STORED_LENGTH", "SUMMARY_WARN_AT",
+  "addCareerLevelSections", "buildBuilderSectionPayload", "canonicalSectionIcons", "clipTextToRoom", "companies", "countryCodes",
+  "detectCareerLevel", "domainRequiredPersonalInfoKeys", "getDomainSectionOrder", "getScoreSectionAction", "getSectionOrder", "getSectionOrderByDomainAndCareer",
+  "getSectionOrderFromTemplate", "initialSections", "isSectionKnownEmpty", "joinDateRange", "locations", "markPreviewSection",
+  "previewSectionKey", "roles", "sectionCompletionStatus", "sectionHasAnyContent", "sectionHasSavedData", "sectionIconAliases",
+  "sectionIcons", "sectionRequiredFields", "sectionsForOrderList", "summaryVisibleLength", "technologies", "toBuilderPayloadKey",
+  "withResumeTypeScale",
 ];
+
+// develop2 sync 2026-11-23 (AB#3593, develop2 269cc04a = PRs #558-#562): develop2 changed the files in SYNCED after they moved here; the sync
+// ported each change into the moved leaf, so each leaf now equals the develop2 file at 269cc04a (+ FIXES, + toOldAlias) and the
+// runtime-name and relative-import lists below include what develop2 added (old path still the bridge exactly as before)
+const SYNC_D2 = "269cc04a";
+const SYNCED = new Set<string>([
+  "app/(resume)/builder/creation/_components/editor/sections/Achievements.tsx",
+  "app/(resume)/builder/creation/_components/editor/sections/Awards.tsx",
+  "app/(resume)/builder/creation/_components/editor/sections/BarAdmissionsAndLicenses.tsx",
+  "app/(resume)/builder/creation/_components/editor/sections/CertificatesAndClearances.tsx",
+  "app/(resume)/builder/creation/_components/editor/sections/Certifications.tsx",
+  "app/(resume)/builder/creation/_components/editor/sections/ConferencePresentations.tsx",
+  "app/(resume)/builder/creation/_components/editor/sections/EditorialActivities.tsx",
+  "app/(resume)/builder/creation/_components/editor/sections/Education.tsx",
+  "app/(resume)/builder/creation/_components/editor/sections/Hobbies.tsx",
+  "app/(resume)/builder/creation/_components/editor/sections/Interests.tsx",
+  "app/(resume)/builder/creation/_components/editor/sections/Internships.tsx",
+  "app/(resume)/builder/creation/_components/editor/sections/Languages.tsx",
+  "app/(resume)/builder/creation/_components/editor/sections/Licenses.tsx",
+  "app/(resume)/builder/creation/_components/editor/sections/MaritimeCertifications.tsx",
+  "app/(resume)/builder/creation/_components/editor/sections/Patents.tsx",
+  "app/(resume)/builder/creation/_components/editor/sections/PersonalInfo.tsx",
+  "app/(resume)/builder/creation/_components/editor/sections/PortsExperience.tsx",
+  "app/(resume)/builder/creation/_components/editor/sections/ProfessionalSummary.tsx",
+  "app/(resume)/builder/creation/_components/editor/sections/Projects.tsx",
+  "app/(resume)/builder/creation/_components/editor/sections/Publications.tsx",
+  "app/(resume)/builder/creation/_components/editor/sections/References.tsx",
+  "app/(resume)/builder/creation/_components/editor/sections/ResearchGrants.tsx",
+  "app/(resume)/builder/creation/_components/editor/sections/SeaServiceRecord.tsx",
+  "app/(resume)/builder/creation/_components/editor/sections/ServiceRecord.tsx",
+  "app/(resume)/builder/creation/_components/editor/sections/Skills.tsx",
+  "app/(resume)/builder/creation/_components/editor/sections/VesselsOperated.tsx",
+  "app/(resume)/builder/creation/_components/editor/sections/Volunteering.tsx",
+  "app/(resume)/builder/creation/_components/editor/sections/WorkExperience.tsx",
+]);
+// the 10 files develop2 ADDED at old paths stay where develop2 put them (a sync moves nothing). Where develop2's file imported one of
+// them relatively, the ported leaf imports it by its old '@/app/...' alias instead (no layout shim, so no extra module in the page JS;
+// AB#3593 fix round); toOldAlias makes exactly that edit to develop2's text. sync1123OldPathImports.test pins every such import.
+const D2_LEFT_AT_OLD_PATH = [
+  "creation/_components/editor/AddEntryButton", "creation/_components/editor/sections/SummaryDetailsModal", "creation/_lib/suggestionOptions",
+  "creation/_lib/summaryDetails", "creation/_utils/adoptResumeEntries", "creation/_utils/changedTextBaselines", "creation/_utils/entryOrder",
+  "creation/_utils/safeStorage", "creation/_utils/sectionDeleteRules", "start/_components/importProgress",
+].map((p) => `app/(resume)/builder/${p}`);
+const toOldAlias = (oldPath: string, text: string) =>
+  text.replace(/(\bfrom\s*|\bimport\s*\(\s*)(['"])(\.{1,2}\/[^'"]+)\2/g, (m, pre: string, q: string, rel: string) => {
+    const target = normalize(join(dirname(oldPath), rel)).replace(/\\/g, "/").replace(/\.(tsx?|jsx?)$/, "");
+    return D2_LEFT_AT_OLD_PATH.includes(target) ? `${pre}${q}@/${target}${q}` : m;
+  });
 
 describe("resume-builder part 4 bridges: the 29 section editors (AB#3499)", () => {
   it("covers all 29 moved files", () => {
@@ -313,18 +378,19 @@ describe("resume-builder part 4 bridges: the 29 section editors (AB#3499)", () =
 
   // the runtime name lists above were taken from the TypeScript checker at base 734b69b1; this pins them to the base tree itself
   // (the moved leaves must stay byte-identical to their base blobs in this PR, so a removal from both leaf and bridge cannot pass)
-  it.each(ITEMS)("%s: the moved leaf is byte-identical to the file at base 734b69b1", (oldPath, leaf) => {
+  it.each(ITEMS)("%s: the moved leaf is byte-identical to the file at base 734b69b1 (develop2 269cc04a + toOldAlias for SYNCED)", (oldPath, leaf) => {
     let base: string;
     try {
-      base = execFileSync("git", ["rev-parse", `734b69b1:src/${oldPath}`], { cwd: process.cwd(), encoding: "utf8" }).trim();
+      base = execFileSync("git", ["rev-parse", `${SYNCED.has(oldPath) ? SYNC_D2 : "734b69b1"}:src/${oldPath}`], { cwd: process.cwd(), encoding: "utf8" }).trim();
     } catch {
       // base commit not in this clone (shallow CI checkout): the name lists above still pin the exports; say so instead of a silent pass
       console.warn(`resumeBuilderPart4Bridges: base 734b69b1 not in this clone - blob check skipped for ${oldPath}`);
       return;
     }
-    if (FIXES[leaf]) {
-      let expected = execFileSync("git", ["show", `734b69b1:src/${oldPath}`], { cwd: process.cwd(), encoding: "utf8" });
-      for (const [before, after] of FIXES[leaf]) {
+    if (FIXES[leaf] || SYNCED.has(oldPath)) {
+      let expected = execFileSync("git", ["show", `${SYNCED.has(oldPath) ? SYNC_D2 : "734b69b1"}:src/${oldPath}`], { cwd: process.cwd(), encoding: "utf8" });
+      if (SYNCED.has(oldPath)) expected = toOldAlias(oldPath, expected);
+      for (const [before, after] of FIXES[leaf] ?? []) {
         expect(expected.split(before).length - 1, `${leaf}: ${before}`).toBe(1);
         expected = expected.replace(before, after);
       }
@@ -391,7 +457,7 @@ describe("resume-builder part 4 bridges: the 29 section editors (AB#3499)", () =
         expect(isCast || isComment, after).toBe(true);
       }
     }
-    expect(Object.values(FIXES).flat()).toHaveLength(18);
+    expect(Object.values(FIXES).flat()).toHaveLength(17);
   });
 
   it("the resume-builder front door publishes the same names and none of the moved files", () => {
@@ -403,9 +469,9 @@ describe("resume-builder part 4 bridges: the 29 section editors (AB#3499)", () =
     expect(read(`modules/${RB}index.ts`)).not.toMatch(/['"]\.\/(start|creation\/_(hooks|context|components)|templates\/_utils\/educationScoreCell)/);
   });
 
-  it("no test mocks an old path the moved sections bypass; the 11 repointed tests mock the leaves", () => {
+  it("no test mocks an old path the moved sections bypass; the 11 repointed tests (+ 13 synced develop2 tests) mock the leaves", () => {
     for (const p of BYPASSED) expect(mockers(`${C}${p}`), p).toEqual([]);
-    for (const f of REPOINTED_TESTS) {
+    for (const f of [...REPOINTED_TESTS, ...SYNC_REPOINTED_TESTS]) {
       const txt = readFileSync(join(process.cwd(), f), "utf8");
       expect(txt, f).toMatch(new RegExp(`vi\\.mock\\(\\s*['"]@/modules/${esc(RB)}creation/`));
     }

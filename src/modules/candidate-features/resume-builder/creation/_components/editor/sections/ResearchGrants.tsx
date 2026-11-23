@@ -1,10 +1,11 @@
 import React, { useRef, useEffect, useState } from "react";
+import { entriesWithEditingInPlace } from "@/app/(resume)/builder/creation/_utils/entryOrder";
 import { useResume } from "../../../_context/ResumeContext";
 import { useValidation } from "../../../_hooks/useValidation";
 import { toast } from "sonner";
 import { Trash2 } from 'lucide-react';
 import { RiEdit2Fill } from 'react-icons/ri';
-import { LuPlus } from 'react-icons/lu';
+import AddEntryButton from '@/app/(resume)/builder/creation/_components/editor/AddEntryButton';
 import { deleteResumeSectionItem } from "@/api/resumeApi";
 import { deleteSectionItemFromEnhancedResume } from "@/api/enhancerApi";
 import { waitForSectionAutosaveBeforeDelete } from "../../../_utils/sectionDeleteGuard";
@@ -36,6 +37,8 @@ const ResearchGrants: React.FC = () => {
   const searchParams = useSearchParams();
   const isEnhancedResume = searchParams.get("source") === "enhanced";
   const { errors, validateRequired, clearError } = useValidation();
+  const errorOf = (editIndex: number, field: string) =>
+    errors[`research_grants-${savedEntries.length + editIndex}-${field}`];
 
   const showTips = true;
   const [deletingIndex, setDeletingIndex] = useState<number | null>(null);
@@ -62,6 +65,9 @@ const ResearchGrants: React.FC = () => {
     return [];
   });
 
+  // Where the entry open in the editor was taken from, so it goes back there and not to the end.
+  const [editingOriginalIndex, setEditingOriginalIndex] = useState<number | null>(null);
+
   useEffect(() => {
     type ValidateEvent = CustomEvent<{ section: string; resultRef: { valid: boolean } }>;
     const handleValidateSave = (e: ValidateEvent) => {
@@ -82,10 +88,7 @@ const ResearchGrants: React.FC = () => {
   }, [editingEntries, savedEntries, validateRequired]);
 
   useEffect(() => {
-    const validEntries = [
-      ...savedEntries,
-      ...editingEntries.filter(hasValidData)
-    ];
+    const validEntries = entriesWithEditingInPlace(savedEntries, editingEntries.filter(hasValidData), editingOriginalIndex);
     setResumeData(prev => {
       const prevItems = (prev.researchGrants ?? []) as Array<Record<string, unknown>>;
       const merged = validEntries.map((entry, idx) => {
@@ -96,7 +99,7 @@ const ResearchGrants: React.FC = () => {
       if (JSON.stringify(prev.researchGrants) === JSON.stringify(merged)) return prev;
       return { ...prev, researchGrants: merged };
     });
-  }, [savedEntries, editingEntries]);
+  }, [savedEntries, editingEntries, editingOriginalIndex]);
 
   useEffect(() => {
     if (!resumeData.researchGrants?.length) return;
@@ -129,6 +132,7 @@ const ResearchGrants: React.FC = () => {
   };
 
   const addNewEntry = () => {
+    setEditingOriginalIndex(null);
     setEditingEntries([emptyGrant()]);
   };
 
@@ -166,6 +170,7 @@ const ResearchGrants: React.FC = () => {
   };
 
   const editEntry = (index: number) => {
+    setEditingOriginalIndex(index);
     const entryToEdit = savedEntries[index];
     const updatedSaved = [...savedEntries];
     updatedSaved.splice(index, 1);
@@ -221,12 +226,7 @@ const ResearchGrants: React.FC = () => {
           </div>
 
           {editingEntries.length === 0 && (
-            <button
-              onClick={addNewEntry}
-              className="flex items-center gap-2 text-blue-600 hover:text-blue-800 text-sm mt-4"
-            >
-              <LuPlus size={16} /> Add Research Grant
-            </button>
+            <AddEntryButton label="Add research grant" onClick={addNewEntry} />
           )}
         </div>
       )}
@@ -248,13 +248,10 @@ const ResearchGrants: React.FC = () => {
                     value={grant.grantTitle}
                     onChange={(e) => handleChange(editIndex, 'grantTitle', e.target.value)}
                     onBlur={() => validateRequired("research_grants", savedEntries.length + editIndex, { grantTitle: grant.grantTitle })}
-                    className={`w-full px-3 py-3.5 text-sm rounded-md text-black hover:bg-gray-100 bg-[#faf9f8] border-2 ${
-                      errors[`research_grants-${savedEntries.length + editIndex}-grantTitle`] ? "border-red-500 focus:border-red-500" : "border-transparent focus:border-[#2557a7]"
-                    } focus:outline-none`}
+                    aria-invalid={!!errorOf(editIndex, 'grantTitle')}
+                    className={`w-full px-3 py-3.5 text-sm rounded-md text-black hover:bg-gray-100 bg-[#faf9f8] border-2 focus:outline-none ${errorOf(editIndex, 'grantTitle') ? "border-red-500 focus:border-red-500" : "border-transparent focus:border-[#2557a7]"}`}
                   />
-                  {errors[`research_grants-${savedEntries.length + editIndex}-grantTitle`] && (
-                    <span className="text-xs text-red-500">{errors[`research_grants-${savedEntries.length + editIndex}-grantTitle`]}</span>
-                  )}
+                  {errorOf(editIndex, 'grantTitle') && <span className="text-xs text-red-500">{errorOf(editIndex, 'grantTitle')}</span>}
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
@@ -268,13 +265,10 @@ const ResearchGrants: React.FC = () => {
                       value={grant.fundingAgency}
                       onChange={(e) => handleChange(editIndex, 'fundingAgency', e.target.value)}
                       onBlur={() => validateRequired("research_grants", savedEntries.length + editIndex, { fundingAgency: grant.fundingAgency })}
-                      className={`w-full px-3 py-3.5 text-sm rounded-md text-black hover:bg-gray-100 bg-[#faf9f8] border-2 ${
-                        errors[`research_grants-${savedEntries.length + editIndex}-fundingAgency`] ? "border-red-500 focus:border-red-500" : "border-transparent focus:border-[#2557a7]"
-                      } focus:outline-none`}
+                      aria-invalid={!!errorOf(editIndex, 'fundingAgency')}
+                      className={`w-full px-3 py-3.5 text-sm rounded-md text-black hover:bg-gray-100 bg-[#faf9f8] border-2 focus:outline-none ${errorOf(editIndex, 'fundingAgency') ? "border-red-500 focus:border-red-500" : "border-transparent focus:border-[#2557a7]"}`}
                     />
-                    {errors[`research_grants-${savedEntries.length + editIndex}-fundingAgency`] && (
-                      <span className="text-xs text-red-500">{errors[`research_grants-${savedEntries.length + editIndex}-fundingAgency`]}</span>
-                    )}
+                    {errorOf(editIndex, 'fundingAgency') && <span className="text-xs text-red-500">{errorOf(editIndex, 'fundingAgency')}</span>}
                   </div>
                   <div>
                     <label className="block text-sm font-semibold text-[#3b3b3b] mb-1">

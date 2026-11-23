@@ -86,3 +86,22 @@ export function getEnhancedCurrentScore(score: ATSScore | null | undefined): num
   // from an incomplete breakdown.
   return 0;
 }
+
+/**
+ * The enhancer score as it is shown: one decimal, not a whole number. Many fixes recover only 0.2 or 0.4 points,
+ * which a whole-number score never shows, so a user who applied one could not see the score move.
+ */
+export function roundScoreForDisplay(score: number): number {
+  return Math.round(score * 10) / 10;
+}
+
+/** `roundScoreForDisplay` as text, always with its decimal: "72.0", "72.4". */
+export function formatEnhancedScore(score: number): string {
+  return roundScoreForDisplay(score).toFixed(1);
+}
+
+/** Points a fix recovers, as text: "0.4", never rounded to 0 ("0.04" when it is that small). */
+export function formatPoints(points: number): string {
+  const oneDecimal = Number(points.toFixed(1));
+  return String(oneDecimal > 0 ? oneDecimal : Number(points.toFixed(2)));
+}

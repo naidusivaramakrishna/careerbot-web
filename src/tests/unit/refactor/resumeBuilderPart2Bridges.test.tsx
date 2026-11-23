@@ -115,35 +115,35 @@ const ITEMS: Item[] = [
   ["app/(resume)/builder/creation/_utils/customSectionIdentity.ts", "candidate-features/resume-builder/creation/_utils/customSectionIdentity.ts", null, "n", oldCustomSectionIdentity as Mod, newCustomSectionIdentity as Mod,
     ["extractNamedCustomSection", "findCustomSectionByName", "hasRenderableCustomSectionContent", "isAbbreviationPeriod", "isRedundantCustomSectionFieldLabel", "normalizeCustomSectionName", "splitCompetencyLabel"], []],
   ["app/(resume)/builder/creation/_utils/enhancedScore.ts", "candidate-features/resume-builder/creation/_utils/enhancedScore.ts", null, "n", oldEnhancedScore as Mod, newEnhancedScore as Mod,
-    ["getEnhancedCurrentScore"], []],
+    ["formatEnhancedScore", "formatPoints", "getEnhancedCurrentScore", "roundScoreForDisplay"], []],
   ["app/(resume)/builder/creation/_utils/enhancedSuggestionGroups.ts", "candidate-features/resume-builder/creation/_utils/enhancedSuggestionGroups.ts", null, "n", oldEnhancedSuggestionGroups as Mod, newEnhancedSuggestionGroups as Mod,
     ["bulkChildren", "isBulkAutoFixSuggestion", "suggestionProgressWeight", "withoutPendingChildrenOfFixedBulkSuggestions"], []],
   ["app/(resume)/builder/creation/_utils/fixedSuggestionsStorage.ts", "candidate-features/resume-builder/creation/_utils/fixedSuggestionsStorage.ts", null, "n", oldFixedSuggestionsStorage as Mod, newFixedSuggestionsStorage as Mod,
     ["FIXED_SUGGESTIONS_STORAGE_PREFIX", "FIXED_TEXT_STORAGE_PREFIX", "clearStoredFixedSuggestions", "clearStoredFixedText"], []],
   ["app/(resume)/builder/creation/_utils/fixedTextHighlight.ts", "candidate-features/resume-builder/creation/_utils/fixedTextHighlight.ts", null, "n", oldFixedTextHighlight as Mod, newFixedTextHighlight as Mod,
-    ["collectTextUnits", "diffTextUnits", "displayVariants", "findHighlightRanges", "toPlainLines", "unitBelongsToSuggestionSection", "unitKey"], []],
+    ["collectTextUnits", "diffTextUnits", "displayVariants", "findHighlightRanges", "toPlainLines", "unitBelongsToSuggestionSection", "unitIsInSuggestionSection", "unitKey"], []],
   ["app/(resume)/builder/creation/_utils/sectionDeleteGuard.ts", "candidate-features/resume-builder/creation/_utils/sectionDeleteGuard.ts", null, "n", oldSectionDeleteGuard as Mod, newSectionDeleteGuard as Mod,
     ["RESUME_ITEM_DELETED_EVENT", "suppressNextSectionAutosave", "waitForSectionAutosaveBeforeDelete"], []],
   ["app/(resume)/builder/creation/_utils/skillAddedEvent.ts", "candidate-features/resume-builder/creation/_utils/skillAddedEvent.ts", null, "n", oldSkillAddedEvent as Mod, newSkillAddedEvent as Mod,
     ["SKILL_ADDED_EVENT", "announceSkillAdded"], []],
   ["app/(resume)/builder/creation/_utils/skillCategoryName.ts", "candidate-features/resume-builder/creation/_utils/skillCategoryName.ts", null, "n", oldSkillCategoryName as Mod, newSkillCategoryName as Mod,
-    ["isBuiltInCategoryName", "renameCategoryErrorMessage"], []],
+    ["builtInCategoryKey", "customCategoryApiName", "deleteCategoryErrorMessage", "isBuiltInCategoryName", "isSkillNotFoundError", "removeFromEveryBucket", "removeFromFirstBucket", "removeSkillFromBuckets", "renameCategoryErrorMessage", "skillCategoryApiNames"], []],
   ["app/(resume)/builder/creation/_utils/suggestionSection.ts", "candidate-features/resume-builder/creation/_utils/suggestionSection.ts", null, "n", oldSuggestionSection as Mod, newSuggestionSection as Mod,
-    ["SUGGESTION_SECTION_MAP", "findSoftSkillSuggestion", "getChangedSatisfiedManualSuggestions", "getSectionValue", "isSameCardStillPending", "isSoftSkillSuggestion", "isStructuralSuggestionSatisfied", "suggestionsToConfirm", "toSuggestionSectionKey"], []],
+    ["SUGGESTION_SECTION_MAP", "entryDateValue", "entryFieldValue", "findSoftSkillSuggestion", "getChangedSatisfiedManualSuggestions", "getSectionValue", "isCardSettledByResume", "isCertificateCardSettledByResume", "isPositionalCertificateCard", "isPositionalEntryCard", "isRejudgedBulletCard", "isSameCardStillPending", "isSoftSkillSuggestion", "isStructuralSuggestionSatisfied", "parseEntryDateCard", "parseEntryFieldCard", "sectionsResolvedBySave", "suggestionsToConfirm", "toSuggestionSectionKey"], []],
   ["app/(resume)/builder/creation/_lib/appendSuggestionBullet.ts", "candidate-features/resume-builder/creation/_lib/appendSuggestionBullet.ts", null, "n", oldAppendSuggestionBullet as Mod, newAppendSuggestionBullet as Mod,
-    ["appendSuggestionBullet"], []],
+    ["appendSuggestionBullet", "setSuggestionParagraph"], []],
   ["app/(resume)/builder/creation/_lib/builderFixHighlights.ts", "candidate-features/resume-builder/creation/_lib/builderFixHighlights.ts", null, "n", oldBuilderFixHighlights as Mod, newBuilderFixHighlights as Mod,
     ["clearBuilderFixUnits", "setBuilderFixUnits", "useBuilderFixHighlightUnits"], []],
   ["app/(resume)/builder/creation/_lib/computePreviewScore.ts", "candidate-features/resume-builder/creation/_lib/computePreviewScore.ts", null, "n", oldComputePreviewScore as Mod, newComputePreviewScore as Mod,
     ["computePreviewScore"], []],
   ["app/(resume)/builder/creation/_lib/previewScoreRules.ts", "candidate-features/resume-builder/creation/_lib/previewScoreRules.ts", null, "n", oldPreviewScoreRules as Mod, newPreviewScoreRules as Mod,
-    ["SCORE_WEIGHTS", "calculateFinalScore", "calculateScoreBreakdown", "generateSuggestions", "getScoreBand"], []],
+    ["SCORE_TONE_COLORS", "SCORE_TONE_LABELS", "SCORE_WEIGHTS", "calculateFinalScore", "calculateScoreBreakdown", "generateSuggestions", "getScoreBand", "getScoreTone", "getScoreToneBand", "scoreToneColors", "scoreToneLabel"], []],
   ["app/(resume)/builder/creation/_hooks/useAISuggestions.ts", "candidate-features/resume-builder/creation/_hooks/useAISuggestions.ts", null, "n", oldUseAISuggestions as Mod, newUseAISuggestions as Mod,
     ["useAISuggestions"], []],
   ["app/(resume)/builder/creation/_hooks/useFixedTextHighlights.ts", "candidate-features/resume-builder/creation/_hooks/useFixedTextHighlights.ts", null, "n", oldUseFixedTextHighlights as Mod, newUseFixedTextHighlights as Mod,
     ["forgetFixedTextFor", "resetFixedTextBaselines", "unitsWritingText", "useFixedTextHighlights"], []],
   ["app/(resume)/builder/creation/_hooks/useModalMountVersion.ts", "candidate-features/resume-builder/creation/_hooks/useModalMountVersion.ts", null, "n", oldUseModalMountVersion as Mod, newUseModalMountVersion as Mod,
-    ["useModalMountVersion"], []],
+    ["reloadAndOpenSection", "useModalMountVersion", "useReportFormDraft"], []],
   ["app/(resume)/builder/creation/_hooks/usePreviewLayout.ts", "candidate-features/resume-builder/creation/_hooks/usePreviewLayout.ts", null, "n", oldUsePreviewLayout as Mod, newUsePreviewLayout as Mod,
     ["BASE_BODY_SIZE_PX", "applyPreviewLayout", "usePreviewLayout"], []],
   ["app/(resume)/builder/creation/_hooks/useResumeScorePreview.ts", "candidate-features/resume-builder/creation/_hooks/useResumeScorePreview.ts", "\"use client\";", "c", oldUseResumeScorePreview as Mod, newUseResumeScorePreview as Mod,
@@ -181,6 +181,7 @@ const RELATIVE: Record<string, string[]> = {
   [`${RB}start/_components/ResumeCard.tsx`]: ["../list/page", "./ResumeThumbnail", "./resumeCompletion"],
   [`${RB}start/_components/YourResumes.tsx`]: ["../page", "./ResumeThumbnail"],
   [`${RB}creation/_components/score/FullAtsScoreCard.tsx`]: ["./MultiColorCircularScore"],
+  [`${RB}creation/_components/score/MultiColorCircularScore.tsx`]: ["../../_lib/previewScoreRules"],
 };
 
 // old paths a moved file now bypasses (its relative import reaches the moved sibling or an already-moved leaf). A vi.mock of one of these
@@ -241,13 +242,47 @@ const mockers = (p: string) => {
 
 // resume-builder front door names at base 12fb20c6 (this PR changes only its header comment)
 const DOOR_NAMES = [
-  "DOMAIN_FAMILY_IMAGES", "FALLBACK_TEMPLATE_IMAGE", "RESUME_BODY_FONT_SIZE", "RESUME_NAME_FONT_SIZE", "RESUME_SECTION_HEADING_FONT_SIZE", "SECTION_KEY_TO_DISPLAY_NAME",
-  "SECTION_STATE_KEYS", "SUMMARY_MAX_LENGTH", "SUMMARY_MAX_STORED_LENGTH", "SUMMARY_WARN_AT", "addCareerLevelSections", "buildBuilderSectionPayload",
-  "clipTextToRoom", "companies", "countryCodes", "detectCareerLevel", "getDomainSectionOrder", "getScoreSectionAction",
-  "getSectionOrder", "getSectionOrderByDomainAndCareer", "getSectionOrderFromTemplate", "initialSections", "isSectionKnownEmpty", "joinDateRange",
-  "locations", "markPreviewSection", "previewSectionKey", "roles", "sectionHasSavedData", "sectionIcons",
-  "sectionRequiredFields", "sectionsForOrderList", "summaryVisibleLength", "technologies", "toBuilderPayloadKey", "withResumeTypeScale",
+  "COMPLETION_SECTIONS", "DOMAIN_FAMILY_IMAGES", "FALLBACK_TEMPLATE_IMAGE", "REQUIRED_ENTRY_FIELDS", "RESUME_BODY_FONT_SIZE", "RESUME_NAME_FONT_SIZE",
+  "RESUME_SECTION_HEADING_FONT_SIZE", "SECTION_KEY_TO_DISPLAY_NAME", "SECTION_STATE_KEYS", "SUMMARY_MAX_LENGTH", "SUMMARY_MAX_STORED_LENGTH", "SUMMARY_WARN_AT",
+  "addCareerLevelSections", "buildBuilderSectionPayload", "canonicalSectionIcons", "clipTextToRoom", "companies", "countryCodes",
+  "detectCareerLevel", "domainRequiredPersonalInfoKeys", "getDomainSectionOrder", "getScoreSectionAction", "getSectionOrder", "getSectionOrderByDomainAndCareer",
+  "getSectionOrderFromTemplate", "initialSections", "isSectionKnownEmpty", "joinDateRange", "locations", "markPreviewSection",
+  "previewSectionKey", "roles", "sectionCompletionStatus", "sectionHasAnyContent", "sectionHasSavedData", "sectionIconAliases",
+  "sectionIcons", "sectionRequiredFields", "sectionsForOrderList", "summaryVisibleLength", "technologies", "toBuilderPayloadKey",
+  "withResumeTypeScale",
 ];
+
+// develop2 sync 2026-11-23 (AB#3593, develop2 269cc04a = PRs #558-#562): develop2 changed the files in SYNCED after they moved here; the sync
+// ported each change into the moved leaf, so each leaf now equals the develop2 file at 269cc04a (+ FIXES, + toOldAlias) and the
+// runtime-name and relative-import lists below include what develop2 added (old path still the bridge exactly as before)
+const SYNC_D2 = "269cc04a";
+const SYNCED = new Set<string>([
+  "app/(resume)/builder/creation/_utils/enhancedScore.ts",
+  "app/(resume)/builder/creation/_utils/fixedSuggestionsStorage.ts",
+  "app/(resume)/builder/creation/_utils/fixedTextHighlight.ts",
+  "app/(resume)/builder/creation/_utils/skillCategoryName.ts",
+  "app/(resume)/builder/creation/_utils/suggestionSection.ts",
+  "app/(resume)/builder/creation/_lib/appendSuggestionBullet.ts",
+  "app/(resume)/builder/creation/_lib/previewScoreRules.ts",
+  "app/(resume)/builder/creation/_hooks/useAISuggestions.ts",
+  "app/(resume)/builder/creation/_hooks/useFixedTextHighlights.ts",
+  "app/(resume)/builder/creation/_hooks/useModalMountVersion.ts",
+  "app/(resume)/builder/creation/_context/ScoreContext.tsx",
+  "app/(resume)/builder/creation/_components/score/MultiColorCircularScore.tsx",
+]);
+// the 10 files develop2 ADDED at old paths stay where develop2 put them (a sync moves nothing). Where develop2's file imported one of
+// them relatively, the ported leaf imports it by its old '@/app/...' alias instead (no layout shim, so no extra module in the page JS;
+// AB#3593 fix round); toOldAlias makes exactly that edit to develop2's text. sync1123OldPathImports.test pins every such import.
+const D2_LEFT_AT_OLD_PATH = [
+  "creation/_components/editor/AddEntryButton", "creation/_components/editor/sections/SummaryDetailsModal", "creation/_lib/suggestionOptions",
+  "creation/_lib/summaryDetails", "creation/_utils/adoptResumeEntries", "creation/_utils/changedTextBaselines", "creation/_utils/entryOrder",
+  "creation/_utils/safeStorage", "creation/_utils/sectionDeleteRules", "start/_components/importProgress",
+].map((p) => `app/(resume)/builder/${p}`);
+const toOldAlias = (oldPath: string, text: string) =>
+  text.replace(/(\bfrom\s*|\bimport\s*\(\s*)(['"])(\.{1,2}\/[^'"]+)\2/g, (m, pre: string, q: string, rel: string) => {
+    const target = normalize(join(dirname(oldPath), rel)).replace(/\\/g, "/").replace(/\.(tsx?|jsx?)$/, "");
+    return D2_LEFT_AT_OLD_PATH.includes(target) ? `${pre}${q}@/${target}${q}` : m;
+  });
 
 describe("resume-builder part 2 bridges: builder utils/hooks/score, resume list cards (AB#3493)", () => {
   it("covers all 27 moved files", () => {
@@ -256,13 +291,18 @@ describe("resume-builder part 2 bridges: builder utils/hooks/score, resume list 
 
   // the runtime name lists above were taken from the TypeScript checker at base 12fb20c6; this pins them to the base tree itself
   // (the moved leaves must stay byte-identical to their base blobs in this PR, so a removal from both leaf and bridge cannot pass)
-  it.each(ITEMS)("%s: the moved leaf is byte-identical to the file at base 12fb20c6", (oldPath, leaf) => {
+  it.each(ITEMS)("%s: the moved leaf is byte-identical to the file at base 12fb20c6 (develop2 269cc04a + toOldAlias for SYNCED)", (oldPath, leaf) => {
     let base: string;
     try {
-      base = execFileSync("git", ["rev-parse", `12fb20c6:src/${oldPath}`], { cwd: process.cwd(), encoding: "utf8" }).trim();
+      base = execFileSync("git", ["rev-parse", `${SYNCED.has(oldPath) ? SYNC_D2 : "12fb20c6"}:src/${oldPath}`], { cwd: process.cwd(), encoding: "utf8" }).trim();
     } catch {
       // base commit not in this clone (shallow CI checkout): the name lists above still pin the exports; say so instead of a silent pass
       console.warn(`resumeBuilderPart2Bridges: base 12fb20c6 not in this clone - blob check skipped for ${oldPath}`);
+      return;
+    }
+    if (SYNCED.has(oldPath)) {
+      const d2 = execFileSync("git", ["show", `${SYNC_D2}:src/${oldPath}`], { cwd: process.cwd(), encoding: "utf8" });
+      expect(read(`modules/${leaf}`)).toBe(toOldAlias(oldPath, d2));
       return;
     }
     const now = execFileSync("git", ["hash-object", join("src/modules", leaf)], { cwd: process.cwd(), encoding: "utf8" }).trim();
