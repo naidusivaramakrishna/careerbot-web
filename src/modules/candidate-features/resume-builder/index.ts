@@ -43,5 +43,5 @@ export * from './creation/_utils/sectionsConfig';
 // Part 5a (AB#3530): creation templates tab helpers (AutoPaginator, CatalogueTab, SectionOrderPanel), ResumeRegionSelect, sectionLevelRules,
 // templates/skillsFilterByDomain and templates/_utils/corporateDomains moved here; NOT published here. Part 5b (PreviewPanel, EditorTab,
 // ResumeSide, ResumeContext, the templates, ScoreTab, ...) waits for the open develop2 builder PRs.
-// Part 5b-1 (AB#3595): templates/Template1-4 and creation/_components/PreviewPanel moved here; NOT published here (importers outside the
-// module keep the old bridge paths). Still at old paths: EditorTab, ResumeSide, ResumeContext, ScoreTab, TemplatesTab, TemplateOne-Five, ...
+// Part 5b-1 (AB#3595): templates/Template1-4 moved here; NOT published here (importers outside the
+// module keep the old bridge paths). Still at old paths: PreviewPanel (size rule), EditorTab, ResumeSide, ResumeContext, ScoreTab, TemplatesTab, TemplateOne-Five, ...
