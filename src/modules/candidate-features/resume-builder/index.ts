@@ -47,3 +47,6 @@ export * from './creation/_utils/sectionsConfig';
 // module keep the old bridge paths). Still at old paths (see 5b-2 below): PreviewPanel (size rule), EditorTab, ResumeSide, ResumeContext, ScoreTab, ...
 // Part 5b-2 (AB#3598): creation/_components/templates/TemplateOne-Five + TemplatesTab and AchievementRow (from components/common) moved here;
 // NOT published here (importers keep the old bridge paths). Still at old paths: PreviewPanel (size rule), EditorTab, ResumeSide, ScoreTab, ResumeContext.
+// Part 5b-3 (AB#3612): creation/_components/PreviewPanel, editor/EditorTab, score/ScoreTab, resumeSidebar/ResumeSide moved here; NOT published here. The
+// builder page, useBuilderDisplayScore and ResumeSide import the leaves (no old-path bridge in a page bundle); the old paths are bridges for tests.
+// Still at old paths: ResumeContext (SHARED-NO-HOME). The "Still at old paths" lists above are superseded by this line for PreviewPanel, EditorTab, ResumeSide, ScoreTab.

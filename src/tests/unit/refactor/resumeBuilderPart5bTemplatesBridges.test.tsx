@@ -2,8 +2,8 @@
  * Stage 3 resume-builder part 5b-1 (AB#3595): the 4 resume templates (templates/Template1-4) moved by git mv into
  * src/modules/candidate-features/resume-builder/templates/. Only import specifiers were rewritten (listed below); every other line is
  * byte-identical to the base blob at f59c1f9e. The old paths are bridges. Importers outside the module keep the old paths.
- * PreviewPanel was moved first and put back at its old path (page-JS size rule: its top-level `new Map` made webpack keep the bridge
- * module and grew 5 routes); it stays a real file at the old path, byte-identical to base. Delete together with the bridges in Stage 5.
+ * PreviewPanel was later moved too (AB#3612, resumeBuilderPart5b3DoorBridges.test.tsx): its old path is now a bridge and the route page imports the
+ * leaf. Delete together with the bridges in Stage 5.
  */
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
