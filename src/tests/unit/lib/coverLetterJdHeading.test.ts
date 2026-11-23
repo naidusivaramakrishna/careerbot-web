@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { inferCompanyFromJdHeading, inferJdHeadingDetails, inferLocationFromJdText, inferRoleTitleFromJdText } from "@/lib/coverLetterJdHeading";
+import { inferCompanyFromJdHeading, inferJdHeadingDetails, inferLocationFromJdText, inferRoleTitleFromJdText } from "@/modules/b2c/cover-letter/doors/jdHeading";
 
 describe("inferCompanyFromJdHeading", () => {
   it("reads the company after a dash in the heading (Solar Secure JD)", () => {

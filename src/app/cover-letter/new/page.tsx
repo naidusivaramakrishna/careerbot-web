@@ -41,7 +41,7 @@ import { useGenerateCoverLetter } from "@/hooks/useGenerateCoverLetter";
 import { useHasParsedResume } from "@/hooks/useHasParsedResume";
 import { useLatestParsedResume } from "@/hooks/useLatestParsedResume";
 import { mintIdempotencyKey } from "@/lib/idempotencyKey";
-import { inferCompanyFromJdHeading, inferLocationFromJdText, inferRoleTitleFromJdText } from "@/lib/coverLetterJdHeading";
+import { inferCompanyFromJdHeading, inferLocationFromJdText, inferRoleTitleFromJdText } from "@/modules/b2c/cover-letter/doors/jdHeading";
 import { getCorrelationId } from "@/lib/correlationId";
 import { logger } from "@/lib/logger";
 import { ERROR_MESSAGES } from "@/lib/coverLetterMessages";
