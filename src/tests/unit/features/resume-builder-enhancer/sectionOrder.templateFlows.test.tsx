@@ -56,7 +56,7 @@ vi.mock("@/app/(resume)/builder/creation/_context/ResumeContext", () => ({
     resumeSource: "normal",
   }),
 }));
-vi.mock("@/app/(resume)/builder/creation/_components/templates/CatalogueTab", () => ({
+vi.mock("@/modules/candidate-features/resume-builder/creation/_components/templates/CatalogueTab", () => ({
   default: () => React.createElement("div", { "data-testid": "catalogue-tab" }),
 }));
 vi.mock("@/hooks/useCatalogues", () => ({ useCatalogues: () => ({ catalogues: [], getCataloguesMap: () => ({}) }) }));

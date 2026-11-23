@@ -2,7 +2,7 @@
 import React, { useState, useRef, useEffect, useCallback } from "react";
 import Image from "next/image";
 import { X } from "lucide-react";
-import { useResume } from "../../_context/ResumeContext";
+import { useResume } from "@/app/(resume)/builder/creation/_context/ResumeContext";
 import { getTemplatesByCategory, applyTemplateToResume, getTemplateCategories, getTemplateById, TemplateResponse } from "@/api/resumeApi";
 import { toast } from "sonner";
 import logger from "@/lib/logger";
@@ -17,7 +17,7 @@ import { detectCareerLevel as detectCareerLevelUtil } from "@/utils/careerLevelD
 import { DOMAIN_FAMILY_IMAGES, FALLBACK_TEMPLATE_IMAGE } from "@/app/(resume)/templates/_constants/templateImages";
 import { resolveTemplateImageUrl } from "@/lib/imageUtils";
 import { TemplatePreviewRenderer } from "@/components/templates";
-import { applyTemplateSectionOrder, peekSectionOrder } from "../../_lib/sectionOrderStorage";
+import { applyTemplateSectionOrder, peekSectionOrder } from "@/app/(resume)/builder/creation/_lib/sectionOrderStorage";
 
 // Format backend level strings to display format
 const formatBackendLevel = (backendLevel?: string): string | undefined => {

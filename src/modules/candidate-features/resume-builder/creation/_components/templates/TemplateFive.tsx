@@ -1,12 +1,12 @@
 "use client";
 import { hasExpiry } from "@/app/(resume)/templates/certificationLine";
 import React from "react";
-import { ResumeData, ResumeStyle } from "../../_context/ResumeContext";
-import { useResume } from "../../_context/ResumeContext";
+import { ResumeData, ResumeStyle } from "@/app/(resume)/builder/creation/_context/ResumeContext";
+import { useResume } from "@/app/(resume)/builder/creation/_context/ResumeContext";
 import { hasRenderableCustomSectionContent, isRedundantCustomSectionFieldLabel } from "../../_utils/customSectionIdentity";
 import AutoPaginator from "./AutoPaginator";
 import { ExternalLink } from "lucide-react";
-import AchievementRow from "@/components/common/AchievementRow";
+import AchievementRow from "../AchievementRow";
 import { joinDateRange } from "@/app/(resume)/templates/_utils/dateRange";
 
 // TemplateFive — classic_professional

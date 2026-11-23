@@ -37,11 +37,11 @@ vi.mock('@/app/(resume)/templates/_constants/templateImages', () => ({
   FALLBACK_TEMPLATE_IMAGE: '/fallback.jpg',
 }));
 vi.mock('@/lib/imageUtils', () => ({ resolveTemplateImageUrl: (url: string) => url }));
-vi.mock('@/app/(resume)/builder/creation/_utils/templateStyles', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/creation/_utils/templateStyles', () => ({
   TEMPLATE_DEFAULT_STYLES: {},
   STYLE_CATALOGUES: {},
 }));
-vi.mock('@/app/(resume)/builder/creation/_components/templates/CatalogueTab', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/creation/_components/templates/CatalogueTab', () => ({
   default: () => null,
 }));
 vi.mock('@/lib/logger', () => ({

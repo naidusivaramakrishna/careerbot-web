@@ -92,7 +92,7 @@ vi.mock('@/lib/imageUtils', () => ({
 }));
 
 // ─── templateStyles mock ──────────────────────────────────────────────────────
-vi.mock('@/app/(resume)/builder/creation/_utils/templateStyles', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/creation/_utils/templateStyles', () => ({
   TEMPLATE_DEFAULT_STYLES: {
     compact_professional: { fontFamily: 'arial', headingColor: '#00695c' },
     clean_simple: { fontFamily: 'helvetica' },
@@ -101,7 +101,7 @@ vi.mock('@/app/(resume)/builder/creation/_utils/templateStyles', () => ({
 }));
 
 // ─── CatalogueTab mock ────────────────────────────────────────────────────────
-vi.mock('@/app/(resume)/builder/creation/_components/templates/CatalogueTab', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/creation/_components/templates/CatalogueTab', () => ({
   default: () => React.createElement('div', { 'data-testid': 'catalogue-tab' }),
 }));
 
