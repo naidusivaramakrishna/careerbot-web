@@ -78,6 +78,39 @@ describe("ATS scan report page", () => {
   });
 
   describe("the report", () => {
+    it("fills Format & Parsing Issues, the detected role and the present keywords from the saved scan record", async () => {
+      window.localStorage.setItem("atsAnalysis_src-1", JSON.stringify(report({ enhanced_resume_id: "enh-1", ats_display: display(61.4) })));
+      // the saved record, shaped as the API returns it: the parser's document analysis and the skills it recognised (named under `skill`)
+      vi.mocked(getEnhancedResume).mockResolvedValue({
+        id: "enh-1", original_resume_id: "src-1", applied_fixes: [],
+        enhanced_data: {
+          target_role: "Software Development Engineer in Test (SDET)",
+          technical_skills: [{ skill: "Python", normalized_name: "python" }, { skill: "Selenium" }, { skill: "SQL" }],
+          verb_inferred_skills: [{ name: "Performance Optimization" }],     // inferred from verbs, not written on the resume
+          role_based_skills: [],
+          format_analysis: {
+            formatting: { issues: ["Mixed font families detected (3 fonts); use one consistent font family."] },
+            length: { page_count: 1, recommended_pages: [1, 2] },
+            ats_friendly: { verdict: "friendly", reasons: [] },
+          },
+        },
+      } as never);
+
+      render(<ATSLoginReportPage />);
+      await reportShown();
+      openImprovements();
+
+      const format = screen.getByLabelText("Format and parsing issues");
+      expect(within(format).getByText("Document structure is ATS-friendly")).toBeTruthy();
+      expect(within(format).getByText("Mixed font families detected (3 fonts); use one consistent font family.")).toBeTruthy();
+      const keywords = screen.getByLabelText("Role-inferred keyword presence");
+      expect(within(keywords).getByText(/Software Development Engineer in Test/)).toBeTruthy();
+      expect(within(keywords).getByText("Present Keywords (3)")).toBeTruthy();
+      expect(within(keywords).getByText("Selenium")).toBeTruthy();
+      expect(within(keywords).queryByText("Performance Optimization")).toBeNull();
+      expect(within(keywords).queryByText(/Missing Keywords/)).toBeNull();     // the scan sent no role keyword list to compare against
+    });
+
     it("shows the score, the sections and every suggestion with its details", async () => {
       window.localStorage.setItem("atsAnalysis_src-1", JSON.stringify(report({
         enhanced_resume_id: "enh-1", ats_display: display(61.4),

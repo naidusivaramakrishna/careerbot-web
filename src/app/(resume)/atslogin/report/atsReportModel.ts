@@ -96,11 +96,11 @@ const textList = (value: unknown): string[] => {
     const directItem = text(item);
     if (directItem) return [directItem];
     if (!isRec(item)) return [];
-    return textList(item.keyword ?? item.name ?? item.skill ?? item.term ?? item.label ?? item.value);
+    return textList(item.keyword ?? item.name ?? item.skill ?? item.term ?? item.label ?? item.value ?? item.text);
   })));
   const direct = text(value);
   if (direct) return direct.split(/[,|]/).map((item) => item.trim()).filter(Boolean);
-  if (isRec(value)) return textList(value.keywords ?? value.items ?? value.values ?? value.terms);
+  if (isRec(value)) return textList(value.keywords ?? value.items ?? value.values ?? value.terms ?? value.skills ?? value.results);
   return [];
 };
 
@@ -115,6 +115,8 @@ function nestedRecords(value: unknown, depth = 0): Rec[] {
 
 function formatChecksFrom(records: Rec[]): FormatCheck[] {
   const statusFor = (value: unknown): FormatCheck["status"] => {
+    if (value === true) return "Pass";
+    if (value === false) return "Fail";
     const valueText = text(value)?.toLowerCase() ?? "";
     // Anchored at the start of the value: "not ok" or "passive" must not read as a pass.
     if (/^(pass|passed|ok|success|clear)\b/.test(valueText)) return "Pass";
@@ -122,25 +124,81 @@ function formatChecksFrom(records: Rec[]): FormatCheck[] {
     if (/^(warn|warning|medium)\b/.test(valueText)) return "Warning";
     return "Review";
   };
-  const keys = ["format_issues", "parsing_issues", "format_checks", "parsing_checks", "ats_checks"];
+  const keys = [
+    "format_issues", "parsing_issues", "format_checks", "parsing_checks", "ats_checks",
+    "format_analysis", "parsing_analysis", "document_checks",
+  ];
   const checks: FormatCheck[] = [];
   for (const record of records) {
     for (const key of keys) {
       const rawChecks = record[key];
-      const rows = Array.isArray(rawChecks) ? rawChecks : [];
+      const rows: unknown[] = Array.isArray(rawChecks)
+        ? rawChecks
+        : isRec(rawChecks) && Array.isArray(rawChecks.checks)
+          ? rawChecks.checks
+          : isRec(rawChecks) && Array.isArray(rawChecks.issues)
+            ? rawChecks.issues
+            : isRec(rawChecks) && Array.isArray(rawChecks.results)
+              ? rawChecks.results
+              : isRec(rawChecks)
+                ? Object.entries(rawChecks).map(([label, value]) => isRec(value)
+                  ? { label, ...value }
+                  // a bare true/false under an arbitrary name (has_tables: true) says a thing exists, not that a check passed
+                  : { label, status: typeof value === "boolean" ? "review" : value })
+                : [];
       for (const row of rows) {
         const rowRecord = isRec(row) ? row : undefined;
-        const label = text(row) ?? text(rowRecord?.message ?? rowRecord?.title ?? rowRecord?.issue ?? rowRecord?.description ?? rowRecord?.name);
+        const label = text(row) ?? text(rowRecord?.message ?? rowRecord?.title ?? rowRecord?.issue ?? rowRecord?.description ?? rowRecord?.name ?? rowRecord?.label);
         if (!label) continue;
         checks.push({
           id: text(rowRecord?.id) ?? `${key}:${label}`,
           label,
-          status: statusFor(rowRecord?.status ?? rowRecord?.result ?? rowRecord?.severity ?? "warning"),
+          status: statusFor(rowRecord?.status ?? rowRecord?.result ?? rowRecord?.severity ?? rowRecord?.passed ?? rowRecord?.is_passed ?? "warning"),
         });
       }
     }
   }
   return checks.filter((check, index, values) => values.findIndex((candidate) => candidate.label === check.label) === index);
+}
+
+const PAGE_RANGE = (value: unknown): [number, number] | null =>
+  Array.isArray(value) && value.length === 2 && value.every((n) => typeof n === "number") ? [value[0], value[1]] : null;
+
+/**
+ * Format checks from the parser's own document analysis (`format_analysis`, which the scan record keeps): its verdict,
+ * the resume length against the recommended pages, and every formatting issue it found. These are findings about the
+ * file, never guesses from section names. Used only when the scan sent no format checks of its own.
+ */
+export function formatChecksFromAnalysis(analysis: unknown): FormatCheck[] {
+  if (!isRec(analysis)) return [];
+  const checks: FormatCheck[] = [];
+  const friendly = isRec(analysis.ats_friendly) ? analysis.ats_friendly : undefined;
+  const verdict = text(friendly?.verdict)?.toLowerCase();
+  if (verdict) {
+    const ok = verdict === "friendly" || verdict === "ats_friendly" || verdict === "pass";
+    checks.push({ id: "format:verdict", label: ok ? "Document structure is ATS-friendly" : "Document structure may not be ATS-friendly", status: ok ? "Pass" : "Fail" });
+  }
+  const length = isRec(analysis.length) ? analysis.length : undefined;
+  const pages = num(length?.page_count);
+  if (pages !== null && pages > 0) {
+    const range = PAGE_RANGE(length?.recommended_pages);
+    const within = range === null || (pages >= range[0] && pages <= range[1]);
+    checks.push({ id: "format:length", label: `Resume length: ${pages} page${pages === 1 ? "" : "s"}`, status: within ? "Pass" : "Warning" });
+  }
+  const formatting = isRec(analysis.formatting) ? analysis.formatting : undefined;
+  const issues = Array.isArray(formatting?.issues) ? (formatting!.issues as unknown[]).map(text).filter((t): t is string => t !== null) : [];
+  issues.forEach((label, index) => checks.push({ id: `format:issue:${index}`, label, status: "Warning" }));
+  if (issues.length === 0) {
+    // reasons duplicate the issues; they are shown only when the issue list is empty
+    const reasons = Array.isArray(friendly?.reasons) ? (friendly!.reasons as unknown[]) : [];
+    reasons.forEach((reason, index) => {
+      const label = isRec(reason) ? text(reason.message) : text(reason);
+      if (!label) return;
+      const severity = isRec(reason) ? text(reason.severity)?.toLowerCase() ?? "" : "";
+      checks.push({ id: `format:reason:${index}`, label, status: /error|critical|high/.test(severity) ? "Fail" : "Warning" });
+    });
+  }
+  return checks;
 }
 
 /** Bulk offers belong to the enhancer ("apply all"), never to the report. */
@@ -344,6 +402,63 @@ function legacySections(atsScore: Rec | undefined, raw: Rec): ReportSection[] {
   return sections;
 }
 
+/** One row of the "Score Breakdown by Weight" card. */
+export interface WeightedCategory {
+  label: string;
+  /** The share of the score this group stands for in the card (30, 40 or 30). */
+  weight: number;
+  /** How well the scanned sections in this group did, 0 to 100, as shown beside the bar. */
+  percentage: number;
+  /** `percentage` of `weight`, as the "22/30" beside the bar. */
+  points: number;
+  /** The scanned sections that went into it. */
+  sections: string[];
+}
+
+const CATEGORY_DEFINITIONS: ReadonlyArray<{ label: string; weight: number; match: RegExp }> = [
+  { label: "Format & Parseability", weight: 30, match: /\b(?:contact|format|file|date|heading|pars|table|column|graphic)/i },
+  { label: "Content Quality", weight: 40, match: /\b(?:summary|skill|project|achievement|content|experience|internship)/i },
+  { label: "Resume Structure", weight: 30, match: /\b(?:education|certification|section|structure)/i },
+];
+
+/**
+ * The "Score Breakdown by Weight" card, worked out from the sections of THIS scan each time the report is built, so it
+ * changes with the resume: nothing here is a fixed number. Each scanned section is counted once, in the first group whose
+ * words its name has; a section that fits none of them goes to the last group, so no section is left out. A group none of
+ * the scanned sections fell into is not listed (a zero would be invented). A group's percentage is the points its
+ * sections earned over the points they could earn (their scores averaged when the scan gives no points), and the number
+ * beside the bar is rebuilt from that rounded value so the bar and the number always agree.
+ *
+ * The scan sends no category scores of its own, and its overall score uses its own weighting, so these three rows are a
+ * grouping of the section scores: they need not add up to the overall score.
+ */
+export function buildWeightedCategories(sections: ReadonlyArray<ReportSection>): WeightedCategory[] {
+  const applicable = sections.filter((section) => !section.notApplicable);
+  if (applicable.length === 0) return [];
+  const taken = new Set<ReportSection>();
+  const rows: WeightedCategory[] = [];
+  CATEGORY_DEFINITIONS.forEach((category, index) => {
+    const last = index === CATEGORY_DEFINITIONS.length - 1;
+    const matches = applicable.filter((section) => !taken.has(section) && (last || category.match.test(section.name)));
+    if (matches.length === 0) return;
+    matches.forEach((section) => taken.add(section));
+    const available = matches.reduce((sum, section) => sum + Math.max(0, section.maxPts), 0);
+    const earned = matches.reduce((sum, section) => sum + Math.max(0, section.weightedPts), 0);
+    const ratio = available > 0
+      ? earned / available
+      : matches.reduce((sum, section) => sum + section.scorePct, 0) / matches.length / 100;
+    const points = Math.round(Math.max(0, Math.min(1, ratio)) * category.weight);
+    rows.push({
+      label: category.label,
+      weight: category.weight,
+      percentage: Math.round((points / category.weight) * 100),
+      points,
+      sections: matches.map((section) => section.name),
+    });
+  });
+  return rows;
+}
+
 export function bandFor(score: number): AtsReportModel["band"] {
   if (score >= 80) return { label: "Strong", tone: "good" };
   if (score >= 60) return { label: "Fair", tone: "fair" };
@@ -421,20 +536,32 @@ export function buildAtsReport(raw: unknown): AtsReportModel | null {
     isRec(raw.keyword_analysis) ? raw.keyword_analysis : undefined,
     isRec(raw.enhancement_report) ? raw.enhancement_report : undefined,
   ];
-  const nested: Rec[] = [...scanEnvelopes.flatMap((source) => nestedRecords(source)), raw];
+  const scanRecords: Rec[] = scanEnvelopes.flatMap((source) => nestedRecords(source));
+  // `raw` carries legacy, top-level scan fields. Alias fields such as `present` are deliberately read only from a
+  // scan envelope so a similarly named field in parsed resume data can never become a keyword result.
+  const directScanRecords: Rec[] = [...scanRecords, raw];
   const unique = (values: string[]) => Array.from(new Set(values.map((value) => value.trim()).filter(Boolean)));
-  const roleFocus = nested.map((source) => text(source.role_focus ?? source.detected_role ?? source.target_role)).find((value) => value !== null) ?? null;
-  const matchedFromScan = unique(nested.flatMap((source) => textList(source.matched_keywords ?? source.strength_keywords ?? source.present_keywords ?? source.found_keywords ?? source.keywords_present)));
+  const roleFocus = directScanRecords.map((source) => text(source.role_focus ?? source.detected_role ?? source.target_role)).find((value) => value !== null) ?? null;
+  const matchedFromScan = unique([
+    ...directScanRecords.flatMap((source) => textList(source.matched_keywords ?? source.strength_keywords ?? source.present_keywords ?? source.found_keywords ?? source.keywords_present)),
+    ...scanRecords.flatMap((source) => textList(source.matched ?? source.present ?? source.found ?? source.present_terms)),
+  ]);
   // Only keywords the scan itself returned: skills parsed from the resume are not role keywords and are not shown as such.
-  const matchedKeywords = matchedFromScan;
-  const requiredKeywords = unique(nested.flatMap((source) => textList(source.required_keywords)));
-  const scanMissing = unique(nested.flatMap((source) => textList(source.missing_keywords ?? source.keyword_gaps ?? source.missing_skills ?? source.missing_terms ?? source.keywords_missing)));
+  // When the scan sends no keyword list, the skills it recognised in the resume (`scan_skills`, names only) are the present ones.
+  const recognisedSkills = unique(textList(raw.scan_skills)).slice(0, 12);
+  const matchedKeywords = matchedFromScan.length > 0 ? matchedFromScan : recognisedSkills;
+  const requiredKeywords = unique(directScanRecords.flatMap((source) => textList(source.required_keywords ?? source.target_keywords)));
+  const scanMissing = unique([
+    ...directScanRecords.flatMap((source) => textList(source.missing_keywords ?? source.keyword_gaps ?? source.missing_skills ?? source.missing_terms ?? source.keywords_missing)),
+    ...scanRecords.flatMap((source) => textList(source.missing ?? source.gaps ?? source.absent_keywords ?? source.missing_terms)),
+  ]);
   // A required keyword is only missing when the scan reports which keywords are present. Without that, nothing is claimed.
   const missingKeywords = scanMissing.length > 0 ? scanMissing
     : matchedFromScan.length > 0
       ? requiredKeywords.filter((keyword) => !matchedFromScan.some((present) => present.toLowerCase() === keyword.toLowerCase()))
       : [];
-  const formatChecks = formatChecksFrom(nested);
+  const scanFormatChecks = formatChecksFrom(directScanRecords);
+  const formatChecks = scanFormatChecks.length > 0 ? scanFormatChecks : formatChecksFromAnalysis(raw.parser_format_analysis);
 
   const autoFixed = autoFixedFrom(raw.applied_fixes);
   return {

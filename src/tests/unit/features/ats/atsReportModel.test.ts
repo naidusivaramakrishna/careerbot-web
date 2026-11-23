@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildAtsReport, buildEnhancerFixUrl, bandFor } from "@/app/(resume)/atslogin/report/atsReportModel";
+import { buildAtsReport, buildEnhancerFixUrl, bandFor, buildWeightedCategories, formatChecksFromAnalysis } from "@/app/(resume)/atslogin/report/atsReportModel";
 
 // Shape the backend stores after a scan (careerbot-ai /enhance/resume, adapted by careerbot-api).
 const scan = () => ({
@@ -290,3 +290,132 @@ describe("buildEnhancerFixUrl", () => {
   });
 });
 
+
+describe("buildWeightedCategories: the Score Breakdown by Weight card, worked out from the scan", () => {
+  // 10 points available in every section, so a section's score_pct is also its points out of 10
+  const section = (name: string, pct: number, notApplicable = false) => ({
+    name, score_pct: pct, weighted_pts: pct / 10, max_pts: 10, is_not_applicable: notApplicable, fixes: [],
+  });
+  const report = (sections: ReturnType<typeof section>[]) => buildAtsReport({ ats_display: { score: 70, sections } })!;
+
+  it("groups the sections into Format & Parseability (30), Content Quality (40) and Resume Structure (30)", () => {
+    const model = report([
+      section("Contact Information", 100), section("File Format (DOCX/PDF)", 100), section("Date Formatting Consistency", 50),
+      section("Professional Summary", 90), section("Work Experience", 80), section("Technical Skills", 70),
+      section("Education", 60), section("Certifications", 100),
+    ]);
+    const rows = buildWeightedCategories(model.sections);
+
+    expect(rows.map((row) => [row.label, row.weight])).toEqual([
+      ["Format & Parseability", 30], ["Content Quality", 40], ["Resume Structure", 30],
+    ]);
+    // Format: (100 + 100 + 50) / 300 = 83% of 30 = 25 | Content: (90 + 80 + 70) / 300 = 80% of 40 = 32 | Structure: (60 + 100) / 200 = 80% of 30 = 24
+    expect(rows.map((row) => row.points)).toEqual([25, 32, 24]);
+    expect(rows[0].sections).toEqual(["Contact Information", "File Format (DOCX/PDF)", "Date Formatting Consistency"]);
+  });
+
+  it("changes with the resume: a different scan gives different numbers", () => {
+    const strong = buildWeightedCategories(report([section("Contact Information", 100), section("Professional Summary", 100), section("Education", 100)]).sections);
+    const weak = buildWeightedCategories(report([section("Contact Information", 40), section("Professional Summary", 30), section("Education", 20)]).sections);
+
+    expect(strong.map((row) => row.points)).toEqual([30, 40, 30]);
+    expect(weak.map((row) => row.points)).toEqual([12, 12, 6]);
+  });
+
+  it("counts every section once, and puts one that fits no group into Resume Structure", () => {
+    const model = report([section("Contact Information", 100), section("Languages", 50), section("Professional Summary", 100)]);
+    const rows = buildWeightedCategories(model.sections);
+
+    const all = rows.flatMap((row) => row.sections);
+    expect(all.sort()).toEqual(["Contact Information", "Languages", "Professional Summary"]);
+    expect(rows.find((row) => row.label === "Resume Structure")?.sections).toEqual(["Languages"]);
+  });
+
+  it("leaves out a group no scanned section belongs to, and any section the scan marks not applicable", () => {
+    const model = report([section("Professional Summary", 80), section("Certifications", 10, true)]);
+    const rows = buildWeightedCategories(model.sections);
+
+    expect(rows.map((row) => row.label)).toEqual(["Content Quality"]);      // no invented zeros for the other two
+    expect(rows[0].sections).toEqual(["Professional Summary"]);
+  });
+
+  it("returns nothing when the scan has no applicable sections", () => {
+    expect(buildWeightedCategories([])).toEqual([]);
+    expect(buildWeightedCategories(report([section("Education", 50, true)]).sections)).toEqual([]);
+  });
+
+  it("uses the section scores when the scan gives no points, and the number always agrees with its bar", () => {
+    const model = buildAtsReport({ ats_display: { score: 70, sections: [
+      { name: "Skills", score_pct: 59, weighted_pts: 0, max_pts: 0, is_not_applicable: false, fixes: [] },
+    ] } })!;
+    const [row] = buildWeightedCategories(model.sections);
+
+    expect(row.points).toBe(24);                                // 59% of 40, rounded
+    expect(row.percentage).toBe(Math.round((row.points / row.weight) * 100));   // 60: the bar is built back from the number
+  });
+});
+
+describe("Format & Parsing Issues and present keywords come from what the scan record holds", () => {
+  const analysis = {
+    formatting: { issues: ["Mixed font families detected (3 fonts); use one consistent font family.", "Excessive ALL CAPS headings (7 found); use Title Case instead."] },
+    length: { page_count: 2, recommended_pages: [1, 2] },
+    ats_friendly: { verdict: "friendly", reasons: [{ code: "MIXED_FONTS", severity: "warning", message: "Multiple font families detected." }] },
+  };
+  const base = { ats_display: { score: 80, sections: [{ name: "Skills", score_pct: 70, weighted_pts: 7, max_pts: 10, is_not_applicable: false, fixes: [] }] } };
+
+  it("turns the parser's format analysis into checks: the verdict, the length and each issue", () => {
+    const checks = formatChecksFromAnalysis(analysis);
+    expect(checks.map((c) => [c.label, c.status])).toEqual([
+      ["Document structure is ATS-friendly", "Pass"],
+      ["Resume length: 2 pages", "Pass"],
+      ["Mixed font families detected (3 fonts); use one consistent font family.", "Warning"],
+      ["Excessive ALL CAPS headings (7 found); use Title Case instead.", "Warning"],
+    ]);
+  });
+
+  it("flags a resume longer than the recommended pages, and a verdict that is not friendly", () => {
+    const checks = formatChecksFromAnalysis({ length: { page_count: 4, recommended_pages: [1, 2] }, ats_friendly: { verdict: "risky" } });
+    expect(checks.map((c) => c.status)).toEqual(["Fail", "Warning"]);
+  });
+
+  it("gives nothing for a scan without a format analysis", () => {
+    expect(formatChecksFromAnalysis(undefined)).toEqual([]);
+    expect(formatChecksFromAnalysis({})).toEqual([]);
+  });
+
+  it("the report uses it when the scan sent no format checks of its own, and the scan's own checks win when it did", () => {
+    expect(buildAtsReport({ ...base, parser_format_analysis: analysis })!.formatChecks).toHaveLength(4);
+    const own = buildAtsReport({ ...base, parser_format_analysis: analysis, ats_display: { ...base.ats_display, format_checks: [{ label: "Own check", status: "pass" }] } })!;
+    expect(own.formatChecks.map((c) => c.label)).toEqual(["Own check"]);
+  });
+
+  it("shows the skills the scan recognised as present keywords (at most 12), and the detected role", () => {
+    const skills = Array.from({ length: 15 }, (_, i) => `Skill ${i + 1}`);
+    const model = buildAtsReport({ ...base, scan_skills: skills, target_role: "Software Development Engineer in Test (SDET)" })!;
+    expect(model.matchedKeywords).toEqual(skills.slice(0, 12));
+    expect(model.roleFocus).toBe("Software Development Engineer in Test (SDET)");
+    expect(model.missingKeywords).toEqual([]);          // nothing is claimed missing without a role keyword list
+  });
+
+  it("keeps the scan's own keyword list when it sent one", () => {
+    const model = buildAtsReport({ ...base, scan_skills: ["Ignored"], present_keywords: ["Python"], missing_keywords: ["Docker"] })!;
+    expect(model.matchedKeywords).toEqual(["Python"]);
+    expect(model.missingKeywords).toEqual(["Docker"]);
+  });
+});
+
+describe("review fixes: grouping, booleans and inferred skills", () => {
+  const sec = (name: string, pct: number) => ({ name, score_pct: pct, weighted_pts: pct / 10, max_pts: 10, is_not_applicable: false, fixes: [] });
+  const sections = (names: [string, number][]) => buildAtsReport({ ats_display: { score: 70, sections: names.map(([n, p]) => sec(n, p)) } })!.sections;
+
+  it("matches section names by the start of a word: Profile Summary is content, not a file-format check", () => {
+    const rows = buildWeightedCategories(sections([["Profile Summary", 90], ["Skills", 90], ["Date Formatting Consistency", 40]]));
+    expect(rows.find((r) => r.label === "Content Quality")?.sections).toEqual(["Profile Summary", "Skills"]);
+    expect(rows.find((r) => r.label === "Format & Parseability")?.sections).toEqual(["Date Formatting Consistency"]);
+  });
+
+  it("does not read a bare true under a document check name as a pass (has_tables: true is a finding)", () => {
+    const model = buildAtsReport({ ats_display: { score: 70, sections: [], document_checks: { has_tables: true, has_images: true } } })!;
+    expect(model.formatChecks.map((c) => c.status)).toEqual(["Review", "Review"]);
+  });
+});
