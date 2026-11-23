@@ -47,6 +47,8 @@ const TPL_EDITS: Array<[string, string]> = [
   ['"../builder/creation/_utils/customSectionIdentity"', '"../creation/_utils/customSectionIdentity"'],
   ['"@/app/(resume)/templates/_utils/dateRange"', '"./_utils/dateRange"'],
   ['"@/app/(resume)/templates/_utils/corporateDomains"', '"./_utils/corporateDomains"'],
+  // AB#3598: AchievementRow moved into the module; the moved templates import the leaf (the old path is a bridge kept by webpack in the templates page)
+  ['"@/components/common/AchievementRow"', '"../creation/_components/AchievementRow"'],
 ];
 
 describe("resume-builder part 5b-1 bridges: templates 1-4 (AB#3595)", () => {
