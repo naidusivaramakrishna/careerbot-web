@@ -9,7 +9,7 @@ import { useDashboard } from "@/contexts/DashboardContext";
 import { useHasCollegeMembership, useStudentCollege } from "@/hooks/useCollegeMembership";
 import { useCollegeDisabledFeatures } from "@/hooks/useCollegeFeatureAccess";
 import { withoutDisabledFeatures } from "@/lib/collegeFeatures";
-import { fetchSignedInUserId, recallResumePath, rememberAtsPath, rememberResumePath, resolveAtsEntryPath } from "@/lib/resumeNavMemory";
+import { atsScanClaimsSettled, fetchSignedInUserId, hasRememberedAtsPath, hasRememberedResumePath, recallResumePath, recordAtsVisit, recordResumeVisit, resolveAtsEntryPath, visitsRecorded } from "@/lib/resumeNavMemory";
 import {
   EnterpriseChevronRightIcon as IcoChevronRight,
   EnterpriseDashboardIcon as IcoDashboard,
@@ -368,42 +368,56 @@ export default function Sidebar() {
   // The same for ATS Scan, so coming back lands on the breakdown instead of an empty upload page.
   // Each page is recorded for the signed-in account and only restored for it (resumeNavMemory.ts). Recording and
   // restoring both read the account fresh, so they agree after another tab signs a different account in.
-  // navSeq: a newer click or page change makes an awaited restore stale, so it never navigates over it.
+  // A visit is kept even when the user leaves before the account check answers (only a newer visit replaces it).
+  // navSeq: a newer click, a submenu link, a page change or the sidebar unmounting makes an awaited restore stale,
+  // so it never navigates over where the user went meanwhile.
   const navSeq = useRef(0);
   useEffect(() => {
     navSeq.current += 1;
     const search = typeof window !== 'undefined' ? window.location.search : '';
-    let record: ((account: string) => void) | null = null;
     if (pathname.startsWith('/builder/creation/')) {
-      record = (account) => rememberResumePath(account, pathname, search);
+      recordResumeVisit(pathname, search);
     } else if (pathname === '/builder/start/list' || pathname === '/builder/start') {
-      record = (account) => rememberResumePath(account, pathname);
+      recordResumeVisit(pathname);
     } else if (pathname === '/atslogin' || pathname.startsWith('/atslogin/')) {
-      record = (account) => rememberAtsPath(account, pathname, search);
+      recordAtsVisit(pathname, search);
     }
-    if (!record) return;
-    const save = record;
-    let live = true;
-    void fetchSignedInUserId().then((account) => { if (live && account) save(account); });
-    return () => { live = false; };
+    return () => { navSeq.current += 1; };
   }, [pathname]);
+
+  /** A submenu link: like any other navigation, it makes a pending Resume / ATS Scan restore stale. */
+  const navigateTo = (path: string) => {
+    navSeq.current += 1;
+    router.push(path);
+  };
 
   const handleNavigation = async (item: { id: string; path: string; smartNav?: boolean }) => {
     if (!item.path) return; // items with subItems have no direct path
     const seq = ++navSeq.current;
     if (item.id === 'ats') {
+      // Nothing remembered: the upload page, without waiting on the account check.
+      if (!hasRememberedAtsPath()) {
+        router.push(item.path);
+        return;
+      }
       // Back to the scan breakdown the user was on, if its scan is still stored and it was this account's.
       // The account is read fresh: another tab may have signed a different account in since this page loaded.
-      const account = await fetchSignedInUserId();
+      // A visit still being recorded (the page the user just moved to) is read too, and so is the account of a scan
+      // this tab just ran.
+      const [account] = await Promise.all([fetchSignedInUserId(), visitsRecorded(), atsScanClaimsSettled()]);
       if (seq !== navSeq.current) return;
       router.push(resolveAtsEntryPath(account, item.path));
       return;
     }
     if (item.smartNav) {
-      // Restore exactly where the user last was in the resume section (the list or the editor), for this account only
-      const account = await fetchSignedInUserId();
-      if (seq !== navSeq.current) return;
-      const lastResumePath = recallResumePath(account);
+      // Restore exactly where the user last was in the resume section (the list or the editor), for this account only.
+      // Nothing remembered: straight to the list/start choice, without the account check.
+      let lastResumePath: string | null = null;
+      if (hasRememberedResumePath()) {
+        const [account] = await Promise.all([fetchSignedInUserId(), visitsRecorded()]);
+        if (seq !== navSeq.current) return;
+        lastResumePath = recallResumePath(account);
+      }
       if (lastResumePath) {
         router.push(lastResumePath);
         return;
@@ -425,6 +439,7 @@ export default function Sidebar() {
           if (seq !== navSeq.current) return;
           router.push(hasBuilder || hasEnhanced ? "/builder/start/list" : "/builder/start");
         } catch {
+          if (seq !== navSeq.current) return;
           router.push("/builder/start");
         }
       }
@@ -468,7 +483,7 @@ export default function Sidebar() {
                         item={item}
                         isActive={isActive}
                         pathname={pathname}
-                        onNavigate={(path) => router.push(path)}
+                        onNavigate={navigateTo}
                       />
                     );
                   }
@@ -575,7 +590,7 @@ export default function Sidebar() {
                 return (
                   <button
                     key={sub.id}
-                    onClick={() => { closeDrop(); router.push(sub.path); }}
+                    onClick={() => { closeDrop(); navigateTo(sub.path); }}
                     className={`w-full flex items-center gap-2.5 px-3 py-1.5 text-left text-[11px] font-medium transition-colors ${
                       subActive ? "text-[#2557a7] bg-[#2557a7]/5" : "text-gray-600 hover:bg-gray-50 hover:text-[#2557a7]"
                     }`}

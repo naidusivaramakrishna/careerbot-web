@@ -5,7 +5,7 @@
  */
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 const nav = vi.hoisted(() => ({ pathname: "/dashboard", push: vi.fn() }));
 vi.mock("next/navigation", () => ({
@@ -25,12 +25,20 @@ import {
   LAST_ATS_PATH_KEY,
   LAST_RESUME_PATH_KEY,
   RESUME_NAV_MEMORY_KEYS,
+  clearResumeNavMemory,
   fetchSignedInUserId,
   recallResumePath,
+  recordAtsVisit,
+  recordResumeVisit,
   rememberAtsPath,
   rememberResumePath,
   resolveAtsEntryPath,
+  atsScanClaimSettled,
+  isAtsScanClaimPending,
+  startAtsScanClaim,
 } from "@/lib/resumeNavMemory";
+import { ATS_SCAN_OWNER_PREFIX, atsScanOwner, isAtsScanContested, recordAtsScanOwner } from "@/lib/atsAnalysisStore";
+import { announceAccountChanged } from "@/lib/accountChange";
 
 const A = "user-A";
 const B = "user-B";
@@ -42,7 +50,26 @@ const storedPath = (key: string) => {
   return raw === null ? null : (JSON.parse(raw) as { path: string }).path;
 };
 
-const scan = (resumeId: string) => JSON.stringify({ resume_id: resumeId, finalWeightedScore: 72 });
+/**
+ * A stored scan of `resumeId`, as storeAtsAnalysis writes it, made for `owner` (null: an older scan, or one stored while
+ * the account was unknown, so no account is recorded for it).
+ */
+const scan = (resumeId: string, owner: string | null = A) => {
+  const stored = { resume_id: resumeId, finalWeightedScore: 72, scanned_at: `2026-11-23T10:00:00.000Z/${resumeId}` };
+  if (owner) recordAtsScanOwner(stored, owner);
+  return JSON.stringify(stored);
+};
+/** The next account check waits until the returned function answers it (with `id`; null: 401). */
+const holdNextAccountCheck = () => {
+  let answer: (id: string | null) => void = () => {};
+  vi.mocked(fetch).mockImplementationOnce(() => new Promise<Response>((resolve) => {
+    answer = (id) => resolve((id === null
+      ? { ok: false, json: async () => ({}) }
+      : { ok: true, json: async () => ({ user_id: id }) }) as Response);
+  }));
+  return (id: string | null) => answer(id);
+};
+const flush = () => new Promise((r) => setTimeout(r, 0));
 
 const renderSidebarAt = (pathname: string, search = "") => {
   nav.pathname = pathname;
@@ -270,7 +297,7 @@ describe("the remembered pages belong to the account that recorded them", () => 
   });
 
   it("reopens the same account's report and resume (control)", async () => {
-    localStorage.setItem("atsAnalysis_r1", scan("r1"));
+    localStorage.setItem("atsAnalysis_r1", scan("r1", B));
     sessionStorage.setItem(LAST_ATS_PATH_KEY, entry("/atslogin/report?resume_id=r1", B));
     sessionStorage.setItem(LAST_RESUME_PATH_KEY, entry("/builder/creation/abc", B));
     account.server = B;
@@ -295,7 +322,7 @@ describe("the remembered pages belong to the account that recorded them", () => 
   });
 
   it("B's page in a tab A loaded is recorded for B, so A never gets it back", async () => {
-    localStorage.setItem("atsAnalysis_rB", scan("rB"));
+    localStorage.setItem("atsAnalysis_rB", scan("rB", B));
     account.server = B;
     renderSidebarAt("/atslogin/report", "?resume_id=rB");
     await waitFor(() => expect(storedPath(LAST_ATS_PATH_KEY)).toBe("/atslogin/report?resume_id=rB"));
@@ -368,7 +395,21 @@ describe("fetchSignedInUserId", () => {
     expect(await fetchSignedInUserId()).toBe(A);
     account.server = B;
     expect(await fetchSignedInUserId()).toBe(B);
-    expect(fetch).toHaveBeenCalledWith("/api/auth/stream-token", { cache: "no-store" });
+    expect(fetch).toHaveBeenCalledWith("/api/auth/stream-token", expect.objectContaining({ cache: "no-store" }));
+  });
+
+  it("is null when the session check does not answer in time", async () => {
+    vi.useFakeTimers();
+    try {
+      vi.mocked(fetch).mockImplementationOnce((_url, init) => new Promise<Response>((_resolve, reject) => {
+        (init as RequestInit).signal?.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError")));
+      }));
+      const answer = fetchSignedInUserId();
+      await vi.advanceTimersByTimeAsync(5000);
+      expect(await answer).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("is null when the session check fails or answers without an id", async () => {
@@ -378,5 +419,315 @@ describe("fetchSignedInUserId", () => {
     expect(await fetchSignedInUserId()).toBeNull();
     vi.mocked(fetch).mockResolvedValueOnce({ ok: true, json: async () => ({ user_id: "" }) } as Response);
     expect(await fetchSignedInUserId()).toBeNull();
+  });
+});
+
+// The scans are in localStorage, which every account in this browser shares, and a tab keeps showing A's report after
+// another tab signs B in. So the sidebar records and reopens a report only when its scan was made for the same account.
+describe("an ATS report is reopened only when its scan is the signed-in account's", () => {
+  it("A's report remounting in this tab after B signs in elsewhere records nothing for B, and B gets the upload page", async () => {
+    localStorage.setItem("atsAnalysis_r1", scan("r1", A));
+    account.server = B; // another tab: A signed out, B signed in; this tab still shows A's report
+    renderSidebarAt("/atslogin/report", "?resume_id=r1");
+    await waitFor(() => expect(fetch).toHaveBeenCalled());
+    await flush();
+    expect(sessionStorage.getItem(LAST_ATS_PATH_KEY)).toBeNull();
+    click("ATS Scan");
+    await waitFor(() => expect(nav.push).toHaveBeenCalledWith("/atslogin"));
+    expect(nav.push).not.toHaveBeenCalledWith("/atslogin/report?resume_id=r1");
+  });
+
+  it("an entry B holds for A's scan is never followed", () => {
+    localStorage.setItem("atsAnalysis_r1", scan("r1", A));
+    sessionStorage.setItem(LAST_ATS_PATH_KEY, entry("/atslogin/report?resume_id=r1", B));
+    expect(resolveAtsEntryPath(B)).toBe("/atslogin");
+  });
+
+  it("the latest-scan fallback is checked the same way", () => {
+    localStorage.setItem("atsAnalysisData", scan("r1", A));
+    sessionStorage.setItem(LAST_ATS_PATH_KEY, entry("/atslogin/report", B));
+    expect(resolveAtsEntryPath(B)).toBe("/atslogin");
+    sessionStorage.setItem(LAST_ATS_PATH_KEY, entry("/atslogin/report", A));
+    expect(resolveAtsEntryPath(A)).toBe("/atslogin/report"); // control: A's own
+  });
+
+  it("an older scan with no known account is not reopened, even for the account that recorded the page", () => {
+    localStorage.setItem("atsAnalysis_r1", scan("r1", null));
+    rememberAtsPath(A, "/atslogin/report", "?resume_id=r1");
+    expect(resolveAtsEntryPath(A)).toBe("/atslogin");
+  });
+
+  it("the same account's report is recorded and reopened (control)", async () => {
+    localStorage.setItem("atsAnalysis_r1", scan("r1", A));
+    const tab = render(<Sidebar />);
+    nav.pathname = "/atslogin/report";
+    window.history.replaceState({}, "", "/atslogin/report?resume_id=r1");
+    tab.rerender(<Sidebar />);
+    await waitFor(() => expect(storedPath(LAST_ATS_PATH_KEY)).toBe("/atslogin/report?resume_id=r1"));
+    tab.unmount();
+    renderSidebarAt("/jobmatch/app");
+    click("ATS Scan");
+    await waitFor(() => expect(nav.push).toHaveBeenCalledWith("/atslogin/report?resume_id=r1"));
+  });
+
+  const stored = { resume_id: "r9", scanned_at: "2026-11-23T11:00:00.000Z", finalWeightedScore: 60 };
+
+  it("a scan is recorded for the account signed in when it started and after it, and keeps that owner", async () => {
+    const claim = startAtsScanClaim(); // the scan starts
+    claim(stored); // ...and is stored
+    await waitFor(() => expect(atsScanOwner(stored)).toBe(A));
+    account.server = B;
+    startAtsScanClaim()(stored); // a later claim (another account) never takes it over
+    await flush();
+    expect(atsScanOwner(stored)).toBe(A);
+    // the report page rewrites the entry without its images; the scan stamp, and so the owner, stays
+    expect(atsScanOwner({ ...stored, resume_data: null })).toBe(A);
+    expect(atsScanOwner({ ...stored, scanned_at: "2026-11-23T12:00:00.000Z" })).toBeNull(); // another scan
+  });
+
+  it("a scan during which another tab signed a different account in is contested: nobody's", async () => {
+    const claim = startAtsScanClaim(); // A starts the scan
+    await flush();
+    account.server = B; // B signs in elsewhere while it runs
+    claim(stored);
+    expect(isAtsScanClaimPending(stored)).toBe(true);
+    await atsScanClaimSettled(stored);
+    expect(isAtsScanClaimPending(stored)).toBe(false);
+    expect(atsScanOwner(stored)).toBeNull();
+    expect(isAtsScanContested(stored)).toBe(true);
+    recordAtsScanOwner(stored, B); // a contested scan never gets an owner later
+    expect(atsScanOwner(stored)).toBeNull();
+    sessionStorage.setItem(LAST_ATS_PATH_KEY, entry("/atslogin/report?resume_id=r9", B));
+    localStorage.setItem("atsAnalysis_r9", JSON.stringify(stored));
+    expect(resolveAtsEntryPath(B)).toBe("/atslogin");
+  });
+
+  it.each([[null, A], [A, null]])("a scan whose account could be read at only one end (%s, then %s) is contested", async (before, after) => {
+    account.server = before;
+    const claim = startAtsScanClaim();
+    await flush();
+    account.server = after;
+    claim(stored);
+    await atsScanClaimSettled(stored);
+    expect(atsScanOwner(stored)).toBeNull();
+    expect(isAtsScanContested(stored)).toBe(true);
+  });
+
+  it("a scan made while signed out has no owner", async () => {
+    account.server = null;
+    startAtsScanClaim()(stored);
+    await waitFor(() => expect(fetch).toHaveBeenCalledWith("/api/auth/stream-token", expect.objectContaining({ cache: "no-store" })));
+    await flush();
+    expect(atsScanOwner(stored)).toBeNull();
+  });
+
+  it("two scans recorded at once keep both owners", () => {
+    recordAtsScanOwner({ resume_id: "x", scanned_at: "1" }, A);
+    recordAtsScanOwner({ resume_id: "y", scanned_at: "1" }, B);
+    expect(atsScanOwner({ resume_id: "x", scanned_at: "1" })).toBe(A);
+    expect(atsScanOwner({ resume_id: "y", scanned_at: "1" })).toBe(B);
+  });
+
+  it("an owner falls back to sessionStorage when localStorage is full, as the scan does", () => {
+    sessionStorage.setItem("atsAnalysis_r9", JSON.stringify(stored)); // the scan's own quota fallback
+    const full = vi.spyOn(window.localStorage, "setItem").mockImplementation(() => { throw new DOMException("full", "QuotaExceededError"); });
+    try {
+      recordAtsScanOwner(stored, A);
+    } finally {
+      full.mockRestore();
+    }
+    expect(atsScanOwner(stored)).toBe(A);
+    sessionStorage.setItem(LAST_ATS_PATH_KEY, entry("/atslogin/report?resume_id=r9", A));
+    expect(resolveAtsEntryPath(A)).toBe("/atslogin/report?resume_id=r9");
+  });
+
+  it("drops the records of scans no longer stored, never a stored scan's", () => {
+    // The shared setup's localStorage cannot list its keys; pruning needs a Storage that can, as browsers have.
+    const store = new Map<string, string>();
+    const storage = {
+      get length() { return store.size; },
+      key: (i: number) => [...store.keys()][i] ?? null,
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: (key: string, value: string) => { store.set(key, String(value)); },
+      removeItem: (key: string) => { store.delete(key); },
+      clear: () => store.clear(),
+    };
+    const shared = window.localStorage;
+    Object.defineProperty(window, "localStorage", { value: storage, configurable: true });
+    try {
+      const first = { resume_id: "r1", scanned_at: "t1" };
+      const rescan = { resume_id: "r1", scanned_at: "t2" };
+      const other = { resume_id: "r2", scanned_at: "t1" };
+      storage.setItem("atsAnalysis_r1", JSON.stringify(first));
+      storage.setItem("atsAnalysis_r2", JSON.stringify(other));
+      recordAtsScanOwner(first, A);
+      recordAtsScanOwner(other, A);
+      for (let i = 0; i < 60; i++) recordAtsScanOwner({ resume_id: `gone${i}`, scanned_at: "t" }, A); // never stored
+      storage.setItem("atsAnalysis_r1", JSON.stringify(rescan)); // the rescan replaces r1's scan
+      storage.setItem("atsAnalysisData", JSON.stringify(rescan));
+      recordAtsScanOwner(rescan, A);
+      expect([...store.keys()].filter((key) => key.startsWith(ATS_SCAN_OWNER_PREFIX)).sort())
+        .toEqual([`${ATS_SCAN_OWNER_PREFIX}r1|t2`, `${ATS_SCAN_OWNER_PREFIX}r2|t1`]);
+      expect(atsScanOwner(other)).toBe(A); // a stored scan keeps its owner, however many others came and went
+    } finally {
+      Object.defineProperty(window, "localStorage", { value: shared, configurable: true });
+    }
+  });
+});
+
+describe("a visit is kept when the user leaves before the account check answers", () => {
+  it("the ATS report is recorded even after the sidebar unmounted", async () => {
+    localStorage.setItem("atsAnalysis_r1", scan("r1", A));
+    const answer = holdNextAccountCheck();
+    nav.pathname = "/atslogin/report";
+    window.history.replaceState({}, "", "/atslogin/report?resume_id=r1");
+    const tab = render(<Sidebar />);
+    tab.unmount(); // the user went on to a page with another layout
+    answer(A);
+    await waitFor(() => expect(storedPath(LAST_ATS_PATH_KEY)).toBe("/atslogin/report?resume_id=r1"));
+  });
+
+  it("an older visit answered late never overwrites a newer one", async () => {
+    const answerFirst = holdNextAccountCheck();
+    recordResumeVisit("/builder/creation/abc");
+    recordResumeVisit("/builder/start/list"); // answered at once
+    await waitFor(() => expect(storedPath(LAST_RESUME_PATH_KEY)).toBe("/builder/start/list"));
+    answerFirst(A);
+    await flush();
+    expect(storedPath(LAST_RESUME_PATH_KEY)).toBe("/builder/start/list");
+  });
+
+  it("a visit still waiting when this page signs an account in or out is not written after it", async () => {
+    const answer = holdNextAccountCheck();
+    recordResumeVisit("/builder/start/list");
+    announceAccountChanged(); // signIn() / signOut() in this page, without a reload
+    answer(A);
+    await flush();
+    expect(sessionStorage.getItem(LAST_RESUME_PATH_KEY)).toBeNull();
+  });
+
+  it("a visit still waiting at sign-out is not written after it", async () => {
+    const answer = holdNextAccountCheck();
+    recordAtsVisit("/atslogin");
+    clearResumeNavMemory(); // signOut / session end
+    answer(A);
+    await flush();
+    expect(sessionStorage.getItem(LAST_ATS_PATH_KEY)).toBeNull();
+    recordAtsVisit("/atslogin"); // a visit after it is recorded again
+    await waitFor(() => expect(storedPath(LAST_ATS_PATH_KEY)).toBe("/atslogin"));
+  });
+});
+
+describe("a click reads the visit still being recorded", () => {
+  it("after \"Scan another\", ATS Scan opens the upload page even if the click's account check answers first", async () => {
+    localStorage.setItem("atsAnalysis_r1", scan("r1", A));
+    sessionStorage.setItem(LAST_ATS_PATH_KEY, entry("/atslogin/report?resume_id=r1", A)); // the report the user left
+    const answerVisit = holdNextAccountCheck();
+    nav.pathname = "/atslogin";
+    window.history.replaceState({}, "", "/atslogin");
+    render(<Sidebar />); // "Scan another": the upload page's visit waits for its account check
+    click("ATS Scan"); // the click's own check answers at once
+    await flush();
+    expect(nav.push).not.toHaveBeenCalled(); // it waits for the visit
+    answerVisit(A);
+    await waitFor(() => expect(nav.push).toHaveBeenCalledWith("/atslogin"));
+    expect(nav.push).not.toHaveBeenCalledWith("/atslogin/report?resume_id=r1");
+  });
+
+  it("right after a scan, ATS Scan waits for this tab's record of it and opens its report", async () => {
+    const fresh = { resume_id: "r7", scanned_at: "2026-11-23T13:00:00.000Z", finalWeightedScore: 70 };
+    localStorage.setItem("atsAnalysis_r7", JSON.stringify(fresh));
+    sessionStorage.setItem(LAST_ATS_PATH_KEY, entry("/atslogin/report?resume_id=r7", A));
+    const claim = startAtsScanClaim(); // the scan started (A) ...
+    await flush();
+    const answerAfter = holdNextAccountCheck();
+    claim(fresh); // ... and was stored; its second account check is still out
+    renderSidebarAt("/jobmatch/app");
+    click("ATS Scan");
+    await flush();
+    expect(nav.push).not.toHaveBeenCalled();
+    answerAfter(A);
+    await waitFor(() => expect(nav.push).toHaveBeenCalledWith("/atslogin/report?resume_id=r7"));
+  });
+
+  it("a first visit still being recorded counts as something to restore", async () => {
+    localStorage.setItem("atsAnalysis_r1", scan("r1", A));
+    const answerVisit = holdNextAccountCheck();
+    recordAtsVisit("/atslogin/report", "?resume_id=r1");
+    renderSidebarAt("/jobmatch/app");
+    click("ATS Scan");
+    answerVisit(A);
+    await waitFor(() => expect(nav.push).toHaveBeenCalledWith("/atslogin/report?resume_id=r1"));
+  });
+});
+
+describe("a pending restore never navigates after the user left", () => {
+  it("is dropped when the sidebar unmounts", async () => {
+    localStorage.setItem("atsAnalysis_r1", scan("r1", A));
+    sessionStorage.setItem(LAST_ATS_PATH_KEY, entry("/atslogin/report?resume_id=r1", A));
+    renderSidebarAt("/jobmatch/app");
+    const answer = holdNextAccountCheck();
+    click("ATS Scan");
+    cleanup(); // a page link or Back took the user to a route without this sidebar
+    answer(A);
+    await flush();
+    expect(nav.push).not.toHaveBeenCalled();
+  });
+
+  it("is dropped when the page changes under it", async () => {
+    sessionStorage.setItem(LAST_RESUME_PATH_KEY, entry("/builder/creation/abc", A));
+    nav.pathname = "/jobmatch/app";
+    const view = render(<Sidebar />);
+    const answer = holdNextAccountCheck();
+    click("Resume");
+    nav.pathname = "/tracker"; // a link in the page moved the user on
+    view.rerender(<Sidebar />);
+    answer(A);
+    await flush();
+    expect(nav.push).not.toHaveBeenCalledWith("/builder/creation/abc");
+  });
+});
+
+describe("a click with nothing remembered does not wait on the account check", () => {
+  it("ATS Scan opens the upload page at once", () => {
+    renderSidebarAt("/jobmatch/app");
+    click("ATS Scan");
+    expect(nav.push).toHaveBeenCalledWith("/atslogin");
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("Resume goes straight to the list/start choice", async () => {
+    vi.mocked(getAllResumesUnified).mockResolvedValue({ builder_resumes: [{}], enhanced_resumes: [] } as never);
+    renderSidebarAt("/jobmatch/app");
+    click("Resume");
+    await waitFor(() => expect(nav.push).toHaveBeenCalledWith("/builder/start/list"));
+    expect(fetch).not.toHaveBeenCalled();
+  });
+});
+
+describe("the remembered resume page is checked before the sidebar follows it", () => {
+  it.each([
+    "https://evil.example/builder/creation/abc",
+    "//evil.example/builder/creation/abc",
+    "/\\evil.example/builder/creation/abc",
+    "/dashboard",
+    "/builder/creation/",
+    "/builder/creation/../../dashboard",
+    "javascript:alert(1)",
+  ])("never opens %s, and forgets it", async (stored) => {
+    vi.mocked(getAllResumesUnified).mockResolvedValue({ builder_resumes: [], enhanced_resumes: [] } as never);
+    sessionStorage.setItem(LAST_RESUME_PATH_KEY, entry(stored, A));
+    expect(recallResumePath(A)).toBeNull();
+    expect(sessionStorage.getItem(LAST_RESUME_PATH_KEY)).toBeNull();
+    sessionStorage.setItem(LAST_RESUME_PATH_KEY, entry(stored, A));
+    renderSidebarAt("/jobmatch/app");
+    click("Resume");
+    await waitFor(() => expect(nav.push).toHaveBeenCalledWith("/builder/start"));
+    expect(nav.push).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(["/builder/start", "/builder/start/list", "/builder/creation/abc?source=enhanced"])("opens %s (control)", (stored) => {
+    sessionStorage.setItem(LAST_RESUME_PATH_KEY, entry(stored, A));
+    expect(recallResumePath(A)).toBe(stored);
   });
 });

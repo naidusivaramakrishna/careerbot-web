@@ -4,7 +4,7 @@ import { refreshAdminToken } from '@/api/adminAuthApi';
 import { logger } from '@/lib/logger';
 import { setBackgroundInterval, setBackgroundTimeout } from '@/lib/backgroundTimer';
 import { clearStoredResumeTextBaselines } from '@/modules/foundation/session';
-import { RESUME_NAV_MEMORY_KEYS } from '@/lib/resumeNavMemory';
+import { clearResumeNavMemory } from '@/lib/resumeNavMemory';
 
 /**
  * Hook for proactive token refresh with retry logic
@@ -109,9 +109,7 @@ const handleUserSessionExpired = (isAdminRoute?: boolean) => {
     clearStoredResumeTextBaselines();
     // The sidebar's ATS Scan / Resume restore names this account's report and resume (resumeNavMemory.ts): forget it,
     // as signOut() and the http.ts interceptor (sessionStorage.clear()) do, so the next account does not land on them.
-    RESUME_NAV_MEMORY_KEYS.forEach((key) => {
-      try { sessionStorage.removeItem(key); } catch { /* storage unavailable: nothing stored */ }
-    });
+    clearResumeNavMemory();
 
     // Stop polling immediately
     sessionExpired = true;

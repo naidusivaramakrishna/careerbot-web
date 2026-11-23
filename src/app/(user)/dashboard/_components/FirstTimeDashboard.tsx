@@ -25,6 +25,8 @@ import { useResumeProfileFill } from "@/hooks/useResumeProfileFill";
 import { useDashboard } from "@/contexts/DashboardContext";
 import ProfileFillModal from "./ProfileFillModal";
 import { runAtsScan } from "@/api/resumeatsapi";
+import { findStoredAtsReport } from "@/lib/atsAnalysisStore";
+import { startAtsScanClaim } from "@/lib/resumeNavMemory";
 import TargetRolePrompt from "@/components/common/TargetRolePrompt";
 import { apiErrorCode, TARGET_ROLE_REQUIRED } from "@/utils/apiErrorCode";
 import { cleanTargetRole } from "@/utils/targetRole";
@@ -652,8 +654,11 @@ const DashboardContent = ({ data }: { data: DashboardSummary }) => {
     setAtsScanRunning(true);
     setAtsScanError(null);
     setAtsScanScore(null);
+    // The sidebar reopens this scan's report only for the account it was made for (resumeNavMemory.ts).
+    const claimScan = startAtsScanClaim();
     try {
       const score = await runAtsScan(resumeId, targetRole);
+      claimScan(findStoredAtsReport(resumeId));
       setAtsScanScore(score);
     } catch (err) {
       // No role on the resume (or one the API refused): ask for it instead of ending on an error.

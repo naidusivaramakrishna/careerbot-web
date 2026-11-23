@@ -103,4 +103,31 @@ describe("creation layout records the editor as the last resume page", () => {
     view.rerender(<BuilderCreationLayout><div>editor</div></BuilderCreationLayout>);
     await waitFor(() => expect(JSON.parse(sessionStorage.getItem(LAST_RESUME_PATH_KEY) as string).path).toBe("/builder/creation/abc?source=enhanced"));
   });
+
+  it("keeps the visit when the user leaves the editor before the account check answers", async () => {
+    let answer: () => void = () => {};
+    vi.mocked(fetch).mockImplementationOnce(() => new Promise<Response>((resolve) => {
+      answer = () => resolve({ ok: true, json: async () => ({ user_id: "user-A" }) } as Response);
+    }));
+    const view = openEditor("abc", "?source=enhanced");
+    view.unmount(); // e.g. to Job Match, which has another layout
+    answer();
+    await waitFor(() => expect(recallResumePath("user-A")).toBe("/builder/creation/abc?source=enhanced"));
+  });
+
+  it("a slower answer for an earlier resume never replaces the newer one", async () => {
+    let answerFirst: () => void = () => {};
+    vi.mocked(fetch).mockImplementationOnce(() => new Promise<Response>((resolve) => {
+      answerFirst = () => resolve({ ok: true, json: async () => ({ user_id: "user-A" }) } as Response);
+    }));
+    const view = openEditor("abc");
+    nav.resumeId = "def";
+    nav.pathname = "/builder/creation/def";
+    window.history.replaceState({}, "", nav.pathname);
+    view.rerender(<BuilderCreationLayout><div>editor</div></BuilderCreationLayout>);
+    await waitFor(() => expect(recallResumePath("user-A")).toBe("/builder/creation/def"));
+    answerFirst();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(recallResumePath("user-A")).toBe("/builder/creation/def");
+  });
 });

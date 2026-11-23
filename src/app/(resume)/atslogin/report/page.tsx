@@ -16,7 +16,9 @@ import { cacheBuilderResume, readEnhancedResumeIds, rememberEnhancedResumeId, wr
 import { buildAtsReport, buildEnhancerFixUrl } from "./atsReportModel";
 import ATSScanReport from "../_components/ATSScanReport";
 import { readAtsAnalysis } from "@/api/resumeatsapi";
-import { findStoredAtsReport } from "@/lib/atsAnalysisStore";
+import { atsScanOwner, findStoredAtsReport, isAtsScanContested } from "@/lib/atsAnalysisStore";
+import { atsScanClaimSettled, fetchSignedInUserId, isAtsScanClaimPending } from "@/lib/resumeNavMemory";
+import { refreshAccessToken } from "@/api/authApi";
 import { PROJECTION_KEYS } from "@/utils/aiScanResponse";
 import type { EnhancedResumeHistoryItem } from "@/types/api.types";
 
@@ -102,6 +104,35 @@ async function readSavedRecord(
   }
 }
 
+/**
+ * The signed-in account, refreshing the access token once when it cannot be read (the account check is a plain fetch,
+ * outside the http.ts refresh interceptor, so an access token that just expired would otherwise read as "nobody").
+ */
+async function signedInAccountForReport(): Promise<string | null> {
+  const account = await fetchSignedInUserId();
+  if (account !== null) return account;
+  // Bounded: a refresh that never answers must not keep the report loading.
+  const refreshed = await Promise.race([
+    refreshAccessToken().then(() => true, () => false),
+    new Promise<boolean>((resolve) => setTimeout(() => resolve(false), REFRESH_TIMEOUT_MS)),
+  ]);
+  return refreshed ? fetchSignedInUserId() : null;
+}
+const REFRESH_TIMEOUT_MS = 10_000;
+
+/**
+ * Whether the stored `scan` may be shown to the account signed in now. Every account in this browser shares the cache
+ * (atsAnalysisStore.ts): a scan recorded for an account is shown to that account only, and a scan during which the
+ * signed-in account changed (contested) to nobody. A scan this tab is still recording waits for that record. A scan
+ * with no record at all (older ones) shows as before.
+ */
+async function mayShowStoredScan(scan: Record<string, unknown>): Promise<boolean> {
+  await atsScanClaimSettled(scan);
+  if (isAtsScanContested(scan)) return false;
+  const owner = atsScanOwner(scan);
+  return owner === null || (await signedInAccountForReport()) === owner;
+}
+
 /* ─── MAIN REPORT ─────────────────────────────────────── */
 /**
  * ATS Scan is a report: the score, the section scores and every suggestion with its details.
@@ -122,6 +153,8 @@ function ATSLoginReport() {
   const [rescanning, setRescanning] = useState(false);
 
   useEffect(() => {
+    let live = true;
+    let checkingOwner = false;
     try {
       // The scan result is written to a resume-specific key and to the legacy
       // key for backwards compatibility. A reload can lose one storage entry
@@ -135,11 +168,25 @@ function ATSLoginReport() {
           // Non-fatal cache recovery; also strips images from reports cached before image stripping existed.
           writeReportCache(`atsAnalysis_${requestedResumeId}`, data);
         }
-        setReportPayload(data);
+        // Another account's scan is "No Report Found" (mayShowStoredScan). A scan with no record shows at once, as before;
+        // when the account cannot be read even after a token refresh, a scan recorded for an account is not shown.
+        if (atsScanOwner(data) === null && !isAtsScanContested(data) && !isAtsScanClaimPending(data)) {
+          setReportPayload(data);
+        } else {
+          checkingOwner = true;
+          setLoading(true);
+          void mayShowStoredScan(data).then((show) => {
+            if (!live) return;
+            // Replaces a report shown for an earlier resume_id too, so another account's scan never sits under it.
+            setReportPayload(show ? data : null);
+            setLoading(false);
+          });
+        }
       }
     } finally {
-      setLoading(false);
+      if (!checkingOwner) setLoading(false);
     }
+    return () => { live = false; };
   }, [requestedResumeId]);
 
   const model = useMemo(() => buildAtsReport(reportPayload), [reportPayload]);

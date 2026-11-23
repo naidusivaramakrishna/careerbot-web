@@ -18,8 +18,17 @@ vi.mock("@/app/(resume)/builder/creation/_utils/fixedSuggestionsStorage", () => 
   clearStoredFixedText: vi.fn(),
 }));
 
+// The report page refreshes the access token once when the account cannot be read.
+const refresh = vi.hoisted(() => vi.fn());
+vi.mock("@/api/authApi", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/api/authApi")>()),
+  refreshAccessToken: refresh,
+}));
+
 import { enhanceResume, getEnhancedResume } from "@/api/enhancerApi";
 import ATSLoginReportPage from "@/app/(resume)/atslogin/report/page";
+import { recordAtsScanContested, recordAtsScanOwner } from "@/lib/atsAnalysisStore";
+import { startAtsScanClaim } from "@/lib/resumeNavMemory";
 
 const photo = "data:image/png;base64," + "A".repeat(4096);
 const report = (extra: Record<string, unknown> = {}) => ({
@@ -713,6 +722,107 @@ describe("ATS scan report page", () => {
 
       await waitFor(() => expect(screen.queryByTestId("prior-fixes-dialog")).toBeNull());
       expect(enhanceResume).toHaveBeenLastCalledWith({ resume_id: "src-1", mode: "manual", target_role: "Software Developer", force_refresh: true, reuse_saved_scan: true, ats_breakdown: "bd-9" });
+    });
+  });
+
+  // Every account in this browser shares the scan cache: a scan recorded for an account is shown to that account only.
+  describe("a scan recorded for another account", () => {
+    const who = { id: null as string | null };
+    const signedInAs = (id: string | null) => {
+      who.id = id;
+      vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+        if (url !== "/api/auth/stream-token") throw new Error(`unexpected fetch ${url}`);
+        return (who.id === null ? { ok: false, json: async () => ({}) } : { ok: true, json: async () => ({ user_id: who.id }) }) as Response;
+      }));
+    };
+    const storeScanOf = (owner: string | null) => {
+      const scan = report({ enhanced_resume_id: "enh-1", ats_display: display(61.4), scanned_at: "2026-11-23T10:00:00.000Z" });
+      if (owner) recordAtsScanOwner(scan, owner);
+      window.localStorage.setItem("atsAnalysis_src-1", JSON.stringify(scan));
+    };
+    beforeEach(() => {
+      vi.mocked(getEnhancedResume).mockResolvedValue({ id: "enh-1", original_resume_id: "src-1", enhanced_data: {}, applied_fixes: [] } as never);
+      refresh.mockReset().mockResolvedValue({});
+    });
+    afterEach(() => { vi.unstubAllGlobals(); });
+
+    it("is not shown after another tab signed a different account in", async () => {
+      storeScanOf("user-A");
+      signedInAs("user-B");
+      render(<ATSLoginReportPage />);
+      await waitFor(() => expect(screen.getByText("No Report Found")).toBeTruthy());
+      expect(screen.queryByTestId("ats-score")).toBeNull();
+    });
+
+    it("is not shown when the signed-in account cannot be read, even after a token refresh", async () => {
+      storeScanOf("user-A");
+      signedInAs(null);
+      render(<ATSLoginReportPage />);
+      await waitFor(() => expect(screen.getByText("No Report Found")).toBeTruthy());
+      expect(refresh).toHaveBeenCalledTimes(1);
+    });
+
+    it("is shown to its account once a token refresh lets the account be read", async () => {
+      storeScanOf("user-A");
+      signedInAs(null); // the access token just expired
+      refresh.mockImplementation(async () => { who.id = "user-A"; return {}; });
+      render(<ATSLoginReportPage />);
+      await reportShown();
+    });
+
+    it("a scan during which the signed-in account changed is shown to nobody", async () => {
+      const scan = report({ enhanced_resume_id: "enh-1", ats_display: display(61.4), scanned_at: "2026-11-23T10:00:00.000Z" });
+      recordAtsScanContested(scan);
+      window.localStorage.setItem("atsAnalysis_src-1", JSON.stringify(scan));
+      signedInAs("user-B");
+      render(<ATSLoginReportPage />);
+      await waitFor(() => expect(screen.getByText("No Report Found")).toBeTruthy());
+    });
+
+    it("waits for this tab's record of a scan it just ran (A started it, B signed in meanwhile)", async () => {
+      signedInAs("user-A");
+      const claim = startAtsScanClaim(); // A starts the scan
+      await new Promise((r) => setTimeout(r, 0));
+      who.id = "user-B"; // B signs in elsewhere while it runs
+      const scan = report({ enhanced_resume_id: "enh-1", ats_display: display(61.4), scanned_at: "2026-11-23T10:00:00.000Z" });
+      window.localStorage.setItem("atsAnalysis_src-1", JSON.stringify(scan));
+      claim(scan); // stored; the report opens before the record is written
+      render(<ATSLoginReportPage />);
+      await waitFor(() => expect(screen.getByText("No Report Found")).toBeTruthy());
+      expect(screen.queryByTestId("ats-score")).toBeNull();
+    });
+
+    it("replaces the report shown when resume_id changes in place to another account's scan", async () => {
+      window.localStorage.setItem("atsAnalysis_src-1", JSON.stringify(report({ enhanced_resume_id: "enh-1", ats_display: display(61.4) })));
+      signedInAs("user-B");
+      const view = render(<ATSLoginReportPage />);
+      await reportShown(); // an older scan with no owner: shown
+      const other = report({ resume_id: "src-2", enhanced_resume_id: "enh-2", ats_display: display(40), scanned_at: "2026-11-23T10:00:00.000Z" });
+      recordAtsScanOwner(other, "user-A");
+      window.localStorage.setItem("atsAnalysis_src-2", JSON.stringify(other));
+      nav.params = new URLSearchParams("resume_id=src-2");
+      try {
+        view.rerender(<ATSLoginReportPage />);
+        await waitFor(() => expect(screen.getByText("No Report Found")).toBeTruthy());
+        expect(screen.queryByTestId("ats-score")).toBeNull();
+      } finally {
+        nav.params = new URLSearchParams("resume_id=src-1");
+      }
+    });
+
+    it("is shown to the account it was made for (control)", async () => {
+      storeScanOf("user-A");
+      signedInAs("user-A");
+      render(<ATSLoginReportPage />);
+      await reportShown();
+    });
+
+    it("an older scan with no recorded account shows as before, without an account check", async () => {
+      storeScanOf(null);
+      signedInAs("user-B");
+      render(<ATSLoginReportPage />);
+      await reportShown();
+      expect(vi.mocked(fetch)).not.toHaveBeenCalled();
     });
   });
 });
