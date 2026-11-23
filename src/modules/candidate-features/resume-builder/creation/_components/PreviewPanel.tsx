@@ -151,6 +151,7 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
         // empty object ...) would show the section's heading over nothing. They are given the resume without them.
         const previewData = useMemo(() => withoutBlankEntries(resumeData), [resumeData]);
   const { canonicalScore, canonicalStatus, setCanonicalScore, markScoreStale } = useScore();
+  // @ts-expect-error TS2345 AB#3612: pre-existing type error, moved as-is
   const previewScore = useResumeScorePreview(resumeData);
   const { getCataloguesMap } = useCatalogues();
 
@@ -314,6 +315,7 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
           const name = applied.name.toLowerCase();
           const detected = detectCareerLevelUtil(name);
           if (detected) {
+            // @ts-expect-error TS2322 AB#3612: pre-existing type error, moved as-is
             return detected;
           }
           if (name.includes('early') && name.includes('career')) return 'Early Career';

@@ -1118,6 +1118,7 @@ const EditorTab: React.FC<Props> = ({
           };
           const declSaveResponse = await autoSaveResume(resumeId, autoSaveDecl);
           if (declSaveResponse?.warnings?.length) {
+            // @ts-expect-error TS2345 AB#3612: pre-existing type error, moved as-is
             declSaveResponse.warnings.forEach(w => toast.warning(w, { duration: 6000 }));
           }
           setLastSaved(new Date());

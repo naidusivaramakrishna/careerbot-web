@@ -26,6 +26,8 @@ const BASE = "36b9315b";
 const RB = "candidate-features/resume-builder/creation/_components/";
 const OLD = "app/(resume)/builder/creation/_components/";
 const read = (p: string) => readFileSync(join(process.cwd(), "src", p), "utf8");
+// comment-only lines added after the move (the CI new-error gate counts a moved file's old tsc errors as new); stripped before comparing with the base.
+const TS_LINE = /^[ \t]*\/\/ @ts-expect-error TS\d+ AB#3612: pre-existing type error, moved as-is\r?\n/gm;
 const names = (m: Mod) => Object.keys(m).sort();
 
 // [file under _components, old module, new module, number of rewritten import specifiers]
@@ -60,7 +62,7 @@ describe("resume-builder part 5b-3 door bridges (AB#3612)", () => {
   it.each(ITEMS)("%s: the leaf is the base file with only import specifiers rewritten, each to the same target", (file, _o, _n, changed) => {
     const base = baseBlob(OLD + file);
     if (base === null) return;
-    const leaf = read(`modules/${RB}${file}`);
+    const leaf = read(`modules/${RB}${file}`).replace(TS_LINE, "");
     const baseLines = base.split("\n");
     const leafLines = leaf.split("\n");
     expect(leafLines).toHaveLength(baseLines.length);
