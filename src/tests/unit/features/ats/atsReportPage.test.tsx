@@ -209,6 +209,88 @@ describe("ATS scan report page", () => {
       expect(within(screen.getByLabelText("Role-inferred keyword presence")).getByText("Docker")).toBeTruthy();
     });
 
+    describe("a saved record that refreshes the report keeps what the scan found", () => {
+      // The record scores 75 now and lists no checks, analysis or skills of its own.
+      const refreshed = async (recordDisplay: Record<string, unknown> = display(75)) => {
+        vi.mocked(getEnhancedResume).mockResolvedValue({
+          id: "enh-1", original_resume_id: "src-1", enhanced_data: {}, applied_fixes: [], enhancer_state: { ats_display: recordDisplay },
+        } as never);
+        render(<ATSLoginReportPage />);
+        await waitFor(() => expect(JSON.parse(window.localStorage.getItem("atsAnalysis_src-1") ?? "{}").ats_display?.score).toBe(75));
+        return JSON.parse(window.localStorage.getItem("atsAnalysis_src-1") ?? "{}") as Record<string, unknown>;
+      };
+      const checkLabels = (stored: Record<string, unknown>) => buildAtsReport(stored)!.formatChecks.map((check) => check.label);
+
+      it.each([
+        ["parsing_analysis", { checks: [{ message: "Two-column layout detected", status: "warning" }] }],
+        ["format_analysis", { issues: [{ message: "Two-column layout detected", status: "warning" }] }],
+        ["format_analysis", [{ message: "Two-column layout detected", status: "warning" }]],
+      ])("keeps the scan's explicit checks under ats_display.%s", async (key, checks) => {
+        window.localStorage.setItem("atsAnalysis_src-1", JSON.stringify(report({ enhanced_resume_id: "enh-1", ats_display: { ...display(60), [key]: checks } })));
+        expect(checkLabels(await refreshed())).toContain("Two-column layout detected");
+      });
+
+      it("takes only the list from the scan's analysis object, and the record's own list wins", async () => {
+        window.localStorage.setItem("atsAnalysis_src-1", JSON.stringify(report({
+          enhanced_resume_id: "enh-1",
+          ats_display: { ...display(60), parsing_analysis: { score: 60, checks: [{ message: "Scan check", status: "fail" }] },
+            format_analysis: { checks: [{ message: "Older format check", status: "fail" }] } },
+        })));
+        const stored = await refreshed({ ...display(75), format_analysis: { checks: [{ message: "Record check", status: "pass" }] } });
+        expect((stored.ats_display as Record<string, unknown>).parsing_analysis).toEqual({ checks: [{ message: "Scan check", status: "fail" }] });
+        expect(checkLabels(stored)).toEqual(expect.arrayContaining(["Scan check", "Record check"]));
+        expect(checkLabels(stored)).not.toContain("Older format check");
+      });
+
+      it("shows the record's own parser analysis, not the older scan's check list, when the record has one", async () => {
+        window.localStorage.setItem("atsAnalysis_src-1", JSON.stringify(report({
+          enhanced_resume_id: "enh-1", ats_display: { ...display(60), parsing_analysis: { checks: [{ message: "Old scan check", status: "fail" }] } },
+        })));
+        vi.mocked(getEnhancedResume).mockResolvedValue({
+          id: "enh-1", original_resume_id: "src-1", applied_fixes: [], enhancer_state: { ats_display: display(75) },
+          enhanced_data: { format_analysis: { formatting: { issues: ["Current parser issue"] } } },
+        } as never);
+        render(<ATSLoginReportPage />);
+        await waitFor(() => expect(JSON.parse(window.localStorage.getItem("atsAnalysis_src-1") ?? "{}").ats_display?.score).toBe(75));
+        const labels = checkLabels(JSON.parse(window.localStorage.getItem("atsAnalysis_src-1") ?? "{}"));
+        expect(labels).toContain("Current parser issue");
+        expect(labels).not.toContain("Old scan check");
+      });
+
+      it("reads the scan's parser analysis and skills from the same places a fresh scan does", async () => {
+        // A fresh scan stored them only in its enhancer state's parsed resume.
+        window.localStorage.setItem("atsAnalysis_src-1", JSON.stringify(report({
+          enhanced_resume_id: "enh-1", ats_display: display(60),
+          enhancer_state: { resume_json: { format_analysis: { formatting: { issues: ["Tables detected in the experience section."] } }, technical_skills: ["Kubernetes"] } },
+        })));
+        const stored = await refreshed();
+        expect(checkLabels(stored)).toContain("Tables detected in the experience section.");
+        expect(stored.scan_skills).toEqual(["Kubernetes"]);
+      });
+
+      it.each([
+        ["an empty skill list on the record is its answer: the scan's skills do not come back", { enhanced_data: { technical_skills: [] } }, undefined],
+        ["the record's own skills win over the scan's", { enhanced_data: { technical_skills: ["Go"] } }, ["Go"]],
+        ["an empty list in one record source does not hide another record source", { enhanced_data: { technical_skills: [] }, enhancer_state: { ats_display: display(75), resume_json: { technical_skills: ["Rust"] } } }, ["Rust"]],
+      ])("%s", async (_label, recordFields, expected) => {
+        window.localStorage.setItem("atsAnalysis_src-1", JSON.stringify(report({
+          enhanced_resume_id: "enh-1", ats_display: display(60), enhancer_state: { resume_json: { technical_skills: ["Kubernetes"] } },
+        })));
+        vi.mocked(getEnhancedResume).mockResolvedValue({ id: "enh-1", original_resume_id: "src-1", applied_fixes: [], enhancer_state: { ats_display: display(75) }, ...recordFields } as never);
+        render(<ATSLoginReportPage />);
+        await waitFor(() => expect(JSON.parse(window.localStorage.getItem("atsAnalysis_src-1") ?? "{}").ats_display?.score).toBe(75));
+        expect(JSON.parse(window.localStorage.getItem("atsAnalysis_src-1") ?? "{}").scan_skills).toEqual(expected);
+      });
+
+      it("keeps the scan's keyword signals when its display is under its enhancer state", async () => {
+        window.localStorage.setItem("atsAnalysis_src-1", JSON.stringify(report({
+          enhanced_resume_id: "enh-1", enhancer_state: { ats_display: { ...display(60), missing_keywords: ["Docker"] } },
+        })));
+        const stored = await refreshed();
+        expect(buildAtsReport(stored)!.missingKeywords).toEqual(["Docker"]);
+      });
+    });
+
     it("shows the score, the sections and every suggestion with its details", async () => {
       window.localStorage.setItem("atsAnalysis_src-1", JSON.stringify(report({
         enhanced_resume_id: "enh-1", ats_display: display(61.4),

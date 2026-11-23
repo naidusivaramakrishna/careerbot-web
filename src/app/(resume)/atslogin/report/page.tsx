@@ -70,12 +70,21 @@ function pickKeys(source: Record<string, unknown> | undefined, keys: ReadonlyArr
  * present keywords. Only names and findings are kept, not the resume text. Every RECORD_SIGNAL_KEYS key is in the
  * result (undefined when no source has it), so a value from an older read of the report never stays.
  */
-function recordSignals(candidates: unknown[], fallbackFormatAnalysis?: unknown): Record<string, unknown> {
+function recordSignals(candidates: unknown[], fallbackFormatAnalysis?: unknown, scanCandidates: unknown[] = []): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const key of RECORD_SIGNAL_KEYS) out[key] = undefined;
   // Each field is taken from the first source that has it: a minimal `enhanced_data` must not hide the rest.
   const sources = candidates.filter(isObject);
-  const firstWith = (key: string) => sources.map((source) => source[key]).find((value) => value !== undefined && value !== null && !(Array.isArray(value) && value.length === 0));
+  const scanSources = scanCandidates.filter(isObject);
+  const has = (value: unknown) => value !== undefined && value !== null && !(Array.isArray(value) && value.length === 0);
+  // The scan's sources (a record refresh) are read only when no record source holds the field at all: a list the record
+  // holds empty (every skill removed in the enhancer) is the record's answer, not a gap for the older scan to fill.
+  const firstWith = (key: string) => {
+    const own = sources.map((source) => source[key]);
+    const found = own.find(has);
+    if (found !== undefined || own.some((value) => value !== undefined && value !== null)) return found;
+    return scanSources.map((source) => source[key]).find(has);
+  };
   const formatAnalysis = firstWith("format_analysis") ?? fallbackFormatAnalysis;
   // Own key: the report's scan-check reader treats any `format_analysis` key as a list of checks.
   if (isObject(formatAnalysis)) out.parser_format_analysis = formatAnalysis;
@@ -93,10 +102,27 @@ function recordSignals(candidates: unknown[], fallbackFormatAnalysis?: unknown):
   return out;
 }
 
+/** Where a scan's response (or the report stored from it) holds its parsed resume, in the order the signals are read. */
+function scanSignalSources(scan: Record<string, unknown>): unknown[] {
+  const state = isObject(scan.enhancer_state) ? scan.enhancer_state : undefined;
+  return [scan.enhanced_data, state?.resume_json, state?.resume, scan.enhanced_resume];
+}
+
 /** The signals of a fresh scan's response, read the same way as a saved record's. */
 function responseSignals(response: Record<string, unknown>): Record<string, unknown> {
-  const state = isObject(response.enhancer_state) ? response.enhancer_state : undefined;
-  return recordSignals([response.enhanced_data, state?.resume_json, state?.resume, response.enhanced_resume], response.format_analysis);
+  return recordSignals(scanSignalSources(response), response.format_analysis);
+}
+
+/**
+ * An explicit list of checks a scan envelope holds under `format_analysis` / `parsing_analysis` (the list itself, or one
+ * under checks/issues/results, as the report reads it). The parser's analysis object without such a list is not one.
+ */
+const ANALYSIS_CHECK_KEYS = ["format_analysis", "parsing_analysis"] as const;
+function explicitCheckList(value: unknown): unknown[] | Record<string, unknown[]> | undefined {
+  if (Array.isArray(value)) return value;
+  if (!isObject(value)) return undefined;
+  const listKey = ["checks", "issues", "results"].find((key) => Array.isArray(value[key]));
+  return listKey ? { [listKey]: value[listKey] as unknown[] } : undefined;
 }
 
 function latestScan(record: EnhancedResumeHistoryItem | null, scanned: Record<string, unknown>): Record<string, unknown> {
@@ -104,16 +130,30 @@ function latestScan(record: EnhancedResumeHistoryItem | null, scanned: Record<st
   const rec = record as unknown as Record<string, unknown>;
   const state = isObject(rec.enhancer_state) ? rec.enhancer_state : undefined;
   const display = isObject(rec.ats_display) ? rec.ats_display : isObject(state?.ats_display) ? state!.ats_display : undefined;
-  const scannedDisplay = isObject(scanned.ats_display) ? scanned.ats_display : undefined;
+  // The scan's display where the report reads it: its own `ats_display`, else its enhancer state's.
+  const scannedState = isObject(scanned.enhancer_state) ? scanned.enhancer_state : undefined;
+  const scannedDisplay = isObject(scanned.ats_display) ? scanned.ats_display : isObject(scannedState?.ats_display) ? scannedState!.ats_display : undefined;
+  // Where the record holds its parsed resume (its parser analysis, skills and role).
+  const recordSources = [rec.enhanced_data, state?.resume_json, state?.resume];
   const out: Record<string, unknown> = {};
   if (isObject(display) && typeof display.score === "number") {
     // The record is authoritative for its current score and sections, but older saved records often do not persist
     // the lower Improvements signals. Keep those fields from the scan response when the record has no value.
-    out.ats_display = { ...pickKeys(scannedDisplay, [...LOWER_IMPROVEMENT_KEYS, ...DISPLAY_KEYWORD_ALIASES]), ...display };
+    const merged: Record<string, unknown> = { ...pickKeys(scannedDisplay, [...LOWER_IMPROVEMENT_KEYS, ...DISPLAY_KEYWORD_ALIASES]), ...display };
+    // The scan's explicit format/parsing checks stay too (only the list, not the rest of the analysis object), unless
+    // the record lists its own or holds a parser analysis of its own: that one is current, and the report would prefer
+    // the older scan's list over it.
+    const recordAnalysis = recordSources.some((source) => isObject(source) && isObject(source.format_analysis));
+    for (const key of recordAnalysis ? [] : ANALYSIS_CHECK_KEYS) {
+      const scanChecks = explicitCheckList(scannedDisplay?.[key]);
+      if (scanChecks !== undefined && explicitCheckList(display[key]) === undefined) merged[key] = scanChecks;
+    }
+    out.ats_display = merged;
     out.finalWeightedScore = display.score;
   }
   if (isObject(rec.ats_score)) out.ats_score = rec.ats_score;
-  Object.assign(out, recordSignals([rec.enhanced_data, state?.resume_json, state?.resume, scanned.enhanced_data], scanned.format_analysis));
+  // The record's own parsed resume first, then every place a fresh scan reads them from (responseSignals).
+  Object.assign(out, recordSignals(recordSources, scanned.format_analysis, scanSignalSources(scanned)));
   // Keep the scan signals that drive the lower Improvements cards when a saved enhancer record refreshes the report.
   for (const key of LOWER_IMPROVEMENT_KEYS) {
     const value = rec[key] ?? state?.[key] ?? scanned[key] ?? scannedDisplay?.[key];
@@ -126,7 +166,7 @@ function latestScan(record: EnhancedResumeHistoryItem | null, scanned: Record<st
   const recordScore = finiteNumber(isObject(display) ? display.score : undefined)
     ?? (isObject(rec.ats_score) ? finiteNumber(rec.ats_score.final_score ?? rec.ats_score.FinalScore) : undefined);
   const scanScore = finiteNumber(scanned.finalWeightedScore)
-    ?? (isObject(scanned.ats_display) ? finiteNumber(scanned.ats_display.score) : undefined);
+    ?? (isObject(scannedDisplay) ? finiteNumber(scannedDisplay.score) : undefined);
   const ownProjection = PROJECTION_KEYS.some((key) => rec[key] !== undefined || state?.[key] !== undefined);
   if (ownProjection || (recordScore !== undefined && scanScore !== undefined && recordScore !== scanScore)) {
     for (const key of PROJECTION_KEYS) out[key] = rec[key] ?? state?.[key];
