@@ -458,21 +458,29 @@ function ATSLoginReport() {
     });
   };
 
-  /** Stores `payload` as the scan of the report on screen. False when it was not (a replaced scan, or another report on screen). */
-  const persistReport = (payload: Record<string, unknown>): boolean => {
+  /**
+   * `hadRecord`: whether the scan the work started from had a record (an owner, or contested) when it started.
+   * Returns "written" (the scan on screen was stored), "replaced" (it had been replaced by a newer scan: the page took that
+   * one over, and the caller's work is not for it) or "skipped" (not stored: its record is gone, or another report is on screen).
+   */
+  const persistReport = (payload: Record<string, unknown>, hadRecord = false): "written" | "replaced" | "skipped" => {
     const resumeId = typeof payload.resume_id === "string" ? payload.resume_id : undefined;
     // The scan this payload belongs to may have been replaced while the work ran (another tab scanned the same resume
     // again): recording the new scan pruned the old scan's owner record, and writing the old one back would leave a scan with
-    // no owner, shown to any account. A replaced scan is not written, and the page takes the new scan over.
+    // no owner, shown to any account. A replaced scan is not written.
     const stored = resumeId ? findStoredAtsReport(resumeId) : null;
     if (stored && atsScanStamp(stored) !== atsScanStamp(payload)) {
-      if (isShown(resumeId)) adoptStoredScan(stored);
-      return false;
+      if (!isShown(resumeId)) return "skipped";
+      adoptStoredScan(stored);
+      return "replaced";
     }
+    // Its record can also be pruned with nothing stored for the resume now (cleared, then another scan recorded): written
+    // back without it, an owned scan would show as an older scan, to any account.
+    if (hadRecord && atsScanOwner(payload) === null && !isAtsScanContested(payload)) return "skipped";
     if (!isShown(resumeId)) {
       // The page is on another resume's report now: keep this scan under its own resume's key only.
       if (resumeId) writeReportCache(`atsAnalysis_${resumeId}`, payload);
-      return false;
+      return "skipped";
     }
     // Quota/availability is a cache concern only -- it must never turn a
     // server-confirmed scan into an uncaught error. writeReportCache strips
@@ -482,17 +490,17 @@ function ATSLoginReport() {
     if (resumeId) writeReportCache(`atsAnalysis_${resumeId}`, payload);
     pageScan.current = payload; // the scan the account re-check looks at
     if (!heldBack.current) setReportPayload(payload);
-    return true;
+    return "written";
   };
 
   /** Find or create the enhancer record for the scanned resume. The user stays on the report. */
-  // `current`: false once the report this runs for is no longer the one on screen; it then sets no page state (the prior-fixes
-  // question below belongs to the report it was raised for).
-  const ensureEnhancedResumeForReport = async (current: () => boolean = () => true): Promise<{ enhancedResumeId: string; report: Record<string, unknown> }> => {
+  const ensureEnhancedResumeForReport = async (): Promise<{ enhancedResumeId: string; report: Record<string, unknown> }> => {
     const d = reportPayload ?? getStoredReport();
     if (!d) throw new Error("Your ATS report is no longer available. Please scan the resume again.");
     const resumeId = d.resume_id as string | undefined;
     if (!resumeId) throw new Error("The scanned resume ID is missing. Please scan the resume again.");
+    // The saved-fixes question belongs on this resume's report only, not on the report the page may have moved to.
+    const askPriorFixes = (count: number) => { if (isShown(resumeId)) setPriorFixCount(count); };
 
     let knownRecord: EnhancedResumeHistoryItem | null = null;
     let enhancedResumeId = typeof d.enhanced_resume_id === "string" && d.enhanced_resume_id.trim()
@@ -535,7 +543,7 @@ function ATSLoginReport() {
       rememberEnhancedResumeId(enhancedResumeId);
       // A re-scan of a known file arrives here (the report already names its
       // saved record), so the fix count must be read on this path too.
-      if (current()) setPriorFixCount(priorFixesAsked(enhancedResumeId, d) ? 0 : savedFixCount);
+      askPriorFixes(priorFixesAsked(enhancedResumeId, d) ? 0 : savedFixCount);
       // Show what the server holds now, not what was stored when the scan ran.
       const updated = { ...d, ...latestScan(savedRecord, d), enhanced_resume_id: enhancedResumeId, enhanced_resume: sourceData };
       return { enhancedResumeId, report: updated };
@@ -556,8 +564,7 @@ function ATSLoginReport() {
       || ((response.enhancer_state as { resume?: Record<string, unknown> } | undefined)?.resume) || {};
     cacheBuilderResume(result.enhanced_resume_id, sourceData);
     rememberEnhancedResumeId(result.enhanced_resume_id);
-    const applied = await countAppliedFixes(response, result.enhanced_resume_id);
-    if (current()) setPriorFixCount(applied);
+    askPriorFixes(await countAppliedFixes(response, result.enhanced_resume_id));
     const updated = { ...withoutProjection(d), ...response, ...responseSignals(response), target_role: response.target_role ?? d.target_role, enhanced_resume_id: result.enhanced_resume_id, enhanced_resume: sourceData };
     return { enhancedResumeId: result.enhanced_resume_id, report: updated };
   };
@@ -580,6 +587,7 @@ function ATSLoginReport() {
     if (!d || !resumeId || rescanning) return;
     setSetupError(null);                  // a new attempt starts without the last attempt's error
     setRescanning(true);
+    const hadRecord = atsScanOwner(d) !== null || isAtsScanContested(d);
     try {
       const result = await enhanceResume({
         resume_id: resumeId,
@@ -598,9 +606,8 @@ function ATSLoginReport() {
         // The service kept the saved fixes. As in the upload dialog, ask again
         // (Continue or retry) instead of replacing the report with an error.
         const response = result as unknown as Record<string, unknown>;
-        const kept = Math.max(1, await countAppliedFixes(response, result.enhanced_resume_id));
-        if (!isShown(resumeId)) return; // the question is about the report this was run for, not the one on screen now
-        setPriorFixCount(kept);
+        const count = await countAppliedFixes(response, result.enhanced_resume_id);
+        setPriorFixCount(isShown(resumeId) ? Math.max(1, count) : 0); // asked again only on this resume's report
         toast.error("The saved fixes are still present. Please try again.");
         return;
       }
@@ -616,15 +623,19 @@ function ATSLoginReport() {
         clearStoredFixedSuggestions(id ?? undefined);
         clearStoredFixedText(id ?? "current");
       }
-      const stored = persistReport({ ...withoutProjection(d), ...response, ...responseSignals(response), target_role: response.target_role ?? d.target_role, enhanced_resume_id: result.enhanced_resume_id, enhanced_resume: sourceData });
+      const outcome = persistReport({ ...withoutProjection(d), ...response, ...responseSignals(response), target_role: response.target_role ?? d.target_role, enhanced_resume_id: result.enhanced_resume_id, enhanced_resume: sourceData }, hadRecord);
       markPriorFixesAsked(result.enhanced_resume_id, d);
       // The question about the old fixes is answered whichever report is on screen now: left open it would offer "Start
       // fresh" for the report the page moved to. The enhancer record is for the report this rescan was run for.
       setPriorFixCount(0);
       setSetupError(null);
-      if (stored) setEnhancedId(result.enhanced_resume_id);
+      if (outcome !== "replaced" && isShown(resumeId)) setEnhancedId(result.enhanced_resume_id);
     } catch (error) {
-      if (isShown(resumeId)) setSetupError(error instanceof Error ? error.message : "Could not scan the original resume again.");
+      const message = error instanceof Error ? error.message : "Could not scan the original resume again.";
+      // On another resume's report the error and the open question are not that report's: the error would hold back its
+      // enhancer setup, and "Start fresh" would rescan that resume.
+      if (isShown(resumeId)) setSetupError(message);
+      else { setPriorFixCount(0); toast.error(message); }
     } finally {
       setRescanning(false);
     }
@@ -634,17 +645,22 @@ function ATSLoginReport() {
   useEffect(() => {
     if (!reportPayload || enhancedId || setupError) return;
     let active = true;
-    ensureEnhancedResumeForReport(() => active)
+    const hadRecord = atsScanOwner(reportPayload) !== null || isAtsScanContested(reportPayload);
+    ensureEnhancedResumeForReport()
       .then(({ enhancedResumeId, report }) => {
         if (!active) return; // the shown report changed meanwhile (this effect reruns for it)
         // Persist here, in the same batch as setEnhancedId: calling
         // setReportPayload inside the setup itself re-triggered this effect
         // before the ID was set (an endless loop under React act()).
-        if (!persistReport(report)) return; // the scan was replaced: the page took the new one over and prepares it afresh
-        setEnhancedId(enhancedResumeId);
+        if (persistReport(report, hadRecord) === "replaced") return; // the page took the newer scan over and prepares it afresh
+        // The page may have moved to another resume's report (its owner check still running): this record is not its.
+        if (isShown(typeof report.resume_id === "string" ? report.resume_id : undefined)) setEnhancedId(enhancedResumeId);
       })
       .catch((error) => {
-        if (active) setSetupError(error instanceof Error ? error.message : "Could not prepare the enhancer.");
+        // Not on another resume's report (its owner check still running): it would hold back that report's own setup.
+        if (active && isShown(typeof reportPayload.resume_id === "string" ? reportPayload.resume_id : undefined)) {
+          setSetupError(error instanceof Error ? error.message : "Could not prepare the enhancer.");
+        }
       });
     return () => { active = false; };
     // reportPayload is replaced only together with enhancedId (above), so
