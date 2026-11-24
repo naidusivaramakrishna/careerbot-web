@@ -76,7 +76,7 @@ vi.mock('@/app/(resume)/templates/_components/CategorySidebar', () => ({ default
 vi.mock('@/app/(resume)/templates/_components/DomainTemplatesModal', () => ({ default: () => null }));
 vi.mock('@/app/(resume)/templates/_components/DomainCard', () => ({ default: () => null }));
 vi.mock('@/app/(resume)/templates/Template1', () => ({ default: () => null }));
-vi.mock('@/lib/logger', () => ({
+vi.mock('@/modules/foundation/logger/logger', () => ({
   default: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 

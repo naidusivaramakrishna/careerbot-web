@@ -1,0 +1,93 @@
+{
+  "about": "Stage 3 web page-JS size policy (owner decision 2026-11-24, CareerBOT refactor decision log). Pure moves (git mv + old-path bridge): zero page-JS growth. Finish/rewire PRs (pointing a moved module's legacy imports at their Stage 3 homes so it can be listed in finished-modules.json): page JS may grow by up to +1 KB (1024 B) RAW per page and per lazy chunk, temporarily, until Stage 5 deletes the old-path bridges. Reason: while other importers still use an old-path bridge, the bridge and the new leaf/door are both bundled (measured 2026-11-24: http/logger doors +59 B on 144 of 207 routes; some self-bridge rewires +361..+500 B). Every finish PR reports exact per-page sizes (next build, base vs branch, module count + body bytes per page and lazy chunk, raw and gzip) in its PR body and appends one entry here. Rewire via small split doors (doors/<name>.ts) or `import type` from leaves, never a module's index/front door (that pulled +27 modules into one page in #605).",
+  "until": "Stage 5 (bridge deletion)",
+  "entries": [
+    {
+      "date": "2026-11-24",
+      "pr": 608,
+      "ado": 3639,
+      "title": "web finish b2c/marketing",
+      "pages_grown": "64 of 207 routes (46 by 10 B or more)",
+      "max_page_growth_raw_bytes": 245,
+      "max_page": "/ and /builder",
+      "max_page_growth_gzip_bytes": null,
+      "max_lazy_chunk_growth_raw_bytes": 0,
+      "lazy_chunks_grown": "0 of 34 (identical sizes)",
+      "total_static_js_growth_raw_bytes": 388,
+      "cause": "auth front door + imageUtils door load next to the old bridges until Stage 5"
+    },
+    {
+      "date": "2026-11-24",
+      "pr": 609,
+      "ado": 3637,
+      "title": "web finish assessment-runner/kit (+ practice partial)",
+      "pages_grown": "141 of 207 routes (by more than 10 B gzip)",
+      "max_page_growth_raw_bytes": 977,
+      "max_page": "/communication/start",
+      "max_page_growth_gzip_bytes": 431,
+      "max_lazy_chunk_growth_raw_bytes": 569,
+      "lazy_chunks_grown": "6 of 50 (max: Overview)",
+      "total_static_js_growth_raw_bytes": null,
+      "total_note": "+13414 B gzip summed over routes",
+      "cause": "practice rewires add re-export modules while old bridges stay loaded; kit audioUtils door reverted (was +1078 raw); coding doors 0"
+    },
+    {
+      "date": "2026-11-24",
+      "pr": 610,
+      "ado": 3638,
+      "title": "web finish candidate-features/enhancer",
+      "pages_grown": "144 of 207 routes",
+      "max_page_growth_raw_bytes": 371,
+      "max_page": "5 pages",
+      "max_page_growth_gzip_bytes": 185,
+      "max_lazy_chunk_growth_raw_bytes": 306,
+      "lazy_chunks_grown": "2 of 50 (CoverLetterDashboardShell, Overview)",
+      "total_static_js_growth_raw_bytes": 1062,
+      "cause": "http door + logger door + enhancerApi leaf bundled beside the old bridges (still used by other importers) until Stage 5"
+    },
+    {
+      "date": "2026-11-24",
+      "pr": 611,
+      "ado": 3641,
+      "title": "web finish b2c/cover-letter (pass 2)",
+      "pages_grown": "3 of 207 routes",
+      "max_page_growth_raw_bytes": 98,
+      "max_page": "/cover-letter/[letterId]",
+      "max_page_growth_gzip_bytes": 27,
+      "max_lazy_chunk_growth_raw_bytes": 0,
+      "lazy_chunks_grown": "0 of 50",
+      "total_static_js_growth_raw_bytes": 219,
+      "cause": "foundation/http door + in-module coverLetterMessages/hook leaves bundled beside the old bridges (still used by other importers) until Stage 5"
+    },
+    {
+      "date": "2026-11-24",
+      "pr": 612,
+      "ado": 3644,
+      "title": "web finish candidate-features/resume-core (pass 2)",
+      "pages_grown": "207 of 207 routes (raw)",
+      "max_page_growth_raw_bytes": 775,
+      "max_page": "/(resume)/builder/start",
+      "max_page_growth_gzip_bytes": 554,
+      "max_lazy_chunk_growth_raw_bytes": 581,
+      "lazy_chunks_grown": "3 of 50 (max: Overview)",
+      "total_static_js_growth_raw_bytes": 7690,
+      "cause": "http + logger doors, profile/resume-builder split doors, blankEntries leaf+bridge load beside the old bridges (still used by other importers) until Stage 5; resumeRegion + hooks resumeApi self-bridge rewires reverted (3 builder pages were +1030..+1277 B)"
+    },
+    {
+      "date": "2026-11-24",
+      "pr": 615,
+      "ado": 3642,
+      "title": "web b2c/jobmatch + candidate-features/ats rewire (moved, not finished)",
+      "pages_grown": "197 of 207 routes (shared chunk +1 module: +366 B raw); jobmatch/ats own pages +1..+91 B",
+      "max_page_growth_raw_bytes": 648,
+      "max_page": "/templates",
+      "max_page_growth_gzip_bytes": 208,
+      "max_lazy_chunk_growth_raw_bytes": 226,
+      "lazy_chunks_grown": "2 of 34",
+      "total_static_js_growth_raw_bytes": null,
+      "cause": "18 small doors (resume-builder x9, foundation x5, resume-core x2, jobs, kit) load beside the old bridges that other importers still use until Stage 5"
+    }
+  ],
+  "limit_raw_bytes_per_page_and_per_lazy_chunk": 1024,
+  "fields": "All *_raw_bytes values are uncompressed JS bytes (next build, base vs branch) and are the values checked against the limit; *_gzip_bytes values are informational. null = not measured in that PR."
+}

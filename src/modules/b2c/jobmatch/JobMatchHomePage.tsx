@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import SignUpModal from "@/components/SignUpModal";
-import LandingNavbar from "@/app/(landing)/_components/LandingNavbar";
+import SignUpModal from "@/modules/foundation/session-ui/doors/SignUpModal";
+import LandingNavbar from "@/modules/b2c/marketing/doors/LandingNavbar";
 import JobMatchFooter from "./landing/JobMatchFooter";
 import HeroSection from "./landing/HeroSection";
 import ThreeStepsSection from "./landing/ThreeStepsSection";

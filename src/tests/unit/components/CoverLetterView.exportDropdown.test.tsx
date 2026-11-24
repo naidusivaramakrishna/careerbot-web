@@ -30,7 +30,7 @@ import CoverLetterView from "@/app/cover-letter/_components/CoverLetterView";
 import { CL_FIXTURES } from "@/tests/mocks/coverLetter/fixtures";
 import { useDownloadCoverLetter } from "@/hooks/useDownloadCoverLetter";
 
-vi.mock("@/hooks/useCoverLetterTemplates", () => ({
+vi.mock("@/modules/b2c/cover-letter/hooks/useCoverLetterTemplates", () => ({
   useCoverLetterTemplates: () => ({
     templates: [],
     isLoading: false,
@@ -38,7 +38,7 @@ vi.mock("@/hooks/useCoverLetterTemplates", () => ({
     refetch: vi.fn(),
   }),
 }));
-vi.mock("@/hooks/useDefaultCoverLetterTemplate", () => ({
+vi.mock("@/modules/b2c/cover-letter/hooks/useDefaultCoverLetterTemplate", () => ({
   useDefaultCoverLetterTemplate: () => ({
     defaultTemplate: null,
     isLoading: false,
@@ -48,7 +48,7 @@ vi.mock("@/hooks/useDefaultCoverLetterTemplate", () => ({
     setDefault: vi.fn(),
   }),
 }));
-vi.mock("@/hooks/useDownloadCoverLetter", () => ({
+vi.mock("@/modules/b2c/cover-letter/hooks/useDownloadCoverLetter", () => ({
   // vi.fn() (not a plain arrow function) so a test can override its return
   // value per-call via vi.mocked(...).mockReturnValue(...).
   useDownloadCoverLetter: vi.fn(() => ({
@@ -57,7 +57,7 @@ vi.mock("@/hooks/useDownloadCoverLetter", () => ({
     error: null,
   })),
 }));
-vi.mock("@/hooks/useUpdateCoverLetter", () => ({
+vi.mock("@/modules/b2c/cover-letter/hooks/useUpdateCoverLetter", () => ({
   useUpdateCoverLetter: () => ({
     mutate: vi.fn(),
     isLoading: false,

@@ -152,21 +152,16 @@ describe("finish assessment-runner/kit (AB#3542)", () => {
         if (!door) offenders.push(`${f}: ${s}`);
       }
     }
-    // the only legacy imports left (kept on purpose, see the header): moving them is the last step before kit can be finished
-    expect(offenders).toEqual([
-      "CodingStep.tsx: @/app/coding-test/_lib/runApi",
-      "CodingStep.tsx: @/app/coding-test/_components/CodeEditor",
-      "CodingStep.tsx: @/app/coding-test/_components/OutputPanel",
-    ]);
+    // no legacy import is left: kit is finished (AB#3542 + the finish PR)
+    expect(offenders).toEqual([]);
   });
 
-  it("the editor and the output panel are loaded only lazily through their legacy specifiers (import(), as next/dynamic needs; no coding door for them)", () => {
-    const users = gitFilesOrNone("-E", "-e", "coding/doors/(CodeEditor|OutputPanel)", "--", "src").filter((f) => !f.startsWith("src/tests/"));
-    expect(users).toEqual([]);
-    const refs = [...stripComments(read(`${KIT}/CodingStep.tsx`)).matchAll(SPEC)].filter((m) => /coding-test\/_components\/(CodeEditor|OutputPanel)$/.test(m[1]));
-    expect(refs.map((m) => m[0].replace(/\s+/g, ""))).toEqual([
-      'import("@/app/coding-test/_components/CodeEditor"',
-      'import("@/app/coding-test/_components/OutputPanel"',
+  it("CodingStep reaches the run client, the editor and the output panel only through the coding split doors (finish PR)", () => {
+    const refs = [...stripComments(read(`${KIT}/CodingStep.tsx`)).matchAll(SPEC)].map((m) => m[0].replace(/\s+/g, "")).filter((x) => /coding\/doors\/(runApi|CodeEditor|OutputPanel)/.test(x));
+    expect(refs).toEqual([
+      'from"@/modules/assessment-runner/coding/doors/runApi"',
+      'import("@/modules/assessment-runner/coding/doors/CodeEditor"',
+      'import("@/modules/assessment-runner/coding/doors/OutputPanel"',
     ]);
   });
 
@@ -182,19 +177,19 @@ describe("finish assessment-runner/kit (AB#3542)", () => {
   });
 
   it("the tests that stub the editor and the run client mock the paths the kit loads (self-check of the scan)", () => {
-    // CodingStep still loads the editor and the run client through their old bridges, so its tests mock those paths
-    expect(mockers("@/app/coding-test/_components/CodeEditor").sort()).toEqual([
+    // CodingStep loads the editor and the run client through the coding split doors, so its tests mock those paths
+    expect(mockers("@/modules/assessment-runner/coding/doors/CodeEditor").sort()).toEqual([
       "src/tests/unit/components/interview/CodingStep.test.tsx",
       "src/tests/unit/features/mock-interview/SimliAvatar.test.tsx",
       "src/tests/unit/features/mock-interview/mockInterviewPageHarness.tsx",
     ]);
-    expect(mockers("@/app/coding-test/_lib/runApi")).toEqual(["src/tests/unit/components/interview/CodingStep.test.tsx"]);
+    expect(mockers("@/modules/assessment-runner/coding/doors/runApi")).toEqual(["src/tests/unit/components/interview/CodingStep.test.tsx"]);
     expect(resolveSpec("src/tests/unit/x.test.ts", "../../app/coding-test/_lib/ui.ts")).toBe("src/app/coding-test/_lib/ui");
     expect(resolveSpec("src/tests/unit/x.test.ts", "react")).toBeNull();
   });
 
-  it("kit is not on the finished-modules list while the run-client and the lazy CodeEditor and OutputPanel imports are legacy (add it when all three move)", () => {
+  it("kit is on the finished-modules list (no legacy import left, finish PR)", () => {
     const list = JSON.parse(read("scripts/boundaries/finished-modules.json")) as { finished: string[] };
-    expect(list.finished).not.toContain(KIT);
+    expect(list.finished).toContain(KIT);
   });
 });

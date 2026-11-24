@@ -1,6 +1,6 @@
 "use client";
 
-import type { CoverLetterStatus } from "@/types/coverLetter";
+import type { CoverLetterStatus } from "../types/coverLetter";
 
 export interface CoverLetterStatusPillProps {
   status: CoverLetterStatus;

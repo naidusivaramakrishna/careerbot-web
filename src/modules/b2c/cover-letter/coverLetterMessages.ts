@@ -11,7 +11,7 @@
  * EXACT strings the AI layer emits. Verified at
  * cb-coverletter-wt/src/services/cover_letter/pipeline.py.
  */
-import type { CoverLetterReason } from "@/types/coverLetter";
+import type { CoverLetterReason } from "./types/coverLetter";
 
 // ── warning codes (AI layer emits these on .warnings[].code) ───
 // Order matches the AI side's degradation-to-warning map.

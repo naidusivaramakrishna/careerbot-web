@@ -4,7 +4,7 @@
  * Endpoints for fetching user dashboard summary and analytics.
  */
 
-import { DashboardSummary } from '@/types/dashboard.types';
+import { DashboardSummary } from './dashboard.types';
 import httpClient from '@/lib/http';
 
 /**

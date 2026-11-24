@@ -15,7 +15,7 @@ vi.mock("next/navigation", () => ({
   useRouter: () => nav.router,
   useSearchParams: () => nav.params,
 }));
-vi.mock("@/api/enhancerApi", () => ({ enhanceResume: vi.fn(), getEnhancedResume: vi.fn() }));
+vi.mock("@/modules/candidate-features/enhancer/enhancerApi", () => ({ enhanceResume: vi.fn(), getEnhancedResume: vi.fn() }));
 const clearStored = vi.hoisted(() => vi.fn());
 vi.mock("@/app/(resume)/builder/creation/_utils/fixedSuggestionsStorage", () => ({
   clearStoredFixedSuggestions: clearStored,

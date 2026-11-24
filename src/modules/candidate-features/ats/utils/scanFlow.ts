@@ -1,5 +1,5 @@
 import { extractErrorMessage } from './helpers';
-import { isNetworkFetchFailure, NETWORK_FAILURE_MESSAGE } from '@/utils/networkError';
+import { isNetworkFetchFailure, NETWORK_FAILURE_MESSAGE } from '../networkError';
 
 const CREDIT_MESSAGE =
   "You don't have enough credits to analyze this resume. Please upgrade your plan or purchase credits.";

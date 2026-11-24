@@ -32,7 +32,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 // ── Mock httpClient (must come before importing interviewPrepApi) ─────────
 // vi.mock() is hoisted, so we define the mock object inline.
 
-vi.mock("@/lib/http", () => ({
+vi.mock("@/modules/foundation/http/http", () => ({
   httpClient: {
     get: vi.fn(),
     post: vi.fn(),

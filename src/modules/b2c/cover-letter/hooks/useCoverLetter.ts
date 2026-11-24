@@ -16,8 +16,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   getCoverLetter,
   CoverLetterApiError,
-} from "@/api/coverLetterApi";
-import type { CoverLetterResponse } from "@/types/coverLetter";
+} from "../coverLetterApi";
+import type { CoverLetterResponse } from "../types/coverLetter";
 
 export interface UseCoverLetterResult {
   letter: CoverLetterResponse | null;

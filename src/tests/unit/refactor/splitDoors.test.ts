@@ -34,6 +34,28 @@ import * as doorCodingTypes from "@/modules/assessment-runner/coding/doors/types
 import * as codingTypes from "@/modules/assessment-runner/coding/types";
 import * as doorCodingUi from "@/modules/assessment-runner/coding/doors/ui";
 import * as codingUi from "@/modules/assessment-runner/coding/ui";
+import * as doorCodingConfig from "@/modules/assessment-runner/coding/doors/codingTestConfig";
+import * as codingConfig from "@/modules/assessment-runner/coding/config/codingTest";
+import * as doorCodingRunApi from "@/modules/assessment-runner/coding/doors/runApi";
+import * as codingRunApi from "@/modules/assessment-runner/coding/runApi";
+import doorCodeEditor from "@/modules/assessment-runner/coding/doors/CodeEditor";
+import codeEditor from "@/modules/assessment-runner/coding/_components/CodeEditor";
+import doorOutputPanel from "@/modules/assessment-runner/coding/doors/OutputPanel";
+import outputPanel from "@/modules/assessment-runner/coding/_components/OutputPanel";
+import * as doorJdHeading from "@/modules/b2c/cover-letter/doors/jdHeading";
+import * as jdHeading from "@/modules/b2c/cover-letter/coverLetterJdHeading";
+import * as doorClientErrorKind from "@/modules/foundation/tracing/doors/clientErrorKind";
+import * as clientErrorKind from "@/modules/foundation/tracing/clientErrorKind";
+import * as doorAiHealthCheck from "@/modules/foundation/utils/doors/aiHealthCheck";
+import * as aiHealthCheck from "@/modules/foundation/utils/aiHealthCheck";
+import * as doorCn from "@/modules/foundation/utils/doors/cn";
+import * as cn from "@/modules/foundation/utils/cn";
+import * as doorSanitizeHtml from "@/modules/foundation/utils/doors/sanitizeHtml";
+import * as sanitizeHtml from "@/modules/foundation/utils/sanitizeHtml";
+import * as doorProfileUserApi from "@/modules/candidate-features/profile/doors/userApi";
+import * as profileUserApi from "@/modules/candidate-features/profile/userApi";
+import * as doorKitVideo from "@/modules/assessment-runner/kit/doors/VideoRecordingContext";
+import * as kitVideo from "@/modules/assessment-runner/kit/VideoRecordingContext";
 import * as doorHttp from "@/modules/foundation/http/doors/http";
 import * as http from "@/modules/foundation/http/http";
 import * as doorCorrelationId from "@/modules/foundation/tracing/doors/correlationId";
@@ -46,6 +68,41 @@ import * as doorStudentRecordSlot from "@/modules/candidate-features/profile/doo
 import * as studentRecordSlot from "@/modules/candidate-features/profile/studentRecordSlot";
 import * as doorLayoutOptions from "@/modules/candidate-features/resume-core/doors/layoutOptions";
 import * as layoutOptions from "@/modules/candidate-features/resume-core/layoutOptions";
+
+import * as door_utils_apiErrorCode from "@/modules/foundation/utils/doors/apiErrorCode";
+import * as leaf_utils_apiErrorCode from "@/modules/foundation/utils/apiErrorCode";
+import * as door_config_company from "@/modules/foundation/config/doors/company";
+import * as leaf_config_company from "@/modules/foundation/config/company";
+import * as door_ui_AutoPaginator from "@/modules/foundation/ui/doors/AutoPaginator";
+import * as leaf_ui_AutoPaginator from "@/modules/foundation/ui/AutoPaginator";
+import * as door_ui_SafeHTML from "@/modules/foundation/ui/doors/SafeHTML";
+import * as leaf_ui_SafeHTML from "@/modules/foundation/ui/SafeHTML";
+import * as door_resume_core_resumeApi from "@/modules/candidate-features/resume-core/doors/resumeApi";
+import * as leaf_resume_core_resumeApi from "@/modules/candidate-features/resume-core/resumeApi";
+import * as door_resume_core_resumeMappers from "@/modules/candidate-features/resume-core/doors/resumeMappers";
+import * as leaf_resume_core_resumeMappers from "@/modules/candidate-features/resume-core/resumeMappers";
+import * as door_jobs_extensionApi from "@/modules/b2c/jobs/doors/extensionApi";
+import * as leaf_jobs_extensionApi from "@/modules/b2c/jobs/extensionApi";
+import * as door_kit_useElapsedSeconds from "@/modules/assessment-runner/kit/doors/useElapsedSeconds";
+import * as leaf_kit_useElapsedSeconds from "@/modules/assessment-runner/kit/useElapsedSeconds";
+import * as door_resume_builder_Template2 from "@/modules/candidate-features/resume-builder/doors/Template2";
+import * as leaf_resume_builder_Template2 from "@/modules/candidate-features/resume-builder/templates/Template2";
+import * as door_resume_builder_Template3 from "@/modules/candidate-features/resume-builder/doors/Template3";
+import * as leaf_resume_builder_Template3 from "@/modules/candidate-features/resume-builder/templates/Template3";
+import * as door_resume_builder_Template4 from "@/modules/candidate-features/resume-builder/doors/Template4";
+import * as leaf_resume_builder_Template4 from "@/modules/candidate-features/resume-builder/templates/Template4";
+import * as door_resume_builder_CatalogueThumbnail from "@/modules/candidate-features/resume-builder/doors/CatalogueThumbnail";
+import * as leaf_resume_builder_CatalogueThumbnail from "@/modules/candidate-features/resume-builder/browse-templates/_components/CatalogueThumbnail";
+import * as door_resume_builder_templateStyles from "@/modules/candidate-features/resume-builder/doors/templateStyles";
+import * as leaf_resume_builder_templateStyles from "@/modules/candidate-features/resume-builder/creation/_utils/templateStyles";
+import * as door_resume_builder_typography from "@/modules/candidate-features/resume-builder/doors/typography";
+import * as leaf_resume_builder_typography from "@/modules/candidate-features/resume-builder/creation/_utils/typography";
+import * as door_resume_builder_domainSectionOrder from "@/modules/candidate-features/resume-builder/doors/domainSectionOrder";
+import * as leaf_resume_builder_domainSectionOrder from "@/modules/candidate-features/resume-builder/templates/_utils/domainSectionOrder";
+import * as door_resume_builder_careerLevel from "@/modules/candidate-features/resume-builder/doors/careerLevel";
+import * as leaf_resume_builder_careerLevel from "@/modules/candidate-features/resume-builder/templates/_utils/careerLevel";
+import * as door_resume_builder_scoreSectionRouting from "@/modules/candidate-features/resume-builder/doors/scoreSectionRouting";
+import * as leaf_resume_builder_scoreSectionRouting from "@/modules/candidate-features/resume-builder/creation/_utils/scoreSectionRouting";
 
 type Mod = Record<string, unknown>;
 const SRC = join(process.cwd(), "src");
@@ -68,6 +125,20 @@ const DOORS: Array<[string, Mod, Mod, string, boolean]> = [
   // AB#3542 assessment-runner/coding doors for the kit (finish assessment-runner/kit)
   ["assessment-runner/coding/doors/types.ts", doorCodingTypes as Mod, codingTypes as Mod, "../types", false],
   ["assessment-runner/coding/doors/ui.ts", doorCodingUi as Mod, codingUi as Mod, "../ui", false],
+  // web-finish-kit-practice: coding doors for kit/CodingStep, the two coding-test pages and practice (same shape as the old bridges)
+  ["assessment-runner/coding/doors/codingTestConfig.ts", doorCodingConfig as Mod, codingConfig as Mod, "../config/codingTest", false],
+  ["assessment-runner/coding/doors/runApi.ts", doorCodingRunApi as Mod, codingRunApi as Mod, "../runApi", false],
+  ["assessment-runner/coding/doors/CodeEditor.ts", { default: doorCodeEditor }, { default: codeEditor }, "../_components/CodeEditor", true],
+  ["assessment-runner/coding/doors/OutputPanel.ts", { default: doorOutputPanel }, { default: outputPanel }, "../_components/OutputPanel", true],
+  // doors that were on develop2-refactor but missing from this list (the test failed on base; listed to match reality)
+  ["b2c/cover-letter/doors/jdHeading.ts", doorJdHeading as Mod, jdHeading as Mod, "../coverLetterJdHeading", false],
+  ["foundation/tracing/doors/clientErrorKind.ts", doorClientErrorKind as Mod, clientErrorKind as Mod, "../clientErrorKind", false],
+  ["foundation/utils/doors/aiHealthCheck.ts", doorAiHealthCheck as Mod, aiHealthCheck as Mod, "../aiHealthCheck", false],
+  ["foundation/utils/doors/cn.ts", doorCn as Mod, cn as Mod, "../cn", false],
+  // web-finish-kit-practice: doors for practice's cross-module imports
+  ["foundation/utils/doors/sanitizeHtml.ts", doorSanitizeHtml as Mod, sanitizeHtml as Mod, "../sanitizeHtml", false],
+  ["candidate-features/profile/doors/userApi.ts", doorProfileUserApi as Mod, profileUserApi as Mod, "../userApi", false],
+  ["assessment-runner/kit/doors/VideoRecordingContext.ts", doorKitVideo as Mod, kitVideo as Mod, "../VideoRecordingContext", true],
   ["foundation/http/doors/http.ts", doorHttp as Mod, http as Mod, "../http", false],
   ["foundation/tracing/doors/correlationId.ts", doorCorrelationId as Mod, correlationId as Mod, "../correlationId", false],
   // AB#3498 dashboard refresh signal
@@ -78,7 +149,28 @@ const DOORS: Array<[string, Mod, Mod, string, boolean]> = [
   ["foundation/session/doors/tenantStorage.ts", doorTenantStorage as Mod, tenantStorage as Mod, "../tenantStorage", false],
   // AB#3568 resume layout options (finish candidate-features/enhancer: its layoutOptions shim)
   ["candidate-features/resume-core/doors/layoutOptions.ts", doorLayoutOptions as Mod, layoutOptions as Mod, "../layoutOptions", false],
+  // AB#3642 finish b2c/jobmatch + candidate-features/ats rewire doors
+  ["foundation/utils/doors/apiErrorCode.ts", door_utils_apiErrorCode as Mod, leaf_utils_apiErrorCode as Mod, "../apiErrorCode", false],
+  ["foundation/config/doors/company.ts", door_config_company as Mod, leaf_config_company as Mod, "../company", false],
+  ["foundation/ui/doors/AutoPaginator.ts", door_ui_AutoPaginator as Mod, leaf_ui_AutoPaginator as Mod, "../AutoPaginator", true],
+  ["foundation/ui/doors/SafeHTML.ts", door_ui_SafeHTML as Mod, leaf_ui_SafeHTML as Mod, "../SafeHTML", true],
+  ["candidate-features/resume-core/doors/resumeApi.ts", door_resume_core_resumeApi as Mod, leaf_resume_core_resumeApi as Mod, "../resumeApi", false],
+  ["candidate-features/resume-core/doors/resumeMappers.ts", door_resume_core_resumeMappers as Mod, leaf_resume_core_resumeMappers as Mod, "../resumeMappers", false],
+  ["b2c/jobs/doors/extensionApi.ts", door_jobs_extensionApi as Mod, leaf_jobs_extensionApi as Mod, "../extensionApi", false],
+  ["assessment-runner/kit/doors/useElapsedSeconds.ts", door_kit_useElapsedSeconds as Mod, leaf_kit_useElapsedSeconds as Mod, "../useElapsedSeconds", false],
+  ["candidate-features/resume-builder/doors/Template2.ts", door_resume_builder_Template2 as Mod, leaf_resume_builder_Template2 as Mod, "../templates/Template2", true],
+  ["candidate-features/resume-builder/doors/Template3.ts", door_resume_builder_Template3 as Mod, leaf_resume_builder_Template3 as Mod, "../templates/Template3", true],
+  ["candidate-features/resume-builder/doors/Template4.ts", door_resume_builder_Template4 as Mod, leaf_resume_builder_Template4 as Mod, "../templates/Template4", true],
+  ["candidate-features/resume-builder/doors/CatalogueThumbnail.ts", door_resume_builder_CatalogueThumbnail as Mod, leaf_resume_builder_CatalogueThumbnail as Mod, "../browse-templates/_components/CatalogueThumbnail", true],
+  ["candidate-features/resume-builder/doors/templateStyles.ts", door_resume_builder_templateStyles as Mod, leaf_resume_builder_templateStyles as Mod, "../creation/_utils/templateStyles", false],
+  ["candidate-features/resume-builder/doors/typography.ts", door_resume_builder_typography as Mod, leaf_resume_builder_typography as Mod, "../creation/_utils/typography", false],
+  ["candidate-features/resume-builder/doors/domainSectionOrder.ts", door_resume_builder_domainSectionOrder as Mod, leaf_resume_builder_domainSectionOrder as Mod, "../templates/_utils/domainSectionOrder", false],
+  ["candidate-features/resume-builder/doors/careerLevel.ts", door_resume_builder_careerLevel as Mod, leaf_resume_builder_careerLevel as Mod, "../templates/_utils/careerLevel", false],
+  ["candidate-features/resume-builder/doors/scoreSectionRouting.ts", door_resume_builder_scoreSectionRouting as Mod, leaf_resume_builder_scoreSectionRouting as Mod, "../creation/_utils/scoreSectionRouting", false],
 ];
+
+// multi-target server-only door (4 re-exports from different leaves, so it is not a one-leaf DOORS row)
+const MULTI_TARGET_DOORS = ["foundation/tracing/server.ts"];
 
 const CODE_EXT = /\.[cm]?[jt]sx?$/;
 const walk = (dir: string): string[] =>
@@ -94,7 +186,7 @@ describe("split front doors (AB#3494)", () => {
       .map((f) => relative(MODULES, f).split(sep).join("/"))
       .filter((f) => /^[^/]+\/[^/]+\/(?:server\.[cm]?[jt]sx?|doors\/.+)$/.test(f))
       .sort();
-    expect(found).toEqual(DOORS.map(([f]) => f).sort());
+    expect(found).toEqual([...DOORS.map(([f]) => f), ...MULTI_TARGET_DOORS].sort());
   });
 
   it.each(DOORS)("%s is a pure re-export of %s's leaf only", (file, _door, _leaf, target, client) => {

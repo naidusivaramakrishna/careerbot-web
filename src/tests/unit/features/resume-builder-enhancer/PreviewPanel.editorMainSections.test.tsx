@@ -50,7 +50,7 @@ vi.mock("@/app/(resume)/templates/Template3", () => ({ default: () => null }));
 vi.mock("@/app/(resume)/templates/Template4", () => ({ default: () => null }));
 vi.mock("@/api/resumeApi", () => ({ downloadResume: vi.fn() }));
 vi.mock("@/api/enhancerApi", () => ({ downloadEnhancedResume: vi.fn() }));
-vi.mock("@/lib/logger", () => ({ default: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } }));
+vi.mock("@/modules/foundation/logger/logger", () => ({ default: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } }));
 
 import PreviewPanel from "@/app/(resume)/builder/creation/_components/PreviewPanel";
 

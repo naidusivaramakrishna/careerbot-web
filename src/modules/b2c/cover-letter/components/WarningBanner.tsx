@@ -1,7 +1,7 @@
 "use client";
 
 import { AlertTriangle } from "lucide-react";
-import type { CoverLetterWarning } from "@/types/coverLetter";
+import type { CoverLetterWarning } from "../types/coverLetter";
 import { warningMessage } from "@/lib/coverLetterMessages";
 
 export interface WarningBannerProps {

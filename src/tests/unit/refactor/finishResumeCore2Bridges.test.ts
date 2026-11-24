@@ -150,7 +150,7 @@ const ITEMS: Item[] = [
 const RELATIVE: Record<string, string[]> = {
   [`${RC}resumeApi.ts`]: ["./layoutOptions", "./userApi"],
   [`${RC}components/templates/index.ts`]: ["./TemplatePreviewRenderer"],
-  [`${RC}hooks/useStructureNames.ts`]: ["./useInstitutionResource"],
+  [`${RC}hooks/useStructureNames.ts`]: ["../structureNames", "./useInstitutionResource"],
 };
 
 // layout shims: [file under src/, exact text, the old alias it re-exports, its module, the shim module]
@@ -165,7 +165,8 @@ const SHIMS: Array<[string, string, Mod, Mod]> = [
 
 // old paths that a moved file now bypasses (resumeApi reaches ./layoutOptions, templates/index reaches ./TemplatePreviewRenderer at the new
 // path): a vi.mock of one of these would silently stop replacing what the moved files load
-const BYPASSED_NEVER_MOCKED = ["@/api/layoutOptions", "@/components/templates/TemplatePreviewRenderer"];
+// AB#3635: useStructureNames now imports ../structureNames directly, so a vi.mock of the old bridge @/lib/structureNames would no longer reach it
+const BYPASSED_NEVER_MOCKED = ["@/api/layoutOptions", "@/components/templates/TemplatePreviewRenderer", "@/lib/structureNames"];
 // old paths the shims keep on purpose (mocked by many tests): the shims must import exactly these specifiers
 const SHIM_TARGETS = ["@/api/userApi", "@/hooks/useInstitutionResource"];
 
