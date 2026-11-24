@@ -4,11 +4,11 @@ import { useCallback, useRef, useState } from "react";
 import {
   updateCoverLetter,
   CoverLetterApiError,
-} from "@/api/coverLetterApi";
+} from "../coverLetterApi";
 import type {
   CoverLetterResponse,
   CoverLetterUpdateRequest,
-} from "@/types/coverLetter";
+} from "../types/coverLetter";
 
 export interface UseUpdateCoverLetterOptions {
   onSuccess?: (letterId: string, letter: CoverLetterResponse) => void;

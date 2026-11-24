@@ -22,11 +22,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   listCoverLetters,
   CoverLetterApiError,
-} from "@/api/coverLetterApi";
+} from "../coverLetterApi";
 import type {
   CoverLetterListItem,
   ListCoverLettersParams,
-} from "@/types/coverLetter";
+} from "../types/coverLetter";
 
 export interface UseCoverLetterListResult {
   items: CoverLetterListItem[];

@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import type {
   CoverLetterFormSubmit,
-} from '@/types/coverLetter';
+} from '../types/coverLetter';
 
 export interface CoverLetterFormProps {
   isSubmitting?: boolean;

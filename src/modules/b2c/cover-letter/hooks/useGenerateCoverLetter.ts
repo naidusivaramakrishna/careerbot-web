@@ -24,11 +24,11 @@ import { useCallback, useRef, useState } from "react";
 import {
   generateCoverLetter,
   CoverLetterApiError,
-} from "@/api/coverLetterApi";
+} from "../coverLetterApi";
 import type {
   CoverLetterGenerateRequest,
   CoverLetterResponse,
-} from "@/types/coverLetter";
+} from "../types/coverLetter";
 
 export interface GenerateAttempt {
   body: CoverLetterGenerateRequest;

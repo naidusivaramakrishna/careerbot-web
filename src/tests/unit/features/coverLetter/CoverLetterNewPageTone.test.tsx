@@ -30,8 +30,8 @@ vi.mock("@/api/parserApi", () => ({
 }));
 vi.mock("@/api/resumeApi", () => ({ getResumeById: vi.fn().mockResolvedValue({ personalInfo: { full_name: "Ananya Rao" } }) }));
 vi.mock("@/api/extensionApi", () => ({ getExtensionSession: vi.fn() }));
-vi.mock("@/modules/foundation/logger/logger", () => ({ logger: { debug: vi.fn() } }));
-vi.mock("@/api/coverLetterApi", () => ({
+vi.mock("@/lib/logger", () => ({ logger: { debug: vi.fn() } }));
+vi.mock("@/modules/b2c/cover-letter/coverLetterApi", () => ({
   getCoverLetterGenerationProgress: vi.fn(),
   listCoverLetterResumeOptions: vi.fn().mockResolvedValue({ resumes: [] }),
   setDefaultCoverLetterResume: vi.fn(),
@@ -42,7 +42,7 @@ vi.mock("@/hooks/useHasParsedResume", () => ({
 vi.mock("@/hooks/useLatestParsedResume", () => ({
   useLatestParsedResume: () => ({ resume: null, resumeSchemaVersion: "2.0", isLoading: false, error: null, refetch: vi.fn() }),
 }));
-vi.mock("@/hooks/useDefaultCoverLetterResume", () => ({
+vi.mock("@/modules/b2c/cover-letter/hooks/useDefaultCoverLetterResume", () => ({
   useDefaultCoverLetterResume: () => ({
     defaultResume: {
       resume_id: "parser-resume",
@@ -56,16 +56,16 @@ vi.mock("@/hooks/useDefaultCoverLetterResume", () => ({
     refetch: vi.fn(),
   }),
 }));
-vi.mock("@/hooks/useDefaultCoverLetterTemplate", () => ({
+vi.mock("@/modules/b2c/cover-letter/hooks/useDefaultCoverLetterTemplate", () => ({
   useDefaultCoverLetterTemplate: () => ({ defaultTemplate: null, isLoading: false, error: null, refetch: vi.fn(), setDefault: vi.fn() }),
 }));
-vi.mock("@/hooks/useCoverLetterTemplates", () => ({
+vi.mock("@/modules/b2c/cover-letter/hooks/useCoverLetterTemplates", () => ({
   useCoverLetterTemplates: () => ({ templates: [], isLoading: false, error: null, refetch: vi.fn() }),
 }));
 vi.mock("@/hooks/useCurrentUserId", () => ({
   useCurrentUserId: () => ({ userId: "user-1", isLoading: false, error: null }),
 }));
-vi.mock("@/hooks/useGenerateCoverLetter", () => ({
+vi.mock("@/modules/b2c/cover-letter/hooks/useGenerateCoverLetter", () => ({
   useGenerateCoverLetter: (options: { onError?: (error: unknown) => void }) => {
     generateHook.options = options;
     return { mutate: mockGenerateMutate, retry: vi.fn(), abort: vi.fn(), isLoading: false, data: null, error: null };

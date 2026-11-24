@@ -34,8 +34,8 @@ import type {
   CoverLetterTemplateId,
   CoverLetterUpdateRequest,
   ListCoverLettersParams,
-} from "@/types/coverLetter";
-import type { CoverLetterApiErrorReason } from "@/lib/coverLetterMessages";
+} from "./types/coverLetter";
+import type { CoverLetterApiErrorReason } from "./coverLetterMessages";
 
 const BASE = "/cover-letter";
 
@@ -605,4 +605,4 @@ function triggerBlobDownload(blob: Blob, filename: string) {
   window.setTimeout(() => window.URL.revokeObjectURL(url), 1000);
 }
 
-export type { CoverLetterApiErrorReason } from "@/lib/coverLetterMessages";
+export type { CoverLetterApiErrorReason } from "./coverLetterMessages";
