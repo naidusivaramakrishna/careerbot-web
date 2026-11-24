@@ -3,8 +3,8 @@
 import { createContext, useContext, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Check, ChevronDown, Eye, FileText, Gauge, LineChart, Menu, Quote, RefreshCcw, Search, Star, Upload, UserRound, X } from "lucide-react";
-import SignUpModal from "@/components/SignUpModal";
-import LandingFooter from "@/app/(landing)/_components/LandingFooter";
+import SignUpModal from "@/modules/foundation/session-ui/doors/SignUpModal";
+import LandingFooter from "@/modules/b2c/marketing/doors/LandingFooter";
 import BrandLogo from "@/modules/b2c/marketing/landing/BrandLogo";
 import { navGroups } from "@/modules/b2c/marketing/doors/LandingNavbar";
 

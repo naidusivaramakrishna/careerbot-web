@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import "@testing-library/jest-dom";
 
-vi.mock("@/components/SignUpModal", () => ({ default: () => null }));
+vi.mock("@/modules/foundation/session-ui/doors/SignUpModal", () => ({ default: () => null }));
 
 import BeforeLoginAtsLanding from "@/app/(resume)/ats/_components/BeforeLoginAtsLanding";
 
