@@ -15,7 +15,7 @@ import {
   X,
 } from "lucide-react";
 import { getMatchBandConfig } from "../matchBand";
-import { getSafeExternalUrl } from "@/utils/validators";
+import { getSafeExternalUrl } from "@/modules/foundation/utils/doors/validators";
 
 interface JobPreviewModalProps {
   title: string;

@@ -3,8 +3,8 @@
 import { ChevronRight, Lightbulb, RefreshCw, TrendingUp } from "lucide-react";
 import { memo, useEffect, useState } from "react";
 import type { ReactNode } from "react";
-import { getTrendingSkills } from "@/api/insightsApi";
-import type { TrendingSkillItem } from "@/api/insightsApi";
+import { getTrendingSkills } from "@/modules/b2c/dashboard/doors/insightsApi";
+import type { TrendingSkillItem } from "@/modules/b2c/dashboard/doors/insightsApi";
 
 // Shown first; "View All Skills" reveals the rest of the list.
 const INITIAL_VISIBLE = 6;

@@ -39,6 +39,12 @@ import * as oldUseAuth from "@/hooks/useAuth";
 import * as doorUseAuth from "@/modules/foundation/session-ui/doors/useAuth";
 import * as oldUseCurrentUserId from "@/hooks/useCurrentUserId";
 import * as doorUseCurrentUserId from "@/modules/foundation/session-ui/doors/useCurrentUserId";
+import * as oldInsightsApi from "@/api/insightsApi";
+import * as doorInsightsApi from "@/modules/b2c/dashboard/doors/insightsApi";
+import * as oldJobApplication from "@/utils/jobApplication";
+import * as newJobApplication from "@/modules/b2c/jobs/jobApplication";
+import * as oldLogger from "@/lib/logger";
+import * as newLogger from "@/modules/foundation/logger";
 import * as oldValidators from "@/utils/validators";
 import * as doorValidators from "@/modules/foundation/utils/doors/validators";
 
@@ -63,6 +69,10 @@ const SAME: Array<[string, Mod, Mod, string[]]> = [
   ["@/hooks/useAuth", oldUseAuth as Mod, doorUseAuth as Mod, ["useAuth"]],
   ["@/hooks/useCurrentUserId", oldUseCurrentUserId as Mod, doorUseCurrentUserId as Mod, ["useCurrentUserId"]],
   ["@/utils/validators", oldValidators as Mod, doorValidators as Mod, ["getSafeExternalUrl"]],
+  // AB#3655 finish b2c/jobs rewire
+  ["@/api/insightsApi", oldInsightsApi as Mod, doorInsightsApi as Mod, ["getMatchExplanation", "getTrendingSkills", "default"]],
+  ["@/utils/jobApplication", oldJobApplication as Mod, newJobApplication as Mod, ["applyToJob"]],
+  ["@/lib/logger", oldLogger as Mod, newLogger as Mod, ["default"]],
 ];
 
 // exact import lines after the rewrite (file -> line that must be present)
@@ -84,6 +94,16 @@ const REWRITTEN: Array<[string, string]> = [
   ["tracker/_components/JobTracker.tsx", 'import { useCurrentUserId } from "@/modules/foundation/session-ui/doors/useCurrentUserId";'],
   ["tracker/_components/JobTracker.tsx", 'import { getSafeExternalUrl } from "@/modules/foundation/utils/doors/validators";'],
   ["tracking/_components/JobTracker.tsx", "import { getSafeExternalUrl } from '@/modules/foundation/utils/doors/validators';"],
+  // AB#3655 finish b2c/jobs rewire
+  ["chat/NancyChat.tsx", 'import { chatAboutJob } from "../jobsApi";'],
+  ["components/JobDetailsInline.tsx", 'import { applyToJob, type ApplicationData } from "../jobApplication";'],
+  ["components/JobDetailsInline.tsx", 'import { getMatchExplanation, type MatchExplanationResponse } from "@/modules/b2c/dashboard/doors/insightsApi";'],
+  ["components/JobsContents.tsx", 'import { getJobId } from "../jobIdHelper";'],
+  ["components/JobsContents.tsx", 'import logger from "@/modules/foundation/logger";'],
+  ["job-cards/JobCard.tsx", 'import { applyToJob } from "../jobApplication";'],
+  ["job-cards/JobCard.tsx", 'import { getMatchExplanation } from "@/modules/b2c/dashboard/doors/insightsApi";'],
+  ["job-cards/JobPreviewModal.tsx", 'import { getSafeExternalUrl } from "@/modules/foundation/utils/doors/validators";'],
+  ["sidebar/TrendingSkillsCard.tsx", 'import { getTrendingSkills } from "@/modules/b2c/dashboard/doors/insightsApi";'],
 ];
 
 // The rewired consumers (old bridge and new leaf, under src/, no extension) and the old paths each one no longer loads: a
@@ -91,12 +111,11 @@ const REWRITTEN: Array<[string, string]> = [
 // e.g. a route page) would silently stop replacing what the consumer loads.
 const CONSUMERS: Array<[string, string[]]> = [
   ["app/(jobs)/tracker/_components/JobTracker", ["api/jobsApi", "utils/jobTracking"]],
-  ["modules/b2c/jobs/tracker/_components/JobTracker", ["api/jobsApi", "utils/jobTracking"]],
+  ["modules/b2c/jobs/tracker/_components/JobTracker", ["api/jobsApi", "utils/jobTracking", "hooks/useCurrentUserId", "utils/validators"]],
   ["app/(jobs)/jobslogin/_components/utils/fixResumeForJob", ["utils/jobIdHelper"]],
   ["modules/b2c/jobs/fixResumeForJob", ["utils/jobIdHelper", "utils/jobmatchSession"]],
   // AB#3494 split-door rewires (new leaf paths; every old-path bridge imports its leaf, so a test that reaches the bridge
   // reaches the leaf in the graph too)
-  ["modules/b2c/jobs/tracker/_components/JobTracker", ["hooks/useCurrentUserId", "utils/validators"]],
   ["modules/b2c/jobs/tracking/_components/JobTracker", ["utils/validators"]],
   ["modules/b2c/jobs/jobsApi", ["lib/http", "lib/correlationId"]],
   ["modules/b2c/jobs/extensionApi", ["lib/http"]],
@@ -105,18 +124,22 @@ const CONSUMERS: Array<[string, string[]]> = [
   // would no longer replace what these consumers load
   ["modules/b2c/jobs/components/JobsContents", ["app/(jobs)/jobslogin/_components/sidebar/JobList", "app/(jobs)/jobslogin/_components/sidebar/JobsRightSidebar", "app/(jobs)/jobslogin/_components/chat/NancyChat",
     "app/(jobs)/jobslogin/_components/JobsFilterSidebar", "app/(jobs)/jobslogin/_components/JobDetailsInline", "app/(jobs)/jobslogin/_components/Pagination", "app/(jobs)/jobslogin/_components/JobsTabs", "app/(jobs)/jobslogin/_components/JobSkeleton", "app/(jobs)/jobslogin/_components/filters/filterConstants",
-    "app/(jobs)/jobslogin/_components/utils/jobFilterUtils", "app/(jobs)/jobslogin/_components/utils/smartMatchError"]],
-  ["modules/b2c/jobs/components/JobDetailsInline", ["app/(jobs)/jobslogin/_components/job-cards/ApplicationModal"]],
+    "app/(jobs)/jobslogin/_components/utils/jobFilterUtils", "app/(jobs)/jobslogin/_components/utils/smartMatchError", "api/jobsApi", "utils/jobTracking", "utils/jobIdHelper", "hooks/useCurrentUserId", "lib/logger"]],
+  ["modules/b2c/jobs/components/JobDetailsInline", ["app/(jobs)/jobslogin/_components/job-cards/ApplicationModal", "utils/validators", "utils/jobTracking", "utils/jobApplication", "hooks/useCurrentUserId", "api/insightsApi"]],
   ["modules/b2c/jobs/components/JobsFilterSidebar", ["app/(jobs)/jobslogin/_components/filters/filterConstants", "app/(jobs)/jobslogin/_components/utils/jobFilterUtils"]],
   ["modules/b2c/jobs/job-cards/JobCard", ["app/(jobs)/jobslogin/_components/job-cards/ApplicationModal", "app/(jobs)/jobslogin/_components/job-cards/JobPreviewModal",
-    "app/(jobs)/jobslogin/_components/job-cards/ResumeCustomizePrompt", "app/(jobs)/jobslogin/_components/utils/matchBand", "app/(jobs)/jobslogin/_components/utils/fixResumeForJob"]],
-  ["modules/b2c/jobs/job-cards/JobPreviewModal", ["app/(jobs)/jobslogin/_components/utils/matchBand"]],
-  ["modules/b2c/jobs/chat/NancyChat", ["app/(jobs)/jobslogin/_components/chat/NancyGuideModal"]],
+    "app/(jobs)/jobslogin/_components/job-cards/ResumeCustomizePrompt", "app/(jobs)/jobslogin/_components/utils/matchBand", "app/(jobs)/jobslogin/_components/utils/fixResumeForJob", "utils/jobTracking", "utils/jobApplication", "api/insightsApi", "hooks/useCurrentUserId", "utils/validators"]],
+  ["modules/b2c/jobs/job-cards/JobPreviewModal", ["app/(jobs)/jobslogin/_components/utils/matchBand", "utils/validators"]],
+  ["modules/b2c/jobs/chat/NancyChat", ["app/(jobs)/jobslogin/_components/chat/NancyGuideModal", "api/jobsApi"]],
+  // AB#3655 finish b2c/jobs rewire: old paths these consumers no longer load (merged into the entries above, one entry per consumer)
+  ["modules/b2c/jobs/sidebar/TrendingSkillsCard", ["api/insightsApi"]],
   ["modules/b2c/jobs/sidebar/JobList", ["app/(jobs)/jobslogin/_components/job-cards/JobCard"]],
   ["modules/b2c/jobs/sidebar/JobsRightSidebar", ["app/(jobs)/jobslogin/_components/sidebar/TopPickCard", "app/(jobs)/jobslogin/_components/sidebar/TrendingSkillsCard"]],
   ["modules/b2c/jobs/home/JobsHomePage",
     ["components/SignUpModal", "app/(landing)/_components/LandingNavbar", "app/(landing)/_components/LandingFooter", "hooks/useAuth"]],
 ];
+// one entry per consumer: new Map() would keep only the last duplicate and drop the earlier checks
+const DUPLICATE_CONSUMERS = CONSUMERS.map(([c]) => c).filter((c, i, a) => a.indexOf(c) !== i);
 const BYPASSED = [...new Set(CONSUMERS.flatMap(([, b]) => b))];
 const esc = (p: string) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 // Same helper as finishJobs2Bridges.test.ts (AB#3463): a vi.mock / vi.doMock / vi.importActual call (any whitespace or newlines,
@@ -329,30 +352,7 @@ const FRONT_DOOR = /^@\/modules\/(foundation|candidate-features|assessment-runne
 const PENDING = [
   "fixResumeForJob.ts|@/api/parserApi",
   "fixResumeForJob.ts|@/api/premiumApi",
-  // AB#3575: jobslogin UI files moved byte-identical with their original @/ specifiers (rewire = later step)
-  "chat/NancyChat.tsx|@/api/jobsApi",
-  "chat/NancyChat.tsx|@/api/jobsApi",
-  "components/JobDetailsInline.tsx|@/api/insightsApi",
-  "components/JobDetailsInline.tsx|@/hooks/useCurrentUserId",
-  "components/JobDetailsInline.tsx|@/utils/jobApplication",
-  "components/JobDetailsInline.tsx|@/utils/jobTracking",
-  "components/JobDetailsInline.tsx|@/utils/validators",
-  "components/JobsContents.tsx|@/api/jobsApi",
-  "components/JobsContents.tsx|@/api/jobsApi",
-  "components/JobsContents.tsx|@/hooks/useCurrentUserId",
-  "components/JobsContents.tsx|@/lib/logger",
-  "components/JobsContents.tsx|@/utils/jobIdHelper",
-  "components/JobsContents.tsx|@/utils/jobTracking",
-  "job-cards/JobCard.tsx|@/api/insightsApi",
-  "job-cards/JobCard.tsx|@/api/insightsApi",
   "job-cards/JobCard.tsx|@/app/(jobs)/jobslogin/_components/job-cards/MatchAnalysisModal",
-  "job-cards/JobCard.tsx|@/hooks/useCurrentUserId",
-  "job-cards/JobCard.tsx|@/utils/jobApplication",
-  "job-cards/JobCard.tsx|@/utils/jobTracking",
-  "job-cards/JobCard.tsx|@/utils/validators",
-  "job-cards/JobPreviewModal.tsx|@/utils/validators",
-  "sidebar/TrendingSkillsCard.tsx|@/api/insightsApi",
-  "sidebar/TrendingSkillsCard.tsx|@/api/insightsApi",
 ];
 
 const scan = () => {
@@ -389,6 +389,16 @@ describe("b2c/jobs import rewire (AB#3489)", () => {
     expect(offenders).toEqual([]);
     // exactly the pending legacy imports: a new legacy import fails here, and so does a resolved one left on the list
     expect(legacy).toEqual([...PENDING].sort());
+  });
+
+  it("the bypass list has one entry per consumer, and keeps the earlier checks of the four files extended in AB#3655", () => {
+    expect(DUPLICATE_CONSUMERS).toEqual([]);
+    expect(CONSUMERS.find(([k]) => k === "modules/b2c/jobs/tracker/_components/JobTracker")?.[1]).toEqual(["api/jobsApi", "utils/jobTracking", "hooks/useCurrentUserId", "utils/validators"]);
+    const of = (c: string) => CONSUMERS.find(([k]) => k === c)?.[1] ?? [];
+    expect(of("modules/b2c/jobs/components/JobsContents")).toEqual(expect.arrayContaining(["app/(jobs)/jobslogin/_components/sidebar/JobList", "lib/logger"]));
+    expect(of("modules/b2c/jobs/components/JobDetailsInline")).toEqual(expect.arrayContaining(["app/(jobs)/jobslogin/_components/job-cards/ApplicationModal", "api/insightsApi"]));
+    expect(of("modules/b2c/jobs/job-cards/JobCard")).toEqual(expect.arrayContaining(["app/(jobs)/jobslogin/_components/utils/matchBand", "utils/validators"]));
+    expect(of("modules/b2c/jobs/job-cards/JobPreviewModal")).toEqual(expect.arrayContaining(["app/(jobs)/jobslogin/_components/utils/matchBand", "utils/validators"]));
   });
 
   it("no test of a rewired consumer mocks an old path it now bypasses (the mock would be silently skipped)", () => {

@@ -7,7 +7,7 @@ import type {
   CoverLetterReason,
   CoverLetterResponse,
 } from "../types/coverLetter";
-import { FAILED_REASON_MESSAGES } from "@/lib/coverLetterMessages";
+import { FAILED_REASON_MESSAGES } from "../coverLetterMessages";
 
 /**
  * Screen E — failure card (status === "failed").

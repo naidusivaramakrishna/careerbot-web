@@ -18,7 +18,7 @@
  * Spec: cover-letter-docs/COVER_LETTER_FRONTEND_IMPLEMENTATION_BLUEPRINT_2026_05_25.txt §4.
  */
 import axios from "axios";
-import { httpClient } from "@/lib/http";
+import { httpClient } from "@/modules/foundation/http/doors/http";
 import type {
   CoverLetterExportFormat,
   CoverLetterDefaultResumeRequest,

@@ -20,11 +20,11 @@ import {
   Share2,
   Wrench,
 } from "lucide-react";
-import { getSafeExternalUrl } from "@/utils/validators";
-import { isJobSaved, toggleJobSaved, recordJobApplication } from "@/utils/jobTracking";
-import { applyToJob, type ApplicationData } from "@/utils/jobApplication";
-import { useCurrentUserId } from "@/hooks/useCurrentUserId";
-import { getMatchExplanation, type MatchExplanationResponse } from "@/api/insightsApi";
+import { getSafeExternalUrl } from "@/modules/foundation/utils/doors/validators";
+import { isJobSaved, toggleJobSaved, recordJobApplication } from "../jobTracking";
+import { applyToJob, type ApplicationData } from "../jobApplication";
+import { useCurrentUserId } from "@/modules/foundation/session-ui/doors/useCurrentUserId";
+import { getMatchExplanation, type MatchExplanationResponse } from "@/modules/b2c/dashboard/doors/insightsApi";
 import ApplicationModal from "../job-cards/ApplicationModal";
 import type { NormalizedJob } from "./JobsContents";
 

@@ -6,7 +6,7 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(),
   useRouter: () => ({ push: vi.fn() }),
 }));
-vi.mock('@/hooks/useCurrentUserId', () => ({
+vi.mock('@/modules/foundation/session-ui/useCurrentUserId', () => ({
   useCurrentUserId: () => ({ userId: 'test-user' }),
 }));
 

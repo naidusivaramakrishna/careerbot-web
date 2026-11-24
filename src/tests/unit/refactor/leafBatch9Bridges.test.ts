@@ -109,17 +109,10 @@ const RESUME_BUILDER_LATER = new Set([
   "sectionIconAliases",
 ]);
 // Batch 13 (AB#3395) added more names to the ats and practice front doors later (leafBatch13Bridges.test.ts checks the full sets);
-// batch 14 (AB#3397) added the ATS landing sections to the ats front door (leafBatch14Bridges.test.ts checks the full ats set).
+// (the batch 14 landing sections were deleted again by the 2026-11-24 develop2 sync, #601; leafBatch13Bridges.test.ts pins the full ats set).
 const ATS_LATER = new Set([
   "breakdownData",
   "initialAnalysisData",
-  // batch 14 (AB#3397)
-  "ATSScannerChecks",
-  "BeforeAfterSection",
-  "CTABand",
-  "FAQPage",
-  "HeroSection",
-  "TestimonialsSection",
 ]);
 const PRACTICE_LATER = new Set([
   "CATEGORY_SUBCATEGORIES",

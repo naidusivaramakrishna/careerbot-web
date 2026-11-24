@@ -91,6 +91,8 @@ import * as door_resume_core_resumeApi from "@/modules/candidate-features/resume
 import * as leaf_resume_core_resumeApi from "@/modules/candidate-features/resume-core/resumeApi";
 import * as door_resume_core_resumeMappers from "@/modules/candidate-features/resume-core/doors/resumeMappers";
 import * as leaf_resume_core_resumeMappers from "@/modules/candidate-features/resume-core/resumeMappers";
+import * as door_dashboard_insightsApi from "@/modules/b2c/dashboard/doors/insightsApi";
+import * as leaf_dashboard_insightsApi from "@/modules/b2c/dashboard/insightsApi";
 import * as door_jobs_extensionApi from "@/modules/b2c/jobs/doors/extensionApi";
 import * as leaf_jobs_extensionApi from "@/modules/b2c/jobs/extensionApi";
 import * as door_kit_useElapsedSeconds from "@/modules/assessment-runner/kit/doors/useElapsedSeconds";
@@ -175,6 +177,7 @@ const DOORS: Array<[string, Mod, Mod, string, boolean]> = [
   ["foundation/ui/doors/SafeHTML.ts", door_ui_SafeHTML as Mod, leaf_ui_SafeHTML as Mod, "../SafeHTML", true],
   ["candidate-features/resume-core/doors/resumeApi.ts", door_resume_core_resumeApi as Mod, leaf_resume_core_resumeApi as Mod, "../resumeApi", false],
   ["candidate-features/resume-core/doors/resumeMappers.ts", door_resume_core_resumeMappers as Mod, leaf_resume_core_resumeMappers as Mod, "../resumeMappers", false],
+  ["b2c/dashboard/doors/insightsApi.ts", door_dashboard_insightsApi as Mod, leaf_dashboard_insightsApi as Mod, "../insightsApi", false],
   ["b2c/jobs/doors/extensionApi.ts", door_jobs_extensionApi as Mod, leaf_jobs_extensionApi as Mod, "../extensionApi", false],
   ["assessment-runner/kit/doors/useElapsedSeconds.ts", door_kit_useElapsedSeconds as Mod, leaf_kit_useElapsedSeconds as Mod, "../useElapsedSeconds", false],
   ["candidate-features/resume-builder/doors/Template2.ts", door_resume_builder_Template2 as Mod, leaf_resume_builder_Template2 as Mod, "../templates/Template2", true],
