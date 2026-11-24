@@ -1,0 +1,39 @@
+{
+  "about": "Stage 3 web page-JS size policy (owner decision 2026-11-24, CareerBOT refactor decision log). Pure moves (git mv + old-path bridge): zero page-JS growth. Finish/rewire PRs (pointing a moved module's legacy imports at their Stage 3 homes so it can be listed in finished-modules.json): page JS may grow by up to +1 KB (1024 B) RAW per page and per lazy chunk, temporarily, until Stage 5 deletes the old-path bridges. Reason: while other importers still use an old-path bridge, the bridge and the new leaf/door are both bundled (measured 2026-11-24: http/logger doors +59 B on 144 of 207 routes; some self-bridge rewires +361..+500 B). Every finish PR reports exact per-page sizes (next build, base vs branch, module count + body bytes per page and lazy chunk, raw and gzip) in its PR body and appends one entry here. Rewire via small split doors (doors/<name>.ts) or `import type` from leaves, never a module's index/front door (that pulled +27 modules into one page in #605).",
+  "limit_bytes_raw_per_page": 1024,
+  "until": "Stage 5 (bridge deletion)",
+  "entries": [
+    {
+      "date": "2026-11-24",
+      "pr": "web finish enhancer (AB#3638)",
+      "pages_grown": "144 of 207 routes, 2 of 50 lazy chunks",
+      "max_per_page": "+371 B raw (+185 B gz) on 5 pages; 18 pages +306 B; rest +48..+87 B",
+      "total_static_js": "+1062 B of 10101891 (+0.01%)",
+      "cause": "http door + logger door + enhancerApi leaf bundled beside the old bridges (still used by other importers) until Stage 5"
+    },
+    {
+      "date": "2026-11-24",
+      "pr": "web finish b2c/marketing (AB#3639)",
+      "pages_grown": "64 (46 by 10 B or more)",
+      "max_per_page": "+245 B (/ and /builder)",
+      "total_static_js": "+388 B",
+      "cause": "auth front door + imageUtils door load next to the old bridges until Stage 5"
+    },
+    {
+      "date": "2026-11-24",
+      "pr": "web finish kit+practice #609 (AB#3637)",
+      "pages_grown": "141 of 207 routes (>10 B gz)",
+      "max_per_page": "+977 B raw (+431 gz) /communication/start; lazy chunks max +569 B raw",
+      "total_static_js": "+13414 B gz summed over routes",
+      "cause": "practice rewires add re-export modules while old bridges stay loaded; kit audioUtils door reverted (was +1078 raw); coding doors 0"
+    },
+    {
+      "date": "2026-11-24",
+      "pr": "web finish b2c/cover-letter pass 2 (AB#3641)",
+      "pages_grown": "3 of 207 routes (/cover-letter/history, /new, /[letterId]), 0 of 50 lazy chunks",
+      "max_per_page": "+98 B raw (/[letterId]); history +83 B, new +38 B (gz -740/+27/-860 B)",
+      "total_static_js": "+219 B raw",
+      "cause": "foundation/http door + in-module coverLetterMessages/hook leaves bundled beside the old bridges (still used by other importers) until Stage 5"
+    }
+  ]
+}
