@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
-import logger from '@/lib/logger';
-import httpClient from '@/lib/http';
+import logger from '@/modules/foundation/logger';
+import httpClient from '@/modules/foundation/http/doors/http';
 
 export interface CatalogueConfig {
   key: string;

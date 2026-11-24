@@ -46,6 +46,20 @@ import * as doorStudentRecordSlot from "@/modules/candidate-features/profile/doo
 import * as studentRecordSlot from "@/modules/candidate-features/profile/studentRecordSlot";
 import * as doorLayoutOptions from "@/modules/candidate-features/resume-core/doors/layoutOptions";
 import * as layoutOptions from "@/modules/candidate-features/resume-core/layoutOptions";
+import * as doorJdHeading from "@/modules/b2c/cover-letter/doors/jdHeading";
+import * as jdHeading from "@/modules/b2c/cover-letter/coverLetterJdHeading";
+import * as doorClientErrorKind from "@/modules/foundation/tracing/doors/clientErrorKind";
+import * as clientErrorKind from "@/modules/foundation/tracing/clientErrorKind";
+import * as doorAiHealthCheck from "@/modules/foundation/utils/doors/aiHealthCheck";
+import * as aiHealthCheck from "@/modules/foundation/utils/aiHealthCheck";
+import * as doorCn from "@/modules/foundation/utils/doors/cn";
+import * as cn from "@/modules/foundation/utils/cn";
+import * as doorProfileUserApi from "@/modules/candidate-features/profile/doors/userApi";
+import * as profileUserApi from "@/modules/candidate-features/profile/userApi";
+import * as doorEducationPersistence from "@/modules/candidate-features/profile/doors/educationPersistence";
+import * as educationPersistence from "@/modules/candidate-features/profile/educationPersistence";
+import * as doorCustomSectionIdentity from "@/modules/candidate-features/resume-builder/doors/customSectionIdentity";
+import * as customSectionIdentity from "@/modules/candidate-features/resume-builder/creation/_utils/customSectionIdentity";
 
 type Mod = Record<string, unknown>;
 const SRC = join(process.cwd(), "src");
@@ -78,7 +92,19 @@ const DOORS: Array<[string, Mod, Mod, string, boolean]> = [
   ["foundation/session/doors/tenantStorage.ts", doorTenantStorage as Mod, tenantStorage as Mod, "../tenantStorage", false],
   // AB#3568 resume layout options (finish candidate-features/enhancer: its layoutOptions shim)
   ["candidate-features/resume-core/doors/layoutOptions.ts", doorLayoutOptions as Mod, layoutOptions as Mod, "../layoutOptions", false],
+  // doors that already existed on develop2-refactor but had no row (kept in sync here)
+  ["b2c/cover-letter/doors/jdHeading.ts", doorJdHeading as Mod, jdHeading as Mod, "../coverLetterJdHeading", false],
+  ["foundation/tracing/doors/clientErrorKind.ts", doorClientErrorKind as Mod, clientErrorKind as Mod, "../clientErrorKind", false],
+  ["foundation/utils/doors/aiHealthCheck.ts", doorAiHealthCheck as Mod, aiHealthCheck as Mod, "../aiHealthCheck", false],
+  ["foundation/utils/doors/cn.ts", doorCn as Mod, cn as Mod, "../cn", false],
+  // AB#3635 finish candidate-features/resume-core pass 2 (resumeApi, resumeMappers)
+  ["candidate-features/profile/doors/userApi.ts", doorProfileUserApi as Mod, profileUserApi as Mod, "../userApi", false],
+  ["candidate-features/profile/doors/educationPersistence.ts", doorEducationPersistence as Mod, educationPersistence as Mod, "../educationPersistence", false],
+  ["candidate-features/resume-builder/doors/customSectionIdentity.ts", doorCustomSectionIdentity as Mod, customSectionIdentity as Mod, "../creation/_utils/customSectionIdentity", false],
 ];
+
+// multi-target server-only door (4 re-exports from different leaves, so it is not a one-leaf DOORS row)
+const MULTI_TARGET_DOORS = ["foundation/tracing/server.ts"];
 
 const CODE_EXT = /\.[cm]?[jt]sx?$/;
 const walk = (dir: string): string[] =>
@@ -94,7 +120,7 @@ describe("split front doors (AB#3494)", () => {
       .map((f) => relative(MODULES, f).split(sep).join("/"))
       .filter((f) => /^[^/]+\/[^/]+\/(?:server\.[cm]?[jt]sx?|doors\/.+)$/.test(f))
       .sort();
-    expect(found).toEqual(DOORS.map(([f]) => f).sort());
+    expect(found).toEqual([...DOORS.map(([f]) => f), ...MULTI_TARGET_DOORS].sort());
   });
 
   it.each(DOORS)("%s is a pure re-export of %s's leaf only", (file, _door, _leaf, target, client) => {

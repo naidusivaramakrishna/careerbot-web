@@ -12,12 +12,12 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const mockGet = vi.fn();
-vi.mock('@/lib/http', () => ({
+vi.mock('@/modules/foundation/http/http', () => ({
   httpClient: { get: (...args: unknown[]) => mockGet(...args) },
   default: { get: (...args: unknown[]) => mockGet(...args) },
 }));
-vi.mock('@/api/userApi', () => ({ getProfile: vi.fn() }));
-vi.mock('@/lib/logger', () => ({
+vi.mock('@/modules/candidate-features/profile/userApi', () => ({ getProfile: vi.fn() }));
+vi.mock('@/modules/foundation/logger/logger', () => ({
   default: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));

@@ -26,7 +26,7 @@ vi.mock('@/api/enhancerApi', () => ({
   addSkillToEnhancedResume: vi.fn(),
 }));
 
-vi.mock('@/lib/http', () => ({
+vi.mock('@/modules/foundation/http/http', () => ({
   httpClient: {
     post: vi.fn(),
   },
@@ -102,7 +102,7 @@ vi.mock('@/app/(resume)/templates/_utils/sectionOrder', () => ({
   getSectionOrder: vi.fn(() => ['Personal Info', 'Professional Summary', 'Skills']),
 }));
 
-vi.mock('@/lib/logger', () => ({
+vi.mock('@/modules/foundation/logger/logger', () => ({
   default: {
     error: vi.fn(),
   },
