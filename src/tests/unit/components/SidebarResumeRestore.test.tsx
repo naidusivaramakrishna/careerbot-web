@@ -314,6 +314,35 @@ describe("Resume returns to the last resume page the user was on", () => {
       await waitFor(() => expect(nav.push).toHaveBeenCalledWith("/builder/start"));
     });
 
+    // Another tab can sign a different account in while the resumes are being read: the answer may be that account's.
+    it("does not open the editor when the account changed while the resumes were read", async () => {
+      rememberResumePath(A, "/builder/creation/abc");
+      let answer: (v: unknown) => void = () => {};
+      vi.mocked(getAllResumesUnified).mockImplementationOnce(() => new Promise((r) => { answer = r; }) as never);
+      vi.mocked(getAllResumesUnified).mockResolvedValue(resumesOf(["abc"]));
+      renderSidebarAt("/jobmatch/app");
+      click("Resume");
+      await waitFor(() => expect(getAllResumesUnified).toHaveBeenCalled());
+      account.server = B; // B signs in in another tab
+      answer(resumesOf(["abc"]));
+      await waitFor(() => expect(nav.push).toHaveBeenCalledWith("/builder/start/list"));
+      expect(nav.push).not.toHaveBeenCalledWith(expect.stringContaining("/builder/creation/"));
+    });
+
+    it("keeps the remembered editor when it looks missing only because the account changed meanwhile", async () => {
+      rememberResumePath(A, "/builder/creation/abc");
+      let answer: (v: unknown) => void = () => {};
+      vi.mocked(getAllResumesUnified).mockImplementationOnce(() => new Promise((r) => { answer = r; }) as never);
+      vi.mocked(getAllResumesUnified).mockResolvedValue(resumesOf(["other"]));
+      renderSidebarAt("/jobmatch/app");
+      click("Resume");
+      await waitFor(() => expect(getAllResumesUnified).toHaveBeenCalled());
+      account.server = B;
+      answer(resumesOf(["other"])); // B's resumes: A's resume is not among them
+      await waitFor(() => expect(nav.push).toHaveBeenCalledWith("/builder/start/list"));
+      expect(storedPath(LAST_RESUME_PATH_KEY)).toBe("/builder/creation/abc"); // A's memory is not deleted for B's list
+    });
+
     it("opens the editor as remembered when the resumes cannot be read (it is not known to be gone)", async () => {
       rememberResumePath(A, "/builder/creation/abc");
       vi.mocked(getAllResumesUnified).mockRejectedValue(new Error("offline"));

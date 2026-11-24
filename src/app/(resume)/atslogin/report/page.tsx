@@ -315,8 +315,12 @@ function ATSLoginReport() {
   // Set while a re-check holds the report back from the signed-in account: work that finishes meanwhile (a rescan
   // started before the account changed) updates the scan but does not show it.
   const heldBack = useRef(false);
+  // Counts the resume_id the page has been on. Work started for one resume_id (a rescan, the enhancer setup) that finishes
+  // after the page moved to another must not become that page's report or its latest stored scan.
+  const viewId = useRef(0);
 
   useEffect(() => {
+    viewId.current += 1;
     let live = true;
     let checkingOwner = false;
     const check = ++ownerCheck.current;
@@ -421,8 +425,13 @@ function ATSLoginReport() {
     return role;
   };
 
-  const persistReport = (payload: Record<string, unknown>) => {
+  const persistReport = (payload: Record<string, unknown>, startedOn: number = viewId.current) => {
     const resumeId = typeof payload.resume_id === "string" ? payload.resume_id : undefined;
+    if (startedOn !== viewId.current) {
+      // The page moved to another resume_id while this was running: keep the scan under its own resume's key only.
+      if (resumeId) writeReportCache(`atsAnalysis_${resumeId}`, payload);
+      return;
+    }
     // Quota/availability is a cache concern only -- it must never turn a
     // server-confirmed scan into an uncaught error. writeReportCache strips
     // embedded images (as storeAtsAnalysis does) and drops a stale
@@ -525,6 +534,7 @@ function ATSLoginReport() {
     if (!d || !resumeId || rescanning) return;
     setSetupError(null);                  // a new attempt starts without the last attempt's error
     setRescanning(true);
+    const startedOn = viewId.current;
     try {
       const result = await enhanceResume({
         resume_id: resumeId,
@@ -559,8 +569,9 @@ function ATSLoginReport() {
         clearStoredFixedSuggestions(id ?? undefined);
         clearStoredFixedText(id ?? "current");
       }
-      persistReport({ ...withoutProjection(d), ...response, ...responseSignals(response), target_role: response.target_role ?? d.target_role, enhanced_resume_id: result.enhanced_resume_id, enhanced_resume: sourceData });
+      persistReport({ ...withoutProjection(d), ...response, ...responseSignals(response), target_role: response.target_role ?? d.target_role, enhanced_resume_id: result.enhanced_resume_id, enhanced_resume: sourceData }, startedOn);
       markPriorFixesAsked(result.enhanced_resume_id, d);
+      if (startedOn !== viewId.current) return; // the page is on another resume now: its state is not this rescan's
       setPriorFixCount(0);
       setEnhancedId(result.enhanced_resume_id);
     } catch (error) {
@@ -576,7 +587,7 @@ function ATSLoginReport() {
     let active = true;
     ensureEnhancedResumeForReport()
       .then(({ enhancedResumeId, report }) => {
-        if (!active) return;
+        if (!active) return; // the shown report changed meanwhile (this effect reruns for it)
         // Persist here, in the same batch as setEnhancedId: calling
         // setReportPayload inside the setup itself re-triggered this effect
         // before the ID was set (an endless loop under React act()).

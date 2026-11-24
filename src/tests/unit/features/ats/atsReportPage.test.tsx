@@ -1137,6 +1137,34 @@ describe("ATS scan report page", () => {
       expect(screen.getByText("No Report Found")).toBeTruthy();
     });
 
+    it("a rescan started for one resume does not replace the report of the resume_id the page moved to", async () => {
+      storeScanOf("user-A");
+      const other = report({ resume_id: "src-2", enhanced_resume_id: "enh-2", ats_display: display(40), finalWeightedScore: 40, scanned_at: "2026-11-23T11:00:00.000Z" });
+      recordAtsScanOwner(other, "user-A");
+      window.localStorage.setItem("atsAnalysis_src-2", JSON.stringify(other));
+      signedInAs("user-A");
+      vi.mocked(getEnhancedResume).mockResolvedValue({ id: "enh-1", original_resume_id: "src-1", enhanced_data: {}, applied_fixes: [{ suggestion_id: "a" }] } as never);
+      let finishRescan: (value: unknown) => void = () => {};
+      vi.mocked(enhanceResume).mockImplementationOnce(() => new Promise((resolve) => { finishRescan = resolve; }) as never);
+      const view = render(<ATSLoginReportPage />);
+      await screen.findByTestId("prior-fixes-dialog");
+      fireEvent.click(screen.queryByText("Yes, start fresh") ?? screen.getByText("Start with fresh data"));
+      if (screen.queryByText("Yes, start fresh")) fireEvent.click(screen.getByText("Yes, start fresh"));
+      await waitFor(() => expect(enhanceResume).toHaveBeenCalled());
+      nav.params = new URLSearchParams("resume_id=src-2"); // the user opens another resume's report meanwhile
+      try {
+        view.rerender(<ATSLoginReportPage />);
+        await waitFor(() => expect(screen.getByTestId("ats-score").textContent).toBe("40"));
+        const legacyBefore = window.localStorage.getItem("atsAnalysisData");
+        await act(async () => { finishRescan({ success: true, enhanced_resume_id: "enh-1", enhanced_resume: {}, applied_fixes: [] }); });
+        await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+        expect(screen.getByTestId("ats-score").textContent).toBe("40"); // src-1's rescan is not shown under src-2
+        expect(window.localStorage.getItem("atsAnalysisData")).toBe(legacyBefore); // nor written as the page's latest scan
+      } finally {
+        nav.params = new URLSearchParams("resume_id=src-1");
+      }
+    });
+
     it("stays shown when the re-check finds the same account (control)", async () => {
       storeScanOf("user-A");
       signedInAs("user-A");

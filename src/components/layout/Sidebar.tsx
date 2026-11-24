@@ -418,10 +418,12 @@ export default function Sidebar() {
       // resume; the remembered editor is for coming back from another feature.
       const inResumeArea = pathname.startsWith('/builder/');
       let lastResumePath: string | null = null;
+      let rememberedFor: string | null = null;
       if (!inResumeArea && hasRememberedResumePath()) {
         const [account] = await Promise.all([currentAccount(), visitsRecorded()]);
         if (seq !== navSeq.current) return;
         lastResumePath = recallResumePath(account);
+        rememberedFor = account;
       }
       // A remembered editor is only restored while its resume still exists (it may have been deleted since, here or in
       // another tab): otherwise the editor would open on "Failed to load resume data". The account's resumes are read once,
@@ -433,7 +435,14 @@ export default function Sidebar() {
         try {
           const all = await getAllResumesUnified({ skipAuthRedirect: true });
           if (seq !== navSeq.current) return;
-          if (Array.isArray(all?.builder_resumes) && Array.isArray(all?.enhanced_resumes)) {
+          // The account is read again: another tab may have signed a different account in while the resumes were read,
+          // and the answer is then that account's. The remembered editor is neither opened nor forgotten for it (its
+          // resume would look missing), and the list / start choice below reads the resumes again.
+          const accountNow = await currentAccount();
+          if (seq !== navSeq.current) return;
+          if (accountNow !== rememberedFor) {
+            lastResumePath = null;
+          } else if (Array.isArray(all?.builder_resumes) && Array.isArray(all?.enhanced_resumes)) {
             resumes = all;
             const ids = new Set([...all.builder_resumes, ...all.enhanced_resumes].map((item) => String((item as { id?: unknown }).id)));
             if (!ids.has(editorId)) {
