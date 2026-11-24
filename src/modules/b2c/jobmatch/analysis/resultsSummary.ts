@@ -1,4 +1,4 @@
-import { getBand, bandStyles, bandColors, type MatchBand } from "@/lib/job-match/bands";
+import { getBand, bandStyles, bandColors, type MatchBand } from "../bands";
 import type { AnalysisProgress } from "./analysisDraft";
 
 type RecordValue = Record<string, unknown>;

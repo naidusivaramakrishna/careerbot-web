@@ -2,7 +2,7 @@
 
 import React, { useId, useState, useEffect } from "react";
 import { X, Plus, Trash2, ChevronDown, ChevronUp } from "lucide-react";
-import { getEducationScore, withEducationScoreValue } from "@/utils/resumeMappers";
+import { getEducationScore, withEducationScoreValue } from "@/modules/candidate-features/resume-core/doors/resumeMappers";
 
 interface Props {
   sectionKey: string;

@@ -2,8 +2,8 @@
 
 import React from "react";
 import { ArrowLeft, ArrowRight, BarChart3, CheckCircle2, ChevronRight, File, FileText, Info, Lightbulb, XCircle } from "lucide-react";
-import { getScoreBand, resultsSummary, resultColor, scoreBandTone } from "@/app/(jobs)/jobmatch/_components/analysis/resultsSummary";
-import type { AnalysisProgress } from "@/app/(jobs)/jobmatch/_components/analysis/analysisDraft";
+import { getScoreBand, resultsSummary, resultColor, scoreBandTone } from "./resultsSummary";
+import type { AnalysisProgress } from "./analysisDraft";
 import styles from "./MatchResultsOverview.module.css";
 
 // The full breakdown (all ~12 categories) lives on the detailed analysis

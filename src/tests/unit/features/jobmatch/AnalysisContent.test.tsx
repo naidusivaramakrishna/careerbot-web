@@ -7,10 +7,10 @@ import { getDefaultTemplate, getTemplateById } from "@/api/resumeApi";
 import { toast } from "sonner";
 
 vi.mock("@/api/parserApi", () => ({ matcherEnhanceApply: vi.fn(), matcherEnhanceRemove: vi.fn(), matcherUpdateSections: vi.fn(), matcherDeleteSection: vi.fn(), downloadResumePdf: vi.fn() }));
-vi.mock("@/app/(jobs)/jobmatch/_components/resume/ResumePreview", () => ({ default: () => <div>Resume document</div> }));
+vi.mock("@/modules/b2c/jobmatch/resume/ResumePreview", () => ({ default: () => <div>Resume document</div> }));
 vi.mock("@/modules/b2c/jobmatch/resume/JobMatchSectionEditor", () => ({ default: () => null }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() } }));
-vi.mock("@/api/resumeApi", () => ({ getDefaultTemplate: vi.fn(), getTemplateById: vi.fn() }));
+vi.mock("@/modules/candidate-features/resume-core/resumeApi", () => ({ getDefaultTemplate: vi.fn(), getTemplateById: vi.fn() }));
 afterEach(() => { cleanup(); localStorage.clear(); sessionStorage.clear(); });
 const props = {
   jdText: "A role requiring React and SQL.",

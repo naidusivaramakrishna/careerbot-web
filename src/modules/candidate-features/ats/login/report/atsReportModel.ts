@@ -1,4 +1,4 @@
-import { getScoreSectionAction } from "@/app/(resume)/builder/creation/_utils/scoreSectionRouting";
+import { getScoreSectionAction } from "@/modules/candidate-features/resume-builder/doors/scoreSectionRouting";
 
 /**
  * View model for the ATS scan report (score, per-section scores, suggestions with details).

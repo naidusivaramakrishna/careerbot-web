@@ -1,4 +1,4 @@
-import { validFontSize } from "@/api/layoutOptions";
+import { validFontSize } from "@/modules/candidate-features/resume-core/doors/layoutOptions";
 import type { ResumeCustomization } from "./customization";
 
 // The Job Match resume template writes most sizes and gaps inline, so the Style & Layout settings are applied to

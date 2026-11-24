@@ -69,6 +69,41 @@ import * as studentRecordSlot from "@/modules/candidate-features/profile/student
 import * as doorLayoutOptions from "@/modules/candidate-features/resume-core/doors/layoutOptions";
 import * as layoutOptions from "@/modules/candidate-features/resume-core/layoutOptions";
 
+import * as door_utils_apiErrorCode from "@/modules/foundation/utils/doors/apiErrorCode";
+import * as leaf_utils_apiErrorCode from "@/modules/foundation/utils/apiErrorCode";
+import * as door_config_company from "@/modules/foundation/config/doors/company";
+import * as leaf_config_company from "@/modules/foundation/config/company";
+import * as door_ui_AutoPaginator from "@/modules/foundation/ui/doors/AutoPaginator";
+import * as leaf_ui_AutoPaginator from "@/modules/foundation/ui/AutoPaginator";
+import * as door_ui_SafeHTML from "@/modules/foundation/ui/doors/SafeHTML";
+import * as leaf_ui_SafeHTML from "@/modules/foundation/ui/SafeHTML";
+import * as door_resume_core_resumeApi from "@/modules/candidate-features/resume-core/doors/resumeApi";
+import * as leaf_resume_core_resumeApi from "@/modules/candidate-features/resume-core/resumeApi";
+import * as door_resume_core_resumeMappers from "@/modules/candidate-features/resume-core/doors/resumeMappers";
+import * as leaf_resume_core_resumeMappers from "@/modules/candidate-features/resume-core/resumeMappers";
+import * as door_jobs_extensionApi from "@/modules/b2c/jobs/doors/extensionApi";
+import * as leaf_jobs_extensionApi from "@/modules/b2c/jobs/extensionApi";
+import * as door_kit_useElapsedSeconds from "@/modules/assessment-runner/kit/doors/useElapsedSeconds";
+import * as leaf_kit_useElapsedSeconds from "@/modules/assessment-runner/kit/useElapsedSeconds";
+import * as door_resume_builder_Template2 from "@/modules/candidate-features/resume-builder/doors/Template2";
+import * as leaf_resume_builder_Template2 from "@/modules/candidate-features/resume-builder/templates/Template2";
+import * as door_resume_builder_Template3 from "@/modules/candidate-features/resume-builder/doors/Template3";
+import * as leaf_resume_builder_Template3 from "@/modules/candidate-features/resume-builder/templates/Template3";
+import * as door_resume_builder_Template4 from "@/modules/candidate-features/resume-builder/doors/Template4";
+import * as leaf_resume_builder_Template4 from "@/modules/candidate-features/resume-builder/templates/Template4";
+import * as door_resume_builder_CatalogueThumbnail from "@/modules/candidate-features/resume-builder/doors/CatalogueThumbnail";
+import * as leaf_resume_builder_CatalogueThumbnail from "@/modules/candidate-features/resume-builder/browse-templates/_components/CatalogueThumbnail";
+import * as door_resume_builder_templateStyles from "@/modules/candidate-features/resume-builder/doors/templateStyles";
+import * as leaf_resume_builder_templateStyles from "@/modules/candidate-features/resume-builder/creation/_utils/templateStyles";
+import * as door_resume_builder_typography from "@/modules/candidate-features/resume-builder/doors/typography";
+import * as leaf_resume_builder_typography from "@/modules/candidate-features/resume-builder/creation/_utils/typography";
+import * as door_resume_builder_domainSectionOrder from "@/modules/candidate-features/resume-builder/doors/domainSectionOrder";
+import * as leaf_resume_builder_domainSectionOrder from "@/modules/candidate-features/resume-builder/templates/_utils/domainSectionOrder";
+import * as door_resume_builder_careerLevel from "@/modules/candidate-features/resume-builder/doors/careerLevel";
+import * as leaf_resume_builder_careerLevel from "@/modules/candidate-features/resume-builder/templates/_utils/careerLevel";
+import * as door_resume_builder_scoreSectionRouting from "@/modules/candidate-features/resume-builder/doors/scoreSectionRouting";
+import * as leaf_resume_builder_scoreSectionRouting from "@/modules/candidate-features/resume-builder/creation/_utils/scoreSectionRouting";
+
 type Mod = Record<string, unknown>;
 const SRC = join(process.cwd(), "src");
 const MODULES = join(SRC, "modules");
@@ -114,6 +149,24 @@ const DOORS: Array<[string, Mod, Mod, string, boolean]> = [
   ["foundation/session/doors/tenantStorage.ts", doorTenantStorage as Mod, tenantStorage as Mod, "../tenantStorage", false],
   // AB#3568 resume layout options (finish candidate-features/enhancer: its layoutOptions shim)
   ["candidate-features/resume-core/doors/layoutOptions.ts", doorLayoutOptions as Mod, layoutOptions as Mod, "../layoutOptions", false],
+  // AB#3642 finish b2c/jobmatch + candidate-features/ats rewire doors
+  ["foundation/utils/doors/apiErrorCode.ts", door_utils_apiErrorCode as Mod, leaf_utils_apiErrorCode as Mod, "../apiErrorCode", false],
+  ["foundation/config/doors/company.ts", door_config_company as Mod, leaf_config_company as Mod, "../company", false],
+  ["foundation/ui/doors/AutoPaginator.ts", door_ui_AutoPaginator as Mod, leaf_ui_AutoPaginator as Mod, "../AutoPaginator", true],
+  ["foundation/ui/doors/SafeHTML.ts", door_ui_SafeHTML as Mod, leaf_ui_SafeHTML as Mod, "../SafeHTML", true],
+  ["candidate-features/resume-core/doors/resumeApi.ts", door_resume_core_resumeApi as Mod, leaf_resume_core_resumeApi as Mod, "../resumeApi", false],
+  ["candidate-features/resume-core/doors/resumeMappers.ts", door_resume_core_resumeMappers as Mod, leaf_resume_core_resumeMappers as Mod, "../resumeMappers", false],
+  ["b2c/jobs/doors/extensionApi.ts", door_jobs_extensionApi as Mod, leaf_jobs_extensionApi as Mod, "../extensionApi", false],
+  ["assessment-runner/kit/doors/useElapsedSeconds.ts", door_kit_useElapsedSeconds as Mod, leaf_kit_useElapsedSeconds as Mod, "../useElapsedSeconds", false],
+  ["candidate-features/resume-builder/doors/Template2.ts", door_resume_builder_Template2 as Mod, leaf_resume_builder_Template2 as Mod, "../templates/Template2", true],
+  ["candidate-features/resume-builder/doors/Template3.ts", door_resume_builder_Template3 as Mod, leaf_resume_builder_Template3 as Mod, "../templates/Template3", true],
+  ["candidate-features/resume-builder/doors/Template4.ts", door_resume_builder_Template4 as Mod, leaf_resume_builder_Template4 as Mod, "../templates/Template4", true],
+  ["candidate-features/resume-builder/doors/CatalogueThumbnail.ts", door_resume_builder_CatalogueThumbnail as Mod, leaf_resume_builder_CatalogueThumbnail as Mod, "../browse-templates/_components/CatalogueThumbnail", true],
+  ["candidate-features/resume-builder/doors/templateStyles.ts", door_resume_builder_templateStyles as Mod, leaf_resume_builder_templateStyles as Mod, "../creation/_utils/templateStyles", false],
+  ["candidate-features/resume-builder/doors/typography.ts", door_resume_builder_typography as Mod, leaf_resume_builder_typography as Mod, "../creation/_utils/typography", false],
+  ["candidate-features/resume-builder/doors/domainSectionOrder.ts", door_resume_builder_domainSectionOrder as Mod, leaf_resume_builder_domainSectionOrder as Mod, "../templates/_utils/domainSectionOrder", false],
+  ["candidate-features/resume-builder/doors/careerLevel.ts", door_resume_builder_careerLevel as Mod, leaf_resume_builder_careerLevel as Mod, "../templates/_utils/careerLevel", false],
+  ["candidate-features/resume-builder/doors/scoreSectionRouting.ts", door_resume_builder_scoreSectionRouting as Mod, leaf_resume_builder_scoreSectionRouting as Mod, "../creation/_utils/scoreSectionRouting", false],
 ];
 
 // multi-target server-only door (4 re-exports from different leaves, so it is not a one-leaf DOORS row)
