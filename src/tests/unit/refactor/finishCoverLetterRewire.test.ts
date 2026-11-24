@@ -1,5 +1,5 @@
-// finish b2c/cover-letter (AB#3636): the module's legacy-path imports were rewired to in-module relative paths and
-// to the foundation/http door. Each rewired specifier must resolve to the SAME runtime object as the old bridge path.
+// finish b2c/cover-letter (AB#3636): the module's legacy-path imports were rewired to in-module relative paths
+// (the http, messages and hook specifiers listed below were NOT rewired: page-size rule). Each rewired specifier must resolve to the SAME runtime object as the old bridge path.
 import { describe, expect, it } from "vitest";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -48,7 +48,7 @@ describe("finish b2c/cover-letter rewire: no old bridge specifier left in module
   it("only the documented blocker specifiers remain", () => {
     const left = new Set<string>();
     for (const f of src)
-      for (const m of readFileSync(f, "utf8").matchAll(/(?:from\s+|import\s*\(\s*)["'](@\/(?:lib|api|hooks|types|components|contexts|app|utils)\/[^"']+)["']/g))
+      for (const m of readFileSync(f, "utf8").matchAll(/(?:from\s*|import\s*\(\s*|import\s+)["'](@\/(?:lib|api|hooks|types|components|contexts|app|utils)\/[^"']+)["']/g))
         left.add(m[1]);
     expect([...left].filter((s) => !ALLOWED.has(s))).toEqual([]);
     expect([...left].sort()).toEqual([...ALLOWED].sort());

@@ -227,7 +227,8 @@ describe("b2c/cover-letter + candidate-features/enhancer remaining files bridges
     expectTypeOf<OldVerification>().toEqualTypeOf<NewVerification>();
   });
 
-  it("the moved files keep exactly their relative imports", () => {
+  // AB#3636: RELATIVE pins the module-internal relative imports AFTER the finish rewire (legacy bridge specifiers became in-module paths).
+  it("the moved files have exactly the pinned relative imports", () => {
     for (const [, leaf] of ITEMS) {
       const rel = [...read(`modules/${leaf}`).matchAll(/(?:from\s*|import\s*\(\s*)['"](\.{1,2}\/[^'"]+)['"]/g)].map((m) => m[1]);
       expect(rel, leaf).toEqual(RELATIVE[leaf]);
