@@ -20,7 +20,7 @@ export * from './types/coverLetter';
 export * from './coverLetterTones';
 export * from './coverLetterMessages';
 // Finish-2 (AB#3418): 5 light components. Not published here (import them by their leaf path): the 9 hooks/ files and
-// components/CoverLetterDetailPanel (they reach @/api/coverLetterApi -> @/lib/http), components/CoverLetterDashboardShell
+// components/CoverLetterDetailPanel (they reach coverLetterApi -> foundation/http door), components/CoverLetterDashboardShell
 // (layout Header/Sidebar + DashboardContext) and coverLetterNavigationCache.ts (module-level Map holding letter contents;
 // kept off the door so a server-side importer of the door's pure helpers never gets a copy of it).
 export { default as CoverLetterStatusPill } from './components/CoverLetterStatusPill';
