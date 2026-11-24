@@ -33,7 +33,7 @@ vi.mock("next/navigation", () => ({ useSearchParams: () => ({ get: () => null })
 vi.mock("@/modules/candidate-features/resume-builder/creation/_components/editor/SectionTipsPanel", () => ({ default: () => null }));
 vi.mock("@/modules/candidate-features/resume-builder/creation/_components/editor/MonthYearPicker", () => ({ default: () => null }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() } }));
-vi.mock("@/lib/logger", () => ({ default: { error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
+vi.mock("@/modules/foundation/logger/logger", () => ({ default: { error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
 import ServiceRecord from "@/app/(resume)/builder/creation/_components/editor/sections/ServiceRecord";
 import { InlineEditorContext } from "@/app/(resume)/builder/creation/_components/editor/InlineEditorContext";

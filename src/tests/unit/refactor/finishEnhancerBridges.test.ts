@@ -1,14 +1,14 @@
 /**
- * candidate-features/enhancer legacy imports (AB#3568, "moved, not finished"). Two files moved by git mv (byte-identical) into
+ * candidate-features/enhancer finish (AB#3568 move + AB#3638 finish: 0 legacy imports, listed in finished-modules.json). Two files moved by git mv (byte-identical) into
  * candidate-features/resume-core:
  * - src/types/api.types.ts -> modules/candidate-features/resume-core/types/api.types.ts (interfaces only)
  * - src/lib/resumeRegion.ts -> modules/candidate-features/resume-core/resumeRegion.ts
  * Each old path is a bridge that re-exports its own moved leaf; every other importer keeps the old path. The enhancer files now reach
  * foundation/tracing, the resume-core types and the resume-core layoutOptions split door through front doors, and their own siblings
- * directly. Three legacy imports stay (enhancerApi -> @/lib/http, @/lib/logger; verifyEnhancedRefresh -> @/api/enhancerApi): a next build
- * showed those rewires add modules to page / shared chunks. This test proves: the old paths expose exactly the same runtime names with the
+ * directly; AB#3638 rewired the last three (enhancerApi -> http split door, logger front door; verifyEnhancedRefresh -> ./enhancerApi; page growth
+ * <= +371 B, owner size rule 2026-11-24). This test proves: the old paths expose exactly the same runtime names with the
  * very same values; the region save state is one state at both paths; the types are the same at the old path, the leaf and the resume-core
- * door; the bridges and the enhancer import specifiers are exactly the expected ones (the 3 legacy imports allow-listed); the tests that
+ * door; the bridges and the enhancer import specifiers are exactly the expected ones (no legacy import left); each rewired specifier is the very same runtime object as the old one (Object.is); the tests that stub http / logger / enhancerApi mock the leaf file; the tests that
  * replaced the enhancer trace logger by mocking '@/lib/tracing' now mock the front door enhancerApi imports. Delete with the bridges in Stage 5.
  */
 import { execFileSync } from "node:child_process";
@@ -87,14 +87,31 @@ const LEAF_MOCKERS = [
   "src/tests/unit/api/enhancerApi.skillSync.test.ts",
   "src/tests/unit/api/resumeatsapi.enhanceGateway.test.ts",
   "src/tests/unit/features/ats/atsReportPage.test.tsx",
+  "src/tests/unit/features/resume-builder-enhancer/Education.fixedEndYearSurvivesTemplateSwitch.test.tsx",
   "src/tests/unit/features/resume-builder-enhancer/ProfessionalSummary.careerLevelRequired.test.tsx",
   "src/tests/unit/features/resume-builder-enhancer/ProfessionalSummary.charLimit.test.tsx",
   "src/tests/unit/features/resume-builder-enhancer/ProfessionalSummary.noLivePreviewBeforeSummary.test.tsx",
+  "src/tests/unit/features/resume-builder-enhancer/ProfessionalSummary.suggestionIsParagraph.test.tsx",
+  "src/tests/unit/features/resume-builder-enhancer/ProfessionalSummary.tailorPopup.test.tsx",
   "src/tests/unit/features/resume-builder-enhancer/ResumeContext.achievementsLocalEntry.test.tsx",
   "src/tests/unit/features/resume-builder-enhancer/ResumeContext.achievementsNoDuplicate.test.tsx",
+  "src/tests/unit/features/resume-builder-enhancer/ResumeContext.enhancerFixesSurviveTemplateSwitch.test.tsx",
   "src/tests/unit/features/resume-builder-enhancer/ResumeContext.explicitSaveNoDuplicate.test.tsx",
+  "src/tests/unit/features/resume-builder-enhancer/ResumeContext.reloadFromServer.test.tsx",
   "src/tests/unit/features/resume-builder-enhancer/ResumeContext.reloadRestoresOptionalSections.test.tsx",
+  "src/tests/unit/features/resume-builder-enhancer/ResumeContext.resumeSwitchBaseline.test.tsx",
+  "src/tests/unit/features/resume-builder-enhancer/ResumeContext.sectionOrder.test.tsx",
+  "src/tests/unit/features/resume-builder-enhancer/ResumeContext.yearsSurviveTemplateSwitch.test.tsx",
+  "src/tests/unit/features/resume-builder-enhancer/ServiceRecord.aiSuggestionsSingle.test.tsx",
   "src/tests/unit/features/resume-builder-enhancer/UploadResumeModal.test.tsx",
+  "src/tests/unit/features/resume-builder-enhancer/entryEditors.outsideChangeWhileFormOpen.test.tsx",
+  "src/tests/unit/features/resume-builder-enhancer/entryEditors.serverReloadKeepsDraft.test.tsx",
+  "src/tests/unit/features/resume-builder-enhancer/entryOrder.everySection.test.tsx",
+  "src/tests/unit/features/resume-builder-enhancer/entryOrder.realProvider.test.tsx",
+  "src/tests/unit/features/resume-builder-enhancer/getNeedsValue.test.ts",
+  "src/tests/unit/features/resume-builder-enhancer/sectionOrder.acceptance.test.tsx",
+  "src/tests/unit/features/resume-builder-enhancer/sectionOrder.uploadAndScanFlows.test.tsx",
+  "src/tests/unit/features/resume-builder-enhancer/skillsTick.test.tsx",
   "src/tests/unit/features/resume-region/regionApiContract.test.ts",
   "src/tests/unit/features/resume-region/regionClassificationFixes.test.ts",
 ];

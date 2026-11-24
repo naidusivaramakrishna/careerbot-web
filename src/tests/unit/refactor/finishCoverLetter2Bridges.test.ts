@@ -103,7 +103,7 @@ const ITEMS: Item[] = [
     newVerifyEnhancedRefresh as Mod, ["verifyFreshEnhancement"], []],
 ];
 
-// the relative imports each moved file had at its old path (byte-identical, so unchanged), and what they resolve to now; AB#3568 (finish of
+// the relative imports each moved file had at its old path (byte-identical, so unchanged), and what they resolve to now; AB#3568 (move of
 // candidate-features/enhancer) rewired two own-module bridges to their siblings: enhancerApi + './aiScanResponse',
 // verifyEnhancedRefresh + './appliedFixes'; the finish PR (AB#3638) also pointed verifyEnhancedRefresh at './enhancerApi'
 const RELATIVE: Record<string, string[]> = {
