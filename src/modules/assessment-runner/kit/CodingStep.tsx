@@ -6,15 +6,15 @@ import {
   Play, BarChart2, Clock, Loader2, CheckCircle2, BookOpen,
 } from "lucide-react";
 import type { CodingTestLanguage, RunResult } from "@/modules/assessment-runner/coding/doors/types";
-import { runAsync } from "@/app/coding-test/_lib/runApi";
+import { runAsync } from "@/modules/assessment-runner/coding/doors/runApi";
 import type { LiveCodingProblem, WsServerMessage } from "./liveInterviewTypes";
 
 const CodeEditor = dynamic(
-  () => import("@/app/coding-test/_components/CodeEditor"),
+  () => import("@/modules/assessment-runner/coding/doors/CodeEditor"),
   { ssr: false, loading: () => <div className="flex-1 bg-[#1e1e1e] rounded-lg animate-pulse" /> },
 );
 const OutputPanel = dynamic(
-  () => import("@/app/coding-test/_components/OutputPanel"),
+  () => import("@/modules/assessment-runner/coding/doors/OutputPanel"),
   { ssr: false },
 );
 

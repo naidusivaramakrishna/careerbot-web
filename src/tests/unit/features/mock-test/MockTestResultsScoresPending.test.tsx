@@ -6,7 +6,7 @@
 import { describe, it, expect, vi } from 'vitest';
 
 const httpGet = vi.hoisted(() => vi.fn());
-vi.mock('@/lib/http', async (orig) => ({
+vi.mock('@/modules/foundation/http/http', async (orig) => ({
   ...(await orig<typeof import('@/lib/http')>()),
   httpClient: { ...((await orig<typeof import('@/lib/http')>()).httpClient), get: httpGet },
 }));

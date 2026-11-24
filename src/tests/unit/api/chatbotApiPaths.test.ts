@@ -11,7 +11,7 @@ const get = vi.fn();
 const post = vi.fn();
 const del = vi.fn();
 const patch = vi.fn();
-vi.mock('@/lib/http', () => ({
+vi.mock('@/modules/foundation/http/http', () => ({
   httpClient: {
     get: (...args: unknown[]) => get(...args),
     post: (...args: unknown[]) => post(...args),

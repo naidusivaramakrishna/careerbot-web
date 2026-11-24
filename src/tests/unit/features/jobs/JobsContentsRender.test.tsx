@@ -36,7 +36,7 @@ vi.mock('@/modules/b2c/jobs/sidebar/JobsRightSidebar', () => ({
   ),
 }));
 const mockLogger = vi.hoisted(() => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() }));
-vi.mock('@/lib/logger', () => ({ default: mockLogger, logger: mockLogger }));
+vi.mock('@/modules/foundation/logger/logger', () => ({ default: mockLogger, logger: mockLogger }));
 vi.mock('@/modules/b2c/jobs/chat/NancyChat', () => ({ default: () => null }));
 // Exposes the "Filters" request count JobsContents hands the sidebar.
 vi.mock('@/modules/b2c/jobs/components/JobsFilterSidebar', () => ({

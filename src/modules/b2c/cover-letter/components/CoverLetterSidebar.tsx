@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { FileText, Search, Sparkles } from "lucide-react";
-import type { CoverLetterListItem as ApiListItem } from "@/types/coverLetter";
+import type { CoverLetterListItem as ApiListItem } from "../types/coverLetter";
 import CoverLetterListItem from "./CoverLetterListItem";
 
 function mapStatus(status: string): "generated" | "draft" {

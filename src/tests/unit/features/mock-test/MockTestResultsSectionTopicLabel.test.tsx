@@ -19,7 +19,7 @@ vi.mock('next/navigation', () => ({
 // only the HTTP layer underneath it — the bug is in that mapping, so it must
 // run for real here rather than being mocked away.
 const httpPost = vi.hoisted(() => vi.fn());
-vi.mock('@/lib/http', async (orig) => ({
+vi.mock('@/modules/foundation/http/http', async (orig) => ({
   ...(await orig<typeof import('@/lib/http')>()),
   httpClient: { ...((await orig<typeof import('@/lib/http')>()).httpClient), post: httpPost, get: vi.fn() },
 }));

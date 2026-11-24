@@ -5,7 +5,7 @@ import {
   downloadCoverLetter,
   CoverLetterApiError,
   type DownloadCoverLetterParams,
-} from "@/api/coverLetterApi";
+} from "../coverLetterApi";
 
 export interface UseDownloadCoverLetterOptions {
   onSuccess?: (letterId: string, params: DownloadCoverLetterParams) => void;

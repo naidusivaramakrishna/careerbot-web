@@ -29,7 +29,7 @@ vi.mock('@/api/userApi', () => ({ getProfile: vi.fn(() => new Promise(() => {}))
 vi.mock('@/api/dashboardApi', () => ({ getDashboardSummary: vi.fn(() => new Promise(() => {})) }));
 vi.mock('@/api/authApi', () => ({ signOut: vi.fn(), refreshAccessToken: vi.fn() }));
 vi.mock('@/api/adminAuthApi', () => ({ refreshAdminToken: vi.fn() }));
-vi.mock('@/lib/logger', () => {
+vi.mock('@/modules/foundation/logger/logger', () => {
   const l = { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() };
   return { default: l, logger: l };
 });

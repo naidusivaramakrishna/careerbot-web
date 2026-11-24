@@ -6,7 +6,7 @@ const { mockGetCoverLetter } = vi.hoisted(() => ({
   mockGetCoverLetter: vi.fn(),
 }));
 
-vi.mock("@/api/coverLetterApi", async (importOriginal) => ({
+vi.mock("@/modules/b2c/cover-letter/coverLetterApi", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/api/coverLetterApi")>()),
   getCoverLetter: mockGetCoverLetter,
 }));

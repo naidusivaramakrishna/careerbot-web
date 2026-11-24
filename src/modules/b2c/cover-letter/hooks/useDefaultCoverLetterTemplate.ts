@@ -5,8 +5,8 @@ import {
   CoverLetterApiError,
   getDefaultCoverLetterTemplate,
   setDefaultCoverLetterTemplate,
-} from "@/api/coverLetterApi";
-import type { CoverLetterTemplate, CoverLetterTemplateId } from "@/types/coverLetter";
+} from "../coverLetterApi";
+import type { CoverLetterTemplate, CoverLetterTemplateId } from "../types/coverLetter";
 
 export function useDefaultCoverLetterTemplate() {
   const [defaultTemplate, setDefaultTemplate] = useState<CoverLetterTemplate | null>(null);

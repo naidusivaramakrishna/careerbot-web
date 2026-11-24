@@ -25,7 +25,7 @@ vi.mock('sonner', () => ({
   toast: mockToast,
 }));
 
-vi.mock('@/lib/logger', () => ({
+vi.mock('@/modules/foundation/logger/logger', () => ({
   default: {
     info: vi.fn(),
     error: vi.fn(),

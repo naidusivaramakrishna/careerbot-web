@@ -6,7 +6,7 @@ import { XCircle, ChevronDown, ChevronUp } from "lucide-react";
 import type {
   CoverLetterReason,
   CoverLetterResponse,
-} from "@/types/coverLetter";
+} from "../types/coverLetter";
 import { FAILED_REASON_MESSAGES } from "@/lib/coverLetterMessages";
 
 /**
