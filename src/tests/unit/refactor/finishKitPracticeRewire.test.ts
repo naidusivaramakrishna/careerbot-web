@@ -18,8 +18,6 @@ import * as oldUser from "@/api/userApi";
 import * as doorUser from "@/modules/candidate-features/profile/doors/userApi";
 import * as oldSanitize from "@/lib/sanitizeHtml";
 import * as doorSanitize from "@/modules/foundation/utils/doors/sanitizeHtml";
-import * as oldAudio from "@/utils/audioUtils";
-import * as doorAudio from "@/modules/assessment-runner/kit/doors/audioUtils";
 import * as oldVideo from "@/contexts/VideoRecordingContext";
 import * as doorVideo from "@/modules/assessment-runner/kit/doors/VideoRecordingContext";
 import * as oldHttp from "@/lib/http";
@@ -48,10 +46,13 @@ const SPEC = /(?:\bfrom\s*|\bimport\s*\(\s*)["']([^"']+)["']/g;
 const LEGACY = /^@\/(api|lib|utils|contexts|app|components|hooks|config|types|constants)(\/|$)/;
 
 describe("kit + practice have no legacy import and the rewired specifiers hit the same objects", () => {
-  it.each(["assessment-runner/kit", "candidate-features/practice"])("%s imports no legacy path", (m) => {
+  // ONE legacy import stays in practice (owner rule: page JS +1 KB raw max): TextToSpeechPlayer -> @/utils/audioUtils; a kit audioUtils door
+  // pushed /communication/start to +1078 B raw (limit 1024). practice is therefore NOT in finished-modules.json.
+  const KEPT = ["src/modules/candidate-features/practice/communication/components/TextToSpeechPlayer.tsx: @/utils/audioUtils"].map((x) => x.replace(/^src/, join(process.cwd(), "src")));
+  it.each(["assessment-runner/kit", "candidate-features/practice"])("%s imports no legacy path (except the one kept)", (m) => {
     const bad = walk(join(process.cwd(), "src/modules", m)).flatMap((f) =>
       [...readFileSync(f, "utf8").matchAll(SPEC)].map((x) => x[1]).filter((s) => LEGACY.test(s)).map((s) => `${f}: ${s}`));
-    expect(bad).toEqual([]);
+    expect(bad.filter((b) => !KEPT.includes(b))).toEqual([]);
   });
 
   it("identity: old bridges and the new targets are the very same exports", () => {
@@ -60,7 +61,6 @@ describe("kit + practice have no legacy import and the rewired specifiers hit th
     same(oldMockInt as Mod, newMockInt as Mod);
     same(oldUser as Mod, doorUser as Mod);
     same(oldSanitize as Mod, doorSanitize as Mod);
-    same(oldAudio as Mod, doorAudio as Mod);
     same(oldVideo as Mod, doorVideo as Mod);
     same(oldHttp as Mod, doorHttp as Mod);
     same(oldConsts as Mod, newConsts as Mod);

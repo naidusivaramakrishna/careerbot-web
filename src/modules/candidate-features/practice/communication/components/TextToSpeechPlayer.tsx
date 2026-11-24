@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { textToSpeech, getAvailableVoices } from '@/modules/assessment-runner/kit/doors/audioUtils';
+import { textToSpeech, getAvailableVoices } from '@/utils/audioUtils';
 import { Play } from 'lucide-react';
 import logger from '@/modules/foundation/logger';
 
