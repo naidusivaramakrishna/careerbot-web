@@ -13,9 +13,9 @@ import "@testing-library/jest-dom";
 const DEFAULT_ORDER = vi.hoisted(() => ["Personal Info", "Professional Summary", "Skills", "Certifications"]);
 const mockHttp = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() }));
 
-vi.mock("@/lib/http", () => ({ default: mockHttp, httpClient: mockHttp }));
+vi.mock("@/modules/foundation/http/http", () => ({ default: mockHttp, httpClient: mockHttp }));
 vi.mock("@/modules/foundation/tracing", () => ({ logApiRequest: vi.fn(), logApiResponse: vi.fn(), logApiError: vi.fn() }));
-vi.mock("@/lib/logger", () => ({
+vi.mock("@/modules/foundation/logger/logger", () => ({
   default: { error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn(), api: { request: vi.fn() } },
 }));
 vi.mock("@/api/resumeApi", () => ({

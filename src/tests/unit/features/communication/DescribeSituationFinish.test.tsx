@@ -48,16 +48,16 @@ vi.mock("next/dynamic", () => ({
     return null;
   },
 }));
-vi.mock("@/contexts/VideoRecordingContext", () => ({
+vi.mock("@/modules/assessment-runner/kit/VideoRecordingContext", () => ({
   useVideoRecording: () => ({ stopRecording: mocks.stopRecording }),
 }));
-vi.mock("@/utils/audioUtils", () => ({
+vi.mock("@/modules/assessment-runner/kit/audioUtils", () => ({
   validateAudioBlob: vi.fn().mockResolvedValue({ isValid: true, duration: 30, hasSound: true }),
   formatDuration: () => "0:30",
   formatFileSize: () => "1 KB",
 }));
 vi.mock("@/api/userApi", () => ({ getProfile: vi.fn().mockResolvedValue({ email: "user@example.com" }) }));
-vi.mock("@/api/communicationApi", async (importOriginal) => ({
+vi.mock("@/modules/candidate-features/practice/communicationApi", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/api/communicationApi")>()),
   submitVideoEvaluation: mocks.submitVideoEvaluation,
   getCurrentQuestion: mocks.getCurrentQuestion,
@@ -67,7 +67,7 @@ vi.mock("@/api/communicationApi", async (importOriginal) => ({
   evaluateMcq: vi.fn(),
   waitForAudioTranscriptions: mocks.waitForAudioTranscriptions,
 }));
-vi.mock("@/lib/logger", () => ({ default: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() } }));
+vi.mock("@/modules/foundation/logger/logger", () => ({ default: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() } }));
 
 import Page from "@/app/(interview)/communication/describe-situation/page";
 import { AUDIO_STILL_PROCESSING_MESSAGE, RERECORD_ANSWER_MESSAGE, audioNotArrivedMessage, incompleteAudioMessage } from "@/api/communicationApi";

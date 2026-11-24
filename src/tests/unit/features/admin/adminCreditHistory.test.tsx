@@ -9,9 +9,9 @@ import { render, screen, fireEvent, waitFor, configure } from '@testing-library/
 import React from 'react';
 
 const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
-vi.mock('@/lib/http', () => ({ default: http, httpClient: http }));
+vi.mock('@/modules/foundation/http/http', () => ({ default: http, httpClient: http }));
 
-vi.mock('@/lib/logger', () => {
+vi.mock('@/modules/foundation/logger/logger', () => {
     const mock = { info: vi.fn(), error: vi.fn(), debug: vi.fn(), warn: vi.fn() };
     return { default: mock, logger: mock };
 });

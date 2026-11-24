@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 // /resume/enhance with a 502/503/504 and a non-JSON body.
 const mockHttpClient = vi.hoisted(() => ({ post: vi.fn(), get: vi.fn(), patch: vi.fn(), delete: vi.fn() }));
 
-vi.mock("@/lib/http", () => ({ default: mockHttpClient }));
+vi.mock("@/modules/foundation/http/http", () => ({ default: mockHttpClient }));
 vi.mock("@/api/authApi", () => ({ isAuthenticated: vi.fn().mockResolvedValue(true) }));
 vi.mock("@/lib/correlationId", () => ({ getCorrelationId: () => "corr-1" }));
 vi.mock("@/lib/tracing", () => ({
@@ -15,7 +15,7 @@ vi.mock("@/lib/tracing", () => ({
 vi.mock("@/modules/foundation/tracing", () => ({
   logApiRequest: vi.fn(), logApiResponse: vi.fn(), logApiError: vi.fn(),
 }));
-vi.mock("@/lib/logger", () => ({
+vi.mock("@/modules/foundation/logger/logger", () => ({
   default: { api: { request: vi.fn() }, debug: vi.fn() },
 }));
 vi.mock("@/api/parserApi", () => ({ getResume: vi.fn() }));

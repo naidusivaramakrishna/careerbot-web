@@ -22,7 +22,7 @@ vi.mock('@/api/resumeApi', () => ({
   getAllResumesUnified: vi.fn(),
 }));
 
-vi.mock('@/lib/logger', () => ({
+vi.mock('@/modules/foundation/logger/logger', () => ({
   default: {
     error: vi.fn(),
   },

@@ -30,7 +30,7 @@ vi.mock("@/api/parserApi", () => ({
 }));
 vi.mock("@/api/resumeApi", () => ({ getResumeById: vi.fn().mockResolvedValue({ personalInfo: { full_name: "Ananya Rao" } }) }));
 vi.mock("@/api/extensionApi", () => ({ getExtensionSession: vi.fn() }));
-vi.mock("@/lib/logger", () => ({ logger: { debug: vi.fn() } }));
+vi.mock("@/modules/foundation/logger/logger", () => ({ logger: { debug: vi.fn() } }));
 vi.mock("@/api/coverLetterApi", () => ({
   getCoverLetterGenerationProgress: vi.fn(),
   listCoverLetterResumeOptions: vi.fn().mockResolvedValue({ resumes: [] }),

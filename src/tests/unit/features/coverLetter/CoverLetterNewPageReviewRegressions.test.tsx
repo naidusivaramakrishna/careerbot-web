@@ -48,7 +48,7 @@ vi.mock("@/api/parserApi", () => ({
 
 vi.mock("@/api/resumeApi", () => ({ getResumeById: mockGetResumeById }));
 vi.mock("@/api/extensionApi", () => ({ getExtensionSession: vi.fn() }));
-vi.mock("@/lib/logger", () => ({ logger: { debug: vi.fn() } }));
+vi.mock("@/modules/foundation/logger/logger", () => ({ logger: { debug: vi.fn() } }));
 vi.mock("@/api/coverLetterApi", () => ({
   getCoverLetterGenerationProgress: vi.fn(),
   listCoverLetterResumeOptions: vi.fn().mockResolvedValue({ resumes: [] }),

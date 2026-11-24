@@ -17,7 +17,7 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: mocks.push }),
 }));
 
-vi.mock("@/api/mockInterviewApi", () => ({
+vi.mock("@/modules/candidate-features/practice/mockInterviewApi", () => ({
   getLiveHistory: mocks.getLiveHistory,
   getReport: mocks.getReport,
 }));

@@ -74,7 +74,7 @@ vi.mock("@/modules/candidate-features/practice/mock-interview/_context/MockInter
   }),
 }));
 
-vi.mock("@/api/mockInterviewApi", () => ({
+vi.mock("@/modules/candidate-features/practice/mockInterviewApi", () => ({
   createLiveSession: mocks.createLiveSession,
   getReport: mocks.getReport,
   downloadReportPdf: mocks.downloadReportPdf,

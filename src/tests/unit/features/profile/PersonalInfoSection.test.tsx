@@ -40,7 +40,7 @@ vi.mock('@/modules/candidate-features/profile/_utils/resumeMapper', () => ({
   formatPhoneNumber: (p: string) => p,
 }));
 
-vi.mock('@/lib/logger', () => ({
+vi.mock('@/modules/foundation/logger/logger', () => ({
   logger: { info: vi.fn(), error: vi.fn(), debug: vi.fn(), warn: vi.fn() },
 }));
 
