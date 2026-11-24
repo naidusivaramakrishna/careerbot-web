@@ -56,6 +56,13 @@ const oversizedFile = () => {
   });
   return file;
 };
+// The limit in bytes, as careerbot-api checks it: MAX_FILE_SIZE_MB (5) * 1024 * 1024.
+const LIMIT_BYTES = 5 * 1024 * 1024;
+const pdfOfSize = (name: string, size: number) => {
+  const file = pdfFile(name);
+  Object.defineProperty(file, 'size', { value: size });
+  return file;
+};
 
 // The API requires target_role (blank or placeholder -> 422) and takes mode manual|auto.
 const ENHANCE_REQUEST = { resume_id: 'parsed-resume-1', mode: 'manual', target_role: 'Software Developer' };
@@ -154,6 +161,26 @@ describe('UploadResumeModal', () => {
     expect(await screen.findByText('File exceeds 5MB limit.')).toBeInTheDocument();
     expect(mockParseResumeForEnhancer).not.toHaveBeenCalled();
     expect(mockEnhanceResume).not.toHaveBeenCalled();
+  });
+
+  it('accepts a file of exactly the 5 MB limit and rejects one byte over it', async () => {
+    const { container } = renderModal();
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+
+    expect(screen.getByText(/Max file size: 5 MB/)).toBeInTheDocument();
+
+    fireEvent.change(input, { target: { files: [pdfOfSize('at-limit.pdf', LIMIT_BYTES)] } });
+    expect(screen.getByText('at-limit.pdf')).toBeInTheDocument();
+    expect(screen.queryByText('File exceeds 5MB limit.')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Upload & Analyze/ })).toBeEnabled();
+
+    // Picked over the staged file: the over-limit one is refused and the staged one is dropped too.
+    fireEvent.change(input, { target: { files: [pdfOfSize('over-limit.pdf', LIMIT_BYTES + 1)] } });
+    expect(await screen.findByText('File exceeds 5MB limit.')).toBeInTheDocument();
+    expect(screen.queryByText('over-limit.pdf')).not.toBeInTheDocument();
+    expect(screen.queryByText('at-limit.pdf')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Upload & Analyze/ })).toBeDisabled();
+    expect(mockParseResumeForEnhancer).not.toHaveBeenCalled();
   });
 
   it('shows validation error for unsupported files and keeps upload state', async () => {

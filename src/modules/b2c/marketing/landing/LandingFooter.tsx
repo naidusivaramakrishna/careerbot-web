@@ -138,7 +138,13 @@ export default function LandingFooter({ cta }: { cta?: FooterCta }) {
             </ul>
           </div>
 
-          <nav aria-label="Footer" className="contents">
+          {/* A real box (not display: contents, which some browsers drop from the accessibility tree with the
+              Footer landmark): it takes the four columns beside the brand block, both of its rows, and repeats
+              those columns and gaps, so the link groups sit where they did. */}
+          <nav
+            aria-label="Footer"
+            className="col-span-full grid grid-cols-2 gap-x-6 gap-y-9 min-[621px]:grid-cols-3 min-[621px]:gap-x-9 min-[621px]:gap-y-12 min-[1021px]:col-span-4 min-[1021px]:row-span-2 min-[1021px]:grid-cols-[1fr_1.15fr_.95fr_1fr]"
+          >
             {columns.map((column) => (
               <div key={column.heading}>
                 <h3 className="mb-[18px] text-[16.32px] font-bold leading-[1.18]">{column.heading}</h3>
