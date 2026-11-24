@@ -52,7 +52,7 @@ describe("kit + practice have no legacy import and the rewired specifiers hit th
   it.each(["assessment-runner/kit", "candidate-features/practice"])("%s imports no legacy path (except the one kept)", (m) => {
     const bad = walk(join(process.cwd(), "src/modules", m)).flatMap((f) =>
       [...readFileSync(f, "utf8").matchAll(SPEC)].map((x) => x[1]).filter((s) => LEGACY.test(s)).map((s) => `${f}: ${s}`));
-    expect(bad.filter((b) => !KEPT.includes(b))).toEqual([]);
+    expect(bad).toEqual(m === "candidate-features/practice" ? KEPT : []);
   });
 
   it("identity: old bridges and the new targets are the very same exports", () => {
