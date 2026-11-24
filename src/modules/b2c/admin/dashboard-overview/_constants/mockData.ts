@@ -1,4 +1,4 @@
-import { DashboardPeriod } from '@/api/adminDashboardOverviewApi';
+import type { DashboardPeriod } from '../../api/adminDashboardOverviewApi';
 
 export const CHART_COLORS = ["#3b82f6", "#facc15", "#f97316", "#ef4444"];
 

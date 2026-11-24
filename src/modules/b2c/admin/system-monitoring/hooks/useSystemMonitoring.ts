@@ -14,8 +14,8 @@ import {
     type LogLevel,
     type LogSource,
     type LogsQueryParams,
-} from '@/api/adminMonitoringApi'
-import { logger } from '@/lib/logger'
+} from '../../api/adminMonitoringApi'
+import { logger } from '@/modules/foundation/logger/doors/logger'
 
 export interface LogsFilters {
     level: LogLevel | ''

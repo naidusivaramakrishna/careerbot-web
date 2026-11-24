@@ -1,6 +1,6 @@
 import React, { memo, useCallback } from 'react'
-import { formatTimestamp, getLogLevelColor, type LogLevel, type LogSource } from '@/api/adminMonitoringApi'
-import type { SystemLog } from '@/api/adminMonitoringApi'
+import { formatTimestamp, getLogLevelColor, type LogLevel, type LogSource } from '../../api/adminMonitoringApi'
+import type { SystemLog } from '../../api/adminMonitoringApi'
 import { X } from 'lucide-react'
 
 interface SystemLogsSectionProps {

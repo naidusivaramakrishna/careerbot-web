@@ -1,7 +1,7 @@
 import React from 'react'
 import { BsCpuFill, BsFire } from 'react-icons/bs'
 import { ResourceUsageSection } from './ResourceUsageSection'
-import type { CpuUsageResponse } from '@/api/adminMonitoringApi'
+import type { CpuUsageResponse } from '../../api/adminMonitoringApi'
 
 interface CpuUsageSectionProps {
     activeTab: string

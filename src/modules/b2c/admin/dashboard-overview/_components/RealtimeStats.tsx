@@ -1,9 +1,9 @@
 import React, { memo, useMemo } from 'react';
 import { Users, Zap, Database, Gauge } from 'lucide-react';
 import RealtimeStatsCard from './RealtimestatsCard';
-import Switch from '@/components/common/Switch';
-import { toggleAutoRefresh } from '@/api/adminDashboardOverviewApi';
-import { logger } from '@/lib/logger';
+import Switch from '@/modules/foundation/ui/doors/Switch';
+import { toggleAutoRefresh } from '../../api/adminDashboardOverviewApi';
+import { logger } from '@/modules/foundation/logger/doors/logger';
 
 interface RealtimeStatsData {
     active_users_now: number;

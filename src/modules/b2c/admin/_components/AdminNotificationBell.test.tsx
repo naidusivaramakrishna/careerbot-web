@@ -11,7 +11,7 @@ const router = vi.hoisted(() => ({ push: vi.fn() }))
 
 vi.mock('@/modules/b2c/admin/api/adminNotificationsApi', () => api)
 vi.mock('next/navigation', () => ({ useRouter: () => router }))
-vi.mock('@/lib/logger', () => ({ logger: { error: vi.fn(), info: vi.fn() }, default: { error: vi.fn(), info: vi.fn() } }))
+vi.mock('@/modules/foundation/logger/logger', () => ({ logger: { error: vi.fn(), info: vi.fn() }, default: { error: vi.fn(), info: vi.fn() } }))
 
 import AdminNotificationBell from './AdminNotificationBell'
 import { useAdminNotifications, NOTIFICATION_POLL_MS } from '../_hooks/useAdminNotifications'

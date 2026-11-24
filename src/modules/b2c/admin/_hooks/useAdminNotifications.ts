@@ -7,7 +7,7 @@ import {
   markAdminNotificationRead,
   markAllAdminNotificationsRead,
 } from '@/modules/b2c/admin/api/adminNotificationsApi'
-import { logger } from '@/lib/logger'
+import { logger } from '@/modules/foundation/logger/doors/logger'
 
 // How often the list and unread badge re-sync while the tab is visible
 export const NOTIFICATION_POLL_MS = 30_000

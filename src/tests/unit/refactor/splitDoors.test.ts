@@ -85,6 +85,10 @@ import * as door_config_company from "@/modules/foundation/config/doors/company"
 import * as leaf_config_company from "@/modules/foundation/config/company";
 import * as door_ui_AutoPaginator from "@/modules/foundation/ui/doors/AutoPaginator";
 import * as leaf_ui_AutoPaginator from "@/modules/foundation/ui/AutoPaginator";
+import * as door_logger_logger from "@/modules/foundation/logger/doors/logger";
+import * as leaf_logger_logger from "@/modules/foundation/logger/logger";
+import * as door_ui_Switch from "@/modules/foundation/ui/doors/Switch";
+import * as leaf_ui_Switch from "@/modules/foundation/ui/Switch";
 import * as door_ui_SafeHTML from "@/modules/foundation/ui/doors/SafeHTML";
 import * as leaf_ui_SafeHTML from "@/modules/foundation/ui/SafeHTML";
 import * as door_resume_core_resumeApi from "@/modules/candidate-features/resume-core/doors/resumeApi";
@@ -174,6 +178,9 @@ const DOORS: Array<[string, Mod, Mod, string, boolean]> = [
   ["foundation/utils/doors/apiErrorCode.ts", door_utils_apiErrorCode as Mod, leaf_utils_apiErrorCode as Mod, "../apiErrorCode", false],
   ["foundation/config/doors/company.ts", door_config_company as Mod, leaf_config_company as Mod, "../company", false],
   ["foundation/ui/doors/AutoPaginator.ts", door_ui_AutoPaginator as Mod, leaf_ui_AutoPaginator as Mod, "../AutoPaginator", true],
+  // AB#ADO finish b2c/admin (safe imports)
+  ["foundation/logger/doors/logger.ts", door_logger_logger as Mod, leaf_logger_logger as Mod, "../logger", false],
+  ["foundation/ui/doors/Switch.ts", door_ui_Switch as Mod, leaf_ui_Switch as Mod, "../Switch", true],
   ["foundation/ui/doors/SafeHTML.ts", door_ui_SafeHTML as Mod, leaf_ui_SafeHTML as Mod, "../SafeHTML", true],
   ["candidate-features/resume-core/doors/resumeApi.ts", door_resume_core_resumeApi as Mod, leaf_resume_core_resumeApi as Mod, "../resumeApi", false],
   ["candidate-features/resume-core/doors/resumeMappers.ts", door_resume_core_resumeMappers as Mod, leaf_resume_core_resumeMappers as Mod, "../resumeMappers", false],
