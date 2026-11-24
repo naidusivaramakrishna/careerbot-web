@@ -131,7 +131,7 @@ const CONSUMERS: Array<[string, string[]]> = [
   ["modules/b2c/jobs/job-cards/JobCard", ["app/(jobs)/jobslogin/_components/job-cards/ApplicationModal", "app/(jobs)/jobslogin/_components/job-cards/JobPreviewModal",
     "app/(jobs)/jobslogin/_components/job-cards/ResumeCustomizePrompt", "app/(jobs)/jobslogin/_components/utils/matchBand", "app/(jobs)/jobslogin/_components/utils/fixResumeForJob"]],
   ["modules/b2c/jobs/job-cards/JobPreviewModal", ["app/(jobs)/jobslogin/_components/utils/matchBand"]],
-  ["modules/b2c/jobs/chat/NancyChat", ["app/(jobs)/jobslogin/_components/chat/NancyGuideModal", "api/jobsApi", "utils/validators"]],
+  ["modules/b2c/jobs/chat/NancyChat", ["app/(jobs)/jobslogin/_components/chat/NancyGuideModal", "api/jobsApi"]],
   // AB#3655 finish b2c/jobs rewire: old paths these consumers no longer load
   ["modules/b2c/jobs/components/JobDetailsInline", ["utils/validators", "utils/jobTracking", "utils/jobApplication", "hooks/useCurrentUserId", "api/insightsApi"]],
   ["modules/b2c/jobs/components/JobsContents", ["api/jobsApi", "utils/jobTracking", "utils/jobIdHelper", "hooks/useCurrentUserId", "lib/logger"]],
