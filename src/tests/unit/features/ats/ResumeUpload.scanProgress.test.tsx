@@ -9,8 +9,8 @@ const mockPush = vi.fn();
 const mockProcessResumeComplete = vi.fn();
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mockPush }) }));
-vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ isAuthenticated: true }) }));
-vi.mock("@/components/SignUpModal", () => ({ default: () => null }));
+vi.mock("@/modules/foundation/session-ui/useAuth", () => ({ useAuth: () => ({ isAuthenticated: true }) }));
+vi.mock("@/modules/foundation/session-ui/SignUpModal", () => ({ default: () => null }));
 vi.mock("@/api/resumeatsapi", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/api/resumeatsapi")>()),
   processResumeComplete: (...args: unknown[]) => mockProcessResumeComplete(...args),

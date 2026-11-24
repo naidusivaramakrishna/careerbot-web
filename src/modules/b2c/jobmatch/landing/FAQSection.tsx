@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Image from "next/image";
-import { COMPANY_CONFIG } from "@/config/company";
+import { COMPANY_CONFIG } from "@/modules/foundation/config/doors/company";
 import styles from "./FAQSection.module.css";
 
 const faqs = [

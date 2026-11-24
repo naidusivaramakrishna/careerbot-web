@@ -1,8 +1,8 @@
-import { httpClient } from '@/lib/http';
-import logger from '@/lib/logger';
+import { httpClient } from '@/modules/foundation/http/doors/http';
+import logger from '@/modules/foundation/logger';
 import { getSavedResumeRegion, hasSavedResumeRegion, regionFromPhone, type ResumeRegion } from '@/lib/resumeRegion';
 import { appendLayoutParams, type LayoutOptions } from './layoutOptions';
-import { getProfile } from './userApi';
+import { getProfile } from '@/modules/candidate-features/profile/doors/userApi';
 import type { CustomSection, CustomField } from '@/app/(resume)/builder/creation/_context/ResumeContext';
 
 // The Skills API declares `category` as FastAPI `{category:path}`, so a slash
@@ -434,8 +434,8 @@ export const createResumeFromParsed = async (
 // ==================== GET ALL RESUMES (UNIFIED) ====================
 export const getAllResumesUnified = async (
   options: { skipAuthRedirect?: boolean } = {}
-): Promise<import('@/types/api.types').AllResumesResponse> => {
-  const response = await httpClient.get<import('@/types/api.types').AllResumesResponse>('/resumes/all', {
+): Promise<import('./types/api.types').AllResumesResponse> => {
+  const response = await httpClient.get<import('./types/api.types').AllResumesResponse>('/resumes/all', {
     headers: {
       ...(options.skipAuthRedirect && { 'X-Skip-Auth-Redirect': 'true' }),
     },

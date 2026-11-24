@@ -1,6 +1,6 @@
-import httpClient from "@/lib/http";
-import logger from "@/lib/logger";
-import type { ATSScore } from "@/types/api.types";
+import httpClient from "@/modules/foundation/http/doors/http";
+import logger from "@/modules/foundation/logger";
+import type { ATSScore } from "./types/api.types";
 
 // ========== CONTACT FIELD (can be string or nested object) ==========
 export type ContactField = string | { value?: string; source?: string };

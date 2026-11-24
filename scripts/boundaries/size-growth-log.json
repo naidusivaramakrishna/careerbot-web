@@ -72,6 +72,20 @@
       "lazy_chunks_grown": "3 of 50 (max: Overview)",
       "total_static_js_growth_raw_bytes": 7690,
       "cause": "http + logger doors, profile/resume-builder split doors, blankEntries leaf+bridge load beside the old bridges (still used by other importers) until Stage 5; resumeRegion + hooks resumeApi self-bridge rewires reverted (3 builder pages were +1030..+1277 B)"
+    },
+    {
+      "date": "2026-11-24",
+      "pr": 615,
+      "ado": 3642,
+      "title": "web b2c/jobmatch + candidate-features/ats rewire (moved, not finished)",
+      "pages_grown": "197 of 207 routes (shared chunk +1 module: +366 B raw); jobmatch/ats own pages +1..+91 B",
+      "max_page_growth_raw_bytes": 648,
+      "max_page": "/templates",
+      "max_page_growth_gzip_bytes": 208,
+      "max_lazy_chunk_growth_raw_bytes": 226,
+      "lazy_chunks_grown": "2 of 34",
+      "total_static_js_growth_raw_bytes": null,
+      "cause": "18 small doors (resume-builder x9, foundation x5, resume-core x2, jobs, kit) load beside the old bridges that other importers still use until Stage 5"
     }
   ],
   "limit_raw_bytes_per_page_and_per_lazy_chunk": 1024,
