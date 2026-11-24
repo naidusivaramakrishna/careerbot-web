@@ -237,20 +237,90 @@ describe("Resume returns to the last resume page the user was on", () => {
     await waitFor(() => expect(nav.push).toHaveBeenCalledWith("/builder/creation/abc?source=enhanced"));
   });
 
-  it("opens the list when the list was the last page", async () => {
+  // The editor has no sidebar: its only way to another feature is Back to the list. That must not make the list the page
+  // Resume returns to, or the user would have to pick the resume from the list every time.
+  it("opens the editor again after the user went Back to the list and on to another feature", async () => {
+    rememberResumePath(A, "/builder/creation/abc", "?source=enhanced");
+    vi.mocked(getAllResumesUnified).mockResolvedValue({ builder_resumes: [], enhanced_resumes: [{ id: "abc" }] } as never);
+    const onList = render(<Sidebar />); // the list page, reached by the editor's back arrow
+    nav.pathname = "/builder/start/list";
+    window.history.replaceState({}, "", "/builder/start/list");
+    onList.rerender(<Sidebar />);
+    await flush();
+    expect(storedPath(LAST_RESUME_PATH_KEY)).toBe("/builder/creation/abc?source=enhanced"); // the list is not recorded
+    onList.unmount();
+    renderSidebarAt("/jobmatch/app?view=results&match=m1"); // Job Match
+    click("Resume");
+    await waitFor(() => expect(nav.push).toHaveBeenCalledWith("/builder/creation/abc?source=enhanced"));
+  });
+
+  it("stays on the list when Resume is clicked from the resume area, so another resume can be picked", async () => {
     rememberResumePath(A, "/builder/creation/abc");
-    rememberResumePath(A, "/builder/start/list"); // the back arrow from the editor
+    vi.mocked(getAllResumesUnified).mockResolvedValue({ builder_resumes: [{ id: "abc" }], enhanced_resumes: [] } as never);
+    renderSidebarAt("/builder/start/list");
+    click("Resume");
+    await waitFor(() => expect(nav.push).toHaveBeenCalledWith("/builder/start/list"));
+    expect(nav.push).not.toHaveBeenCalledWith(expect.stringContaining("/builder/creation/"));
+  });
+
+  it("does not read the resumes when the list was the last page", async () => {
+    rememberResumePath(A, "/builder/start/list");
     renderSidebarAt("/jobmatch/app");
     click("Resume");
     await waitFor(() => expect(nav.push).toHaveBeenCalledWith("/builder/start/list"));
+    expect(getAllResumesUnified).not.toHaveBeenCalled();
   });
 
-  it("does not look at the account when a last page is remembered", async () => {
-    rememberResumePath(A, "/builder/creation/abc");
-    renderSidebarAt("/jobmatch/app");
-    click("Resume");
-    await waitFor(() => expect(nav.push).toHaveBeenCalledWith("/builder/creation/abc"));
-    expect(getAllResumesUnified).not.toHaveBeenCalled();
+  // The remembered editor is only restored while its resume still exists; a deleted one starts from the list / start page.
+  describe("when the remembered resume may be gone", () => {
+    const resumesOf = (builder: string[], enhanced: string[] = []) => ({
+      builder_resumes: builder.map((id) => ({ id })),
+      enhanced_resumes: enhanced.map((id) => ({ id })),
+      total: builder.length + enhanced.length,
+    }) as never;
+
+    it("opens the editor of a resume that still exists (a builder resume)", async () => {
+      rememberResumePath(A, "/builder/creation/abc");
+      vi.mocked(getAllResumesUnified).mockResolvedValue(resumesOf(["abc", "other"]));
+      renderSidebarAt("/jobmatch/app");
+      click("Resume");
+      await waitFor(() => expect(nav.push).toHaveBeenCalledWith("/builder/creation/abc"));
+    });
+
+    it("opens the editor of a resume that still exists (an enhanced resume)", async () => {
+      rememberResumePath(A, "/builder/creation/enh-1", "?source=enhanced");
+      vi.mocked(getAllResumesUnified).mockResolvedValue(resumesOf(["abc"], ["enh-1"]));
+      renderSidebarAt("/jobmatch/app");
+      click("Resume");
+      await waitFor(() => expect(nav.push).toHaveBeenCalledWith("/builder/creation/enh-1?source=enhanced"));
+    });
+
+    it("opens the list, and forgets the editor, when the remembered resume was deleted and others remain", async () => {
+      rememberResumePath(A, "/builder/creation/gone");
+      vi.mocked(getAllResumesUnified).mockResolvedValue(resumesOf(["abc"]));
+      renderSidebarAt("/jobmatch/app");
+      click("Resume");
+      await waitFor(() => expect(nav.push).toHaveBeenCalledWith("/builder/start/list"));
+      expect(nav.push).not.toHaveBeenCalledWith(expect.stringContaining("/builder/creation/"));
+      expect(storedPath(LAST_RESUME_PATH_KEY)).toBeNull();
+      expect(getAllResumesUnified).toHaveBeenCalledTimes(1); // one read serves the check and the list / start choice
+    });
+
+    it("opens the start page when the remembered resume was deleted and none remain", async () => {
+      rememberResumePath(A, "/builder/creation/gone");
+      vi.mocked(getAllResumesUnified).mockResolvedValue(resumesOf([]));
+      renderSidebarAt("/jobmatch/app");
+      click("Resume");
+      await waitFor(() => expect(nav.push).toHaveBeenCalledWith("/builder/start"));
+    });
+
+    it("opens the editor as remembered when the resumes cannot be read (it is not known to be gone)", async () => {
+      rememberResumePath(A, "/builder/creation/abc");
+      vi.mocked(getAllResumesUnified).mockRejectedValue(new Error("offline"));
+      renderSidebarAt("/jobmatch/app");
+      click("Resume");
+      await waitFor(() => expect(nav.push).toHaveBeenCalledWith("/builder/creation/abc"));
+    });
   });
 
   it("keeps only the resume's own query, not the editor's one-time parameters", () => {
@@ -261,9 +331,14 @@ describe("Resume returns to the last resume page the user was on", () => {
     expect(storedPath(LAST_RESUME_PATH_KEY)).toBe("/builder/creation/abc");
   });
 
-  it("records the list page while the user is on it", async () => {
+  it("records the editor while the user is on it, and never the list or start page", async () => {
     renderSidebarAt("/builder/start/list");
-    await waitFor(() => expect(storedPath(LAST_RESUME_PATH_KEY)).toBe("/builder/start/list"));
+    renderSidebarAt("/builder/start");
+    await flush();
+    expect(sessionStorage.getItem(LAST_RESUME_PATH_KEY)).toBeNull();
+    cleanup();
+    renderSidebarAt("/builder/creation/abc", "?source=enhanced");
+    await waitFor(() => expect(storedPath(LAST_RESUME_PATH_KEY)).toBe("/builder/creation/abc?source=enhanced"));
   });
 });
 
@@ -328,8 +403,8 @@ describe("the remembered pages belong to the account that recorded them", () => 
     // unknown account: nothing written, A's entry is kept (it is still only restored for A)
     expect(JSON.parse(sessionStorage.getItem(LAST_ATS_PATH_KEY) as string)).toEqual({ account: A, path: "/atslogin/report?resume_id=r1" });
     account.server = B; // B signed in from another tab; this tab's page state never learned of it
-    renderSidebarAt("/builder/start/list");
-    await waitFor(() => expect(JSON.parse(sessionStorage.getItem(LAST_RESUME_PATH_KEY) as string)).toEqual({ account: B, path: "/builder/start/list" }));
+    renderSidebarAt("/builder/creation/abc");
+    await waitFor(() => expect(JSON.parse(sessionStorage.getItem(LAST_RESUME_PATH_KEY) as string)).toEqual({ account: B, path: "/builder/creation/abc" }));
   });
 
   it("B's page in a tab A loaded is recorded for B, so A never gets it back", async () => {

@@ -9,7 +9,7 @@ import { useDashboard } from "@/contexts/DashboardContext";
 import { useHasCollegeMembership, useStudentCollege } from "@/hooks/useCollegeMembership";
 import { useCollegeDisabledFeatures } from "@/hooks/useCollegeFeatureAccess";
 import { withoutDisabledFeatures } from "@/lib/collegeFeatures";
-import { atsScanClaimsSettled, currentAccount, hasRememberedAtsPath, hasRememberedResumePath, recallResumePath, recordAtsVisit, recordResumeVisit, resolveAtsEntryPath, visitsRecorded } from "@/lib/resumeNavMemory";
+import { atsScanClaimsSettled, currentAccount, forgetResumePath, hasRememberedAtsPath, hasRememberedResumePath, recallResumePath, resumeIdOfEditorPath, recordAtsVisit, recordResumeVisit, resolveAtsEntryPath, visitsRecorded } from "@/lib/resumeNavMemory";
 import {
   EnterpriseChevronRightIcon as IcoChevronRight,
   EnterpriseDashboardIcon as IcoDashboard,
@@ -376,10 +376,11 @@ export default function Sidebar() {
   useEffect(() => {
     navSeq.current += 1;
     const search = typeof window !== 'undefined' ? window.location.search : '';
+    // Only an editor is remembered, not the list: the editor has no sidebar, so its only way to another feature is Back to
+    // the list, and a remembered list would always win over the resume the user was working on. Resume reopens that
+    // resume; the list (or the start page) is where it goes when no resume is remembered.
     if (pathname.startsWith('/builder/creation/')) {
       recordResumeVisit(pathname, search);
-    } else if (pathname === '/builder/start/list' || pathname === '/builder/start') {
-      recordResumeVisit(pathname);
     } else if (pathname === '/atslogin' || pathname.startsWith('/atslogin/')) {
       recordAtsVisit(pathname, search);
     }
@@ -413,19 +414,42 @@ export default function Sidebar() {
     if (item.smartNav) {
       // Restore exactly where the user last was in the resume section (the list or the editor), for this account only.
       // Nothing remembered: straight to the list/start choice, without the account check.
+      // Already in the resume area (the list or the start page): Resume stays on the list, so the user can pick another
+      // resume; the remembered editor is for coming back from another feature.
+      const inResumeArea = pathname.startsWith('/builder/');
       let lastResumePath: string | null = null;
-      if (hasRememberedResumePath()) {
+      if (!inResumeArea && hasRememberedResumePath()) {
         const [account] = await Promise.all([currentAccount(), visitsRecorded()]);
         if (seq !== navSeq.current) return;
         lastResumePath = recallResumePath(account);
+      }
+      // A remembered editor is only restored while its resume still exists (it may have been deleted since, here or in
+      // another tab): otherwise the editor would open on "Failed to load resume data". The account's resumes are read once,
+      // and the list / start choice below reuses that answer. When they cannot be read the resume is not known to be gone,
+      // so the editor opens as remembered.
+      let resumes: Awaited<ReturnType<typeof getAllResumesUnified>> | null = null;
+      const editorId = lastResumePath ? resumeIdOfEditorPath(lastResumePath) : null;
+      if (editorId) {
+        try {
+          const all = await getAllResumesUnified({ skipAuthRedirect: true });
+          if (seq !== navSeq.current) return;
+          if (Array.isArray(all?.builder_resumes) && Array.isArray(all?.enhanced_resumes)) {
+            resumes = all;
+            const ids = new Set([...all.builder_resumes, ...all.enhanced_resumes].map((item) => String((item as { id?: unknown }).id)));
+            if (!ids.has(editorId)) {
+              forgetResumePath();
+              lastResumePath = null;
+            }
+          }
+        } catch { /* the resumes could not be read: open the editor as remembered */ }
       }
       if (lastResumePath) {
         router.push(lastResumePath);
         return;
       }
-      // No recorded path (new user / post-logout) - decide between list and start
+      // No recorded path (new user / post-logout / its resume is gone) - decide between list and start
       try {
-        const { builder_resumes, enhanced_resumes } = await getAllResumesUnified();
+        const { builder_resumes, enhanced_resumes } = resumes ?? await getAllResumesUnified();
         if (seq !== navSeq.current) return;
         const hasAny = builder_resumes.length > 0 || enhanced_resumes.length > 0;
         router.push(hasAny ? "/builder/start/list" : "/builder/start");

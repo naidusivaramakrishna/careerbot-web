@@ -182,7 +182,8 @@ export function onAccountMayHaveChanged(handler: (inThisPage: boolean) => void):
 const RESUME_PATH_KEPT_PARAMS = ["source"] as const;
 
 /**
- * The builder page `account` is on (the resume list, or the editor with the resume's own query, e.g. ?source=enhanced).
+ * The builder page `account` is on: the editor with the resume's own query (e.g. ?source=enhanced). The sidebar records
+ * editors only; a list or start page is accepted here for values an earlier version stored.
  */
 export function rememberResumePath(account: string | null, pathname: string, search = ""): void {
   const given = new URLSearchParams(search);
@@ -215,6 +216,23 @@ export function recallResumePath(account: string | null): string | null {
     return null;
   }
   return url.pathname + url.search;
+}
+
+/**
+ * The resume an editor path opens (`/builder/creation/<id>`, the id decoded), or null for any other path. The editor is
+ * opened with this id whatever the resume's source (`?source=enhanced` is an enhanced resume's id).
+ */
+export function resumeIdOfEditorPath(path: string): string | null {
+  let url: URL;
+  try { url = new URL(path, LOCAL_ORIGIN); } catch { return null; }
+  const prefix = "/builder/creation/";
+  if (url.origin !== LOCAL_ORIGIN || !url.pathname.startsWith(prefix) || url.pathname.length === prefix.length) return null;
+  try { return decodeURIComponent(url.pathname.slice(prefix.length).split("/")[0]); } catch { return null; }
+}
+
+/** Forgets the remembered resume page (its resume no longer exists): Resume starts from the list / start page again. */
+export function forgetResumePath(): void {
+  forget(LAST_RESUME_PATH_KEY);
 }
 
 /** Whether a resume page is remembered at all (for any account). */

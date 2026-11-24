@@ -26,8 +26,8 @@ function BuilderLayoutInner({ children }: { children: React.ReactNode }) {
   }, [resumeId]);
 
   // The editor has no app sidebar, so the sidebar cannot record that the user is here. Record it
-  // ourselves: the Resume item restores the last resume page the user was on (this editor, or the list), for this
-  // signed-in account only (read fresh, as the sidebar's restore does). Leaving before the account check answers keeps
+  // ourselves: the Resume item reopens the last resume's editor (the list is not remembered: this editor's only way to another
+  // feature is Back to the list), for this signed-in account only (read fresh, as the sidebar's restore does). Leaving before the account check answers keeps
   // the visit; a newer resume page replaces it (recordResumeVisit).
   useEffect(() => {
     if (!resumeId) return;
