@@ -86,6 +86,20 @@
       "lazy_chunks_grown": "2 of 34",
       "total_static_js_growth_raw_bytes": null,
       "cause": "18 small doors (resume-builder x9, foundation x5, resume-core x2, jobs, kit) load beside the old bridges that other importers still use until Stage 5"
+    },
+    {
+      "date": "2026-11-24",
+      "pr": null,
+      "ado": 3658,
+      "title": "web b2c/admin import rewire (moved, not finished)",
+      "pages_grown": "195 of 207 routes changed (+/-); 6 admin pages grew +137..+174 B raw, others within +/-4 B",
+      "max_page_growth_raw_bytes": 174,
+      "max_page": "/admin/dashboard/settings/page",
+      "max_page_growth_gzip_bytes": 70,
+      "max_lazy_chunk_growth_raw_bytes": 0,
+      "lazy_chunks_grown": "0 of 34",
+      "total_static_js_growth_raw_bytes": null,
+      "cause": "logger + Switch split doors load beside the old bridges that other importers still use until Stage 5"
     }
   ],
   "limit_raw_bytes_per_page_and_per_lazy_chunk": 1024,
