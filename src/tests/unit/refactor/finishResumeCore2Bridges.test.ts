@@ -3,7 +3,7 @@
  * src/modules/candidate-features/resume-core/ (api/* and lib/* and utils/* -> module root, hooks/* -> hooks/, components/templates/* ->
  * components/templates/). Each old path is a bridge that re-exports its own moved leaf. The moved files keep their relative imports; two
  * in-module layout shim (resume-core/hooks/useInstitutionResource.ts) makes './useInstitutionResource' resolve through the OLD alias, so the
- * tests that vi.mock '@/hooks/useInstitutionResource' still replace what the moved files load (the ./userApi shim was removed in pass 2, AB#3635). This test proves: every old path exposes exactly the runtime export names the file had before the move and every value is
+ * tests that vi.mock '@/hooks/useInstitutionResource' still replace what the moved files load (the ./userApi shim was removed in pass 2, AB#3644). This test proves: every old path exposes exactly the runtime export names the file had before the move and every value is
  * the very same object as the moved leaf's; each bridge keeps the "use client" line of its moved file, names its exports (no `export *` in a
  * client module) and points at its own leaf; the shims re-export the very same values as the old aliases; no test mocks an old path that the
  * moved files now bypass; no product file imports the new leaves directly; the front door is unchanged. Delete together with the bridges in Stage 5.
@@ -145,11 +145,9 @@ const ITEMS: Item[] = [
 
 // the relative imports each moved file had at its old path (byte-identical, so unchanged); empty = none
 const RELATIVE: Record<string, string[]> = {
-  // AB#3635 pass 2: ./userApi shim removed (resumeApi reads the profile through the profile split door); ./resumeRegion and ./types/api.types replace the self-bridges
-  [`${RC}resumeApi.ts`]: ["./resumeRegion", "./layoutOptions", "./types/api.types", "./types/api.types"],
+  // AB#3644 pass 2: ./userApi shim removed (resumeApi reads the profile through the profile split door); ./types/api.types replaces the self-bridge
+  [`${RC}resumeApi.ts`]: ["./layoutOptions", "./types/api.types", "./types/api.types"],
   [`${RC}resumeParsingApi.ts`]: ["./types/api.types"],
-  [`${RC}hooks/useHasParsedResume.ts`]: ["../resumeApi"],
-  [`${RC}hooks/useLatestParsedResume.ts`]: ["../resumeApi"],
   [`${RC}resumeMappers.ts`]: ["./blankEntries"],
   [`${RC}components/templates/index.ts`]: ["./TemplatePreviewRenderer"],
   [`${RC}hooks/useStructureNames.ts`]: ["../structureNames", "./useInstitutionResource"],
@@ -165,11 +163,11 @@ const SHIMS: Array<[string, string, Mod, Mod]> = [
 // old paths that a moved file now bypasses (resumeApi reaches ./layoutOptions, templates/index reaches ./TemplatePreviewRenderer at the new
 // path): a vi.mock of one of these would silently stop replacing what the moved files load
 // AB#3635: useStructureNames now imports ../structureNames directly, so a vi.mock of the old bridge @/lib/structureNames would no longer reach it
-// AB#3635 pass 2: also the old paths of leaves the moved files now reach directly (no test mocks any of them; the shared '@/lib/http', '@/lib/logger',
+// AB#3644 pass 2: also the old paths of leaves the moved files now reach directly (no test mocks any of them; the shared '@/lib/http', '@/lib/logger',
 // '@/api/userApi', '@/api/resumeApi' are mocked by many unrelated tests, so tests that exercise the moved files mock the leaf paths instead, see finishResumeCoreRewire.test.ts)
 const BYPASSED_NEVER_MOCKED = [
   "@/api/layoutOptions", "@/components/templates/TemplatePreviewRenderer", "@/lib/structureNames",
-  "@/lib/resumeRegion", "@/utils/blankEntries", "@/utils/educationPersistence",
+  "@/utils/blankEntries", "@/utils/educationPersistence",
   "@/app/(resume)/builder/creation/_utils/customSectionIdentity",
 ];
 // old paths the shims keep on purpose (mocked by many tests): the shims must import exactly these specifiers

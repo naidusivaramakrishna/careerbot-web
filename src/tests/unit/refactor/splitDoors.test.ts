@@ -97,7 +97,7 @@ const DOORS: Array<[string, Mod, Mod, string, boolean]> = [
   ["foundation/tracing/doors/clientErrorKind.ts", doorClientErrorKind as Mod, clientErrorKind as Mod, "../clientErrorKind", false],
   ["foundation/utils/doors/aiHealthCheck.ts", doorAiHealthCheck as Mod, aiHealthCheck as Mod, "../aiHealthCheck", false],
   ["foundation/utils/doors/cn.ts", doorCn as Mod, cn as Mod, "../cn", false],
-  // AB#3635 finish candidate-features/resume-core pass 2 (resumeApi, resumeMappers)
+  // AB#3644 finish candidate-features/resume-core pass 2 (resumeApi, resumeMappers)
   ["candidate-features/profile/doors/userApi.ts", doorProfileUserApi as Mod, profileUserApi as Mod, "../userApi", false],
   ["candidate-features/profile/doors/educationPersistence.ts", doorEducationPersistence as Mod, educationPersistence as Mod, "../educationPersistence", false],
   ["candidate-features/resume-builder/doors/customSectionIdentity.ts", doorCustomSectionIdentity as Mod, customSectionIdentity as Mod, "../creation/_utils/customSectionIdentity", false],

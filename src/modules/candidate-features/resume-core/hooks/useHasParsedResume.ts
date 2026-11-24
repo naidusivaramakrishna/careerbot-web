@@ -27,7 +27,7 @@
  * Spec: impl-blueprint §8.E + cover-letter-docs/COVER_LETTER_WEB_Q2_RESUME_ENDPOINT.txt.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { getAllResumesUnified } from "../resumeApi";
+import { getAllResumesUnified } from "@/api/resumeApi";
 import { hasCoverLetterUsableResume } from "@/lib/coverLetterResume";
 
 export interface UseHasParsedResumeResult {

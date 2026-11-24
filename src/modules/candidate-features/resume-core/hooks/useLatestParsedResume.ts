@@ -24,7 +24,7 @@
  *   refetch               re-issue the GET.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { getAllResumesUnified } from "../resumeApi";
+import { getAllResumesUnified } from "@/api/resumeApi";
 import { hasCoverLetterUsableResume } from "@/lib/coverLetterResume";
 import type { ResumeSchemaVersion } from "@/types/coverLetter";
 

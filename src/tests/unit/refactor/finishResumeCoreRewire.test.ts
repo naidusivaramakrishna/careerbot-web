@@ -1,7 +1,7 @@
 /**
- * candidate-features/resume-core import rewire, pass 2 (AB#3635; pass 1 AB#3584 kept only useStructureNames -> ../structureNames). Owner
+ * candidate-features/resume-core import rewire, pass 2 (AB#3644; pass 1 AB#3635 kept only useStructureNames -> ../structureNames). Owner
  * 2026-11-24 allows up to +1 KB raw page JS for finish/rewire PRs until Stage 5, so the rewires pass 1 reverted are applied again:
- * http/logger -> foundation doors, the self-bridges (resumeRegion, api.types, resumeApi) -> the module's own leaves, the profile / resume-builder
+ * http/logger -> foundation doors, the api.types self-bridge (type-only) -> the module's own leaf (the resumeRegion / resumeApi self-bridge rewires are reverted: over +1 KB on three builder pages), the profile / resume-builder
  * values -> three small split doors, blankEntries moved into the module (bridge at src/utils/blankEntries.ts). Every old path stays a bridge, so
  * each pair must expose the very same runtime object (Object.is). Tests that exercise the moved files mock the LEAF paths (a mock of an old
  * bridge no longer reaches a moved file that imports the leaf). Remaining legacy imports are allow-listed below with the reason. Delete with the
@@ -41,15 +41,17 @@ const specifiers = (file: string) =>
 // legacy specifiers that stay on purpose, per file (only blockers: no home, W3 forbids the home, owner-held, shim)
 const KEPT_LEGACY: Record<string, string[]> = {
   // ResumeContext (SHARED-NO-HOME, must not move): type-only imports
-  "resumeApi.ts": ["@/app/(resume)/builder/creation/_context/ResumeContext"],
+  // @/lib/resumeRegion and the hooks' @/api/resumeApi were rewired to the own leaves and REVERTED: a next build showed they push builder/start,
+  // builder/start/list and templates pages past +1 KB raw (+1277 B); they stay on the old paths until Stage 5
+  "resumeApi.ts": ["@/app/(resume)/builder/creation/_context/ResumeContext", "@/lib/resumeRegion"],
   "resumeMappers.ts": [
     "@/app/(resume)/builder/creation/_context/ResumeContext",
     // targetRole lives in b2c/jobs; W3 forbids resume-core -> b2c
     "@/utils/targetRole",
   ],
   // coverLetterResume / types/coverLetter live in b2c/cover-letter; W3 forbids the b2c home (cover-letter pass 2 owns them)
-  "hooks/useHasParsedResume.ts": ["@/lib/coverLetterResume"],
-  "hooks/useLatestParsedResume.ts": ["@/lib/coverLetterResume", "@/types/coverLetter"],
+  "hooks/useHasParsedResume.ts": ["@/api/resumeApi", "@/lib/coverLetterResume"],
+  "hooks/useLatestParsedResume.ts": ["@/api/resumeApi", "@/lib/coverLetterResume", "@/types/coverLetter"],
   // layout shim that points at the old alias on purpose (tests mock it); real file src/hooks/useInstitutionResource.ts is college-owned
   "hooks/useInstitutionResource.ts": ["@/hooks/useInstitutionResource"],
 };
@@ -73,6 +75,7 @@ describe("resume-core import rewire: useStructureNames -> ../structureNames", ()
     expect(Object.is(oldHttp, doorHttp)).toBe(true);
     expect(Object.is(oldHttpClient, doorHttpClient)).toBe(true);
     expect(Object.is(oldLogger, logger)).toBe(true);
+    // reverted self-bridge pairs (still on the old paths) keep their identity guarantee too
     sameValues(oldRegion as Record<string, unknown>, newRegion as Record<string, unknown>);
     sameValues(oldResumeApi as Record<string, unknown>, newResumeApi as Record<string, unknown>);
     sameValues(oldBlank as Record<string, unknown>, newBlank as Record<string, unknown>);
@@ -84,23 +87,21 @@ describe("resume-core import rewire: useStructureNames -> ../structureNames", ()
 
   it("src/utils/blankEntries.ts is a bridge to the moved leaf", () => {
     expect(read("utils/blankEntries.ts")).toBe(
-      "// @refactor-bridge AB#3568: moved to src/modules/candidate-features/resume-core/blankEntries.ts - delete in Stage 5\n" +
+      "// @refactor-bridge AB#3644: moved to src/modules/candidate-features/resume-core/blankEntries.ts - delete in Stage 5\n" +
         "export * from '@/modules/candidate-features/resume-core/blankEntries';\n");
   });
 
   it("the rewired files import the new targets and none of the old specifiers", () => {
     const want: Record<string, string[]> = {
-      "resumeApi.ts": ["@/modules/foundation/http/doors/http", "@/modules/foundation/logger", "./resumeRegion", "@/modules/candidate-features/profile/doors/userApi", "./types/api.types"],
+      "resumeApi.ts": ["@/modules/foundation/http/doors/http", "@/modules/foundation/logger", "@/modules/candidate-features/profile/doors/userApi", "./types/api.types"],
       "resumeParsingApi.ts": ["@/modules/foundation/http/doors/http", "@/modules/foundation/logger", "./types/api.types"],
       "suggestionGenerationApi.ts": ["@/modules/foundation/http/doors/http"],
       "hooks/useCatalogues.ts": ["@/modules/foundation/http/doors/http", "@/modules/foundation/logger"],
-      "hooks/useHasParsedResume.ts": ["../resumeApi"],
-      "hooks/useLatestParsedResume.ts": ["../resumeApi"],
       "resumeMappers.ts": ["@/modules/candidate-features/profile/doors/educationPersistence", "./blankEntries", "@/modules/candidate-features/resume-builder/doors/customSectionIdentity"],
     };
     for (const [f, targets] of Object.entries(want)) for (const t of targets) expect(specifiers(f), `${f} -> ${t}`).toContain(t);
     for (const f of Object.keys(want)) {
-      for (const old of ["@/lib/http", "@/lib/logger", "@/lib/resumeRegion", "@/types/api.types", "@/api/resumeApi", "./userApi", "@/utils/educationPersistence", "@/utils/blankEntries"])
+      for (const old of ["@/lib/http", "@/lib/logger", "@/types/api.types", "./userApi", "@/utils/educationPersistence", "@/utils/blankEntries"])
         expect(specifiers(f), `${f} !-> ${old}`).not.toContain(old);
     }
   });
