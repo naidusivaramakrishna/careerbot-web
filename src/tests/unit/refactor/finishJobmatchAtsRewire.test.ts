@@ -80,6 +80,8 @@ const REMAINING: Record<string, string[]> = {
 
 // old paths the two modules now bypass: a vi.mock of one of these in a test that renders them would silently stop replacing what they load
 const BYPASSED_NEVER_MOCKED = REWIRED.map(([o]) => o).filter((o) => !o.includes("LandingNavbar"));
+// ATS HomePage keeps the old LandingNavbar bridge (W3), only the jobmatch module bypasses it: its mocks matter only for tests reaching jobmatch
+const NAVBAR_OLD = "@/app/(landing)/_components/LandingNavbar";
 // tests that mock a bypassed path and reach the modules only through a file that still imports the old path (none today)
 const ALLOWED_MOCKERS: string[] = [];
 
@@ -98,7 +100,7 @@ const MOCK = /\bvi\s*\.\s*(?:mock|doMock|importActual|importMock)\s*(?:<[^>]*>)?
 const mockedBy = (file: string, text: string) =>
   new Set([...text.matchAll(MOCK)].map((m) => resolveSpec(file, m[1])).filter((x): x is string => !!x));
 // does a test file reach one of the two modules' files through real imports (mocked modules are not entered)?
-const reachesModules = (testFile: string, text: string): boolean => {
+const reachesModules = (testFile: string, text: string, roots: string[] = ROOTS): boolean => {
   const mocked = mockedBy(testFile, text);
   const seen = new Set<string>();
   const stack = [testFile];
@@ -106,7 +108,7 @@ const reachesModules = (testFile: string, text: string): boolean => {
     const f = stack.pop() as string;
     if (seen.has(f)) continue;
     seen.add(f);
-    if (f !== testFile && ROOTS.some((r) => f.startsWith(r + sep))) return true;
+    if (f !== testFile && roots.some((r) => f.startsWith(r + sep))) return true;
     const t = f === testFile ? text : readFileSync(f, "utf8");
     for (const s of specifiers(t.replace(/\bimport\s+type\b[^;]*;/g, ""))) {
       const r = resolveSpec(f, s);
@@ -116,13 +118,13 @@ const reachesModules = (testFile: string, text: string): boolean => {
   return false;
 };
 const testFiles = () => walk(join(SRC, "tests")).filter((f) => /\.(test|spec)\.[cm]?[jt]sx?$/.test(f));
-const offenders = (bypassed: string[]) => {
+const offenders = (bypassed: string[], roots: string[] = ROOTS) => {
   const targets = new Set(bypassed.map((p) => resolveSpec(SRC + "/x", p)).filter((x): x is string => !!x));
   return testFiles()
     .filter((f) => {
       const text = readFileSync(f, "utf8");
       const m = mockedBy(f, text);
-      return [...m].some((x) => targets.has(x)) && reachesModules(f, text);
+      return [...m].some((x) => targets.has(x)) && reachesModules(f, text, roots);
     })
     .map(rel)
     .filter((f) => !ALLOWED_MOCKERS.includes(f));
@@ -157,6 +159,7 @@ describe("b2c/jobmatch + candidate-features/ats import rewire (AB#3642)", () => 
 
   it("no test that renders the two modules mocks an old path they now bypass", () => {
     expect(offenders(BYPASSED_NEVER_MOCKED)).toEqual([]);
+    expect(offenders([NAVBAR_OLD], [ROOTS[0]])).toEqual([]);
   });
 
   it("revert proof: the scans flag a reverted specifier and a vacuous old-path mock", () => {
@@ -165,7 +168,13 @@ describe("b2c/jobmatch + candidate-features/ats import rewire (AB#3642)", () => 
     const probe = `vi.mock(\n  "@/api/resumeApi",\n  () => ({}))`;
     const hit = [...probe.matchAll(MOCK)].map((m) => m[1]);
     expect(hit).toEqual(["@/api/resumeApi"]);
-    expect(offenders(["@/api/resumeApi"]).length).toBeGreaterThanOrEqual(0); // scan runs; the real run above must be empty
+    // synthetic test file: it mocks a bypassed old path and renders the module, so the scan must flag it (and must not, when the module is mocked away)
+    const fake = join(SRC, "tests/unit/synthetic.test.tsx");
+    const vacuous = `import Overview from "@/modules/b2c/jobmatch/Overview";\nvi.mock("@/api/resumeApi", () => ({}));`;
+    expect(mockedBy(fake, vacuous).has(resolveSpec(fake, "@/api/resumeApi") as string)).toBe(true);
+    expect(reachesModules(fake, vacuous)).toBe(true);
+    expect(reachesModules(fake, `import x from "@/utils/validators";`)).toBe(false);
+    expect(reachesModules(fake, vacuous, [ROOTS[1]])).toBe(false); // roots scoping: jobmatch-only reach is not an ATS reach
     expect(reachesModules(join(SRC, "tests/unit/features/jobmatch/Overview.test.tsx"), readFileSync(join(SRC, "tests/unit/features/jobmatch/Overview.test.tsx"), "utf8"))).toBe(true);
   });
 });
