@@ -1,6 +1,6 @@
 import React, { memo } from 'react'
 import { Activity, Database, Cpu, Server, HardDrive, LucideIcon } from 'lucide-react'
-import type { HealthCard } from '@/api/adminMonitoringApi'
+import type { HealthCard } from '../../api/adminMonitoringApi'
 
 interface HealthCardsProps {
     healthCards: HealthCard[]

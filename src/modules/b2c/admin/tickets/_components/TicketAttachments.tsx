@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { FileText, Download, Loader2, ImageOff, X } from 'lucide-react'
 import { TicketAttachmentInfo, downloadTicketAttachment } from '@/api/adminTicketApi'
-import { logger } from '@/lib/logger'
+import { logger } from '@/modules/foundation/logger/doors/logger'
 
 interface TicketAttachmentsProps {
   ticketId: string

@@ -3,8 +3,8 @@
  * The backend scopes every call to the signed-in admin; nothing here takes a user id.
  */
 
-import { httpClient } from '@/lib/http';
-import logger from '@/lib/logger';
+import { httpClient } from '@/modules/foundation/http/doors/http';
+import logger from '@/modules/foundation/logger/doors/logger';
 
 export interface AdminNotification {
   id: string;

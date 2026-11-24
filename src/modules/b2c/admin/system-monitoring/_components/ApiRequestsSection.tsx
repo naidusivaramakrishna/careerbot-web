@@ -6,8 +6,8 @@ import { MetricCard } from './MetricCard'
 import { MonitoringChart } from './MonitoringChart'
 import { InsightBox } from './InsightBox'
 import { ComparisonToggle } from './ComparisonToggle'
-import type { ApiRequestMetricsResponse } from '@/api/adminMonitoringApi'
-import TimeTabs from '@/app/admin/_components/TimeTabs'
+import type { ApiRequestMetricsResponse } from '../../api/adminMonitoringApi'
+import TimeTabs from '../../_components/TimeTabs'
 
 interface ApiRequestsSectionProps {
     activeTab: string

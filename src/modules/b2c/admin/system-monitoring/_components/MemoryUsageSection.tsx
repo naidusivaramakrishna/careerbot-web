@@ -2,7 +2,7 @@ import React from 'react'
 import { GiCpu } from 'react-icons/gi'
 import { BsFire } from 'react-icons/bs'
 import { ResourceUsageSection } from './ResourceUsageSection'
-import type { MemoryUsageResponse } from '@/api/adminMonitoringApi'
+import type { MemoryUsageResponse } from '../../api/adminMonitoringApi'
 
 interface MemoryUsageSectionProps {
     activeTab: string
