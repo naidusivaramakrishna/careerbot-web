@@ -6,14 +6,14 @@ import dynamic from 'next/dynamic';
 import {
   ArrowLeft, ChevronDown, ChevronUp, Loader2, Play, RotateCw, Terminal,
 } from 'lucide-react';
-import { executeCode, pollExecuteResult, RunApiError } from '../_lib/runApi';
+import { executeCode, pollExecuteResult, RunApiError } from '@/modules/assessment-runner/coding/doors/runApi';
 import { streamSse } from '../_lib/streamSse';
 import type { CodingTestLanguage } from '../_lib/types';
 import { LANGUAGES } from '../_lib/ui';
-import type { CodeEditorProps } from '../_components/CodeEditor';
+import type { CodeEditorProps } from '@/modules/assessment-runner/coding/doors/CodeEditor';
 
 const CodeEditor = dynamic<CodeEditorProps>(
-  () => import('../_components/CodeEditor'),
+  () => import('@/modules/assessment-runner/coding/doors/CodeEditor'),
   {
     ssr: false,
     loading: () => (

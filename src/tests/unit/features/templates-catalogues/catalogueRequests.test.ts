@@ -10,11 +10,11 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
 
 const { mockGet, mockPost, mockPatch } = vi.hoisted(() => ({ mockGet: vi.fn(), mockPost: vi.fn(), mockPatch: vi.fn() }));
-vi.mock('@/lib/http', () => {
+vi.mock('@/modules/foundation/http/http', () => {
   const client = { get: mockGet, post: mockPost, put: vi.fn(), patch: mockPatch, delete: vi.fn(), defaults: {} };
   return { default: client, httpClient: client };
 });
-vi.mock('@/lib/logger', () => ({
+vi.mock('@/modules/foundation/logger/logger', () => ({
   default: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));

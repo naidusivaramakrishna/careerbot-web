@@ -1,4 +1,4 @@
-import type { ReportResponse } from "@/api/mockInterviewApi";
+import type { ReportResponse } from "@/modules/candidate-features/practice/mockInterviewApi";
 
 // Report scores come in two scales, and the scale is decided by WHICH FIELD a
 // number came from, never by the number itself (a 0-100 score of 8 must not be

@@ -11,7 +11,7 @@ import {
 import dynamic from 'next/dynamic';
 import { useCurrentUserId } from '@/hooks/useCurrentUserId';
 import { CodingTestApiError, fetchProblem, fetchProblems } from '../_lib/api';
-import { RunApiError, runAsync, submitCode } from '../_lib/runApi';
+import { RunApiError, runAsync, submitCode } from '@/modules/assessment-runner/coding/doors/runApi';
 import { GradingApiError, fetchQuota, mockGrade } from '../_lib/gradingApi';
 import {
   SessionApiError,
@@ -20,7 +20,7 @@ import {
 import JudgePanel from '../_components/JudgePanel';
 import CelebrationModal from '../_components/CelebrationModal';
 import GradingResultPanel from '@/components/coding-test/GradingResult';
-import type { CodeEditorProps } from '../_components/CodeEditor';
+import type { CodeEditorProps } from '@/modules/assessment-runner/coding/doors/CodeEditor';
 import type {
   CodingProblemDetail, CodingProblemSummary, CodingTestLanguage,
   JudgeResponse, QuotaResponse, SubmitSolutionResponse,
@@ -43,7 +43,7 @@ function formatTimer(s: number) {
 }
 
 const CodeEditor = dynamic<CodeEditorProps>(
-  () => import('../_components/CodeEditor'),
+  () => import('@/modules/assessment-runner/coding/doors/CodeEditor'),
   {
     ssr: false,
     loading: () => (

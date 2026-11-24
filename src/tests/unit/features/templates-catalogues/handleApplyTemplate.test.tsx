@@ -44,7 +44,7 @@ vi.mock('@/api/resumeApi', () => ({
   applyTemplateToResume: (...args: unknown[]) => mockApplyTemplateToResume(...args),
 }));
 
-vi.mock('@/lib/logger', () => ({
+vi.mock('@/modules/foundation/logger/logger', () => ({
   default: {
     info: vi.fn(),
     error: vi.fn(),

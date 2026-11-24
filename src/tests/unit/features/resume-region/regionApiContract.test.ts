@@ -16,7 +16,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const { mockPatch } = vi.hoisted(() => ({ mockPatch: vi.fn() }));
-vi.mock('@/lib/http', () => {
+vi.mock('@/modules/foundation/http/http', () => {
   const client = {
     patch: (...args: unknown[]) => mockPatch(...args),
     get: vi.fn(),
@@ -27,7 +27,7 @@ vi.mock('@/lib/http', () => {
   return { default: client, httpClient: client };
 });
 vi.mock('@/modules/foundation/tracing', () => ({ logApiRequest: vi.fn(), logApiResponse: vi.fn(), logApiError: vi.fn() }));
-vi.mock('@/lib/logger', () => ({
+vi.mock('@/modules/foundation/logger/logger', () => ({
   default: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));

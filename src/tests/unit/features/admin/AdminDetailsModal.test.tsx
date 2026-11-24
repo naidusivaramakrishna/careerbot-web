@@ -43,7 +43,7 @@ vi.mock('@/components/common/CustomDropdown', () => ({
         React.createElement('div', { 'data-testid': 'dropdown' }, label),
 }));
 
-vi.mock('@/lib/logger', () => {
+vi.mock('@/modules/foundation/logger/logger', () => {
     const mock = { info: vi.fn(), error: vi.fn(), debug: vi.fn(), warn: vi.fn() };
     return { default: mock, logger: mock };
 });

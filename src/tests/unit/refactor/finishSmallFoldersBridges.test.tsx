@@ -256,8 +256,8 @@ describe("finish small folders bridges: b2c/marketing blog, assessment-runner ki
 
   it("CodingStep still loads the editor and output panel lazily (both by their unchanged specifiers, AB#3542)", () => {
     const src = read(`modules/${K}CodingStep.tsx`);
-    expect(src).toContain('import("@/app/coding-test/_components/CodeEditor")');
-    expect(src).toContain('import("@/app/coding-test/_components/OutputPanel")');
+    expect(src).toContain('import("@/modules/assessment-runner/coding/doors/CodeEditor")');
+    expect(src).toContain('import("@/modules/assessment-runner/coding/doors/OutputPanel")');
   });
 
   it("the front doors publish none of the moved files", () => {
@@ -287,7 +287,7 @@ describe("finish small folders bridges: b2c/marketing blog, assessment-runner ki
     expect(resolveSpec("src/tests/unit/x.test.ts", "../../app/coding-test/_lib/types.ts")).toBe("src/app/coding-test/_lib/types");
     expect(resolveSpec("src/tests/unit/x.test.ts", "react")).toBeNull();
     // and the existing old-path mocks of non-bypassed files are still found (the scan works on real files)
-    expect(mockers("@/app/coding-test/_lib/runApi")).toContain("src/tests/unit/components/interview/CodingStep.test.tsx");
+    expect(mockers("@/modules/assessment-runner/coding/doors/runApi")).toContain("src/tests/unit/components/interview/CodingStep.test.tsx");
   });
 
   it("no product file imports the moved leaves directly (importers keep the old paths)", () => {

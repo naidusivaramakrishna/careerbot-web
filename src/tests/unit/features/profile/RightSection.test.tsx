@@ -66,7 +66,7 @@ vi.mock('@/modules/foundation/dashboard-refresh/doors/dashboardRefresh', () => (
 const mockToast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), loading: vi.fn(), dismiss: vi.fn(), warning: vi.fn() }));
 vi.mock('sonner', () => ({ toast: mockToast }));
 
-vi.mock('@/lib/logger', () => {
+vi.mock('@/modules/foundation/logger/logger', () => {
   const mock = { info: vi.fn(), error: vi.fn(), debug: vi.fn(), warn: vi.fn() };
   return { default: mock, logger: mock };
 });

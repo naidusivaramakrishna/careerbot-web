@@ -6,7 +6,7 @@ import '@testing-library/jest-dom';
 const mockGenerateTest = vi.fn();
 const mockGetProfile = vi.fn();
 
-vi.mock('@/api/communicationApi', () => ({
+vi.mock('@/modules/candidate-features/practice/communicationApi', () => ({
   generateTest: mockGenerateTest,
 }));
 
@@ -14,11 +14,11 @@ vi.mock('@/api/userApi', () => ({
   getProfile: mockGetProfile,
 }));
 
-vi.mock('@/utils/audioUtils', () => ({
+vi.mock('@/modules/assessment-runner/kit/audioUtils', () => ({
   clearAllAudioRecordings: vi.fn(),
 }));
 
-vi.mock('@/contexts/VideoRecordingContext', () => ({
+vi.mock('@/modules/assessment-runner/kit/VideoRecordingContext', () => ({
   useVideoRecording: () => ({
     clearRecordedVideo: vi.fn(),
   }),

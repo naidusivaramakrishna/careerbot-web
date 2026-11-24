@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { FileText, ChevronDown, ChevronUp, Copy, Check } from "lucide-react";
-import { escapeHtml } from "@/lib/sanitizeHtml";
+import { escapeHtml } from "@/modules/foundation/utils/doors/sanitizeHtml";
 
 interface TranscriptDisplayProps {
   transcript: string;

@@ -11,11 +11,11 @@ import "@testing-library/jest-dom";
 const SUGGESTION =
   "Results-driven Full Stack Developer with 8+ years building scalable web applications using React, TypeScript, Node.js, and PostgreSQL.";
 
-vi.mock("@/lib/http", () => ({ default: {}, httpClient: {} }));
+vi.mock("@/modules/foundation/http/http", () => ({ default: {}, httpClient: {} }));
 vi.mock("@/modules/foundation/tracing", () => ({
   logApiRequest: vi.fn(), logApiResponse: vi.fn(), logApiError: vi.fn(),
 }));
-vi.mock("@/lib/logger", () => ({
+vi.mock("@/modules/foundation/logger/logger", () => ({
   default: { error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn(), api: { request: vi.fn() } },
 }));
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn() } }));
