@@ -16,7 +16,7 @@ import { getDefaultTemplate, getTemplateById } from "@/api/resumeApi";
 import { toast } from "sonner";
 
 vi.mock("@/api/parserApi", () => ({ matcherEnhanceApply: vi.fn(), matcherEnhanceRemove: vi.fn(), matcherUpdateSections: vi.fn(), matcherDeleteSection: vi.fn(), downloadResumePdf: vi.fn() }));
-vi.mock("@/app/(jobs)/jobmatch/_components/resume/ResumePreview", () => ({
+vi.mock("@/modules/b2c/jobmatch/resume/ResumePreview", () => ({
   default: ({ onEditSection }: { onEditSection?: (key: string) => void }) => (
     <div>Resume document<button type="button" onClick={() => onEditSection?.("summary")}>Edit summary</button></div>
   ),
@@ -28,7 +28,7 @@ vi.mock("@/modules/b2c/jobmatch/resume/JobMatchSectionEditor", () => ({
   ),
 }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() } }));
-vi.mock("@/api/resumeApi", () => ({ getDefaultTemplate: vi.fn(), getTemplateById: vi.fn() }));
+vi.mock("@/modules/candidate-features/resume-core/resumeApi", () => ({ getDefaultTemplate: vi.fn(), getTemplateById: vi.fn() }));
 
 // A full AnalysisContent render takes a few seconds each on a loaded runner (30 s, scaled x10 per the CI hang guard).
 vi.setConfig({ testTimeout: 300_000 });

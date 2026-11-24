@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect } from "react";
 import { ChevronUp } from "lucide-react";
-import SignUpModal from "@/components/SignUpModal";
+import SignUpModal from "@/modules/foundation/session-ui/doors/SignUpModal";
 import LandingNavbar from "@/app/(landing)/_components/LandingNavbar";
 import LandingFooter from "@/app/(landing)/_components/LandingFooter";
 import CTABand from "./landing/CTABand";

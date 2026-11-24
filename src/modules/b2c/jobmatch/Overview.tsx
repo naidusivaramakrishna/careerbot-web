@@ -4,8 +4,8 @@ import React, { useState, useRef, useEffect } from "react";
 import { useJobMatchFocusMode } from "./JobMatchShellContext";
 import AnalysisContent from "./analysis/AnalysisContent";
 import MatchResultsOverview from "./analysis/MatchResultsOverview";
-import { ANALYSIS_DRAFT_EVENT, readAnalysisProgress } from "@/app/(jobs)/jobmatch/_components/analysis/analysisDraft";
-import LoadingAnimation from "@/app/(jobs)/jobmatch/_components/ui/LoadingAnimation";
+import { ANALYSIS_DRAFT_EVENT, readAnalysisProgress } from "./analysis/analysisDraft";
+import LoadingAnimation from "./ui/LoadingAnimation";
 import ErrorPopupModal from "@/components/ErrorPopupModal";
 import JobMatchStartCard from "./wizard/JobMatchStartCard";
 import WizardModalShell from "./wizard/WizardModalShell";
@@ -13,7 +13,7 @@ import WizardStepResume from "./wizard/WizardStepResume";
 import WizardStepJobDescription from "./wizard/WizardStepJobDescription";
 import WizardStepConfirm from "./wizard/WizardStepConfirm";
 import { WIZARD_OVERVIEW_STYLES } from "./wizardOverviewStyles";
-import { writeJobmatchSessionSnapshot } from "@/utils/jobmatchSession";
+import { writeJobmatchSessionSnapshot } from "./jobmatchSession";
 import { toast } from "sonner";
 
 import {
@@ -25,8 +25,8 @@ import {
   getResume,
   getMatchAnalytics,
 } from "@/api/parserApi";
-import { getExtensionSession } from "@/api/extensionApi";
-import { hasAllowedDocumentExtension, hasAllowedResumeExtension } from "@/utils/validators";
+import { getExtensionSession } from "@/modules/b2c/jobs/doors/extensionApi";
+import { hasAllowedDocumentExtension, hasAllowedResumeExtension } from "@/modules/foundation/utils/doors/validators";
 
 const MAX_UPLOAD_SIZE_BYTES = 10 * 1024 * 1024;
 

@@ -8,9 +8,9 @@
 
 import React from "react";
 import { Edit3, Trash2 } from "lucide-react";
-import SafeHTML from "@/components/common/SafeHTML";
+import SafeHTML from "@/modules/foundation/ui/doors/SafeHTML";
 import { highlightResumeKeywords, ResumeKeywordHtml, missingKeywordStyle, missingKeywordBorderColor } from "./resumeKeywordHighlights";
-import { getSafeExternalUrl } from "@/utils/validators";
+import { getSafeExternalUrl } from "@/modules/foundation/utils/doors/validators";
 
 export interface JobMatchTemplateProps {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
