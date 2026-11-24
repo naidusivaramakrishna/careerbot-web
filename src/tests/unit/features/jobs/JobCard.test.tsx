@@ -30,18 +30,18 @@ vi.mock('sonner', () => ({
   },
 }));
 
-vi.mock('@/utils/jobTracking', () => ({
+vi.mock('@/modules/b2c/jobs/jobTracking', () => ({
   isJobSaved: vi.fn(() => false),
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   toggleJobSaved: (...args: any[]) => mockToggleJobSaved(...args),
 }));
 
-vi.mock('@/utils/jobApplication', () => ({
+vi.mock('@/modules/b2c/jobs/jobApplication', () => ({
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   applyToJob: (...args: any[]) => mockApplyToJob(...args),
 }));
 
-vi.mock('@/api/insightsApi', () => ({
+vi.mock('@/modules/b2c/dashboard/insightsApi', () => ({
   getMatchExplanation: vi.fn(),
 }));
 

@@ -8,16 +8,16 @@ vi.mock('sonner', () => ({
   toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() },
 }));
 
-vi.mock('@/utils/jobTracking', () => ({
+vi.mock('@/modules/b2c/jobs/jobTracking', () => ({
   isJobSaved: vi.fn(() => false),
   toggleJobSaved: vi.fn(() => true),
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   recordJobApplication: (...args: any[]) => mockRecordJobApplication(...args),
 }));
 
-vi.mock('@/utils/jobApplication', () => ({ applyToJob: vi.fn() }));
-vi.mock('@/hooks/useCurrentUserId', () => ({ useCurrentUserId: () => ({ userId: 'test-user' }) }));
-vi.mock('@/api/insightsApi', () => ({ getMatchExplanation: vi.fn(() => new Promise(() => {})) }));
+vi.mock('@/modules/b2c/jobs/jobApplication', () => ({ applyToJob: vi.fn() }));
+vi.mock('@/modules/foundation/session-ui/useCurrentUserId', () => ({ useCurrentUserId: () => ({ userId: 'test-user' }) }));
+vi.mock('@/modules/b2c/dashboard/insightsApi', () => ({ getMatchExplanation: vi.fn(() => new Promise(() => {})) }));
 
 import JobDetailsInline from '@/app/(jobs)/jobslogin/_components/JobDetailsInline';
 import type { NormalizedJob } from '@/app/(jobs)/jobslogin/_components/JobsContents';

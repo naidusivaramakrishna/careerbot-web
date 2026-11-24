@@ -13,13 +13,13 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(),
   useRouter: () => ({ push: vi.fn() }),
 }));
-vi.mock('@/hooks/useCurrentUserId', () => ({
+vi.mock('@/modules/foundation/session-ui/useCurrentUserId', () => ({
   useCurrentUserId: () => ({ userId: 'test-user' }),
 }));
 vi.mock('sonner', () => ({
   toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() }),
 }));
-vi.mock('@/api/jobsApi', () => ({
+vi.mock('@/modules/b2c/jobs/jobsApi', () => ({
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   getSmartMatchedJobs: (...args: any[]) => mockGetSmartMatchedJobs(...args),
   getJobById: vi.fn(() => Promise.reject(new Error('not used'))),
