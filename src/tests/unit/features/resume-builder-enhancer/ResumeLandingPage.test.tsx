@@ -4,7 +4,7 @@ import path from 'node:path';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import ResumeBuilderPage from '@/app/(resume)/builder/page';
-import { isAuthenticated } from '@/modules/foundation/auth';
+import { isAuthenticated } from '@/modules/foundation/auth/doors/isAuthenticated';
 
 const { mockPush } = vi.hoisted(() => ({ mockPush: vi.fn() }));
 
@@ -16,7 +16,7 @@ vi.mock('next/navigation', () => ({
 
 // "Signed in?" is answered by isAuthenticated (a silent GET /auth/profile); skipAuthRedirect keeps a 401 from
 // redirecting away, which is what lets a signed-out click open the sign-in popup instead.
-vi.mock('@/modules/foundation/auth', () => ({
+vi.mock('@/modules/foundation/auth/doors/isAuthenticated', () => ({
   isAuthenticated: vi.fn(),
 }));
 

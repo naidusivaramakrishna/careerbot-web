@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import Home from '@/app/page';
-import { isAuthenticated } from '@/modules/foundation/auth';
+import { isAuthenticated } from '@/modules/foundation/auth/doors/isAuthenticated';
 
 const { mockPush } = vi.hoisted(() => ({ mockPush: vi.fn() }));
 
@@ -12,7 +12,7 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 
-vi.mock('@/modules/foundation/auth', () => ({
+vi.mock('@/modules/foundation/auth/doors/isAuthenticated', () => ({
   isAuthenticated: vi.fn(),
 }));
 

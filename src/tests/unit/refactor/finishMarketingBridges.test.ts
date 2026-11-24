@@ -1,6 +1,6 @@
 /**
  * Stage 3 finish b2c/marketing (AB#3543): no file moves; all legacy (W5) import lines inside src/modules/b2c/marketing now name
- * the module's own files, split doors or the auth front door of foundation (0 stay legacy since AB#3639). The old bridge paths the moved files used to import
+ * the module's own files, split doors or the isAuthenticated split door of foundation (0 stay legacy since AB#3639). The old bridge paths the moved files used to import
  * through are untouched. This test proves: the two new split doors hand out the very same values as the old bridges the
  * marketing files used; no legacy imports remain (isAuthenticated and imageUtils included, Object.is checked); the old marketing paths are still bridges. Delete together with the bridges in Stage 5.
  */
@@ -13,7 +13,8 @@ import * as oldTenantContext from "@/contexts/TenantContext";
 import * as oldAuthRedirect from "@/lib/authRedirect";
 import * as oldImageUtils from "@/lib/imageUtils";
 import * as oldAuthApi from "@/api/authApi";
-import * as authFrontDoor from "@/modules/foundation/auth";
+import * as doorIsAuthenticated from "@/modules/foundation/auth/doors/isAuthenticated";
+import * as authLeaf from "@/modules/foundation/auth/authApi";
 import * as doorImageUtils from "@/modules/foundation/utils/doors/imageUtils";
 import * as doorTenantContext from "@/modules/foundation/session-ui/doors/TenantContext";
 import * as doorAuthRedirect from "@/modules/foundation/session/doors/authRedirect";
@@ -40,9 +41,20 @@ describe("finish b2c/marketing (AB#3543)", () => {
     expect(names(door).length).toBeGreaterThan(0);
   });
 
-  it("isAuthenticated from the auth front door is the very same function as the old @/api/authApi bridge export (Object.is)", () => {
-    expect(Object.is((authFrontDoor as Mod).isAuthenticated, (oldAuthApi as Mod).isAuthenticated)).toBe(true);
-    expect(typeof (authFrontDoor as Mod).isAuthenticated).toBe("function");
+  it("isAuthenticated is the very same function through the split door, the leaf and the old @/api/authApi bridge (Object.is)", () => {
+    const d = (doorIsAuthenticated as Mod).isAuthenticated;
+    expect(typeof d).toBe("function");
+    expect(Object.is(d, (authLeaf as Mod).isAuthenticated)).toBe(true);
+    expect(Object.is(d, (oldAuthApi as Mod).isAuthenticated)).toBe(true);
+    expect(names(doorIsAuthenticated as Mod)).toEqual(["isAuthenticated"]);
+  });
+
+  it("the two landing files import isAuthenticated through the split door, never the auth front door", () => {
+    for (const f of ["BuildResumeButton.tsx", "TemplateShowcase.tsx"]) {
+      const text = readFileSync(join(MARKETING, "landing", f), "utf8");
+      expect(text, f).toContain("'@/modules/foundation/auth/doors/isAuthenticated'");
+      expect(text, f).not.toMatch(/from ['"]@\/modules\/foundation\/auth['"]/);
+    }
   });
 
   it("blogFormat is the same module through the module path and the old lib bridge", () => {
