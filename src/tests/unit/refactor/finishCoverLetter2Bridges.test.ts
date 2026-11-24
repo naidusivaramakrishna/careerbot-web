@@ -105,14 +105,14 @@ const ITEMS: Item[] = [
 
 // the relative imports each moved file had at its old path (byte-identical, so unchanged), and what they resolve to now; AB#3568 (finish of
 // candidate-features/enhancer) rewired two own-module bridges to their siblings: enhancerApi + './aiScanResponse',
-// verifyEnhancedRefresh + './appliedFixes'
+// verifyEnhancedRefresh + './appliedFixes'; the finish PR (AB#3638) also pointed verifyEnhancedRefresh at './enhancerApi'
 const RELATIVE: Record<string, string[]> = {
   [`${CL}coverLetterApi.ts`]: [],
   [`${CL}components/CoverLetterTemplatePreview.tsx`]: [],
   [`${CL}components/CoverLetterView.tsx`]: ["./CoverLetterTemplatePreview", "./CoverLetterStatusPill", "./WarningBanner", "./JDMatchMatrix", "../_utils/matchLabel"],
   [`${CL}components/JDMatchMatrix.tsx`]: ["../_utils/matchLabel"],
   [`${EN}enhancerApi.ts`]: ["./layoutOptions", "./aiScanResponse"],
-  [`${EN}verifyEnhancedRefresh.ts`]: ["./appliedFixes"],
+  [`${EN}verifyEnhancedRefresh.ts`]: ["./enhancerApi", "./appliedFixes"],  // AB#3638 (finish): ./enhancerApi replaced @/api/enhancerApi
 };
 
 // layout shims: [file under src/, exact text]; AB#3568 pointed the enhancer shim at resume-core's layoutOptions split door
