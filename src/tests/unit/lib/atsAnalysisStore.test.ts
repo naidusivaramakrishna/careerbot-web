@@ -154,6 +154,31 @@ describe("a shared scan never loses its ownership state at quota", () => {
     expect(atsScanOwner(findStoredAtsReport("r1"))).toBe("user-A");
   });
 
+  it("an owned scan with no room for its record in this tab either is not kept here without it", () => {
+    localStorage.removeItem("atsAnalysisData");
+    recordAtsScanOwner(scanned, "user-A");
+    localStorageFull();
+    // This tab's sessionStorage takes the scan but has no room left for the record next to it.
+    const realSet = Storage.prototype.setItem;
+    const noRoomForRecord = vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (this: Storage, key: string, value: string) {
+      if (key.startsWith("atsScanOwner_")) throw new DOMException("full", "QuotaExceededError");
+      return realSet.call(this, key, value);
+    });
+    try { storeAtsAnalysis("atsAnalysis_r1", scanned); } finally { noRoomForRecord.mockRestore(); }
+    localStorage.removeItem(`atsScanOwner_r1|${scanned.scanned_at}`); // another tab prunes the shared record: it cannot see the scan
+    const left = findStoredAtsReport("r1");
+    expect(left === null || atsScanOwner(left) === "user-A").toBe(true); // never left here as an ownerless scan
+  });
+
+  it("a record written nowhere (both storages refuse it) leaves no copy of the scan behind", () => {
+    sessionStorage.setItem("atsAnalysis_r1", localStorage.getItem("atsAnalysis_r1") as string); // a copy in this tab too
+    localStorageFull();
+    const sessionFull = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new DOMException("full", "QuotaExceededError"); });
+    try { recordAtsScanOwner(scanned, "user-A"); } finally { sessionFull.mockRestore(); }
+    expect(atsScanOwner(scanned)).toBeNull();
+    expect(findStoredAtsReport("r1")).toBeNull();
+  });
+
   it("another scan stored under the latest-scan key is not moved", () => {
     const other = { resume_id: "r2", scanned_at: "2026-11-24T09:00:00.000Z" };
     localStorage.setItem("atsAnalysisData", JSON.stringify(other));

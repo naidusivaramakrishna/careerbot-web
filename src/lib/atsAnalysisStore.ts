@@ -179,10 +179,17 @@ export function keepAtsScanRecordWithScan(scan: unknown): void {
     if (keys.some(inThisTab) && !keys.some(isShared)) unshareScan(scan);
     return;
   }
-  try {
-    const shared = localStorage.getItem(keys[0]);
-    if (shared !== null && !inThisTab(keys[0]) && copiesOf(scan, () => sessionStorage).length > 0) sessionStorage.setItem(keys[0], shared);
-  } catch { /* unavailable or full: the record stays shared only */ }
+  let shared: string | null = null;
+  try { shared = localStorage.getItem(keys[0]); } catch { /* unavailable: no shared record */ }
+  if (shared === null || inThisTab(keys[0]) || copiesOf(scan, () => sessionStorage).length === 0) return;
+  try { sessionStorage.setItem(keys[0], shared); } catch { dropTabCopies(scan); /* no room for the record: nor for the scan */ }
+}
+
+/** Removes `scan`'s copies from this tab's sessionStorage: kept without its record, it would show as an older scan. */
+function dropTabCopies(scan: unknown): void {
+  for (const [key] of copiesOf(scan, () => sessionStorage)) {
+    try { sessionStorage.removeItem(key); } catch { /* unavailable */ }
+  }
 }
 
 /** Removes the marker (every storage a marker may have fallen back to). */
@@ -239,7 +246,9 @@ function writeRecord(scan: unknown, record: { account: string } | { contested: t
       return;
     } catch { /* full or unavailable: try the next one */ }
   }
-  unshareScan(scan); // recorded nowhere: not left shared once its marker is cleared
+  // Recorded nowhere: not left shared once its marker is cleared, nor kept in this tab without its record.
+  unshareScan(scan);
+  dropTabCopies(scan);
 }
 
 /** The account `scan` was made for, or null when it is not known (an older scan, one stored without an account, or a
