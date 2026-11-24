@@ -3,14 +3,14 @@
 import { useEffect, useState, useCallback, useMemo, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useRouter, useSearchParams } from "next/navigation";
-import { getSmartMatchedJobs, getJobById, getJobTitleSuggestions } from "@/api/jobsApi";
-import type { MatchedJobItem, SmartMatchParams, SmartMatchResponse } from "@/api/jobsApi";
+import { getSmartMatchedJobs, getJobById, getJobTitleSuggestions } from "../jobsApi";
+import type { MatchedJobItem, SmartMatchParams, SmartMatchResponse } from "../jobsApi";
 import type { FilterParams } from "../filterConstants";
 import { JOB_TYPES, DATE_PRESETS } from "../filterConstants";
 import { toast } from "sonner";
-import { getSavedJobs, getSavedJobsCount, getApplicationHistory, recordJobApplication, removeApplication } from "@/utils/jobTracking";
-import { getJobId } from "@/utils/jobIdHelper";
-import { useCurrentUserId } from "@/hooks/useCurrentUserId";
+import { getSavedJobs, getSavedJobsCount, getApplicationHistory, recordJobApplication, removeApplication } from "../jobTracking";
+import { getJobId } from "../jobIdHelper";
+import { useCurrentUserId } from "@/modules/foundation/session-ui/doors/useCurrentUserId";
 import { Zap, RotateCcw, FileX, MessageCircle, Briefcase, X, Search, Filter, Sparkles, Plus, WandSparkles, Lightbulb, ChevronRight } from "lucide-react";
 
 import JobsTabs, { TabType, FilterSort } from "./JobsTabs";
@@ -23,7 +23,7 @@ import JobSkeleton from "./JobSkeleton";
 import JobsFilterSidebar from "./JobsFilterSidebar";
 import { matchesJobFilters } from "../jobFilterUtils";
 import { describeSmartMatchError, isNoSkillsList } from "../smartMatchError";
-import logger from "@/lib/logger";
+import logger from "@/modules/foundation/logger";
 
 // Common job title suggestions for autocomplete
 const JOB_SUGGESTIONS = [

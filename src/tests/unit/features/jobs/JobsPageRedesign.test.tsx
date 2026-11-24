@@ -11,11 +11,11 @@ import '@testing-library/jest-dom';
 const mockGetTrendingSkills = vi.fn();
 const mockChatAboutJob = vi.fn();
 
-vi.mock('@/api/insightsApi', () => ({
+vi.mock('@/modules/b2c/dashboard/insightsApi', () => ({
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   getTrendingSkills: (...args: any[]) => mockGetTrendingSkills(...args),
 }));
-vi.mock('@/api/jobsApi', () => ({
+vi.mock('@/modules/b2c/jobs/jobsApi', () => ({
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   chatAboutJob: (...args: any[]) => mockChatAboutJob(...args),
 }));
