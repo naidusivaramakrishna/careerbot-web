@@ -37,6 +37,8 @@ const ROWS: Array<[string, string, string, string]> = [
 
 const walk = (d: string): string[] =>
   readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(d, e.name)) : /\.[tj]sx?$/.test(e.name) ? [join(d, e.name)] : []));
+const esc = (p: string) => p.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
+const importRe = (names: string, door: string) => new RegExp(`import \\{ ${esc(names)} \\} from ["']${esc(door)}["'];`);
 const LEGACY = /^@\/(api|lib|utils|contexts|app|components|hooks|config|types|constants)(\/|$)/;
 
 describe("finish foundation/ui + practice rewires", () => {
@@ -46,7 +48,7 @@ describe("finish foundation/ui + practice rewires", () => {
     expect(s.filter((x) => x === door)).toHaveLength(1);
     expect(s).not.toContain(old);
     // exact import declaration with the expected bindings
-    expect(src).toMatch(new RegExp(`import \\{ ${names} \\} from ["']${door}["'];`));
+    expect(src).toMatch(importRe(names, door));
   });
 
   it("identity: each door export is the very same object as the old bridge's", () => {
@@ -64,8 +66,10 @@ describe("finish foundation/ui + practice rewires", () => {
 
   // revert proof: the detectors above do fire on the pre-change source text
   it("revert proof: old specifiers are detected as legacy / missing door", () => {
-    for (const [file, door, old] of ROWS.map((r) => r.slice(0, 3))) {
+    for (const [file, door, old, names] of ROWS) {
+      expect(read(file)).toMatch(importRe(names, door));
       const reverted = read(file).split(door).join(old);
+      expect(reverted).not.toMatch(importRe(names, door));
       expect(specs(reverted)).toContain(old);
       expect(LEGACY.test(old)).toBe(true);
       expect(specs(reverted)).not.toContain(door);
@@ -74,11 +78,11 @@ describe("finish foundation/ui + practice rewires", () => {
 
   // bypass-mock guard: a test that vi.mock()s an old target while loading a rewired consumer would silently stop replacing it
   it("no test mocks @/lib/utils, @/lib/sanitizeHtml or @/utils/audioUtils", () => {
-    const OLD = /vi\s*\.\s*(?:mock|doMock|hoisted|importMock|importActual)\s*(?:<[^>]*>)?\s*\(\s*(?:\/\*[\s\S]*?\*\/\s*)*["'`](?:@\/(?:lib\/utils|lib\/sanitizeHtml|utils\/audioUtils)|(?:\.\.?\/)+(?:lib\/utils|lib\/sanitizeHtml|utils\/audioUtils))["'`]/;
+    const OLD = /vi\s*\.\s*(?:mock|doMock|unmock|doUnmock|hoisted|importMock|importActual)\s*(?:<[^>]*>)?\s*\(\s*(?:\/\*[\s\S]*?\*\/\s*)*["'`](?:@\/(?:lib\/utils|lib\/sanitizeHtml|utils\/audioUtils)|(?:\.\.?\/)+(?:lib\/utils|lib\/sanitizeHtml|utils\/audioUtils))(?:\/index)?(?:\.[cm]?[jt]sx?)?["'`]/;
     const files = [...walk(join(root, "src")), join(root, "vitest.setup.ts"), join(root, "vitest.config.ts")];
     const hits = files.filter((f) => !f.endsWith("finishUiPracticeRewire.test.ts") && OLD.test(readFileSync(f, "utf8")));
     expect(hits).toEqual([]);
-    for (const probe of ['vi.mock("@/utils/audioUtils", () => ({}))', "vi.mock(`@/lib/utils`)", 'vi.mock<typeof import("x")>("@/lib/sanitizeHtml")', 'vi.doMock(/* c */ "@/lib/utils")', 'vi.mock("../../lib/utils")']) {
+    for (const probe of ['vi.mock("@/utils/audioUtils", () => ({}))', "vi.mock(`@/lib/utils`)", 'vi.mock<typeof import("x")>("@/lib/sanitizeHtml")', 'vi.doMock(/* c */ "@/lib/utils")', 'vi.mock("../../lib/utils")', 'vi.mock("@/lib/utils/index")', 'vi.unmock("@/utils/audioUtils.ts")']) {
       expect(OLD.test(probe), probe).toBe(true);
     }
   });
