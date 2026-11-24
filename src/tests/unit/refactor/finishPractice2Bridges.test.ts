@@ -299,8 +299,8 @@ describe("candidate-features/practice remaining files bridges (AB#3473)", () => 
     const leafSpecs = ITEMS.map(([, leaf]) => spec(leaf));
     const direct = gitFilesOrNone("-F", ...leafSpecs.flatMap((s) => ["-e", `'${s}'`, "-e", `"${s}"`]), "--", "src")
       .filter((f) => !f.includes("/tests/") && !ITEMS.some(([oldPath]) => f === `src/${oldPath}`))
-      // finish PR: reportScores.ts imports ReportResponse as a type only (erased at build), straight from the leaf
-      .filter((f) => f !== "src/modules/candidate-features/practice/mock-interview/_lib/reportScores.ts");
+      // finish PR (AB#3637): files inside the practice module import their own leaves directly (the old paths were bridges back into the module)
+      .filter((f) => !f.startsWith("src/modules/candidate-features/practice/"));
     expect(direct).toEqual([]);
   });
 });

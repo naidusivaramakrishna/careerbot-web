@@ -1,9 +1,9 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { textToSpeech, getAvailableVoices } from '@/utils/audioUtils';
+import { textToSpeech, getAvailableVoices } from '@/modules/assessment-runner/kit/doors/audioUtils';
 import { Play } from 'lucide-react';
-import logger from '@/lib/logger';
+import logger from '@/modules/foundation/logger';
 
 interface TextToSpeechPlayerProps {
   text: string;

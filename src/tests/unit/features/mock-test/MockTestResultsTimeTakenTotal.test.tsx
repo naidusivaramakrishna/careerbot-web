@@ -14,7 +14,7 @@ vi.mock('next/navigation', () => ({
 }));
 
 const httpPost = vi.hoisted(() => vi.fn());
-vi.mock('@/lib/http', async (orig) => ({
+vi.mock('@/modules/foundation/http/http', async (orig) => ({
   ...(await orig<typeof import('@/lib/http')>()),
   httpClient: { ...((await orig<typeof import('@/lib/http')>()).httpClient), post: httpPost, get: vi.fn() },
 }));

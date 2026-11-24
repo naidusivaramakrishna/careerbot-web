@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import logger from '@/lib/logger';
+import logger from '@/modules/foundation/logger';
 
 interface AudioRecorderProps {
   onRecordingComplete?: (audioBlob: Blob, durationMs?: number) => void;
@@ -98,7 +98,7 @@ export default function AudioRecorder({
         onUploadStatusChange?.(questionId, 'uploading');
 
         try {
-          const { uploadAudio } = await import('@/api/communicationApi');
+          const { uploadAudio } = await import('@/modules/candidate-features/practice/communicationApi');
           const result = await uploadAudio({
             session_id: sessionId,
             question_id: questionId,

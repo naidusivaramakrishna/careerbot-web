@@ -1,10 +1,10 @@
 "use client";
 
 import { createContext, useContext, useState, useCallback, useEffect, useRef, ReactNode } from "react";
-import { getProfile } from "@/api/userApi";
-import { recoverSession, getUserProgress, ActiveSession, UserProgress, SimliAvatarSession } from "@/api/mockInterviewApi";
-import { getNotes } from "@/api/interviewPrepApi";
-import logger from "@/lib/logger";
+import { getProfile } from "@/modules/candidate-features/profile/doors/userApi";
+import { recoverSession, getUserProgress, ActiveSession, UserProgress, SimliAvatarSession } from "@/modules/candidate-features/practice/mockInterviewApi";
+import { getNotes } from "@/modules/candidate-features/practice/interviewPrepApi";
+import logger from "@/modules/foundation/logger";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 

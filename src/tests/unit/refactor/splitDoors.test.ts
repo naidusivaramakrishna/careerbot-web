@@ -50,6 +50,14 @@ import * as doorAiHealthCheck from "@/modules/foundation/utils/doors/aiHealthChe
 import * as aiHealthCheck from "@/modules/foundation/utils/aiHealthCheck";
 import * as doorCn from "@/modules/foundation/utils/doors/cn";
 import * as cn from "@/modules/foundation/utils/cn";
+import * as doorSanitizeHtml from "@/modules/foundation/utils/doors/sanitizeHtml";
+import * as sanitizeHtml from "@/modules/foundation/utils/sanitizeHtml";
+import * as doorProfileUserApi from "@/modules/candidate-features/profile/doors/userApi";
+import * as profileUserApi from "@/modules/candidate-features/profile/userApi";
+import * as doorKitAudio from "@/modules/assessment-runner/kit/doors/audioUtils";
+import * as kitAudio from "@/modules/assessment-runner/kit/audioUtils";
+import * as doorKitVideo from "@/modules/assessment-runner/kit/doors/VideoRecordingContext";
+import * as kitVideo from "@/modules/assessment-runner/kit/VideoRecordingContext";
 import * as doorHttp from "@/modules/foundation/http/doors/http";
 import * as http from "@/modules/foundation/http/http";
 import * as doorCorrelationId from "@/modules/foundation/tracing/doors/correlationId";
@@ -94,6 +102,11 @@ const DOORS: Array<[string, Mod, Mod, string, boolean]> = [
   ["foundation/tracing/doors/clientErrorKind.ts", doorClientErrorKind as Mod, clientErrorKind as Mod, "../clientErrorKind", false],
   ["foundation/utils/doors/aiHealthCheck.ts", doorAiHealthCheck as Mod, aiHealthCheck as Mod, "../aiHealthCheck", false],
   ["foundation/utils/doors/cn.ts", doorCn as Mod, cn as Mod, "../cn", false],
+  // web-finish-kit-practice: doors for practice's cross-module imports
+  ["foundation/utils/doors/sanitizeHtml.ts", doorSanitizeHtml as Mod, sanitizeHtml as Mod, "../sanitizeHtml", false],
+  ["candidate-features/profile/doors/userApi.ts", doorProfileUserApi as Mod, profileUserApi as Mod, "../userApi", false],
+  ["assessment-runner/kit/doors/audioUtils.ts", doorKitAudio as Mod, kitAudio as Mod, "../audioUtils", false],
+  ["assessment-runner/kit/doors/VideoRecordingContext.ts", doorKitVideo as Mod, kitVideo as Mod, "../VideoRecordingContext", true],
   ["foundation/http/doors/http.ts", doorHttp as Mod, http as Mod, "../http", false],
   ["foundation/tracing/doors/correlationId.ts", doorCorrelationId as Mod, correlationId as Mod, "../correlationId", false],
   // AB#3498 dashboard refresh signal

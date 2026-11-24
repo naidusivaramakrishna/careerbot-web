@@ -7,6 +7,7 @@
     "src/modules/foundation/tracing",
     "src/modules/b2c/notifications",
     "src/modules/assessment-runner/coding",
-    "src/modules/assessment-runner/kit"
+    "src/modules/assessment-runner/kit",
+    "src/modules/candidate-features/practice"
   ]
 }
