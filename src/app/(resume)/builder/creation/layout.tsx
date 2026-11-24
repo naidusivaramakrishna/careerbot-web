@@ -2,12 +2,14 @@
 import { ResumeProvider } from "./_context/ResumeContext";
 import { ScoreProvider } from "./_context/ScoreContext";
 import Header from "../../../../components/layout/Header";
-import { useParams, useSearchParams } from "next/navigation";
+import { useParams, usePathname, useSearchParams } from "next/navigation";
 import { useEffect, Suspense } from "react";
 import { DashboardProvider } from "@/contexts/DashboardContext";
+import { recordResumeVisit } from "@/lib/resumeNavMemory";
 
 function BuilderLayoutInner({ children }: { children: React.ReactNode }) {
   const params = useParams();
+  const pathname = usePathname();
   const searchParams = useSearchParams();
   const source = searchParams.get("source") ?? undefined;
 
@@ -22,6 +24,16 @@ function BuilderLayoutInner({ children }: { children: React.ReactNode }) {
       localStorage.setItem("current_resume_id", resumeId);
     }
   }, [resumeId]);
+
+  // The editor has no app sidebar, so the sidebar cannot record that the user is here. Record it
+  // ourselves: the Resume item reopens the last resume's editor (the list is not remembered: this editor's only way to another
+  // feature is Back to the list), for this signed-in account only (read fresh, as the sidebar's restore does). Leaving before the account check answers keeps
+  // the visit; a newer resume page replaces it (recordResumeVisit).
+  useEffect(() => {
+    if (!resumeId) return;
+    const path = pathname ?? `/builder/creation/${encodeURIComponent(resumeId)}`;
+    recordResumeVisit(path, window.location.search);
+  }, [resumeId, pathname, source]);
 
   return (
     <DashboardProvider>
