@@ -87,6 +87,7 @@ const LEAF_MOCKERS = [
   "src/tests/unit/api/enhancerApi.skillSync.test.ts",
   "src/tests/unit/api/resumeatsapi.enhanceGateway.test.ts",
   "src/tests/unit/features/ats/atsReportPage.test.tsx",
+  "src/tests/unit/features/ats/atsReportRefreshPrecedence.test.tsx",
   "src/tests/unit/features/resume-builder-enhancer/Education.fixedEndYearSurvivesTemplateSwitch.test.tsx",
   "src/tests/unit/features/resume-builder-enhancer/ProfessionalSummary.careerLevelRequired.test.tsx",
   "src/tests/unit/features/resume-builder-enhancer/ProfessionalSummary.charLimit.test.tsx",

@@ -38,7 +38,8 @@ const icon = (name: string, width: number, height: number) => ({
 
 /* ─── Nav data ───────────────────────────────────────────────────────── */
 
-const navGroups: MenuGroup[] = [
+// Exported for the /ats landing header, which shows the same menus.
+export const navGroups: MenuGroup[] = [
   {
     id: 'resume',
     label: 'Resume Tools',
