@@ -17,7 +17,7 @@ import { buildAtsReport, buildEnhancerFixUrl } from "./atsReportModel";
 import ATSScanReport from "../_components/ATSScanReport";
 import { readAtsAnalysis } from "@/api/resumeatsapi";
 import { atsScanOwner, findStoredAtsReport, isAtsScanContested } from "@/lib/atsAnalysisStore";
-import { atsScanClaimSettled, currentAccount, isAtsScanClaimPending, onAccountMayHaveChanged, recordAtsVisit } from "@/lib/resumeNavMemory";
+import { atsScanClaimSettled, currentAccountState, isAtsScanClaimPending, onAccountMayHaveChanged, recordAtsVisit } from "@/lib/resumeNavMemory";
 import { PROJECTION_KEYS } from "@/utils/aiScanResponse";
 import type { EnhancedResumeHistoryItem } from "@/types/api.types";
 
@@ -115,10 +115,15 @@ async function storedScanVisibility(scan: Record<string, unknown>): Promise<"sho
   if (isAtsScanContested(scan)) return "hide";
   const owner = atsScanOwner(scan);
   if (owner === null) return "show";
-  const account = await currentAccount();
-  if (account === null) return "unknown"; // not read even after a refresh: not shown on open, not hidden on a re-check
+  const { account, signedOut } = await currentAccountState();
+  // The session is gone (the check and the refresh were both refused, as after a sign-out in another tab): nobody is
+  // signed in, so an account's report is hidden. Any other failure to read it is unknown: not shown on open, not hidden
+  // on a re-check.
+  if (account === null) return signedOut ? "hide" : "unknown";
   return account === owner ? "show" : "hide";
 }
+/** How often an open report is re-checked against the signed-in account while the tab is visible. */
+const ACCOUNT_RECHECK_MS = 30_000;
 const mayShowStoredScan = async (scan: Record<string, unknown>): Promise<boolean> => (await storedScanVisibility(scan)) === "show";
 
 /* ─── MAIN REPORT ─────────────────────────────────────── */
@@ -217,7 +222,11 @@ function ATSLoginReport() {
       });
     };
     const stop = onAccountMayHaveChanged(recheck);
-    return () => { live = false; stop(); };
+    // The cookies change without this tab being told when another window signs a different account in and this tab keeps
+    // the focus (a window side by side, a second monitor): none of the signals above fire. Check on a timer while the tab
+    // is visible; a scan with no record is skipped by recheck, so only a report that belongs to an account costs a request.
+    const timer = setInterval(() => { if (document.visibilityState !== "hidden") recheck(false); }, ACCOUNT_RECHECK_MS);
+    return () => { live = false; stop(); clearInterval(timer); };
   }, []);
 
   // The sidebar records the ATS page when the route changes. A new resume_id on this route is not a route change, so

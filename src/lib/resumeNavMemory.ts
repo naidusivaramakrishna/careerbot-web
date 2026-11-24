@@ -18,7 +18,10 @@
 
 import { refreshAccessToken } from "@/api/authApi";
 import { onAccountChanged } from "@/lib/accountChange";
-import { atsScanOwner, atsScanStamp, findStoredAtsReport, recordAtsScanContested, recordAtsScanOwner } from "@/lib/atsAnalysisStore";
+import {
+  atsScanOwner, atsScanStamp, clearAtsScanPending, findStoredAtsReport, isAtsScanPendingInStorage, markAtsScanPending,
+  recordAtsScanContested, recordAtsScanOwner,
+} from "@/lib/atsAnalysisStore";
 import { LAST_ATS_PATH_KEY, LAST_RESUME_PATH_KEY, resumeNavMemoryGeneration } from "@/lib/resumeNavMemoryReset";
 
 // The keys and the sign-out sweep live in resumeNavMemoryReset.ts (authApi imports them without importing this module).
@@ -116,15 +119,25 @@ const ACCOUNT_CHECK_TIMEOUT_MS = 5000;
  * account is still unknown after that: unknown is never treated as a different account.
  */
 export async function currentAccount(): Promise<string | null> {
+  return (await currentAccountState()).account;
+}
+
+/**
+ * currentAccount, and whether the account is unreadable because the session is gone: the check was refused (401) and the
+ * refresh token was refused too (401 / 403), as when another tab signed out. That is not "unknown": a page showing an
+ * account's data must hide it. A timeout, a network error or a 5xx stays unknown (`signedOut` false).
+ */
+export async function currentAccountState(): Promise<{ account: string | null; signedOut: boolean }> {
   const { account, refused } = await readSignedInAccount();
   // Only a 401 is an access token to refresh. A check that failed otherwise (timeout, network, 5xx) is just unknown:
   // refreshing would rotate the single-use refresh token for nothing.
-  if (account !== null || !refused) return account;
+  if (account !== null || !refused) return { account, signedOut: false };
   // Bounded: a refresh that never answers must not keep a click, a claim or the report waiting. Only a read: a failed
   // refresh here never signs the user out or redirects (skipLoginRedirect).
   let timer: ReturnType<typeof setTimeout> | undefined;
   let timedOut = false;
-  const refresh = Promise.resolve().then(() => refreshAccessToken({ skipLoginRedirect: true })).then(() => true, () => false);
+  let rejection: unknown;
+  const refresh = Promise.resolve().then(() => refreshAccessToken({ skipLoginRedirect: true })).then(() => true, (error: unknown) => { rejection = error; return false; });
   const refreshed = await Promise.race([
     refresh,
     new Promise<boolean>((resolve) => { timer = setTimeout(() => { timedOut = true; resolve(false); }, REFRESH_TIMEOUT_MS); }),
@@ -133,7 +146,9 @@ export async function currentAccount(): Promise<string | null> {
   // A refresh that succeeds after the wait gave up: the account can be read now, so tell the pages that read it as
   // unknown meanwhile (onAccountMayHaveChanged) to read it again.
   if (timedOut) void refresh.then((ok) => { if (ok && typeof window !== "undefined") window.dispatchEvent(new Event(ACCOUNT_READABLE_EVENT)); });
-  return refreshed ? fetchSignedInUserId() : null;
+  if (refreshed) return { account: await fetchSignedInUserId(), signedOut: false };
+  const status = (rejection as { response?: { status?: unknown } } | undefined)?.response?.status;
+  return { account: null, signedOut: !timedOut && (status === 401 || status === 403) };
 }
 const REFRESH_TIMEOUT_MS = 10_000;
 const ACCOUNT_READABLE_EVENT = "careerbot-account-readable";
@@ -241,15 +256,17 @@ function hasOwnStoredScan(resumeId: string | null, account: string): boolean {
  * access token is refreshed before it counts as unknown):
  *   - two known, different accounts (another tab signed a different account in while it ran): contested, shown to
  *     nobody, neither by the sidebar nor by the report page;
- *   - otherwise the account that was known (both ends, or the one end that could be read): that account's. An unknown
- *     end is not an account change, so the user's own, already-charged scan is never hidden from them; and recording
- *     the known account keeps it from every other account, which no record at all would not;
+ *   - the same account at both ends: that account's;
+ *   - the account could be read at only one end: contested too. It is not verified for the whole scan, so it is not
+ *     assigned to the account that happened to be readable (the other end could have been another account's sign-in).
+ *     currentAccount has already refreshed an expired access token, so this is a check that failed outright;
  *   - neither end known (signed out throughout): no record, like an older scan.
  */
 export function atsScanClaimOutcome(before: string | null, after: string | null): { owner: string } | "contested" | null {
-  if (before && after && before !== after) return "contested";
-  const owner = before || after;
-  return owner ? { owner } : null;
+  if (!before && !after) return null;
+  // An account is the scan's only when it was read at both ends and was the same: a scan is never assigned to an account
+  // that was not verified for the whole scan (the unreadable end could have been anybody, e.g. another tab's sign-in).
+  return before === after && before ? { owner: before } : "contested";
 }
 
 /**
@@ -263,21 +280,23 @@ export function startAtsScanClaim(): (scan: unknown) => void {
   return (scan) => {
     const stamp = atsScanStamp(scan);
     if (!stamp) return;
+    markAtsScanPending(scan); // visible to every tab until the record is written
     const claim = Promise.all([startedFor, currentAccount()]).then(([before, after]) => {
       const outcome = atsScanClaimOutcome(before, after);
       if (outcome === "contested") recordAtsScanContested(scan);
       else if (outcome) recordAtsScanOwner(scan, outcome.owner);
     }).finally(() => {
+      clearAtsScanPending(scan); // also when nothing was recorded (signed out throughout)
       if (pendingClaims[stamp] === claim) delete pendingClaims[stamp];
     });
     pendingClaims[stamp] = claim;
   };
 }
 
-/** Whether this tab is still recording who `scan` was made for (startAtsScanClaim). */
+/** Whether any tab is still recording who `scan` was made for (startAtsScanClaim: this one, or another one's marker). */
 export function isAtsScanClaimPending(scan: unknown): boolean {
   const stamp = atsScanStamp(scan);
-  return stamp !== null && stamp in pendingClaims;
+  return stamp !== null && (stamp in pendingClaims || isAtsScanPendingInStorage(scan));
 }
 
 /** Resolves once this tab has recorded who made every scan it is still recording. */
@@ -285,11 +304,18 @@ export async function atsScanClaimsSettled(): Promise<void> {
   await Promise.all(Object.values(pendingClaims));
 }
 
-/** Resolves once this tab has recorded who `scan` was made for (at once when it is not recording it). */
+/**
+ * Resolves once who `scan` was made for is recorded (at once when no tab is recording it). This tab's claim is awaited
+ * directly; another tab's is polled through its marker, for at most CLAIM_WAIT_MAX_MS (its own account checks are bounded).
+ */
 export async function atsScanClaimSettled(scan: unknown): Promise<void> {
   const stamp = atsScanStamp(scan);
   if (stamp !== null && stamp in pendingClaims) await pendingClaims[stamp];
+  const giveUp = Date.now() + CLAIM_WAIT_MAX_MS;
+  while (isAtsScanPendingInStorage(scan) && Date.now() < giveUp) await new Promise((resolve) => setTimeout(resolve, CLAIM_POLL_MS));
 }
+const CLAIM_POLL_MS = 150;
+const CLAIM_WAIT_MAX_MS = 30_000;
 
 /**
  * Records a visit to a resume or ATS page for the account signed in now. Not cancelled when the page unmounts: leaving

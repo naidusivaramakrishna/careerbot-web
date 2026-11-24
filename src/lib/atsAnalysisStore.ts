@@ -108,6 +108,47 @@ function pruneOwners(storage: Storage): void {
   } catch { /* storage unavailable: nothing to prune */ }
 }
 
+/**
+ * A scan whose owner is still being recorded, visible to every tab (the in-memory list in resumeNavMemory.ts is this tab's
+ * only): another tab that opens the scan before its record is written must wait for the record, not take the scan for an
+ * older one and show it to whichever account is signed in there. A marker older than ATS_SCAN_PENDING_TTL_MS is ignored:
+ * the tab that wrote it closed before it could clear it.
+ */
+export const ATS_SCAN_PENDING_PREFIX = "atsScanPending_";
+export const ATS_SCAN_PENDING_TTL_MS = 60_000;
+
+/** Marks `scan` as being recorded. Cleared by recordAtsScanOwner / recordAtsScanContested, or by clearAtsScanPending. */
+export function markAtsScanPending(scan: unknown): void {
+  const stamp = atsScanStamp(scan);
+  if (!stamp) return;
+  const value = JSON.stringify({ at: Date.now() });
+  for (const storage of OWNER_STORAGES) {
+    try { storage().setItem(ATS_SCAN_PENDING_PREFIX + stamp, value); return; } catch { /* full or unavailable: try the next one */ }
+  }
+}
+
+/** Removes the marker (every storage a marker may have fallen back to). */
+export function clearAtsScanPending(scan: unknown): void {
+  const stamp = atsScanStamp(scan);
+  if (!stamp) return;
+  for (const storage of OWNER_STORAGES) {
+    try { storage().removeItem(ATS_SCAN_PENDING_PREFIX + stamp); } catch { /* unavailable: nothing to remove */ }
+  }
+}
+
+/** Whether some tab is still recording who `scan` was made for (a marker younger than the TTL, and no record yet). */
+export function isAtsScanPendingInStorage(scan: unknown): boolean {
+  const stamp = atsScanStamp(scan);
+  if (!stamp || readOwner(ATS_SCAN_OWNER_PREFIX + stamp)) return false;
+  for (const storage of OWNER_STORAGES) {
+    try {
+      const parsed = JSON.parse(storage().getItem(ATS_SCAN_PENDING_PREFIX + stamp) ?? "null") as { at?: unknown } | null;
+      if (parsed && typeof parsed.at === "number" && Date.now() - parsed.at < ATS_SCAN_PENDING_TTL_MS) return true;
+    } catch { /* unavailable or corrupt: not a marker */ }
+  }
+  return false;
+}
+
 /** Records that `scan` was made for `account`. A scan that already has a record (an owner, or contested) keeps it. */
 export function recordAtsScanOwner(scan: unknown, account: string): void {
   if (account) writeRecord(scan, { account });
@@ -122,13 +163,14 @@ function writeRecord(scan: unknown, record: { account: string } | { contested: t
   const stamp = atsScanStamp(scan);
   if (!stamp) return;
   const key = ATS_SCAN_OWNER_PREFIX + stamp;
-  if (readOwner(key)) return;
+  if (readOwner(key)) { clearAtsScanPending(scan); return; }
   const value = JSON.stringify({ ...record, at: Date.now() });
   for (const storage of OWNER_STORAGES) {
     try {
       const target = storage();
       target.setItem(key, value);
       pruneOwners(target);
+      clearAtsScanPending(scan);
       return;
     } catch { /* full or unavailable: try the next one */ }
   }

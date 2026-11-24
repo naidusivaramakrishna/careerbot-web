@@ -513,22 +513,63 @@ describe("an ATS report is reopened only when its scan is the signed-in account'
     expect(resolveAtsEntryPath(B)).toBe("/atslogin");
   });
 
-  // An unreadable account is not an account change: the end that could be read names the scan's account, so the
-  // user's own (already charged) scan is never hidden from them, and no other account is shown it.
-  it.each([[null, A], [A, null]])("a scan whose account could be read at only one end (%s, then %s) is that account's, not contested", async (before, after) => {
+  // P1 (round 5): a scan is never assigned to an account that was not verified for the whole scan. When the account could
+  // be read at only one end (the other check timed out, or failed), it is not that account's: it is contested, so it is
+  // shown to nobody, rather than to whichever account happened to be readable.
+  it.each([[null, A], [A, null], [null, B], [B, null]])("a scan whose account could be read at only one end (%s, then %s) is not assigned to it", async (before, after) => {
     account.server = before;
     const claim = startAtsScanClaim();
     await flush();
     account.server = after;
     claim(stored);
     await atsScanClaimSettled(stored);
-    expect(atsScanOwner(stored)).toBe(A);
-    expect(isAtsScanContested(stored)).toBe(false);
+    expect(atsScanOwner(stored)).toBeNull();
+    expect(isAtsScanContested(stored)).toBe(true);
     localStorage.setItem("atsAnalysis_r9", JSON.stringify(stored));
-    sessionStorage.setItem(LAST_ATS_PATH_KEY, entry("/atslogin/report?resume_id=r9", A));
-    expect(resolveAtsEntryPath(A)).toBe("/atslogin/report?resume_id=r9");
-    sessionStorage.setItem(LAST_ATS_PATH_KEY, entry("/atslogin/report?resume_id=r9", B));
-    expect(resolveAtsEntryPath(B)).toBe("/atslogin");
+    for (const who of [A, B]) {
+      sessionStorage.setItem(LAST_ATS_PATH_KEY, entry("/atslogin/report?resume_id=r9", who));
+      expect(resolveAtsEntryPath(who)).toBe("/atslogin");
+    }
+  });
+
+  // P1 (round 5): the claim is "pending" in the tab that is recording it only. Another tab (same localStorage, its own module
+  // state) saw a scan with no record yet as an older scan and showed it to whoever was signed in there.
+  it("a scan another tab is still recording is pending in every tab, until its record is written", async () => {
+    const claim = startAtsScanClaim(); // tab 1: A starts the scan
+    await flush();
+    const answer = holdNextAccountCheck(); // the end-of-scan account check is slow
+    claim(stored);
+    expect(isAtsScanClaimPending(stored)).toBe(true);
+
+    vi.resetModules(); // tab 2: the same storage, its own module state
+    const tab2 = await import("@/lib/resumeNavMemory");
+    expect(tab2.isAtsScanClaimPending(stored)).toBe(true);
+    let settled = false;
+    const waiting = tab2.atsScanClaimSettled(stored).then(() => { settled = true; });
+    await flush();
+    expect(settled).toBe(false); // it waits for tab 1's record, as tab 1 does
+
+    answer(A);
+    await atsScanClaimSettled(stored);
+    await waiting;
+    expect(settled).toBe(true);
+    expect(tab2.isAtsScanClaimPending(stored)).toBe(false);
+    expect(atsScanOwner(stored)).toBe(A);
+  });
+
+  it("a pending marker left by a tab that closed does not hold a scan back for ever", async () => {
+    const claim = startAtsScanClaim();
+    await flush();
+    holdNextAccountCheck(); // never answered: the tab is gone
+    claim(stored);
+    vi.resetModules();
+    const tab2 = await import("@/lib/resumeNavMemory");
+    expect(tab2.isAtsScanClaimPending(stored)).toBe(true);
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(Date.now() + 5 * 60_000);
+      expect(tab2.isAtsScanClaimPending(stored)).toBe(false);
+    } finally { vi.useRealTimers(); }
   });
 
   it("a scan started with an expired access token is the user's: the account is read again after one refresh", async () => {
@@ -545,8 +586,8 @@ describe("an ATS report is reopened only when its scan is the signed-in account'
   // State matrix of the claim rule: account at the start × account at the end (known A / unknown / other B).
   it.each([
     [A, A, { owner: A }],
-    [A, null, { owner: A }],
-    [null, A, { owner: A }],
+    [A, null, "contested"],
+    [null, A, "contested"],
     [A, B, "contested"],
     [B, A, "contested"],
     [null, null, null],

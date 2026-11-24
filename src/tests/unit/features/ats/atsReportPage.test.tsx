@@ -918,6 +918,35 @@ describe("ATS scan report page", () => {
       expect(screen.getByTestId("ats-score")).toBeTruthy();
     });
 
+    // P1 (round 5): an open report is revalidated against the session, not only against another account.
+    it("is hidden once the session is gone: the check answers 401 and the refresh token is rejected (signed out in another tab)", async () => {
+      storeScanOf("user-A");
+      signedInAs("user-A");
+      render(<ATSLoginReportPage />);
+      await reportShown();
+      who.id = null; // another tab signed out: the access cookie is gone ...
+      refresh.mockRejectedValue(Object.assign(new Error("Unauthorized"), { response: { status: 401 } })); // ... and the refresh token is refused
+      fireEvent(window, new Event("focus"));
+      await waitFor(() => expect(screen.getByText("No Report Found")).toBeTruthy());
+      expect(screen.queryByTestId("ats-score")).toBeNull();
+    });
+
+    it("is hidden when another account signs in in a window that never gives this tab focus (checked on a timer while visible)", async () => {
+      storeScanOf("user-A");
+      signedInAs("user-A");
+      vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+      try {
+        render(<ATSLoginReportPage />);
+        await reportShown();
+        who.id = "user-B";
+        await act(async () => { vi.advanceTimersByTime(60_000); });
+        await waitFor(() => expect(screen.getByText("No Report Found")).toBeTruthy());
+        expect(screen.queryByTestId("ats-score")).toBeNull();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
     it("a report hidden for another account comes back when a later check reads its own account", async () => {
       storeScanOf("user-A");
       signedInAs("user-A");
