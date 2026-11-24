@@ -88,10 +88,11 @@ describe("review: impact chip colours", () => {
   });
 });
 
-describe("review: score breakdown is not built in the frontend", () => {
-  it("does not show a weight breakdown, because the scan sends no category scores", () => {
+describe("review: the score breakdown is a grouping of the scan's section scores", () => {
+  it("is shown with its info note (the scan sends no category scores, and the overall score has its own weighting)", () => {
     render(<ATSScanReport {...props(spreadFindings())} />);
-    expect(screen.queryByLabelText("Score breakdown by weight")).toBeNull();
+    const card = screen.getByLabelText("Score breakdown by weight");
+    expect(card.querySelector("[title]")?.getAttribute("title")).toMatch(/need not add up to it/);
   });
 });
 
