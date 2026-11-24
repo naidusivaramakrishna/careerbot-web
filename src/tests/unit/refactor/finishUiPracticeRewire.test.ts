@@ -26,13 +26,13 @@ const CN = "@/modules/foundation/utils/doors/cn";
 const SAN = "@/modules/foundation/utils/doors/sanitizeHtml";
 const AUD = "@/modules/assessment-runner/kit/doors/audioUtils";
 // consumer -> [new specifier, old specifier it replaced]
-const ROWS: Array<[string, string, string]> = [
-  [`${UI}Alert.tsx`, CN, "@/lib/utils"],
-  [`${UI}Badge.tsx`, CN, "@/lib/utils"],
-  [`${UI}Button.tsx`, CN, "@/lib/utils"],
-  [`${UI}Typography.tsx`, CN, "@/lib/utils"],
-  [`${UI}SafeHTML.tsx`, SAN, "@/lib/sanitizeHtml"],
-  ["src/modules/candidate-features/practice/communication/components/TextToSpeechPlayer.tsx", AUD, "@/utils/audioUtils"],
+const ROWS: Array<[string, string, string, string]> = [
+  [`${UI}Alert.tsx`, CN, "@/lib/utils", "cn"],
+  [`${UI}Badge.tsx`, CN, "@/lib/utils", "cn"],
+  [`${UI}Button.tsx`, CN, "@/lib/utils", "cn"],
+  [`${UI}Typography.tsx`, CN, "@/lib/utils", "cn"],
+  [`${UI}SafeHTML.tsx`, SAN, "@/lib/sanitizeHtml", "sanitizeHtml"],
+  ["src/modules/candidate-features/practice/communication/components/TextToSpeechPlayer.tsx", AUD, "@/utils/audioUtils", "textToSpeech, getAvailableVoices"],
 ];
 
 const walk = (d: string): string[] =>
@@ -40,10 +40,13 @@ const walk = (d: string): string[] =>
 const LEGACY = /^@\/(api|lib|utils|contexts|app|components|hooks|config|types|constants)(\/|$)/;
 
 describe("finish foundation/ui + practice rewires", () => {
-  it.each(ROWS)("%s imports the small door %s and no longer the old path", (file, door, old) => {
-    const s = specs(read(file));
-    expect(s).toContain(door);
+  it.each(ROWS)("%s imports the small door %s and no longer the old path", (file, door, old, names) => {
+    const src = read(file);
+    const s = specs(src);
+    expect(s.filter((x) => x === door)).toHaveLength(1);
     expect(s).not.toContain(old);
+    // exact import declaration with the expected bindings
+    expect(src).toMatch(new RegExp(`import \\{ ${names} \\} from ["']${door}["'];`));
   });
 
   it("identity: each door export is the very same object as the old bridge's", () => {
@@ -61,7 +64,7 @@ describe("finish foundation/ui + practice rewires", () => {
 
   // revert proof: the detectors above do fire on the pre-change source text
   it("revert proof: old specifiers are detected as legacy / missing door", () => {
-    for (const [file, door, old] of ROWS) {
+    for (const [file, door, old] of ROWS.map((r) => r.slice(0, 3))) {
       const reverted = read(file).split(door).join(old);
       expect(specs(reverted)).toContain(old);
       expect(LEGACY.test(old)).toBe(true);
@@ -71,9 +74,12 @@ describe("finish foundation/ui + practice rewires", () => {
 
   // bypass-mock guard: a test that vi.mock()s an old target while loading a rewired consumer would silently stop replacing it
   it("no test mocks @/lib/utils, @/lib/sanitizeHtml or @/utils/audioUtils", () => {
-    const OLD = /vi\.(?:mock|doMock)\(\s*["']@\/(?:lib\/utils|lib\/sanitizeHtml|utils\/audioUtils)["']/;
-    const hits = walk(join(root, "src/tests")).filter((f) => !f.endsWith("finishUiPracticeRewire.test.ts") && OLD.test(readFileSync(f, "utf8")));
+    const OLD = /vi\s*\.\s*(?:mock|doMock|hoisted|importMock|importActual)\s*(?:<[^>]*>)?\s*\(\s*(?:\/\*[\s\S]*?\*\/\s*)*["'`](?:@\/(?:lib\/utils|lib\/sanitizeHtml|utils\/audioUtils)|(?:\.\.?\/)+(?:lib\/utils|lib\/sanitizeHtml|utils\/audioUtils))["'`]/;
+    const files = [...walk(join(root, "src")), join(root, "vitest.setup.ts"), join(root, "vitest.config.ts")];
+    const hits = files.filter((f) => !f.endsWith("finishUiPracticeRewire.test.ts") && OLD.test(readFileSync(f, "utf8")));
     expect(hits).toEqual([]);
-    expect(OLD.test('vi.mock("@/utils/audioUtils", () => ({}))')).toBe(true);
+    for (const probe of ['vi.mock("@/utils/audioUtils", () => ({}))', "vi.mock(`@/lib/utils`)", 'vi.mock<typeof import("x")>("@/lib/sanitizeHtml")', 'vi.doMock(/* c */ "@/lib/utils")', 'vi.mock("../../lib/utils")']) {
+      expect(OLD.test(probe), probe).toBe(true);
+    }
   });
 });
