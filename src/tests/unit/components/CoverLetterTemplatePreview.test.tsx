@@ -21,7 +21,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 const getMock = vi.hoisted(() => vi.fn());
-vi.mock("@/lib/http", () => ({ httpClient: { get: getMock } }));
+vi.mock("@/modules/foundation/http/http", () => ({ httpClient: { get: getMock } }));
 
 import {
   CoverLetterTemplatePreview,

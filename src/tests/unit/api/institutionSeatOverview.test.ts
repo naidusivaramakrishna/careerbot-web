@@ -6,7 +6,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const FAKE_COLLEGE_TOKEN = 'Bearer test-token';
 
-vi.mock('@/lib/http', () => ({
+vi.mock('@/modules/foundation/http/http', () => ({
   httpClient: { get: vi.fn(), post: vi.fn(), put: vi.fn(), patch: vi.fn(), delete: vi.fn() },
 }));
 

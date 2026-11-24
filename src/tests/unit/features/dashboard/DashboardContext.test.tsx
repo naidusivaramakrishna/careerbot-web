@@ -15,7 +15,7 @@ vi.mock('@/api/quotaApi', () => ({
   getQuotaBalance: vi.fn(),
 }));
 
-vi.mock('@/lib/logger', () => ({
+vi.mock('@/modules/foundation/logger/logger', () => ({
   default: {
     info: vi.fn(),
     error: vi.fn(),

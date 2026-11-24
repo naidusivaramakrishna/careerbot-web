@@ -232,8 +232,8 @@ describe("candidate-features/practice remaining files bridges (AB#3473)", () => 
   it.each(ITEMS)("%s: the expected names are exactly the exports declared in the moved (byte-identical) source", (_o, leaf, line1, _om, _nm, expected, types) => {
     const src = read(NEW_ROOT + leaf);
     if (leaf === "types/codingTest.ts") {
-      // the barrel re-exports the coding-test shapes from the old _lib/types path (a bridge since AB#3410)
-      expect(src).toContain("export { CRITERION_ORDER } from '@/app/coding-test/_lib/types';");
+      // the barrel re-exports the coding-test shapes through the coding split door (was the old _lib/types bridge until the finish PR)
+      expect(src).toContain("export { CRITERION_ORDER } from '@/modules/assessment-runner/coding/doors/types';");
       expect(src.match(/^export\s*\{/gm)).toHaveLength(1);
       return;
     }
@@ -298,7 +298,9 @@ describe("candidate-features/practice remaining files bridges (AB#3473)", () => 
   it("no product file imports the moved leaves directly (importers keep the old paths)", () => {
     const leafSpecs = ITEMS.map(([, leaf]) => spec(leaf));
     const direct = gitFilesOrNone("-F", ...leafSpecs.flatMap((s) => ["-e", `'${s}'`, "-e", `"${s}"`]), "--", "src")
-      .filter((f) => !f.includes("/tests/") && !ITEMS.some(([oldPath]) => f === `src/${oldPath}`));
+      .filter((f) => !f.includes("/tests/") && !ITEMS.some(([oldPath]) => f === `src/${oldPath}`))
+      // finish PR (AB#3637): files inside the practice module import their own leaves directly (the old paths were bridges back into the module)
+      .filter((f) => !f.startsWith("src/modules/candidate-features/practice/"));
     expect(direct).toEqual([]);
   });
 });
