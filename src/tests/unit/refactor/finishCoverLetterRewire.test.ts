@@ -1,10 +1,11 @@
 // finish b2c/cover-letter (AB#3636): the module's legacy-path imports were rewired to in-module relative paths
-// (the http, messages and hook specifiers listed below were NOT rewired: page-size rule). Each rewired specifier must resolve to the SAME runtime object as the old bridge path.
+// (pass 2 AB#3641 re-applied the http door, messages and hook rewires under the owner 2026-11-24 +1 KB rule; only Header, Sidebar, DashboardContext remain). Each rewired specifier must resolve to the SAME runtime object as the old bridge path.
 import { describe, expect, it } from "vitest";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 const PAIRS: Array<[string, () => Promise<Record<string, unknown>>, () => Promise<Record<string, unknown>>]> = [
+  ["lib/http (door)", () => import("@/lib/http"), () => import("@/modules/foundation/http/doors/http")],
   ["types/coverLetter", () => import("@/types/coverLetter"), () => import("@/modules/b2c/cover-letter/types/coverLetter")],
   ["coverLetterMessages", () => import("@/lib/coverLetterMessages"), () => import("@/modules/b2c/cover-letter/coverLetterMessages")],
   ["coverLetterApi", () => import("@/api/coverLetterApi"), () => import("@/modules/b2c/cover-letter/coverLetterApi")],
@@ -35,16 +36,8 @@ describe("finish b2c/cover-letter rewire: no old bridge specifier left in module
   const walk = (d: string): string[] =>
     readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? walk(join(d, f)) : [join(d, f)]));
   const src = walk(ROOT).filter((f) => /\.tsx?$/.test(f));
-  // Blockers recorded in the PR: layout Header + Sidebar (still real at the old path), DashboardContext (no dashboard door),
-  // and 3 specifier groups reverted because rewiring them changed the page chunk graph of /cover-letter pages (size rule):
-  // @/lib/http (adds the foundation/http door module), @/lib/coverLetterMessages (runtime uses, adds a re-export module),
-  // @/hooks/* used by CoverLetterView + CoverLetterDetailPanel (page chunk regrouping, +146 B body).
-  const ALLOWED = new Set([
-    "@/components/layout/Header", "@/components/layout/Sidebar", "@/contexts/DashboardContext",
-    "@/lib/http", "@/lib/coverLetterMessages",
-    "@/hooks/useCoverLetter", "@/hooks/useCoverLetterTemplates", "@/hooks/useDefaultCoverLetterTemplate",
-    "@/hooks/useDownloadCoverLetter", "@/hooks/useUpdateCoverLetter",
-  ]);
+  // Blockers recorded in the PR: layout Header + Sidebar (still real at the old path) and DashboardContext (owner hold AB#3498).
+  const ALLOWED = new Set(["@/components/layout/Header", "@/components/layout/Sidebar", "@/contexts/DashboardContext"]);
   it("only the documented blocker specifiers remain", () => {
     const left = new Set<string>();
     for (const f of src)
@@ -52,5 +45,20 @@ describe("finish b2c/cover-letter rewire: no old bridge specifier left in module
         left.add(m[1]);
     expect([...left].filter((s) => !ALLOWED.has(s))).toEqual([]);
     expect([...left].sort()).toEqual([...ALLOWED].sort());
+  });
+});
+
+describe("finish b2c/cover-letter pass 2: mocks target the rewired ids", () => {
+  const read = (f: string) => readFileSync(join(process.cwd(), f), "utf8");
+  it("coverLetterApi and TemplatePreview tests mock and import the http door, not the old bridge", () => {
+    for (const f of ["src/tests/unit/api/coverLetterApi.test.ts", "src/tests/unit/components/CoverLetterTemplatePreview.test.tsx"]) {
+      const t = read(f);
+      expect(t, f).toContain('vi.mock("@/modules/foundation/http/doors/http"');
+      expect(t, f).not.toMatch(/["']@\/lib\/http["']/);
+    }
+  });
+  it("WarningBanner test mocks and imports actual from the module file", () => {
+    const t = read("src/tests/unit/components/WarningBanner.test.tsx");
+    expect(t).not.toContain("@/lib/coverLetterMessages");
   });
 });
