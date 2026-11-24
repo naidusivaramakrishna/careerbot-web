@@ -5,13 +5,13 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
   useSearchParams: () => new URLSearchParams("resume_id=src-1"),
 }));
-vi.mock("@/api/enhancerApi", () => ({ enhanceResume: vi.fn(), getEnhancedResume: vi.fn() }));
+vi.mock("@/modules/candidate-features/enhancer/enhancerApi", () => ({ enhanceResume: vi.fn(), getEnhancedResume: vi.fn() }));
 vi.mock("@/app/(resume)/builder/creation/_utils/fixedSuggestionsStorage", () => ({
   clearStoredFixedSuggestions: vi.fn(),
   clearStoredFixedText: vi.fn(),
 }));
 
-import { getEnhancedResume } from "@/api/enhancerApi";
+import { getEnhancedResume } from "@/modules/candidate-features/enhancer/enhancerApi";
 import ATSLoginReportPage from "@/app/(resume)/atslogin/report/page";
 import { buildAtsReport } from "@/app/(resume)/atslogin/report/atsReportModel";
 
