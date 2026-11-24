@@ -1,6 +1,6 @@
 import React from "react";
 import { describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import ATSScanReport from "@/app/(resume)/atslogin/_components/ATSScanReport";
 import { buildAtsReport } from "@/app/(resume)/atslogin/report/atsReportModel";
 
@@ -400,8 +400,49 @@ describe("ATSScanReport", () => {
     expect(within(section).getByText("Docker")).toBeTruthy();
   });
 
-  it("does not show a weight breakdown the scan did not provide", () => {
+  it("keeps keyword results when the scan returns the alternate nested field names", () => {
+    const model = buildAtsReport({ ats_display: { score: 60, sections: [] }, keyword_analysis: {
+      detected_role: "Software engineer", present: ["Python", "SQL"], missing: ["Docker"],
+    } })!;
+    expect(model.roleFocus).toBe("Software engineer");
+    expect(model.matchedKeywords).toEqual(["Python", "SQL"]);
+    expect(model.missingKeywords).toEqual(["Docker"]);
+  });
+
+  it("keeps object-based format checks returned by the scan", () => {
+    const model = buildAtsReport({ ats_display: { score: 60, sections: [], format_checks: {
+      "No tables, columns, images, or text boxes": "pass",
+      "Section heading Core Competencies is not standard": "warning",
+    } } })!;
+    expect(model.formatChecks).toEqual([
+      expect.objectContaining({ label: "No tables, columns, images, or text boxes", status: "Pass" }),
+      expect.objectContaining({ label: "Section heading Core Competencies is not standard", status: "Warning" }),
+    ]);
+  });
+
+  it("shows the Score Breakdown by Weight card, worked out from the scanned sections, on the Overview tab only", () => {
     renderReport();
+    const card = screen.getByLabelText("Score breakdown by weight");
+    expect(within(card).getByText("Score Breakdown by Weight")).toBeTruthy();
+    expect(within(card).getByText("Format & Parseability (30%)")).toBeTruthy();
+    expect(within(card).getByText("Content Quality (40%)")).toBeTruthy();
+    expect(within(card).getByLabelText("How the score breakdown is calculated")).toBeTruthy();   // the info icon says how it is calculated
+
+    showView("Improvements");
+    expect(screen.queryByLabelText("Score breakdown by weight")).toBeNull();
+  });
+
+  it("shows only the groups the scan has sections for, and no card when it has none", () => {
+    renderReport({ model: buildAtsReport({ ats_display: { score: 70, sections: [
+      { name: "Skills", score_pct: 80, weighted_pts: 8, max_pts: 10, is_not_applicable: false, fixes: [] },
+    ] } })! });
+    const card = screen.getByLabelText("Score breakdown by weight");
+    expect(within(card).getByText("Content Quality (40%)")).toBeTruthy();
+    expect(within(card).queryByText("Format & Parseability (30%)")).toBeNull();
+    expect(within(card).getByText("32/40")).toBeTruthy();                                        // 80% of 40
+
+    cleanup();
+    renderReport({ model: buildAtsReport({ ats_display: { score: 70, sections: [] } })! });
     expect(screen.queryByLabelText("Score breakdown by weight")).toBeNull();
   });
 
