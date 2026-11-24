@@ -34,7 +34,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 // ── Mock httpClient (must come before importing coverLetterApi) ────────────
 // vi.mock() is hoisted, so we define the mock object inline
 
-vi.mock("@/lib/http", () => ({
+vi.mock("@/modules/foundation/http/http", () => ({
   httpClient: {
     post: vi.fn(),
     get: vi.fn(),

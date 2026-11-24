@@ -44,7 +44,7 @@ vi.mock('@/modules/candidate-features/resume-builder/creation/_utils/templateSty
 vi.mock('@/modules/candidate-features/resume-builder/creation/_components/templates/CatalogueTab', () => ({
   default: () => null,
 }));
-vi.mock('@/lib/logger', () => ({
+vi.mock('@/modules/foundation/logger/logger', () => ({
   default: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));

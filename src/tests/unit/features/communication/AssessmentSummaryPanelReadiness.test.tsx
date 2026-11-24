@@ -5,11 +5,11 @@ import { render, screen, cleanup, fireEvent } from "@testing-library/react";
 import "@testing-library/jest-dom";
 
 const getAudioStatus = vi.hoisted(() => vi.fn());
-vi.mock("@/api/communicationApi", async (importOriginal) => ({
+vi.mock("@/modules/candidate-features/practice/communicationApi", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/api/communicationApi")>()),
   getAudioStatus,
 }));
-vi.mock("@/lib/logger", () => ({ default: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() } }));
+vi.mock("@/modules/foundation/logger/logger", () => ({ default: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() } }));
 
 import AssessmentSummaryPanel from "@/app/(interview)/communication/components/AssessmentSummaryPanel";
 

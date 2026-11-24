@@ -7,7 +7,7 @@ const mockHttpClient = vi.hoisted(() => ({
   delete: vi.fn(),
 }));
 
-vi.mock("@/lib/http", () => ({ default: mockHttpClient }));
+vi.mock("@/modules/foundation/http/http", () => ({ default: mockHttpClient }));
 vi.mock("@/lib/tracing", () => ({
   logApiRequest: vi.fn(),
   logApiResponse: vi.fn(),

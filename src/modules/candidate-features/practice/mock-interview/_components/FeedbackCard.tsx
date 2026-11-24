@@ -5,7 +5,7 @@ import {
   TrendingUp, ThumbsUp, ThumbsDown, AlertTriangle, Mic, Clock, Zap, Pause,
   ChevronDown, ChevronUp, RotateCcw, Star, WifiOff,
 } from "lucide-react";
-import { rateAnswerFeedback } from "@/api/interviewPrepApi";
+import { rateAnswerFeedback } from "@/modules/candidate-features/practice/interviewPrepApi";
 
 interface ScoreDimension { label: string; score: number; weight: string; }
 
