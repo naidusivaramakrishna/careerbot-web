@@ -1,10 +1,10 @@
 "use client";
 
 import React from "react";
-import { sanitizeHtml } from "@/lib/sanitizeHtml";
+import { sanitizeHtml } from "@/modules/foundation/utils/doors/sanitizeHtml";
 
 // SafeHTML renders rich-text resume content with the shared allowlist defined in
-// src/lib/sanitizeHtml.ts. On the server SSR pass there is no DOM, so we render
+// src/modules/foundation/utils/sanitizeHtml.ts. On the server SSR pass there is no DOM, so we render
 // the raw string as escaped text (React escapes by default — no XSS path).
 
 interface SafeHTMLProps {
