@@ -1,5 +1,5 @@
-import HomePage from "./_components/HomePage";
+import BeforeLoginAtsLanding from "./_components/BeforeLoginAtsLanding";
 
 export default function AtsPage() {
-  return <HomePage />;
+  return <BeforeLoginAtsLanding />;
 }

@@ -8,9 +8,4 @@ export * from './networkError';
 export * from './utils/data';
 // Batch 14 (AB#3397): six "use client" ATS landing sections (_components/landing/*.tsx, from app/(resume)/ats/_components/landing; default
 // exports). FeaturesSection.tsx and _components/HomePage.tsx, which renders them, moved here in AB#3548 (not re-exported from this index).
-export { default as ATSScannerChecks } from './_components/landing/ATSScannerChecks';
-export { default as BeforeAfterSection } from './_components/landing/BeforeAfterSection';
-export { default as CTABand } from './_components/landing/CTABand';
-export { default as FAQPage } from './_components/landing/FAQPage';
-export { default as HeroSection } from './_components/landing/HeroSection';
-export { default as TestimonialsSection } from './_components/landing/TestimonialsSection';
+// 2026-11-24 sync: develop2 (#601) deleted the old landing sections, HomePage and upload components; the module copies were deleted with them.

@@ -24,6 +24,7 @@ vi.mock("@/app/(resume)/builder/creation/_utils/fixedSuggestionsStorage", () => 
 
 import { enhanceResume, getEnhancedResume } from "@/api/enhancerApi";
 import ATSLoginReportPage from "@/app/(resume)/atslogin/report/page";
+import { buildAtsReport } from "@/app/(resume)/atslogin/report/atsReportModel";
 
 const photo = "data:image/png;base64," + "A".repeat(4096);
 const report = (extra: Record<string, unknown> = {}) => ({
@@ -82,6 +83,259 @@ describe("ATS scan report page", () => {
   });
 
   describe("the report", () => {
+    it("fills Format & Parsing Issues, the detected role and the present keywords from the saved scan record", async () => {
+      window.localStorage.setItem("atsAnalysis_src-1", JSON.stringify(report({ enhanced_resume_id: "enh-1", ats_display: display(61.4) })));
+      // the saved record, shaped as the API returns it: the parser's document analysis and the skills it recognised (named under `skill`)
+      vi.mocked(getEnhancedResume).mockResolvedValue({
+        id: "enh-1", original_resume_id: "src-1", applied_fixes: [],
+        enhanced_data: {
+          target_role: "Software Development Engineer in Test (SDET)",
+          technical_skills: [{ skill: "Python", normalized_name: "python" }, { skill: "Selenium" }, { skill: "SQL" }],
+          verb_inferred_skills: [{ name: "Performance Optimization" }],     // inferred from verbs, not written on the resume
+          role_based_skills: [],
+          format_analysis: {
+            formatting: { issues: ["Mixed font families detected (3 fonts); use one consistent font family."] },
+            length: { page_count: 1, recommended_pages: [1, 2] },
+            ats_friendly: { verdict: "friendly", reasons: [] },
+          },
+        },
+      } as never);
+
+      render(<ATSLoginReportPage />);
+      await reportShown();
+      openImprovements();
+
+      const format = screen.getByLabelText("Format and parsing issues");
+      expect(within(format).getByText("Document structure is ATS-friendly")).toBeTruthy();
+      expect(within(format).getByText("Mixed font families detected (3 fonts); use one consistent font family.")).toBeTruthy();
+      const keywords = screen.getByLabelText("Role-inferred keyword presence");
+      expect(within(keywords).getByText(/Software Development Engineer in Test/)).toBeTruthy();
+      expect(within(keywords).getByText("Present Keywords (3)")).toBeTruthy();
+      expect(within(keywords).getByText("Selenium")).toBeTruthy();
+      expect(within(keywords).queryByText("Performance Optimization")).toBeNull();
+      expect(within(keywords).queryByText(/Missing Keywords/)).toBeNull();     // the scan sent no role keyword list to compare against
+    });
+
+    it("shows the parsed resume's role as the detected role, but a re-scan still sends the role the report was scored for", async () => {
+      vi.stubEnv("NEXT_PUBLIC_ATS_REUSE_SAVED_SCAN", "true");
+      // the report was scored for "Software Developer"; the parsed resume names another role
+      window.localStorage.setItem("atsAnalysis_src-1", JSON.stringify(report({ enhanced_resume_id: "enh-1", ats_display: display(61.4) })));
+      vi.mocked(getEnhancedResume).mockResolvedValue({
+        id: "enh-1", original_resume_id: "src-1", applied_fixes: [{ suggestion_id: "a" }],
+        enhanced_data: { target_role: "Software Development Engineer in Test (SDET)" },
+      } as never);
+      vi.mocked(enhanceResume).mockResolvedValue({
+        success: true, enhanced_resume_id: "enh-2", applied_fixes: [],
+        enhanced_resume: { technical_skills: [{ skill: "Playwright" }] },          // the fresh scan's own parsed resume
+      } as never);
+
+      render(<ATSLoginReportPage />);
+      await screen.findByTestId("prior-fixes-dialog");
+      fireEvent.click(screen.getByText("Start with fresh data"));
+      fireEvent.click(screen.getByText("Yes, start fresh"));
+
+      await waitFor(() => expect(enhanceResume).toHaveBeenCalledTimes(1));
+      expect(enhanceResume).toHaveBeenLastCalledWith({ resume_id: "src-1", mode: "manual", target_role: "Software Developer", force_refresh: true, reuse_saved_scan: true });
+      const stored = JSON.parse(window.localStorage.getItem("atsAnalysis_src-1") ?? "{}");
+      expect(stored.target_role).toBe("Software Developer");
+      // what was read off the old record does not outlive the fresh scan
+      expect(stored.parser_target_role).toBeUndefined();
+      expect(stored.scan_skills).toEqual(["Playwright"]);                  // the fresh scan's own signals replace the old ones
+    });
+
+    it.each([
+      ["has none", undefined, []],
+      ["has its own", { formatting: { issues: ["Tables detected in the experience section."] } }, ["Tables detected in the experience section."]],
+    ])("after a fresh scan whose response %s, the old scan's format_analysis is not shown again", async (_label, fresh, expected) => {
+      vi.stubEnv("NEXT_PUBLIC_ATS_REUSE_SAVED_SCAN", "true");
+      const oldIssue = "Mixed font families detected (3 fonts); use one consistent font family.";
+      window.localStorage.setItem("atsAnalysis_src-1", JSON.stringify(report({
+        enhanced_resume_id: "enh-1", ats_display: display(61.4), format_analysis: { formatting: { issues: [oldIssue] } },
+      })));
+      vi.mocked(getEnhancedResume).mockResolvedValue({ id: "enh-1", original_resume_id: "src-1", applied_fixes: [{ suggestion_id: "a" }], enhanced_data: {} } as never);
+      vi.mocked(enhanceResume).mockResolvedValue({
+        success: true, enhanced_resume_id: "enh-2", applied_fixes: [], enhanced_resume: {}, ats_display: display(70),
+        ...(fresh ? { format_analysis: fresh } : {}),
+      } as never);
+
+      render(<ATSLoginReportPage />);
+      await screen.findByTestId("prior-fixes-dialog");
+      fireEvent.click(screen.getByText("Start with fresh data"));
+      fireEvent.click(screen.getByText("Yes, start fresh"));
+      await waitFor(() => expect(enhanceResume).toHaveBeenCalledTimes(1));
+
+      await waitFor(() => expect(JSON.parse(window.localStorage.getItem("atsAnalysis_src-1") ?? "{}").enhanced_resume_id).toBe("enh-2"));
+      const stored = JSON.parse(window.localStorage.getItem("atsAnalysis_src-1") ?? "{}");
+      const labels = buildAtsReport(stored)!.formatChecks.map((check) => check.label);
+      expect(labels).not.toContain(oldIssue);
+      expect(labels).toEqual(expected);
+    });
+
+    it("after a fresh scan, the old scan's keyword lists outside its display are not shown again", async () => {
+      vi.stubEnv("NEXT_PUBLIC_ATS_REUSE_SAVED_SCAN", "true");
+      window.localStorage.setItem("atsAnalysis_src-1", JSON.stringify(report({
+        enhanced_resume_id: "enh-1", ats_display: display(61.4), missing_keywords: ["Docker"], keyword_analysis: { missing_keywords: ["Kafka"] },
+      })));
+      vi.mocked(getEnhancedResume).mockResolvedValue({ id: "enh-1", original_resume_id: "src-1", applied_fixes: [{ suggestion_id: "a" }], enhanced_data: {} } as never);
+      vi.mocked(enhanceResume).mockResolvedValue({
+        success: true, enhanced_resume_id: "enh-2", applied_fixes: [], enhanced_resume: {}, ats_display: { ...display(70), missing_keywords: [] },
+      } as never);
+
+      render(<ATSLoginReportPage />);
+      await screen.findByTestId("prior-fixes-dialog");
+      fireEvent.click(screen.getByText("Start with fresh data"));
+      fireEvent.click(screen.getByText("Yes, start fresh"));
+      await waitFor(() => expect(JSON.parse(window.localStorage.getItem("atsAnalysis_src-1") ?? "{}").enhanced_resume_id).toBe("enh-2"));
+      expect(buildAtsReport(JSON.parse(window.localStorage.getItem("atsAnalysis_src-1") ?? "{}"))!.missingKeywords).toEqual([]);
+    });
+
+    it("a fresh scan with no saved record to refresh from does not keep the old scan's keyword lists either", async () => {
+      window.localStorage.setItem("atsAnalysis_src-1", JSON.stringify(report({
+        enhanced_resume_id: "enh-1", ats_display: display(61.4), missing_keywords: ["Docker"], keyword_analysis: { missing_keywords: ["Kafka"] },
+        ats_score: undefined, enhancer_state: { ats_breakdown: { missing_keywords: ["Go"] } },
+      })));
+      vi.mocked(getEnhancedResume).mockRejectedValue(new Error("enhanced_resume_not_found"));
+      vi.mocked(enhanceResume).mockResolvedValue({
+        success: true, enhanced_resume_id: "enh-2", applied_fixes: [], enhanced_resume: {}, ats_display: { ...display(70), missing_keywords: [] },
+      } as never);
+
+      render(<ATSLoginReportPage />);
+      await waitFor(() => expect(JSON.parse(window.localStorage.getItem("atsAnalysis_src-1") ?? "{}").enhanced_resume_id).toBe("enh-2"));
+      expect(buildAtsReport(JSON.parse(window.localStorage.getItem("atsAnalysis_src-1") ?? "{}"))!.missingKeywords).toEqual([]);
+    });
+
+    it("does not keep skills read off an older read of the record when the record no longer has them", async () => {
+      window.localStorage.setItem("atsAnalysis_src-1", JSON.stringify(report({
+        enhanced_resume_id: "enh-1", ats_display: display(61.4), scan_skills: ["Old Skill"], parser_target_role: "Old Role",
+      })));
+      vi.mocked(getEnhancedResume).mockResolvedValue({ id: "enh-1", original_resume_id: "src-1", applied_fixes: [], enhanced_data: {} } as never);
+
+      render(<ATSLoginReportPage />);
+      await reportShown();
+      openImprovements();
+
+      const keywords = screen.getByLabelText("Role-inferred keyword presence");
+      await waitFor(() => expect(within(keywords).queryByText("Old Skill")).toBeNull());
+      expect(within(keywords).queryByText(/Old Role/)).toBeNull();
+    });
+
+    it("does not bring back the scan's estimate or its findings under a saved record that changed since", async () => {
+      // The scan scored 60, estimated 88 inside its display and listed a finding for Experience. The record now scores 75,
+      // has no estimate of its own and its Experience section carries no fixes list.
+      window.localStorage.setItem("atsAnalysis_src-1", JSON.stringify(report({
+        enhanced_resume_id: "enh-1",
+        ats_display: { ...display(60), estimated_score_after_fixes: 88, current_score: 60,
+          action_items: { Experience: [{ id: "experience_issue_0", fix_type: "manual", impact: "high", rank: 1, penalty_pts: 6, reason: "Old experience finding" }] },
+          missing_keywords: ["Docker"] },
+      })));
+      vi.mocked(getEnhancedResume).mockResolvedValue({
+        id: "enh-1", original_resume_id: "src-1", enhanced_data: {}, applied_fixes: [{ suggestion_id: "suggested_summary_0" }],
+        enhancer_state: { ats_display: { ...display(75), sections: [...display(75).sections,
+          { name: "Experience", score_pct: 100, weighted_pts: 10, max_pts: 10, is_not_applicable: false }] } },
+        ats_score: { final_score: 75 },
+      } as never);
+
+      render(<ATSLoginReportPage />);
+      await waitFor(() => expect(screen.getByTestId("ats-score").textContent).toBe("75"));
+
+      expect(screen.getByTestId("potential-score").textContent).not.toContain("88");
+      expect(screen.queryByText(/Old experience finding/)).toBeNull();
+      openImprovements();
+      expect(screen.queryByText(/Old experience finding/)).toBeNull();
+      // the lower Improvements signals of the scan are still carried over
+      expect(within(screen.getByLabelText("Role-inferred keyword presence")).getByText("Docker")).toBeTruthy();
+    });
+
+    describe("a saved record that refreshes the report keeps what the scan found", () => {
+      // The record scores 75 now and lists no checks, analysis or skills of its own.
+      const refreshed = async (recordDisplay: Record<string, unknown> = display(75)) => {
+        vi.mocked(getEnhancedResume).mockResolvedValue({
+          id: "enh-1", original_resume_id: "src-1", enhanced_data: {}, applied_fixes: [], enhancer_state: { ats_display: recordDisplay },
+        } as never);
+        render(<ATSLoginReportPage />);
+        await waitFor(() => expect(JSON.parse(window.localStorage.getItem("atsAnalysis_src-1") ?? "{}").ats_display?.score).toBe(75));
+        return JSON.parse(window.localStorage.getItem("atsAnalysis_src-1") ?? "{}") as Record<string, unknown>;
+      };
+      const checkLabels = (stored: Record<string, unknown>) => buildAtsReport(stored)!.formatChecks.map((check) => check.label);
+
+      it.each([
+        ["parsing_analysis", { checks: [{ message: "Two-column layout detected", status: "warning" }] }],
+        ["format_analysis", { issues: [{ message: "Two-column layout detected", status: "warning" }] }],
+        ["format_analysis", [{ message: "Two-column layout detected", status: "warning" }]],
+      ])("keeps the scan's explicit checks under ats_display.%s", async (key, checks) => {
+        window.localStorage.setItem("atsAnalysis_src-1", JSON.stringify(report({ enhanced_resume_id: "enh-1", ats_display: { ...display(60), [key]: checks } })));
+        expect(checkLabels(await refreshed())).toContain("Two-column layout detected");
+      });
+
+      it("takes only the list from the scan's analysis object", async () => {
+        window.localStorage.setItem("atsAnalysis_src-1", JSON.stringify(report({
+          enhanced_resume_id: "enh-1", ats_display: { ...display(60), parsing_analysis: { score: 60, checks: [{ message: "Scan check", status: "fail" }] } },
+        })));
+        const stored = await refreshed();
+        // the scan's answer is kept as the report reads it (one check list), not its analysis object's score
+        expect((stored.ats_display as Record<string, unknown>).parsing_analysis).toBeUndefined();
+        expect(checkLabels(stored)).toEqual(["Scan check"]);
+      });
+
+      it("the record's own check list answers the format checks: the scan's lists under any check name go", async () => {
+        window.localStorage.setItem("atsAnalysis_src-1", JSON.stringify(report({
+          enhanced_resume_id: "enh-1",
+          ats_display: { ...display(60), parsing_analysis: { score: 60, checks: [{ message: "Scan check", status: "fail" }] },
+            format_analysis: { checks: [{ message: "Older format check", status: "fail" }] } },
+        })));
+        const stored = await refreshed({ ...display(75), format_analysis: { checks: [{ message: "Record check", status: "pass" }] } });
+        expect(checkLabels(stored)).toEqual(["Record check"]);
+      });
+
+      it("shows the record's own parser analysis, not the older scan's check list, when the record has one", async () => {
+        window.localStorage.setItem("atsAnalysis_src-1", JSON.stringify(report({
+          enhanced_resume_id: "enh-1", ats_display: { ...display(60), parsing_analysis: { checks: [{ message: "Old scan check", status: "fail" }] } },
+        })));
+        vi.mocked(getEnhancedResume).mockResolvedValue({
+          id: "enh-1", original_resume_id: "src-1", applied_fixes: [], enhancer_state: { ats_display: display(75) },
+          enhanced_data: { format_analysis: { formatting: { issues: ["Current parser issue"] } } },
+        } as never);
+        render(<ATSLoginReportPage />);
+        await waitFor(() => expect(JSON.parse(window.localStorage.getItem("atsAnalysis_src-1") ?? "{}").ats_display?.score).toBe(75));
+        const labels = checkLabels(JSON.parse(window.localStorage.getItem("atsAnalysis_src-1") ?? "{}"));
+        expect(labels).toContain("Current parser issue");
+        expect(labels).not.toContain("Old scan check");
+      });
+
+      it("reads the scan's parser analysis and skills from the same places a fresh scan does", async () => {
+        // A fresh scan stored them only in its enhancer state's parsed resume.
+        window.localStorage.setItem("atsAnalysis_src-1", JSON.stringify(report({
+          enhanced_resume_id: "enh-1", ats_display: display(60),
+          enhancer_state: { resume_json: { format_analysis: { formatting: { issues: ["Tables detected in the experience section."] } }, technical_skills: ["Kubernetes"] } },
+        })));
+        const stored = await refreshed();
+        expect(checkLabels(stored)).toContain("Tables detected in the experience section.");
+        expect(stored.scan_skills).toEqual(["Kubernetes"]);
+      });
+
+      it.each([
+        ["an empty skill list on the record is its answer: the scan's skills do not come back", { enhanced_data: { technical_skills: [] } }, undefined],
+        ["the record's own skills win over the scan's", { enhanced_data: { technical_skills: ["Go"] } }, ["Go"]],
+        ["an empty list in one record source does not hide another record source", { enhanced_data: { technical_skills: [] }, enhancer_state: { ats_display: display(75), resume_json: { technical_skills: ["Rust"] } } }, ["Rust"]],
+      ])("%s", async (_label, recordFields, expected) => {
+        window.localStorage.setItem("atsAnalysis_src-1", JSON.stringify(report({
+          enhanced_resume_id: "enh-1", ats_display: display(60), enhancer_state: { resume_json: { technical_skills: ["Kubernetes"] } },
+        })));
+        vi.mocked(getEnhancedResume).mockResolvedValue({ id: "enh-1", original_resume_id: "src-1", applied_fixes: [], enhancer_state: { ats_display: display(75) }, ...recordFields } as never);
+        render(<ATSLoginReportPage />);
+        await waitFor(() => expect(JSON.parse(window.localStorage.getItem("atsAnalysis_src-1") ?? "{}").ats_display?.score).toBe(75));
+        expect(JSON.parse(window.localStorage.getItem("atsAnalysis_src-1") ?? "{}").scan_skills).toEqual(expected);
+      });
+
+      it("keeps the scan's keyword signals when its display is under its enhancer state", async () => {
+        window.localStorage.setItem("atsAnalysis_src-1", JSON.stringify(report({
+          enhanced_resume_id: "enh-1", enhancer_state: { ats_display: { ...display(60), missing_keywords: ["Docker"] } },
+        })));
+        const stored = await refreshed();
+        expect(buildAtsReport(stored)!.missingKeywords).toEqual(["Docker"]);
+      });
+    });
+
     it("shows the score, the sections and every suggestion with its details", async () => {
       window.localStorage.setItem("atsAnalysis_src-1", JSON.stringify(report({
         enhanced_resume_id: "enh-1", ats_display: display(61.4),

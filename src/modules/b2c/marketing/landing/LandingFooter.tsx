@@ -123,7 +123,8 @@ export default function LandingFooter({ cta }: { cta?: FooterCta }) {
         <div className="grid gap-10 lg:grid-cols-[39.8%_minmax(0,1fr)] lg:gap-x-0">
           <div>
             <Link href="/" aria-label="CareerBOT home" className="inline-block">
-              <BrandLogo tone="light" iconSize={35} textClassName="text-[30px] sm:text-4xl" />
+              {/* White disc: the logo's brand-blue disc would not show on this brand-blue footer. */}
+              <BrandLogo tone="light" disc="white" iconSize={35} textClassName="text-[30px] sm:text-4xl" />
             </Link>
             <p className="mt-5 max-w-[380px] pl-[5px] text-sm font-normal leading-[1.4]">
               Resume-ready, job-ready, and interview-ready career workflows for job seekers worldwide.
