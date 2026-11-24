@@ -17,7 +17,7 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
-import type { CoverLetterResponse, CoverLetterTemplateId } from "@/types/coverLetter";
+import type { CoverLetterResponse, CoverLetterTemplateId } from "../types/coverLetter";
 import { useCoverLetterTemplates } from "@/hooks/useCoverLetterTemplates";
 import { useDefaultCoverLetterTemplate } from "@/hooks/useDefaultCoverLetterTemplate";
 import { useDownloadCoverLetter } from "@/hooks/useDownloadCoverLetter";
@@ -387,7 +387,7 @@ function ReadyCoverLetterReview({
   templatesOpen: boolean;
   onTemplatesOpenChange: (open: boolean) => void;
   templatesLoading: boolean;
-  templates: import("@/types/coverLetter").CoverLetterTemplate[];
+  templates: import("../types/coverLetter").CoverLetterTemplate[];
   defaultTemplateId?: CoverLetterTemplateId;
   isSavingDefaultTemplate: boolean;
   onSetDefaultTemplate: (id: CoverLetterTemplateId) => Promise<void>;
@@ -834,7 +834,7 @@ function TemplateBrowseDrawer({
   selectedTemplateId: DisplayTemplateId;
   onTemplateChange: (id: DisplayTemplateId) => void;
   templatesLoading: boolean;
-  templates: import("@/types/coverLetter").CoverLetterTemplate[];
+  templates: import("../types/coverLetter").CoverLetterTemplate[];
   defaultTemplateId?: CoverLetterTemplateId;
   isSavingDefaultTemplate: boolean;
   onSetDefaultTemplate: (id: CoverLetterTemplateId) => Promise<void>;

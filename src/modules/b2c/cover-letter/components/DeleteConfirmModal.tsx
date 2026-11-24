@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { X } from "lucide-react";
-import type { CoverLetterListItem } from "@/types/coverLetter";
+import type { CoverLetterListItem } from "../types/coverLetter";
 
 /**
  * Delete-confirmation modal (Screen G in the wireframes).

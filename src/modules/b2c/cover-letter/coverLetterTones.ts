@@ -10,7 +10,7 @@
  * The flag is read when the build is made, so a rollback of the backend alone is not covered by it; the page handles
  * that case by telling the user the tone was refused and going back to Professional (see refusedGatedTone).
  */
-import type { CoverLetterTone } from "@/types/coverLetter";
+import type { CoverLetterTone } from "./types/coverLetter";
 
 export interface CoverLetterToneOption {
   id: CoverLetterTone;
