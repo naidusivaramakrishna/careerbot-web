@@ -25,7 +25,7 @@ vi.mock('@/api/resumeApi', () => ({
   createResumeWithAuth: vi.fn().mockResolvedValue({ id: 'new-resume' }),
 }));
 
-vi.mock('@/lib/logger', () => ({
+vi.mock('@/modules/foundation/logger/logger', () => ({
   default: { info: vi.fn(), error: vi.fn(), debug: vi.fn(), warn: vi.fn() },
 }));
 

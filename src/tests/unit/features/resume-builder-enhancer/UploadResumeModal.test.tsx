@@ -18,7 +18,7 @@ vi.mock('next/navigation', () => ({
   }),
 }));
 
-vi.mock('@/api/enhancerApi', () => ({
+vi.mock('@/modules/candidate-features/enhancer/enhancerApi', () => ({
   parseResumeForEnhancer: vi.fn(),
   enhanceResume: vi.fn(),
   getEnhancedResume: vi.fn(),

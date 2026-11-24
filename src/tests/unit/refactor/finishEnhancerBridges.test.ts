@@ -1,14 +1,14 @@
 /**
- * candidate-features/enhancer legacy imports (AB#3568, "moved, not finished"). Two files moved by git mv (byte-identical) into
+ * candidate-features/enhancer finish (AB#3568 move + AB#3638 finish: 0 legacy imports, listed in finished-modules.json). Two files moved by git mv (byte-identical) into
  * candidate-features/resume-core:
  * - src/types/api.types.ts -> modules/candidate-features/resume-core/types/api.types.ts (interfaces only)
  * - src/lib/resumeRegion.ts -> modules/candidate-features/resume-core/resumeRegion.ts
  * Each old path is a bridge that re-exports its own moved leaf; every other importer keeps the old path. The enhancer files now reach
  * foundation/tracing, the resume-core types and the resume-core layoutOptions split door through front doors, and their own siblings
- * directly. Three legacy imports stay (enhancerApi -> @/lib/http, @/lib/logger; verifyEnhancedRefresh -> @/api/enhancerApi): a next build
- * showed those rewires add modules to page / shared chunks. This test proves: the old paths expose exactly the same runtime names with the
+ * directly; AB#3638 rewired the last three (enhancerApi -> http split door, logger front door; verifyEnhancedRefresh -> ./enhancerApi; page growth
+ * <= +371 B, owner size rule 2026-11-24). This test proves: the old paths expose exactly the same runtime names with the
  * very same values; the region save state is one state at both paths; the types are the same at the old path, the leaf and the resume-core
- * door; the bridges and the enhancer import specifiers are exactly the expected ones (the 3 legacy imports allow-listed); the tests that
+ * door; the bridges and the enhancer import specifiers are exactly the expected ones (no legacy import left); each rewired specifier is the very same runtime object as the old one (Object.is); the tests that stub http / logger / enhancerApi mock the leaf file; the tests that
  * replaced the enhancer trace logger by mocking '@/lib/tracing' now mock the front door enhancerApi imports. Delete with the bridges in Stage 5.
  */
 import { execFileSync } from "node:child_process";
@@ -18,6 +18,14 @@ import { join } from "node:path";
 import { describe, expect, expectTypeOf, it } from "vitest";
 
 import * as oldRegion from "@/lib/resumeRegion";
+import oldHttp from "@/lib/http";
+import doorHttp from "@/modules/foundation/http/doors/http";
+import leafHttp from "@/modules/foundation/http/http";
+import oldLogger from "@/lib/logger";
+import doorLogger from "@/modules/foundation/logger";
+import leafLogger from "@/modules/foundation/logger/logger";
+import * as oldEnhancerApi from "@/api/enhancerApi";
+import * as leafEnhancerApi from "@/modules/candidate-features/enhancer/enhancerApi";
 import * as newRegion from "@/modules/candidate-features/resume-core/resumeRegion";
 import * as oldApiTypes from "@/types/api.types";
 import * as newApiTypes from "@/modules/candidate-features/resume-core/types/api.types";
@@ -32,6 +40,8 @@ const names = (m: Mod) => Object.keys(m).filter((k) => k !== "__esModule").sort(
 const read = (p: string) => readFileSync(join(process.cwd(), "src", p), "utf8");
 
 const RC = "@/modules/candidate-features/resume-core";
+const HTTP_DOOR = "@/modules/foundation/http/doors/http";
+const LOGGER_DOOR = "@/modules/foundation/logger";
 const REGION_NAMES = [
   "DEFAULT_RESUME_REGION", "RESUME_REGIONS", "RESUME_REGION_KEY", "getSavedResumeRegion", "hasSavedResumeRegion", "isResumeRegion",
   "regionFromPhone", "saveResumeRegion", "trackRegionSave", "waitForPendingRegionSave", "withRegionPersonalFields",
@@ -51,16 +61,16 @@ const BRIDGES: Array<[string, string]> = [
 const EN = "modules/candidate-features/enhancer/";
 const SPECIFIERS: Record<string, string[]> = {
   "enhancerApi.ts": [
-    "@/lib/http", "axios", "axios", "@/modules/foundation/tracing", "@/lib/logger", "./layoutOptions", RC, "./aiScanResponse", RC, RC,
+    HTTP_DOOR, "axios", "axios", "@/modules/foundation/tracing", LOGGER_DOOR, "./layoutOptions", RC, "./aiScanResponse", RC, RC,
   ],
-  "verifyEnhancedRefresh.ts": ["@/api/enhancerApi", "./appliedFixes"],
+  "verifyEnhancedRefresh.ts": ["./enhancerApi", "./appliedFixes"],
   "layoutOptions.ts": [`${RC}/doors/layoutOptions`],
   "index.ts": ["./appliedFixes", "./aiScanResponse"],
   "aiScanResponse.ts": [],
   "appliedFixes.ts": [],
 };
-// the legacy imports that stay (their front-door / sibling rewires grew page JS in next build); finishing the module removes them
-const LEGACY_LEFT = [["enhancerApi.ts", "@/lib/http"], ["enhancerApi.ts", "@/lib/logger"], ["verifyEnhancedRefresh.ts", "@/api/enhancerApi"]];
+// AB#3638 (finish): enhancerApi -> http split door + logger front door, verifyEnhancedRefresh -> ./enhancerApi; no legacy import is left
+const LEGACY_LEFT: string[][] = [];
 const LEGACY = /^@\/(?!modules\/)/;
 const specifiers = (text: string) =>
   [...text.replace(/^\s*(\/\/.*|\/?\*.*)$/gm, "").matchAll(/(?:\bfrom\s*|\bimport\s*\(\s*)['"]([^'"]+)['"]/g)].map((m) => m[1]);
@@ -70,6 +80,41 @@ const specifiers = (text: string) =>
 const TRACING_DOOR = "@/modules/foundation/tracing";
 const T = "src/tests/unit/";
 const RBE = `${T}features/resume-builder-enhancer/`;
+const LEAF_MOCKERS = [
+  "src/tests/unit/api/enhancerApi.contract.test.ts",
+  "src/tests/unit/api/enhancerApi.scanExpired.test.ts",
+  "src/tests/unit/api/enhancerApi.skillCategory.test.ts",
+  "src/tests/unit/api/enhancerApi.skillSync.test.ts",
+  "src/tests/unit/api/resumeatsapi.enhanceGateway.test.ts",
+  "src/tests/unit/features/ats/atsReportPage.test.tsx",
+  "src/tests/unit/features/resume-builder-enhancer/Education.fixedEndYearSurvivesTemplateSwitch.test.tsx",
+  "src/tests/unit/features/resume-builder-enhancer/ProfessionalSummary.careerLevelRequired.test.tsx",
+  "src/tests/unit/features/resume-builder-enhancer/ProfessionalSummary.charLimit.test.tsx",
+  "src/tests/unit/features/resume-builder-enhancer/ProfessionalSummary.noLivePreviewBeforeSummary.test.tsx",
+  "src/tests/unit/features/resume-builder-enhancer/ProfessionalSummary.suggestionIsParagraph.test.tsx",
+  "src/tests/unit/features/resume-builder-enhancer/ProfessionalSummary.tailorPopup.test.tsx",
+  "src/tests/unit/features/resume-builder-enhancer/ResumeContext.achievementsLocalEntry.test.tsx",
+  "src/tests/unit/features/resume-builder-enhancer/ResumeContext.achievementsNoDuplicate.test.tsx",
+  "src/tests/unit/features/resume-builder-enhancer/ResumeContext.enhancerFixesSurviveTemplateSwitch.test.tsx",
+  "src/tests/unit/features/resume-builder-enhancer/ResumeContext.explicitSaveNoDuplicate.test.tsx",
+  "src/tests/unit/features/resume-builder-enhancer/ResumeContext.reloadFromServer.test.tsx",
+  "src/tests/unit/features/resume-builder-enhancer/ResumeContext.reloadRestoresOptionalSections.test.tsx",
+  "src/tests/unit/features/resume-builder-enhancer/ResumeContext.resumeSwitchBaseline.test.tsx",
+  "src/tests/unit/features/resume-builder-enhancer/ResumeContext.sectionOrder.test.tsx",
+  "src/tests/unit/features/resume-builder-enhancer/ResumeContext.yearsSurviveTemplateSwitch.test.tsx",
+  "src/tests/unit/features/resume-builder-enhancer/ServiceRecord.aiSuggestionsSingle.test.tsx",
+  "src/tests/unit/features/resume-builder-enhancer/UploadResumeModal.test.tsx",
+  "src/tests/unit/features/resume-builder-enhancer/entryEditors.outsideChangeWhileFormOpen.test.tsx",
+  "src/tests/unit/features/resume-builder-enhancer/entryEditors.serverReloadKeepsDraft.test.tsx",
+  "src/tests/unit/features/resume-builder-enhancer/entryOrder.everySection.test.tsx",
+  "src/tests/unit/features/resume-builder-enhancer/entryOrder.realProvider.test.tsx",
+  "src/tests/unit/features/resume-builder-enhancer/getNeedsValue.test.ts",
+  "src/tests/unit/features/resume-builder-enhancer/sectionOrder.acceptance.test.tsx",
+  "src/tests/unit/features/resume-builder-enhancer/sectionOrder.uploadAndScanFlows.test.tsx",
+  "src/tests/unit/features/resume-builder-enhancer/skillsTick.test.tsx",
+  "src/tests/unit/features/resume-region/regionApiContract.test.ts",
+  "src/tests/unit/features/resume-region/regionClassificationFixes.test.ts",
+];
 const REPOINTED = [
   ...["api/enhancerApi.contract", "api/enhancerApi.skillCategory", "api/enhancerApi.skillSync", "api/resumeatsapi.enhanceGateway",
     "features/resume-region/regionApiContract"].map((p) => `${T}${p}.test.ts`),
@@ -151,10 +196,35 @@ describe("candidate-features/enhancer legacy imports (AB#3568)", () => {
     expect(specifiers(read(`${EN}${file}`))).toEqual(expected);
   });
 
-  it("the only legacy imports left in the enhancer folder are the allow-listed ones", () => {
+  it("the enhancer folder has no legacy import left (AB#3638 finish)", () => {
     const left = Object.keys(SPECIFIERS).flatMap((file) =>
       specifiers(read(`${EN}${file}`)).filter((s) => LEGACY.test(s)).map((s) => [file, s]));
     expect(left).toEqual(LEGACY_LEFT);
+  });
+
+  // AB#3638 (finish): each rewired specifier resolves to the very same runtime object as the old path it replaced
+  it("http: the old path, the split door and the leaf are one client object", () => {
+    expect(Object.is(doorHttp, oldHttp)).toBe(true);
+    expect(Object.is(doorHttp, leafHttp)).toBe(true);
+  });
+
+  it("logger: the old path, the front door and the leaf are one logger object", () => {
+    expect(Object.is(doorLogger, oldLogger)).toBe(true);
+    expect(Object.is(doorLogger, leafLogger)).toBe(true);
+  });
+
+  it("enhancerApi: the old bridge and the leaf export the very same functions (what verifyEnhancedRefresh now calls)", () => {
+    expect(names(oldEnhancerApi as Mod)).toEqual(names(leafEnhancerApi as Mod));
+    for (const k of names(leafEnhancerApi as Mod)) expect(Object.is((oldEnhancerApi as Mod)[k], (leafEnhancerApi as Mod)[k])).toBe(true);
+  });
+
+  // The tests that stub the HTTP client / logger / enhancer API of the enhancer files mock the LEAF file (one mock covers the old bridge and
+  // the new door); mocking only an old bridge path no longer reaches enhancerApi / verifyEnhancedRefresh (AB#3638). Revert proof: put the old
+  // specifier back into one of these tests and this list fails.
+  it.each(LEAF_MOCKERS)("%s mocks the leaf, not the old bridge path, of what it stubs", (file) => {
+    const text = readFileSync(join(process.cwd(), file), "utf8");
+    for (const old of ["@/lib/http", "@/lib/logger", "@/api/enhancerApi"]) expect(mockCall(old).test(text)).toBe(false);
+    expect(/vi\s*\.\s*(mock|doMock)\s*\(\s*['"]@\/modules\/(foundation\/http\/http|foundation\/logger\/logger|candidate-features\/enhancer\/enhancerApi)['"]/.test(text)).toBe(true);
   });
 
   it.each(REPOINTED)("%s mocks the tracing front door enhancerApi imports", (file) => {

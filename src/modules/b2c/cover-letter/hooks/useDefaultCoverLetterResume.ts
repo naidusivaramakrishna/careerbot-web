@@ -4,8 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   CoverLetterApiError,
   getDefaultCoverLetterResume,
-} from "@/api/coverLetterApi";
-import type { CoverLetterDefaultResumeResponse } from "@/types/coverLetter";
+} from "../coverLetterApi";
+import type { CoverLetterDefaultResumeResponse } from "../types/coverLetter";
 
 export interface UseDefaultCoverLetterResumeResult {
   defaultResume: CoverLetterDefaultResumeResponse | null;

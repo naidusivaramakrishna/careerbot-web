@@ -16,7 +16,7 @@ import { useCallback, useRef, useState } from "react";
 import {
   deleteCoverLetter,
   CoverLetterApiError,
-} from "@/api/coverLetterApi";
+} from "../coverLetterApi";
 
 export interface UseDeleteCoverLetterOptions {
   /** Called on a 2xx OR 404 outcome (both are "letter is gone"). */

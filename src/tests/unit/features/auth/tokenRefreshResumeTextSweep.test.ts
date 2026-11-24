@@ -8,7 +8,7 @@ import { act, renderHook } from '@testing-library/react';
 const mockRefreshUser = vi.fn();
 vi.mock('@/api/authApi', () => ({ refreshAccessToken: (...a: unknown[]) => mockRefreshUser(...a) }));
 vi.mock('@/api/adminAuthApi', () => ({ refreshAdminToken: vi.fn() }));
-vi.mock('@/lib/logger', () => {
+vi.mock('@/modules/foundation/logger/logger', () => {
   const log = { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() };
   return { logger: log, default: log };
 });

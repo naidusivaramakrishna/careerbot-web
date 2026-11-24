@@ -21,7 +21,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 const postMock = vi.fn();
-vi.mock("@/lib/http", () => ({
+vi.mock("@/modules/foundation/http/http", () => ({
   httpClient: {
     post: (...args: unknown[]) => postMock(...args),
     defaults: { baseURL: "https://backend.example.com/api/v1" },

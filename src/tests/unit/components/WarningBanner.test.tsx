@@ -15,7 +15,7 @@ import WarningBanner from "@/app/cover-letter/_components/WarningBanner";
 import * as messages from "@/lib/coverLetterMessages";
 import type { CoverLetterWarning } from "@/types/coverLetter";
 
-vi.mock("@/lib/coverLetterMessages", async () => {
+vi.mock("@/modules/b2c/cover-letter/coverLetterMessages", async () => {
   const actual = await vi.importActual("@/lib/coverLetterMessages");
   return {
     ...actual,

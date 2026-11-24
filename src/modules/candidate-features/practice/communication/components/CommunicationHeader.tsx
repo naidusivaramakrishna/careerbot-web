@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import { useRouter, usePathname } from 'next/navigation';
 import { useState, useEffect, useRef } from 'react';
-import { useVideoRecording } from '@/contexts/VideoRecordingContext';
+import { useVideoRecording } from '@/modules/assessment-runner/kit/doors/VideoRecordingContext';
 
 const TOTAL_SECONDS = 20 * 60; // 20 minutes
 

@@ -40,7 +40,7 @@ vi.mock("@/api/resumeApi", () => ({
   getTemplateCategories: () => api.getTemplateCategories(),
   getTemplateById: (...args: unknown[]) => api.getTemplateById(...args),
 }));
-vi.mock("@/lib/logger", () => ({
+vi.mock("@/modules/foundation/logger/logger", () => ({
   default: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));

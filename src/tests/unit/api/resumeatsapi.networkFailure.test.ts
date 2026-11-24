@@ -5,7 +5,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/http", () => ({ default: {}, httpClient: {} }));
+vi.mock("@/modules/foundation/http/http", () => ({ default: {}, httpClient: {} }));
 vi.mock("@/api/authApi", () => ({ isAuthenticated: vi.fn().mockResolvedValue(true) }));
 vi.mock("@/lib/correlationId", () => ({ getCorrelationId: () => "corr-1" }));
 vi.mock("@/lib/tracing", () => ({ logApiRequest: vi.fn(), logApiResponse: vi.fn(), logApiError: vi.fn() }));

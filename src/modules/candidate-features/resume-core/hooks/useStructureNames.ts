@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
-import { nameLookup } from '@/lib/structureNames';
+import { nameLookup } from '../structureNames';
 import { useDepartments, useSections } from './useInstitutionResource';
 
 /**

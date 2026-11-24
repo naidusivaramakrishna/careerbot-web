@@ -4,7 +4,7 @@
  */
 import { describe, it, expect, vi } from "vitest";
 
-vi.mock("@/lib/http", () => ({ default: {}, httpClient: {} }));
+vi.mock("@/modules/foundation/http/http", () => ({ default: {}, httpClient: {} }));
 
 import { getNeedsValue } from "@/api/enhancerApi";
 

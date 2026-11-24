@@ -6,7 +6,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 const { mockPost } = vi.hoisted(() => ({ mockPost: vi.fn() }));
-vi.mock("@/lib/http", () => {
+vi.mock("@/modules/foundation/http/http", () => {
   const client = { get: vi.fn(), post: mockPost, put: vi.fn(), patch: vi.fn(), delete: vi.fn(), defaults: {} };
   return { default: client, httpClient: client };
 });

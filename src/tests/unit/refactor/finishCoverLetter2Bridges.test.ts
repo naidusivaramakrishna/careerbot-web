@@ -103,16 +103,16 @@ const ITEMS: Item[] = [
     newVerifyEnhancedRefresh as Mod, ["verifyFreshEnhancement"], []],
 ];
 
-// the relative imports each moved file had at its old path (byte-identical, so unchanged), and what they resolve to now; AB#3568 (finish of
+// the relative imports each moved file had at its old path (byte-identical, so unchanged), and what they resolve to now; AB#3568 (move of
 // candidate-features/enhancer) rewired two own-module bridges to their siblings: enhancerApi + './aiScanResponse',
-// verifyEnhancedRefresh + './appliedFixes'
+// verifyEnhancedRefresh + './appliedFixes'; the finish PR (AB#3638) also pointed verifyEnhancedRefresh at './enhancerApi'
 const RELATIVE: Record<string, string[]> = {
-  [`${CL}coverLetterApi.ts`]: [],
+  [`${CL}coverLetterApi.ts`]: ["./types/coverLetter", "./coverLetterMessages", "./coverLetterMessages"], // finish AB#3636: legacy bridge imports rewired in-module
   [`${CL}components/CoverLetterTemplatePreview.tsx`]: [],
-  [`${CL}components/CoverLetterView.tsx`]: ["./CoverLetterTemplatePreview", "./CoverLetterStatusPill", "./WarningBanner", "./JDMatchMatrix", "../_utils/matchLabel"],
-  [`${CL}components/JDMatchMatrix.tsx`]: ["../_utils/matchLabel"],
+  [`${CL}components/CoverLetterView.tsx`]: ["../types/coverLetter", "./CoverLetterTemplatePreview", "./CoverLetterStatusPill", "./WarningBanner", "./JDMatchMatrix", "../_utils/matchLabel", "../types/coverLetter", "../types/coverLetter"],
+  [`${CL}components/JDMatchMatrix.tsx`]: ["../types/coverLetter", "../_utils/matchLabel"],
   [`${EN}enhancerApi.ts`]: ["./layoutOptions", "./aiScanResponse"],
-  [`${EN}verifyEnhancedRefresh.ts`]: ["./appliedFixes"],
+  [`${EN}verifyEnhancedRefresh.ts`]: ["./enhancerApi", "./appliedFixes"],  // AB#3638 (finish): ./enhancerApi replaced @/api/enhancerApi
 };
 
 // layout shims: [file under src/, exact text]; AB#3568 pointed the enhancer shim at resume-core's layoutOptions split door
@@ -227,7 +227,8 @@ describe("b2c/cover-letter + candidate-features/enhancer remaining files bridges
     expectTypeOf<OldVerification>().toEqualTypeOf<NewVerification>();
   });
 
-  it("the moved files keep exactly their relative imports", () => {
+  // AB#3636: RELATIVE pins the module-internal relative imports AFTER the finish rewire (legacy bridge specifiers became in-module paths).
+  it("the moved files have exactly the pinned relative imports", () => {
     for (const [, leaf] of ITEMS) {
       const rel = [...read(`modules/${leaf}`).matchAll(/(?:from\s*|import\s*\(\s*)['"](\.{1,2}\/[^'"]+)['"]/g)].map((m) => m[1]);
       expect(rel, leaf).toEqual(RELATIVE[leaf]);

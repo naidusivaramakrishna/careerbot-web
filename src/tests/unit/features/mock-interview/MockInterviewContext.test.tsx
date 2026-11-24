@@ -11,20 +11,20 @@ const mocks = vi.hoisted(() => ({
   logger: { debug: vi.fn(), info: vi.fn(), error: vi.fn() },
 }));
 
-vi.mock("@/api/userApi", () => ({
+vi.mock("@/modules/candidate-features/profile/userApi", () => ({
   getProfile: mocks.getProfile,
 }));
 
-vi.mock("@/api/mockInterviewApi", () => ({
+vi.mock("@/modules/candidate-features/practice/mockInterviewApi", () => ({
   recoverSession: mocks.recoverSession,
   getUserProgress: mocks.getUserProgress,
 }));
 
-vi.mock("@/api/interviewPrepApi", () => ({
+vi.mock("@/modules/candidate-features/practice/interviewPrepApi", () => ({
   getNotes: mocks.getNotes,
 }));
 
-vi.mock("@/lib/logger", () => ({
+vi.mock("@/modules/foundation/logger/logger", () => ({
   default: mocks.logger,
 }));
 

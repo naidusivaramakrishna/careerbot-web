@@ -1,8 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import logger from '@/lib/logger';
-import { countUnusableAudioAnswers, getAudioStatus, isAudioStatusFinishable } from '@/api/communicationApi';
+import logger from '@/modules/foundation/logger';
+import { countUnusableAudioAnswers, getAudioStatus, isAudioStatusFinishable } from '@/modules/candidate-features/practice/communicationApi';
 
 interface AssessmentSummaryPanelProps {
   isOpen: boolean;

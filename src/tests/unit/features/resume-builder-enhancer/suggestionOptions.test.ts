@@ -6,7 +6,7 @@ import { mergeOptions, MIN_OPTIONS, MAX_OPTIONS } from "@/app/(resume)/builder/c
 const generate = vi.fn();
 vi.mock("@/api/suggestionGenerationApi", () => ({ generateAIDescription: (...a: unknown[]) => generate(...a) }));
 vi.mock("sonner", () => ({ toast: { error: vi.fn() } }));
-vi.mock("@/lib/logger", () => ({ default: { error: vi.fn(), warn: vi.fn() } }));
+vi.mock("@/modules/foundation/logger/logger", () => ({ default: { error: vi.fn(), warn: vi.fn() } }));
 
 import { useAISuggestions } from "@/app/(resume)/builder/creation/_hooks/useAISuggestions";
 

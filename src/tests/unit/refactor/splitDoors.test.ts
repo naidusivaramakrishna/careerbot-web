@@ -34,6 +34,28 @@ import * as doorCodingTypes from "@/modules/assessment-runner/coding/doors/types
 import * as codingTypes from "@/modules/assessment-runner/coding/types";
 import * as doorCodingUi from "@/modules/assessment-runner/coding/doors/ui";
 import * as codingUi from "@/modules/assessment-runner/coding/ui";
+import * as doorCodingConfig from "@/modules/assessment-runner/coding/doors/codingTestConfig";
+import * as codingConfig from "@/modules/assessment-runner/coding/config/codingTest";
+import * as doorCodingRunApi from "@/modules/assessment-runner/coding/doors/runApi";
+import * as codingRunApi from "@/modules/assessment-runner/coding/runApi";
+import doorCodeEditor from "@/modules/assessment-runner/coding/doors/CodeEditor";
+import codeEditor from "@/modules/assessment-runner/coding/_components/CodeEditor";
+import doorOutputPanel from "@/modules/assessment-runner/coding/doors/OutputPanel";
+import outputPanel from "@/modules/assessment-runner/coding/_components/OutputPanel";
+import * as doorJdHeading from "@/modules/b2c/cover-letter/doors/jdHeading";
+import * as jdHeading from "@/modules/b2c/cover-letter/coverLetterJdHeading";
+import * as doorClientErrorKind from "@/modules/foundation/tracing/doors/clientErrorKind";
+import * as clientErrorKind from "@/modules/foundation/tracing/clientErrorKind";
+import * as doorAiHealthCheck from "@/modules/foundation/utils/doors/aiHealthCheck";
+import * as aiHealthCheck from "@/modules/foundation/utils/aiHealthCheck";
+import * as doorCn from "@/modules/foundation/utils/doors/cn";
+import * as cn from "@/modules/foundation/utils/cn";
+import * as doorSanitizeHtml from "@/modules/foundation/utils/doors/sanitizeHtml";
+import * as sanitizeHtml from "@/modules/foundation/utils/sanitizeHtml";
+import * as doorProfileUserApi from "@/modules/candidate-features/profile/doors/userApi";
+import * as profileUserApi from "@/modules/candidate-features/profile/userApi";
+import * as doorKitVideo from "@/modules/assessment-runner/kit/doors/VideoRecordingContext";
+import * as kitVideo from "@/modules/assessment-runner/kit/VideoRecordingContext";
 import * as doorHttp from "@/modules/foundation/http/doors/http";
 import * as http from "@/modules/foundation/http/http";
 import * as doorCorrelationId from "@/modules/foundation/tracing/doors/correlationId";
@@ -70,6 +92,20 @@ const DOORS: Array<[string, Mod, Mod, string, boolean]> = [
   // AB#3542 assessment-runner/coding doors for the kit (finish assessment-runner/kit)
   ["assessment-runner/coding/doors/types.ts", doorCodingTypes as Mod, codingTypes as Mod, "../types", false],
   ["assessment-runner/coding/doors/ui.ts", doorCodingUi as Mod, codingUi as Mod, "../ui", false],
+  // web-finish-kit-practice: coding doors for kit/CodingStep, the two coding-test pages and practice (same shape as the old bridges)
+  ["assessment-runner/coding/doors/codingTestConfig.ts", doorCodingConfig as Mod, codingConfig as Mod, "../config/codingTest", false],
+  ["assessment-runner/coding/doors/runApi.ts", doorCodingRunApi as Mod, codingRunApi as Mod, "../runApi", false],
+  ["assessment-runner/coding/doors/CodeEditor.ts", { default: doorCodeEditor }, { default: codeEditor }, "../_components/CodeEditor", true],
+  ["assessment-runner/coding/doors/OutputPanel.ts", { default: doorOutputPanel }, { default: outputPanel }, "../_components/OutputPanel", true],
+  // doors that were on develop2-refactor but missing from this list (the test failed on base; listed to match reality)
+  ["b2c/cover-letter/doors/jdHeading.ts", doorJdHeading as Mod, jdHeading as Mod, "../coverLetterJdHeading", false],
+  ["foundation/tracing/doors/clientErrorKind.ts", doorClientErrorKind as Mod, clientErrorKind as Mod, "../clientErrorKind", false],
+  ["foundation/utils/doors/aiHealthCheck.ts", doorAiHealthCheck as Mod, aiHealthCheck as Mod, "../aiHealthCheck", false],
+  ["foundation/utils/doors/cn.ts", doorCn as Mod, cn as Mod, "../cn", false],
+  // web-finish-kit-practice: doors for practice's cross-module imports
+  ["foundation/utils/doors/sanitizeHtml.ts", doorSanitizeHtml as Mod, sanitizeHtml as Mod, "../sanitizeHtml", false],
+  ["candidate-features/profile/doors/userApi.ts", doorProfileUserApi as Mod, profileUserApi as Mod, "../userApi", false],
+  ["assessment-runner/kit/doors/VideoRecordingContext.ts", doorKitVideo as Mod, kitVideo as Mod, "../VideoRecordingContext", true],
   ["foundation/http/doors/http.ts", doorHttp as Mod, http as Mod, "../http", false],
   ["foundation/tracing/doors/correlationId.ts", doorCorrelationId as Mod, correlationId as Mod, "../correlationId", false],
   // AB#3498 dashboard refresh signal
@@ -83,6 +119,9 @@ const DOORS: Array<[string, Mod, Mod, string, boolean]> = [
   // AB#3639 template image url resolver (finish b2c/marketing)
   ["foundation/utils/doors/imageUtils.ts", doorImageUtils as Mod, imageUtils as Mod, "../imageUtils", false],
 ];
+
+// multi-target server-only door (4 re-exports from different leaves, so it is not a one-leaf DOORS row)
+const MULTI_TARGET_DOORS = ["foundation/tracing/server.ts"];
 
 const CODE_EXT = /\.[cm]?[jt]sx?$/;
 const walk = (dir: string): string[] =>
@@ -98,7 +137,7 @@ describe("split front doors (AB#3494)", () => {
       .map((f) => relative(MODULES, f).split(sep).join("/"))
       .filter((f) => /^[^/]+\/[^/]+\/(?:server\.[cm]?[jt]sx?|doors\/.+)$/.test(f))
       .sort();
-    expect(found).toEqual(DOORS.map(([f]) => f).sort());
+    expect(found).toEqual([...DOORS.map(([f]) => f), ...MULTI_TARGET_DOORS].sort());
   });
 
   it.each(DOORS)("%s is a pure re-export of %s's leaf only", (file, _door, _leaf, target, client) => {

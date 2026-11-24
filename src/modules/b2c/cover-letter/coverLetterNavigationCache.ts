@@ -5,7 +5,7 @@
  * in the background. Keeping this only in memory avoids putting the letter
  * contents in browser storage.
  */
-import type { CoverLetterResponse } from "@/types/coverLetter";
+import type { CoverLetterResponse } from "./types/coverLetter";
 
 const generatedLetters = new Map<string, CoverLetterResponse>();
 
