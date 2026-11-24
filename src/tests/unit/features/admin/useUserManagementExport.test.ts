@@ -19,7 +19,7 @@ vi.mock('@/api/userManagementApi', () => ({
   downloadExportedFile: (...args: unknown[]) => mockDownloadExportedFile(...args),
 }));
 
-vi.mock('@/lib/logger', () => {
+vi.mock('@/modules/foundation/logger/logger', () => {
   const l = { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() };
   return { logger: l, default: l };
 });

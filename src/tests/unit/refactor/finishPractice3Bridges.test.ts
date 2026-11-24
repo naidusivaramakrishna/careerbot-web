@@ -74,12 +74,11 @@ describe("candidate-features/practice finish slice 3 bridges (AB#3546)", () => {
     expect(hits).toEqual(["src/tests/unit/refactor/finishPractice3Bridges.test.ts"]);
   });
 
-  it("mockTestApi.ts keeps its three imports on their legacy paths (rewiring the two sibling bridges grew page JS by 45-100 B gzip on /mock-test routes)", () => {
+  it("mockTestApi.ts imports no legacy path (finish PR AB#3637, owner 2026-11-24: page growth up to +1 KB allowed)", () => {
     const src = read("modules/candidate-features/practice/mockTestApi.ts");
-    expect(src).toContain("import { httpClient } from '@/lib/http';");
-    expect(src).toContain("from '@/lib/mockTestConstants';");
-    expect(src).toContain("from '@/utils/seenQuestionIds';");
-    expect(src).not.toContain("from './mockTestConstants'");
-    expect(src).not.toContain("from './seenQuestionIds'");
+    expect(src).toContain("import { httpClient } from '@/modules/foundation/http/doors/http';");
+    expect(src).toContain("from '@/modules/candidate-features/practice/mockTestConstants';");
+    expect(src).toContain("from '@/modules/candidate-features/practice/seenQuestionIds';");
+    expect(src).not.toMatch(/from '@\/(lib|utils)\//);
   });
 });

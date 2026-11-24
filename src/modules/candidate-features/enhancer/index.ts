@@ -3,7 +3,7 @@
 // (verifyEnhancedRefresh.ts) here; not published in this door (the enhancer HTTP client would reach every door importer); importers keep the
 // old bridge paths until Stage 5. layoutOptions.ts is a layout shim for enhancerApi's unchanged './layoutOptions' import (real file
 // resume-core/layoutOptions.ts, reached through resume-core's doors/layoutOptions split door). AB#3568 rewired the files to front doors and
-// siblings where that adds no page JS (foundation/tracing, resume-core types, ./aiScanResponse, ./appliedFixes); 3 legacy imports stay
-// (enhancerApi -> @/lib/http and @/lib/logger, verifyEnhancedRefresh -> @/api/enhancerApi): their rewires added modules to page/shared chunks.
+// siblings (foundation/tracing, resume-core types, ./aiScanResponse, ./appliedFixes); the finish PR rewired the last 3 legacy imports (enhancerApi ->
+// foundation/http door + foundation/logger, verifyEnhancedRefresh -> ./enhancerApi), so the folder has 0 legacy imports. Old bridges stay until Stage 5.
 export * from './appliedFixes';
 export * from './aiScanResponse';

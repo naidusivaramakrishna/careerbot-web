@@ -8,7 +8,7 @@
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('@/lib/http', () => ({ httpClient: {} }));
+vi.mock('@/modules/foundation/http/http', () => ({ httpClient: {} }));
 
 // Env is stubbed BEFORE the module loads, as a real build inlines NEXT_PUBLIC_*
 // before any code runs.

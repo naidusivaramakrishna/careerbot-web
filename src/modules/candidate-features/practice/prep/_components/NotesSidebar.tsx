@@ -2,7 +2,7 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { FileText, BookOpen, Mic, Code2, Users, Lock, Check, ArrowRight } from "lucide-react";
-import { useMockInterview, MockStageState } from "@/app/(interview)/mock-interview/_context/MockInterviewContext";
+import { useMockInterview, MockStageState } from "@/modules/candidate-features/practice/mock-interview/_context/MockInterviewContext";
 
 interface Stage {
   id: string;

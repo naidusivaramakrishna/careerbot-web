@@ -43,7 +43,7 @@ vi.mock('@/api/userApi', () => ({
 vi.mock('@/api/dashboardApi', () => ({ getDashboardSummary: (...a: unknown[]) => mockGetSummary(...a) }));
 vi.mock('@/api/authApi', () => ({ signOut: vi.fn(), refreshAccessToken: (...a: unknown[]) => mockRefreshUser(...a) }));
 vi.mock('@/api/adminAuthApi', () => ({ refreshAdminToken: (...a: unknown[]) => mockRefreshAdmin(...a) }));
-vi.mock('@/lib/logger', () => {
+vi.mock('@/modules/foundation/logger/logger', () => {
   const l = { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() };
   return { default: l, logger: l };
 });

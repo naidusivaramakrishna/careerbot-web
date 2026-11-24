@@ -1,8 +1,8 @@
-import httpClient from "@/lib/http";
+import httpClient from "@/modules/foundation/http/doors/http";
 import axios from "axios";
 import type { AxiosRequestConfig } from 'axios';
 import { logApiRequest, logApiResponse, logApiError } from "@/modules/foundation/tracing";
-import logger from "@/lib/logger";
+import logger from "@/modules/foundation/logger";
 import { appendLayoutParams, type LayoutOptions } from "./layoutOptions";
 import type { ParseResumeResponse, EnhancedResumeHistoryItem, EnhanceResumeResponse, UpdateEnhancedResumeRequest } from '@/modules/candidate-features/resume-core';
 import { normalizeScanResponse } from './aiScanResponse';

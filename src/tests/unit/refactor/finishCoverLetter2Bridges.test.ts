@@ -103,16 +103,16 @@ const ITEMS: Item[] = [
     newVerifyEnhancedRefresh as Mod, ["verifyFreshEnhancement"], []],
 ];
 
-// the relative imports each moved file had at its old path (byte-identical, so unchanged), and what they resolve to now; AB#3568 (finish of
+// the relative imports each moved file had at its old path (byte-identical, so unchanged), and what they resolve to now; AB#3568 (move of
 // candidate-features/enhancer) rewired two own-module bridges to their siblings: enhancerApi + './aiScanResponse',
-// verifyEnhancedRefresh + './appliedFixes'
+// verifyEnhancedRefresh + './appliedFixes'; the finish PR (AB#3638) also pointed verifyEnhancedRefresh at './enhancerApi'
 const RELATIVE: Record<string, string[]> = {
   [`${CL}coverLetterApi.ts`]: ["./types/coverLetter", "./coverLetterMessages", "./coverLetterMessages"], // finish AB#3636: legacy bridge imports rewired in-module
   [`${CL}components/CoverLetterTemplatePreview.tsx`]: [],
   [`${CL}components/CoverLetterView.tsx`]: ["../types/coverLetter", "../hooks/useCoverLetterTemplates", "../hooks/useDefaultCoverLetterTemplate", "../hooks/useDownloadCoverLetter", "../hooks/useUpdateCoverLetter", "../coverLetterMessages", "./CoverLetterTemplatePreview", "./CoverLetterStatusPill", "./WarningBanner", "./JDMatchMatrix", "../_utils/matchLabel", "../types/coverLetter", "../types/coverLetter"],
   [`${CL}components/JDMatchMatrix.tsx`]: ["../types/coverLetter", "../_utils/matchLabel"],
   [`${EN}enhancerApi.ts`]: ["./layoutOptions", "./aiScanResponse"],
-  [`${EN}verifyEnhancedRefresh.ts`]: ["./appliedFixes"],
+  [`${EN}verifyEnhancedRefresh.ts`]: ["./enhancerApi", "./appliedFixes"],  // AB#3638 (finish): ./enhancerApi replaced @/api/enhancerApi
 };
 
 // layout shims: [file under src/, exact text]; AB#3568 pointed the enhancer shim at resume-core's layoutOptions split door

@@ -14,6 +14,6 @@ export type {
   HistoryResponse,
   QuotaResponse,
   RunResult,
-} from '@/app/coding-test/_lib/types';
+} from '@/modules/assessment-runner/coding/doors/types';
 
-export { CRITERION_ORDER } from '@/app/coding-test/_lib/types';
+export { CRITERION_ORDER } from '@/modules/assessment-runner/coding/doors/types';

@@ -20,12 +20,12 @@ vi.mock("next/dynamic", () => ({
   default: () => (props: { onStart?: () => void }) =>
     props.onStart ? <button type="button" onClick={props.onStart}>Start Section</button> : null,
 }));
-vi.mock("@/api/communicationApi", () => ({
+vi.mock("@/modules/candidate-features/practice/communicationApi", () => ({
   getCurrentQuestion: mocks.getCurrentQuestion,
   getNextQuestion: mocks.getNextQuestion,
 }));
-vi.mock("@/utils/audioUtils", () => ({ saveTextAnswer: mocks.saveTextAnswer }));
-vi.mock("@/lib/logger", () => ({ default: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() } }));
+vi.mock("@/modules/assessment-runner/kit/audioUtils", () => ({ saveTextAnswer: mocks.saveTextAnswer }));
+vi.mock("@/modules/foundation/logger/logger", () => ({ default: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() } }));
 
 const pages = [
   {

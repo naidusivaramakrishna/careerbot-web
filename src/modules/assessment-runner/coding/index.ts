@@ -9,7 +9,7 @@
 // config/codingTest.ts (CODING_TEST_API, AB#3538, from candidate-features/practice) is read by leaf path and not exported here.
 // Still at their old path: the unused _components (GradingResultPanel, SubmissionPanel, TestCasePanel; Stage 5 list).
 // Split doors (doors/, AB#3542, used by assessment-runner/kit): types and ui.
-// No run-client, CodeEditor or OutputPanel door: kit/CodingStep keeps @/app/coding-test/_lib/runApi and its lazy legacy CodeEditor and OutputPanel imports (a door added a re-export module to JS chunks).
+// Split doors (doors/, AB#3542, AB#3637 finish): types, ui, codingTestConfig, runApi, CodeEditor and OutputPanel (the last three are the very shape of the old bridges, so no page gains a module).
 export * from './types';
 export * from './ui';
 export { default as CelebrationModal } from './_components/CelebrationModal';
