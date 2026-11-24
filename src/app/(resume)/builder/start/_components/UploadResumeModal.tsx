@@ -57,7 +57,7 @@ async function countAppliedFixes(result: EnhanceResult): Promise<number> {
   }
 }
 
-const MAX_FILE_SIZE_MB = 10;
+const MAX_FILE_SIZE_MB = 5;
 
 /**
  * The API refused the role: `target_role_required` (the resume names none), or a 422 whose

@@ -85,16 +85,15 @@ const proofItems: { icon: LucideIcon; label: string }[] = [
   { icon: Globe, label: 'Global job search tools' },
 ];
 
-const linkClass = 'whitespace-nowrap text-sm font-medium leading-5 text-white underline-offset-4 transition-opacity hover:underline focus-visible:underline';
-// Link-group links are a notch smaller than the bottom bar text.
-const columnLinkClass = 'whitespace-nowrap text-[13px] font-medium leading-5 text-white underline-offset-4 hover:underline focus-visible:underline';
+const linkClass = 'whitespace-nowrap text-[14.88px] font-semibold leading-[1.65] text-white underline-offset-4 hover:underline focus-visible:underline';
+const columnLinkClass = 'text-[14.88px] font-medium leading-[1.65] text-white/[.88] underline-offset-4 hover:text-white hover:underline focus-visible:underline';
 
 // `cta` is optional: pages with their own call-to-action (jobs, ATS, cover letter, blog) pass one and get a slim
 // banner above the footer; the landing page and builder don't, matching the design.
 export default function LandingFooter({ cta }: { cta?: FooterCta }) {
   return (
-    <footer className="bg-[#2557a7] text-white">
-      <div className="mx-auto max-w-[1536px] px-5 pb-7 pt-10 sm:px-8 lg:pt-8 xl:px-[100px]">
+    <footer className="bg-[#2557a7] pt-12 text-white min-[621px]:pt-16">
+      <div className="mx-auto max-w-[1180px] px-6">
         {cta && (
           <div className="mb-10 flex flex-col gap-4 rounded-lg bg-white/10 px-6 py-5 ring-1 ring-white/25 sm:flex-row sm:items-center sm:justify-between">
             <div>
@@ -120,32 +119,29 @@ export default function LandingFooter({ cta }: { cta?: FooterCta }) {
           </div>
         )}
 
-        <div className="grid gap-10 lg:grid-cols-[39.8%_minmax(0,1fr)] lg:gap-x-0">
-          <div>
+        <div className="grid grid-cols-2 gap-x-6 gap-y-9 min-[621px]:grid-cols-3 min-[621px]:gap-x-9 min-[621px]:gap-y-12 min-[1021px]:grid-cols-[1.5fr_1fr_1.15fr_.95fr_1fr]">
+          <div className="col-span-full min-[1021px]:col-span-1 min-[1021px]:row-span-2">
             <Link href="/" aria-label="CareerBOT home" className="inline-block">
-              <BrandLogo tone="light" iconSize={35} textClassName="text-[30px] sm:text-4xl" />
+              <BrandLogo tone="light" iconSize={46} textClassName="text-[24.8px] font-extrabold tracking-[-.02em]" />
             </Link>
-            <p className="mt-5 max-w-[380px] pl-[5px] text-sm font-normal leading-[1.4]">
+            <p className="mt-5 max-w-[300px] text-[15.68px] leading-[1.6] text-white/[.92]">
               Resume-ready, job-ready, and interview-ready career workflows for job seekers worldwide.
             </p>
-            <ul className="mt-[30px] flex flex-col gap-[7px] pl-[15px]">
+            <ul className="mt-[26px] grid list-none gap-[13px] p-0 text-[15.2px] font-semibold">
               {proofItems.map(({ icon: Icon, label }) => (
-                <li key={label} className="flex items-center gap-[9px] text-sm font-medium leading-5">
-                  <Icon size={16} strokeWidth={1.5} aria-hidden="true" className="shrink-0" />
+                <li key={label} className="flex items-center gap-[11px]">
+                  <Icon size={19} strokeWidth={1.8} aria-hidden="true" className="shrink-0" />
                   {label}
                 </li>
               ))}
             </ul>
           </div>
 
-          <nav
-            aria-label="Footer"
-            className="grid grid-cols-2 gap-x-6 gap-y-9 lg:grid-cols-[repeat(4,max-content)] lg:justify-between lg:gap-y-[29px] lg:pt-6"
-          >
+          <nav aria-label="Footer" className="contents">
             {columns.map((column) => (
               <div key={column.heading}>
-                <h3 className="mb-5 text-base font-semibold leading-6">{column.heading}</h3>
-                <ul className="flex flex-col gap-[9px] text-sm leading-5">
+                <h3 className="mb-[18px] text-[16.32px] font-bold leading-[1.18]">{column.heading}</h3>
+                <ul className="grid list-none gap-3 p-0">
                   {column.links.map((link) => (
                     <li key={link.label}>
                       {link.href.startsWith('mailto:') ? (
@@ -165,17 +161,17 @@ export default function LandingFooter({ cta }: { cta?: FooterCta }) {
           </nav>
         </div>
 
-        <div className="mt-10 flex flex-col items-center gap-3 border-t border-white/50 pt-[13px] text-sm font-medium leading-5 lg:mt-[33px] lg:flex-row lg:justify-between">
-          <p>Copyright 2026 CareerBot. All rights reserved.</p>
-          <div className="flex flex-wrap items-center justify-center gap-x-[25px] gap-y-2">
+        <div className="mt-11 flex flex-col flex-wrap items-start justify-between gap-x-[22px] gap-y-[14px] border-t border-white/35 pb-[26px] pt-[22px] text-[14.88px] font-semibold text-white min-[621px]:mt-14 min-[621px]:flex-row min-[621px]:items-center">
+          <p>Copyright 2026 CareerBOT. All rights reserved.</p>
+          <div className="flex flex-wrap items-center gap-[18px]">
             <Link href="/terms-of-service" className={linkClass}>
               Terms of Service
             </Link>
-            <span aria-hidden="true" className="h-[15px] w-px bg-white" />
+            <span aria-hidden="true" className="h-4 w-px bg-white/45" />
             <Link href="/privacy-policy" className={linkClass}>
               Privacy Policy
             </Link>
-            <span aria-hidden="true" className="h-[15px] w-px bg-white" />
+            <span aria-hidden="true" className="h-4 w-px bg-white/45" />
             <a href="mailto:support@careerbot.com" className={linkClass}>
               support@careerbot.com
             </a>

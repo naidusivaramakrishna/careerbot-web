@@ -52,7 +52,7 @@ const docxFile = (name = 'resume.docx') =>
 const oversizedFile = () => {
   const file = pdfFile('large.pdf');
   Object.defineProperty(file, 'size', {
-    value: 11 * 1024 * 1024,
+    value: 6 * 1024 * 1024,
   });
   return file;
 };
@@ -145,13 +145,13 @@ describe('UploadResumeModal', () => {
     });
   });
 
-  it('shows validation error for files above 10MB and does not call APIs', async () => {
+  it('shows validation error for files above 5MB and does not call APIs', async () => {
     const { container } = renderModal();
     const input = container.querySelector('input[type="file"]') as HTMLInputElement;
 
     fireEvent.change(input, { target: { files: [oversizedFile()] } });
 
-    expect(await screen.findByText('File exceeds 10MB limit.')).toBeInTheDocument();
+    expect(await screen.findByText('File exceeds 5MB limit.')).toBeInTheDocument();
     expect(mockParseResumeForEnhancer).not.toHaveBeenCalled();
     expect(mockEnhanceResume).not.toHaveBeenCalled();
   });
