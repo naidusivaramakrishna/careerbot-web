@@ -87,7 +87,7 @@ const LEGACY = /from\s*['"]@\/(?:lib|components|app|api)\//;
 // old paths the rewired consumers no longer load; (consumer file name fragment) a test mocking one must not load a consumer
 const BYPASSED = ["@/lib/http", "@/lib/logger", "@/components/common/Switch", "@/api/adminMonitoringApi", "@/api/adminDashboardOverviewApi", "@/app/admin/_components/TimeTabs"];
 const CONSUMERS = ["useAdminNotifications", "RealtimeStats", "useSystemMonitoring", "TicketAttachments", "SystemLogsSection", "ApiRequestsSection",
-  "ResourceUsageSection", "adminMonitoringApi", "adminDashboardOverviewApi", "adminFeatureFlagsApi", "adminNotificationsApi", "AdminNotificationBell"];
+  "ResourceUsageSection", "adminMonitoringApi", "adminDashboardOverviewApi", "adminFeatureFlagsApi", "adminNotificationsApi", "AdminNotificationBell", "TicketDetailDrawer", "useAdminTickets"];
 const mocksOld = (text: string) =>
   BYPASSED.filter((p) => new RegExp(`vi\\s*\\.\\s*(?:mock|doMock|importActual)\\s*(?:<[^>]*>)?\\s*\\(\\s*['"\`]${p.replace(/[/.]/g, "\\$&")}['"\`]`).test(text));
 const offending = (text: string) => (mocksOld(text).length > 0 && CONSUMERS.some((c) => text.includes(c)) ? mocksOld(text) : []);
@@ -109,6 +109,10 @@ describe("finish b2c/admin import rewire", () => {
       .filter((f) => LEGACY.test(readFileSync(f, "utf8")) && !LEFT.has(rel(f)))
       .map(rel);
     expect(bad).toEqual([]);
+  });
+
+  it("every listed leftover still has a legacy import (no stale exemption)", () => {
+    for (const f of LEFT) expect(LEGACY.test(readFileSync(join(SRC, f), "utf8"))).toBe(true);
   });
 
   it("the bypass guard: no test mocks an old path next to a rewired consumer", () => {
