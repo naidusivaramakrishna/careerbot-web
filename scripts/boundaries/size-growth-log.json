@@ -89,7 +89,7 @@
     },
     {
       "date": "2026-11-24",
-      "pr": null,
+      "pr": 621,
       "ado": 3658,
       "title": "web b2c/admin import rewire (moved, not finished)",
       "pages_grown": "195 of 207 routes changed (+/-); 6 admin pages grew +137..+174 B raw, others within +/-4 B",
