@@ -278,14 +278,20 @@ function hasOwnStoredScan(resumeId: string | null, account: string): boolean {
  *   - the account could be read at only one end: contested too. It is not verified for the whole scan, so it is not
  *     assigned to the account that happened to be readable (the other end could have been another account's sign-in).
  *     currentAccount has already refreshed an expired access token, so this is a check that failed outright;
- *   - neither end known (signed out throughout): no record, like an older scan.
+ *   - signed out at both ends (currentAccountState: the check and the refresh were both refused): no record, like an
+ *     older scan;
+ *   - no account read at either end, and not confirmed signed out at both (a timeout, a network error or a 5xx): contested.
+ *     The scan ran for some account that could not be verified; with no record it would show as an older scan to any
+ *     account signed in later on this browser.
  */
-export function atsScanClaimOutcome(before: string | null, after: string | null): { owner: string } | "contested" | null {
-  if (!before && !after) return null;
+export function atsScanClaimOutcome(before: AccountReading, after: AccountReading): { owner: string } | "contested" | null {
   // An account is the scan's only when it was read at both ends and was the same: a scan is never assigned to an account
   // that was not verified for the whole scan (the unreadable end could have been anybody, e.g. another tab's sign-in).
-  return before === after && before ? { owner: before } : "contested";
+  if (before.account && before.account === after.account) return { owner: before.account };
+  return !before.account && !after.account && before.signedOut && after.signedOut ? null : "contested";
 }
+/** An account read as currentAccountState answers it. */
+type AccountReading = { account: string | null; signedOut: boolean };
 
 /**
  * Call when a scan starts; call what it returns with the stored scan once it is stored. The scan is recorded as
@@ -294,17 +300,17 @@ export function atsScanClaimOutcome(before: string | null, after: string | null)
  */
 const pendingClaims: Record<string, Promise<void>> = {};
 export function startAtsScanClaim(): (scan: unknown) => void {
-  const startedFor = currentAccount();
+  const startedFor = currentAccountState();
   return (scan) => {
     const stamp = atsScanStamp(scan);
     if (!stamp) return;
     markAtsScanPending(scan); // visible to every tab until the record is written
-    const claim = Promise.all([startedFor, currentAccount()]).then(([before, after]) => {
+    const claim = Promise.all([startedFor, currentAccountState()]).then(([before, after]) => {
       const outcome = atsScanClaimOutcome(before, after);
       if (outcome === "contested") recordAtsScanContested(scan);
       else if (outcome) recordAtsScanOwner(scan, outcome.owner);
     }).finally(() => {
-      clearAtsScanPending(scan); // also when nothing was recorded (signed out throughout)
+      clearAtsScanPending(scan); // also when nothing was recorded (signed out at both ends)
       if (pendingClaims[stamp] === claim) delete pendingClaims[stamp];
     });
     pendingClaims[stamp] = claim;

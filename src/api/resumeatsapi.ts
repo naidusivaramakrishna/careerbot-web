@@ -7,7 +7,7 @@ import { apiErrorCode, TARGET_ROLE_REQUIRED } from "@/utils/apiErrorCode";
 import { cleanTargetRole, resolveTargetRole } from "@/utils/targetRole";
 import { PROJECTION_KEYS } from "@/utils/aiScanResponse";
 import { isNetworkFetchFailure, NETWORK_FAILURE_MESSAGE } from "@/utils/networkError";
-import { readAtsAnalysis } from "@/lib/atsAnalysisStore";
+import { keepAtsScanRecordWithScan, readAtsAnalysis } from "@/lib/atsAnalysisStore";
 
 /**
  * No role anywhere on the resume: the caller asks the user for one (the API requires it, as careerbot-ai does).
@@ -82,6 +82,8 @@ export function storeAtsAnalysis(key: string, payload: unknown): void {
       try { localStorage.removeItem(key); } catch { /* non-fatal */ }
     }
   }
+  // A rewrite of a scan whose owner this tab could keep only in sessionStorage must not leave it shared, ownerless.
+  keepAtsScanRecordWithScan(payload);
 }
 
 // readAtsAnalysis (localStorage first, then the quota fallback) lives in lib/atsAnalysisStore.ts, next to the

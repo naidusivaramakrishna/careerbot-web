@@ -122,9 +122,67 @@ export function markAtsScanPending(scan: unknown): void {
   const stamp = atsScanStamp(scan);
   if (!stamp) return;
   const value = JSON.stringify({ at: Date.now() });
-  for (const storage of OWNER_STORAGES) {
-    try { storage().setItem(ATS_SCAN_PENDING_PREFIX + stamp, value); return; } catch { /* full or unavailable: try the next one */ }
+  try { localStorage.setItem(ATS_SCAN_PENDING_PREFIX + stamp, value); return; } catch { /* full or unavailable */ }
+  // Only this tab could see the marker: other tabs must not see the scan either (unshareScan).
+  try { sessionStorage.setItem(ATS_SCAN_PENDING_PREFIX + stamp, value); } catch { /* unavailable */ }
+  unshareScan(scan);
+}
+
+/** Whether `key` is in localStorage, which every tab (and every account) in this browser reads. */
+function isShared(key: string): boolean {
+  try { return localStorage.getItem(key) !== null; } catch { return false; }
+}
+
+/**
+ * Moves `scan`'s copies out of localStorage into this tab's sessionStorage. Used when its record or pending marker could
+ * only be kept in sessionStorage (localStorage full): left shared, the scan would read in every other tab as an older
+ * scan with no record, shown to any account. A copy that does not fit in sessionStorage is dropped: the scan is then not
+ * shown, never shown without its owner. Only the two keys a scan of its resume is stored under (storeAtsAnalysis).
+ */
+function unshareScan(scan: unknown): void {
+  for (const [key, value] of copiesOf(scan)) {
+    try { sessionStorage.setItem(key, value); } catch { /* no room in this tab either: dropped below */ }
+    // Read again: another tab may have stored a newer scan under the key meanwhile, which stays.
+    try { if (localStorage.getItem(key) === value) localStorage.removeItem(key); } catch { /* unavailable */ }
   }
+}
+
+/** The copies of `scan` in `storage` ([key, value]): the two keys a scan of its resume is stored under, holding this scan. */
+function copiesOf(scan: unknown, storage: () => Storage = () => localStorage): Array<[string, string]> {
+  const stamp = atsScanStamp(scan);
+  if (!stamp) return [];
+  const resumeId = (scan as Record<string, unknown>).resume_id;
+  const copies: Array<[string, string]> = [];
+  for (const key of [...(typeof resumeId === "string" && resumeId ? [`atsAnalysis_${resumeId}`] : []), "atsAnalysisData"]) {
+    try {
+      const value = storage().getItem(key);
+      if (value !== null && atsScanStamp(JSON.parse(value)) === stamp) copies.push([key, value]);
+    } catch { /* unavailable or corrupt: not this scan */ }
+  }
+  return copies;
+}
+
+/**
+ * Call after writing `scan` (storeAtsAnalysis, the report page's writeReportCache): its record must be where the scan is.
+ *   - A copy in localStorage whose record or pending marker this tab could keep only in sessionStorage is taken back out
+ *     of localStorage (unshareScan).
+ *   - A scan only this tab holds now (its write fell back to sessionStorage) keeps a copy of its shared record in this
+ *     tab: another tab's pruneOwners cannot see the scan and drops the shared record.
+ * A scan with no record anywhere (an older one) is left as it is.
+ */
+export function keepAtsScanRecordWithScan(scan: unknown): void {
+  const stamp = atsScanStamp(scan);
+  if (!stamp) return;
+  const keys = [ATS_SCAN_OWNER_PREFIX + stamp, ATS_SCAN_PENDING_PREFIX + stamp];
+  const inThisTab = (key: string) => { try { return sessionStorage.getItem(key) !== null; } catch { return false; } };
+  if (copiesOf(scan).length > 0) {
+    if (keys.some(inThisTab) && !keys.some(isShared)) unshareScan(scan);
+    return;
+  }
+  try {
+    const shared = localStorage.getItem(keys[0]);
+    if (shared !== null && !inThisTab(keys[0]) && copiesOf(scan, () => sessionStorage).length > 0) sessionStorage.setItem(keys[0], shared);
+  } catch { /* unavailable or full: the record stays shared only */ }
 }
 
 /** Removes the marker (every storage a marker may have fallen back to). */
@@ -163,17 +221,25 @@ function writeRecord(scan: unknown, record: { account: string } | { contested: t
   const stamp = atsScanStamp(scan);
   if (!stamp) return;
   const key = ATS_SCAN_OWNER_PREFIX + stamp;
-  if (readOwner(key)) { clearAtsScanPending(scan); return; }
+  // The scan leaves localStorage before its shared marker goes whenever its record is not there too (unshareScan).
+  if (readOwner(key)) { if (!isShared(key)) unshareScan(scan); clearAtsScanPending(scan); return; }
   const value = JSON.stringify({ ...record, at: Date.now() });
-  for (const storage of OWNER_STORAGES) {
+  // The record of a scan only this tab holds (its sessionStorage, no localStorage copy) stays in this tab too: a shared
+  // record would be pruned by any other tab (pruneOwners sees its own sessionStorage only), leaving the scan here with
+  // no record.
+  const onlyHere = copiesOf(scan).length === 0 && copiesOf(scan, () => sessionStorage).length > 0;
+  const storages = onlyHere ? [...OWNER_STORAGES].reverse() : OWNER_STORAGES;
+  for (const storage of storages) {
     try {
       const target = storage();
       target.setItem(key, value);
+      if (storage !== OWNER_STORAGES[0]) unshareScan(scan); // the record is in this tab's sessionStorage only
       pruneOwners(target);
       clearAtsScanPending(scan);
       return;
     } catch { /* full or unavailable: try the next one */ }
   }
+  unshareScan(scan); // recorded nowhere: not left shared once its marker is cleared
 }
 
 /** The account `scan` was made for, or null when it is not known (an older scan, one stored without an account, or a

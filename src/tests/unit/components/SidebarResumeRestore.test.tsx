@@ -701,24 +701,49 @@ describe("an ATS report is reopened only when its scan is the signed-in account'
     expect(isAtsScanContested(stored)).toBe(false);
   });
 
-  // State matrix of the claim rule: account at the start × account at the end (known A / unknown / other B).
+  // State matrix of the claim rule: account at the start × account at the end (known A / unknown / signed out / other B).
+  const known = (id: string) => ({ account: id, signedOut: false });
+  const unknown = { account: null, signedOut: false };
+  const out = { account: null, signedOut: true };
   it.each([
-    [A, A, { owner: A }],
-    [A, null, "contested"],
-    [null, A, "contested"],
-    [A, B, "contested"],
-    [B, A, "contested"],
-    [null, null, null],
-  ] as const)("claim outcome (%s, then %s) is %j", (before, after, expected) => {
+    ["A", "A", { owner: A }, known(A), known(A)],
+    ["A", "unknown", "contested", known(A), unknown],
+    ["unknown", "A", "contested", unknown, known(A)],
+    ["A", "B", "contested", known(A), known(B)],
+    ["B", "A", "contested", known(B), known(A)],
+    ["A", "signed out", "contested", known(A), out],
+    ["signed out", "signed out", null, out, out],
+    // P1 (round 7): unreadable at both ends is not "signed out throughout".
+    ["unknown", "unknown", "contested", unknown, unknown],
+    ["signed out", "unknown", "contested", out, unknown],
+    ["unknown", "signed out", "contested", unknown, out],
+  ] as const)("claim outcome (%s, then %s) is %j", (_b, _a, expected, before, after) => {
     expect(atsScanClaimOutcome(before, after)).toEqual(expected);
   });
 
   it("a scan made while signed out has no owner", async () => {
     account.server = null;
+    refresh.mockRejectedValue(Object.assign(new Error("refresh rejected"), { response: { status: 401 } })); // the session is gone
     startAtsScanClaim()(stored);
     await waitFor(() => expect(fetch).toHaveBeenCalledWith("/api/auth/stream-token", expect.objectContaining({ cache: "no-store" })));
-    await flush();
+    await atsScanClaimSettled(stored);
     expect(atsScanOwner(stored)).toBeNull();
+    expect(isAtsScanContested(stored)).toBe(false);
+  });
+
+  // P1 (round 7): both account checks timing out or failing (5xx) is not a sign-out. Left without a record the scan read as an
+  // older scan, shown to any account; it is contested (shown to nobody) instead.
+  it.each([
+    ["answers 5xx", () => Promise.resolve({ ok: false, status: 503, json: async () => ({}) } as Response)],
+    ["fails (network, timeout)", () => Promise.reject(new TypeError("Failed to fetch"))],
+  ])("a scan whose account check %s at both ends is contested, not an older scan", async (_name, answer) => {
+    vi.mocked(fetch).mockImplementation(answer as never);
+    const claim = startAtsScanClaim();
+    claim(stored);
+    await atsScanClaimSettled(stored);
+    expect(refresh).not.toHaveBeenCalled(); // not a 401: nothing to refresh
+    expect(isAtsScanContested(stored)).toBe(true);
+    expect(isAtsScanClaimPending(stored)).toBe(false);
   });
 
   it("two scans recorded at once keep both owners", () => {
