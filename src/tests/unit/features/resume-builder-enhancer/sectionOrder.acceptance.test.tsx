@@ -33,8 +33,8 @@ vi.mock("@/api/resumeApi", () => ({
   deleteResumeSection: vi.fn(),
   getAllResumes: vi.fn().mockResolvedValue([]),
 }));
-vi.mock("@/api/enhancerApi", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/api/enhancerApi")>()),
+vi.mock("@/modules/candidate-features/enhancer/enhancerApi", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/modules/candidate-features/enhancer/enhancerApi")>()),
   getEnhancedResume: vi.fn(),
 }));
 vi.mock("@/app/(resume)/templates/_utils/sectionOrder", () => ({ getSectionOrder: vi.fn(() => TEMPLATE) }));

@@ -1,4 +1,4 @@
-import { getEnhancedResume } from "@/api/enhancerApi";
+import { getEnhancedResume } from "./enhancerApi";
 import { countUserAppliedFixes } from "./appliedFixes";
 
 type RefreshResult = {
