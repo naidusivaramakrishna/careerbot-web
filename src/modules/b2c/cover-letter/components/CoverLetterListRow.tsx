@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { MoreVertical } from "lucide-react";
-import type { CoverLetterListItem } from "@/types/coverLetter";
+import type { CoverLetterListItem } from "../types/coverLetter";
 import CoverLetterStatusPill from "./CoverLetterStatusPill";
 
 /**

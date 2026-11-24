@@ -11,7 +11,7 @@ import {
 import type {
   JdMatchMatrixEntry,
   JdMatchStatus,
-} from "@/types/coverLetter";
+} from "../types/coverLetter";
 import { getMatchAlignmentLabel, getMatchBarTone } from "../_utils/matchLabel";
 
 export interface JDMatchMatrixProps {

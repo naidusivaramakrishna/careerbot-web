@@ -4,8 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   listCoverLetterTemplates,
   CoverLetterApiError,
-} from "@/api/coverLetterApi";
-import type { CoverLetterTemplate } from "@/types/coverLetter";
+} from "../coverLetterApi";
+import type { CoverLetterTemplate } from "../types/coverLetter";
 
 export const FALLBACK_COVER_LETTER_TEMPLATES: CoverLetterTemplate[] = [
   {

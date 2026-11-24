@@ -107,10 +107,10 @@ const ITEMS: Item[] = [
 // candidate-features/enhancer) rewired two own-module bridges to their siblings: enhancerApi + './aiScanResponse',
 // verifyEnhancedRefresh + './appliedFixes'
 const RELATIVE: Record<string, string[]> = {
-  [`${CL}coverLetterApi.ts`]: [],
+  [`${CL}coverLetterApi.ts`]: ["./types/coverLetter", "./coverLetterMessages", "./coverLetterMessages"], // finish AB#3636: legacy bridge imports rewired in-module
   [`${CL}components/CoverLetterTemplatePreview.tsx`]: [],
-  [`${CL}components/CoverLetterView.tsx`]: ["./CoverLetterTemplatePreview", "./CoverLetterStatusPill", "./WarningBanner", "./JDMatchMatrix", "../_utils/matchLabel"],
-  [`${CL}components/JDMatchMatrix.tsx`]: ["../_utils/matchLabel"],
+  [`${CL}components/CoverLetterView.tsx`]: ["../types/coverLetter", "./CoverLetterTemplatePreview", "./CoverLetterStatusPill", "./WarningBanner", "./JDMatchMatrix", "../_utils/matchLabel", "../types/coverLetter", "../types/coverLetter"],
+  [`${CL}components/JDMatchMatrix.tsx`]: ["../types/coverLetter", "../_utils/matchLabel"],
   [`${EN}enhancerApi.ts`]: ["./layoutOptions", "./aiScanResponse"],
   [`${EN}verifyEnhancedRefresh.ts`]: ["./appliedFixes"],
 };

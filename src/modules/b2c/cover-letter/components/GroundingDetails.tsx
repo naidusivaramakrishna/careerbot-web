@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { ChevronDown, ChevronUp, ShieldCheck } from "lucide-react";
-import type { Grounding } from "@/types/coverLetter";
+import type { Grounding } from "../types/coverLetter";
 
 export interface GroundingDetailsProps {
   grounding: Grounding;
