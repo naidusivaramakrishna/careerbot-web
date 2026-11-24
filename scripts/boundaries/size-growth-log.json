@@ -34,6 +34,14 @@
       "max_per_page": "+98 B raw (/[letterId]); history +83 B, new +38 B (gz -740/+27/-860 B)",
       "total_static_js": "+219 B raw",
       "cause": "foundation/http door + in-module coverLetterMessages/hook leaves bundled beside the old bridges (still used by other importers) until Stage 5"
+    },
+    {
+      "date": "2026-11-24",
+      "pr": "web finish resume-core pass 2 (AB#3644)",
+      "pages_grown": "207 of 207 routes (raw), 3 of 50 lazy chunks",
+      "max_per_page": "+775 B raw on /(resume)/builder/start (max gz +554 B on /templates); lazy chunks max +581 B",
+      "total_static_js": "+7690 B of 10094424 (+0.08%)",
+      "cause": "http + logger doors, profile/resume-builder split doors, blankEntries leaf+bridge load beside the old bridges (still used by other importers) until Stage 5; resumeRegion + hooks resumeApi self-bridge rewires reverted (3 builder pages were +1030..+1277 B)"
     }
   ]
 }
