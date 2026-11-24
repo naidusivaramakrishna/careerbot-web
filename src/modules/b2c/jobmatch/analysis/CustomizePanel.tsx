@@ -15,8 +15,8 @@ import {
   isDefaultCustomization,
   type ResumeCustomization,
 } from "./customization";
-import { JOBMATCH_TEMPLATES, DEFAULT_TEMPLATE_KEY } from "@/app/(jobs)/jobmatch/_components/resume/jobMatchTemplates";
-import CatalogueThumbnail from "@/app/browse-templates/_components/CatalogueThumbnail";
+import { JOBMATCH_TEMPLATES, DEFAULT_TEMPLATE_KEY } from "../resume/jobMatchTemplates";
+import CatalogueThumbnail from "@/modules/candidate-features/resume-builder/doors/CatalogueThumbnail";
 
 interface CustomizePanelProps {
   readonly value: ResumeCustomization;

@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { FileText, Globe, ShieldCheck } from "lucide-react";
-import { COMPANY_CONFIG } from "@/config/company";
+import { COMPANY_CONFIG } from "@/modules/foundation/config/doors/company";
 import styles from "./JobMatchFooter.module.css";
 
 const columns = [

@@ -8,16 +8,16 @@
 
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import type { TemplateResponse } from "@/api/resumeApi";
-import Template2 from "@/app/(resume)/templates/Template2";
-import Template3 from "@/app/(resume)/templates/Template3";
-import Template4 from "@/app/(resume)/templates/Template4";
+import type { TemplateResponse } from "@/modules/candidate-features/resume-core/doors/resumeApi";
+import Template2 from "@/modules/candidate-features/resume-builder/doors/Template2";
+import Template3 from "@/modules/candidate-features/resume-builder/doors/Template3";
+import Template4 from "@/modules/candidate-features/resume-builder/doors/Template4";
 import type { ResumeData, ResumeStyle } from "@/app/(resume)/builder/creation/_context/ResumeContext";
-import { STYLE_CATALOGUES, CATALOGUE_LAYOUT_MAP, type HeaderLayout } from "@/app/(resume)/builder/creation/_utils/templateStyles";
-import { RESUME_BODY_FONT_SIZE, RESUME_NAME_FONT_SIZE, RESUME_SECTION_HEADING_FONT_SIZE } from "@/app/(resume)/builder/creation/_utils/typography";
-import { getSectionOrderByDomainAndCareer, getSectionOrderFromTemplate, addCareerLevelSections } from "@/app/(resume)/templates/_utils/domainSectionOrder";
-import { detectCareerLevel } from "@/app/(resume)/templates/_utils/careerLevel";
-import { mapParserOutputToBuilderData } from "@/utils/resumeMappers";
+import { STYLE_CATALOGUES, CATALOGUE_LAYOUT_MAP, type HeaderLayout } from "@/modules/candidate-features/resume-builder/doors/templateStyles";
+import { RESUME_BODY_FONT_SIZE, RESUME_NAME_FONT_SIZE, RESUME_SECTION_HEADING_FONT_SIZE } from "@/modules/candidate-features/resume-builder/doors/typography";
+import { getSectionOrderByDomainAndCareer, getSectionOrderFromTemplate, addCareerLevelSections } from "@/modules/candidate-features/resume-builder/doors/domainSectionOrder";
+import { detectCareerLevel } from "@/modules/candidate-features/resume-builder/doors/careerLevel";
+import { mapParserOutputToBuilderData } from "@/modules/candidate-features/resume-core/doors/resumeMappers";
 import { resolveResumeData, categorizeTechnicalSkills, SectionActions, type JobMatchTemplateProps } from "./useResolvedResumeData";
 import { getJobMatchTemplate } from "./jobMatchTemplates";
 

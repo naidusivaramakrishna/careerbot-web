@@ -32,8 +32,8 @@ import {
   Plus,
   Loader2,
 } from "lucide-react";
-import { resultColor } from "@/app/(jobs)/jobmatch/_components/analysis/resultsSummary";
-import { impactFromPenalties } from "@/lib/job-match/sectionImpact";
+import { resultColor } from "./resultsSummary";
+import { impactFromPenalties } from "../sectionImpact";
 
 function parseScore(raw: unknown): number | null {
   if (raw == null || raw === "") return null;

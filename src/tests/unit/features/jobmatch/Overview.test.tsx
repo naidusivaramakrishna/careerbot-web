@@ -14,8 +14,8 @@ vi.mock("@/api/parserApi", () => ({
   parseResume: vi.fn(), parseJDFile: vi.fn(), parseJDText: vi.fn(), parseJDUrl: vi.fn(),
   matchResumeAndJD: vi.fn(), getResume: vi.fn(), getMatchAnalytics: vi.fn(),
 }));
-vi.mock("@/api/extensionApi", () => ({ getExtensionSession: vi.fn() }));
-vi.mock("@/utils/jobmatchSession", () => ({ writeJobmatchSessionSnapshot: vi.fn(() => true) }));
+vi.mock("@/modules/b2c/jobs/extensionApi", () => ({ getExtensionSession: vi.fn() }));
+vi.mock("@/modules/b2c/jobmatch/jobmatchSession", () => ({ writeJobmatchSessionSnapshot: vi.fn(() => true) }));
 vi.mock("sonner", () => ({ toast: { warning: vi.fn(), error: vi.fn(), success: vi.fn(), info: vi.fn() } }));
 vi.mock("@/modules/b2c/jobmatch/analysis/MatchResultsOverview", () => ({
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -28,7 +28,7 @@ vi.mock("@/modules/b2c/jobmatch/analysis/AnalysisContent", () => ({
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   default: (p: any) => <div data-testid="detailed-analysis"><pre data-testid="jd-text">{p.jdText}</pre><button onClick={p.onBackToUpload}>Back from details</button></div>,
 }));
-vi.mock("@/app/(jobs)/jobmatch/_components/ui/LoadingAnimation", () => ({ default: () => <div>Analyzing</div> }));
+vi.mock("@/modules/b2c/jobmatch/ui/LoadingAnimation", () => ({ default: () => <div>Analyzing</div> }));
 vi.mock("@/modules/b2c/jobmatch/wizard/JobMatchStartCard", () => ({ default: () => <div>Start card</div> }));
 vi.mock("@/components/ErrorPopupModal", () => ({ default: () => null }));
 

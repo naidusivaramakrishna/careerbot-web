@@ -1,4 +1,4 @@
-import { validFontSize } from "@/api/layoutOptions";
+import { validFontSize } from "@/modules/candidate-features/resume-core/doors/layoutOptions";
 
 // Style & Layout for the Job Match resume, the same settings (and the same values) the Resume Builder's
 // Customize tab offers, so the preview and the download can both honour them. An empty string means "the

@@ -1,5 +1,5 @@
 ﻿import React from "react";
-import { sanitizeHtml } from "@/lib/sanitizeHtml";
+import { sanitizeHtml } from "@/modules/foundation/utils/doors/sanitizeHtml";
 
 // Job Match's shared status palette (the success / error hues) —
 // matched reuses the "green" band, missing reuses "rose", so a keyword's

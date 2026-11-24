@@ -1,9 +1,9 @@
 "use client";
 
 import React from "react";
-import AutoPaginator from "@/components/common/AutoPaginator";
-import { getSafeExternalUrl } from "@/utils/validators";
-import { getEducationScore } from "@/utils/resumeMappers";
+import AutoPaginator from "@/modules/foundation/ui/doors/AutoPaginator";
+import { getSafeExternalUrl } from "@/modules/foundation/utils/doors/validators";
+import { getEducationScore } from "@/modules/candidate-features/resume-core/doors/resumeMappers";
 import { matchedKeywordStyle } from "./resumeKeywordHighlights";
 import {
   resolveResumeData, sectionItemBorderLeft, renderSkillNode, SectionActions, categorizeTechnicalSkills,

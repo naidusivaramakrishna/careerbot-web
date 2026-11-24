@@ -1,4 +1,4 @@
-import { mapParserOutputToBuilderData } from "@/utils/resumeMappers";
+import { mapParserOutputToBuilderData } from "@/modules/candidate-features/resume-core/doors/resumeMappers";
 import { withoutEmbeddedImages } from "@/api/resumeatsapi";
 
 function hasResumeContent(value: unknown): value is Record<string, unknown> {
