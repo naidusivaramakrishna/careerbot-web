@@ -5,8 +5,8 @@ import { BsFire } from 'react-icons/bs'
 import { MonitoringChart } from './MonitoringChart'
 import { InsightBox } from './InsightBox'
 import { ComparisonToggle } from './ComparisonToggle'
-import type { CpuUsageResponse } from '@/api/adminMonitoringApi'
-import TimeTabs from '@/app/admin/_components/TimeTabs'
+import type { CpuUsageResponse } from '../../api/adminMonitoringApi'
+import TimeTabs from '../../_components/TimeTabs'
 import { MetricCard } from './MetricCard'
 
 // CpuUsageResponse and MemoryUsageResponse are structurally identical

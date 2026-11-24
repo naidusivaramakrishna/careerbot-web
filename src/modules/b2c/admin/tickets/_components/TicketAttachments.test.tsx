@@ -4,7 +4,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 
 const api = vi.hoisted(() => ({ downloadTicketAttachment: vi.fn() }))
 
-vi.mock('@/lib/logger', () => ({ logger: { error: vi.fn(), info: vi.fn() }, default: { error: vi.fn(), info: vi.fn() } }))
+vi.mock('@/modules/foundation/logger/logger', () => ({ logger: { error: vi.fn(), info: vi.fn() }, default: { error: vi.fn(), info: vi.fn() } }))
 vi.mock('@/api/adminTicketApi', () => api)
 
 import TicketAttachments from './TicketAttachments'
