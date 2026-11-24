@@ -16,11 +16,11 @@ import { FaFileUpload } from "react-icons/fa";
 import { formatFileSize, clearAtsUploadStorage, validateResumeFile, safeSetItem, readCachedAtsAnalysis } from "../../utils/helpers";
 import { processResumeComplete, storeAtsAnalysis, type ScanOptions, type ScanStage } from "@/api/resumeatsapi";
 import { buildAtsReportRoute, normalizeResumeScanError } from "../../utils/scanFlow";
-import { useAuth } from "@/hooks/useAuth";
-import SignUpModal from "@/components/SignUpModal";
+import { useAuth } from "@/modules/foundation/session-ui/doors/useAuth";
+import SignUpModal from "@/modules/foundation/session-ui/doors/SignUpModal";
 import TargetRolePrompt from "@/components/common/TargetRolePrompt";
-import { TARGET_ROLE_REQUIRED } from "@/utils/apiErrorCode";
-import { formatElapsed, useElapsedSeconds } from "@/hooks/useElapsedSeconds";
+import { TARGET_ROLE_REQUIRED } from "@/modules/foundation/utils/doors/apiErrorCode";
+import { formatElapsed, useElapsedSeconds } from "@/modules/assessment-runner/kit/doors/useElapsedSeconds";
 
 const PRIMARY_COLOR = "#0275dd";
 

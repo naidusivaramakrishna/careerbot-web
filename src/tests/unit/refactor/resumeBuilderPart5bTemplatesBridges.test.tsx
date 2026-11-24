@@ -97,9 +97,9 @@ describe("resume-builder part 5b-1 bridges: templates 1-4 (AB#3595)", () => {
   });
 
   // ---- importers outside the module keep the old bridge paths (no deep import, W6) ----
-  it("JobMatchStructuralPreview and the templates page still use the old bridge paths", () => {
+  it("JobMatchStructuralPreview reaches Template2-4 through the small split doors (AB#3642); the templates page keeps the old bridge path", () => {
     const jm = read("modules/b2c/jobmatch/resume/JobMatchStructuralPreview.tsx");
-    for (const n of ["2", "3", "4"]) expect(jm).toContain(`from "@/app/(resume)/templates/Template${n}"`);
+    for (const n of ["2", "3", "4"]) expect(jm).toContain(`from "@/modules/candidate-features/resume-builder/doors/Template${n}"`);
     expect(jm).not.toContain("candidate-features/resume-builder/templates/Template");
     expect(read("app/(resume)/templates/page.tsx")).toContain("@/app/(resume)/templates/Template1");
   });

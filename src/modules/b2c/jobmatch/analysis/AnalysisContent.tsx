@@ -3,7 +3,7 @@ import React from "react";
 import styles from "./AnalysisContent.module.css";
 import AnalysisTour from "./AnalysisTour";
 import AnalysisHelp from "./AnalysisHelp";
-import ResumePreview from "@/app/(jobs)/jobmatch/_components/resume/ResumePreview";
+import ResumePreview from "../resume/ResumePreview";
 import { AnalysisContentProps } from "../types";
 import {
   Pencil, User, Briefcase, GraduationCap,
@@ -18,22 +18,22 @@ import { applyResumeLayout } from "./applyResumeLayout";
 import {
   DEFAULT_CUSTOMIZATION, accentColorFromParam, applyCustomizationToTemplate, applyCatalogueToTemplate, fontStackFor, isDefaultCustomization, restoreCustomization, type ResumeCustomization,
 } from "./customization";
-import { getDefaultTemplate, getTemplateById, type TemplateResponse } from "@/api/resumeApi";
-import { getJobMatchTemplate, DEFAULT_TEMPLATE_KEY, JOBMATCH_TEMPLATES } from "@/app/(jobs)/jobmatch/_components/resume/jobMatchTemplates";
+import { getDefaultTemplate, getTemplateById, type TemplateResponse } from "@/modules/candidate-features/resume-core/doors/resumeApi";
+import { getJobMatchTemplate, DEFAULT_TEMPLATE_KEY, JOBMATCH_TEMPLATES } from "../resume/jobMatchTemplates";
 import JobMatchSectionEditor from "../resume/JobMatchSectionEditor";
-import JDHighlighter from "@/app/(jobs)/jobmatch/_components/highlighter/JDHighlighter";
+import JDHighlighter from "../highlighter/JDHighlighter";
 import { matcherEnhanceApply, matcherEnhanceRemove, matcherUpdateSections, matcherDeleteSection, downloadResumePdf } from "@/api/parserApi";
-import { normalizeForEditor, toSectionItems } from "@/app/(jobs)/jobmatch/_components/analysis/sectionItems";
+import { normalizeForEditor, toSectionItems } from "./sectionItems";
 import { toast } from "sonner";
 import ScoreBreakdown from "./ScoreBreakdown";
 import KeywordAnalysis from "./KeywordAnalysis";
-import { getScoreBand } from "@/app/(jobs)/jobmatch/_components/analysis/resultsSummary";
+import { getScoreBand } from "./resultsSummary";
 import MatchPenalties, { getFixImpactCounts, type ApplyFixResult } from "./MatchPenalties";
 import {
   addBullet, addCertification, removeBullet, removeCertification, shiftHighlightsAfterRemoval,
 } from "../fixMirror";
 
-import { ANALYSIS_DRAFT_EVENT, ANALYSIS_DRAFT_KEY, analysisDraftPatchSource, analysisMatchId, notifyAnalysisDraftPatched, patchAnalysisDraftAddedSkill, patchAnalysisDraftScore } from "@/app/(jobs)/jobmatch/_components/analysis/analysisDraft";
+import { ANALYSIS_DRAFT_EVENT, ANALYSIS_DRAFT_KEY, analysisDraftPatchSource, analysisMatchId, notifyAnalysisDraftPatched, patchAnalysisDraftAddedSkill, patchAnalysisDraftScore } from "./analysisDraft";
 
 // Match-score band shown in the RIGHT column's header card (donut + label +
 // blurb): the shared Job Match bands (lib/job-match/bands.ts via

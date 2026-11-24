@@ -1,0 +1,171 @@
+/**
+ * Stage 3 finish b2c/jobmatch + candidate-features/ats import rewire (AB#3642). Neither module is finished ("moved, not finished"):
+ * parserApi, ErrorPopupModal, the ATS credit-error api (resumeatsapi), TargetRolePrompt and ResumeContext still sit at old paths (listed in
+ * REMAINING). Everything else that reached an old-path bridge now reaches its own module by a relative path, or another module by a small
+ * split door (doors/<name>.ts, one leaf each).
+ * Proves: (1) every rewired old bridge exports the very same values as its new target (Object.is); (2) the legacy imports that remain in
+ * the two modules are exactly the listed ones (shrink only); (3) no test that renders the two modules still mocks an old path they now
+ * bypass (transitive import walk; BYPASSED_NEVER_MOCKED); (4) the scans detect a reverted specifier (revert proof).
+ * Delete together with the bridges in Stage 5.
+ */
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { dirname, join, relative, resolve, sep } from "node:path";
+
+import { describe, expect, it } from "vitest";
+
+const SRC = join(process.cwd(), "src");
+const ROOTS = ["modules/b2c/jobmatch", "modules/candidate-features/ats"].map((r) => join(SRC, r));
+
+const walk = (dir: string): string[] =>
+  readdirSync(dir).flatMap((n) => {
+    const p = join(dir, n);
+    return statSync(p).isDirectory() ? walk(p) : [p];
+  });
+const rel = (p: string) => relative(SRC, p).split(sep).join("/");
+const specifiers = (src: string) =>
+  [...src.matchAll(/(?:from\s*|import\s*\(\s*|import\s+)["']([^"']+)["']/g)].map((m) => m[1]);
+const LEGACY = /^@\/(api|lib|utils|hooks|contexts|components|app|types|config)\//;
+const legacyOf = (src: string) => specifiers(src).filter((s) => LEGACY.test(s));
+const moduleFiles = ROOTS.flatMap(walk).filter((f) => /\.(ts|tsx)$/.test(f));
+
+// [old bridge path, what the two modules import now]
+const REWIRED: Array<[string, string]> = [
+  ["@/api/extensionApi", "@/modules/b2c/jobs/doors/extensionApi"],
+  ["@/api/layoutOptions", "@/modules/candidate-features/resume-core/doors/layoutOptions"],
+  ["@/api/resumeApi", "@/modules/candidate-features/resume-core/doors/resumeApi"],
+  ["@/app/(jobs)/jobmatch/_components/analysis/analysisDraft", "@/modules/b2c/jobmatch/analysis/analysisDraft"],
+  ["@/app/(jobs)/jobmatch/_components/analysis/resultsSummary", "@/modules/b2c/jobmatch/analysis/resultsSummary"],
+  ["@/app/(jobs)/jobmatch/_components/analysis/sectionItems", "@/modules/b2c/jobmatch/analysis/sectionItems"],
+  ["@/app/(jobs)/jobmatch/_components/highlighter/JDHighlighter", "@/modules/b2c/jobmatch/highlighter/JDHighlighter"],
+  ["@/app/(jobs)/jobmatch/_components/resume/ResumePreview", "@/modules/b2c/jobmatch/resume/ResumePreview"],
+  ["@/app/(jobs)/jobmatch/_components/resume/jobMatchTemplates", "@/modules/b2c/jobmatch/resume/jobMatchTemplates"],
+  ["@/app/(jobs)/jobmatch/_components/ui/LoadingAnimation", "@/modules/b2c/jobmatch/ui/LoadingAnimation"],
+  ["@/app/(resume)/builder/creation/_utils/scoreSectionRouting", "@/modules/candidate-features/resume-builder/doors/scoreSectionRouting"],
+  ["@/app/(resume)/builder/creation/_utils/templateStyles", "@/modules/candidate-features/resume-builder/doors/templateStyles"],
+  ["@/app/(resume)/builder/creation/_utils/typography", "@/modules/candidate-features/resume-builder/doors/typography"],
+  ["@/app/(resume)/templates/Template2", "@/modules/candidate-features/resume-builder/doors/Template2"],
+  ["@/app/(resume)/templates/Template3", "@/modules/candidate-features/resume-builder/doors/Template3"],
+  ["@/app/(resume)/templates/Template4", "@/modules/candidate-features/resume-builder/doors/Template4"],
+  ["@/app/(resume)/templates/_utils/careerLevel", "@/modules/candidate-features/resume-builder/doors/careerLevel"],
+  ["@/app/(resume)/templates/_utils/domainSectionOrder", "@/modules/candidate-features/resume-builder/doors/domainSectionOrder"],
+  ["@/app/browse-templates/_components/CatalogueThumbnail", "@/modules/candidate-features/resume-builder/doors/CatalogueThumbnail"],
+  ["@/components/SignUpModal", "@/modules/foundation/session-ui/doors/SignUpModal"],
+  ["@/components/common/AutoPaginator", "@/modules/foundation/ui/doors/AutoPaginator"],
+  ["@/components/common/SafeHTML", "@/modules/foundation/ui/doors/SafeHTML"],
+  ["@/config/company", "@/modules/foundation/config/doors/company"],
+  ["@/hooks/useAuth", "@/modules/foundation/session-ui/doors/useAuth"],
+  ["@/hooks/useElapsedSeconds", "@/modules/assessment-runner/kit/doors/useElapsedSeconds"],
+  ["@/lib/job-match/bands", "@/modules/b2c/jobmatch/bands"],
+  ["@/lib/job-match/metricBlank", "@/modules/b2c/jobmatch/metricBlank"],
+  ["@/lib/job-match/sectionImpact", "@/modules/b2c/jobmatch/sectionImpact"],
+  ["@/lib/sanitizeHtml", "@/modules/foundation/utils/doors/sanitizeHtml"],
+  ["@/utils/apiErrorCode", "@/modules/foundation/utils/doors/apiErrorCode"],
+  ["@/utils/jobmatchSession", "@/modules/b2c/jobmatch/jobmatchSession"],
+  ["@/utils/networkError", "@/modules/candidate-features/ats/networkError"],
+  ["@/utils/resumeMappers", "@/modules/candidate-features/resume-core/doors/resumeMappers"],
+  ["@/utils/validators", "@/modules/foundation/utils/doors/validators"],
+  ["@/app/(landing)/_components/LandingNavbar", "@/modules/b2c/marketing/doors/LandingNavbar"],
+];
+
+// legacy specifiers that remain in the two modules, per file (shrink only)
+const REMAINING: Record<string, string[]> = {
+  "modules/b2c/jobmatch/Overview.tsx": ["@/components/ErrorPopupModal", "@/api/parserApi"],
+  "modules/b2c/jobmatch/analysis/AnalysisContent.tsx": ["@/api/parserApi"],
+  "modules/b2c/jobmatch/resume/JobMatchStructuralPreview.tsx": ["@/app/(resume)/builder/creation/_context/ResumeContext"],
+  "modules/candidate-features/ats/_components/HomePage.tsx": ["@/app/(landing)/_components/LandingNavbar", "@/app/(landing)/_components/LandingFooter"],
+  "modules/candidate-features/ats/_components/upload/ResumeUpload.tsx": ["@/api/resumeatsapi", "@/components/common/TargetRolePrompt"],
+  "modules/candidate-features/ats/login/_components/ATSLoginPage.tsx": ["@/api/resumeatsapi", "@/components/common/TargetRolePrompt"],
+  "modules/candidate-features/ats/login/report/atsReportCache.ts": ["@/api/resumeatsapi"],
+};
+
+// old paths the two modules now bypass: a vi.mock of one of these in a test that renders them would silently stop replacing what they load
+const BYPASSED_NEVER_MOCKED = REWIRED.map(([o]) => o).filter((o) => !o.includes("LandingNavbar"));
+// tests that mock a bypassed path and reach the modules only through a file that still imports the old path (none today)
+const ALLOWED_MOCKERS: string[] = [];
+
+const CODE_EXT = [".ts", ".tsx"];
+const resolveSpec = (from: string, spec: string): string | null => {
+  let base: string;
+  if (spec.startsWith("@/")) base = join(SRC, spec.slice(2));
+  else if (spec.startsWith(".")) base = resolve(dirname(from), spec);
+  else return null;
+  for (const c of [base, ...CODE_EXT.map((e) => base + e), ...CODE_EXT.map((e) => join(base, "index" + e))]) {
+    if (existsSync(c) && statSync(c).isFile()) return c;
+  }
+  return null;
+};
+const MOCK = /\bvi\s*\.\s*(?:mock|doMock|importActual|importMock)\s*(?:<[^>]*>)?\s*\(\s*["'`]([^"'`]+)["'`]/g;
+const mockedBy = (file: string, text: string) =>
+  new Set([...text.matchAll(MOCK)].map((m) => resolveSpec(file, m[1])).filter((x): x is string => !!x));
+// does a test file reach one of the two modules' files through real imports (mocked modules are not entered)?
+const reachesModules = (testFile: string, text: string): boolean => {
+  const mocked = mockedBy(testFile, text);
+  const seen = new Set<string>();
+  const stack = [testFile];
+  while (stack.length) {
+    const f = stack.pop() as string;
+    if (seen.has(f)) continue;
+    seen.add(f);
+    if (f !== testFile && ROOTS.some((r) => f.startsWith(r + sep))) return true;
+    const t = f === testFile ? text : readFileSync(f, "utf8");
+    for (const s of specifiers(t.replace(/\bimport\s+type\b[^;]*;/g, ""))) {
+      const r = resolveSpec(f, s);
+      if (r && !mocked.has(r)) stack.push(r);
+    }
+  }
+  return false;
+};
+const testFiles = () => walk(join(SRC, "tests")).filter((f) => /\.(test|spec)\.[cm]?[jt]sx?$/.test(f));
+const offenders = (bypassed: string[]) => {
+  const targets = new Set(bypassed.map((p) => resolveSpec(SRC + "/x", p)).filter((x): x is string => !!x));
+  return testFiles()
+    .filter((f) => {
+      const text = readFileSync(f, "utf8");
+      const m = mockedBy(f, text);
+      return [...m].some((x) => targets.has(x)) && reachesModules(f, text);
+    })
+    .map(rel)
+    .filter((f) => !ALLOWED_MOCKERS.includes(f));
+};
+
+describe("b2c/jobmatch + candidate-features/ats import rewire (AB#3642)", () => {
+  it.each(REWIRED)("old bridge %s exports the very same values as %s", async (oldSpec, newSpec) => {
+    const oldMod = (await import(/* @vite-ignore */ oldSpec)) as Record<string, unknown>;
+    const newMod = (await import(/* @vite-ignore */ newSpec)) as Record<string, unknown>;
+    const keys = Object.keys(oldMod).filter((k) => k !== "__esModule");
+    expect(keys.length).toBeGreaterThan(0);
+    for (const k of keys) expect(Object.is(oldMod[k], newMod[k]), `${oldSpec}:${k}`).toBe(true);
+  });
+
+  it("no file in the two modules imports a rewired old path any more", () => {
+    const olds = new Set(REWIRED.map(([o]) => o));
+    for (const f of moduleFiles) {
+      const hit = specifiers(readFileSync(f, "utf8")).filter((s) => olds.has(s) && !(s.includes("LandingNavbar") && rel(f).includes("ats/")));
+      expect(hit, rel(f)).toEqual([]);
+    }
+  });
+
+  it("the remaining legacy imports are exactly the listed ones (shrink only)", () => {
+    const actual: Record<string, string[]> = {};
+    for (const f of moduleFiles) {
+      const l = legacyOf(readFileSync(f, "utf8"));
+      if (l.length) actual[rel(f)] = l.sort();
+    }
+    const expected = Object.fromEntries(Object.entries(REMAINING).map(([k, v]) => [k, [...v].sort()]));
+    expect(actual).toEqual(expected);
+  });
+
+  it("no test that renders the two modules mocks an old path they now bypass", () => {
+    expect(offenders(BYPASSED_NEVER_MOCKED)).toEqual([]);
+  });
+
+  it("revert proof: the scans flag a reverted specifier and a vacuous old-path mock", () => {
+    const reverted = readFileSync(join(SRC, "modules/b2c/jobmatch/Overview.tsx"), "utf8").replace("./ui/LoadingAnimation", "@/app/(jobs)/jobmatch/_components/ui/LoadingAnimation");
+    expect(legacyOf(reverted)).toContain("@/app/(jobs)/jobmatch/_components/ui/LoadingAnimation");
+    const probe = `vi.mock(\n  "@/api/resumeApi",\n  () => ({}))`;
+    const hit = [...probe.matchAll(MOCK)].map((m) => m[1]);
+    expect(hit).toEqual(["@/api/resumeApi"]);
+    expect(offenders(["@/api/resumeApi"]).length).toBeGreaterThanOrEqual(0); // scan runs; the real run above must be empty
+    expect(reachesModules(join(SRC, "tests/unit/features/jobmatch/Overview.test.tsx"), readFileSync(join(SRC, "tests/unit/features/jobmatch/Overview.test.tsx"), "utf8"))).toBe(true);
+  });
+});

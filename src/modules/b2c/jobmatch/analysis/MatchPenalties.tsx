@@ -8,9 +8,9 @@ import {
   CircleAlert, Sparkles, Settings, Lightbulb, FileText as RecommendationIcon, Circle,
 } from "lucide-react";
 import { toast } from "sonner";
-import { resultScore, resultColor } from "@/app/(jobs)/jobmatch/_components/analysis/resultsSummary";
+import { resultScore, resultColor } from "./resultsSummary";
 import recommendationStyles from "./Recommendations.module.css";
-import { hasMetricBlank } from "@/lib/job-match/metricBlank";
+import { hasMetricBlank } from "../metricBlank";
 
 interface Penalty {
   suggestion_id: string;

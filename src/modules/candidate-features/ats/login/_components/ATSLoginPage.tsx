@@ -9,8 +9,8 @@ import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { processResumeComplete, type ScanOptions, type ScanStage } from "@/api/resumeatsapi";
 import ErrorModal from "./ErrorModal";
 import TargetRolePrompt from "@/components/common/TargetRolePrompt";
-import { useElapsedSeconds } from "@/hooks/useElapsedSeconds";
-import { TARGET_ROLE_REQUIRED } from "@/utils/apiErrorCode";
+import { useElapsedSeconds } from "@/modules/assessment-runner/kit/doors/useElapsedSeconds";
+import { TARGET_ROLE_REQUIRED } from "@/modules/foundation/utils/doors/apiErrorCode";
 import { validateResumeFile, formatFileSize } from "@/modules/candidate-features/ats/utils/helpers";
 import { buildAtsReportRoute, normalizeResumeScanError } from "@/modules/candidate-features/ats/utils/scanFlow";
 

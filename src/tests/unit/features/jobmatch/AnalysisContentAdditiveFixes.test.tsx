@@ -10,7 +10,7 @@ import { toast } from "sonner";
 const amberCatalogue = getJobMatchCatalogue("amber");
 
 vi.mock("@/api/parserApi", () => ({ matcherEnhanceApply: vi.fn(), matcherEnhanceRemove: vi.fn(), matcherUpdateSections: vi.fn(), matcherDeleteSection: vi.fn(), downloadResumePdf: vi.fn() }));
-vi.mock("@/app/(jobs)/jobmatch/_components/resume/ResumePreview", () => ({
+vi.mock("@/modules/b2c/jobmatch/resume/ResumePreview", () => ({
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   default: (p: any) => <pre data-testid="preview">{JSON.stringify({ certifications: p.editOverrides?.certifications, experience: p.editOverrides?.experience, added: p.addedFields })}</pre>,
 }));

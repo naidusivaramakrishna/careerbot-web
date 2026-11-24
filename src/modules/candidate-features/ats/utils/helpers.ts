@@ -1,6 +1,6 @@
 import { X, AlertTriangle, Lightbulb, CheckCircle } from "lucide-react";
 import type { AnalysisItem } from "./data";
-import { isNetworkFetchFailure, NETWORK_FAILURE_MESSAGE } from "@/utils/networkError";
+import { isNetworkFetchFailure, NETWORK_FAILURE_MESSAGE } from "../networkError";
 
 // ─── ATS localStorage keys ────────────────────────────────────────────────────
 

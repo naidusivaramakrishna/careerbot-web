@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import DOMPurify from "dompurify";
 import { getJobMatchTemplate, DEFAULT_TEMPLATE_KEY } from "./jobMatchTemplates";
-import type { TemplateResponse } from "@/api/resumeApi";
+import type { TemplateResponse } from "@/modules/candidate-features/resume-core/doors/resumeApi";
 import JobMatchStructuralPreview, { type StructuralStyleOverrides } from "./JobMatchStructuralPreview";
 
 interface ResumePreviewProps {
