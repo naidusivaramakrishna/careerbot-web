@@ -2,10 +2,10 @@
 // Handles both raw snake_case parser fields AND camelCase enhanced_resume fields.
 
 import type { ResumeData, CategorizedSkills, CustomSection, CustomField, CustomCategory } from "@/app/(resume)/builder/creation/_context/ResumeContext";
-import { mergeEducationDegree } from "@/utils/educationPersistence";
+import { mergeEducationDegree } from "@/modules/candidate-features/profile/doors/educationPersistence";
 import { headlineRole } from "@/utils/targetRole";
-import { withoutBlankEntries } from "@/utils/blankEntries";
-import { isAbbreviationPeriod, normalizeCustomSectionName } from "@/app/(resume)/builder/creation/_utils/customSectionIdentity";
+import { withoutBlankEntries } from "./blankEntries";
+import { isAbbreviationPeriod, normalizeCustomSectionName } from "@/modules/candidate-features/resume-builder/doors/customSectionIdentity";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyRecord = Record<string, any>;

@@ -1,16 +1,17 @@
 /**
- * Stage 3 candidate-features/resume-core (AB#3480): the two in-module layout shims keep the old aliases on purpose, so a test that
- * vi.mock()s '@/api/userApi' or '@/hooks/useInstitutionResource' still replaces what the MOVED leaves load through their byte-identical
- * relative imports ('./userApi' in resumeApi, './useInstitutionResource' in useStructureNames). This test imports the moved leaves directly
- * (not the old-path bridges) and proves the mocks are observed. Delete together with the bridges and shims in Stage 5.
+ * Stage 3 candidate-features/resume-core (AB#3480, pass 2): the in-module layout shim hooks/useInstitutionResource.ts keeps the old
+ * alias on purpose, so a test that vi.mock()s '@/hooks/useInstitutionResource' still replaces what the moved useStructureNames loads
+ * ('./useInstitutionResource'). The ./userApi shim is gone: resumeApi now reads the profile through the profile split door, so the mock target
+ * is the profile leaf (an old-alias mock of '@/api/userApi' no longer reaches resumeApi, by design). This test imports the moved leaves
+ * directly (not the old-path bridges) and proves the mocks are observed. Delete together with the bridges and shim in Stage 5.
  */
 import { renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { getProfile, post } = vi.hoisted(() => ({ getProfile: vi.fn(), post: vi.fn() }));
 
-vi.mock("@/api/userApi", () => ({ getProfile }));
-vi.mock("@/lib/http", () => ({ httpClient: { post }, default: { post } }));
+vi.mock("@/modules/candidate-features/profile/userApi", () => ({ getProfile }));
+vi.mock("@/modules/foundation/http/http", () => ({ httpClient: { post }, default: { post } }));
 vi.mock("@/hooks/useInstitutionResource", () => ({
   useDepartments: () => ({ data: [{ id: "civil", name: "Civil Engineering" }] }),
   useSections: () => ({ data: [{ id: "sec-0001", name: "Section A" }] }),
@@ -19,14 +20,14 @@ vi.mock("@/hooks/useInstitutionResource", () => ({
 import { createResumeWithAuth } from "@/modules/candidate-features/resume-core/resumeApi";
 import { useStructureNames } from "@/modules/candidate-features/resume-core/hooks/useStructureNames";
 
-describe("resume-core layout shims keep old-alias mocks effective (AB#3480)", () => {
+describe("resume-core: profile leaf mock reaches resumeApi, layout shim keeps the institution mock effective (AB#3480)", () => {
   beforeEach(() => {
     getProfile.mockReset();
     post.mockReset();
     localStorage.clear();
   });
 
-  it("the moved resumeApi reads the profile from the mocked '@/api/userApi' (via the ./userApi shim)", async () => {
+  it("the moved resumeApi reads the profile from the mocked profile leaf (via the profile split door)", async () => {
     getProfile.mockResolvedValueOnce({ email: "shim@example.test", full_name: "Shim User" });
     post.mockResolvedValueOnce({ data: { id: "r-shim" } });
 

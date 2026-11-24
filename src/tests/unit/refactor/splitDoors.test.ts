@@ -68,6 +68,10 @@ import * as doorStudentRecordSlot from "@/modules/candidate-features/profile/doo
 import * as studentRecordSlot from "@/modules/candidate-features/profile/studentRecordSlot";
 import * as doorLayoutOptions from "@/modules/candidate-features/resume-core/doors/layoutOptions";
 import * as layoutOptions from "@/modules/candidate-features/resume-core/layoutOptions";
+import * as doorEducationPersistence from "@/modules/candidate-features/profile/doors/educationPersistence";
+import * as educationPersistence from "@/modules/candidate-features/profile/educationPersistence";
+import * as doorCustomSectionIdentity from "@/modules/candidate-features/resume-builder/doors/customSectionIdentity";
+import * as customSectionIdentity from "@/modules/candidate-features/resume-builder/creation/_utils/customSectionIdentity";
 
 import * as door_utils_apiErrorCode from "@/modules/foundation/utils/doors/apiErrorCode";
 import * as leaf_utils_apiErrorCode from "@/modules/foundation/utils/apiErrorCode";
@@ -149,6 +153,9 @@ const DOORS: Array<[string, Mod, Mod, string, boolean]> = [
   ["foundation/session/doors/tenantStorage.ts", doorTenantStorage as Mod, tenantStorage as Mod, "../tenantStorage", false],
   // AB#3568 resume layout options (finish candidate-features/enhancer: its layoutOptions shim)
   ["candidate-features/resume-core/doors/layoutOptions.ts", doorLayoutOptions as Mod, layoutOptions as Mod, "../layoutOptions", false],
+  // AB#3644 finish candidate-features/resume-core pass 2 (resumeApi, resumeMappers)
+  ["candidate-features/profile/doors/educationPersistence.ts", doorEducationPersistence as Mod, educationPersistence as Mod, "../educationPersistence", false],
+  ["candidate-features/resume-builder/doors/customSectionIdentity.ts", doorCustomSectionIdentity as Mod, customSectionIdentity as Mod, "../creation/_utils/customSectionIdentity", false],
   // AB#3642 finish b2c/jobmatch + candidate-features/ats rewire doors
   ["foundation/utils/doors/apiErrorCode.ts", door_utils_apiErrorCode as Mod, leaf_utils_apiErrorCode as Mod, "../apiErrorCode", false],
   ["foundation/config/doors/company.ts", door_config_company as Mod, leaf_config_company as Mod, "../company", false],
