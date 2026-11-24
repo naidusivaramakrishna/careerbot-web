@@ -1,8 +1,8 @@
 /**
- * Stage 3 finish b2c/marketing (AB#3543): no file moves; 11 of the 15 legacy (W5) import lines inside src/modules/b2c/marketing now name
- * the module's own files or split doors of foundation (4 stay legacy, see KEPT_LEGACY). The old bridge paths the moved files used to import
+ * Stage 3 finish b2c/marketing (AB#3543): no file moves; all legacy (W5) import lines inside src/modules/b2c/marketing now name
+ * the module's own files, split doors or the isAuthenticated split door of foundation (0 stay legacy since AB#3639). The old bridge paths the moved files used to import
  * through are untouched. This test proves: the two new split doors hand out the very same values as the old bridges the
- * marketing files used; only the four kept legacy imports remain; the old marketing paths are still bridges. Delete together with the bridges in Stage 5.
+ * marketing files used; no legacy imports remain (isAuthenticated and imageUtils included, Object.is checked); the old marketing paths are still bridges. Delete together with the bridges in Stage 5.
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
@@ -11,6 +11,11 @@ import { describe, expect, it } from "vitest";
 
 import * as oldTenantContext from "@/contexts/TenantContext";
 import * as oldAuthRedirect from "@/lib/authRedirect";
+import * as oldImageUtils from "@/lib/imageUtils";
+import * as oldAuthApi from "@/api/authApi";
+import * as doorIsAuthenticated from "@/modules/foundation/auth/doors/isAuthenticated";
+import * as authLeaf from "@/modules/foundation/auth/authApi";
+import * as doorImageUtils from "@/modules/foundation/utils/doors/imageUtils";
 import * as doorTenantContext from "@/modules/foundation/session-ui/doors/TenantContext";
 import * as doorAuthRedirect from "@/modules/foundation/session/doors/authRedirect";
 import * as oldBlogFormat from "@/lib/blogFormat";
@@ -29,10 +34,27 @@ describe("finish b2c/marketing (AB#3543)", () => {
   it.each([
     ["TenantContext", oldTenantContext, doorTenantContext],
     ["authRedirect", oldAuthRedirect, doorAuthRedirect],
+    ["imageUtils", oldImageUtils, doorImageUtils],
   ] as Array<[string, Mod, Mod]>)("the %s door exports the very same values as the old bridge", (_n, oldMod, door) => {
     expect(names(door)).toEqual(names(oldMod));
     for (const k of names(door)) expect(door[k]).toBe(oldMod[k]);
     expect(names(door).length).toBeGreaterThan(0);
+  });
+
+  it("isAuthenticated is the very same function through the split door, the leaf and the old @/api/authApi bridge (Object.is)", () => {
+    const d = (doorIsAuthenticated as Mod).isAuthenticated;
+    expect(typeof d).toBe("function");
+    expect(Object.is(d, (authLeaf as Mod).isAuthenticated)).toBe(true);
+    expect(Object.is(d, (oldAuthApi as Mod).isAuthenticated)).toBe(true);
+    expect(names(doorIsAuthenticated as Mod)).toEqual(["isAuthenticated"]);
+  });
+
+  it("the two landing files import isAuthenticated through the split door, never the auth front door", () => {
+    for (const f of ["BuildResumeButton.tsx", "TemplateShowcase.tsx"]) {
+      const text = readFileSync(join(MARKETING, "landing", f), "utf8");
+      expect(text, f).toContain("'@/modules/foundation/auth/doors/isAuthenticated'");
+      expect(text, f).not.toMatch(/from ['"]@\/modules\/foundation\/auth['"]/);
+    }
   });
 
   it("blogFormat is the same module through the module path and the old lib bridge", () => {
@@ -40,16 +62,10 @@ describe("finish b2c/marketing (AB#3543)", () => {
     for (const k of names(blogFormat as Mod)) expect((oldBlogFormat as Mod)[k]).toBe((blogFormat as Mod)[k]);
   });
 
-  // These four imports stay legacy on purpose: rewiring them to the auth front door / an imageUtils split door grew the page JS
-  // of / and /builder (+0.3 kB gz) and /blog (+0.1 kB gz) - owner rule b, zero growth. Remove with the bridges in Stage 5.
-  const KEPT_LEGACY = [
-    "modules/b2c/marketing/landing/BuildResumeButton.tsx: @/api/authApi",
-    "modules/b2c/marketing/landing/TemplatePreviewModal.tsx: @/lib/imageUtils",
-    "modules/b2c/marketing/landing/TemplateShowcase.tsx: @/api/authApi",
-    "modules/b2c/marketing/landing/TemplateShowcase.tsx: @/lib/imageUtils",
-  ];
+  // AB#3639: the last four legacy imports were rewired (auth front door, imageUtils split door). Marketing has 0 legacy imports.
+  const KEPT_LEGACY: string[] = [];
 
-  it("the only legacy (non src/modules) imports left in the module are the four kept for zero page-JS growth", () => {
+  it("the module has no legacy (non src/modules) imports left (AB#3639)", () => {
     const offenders: string[] = [];
     for (const f of walk(MARKETING)) {
       const text = readFileSync(f, "utf8");

@@ -68,6 +68,10 @@ import * as doorStudentRecordSlot from "@/modules/candidate-features/profile/doo
 import * as studentRecordSlot from "@/modules/candidate-features/profile/studentRecordSlot";
 import * as doorLayoutOptions from "@/modules/candidate-features/resume-core/doors/layoutOptions";
 import * as layoutOptions from "@/modules/candidate-features/resume-core/layoutOptions";
+import * as doorImageUtils from "@/modules/foundation/utils/doors/imageUtils";
+import * as doorIsAuthenticated from "@/modules/foundation/auth/doors/isAuthenticated";
+import * as authApiLeaf from "@/modules/foundation/auth/authApi";
+import * as imageUtils from "@/modules/foundation/utils/imageUtils";
 import * as doorEducationPersistence from "@/modules/candidate-features/profile/doors/educationPersistence";
 import * as educationPersistence from "@/modules/candidate-features/profile/educationPersistence";
 import * as doorCustomSectionIdentity from "@/modules/candidate-features/resume-builder/doors/customSectionIdentity";
@@ -153,6 +157,10 @@ const DOORS: Array<[string, Mod, Mod, string, boolean]> = [
   ["foundation/session/doors/tenantStorage.ts", doorTenantStorage as Mod, tenantStorage as Mod, "../tenantStorage", false],
   // AB#3568 resume layout options (finish candidate-features/enhancer: its layoutOptions shim)
   ["candidate-features/resume-core/doors/layoutOptions.ts", doorLayoutOptions as Mod, layoutOptions as Mod, "../layoutOptions", false],
+  // AB#3639 template image url resolver (finish b2c/marketing)
+  ["foundation/utils/doors/imageUtils.ts", doorImageUtils as Mod, imageUtils as Mod, "../imageUtils", false],
+  // AB#3639 isAuthenticated only (finish b2c/marketing, ai-review P2): named export, see PARTIAL_DOORS
+  ["foundation/auth/doors/isAuthenticated.ts", doorIsAuthenticated as Mod, authApiLeaf as Mod, "../authApi", false],
   // AB#3644 finish candidate-features/resume-core pass 2 (resumeApi, resumeMappers)
   ["candidate-features/profile/doors/educationPersistence.ts", doorEducationPersistence as Mod, educationPersistence as Mod, "../educationPersistence", false],
   ["candidate-features/resume-builder/doors/customSectionIdentity.ts", doorCustomSectionIdentity as Mod, customSectionIdentity as Mod, "../creation/_utils/customSectionIdentity", false],
@@ -175,6 +183,9 @@ const DOORS: Array<[string, Mod, Mod, string, boolean]> = [
   ["candidate-features/resume-builder/doors/careerLevel.ts", door_resume_builder_careerLevel as Mod, leaf_resume_builder_careerLevel as Mod, "../templates/_utils/careerLevel", false],
   ["candidate-features/resume-builder/doors/scoreSectionRouting.ts", door_resume_builder_scoreSectionRouting as Mod, leaf_resume_builder_scoreSectionRouting as Mod, "../creation/_utils/scoreSectionRouting", false],
 ];
+
+// one-name doors of a multi-export leaf: the door must export exactly these names (not the whole leaf)
+const PARTIAL_DOORS: Record<string, string[]> = { "foundation/auth/doors/isAuthenticated.ts": ["isAuthenticated"] };
 
 // multi-target server-only door (4 re-exports from different leaves, so it is not a one-leaf DOORS row)
 const MULTI_TARGET_DOORS = ["foundation/tracing/server.ts"];
@@ -207,8 +218,8 @@ describe("split front doors (AB#3494)", () => {
     }
   });
 
-  it.each(DOORS)("%s exports exactly the leaf's runtime names with the very same values", (_file, door, leaf) => {
-    expect(names(door)).toEqual(names(leaf).filter((k) => k !== "__esModule"));
+  it.each(DOORS)("%s exports exactly the leaf's runtime names with the very same values", (file, door, leaf) => {
+    expect(names(door)).toEqual(PARTIAL_DOORS[file] ?? names(leaf).filter((k) => k !== "__esModule"));
     for (const k of names(door)) expect(door[k]).toBe(leaf[k]);
     expect(names(door).length).toBeGreaterThan(0);
   });
