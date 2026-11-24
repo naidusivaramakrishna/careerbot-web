@@ -3,13 +3,18 @@ interface BrandLogoProps {
   tone?: 'brand' | 'light';
   iconSize?: number;
   textClassName?: string;
+  /**
+   * The mark's centre disc. `brand` (default) is the brand-blue disc with a white check; `white` is a white disc with a
+   * brand-blue check, for a brand-blue background (the footer), where a brand-blue disc would not show.
+   */
+  disc?: 'brand' | 'white';
 }
 
-export default function BrandLogo({ tone = 'brand', iconSize = 30, textClassName = 'text-xl' }: BrandLogoProps) {
+export default function BrandLogo({ tone = 'brand', iconSize = 30, textClassName = 'text-xl', disc = 'brand' }: BrandLogoProps) {
   const light = tone === 'light';
   const ring = light ? '#fff' : '#2557a7';
-  const center = '#2557a7';
-  const check = '#fff';
+  const center = disc === 'white' ? '#fff' : '#2557a7';
+  const check = disc === 'white' ? '#2557a7' : '#fff';
 
   return (
     <span className="flex items-center gap-2">

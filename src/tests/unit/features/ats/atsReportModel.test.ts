@@ -389,6 +389,33 @@ describe("Format & Parsing Issues and present keywords come from what the scan r
     expect(own.formatChecks.map((c) => c.label)).toEqual(["Own check"]);
   });
 
+  it("reads a top-level format_analysis as the parser's analysis, not as a list of checks named after its keys", () => {
+    const model = buildAtsReport({ ...base, format_analysis: analysis })!;
+    expect(model.formatChecks.map((c) => c.label)).toEqual([
+      "Document structure is ATS-friendly",
+      "Resume length: 2 pages",
+      "Mixed font families detected (3 fonts); use one consistent font family.",
+      "Excessive ALL CAPS headings (7 found); use Title Case instead.",
+    ]);
+    expect(model.formatChecks.map((c) => c.label)).not.toContain("formatting");
+  });
+
+  it("still reads a list of checks the scan sends under format_analysis", () => {
+    const model = buildAtsReport({ ...base, format_analysis: { checks: [{ label: "Single column layout", status: "pass" }] } })!;
+    expect(model.formatChecks.map((c) => [c.label, c.status])).toEqual([["Single column layout", "Pass"]]);
+  });
+
+  it("does not show the summary fields of an object-valued check map as checks", () => {
+    const model = buildAtsReport({ ...base, ats_display: { ...base.ats_display, format_checks: { score: 80, total: 2, tables: "pass", columns: { status: "fail" } } } })!;
+    expect(model.formatChecks.map((c) => [c.label, c.status])).toEqual([["tables", "Pass"], ["columns", "Fail"]]);
+  });
+
+  it("reads a single recommended page count: a two-page resume against [1] is flagged, a one-page one passes", () => {
+    expect(formatChecksFromAnalysis({ length: { page_count: 2, recommended_pages: [1] } }).map((c) => c.status)).toEqual(["Warning"]);
+    expect(formatChecksFromAnalysis({ length: { page_count: 1, recommended_pages: [1] } }).map((c) => c.status)).toEqual(["Pass"]);
+    expect(formatChecksFromAnalysis({ length: { page_count: 3, recommended_pages: [1, 2] } }).map((c) => c.status)).toEqual(["Warning"]);
+  });
+
   it("shows the skills the scan recognised as present keywords (at most 12), and the detected role", () => {
     const skills = Array.from({ length: 15 }, (_, i) => `Skill ${i + 1}`);
     const model = buildAtsReport({ ...base, scan_skills: skills, target_role: "Software Development Engineer in Test (SDET)" })!;
@@ -414,8 +441,25 @@ describe("review fixes: grouping, booleans and inferred skills", () => {
     expect(rows.find((r) => r.label === "Format & Parseability")?.sections).toEqual(["Date Formatting Consistency"]);
   });
 
+  it("counts the scanner's ATS Compatibility and Readability sections under Format & Parseability", () => {
+    const rows = buildWeightedCategories(sections([["ATS Compatibility", 80], ["Readability", 60], ["Education", 90]]));
+    expect(rows.find((r) => r.label === "Format & Parseability")?.sections).toEqual(["ATS Compatibility", "Readability"]);
+    expect(rows.find((r) => r.label === "Resume Structure")?.sections).toEqual(["Education"]);
+  });
+
   it("does not read a bare true under a document check name as a pass (has_tables: true is a finding)", () => {
     const model = buildAtsReport({ ats_display: { score: 70, sections: [], document_checks: { has_tables: true, has_images: true } } })!;
     expect(model.formatChecks.map((c) => c.status)).toEqual(["Review", "Review"]);
+  });
+});
+
+describe("buildAtsReport: a count under one keyword name does not hide a list under another", () => {
+  it.each([
+    ["matched_keywords", 5, "strength_keywords", "matchedKeywords"],
+    ["missing_keywords", 0, "keyword_gaps", "missingKeywords"],
+    ["matched", 3, "present", "matchedKeywords"],
+  ] as const)("%s: %s next to %s", (countKey, count, listKey, output) => {
+    const report = buildAtsReport({ ats_display: { score: 60, sections: [], [countKey]: count, [listKey]: ["React"] } })!;
+    expect(report[output]).toEqual(["React"]);
   });
 });
