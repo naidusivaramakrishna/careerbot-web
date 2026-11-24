@@ -6,7 +6,7 @@
  * './resumeRegion': +361..+500 bytes on builder, templates, ats-login and jobmatch layouts), so those imports stay on the old
  * paths and are allow-listed below with the reason. Delete with the bridges in Stage 5.
  */
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
@@ -28,6 +28,9 @@ const KEPT_LEGACY: Record<string, string[]> = {
   "hooks/useCatalogues.ts": ["@/lib/logger", "@/lib/http"],
   "hooks/useHasParsedResume.ts": ["@/api/resumeApi", "@/lib/coverLetterResume"],
   "hooks/useLatestParsedResume.ts": ["@/api/resumeApi", "@/lib/coverLetterResume", "@/types/coverLetter"],
+  // layout shims (bridges) that point at the old alias on purpose (tests mock those aliases)
+  "userApi.ts": ["@/api/userApi"],
+  "hooks/useInstitutionResource.ts": ["@/hooks/useInstitutionResource"],
   // no home yet / W3 forbids the home
   "resumeMappers.ts": [
     "@/app/(resume)/builder/creation/_context/ResumeContext",
@@ -53,10 +56,18 @@ describe("resume-core import rewire: useStructureNames -> ../structureNames", ()
   });
 
   it("the legacy specifiers that remain in resume-core are exactly the allow-listed ones", () => {
-    for (const [f, expected] of Object.entries(KEPT_LEGACY)) {
+    const walk = (dir: string): string[] =>
+      readdirSync(join(process.cwd(), "src", RC, dir)).flatMap((n) => {
+        const rel = dir ? `${dir}/${n}` : n;
+        return statSync(join(process.cwd(), "src", RC, rel)).isDirectory() ? walk(rel) : /\.(ts|tsx)$/.test(n) ? [rel] : [];
+      });
+    const found: Record<string, string[]> = {};
+    for (const f of walk("")) {
       const legacy = specifiers(f).filter((s) => s.startsWith("@/") && !s.startsWith("@/modules/"));
-      expect(legacy.sort(), f).toEqual([...expected].sort());
+      if (legacy.length) found[f] = legacy.sort();
     }
+    const expected = Object.fromEntries(Object.entries(KEPT_LEGACY).map(([f, v]) => [f, [...v].sort()]));
+    expect(found).toEqual(expected);
     expect(specifiers("hooks/useStructureNames.ts").filter((s) => s.startsWith("@/"))).toEqual([]);
   });
 });
