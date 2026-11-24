@@ -19,7 +19,7 @@ import {
 } from "./atsReportModel";
 import ATSScanReport from "../_components/ATSScanReport";
 import { readAtsAnalysis } from "@/api/resumeatsapi";
-import { atsScanOwner, atsScanStamp, findStoredAtsReport, isAtsScanContested } from "@/lib/atsAnalysisStore";
+import { atsScanOwner, atsScanRequiresOwner, atsScanStamp, findStoredAtsReport, isAtsScanContested } from "@/lib/atsAnalysisStore";
 import { atsScanClaimSettled, currentAccountState, isAtsScanClaimPending, onAccountMayHaveChanged, recordAtsVisit } from "@/lib/resumeNavMemory";
 import { PROJECTION_KEYS } from "@/utils/aiScanResponse";
 import type { EnhancedResumeHistoryItem } from "@/types/api.types";
@@ -275,12 +275,15 @@ async function readSavedRecord(
  * an access token that just expired is refreshed once before the account counts as unknown).
  * `hadRecord`: the page took the scan up with a record. A record goes only with its scan (pruneOwners: the scan was
  * replaced or removed), so such a scan with no record now is not an older scan: it is hidden.
+ * A scan this code made (atsScanRequiresOwner) is shown only on that proof: a readable record naming the signed-in
+ * account. Every other state (no record yet, a claim abandoned or expired, a record pruned or kept only in another
+ * tab's sessionStorage) hides it. Only an older scan, stored before scans carried that mark, shows with no record.
  */
 async function storedScanVisibility(scan: Record<string, unknown>, hadRecord = false): Promise<"show" | "hide" | "unknown"> {
   await atsScanClaimSettled(scan);
   if (isAtsScanContested(scan)) return "hide";
   const owner = atsScanOwner(scan);
-  if (owner === null) return hadRecord ? "hide" : "show";
+  if (owner === null) return hadRecord || atsScanRequiresOwner(scan) ? "hide" : "show";
   const { account, signedOut } = await currentAccountState();
   // The session is gone (the check and the refresh were both refused, as after a sign-out in another tab): nobody is
   // signed in, so an account's report is hidden. Any other failure to read it is unknown: not shown on open, not hidden
@@ -291,6 +294,10 @@ async function storedScanVisibility(scan: Record<string, unknown>, hadRecord = f
 /** How often an open report is re-checked against the signed-in account while the tab is visible. */
 const ACCOUNT_RECHECK_MS = 30_000;
 const mayShowStoredScan = async (scan: Record<string, unknown>, hadRecord: boolean): Promise<boolean> => (await storedScanVisibility(scan, hadRecord)) === "show";
+/** An older scan (stored before scans were marked owner-required) with no record and no claim running: shown as before,
+ * with no account check. */
+const isOlderScan = (scan: Record<string, unknown>): boolean =>
+  !atsScanRequiresOwner(scan) && atsScanOwner(scan) === null && !isAtsScanContested(scan) && !isAtsScanClaimPending(scan);
 
 /* ─── MAIN REPORT ─────────────────────────────────────── */
 /**
@@ -361,7 +368,7 @@ function ATSLoginReport() {
         }
         // Another account's scan is "No Report Found" (mayShowStoredScan). A scan with no record shows at once, as before;
         // when the account cannot be read even after a token refresh, a scan recorded for an account is not shown.
-        if (atsScanOwner(data) === null && !isAtsScanContested(data) && !isAtsScanClaimPending(data)) {
+        if (isOlderScan(data)) {
           setReportPayload(data);
         } else {
           checkingOwner = true;
@@ -394,7 +401,7 @@ function ATSLoginReport() {
       const scan = pageScan.current;
       const hadRecord = pageScanHadRecord.current;
       // A scan taken up with a record is re-checked even when its record is gone now (it was replaced): it is hidden then.
-      if (!scan || (!hadRecord && atsScanOwner(scan) === null && !isAtsScanContested(scan) && !isAtsScanClaimPending(scan))) return;
+      if (!scan || (!hadRecord && isOlderScan(scan))) return;
       const check = ++ownerCheck.current;
       if (inThisPage) {
         heldBack.current = true;
@@ -456,7 +463,7 @@ function ATSLoginReport() {
     setEnhancedId(null);
     setPriorFixCount(0);
     setSetupError(null);
-    if (atsScanOwner(data) === null && !isAtsScanContested(data) && !isAtsScanClaimPending(data)) {
+    if (isOlderScan(data)) {
       heldBack.current = false;
       setReportPayload(data);
       return;
@@ -494,7 +501,7 @@ function ATSLoginReport() {
     }
     // Its record can also be pruned with nothing stored for the resume now (cleared, then another scan recorded): written
     // back without it, an owned scan would show as an older scan, to any account.
-    if (hadRecord && atsScanOwner(payload) === null && !isAtsScanContested(payload)) {
+    if ((hadRecord || atsScanRequiresOwner(payload)) && atsScanOwner(payload) === null && !isAtsScanContested(payload)) {
       // Nor does the report on screen stay when it is that scan: no record names it any more, so it would show as an older
       // scan and no account check would look at it. Another scan on screen (another resume's) is left alone.
       if (!isShown(resumeId) || atsScanStamp(pageScan.current) !== atsScanStamp(payload)) return "skipped";

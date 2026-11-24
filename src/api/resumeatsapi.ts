@@ -7,7 +7,7 @@ import { apiErrorCode, TARGET_ROLE_REQUIRED } from "@/utils/apiErrorCode";
 import { cleanTargetRole, resolveTargetRole } from "@/utils/targetRole";
 import { PROJECTION_KEYS } from "@/utils/aiScanResponse";
 import { isNetworkFetchFailure, NETWORK_FAILURE_MESSAGE } from "@/utils/networkError";
-import { keepAtsScanRecordWithScan, readAtsAnalysis } from "@/lib/atsAnalysisStore";
+import { ATS_SCAN_OWNER_REQUIRED, keepAtsScanRecordWithScan, readAtsAnalysis } from "@/lib/atsAnalysisStore";
 
 /**
  * No role anywhere on the resume: the caller asks the user for one (the API requires it, as careerbot-ai does).
@@ -332,7 +332,7 @@ export const processResumeComplete = async (file: File, options: ScanOptions = {
       const madeInScanMode = (payload: { scan_mode?: unknown }) => payload.scan_mode === SCAN_MODE;
 
       const reuseStored = <T extends object>(payload: T) => {
-        const reused = { ...payload, scanned_at: new Date().toISOString() };
+        const reused = { ...payload, scanned_at: new Date().toISOString(), [ATS_SCAN_OWNER_REQUIRED]: true };
         storeAtsAnalysis(localKey, reused);
         storeAtsAnalysis("atsAnalysisData", reused);
         return { success: true as const, ...reused };
@@ -418,6 +418,8 @@ export const processResumeComplete = async (file: File, options: ScanOptions = {
       target_role: role,
       scan_mode: SCAN_MODE,                     // a stored scan made in another mode (an older one) is not reused as this one
       scanned_at: new Date().toISOString(),     // tells one scan from another (the report asks about earlier fixes once per scan)
+      // Shown only to the account its owner record names (startAtsScanClaim); hidden while it has none.
+      [ATS_SCAN_OWNER_REQUIRED]: true,
       ats_breakdown_id: null,
       parsed_data: parsedData,
       resume_data: resumeData,        // full MongoDB doc — most complete source
@@ -497,6 +499,7 @@ export const runAtsScan = async (resumeId: string, targetRole?: string): Promise
     target_role: role,
     scan_mode: SCAN_MODE,
     scanned_at: new Date().toISOString(),
+    [ATS_SCAN_OWNER_REQUIRED]: true, // shown only to the account its owner record names (startAtsScanClaim)
     ats_breakdown_id: null,
     parsed_data: {},
     resume_data: null,

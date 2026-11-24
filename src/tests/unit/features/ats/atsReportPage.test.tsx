@@ -27,7 +27,9 @@ vi.mock("@/api/authApi", async (importOriginal) => ({
 
 import { enhanceResume, getEnhancedResume } from "@/api/enhancerApi";
 import ATSLoginReportPage from "@/app/(resume)/atslogin/report/page";
-import { ATS_SCAN_OWNER_PREFIX, recordAtsScanContested, recordAtsScanOwner } from "@/lib/atsAnalysisStore";
+import {
+  ATS_SCAN_OWNER_PREFIX, ATS_SCAN_PENDING_PREFIX, ATS_SCAN_PENDING_TTL_MS, markAtsScanPending, recordAtsScanContested, recordAtsScanOwner,
+} from "@/lib/atsAnalysisStore";
 import { LAST_ATS_PATH_KEY, startAtsScanClaim } from "@/lib/resumeNavMemory";
 import { announceAccountChanged } from "@/lib/accountChange";
 import { buildAtsReport } from "@/app/(resume)/atslogin/report/atsReportModel";
@@ -1479,6 +1481,72 @@ describe("ATS scan report page", () => {
       render(<ATSLoginReportPage />);
       await waitFor(() => expect(screen.getByText("No Report Found")).toBeTruthy());
       expect(screen.queryByTestId("ats-score")).toBeNull();
+    });
+
+    // Round 8: a scan this code makes (owner_required) is shown only on a positive proof, a readable owner record naming
+    // the signed-in account. Every other state hides it, wherever the scan copy is: no record, a claim abandoned (its
+    // marker expired: the tab closed before recording it), another account's record, contested. Only an older scan with
+    // no mark shows with no record (the control above).
+    describe("a scan made by this version is shown only with a readable record naming the signed-in account", () => {
+      const stamp = "src-1|2026-11-23T10:00:00.000Z";
+      const required = () => report({ enhanced_resume_id: "enh-1", ats_display: display(61.4), scanned_at: "2026-11-23T10:00:00.000Z", owner_required: true });
+      const put = (storage: Storage, key: string, value: unknown) => storage.setItem(key, JSON.stringify(value));
+      const records: Array<[string, () => void, string | null]> = [
+        ["its record in localStorage", () => put(window.localStorage, ATS_SCAN_OWNER_PREFIX + stamp, { account: "user-A", at: 1 }), "user-A"],
+        ["its record in this tab's sessionStorage", () => put(window.sessionStorage, ATS_SCAN_OWNER_PREFIX + stamp, { account: "user-A", at: 1 }), "user-A"],
+        ["another account's record", () => put(window.localStorage, ATS_SCAN_OWNER_PREFIX + stamp, { account: "user-B", at: 1 }), "user-B"],
+        ["a contested record", () => put(window.localStorage, ATS_SCAN_OWNER_PREFIX + stamp, { contested: true, at: 1 }), null],
+        ["no record (pruned, or kept in another tab's sessionStorage)", () => {}, null],
+        ["an abandoned claim (its pending marker expired)", () => put(window.localStorage, ATS_SCAN_PENDING_PREFIX + stamp, { at: Date.now() - ATS_SCAN_PENDING_TTL_MS - 1 }), null],
+      ];
+      const matrix = (["localStorage", "sessionStorage"] as const).flatMap((scope) =>
+        records.flatMap(([state, write, owner]) => (["user-A", "user-B"] as const).map((account) => [scope, state, account, write, owner === account] as const)));
+
+      it.each(matrix)("a scan in %s with %s, signed in as %s", async (scope, _state, account, write, shown) => {
+        window[scope].setItem("atsAnalysis_src-1", JSON.stringify(required()));
+        write();
+        signedInAs(account);
+        render(<ATSLoginReportPage />);
+        if (shown) await reportShown();
+        else {
+          await waitFor(() => expect(screen.getByText("No Report Found")).toBeTruthy());
+          expect(screen.queryByTestId("ats-score")).toBeNull();
+        }
+      });
+
+      /** Runs `step` as tab A would: the same localStorage, A's own sessionStorage (B's is put back afterwards). */
+      const inTabA = (step: () => void) => {
+        const mine = Object.fromEntries(Object.keys(window.sessionStorage).map((key) => [key, window.sessionStorage.getItem(key) as string]));
+        window.sessionStorage.clear();
+        try { step(); } finally {
+          window.sessionStorage.clear();
+          Object.entries(mine).forEach(([key, value]) => window.sessionStorage.setItem(key, value));
+        }
+      };
+
+      it.each([
+        ["localStorage refuses the record: A takes the scan and its record into its own sessionStorage", true, false],
+        ["the record fits in localStorage (control)", false, true],
+      ])("a tab waiting on tab A's claim: %s", async (_case, full, shown) => {
+        const scan = required();
+        inTabA(() => {
+          window.localStorage.setItem("atsAnalysis_src-1", JSON.stringify(scan));
+          markAtsScanPending(scan); // A's claim is running: shared marker
+        });
+        signedInAs("user-A");
+        render(<ATSLoginReportPage />); // tab B opens the report and waits on the marker
+        await act(async () => { await new Promise((r) => setTimeout(r, 200)); });
+        expect(screen.queryByTestId("ats-score")).toBeNull();
+        inTabA(() => {
+          if (full) vi.mocked(window.localStorage.setItem).mockImplementation(() => { throw new DOMException("full", "QuotaExceededError"); });
+          try { recordAtsScanOwner(scan, "user-A"); } finally { vi.mocked(window.localStorage.setItem).mockImplementation(realLocalSetItem); }
+        });
+        if (shown) await reportShown();
+        else {
+          await waitFor(() => expect(screen.getByText("No Report Found")).toBeTruthy(), { timeout: 3000 });
+          expect(screen.queryByTestId("ats-score")).toBeNull();
+        }
+      });
     });
 
     it("an enhancer setup that fails after the page moved to another resume's report does not hold that report's setup back", async () => {

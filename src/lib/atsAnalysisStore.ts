@@ -46,7 +46,8 @@ export function findStoredAtsReport(resumeId: string | null): Record<string, unk
  * rewrites the entry, so the owner follows the scan and not the storage key. The owner is recorded once, by the page
  * that ran the scan (startAtsScanClaim in resumeNavMemory.ts), and never changed afterwards. One key per scan, so two
  * tabs recording at once never overwrite each other's owner. A scan during which the signed-in account changed is
- * marked contested instead: it is nobody's, and neither the sidebar nor the report page shows it.
+ * marked contested instead: it is nobody's, and neither the sidebar nor the report page shows it. A scan this code made
+ * is shown only when its record can be read and names the signed-in account (atsScanRequiresOwner below).
  */
 export const ATS_SCAN_OWNER_PREFIX = "atsScanOwner_";
 /** `<resume_id>|<scanned_at>`, or null for a scan without a stamp (an older one, or not an object). */
@@ -55,6 +56,21 @@ export function atsScanStamp(scan: unknown): string | null {
   const { resume_id: resumeId, scanned_at: scannedAt } = scan as Record<string, unknown>;
   if (typeof scannedAt !== "string" || !scannedAt) return null;
   return `${typeof resumeId === "string" ? resumeId : ""}|${scannedAt}`;
+}
+
+/**
+ * Set on every scan this code makes (resumeatsapi.ts), and kept by every rewrite of it (the report page spreads the
+ * stored scan): such a scan is shown only with a readable owner record that names the signed-in account. Without one
+ * (no record yet, a claim abandoned or expired, a record pruned or kept in another tab's sessionStorage) it is hidden,
+ * never taken for an older scan. Only a scan stored before this field existed may show with no record, as before.
+ */
+export const ATS_SCAN_OWNER_REQUIRED = "owner_required";
+export function withAtsScanOwnerRequired<T extends object>(scan: T): T & { owner_required: true } {
+  return { ...scan, [ATS_SCAN_OWNER_REQUIRED]: true } as T & { owner_required: true };
+}
+/** Whether `scan` may be shown only to the account its owner record names (withAtsScanOwnerRequired). */
+export function atsScanRequiresOwner(scan: unknown): boolean {
+  return !!scan && typeof scan === "object" && (scan as Record<string, unknown>)[ATS_SCAN_OWNER_REQUIRED] === true;
 }
 
 // Like the scans (storeAtsAnalysis), an owner falls back to sessionStorage when localStorage is full or unavailable.
@@ -112,7 +128,8 @@ function pruneOwners(storage: Storage): void {
  * A scan whose owner is still being recorded, visible to every tab (the in-memory list in resumeNavMemory.ts is this tab's
  * only): another tab that opens the scan before its record is written must wait for the record, not take the scan for an
  * older one and show it to whichever account is signed in there. A marker older than ATS_SCAN_PENDING_TTL_MS is ignored:
- * the tab that wrote it closed before it could clear it.
+ * the tab that wrote it closed before it could clear it. Such an abandoned scan has no record, so it is hidden
+ * (atsScanRequiresOwner), not shown as an older scan.
  */
 export const ATS_SCAN_PENDING_PREFIX = "atsScanPending_";
 export const ATS_SCAN_PENDING_TTL_MS = 60_000;
@@ -166,23 +183,33 @@ function copiesOf(scan: unknown, storage: () => Storage = () => localStorage): A
  * Call after writing `scan` (storeAtsAnalysis, the report page's writeReportCache): its record must be where the scan is.
  *   - A copy in localStorage whose record or pending marker this tab could keep only in sessionStorage is taken back out
  *     of localStorage (unshareScan).
- *   - A scan only this tab holds now (its write fell back to sessionStorage) keeps a copy of its shared record in this
- *     tab: another tab's pruneOwners cannot see the scan and drops the shared record.
+ *   - A copy in this tab's sessionStorage (a write fell back there, also while another copy is still in localStorage)
+ *     keeps a copy of its shared record in this tab (keepRecordInTab).
  * A scan with no record anywhere (an older one) is left as it is.
  */
 export function keepAtsScanRecordWithScan(scan: unknown): void {
   const stamp = atsScanStamp(scan);
   if (!stamp) return;
   const keys = [ATS_SCAN_OWNER_PREFIX + stamp, ATS_SCAN_PENDING_PREFIX + stamp];
-  const inThisTab = (key: string) => { try { return sessionStorage.getItem(key) !== null; } catch { return false; } };
-  if (copiesOf(scan).length > 0) {
-    if (keys.some(inThisTab) && !keys.some(isShared)) unshareScan(scan);
-    return;
-  }
+  if (copiesOf(scan).length > 0 && keys.some(inThisTab) && !keys.some(isShared)) unshareScan(scan);
+  keepRecordInTab(scan);
+}
+
+function inThisTab(key: string): boolean {
+  try { return sessionStorage.getItem(key) !== null; } catch { return false; }
+}
+
+/**
+ * The record goes into every storage that holds a copy of the scan: another tab's pruneOwners cannot see this tab's
+ * sessionStorage, so a shared record alone can be dropped while this tab's copy stays. A copy here whose record does not
+ * fit here is dropped (an owner-required scan without its record would only be hidden; an older one would be shown).
+ */
+function keepRecordInTab(scan: unknown): void {
+  const key = ATS_SCAN_OWNER_PREFIX + atsScanStamp(scan);
   let shared: string | null = null;
-  try { shared = localStorage.getItem(keys[0]); } catch { /* unavailable: no shared record */ }
-  if (shared === null || inThisTab(keys[0]) || copiesOf(scan, () => sessionStorage).length === 0) return;
-  try { sessionStorage.setItem(keys[0], shared); } catch { dropTabCopies(scan); /* no room for the record: nor for the scan */ }
+  try { shared = localStorage.getItem(key); } catch { /* unavailable: no shared record */ }
+  if (shared === null || inThisTab(key) || copiesOf(scan, () => sessionStorage).length === 0) return;
+  try { sessionStorage.setItem(key, shared); } catch { dropTabCopies(scan); /* no room for the record: nor for the scan */ }
 }
 
 /** Removes `scan`'s copies from this tab's sessionStorage: kept without its record, it would show as an older scan. */
@@ -231,16 +258,17 @@ function writeRecord(scan: unknown, record: { account: string } | { contested: t
   // The scan leaves localStorage before its shared marker goes whenever its record is not there too (unshareScan).
   if (readOwner(key)) { if (!isShared(key)) unshareScan(scan); clearAtsScanPending(scan); return; }
   const value = JSON.stringify({ ...record, at: Date.now() });
-  // The record of a scan only this tab holds (its sessionStorage, no localStorage copy) stays in this tab too: a shared
-  // record would be pruned by any other tab (pruneOwners sees its own sessionStorage only), leaving the scan here with
-  // no record.
+  // The record of a scan only this tab holds (its sessionStorage, no localStorage copy) is kept in this tab only: a
+  // shared record would be pruned by any other tab (pruneOwners sees its own sessionStorage only), leaving the scan here
+  // with no record. No room for it here: recorded nowhere (below).
   const onlyHere = copiesOf(scan).length === 0 && copiesOf(scan, () => sessionStorage).length > 0;
-  const storages = onlyHere ? [...OWNER_STORAGES].reverse() : OWNER_STORAGES;
+  const storages = onlyHere ? [OWNER_STORAGES[1]] : OWNER_STORAGES;
   for (const storage of storages) {
     try {
       const target = storage();
       target.setItem(key, value);
       if (storage !== OWNER_STORAGES[0]) unshareScan(scan); // the record is in this tab's sessionStorage only
+      else keepRecordInTab(scan); // a copy also in this tab's sessionStorage keeps the record next to it
       pruneOwners(target);
       clearAtsScanPending(scan);
       return;

@@ -278,8 +278,8 @@ function hasOwnStoredScan(resumeId: string | null, account: string): boolean {
  *   - the account could be read at only one end: contested too. It is not verified for the whole scan, so it is not
  *     assigned to the account that happened to be readable (the other end could have been another account's sign-in).
  *     currentAccount has already refreshed an expired access token, so this is a check that failed outright;
- *   - signed out at both ends (currentAccountState: the check and the refresh were both refused): no record, like an
- *     older scan;
+ *   - signed out at both ends (currentAccountState: the check and the refresh were both refused): no record. The scan
+ *     is marked owner-required (atsAnalysisStore.ts), so with no record it is shown to nobody, not as an older scan;
  *   - no account read at either end, and not confirmed signed out at both (a timeout, a network error or a 5xx): contested.
  *     The scan ran for some account that could not be verified; with no record it would show as an older scan to any
  *     account signed in later on this browser.

@@ -179,6 +179,47 @@ describe("a shared scan never loses its ownership state at quota", () => {
     expect(findStoredAtsReport("r1")).toBeNull();
   });
 
+  const ownerKey = `atsScanOwner_r1|${scanned.scanned_at}`;
+
+  // Round 8 (P1, Codex DISPUTE F3): near quota the per-resume copy fell back to sessionStorage while the latest-scan copy
+  // stayed in localStorage. The record went to localStorage only; another tab replacing the latest scan pruned it, and
+  // this tab's copy was left with no record.
+  it("a scan with a copy in each storage keeps its record next to each copy: another tab's prune leaves it its owner", () => {
+    sessionStorage.setItem("atsAnalysis_r1", localStorage.getItem("atsAnalysis_r1") as string);
+    localStorage.removeItem("atsAnalysis_r1"); // storeAtsAnalysis's quota fallback for the per-resume key only
+    recordAtsScanOwner(scanned, "user-A");
+    expect(sessionStorage.getItem(ownerKey)).not.toBeNull();
+    // Another tab's newer scan replaces the latest scan, and its prune drops r1's shared record: it cannot see this tab's copy.
+    localStorage.setItem("atsAnalysisData", JSON.stringify({ resume_id: "r2", scanned_at: "2026-11-24T11:00:00.000Z" }));
+    localStorage.removeItem(ownerKey);
+    expect(atsScanOwner(findStoredAtsReport("r1"))).toBe("user-A");
+  });
+
+  it("a later rewrite that falls back to sessionStorage while a shared copy stays keeps the record in this tab too", () => {
+    recordAtsScanOwner(scanned, "user-A"); // shared, next to both shared copies
+    sessionStorage.setItem("atsAnalysis_r1", localStorage.getItem("atsAnalysis_r1") as string);
+    localStorage.removeItem("atsAnalysis_r1");
+    storeAtsAnalysis("atsAnalysisData", scanned); // the latest-scan copy is still shared
+    expect(sessionStorage.getItem(ownerKey)).not.toBeNull();
+  });
+
+  // Round 8 (P2, Codex REGRADE): a scan only this tab holds whose record sessionStorage refused got a shared record,
+  // which another tab's prune drops (it cannot see the scan): the scan stayed here with no record.
+  it("a scan only this tab holds whose record does not fit here gets no shared record and is not kept here", () => {
+    for (const key of ["atsAnalysis_r1", "atsAnalysisData"]) {
+      sessionStorage.setItem(key, localStorage.getItem(key) as string);
+      localStorage.removeItem(key);
+    }
+    const realSet = Storage.prototype.setItem;
+    const noRoomHere = vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (this: Storage, key: string, value: string) {
+      if (this === sessionStorage && key.startsWith("atsScanOwner_")) throw new DOMException("full", "QuotaExceededError");
+      return realSet.call(this, key, value);
+    });
+    try { recordAtsScanOwner(scanned, "user-A"); } finally { noRoomHere.mockRestore(); }
+    expect(localStorage.getItem(ownerKey)).toBeNull();
+    expect(findStoredAtsReport("r1")).toBeNull();
+  });
+
   it("another scan stored under the latest-scan key is not moved", () => {
     const other = { resume_id: "r2", scanned_at: "2026-11-24T09:00:00.000Z" };
     localStorage.setItem("atsAnalysisData", JSON.stringify(other));
