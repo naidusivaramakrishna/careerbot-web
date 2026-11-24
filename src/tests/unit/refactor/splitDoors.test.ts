@@ -46,6 +46,8 @@ import * as doorStudentRecordSlot from "@/modules/candidate-features/profile/doo
 import * as studentRecordSlot from "@/modules/candidate-features/profile/studentRecordSlot";
 import * as doorLayoutOptions from "@/modules/candidate-features/resume-core/doors/layoutOptions";
 import * as layoutOptions from "@/modules/candidate-features/resume-core/layoutOptions";
+import * as doorImageUtils from "@/modules/foundation/utils/doors/imageUtils";
+import * as imageUtils from "@/modules/foundation/utils/imageUtils";
 
 type Mod = Record<string, unknown>;
 const SRC = join(process.cwd(), "src");
@@ -78,6 +80,8 @@ const DOORS: Array<[string, Mod, Mod, string, boolean]> = [
   ["foundation/session/doors/tenantStorage.ts", doorTenantStorage as Mod, tenantStorage as Mod, "../tenantStorage", false],
   // AB#3568 resume layout options (finish candidate-features/enhancer: its layoutOptions shim)
   ["candidate-features/resume-core/doors/layoutOptions.ts", doorLayoutOptions as Mod, layoutOptions as Mod, "../layoutOptions", false],
+  // AB#3639 template image url resolver (finish b2c/marketing)
+  ["foundation/utils/doors/imageUtils.ts", doorImageUtils as Mod, imageUtils as Mod, "../imageUtils", false],
 ];
 
 const CODE_EXT = /\.[cm]?[jt]sx?$/;
