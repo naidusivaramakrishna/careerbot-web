@@ -150,7 +150,7 @@ const ITEMS: Item[] = [
 const RELATIVE: Record<string, string[]> = {
   [`${RC}resumeApi.ts`]: ["./layoutOptions", "./userApi"],
   [`${RC}components/templates/index.ts`]: ["./TemplatePreviewRenderer"],
-  [`${RC}hooks/useStructureNames.ts`]: ["./useInstitutionResource"],
+  [`${RC}hooks/useStructureNames.ts`]: ["../structureNames", "./useInstitutionResource"],
 };
 
 // layout shims: [file under src/, exact text, the old alias it re-exports, its module, the shim module]
