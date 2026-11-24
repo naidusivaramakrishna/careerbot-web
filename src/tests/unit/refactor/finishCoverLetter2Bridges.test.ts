@@ -109,7 +109,7 @@ const ITEMS: Item[] = [
 const RELATIVE: Record<string, string[]> = {
   [`${CL}coverLetterApi.ts`]: ["./types/coverLetter", "./coverLetterMessages", "./coverLetterMessages"], // finish AB#3636: legacy bridge imports rewired in-module
   [`${CL}components/CoverLetterTemplatePreview.tsx`]: [],
-  [`${CL}components/CoverLetterView.tsx`]: ["../types/coverLetter", "./CoverLetterTemplatePreview", "./CoverLetterStatusPill", "./WarningBanner", "./JDMatchMatrix", "../_utils/matchLabel", "../types/coverLetter", "../types/coverLetter"],
+  [`${CL}components/CoverLetterView.tsx`]: ["../types/coverLetter", "../hooks/useCoverLetterTemplates", "../hooks/useDefaultCoverLetterTemplate", "../hooks/useDownloadCoverLetter", "../hooks/useUpdateCoverLetter", "../coverLetterMessages", "./CoverLetterTemplatePreview", "./CoverLetterStatusPill", "./WarningBanner", "./JDMatchMatrix", "../_utils/matchLabel", "../types/coverLetter", "../types/coverLetter"],
   [`${CL}components/JDMatchMatrix.tsx`]: ["../types/coverLetter", "../_utils/matchLabel"],
   [`${EN}enhancerApi.ts`]: ["./layoutOptions", "./aiScanResponse"],
   [`${EN}verifyEnhancedRefresh.ts`]: ["./appliedFixes"],

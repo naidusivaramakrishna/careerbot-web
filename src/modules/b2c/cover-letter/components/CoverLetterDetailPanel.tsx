@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { AlertTriangle, ArrowUpRight, CheckCircle2, ExternalLink, Loader2, Sparkles, Trash2 } from "lucide-react";
-import { useCoverLetter } from "@/hooks/useCoverLetter";
+import { useCoverLetter } from "../hooks/useCoverLetter";
 
 interface CoverLetterDetailPanelProps {
   letterId: string;
