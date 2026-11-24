@@ -18,11 +18,11 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import type { CoverLetterResponse, CoverLetterTemplateId } from "../types/coverLetter";
-import { useCoverLetterTemplates } from "@/hooks/useCoverLetterTemplates";
-import { useDefaultCoverLetterTemplate } from "@/hooks/useDefaultCoverLetterTemplate";
-import { useDownloadCoverLetter } from "@/hooks/useDownloadCoverLetter";
-import { useUpdateCoverLetter } from "@/hooks/useUpdateCoverLetter";
-import { ERROR_MESSAGES } from "@/lib/coverLetterMessages";
+import { useCoverLetterTemplates } from "../hooks/useCoverLetterTemplates";
+import { useDefaultCoverLetterTemplate } from "../hooks/useDefaultCoverLetterTemplate";
+import { useDownloadCoverLetter } from "../hooks/useDownloadCoverLetter";
+import { useUpdateCoverLetter } from "../hooks/useUpdateCoverLetter";
+import { ERROR_MESSAGES } from "../coverLetterMessages";
 import { CoverLetterTemplatePreview, CoverLetterTemplatePreviewModal } from "./CoverLetterTemplatePreview";
 import CoverLetterStatusPill from "./CoverLetterStatusPill";
 import WarningBanner from "./WarningBanner";

@@ -72,8 +72,6 @@ const REMAINING: Record<string, string[]> = {
   "modules/b2c/jobmatch/Overview.tsx": ["@/components/ErrorPopupModal", "@/api/parserApi"],
   "modules/b2c/jobmatch/analysis/AnalysisContent.tsx": ["@/api/parserApi"],
   "modules/b2c/jobmatch/resume/JobMatchStructuralPreview.tsx": ["@/app/(resume)/builder/creation/_context/ResumeContext"],
-  "modules/candidate-features/ats/_components/HomePage.tsx": ["@/app/(landing)/_components/LandingNavbar", "@/app/(landing)/_components/LandingFooter"],
-  "modules/candidate-features/ats/_components/upload/ResumeUpload.tsx": ["@/api/resumeatsapi", "@/components/common/TargetRolePrompt"],
   "modules/candidate-features/ats/login/_components/ATSLoginPage.tsx": ["@/api/resumeatsapi", "@/components/common/TargetRolePrompt"],
   "modules/candidate-features/ats/login/report/atsReportCache.ts": ["@/api/resumeatsapi"],
 };

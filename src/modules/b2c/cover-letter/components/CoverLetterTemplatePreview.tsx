@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { httpClient } from "@/lib/http";
+import { httpClient } from "@/modules/foundation/http/doors/http";
 
 export type CoverLetterPreviewStyle =
   | "classic"

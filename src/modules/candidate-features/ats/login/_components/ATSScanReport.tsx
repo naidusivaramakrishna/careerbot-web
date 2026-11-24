@@ -10,7 +10,15 @@ import {
   type ReportImpact,
   type ReportItem,
   type ReportSection,
+  buildWeightedCategories,
 } from "../report/atsReportModel";
+
+/** Bar colour for a score: green from 80, orange from 60, red below (the same bands as the section list). */
+function barColor(pct: number): string {
+  if (pct >= 80) return "#16a34a";
+  if (pct >= 60) return "#d97706";
+  return "#dc2626";
+}
 
 interface ATSScanReportProps {
   model: AtsReportModel;
@@ -260,6 +268,8 @@ export default function ATSScanReport({
       ? "Your resume has fair ATS compatibility with improvements recommended."
       : "Your resume needs improvement for stronger ATS compatibility.";
   const applicable = model.sections.filter((s) => !s.notApplicable);
+  // Worked out from this scan's own section scores every time the report is built: it changes with the resume.
+  const weightedCategories = buildWeightedCategories(model.sections);
   const fixDisabled = !fixReady;
   const impactOrder: Record<ReportItem["impact"], number> = { high: 0, medium: 1, low: 2 };
   // Duplicate findings are already removed by id in the report model; no text comparison happens here.
@@ -371,7 +381,7 @@ export default function ATSScanReport({
         )}
 
         {activeView === "overview" && (<>
-        <div className="grid gap-4 lg:grid-cols-[0.9fr_1.1fr]">
+        <div className={`grid gap-4 ${weightedCategories.length > 0 ? "lg:grid-cols-[0.9fr_1.1fr]" : ""}`}>
         <section aria-label="ATS score" className="flex items-center gap-5 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
           <ScoreRing score={shownScore} color={tone.ring} />
           <div className="min-w-0 flex-1 border-l border-slate-100 pl-5 text-center sm:text-left">
@@ -387,23 +397,47 @@ export default function ATSScanReport({
             )}
           </div>
         </section>
+        {weightedCategories.length > 0 && (
+          <section aria-label="Score breakdown by weight" className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+            <div className="flex items-center gap-2">
+              <h2 className="text-[18px] font-extrabold tracking-[-0.02em] text-slate-900">Score Breakdown by Weight</h2>
+              <span
+                role="img"
+                aria-label="How the score breakdown is calculated"
+                title="Each bar groups the scanned sections that belong to it and shows how well they did. The overall score uses the scan's own weighting, so these three bars need not add up to it."
+                className="text-[#2557a7]"
+              >
+                <Info size={15} aria-hidden="true" />
+              </span>
+            </div>
+            <div className="mt-4 space-y-4">
+              {weightedCategories.map((category) => (
+                <div key={category.label}>
+                  <div className="flex items-center justify-between gap-3 text-[13px] font-bold text-slate-800">
+                    <span>{category.label} ({category.weight}%)</span>
+                    <span className="tabular-nums">{category.points}/{category.weight}</span>
+                  </div>
+                  <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-slate-100">
+                    <div className="h-full rounded-full" style={{ width: `${category.percentage}%`, background: barColor(category.percentage) }} />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
         </div>
 
-        {activeView === "overview" && (
-          <>
             <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
               <h2 className="text-xl font-extrabold tracking-[-0.02em] text-slate-900">Section-by-Section Breakdown</h2>
               <p className="mt-1 text-sm text-slate-500">Detailed analysis of each resume section.</p>
               <div className="mt-4 divide-y divide-slate-100">
-                {applicable.map((section) => {
+                {applicable.map((section, index) => {
                   const status = section.scorePct >= 80 ? "Pass" : section.scorePct >= 60 ? "Warn" : "Fail";
                   const style = status === "Pass" ? "bg-emerald-100 text-emerald-700" : status === "Warn" ? "bg-amber-100 text-amber-700" : "bg-red-100 text-red-600";
-                  return <div key={section.name} className="flex flex-wrap items-center justify-between gap-3 px-3 py-3.5"><span className="font-semibold text-slate-800">{section.name}</span><span className="flex items-center gap-5"><span className={`min-w-16 rounded-md px-2.5 py-1 text-center text-xs font-bold ${style}`}>{status}</span><span className="w-16 text-right font-extrabold tabular-nums">{section.scorePct}/100</span></span></div>;
+                  return <div key={`${section.name}-${index}`} className="flex flex-wrap items-center justify-between gap-3 px-3 py-3.5"><span className="font-semibold text-slate-800">{section.name}</span><span className="flex items-center gap-5"><span className={`min-w-16 rounded-md px-2.5 py-1 text-center text-xs font-bold ${style}`}>{status}</span><span className="w-16 text-right font-extrabold tabular-nums">{section.scorePct}/100</span></span></div>;
                 })}
               </div>
             </section>
-          </>
-        )}
         </>)}
 
         {activeView === "improvements" && (

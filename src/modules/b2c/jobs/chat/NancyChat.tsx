@@ -3,8 +3,8 @@
 import { Send, Loader, X, HelpCircle, Sparkles, Lock } from "lucide-react";
 import { useState, useRef, useEffect } from "react";
 import NancyGuideModal from "./NancyGuideModal";
-import { chatAboutJob } from "@/api/jobsApi";
-import type { JobChatSuggestedAction } from "@/api/jobsApi";
+import { chatAboutJob } from "../jobsApi";
+import type { JobChatSuggestedAction } from "../jobsApi";
 
 function BotAvatar() {
   return (

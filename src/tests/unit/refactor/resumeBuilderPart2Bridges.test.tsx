@@ -191,7 +191,7 @@ const RELATIVE: Record<string, string[]> = {
 const B = "@/app/(resume)/builder/";
 const RBE = "src/tests/unit/features/resume-builder-enhancer/";
 const BYPASSED_MOCKERS: Record<string, string[]> = {
-  [`${B}creation/_utils/fixedSuggestionsStorage`]: ["src/tests/unit/features/ats/atsReportPage.test.tsx", `${RBE}UploadResumeModal.test.tsx`],
+  [`${B}creation/_utils/fixedSuggestionsStorage`]: ["src/tests/unit/features/ats/atsReportPage.test.tsx", "src/tests/unit/features/ats/atsReportRefreshPrecedence.test.tsx", `${RBE}UploadResumeModal.test.tsx`],
   [`${B}start/_components/ResumeThumbnail`]: [],
   ...Object.fromEntries([
     "creation/_utils/sectionPayloadKeys", "creation/_utils/suggestionSection", "creation/_utils/fixedTextHighlight",
