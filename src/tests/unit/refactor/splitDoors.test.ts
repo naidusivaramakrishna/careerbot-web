@@ -72,6 +72,10 @@ import * as doorImageUtils from "@/modules/foundation/utils/doors/imageUtils";
 import * as doorIsAuthenticated from "@/modules/foundation/auth/doors/isAuthenticated";
 import * as authApiLeaf from "@/modules/foundation/auth/authApi";
 import * as imageUtils from "@/modules/foundation/utils/imageUtils";
+import * as doorEducationPersistence from "@/modules/candidate-features/profile/doors/educationPersistence";
+import * as educationPersistence from "@/modules/candidate-features/profile/educationPersistence";
+import * as doorCustomSectionIdentity from "@/modules/candidate-features/resume-builder/doors/customSectionIdentity";
+import * as customSectionIdentity from "@/modules/candidate-features/resume-builder/creation/_utils/customSectionIdentity";
 
 import * as door_utils_apiErrorCode from "@/modules/foundation/utils/doors/apiErrorCode";
 import * as leaf_utils_apiErrorCode from "@/modules/foundation/utils/apiErrorCode";
@@ -157,6 +161,9 @@ const DOORS: Array<[string, Mod, Mod, string, boolean]> = [
   ["foundation/utils/doors/imageUtils.ts", doorImageUtils as Mod, imageUtils as Mod, "../imageUtils", false],
   // AB#3639 isAuthenticated only (finish b2c/marketing, ai-review P2): named export, see PARTIAL_DOORS
   ["foundation/auth/doors/isAuthenticated.ts", doorIsAuthenticated as Mod, authApiLeaf as Mod, "../authApi", false],
+  // AB#3644 finish candidate-features/resume-core pass 2 (resumeApi, resumeMappers)
+  ["candidate-features/profile/doors/educationPersistence.ts", doorEducationPersistence as Mod, educationPersistence as Mod, "../educationPersistence", false],
+  ["candidate-features/resume-builder/doors/customSectionIdentity.ts", doorCustomSectionIdentity as Mod, customSectionIdentity as Mod, "../creation/_utils/customSectionIdentity", false],
   // AB#3642 finish b2c/jobmatch + candidate-features/ats rewire doors
   ["foundation/utils/doors/apiErrorCode.ts", door_utils_apiErrorCode as Mod, leaf_utils_apiErrorCode as Mod, "../apiErrorCode", false],
   ["foundation/config/doors/company.ts", door_config_company as Mod, leaf_config_company as Mod, "../company", false],
