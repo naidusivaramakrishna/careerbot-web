@@ -452,3 +452,14 @@ describe("review fixes: grouping, booleans and inferred skills", () => {
     expect(model.formatChecks.map((c) => c.status)).toEqual(["Review", "Review"]);
   });
 });
+
+describe("buildAtsReport: a count under one keyword name does not hide a list under another", () => {
+  it.each([
+    ["matched_keywords", 5, "strength_keywords", "matchedKeywords"],
+    ["missing_keywords", 0, "keyword_gaps", "missingKeywords"],
+    ["matched", 3, "present", "matchedKeywords"],
+  ] as const)("%s: %s next to %s", (countKey, count, listKey, output) => {
+    const report = buildAtsReport({ ats_display: { score: 60, sections: [], [countKey]: count, [listKey]: ["React"] } })!;
+    expect(report[output]).toEqual(["React"]);
+  });
+});

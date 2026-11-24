@@ -148,7 +148,7 @@ describe("a saved record that refreshes the report: per-field precedence", () =>
       id: "enh-1", original_resume_id: "src-1", applied_fixes: [], enhanced_data: {}, ats_display: { sections: [] }, missing_keywords: [],
     } as never);
     const { unmount } = render(<ATSLoginReportPage />);
-    await waitFor(() => expect(JSON.parse(window.localStorage.getItem("atsAnalysis_src-1") ?? "{}").ats_display?.missing_keywords).toBeUndefined());
+    await waitFor(() => expect(JSON.parse(window.localStorage.getItem("atsAnalysis_src-1") ?? "{}").ats_display?.missing_keywords).toEqual([]));
     const report = buildAtsReport(JSON.parse(window.localStorage.getItem("atsAnalysis_src-1") ?? "{}"))!;
     unmount();
     expect(report.score).toBe(60);
@@ -214,7 +214,7 @@ describe("a saved record that refreshes the report: per-field precedence", () =>
     await waitFor(() => expect(JSON.parse(window.localStorage.getItem("atsAnalysis_src-1") ?? "{}").ats_display?.score).toBe(75));
     const stored = JSON.parse(window.localStorage.getItem("atsAnalysis_src-1") ?? "{}");
     unmount();
-    expect(stored.ats_display.parsing_analysis).toEqual({ score: 75, checks: ["Scan check"] });
+    expect(stored.ats_display.parsing_analysis).toEqual({ score: 75 });       // the scan's list is kept as the report reads it
     expect(values(buildAtsReport(stored)!, "formatChecks")).toEqual(["Scan check"]);
   });
 
@@ -226,7 +226,7 @@ describe("a saved record that refreshes the report: per-field precedence", () =>
     window.localStorage.setItem("atsAnalysis_src-1", JSON.stringify(scan));
     vi.mocked(getEnhancedResume).mockResolvedValue({ id: "enh-1", original_resume_id: "src-1", applied_fixes: [], enhanced_data: {}, missing_keywords: [] } as never);
     const { unmount } = render(<ATSLoginReportPage />);
-    await waitFor(() => expect(JSON.parse(window.localStorage.getItem("atsAnalysis_src-1") ?? "{}").ats_display?.missing_keywords).toBeUndefined());
+    await waitFor(() => expect(JSON.parse(window.localStorage.getItem("atsAnalysis_src-1") ?? "{}").ats_display?.missing_keywords).toEqual([]));
     const stored = JSON.parse(window.localStorage.getItem("atsAnalysis_src-1") ?? "{}");
     unmount();
     expect(stored.ats_display.sections[0].fixes[0]).toEqual({ ...fix, missing: undefined });
@@ -360,4 +360,83 @@ describe("a saved record that refreshes the report: per-field precedence", () =>
       const report = await refresh(scan, { enhancer_state: { ats_display: display(75) }, enhanced_data: analysis === undefined ? {} : { format_analysis: analysis } });
       expect(values(report, "formatChecks")).toEqual(want);
     });
+});
+
+/**
+ * Each source's value of a field is first read the way the report reads it (a typed value, or none when the source holds
+ * nothing readable): only then does the record's value win. Cases the review found (each one failed before this rule).
+ */
+describe("a saved record that refreshes the report: only a readable value counts", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    window.sessionStorage.clear();
+    vi.mocked(getEnhancedResume).mockReset();
+  });
+
+  /** Like refresh(), for records without a score of their own: wait until the page has written the refreshed report. */
+  async function refreshAny(scan: Rec, record: Rec) {
+    window.localStorage.setItem("atsAnalysis_src-1", JSON.stringify(scan));
+    vi.mocked(getEnhancedResume).mockResolvedValue({ id: "enh-1", original_resume_id: "src-1", applied_fixes: [], enhanced_data: {}, ...record } as never);
+    const { unmount } = render(<ATSLoginReportPage />);
+    await waitFor(() => expect(Array.isArray(JSON.parse(window.localStorage.getItem("atsAnalysis_src-1") ?? "{}").applied_fixes)).toBe(true));
+    const stored = JSON.parse(window.localStorage.getItem("atsAnalysis_src-1") ?? "{}") as Rec;
+    unmount();
+    return buildAtsReport(stored)!;
+  }
+  const base = { resume_id: "src-1", target_role: "Software Developer", enhanced_resume_id: "enh-1", enhanced_resume: {} };
+  const scanDisplay = (extra: Rec) => ({ ...base, ats_display: display(60, extra) });
+  const recordDisplay = (extra: Rec) => ({ enhancer_state: { ats_display: display(75, extra) } });
+  type Case = [string, Rec, Rec, Output | "roleFocus" | "score", unknown];
+  const cases: Case[] = [
+    // a check map that holds only summary fields lists no checks: the scan's stay
+    ["metadata-only check map in the record's display", scanDisplay({ format_issues: ["Scan check"] }), recordDisplay({ ats_checks: { score: 8 } }), "formatChecks", ["Scan check"]],
+    ["metadata-only check map on the record itself", scanDisplay({ parsing_checks: ["Scan check"] }), { ...recordDisplay({}), ats_checks: { score: 8, total: 5 } }, "formatChecks", ["Scan check"]],
+    ["metadata-only analysis map next to a metadata-only check map", scanDisplay({ parsing_analysis: { checks: ["Scan check"] } }),
+      recordDisplay({ parsing_analysis: { score: 75 }, format_checks: { summary: "ok" } }), "formatChecks", ["Scan check"]],
+    ["a check map with a real check is the record's answer", scanDisplay({ format_issues: ["Scan check"] }), recordDisplay({ ats_checks: { score: 8, tables: "fail" } }), "formatChecks", ["tables"]],
+    ["an explicit empty check list is the record's answer", scanDisplay({ format_issues: ["Scan check"] }), recordDisplay({ ats_checks: [] }), "formatChecks", []],
+    // keyword lists in arrays nested in the scan's display (the report reads them there)
+    ["missing keywords in a list nested in the scan's display", scanDisplay({ groups: [{ missing_keywords: ["Docker"] }] }), recordDisplay({}), "missingKeywords", ["Docker"]],
+    ["present keywords in a list nested in the scan's display", scanDisplay({ details: { items: [{ matched_keywords: ["React"] }] } }), recordDisplay({}), "matchedKeywords", ["React"]],
+    ["the record's empty list replaces the nested one", scanDisplay({ groups: [{ missing_keywords: ["Docker"] }] }), recordDisplay({ missing_keywords: [] }), "missingKeywords", []],
+    // a legacy cached scan without a display: the record's scoreless display still answers its fields
+    ["scoreless record display over a cache scored by finalWeightedScore", { ...base, finalWeightedScore: 60, missing_keywords: ["Docker"] },
+      { ats_display: { missing_keywords: ["Kafka"] } }, "missingKeywords", ["Kafka"]],
+    ["scoreless record display over a cache scored by ats_score", { ...base, ats_score: { final_score: 60, missing_keywords: ["Docker"] } },
+      { ats_display: { missing_keywords: ["Kafka"], format_issues: ["Record check"] } }, "formatChecks", ["Record check"]],
+    ["the cached score stays", { ...base, finalWeightedScore: 60, missing_keywords: ["Docker"] }, { ats_display: { missing_keywords: ["Kafka"] } }, "score", 60],
+    ["the cache's field the record does not hold stays", { ...base, finalWeightedScore: 60, matched_keywords: ["Go"] }, { ats_display: { missing_keywords: ["Kafka"] } }, "matchedKeywords", ["Go"]],
+    // an unreadable value (a count, a blank role) under one name does not hide the record's readable value under another
+    ["a count under matched_keywords next to strength_keywords", scanDisplay({ matched_keywords: ["Scan"] }), recordDisplay({ matched_keywords: 5, strength_keywords: ["React"] }), "matchedKeywords", ["React"]],
+    ["a count under missing_keywords next to keyword_gaps", scanDisplay({ missing_keywords: ["Docker"] }), recordDisplay({ missing_keywords: 0, keyword_gaps: ["Kafka"] }), "missingKeywords", ["Kafka"]],
+    // the scan's answer keeps the report's order: full names everywhere first, then the short aliases in its envelopes
+    ["the scan's keywords keep their order", { ...scanDisplay({ matched: ["A"] }), matched_keywords: ["B"] }, recordDisplay({}), "matchedKeywords", ["B", "A"]],
+    // the role shown: the scan's display's (under any name) until the record's display names one
+    ["the scan's display role", { ...scanDisplay({ target_role: "Data Engineer" }), ats_score: { final_score: 60, role_focus: "Backend" } },
+      { ats_display: { missing_keywords: [] } }, "roleFocus", "Data Engineer"],
+    ["the scan's display role when the record's display replaces it", scanDisplay({ target_role: "Data Engineer" }), recordDisplay({}), "roleFocus", "Data Engineer"],
+    ["the record's display role under another name", { ...scanDisplay({}), ats_score: { final_score: 60, role_focus: "Backend" } },
+      recordDisplay({ target_role: "Data Engineer" }), "roleFocus", "Data Engineer"],
+    ["a blank role_focus next to detected_role", scanDisplay({ role_focus: "Scan role" }), recordDisplay({ role_focus: "", detected_role: "Record role" }), "roleFocus", "Record role"],
+  ];
+  it("a second refresh still has the scan's parser analysis to fall back on", async () => {
+    const scan = { ...base, ats_display: display(60), format_analysis: { formatting: { issues: ["Scan parser issue"] } } };
+    expect(values(await refreshAny(scan, recordDisplay({})), "formatChecks")).toEqual(["Scan parser issue"]);
+    const once = JSON.parse(window.localStorage.getItem("atsAnalysis_src-1") ?? "{}") as Rec;
+    expect(values(await refreshAny({ ...once, applied_fixes: undefined }, recordDisplay({})), "formatChecks")).toEqual(["Scan parser issue"]);
+  });
+
+  it("the record's own display is stored as it is (its fixes keep their details)", async () => {
+    const fix = { id: "skills_missing", fix_type: "manual", impact: "high", rank: 1, penalty_pts: 2, reason: "Add skills", missing: ["Docker"] };
+    const record = { enhancer_state: { ats_display: { ...display(75), sections: [{ name: "Skills", score_pct: 50, weighted_pts: 5, max_pts: 10, is_not_applicable: false, fixes: [fix] }] } } };
+    await refreshAny(scanDisplay({ missing_keywords: ["Kafka"] }), record);
+    const stored = JSON.parse(window.localStorage.getItem("atsAnalysis_src-1") ?? "{}") as { ats_display: { sections: Array<{ fixes: unknown[] }> } };
+    expect(stored.ats_display.sections[0].fixes[0]).toEqual(fix);
+  });
+
+  it.each(cases)("%s", async (_label, scan, record, output, want) => {
+    const report = await refreshAny(scan, record);
+    const got = output === "roleFocus" || output === "score" ? report[output] : values(report, output);
+    expect(got).toEqual(want);
+  });
 });

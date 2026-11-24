@@ -167,6 +167,39 @@ describe("ATS scan report page", () => {
       expect(labels).toEqual(expected);
     });
 
+    it("after a fresh scan, the old scan's keyword lists outside its display are not shown again", async () => {
+      vi.stubEnv("NEXT_PUBLIC_ATS_REUSE_SAVED_SCAN", "true");
+      window.localStorage.setItem("atsAnalysis_src-1", JSON.stringify(report({
+        enhanced_resume_id: "enh-1", ats_display: display(61.4), missing_keywords: ["Docker"], keyword_analysis: { missing_keywords: ["Kafka"] },
+      })));
+      vi.mocked(getEnhancedResume).mockResolvedValue({ id: "enh-1", original_resume_id: "src-1", applied_fixes: [{ suggestion_id: "a" }], enhanced_data: {} } as never);
+      vi.mocked(enhanceResume).mockResolvedValue({
+        success: true, enhanced_resume_id: "enh-2", applied_fixes: [], enhanced_resume: {}, ats_display: { ...display(70), missing_keywords: [] },
+      } as never);
+
+      render(<ATSLoginReportPage />);
+      await screen.findByTestId("prior-fixes-dialog");
+      fireEvent.click(screen.getByText("Start with fresh data"));
+      fireEvent.click(screen.getByText("Yes, start fresh"));
+      await waitFor(() => expect(JSON.parse(window.localStorage.getItem("atsAnalysis_src-1") ?? "{}").enhanced_resume_id).toBe("enh-2"));
+      expect(buildAtsReport(JSON.parse(window.localStorage.getItem("atsAnalysis_src-1") ?? "{}"))!.missingKeywords).toEqual([]);
+    });
+
+    it("a fresh scan with no saved record to refresh from does not keep the old scan's keyword lists either", async () => {
+      window.localStorage.setItem("atsAnalysis_src-1", JSON.stringify(report({
+        enhanced_resume_id: "enh-1", ats_display: display(61.4), missing_keywords: ["Docker"], keyword_analysis: { missing_keywords: ["Kafka"] },
+        ats_score: undefined, enhancer_state: { ats_breakdown: { missing_keywords: ["Go"] } },
+      })));
+      vi.mocked(getEnhancedResume).mockRejectedValue(new Error("enhanced_resume_not_found"));
+      vi.mocked(enhanceResume).mockResolvedValue({
+        success: true, enhanced_resume_id: "enh-2", applied_fixes: [], enhanced_resume: {}, ats_display: { ...display(70), missing_keywords: [] },
+      } as never);
+
+      render(<ATSLoginReportPage />);
+      await waitFor(() => expect(JSON.parse(window.localStorage.getItem("atsAnalysis_src-1") ?? "{}").enhanced_resume_id).toBe("enh-2"));
+      expect(buildAtsReport(JSON.parse(window.localStorage.getItem("atsAnalysis_src-1") ?? "{}"))!.missingKeywords).toEqual([]);
+    });
+
     it("does not keep skills read off an older read of the record when the record no longer has them", async () => {
       window.localStorage.setItem("atsAnalysis_src-1", JSON.stringify(report({
         enhanced_resume_id: "enh-1", ats_display: display(61.4), scan_skills: ["Old Skill"], parser_target_role: "Old Role",
@@ -235,7 +268,8 @@ describe("ATS scan report page", () => {
           enhanced_resume_id: "enh-1", ats_display: { ...display(60), parsing_analysis: { score: 60, checks: [{ message: "Scan check", status: "fail" }] } },
         })));
         const stored = await refreshed();
-        expect((stored.ats_display as Record<string, unknown>).parsing_analysis).toEqual({ checks: [{ message: "Scan check", status: "fail" }] });
+        // the scan's answer is kept as the report reads it (one check list), not its analysis object's score
+        expect((stored.ats_display as Record<string, unknown>).parsing_analysis).toBeUndefined();
         expect(checkLabels(stored)).toEqual(["Scan check"]);
       });
 

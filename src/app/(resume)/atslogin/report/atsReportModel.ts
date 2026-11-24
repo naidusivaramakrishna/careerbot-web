@@ -108,6 +108,49 @@ const textList = (value: unknown): string[] => {
 export const readsAsKeywordList = (value: unknown): boolean => Array.isArray(value) || text(value) !== null
   || (isRec(value) && readsAsKeywordList(value.keywords ?? value.items ?? value.values ?? value.terms ?? value.skills ?? value.results));
 
+/**
+ * The names the report reads each keyword field by, in the order it reads them in one object (the first readable one
+ * wins), and the short aliases it reads only inside a scan envelope. The report page's record refresh uses the same lists.
+ */
+export const KEYWORD_FIELDS = {
+  matched: { names: ["matched_keywords", "strength_keywords", "present_keywords", "found_keywords", "keywords_present"], aliases: ["matched", "present", "found", "present_terms"] },
+  required: { names: ["required_keywords", "target_keywords"], aliases: [] },
+  missing: { names: ["missing_keywords", "keyword_gaps", "missing_skills", "missing_terms", "keywords_missing"], aliases: ["missing", "gaps", "absent_keywords", "missing_terms"] },
+} as const;
+export type KeywordField = keyof typeof KEYWORD_FIELDS;
+/** The role names a record or scan answers the role with (the report then falls back on the parsed resume's and the scanned role). */
+export const ROLE_FIELD_NAMES = ["role_focus", "detected_role"] as const;
+/** The role one object names, as the report reads it (`parser_target_role` is the parsed resume's, see the report page). */
+export const roleIn = (source: Rec): string | null => text(source.role_focus ?? source.detected_role ?? source.parser_target_role ?? source.target_role);
+// In one object the first name with a readable value: a count under one name does not hide a list under another.
+const firstReadable = (source: Rec, names: ReadonlyArray<string>): unknown => names.map((name) => source[name]).find(readsAsKeywordList);
+
+/**
+ * A keyword field as the report reads it from these objects (`envelopes` also by the short aliases), or undefined when
+ * none holds a readable value. In one object the first READABLE name is taken: a count under one name does not hide a
+ * list under another. An explicit empty list is [].
+ */
+export function readKeywordField(envelopes: Rec[], topLevel: Rec[], field: KeywordField): string[] | undefined {
+  const { names, aliases } = KEYWORD_FIELDS[field];
+  // in the report's order: the full names everywhere (envelopes, then the top level), then the aliases in the envelopes
+  const lists = [...[...envelopes, ...topLevel].map((source) => firstReadable(source, names)), ...envelopes.map((source) => firstReadable(source, aliases))]
+    .filter((value) => value !== undefined);
+  return lists.length > 0 ? Array.from(new Set(lists.flatMap(textList))) : undefined;
+}
+
+/** The format checks these objects hold, or undefined when none lists any (an explicit empty list is []). */
+export function readFormatChecks(records: Rec[]): FormatCheck[] | undefined {
+  return records.some((record) => FORMAT_CHECK_KEYS.some((key) => readsAsCheckList(key, record[key]))) ? formatChecksFrom(records) : undefined;
+}
+
+/** Every object of a report's scan envelopes the report reads role, keywords and checks from (not its top level). */
+export function reportEnvelopes(raw: Rec): Rec[] {
+  const enhancerState = isRec(raw.enhancer_state) ? raw.enhancer_state : undefined;
+  const display = isRec(raw.ats_display) ? raw.ats_display : isRec(enhancerState?.ats_display) ? (enhancerState!.ats_display as Rec) : undefined;
+  const atsScore = [raw.ats_score, raw.ats_breakdown, enhancerState?.ats_breakdown].find(isRec);
+  return [display, atsScore, raw.keyword_analysis, raw.enhancement_report].flatMap((source) => nestedRecords(source));
+}
+
 /** Read a small, bounded nested response tree because different scan versions store keyword signals in different envelopes. */
 export function nestedRecords(value: unknown, depth = 0): Rec[] {
   if (!isRec(value) || depth > 4) return [];
@@ -126,6 +169,30 @@ export const FORMAT_CHECK_KEYS: ReadonlyArray<string> = [
   "format_analysis", "parsing_analysis", "document_checks",
 ];
 
+// An analysis object (the parser's `format_analysis`: { formatting, length, ats_friendly }) is not a map of checks: only
+// a list it holds under checks/issues/results is read as checks; the parser's shape goes through formatChecksFromAnalysis.
+const ANALYSIS_KEYS = new Set(["format_analysis", "parsing_analysis"]);
+
+/** The check rows a field holds, or undefined when it lists none (no list, an analysis object without one, a map of summary fields only). */
+function checkRows(key: string, rawChecks: unknown): unknown[] | undefined {
+  if (Array.isArray(rawChecks)) return rawChecks;
+  if (!isRec(rawChecks)) return undefined;
+  const listKey = ["checks", "issues", "results"].find((name) => Array.isArray(rawChecks[name]));
+  if (listKey) return rawChecks[listKey] as unknown[];
+  if (ANALYSIS_KEYS.has(key)) return undefined;
+  const rows = Object.entries(rawChecks)
+    // summary fields of a check map (score: 80, total: 5) are not checks
+    .filter(([label, value]) => typeof value !== "number" && !CHECK_MAP_METADATA.has(label.toLowerCase()))
+    .map(([label, value]) => isRec(value)
+      ? { label, ...value }
+      // a bare true/false under an arbitrary name (has_tables: true) says a thing exists, not that a check passed
+      : { label, status: typeof value === "boolean" ? "review" : value });
+  return rows.length > 0 ? rows : undefined;
+}
+
+/** Whether `value` under `key` is something the report reads as checks (an explicit empty list included). */
+export const readsAsCheckList = (key: string, value: unknown): boolean => checkRows(key, value) !== undefined;
+
 function formatChecksFrom(records: Rec[]): FormatCheck[] {
   const statusFor = (value: unknown): FormatCheck["status"] => {
     if (value === true) return "Pass";
@@ -137,31 +204,10 @@ function formatChecksFrom(records: Rec[]): FormatCheck[] {
     if (/^(warn|warning|medium)\b/.test(valueText)) return "Warning";
     return "Review";
   };
-  // An analysis object (the parser's `format_analysis`: { formatting, length, ats_friendly }) is not a map of checks: only
-  // a list it holds under checks/issues/results is read here; the parser's shape goes through formatChecksFromAnalysis.
-  const analysisKeys = new Set(["format_analysis", "parsing_analysis"]);
   const checks: FormatCheck[] = [];
   for (const record of records) {
     for (const key of FORMAT_CHECK_KEYS) {
-      const rawChecks = record[key];
-      const rows: unknown[] = Array.isArray(rawChecks)
-        ? rawChecks
-        : isRec(rawChecks) && Array.isArray(rawChecks.checks)
-          ? rawChecks.checks
-          : isRec(rawChecks) && Array.isArray(rawChecks.issues)
-            ? rawChecks.issues
-            : isRec(rawChecks) && Array.isArray(rawChecks.results)
-              ? rawChecks.results
-              : isRec(rawChecks) && !analysisKeys.has(key)
-                ? Object.entries(rawChecks)
-                  // summary fields of a check map (score: 80, total: 5) are not checks
-                  .filter(([label, value]) => typeof value !== "number" && !CHECK_MAP_METADATA.has(label.toLowerCase()))
-                  .map(([label, value]) => isRec(value)
-                    ? { label, ...value }
-                    // a bare true/false under an arbitrary name (has_tables: true) says a thing exists, not that a check passed
-                    : { label, status: typeof value === "boolean" ? "review" : value })
-                : [];
-      for (const row of rows) {
+      for (const row of checkRows(key, record[key]) ?? []) {
         const rowRecord = isRec(row) ? row : undefined;
         const label = text(row) ?? text(rowRecord?.message ?? rowRecord?.title ?? rowRecord?.issue ?? rowRecord?.description ?? rowRecord?.name ?? rowRecord?.label);
         if (!label) continue;
@@ -548,31 +594,25 @@ export function buildAtsReport(raw: unknown): AtsReportModel | null {
     : fixablePoints > 0 ? Math.min(100, Math.round(score + fixablePoints)) : null;
   // Only the scan's own envelopes are searched for role and keywords. The resume itself (enhancer_state.resume,
   // enhanced_resume, parsed data) is never searched: it holds past job titles and skill lists, not the scan's answer.
-  const scanEnvelopes: Array<Rec | undefined> = [
-    display,
-    atsScore,
-    isRec(raw.keyword_analysis) ? raw.keyword_analysis : undefined,
-    isRec(raw.enhancement_report) ? raw.enhancement_report : undefined,
-  ];
-  const scanRecords: Rec[] = scanEnvelopes.flatMap((source) => nestedRecords(source));
+  const scanRecords: Rec[] = reportEnvelopes(raw);
   // `raw` carries legacy, top-level scan fields. Alias fields such as `present` are deliberately read only from a
   // scan envelope so a similarly named field in parsed resume data can never become a keyword result.
   const directScanRecords: Rec[] = [...scanRecords, raw];
   const unique = (values: string[]) => Array.from(new Set(values.map((value) => value.trim()).filter(Boolean)));
   // `parser_target_role` is the role the parsed resume names (display only, see the report page): never sent on a re-scan.
-  const roleFocus = directScanRecords.map((source) => text(source.role_focus ?? source.detected_role ?? source.parser_target_role ?? source.target_role)).find((value) => value !== null) ?? null;
+  const roleFocus = directScanRecords.map(roleIn).find((value) => value !== null) ?? null;
   const matchedFromScan = unique([
-    ...directScanRecords.flatMap((source) => textList(source.matched_keywords ?? source.strength_keywords ?? source.present_keywords ?? source.found_keywords ?? source.keywords_present)),
-    ...scanRecords.flatMap((source) => textList(source.matched ?? source.present ?? source.found ?? source.present_terms)),
+    ...directScanRecords.flatMap((source) => textList(firstReadable(source, KEYWORD_FIELDS.matched.names))),
+    ...scanRecords.flatMap((source) => textList(firstReadable(source, KEYWORD_FIELDS.matched.aliases))),
   ]);
   // Only keywords the scan itself returned: skills parsed from the resume are not role keywords and are not shown as such.
   // When the scan sends no keyword list, the skills it recognised in the resume (`scan_skills`, names only) are the present ones.
   const recognisedSkills = unique(textList(raw.scan_skills)).slice(0, 12);
   const matchedKeywords = matchedFromScan.length > 0 ? matchedFromScan : recognisedSkills;
-  const requiredKeywords = unique(directScanRecords.flatMap((source) => textList(source.required_keywords ?? source.target_keywords)));
+  const requiredKeywords = unique(directScanRecords.flatMap((source) => textList(firstReadable(source, KEYWORD_FIELDS.required.names))));
   const scanMissing = unique([
-    ...directScanRecords.flatMap((source) => textList(source.missing_keywords ?? source.keyword_gaps ?? source.missing_skills ?? source.missing_terms ?? source.keywords_missing)),
-    ...scanRecords.flatMap((source) => textList(source.missing ?? source.gaps ?? source.absent_keywords ?? source.missing_terms)),
+    ...directScanRecords.flatMap((source) => textList(firstReadable(source, KEYWORD_FIELDS.missing.names))),
+    ...scanRecords.flatMap((source) => textList(firstReadable(source, KEYWORD_FIELDS.missing.aliases))),
   ]);
   // A required keyword is only missing when the scan reports which keywords are present. Without that, nothing is claimed.
   const missingKeywords = scanMissing.length > 0 ? scanMissing
