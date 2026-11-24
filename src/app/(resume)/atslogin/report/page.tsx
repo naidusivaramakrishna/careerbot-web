@@ -19,7 +19,7 @@ import {
 } from "./atsReportModel";
 import ATSScanReport from "../_components/ATSScanReport";
 import { readAtsAnalysis } from "@/api/resumeatsapi";
-import { atsScanOwner, findStoredAtsReport, isAtsScanContested } from "@/lib/atsAnalysisStore";
+import { atsScanOwner, atsScanStamp, findStoredAtsReport, isAtsScanContested } from "@/lib/atsAnalysisStore";
 import { atsScanClaimSettled, currentAccountState, isAtsScanClaimPending, onAccountMayHaveChanged, recordAtsVisit } from "@/lib/resumeNavMemory";
 import { PROJECTION_KEYS } from "@/utils/aiScanResponse";
 import type { EnhancedResumeHistoryItem } from "@/types/api.types";
@@ -315,12 +315,15 @@ function ATSLoginReport() {
   // Set while a re-check holds the report back from the signed-in account: work that finishes meanwhile (a rescan
   // started before the account changed) updates the scan but does not show it.
   const heldBack = useRef(false);
-  // Counts the resume_id the page has been on. Work started for one resume_id (a rescan, the enhancer setup) that finishes
-  // after the page moved to another must not become that page's report or its latest stored scan.
-  const viewId = useRef(0);
+  /** Whether the report on screen is `resumeId`'s. Work started for one resume (a rescan) that finishes after the page moved to
+   * another resume's report must not become that report; a page that kept showing its report (no scan stored for the new
+   * resume_id) still takes it. */
+  const isShown = (resumeId: string | undefined): boolean => {
+    const shown = pageScan.current?.resume_id;
+    return typeof shown !== "string" || shown === resumeId;
+  };
 
   useEffect(() => {
-    viewId.current += 1;
     let live = true;
     let checkingOwner = false;
     const check = ++ownerCheck.current;
@@ -425,10 +428,15 @@ function ATSLoginReport() {
     return role;
   };
 
-  const persistReport = (payload: Record<string, unknown>, startedOn: number = viewId.current) => {
+  const persistReport = (payload: Record<string, unknown>) => {
     const resumeId = typeof payload.resume_id === "string" ? payload.resume_id : undefined;
-    if (startedOn !== viewId.current) {
-      // The page moved to another resume_id while this was running: keep the scan under its own resume's key only.
+    // The scan this payload belongs to may have been replaced while the work ran (another tab scanned the same resume
+    // again): recording the new scan pruned the old scan's owner record, and writing the old one back would leave a scan with
+    // no owner, shown to any account. A replaced scan is not written.
+    const stored = resumeId ? findStoredAtsReport(resumeId) : null;
+    if (stored && atsScanStamp(stored) !== atsScanStamp(payload)) return;
+    if (!isShown(resumeId)) {
+      // The page is on another resume's report now: keep this scan under its own resume's key only.
       if (resumeId) writeReportCache(`atsAnalysis_${resumeId}`, payload);
       return;
     }
@@ -534,7 +542,6 @@ function ATSLoginReport() {
     if (!d || !resumeId || rescanning) return;
     setSetupError(null);                  // a new attempt starts without the last attempt's error
     setRescanning(true);
-    const startedOn = viewId.current;
     try {
       const result = await enhanceResume({
         resume_id: resumeId,
@@ -569,11 +576,13 @@ function ATSLoginReport() {
         clearStoredFixedSuggestions(id ?? undefined);
         clearStoredFixedText(id ?? "current");
       }
-      persistReport({ ...withoutProjection(d), ...response, ...responseSignals(response), target_role: response.target_role ?? d.target_role, enhanced_resume_id: result.enhanced_resume_id, enhanced_resume: sourceData }, startedOn);
+      persistReport({ ...withoutProjection(d), ...response, ...responseSignals(response), target_role: response.target_role ?? d.target_role, enhanced_resume_id: result.enhanced_resume_id, enhanced_resume: sourceData });
       markPriorFixesAsked(result.enhanced_resume_id, d);
-      if (startedOn !== viewId.current) return; // the page is on another resume now: its state is not this rescan's
+      // The question about the old fixes is answered whichever report is on screen now: left open it would offer "Start
+      // fresh" for the report the page moved to. The enhancer record is for the report this rescan was run for.
       setPriorFixCount(0);
-      setEnhancedId(result.enhanced_resume_id);
+      setSetupError(null);
+      if (isShown(resumeId)) setEnhancedId(result.enhanced_resume_id);
     } catch (error) {
       setSetupError(error instanceof Error ? error.message : "Could not scan the original resume again.");
     } finally {

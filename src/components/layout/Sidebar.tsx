@@ -432,25 +432,26 @@ export default function Sidebar() {
       let resumes: Awaited<ReturnType<typeof getAllResumesUnified>> | null = null;
       const editorId = lastResumePath ? resumeIdOfEditorPath(lastResumePath) : null;
       if (editorId) {
+        let all: Awaited<ReturnType<typeof getAllResumesUnified>> | null = null;
         try {
-          const all = await getAllResumesUnified({ skipAuthRedirect: true });
-          if (seq !== navSeq.current) return;
-          // The account is read again: another tab may have signed a different account in while the resumes were read,
-          // and the answer is then that account's. The remembered editor is neither opened nor forgotten for it (its
-          // resume would look missing), and the list / start choice below reads the resumes again.
-          const accountNow = await currentAccount();
-          if (seq !== navSeq.current) return;
-          if (accountNow !== rememberedFor) {
+          all = await getAllResumesUnified({ skipAuthRedirect: true });
+        } catch { /* the resumes could not be read: the resume is not known to be gone */ }
+        if (seq !== navSeq.current) return;
+        // The account is read again, whether the resumes were read or not: another tab may have signed a different account
+        // in meanwhile, and an answer would then be that account's. The remembered editor is neither opened nor forgotten
+        // for it (its resume would look missing), and the list / start choice below reads the resumes again.
+        const accountNow = await currentAccount();
+        if (seq !== navSeq.current) return;
+        if (accountNow !== rememberedFor) {
+          lastResumePath = null;
+        } else if (Array.isArray(all?.builder_resumes) && Array.isArray(all?.enhanced_resumes)) {
+          resumes = all;
+          const ids = new Set([...all.builder_resumes, ...all.enhanced_resumes].map((item) => String((item as { id?: unknown }).id)));
+          if (!ids.has(editorId)) {
+            forgetResumePath();
             lastResumePath = null;
-          } else if (Array.isArray(all?.builder_resumes) && Array.isArray(all?.enhanced_resumes)) {
-            resumes = all;
-            const ids = new Set([...all.builder_resumes, ...all.enhanced_resumes].map((item) => String((item as { id?: unknown }).id)));
-            if (!ids.has(editorId)) {
-              forgetResumePath();
-              lastResumePath = null;
-            }
           }
-        } catch { /* the resumes could not be read: open the editor as remembered */ }
+        }
       }
       if (lastResumePath) {
         router.push(lastResumePath);

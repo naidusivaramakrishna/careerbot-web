@@ -343,6 +343,20 @@ describe("Resume returns to the last resume page the user was on", () => {
       expect(storedPath(LAST_RESUME_PATH_KEY)).toBe("/builder/creation/abc"); // A's memory is not deleted for B's list
     });
 
+    it("does not open the editor when the account changed while the resume lookup failed", async () => {
+      rememberResumePath(A, "/builder/creation/abc");
+      let fail: (e: unknown) => void = () => {};
+      vi.mocked(getAllResumesUnified).mockImplementationOnce(() => new Promise((_, reject) => { fail = reject; }) as never);
+      vi.mocked(getAllResumesUnified).mockResolvedValue(resumesOf(["abc"]));
+      renderSidebarAt("/jobmatch/app");
+      click("Resume");
+      await waitFor(() => expect(getAllResumesUnified).toHaveBeenCalled());
+      account.server = B; // B signs in in another tab while the lookup is pending
+      fail(new Error("offline"));
+      await waitFor(() => expect(nav.push).toHaveBeenCalledWith("/builder/start/list"));
+      expect(nav.push).not.toHaveBeenCalledWith(expect.stringContaining("/builder/creation/"));
+    });
+
     it("opens the editor as remembered when the resumes cannot be read (it is not known to be gone)", async () => {
       rememberResumePath(A, "/builder/creation/abc");
       vi.mocked(getAllResumesUnified).mockRejectedValue(new Error("offline"));
