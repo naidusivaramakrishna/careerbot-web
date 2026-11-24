@@ -338,6 +338,11 @@ function ATSLoginReport() {
       const data = findStoredAtsReport(requestedResumeId);
 
       if (data) {
+        // The "prior fixes" question and a setup error belong to the report they were raised for.
+        if (pageScan.current && pageScan.current.resume_id !== data.resume_id) {
+          setPriorFixCount(0);
+          setSetupError(null);
+        }
         pageScan.current = data;
         heldBack.current = false;
         if (requestedResumeId) {
@@ -428,17 +433,46 @@ function ATSLoginReport() {
     return role;
   };
 
-  const persistReport = (payload: Record<string, unknown>) => {
+  /** The report on screen was replaced by a newer scan of the same resume: take that scan over, under the account rules. */
+  const adoptStoredScan = (data: Record<string, unknown>) => {
+    const check = ++ownerCheck.current;
+    pageScan.current = data;
+    setEnhancedId(null);
+    setPriorFixCount(0);
+    setSetupError(null);
+    if (atsScanOwner(data) === null && !isAtsScanContested(data) && !isAtsScanClaimPending(data)) {
+      heldBack.current = false;
+      setReportPayload(data);
+      return;
+    }
+    // The old scan on screen has no owner record any more (recording the new scan pruned it), so no account check would
+    // look at it again: it is replaced now, and the new scan is shown only to the account it was made for.
+    heldBack.current = true;
+    setReportPayload(null);
+    setLoading(true);
+    void mayShowStoredScan(data).then((show) => {
+      if (check !== ownerCheck.current) return;
+      heldBack.current = !show;
+      setReportPayload(show ? data : null);
+      setLoading(false);
+    });
+  };
+
+  /** Stores `payload` as the scan of the report on screen. False when it was not (a replaced scan, or another report on screen). */
+  const persistReport = (payload: Record<string, unknown>): boolean => {
     const resumeId = typeof payload.resume_id === "string" ? payload.resume_id : undefined;
     // The scan this payload belongs to may have been replaced while the work ran (another tab scanned the same resume
     // again): recording the new scan pruned the old scan's owner record, and writing the old one back would leave a scan with
-    // no owner, shown to any account. A replaced scan is not written.
+    // no owner, shown to any account. A replaced scan is not written, and the page takes the new scan over.
     const stored = resumeId ? findStoredAtsReport(resumeId) : null;
-    if (stored && atsScanStamp(stored) !== atsScanStamp(payload)) return;
+    if (stored && atsScanStamp(stored) !== atsScanStamp(payload)) {
+      if (isShown(resumeId)) adoptStoredScan(stored);
+      return false;
+    }
     if (!isShown(resumeId)) {
       // The page is on another resume's report now: keep this scan under its own resume's key only.
       if (resumeId) writeReportCache(`atsAnalysis_${resumeId}`, payload);
-      return;
+      return false;
     }
     // Quota/availability is a cache concern only -- it must never turn a
     // server-confirmed scan into an uncaught error. writeReportCache strips
@@ -448,10 +482,13 @@ function ATSLoginReport() {
     if (resumeId) writeReportCache(`atsAnalysis_${resumeId}`, payload);
     pageScan.current = payload; // the scan the account re-check looks at
     if (!heldBack.current) setReportPayload(payload);
+    return true;
   };
 
   /** Find or create the enhancer record for the scanned resume. The user stays on the report. */
-  const ensureEnhancedResumeForReport = async (): Promise<{ enhancedResumeId: string; report: Record<string, unknown> }> => {
+  // `current`: false once the report this runs for is no longer the one on screen; it then sets no page state (the prior-fixes
+  // question below belongs to the report it was raised for).
+  const ensureEnhancedResumeForReport = async (current: () => boolean = () => true): Promise<{ enhancedResumeId: string; report: Record<string, unknown> }> => {
     const d = reportPayload ?? getStoredReport();
     if (!d) throw new Error("Your ATS report is no longer available. Please scan the resume again.");
     const resumeId = d.resume_id as string | undefined;
@@ -498,7 +535,7 @@ function ATSLoginReport() {
       rememberEnhancedResumeId(enhancedResumeId);
       // A re-scan of a known file arrives here (the report already names its
       // saved record), so the fix count must be read on this path too.
-      setPriorFixCount(priorFixesAsked(enhancedResumeId, d) ? 0 : savedFixCount);
+      if (current()) setPriorFixCount(priorFixesAsked(enhancedResumeId, d) ? 0 : savedFixCount);
       // Show what the server holds now, not what was stored when the scan ran.
       const updated = { ...d, ...latestScan(savedRecord, d), enhanced_resume_id: enhancedResumeId, enhanced_resume: sourceData };
       return { enhancedResumeId, report: updated };
@@ -519,7 +556,8 @@ function ATSLoginReport() {
       || ((response.enhancer_state as { resume?: Record<string, unknown> } | undefined)?.resume) || {};
     cacheBuilderResume(result.enhanced_resume_id, sourceData);
     rememberEnhancedResumeId(result.enhanced_resume_id);
-    setPriorFixCount(await countAppliedFixes(response, result.enhanced_resume_id));
+    const applied = await countAppliedFixes(response, result.enhanced_resume_id);
+    if (current()) setPriorFixCount(applied);
     const updated = { ...withoutProjection(d), ...response, ...responseSignals(response), target_role: response.target_role ?? d.target_role, enhanced_resume_id: result.enhanced_resume_id, enhanced_resume: sourceData };
     return { enhancedResumeId: result.enhanced_resume_id, report: updated };
   };
@@ -560,7 +598,9 @@ function ATSLoginReport() {
         // The service kept the saved fixes. As in the upload dialog, ask again
         // (Continue or retry) instead of replacing the report with an error.
         const response = result as unknown as Record<string, unknown>;
-        setPriorFixCount(Math.max(1, await countAppliedFixes(response, result.enhanced_resume_id)));
+        const kept = Math.max(1, await countAppliedFixes(response, result.enhanced_resume_id));
+        if (!isShown(resumeId)) return; // the question is about the report this was run for, not the one on screen now
+        setPriorFixCount(kept);
         toast.error("The saved fixes are still present. Please try again.");
         return;
       }
@@ -576,15 +616,15 @@ function ATSLoginReport() {
         clearStoredFixedSuggestions(id ?? undefined);
         clearStoredFixedText(id ?? "current");
       }
-      persistReport({ ...withoutProjection(d), ...response, ...responseSignals(response), target_role: response.target_role ?? d.target_role, enhanced_resume_id: result.enhanced_resume_id, enhanced_resume: sourceData });
+      const stored = persistReport({ ...withoutProjection(d), ...response, ...responseSignals(response), target_role: response.target_role ?? d.target_role, enhanced_resume_id: result.enhanced_resume_id, enhanced_resume: sourceData });
       markPriorFixesAsked(result.enhanced_resume_id, d);
       // The question about the old fixes is answered whichever report is on screen now: left open it would offer "Start
       // fresh" for the report the page moved to. The enhancer record is for the report this rescan was run for.
       setPriorFixCount(0);
       setSetupError(null);
-      if (isShown(resumeId)) setEnhancedId(result.enhanced_resume_id);
+      if (stored) setEnhancedId(result.enhanced_resume_id);
     } catch (error) {
-      setSetupError(error instanceof Error ? error.message : "Could not scan the original resume again.");
+      if (isShown(resumeId)) setSetupError(error instanceof Error ? error.message : "Could not scan the original resume again.");
     } finally {
       setRescanning(false);
     }
@@ -594,13 +634,13 @@ function ATSLoginReport() {
   useEffect(() => {
     if (!reportPayload || enhancedId || setupError) return;
     let active = true;
-    ensureEnhancedResumeForReport()
+    ensureEnhancedResumeForReport(() => active)
       .then(({ enhancedResumeId, report }) => {
         if (!active) return; // the shown report changed meanwhile (this effect reruns for it)
         // Persist here, in the same batch as setEnhancedId: calling
         // setReportPayload inside the setup itself re-triggered this effect
         // before the ID was set (an endless loop under React act()).
-        persistReport(report);
+        if (!persistReport(report)) return; // the scan was replaced: the page took the new one over and prepares it afresh
         setEnhancedId(enhancedResumeId);
       })
       .catch((error) => {

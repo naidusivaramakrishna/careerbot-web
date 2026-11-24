@@ -1192,6 +1192,109 @@ describe("ATS scan report page", () => {
       if (legacy) expect(JSON.parse(legacy).scanned_at).not.toBe("2026-11-23T10:00:00.000Z");
     });
 
+    // The scan on screen can be replaced meanwhile by a scan of the same resume made for ANOTHER account (the other tab signed
+    // a different account in and scanned it). The replaced scan's record was pruned, so the old scan on screen looks like an
+    // older one and every account check skips it: the page must take over the replacement and apply the owner rules to it.
+    it("an open report whose scan was replaced by another account's scan is hidden", async () => {
+      storeScanOf("user-A");
+      signedInAs("user-A");
+      vi.mocked(getEnhancedResume).mockResolvedValue({ id: "enh-1", original_resume_id: "src-1", enhanced_data: {}, applied_fixes: [{ suggestion_id: "a" }] } as never);
+      let finishRescan: (value: unknown) => void = () => {};
+      vi.mocked(enhanceResume).mockImplementationOnce(() => new Promise((resolve) => { finishRescan = resolve; }) as never);
+      render(<ATSLoginReportPage />);
+      await screen.findByTestId("prior-fixes-dialog");
+      fireEvent.click(screen.queryByText("Yes, start fresh") ?? screen.getByText("Start with fresh data"));
+      if (screen.queryByText("Yes, start fresh")) fireEvent.click(screen.getByText("Yes, start fresh"));
+      await waitFor(() => expect(enhanceResume).toHaveBeenCalled());
+      const replacement = report({ enhanced_resume_id: "enh-9", ats_display: display(80), scanned_at: "2026-11-23T12:00:00.000Z" });
+      window.localStorage.removeItem("atsAnalysisData");
+      window.localStorage.setItem("atsAnalysis_src-1", JSON.stringify(replacement));
+      recordAtsScanOwner(replacement, "user-B"); // a scan made for B; it prunes the record of the scan on screen
+      await act(async () => { finishRescan({ success: true, enhanced_resume_id: "enh-1", enhanced_resume: {}, applied_fixes: [] }); });
+      await waitFor(() => expect(screen.getByText("No Report Found")).toBeTruthy());
+      expect(screen.queryByTestId("ats-score")).toBeNull();
+    });
+
+    it("a rescan whose saved fixes were kept does not reopen the prior-fixes question over the report the page moved to", async () => {
+      storeScanOf("user-A");
+      const other = report({ resume_id: "src-2", enhanced_resume_id: "enh-2", ats_display: display(40), scanned_at: "2026-11-23T11:00:00.000Z" });
+      recordAtsScanOwner(other, "user-A");
+      window.localStorage.setItem("atsAnalysis_src-2", JSON.stringify(other));
+      signedInAs("user-A");
+      vi.mocked(getEnhancedResume).mockResolvedValue({ id: "enh-1", original_resume_id: "src-1", enhanced_data: {}, applied_fixes: [{ suggestion_id: "a" }] } as never);
+      let finishRescan: (value: unknown) => void = () => {};
+      vi.mocked(enhanceResume).mockImplementationOnce(() => new Promise((resolve) => { finishRescan = resolve; }) as never);
+      const view = render(<ATSLoginReportPage />);
+      await screen.findByTestId("prior-fixes-dialog");
+      fireEvent.click(screen.queryByText("Yes, start fresh") ?? screen.getByText("Start with fresh data"));
+      if (screen.queryByText("Yes, start fresh")) fireEvent.click(screen.getByText("Yes, start fresh"));
+      await waitFor(() => expect(enhanceResume).toHaveBeenCalled());
+      nav.params = new URLSearchParams("resume_id=src-2");
+      try {
+        view.rerender(<ATSLoginReportPage />);
+        await waitFor(() => expect(screen.getByTestId("ats-score").textContent).toBe("40"));
+        // The question was about src-1's saved fixes: it goes with src-1's report, even while the rescan is still running.
+        expect(screen.queryByTestId("prior-fixes-dialog")).toBeNull();
+        // The service kept the saved fixes (the rescan came back with them): src-1's question must not come back over src-2.
+        await act(async () => { finishRescan({ success: true, enhanced_resume_id: "enh-1", enhanced_resume: {}, applied_fixes: [{ suggestion_id: "a" }] }); });
+        await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+        expect(screen.queryByTestId("prior-fixes-dialog")).toBeNull();
+      } finally {
+        nav.params = new URLSearchParams("resume_id=src-1");
+      }
+    });
+
+    it("a rescan that fails after the page moved to another report shows no error over that report", async () => {
+      storeScanOf("user-A");
+      const other = report({ resume_id: "src-2", enhanced_resume_id: "enh-2", ats_display: display(40), scanned_at: "2026-11-23T11:00:00.000Z" });
+      recordAtsScanOwner(other, "user-A");
+      window.localStorage.setItem("atsAnalysis_src-2", JSON.stringify(other));
+      signedInAs("user-A");
+      vi.mocked(getEnhancedResume).mockResolvedValue({ id: "enh-1", original_resume_id: "src-1", enhanced_data: {}, applied_fixes: [{ suggestion_id: "a" }] } as never);
+      let failRescan: (e: unknown) => void = () => {};
+      vi.mocked(enhanceResume).mockImplementationOnce(() => new Promise((_, reject) => { failRescan = reject; }) as never);
+      const view = render(<ATSLoginReportPage />);
+      await screen.findByTestId("prior-fixes-dialog");
+      fireEvent.click(screen.queryByText("Yes, start fresh") ?? screen.getByText("Start with fresh data"));
+      if (screen.queryByText("Yes, start fresh")) fireEvent.click(screen.getByText("Yes, start fresh"));
+      await waitFor(() => expect(enhanceResume).toHaveBeenCalled());
+      nav.params = new URLSearchParams("resume_id=src-2");
+      try {
+        view.rerender(<ATSLoginReportPage />);
+        await waitFor(() => expect(screen.getByTestId("ats-score").textContent).toBe("40"));
+        await act(async () => { failRescan(new Error("The scan service is down")); });
+        await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+        expect(screen.queryByText("The scan service is down")).toBeNull();
+      } finally {
+        nav.params = new URLSearchParams("resume_id=src-1");
+      }
+    });
+
+    // Sibling of the rescan: the enhancer setup for a report also sets the prior-fixes question while it runs.
+    it("the enhancer setup of the report the page moved away from does not open its prior-fixes question over the new report", async () => {
+      storeScanOf("user-A");
+      const other = report({ resume_id: "src-2", enhanced_resume_id: "enh-2", ats_display: display(40), scanned_at: "2026-11-23T11:00:00.000Z" });
+      recordAtsScanOwner(other, "user-A");
+      window.localStorage.setItem("atsAnalysis_src-2", JSON.stringify(other));
+      signedInAs("user-A");
+      let answerFirst: (value: unknown) => void = () => {};
+      vi.mocked(getEnhancedResume).mockImplementation(((id: string) => id === "enh-1"
+        ? new Promise((resolve) => { answerFirst = resolve; })
+        : Promise.resolve({ id, original_resume_id: "src-2", enhanced_data: {}, applied_fixes: [] })) as never);
+      const view = render(<ATSLoginReportPage />);
+      await waitFor(() => expect(getEnhancedResume).toHaveBeenCalledWith("enh-1")); // src-1's setup is waiting on its saved record
+      nav.params = new URLSearchParams("resume_id=src-2");
+      try {
+        view.rerender(<ATSLoginReportPage />);
+        await waitFor(() => expect(screen.getByTestId("ats-score").textContent).toBe("40"));
+        await act(async () => { answerFirst({ id: "enh-1", original_resume_id: "src-1", enhanced_data: {}, applied_fixes: [{ suggestion_id: "a" }] }); });
+        await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+        expect(screen.queryByTestId("prior-fixes-dialog")).toBeNull();
+      } finally {
+        nav.params = new URLSearchParams("resume_id=src-1");
+      }
+    });
+
     it("a rescan is applied when the page still shows its report (resume_id moved to a resume with no stored scan)", async () => {
       storeScanOf("user-A");
       signedInAs("user-A");
