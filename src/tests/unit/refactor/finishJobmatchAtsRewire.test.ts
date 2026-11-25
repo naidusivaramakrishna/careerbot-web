@@ -101,8 +101,10 @@ const offenders = (bypassed: string[], roots: string[] = ROOTS) => {
   return testFiles()
     .filter((f) => {
       const text = readFileSync(f, "utf8");
-      // only vi.mock / vi.doMock declare a mock (vi.importActual / importMock load the real module, they replace nothing)
-      return [...walkTest(f, text).mocked].some((x) => targets.has(x)) && reachesModules(f, text, roots);
+      // only vi.mock / vi.doMock declare a mock (vi.importActual / importMock load the real module, they replace nothing); a mock whose
+      // id is not a literal cannot be checked, so it counts as a possible bypassed mock
+      const w = walkTest(f, text);
+      return (w.computed || [...w.mocked].some((x) => targets.has(x))) && reachesModules(f, text, roots);
     })
     .map(rel)
     .filter((f) => !ALLOWED_MOCKERS.includes(f));
@@ -186,6 +188,14 @@ describe("b2c/jobmatch + candidate-features/ats import rewire (AB#3642)", () => 
     const leaf = resolveSpec(fake, "@/modules/candidate-features/ats/api/resumeatsapi") as string;
     expect(walkTest(fake, `import "${H.helper}";`).full.has(leaf)).toBe(true);
     expect(walkTest(fake, `vi.mock("${H.helper}", () => ({}));\nimport "${H.helper}";`).full.has(leaf)).toBe(false);
+    // computed ids are flagged; named imports whose every binding is a type load nothing
+    expect(walkTest(fake, `const id = "${H.resumeApi}";\nvi.mock(id);`).computed).toBe(true);
+    expect(reachesModules(fake, `import { type default as O } from "${OLD_OVERVIEW}";`, [ROOTS[0]])).toBe(false);
+    // helpers that fully mock each other never settle: conservative answer = every mock counts, nothing stops the walk
+    const cyc = (x: string) => `@/tests/unit/refactor/mockWalkAB3690.cycle${x}.fixture`;
+    const cycle = walkTest(fake, `import "${cyc("A")}";\nimport "${cyc("B")}";`);
+    expect(cycle.mocked.has(resolveSpec(fake, "@/lib/tracing") as string)).toBe(true);
+    expect(cycle.full.size).toBe(0);
     // the AST scan ignores this file's own probe strings
     expect(factsOf(join(SRC, "tests/unit/refactor/finishJobmatchAtsRewire.test.ts"), readFileSync(join(SRC, "tests/unit/refactor/finishJobmatchAtsRewire.test.ts"), "utf8")).mocks).toEqual([]);
     expect(reachesModules(join(SRC, "tests/unit/features/jobmatch/Overview.test.tsx"), readFileSync(join(SRC, "tests/unit/features/jobmatch/Overview.test.tsx"), "utf8"))).toBe(true);

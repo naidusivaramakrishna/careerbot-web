@@ -9,7 +9,7 @@ import { dirname, join, resolve, sep } from "node:path";
 import ts from "typescript";
 
 export const SRC = join(process.cwd(), "src");
-const CODE_EXT = [".ts", ".tsx", ".js", ".jsx", ".mjs"];
+const CODE_EXT = [".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"];
 
 /** The file an "@/..." or relative specifier lands on (null for packages and anything that does not resolve). */
 export const resolveSpec = (from: string, spec: string): string | null => {
@@ -24,13 +24,29 @@ export const resolveSpec = (from: string, spec: string): string | null => {
 };
 
 /**
- * loads: runtime import / export-from / import() / require() (`import type` / `export type` are erased and not counted);
+ * loads: runtime import / export-from / import() / require(); erased forms are not counted: `import type` / `export type`, and a named
+ * import / export whose every binding is `type X` (a side-effect import, a default or namespace binding, `export *` always load);
  * actuals: vi.importActual / vi.importMock / vi.requireActual (they load the real module whatever is mocked);
  * mocks: vi.mock / vi.doMock (also vi["mock"]) with the literal id (null when computed) and real = the real module still loads:
  * no factory (automock imports the original), a factory that takes a parameter (importOriginal, any name), a factory that is not
  * written inline, or a factory that calls vi.importActual / importMock / requireActual anywhere inside it.
  */
 export type Facts = { loads: string[]; actuals: string[]; mocks: Array<{ id: string | null; real: boolean }> };
+const importLoads = (n: ts.ImportDeclaration): boolean => {
+  const c = n.importClause;
+  if (!c) return true; // import "x": side effects
+  if (c.isTypeOnly) return false;
+  if (c.name) return true;
+  const b = c.namedBindings;
+  if (!b || ts.isNamespaceImport(b)) return true;
+  return b.elements.length === 0 || b.elements.some((e) => !e.isTypeOnly);
+};
+const exportLoads = (n: ts.ExportDeclaration): boolean => {
+  if (n.isTypeOnly) return false;
+  const c = n.exportClause;
+  if (!c || ts.isNamespaceExport(c)) return true;
+  return c.elements.length === 0 || c.elements.some((e) => !e.isTypeOnly);
+};
 const factsCache = new Map<string, Facts>();
 export const factsOf = (file: string, text: string): Facts => {
   const key = `${file}\u0000${text}`;
@@ -60,10 +76,10 @@ export const factsOf = (file: string, text: string): Facts => {
   const visit = (n: ts.Node): void => {
     if (ts.isImportDeclaration(n)) {
       const s = lit(n.moduleSpecifier);
-      if (s && !n.importClause?.isTypeOnly) f.loads.push(s);
+      if (s && importLoads(n)) f.loads.push(s);
     } else if (ts.isExportDeclaration(n) && n.moduleSpecifier) {
       const s = lit(n.moduleSpecifier);
-      if (s && !n.isTypeOnly) f.loads.push(s);
+      if (s && exportLoads(n)) f.loads.push(s);
     } else if (ts.isImportEqualsDeclaration(n) && ts.isExternalModuleReference(n.moduleReference)) {
       const s = lit(n.moduleReference.expression);
       if (s && !n.isTypeOnly) f.loads.push(s);
@@ -96,16 +112,17 @@ const textOf = (f: string, root: string, rootText: string) => (f === root ? root
 
 /**
  * One test's runtime picture. mocked = every vi.mock / doMock target (full or partial) of the test and of the test-side helpers that
- * actually run (reached by a runtime import that is not fully mocked; fixpoint, because a helper's own full mock can switch another
- * helper off). reached = every file the test loads through real imports: a fully mocked module is not entered (its factory replaces
- * it), a partially mocked one is, and vi.importActual / importMock always load the real module.
+ * actually run (reached by a runtime import that is not fully mocked; iterated, because a helper's own full mock can switch another
+ * helper off). If that iteration does not settle (helpers that mock each other), the answer is the conservative one over every state
+ * seen: mocked = union, full = intersection. computed = a vi.mock / doMock whose id is not a literal (a running helper's or the test's):
+ * the guards cannot tell what it replaces, so they report it. reached = every file the test loads through real imports: a fully mocked
+ * module is not entered (its factory replaces it), a partially mocked one is, and vi.importActual / importMock always load the real module.
  */
-export const walkTest = (testFile: string, text: string): { reached: Set<string>; mocked: Set<string>; full: Set<string> } => {
-  let full = new Set<string>();
-  let mocked = new Set<string>();
-  for (let round = 0; round < 6; round += 1) {
+export const walkTest = (testFile: string, text: string): { reached: Set<string>; mocked: Set<string>; full: Set<string>; computed: boolean } => {
+  const helperFacts = (full: Set<string>) => {
+    const mocked = new Set<string>();
     const nextFull = new Set<string>();
-    const nextMocked = new Set<string>();
+    let computed = false;
     const seen = new Set<string>();
     const stack = [testFile];
     while (stack.length) {
@@ -114,9 +131,10 @@ export const walkTest = (testFile: string, text: string): { reached: Set<string>
       seen.add(f);
       const fa = factsOf(f, textOf(f, testFile, text));
       for (const m of fa.mocks) {
-        const t = m.id === null ? null : resolveSpec(f, m.id);
+        if (m.id === null) { computed = true; continue; }
+        const t = resolveSpec(f, m.id);
         if (!t) continue;
-        nextMocked.add(t);
+        mocked.add(t);
         if (!m.real) nextFull.add(t);
       }
       for (const sp of fa.loads) {
@@ -128,10 +146,25 @@ export const walkTest = (testFile: string, text: string): { reached: Set<string>
         if (r && isTestSide(r)) stack.push(r);
       }
     }
-    mocked = nextMocked;
-    if (sameSet(nextFull, full)) break;
-    full = nextFull;
+    return { mocked, full: nextFull, computed };
+  };
+  const key = (x: Set<string>) => [...x].sort().join("\n");
+  const states: Array<ReturnType<typeof helperFacts>> = [];
+  const seenStates = new Set<string>();
+  let full = new Set<string>();
+  let settled = false;
+  for (;;) {
+    const st = helperFacts(full);
+    states.push(st);
+    if (sameSet(st.full, full)) { settled = true; break; }
+    if (seenStates.has(key(st.full))) break; // a cycle: helpers switch each other on and off
+    seenStates.add(key(full));
+    full = st.full;
   }
+  const last = states[states.length - 1];
+  const mocked = settled ? last.mocked : new Set(states.flatMap((x) => [...x.mocked]));
+  full = settled ? last.full : new Set([...last.full].filter((t) => states.every((x) => x.full.has(t))));
+  const computed = states.some((x) => x.computed);
   const reached = new Set<string>();
   const stack = [testFile];
   while (stack.length) {
@@ -148,5 +181,5 @@ export const walkTest = (testFile: string, text: string): { reached: Set<string>
       if (r) stack.push(r);
     }
   }
-  return { reached, mocked, full };
+  return { reached, mocked, full, computed };
 };

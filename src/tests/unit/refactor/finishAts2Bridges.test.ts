@@ -113,11 +113,15 @@ const reached = (testFile: string, text: string): string[] => {
 };
 /** "<test> mocks <old> but reaches <file>" for every bypassed old-path vi.mock / doMock (the test's own or a running helper's). */
 const offendersIn = (testFile: string, text: string): string[] => {
-  const { reached: all, mocked } = walkTest(testFile, text);
+  const { reached: all, mocked, computed } = walkTest(testFile, text);
   const allowed = ALLOWED[rel(testFile)] ?? [];
-  return Object.keys(BYPASSED_BY).filter((f) => all.has(abs(f))).flatMap((f) =>
-    BYPASSED_BY[f].filter((old) => !allowed.includes(old) && mocked.has(resolveSpec(abs(f), old) as string))
-      .map((old) => `${rel(testFile)} mocks ${old} but reaches ${f}`));
+  const hit = Object.keys(BYPASSED_BY).filter((f) => all.has(abs(f)));
+  return hit.flatMap((f) => [
+    ...BYPASSED_BY[f].filter((old) => !allowed.includes(old) && mocked.has(resolveSpec(abs(f), old) as string))
+      .map((old) => `${rel(testFile)} mocks ${old} but reaches ${f}`),
+    // a vi.mock whose id is not a literal cannot be checked: report it instead of trusting it
+    ...(computed ? [`${rel(testFile)} has a computed vi.mock id and reaches ${f}`] : []),
+  ]);
 };
 const testFiles = () => walk(SRC).filter((f) => /\.(test|spec)\.[cm]?[jt]sx?$/.test(f));
 
@@ -222,8 +226,17 @@ describe("candidate-features/ats finish pass bridges (AB#3690)", () => {
     expect(offendersIn(fake, scanMock(""))).toEqual([hit]);
     // vi.importActual loads the real module even when it is fully mocked
     expect(offendersIn(fake, `vi.mock("${P.scan}", () => ({}));\nvi.mock("${P.tracing}", () => ({}));\nconst real = await vi.importActual("${P.scan}");`)).toEqual([hit]);
-    // a type-only import loads nothing
+    // a type-only import loads nothing (also a named import whose every binding is `type X`); a value binding beside it does
     expect(reached(fake, `import type { ScanStage } from "${P.scan}";`)).toEqual([]);
+    expect(reached(fake, `import { type ScanStage } from "${P.scan}";`)).toEqual([]);
+    expect(reached(fake, `export { type ScanStage } from "${P.scan}";`)).toEqual([]);
+    expect(reached(fake, `import { type ScanStage, runAtsScan } from "${P.scan}";`).map(rel)).toEqual([leafFile]);
+    // a computed vi.mock id is reported, not trusted
+    expect(offendersIn(fake, `const id = "${P.tracing}";\nvi.mock(id, () => ({}));\n${useScan}`))
+      .toEqual([`tests/unit/synthetic.test.ts has a computed vi.mock id and reaches ${leafFile}`]);
+    // two helpers that fully mock each other never settle: the walk takes the conservative answer (cycle fixtures; A also mocks tracing)
+    const cyc = (x: string) => `@/tests/unit/refactor/mockWalkAB3690.cycle${x}.fixture`;
+    expect(offendersIn(fake, `import "${cyc("A")}";\nimport "${cyc("B")}";\n${useScan}`)).toEqual([hit]);
     // mocks of a helper count when the helper runs, and not when the test fully mocks the helper itself
     expect(reached(fake, `import "${P.helper}";\n${useScan}`)).toEqual([]);
     expect(reached(fake, `vi.mock("${P.helper}", () => ({}));\nimport "${P.helper}";\n${useScan}`).map(rel)).toEqual([leafFile]);
