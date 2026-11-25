@@ -1,7 +1,7 @@
 /**
  * Stage 3 resume-builder part 5b-2 (AB#3598): builder TemplateOne-Five, TemplatesTab (creation/_components/templates) and AchievementRow
  * (components/common) moved by git mv into src/modules/candidate-features/resume-builder/creation/_components/. Only import specifiers were
- * rewritten (exact per-file counts below); every other line is byte-identical to the base blob at d3aec973. The old paths are bridges.
+ * rewritten (exact per-file counts below); every other line is byte-identical to the base blob at e3049d62 (was d3aec973 before the 1126 sync). The old paths are bridges.
  * Importers outside the module keep the old paths. Delete together with the bridges in Stage 5.
  */
 import { execFileSync } from "node:child_process";
@@ -28,7 +28,7 @@ import * as newTT from "@/modules/candidate-features/resume-builder/creation/_co
 
 type Mod = Record<string, unknown>;
 const AB = "AB#3598";
-const BASE = "d3aec973";
+const BASE = "e3049d62"; // AB#3677 sync 1126: develop2 e3049d62 (section-name headings, #635) changed the 5 builder templates; was d3aec973
 const RB = "candidate-features/resume-builder/creation/_components/";
 const OLD = "app/(resume)/builder/creation/_components/templates/";
 const read = (p: string) => readFileSync(join(process.cwd(), "src", p), "utf8");

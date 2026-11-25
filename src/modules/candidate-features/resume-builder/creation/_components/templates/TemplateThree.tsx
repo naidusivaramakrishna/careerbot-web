@@ -2,6 +2,8 @@
 import { hasExpiry } from "@/app/(resume)/templates/certificationLine";
 import React from "react";
 import { ResumeData, ResumeStyle, useResume } from "@/app/(resume)/builder/creation/_context/ResumeContext";
+import { customHeading, headingFor } from "../../_utils/sectionTitles";
+import type { SectionTitles } from "../../_lib/sectionTitleStorage";
 import { hasRenderableCustomSectionContent, isRedundantCustomSectionFieldLabel } from "../../_utils/customSectionIdentity";
 import AutoPaginator from "./AutoPaginator";
 import { ExternalLink } from "lucide-react";
@@ -15,9 +17,11 @@ interface Props {
   onPageCountChange?: (count: number) => void;
   /** Sections to print, in order (PreviewPanel passes the editor's main list). Defaults to the saved order. */
   sectionOrder?: string[];
+  /** Names the user gave to sections (Rename): a heading shows the new name. */
+  sectionTitles?: SectionTitles;
 }
 
-const TemplateThree: React.FC<Props> = ({ data, onPageCountChange, sectionOrder: sectionOrderProp }) => {
+const TemplateThree: React.FC<Props> = ({ data, onPageCountChange, sectionOrder: sectionOrderProp, sectionTitles }) => {
   const { resumeStyle, sectionOrder: savedSectionOrder } = useResume();
   const sectionOrder = sectionOrderProp ?? savedSectionOrder;
   // The colour of the name and the section headings: the Color Theme (accentColor) when one is set, else the
@@ -163,7 +167,7 @@ const TemplateThree: React.FC<Props> = ({ data, onPageCountChange, sectionOrder:
           professionalSummary?.summary && (
             <section className="mb-6 page-break-inside-avoid" data-section="summary">
               <div style={headingContainerStyle}>
-                <h2 style={headingStyle}>SUMMARY</h2>
+                <h2 style={headingStyle}>{headingFor("SUMMARY", sectionTitles)}</h2>
                 <div style={headingLineStyle}></div>
               </div>
               {/* ✅ Changed to support HTML formatting */}
@@ -177,7 +181,7 @@ const TemplateThree: React.FC<Props> = ({ data, onPageCountChange, sectionOrder:
           workExperience.length > 0 && (
             <section className="mb-6" data-section="work-experience">
               <div style={headingContainerStyle} className="page-break-after-avoid">
-                <h2 style={headingStyle}>EXPERIENCE</h2>
+                <h2 style={headingStyle}>{headingFor("EXPERIENCE", sectionTitles)}</h2>
                 <div style={headingLineStyle}></div>
               </div>
               {workExperience.map((exp, idx) => (
@@ -211,7 +215,7 @@ const TemplateThree: React.FC<Props> = ({ data, onPageCountChange, sectionOrder:
           education.length > 0 && (
             <section className="mb-6" data-section="education">
               <div style={headingContainerStyle} className="page-break-after-avoid">
-                <h2 style={headingStyle}>EDUCATION</h2>
+                <h2 style={headingStyle}>{headingFor("EDUCATION", sectionTitles)}</h2>
                 <div style={headingLineStyle}></div>
               </div>
               {education.map((edu, idx) => (
@@ -245,7 +249,7 @@ const TemplateThree: React.FC<Props> = ({ data, onPageCountChange, sectionOrder:
           projects.length > 0 && (
             <section className="mb-6" data-section="projects">
               <div style={headingContainerStyle} className="page-break-after-avoid">
-                <h2 style={headingStyle}>PROJECTS</h2>
+                <h2 style={headingStyle}>{headingFor("PROJECTS", sectionTitles)}</h2>
                 <div style={headingLineStyle}></div>
               </div>
               {projects.map((proj, idx) => (
@@ -292,7 +296,7 @@ const TemplateThree: React.FC<Props> = ({ data, onPageCountChange, sectionOrder:
           (skills.length > 0 || !!data.categorizedSkills) && (
             <section className="mb-6 page-break-inside-avoid" data-section="skills">
               <div style={headingContainerStyle}>
-                <h2 style={headingStyle}>SKILLS</h2>
+                <h2 style={headingStyle}>{headingFor("SKILLS", sectionTitles)}</h2>
                 <div style={headingLineStyle}></div>
               </div>
               {data.categorizedSkills ? (
@@ -334,7 +338,7 @@ const TemplateThree: React.FC<Props> = ({ data, onPageCountChange, sectionOrder:
           internships.length > 0 && (
             <section className="mb-6" data-section="internships">
               <div style={headingContainerStyle} className="page-break-after-avoid">
-                <h2 style={headingStyle}>INTERNSHIPS</h2>
+                <h2 style={headingStyle}>{headingFor("INTERNSHIPS", sectionTitles)}</h2>
                 <div style={headingLineStyle}></div>
               </div>
               {internships.map((intern, idx) => (
@@ -368,7 +372,7 @@ const TemplateThree: React.FC<Props> = ({ data, onPageCountChange, sectionOrder:
           certifications.length > 0 && (
             <section className="mb-6" data-section="certifications">
               <div style={headingContainerStyle} className="page-break-after-avoid">
-                <h2 style={headingStyle}>CERTIFICATIONS</h2>
+                <h2 style={headingStyle}>{headingFor("CERTIFICATIONS", sectionTitles)}</h2>
                 <div style={headingLineStyle}></div>
               </div>
               {certifications.map((cert, idx) => (
@@ -407,7 +411,7 @@ const TemplateThree: React.FC<Props> = ({ data, onPageCountChange, sectionOrder:
           achievements.length > 0 && (
             <section className="mb-6" data-section="achievements">
               <div style={headingContainerStyle} className="page-break-after-avoid">
-                <h2 style={headingStyle}>ACHIEVEMENTS</h2>
+                <h2 style={headingStyle}>{headingFor("ACHIEVEMENTS", sectionTitles)}</h2>
                 <div style={headingLineStyle}></div>
               </div>
               {achievements.map((achievement, idx) => (
@@ -429,7 +433,7 @@ const TemplateThree: React.FC<Props> = ({ data, onPageCountChange, sectionOrder:
           awards.length > 0 && (
             <section className="mb-6" data-section="awards">
               <div style={headingContainerStyle} className="page-break-after-avoid">
-                <h2 style={headingStyle}>AWARDS</h2>
+                <h2 style={headingStyle}>{headingFor("AWARDS", sectionTitles)}</h2>
                 <div style={headingLineStyle}></div>
               </div>
               {awards.map((award, idx) => (
@@ -453,7 +457,7 @@ const TemplateThree: React.FC<Props> = ({ data, onPageCountChange, sectionOrder:
           volunteering.length > 0 && (
             <section className="mb-6" data-section="volunteering">
               <div style={headingContainerStyle} className="page-break-after-avoid">
-                <h2 style={headingStyle}>VOLUNTEERING</h2>
+                <h2 style={headingStyle}>{headingFor("VOLUNTEERING", sectionTitles)}</h2>
                 <div style={headingLineStyle}></div>
               </div>
               {volunteering.map((vol, idx) => (
@@ -482,7 +486,7 @@ const TemplateThree: React.FC<Props> = ({ data, onPageCountChange, sectionOrder:
           hobbies.length > 0 && (
             <section className="mb-6 page-break-inside-avoid" data-section="hobbies">
               <div style={headingContainerStyle}>
-                <h2 style={headingStyle}>HOBBIES</h2>
+                <h2 style={headingStyle}>{headingFor("HOBBIES", sectionTitles)}</h2>
                 <div style={headingLineStyle}></div>
               </div>
               {hobbies.map((hobby, idx) => (
@@ -504,7 +508,7 @@ const TemplateThree: React.FC<Props> = ({ data, onPageCountChange, sectionOrder:
           interests.length > 0 && (
             <section className="mb-6 page-break-inside-avoid" data-section="interests">
               <div style={headingContainerStyle}>
-                <h2 style={headingStyle}>INTERESTS</h2>
+                <h2 style={headingStyle}>{headingFor("INTERESTS", sectionTitles)}</h2>
                 <div style={headingLineStyle}></div>
               </div>
               {interests.map((interest, idx) => (
@@ -526,7 +530,7 @@ const TemplateThree: React.FC<Props> = ({ data, onPageCountChange, sectionOrder:
           languages.length > 0 && (
             <section className="mb-6 page-break-inside-avoid" data-section="languages">
               <div style={headingContainerStyle}>
-                <h2 style={headingStyle}>LANGUAGES</h2>
+                <h2 style={headingStyle}>{headingFor("LANGUAGES", sectionTitles)}</h2>
                 <div style={headingLineStyle}></div>
               </div>
               <div className="grid grid-cols-2 gap-2">
@@ -549,7 +553,7 @@ const TemplateThree: React.FC<Props> = ({ data, onPageCountChange, sectionOrder:
           publications.length > 0 && (
             <section className="mb-6" data-section="publications">
               <div style={headingContainerStyle} className="page-break-after-avoid">
-                <h2 style={headingStyle}>PUBLICATIONS</h2>
+                <h2 style={headingStyle}>{headingFor("PUBLICATIONS", sectionTitles)}</h2>
                 <div style={headingLineStyle}></div>
               </div>
               {publications.map((pub, idx) => (
@@ -587,7 +591,7 @@ const TemplateThree: React.FC<Props> = ({ data, onPageCountChange, sectionOrder:
           references.length > 0 && (
             <section className="mb-6 page-break-inside-avoid" data-section="references">
               <div style={headingContainerStyle} className="page-break-after-avoid">
-                <h2 style={headingStyle}>REFERENCES</h2>
+                <h2 style={headingStyle}>{headingFor("REFERENCES", sectionTitles)}</h2>
                 <div style={headingLineStyle}></div>
               </div>
               {references.map((ref, idx) => (
@@ -610,7 +614,7 @@ const TemplateThree: React.FC<Props> = ({ data, onPageCountChange, sectionOrder:
           return (
             <section className="mb-6">
               <div style={headingContainerStyle}>
-                <h2 style={headingStyle}>{customSection.sectionName.toUpperCase()}</h2>
+                <h2 style={headingStyle}>{customHeading(customSection.sectionName, sectionTitles)}</h2>
                 <div style={headingLineStyle}></div>
               </div>
               <div className="space-y-3">

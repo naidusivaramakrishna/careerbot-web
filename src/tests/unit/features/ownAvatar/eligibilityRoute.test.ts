@@ -28,7 +28,7 @@ vi.mock('@/lib/observability/withApiMetrics', () => ({
 }));
 
 import { GET } from '@/app/api/avatar/eligibility/route';
-import { testerIdsFromEnv } from '@/lib/ownAvatarEligibility';
+import { allowAllUsers, testerIdsFromEnv } from '@/lib/ownAvatarEligibility';
 
 const SECRET = 'test-secret-for-own-avatar';
 const token = async (sub: string, signedWith = SECRET, state = 'ok') => `${state}|${signedWith}|${sub}`;
@@ -116,6 +116,32 @@ describe('own avatar eligibility', () => {
   it('staff signed in with the admin cookie only: checked like middleware', async () => {
     state.cookies.admin_access_token = await token('tester-1');
     expect(await call()).toEqual({ eligible: true });
+  });
+  it('list `*`: every user with a valid login is eligible', async () => {
+    process.env.OWN_AVATAR_TESTER_USER_IDS = '*';
+    state.cookies.access_token = await token('student-9');
+    expect(await call()).toEqual({ eligible: true });
+  });
+  it('list `*` does not skip the login check: signed out stays 401 unknown', async () => {
+    process.env.OWN_AVATAR_TESTER_USER_IDS = '*';
+    expect(await callFull()).toEqual(UNKNOWN_401);
+  });
+  it('list `*` does not skip the login check: forged token not eligible', async () => {
+    process.env.OWN_AVATAR_TESTER_USER_IDS = '*';
+    state.cookies.access_token = await token('student-9', 'some-other-secret');
+    expect((await callFull()).body.eligible).not.toBe(true);
+  });
+  it('list `*` with the master switch off: not eligible', async () => {
+    process.env.OWN_AVATAR_TESTER_USER_IDS = '*';
+    process.env.OWN_AVATAR_ENABLED = 'false';
+    state.cookies.access_token = await token('student-9');
+    expect(await call()).toEqual({ eligible: false });
+  });
+  it('allowAllUsers only for an exact `*` entry', () => {
+    expect(allowAllUsers(testerIdsFromEnv(' * '))).toBe(true);
+    expect(allowAllUsers(testerIdsFromEnv('a,*'))).toBe(true);
+    expect(allowAllUsers(testerIdsFromEnv('a*,b'))).toBe(false);
+    expect(allowAllUsers(testerIdsFromEnv(''))).toBe(false);
   });
   it('tester list parsing trims spaces and drops empties', () => {
     expect([...testerIdsFromEnv(' a , ,b,')]).toEqual(['a', 'b']);

@@ -2,6 +2,8 @@
 import { hasExpiry } from "@/app/(resume)/templates/certificationLine";
 import React from "react";
 import { ResumeData, ResumeStyle, useResume } from "@/app/(resume)/builder/creation/_context/ResumeContext";
+import { customHeading, headingFor } from "../../_utils/sectionTitles";
+import type { SectionTitles } from "../../_lib/sectionTitleStorage";
 import { hasRenderableCustomSectionContent, isRedundantCustomSectionFieldLabel } from "../../_utils/customSectionIdentity";
 import AutoPaginator from "./AutoPaginator";
 import { ExternalLink } from "lucide-react";
@@ -15,9 +17,11 @@ interface Props {
   onPageCountChange?: (count: number) => void;
   /** Sections to print, in order (PreviewPanel passes the editor's main list). Defaults to the saved order. */
   sectionOrder?: string[];
+  /** Names the user gave to sections (Rename): a heading shows the new name. */
+  sectionTitles?: SectionTitles;
 }
 
-const TemplateOne: React.FC<Props> = ({ data, onPageCountChange, sectionOrder: sectionOrderProp }) => {
+const TemplateOne: React.FC<Props> = ({ data, onPageCountChange, sectionOrder: sectionOrderProp, sectionTitles }) => {
   const { resumeStyle, sectionOrder: savedSectionOrder } = useResume();
   const sectionOrder = sectionOrderProp ?? savedSectionOrder;
   // The colour of the name and the section headings: the Color Theme (accentColor) when one is set, else the
@@ -190,7 +194,7 @@ const TemplateOne: React.FC<Props> = ({ data, onPageCountChange, sectionOrder: s
         return (
           professionalSummary?.summary && (
             <section className="mb-0">
-              <h2 style={headingStyle}>SUMMARY</h2>
+              <h2 style={headingStyle}>{headingFor("SUMMARY", sectionTitles)}</h2>
               {/* ✅ Changed to support HTML formatting */}
               <SafeHTML content={professionalSummary.summary} className="text-justify resume-description" style={descriptionStyle} />
               <hr className="border-t border-gray-800 mt-4" />
@@ -289,7 +293,7 @@ const TemplateOne: React.FC<Props> = ({ data, onPageCountChange, sectionOrder: s
           (skills.length > 0 || !!data.categorizedSkills) && (
             <section className="mb-4 page-break-inside-avoid" data-section="skills">
               <h3 className="mb-3.5 border-b border-gray-300" style={headingStyle}>
-                SKILLS
+                {headingFor("SKILLS", sectionTitles)}
               </h3>
               {data.categorizedSkills ? (
                 <div className="space-y-0.5" style={baseTextStyle}>
@@ -333,7 +337,7 @@ const TemplateOne: React.FC<Props> = ({ data, onPageCountChange, sectionOrder: s
         return (
           workExperience.length > 0 && (
             <section className="">
-              <h2 style={headingStyle}>EXPERIENCE</h2>
+              <h2 style={headingStyle}>{headingFor("EXPERIENCE", sectionTitles)}</h2>
               {workExperience.map((exp, idx) => (
                 <div key={idx} className="mb-4">
                   <div className="flex justify-between items-baseline mb-1">
@@ -365,7 +369,7 @@ const TemplateOne: React.FC<Props> = ({ data, onPageCountChange, sectionOrder: s
         return (
           internships.length > 0 && (
             <section className="">
-              <h2 style={headingStyle}>INTERNSHIPS</h2>
+              <h2 style={headingStyle}>{headingFor("INTERNSHIPS", sectionTitles)}</h2>
               {internships.map((intern, idx) => (
                 <div key={idx} className="mb-4">
                   <div className="flex justify-between items-baseline mb-1">
@@ -397,7 +401,7 @@ const TemplateOne: React.FC<Props> = ({ data, onPageCountChange, sectionOrder: s
         return (
           education.length > 0 && (
             <section className="">
-              <h2 style={headingStyle}>EDUCATION</h2>
+              <h2 style={headingStyle}>{headingFor("EDUCATION", sectionTitles)}</h2>
               {education.map((edu, idx) => (
                 <div key={idx} className="mb-3">
                   <div className="flex justify-between items-baseline">
@@ -429,7 +433,7 @@ const TemplateOne: React.FC<Props> = ({ data, onPageCountChange, sectionOrder: s
         return (
           projects.length > 0 && (
             <section className="">
-              <h2 style={headingStyle}>PROJECTS</h2>
+              <h2 style={headingStyle}>{headingFor("PROJECTS", sectionTitles)}</h2>
               {projects.map((proj, idx) => (
                 <div key={idx} className="mb-4">
                   <div className="flex justify-between items-baseline mb-1">
@@ -473,7 +477,7 @@ const TemplateOne: React.FC<Props> = ({ data, onPageCountChange, sectionOrder: s
         return (
           certifications.length > 0 && (
             <section className="">
-              <h2 style={headingStyle}>CERTIFICATIONS</h2>
+              <h2 style={headingStyle}>{headingFor("CERTIFICATIONS", sectionTitles)}</h2>
               {certifications.map((cert, idx) => (
                 <div key={idx} className="mb-2 flex items-start">
                   <span className="mr-2" style={baseTextStyle}>•</span>
@@ -510,7 +514,7 @@ const TemplateOne: React.FC<Props> = ({ data, onPageCountChange, sectionOrder: s
         return (
           awards.length > 0 && (
             <section className="">
-              <h2 style={headingStyle}>AWARDS</h2>
+              <h2 style={headingStyle}>{headingFor("AWARDS", sectionTitles)}</h2>
               {awards.map((award, idx) => (
                 <div key={idx} className="mb-2 flex items-start">
                   <span className="mr-2" style={baseTextStyle}>•</span>
@@ -534,7 +538,7 @@ const TemplateOne: React.FC<Props> = ({ data, onPageCountChange, sectionOrder: s
         return (
           achievements.length > 0 && (
             <section className="">
-              <h2 style={headingStyle}>ACHIEVEMENTS</h2>
+              <h2 style={headingStyle}>{headingFor("ACHIEVEMENTS", sectionTitles)}</h2>
               {achievements.map((achievement, idx) => (
                 <AchievementRow
                   key={idx}
@@ -554,7 +558,7 @@ const TemplateOne: React.FC<Props> = ({ data, onPageCountChange, sectionOrder: s
         return (
           publications.length > 0 && (
             <section className="">
-              <h2 style={headingStyle}>PUBLICATIONS</h2>
+              <h2 style={headingStyle}>{headingFor("PUBLICATIONS", sectionTitles)}</h2>
               {publications.map((pub, idx) => (
                 <div key={idx} className="mb-3">
                   <h3 className="font-semibold flex items-center" style={titleStyle}>
@@ -590,7 +594,7 @@ const TemplateOne: React.FC<Props> = ({ data, onPageCountChange, sectionOrder: s
         return (
           languages.length > 0 && (
             <section className="">
-              <h2 style={headingStyle}>LANGUAGES</h2>
+              <h2 style={headingStyle}>{headingFor("LANGUAGES", sectionTitles)}</h2>
               <div className="grid grid-cols-2 gap-2">
                 {languages.map((lang, idx) => (
                   <div key={idx} className="flex items-start" style={baseTextStyle}>
@@ -611,7 +615,7 @@ const TemplateOne: React.FC<Props> = ({ data, onPageCountChange, sectionOrder: s
         return (
           hobbies.length > 0 && (
             <section className="">
-              <h2 style={headingStyle}>HOBBIES</h2>
+              <h2 style={headingStyle}>{headingFor("HOBBIES", sectionTitles)}</h2>
               {hobbies.map((hobby, idx) => (
                 <div key={idx} className="mb-2">
                   {hobby.name && <h3 className="font-medium inline" style={titleStyle}>{hobby.name}</h3>}
@@ -631,7 +635,7 @@ const TemplateOne: React.FC<Props> = ({ data, onPageCountChange, sectionOrder: s
         return (
           interests.length > 0 && (
             <section className="">
-              <h2 style={headingStyle}>INTERESTS</h2>
+              <h2 style={headingStyle}>{headingFor("INTERESTS", sectionTitles)}</h2>
               <div className="grid grid-cols-2 gap-2">
                 {interests.map((interest, idx) => (
                   <div key={idx} className="flex items-start" style={baseTextStyle}>
@@ -656,7 +660,7 @@ const TemplateOne: React.FC<Props> = ({ data, onPageCountChange, sectionOrder: s
         return (
           volunteering.length > 0 && (
             <section className="">
-              <h2 style={headingStyle}>VOLUNTEERING</h2>
+              <h2 style={headingStyle}>{headingFor("VOLUNTEERING", sectionTitles)}</h2>
               {volunteering.map((vol, idx) => (
                 <div key={idx} className="mb-3">
                   <div className="flex justify-between items-baseline">
@@ -685,7 +689,7 @@ const TemplateOne: React.FC<Props> = ({ data, onPageCountChange, sectionOrder: s
         return (
           references.length > 0 && (
             <section className="">
-              <h2 style={headingStyle}>REFERENCES</h2>
+              <h2 style={headingStyle}>{headingFor("REFERENCES", sectionTitles)}</h2>
               {references.map((ref, idx) => (
                 <div key={idx} className="mb-3">
                   <h3 className="font-semibold" style={titleStyle}>
@@ -709,7 +713,7 @@ const TemplateOne: React.FC<Props> = ({ data, onPageCountChange, sectionOrder: s
         if (customSection && hasRenderableCustomSectionContent(customSection)) {
           return (
             <section className="">
-              <h2 style={headingStyle}>{customSection.sectionName.toUpperCase()}</h2>
+              <h2 style={headingStyle}>{customHeading(customSection.sectionName, sectionTitles)}</h2>
               <div className="space-y-3">
                 {customSection.fields.map((field) => {
                   const hasValue = field.fieldType === "list"
