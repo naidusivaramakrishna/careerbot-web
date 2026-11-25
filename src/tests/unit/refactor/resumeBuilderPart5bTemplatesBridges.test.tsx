@@ -1,7 +1,7 @@
 /**
  * Stage 3 resume-builder part 5b-1 (AB#3595): the 4 resume templates (templates/Template1-4) moved by git mv into
  * src/modules/candidate-features/resume-builder/templates/. Only import specifiers were rewritten (listed below); every other line is
- * byte-identical to the base blob at f59c1f9e. The old paths are bridges. Importers outside the module keep the old paths.
+ * byte-identical to the base blob at e3049d62 (was f59c1f9e before the 1126 sync). The old paths are bridges. Importers outside the module keep the old paths.
  * PreviewPanel was later moved too (AB#3612, resumeBuilderPart5b3DoorBridges.test.tsx): its old path is now a bridge and the route page imports the
  * leaf. Delete together with the bridges in Stage 5.
  */
@@ -23,7 +23,7 @@ import * as newT4 from "@/modules/candidate-features/resume-builder/templates/Te
 
 type Mod = Record<string, unknown>;
 const AB = "AB#3595";
-const BASE = "f59c1f9e";
+const BASE = "e3049d62"; // AB#3677 sync 1126: develop2 e3049d62 (section-name headings, #635) changed Template2-4; was f59c1f9e
 const RB = "candidate-features/resume-builder/";
 const read = (p: string) => readFileSync(join(process.cwd(), "src", p), "utf8");
 // Template2 only: the one comment-only header line added after the move (CI new-error gate sees a moved file as new); stripped before comparing.
@@ -48,6 +48,9 @@ const TPL_EDITS: Array<[string, string]> = [
   ['"../builder/creation/_utils/customSectionIdentity"', '"../creation/_utils/customSectionIdentity"'],
   ['"@/app/(resume)/templates/_utils/dateRange"', '"./_utils/dateRange"'],
   ['"@/app/(resume)/templates/_utils/corporateDomains"', '"./_utils/corporateDomains"'],
+  // AB#3677 (develop2 #635): the section-name helpers moved into the module with their old paths as bridges
+  ['"../builder/creation/_utils/sectionTitles"', '"../creation/_utils/sectionTitles"'],
+  ['"../builder/creation/_lib/sectionTitleStorage"', '"../creation/_lib/sectionTitleStorage"'],
   // AB#3598: AchievementRow moved into the module; the moved templates import the leaf (the old path is a bridge kept by webpack in the templates page)
   ['"@/components/common/AchievementRow"', '"../creation/_components/AchievementRow"'],
 ];

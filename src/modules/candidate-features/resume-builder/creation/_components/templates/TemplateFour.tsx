@@ -3,6 +3,8 @@ import { hasExpiry } from "@/app/(resume)/templates/certificationLine";
 import React from "react";
 import { ResumeData, ResumeStyle } from "@/app/(resume)/builder/creation/_context/ResumeContext";
 import { useResume } from "@/app/(resume)/builder/creation/_context/ResumeContext";
+import { customHeading, headingFor } from "../../_utils/sectionTitles";
+import type { SectionTitles } from "../../_lib/sectionTitleStorage";
 import { hasRenderableCustomSectionContent, isRedundantCustomSectionFieldLabel } from "../../_utils/customSectionIdentity";
 import AutoPaginator from "./AutoPaginator";
 import { ExternalLink } from "lucide-react";
@@ -16,9 +18,11 @@ interface Props {
   onPageCountChange?: (count: number) => void;
   /** Sections to print, in order (PreviewPanel passes the editor's main list). Defaults to the saved order. */
   sectionOrder?: string[];
+  /** Names the user gave to sections (Rename): a heading shows the new name. */
+  sectionTitles?: SectionTitles;
 }
 
-const TemplateFour: React.FC<Props> = ({ data, onPageCountChange, sectionOrder: sectionOrderProp }) => {
+const TemplateFour: React.FC<Props> = ({ data, onPageCountChange, sectionOrder: sectionOrderProp, sectionTitles }) => {
   const { resumeStyle, sectionOrder: savedSectionOrder } = useResume();
   const sectionOrder = sectionOrderProp ?? savedSectionOrder;
   // The colour of the name and the section headings: the Color Theme (accentColor) when one is set, else the
@@ -217,7 +221,7 @@ const TemplateFour: React.FC<Props> = ({ data, onPageCountChange, sectionOrder: 
           professionalSummary?.summary && (
             <section className="mb-6 page-break-inside-avoid" data-section="summary">
               <h2 className="mb-3 " style={headingStyle}>
-                PROFESSIONAL SUMMARY
+                {headingFor("PROFESSIONAL SUMMARY", sectionTitles)}
               </h2>
               {/* ✅ Changed to support HTML formatting */}
               <SafeHTML content={professionalSummary.summary} className="text-justify resume-description" style={descriptionStyle} />
@@ -231,7 +235,7 @@ const TemplateFour: React.FC<Props> = ({ data, onPageCountChange, sectionOrder: 
           workExperience.length > 0 && (
             <section className="mb-6" data-section="work-experience">
               <h2 className="mb-3 page-break-after-avoid" style={headingStyle}>
-                PROFESSIONAL EXPERIENCE
+                {headingFor("PROFESSIONAL EXPERIENCE", sectionTitles)}
               </h2>
               {workExperience.map((exp, idx) => (
                 <div key={idx} className="mb-4 page-break-inside-avoid">
@@ -267,7 +271,7 @@ const TemplateFour: React.FC<Props> = ({ data, onPageCountChange, sectionOrder: 
           education.length > 0 && (
             <section className="mb-6" data-section="education">
               <h2 className="mb-3 page-break-after-avoid" style={headingStyle}>
-                EDUCATION
+                {headingFor("EDUCATION", sectionTitles)}
               </h2>
               {education.map((edu, idx) => (
                 <div key={idx} className="mb-3 page-break-inside-avoid">
@@ -301,7 +305,7 @@ const TemplateFour: React.FC<Props> = ({ data, onPageCountChange, sectionOrder: 
           projects.length > 0 && (
             <section className="mb-6" data-section="projects">
               <h2 className="mb-3 page-break-after-avoid" style={headingStyle}>
-                PROJECTS
+                {headingFor("PROJECTS", sectionTitles)}
               </h2>
               {projects.map((proj, idx) => (
                 <div key={idx} className="mb-4 page-break-inside-avoid">
@@ -387,7 +391,7 @@ const TemplateFour: React.FC<Props> = ({ data, onPageCountChange, sectionOrder: 
           skills.length > 0 && (
             <section className="mb-6 page-break-inside-avoid" data-section="skills">
               <h2 className="mb-3" style={headingStyle}>
-                TECHNICAL SKILLS
+                {headingFor("TECHNICAL SKILLS", sectionTitles)}
               </h2>
               {/* comma_separated: each category on its own line as "Label: item1, item2" */}
               {data.categorizedSkills ? (
@@ -427,7 +431,7 @@ const TemplateFour: React.FC<Props> = ({ data, onPageCountChange, sectionOrder: 
           internships.length > 0 && (
             <section className="mb-6" data-section="internships">
               <h2 className="mb-3 page-break-after-avoid" style={headingStyle}>
-                INTERNSHIPS
+                {headingFor("INTERNSHIPS", sectionTitles)}
               </h2>
               {internships.map((intern, idx) => (
                 <div key={idx} className="mb-4 page-break-inside-avoid">
@@ -462,7 +466,7 @@ const TemplateFour: React.FC<Props> = ({ data, onPageCountChange, sectionOrder: 
         return (
           certifications.length > 0 && (
             <section className="mb-6">
-              <h2 style={headingStyle}>CERTIFICATIONS</h2>
+              <h2 style={headingStyle}>{headingFor("CERTIFICATIONS", sectionTitles)}</h2>
               {certifications.map((cert, idx) => (
                 <div key={idx} className="mb-2 flex items-start">
                   <span className="mr-2" style={baseTextStyle}>•</span>
@@ -500,7 +504,7 @@ const TemplateFour: React.FC<Props> = ({ data, onPageCountChange, sectionOrder: 
           achievements.length > 0 && (
             <section className="mb-6" data-section="achievements">
               <h2 className="mb-3 page-break-after-avoid" style={headingStyle}>
-                ACHIEVEMENTS
+                {headingFor("ACHIEVEMENTS", sectionTitles)}
               </h2>
               {achievements.map((achievement, idx) => (
                 <AchievementRow
@@ -522,7 +526,7 @@ const TemplateFour: React.FC<Props> = ({ data, onPageCountChange, sectionOrder: 
           awards.length > 0 && (
             <section className="mb-6" data-section="awards">
               <h2 className="mb-3 page-break-after-avoid" style={headingStyle}>
-                AWARDS
+                {headingFor("AWARDS", sectionTitles)}
               </h2>
               {awards.map((award, idx) => (
                 <div key={idx} className="mb-2 flex items-start" style={baseTextStyle}>
@@ -546,7 +550,7 @@ const TemplateFour: React.FC<Props> = ({ data, onPageCountChange, sectionOrder: 
           volunteering.length > 0 && (
             <section className="mb-6" data-section="volunteering">
               <h2 className="mb-3 page-break-after-avoid" style={headingStyle}>
-                VOLUNTEERING
+                {headingFor("VOLUNTEERING", sectionTitles)}
               </h2>
               {volunteering.map((vol, idx) => (
                 <div key={idx} className="mb-3 page-break-inside-avoid">
@@ -577,7 +581,7 @@ const TemplateFour: React.FC<Props> = ({ data, onPageCountChange, sectionOrder: 
           hobbies.length > 0 && (
             <section className="mb-6 page-break-inside-avoid" data-section="hobbies">
               <h2 className="mb-3" style={headingStyle}>
-                HOBBIES
+                {headingFor("HOBBIES", sectionTitles)}
               </h2>
               {hobbies.map((hobby, idx) => (
                 <div key={idx} className="mb-2">
@@ -601,7 +605,7 @@ const TemplateFour: React.FC<Props> = ({ data, onPageCountChange, sectionOrder: 
           interests.length > 0 && (
             <section className="mb-6 page-break-inside-avoid" data-section="interests">
               <h2 className="mb-3" style={headingStyle}>
-                INTERESTS
+                {headingFor("INTERESTS", sectionTitles)}
               </h2>
               {interests.map((interest, idx) => (
                 <div key={idx} className="mb-2">
@@ -623,7 +627,7 @@ const TemplateFour: React.FC<Props> = ({ data, onPageCountChange, sectionOrder: 
           languages.length > 0 && (
             <section className="mb-6 page-break-inside-avoid" data-section="languages">
               <h2 className="mb-3" style={headingStyle}>
-                LANGUAGES
+                {headingFor("LANGUAGES", sectionTitles)}
               </h2>
               <div className="grid grid-cols-2 gap-2">
                 {languages.map((lang, idx) => (
@@ -646,7 +650,7 @@ const TemplateFour: React.FC<Props> = ({ data, onPageCountChange, sectionOrder: 
           publications.length > 0 && (
             <section className="mb-6" data-section="publications">
               <h2 className="mb-3 page-break-after-avoid" style={headingStyle}>
-                PUBLICATIONS
+                {headingFor("PUBLICATIONS", sectionTitles)}
               </h2>
               {publications.map((pub, idx) => (
                 <div key={idx} className="mb-3 page-break-inside-avoid">
@@ -684,7 +688,7 @@ const TemplateFour: React.FC<Props> = ({ data, onPageCountChange, sectionOrder: 
           references.length > 0 && (
             <section className="mb-6 page-break-inside-avoid" data-section="references">
               <h2 className="mb-3 page-break-after-avoid" style={headingStyle}>
-                REFERENCES
+                {headingFor("REFERENCES", sectionTitles)}
               </h2>
               {references.map((ref, idx) => (
                 <div key={idx} className="mb-3 page-break-inside-avoid">
@@ -705,7 +709,7 @@ const TemplateFour: React.FC<Props> = ({ data, onPageCountChange, sectionOrder: 
         if (customSection && hasRenderableCustomSectionContent(customSection)) {
           return (
             <section className="mb-6">
-              <h2 className="mb-3" style={headingStyle}>{customSection.sectionName.toUpperCase()}</h2>
+              <h2 className="mb-3" style={headingStyle}>{customHeading(customSection.sectionName, sectionTitles)}</h2>
               <div className="space-y-3">
                 {customSection.fields.map((field) => {
                   const hasValue = field.fieldType === "list"

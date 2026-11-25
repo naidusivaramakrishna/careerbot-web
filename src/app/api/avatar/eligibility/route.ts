@@ -2,21 +2,23 @@ import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { jwtVerify } from 'jose';
 import { withApiMetrics } from '@/lib/observability/withApiMetrics';
-import { testerIdsFromEnv } from '@/lib/ownAvatarEligibility';
+import { allowAllUsers, testerIdsFromEnv } from '@/lib/ownAvatarEligibility';
 
 export const dynamic = 'force-dynamic';
 
 /**
  * Own 2D interviewer avatar (beta): may this user choose it?
  *
- * Staff/testers only (owner decision 21 Nov 2026). Everyone else keeps today's
- * Simli avatar and never sees the choice. Both settings are server-only (never
+ Staff/testers only by default (owner decision 21 Nov 2026); staging may open it to
+ * every signed-in user with `*` (owner decision 22 Nov 2026). Users not eligible keep
+ * today's Simli avatar and never see the choice. Both settings are server-only (never
  * sent to the browser):
  *   OWN_AVATAR_ENABLED=true            master switch, off unless set
- *   OWN_AVATAR_TESTER_USER_IDS=a,b,c   user ids (the access token's `sub`)
+ *   OWN_AVATAR_TESTER_USER_IDS=a,b,c   user ids (the access token's `sub`), or `*` for
+ *                                      every user with a valid login
  *
  * Answers:
- *   200 { eligible: true }   valid login, id on the list
+ *   200 { eligible: true }   valid login, id on the list (or the list is `*`)
  *   200 { eligible: false }  switch off, empty list, or valid login not on the list
  *                            (the client forgets any saved own-avatar choice)
  *   401 { eligible: null }   no / invalid / expired login, or the server cannot verify
@@ -50,7 +52,8 @@ async function handleGET() {
   }
   try {
     const { payload } = await jwtVerify(token, new TextEncoder().encode(secret));
-    const eligible = typeof payload.sub === 'string' && testers.has(payload.sub);
+    const eligible =
+      typeof payload.sub === 'string' && (allowAllUsers(testers) || testers.has(payload.sub));
     return NextResponse.json({ eligible }, { headers: NO_STORE });
   } catch {
     // invalid or expired login: unknown, not "not a tester"

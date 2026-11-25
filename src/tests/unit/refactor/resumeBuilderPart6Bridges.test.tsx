@@ -250,10 +250,12 @@ const LEAF_MOCKERS: Record<string, string[]> = {
       "StyleLayoutSettings", "TemplatesPageCatalogueSelect", "TemplatesPageRegion", "TemplatesTab", "TemplatesTabPreviewFetch"]
       .map((n) => `${T}templates-catalogues/${n}.test.tsx`)],
 };
-const RESUME_CONTEXT_LEAF_MOCKERS = 83;
+const RESUME_CONTEXT_LEAF_MOCKERS = 85; // AB#3677: +2 develop2 #635 tests (sectionTitles.preview, sectionTitles.allSections.preview), repointed to the leaf
 const RESUME_CONTEXT_LEAF_MOCKERS_PINNED = [
   `${T}resume-builder-enhancer/JobMatchTab.test.tsx`,
   `${T}resume-builder-enhancer/ScoreTab.aiSuggestions.test.tsx`,
+  `${T}resume-builder-enhancer/sectionTitles.preview.test.tsx`,
+  `${T}resume-builder-enhancer/sectionTitles.allSections.preview.test.tsx`,
   "src/tests/unit/hooks/useBuilderDisplayScore.test.ts",
   "src/tests/unit/refactor/resumeBuilderPart3MockRepoint.test.tsx",
 ];
