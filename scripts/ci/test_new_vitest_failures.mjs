@@ -97,14 +97,19 @@ test('affected: within a depth, a test named after a changed file is kept first 
   assert.deepEqual([a.run, a.notRun], [['src/tests/z/mapper.test.ts'], ['src/tests/a/aaa.test.ts']]);
 });
 
-test('declaredDataPaths: only whole `// vitest-affected-by:` lines count', () => {
-  const src = "// vitest-affected-by: data/dir/\n  //vitest-affected-by:data/x.json  \nconst s = '// vitest-affected-by: not/this'; // vitest-affected-by: nor/this\n";
+test('declaredDataPaths: only `// vitest-affected-by:` lines in the header (before the first line of code) count', () => {
+  const src = "// vitest-affected-by: data/dir/\n  //vitest-affected-by:data/x.json  \n\nconst s = '// vitest-affected-by: not/this'; // vitest-affected-by: nor/this\n// vitest-affected-by: after/code\n";
   assert.deepEqual(declaredDataPaths(src), ['data/dir/', 'data/x.json']);
+  const jsdoc = '/**\n * doc\n * // vitest-affected-by: in/the/doc/\n */\n// vitest-affected-by: a/\nimport x from "y";\nconst t = `\n// vitest-affected-by: in/template/\n`;\n';
+  assert.deepEqual(declaredDataPaths(jsdoc), ['a/']);
+  assert.deepEqual(declaredDataPaths('/* one line */\n// vitest-affected-by: b.json\nx();\n'), ['b.json']);
+  assert.deepEqual(declaredDataPaths('// vitest-affected-by: two words\n'), []);
 });
 
-test('affected: a test that declares a changed data file or folder runs, first and ahead of the cap (AB#3702)', () => {
+test('affected: a test that declares a changed data file or folder always runs, first and outside the cap (AB#3702)', () => {
   const sources = {
     'src/tests/unit/data.test.ts': '// vitest-affected-by: data/dir/\n// vitest-affected-by: data/log.json\n',
+    'src/tests/unit/data2.test.ts': '// vitest-affected-by: data/dir/\n',
     'src/tests/unit/aaa.test.ts': '',
     'src/tests/unit/bbb.test.ts': '',
     'src/tests/unit/nodecl.test.ts': '// reads data/dir/ but declares nothing\n',
@@ -112,13 +117,18 @@ test('affected: a test that declares a changed data file or folder runs, first a
   const tracked = [...Object.keys(sources), 'data/dir/1-2.json', 'data/log.json', 'data/dirx/3-4.json'];
   const rd = (f) => sources[f] ?? '';
   const run = (...c) => affectedTests(parseChanges(z(...c)), tracked, rd).run;
-  assert.deepEqual(run(['A', 'data/dir/1-2.json']), ['src/tests/unit/data.test.ts']);
+  assert.deepEqual(run(['A', 'data/dir/1-2.json']), ['src/tests/unit/data.test.ts', 'src/tests/unit/data2.test.ts']);
   assert.deepEqual(run(['M', 'data/log.json']), ['src/tests/unit/data.test.ts']);
-  assert.deepEqual(run(['D', 'data/dir/old.json']), ['src/tests/unit/data.test.ts']);
+  assert.deepEqual(run(['D', 'data/dir/old.json']), ['src/tests/unit/data.test.ts', 'src/tests/unit/data2.test.ts']);
+  assert.deepEqual(run(['R100', 'data/dir/old.json', 'data/moved.json']), ['src/tests/unit/data.test.ts', 'src/tests/unit/data2.test.ts']);
   assert.deepEqual(run(['A', 'data/dirx/3-4.json']), []); // a folder prefix needs the trailing "/"
-  // Over the cap the declared test still runs, ahead of the changed tests.
-  const capped = affectedTests(parseChanges(z(['A', 'data/dir/1-2.json'], ['M', 'src/tests/unit/aaa.test.ts'], ['M', 'src/tests/unit/bbb.test.ts'])), tracked, rd, 1);
-  assert.deepEqual([capped.run, capped.notRun], [['src/tests/unit/data.test.ts'], ['src/tests/unit/aaa.test.ts', 'src/tests/unit/bbb.test.ts']]);
+  // Over the cap both declared tests still run, outside the cap; the cap applies to the other affected tests.
+  const changes = parseChanges(z(['A', 'data/dir/1-2.json'], ['M', 'src/tests/unit/aaa.test.ts'], ['M', 'src/tests/unit/bbb.test.ts']));
+  const capped = affectedTests(changes, tracked, rd, 1);
+  assert.deepEqual([capped.run, capped.notRun, capped.narrowed], [
+    ['src/tests/unit/data.test.ts', 'src/tests/unit/data2.test.ts', 'src/tests/unit/aaa.test.ts'], ['src/tests/unit/bbb.test.ts'], true]);
+  const wide = affectedTests(changes, tracked, rd, 2); // the 2 other tests fit the cap of 2: nothing narrowed out
+  assert.deepEqual([wide.run.length, wide.notRun, wide.narrowed], [4, [], false]);
 });
 
 test('affected: a changed file the vitest setup imports (transitively) is a global input', () => {

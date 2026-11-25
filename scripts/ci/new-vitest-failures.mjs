@@ -13,9 +13,10 @@
 //     import( / require( / vi.mock( / vi.importActual(; `@/` is src/, `./` and
 //     `../` relative, resolved as exact, +extension or /index; packages ignored.
 //     A test that reads data files at run time (fs, not an import) names them
-//     on a line of its own: `// vitest-affected-by: <path>` (a file, or a
-//     folder ending in "/"); it is affected when the PR changes a matching
-//     path, and such a test runs first, ahead of the cap (AB#3702).
+//     in its header (the comment lines before its first line of code):
+//     `// vitest-affected-by: <path>` (a file, or a folder ending in "/"). It
+//     is affected when the PR changes a matching path, and such a test always
+//     runs: it is listed first and is not counted against the cap (AB#3702).
 //     Over --cap: changed tests + DIRECT importers only; still over: the first
 //     --cap (nearest, then named after a changed file) run. Every affected file
 //     not run (narrowed out or over the cap) is listed as NOT RUN with a warning.
@@ -92,11 +93,25 @@ export function importSpecifiers(source) {
   return [...source.matchAll(SPECIFIER)].map((m) => m[1].replace(/\?.*$/, ''));
 }
 
-const AFFECTED_BY = /^[ \t]*\/\/[ \t]*vitest-affected-by:[ \t]*(\S+)[ \t]*$/gm;
+const AFFECTED_BY = /^\/\/\s*vitest-affected-by:\s*(\S+)\s*$/;
 
-/** The repo paths a test declares it reads at run time (`// vitest-affected-by: <file or folder/>`). */
+/**
+ * The repo paths a test declares it reads at run time: `// vitest-affected-by: <file or folder/>` lines in
+ * its header, i.e. before the first line that is not blank, a `//` comment or inside a leading block comment.
+ */
 export function declaredDataPaths(source) {
-  return [...source.matchAll(AFFECTED_BY)].map((m) => m[1]);
+  const out = [];
+  let inBlock = false;
+  for (const raw of source.split('\n')) {
+    const line = raw.trim();
+    if (inBlock) { inBlock = !line.includes('*/'); continue; }
+    if (line === '') continue;
+    if (line.startsWith('/*')) { inBlock = !line.includes('*/', 2); continue; }
+    if (!line.startsWith('//')) break; // the header ends at the first line of code
+    const m = AFFECTED_BY.exec(line);
+    if (m) out.push(m[1]);
+  }
+  return out;
 }
 
 const matchesDeclared = (changed, declared) => (declared.endsWith('/') ? changed.startsWith(declared) : changed === declared);
@@ -147,12 +162,14 @@ export function affectedTests(changes, tracked, readSource, cap = 40, setupFiles
   for (const f of dataTests) if (!depth.has(f)) depth.set(f, 1); // a declared data path is a direct dependency
   const stem = (f) => path.posix.basename(f).replace(/\.(test|spec)\..*$|\.[^.]*$/, '');
   const named = new Set([...seeds].map(stem));
-  const order = (a, b) => dataTests.has(b) - dataTests.has(a) || depth.get(a) - depth.get(b)
-    || named.has(stem(b)) - named.has(stem(a)) || a.localeCompare(b);
+  const order = (a, b) => depth.get(a) - depth.get(b) || named.has(stem(b)) - named.has(stem(a)) || a.localeCompare(b);
   const headTests = (pred) => [...depth.keys()].filter((f) => head.has(f) && isTest(f) && pred(depth.get(f))).sort(order);
   const every = headTests(() => true);
-  const narrowed = every.length > cap;
-  const run = every.filter((f) => !narrowed || depth.get(f) <= 1).slice(0, cap);
+  // Tests that declare a changed data path always run, first and outside the cap; the cap applies to the rest.
+  const declared = every.filter((f) => dataTests.has(f));
+  const rest = every.filter((f) => !dataTests.has(f));
+  const narrowed = rest.length > cap;
+  const run = [...declared, ...rest.filter((f) => !narrowed || depth.get(f) <= 1).slice(0, cap)];
   // A setup file loads for every test, so a changed file it reaches (msw-handlers) affects them all.
   const isSetup = (f) => GLOBAL_INPUT.test(f) || setupFiles.includes(f);
   const globalInputs = [...changes.map((c) => c.path).filter(isSetup),

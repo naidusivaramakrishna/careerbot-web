@@ -5,10 +5,11 @@
  * scripts/boundaries/size-growth/_schema.json. This test checks that every file in the folder parses, is named <pr>-<ado>.json after its
  * own pr and ado, has exactly the schema's fields with the right types, stays within the raw limit per page and per lazy chunk (or within
  * the caps of the owner exception for its pr), and uses a pr - so also a (pr, ado) pair - that no other folder file and no entry of
- * size-growth-log.json uses. It also freezes the entries list of size-growth-log.json: an entry that is not in FROZEN_LOG_ENTRIES fails
- * unless an owner_exceptions item names it (an owner-excepted PR keeps its entry beside the exception, which sizeGrowthLog.test.ts from
- * web #628 checks against the log's entries). The self-checks run the same checks on temp fixtures, one per failure. CI's unit-test job
- * selects this test through the two vitest-affected-by lines below (scripts/ci/new-vitest-failures.mjs). Delete with the policy in Stage 5.
+ * size-growth-log.json uses. It also freezes the entries list of size-growth-log.json: every FROZEN_LOG_ENTRIES pair stays exactly
+ * once, and an entry outside that list fails unless an owner_exceptions item names it (an owner-excepted PR keeps its entry beside the
+ * exception, which sizeGrowthLog.test.ts from web #628 checks against the log's entries). The self-checks run the same checks on temp
+ * fixtures, one per failure. CI's unit-test job selects this test through the two vitest-affected-by lines below
+ * (scripts/ci/new-vitest-failures.mjs) and runs it outside its cap. Delete with the policy in Stage 5.
  */
 // vitest-affected-by: scripts/boundaries/size-growth/
 // vitest-affected-by: scripts/boundaries/size-growth-log.json
@@ -38,6 +39,7 @@ const CHECKED = ["max_page_growth_raw_bytes", "max_lazy_chunk_growth_raw_bytes"]
 // (pr, ado) of the entries size-growth-log.json held when this folder replaced it (AB#3702), plus #628 (AB#3665), opened before the rule
 const FROZEN_LOG_ENTRIES = new Set(["608/3639", "609/3637", "610/3638", "611/3641", "612/3644", "615/3642", "619/3655", "620/3656", "621/3658",
   "626/3663", "625/3664", "634/3690", "628/3665"]);
+const NOT_YET_MERGED = "628/3665"; // absent until #628 merges, then present once
 
 const isInt = (v: unknown): v is number => Number.isInteger(v);
 const isText = (v: unknown) => typeof v === "string" && v.trim() !== "";
@@ -76,12 +78,27 @@ const FIELDS: Record<string, { required: boolean; ok: (v: unknown) => boolean; w
   measured_head: { required: true, ...sha },
 };
 
-/** Entries of size-growth-log.json added after the folder replaced it, unless an owner exception names them ([] = none). */
-function newLogEntries(policy: Log): string[] {
+/**
+ * The frozen entries list of size-growth-log.json ([] = valid): every frozen (pr, ado) appears exactly once (#628's may still be absent,
+ * before it merges), and an entry outside the frozen list appears once and only when an owner_exceptions item names it.
+ */
+function logEntryProblems(policy: Log): string[] {
+  const out: string[] = [];
   const excepted = new Set((policy.owner_exceptions ?? []).map((x) => `${x.pr}/${x.ado}`));
-  return policy.entries
-    .filter((e) => !FROZEN_LOG_ENTRIES.has(`${e.pr}/${e.ado}`) && !excepted.has(`${e.pr}/${e.ado}`))
-    .map((e) => `size-growth-log.json entry (pr ${e.pr}, ado ${e.ado}) is new: add scripts/boundaries/size-growth/${e.pr}-${e.ado}.json instead (AB#3702)`);
+  const count = new Map<string, number>();
+  for (const e of policy.entries) count.set(`${e.pr}/${e.ado}`, (count.get(`${e.pr}/${e.ado}`) ?? 0) + 1);
+  for (const key of FROZEN_LOG_ENTRIES) {
+    const n = count.get(key) ?? 0;
+    if (n === 0 && key !== NOT_YET_MERGED) out.push(`size-growth-log.json entry ${key} (pr/ado) is missing: the entries already there stay`);
+  }
+  for (const [key, n] of count) {
+    const [pr, ado] = key.split("/");
+    if (n > 1) out.push(`size-growth-log.json entry ${key} (pr/ado) appears ${n} times`);
+    if (!FROZEN_LOG_ENTRIES.has(key) && !excepted.has(key)) {
+      out.push(`size-growth-log.json entry ${key} (pr/ado) is new: add scripts/boundaries/size-growth/${pr}-${ado}.json instead (AB#3702)`);
+    }
+  }
+  return out;
 }
 
 /** The folder's files (names starting with a dot are ignored), sorted by name. */
@@ -228,20 +245,25 @@ describe("scripts/boundaries/size-growth/: one size-growth entry file per finish
     expect(folderProblems(readFolder(DIR), log)).toEqual([]);
   });
 
-  it("the entries list of size-growth-log.json is frozen: no new entry unless an owner exception names it", () => {
-    expect(newLogEntries(log)).toEqual([]);
+  it("the entries list of size-growth-log.json is frozen: none lost, none twice, no new one unless an owner exception names it", () => {
+    expect(logEntryProblems(log)).toEqual([]);
   });
 
   describe("self-checks on temp fixtures", () => {
-    it("the frozen log check rejects a new log entry and accepts one an owner exception names", () => {
-      const frozen = log.entries.filter((e) => FROZEN_LOG_ENTRIES.has(`${e.pr}/${e.ado}`));
-      expect(newLogEntries({ ...log, entries: frozen })).toEqual([]);
-      const added: Log = { ...log, entries: [...frozen, { pr: PR, ado: ADO }] };
-      expect(newLogEntries(added)).toEqual([
-        `size-growth-log.json entry (pr ${PR}, ado ${ADO}) is new: add scripts/boundaries/size-growth/${PR}-${ADO}.json instead (AB#3702)`,
+    it("the frozen log check rejects a lost, a doubled and a new log entry, and accepts a new one an owner exception names", () => {
+      const all: LogEntry[] = [...FROZEN_LOG_ENTRIES].map((k) => ({ pr: Number(k.split("/")[0]), ado: Number(k.split("/")[1]) }));
+      const at = (entries: LogEntry[], policy: Log = log): Log => ({ ...policy, entries });
+      expect(logEntryProblems(at(all))).toEqual([]);
+      expect(logEntryProblems(at(all.filter((e) => `${e.pr}/${e.ado}` !== NOT_YET_MERGED)))).toEqual([]); // before #628 merges
+      expect(logEntryProblems(at(all.filter((e) => e.pr !== 608)))).toEqual(["size-growth-log.json entry 608/3639 (pr/ado) is missing: the entries already there stay"]);
+      expect(logEntryProblems(at([...all, { pr: 634, ado: 3690 }]))).toEqual(["size-growth-log.json entry 634/3690 (pr/ado) appears 2 times"]);
+      const added = [...all, { pr: PR, ado: ADO }];
+      expect(logEntryProblems(at(added))).toEqual([
+        `size-growth-log.json entry ${PR}/${ADO} (pr/ado) is new: add scripts/boundaries/size-growth/${PR}-${ADO}.json instead (AB#3702)`,
       ]);
-      expect(newLogEntries({ ...withException(), entries: added.entries })).toEqual([]);
-      expect(newLogEntries({ ...withException({ ado: ADO + 1 }), entries: added.entries })).toHaveLength(1);
+      expect(logEntryProblems(at(added, withException()))).toEqual([]);
+      expect(logEntryProblems(at([...added, { pr: PR, ado: ADO }], withException()))).toEqual([`size-growth-log.json entry ${PR}/${ADO} (pr/ado) appears 2 times`]);
+      expect(logEntryProblems(at(added, withException({ ado: ADO + 1 })))).toHaveLength(1);
     });
 
     it("rejects a whitespace-only string, as the schema's pattern does", () => {
