@@ -14,6 +14,7 @@ export const LOG = "scripts/boundaries/size-growth-log.json";
 export const SCHEMA_FILE = "_schema.json";
 export const FILE_NAME = /^([1-9][0-9]*)-([1-9][0-9]*)\.json$/;
 export const CHECKED = ["max_page_growth_raw_bytes", "max_lazy_chunk_growth_raw_bytes"];
+export const LIMIT = 1024; // raw bytes per page and per lazy chunk (owner decision 2026-11-24)
 
 /** JSON with object keys sorted at every level, so equal content gives equal text. */
 export const canonical = (v) =>
@@ -157,6 +158,44 @@ export function folderProblems(files, policy) {
   }
   return out;
 }
+
+/**
+ * The policy header of size-growth-log.json ([] = valid): the raw limit is LIMIT, and every owner_exceptions item records the owner's
+ * decision (date, decided_by "owner...", rule, why, record), caps both raw fields at an integer in 0..LIMIT, is the only exception for
+ * its pr, and names exactly one entry (in the log, or a folder file whose <pr>-<ado> is in `folderKeys`). A log entry it names stays
+ * within those caps and its cause points at the exception. (Folder files under an exception are capped in folderProblems.)
+ */
+export function policyProblems(policy, folderKeys = new Set()) {
+  const out = [];
+  const limit = policy.limit_raw_bytes_per_page_and_per_lazy_chunk;
+  if (limit !== LIMIT) out.push(`limit_raw_bytes_per_page_and_per_lazy_chunk is ${JSON.stringify(limit)}, not ${LIMIT} (owner decision 2026-11-24)`);
+  const xs = policy.owner_exceptions ?? [];
+  if (!Array.isArray(xs)) return [...out, "owner_exceptions must be a list"];
+  for (const x of xs) {
+    const id = `owner exception ${x.pr}/${x.ado} (pr/ado)`;
+    for (const k of ["date", "decided_by", "rule", "why", "record"]) if (!isText(x[k])) out.push(`${id}: ${k} missing`);
+    if (isText(x.date) && !isDate(x.date)) out.push(`${id}: date is not YYYY-MM-DD`);
+    if (isText(x.decided_by) && !/^owner\b/.test(x.decided_by)) out.push(`${id}: decided_by must name the owner`);
+    for (const k of CHECKED) if (!isInt(x[k]) || x[k] < 0 || x[k] > LIMIT) out.push(`${id}: ${k} ${JSON.stringify(x[k])} is not an integer in 0..${LIMIT}`);
+    if (xs.filter((y) => y.pr === x.pr).length > 1) out.push(`${id}: more than one owner exception names pr ${x.pr}`);
+    const key = `${x.pr}/${x.ado}`;
+    const named = policy.entries.filter((e) => `${e.pr}/${e.ado}` === key);
+    const n = named.length + (folderKeys.has(key) ? 1 : 0);
+    if (n !== 1) { out.push(`${id}: names ${n} entries; it must name exactly one (size-growth-log.json or the folder)`); continue; }
+    for (const e of named) {
+      for (const k of CHECKED) {
+        if (!isInt(e[k])) out.push(`${id}: the entry's ${k} must be an integer (got ${JSON.stringify(e[k])})`);
+        else if (isInt(x[k]) && e[k] > x[k]) out.push(`${id}: the entry's ${k} ${e[k]} exceeds the exception's ${x[k]}`);
+      }
+      const pointer = `owner_exceptions (pr ${x.pr}, ado ${x.ado}`;
+      if (typeof e.cause !== "string" || !e.cause.includes(pointer)) out.push(`${id}: the entry's cause does not point at it ("${pointer}")`);
+    }
+  }
+  return out;
+}
+
+/** The <pr>/<ado> keys of the folder's entry file names. */
+export const folderKeys = (files) => new Set(files.map((f) => FILE_NAME.exec(f.name)).filter(Boolean).map((m) => `${Number(m[1])}/${Number(m[2])}`));
 
 /**
  * The frozen entries list of size-growth-log.json ([] = valid): every FROZEN_LOG_ENTRIES entry appears exactly once with the same

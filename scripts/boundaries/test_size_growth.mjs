@@ -13,7 +13,8 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 import {
-  FOLDER, LOG, SCHEMA_FILE, ciContext, folderProblems, logEntryProblems, prChangeProblems, readFolder, readGitSide, readWorkSide,
+  FOLDER, LOG, SCHEMA_FILE, ciContext, folderKeys, folderProblems, logEntryProblems, policyProblems, prChangeProblems, readFolder,
+  readGitSide, readWorkSide,
 } from "./size-growth.mjs";
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -23,8 +24,40 @@ test("size-growth: every folder file is valid, within the limit and unique; the 
   const policy = JSON.parse(read(LOG));
   const files = readFolder(path.join(repo, FOLDER));
   assert.ok(files.some((f) => f.name === SCHEMA_FILE && !f.isDir), `${FOLDER}/${SCHEMA_FILE} is missing`);
+  assert.deepEqual(policyProblems(policy, folderKeys(files)), []);
   assert.deepEqual(folderProblems(files, policy), []);
   assert.deepEqual(logEntryProblems(policy), []);
+});
+
+test("size-growth self-check: an owner exception must record the owner's decision, cap within the limit and name one entry within its caps", () => {
+  const exception = { pr: 640, ado: 3700, date: "2026-11-26", decided_by: "owner (x)", rule: "r", why: "w", record: "OWNER_DECISIONS",
+    max_page_growth_raw_bytes: 120, max_lazy_chunk_growth_raw_bytes: 13 };
+  const logged = { pr: 640, ado: 3700, max_page_growth_raw_bytes: 118, max_lazy_chunk_growth_raw_bytes: 13, cause: "Allowed by owner_exceptions (pr 640, ado 3700, owner)." };
+  const policy = (x, entries = [logged]) => ({ limit_raw_bytes_per_page_and_per_lazy_chunk: 1024, owner_exceptions: x, entries });
+  assert.deepEqual(policyProblems(policy([exception])), []);
+  assert.deepEqual(policyProblems(policy([exception], []), new Set(["640/3700"])), []); // names a folder file
+  // the Codex r3 case: 999999 B caps, no approval record
+  assert.deepEqual(policyProblems(policy([{ pr: 640, ado: 3700, max_page_growth_raw_bytes: 999999, max_lazy_chunk_growth_raw_bytes: 999999 }],
+    [{ ...logged, max_page_growth_raw_bytes: 5000 }])), [
+    "owner exception 640/3700 (pr/ado): date missing", "owner exception 640/3700 (pr/ado): decided_by missing",
+    "owner exception 640/3700 (pr/ado): rule missing", "owner exception 640/3700 (pr/ado): why missing", "owner exception 640/3700 (pr/ado): record missing",
+    "owner exception 640/3700 (pr/ado): max_page_growth_raw_bytes 999999 is not an integer in 0..1024",
+    "owner exception 640/3700 (pr/ado): max_lazy_chunk_growth_raw_bytes 999999 is not an integer in 0..1024",
+  ]);
+  assert.deepEqual(policyProblems(policy([exception], [{ ...logged, max_page_growth_raw_bytes: 121 }])), [
+    "owner exception 640/3700 (pr/ado): the entry's max_page_growth_raw_bytes 121 exceeds the exception's 120",
+  ]);
+  assert.deepEqual(policyProblems(policy([exception], [{ ...logged, cause: "c" }])), [
+    'owner exception 640/3700 (pr/ado): the entry\'s cause does not point at it ("owner_exceptions (pr 640, ado 3700")',
+  ]);
+  assert.deepEqual(policyProblems(policy([{ ...exception, decided_by: "agent" }])), ["owner exception 640/3700 (pr/ado): decided_by must name the owner"]);
+  assert.deepEqual(policyProblems(policy([exception], [])), ["owner exception 640/3700 (pr/ado): names 0 entries; it must name exactly one (size-growth-log.json or the folder)"]);
+  assert.deepEqual(policyProblems(policy([exception, exception])), [
+    "owner exception 640/3700 (pr/ado): more than one owner exception names pr 640", "owner exception 640/3700 (pr/ado): more than one owner exception names pr 640",
+  ]);
+  assert.deepEqual(policyProblems({ ...policy([]), limit_raw_bytes_per_page_and_per_lazy_chunk: 4096 }), [
+    "limit_raw_bytes_per_page_and_per_lazy_chunk is 4096, not 1024 (owner decision 2026-11-24)",
+  ]);
 });
 
 test("size-growth: this PR keeps every merged entry and adds at most one entry file, for itself (pull_request runs)", (t) => {

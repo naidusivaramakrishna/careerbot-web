@@ -23,7 +23,8 @@ import { afterAll, describe, expect, it } from "vitest";
 import logJson from "../../../../scripts/boundaries/size-growth-log.json";
 import schemaJson from "../../../../scripts/boundaries/size-growth/_schema.json";
 import {
-  FIELDS, FILE_NAME, FROZEN_LOG_ENTRIES, SCHEMA_FILE, SCHEMA_PROPS, entryHash, folderProblems, logEntryProblems, readFolder,
+  FIELDS, FILE_NAME, FROZEN_LOG_ENTRIES, SCHEMA_FILE, SCHEMA_PROPS, entryHash, folderKeys, folderProblems, logEntryProblems, policyProblems,
+  readFolder,
 } from "../../../../scripts/boundaries/size-growth.mjs";
 import { declaredDataPaths } from "../../../../scripts/ci/new-vitest-failures.mjs";
 
@@ -106,6 +107,7 @@ describe("scripts/boundaries/size-growth/: one size-growth entry file per finish
 
   it("every file in the folder is a valid <pr>-<ado>.json entry within the limit and unique by pr", () => {
     expect(folderProblems(readFolder(DIR), log)).toEqual([]);
+    expect(policyProblems(log, folderKeys(readFolder(DIR)))).toEqual([]);
   });
 
   it("the merged entries of size-growth-log.json are frozen: none lost, changed or doubled, no new one unless an owner exception names it", () => {
