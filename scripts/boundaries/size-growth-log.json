@@ -151,16 +151,16 @@
       "pr": 628,
       "ado": 3665,
       "title": "web resume-builder part 6: ResumeContext + last 22 used builder files moved, bridges at old paths (moved, not finished)",
-      "pages_grown": "2 of 207 routes grew raw (/(resume)/builder/start/page +118 B, /(resume)/atslogin/report/page +66 B); 5 shrank (templates -217, builder/start/layout -154, builder/creation/layout -80, builder/start/list -74, builder/creation/[resumeId] -4)",
-      "max_page_growth_raw_bytes": 118,
+      "pages_grown": "2 of 207 routes grew by more than 2 B raw (/(resume)/builder/start/page +120 B, /(resume)/atslogin/report/page +66 B; 13 others +2 B build-id noise); 18 shrank (templates -217, builder/start/layout -154, builder/creation/layout -80, builder/start/list -76, ...)",
+      "max_page_growth_raw_bytes": 120,
       "max_page": "/(resume)/builder/start/page",
-      "max_page_growth_gzip_bytes": 177,
+      "max_page_growth_gzip_bytes": 75,
       "max_lazy_chunk_growth_raw_bytes": 13,
       "lazy_chunks_grown": "1 of 34 (+13 B raw; another lazy chunk -88 B)",
-      "total_static_js_growth_raw_bytes": 273,
-      "cause": "Pure move with old-path bridges: the bridges of the 23 moved files load beside their leaves for importers that keep the old paths; the deleted ResumeContext layout shim and the bridges the moved files now skip relatively drop out (5 builder/template pages shrink). Owner decision 2026-11-25: this growth is approved for #628 under the +1024 B raw per page / per lazy chunk allowance, as part of the resume-builder finish (the bytes go when Stage 5 deletes the bridges): +118 B raw on /(resume)/builder/start/page, +66 B on /(resume)/atslogin/report/page, lazy chunks max +13 B, total static JS +273 B. Max gzip +177 B is on /(resume)/builder/creation/[resumeId]/page (raw -4 B). next build, base 4ec6966d vs head 079a5d42 (later commits change only tests and this file).",
-      "measured_base": "4ec6966d",
-      "measured_head": "079a5d42"
+      "total_static_js_growth_raw_bytes": 271,
+      "cause": "Pure move with old-path bridges: the bridges of the 23 moved files load beside their leaves for importers that keep the old paths; the deleted ResumeContext layout shim and the bridges the moved files now skip relatively drop out. Owner decision 2026-11-25: this growth is approved for #628 under the +1024 B raw per page / per lazy chunk allowance, as part of the resume-builder finish (the bytes go when Stage 5 deletes the bridges); decided on +118 B raw /(resume)/builder/start/page, +66 B /(resume)/atslogin/report/page, lazy max +13 B, total +273 B (base 4ec6966d vs 079a5d42). Re-measured after merging develop2-refactor 560157f8 (#626, #629): +120 B, +66 B, lazy max +13 B, total +271 B, max gzip +75 B on /(resume)/builder/start/page; next build, base 560157f8 vs head 91abcbaa (the next commit changes only this file).",
+      "measured_base": "560157f8",
+      "measured_head": "91abcbaa"
     }
   ],
   "limit_raw_bytes_per_page_and_per_lazy_chunk": 1024,
