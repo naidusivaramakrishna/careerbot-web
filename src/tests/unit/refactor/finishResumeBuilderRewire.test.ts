@@ -15,6 +15,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 
+import ts from "typescript";
 import { describe, expect, expectTypeOf, it } from "vitest";
 
 import * as oldLogger from "@/lib/logger";
@@ -120,11 +121,44 @@ const noExt = (f: string) => f.replace(CODE_EXT, "");
 // comments removed, string literals kept ("//" inside a string such as a URL is not a comment)
 const stripComments = (text: string) =>
   text.replace(/("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`)|\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, (m, str) => str ?? " ");
-const SPEC = /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+|\brequire\s*\(\s*|\b(?:importActual|importMock)\s*(?:<[^()]*?>)?\s*\(\s*)["'`]([^"'`]+)["'`]/g;
-// a vi.mock / vi.doMock / vi.importActual / vi.importMock call (optional type argument) with a literal module id
-const MOCK = /\bvi\s*\.\s*(?:mock|doMock|importActual|importMock)\s*(?:<[^()]*?>)?\s*\(\s*["'`]([^"'`]+)["'`]/g;
-// `import * as ns from "<path>"` - a vi.spyOn(ns, ...) on it replaces an export of that path for every importer of the same instance
-const NAMESPACE = /\bimport\s+\*\s+as\s+(\w+)\s+from\s*["']([^"']+)["']/g;
+// an optional type argument, balanced up to 3 levels; parentheses are allowed inside (`vi.importActual<typeof import("x")>("x")`)
+const SPEC = /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+|\brequire\s*\(\s*|\b(?:importActual|importMock)\s*(?:<(?:[^<>]|<(?:[^<>]|<[^<>]*>)*>)*>)?\s*\(\s*)["'`]([^"'`]+)["'`]/g;
+// The mocks of a file, read from its TypeScript AST (exact: comments, strings, regex literals and type arguments such as
+// `vi.importActual<typeof import("x")>("x")` cannot confuse it): every vi.mock / vi.doMock / vi.importActual / vi.importMock call whose module id
+// is a literal, a template without ${...} or import("<literal>"); every vi.spyOn(ns, ...) on a namespace import `import * as ns from "<path>"`
+// (it replaces an export of that path for every importer of the same instance); and how many vi.mock / vi.doMock calls have a module id
+// that cannot be read statically (a variable, a template with ${...}), which a test that loads a rewired consumer must not have.
+const VI_MOCKS = new Set(["mock", "doMock", "importActual", "importMock"]);
+const readMocks = (file: string, text: string): { specs: string[]; dynamic: number } => {
+  if (!/\bvi\b/.test(text)) return { specs: [], dynamic: 0 };
+  const kind = /\.[cm]?[jt]sx$/.test(file) ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
+  const sf = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, false, kind);
+  const namespaces = new Map<string, string>();
+  for (const st of sf.statements) {
+    if (!ts.isImportDeclaration(st)) continue;
+    const nb = st.importClause?.namedBindings;
+    if (nb && ts.isNamespaceImport(nb) && ts.isStringLiteral(st.moduleSpecifier)) namespaces.set(nb.name.text, st.moduleSpecifier.text);
+  }
+  const specs: string[] = [];
+  let dynamic = 0;
+  const visit = (n: ts.Node) => {
+    if (ts.isCallExpression(n) && ts.isPropertyAccessExpression(n.expression) && ts.isIdentifier(n.expression.expression)
+      && n.expression.expression.text === "vi") {
+      const fn = n.expression.name.text;
+      let arg: ts.Node | undefined = n.arguments[0];
+      if (VI_MOCKS.has(fn)) {
+        if (arg && ts.isCallExpression(arg) && arg.expression.kind === ts.SyntaxKind.ImportKeyword) arg = arg.arguments[0];
+        if (arg && (ts.isStringLiteral(arg) || ts.isNoSubstitutionTemplateLiteral(arg))) specs.push(arg.text);
+        else if (fn === "mock" || fn === "doMock") dynamic += 1;
+      } else if (fn === "spyOn" && arg && ts.isIdentifier(arg) && namespaces.has(arg.text)) {
+        specs.push(namespaces.get(arg.text) as string);
+      }
+    }
+    ts.forEachChild(n, visit);
+  };
+  visit(sf);
+  return { specs, dynamic };
+};
 // "@/x" -> src/x (the only alias: tsconfig + vitest.config.ts), "./x" / "../x" relative to the file, packages -> null
 const resolveSpec = (file: string, spec: string) => {
   const s = spec.replace(CODE_EXT, "");
@@ -138,16 +172,17 @@ const buildGraph = (files: string[], virtual: Map<string, string> = new Map()) =
   const norm = (k: string) => (keys.has(k) ? k : keys.has(join(k, "index")) ? join(k, "index") : k);
   const graph = new Map<string, string[]>();
   const mocks = new Map<string, string[]>();
+  const dynamic = new Map<string, number>();
   for (const f of all) {
     // type-only imports are kept as edges (over-reports, never misses)
-    const text = stripComments(virtual.get(f) ?? readFileSync(f, "utf8"));
-    const dep = (m: RegExpMatchArray) => resolveSpec(f, m[1]);
-    graph.set(noExt(f), [...text.matchAll(SPEC)].map(dep).filter((d): d is string => !!d).map(norm));
-    const spied = [...text.matchAll(NAMESPACE)].filter((m) => new RegExp(`\\bspyOn\\s*\\(\\s*${m[1]}\\b`).test(text)).map((m) => m[2]);
-    mocks.set(f, [...[...text.matchAll(MOCK)].map(dep), ...spied.map((s) => resolveSpec(f, s))]
-      .filter((d): d is string => !!d).map(norm));
+    const raw = virtual.get(f) ?? readFileSync(f, "utf8");
+    const text = stripComments(raw);
+    graph.set(noExt(f), [...text.matchAll(SPEC)].map((m) => resolveSpec(f, m[1])).filter((d): d is string => !!d).map(norm));
+    const { specs, dynamic: n } = readMocks(f, raw);
+    mocks.set(f, specs.map((s) => resolveSpec(f, s)).filter((d): d is string => !!d).map(norm));
+    dynamic.set(f, n);
   }
-  return { graph, mocks, norm };
+  return { graph, mocks, dynamic, norm, all };
 };
 const reach = (graph: Map<string, string[]>, from: string) => {
   const seen = new Set([from]);
@@ -167,25 +202,79 @@ for (const [file, , oldSpec] of REWRITTEN) {
 const isTest = (f: string) => /\.(?:test|spec)\.[cm]?[jt]sx?$/.test(f) && !rel(f).startsWith("src/tests/e2e/");
 // setupFiles in vitest.config.ts: run before every test file, so their mocks (and those of what they load) apply everywhere
 const SETUP = join(ROOT, "vitest.setup.ts");
-const offenders = (files: string[], virtual?: Map<string, string>) => {
-  const { graph, mocks, norm } = buildGraph(files, virtual);
-  const byKey = new Map([...files, ...(virtual?.keys() ?? [])].map((f) => [noExt(f), f]));
-  // mocked paths in every file of a closure (the file itself included)
-  const mockedIn = (seen: Set<string>) => [...seen].flatMap((k) => mocks.get(byKey.get(k) ?? "") ?? []);
-  const setupMocks = mockedIn(reach(graph, noExt(SETUP)));
-  const out: string[] = [];
-  for (const t of [...files, ...(virtual?.keys() ?? [])].filter(isTest)) {
-    if (rel(t).endsWith("refactor/finishResumeBuilderRewire.test.ts")) continue;
+// per test file: every key it loads, and every path mocked by it, by a file it loads (helpers) or by the setup file
+const analyse = (files: string[], virtual?: Map<string, string>) => {
+  const { graph, mocks, dynamic, norm, all } = buildGraph(files, virtual);
+  const byKey = new Map(all.map((f) => [noExt(f), f]));
+  const fileOf = (k: string) => byKey.get(k) ?? "";
+  const mockedIn = (seen: Set<string>) => [...seen].flatMap((k) => mocks.get(fileOf(k)) ?? []);
+  const dynamicIn = (seen: Set<string>) => [...seen].reduce((n, k) => n + (dynamic.get(fileOf(k)) ?? 0), 0);
+  const setupSeen = reach(graph, noExt(SETUP));
+  const setupMocks = mockedIn(setupSeen);
+  return all.filter(isTest).filter((t) => !rel(t).endsWith("refactor/finishResumeBuilderRewire.test.ts")).map((t) => {
     const seen = reach(graph, noExt(t));
-    const mocked = [...new Set([...mockedIn(seen), ...setupMocks])];
-    if (!mocked.length) continue;
+    return { test: t, seen, norm, mocked: new Set([...mockedIn(seen), ...setupMocks]), dynamic: dynamicIn(seen) + dynamicIn(setupSeen) };
+  });
+};
+const offenders = (files: string[], virtual?: Map<string, string>) => {
+  const out: string[] = [];
+  for (const { test, seen, norm, mocked, dynamic } of analyse(files, virtual)) {
     for (const [consumer, olds] of BYPASS) {
       if (!seen.has(norm(consumer))) continue;
-      for (const m of mocked) if (olds.has(m)) out.push(`${rel(t)} mocks ${rel(m)} and loads ${rel(consumer)}`);
+      // both sides normalised ("dir" also stands for "dir/index", e.g. the old bridge src/components/templates/index.ts)
+      const oldKeys = new Set([...olds].map(norm));
+      for (const m of mocked) if (oldKeys.has(m)) out.push(`${rel(test)} mocks ${rel(m)} and loads ${rel(consumer)}`);
+      if (dynamic) out.push(`${rel(test)} has a vi.mock with a non-literal module id and loads ${rel(consumer)}`);
     }
   }
   return out;
 };
+// Left on purpose for a mock-repoint PR (after the builder move lands): [file under resume-builder, old specifier]. Each consumer is loaded
+// by a test that mocks that old path, so rewiring it would silently bypass the mock. Checked below: still imported, and still mocked.
+const LEFT_FOR_MOCK_REPOINT: Array<[string, string]> = [
+  ["creation/_components/PreviewPanel.tsx", "@/api/enhancerApi"],
+  ["creation/_components/PreviewPanel.tsx", "@/hooks/useCatalogues"],
+  ["creation/_components/PreviewPanel.tsx", "@/utils/careerLevelDetection"],
+  ["creation/_components/ResumeRegionSelect.tsx", "@/api/enhancerApi"],
+  ["creation/_components/editor/EditorTab.tsx", "@/api/enhancerApi"],
+  ["creation/_components/editor/sections/Achievements.tsx", "@/api/enhancerApi"],
+  ["creation/_components/editor/sections/Awards.tsx", "@/api/enhancerApi"],
+  ["creation/_components/editor/sections/BarAdmissionsAndLicenses.tsx", "@/api/enhancerApi"],
+  ["creation/_components/editor/sections/CertificatesAndClearances.tsx", "@/api/enhancerApi"],
+  ["creation/_components/editor/sections/Certifications.tsx", "@/api/enhancerApi"],
+  ["creation/_components/editor/sections/ConferencePresentations.tsx", "@/api/enhancerApi"],
+  ["creation/_components/editor/sections/EditorialActivities.tsx", "@/api/enhancerApi"],
+  ["creation/_components/editor/sections/Education.tsx", "@/api/enhancerApi"],
+  ["creation/_components/editor/sections/Hobbies.tsx", "@/api/enhancerApi"],
+  ["creation/_components/editor/sections/Interests.tsx", "@/api/enhancerApi"],
+  ["creation/_components/editor/sections/Internships.tsx", "@/api/enhancerApi"],
+  ["creation/_components/editor/sections/Languages.tsx", "@/api/enhancerApi"],
+  ["creation/_components/editor/sections/Licenses.tsx", "@/api/enhancerApi"],
+  ["creation/_components/editor/sections/MaritimeCertifications.tsx", "@/api/enhancerApi"],
+  ["creation/_components/editor/sections/Patents.tsx", "@/api/enhancerApi"],
+  ["creation/_components/editor/sections/PortsExperience.tsx", "@/api/enhancerApi"],
+  ["creation/_components/editor/sections/Projects.tsx", "@/api/enhancerApi"],
+  ["creation/_components/editor/sections/Publications.tsx", "@/api/enhancerApi"],
+  ["creation/_components/editor/sections/References.tsx", "@/api/enhancerApi"],
+  ["creation/_components/editor/sections/ResearchGrants.tsx", "@/api/enhancerApi"],
+  ["creation/_components/editor/sections/SeaServiceRecord.tsx", "@/api/enhancerApi"],
+  ["creation/_components/editor/sections/ServiceRecord.tsx", "@/api/enhancerApi"],
+  ["creation/_components/editor/sections/Skills.tsx", "@/api/enhancerApi"],
+  ["creation/_components/editor/sections/VesselsOperated.tsx", "@/api/enhancerApi"],
+  ["creation/_components/editor/sections/Volunteering.tsx", "@/api/enhancerApi"],
+  ["creation/_components/editor/sections/WorkExperience.tsx", "@/api/enhancerApi"],
+  ["creation/_components/job/JobMatchTab.tsx", "@/api/jobsApi"],
+  ["creation/_components/score/ScoreTab.tsx", "@/api/enhancerApi"],
+  ["creation/_components/templates/CatalogueTab.tsx", "@/app/browse-templates/_components/CatalogueThumbnail"],
+  ["creation/_components/templates/CatalogueTab.tsx", "@/hooks/useCatalogues"],
+  ["creation/_components/templates/TemplatesTab.tsx", "@/lib/imageUtils"],
+  ["creation/_hooks/useAISuggestions.ts", "@/api/suggestionGenerationApi"],
+  ["creation/_hooks/useAISuggestions.ts", "@/lib/logger"],
+  ["creation/_utils/sectionLevelRules.ts", "@/utils/careerLevelDetection"],
+  ["start/_components/ResumeThumbnail.tsx", "@/api/enhancerApi"],
+  ["start/_components/UploadResumeModal.tsx", "@/api/enhancerApi"],
+  ["start/_components/UploadResumeModal.tsx", "@/utils/resumeMappers"],
+];
 const FILES = [...walk(SRC), ...walk(join(ROOT, "tests")), SETUP];
 
 describe("finish candidate-features/resume-builder import rewire (AB#3663)", () => {
@@ -227,6 +316,20 @@ describe("finish candidate-features/resume-builder import rewire (AB#3663)", () 
     expect(REWRITTEN.filter(([file, , oldSpec]) => !proven.has(resolveSpec(join(RB, file), oldSpec)))).toEqual([]);
   });
 
+  it("the imports left for the mock-repoint PR are still there and still mocked by a test that loads them (no stale entry)", () => {
+    expect(LEFT_FOR_MOCK_REPOINT).toHaveLength(42);
+    const tests = analyse(FILES);
+    const stale = LEFT_FOR_MOCK_REPOINT.filter(([file, oldSpec]) => {
+      const f = join(RB, file);
+      const text = stripComments(readFileSync(f, "utf8"));
+      const imported = text.includes(`"${oldSpec}"`) || text.includes(`'${oldSpec}'`);
+      const old = resolveSpec(f, oldSpec) as string;
+      const mocked = tests.some(({ seen, norm, mocked: m }) => seen.has(norm(noExt(f))) && m.has(norm(old)));
+      return !(imported && mocked);
+    });
+    expect(stale).toEqual([]);
+  });
+
   it("no test that mocks an old path loads a rewired consumer that bypasses it (transitive import walk)", () => {
     expect(offenders(FILES)).toEqual([]);
   });
@@ -257,6 +360,17 @@ describe("finish candidate-features/resume-builder import rewire (AB#3663)", () 
     const importMock = new Map([[fake, "import R from '@/modules/candidate-features/resume-builder/start/_components/resumeCompletion';\nawait vi.importMock('@/utils/resumeMappers');"]]);
     expect(offenders(FILES, importMock)).toContain(
       "src/tests/unit/refactor/__fake__.test.tsx mocks src/utils/resumeMappers and loads src/modules/candidate-features/resume-builder/start/_components/resumeCompletion");
+    // typed calls (`<typeof import("x")>`) and the vi.mock(import("x")) form are read too
+    const typed = new Map([[fake, "import R from '@/modules/candidate-features/resume-builder/start/_components/resumeCompletion';\nawait vi.importActual<typeof import('@/utils/resumeMappers')>('@/utils/resumeMappers');"]]);
+    expect(offenders(FILES, typed)).toContain(
+      "src/tests/unit/refactor/__fake__.test.tsx mocks src/utils/resumeMappers and loads src/modules/candidate-features/resume-builder/start/_components/resumeCompletion");
+    const importForm = new Map([[fake, "import C from '@/modules/candidate-features/resume-builder/templates/_components/CategorySidebar';\nvi.mock(import('@/components/ui/Skeleton'), () => ({}));"]]);
+    expect(offenders(FILES, importForm)).toContain(
+      "src/tests/unit/refactor/__fake__.test.tsx mocks src/components/ui/Skeleton and loads src/modules/candidate-features/resume-builder/templates/_components/CategorySidebar");
+    // a module id that cannot be read statically is reported when the test loads a rewired consumer
+    const dynamicId = new Map([[fake, "import C from '@/modules/candidate-features/resume-builder/templates/_components/CategorySidebar';\nconst p = '@/components/ui/Skeleton';\nvi.mock(p, () => ({}));"]]);
+    expect(offenders(FILES, dynamicId)).toContain(
+      "src/tests/unit/refactor/__fake__.test.tsx has a vi.mock with a non-literal module id and loads src/modules/candidate-features/resume-builder/templates/_components/CategorySidebar");
     const leaf = new Map([[fake,
       "import P from '@/modules/candidate-features/resume-builder/creation/_components/PreviewPanel';\nvi.mock('@/modules/foundation/logger/logger');"]]);
     expect(offenders(FILES, leaf)).toEqual([]);
