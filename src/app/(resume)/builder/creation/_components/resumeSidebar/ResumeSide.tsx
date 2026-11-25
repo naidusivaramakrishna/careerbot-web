@@ -8,7 +8,7 @@ import BuilderTabs from "./BuilderTabs";
 import TemplatesTab from "../templates/TemplatesTab";
 import JobMatchTab from "../job/JobMatchTab";
 import EditorTab, { blurValidationError } from "../editor/EditorTab";
-import { getAccountEmail, getActiveTemplateDomain } from "@/app/(resume)/templates/_utils/activeTemplateDomain";
+import { getAccountEmail, getActiveTemplateDomain, useAccountEmail } from "@/app/(resume)/templates/_utils/activeTemplateDomain";
 import ResumeGPTTab from "../resumeGPT/ResumeGPTTab";
 import AIReviewTab from "../aiReview/AIReviewTab";
 import ScoreTab from "../score/ScoreTab";
@@ -49,6 +49,8 @@ import Languages from "../editor/sections/Languages";
 import Declaration from "../editor/sections/Declaration";
 import { layoutWithHidden, peekAddedSections, peekHiddenLayout, peekHiddenSections, restoredPosition, saveAddedSections, saveHiddenLayout, saveSectionOrder, sectionDataFingerprint, sectionOrderKey as sectionOrderStorageKey, setSectionRemoved } from "../../_lib/sectionOrderStorage";
 import { peekSectionTitles, saveSectionTitles, useSectionTitles } from "../../_lib/sectionTitleStorage";
+import { sectionTitleOf } from "../../_utils/sectionTitles";
+import { toast } from "sonner";
 
 interface SectionProps {
   formData: Record<string, string>;
@@ -147,6 +149,9 @@ const standardSectionNames = new Set([
   "Achievements", "Publications", "Patents", "Volunteering", "Awards",
   "Hobbies", "Interests", "Languages", "References", "Declaration",
 ]);
+
+// Sections "Hide Section" is offered for: every standard section, including the template-only ones (initialSections)
+const hideableSectionNames = new Set([...standardSectionNames, ...initialSections.map((s) => s.name)]);
 
 const ResumeSide: React.FC<ResumeSideProps> = ({
   isTemplateSidebarOpen = true,
@@ -551,8 +556,8 @@ const ResumeSide: React.FC<ResumeSideProps> = ({
     }
 
     // Its name goes with it: a section created or added again later shows its own name, not the deleted one's
-    const names = { ...peekSectionTitles(getAccountEmail(), resumeId) };
-    if (removed.name in names) {
+    const names = Object.assign(Object.create(null), peekSectionTitles(getAccountEmail(), resumeId));
+    if (Object.prototype.hasOwnProperty.call(names, removed.name)) {
       delete names[removed.name];
       saveSectionTitles(getAccountEmail(), resumeId, names);
     }
@@ -575,8 +580,9 @@ const ResumeSide: React.FC<ResumeSideProps> = ({
   // "Hide Section" in a section's menu: the section is no longer printed but keeps its content, and its row stays in its
   // place in the editor list, greyed out, with "Unhide Section" in its menu. (The saved order is the printed list, so the
   // section leaves that.) A standard section can be hidden. Personal Info cannot: it is the name and contact header,
-  // which the download always prints.
-  const canHideSection = (name: string) => standardSectionNames.has(name) && name !== "Personal Info";
+  // which the download always prints. The standard sections include those only some templates list (Service Record,
+  // Vessels Operated, Research Grants, ...): they are the editor's own sections (initialSections), not the user's.
+  const canHideSection = (name: string) => hideableSectionNames.has(name) && name !== "Personal Info";
 
   const handleHideSection = (index: number) => {
     const hidden = sections[index];
@@ -633,7 +639,8 @@ const ResumeSide: React.FC<ResumeSideProps> = ({
   };
 
   // Names the user gave to sections (Rename), for the lists outside the editor (Section Order).
-  const sectionTitles = useSectionTitles(getAccountEmail(), resumeId);
+  // The signed-in account once the profile resolves (the stored email may be an earlier account's), as EditorTab reads it
+  const sectionTitles = useSectionTitles(useAccountEmail(), resumeId);
 
   // The part of the Customize tab a section's menu asked for ("Go to Templates" / "Go to Style & Layouts").
   const [customizePanel, setCustomizePanel] = useState<"templates" | "style" | undefined>(undefined);
@@ -749,6 +756,12 @@ const ResumeSide: React.FC<ResumeSideProps> = ({
       ?? ATS_SECTION_TO_BUILDER[atsSection]
       ?? (sections.some(section => section.name === atsSection) ? atsSection : null);
     if (!builderName) return;
+    // A hidden section has no editor in the list (its row does not open): say so instead of opening nothing
+    if (hiddenNames.includes(builderName)) {
+      if (builderLayout) setActiveTab("Editor");
+      toast.info(`${sectionTitleOf(sectionTitles, builderName) ?? builderName} is hidden. Choose Unhide Section in its menu to edit it.`);
+      return;
+    }
     setPendingEditEntryIndex(entryIndex ?? null);
     setPendingOpenSection(builderName);
     // Sections open inline in the Editor tab, so bring that tab forward.

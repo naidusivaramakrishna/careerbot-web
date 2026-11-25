@@ -6,7 +6,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { listExportOptions, savedSectionOrderFor } from "@/app/(resume)/builder/_lib/exportOptions";
 import { readSavedStyle } from "@/app/(resume)/builder/_lib/savedStyle";
-import { saveSectionOrder, sectionOrderKey, setSectionRemoved, sectionDataFingerprint } from "@/app/(resume)/builder/creation/_lib/sectionOrderStorage";
+import { saveHiddenLayout, saveSectionOrder, sectionOrderKey, setSectionRemoved, sectionDataFingerprint } from "@/app/(resume)/builder/creation/_lib/sectionOrderStorage";
 import { saveSectionTitles } from "@/app/(resume)/builder/creation/_lib/sectionTitleStorage";
 import { STYLE_CATALOGUES } from "@/app/(resume)/builder/creation/_utils/templateStyles";
 
@@ -68,6 +68,19 @@ describe("savedSectionOrderFor: the sections the builder prints for a resume wit
     expect(savedSectionOrderFor(EMAIL, "r1", { certifications: changed })).toEqual([...LIST, "Certifications"]);
   });
 
+  it("keeps a HIDDEN section out even after its entries change (only Unhide brings it back)", () => {
+    saveSectionOrder(EMAIL, "r1", LIST);
+    const entries = [{ id: "c1", name: "AWS Certified" }];
+    // What "Hide Section" stores (ResumeSide.handleHideSection): the whole layout, and the section's entries then
+    saveHiddenLayout(EMAIL, "r1", [...LIST, "Certifications"]);
+    setSectionRemoved(EMAIL, "r1", "Certifications", sectionDataFingerprint(entries));
+    const changed = [...entries, { id: "c2", name: "GCP Certified" }]; // an AI fix or another device added one
+    expect(savedSectionOrderFor(EMAIL, "r1", { certifications: changed })).toEqual(LIST);
+    const options = listExportOptions({ resumeId: "r1", source: "enhanced", accountEmail: EMAIL, resume: { certifications: changed } });
+    expect(options.sectionOrder).toEqual(LIST);
+    expect(options.sectionOrderLeavesOutHidden).toBe(true);
+  });
+
   it("lists the sections the user created, once", () => {
     saveSectionOrder(EMAIL, "r1", [...LIST, "My Club"]);
     const order = savedSectionOrderFor(EMAIL, "r1", { customSections: [{ sectionName: "My Club" }, { sectionName: "Side Gigs" }] });
@@ -112,7 +125,7 @@ describe("listExportOptions", () => {
       careerLevel: "Mid-Level",
       layout: { fontSize: undefined, pageMargin: undefined, sectionSpacing: undefined, alignment: undefined },
       catalogueTemplateId: undefined, domainTemplateId: undefined, sectionBgColor: undefined, accentColor: undefined,
-      fontFamily: undefined, lineSpacing: undefined, sectionOrder: undefined, sectionTitles: {},
+      fontFamily: undefined, lineSpacing: undefined, sectionOrder: undefined, sectionTitles: {}, sectionOrderLeavesOutHidden: false,
     });
   });
 

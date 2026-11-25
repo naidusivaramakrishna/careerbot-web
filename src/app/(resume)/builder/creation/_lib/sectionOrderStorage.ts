@@ -15,6 +15,7 @@
  * belonged to whichever resume was edited last, so applying it to every resume would bring the bug back; deleting it
  * would lose data without telling anyone. It is simply left where it is.
  */
+import { TEMPLATE_ONLY_SECTIONS } from "../_utils/sectionLevelRules";
 
 const ANONYMOUS = "anon";
 
@@ -128,6 +129,13 @@ export function applyTemplateSectionOrder(
 ): string[] {
   // A section the user hid stays hidden under another template; it can still be added back from "Add New Sections".
   const hidden = new Set(peekHiddenSections(email, resumeId));
+  // Except a section only some templates have (Vessels Operated, Research Grants, ...): the template decides those, so
+  // under a template that does not list it, it is no longer a hidden row of the list that could be unhidden there.
+  const notOwned = [...hidden].filter((name) => TEMPLATE_ONLY_SECTIONS.has(name) && !order.includes(name));
+  if (notOwned.length && resumeId) {
+    saveHiddenLayout(email, resumeId, peekHiddenLayout(email, resumeId).filter((name) => !notOwned.includes(name)));
+    for (const name of notOwned) setSectionRemoved(email, resumeId, name, null);
+  }
   const applied = hidden.size ? order.filter((name) => !hidden.has(name)) : order;
   if (resumeId) saveSectionOrder(email, resumeId, applied);
   else seedSectionOrder(email, applied);

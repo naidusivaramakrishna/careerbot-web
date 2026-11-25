@@ -47,6 +47,7 @@ vi.mock("@/app/(resume)/builder/creation/_components/editor/EditorTab", () => ({
     canHideSection?: (name: string) => boolean;
     onGoToCustomize?: (panel: "templates" | "style") => void;
     hiddenSections?: { name: string; at: number }[];
+    pendingOpenSection?: string | null;
     handleAddSection: (section: { name: string; ai: boolean }) => void;
     handleDragEnd: (result: never) => void;
   }) => (
@@ -55,8 +56,11 @@ vi.mock("@/app/(resume)/builder/creation/_components/editor/EditorTab", () => ({
       <ul aria-label="extra">{props.extraSections.map((s) => <li key={s.name}>{s.name}</li>)}</ul>
       <span data-testid="can-hide-certifications">{String(props.canHideSection?.("Certifications"))}</span>
       <span data-testid="can-hide-custom">{String(props.canHideSection?.("My Own Section"))}</span>
+      <span data-testid="can-hide-template-only">{["Service Record", "Vessels Operated", "Ports Experience", "Sea Service Record", "Maritime Certifications", "Research Grants", "Editorial Activities", "Conference Presentations"].map((name) => `${name}=${String(props.canHideSection?.(name))}`).join(";")}</span>
+      <span data-testid="can-hide-personal-info">{String(props.canHideSection?.("Personal Info"))}</span>
       <button onClick={() => props.handleHideSection?.(props.sections.findIndex((s) => s.name === "Certifications"))}>hide certifications</button>
       <button onClick={() => props.onGoToCustomize?.("templates")}>go templates</button>
+      <span data-testid="pending-open">{String(props.pendingOpenSection ?? "")}</span>
       <ul aria-label="hidden">{(props.hiddenSections ?? []).map((s) => <li key={s.name}>{`${s.name}@${s.at};`}</li>)}</ul>
       <button onClick={() => props.handleAddSection({ name: "Certifications", ai: false })}>unhide certifications</button>
       <button onClick={() => props.handleHideSection?.(props.sections.findIndex((s) => s.name === "Work Experience"))}>hide work experience</button>
@@ -72,7 +76,13 @@ vi.mock("@/app/(resume)/builder/creation/_components/editor/EditorTab", () => ({
 vi.mock("@/app/(resume)/builder/creation/_components/templates/TemplatesTab", () => ({
   default: ({ initialPanel }: { initialPanel?: string }) => <div data-testid="templates-tab" data-panel={initialPanel ?? "none"} />,
 }));
-vi.mock("@/app/(resume)/builder/creation/_components/score/ScoreTab", () => ({ default: () => <div data-testid="score-tab" /> }));
+vi.mock("@/app/(resume)/builder/creation/_components/score/ScoreTab", () => ({
+  default: ({ onFixNow }: { onFixNow?: (section: string) => void }) => (
+    <div data-testid="score-tab"><button onClick={() => onFixNow?.("Certifications")}>fix certifications</button></div>
+  ),
+}));
+const toastInfo = vi.hoisted(() => vi.fn());
+vi.mock("sonner", () => ({ toast: { info: toastInfo, success: vi.fn(), error: vi.fn(), warning: vi.fn() } }));
 vi.mock("@/app/(resume)/builder/creation/_components/job/JobMatchTab", () => ({ default: () => null }));
 
 import ResumeSide from "@/app/(resume)/builder/creation/_components/resumeSidebar/ResumeSide";
@@ -83,7 +93,7 @@ const extra = () => screen.getAllByRole("list", { name: "extra" })[0].textConten
 const hidden = () => screen.getAllByRole("list", { name: "hidden" })[0].textContent;
 const savedOrder = () => JSON.parse(localStorage.getItem(sectionOrderKey(null, "r1")) ?? "[]") as string[];
 
-beforeEach(() => { localStorage.clear(); setSectionOrder.mockClear(); setResumeData.mockClear(); setEditorMainSections.mockClear(); });
+beforeEach(() => { localStorage.clear(); setSectionOrder.mockClear(); setResumeData.mockClear(); setEditorMainSections.mockClear(); toastInfo.mockClear(); });
 
 describe("ResumeSide: the section menu's actions", () => {
   it("Hide Section takes the section off the resume, keeps its row in place (not under Add New Sections) and its content", () => {
@@ -138,10 +148,34 @@ describe("ResumeSide: the section menu's actions", () => {
     expect(hidden()).toBe("");
   });
 
+  it("Fix Now in the Score tab for a hidden section says it is hidden instead of opening nothing", () => {
+    render(<ResumeSide builderLayout resumeId="r1" initialTab="Score" />);
+    fireEvent.click(screen.getByText("hide certifications"));
+    fireEvent.click(screen.getByText("fix certifications"));
+    expect(toastInfo).toHaveBeenCalledWith("Certifications is hidden. Choose Unhide Section in its menu to edit it.");
+    expect(screen.getByTestId("pending-open").textContent).toBe("");
+  });
+
+  it("Fix Now for a shown section opens it as before (control)", () => {
+    render(<ResumeSide builderLayout resumeId="r1" initialTab="Score" />);
+    fireEvent.click(screen.getByText("fix certifications"));
+    expect(toastInfo).not.toHaveBeenCalled();
+    expect(screen.getByTestId("pending-open").textContent).toBe("Certifications");
+  });
+
   it("offers Hide for standard sections only (a custom section cannot be added back from Add New Sections)", () => {
     render(<ResumeSide builderLayout resumeId="r1" />);
     expect(screen.getByTestId("can-hide-certifications").textContent).toBe("true");
     expect(screen.getByTestId("can-hide-custom").textContent).toBe("false");
+  });
+
+  it("offers Hide for the standard sections only some templates list too (Service Record, Research Grants, ...), never Personal Info", () => {
+    render(<ResumeSide builderLayout resumeId="r1" />);
+    expect(screen.getByTestId("can-hide-template-only").textContent).toBe(
+      ["Service Record", "Vessels Operated", "Ports Experience", "Sea Service Record", "Maritime Certifications", "Research Grants",
+        "Editorial Activities", "Conference Presentations"].map((name) => `${name}=true`).join(";"),
+    );
+    expect(screen.getByTestId("can-hide-personal-info").textContent).toBe("false");
   });
 
   it.each([

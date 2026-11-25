@@ -1,7 +1,7 @@
 import type { SectionTitleOptions } from "@/api/layoutOptions";
 import { hasEntryContent } from "@/utils/blankEntries";
 import { filterLevelOnlySectionNames } from "../creation/_utils/sectionLevelRules";
-import { peekRemovedSections, peekSectionOrder, sectionDataFingerprint } from "../creation/_lib/sectionOrderStorage";
+import { peekHiddenSections, peekRemovedSections, peekSectionOrder, sectionDataFingerprint } from "../creation/_lib/sectionOrderStorage";
 import { peekSectionTitles } from "../creation/_lib/sectionTitleStorage";
 import { readSavedStyle, type SavedStyle } from "./savedStyle";
 
@@ -37,10 +37,12 @@ export function savedSectionOrderFor(
   const order = [...own];
   const listed = new Set(order);
   const removed = peekRemovedSections(storedEmail, resumeId);
+  // A hidden section stays out until the user unhides it, even when its entries changed since (ResumeContext, on load)
+  const hidden = new Set(peekHiddenSections(storedEmail, resumeId));
   const record = resume ?? {};
   for (const [name, key] of POPULATED_OPTIONAL_SECTIONS) {
     const entries = record[key];
-    if (listed.has(name) || !Array.isArray(entries) || !entries.some(hasEntryContent)) continue;
+    if (listed.has(name) || hidden.has(name) || !Array.isArray(entries) || !entries.some(hasEntryContent)) continue;
     if (name in removed && removed[name] === sectionDataFingerprint(entries)) continue;
     order.push(name);
     listed.add(name);
@@ -58,6 +60,8 @@ export function savedSectionOrderFor(
 export interface ListExportOptions extends SavedStyle {
   sectionOrder?: string[];
   sectionTitles: SectionTitleOptions;
+  /** The order leaves a hidden section out on purpose (the enhanced download must not print it). */
+  sectionOrderLeavesOutHidden: boolean;
 }
 
 /**
@@ -80,6 +84,7 @@ export function listExportOptions(args: {
   } catch { /* storage unavailable */ }
   // The builder reads the names with the account email, and the section list with the stored one
   const sectionTitles = peekSectionTitles(accountEmail, resumeId);
+  const sectionOrderLeavesOutHidden = peekHiddenSections(storedEmail, resumeId).length > 0;
   if (source === "enhanced") {
     let enhancedTemplate: string | undefined;
     try {
@@ -92,7 +97,8 @@ export function listExportOptions(args: {
       catalogueTemplateId: enhancedTemplate ?? style.catalogueTemplateId,
       sectionOrder: savedSectionOrderFor(storedEmail, resumeId, resume),
       sectionTitles,
+      sectionOrderLeavesOutHidden,
     };
   }
-  return { ...style, sectionOrder: savedSectionOrderFor(storedEmail, resumeId, resume), sectionTitles };
+  return { ...style, sectionOrder: savedSectionOrderFor(storedEmail, resumeId, resume), sectionTitles, sectionOrderLeavesOutHidden };
 }

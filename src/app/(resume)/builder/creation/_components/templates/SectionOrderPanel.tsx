@@ -3,6 +3,7 @@ import React, { useRef, useState } from "react";
 import type { DropResult } from "@hello-pangea/dnd";
 import { GripVertical, LayoutGrid } from "lucide-react";
 import { sectionIcons } from "../../_utils/sectionsConfig";
+import { sectionTitleOf } from "../../_utils/sectionTitles";
 
 interface SectionOrderPanelProps {
   /** The resume's sections in their current order (the same list the Editor tab shows). */
@@ -94,7 +95,7 @@ const SectionOrderPanel: React.FC<SectionOrderPanelProps> = ({ sections, onReord
               data-handle={name}
               role="button"
               tabIndex={0}
-              aria-label={`Drag to move ${titles?.[name] ?? name}`}
+              aria-label={`Drag to move ${sectionTitleOf(titles, name) ?? name}`}
               onPointerDown={(e) => onPointerDown(e, originalIndex)}
               onPointerMove={onPointerMove}
               onPointerUp={() => finish(true)}
@@ -116,7 +117,7 @@ const SectionOrderPanel: React.FC<SectionOrderPanelProps> = ({ sections, onReord
                 }`}
               >
                 <Icon size={18} className="shrink-0 text-gray-900" aria-hidden="true" />
-                <span className="truncate">{titles?.[name] ?? name}</span>
+                <span className="truncate">{sectionTitleOf(titles, name) ?? name}</span>
               </div>
             </div>
             </li>

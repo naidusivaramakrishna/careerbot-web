@@ -31,7 +31,7 @@ const SECTIONS = [
   { name: "Certifications", ai: false },
 ];
 
-const setup = (props: Partial<React.ComponentProps<typeof EditorTab>> = {}, inline = true, resumeId = "r1") => {
+const setup = (props: Partial<React.ComponentProps<typeof EditorTab>> = {}, inline = true, resumeId = "r1", resumeData: Record<string, unknown> = { customSections: [] }) => {
   vi.mocked(useResume).mockReturnValue({
     setSectionOrder: vi.fn(),
     selectedTemplate: 1,
@@ -40,7 +40,7 @@ const setup = (props: Partial<React.ComponentProps<typeof EditorTab>> = {}, inli
     removeCustomSection: vi.fn(),
     addCustomSection: vi.fn(),
     bumpResumeSavedVersion: vi.fn(),
-    resumeData: { customSections: [] },
+    resumeData,
     resumeId,
     resumeSource: "builder",
     enhancedDataVersion: 0,
@@ -111,6 +111,21 @@ describe("the menu in the editor list", () => {
     options("Certifications");
     fireEvent.click(screen.getByRole("menuitem", { name: "Hide Section" }));
     expect(handleHideSection).toHaveBeenCalledWith(2);
+  });
+
+  it("the section open for editing offers neither Hide nor Delete (its editor would be left behind); the others still do", () => {
+    setup({ sectionComponents: { Education: () => <div>Education form fields</div>, Certifications: () => <div>Certification fields</div> } });
+    options("Certifications");
+    fireEvent.click(screen.getByRole("menuitem", { name: "Edit Section" }));
+    expect(screen.getByText("Certification fields")).toBeInTheDocument();
+    options("Certifications");
+    expect(items()).toEqual(["Edit Section", "Rename", "Go to Templates", "Go to Style & Layouts"]);
+  });
+
+  it("a closed section keeps Hide and Delete (control)", () => {
+    setup();
+    options("Certifications");
+    expect(items()).toEqual(["Edit Section", "Hide Section", "Rename", "Go to Templates", "Go to Style & Layouts", "Delete Section"]);
   });
 
   it("Edit Section opens the section, like clicking its row", () => {
@@ -218,6 +233,31 @@ describe("a hidden row in the editor list", () => {
     fireEvent.change(screen.getByLabelText("Section name"), { target: { value: "hobbies" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(screen.getByRole("alert")).toHaveTextContent("Another section already uses this name.");
+  });
+});
+
+describe("a hidden row shown under another name (region, level or domain)", () => {
+  // A UK resume shows Professional Summary as "Personal Statement", hidden or not (rowTitle)
+  const hiddenSections = [{ name: "Professional Summary", ai: true, at: 1 }];
+  const renameTo = (from: string, to: string) => {
+    options(from);
+    fireEvent.click(screen.getByRole("menuitem", { name: "Rename" }));
+    fireEvent.change(screen.getByLabelText("Section name"), { target: { value: to } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  };
+
+  it("its shown name cannot be given to another section", () => {
+    setup({ hiddenSections }, true, "r1", { customSections: [], region: "uk" });
+    expect(screen.getByText(/Personal Statement/)).toBeInTheDocument();
+    renameTo("Education", "personal statement");
+    expect(screen.getByRole("alert")).toHaveTextContent("Another section already uses this name.");
+    expect(peekSectionTitles(null, "r1")).toEqual({});
+  });
+
+  it("a name no section shows is still taken (control)", () => {
+    setup({ hiddenSections }, true, "r1", { customSections: [], region: "uk" });
+    renameTo("Education", "Studies");
+    expect(peekSectionTitles(null, "r1")).toEqual({ Education: "Studies" });
   });
 });
 

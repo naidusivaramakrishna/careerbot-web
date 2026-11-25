@@ -39,6 +39,7 @@ import { formatEnhancedScore, getEnhancedCurrentScore, roundScoreForDisplay } fr
 import { useCatalogues } from "@/hooks/useCatalogues";
 import { getAppliedCareerTemplate, resolveAccountEmail, useAccountEmail } from "../../../templates/_utils/activeTemplateDomain";
 import { useSectionTitles } from "../_lib/sectionTitleStorage";
+import { peekHiddenSections } from "../_lib/sectionOrderStorage";
 import { resumeFileName } from "@/utils/resumeFileName";
 interface PreviewPanelProps {
   isTemplateSidebarOpen: boolean;
@@ -385,8 +386,10 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
       // `previewRegion` goes out as `?region=`, which the backend ignores on downloads: the
       // export follows the region saved on the resume. That is why the wait above matters, and
       // why a value left stale by a failed (rolled-back) save does not reach the document.
+      // A hidden section is left out of the order on purpose: the enhanced download must not print it either.
+      const leavesOutHidden = peekHiddenSections(localStorage.getItem("userEmail"), resumeId).length > 0;
       const blob = isEnhancedResume
-        ? await downloadEnhancedResume(resumeId, format, getEnhancedTemplateId(resumeId) ?? catalogueTemplateId, domainTemplateId, sectionBgColor, accentColor, sectionOrder, fontFamily, lineSpacing, careerLevel, layout, previewRegion, sectionTitles)
+        ? await downloadEnhancedResume(resumeId, format, getEnhancedTemplateId(resumeId) ?? catalogueTemplateId, domainTemplateId, sectionBgColor, accentColor, sectionOrder, fontFamily, lineSpacing, careerLevel, layout, previewRegion, sectionTitles, leavesOutHidden)
         : await downloadResume(resumeId, format, catalogueTemplateId, domainTemplateId, sectionBgColor, accentColor, sectionOrder, fontFamily, lineSpacing, careerLevel, layout, previewRegion, sectionTitles);
 
       // Named after the person (never the resume id); the resume list names its downloads the same way.

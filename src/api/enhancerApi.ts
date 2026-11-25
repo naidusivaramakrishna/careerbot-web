@@ -3,7 +3,7 @@ import axios from "axios";
 import type { AxiosRequestConfig } from 'axios';
 import { logApiRequest, logApiResponse, logApiError } from "@/lib/tracing";
 import logger from "@/lib/logger";
-import { appendLayoutParams, appendSectionTitles, type LayoutOptions, type SectionTitleOptions } from "./layoutOptions";
+import { appendLayoutParams, appendSectionTitles, cleanSectionTitle, type LayoutOptions, type SectionTitleOptions } from "./layoutOptions";
 import type { ParseResumeResponse, EnhancedResumeHistoryItem, EnhanceResumeResponse, UpdateEnhancedResumeRequest } from '@/types/api.types';
 import { normalizeScanResponse } from '@/utils/aiScanResponse';
 import type { ResumeRegion } from '@/lib/resumeRegion';
@@ -596,6 +596,7 @@ export async function getEnhancementHistory(limit: number = 20): Promise<Enhance
  * @param careerLevel - Career level for template selection
  * @param layout - Font size, page margin, section spacing and alignment from the Style & Layout tab
  * @param sectionTitles - Names the user gave to sections (Rename), by the section's own name
+ * @param sectionOrderLeavesOutHidden - `sectionOrder` leaves a hidden section out on purpose: it must not be printed
  * @returns Blob of the file
  */
 export async function downloadEnhancedResume(
@@ -611,7 +612,8 @@ export async function downloadEnhancedResume(
   careerLevel?: string,
   layout?: LayoutOptions,
   region?: 'us' | 'uk' | 'india',
-  sectionTitles?: SectionTitleOptions
+  sectionTitles?: SectionTitleOptions,
+  sectionOrderLeavesOutHidden?: boolean
 ): Promise<Blob> {
   try {
     // careerbot-api defaults preserve_template to false (resume_enhancer.py
@@ -630,7 +632,15 @@ export async function downloadEnhancedResume(
     if (careerLevel) params.append('career_level', careerLevel);
     if (region) params.append('region', region);
     appendLayoutParams(params, layout);
-    appendSectionTitles(params, sectionTitles);
+    // This route prints a section the order leaves out after the listed ones unless section_titles comes too, and a
+    // request with section_titles is drawn by the standard renderer (careerbot-api #898). So it is sent when a section
+    // was renamed (as before) or hidden (left out of the order on purpose), `{}` when no name survives; with neither,
+    // nothing changes for the request.
+    const renamed = Object.values(sectionTitles ?? {}).some((title) => cleanSectionTitle(title) !== '');
+    appendSectionTitles(params, sectionTitles, {
+      listed: sectionOrder,
+      complete: Boolean(sectionOrder?.length && (renamed || sectionOrderLeavesOutHidden)),
+    });
 
     const response = await httpClient.get<Blob>(`/resume/enhance/${enhanced_id}/download?${params.toString()}`, {
       responseType: 'blob',

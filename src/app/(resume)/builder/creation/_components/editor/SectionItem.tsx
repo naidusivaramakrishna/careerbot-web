@@ -197,7 +197,8 @@ const SectionItem: React.FC<Props> = ({
                   <SectionMenu
                     {...menu}
                     title={title}
-                    onDelete={disableDelete ? undefined : openConfirm}
+                    // Not while the section is open for editing, as the delete icon was not: close it first
+                    onDelete={disableDelete || isActive ? undefined : openConfirm}
                     disabled={isDeleting}
                   />
                 )}

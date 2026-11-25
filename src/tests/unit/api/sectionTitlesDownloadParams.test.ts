@@ -9,7 +9,7 @@ import type { AxiosAdapter, InternalAxiosRequestConfig } from 'axios';
 import httpClient from '@/lib/http';
 import { downloadEnhancedResume } from '@/api/enhancerApi';
 import { downloadResume } from '@/api/resumeApi';
-import { appendSectionTitles } from '@/api/layoutOptions';
+import { appendSectionTitles, cleanSectionTitle, MAX_SECTION_TITLE_LENGTH, MAX_SECTION_TITLES } from '@/api/layoutOptions';
 
 const calls: InternalAxiosRequestConfig[] = [];
 const originalAdapter = httpClient.defaults.adapter;
@@ -88,5 +88,103 @@ describe('downloadEnhancedResume (resume from an ATS scan)', () => {
   it('sends nothing when no section was renamed', async () => {
     await downloadEnhancedResume('enh-1', 'pdf');
     expect(queryOf(calls[0]).has('section_titles')).toBe(false);
+  });
+});
+
+/**
+ * What careerbot-api reads from section_titles (careerbot-api #898, parse_section_titles): a JSON object, at most 40
+ * entries, each title plain text of at most 60 characters (control characters, "<" and ">" dropped, white space
+ * collapsed). The request is cleaned the same way here, so a long or hand-edited record in this browser is bounded and
+ * the file prints what the preview shows.
+ */
+describe('appendSectionTitles: only what the server accepts', () => {
+  const sent = (titles: Record<string, string>, options?: Parameters<typeof appendSectionTitles>[2]) => {
+    const params = new URLSearchParams();
+    appendSectionTitles(params, titles, options);
+    return params.has('section_titles') ? (JSON.parse(params.get('section_titles') as string) as Record<string, string>) : null;
+  };
+
+  it('cuts a title to 60 characters (an edited record can hold any length)', () => {
+    expect(sent({ Skills: 'x'.repeat(5000) })).toEqual({ Skills: 'x'.repeat(MAX_SECTION_TITLE_LENGTH) });
+    expect(MAX_SECTION_TITLE_LENGTH).toBe(60);
+  });
+
+  it('cuts by characters, never in the middle of an emoji', () => {
+    const title = sent({ Skills: `${'a'.repeat(59)}😀😀` })?.Skills ?? '';
+    expect(Array.from(title)).toHaveLength(60);
+    expect(title.endsWith('😀')).toBe(true);
+  });
+
+  it('drops markup and control characters and collapses white space, as the server does', () => {
+    expect(sent({ Skills: ' <b>Tools</b>\u0000\n\tand   more ' })).toEqual({ Skills: 'b Tools /b and more' });
+    expect(sent({ Skills: '<<>>' })).toBeNull();
+  });
+
+  it('sends at most 40 names', () => {
+    const many = Object.fromEntries(Array.from({ length: 100 }, (_, i) => [`Section ${i}`, `Name ${i}`]));
+    expect(Object.keys(sent(many) ?? {})).toHaveLength(MAX_SECTION_TITLES);
+    expect(MAX_SECTION_TITLES).toBe(40);
+  });
+
+  it('leaves out a key that is not a section name (too long)', () => {
+    expect(sent({ ['k'.repeat(101)]: 'X', Skills: 'Tools' })).toEqual({ Skills: 'Tools' });
+  });
+
+  it('with the printed sections given, sends only their names', () => {
+    expect(sent({ Skills: 'Tools', Hobbies: 'Pastimes' }, { listed: ['Skills', 'Education'] })).toEqual({ Skills: 'Tools' });
+  });
+
+  it('with no printed list (no section_order is sent: the template decides), keeps every name', () => {
+    expect(sent({ Skills: 'Tools', Hobbies: 'Pastimes' }, { listed: [] })).toEqual({ Skills: 'Tools', Hobbies: 'Pastimes' });
+  });
+
+  it('keeps a section named "__proto__" as a name like any other', () => {
+    const titles = JSON.parse('{"__proto__":"Odd","Skills":"Tools"}') as Record<string, string>;
+    expect(sent(titles)).toEqual(JSON.parse('{"__proto__":"Odd","Skills":"Tools"}'));
+  });
+
+  it('sends {} when the order is complete and nothing was renamed, and nothing otherwise', () => {
+    expect(sent({}, { complete: true })).toEqual({});
+    expect(sent({})).toBeNull();
+  });
+
+  it('cleanSectionTitle: a non-text value is no title', () => {
+    expect(cleanSectionTitle(42)).toBe('');
+    expect(cleanSectionTitle('  Studies ')).toBe('Studies');
+  });
+});
+
+describe('downloadEnhancedResume: a hidden section is not printed', () => {
+  // The enhanced route prints a section the order leaves out after the listed ones unless section_titles comes too, and
+  // draws a request with section_titles with the standard renderer (careerbot-api #898): so it is sent for a rename (as
+  // before) or a hidden section, and never for a request with neither.
+  const enhanced = (titles?: Record<string, string>, leavesOutHidden?: boolean, order: string[] | undefined = ['Education']) =>
+    downloadEnhancedResume('enh-1', 'pdf', 'cat', undefined, undefined, undefined, order, undefined, undefined, undefined, undefined, undefined, titles, leavesOutHidden);
+
+  it('sends section_titles {} with an order that leaves a hidden section out, so only the listed ones print', async () => {
+    await enhanced({}, true);
+    const q = queryOf(calls[0]);
+    expect(JSON.parse(q.get('section_order') ?? 'null')).toEqual(['Education']);
+    expect(JSON.parse(q.get('section_titles') ?? 'null')).toEqual({});
+  });
+
+  it('sends no section_titles when nothing is hidden or renamed (the request is drawn as before)', async () => {
+    await enhanced({}, false);
+    expect(queryOf(calls[0]).has('section_titles')).toBe(false);
+  });
+
+  it('a rename of a section that is not printed still marks the order complete, as before: {}', async () => {
+    await enhanced({ Hobbies: 'Pastimes' }, false);
+    expect(JSON.parse(queryOf(calls[0]).get('section_titles') ?? 'null')).toEqual({});
+  });
+
+  it('without an order there is nothing to complete: no {} (the template decides)', async () => {
+    await enhanced({}, true, []);
+    expect(queryOf(calls[0]).has('section_titles')).toBe(false);
+  });
+
+  it('a renamed section that is not printed is not sent (builder resume)', async () => {
+    await downloadResume('r1', 'pdf', 'cat', 'dom', undefined, undefined, ['Education'], undefined, undefined, undefined, undefined, undefined, { Education: 'Studies', Hobbies: 'Pastimes' });
+    expect(JSON.parse(queryOf(calls[0]).get('section_titles') ?? 'null')).toEqual({ Education: 'Studies' });
   });
 });

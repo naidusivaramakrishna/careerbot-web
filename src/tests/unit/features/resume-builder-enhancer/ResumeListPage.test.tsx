@@ -15,7 +15,7 @@ import { toast } from 'sonner';
 import { computePreviewScore } from '@/app/(resume)/builder/creation/_lib/computePreviewScore';
 import { enhancedReadBudget } from '@/app/(resume)/builder/start/_components/enhancedReadQueue';
 import { STYLE_CATALOGUES } from '@/app/(resume)/builder/creation/_utils/templateStyles';
-import { saveSectionOrder } from '@/app/(resume)/builder/creation/_lib/sectionOrderStorage';
+import { saveHiddenLayout, saveSectionOrder, setSectionRemoved } from '@/app/(resume)/builder/creation/_lib/sectionOrderStorage';
 import { saveSectionTitles } from '@/app/(resume)/builder/creation/_lib/sectionTitleStorage';
 
 const { mockPush, search } = vi.hoisted(() => ({
@@ -670,7 +670,8 @@ describe('ResumeListPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'DOCX' }));
 
     await waitFor(() => {
-      expect(mockDownloadEnhancedResume).toHaveBeenCalledWith('enhanced-1', 'docx', ...downloadOptions);
+      // ...and, for an enhanced resume, whether its order leaves a hidden section out (none here)
+      expect(mockDownloadEnhancedResume).toHaveBeenCalledWith('enhanced-1', 'docx', ...downloadOptions, false);
     });
   }, 200000);
 
@@ -810,6 +811,31 @@ describe('ResumeListPage', () => {
     it("names an enhanced resume after the person in its record, not after its list name", async () => {
       vi.mocked(getEnhancedResume).mockResolvedValue({ enhanced_data: { personalInfo: { fullname: 'Grace Hopper' } } } as never);
       expect(await download('enhanced-1', 'PDF')).toBe('Grace_Hopper.pdf');
+    });
+
+    it.each([
+      ['name', { name: 'Ada Lovelace' }],
+      ['full_name', { full_name: 'Ada Lovelace' }],
+    ])("names a builder resume whose record keeps the person's name as %s after the person, as the builder does", async (_field, info) => {
+      mockGetResumeById.mockResolvedValue({ ...builderResume, personalInfo: { email: 'a@example.com', ...info } } as never);
+      expect(await download('builder-1', 'PDF')).toBe('Ada_Lovelace.pdf');
+    });
+
+    it('prefers fullname over name and full_name, as the builder does', async () => {
+      mockGetResumeById.mockResolvedValue({ ...builderResume, personalInfo: { fullname: 'Grace Hopper', name: 'Other', full_name: 'Third' } } as never);
+      expect(await download('builder-1', 'PDF')).toBe('Grace_Hopper.pdf');
+    });
+
+    it("tells the enhanced download that its order leaves a hidden section out, so the hidden one is not printed", async () => {
+      localStorage.setItem('userEmail', 'avery@example.com');
+      saveSectionOrder('avery@example.com', 'enhanced-1', ['Personal Info', 'Education']);
+      saveHiddenLayout('avery@example.com', 'enhanced-1', ['Personal Info', 'Skills', 'Education']);
+      setSectionRemoved('avery@example.com', 'enhanced-1', 'Skills', 'fp');
+      vi.mocked(getEnhancedResume).mockResolvedValue({ enhanced_data: { personalInfo: { fullname: 'Grace' } } } as never);
+      await download('enhanced-1', 'PDF');
+      const call = mockDownloadEnhancedResume.mock.calls.at(-1) as unknown[];
+      expect(call[6]).toEqual(['Personal Info', 'Education']);
+      expect(call[13]).toBe(true);
     });
 
     it('uses the list name of an enhanced resume when its record has no name', async () => {

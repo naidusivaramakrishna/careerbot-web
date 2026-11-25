@@ -183,6 +183,39 @@ describe("a hidden section keeps its row and is shown again in the same place", 
     expectEverywhere(ORDER);
   }, 60000);
 
+  it("stays hidden after its entries change elsewhere (an AI fix, another device): only Unhide shows it again", async () => {
+    const withCerts = { ...resume, certifications: [{ id: "c1", name: "AWS Certified" }] };
+    vi.mocked(getResumeById).mockImplementation(async () => structuredClone(withCerts) as never);
+    await open();
+    expect(listed()).toContain("Certifications");
+    await menu("Certifications", "Hide Section");
+    expect(isHidden("Certifications")).toBe(true);
+    cleanup();
+    const changed = { ...withCerts, certifications: [...withCerts.certifications, { id: "c2", name: "GCP Certified" }] };
+    vi.mocked(getResumeById).mockImplementation(async () => structuredClone(changed) as never);
+    await open();
+    expect(isHidden("Certifications")).toBe(true);
+    expect(published).not.toContain("Certifications");
+    expect(peekSectionOrder(EMAIL, "R1")).not.toContain("Certifications");
+    await unhide("Certifications");
+    expect(listed()).toContain("Certifications");
+    expect(published).toContain("Certifications");
+  }, 90000);
+
+  it("a removed (deleted) section still comes back once its entries change, as before (control)", async () => {
+    const withCerts = { ...resume, certifications: [{ id: "c1", name: "AWS Certified" }] };
+    vi.mocked(getResumeById).mockImplementation(async () => structuredClone(withCerts) as never);
+    await open();
+    await menu("Certifications", "Delete Section");
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    await waitFor(() => expect(rows()).not.toContain("Certifications"), { timeout: 15000 });
+    cleanup();
+    const changed = { ...withCerts, certifications: [...withCerts.certifications, { id: "c2", name: "GCP Certified" }] };
+    vi.mocked(getResumeById).mockImplementation(async () => structuredClone(changed) as never);
+    await open();
+    await waitFor(() => expect(published).toContain("Certifications"), { timeout: 15000 });
+  }, 90000);
+
   it("a deleted section is added at the end, as before", async () => {
     await open();
     await menu("Work Experience", "Delete Section");
@@ -259,5 +292,35 @@ describe("a template change keeps hidden sections hidden", () => {
     saveSectionOrder(EMAIL, "R", ["Personal Info"]);
     setSectionRemoved(EMAIL, "R", "Projects", "id:p1"); // deleted: no remembered place
     expect(applyTemplateSectionOrder(EMAIL, "R", ["Personal Info", "Projects"])).toEqual(["Personal Info", "Projects"]);
+  });
+});
+
+describe("a hidden section only some templates have (Vessels Operated, ...)", () => {
+  const hideVessels = () => {
+    saveSectionOrder(EMAIL, "R", ["Personal Info", "Work Experience"]);
+    saveHiddenLayout(EMAIL, "R", ["Personal Info", "Work Experience", "Vessels Operated"]);
+    setSectionRemoved(EMAIL, "R", "Vessels Operated", "none");
+  };
+
+  it("is no longer a hidden row under a template that does not list it (the template decides those sections)", () => {
+    hideVessels();
+    applyTemplateSectionOrder(EMAIL, "R", ["Personal Info", "Professional Summary", "Work Experience"]);
+    expect(peekHiddenSections(EMAIL, "R")).toEqual([]);
+    expect(peekHiddenLayout(EMAIL, "R")).not.toContain("Vessels Operated");
+  });
+
+  it("stays hidden under a template that lists it (control)", () => {
+    hideVessels();
+    const applied = applyTemplateSectionOrder(EMAIL, "R", ["Personal Info", "Work Experience", "Vessels Operated"]);
+    expect(applied).not.toContain("Vessels Operated");
+    expect(peekHiddenSections(EMAIL, "R")).toEqual(["Vessels Operated"]);
+  });
+
+  it("a hidden section every template has stays hidden under any template (control)", () => {
+    saveSectionOrder(EMAIL, "R", ["Personal Info", "Skills"]);
+    saveHiddenLayout(EMAIL, "R", ["Personal Info", "Projects", "Skills"]);
+    setSectionRemoved(EMAIL, "R", "Projects", "id:p1");
+    applyTemplateSectionOrder(EMAIL, "R", ["Personal Info", "Skills"]);
+    expect(peekHiddenSections(EMAIL, "R")).toEqual(["Projects"]);
   });
 });

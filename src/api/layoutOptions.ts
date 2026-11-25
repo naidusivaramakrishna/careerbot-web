@@ -36,13 +36,52 @@ export function appendLayoutParams(params: URLSearchParams, layout?: LayoutOptio
 export type SectionTitleOptions = Record<string, string>;
 
 /**
- * Adds the section names the user chose to a download request, so the PDF / Word file prints the same headings as the
- * preview. Nothing is added when no section was renamed (the file keeps the template's headings).
+ * What careerbot-api reads from `section_titles` (careerbot-api #898, section_titles.parse_section_titles): a JSON object,
+ * at most MAX_SECTION_TITLES entries, each title plain text of at most MAX_SECTION_TITLE_LENGTH characters (control
+ * characters, "<" and ">" dropped, white space collapsed, an empty one skipped). The request is cleaned the same way here,
+ * so the server prints exactly what the preview shows and a long or edited record in this browser cannot grow the request.
  */
-export function appendSectionTitles(params: URLSearchParams, titles?: SectionTitleOptions): void {
-  if (!titles) return;
-  const named = Object.fromEntries(
-    Object.entries(titles).filter(([name, title]) => name && typeof title === 'string' && title.trim() !== ''),
-  );
-  if (Object.keys(named).length > 0) params.append('section_titles', JSON.stringify(named));
+export const MAX_SECTION_TITLES = 40;
+export const MAX_SECTION_TITLE_LENGTH = 60;
+/** A section's own name (the key) is at most this long; the editor's and the user's section names are far shorter. */
+export const MAX_SECTION_NAME_LENGTH = 100;
+
+const NOT_IN_A_TITLE = /[\u0000-\u001f\u007f<>]/g;
+
+/** `title` as the download prints it, or '' when nothing is left (the server's cleaning, see MAX_SECTION_TITLES). */
+export function cleanSectionTitle(title: unknown): string {
+  if (typeof title !== 'string') return '';
+  const clean = title.replace(NOT_IN_A_TITLE, ' ').replace(/\s+/g, ' ').trim();
+  // Cut by characters, as the server counts them, so a name never ends in half an emoji
+  return Array.from(clean).slice(0, MAX_SECTION_TITLE_LENGTH).join('').trim();
+}
+
+/**
+ * Adds the section names the user chose to a download request, so the PDF / Word file prints the same headings as the
+ * preview. Nothing is added when no section was renamed (the file keeps the template's headings), unless `complete` is
+ * set: an empty `{}` is then sent, which tells the enhanced download that `section_order` is the whole list (a section it
+ * does not list, such as a hidden one, is not printed; careerbot-api #898).
+ *
+ * `listed` (the section_order sent with it) limits the names to the sections that are printed; the server ignores a
+ * name for a section it does not print, so nothing is lost. An empty or missing `listed` means no section_order is sent
+ * (the callers send it only when it has entries): the template's own sections print then, so every name may apply.
+ */
+export function appendSectionTitles(
+  params: URLSearchParams,
+  titles?: SectionTitleOptions,
+  options: { listed?: readonly string[]; complete?: boolean } = {},
+): void {
+  const listed = options.listed && options.listed.length > 0 ? new Set(options.listed) : null;
+  const named: Record<string, string> = {};
+  let count = 0;
+  for (const [name, title] of titles ? Object.entries(titles) : []) {
+    if (count >= MAX_SECTION_TITLES) break;
+    if (!name || name.length > MAX_SECTION_NAME_LENGTH || (listed && !listed.has(name))) continue;
+    const clean = cleanSectionTitle(title);
+    if (!clean) continue;
+    // A data property, also for a section named "__proto__" (an assignment would set the prototype instead)
+    Object.defineProperty(named, name, { value: clean, enumerable: true, writable: true, configurable: true });
+    count += 1;
+  }
+  if (count > 0 || options.complete) params.append('section_titles', JSON.stringify(named));
 }

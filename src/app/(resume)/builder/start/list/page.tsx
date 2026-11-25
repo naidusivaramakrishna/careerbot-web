@@ -360,12 +360,14 @@ const ResumeListContent = () => {
       const options = listExportOptions({ resumeId, source: isEnhanced ? 'enhanced' : 'builder', accountEmail, resume: record });
       const sectionOrder = record ? options.sectionOrder : undefined;
       const blob = isEnhanced
-        ? await downloadEnhancedResume(resumeId, format, options.catalogueTemplateId, options.domainTemplateId, options.sectionBgColor, options.accentColor, sectionOrder, options.fontFamily, options.lineSpacing, options.careerLevel, options.layout, undefined, options.sectionTitles)
+        ? await downloadEnhancedResume(resumeId, format, options.catalogueTemplateId, options.domainTemplateId, options.sectionBgColor, options.accentColor, sectionOrder, options.fontFamily, options.lineSpacing, options.careerLevel, options.layout, undefined, options.sectionTitles, options.sectionOrderLeavesOutHidden)
         : await downloadResume(resumeId, format, options.catalogueTemplateId, options.domainTemplateId, options.sectionBgColor, options.accentColor, sectionOrder, options.fontFamily, options.lineSpacing, options.careerLevel, options.layout, undefined, options.sectionTitles);
 
       // Named after the person, as the builder's Export names it, never after the resume id. An enhanced resume's row only
       // carries a display name (often the uploaded file's), so the name comes from its record.
-      const personName = (record as { personalInfo?: { fullname?: string } } | null)?.personalInfo?.fullname;
+      // The builder reads the name as fullname, else name, else full_name (ResumeContext): the list does the same
+      const info = (record as { personalInfo?: { fullname?: unknown; name?: unknown; full_name?: unknown } } | null)?.personalInfo;
+      const personName = [info?.fullname, info?.name, info?.full_name].find((value): value is string => typeof value === 'string' && value !== '');
       const listName = resumes.find(r => r.id === resumeId)?.name;
 
       const url = window.URL.createObjectURL(blob);

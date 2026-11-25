@@ -88,6 +88,7 @@ import { toast } from "sonner";
 import logger from "@/lib/logger";
 import { peekRemovedSections, saveSectionOrder, setSectionRemoved } from "../../_lib/sectionOrderStorage";
 import { saveSectionTitles, useSectionTitles, type SectionTitles } from "../../_lib/sectionTitleStorage";
+import { sectionTitleOf } from "../../_utils/sectionTitles";
 
 /**
  * Custom sections are a collection-level resource. Enhanced-resume autosave
@@ -631,20 +632,23 @@ const EditorTab: React.FC<Props> = ({
   // names, so this list reads them from the shared record and follows a change made anywhere (see useSectionTitles).
   const titleOverrides = useSectionTitles(accountEmail, contextResumeId);
   /** The name a section is shown under outside its own row (Add New Sections, messages): the user's, else its own. */
-  const shownName = (name: string | null) => (name ? titleOverrides[name] ?? name : "");
+  const shownName = (name: string | null) => (name ? sectionTitleOf(titleOverrides, name) ?? name : "");
   const renameSection = (name: string, value: string): string | null => {
     const next = value.trim().replace(/\s+/g, " ");
     // The downloaded file prints the name as a heading: "<" and ">" are not kept there, so they are not taken here either.
     if (/[<>]/.test(next)) return "A section name cannot contain < or >.";
+    // The name a row of the list (listed or hidden) is shown under: the user's, else the one the template gives it
     const titleOf = (sectionName: string, from: SectionTitles) =>
-      from[sectionName] ?? getSectionDisplayName(sectionName, sectionTitleContext, listedSectionNames);
-    const updated = { ...titleOverrides };
+      sectionTitleOf(from, sectionName) ?? getSectionDisplayName(sectionName, sectionTitleContext, listedSectionNames);
+    // No prototype, as the stored record: a section named "__proto__" or "constructor" is an entry like any other
+    const updated: SectionTitles = Object.assign(Object.create(null), titleOverrides);
     if (!next || next === getSectionDisplayName(name, sectionTitleContext, listedSectionNames)) {
       delete updated[name];
     } else {
-      // Hidden sections and those under Add New Sections count too: no two sections may answer to one name.
-      const clash = sections.some((section) => section.name !== name && titleOf(section.name, updated).toLowerCase() === next.toLowerCase())
-        || [...hiddenSections, ...extraSections].some((section) => section.name !== name && (updated[section.name] ?? section.name).toLowerCase() === next.toLowerCase());
+      // Hidden sections and those under Add New Sections count too: no two sections may answer to one name. A hidden row
+      // shows the same name as a listed one (rowTitle); Add New Sections shows the section's own name (shownName).
+      const clash = [...sections, ...hiddenSections].some((section) => section.name !== name && titleOf(section.name, updated).toLowerCase() === next.toLowerCase())
+        || extraSections.some((section) => section.name !== name && (sectionTitleOf(updated, section.name) ?? section.name).toLowerCase() === next.toLowerCase());
       if (clash) return "Another section already uses this name.";
       updated[name] = next;
     }
@@ -2170,7 +2174,7 @@ const EditorTab: React.FC<Props> = ({
   const shownHidden = focusOpenSection ? [] : hiddenSections;
   const rows: { name: string; ai: boolean; hidden?: boolean }[] = [...listedSections];
   shownHidden.forEach(({ name, ai, at }) => rows.splice(at, 0, { name, ai, hidden: true }));
-  const rowTitle = (name: string) => titleOverrides[name] ?? getSectionDisplayName(name, sectionTitleContext, listedSectionNames);
+  const rowTitle = (name: string) => sectionTitleOf(titleOverrides, name) ?? getSectionDisplayName(name, sectionTitleContext, listedSectionNames);
 
   return (
     // Keep every editor area in one normal-flow column. ResumeSide places
@@ -2386,7 +2390,8 @@ const EditorTab: React.FC<Props> = ({
                             // A hidden section has the same menu with Unhide where Hide was; every other option is greyed out.
                             onEdit: s.hidden ? undefined : () => { if (openModalSection !== s.name) handleToggleSection(s.name); },
                             locked: s.hidden,
-                            onHide: !s.hidden && handleHideSection && canHideSection?.(s.name) ? () => handleHideSection(originalIndex) : undefined,
+                            // Not while the section is open for editing (its editor and autosave would be left behind)
+                            onHide: !s.hidden && openModalSection !== s.name && handleHideSection && canHideSection?.(s.name) ? () => handleHideSection(originalIndex) : undefined,
                             onUnhide: s.hidden ? () => handleAddSection({ name: s.name, ai: s.ai }) : undefined,
                             onRename: (name: string) => renameSection(s.name, name),
                             onGoToTemplates: onGoToCustomize ? () => onGoToCustomize("templates") : undefined,

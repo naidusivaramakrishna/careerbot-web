@@ -1155,7 +1155,7 @@ export const downloadResume = async (
     if (careerLevel) params.append('career_level', careerLevel);
     if (region) params.append('region', region);
     appendLayoutParams(params, layout);
-    appendSectionTitles(params, sectionTitles);
+    appendSectionTitles(params, sectionTitles, { listed: sectionOrder });
 
     logger.debug("🔍 Download URL:", `${httpClient.defaults.baseURL}/resumes/${resumeId}/download?${params.toString()}`);
 
