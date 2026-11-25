@@ -162,10 +162,10 @@ export function folderProblems(files, policy) {
 /**
  * The policy header of size-growth-log.json ([] = valid): the raw limit is LIMIT, and every owner_exceptions item records the owner's
  * decision (date, decided_by "owner...", rule, why, record), caps both raw fields at an integer in 0..LIMIT, is the only exception for
- * its pr, and names exactly one entry (in the log, or a folder file whose <pr>-<ado> is in `folderKeys`). A log entry it names stays
+ * its pr, and names exactly one entry of size-growth-log.json (log-only, as sizeGrowthLog.test.ts requires). A log entry it names stays
  * within those caps and its cause points at the exception. (Folder files under an exception are capped in folderProblems.)
  */
-export function policyProblems(policy, folderKeys = new Set()) {
+export function policyProblems(policy) {
   const out = [];
   const limit = policy.limit_raw_bytes_per_page_and_per_lazy_chunk;
   if (limit !== LIMIT) out.push(`limit_raw_bytes_per_page_and_per_lazy_chunk is ${JSON.stringify(limit)}, not ${LIMIT} (owner decision 2026-11-24)`);
@@ -180,8 +180,7 @@ export function policyProblems(policy, folderKeys = new Set()) {
     if (xs.filter((y) => y.pr === x.pr).length > 1) out.push(`${id}: more than one owner exception names pr ${x.pr}`);
     const key = `${x.pr}/${x.ado}`;
     const named = policy.entries.filter((e) => `${e.pr}/${e.ado}` === key);
-    const n = named.length + (folderKeys.has(key) ? 1 : 0);
-    if (n !== 1) { out.push(`${id}: names ${n} entries; it must name exactly one (size-growth-log.json or the folder)`); continue; }
+    if (named.length !== 1) { out.push(`${id}: names ${named.length} entries; it must name exactly one entry of size-growth-log.json`); continue; }
     for (const e of named) {
       for (const k of CHECKED) {
         if (!isInt(e[k])) out.push(`${id}: the entry's ${k} must be an integer (got ${JSON.stringify(e[k])})`);
@@ -194,8 +193,35 @@ export function policyProblems(policy, folderKeys = new Set()) {
   return out;
 }
 
-/** The <pr>/<ado> keys of the folder's entry file names. */
-export const folderKeys = (files) => new Set(files.map((f) => FILE_NAME.exec(f.name)).filter(Boolean).map((m) => `${Number(m[1])}/${Number(m[2])}`));
+/**
+ * _schema.json against what this guard checks ([] = valid): the file name rule, additionalProperties false, the required list, the
+ * property names and each property's constraints (the guard's SCHEMA_PROPS entry) plus a description string. A schema-only PR cannot
+ * drift from the guard without failing here.
+ */
+export function schemaProblems(schemaText) {
+  let schema;
+  try {
+    schema = JSON.parse(schemaText);
+  } catch (err) {
+    return [`${SCHEMA_FILE} does not parse as JSON (${err.message})`];
+  }
+  const out = [];
+  const same = (a, b) => canonical(a) === canonical(b);
+  const list = (v) => (Array.isArray(v) ? [...v].sort() : v);
+  const props = schema?.properties ?? {};
+  if (schema?.["x-file-name-pattern"] !== FILE_NAME.source) out.push(`${SCHEMA_FILE} x-file-name-pattern is not the guard's file name rule`);
+  if (schema?.type !== "object") out.push(`${SCHEMA_FILE} type must be object`);
+  if (schema?.additionalProperties !== false) out.push(`${SCHEMA_FILE} additionalProperties must be false`);
+  const required = Object.keys(FIELDS).filter((k) => FIELDS[k].required).sort();
+  if (!same(list(schema?.required), required)) out.push(`${SCHEMA_FILE} required differs from the guard's required fields`);
+  if (!same(Object.keys(props).sort(), Object.keys(FIELDS).sort())) { out.push(`${SCHEMA_FILE} properties differ from the guard's fields`); return out; }
+  for (const [k, spec] of Object.entries(FIELDS)) {
+    const { description, ...constraints } = props[k] ?? {};
+    if (typeof description !== "string") out.push(`${SCHEMA_FILE} property ${k} has no description`);
+    if (!same(constraints, spec.schema)) out.push(`${SCHEMA_FILE} property ${k} differs from the guard's constraints`);
+  }
+  return out;
+}
 
 /**
  * The frozen entries list of size-growth-log.json ([] = valid): every FROZEN_LOG_ENTRIES entry appears exactly once with the same

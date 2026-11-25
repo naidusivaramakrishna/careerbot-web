@@ -13,8 +13,8 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 import {
-  FOLDER, LOG, SCHEMA_FILE, ciContext, folderKeys, folderProblems, logEntryProblems, policyProblems, prChangeProblems, readFolder,
-  readGitSide, readWorkSide,
+  FOLDER, LOG, SCHEMA_FILE, ciContext, folderProblems, logEntryProblems, policyProblems, prChangeProblems, readFolder,
+  readGitSide, readWorkSide, schemaProblems,
 } from "./size-growth.mjs";
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -24,8 +24,9 @@ test("size-growth: every folder file is valid, within the limit and unique; the 
   const policy = JSON.parse(read(LOG));
   const files = readFolder(path.join(repo, FOLDER));
   assert.ok(files.some((f) => f.name === SCHEMA_FILE && !f.isDir), `${FOLDER}/${SCHEMA_FILE} is missing`);
-  assert.deepEqual(policyProblems(policy, folderKeys(files)), []);
+  assert.deepEqual(policyProblems(policy), []);
   assert.deepEqual(folderProblems(files, policy), []);
+  assert.deepEqual(schemaProblems(files.find((f) => f.name === SCHEMA_FILE).text), []); // the published schema says what the guard checks
   assert.deepEqual(logEntryProblems(policy), []);
 });
 
@@ -35,7 +36,8 @@ test("size-growth self-check: an owner exception must record the owner's decisio
   const logged = { pr: 640, ado: 3700, max_page_growth_raw_bytes: 118, max_lazy_chunk_growth_raw_bytes: 13, cause: "Allowed by owner_exceptions (pr 640, ado 3700, owner)." };
   const policy = (x, entries = [logged]) => ({ limit_raw_bytes_per_page_and_per_lazy_chunk: 1024, owner_exceptions: x, entries });
   assert.deepEqual(policyProblems(policy([exception])), []);
-  assert.deepEqual(policyProblems(policy([exception], []), new Set(["640/3700"])), []); // names a folder file
+  // exceptions are log-only in both guards (sizeGrowthLog.test.ts reads only the log): a folder file does not satisfy one
+  assert.deepEqual(policyProblems(policy([exception], [])), ["owner exception 640/3700 (pr/ado): names 0 entries; it must name exactly one entry of size-growth-log.json"]);
   // the Codex r3 case: 999999 B caps, no approval record
   assert.deepEqual(policyProblems(policy([{ pr: 640, ado: 3700, max_page_growth_raw_bytes: 999999, max_lazy_chunk_growth_raw_bytes: 999999 }],
     [{ ...logged, max_page_growth_raw_bytes: 5000 }])), [
@@ -51,13 +53,27 @@ test("size-growth self-check: an owner exception must record the owner's decisio
     'owner exception 640/3700 (pr/ado): the entry\'s cause does not point at it ("owner_exceptions (pr 640, ado 3700")',
   ]);
   assert.deepEqual(policyProblems(policy([{ ...exception, decided_by: "agent" }])), ["owner exception 640/3700 (pr/ado): decided_by must name the owner"]);
-  assert.deepEqual(policyProblems(policy([exception], [])), ["owner exception 640/3700 (pr/ado): names 0 entries; it must name exactly one (size-growth-log.json or the folder)"]);
   assert.deepEqual(policyProblems(policy([exception, exception])), [
     "owner exception 640/3700 (pr/ado): more than one owner exception names pr 640", "owner exception 640/3700 (pr/ado): more than one owner exception names pr 640",
   ]);
   assert.deepEqual(policyProblems({ ...policy([]), limit_raw_bytes_per_page_and_per_lazy_chunk: 4096 }), [
     "limit_raw_bytes_per_page_and_per_lazy_chunk is 4096, not 1024 (owner decision 2026-11-24)",
   ]);
+});
+
+test("size-growth self-check: the required check validates _schema.json (ai-review 6edcc2f9: it only checked that the file exists)", () => {
+  const good = JSON.parse(read(`${FOLDER}/${SCHEMA_FILE}`));
+  const text = (f) => JSON.stringify(f(structuredClone(good)));
+  assert.deepEqual(schemaProblems(text((x) => x)), []);
+  assert.match(schemaProblems("{ not json")[0], /^_schema\.json does not parse as JSON/);
+  assert.deepEqual(schemaProblems(text((x) => { x["x-file-name-pattern"] = "^x$"; return x; })), ["_schema.json x-file-name-pattern is not the guard's file name rule"]);
+  assert.deepEqual(schemaProblems(text((x) => { x.type = "array"; return x; })), ["_schema.json type must be object"]);
+  assert.deepEqual(schemaProblems(text((x) => { delete x.type; return x; })), ["_schema.json type must be object"]);
+  assert.deepEqual(schemaProblems(text((x) => { x.additionalProperties = true; return x; })), ["_schema.json additionalProperties must be false"]);
+  assert.deepEqual(schemaProblems(text((x) => { x.required = x.required.filter((k) => k !== "cause"); return x; })), ["_schema.json required differs from the guard's required fields"]);
+  assert.deepEqual(schemaProblems(text((x) => { delete x.properties.title; return x; })), ["_schema.json properties differ from the guard's fields"]);
+  assert.deepEqual(schemaProblems(text((x) => { x.properties.max_page_growth_raw_bytes.type = "string"; return x; })), ["_schema.json property max_page_growth_raw_bytes differs from the guard's constraints"]);
+  assert.deepEqual(schemaProblems(text((x) => { delete x.properties.cause.description; return x; })), ["_schema.json property cause has no description"]);
 });
 
 test("size-growth: this PR keeps every merged entry and adds at most one entry file, for itself (pull_request runs)", (t) => {

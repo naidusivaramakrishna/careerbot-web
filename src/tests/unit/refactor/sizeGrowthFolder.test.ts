@@ -23,8 +23,8 @@ import { afterAll, describe, expect, it } from "vitest";
 import logJson from "../../../../scripts/boundaries/size-growth-log.json";
 import schemaJson from "../../../../scripts/boundaries/size-growth/_schema.json";
 import {
-  FIELDS, FILE_NAME, FROZEN_LOG_ENTRIES, SCHEMA_FILE, SCHEMA_PROPS, entryHash, folderKeys, folderProblems, logEntryProblems, policyProblems,
-  readFolder,
+  FIELDS, FILE_NAME, FOLDER, FROZEN_LOG_ENTRIES, SCHEMA_FILE, SCHEMA_PROPS, ciContext, entryHash, folderProblems, logEntryProblems, policyProblems,
+  prChangeProblems, readFolder, readGitSide, readWorkSide, schemaProblems,
 } from "../../../../scripts/boundaries/size-growth.mjs";
 import { declaredDataPaths } from "../../../../scripts/ci/new-vitest-failures.mjs";
 
@@ -92,33 +92,40 @@ describe("scripts/boundaries/size-growth/: one size-growth entry file per finish
     expect(log.owner_exceptions === undefined || Array.isArray(log.owner_exceptions)).toBe(true);
   });
 
-  it("_schema.json lists exactly the fields, types, constraints and file name rule this test checks", () => {
-    expect(readFolder(DIR).map((f) => f.name)).toContain(SCHEMA_FILE);
+  it("_schema.json lists exactly the fields, types, constraints and file name rule the guard checks (same check as the required node guard)", () => {
+    const files = readFolder(DIR);
+    expect(files.map((f) => f.name)).toContain(SCHEMA_FILE);
+    expect(schemaProblems((files.find((f) => f.name === SCHEMA_FILE) as FolderFile).text)).toEqual([]);
+    // the shape this test relies on below
     expect(schema["x-file-name-pattern"]).toBe(FILE_NAME.source);
-    expect(schema.additionalProperties).toBe(false);
-    expect([...schema.required].sort()).toEqual(Object.keys(fields).filter((k) => fields[k].required).sort());
     expect(Object.keys(schema.properties).sort()).toEqual(Object.keys(fields).sort());
-    for (const [k, spec] of Object.entries(fields)) {
-      const { description, ...constraints } = schema.properties[k];
-      expect(typeof description, `${k} description`).toBe("string");
-      expect(constraints, k).toEqual(spec.schema);
-    }
   });
 
   it("every file in the folder is a valid <pr>-<ado>.json entry within the limit and unique by pr", () => {
     expect(folderProblems(readFolder(DIR), log)).toEqual([]);
-    expect(policyProblems(log, folderKeys(readFolder(DIR)))).toEqual([]);
+    expect(policyProblems(log)).toEqual([]);
   });
 
   it("the merged entries of size-growth-log.json are frozen: none lost, changed or doubled, no new one unless an owner exception names it", () => {
     expect(logEntryProblems(log)).toEqual([]);
-    expect(Object.keys(frozen).sort()).toEqual(log.entries.map((e) => `${e.pr}/${e.ado}`).sort()); // pinned at this change
+    // the log holds exactly the frozen keys plus the entries an owner exception names (the path the schema documents)
+    const excepted = (log.owner_exceptions ?? []).map((x) => `${x.pr}/${x.ado}`);
+    expect([...new Set([...Object.keys(frozen), ...excepted])].sort()).toEqual(log.entries.map((e) => `${e.pr}/${e.ado}`).sort());
   });
 
   it("this test's vitest-affected-by declarations name paths that exist", () => {
     const declared = declaredDataPaths(readFileSync(join(process.cwd(), "src/tests/unit/refactor/sizeGrowthFolder.test.ts"), "utf8"));
     expect(declared).toEqual(["scripts/boundaries/size-growth/", "scripts/boundaries/size-growth-log.json"]);
     for (const d of declared) expect(existsSync(join(process.cwd(), d)), d).toBe(true);
+  });
+
+  it("this PR keeps every merged entry and adds at most one entry file, for itself (pull_request runs; same rules as the required node guard)", (ctx) => {
+    const c = ciContext(process.env);
+    // The base-side runs of the unit-test job use a `git archive` copy with no .git; the required node guard checks the PR rules there too.
+    if (c === null || !existsSync(join(process.cwd(), ".git"))) { ctx.skip(); return; }
+    expect(c.error).toBeUndefined();
+    const root = process.cwd();
+    expect(prChangeProblems({ base: readGitSide(root, c.base), head: readWorkSide(root), pr: c.pr, promotion: c.promotion })).toEqual([]);
   });
 
   describe("self-checks on temp fixtures", () => {
@@ -149,6 +156,26 @@ describe("scripts/boundaries/size-growth/: one size-growth entry file per finish
       expect(logEntryProblems({ ...log, entries: reworded })).toHaveLength(1);
       const reordered = log.entries.map((e) => (e === e634 ? Object.fromEntries(Object.entries(e).reverse()) as LogEntry : e));
       expect(logEntryProblems({ ...log, entries: reordered })).toEqual([]); // key order is not content
+    });
+
+    it("binds each added file and log entry to the actual PR, keeps merged ones, and accepts an owner-excepted log entry", () => {
+      const e = (pr: number, ado: number) => ({ ...validEntry({ pr, ado }) });
+      const f = (x: Record<string, unknown>) => ({ name: `${x.pr}-${x.ado}.json`, isDir: false, text: `${JSON.stringify(x, null, 2)}\n` });
+      const old = f(e(700, 3800));
+      const base = { files: [old], entries: [{ pr: 608, ado: 3639 }] };
+      const run = (head: { files: FolderFile[]; entries: unknown[] }, pr = 701, promotion = false) => prChangeProblems({ base, head, pr, promotion });
+      expect(run({ files: [old, f(e(701, 1))], entries: base.entries })).toEqual([]);
+      expect(run({ files: [old, f(e(999, 1))], entries: base.entries })).toEqual([`${FOLDER}/999-1.json: names pr 999, but this is PR #701`]);
+      expect(run({ files: [old, f(e(701, 1)), f(e(701, 2))], entries: base.entries })).toHaveLength(1);
+      expect(run({ files: [old], entries: [...base.entries, { pr: 999, ado: 1 }] })).toEqual([
+        "size-growth-log.json entry 999/1 (pr/ado) is added by this PR but names pr 999, not #701",
+      ]);
+      expect(run({ files: [old], entries: [...base.entries, { pr: 701, ado: 1 }] })).toEqual([]);
+      expect(run({ files: [], entries: [] })).toHaveLength(2);
+    });
+
+    it("an owner exception is log-only: one naming no log entry fails, as sizeGrowthLog.test.ts requires", () => {
+      expect(policyProblems(withException())).toContain(`owner exception ${PR}/${ADO} (pr/ado): names 0 entries; it must name exactly one entry of size-growth-log.json`);
     });
 
     it("rejects a whitespace-only string, as the schema's pattern does", () => {
