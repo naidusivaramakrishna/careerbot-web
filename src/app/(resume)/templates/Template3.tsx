@@ -2,6 +2,8 @@
 import React from "react";
 import { markPreviewSection } from "./_utils/previewSectionMarker";
 import { ResumeData, ResumeStyle } from "../builder/creation/_context/ResumeContext";
+import { customHeading, headingFor } from "../builder/creation/_utils/sectionTitles";
+import type { SectionTitles } from "../builder/creation/_lib/sectionTitleStorage";
 import { DEFAULT_DECLARATION } from "../builder/creation/_components/editor/sections/Declaration";
 import { DEFAULT_RESUME_REGION, withRegionPersonalFields } from "@/lib/resumeRegion";
 import SafeHTML from "@/components/common/SafeHTML";
@@ -19,6 +21,8 @@ interface Props {
   careerLevel?: "Fresher" | "Early Career" | "Mid-Level" | "Senior-Level" | "Lead" | "Architect" | "Manager" | "Director" | "Vice President";
   domainFamily?: string;
   sectionOrder?: string[];
+  /** Names the user gave to sections (Rename): a heading shows the new name. */
+  sectionTitles?: SectionTitles;
   onPageCountChange?: (count: number) => void;
   layoutVariant?: "centered" | "left-right" | "left-stacked" | "classic-formal" | "classic" | "executive" | "slate" | "aether" | "pillar" | "ember";
   region?: "us" | "uk" | "india";
@@ -31,7 +35,7 @@ const formatEducationScoreValue = (scoreValue?: string, scoreType?: string): str
   return `${value.replace(/\s*(?:%|percent(?:age)?)\s*$/i, "").trim()}%`;
 };
 
-const Template3: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", domainFamily = "government_standard", sectionOrder = [], layoutVariant = "centered", region = DEFAULT_RESUME_REGION }) => {
+const Template3: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", domainFamily = "government_standard", sectionOrder = [], layoutVariant = "centered", region = DEFAULT_RESUME_REGION, sectionTitles }) => {
   const {
     personalInfo: rawPersonalInfo,
     professionalSummary,
@@ -74,6 +78,9 @@ const Template3: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
   }, [rawPersonalInfo]);
 
   const getSectionTitle = (section: string): string => {
+    // A name the user gave this section (Rename) is its heading, drawn in capitals like the others.
+    const renamed = sectionTitles?.[section];
+    if (renamed) return renamed.toUpperCase();
     // UK CVs use a personal statement, in the same capitals as the other headings.
     if (region === "uk" && section === "Professional Summary") return "PERSONAL STATEMENT";
     if (section === "Professional Summary") {
@@ -455,7 +462,7 @@ const Template3: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
       case "Education":
         return education.length > 0 ? (
           <div style={{ marginBottom: "16px" }}>
-            {renderSectionHeading("EDUCATION")}
+            {renderSectionHeading(headingFor("EDUCATION", sectionTitles))}
             <div style={sectionBorderStyle("12px")} />
             {domainFamily === 'government_standard' ? (
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: style.bodyFontSize, ...baseTextStyle }}>
@@ -585,7 +592,7 @@ const Template3: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
       case "Internships":
         return internships.length > 0 ? (
           <div style={{ marginBottom: "16px" }}>
-            {renderSectionHeading("INTERNSHIPS")}
+            {renderSectionHeading(headingFor("INTERNSHIPS", sectionTitles))}
             <div style={sectionBorderStyle("12px")} />
             {internships.map((intern, idx) => (
               <div key={idx} style={{ marginBottom: "12px" }}>
@@ -713,7 +720,7 @@ const Template3: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
       case "Languages":
         return languages.length > 0 ? (
           <div style={{ marginBottom: "16px" }}>
-            {renderSectionHeading("LANGUAGES")}
+            {renderSectionHeading(headingFor("LANGUAGES", sectionTitles))}
             <div style={sectionBorderStyle("12px")} />
             <div className="grid grid-cols-2 gap-2">
               {languages.map((lang, idx) => (
@@ -731,7 +738,7 @@ const Template3: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
       case "Awards":
         return awards && awards.length > 0 ? (
           <div style={{ marginBottom: "16px" }}>
-            {renderSectionHeading("AWARDS")}
+            {renderSectionHeading(headingFor("AWARDS", sectionTitles))}
             <div style={sectionBorderStyle("12px")} />
             {awards.map((award, idx) => (
               <div key={idx} style={{ marginBottom: "4px", display: "flex", alignItems: "flex-start" }}>
@@ -802,7 +809,7 @@ const Template3: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
       case "Patents":
         return patents && patents.length > 0 ? (
           <div style={{ marginBottom: "16px" }}>
-            {renderSectionHeading("PATENTS")}
+            {renderSectionHeading(headingFor("PATENTS", sectionTitles))}
             <div style={sectionBorderStyle("12px")} />
             {patents.map((pat, idx) => (
               <div key={idx} style={{ marginBottom: "12px" }}>
@@ -837,7 +844,7 @@ const Template3: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
       case "Hobbies":
         return hobbies && hobbies.length > 0 ? (
           <div style={{ marginBottom: "16px" }}>
-            {renderSectionHeading("HOBBIES")}
+            {renderSectionHeading(headingFor("HOBBIES", sectionTitles))}
             <div style={sectionBorderStyle("12px")} />
             {hobbies.map((hobby, idx) => (
               <div key={idx} style={{ marginBottom: "10px" }}>
@@ -862,7 +869,7 @@ const Template3: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
       case "Interests":
         return interests && interests.length > 0 ? (
           <div style={{ marginBottom: "16px" }}>
-            {renderSectionHeading("INTERESTS")}
+            {renderSectionHeading(headingFor("INTERESTS", sectionTitles))}
             <div style={sectionBorderStyle("12px")} />
             {interests.map((interest, idx) => (
               <div key={idx} style={{ ...baseTextStyle }}>
@@ -885,7 +892,7 @@ const Template3: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
       case "Volunteering":
         return volunteering && volunteering.length > 0 ? (
           <div style={{ marginBottom: "16px" }}>
-            {renderSectionHeading("VOLUNTEERING")}
+            {renderSectionHeading(headingFor("VOLUNTEERING", sectionTitles))}
             <div style={sectionBorderStyle("12px")} />
             {volunteering.map((vol, idx) => (
               <div key={idx} style={{ marginBottom: "12px" }}>
@@ -910,7 +917,7 @@ const Template3: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
       case "References":
         return references && references.length > 0 ? (
           <div style={{ marginBottom: "16px" }}>
-            {renderSectionHeading("REFERENCES")}
+            {renderSectionHeading(headingFor("REFERENCES", sectionTitles))}
             <div style={sectionBorderStyle("12px")} />
             {references.map((ref, idx) => (
               <div key={idx} style={{ marginBottom: "12px" }}>
@@ -927,7 +934,7 @@ const Template3: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
         if (region !== "india") return null;
         return (
           <div style={{ marginBottom: "16px" }}>
-            {renderSectionHeading("DECLARATION")}
+            {renderSectionHeading(headingFor("DECLARATION", sectionTitles))}
             <div style={sectionBorderStyle("12px")} />
             <p style={{ ...baseTextStyle, fontSize: style.bodyFontSize, margin: "0 0 12px 0" }}>
               {declaration || DEFAULT_DECLARATION}
@@ -1047,7 +1054,7 @@ const Template3: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
     if (body.length === 0) return null;
     return (
       <div>
-        {renderSectionHeading("CORE COMPETENCIES")}
+        {renderSectionHeading(customHeading(coreCompetenciesSection.sectionName, sectionTitles))}
         <div style={sectionBorderStyle("12px")} />
         {body}
       </div>
@@ -1410,7 +1417,7 @@ const Template3: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
       {otherCustomSections.map((section, sectionIdx) => (
         section.fields && section.fields.some(f => f.value && (typeof f.value === 'string' ? f.value.trim() !== '' : Array.isArray(f.value) ? f.value.some(v => v?.trim?.() !== '') : false)) && (
           <div key={sectionIdx} style={{ marginBottom: "16px" }}>
-            {renderSectionHeading(section.sectionName.toUpperCase())}
+            {renderSectionHeading(customHeading(section.sectionName, sectionTitles))}
             <div style={sectionBorderStyle("12px")} />
             <div style={{ ...baseTextStyle }}>
               {section.fields.map((field) => {
@@ -1449,7 +1456,7 @@ const Template3: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
       {/* PERSONAL DETAILS - Government Standard Template */}
       {(personalInfo?.dateOfBirth || personalInfo?.fathersName || personalInfo?.gender || personalInfo?.maritalStatus || personalInfo?.nationality || personalInfo?.category || personalInfo?.languages || personalInfo?.permanentAddress) && (
         <div style={{ marginBottom: "16px" }}>
-          {renderSectionHeading("PERSONAL DETAILS")}
+          {renderSectionHeading(headingFor("PERSONAL DETAILS", sectionTitles))}
           <div style={sectionBorderStyle("12px")} />
           <div style={{ ...baseTextStyle }}>
             {personalInfo?.dateOfBirth && (
