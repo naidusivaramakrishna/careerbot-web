@@ -196,16 +196,16 @@
       "pr": 628,
       "ado": 3665,
       "title": "web resume-builder part 6: ResumeContext + last 22 used builder files moved, bridges at old paths (moved, not finished)",
-      "pages_grown": "2 of 207 routes grew by more than 2 B raw (/(resume)/builder/start/page +120 B, /(resume)/atslogin/report/page +66 B; 13 others +2 B build-id noise); 18 shrank (templates -217, builder/start/layout -154, builder/creation/layout -80, builder/start/list -76, ...)",
-      "max_page_growth_raw_bytes": 120,
+      "pages_grown": "2 of 207 routes grew by more than 2 B raw (/(resume)/builder/start/page +118 B, /(resume)/atslogin/report/page +66 B; 13 others +2 B build-id noise); 18 shrank (templates -217, builder/start/layout -154, builder/creation/layout -80, builder/start/list -76, ...)",
+      "max_page_growth_raw_bytes": 118,
       "max_page": "/(resume)/builder/start/page",
-      "max_page_growth_gzip_bytes": 75,
+      "max_page_growth_gzip_bytes": 77,
       "max_lazy_chunk_growth_raw_bytes": 13,
       "lazy_chunks_grown": "1 of 34 (+13 B raw; another lazy chunk -88 B)",
-      "total_static_js_growth_raw_bytes": 271,
-      "cause": "Pure move with old-path bridges: the bridges of the 23 moved files load beside their leaves for importers that keep the old paths; the deleted ResumeContext layout shim and the bridges the moved files now skip relatively drop out. Allowed by owner_exceptions (pr 628, ado 3665, owner decision 2026-11-25). Measured: +120 B raw /(resume)/builder/start/page, +66 B /(resume)/atslogin/report/page, lazy max +13 B, total +271 B, max gzip +75 B on /(resume)/builder/start/page (next build, base 560157f8 vs head 91abcbaa; later commits change only tests and this file). Before the base merge (4ec6966d vs 079a5d42): +118 / +66 / +13 / +273 B.",
-      "measured_base": "560157f8",
-      "measured_head": "91abcbaa"
+      "total_static_js_growth_raw_bytes": 269,
+      "cause": "Pure move with old-path bridges: the bridges of the 23 moved files load beside their leaves for importers that keep the old paths; the deleted ResumeContext layout shim and the bridges the moved files now skip relatively drop out. Allowed by owner_exceptions (pr 628, ado 3665, owner decision 2026-11-25). Measured after merging develop2-refactor d3853fbe (#634): +118 B raw /(resume)/builder/start/page, +66 B /(resume)/atslogin/report/page, lazy max +13 B, total +269 B, max gzip +77 B on /(resume)/builder/start/list/page (raw -76 B) (next build, base d3853fbe vs head 39f819e5; later commits change only tests and this file). Earlier: base 560157f8 vs 91abcbaa +120 / +66 / +13 / +271 B; base 4ec6966d vs 079a5d42 +118 / +66 / +13 / +273 B.",
+      "measured_base": "d3853fbe",
+      "measured_head": "39f819e5"
     }
   ],
   "limit_raw_bytes_per_page_and_per_lazy_chunk": 1024,
