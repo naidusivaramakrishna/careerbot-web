@@ -468,10 +468,12 @@ export const processResumeComplete = async (file: File, options: ScanOptions = {
 
 /* ------------------------------------------------------
    Dashboard ATS step — enhance only (resume already parsed in step 1)
-   Returns the final ATS score as a number and caches the result so
-   /atslogin/report can reuse it without a second enhance call.
+   Returns the final ATS score and the scan it stored, and caches the
+   result so /atslogin/report can reuse it without a second enhance call.
+   The caller records the owner of `scan` itself (startAtsScanClaim): read
+   back from storage, the entry can already be another tab's scan.
 ------------------------------------------------------ */
-export const runAtsScan = async (resumeId: string, targetRole?: string): Promise<number> => {
+export const runAtsScan = async (resumeId: string, targetRole?: string) => {
   let role = cleanTargetRole(targetRole);
   // A failed read (session, network) is reported as it is: only a resume that names no role asks for one.
   if (!role) role = resolveTargetRole(await getResume(resumeId));
@@ -522,7 +524,7 @@ export const runAtsScan = async (resumeId: string, targetRole?: string): Promise
   storeAtsAnalysis(`atsAnalysis_${resumeId}`, payload);
   storeAtsAnalysis("atsAnalysisData", payload);
 
-  return finalScore;
+  return { score: finalScore, scan: payload };
 };
 
 /* ------------------------------------------------------

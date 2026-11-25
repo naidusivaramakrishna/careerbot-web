@@ -620,6 +620,8 @@ export interface TestResult {
   not_attempted?: number;
   incorrect?: number;
   sections?: {
+    /** Unique per row (two rows can share a name); use it as the React key. */
+    row_key?: string;
     name: string;
     score: number;      // correct answer count
     total: number;      // total question count
@@ -703,6 +705,127 @@ export class VideoTooLargeError extends Error {
   }
 }
 
+/** The raw section_scores fields the duplicate-section collapse reads. */
+interface RawSectionScoreKeyFields {
+  section_id?: unknown;
+  category?: unknown;
+  section_name?: unknown;
+  correct?: unknown;
+  wrong?: unknown;
+  time_taken_minutes?: unknown;
+}
+
+/** One raw parent-result section_scores row, as the result mapper reads it. */
+interface RawSectionScore extends RawSectionScoreKeyFields {
+  section_id?: string;
+  section_name?: string;
+  correct?: number;
+  wrong?: number;
+  skipped?: number;
+  total?: number;
+  total_questions?: number;
+  total_marks?: number;
+  marks?: number;
+  score_percent?: number;
+  time_taken_minutes?: number | null;
+  time_spent?: string;
+  difficulty?: string;
+  subcategory?: unknown;
+  topic?: unknown;
+}
+
+const nonEmptyString = (v: unknown): string | null =>
+  typeof v === 'string' && v.trim() ? v.trim() : null;
+
+/**
+ * A section row's question count: the backend's explicit `total`, else the sum
+ * of the three states. Shared by the result mapper and the History list so
+ * both count the same rows the same way.
+ */
+const sectionQuestionCount = (s: RawSectionScore): number =>
+  s.total ?? s.total_questions ?? ((s.correct ?? 0) + (s.wrong ?? 0) + (s.skipped ?? 0));
+
+/** The key collapseDuplicateSectionScores groups rows by (null: never grouped). */
+const sectionRowKey = (r: RawSectionScoreKeyFields): string | null =>
+  nonEmptyString(r.section_id) ?? nonEmptyString(r.category) ?? nonEmptyString(r.section_name);
+
+/**
+ * A unique, stable identity per retained row, for React keys: the collapse
+ * deliberately keeps two rows that share a display name (two engaged
+ * 'Aptitude' rows, or several 'Unknown' ones), so the name cannot be a key.
+ * The section key, suffixed with its occurrence number when it repeats.
+ */
+const uniqueSectionRowKeys = (rows: RawSectionScoreKeyFields[]): string[] => {
+  const used = new Set<string>();
+  return rows.map(r => {
+    const base = sectionRowKey(r) ?? 'section';
+    let key = base;
+    for (let n = 1; used.has(key); n += 1) key = `${base}#${n}`;
+    used.add(key);
+    return key;
+  });
+};
+
+/**
+ * Collapses duplicate section_scores rows to one row per section, before
+ * anything sums over them.
+ *
+ * An abandoned/retried child session (its generate call retried after a
+ * transient AI/gateway error, or left behind by ACTIVE_SESSION_EXISTS) still
+ * gets its own row in the parent's section_scores. Confirmed live: 5 rows for
+ * 4 categories, the duplicate "Arithmetic" row never attempted (skipped: 20,
+ * time_taken_minutes: 0), inflating the question count and every derived total
+ * (score, grade, average accuracy, strengths/improvements, time) by a full
+ * extra section.
+ *
+ * Keyed on the section's stable id, never on the display name the mapper
+ * defaults to 'Unknown': careerbot-api sets section_id to the section's
+ * category (generate_test: section_id = categories[0].lower()), so a retried
+ * child for the same category repeats it while two different sections never
+ * share it. Falls back to category, then to a real (non-empty) section_name;
+ * a row with none of the three is never collapsed with anything.
+ *
+ * Only rows with NO answered questions (correct + wrong === 0) are dropped,
+ * and only when another row with the same key is kept: a row that holds real
+ * answers is never discarded, so two engaged rows with one key both stay. A
+ * group in which NO row has answers keeps whichever row has the most real
+ * time_taken_minutes, not just the first one seen: a candidate who timed out
+ * on the real section (correct + wrong === 0, but real minutes spent) and a
+ * ghost duplicate (correct + wrong === 0 AND 0 minutes) both have no
+ * answers, so picking "first seen" could just as easily keep the ghost (0
+ * minutes) over the real row, understating time taken on the Results page
+ * even though the question/score totals were already correct either way.
+ * Kept rows stay in their original relative order.
+ */
+export const collapseDuplicateSectionScores = <T extends RawSectionScoreKeyFields>(rows: T[]): T[] => {
+  const keyOf = sectionRowKey;
+  const engaged = (r: T) =>
+    (typeof r.correct === 'number' ? r.correct : 0) + (typeof r.wrong === 'number' ? r.wrong : 0) > 0;
+  const minutesOf = (r: T) => (typeof r.time_taken_minutes === 'number' ? r.time_taken_minutes : 0);
+  const keysWithAnswers = new Set<string>();
+  for (const row of rows) {
+    const key = keyOf(row);
+    if (key !== null && engaged(row)) keysWithAnswers.add(key);
+  }
+  // Among a key's unanswered rows (only reached when none of them is
+  // engaged), the one with the most time_taken_minutes wins; a later row
+  // only displaces the current pick on a STRICTLY greater value, so the
+  // first-seen row wins any tie (including 0 vs 0, the all-ghost case).
+  const bestUnansweredRowByKey = new Map<string, T>();
+  for (const row of rows) {
+    const key = keyOf(row);
+    if (key === null || engaged(row) || keysWithAnswers.has(key)) continue;
+    const current = bestUnansweredRowByKey.get(key);
+    if (!current || minutesOf(row) > minutesOf(current)) bestUnansweredRowByKey.set(key, row);
+  }
+  return rows.filter(row => {
+    const key = keyOf(row);
+    if (key === null || engaged(row)) return true;
+    if (keysWithAnswers.has(key)) return false;
+    return bestUnansweredRowByKey.get(key) === row;
+  });
+};
+
 const mapRawResult = (rawData: any): TestResult => {
   // The section's actual topic(s), for the Section Breakdown's sub-label.
   // Two possible sources, tried in order: the section_scores row itself
@@ -724,14 +847,21 @@ const mapRawResult = (rawData: any): TestResult => {
     topicsBySectionId.get(sid)!.add(topic);
   }
 
-  const mappedSections = (rawData.section_scores || []).map((s: any) => {
+  // One row per section (see collapseDuplicateSectionScores); every total
+  // below is derived from these rows only.
+  const sectionScoreRows = collapseDuplicateSectionScores<RawSectionScore>(
+    Array.isArray(rawData.section_scores) ? rawData.section_scores : [],
+  );
+  const rowKeys = uniqueSectionRowKeys(sectionScoreRows);
+
+  const mappedSections = sectionScoreRows.map((s: RawSectionScore, rowIndex: number) => {
     const correct = s.correct ?? 0;
     const wrong = s.wrong ?? 0;
     const skipped = s.skipped ?? 0;
     // Prefer the backend's explicit question count (`total`); fall back to the sum
     // of the three states. Never fabricate a denominator — the old `|| 10` invented
     // a count for sections with no activity, making the report disagree with itself.
-    const questionCount = s.total ?? s.total_questions ?? (correct + wrong + skipped);
+    const questionCount = sectionQuestionCount(s);
 
     // Marks come from `total_marks` (1 per question). `s.total` is the QUESTION count,
     // not marks — using it as marks (and defaulting to 100) was wrong.
@@ -746,6 +876,7 @@ const mapRawResult = (rawData: any): TestResult => {
       ?? (topicsFromQuestions && topicsFromQuestions.size === 1 ? [...topicsFromQuestions][0] : undefined);
 
     return {
+      row_key: rowKeys[rowIndex],
       name: s.section_name || 'Unknown',
       score: correct,
       total: questionCount,
@@ -841,7 +972,7 @@ const mapRawResult = (rawData: any): TestResult => {
   // section's time is real data, just never added up into a total.
   const timeTakenSeconds = typeof rawData.time_taken === 'number'
     ? rawData.time_taken
-    : (rawData.section_scores || []).reduce(
+    : sectionScoreRows.reduce(
         (sum: number, s: { time_taken_minutes?: unknown }) => sum + (typeof s.time_taken_minutes === 'number' ? s.time_taken_minutes * 60 : 0),
         0,
       ) || undefined;
@@ -1095,14 +1226,41 @@ export const getActiveSession = async (): Promise<ActiveSession | null> => {
 
 export interface HistoryRecord {
   session_id: string;
-  company_id?: string;
-  company_name: string;
+  // Null (not just absent) for a custom-builder attempt, which has no company
+  // at all -- confirmed against real /mock-test/history data.
+  company_id?: string | null;
+  company_name: string | null;
   score: number;
   total: number;
   accuracy: number;
   grade: string;
   submitted_at: string;
+  // True when `total` is careerbot-api's aggregate for a Custom Builder attempt
+  // (no company). That aggregate sums every section row, an abandoned/retried
+  // ghost section included, and without the rows the web cannot tell a real
+  // 60-question custom attempt from 40 + a ghost, so History shows no count
+  // for it. False once the record carries section_scores (careerbot-api#897)
+  // and for every company attempt, whose count is shown as before.
+  question_count_unknown?: boolean;
 }
+
+/**
+ * The most questions one mock-test attempt can hold: every SECTION_CONFIG
+ * category once. A company test runs all four standard sections, and the
+ * Custom Builder offers the same four categories, each at most once, each
+ * sized by SECTION_CONFIG -- so a History aggregate above this can only come
+ * from an abandoned/retried ghost section summed in by careerbot-api.
+ */
+const MAX_ATTEMPT_QUESTIONS = Object.values(SECTION_CONFIG).reduce((n, s) => n + s.questions, 0);
+
+/**
+ * SECTION_CONFIG's sizes came in with web #149 (merged 2026-10-02; the deploy
+ * date may be a little later, an accepted approximation); before that a
+ * section was 10 questions. The History cap applies only to attempts submitted
+ * since then, so a legacy record (an older size, or careerbot-api's old marks
+ * bug) is never re-scaled against today's sizes.
+ */
+const SECTION_CONFIG_SINCE_MS = Date.parse('2026-10-02T00:00:00Z');
 
 export const getMockTestHistory = async (): Promise<HistoryRecord[]> => {
   try {
@@ -1117,21 +1275,92 @@ export const getMockTestHistory = async (): Promise<HistoryRecord[]> => {
     // Map backend response to HistoryRecord format
     if (Array.isArray(history)) {
       const mapped = history.map((record: any) => {
+        // When the record carries its section_scores rows, count them the way
+        // the results page does (collapseDuplicateSectionScores first), so an
+        // abandoned/retried ghost section cannot inflate History's count while
+        // Results shows the real one. careerbot-api's /mock-test/history does
+        // not send section_scores today (HistoryItemDTO has only the
+        // aggregates below, careerbot-api#897), so until it does the aggregate
+        // is used -- but never above the largest attempt this app can sit
+        // (see MAX_ATTEMPT_QUESTIONS).
+        const sectionRows: RawSectionScore[] | null = Array.isArray(record.section_scores) && record.section_scores.length > 0
+          ? collapseDuplicateSectionScores<RawSectionScore>(record.section_scores)
+          : null;
+        const sectionQuestions = sectionRows ? sectionRows.reduce((sum, s) => sum + sectionQuestionCount(s), 0) : 0;
+        const fromSections = sectionRows !== null && sectionQuestions > 0;
+        const sectionCorrect = fromSections ? sectionRows.reduce((sum, s) => sum + (s.correct ?? 0), 0) : 0;
         // overall_marks = raw correct answers, overall_score = percentage, total_marks = total questions
-        const score = record.score ?? record.overall_marks ?? Math.round(record.overall_score || 0);
-        const total = record.total ?? record.total_marks ?? record.question_count ?? 100;
-        const accuracy = record.accuracy !== undefined
+        const score = fromSections ? sectionCorrect : record.score ?? record.overall_marks ?? Math.round(record.overall_score || 0);
+        const aggregateTotal = fromSections ? sectionQuestions : record.total ?? record.total_marks ?? record.question_count ?? 100;
+        // A ghost section is an UNANSWERED copy (correct + wrong === 0, see
+        // collapseDuplicateSectionScores), so it leaves the correct count alone
+        // and inflates only the question total. No attempt can hold more
+        // questions than MAX_ATTEMPT_QUESTIONS, so an aggregate above it is
+        // ghost-inflated and is capped. Only when the data is the shape a
+        // ghost leaves: a real total and a real correct count were sent (not
+        // the `?? 100` placeholder or a count rebuilt from the percentage), the
+        // correct count fits under the cap (it is never cut), the backend's own
+        // percentage (HistoryItemDTO always sends it) was computed over that
+        // same inflated total (careerbot-api rounds it to one decimal), and the
+        // attempt was sat under today's section sizes. Anything else is left
+        // as is.
+        // Known limit until careerbot-api#897: the cap is the largest attempt,
+        // not this attempt's own size, so a smaller custom attempt whose ghost
+        // total stays at or under the cap keeps the aggregate, and one whose
+        // ghosts push it above shows the cap rather than its real size. The
+        // aggregate cannot show whether the extra row was answered, so a
+        // retried section that WAS partly answered (Results keeps both rows)
+        // is capped too, as is a hand-edited `categories` URL with a fifth
+        // section; neither is a path the app creates today. Because of that
+        // limit, History shows no count for a custom attempt at all
+        // (question_count_unknown below). Hiding the count changes nothing
+        // else: score, % and grade stay as computed here, so a capped custom
+        // attempt still shows score / MAX_ATTEMPT_QUESTIONS until careerbot-api#897.
+        const sentTotal = record.total ?? record.total_marks ?? record.question_count;
+        const sentScore = record.score ?? record.overall_marks;
+        // careerbot-api's timestamps are UTC; read one without a zone as UTC
+        // (as the History page does) so the cutoff does not shift by the
+        // browser's offset.
+        const submittedRaw = String(record.submitted_at || record.created_at || '');
+        const submittedMs = submittedRaw
+          ? Date.parse(/(Z|[+-]\d\d:?\d\d)$/.test(submittedRaw) ? submittedRaw : `${submittedRaw}Z`)
+          : NaN;
+        const aggregatePercentMatches = typeof record.overall_score === 'number'
+          && typeof sentTotal === 'number' && sentTotal > 0 && typeof sentScore === 'number'
+          && Math.abs(record.overall_score - (sentScore / sentTotal) * 100) <= 0.5;
+        const capped = !fromSections
+          && typeof sentScore === 'number' && typeof sentTotal === 'number'
+          && sentTotal > MAX_ATTEMPT_QUESTIONS && sentScore >= 0 && sentScore <= MAX_ATTEMPT_QUESTIONS
+          && aggregatePercentMatches
+          && Number.isFinite(submittedMs) && submittedMs >= SECTION_CONFIG_SINCE_MS;
+        const total = capped ? MAX_ATTEMPT_QUESTIONS : aggregateTotal;
+        // Counts we derived ourselves (collapsed rows or the cap) set the
+        // accuracy and grade; the backend's percentage and grade were computed
+        // over the inflated total, so they apply only to an untouched aggregate.
+        const fromCounts = fromSections || capped;
+        const exactAccuracy: number = fromCounts
+          ? (total > 0 ? (score / total) * 100 : 0)
+          : record.accuracy !== undefined
           ? (typeof record.accuracy === 'number' ? record.accuracy : parseInt(record.accuracy) || 0)
           : record.overall_score !== undefined
-            ? Math.round(record.overall_score)
-            : (total > 0 ? Math.round((score / total) * 100) : 0);
+            ? record.overall_score
+            : (total > 0 ? (score / total) * 100 : 0);
+        // Display value: rounded, except a backend `accuracy` on an untouched
+        // aggregate, which is shown exactly as sent (unchanged behaviour).
+        const accuracy = !fromCounts && record.accuracy !== undefined ? exactAccuracy : Math.round(exactAccuracy);
 
-        let grade = record.grade || 'F';
-        if (!record.grade) {
-          if (accuracy >= 90) grade = 'A';
-          else if (accuracy >= 80) grade = 'B';
-          else if (accuracy >= 70) grade = 'C';
-          else if (accuracy >= 60) grade = 'D';
+        // A backend grade would be computed from the inflated aggregate, so it
+        // is ignored when the counts above come from the collapsed rows or
+        // the cap. The grade is taken from the unrounded accuracy, the same
+        // thresholds as the results page's calculateGrade, so 89.5% is a B on
+        // both pages.
+        const backendGrade = fromCounts ? undefined : record.grade;
+        let grade = backendGrade || 'F';
+        if (!backendGrade) {
+          if (exactAccuracy >= 90) grade = 'A';
+          else if (exactAccuracy >= 80) grade = 'B';
+          else if (exactAccuracy >= 70) grade = 'C';
+          else if (exactAccuracy >= 60) grade = 'D';
         }
 
         return {
@@ -1149,6 +1378,13 @@ export const getMockTestHistory = async (): Promise<HistoryRecord[]> => {
           accuracy: accuracy,
           grade: grade,
           submitted_at: record.submitted_at || record.created_at,
+          // A custom attempt has no company_id (generateMockTest never sends
+          // one for it) and no company_name; 'custom' is the app's own id for
+          // the same case. A record that names its company (e.g. a session
+          // started before company_template_id was sent) is a company attempt
+          // and keeps its count.
+          question_count_unknown: !fromSections && !record.company_name
+            && (!record.company_id || record.company_id === 'custom'),
         } as HistoryRecord;
       });
 
