@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from "react";
-import type { EnhancedSuggestion } from "@/types/api.types";
+import type { EnhancedSuggestion } from "@/modules/candidate-features/resume-core/doors/apiTypes";
 import { collectTextUnits, unitBelongsToSuggestionSection, unitIsInSuggestionSection, unitKey, type TextUnit } from "../_utils/fixedTextHighlight";
 import { FIXED_TEXT_STORAGE_PREFIX } from "../_utils/fixedSuggestionsStorage";
 import { forgetChangedTextFor, resetChangedTextBaselines } from "@/app/(resume)/builder/creation/_utils/changedTextBaselines";

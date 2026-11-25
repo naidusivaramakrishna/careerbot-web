@@ -5,14 +5,14 @@ import { X, Star, Medal, CircleCheck, Briefcase, Building2 } from 'lucide-react'
 import { useRouter } from 'next/navigation';
 import { type TemplateResponse, getAllResumes, createResumeWithAuth, applyTemplateToResume, applyCatalogueToResume } from '@/api/resumeApi';
 import { getProfile } from '@/api/userApi';
-import logger from '@/lib/logger';
+import logger from '@/modules/foundation/logger/doors/logger';
 import { getSectionOrderByDomainAndCareer, getSectionOrderFromTemplate, addCareerLevelSections } from '../_utils/domainSectionOrder';
 import { CAREER_LEVELS, detectCareerLevel } from '../_utils/careerLevel';
-import { Button } from '@/components/ui/Button';
+import { Button } from '@/modules/foundation/ui/doors/Button';
 import { DOMAIN_FAMILY_IMAGES, FALLBACK_TEMPLATE_IMAGE } from '../_constants/templateImages';
-import { resolveTemplateImageUrl } from '@/lib/imageUtils';
-import { TemplatePreviewRenderer } from '@/components/templates';
-import { RESUME_REGIONS, type ResumeRegion } from '@/lib/resumeRegion';
+import { resolveTemplateImageUrl } from '@/modules/foundation/utils/doors/imageUtils';
+import { TemplatePreviewRenderer } from '@/modules/candidate-features/resume-core/doors/TemplatePreviewRenderer';
+import { RESUME_REGIONS, type ResumeRegion } from '@/modules/candidate-features/resume-core/doors/resumeRegion';
 import { applyTemplateSectionOrderKeepingExtras } from "@/app/(resume)/builder/creation/_lib/sectionOrderStorage";
 interface DomainTemplatesModalProps {
   /** The region the page fetched these templates for. The badge names it. */

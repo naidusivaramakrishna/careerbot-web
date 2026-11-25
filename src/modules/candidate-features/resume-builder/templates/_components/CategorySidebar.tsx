@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { Skeleton } from '@/components/ui/Skeleton';
+import { Skeleton } from '@/modules/foundation/ui/doors/Skeleton';
 import {
   LayoutGrid,
   HardHat,

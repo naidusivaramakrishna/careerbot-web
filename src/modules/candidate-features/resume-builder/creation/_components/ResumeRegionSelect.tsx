@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { updateResume } from "@/api/resumeApi";
 import { setEnhancedResumeRegion } from "@/api/enhancerApi";
-import { DEFAULT_RESUME_REGION, RESUME_REGIONS, trackRegionSave, type ResumeRegion } from "@/lib/resumeRegion";
+import { DEFAULT_RESUME_REGION, RESUME_REGIONS, trackRegionSave, type ResumeRegion } from "@/modules/candidate-features/resume-core/doors/resumeRegion";
 import { useResume } from "../_context/ResumeContext";
 
 /**

@@ -17,6 +17,7 @@ import { act, renderHook } from "@testing-library/react";
 
 import { describe, expect, expectTypeOf, it, vi } from "vitest";
 
+import { undoAB3663 } from "./resumeBuilderRewireAB3663";
 import * as oldAiScoreReadiness from "@/app/(resume)/builder/creation/_utils/aiScoreReadiness";
 import * as oldCustomSectionIdentity from "@/app/(resume)/builder/creation/_utils/customSectionIdentity";
 import * as oldEnhancedScore from "@/app/(resume)/builder/creation/_utils/enhancedScore";
@@ -302,10 +303,10 @@ describe("resume-builder part 2 bridges: builder utils/hooks/score, resume list 
     }
     if (SYNCED.has(oldPath)) {
       const d2 = execFileSync("git", ["show", `${SYNC_D2}:src/${oldPath}`], { cwd: process.cwd(), encoding: "utf8" });
-      expect(read(`modules/${leaf}`)).toBe(toOldAlias(oldPath, d2));
+      expect(undoAB3663(leaf, read(`modules/${leaf}`))).toBe(toOldAlias(oldPath, d2));
       return;
     }
-    const now = execFileSync("git", ["hash-object", join("src/modules", leaf)], { cwd: process.cwd(), encoding: "utf8" }).trim();
+    const now = execFileSync("git", ["hash-object", "--stdin", "--path", join("src/modules", leaf)], { cwd: process.cwd(), encoding: "utf8", input: undoAB3663(leaf, read(`modules/${leaf}`)) }).trim(); // AB#3663 import rewires put back (resumeBuilderRewireAB3663.ts)
     expect(now).toBe(base);
   });
 
@@ -364,7 +365,7 @@ describe("resume-builder part 2 bridges: builder utils/hooks/score, resume list 
 
   it("the moved files keep exactly their relative imports", () => {
     for (const [, leaf] of ITEMS) {
-      const rel = [...read(`modules/${leaf}`).matchAll(/(?:from\s*|import\s*\(\s*)['"](\.{1,2}\/[^'"]+)['"]/g)].map((m) => m[1]);
+      const rel = [...undoAB3663(leaf, read(`modules/${leaf}`)).matchAll(/(?:from\s*|import\s*\(\s*)['"](\.{1,2}\/[^'"]+)['"]/g)].map((m) => m[1]);
       expect(rel, leaf).toEqual(RELATIVE[leaf] ?? []);
     }
   });

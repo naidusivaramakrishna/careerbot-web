@@ -1,5 +1,5 @@
 import type { ResumeData } from "@/app/(resume)/builder/creation/_context/ResumeContext";
-import { DOMAIN_SKILLS, type SkillDomain } from "@/config/domainSkills";
+import { DOMAIN_SKILLS, type SkillDomain } from "@/modules/candidate-features/resume-core/doors/domainSkills";
 
 // Technical domains also print the general categories even when the domain's
 // editor list does not show them (e.g. `frameworks`, `project_management`).

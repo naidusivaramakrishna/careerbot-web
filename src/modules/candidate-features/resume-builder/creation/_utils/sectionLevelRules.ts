@@ -1,5 +1,5 @@
 import { detectCareerLevel } from "@/utils/careerLevelDetection";
-import { DEFAULT_RESUME_REGION, type ResumeRegion } from "@/lib/resumeRegion";
+import { DEFAULT_RESUME_REGION, type ResumeRegion } from "@/modules/candidate-features/resume-core/doors/resumeRegion";
 import { CORPORATE_DOMAINS } from "@/app/(resume)/templates/_utils/corporateDomains";
 import type { AppliedCareerTemplate } from "@/app/(resume)/templates/_utils/activeTemplateDomain";
 

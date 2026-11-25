@@ -72,7 +72,7 @@ import CustomSectionEditor from "@/app/(resume)/builder/creation/_components/edi
 import { sectionIcons } from "@/app/(resume)/builder/creation/_utils/sectionsConfig";
 import { buildBuilderSectionPayload, domainRequiredPersonalInfoKeys, isSectionKnownEmpty, sectionHasAnyContent, sectionHasSavedData, SECTION_STATE_KEYS } from "@/app/(resume)/builder/creation/_utils/sectionPayloadKeys";
 import { findCustomSectionByName, normalizeCustomSectionName } from "@/app/(resume)/builder/creation/_utils/customSectionIdentity";
-import { prepareEducationForPersistence } from "@/utils/educationPersistence";
+import { prepareEducationForPersistence } from "@/modules/candidate-features/profile/doors/educationPersistence";
 import { Plus, X, LayoutGrid, ChevronDown, ChevronUp, FilePlus2, CodeXml } from "lucide-react";
 import { useResume, CustomSection } from "@/app/(resume)/builder/creation/_context/ResumeContext";
 import { InlineEditorContext } from "@/app/(resume)/builder/creation/_components/editor/InlineEditorContext";
@@ -85,7 +85,7 @@ import { findSoftSkillSuggestion, getSectionValue, isSameCardStillPending, sugge
 import { confirmFailureNotice, confirmManualFixes } from "@/app/(resume)/builder/creation/_utils/confirmManualFixes";
 import { SKILL_ADDED_EVENT, type SkillAddedDetail } from "@/app/(resume)/builder/creation/_utils/skillAddedEvent";
 import { toast } from "sonner";
-import logger from "@/lib/logger";
+import logger from "@/modules/foundation/logger/doors/logger";
 import { peekRemovedSections, saveSectionOrder, setSectionRemoved } from "@/app/(resume)/builder/creation/_lib/sectionOrderStorage";
 
 /**
