@@ -160,6 +160,27 @@ describe('mock-test History: a custom attempt shows no per-attempt question coun
     expect(screen.getByText(/Accuracy trend across 2 tests/)).not.toHaveTextContent('not plotted');
   });
 
+  it('keeps the chart card with the attempt count and hint when fewer than 2 points can be plotted', async () => {
+    respond([customAggregate, fullAggregate]);
+    render(<MockTestHistoryPage />);
+    await screen.findByText('Custom Test');
+    expect(screen.getByText('Score progress')).toBeInTheDocument();
+    expect(screen.getByText(/Accuracy trend across 2 tests/)).toHaveTextContent(
+      'Accuracy trend across 2 tests · 1 custom test not plotted until its score is available',
+    );
+    expect(screen.getByText(/Not enough scored tests to plot a trend yet/)).toBeInTheDocument();
+    // No line legend / average for a single point.
+    expect(screen.queryByText(/Avg \(/)).not.toBeInTheDocument();
+  });
+
+  it('explains an empty grade filter when only custom attempts would have matched', async () => {
+    respond([customAggregate, { ...customAggregate, session_id: 'c3' }]);
+    render(<MockTestHistoryPage />);
+    await screen.findAllByText('Custom Test');
+    fireEvent.click(screen.getByRole('button', { name: 'Needs Improvement' }));
+    expect(screen.getByText('No tests match your search or filter. Custom tests are listed under All Results only.')).toBeInTheDocument();
+  });
+
   it('matches a count-unknown custom attempt only under "All Results", never a grade chip', async () => {
     respond([customAggregate, { ...fullAggregate, session_id: 'f3', overall_score: 40, overall_marks: 32 }]);
     render(<MockTestHistoryPage />);

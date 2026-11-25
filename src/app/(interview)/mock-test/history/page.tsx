@@ -201,7 +201,10 @@ export default function MockTestHistoryPage() {
     return Math.round(chartData.reduce((sum, d) => sum + d.score, 0) / chartData.length);
   }, [chartData]);
 
-  const showChart = chartData.length >= 2;
+  // The card shows for 2+ attempts, as before; the line needs 2+ plotted
+  // (non-custom) points, otherwise the card says why there is no line.
+  const showChart = historyData.length >= 2;
+  const showChartLine = chartData.length >= 2;
 
   const trendIcon = () => {
     if (!progress) return null;
@@ -316,6 +319,7 @@ export default function MockTestHistoryPage() {
                   )}
                 </p>
               </div>
+              {showChartLine && (
               <div className="flex items-center gap-4 text-[11px] font-semibold" style={{ color: '#94A3B8' }}>
                 <span className="flex items-center gap-1.5">
                   <span className="w-4 h-0.5 rounded inline-block" style={{ background: '#1e3a8a' }} /> Score
@@ -324,7 +328,9 @@ export default function MockTestHistoryPage() {
                   <span className="w-4 border-t border-dashed inline-block" style={{ borderColor: '#94A3B8' }} /> Avg ({averageScore}%)
                 </span>
               </div>
+              )}
             </div>
+            {showChartLine ? (
             <div className="h-40 md:h-52">
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={chartData} margin={{ top: 4, right: 20, left: 0, bottom: 4 }}>
@@ -359,6 +365,13 @@ export default function MockTestHistoryPage() {
                 </LineChart>
               </ResponsiveContainer>
             </div>
+            ) : (
+              <div className="rounded-xl px-5 py-6 text-center" style={{ background: '#EFF6FF', border: '1px solid #BFDBFE' }}>
+                <p className="text-sm" style={{ color: '#475569' }}>
+                  Not enough scored tests to plot a trend yet. Custom test scores are on their View result page.
+                </p>
+              </div>
+            )}
           </div>
         )}
 
@@ -425,7 +438,9 @@ export default function MockTestHistoryPage() {
               <p className="text-sm" style={{ color: '#475569' }}>
                 {historyData.length === 0
                   ? 'No test history yet — take a test to see your progress.'
-                  : 'No tests match your search or filter.'}
+                  : filter !== 'All Results' && historyData.some(t => t.countUnknown)
+                    ? 'No tests match your search or filter. Custom tests are listed under All Results only.'
+                    : 'No tests match your search or filter.'}
               </p>
             </div>
           ) : (
