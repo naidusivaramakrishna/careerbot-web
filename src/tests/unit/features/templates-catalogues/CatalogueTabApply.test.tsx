@@ -7,7 +7,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import React from 'react';
 
-vi.mock('@/app/(resume)/builder/creation/_context/ResumeContext', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/creation/_context/ResumeContext', () => ({
   useResume: () => ({
     setResumeStyle: vi.fn(),
     sectionOrder: [],

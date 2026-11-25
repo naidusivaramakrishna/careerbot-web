@@ -24,13 +24,13 @@ type AnyData = Record<string, unknown> & {
 const ctx: { value: Record<string, unknown> } = { value: {} };
 const latest: { data: AnyData | null } = { data: null };
 
-vi.mock('@/app/(resume)/builder/creation/_context/ResumeContext', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/creation/_context/ResumeContext', () => ({
   useResume: () => ctx.value,
 }));
-vi.mock('@/app/(resume)/builder/creation/_context/ScoreContext', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/creation/_context/ScoreContext', () => ({
   useScore: () => ({ canonicalScore: 50, setCanonicalScore: vi.fn() }),
 }));
-vi.mock('@/app/(resume)/builder/creation/_hooks/useResumeScorePreview', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/creation/_hooks/useResumeScorePreview', () => ({
   useResumeScorePreview: () => ({ score: 50 }),
 }));
 vi.mock('@/modules/candidate-features/resume-builder/creation/_hooks/useValidation', () => ({

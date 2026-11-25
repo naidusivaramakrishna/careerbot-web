@@ -12,7 +12,7 @@ vi.mock("@/app/(resume)/templates/_utils/activeTemplateDomain", () => ({
   getAccountEmail: () => null,
   useAccountEmail: () => null,
 }));
-vi.mock("@/app/(resume)/builder/creation/_context/ResumeContext", () => ({
+vi.mock("@/modules/candidate-features/resume-builder/creation/_context/ResumeContext", () => ({
   useResume: () => ({ resumeData: { personalInfo: {}, resume_id: "r1" }, setResumeData: vi.fn(), resumeSource: "builder" }),
 }));
 vi.mock("next/navigation", () => ({ useSearchParams: () => ({ get: () => null }) }));

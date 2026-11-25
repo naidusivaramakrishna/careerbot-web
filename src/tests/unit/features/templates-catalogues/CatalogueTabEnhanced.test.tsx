@@ -15,7 +15,7 @@ import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
 import React from 'react';
 
 const { ctx } = vi.hoisted(() => ({ ctx: { resumeId: 'e1', resumeSource: 'enhanced' as string | null } }));
-vi.mock('@/app/(resume)/builder/creation/_context/ResumeContext', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/creation/_context/ResumeContext', () => ({
   useResume: () => ({
     setResumeStyle: vi.fn(),
     sectionOrder: [],

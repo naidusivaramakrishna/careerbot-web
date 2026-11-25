@@ -42,7 +42,7 @@ const mockSetSelectedTemplate = vi.fn().mockResolvedValue(undefined);
 const mockSetResumeStyle = vi.fn();
 const mockSetSectionOrder = vi.fn();
 
-vi.mock('@/app/(resume)/builder/creation/_context/ResumeContext', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/creation/_context/ResumeContext', () => ({
   useResume: () => ({
     selectedTemplate: null,
     setSelectedTemplate: mockSetSelectedTemplate,

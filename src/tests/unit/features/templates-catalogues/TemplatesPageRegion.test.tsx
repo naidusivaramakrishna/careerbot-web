@@ -31,7 +31,7 @@ vi.mock('@/api/resumeApi', () => ({
 vi.mock('@/hooks/useCatalogues', () => ({
   useCatalogues: () => ({ catalogues: [], loading: false, error: null, getCatalogue: vi.fn(), getCataloguesMap: () => ({}) }),
 }));
-vi.mock('@/app/(resume)/builder/creation/_utils/templateStyles', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/creation/_utils/templateStyles', () => ({
   STYLE_CATALOGUES: {
     galaxy: { label: 'Galaxy', description: 'g', swatches: ['#111'], style: { fontFamily: 'arial' }, template_id: 'clean_simple' },
     ocean: { label: 'Ocean', description: 'o', swatches: ['#222'], style: { fontFamily: 'arial' }, template_id: 'clean_simple' },

@@ -15,7 +15,7 @@ import { render, cleanup } from "@testing-library/react";
 import React from "react";
 import type { ResumeData, ResumeStyle } from "@/app/(resume)/builder/creation/_context/ResumeContext";
 
-vi.mock("@/app/(resume)/builder/creation/_context/ResumeContext", async (importOriginal) => ({
+vi.mock("@/modules/candidate-features/resume-builder/creation/_context/ResumeContext", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   useResume: () => ({
     resumeStyle: {

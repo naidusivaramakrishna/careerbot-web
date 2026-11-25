@@ -7,10 +7,12 @@
  * module instance (one React context) and keeps every old-path vi.mock of ResumeContext effective. This test proves: exact runtime names at
  * base and old === leaf identity (one InlineEditorContext); exact bridge and shim texts; exported types identical; relative imports
  * verbatim; leaves equal to their base blobs; mock-bypass guard; no product import of the leaves; front door unchanged.
+ * Part 6 (AB#3665) moved the real ResumeContext.tsx to the shim's module path and deleted the shim; every ResumeContext vi.mock now targets
+ * the leaf (resumeBuilderPart6Bridges.test.tsx). The checks below follow that state.
  * Delete together with the bridges in Stage 5.
  */
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, normalize } from "node:path";
 
 import React from "react";
@@ -193,7 +195,8 @@ const RELATIVE: Record<string, string[]> = {
 
 // old paths a moved file now bypasses (its relative import reaches the moved sibling or an already-moved leaf). A vi.mock of one of these
 // would silently stop replacing what the moved file loads. JobMatchTab.test now mocks the moved useSavedResumeSnapshot leaf (repointed
-// in this PR); every other bypassed path has no mocker. ResumeContext is NOT bypassed: the layout shim imports the old alias.
+// in this PR); every other bypassed path has no mocker. ResumeContext was NOT bypassed while the layout shim imported the old alias; part 6
+// (AB#3665) moved the real file to the module path, so its mocks now target the leaf.
 const C = "@/app/(resume)/builder/creation/";
 const RBE = "src/tests/unit/features/resume-builder-enhancer/";
 const FORMS = ["ProfessionalSummaryForm", "EducationForm", "WorkExperienceForm", "ProjectForm", "CertificationForm", "VolunteeringForm",
@@ -206,9 +209,6 @@ const BYPASSED_MOCKERS: Record<string, string[]> = Object.fromEntries([
 ].map((p) => [`${C}${p}`, [] as string[]]));
 
 const RESUME_CONTEXT_SHIM = `${RB}creation/_context/ResumeContext.ts`;
-const RESUME_CONTEXT_SHIM_TEXT =
-  `// @refactor-bridge ${AB}: layout shim for moved files importing '../_context/ResumeContext' / '../../_context/ResumeContext'; real file src/app/(resume)/builder/creation/_context/ResumeContext.tsx (not moved, #536) - delete in Stage 5\n` +
-  `export * from '@/app/(resume)/builder/creation/_context/ResumeContext';\n`;
 
 const gitFiles = (...args: string[]) =>
   execFileSync("git", ["grep", "-l", "--untracked", ...args], { cwd: process.cwd(), encoding: "utf8" }).split("\n").filter(Boolean);
@@ -335,8 +335,9 @@ describe("resume-builder part 3 bridges: editor parts, ResumeGPT, job match, AI 
     }
   });
 
-  it("the ResumeContext layout shim is a runtime re-export of the old path (one module, one context)", () => {
-    expect(read(`modules/${RESUME_CONTEXT_SHIM}`)).toBe(RESUME_CONTEXT_SHIM_TEXT);
+  it("the module ResumeContext path (the shim's, the real file since part 6 AB#3665) is the very module behind the old path (one context)", () => {
+    expect(existsSync(join(process.cwd(), "src/modules", RESUME_CONTEXT_SHIM)), RESUME_CONTEXT_SHIM).toBe(false);
+    expect(existsSync(join(process.cwd(), "src/modules", `${RESUME_CONTEXT_SHIM}x`))).toBe(true);
     expect(names(resumeContextShim as Mod)).toEqual(names(oldResumeContext as Mod));
     for (const k of names(oldResumeContext as Mod)) expect((resumeContextShim as Mod)[k], k).toBe((oldResumeContext as Mod)[k]);
     expect(typeof (resumeContextShim as Mod).useResume).toBe("function");
@@ -386,8 +387,8 @@ describe("resume-builder part 3 bridges: editor parts, ResumeGPT, job match, AI 
     expect(mockCall(p).test(`vi.mock("@/modules/${RB}creation/_components/editor/InlineEditorContext")`)).toBe(false);
     expect(mockCall(p).test(`vi.mock("${p}X")`)).toBe(false);
     expect(resolveSpec("src/tests/unit/x.test.ts", "react")).toBeNull();
-    // the scan finds real old-path mocks (ResumeContext is mocked by many tests and is NOT bypassed thanks to the shim)
-    expect(mockers(`${C}_context/ResumeContext`)).toContain(`${RBE}JobMatchTab.test.tsx`);
+    // the scan finds real mocks (ResumeContext is mocked by many tests, at its leaf since part 6 AB#3665)
+    expect(mockers(`@/modules/${RB}creation/_context/ResumeContext`)).toContain(`${RBE}JobMatchTab.test.tsx`);
   });
 
   it("no product file imports the moved leaves directly (importers keep the old paths)", () => {

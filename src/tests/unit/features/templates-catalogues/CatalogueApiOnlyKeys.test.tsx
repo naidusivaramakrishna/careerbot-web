@@ -47,7 +47,7 @@ vi.mock('@/modules/candidate-features/resume-builder/creation/_utils/templateSty
   },
   CATALOGUE_LAYOUT_MAP: {},
 }));
-vi.mock('@/app/(resume)/builder/creation/_context/ResumeContext', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/creation/_context/ResumeContext', () => ({
   useResume: () => ({
     setResumeStyle: vi.fn(),
     sectionOrder: [],

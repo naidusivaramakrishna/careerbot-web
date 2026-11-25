@@ -50,3 +50,7 @@ export * from './creation/_utils/sectionsConfig';
 // Part 5b-3 (AB#3612): creation/_components/PreviewPanel, editor/EditorTab, score/ScoreTab, resumeSidebar/ResumeSide moved here; NOT published here. The
 // builder page, useBuilderDisplayScore and ResumeSide import the leaves (no old-path bridge in a page bundle); the old paths are bridges for tests.
 // Still at old paths: ResumeContext (SHARED-NO-HOME). The "Still at old paths" lists above are superseded by this line for PreviewPanel, EditorTab, ResumeSide, ScoreTab.
+// Part 6 (AB#3665): ResumeContext and the last 22 used builder files (editor AddEntryButton + SummaryDetailsModal, score AiImprovements + BlankValueDialog,
+// _hooks, _lib, _utils, start importProgress + ResumeTableRow) moved here; NOT published here (importers keep the old bridge paths). The runtime
+// shim creation/_context/ResumeContext.ts is gone (the real ResumeContext.tsx is at that path). This supersedes every "Still at old paths" line
+// above: under app/(resume)/builder only route files, bridges, a colocated test and 13 unused files (Stage 5 delete list) remain.

@@ -26,7 +26,7 @@ vi.mock("@/modules/candidate-features/resume-builder/creation/_hooks/useAISugges
     generateSuggestions: vi.fn(),
   }),
 }));
-vi.mock("@/app/(resume)/builder/creation/_context/ResumeContext", () => ({
+vi.mock("@/modules/candidate-features/resume-builder/creation/_context/ResumeContext", () => ({
   useResume: () => ({ resumeData: { resume_id: "r1", serviceRecord: [] }, setResumeData: vi.fn() }),
 }));
 vi.mock("next/navigation", () => ({ useSearchParams: () => ({ get: () => null }) }));

@@ -90,7 +90,8 @@ describe("resume-builder part 5b-3 door bridges (AB#3612)", () => {
     expect(page).toContain(`@/modules/${RB}resumeSidebar/ResumeSide"`);
     expect(page).toContain(`@/modules/${RB}PreviewPanel"`);
     expect(page).not.toMatch(/"(\.\.\/_components|@\/app\/\(resume\)\/builder\/creation\/_components)\/(PreviewPanel|resumeSidebar\/ResumeSide)"/);
-    expect(read("app/(resume)/builder/creation/_hooks/useBuilderDisplayScore.ts")).toContain(`@/modules/${RB}PreviewPanel"`);
+    // useBuilderDisplayScore itself moved in part 6 (AB#3665): read the leaf
+    expect(read("modules/candidate-features/resume-builder/creation/_hooks/useBuilderDisplayScore.ts")).toContain(`@/modules/${RB}PreviewPanel"`);
     const side = read(`modules/${RB}resumeSidebar/ResumeSide.tsx`);
     expect(side).toContain('"../editor/EditorTab"');
     expect(side).toContain('"../score/ScoreTab"');

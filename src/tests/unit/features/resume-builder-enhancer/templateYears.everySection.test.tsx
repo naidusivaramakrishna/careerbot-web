@@ -20,7 +20,7 @@ import TemplateThree from '@/app/(resume)/builder/creation/_components/templates
 import TemplateFour from '@/app/(resume)/builder/creation/_components/templates/TemplateFour';
 import TemplateFive from '@/app/(resume)/builder/creation/_components/templates/TemplateFive';
 
-vi.mock('@/app/(resume)/builder/creation/_context/ResumeContext', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/creation/_context/ResumeContext', () => ({
   useResume: () => ({
     resumeStyle: { fontFamily: 'Arial', nameFontSize: '15pt', headingFontSize: '12pt', bodyFontSize: '11pt', lineSpacing: '1.4',
       headingColor: '#111111', bodyColor: '#333333', bold: false, italic: false },

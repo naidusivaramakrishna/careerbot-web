@@ -484,8 +484,8 @@ describe("resume-builder part 4 bridges: the 29 section editors (AB#3499)", () =
     expect(mockCall(p).test(`vi.mock("@/modules/${RB}creation/_hooks/useValidation")`)).toBe(false);
     expect(mockCall(p).test(`vi.mock("${p}X")`)).toBe(false);
     expect(resolveSpec("src/tests/unit/x.test.ts", "react")).toBeNull();
-    // the scan finds real old-path mocks (ResumeContext is mocked by many tests and is NOT bypassed thanks to the shim)
-    expect(mockers(`${C}_context/ResumeContext`)).toContain("src/tests/unit/features/resume-builder-enhancer/JobMatchTab.test.tsx");
+    // the scan finds real mocks (ResumeContext is mocked by many tests, at its leaf since part 6 AB#3665)
+    expect(mockers(`@/modules/${RB}creation/_context/ResumeContext`)).toContain("src/tests/unit/features/resume-builder-enhancer/JobMatchTab.test.tsx");
   });
 
   it("no test scans a bridge-only folder (or reads a bridge file) by path without the moved counterpart", () => {
