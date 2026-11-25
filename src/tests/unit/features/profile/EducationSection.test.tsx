@@ -22,7 +22,7 @@ const mockGetEducation = vi.fn();
 const mockUpdateEducation = vi.fn();
 const mockDeleteEducation = vi.fn();
 
-vi.mock('@/api/userApi', () => ({
+vi.mock('@/modules/candidate-features/profile/userApi', () => ({
   getEducation: (...args: unknown[]) => mockGetEducation(...args),
   updateEducation: (...args: unknown[]) => mockUpdateEducation(...args),
   deleteEducation: (...args: unknown[]) => mockDeleteEducation(...args),

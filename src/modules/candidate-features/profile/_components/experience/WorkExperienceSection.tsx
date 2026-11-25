@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useCallback } from "react";
 import { toast } from "sonner";
-import { getExperience, updateExperience, deleteExperience, Experience } from "@/api/userApi";
+import { getExperience, updateExperience, deleteExperience, Experience } from "../../userApi";
 import { addExperienceItem } from "../../_utils/autoFillHelper";
 import ExperienceForm from "./ExperienceForm";
 import ExperienceList from "./ExperienceList";
@@ -10,7 +10,7 @@ import { ExperienceSectionProps, ValidationError } from "../../_types/experience
 import { useProfileContext } from "../../context/ProfileContext";
 import { useDashboardRefresh } from "@/modules/foundation/dashboard-refresh/doors/dashboardRefresh";
 import ExperienceEmptyState from "./ExperienceEmptyState";
-import Modal from "@/components/common/Modal";
+import Modal from "@/modules/foundation/ui/doors/Modal";
 import ConfirmDeleteModal from "../ConfirmDeleteModal";
 interface WorkExperienceSectionProps extends ExperienceSectionProps {
     isAutoFill?: boolean; // Flag to indicate if data is from resume/LinkedIn import

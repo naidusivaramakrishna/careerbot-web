@@ -24,7 +24,7 @@ import {
     SkillAutoFillRequest,
     CertificationAutoFillRequest,
     ProjectAutoFillRequest,
-} from "@/api/userApi";
+} from "../userApi";
 
 /**
  * Adds education with proper endpoint selection

@@ -1,4 +1,4 @@
-import { EmploymentInfo } from "@/api/userApi";
+import { EmploymentInfo } from "../userApi";
 
 export interface ProfileData {
     personalInformation?: {

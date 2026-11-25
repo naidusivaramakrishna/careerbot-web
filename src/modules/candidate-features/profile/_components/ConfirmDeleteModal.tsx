@@ -1,6 +1,6 @@
 "use client";
 
-import Modal from "@/components/common/Modal";
+import Modal from "@/modules/foundation/ui/doors/Modal";
 import { Trash2 } from "lucide-react";
 
 interface ConfirmDeleteModalProps {

@@ -140,6 +140,21 @@ import * as door_ui_Button from "@/modules/foundation/ui/doors/Button";
 import * as leaf_ui_Button from "@/modules/foundation/ui/Button";
 import * as door_rc_TemplatePreviewRenderer from "@/modules/candidate-features/resume-core/doors/TemplatePreviewRenderer";
 import leaf_rc_TemplatePreviewRenderer from "@/modules/candidate-features/resume-core/components/templates/TemplatePreviewRenderer";
+// AB#3664 finish pass candidate-features/profile (parseWarnings: the AB#3663 import above)
+import * as door_ui_Modal from "@/modules/foundation/ui/doors/Modal";
+import * as leaf_ui_Modal from "@/modules/foundation/ui/Modal";
+import * as door_ui_Tabs from "@/modules/foundation/ui/doors/Tabs";
+import * as leaf_ui_Tabs from "@/modules/foundation/ui/Tabs";
+import * as door_ui_MultiSelectAutocomplete from "@/modules/foundation/ui/doors/MultiSelectAutocomplete";
+import * as leaf_ui_MultiSelectAutocomplete from "@/modules/foundation/ui/MultiSelectAutocomplete";
+import * as door_ui_SearchableCombobox from "@/modules/foundation/ui/doors/SearchableCombobox";
+import * as leaf_ui_SearchableCombobox from "@/modules/foundation/ui/SearchableCombobox";
+import * as door_utils_dateHelpers from "@/modules/foundation/utils/doors/dateHelpers";
+import * as leaf_utils_dateHelpers from "@/modules/foundation/utils/dateHelpers";
+import * as door_utils_formatDate from "@/modules/foundation/utils/doors/formatDate";
+import * as leaf_utils_formatDate from "@/modules/foundation/utils/formatDate";
+import * as door_resume_core_resumeParsingApi from "@/modules/candidate-features/resume-core/doors/resumeParsingApi";
+import * as leaf_resume_core_resumeParsingApi from "@/modules/candidate-features/resume-core/resumeParsingApi";
 
 type Mod = Record<string, unknown>;
 const SRC = join(process.cwd(), "src");
@@ -230,6 +245,14 @@ const DOORS: Array<[string, Mod, Mod, string, boolean]> = [
   // the leaf's default export under the name the old bridge src/components/templates uses (same pattern as the CodeEditor row)
   ["candidate-features/resume-core/doors/TemplatePreviewRenderer.ts", door_rc_TemplatePreviewRenderer as Mod,
     { TemplatePreviewRenderer: leaf_rc_TemplatePreviewRenderer }, "../components/templates/TemplatePreviewRenderer", true],
+  // AB#3664 finish pass candidate-features/profile (import rewires); its parseWarnings door is the AB#3663 row above (same file)
+  ["foundation/ui/doors/Modal.ts", door_ui_Modal as Mod, leaf_ui_Modal as Mod, "../Modal", true],
+  ["foundation/ui/doors/Tabs.ts", door_ui_Tabs as Mod, leaf_ui_Tabs as Mod, "../Tabs", true],
+  ["foundation/ui/doors/MultiSelectAutocomplete.ts", door_ui_MultiSelectAutocomplete as Mod, leaf_ui_MultiSelectAutocomplete as Mod, "../MultiSelectAutocomplete", true],
+  ["foundation/ui/doors/SearchableCombobox.ts", door_ui_SearchableCombobox as Mod, leaf_ui_SearchableCombobox as Mod, "../SearchableCombobox", true],
+  ["foundation/utils/doors/dateHelpers.ts", door_utils_dateHelpers as Mod, leaf_utils_dateHelpers as Mod, "../dateHelpers", false],
+  ["foundation/utils/doors/formatDate.ts", door_utils_formatDate as Mod, leaf_utils_formatDate as Mod, "../formatDate", false],
+  ["candidate-features/resume-core/doors/resumeParsingApi.ts", door_resume_core_resumeParsingApi as Mod, leaf_resume_core_resumeParsingApi as Mod, "../resumeParsingApi", false],
 ];
 
 // one-name doors of a multi-export leaf: the door must export exactly these names (not the whole leaf)

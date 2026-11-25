@@ -23,7 +23,7 @@ const mockGetCertification = vi.fn();
 const mockUpdateCertification = vi.fn();
 const mockDeleteCertification = vi.fn();
 
-vi.mock('@/api/userApi', () => ({
+vi.mock('@/modules/candidate-features/profile/userApi', () => ({
   getCertification: (...args: unknown[]) => mockGetCertification(...args),
   updateCertification: (...args: unknown[]) => mockUpdateCertification(...args),
   deleteCertification: (...args: unknown[]) => mockDeleteCertification(...args),

@@ -1,6 +1,6 @@
 import { memo, useMemo } from "react";
 import { Calendar, GraduationCap, Pencil, Trash2 } from "lucide-react";
-import { Education } from "@/api/userApi";
+import { Education } from "../../userApi";
 import { format } from "date-fns";
 
 interface Props {

@@ -5,8 +5,8 @@ import {
     EmploymentInfo,
     getEmploymentInfo,
     updateEmploymentInfo,
-} from "@/api/userApi";
-import Modal from "@/components/common/Modal";
+} from "../../userApi";
+import Modal from "@/modules/foundation/ui/doors/Modal";
 import { useProfileContext } from "../../context/ProfileContext";
 import { ProfileData } from "../../_types/ProfileData";
 import EmploymentInfoEmptyState from "./EmploymentInfoEmptyState";

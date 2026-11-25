@@ -4,7 +4,7 @@ import React, { useRef, useState, useMemo, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { mapResumeToProfile } from "../_utils/resumeMapper";
-import { logger } from "@/lib/logger";
+import { logger } from "@/modules/foundation/logger/doors/logger";
 import type { ProfileData } from "../_types/ProfileData";
 
 import {
@@ -27,13 +27,13 @@ import {
     uploadResume,
     updateEmploymentInfo,
     getEmploymentInfo,
-} from "@/api/userApi";
+} from "../userApi";
 
 import { useProfileContext } from '../context/ProfileContext'
-import { ResumeExtractResponse, extractResume } from "@/api/resumeParsingApi";
+import { ResumeExtractResponse, extractResume } from "@/modules/candidate-features/resume-core/doors/resumeParsingApi";
 import { useDashboardRefresh } from "@/modules/foundation/dashboard-refresh/doors/dashboardRefresh";
 import { Crown, MessageSquare, Upload, User, CheckCircle } from "lucide-react";
-import { notifyOcrOutOfTime } from "@/utils/parseWarnings";
+import { notifyOcrOutOfTime } from "@/modules/candidate-features/resume-core/doors/parseWarnings";
 
 interface RightSectionProps {
     completeness: number;

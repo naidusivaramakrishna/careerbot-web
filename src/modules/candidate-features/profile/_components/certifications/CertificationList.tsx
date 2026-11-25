@@ -1,4 +1,4 @@
-import { Certification } from "@/api/userApi";
+import { Certification } from "../../userApi";
 import CertificationCard from "./CertificationCard";
 import { Plus } from "lucide-react";
 

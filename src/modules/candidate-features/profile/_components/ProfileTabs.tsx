@@ -3,7 +3,7 @@ import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import EducationSection from "./education/EducationSection";
 import CertificationsSection from "./certifications/CertificationsSection";
 import { useProfileContext } from "../context/ProfileContext";
-import Tabs from "@/components/common/Tabs";
+import Tabs from "@/modules/foundation/ui/doors/Tabs";
 import { ProfileData } from "../_types/ProfileData";
 import { PersonalInfoRef } from "../_types/PersonalInfoRef";
 import WorkExperienceSection from "./experience/WorkExperienceSection";

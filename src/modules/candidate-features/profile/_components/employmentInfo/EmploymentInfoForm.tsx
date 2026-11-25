@@ -1,6 +1,6 @@
 import { useCallback } from "react";
-import { EmploymentInfo } from "@/api/userApi";
-import MultiSelectAutocomplete from "@/components/common/MultiSelectAutocomplete";
+import { EmploymentInfo } from "../../userApi";
+import MultiSelectAutocomplete from "@/modules/foundation/ui/doors/MultiSelectAutocomplete";
 import {
     industries, roles, locations, jobTypes, noticePeriod,
     ynOptions, disabilityOptions, workModeOptions, genderOptions, employmentStatusOptions,
