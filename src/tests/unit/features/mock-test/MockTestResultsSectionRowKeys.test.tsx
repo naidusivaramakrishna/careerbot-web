@@ -19,18 +19,18 @@ vi.mock('next/navigation', () => ({
 
 // The REAL mapper runs: only the HTTP response is faked.
 const httpPost = vi.hoisted(() => vi.fn());
-vi.mock('@/lib/http', async (orig) => ({
+vi.mock('@/modules/foundation/http/http', async (orig) => ({
   ...(await orig<typeof import('@/lib/http')>()),
   httpClient: { ...((await orig<typeof import('@/lib/http')>()).httpClient), post: httpPost, get: vi.fn() },
 }));
-vi.mock('@/api/mockTestApi', async (orig) => ({
-  ...(await orig<typeof import('@/api/mockTestApi')>()),
+vi.mock('@/modules/candidate-features/practice/mockTestApi', async (orig) => ({
+  ...(await orig<typeof import('@/modules/candidate-features/practice/mockTestApi')>()),
   getSessionById: vi.fn(async () => null),
   getSessionVideoEvaluation: vi.fn(async () => null),
 }));
 
 import MockTestResultsPage from '@/app/(interview)/mock-test/results/[id]/page';
-import { getParentSessionResult } from '@/api/mockTestApi';
+import { getParentSessionResult } from '@/modules/candidate-features/practice/mockTestApi';
 
 const sectionScores = [
   { section_id: 'quant-1', section_name: 'Aptitude', correct: 8, wrong: 2, skipped: 0, total: 10 },
