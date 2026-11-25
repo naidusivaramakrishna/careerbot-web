@@ -16,7 +16,11 @@ interface TestHistory {
   testName: string;
   score: number;
   total: number;
-  // No per-attempt question count is shown (see HistoryRecord.question_count_unknown).
+  // No per-attempt question count, % or grade is shown, and the attempt is
+  // left out of the score chart and the grade filters (see
+  // HistoryRecord.question_count_unknown). Owner decision 2026-11-25: until
+  // careerbot-api#897 sends section rows, a custom attempt's % and grade here
+  // would come from the inflated total and can read lower than on Results.
   countUnknown: boolean;
   accuracy: number;
   grade: 'Excellent' | 'Good' | 'Average' | 'Needs Improvement';
@@ -70,6 +74,10 @@ const gradeConfig = (grade: TestHistory['grade']) => {
     default:                 return { bg: '#fee2e2', text: '#991b1b', label: 'D', dot: '#ef4444' };
   }
 };
+
+// Why a custom attempt shows a dash for % and grade (sr-only text and tooltip).
+const SCORE_HIDDEN_REASON = 'Score for custom tests is not available here yet, open View result to see it';
+const GRADE_HIDDEN_REASON = 'Grade for custom tests is not available here yet, open View result to see it';
 
 const filterOptions = ['All Results', 'Excellent', 'Good', 'Average', 'Needs Improvement'] as const;
 type FilterOption = typeof filterOptions[number];
@@ -157,8 +165,10 @@ export default function MockTestHistoryPage() {
   const filtered = historyData
     .filter(t => {
       const matchSearch = t.testName.toLowerCase().includes(search.toLowerCase());
+      // A custom attempt's grade is hidden (countUnknown), so it matches only
+      // "All Results", never a grade chip.
       const matchFilter =
-        filter === 'All Results' || t.grade === filter;
+        filter === 'All Results' || (!t.countUnknown && t.grade === filter);
       return matchSearch && matchFilter;
     })
     .sort((a, b) => {
@@ -167,8 +177,11 @@ export default function MockTestHistoryPage() {
       return sortLatest ? dateB - dateA : dateA - dateB;
     });
 
+  // A custom attempt's % is hidden (countUnknown), so it is not plotted and
+  // does not count towards the chart's average.
   const chartData: ChartDataPoint[] = useMemo(() => {
-    return [...historyData]
+    return historyData
+      .filter(t => !t.countUnknown)
       .sort((a, b) => {
         const dateA = new Date(a.date.split('-').reverse().join('-')).getTime();
         const dateB = new Date(b.date.split('-').reverse().join('-')).getTime();
@@ -181,6 +194,7 @@ export default function MockTestHistoryPage() {
         testName: t.testName,
       }));
   }, [historyData]);
+  const unplottedCount = historyData.length - chartData.length;
 
   const averageScore = useMemo(() => {
     if (chartData.length === 0) return 0;
@@ -295,7 +309,12 @@ export default function MockTestHistoryPage() {
             <div className="flex items-baseline justify-between mb-5 flex-wrap gap-2">
               <div>
                 <h3 className="text-base font-bold" style={{ color: '#0F172A' }}>Score progress</h3>
-                <p className="text-xs mt-0.5" style={{ color: '#64748B' }}>Accuracy trend across {chartData.length} tests</p>
+                <p className="text-xs mt-0.5" style={{ color: '#64748B' }}>
+                  Accuracy trend across {historyData.length} tests
+                  {unplottedCount > 0 && (
+                    <> · {unplottedCount} custom {unplottedCount === 1 ? 'test' : 'tests'} not plotted until {unplottedCount === 1 ? 'its' : 'their'} score is available</>
+                  )}
+                </p>
               </div>
               <div className="flex items-center gap-4 text-[11px] font-semibold" style={{ color: '#94A3B8' }}>
                 <span className="flex items-center gap-1.5">
@@ -439,12 +458,28 @@ export default function MockTestHistoryPage() {
                         </p>
                       </div>
                       <div className="flex items-center gap-3 shrink-0 text-xs">
-                        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-bold"
-                          style={{ background: cfg.bg, color: cfg.text }}>
-                          <span className="w-1.5 h-1.5 rounded-full" style={{ background: cfg.dot }} />
-                          {cfg.label} · {test.grade}
-                        </span>
-                        <span className="font-bold tabular-nums" style={{ color: accColor }}>{test.accuracy}%</span>
+                        {test.countUnknown ? (
+                          <>
+                            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-bold"
+                              style={{ background: '#F1F5F9', color: '#64748B' }} title={GRADE_HIDDEN_REASON}>
+                              <span aria-hidden="true">—</span>
+                              <span className="sr-only">{GRADE_HIDDEN_REASON}</span>
+                            </span>
+                            <span className="font-bold tabular-nums" style={{ color: '#94A3B8' }} title={SCORE_HIDDEN_REASON}>
+                              <span aria-hidden="true">—</span>
+                              <span className="sr-only">{SCORE_HIDDEN_REASON}</span>
+                            </span>
+                          </>
+                        ) : (
+                          <>
+                            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-bold"
+                              style={{ background: cfg.bg, color: cfg.text }}>
+                              <span className="w-1.5 h-1.5 rounded-full" style={{ background: cfg.dot }} />
+                              {cfg.label} · {test.grade}
+                            </span>
+                            <span className="font-bold tabular-nums" style={{ color: accColor }}>{test.accuracy}%</span>
+                          </>
+                        )}
 
                         <div className="relative" ref={openMenu === menuKey ? menuRef : null}>
                           <button

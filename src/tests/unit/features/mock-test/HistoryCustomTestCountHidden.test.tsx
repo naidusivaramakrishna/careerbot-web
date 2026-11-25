@@ -6,9 +6,14 @@
 // Until careerbot-api#897 sends section_scores, History shows "— questions" for
 // a custom attempt. A company (full) attempt keeps its count exactly as before,
 // and a custom attempt whose record does carry section rows shows the
-// collapsed count. Scores, %, grade are not touched here.
+// collapsed count.
+// Owner decision 2026-11-25 ("Also hide % and grade"): the % and grade of such
+// an attempt come from the same inflated total (50% on History vs 75% on
+// Results), so History shows '—' for them too, leaves the attempt out of the
+// score chart and its average, and matches it only under "All Results". The
+// record itself (and Results) keeps its numbers.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
 const httpGet = vi.hoisted(() => vi.fn());
@@ -86,8 +91,25 @@ describe('mock-test History: a custom attempt shows no per-attempt question coun
     expect(row).not.toHaveTextContent('60 questions');
     // Screen readers get a reason instead of a bare dash.
     expect(screen.getByText('Question count for custom tests is not available yet')).toHaveClass('sr-only');
-    // The score shown is unchanged.
-    expect(row).toHaveTextContent('50%');
+  });
+
+  it('renders "—" for the % and grade of a custom attempt, never the inflated values', async () => {
+    respond([customAggregate]);
+    render(<MockTestHistoryPage />);
+    const row = (await screen.findByText('Custom Test')).closest('li')!;
+    // 30/60 -> 50% and an F ("D · Needs Improvement") from the inflated total.
+    expect(row).not.toHaveTextContent('50%');
+    expect(row).not.toHaveTextContent('Needs Improvement');
+    expect(row).not.toHaveTextContent('D ·');
+    const score = screen.getByText('Score for custom tests is not available here yet, open View result to see it');
+    const grade = screen.getByText('Grade for custom tests is not available here yet, open View result to see it');
+    expect(score).toHaveClass('sr-only');
+    expect(grade).toHaveClass('sr-only');
+    // The visible dash is hidden from screen readers, which read the reason.
+    expect(score.previousElementSibling).toHaveTextContent('—');
+    expect(score.previousElementSibling).toHaveAttribute('aria-hidden', 'true');
+    expect(grade.previousElementSibling).toHaveTextContent('—');
+    expect(grade.previousElementSibling).toHaveAttribute('aria-hidden', 'true');
   });
 
   it('keeps the count for a full (company) attempt', async () => {
@@ -96,6 +118,10 @@ describe('mock-test History: a custom attempt shows no per-attempt question coun
     const row = (await screen.findByText('TCS NQT')).closest('li')!;
     expect(row).toHaveTextContent('80 questions');
     expect(row).not.toHaveTextContent('— questions');
+    // % and grade unchanged: 60/80 -> 75%, C.
+    expect(row).toHaveTextContent('75%');
+    expect(row).toHaveTextContent('C · Average');
+    expect(row).not.toHaveTextContent('—');
   });
 
   it('shows the collapsed count for a custom attempt once its record carries section rows', async () => {
@@ -103,5 +129,48 @@ describe('mock-test History: a custom attempt shows no per-attempt question coun
     render(<MockTestHistoryPage />);
     const row = (await screen.findByText('Custom Test')).closest('li')!;
     expect(row).toHaveTextContent('40 questions');
+    // % and grade from the collapsed rows (30/40), as on Results.
+    expect(row).toHaveTextContent('75%');
+    expect(row).toHaveTextContent('C · Average');
+    expect(row).not.toHaveTextContent('—');
+  });
+
+  it('leaves a count-unknown custom attempt out of the score chart and its average', async () => {
+    const full2 = { ...fullAggregate, session_id: 'f2', overall_score: 85, overall_marks: 68, submitted_at: '2026-11-22T10:00:00Z' };
+    respond([customAggregate, fullAggregate, full2]);
+    render(<MockTestHistoryPage />);
+    await screen.findByText('Custom Test');
+    // Average of 75% and 85% only; with the inflated 50% it would be 70%.
+    expect(screen.getByText(/Avg \(80%\)/)).toBeInTheDocument();
+    expect(screen.queryByText(/Avg \(70%\)/)).not.toBeInTheDocument();
+    // The attempt count is unchanged; a hint says why one is not plotted.
+    expect(screen.getByText(/Accuracy trend across 3 tests/)).toHaveTextContent(
+      'Accuracy trend across 3 tests · 1 custom test not plotted until its score is available',
+    );
+    expect(screen.getByText(/Showing/)).toHaveTextContent('Showing 3 of 3');
+  });
+
+  it('keeps a custom attempt with section rows in the chart, with no hint', async () => {
+    const customRows = { ...customAggregate, section_scores: [sectionRow('arithmetic', 15, 5, 0), sectionRow('reasoning', 15, 5, 0)] };
+    respond([customRows, fullAggregate]);
+    render(<MockTestHistoryPage />);
+    await screen.findByText('Custom Test');
+    // 75% (30/40 from the rows) and 75% -> 75%.
+    expect(screen.getByText(/Avg \(75%\)/)).toBeInTheDocument();
+    expect(screen.getByText(/Accuracy trend across 2 tests/)).not.toHaveTextContent('not plotted');
+  });
+
+  it('matches a count-unknown custom attempt only under "All Results", never a grade chip', async () => {
+    respond([customAggregate, { ...fullAggregate, session_id: 'f3', overall_score: 40, overall_marks: 32 }]);
+    render(<MockTestHistoryPage />);
+    await screen.findByText('Custom Test');
+    fireEvent.click(screen.getByRole('button', { name: 'Needs Improvement' }));
+    // The company attempt (40%, F) is listed; the custom one (inflated F) is not.
+    expect(screen.queryByText('Custom Test')).not.toBeInTheDocument();
+    expect(screen.getByText('TCS NQT')).toBeInTheDocument();
+    expect(screen.getByText(/Showing/)).toHaveTextContent('Showing 1 of 2');
+    fireEvent.click(screen.getByRole('button', { name: 'All Results' }));
+    expect(screen.getByText('Custom Test')).toBeInTheDocument();
+    expect(screen.getByText(/Showing/)).toHaveTextContent('Showing 2 of 2');
   });
 });
