@@ -16,6 +16,8 @@ interface TestHistory {
   testName: string;
   score: number;
   total: number;
+  // No per-attempt question count is shown (see HistoryRecord.question_count_unknown).
+  countUnknown: boolean;
   accuracy: number;
   grade: 'Excellent' | 'Good' | 'Average' | 'Needs Improvement';
   date: string;
@@ -52,6 +54,7 @@ const mapRecord = (r: HistoryRecord): TestHistory => {
     testName: r.company_name ?? 'Custom Test',
     score: r.score,
     total: r.total,
+    countUnknown: r.question_count_unknown === true,
     accuracy: r.accuracy,
     grade: mapGrade(r.grade),
     date,
@@ -426,7 +429,13 @@ export default function MockTestHistoryPage() {
                       <div className="min-w-0">
                         <p className="font-bold truncate" style={{ color: '#000' }}>{test.testName}</p>
                         <p className="text-xs mt-0.5" style={{ color: '#94A3B8' }}>
-                          {test.date} · {test.time} · {test.total} questions
+                          {test.date} · {test.time} ·{' '}
+                          {test.countUnknown
+                            ? <span title="Question count for custom tests is not available yet">
+                                <span aria-hidden="true">— questions</span>
+                                <span className="sr-only">Question count for custom tests is not available yet</span>
+                              </span>
+                            : <>{test.total} questions</>}
                         </p>
                       </div>
                       <div className="flex items-center gap-3 shrink-0 text-xs">

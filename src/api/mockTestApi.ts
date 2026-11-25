@@ -1234,6 +1234,13 @@ export interface HistoryRecord {
   accuracy: number;
   grade: string;
   submitted_at: string;
+  // True when `total` is careerbot-api's aggregate for a Custom Builder attempt
+  // (no company). That aggregate sums every section row, an abandoned/retried
+  // ghost section included, and without the rows the web cannot tell a real
+  // 60-question custom attempt from 40 + a ghost, so History shows no count
+  // for it. False once the record carries section_scores (careerbot-api#897)
+  // and for every company attempt, whose count is shown as before.
+  question_count_unknown?: boolean;
 }
 
 /**
@@ -1303,7 +1310,11 @@ export const getMockTestHistory = async (): Promise<HistoryRecord[]> => {
         // aggregate cannot show whether the extra row was answered, so a
         // retried section that WAS partly answered (Results keeps both rows)
         // is capped too, as is a hand-edited `categories` URL with a fifth
-        // section; neither is a path the app creates today.
+        // section; neither is a path the app creates today. Because of that
+        // limit, History shows no count for a custom attempt at all
+        // (question_count_unknown below). Hiding the count changes nothing
+        // else: score, % and grade stay as computed here, so a capped custom
+        // attempt still shows score / MAX_ATTEMPT_QUESTIONS until careerbot-api#897.
         const sentTotal = record.total ?? record.total_marks ?? record.question_count;
         const sentScore = record.score ?? record.overall_marks;
         // careerbot-api's timestamps are UTC; read one without a zone as UTC
@@ -1366,6 +1377,13 @@ export const getMockTestHistory = async (): Promise<HistoryRecord[]> => {
           accuracy: accuracy,
           grade: grade,
           submitted_at: record.submitted_at || record.created_at,
+          // A custom attempt has no company_id (generateMockTest never sends
+          // one for it) and no company_name; 'custom' is the app's own id for
+          // the same case. A record that names its company (e.g. a session
+          // started before company_template_id was sent) is a company attempt
+          // and keeps its count.
+          question_count_unknown: !fromSections && !record.company_name
+            && (!record.company_id || record.company_id === 'custom'),
         } as HistoryRecord;
       });
 
