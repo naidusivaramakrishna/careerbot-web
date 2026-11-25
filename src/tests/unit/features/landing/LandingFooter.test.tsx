@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import LandingFooter from '@/modules/b2c/marketing/landing/LandingFooter';
 import BrandLogo from '@/modules/b2c/marketing/landing/BrandLogo';
@@ -32,6 +32,21 @@ describe('LandingFooter links', () => {
       'Jobs',
       'Explore',
     ]);
+  });
+
+  it('keeps the link groups in a real Footer navigation landmark (a box, not display: contents)', () => {
+    render(<LandingFooter />);
+
+    const nav = screen.getByRole('navigation', { name: 'Footer' });
+    // display: contents can drop the element, and its landmark, from the accessibility tree in some browsers.
+    expect(nav.classList.contains('contents')).toBe(false);
+    expect(nav.classList.contains('grid')).toBe(true);
+    // On desktop it takes the four columns and both rows beside the brand block, with the same track ratios.
+    for (const cls of ['min-[1021px]:col-span-4', 'min-[1021px]:row-span-2', 'min-[1021px]:grid-cols-[1fr_1.15fr_.95fr_1fr]']) {
+      expect(nav.classList.contains(cls)).toBe(true);
+    }
+    expect(within(nav).getAllByRole('heading', { level: 3 })).toHaveLength(7);
+    expect(within(nav).getByRole('link', { name: 'Resume Builder' })).toHaveAttribute('href', '/builder');
   });
 
   it('sends the Mock Test category links to the browse page, not to a ?category= URL the custom-test page ignores', () => {

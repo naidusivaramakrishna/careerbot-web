@@ -57,7 +57,10 @@ async function countAppliedFixes(result: EnhanceResult): Promise<number> {
   }
 }
 
-const MAX_FILE_SIZE_MB = 10;
+// The parse endpoint's limit: careerbot-api config/settings.py MAX_FILE_SIZE_MB = 5, checked there as
+// MAX_FILE_SIZE_MB * 1024 * 1024 bytes (MiB), the same definition the ATS upload uses (ats/utils/helpers.ts).
+const MAX_FILE_SIZE_MB = 5;
+const MAX_FILE_SIZE_BYTES = MAX_FILE_SIZE_MB * 1024 * 1024;
 
 /**
  * The API refused the role: `target_role_required` (the resume names none), or a 422 whose
@@ -231,7 +234,7 @@ export default function UploadResumeModal({ isOpen, onClose }: UploadResumeModal
     id === "personal" ? facts.personal : id === "experience" ? facts.experience : id === "sections" ? facts.sections : undefined;
 
   const validateFile = (file: File): string | null => {
-    if (file.size > MAX_FILE_SIZE_MB * 1024 * 1024) {
+    if (file.size > MAX_FILE_SIZE_BYTES) {
       return `File exceeds ${MAX_FILE_SIZE_MB}MB limit.`;
     }
     const allowed = [

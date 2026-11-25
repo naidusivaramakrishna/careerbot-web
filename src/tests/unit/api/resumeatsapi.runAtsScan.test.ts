@@ -82,6 +82,15 @@ describe("runAtsScan (dashboard ATS step) finds the role on the stored resume", 
     for (const key of ["atsAnalysis_r-1", "atsAnalysisData"]) expect(JSON.parse(localStorage.getItem(key)!).scan_mode).toBe("manual");
   });
 
+  // Round 8: a scan this code makes is shown only with an owner record naming the signed-in account (atsAnalysisStore.ts).
+  it("marks the stored scan as owner-required", async () => {
+    mocks.getResume.mockResolvedValue(storedDoc({ headline: "Software Developer" }));
+
+    await runAtsScan("r-1");
+
+    for (const key of ["atsAnalysis_r-1", "atsAnalysisData"]) expect(JSON.parse(localStorage.getItem(key)!).owner_required).toBe(true);
+  });
+
   it("stores no estimate that is below the score or above 100", async () => {
     mocks.getResume.mockResolvedValue(storedDoc({ headline: "Software Developer" }));
     for (const estimate of [40, 140]) {

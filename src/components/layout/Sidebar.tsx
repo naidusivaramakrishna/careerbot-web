@@ -9,6 +9,7 @@ import { useDashboard } from "@/contexts/DashboardContext";
 import { useHasCollegeMembership, useStudentCollege } from "@/hooks/useCollegeMembership";
 import { useCollegeDisabledFeatures } from "@/hooks/useCollegeFeatureAccess";
 import { withoutDisabledFeatures } from "@/lib/collegeFeatures";
+import { atsScanClaimsSettled, currentAccount, forgetResumePath, hasRememberedAtsPath, hasRememberedResumePath, recallResumePath, resumeIdOfEditorPath, recordAtsVisit, recordResumeVisit, resolveAtsEntryPath, visitsRecorded } from "@/lib/resumeNavMemory";
 import {
   EnterpriseChevronRightIcon as IcoChevronRight,
   EnterpriseDashboardIcon as IcoDashboard,
@@ -362,28 +363,104 @@ export default function Sidebar() {
 
   const activeId = activeNavId(navGroups, pathname);
 
-  // Track the last resume-related page the user visited so the resume icon restores it exactly
+  // Track the last resume-related page the user visited so the resume icon restores it exactly.
+  // (The editor has no sidebar: builder/creation/layout.tsx records its own path.)
+  // The same for ATS Scan, so coming back lands on the breakdown instead of an empty upload page.
+  // Each page is recorded for the signed-in account and only restored for it (resumeNavMemory.ts). Recording and
+  // restoring both read the account fresh, so they agree after another tab signs a different account in.
+  // A visit is kept even when the user leaves before the account check answers (only a newer visit replaces it).
+  // The report page records a change of its resume_id itself: the route stays the same, so this effect does not rerun.
+  // navSeq: a newer click, a submenu link, a page change or the sidebar unmounting makes an awaited restore stale,
+  // so it never navigates over where the user went meanwhile.
+  const navSeq = useRef(0);
   useEffect(() => {
+    navSeq.current += 1;
+    const search = typeof window !== 'undefined' ? window.location.search : '';
+    // Only an editor is remembered, not the list: the editor has no sidebar, so its only way to another feature is Back to
+    // the list, and a remembered list would always win over the resume the user was working on. Resume reopens that
+    // resume; the list (or the start page) is where it goes when no resume is remembered.
     if (pathname.startsWith('/builder/creation/')) {
-      const search = typeof window !== 'undefined' ? window.location.search : '';
-      sessionStorage.setItem('last_resume_path', pathname + search);
-    } else if (pathname === '/builder/start/list' || pathname === '/builder/start') {
-      sessionStorage.setItem('last_resume_path', pathname);
+      recordResumeVisit(pathname, search);
+    } else if (pathname === '/atslogin' || pathname.startsWith('/atslogin/')) {
+      recordAtsVisit(pathname, search);
     }
+    return () => { navSeq.current += 1; };
   }, [pathname]);
+
+  /** A submenu link: like any other navigation, it makes a pending Resume / ATS Scan restore stale. */
+  const navigateTo = (path: string) => {
+    navSeq.current += 1;
+    router.push(path);
+  };
 
   const handleNavigation = async (item: { id: string; path: string; smartNav?: boolean }) => {
     if (!item.path) return; // items with subItems have no direct path
+    const seq = ++navSeq.current;
+    if (item.id === 'ats') {
+      // Nothing remembered: the upload page, without waiting on the account check.
+      if (!hasRememberedAtsPath()) {
+        router.push(item.path);
+        return;
+      }
+      // Back to the scan breakdown the user was on, if its scan is still stored and it was this account's.
+      // The account is read fresh: another tab may have signed a different account in since this page loaded.
+      // A visit still being recorded (the page the user just moved to) is read too, and so is the account of a scan
+      // this tab just ran.
+      const [account] = await Promise.all([currentAccount(), visitsRecorded(), atsScanClaimsSettled()]);
+      if (seq !== navSeq.current) return;
+      router.push(resolveAtsEntryPath(account, item.path));
+      return;
+    }
     if (item.smartNav) {
-      // Restore exactly where the user last was in the resume section
-      const lastResumePath = sessionStorage.getItem('last_resume_path');
+      // Restore exactly where the user last was in the resume section (the list or the editor), for this account only.
+      // Nothing remembered: straight to the list/start choice, without the account check.
+      // Already in the resume area (the list or the start page): Resume stays on the list, so the user can pick another
+      // resume; the remembered editor is for coming back from another feature.
+      const inResumeArea = pathname.startsWith('/builder/');
+      let lastResumePath: string | null = null;
+      let rememberedFor: string | null = null;
+      if (!inResumeArea && hasRememberedResumePath()) {
+        const [account] = await Promise.all([currentAccount(), visitsRecorded()]);
+        if (seq !== navSeq.current) return;
+        lastResumePath = recallResumePath(account);
+        rememberedFor = account;
+      }
+      // A remembered editor is only restored while its resume still exists (it may have been deleted since, here or in
+      // another tab): otherwise the editor would open on "Failed to load resume data". The account's resumes are read once,
+      // and the list / start choice below reuses that answer. When they cannot be read the resume is not known to be gone,
+      // so the editor opens as remembered.
+      let resumes: Awaited<ReturnType<typeof getAllResumesUnified>> | null = null;
+      const editorId = lastResumePath ? resumeIdOfEditorPath(lastResumePath) : null;
+      if (editorId) {
+        let all: Awaited<ReturnType<typeof getAllResumesUnified>> | null = null;
+        try {
+          all = await getAllResumesUnified({ skipAuthRedirect: true });
+        } catch { /* the resumes could not be read: the resume is not known to be gone */ }
+        if (seq !== navSeq.current) return;
+        // The account is read again, whether the resumes were read or not: another tab may have signed a different account
+        // in meanwhile, and an answer would then be that account's. The remembered editor is neither opened nor forgotten
+        // for it (its resume would look missing), and the list / start choice below reads the resumes again.
+        const accountNow = await currentAccount();
+        if (seq !== navSeq.current) return;
+        if (accountNow !== rememberedFor) {
+          lastResumePath = null;
+        } else if (Array.isArray(all?.builder_resumes) && Array.isArray(all?.enhanced_resumes)) {
+          resumes = all;
+          const ids = new Set([...all.builder_resumes, ...all.enhanced_resumes].map((item) => String((item as { id?: unknown }).id)));
+          if (!ids.has(editorId)) {
+            forgetResumePath();
+            lastResumePath = null;
+          }
+        }
+      }
       if (lastResumePath) {
         router.push(lastResumePath);
         return;
       }
-      // No recorded path (new user / post-logout) - decide between list and start
+      // No recorded path (new user / post-logout / its resume is gone) - decide between list and start
       try {
-        const { builder_resumes, enhanced_resumes } = await getAllResumesUnified();
+        const { builder_resumes, enhanced_resumes } = resumes ?? await getAllResumesUnified();
+        if (seq !== navSeq.current) return;
         const hasAny = builder_resumes.length > 0 || enhanced_resumes.length > 0;
         router.push(hasAny ? "/builder/start/list" : "/builder/start");
       } catch {
@@ -394,8 +471,10 @@ export default function Sidebar() {
           ]);
           const hasBuilder  = builderResumes.status  === "fulfilled" && builderResumes.value.length  > 0;
           const hasEnhanced = enhancedResumes.status === "fulfilled" && enhancedResumes.value.length > 0;
+          if (seq !== navSeq.current) return;
           router.push(hasBuilder || hasEnhanced ? "/builder/start/list" : "/builder/start");
         } catch {
+          if (seq !== navSeq.current) return;
           router.push("/builder/start");
         }
       }
@@ -439,7 +518,7 @@ export default function Sidebar() {
                         item={item}
                         isActive={isActive}
                         pathname={pathname}
-                        onNavigate={(path) => router.push(path)}
+                        onNavigate={navigateTo}
                       />
                     );
                   }
@@ -546,7 +625,7 @@ export default function Sidebar() {
                 return (
                   <button
                     key={sub.id}
-                    onClick={() => { closeDrop(); router.push(sub.path); }}
+                    onClick={() => { closeDrop(); navigateTo(sub.path); }}
                     className={`w-full flex items-center gap-2.5 px-3 py-1.5 text-left text-[11px] font-medium transition-colors ${
                       subActive ? "text-[#2557a7] bg-[#2557a7]/5" : "text-gray-600 hover:bg-gray-50 hover:text-[#2557a7]"
                     }`}

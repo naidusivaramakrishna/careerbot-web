@@ -76,6 +76,34 @@ describe('useTokenRefresh session end clears the resume text baselines', () => {
     unmount();
   });
 
+  // The sidebar's ATS Scan / Resume restore (resumeNavMemory.ts) keeps the last report and editor path in this tab's
+  // sessionStorage. sign-out and the http.ts interceptor (sessionStorage.clear()) remove it; an idle session end must
+  // too, or the next account to sign in here is sent to the previous account's report / resume.
+  it('forgets the ATS report and resume page the user was on', async () => {
+    sessionStorage.setItem('last_ats_path', '/atslogin/report?resume_id=account-A-resume');
+    sessionStorage.setItem('last_resume_path', '/builder/creation/account-A-resume');
+    sessionStorage.setItem('unrelated_session_key', 'kept');
+    mockRefreshUser.mockRejectedValue(Object.assign(new Error('403'), { response: { status: 403 } }));
+    const { unmount } = await mountRefresh();
+    await act(async () => { await Promise.resolve(); });
+    expect(location.href).toContain('showLogin=true');
+    expect(sessionStorage.getItem('last_ats_path')).toBeNull();
+    expect(sessionStorage.getItem('last_resume_path')).toBeNull();
+    expect(sessionStorage.getItem('unrelated_session_key')).toBe('kept');
+    unmount();
+  });
+
+  it('keeps the ATS report and resume page while the refresh succeeds (control)', async () => {
+    sessionStorage.setItem('last_ats_path', '/atslogin/report?resume_id=r1');
+    sessionStorage.setItem('last_resume_path', '/builder/start/list');
+    mockRefreshUser.mockResolvedValue({});
+    const { unmount } = await mountRefresh();
+    await act(async () => { await Promise.resolve(); });
+    expect(sessionStorage.getItem('last_ats_path')).toBe('/atslogin/report?resume_id=r1');
+    expect(sessionStorage.getItem('last_resume_path')).toBe('/builder/start/list');
+    unmount();
+  });
+
   it('keeps them while the refresh succeeds (control)', async () => {
     mockRefreshUser.mockResolvedValue({});
     const { unmount } = await mountRefresh();
