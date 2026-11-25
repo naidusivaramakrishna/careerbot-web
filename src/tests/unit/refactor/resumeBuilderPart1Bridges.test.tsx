@@ -262,6 +262,10 @@ const DOOR_NAMES = [
 // ported each change into the moved leaf, so each leaf now equals the develop2 file at 269cc04a (+ FIXES, + toOldAlias) and the
 // runtime-name and relative-import lists below include what develop2 added (old path still the bridge exactly as before)
 const SYNC_D2 = "269cc04a";
+// develop2 sync 2026-11-25 (AB#3660, develop2 cbb5bef3 = PRs #602 + #604): develop2 changed UploadResumeModal again (5 MB upload limit); the
+// sync ported that change into the moved leaf too, so this leaf now equals the develop2 file at cbb5bef3 (+ toOldAlias)
+const SYNC_D2_OF: Record<string, string> = { "app/(resume)/builder/start/_components/UploadResumeModal.tsx": "cbb5bef3" };
+const syncD2 = (oldPath: string) => SYNC_D2_OF[oldPath] ?? SYNC_D2;
 const SYNCED = new Set<string>([
   "app/(resume)/builder/start/_components/UploadResumeModal.tsx",
   "app/(resume)/builder/creation/_utils/templateStyles.ts",
@@ -288,15 +292,15 @@ describe("resume-builder part 1 bridges: start components, templates page, catal
 
   // the runtime name lists above were taken from the TypeScript checker at base 81f3b572; this pins them to the base tree itself
   // (the moved leaves must stay byte-identical to their base blobs in this PR, so a removal from both leaf and bridge cannot pass)
-  it.each(ITEMS)("%s: the moved leaf is byte-identical to the file at base 81f3b572 (develop2 269cc04a + toOldAlias for SYNCED)", (oldPath, leaf) => {
+  it.each(ITEMS)("%s: the moved leaf is byte-identical to the file at base 81f3b572 (develop2 269cc04a / cbb5bef3 + toOldAlias for SYNCED)", (oldPath, leaf) => {
     let base: string;
     try {
-      base = execFileSync("git", ["rev-parse", `${SYNCED.has(oldPath) ? SYNC_D2 : "81f3b572"}:src/${oldPath}`], { cwd: process.cwd(), encoding: "utf8" }).trim();
+      base = execFileSync("git", ["rev-parse", `${SYNCED.has(oldPath) ? syncD2(oldPath) : "81f3b572"}:src/${oldPath}`], { cwd: process.cwd(), encoding: "utf8" }).trim();
     } catch {
       return; // base commit not in this clone (shallow CI checkout): the name lists above still pin the exports
     }
     if (SYNCED.has(oldPath)) {
-      const d2 = execFileSync("git", ["show", `${SYNC_D2}:src/${oldPath}`], { cwd: process.cwd(), encoding: "utf8" });
+      const d2 = execFileSync("git", ["show", `${syncD2(oldPath)}:src/${oldPath}`], { cwd: process.cwd(), encoding: "utf8" });
       expect(read(`modules/${leaf}`)).toBe(toOldAlias(oldPath, d2));
       return;
     }

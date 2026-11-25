@@ -72,8 +72,10 @@ const REMAINING: Record<string, string[]> = {
   "modules/b2c/jobmatch/Overview.tsx": ["@/components/ErrorPopupModal", "@/api/parserApi"],
   "modules/b2c/jobmatch/analysis/AnalysisContent.tsx": ["@/api/parserApi"],
   "modules/b2c/jobmatch/resume/JobMatchStructuralPreview.tsx": ["@/app/(resume)/builder/creation/_context/ResumeContext"],
-  "modules/candidate-features/ats/login/_components/ATSLoginPage.tsx": ["@/api/resumeatsapi", "@/components/common/TargetRolePrompt"],
-  "modules/candidate-features/ats/login/report/atsReportCache.ts": ["@/api/resumeatsapi"],
+  // + "@/lib/resumeNavMemory" / "@/lib/atsAnalysisStore": develop2 sync 2026-11-25 (AB#3660, develop2 cbb5bef3 = PRs #602 + #604) added
+  // these two src/lib files and their imports here
+  "modules/candidate-features/ats/login/_components/ATSLoginPage.tsx": ["@/api/resumeatsapi", "@/components/common/TargetRolePrompt", "@/lib/resumeNavMemory"],
+  "modules/candidate-features/ats/login/report/atsReportCache.ts": ["@/api/resumeatsapi", "@/lib/atsAnalysisStore"],
 };
 
 // old paths the two modules now bypass: a vi.mock of one of these in a test that renders them would silently stop replacing what they load
