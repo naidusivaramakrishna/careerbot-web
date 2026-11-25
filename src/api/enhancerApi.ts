@@ -3,7 +3,7 @@ import axios from "axios";
 import type { AxiosRequestConfig } from 'axios';
 import { logApiRequest, logApiResponse, logApiError } from "@/lib/tracing";
 import logger from "@/lib/logger";
-import { appendLayoutParams, type LayoutOptions } from "./layoutOptions";
+import { appendLayoutParams, appendSectionTitles, type LayoutOptions, type SectionTitleOptions } from "./layoutOptions";
 import type { ParseResumeResponse, EnhancedResumeHistoryItem, EnhanceResumeResponse, UpdateEnhancedResumeRequest } from '@/types/api.types';
 import { normalizeScanResponse } from '@/utils/aiScanResponse';
 import type { ResumeRegion } from '@/lib/resumeRegion';
@@ -595,6 +595,7 @@ export async function getEnhancementHistory(limit: number = 20): Promise<Enhance
  * @param lineSpacing - Line spacing/height
  * @param careerLevel - Career level for template selection
  * @param layout - Font size, page margin, section spacing and alignment from the Style & Layout tab
+ * @param sectionTitles - Names the user gave to sections (Rename), by the section's own name
  * @returns Blob of the file
  */
 export async function downloadEnhancedResume(
@@ -609,7 +610,8 @@ export async function downloadEnhancedResume(
   lineSpacing?: string,
   careerLevel?: string,
   layout?: LayoutOptions,
-  region?: 'us' | 'uk' | 'india'
+  region?: 'us' | 'uk' | 'india',
+  sectionTitles?: SectionTitleOptions
 ): Promise<Blob> {
   try {
     // careerbot-api defaults preserve_template to false (resume_enhancer.py
@@ -628,6 +630,7 @@ export async function downloadEnhancedResume(
     if (careerLevel) params.append('career_level', careerLevel);
     if (region) params.append('region', region);
     appendLayoutParams(params, layout);
+    appendSectionTitles(params, sectionTitles);
 
     const response = await httpClient.get<Blob>(`/resume/enhance/${enhanced_id}/download?${params.toString()}`, {
       responseType: 'blob',

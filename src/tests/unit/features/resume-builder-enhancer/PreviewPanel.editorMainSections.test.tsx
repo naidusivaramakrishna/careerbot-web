@@ -24,6 +24,7 @@ vi.mock("@/hooks/useCatalogues", () => ({ useCatalogues: () => ({ getCataloguesM
 vi.mock("@/app/(resume)/templates/_utils/activeTemplateDomain", () => ({
   getAppliedCareerTemplate: () => null,
   resolveAccountEmail: () => Promise.resolve(null),
+  useAccountEmail: () => null,
 }));
 vi.mock("@/app/(resume)/builder/creation/_components/ResumeRegionSelect", () => ({ default: () => null }));
 // A style template prints its name and the section order PreviewPanel hands it ("context" when it gets none).

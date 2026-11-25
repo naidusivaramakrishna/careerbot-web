@@ -5,6 +5,10 @@ import { getAllResumesUnified, downloadResume, getBuilderScore, getResumeById, R
 import { getProfile } from '@/api/userApi';
 import { downloadEnhancedResume, getEnhancedResume } from '@/api/enhancerApi';
 import { waitForPendingRegionSave } from '@/lib/resumeRegion';
+import { resolveAccountEmail } from '@/app/(resume)/templates/_utils/activeTemplateDomain';
+import { listExportOptions } from '../../_lib/exportOptions';
+import { resumeFileName } from '@/utils/resumeFileName';
+import { mapParserOutputToBuilderData } from '@/utils/resumeMappers';
 import type { ATSScore, EnhancedResumeSummary } from '@/types/api.types';
 import { getEnhancedCurrentScore } from '@/app/(resume)/builder/creation/_utils/enhancedScore';
 import { formatDateResume } from '@/utils/formatDateResume';
@@ -335,14 +339,39 @@ const ResumeListContent = () => {
 
       // ✅ No manual token check needed - httpClient sends cookies automatically
       const isEnhanced = resumes.find(r => r.id === resumeId)?.source === 'enhanced';
+
+      // The file is built from the same inputs as the builder's Export (PreviewPanel.handleExport): the template, catalogue,
+      // fonts, colours and layout saved in this browser, this resume's own section list and the names the user gave to its
+      // sections. Sent with nothing, the server falls back to its own defaults and the file does not look like the preview.
+      const accountEmail = await resolveAccountEmail();
+      let record: Record<string, unknown> | null = null;
+      try {
+        if (isEnhanced) {
+          // Read in the builder's shape, as it opens an enhanced resume (ResumeContext)
+          const enhancedData = (await getEnhancedResume(resumeId))?.enhanced_data as Record<string, unknown> | undefined;
+          record = enhancedData ? (mapParserOutputToBuilderData(enhancedData) as unknown as Record<string, unknown>) : null;
+        } else {
+          record = (await getResumeById(resumeId)) as unknown as Record<string, unknown>;
+        }
+      } catch (readErr) {
+        // Without the record the resume's own sections are not known: leave the order to the template, not a guess
+        logger.warn('Could not read the resume before downloading; the template decides the section order', readErr);
+      }
+      const options = listExportOptions({ resumeId, source: isEnhanced ? 'enhanced' : 'builder', accountEmail, resume: record });
+      const sectionOrder = record ? options.sectionOrder : undefined;
       const blob = isEnhanced
-        ? await downloadEnhancedResume(resumeId, format)
-        : await downloadResume(resumeId, format);
+        ? await downloadEnhancedResume(resumeId, format, options.catalogueTemplateId, options.domainTemplateId, options.sectionBgColor, options.accentColor, sectionOrder, options.fontFamily, options.lineSpacing, options.careerLevel, options.layout, undefined, options.sectionTitles)
+        : await downloadResume(resumeId, format, options.catalogueTemplateId, options.domainTemplateId, options.sectionBgColor, options.accentColor, sectionOrder, options.fontFamily, options.lineSpacing, options.careerLevel, options.layout, undefined, options.sectionTitles);
+
+      // Named after the person, as the builder's Export names it, never after the resume id. An enhanced resume's row only
+      // carries a display name (often the uploaded file's), so the name comes from its record.
+      const personName = (record as { personalInfo?: { fullname?: string } } | null)?.personalInfo?.fullname;
+      const listName = resumes.find(r => r.id === resumeId)?.name;
 
       const url = window.URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = `resume_${resumeId}.${format}`;
+      link.download = resumeFileName(format, personName, listName);
       document.body.appendChild(link);
       link.click();
 

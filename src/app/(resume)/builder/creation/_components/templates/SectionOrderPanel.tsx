@@ -9,6 +9,8 @@ interface SectionOrderPanelProps {
   sections: { name: string }[];
   /** Called with the finished move; it must update the shared section order. */
   onReorder: (result: DropResult) => void;
+  /** Names the user gave to sections (Rename): a row shows the new name. */
+  titles?: Record<string, string>;
 }
 
 const toResult = (from: number, to: number) =>
@@ -22,7 +24,7 @@ const toResult = (from: number, to: number) =>
  * Pointer events are used directly instead of a drag-and-drop library, so dragging works inside
  * the page's nested scroll containers and on touch screens.
  */
-const SectionOrderPanel: React.FC<SectionOrderPanelProps> = ({ sections, onReorder }) => {
+const SectionOrderPanel: React.FC<SectionOrderPanelProps> = ({ sections, onReorder, titles }) => {
   const listRef = useRef<HTMLUListElement>(null);
   // While dragging: where the grabbed row started and where it currently sits
   const [drag, setDrag] = useState<{ from: number; over: number } | null>(null);
@@ -92,7 +94,7 @@ const SectionOrderPanel: React.FC<SectionOrderPanelProps> = ({ sections, onReord
               data-handle={name}
               role="button"
               tabIndex={0}
-              aria-label={`Drag to move ${name}`}
+              aria-label={`Drag to move ${titles?.[name] ?? name}`}
               onPointerDown={(e) => onPointerDown(e, originalIndex)}
               onPointerMove={onPointerMove}
               onPointerUp={() => finish(true)}
@@ -114,7 +116,7 @@ const SectionOrderPanel: React.FC<SectionOrderPanelProps> = ({ sections, onReord
                 }`}
               >
                 <Icon size={18} className="shrink-0 text-gray-900" aria-hidden="true" />
-                <span className="truncate">{name}</span>
+                <span className="truncate">{titles?.[name] ?? name}</span>
               </div>
             </div>
             </li>

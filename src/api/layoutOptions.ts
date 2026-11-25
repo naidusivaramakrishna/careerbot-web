@@ -31,3 +31,18 @@ export function appendLayoutParams(params: URLSearchParams, layout?: LayoutOptio
   if (layout.sectionSpacing) params.append('section_spacing', layout.sectionSpacing);
   if (layout.alignment) params.append('alignment', layout.alignment);
 }
+
+/** The names the user gave to sections (Rename in a section's menu), by the section's own name. */
+export type SectionTitleOptions = Record<string, string>;
+
+/**
+ * Adds the section names the user chose to a download request, so the PDF / Word file prints the same headings as the
+ * preview. Nothing is added when no section was renamed (the file keeps the template's headings).
+ */
+export function appendSectionTitles(params: URLSearchParams, titles?: SectionTitleOptions): void {
+  if (!titles) return;
+  const named = Object.fromEntries(
+    Object.entries(titles).filter(([name, title]) => name && typeof title === 'string' && title.trim() !== ''),
+  );
+  if (Object.keys(named).length > 0) params.append('section_titles', JSON.stringify(named));
+}

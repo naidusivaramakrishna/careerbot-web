@@ -24,6 +24,8 @@ import { getScoreSectionAction } from "../../_utils/scoreSectionRouting";
 import { SECTION_STATE_KEYS } from "../../_utils/sectionPayloadKeys";
 import type { PreviewScoreSuggestion } from "../../_lib/computePreviewScore";
 import { setBuilderFixUnits } from "../../_lib/builderFixHighlights";
+import { useSectionTitles } from "../../_lib/sectionTitleStorage";
+import { getAccountEmail } from "@/app/(resume)/templates/_utils/activeTemplateDomain";
 import { collectTextUnits, unitKey } from "../../_utils/fixedTextHighlight";
 import { SCORE_TONE_COLORS, SCORE_WEIGHTS, getScoreToneBand, getScoreTone, scoreToneColors, scoreToneLabel } from "../../_lib/previewScoreRules";
 
@@ -468,6 +470,8 @@ function undoCardIdentity(sectionName: string, suggestion: UndoCardFields, secti
 
 function EnhancedScorePanel({ onFixNow }: { onFixNow?: (section: string, entryIndex?: number) => void }) {
   const { enhancedAtsScore, enhancedSuggestions, applyAutoFix, undoFix, resumeId: openResumeId, scoreUpdating, confirmingSuggestionIds } = useResume();
+  // A section the user renamed is listed under that name here too (the score itself is keyed by the section's own name).
+  const sectionTitles = useSectionTitles(getAccountEmail(), openResumeId);
   const [applyingSuggestionId, setApplyingSuggestionId] = useState<string | null>(null);
   // A suggestion whose rewrite still has a blank ("by n%") waits here for the number the user types.
   // With several blanks it asks for one number for each, and the answer is the list in the order of the text.
@@ -812,10 +816,10 @@ const openManualFix = (suggestionId: string, section: string, entryIndex?: numbe
           <ul className="mt-3 flex flex-col gap-2.5">
             {sectionScoreRows.map(({ name, pct }) => (
               <li key={name} className="flex items-center gap-3">
-                <span className="w-[42%] shrink-0 truncate text-[13px] text-gray-900">{name}</span>
+                <span className="w-[42%] shrink-0 truncate text-[13px] text-gray-900">{sectionTitles[name] ?? name}</span>
                 <div
                   role="progressbar"
-                  aria-label={`${name} section score`}
+                  aria-label={`${sectionTitles[name] ?? name} section score`}
                   aria-valuemin={0}
                   aria-valuemax={100}
                   aria-valuenow={pct}
@@ -862,7 +866,7 @@ const openManualFix = (suggestionId: string, section: string, entryIndex?: numbe
                     onClick={() => setExpandedSections((current) => ({ ...current, [name]: !isExpanded }))}
                     className="flex w-full items-center gap-2 rounded-md py-2.5 text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2557A7]"
                   >
-                    <span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-gray-900">{name}</span>
+                    <span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-gray-900">{sectionTitles[name] ?? name}</span>
                     {pendingCount > 0 ? (
                       <PendingBadge count={pendingCount} />
                     ) : (

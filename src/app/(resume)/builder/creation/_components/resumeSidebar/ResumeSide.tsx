@@ -47,7 +47,8 @@ import Interests from "../editor/sections/Interests";
 import Hobbies from "../editor/sections/Hobbies";
 import Languages from "../editor/sections/Languages";
 import Declaration from "../editor/sections/Declaration";
-import { peekAddedSections, saveAddedSections, saveSectionOrder, sectionDataFingerprint, sectionOrderKey as sectionOrderStorageKey, setSectionRemoved } from "../../_lib/sectionOrderStorage";
+import { layoutWithHidden, peekAddedSections, peekHiddenLayout, peekHiddenSections, restoredPosition, saveAddedSections, saveHiddenLayout, saveSectionOrder, sectionDataFingerprint, sectionOrderKey as sectionOrderStorageKey, setSectionRemoved } from "../../_lib/sectionOrderStorage";
+import { peekSectionTitles, saveSectionTitles, useSectionTitles } from "../../_lib/sectionTitleStorage";
 
 interface SectionProps {
   formData: Record<string, string>;
@@ -549,6 +550,17 @@ const ResumeSide: React.FC<ResumeSideProps> = ({
       setResumeData((prev) => ({ ...prev, [dataKey]: emptyValue }));
     }
 
+    // Its name goes with it: a section created or added again later shows its own name, not the deleted one's
+    const names = { ...peekSectionTitles(getAccountEmail(), resumeId) };
+    if (removed.name in names) {
+      delete names[removed.name];
+      saveSectionTitles(getAccountEmail(), resumeId, names);
+    }
+
+    // A deleted section has no place to come back to (adding it again puts it at the end, as before)
+    const deleteOwner = typeof window !== 'undefined' ? localStorage.getItem('userEmail') : null;
+    saveHiddenLayout(deleteOwner, resumeId, peekHiddenLayout(deleteOwner, resumeId).filter((n) => n !== removed.name));
+
     // Remove from sectionOrder so it doesn't come back on refresh
     const updatedOrder = (sectionOrder || []).filter(n => n !== removed.name);
     setSectionOrder(updatedOrder);
@@ -558,6 +570,79 @@ const ResumeSide: React.FC<ResumeSideProps> = ({
       // A removed optional section stays removed on the next load even if the saved resume still has data in it.
       if (resumeId && standardSectionNames.has(removed.name)) setSectionRemoved(userEmail, resumeId, removed.name, removedFingerprint);
     } catch { /* ignore */ }
+  };
+
+  // "Hide Section" in a section's menu: the section is no longer printed but keeps its content, and its row stays in its
+  // place in the editor list, greyed out, with "Unhide Section" in its menu. (The saved order is the printed list, so the
+  // section leaves that.) A standard section can be hidden. Personal Info cannot: it is the name and contact header,
+  // which the download always prints.
+  const canHideSection = (name: string) => standardSectionNames.has(name) && name !== "Personal Info";
+
+  const handleHideSection = (index: number) => {
+    const hidden = sections[index];
+    if (!hidden || !canHideSection(hidden.name)) return;
+    const dataKey = SECTION_DATA_KEY_MAP[hidden.name];
+    const hiddenFingerprint = sectionDataFingerprint(dataKey ? (resumeData as unknown as Record<string, unknown>)[dataKey] : undefined);
+    setSections((prev) => prev.filter((_, i) => i !== index));
+    setAddedSectionNames((prev) => prev.filter((n) => n !== hidden.name));
+    setExtraSections((prev) => (prev.some((s) => s.name === hidden.name) ? prev : [...prev, hidden]));
+    if (activeSection === index) setActiveSection(null);
+    const updatedOrder = (sectionOrder || []).filter((n) => n !== hidden.name);
+    setSectionOrder(updatedOrder);
+    try {
+      const userEmail = typeof window !== 'undefined' ? localStorage.getItem('userEmail') : null;
+      if (resumeId) {
+        // Remember the whole order, this section and any hidden earlier included, so it comes back to its place.
+        saveHiddenLayout(userEmail, resumeId, layoutWithHidden(sections.map((s) => s.name), peekHiddenLayout(userEmail, resumeId)));
+        saveSectionOrder(userEmail, resumeId, updatedOrder);
+        // Stays out of the list on the next load even though the saved resume still has data in it.
+        setSectionRemoved(userEmail, resumeId, hidden.name, hiddenFingerprint);
+      }
+    } catch { /* ignore */ }
+  };
+
+  // The hidden sections and where their rows go in the editor list. Only the builder layout has the section menu that
+  // hides and unhides; elsewhere such a section is offered under Add New Sections as before.
+  const hiddenOwner = typeof window !== 'undefined' ? localStorage.getItem('userEmail') : null;
+  const listedNameList = sections.map((s) => s.name);
+  const hiddenNames = builderLayout
+    ? peekHiddenSections(hiddenOwner, resumeId).filter((name) =>
+        !listedNameList.includes(name) && (isFresherSelected() || !LEVEL_ONLY_SECTIONS.has(name)))
+    : [];
+  const rowNames = hiddenNames.length
+    ? layoutWithHidden(listedNameList, peekHiddenLayout(hiddenOwner, resumeId).filter(
+        (name) => listedNameList.includes(name) || hiddenNames.includes(name)))
+    : listedNameList;
+  const hiddenSections = rowNames.flatMap((name, at) => (hiddenNames.includes(name)
+    ? [{ name, ai: [...defaultExtraSections, ...initialSections].find((s) => s.name === name)?.ai ?? false, at }]
+    : []));
+
+  // A drag in the editor list counts hidden rows too: translate it into the listed sections.
+  const handleEditorDragEnd = (result: DropResult) => {
+    if (!hiddenSections.length) { handleDragEnd(result); return; }
+    if (!result.destination) return;
+    const rows = [...rowNames];
+    const [moved] = rows.splice(result.source.index, 1);
+    rows.splice(result.destination.index, 0, moved);
+    const from = listedNameList.indexOf(moved);
+    if (from < 0) return;
+    // The hidden rows stay where the user now sees them.
+    saveHiddenLayout(hiddenOwner, resumeId, layoutWithHidden(rows, peekHiddenLayout(hiddenOwner, resumeId)));
+    const to = rows.filter((name) => !hiddenNames.includes(name)).indexOf(moved);
+    handleDragEnd({ ...result, source: { ...result.source, index: from }, destination: { ...result.destination, index: to } });
+  };
+
+  // Names the user gave to sections (Rename), for the lists outside the editor (Section Order).
+  const sectionTitles = useSectionTitles(getAccountEmail(), resumeId);
+
+  // The part of the Customize tab a section's menu asked for ("Go to Templates" / "Go to Style & Layouts").
+  const [customizePanel, setCustomizePanel] = useState<"templates" | "style" | undefined>(undefined);
+  useEffect(() => {
+    if (activeTab !== "Customize") setCustomizePanel(undefined);
+  }, [activeTab]);
+  const handleGoToCustomize = (panel: "templates" | "style") => {
+    setCustomizePanel(panel);
+    setActiveTab("Customize");
   };
 
   // Section Order lists only sections the resume has content in, plus any the user added here
@@ -593,12 +678,16 @@ const ResumeSide: React.FC<ResumeSideProps> = ({
 
   const handleAddSection = (section: { name: string; ai: boolean }) => {
     setAddedSectionNames((prev) => (prev.includes(section.name) ? prev : [...prev, section.name]));
-    setSections((prev) => [...prev, section]);
+    // A section that was hidden goes back to its place (the preview prints the list's order); any other goes to the end.
+    const ownerEmail = typeof window !== 'undefined' ? localStorage.getItem('userEmail') : null;
+    const listedNames = sections.map((s) => s.name);
+    const position = restoredPosition(listedNames, section.name, peekHiddenLayout(ownerEmail, resumeId));
+    setSections((prev) => [...prev.slice(0, position), section, ...prev.slice(position)]);
     setExtraSections((prev) => prev.filter((s) => s.name !== section.name));
 
     // Build order from the current sections state (accurate main list) + new section.
     // Do NOT use sectionOrder context here — it may contain ALL sections from getSectionOrder().
-    const updatedOrder = [...sections.map(s => s.name), section.name];
+    const updatedOrder = [...listedNames.slice(0, position), section.name, ...listedNames.slice(position)];
     setSectionOrder(updatedOrder);
     try {
       const userEmail = typeof window !== 'undefined' ? localStorage.getItem('userEmail') : null;
@@ -703,7 +792,8 @@ const ResumeSide: React.FC<ResumeSideProps> = ({
                 inline
                 overlayHost={overlayHost}
                 sections={sections}
-                extraSections={visibleExtraSections}
+                extraSections={visibleExtraSections.filter((s) => !hiddenNames.includes(s.name))}
+                hiddenSections={hiddenSections}
                 activeSection={activeSection}
                 formData={formData}
                 errors={errors}
@@ -713,7 +803,7 @@ const ResumeSide: React.FC<ResumeSideProps> = ({
                 handleChange={handleChange}
                 handleBlur={handleBlur}
                 setActiveSection={setActiveSection}
-                handleDragEnd={handleDragEnd}
+                handleDragEnd={handleEditorDragEnd}
                 completionStatus={completionStatus}
                 onSidebarToggle={handleSidebarToggle}
                 clearErrors={clearErrors}
@@ -721,6 +811,9 @@ const ResumeSide: React.FC<ResumeSideProps> = ({
                 pendingOpenSection={pendingOpenSection}
                 pendingEditEntryIndex={pendingEditEntryIndex}
                 onClearPendingSection={() => { setPendingOpenSection(null); setPendingEditEntryIndex(null); }}
+                handleHideSection={handleHideSection}
+                canHideSection={canHideSection}
+                onGoToCustomize={handleGoToCustomize}
               />
             </div>
             {activeTab === "Score" && <ScoreTab onFixNow={handleFixNow} compact />}
@@ -730,6 +823,8 @@ const ResumeSide: React.FC<ResumeSideProps> = ({
                 resumeId={resumeId}
                 sections={orderListSections}
                 onReorderSections={handleOrderListDragEnd}
+                initialPanel={customizePanel}
+                sectionTitles={sectionTitles}
               />
             )}
             {activeTab === "Job Match" && <JobMatchTab sections={sections} />}

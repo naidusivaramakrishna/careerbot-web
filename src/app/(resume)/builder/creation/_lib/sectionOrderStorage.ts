@@ -125,9 +125,20 @@ export function applyTemplateSectionOrder(
   email: string | null | undefined,
   resumeId: string | null | undefined,
   order: string[],
-): void {
-  if (resumeId) saveSectionOrder(email, resumeId, order);
-  else seedSectionOrder(email, order);
+): string[] {
+  // A section the user hid stays hidden under another template; it can still be added back from "Add New Sections".
+  const hidden = new Set(peekHiddenSections(email, resumeId));
+  const applied = hidden.size ? order.filter((name) => !hidden.has(name)) : order;
+  if (resumeId) saveSectionOrder(email, resumeId, applied);
+  else seedSectionOrder(email, applied);
+  return applied;
+}
+
+/** The sections of this resume the user hid and has not added back (a deleted one is not remembered as hidden). Pure. */
+export function peekHiddenSections(email: string | null | undefined, resumeId: string | null | undefined): string[] {
+  const removed = peekRemovedSections(email, resumeId);
+  const listed = new Set(peekSectionOrder(email, resumeId) ?? []);
+  return peekHiddenLayout(email, resumeId).filter((name) => name in removed && !listed.has(name));
 }
 
 /** Sections a user adds to a resume by hand ("Add New Sections"); a template's order never lists them all. */
@@ -150,8 +161,7 @@ export function applyTemplateSectionOrderKeepingExtras(
     name => (ADDABLE_EXTRA_SECTIONS.has(name) || addedByHand.has(name)) && !templateSet.has(name),
   );
   const finalOrder = [...templateOrder, ...preservedExtras];
-  applyTemplateSectionOrder(email, resumeId, finalOrder);
-  return finalOrder;
+  return applyTemplateSectionOrder(email, resumeId, finalOrder);
 }
 
 /**
@@ -247,4 +257,58 @@ export function setSectionRemoved(
     if (Object.keys(next).length) store.setItem(removedSectionsKey(email, resumeId), JSON.stringify(next));
     else store.removeItem(removedSectionsKey(email, resumeId));
   } catch { /* storage is optional */ }
+}
+
+/**
+ * Where hidden sections sit ("Hide Section", then adding it back). The saved order is the list the preview prints, so a
+ * hidden section is not in it; this second record keeps the whole order including the hidden ones, per resume, so a
+ * section comes back to its place instead of the end of the list.
+ */
+export function hiddenLayoutKey(email: string | null | undefined, resumeId: string): string {
+  return `hiddenSectionLayout_${email || ANONYMOUS}_${resumeId}`;
+}
+
+/** The remembered order including hidden sections, or an empty list. Pure. */
+export function peekHiddenLayout(email: string | null | undefined, resumeId: string | null | undefined): string[] {
+  if (!resumeId) return [];
+  return readKey(hiddenLayoutKey(email, resumeId)) ?? [];
+}
+
+export function saveHiddenLayout(email: string | null | undefined, resumeId: string | null | undefined, layout: string[]): void {
+  const store = storage();
+  if (!store || !resumeId) return;
+  try {
+    if (layout.length) store.setItem(hiddenLayoutKey(email, resumeId), JSON.stringify(layout));
+    else store.removeItem(hiddenLayoutKey(email, resumeId));
+  } catch { /* storage is optional */ }
+}
+
+/**
+ * Where `name` goes in `current` according to `layout`: right after the nearest section that preceded it there and is
+ * listed now, else right before the nearest one that followed it, else at the end (a section with no remembered place).
+ */
+export function restoredPosition(current: string[], name: string, layout: string[]): number {
+  const at = layout.indexOf(name);
+  if (at < 0) return current.length;
+  for (let i = at - 1; i >= 0; i -= 1) {
+    const before = current.indexOf(layout[i]);
+    if (before >= 0) return before + 1;
+  }
+  for (let i = at + 1; i < layout.length; i += 1) {
+    const after = current.indexOf(layout[i]);
+    if (after >= 0) return after;
+  }
+  return current.length;
+}
+
+/**
+ * `current` (the listed sections, in their order now) with the sections `layout` remembers but the list lacks put back in
+ * their places: the whole order, hidden sections included.
+ */
+export function layoutWithHidden(current: string[], layout: string[]): string[] {
+  const whole = [...current];
+  for (const name of layout) {
+    if (!whole.includes(name)) whole.splice(restoredPosition(whole, name, layout), 0, name);
+  }
+  return whole;
 }

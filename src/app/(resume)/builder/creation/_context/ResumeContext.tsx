@@ -7,6 +7,7 @@ import { withResumeTypeScale } from "../_utils/typography";
 import { getEnhancedResume, applyFix, deleteFix, addSkillToEnhancedResume } from "@/api/enhancerApi";
 import { fillMetricBlank, fillMetricBlanks } from "../_utils/metricBlank";
 import { claimSectionOrderSeed, peekEffectiveSectionOrder, peekRemovedSections, saveSectionOrder, sectionDataFingerprint, setSectionRemoved } from "../_lib/sectionOrderStorage";
+import { hasEntryContent } from "@/utils/blankEntries";
 import { safeSetItem } from "../_utils/safeStorage";
 import type { ATSScore, ATSSectionScore, ATSSectionDeduction, AtsDisplay, EnhancedSuggestion, EnhanceResumeResponse } from "@/types/api.types";
 import { mapParserOutputToBuilderData } from "@/utils/resumeMappers";
@@ -2495,7 +2496,9 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
         const removedByUser = peekRemovedSections(orderOwnerEmail, resumeId);
         const restoredSectionNames = populatedStandardSections
           .filter(([name, value]) => {
-            if (!Array.isArray(value) || value.length === 0) return false;
+            // Entries the parser left blank (an empty object, an entry with only an id) hold nothing: such a section is not
+            // "populated", or an uploaded resume would list it empty and save a layout of its own right away.
+            if (!Array.isArray(value) || !value.some(hasEntryContent)) return false;
             if (!(name in removedByUser)) return true;
             if (removedByUser[name] === sectionDataFingerprint(value)) return false;
             try {
