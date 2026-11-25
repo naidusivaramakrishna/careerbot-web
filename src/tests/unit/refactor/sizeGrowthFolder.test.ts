@@ -5,15 +5,19 @@
  * scripts/boundaries/size-growth/_schema.json. This test checks that every file in the folder parses, is named <pr>-<ado>.json after its
  * own pr and ado, has exactly the schema's fields with the right types, stays within the raw limit per page and per lazy chunk (or within
  * the caps of the owner exception for its pr), and uses a pr - so also a (pr, ado) pair - that no other folder file and no entry of
- * size-growth-log.json uses. The self-checks run the same check on temp fixtures, one per failure. Delete with the policy in Stage 5.
+ * size-growth-log.json uses. It also freezes the entries list of size-growth-log.json: an entry that is not in FROZEN_LOG_ENTRIES fails
+ * unless an owner_exceptions item names it (an owner-excepted PR keeps its entry beside the exception, which sizeGrowthLog.test.ts from
+ * web #628 checks against the log's entries). The self-checks run the same checks on temp fixtures, one per failure. CI's unit-test job
+ * selects this test through the two vitest-affected-by lines below (scripts/ci/new-vitest-failures.mjs). Delete with the policy in Stage 5.
  */
+// vitest-affected-by: scripts/boundaries/size-growth/
+// vitest-affected-by: scripts/boundaries/size-growth-log.json
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { afterAll, describe, expect, it } from "vitest";
 
-// Static imports so that an edit of either file selects this test in CI (the unit-test job follows imports).
 import logJson from "../../../../scripts/boundaries/size-growth-log.json";
 import schemaJson from "../../../../scripts/boundaries/size-growth/_schema.json";
 
@@ -21,7 +25,7 @@ type LogEntry = { pr: number | null; ado: number };
 type OwnerException = { pr: number; ado: number; max_page_growth_raw_bytes: number; max_lazy_chunk_growth_raw_bytes: number };
 type Log = { entries: LogEntry[]; owner_exceptions?: OwnerException[]; limit_raw_bytes_per_page_and_per_lazy_chunk: number };
 type Schema = {
-  required: string[]; additionalProperties: boolean; properties: Record<string, { type: string | string[] }>; "x-file-name-pattern": string;
+  required: string[]; additionalProperties: boolean; properties: Record<string, Record<string, unknown>>; "x-file-name-pattern": string;
 };
 type FolderFile = { name: string; isDir: boolean; text: string };
 
@@ -31,6 +35,9 @@ const DIR = join(process.cwd(), "scripts/boundaries/size-growth");
 const SCHEMA_FILE = "_schema.json";
 const FILE_NAME = /^([1-9][0-9]*)-([1-9][0-9]*)\.json$/;
 const CHECKED = ["max_page_growth_raw_bytes", "max_lazy_chunk_growth_raw_bytes"] as const;
+// (pr, ado) of the entries size-growth-log.json held when this folder replaced it (AB#3702), plus #628 (AB#3665), opened before the rule
+const FROZEN_LOG_ENTRIES = new Set(["608/3639", "609/3637", "610/3638", "611/3641", "612/3644", "615/3642", "619/3655", "620/3656", "621/3658",
+  "626/3663", "625/3664", "634/3690", "628/3665"]);
 
 const isInt = (v: unknown): v is number => Number.isInteger(v);
 const isText = (v: unknown) => typeof v === "string" && v.trim() !== "";
@@ -39,24 +46,43 @@ const isDate = (v: unknown) =>
 const isSha = (v: unknown) => typeof v === "string" && /^[0-9a-f]{7,40}$/.test(v);
 const intOrNull = (v: unknown) => v === null || isInt(v);
 
-// the fields of one entry file: required?, JSON-schema type, value check, words for the error
-const FIELDS: Record<string, { required: boolean; type: string | string[]; ok: (v: unknown) => boolean; want: string }> = {
-  date: { required: true, type: "string", ok: isDate, want: "a YYYY-MM-DD date" },
-  pr: { required: true, type: "integer", ok: (v) => isInt(v) && v > 0, want: "a positive integer" },
-  ado: { required: true, type: "integer", ok: (v) => isInt(v) && v > 0, want: "a positive integer" },
-  title: { required: true, type: "string", ok: isText, want: "a non-empty string" },
-  pages_grown: { required: true, type: "string", ok: isText, want: "a non-empty string" },
-  max_page_growth_raw_bytes: { required: true, type: "integer", ok: isInt, want: "an integer" },
-  max_page: { required: true, type: "string", ok: isText, want: "a non-empty string" },
-  max_page_growth_gzip_bytes: { required: true, type: ["integer", "null"], ok: intOrNull, want: "an integer or null" },
-  max_lazy_chunk_growth_raw_bytes: { required: true, type: "integer", ok: isInt, want: "an integer" },
-  lazy_chunks_grown: { required: true, type: "string", ok: isText, want: "a non-empty string" },
-  total_static_js_growth_raw_bytes: { required: true, type: ["integer", "null"], ok: intOrNull, want: "an integer or null" },
-  total_note: { required: false, type: "string", ok: isText, want: "a non-empty string" },
-  cause: { required: true, type: "string", ok: isText, want: "a non-empty string" },
-  measured_base: { required: true, type: "string", ok: isSha, want: "a 7-40 char lowercase hex SHA" },
-  measured_head: { required: true, type: "string", ok: isSha, want: "a 7-40 char lowercase hex SHA" },
+// the JSON-schema property each check stands for (_schema.json must say exactly this, apart from "description")
+const S = {
+  text: { type: "string", pattern: "\\S" },
+  int: { type: "integer" },
+  intOrNull: { type: ["integer", "null"] },
+  positive: { type: "integer", minimum: 1 },
+  sha: { type: "string", pattern: "^[0-9a-f]{7,40}$" },
+  date: { type: "string", format: "date", pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
 };
+const text = { ok: isText, want: "a string with a non-space character", schema: S.text };
+const sha = { ok: isSha, want: "a 7-40 char lowercase hex SHA", schema: S.sha };
+// the fields of one entry file: required?, value check, words for the error, JSON-schema property
+const FIELDS: Record<string, { required: boolean; ok: (v: unknown) => boolean; want: string; schema: Record<string, unknown> }> = {
+  date: { required: true, ok: isDate, want: "a YYYY-MM-DD date", schema: S.date },
+  pr: { required: true, ok: (v) => isInt(v) && v > 0, want: "a positive integer", schema: S.positive },
+  ado: { required: true, ok: (v) => isInt(v) && v > 0, want: "a positive integer", schema: S.positive },
+  title: { required: true, ...text },
+  pages_grown: { required: true, ...text },
+  max_page_growth_raw_bytes: { required: true, ok: isInt, want: "an integer", schema: S.int },
+  max_page: { required: true, ...text },
+  max_page_growth_gzip_bytes: { required: true, ok: intOrNull, want: "an integer or null", schema: S.intOrNull },
+  max_lazy_chunk_growth_raw_bytes: { required: true, ok: isInt, want: "an integer", schema: S.int },
+  lazy_chunks_grown: { required: true, ...text },
+  total_static_js_growth_raw_bytes: { required: true, ok: intOrNull, want: "an integer or null", schema: S.intOrNull },
+  total_note: { required: false, ...text },
+  cause: { required: true, ...text },
+  measured_base: { required: true, ...sha },
+  measured_head: { required: true, ...sha },
+};
+
+/** Entries of size-growth-log.json added after the folder replaced it, unless an owner exception names them ([] = none). */
+function newLogEntries(policy: Log): string[] {
+  const excepted = new Set((policy.owner_exceptions ?? []).map((x) => `${x.pr}/${x.ado}`));
+  return policy.entries
+    .filter((e) => !FROZEN_LOG_ENTRIES.has(`${e.pr}/${e.ado}`) && !excepted.has(`${e.pr}/${e.ado}`))
+    .map((e) => `size-growth-log.json entry (pr ${e.pr}, ado ${e.ado}) is new: add scripts/boundaries/size-growth/${e.pr}-${e.ado}.json instead (AB#3702)`);
+}
 
 /** The folder's files (names starting with a dot are ignored), sorted by name. */
 function readFolder(dir: string): FolderFile[] {
@@ -185,20 +211,46 @@ describe("scripts/boundaries/size-growth/: one size-growth entry file per finish
     expect(log.owner_exceptions === undefined || Array.isArray(log.owner_exceptions)).toBe(true);
   });
 
-  it("_schema.json lists exactly the fields, types and file name rule this test checks", () => {
+  it("_schema.json lists exactly the fields, types, constraints and file name rule this test checks", () => {
     expect(readFolder(DIR).map((f) => f.name)).toContain(SCHEMA_FILE);
     expect(schema["x-file-name-pattern"]).toBe(FILE_NAME.source);
     expect(schema.additionalProperties).toBe(false);
     expect([...schema.required].sort()).toEqual(Object.keys(FIELDS).filter((k) => FIELDS[k].required).sort());
     expect(Object.keys(schema.properties).sort()).toEqual(Object.keys(FIELDS).sort());
-    for (const [k, spec] of Object.entries(FIELDS)) expect(schema.properties[k].type, k).toEqual(spec.type);
+    for (const [k, spec] of Object.entries(FIELDS)) {
+      const { description, ...constraints } = schema.properties[k];
+      expect(typeof description, `${k} description`).toBe("string");
+      expect(constraints, k).toEqual(spec.schema);
+    }
   });
 
   it("every file in the folder is a valid <pr>-<ado>.json entry within the limit and unique by pr", () => {
     expect(folderProblems(readFolder(DIR), log)).toEqual([]);
   });
 
+  it("the entries list of size-growth-log.json is frozen: no new entry unless an owner exception names it", () => {
+    expect(newLogEntries(log)).toEqual([]);
+  });
+
   describe("self-checks on temp fixtures", () => {
+    it("the frozen log check rejects a new log entry and accepts one an owner exception names", () => {
+      const frozen = log.entries.filter((e) => FROZEN_LOG_ENTRIES.has(`${e.pr}/${e.ado}`));
+      expect(newLogEntries({ ...log, entries: frozen })).toEqual([]);
+      const added: Log = { ...log, entries: [...frozen, { pr: PR, ado: ADO }] };
+      expect(newLogEntries(added)).toEqual([
+        `size-growth-log.json entry (pr ${PR}, ado ${ADO}) is new: add scripts/boundaries/size-growth/${PR}-${ADO}.json instead (AB#3702)`,
+      ]);
+      expect(newLogEntries({ ...withException(), entries: added.entries })).toEqual([]);
+      expect(newLogEntries({ ...withException({ ado: ADO + 1 }), entries: added.entries })).toHaveLength(1);
+    });
+
+    it("rejects a whitespace-only string, as the schema's pattern does", () => {
+      expect(folderProblems(fixture({ [NAME]: validEntry({ cause: "  " }) }), log)).toEqual([
+        `${NAME}: cause must be a string with a non-space character (got "  ")`,
+      ]);
+      expect(new RegExp(String(S.text.pattern)).test("  ")).toBe(false);
+    });
+
     it("accepts a valid file (at the limit), an optional total_note and an owner-exception file within its caps; ignores dot files", () => {
       expect(folderProblems(fixture({ [SCHEMA_FILE]: schemaJson, ".DS_Store": "x", [NAME]: validEntry({ total_note: "summed" }) }), log)).toEqual([]);
       const capped = validEntry({ max_page_growth_raw_bytes: 120, max_lazy_chunk_growth_raw_bytes: 13, cause: POINTER });

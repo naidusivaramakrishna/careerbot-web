@@ -12,6 +12,10 @@
 //     transitively. An import is a quoted specifier after from / import /
 //     import( / require( / vi.mock( / vi.importActual(; `@/` is src/, `./` and
 //     `../` relative, resolved as exact, +extension or /index; packages ignored.
+//     A test that reads data files at run time (fs, not an import) names them
+//     on a line of its own: `// vitest-affected-by: <path>` (a file, or a
+//     folder ending in "/"); it is affected when the PR changes a matching
+//     path, and such a test runs first, ahead of the cap (AB#3702).
 //     Over --cap: changed tests + DIRECT importers only; still over: the first
 //     --cap (nearest, then named after a changed file) run. Every affected file
 //     not run (narrowed out or over the cap) is listed as NOT RUN with a warning.
@@ -88,6 +92,15 @@ export function importSpecifiers(source) {
   return [...source.matchAll(SPECIFIER)].map((m) => m[1].replace(/\?.*$/, ''));
 }
 
+const AFFECTED_BY = /^[ \t]*\/\/[ \t]*vitest-affected-by:[ \t]*(\S+)[ \t]*$/gm;
+
+/** The repo paths a test declares it reads at run time (`// vitest-affected-by: <file or folder/>`). */
+export function declaredDataPaths(source) {
+  return [...source.matchAll(AFFECTED_BY)].map((m) => m[1]);
+}
+
+const matchesDeclared = (changed, declared) => (declared.endsWith('/') ? changed.startsWith(declared) : changed === declared);
+
 /** Resolve an import specifier to a path in `known`, or null. */
 export function resolveImport(spec, fromFile, known) {
   let p;
@@ -112,14 +125,17 @@ export function affectedTests(changes, tracked, readSource, cap = 40, setupFiles
     if (c.status !== 'D') seeds.add(c.path);
   }
   const importers = new Map(); // target -> files importing it
+  const dataTests = new Set(); // tests that declare a changed data path (vitest-affected-by)
   for (const f of tracked) {
     if (!CODE_FILE.test(f)) continue;
-    for (const spec of importSpecifiers(readSource(f))) {
+    const source = readSource(f);
+    for (const spec of importSpecifiers(source)) {
       const target = resolveImport(spec, f, known);
       if (!target || target === f) continue;
       if (!importers.has(target)) importers.set(target, new Set());
       importers.get(target).add(f);
     }
+    if (isTest(f) && declaredDataPaths(source).some((d) => [...seeds].some((s) => matchesDeclared(s, d)))) dataTests.add(f);
   }
   // Breadth-first over reverse imports; depth 0 = changed, 1 = direct importer.
   const depth = new Map([...seeds].map((s) => [s, 0]));
@@ -128,9 +144,11 @@ export function affectedTests(changes, tracked, readSource, cap = 40, setupFiles
     for (const f of next) depth.set(f, d);
     frontier = [...new Set(next)];
   }
+  for (const f of dataTests) if (!depth.has(f)) depth.set(f, 1); // a declared data path is a direct dependency
   const stem = (f) => path.posix.basename(f).replace(/\.(test|spec)\..*$|\.[^.]*$/, '');
   const named = new Set([...seeds].map(stem));
-  const order = (a, b) => depth.get(a) - depth.get(b) || named.has(stem(b)) - named.has(stem(a)) || a.localeCompare(b);
+  const order = (a, b) => dataTests.has(b) - dataTests.has(a) || depth.get(a) - depth.get(b)
+    || named.has(stem(b)) - named.has(stem(a)) || a.localeCompare(b);
   const headTests = (pred) => [...depth.keys()].filter((f) => head.has(f) && isTest(f) && pred(depth.get(f))).sort(order);
   const every = headTests(() => true);
   const narrowed = every.length > cap;
