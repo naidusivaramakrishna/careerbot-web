@@ -1,4 +1,4 @@
-import type { EnhancedSuggestion } from "@/types/api.types";
+import type { EnhancedSuggestion } from "@/modules/candidate-features/resume-core/doors/apiTypes";
 
 /**
  * When is a card from a new scan the SAME suggestion as a card the page already shows?

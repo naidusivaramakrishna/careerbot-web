@@ -30,12 +30,12 @@ vi.mock("@/modules/candidate-features/enhancer/enhancerApi", async (importOrigin
   ...(await importOriginal<typeof import("@/modules/candidate-features/enhancer/enhancerApi")>()),
   getEnhancedResume: vi.fn(),
 }));
-vi.mock("@/app/(resume)/templates/_utils/sectionOrder", () => ({ getSectionOrder: vi.fn(() => TEMPLATE) }));
+vi.mock("@/modules/candidate-features/resume-builder/templates/_utils/sectionOrder", () => ({ getSectionOrder: vi.fn(() => TEMPLATE) }));
 vi.mock("next/navigation", () => ({ useSearchParams: () => ({ get: () => null }), useRouter: () => ({ push: vi.fn() }) }));
-vi.mock("@/app/(resume)/builder/creation/_components/resumeSidebar/Tabs", () => ({ default: () => null }));
+vi.mock("@/modules/candidate-features/resume-builder/creation/_components/resumeSidebar/Tabs", () => ({ default: () => null }));
 vi.mock("@/modules/candidate-features/resume-builder/creation/_components/score/ScoreTab", () => ({ default: () => null }));
-vi.mock("@/app/(resume)/builder/creation/_components/resumeGPT/ResumeGPTTab", () => ({ default: () => null }));
-vi.mock("@/app/(resume)/builder/creation/_components/aiReview/AIReviewTab", () => ({ default: () => null }));
+vi.mock("@/modules/candidate-features/resume-builder/creation/_components/resumeGPT/ResumeGPTTab", () => ({ default: () => null }));
+vi.mock("@/modules/candidate-features/resume-builder/creation/_components/aiReview/AIReviewTab", () => ({ default: () => null }));
 vi.mock("@/modules/candidate-features/resume-builder/creation/_components/editor/EditorTab", () => ({
   blurValidationError: () => null,
   default: (p: {

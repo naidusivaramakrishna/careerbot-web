@@ -162,6 +162,13 @@ import * as door_enh_aiScanResponse from "@/modules/candidate-features/enhancer/
 import * as leaf_enh_aiScanResponse from "@/modules/candidate-features/enhancer/aiScanResponse";
 import * as door_rc_targetRole from "@/modules/candidate-features/resume-core/doors/targetRole";
 import * as leaf_rc_targetRole from "@/modules/candidate-features/resume-core/targetRole";
+// AB#3717 finish pass 2 candidate-features/resume-builder (three new one-leaf doors)
+import * as door_rc_useCatalogues from "@/modules/candidate-features/resume-core/doors/useCatalogues";
+import * as leaf_rc_useCatalogues from "@/modules/candidate-features/resume-core/hooks/useCatalogues";
+import * as door_rc_suggestionGenerationApi from "@/modules/candidate-features/resume-core/doors/suggestionGenerationApi";
+import * as leaf_rc_suggestionGenerationApi from "@/modules/candidate-features/resume-core/suggestionGenerationApi";
+import * as door_ats_TargetRolePrompt from "@/modules/candidate-features/ats/doors/TargetRolePrompt";
+import * as leaf_ats_TargetRolePrompt from "@/modules/candidate-features/ats/_components/TargetRolePrompt";
 
 type Mod = Record<string, unknown>;
 const SRC = join(process.cwd(), "src");
@@ -264,18 +271,25 @@ const DOORS: Array<[string, Mod, Mod, string, boolean]> = [
   ["candidate-features/enhancer/doors/enhancerApi.ts", door_enh_enhancerApi as Mod, leaf_enh_enhancerApi as Mod, "../enhancerApi", false],
   ["candidate-features/enhancer/doors/aiScanResponse.ts", door_enh_aiScanResponse as Mod, leaf_enh_aiScanResponse as Mod, "../aiScanResponse", false],
   ["candidate-features/resume-core/doors/targetRole.ts", door_rc_targetRole as Mod, leaf_rc_targetRole as Mod, "../targetRole", false],
+  // AB#3717 finish pass 2 candidate-features/resume-builder: one-name doors of one-name leaves (resumeRegion, domainSkills, blankEntries and
+  // enhancerApi rows above grew by one name each, see PARTIAL_DOORS; apiTypes grew by 4 types, see TYPE_DOORS)
+  ["candidate-features/resume-core/doors/useCatalogues.ts", door_rc_useCatalogues as Mod, leaf_rc_useCatalogues as Mod, "../hooks/useCatalogues", false],
+  ["candidate-features/resume-core/doors/suggestionGenerationApi.ts", door_rc_suggestionGenerationApi as Mod, leaf_rc_suggestionGenerationApi as Mod,
+    "../suggestionGenerationApi", false],
+  ["candidate-features/ats/doors/TargetRolePrompt.ts", door_ats_TargetRolePrompt as Mod, leaf_ats_TargetRolePrompt as Mod, "../_components/TargetRolePrompt", true],
 ];
 
 // one-name doors of a multi-export leaf: the door must export exactly these names (not the whole leaf)
 const PARTIAL_DOORS: Record<string, string[]> = {
   "foundation/auth/doors/isAuthenticated.ts": ["isAuthenticated"],
   "assessment-runner/kit/doors/audioUtils.ts": ["getAvailableVoices", "textToSpeech"],
-  // AB#3663 finish candidate-features/resume-builder rewire: only the names resume-builder imports
+  // AB#3663 finish candidate-features/resume-builder rewire: only the names resume-builder imports (AB#3717 pass 2 added isResumeRegion,
+  // domainSkillKeyForSlug and LIST_SECTION_KEYS for the files part 6 moved into the module)
   "candidate-features/resume-core/doors/resumeRegion.ts":
-    ["DEFAULT_RESUME_REGION", "RESUME_REGIONS", "trackRegionSave", "waitForPendingRegionSave", "withRegionPersonalFields"],
-  "candidate-features/resume-core/doors/domainSkills.ts": ["DOMAIN_SKILLS", "findSkillCategory", "getSkillsForDomain", "isMissingBucket",
-    "skillBucketIdKey", "skillCategoryApiName", "skillCategoryApiNames", "skillIdForBucket", "slugifySkillCategory"],
-  "candidate-features/resume-core/doors/blankEntries.ts": ["withoutBlankEntries"],
+    ["DEFAULT_RESUME_REGION", "RESUME_REGIONS", "isResumeRegion", "trackRegionSave", "waitForPendingRegionSave", "withRegionPersonalFields"],
+  "candidate-features/resume-core/doors/domainSkills.ts": ["DOMAIN_SKILLS", "domainSkillKeyForSlug", "findSkillCategory", "getSkillsForDomain",
+    "isMissingBucket", "skillBucketIdKey", "skillCategoryApiName", "skillCategoryApiNames", "skillIdForBucket", "slugifySkillCategory"],
+  "candidate-features/resume-core/doors/blankEntries.ts": ["LIST_SECTION_KEYS", "withoutBlankEntries"],
   "candidate-features/resume-core/doors/parseWarnings.ts": ["notifyOcrOutOfTime"],
   "candidate-features/enhancer/doors/appliedFixes.ts": ["countUserAppliedFixes"],
   "foundation/ui/doors/Skeleton.ts": ["Skeleton"],
@@ -294,6 +308,24 @@ const MULTI_TARGET_DOORS = ["foundation/tracing/server.ts"];
 const TYPE_DOORS: Array<[string, string]> = [
   ["candidate-features/resume-core/doors/apiTypes.ts", "../types/api.types"],
 ];
+
+// the exact type names each door re-exports through `export type { ... }` lines or inline `type X` items (AB#3717, Codex P3: a door's types
+// are pinned like its runtime names, so a door cannot quietly grow); a door that is not listed exports no named type
+const TYPE_EXPORTS: Record<string, string[]> = {
+  "assessment-runner/coding/doors/CodeEditor.ts": ["CodeEditorProps"],
+  "candidate-features/enhancer/doors/enhancerApi.ts": ["BlankSlot"],
+  "candidate-features/profile/doors/studentRecordSlot.ts": ["ProfileCollegeRecord", "ProfileStudentRecordState"],
+  "candidate-features/resume-core/doors/apiTypes.ts": ["ATSScore", "ATSSectionDeduction", "ATSSectionScore", "AtsDisplay", "EnhanceResumeResponse",
+    "EnhancedSuggestion"],
+  "candidate-features/resume-core/doors/domainSkills.ts": ["SkillCategory", "SkillDomain"],
+  "candidate-features/resume-core/doors/resumeRegion.ts": ["ResumeRegion"],
+  "candidate-features/resume-core/doors/suggestionGenerationApi.ts": ["AIContentType"],
+  "foundation/session-ui/doors/useCurrentUserId.ts": ["UseCurrentUserIdResult"],
+  "foundation/ui/doors/Tabs.ts": ["Tab"],
+};
+const typeExports = (text: string): string[] =>
+  [...text.matchAll(/\bexport\s+(type\s+)?\{([^}]*)\}\s*from\b/g)].flatMap((m) => m[2].split(",").map((s) => s.trim()).filter(Boolean)
+    .filter((s) => !!m[1] || /^type\s/.test(s)).map((s) => (s.replace(/^type\s+/, "").split(/\s+as\s+/).pop() as string).trim())).sort();
 
 const CODE_EXT = /\.[cm]?[jt]sx?$/;
 const walk = (dir: string): string[] =>
@@ -327,6 +359,15 @@ describe("split front doors (AB#3494)", () => {
     expect(names(door)).toEqual(PARTIAL_DOORS[file] ?? names(leaf).filter((k) => k !== "__esModule"));
     for (const k of names(door)) expect(door[k]).toBe(leaf[k]);
     expect(names(door).length).toBeGreaterThan(0);
+  });
+
+  it.each([...DOORS.map(([f]) => f), ...TYPE_DOORS.map(([f]) => f)])("%s re-exports exactly its listed type names", (file) => {
+    expect(typeExports(stripComments(readFileSync(join(MODULES, file), "utf8")))).toEqual([...(TYPE_EXPORTS[file] ?? [])].sort());
+  });
+
+  it("the type-name scan reads `export type {..}` lines and inline `type X` items, and ignores value names (self-check)", () => {
+    expect(typeExports("export type { A, B as C } from '../x';\nexport { d, type E } from '../x';\nexport { f } from '../x';")).toEqual(["A", "C", "E"]);
+    expect(Object.keys(TYPE_EXPORTS).every((f) => [...DOORS.map(([d]) => d), ...TYPE_DOORS.map(([d]) => d)].includes(f))).toBe(true);
   });
 
   it.each(TYPE_DOORS)("%s is a type-only re-export of %s", (file, target) => {

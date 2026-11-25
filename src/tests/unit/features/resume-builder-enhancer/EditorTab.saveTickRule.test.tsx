@@ -23,7 +23,7 @@ vi.mock("next/navigation", () => ({ useSearchParams: () => ({ get: () => null })
 vi.mock("@/app/(resume)/builder/creation/_components/editor/AddNewSection", () => ({
   default: () => <div>Add new sections area</div>,
 }));
-vi.mock("@/app/(resume)/builder/creation/_components/editor/CustomSectionEditor", () => ({ default: () => null }));
+vi.mock("@/modules/candidate-features/resume-builder/creation/_components/editor/CustomSectionEditor", () => ({ default: () => null }));
 
 import EditorTab from "@/app/(resume)/builder/creation/_components/editor/EditorTab";
 import { useResume } from "@/app/(resume)/builder/creation/_context/ResumeContext";

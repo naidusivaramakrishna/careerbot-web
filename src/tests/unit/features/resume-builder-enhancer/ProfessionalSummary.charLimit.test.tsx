@@ -22,7 +22,7 @@ vi.mock("@/modules/candidate-features/enhancer/enhancerApi", async (importOrigin
   ...(await importOriginal<typeof import("@/modules/candidate-features/enhancer/enhancerApi")>()),
   getEnhancedResume: vi.fn(),
 }));
-vi.mock("@/app/(resume)/templates/_utils/sectionOrder", () => ({
+vi.mock("@/modules/candidate-features/resume-builder/templates/_utils/sectionOrder", () => ({
   getSectionOrder: vi.fn(() => ["Personal Info", "Professional Summary"]),
 }));
 

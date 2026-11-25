@@ -16,7 +16,7 @@ vi.mock('@/modules/candidate-features/resume-builder/creation/_context/ResumeCon
     resumeId: 'r1',
   }),
 }));
-vi.mock('@/app/browse-templates/_components/CatalogueThumbnail', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/browse-templates/_components/CatalogueThumbnail', () => ({
   default: ({ catalogueKey }: { catalogueKey: string }) =>
     React.createElement('div', { 'data-testid': `thumbnail-${catalogueKey}` }),
   CATALOGUE_PALETTES: {},
@@ -28,7 +28,7 @@ vi.mock('@/modules/candidate-features/resume-builder/creation/_utils/templateSty
     ocean: { label: 'Ocean', swatches: ['#222'], style: { fontFamily: 'arial' } },
   },
 }));
-vi.mock('@/hooks/useCatalogues', () => ({
+vi.mock('@/modules/candidate-features/resume-core/hooks/useCatalogues', () => ({
   useCatalogues: () => ({ catalogues: [], loading: false, error: null, getCatalogue: vi.fn(), getCataloguesMap: () => ({}) }),
 }));
 const { mockApply } = vi.hoisted(() => ({ mockApply: vi.fn() }));

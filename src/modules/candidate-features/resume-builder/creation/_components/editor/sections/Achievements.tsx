@@ -1,4 +1,4 @@
-import { entriesWithEditingInPlace } from "@/app/(resume)/builder/creation/_utils/entryOrder";
+import { entriesWithEditingInPlace } from "../../../_utils/entryOrder";
 import React, { useRef, useEffect, useState } from "react";
 import { useResume } from "../../../_context/ResumeContext";
 import { useAISuggestions } from "../../../_hooks/useAISuggestions";
@@ -18,7 +18,7 @@ import {
 } from "react-icons/fa";
 import { RiEdit2Fill } from 'react-icons/ri';
 import { Trash2, ArrowLeft } from 'lucide-react';
-import AddEntryButton from '@/app/(resume)/builder/creation/_components/editor/AddEntryButton';
+import AddEntryButton from '../AddEntryButton';
 import NibPenSparkleIcon from "../NibPenSparkleIcon";
 import { deleteResumeSectionItem } from "@/api/resumeApi";
 import { deleteSectionItemFromEnhancedResume } from "@/api/enhancerApi";

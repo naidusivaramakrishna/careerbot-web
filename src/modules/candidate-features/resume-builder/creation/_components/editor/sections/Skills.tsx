@@ -3,7 +3,7 @@ import React, { useRef, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
 import { Pencil, Trash2 } from "lucide-react";
 import { useResume, type CustomCategory } from "../../../_context/ResumeContext";
-import AddEntryButton from "@/app/(resume)/builder/creation/_components/editor/AddEntryButton";
+import AddEntryButton from "../AddEntryButton";
 import SectionTipsPanel from "../SectionTipsPanel";
 import { useValidation } from "../../../_hooks/useValidation";
 import TechnologyChipsInput, { type TechnologyChipsInputHandle } from "../TechnologyChipsInput";
@@ -20,8 +20,8 @@ import {
   type SkillCategory,
   type SkillDomain,
 } from "@/modules/candidate-features/resume-core/doors/domainSkills";
-import { printedSkillKeysForDomain, templateSkillCategoryLabel } from "@/app/(resume)/templates/skillsFilterByDomain";
-import { getSkillsEditorDomain, useAccountEmail } from "@/app/(resume)/templates/_utils/activeTemplateDomain";
+import { printedSkillKeysForDomain, templateSkillCategoryLabel } from "../../../../templates/skillsFilterByDomain";
+import { getSkillsEditorDomain, useAccountEmail } from "../../../../templates/_utils/activeTemplateDomain";
 import logger from "@/modules/foundation/logger/doors/logger";
 import {
   customCategoryApiName,
@@ -39,7 +39,7 @@ import {
   countSkills,
   deleteFailureMessage,
   skillRemovalBlockedReason,
-} from "@/app/(resume)/builder/creation/_utils/sectionDeleteRules";
+} from "../../../_utils/sectionDeleteRules";
 
 function uid(): string {
   return Math.random().toString(36).slice(2, 10);

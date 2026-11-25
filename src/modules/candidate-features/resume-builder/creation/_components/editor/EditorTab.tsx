@@ -1,7 +1,7 @@
 "use client";
 import React, { useState, useEffect, useCallback, useRef, useMemo } from "react";
-import { getSectionDisplayName, resolveSectionTitleContext } from "@/app/(resume)/builder/creation/_utils/sectionLevelRules";
-import { getAppliedCareerTemplate, useAccountEmail } from "@/app/(resume)/templates/_utils/activeTemplateDomain";
+import { getSectionDisplayName, resolveSectionTitleContext } from "../../_utils/sectionLevelRules";
+import { getAppliedCareerTemplate, useAccountEmail } from "../../../templates/_utils/activeTemplateDomain";
 
 // Module-level constant — single source of truth for all section → backend key mapping.
 // Previously duplicated three times inside the component (component body, triggerAutoSave, handleSaveForm).
@@ -56,7 +56,7 @@ function omitAccountManagedEmail(
   return editableFields;
 }
 import { useSearchParams } from "next/navigation";
-import { checkNoticePeriodInput, isValidEmailText } from "@/app/(resume)/builder/creation/_components/editor/sections/PersonalInfo";
+import { checkNoticePeriodInput, isValidEmailText } from "./sections/PersonalInfo";
 import {
   DragDropContext,
   Droppable,
@@ -66,27 +66,27 @@ import {
   DraggableProvided,
   DraggableStateSnapshot,
 } from "@hello-pangea/dnd";
-import SectionItem from "@/app/(resume)/builder/creation/_components/editor/SectionItem";
-import CircularProgress from "@/app/(resume)/builder/creation/_components/editor/CircularProgress";
-import CustomSectionEditor from "@/app/(resume)/builder/creation/_components/editor/CustomSectionEditor";
-import { sectionIcons } from "@/app/(resume)/builder/creation/_utils/sectionsConfig";
-import { buildBuilderSectionPayload, domainRequiredPersonalInfoKeys, isSectionKnownEmpty, sectionHasAnyContent, sectionHasSavedData, SECTION_STATE_KEYS } from "@/app/(resume)/builder/creation/_utils/sectionPayloadKeys";
-import { findCustomSectionByName, normalizeCustomSectionName } from "@/app/(resume)/builder/creation/_utils/customSectionIdentity";
+import SectionItem from "./SectionItem";
+import CircularProgress from "./CircularProgress";
+import CustomSectionEditor from "./CustomSectionEditor";
+import { sectionIcons } from "../../_utils/sectionsConfig";
+import { buildBuilderSectionPayload, domainRequiredPersonalInfoKeys, isSectionKnownEmpty, sectionHasAnyContent, sectionHasSavedData, SECTION_STATE_KEYS } from "../../_utils/sectionPayloadKeys";
+import { findCustomSectionByName, normalizeCustomSectionName } from "../../_utils/customSectionIdentity";
 import { prepareEducationForPersistence } from "@/modules/candidate-features/profile/doors/educationPersistence";
 import { Plus, X, LayoutGrid, ChevronDown, ChevronUp, FilePlus2, CodeXml } from "lucide-react";
-import { useResume, CustomSection } from "@/app/(resume)/builder/creation/_context/ResumeContext";
-import { InlineEditorContext } from "@/app/(resume)/builder/creation/_components/editor/InlineEditorContext";
-import { reloadAndOpenSection, useModalMountVersion } from "@/app/(resume)/builder/creation/_hooks/useModalMountVersion";
-import { useSavedResumeSnapshot } from "@/app/(resume)/builder/creation/_hooks/useSavedResumeSnapshot";
+import { useResume, CustomSection } from "../../_context/ResumeContext";
+import { InlineEditorContext } from "./InlineEditorContext";
+import { reloadAndOpenSection, useModalMountVersion } from "../../_hooks/useModalMountVersion";
+import { useSavedResumeSnapshot } from "../../_hooks/useSavedResumeSnapshot";
 import { updateResume, getAllResumes, autoSaveResume, transformCustomSectionsForBackend } from "@/api/resumeApi";
 import { autoSaveEnhancedResume, updateEnhancedResume } from "@/api/enhancerApi";
-import { getAccountEmail, getActiveTemplateDomain } from "@/app/(resume)/templates/_utils/activeTemplateDomain";
-import { findSoftSkillSuggestion, getSectionValue, isSameCardStillPending, suggestionsToConfirm, toSuggestionSectionKey } from "@/app/(resume)/builder/creation/_utils/suggestionSection";
-import { confirmFailureNotice, confirmManualFixes } from "@/app/(resume)/builder/creation/_utils/confirmManualFixes";
-import { SKILL_ADDED_EVENT, type SkillAddedDetail } from "@/app/(resume)/builder/creation/_utils/skillAddedEvent";
+import { getAccountEmail, getActiveTemplateDomain } from "../../../templates/_utils/activeTemplateDomain";
+import { findSoftSkillSuggestion, getSectionValue, isSameCardStillPending, suggestionsToConfirm, toSuggestionSectionKey } from "../../_utils/suggestionSection";
+import { confirmFailureNotice, confirmManualFixes } from "../../_utils/confirmManualFixes";
+import { SKILL_ADDED_EVENT, type SkillAddedDetail } from "../../_utils/skillAddedEvent";
 import { toast } from "sonner";
 import logger from "@/modules/foundation/logger/doors/logger";
-import { peekRemovedSections, saveSectionOrder, setSectionRemoved } from "@/app/(resume)/builder/creation/_lib/sectionOrderStorage";
+import { peekRemovedSections, saveSectionOrder, setSectionRemoved } from "../../_lib/sectionOrderStorage";
 
 /**
  * Custom sections are a collection-level resource. Enhanced-resume autosave

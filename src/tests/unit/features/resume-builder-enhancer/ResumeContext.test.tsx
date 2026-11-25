@@ -32,7 +32,7 @@ vi.mock('@/modules/foundation/http/http', () => ({
   },
 }));
 
-vi.mock('@/utils/resumeMappers', () => ({
+vi.mock('@/modules/candidate-features/resume-core/resumeMappers', () => ({
   mapParserOutputToBuilderData: vi.fn((data) => ({
     personalInfo: {
       fullname: data?.personalInfo?.fullname || data?.name || '',
@@ -98,7 +98,7 @@ vi.mock('@/modules/candidate-features/resume-builder/creation/_utils/templateSty
   },
 }));
 
-vi.mock('@/app/(resume)/templates/_utils/sectionOrder', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/templates/_utils/sectionOrder', () => ({
   getSectionOrder: vi.fn(() => ['Personal Info', 'Professional Summary', 'Skills']),
 }));
 

@@ -20,6 +20,8 @@ import React from "react";
 import { render, renderHook, screen } from "@testing-library/react";
 import { describe, expect, expectTypeOf, it, vi } from "vitest";
 
+import { undoAB3717 } from "./resumeBuilderRewireAB3717";
+
 import * as oldAddEntryButton from "@/app/(resume)/builder/creation/_components/editor/AddEntryButton";
 import * as oldSummaryDetailsModal from "@/app/(resume)/builder/creation/_components/editor/sections/SummaryDetailsModal";
 import * as oldAiImprovements from "@/app/(resume)/builder/creation/_components/score/AiImprovements";
@@ -337,7 +339,8 @@ describe("resume-builder part 6: the remaining builder files (AB#3665)", () => {
       expect(expected.split(before).length - 1, `${sub}: ${before}`).toBe(1);
       expected = expected.replace(before, after);
     }
-    expect(read(`modules/${RB}${sub}`)).toBe(expected);
+    // AB#3717 (finish pass 2) import rewires put back (resumeBuilderRewireAB3717.ts)
+    expect(undoAB3717(`${RB}${sub}`, read(`modules/${RB}${sub}`))).toBe(expected);
   });
 
   it.each(ITEMS)("%s: the old path exports exactly its runtime names at base", (_s, _c, oldMod, _n, expected) => {
@@ -417,8 +420,9 @@ describe("resume-builder part 6: the remaining builder files (AB#3665)", () => {
         importers.push(f);
       }
     }
-    // the 37 former shim importers (AIReviewTab imports it twice) plus the moved useBuilderDisplayScore
-    expect(new Set(importers).size).toBe(38);
+    // the 37 former shim importers (AIReviewTab imports it twice) plus the moved useBuilderDisplayScore, plus the 7 files whose import of the
+    // old alias finish pass 2 (AB#3717) made relative
+    expect(new Set(importers).size).toBe(45);
   });
 
   it("no test vi.mock / doMock / importActual / importMock targets an old path the moved files now bypass", () => {

@@ -20,15 +20,15 @@ vi.mock("@/modules/candidate-features/resume-builder/creation/_hooks/useResumeSc
 vi.mock("@/api/resumeApi", () => ({ downloadResume: vi.fn() }));
 vi.mock("@/api/enhancerApi", () => ({ downloadEnhancedResume: vi.fn() }));
 vi.mock("@/api/userApi", () => ({ getProfile: vi.fn().mockResolvedValue({ email: "t@example.com" }) }));
-vi.mock("@/utils/careerLevelDetection", () => ({ detectCareerLevel: vi.fn(() => "mid") }));
+vi.mock("@/modules/candidate-features/resume-builder/careerLevelDetection", () => ({ detectCareerLevel: vi.fn(() => "mid") }));
 vi.mock("@/modules/candidate-features/resume-builder/creation/_utils/enhancedScore", () => ({ getEnhancedCurrentScore: vi.fn(() => 0) }));
-vi.mock("@/app/(resume)/builder/creation/_components/templates/TemplateOne", () => ({ default: () => null }));
-vi.mock("@/app/(resume)/builder/creation/_components/templates/TemplateTwo", () => ({ default: () => null }));
-vi.mock("@/app/(resume)/builder/creation/_components/templates/TemplateThree", () => ({ default: () => null }));
-vi.mock("@/app/(resume)/builder/creation/_components/templates/TemplateFour", () => ({ default: () => null }));
-vi.mock("@/app/(resume)/builder/creation/_components/templates/TemplateFive", () => ({ default: () => null }));
+vi.mock("@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateOne", () => ({ default: () => null }));
+vi.mock("@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateTwo", () => ({ default: () => null }));
+vi.mock("@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateThree", () => ({ default: () => null }));
+vi.mock("@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateFour", () => ({ default: () => null }));
+vi.mock("@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateFive", () => ({ default: () => null }));
 // The template the preview uses by default: it reports what it was given
-vi.mock("@/app/(resume)/templates/Template2", () => ({
+vi.mock("@/modules/candidate-features/resume-builder/templates/Template2", () => ({
   default: ({ data }: { data: Record<string, unknown[]> }) => (
     <div data-testid="given">
       <span data-testid="internships">{JSON.stringify(data.internships)}</span>
@@ -36,8 +36,8 @@ vi.mock("@/app/(resume)/templates/Template2", () => ({
     </div>
   ),
 }));
-vi.mock("@/app/(resume)/templates/Template3", () => ({ default: () => null }));
-vi.mock("@/app/(resume)/templates/Template4", () => ({ default: () => null }));
+vi.mock("@/modules/candidate-features/resume-builder/templates/Template3", () => ({ default: () => null }));
+vi.mock("@/modules/candidate-features/resume-builder/templates/Template4", () => ({ default: () => null }));
 
 const BLANK_INTERNSHIP = { company: "", role: "", startDate: "", endDate: "", currentlyWorking: false, description: "", technologies: [] };
 
@@ -101,7 +101,7 @@ describe("the template itself", () => {
   const style = { fontFamily: "arial", nameFontSize: "20px", headingFontSize: "12px", bodyFontSize: "10px", bold: false, italic: false, lineSpacing: "1.3", headingColor: "#000000", bodyColor: "#374151" };
   const renderReal = async (data: ReturnType<typeof emptyResume>) => {
     // the mock above stands in for Template2 in the panel; here the real one is wanted
-    const actual = await vi.importActual<{ default: unknown }>("@/app/(resume)/templates/Template2");
+    const actual = await vi.importActual<{ default: unknown }>("@/modules/candidate-features/resume-builder/templates/Template2");
     const Template2 = actual.default as React.FC<Record<string, unknown>>;
     return render(<Template2 data={withoutBlankEntries(data)} style={style} sectionOrder={["Personal Info", "Internships"]} domainFamily="software_engineering" careerLevel="Fresher" />);
   };

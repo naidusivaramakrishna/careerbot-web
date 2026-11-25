@@ -1,5 +1,5 @@
-import { mapParserOutputToBuilderData } from "@/utils/resumeMappers";
-import { withoutBlankEntries, LIST_SECTION_KEYS } from "@/utils/blankEntries";
+import { mapParserOutputToBuilderData } from "@/modules/candidate-features/resume-core/doors/resumeMappers";
+import { withoutBlankEntries, LIST_SECTION_KEYS } from "@/modules/candidate-features/resume-core/doors/blankEntries";
 
 /**
  * What the import actually found, for the "Analyzing Your Resume" checklist. Every value is read from a real

@@ -1,7 +1,7 @@
 "use client"
 import React from "react"
 import Image from "next/image"
-import { STYLE_CATALOGUES } from "@/app/(resume)/builder/creation/_utils/templateStyles"
+import { STYLE_CATALOGUES } from "../../creation/_utils/templateStyles"
 import { EclipseThumbnail } from "./thumbnails/EclipseThumbnail"
 import { CrimsonThumbnail } from "./thumbnails/CrimsonThumbnail"
 import { GalaxyThumbnail } from "./thumbnails/GalaxyThumbnail"

@@ -59,8 +59,8 @@ vi.mock("@/modules/candidate-features/resume-builder/creation/_context/ResumeCon
 vi.mock("@/modules/candidate-features/resume-builder/creation/_components/templates/CatalogueTab", () => ({
   default: () => React.createElement("div", { "data-testid": "catalogue-tab" }),
 }));
-vi.mock("@/hooks/useCatalogues", () => ({ useCatalogues: () => ({ catalogues: [], getCataloguesMap: () => ({}) }) }));
-vi.mock("@/app/(resume)/templates/_utils/cataloguePersister", () => ({ createCataloguePersister: () => vi.fn() }));
+vi.mock("@/modules/candidate-features/resume-core/hooks/useCatalogues", () => ({ useCatalogues: () => ({ catalogues: [], getCataloguesMap: () => ({}) }) }));
+vi.mock("@/modules/candidate-features/resume-builder/templates/_utils/cataloguePersister", () => ({ createCataloguePersister: () => vi.fn() }));
 
 import DomainTemplatesModal from "@/app/(resume)/templates/_components/DomainTemplatesModal";
 import TemplatesTab from "@/app/(resume)/builder/creation/_components/templates/TemplatesTab";

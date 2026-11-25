@@ -20,7 +20,7 @@ vi.mock('@/modules/candidate-features/resume-builder/creation/_context/ResumeCon
     resumeSource: 'normal',
   }),
 }));
-vi.mock('@/app/browse-templates/_components/CatalogueThumbnail', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/browse-templates/_components/CatalogueThumbnail', () => ({
   default: () => React.createElement('div'),
   CATALOGUE_PALETTES: {},
   CODE_THUMBNAIL_CATALOGUES: new Set(),
@@ -31,7 +31,7 @@ vi.mock('@/modules/candidate-features/resume-builder/creation/_utils/templateSty
     classic: { label: 'Classic', swatches: ['#1A1A1A'], style: { fontFamily: 'garamond', headingColor: '#1A1A1A' } },
   },
 }));
-vi.mock('@/app/(resume)/templates/_utils/cataloguePersister', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/templates/_utils/cataloguePersister', () => ({
   createCataloguePersister: () => mockPersist,
 }));
 

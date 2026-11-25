@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { generateAIDescription } from "@/api/suggestionGenerationApi";
-import type { AIContentType } from "@/api/suggestionGenerationApi";
-import logger from "@/lib/logger";
+import { generateAIDescription } from "@/modules/candidate-features/resume-core/doors/suggestionGenerationApi";
+import type { AIContentType } from "@/modules/candidate-features/resume-core/doors/suggestionGenerationApi";
+import logger from "@/modules/foundation/logger/doors/logger";
 import { toast } from "sonner";
-import { MIN_OPTIONS, mergeOptions } from "@/app/(resume)/builder/creation/_lib/suggestionOptions";
+import { MIN_OPTIONS, mergeOptions } from "../_lib/suggestionOptions";
 
 export type UseAISuggestionsOptions = {
   /**

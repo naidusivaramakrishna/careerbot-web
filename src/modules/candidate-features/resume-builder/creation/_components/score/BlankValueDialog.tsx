@@ -2,7 +2,7 @@
 
 import React from "react";
 import { X } from "lucide-react";
-import type { BlankSlot } from "@/api/enhancerApi";
+import type { BlankSlot } from "@/modules/candidate-features/enhancer/doors/enhancerApi";
 
 interface BlankValueDialogProps {
   /** The suggested text that still has a blank, shown so the user knows what the number is for */

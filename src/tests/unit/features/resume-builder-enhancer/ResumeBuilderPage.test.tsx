@@ -66,7 +66,7 @@ vi.mock('@/modules/candidate-features/resume-builder/creation/_components/resume
 }));
 
 // The header's region select (PR #519) reads resumeData, which this test's context omits.
-vi.mock('@/app/(resume)/builder/creation/_components/ResumeRegionSelect', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/creation/_components/ResumeRegionSelect', () => ({
   default: () => <div data-testid="resume-region-select" />,
 }));
 

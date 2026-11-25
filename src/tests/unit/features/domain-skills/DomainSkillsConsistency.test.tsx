@@ -64,9 +64,9 @@ const { domainProbe } = vi.hoisted(() => ({
     },
   }),
 }));
-vi.mock('@/app/(resume)/templates/Template2', () => domainProbe('Template2'));
-vi.mock('@/app/(resume)/templates/Template3', () => domainProbe('Template3'));
-vi.mock('@/app/(resume)/templates/Template4', () => domainProbe('Template4'));
+vi.mock('@/modules/candidate-features/resume-builder/templates/Template2', () => domainProbe('Template2'));
+vi.mock('@/modules/candidate-features/resume-builder/templates/Template3', () => domainProbe('Template3'));
+vi.mock('@/modules/candidate-features/resume-builder/templates/Template4', () => domainProbe('Template4'));
 
 const { mockDeleteSkillCategory } = vi.hoisted(() => ({ mockDeleteSkillCategory: vi.fn() }));
 vi.mock('@/api/resumeApi', () => ({

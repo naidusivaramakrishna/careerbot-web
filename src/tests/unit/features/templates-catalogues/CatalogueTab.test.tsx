@@ -25,7 +25,7 @@ vi.mock('@/modules/candidate-features/resume-builder/creation/_context/ResumeCon
 // ─── CatalogueThumbnail mock ──────────────────────────────────────────────────
 // Renders a simple div so ScaledThumbnail (a local wrapper) gets the testid.
 // Click events bubble up from the testid div to the parent card's onClick handler.
-vi.mock('@/app/browse-templates/_components/CatalogueThumbnail', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/browse-templates/_components/CatalogueThumbnail', () => ({
   default: ({ catalogueKey }: { catalogueKey: string }) =>
     React.createElement('div', { 'data-testid': `thumbnail-${catalogueKey}` }),
   CATALOGUE_PALETTES: {

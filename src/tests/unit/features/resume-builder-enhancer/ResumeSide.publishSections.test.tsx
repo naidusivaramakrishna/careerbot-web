@@ -10,11 +10,11 @@ vi.mock("@/modules/candidate-features/resume-builder/creation/_context/ResumeCon
   const Ctx = ReactModule.createContext<Record<string, unknown> | null>(null);
   return { useResume: () => ReactModule.useContext(Ctx), ResumeTestContext: Ctx };
 });
-vi.mock("@/app/(resume)/builder/creation/_components/resumeSidebar/Tabs", () => ({ default: () => <div /> }));
+vi.mock("@/modules/candidate-features/resume-builder/creation/_components/resumeSidebar/Tabs", () => ({ default: () => <div /> }));
 vi.mock("@/modules/candidate-features/resume-builder/creation/_components/editor/EditorTab", () => ({ default: () => <div /> }));
 vi.mock("@/modules/candidate-features/resume-builder/creation/_components/score/ScoreTab", () => ({ default: () => <div /> }));
-vi.mock("@/app/(resume)/builder/creation/_components/resumeGPT/ResumeGPTTab", () => ({ default: () => null }));
-vi.mock("@/app/(resume)/builder/creation/_components/aiReview/AIReviewTab", () => ({ default: () => null }));
+vi.mock("@/modules/candidate-features/resume-builder/creation/_components/resumeGPT/ResumeGPTTab", () => ({ default: () => null }));
+vi.mock("@/modules/candidate-features/resume-builder/creation/_components/aiReview/AIReviewTab", () => ({ default: () => null }));
 
 import ResumeSide from "@/app/(resume)/builder/creation/_components/resumeSidebar/ResumeSide";
 // the mock-only ResumeTestContext is read from the mocked leaf (the old-path bridge re-exports only the real names, AB#3665)

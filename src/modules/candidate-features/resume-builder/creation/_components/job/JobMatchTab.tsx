@@ -8,7 +8,7 @@ import { getSmartMatchedJobs } from "@/api/jobsApi";
 import logger from "@/modules/foundation/logger/doors/logger";
 import type { MatchedJobItem, SmartMatchResponse } from "@/api/jobsApi";
 import { isSectionKnownEmpty, sectionHasSavedData } from "../../_utils/sectionPayloadKeys";
-import { getActiveTemplateDomain, useAccountEmail } from "@/app/(resume)/templates/_utils/activeTemplateDomain";
+import { getActiveTemplateDomain, useAccountEmail } from "../../../templates/_utils/activeTemplateDomain";
 
 const BLUE = "#1d4fa8";
 

@@ -4,7 +4,7 @@ import { renderHook, act } from "@testing-library/react";
 import { mergeOptions, MIN_OPTIONS, MAX_OPTIONS } from "@/app/(resume)/builder/creation/_lib/suggestionOptions";
 
 const generate = vi.fn();
-vi.mock("@/api/suggestionGenerationApi", () => ({ generateAIDescription: (...a: unknown[]) => generate(...a) }));
+vi.mock("@/modules/candidate-features/resume-core/suggestionGenerationApi", () => ({ generateAIDescription: (...a: unknown[]) => generate(...a) }));
 vi.mock("sonner", () => ({ toast: { error: vi.fn() } }));
 vi.mock("@/modules/foundation/logger/logger", () => ({ default: { error: vi.fn(), warn: vi.fn() } }));
 

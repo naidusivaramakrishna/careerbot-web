@@ -1,4 +1,4 @@
-import type { EnhancedSuggestion } from "@/types/api.types";
+import type { EnhancedSuggestion } from "@/modules/candidate-features/resume-core/doors/apiTypes";
 import { isSameIssue } from "./suggestionIdentity";
 
 /**
