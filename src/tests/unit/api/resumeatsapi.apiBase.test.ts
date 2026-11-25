@@ -8,12 +8,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/modules/foundation/http/http', () => ({ default: {}, httpClient: {} }));
-vi.mock('@/api/authApi', () => ({ isAuthenticated: vi.fn().mockResolvedValue(true) }));
-vi.mock('@/lib/correlationId', () => ({ getCorrelationId: () => 'corr-1' }));
-vi.mock('@/lib/tracing', () => ({
+vi.mock('@/modules/foundation/auth/authApi', () => ({ isAuthenticated: vi.fn().mockResolvedValue(true) }));
+vi.mock('@/modules/foundation/tracing/correlationId', () => ({ getCorrelationId: () => 'corr-1' }));
+vi.mock('@/modules/foundation/tracing/tracing', () => ({
   logApiRequest: vi.fn(), logApiResponse: vi.fn(), logApiError: vi.fn(),
 }));
-vi.mock('@/api/enhancerApi', () => ({ enhanceResume: vi.fn() }));
+vi.mock('@/modules/candidate-features/enhancer/enhancerApi', () => ({ enhanceResume: vi.fn() }));
 vi.mock('@/api/parserApi', () => ({ getResume: vi.fn() }));
 
 // Env is stubbed BEFORE the module loads, as a real build inlines NEXT_PUBLIC_*

@@ -5,11 +5,11 @@ const mocks = vi.hoisted(() => ({
   getResume: vi.fn(),
   isAuthenticated: vi.fn(),
 }));
-vi.mock("@/api/enhancerApi", () => ({ enhanceResume: mocks.enhanceResume }));
+vi.mock("@/modules/candidate-features/enhancer/enhancerApi", () => ({ enhanceResume: mocks.enhanceResume }));
 vi.mock("@/api/parserApi", () => ({ getResume: mocks.getResume }));
-vi.mock("@/api/authApi", () => ({ isAuthenticated: mocks.isAuthenticated }));
-vi.mock("@/lib/tracing", () => ({ logApiRequest: vi.fn(), logApiResponse: vi.fn(), logApiError: vi.fn() }));
-vi.mock("@/lib/correlationId", () => ({ getCorrelationId: () => "corr-1" }));
+vi.mock("@/modules/foundation/auth/authApi", () => ({ isAuthenticated: mocks.isAuthenticated }));
+vi.mock("@/modules/foundation/tracing/tracing", () => ({ logApiRequest: vi.fn(), logApiResponse: vi.fn(), logApiError: vi.fn() }));
+vi.mock("@/modules/foundation/tracing/correlationId", () => ({ getCorrelationId: () => "corr-1" }));
 
 import { processResumeComplete } from "@/api/resumeatsapi";
 import targetRoleRequiredBody from "@/tests/fixtures/enhancer/__fixtures__/targetRoleRequired.json";

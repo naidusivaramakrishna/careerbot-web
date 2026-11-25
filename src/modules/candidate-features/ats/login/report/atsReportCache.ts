@@ -1,6 +1,6 @@
 import { mapParserOutputToBuilderData } from "@/modules/candidate-features/resume-core/doors/resumeMappers";
-import { withoutEmbeddedImages } from "@/api/resumeatsapi";
-import { keepAtsScanRecordWithScan } from "@/lib/atsAnalysisStore";
+import { withoutEmbeddedImages } from "@/modules/candidate-features/ats/api/resumeatsapi";
+import { keepAtsScanRecordWithScan } from "@/modules/candidate-features/ats/store/atsAnalysisStore";
 
 function hasResumeContent(value: unknown): value is Record<string, unknown> {
   if (!value || typeof value !== "object") return false;

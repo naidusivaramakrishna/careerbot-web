@@ -86,6 +86,17 @@ const LEAF_MOCKERS = [
   "src/tests/unit/api/enhancerApi.skillCategory.test.ts",
   "src/tests/unit/api/enhancerApi.skillSync.test.ts",
   "src/tests/unit/api/resumeatsapi.enhanceGateway.test.ts",
+  // AB#3690: the moved ats/api/resumeatsapi.ts reaches enhanceResume through enhancer/doors/enhancerApi (the leaf), so the tests that
+  // run it mock the leaf
+  "src/tests/unit/api/resumeatsapi.apiBase.test.ts",
+  "src/tests/unit/api/resumeatsapi.errors.test.ts",
+  "src/tests/unit/api/resumeatsapi.networkFailure.test.ts",
+  "src/tests/unit/api/resumeatsapi.runAtsScan.test.ts",
+  "src/tests/unit/api/resumeatsapi.scanStages.test.ts",
+  "src/tests/unit/api/storeAtsAnalysis.test.ts",
+  "src/tests/unit/api/withoutEmbeddedImages.test.ts",
+  "src/tests/unit/features/dashboard/FirstTimeDashboard.scanClaim.test.tsx",
+  "src/tests/unit/features/dashboard/FirstTimeDashboard.targetRole.test.tsx",
   "src/tests/unit/features/ats/atsReportPage.test.tsx",
   "src/tests/unit/features/ats/atsReportRefreshPrecedence.test.tsx",
   "src/tests/unit/features/resume-builder-enhancer/Education.fixedEndYearSurvivesTemplateSwitch.test.tsx",

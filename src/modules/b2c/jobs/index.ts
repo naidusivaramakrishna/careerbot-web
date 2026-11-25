@@ -4,7 +4,7 @@
 // tracker's sample data + state hook (tracking/, relative layout kept) so far.
 // AB#3463 moved, reached by their leaf paths only (NOT published here - the API clients would pull the http client
 // into every front-door importer): jobsApi.ts, extensionApi.ts, jobApplication.ts (http), jobIdHelper.ts (gates the
-// premium/credit action), jobTracking.ts (localStorage), targetRole.ts, fixResumeForJob.ts, smartMatchError.ts,
+// premium/credit action), jobTracking.ts (localStorage), targetRole.ts (re-homed to candidate-features/resume-core by AB#3690, a bridge here), fixResumeForJob.ts, smartMatchError.ts,
 // job-cards/ApplicationModal.tsx, home/JobsHomePage.tsx (/jobs), tracking/_components/JobTracker.tsx (/jobs/tracking)
 // and tracker/_components/JobTracker.tsx (/tracker). Still at their old paths: the app/(jobs) route files, the
 // jobslogin files open PR #512 edits, and MatchAnalysisModal (premiumApi). AB#3575 moved JobCard/JobPreviewModal/JobList/

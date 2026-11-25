@@ -155,6 +155,13 @@ import * as door_utils_formatDate from "@/modules/foundation/utils/doors/formatD
 import * as leaf_utils_formatDate from "@/modules/foundation/utils/formatDate";
 import * as door_resume_core_resumeParsingApi from "@/modules/candidate-features/resume-core/doors/resumeParsingApi";
 import * as leaf_resume_core_resumeParsingApi from "@/modules/candidate-features/resume-core/resumeParsingApi";
+// AB#3690 finish pass candidate-features/ats (the moved ats/api/resumeatsapi.ts and ats/_components/TargetRolePrompt.tsx)
+import * as door_enh_enhancerApi from "@/modules/candidate-features/enhancer/doors/enhancerApi";
+import * as leaf_enh_enhancerApi from "@/modules/candidate-features/enhancer/enhancerApi";
+import * as door_enh_aiScanResponse from "@/modules/candidate-features/enhancer/doors/aiScanResponse";
+import * as leaf_enh_aiScanResponse from "@/modules/candidate-features/enhancer/aiScanResponse";
+import * as door_rc_targetRole from "@/modules/candidate-features/resume-core/doors/targetRole";
+import * as leaf_rc_targetRole from "@/modules/candidate-features/resume-core/targetRole";
 
 type Mod = Record<string, unknown>;
 const SRC = join(process.cwd(), "src");
@@ -253,6 +260,10 @@ const DOORS: Array<[string, Mod, Mod, string, boolean]> = [
   ["foundation/utils/doors/dateHelpers.ts", door_utils_dateHelpers as Mod, leaf_utils_dateHelpers as Mod, "../dateHelpers", false],
   ["foundation/utils/doors/formatDate.ts", door_utils_formatDate as Mod, leaf_utils_formatDate as Mod, "../formatDate", false],
   ["candidate-features/resume-core/doors/resumeParsingApi.ts", door_resume_core_resumeParsingApi as Mod, leaf_resume_core_resumeParsingApi as Mod, "../resumeParsingApi", false],
+  // AB#3690 finish pass candidate-features/ats: two one-name enhancer doors (see PARTIAL_DOORS) and the re-homed targetRole (whole leaf)
+  ["candidate-features/enhancer/doors/enhancerApi.ts", door_enh_enhancerApi as Mod, leaf_enh_enhancerApi as Mod, "../enhancerApi", false],
+  ["candidate-features/enhancer/doors/aiScanResponse.ts", door_enh_aiScanResponse as Mod, leaf_enh_aiScanResponse as Mod, "../aiScanResponse", false],
+  ["candidate-features/resume-core/doors/targetRole.ts", door_rc_targetRole as Mod, leaf_rc_targetRole as Mod, "../targetRole", false],
 ];
 
 // one-name doors of a multi-export leaf: the door must export exactly these names (not the whole leaf)
@@ -269,6 +280,9 @@ const PARTIAL_DOORS: Record<string, string[]> = {
   "candidate-features/enhancer/doors/appliedFixes.ts": ["countUserAppliedFixes"],
   "foundation/ui/doors/Skeleton.ts": ["Skeleton"],
   "foundation/ui/doors/Button.ts": ["Button"],
+  // AB#3690 finish pass candidate-features/ats: only the names the moved resumeatsapi.ts imports
+  "candidate-features/enhancer/doors/enhancerApi.ts": ["enhanceResume"],
+  "candidate-features/enhancer/doors/aiScanResponse.ts": ["PROJECTION_KEYS"],
 };
 
 // multi-target server-only door (4 re-exports from different leaves, so it is not a one-leaf DOORS row)

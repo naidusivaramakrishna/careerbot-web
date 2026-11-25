@@ -97,7 +97,7 @@ describe("getEnhancedCurrentScore — variants that used to resolve to 0", () =>
 // this test, which is the drift the docstring claims to prevent.
 describe("parity with resumeatsapi.ts's finalScore chain", () => {
   const source = readFileSync(
-    resolve(__dirname, "../../../api/resumeatsapi.ts"), "utf8");
+    resolve(__dirname, "../../../modules/candidate-features/ats/api/resumeatsapi.ts"), "utf8"); // moved by AB#3690 (old path is a bridge)
   // Bound the slice to the finalScore expression itself. An earlier version
   // sliced to the next "0\n" and ran into the estimatedScore block that
   // follows, picking up estimated_score_after_fixes -- a projected score, not a
