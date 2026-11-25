@@ -104,6 +104,11 @@ test('declaredDataPaths: only `// vitest-affected-by:` lines in the header (befo
   assert.deepEqual(declaredDataPaths(jsdoc), ['a/']);
   assert.deepEqual(declaredDataPaths('/* one line */\n// vitest-affected-by: b.json\nx();\n'), ['b.json']);
   assert.deepEqual(declaredDataPaths('// vitest-affected-by: two words\n'), []);
+  // a line with code after a closing block comment ends the header
+  assert.deepEqual(declaredDataPaths('/* license */ const x = 1;\n// vitest-affected-by: c/\n'), []);
+  assert.deepEqual(declaredDataPaths('/* a\n b */ x();\n// vitest-affected-by: d/\n'), []);
+  // only data paths: src/, ./ and / declarations are ignored
+  assert.deepEqual(declaredDataPaths('// vitest-affected-by: src/\n// vitest-affected-by: ./data/\n// vitest-affected-by: /etc/\n// vitest-affected-by: data/ok.json\n'), ['data/ok.json']);
 });
 
 test('affected: a test that declares a changed data file or folder always runs, first and outside the cap (AB#3702)', () => {

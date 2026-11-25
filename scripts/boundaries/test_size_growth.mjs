@@ -1,0 +1,123 @@
+// node:test for the Stage 3 web size-growth guard, scripts/boundaries/size-growth.mjs (AB#3702).
+// It runs in the REQUIRED `Lint and Build` check: test_report.mjs imports this file, and the workflow's
+// "Module boundaries" step runs `node --test scripts/boundaries/test_report.mjs` (npm run test:boundaries).
+// Alone: node --test scripts/boundaries/test_size_growth.mjs
+// The pull_request checks (a PR keeps every merged entry and adds at most one entry file, for itself) run in
+// CI only; locally set SIZE_GROWTH_PR=<pr number> SIZE_GROWTH_BASE=<base commit> to run them.
+// (Named test_*.mjs, not *.test.mjs, so vitest does not collect this node:test file.)
+
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+
+import {
+  FOLDER, LOG, SCHEMA_FILE, ciContext, folderProblems, logEntryProblems, prChangeProblems, readFolder, readGitSide, readWorkSide,
+} from "./size-growth.mjs";
+
+const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
+const read = (p) => readFileSync(path.join(repo, p), "utf8");
+
+test("size-growth: every folder file is valid, within the limit and unique; the merged log entries are frozen", () => {
+  const policy = JSON.parse(read(LOG));
+  const files = readFolder(path.join(repo, FOLDER));
+  assert.ok(files.some((f) => f.name === SCHEMA_FILE && !f.isDir), `${FOLDER}/${SCHEMA_FILE} is missing`);
+  assert.deepEqual(folderProblems(files, policy), []);
+  assert.deepEqual(logEntryProblems(policy), []);
+});
+
+test("size-growth: this PR keeps every merged entry and adds at most one entry file, for itself (pull_request runs)", (t) => {
+  const ctx = ciContext(process.env);
+  if (ctx === null) {
+    t.skip("not a pull_request run; set SIZE_GROWTH_PR and SIZE_GROWTH_BASE to run it locally");
+    return;
+  }
+  assert.equal(ctx.error, undefined);
+  const problems = prChangeProblems({ base: readGitSide(repo, ctx.base), head: readWorkSide(repo), pr: ctx.pr, promotion: ctx.promotion });
+  assert.deepEqual(problems, []);
+});
+
+test("size-growth: the guard runs in the required Lint and Build check (wiring)", () => {
+  const wf = read(".github/workflows/frontend-ci.yml");
+  const start = wf.indexOf("\n  lint-and-build:\n");
+  const end = wf.indexOf("\n  unit-tests:\n");
+  assert.ok(start > 0 && end > start, "the lint-and-build job is not where it was");
+  const job = wf.slice(start, end);
+  assert.match(job, /\n {4}name: Lint and Build\n/);
+  assert.match(job, /\n {8}id: boundaries_gate\n/);
+  assert.ok(job.includes("node --test scripts/boundaries/test_report.mjs"));
+  assert.ok(job.includes("BOUNDARIES_GATE: ${{ steps.boundaries_gate.outcome }}"));
+  assert.match(read("scripts/boundaries/test_report.mjs"), /^import "\.\/test_size_growth\.mjs";/m);
+  // The fast lane skips the boundaries step; no size-growth file may take it.
+  const allow = [...read("scripts/ci/fast_lane.py").matchAll(/re\.compile\(r"([^"]+)"\)/g)].map((m) => new RegExp(`^(?:${m[1]})$`));
+  assert.ok(allow.length > 0);
+  for (const p of [`${FOLDER}/640-3700.json`, `${FOLDER}/${SCHEMA_FILE}`, LOG]) assert.ok(!allow.some((r) => r.test(p)), p);
+});
+
+// ---- self-checks: the pull_request rules on in-memory sides ----
+
+const entry = (pr, ado, over = {}) => ({
+  date: "2026-11-26", pr, ado, title: "t", pages_grown: "1 of 207", max_page_growth_raw_bytes: 10, max_page: "/", max_page_growth_gzip_bytes: null,
+  max_lazy_chunk_growth_raw_bytes: 0, lazy_chunks_grown: "0 of 34", total_static_js_growth_raw_bytes: 10, cause: "c", measured_base: "abcdef1",
+  measured_head: "abcdef2", ...over,
+});
+const file = (e) => ({ name: `${e.pr}-${e.ado}.json`, isDir: false, text: `${JSON.stringify(e, null, 2)}\n` });
+const schema = { name: SCHEMA_FILE, isDir: false, text: "{}\n" };
+const old = { pr: 608, ado: 3639, cause: "merged" };
+const merged = file(entry(700, 3800));
+const base = { files: [schema, merged], entries: [old] };
+const check = (head, over = {}) => prChangeProblems({ base, head, pr: 701, promotion: false, ...over });
+
+test("size-growth self-check: a PR adds one file for itself and keeps the rest", () => {
+  assert.deepEqual(check({ files: [schema, merged, file(entry(701, 3801))], entries: [old] }), []);
+  assert.deepEqual(check({ files: [{ ...schema, text: "{ }\n" }, merged], entries: [old] }), []); // _schema.json may change
+  assert.deepEqual(check({ files: [schema, merged], entries: [old, entry(701, 3801)] }), []); // an owner-excepted entry in the log
+});
+
+test("size-growth self-check: an added file must name this PR, and a PR adds at most one", () => {
+  assert.deepEqual(check({ files: [schema, merged, file(entry(999, 1))], entries: [old] }), [`${FOLDER}/999-1.json: names pr 999, but this is PR #701`]);
+  assert.deepEqual(check({ files: [schema, merged, file(entry(701, 3801)), file(entry(701, 3802))], entries: [old] }), [
+    "this PR adds 2 entry files (701-3801.json, 701-3802.json); a PR adds exactly one",
+  ]);
+  assert.deepEqual(check({ files: [schema, merged], entries: [old, entry(999, 1)] }), [
+    "size-growth-log.json entry 999/1 (pr/ado) is added by this PR but names pr 999, not #701",
+  ]);
+});
+
+test("size-growth self-check: a merged entry file or log entry may not be deleted, renamed or changed", () => {
+  assert.deepEqual(check({ files: [schema], entries: [old] }), [`${FOLDER}/700-3800.json: a merged entry file was deleted or renamed; merged entries stay`]);
+  assert.deepEqual(check({ files: [schema, { ...merged, text: merged.text.replace('"cause": "c"', '"cause": "d"') }], entries: [old] }), [
+    `${FOLDER}/700-3800.json: a merged entry file was changed; merged entries stay as merged`,
+  ]);
+  // a rename is a delete plus an add (the add's name/content mismatch is folderProblems' finding)
+  assert.deepEqual(check({ files: [schema, { ...merged, name: "701-3800.json" }], entries: [old] }), [
+    `${FOLDER}/700-3800.json: a merged entry file was deleted or renamed; merged entries stay`,
+  ]);
+  assert.deepEqual(check({ files: [schema, merged], entries: [] }), ["size-growth-log.json entry 608/3639 (pr/ado) of the base was removed or changed"]);
+  assert.deepEqual(check({ files: [schema, merged], entries: [{ ...old, cause: "edited" }] }), [
+    "size-growth-log.json entry 608/3639 (pr/ado) of the base was removed or changed",
+  ]);
+});
+
+test("size-growth self-check: a promotion PR (promote/*) may bring many files, but may not drop or change merged ones", () => {
+  const many = { files: [schema, merged, file(entry(702, 1)), file(entry(703, 2))], entries: [old, entry(704, 3)] };
+  assert.deepEqual(check(many, { promotion: true }), []);
+  assert.deepEqual(check({ files: [schema], entries: [old] }, { promotion: true }), [
+    `${FOLDER}/700-3800.json: a merged entry file was deleted or renamed; merged entries stay`,
+  ]);
+});
+
+test("size-growth self-check: ciContext reads the PR from the event and fails closed", () => {
+  const event = (payload) => () => JSON.stringify(payload);
+  assert.equal(ciContext({ GITHUB_EVENT_NAME: "push" }), null);
+  assert.equal(ciContext({}), null);
+  assert.deepEqual(ciContext({ GITHUB_EVENT_NAME: "pull_request", GITHUB_EVENT_PATH: "e.json", BASE_SHA: "abc1234" },
+    event({ pull_request: { number: 638, head: { ref: "refactor/x" } } })), { pr: 638, base: "abc1234", promotion: false });
+  assert.deepEqual(ciContext({ GITHUB_EVENT_NAME: "pull_request", GITHUB_EVENT_PATH: "e.json" },
+    event({ pull_request: { number: 650, head: { ref: "promote/web-1" } } })), { pr: 650, base: "HEAD^1", promotion: true });
+  assert.match(ciContext({ GITHUB_EVENT_NAME: "pull_request" }, () => { throw new Error("ENOENT"); }).error, /cannot read the pull_request event/);
+  assert.match(ciContext({ GITHUB_EVENT_NAME: "pull_request", GITHUB_EVENT_PATH: "e.json" }, event({ pull_request: {} })).error, /no PR number/);
+  assert.deepEqual(ciContext({ SIZE_GROWTH_PR: "638", SIZE_GROWTH_BASE: "d3853fbe" }), { pr: 638, base: "d3853fbe", promotion: false });
+  assert.match(ciContext({ SIZE_GROWTH_PR: "x", SIZE_GROWTH_BASE: "d3853fbe" }).error, /SIZE_GROWTH_PR/);
+});

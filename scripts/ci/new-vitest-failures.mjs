@@ -14,9 +14,10 @@
 //     `../` relative, resolved as exact, +extension or /index; packages ignored.
 //     A test that reads data files at run time (fs, not an import) names them
 //     in its header (the comment lines before its first line of code):
-//     `// vitest-affected-by: <path>` (a file, or a folder ending in "/"). It
-//     is affected when the PR changes a matching path, and such a test always
-//     runs: it is listed first and is not counted against the cap (AB#3702).
+//     `// vitest-affected-by: <path>` (a data file, or a data folder ending in
+//     "/"; not under src/). It is affected when the PR changes a matching
+//     path, and such a test always runs: it is listed first and is not
+//     counted against the cap (AB#3702).
 //     Over --cap: changed tests + DIRECT importers only; still over: the first
 //     --cap (nearest, then named after a changed file) run. Every affected file
 //     not run (narrowed out or over the cap) is listed as NOT RUN with a warning.
@@ -97,19 +98,26 @@ const AFFECTED_BY = /^\/\/\s*vitest-affected-by:\s*(\S+)\s*$/;
 
 /**
  * The repo paths a test declares it reads at run time: `// vitest-affected-by: <file or folder/>` lines in
- * its header, i.e. before the first line that is not blank, a `//` comment or inside a leading block comment.
+ * its header, i.e. before the first line of code (blank lines, `//` lines and block comments are header; a line
+ * with code after the end of a block comment is code). Only data paths count: a declaration under src/, or one starting
+ * with "." or "/", is ignored (src/ files are found through imports).
  */
 export function declaredDataPaths(source) {
   const out = [];
   let inBlock = false;
   for (const raw of source.split('\n')) {
-    const line = raw.trim();
-    if (inBlock) { inBlock = !line.includes('*/'); continue; }
+    let line = raw.trim();
+    if (inBlock || line.startsWith('/*')) {
+      const end = line.indexOf('*/', inBlock ? 0 : 2);
+      if (end < 0) { inBlock = true; continue; }
+      inBlock = false;
+      line = line.slice(end + 2).trim();
+      if (line === '') continue;
+    }
     if (line === '') continue;
-    if (line.startsWith('/*')) { inBlock = !line.includes('*/', 2); continue; }
     if (!line.startsWith('//')) break; // the header ends at the first line of code
     const m = AFFECTED_BY.exec(line);
-    if (m) out.push(m[1]);
+    if (m && !/^(src\/|\.|\/)/.test(m[1])) out.push(m[1]);
   }
   return out;
 }

@@ -11,6 +11,9 @@ import { after, before, test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 import { DEFAULT_FINISHED_FILE, buildReport, gate, locate, parseArgs, readFinished, run } from "./report.mjs";
+// The size-growth guard (AB#3702) runs with these tests, so the required Lint and Build check runs it
+// (its "Module boundaries" step runs this file).
+import "./test_size_growth.mjs";
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const config = path.join(repo, "eslint.boundaries.config.mjs");
