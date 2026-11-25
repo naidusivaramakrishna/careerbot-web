@@ -135,7 +135,7 @@
       "pr": null,
       "ado": 3664,
       "title": "web candidate-features/profile import rewire (moved, not finished)",
-      "pages_grown": "5 of 207 routes grew (+2..+66 B raw), 47 shrank (profile/dashboard/onboarding -177..-378 B), 155 identical",
+      "pages_grown": "5 of 207 routes grew (+2..+66 B raw), 47 shrank (-2..-382 B; /profile -177, /dashboard -280, /onboarding -282 B), 155 identical",
       "max_page_growth_raw_bytes": 66,
       "max_page": "/cover-letter/new/page",
       "max_page_growth_gzip_bytes": 2,

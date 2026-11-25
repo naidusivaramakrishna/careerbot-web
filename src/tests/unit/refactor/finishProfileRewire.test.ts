@@ -8,7 +8,7 @@
  * onAccountChanged (session code) and the http/logger imports inside userApi.ts (getProfile carries the auth-redirect / refresh-skip
  * options used as the logged-in check; Stage 5). Delete together with the bridges in Stage 5.
  */
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 
 import { describe, expect, it } from "vitest";
@@ -79,7 +79,7 @@ const SAME: Array<[string, Mod, Mod, string[]]> = [
   ["@/app/(user)/profile/_utils/resumeMapper", oldResumeMapper as Mod, newResumeMapper as Mod, ["mapResumeToProfile"]],
 ];
 
-// Small lexical scan (same as finishAdminRewire.test.ts): comments are dropped and every string / template literal becomes a placeholder
+// Small lexical scan (finishAdminRewire.test.ts's, plus regex literals): comments are dropped and every string / template literal becomes a placeholder
 // token "S<n>" (its text kept in `lits`), so a "//" or "/*" inside a string cannot swallow real code and import-shaped text inside a
 // literal is never read as code.
 const scanInto = (text: string, lits: string[]): string => {
@@ -88,6 +88,25 @@ const scanInto = (text: string, lits: string[]): string => {
     const c = text[i];
     if (c === "/" && text[i + 1] === "/") { while (i < text.length && text[i] !== "\n") i++; continue; }
     if (c === "/" && text[i + 1] === "*") { const e = text.indexOf("*/", i + 2); i = e < 0 ? text.length : e + 2; code += " "; continue; }
+    // a regex literal (where an expression can start) becomes /R/, so a quote inside it (e.g. /['"`]/ in a guard's own scanner) cannot
+    // put the string pairing out of step and expose fixture text as code (AB#3504 lesson). Limit: a regex right after ')' reads as a division.
+    if (c === "/" && /(?:^|[(,=:[!&|?{};]|\breturn)\s*$/.test(code.slice(-12))) {
+      let j = i + 1;
+      let inClass = false;
+      while (j < text.length && text[j] !== "\n" && (inClass || text[j] !== "/")) {
+        if (text[j] === "\\") j += 1;
+        else if (text[j] === "[") inClass = true;
+        else if (text[j] === "]") inClass = false;
+        j += 1;
+      }
+      if (text[j] === "/") {
+        j += 1;
+        while (j < text.length && /[a-z]/i.test(text[j])) j += 1;
+        code += "/R/";
+        i = j;
+        continue;
+      }
+    }
     if (c === "'" || c === '"' || c === "`") {
       let j = i + 1;
       const exprs: string[] = [];
@@ -132,6 +151,14 @@ const LOADS = [
 ];
 const ACTUALS = [new RegExp(`\\bvi\\s*\\.\\s*(?:importActual|requireActual)\\s*(?:<[^>]*>)?\\s*\\(\\s*${LIT}`, "g")];
 const MOCKS = [new RegExp(`\\bvi\\s*\\.\\s*(?:mock|doMock)\\s*(?:<[^>]*>)?\\s*\\(\\s*${LIT}`, "g")];
+// a mock factory that takes a parameter (Vitest's importOriginal) loads the real module as well, like vi.importActual
+const ORIGINALS = [new RegExp(
+  `\\bvi\\s*\\.\\s*(?:mock|doMock)\\s*(?:<[^>]*>)?\\s*\\(\\s*${LIT}\\s*,\\s*(?:async\\s*)?(?:\\(\\s*[A-Za-z_$]|[A-Za-z_$][\\w$]*\\s*=>|function\\s*[\\w$]*\\s*\\(\\s*[A-Za-z_$])`, "g")];
+// a vi.mock / vi.doMock whose module id is not a plain literal (a variable, or a template with \${...}, which the scanner turns into
+// "S<n>";<expr>;): which path it mocks cannot be read
+const computedMocks = (text: string): number =>
+  [...scan(text).code.matchAll(/\bvi\s*\.\s*(?:mock|doMock)\s*(?:<[^>]*>)?\s*\(\s*(?:"S\d+"(;)?)?/g)]
+    .filter((m) => !m[0].includes('"S') || m[1] === ";").length;
 const specsOf = (text: string, res: RegExp[]): string[] => {
   const { code, lits } = scan(text);
   return [...new Set(res.flatMap((re) => [...code.matchAll(re)].map((m) => lits[Number(m[1])])))].sort();
@@ -267,7 +294,7 @@ const resolved = (testFile: string, specs: string[]) => new Set(specs.map((sp) =
 /** files a test loads: reached from it, not entering a mocked file unless the test asks for its actual version */
 const loadedBy = (testFile: string, text: string, mocks: string[]): Set<string> => {
   const mocked = resolved(testFile, mocks);
-  const actual = resolved(testFile, specsOf(text, ACTUALS));
+  const actual = resolved(testFile, specsOf(text, [...ACTUALS, ...ORIGINALS]));
   const loaded = new Set<string>();
   const stack = depsOf(testFile, text);
   while (stack.length) {
@@ -278,13 +305,22 @@ const loadedBy = (testFile: string, text: string, mocks: string[]): Set<string> 
   }
   return loaded;
 };
-/** "test mocks <old path> and loads <rewired consumer>": the consumer no longer reads that old path, so the mock misses it */
+// mocks registered outside the test file: the setup file and test helpers it loads (src/tests/**, not *.test.*)
+const SETUP = join(process.cwd(), "vitest.setup.ts");
+const SETUP_TEXT = existsSync(SETUP) ? readFileSync(SETUP, "utf8") : "";
+const isHelper = (f: string) => rel(f).startsWith("tests/") && !/\.(?:test|spec)\.[cm]?[jt]sx?$/.test(f);
+/** "test mocks <old path> and loads <rewired consumer>": the consumer no longer reads that old path, so the mock misses it. A computed mock
+ * id (not a plain literal) next to a loaded consumer is reported too, since its target cannot be checked. */
 const bypassed = (testFile: string, text: string): string[] => {
-  const mocks = specsOf(text, MOCKS);
-  const old = mocks.filter((sp) => OLD_PATHS.has(sp));
-  if (!old.length) return [];
-  return [...loadedBy(testFile, text, mocks)].flatMap((f) =>
-    old.filter((sp) => BYPASSED.get(rel(f))?.has(sp)).map((sp) => `${rel(testFile)} mocks ${sp} and loads ${rel(f)}`));
+  const loaded = loadedBy(testFile, text, specsOf(text, MOCKS));
+  const consumers = [...loaded].filter((f) => BYPASSED.has(rel(f)));
+  if (!consumers.length) return [];
+  const sources = [text, SETUP_TEXT, ...[...loaded].filter(isHelper).map(read)];
+  const old = [...new Set(sources.flatMap((t) => specsOf(t, MOCKS)))].filter((sp) => OLD_PATHS.has(sp));
+  const computed = sources.some((t) => computedMocks(t) > 0)
+    ? consumers.map((f) => `${rel(testFile)} has a computed vi.mock id and loads ${rel(f)}`) : [];
+  return [...computed, ...consumers.flatMap((f) =>
+    old.filter((sp) => BYPASSED.get(rel(f))?.has(sp)).map((sp) => `${rel(testFile)} mocks ${sp} and loads ${rel(f)}`))];
 };
 const TESTS = [...ALL].filter((f) => /\.(?:test|spec)\.[cm]?[jt]sx?$/.test(f) && !rel(f).startsWith("tests/e2e/") && !rel(f).endsWith("refactor/finishProfileRewire.test.ts"));
 
@@ -379,6 +415,17 @@ describe("finish pass candidate-features/profile import rewire (AB#3664)", () =>
       "tests/unit/features/profile/Fixture.test.tsx mocks @/api/userApi and loads modules/candidate-features/profile/_components/SkillsSection.tsx");
     expect(bypassed(t, `vi.mock('@/modules/candidate-features/profile/userApi', () => ({})); ${consumer}`)).toEqual([]);
     expect(bypassed(t, `vi.mock('@/api/userApi', () => ({})); vi.mock('@/modules/candidate-features/profile/_components/SkillsSection'); ${consumer}`)).toEqual([]);
+    // ...unless its factory pulls the real module back in (importOriginal), or the mock id is computed
+    const S = "@/modules/candidate-features/profile/_components/SkillsSection";
+    expect(bypassed(t, `vi.mock('@/api/userApi', () => ({})); vi.mock('${S}', async (importOriginal) => ({ ...(await importOriginal()) })); ${consumer}`)).toContain(
+      "tests/unit/features/profile/Fixture.test.tsx mocks @/api/userApi and loads modules/candidate-features/profile/_components/SkillsSection.tsx");
+    expect(bypassed(t, `const p = '@/api/userApi'; vi.doMock(p, () => ({})); ${consumer}`)).toContain(
+      "tests/unit/features/profile/Fixture.test.tsx has a computed vi.mock id and loads modules/candidate-features/profile/_components/SkillsSection.tsx");
+    expect(bypassed(t, `vi.mock(\`@/api/\${"userApi"}\`, () => ({})); ${consumer}`).some((x) => x.includes("computed vi.mock id"))).toBe(true);
+    expect(computedMocks("vi.mock('@/api/userApi'); vi.doMock(\"@/lib/logger\", () => ({}));")).toBe(0);
+    // a quote inside a regex literal does not expose fixture text in a later template as code
+    expect(computedMocks("const R = /['\"`]x/g; const f = `vi.mock(\\n  \"${p}\")`; const g = 'it';")).toBe(0);
+    expect(legacySpecs("const R = /['\"]/; import a from '@/hooks/x';")).toEqual(["@/hooks/x"]);
     // a consumer reached transitively through the profile route is caught too
     expect(bypassed(t, "vi.mock('@/lib/logger', () => ({})); import P from '@/app/(user)/profile/page';").length).toBeGreaterThan(0);
     // a leaf mock that would reach a module which imports the leaf directly (not through the bridge) is reported
