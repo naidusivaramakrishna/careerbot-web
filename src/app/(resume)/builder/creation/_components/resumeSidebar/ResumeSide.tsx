@@ -47,7 +47,7 @@ import Interests from "../editor/sections/Interests";
 import Hobbies from "../editor/sections/Hobbies";
 import Languages from "../editor/sections/Languages";
 import Declaration from "../editor/sections/Declaration";
-import { layoutWithHidden, peekAddedSections, peekHiddenLayout, peekHiddenSections, restoredPosition, saveAddedSections, saveHiddenLayout, saveSectionOrder, sectionDataFingerprint, sectionOrderKey as sectionOrderStorageKey, setSectionRemoved } from "../../_lib/sectionOrderStorage";
+import { layoutWithHidden, peekAddedSections, peekHiddenLayout, peekHiddenOffTemplate, peekHiddenSections, restoredPosition, saveAddedSections, saveHiddenLayout, saveSectionOrder, sectionDataFingerprint, sectionOrderKey as sectionOrderStorageKey, setSectionRemoved } from "../../_lib/sectionOrderStorage";
 import { peekSectionTitles, saveSectionTitles, useSectionTitles } from "../../_lib/sectionTitleStorage";
 import { sectionTitleOf } from "../../_utils/sectionTitles";
 import { toast } from "sonner";
@@ -611,9 +611,11 @@ const ResumeSide: React.FC<ResumeSideProps> = ({
   // hides and unhides; elsewhere such a section is offered under Add New Sections as before.
   const hiddenOwner = typeof window !== 'undefined' ? localStorage.getItem('userEmail') : null;
   const listedNameList = sections.map((s) => s.name);
+  // A hidden section the current template does not list (Vessels Operated, ...) has no row here; it stays hidden.
+  const offTemplate = builderLayout ? peekHiddenOffTemplate(hiddenOwner, resumeId) : [];
   const hiddenNames = builderLayout
-    ? peekHiddenSections(hiddenOwner, resumeId).filter((name) =>
-        !listedNameList.includes(name) && (isFresherSelected() || !LEVEL_ONLY_SECTIONS.has(name)))
+    ? peekHiddenSections(hiddenOwner, resumeId).filter((name) => !listedNameList.includes(name) &&
+        !offTemplate.includes(name) && (isFresherSelected() || !LEVEL_ONLY_SECTIONS.has(name)))
     : [];
   const rowNames = hiddenNames.length
     ? layoutWithHidden(listedNameList, peekHiddenLayout(hiddenOwner, resumeId).filter(

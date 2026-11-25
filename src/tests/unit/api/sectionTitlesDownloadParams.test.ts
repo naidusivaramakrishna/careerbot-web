@@ -188,3 +188,39 @@ describe('downloadEnhancedResume: a hidden section is not printed', () => {
     expect(JSON.parse(queryOf(calls[0]).get('section_titles') ?? 'null')).toEqual({ Education: 'Studies' });
   });
 });
+
+/**
+ * Contract with careerbot-api #898 (open; section_titles.parse_section_titles at 06809ee1): its own test vectors, run through
+ * the client. What the client sends is what that parser keeps, so the server never prints a heading the preview does not
+ * show. Until #898 is merged the server ignores section_titles (an unknown query parameter): headings and hidden sections
+ * of an enhanced download then depend on #898, not on this repository.
+ */
+describe('section_titles contract: careerbot-api #898 parse_section_titles vectors', () => {
+  const sent = (titles: Record<string, unknown>) => {
+    const params = new URLSearchParams();
+    appendSectionTitles(params, titles as Record<string, string>);
+    return params.has('section_titles') ? (JSON.parse(params.get('section_titles') as string) as Record<string, string>) : {};
+  };
+
+  it.each([
+    [{ 'Work Experience': 'Career History' }, { 'Work Experience': 'Career History' }],
+    [{ Skills: 7, Education: null, Projects: ['x'], Awards: 'Honours' }, { Awards: 'Honours' }],
+    [{ Skills: '  Core \n\t Tools\u0000  ' }, { Skills: 'Core Tools' }],
+    [{ Skills: '   ', Education: '\u0007' }, {}],
+    [{ Skills: 'Skills <b>bold' }, { Skills: 'Skills b bold' }],
+    [{ Skills: '<font color=red>x' }, { Skills: 'font color=red x' }],
+    [{ Skills: 'A < B > C' }, { Skills: 'A B C' }],
+  ])('%j is sent as the server keeps it: %j', (input, kept) => {
+    expect(sent(input)).toEqual(kept);
+  });
+
+  it('a long title is cut to the server limit, and at most its entry limit is sent', () => {
+    expect(sent({ Skills: 'x'.repeat(500) }).Skills).toHaveLength(60);
+    expect(Object.keys(sent(Object.fromEntries(Array.from({ length: 65 }, (_, i) => [`Section ${i}`, `Title ${i}`]))))).toHaveLength(40);
+  });
+
+  it('what is sent comes back unchanged through the same cleaning (the server has nothing left to change)', () => {
+    const once = sent({ Skills: ' <i>Tools</i>\u007f and\u0000more ', Education: `${'é'.repeat(70)}` });
+    expect(sent(once)).toEqual(once);
+  });
+});

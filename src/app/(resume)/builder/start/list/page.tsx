@@ -345,6 +345,7 @@ const ResumeListContent = () => {
       // sections. Sent with nothing, the server falls back to its own defaults and the file does not look like the preview.
       const accountEmail = await resolveAccountEmail();
       let record: Record<string, unknown> | null = null;
+      let readFailed = false;
       try {
         if (isEnhanced) {
           // Read in the builder's shape, as it opens an enhanced resume (ResumeContext)
@@ -354,11 +355,25 @@ const ResumeListContent = () => {
           record = (await getResumeById(resumeId)) as unknown as Record<string, unknown>;
         }
       } catch (readErr) {
+        readFailed = true;
         // Without the record the resume's own sections are not known: leave the order to the template, not a guess
         logger.warn('Could not read the resume before downloading; the template decides the section order', readErr);
       }
       const options = listExportOptions({ resumeId, source: isEnhanced ? 'enhanced' : 'builder', accountEmail, resume: record });
-      const sectionOrder = record ? options.sectionOrder : undefined;
+      let sectionOrder = record ? options.sectionOrder : undefined;
+      // A hidden section is left out only through this resume's own list: without it the template would print it again
+      if (options.sectionOrderLeavesOutHidden && !sectionOrder?.length) {
+        if (readFailed) {
+          toast.error("Couldn't read this resume to leave its hidden sections out of the file. Please try again.");
+          return;
+        }
+        // Read, with nothing to complete the list from: this resume's own list (its hidden sections are not in it)
+        sectionOrder = options.sectionOrder;
+        if (!sectionOrder?.length) {
+          toast.error("This resume has hidden sections: open it in the builder to download it without them.");
+          return;
+        }
+      }
       const blob = isEnhanced
         ? await downloadEnhancedResume(resumeId, format, options.catalogueTemplateId, options.domainTemplateId, options.sectionBgColor, options.accentColor, sectionOrder, options.fontFamily, options.lineSpacing, options.careerLevel, options.layout, undefined, options.sectionTitles, options.sectionOrderLeavesOutHidden)
         : await downloadResume(resumeId, format, options.catalogueTemplateId, options.domainTemplateId, options.sectionBgColor, options.accentColor, sectionOrder, options.fontFamily, options.lineSpacing, options.careerLevel, options.layout, undefined, options.sectionTitles);

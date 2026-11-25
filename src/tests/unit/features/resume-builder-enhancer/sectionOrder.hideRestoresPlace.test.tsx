@@ -8,7 +8,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import "@testing-library/jest-dom";
 import {
-  applyTemplateSectionOrder, applyTemplateSectionOrderKeepingExtras, layoutWithHidden, peekHiddenLayout, peekHiddenSections,
+  applyTemplateSectionOrder, applyTemplateSectionOrderKeepingExtras, layoutWithHidden, peekHiddenLayout, peekHiddenOffTemplate, peekHiddenSections,
   peekSectionOrder, restoredPosition, saveHiddenLayout, saveSectionOrder, setSectionRemoved,
 } from "@/app/(resume)/builder/creation/_lib/sectionOrderStorage";
 
@@ -302,12 +302,27 @@ describe("a hidden section only some templates have (Vessels Operated, ...)", ()
     setSectionRemoved(EMAIL, "R", "Vessels Operated", "none");
   };
 
-  it("is no longer a hidden row under a template that does not list it (the template decides those sections)", () => {
+  const TEMPLATE_A = ["Personal Info", "Work Experience", "Vessels Operated"];
+  const TEMPLATE_B = ["Personal Info", "Professional Summary", "Work Experience"];
+
+  it("is no longer a hidden row under a template that does not list it, but stays hidden (the template decides those sections)", () => {
     hideVessels();
-    applyTemplateSectionOrder(EMAIL, "R", ["Personal Info", "Professional Summary", "Work Experience"]);
-    expect(peekHiddenSections(EMAIL, "R")).toEqual([]);
-    expect(peekHiddenLayout(EMAIL, "R")).not.toContain("Vessels Operated");
+    applyTemplateSectionOrder(EMAIL, "R", TEMPLATE_B);
+    expect(peekHiddenOffTemplate(EMAIL, "R")).toEqual(["Vessels Operated"]);
+    expect(peekHiddenSections(EMAIL, "R")).toEqual(["Vessels Operated"]);
+    expect(peekHiddenLayout(EMAIL, "R")).toContain("Vessels Operated");
   });
+
+  it.each([["a template card", applyTemplateSectionOrder], ["the template gallery", applyTemplateSectionOrderKeepingExtras]])(
+    "is not printed again after template A (lists it) -> B (does not) -> A, through %s", (_path, apply) => {
+      hideVessels();
+      apply(EMAIL, "R", TEMPLATE_B);
+      const back = apply(EMAIL, "R", TEMPLATE_A);
+      expect(back).toEqual(["Personal Info", "Work Experience"]);
+      expect(peekSectionOrder(EMAIL, "R")).toEqual(back);
+      expect(peekHiddenSections(EMAIL, "R")).toEqual(["Vessels Operated"]);
+      expect(peekHiddenOffTemplate(EMAIL, "R")).toEqual([]);   // a hidden row of the list again, with Unhide
+    });
 
   it("stays hidden under a template that lists it (control)", () => {
     hideVessels();
@@ -323,4 +338,28 @@ describe("a hidden section only some templates have (Vessels Operated, ...)", ()
     applyTemplateSectionOrder(EMAIL, "R", ["Personal Info", "Skills"]);
     expect(peekHiddenSections(EMAIL, "R")).toEqual(["Projects"]);
   });
+});
+
+describe("the editor list after a template change, with Vessels Operated hidden", () => {
+  const hideVesselsOfR1 = () => {
+    saveSectionOrder(EMAIL, "R1", ORDER);
+    saveHiddenLayout(EMAIL, "R1", [...ORDER, "Vessels Operated"]);
+    setSectionRemoved(EMAIL, "R1", "Vessels Operated", "");
+  };
+
+  it("has no Vessels Operated row under a template without it", async () => {
+    hideVesselsOfR1();
+    applyTemplateSectionOrder(EMAIL, "R1", ORDER);
+    await open();
+    expect(rows()).not.toContain("Vessels Operated");
+  }, 60000);
+
+  it("shows it as a hidden row again, not printed, after switching back to a template that lists it (control)", async () => {
+    hideVesselsOfR1();
+    applyTemplateSectionOrder(EMAIL, "R1", ORDER);
+    applyTemplateSectionOrder(EMAIL, "R1", [...ORDER, "Vessels Operated"]);
+    await open();
+    expect(isHidden("Vessels Operated")).toBe(true);
+    expect(published).not.toContain("Vessels Operated");
+  }, 60000);
 });

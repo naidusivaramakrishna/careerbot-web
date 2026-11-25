@@ -24,6 +24,7 @@ import EditorTab from "@/app/(resume)/builder/creation/_components/editor/Editor
 import { useResume } from "@/app/(resume)/builder/creation/_context/ResumeContext";
 import { deleteResumeSection } from "@/api/resumeApi";
 import { peekSectionTitles } from "@/app/(resume)/builder/creation/_lib/sectionTitleStorage";
+import { applyTemplateSectionOrder, saveHiddenLayout, saveSectionOrder, setSectionRemoved } from "@/app/(resume)/builder/creation/_lib/sectionOrderStorage";
 
 const SECTIONS = [
   { name: "Personal Info", ai: false },
@@ -258,6 +259,36 @@ describe("a hidden row shown under another name (region, level or domain)", () =
     setup({ hiddenSections }, true, "r1", { customSections: [], region: "uk" });
     renameTo("Education", "Studies");
     expect(peekSectionTitles(null, "r1")).toEqual({ Education: "Studies" });
+  });
+});
+
+describe("a hidden section the current template does not list (no row here)", () => {
+  // Vessels Operated hidden under template A, then template B (without it) applied: it keeps its name for A
+  const hideVesselsOffTemplate = () => {
+    saveSectionOrder(null, "r1", ["Personal Info", "Education", "Certifications"]);
+    saveHiddenLayout(null, "r1", ["Personal Info", "Education", "Certifications", "Vessels Operated"]);
+    setSectionRemoved(null, "r1", "Vessels Operated", "");
+    applyTemplateSectionOrder(null, "r1", ["Personal Info", "Education", "Certifications"]);
+  };
+  const renameEducation = (to: string) => {
+    options("Education");
+    fireEvent.click(screen.getByRole("menuitem", { name: "Rename" }));
+    fireEvent.change(screen.getByLabelText("Section name"), { target: { value: to } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  };
+
+  it("its name cannot be given to another section (it is a row again under a template that lists it)", () => {
+    hideVesselsOffTemplate();
+    setup();
+    renameEducation("vessels operated");
+    expect(screen.getByRole("alert")).toHaveTextContent("Another section already uses this name.");
+    expect(peekSectionTitles(null, "r1")).toEqual({});
+  });
+
+  it("without that record the name is free (control)", () => {
+    setup();
+    renameEducation("Vessels Operated");
+    expect(peekSectionTitles(null, "r1")).toEqual({ Education: "Vessels Operated" });
   });
 });
 

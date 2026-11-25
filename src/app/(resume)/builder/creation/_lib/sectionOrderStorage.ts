@@ -129,13 +129,11 @@ export function applyTemplateSectionOrder(
 ): string[] {
   // A section the user hid stays hidden under another template; it can still be added back from "Add New Sections".
   const hidden = new Set(peekHiddenSections(email, resumeId));
-  // Except a section only some templates have (Vessels Operated, Research Grants, ...): the template decides those, so
-  // under a template that does not list it, it is no longer a hidden row of the list that could be unhidden there.
+  // A section only some templates have (Vessels Operated, Research Grants, ...) that this template does not list is no
+  // hidden row of the editor list under it (the template decides those sections), but it stays hidden: switching back to
+  // a template that lists it must not print it again (peekHiddenOffTemplate).
   const notOwned = [...hidden].filter((name) => TEMPLATE_ONLY_SECTIONS.has(name) && !order.includes(name));
-  if (notOwned.length && resumeId) {
-    saveHiddenLayout(email, resumeId, peekHiddenLayout(email, resumeId).filter((name) => !notOwned.includes(name)));
-    for (const name of notOwned) setSectionRemoved(email, resumeId, name, null);
-  }
+  if (resumeId) saveNames(hiddenOffTemplateKey(email, resumeId), notOwned);
   const applied = hidden.size ? order.filter((name) => !hidden.has(name)) : order;
   if (resumeId) saveSectionOrder(email, resumeId, applied);
   else seedSectionOrder(email, applied);
@@ -147,6 +145,26 @@ export function peekHiddenSections(email: string | null | undefined, resumeId: s
   const removed = peekRemovedSections(email, resumeId);
   const listed = new Set(peekSectionOrder(email, resumeId) ?? []);
   return peekHiddenLayout(email, resumeId).filter((name) => name in removed && !listed.has(name));
+}
+
+/** The hidden template-only sections the template applied last to this resume does not list (no editor row there). */
+export function hiddenOffTemplateKey(email: string | null | undefined, resumeId: string): string {
+  return `hiddenOffTemplate_${email || ANONYMOUS}_${resumeId}`;
+}
+
+/** Hidden sections of this resume its current template does not list: still hidden, but not a row of the list. Pure. */
+export function peekHiddenOffTemplate(email: string | null | undefined, resumeId: string | null | undefined): string[] {
+  if (!resumeId) return [];
+  return readKey(hiddenOffTemplateKey(email, resumeId)) ?? [];
+}
+
+function saveNames(key: string, names: string[]): void {
+  const store = storage();
+  if (!store) return;
+  try {
+    if (names.length) store.setItem(key, JSON.stringify(names));
+    else store.removeItem(key);
+  } catch { /* storage is optional */ }
 }
 
 /** Sections a user adds to a resume by hand ("Add New Sections"); a template's order never lists them all. */

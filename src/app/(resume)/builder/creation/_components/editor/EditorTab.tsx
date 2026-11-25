@@ -86,7 +86,7 @@ import { confirmFailureNotice, confirmManualFixes } from "../../_utils/confirmMa
 import { SKILL_ADDED_EVENT, type SkillAddedDetail } from "../../_utils/skillAddedEvent";
 import { toast } from "sonner";
 import logger from "@/lib/logger";
-import { peekRemovedSections, saveSectionOrder, setSectionRemoved } from "../../_lib/sectionOrderStorage";
+import { peekHiddenOffTemplate, peekRemovedSections, saveSectionOrder, setSectionRemoved } from "../../_lib/sectionOrderStorage";
 import { saveSectionTitles, useSectionTitles, type SectionTitles } from "../../_lib/sectionTitleStorage";
 import { sectionTitleOf } from "../../_utils/sectionTitles";
 
@@ -647,7 +647,10 @@ const EditorTab: React.FC<Props> = ({
     } else {
       // Hidden sections and those under Add New Sections count too: no two sections may answer to one name. A hidden row
       // shows the same name as a listed one (rowTitle); Add New Sections shows the section's own name (shownName).
-      const clash = [...sections, ...hiddenSections].some((section) => section.name !== name && titleOf(section.name, updated).toLowerCase() === next.toLowerCase())
+      // A hidden section the current template does not list has no row, but it is one again under a template that lists it
+      const offTemplate = peekHiddenOffTemplate(typeof window !== "undefined" ? localStorage.getItem("userEmail") : null, contextResumeId)
+        .map((hiddenName) => ({ name: hiddenName }));
+      const clash = [...sections, ...hiddenSections, ...offTemplate].some((section) => section.name !== name && titleOf(section.name, updated).toLowerCase() === next.toLowerCase())
         || extraSections.some((section) => section.name !== name && (sectionTitleOf(updated, section.name) ?? section.name).toLowerCase() === next.toLowerCase());
       if (clash) return "Another section already uses this name.";
       updated[name] = next;

@@ -764,6 +764,46 @@ describe('ResumeListPage', () => {
       expect(mockToast.success).toHaveBeenCalled();
     });
 
+    // A hidden section is left out only through the resume's own list: the template's order would print it again
+    const hideSkills = (id: string) => {
+      localStorage.setItem('userEmail', EMAIL);
+      saveSectionOrder(EMAIL, id, ['Personal Info', 'Education']);
+      saveHiddenLayout(EMAIL, id, ['Personal Info', 'Skills', 'Education']);
+      setSectionRemoved(EMAIL, id, 'Skills', 'fp');
+    };
+    it.each([['builder-1', () => mockGetResumeById.mockRejectedValue(new Error('offline'))],
+      ['enhanced-1', () => vi.mocked(getEnhancedResume).mockRejectedValue(new Error('offline'))]] as const)(
+      'does not download %s with a hidden section when the resume cannot be read (the template would print it)', async (id, failRead) => {
+        hideSkills(id);
+        render(<ResumeListPage />);
+        await screen.findByTestId(`resume-row-${id}`);
+        failRead();
+        fireEvent.click(screen.getByRole('button', { name: `Download ${id}` }));
+        fireEvent.click(screen.getByRole('button', { name: 'PDF' }));
+        await waitFor(() => expect(mockToast.error).toHaveBeenCalledWith(expect.stringContaining('hidden sections')));
+        expect(mockDownloadResume).not.toHaveBeenCalled();
+        expect(mockDownloadEnhancedResume).not.toHaveBeenCalled();
+        expect(mockToast.success).not.toHaveBeenCalled();
+      });
+
+    it('downloads an enhanced resume with a hidden section and no saved data with its own list, without the hidden one', async () => {
+      hideSkills('enhanced-1');
+      vi.mocked(getEnhancedResume).mockResolvedValue({ enhanced_data: undefined } as never);
+      await download('enhanced-1', 'PDF');
+      await waitFor(() => expect(mockDownloadEnhancedResume).toHaveBeenCalled());
+      const call = lastCall(mockDownloadEnhancedResume);
+      expect(call[6]).toEqual(['Personal Info', 'Education']);
+      expect(call[13]).toBe(true);
+    });
+
+    it('still downloads a resume with a hidden section once it can be read, without the hidden one (control)', async () => {
+      hideSkills('builder-1');
+      mockGetResumeById.mockResolvedValue(builderResume as never);
+      await download('builder-1', 'PDF');
+      await waitFor(() => expect(mockDownloadResume).toHaveBeenCalled());
+      expect(lastCall(mockDownloadResume)[6]).toEqual(['Personal Info', 'Education']);
+    });
+
     it('sends the template chosen for an enhanced resume, where the builder sends it, with the same settings', async () => {
       saveBrowserSettings();
       localStorage.setItem('enhancedTemplateBackendId_enhanced-1', 'tpl-enhanced');
@@ -802,7 +842,8 @@ describe('ResumeListPage', () => {
       expect(saved[0]).not.toContain(id);
       return saved[0];
     };
-    beforeEach(() => { saved.length = 0; });
+    // Each case starts with nothing saved in this browser (a hidden section of one case must not hold back the next download)
+    beforeEach(() => { saved.length = 0; localStorage.clear(); });
 
     it.each(['PDF', 'DOCX'] as const)("names a builder resume's %s after the person", async (button) => {
       expect(await download('builder-1', button)).toBe(`Avery_Builder.${button.toLowerCase()}`);
