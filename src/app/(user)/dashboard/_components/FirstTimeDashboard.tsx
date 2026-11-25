@@ -434,9 +434,29 @@ const TrendsPanel = ({ data }: { data: DashboardSummary }) => {
       <div className="mt-4 divide-y divide-gray-100">
         {roles.slice(0, 3).map((role, index) => (
           <div key={`${role.title}-${index}`} className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0">
-            <div className="min-w-0">
-              <p className="truncate text-[13px] font-black text-gray-950">{role.title}</p>
-              <p className="mt-1 text-xs font-semibold text-gray-500">{role.job_count || role.vacancies || "Live"} openings</p>
+            <div className="flex min-w-0 items-center gap-3">
+              <span
+                aria-hidden="true"
+                className="h-2 w-2 shrink-0 rounded-full"
+                style={{ backgroundColor: ("dot" in role && role.dot) || "#2557a7" }}
+              />
+              <div className="min-w-0">
+                <p className="truncate text-[13px] font-black text-gray-950">{role.title}</p>
+                <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <p className="text-xs font-semibold text-gray-500">{role.job_count || role.vacancies || "Live"} openings</p>
+                  {"tag" in role && role.tag ? (
+                    <span
+                      className="rounded-full px-2 py-0.5 text-[10px] font-black leading-4"
+                      style={{
+                        color: role.tag_color || "#2557a7",
+                        backgroundColor: role.tag_bg || "#eef4ff",
+                      }}
+                    >
+                      {role.tag}
+                    </span>
+                  ) : null}
+                </div>
+              </div>
             </div>
             <span className="rounded-full bg-[#eef4ff] px-3 py-1 text-xs font-black text-[#2557a7]">{role.growth}</span>
           </div>

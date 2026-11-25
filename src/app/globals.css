@@ -1182,6 +1182,99 @@ section.docx {
 .mi-live-room-content .mi-live-room-controls>div{min-height:52px;flex-wrap:nowrap;justify-content:center;gap:clamp(10px,2.2vw,28px)}
 @media(max-width:640px){.mi-live-room-content .mi-live-room-controls>div{flex-wrap:wrap;gap:6px}.mi-live-room-content .mi-live-room-controls{padding-inline:6px!important}}
 @media(min-width:1024px){.mi-live-room-grid>.mi-live-room-conversation{grid-column:2;grid-row:1}.mi-live-room-grid>aside.mi-live-interviewee-panel{grid-column:2;grid-row:2}}
+/* Live session: one interviewer stage and one continuous conversation column. */
+.mi-live-session-room{background:#f4f8ff;color:#11224a}
+.mi-live-session-room .mi-live-room-header{min-height:76px;padding:12px clamp(18px,2vw,36px);border:0;background:#f4f8ff;box-shadow:none}
+.mi-live-session-room .mi-live-room-header>div:first-child{min-width:0}
+.mi-live-session-room .mi-session-timer{min-width:150px;min-height:54px;background:#fff;box-shadow:0 4px 20px rgba(22,62,129,.05)}
+.mi-live-session-room .mi-session-timer strong{font-size:17px}
+.mi-live-session-room .mi-session-timer small{font-size:10px}
+.mi-live-session-room .mi-live-header-end{min-height:48px;padding-inline:18px;box-shadow:0 5px 15px rgba(239,68,68,.12)}
+.mi-live-session-room .mi-live-room-content{padding:0 clamp(12px,1.4vw,22px) 14px!important;background:#f4f8ff}
+.mi-live-session-room .mi-live-room-grid{display:grid;height:100%;max-width:none;grid-template-columns:minmax(0,2.03fr) minmax(380px,1fr)!important;gap:12px;overflow:hidden}
+.mi-live-stage-column{display:flex;min-width:0;min-height:0;flex-direction:column;gap:10px}
+.mi-live-session-room .mi-live-room-stage{flex:1;min-height:0;border:0;border-radius:15px;box-shadow:0 8px 28px rgba(18,46,89,.08)}
+.mi-live-session-room .mi-live-room-stage::before{position:absolute;inset:-30px;content:"";background:linear-gradient(90deg,rgba(7,26,56,.55),rgba(16,41,70,.15),rgba(7,26,56,.55)),url('/images/avatar/ananya-fallback.jpg') center 35%/cover;filter:blur(30px) saturate(.85);transform:scale(1.04)}
+.mi-live-session-room .mi-live-avatar-media{left:16%!important;width:68%!important;z-index:1;object-fit:cover;object-position:center 30%;mask-image:linear-gradient(90deg,transparent 0%,#000 15%,#000 85%,transparent 100%)}
+.mi-live-session-room .mi-live-stage-shade{z-index:2;pointer-events:none}
+.mi-live-interviewer-identity{z-index:2;min-width:188px}
+.mi-live-robot-icon{height:42px;width:42px;flex:none}
+.mi-live-speaking-badge,.mi-live-stage-caption{z-index:2}
+.mi-live-session-room .mi-live-interviewer-identity,.mi-live-session-room .mi-live-speaking-badge,.mi-live-session-room .mi-live-stage-caption{z-index:3}
+.mi-live-session-room .mi-live-interviewer-identity{box-shadow:0 12px 28px rgba(4,17,41,.18)}
+.mi-live-session-room .mi-live-stage-caption{box-shadow:0 12px 32px rgba(2,13,33,.22)}
+.mi-live-stage-caption .flex{flex:none}
+.mi-live-session-room .mi-live-room-controls{width:100%!important;align-self:stretch;flex:none;border:1px solid #e5edfc;border-radius:15px;background:#fff;padding:8px 12px!important;box-shadow:0 6px 24px rgba(23,65,137,.05)}
+.mi-live-session-room .mi-live-controls-list{display:flex;min-height:70px;align-items:center;justify-content:center;gap:clamp(8px,2vw,24px);flex-wrap:nowrap}
+.mi-live-session-room .mi-live-control-vertical{min-width:82px!important;gap:4px!important;padding:3px 8px!important;font-size:11px}
+.mi-live-session-room .mi-live-control-vertical .mi-live-control-icon{height:44px;width:44px;border:1px solid #dce7f9;border-radius:50%;background:#f7faff;color:#132e67}
+.mi-live-session-room .mi-live-control-vertical:not(.mi-live-control-end) .mi-live-control-icon{border:1px solid #dce7f9;background:#f7faff}
+.mi-live-session-room .mi-live-control-end .mi-live-control-icon{border-color:#ef2536;background:#ef2536;color:#fff}
+.mi-live-session-room .mi-live-control-end{color:#e82232}
+.mi-live-side-column{display:flex;min-width:0;min-height:0;flex-direction:column;gap:14px;overflow:hidden;border:1px solid #e7edfa;border-radius:16px;background:#fff;padding:18px;box-shadow:0 8px 28px rgba(22,62,129,.04)}
+.mi-live-session-room .mi-live-room-conversation{display:flex;min-height:0;flex:1;flex-direction:column;gap:13px;border:0;border-radius:0!important;background:transparent;padding:0!important;box-shadow:none}
+.mi-live-question-card{border-radius:14px;background:#f8faff;padding:16px 17px 18px}
+.mi-live-question-meta{color:#60739d;font-size:11px;font-weight:600}
+.mi-live-type-pill{border-radius:999px;background:#e3edff;padding:4px 9px;color:#095ccc;font-size:10px;white-space:nowrap}
+.mi-live-question-text{max-height:clamp(90px,19vh,170px);margin-top:14px;scrollbar-width:thin}
+.mi-live-question-text p{font-size:clamp(16px,1.25vw,21px)}
+.mi-live-voice-status{min-height:65px;display:flex;align-items:center;color:#07398e}
+.mi-live-voice-status>div,.mi-live-voice-status>p{width:100%}
+.mi-live-voice-status .mi-live-voice-label{flex:1;font-size:13px;font-weight:700;white-space:nowrap}
+.mi-live-voice-orb{display:grid;height:42px;width:42px;flex:none;place-items:center;border-radius:50%;background:#0866e9;color:#fff}
+.mi-live-transcript-card{min-height:140px;border:1px solid #e7edfa;border-radius:14px;background:#fff;overflow:hidden}
+.mi-live-transcript-heading{flex:none;border-bottom:1px solid #e2eafa;padding:10px 15px 11px}
+.mi-live-transcript-heading h2{font-size:13px;font-weight:750;letter-spacing:0;color:#122759}
+.mi-live-input-level{border-radius:999px;background:#f7f9ff;padding:3px 7px;color:#647898;font-size:10px;font-weight:600}
+.mi-live-transcript-scroll{display:flex;flex-direction:column;gap:15px;padding:15px 16px;scrollbar-color:#d2ddf1 transparent;scrollbar-width:thin}
+.mi-live-transcript-entry{display:flex;align-items:flex-start;gap:12px;min-width:0}
+.mi-live-transcript-person{display:grid;height:31px;width:31px;flex:none;place-items:center;border-radius:50%}
+.mi-live-transcript-person-ai{background:#0967e9;color:#fff}
+.mi-live-transcript-person-you{background:#e6ebf5;color:#1c376d}
+.mi-live-transcript-entry>div{min-width:0}
+.mi-live-transcript-entry strong{color:#10265c;font-size:12px}
+.mi-live-transcript-entry p{margin-top:4px;color:#50668e;font-size:12px;line-height:1.6;overflow-wrap:anywhere}
+.mi-live-transcript-placeholder{margin:auto;color:#8796b1;font-size:12px;text-align:center}
+.mi-live-session-room .mi-live-interviewee-panel{width:100%;flex:none;align-self:stretch;margin:0;border:0;border-radius:0;background:transparent;padding:0!important;box-shadow:none}
+.mi-live-session-room .mi-live-interviewee-video{height:clamp(180px,30vh,300px);min-height:0!important;aspect-ratio:auto;border-radius:13px}
+/* UI polish shared by the real room and the gated visual preview. */
+.mi-live-session-room{background:linear-gradient(145deg,#f8fbff 0%,#edf4ff 100%)}
+.mi-live-session-room .mi-live-room-header{background:transparent}
+.mi-live-session-room .mi-live-header-brand{gap:14px}
+.mi-live-session-room .mi-live-header-type{max-width:min(24vw,260px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mi-live-session-room .mi-live-header-end{background:#f3263b;box-shadow:0 9px 22px rgba(225,36,61,.18)}
+.mi-live-session-room .mi-live-header-end:hover{background:#d91830}
+.mi-live-session-room .mi-live-room-content{background:transparent}
+.mi-live-session-room .mi-live-room-grid{gap:14px}
+.mi-live-session-room .mi-live-room-stage{border-radius:18px}
+.mi-live-session-room .mi-live-room-controls{border-color:#e4ecf9;border-radius:18px;padding-block:11px!important}
+.mi-live-session-room .mi-live-controls-list{min-height:68px;gap:clamp(14px,2.6vw,34px)}
+.mi-live-session-room .mi-live-control-vertical{min-width:84px!important;font-size:12px;line-height:1.25}
+.mi-live-session-room .mi-live-control-vertical .mi-live-control-icon{width:46px;height:46px;background:#f4f7fd}
+.mi-live-session-room .mi-live-control-vertical:hover .mi-live-control-icon{border-color:#aac8f4;background:#e9f2ff}
+.mi-live-session-room .mi-live-control-end .mi-live-control-icon{border-color:#f3263b;background:#f3263b;color:white}
+.mi-live-session-room .mi-live-side-column{gap:15px;border-color:#e4ecf9;border-radius:18px;padding:18px;box-shadow:0 10px 30px rgba(31,68,126,.045)}
+.mi-live-session-room .mi-live-room-conversation{gap:14px}
+.mi-live-session-room .mi-live-question-card{background:linear-gradient(125deg,#f5f8ff 0%,#fff 100%);padding:18px 18px 20px}
+.mi-live-session-room .mi-live-question-meta{font-size:12px}
+.mi-live-session-room .mi-live-question-text p{font-size:clamp(18px,1.35vw,22px);font-weight:700;line-height:1.38;letter-spacing:-.025em}
+.mi-live-session-room .mi-live-type-pill{max-width:50%;overflow:hidden;text-overflow:ellipsis;font-size:11px}
+.mi-live-session-room .mi-live-voice-status{min-height:72px;background:linear-gradient(95deg,#eaf2ff,#f3f7ff);box-shadow:inset 0 0 0 1px #e5efff}
+.mi-live-session-room .mi-live-voice-label{font-size:14px}
+.mi-live-session-room .mi-live-transcript-card{border-color:#e9eff9}
+.mi-live-session-room .mi-live-transcript-heading{padding-block:12px}
+.mi-live-session-room .mi-live-transcript-heading h2{font-size:14px}
+.mi-live-session-room .mi-live-transcript-scroll{gap:18px;padding:18px}
+.mi-live-session-room .mi-live-transcript-person{height:36px;width:36px}
+.mi-live-session-room .mi-live-transcript-entry strong{font-size:13px}
+.mi-live-session-room .mi-live-transcript-entry p{font-size:13px;line-height:1.55}
+.mi-live-session-room .mi-live-interviewee-video{border:1px solid #dbe5f4;box-shadow:0 5px 18px rgba(22,48,92,.08)}
+@media(max-width:1050px){.mi-live-session-room .mi-live-avatar-media{left:12%!important;width:76%!important}.mi-live-session-room .mi-live-side-column{padding:18px}}
+@media(max-width:640px){.mi-live-session-room .mi-live-header-type{max-width:110px}.mi-live-session-room .mi-live-avatar-media{left:0!important;width:100%!important;mask-image:none}.mi-live-session-room .mi-live-side-column{padding:12px}.mi-live-session-room .mi-live-controls-list{gap:0}.mi-live-session-room .mi-live-control-vertical{min-width:0!important;font-size:9px}.mi-live-session-room .mi-live-control-vertical .mi-live-control-icon{height:36px;width:36px}}
+@media (min-width:1051px) and (max-width:1350px){.mi-live-voice-status .waveBar-bar:nth-child(n+9){display:none}}
+@media (min-width:1051px) and (max-height:800px){.mi-live-session-room .mi-live-interviewee-video{height:clamp(150px,23vh,210px)}.mi-live-question-text{max-height:95px}.mi-live-session-room .mi-live-transcript-card{min-height:130px}}
+@media(max-width:1050px){.mi-live-session-room{height:auto;min-height:100dvh;overflow:visible}.mi-live-session-room .mi-live-room-content{overflow:visible}.mi-live-session-room .mi-live-room-grid{height:auto;grid-template-columns:1fr!important;overflow:visible}.mi-live-session-room .mi-live-room-stage{min-height:clamp(340px,65vh,720px)}.mi-live-side-column{min-height:480px;overflow:visible}.mi-live-session-room .mi-live-room-conversation{min-height:300px}.mi-live-session-room .mi-live-interviewee-video{height:clamp(220px,42vw,380px)}}
+@media(max-width:640px){.mi-live-session-room .mi-live-room-header{gap:10px;min-height:72px}.mi-live-session-room .mi-live-room-header>div:first-child{flex:1}.mi-live-session-room .mi-live-room-header>div:last-child{gap:6px}.mi-live-session-room .mi-live-header-end{min-height:42px;padding-inline:10px;font-size:11px}.mi-live-session-room .mi-session-timer{min-width:108px;min-height:42px;padding:5px 8px}.mi-live-session-room .mi-session-timer strong{font-size:13px}.mi-live-session-room .mi-session-timer small{font-size:8px}.mi-live-stage-column{gap:8px}.mi-live-session-room .mi-live-room-stage{min-height:330px}.mi-live-stage-caption{left:12px;bottom:12px;max-width:calc(100% - 24px);padding:8px 10px}.mi-live-stage-caption p{font-size:11px}.mi-live-interviewer-identity{left:12px;top:12px;min-width:0;padding:7px}.mi-live-speaking-badge{right:12px;top:12px;padding:7px;font-size:10px}.mi-live-session-room .mi-live-room-controls{padding:6px 4px!important}.mi-live-session-room .mi-live-controls-list{gap:0;justify-content:space-around}.mi-live-session-room .mi-live-control-vertical{min-width:0!important;padding:2px 3px!important;font-size:9px}.mi-live-session-room .mi-live-control-vertical .mi-live-control-icon{height:36px;width:36px}.mi-live-side-column{padding:12px}}
 @media(min-width:641px){.mi-sidebar .mi-logo{padding:18px 20px}.mi-sidebar-body{padding:20px 14px 14px}.mi-sidebar nav{gap:4px;margin-top:12px}.mi-nav-item{padding:10px 11px}.mi-nav-item small{margin-top:3px}.mi-prep-note{margin:24px 4px 16px;padding:16px 14px}.mi-prep-note h2{margin-top:10px}.mi-prep-note p{line-height:1.6;margin-top:6px}.mi-prep-note button{padding-top:12px;margin-top:14px}.mi-sidebar-bottom{padding-top:16px}.mi-exit{padding:10px 12px}}
 @media(min-width:641px){.mi-sidebar .mi-logo{padding-block:14px}.mi-sidebar-body{padding-block:14px 10px}.mi-sidebar nav{gap:2px;margin-top:9px}.mi-nav-item{padding-block:8px}.mi-prep-note{margin-block:16px 12px;padding:12px}.mi-prep-note h2{margin-top:8px}.mi-prep-note p{line-height:1.5;margin-top:4px}.mi-prep-note button{padding-top:9px;margin-top:10px}.mi-sidebar-bottom{padding-top:10px}.mi-exit{padding-block:8px}}
 @media(min-width:641px){.mi-prep-note{margin-top:auto}.mi-sidebar-bottom{margin-top:0}}

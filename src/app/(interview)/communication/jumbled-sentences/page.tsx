@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import {
@@ -10,6 +10,7 @@ import {
 } from '@/api/communicationApi';
 import { saveTextAnswer } from '@/utils/audioUtils';
 import logger from '@/lib/logger';
+import { shouldShowSectionStartModal } from '../components/sectionResume';
 
 const AssessmentSidebar = dynamic(() => import('../components/AssessmentSidebar'), {
   loading: () => <div className="hidden h-full w-56 shrink-0 border-r border-gray-200 bg-white animate-pulse lg:block xl:w-60" />,
@@ -25,7 +26,8 @@ export default function JumbledSentencesPage() {
   const sectionName = 'Jumbled Sentences';
   const sectionDescription = 'Arrange the words in the correct order to form a meaningful sentence';
   const router = useRouter();
-  const [showModal, setShowModal] = useState(true);
+  const [showModal, setShowModal] = useState(shouldShowSectionStartModal);
+  const [resumeOnReload] = useState(() => !shouldShowSectionStartModal());
   const [currentQuestion, setCurrentQuestion] = useState<CurrentQuestionResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -57,6 +59,11 @@ export default function JumbledSentencesPage() {
     setSectionQuestionNumber(1);
     await fetchCurrentQuestion();
   };
+
+  useEffect(() => {
+    if (resumeOnReload && !showModal && localStorage.getItem('test_start_date')) void fetchCurrentQuestion();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resumeOnReload, showModal]);
 
   const questionWords = currentQuestion?.question_text
     ? typeof currentQuestion.question_text === 'string'

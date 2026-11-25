@@ -12,18 +12,30 @@ import httpClient from '@/lib/http';
  * Returns the full dashboard aggregation for the authenticated user.
  * (httpClient already prepends /api/v1 to all requests)
  */
-export async function getDashboardSummary(
+// In-flight de-duplication: the Header and DashboardProvider both request the
+// summary on mount. Callers that arrive while a request is pending share it
+// instead of firing a second identical call. Cleared on settle, so later
+// refreshes always hit the network and get fresh data.
+const inFlight = new Map<string, Promise<DashboardSummary>>();
+
+export function getDashboardSummary(
   options: { skipAuthRedirect?: boolean } = {}
 ): Promise<DashboardSummary> {
-  try {
-    const response = await httpClient.get<DashboardSummary>('/dashboard/summary', {
+  const key = options.skipAuthRedirect ? 'skip' : 'default';
+  const pending = inFlight.get(key);
+  if (pending) return pending;
+
+  const request = httpClient
+    .get<DashboardSummary>('/dashboard/summary', {
       headers: {
         ...(options.skipAuthRedirect && { 'X-Skip-Login-Redirect': 'true' }),
       },
+    })
+    .then((response) => response.data)
+    .finally(() => {
+      inFlight.delete(key);
     });
 
-    return response.data;
-  } catch (err) {
-    throw err;
-  }
+  inFlight.set(key, request);
+  return request;
 }

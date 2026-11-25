@@ -145,11 +145,10 @@ describe("LiveInterviewSessionPage", () => {
     render(<LiveSessionPage />);
     expect(MockWebSocket.instances[0].url).toBe("ws://test.local/live/ws-ticket?ticket=ticket-1");
     act(() => { MockWebSocket.instances[0].open(); MockWebSocket.instances[0].emit({ type: "session_ready", session_id: "live-session-123", total_questions: 6, estimated_duration_m: 20 }); });
-    expect(screen.getByText(/connected/i)).toBeInTheDocument();
-    // The total question count is intentionally not shown alongside the number.
-    expect(screen.getByText("Question 1")).toBeInTheDocument();
-    expect(screen.queryByText("1/6")).not.toBeInTheDocument();
-    expect(screen.getByText("Ananya, AI Interviewer")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Speaking");
+    expect(screen.getByText("Question 1 of 6")).toBeInTheDocument();
+    expect(screen.getByText("Ananya")).toBeInTheDocument();
+    expect(screen.getByText("AI Interviewer")).toBeInTheDocument();
   }, 150_000);
 
   it("keeps one active socket per session and ignores events from the replaced connection", async () => {
@@ -246,7 +245,7 @@ describe("LiveInterviewSessionPage", () => {
       // the final frame arrives — the delta stream alone drives visibleQuestionText.
       ws.emit({ type: "interviewer_transcript_final", text: "Tell me about a difficult project." });
     });
-    expect(screen.getByText("Tell me about a difficult project.")).toBeInTheDocument();
+    expect(screen.getAllByText("Tell me about a difficult project.")).toHaveLength(3);
 
     act(() => { ws.emit({ type: "turn_complete" }); });
     expect(screen.queryByText(/ananya is asking/i)).not.toBeInTheDocument();
@@ -263,11 +262,11 @@ describe("LiveInterviewSessionPage", () => {
       ws.emit({ type: "session_ready", session_id: "live-session-123", total_questions: 20, estimated_duration_m: 20 });
       ws.emit({ type: "question_next", question_text: "Tell me about yourself." });
     });
-    expect(screen.getByText("Question 1")).toBeInTheDocument();
-    expect(screen.queryByText("Question 2")).not.toBeInTheDocument();
+    expect(screen.getByText("Question 1 of 20")).toBeInTheDocument();
+    expect(screen.queryByText("Question 2 of 20")).not.toBeInTheDocument();
 
     act(() => { ws.emit({ type: "question_next", question_text: "Why this role?" }); });
-    expect(screen.getByText("Question 2")).toBeInTheDocument();
+    expect(screen.getByText("Question 2 of 20")).toBeInTheDocument();
   });
 
   it("streams live transcript while listening and finalizes it on answer_capture_complete, without sending a retired end_answer", async () => {
@@ -292,7 +291,7 @@ describe("LiveInterviewSessionPage", () => {
 
     act(() => { ws.emit({ type: "answer_capture_complete", final_text: "I worked with a cross functional team" }); });
     expect(screen.getByText(/reviewing answer/i)).toBeInTheDocument();
-    expect(screen.getByText("Your answer")).toBeInTheDocument();
+    expect(within(screen.getByRole("log", { name: "Live transcript" })).getByText("You")).toBeInTheDocument();
     expect(screen.getByText("I worked with a cross functional team")).toBeInTheDocument();
     expect(ws.send).not.toHaveBeenCalledWith(JSON.stringify({ type: "end_answer" }));
   });
@@ -562,7 +561,7 @@ describe("LiveInterviewSessionPage", () => {
     render(<LiveSessionPage />);
     const ws = MockWebSocket.instances[0];
     act(() => { ws.open(); ws.emit({ type: "session_ready", session_id: "live-session-123", total_questions: 6, estimated_duration_m: 20 }); });
-    fireEvent.click(screen.getByRole("button", { name: "End" }));
+    fireEvent.click(screen.getByRole("button", { name: "End interview from header" }));
     const dialog = screen.getByRole("dialog", { name: /end interview early/i });
     expect(dialog).toBeInTheDocument();
     fireEvent.click(within(dialog).getByRole("button", { name: "End" }));

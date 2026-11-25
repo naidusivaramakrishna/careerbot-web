@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import {
@@ -11,6 +11,7 @@ import {
 } from '@/api/communicationApi';
 import logger from '@/lib/logger';
 import { validateAudioBlob, formatDuration, formatFileSize } from '@/utils/audioUtils';
+import { shouldShowSectionStartModal } from '../components/sectionResume';
 
 // ✅ Lazy load heavy components for faster initial page load
 const AudioRecorder = dynamic(() => import('../components/AudioRecorder'), {
@@ -35,7 +36,8 @@ const QuestionProgressBar = dynamic(() => import('../components/QuestionProgress
 
 export default function ListenAndRepeatPage() {
   const router = useRouter();
-  const [showModal, setShowModal] = useState(true);
+  const [showModal, setShowModal] = useState(shouldShowSectionStartModal);
+  const [resumeOnReload] = useState(() => !shouldShowSectionStartModal());
   const [currentQuestion, setCurrentQuestion] =
     useState<CurrentQuestionResponse | null>(null);
   const [loading, setLoading] = useState(false);
@@ -79,6 +81,11 @@ export default function ListenAndRepeatPage() {
     setAudioCompleted(false); // Reset audio completion state
     await fetchCurrentQuestion();
   };
+
+  useEffect(() => {
+    if (resumeOnReload && !showModal && localStorage.getItem('test_start_date')) void fetchCurrentQuestion();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resumeOnReload, showModal]);
 
   // Handler for when audio finishes playing
   const handleAudioEnd = () => {

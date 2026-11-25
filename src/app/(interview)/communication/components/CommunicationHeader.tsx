@@ -33,12 +33,35 @@ export default function CommunicationHeader() {
   const [timeLeft, setTimeLeft] = useState<number | null>(null);
   const [timeExpired, setTimeExpired] = useState(false);
   const [fullscreenExited, setFullscreenExited] = useState(false);
+  const [fullscreenInitialRequired, setFullscreenInitialRequired] = useState(false);
   const [isFaceAbsent, setIsFaceAbsent] = useState(false);
   const expiredRef = useRef(false);
   const faceDetectorRef = useRef<{ detect: (src: HTMLCanvasElement) => { detections: unknown[] } } | null>(null);
   const faceVideoRef = useRef<HTMLVideoElement>(null);
   const faceCanvasRef = useRef<HTMLCanvasElement>(null);
   const noFaceSecondsRef = useRef(0);
+
+  // The initial fullscreen request can be blocked after a new permission
+  // prompt consumes Chrome's user gesture. Keep that state separate from an
+  // actual fullscreen exit so the two dialogs use different wording.
+  useEffect(() => {
+    const syncInitialFullscreen = () => {
+      const initialRequired = localStorage.getItem('communication_fullscreen_initial_required') === 'true';
+      setFullscreenInitialRequired(
+        initialRequired && !document.fullscreenElement
+      );
+      setFullscreenExited(
+        !initialRequired &&
+          localStorage.getItem('communication_fullscreen_active') === 'true' &&
+          !!localStorage.getItem('test_start_date') &&
+          !document.fullscreenElement
+      );
+    };
+
+    syncInitialFullscreen();
+    window.addEventListener('communication-fullscreen-initial-required', syncInitialFullscreen);
+    return () => window.removeEventListener('communication-fullscreen-initial-required', syncInitialFullscreen);
+  }, []);
 
   // Initialize MediaPipe face detector once recording starts
   useEffect(() => {
@@ -231,7 +254,14 @@ export default function CommunicationHeader() {
   useEffect(() => {
     const handleFullscreenChange = () => {
       const isAssessmentActive = !!localStorage.getItem('test_start_date');
-      if (!document.fullscreenElement && isAssessmentActive) {
+      if (document.fullscreenElement) {
+        localStorage.setItem('communication_fullscreen_active', 'true');
+        if (localStorage.getItem('communication_fullscreen_initial_required') === 'true') {
+          localStorage.removeItem('communication_fullscreen_initial_required');
+          setFullscreenInitialRequired(false);
+        }
+        setFullscreenExited(false);
+      } else if (isAssessmentActive) {
         setFullscreenExited(true);
         setViolations((v) => v + 1);
       } else {
@@ -243,9 +273,25 @@ export default function CommunicationHeader() {
   }, []);
 
 
-  const handleReturnFullscreen = () => {
-    document.documentElement.requestFullscreen().catch(() => {});
-    setFullscreenExited(false);
+  const handleReturnFullscreen = async () => {
+    try {
+      await document.documentElement.requestFullscreen();
+      localStorage.setItem('communication_fullscreen_active', 'true');
+      setFullscreenExited(false);
+    } catch {
+      // Keep the prompt visible so the user can retry from a fresh click.
+    }
+  };
+
+  const handleEnterFullscreen = async () => {
+    try {
+      await document.documentElement.requestFullscreen();
+      localStorage.setItem('communication_fullscreen_active', 'true');
+      localStorage.removeItem('communication_fullscreen_initial_required');
+      setFullscreenInitialRequired(false);
+    } catch {
+      // Keep the prompt visible so the user can retry from a fresh click.
+    }
   };
 
   const formatTime = (seconds: number) => {
@@ -379,6 +425,33 @@ export default function CommunicationHeader() {
               <p className="mt-3 text-xs text-amber-600 font-semibold">
                 Continued absence will be counted as a violation.
               </p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Initial fullscreen requirement overlay */}
+      {!isAssessmentOver && fullscreenInitialRequired && !timeExpired && !isCameraLost && (
+        <div className="fixed inset-0 z-60 flex items-center justify-center bg-black/60">
+          <div className="bg-white rounded-2xl border border-gray-200 shadow-xl w-full max-w-sm mx-4 overflow-hidden">
+            <div className="h-0.5 bg-[#2557a7]" />
+            <div className="p-7 text-center">
+              <div className="inline-flex items-center justify-center w-14 h-14 bg-[#2557a7]/10 border border-[#2557a7]/15 rounded-2xl mb-4">
+                <svg className="w-7 h-7 text-[#2557a7]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+                </svg>
+              </div>
+              <h2 className="text-base font-bold text-gray-900 mb-1.5">Enter Fullscreen</h2>
+              <p className="text-sm text-gray-500 leading-relaxed">
+                Please enter fullscreen mode before continuing with the assessment.
+              </p>
+              <button
+                type="button"
+                onClick={handleEnterFullscreen}
+                className="mt-6 w-full py-2.5 bg-[#2557a7] hover:bg-[#1e4a94] text-white rounded-xl font-semibold text-sm transition-colors"
+              >
+                Enter Fullscreen
+              </button>
             </div>
           </div>
         </div>
