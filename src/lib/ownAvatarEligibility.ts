@@ -8,3 +8,9 @@ export function testerIdsFromEnv(raw: string | undefined): Set<string> {
       .filter(Boolean)
   );
 }
+
+// `*` on the list = every user with a valid login (staging, owner decision 22 Nov 2026).
+// The login itself is still verified; `*` never makes a signed-out visitor eligible.
+export function allowAllUsers(testers: Set<string>): boolean {
+  return testers.has('*');
+}
