@@ -1,7 +1,7 @@
 /**
  * Stage 3 finish b2c/jobmatch + candidate-features/ats import rewire (AB#3642). Neither module is finished ("moved, not finished"):
- * parserApi, ErrorPopupModal, the ATS credit-error api (resumeatsapi), TargetRolePrompt and ResumeContext still sit at old paths (listed in
- * REMAINING). Everything else that reached an old-path bridge now reaches its own module by a relative path, or another module by a small
+ * parserApi, ErrorPopupModal and ResumeContext still sit at old paths (listed in REMAINING; AB#3690 later moved resumeatsapi and
+ * TargetRolePrompt into the ats module). Everything else that reached an old-path bridge now reaches its own module by a relative path, or another module by a small
  * split door (doors/<name>.ts, one leaf each).
  * Proves: (1) every rewired old bridge exports the very same values as its new target (Object.is); (2) the legacy imports that remain in
  * the two modules are exactly the listed ones (shrink only); (3) no test that renders the two modules still mocks an old path they now
@@ -72,10 +72,11 @@ const REMAINING: Record<string, string[]> = {
   "modules/b2c/jobmatch/Overview.tsx": ["@/components/ErrorPopupModal", "@/api/parserApi"],
   "modules/b2c/jobmatch/analysis/AnalysisContent.tsx": ["@/api/parserApi"],
   "modules/b2c/jobmatch/resume/JobMatchStructuralPreview.tsx": ["@/app/(resume)/builder/creation/_context/ResumeContext"],
-  // + "@/lib/resumeNavMemory" / "@/lib/atsAnalysisStore": develop2 sync 2026-11-25 (AB#3660, develop2 cbb5bef3 = PRs #602 + #604) added
-  // these two src/lib files and their imports here
-  "modules/candidate-features/ats/login/_components/ATSLoginPage.tsx": ["@/api/resumeatsapi", "@/components/common/TargetRolePrompt", "@/lib/resumeNavMemory"],
-  "modules/candidate-features/ats/login/report/atsReportCache.ts": ["@/api/resumeatsapi", "@/lib/atsAnalysisStore"],
+  // "@/lib/resumeNavMemory": develop2 sync 2026-11-25 (AB#3660, develop2 cbb5bef3 = PRs #602 + #604) added it; session/account code
+  // (Stage 5). AB#3690 moved resumeatsapi, atsAnalysisStore and TargetRolePrompt into the ats module (their old imports here are gone).
+  "modules/candidate-features/ats/login/_components/ATSLoginPage.tsx": ["@/lib/resumeNavMemory"],
+  // AB#3690 moved this file in: the legacy parser API (getResume) has no module home yet
+  "modules/candidate-features/ats/api/resumeatsapi.ts": ["@/api/parserApi"],
 };
 
 // old paths the two modules now bypass: a vi.mock of one of these in a test that renders them would silently stop replacing what they load
@@ -99,6 +100,10 @@ const resolveSpec = (from: string, spec: string): string | null => {
 const MOCK = /\bvi\s*\.\s*(?:mock|doMock|importActual|importMock)\s*(?:<[^>]*>)?\s*\(\s*["'`]([^"'`]+)["'`]/g;
 const mockedBy = (file: string, text: string) =>
   new Set([...text.matchAll(MOCK)].map((m) => resolveSpec(file, m[1])).filter((x): x is string => !!x));
+// files AB#3690 moved into ats later (api/resumeatsapi.ts, store/atsAnalysisStore.ts, _components/TargetRolePrompt.tsx): none of them
+// imported a REWIRED old path, and finishAts2Bridges.test.ts guards their own bypassed paths per consumer, so reaching one of them is not
+// a reach of this rewire (the walk still goes through them)
+const LATER_MOVES = ["api/resumeatsapi.ts", "store/atsAnalysisStore.ts", "_components/TargetRolePrompt.tsx"].map((f) => join(ROOTS[1], f));
 // does a test file reach one of the two modules' files through real imports (mocked modules are not entered)?
 const reachesModules = (testFile: string, text: string, roots: string[] = ROOTS): boolean => {
   const mocked = mockedBy(testFile, text);
@@ -108,7 +113,7 @@ const reachesModules = (testFile: string, text: string, roots: string[] = ROOTS)
     const f = stack.pop() as string;
     if (seen.has(f)) continue;
     seen.add(f);
-    if (f !== testFile && roots.some((r) => f.startsWith(r + sep))) return true;
+    if (f !== testFile && !LATER_MOVES.includes(f) && roots.some((r) => f.startsWith(r + sep))) return true;
     const t = f === testFile ? text : readFileSync(f, "utf8");
     for (const s of specifiers(t.replace(/\bimport\s+type\b[^;]*;/g, ""))) {
       const r = resolveSpec(f, s);
@@ -160,6 +165,14 @@ describe("b2c/jobmatch + candidate-features/ats import rewire (AB#3642)", () => 
   it("no test that renders the two modules mocks an old path they now bypass", () => {
     expect(offenders(BYPASSED_NEVER_MOCKED)).toEqual([]);
     expect(offenders([NAVBAR_OLD], [ROOTS[0]])).toEqual([]);
+  });
+
+  it("the files AB#3690 moved in later exist and import none of the rewired old paths (why the walk does not count them)", () => {
+    const olds = new Set(REWIRED.map(([o]) => o));
+    for (const f of LATER_MOVES) {
+      expect(existsSync(f), rel(f)).toBe(true);
+      expect(specifiers(readFileSync(f, "utf8")).filter((s) => olds.has(s)), rel(f)).toEqual([]);
+    }
   });
 
   it("revert proof: the scans flag a reverted specifier and a vacuous old-path mock", () => {

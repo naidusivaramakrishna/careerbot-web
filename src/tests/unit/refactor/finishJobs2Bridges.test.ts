@@ -1,6 +1,8 @@
 /**
  * Stage 3 b2c/jobs, remaining used files (AB#3463): 12 files moved into src/modules/b2c/jobs/ by git mv (byte-identical):
  * api/jobsApi.ts, api/extensionApi.ts, utils/{jobApplication,jobIdHelper,jobTracking,targetRole}.ts and the jobslogin helpers
+ * (targetRole.ts was re-homed to candidate-features/resume-core by AB#3690: its row left this list, finishAts2Bridges.test.ts covers both
+ * of its bridges)
  * utils/{fixResumeForJob,smartMatchError}.ts flat at the module root (precedent: matchBand, jobFilterUtils, jobmatchSession); the
  * jobslogin job-cards/ApplicationModal.tsx, the /jobs landing (jobs/_components/JobsHomePage.tsx -> home/), the /jobs/tracking tracker
  * (tracking/_components/JobTracker.tsx, next to its already-moved hook and sample data) and the /tracker tracker
@@ -22,7 +24,6 @@ import * as oldExtensionApi from "@/api/extensionApi";
 import * as oldJobApplication from "@/utils/jobApplication";
 import * as oldJobIdHelper from "@/utils/jobIdHelper";
 import * as oldJobTracking from "@/utils/jobTracking";
-import * as oldTargetRole from "@/utils/targetRole";
 import * as oldFixResume from "@/app/(jobs)/jobslogin/_components/utils/fixResumeForJob";
 import * as oldSmartMatchError from "@/app/(jobs)/jobslogin/_components/utils/smartMatchError";
 import * as oldApplicationModal from "@/app/(jobs)/jobslogin/_components/job-cards/ApplicationModal";
@@ -37,7 +38,6 @@ import * as newExtensionApi from "@/modules/b2c/jobs/extensionApi";
 import * as newJobApplication from "@/modules/b2c/jobs/jobApplication";
 import * as newJobIdHelper from "@/modules/b2c/jobs/jobIdHelper";
 import * as newJobTracking from "@/modules/b2c/jobs/jobTracking";
-import * as newTargetRole from "@/modules/b2c/jobs/targetRole";
 import * as newFixResume from "@/modules/b2c/jobs/fixResumeForJob";
 import * as newSmartMatchError from "@/modules/b2c/jobs/smartMatchError";
 import * as newApplicationModal from "@/modules/b2c/jobs/job-cards/ApplicationModal";
@@ -74,8 +74,6 @@ const ITEMS: Array<[string, string, Kind, Mod, Mod, string[], string[]]> = [
     "clearAllApplications", "clearAllSavedJobs", "clearUnscopedJobTrackingData", "getApplicationCount", "getApplicationHistory",
     "getSavedJobs", "getSavedJobsCount", "isJobApplied", "isJobSaved", "recordJobApplication", "removeApplication", "removeSavedJob",
     "toggleJobSaved"], []],
-  ["utils/targetRole.ts", "targetRole.ts", "star", oldTargetRole as Mod, newTargetRole as Mod,
-    ["cleanTargetRole", "headlineRole", "resolveTargetRole"], []],
   [`${J}jobslogin/_components/utils/fixResumeForJob.ts`, "fixResumeForJob.ts", "star", oldFixResume as Mod, newFixResume as Mod,
     ["describeFixResumeError", "runFixResumeForJob"], []],
   [`${J}jobslogin/_components/utils/smartMatchError.ts`, "smartMatchError.ts", "star", oldSmartMatchError as Mod, newSmartMatchError as Mod,
@@ -135,8 +133,8 @@ const gitFilesOrNone = (...args: string[]) => {
 };
 
 describe("b2c jobs remaining files bridges (AB#3463)", () => {
-  it("covers all 12 moved files", () => {
-    expect(ITEMS).toHaveLength(12);
+  it("covers the 12 moved files except targetRole.ts (re-homed by AB#3690)", () => {
+    expect(ITEMS).toHaveLength(11);
   });
 
   it.each(ITEMS)("%s: the old path exports exactly its runtime names at base", (_o, _l, _k, oldMod, _n, expected) => {

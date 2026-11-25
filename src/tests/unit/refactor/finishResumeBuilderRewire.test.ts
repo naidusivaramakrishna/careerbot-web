@@ -8,7 +8,7 @@
  * that old path (vi.mock / doMock / importActual / importMock, or vi.spyOn on a namespace import of it): the mock would silently stop
  * replacing what the consumer loads. Walked transitively over the import graph of src/ and tests/.
  * Left on purpose (see the PR): '@/app/(resume)/...', @/api/resumeApi, @/api/userApi, Header.tsx, the b2c imports (@/api/jobsApi,
- * @/utils/targetRole: W3 wall), three files with no module home, and 42 imports whose consumers are reached by tests that mock the old
+ * @/utils/targetRole: W3 wall then; AB#3690 re-homed targetRole to resume-core, the rewire is left for a later pass), three files with no module home, and 42 imports whose consumers are reached by tests that mock the old
  * path (mostly @/api/enhancerApi) - those wait for a mock-repoint PR.
  * Delete together with the bridges in Stage 5.
  */

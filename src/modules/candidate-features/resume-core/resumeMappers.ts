@@ -3,7 +3,7 @@
 
 import type { ResumeData, CategorizedSkills, CustomSection, CustomField, CustomCategory } from "@/app/(resume)/builder/creation/_context/ResumeContext";
 import { mergeEducationDegree } from "@/modules/candidate-features/profile/doors/educationPersistence";
-import { headlineRole } from "@/utils/targetRole";
+import { headlineRole } from "./targetRole";
 import { withoutBlankEntries } from "./blankEntries";
 import { isAbbreviationPeriod, normalizeCustomSectionName } from "@/modules/candidate-features/resume-builder/doors/customSectionIdentity";
 
