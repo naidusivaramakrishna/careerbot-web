@@ -3,11 +3,11 @@
   "backend": {
     "repo": "careerbot-api",
     "branch": "develop2",
-    "commit": "6180d155bda89b9d43cc967572d22f56ff872386",
+    "commit": "aa57f74ca6307ccaf94087aec761378ca2a5678d",
     "dirty": false,
     "on_develop2": true,
     "template": "default (no template passed to generate_pdf / generate_docx)",
-    "rendered_via": "ResumeExportService._transform_parsed_to_pdf_format, as app/api/v1/endpoints/resume/export_download.py calls it"
+    "rendered_via": "ResumeExportService._transform_parsed_to_pdf_format, as app/modules/resume/routers/b2c_resume_export.py calls it"
   },
   "cases": [
     {
@@ -431,7 +431,7 @@
     }
   ],
   "integrity": {
-    "sha256": "2e2c8a10cb57c9a4b0efbabec32b6aa0a4efff6d6e03b8b05076766f6d337110",
+    "sha256": "904e3c5e39759cc1e5501bf3e00ec052b6a29257951c776dabecf152fbc29de8",
     "covers": "backend and cases (id, section, entry, download)"
   }
 }
