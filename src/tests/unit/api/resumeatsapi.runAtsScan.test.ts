@@ -28,14 +28,14 @@ describe("runAtsScan (dashboard ATS step) finds the role on the stored resume", 
   it("scores for the headline kept in the document's parsed_data", async () => {
     mocks.getResume.mockResolvedValue(storedDoc({ contact: { name: "Asha" }, headline: "Software Developer" }));
 
-    await expect(runAtsScan("r-1")).resolves.toBe(72);
+    await expect(runAtsScan("r-1")).resolves.toMatchObject({ score: 72 });
     expect(mocks.enhanceResume).toHaveBeenCalledWith({ resume_id: "r-1", mode: "manual", target_role: "Software Developer" });
   });
 
   it("scores for the latest job kept in the v1 parser's llm_data wrapper", async () => {
     mocks.getResume.mockResolvedValue(storedDoc({ contact: { name: "Asha" }, llm_data: { experience: [{ title: "Data Engineer" }] } }));
 
-    await expect(runAtsScan("r-1")).resolves.toBe(72);
+    await expect(runAtsScan("r-1")).resolves.toMatchObject({ score: 72 });
     expect(mocks.enhanceResume).toHaveBeenCalledWith({ resume_id: "r-1", mode: "manual", target_role: "Data Engineer" });
   });
 
@@ -89,6 +89,19 @@ describe("runAtsScan (dashboard ATS step) finds the role on the stored resume", 
     await runAtsScan("r-1");
 
     for (const key of ["atsAnalysis_r-1", "atsAnalysisData"]) expect(JSON.parse(localStorage.getItem(key)!).owner_required).toBe(true);
+  });
+
+  // AB#3661 (2): the caller records the owner of this scan. Read back from storage, it can be another tab's scan by then.
+  it("returns the scan it stored, so the caller claims this scan and not what storage holds later", async () => {
+    mocks.getResume.mockResolvedValue(storedDoc({ headline: "Software Developer" }));
+
+    const result = await runAtsScan("r-1");
+    localStorage.setItem("atsAnalysis_r-1", JSON.stringify({ resume_id: "r-1", scanned_at: "2026-11-25T09:00:00.000Z" })); // another tab
+
+    expect(result.score).toBe(72);
+    expect(result.scan).toMatchObject({ resume_id: "r-1", target_role: "Software Developer", owner_required: true, finalWeightedScore: 72 });
+    expect(typeof result.scan.scanned_at).toBe("string");
+    expect(JSON.parse(localStorage.getItem("atsAnalysisData")!)).toEqual(result.scan); // the very scan that was stored
   });
 
   it("stores no estimate that is below the score or above 100", async () => {
