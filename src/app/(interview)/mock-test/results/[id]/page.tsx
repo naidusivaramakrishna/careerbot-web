@@ -20,6 +20,11 @@ const sectionIconMap: Record<string, React.ElementType> = {
 
 type TabId = 'analysis' | 'review' | 'proctoring';
 
+// React key for a section row: the mapper's unique row_key, never the name
+// (two retained sections can share one, e.g. 'Aptitude' twice or 'Unknown').
+const sectionRowKey = (s: { row_key?: string; name: string }, idx: number) =>
+  s.row_key ?? `${idx}:${s.name}`;
+
 // Shared by all three off-screen report-page groups (see reportRefP1/P2/P3).
 const reportPageStyle: CSSProperties = {
   // Positioned so each child's offsetTop is measured from its own group (the
@@ -191,19 +196,45 @@ export default function MockTestResultsPage() {
     return () => { cancelled = true; };
   }, [parentSessionId, refreshKey]);
 
-  const totalScore     = result?.total_score ?? 0;
-  const totalQuestions = result?.total_questions ?? 0;
-  const accuracy       = totalQuestions > 0 ? Math.round((totalScore / totalQuestions) * 100) : 0;
-
+  // Some attempts carry MORE THAN ONE entry for the same category. An
+  // abandoned/retried child session (its generate call retried after a
+  // transient AI/gateway error, or left behind by ACTIVE_SESSION_EXISTS)
+  // still gets counted as its own section in the parent's aggregate instead
+  // of being excluded. Confirmed live: a real attempt had 5 section_scores
+  // entries for 4 categories -- the duplicate "Arithmetic" entry was never
+  // actually attempted (skipped: 20, time_taken_minutes: 0) while the real
+  // one scored normally -- inflating total_questions and every downstream
+  // count by a full extra section's worth (seen elsewhere as 80 configured
+  // questions becoming 120, 160, even 180 on the Results page).
+  // The collapse happens in the result mapper (mockTestApi.ts
+  // collapseDuplicateSectionScores), keyed on the section's stable id and
+  // BEFORE the mapper derives total_score, grade, average_accuracy,
+  // strengths/improvements and time_taken -- so `sections` here and every
+  // aggregate field on `result` come from the same retained rows.
   const sections = result?.sections ?? [];
 
+  const hasSections = sections.length > 0;
+  // Trusts the backend's own total_questions ONLY when there is no per-section
+  // breakdown to derive it from instead -- the same "don't trust one aggregate
+  // field on its own" rule already applied below to correct/wrong/unanswered,
+  // now extended to the count that was actually inflating on screen. The
+  // score is derived from the same retained rows, so the numerator and the
+  // denominator can never come from different sets of sections.
+  const totalScore     = hasSections
+    ? sections.reduce((a, s) => a + (s.score ?? 0), 0)
+    : (result?.total_score ?? 0);
+  const totalQuestions = hasSections
+    ? sections.reduce((a, s) => a + (s.total ?? 0), 0)
+    : (result?.total_questions ?? 0);
+  const accuracy       = totalQuestions > 0 ? Math.round((totalScore / totalQuestions) * 100) : 0;
+
   // Single source of truth for correct/wrong/unanswered, summed from the same
-  // per-section data the Section Breakdown table itself renders. The PDF
-  // report previously read result.incorrect / result.not_attempted directly —
-  // separate top-level fields that can disagree with (or sit at a stale 0
-  // next to) the per-section counts, producing a PDF that didn't match the
-  // on-screen summary for the very same attempt. Both now read from here.
-  const hasSections      = sections.length > 0;
+  // (now deduplicated) per-section data the Section Breakdown table itself
+  // renders. The PDF report previously read result.incorrect /
+  // result.not_attempted directly — separate top-level fields that can
+  // disagree with (or sit at a stale 0 next to) the per-section counts,
+  // producing a PDF that didn't match the on-screen summary for the very
+  // same attempt. Both now read from here.
   const correctCount     = hasSections ? sections.reduce((a, s) => a + (s.correct ?? 0), 0) : totalScore;
   const wrongCount       = hasSections ? sections.reduce((a, s) => a + (s.wrong ?? 0), 0) : (result?.incorrect ?? 0);
   const unansweredCount  = hasSections
@@ -234,13 +265,13 @@ export default function MockTestResultsPage() {
     ? `${Math.floor(result.time_taken / 60)} min ${Math.round(result.time_taken % 60)} sec`
     : '—';
 
-  const skillBreakdown = sections.map(s => {
+  const skillBreakdown = sections.map((s, i) => {
     const rating = Math.round((s.accuracy ?? 0) / 10 * 10) / 10;
     const remark =
       rating >= 8 ? 'Strong grasp of this section.' :
       rating >= 6 ? 'Solid, with some gaps to close.' :
       'Needs focused practice.';
-    return { name: s.name, rating, remark };
+    return { key: sectionRowKey(s, i), name: s.name, rating, remark };
   });
 
   const strengths = result?.strengths ?? [];
@@ -680,7 +711,7 @@ export default function MockTestResultsPage() {
                         // the backend didn't send topic data for it.
                         const subLabel = section.subcategory || 'All topics';
                         return (
-                          <tr key={section.name} className="border-b border-slate-50 hover:bg-slate-50 transition">
+                          <tr key={sectionRowKey(section, idx)} className="border-b border-slate-50 hover:bg-slate-50 transition">
                             <td className="py-4 px-8">
                               <div className="flex items-center gap-3">
                                 <span className="text-xs font-semibold tabular-nums shrink-0" style={{ color: '#94A3B8' }}>
@@ -854,12 +885,12 @@ export default function MockTestResultsPage() {
                   </div>
                 ) : (
                   <div className="space-y-3">
-                    {sections.map((section) => {
+                    {sections.map((section, idx) => {
                       const pct = section.accuracy ?? 0;
                       const pass = pct >= 30;
                       const barColor = pct >= 70 ? 'bg-emerald-500' : pct >= 40 ? 'bg-[#1e3a8a]' : 'bg-red-500';
                       return (
-                        <div key={section.name} className="border border-slate-200 rounded-xl p-4">
+                        <div key={sectionRowKey(section, idx)} className="border border-slate-200 rounded-xl p-4">
                           <div className="flex items-center justify-between mb-3">
                             <div className="flex items-center gap-2.5">
                               {(() => { const Icon = sectionIconMap[section.name] ?? Brain; return <Icon size={16} className="text-[#1e3a8a]" />; })()}
@@ -1072,7 +1103,7 @@ export default function MockTestResultsPage() {
                   </thead>
                   <tbody>
                     {sections.map((s, i) => (
-                      <tr key={s.name} style={{ background: i % 2 ? '#f0fdf4' : '#ffffff' }}>
+                      <tr key={sectionRowKey(s, i)} style={{ background: i % 2 ? '#f0fdf4' : '#ffffff' }}>
                         <td style={{ padding: '8px 12px', border: '1px solid #bbf7d0' }}>{s.name}</td>
                         <td style={{ padding: '8px 12px', border: '1px solid #bbf7d0', textAlign: 'center' }}>{s.total}</td>
                         <td style={{ padding: '8px 12px', border: '1px solid #bbf7d0', textAlign: 'center' }}>{s.correct}</td>
@@ -1102,7 +1133,7 @@ export default function MockTestResultsPage() {
                   </thead>
                   <tbody>
                     {skillBreakdown.map((s, i) => (
-                      <tr key={s.name} style={{ background: i % 2 ? '#eef2ff' : '#ffffff' }}>
+                      <tr key={s.key} style={{ background: i % 2 ? '#eef2ff' : '#ffffff' }}>
                         <td style={{ padding: '8px 12px', border: '1px solid #c7d2fe' }}>{s.name}</td>
                         <td style={{ padding: '8px 12px', border: '1px solid #c7d2fe', textAlign: 'center' }}>{s.rating}</td>
                         <td style={{ padding: '8px 12px', border: '1px solid #c7d2fe' }}>{s.remark}</td>

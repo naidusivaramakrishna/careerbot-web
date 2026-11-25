@@ -38,12 +38,18 @@ const formatDateTime = (isoString: string) => {
   return { date, time };
 };
 
-const mapRecord = (r: HistoryRecord, i: number): TestHistory => {
+const mapRecord = (r: HistoryRecord): TestHistory => {
   const { date, time } = formatDateTime(r.submitted_at);
   return {
-    id: r.company_id ?? String(i + 1),
+    // 'custom' -- not a 1-based array index. resolveCompanyInfo/toTestRouteSlug
+    // already treat 'custom' as "no company" everywhere else in this app; a
+    // bare index collided with mockTestConstants.ts's own LEGACY numeric
+    // aliases ('1' -> tcs, '3' -> infosys, '4' -> cognizant, '6' -> wipro),
+    // so a custom test with no company_id showed up on Results labelled with
+    // whichever real company that position happened to alias to.
+    id: r.company_id ?? 'custom',
     sessionId: r.session_id,
-    testName: r.company_name,
+    testName: r.company_name ?? 'Custom Test',
     score: r.score,
     total: r.total,
     accuracy: r.accuracy,
