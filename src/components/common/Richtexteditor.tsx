@@ -10,6 +10,7 @@ interface RichTextEditorProps {
     disabled?: boolean;
     className?: string;
     error?: boolean;
+    required?: boolean;
 }
 
 export default function RichTextEditor({
@@ -20,6 +21,7 @@ export default function RichTextEditor({
     disabled = false,
     className = "",
     error = false,
+    required = false,
 }: RichTextEditorProps) {
     const editorRef = useRef<HTMLDivElement>(null);
 
@@ -123,6 +125,10 @@ export default function RichTextEditor({
             <div
                 ref={editorRef}
                 contentEditable={!disabled}
+                role="textbox"
+                aria-multiline="true"
+                aria-required={required || undefined}
+                aria-invalid={error || undefined}
                 onInput={handleContentChange}
                 className={`border border-t-0 rounded-b-lg p-3 text-sm focus:outline-none focus:ring-2 editor-content ${error ? 'border-red-400 bg-red-50 focus:ring-red-300' : 'border-neutral-200 bg-white focus:ring-neutral-500'}`}
                 style={{ minHeight }}

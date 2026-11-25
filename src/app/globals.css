@@ -1296,9 +1296,61 @@ section.docx {
   border-radius: 6px;
   color: #1f2937;
 }
+/* Control height is 2.5rem (40px) everywhere in the inline editor: a text-sm input (20px line + 1px
+   border each side) needs 9px of padding to come to exactly that, and the dropdown and the phone field,
+   which have no such natural height, are set to it below. Inputs keep their natural height, so a field
+   with a larger font is never clipped. */
 .inline-section-editor input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([class*="bg-transparent"]) {
-  padding-top: 0.6rem;
-  padding-bottom: 0.6rem;
+  padding-top: 0.5625rem;
+  padding-bottom: 0.5625rem;
+}
+/* An error state that draws a 2px border all round (class border-2) instead of 1px: take the extra pixel off each padding so
+   the field does not grow when it turns red. An input with only a bottom border (border-b-2) is the same height in both
+   states, so it keeps its padding. */
+.inline-section-editor input[class*="border-red"][class*="border-2"]:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([class*="bg-transparent"]) {
+  padding-top: calc(0.5625rem - 1px);
+  padding-bottom: calc(0.5625rem - 1px);
+}
+
+/* A dropdown used to keep the modal's taller padding and stood out next to the input beside it; the
+   phone field is a wrapper (country code + number), so no input rule reached it. Error states keep
+   their red border but not a different height. */
+.inline-section-editor select,
+.inline-section-editor [data-phone-field] {
+  box-sizing: border-box;
+  height: 2.5rem;
+}
+.inline-section-editor select {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+/* An unchosen dropdown reads like an input's placeholder; its options stay dark. */
+.inline-section-editor select[data-empty="true"] { color: #9ca3af; }
+.inline-section-editor select option { color: #1f2937; }
+
+/* The phone field is a wrapper (country code + number), so the rules above skip it: give it the same
+   white box, border, radius and text colour as the other inputs. */
+.inline-section-editor [data-phone-field]:not([class*="border-red"]) {
+  background-color: #fff;
+  border: 1px solid #d5deec;
+  border-radius: 6px;
+}
+/* Only the country-code button itself (a direct child of the wrapper's first block), not the rows of its open list,
+   which keep their own padding so they stay a usable touch target. */
+.inline-section-editor [data-phone-field] input,
+.inline-section-editor [data-phone-field] > div > button {
+  padding-top: 0;
+  padding-bottom: 0;
+  color: #1f2937;
+}
+
+/* Focus: the modal's utility classes colour the border on focus, but the inline border rule above is
+   more specific and hid it. Show it again, the same blue, on every control including the phone field. */
+.inline-section-editor input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([class*="border-red"]):not([class*="bg-transparent"]):focus,
+.inline-section-editor select:not([class*="border-red"]):focus,
+.inline-section-editor textarea:not([class*="border-red"]):focus,
+.inline-section-editor [data-phone-field]:not([class*="border-red"]):focus-within {
+  border-color: #5896d7;
 }
 
 /* AI "Generating" dots: they bounce one after another. People who ask their system to reduce

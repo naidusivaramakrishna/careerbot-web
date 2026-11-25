@@ -1,10 +1,11 @@
 import React, { useRef, useEffect, useState } from "react";
+import { entriesWithEditingInPlace } from "../../../_utils/entryOrder";
 import { useResume } from "../../../_context/ResumeContext";
 import { useValidation } from "../../../_hooks/useValidation";
 import { toast } from "sonner";
 import { Trash2 } from 'lucide-react';
 import { RiEdit2Fill } from 'react-icons/ri';
-import { LuPlus } from 'react-icons/lu';
+import AddEntryButton from '../AddEntryButton';
 import { deleteResumeSectionItem } from "@/api/resumeApi";
 import { deleteSectionItemFromEnhancedResume } from "@/api/enhancerApi";
 import { waitForSectionAutosaveBeforeDelete } from "../../../_utils/sectionDeleteGuard";
@@ -58,6 +59,9 @@ const VesselsOperated: React.FC = () => {
     return [];
   });
 
+  // Where the entry open in the editor was taken from, so it goes back there and not to the end.
+  const [editingOriginalIndex, setEditingOriginalIndex] = useState<number | null>(null);
+
   useEffect(() => {
     type ValidateEvent = CustomEvent<{ section: string; resultRef: { valid: boolean } }>;
     const handleValidateSave = (e: ValidateEvent) => {
@@ -78,10 +82,7 @@ const VesselsOperated: React.FC = () => {
   }, [editingEntries, savedEntries, validateRequired]);
 
   useEffect(() => {
-    const validEntries = [
-      ...savedEntries,
-      ...editingEntries.filter(hasValidData)
-    ];
+    const validEntries = entriesWithEditingInPlace(savedEntries, editingEntries.filter(hasValidData), editingOriginalIndex);
     setResumeData(prev => {
       const prevItems = (prev.vesselsOperated ?? []) as Array<Record<string, unknown>>;
       const merged = validEntries.map((entry, idx) => {
@@ -92,7 +93,7 @@ const VesselsOperated: React.FC = () => {
       if (JSON.stringify(prev.vesselsOperated) === JSON.stringify(merged)) return prev;
       return { ...prev, vesselsOperated: merged };
     });
-  }, [savedEntries, editingEntries]);
+  }, [savedEntries, editingEntries, editingOriginalIndex]);
 
   useEffect(() => {
     if (!resumeData.vesselsOperated?.length) return;
@@ -125,6 +126,7 @@ const VesselsOperated: React.FC = () => {
   };
 
   const addNewEntry = () => {
+    setEditingOriginalIndex(null);
     setEditingEntries([emptyVessel()]);
   };
 
@@ -162,6 +164,7 @@ const VesselsOperated: React.FC = () => {
   };
 
   const editEntry = (index: number) => {
+    setEditingOriginalIndex(index);
     const entryToEdit = savedEntries[index];
     const updatedSaved = [...savedEntries];
     updatedSaved.splice(index, 1);
@@ -229,13 +232,7 @@ const VesselsOperated: React.FC = () => {
           </div>
 
           <div className="pt-2">
-            <button
-              type="button"
-              onClick={addNewEntry}
-              className="flex w-fit p-3 items-center justify-center text-xs font-semibold bg-[#e5e5e5] hover:bg-[#2557a7] rounded-full transition-colors group"
-            >
-              <LuPlus size={20} className="text-[#595959] group-hover:text-white"/>
-            </button>
+            <AddEntryButton label="Add vessel" onClick={addNewEntry} />
           </div>
         </div>
       )}
@@ -263,6 +260,7 @@ const VesselsOperated: React.FC = () => {
                             errors[`vessels_operated-${globalIndex}-vesselType`] ? "border-red-500 focus:border-red-500" : "border-transparent focus:border-[#2557a7]"
                           } focus:outline-none`}
                           maxLength={100}
+                          aria-invalid={!!errors[`vessels_operated-${globalIndex}-vesselType`]}
                         />
                         {errors[`vessels_operated-${globalIndex}-vesselType`] && (
                           <span className="text-xs text-red-500">{errors[`vessels_operated-${globalIndex}-vesselType`]}</span>
@@ -281,6 +279,7 @@ const VesselsOperated: React.FC = () => {
                             errors[`vessels_operated-${globalIndex}-vesselSize`] ? "border-red-500 focus:border-red-500" : "border-transparent focus:border-[#2557a7]"
                           } focus:outline-none`}
                           maxLength={50}
+                          aria-invalid={!!errors[`vessels_operated-${globalIndex}-vesselSize`]}
                         />
                         {errors[`vessels_operated-${globalIndex}-vesselSize`] && (
                           <span className="text-xs text-red-500">{errors[`vessels_operated-${globalIndex}-vesselSize`]}</span>

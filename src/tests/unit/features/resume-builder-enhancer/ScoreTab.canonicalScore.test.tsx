@@ -34,6 +34,9 @@ vi.mock("@/app/(resume)/builder/creation/_context/ResumeContext", () => ({
 vi.mock("@/api/resumeApi", () => ({
   triggerScoreCalculation: vi.fn(),
   getBuilderScore: vi.fn(),
+  // the AI's improvements: not what these tests are about, so a score without them
+  getBuilderScoreSuggestions: vi.fn().mockRejectedValue({ response: { status: 409 } }),
+  applyBuilderScoreFix: vi.fn(),
 }));
 
 vi.mock("@/app/(resume)/builder/creation/_hooks/useResumeScorePreview", () => ({
@@ -112,6 +115,18 @@ describe("ScoreTab — canonical builder score display", () => {
 });
 
 describe("ScoreTab — builder score layout", () => {
+  it("colours each section bar by the one score rule: green from 80, orange 60-79, red below 60", () => {
+    renderPanel();
+
+    // the preview breakdown gives these percentages (see the test below)
+    const fill = (name: string) => screen.getByRole("progressbar", { name }).firstElementChild as HTMLElement;
+    expect(fill("Contact Information")).toHaveStyle({ background: "#10B981" });     // 100
+    expect(fill("Work Experience")).toHaveStyle({ background: "#10B981" });         // 80
+    expect(fill("Professional Summary")).toHaveStyle({ background: "#F59E0B" });    // 70: was green
+    expect(fill("Certifications")).toHaveStyle({ background: "#F59E0B" });          // 60
+    expect(fill("Skills")).toHaveStyle({ background: "#EF4444" });                  // 40: was orange
+  });
+
   it("shows the overall score, section breakdown from the real preview values and top improvements", () => {
     const onFixNow = vi.fn();
     renderPanel(onFixNow);

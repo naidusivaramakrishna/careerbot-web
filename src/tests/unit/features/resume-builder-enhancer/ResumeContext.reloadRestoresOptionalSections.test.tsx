@@ -25,6 +25,7 @@ vi.mock("@/api/enhancerApi", async (importOriginal) => ({
 
 import { ResumeProvider, useResume } from "@/app/(resume)/builder/creation/_context/ResumeContext";
 import { getEnhancedResume } from "@/api/enhancerApi";
+import { saveSectionOrder } from "@/app/(resume)/builder/creation/_lib/sectionOrderStorage";
 
 let latest: ReturnType<typeof useResume>;
 const Consumer = () => {
@@ -36,7 +37,8 @@ describe("ResumeContext reload and a saved order that leaves populated sections 
   beforeEach(() => {
     vi.clearAllMocks();
     localStorage.clear();
-    localStorage.setItem("sectionOrder", JSON.stringify(["Personal Info", "Work Experience"]));
+    // each resume keeps its own saved order (AB#3248): this is the order of the resume that is loaded below
+    saveSectionOrder(null, "enhanced-1", ["Personal Info", "Work Experience"]);
     vi.mocked(getEnhancedResume).mockResolvedValue({
       id: "enhanced-1",
       enhanced_data: {

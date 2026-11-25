@@ -1,14 +1,15 @@
 /**
- * Regression test for a requested workflow change: Career Level (Fresher /
- * Experienced) must have NO default selection -- both toggle buttons start
- * inactive -- and, since AI Writer's prompt materially differs by level
- * (years of experience, metrics, tone), generating suggestions must require
- * an explicit choice, the same way it already requires Target Role.
- * Previously careerLevel defaulted to "experienced", so a user who never
- * touched the toggle silently got that prompt without ever choosing it.
+ * Regression test for a requested workflow change: Career Level (Fresher / Experienced) must have NO default selection,
+ * and, since AI Writer's prompt materially differs by level (years of experience, metrics, tone), generating suggestions
+ * must require an explicit choice, the same way it already requires Target Role.
+ * Previously careerLevel defaulted to "experienced", so a user who never touched the choice silently got that prompt
+ * without ever choosing it.
+ *
+ * The level is now asked in the "Tailor your summary" popup (AB#2928) instead of an inline toggle; the rule is the same
+ * and these are the original four checks against it.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { act, render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { act, render, screen, fireEvent, within } from "@testing-library/react";
 import "@testing-library/jest-dom";
 
 const mockGenerateSuggestions = vi.fn();
@@ -57,7 +58,28 @@ const Consumer = () => {
   );
 };
 
-describe("ProfessionalSummary — Career Level has no default and is required for AI Writer", () => {
+const ROLE_PLACEHOLDER = "e.g., Frontend Developer, Data Analyst";
+const writer = () => screen.getByRole("button", { name: /AI Writer/ });
+const dialog = () => screen.queryByRole("dialog");
+const generate = () => screen.getByRole("button", { name: "Generate summaries" });
+const level = (name: string) => within(screen.getByRole("radiogroup", { name: "Your experience" })).getByRole("radio", { name: new RegExp(name) });
+const year = (text: string) => within(screen.getByRole("radiogroup", { name: "Years of experience" })).getByRole("radio", { name: text });
+
+async function open(role = "QA Automation Engineer") {
+  render(
+    <ResumeProvider resumeId="enhanced-1" source="enhanced">
+      <Consumer />
+    </ResumeProvider>,
+  );
+  await screen.findByText("Name: Bhavana");
+  if (role) {
+    await act(async () => {
+      fireEvent.change(screen.getByPlaceholderText(ROLE_PLACEHOLDER), { target: { value: role } });
+    });
+  }
+}
+
+describe("ProfessionalSummary - Career Level has no default and is required for AI Writer", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     window.localStorage.clear();
@@ -68,63 +90,33 @@ describe("ProfessionalSummary — Career Level has no default and is required fo
         professionalSummary: { summary: "", targetRole: "" },
       },
     } as never);
-    // jsdom doesn't implement Element.scrollTo -- handleAIWriterClick calls
-    // it to scroll the Summary box into view on a successful AI Writer
-    // click, unrelated to what these tests are checking.
+    // jsdom doesn't implement Element.scrollTo -- AI Writer scrolls the Summary box into view on a successful click
     Element.prototype.scrollTo = vi.fn() as unknown as typeof Element.prototype.scrollTo;
   });
 
-  it("renders neither Fresher nor Experienced as active by default", async () => {
-    render(
-      <ResumeProvider resumeId="enhanced-1" source="enhanced">
-        <Consumer />
-      </ResumeProvider>,
-    );
-    await screen.findByText("Name: Bhavana");
-
-    const fresherBtn = screen.getByRole("button", { name: "Fresher" });
-    const experiencedBtn = screen.getByRole("button", { name: "Experienced" });
-
-    // Neither toggle carries the active ("selected") style class.
-    expect(fresherBtn.className).not.toContain("bg-[#2557a7]");
-    expect(experiencedBtn.className).not.toContain("bg-[#2557a7]");
+  it("renders no level as selected by default", async () => {
+    await open("AI Engineer");
+    fireEvent.click(writer());
+    for (const name of ["Fresher", "Intern", "Experienced"]) {
+      expect(level(name)).toHaveAttribute("aria-checked", "false");
+    }
   });
 
-  it("blocks AI Writer and shows a hint when Career Level is not selected, even with a Target Role filled in", async () => {
-    render(
-      <ResumeProvider resumeId="enhanced-1" source="enhanced">
-        <Consumer />
-      </ResumeProvider>,
-    );
-    await screen.findByText("Name: Bhavana");
+  it("blocks AI Writer when no Career Level is selected, even with a Target Role filled in", async () => {
+    await open("AI Engineer");
+    fireEvent.click(writer());
 
-    const roleInput = screen.getByPlaceholderText("e.g., Frontend Developer, Data Analyst");
-    await act(async () => {
-      fireEvent.change(roleInput, { target: { value: "AI Engineer" } });
-    });
-
-    fireEvent.click(screen.getByRole("button", { name: /AI Writer/ }));
-
+    expect(generate()).toBeDisabled();
+    fireEvent.click(generate());
     expect(mockGenerateSuggestions).not.toHaveBeenCalled();
-    await waitFor(() => {
-      expect(screen.getByText(/select a career level/i)).toBeInTheDocument();
-    });
   });
 
-  it("allows AI Writer once both Target Role and Career Level are set", async () => {
-    render(
-      <ResumeProvider resumeId="enhanced-1" source="enhanced">
-        <Consumer />
-      </ResumeProvider>,
-    );
-    await screen.findByText("Name: Bhavana");
-
-    const roleInput = screen.getByPlaceholderText("e.g., Frontend Developer, Data Analyst");
-    await act(async () => {
-      fireEvent.change(roleInput, { target: { value: "AI Engineer" } });
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Experienced" }));
-    fireEvent.click(screen.getByRole("button", { name: /AI Writer/ }));
+  it("allows AI Writer once both Target Role and Career Level are set (Experienced)", async () => {
+    await open("AI Engineer");
+    fireEvent.click(writer());
+    fireEvent.click(level("Experienced"));
+    fireEvent.click(year("5"));
+    fireEvent.click(generate());
 
     expect(mockGenerateSuggestions).toHaveBeenCalledTimes(1);
     const [, prompt] = mockGenerateSuggestions.mock.calls[0];
@@ -132,19 +124,10 @@ describe("ProfessionalSummary — Career Level has no default and is required fo
   });
 
   it("reflects Fresher in the generated prompt when that level is selected", async () => {
-    render(
-      <ResumeProvider resumeId="enhanced-1" source="enhanced">
-        <Consumer />
-      </ResumeProvider>,
-    );
-    await screen.findByText("Name: Bhavana");
-
-    const roleInput = screen.getByPlaceholderText("e.g., Frontend Developer, Data Analyst");
-    await act(async () => {
-      fireEvent.change(roleInput, { target: { value: "AI Engineer" } });
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Fresher" }));
-    fireEvent.click(screen.getByRole("button", { name: /AI Writer/ }));
+    await open("AI Engineer");
+    fireEvent.click(writer());
+    fireEvent.click(level("Fresher"));
+    fireEvent.click(generate());
 
     expect(mockGenerateSuggestions).toHaveBeenCalledTimes(1);
     const [, prompt] = mockGenerateSuggestions.mock.calls[0];

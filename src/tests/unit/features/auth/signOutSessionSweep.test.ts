@@ -73,6 +73,18 @@ describe('signOut sessionStorage sweep', () => {
     expect(sessionStorage.getItem('careerbot_institution_session')).toBeNull();
   });
 
+  it('forgets the ATS report and resume editor the user was on, so the next account does not land on them', async () => {
+    // "ATS Scan" and "Resume" in the sidebar take the user back to the report / resume they were on
+    // (resumeNavMemory.ts). Those paths name the previous account's resume.
+    sessionStorage.setItem('last_ats_path', '/atslogin/report?resume_id=account-A-resume');
+    sessionStorage.setItem('last_resume_path', '/builder/creation/account-A-resume');
+
+    await signOut();
+
+    expect(sessionStorage.getItem('last_ats_path')).toBeNull();
+    expect(sessionStorage.getItem('last_resume_path')).toBeNull();
+  });
+
   it('leaves non-Job-Match session keys alone', async () => {
     sessionStorage.setItem('jm_matchResults', 'A');
     sessionStorage.setItem('unrelated_session_state', '123');

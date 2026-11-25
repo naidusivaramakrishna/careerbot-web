@@ -16,6 +16,12 @@ interface TestHistory {
   testName: string;
   score: number;
   total: number;
+  // No per-attempt question count, % or grade is shown, and the attempt is
+  // left out of the score chart and the grade filters (see
+  // HistoryRecord.question_count_unknown). Owner decision 2026-11-25: until
+  // careerbot-api#897 sends section rows, a custom attempt's % and grade here
+  // would come from the inflated total and can read lower than on Results.
+  countUnknown: boolean;
   accuracy: number;
   grade: 'Excellent' | 'Good' | 'Average' | 'Needs Improvement';
   date: string;
@@ -38,14 +44,21 @@ const formatDateTime = (isoString: string) => {
   return { date, time };
 };
 
-const mapRecord = (r: HistoryRecord, i: number): TestHistory => {
+const mapRecord = (r: HistoryRecord): TestHistory => {
   const { date, time } = formatDateTime(r.submitted_at);
   return {
-    id: r.company_id ?? String(i + 1),
+    // 'custom' -- not a 1-based array index. resolveCompanyInfo/toTestRouteSlug
+    // already treat 'custom' as "no company" everywhere else in this app; a
+    // bare index collided with mockTestConstants.ts's own LEGACY numeric
+    // aliases ('1' -> tcs, '3' -> infosys, '4' -> cognizant, '6' -> wipro),
+    // so a custom test with no company_id showed up on Results labelled with
+    // whichever real company that position happened to alias to.
+    id: r.company_id ?? 'custom',
     sessionId: r.session_id,
-    testName: r.company_name,
+    testName: r.company_name ?? 'Custom Test',
     score: r.score,
     total: r.total,
+    countUnknown: r.question_count_unknown === true,
     accuracy: r.accuracy,
     grade: mapGrade(r.grade),
     date,
@@ -61,6 +74,13 @@ const gradeConfig = (grade: TestHistory['grade']) => {
     default:                 return { bg: '#fee2e2', text: '#991b1b', label: 'D', dot: '#ef4444' };
   }
 };
+
+// Why a custom attempt shows a dash for % and grade (sr-only text and tooltip).
+const SCORE_HIDDEN_REASON = 'Score for custom tests is not available here yet, open View result to see it';
+const GRADE_HIDDEN_REASON = 'Grade for custom tests is not available here yet, open View result to see it';
+// The same reason as visible text under the list: a native title tooltip
+// needs a mouse, so keyboard and touch users would only see the dashes.
+const HIDDEN_VALUES_NOTE = 'Custom tests: question count, score and grade are not available here yet. Open View result to see them.';
 
 const filterOptions = ['All Results', 'Excellent', 'Good', 'Average', 'Needs Improvement'] as const;
 type FilterOption = typeof filterOptions[number];
@@ -148,8 +168,10 @@ export default function MockTestHistoryPage() {
   const filtered = historyData
     .filter(t => {
       const matchSearch = t.testName.toLowerCase().includes(search.toLowerCase());
+      // A custom attempt's grade is hidden (countUnknown), so it matches only
+      // "All Results", never a grade chip.
       const matchFilter =
-        filter === 'All Results' || t.grade === filter;
+        filter === 'All Results' || (!t.countUnknown && t.grade === filter);
       return matchSearch && matchFilter;
     })
     .sort((a, b) => {
@@ -158,8 +180,11 @@ export default function MockTestHistoryPage() {
       return sortLatest ? dateB - dateA : dateA - dateB;
     });
 
+  // A custom attempt's % is hidden (countUnknown), so it is not plotted and
+  // does not count towards the chart's average.
   const chartData: ChartDataPoint[] = useMemo(() => {
-    return [...historyData]
+    return historyData
+      .filter(t => !t.countUnknown)
       .sort((a, b) => {
         const dateA = new Date(a.date.split('-').reverse().join('-')).getTime();
         const dateB = new Date(b.date.split('-').reverse().join('-')).getTime();
@@ -172,13 +197,17 @@ export default function MockTestHistoryPage() {
         testName: t.testName,
       }));
   }, [historyData]);
+  const unplottedCount = historyData.length - chartData.length;
 
   const averageScore = useMemo(() => {
     if (chartData.length === 0) return 0;
     return Math.round(chartData.reduce((sum, d) => sum + d.score, 0) / chartData.length);
   }, [chartData]);
 
-  const showChart = chartData.length >= 2;
+  // The card shows for 2+ attempts, as before; the line needs 2+ plotted
+  // (non-custom) points, otherwise the card says why there is no line.
+  const showChart = historyData.length >= 2;
+  const showChartLine = chartData.length >= 2;
 
   const trendIcon = () => {
     if (!progress) return null;
@@ -286,17 +315,28 @@ export default function MockTestHistoryPage() {
             <div className="flex items-baseline justify-between mb-5 flex-wrap gap-2">
               <div>
                 <h3 className="text-base font-bold" style={{ color: '#0F172A' }}>Score progress</h3>
-                <p className="text-xs mt-0.5" style={{ color: '#64748B' }}>Accuracy trend across {chartData.length} tests</p>
+                <p className="text-xs mt-0.5" style={{ color: '#64748B' }}>
+                  Accuracy trend across {historyData.length} tests
+                  {unplottedCount > 0 && (
+                    <> · {unplottedCount} custom {unplottedCount === 1 ? 'test' : 'tests'} not plotted until {unplottedCount === 1 ? 'its' : 'their'} score is available</>
+                  )}
+                </p>
               </div>
+              {showChartLine && (
               <div className="flex items-center gap-4 text-[11px] font-semibold" style={{ color: '#94A3B8' }}>
                 <span className="flex items-center gap-1.5">
                   <span className="w-4 h-0.5 rounded inline-block" style={{ background: '#1e3a8a' }} /> Score
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <span className="w-4 border-t border-dashed inline-block" style={{ borderColor: '#94A3B8' }} /> Avg ({averageScore}%)
+                  {/* With custom attempts left out, this is not the header's
+                      server-side Avg (it still counts them until
+                      careerbot-api#897), so say which average it is. */}
+                  <span className="w-4 border-t border-dashed inline-block" style={{ borderColor: '#94A3B8' }} /> Avg{unplottedCount > 0 ? ' of plotted tests' : ''} ({averageScore}%)
                 </span>
               </div>
+              )}
             </div>
+            {showChartLine ? (
             <div className="h-40 md:h-52">
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={chartData} margin={{ top: 4, right: 20, left: 0, bottom: 4 }}>
@@ -331,6 +371,13 @@ export default function MockTestHistoryPage() {
                 </LineChart>
               </ResponsiveContainer>
             </div>
+            ) : (
+              <div className="rounded-xl px-5 py-6 text-center" style={{ background: '#EFF6FF', border: '1px solid #BFDBFE' }}>
+                <p className="text-sm" style={{ color: '#475569' }}>
+                  Not enough scored tests to plot a trend yet. Custom test scores are on their View result page.
+                </p>
+              </div>
+            )}
           </div>
         )}
 
@@ -397,7 +444,9 @@ export default function MockTestHistoryPage() {
               <p className="text-sm" style={{ color: '#475569' }}>
                 {historyData.length === 0
                   ? 'No test history yet — take a test to see your progress.'
-                  : 'No tests match your search or filter.'}
+                  : filter !== 'All Results' && historyData.some(t => t.countUnknown)
+                    ? 'No tests match your search or filter. Custom tests are listed under All Results only.'
+                    : 'No tests match your search or filter.'}
               </p>
             </div>
           ) : (
@@ -420,16 +469,38 @@ export default function MockTestHistoryPage() {
                       <div className="min-w-0">
                         <p className="font-bold truncate" style={{ color: '#000' }}>{test.testName}</p>
                         <p className="text-xs mt-0.5" style={{ color: '#94A3B8' }}>
-                          {test.date} · {test.time} · {test.total} questions
+                          {test.date} · {test.time} ·{' '}
+                          {test.countUnknown
+                            ? <span title="Question count for custom tests is not available yet">
+                                <span aria-hidden="true">— questions</span>
+                                <span className="sr-only">Question count for custom tests is not available yet</span>
+                              </span>
+                            : <>{test.total} questions</>}
                         </p>
                       </div>
                       <div className="flex items-center gap-3 shrink-0 text-xs">
-                        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-bold"
-                          style={{ background: cfg.bg, color: cfg.text }}>
-                          <span className="w-1.5 h-1.5 rounded-full" style={{ background: cfg.dot }} />
-                          {cfg.label} · {test.grade}
-                        </span>
-                        <span className="font-bold tabular-nums" style={{ color: accColor }}>{test.accuracy}%</span>
+                        {test.countUnknown ? (
+                          <>
+                            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-bold"
+                              style={{ background: '#F1F5F9', color: '#64748B' }} title={GRADE_HIDDEN_REASON}>
+                              <span aria-hidden="true">—</span>
+                              <span className="sr-only">{GRADE_HIDDEN_REASON}</span>
+                            </span>
+                            <span className="font-bold tabular-nums" style={{ color: '#94A3B8' }} title={SCORE_HIDDEN_REASON}>
+                              <span aria-hidden="true">—</span>
+                              <span className="sr-only">{SCORE_HIDDEN_REASON}</span>
+                            </span>
+                          </>
+                        ) : (
+                          <>
+                            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-bold"
+                              style={{ background: cfg.bg, color: cfg.text }}>
+                              <span className="w-1.5 h-1.5 rounded-full" style={{ background: cfg.dot }} />
+                              {cfg.label} · {test.grade}
+                            </span>
+                            <span className="font-bold tabular-nums" style={{ color: accColor }}>{test.accuracy}%</span>
+                          </>
+                        )}
 
                         <div className="relative" ref={openMenu === menuKey ? menuRef : null}>
                           <button
@@ -482,6 +553,11 @@ export default function MockTestHistoryPage() {
                 );
               })}
             </ol>
+          )}
+          {filtered.some(t => t.countUnknown) && (
+            <p className="mt-3 text-xs" style={{ color: '#64748B' }}>
+              <span aria-hidden="true">— </span>{HIDDEN_VALUES_NOTE}
+            </p>
           )}
         </div>
 

@@ -5,6 +5,8 @@ import { clearUnscopedJobTrackingData } from '@/utils/jobTracking';
 import { clearPendingVerification } from '@/lib/pendingVerification';
 import { clearInstitutionSession } from '@/lib/institutionSession';
 import { announceAccountChanged } from '@/lib/accountChange';
+import { clearStoredResumeTextBaselines } from "@/modules/foundation/session";
+import { clearResumeNavMemory } from '@/lib/resumeNavMemoryReset';
 
 export interface LoginRequest {
   email: string;
@@ -158,6 +160,11 @@ export const signOut = async () => {
   }
   codingKeys.forEach((k) => localStorage.removeItem(k));
 
+  // The resume builder's changed-text baselines: each holds a resume's lines (hashed) as it was first opened in this
+  // browser, keyed by resume id only (not by account), so they must not stay for the next person signing in here.
+  // The same sweep runs when the server ends the session (http.ts clearAllTokens, useTokenRefresh).
+  clearStoredResumeTextBaselines();
+
   localStorage.removeItem('token_last_refreshed_at');
   localStorage.removeItem('token_expires_in_seconds');
   localStorage.removeItem('uploaded_resume_filename');
@@ -170,7 +177,9 @@ export const signOut = async () => {
   // and correctly left alone.
   clearUnscopedJobTrackingData();
 
-  ['last_resume_path', 'builder_fresh_start'].forEach((key) => sessionStorage.removeItem(key));
+  // The sidebar's remembered Resume / ATS Scan pages, and any visit still waiting to be recorded (resumeNavMemory.ts).
+  clearResumeNavMemory();
+  sessionStorage.removeItem('builder_fresh_start');
 
   // The active COLLEGE session (careerbot_institution_session). It is a token
   // for this account's membership, sent as the Authorization header on every
@@ -406,7 +415,11 @@ export interface TokenRefreshResponse {
 // gets an already-consumed token and fails, even though the session
 // itself is perfectly fine. See userRefreshCoordinator.ts for why this
 // needs to be shared ACROSS files, not just deduped within this one.
-export const refreshAccessToken = async (): Promise<TokenRefreshResponse> => {
+//
+// skipLoginRedirect: a refresh made only to find out who is signed in (resumeNavMemory.ts currentAccount). When the
+// session is gone it fails like any refresh, but the http.ts interceptor does not clear the tokens and send the user
+// to the login page over it; the page's own requests decide that, as before.
+export const refreshAccessToken = async (options: { skipLoginRedirect?: boolean } = {}): Promise<TokenRefreshResponse> => {
   try {
     // Same Next proxy route as the http.ts interceptor: it strips the tokens
     // from the body and rewrites the rotated cookies (see src/lib/http.ts).
@@ -419,6 +432,7 @@ export const refreshAccessToken = async (): Promise<TokenRefreshResponse> => {
           headers: {
             "Content-Type": "application/json",
             "X-Tenant-Id": getTenantId(),
+            ...(options.skipLoginRedirect ? { "X-Skip-Login-Redirect": "true" } : {}),
           },
         }
       )

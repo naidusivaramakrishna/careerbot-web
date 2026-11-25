@@ -1,4 +1,5 @@
 "use client";
+import { entriesWithEditingInPlace } from "../../../_utils/entryOrder";
 import React, { useRef, useEffect, useState } from "react";
 import { useResume } from "../../../_context/ResumeContext";
 import { useAISuggestions } from "../../../_hooks/useAISuggestions";
@@ -18,7 +19,7 @@ import {
 } from "react-icons/fa";
 import { RiEdit2Fill } from 'react-icons/ri';
 import { Trash2, ArrowLeft } from 'lucide-react';
-import { LuPlus } from 'react-icons/lu';
+import AddEntryButton from '../AddEntryButton';
 import NibPenSparkleIcon from "../NibPenSparkleIcon";
 import { deleteResumeSectionItem } from "@/api/resumeApi";
 import { deleteSectionItemFromEnhancedResume } from "@/api/enhancerApi";
@@ -72,7 +73,7 @@ const Hobbies: React.FC = () => {
     activePopup,
     setActivePopup,
     generateSuggestions,
-  } = useAISuggestions();
+  } = useAISuggestions({ topUp: true });   // bullet section: top up a short answer (once per click)
   const { errors, validateRequired, clearError, clearSectionIndexErrors, reindexErrors } = useValidation();
 
   const [spellCheckEnabled, setSpellCheckEnabled] = useState(true);
@@ -137,7 +138,7 @@ const Hobbies: React.FC = () => {
   useEffect(() => {
     // See Internships.tsx's sibling effect: an id-less entry is genuinely
     // new and must stay id-less — backfilling by array POSITION is unsound.
-    const allEntries = [...savedEntries, ...editingEntries.filter(hasValidData)];
+    const allEntries = entriesWithEditingInPlace(savedEntries, editingEntries.filter(hasValidData), editingOriginalIndex);
     setResumeData(prev => {
       if (JSON.stringify(prev.hobbies) === JSON.stringify(allEntries)) return prev;
       return { ...prev, hobbies: allEntries };
@@ -468,13 +469,7 @@ Create intricate digital art designs using Adobe Creative Suite, combining techn
           </div>
 
           <div className="pt-2">
-            <button
-              type="button"
-              onClick={addNewEntry}
-              className="flex w-fit p-3 items-center justify-center text-xs font-semibold bg-[#e5e5e5] hover:bg-[#2557a7] rounded-full transition-colors group"
-            >
-              <LuPlus size={20} className="text-[#595959] group-hover:text-white"/>
-            </button>
+            <AddEntryButton label="Add hobby" onClick={addNewEntry} />
           </div>
         </div>
       )}

@@ -1,6 +1,7 @@
 "use client";
 import { useMemo } from "react";
 import { useResume, type ResumeData } from "../../_context/ResumeContext";
+import { sectionHasSavedData } from "../../_utils/sectionPayloadKeys";
 
 // Field requirements aligned to the actual ResumeData schema in
 // ../../_context/ResumeContext.tsx. Kept local so the editor uses the
@@ -114,7 +115,8 @@ export function computeSectionCompletion(
       return Math.min(1, filled);
     }
     case "Skills":
-      return nonEmpty(data.skills) ? 1 : 0;
+      // what the Skills section shows (the categorized skills), not the flat list that only mirrors it
+      return sectionHasSavedData(d as never, "Skills") ? 1 : 0;
     case "Education":
     case "Work Experience":
     case "Projects":

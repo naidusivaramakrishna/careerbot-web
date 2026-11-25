@@ -1,5 +1,10 @@
 import { describe, it, expect } from "vitest";
-import { getEnhancedCurrentScore } from "@/app/(resume)/builder/creation/_utils/enhancedScore";
+import {
+  formatEnhancedScore,
+  formatPoints,
+  getEnhancedCurrentScore,
+  roundScoreForDisplay,
+} from "@/app/(resume)/builder/creation/_utils/enhancedScore";
 import type { ATSScore } from "@/types/api.types";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -108,5 +113,43 @@ describe("parity with resumeatsapi.ts's finalScore chain", () => {
 
   it.each(fields)("reads %s, which resumeatsapi.ts also reads", (field) => {
     expect(getEnhancedCurrentScore({ [field]: 42 } as unknown as ATSScore)).toBe(42);
+  });
+});
+
+describe("the enhancer score keeps one decimal, so a 0.2-point fix is visible", () => {
+  it("rounds to one decimal, not to a whole number", () => {
+    expect(roundScoreForDisplay(72.34)).toBe(72.3);
+    expect(roundScoreForDisplay(72.36)).toBe(72.4);
+    expect(roundScoreForDisplay(72)).toBe(72);
+  });
+
+  it("always shows the decimal in text", () => {
+    expect(formatEnhancedScore(72)).toBe("72.0");
+    expect(formatEnhancedScore(72.34)).toBe("72.3");
+    expect(formatEnhancedScore(100)).toBe("100.0");
+    expect(formatEnhancedScore(0)).toBe("0.0");
+  });
+
+  it.each([
+    [72.34, 0.2],
+    [72.36, 0.2],
+    [80, 0.4],
+    [55.05, 0.2],
+  ])("a fix worth %s + %s points changes the text that is shown", (before, points) => {
+    expect(formatEnhancedScore(before + points)).not.toBe(formatEnhancedScore(before));
+  });
+
+  it("a whole-number score hides such a fix unless it happens to cross a .5", () => {
+    expect(Math.round(72.1 + 0.2)).toBe(Math.round(72.1));            // 72 -> 72: nothing to see
+    expect(formatEnhancedScore(72.1 + 0.2)).not.toBe(formatEnhancedScore(72.1));   // 72.1 -> 72.3
+  });
+
+  it("shows the points of a fix with their decimal, and never as 0", () => {
+    expect(formatPoints(0.4)).toBe("0.4");
+    expect(formatPoints(0.2)).toBe("0.2");
+    expect(formatPoints(1.5)).toBe("1.5");
+    expect(formatPoints(2)).toBe("2");
+    expect(formatPoints(0.04)).toBe("0.04");   // would round to 0.0 at one decimal
+    expect(formatPoints(1.26)).toBe("1.3");
   });
 });

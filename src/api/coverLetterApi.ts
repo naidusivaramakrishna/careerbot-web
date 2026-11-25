@@ -149,17 +149,21 @@ function mapError(err: unknown): CoverLetterApiError {
       });
     }
     if (status === 409) {
+      // The backend's HTTPException handler moves a dict detail's "error" key into error.details
+      // ({ error: { error_code: "HTTP_409", details: { error: "IDEMPOTENCY_IN_PROGRESS" } } }), so read it there too.
       const conflictText = `${backendErrorCode ?? ""} ${message ?? ""} ${
         typeof data?.detail === "string" ? data.detail : JSON.stringify(data?.detail ?? "")
-      }`.toUpperCase();
+      } ${JSON.stringify(data?.error?.details ?? "")}`.toUpperCase();
+      const inProgress = conflictText.includes("IDEMPOTENCY_IN_PROGRESS");
       return new CoverLetterApiError({
-        reason: conflictText.includes("IDEMPOTENCY_IN_PROGRESS")
+        reason: inProgress
           || conflictText.includes("GENERATION")
           ? "generation_in_progress"
           : "download_unavailable",
         status,
         message,
-        backendErrorCode,
+        // The page follows the running attempt only on this code, wherever the envelope carried it.
+        backendErrorCode: inProgress ? "IDEMPOTENCY_IN_PROGRESS" : backendErrorCode,
       });
     }
     if (status === 413) {
@@ -302,6 +306,13 @@ export async function generateCoverLetter(
           "Idempotency-Key": idempotencyKey,
           "X-Skip-Auth-Redirect": "true",
         },
+        // The shared client must not silently resend this POST (same
+        // Idempotency-Key) after a 500/503. The resend can land while the first
+        // attempt still holds the backend's duplicate-request slot, which
+        // answers 409 IDEMPOTENCY_IN_PROGRESS even though the letter is being
+        // written. The page owns recovery (see the 409 handling there).
+        _skipAiRetry: true,
+        _skipCrashReplay: true,
       },
     );
     return data;

@@ -19,7 +19,9 @@ import {
 import { toast } from "sonner";
 import NibPenSparkleIcon from "../NibPenSparkleIcon";
 import GeneratingLabel from "../GeneratingLabel";
-import { appendSuggestionBullet } from '../../../_lib/appendSuggestionBullet';
+import { setSuggestionParagraph } from '../../../_lib/appendSuggestionBullet';
+import { buildSummaryPrompt } from '../../../_lib/summaryDetails';
+import SummaryDetailsModal, { type SummaryDetailsValue } from './SummaryDetailsModal';
 import {
   SUMMARY_MAX_LENGTH,
   SUMMARY_MAX_STORED_LENGTH,
@@ -54,7 +56,8 @@ const ToolbarButton: React.FC<ToolbarButtonProps> = ({ onClick, title, icon, isA
 const TOO_MUCH_FORMATTING_MESSAGE =
   "Too much formatting for this summary — remove some bullets or bold and try again.";
 
-const ProfessionalSummary: React.FC = () => {
+// `errors` is EditorTab's form-level error map: a blocked Save puts "summary" in it.
+const ProfessionalSummary: React.FC<{ errors?: Record<string, string> }> = ({ errors = {} }) => {
   const { resumeData, setResumeData } = useResume();
   const {
     loadingIndex,
@@ -71,13 +74,11 @@ const ProfessionalSummary: React.FC = () => {
   const [showTips, setShowTips] = useState(true);
   const [spellCheckEnabled, setSpellCheckEnabled] = useState(true);
   const [aiRoleHint, setAIRoleHint] = useState("");
-  // No default: the user must explicitly pick Fresher or Experienced.
-  // AI Writer's prompt materially differs by level (years of experience,
-  // metrics, tone) -- silently defaulting to "experienced" meant a user
-  // who never touched this toggle got that prompt without ever choosing
-  // it. handleAIWriterClick below now requires an explicit selection,
-  // the same way it already requires Target Role.
-  const [careerLevel, setCareerLevel] = useState<"fresher" | "experienced" | null>(null);
+  // What the "Tailor your summary" popup collects (AB#2928). No default level: the user must pick one, because the
+  // AI Writer prompt differs materially by level (years, tone). It steers the prompt and nothing else: local state on
+  // purpose, so it is never saved with the resume and never shown in the preview or the export.
+  const [tailorOpen, setTailorOpen] = useState(false);
+  const [tailorDetails, setTailorDetails] = useState<SummaryDetailsValue>({ level: null, years: null, skills: [] });
 
   // Local draft, not written straight to the shared resumeData context on
   // every keystroke. The live preview and autosave both read that SAME
@@ -94,6 +95,7 @@ const ProfessionalSummary: React.FC = () => {
   const [draftSummary, setDraftSummary] = useState(resumeData.professionalSummary.summary || "");
   const [draftTargetRole, setDraftTargetRole] = useState(resumeData.professionalSummary.targetRole || "");
   const hasSyncedSummaryRef = useRef(false);
+  const summaryInvalid = !!errors.summary && summaryVisibleLength(draftSummary) === 0;
 
   const buttonRef = useRef<HTMLButtonElement | null>(null);
   const editorRef = useRef<HTMLDivElement | null>(null);
@@ -238,17 +240,19 @@ const ProfessionalSummary: React.FC = () => {
   };
 
 
+  // AI Writer first needs the Target Role, then opens the "Tailor your summary" popup for the rest.
   const handleAIWriterClick = () => {
     if (!draftTargetRole.trim()) {
       setAIRoleHint("Please enter a target role to generate an AI description.");
       return;
     }
-    if (!careerLevel) {
-      setAIRoleHint("Please select a Career Level (Fresher or Experienced) to generate an AI description.");
-      return;
-    }
     setAIRoleHint("");
+    setTailorOpen(true);
+  };
 
+  const handleTailorGenerate = (details: SummaryDetailsValue) => {
+    setTailorDetails(details);
+    setTailorOpen(false);
 
     const summaryBox = summaryRef.current;
     const formContainer = formScrollRef.current;
@@ -261,53 +265,9 @@ const ProfessionalSummary: React.FC = () => {
       });
     }
 
-
     setShowTips(false);
 
-        const role = draftTargetRole;
-        const isFresher = careerLevel === "fresher";
-
-        const prompt = isFresher
-          ? `Generate 5 concise unique professional summary options for a FRESHER or RECENT GRADUATE targeting the following role:
-Target Role: ${role}
-Requirements for each summary:
-- Length: 2-3 lines maximum (approximately 25-35 words)
-- Do NOT mention years of work experience or fabricate metrics — this person is just starting their career
-- Emphasize academic background, internships, academic projects, or relevant coursework where applicable
-- Highlight eagerness to learn, adaptability, and relevant technical or soft skills
-- Include keywords relevant to ${role}
-- Each summary should emphasize a different angle: academic strength, technical skills, or project/internship experience
-Formatting rules:
-- Return ONLY the 5 summaries
-- NO numbering, NO bullet points, NO labels
-- Separate summaries with a blank line
-Example format:
-Recent Computer Science graduate with hands-on project experience in full-stack development, strong fundamentals in data structures, and a drive to build scalable user-focused applications as a ${role}
- 
-Motivated ${role} fresher with internship experience in agile teams, proficient in modern development tools and eager to contribute innovative ideas in a collaborative professional environment`
-          : `Generate 5 concise unique professional summary options for an EXPERIENCED professional targeting the following role:
-Target Role: ${role}
-Requirements for each summary:
-- Length: 3-4 lines maximum (approximately 25-35 words)
-- Start with a strong professional identity (e.g., "Results-driven ${role}...", "Strategic ${role}...")
-- Highlight years of experience, measurable achievements, and core competencies
-- Include industry-specific keywords and technical skills relevant to ${role}
-- Focus on unique value proposition and tangible impact
-- Avoid generic phrases like "hardworking," "team player," "seeking opportunities," or "passionate professional"
-- Each summary should emphasize a different angle: technical expertise, leadership/impact, or specialized skills
-Formatting rules:
-- Return ONLY the 5 summaries
-- NO numbering, NO bullet points, NO labels
-- Separate summaries with a blank line
-Example format:
-Results-driven Full Stack Developer with 5+ years building scalable web applications, expertise in React and Node.js, and a track record of reducing load times by 40% while serving 100K+ users
- 
-Strategic Product Manager with proven ability to launch 10+ successful features, drive 35% revenue growth, and lead cross-functional teams of 15+ members in agile environments
- 
-Innovative UX Designer specializing in user-centered design methodologies, creating intuitive interfaces that improved user satisfaction scores by 50% and reduced customer support tickets by 30%`;
- 
- 
-    generateSuggestions(0, prompt, "summary");
+    generateSuggestions(0, buildSummaryPrompt({ role: draftTargetRole, ...details }), "summary");
   };
  
 
@@ -319,12 +279,11 @@ Innovative UX Designer specializing in user-centered design methodologies, creat
       // summary rather than accumulating with a previous pick (or with
       // anything else already in the box) -- confirmed as the expected
       // workflow ("only one should need to add, not 5; picking another
-      // replaces the first"). Clearing first, then appending onto the
-      // now-empty editor, reuses appendSuggestionBullet's own
-      // bullet-creation logic instead of duplicating it here.
+      // replaces the first"). The summary is a paragraph in every template, so
+      // the suggestion goes in as plain text, not as a list item (the Bullet
+      // List button stays the user's own choice).
       const before = el.innerHTML;
-      el.innerHTML = '';
-      appendSuggestionBullet(el, suggestion);
+      setSuggestionParagraph(el, suggestion);
       if (summaryVisibleLength(cleanHtmlContent(el.innerHTML)) > SUMMARY_MAX_LENGTH) {
         // Too long to fit: keep what the user had rather than saving a cut-off suggestion.
         el.innerHTML = before;
@@ -370,6 +329,14 @@ Innovative UX Designer specializing in user-centered design methodologies, creat
 
   return (
     <div ref={containerRef} className="flex flex-col gap-6 ml-6 mt-3">
+      {tailorOpen && (
+        <SummaryDetailsModal
+          role={draftTargetRole.trim()}
+          initial={tailorDetails}
+          onClose={() => setTailorOpen(false)}
+          onGenerate={handleTailorGenerate}
+        />
+      )}
       {/* Editing Form with Tips Panel */}
       <div className="flex gap-6 items-start">
         {/* Left Side: Scrollable Form Fields Section */}
@@ -388,27 +355,6 @@ Innovative UX Designer specializing in user-centered design methodologies, creat
               maxLength={100}
               hint={aiRoleHint}
             />
-
-            {/* Career Level Toggle */}
-            <div className="flex flex-col gap-1">
-              <label className="text-sm font-semibold text-gray-700">Career Level</label>
-              <div className="flex rounded-lg border border-gray-200 overflow-hidden w-fit">
-                {(["fresher", "experienced"] as const).map((level) => (
-                  <button
-                    key={level}
-                    type="button"
-                    onClick={() => setCareerLevel(level)}
-                    className={`px-5 py-2 text-sm font-medium transition-colors ${
-                      careerLevel === level
-                        ? "bg-[#2557a7] text-white"
-                        : "bg-white text-gray-600 hover:bg-gray-50"
-                    }`}
-                  >
-                    {level === "fresher" ? "Fresher" : "Experienced"}
-                  </button>
-                ))}
-              </div>
-            </div>
 
             {/* Professional Summary */}
             <div ref={summaryRef} className="flex flex-col gap-1 relative">
@@ -430,7 +376,8 @@ Innovative UX Designer specializing in user-centered design methodologies, creat
 
 
               {/* Summary Box with Toolbar Inside */}
-              <div className="w-full rounded-lg bg-[#faf9f8] hover:bg-[#f3f2f1] mt-2 focus:border-b focus:border-b-[#2557a7] overflow-hidden">
+              {/* Cleared as soon as there is text: typing here edits the draft, not EditorTab's form state. */}
+              <div className={`w-full rounded-lg bg-[#faf9f8] hover:bg-[#f3f2f1] mt-2 focus:border-b focus:border-b-[#2557a7] overflow-hidden ${summaryInvalid ? "border-2 border-red-500" : ""}`}>
                 {/* Toolbar with Reusable Buttons */}
                 <div className="flex items-center gap-1 px-3 py-2 bg-[#faf9f8] flex-wrap">
                   <ToolbarButton onClick={() => exec("bold")} title="Bold" icon={<FaBold />} />
@@ -449,12 +396,14 @@ Innovative UX Designer specializing in user-centered design methodologies, creat
                   ref={editorRef}
                   contentEditable
                   suppressContentEditableWarning
+                  aria-invalid={summaryInvalid}
                   onInput={onEditorInput}
                   onPaste={onEditorPaste}
                   className="w-full px-3 py-2 text-sm text-black min-h-[180px] focus:outline-none border-b-2 border-transparent focus:border-[#2557a7] [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5"
                   spellCheck={spellCheckEnabled}
                 />
               </div>
+              {summaryInvalid && <span className="text-xs text-red-500">{errors.summary}</span>}
               {(() => {
                 const used = summaryVisibleLength(draftSummary);
                 const atLimit = used >= SUMMARY_MAX_LENGTH;

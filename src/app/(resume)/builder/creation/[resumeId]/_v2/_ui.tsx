@@ -229,13 +229,16 @@ export function ScoreChip({
   onClick?: () => void;
   className?: string;
 }) {
-  const value = typeof score === "number" ? Math.round(score) : null;
+  // Keep rounding only for the label. Colour bands must use the raw ATS score:
+  // 59.6 is below the 60-point threshold even though its displayed label is 60.
+  const rawValue = typeof score === "number" && Number.isFinite(score) ? score : null;
+  const value = rawValue == null ? null : Math.round(rawValue);
   const tone =
-    value == null
+    rawValue == null
       ? "muted"
-      : value >= 80
+      : rawValue >= 80
         ? "good"
-        : value >= 60
+        : rawValue >= 60
           ? "warn"
           : "bad";
 

@@ -111,6 +111,24 @@ describe("enhancer API mutation contract", () => {
     }, { timeout: ENHANCER_REQUEST_TIMEOUT_MS });          // an undo replays later fixes, so it may take as long as an apply
   });
 
+  it("sends one whole entry, or a list of them, as objects without changing them", async () => {
+    // The five cards that add a whole entry (missing_certifications, education_none, projects_none, internships_none,
+    // experience_none) take an object, or up to 10 of them, so one certificate can carry its issuer in one call.
+    const certificate = { name: "AWS Certified Solutions Architect", issuedBy: "Amazon Web Services" };
+    const internships = [{ role: "Cloud Intern", company: "AICTE" }, { role: "Data Intern", company: "Acme" }];
+    mockHttpClient.post.mockResolvedValue(axiosResponse(snapshot));
+
+    await applyFix({ enhancer_state: "enhanced-test-1", suggestion_id: "missing_certifications", fix_type: "manual", value: certificate });
+    await applyFix({ enhancer_state: "enhanced-test-1", suggestion_id: "internships_none", fix_type: "manual", value: internships });
+
+    expect(mockHttpClient.post).toHaveBeenNthCalledWith(1, "/resume/enhance/apply", {
+      enhancer_state: "enhanced-test-1", suggestion_id: "missing_certifications", fix_type: "manual", value: certificate,
+    }, { timeout: ENHANCER_REQUEST_TIMEOUT_MS });
+    expect(mockHttpClient.post).toHaveBeenNthCalledWith(2, "/resume/enhance/apply", {
+      enhancer_state: "enhanced-test-1", suggestion_id: "internships_none", fix_type: "manual", value: internships,
+    }, { timeout: ENHANCER_REQUEST_TIMEOUT_MS });
+  });
+
   it("deletes a section item by its URL-encoded id", async () => {
     mockHttpClient.delete.mockResolvedValueOnce(axiosResponse({}));
 

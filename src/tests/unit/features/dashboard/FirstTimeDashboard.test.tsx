@@ -338,7 +338,8 @@ describe('FirstTimeDashboard (DashboardContent)', () => {
     });
 
     it('scans in a popup and links its Full report to /atslogin/report?resume_id=... when a resumeId is available', async () => {
-      vi.mocked(runAtsScan).mockResolvedValue(82);
+      // The score and the scan it stored (the dashboard claims that scan, never a copy read back from storage).
+      vi.mocked(runAtsScan).mockResolvedValue({ score: 82, scan: { resume_id: 'res-abc123' } } as never);
       setHookState({ resumeId: 'res-abc123' });
       renderDash(step3);
       fireEvent.click(screen.getByRole('button', { name: /Run ATS scan/i }));

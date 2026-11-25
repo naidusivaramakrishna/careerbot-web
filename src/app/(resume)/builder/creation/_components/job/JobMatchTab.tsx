@@ -8,6 +8,7 @@ import { getSmartMatchedJobs } from "@/api/jobsApi";
 import logger from "@/lib/logger";
 import type { MatchedJobItem, SmartMatchResponse } from "@/api/jobsApi";
 import { isSectionKnownEmpty, sectionHasSavedData } from "../../_utils/sectionPayloadKeys";
+import { getActiveTemplateDomain, useAccountEmail } from "@/app/(resume)/templates/_utils/activeTemplateDomain";
 
 const BLUE = "#1d4fa8";
 
@@ -72,8 +73,10 @@ interface JobMatchTabProps {
 }
 
 const JobMatchTab: React.FC<JobMatchTabProps> = ({ sections }) => {
-  const { resumeData, completionStatus, isLoadingResume, resumeSavedVersion, enhancedDataVersion, lastUpdated } = useResume();
+  const { resumeData, completionStatus, isLoadingResume, resumeSavedVersion, enhancedDataVersion, lastUpdated, resumeSource } = useResume();
   const savedResumeData = useSavedResumeSnapshot(resumeData, isLoadingResume, resumeSavedVersion, enhancedDataVersion);
+  // Same domain the editor's Personal Info form uses, so "filled" means the same thing in both tabs.
+  const activeDomain = getActiveTemplateDomain(useAccountEmail()) || "";
 
   const [jobs, setJobs] = useState<MatchedJobItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -121,7 +124,7 @@ const JobMatchTab: React.FC<JobMatchTabProps> = ({ sections }) => {
   const sectionNames = sections ? sections.map((s) => s.name) : Object.keys(completionStatus);
   const totalSections = sectionNames.length;
   const completedSections = sectionNames.filter(
-    (name) => Boolean(completionStatus[name]) || sectionHasSavedData(savedResumeData as never, name),
+    (name) => Boolean(completionStatus[name]) || sectionHasSavedData(savedResumeData as never, name, activeDomain, { enhanced: resumeSource === "enhanced" }),
   ).length;
   const essentialSections = totalSections > 0 ? Math.round((completedSections / totalSections) * 100) : 0;
   // The chip and the bar both describe how complete the resume is, so they never disagree.

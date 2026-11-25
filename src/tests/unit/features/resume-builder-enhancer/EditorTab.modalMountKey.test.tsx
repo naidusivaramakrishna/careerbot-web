@@ -24,8 +24,8 @@ function SectionEditor() {
   return <input aria-label="field" value={value} onChange={(e) => setValue(e.target.value)} />;
 }
 
-function Harness({ openModalSection, version }: { openModalSection: string | null; version: number }) {
-  const mountVersion = useModalMountVersion(openModalSection, version);
+function Harness({ openModalSection, version, reload = 0, draft = false }: { openModalSection: string | null; version: number; reload?: number; draft?: boolean }) {
+  const mountVersion = useModalMountVersion(openModalSection, version, reload, draft);
   const [, setTick] = useState(0);
   return (
     <div>
@@ -58,6 +58,46 @@ describe("EditorTab section-editor key (P1-3)", () => {
     act(() => { fireEvent.click(screen.getByText("rerender")); });
     expect(screen.getByLabelText("field")).toHaveValue("typed");
     expect(mounts).toBe(1);
+  });
+
+  // reloadResumeFromServer (an AI fix applied from the Score tab while this editor stayed open behind it) bumps both
+  // counters: the open editor must remount from the fixed data, or its next edit / Save writes the old entries back.
+  it("remounts the open editor once when the server replaced the resume (an AI fix), then stays mounted", () => {
+    mounts = 0;
+    const { rerender } = render(<Harness openModalSection="Projects" version={1} reload={0} />);
+    fireEvent.change(screen.getByLabelText("field"), { target: { value: "stale entry" } });
+    rerender(<Harness openModalSection="Projects" version={2} reload={1} />);
+    expect(screen.getByLabelText("field")).toHaveValue("");
+    expect(mounts).toBe(2);
+    // later auto-save round-trips (version only) and re-renders keep the remounted editor
+    fireEvent.change(screen.getByLabelText("field"), { target: { value: "typed after the fix" } });
+    rerender(<Harness openModalSection="Projects" version={3} reload={1} />);
+    act(() => { fireEvent.click(screen.getByText("rerender")); });
+    expect(screen.getByLabelText("field")).toHaveValue("typed after the fix");
+    expect(mounts).toBe(2);
+  });
+
+  // The P2 review finding: that remount threw away unsaved text in the open entry form. An editor that reports unsaved
+  // input takes the reload over itself (entryEditors.serverReloadKeepsDraft.test.tsx), so it is not remounted.
+  it("keeps the open editor mounted through a server reload while its form has unsaved input, and remounts on the next one without", () => {
+    mounts = 0;
+    const { rerender } = render(<Harness openModalSection="Projects" version={1} reload={0} draft />);
+    fireEvent.change(screen.getByLabelText("field"), { target: { value: "typed, not saved" } });
+    rerender(<Harness openModalSection="Projects" version={2} reload={1} draft />);
+    expect(screen.getByLabelText("field")).toHaveValue("typed, not saved");
+    expect(mounts).toBe(1);
+    // the form is saved or closed (no draft any more): a re-render alone does not remount, the next reload does
+    rerender(<Harness openModalSection="Projects" version={3} reload={1} />);
+    expect(mounts).toBe(1);
+    rerender(<Harness openModalSection="Projects" version={4} reload={2} />);
+    expect(mounts).toBe(2);
+  });
+
+  it("remounts on a server reload even if the reload counter arrives without a data-version change", () => {
+    mounts = 0;
+    const { rerender } = render(<Harness openModalSection="Projects" version={4} reload={0} />);
+    rerender(<Harness openModalSection="Projects" version={4} reload={1} />);
+    expect(mounts).toBe(2);
   });
 
   it("still remounts with fresh state when the section is closed and reopened after a sync", () => {

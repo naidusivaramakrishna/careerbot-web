@@ -7,6 +7,7 @@ import { apiErrorCode, TARGET_ROLE_REQUIRED } from "@/utils/apiErrorCode";
 import { cleanTargetRole, resolveTargetRole } from "@/utils/targetRole";
 import { PROJECTION_KEYS } from "@/utils/aiScanResponse";
 import { isNetworkFetchFailure, NETWORK_FAILURE_MESSAGE } from "@/utils/networkError";
+import { ATS_SCAN_OWNER_REQUIRED, keepAtsScanRecordWithScan, readAtsAnalysis } from "@/lib/atsAnalysisStore";
 
 /**
  * No role anywhere on the resume: the caller asks the user for one (the API requires it, as careerbot-ai does).
@@ -81,18 +82,13 @@ export function storeAtsAnalysis(key: string, payload: unknown): void {
       try { localStorage.removeItem(key); } catch { /* non-fatal */ }
     }
   }
+  // A rewrite of a scan whose owner this tab could keep only in sessionStorage must not leave it shared, ownerless.
+  keepAtsScanRecordWithScan(payload);
 }
 
-/** Reads an ATS analysis written by storeAtsAnalysis (localStorage first, then the quota fallback). */
-export function readAtsAnalysis(key: string): string | null {
-  for (const storage of [() => localStorage, () => sessionStorage]) {
-    try {
-      const value = storage().getItem(key);
-      if (value !== null) return value;
-    } catch { /* storage unavailable -- try the next one */ }
-  }
-  return null;
-}
+// readAtsAnalysis (localStorage first, then the quota fallback) lives in lib/atsAnalysisStore.ts, next to the
+// report lookup the sidebar shares with the report page; re-exported here for its existing importers.
+export { readAtsAnalysis };
 
 /** The mode every ATS scan is made in, and the mark a stored scan carries so an older one is not reused as this one. */
 const SCAN_MODE = "manual" as const;
@@ -336,7 +332,7 @@ export const processResumeComplete = async (file: File, options: ScanOptions = {
       const madeInScanMode = (payload: { scan_mode?: unknown }) => payload.scan_mode === SCAN_MODE;
 
       const reuseStored = <T extends object>(payload: T) => {
-        const reused = { ...payload, scanned_at: new Date().toISOString() };
+        const reused = { ...payload, scanned_at: new Date().toISOString(), [ATS_SCAN_OWNER_REQUIRED]: true };
         storeAtsAnalysis(localKey, reused);
         storeAtsAnalysis("atsAnalysisData", reused);
         return { success: true as const, ...reused };
@@ -422,6 +418,8 @@ export const processResumeComplete = async (file: File, options: ScanOptions = {
       target_role: role,
       scan_mode: SCAN_MODE,                     // a stored scan made in another mode (an older one) is not reused as this one
       scanned_at: new Date().toISOString(),     // tells one scan from another (the report asks about earlier fixes once per scan)
+      // Shown only to the account its owner record names (startAtsScanClaim); hidden while it has none.
+      [ATS_SCAN_OWNER_REQUIRED]: true,
       ats_breakdown_id: null,
       parsed_data: parsedData,
       resume_data: resumeData,        // full MongoDB doc — most complete source
@@ -470,10 +468,12 @@ export const processResumeComplete = async (file: File, options: ScanOptions = {
 
 /* ------------------------------------------------------
    Dashboard ATS step — enhance only (resume already parsed in step 1)
-   Returns the final ATS score as a number and caches the result so
-   /atslogin/report can reuse it without a second enhance call.
+   Returns the final ATS score and the scan it stored, and caches the
+   result so /atslogin/report can reuse it without a second enhance call.
+   The caller records the owner of `scan` itself (startAtsScanClaim): read
+   back from storage, the entry can already be another tab's scan.
 ------------------------------------------------------ */
-export const runAtsScan = async (resumeId: string, targetRole?: string): Promise<number> => {
+export const runAtsScan = async (resumeId: string, targetRole?: string) => {
   let role = cleanTargetRole(targetRole);
   // A failed read (session, network) is reported as it is: only a resume that names no role asks for one.
   if (!role) role = resolveTargetRole(await getResume(resumeId));
@@ -501,6 +501,7 @@ export const runAtsScan = async (resumeId: string, targetRole?: string): Promise
     target_role: role,
     scan_mode: SCAN_MODE,
     scanned_at: new Date().toISOString(),
+    [ATS_SCAN_OWNER_REQUIRED]: true, // shown only to the account its owner record names (startAtsScanClaim)
     ats_breakdown_id: null,
     parsed_data: {},
     resume_data: null,
@@ -523,7 +524,7 @@ export const runAtsScan = async (resumeId: string, targetRole?: string): Promise
   storeAtsAnalysis(`atsAnalysis_${resumeId}`, payload);
   storeAtsAnalysis("atsAnalysisData", payload);
 
-  return finalScore;
+  return { score: finalScore, scan: payload };
 };
 
 /* ------------------------------------------------------

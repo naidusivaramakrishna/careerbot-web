@@ -3,7 +3,7 @@ import { useResume } from "../_context/ResumeContext";
 import { useScore } from "../_context/ScoreContext";
 import { useResumeScorePreview } from "./useResumeScorePreview";
 import { selectPreviewScore } from "../_components/PreviewPanel";
-import { getEnhancedCurrentScore } from "../_utils/enhancedScore";
+import { getEnhancedCurrentScore, roundScoreForDisplay } from "../_utils/enhancedScore";
 
 /**
  * The score shown on the builder's "Score NN%" button: the same number the preview toolbar used to
@@ -17,6 +17,7 @@ export function useBuilderDisplayScore(isEnhancedResume: boolean): number {
     previewScore.score,
     canonicalScore,
     canonicalStatus,
-    isEnhancedResume && enhancedAtsScore ? Math.round(getEnhancedCurrentScore(enhancedAtsScore)) : undefined,
+    // One decimal, like the Score tab and the preview toolbar: a whole-number round turned 76.5 into "77.0".
+    isEnhancedResume && enhancedAtsScore ? roundScoreForDisplay(getEnhancedCurrentScore(enhancedAtsScore)) : undefined,
   );
 }
