@@ -4,7 +4,7 @@ import React from "react";
 import { markPreviewSection } from "./_utils/previewSectionMarker";
 import { ResumeData, ResumeStyle } from "@/app/(resume)/builder/creation/_context/ResumeContext";
 import { DEFAULT_DECLARATION } from "../creation/_components/editor/sections/Declaration";
-import SafeHTML from "@/components/common/SafeHTML";
+import SafeHTML from "@/modules/foundation/ui/doors/SafeHTML";
 import { filterSkillsByDomain, hasPrintableSkills } from "./skillsFilterByDomain";
 import { certificationDetailParts, hasExpiry } from "@/app/(resume)/templates/certificationLine";
 import { isRedundantCustomSectionFieldLabel, extractNamedCustomSection, splitCompetencyLabel } from "../creation/_utils/customSectionIdentity";

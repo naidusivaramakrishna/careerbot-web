@@ -11,6 +11,7 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
+import { undoAB3663 } from "./resumeBuilderRewireAB3663";
 import * as oldT1 from "@/app/(resume)/templates/Template1";
 import * as oldT2 from "@/app/(resume)/templates/Template2";
 import * as oldT3 from "@/app/(resume)/templates/Template3";
@@ -76,7 +77,7 @@ describe("resume-builder part 5b-1 bridges: templates 1-4 (AB#3595)", () => {
       }
     }
     expect(applied).toBeGreaterThan(0);
-    expect(readLeaf(leaf)).toBe(expected);
+    expect(undoAB3663(leaf, readLeaf(leaf))).toBe(expected); // AB#3663 import rewires put back (resumeBuilderRewireAB3663.ts)
   });
 
   it.each(ITEMS)("%s: old path exports exactly the base runtime names, each the very same value as the leaf", (_o, _l, oldMod, newMod, expected) => {

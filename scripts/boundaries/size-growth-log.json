@@ -132,6 +132,22 @@
     },
     {
       "date": "2026-11-25",
+      "pr": 626,
+      "ado": 3663,
+      "title": "web candidate-features/resume-builder import rewires (moved, not finished)",
+      "pages_grown": "43 of 207 routes grew by more than 10 B raw: /(resume)/templates/page +587, /(resume)/builder/creation/[resumeId]/page +333, /(resume)/builder/start/list/page +249, /cover-letter/new/page +206, /institution/layout +191, 20 layouts/pages +140 (shared chunk), /(resume)/builder/start/page +134, 19 pages +54..+67; 1 route +6 B; the other 163 routes +3 B (build-hash bytes in the webpack runtime; base-vs-base noise is +-4 B)",
+      "max_page_growth_raw_bytes": 587,
+      "max_page": "/(resume)/templates/page",
+      "max_page_growth_gzip_bytes": 451,
+      "max_lazy_chunk_growth_raw_bytes": 0,
+      "lazy_chunks_grown": "0 of 34 (one lazy chunk renamed 1574 -> 3151 with identical size)",
+      "total_static_js_growth_raw_bytes": 907,
+      "cause": "10 new small split doors (resume-core resumeRegion/domainSkills/TemplatePreviewRenderer/blankEntries/formatDateResume/parseWarnings, enhancer verifyEnhancedRefresh/appliedFixes, foundation/ui Skeleton/Button; apiTypes is type-only and erased) and the reused logger/SafeHTML/layoutOptions/resumeMappers/educationPersistence/sanitizeHtml/imageUtils/apiErrorCode/useElapsedSeconds doors load beside the old-path bridges that other importers still use until Stage 5. Measured with next build: base 4ec6966d vs head 89dccbdc (the code commit; the next commit only adds this entry).",
+      "measured_base": "4ec6966d",
+      "measured_head": "89dccbdc"
+    },
+    {
+      "date": "2026-11-25",
       "pr": 625,
       "ado": 3664,
       "title": "web candidate-features/profile import rewire (moved, not finished)",
@@ -142,7 +158,9 @@
       "max_lazy_chunk_growth_raw_bytes": 0,
       "lazy_chunks_grown": "0 of 34",
       "total_static_js_growth_raw_bytes": -3867,
-      "cause": "profile imports its own userApi/education-data/bulletPoints/resumeMapper by relative path and reaches logger, ui (Modal, Tabs, MultiSelectAutocomplete, SearchableCombobox), utils (dateHelpers, formatDate) and resume-core (parseWarnings, resumeParsingApi) through split doors; old bridges stay for other importers until Stage 5"
+      "cause": "profile imports its own userApi/education-data/bulletPoints/resumeMapper by relative path and reaches logger, ui (Modal, Tabs, MultiSelectAutocomplete, SearchableCombobox), utils (dateHelpers, formatDate) and resume-core (parseWarnings, resumeParsingApi) through split doors. The old-path bridges stay until Stage 5; five of them now have no production importer (only tests): @/utils/education-data, @/lib/bulletPoints, @/app/(user)/profile/_utils/resumeMapper, @/components/SearchableCombobox, @/components/common/MultiSelectAutocomplete - Stage 5 delete candidates. Measured with next build: base 4ec6966d vs head b8805140 (the code commit; later commits change tests and this log only).",
+      "measured_base": "4ec6966d",
+      "measured_head": "b8805140"
     }
   ],
   "limit_raw_bytes_per_page_and_per_lazy_chunk": 1024,

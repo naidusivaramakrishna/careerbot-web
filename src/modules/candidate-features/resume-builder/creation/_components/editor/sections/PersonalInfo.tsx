@@ -4,7 +4,7 @@ import { useResume } from "../../../_context/ResumeContext";
 import { countryCodes } from "../../../_utils/sectionsConfig";
 import SectionTipsPanel from "../SectionTipsPanel";
 import { ChevronDown } from "lucide-react";
-import logger from "@/lib/logger";
+import logger from "@/modules/foundation/logger/doors/logger";
 import { getActiveTemplateDomain, useAccountEmail } from "@/app/(resume)/templates/_utils/activeTemplateDomain";
 
 interface Field {

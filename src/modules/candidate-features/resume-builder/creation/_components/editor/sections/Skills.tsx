@@ -19,10 +19,10 @@ import {
   skillIdForBucket,
   type SkillCategory,
   type SkillDomain,
-} from "@/config/domainSkills";
+} from "@/modules/candidate-features/resume-core/doors/domainSkills";
 import { printedSkillKeysForDomain, templateSkillCategoryLabel } from "@/app/(resume)/templates/skillsFilterByDomain";
 import { getSkillsEditorDomain, useAccountEmail } from "@/app/(resume)/templates/_utils/activeTemplateDomain";
-import logger from "@/lib/logger";
+import logger from "@/modules/foundation/logger/doors/logger";
 import {
   customCategoryApiName,
   deleteCategoryErrorMessage,

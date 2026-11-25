@@ -119,17 +119,30 @@ const factsOf = (file: string, text: string): Facts => {
   visit(sf);
   return f;
 };
+// A specifier counts by where it lands: an "@/" alias by its text, a relative one by the file it resolves to (so "../../../../api/userApi"
+// is the same legacy import as "@/api/userApi", and "../../resume-core/x" is a deep import into another module).
 const NON_MODULES = /^@\/(?!modules\/)/;
-const legacySpecs = (text: string, file = "x.tsx"): string[] => {
+const target = (file: string, sp: string): string | null => {
+  if (sp.startsWith("@/")) return sp.slice(2);
+  if (!sp.startsWith(".")) return null;
+  const d = resolveSpec(file, sp);
+  return d === null ? null : rel(d);
+};
+const legacySpecs = (text: string, file = join(PROFILE, "x.tsx")): string[] => {
   const f = factsOf(file, text);
-  return [...new Set([...f.loads, ...f.actuals, ...f.mocks.map((m) => m.id ?? "")])].filter((sp) => NON_MODULES.test(sp)).sort();
+  return [...new Set([...f.loads, ...f.actuals, ...f.mocks.map((m) => m.id ?? "")])].filter((sp) => {
+    if (NON_MODULES.test(sp)) return true;
+    const t = sp.startsWith(".") ? target(file, sp) : null;
+    return t !== null && !t.startsWith("modules/");
+  }).sort();
 };
 const legacyFound = (files: string[]) => files.flatMap((f) => legacySpecs(readFileSync(f, "utf8"), f).map((sp) => `${rel(f)}|${sp}`)).sort();
 // W6: a profile file may reach ANOTHER module only through its index.ts(x), server.ts or doors/<name>.ts(x)
-const deepSpecs = (text: string, file = "x.tsx"): string[] => {
+const deepSpecs = (text: string, file = join(PROFILE, "x.tsx")): string[] => {
   const f = factsOf(file, text);
   return [...new Set([...f.loads, ...f.actuals])].filter((sp) => {
-    const m = sp.match(/^@\/modules\/([^/]+)\/([^/]+)(?:\/(.*))?$/);
+    const t = target(file, sp);
+    const m = t?.match(/^modules\/([^/]+)\/([^/]+)(?:\/(.*))?$/);
     if (!m || (m[1] === "candidate-features" && m[2] === "profile")) return false;
     return m[3] !== undefined && !/^(?:index|server|doors\/[^/]+)(?:\.[cm]?[jt]sx?)?$/.test(m[3]);
   }).sort();
@@ -413,5 +426,10 @@ describe("finish pass candidate-features/profile import rewire (AB#3664)", () =>
     expect(deepSpecs("import { formatDateRange } from '@/modules/foundation/utils/formatDate';")).toEqual(["@/modules/foundation/utils/formatDate"]);
     expect(deepSpecs("import { a } from '@/modules/foundation/utils/doors/formatDate'; import b from '@/modules/foundation/ui'; import c from '@/modules/candidate-features/profile/userApi';")).toEqual([]);
     expect(["modules/candidate-features/profile/new/File.ts|@/hooks/x"].filter((x) => !LEFT.includes(x))).toHaveLength(1);
+    // relative specifiers count by the file they resolve to: out of src/modules = legacy, into another module past its doors = W6
+    const pf = join(PROFILE, "_components/Fixture.tsx");
+    expect(legacySpecs("import { getProfile } from '../../../../api/userApi'; import a from '../userApi';", pf)).toEqual(["../../../../api/userApi"]);
+    expect(deepSpecs("import { extractResume } from '../../resume-core/resumeParsingApi'; import d from '../../resume-core/doors/resumeParsingApi';", pf))
+      .toEqual(["../../resume-core/resumeParsingApi"]);
   });
 });

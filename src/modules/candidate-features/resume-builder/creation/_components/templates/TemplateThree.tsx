@@ -5,7 +5,7 @@ import { ResumeData, ResumeStyle, useResume } from "@/app/(resume)/builder/creat
 import { hasRenderableCustomSectionContent, isRedundantCustomSectionFieldLabel } from "../../_utils/customSectionIdentity";
 import AutoPaginator from "./AutoPaginator";
 import { ExternalLink } from "lucide-react";
-import SafeHTML from "@/components/common/SafeHTML";
+import SafeHTML from "@/modules/foundation/ui/doors/SafeHTML";
 import AchievementRow from "../AchievementRow";
 import { joinDateRange } from "@/app/(resume)/templates/_utils/dateRange";
 

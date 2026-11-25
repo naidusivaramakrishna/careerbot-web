@@ -119,6 +119,28 @@ import * as door_resume_builder_careerLevel from "@/modules/candidate-features/r
 import * as leaf_resume_builder_careerLevel from "@/modules/candidate-features/resume-builder/templates/_utils/careerLevel";
 import * as door_resume_builder_scoreSectionRouting from "@/modules/candidate-features/resume-builder/doors/scoreSectionRouting";
 import * as leaf_resume_builder_scoreSectionRouting from "@/modules/candidate-features/resume-builder/creation/_utils/scoreSectionRouting";
+// AB#3663 finish candidate-features/resume-builder rewire
+import * as door_rc_resumeRegion from "@/modules/candidate-features/resume-core/doors/resumeRegion";
+import * as leaf_rc_resumeRegion from "@/modules/candidate-features/resume-core/resumeRegion";
+import * as door_rc_domainSkills from "@/modules/candidate-features/resume-core/doors/domainSkills";
+import * as leaf_rc_domainSkills from "@/modules/candidate-features/resume-core/domainSkills";
+import * as door_rc_blankEntries from "@/modules/candidate-features/resume-core/doors/blankEntries";
+import * as leaf_rc_blankEntries from "@/modules/candidate-features/resume-core/blankEntries";
+import * as door_rc_formatDateResume from "@/modules/candidate-features/resume-core/doors/formatDateResume";
+import * as leaf_rc_formatDateResume from "@/modules/candidate-features/resume-core/formatDateResume";
+import * as door_rc_parseWarnings from "@/modules/candidate-features/resume-core/doors/parseWarnings";
+import * as leaf_rc_parseWarnings from "@/modules/candidate-features/resume-core/parseWarnings";
+import * as door_enh_verifyEnhancedRefresh from "@/modules/candidate-features/enhancer/doors/verifyEnhancedRefresh";
+import * as leaf_enh_verifyEnhancedRefresh from "@/modules/candidate-features/enhancer/verifyEnhancedRefresh";
+import * as door_enh_appliedFixes from "@/modules/candidate-features/enhancer/doors/appliedFixes";
+import * as leaf_enh_appliedFixes from "@/modules/candidate-features/enhancer/appliedFixes";
+import * as door_ui_Skeleton from "@/modules/foundation/ui/doors/Skeleton";
+import * as leaf_ui_Skeleton from "@/modules/foundation/ui/Skeleton";
+import * as door_ui_Button from "@/modules/foundation/ui/doors/Button";
+import * as leaf_ui_Button from "@/modules/foundation/ui/Button";
+import * as door_rc_TemplatePreviewRenderer from "@/modules/candidate-features/resume-core/doors/TemplatePreviewRenderer";
+import leaf_rc_TemplatePreviewRenderer from "@/modules/candidate-features/resume-core/components/templates/TemplatePreviewRenderer";
+// AB#3664 finish pass candidate-features/profile (parseWarnings: the AB#3663 import above)
 import * as door_ui_Modal from "@/modules/foundation/ui/doors/Modal";
 import * as leaf_ui_Modal from "@/modules/foundation/ui/Modal";
 import * as door_ui_Tabs from "@/modules/foundation/ui/doors/Tabs";
@@ -131,8 +153,6 @@ import * as door_utils_dateHelpers from "@/modules/foundation/utils/doors/dateHe
 import * as leaf_utils_dateHelpers from "@/modules/foundation/utils/dateHelpers";
 import * as door_utils_formatDate from "@/modules/foundation/utils/doors/formatDate";
 import * as leaf_utils_formatDate from "@/modules/foundation/utils/formatDate";
-import * as door_resume_core_parseWarnings from "@/modules/candidate-features/resume-core/doors/parseWarnings";
-import * as leaf_resume_core_parseWarnings from "@/modules/candidate-features/resume-core/parseWarnings";
 import * as door_resume_core_resumeParsingApi from "@/modules/candidate-features/resume-core/doors/resumeParsingApi";
 import * as leaf_resume_core_resumeParsingApi from "@/modules/candidate-features/resume-core/resumeParsingApi";
 
@@ -212,14 +232,26 @@ const DOORS: Array<[string, Mod, Mod, string, boolean]> = [
   ["candidate-features/resume-builder/doors/domainSectionOrder.ts", door_resume_builder_domainSectionOrder as Mod, leaf_resume_builder_domainSectionOrder as Mod, "../templates/_utils/domainSectionOrder", false],
   ["candidate-features/resume-builder/doors/careerLevel.ts", door_resume_builder_careerLevel as Mod, leaf_resume_builder_careerLevel as Mod, "../templates/_utils/careerLevel", false],
   ["candidate-features/resume-builder/doors/scoreSectionRouting.ts", door_resume_builder_scoreSectionRouting as Mod, leaf_resume_builder_scoreSectionRouting as Mod, "../creation/_utils/scoreSectionRouting", false],
-  // AB#3664 finish pass candidate-features/profile (import rewires)
+  // AB#3663 finish candidate-features/resume-builder rewire (named exports only, one line per name; see PARTIAL_DOORS)
+  ["candidate-features/resume-core/doors/resumeRegion.ts", door_rc_resumeRegion as Mod, leaf_rc_resumeRegion as Mod, "../resumeRegion", false],
+  ["candidate-features/resume-core/doors/domainSkills.ts", door_rc_domainSkills as Mod, leaf_rc_domainSkills as Mod, "../domainSkills", false],
+  ["candidate-features/resume-core/doors/blankEntries.ts", door_rc_blankEntries as Mod, leaf_rc_blankEntries as Mod, "../blankEntries", false],
+  ["candidate-features/resume-core/doors/formatDateResume.ts", door_rc_formatDateResume as Mod, leaf_rc_formatDateResume as Mod, "../formatDateResume", false],
+  ["candidate-features/resume-core/doors/parseWarnings.ts", door_rc_parseWarnings as Mod, leaf_rc_parseWarnings as Mod, "../parseWarnings", false],
+  ["candidate-features/enhancer/doors/verifyEnhancedRefresh.ts", door_enh_verifyEnhancedRefresh as Mod, leaf_enh_verifyEnhancedRefresh as Mod, "../verifyEnhancedRefresh", false],
+  ["candidate-features/enhancer/doors/appliedFixes.ts", door_enh_appliedFixes as Mod, leaf_enh_appliedFixes as Mod, "../appliedFixes", false],
+  ["foundation/ui/doors/Skeleton.ts", door_ui_Skeleton as Mod, leaf_ui_Skeleton as Mod, "../Skeleton", false],
+  ["foundation/ui/doors/Button.ts", door_ui_Button as Mod, leaf_ui_Button as Mod, "../Button", false],
+  // the leaf's default export under the name the old bridge src/components/templates uses (same pattern as the CodeEditor row)
+  ["candidate-features/resume-core/doors/TemplatePreviewRenderer.ts", door_rc_TemplatePreviewRenderer as Mod,
+    { TemplatePreviewRenderer: leaf_rc_TemplatePreviewRenderer }, "../components/templates/TemplatePreviewRenderer", true],
+  // AB#3664 finish pass candidate-features/profile (import rewires); its parseWarnings door is the AB#3663 row above (same file)
   ["foundation/ui/doors/Modal.ts", door_ui_Modal as Mod, leaf_ui_Modal as Mod, "../Modal", true],
   ["foundation/ui/doors/Tabs.ts", door_ui_Tabs as Mod, leaf_ui_Tabs as Mod, "../Tabs", true],
   ["foundation/ui/doors/MultiSelectAutocomplete.ts", door_ui_MultiSelectAutocomplete as Mod, leaf_ui_MultiSelectAutocomplete as Mod, "../MultiSelectAutocomplete", true],
   ["foundation/ui/doors/SearchableCombobox.ts", door_ui_SearchableCombobox as Mod, leaf_ui_SearchableCombobox as Mod, "../SearchableCombobox", true],
   ["foundation/utils/doors/dateHelpers.ts", door_utils_dateHelpers as Mod, leaf_utils_dateHelpers as Mod, "../dateHelpers", false],
   ["foundation/utils/doors/formatDate.ts", door_utils_formatDate as Mod, leaf_utils_formatDate as Mod, "../formatDate", false],
-  ["candidate-features/resume-core/doors/parseWarnings.ts", door_resume_core_parseWarnings as Mod, leaf_resume_core_parseWarnings as Mod, "../parseWarnings", false],
   ["candidate-features/resume-core/doors/resumeParsingApi.ts", door_resume_core_resumeParsingApi as Mod, leaf_resume_core_resumeParsingApi as Mod, "../resumeParsingApi", false],
 ];
 
@@ -227,12 +259,27 @@ const DOORS: Array<[string, Mod, Mod, string, boolean]> = [
 const PARTIAL_DOORS: Record<string, string[]> = {
   "foundation/auth/doors/isAuthenticated.ts": ["isAuthenticated"],
   "assessment-runner/kit/doors/audioUtils.ts": ["getAvailableVoices", "textToSpeech"],
-  // AB#3664 (shared byte-for-byte with the resume-builder rewire, AB#3663): its importers use only notifyOcrOutOfTime
+  // AB#3663 finish candidate-features/resume-builder rewire: only the names resume-builder imports
+  "candidate-features/resume-core/doors/resumeRegion.ts":
+    ["DEFAULT_RESUME_REGION", "RESUME_REGIONS", "trackRegionSave", "waitForPendingRegionSave", "withRegionPersonalFields"],
+  "candidate-features/resume-core/doors/domainSkills.ts": ["DOMAIN_SKILLS", "findSkillCategory", "getSkillsForDomain", "isMissingBucket",
+    "skillBucketIdKey", "skillCategoryApiName", "skillCategoryApiNames", "skillIdForBucket", "slugifySkillCategory"],
+  "candidate-features/resume-core/doors/blankEntries.ts": ["withoutBlankEntries"],
   "candidate-features/resume-core/doors/parseWarnings.ts": ["notifyOcrOutOfTime"],
+  "candidate-features/enhancer/doors/appliedFixes.ts": ["countUserAppliedFixes"],
+  "foundation/ui/doors/Skeleton.ts": ["Skeleton"],
+  "foundation/ui/doors/Button.ts": ["Button"],
 };
 
 // multi-target server-only door (4 re-exports from different leaves, so it is not a one-leaf DOORS row)
 const MULTI_TARGET_DOORS = ["foundation/tracing/server.ts"];
+
+// type-only doors (AB#3663): only `export type { X } from '<leaf>'` lines, so importers load no code (the leaf is erased at build);
+// [door file under src/modules, leaf file the door re-exports]. Their type identity is checked at compile time in the rewire guard
+// (finishResumeBuilderRewire.test.ts).
+const TYPE_DOORS: Array<[string, string]> = [
+  ["candidate-features/resume-core/doors/apiTypes.ts", "../types/api.types"],
+];
 
 const CODE_EXT = /\.[cm]?[jt]sx?$/;
 const walk = (dir: string): string[] =>
@@ -248,7 +295,7 @@ describe("split front doors (AB#3494)", () => {
       .map((f) => relative(MODULES, f).split(sep).join("/"))
       .filter((f) => /^[^/]+\/[^/]+\/(?:server\.[cm]?[jt]sx?|doors\/.+)$/.test(f))
       .sort();
-    expect(found).toEqual([...DOORS.map(([f]) => f), ...MULTI_TARGET_DOORS].sort());
+    expect(found).toEqual([...DOORS.map(([f]) => f), ...MULTI_TARGET_DOORS, ...TYPE_DOORS.map(([f]) => f)].sort());
   });
 
   it.each(DOORS)("%s is a pure re-export of %s's leaf only", (file, _door, _leaf, target, client) => {
@@ -266,6 +313,16 @@ describe("split front doors (AB#3494)", () => {
     expect(names(door)).toEqual(PARTIAL_DOORS[file] ?? names(leaf).filter((k) => k !== "__esModule"));
     for (const k of names(door)) expect(door[k]).toBe(leaf[k]);
     expect(names(door).length).toBeGreaterThan(0);
+  });
+
+  it.each(TYPE_DOORS)("%s is a type-only re-export of %s", (file, target) => {
+    const text = stripComments(readFileSync(join(MODULES, file), "utf8"));
+    const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+    expect(lines.length).toBeGreaterThan(0);
+    for (const l of lines) {
+      expect(l).toMatch(/^export type \{[^}]*\} from ['"]([^'"]+)['"];$/);
+      expect(l.match(/from ['"]([^'"]+)['"]/)?.[1]).toBe(target);
+    }
   });
 
   it("the HTTP door hands out the very same client instance as the old path (default and named)", async () => {
