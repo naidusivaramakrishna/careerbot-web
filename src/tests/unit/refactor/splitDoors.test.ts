@@ -119,6 +119,22 @@ import * as door_resume_builder_careerLevel from "@/modules/candidate-features/r
 import * as leaf_resume_builder_careerLevel from "@/modules/candidate-features/resume-builder/templates/_utils/careerLevel";
 import * as door_resume_builder_scoreSectionRouting from "@/modules/candidate-features/resume-builder/doors/scoreSectionRouting";
 import * as leaf_resume_builder_scoreSectionRouting from "@/modules/candidate-features/resume-builder/creation/_utils/scoreSectionRouting";
+import * as door_ui_Modal from "@/modules/foundation/ui/doors/Modal";
+import * as leaf_ui_Modal from "@/modules/foundation/ui/Modal";
+import * as door_ui_Tabs from "@/modules/foundation/ui/doors/Tabs";
+import * as leaf_ui_Tabs from "@/modules/foundation/ui/Tabs";
+import * as door_ui_MultiSelectAutocomplete from "@/modules/foundation/ui/doors/MultiSelectAutocomplete";
+import * as leaf_ui_MultiSelectAutocomplete from "@/modules/foundation/ui/MultiSelectAutocomplete";
+import * as door_ui_SearchableCombobox from "@/modules/foundation/ui/doors/SearchableCombobox";
+import * as leaf_ui_SearchableCombobox from "@/modules/foundation/ui/SearchableCombobox";
+import * as door_utils_dateHelpers from "@/modules/foundation/utils/doors/dateHelpers";
+import * as leaf_utils_dateHelpers from "@/modules/foundation/utils/dateHelpers";
+import * as door_utils_formatDate from "@/modules/foundation/utils/doors/formatDate";
+import * as leaf_utils_formatDate from "@/modules/foundation/utils/formatDate";
+import * as door_resume_core_parseWarnings from "@/modules/candidate-features/resume-core/doors/parseWarnings";
+import * as leaf_resume_core_parseWarnings from "@/modules/candidate-features/resume-core/parseWarnings";
+import * as door_resume_core_resumeParsingApi from "@/modules/candidate-features/resume-core/doors/resumeParsingApi";
+import * as leaf_resume_core_resumeParsingApi from "@/modules/candidate-features/resume-core/resumeParsingApi";
 
 type Mod = Record<string, unknown>;
 const SRC = join(process.cwd(), "src");
@@ -196,12 +212,23 @@ const DOORS: Array<[string, Mod, Mod, string, boolean]> = [
   ["candidate-features/resume-builder/doors/domainSectionOrder.ts", door_resume_builder_domainSectionOrder as Mod, leaf_resume_builder_domainSectionOrder as Mod, "../templates/_utils/domainSectionOrder", false],
   ["candidate-features/resume-builder/doors/careerLevel.ts", door_resume_builder_careerLevel as Mod, leaf_resume_builder_careerLevel as Mod, "../templates/_utils/careerLevel", false],
   ["candidate-features/resume-builder/doors/scoreSectionRouting.ts", door_resume_builder_scoreSectionRouting as Mod, leaf_resume_builder_scoreSectionRouting as Mod, "../creation/_utils/scoreSectionRouting", false],
+  // AB#3664 finish pass candidate-features/profile (import rewires)
+  ["foundation/ui/doors/Modal.ts", door_ui_Modal as Mod, leaf_ui_Modal as Mod, "../Modal", true],
+  ["foundation/ui/doors/Tabs.ts", door_ui_Tabs as Mod, leaf_ui_Tabs as Mod, "../Tabs", true],
+  ["foundation/ui/doors/MultiSelectAutocomplete.ts", door_ui_MultiSelectAutocomplete as Mod, leaf_ui_MultiSelectAutocomplete as Mod, "../MultiSelectAutocomplete", true],
+  ["foundation/ui/doors/SearchableCombobox.ts", door_ui_SearchableCombobox as Mod, leaf_ui_SearchableCombobox as Mod, "../SearchableCombobox", true],
+  ["foundation/utils/doors/dateHelpers.ts", door_utils_dateHelpers as Mod, leaf_utils_dateHelpers as Mod, "../dateHelpers", false],
+  ["foundation/utils/doors/formatDate.ts", door_utils_formatDate as Mod, leaf_utils_formatDate as Mod, "../formatDate", false],
+  ["candidate-features/resume-core/doors/parseWarnings.ts", door_resume_core_parseWarnings as Mod, leaf_resume_core_parseWarnings as Mod, "../parseWarnings", false],
+  ["candidate-features/resume-core/doors/resumeParsingApi.ts", door_resume_core_resumeParsingApi as Mod, leaf_resume_core_resumeParsingApi as Mod, "../resumeParsingApi", false],
 ];
 
 // one-name doors of a multi-export leaf: the door must export exactly these names (not the whole leaf)
 const PARTIAL_DOORS: Record<string, string[]> = {
   "foundation/auth/doors/isAuthenticated.ts": ["isAuthenticated"],
   "assessment-runner/kit/doors/audioUtils.ts": ["getAvailableVoices", "textToSpeech"],
+  // AB#3664 (shared byte-for-byte with the resume-builder rewire, AB#3663): its importers use only notifyOcrOutOfTime
+  "candidate-features/resume-core/doors/parseWarnings.ts": ["notifyOcrOutOfTime"],
 };
 
 // multi-target server-only door (4 re-exports from different leaves, so it is not a one-leaf DOORS row)

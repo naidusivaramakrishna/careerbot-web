@@ -8,8 +8,8 @@ import Image from 'next/image';
 import { toast } from 'sonner';
 import { ProfileData } from '../_types/ProfileData';
 import { PersonalInfoRef } from '../_types/PersonalInfoRef';
-import { getProfile, getProfilePicture, uploadProfilePicture, deleteProfilePicture, UserProfile, getEducation, getExperience, getSkills, getEmploymentInfo, getProjects, Skill } from '@/api/userApi';
-import { logger } from '@/lib/logger';
+import { getProfile, getProfilePicture, uploadProfilePicture, deleteProfilePicture, UserProfile, getEducation, getExperience, getSkills, getEmploymentInfo, getProjects, Skill } from '../userApi';
+import { logger } from '@/modules/foundation/logger/doors/logger';
 
 interface ProfileAvatarProps {
   selectedImage: string | null;

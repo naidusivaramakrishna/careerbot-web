@@ -23,7 +23,7 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: mockPush }),
 }));
 
-vi.mock('@/api/userApi', () => ({
+vi.mock('@/modules/candidate-features/profile/userApi', () => ({
   updateProfile: vi.fn(),
   getEducation: vi.fn().mockResolvedValue([]),
   getExperience: vi.fn().mockResolvedValue([]),
@@ -45,7 +45,7 @@ vi.mock('@/api/userApi', () => ({
   updateEmploymentInfo: vi.fn(),
 }));
 
-vi.mock('@/api/resumeParsingApi', () => ({
+vi.mock('@/modules/candidate-features/resume-core/resumeParsingApi', () => ({
   extractResume: vi.fn(),
 }));
 

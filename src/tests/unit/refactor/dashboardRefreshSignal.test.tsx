@@ -28,12 +28,12 @@ import type { DashboardSummary } from "@/types/dashboard.types";
 
 vi.mock("@/api/dashboardApi", () => ({ getDashboardSummary: vi.fn() }));
 vi.mock("@/api/quotaApi", () => ({ getQuotaBalance: vi.fn() }));
-vi.mock("@/lib/logger", () => {
+vi.mock("@/modules/foundation/logger/logger", () => {
   const m = { info: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn() };
   return { default: m, logger: m };
 });
 const mockGetSkills = vi.fn();
-vi.mock("@/api/userApi", () => ({
+vi.mock("@/modules/candidate-features/profile/userApi", () => ({
   getSkills: (...a: unknown[]) => mockGetSkills(...a),
   deleteSkill: vi.fn(),
 }));

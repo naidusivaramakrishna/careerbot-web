@@ -129,6 +129,20 @@
       "lazy_chunks_grown": "0 of 34",
       "total_static_js_growth_raw_bytes": null,
       "cause": "logger + Switch split doors load beside the old bridges that other importers still use until Stage 5"
+    },
+    {
+      "date": "2026-11-25",
+      "pr": null,
+      "ado": 3664,
+      "title": "web candidate-features/profile import rewire (moved, not finished)",
+      "pages_grown": "5 of 207 routes grew (+2..+66 B raw), 47 shrank (profile/dashboard/onboarding -177..-378 B), 155 identical",
+      "max_page_growth_raw_bytes": 66,
+      "max_page": "/cover-letter/new/page",
+      "max_page_growth_gzip_bytes": 2,
+      "max_lazy_chunk_growth_raw_bytes": 0,
+      "lazy_chunks_grown": "0 of 34",
+      "total_static_js_growth_raw_bytes": -3867,
+      "cause": "profile imports its own userApi/education-data/bulletPoints/resumeMapper by relative path and reaches logger, ui (Modal, Tabs, MultiSelectAutocomplete, SearchableCombobox), utils (dateHelpers, formatDate) and resume-core (parseWarnings, resumeParsingApi) through split doors; old bridges stay for other importers until Stage 5"
     }
   ],
   "limit_raw_bytes_per_page_and_per_lazy_chunk": 1024,

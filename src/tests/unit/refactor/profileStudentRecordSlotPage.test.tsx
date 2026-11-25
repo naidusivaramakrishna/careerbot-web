@@ -13,7 +13,7 @@ const record = vi.hoisted(() => ({
 vi.mock("@/hooks/useStudentRecord", () => ({ useStudentRecord: () => record.state }));
 vi.mock("@/hooks/useCollegeMembership", () => ({ useIsStudentOnly: () => false }));
 vi.mock("@/contexts/DashboardContext", () => ({ useDashboard: () => ({ data: null }) }));
-vi.mock("@/api/userApi", () => ({
+vi.mock("@/modules/candidate-features/profile/userApi", () => ({
   getProfile: vi.fn(() => Promise.resolve({ email: "s@example.test", is_verified: true })),
   getProfilePicture: vi.fn(() => Promise.resolve(null)),
   uploadProfilePicture: vi.fn(),
@@ -22,9 +22,10 @@ vi.mock("@/api/userApi", () => ({
   getExperience: vi.fn(() => Promise.resolve([])),
   getSkills: vi.fn(() => Promise.resolve([])),
   getEmploymentInfo: vi.fn(() => Promise.resolve(null)),
+  getProjects: vi.fn(() => Promise.resolve([])),
 }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() } }));
-vi.mock("@/lib/logger", () => {
+vi.mock("@/modules/foundation/logger/logger", () => {
   const m = { info: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn() };
   return { default: m, logger: m };
 });

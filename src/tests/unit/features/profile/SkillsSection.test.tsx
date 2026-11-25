@@ -19,7 +19,7 @@ import React from 'react';
 
 const mockGetSkills = vi.fn();
 const mockDeleteSkill = vi.fn();
-vi.mock('@/api/userApi', () => ({
+vi.mock('@/modules/candidate-features/profile/userApi', () => ({
   getSkills: (...args: unknown[]) => mockGetSkills(...args),
   deleteSkill: (...args: unknown[]) => mockDeleteSkill(...args),
 }));

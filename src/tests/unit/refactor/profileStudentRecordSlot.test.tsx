@@ -42,7 +42,7 @@ vi.mock("@/modules/candidate-features/profile/_components/MainSection", async ()
 });
 vi.mock("@/modules/candidate-features/profile/_components/RightSection", () => ({ default: () => null }));
 vi.mock("@/contexts/DashboardContext", () => ({ useDashboard: () => ({ data: null }) }));
-vi.mock("@/api/userApi", () => ({ getProfile: vi.fn(() => Promise.resolve({ email: null, is_verified: true })) }));
+vi.mock("@/modules/candidate-features/profile/userApi", () => ({ getProfile: vi.fn(() => Promise.resolve({ email: null, is_verified: true })) }));
 vi.mock("@/components/EmailVerificationBanner", () => ({ EmailVerificationBanner: () => null }));
 vi.mock("@/hooks/useCollegeMembership", () => ({ useIsStudentOnly: () => false }));
 const directHook = vi.hoisted(() => vi.fn(() => ({ status: "ready", record: { college: { name: "X" }, student: null, people: null } })));

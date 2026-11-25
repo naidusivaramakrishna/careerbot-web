@@ -23,7 +23,7 @@ const mockGetExperience = vi.fn();
 const mockUpdateExperience = vi.fn();
 const mockDeleteExperience = vi.fn();
 
-vi.mock('@/api/userApi', () => ({
+vi.mock('@/modules/candidate-features/profile/userApi', () => ({
   getExperience: (...args: unknown[]) => mockGetExperience(...args),
   updateExperience: (...args: unknown[]) => mockUpdateExperience(...args),
   deleteExperience: (...args: unknown[]) => mockDeleteExperience(...args),

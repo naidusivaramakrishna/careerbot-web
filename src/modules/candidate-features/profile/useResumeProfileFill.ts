@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { extractResume } from "@/api/resumeParsingApi";
-import { mapResumeToProfile } from "@/app/(user)/profile/_utils/resumeMapper";
+import { extractResume } from "@/modules/candidate-features/resume-core/doors/resumeParsingApi";
+import { mapResumeToProfile } from "./_utils/resumeMapper";
 import {
   updateProfile,
   addEducationAutoFill,
@@ -13,8 +13,8 @@ import {
   uploadResume,
   updateEmploymentInfo,
   getEmploymentInfo,
-} from "@/api/userApi";
-import { notifyOcrOutOfTime } from "@/utils/parseWarnings";
+} from "./userApi";
+import { notifyOcrOutOfTime } from "@/modules/candidate-features/resume-core/doors/parseWarnings";
 
 export type FillStep = "idle" | "parsing" | "saving" | "done" | "error";
 

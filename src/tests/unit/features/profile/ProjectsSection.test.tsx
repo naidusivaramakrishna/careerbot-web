@@ -23,7 +23,7 @@ const mockGetProjects = vi.fn();
 const mockUpdateProjects = vi.fn();
 const mockDeleteProject = vi.fn();
 
-vi.mock('@/api/userApi', () => ({
+vi.mock('@/modules/candidate-features/profile/userApi', () => ({
   getProjects: (...args: unknown[]) => mockGetProjects(...args),
   updateProjects: (...args: unknown[]) => mockUpdateProjects(...args),
   deleteProject: (...args: unknown[]) => mockDeleteProject(...args),

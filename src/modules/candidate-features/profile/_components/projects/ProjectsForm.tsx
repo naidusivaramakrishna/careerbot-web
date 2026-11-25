@@ -1,12 +1,12 @@
-import { toISODate } from "@/utils/dateHelpers";
-import { Projects } from "@/api/userApi";
+import { toISODate } from "@/modules/foundation/utils/doors/dateHelpers";
+import { Projects } from "../../userApi";
 import { ValidationError } from "../../_types/education-types";
 import { useAISuggestions } from "@/app/(resume)/builder/creation/_hooks/useAISuggestions";
 import AISuggestions from "@/app/(resume)/builder/creation/_components/editor/AISuggestions";
 import { InlineEditorContext } from "@/app/(resume)/builder/creation/_components/editor/InlineEditorContext";
 import { Sparkles } from "lucide-react";
 import RichTextEditor from "@/components/common/Richtexteditor";
-import { appendBulletToHtmlList } from "@/lib/bulletPoints";
+import { appendBulletToHtmlList } from "../../bulletPoints";
 import { toast } from "sonner";
 
 interface Props {

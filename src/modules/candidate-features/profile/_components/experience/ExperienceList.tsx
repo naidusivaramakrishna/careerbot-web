@@ -1,4 +1,4 @@
-import { Experience } from "@/api/userApi";
+import { Experience } from "../../userApi";
 import ExperienceCard from "./ExperienceCard";
 import { Plus } from "lucide-react";
 

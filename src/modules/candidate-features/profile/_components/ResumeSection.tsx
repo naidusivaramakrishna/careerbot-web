@@ -1,11 +1,11 @@
 "use client"
 import React, { useState, useEffect, useRef } from 'react'
-import { uploadResume, getResume, deleteResume, ResumeResponse, ResumeUploadResponse, ResumeDeleteResponse } from '@/api/userApi';
+import { uploadResume, getResume, deleteResume, ResumeResponse, ResumeUploadResponse, ResumeDeleteResponse } from '../userApi';
 import { toast } from "sonner";
 import { useProfileContext } from '../context/ProfileContext';
 import { useDashboardRefresh } from '@/modules/foundation/dashboard-refresh/doors/dashboardRefresh';
 import { ProfileData } from '../_types/ProfileData';
-import logger from '@/lib/logger';
+import logger from '@/modules/foundation/logger/doors/logger';
 import { CheckCircle, FileText, Info, Trash2, Upload } from 'lucide-react';
 
 interface ResumeSectionProps {

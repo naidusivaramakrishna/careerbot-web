@@ -16,7 +16,7 @@ import React from 'react';
 // ─── Mocks ────────────────────────────────────────────────────────────────────
 
 const mockUpdateProfile = vi.fn();
-vi.mock('@/api/userApi', () => ({
+vi.mock('@/modules/candidate-features/profile/userApi', () => ({
   updateProfile: (...args: unknown[]) => mockUpdateProfile(...args),
 }));
 

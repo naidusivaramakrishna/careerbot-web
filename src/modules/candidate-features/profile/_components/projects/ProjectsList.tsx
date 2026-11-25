@@ -1,4 +1,4 @@
-import { Projects } from "@/api/userApi";
+import { Projects } from "../../userApi";
 import ProjectsCard from "./ProjectsCard";
 import { Plus } from "lucide-react";
 

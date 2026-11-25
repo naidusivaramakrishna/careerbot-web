@@ -1,4 +1,4 @@
-import { Education } from "@/api/userApi";
+import { Education } from "../../userApi";
 import EducationCard from "./EducationCard";
 import { Plus } from "lucide-react";
 
