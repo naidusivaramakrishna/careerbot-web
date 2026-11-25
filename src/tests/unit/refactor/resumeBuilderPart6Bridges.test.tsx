@@ -287,13 +287,12 @@ const SPEC = /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)['"]([^'"]+)['"]/g;
 const productFiles = () =>
   execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard", "src"], { cwd: process.cwd(), encoding: "utf8" })
     .split("\n").filter((f) => /\.(tsx?|jsx?|mjs)$/.test(f) && !f.startsWith("src/tests/") && !/\.(test|spec)\.[jt]sx?$/.test(f));
-const baseText = (sub: string): string | null => {
+// fails closed: the byte-identity check needs the base commit (PR CI checks out with fetch-depth 0; vitest runs nowhere shallow)
+const baseText = (sub: string): string => {
   try {
     return execFileSync("git", ["show", `${BASE}:src/${OLD}${sub}`], { cwd: process.cwd(), encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
   } catch {
-    // base commit not in this clone (shallow CI checkout): the name lists above still pin the exports; say so instead of a silent pass
-    console.warn(`resumeBuilderPart6Bridges: base ${BASE} not in this clone - blob check skipped for ${sub}`);
-    return null;
+    throw new Error(`resumeBuilderPart6Bridges: base commit ${BASE} is not in this clone; fetch full history (git fetch --unshallow) to check ${sub}`);
   }
 };
 
@@ -304,7 +303,6 @@ describe("resume-builder part 6: the remaining builder files (AB#3665)", () => {
 
   it.each(ITEMS)("%s: the leaf is the base file, byte for byte, except the pinned fixes", (sub) => {
     let expected = baseText(sub);
-    if (expected === null) return;
     for (const [before, after] of FIXES[sub] ?? []) {
       expect(expected.split(before).length - 1, `${sub}: ${before}`).toBe(1);
       expected = expected.replace(before, after);
