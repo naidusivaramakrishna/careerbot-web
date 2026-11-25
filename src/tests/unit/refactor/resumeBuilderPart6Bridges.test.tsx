@@ -420,9 +420,9 @@ describe("resume-builder part 6: the remaining builder files (AB#3665)", () => {
         importers.push(f);
       }
     }
-    // the 37 former shim importers (AIReviewTab imports it twice) plus the moved useBuilderDisplayScore, plus the 15 files whose 18 imports of
-    // the old alias finish pass 2 (AB#3717) made relative
-    expect(new Set(importers).size).toBe(53);
+    // the 37 former shim importers (AIReviewTab imports it twice) plus the moved useBuilderDisplayScore, plus the 7 files whose import of the
+    // old alias finish pass 2 (AB#3717) made relative
+    expect(new Set(importers).size).toBe(45);
   });
 
   it("no test vi.mock / doMock / importActual / importMock targets an old path the moved files now bypass", () => {

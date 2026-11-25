@@ -11,8 +11,9 @@
  * @/utils/targetRole: W3 wall then; AB#3690 re-homed targetRole to resume-core, the rewire is left for a later pass), three files with no module home, and 42 imports whose consumers are reached by tests that mock the old
  * path (mostly @/api/enhancerApi) - those wait for a mock-repoint PR.
  * Finish pass 2 (AB#3717, resumeBuilderRewireAB3717.ts, its own guard finishResumeBuilderRewire2.test.ts) rewired the '@/app/(resume)/...'
- * imports and the non-enhancerApi rows of that list after repointing their mocks; the walk below covers its 225 rows too (BYPASS), and
- * LEFT_FOR_MOCK_REPOINT now holds the @/api/enhancerApi imports (pass 3) and the one fixedSuggestionsStorage import part 6 pins.
+ * imports and the non-enhancerApi rows of that list after repointing their mocks; the walk below covers its 207 rows too (BYPASS), and
+ * LEFT_FOR_MOCK_REPOINT now holds the @/api/enhancerApi imports (pass 3), the one fixedSuggestionsStorage import part 6 pins and two
+ * @/lib/logger imports this walk still sees mocked (it keeps type-only edges).
  * Delete together with the bridges in Stage 5.
  */
 import { readdirSync, readFileSync } from "node:fs";
@@ -278,6 +279,10 @@ const LEFT_FOR_MOCK_REPOINT: Array<[string, string, number]> = [
   // UploadResumeModal's fixedSuggestionsStorage import (part 6 pins that path's 3 old-path mockers; UploadResumeModal.test is one of them)
   ["creation/_context/ResumeContext.tsx", "@/api/enhancerApi", 1],
   ["start/_components/UploadResumeModal.tsx", "@/app/(resume)/builder/creation/_utils/fixedSuggestionsStorage", 1],
+  // also moved in by part 6: their @/lib/logger imports stay because two cover-letter tests mock @/lib/logger and this walk, which keeps
+  // type-only edges, sees them load these files (AB#3717 left them; a repoint of those tests is outside resume-builder)
+  ["creation/_context/ResumeContext.tsx", "@/lib/logger", 1],
+  ["creation/_utils/safeStorage.ts", "@/lib/logger", 1],
 ];
 const FILES = [...walk(SRC), ...walk(join(ROOT, "tests")), SETUP];
 
@@ -321,10 +326,10 @@ describe("finish candidate-features/resume-builder import rewire (AB#3663)", () 
   });
 
   it("the imports left for the mock-repoint PR are all still there and still mocked by a test that loads them (no stale entry)", () => {
-    // 34 (file, specifier) rows = the 32 @/api/enhancerApi rows of the AB#3663 list (AB#3664 freed the logger import, AB#3717 rewired the
-    // other 8 rows) plus the 2 imports part 6 moved into the module
-    expect(LEFT_FOR_MOCK_REPOINT).toHaveLength(34);
-    expect(LEFT_FOR_MOCK_REPOINT.reduce((n, [, , c]) => n + c, 0)).toBe(34);
+    // 36 (file, specifier) rows = the 32 @/api/enhancerApi rows of the AB#3663 list (AB#3664 freed the logger import, AB#3717 rewired the
+    // other 8 rows) plus 4 imports part 6 moved into the module
+    expect(LEFT_FOR_MOCK_REPOINT).toHaveLength(36);
+    expect(LEFT_FOR_MOCK_REPOINT.reduce((n, [, , c]) => n + c, 0)).toBe(36);
     const tests = analyse(FILES);
     const stale = LEFT_FOR_MOCK_REPOINT.filter(([file, oldSpec, count]) => {
       const f = join(RB, file);

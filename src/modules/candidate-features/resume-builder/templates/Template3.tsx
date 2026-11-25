@@ -1,7 +1,7 @@
 "use client";
 import React from "react";
 import { markPreviewSection } from "./_utils/previewSectionMarker";
-import { ResumeData, ResumeStyle } from "../creation/_context/ResumeContext";
+import { ResumeData, ResumeStyle } from "@/app/(resume)/builder/creation/_context/ResumeContext";
 import { DEFAULT_DECLARATION } from "../creation/_components/editor/sections/Declaration";
 import { DEFAULT_RESUME_REGION, withRegionPersonalFields } from "@/modules/candidate-features/resume-core/doors/resumeRegion";
 import SafeHTML from "@/modules/foundation/ui/doors/SafeHTML";

@@ -1,7 +1,7 @@
 /**
  * Stage 3 finish pass 2 for candidate-features/resume-builder (AB#3717): import-only rewire, moved, not finished.
- * 223 imports in 60 files inside src/modules/candidate-features/resume-builder that still named old paths now name the file that holds the
- * code: 202 a relative path to the resume-builder leaf their old-path bridge re-exports, 21 a small split door (<module>/doors/<name>.ts) of
+ * 207 imports in 52 files inside src/modules/candidate-features/resume-builder that still named old paths now name the file that holds the
+ * code: 186 a relative path to the resume-builder leaf their old-path bridge re-exports, 21 a small split door (<module>/doors/<name>.ts) of
  * the module that holds the leaf. 122 vi.mock / vi.importActual module ids in 47 tests moved from the old path to that leaf (a leaf mock also
  * covers the old path: the bridge re-exports the mocked leaf), so each test still mocks what the code loads.
  * Proves: (1) every row is a specifier-only change of one import line, and each rewired file is the base blob with exactly these lines changed
@@ -271,10 +271,10 @@ const realLeafLoads = (virtual?: Map<string, string>, mockersOf: Record<string, 
 };
 
 describe("finish candidate-features/resume-builder import rewire, pass 2 (AB#3717)", () => {
-  it("223 rewires in 60 files: 202 relative (resume-builder leaves), 21 split doors", () => {
-    expect(ROWS).toHaveLength(223);
-    expect(FILES).toHaveLength(60);
-    expect(ROWS.filter((r) => r.newSpec.startsWith("."))).toHaveLength(202);
+  it("207 rewires in 52 files: 186 relative (resume-builder leaves), 21 split doors", () => {
+    expect(ROWS).toHaveLength(207);
+    expect(FILES).toHaveLength(52);
+    expect(ROWS.filter((r) => r.newSpec.startsWith("."))).toHaveLength(186);
     expect(ROWS.filter((r) => DOOR.test(r.newSpec))).toHaveLength(21);
   });
 
@@ -349,7 +349,7 @@ describe("finish candidate-features/resume-builder import rewire, pass 2 (AB#371
   it("one ResumeContext: the old path and the leaf are the same module, and every rewired import of it reaches the one leaf", () => {
     for (const k of ["ResumeProvider", "useResume"]) expect(Object.is((oldResumeContext as Mod)[k], (leafResumeContext as Mod)[k])).toBe(true);
     const ctxRows = ROWS.filter((r) => r.oldSpec === "@/app/(resume)/builder/creation/_context/ResumeContext");
-    expect(ctxRows).toHaveLength(18);
+    expect(ctxRows).toHaveLength(7);
     for (const r of ctxRows) expect(resolveFile(r.file, r.newSpec)).toBe(`${RB}creation/_context/ResumeContext.tsx`);
   });
 

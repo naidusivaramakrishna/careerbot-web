@@ -309,6 +309,24 @@ const TYPE_DOORS: Array<[string, string]> = [
   ["candidate-features/resume-core/doors/apiTypes.ts", "../types/api.types"],
 ];
 
+// the exact type names each door re-exports through `export type { ... }` lines or inline `type X` items (AB#3717, Codex P3: a door's types
+// are pinned like its runtime names, so a door cannot quietly grow); a door that is not listed exports no named type
+const TYPE_EXPORTS: Record<string, string[]> = {
+  "assessment-runner/coding/doors/CodeEditor.ts": ["CodeEditorProps"],
+  "candidate-features/enhancer/doors/enhancerApi.ts": ["BlankSlot"],
+  "candidate-features/profile/doors/studentRecordSlot.ts": ["ProfileCollegeRecord", "ProfileStudentRecordState"],
+  "candidate-features/resume-core/doors/apiTypes.ts": ["ATSScore", "ATSSectionDeduction", "ATSSectionScore", "AtsDisplay", "EnhanceResumeResponse",
+    "EnhancedSuggestion"],
+  "candidate-features/resume-core/doors/domainSkills.ts": ["SkillCategory", "SkillDomain"],
+  "candidate-features/resume-core/doors/resumeRegion.ts": ["ResumeRegion"],
+  "candidate-features/resume-core/doors/suggestionGenerationApi.ts": ["AIContentType"],
+  "foundation/session-ui/doors/useCurrentUserId.ts": ["UseCurrentUserIdResult"],
+  "foundation/ui/doors/Tabs.ts": ["Tab"],
+};
+const typeExports = (text: string): string[] =>
+  [...text.matchAll(/\bexport\s+(type\s+)?\{([^}]*)\}\s*from\b/g)].flatMap((m) => m[2].split(",").map((s) => s.trim()).filter(Boolean)
+    .filter((s) => !!m[1] || /^type\s/.test(s)).map((s) => (s.replace(/^type\s+/, "").split(/\s+as\s+/).pop() as string).trim())).sort();
+
 const CODE_EXT = /\.[cm]?[jt]sx?$/;
 const walk = (dir: string): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
@@ -341,6 +359,15 @@ describe("split front doors (AB#3494)", () => {
     expect(names(door)).toEqual(PARTIAL_DOORS[file] ?? names(leaf).filter((k) => k !== "__esModule"));
     for (const k of names(door)) expect(door[k]).toBe(leaf[k]);
     expect(names(door).length).toBeGreaterThan(0);
+  });
+
+  it.each([...DOORS.map(([f]) => f), ...TYPE_DOORS.map(([f]) => f)])("%s re-exports exactly its listed type names", (file) => {
+    expect(typeExports(stripComments(readFileSync(join(MODULES, file), "utf8")))).toEqual([...(TYPE_EXPORTS[file] ?? [])].sort());
+  });
+
+  it("the type-name scan reads `export type {..}` lines and inline `type X` items, and ignores value names (self-check)", () => {
+    expect(typeExports("export type { A, B as C } from '../x';\nexport { d, type E } from '../x';\nexport { f } from '../x';")).toEqual(["A", "C", "E"]);
+    expect(Object.keys(TYPE_EXPORTS).every((f) => [...DOORS.map(([d]) => d), ...TYPE_DOORS.map(([d]) => d)].includes(f))).toBe(true);
   });
 
   it.each(TYPE_DOORS)("%s is a type-only re-export of %s", (file, target) => {
