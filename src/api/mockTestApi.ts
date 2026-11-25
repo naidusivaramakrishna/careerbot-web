@@ -711,6 +711,7 @@ interface RawSectionScoreKeyFields {
   section_name?: unknown;
   correct?: unknown;
   wrong?: unknown;
+  time_taken_minutes?: unknown;
 }
 
 /** One raw parent-result section_scores row, as the result mapper reads it. */
@@ -786,25 +787,41 @@ const uniqueSectionRowKeys = (rows: RawSectionScoreKeyFields[]): string[] => {
  * Only rows with NO answered questions (correct + wrong === 0) are dropped,
  * and only when another row with the same key is kept: a row that holds real
  * answers is never discarded, so two engaged rows with one key both stay. A
- * group in which no row has answers keeps its first row. Kept rows stay in
- * their original order.
+ * group in which NO row has answers keeps whichever row has the most real
+ * time_taken_minutes, not just the first one seen: a candidate who timed out
+ * on the real section (correct + wrong === 0, but real minutes spent) and a
+ * ghost duplicate (correct + wrong === 0 AND 0 minutes) both have no
+ * answers, so picking "first seen" could just as easily keep the ghost (0
+ * minutes) over the real row, understating time taken on the Results page
+ * even though the question/score totals were already correct either way.
+ * Kept rows stay in their original relative order.
  */
 export const collapseDuplicateSectionScores = <T extends RawSectionScoreKeyFields>(rows: T[]): T[] => {
   const keyOf = sectionRowKey;
   const engaged = (r: T) =>
     (typeof r.correct === 'number' ? r.correct : 0) + (typeof r.wrong === 'number' ? r.wrong : 0) > 0;
+  const minutesOf = (r: T) => (typeof r.time_taken_minutes === 'number' ? r.time_taken_minutes : 0);
   const keysWithAnswers = new Set<string>();
   for (const row of rows) {
     const key = keyOf(row);
     if (key !== null && engaged(row)) keysWithAnswers.add(key);
   }
-  const keptUnansweredKeys = new Set<string>();
+  // Among a key's unanswered rows (only reached when none of them is
+  // engaged), the one with the most time_taken_minutes wins; a later row
+  // only displaces the current pick on a STRICTLY greater value, so the
+  // first-seen row wins any tie (including 0 vs 0, the all-ghost case).
+  const bestUnansweredRowByKey = new Map<string, T>();
+  for (const row of rows) {
+    const key = keyOf(row);
+    if (key === null || engaged(row) || keysWithAnswers.has(key)) continue;
+    const current = bestUnansweredRowByKey.get(key);
+    if (!current || minutesOf(row) > minutesOf(current)) bestUnansweredRowByKey.set(key, row);
+  }
   return rows.filter(row => {
     const key = keyOf(row);
     if (key === null || engaged(row)) return true;
-    if (keysWithAnswers.has(key) || keptUnansweredKeys.has(key)) return false;
-    keptUnansweredKeys.add(key);
-    return true;
+    if (keysWithAnswers.has(key)) return false;
+    return bestUnansweredRowByKey.get(key) === row;
   });
 };
 
