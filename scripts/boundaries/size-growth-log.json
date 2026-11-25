@@ -132,7 +132,7 @@
     },
     {
       "date": "2026-11-25",
-      "pr": null,
+      "pr": 625,
       "ado": 3664,
       "title": "web candidate-features/profile import rewire (moved, not finished)",
       "pages_grown": "5 of 207 routes grew (+2..+66 B raw), 47 shrank (-2..-382 B; /profile -177, /dashboard -280, /onboarding -282 B), 155 identical",
