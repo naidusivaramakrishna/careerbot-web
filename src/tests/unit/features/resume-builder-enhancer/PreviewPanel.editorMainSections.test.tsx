@@ -7,13 +7,13 @@ const ctx = vi.hoisted(() => ({
   value: {} as Record<string, unknown>,
 }));
 
-vi.mock("@/app/(resume)/builder/creation/_context/ResumeContext", () => ({
+vi.mock("@/modules/candidate-features/resume-builder/creation/_context/ResumeContext", () => ({
   useResume: () => ctx.value,
 }));
-vi.mock("@/app/(resume)/builder/creation/_context/ScoreContext", () => ({
+vi.mock("@/modules/candidate-features/resume-builder/creation/_context/ScoreContext", () => ({
   useScore: () => ({ canonicalScore: null, canonicalStatus: null, setCanonicalScore: vi.fn(), markScoreStale: vi.fn() }),
 }));
-vi.mock("@/app/(resume)/builder/creation/_hooks/useResumeScorePreview", () => ({ useResumeScorePreview: () => ({ score: 0 }) }));
+vi.mock("@/modules/candidate-features/resume-builder/creation/_hooks/useResumeScorePreview", () => ({ useResumeScorePreview: () => ({ score: 0 }) }));
 vi.mock("@/app/(resume)/builder/creation/_hooks/useFixedTextHighlights", () => ({ useFixedTextHighlights: () => [] }));
 vi.mock("@/app/(resume)/builder/creation/_lib/builderFixHighlights", () => ({ useBuilderFixHighlightUnits: () => [] }));
 vi.mock("@/app/(resume)/builder/creation/_hooks/usePreviewLayout", () => ({

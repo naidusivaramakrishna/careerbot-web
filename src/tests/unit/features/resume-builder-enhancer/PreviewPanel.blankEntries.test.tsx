@@ -10,18 +10,18 @@ import PreviewPanel from "@/app/(resume)/builder/creation/_components/PreviewPan
 import { useResume } from "@/app/(resume)/builder/creation/_context/ResumeContext";
 import { withoutBlankEntries } from "@/utils/blankEntries";
 
-vi.mock("@/app/(resume)/builder/creation/_context/ResumeContext", () => ({ useResume: vi.fn() }));
-vi.mock("@/app/(resume)/builder/creation/_context/ScoreContext", () => ({
+vi.mock("@/modules/candidate-features/resume-builder/creation/_context/ResumeContext", () => ({ useResume: vi.fn() }));
+vi.mock("@/modules/candidate-features/resume-builder/creation/_context/ScoreContext", () => ({
   useScore: () => ({ canonicalScore: null, setCanonicalScore: vi.fn() }),
 }));
-vi.mock("@/app/(resume)/builder/creation/_hooks/useResumeScorePreview", () => ({
+vi.mock("@/modules/candidate-features/resume-builder/creation/_hooks/useResumeScorePreview", () => ({
   useResumeScorePreview: () => ({ score: 0, breakdown: {} }),
 }));
 vi.mock("@/api/resumeApi", () => ({ downloadResume: vi.fn() }));
 vi.mock("@/api/enhancerApi", () => ({ downloadEnhancedResume: vi.fn() }));
 vi.mock("@/api/userApi", () => ({ getProfile: vi.fn().mockResolvedValue({ email: "t@example.com" }) }));
 vi.mock("@/utils/careerLevelDetection", () => ({ detectCareerLevel: vi.fn(() => "mid") }));
-vi.mock("@/app/(resume)/builder/creation/_utils/enhancedScore", () => ({ getEnhancedCurrentScore: vi.fn(() => 0) }));
+vi.mock("@/modules/candidate-features/resume-builder/creation/_utils/enhancedScore", () => ({ getEnhancedCurrentScore: vi.fn(() => 0) }));
 vi.mock("@/app/(resume)/builder/creation/_components/templates/TemplateOne", () => ({ default: () => null }));
 vi.mock("@/app/(resume)/builder/creation/_components/templates/TemplateTwo", () => ({ default: () => null }));
 vi.mock("@/app/(resume)/builder/creation/_components/templates/TemplateThree", () => ({ default: () => null }));

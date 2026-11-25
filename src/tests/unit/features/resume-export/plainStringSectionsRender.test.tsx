@@ -11,7 +11,7 @@ import { mapParserOutputToBuilderData } from '@/utils/resumeMappers';
 
 const ORDER = ['Awards', 'Certifications', 'Hobbies', 'Interests', 'Volunteering', 'Publications', 'References'];
 
-vi.mock('@/app/(resume)/builder/creation/_context/ResumeContext', async importOriginal => ({
+vi.mock('@/modules/candidate-features/resume-builder/creation/_context/ResumeContext', async importOriginal => ({
   ...(await importOriginal<object>()),
   useResume: () => ({
     resumeStyle: { fontFamily: 'Arial', bodyFontSize: '12px', lineSpacing: 1.4, bold: false, italic: false },

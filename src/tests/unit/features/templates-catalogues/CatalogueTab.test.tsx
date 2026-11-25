@@ -18,7 +18,7 @@ import React from 'react';
 // ─── Context mock ─────────────────────────────────────────────────────────────
 const mockSetResumeStyle = vi.fn();
 
-vi.mock('@/app/(resume)/builder/creation/_context/ResumeContext', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/creation/_context/ResumeContext', () => ({
   useResume: () => ({ setResumeStyle: mockSetResumeStyle }),
 }));
 

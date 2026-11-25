@@ -73,7 +73,7 @@ vi.mock('@/utils/resumeMappers', () => ({
   })),
 }));
 
-vi.mock('@/app/(resume)/builder/creation/_utils/templateStyles', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/creation/_utils/templateStyles', () => ({
   TEMPLATE_DEFAULT_STYLES: {
     clean_simple: {
       fontFamily: 'inter',

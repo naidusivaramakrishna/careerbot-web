@@ -14,7 +14,7 @@ const ORDER = [
   'Skills', 'Certifications', 'Languages', 'Awards', 'Achievements',
 ];
 
-vi.mock('@/app/(resume)/builder/creation/_context/ResumeContext', async importOriginal => ({
+vi.mock('@/modules/candidate-features/resume-builder/creation/_context/ResumeContext', async importOriginal => ({
   ...(await importOriginal<object>()),
   useResume: () => ({
     resumeStyle: { fontFamily: 'Arial', bodyFontSize: '12px', lineSpacing: 1.4, bold: false, italic: false },

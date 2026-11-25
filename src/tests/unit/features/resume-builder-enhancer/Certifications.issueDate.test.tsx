@@ -14,7 +14,7 @@ import Certifications from "@/app/(resume)/builder/creation/_components/editor/s
 import { useResume } from "@/app/(resume)/builder/creation/_context/ResumeContext";
 import { useValidation } from "@/app/(resume)/builder/creation/_hooks/useValidation";
 
-vi.mock("@/app/(resume)/builder/creation/_context/ResumeContext", () => ({
+vi.mock("@/modules/candidate-features/resume-builder/creation/_context/ResumeContext", () => ({
   useResume: vi.fn(),
 }));
 vi.mock("@/modules/candidate-features/resume-builder/creation/_hooks/useValidation", () => ({

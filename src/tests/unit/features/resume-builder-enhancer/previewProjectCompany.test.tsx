@@ -13,7 +13,7 @@ import type { ResumeData, ResumeStyle } from '@/app/(resume)/builder/creation/_c
 
 const SECTIONS = ['Personal Info', 'Projects'];
 
-vi.mock('@/app/(resume)/builder/creation/_context/ResumeContext', async importOriginal => ({
+vi.mock('@/modules/candidate-features/resume-builder/creation/_context/ResumeContext', async importOriginal => ({
   ...(await importOriginal<object>()),
   useResume: () => ({
     resumeStyle: {

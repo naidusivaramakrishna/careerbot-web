@@ -15,7 +15,7 @@ vi.mock('@/api/jobsApi', () => ({
   getSmartMatchedJobs: vi.fn(),
 }));
 
-vi.mock('@/app/(resume)/builder/creation/_context/ResumeContext', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/creation/_context/ResumeContext', () => ({
   useResume: () => ({
     resumeData: {
       personalInfo: { location: 'Hyderabad' },

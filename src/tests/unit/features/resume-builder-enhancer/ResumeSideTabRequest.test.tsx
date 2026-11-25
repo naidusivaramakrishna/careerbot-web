@@ -11,7 +11,7 @@ const emptyResume = vi.hoisted(() => ({
   awards: [], hobbies: [], interests: [], languages: [], publications: [], patents: [],
 }));
 
-vi.mock("@/app/(resume)/builder/creation/_context/ResumeContext", () => ({
+vi.mock("@/modules/candidate-features/resume-builder/creation/_context/ResumeContext", () => ({
   useResume: () => ({
     resumeData: emptyResume,
     setResumeData: vi.fn(),

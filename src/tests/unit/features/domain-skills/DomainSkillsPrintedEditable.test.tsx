@@ -16,7 +16,7 @@ import React from 'react';
 type AnyData = Record<string, unknown> & { resume_id?: string; categorizedSkills?: Record<string, unknown> };
 const ctx: { value: Record<string, unknown> } = { value: {} };
 
-vi.mock('@/app/(resume)/builder/creation/_context/ResumeContext', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/creation/_context/ResumeContext', () => ({
   useResume: () => ctx.value,
 }));
 vi.mock('@/modules/candidate-features/resume-builder/creation/_hooks/useValidation', () => ({

@@ -32,14 +32,14 @@ const { resumeState, scoreState, previewState } = vi.hoisted(() => ({
   scoreState: { canonicalScore: null as number | null, canonicalStatus: "not_calculated" as string },
 }));
 
-vi.mock("@/app/(resume)/builder/creation/_context/ResumeContext", () => ({ useResume: () => resumeState }));
-vi.mock("@/app/(resume)/builder/creation/_context/ScoreContext", () => ({
+vi.mock("@/modules/candidate-features/resume-builder/creation/_context/ResumeContext", () => ({ useResume: () => resumeState }));
+vi.mock("@/modules/candidate-features/resume-builder/creation/_context/ScoreContext", () => ({
   useScore: () => ({
     canonicalScore: scoreState.canonicalScore, canonicalStatus: scoreState.canonicalStatus, lastCalculatedAt: null,
     setCanonicalScore: vi.fn(), setCanonicalStatus: vi.fn(), markScoreStale: vi.fn(),
   }),
 }));
-vi.mock("@/app/(resume)/builder/creation/_hooks/useResumeScorePreview", () => ({
+vi.mock("@/modules/candidate-features/resume-builder/creation/_hooks/useResumeScorePreview", () => ({
   useResumeScorePreview: () => ({ score: previewState.score, band: previewState.band, breakdown: {}, suggestions: [] }),
 }));
 // The builder panel asks the server for its score; these tests supply it through the context, so no real request.

@@ -21,7 +21,7 @@ import { useResume } from "@/app/(resume)/builder/creation/_context/ResumeContex
 import { useValidation } from "@/app/(resume)/builder/creation/_hooks/useValidation";
 import { deleteResumeSectionItem } from "@/api/resumeApi";
 
-vi.mock("@/app/(resume)/builder/creation/_context/ResumeContext", () => ({
+vi.mock("@/modules/candidate-features/resume-builder/creation/_context/ResumeContext", () => ({
   useResume: vi.fn(),
 }));
 vi.mock("@/modules/candidate-features/resume-builder/creation/_hooks/useValidation", () => ({

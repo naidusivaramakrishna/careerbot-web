@@ -1,5 +1,18 @@
 {
-  "about": "Stage 3 web page-JS size policy (owner decision 2026-11-24, CareerBOT refactor decision log). Pure moves (git mv + old-path bridge): zero page-JS growth. Finish/rewire PRs (pointing a moved module's legacy imports at their Stage 3 homes so it can be listed in finished-modules.json): page JS may grow by up to +1 KB (1024 B) RAW per page and per lazy chunk, temporarily, until Stage 5 deletes the old-path bridges. Reason: while other importers still use an old-path bridge, the bridge and the new leaf/door are both bundled (measured 2026-11-24: http/logger doors +59 B on 144 of 207 routes; some self-bridge rewires +361..+500 B). Every finish PR reports exact per-page sizes (next build, base vs branch, module count + body bytes per page and lazy chunk, raw and gzip) in its PR body and appends one entry here. Rewire via small split doors (doors/<name>.ts) or `import type` from leaves, never a module's index/front door (that pulled +27 modules into one page in #605).",
+  "about": "Stage 3 web page-JS size policy (owner decision 2026-11-24, CareerBOT refactor decision log). Pure moves (git mv + old-path bridge): zero page-JS growth, unless an entry in owner_exceptions names that PR (pr + ado); such a PR may use the +1 KB allowance below, up to the bytes the exception names. Finish/rewire PRs (pointing a moved module's legacy imports at their Stage 3 homes so it can be listed in finished-modules.json): page JS may grow by up to +1 KB (1024 B) RAW per page and per lazy chunk, temporarily, until Stage 5 deletes the old-path bridges. Reason: while other importers still use an old-path bridge, the bridge and the new leaf/door are both bundled (measured 2026-11-24: http/logger doors +59 B on 144 of 207 routes; some self-bridge rewires +361..+500 B). Every finish PR reports exact per-page sizes (next build, base vs branch, module count + body bytes per page and lazy chunk, raw and gzip) in its PR body and appends one entry here. Rewire via small split doors (doors/<name>.ts) or `import type` from leaves, never a module's index/front door (that pulled +27 modules into one page in #605).",
+  "owner_exceptions": [
+    {
+      "pr": 628,
+      "ado": 3665,
+      "date": "2026-11-25",
+      "decided_by": "owner (intelicoreai)",
+      "rule": "pure move may use the +1024 B per page / per lazy chunk allowance",
+      "why": "part of the resume-builder finish; bytes go when Stage 5 deletes the bridges",
+      "max_page_growth_raw_bytes": 120,
+      "max_lazy_chunk_growth_raw_bytes": 13,
+      "record": "refactor-work/OWNER_DECISIONS_2026-11-15.md, 2026-11-25 entry"
+    }
+  ],
   "until": "Stage 5 (bridge deletion)",
   "entries": [
     {
@@ -177,8 +190,24 @@
       "cause": "the old paths src/api/resumeatsapi.ts, src/lib/atsAnalysisStore.ts, src/components/common/TargetRolePrompt.tsx and src/utils/targetRole.ts are bridges that importers outside ats keep loading (resumeNavMemory, the report page, the dashboard, the builder upload modal) beside the moved leaves; plus three small split doors (enhancer enhancerApi + aiScanResponse, resume-core targetRole). Until Stage 5. Measured with next build: base 344d903a vs head c754a90f (the code commit; the later commits change only test files and this log).",
       "measured_base": "344d903a",
       "measured_head": "c754a90f"
+    },
+    {
+      "date": "2026-11-25",
+      "pr": 628,
+      "ado": 3665,
+      "title": "web resume-builder part 6: ResumeContext + last 22 used builder files moved, bridges at old paths (moved, not finished)",
+      "pages_grown": "2 of 207 routes grew by more than 2 B raw (/(resume)/builder/start/page +118 B, /(resume)/atslogin/report/page +66 B; 13 others +2 B build-id noise); 18 shrank (templates -217, builder/start/layout -154, builder/creation/layout -80, builder/start/list -76, ...)",
+      "max_page_growth_raw_bytes": 118,
+      "max_page": "/(resume)/builder/start/page",
+      "max_page_growth_gzip_bytes": 77,
+      "max_lazy_chunk_growth_raw_bytes": 13,
+      "lazy_chunks_grown": "1 of 34 (+13 B raw; another lazy chunk -88 B)",
+      "total_static_js_growth_raw_bytes": 269,
+      "cause": "Pure move with old-path bridges: the bridges of the 23 moved files load beside their leaves for importers that keep the old paths; the deleted ResumeContext layout shim and the bridges the moved files now skip relatively drop out. Allowed by owner_exceptions (pr 628, ado 3665, owner decision 2026-11-25). Measured after merging develop2-refactor d3853fbe (#634): +118 B raw /(resume)/builder/start/page, +66 B /(resume)/atslogin/report/page, lazy max +13 B, total +269 B, max gzip +77 B on /(resume)/builder/start/list/page (raw -76 B) (next build, base d3853fbe vs head 39f819e5; later commits change only tests and this file). Earlier: base 560157f8 vs 91abcbaa +120 / +66 / +13 / +271 B; base 4ec6966d vs 079a5d42 +118 / +66 / +13 / +273 B.",
+      "measured_base": "d3853fbe",
+      "measured_head": "39f819e5"
     }
   ],
   "limit_raw_bytes_per_page_and_per_lazy_chunk": 1024,
-  "fields": "All *_raw_bytes values are uncompressed JS bytes (next build, base vs branch) and are the values checked against the limit; *_gzip_bytes values are informational. null = not measured in that PR."
+  "fields": "All *_raw_bytes values are uncompressed JS bytes (next build, base vs branch) and are the values checked against the limit; *_gzip_bytes values are informational. null = not measured in that PR. owner_exceptions: owner-approved exceptions to the zero-growth rule for pure moves; each names an existing entry by pr + ado and caps that entry's max_page_growth_raw_bytes and max_lazy_chunk_growth_raw_bytes (checked by src/tests/unit/refactor/sizeGrowthLog.test.ts)."
 }

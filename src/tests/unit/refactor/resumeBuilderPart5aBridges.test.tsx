@@ -76,12 +76,13 @@ const RELATIVE: Record<string, string[]> = {
 const C = "@/app/(resume)/builder/creation/";
 const BYPASSED = ["_utils/templateStyles", "_utils/sectionsConfig"];
 const TC = "src/tests/unit/features/templates-catalogues/";
-// the 7 catalogue tests that load the moved CatalogueTab mock the templateStyles leaf; 5 tests that never load CatalogueTab keep the old path
+// the 7 catalogue tests that load the moved CatalogueTab mock the templateStyles leaf; 5 tests that never load CatalogueTab kept the old path
 // (pinned in resumeBuilderPart1Bridges): repointing them would also mock the leaf for modules that import it directly, which changes them.
+// Part 6 (AB#3665): the last 3 old-path mockers now mock the leaf, because the moved ResumeContext imports the leaf relatively (dynamic
+// import('../_utils/templateStyles')); no other module in their import closure imports the leaf directly, so they mock exactly what they did.
 const REPOINTED_TESTS = ["CatalogueApiOnlyKeys", "CatalogueTab", "CatalogueTabApiCatalogues", "CatalogueTabApply", "CatalogueTabEnhanced",
   "CatalogueTabNoStyle", "StyleLayoutSettings", "TemplatesTab", "TemplatesTabPreviewFetch"].map((n) => `${TC}${n}.test.tsx`);
-const OLD_PATH_TEMPLATE_STYLES_MOCKERS = ["src/tests/unit/features/resume-builder-enhancer/ResumeContext.test.tsx",
-  ...["TemplatesPageCatalogueSelect", "TemplatesPageRegion"].map((n) => `${TC}${n}.test.tsx`)];
+const OLD_PATH_TEMPLATE_STYLES_MOCKERS: string[] = [];
 
 // type/comment-only fixes of pre-existing errors applied after the pure rename: leaf -> [[base text, new text], ...]
 const FIXES: Record<string, Array<[string, string]>> = {
@@ -248,8 +249,8 @@ describe("resume-builder part 5a bridges: templates tab helpers, region select, 
     expect(mockCall(p).test(`vi.mock("@/modules/${RB}creation/_utils/templateStyles")`)).toBe(false);
     expect(mockCall(p).test(`vi.mock("${p}X")`)).toBe(false);
     expect(resolveSpec("src/tests/unit/x.test.ts", "react")).toBeNull();
-    // the scan finds real old-path mocks (ResumeContext is mocked by many tests and is NOT bypassed thanks to the shim)
-    expect(mockers(`${C}_context/ResumeContext`)).toContain("src/tests/unit/features/resume-builder-enhancer/JobMatchTab.test.tsx");
+    // the scan finds real mocks (ResumeContext is mocked by many tests, at its leaf since part 6 AB#3665)
+    expect(mockers(`@/modules/${RB}creation/_context/ResumeContext`)).toContain("src/tests/unit/features/resume-builder-enhancer/JobMatchTab.test.tsx");
   });
 
   it("no product file imports the moved leaves directly (importers keep the old paths)", () => {

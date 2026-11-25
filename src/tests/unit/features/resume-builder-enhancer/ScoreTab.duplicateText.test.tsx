@@ -12,11 +12,11 @@ const { resumeState } = vi.hoisted(() => ({
     applyAutoFix: vi.fn(), undoFix: vi.fn(), resumeData: {}, resumeId: "enhanced-1", resumeSource: "enhanced", completionStatus: {},
   },
 }));
-vi.mock("@/app/(resume)/builder/creation/_context/ResumeContext", () => ({ useResume: () => resumeState }));
-vi.mock("@/app/(resume)/builder/creation/_context/ScoreContext", () => ({
+vi.mock("@/modules/candidate-features/resume-builder/creation/_context/ResumeContext", () => ({ useResume: () => resumeState }));
+vi.mock("@/modules/candidate-features/resume-builder/creation/_context/ScoreContext", () => ({
   useScore: () => ({ canonicalScore: null, canonicalStatus: "not_calculated", lastCalculatedAt: null, setCanonicalScore: vi.fn(), setCanonicalStatus: vi.fn(), markScoreStale: vi.fn() }),
 }));
-vi.mock("@/app/(resume)/builder/creation/_hooks/useResumeScorePreview", () => ({ useResumeScorePreview: () => ({ score: 0, band: "weak", suggestions: [] }) }));
+vi.mock("@/modules/candidate-features/resume-builder/creation/_hooks/useResumeScorePreview", () => ({ useResumeScorePreview: () => ({ score: 0, band: "weak", suggestions: [] }) }));
 
 const open = (after_example: string) => {
   resumeState.enhancedSuggestions = [{ id: "skills_evidence_gap", section: "Skills", message: MESSAGE, after_example, fix_type: "auto", status: "pending" }];

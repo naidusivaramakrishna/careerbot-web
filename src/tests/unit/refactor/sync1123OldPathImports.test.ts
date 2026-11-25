@@ -6,8 +6,12 @@
  * modules into the page JS; owner rule: no page-JS growth before Stage 5). One module instance, and every old-path vi.mock of these files
  * still applies. This test proves: the 10 real files are develop2's code at their develop2 paths (not bridges, unchanged by the sync);
  * nothing exists at their module mirror paths (no shim); the product imports of them from the module are exactly the pinned list, each
- * by the exact old alias; no product file reaches a mirror path; the scan flags the shim form (self-check). Delete when the 10 files move
- * into the module (SYNC_FOLLOWUPS) or with the bridges in Stage 5.
+ * by the exact old alias; no product file reaches a mirror path; the scan flags the shim form (self-check).
+ * Part 6 (AB#3665) moved the 10 files to their module mirror paths (git mv, byte-identical) and left bridges at the old paths; the 32
+ * importers were NOT rewired (they still name the old alias, now a bridge: one module instance, and every mock of these files was
+ * repointed to the leaf). The checks below follow that state: each old path is an AB#3665 bridge, the leaf at the mirror path is develop2's
+ * blob, the 64 imports are unchanged, and only the bridges and the files moved together in part 6 reach a mirror path. Delete when a
+ * rewire PR turns the 64 imports back into relative imports (SYNC_FOLLOWUPS) or with the bridges in Stage 5.
  */
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
@@ -87,32 +91,38 @@ describe("develop2 sync 2026-11-23: moved files import develop2's 10 new files b
     for (const ps of Object.values(IMPORTS)) for (const p of ps) expect(LEFT_KEYS.has(p), p).toBe(true);
   });
 
-  it.each(LEFT)("%s: the real file is develop2 code at its develop2 path (not a bridge, unchanged by the sync)", (p, ext) => {
+  it.each(LEFT)("%s: the old path is a part 6 bridge and the leaf at the mirror path is develop2's code (unchanged)", (p, ext) => {
     const file = `${OLD}${p}${ext}`;
     expect(existsSync(join(process.cwd(), file)), file).toBe(true);
-    expect(read(file)).not.toContain("@refactor-bridge");
+    expect(read(file)).toContain("// @refactor-bridge AB#3665: moved to ");
+    const leaf = `${RB}${p}${ext}`;
     let d2: string;
     try {
       d2 = execFileSync("git", ["rev-parse", `${SYNC_D2}:${file}`], { cwd: process.cwd(), encoding: "utf8" }).trim();
     } catch {
-      console.warn(`sync1123OldPathImports: develop2 ${SYNC_D2} not in this clone - blob check skipped for ${file}`);
-      return;
+      // fails closed: PR CI checks out with fetch-depth 0, and vitest runs nowhere shallow
+      throw new Error(`sync1123OldPathImports: develop2 commit ${SYNC_D2} is not in this clone; fetch full history (git fetch --unshallow) to check ${file}`);
     }
-    expect(execFileSync("git", ["hash-object", file], { cwd: process.cwd(), encoding: "utf8" }).trim()).toBe(d2);
+    expect(execFileSync("git", ["hash-object", leaf], { cwd: process.cwd(), encoding: "utf8" }).trim()).toBe(d2);
   });
 
-  it.each(LEFT)("%s: nothing exists at the module mirror path (no layout shim)", (p) => {
-    for (const ext of [".ts", ".tsx", ".js", ".jsx", "/index.ts", "/index.tsx"]) {
-      expect(existsSync(join(process.cwd(), `${RB}${p}${ext}`)), `${RB}${p}${ext}`).toBe(false);
+  it.each(LEFT)("%s: exactly one file exists at the module mirror path (the moved file, no layout shim beside it)", (p, ext) => {
+    for (const e of [".ts", ".tsx", ".js", ".jsx", "/index.ts", "/index.tsx"]) {
+      expect(existsSync(join(process.cwd(), `${RB}${p}${e}`)), `${RB}${p}${e}`).toBe(e === ext);
     }
   });
 
-  it("the module imports the 10 files exactly as pinned, each by the old alias; no product file reaches a mirror path", () => {
+  it("the module imports the 10 files exactly as pinned, each by the old alias; only the bridges and the part 6 files reach a mirror path", () => {
     const found: Record<string, string[]> = {};
     const offenders: string[] = [];
+    // the 10 old-path bridges re-export their leaf; a file moved together in part 6 (its old path is an AB#3665 bridge) imports its moved
+    // siblings relatively, as it did at its old path
+    const bridgeOf10 = (f: string) => LEFT.some(([p, ext]) => f === `${OLD}${p}${ext}`);
+    const movedInPart6 = (f: string) => f.startsWith(RB) && existsSync(join(process.cwd(), `${OLD}${f.slice(RB.length)}`)) &&
+      read(`${OLD}${f.slice(RB.length)}`).includes("// @refactor-bridge AB#3665: moved to ");
     for (const f of productFiles()) {
       const { left, offenders: bad } = scan(f, read(f));
-      offenders.push(...bad);
+      if (!bridgeOf10(f) && !movedInPart6(f)) offenders.push(...bad);
       if (!f.startsWith(RB)) continue;
       for (const [p, s] of left) {
         if (s !== alias(p)) offenders.push(`${f}: ${s} (not the exact old alias ${alias(p)})`);
