@@ -11,6 +11,7 @@ import { dirname, join, normalize, posix } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
+import { undoAB3663 } from "./resumeBuilderRewireAB3663";
 import * as oldPP from "@/app/(resume)/builder/creation/_components/PreviewPanel";
 import * as oldET from "@/app/(resume)/builder/creation/_components/editor/EditorTab";
 import * as oldST from "@/app/(resume)/builder/creation/_components/score/ScoreTab";
@@ -62,7 +63,7 @@ describe("resume-builder part 5b-3 door bridges (AB#3612)", () => {
   it.each(ITEMS)("%s: the leaf is the base file with only import specifiers rewritten, each to the same target", (file, _o, _n, changed) => {
     const base = baseBlob(OLD + file);
     if (base === null) return;
-    const leaf = read(`modules/${RB}${file}`).replace(TS_LINE, "");
+    const leaf = undoAB3663(`${RB}${file}`, read(`modules/${RB}${file}`)).replace(TS_LINE, ""); // AB#3663 import rewires put back
     const baseLines = base.split("\n");
     const leafLines = leaf.split("\n");
     expect(leafLines).toHaveLength(baseLines.length);

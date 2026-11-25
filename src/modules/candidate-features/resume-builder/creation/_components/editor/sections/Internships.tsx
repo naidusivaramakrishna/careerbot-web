@@ -11,10 +11,10 @@ import MonthYearPicker from "../MonthYearPicker";
 import AutocompleteInput from "../AutocompleteInput";
 import TechnologyChipsInput from "../TechnologyChipsInput";
 import SectionTipsPanel from "../SectionTipsPanel";
-import { companies } from "../../../../../../../types/companies";
-import { locations } from "../../../../../../../types/locations";
-import { roles } from "../../../../../../../types/roles";
-import { technologies } from "../../../../../../../types/technologies";
+import { companies } from "../../../../data/companies";
+import { locations } from "../../../../data/locations";
+import { roles } from "../../../../data/roles";
+import { technologies } from "../../../../data/technologies";
 import {
   FaSpellCheck,
   FaListUl,

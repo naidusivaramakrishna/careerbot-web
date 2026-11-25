@@ -10,6 +10,7 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
+import { undoAB3663 } from "./resumeBuilderRewireAB3663";
 import * as oldAR from "@/components/common/AchievementRow";
 import * as oldT1 from "@/app/(resume)/builder/creation/_components/templates/TemplateOne";
 import * as oldT2 from "@/app/(resume)/builder/creation/_components/templates/TemplateTwo";
@@ -71,7 +72,7 @@ describe("resume-builder part 5b-2 bridges (AB#3598)", () => {
       expect(base.split(before).length - 1, `${leaf}: ${before}`).toBe(count);
       expected = expected.split(before).join(after);
     }
-    expect(readLeaf(leaf)).toBe(expected);
+    expect(undoAB3663(leaf, readLeaf(leaf))).toBe(expected); // AB#3663 import rewires put back (resumeBuilderRewireAB3663.ts)
   });
 
   it.each(ITEMS)("%s: old path exports exactly the runtime name default, the very same value as the leaf", (_o, _l, oldMod, newMod) => {

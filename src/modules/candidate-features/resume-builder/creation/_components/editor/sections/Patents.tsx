@@ -1,7 +1,7 @@
 "use client";
 
 import { entriesWithEditingInPlace } from "@/app/(resume)/builder/creation/_utils/entryOrder";
-import { sanitizeHtml } from "@/lib/sanitizeHtml";
+import { sanitizeHtml } from "@/modules/foundation/utils/doors/sanitizeHtml";
 import React, { useRef, useState, useEffect } from "react";
 import { useResume } from "../../../_context/ResumeContext";
 import { useValidation } from "../../../_hooks/useValidation";

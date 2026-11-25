@@ -5,7 +5,7 @@ import { useResume } from "../../_context/ResumeContext";
 import { useSavedResumeSnapshot } from "../../_hooks/useSavedResumeSnapshot";
 import { getScoreBand } from "../../_lib/previewScoreRules";
 import { getSmartMatchedJobs } from "@/api/jobsApi";
-import logger from "@/lib/logger";
+import logger from "@/modules/foundation/logger/doors/logger";
 import type { MatchedJobItem, SmartMatchResponse } from "@/api/jobsApi";
 import { isSectionKnownEmpty, sectionHasSavedData } from "../../_utils/sectionPayloadKeys";
 import { getActiveTemplateDomain, useAccountEmail } from "@/app/(resume)/templates/_utils/activeTemplateDomain";

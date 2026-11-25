@@ -1,4 +1,4 @@
-import { detectCareerLevel as detectCareerLevelUtil } from '@/utils/careerLevelDetection';
+import { detectCareerLevel as detectCareerLevelUtil } from '../../careerLevelDetection';
 
 export type CareerLevel =
   | 'Fresher' | 'Early Career' | 'Mid-Level' | 'Senior-Level' | 'Lead'

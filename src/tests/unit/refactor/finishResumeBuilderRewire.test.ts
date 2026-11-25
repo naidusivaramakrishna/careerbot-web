@@ -1,0 +1,264 @@
+/**
+ * Stage 3 finish pass for candidate-features/resume-builder (AB#3663): import-only rewire, moved, not finished.
+ * 62 imports inside src/modules/candidate-features/resume-builder that used old legacy paths (old-path bridges) now use the module that
+ * holds the code: small split doors (<module>/doors/<name>.ts, named exports only) or, for resume-builder's own files, a relative path.
+ * Proves: (1) each rewritten specifier hands out the very same values as the old path (Object.is, one module instance) and the same
+ * types; (2) every rewritten import line is present and the old specifier is gone from that file (revert proof); (3) no test loads a
+ * consumer that now bypasses an old path while that test - or any file it loads (helpers), or the vitest.setup.ts setup file - mocks
+ * that old path (vi.mock / doMock / importActual / importMock, or vi.spyOn on a namespace import of it): the mock would silently stop
+ * replacing what the consumer loads. Walked transitively over the import graph of src/ and tests/.
+ * Left on purpose (see the PR): '@/app/(resume)/...', @/api/resumeApi, @/api/userApi, Header.tsx, the b2c imports (@/api/jobsApi,
+ * @/utils/targetRole: W3 wall), three files with no module home, and 42 imports whose consumers are reached by tests that mock the old
+ * path (mostly @/api/enhancerApi) - those wait for a mock-repoint PR.
+ * Delete together with the bridges in Stage 5.
+ */
+import { readdirSync, readFileSync } from "node:fs";
+import { dirname, join, relative, resolve, sep } from "node:path";
+
+import { describe, expect, expectTypeOf, it } from "vitest";
+
+import * as oldLogger from "@/lib/logger";
+import * as doorLogger from "@/modules/foundation/logger/doors/logger";
+import * as oldSafeHTML from "@/components/common/SafeHTML";
+import * as doorSafeHTML from "@/modules/foundation/ui/doors/SafeHTML";
+import * as oldSkeleton from "@/components/ui/Skeleton";
+import * as doorSkeleton from "@/modules/foundation/ui/doors/Skeleton";
+import * as oldButton from "@/components/ui/Button";
+import * as doorButton from "@/modules/foundation/ui/doors/Button";
+import * as oldSanitizeHtml from "@/lib/sanitizeHtml";
+import * as doorSanitizeHtml from "@/modules/foundation/utils/doors/sanitizeHtml";
+import * as oldImageUtils from "@/lib/imageUtils";
+import * as doorImageUtils from "@/modules/foundation/utils/doors/imageUtils";
+import * as oldApiErrorCode from "@/utils/apiErrorCode";
+import * as doorApiErrorCode from "@/modules/foundation/utils/doors/apiErrorCode";
+import * as oldUseElapsedSeconds from "@/hooks/useElapsedSeconds";
+import * as doorUseElapsedSeconds from "@/modules/assessment-runner/kit/doors/useElapsedSeconds";
+import * as oldEducationPersistence from "@/utils/educationPersistence";
+import * as doorEducationPersistence from "@/modules/candidate-features/profile/doors/educationPersistence";
+import * as oldVerifyEnhancedRefresh from "@/utils/verifyEnhancedRefresh";
+import * as doorVerifyEnhancedRefresh from "@/modules/candidate-features/enhancer/doors/verifyEnhancedRefresh";
+import * as oldAppliedFixes from "@/utils/appliedFixes";
+import * as doorAppliedFixes from "@/modules/candidate-features/enhancer/doors/appliedFixes";
+import * as oldResumeRegion from "@/lib/resumeRegion";
+import * as doorResumeRegion from "@/modules/candidate-features/resume-core/doors/resumeRegion";
+import * as oldLayoutOptions from "@/api/layoutOptions";
+import * as doorLayoutOptions from "@/modules/candidate-features/resume-core/doors/layoutOptions";
+import * as oldDomainSkills from "@/config/domainSkills";
+import * as doorDomainSkills from "@/modules/candidate-features/resume-core/doors/domainSkills";
+import * as oldTemplates from "@/components/templates";
+import * as doorTemplatePreviewRenderer from "@/modules/candidate-features/resume-core/doors/TemplatePreviewRenderer";
+import * as oldBlankEntries from "@/utils/blankEntries";
+import * as doorBlankEntries from "@/modules/candidate-features/resume-core/doors/blankEntries";
+import * as oldFormatDateResume from "@/utils/formatDateResume";
+import * as doorFormatDateResume from "@/modules/candidate-features/resume-core/doors/formatDateResume";
+import * as oldParseWarnings from "@/utils/parseWarnings";
+import * as doorParseWarnings from "@/modules/candidate-features/resume-core/doors/parseWarnings";
+import * as oldResumeMappers from "@/utils/resumeMappers";
+import * as doorResumeMappers from "@/modules/candidate-features/resume-core/doors/resumeMappers";
+import * as oldCareerLevelDetection from "@/utils/careerLevelDetection";
+import * as newCareerLevelDetection from "@/modules/candidate-features/resume-builder/careerLevelDetection";
+import * as oldRoles from "@/types/roles";
+import * as newRoles from "@/modules/candidate-features/resume-builder/data/roles";
+import * as oldTechnologies from "@/types/technologies";
+import * as newTechnologies from "@/modules/candidate-features/resume-builder/data/technologies";
+import * as oldCompanies from "@/types/companies";
+import * as newCompanies from "@/modules/candidate-features/resume-builder/data/companies";
+import * as oldLocations from "@/types/locations";
+import * as newLocations from "@/modules/candidate-features/resume-builder/data/locations";
+import type * as OldApiTypes from "@/types/api.types";
+import type * as DoorApiTypes from "@/modules/candidate-features/resume-core/doors/apiTypes";
+
+import { AB3663_REWIRES } from "./resumeBuilderRewireAB3663";
+
+type Mod = Record<string, unknown>;
+const ROOT = process.cwd();
+const SRC = join(ROOT, "src");
+const RB = join(SRC, "modules/candidate-features/resume-builder");
+const rel = (f: string) => relative(ROOT, f).split(sep).join("/");
+
+// [old specifier, old module, new module, runtime names the rewired files import]
+const SAME: Array<[string, Mod, Mod, string[]]> = [
+  ["@/lib/logger", oldLogger as Mod, doorLogger as Mod, ["default"]],
+  ["@/components/common/SafeHTML", oldSafeHTML as Mod, doorSafeHTML as Mod, ["default"]],
+  ["@/components/ui/Skeleton", oldSkeleton as Mod, doorSkeleton as Mod, ["Skeleton"]],
+  ["@/components/ui/Button", oldButton as Mod, doorButton as Mod, ["Button"]],
+  ["@/lib/sanitizeHtml", oldSanitizeHtml as Mod, doorSanitizeHtml as Mod, ["sanitizeHtml"]],
+  ["@/lib/imageUtils", oldImageUtils as Mod, doorImageUtils as Mod, ["resolveTemplateImageUrl"]],
+  ["@/utils/apiErrorCode", oldApiErrorCode as Mod, doorApiErrorCode as Mod, ["apiErrorCode", "TARGET_ROLE_REQUIRED"]],
+  ["@/hooks/useElapsedSeconds", oldUseElapsedSeconds as Mod, doorUseElapsedSeconds as Mod, ["useElapsedSeconds"]],
+  ["@/utils/educationPersistence", oldEducationPersistence as Mod, doorEducationPersistence as Mod, ["prepareEducationForPersistence"]],
+  ["@/utils/verifyEnhancedRefresh", oldVerifyEnhancedRefresh as Mod, doorVerifyEnhancedRefresh as Mod, ["verifyFreshEnhancement"]],
+  ["@/utils/appliedFixes", oldAppliedFixes as Mod, doorAppliedFixes as Mod, ["countUserAppliedFixes"]],
+  ["@/lib/resumeRegion", oldResumeRegion as Mod, doorResumeRegion as Mod,
+    ["DEFAULT_RESUME_REGION", "RESUME_REGIONS", "trackRegionSave", "waitForPendingRegionSave", "withRegionPersonalFields"]],
+  ["@/api/layoutOptions", oldLayoutOptions as Mod, doorLayoutOptions as Mod, ["validFontSize"]],
+  ["@/config/domainSkills", oldDomainSkills as Mod, doorDomainSkills as Mod,
+    ["DOMAIN_SKILLS", "findSkillCategory", "getSkillsForDomain", "isMissingBucket", "skillBucketIdKey", "skillCategoryApiName",
+      "skillCategoryApiNames", "skillIdForBucket", "slugifySkillCategory"]],
+  ["@/components/templates", oldTemplates as Mod, doorTemplatePreviewRenderer as Mod, ["TemplatePreviewRenderer"]],
+  ["@/utils/blankEntries", oldBlankEntries as Mod, doorBlankEntries as Mod, ["withoutBlankEntries"]],
+  ["@/utils/formatDateResume", oldFormatDateResume as Mod, doorFormatDateResume as Mod, ["formatDateResume"]],
+  ["@/utils/parseWarnings", oldParseWarnings as Mod, doorParseWarnings as Mod, ["notifyOcrOutOfTime"]],
+  ["@/utils/resumeMappers", oldResumeMappers as Mod, doorResumeMappers as Mod, ["mapParserOutputToBuilderData"]],
+  ["@/utils/careerLevelDetection", oldCareerLevelDetection as Mod, newCareerLevelDetection as Mod, ["detectCareerLevel"]],
+  ["@/types/roles", oldRoles as Mod, newRoles as Mod, ["roles"]],
+  ["@/types/technologies", oldTechnologies as Mod, newTechnologies as Mod, ["technologies"]],
+  ["@/types/companies", oldCompanies as Mod, newCompanies as Mod, ["companies"]],
+  ["@/types/locations", oldLocations as Mod, newLocations as Mod, ["locations"]],
+];
+
+// [file under resume-builder, rewritten import line (exact), old specifier that must be gone from the file], from the shared AB#3663 table
+const spec = (line: string) => (line.match(/["'`]([^"'`]+)["'`];?\s*$/) as RegExpMatchArray)[1];
+const REWRITTEN: Array<[string, string, string]> = AB3663_REWIRES.map(([file, before, after]) => [file, after, spec(before)]);
+
+// ---- import graph (static, dynamic, side-effect, re-export, require; vi.importActual / importMock load too) ----
+const CODE_EXT = /\.[cm]?[jt]sx?$/;
+const walk = (dir: string): string[] =>
+  readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+    e.isDirectory() ? (e.name === "node_modules" ? [] : walk(join(dir, e.name))) : CODE_EXT.test(e.name) ? [join(dir, e.name)] : []);
+const noExt = (f: string) => f.replace(CODE_EXT, "");
+// comments removed, string literals kept ("//" inside a string such as a URL is not a comment)
+const stripComments = (text: string) =>
+  text.replace(/("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`)|\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, (m, str) => str ?? " ");
+const SPEC = /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+|\brequire\s*\(\s*|\b(?:importActual|importMock)\s*(?:<[^()]*?>)?\s*\(\s*)["'`]([^"'`]+)["'`]/g;
+// a vi.mock / vi.doMock / vi.importActual / vi.importMock call (optional type argument) with a literal module id
+const MOCK = /\bvi\s*\.\s*(?:mock|doMock|importActual|importMock)\s*(?:<[^()]*?>)?\s*\(\s*["'`]([^"'`]+)["'`]/g;
+// `import * as ns from "<path>"` - a vi.spyOn(ns, ...) on it replaces an export of that path for every importer of the same instance
+const NAMESPACE = /\bimport\s+\*\s+as\s+(\w+)\s+from\s*["']([^"']+)["']/g;
+// "@/x" -> src/x (the only alias: tsconfig + vitest.config.ts), "./x" / "../x" relative to the file, packages -> null
+const resolveSpec = (file: string, spec: string) => {
+  const s = spec.replace(CODE_EXT, "");
+  if (s.startsWith("@/")) return join(SRC, s.slice(2));
+  if (s.startsWith(".")) return resolve(dirname(file), s);
+  return null;
+};
+const buildGraph = (files: string[], virtual: Map<string, string> = new Map()) => {
+  const all = [...files, ...virtual.keys()];
+  const keys = new Set(all.map(noExt));
+  const norm = (k: string) => (keys.has(k) ? k : keys.has(join(k, "index")) ? join(k, "index") : k);
+  const graph = new Map<string, string[]>();
+  const mocks = new Map<string, string[]>();
+  for (const f of all) {
+    // type-only imports are kept as edges (over-reports, never misses)
+    const text = stripComments(virtual.get(f) ?? readFileSync(f, "utf8"));
+    const dep = (m: RegExpMatchArray) => resolveSpec(f, m[1]);
+    graph.set(noExt(f), [...text.matchAll(SPEC)].map(dep).filter((d): d is string => !!d).map(norm));
+    const spied = [...text.matchAll(NAMESPACE)].filter((m) => new RegExp(`\\bspyOn\\s*\\(\\s*${m[1]}\\b`).test(text)).map((m) => m[2]);
+    mocks.set(f, [...[...text.matchAll(MOCK)].map(dep), ...spied.map((s) => resolveSpec(f, s))]
+      .filter((d): d is string => !!d).map(norm));
+  }
+  return { graph, mocks, norm };
+};
+const reach = (graph: Map<string, string[]>, from: string) => {
+  const seen = new Set([from]);
+  const stack = [from];
+  while (stack.length) {
+    for (const d of graph.get(stack.pop() as string) ?? []) if (!seen.has(d)) { seen.add(d); stack.push(d); }
+  }
+  return seen;
+};
+// rewired consumer (no extension) -> old paths (no extension) it no longer loads
+const BYPASS = new Map<string, Set<string>>();
+for (const [file, , oldSpec] of REWRITTEN) {
+  const f = join(RB, file);
+  const key = noExt(f);
+  BYPASS.set(key, (BYPASS.get(key) ?? new Set()).add(resolveSpec(f, oldSpec) as string));
+}
+const isTest = (f: string) => /\.(?:test|spec)\.[cm]?[jt]sx?$/.test(f) && !rel(f).startsWith("src/tests/e2e/");
+// setupFiles in vitest.config.ts: run before every test file, so their mocks (and those of what they load) apply everywhere
+const SETUP = join(ROOT, "vitest.setup.ts");
+const offenders = (files: string[], virtual?: Map<string, string>) => {
+  const { graph, mocks, norm } = buildGraph(files, virtual);
+  const byKey = new Map([...files, ...(virtual?.keys() ?? [])].map((f) => [noExt(f), f]));
+  // mocked paths in every file of a closure (the file itself included)
+  const mockedIn = (seen: Set<string>) => [...seen].flatMap((k) => mocks.get(byKey.get(k) ?? "") ?? []);
+  const setupMocks = mockedIn(reach(graph, noExt(SETUP)));
+  const out: string[] = [];
+  for (const t of [...files, ...(virtual?.keys() ?? [])].filter(isTest)) {
+    if (rel(t).endsWith("refactor/finishResumeBuilderRewire.test.ts")) continue;
+    const seen = reach(graph, noExt(t));
+    const mocked = [...new Set([...mockedIn(seen), ...setupMocks])];
+    if (!mocked.length) continue;
+    for (const [consumer, olds] of BYPASS) {
+      if (!seen.has(norm(consumer))) continue;
+      for (const m of mocked) if (olds.has(m)) out.push(`${rel(t)} mocks ${rel(m)} and loads ${rel(consumer)}`);
+    }
+  }
+  return out;
+};
+const FILES = [...walk(SRC), ...walk(join(ROOT, "tests")), SETUP];
+
+describe("finish candidate-features/resume-builder import rewire (AB#3663)", () => {
+  it.each(SAME)("%s: the new specifier hands out the very same values", (_s, oldM, newM, names) => {
+    for (const k of names) {
+      expect(k in newM).toBe(true);
+      expect(Object.is(oldM[k], newM[k])).toBe(true);
+      expect(newM[k]).toBeDefined();
+    }
+  });
+
+  it("the rewired type-only names are the same types (compile-time check, tsc)", () => {
+    expectTypeOf<DoorApiTypes.ATSScore>().toEqualTypeOf<OldApiTypes.ATSScore>();
+    expectTypeOf<DoorApiTypes.EnhancedSuggestion>().toEqualTypeOf<OldApiTypes.EnhancedSuggestion>();
+    expectTypeOf<import("@/modules/candidate-features/resume-core/doors/resumeRegion").ResumeRegion>()
+      .toEqualTypeOf<import("@/lib/resumeRegion").ResumeRegion>();
+    expectTypeOf<import("@/modules/candidate-features/resume-core/doors/domainSkills").SkillDomain>()
+      .toEqualTypeOf<import("@/config/domainSkills").SkillDomain>();
+    expectTypeOf<import("@/modules/candidate-features/resume-core/doors/domainSkills").SkillCategory>()
+      .toEqualTypeOf<import("@/config/domainSkills").SkillCategory>();
+    expectTypeOf<import("@/modules/candidate-features/resume-core/doors/layoutOptions").LayoutOptions>()
+      .toEqualTypeOf<import("@/api/layoutOptions").LayoutOptions>();
+  });
+
+  it.each(REWRITTEN)("%s has the rewritten import %s", (file, line) => {
+    expect(readFileSync(join(RB, file), "utf8").split(/\r?\n/)).toContain(line);
+  });
+
+  it.each(REWRITTEN)("revert proof: %s no longer names the old specifier (%#)", (file, _line, oldSpec) => {
+    const text = stripComments(readFileSync(join(RB, file), "utf8"));
+    expect(text.includes(`"${oldSpec}"`) || text.includes(`'${oldSpec}'`) || text.includes(`\`${oldSpec}\``)).toBe(false);
+  });
+
+  it("62 rewires in 37 files, every old specifier has its identity row above", () => {
+    expect(REWRITTEN).toHaveLength(62);
+    expect(new Set(REWRITTEN.map(([f]) => f)).size).toBe(37);
+    // @/types/api.types holds types only (its rewired imports are `import type`): proven by the compile-time block above
+    const proven = new Set([...SAME.map(([s]) => s), "@/types/api.types"].map((s) => resolveSpec(RB, s)));
+    expect(REWRITTEN.filter(([file, , oldSpec]) => !proven.has(resolveSpec(join(RB, file), oldSpec)))).toEqual([]);
+  });
+
+  it("no test that mocks an old path loads a rewired consumer that bypasses it (transitive import walk)", () => {
+    expect(offenders(FILES)).toEqual([]);
+  });
+
+  it("revert proof: the walk catches such a mock, also through a chain of imports, and ignores leaf mocks", () => {
+    const fake = join(SRC, "tests/unit/refactor/__fake__.test.tsx");
+    const direct = new Map([[fake,
+      "import P from '@/modules/candidate-features/resume-builder/creation/_components/PreviewPanel';\nvi.mock('@/lib/logger', () => ({}));"]]);
+    expect(offenders(FILES, direct)).toEqual([
+      "src/tests/unit/refactor/__fake__.test.tsx mocks src/lib/logger and loads src/modules/candidate-features/resume-builder/creation/_components/PreviewPanel",
+    ]);
+    // through the old-path bridge of a consumer (src/app/(resume)/... re-exports the moved file)
+    const chained = new Map([[fake,
+      "import T from '@/app/(resume)/templates/_utils/careerLevel';\nvi.mock(\"@/utils/careerLevelDetection\");"]]);
+    expect(offenders(FILES, chained)).toContain(
+      "src/tests/unit/refactor/__fake__.test.tsx mocks src/utils/careerLevelDetection and loads src/modules/candidate-features/resume-builder/templates/_utils/careerLevel");
+    // a helper the test loads does the mocking
+    const helper = join(SRC, "tests/unit/refactor/__fakeHelper__.ts");
+    const viaHelper = new Map([[fake, "import '@/tests/unit/refactor/__fakeHelper__';\nimport C from '@/modules/candidate-features/resume-builder/templates/_components/CategorySidebar';"],
+      [helper, "vi.mock('@/components/ui/Skeleton', () => ({ Skeleton: () => null }));"]]);
+    expect(offenders(FILES, viaHelper)).toEqual([
+      "src/tests/unit/refactor/__fake__.test.tsx mocks src/components/ui/Skeleton and loads src/modules/candidate-features/resume-builder/templates/_components/CategorySidebar",
+    ]);
+    // a namespace spyOn and importMock count as mocks too
+    const spy = new Map([[fake, "import * as region from '@/lib/resumeRegion';\nimport T from '@/modules/candidate-features/resume-builder/templates/Template3';\nvi.spyOn(region, 'withRegionPersonalFields');"]]);
+    expect(offenders(FILES, spy)).toContain(
+      "src/tests/unit/refactor/__fake__.test.tsx mocks src/lib/resumeRegion and loads src/modules/candidate-features/resume-builder/templates/Template3");
+    const importMock = new Map([[fake, "import R from '@/modules/candidate-features/resume-builder/start/_components/resumeCompletion';\nawait vi.importMock('@/utils/resumeMappers');"]]);
+    expect(offenders(FILES, importMock)).toContain(
+      "src/tests/unit/refactor/__fake__.test.tsx mocks src/utils/resumeMappers and loads src/modules/candidate-features/resume-builder/start/_components/resumeCompletion");
+    const leaf = new Map([[fake,
+      "import P from '@/modules/candidate-features/resume-builder/creation/_components/PreviewPanel';\nvi.mock('@/modules/foundation/logger/logger');"]]);
+    expect(offenders(FILES, leaf)).toEqual([]);
+  });
+});

@@ -3,8 +3,8 @@ import { Download, Ellipsis, Star } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { Resume } from "../list/page";
-import { formatDateResume } from "@/utils/formatDateResume";
-import logger from "@/lib/logger";
+import { formatDateResume } from "@/modules/candidate-features/resume-core/doors/formatDateResume";
+import logger from "@/modules/foundation/logger/doors/logger";
 import ResumeThumbnail from "./ResumeThumbnail";
 import { ATS_TONE_CLASSES, atsTone } from "./resumeCompletion";
 

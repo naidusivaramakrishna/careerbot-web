@@ -17,6 +17,7 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, expectTypeOf, it } from "vitest";
 
+import { undoAB3663 } from "./resumeBuilderRewireAB3663";
 import * as oldAISuggestions from "@/app/(resume)/builder/creation/_components/editor/AISuggestions";
 import * as oldAutocompleteInput from "@/app/(resume)/builder/creation/_components/editor/AutocompleteInput";
 import * as oldCircularProgress from "@/app/(resume)/builder/creation/_components/editor/CircularProgress";
@@ -280,7 +281,7 @@ describe("resume-builder part 3 bridges: editor parts, ResumeGPT, job match, AI 
       console.warn(`resumeBuilderPart3Bridges: base 75b0408b not in this clone - blob check skipped for ${oldPath}`);
       return;
     }
-    const now = execFileSync("git", ["hash-object", join("src/modules", leaf)], { cwd: process.cwd(), encoding: "utf8" }).trim();
+    const now = execFileSync("git", ["hash-object", "--stdin", "--path", join("src/modules", leaf)], { cwd: process.cwd(), encoding: "utf8", input: undoAB3663(leaf, read(`modules/${leaf}`)) }).trim(); // AB#3663 import rewires put back (resumeBuilderRewireAB3663.ts)
     expect(now).toBe(base);
   });
 
@@ -330,7 +331,7 @@ describe("resume-builder part 3 bridges: editor parts, ResumeGPT, job match, AI 
 
   it("the moved files keep exactly their relative imports", () => {
     for (const [, leaf] of ITEMS) {
-      const rel = [...read(`modules/${leaf}`).matchAll(/(?:from\s*|import\s*\(\s*)['"](\.{1,2}\/[^'"]+)['"]/g)].map((m) => m[1]);
+      const rel = [...undoAB3663(leaf, read(`modules/${leaf}`)).matchAll(/(?:from\s*|import\s*\(\s*)['"](\.{1,2}\/[^'"]+)['"]/g)].map((m) => m[1]);
       expect(rel, leaf).toEqual(RELATIVE[leaf] ?? []);
     }
   });

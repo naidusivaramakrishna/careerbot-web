@@ -1,4 +1,4 @@
-import type { ATSScore } from "@/types/api.types";
+import type { ATSScore } from "@/modules/candidate-features/resume-core/doors/apiTypes";
 
 /** Headline percentage fields an ats_breakdown / ats_score payload can carry.
  *

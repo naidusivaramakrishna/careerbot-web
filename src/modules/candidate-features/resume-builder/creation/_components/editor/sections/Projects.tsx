@@ -10,7 +10,7 @@ import { toast } from "sonner";
 import MonthYearPicker from "../MonthYearPicker";
 import TechnologyChipsInput from "../TechnologyChipsInput";
 import SectionTipsPanel from "../SectionTipsPanel";
-import { technologies } from "../../../../../../../types/technologies";
+import { technologies } from "../../../../data/technologies";
 import {
   FaSpellCheck,
   FaListUl,

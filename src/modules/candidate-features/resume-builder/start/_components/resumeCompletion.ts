@@ -1,6 +1,6 @@
 import type { ResumeResponse } from "@/api/resumeApi";
 import { normalizeResumeData } from "../../creation/_lib/normalizeResumeData";
-import { mapParserOutputToBuilderData } from "@/utils/resumeMappers";
+import { mapParserOutputToBuilderData } from "@/modules/candidate-features/resume-core/doors/resumeMappers";
 
 /**
  * The core sections a resume needs to read as complete. "% complete" on a resume card is the share

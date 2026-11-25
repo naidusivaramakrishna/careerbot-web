@@ -1,5 +1,5 @@
 import { useEffect, type RefObject } from "react";
-import { validFontSize } from "@/api/layoutOptions";
+import { validFontSize } from "@/modules/candidate-features/resume-core/doors/layoutOptions";
 
 /**
  * The Style & Layout settings (font size, page margin, section spacing, alignment) applied to the on-screen
