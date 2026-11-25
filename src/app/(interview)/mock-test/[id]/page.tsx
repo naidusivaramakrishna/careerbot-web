@@ -68,6 +68,17 @@ function resolveOptionText(value: string | undefined | null, options: string[]):
   return ci ?? null;
 }
 
+// Client-only stand-in id for a question the backend sent without a
+// question_id (see handleStartSection). It exists so the per-question
+// tracking maps stay distinct; it identifies nothing on the backend, so it is
+// never sent there (handleSelectAnswer keeps such a pick local, and
+// handleReportIssue refuses it), and an unsaved pick for it can therefore
+// never sit in failedPicksRef and block the section submit.
+const SYNTHETIC_QUESTION_ID_PREFIX = '__no_question_id__';
+const syntheticQuestionId = (idx: number) => `${SYNTHETIC_QUESTION_ID_PREFIX}${idx}`;
+const isSyntheticQuestionId = (id: number | string) =>
+  typeof id === 'string' && id.startsWith(SYNTHETIC_QUESTION_ID_PREFIX);
+
 interface Question {
   id: number | string;
   section: string;
@@ -467,10 +478,31 @@ export default function MockTestPage() {
           // (A/B/C/D), matching live submitAnswer(); empty (not correctText) when
           // unmatched, so an unresolved answer's first char isn't misread as one.
           const correctLetter = correctIdx >= 0 ? String.fromCharCode(65 + correctIdx) : '';
-          const key = String(q.question_id ?? idx);
+          // Bug report: when correct_answer can't be matched to any option by
+          // text (resolveOptionText failed, e.g. a Technical answer formatted
+          // differently from its own options list), correctLetter above is
+          // deliberately empty -- so no option gets the green highlight AND
+          // the badge next to "INCORRECT" (which reads correct_answer
+          // directly) shows nothing either. The candidate sees a red wrong
+          // answer with no indication at all of what the right one was.
+          // model_answer already has a dedicated, unused-until-now display
+          // slot (the "MODEL ANSWER" panel, review mode only) -- fill it with
+          // the raw text in exactly this one case, so there is still
+          // something to read even though which specific option it was
+          // can't be highlighted.
+          const modelAnswerFallback = correctIdx < 0 && typeof q.correct_answer === 'string' && q.correct_answer.trim()
+            ? q.correct_answer.trim()
+            : '';
+          // Same reasoning as handleStartSection's uniqueQs.map: a bare `idx`
+          // fallback could equal a DIFFERENT row's real question_id elsewhere
+          // in this flat, all-sections `rows` array, conflating their review
+          // feedback. Immediately overwritten below by `id: key` anyway, but
+          // kept consistent with it rather than leaving two different
+          // fallback shapes for the same missing-id case in one function.
+          const key = String(q.question_id ?? syntheticQuestionId(idx));
 
           const question: Question = {
-            id: q.question_id ?? idx,
+            id: q.question_id ?? syntheticQuestionId(idx),
             section: q.category ?? '',
             text: q.question_text ?? `Question ${idx + 1}`,
             options: opts,
@@ -490,7 +522,7 @@ export default function MockTestPage() {
             solution_steps: q.solution_steps ?? [],
             common_mistakes: q.common_mistakes ?? [],
             correct_answer: correctLetter,
-            model_answer: '',
+            model_answer: modelAnswerFallback,
           };
 
           const groupKey = q.section_id || q.category || 'general';
@@ -699,8 +731,26 @@ export default function MockTestPage() {
         console.warn(`[handleStartSection] Removed ${qs.length - uniqueQs.length} duplicate question(s)`);
       }
 
+      const missingIdCount = uniqueQs.filter(q => q.question_id == null).length;
+      if (missingIdCount > 0) {
+        console.warn(`[handleStartSection] ${missingIdCount} question(s) arrived with no question_id`);
+      }
+
+      // Bug report: on a large (100-question) AI-generated set, a question
+      // missing question_id used to fall back to its own position (idx + 1)
+      // as a bare number -- which can coincidentally equal a DIFFERENT
+      // question's real question_id elsewhere in this same array. Every
+      // answer-tracking map keyed by this id (submitAnswer's payload,
+      // savedPicksRef, feedbackByQ, inFlightAnswerSubmitsRef) then conflated
+      // the two questions: picking an answer for the id-less one could send
+      // it under the colliding real id, leaving the real question's own
+      // answer unsaved server-side -- it showed as "not attempted" in review
+      // despite having been answered, while an unrelated nearby question
+      // (whose real id never collided) reviewed correctly. A string with a
+      // marker no real backend id would ever equal rules this out entirely,
+      // rather than merely making a collision statistically less likely.
       const questions: Question[] = uniqueQs.map((q, idx) => ({
-        id: q.question_id ?? idx + 1,
+        id: q.question_id ?? syntheticQuestionId(idx),
         section: currentSection.section_name,
         text: q.question_text ?? q.text ?? `Question ${idx + 1}`,
         options: q.options ?? q.choices ?? [],
@@ -725,7 +775,7 @@ export default function MockTestPage() {
       setFeedbackByQ({});
       setSubmittingIds(new Set());
       // Per-question pick tracking is keyed by question id, and the fallback id
-      // (question_id ?? idx + 1) repeats across sections, so a previous section's
+      // (question_id ?? syntheticQuestionId(idx)) repeats across sections, so a previous section's
       // saved / cleared / failed / in-flight state must not carry over.
       savedPicksRef.current.clear();
       clearedGenRef.current.clear();
@@ -1111,6 +1161,18 @@ export default function MockTestPage() {
 
     if (!q) return; // defensive: q.id below would throw on an out-of-range index
     const qId = String(q.id);
+    // No backend id to save this pick under: keep it on screen only, and say
+    // so. Sending the stand-in id would be rejected, parked in failedPicksRef
+    // and then fail every manual section submit in flushPicks.
+    if (isSyntheticQuestionId(q.id)) {
+      console.warn(`[handleSelectAnswer] question ${currentQ + 1} has no question_id; its answer is kept on screen but cannot be saved`);
+      // One toast per question (sonner replaces a toast with the same id).
+      toast.warning(
+        `Question ${currentQ + 1} arrived without an ID, so this answer cannot be saved and will not be scored.`,
+        { id: `unsavable-answer-${qId}` },
+      );
+      return;
+    }
     failedPicksRef.current.delete(qId); // superseded by this pick
     const clearedGen = clearedGenRef.current.get(qId) ?? 0;
     const wasCleared = () => (clearedGenRef.current.get(qId) ?? 0) !== clearedGen;
@@ -1188,6 +1250,14 @@ export default function MockTestPage() {
     const q = questions[currentQ];
     if (!q) return;
     const qId = String(q.id);
+    // A pick for a question with no backend id was never sent (see
+    // handleSelectAnswer), so there is nothing server-side to protect.
+    if (isSyntheticQuestionId(q.id)) {
+      setQuestions(prev => prev.map((item, i) =>
+        i === currentQ ? { ...item, selected: null } : item
+      ));
+      return;
+    }
     // A pick that has already REACHED the backend cannot be withdrawn: there is
     // no delete endpoint and answers are upserted (careerbot-api
     // repository.upsert_answer). Clearing such a pick locally showed the
@@ -1500,6 +1570,12 @@ export default function MockTestPage() {
       return;
     }
 
+
+    // The backend looks the question up by id and would reject the stand-in one.
+    if (isSyntheticQuestionId(currentQuestion.id)) {
+      toast.error('This question arrived without an ID, so it cannot be reported from here.');
+      return;
+    }
 
     setReportSubmitting(true);
     try {
