@@ -13,7 +13,7 @@ vi.mock("@/modules/candidate-features/resume-builder/creation/_hooks/useValidati
     errors: {}, validateRequired, clearError: vi.fn(), clearSectionIndexErrors: vi.fn(), reindexErrors: vi.fn(),
   }),
 }));
-vi.mock("@/app/(resume)/builder/creation/_context/ResumeContext", () => ({
+vi.mock("@/modules/candidate-features/resume-builder/creation/_context/ResumeContext", () => ({
   useResume: () => ({ resumeData: {}, setResumeData: vi.fn() }),
 }));
 vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams() }));

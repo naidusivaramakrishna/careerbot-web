@@ -22,11 +22,11 @@ vi.mock('next/navigation', () => ({
   useSearchParams: vi.fn(),
 }));
 
-vi.mock('@/app/(resume)/builder/creation/_context/ResumeContext', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/creation/_context/ResumeContext', () => ({
   useResume: vi.fn(),
 }));
 
-vi.mock('@/app/(resume)/builder/creation/_hooks/useBuilderDisplayScore', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/creation/_hooks/useBuilderDisplayScore', () => ({
   useBuilderDisplayScore: () => 25,
 }));
 

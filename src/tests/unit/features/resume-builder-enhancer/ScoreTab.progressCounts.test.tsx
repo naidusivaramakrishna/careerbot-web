@@ -22,11 +22,11 @@ const { resumeState } = vi.hoisted(() => ({
   },
 }));
 
-vi.mock("@/app/(resume)/builder/creation/_context/ResumeContext", () => ({
+vi.mock("@/modules/candidate-features/resume-builder/creation/_context/ResumeContext", () => ({
   useResume: () => resumeState,
 }));
 
-vi.mock("@/app/(resume)/builder/creation/_context/ScoreContext", () => ({
+vi.mock("@/modules/candidate-features/resume-builder/creation/_context/ScoreContext", () => ({
   useScore: () => ({
     canonicalScore: null,
     canonicalStatus: "not_calculated",
@@ -37,7 +37,7 @@ vi.mock("@/app/(resume)/builder/creation/_context/ScoreContext", () => ({
   }),
 }));
 
-vi.mock("@/app/(resume)/builder/creation/_hooks/useResumeScorePreview", () => ({
+vi.mock("@/modules/candidate-features/resume-builder/creation/_hooks/useResumeScorePreview", () => ({
   useResumeScorePreview: () => ({ score: 0, band: "weak", suggestions: [] }),
 }));
 

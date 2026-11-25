@@ -46,7 +46,7 @@ import VesselsOperated from "@/app/(resume)/builder/creation/_components/editor/
 import Volunteering from "@/app/(resume)/builder/creation/_components/editor/sections/Volunteering";
 import WorkExperience from "@/app/(resume)/builder/creation/_components/editor/sections/WorkExperience";
 
-vi.mock("@/app/(resume)/builder/creation/_context/ResumeContext", () => ({
+vi.mock("@/modules/candidate-features/resume-builder/creation/_context/ResumeContext", () => ({
   useResume: vi.fn(),
 }));
 vi.mock("@/modules/candidate-features/resume-builder/creation/_hooks/useValidation", () => ({

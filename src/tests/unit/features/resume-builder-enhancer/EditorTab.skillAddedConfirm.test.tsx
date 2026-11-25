@@ -25,7 +25,7 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/builder/creation/r1",
 }));
 
-vi.mock("@/app/(resume)/builder/creation/_context/ResumeContext", async importOriginal => ({
+vi.mock("@/modules/candidate-features/resume-builder/creation/_context/ResumeContext", async importOriginal => ({
   ...(await importOriginal<object>()),
   useResume: () => ({
     setSectionOrder: vi.fn(),

@@ -19,7 +19,7 @@ vi.mock('@/api/resumeApi', () => ({
   getTemplateCategories: vi.fn().mockResolvedValue(['All']),
   getTemplateById: (id: string) => mockGetTemplateById(id),
 }));
-vi.mock('@/app/(resume)/builder/creation/_context/ResumeContext', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/creation/_context/ResumeContext', () => ({
   useResume: () => ({
     selectedTemplate: null,
     setSelectedTemplate: vi.fn(),

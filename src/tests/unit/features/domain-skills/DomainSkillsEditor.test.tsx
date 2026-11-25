@@ -24,7 +24,7 @@ type AnyData = Record<string, unknown> & {
 const ctx: { value: unknown } = { value: null };
 const latest: { data: AnyData | null } = { data: null };
 
-vi.mock('@/app/(resume)/builder/creation/_context/ResumeContext', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/creation/_context/ResumeContext', () => ({
   useResume: () => ctx.value,
 }));
 

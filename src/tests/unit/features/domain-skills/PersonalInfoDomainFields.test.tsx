@@ -11,7 +11,7 @@ import { render, screen } from '@testing-library/react';
 import React from 'react';
 
 const ctx: { value: Record<string, unknown> } = { value: {} };
-vi.mock('@/app/(resume)/builder/creation/_context/ResumeContext', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/creation/_context/ResumeContext', () => ({
   useResume: () => ctx.value,
 }));
 vi.mock('next/navigation', () => ({ useSearchParams: () => ({ get: () => null }) }));

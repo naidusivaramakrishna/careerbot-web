@@ -204,9 +204,10 @@ const RBE = "src/tests/unit/features/resume-builder-enhancer/";
 const CATALOGUE_TESTS = ["CatalogueApiOnlyKeys", "CatalogueTab", "CatalogueTabApiCatalogues", "CatalogueTabApply", "CatalogueTabEnhanced",
   "CatalogueTabNoStyle", "StyleLayoutSettings", "TemplatesPageCatalogueSelect", "TemplatesPageRegion"].map((n) => `${TC}${n}.test.tsx`);
 const BYPASSED_MOCKERS: Record<string, string[]> = {
-  // part 5a (AB#3530) repointed the 7 catalogue tests that load the moved CatalogueTab (it imports the leaf relatively); these 5 do not load it
-  "@/app/(resume)/builder/creation/_utils/templateStyles": [`${RBE}ResumeContext.test.tsx`, `${TC}TemplatesPageCatalogueSelect.test.tsx`,
-    `${TC}TemplatesPageRegion.test.tsx`], // TemplatesTab tests repointed to the leaf in part 5b-2 (AB#3598)
+  // part 5a (AB#3530) repointed the 7 catalogue tests that load the moved CatalogueTab (it imports the leaf relatively), part 5b-2 (AB#3598)
+  // the TemplatesTab tests, part 6 (AB#3665) the last 3 (ResumeContext.test, TemplatesPageCatalogueSelect, TemplatesPageRegion): the moved
+  // ResumeContext imports the leaf relatively
+  "@/app/(resume)/builder/creation/_utils/templateStyles": [],
   "@/app/browse-templates/_components/CatalogueThumbnail": CATALOGUE_TESTS,
   "@/app/(resume)/templates/_utils/domainSectionOrder": [`${TC}TemplatesTab.test.tsx`, `${TC}TemplatesTabPreviewFetch.test.tsx`],
   "@/app/(resume)/templates/_constants/templateImages": [`${TC}TemplatesTab.test.tsx`, `${TC}TemplatesTabPreviewFetch.test.tsx`],

@@ -14,7 +14,7 @@ const { snapshot } = vi.hoisted(() => ({ snapshot: vi.fn((data: unknown) => data
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/api/jobsApi", () => ({ getSmartMatchedJobs: vi.fn(() => new Promise(() => {})) }));
-vi.mock("@/app/(resume)/builder/creation/_context/ResumeContext", () => ({
+vi.mock("@/modules/candidate-features/resume-builder/creation/_context/ResumeContext", () => ({
   useResume: () => ({
     resumeData: { personalInfo: {}, workExperience: [], education: [], categorizedSkills: {} },
     completionStatus: {},

@@ -11,7 +11,7 @@ const mockSetResumeStyle = vi.fn();
 const mockPersist = vi.fn();
 const ctx = vi.hoisted(() => ({ resumeStyle: {} as Record<string, unknown> }));
 
-vi.mock('@/app/(resume)/builder/creation/_context/ResumeContext', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/creation/_context/ResumeContext', () => ({
   useResume: () => ({
     setResumeStyle: mockSetResumeStyle,
     setPreviewCatalogueKey: vi.fn(),

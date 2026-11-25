@@ -16,7 +16,7 @@ import fs from "node:fs";
 import path from "node:path";
 import React from "react";
 
-vi.mock("@/app/(resume)/builder/creation/_context/ResumeContext", () => ({
+vi.mock("@/modules/candidate-features/resume-builder/creation/_context/ResumeContext", () => ({
   useResume: () => ({ addCustomField: vi.fn(), updateCustomFieldValue: vi.fn(), deleteCustomField: vi.fn() }),
 }));
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));

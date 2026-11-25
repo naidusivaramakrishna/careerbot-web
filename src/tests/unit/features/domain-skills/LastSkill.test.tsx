@@ -12,7 +12,7 @@ import React from 'react';
 type AnyData = Record<string, unknown> & { resume_id?: string; categorizedSkills?: Record<string, unknown> };
 const ctx: { value: unknown } = { value: null };
 
-vi.mock('@/app/(resume)/builder/creation/_context/ResumeContext', () => ({ useResume: () => ctx.value }));
+vi.mock('@/modules/candidate-features/resume-builder/creation/_context/ResumeContext', () => ({ useResume: () => ctx.value }));
 vi.mock('@/modules/candidate-features/resume-builder/creation/_hooks/useValidation', () => ({ useValidation: () => ({ errors: {} }) }));
 
 const search: { source: string | null } = { source: null };

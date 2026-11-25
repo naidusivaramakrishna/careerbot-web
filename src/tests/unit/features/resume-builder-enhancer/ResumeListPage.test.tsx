@@ -80,7 +80,7 @@ vi.mock('../../../../app/(resume)/builder/start/_components/ResumeCard', () => (
   ),
 }));
 
-vi.mock('../../../../app/(resume)/builder/start/_components/ResumeTableRow', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/start/_components/ResumeTableRow', () => ({
   default: ({ resume, creationUrl }: { resume: { id: string; name: string }; creationUrl?: string }) => (
     <tr data-testid={`resume-table-row-${resume.id}`} data-creation-url={creationUrl ?? ''}>
       <td>{resume.name}</td>
