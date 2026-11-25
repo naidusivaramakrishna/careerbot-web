@@ -31,7 +31,8 @@ const I = "app/(interview)/";
 const ITEMS: [string, string, string | null, Mod, Mod, string[]][] = [
   ["api/mockTestApi.ts", "mockTestApi.ts", null, oldMockTestApi as Mod, newMockTestApi as Mod, [
     "MAX_QUESTIONS_PER_GENERATE", "MOCK_TEST_DIFFICULTIES", "MOCK_TEST_VIDEO_EXTENSIONS", "MOCK_TEST_VIDEO_MAX_BYTES", "MockTestResultError",
-    "VideoTooLargeError", "generateMockTest", "generateQuestionExplanation", "getActiveSession", "getCompanyAttempts", "getLeaderboard",
+    // collapseDuplicateSectionScores: develop2 sync 2026-11-25b (develop2 6a4ade21 = PR #617) added this export to mockTestApi.ts
+    "VideoTooLargeError", "collapseDuplicateSectionScores", "generateMockTest", "generateQuestionExplanation", "getActiveSession", "getCompanyAttempts", "getLeaderboard",
     "getMockTestCompanies", "getMockTestCompanyById", "getMockTestHistory", "getParentSessionResult", "getParentSessionResultFromSubmit",
     "getProgressAnalytics", "getSectionQuestions", "getSessionById", "getSessionVideoEvaluation", "getTestResult", "getWeakAreasAnalytics",
     "isMockTestDifficulty", "parseMockTestError", "reportIssue", "setMyMockTestLeaderboardConsent", "submitAnswer", "submitParentSession",

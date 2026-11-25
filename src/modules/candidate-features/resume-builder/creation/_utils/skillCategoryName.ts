@@ -1,4 +1,4 @@
-import { findSkillCategory, isMissingBucket, skillCategoryApiName, slugifySkillCategory } from "@/config/domainSkills";
+import { findSkillCategory, isMissingBucket, skillCategoryApiName, slugifySkillCategory } from "@/modules/candidate-features/resume-core/doors/domainSkills";
 
 // The five categories the skills API stores as fixed fields. It routes any name
 // that slugifies to one of these (or its singular/plural) to that field instead

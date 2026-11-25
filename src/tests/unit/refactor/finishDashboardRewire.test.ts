@@ -38,8 +38,9 @@ const REMAINING: Record<string, string[]> = {
   "components/FirstTimeDashboard.tsx": [
     "@/hooks/useResumeProfileFill", "@/contexts/DashboardContext", "@/api/resumeatsapi", "@/components/common/TargetRolePrompt",
     "@/utils/apiErrorCode", "@/utils/targetRole", "@/components/icons/EnterpriseNavIcons",
-    // develop2 sync 2026-11-25 (AB#3660, develop2 cbb5bef3 = PRs #602 + #604): develop2 added these two src/lib files and their imports here
-    "@/lib/atsAnalysisStore", "@/lib/resumeNavMemory",
+    // develop2 sync 2026-11-25 (AB#3660, develop2 cbb5bef3 = PRs #602 + #604): develop2 added src/lib/resumeNavMemory and its import here
+    // ("@/lib/atsAnalysisStore" too, which develop2 6a4ade21 = PR #623 removed again: the dashboard claims the scan runAtsScan returns)
+    "@/lib/resumeNavMemory",
   ],
   "components/ProfileFillModal.tsx": ["@/hooks/useResumeProfileFill"],
   "components/support-history/ConversationHistorySection.tsx": ["@/api/chatbotApi"],

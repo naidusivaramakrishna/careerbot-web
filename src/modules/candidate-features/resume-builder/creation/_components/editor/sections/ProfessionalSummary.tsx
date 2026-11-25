@@ -5,7 +5,7 @@ import SectionTipsPanel from "../SectionTipsPanel";
 import { useValidation } from "../../../_hooks/useValidation";
 import AISuggestions from "../AISuggestions";
 import AutocompleteInput from "../AutocompleteInput";
-import { roles } from "../../../../../../../types/roles";
+import { roles } from "../../../../data/roles";
 import {
   FaSpellCheck,
   FaListUl,

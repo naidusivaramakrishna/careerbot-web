@@ -1,7 +1,7 @@
 "use client";
 
 import React from 'react';
-import { TemplatePreviewRenderer } from '@/components/templates';
+import { TemplatePreviewRenderer } from '@/modules/candidate-features/resume-core/doors/TemplatePreviewRenderer';
 
 const FALLBACK_IMAGE = '/assets/templates/template-1.jpg';
 

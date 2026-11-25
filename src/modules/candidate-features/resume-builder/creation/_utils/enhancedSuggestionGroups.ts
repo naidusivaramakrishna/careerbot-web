@@ -1,4 +1,4 @@
-import type { EnhancedSuggestion } from "@/types/api.types";
+import type { EnhancedSuggestion } from "@/modules/candidate-features/resume-core/doors/apiTypes";
 
 /** Section names only. Dropping punctuation is right here -- it is the same
  * token ScoreTab's normalizedSectionToken builds, so "Technical Skills" and

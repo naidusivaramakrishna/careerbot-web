@@ -3,9 +3,9 @@ import { useEffect, useRef, useState } from "react";
 import { getResumePreviewImage } from "@/api/resumeApi";
 import { previewEnhancedResumePDFOnly } from "@/api/enhancerApi";
 import { resolveAccountEmail } from "@/app/(resume)/templates/_utils/activeTemplateDomain";
-import logger from "@/lib/logger";
-import { detectCareerLevel } from "@/utils/careerLevelDetection";
-import type { LayoutOptions } from "@/api/layoutOptions";
+import logger from "@/modules/foundation/logger/doors/logger";
+import { detectCareerLevel } from "../../careerLevelDetection";
+import type { LayoutOptions } from "@/modules/candidate-features/resume-core/doors/layoutOptions";
 import { STYLE_CATALOGUES } from "../../creation/_utils/templateStyles";
 
 type Thumb = { kind: "img" | "pdf"; url: string };

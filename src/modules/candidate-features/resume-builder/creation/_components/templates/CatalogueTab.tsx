@@ -6,7 +6,7 @@ import { STYLE_CATALOGUES } from "../../_utils/templateStyles";
 import CatalogueThumbnail, { CATALOGUE_PALETTES, CODE_THUMBNAIL_CATALOGUES } from "@/app/browse-templates/_components/CatalogueThumbnail";
 import { useCatalogues } from "@/hooks/useCatalogues";
 import { createCataloguePersister } from "@/app/(resume)/templates/_utils/cataloguePersister";
-import logger from "@/lib/logger";
+import logger from "@/modules/foundation/logger/doors/logger";
 
 const NATURAL_W = 300;
 const NATURAL_H = 400;

@@ -20,8 +20,10 @@ vi.mock('@/hooks/useAttemptRecorder', () => ({
 const api = vi.hoisted(() => ({
   getActiveSession: vi.fn(async () => null), submitAnswer: vi.fn(async (): Promise<null> => null),
   generateMockTest: vi.fn(async () => ({ session_id: 'child-1', sections: [{ section_id: 'sec-1' }, { section_id: 'sec-2' }] })),
-  // No question_id: the runner falls back to idx + 1, so BOTH sections' first question is id "1".
-  getSectionQuestions: vi.fn(async () => [{ question_text: '1 + 1 = ?', options: ['1', '2', '3', '4'] }]),
+  // BOTH sections' first question has the same id "1". (This used to come from the
+  // idx + 1 fallback for a missing question_id; that fallback is now a client-only
+  // stand-in id that is never sent, so the shared id is given explicitly here.)
+  getSectionQuestions: vi.fn(async () => [{ question_id: '1', question_text: '1 + 1 = ?', options: ['1', '2', '3', '4'] }]),
   submitSection: vi.fn(async () => {}), submitTest: vi.fn(), submitParentSession: vi.fn(async () => {}), uploadSessionVideo: vi.fn(async () => {}),
 }));
 vi.mock('@/modules/candidate-features/practice/mockTestApi', async (orig) => ({ ...(await orig<typeof import('@/modules/candidate-features/practice/mockTestApi')>()), ...api }));

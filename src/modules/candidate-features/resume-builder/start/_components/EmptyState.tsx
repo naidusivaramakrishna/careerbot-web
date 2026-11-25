@@ -352,7 +352,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { useState } from "react";
 import { createResumeWithAuth, getAllResumesUnified } from "@/api/resumeApi";
-import logger from "@/lib/logger";
+import logger from "@/modules/foundation/logger/doors/logger";
 import UploadResumeModal from "./UploadResumeModal";
 
 

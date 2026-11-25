@@ -5,7 +5,7 @@ import { X } from "lucide-react";
 import { useResume } from "@/app/(resume)/builder/creation/_context/ResumeContext";
 import { getTemplatesByCategory, applyTemplateToResume, getTemplateCategories, getTemplateById, TemplateResponse } from "@/api/resumeApi";
 import { toast } from "sonner";
-import logger from "@/lib/logger";
+import logger from "@/modules/foundation/logger/doors/logger";
 import { TEMPLATE_DEFAULT_STYLES, STYLE_CATALOGUES } from "../../_utils/templateStyles";
 import CatalogueTab from "./CatalogueTab";
 import SectionOrderPanel from "./SectionOrderPanel";
@@ -13,10 +13,10 @@ import type { DropResult } from "@hello-pangea/dnd";
 import { getProfile } from "@/api/userApi";
 import { useRouter, useSearchParams } from "next/navigation";
 import { getSectionOrderByDomainAndCareer, getSectionOrderFromTemplate, addCareerLevelSections, SECTION_KEY_TO_DISPLAY_NAME, getDomainSectionOrder } from "@/app/(resume)/templates/_utils/domainSectionOrder";
-import { detectCareerLevel as detectCareerLevelUtil } from "@/utils/careerLevelDetection";
+import { detectCareerLevel as detectCareerLevelUtil } from "../../../careerLevelDetection";
 import { DOMAIN_FAMILY_IMAGES, FALLBACK_TEMPLATE_IMAGE } from "@/app/(resume)/templates/_constants/templateImages";
 import { resolveTemplateImageUrl } from "@/lib/imageUtils";
-import { TemplatePreviewRenderer } from "@/components/templates";
+import { TemplatePreviewRenderer } from "@/modules/candidate-features/resume-core/doors/TemplatePreviewRenderer";
 import { applyTemplateSectionOrder, peekSectionOrder } from "@/app/(resume)/builder/creation/_lib/sectionOrderStorage";
 
 // Format backend level strings to display format

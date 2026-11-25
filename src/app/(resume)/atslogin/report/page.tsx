@@ -298,6 +298,15 @@ const mayShowStoredScan = async (scan: Record<string, unknown>, hadRecord: boole
  * with no account check. */
 const isOlderScan = (scan: Record<string, unknown>): boolean =>
   !atsScanRequiresOwner(scan) && atsScanOwner(scan) === null && !isAtsScanContested(scan) && !isAtsScanClaimPending(scan);
+/** Whether `scan` is the scan the page holds (`held`): the same stamp; two scans stored without one (older ones), the same
+ * content. */
+function isSameScan(held: Record<string, unknown> | null, scan: Record<string, unknown>): boolean {
+  if (!held) return false;
+  const stamp = atsScanStamp(scan);
+  const heldStamp = atsScanStamp(held);
+  if (stamp !== null || heldStamp !== null) return stamp === heldStamp;
+  try { return JSON.stringify(held) === JSON.stringify(scan); } catch { return false; }
+}
 
 /* ─── MAIN REPORT ─────────────────────────────────────── */
 /**
@@ -353,15 +362,18 @@ function ATSLoginReport() {
       const data = findStoredAtsReport(requestedResumeId);
 
       if (data) {
-        // The "prior fixes" question and a setup error belong to the report they were raised for.
-        if (pageScan.current && pageScan.current.resume_id !== data.resume_id) {
+        const previous = pageScan.current;
+        const sameScan = isSameScan(previous, data);
+        // The "prior fixes" question, a setup error and the enhancer record the Fix buttons open belong to the report they
+        // were raised for.
+        if (previous && !sameScan) {
           setPriorFixCount(0);
           setSetupError(null);
+          setEnhancedId(null);
         }
         pageScan.current = data;
         pageScanHadRecord.current = false;
         noteRecord(data);
-        heldBack.current = false;
         if (requestedResumeId) {
           // Non-fatal cache recovery; also strips images from reports cached before image stripping existed.
           writeReportCache(`atsAnalysis_${requestedResumeId}`, data);
@@ -369,9 +381,17 @@ function ATSLoginReport() {
         // Another account's scan is "No Report Found" (mayShowStoredScan). A scan with no record shows at once, as before;
         // when the account cannot be read even after a token refresh, a scan recorded for an account is not shown.
         if (isOlderScan(data)) {
+          heldBack.current = false;
           setReportPayload(data);
         } else {
           checkingOwner = true;
+          // A re-check can supersede this check, and one that cannot read the account leaves the screen as it is. So a
+          // report of another scan on screen (an earlier resume_id's) goes now, held back until a check shows this scan;
+          // the same scan stays as it is (shown, or held back when a check hid it).
+          if (!sameScan) {
+            heldBack.current = true;
+            setReportPayload(null);
+          }
           setLoading(true);
           void mayShowStoredScan(data, pageScanHadRecord.current).then((show) => {
             noteRecord(data);

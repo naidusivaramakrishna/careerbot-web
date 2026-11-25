@@ -22,6 +22,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 import { describe, expect, expectTypeOf, it } from "vitest";
 
+import { undoAB3663 } from "./resumeBuilderRewireAB3663";
 import * as oldAddResumeModal from "@/app/(resume)/builder/start/_components/AddResumeModal";
 import * as oldDownloadModal from "@/app/(resume)/builder/start/_components/DownloadModal";
 import * as oldEmptyState from "@/app/(resume)/builder/start/_components/EmptyState";
@@ -302,10 +303,10 @@ describe("resume-builder part 1 bridges: start components, templates page, catal
     }
     if (SYNCED.has(oldPath)) {
       const d2 = execFileSync("git", ["show", `${syncD2(oldPath)}:src/${oldPath}`], { cwd: process.cwd(), encoding: "utf8" });
-      expect(read(`modules/${leaf}`)).toBe(toOldAlias(oldPath, d2));
+      expect(undoAB3663(leaf, read(`modules/${leaf}`))).toBe(toOldAlias(oldPath, d2));
       return;
     }
-    const now = execFileSync("git", ["hash-object", join("src/modules", leaf)], { cwd: process.cwd(), encoding: "utf8" }).trim();
+    const now = execFileSync("git", ["hash-object", "--stdin", "--path", join("src/modules", leaf)], { cwd: process.cwd(), encoding: "utf8", input: undoAB3663(leaf, read(`modules/${leaf}`)) }).trim(); // AB#3663 import rewires put back (resumeBuilderRewireAB3663.ts)
     expect(now).toBe(base);
   });
 
@@ -360,7 +361,7 @@ describe("resume-builder part 1 bridges: start components, templates page, catal
 
   it("the moved files keep exactly their relative imports", () => {
     for (const [, leaf] of ITEMS) {
-      const rel = [...read(`modules/${leaf}`).matchAll(/(?:from\s*|import\s*\(\s*)['"](\.{1,2}\/[^'"]+)['"]/g)].map((m) => m[1]);
+      const rel = [...undoAB3663(leaf, read(`modules/${leaf}`)).matchAll(/(?:from\s*|import\s*\(\s*)['"](\.{1,2}\/[^'"]+)['"]/g)].map((m) => m[1]);
       expect(rel, leaf).toEqual(RELATIVE[leaf] ?? []);
     }
   });
