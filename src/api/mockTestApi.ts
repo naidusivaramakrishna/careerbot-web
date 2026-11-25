@@ -1238,7 +1238,8 @@ export interface HistoryRecord {
   // (no company). That aggregate sums every section row, an abandoned/retried
   // ghost section included, and without the rows the web cannot tell a real
   // 60-question custom attempt from 40 + a ghost, so History shows no count
-  // for it. False once the record carries section_scores (careerbot-api#897)
+  // for it -- and, owner decision 2026-11-25, no % or grade either, since
+  // those are computed from the same total. False once the record carries section_scores (careerbot-api#897)
   // and for every company attempt, whose count is shown as before.
   question_count_unknown?: boolean;
 }
@@ -1312,9 +1313,11 @@ export const getMockTestHistory = async (): Promise<HistoryRecord[]> => {
         // is capped too, as is a hand-edited `categories` URL with a fifth
         // section; neither is a path the app creates today. Because of that
         // limit, History shows no count for a custom attempt at all
-        // (question_count_unknown below). Hiding the count changes nothing
-        // else: score, % and grade stay as computed here, so a capped custom
-        // attempt still shows score / MAX_ATTEMPT_QUESTIONS until careerbot-api#897.
+        // (question_count_unknown below), and (owner decision 2026-11-25) no
+        // % or grade either. The record's score, % and grade still stay as
+        // computed here, so a capped custom attempt carries
+        // score / MAX_ATTEMPT_QUESTIONS until careerbot-api#897; the History
+        // page simply does not display them for a flagged attempt.
         const sentTotal = record.total ?? record.total_marks ?? record.question_count;
         const sentScore = record.score ?? record.overall_marks;
         // careerbot-api's timestamps are UTC; read one without a zone as UTC
