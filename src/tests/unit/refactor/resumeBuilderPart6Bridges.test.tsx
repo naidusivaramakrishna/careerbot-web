@@ -183,9 +183,10 @@ const FIXES: Record<string, Array<[string, string]>> = {
     ['import { getSkillsEditorDomain, resolveAccountEmail } from "../../../templates/_utils/activeTemplateDomain";\n',
       'import { getSkillsEditorDomain, resolveAccountEmail } from "@/app/(resume)/templates/_utils/activeTemplateDomain";\n'],
   ],
-  // '../page' would hit the type-only layout shim resume-builder/start/page.ts (StartResume only); the alias names the same base file
+  // '../page' would hit the type-only layout shim resume-builder/start/page.ts (StartResume only); the alias names the same base file,
+  // `import type` so a module never loads a route page (Resume is an interface; part 5a skillsFilterByDomain precedent)
   "start/_components/ResumeTableRow.tsx": [
-    ['import { Resume } from "../page";\n', 'import { Resume } from "@/app/(resume)/builder/start/page";\n'],
+    ['import { Resume } from "../page";\n', 'import type { Resume } from "@/app/(resume)/builder/start/page";\n'],
     ["  const [createdTime, setCreatedTime] = useState(formatDateResume(resume.createdAt));\n  const [modifiedTime, setModifiedTime] = useState(formatDateResume(resume.updatedAt));\n",
       `${TS("  ")}  const [createdTime, setCreatedTime] = useState(formatDateResume(resume.createdAt));\n${TS("  ")}  const [modifiedTime, setModifiedTime] = useState(formatDateResume(resume.updatedAt));\n`],
     ["      setCreatedTime(formatDateResume(resume.createdAt));\n      setModifiedTime(formatDateResume(resume.updatedAt));\n",
@@ -208,11 +209,21 @@ const UNUSED = [
 // old paths whose importers (some of them) now reach the leaf directly: a vi.mock-family call on one of these would silently stop replacing
 // what those importers load, so every such call was repointed to the leaf (a leaf mock also covers the old path: the bridge re-exports the
 // mocked leaf). At base no module in those tests' import closures imported one of these leaves directly (static closure check, AB#3665
-// evidence), so each repointed mock replaces exactly the modules it replaced before. The 23 moved files plus four already-moved leaves that the moved files now reach relatively: enhancedScore and the dynamic
-// import('../_utils/templateStyles') (ResumeContext), ScoreContext and useResumeScorePreview (useBuilderDisplayScore).
+// evidence), so each repointed mock replaces exactly the modules it replaced before. The 23 moved files plus BRIDGED: every already-moved
+// leaf a moved file now reaches relatively instead of through its old-path bridge (the first 4 had old-path mockers, all repointed: e.g.
+// ResumeContext's enhancedScore and dynamic import('../_utils/templateStyles'), useBuilderDisplayScore's ScoreContext and
+// useResumeScorePreview; the other 7 had none).
 const BRIDGED = ["creation/_utils/enhancedScore.ts", "creation/_utils/templateStyles.ts", "creation/_context/ScoreContext.tsx",
-  "creation/_hooks/useResumeScorePreview.ts"];
+  "creation/_hooks/useResumeScorePreview.ts", "creation/_components/editor/NibPenSparkleIcon.tsx", "creation/_utils/scoreSectionRouting.ts",
+  "creation/_utils/sectionsConfig.ts", "creation/_utils/suggestionSection.ts", "creation/_utils/typography.ts",
+  "creation/_utils/fixedTextHighlight.ts", "creation/_lib/previewScoreRules.ts"];
 const BYPASSED_NEVER_MOCKED = [...ITEMS.map(([sub]) => sub), ...BRIDGED].map((sub) => `@/${OLD}${sub.replace(/\.tsx?$/, "")}`);
+// the 12th bypassed bridge, fixedSuggestionsStorage (the moved ResumeContext and safeStorage now import its leaf relatively), keeps its 3
+// old-path mockers: none of them loads ResumeContext or safeStorage through a value import (static closure, base and head), and
+// UploadResumeModal.test already reaches the leaf through useFixedTextHighlights at base, so repointing it would change what it mocks.
+const FIXED_SUGGESTIONS_OLD = `@/${OLD}creation/_utils/fixedSuggestionsStorage`;
+const FIXED_SUGGESTIONS_OLD_MOCKERS = ["src/tests/unit/features/resume-builder-enhancer/UploadResumeModal.test.tsx",
+  "src/tests/unit/features/ats/atsReportPage.test.tsx", "src/tests/unit/features/ats/atsReportRefreshPrecedence.test.tsx"];
 const T = "src/tests/unit/features/";
 const SCORE_TAB = ["blankValue", "bulkFix", "decimalScore", "duplicateText", "guidedFix", "progressCounts", "ringColor", "sameIdCards",
   "scoreUpdating", "titleRepeatsChange"].map((n) => `${T}resume-builder-enhancer/ScoreTab.${n}.test.tsx`);
@@ -384,6 +395,16 @@ describe("resume-builder part 6: the remaining builder files (AB#3665)", () => {
 
   it("no test vi.mock / doMock / importActual / importMock targets an old path the moved files now bypass", () => {
     expect(BYPASSED_NEVER_MOCKED.flatMap(mockers)).toEqual([]);
+  });
+
+  it("the old fixedSuggestionsStorage path is mocked only by the 3 pinned tests, none of which imports a file that bypasses it", () => {
+    expect(mockers(FIXED_SUGGESTIONS_OLD).sort()).toEqual([...FIXED_SUGGESTIONS_OLD_MOCKERS].sort());
+    const bypassers = ["creation/_context/ResumeContext", "creation/_utils/safeStorage"]
+      .flatMap((p) => [`src/${OLD}${p}`, `src/modules/${RB}${p}`]);
+    for (const f of FIXED_SUGGESTIONS_OLD_MOCKERS) {
+      const imported = [...readFileSync(join(process.cwd(), f), "utf8").matchAll(SPEC)].map((m) => resolveSpec(f, m[1]));
+      for (const b of bypassers) expect(imported, `${f} imports ${b}`).not.toContain(b);
+    }
   });
 
   it("the repointed mocks target the moved leaves", () => {

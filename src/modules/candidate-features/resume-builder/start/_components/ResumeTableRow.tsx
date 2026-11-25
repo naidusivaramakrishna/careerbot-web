@@ -3,7 +3,7 @@ import { CircleCheck, Download, EllipsisVertical, Star } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
-import { Resume } from "@/app/(resume)/builder/start/page";
+import type { Resume } from "@/app/(resume)/builder/start/page";
 import { formatDateResume } from "@/utils/formatDateResume";
 import logger from "@/lib/logger";
 import { scoreToneColors } from "../../creation/_lib/previewScoreRules";
