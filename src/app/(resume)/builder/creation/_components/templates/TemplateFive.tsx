@@ -3,6 +3,8 @@ import { hasExpiry } from "@/app/(resume)/templates/certificationLine";
 import React from "react";
 import { ResumeData, ResumeStyle } from "../../_context/ResumeContext";
 import { useResume } from "../../_context/ResumeContext";
+import { customHeading, headingFor } from "../../_utils/sectionTitles";
+import type { SectionTitles } from "../../_lib/sectionTitleStorage";
 import { hasRenderableCustomSectionContent, isRedundantCustomSectionFieldLabel } from "../../_utils/customSectionIdentity";
 import AutoPaginator from "./AutoPaginator";
 import { ExternalLink } from "lucide-react";
@@ -19,9 +21,11 @@ interface Props {
   onPageCountChange?: (count: number) => void;
   /** Sections to print, in order (PreviewPanel passes the editor's main list). Defaults to the saved order. */
   sectionOrder?: string[];
+  /** Names the user gave to sections (Rename): a heading shows the new name. */
+  sectionTitles?: SectionTitles;
 }
 
-const TemplateFive: React.FC<Props> = ({ data, onPageCountChange, sectionOrder: sectionOrderProp }) => {
+const TemplateFive: React.FC<Props> = ({ data, onPageCountChange, sectionOrder: sectionOrderProp, sectionTitles }) => {
   const { resumeStyle, sectionOrder: savedSectionOrder } = useResume();
   const sectionOrder = sectionOrderProp ?? savedSectionOrder;
   // The colour of the name and the section headings: the Color Theme (accentColor) when one is set, else the
@@ -158,7 +162,7 @@ const TemplateFive: React.FC<Props> = ({ data, onPageCountChange, sectionOrder: 
         return (
           professionalSummary?.summary && (
             <section className="mb-5 page-break-inside-avoid" data-section="summary">
-              <h2 style={headingStyle}>SUMMARY</h2>
+              <h2 style={headingStyle}>{headingFor("SUMMARY", sectionTitles)}</h2>
               <div
                 className="resume-description"
                 style={baseTextStyle}
@@ -172,7 +176,7 @@ const TemplateFive: React.FC<Props> = ({ data, onPageCountChange, sectionOrder: 
         return (
           skills.length > 0 && (
             <section className="mb-5 page-break-inside-avoid" data-section="skills">
-              <h2 style={headingStyle}>SKILLS</h2>
+              <h2 style={headingStyle}>{headingFor("SKILLS", sectionTitles)}</h2>
               {/* labeled_groups: "Category: skill1, skill2" per line */}
               {data.categorizedSkills ? (
                 <div className="space-y-1">
@@ -212,7 +216,7 @@ const TemplateFive: React.FC<Props> = ({ data, onPageCountChange, sectionOrder: 
         return (
           workExperience.length > 0 && (
             <section className="mb-5" data-section="work-experience">
-              <h2 style={headingStyle} className="page-break-after-avoid">EXPERIENCE</h2>
+              <h2 style={headingStyle} className="page-break-after-avoid">{headingFor("EXPERIENCE", sectionTitles)}</h2>
               {workExperience.map((exp, idx) => (
                 <div key={idx} className="mb-4 page-break-inside-avoid">
                   <div className="flex justify-between items-baseline mb-0.5">
@@ -238,7 +242,7 @@ const TemplateFive: React.FC<Props> = ({ data, onPageCountChange, sectionOrder: 
         return (
           education.length > 0 && (
             <section className="mb-5" data-section="education">
-              <h2 style={headingStyle} className="page-break-after-avoid">EDUCATION</h2>
+              <h2 style={headingStyle} className="page-break-after-avoid">{headingFor("EDUCATION", sectionTitles)}</h2>
               {education.map((edu, idx) => (
                 <div key={idx} className="mb-3 page-break-inside-avoid">
                   <div className="flex justify-between items-baseline">
@@ -265,7 +269,7 @@ const TemplateFive: React.FC<Props> = ({ data, onPageCountChange, sectionOrder: 
         return (
           projects.length > 0 && (
             <section className="mb-5" data-section="projects">
-              <h2 style={headingStyle} className="page-break-after-avoid">PROJECTS</h2>
+              <h2 style={headingStyle} className="page-break-after-avoid">{headingFor("PROJECTS", sectionTitles)}</h2>
               {projects.map((proj, idx) => (
                 <div key={idx} className="mb-4 page-break-inside-avoid">
                   <div className="flex justify-between items-baseline mb-0.5">
@@ -301,7 +305,7 @@ const TemplateFive: React.FC<Props> = ({ data, onPageCountChange, sectionOrder: 
         return (
           internships.length > 0 && (
             <section className="mb-5" data-section="internships">
-              <h2 style={headingStyle} className="page-break-after-avoid">INTERNSHIPS</h2>
+              <h2 style={headingStyle} className="page-break-after-avoid">{headingFor("INTERNSHIPS", sectionTitles)}</h2>
               {internships.map((intern, idx) => (
                 <div key={idx} className="mb-4 page-break-inside-avoid">
                   <div className="flex justify-between items-baseline mb-0.5">
@@ -327,7 +331,7 @@ const TemplateFive: React.FC<Props> = ({ data, onPageCountChange, sectionOrder: 
         return (
           certifications.length > 0 && (
             <section className="mb-5" data-section="certifications">
-              <h2 style={headingStyle}>CERTIFICATIONS</h2>
+              <h2 style={headingStyle}>{headingFor("CERTIFICATIONS", sectionTitles)}</h2>
               {certifications.map((cert, idx) => (
                 <div key={idx} className="mb-2 flex items-start">
                   <span className="mr-2" style={baseTextStyle}>–</span>
@@ -347,7 +351,7 @@ const TemplateFive: React.FC<Props> = ({ data, onPageCountChange, sectionOrder: 
         return (
           achievements.length > 0 && (
             <section className="mb-5" data-section="achievements">
-              <h2 style={headingStyle} className="page-break-after-avoid">ACHIEVEMENTS</h2>
+              <h2 style={headingStyle} className="page-break-after-avoid">{headingFor("ACHIEVEMENTS", sectionTitles)}</h2>
               {achievements.map((achievement, idx) => (
                 <AchievementRow
                   key={idx}
@@ -367,7 +371,7 @@ const TemplateFive: React.FC<Props> = ({ data, onPageCountChange, sectionOrder: 
         return (
           awards.length > 0 && (
             <section className="mb-5" data-section="awards">
-              <h2 style={headingStyle} className="page-break-after-avoid">AWARDS</h2>
+              <h2 style={headingStyle} className="page-break-after-avoid">{headingFor("AWARDS", sectionTitles)}</h2>
               {awards.map((award, idx) => (
                 <div key={idx} className="mb-2 flex items-start" style={baseTextStyle}>
                   <span className="mr-2">–</span>
@@ -386,7 +390,7 @@ const TemplateFive: React.FC<Props> = ({ data, onPageCountChange, sectionOrder: 
         return (
           volunteering.length > 0 && (
             <section className="mb-5" data-section="volunteering">
-              <h2 style={headingStyle} className="page-break-after-avoid">VOLUNTEERING</h2>
+              <h2 style={headingStyle} className="page-break-after-avoid">{headingFor("VOLUNTEERING", sectionTitles)}</h2>
               {volunteering.map((vol, idx) => (
                 <div key={idx} className="mb-3 page-break-inside-avoid">
                   <div className="flex justify-between items-baseline">
@@ -408,7 +412,7 @@ const TemplateFive: React.FC<Props> = ({ data, onPageCountChange, sectionOrder: 
         return (
           languages.length > 0 && (
             <section className="mb-5 page-break-inside-avoid" data-section="languages">
-              <h2 style={headingStyle}>LANGUAGES</h2>
+              <h2 style={headingStyle}>{headingFor("LANGUAGES", sectionTitles)}</h2>
               <div style={baseTextStyle}>
                 {languages.map((lang, idx) => (
                   <span key={idx}>
@@ -426,7 +430,7 @@ const TemplateFive: React.FC<Props> = ({ data, onPageCountChange, sectionOrder: 
         return (
           hobbies.length > 0 && (
             <section className="mb-5 page-break-inside-avoid" data-section="hobbies">
-              <h2 style={headingStyle}>HOBBIES</h2>
+              <h2 style={headingStyle}>{headingFor("HOBBIES", sectionTitles)}</h2>
               {hobbies.map((hobby, idx) => (
                 <div key={idx} className="mb-1">
                   {hobby.name && (
@@ -445,7 +449,7 @@ const TemplateFive: React.FC<Props> = ({ data, onPageCountChange, sectionOrder: 
         return (
           interests.length > 0 && (
             <section className="mb-5 page-break-inside-avoid" data-section="interests">
-              <h2 style={headingStyle}>INTERESTS</h2>
+              <h2 style={headingStyle}>{headingFor("INTERESTS", sectionTitles)}</h2>
               {interests.map((interest, idx) => (
                 <div key={idx} className="mb-1">
                   <span className="font-semibold" style={titleStyle}>{interest.name || interest.category}</span>
@@ -463,7 +467,7 @@ const TemplateFive: React.FC<Props> = ({ data, onPageCountChange, sectionOrder: 
         return (
           publications.length > 0 && (
             <section className="mb-5" data-section="publications">
-              <h2 style={headingStyle} className="page-break-after-avoid">PUBLICATIONS</h2>
+              <h2 style={headingStyle} className="page-break-after-avoid">{headingFor("PUBLICATIONS", sectionTitles)}</h2>
               {publications.map((pub, idx) => (
                 <div key={idx} className="mb-3 page-break-inside-avoid">
                   <div className="font-semibold flex items-center" style={titleStyle}>
@@ -489,7 +493,7 @@ const TemplateFive: React.FC<Props> = ({ data, onPageCountChange, sectionOrder: 
         return (
           references.length > 0 && (
             <section className="mb-5 page-break-inside-avoid" data-section="references">
-              <h2 style={headingStyle} className="page-break-after-avoid">REFERENCES</h2>
+              <h2 style={headingStyle} className="page-break-after-avoid">{headingFor("REFERENCES", sectionTitles)}</h2>
               {references.map((ref, idx) => (
                 <div key={idx} className="mb-3 page-break-inside-avoid">
                   <div className="font-semibold" style={titleStyle}>{ref.name || ref.relation}</div>
@@ -506,7 +510,7 @@ const TemplateFive: React.FC<Props> = ({ data, onPageCountChange, sectionOrder: 
         if (customSection && hasRenderableCustomSectionContent(customSection)) {
           return (
             <section className="mb-5">
-              <h2 style={headingStyle}>{customSection.sectionName.toUpperCase()}</h2>
+              <h2 style={headingStyle}>{customHeading(customSection.sectionName, sectionTitles)}</h2>
               <div className="space-y-2">
                 {customSection.fields.map((field) => {
                   const hasValue = field.fieldType === "list"
