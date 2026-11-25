@@ -145,6 +145,22 @@
       "cause": "10 new small split doors (resume-core resumeRegion/domainSkills/TemplatePreviewRenderer/blankEntries/formatDateResume/parseWarnings, enhancer verifyEnhancedRefresh/appliedFixes, foundation/ui Skeleton/Button; apiTypes is type-only and erased) and the reused logger/SafeHTML/layoutOptions/resumeMappers/educationPersistence/sanitizeHtml/imageUtils/apiErrorCode/useElapsedSeconds doors load beside the old-path bridges that other importers still use until Stage 5. Measured with next build: base 4ec6966d vs head 89dccbdc (the code commit; the next commit only adds this entry).",
       "measured_base": "4ec6966d",
       "measured_head": "89dccbdc"
+    },
+    {
+      "date": "2026-11-25",
+      "pr": 625,
+      "ado": 3664,
+      "title": "web candidate-features/profile import rewire (moved, not finished)",
+      "pages_grown": "5 of 207 routes grew (+2..+66 B raw), 47 shrank (-2..-382 B; /profile -177, /dashboard -280, /onboarding -282 B), 155 identical",
+      "max_page_growth_raw_bytes": 66,
+      "max_page": "/cover-letter/new/page",
+      "max_page_growth_gzip_bytes": 2,
+      "max_lazy_chunk_growth_raw_bytes": 0,
+      "lazy_chunks_grown": "0 of 34",
+      "total_static_js_growth_raw_bytes": -3867,
+      "cause": "profile imports its own userApi/education-data/bulletPoints/resumeMapper by relative path and reaches logger, ui (Modal, Tabs, MultiSelectAutocomplete, SearchableCombobox), utils (dateHelpers, formatDate) and resume-core (parseWarnings, resumeParsingApi) through split doors. The old-path bridges stay until Stage 5; five of them now have no production importer (only tests): @/utils/education-data, @/lib/bulletPoints, @/app/(user)/profile/_utils/resumeMapper, @/components/SearchableCombobox, @/components/common/MultiSelectAutocomplete - Stage 5 delete candidates. Measured with next build: base 4ec6966d vs head b8805140 (the code commit; later commits change tests and this log only).",
+      "measured_base": "4ec6966d",
+      "measured_head": "b8805140"
     }
   ],
   "limit_raw_bytes_per_page_and_per_lazy_chunk": 1024,

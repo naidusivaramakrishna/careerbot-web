@@ -1,8 +1,8 @@
-import { toISODate } from "@/utils/dateHelpers";
-import { degrees, streams } from "@/utils/education-data";
-import { Education } from "@/api/userApi";
+import { toISODate } from "@/modules/foundation/utils/doors/dateHelpers";
+import { degrees, streams } from "../../education-data";
+import { Education } from "../../userApi";
 import { ValidationError } from "../../_types/education-types";
-import { SearchableCombobox } from "@/components/SearchableCombobox";
+import { SearchableCombobox } from "@/modules/foundation/ui/doors/SearchableCombobox";
 
 interface Props {
   educationForm: Partial<Education>;

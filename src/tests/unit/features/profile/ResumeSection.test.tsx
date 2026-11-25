@@ -19,7 +19,7 @@ import React from 'react';
 const mockGetResume = vi.fn();
 const mockUploadResume = vi.fn();
 const mockDeleteResume = vi.fn();
-vi.mock('@/api/userApi', () => ({
+vi.mock('@/modules/candidate-features/profile/userApi', () => ({
   getResume: (...args: unknown[]) => mockGetResume(...args),
   uploadResume: (...args: unknown[]) => mockUploadResume(...args),
   deleteResume: (...args: unknown[]) => mockDeleteResume(...args),

@@ -1,4 +1,4 @@
-import { degrees, streams } from "@/utils/education-data";
+import { degrees, streams } from "../education-data";
 
 export function normalizeDegree(parsed: string | null): string | "" {
     if (!parsed) return "";

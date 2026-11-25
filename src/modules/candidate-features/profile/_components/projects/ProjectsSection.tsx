@@ -1,12 +1,12 @@
 "use client";
 import { useEffect, useState, useCallback } from "react";
 import { toast } from "sonner";
-import { Projects, deleteProject, getProjects, updateProjects } from "@/api/userApi";
+import { Projects, deleteProject, getProjects, updateProjects } from "../../userApi";
 import { addProjectItem } from "../../_utils/autoFillHelper";
 import { ExperienceSectionProps, ValidationError } from "../../_types/experience-types";
 import { useProfileContext } from "../../context/ProfileContext";
 import { useDashboardRefresh } from "@/modules/foundation/dashboard-refresh/doors/dashboardRefresh";
-import Modal from "@/components/common/Modal";
+import Modal from "@/modules/foundation/ui/doors/Modal";
 import ConfirmDeleteModal from "../ConfirmDeleteModal";
 import ProjectsEmptyState from "./ProjectsEmptyState";
 import ProjectsList from "./ProjectsList";

@@ -1,14 +1,14 @@
 import { CircleCheck, Sparkles } from 'lucide-react';
 import React, { forwardRef, useImperativeHandle, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { updateProfile } from '@/api/userApi';
+import { updateProfile } from '../userApi';
 import { ProfileData } from '../_types/ProfileData';
 import { useProfileContext } from '../context/ProfileContext';
 import { useDashboardRefresh } from '@/modules/foundation/dashboard-refresh/doors/dashboardRefresh';
 import { useAISuggestions } from '@/app/(resume)/builder/creation/_hooks/useAISuggestions';
 import AISuggestions from '@/app/(resume)/builder/creation/_components/editor/AISuggestions';
 import { InlineEditorContext } from '@/app/(resume)/builder/creation/_components/editor/InlineEditorContext';
-import { logger } from '@/lib/logger';
+import { logger } from '@/modules/foundation/logger/doors/logger';
 import { formatPhoneNumber } from '../_utils/resumeMapper';
 
 type ApiError = {

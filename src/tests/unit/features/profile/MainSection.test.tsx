@@ -29,7 +29,7 @@ const mockGetSkills = vi.fn();
 const mockGetEmploymentInfo = vi.fn();
 const mockGetProjects = vi.fn();
 
-vi.mock('@/api/userApi', () => ({
+vi.mock('@/modules/candidate-features/profile/userApi', () => ({
   getProfile: (...args: unknown[]) => mockGetProfile(...args),
   getProfilePicture: (...args: unknown[]) => mockGetProfilePicture(...args),
   uploadProfilePicture: (...args: unknown[]) => mockUploadProfilePicture(...args),

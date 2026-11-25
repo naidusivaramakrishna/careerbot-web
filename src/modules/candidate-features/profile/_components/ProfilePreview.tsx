@@ -1,6 +1,6 @@
 "use client";
 import DOMPurify from 'dompurify';
-import { formatDateRange } from '@/modules/foundation/utils/formatDate';
+import { formatDateRange } from '@/modules/foundation/utils/doors/formatDate';
 import { ProfileData } from '../_types/ProfileData';
 
 interface ProfilePreviewProps {

@@ -271,7 +271,8 @@ const LEFT_FOR_MOCK_REPOINT: Array<[string, string, number]> = [
   ["creation/_components/templates/CatalogueTab.tsx", "@/hooks/useCatalogues", 1],
   ["creation/_components/templates/TemplatesTab.tsx", "@/lib/imageUtils", 1],
   ["creation/_hooks/useAISuggestions.ts", "@/api/suggestionGenerationApi", 2],
-  ["creation/_hooks/useAISuggestions.ts", "@/lib/logger", 1],
+  // (useAISuggestions.ts "@/lib/logger" left this list in AB#3664: the profile tests that load it now mock the logger leaf, which the old
+  // bridge re-exports, so that import can be rewired without bypassing a mock)
   ["creation/_utils/sectionLevelRules.ts", "@/utils/careerLevelDetection", 1],
   ["start/_components/ResumeThumbnail.tsx", "@/api/enhancerApi", 1],
   ["start/_components/UploadResumeModal.tsx", "@/api/enhancerApi", 1],
@@ -319,9 +320,9 @@ describe("finish candidate-features/resume-builder import rewire (AB#3663)", () 
   });
 
   it("the imports left for the mock-repoint PR are all still there and still mocked by a test that loads them (no stale entry)", () => {
-    // 41 (file, specifier) rows = the 42 import statements the PR body lists as left for the mock repoint
-    expect(LEFT_FOR_MOCK_REPOINT).toHaveLength(41);
-    expect(LEFT_FOR_MOCK_REPOINT.reduce((n, [, , c]) => n + c, 0)).toBe(42);
+    // 40 (file, specifier) rows = the 42 import statements the AB#3663 PR body lists as left for the mock repoint, minus the one AB#3664 freed
+    expect(LEFT_FOR_MOCK_REPOINT).toHaveLength(40);
+    expect(LEFT_FOR_MOCK_REPOINT.reduce((n, [, , c]) => n + c, 0)).toBe(41);
     const tests = analyse(FILES);
     const stale = LEFT_FOR_MOCK_REPOINT.filter(([file, oldSpec, count]) => {
       const f = join(RB, file);

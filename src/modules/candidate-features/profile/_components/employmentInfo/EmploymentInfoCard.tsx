@@ -1,5 +1,5 @@
 import { MapPin, Pencil, Info } from "lucide-react";
-import { EmploymentInfo } from "@/api/userApi";
+import { EmploymentInfo } from "../../userApi";
 
 interface Props {
     emp?: Partial<EmploymentInfo>;

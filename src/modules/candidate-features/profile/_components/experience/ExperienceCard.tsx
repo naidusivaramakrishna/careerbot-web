@@ -1,7 +1,7 @@
 import { memo, useMemo } from "react";
 import { Briefcase, Calendar, MapPin, Pencil, Trash2 } from "lucide-react";
-import { formatDateRange } from "@/utils/formatDate";
-import { Experience } from "@/api/userApi";
+import { formatDateRange } from "@/modules/foundation/utils/doors/formatDate";
+import { Experience } from "../../userApi";
 import DOMPurify from 'dompurify';
 
 interface Props {

@@ -1,7 +1,7 @@
-import { ResumeExtractResponse, ContactField, SocialLinkField, TechnicalSkillItem, CertificationItem } from '@/api/resumeParsingApi';
+import { ResumeExtractResponse, ContactField, SocialLinkField, TechnicalSkillItem, CertificationItem } from '@/modules/candidate-features/resume-core/doors/resumeParsingApi';
 import { ProfileData } from '../_types/ProfileData';
-import { logger } from '@/lib/logger';
-import { bulletPointsToHtmlList } from '@/lib/bulletPoints';
+import { logger } from '@/modules/foundation/logger/doors/logger';
+import { bulletPointsToHtmlList } from '../bulletPoints';
 import { normalizeDegree, normalizeStream } from './education-normalizer';
 
 type AnyRecord = Record<string, unknown>;

@@ -2,13 +2,13 @@
 
 import { useEffect, useRef, useState, useCallback } from "react";
 import { toast } from "sonner";
-import { deleteCertification, Certification, getCertification, updateCertification } from "@/api/userApi";
+import { deleteCertification, Certification, getCertification, updateCertification } from "../../userApi";
 import { addCertificationItem } from "../../_utils/autoFillHelper";
 import { CertificationSectionProps, ValidationError } from "../../_types/certification-types";
 import CertificationForm from "./CertificationForm";
 import CertificationList from "./CertificationList";
 import ConfirmDeleteModal from "../ConfirmDeleteModal";
-import Modal from "@/components/common/Modal";
+import Modal from "@/modules/foundation/ui/doors/Modal";
 import CertificationEmptyState from "./CertificationEmptyState";
 import { useProfileContext } from "../../context/ProfileContext";
 import { useDashboardRefresh } from "@/modules/foundation/dashboard-refresh/doors/dashboardRefresh";

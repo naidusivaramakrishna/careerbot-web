@@ -1,7 +1,7 @@
 import { memo, useMemo } from "react";
 import { Award, Calendar, Pencil, Trash2 } from "lucide-react";
-import { formatDateRange } from "@/utils/formatDate";
-import { Certification } from "@/api/userApi";
+import { formatDateRange } from "@/modules/foundation/utils/doors/formatDate";
+import { Certification } from "../../userApi";
 
 interface Props {
     cert: Partial<Certification>;

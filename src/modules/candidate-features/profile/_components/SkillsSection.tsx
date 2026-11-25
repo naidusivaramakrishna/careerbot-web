@@ -1,13 +1,13 @@
 "use client"
 import { Plus, X } from 'lucide-react';
 import React, { useState, useEffect, useMemo, useCallback } from 'react'
-import { getSkills, deleteSkill, Skill } from '@/api/userApi';
+import { getSkills, deleteSkill, Skill } from '../userApi';
 import { addSkillItem } from '../_utils/autoFillHelper';
 import { toast } from "sonner";
 import { useProfileContext } from '../context/ProfileContext';
 import { useDashboardRefresh } from '@/modules/foundation/dashboard-refresh/doors/dashboardRefresh';
 import { ProfileData } from '../_types/ProfileData';
-import logger from '@/lib/logger';
+import logger from '@/modules/foundation/logger/doors/logger';
 import { suggestedSkills } from '../_utils/skillsData';
 
 interface SkillsSectionProps {

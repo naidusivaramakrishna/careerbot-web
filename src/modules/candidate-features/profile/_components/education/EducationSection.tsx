@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useCallback } from "react";
 import { toast } from "sonner";
-import { getEducation, updateEducation, deleteEducation, Education } from "@/api/userApi";
+import { getEducation, updateEducation, deleteEducation, Education } from "../../userApi";
 import { addEducationItem } from "../../_utils/autoFillHelper";
 import EducationList from "./EducationList";
 import EducationForm from "./EducationForm";
@@ -10,7 +10,7 @@ import { EducationSectionProps, ValidationError } from "../../_types/education-t
 import { useProfileContext } from "../../context/ProfileContext";
 import { useDashboardRefresh } from "@/modules/foundation/dashboard-refresh/doors/dashboardRefresh";
 import ConfirmDeleteModal from "../ConfirmDeleteModal";
-import Modal from "@/components/common/Modal";
+import Modal from "@/modules/foundation/ui/doors/Modal";
 import EducationEmptyState from "./EducationEmptyState";
 interface EducationSectionPropsWithAutoFill extends EducationSectionProps {
     isAutoFill?: boolean; // Flag to indicate if data is from resume/LinkedIn import
