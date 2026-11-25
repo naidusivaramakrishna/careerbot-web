@@ -9,11 +9,11 @@
  * Delete together with the bridges in Stage 5.
  */
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
-import { dirname, join, relative, resolve, sep } from "node:path";
+import { join, relative, sep } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-const SRC = join(process.cwd(), "src");
+import { SRC, factsOf, resolveSpec, walkTest } from "./mockWalkAB3690";
 const ROOTS = ["modules/b2c/jobmatch", "modules/candidate-features/ats"].map((r) => join(SRC, r));
 
 const walk = (dir: string): string[] =>
@@ -86,79 +86,23 @@ const NAVBAR_OLD = "@/app/(landing)/_components/LandingNavbar";
 // tests that mock a bypassed path and reach the modules only through a file that still imports the old path (none today)
 const ALLOWED_MOCKERS: string[] = [];
 
-const CODE_EXT = [".ts", ".tsx"];
-const resolveSpec = (from: string, spec: string): string | null => {
-  let base: string;
-  if (spec.startsWith("@/")) base = join(SRC, spec.slice(2));
-  else if (spec.startsWith(".")) base = resolve(dirname(from), spec);
-  else return null;
-  for (const c of [base, ...CODE_EXT.map((e) => base + e), ...CODE_EXT.map((e) => join(base, "index" + e))]) {
-    if (existsSync(c) && statSync(c).isFile()) return c;
-  }
-  return null;
-};
-const MOCK = /\bvi\s*\.\s*(?:mock|doMock|importActual|importMock)\s*(?:<[^>]*>)?\s*\(\s*["'`]([^"'`]+)["'`]/g;
-// every vi.mock / doMock / importActual / importMock target of a test AND of the test-side helpers it imports (AB#3690, Codex review);
-// `stops` = the targets the walk must not enter: only vi.mock / doMock whose factory does not load the real module back
-// (importOriginal / vi.importActual = a partial mock: the real module and its imports still load; vi.importActual alone mocks nothing)
-const isTestSide = (f: string) => f.startsWith(join(SRC, "tests") + sep) || /\.(test|spec)\.[cm]?[jt]sx?$/.test(f);
-const mockFacts = (testFile: string, text: string) => {
-  const all = new Set<string>();
-  const stops = new Set<string>();
-  const seen = new Set<string>();
-  const stack = [testFile];
-  while (stack.length) {
-    const f = stack.pop() as string;
-    if (seen.has(f)) continue;
-    seen.add(f);
-    const t = f === testFile ? text : readFileSync(f, "utf8");
-    const calls = [...t.matchAll(MOCK)];
-    calls.forEach((m, i) => {
-      const target = resolveSpec(f, m[1]);
-      if (!target) return;
-      all.add(target);
-      const end = Math.min(i + 1 < calls.length ? (calls[i + 1].index as number) : t.length, (m.index as number) + 600);
-      const isMock = /^vi\s*\.\s*(?:mock|doMock)\b/.test(m[0]);
-      if (isMock && !/importOriginal|importActual/.test(t.slice(m.index, end))) stops.add(target);
-    });
-    for (const sp of specifiers(t)) {
-      const r = resolveSpec(f, sp);
-      if (r && isTestSide(r)) stack.push(r);
-    }
-  }
-  return { all, stops };
-};
-const mockedBy = (file: string, text: string) => mockFacts(file, text).all;
 // files AB#3690 moved into ats later (api/resumeatsapi.ts, store/atsAnalysisStore.ts, _components/TargetRolePrompt.tsx): none of them
 // imported a REWIRED old path, and finishAts2Bridges.test.ts guards their own bypassed paths per consumer, so reaching one of them is not
 // a reach of this rewire (the walk still goes through them)
 const LATER_MOVES = ["api/resumeatsapi.ts", "store/atsAnalysisStore.ts", "_components/TargetRolePrompt.tsx"].map((f) => join(ROOTS[1], f));
-// does a test file reach one of the two modules' files through real imports (mocked modules are not entered)?
-const reachesModules = (testFile: string, text: string, roots: string[] = ROOTS): boolean => {
-  const mocked = mockFacts(testFile, text).stops;
-  const seen = new Set<string>();
-  const stack = [testFile];
-  while (stack.length) {
-    const f = stack.pop() as string;
-    if (seen.has(f)) continue;
-    seen.add(f);
-    if (f !== testFile && !LATER_MOVES.includes(f) && roots.some((r) => f.startsWith(r + sep))) return true;
-    const t = f === testFile ? text : readFileSync(f, "utf8");
-    for (const s of specifiers(t.replace(/\bimport\s+type\b[^;]*;/g, ""))) {
-      const r = resolveSpec(f, s);
-      if (r && !mocked.has(r)) stack.push(r);
-    }
-  }
-  return false;
-};
-const testFiles = () => walk(join(SRC, "tests")).filter((f) => /\.(test|spec)\.[cm]?[jt]sx?$/.test(f));
+// does a test file load one of the two modules' files at runtime? (AB#3690: mockWalkAB3690.walkTest, read from the TypeScript AST - full
+// mocks are not entered, partial mocks / automocks / vi.importActual are, mocks of test-side helpers that run count)
+const reachesModules = (testFile: string, text: string, roots: string[] = ROOTS): boolean =>
+  [...walkTest(testFile, text).reached].some((f) => f !== testFile && !LATER_MOVES.includes(f) && roots.some((r) => f.startsWith(r + sep)));
+// every test file under src (also the co-located ones under src/api, src/app, src/modules)
+const testFiles = () => walk(SRC).filter((f) => /\.(test|spec)\.[cm]?[jt]sx?$/.test(f));
 const offenders = (bypassed: string[], roots: string[] = ROOTS) => {
   const targets = new Set(bypassed.map((p) => resolveSpec(SRC + "/x", p)).filter((x): x is string => !!x));
   return testFiles()
     .filter((f) => {
       const text = readFileSync(f, "utf8");
-      const m = mockedBy(f, text);
-      return [...m].some((x) => targets.has(x)) && reachesModules(f, text, roots);
+      // only vi.mock / vi.doMock declare a mock (vi.importActual / importMock load the real module, they replace nothing)
+      return [...walkTest(f, text).mocked].some((x) => targets.has(x)) && reachesModules(f, text, roots);
     })
     .map(rel)
     .filter((f) => !ALLOWED_MOCKERS.includes(f));
@@ -208,31 +152,42 @@ describe("b2c/jobmatch + candidate-features/ats import rewire (AB#3642)", () => 
     const reverted = readFileSync(join(SRC, "modules/b2c/jobmatch/Overview.tsx"), "utf8").replace("./ui/LoadingAnimation", "@/app/(jobs)/jobmatch/_components/ui/LoadingAnimation");
     expect(legacyOf(reverted)).toContain("@/app/(jobs)/jobmatch/_components/ui/LoadingAnimation");
     const probe = `vi.mock(\n  "@/api/resumeApi",\n  () => ({}))`;
-    const hit = [...probe.matchAll(MOCK)].map((m) => m[1]);
-    expect(hit).toEqual(["@/api/resumeApi"]);
+    expect(factsOf(join(SRC, "tests/unit/x.test.ts"), probe).mocks.map((m) => m.id)).toEqual(["@/api/resumeApi"]);
     // synthetic test file: it mocks a bypassed old path and renders the module, so the scan must flag it (and must not, when the module is mocked away)
     const fake = join(SRC, "tests/unit/synthetic.test.tsx");
     const vacuous = `import Overview from "@/modules/b2c/jobmatch/Overview";\nvi.mock("@/api/resumeApi", () => ({}));`;
-    expect(mockedBy(fake, vacuous).has(resolveSpec(fake, "@/api/resumeApi") as string)).toBe(true);
+    expect(walkTest(fake, vacuous).mocked.has(resolveSpec(fake, "@/api/resumeApi") as string)).toBe(true);
     expect(reachesModules(fake, vacuous)).toBe(true);
     expect(reachesModules(fake, `import x from "@/utils/validators";`)).toBe(false);
     expect(reachesModules(fake, vacuous, [ROOTS[1]])).toBe(false); // roots scoping: jobmatch-only reach is not an ATS reach
-    // a partial mock (importOriginal) or a bare vi.importActual still loads the real module, so the walk goes on through it
-    // (probe specifiers are interpolated, so this file's own text never looks like a real mock or import to the scanners)
+    // only a FULL mock stops the walk: importOriginal (any parameter name), vi.importActual inside the factory, automock (no factory)
+    // and a bare vi.importActual all load the real module
     const OLD_OVERVIEW = "@/app/(jobs)/jobmatch/_components/Overview"; // old-path bridge of modules/b2c/jobmatch/Overview.tsx
     const importOld = `import O from "${OLD_OVERVIEW}";`;
-    expect(reachesModules(fake, `vi.mock("${OLD_OVERVIEW}", async (importOriginal) => ({ ...(await importOriginal()) }));\n${importOld}`, [ROOTS[0]])).toBe(true);
-    expect(reachesModules(fake, `vi.mock("${OLD_OVERVIEW}", () => ({}));\n${importOld}`, [ROOTS[0]])).toBe(false);
-    const H = { harness: "@/tests/unit/features/mock-interview/mockInterviewPageHarness", useAuth: "@/hooks/useAuth", resumeApi: "@/api/resumeApi" };
-    const actualOnly = mockFacts(fake, `const real = await vi.importActual("${H.resumeApi}");`);
-    expect(actualOnly.all.has(resolveSpec(fake, H.resumeApi) as string)).toBe(true); // still counted as a mock fact (over-reports, never misses)
-    expect(actualOnly.stops.size).toBe(0); // but it never stops the walk
-    // mocks inside an imported test helper count too (the mock-interview page harness: full useAuth mock, partial resumeApi mock)
-    const harness = mockFacts(fake, `import "${H.harness}";`);
-    expect(harness.all.has(resolveSpec(fake, H.useAuth) as string)).toBe(true);
-    expect(harness.stops.has(resolveSpec(fake, H.useAuth) as string)).toBe(true);
-    expect(harness.all.has(resolveSpec(fake, H.resumeApi) as string)).toBe(true);
-    expect(harness.stops.has(resolveSpec(fake, H.resumeApi) as string)).toBe(false);
+    const viaMock = (factory: string) => reachesModules(fake, `vi.mock("${OLD_OVERVIEW}"${factory});\n${importOld}`, [ROOTS[0]]);
+    expect(viaMock(", () => ({})")).toBe(false);
+    expect(viaMock(", async (importOriginal) => ({ ...(await importOriginal()) })")).toBe(true);
+    expect(viaMock(", async (orig) => ({ ...(await orig()) })")).toBe(true);
+    expect(viaMock(`, async () => ({ ...(await vi.importActual("${OLD_OVERVIEW}")) })`)).toBe(true);
+    expect(viaMock("")).toBe(true);
+    expect(reachesModules(fake, `vi.mock("${OLD_OVERVIEW}", () => ({}));\nconst real = await vi.importActual("${OLD_OVERVIEW}");`, [ROOTS[0]])).toBe(true);
+    expect(reachesModules(fake, `import type O from "${OLD_OVERVIEW}";`, [ROOTS[0]])).toBe(false);
+    // vi.importActual is a load, not a mock: it never makes a test an offender
+    const H = { harness: "@/tests/unit/features/mock-interview/mockInterviewPageHarness", useAuth: "@/hooks/useAuth", resumeApi: "@/api/resumeApi",
+      helper: "@/tests/unit/refactor/mockWalkAB3690.fixture" };
+    expect(walkTest(fake, `const real = await vi.importActual("${H.resumeApi}");`).mocked.size).toBe(0);
+    // mocks inside a test-side helper count when the helper runs (the mock-interview page harness: full useAuth mock, partial resumeApi
+    // mock), and not when the test fully mocks the helper itself (fixture mockWalkAB3690.fixture.ts fully mocks the ATS scan API)
+    const harness = walkTest(fake, `import "${H.harness}";`);
+    expect(harness.mocked.has(resolveSpec(fake, H.useAuth) as string)).toBe(true);
+    expect(harness.full.has(resolveSpec(fake, H.useAuth) as string)).toBe(true);
+    expect(harness.mocked.has(resolveSpec(fake, H.resumeApi) as string)).toBe(true);
+    expect(harness.full.has(resolveSpec(fake, H.resumeApi) as string)).toBe(false);
+    const leaf = resolveSpec(fake, "@/modules/candidate-features/ats/api/resumeatsapi") as string;
+    expect(walkTest(fake, `import "${H.helper}";`).full.has(leaf)).toBe(true);
+    expect(walkTest(fake, `vi.mock("${H.helper}", () => ({}));\nimport "${H.helper}";`).full.has(leaf)).toBe(false);
+    // the AST scan ignores this file's own probe strings
+    expect(factsOf(join(SRC, "tests/unit/refactor/finishJobmatchAtsRewire.test.ts"), readFileSync(join(SRC, "tests/unit/refactor/finishJobmatchAtsRewire.test.ts"), "utf8")).mocks).toEqual([]);
     expect(reachesModules(join(SRC, "tests/unit/features/jobmatch/Overview.test.tsx"), readFileSync(join(SRC, "tests/unit/features/jobmatch/Overview.test.tsx"), "utf8"))).toBe(true);
   });
 });
