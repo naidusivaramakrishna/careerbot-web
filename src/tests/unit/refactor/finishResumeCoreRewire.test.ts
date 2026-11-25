@@ -44,11 +44,8 @@ const KEPT_LEGACY: Record<string, string[]> = {
   // @/lib/resumeRegion and the hooks' @/api/resumeApi were rewired to the own leaves and REVERTED: a next build showed they push builder/start,
   // builder/start/list and templates pages past +1 KB raw (+1277 B); they stay on the old paths until Stage 5
   "resumeApi.ts": ["@/app/(resume)/builder/creation/_context/ResumeContext", "@/lib/resumeRegion"],
-  "resumeMappers.ts": [
-    "@/app/(resume)/builder/creation/_context/ResumeContext",
-    // targetRole lives in b2c/jobs; W3 forbids resume-core -> b2c
-    "@/utils/targetRole",
-  ],
+  // (AB#3690 re-homed targetRole into this module: resumeMappers now imports ./targetRole)
+  "resumeMappers.ts": ["@/app/(resume)/builder/creation/_context/ResumeContext"],
   // coverLetterResume / types/coverLetter live in b2c/cover-letter; W3 forbids the b2c home (cover-letter pass 2 owns them)
   "hooks/useHasParsedResume.ts": ["@/api/resumeApi", "@/lib/coverLetterResume"],
   "hooks/useLatestParsedResume.ts": ["@/api/resumeApi", "@/lib/coverLetterResume", "@/types/coverLetter"],
@@ -97,11 +94,11 @@ describe("resume-core import rewire: useStructureNames -> ../structureNames", ()
       "resumeParsingApi.ts": ["@/modules/foundation/http/doors/http", "@/modules/foundation/logger", "./types/api.types"],
       "suggestionGenerationApi.ts": ["@/modules/foundation/http/doors/http"],
       "hooks/useCatalogues.ts": ["@/modules/foundation/http/doors/http", "@/modules/foundation/logger"],
-      "resumeMappers.ts": ["@/modules/candidate-features/profile/doors/educationPersistence", "./blankEntries", "@/modules/candidate-features/resume-builder/doors/customSectionIdentity"],
+      "resumeMappers.ts": ["@/modules/candidate-features/profile/doors/educationPersistence", "./blankEntries", "@/modules/candidate-features/resume-builder/doors/customSectionIdentity", "./targetRole"],
     };
     for (const [f, targets] of Object.entries(want)) for (const t of targets) expect(specifiers(f), `${f} -> ${t}`).toContain(t);
     for (const f of Object.keys(want)) {
-      for (const old of ["@/lib/http", "@/lib/logger", "@/types/api.types", "./userApi", "@/utils/educationPersistence", "@/utils/blankEntries"])
+      for (const old of ["@/lib/http", "@/lib/logger", "@/types/api.types", "./userApi", "@/utils/educationPersistence", "@/utils/blankEntries", "@/utils/targetRole"])
         expect(specifiers(f), `${f} !-> ${old}`).not.toContain(old);
     }
   });

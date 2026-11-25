@@ -177,6 +177,22 @@
     },
     {
       "date": "2026-11-25",
+      "pr": 634,
+      "ado": 3690,
+      "title": "web candidate-features/ats finish pass: resumeatsapi, atsAnalysisStore, TargetRolePrompt into ats, targetRole into resume-core (moved, not finished)",
+      "pages_grown": "41 of 207 routes grew (most layouts +234..+240 B: the shared chunk now holds the ATS store bridge beside its leaf), 15 shrank (-2..-75 B), 151 identical",
+      "max_page_growth_raw_bytes": 479,
+      "max_page": "/(resume)/atslogin/report/page",
+      "max_page_growth_gzip_bytes": 195,
+      "max_lazy_chunk_growth_raw_bytes": 1,
+      "lazy_chunks_grown": "1 of 34 (+1 B); 1 more changed by 0 B raw",
+      "total_static_js_growth_raw_bytes": 1943,
+      "cause": "the old paths src/api/resumeatsapi.ts, src/lib/atsAnalysisStore.ts, src/components/common/TargetRolePrompt.tsx and src/utils/targetRole.ts are bridges that importers outside ats keep loading (resumeNavMemory, the report page, the dashboard, the builder upload modal) beside the moved leaves; plus three small split doors (enhancer enhancerApi + aiScanResponse, resume-core targetRole). Until Stage 5. Measured with next build: base 344d903a vs head c754a90f (the code commit; the later commits change only test files and this log).",
+      "measured_base": "344d903a",
+      "measured_head": "c754a90f"
+    },
+    {
+      "date": "2026-11-25",
       "pr": 628,
       "ado": 3665,
       "title": "web resume-builder part 6: ResumeContext + last 22 used builder files moved, bridges at old paths (moved, not finished)",

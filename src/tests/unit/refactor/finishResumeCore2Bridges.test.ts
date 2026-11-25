@@ -148,7 +148,8 @@ const RELATIVE: Record<string, string[]> = {
   // AB#3644 pass 2: ./userApi shim removed (resumeApi reads the profile through the profile split door); ./types/api.types replaces the self-bridge
   [`${RC}resumeApi.ts`]: ["./layoutOptions", "./types/api.types", "./types/api.types"],
   [`${RC}resumeParsingApi.ts`]: ["./types/api.types"],
-  [`${RC}resumeMappers.ts`]: ["./blankEntries"],
+  // AB#3690: ./targetRole (targetRole re-homed into resume-core; it replaced the @/utils/targetRole bridge)
+  [`${RC}resumeMappers.ts`]: ["./targetRole", "./blankEntries"],
   [`${RC}components/templates/index.ts`]: ["./TemplatePreviewRenderer"],
   [`${RC}hooks/useStructureNames.ts`]: ["../structureNames", "./useInstitutionResource"],
 };

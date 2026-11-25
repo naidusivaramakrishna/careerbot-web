@@ -1,6 +1,6 @@
 /**
  * Stage 3 candidate-features/ats, finish slice (AB#3548): 11 real ATS files (4 of them, HomePage/FeaturesSection/ResumeUpload/ResumeUploadModal, were deleted again by the 2026-11-24 develop2 sync, develop2 #601) moved into src/modules/candidate-features/ats/ by git mv
- * (byte-identical, except import lines: the moved login/upload files reach each other and src/api/resumeatsapi.ts (which stays, see PR) by the new or old specifiers). Each old path is a bridge that re-exports its own
+ * (byte-identical, except import lines: the moved login/upload files reach each other and src/api/resumeatsapi.ts (which stayed then; AB#3690 moved it to ats/api/) by the new or old specifiers). Each old path is a bridge that re-exports its own
  * moved leaf. Proves: every old path exposes exactly the runtime names the file had before the move and each value is the very same
  * object as the moved leaf's; the bridge text is exactly the repo bridge style ("use client" kept on line 1 for client files).
  * Delete together with the bridges in Stage 5.
