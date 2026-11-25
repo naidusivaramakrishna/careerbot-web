@@ -132,7 +132,7 @@
     },
     {
       "date": "2026-11-25",
-      "pr": null,
+      "pr": 626,
       "ado": 3663,
       "title": "web candidate-features/resume-builder import rewires (moved, not finished)",
       "pages_grown": "43 of 207 routes grew by more than 10 B raw: /(resume)/templates/page +587, /(resume)/builder/creation/[resumeId]/page +333, /(resume)/builder/start/list/page +249, /cover-letter/new/page +206, /institution/layout +191, 20 layouts/pages +140 (shared chunk), /(resume)/builder/start/page +134, 19 pages +54..+67; 1 route +6 B; the other 163 routes +3 B (build-hash bytes in the webpack runtime; base-vs-base noise is +-4 B)",
