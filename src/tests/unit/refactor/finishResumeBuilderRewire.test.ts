@@ -229,51 +229,53 @@ const offenders = (files: string[], virtual?: Map<string, string>) => {
   }
   return out;
 };
-// Left on purpose for a mock-repoint PR (after the builder move lands): [file under resume-builder, old specifier]. Each consumer is loaded
-// by a test that mocks that old path, so rewiring it would silently bypass the mock. Checked below: still imported, and still mocked.
-const LEFT_FOR_MOCK_REPOINT: Array<[string, string]> = [
-  ["creation/_components/PreviewPanel.tsx", "@/api/enhancerApi"],
-  ["creation/_components/PreviewPanel.tsx", "@/hooks/useCatalogues"],
-  ["creation/_components/PreviewPanel.tsx", "@/utils/careerLevelDetection"],
-  ["creation/_components/ResumeRegionSelect.tsx", "@/api/enhancerApi"],
-  ["creation/_components/editor/EditorTab.tsx", "@/api/enhancerApi"],
-  ["creation/_components/editor/sections/Achievements.tsx", "@/api/enhancerApi"],
-  ["creation/_components/editor/sections/Awards.tsx", "@/api/enhancerApi"],
-  ["creation/_components/editor/sections/BarAdmissionsAndLicenses.tsx", "@/api/enhancerApi"],
-  ["creation/_components/editor/sections/CertificatesAndClearances.tsx", "@/api/enhancerApi"],
-  ["creation/_components/editor/sections/Certifications.tsx", "@/api/enhancerApi"],
-  ["creation/_components/editor/sections/ConferencePresentations.tsx", "@/api/enhancerApi"],
-  ["creation/_components/editor/sections/EditorialActivities.tsx", "@/api/enhancerApi"],
-  ["creation/_components/editor/sections/Education.tsx", "@/api/enhancerApi"],
-  ["creation/_components/editor/sections/Hobbies.tsx", "@/api/enhancerApi"],
-  ["creation/_components/editor/sections/Interests.tsx", "@/api/enhancerApi"],
-  ["creation/_components/editor/sections/Internships.tsx", "@/api/enhancerApi"],
-  ["creation/_components/editor/sections/Languages.tsx", "@/api/enhancerApi"],
-  ["creation/_components/editor/sections/Licenses.tsx", "@/api/enhancerApi"],
-  ["creation/_components/editor/sections/MaritimeCertifications.tsx", "@/api/enhancerApi"],
-  ["creation/_components/editor/sections/Patents.tsx", "@/api/enhancerApi"],
-  ["creation/_components/editor/sections/PortsExperience.tsx", "@/api/enhancerApi"],
-  ["creation/_components/editor/sections/Projects.tsx", "@/api/enhancerApi"],
-  ["creation/_components/editor/sections/Publications.tsx", "@/api/enhancerApi"],
-  ["creation/_components/editor/sections/References.tsx", "@/api/enhancerApi"],
-  ["creation/_components/editor/sections/ResearchGrants.tsx", "@/api/enhancerApi"],
-  ["creation/_components/editor/sections/SeaServiceRecord.tsx", "@/api/enhancerApi"],
-  ["creation/_components/editor/sections/ServiceRecord.tsx", "@/api/enhancerApi"],
-  ["creation/_components/editor/sections/Skills.tsx", "@/api/enhancerApi"],
-  ["creation/_components/editor/sections/VesselsOperated.tsx", "@/api/enhancerApi"],
-  ["creation/_components/editor/sections/Volunteering.tsx", "@/api/enhancerApi"],
-  ["creation/_components/editor/sections/WorkExperience.tsx", "@/api/enhancerApi"],
-  ["creation/_components/job/JobMatchTab.tsx", "@/api/jobsApi"],
-  ["creation/_components/score/ScoreTab.tsx", "@/api/enhancerApi"],
-  ["creation/_components/templates/CatalogueTab.tsx", "@/app/browse-templates/_components/CatalogueThumbnail"],
-  ["creation/_components/templates/CatalogueTab.tsx", "@/hooks/useCatalogues"],
-  ["creation/_components/templates/TemplatesTab.tsx", "@/lib/imageUtils"],
-  ["creation/_hooks/useAISuggestions.ts", "@/api/suggestionGenerationApi"],
-  ["creation/_hooks/useAISuggestions.ts", "@/lib/logger"],
-  ["creation/_utils/sectionLevelRules.ts", "@/utils/careerLevelDetection"],
-  ["start/_components/ResumeThumbnail.tsx", "@/api/enhancerApi"],
-  ["start/_components/UploadResumeModal.tsx", "@/api/enhancerApi"],
-  ["start/_components/UploadResumeModal.tsx", "@/utils/resumeMappers"],
+// Left on purpose for a mock-repoint PR (after the builder move lands): [file under resume-builder, old specifier, number of import
+// statements of that specifier in the file]. Each consumer is loaded by a test that mocks that old path, so rewiring any of those imports
+// would silently bypass the mock. Checked below: exactly that many import statements are still there, and the path is still mocked by a test
+// that loads the file. (JobMatchTab's two @/api/jobsApi imports are also mocked, but they stay for the W3 wall: candidate-features may not
+// import b2c - not listed here.)
+const LEFT_FOR_MOCK_REPOINT: Array<[string, string, number]> = [
+  ["creation/_components/PreviewPanel.tsx", "@/api/enhancerApi", 1],
+  ["creation/_components/PreviewPanel.tsx", "@/hooks/useCatalogues", 1],
+  ["creation/_components/PreviewPanel.tsx", "@/utils/careerLevelDetection", 1],
+  ["creation/_components/ResumeRegionSelect.tsx", "@/api/enhancerApi", 1],
+  ["creation/_components/editor/EditorTab.tsx", "@/api/enhancerApi", 1],
+  ["creation/_components/editor/sections/Achievements.tsx", "@/api/enhancerApi", 1],
+  ["creation/_components/editor/sections/Awards.tsx", "@/api/enhancerApi", 1],
+  ["creation/_components/editor/sections/BarAdmissionsAndLicenses.tsx", "@/api/enhancerApi", 1],
+  ["creation/_components/editor/sections/CertificatesAndClearances.tsx", "@/api/enhancerApi", 1],
+  ["creation/_components/editor/sections/Certifications.tsx", "@/api/enhancerApi", 1],
+  ["creation/_components/editor/sections/ConferencePresentations.tsx", "@/api/enhancerApi", 1],
+  ["creation/_components/editor/sections/EditorialActivities.tsx", "@/api/enhancerApi", 1],
+  ["creation/_components/editor/sections/Education.tsx", "@/api/enhancerApi", 1],
+  ["creation/_components/editor/sections/Hobbies.tsx", "@/api/enhancerApi", 1],
+  ["creation/_components/editor/sections/Interests.tsx", "@/api/enhancerApi", 1],
+  ["creation/_components/editor/sections/Internships.tsx", "@/api/enhancerApi", 1],
+  ["creation/_components/editor/sections/Languages.tsx", "@/api/enhancerApi", 1],
+  ["creation/_components/editor/sections/Licenses.tsx", "@/api/enhancerApi", 1],
+  ["creation/_components/editor/sections/MaritimeCertifications.tsx", "@/api/enhancerApi", 1],
+  ["creation/_components/editor/sections/Patents.tsx", "@/api/enhancerApi", 1],
+  ["creation/_components/editor/sections/PortsExperience.tsx", "@/api/enhancerApi", 1],
+  ["creation/_components/editor/sections/Projects.tsx", "@/api/enhancerApi", 1],
+  ["creation/_components/editor/sections/Publications.tsx", "@/api/enhancerApi", 1],
+  ["creation/_components/editor/sections/References.tsx", "@/api/enhancerApi", 1],
+  ["creation/_components/editor/sections/ResearchGrants.tsx", "@/api/enhancerApi", 1],
+  ["creation/_components/editor/sections/SeaServiceRecord.tsx", "@/api/enhancerApi", 1],
+  ["creation/_components/editor/sections/ServiceRecord.tsx", "@/api/enhancerApi", 1],
+  ["creation/_components/editor/sections/Skills.tsx", "@/api/enhancerApi", 1],
+  ["creation/_components/editor/sections/VesselsOperated.tsx", "@/api/enhancerApi", 1],
+  ["creation/_components/editor/sections/Volunteering.tsx", "@/api/enhancerApi", 1],
+  ["creation/_components/editor/sections/WorkExperience.tsx", "@/api/enhancerApi", 1],
+  ["creation/_components/score/ScoreTab.tsx", "@/api/enhancerApi", 1],
+  ["creation/_components/templates/CatalogueTab.tsx", "@/app/browse-templates/_components/CatalogueThumbnail", 1],
+  ["creation/_components/templates/CatalogueTab.tsx", "@/hooks/useCatalogues", 1],
+  ["creation/_components/templates/TemplatesTab.tsx", "@/lib/imageUtils", 1],
+  ["creation/_hooks/useAISuggestions.ts", "@/api/suggestionGenerationApi", 2],
+  ["creation/_hooks/useAISuggestions.ts", "@/lib/logger", 1],
+  ["creation/_utils/sectionLevelRules.ts", "@/utils/careerLevelDetection", 1],
+  ["start/_components/ResumeThumbnail.tsx", "@/api/enhancerApi", 1],
+  ["start/_components/UploadResumeModal.tsx", "@/api/enhancerApi", 1],
+  ["start/_components/UploadResumeModal.tsx", "@/utils/resumeMappers", 1],
 ];
 const FILES = [...walk(SRC), ...walk(join(ROOT, "tests")), SETUP];
 
@@ -316,19 +318,23 @@ describe("finish candidate-features/resume-builder import rewire (AB#3663)", () 
     expect(REWRITTEN.filter(([file, , oldSpec]) => !proven.has(resolveSpec(join(RB, file), oldSpec)))).toEqual([]);
   });
 
-  it("the imports left for the mock-repoint PR are still there and still mocked by a test that loads them (no stale entry)", () => {
-    expect(LEFT_FOR_MOCK_REPOINT).toHaveLength(42);
+  it("the imports left for the mock-repoint PR are all still there and still mocked by a test that loads them (no stale entry)", () => {
+    // 41 (file, specifier) rows = the 42 import statements the PR body lists as left for the mock repoint
+    expect(LEFT_FOR_MOCK_REPOINT).toHaveLength(41);
+    expect(LEFT_FOR_MOCK_REPOINT.reduce((n, [, , c]) => n + c, 0)).toBe(42);
     const tests = analyse(FILES);
-    const stale = LEFT_FOR_MOCK_REPOINT.filter(([file, oldSpec]) => {
+    const stale = LEFT_FOR_MOCK_REPOINT.filter(([file, oldSpec, count]) => {
       const f = join(RB, file);
       const text = stripComments(readFileSync(f, "utf8"));
-      const imported = text.includes(`"${oldSpec}"`) || text.includes(`'${oldSpec}'`);
+      const q = oldSpec.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const imports = [...text.matchAll(new RegExp(`\\b(?:from|import)\\s*["']${q}["']`, "g"))].length;
       const old = resolveSpec(f, oldSpec) as string;
       const mocked = tests.some(({ seen, norm, mocked: m }) => seen.has(norm(noExt(f))) && m.has(norm(old)));
-      return !(imported && mocked);
+      return !(imports === count && mocked);
     });
     expect(stale).toEqual([]);
   });
+
 
   it("no test that mocks an old path loads a rewired consumer that bypasses it (transitive import walk)", () => {
     expect(offenders(FILES)).toEqual([]);
