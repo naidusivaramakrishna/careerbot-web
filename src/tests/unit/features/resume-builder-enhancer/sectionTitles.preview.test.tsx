@@ -1,11 +1,14 @@
 /**
  * A section the user renamed ("Rename" in a section's menu) shows its new name as the heading in the preview, in every
- * template the builder previews with. The download is sent the same names (section_titles); see sectionTitles.export.test.
+ * template the builder previews with. Sending the names with the download (section_titles) is part 2's change
+ * (feature/resume-builder-section-menu) and careerbot-api #898's; this file covers the preview templates only.
  *
  * Each template is rendered with data in every section; the headings it draws are read from a default render (no names),
  * and the same render with a name for every section must have a new heading in place of each of them.
  */
 import React from "react";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render } from "@testing-library/react";
 import type { ResumeData, ResumeStyle } from "@/app/(resume)/builder/creation/_context/ResumeContext";
@@ -23,6 +26,7 @@ const ALL_SECTIONS = vi.hoisted(() => [
   "Achievements", "Awards", "Volunteering", "Hobbies", "Interests", "Languages", "Publications", "References", "Hobby Club",
 ]);
 
+import { customHeading, headingFor, sectionTitleOf } from "@/app/(resume)/builder/creation/_utils/sectionTitles";
 import TemplateOne from "@/app/(resume)/builder/creation/_components/templates/TemplateOne";
 import TemplateTwo from "@/app/(resume)/builder/creation/_components/templates/TemplateTwo";
 import TemplateThree from "@/app/(resume)/builder/creation/_components/templates/TemplateThree";
@@ -153,8 +157,8 @@ describe.each(domainTemplates)("%s: the Core Competencies section is its own sec
 
   it("renaming Skills does not rename it", () => {
     const renamed = headings({ Skills: "Toolbox" });
-    expect(renamed.filter((h) => h === "TOOLBOX").length).toBeLessThanOrEqual(1);
-    expect(renamed).toContain("CORE COMPETENCIES");
+    expect(renamed.filter((h) => h === "TOOLBOX")).toHaveLength(1);
+    expect(renamed.filter((h) => h === "CORE COMPETENCIES")).toHaveLength(1);
   });
 
   it("renaming it changes its heading only", () => {
@@ -162,5 +166,91 @@ describe.each(domainTemplates)("%s: the Core Competencies section is its own sec
     expect(renamed.filter((h) => h === "STRONG POINTS")).toHaveLength(1);
     expect(renamed).not.toContain("CORE COMPETENCIES");
     expect(headings()).toContain("CORE COMPETENCIES");
+  });
+});
+
+describe("sectionTitles: whose name a section takes", () => {
+  it("takes only the map's own, non-blank names", () => {
+    expect(sectionTitleOf({ Skills: "Tools" }, "Skills")).toBe("Tools");
+    expect(sectionTitleOf({ Skills: "   " }, "Skills")).toBeUndefined();
+    expect(sectionTitleOf(undefined, "Skills")).toBeUndefined();
+    for (const name of ["constructor", "toString", "__proto__", "hasOwnProperty"]) {
+      expect(sectionTitleOf({}, name), name).toBeUndefined();
+      expect(customHeading(name, {}), name).toBe(name.toUpperCase());
+    }
+    expect(headingFor("SKILLS", { Skills: " " })).toBe("SKILLS");
+    // a name the map only inherits is not the user's
+    const inherited = Object.create({ Skills: "Inherited", "Hobby Club": "Inherited" }) as Record<string, string>;
+    expect(sectionTitleOf(inherited, "Skills")).toBeUndefined();
+    expect(headingFor("SKILLS", inherited)).toBe("SKILLS");
+    expect(customHeading("Hobby Club", inherited)).toBe("HOBBY CLUB");
+  });
+
+  it("gives a section the user created under a standard section's name its own name: the standard one owns the rename", () => {
+    expect(customHeading("Projects", { Projects: "Portfolio" })).toBe("PROJECTS");
+    expect(customHeading("Licenses and Credentials", { "Licenses and Credentials": "Licences" })).toBe("LICENSES AND CREDENTIALS");
+    expect(customHeading("Hobby Club", { "Hobby Club": "Clubs" })).toBe("CLUBS");
+    expect(customHeading("Core Competencies", { "Core Competencies": "Strong Points" })).toBe("STRONG POINTS");
+    expect(headingFor("PROJECTS", { Projects: "Portfolio" })).toBe("PORTFOLIO");
+  });
+
+  it("knows every standard section of the editor (EditorTab's SECTION_KEY_MAP) as standard", () => {
+    const source = readFileSync(
+      resolve(process.cwd(), "src/app/(resume)/builder/creation/_components/editor/EditorTab.tsx"), "utf8");
+    const block = source.match(/const SECTION_KEY_MAP[^=]*=\s*\{([\s\S]*?)\}\s*as const;/)?.[1] ?? "";
+    const names = [...block.matchAll(/"([^"]+)"\s*:/g)].map((m) => m[1]);
+    expect(names.length).toBeGreaterThanOrEqual(29);
+    for (const name of names) expect(customHeading(name, { [name]: "Renamed" }), name).toBe(name.toUpperCase());
+  });
+});
+
+// A resume from before the backend reserved the standard names can hold a section the user created called "Projects"
+// next to the standard Projects (EditorTab: the standard section always wins). Renaming Projects renames that one only.
+const withLegacyProjects = {
+  ...(data as unknown as Record<string, unknown>),
+  customSections: [
+    { id: "cs-projects", sectionName: "Projects", fields: [{ id: "f", fieldName: "Note", fieldType: "text", value: "Old projects note" }] },
+    { id: "cs-ctor", sectionName: "constructor", fields: [{ id: "g", fieldName: "Note", fieldType: "text", value: "Builders guild" }] },
+  ],
+};
+
+describe.each(domainTemplates)("%s: a section the user created", (_name, Template) => {
+  const Tpl = Template as unknown as React.ComponentType<Record<string, unknown>>;
+  const headings = (titles?: Record<string, string>) =>
+    textOf(<Tpl data={withLegacyProjects} style={style} careerLevel="Mid-Level" domainFamily="healthcare"
+      sectionOrder={ALL_SECTIONS} sectionTitles={titles} />).headings;
+
+  it("named like a standard section keeps its name when the standard one is renamed", () => {
+    const renamed = headings({ Projects: "Portfolio" });
+    expect(renamed.filter((h) => h === "PORTFOLIO")).toHaveLength(1);
+    expect(renamed).toContain("PROJECTS");
+  });
+
+  it("named like an Object member (constructor) draws its own name", () => {
+    expect(headings({})).toContain("CONSTRUCTOR");
+  });
+
+  it("keeps a standard heading for a blank name or one the map only inherits", () => {
+    const plain = headings();
+    expect(plain).toContain("PROFESSIONAL EXPERIENCE");
+    expect(headings({ "Work Experience": "   " })).toEqual(plain);
+    expect(headings(Object.create({ "Work Experience": "Inherited" }) as Record<string, string>)).toEqual(plain);
+  });
+});
+
+describe.each(builderTemplates)("%s: a section the user created", (_name, Template) => {
+  const Tpl = Template as unknown as React.ComponentType<Record<string, unknown>>;
+  const headings = (titles?: Record<string, string>) =>
+    textOf(<Tpl data={withLegacyProjects} style={style} sectionOrder={[...ALL_SECTIONS, "cs-projects", "constructor"]}
+      sectionTitles={titles} />).headings;
+
+  it("named like a standard section keeps its name when the standard one is renamed", () => {
+    const renamed = headings({ Projects: "Portfolio" });
+    expect(renamed.filter((h) => h === "PORTFOLIO")).toHaveLength(1);
+    expect(renamed).toContain("PROJECTS");
+  });
+
+  it("named like an Object member (constructor) draws its own name", () => {
+    expect(headings({})).toContain("CONSTRUCTOR");
   });
 });

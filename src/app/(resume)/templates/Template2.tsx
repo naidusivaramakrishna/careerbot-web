@@ -2,7 +2,7 @@
 import React from "react";
 import { markPreviewSection } from "./_utils/previewSectionMarker";
 import { ResumeData, ResumeStyle } from "../builder/creation/_context/ResumeContext";
-import { customHeading, headingFor } from "../builder/creation/_utils/sectionTitles";
+import { customHeading, headingFor, sectionTitleOf } from "../builder/creation/_utils/sectionTitles";
 import type { SectionTitles } from "../builder/creation/_lib/sectionTitleStorage";
 import { DEFAULT_DECLARATION } from "../builder/creation/_components/editor/sections/Declaration";
 import SafeHTML from "@/components/common/SafeHTML";
@@ -79,7 +79,7 @@ const Template2: React.FC<Props> = ({ data, style, careerLevel = "Mid-Level", do
 
   const getSectionTitle = (section: string): string => {
     // A name the user gave this section (Rename) is its heading, drawn in capitals like the others.
-    const renamed = sectionTitles?.[section];
+    const renamed = sectionTitleOf(sectionTitles, section);
     if (renamed) return renamed.toUpperCase();
     // UK CVs use a personal statement, in the same capitals as the other headings.
     if (region === "uk" && section === "Professional Summary") return "PERSONAL STATEMENT";
