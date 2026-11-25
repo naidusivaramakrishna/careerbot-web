@@ -288,6 +288,36 @@ const productFiles = () =>
   execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard", "src"], { cwd: process.cwd(), encoding: "utf8" })
     .split("\n").filter((f) => /\.(tsx?|jsx?|mjs)$/.test(f) && !f.startsWith("src/tests/") && !/\.(test|spec)\.[jt]sx?$/.test(f));
 // fails closed: the byte-identity check needs the base commit (PR CI checks out with fetch-depth 0; vitest runs nowhere shallow)
+// files reached from `start` through value imports (static import / export-from / side-effect import / dynamic import(); `import type` and
+// `export type` lines skipped), resolved like the bundler (@/ alias, relative, extension and /index probing); only files under src/
+const TYPE_ONLY = /^\s*(?:import|export)\s+type\s/;
+const VALUE_SPEC = /(?:\bfrom\s*|\bimport\s*\(\s*|^\s*import\s+)['"]([^'"]+)['"]/gm;
+const EXTS = ["", ".ts", ".tsx", ".js", ".jsx", ".mjs", "/index.ts", "/index.tsx"];
+const resolveFile = (from: string, s: string): string | null => {
+  const raw = s.startsWith("@/") ? `src/${s.slice(2)}` : s.startsWith(".") ? normalize(join(dirname(from), s)).replace(/\\/g, "/") : null;
+  if (raw === null) return null;
+  for (const e of EXTS) {
+    const f = `${raw}${e}`;
+    if (/\.(tsx?|jsx?|mjs)$/.test(f) && existsSync(join(process.cwd(), f))) return f;
+  }
+  return null;
+};
+const valueClosure = (start: string): Set<string> => {
+  const seen = new Set<string>([start]);
+  const todo = [start];
+  while (todo.length) {
+    const f = todo.pop() as string;
+    const lines = readFileSync(join(process.cwd(), f), "utf8").split("\n").filter((l) => !TYPE_ONLY.test(l)).join("\n");
+    for (const m of lines.matchAll(VALUE_SPEC)) {
+      const t = resolveFile(f, m[1]);
+      if (t && !seen.has(t)) {
+        seen.add(t);
+        todo.push(t);
+      }
+    }
+  }
+  return seen;
+};
 const baseText = (sub: string): string => {
   try {
     return execFileSync("git", ["show", `${BASE}:src/${OLD}${sub}`], { cwd: process.cwd(), encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
@@ -400,9 +430,14 @@ describe("resume-builder part 6: the remaining builder files (AB#3665)", () => {
     const bypassers = ["creation/_context/ResumeContext", "creation/_utils/safeStorage"]
       .flatMap((p) => [`src/${OLD}${p}`, `src/modules/${RB}${p}`]);
     for (const f of FIXED_SUGGESTIONS_OLD_MOCKERS) {
-      const imported = [...readFileSync(join(process.cwd(), f), "utf8").matchAll(SPEC)].map((m) => resolveSpec(f, m[1]));
-      for (const b of bypassers) expect(imported, `${f} imports ${b}`).not.toContain(b);
+      // transitive: nothing the test loads through a value import reaches ResumeContext or safeStorage (old bridge or moved leaf)
+      const reached = [...valueClosure(f)].map((x) => x.replace(/\.(tsx?|jsx?|mjs)$/, ""));
+      for (const b of bypassers) expect(reached, `${f} reaches ${b}`).not.toContain(b);
     }
+    // self-check: the closure follows value imports through bridges (the builder layout reaches the ResumeContext leaf) and skips type imports
+    const layout = [...valueClosure(`src/${OLD}creation/layout.tsx`)];
+    expect(layout).toContain(`src/modules/${RB}creation/_context/ResumeContext.tsx`);
+    expect([...valueClosure(`src/modules/${RB}templates/skillsFilterByDomain.ts`)]).not.toContain(`src/${OLD}creation/_context/ResumeContext.tsx`);
   });
 
   it("the repointed mocks target the moved leaves", () => {

@@ -100,8 +100,8 @@ describe("develop2 sync 2026-11-23: moved files import develop2's 10 new files b
     try {
       d2 = execFileSync("git", ["rev-parse", `${SYNC_D2}:${file}`], { cwd: process.cwd(), encoding: "utf8" }).trim();
     } catch {
-      console.warn(`sync1123OldPathImports: develop2 ${SYNC_D2} not in this clone - blob check skipped for ${file}`);
-      return;
+      // fails closed: PR CI checks out with fetch-depth 0, and vitest runs nowhere shallow
+      throw new Error(`sync1123OldPathImports: develop2 commit ${SYNC_D2} is not in this clone; fetch full history (git fetch --unshallow) to check ${file}`);
     }
     expect(execFileSync("git", ["hash-object", leaf], { cwd: process.cwd(), encoding: "utf8" }).trim()).toBe(d2);
   });
