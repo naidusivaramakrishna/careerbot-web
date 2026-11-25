@@ -55,6 +55,8 @@ import * as sanitizeHtml from "@/modules/foundation/utils/sanitizeHtml";
 import * as doorProfileUserApi from "@/modules/candidate-features/profile/doors/userApi";
 import * as profileUserApi from "@/modules/candidate-features/profile/userApi";
 import * as doorKitVideo from "@/modules/assessment-runner/kit/doors/VideoRecordingContext";
+import * as doorKitAudio from "@/modules/assessment-runner/kit/doors/audioUtils";
+import * as kitAudioLeaf from "@/modules/assessment-runner/kit/audioUtils";
 import * as kitVideo from "@/modules/assessment-runner/kit/VideoRecordingContext";
 import * as doorHttp from "@/modules/foundation/http/doors/http";
 import * as http from "@/modules/foundation/http/http";
@@ -165,6 +167,8 @@ const DOORS: Array<[string, Mod, Mod, string, boolean]> = [
   ["candidate-features/resume-core/doors/layoutOptions.ts", doorLayoutOptions as Mod, layoutOptions as Mod, "../layoutOptions", false],
   // AB#3639 template image url resolver (finish b2c/marketing)
   ["foundation/utils/doors/imageUtils.ts", doorImageUtils as Mod, imageUtils as Mod, "../imageUtils", false],
+  // AB#3656 textToSpeech + getAvailableVoices only (finish foundation/ui + candidate-features/practice): named export, see PARTIAL_DOORS
+  ["assessment-runner/kit/doors/audioUtils.ts", doorKitAudio as Mod, kitAudioLeaf as Mod, "../audioUtils", false],
   // AB#3639 isAuthenticated only (finish b2c/marketing, ai-review P2): named export, see PARTIAL_DOORS
   ["foundation/auth/doors/isAuthenticated.ts", doorIsAuthenticated as Mod, authApiLeaf as Mod, "../authApi", false],
   // AB#3644 finish candidate-features/resume-core pass 2 (resumeApi, resumeMappers)
@@ -195,7 +199,10 @@ const DOORS: Array<[string, Mod, Mod, string, boolean]> = [
 ];
 
 // one-name doors of a multi-export leaf: the door must export exactly these names (not the whole leaf)
-const PARTIAL_DOORS: Record<string, string[]> = { "foundation/auth/doors/isAuthenticated.ts": ["isAuthenticated"] };
+const PARTIAL_DOORS: Record<string, string[]> = {
+  "foundation/auth/doors/isAuthenticated.ts": ["isAuthenticated"],
+  "assessment-runner/kit/doors/audioUtils.ts": ["getAvailableVoices", "textToSpeech"],
+};
 
 // multi-target server-only door (4 re-exports from different leaves, so it is not a one-leaf DOORS row)
 const MULTI_TARGET_DOORS = ["foundation/tracing/server.ts"];

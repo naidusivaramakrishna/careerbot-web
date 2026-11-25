@@ -46,10 +46,9 @@ const SPEC = /(?:\bfrom\s*|\bimport\s*\(\s*)["']([^"']+)["']/g;
 const LEGACY = /^@\/(api|lib|utils|contexts|app|components|hooks|config|types|constants)(\/|$)/;
 
 describe("kit + practice have no legacy import and the rewired specifiers hit the same objects", () => {
-  // ONE legacy import stays in practice (owner rule: page JS +1 KB raw max): TextToSpeechPlayer -> @/utils/audioUtils; a kit audioUtils door
-  // pushed /communication/start to +1078 B raw (limit 1024). practice is therefore NOT in finished-modules.json.
-  const KEPT = ["src/modules/candidate-features/practice/communication/components/TextToSpeechPlayer.tsx: @/utils/audioUtils"].map((x) => x.replace(/^src/, join(process.cwd(), "src")));
-  it.each(["assessment-runner/kit", "candidate-features/practice"])("%s imports no legacy path (except the one kept)", (m) => {
+  // TextToSpeechPlayer now imports the partial kit door (AB#3656), so nothing is kept any more.
+  const KEPT: string[] = [];
+  it.each(["assessment-runner/kit", "candidate-features/practice"])("%s imports no legacy path ", (m) => {
     const bad = walk(join(process.cwd(), "src/modules", m)).flatMap((f) =>
       [...readFileSync(f, "utf8").matchAll(SPEC)].map((x) => x[1]).filter((s) => LEGACY.test(s)).map((s) => `${f}: ${s}`));
     expect(bad).toEqual(m === "candidate-features/practice" ? KEPT : []);

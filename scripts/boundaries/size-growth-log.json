@@ -103,6 +103,21 @@
     },
     {
       "date": "2026-11-24",
+      "pr": 620,
+      "ado": 3656,
+      "title": "web finish foundation/ui + candidate-features/practice",
+      "pages_grown": "9 of 207 routes by more than 2 B raw: 8 communication pages (+99 to +103 B) and /(resume)/builder/creation/[resumeId] (+77 B, a chunk re-split: one lazy chunk shrank by 77 B); other routes differ by at most +-2 B (build hash strings, not counted)",
+      "max_page_growth_raw_bytes": 103,
+      "max_page": "/(interview)/communication/listen-and-correct",
+      "max_page_growth_gzip_bytes": 27,
+      "max_lazy_chunk_growth_raw_bytes": 0,
+      "lazy_chunks_grown": "0 of 34",
+      "total_static_js_growth_raw_bytes": 113,
+      "cause": "Partial kit audioUtils door with 2 named exports (textToSpeech, getAvailableVoices) loads beside the old @/utils/audioUtils bridge; cn and sanitizeHtml doors were already loaded by pages. It is about +101 B per page here versus +1078 B in #609 because that PR re-exported the whole audioUtils file (every export) while this door names only 2 exports. describe-situation does not import TextToSpeechPlayer; it grows through a shared chunk (it imports validateAudioBlob etc. from @/utils/audioUtils), so the new door file is a separate module in the shared communication chunk. Re-measured with next build on base d632d7ea (origin/develop2-refactor after #619 and #621) vs head cabd6b28 (merge commit): 207 routes, 9 grew by more than 2 B raw; max +103 B raw on listen-and-correct, +27 B gzip (describe-situation, listen-and-repeat); max lazy chunk growth 0 B (1 of 34 lazy chunks shrank by 77 B); total static JS +113 B.",
+      "measured_base": "d632d7ea",
+      "measured_head": "cabd6b28"
+    },
+    {
       "pr": 621,
       "ado": 3658,
       "title": "web b2c/admin import rewire (moved, not finished)",
