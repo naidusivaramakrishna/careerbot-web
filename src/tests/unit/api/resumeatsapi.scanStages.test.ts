@@ -45,6 +45,8 @@ describe("processResumeComplete reports what it is really doing", () => {
 
     expect(order).toEqual(["parsing", "scoring", "enhance-called", "finishing"]);
     expect(result.success).toBe(true);
+    expect(result).toMatchObject({ owner_required: true }); // a new scan: shown only to its owner (atsAnalysisStore.ts)
+    expect(JSON.parse(localStorage.getItem("atsAnalysisData")!).owner_required).toBe(true);
   });
 
   it("does not announce scoring when the parse itself fails", async () => {
@@ -232,6 +234,7 @@ describe("processResumeComplete reports what it is really doing", () => {
     expect(scannedAt).not.toBe(stored.scanned_at);                                  // a new scan, as far as the report can tell
     for (const key of ["atsAnalysis_src-1", "atsAnalysisData"]) {
       expect(JSON.parse(localStorage.getItem(key)!).scanned_at).toBe(scannedAt);    // the report reads what was stored
+      expect(JSON.parse(localStorage.getItem(key)!).owner_required).toBe(true);     // a new scan: shown only to its owner
     }
   });
 

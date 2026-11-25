@@ -1,5 +1,6 @@
 import { mapParserOutputToBuilderData } from "@/modules/candidate-features/resume-core/doors/resumeMappers";
 import { withoutEmbeddedImages } from "@/api/resumeatsapi";
+import { keepAtsScanRecordWithScan } from "@/lib/atsAnalysisStore";
 
 function hasResumeContent(value: unknown): value is Record<string, unknown> {
   if (!value || typeof value !== "object") return false;
@@ -73,6 +74,8 @@ export function writeReportCache(key: string, payload: unknown) {
       try { localStorage.removeItem(key); } catch { /* non-fatal */ }
     } catch { /* non-fatal cache write — reader still has stale localStorage */ }
   }
+  // A scan whose owner this tab could keep only in sessionStorage is not left in localStorage without it.
+  keepAtsScanRecordWithScan(payload);
 }
 
 export function rememberEnhancedResumeId(enhancedResumeId: string) {

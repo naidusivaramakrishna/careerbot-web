@@ -86,6 +86,32 @@ describe("401 interceptor refresh endpoint", () => {
   });
 });
 
+describe("refreshAccessToken({ skipLoginRedirect })", () => {
+  // resumeNavMemory.ts currentAccount refreshes only to read who is signed in: a rejected refresh must not clear the
+  // tokens and redirect to the login page (the http.ts refresh-401 branch honours X-Skip-Login-Redirect).
+  it("marks the refresh request so a rejection is not turned into a logout", async () => {
+    const seen: Array<string | undefined> = [];
+    httpClient.defaults.adapter = async (config: InternalAxiosRequestConfig) => {
+      seen.push(config.headers?.get?.("X-Skip-Login-Redirect") as string | undefined);
+      throw Object.assign(new Error("HTTP 401"), { config, response: { status: 401, data: {}, config }, isAxiosError: true });
+    };
+    const before = window.location.href;
+    await expect(refreshAccessToken({ skipLoginRedirect: true })).rejects.toBeTruthy();
+    expect(seen).toEqual(["true"]);
+    expect(window.location.href).toBe(before);
+  });
+
+  it("is not marked by default (control)", async () => {
+    const seen: Array<string | undefined> = [];
+    httpClient.defaults.adapter = async (config: InternalAxiosRequestConfig) => {
+      seen.push(config.headers?.get?.("X-Skip-Login-Redirect") as string | undefined);
+      return { data: {}, status: 200, statusText: "", headers: {}, config };
+    };
+    await refreshAccessToken();
+    expect(seen).toEqual([undefined]);
+  });
+});
+
 describe("a transient refresh failure is retried once", () => {
   /** `/users/me` 401s once; the first refresh fails with `firstRefreshFailure`, later ones succeed. */
   function useTransientRefreshFailure(firstRefreshFailure: { status?: number }) {

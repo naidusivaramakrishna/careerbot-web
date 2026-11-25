@@ -7,6 +7,7 @@ import { Sparkles, Check, UploadCloud, FileCheck2, ShieldCheck, BarChart3, Refre
 import { FaFilePdf, FaFileWord } from "react-icons/fa";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { processResumeComplete, type ScanOptions, type ScanStage } from "@/api/resumeatsapi";
+import { startAtsScanClaim } from "@/lib/resumeNavMemory";
 import ErrorModal from "./ErrorModal";
 import TargetRolePrompt from "@/components/common/TargetRolePrompt";
 import { useElapsedSeconds } from "@/modules/assessment-runner/kit/doors/useElapsedSeconds";
@@ -439,8 +440,12 @@ export default function ATSLoginPage() {
     setAskRole(false);
     setScanStage(parsedRef.current ? "scoring" : "parsing");
     setIsLoading(true);
+    // Records the stored scan as this account's (the sidebar reopens a report only for its account), unless the
+    // signed-in account changed while it ran.
+    const claimScan = startAtsScanClaim();
     try {
       const result = await processResumeComplete(file, { targetRole, parsed: parsedRef.current, onStage: setScanStage });
+      if (result.success) claimScan(result);
       if (unmounted.current) return;                 // the user left while the scan ran
       if (!result.success) {
         parsedRef.current = result.parsed;       // kept only when a role is needed; any other failure starts over
