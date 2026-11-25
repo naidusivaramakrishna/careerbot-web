@@ -78,6 +78,9 @@ const gradeConfig = (grade: TestHistory['grade']) => {
 // Why a custom attempt shows a dash for % and grade (sr-only text and tooltip).
 const SCORE_HIDDEN_REASON = 'Score for custom tests is not available here yet, open View result to see it';
 const GRADE_HIDDEN_REASON = 'Grade for custom tests is not available here yet, open View result to see it';
+// The same reason as visible text under the list: a native title tooltip
+// needs a mouse, so keyboard and touch users would only see the dashes.
+const HIDDEN_VALUES_NOTE = 'Custom tests: question count, score and grade are not available here yet. Open View result to see them.';
 
 const filterOptions = ['All Results', 'Excellent', 'Good', 'Average', 'Needs Improvement'] as const;
 type FilterOption = typeof filterOptions[number];
@@ -325,7 +328,10 @@ export default function MockTestHistoryPage() {
                   <span className="w-4 h-0.5 rounded inline-block" style={{ background: '#1e3a8a' }} /> Score
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <span className="w-4 border-t border-dashed inline-block" style={{ borderColor: '#94A3B8' }} /> Avg ({averageScore}%)
+                  {/* With custom attempts left out, this is not the header's
+                      server-side Avg (it still counts them until
+                      careerbot-api#897), so say which average it is. */}
+                  <span className="w-4 border-t border-dashed inline-block" style={{ borderColor: '#94A3B8' }} /> Avg{unplottedCount > 0 ? ' of plotted tests' : ''} ({averageScore}%)
                 </span>
               </div>
               )}
@@ -547,6 +553,11 @@ export default function MockTestHistoryPage() {
                 );
               })}
             </ol>
+          )}
+          {filtered.some(t => t.countUnknown) && (
+            <p className="mt-3 text-xs" style={{ color: '#64748B' }}>
+              <span aria-hidden="true">— </span>{HIDDEN_VALUES_NOTE}
+            </p>
           )}
         </div>
 

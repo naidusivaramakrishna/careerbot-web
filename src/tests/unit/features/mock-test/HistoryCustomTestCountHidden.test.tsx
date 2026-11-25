@@ -43,6 +43,9 @@ const fullAggregate = {
 const sectionRow = (section_id: string, correct: number, wrong: number, skipped: number) =>
   ({ section_id, section_name: section_id, correct, wrong, skipped, total: correct + wrong + skipped });
 
+// The visible note under the list that explains the '—' values.
+const HIDDEN_NOTE = /^Custom tests: question count, score and grade are not available here yet\. Open View result to see them\.$/;
+
 const respond = (tests: unknown[]) => {
   httpGet.mockImplementation(async (url: string) => {
     if (url.startsWith('/mock-test/history')) return { data: { tests } };
@@ -112,6 +115,27 @@ describe('mock-test History: a custom attempt shows no per-attempt question coun
     expect(grade.previousElementSibling).toHaveAttribute('aria-hidden', 'true');
   });
 
+  it('explains the dashes in visible text, so keyboard and touch users see it too', async () => {
+    respond([customAggregate, fullAggregate]);
+    render(<MockTestHistoryPage />);
+    await screen.findByText('Custom Test');
+    // A native title tooltip needs a mouse; this note is plain, visible text.
+    const note = screen.getByText(HIDDEN_NOTE);
+    expect(note).not.toHaveClass('sr-only');
+    expect(note.closest('.sr-only')).toBeNull();
+    expect(note.closest('[aria-hidden="true"]')).toBeNull();
+    // The leading dash mirrors the rows' '—' and is not read out.
+    expect(note).toHaveTextContent(/^— Custom tests:/);
+    expect(note.firstElementChild).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  it('shows no dash note when no listed attempt is a count-unknown custom one', async () => {
+    respond([fullAggregate, { ...customAggregate, section_scores: [sectionRow('arithmetic', 15, 5, 0), sectionRow('reasoning', 15, 5, 0)] }]);
+    render(<MockTestHistoryPage />);
+    await screen.findByText('Custom Test');
+    expect(screen.queryByText(HIDDEN_NOTE)).not.toBeInTheDocument();
+  });
+
   it('keeps the count for a full (company) attempt', async () => {
     respond([customAggregate, fullAggregate]);
     render(<MockTestHistoryPage />);
@@ -141,8 +165,12 @@ describe('mock-test History: a custom attempt shows no per-attempt question coun
     render(<MockTestHistoryPage />);
     await screen.findByText('Custom Test');
     // Average of 75% and 85% only; with the inflated 50% it would be 70%.
-    expect(screen.getByText(/Avg \(80%\)/)).toBeInTheDocument();
-    expect(screen.queryByText(/Avg \(70%\)/)).not.toBeInTheDocument();
+    // The label says it is the plotted tests' average, so it is not read as
+    // the header's server-side Avg (which still counts the custom attempt
+    // until careerbot-api#897).
+    expect(screen.getByText(/Avg of plotted tests \(80%\)/)).toBeInTheDocument();
+    expect(screen.queryByText(/Avg \(80%\)/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/\(70%\)/)).not.toBeInTheDocument();
     // The attempt count is unchanged; a hint says why one is not plotted.
     expect(screen.getByText(/Accuracy trend across 3 tests/)).toHaveTextContent(
       'Accuracy trend across 3 tests · 1 custom test not plotted until its score is available',
@@ -156,7 +184,9 @@ describe('mock-test History: a custom attempt shows no per-attempt question coun
     render(<MockTestHistoryPage />);
     await screen.findByText('Custom Test');
     // 75% (30/40 from the rows) and 75% -> 75%.
+    // Every attempt is plotted, so the label stays plain "Avg".
     expect(screen.getByText(/Avg \(75%\)/)).toBeInTheDocument();
+    expect(screen.queryByText(/Avg of plotted tests/)).not.toBeInTheDocument();
     expect(screen.getByText(/Accuracy trend across 2 tests/)).not.toHaveTextContent('not plotted');
   });
 
@@ -177,6 +207,11 @@ describe('mock-test History: a custom attempt shows no per-attempt question coun
     respond([customAggregate, { ...customAggregate, session_id: 'c3' }]);
     render(<MockTestHistoryPage />);
     await screen.findAllByText('Custom Test');
+    // Plural wording, and no line with zero plotted points.
+    expect(screen.getByText(/Accuracy trend across 2 tests/)).toHaveTextContent(
+      'Accuracy trend across 2 tests · 2 custom tests not plotted until their score is available',
+    );
+    expect(screen.getByText(/Not enough scored tests to plot a trend yet/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Needs Improvement' }));
     expect(screen.getByText('No tests match your search or filter. Custom tests are listed under All Results only.')).toBeInTheDocument();
   });
