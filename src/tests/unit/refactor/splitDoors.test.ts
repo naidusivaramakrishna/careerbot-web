@@ -162,6 +162,13 @@ import * as door_enh_aiScanResponse from "@/modules/candidate-features/enhancer/
 import * as leaf_enh_aiScanResponse from "@/modules/candidate-features/enhancer/aiScanResponse";
 import * as door_rc_targetRole from "@/modules/candidate-features/resume-core/doors/targetRole";
 import * as leaf_rc_targetRole from "@/modules/candidate-features/resume-core/targetRole";
+// AB#3717 finish pass 2 candidate-features/resume-builder (three new one-leaf doors)
+import * as door_rc_useCatalogues from "@/modules/candidate-features/resume-core/doors/useCatalogues";
+import * as leaf_rc_useCatalogues from "@/modules/candidate-features/resume-core/hooks/useCatalogues";
+import * as door_rc_suggestionGenerationApi from "@/modules/candidate-features/resume-core/doors/suggestionGenerationApi";
+import * as leaf_rc_suggestionGenerationApi from "@/modules/candidate-features/resume-core/suggestionGenerationApi";
+import * as door_ats_TargetRolePrompt from "@/modules/candidate-features/ats/doors/TargetRolePrompt";
+import * as leaf_ats_TargetRolePrompt from "@/modules/candidate-features/ats/_components/TargetRolePrompt";
 
 type Mod = Record<string, unknown>;
 const SRC = join(process.cwd(), "src");
@@ -264,18 +271,25 @@ const DOORS: Array<[string, Mod, Mod, string, boolean]> = [
   ["candidate-features/enhancer/doors/enhancerApi.ts", door_enh_enhancerApi as Mod, leaf_enh_enhancerApi as Mod, "../enhancerApi", false],
   ["candidate-features/enhancer/doors/aiScanResponse.ts", door_enh_aiScanResponse as Mod, leaf_enh_aiScanResponse as Mod, "../aiScanResponse", false],
   ["candidate-features/resume-core/doors/targetRole.ts", door_rc_targetRole as Mod, leaf_rc_targetRole as Mod, "../targetRole", false],
+  // AB#3717 finish pass 2 candidate-features/resume-builder: one-name doors of one-name leaves (resumeRegion, domainSkills, blankEntries and
+  // enhancerApi rows above grew by one name each, see PARTIAL_DOORS; apiTypes grew by 4 types, see TYPE_DOORS)
+  ["candidate-features/resume-core/doors/useCatalogues.ts", door_rc_useCatalogues as Mod, leaf_rc_useCatalogues as Mod, "../hooks/useCatalogues", false],
+  ["candidate-features/resume-core/doors/suggestionGenerationApi.ts", door_rc_suggestionGenerationApi as Mod, leaf_rc_suggestionGenerationApi as Mod,
+    "../suggestionGenerationApi", false],
+  ["candidate-features/ats/doors/TargetRolePrompt.ts", door_ats_TargetRolePrompt as Mod, leaf_ats_TargetRolePrompt as Mod, "../_components/TargetRolePrompt", true],
 ];
 
 // one-name doors of a multi-export leaf: the door must export exactly these names (not the whole leaf)
 const PARTIAL_DOORS: Record<string, string[]> = {
   "foundation/auth/doors/isAuthenticated.ts": ["isAuthenticated"],
   "assessment-runner/kit/doors/audioUtils.ts": ["getAvailableVoices", "textToSpeech"],
-  // AB#3663 finish candidate-features/resume-builder rewire: only the names resume-builder imports
+  // AB#3663 finish candidate-features/resume-builder rewire: only the names resume-builder imports (AB#3717 pass 2 added isResumeRegion,
+  // domainSkillKeyForSlug and LIST_SECTION_KEYS for the files part 6 moved into the module)
   "candidate-features/resume-core/doors/resumeRegion.ts":
-    ["DEFAULT_RESUME_REGION", "RESUME_REGIONS", "trackRegionSave", "waitForPendingRegionSave", "withRegionPersonalFields"],
-  "candidate-features/resume-core/doors/domainSkills.ts": ["DOMAIN_SKILLS", "findSkillCategory", "getSkillsForDomain", "isMissingBucket",
-    "skillBucketIdKey", "skillCategoryApiName", "skillCategoryApiNames", "skillIdForBucket", "slugifySkillCategory"],
-  "candidate-features/resume-core/doors/blankEntries.ts": ["withoutBlankEntries"],
+    ["DEFAULT_RESUME_REGION", "RESUME_REGIONS", "isResumeRegion", "trackRegionSave", "waitForPendingRegionSave", "withRegionPersonalFields"],
+  "candidate-features/resume-core/doors/domainSkills.ts": ["DOMAIN_SKILLS", "domainSkillKeyForSlug", "findSkillCategory", "getSkillsForDomain",
+    "isMissingBucket", "skillBucketIdKey", "skillCategoryApiName", "skillCategoryApiNames", "skillIdForBucket", "slugifySkillCategory"],
+  "candidate-features/resume-core/doors/blankEntries.ts": ["LIST_SECTION_KEYS", "withoutBlankEntries"],
   "candidate-features/resume-core/doors/parseWarnings.ts": ["notifyOcrOutOfTime"],
   "candidate-features/enhancer/doors/appliedFixes.ts": ["countUserAppliedFixes"],
   "foundation/ui/doors/Skeleton.ts": ["Skeleton"],

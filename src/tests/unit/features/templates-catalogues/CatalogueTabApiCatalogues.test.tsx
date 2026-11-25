@@ -15,7 +15,7 @@ vi.mock('@/modules/candidate-features/resume-builder/creation/_context/ResumeCon
   useResume: () => ({ setResumeStyle: mockSetResumeStyle }),
 }));
 
-vi.mock('@/app/browse-templates/_components/CatalogueThumbnail', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/browse-templates/_components/CatalogueThumbnail', () => ({
   default: ({ catalogueKey }: { catalogueKey: string }) =>
     React.createElement('div', { 'data-testid': `thumbnail-${catalogueKey}` }),
   CATALOGUE_PALETTES: {},
@@ -44,7 +44,7 @@ const apiCatalogue = {
   colors: { heading: '#000', body: '#000', accent: '#000' },
   styling: {},
 };
-vi.mock('@/hooks/useCatalogues', () => ({
+vi.mock('@/modules/candidate-features/resume-core/hooks/useCatalogues', () => ({
   useCatalogues: () => ({
     catalogues: [apiCatalogue],
     loading: false,

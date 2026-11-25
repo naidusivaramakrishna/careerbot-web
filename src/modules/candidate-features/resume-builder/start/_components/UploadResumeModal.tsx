@@ -21,16 +21,16 @@ import { toast } from "sonner";
 import { notifyOcrOutOfTime } from "@/modules/candidate-features/resume-core/doors/parseWarnings";
 import { parseResumeForEnhancer, enhanceResume, getEnhancedResume } from "@/api/enhancerApi";
 import PriorFixesDialog from "@/components/common/PriorFixesDialog";
-import TargetRolePrompt from "@/components/common/TargetRolePrompt";
+import TargetRolePrompt from "@/modules/candidate-features/ats/doors/TargetRolePrompt";
 import { useElapsedSeconds } from "@/modules/assessment-runner/kit/doors/useElapsedSeconds";
-import { describeParsedResume, describeSections, type ImportFacts } from "@/app/(resume)/builder/start/_components/importProgress";
+import { describeParsedResume, describeSections, type ImportFacts } from "./importProgress";
 import { clearStoredFixedSuggestions } from "@/app/(resume)/builder/creation/_utils/fixedSuggestionsStorage";
-import { forgetFixedTextFor } from "@/app/(resume)/builder/creation/_hooks/useFixedTextHighlights";
-import { mapParserOutputToBuilderData } from "@/utils/resumeMappers";
+import { forgetFixedTextFor } from "../../creation/_hooks/useFixedTextHighlights";
+import { mapParserOutputToBuilderData } from "@/modules/candidate-features/resume-core/doors/resumeMappers";
 import { verifyFreshEnhancement } from "@/modules/candidate-features/enhancer/doors/verifyEnhancedRefresh";
 import { countUserAppliedFixes } from "@/modules/candidate-features/enhancer/doors/appliedFixes";
 import { apiErrorCode, TARGET_ROLE_REQUIRED } from "@/modules/foundation/utils/doors/apiErrorCode";
-import { cleanTargetRole } from "@/utils/targetRole";
+import { cleanTargetRole } from "@/modules/candidate-features/resume-core/doors/targetRole";
 
 interface UploadResumeModalProps {
   isOpen: boolean;

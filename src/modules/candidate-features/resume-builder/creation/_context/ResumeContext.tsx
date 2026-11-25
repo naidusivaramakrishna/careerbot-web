@@ -2,15 +2,15 @@
 import React, { createContext, useContext, useState, ReactNode, useEffect, useMemo, useRef } from "react";
 import { getResumeById } from "@/api/resumeApi";
 import { httpClient } from "@/lib/http";
-import { isResumeRegion, type ResumeRegion } from "@/lib/resumeRegion";
+import { isResumeRegion, type ResumeRegion } from "@/modules/candidate-features/resume-core/doors/resumeRegion";
 import { withResumeTypeScale } from "../_utils/typography";
 import { getEnhancedResume, applyFix, deleteFix, addSkillToEnhancedResume } from "@/api/enhancerApi";
 import { fillMetricBlank, fillMetricBlanks } from "../_utils/metricBlank";
 import { claimSectionOrderSeed, peekEffectiveSectionOrder, peekRemovedSections, saveSectionOrder, sectionDataFingerprint, setSectionRemoved } from "../_lib/sectionOrderStorage";
 import { safeSetItem } from "../_utils/safeStorage";
-import type { ATSScore, ATSSectionScore, ATSSectionDeduction, AtsDisplay, EnhancedSuggestion, EnhanceResumeResponse } from "@/types/api.types";
-import { mapParserOutputToBuilderData } from "@/utils/resumeMappers";
-import { normalizeEducationForBuilder } from "@/utils/educationPersistence";
+import type { ATSScore, ATSSectionScore, ATSSectionDeduction, AtsDisplay, EnhancedSuggestion, EnhanceResumeResponse } from "@/modules/candidate-features/resume-core/doors/apiTypes";
+import { mapParserOutputToBuilderData } from "@/modules/candidate-features/resume-core/doors/resumeMappers";
+import { normalizeEducationForBuilder } from "@/modules/candidate-features/profile/doors/educationPersistence";
 import { toast } from "sonner";
 import { countryCodes } from "../_utils/sectionsConfig";
 import { isPositionalEntryCard, isRejudgedBulletCard, isCardSettledByResume, sectionsResolvedBySave } from "../_utils/suggestionSection";
@@ -765,9 +765,9 @@ function loadFixedSuggestions(resumeId?: string): EnhancedSuggestion[] {
     return [];
   }
 }
-import { getSectionOrder } from "@/app/(resume)/templates/_utils/sectionOrder";
-import { getSkillsEditorDomain, resolveAccountEmail } from "@/app/(resume)/templates/_utils/activeTemplateDomain";
-import { domainSkillKeyForSlug, slugifySkillCategory } from "@/config/domainSkills";
+import { getSectionOrder } from "../../templates/_utils/sectionOrder";
+import { getSkillsEditorDomain, resolveAccountEmail } from "../../templates/_utils/activeTemplateDomain";
+import { domainSkillKeyForSlug, slugifySkillCategory } from "@/modules/candidate-features/resume-core/doors/domainSkills";
 import logger from "@/lib/logger";
 import { FIXED_SUGGESTIONS_STORAGE_PREFIX } from "../_utils/fixedSuggestionsStorage";
 

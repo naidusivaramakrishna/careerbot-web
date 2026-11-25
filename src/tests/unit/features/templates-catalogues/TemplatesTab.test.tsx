@@ -56,7 +56,7 @@ vi.mock('@/modules/candidate-features/resume-builder/creation/_context/ResumeCon
 }));
 
 // ─── domainSectionOrder mock ──────────────────────────────────────────────────
-vi.mock('@/app/(resume)/templates/_utils/domainSectionOrder', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/templates/_utils/domainSectionOrder', () => ({
   getSectionOrderByDomainAndCareer: () => ['Personal Info', 'Professional Summary', 'Skills', 'Work Experience', 'Education'],
   getDomainSectionOrder: (domain?: string) => {
     if (domain?.includes('marine')) {
@@ -81,13 +81,13 @@ vi.mock('@/app/(resume)/templates/_utils/domainSectionOrder', () => ({
 }));
 
 // ─── templateImages mock ──────────────────────────────────────────────────────
-vi.mock('@/app/(resume)/templates/_constants/templateImages', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/templates/_constants/templateImages', () => ({
   DOMAIN_FAMILY_IMAGES: {},
   FALLBACK_TEMPLATE_IMAGE: '/fallback.jpg',
 }));
 
 // ─── imageUtils mock ──────────────────────────────────────────────────────────
-vi.mock('@/lib/imageUtils', () => ({
+vi.mock('@/modules/foundation/utils/imageUtils', () => ({
   resolveTemplateImageUrl: (url: string) => url,
 }));
 
@@ -112,14 +112,14 @@ vi.mock('@/modules/foundation/logger/logger', () => ({
 }));
 
 // ─── hooks mocks ──────────────────────────────────────────────────────────────
-vi.mock('@/hooks/useCatalogues', () => ({
+vi.mock('@/modules/candidate-features/resume-core/hooks/useCatalogues', () => ({
   useCatalogues: () => ({
     catalogues: [],
     getCataloguesMap: () => ({}),
   }),
 }));
 
-vi.mock('@/app/(resume)/templates/_utils/cataloguePersister', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/templates/_utils/cataloguePersister', () => ({
   createCataloguePersister: () => vi.fn(),
 }));
 

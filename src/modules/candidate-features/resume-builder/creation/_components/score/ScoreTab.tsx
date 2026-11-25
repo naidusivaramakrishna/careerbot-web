@@ -1,31 +1,31 @@
 "use client";
 import React, { useEffect, useRef, useState } from "react";
 import { triggerScoreCalculation, getBuilderScore } from "@/api/resumeApi";
-import MultiColorCircularScore from "@/app/(resume)/builder/creation/_components/score/MultiColorCircularScore";
+import MultiColorCircularScore from "./MultiColorCircularScore";
 import { toast } from "sonner";
-import { useScore } from "@/app/(resume)/builder/creation/_context/ScoreContext";
-import { useResume } from "@/app/(resume)/builder/creation/_context/ResumeContext";
-import { useSavedResumeSnapshot } from "@/app/(resume)/builder/creation/_hooks/useSavedResumeSnapshot";
-import { getAiScoreReadiness, joinLabels } from "@/app/(resume)/builder/creation/_utils/aiScoreReadiness";
-import { useResumeScorePreview } from "@/app/(resume)/builder/creation/_hooks/useResumeScorePreview";
-import { useBuilderScoreSuggestions } from "@/app/(resume)/builder/creation/_hooks/useBuilderScoreSuggestions";
-import AiImprovementGroups from "@/app/(resume)/builder/creation/_components/score/AiImprovements";
+import { useScore } from "../../_context/ScoreContext";
+import { useResume } from "../../_context/ResumeContext";
+import { useSavedResumeSnapshot } from "../../_hooks/useSavedResumeSnapshot";
+import { getAiScoreReadiness, joinLabels } from "../../_utils/aiScoreReadiness";
+import { useResumeScorePreview } from "../../_hooks/useResumeScorePreview";
+import { useBuilderScoreSuggestions } from "../../_hooks/useBuilderScoreSuggestions";
+import AiImprovementGroups from "./AiImprovements";
 import { ArrowRight, CheckCircle2, ChevronRight, ChevronUp, Clock, Loader2, Pencil, RefreshCw, TrendingUp, Undo2, Zap } from "lucide-react";
-import { formatPoints, getEnhancedCurrentScore } from "@/app/(resume)/builder/creation/_utils/enhancedScore";
-import { splitScoreGain } from "@/app/(resume)/builder/creation/_utils/splitScoreGain";
+import { formatPoints, getEnhancedCurrentScore } from "../../_utils/enhancedScore";
+import { splitScoreGain } from "../../_utils/splitScoreGain";
 import { getNeedsValue, type BlankSlot } from "@/api/enhancerApi";
-import BlankValueDialog from "@/app/(resume)/builder/creation/_components/score/BlankValueDialog";
+import BlankValueDialog from "./BlankValueDialog";
 import {
   isBulkAutoFixSuggestion,
   suggestionProgressWeight,
   withoutPendingChildrenOfFixedBulkSuggestions,
-} from "@/app/(resume)/builder/creation/_utils/enhancedSuggestionGroups";
-import { getScoreSectionAction } from "@/app/(resume)/builder/creation/_utils/scoreSectionRouting";
-import { SECTION_STATE_KEYS } from "@/app/(resume)/builder/creation/_utils/sectionPayloadKeys";
-import type { PreviewScoreSuggestion } from "@/app/(resume)/builder/creation/_lib/computePreviewScore";
-import { setBuilderFixUnits } from "@/app/(resume)/builder/creation/_lib/builderFixHighlights";
-import { collectTextUnits, unitKey } from "@/app/(resume)/builder/creation/_utils/fixedTextHighlight";
-import { SCORE_TONE_COLORS, SCORE_WEIGHTS, getScoreToneBand, getScoreTone, scoreToneColors, scoreToneLabel } from "@/app/(resume)/builder/creation/_lib/previewScoreRules";
+} from "../../_utils/enhancedSuggestionGroups";
+import { getScoreSectionAction } from "../../_utils/scoreSectionRouting";
+import { SECTION_STATE_KEYS } from "../../_utils/sectionPayloadKeys";
+import type { PreviewScoreSuggestion } from "../../_lib/computePreviewScore";
+import { setBuilderFixUnits } from "../../_lib/builderFixHighlights";
+import { collectTextUnits, unitKey } from "../../_utils/fixedTextHighlight";
+import { SCORE_TONE_COLORS, SCORE_WEIGHTS, getScoreToneBand, getScoreTone, scoreToneColors, scoreToneLabel } from "../../_lib/previewScoreRules";
 
 // After an edit makes the AI score stale, wait this long for the edits to settle before asking again
 // (the backend skips the AI when nothing it scores has changed, and caps AI calls per user per day).

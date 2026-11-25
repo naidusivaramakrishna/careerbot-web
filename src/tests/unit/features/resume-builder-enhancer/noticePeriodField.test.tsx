@@ -7,7 +7,7 @@ import React from "react";
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 
-vi.mock("@/app/(resume)/templates/_utils/activeTemplateDomain", () => ({
+vi.mock("@/modules/candidate-features/resume-builder/templates/_utils/activeTemplateDomain", () => ({
   getActiveTemplateDomain: () => undefined,
   getAccountEmail: () => null,
   useAccountEmail: () => null,

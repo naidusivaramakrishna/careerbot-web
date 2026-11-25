@@ -208,9 +208,11 @@ const BYPASSED_MOCKERS: Record<string, string[]> = {
   // the TemplatesTab tests, part 6 (AB#3665) the last 3 (ResumeContext.test, TemplatesPageCatalogueSelect, TemplatesPageRegion): the moved
   // ResumeContext imports the leaf relatively
   "@/app/(resume)/builder/creation/_utils/templateStyles": [],
-  "@/app/browse-templates/_components/CatalogueThumbnail": CATALOGUE_TESTS,
-  "@/app/(resume)/templates/_utils/domainSectionOrder": [`${TC}TemplatesTab.test.tsx`, `${TC}TemplatesTabPreviewFetch.test.tsx`],
-  "@/app/(resume)/templates/_constants/templateImages": [`${TC}TemplatesTab.test.tsx`, `${TC}TemplatesTabPreviewFetch.test.tsx`],
+  // finish pass 2 (AB#3717) made CatalogueTab and TemplatesTab import these leaves relatively and repointed the 7 catalogue tests that load
+  // CatalogueTab and the 2 TemplatesTab tests to the leaves; the 2 TemplatesPage tests load neither and keep the old CatalogueThumbnail path
+  "@/app/browse-templates/_components/CatalogueThumbnail": CATALOGUE_TESTS.filter((t) => t.includes("/TemplatesPage")),
+  "@/app/(resume)/templates/_utils/domainSectionOrder": [],
+  "@/app/(resume)/templates/_constants/templateImages": [],
   // EmptyState.test mocks the moved leaf instead (repointed in this PR); the list page imports the old path, so its mock still applies
   "@/app/(resume)/builder/start/_components/UploadResumeModal": [`${RBE}ResumeListPage.test.tsx`],
   "@/app/(resume)/builder/creation/_lib/normalizeResumeData": [],

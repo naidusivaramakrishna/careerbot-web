@@ -4,8 +4,8 @@ import { useRouter } from "next/navigation";
 import { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import type { Resume } from "@/app/(resume)/builder/start/page";
-import { formatDateResume } from "@/utils/formatDateResume";
-import logger from "@/lib/logger";
+import { formatDateResume } from "@/modules/candidate-features/resume-core/doors/formatDateResume";
+import logger from "@/modules/foundation/logger/doors/logger";
 import { scoreToneColors } from "../../creation/_lib/previewScoreRules";
 
 const ResumeTableRow = ({

@@ -28,7 +28,7 @@ const apiCatalogue = (key: string) => ({
   colors: { heading: '#000', body: '#000', accent: '#000' },
   styling: {},
 });
-vi.mock('@/hooks/useCatalogues', () => ({
+vi.mock('@/modules/candidate-features/resume-core/hooks/useCatalogues', () => ({
   useCatalogues: () => {
     const catalogues = api.keys.map(apiCatalogue);
     return {
@@ -67,7 +67,7 @@ vi.mock('@/api/resumeApi', () => ({
   applyCatalogueToResume: vi.fn().mockResolvedValue(undefined),
   applyCatalogueToEnhancedResume: vi.fn().mockResolvedValue(undefined),
 }));
-vi.mock('@/app/browse-templates/_components/CatalogueThumbnail', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/browse-templates/_components/CatalogueThumbnail', () => ({
   default: () => null,
   CATALOGUE_PALETTES: {},
   CODE_THUMBNAIL_CATALOGUES: new Set<string>(),

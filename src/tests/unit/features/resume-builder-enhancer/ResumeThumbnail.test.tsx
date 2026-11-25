@@ -13,7 +13,7 @@ vi.mock('@/api/enhancerApi', () => ({
   previewEnhancedResumePDFOnly: vi.fn(),
 }));
 
-vi.mock('@/app/(resume)/templates/_utils/activeTemplateDomain', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/templates/_utils/activeTemplateDomain', () => ({
   resolveAccountEmail: vi.fn().mockResolvedValue('user@example.com'),
 }));
 

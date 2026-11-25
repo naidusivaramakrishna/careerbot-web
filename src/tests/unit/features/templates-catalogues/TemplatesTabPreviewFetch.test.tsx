@@ -29,14 +29,14 @@ vi.mock('@/modules/candidate-features/resume-builder/creation/_context/ResumeCon
     previewCatalogueKey: null,
   }),
 }));
-vi.mock('@/app/(resume)/templates/_utils/domainSectionOrder', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/templates/_utils/domainSectionOrder', () => ({
   getSectionOrderByDomainAndCareer: () => ['Skills'],
 }));
-vi.mock('@/app/(resume)/templates/_constants/templateImages', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/templates/_constants/templateImages', () => ({
   DOMAIN_FAMILY_IMAGES: {},
   FALLBACK_TEMPLATE_IMAGE: '/fallback.jpg',
 }));
-vi.mock('@/lib/imageUtils', () => ({ resolveTemplateImageUrl: (url: string) => url }));
+vi.mock('@/modules/foundation/utils/imageUtils', () => ({ resolveTemplateImageUrl: (url: string) => url }));
 vi.mock('@/modules/candidate-features/resume-builder/creation/_utils/templateStyles', () => ({
   TEMPLATE_DEFAULT_STYLES: {},
   STYLE_CATALOGUES: {},

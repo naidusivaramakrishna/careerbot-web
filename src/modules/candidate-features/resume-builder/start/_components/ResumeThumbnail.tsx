@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { getResumePreviewImage } from "@/api/resumeApi";
 import { previewEnhancedResumePDFOnly } from "@/api/enhancerApi";
-import { resolveAccountEmail } from "@/app/(resume)/templates/_utils/activeTemplateDomain";
+import { resolveAccountEmail } from "../../templates/_utils/activeTemplateDomain";
 import logger from "@/modules/foundation/logger/doors/logger";
 import { detectCareerLevel } from "../../careerLevelDetection";
 import type { LayoutOptions } from "@/modules/candidate-features/resume-core/doors/layoutOptions";

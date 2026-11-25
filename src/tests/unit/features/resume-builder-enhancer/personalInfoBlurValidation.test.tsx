@@ -10,7 +10,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 
 let domain: string | undefined;
 let source = "builder";
-vi.mock("@/app/(resume)/templates/_utils/activeTemplateDomain", () => ({
+vi.mock("@/modules/candidate-features/resume-builder/templates/_utils/activeTemplateDomain", () => ({
   getActiveTemplateDomain: () => domain,
   getAccountEmail: () => null,
   useAccountEmail: () => null,

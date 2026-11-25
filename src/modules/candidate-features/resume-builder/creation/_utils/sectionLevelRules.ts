@@ -1,7 +1,7 @@
-import { detectCareerLevel } from "@/utils/careerLevelDetection";
+import { detectCareerLevel } from "../../careerLevelDetection";
 import { DEFAULT_RESUME_REGION, type ResumeRegion } from "@/modules/candidate-features/resume-core/doors/resumeRegion";
-import { CORPORATE_DOMAINS } from "@/app/(resume)/templates/_utils/corporateDomains";
-import type { AppliedCareerTemplate } from "@/app/(resume)/templates/_utils/activeTemplateDomain";
+import { CORPORATE_DOMAINS } from "../../templates/_utils/corporateDomains";
+import type { AppliedCareerTemplate } from "../../templates/_utils/activeTemplateDomain";
 
 /**
  * Sections that only freshers get. Other career levels can still add them by hand.

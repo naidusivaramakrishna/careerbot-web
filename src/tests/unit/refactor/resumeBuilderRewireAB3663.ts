@@ -5,6 +5,8 @@
  * (resumeBuilderPart*Bridges), which pin each moved leaf to its base blob: they compare the leaf with these lines put back (undoAB3663),
  * so every other byte of a moved leaf stays pinned. Not a test file (no .test suffix). Delete together with the bridges in Stage 5.
  */
+import { undoAB3717 } from "./resumeBuilderRewireAB3717";
+
 const RB = "candidate-features/resume-builder/";
 
 export const AB3663_REWIRES: ReadonlyArray<readonly [string, string, string]> = [
@@ -202,9 +204,11 @@ export const AB3663_LEAVES: ReadonlySet<string> = new Set(AB3663_REWIRES.map(([f
 /**
  * `text` (a leaf under src/modules, as read from disk) with every AB#3663 line put back to its line before the rewire. Each rewired line
  * must be in the text exactly once (otherwise this throws, so the calling guard fails); a leaf AB#3663 did not touch comes back unchanged.
+ * The later finish pass AB#3717 (resumeBuilderRewireAB3717.ts) is put back first, so the move guards that call this keep pinning every
+ * other byte of their leaves to the base blob.
  */
 export const undoAB3663 = (leaf: string, text: string): string => {
-  let out = text;
+  let out = undoAB3717(leaf, text);
   for (const [f, before, after] of AB3663_REWIRES) {
     if (RB + f !== leaf) continue;
     const n = out.split(after).length - 1;

@@ -12,7 +12,7 @@ const mockSetResumeStyle = vi.fn();
 vi.mock('@/modules/candidate-features/resume-builder/creation/_context/ResumeContext', () => ({
   useResume: () => ({ setResumeStyle: mockSetResumeStyle, resumeStyle: {} }),
 }));
-vi.mock('@/app/browse-templates/_components/CatalogueThumbnail', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/browse-templates/_components/CatalogueThumbnail', () => ({
   default: () => React.createElement('div'),
   CATALOGUE_PALETTES: {},
   CODE_THUMBNAIL_CATALOGUES: new Set(),

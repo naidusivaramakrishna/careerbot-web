@@ -14,40 +14,40 @@ vi.mock("@/modules/candidate-features/resume-builder/creation/_context/ScoreCont
   useScore: () => ({ canonicalScore: null, canonicalStatus: null, setCanonicalScore: vi.fn(), markScoreStale: vi.fn() }),
 }));
 vi.mock("@/modules/candidate-features/resume-builder/creation/_hooks/useResumeScorePreview", () => ({ useResumeScorePreview: () => ({ score: 0 }) }));
-vi.mock("@/app/(resume)/builder/creation/_hooks/useFixedTextHighlights", () => ({ useFixedTextHighlights: () => [] }));
-vi.mock("@/app/(resume)/builder/creation/_lib/builderFixHighlights", () => ({ useBuilderFixHighlightUnits: () => [] }));
-vi.mock("@/app/(resume)/builder/creation/_hooks/usePreviewLayout", () => ({
+vi.mock("@/modules/candidate-features/resume-builder/creation/_hooks/useFixedTextHighlights", () => ({ useFixedTextHighlights: () => [] }));
+vi.mock("@/modules/candidate-features/resume-builder/creation/_lib/builderFixHighlights", () => ({ useBuilderFixHighlightUnits: () => [] }));
+vi.mock("@/modules/candidate-features/resume-builder/creation/_hooks/usePreviewLayout", () => ({
   usePreviewLayout: () => ({}),
   applyPreviewLayout: (s: unknown) => s,
 }));
-vi.mock("@/hooks/useCatalogues", () => ({ useCatalogues: () => ({ getCataloguesMap: () => ({}) }) }));
-vi.mock("@/app/(resume)/templates/_utils/activeTemplateDomain", () => ({
+vi.mock("@/modules/candidate-features/resume-core/hooks/useCatalogues", () => ({ useCatalogues: () => ({ getCataloguesMap: () => ({}) }) }));
+vi.mock("@/modules/candidate-features/resume-builder/templates/_utils/activeTemplateDomain", () => ({
   getAppliedCareerTemplate: () => null,
   resolveAccountEmail: () => Promise.resolve(null),
 }));
-vi.mock("@/app/(resume)/builder/creation/_components/ResumeRegionSelect", () => ({ default: () => null }));
+vi.mock("@/modules/candidate-features/resume-builder/creation/_components/ResumeRegionSelect", () => ({ default: () => null }));
 // A style template prints its name and the section order PreviewPanel hands it ("context" when it gets none).
-vi.mock("@/app/(resume)/builder/creation/_components/templates/TemplateOne", () => ({
+vi.mock("@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateOne", () => ({
   default: ({ sectionOrder }: { sectionOrder?: string[] }) => <div data-testid="style-sections">TemplateOne:{sectionOrder ? sectionOrder.join("|") : "context"}</div>,
 }));
-vi.mock("@/app/(resume)/builder/creation/_components/templates/TemplateTwo", () => ({
+vi.mock("@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateTwo", () => ({
   default: ({ sectionOrder }: { sectionOrder?: string[] }) => <div data-testid="style-sections">TemplateTwo:{sectionOrder ? sectionOrder.join("|") : "context"}</div>,
 }));
-vi.mock("@/app/(resume)/builder/creation/_components/templates/TemplateThree", () => ({
+vi.mock("@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateThree", () => ({
   default: ({ sectionOrder }: { sectionOrder?: string[] }) => <div data-testid="style-sections">TemplateThree:{sectionOrder ? sectionOrder.join("|") : "context"}</div>,
 }));
-vi.mock("@/app/(resume)/builder/creation/_components/templates/TemplateFour", () => ({
+vi.mock("@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateFour", () => ({
   default: ({ sectionOrder }: { sectionOrder?: string[] }) => <div data-testid="style-sections">TemplateFour:{sectionOrder ? sectionOrder.join("|") : "context"}</div>,
 }));
-vi.mock("@/app/(resume)/builder/creation/_components/templates/TemplateFive", () => ({
+vi.mock("@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateFive", () => ({
   default: ({ sectionOrder }: { sectionOrder?: string[] }) => <div data-testid="style-sections">TemplateFive:{sectionOrder ? sectionOrder.join("|") : "context"}</div>,
 }));
 // The template prints the section order it receives, so the test can read it.
-vi.mock("@/app/(resume)/templates/Template2", () => ({
+vi.mock("@/modules/candidate-features/resume-builder/templates/Template2", () => ({
   default: ({ sectionOrder }: { sectionOrder: string[] }) => <div data-testid="printed-sections">{sectionOrder.join("|")}</div>,
 }));
-vi.mock("@/app/(resume)/templates/Template3", () => ({ default: () => null }));
-vi.mock("@/app/(resume)/templates/Template4", () => ({ default: () => null }));
+vi.mock("@/modules/candidate-features/resume-builder/templates/Template3", () => ({ default: () => null }));
+vi.mock("@/modules/candidate-features/resume-builder/templates/Template4", () => ({ default: () => null }));
 vi.mock("@/api/resumeApi", () => ({ downloadResume: vi.fn() }));
 vi.mock("@/api/enhancerApi", () => ({ downloadEnhancedResume: vi.fn() }));
 vi.mock("@/modules/foundation/logger/logger", () => ({ default: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } }));

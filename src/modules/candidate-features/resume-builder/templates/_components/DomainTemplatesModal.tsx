@@ -13,7 +13,7 @@ import { DOMAIN_FAMILY_IMAGES, FALLBACK_TEMPLATE_IMAGE } from '../_constants/tem
 import { resolveTemplateImageUrl } from '@/modules/foundation/utils/doors/imageUtils';
 import { TemplatePreviewRenderer } from '@/modules/candidate-features/resume-core/doors/TemplatePreviewRenderer';
 import { RESUME_REGIONS, type ResumeRegion } from '@/modules/candidate-features/resume-core/doors/resumeRegion';
-import { applyTemplateSectionOrderKeepingExtras } from "@/app/(resume)/builder/creation/_lib/sectionOrderStorage";
+import { applyTemplateSectionOrderKeepingExtras } from "../../creation/_lib/sectionOrderStorage";
 interface DomainTemplatesModalProps {
   /** The region the page fetched these templates for. The badge names it. */
   region: ResumeRegion;

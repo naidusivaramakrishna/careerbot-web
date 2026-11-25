@@ -23,7 +23,7 @@ vi.mock("@/modules/candidate-features/resume-builder/creation/_context/ResumeCon
     setEditorMainSections: vi.fn(),
   }),
 }));
-vi.mock("@/app/(resume)/builder/creation/_components/resumeSidebar/Tabs", () => ({
+vi.mock("@/modules/candidate-features/resume-builder/creation/_components/resumeSidebar/Tabs", () => ({
   default: ({ setActiveTab, onToggle }: { setActiveTab: (tab: string) => void; onToggle: () => void }) => (
     <div>
       <button onClick={() => setActiveTab("Editor")}>Editor tab</button>
@@ -33,8 +33,8 @@ vi.mock("@/app/(resume)/builder/creation/_components/resumeSidebar/Tabs", () => 
 }));
 vi.mock("@/modules/candidate-features/resume-builder/creation/_components/editor/EditorTab", () => ({ default: () => <div data-testid="editor-tab" /> }));
 vi.mock("@/modules/candidate-features/resume-builder/creation/_components/score/ScoreTab", () => ({ default: () => <div data-testid="score-tab" /> }));
-vi.mock("@/app/(resume)/builder/creation/_components/resumeGPT/ResumeGPTTab", () => ({ default: () => null }));
-vi.mock("@/app/(resume)/builder/creation/_components/aiReview/AIReviewTab", () => ({ default: () => null }));
+vi.mock("@/modules/candidate-features/resume-builder/creation/_components/resumeGPT/ResumeGPTTab", () => ({ default: () => null }));
+vi.mock("@/modules/candidate-features/resume-builder/creation/_components/aiReview/AIReviewTab", () => ({ default: () => null }));
 
 import ResumeSide from "@/app/(resume)/builder/creation/_components/resumeSidebar/ResumeSide";
 

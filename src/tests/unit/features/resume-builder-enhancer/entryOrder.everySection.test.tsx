@@ -34,7 +34,7 @@ vi.mock("@/modules/candidate-features/enhancer/enhancerApi", async (importOrigin
   getEnhancedResume: vi.fn(),
   deleteSectionItemFromEnhancedResume: vi.fn(),
 }));
-vi.mock("@/app/(resume)/templates/_utils/sectionOrder", () => ({
+vi.mock("@/modules/candidate-features/resume-builder/templates/_utils/sectionOrder", () => ({
   getSectionOrder: vi.fn(() => ["Personal Info", "Professional Summary"]),
 }));
 vi.mock("next/navigation", () => ({ useSearchParams: () => ({ get: () => null }) }));
