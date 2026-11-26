@@ -39,7 +39,7 @@ vi.mock('@/modules/candidate-features/resume-builder/creation/_components/editor
   });
   return { default: Chips };
 });
-vi.mock('@/api/resumeApi', () => ({
+vi.mock('@/modules/candidate-features/resume-core/resumeApi', () => ({
   addSkillToCategory: vi.fn(),
   deleteSkillCategory: vi.fn(),
   deleteSkillById: vi.fn(),
@@ -49,7 +49,7 @@ vi.mock('@/modules/candidate-features/enhancer/enhancerApi', () => ({
   deleteSkillFromEnhancedResume: vi.fn(),
   deleteSkillCategoryFromEnhancedResume: vi.fn(),
 }));
-vi.mock('@/api/userApi', () => ({
+vi.mock('@/modules/candidate-features/profile/userApi', () => ({
   getProfile: vi.fn().mockResolvedValue({ email: 'user@example.com' }),
 }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));

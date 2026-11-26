@@ -9,7 +9,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 const deleteResumeSection = vi.fn();
 const updateResume = vi.fn();
 const updateEnhancedResume = vi.fn();
-vi.mock("@/api/resumeApi", () => ({
+vi.mock("@/modules/candidate-features/resume-core/resumeApi", () => ({
   deleteResumeSection: (...args: unknown[]) => deleteResumeSection(...args),
   updateResume: (...args: unknown[]) => updateResume(...args),
   getAllResumes: vi.fn().mockResolvedValue([]),

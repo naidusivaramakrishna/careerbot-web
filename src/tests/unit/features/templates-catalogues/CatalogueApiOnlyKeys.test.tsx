@@ -60,7 +60,7 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(),
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
 }));
-vi.mock('@/api/resumeApi', () => ({
+vi.mock('@/modules/candidate-features/resume-core/resumeApi', () => ({
   getTemplatesByCategory: vi.fn().mockResolvedValue([]),
   getTemplatesForRegion: vi.fn().mockResolvedValue([]),
   getTemplateCategories: vi.fn().mockResolvedValue([]),

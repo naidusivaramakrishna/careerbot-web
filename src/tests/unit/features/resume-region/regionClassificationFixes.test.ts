@@ -16,7 +16,7 @@ vi.mock("@/modules/foundation/http/http", () => ({
   httpClient: { post: (...a: unknown[]) => mockPost(...a), patch: (...a: unknown[]) => mockPatch(...a), get: vi.fn(), defaults: {} },
   default: { post: (...a: unknown[]) => mockPost(...a), patch: (...a: unknown[]) => mockPatch(...a), get: vi.fn(), defaults: {} },
 }));
-vi.mock("@/api/userApi", () => ({ getProfile: vi.fn() }));
+vi.mock("@/modules/candidate-features/profile/userApi", () => ({ getProfile: vi.fn() }));
 vi.mock("@/modules/foundation/logger/logger", () => ({
   default: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },

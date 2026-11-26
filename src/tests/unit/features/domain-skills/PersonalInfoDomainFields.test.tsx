@@ -16,7 +16,7 @@ vi.mock('@/modules/candidate-features/resume-builder/creation/_context/ResumeCon
 }));
 vi.mock('next/navigation', () => ({ useSearchParams: () => ({ get: () => null }) }));
 vi.mock('@/modules/candidate-features/resume-builder/creation/_components/editor/SectionTipsPanel', () => ({ default: () => null }));
-vi.mock('@/api/userApi', () => ({
+vi.mock('@/modules/candidate-features/profile/userApi', () => ({
   getProfile: vi.fn().mockResolvedValue({ email: 'account@example.com' }),
 }));
 vi.mock('@/modules/foundation/logger/logger', () => ({

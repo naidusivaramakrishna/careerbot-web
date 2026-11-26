@@ -364,6 +364,8 @@ const MULTI_TARGET_DOORS = ["foundation/tracing/server.ts"];
 // (finishResumeBuilderRewire.test.ts).
 const TYPE_DOORS: Array<[string, string]> = [
   ["candidate-features/resume-core/doors/apiTypes.ts", "../types/api.types"],
+  // AB#3829 resume-builder pass 5: the start page types moved out of the route file src/app/(resume)/builder/start/page.tsx, which imports them back
+  ["candidate-features/resume-builder/doors/startPageTypes.ts", "../start/startPageTypes"],
 ];
 
 // the exact type names each door re-exports through `export type { ... }` lines or inline `type X` items (AB#3717, Codex P3: a door's types
@@ -373,6 +375,7 @@ const TYPE_EXPORTS: Record<string, string[]> = {
   "b2c/support-chat/doors/TicketAttachmentLink.ts": ["TicketAttachmentLinkProps"],
   "candidate-features/enhancer/doors/enhancerApi.ts": ["BlankSlot"],
   "candidate-features/profile/doors/studentRecordSlot.ts": ["ProfileCollegeRecord", "ProfileStudentRecordState"],
+  "candidate-features/resume-builder/doors/startPageTypes.ts": ["Resume", "StartResume"],
   "candidate-features/resume-core/doors/apiTypes.ts": ["ATSScore", "ATSSectionDeduction", "ATSSectionScore", "AtsDisplay", "EnhanceResumeResponse",
     "EnhancedSuggestion"],
   "candidate-features/resume-core/doors/domainSkills.ts": ["SkillCategory", "SkillDomain"],

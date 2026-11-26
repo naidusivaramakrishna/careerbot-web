@@ -5,7 +5,7 @@ import ResumeThumbnail from '@/app/(resume)/builder/start/_components/ResumeThum
 import { getResumePreviewImage } from '@/api/resumeApi';
 import { previewEnhancedResumePDFOnly } from '@/api/enhancerApi';
 
-vi.mock('@/api/resumeApi', () => ({
+vi.mock('@/modules/candidate-features/resume-core/resumeApi', () => ({
   getResumePreviewImage: vi.fn(),
 }));
 

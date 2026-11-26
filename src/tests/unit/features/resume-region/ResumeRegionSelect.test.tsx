@@ -16,7 +16,7 @@ const { ctx, mockUpdate, mockEnhanced, mockDownload, params } = vi.hoisted(() =>
   params: { value: new URLSearchParams() },
 }));
 vi.mock("next/navigation", () => ({ useSearchParams: () => params.value }));
-vi.mock("@/api/resumeApi", () => ({
+vi.mock("@/modules/candidate-features/resume-core/resumeApi", () => ({
   updateResume: (...a: unknown[]) => mockUpdate(...a),
   downloadResume: (...a: unknown[]) => mockDownload(...a),
 }));
@@ -29,7 +29,7 @@ vi.mock("@/modules/candidate-features/resume-builder/creation/_context/ScoreCont
 vi.mock("@/modules/candidate-features/resume-builder/creation/_hooks/useResumeScorePreview", () => ({
   useResumeScorePreview: () => ({ score: 0, breakdown: {} }),
 }));
-vi.mock("@/api/userApi", () => ({ getProfile: vi.fn().mockResolvedValue({ email: "t@example.com" }) }));
+vi.mock("@/modules/candidate-features/profile/userApi", () => ({ getProfile: vi.fn().mockResolvedValue({ email: "t@example.com" }) }));
 vi.mock("@/modules/candidate-features/resume-builder/careerLevelDetection", () => ({ detectCareerLevel: vi.fn(() => "mid") }));
 vi.mock("@/modules/candidate-features/resume-builder/creation/_utils/enhancedScore", () => ({ getEnhancedCurrentScore: vi.fn(() => 0) }));
 vi.mock("@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateOne", () => ({ default: () => null }));

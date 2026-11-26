@@ -23,7 +23,7 @@ vi.mock('@/modules/candidate-features/resume-builder/creation/_components/editor
 
 const mockDeleteSkillById = vi.fn().mockResolvedValue(undefined);
 const mockDeleteCategory = vi.fn().mockResolvedValue(undefined);
-vi.mock('@/api/resumeApi', () => ({
+vi.mock('@/modules/candidate-features/resume-core/resumeApi', () => ({
   addSkillToCategory: vi.fn().mockResolvedValue({ id: 'new-id' }),
   deleteSkillCategory: (...args: unknown[]) => mockDeleteCategory(...args),
   renameSkillCategory: vi.fn().mockResolvedValue(undefined),
@@ -36,7 +36,7 @@ vi.mock('@/modules/candidate-features/enhancer/enhancerApi', () => ({
   deleteSkillCategoryFromEnhancedResume: vi.fn().mockResolvedValue(undefined),
   renameSkillCategoryInEnhancedResume: vi.fn().mockResolvedValue(undefined),
 }));
-vi.mock('@/api/userApi', () => ({ getProfile: vi.fn().mockResolvedValue({ email: 'user@example.com' }) }));
+vi.mock('@/modules/candidate-features/profile/userApi', () => ({ getProfile: vi.fn().mockResolvedValue({ email: 'user@example.com' }) }));
 const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), info: vi.fn() }));
 vi.mock('sonner', () => ({ toast: toastMock }));
 vi.mock('@/modules/foundation/logger/logger', () => ({
