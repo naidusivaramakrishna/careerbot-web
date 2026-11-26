@@ -11,7 +11,8 @@
  * siblings (the same modules the old-path bridges re-export). This test proves: every old path exposes exactly the runtime export names the
  * file had before the move and every value is the very same object as the moved leaf's (one DashboardContext); each bridge keeps the
  * "use client" line of its moved file, names its exports (no `export *` in a client module) and points at its own leaf; no test mocks an
- * old path that the moved files now bypass; no product file imports the new leaves directly; the front door is unchanged.
+ * old path that the moved files now bypass; no product file imports the new leaves by their alias path (other modules use split doors,
+ * the module's own files relative paths); the front door is unchanged.
  * Delete together with the bridges in Stage 5.
  */
 import { execFileSync } from "node:child_process";
