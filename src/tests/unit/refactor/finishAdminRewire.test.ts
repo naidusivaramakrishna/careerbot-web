@@ -140,14 +140,9 @@ const legacySpecs = (text: string): string[] => {
 // the only legacy specifiers still allowed in module files, as "file|specifier" (sensitive scope or unmoved; the list must shrink, never grow:
 // no file already in the module may gain one. A file MOVED in brings its kept legacy imports along as entries, in the same PR that removes
 // at least as many: AB#3807 moved adminTicketApi + its test in (+2 @/lib/http) and dropped the 8 adminTicketApi entries, 11 -> 5)
-const LEFT = [
-  "modules/b2c/admin/api/adminSystemConfigApi.ts|@/lib/http",
-  "modules/b2c/admin/api/adminAiUsageApi.ts|@/lib/http",
-  "modules/b2c/admin/api/adminAiSpendApi.ts|@/lib/http",
-  // AB#3807 moved src/api/adminTicketApi.ts and its test in: the session-client import (and the test's mock of it) stay until the rewire wave
-  "modules/b2c/admin/api/adminTicketApi.ts|@/lib/http",
-  "modules/b2c/admin/api/adminTicketApi.test.ts|@/lib/http",
-];
+// AB#3825 (final rewire pass A, owner lifted the session hold 2026-11-26): the four API clients import the session client through the
+// foundation/http door and adminTicketApi.test.ts mocks its leaf; b2c/admin has no leftover (finished, in finished-modules.json).
+const LEFT: string[] = [];
 const legacyFound = (files: string[]) => files.flatMap((f) => legacySpecs(readFileSync(f, "utf8")).map((sp) => `${rel(f)}|${sp}`)).sort();
 
 // old paths the rewired consumers no longer load; (consumer file name fragment) a test mocking one must not load a consumer

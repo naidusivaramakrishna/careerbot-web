@@ -21,8 +21,8 @@ import type { SupportTicket, ChatSessionSummary, TicketAttachmentSummary } from 
 import { isUserAuthenticated, classifyQuery, canGuestAnswer, getAuthRequiredMessage } from '@/modules/foundation/session/doors/chatbotAuth';
 import { getProfile } from '@/modules/candidate-features/profile/doors/userApi';
 import { onAccountChanged } from '@/lib/accountChange';
-import { FEATURE_ISSUE_TYPES, TICKET_STATUS_META, CANCELLABLE_TICKET_STATUSES } from '@/lib/ticketCategories';
-import TicketAttachmentLink from '@/components/common/TicketAttachmentLink';
+import { FEATURE_ISSUE_TYPES, TICKET_STATUS_META, CANCELLABLE_TICKET_STATUSES } from '../ticketCategories';
+import TicketAttachmentLink from './TicketAttachmentLink';
 import {
   LoginIcon,
   ResumeBuilderIcon,
@@ -45,7 +45,7 @@ import {
   MAX_TICKET_QA_CHARS,
   TICKET_CONTEXT_PARAM,
   stashTicketContext,
-} from '@/lib/ticketCategories';
+} from '../ticketCategories';
 
 interface Message {
   id: string;

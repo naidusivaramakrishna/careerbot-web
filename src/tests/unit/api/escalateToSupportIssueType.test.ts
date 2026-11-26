@@ -33,7 +33,7 @@ vi.mock("@/modules/foundation/session/chatbotAuth", () => ({
   isUserAuthenticated: () => mockAuthenticated,
 }));
 
-vi.mock("@/api/authApi", () => ({
+vi.mock("@/modules/foundation/auth/authApi", () => ({
   refreshAccessToken: vi.fn(),
 }));
 

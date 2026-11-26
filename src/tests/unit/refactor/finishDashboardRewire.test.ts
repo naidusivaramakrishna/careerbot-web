@@ -35,20 +35,14 @@ const legacyOf = (src: string) => specifiers(src).filter((s) => LEGACY.test(s));
 const files = walk(ROOT).filter((f) => /\.(ts|tsx)$/.test(f));
 
 // legacy specifiers that remain, per file (homes missing, barrel-only homes that grow pages, frozen, or owner hold)
+// AB#3825 (final rewire pass A): dashboardApi / insightsApi reach the session client through the foundation/http door and the four
+// support-history files reach ticketCategories through b2c/support-chat/doors/ticketCategories
 const REMAINING: Record<string, string[]> = {
-  "dashboardApi.ts": ["@/lib/http"],
-  "insightsApi.ts": ["@/lib/http"],
   "DashboardContext.tsx": ["@/api/quotaApi"], // frozen (credits)
   "components/FirstTimeDashboard.tsx": [
     // session code (resumeNavMemory; develop2 sync AB#3660), moved by the session step (AB#3806 rewired the context relatively)
     "@/lib/resumeNavMemory",
   ],
-  // AB#3807: support-history reaches the chat/ticket client through b2c/support-chat/doors/chatbotApi; ticketCategories waits for the
-  // support-chat finish
-  "components/support-history/MyTicketsSection.tsx": ["@/lib/ticketCategories"],
-  "components/support-history/TicketBadges.tsx": ["@/lib/ticketCategories"],
-  "components/support-history/TicketDetailModal.tsx": ["@/lib/ticketCategories"],
-  "components/support-history/ticketView.ts": ["@/lib/ticketCategories"],
 };
 
 describe("b2c/dashboard import rewire (AB#3634)", () => {

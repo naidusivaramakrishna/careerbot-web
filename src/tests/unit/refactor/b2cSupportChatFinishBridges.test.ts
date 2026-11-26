@@ -121,9 +121,10 @@ describe("b2c support-chat finish bridges (AB#3440)", () => {
     expect(front).not.toMatch(/from ['"]\.\/(chatbotApi|components\/ChatApp)['"]/);
   });
 
-  it("importers keep the old paths, except the support-chat API client imports rewired by AB#3807", () => {
+  it("importers keep the old paths, except the support-chat API client imports rewired by AB#3807 and ChatbotWidget (AB#3825)", () => {
+    // AB#3825: ChatbotWidget sits beside the moved ChatApp and loads it relatively (no test mocks the old ChatApp path)
     expect(read("src/modules/b2c/support-chat/components/ChatbotWidget.tsx")).toContain(
-      "const ChatApp = dynamic(() => import('@/app/(ai)/chatbot/_components/ChatApp'), {",
+      "const ChatApp = dynamic(() => import('./ChatApp'), {",
     );
     expect(read("src/app/(ai)/chatbot/page.tsx")).toContain("import ChatApp from './_components/ChatApp';");
     // AB#3807: the moved ChatApp imports the moved client relatively (its old-path test mocks were repointed to the leaf)

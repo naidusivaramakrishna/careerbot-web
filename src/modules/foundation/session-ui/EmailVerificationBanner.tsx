@@ -2,9 +2,9 @@
 
 import React, { useState } from "react";
 import { Mail, X, Loader } from "lucide-react";
-import { resendVerificationEmail } from "@/api/authApi";
+import { resendVerificationEmail } from "@/modules/foundation/auth/doors/authApi";
 import { toast } from "sonner";
-import logger from "@/lib/logger";
+import logger from "@/modules/foundation/logger/doors/logger";
 
 interface EmailVerificationBannerProps {
   userEmail: string;

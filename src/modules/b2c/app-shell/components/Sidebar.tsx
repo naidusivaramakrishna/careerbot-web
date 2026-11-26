@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
-import { getAllResumesUnified, getAllResumes } from "@/api/resumeApi";
+import { getAllResumesUnified, getAllResumes } from "@/modules/candidate-features/resume-core/doors/resumeApi";
 import { getEnhancementHistory } from "@/api/enhancerApi";
 import { useDashboard } from "@/modules/b2c/dashboard/doors/DashboardContext";
 import { useHasCollegeMembership, useStudentCollege } from "@/hooks/useCollegeMembership";
@@ -15,7 +15,7 @@ import {
   EnterpriseDashboardIcon as IcoDashboard,
   EnterpriseProfileIcon as IcoProfile,
   type EnterpriseNavIcon,
-} from "@/components/icons/EnterpriseNavIcons";
+} from "@/modules/foundation/ui/doors/EnterpriseNavIcons";
 import {
   SidebarTrackerIcon as IcoTracker,
   SidebarAtsScanIcon as IcoAtsScan,
@@ -29,7 +29,7 @@ import {
   SidebarNotesIcon as IcoNotes,
   SidebarResumeIcon as IcoResume,
   SidebarTemplatesIcon as IcoTemplates,
-} from "@/components/icons/SidebarIcons";
+} from "@/modules/foundation/ui/doors/SidebarIcons";
 /* NAV CONFIG */
 type NavIcon = EnterpriseNavIcon | ((props: IP) => React.ReactElement);
 

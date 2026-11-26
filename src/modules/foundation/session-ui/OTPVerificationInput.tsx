@@ -4,7 +4,7 @@ import React, { useRef, useEffect, useState } from "react"
 import { CircleCheck } from "lucide-react"
 import { verifyEmail, signIn, resendVerificationEmail } from "@/api/authApi"
 import { toast } from "sonner"
-import logger from "@/lib/logger"
+import logger from "@/modules/foundation/logger/doors/logger"
 import axios from "axios"
 
 interface OTPVerificationInputProps {

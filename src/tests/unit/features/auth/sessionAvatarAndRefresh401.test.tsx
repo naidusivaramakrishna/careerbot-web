@@ -24,10 +24,10 @@ vi.mock('next/image', () => ({
   default: (props: Record<string, unknown>) => <img src={props.src as string} alt={props.alt as string} />,
 }));
 vi.mock('@/hooks/useCreditsBalance', () => ({ useCreditsBalance: () => ({ data: null, loading: false }) }));
-vi.mock('@/hooks/useUnreadNotificationsCount', () => ({
+vi.mock('@/modules/b2c/notifications/useUnreadNotificationsCount', () => ({
   useUnreadNotificationsCount: () => ({ unreadCount: 0, refetch: vi.fn() }),
 }));
-vi.mock('@/hooks/useNotificationStream', () => ({
+vi.mock('@/modules/b2c/notifications/useNotificationStream', () => ({
   useNotificationStream: () => ({
     notifications: [], unreadCount: 0, markAsRead: vi.fn(), markAllAsRead: vi.fn(), remove: vi.fn(),
   }),
@@ -36,11 +36,11 @@ const { mockGetProfile, mockGetProfilePicture, mockGetSummary, mockRefreshUser, 
   mockGetProfile: vi.fn(), mockGetProfilePicture: vi.fn(), mockGetSummary: vi.fn(),
   mockRefreshUser: vi.fn(), mockRefreshAdmin: vi.fn(),
 }));
-vi.mock('@/api/userApi', () => ({
+vi.mock('@/modules/candidate-features/profile/userApi', () => ({
   getProfile: (...a: unknown[]) => mockGetProfile(...a),
   getProfilePicture: (...a: unknown[]) => mockGetProfilePicture(...a),
 }));
-vi.mock('@/api/dashboardApi', () => ({ getDashboardSummary: (...a: unknown[]) => mockGetSummary(...a) }));
+vi.mock('@/modules/b2c/dashboard/dashboardApi', () => ({ getDashboardSummary: (...a: unknown[]) => mockGetSummary(...a) }));
 vi.mock('@/api/authApi', () => ({ signOut: vi.fn(), refreshAccessToken: (...a: unknown[]) => mockRefreshUser(...a) }));
 vi.mock('@/api/adminAuthApi', () => ({ refreshAdminToken: (...a: unknown[]) => mockRefreshAdmin(...a) }));
 vi.mock('@/modules/foundation/logger/logger', () => {

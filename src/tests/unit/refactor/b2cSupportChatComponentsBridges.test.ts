@@ -92,9 +92,9 @@ describe("b2c support-chat component bridges (AB#3354)", () => {
     expectTypeOf<OldTicketAttachmentLinkProps>().toEqualTypeOf<TicketAttachmentLinkProps>();
   });
 
-  it("moved ChatbotWidget still loads ChatApp from the same path through next/dynamic", () => {
+  it("moved ChatbotWidget loads ChatApp through next/dynamic (AB#3825: its moved sibling, relatively; same module as the old bridge)", () => {
     expect(read("src/modules/b2c/support-chat/components/ChatbotWidget.tsx")).toContain(
-      "const ChatApp = dynamic(() => import('@/app/(ai)/chatbot/_components/ChatApp'), {",
+      "const ChatApp = dynamic(() => import('./ChatApp'), {",
     );
   });
 });

@@ -3,7 +3,7 @@
 import dynamic from 'next/dynamic';
 import { useEffect, useState } from 'react';
 
-const ChatApp = dynamic(() => import('@/app/(ai)/chatbot/_components/ChatApp'), {
+const ChatApp = dynamic(() => import('./ChatApp'), {
   ssr: false,
   loading: () => null,
 });

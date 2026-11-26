@@ -13,7 +13,7 @@ vi.mock('@/api/authApi', () => ({
   signUp: vi.fn(), signIn: vi.fn(), verifyEmail: vi.fn(), resendVerificationEmail: vi.fn(),
 }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), loading: vi.fn(), dismiss: vi.fn() } }));
-vi.mock('@/lib/authRedirect', () => ({ sanitizeAuthRedirect: (r: string | undefined) => r || '/dashboard' }));
+vi.mock('@/modules/foundation/session/authRedirect', () => ({ sanitizeAuthRedirect: (r: string | undefined) => r || '/dashboard' }));
 vi.mock('@/modules/foundation/session-ui/SocialLoginButtons', () => ({
   default: () => React.createElement('div', { 'data-testid': 'social-login-mock' }),
 }));
