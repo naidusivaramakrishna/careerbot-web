@@ -51,6 +51,9 @@ const KEPT_LEGACY: Record<string, string[]> = {
   "hooks/useLatestParsedResume.ts": ["@/api/resumeApi"],
   // layout shim that points at the old alias on purpose (tests mock it); real file src/hooks/useInstitutionResource.ts is college-owned
   "hooks/useInstitutionResource.ts": ["@/hooks/useInstitutionResource"],
+  // AB#3807 moved src/api/parserApi.ts in byte-identical apart from its type-only api.types import: the session HTTP client and the
+  // tracing bridge stay until the session-client rewire wave
+  "parserApi.ts": ["@/lib/http", "@/lib/tracing"],
 };
 
 const sameValues = (a: Record<string, unknown>, b: Record<string, unknown>) => {

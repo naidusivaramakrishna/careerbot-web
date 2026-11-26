@@ -2,7 +2,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest'
 
 const http = vi.hoisted(() => ({ get: vi.fn(), patch: vi.fn(), post: vi.fn() }))
 vi.mock('@/lib/http', () => ({ httpClient: http }))
-vi.mock('@/lib/logger', () => ({ default: { error: vi.fn(), info: vi.fn() } }))
+vi.mock('@/modules/foundation/logger/logger', () => ({ default: { error: vi.fn(), info: vi.fn() } }))
 
 import {
   localDateToUtcIso, listAdminTickets, exportAdminTickets, getTicketDetails, updateTicketStatus,

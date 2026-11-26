@@ -12,6 +12,7 @@
     "src/modules/candidate-features/enhancer",
     "src/modules/foundation/ui",
     "src/modules/candidate-features/practice",
+    "src/modules/b2c/cover-letter",
     "src/modules/foundation/http"
   ]
 }

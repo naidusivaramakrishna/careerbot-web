@@ -22,7 +22,7 @@ import {
 import { toast } from "sonner";
 import { DashboardSummary, type Activity } from "../dashboard.types";
 import { useResumeProfileFill } from "@/modules/candidate-features/profile/doors/useResumeProfileFill";
-import { useDashboard } from "@/contexts/DashboardContext";
+import { useDashboard } from "../DashboardContext";
 import ProfileFillModal from "./ProfileFillModal";
 import { runAtsScan } from "@/modules/candidate-features/ats/doors/resumeatsapi";
 import { startAtsScanClaim } from "@/lib/resumeNavMemory";

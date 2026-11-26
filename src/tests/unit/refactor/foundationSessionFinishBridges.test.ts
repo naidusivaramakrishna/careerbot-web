@@ -102,9 +102,11 @@ describe("foundation/session finish bridges (AB#3443)", () => {
   });
 
   it("no production file imports the moved leaves directly (the old-path vi.mock calls keep applying)", () => {
-    // ~30 tests vi.mock the OLD paths (@/components/SignUpModal, @/hooks/useAuth, @/api/chatbotAuth, ...).
+    // ~30 tests vi.mock the OLD paths (@/components/SignUpModal, @/hooks/useAuth, ...).
     // Those mocks replace what product code loads only while product code imports the old paths.
-    // A later rewire to the new paths must move those mocks in the same PR.
+    // A later rewire to the new paths must move those mocks in the same PR. AB#3807 did that for chatbotAuth: support-chat's ChatApp
+    // and chatbotApi.ts import it through foundation/session/doors/chatbotAuth and their tests mock the leaf (finishApiClientsBridges
+    // walks them); the next test pins that exact importer list, so a new door importer must move its tests' mocks too.
     const LEAF = /@\/modules\/foundation\/session(-ui)?\/(chatbotAuth|SignUpModal|SocialLoginButtons|OTPVerificationInput|VerificationRecovery|EmailVerificationBanner|useAuth|useTokenRefresh)['"]/;
     const bridges = new Set(OLD.map(([f]) => path.join(SRC, f)));
     const offenders: string[] = [];
@@ -120,6 +122,27 @@ describe("foundation/session finish bridges (AB#3443)", () => {
     };
     walk(SRC);
     expect(offenders).toEqual([]);
+  });
+
+  it("only the AB#3807-rewired files import chatbotAuth through its door or leaf (any new importer must repoint its tests' mocks)", () => {
+    const DOOR = /['"]@\/modules\/foundation\/session\/(?:doors\/)?chatbotAuth['"]/;
+    const importers: string[] = [];
+    const walk = (dir: string) => {
+      for (const e of readdirSync(dir)) {
+        const f = path.join(dir, e);
+        if (statSync(f).isDirectory()) {
+          if (f !== path.join(SRC, "tests")) walk(f);
+        } else if (/\.(ts|tsx)$/.test(e) && !/\.test\.tsx?$/.test(e) && DOOR.test(readFileSync(f, "utf8"))) {
+          importers.push(path.relative(SRC, f).split(path.sep).join("/"));
+        }
+      }
+    };
+    walk(SRC);
+    expect(importers.sort()).toEqual(["api/chatbotAuth.ts", "modules/b2c/support-chat/chatbotApi.ts", "modules/b2c/support-chat/components/ChatApp.tsx"]);
+    // self-check: the pattern sees the door and the leaf, not other session doors
+    expect(DOOR.test(`from '@/modules/foundation/session/doors/chatbotAuth';`)).toBe(true);
+    expect(DOOR.test(`from "@/modules/foundation/session/chatbotAuth"`)).toBe(true);
+    expect(DOOR.test(`from '@/modules/foundation/session/doors/authRedirect';`)).toBe(false);
   });
 
   it("the front doors do not publish the moved files", () => {

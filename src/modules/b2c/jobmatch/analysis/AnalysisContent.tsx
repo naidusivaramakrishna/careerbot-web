@@ -22,7 +22,7 @@ import { getDefaultTemplate, getTemplateById, type TemplateResponse } from "@/mo
 import { getJobMatchTemplate, DEFAULT_TEMPLATE_KEY, JOBMATCH_TEMPLATES } from "../resume/jobMatchTemplates";
 import JobMatchSectionEditor from "../resume/JobMatchSectionEditor";
 import JDHighlighter from "../highlighter/JDHighlighter";
-import { matcherEnhanceApply, matcherEnhanceRemove, matcherUpdateSections, matcherDeleteSection, downloadResumePdf } from "@/api/parserApi";
+import { matcherEnhanceApply, matcherEnhanceRemove, matcherUpdateSections, matcherDeleteSection, downloadResumePdf } from "@/modules/candidate-features/resume-core/doors/parserApi";
 import { normalizeForEditor, toSectionItems } from "./sectionItems";
 import { toast } from "sonner";
 import ScoreBreakdown from "./ScoreBreakdown";

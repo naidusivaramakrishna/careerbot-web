@@ -275,6 +275,26 @@ for (const [f, old] of REWRITTEN) {
   const k = join(PROFILE, f);
   BYPASSED.set(k, new Set([...(BYPASSED.get(k) ?? []), resolveSpec(k, old) as string]));
 }
+// AB#3806 (layout Header + Sidebar -> b2c/app-shell, DashboardContext finish): consumers outside profile rewired away from an old path
+// [file under src, old specifier]. Registered here so the bypass guard below sweeps every test for an old-path mock that would now miss
+// them, and so their door / relative route to a retargeted leaf (the logger) is not counted as a new exposure.
+const OUTSIDE_REWRITTEN: Array<[string, string]> = [
+  ["modules/b2c/dashboard/DashboardContext.tsx", "@/lib/logger"],
+  ["modules/b2c/dashboard/DashboardContext.tsx", "@/api/dashboardApi"],
+  ["modules/b2c/dashboard/DashboardContext.tsx", "@/types/dashboard.types"],
+  ["modules/b2c/app-shell/components/Sidebar.tsx", "@/contexts/DashboardContext"],
+  ["modules/b2c/dashboard/components/FirstTimeDashboard.tsx", "@/contexts/DashboardContext"],
+  ["modules/b2c/dashboard/components/ClientLayout.tsx", "@/contexts/DashboardContext"],
+  ["modules/b2c/dashboard/components/ClientLayout.tsx", "@/components/layout/Header"],
+  ["modules/b2c/dashboard/components/ClientLayout.tsx", "@/components/layout/Sidebar"],
+  ["modules/b2c/cover-letter/components/CoverLetterDashboardShell.tsx", "@/contexts/DashboardContext"],
+  ["modules/b2c/cover-letter/components/CoverLetterDashboardShell.tsx", "@/components/layout/Header"],
+  ["modules/b2c/cover-letter/components/CoverLetterDashboardShell.tsx", "@/components/layout/Sidebar"],
+];
+for (const [f, old] of OUTSIDE_REWRITTEN) {
+  const k = join(SRC, f);
+  BYPASSED.set(k, new Set([...(BYPASSED.get(k) ?? []), resolveSpec(k, old) as string]));
+}
 /** "test mocks <old path> and loads <rewired consumer>": the consumer no longer reads that old path, so the mock misses it. Mocks are read
  * from the test, vitest.setup.ts and every helper either loads, with ids resolved against the file that registers them (alias or relative);
  * a computed mock id next to a loaded consumer is reported too, since its target cannot be checked. */

@@ -45,7 +45,7 @@ const mockEscalateToSupport = vi.fn();
 const mockUploadTicketAttachment = vi.fn();
 const mockOpenOrDownloadTicketAttachment = vi.fn().mockResolvedValue(undefined);
 
-vi.mock('@/api/chatbotApi', () => ({
+vi.mock('@/modules/b2c/support-chat/chatbotApi', () => ({
   getChatSessionHistory: (...args: unknown[]) => mockGetChatSessionHistory(...args),
   deleteChatSession: (...args: unknown[]) => mockDeleteChatSession(...args),
   getSupportTickets: (...args: unknown[]) => mockGetSupportTickets(...args),
