@@ -21,6 +21,7 @@ import { MOCK_INTERVIEWERS, isValidInterviewerIndex, pickInterviewerIndex } from
 import type { MockInterviewer } from "../../_lib/interviewers";
 import { useMockInterview } from "../../_context/MockInterviewContext";
 import { decideAvatarStart, interviewerAudioIdle, mountOwnAvatar, unmountOwnAvatar, micRmsToLevel, ownAvatarAudioDelaySec, type OwnAvatarApi } from "../../_lib/ownAvatar";
+import { createProctoringFeed, type ProctoringFeed } from "../../_lib/proctoringFeed";
 import { CodingTransition } from "@/components/interview/CodingTransition";
 import { CodingStep, type CodeGraded, type FollowupGraded } from "@/components/interview/CodingStep";
 import {
@@ -855,8 +856,11 @@ export default function LiveInterviewSessionPage() {
 
   // Proctoring video recording — captured throughout the session, submitted on completion
   const videoRecorderRef = useRef<MediaRecorder | null>(null);
-  // One entry per recorder: a camera retry starts a new recording, and two
-  // recordings joined byte by byte do not decode as one file.
+  // The recorder records this feed, so a camera retry keeps the same recording.
+  const proctoringFeedRef = useRef<ProctoringFeed | null>(null);
+  // One entry per recorder. Normally there is one; a browser that cannot record
+  // a canvas starts a new recording after a camera retry, and two recordings
+  // joined byte by byte do not decode as one file.
   const videoSegmentsRef = useRef<Array<{ mimeType: string; chunks: Blob[]; startedAt: number; lastAt: number }>>([]);
   const videoSubmitStartedRef = useRef(false);
 
@@ -896,8 +900,18 @@ export default function LiveInterviewSessionPage() {
           : MediaRecorder.isTypeSupported("video/webm;codecs=vp9")
           ? "video/webm;codecs=vp9"
           : "video/webm";
+        // A camera retry feeds the running recorder instead of starting a new
+        // recording, so the footage from before the camera dropped is kept.
+        let feed: ProctoringFeed | null = null;
         try {
-          const recorder = new MediaRecorder(stream, { mimeType });
+          feed = proctoringFeedRef.current ?? (proctoringFeedRef.current = createProctoringFeed(stream));
+        } catch {
+          // No feed: record the camera directly, as before.
+        }
+        feed?.setSource(stream);
+        if (feed && videoRecorderRef.current && videoRecorderRef.current.state !== "inactive") return;
+        const startRecorder = (source: MediaStream) => {
+          const recorder = new MediaRecorder(source, { mimeType });
           // Earlier segments are kept: after a camera retry the footage recorded
           // before the camera dropped can still be submitted on completion.
           const startedAt = Date.now();
@@ -914,8 +928,16 @@ export default function LiveInterviewSessionPage() {
           };
           recorder.start(5000); // flush a chunk every 5 s so partial data survives tab crashes
           videoRecorderRef.current = recorder;
+        };
+        try {
+          startRecorder(feed?.stream ?? stream);
         } catch {
-          // Recording failed to start — non-fatal; the interview continues without proctoring
+          // Recording failed to start — non-fatal; the interview continues without proctoring.
+          // A browser that will not record the feed may still record the camera itself.
+          if (!feed) return;
+          feed.stop();
+          proctoringFeedRef.current = null;
+          try { startRecorder(stream); } catch { /* non-fatal */ }
         }
       })
       .catch((err: unknown) => {
@@ -927,8 +949,12 @@ export default function LiveInterviewSessionPage() {
       });
     return () => {
       cancelled = true;
-      // Null out the onstop handler so cleanup stop doesn't race with completion submission
-      if (videoRecorderRef.current) {
+      if (proctoringFeedRef.current) {
+        // Keep recording (black frames) until the camera is back; the unmount
+        // effect below stops the recorder and the feed.
+        proctoringFeedRef.current.setSource(null);
+      } else if (videoRecorderRef.current) {
+        // Null out the onstop handler so cleanup stop doesn't race with completion submission
         videoRecorderRef.current.onstop = null;
         if (videoRecorderRef.current.state !== "inactive") {
           videoRecorderRef.current.stop();
@@ -938,6 +964,18 @@ export default function LiveInterviewSessionPage() {
       localStream?.getTracks().forEach((t) => t.stop());
     };
   }, [cameraRetryKey, selectedDevices.cameraId]);
+
+  // Leaving the room: stop the proctoring recorder and its feed.
+  useEffect(() => () => {
+    const recorder = videoRecorderRef.current;
+    if (recorder) {
+      recorder.onstop = null;
+      if (recorder.state !== "inactive") recorder.stop();
+      videoRecorderRef.current = null;
+    }
+    proctoringFeedRef.current?.stop();
+    proctoringFeedRef.current = null;
+  }, []);
 
   // Attach the stream to the <video> element once both are available
   useEffect(() => {
@@ -978,9 +1016,9 @@ export default function LiveInterviewSessionPage() {
 
     const recorder = videoRecorderRef.current;
     const submit = () => {
-      // The evaluator takes one file per session: send the longest recording
-      // (normally the only one; after a camera retry, the one covering the
-      // most time). Uploading every segment needs backend support.
+      // The evaluator takes one file per session: send the longest recording.
+      // There is normally only one, covering the whole session including any
+      // camera retry; without the canvas feed, the one covering the most time.
       const segment = videoSegmentsRef.current
         .filter((s) => s.chunks.length > 0)
         .reduce<(typeof videoSegmentsRef.current)[number] | null>(
@@ -1006,6 +1044,8 @@ export default function LiveInterviewSessionPage() {
       window.setTimeout(submit, 250);
     }
     videoRecorderRef.current = null;
+    proctoringFeedRef.current?.stop();
+    proctoringFeedRef.current = null;
 
     cameraStream?.getTracks().forEach((t) => t.stop());
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
@@ -2281,7 +2321,7 @@ export default function LiveInterviewSessionPage() {
                         <span className="mi-live-transcript-person mi-live-transcript-person-you"><UserRound size={19} aria-hidden="true" /></span>
                         <div>
                           <strong>You</strong>
-                          {micError ? <p>Microphone is unavailable. Use Retry mic above after allowing permission.</p>
+                          {micError ? <p>Microphone is unavailable. Use Retry mic above.</p>
                             : liveCaption ? <p>{liveCaption}<span className="mi-cursor" aria-hidden="true" /></p>
                             : transcriptionError ? <p>Transcription unavailable right now. You can keep answering.</p>
                             : <p className="italic text-slate-400">{micLevel > 8 ? "Transcribing your speech..." : "Start speaking... transcript will appear here."}</p>}

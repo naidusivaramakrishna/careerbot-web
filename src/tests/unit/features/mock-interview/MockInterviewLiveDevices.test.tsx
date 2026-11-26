@@ -199,6 +199,101 @@ describe("LiveInterviewSessionPage proctoring recording", () => {
   });
 });
 
+describe("LiveInterviewSessionPage proctoring feed", () => {
+  // The recorder records one canvas track that paints whichever camera is live,
+  // so a camera retry does not start a second recording.
+  it("a camera retry keeps one recording with the footage from before and after it", async () => {
+    avatar.own = false;
+    const feedTrack = { stop: vi.fn() };
+    const feedStream = { getTracks: () => [feedTrack] } as unknown as MediaStream;
+    const ctx = { drawImage: vi.fn(), fillRect: vi.fn(), fillStyle: "" };
+    const getContext = vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(ctx as unknown as CanvasRenderingContext2D);
+    const play = vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(undefined);
+    Object.defineProperty(HTMLCanvasElement.prototype, "captureStream", { configurable: true, value: vi.fn(() => feedStream) });
+    const recorders: Array<{ stream: MediaStream; ondataavailable: ((e: { data: Blob }) => void) | null }> = [];
+    vi.stubGlobal("MediaRecorder", class {
+      static isTypeSupported = () => true;
+      state = "inactive";
+      mimeType = "video/webm";
+      ondataavailable: ((e: { data: Blob }) => void) | null = null;
+      onstop: (() => void) | null = null;
+      stream: MediaStream;
+      constructor(stream: MediaStream) { this.stream = stream; recorders.push(this); }
+      start() { this.state = "recording"; }
+      stop() { this.state = "inactive"; this.onstop?.(); }
+    });
+    const endedHandlers: Array<() => void> = [];
+    let cameraOpens = 0;
+    vi.mocked(navigator.mediaDevices.getUserMedia).mockImplementation(async (c) => {
+      if (!(c as Constraints).video) return mediaStream();
+      cameraOpens += 1;
+      const track = { stop: vi.fn(), getSettings: () => ({}), addEventListener: (_: string, cb: () => void) => endedHandlers.push(cb) };
+      return { getTracks: () => [track], getVideoTracks: () => [track] } as unknown as MediaStream;
+    });
+
+    try {
+      const ws = await openRoom();
+      await waitFor(() => expect(recorders).toHaveLength(1));
+      expect(recorders[0].stream).toBe(feedStream);
+      act(() => { recorders[0].ondataavailable?.({ data: new Blob(["before"]) }); });
+
+      act(() => { endedHandlers[0](); });
+      fireEvent.click(await screen.findByText("Retry camera"));
+      await waitFor(() => expect(cameraOpens).toBe(2));
+      await waitFor(() => expect(screen.queryByText("Retry camera")).not.toBeInTheDocument());
+      expect(recorders).toHaveLength(1);
+      act(() => { recorders[0].ondataavailable?.({ data: new Blob(["after"]) }); });
+
+      act(() => { ws.emit({ type: "interview_complete", report_id: "report-123" }); });
+      await waitFor(() => expect(mocks.evaluateLiveSessionVideo).toHaveBeenCalledTimes(1));
+      const call = vi.mocked(mocks.evaluateLiveSessionVideo).mock.calls[0] as unknown as [string, Blob];
+      expect(call[1].size).toBe("beforeafter".length);
+      expect(feedTrack.stop).toHaveBeenCalled();
+    } finally {
+      delete (HTMLCanvasElement.prototype as { captureStream?: unknown }).captureStream;
+      getContext.mockRestore();
+      play.mockRestore();
+    }
+  });
+});
+
+describe("LiveInterviewSessionPage proctoring feed fallback", () => {
+  it("records the camera itself when the browser will not record the feed", async () => {
+    avatar.own = false;
+    const feedTrack = { stop: vi.fn() };
+    const feedStream = { getTracks: () => [feedTrack] } as unknown as MediaStream;
+    const getContext = vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({ drawImage: vi.fn(), fillRect: vi.fn(), fillStyle: "" } as unknown as CanvasRenderingContext2D);
+    const play = vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(undefined);
+    Object.defineProperty(HTMLCanvasElement.prototype, "captureStream", { configurable: true, value: vi.fn(() => feedStream) });
+    const recorded: MediaStream[] = [];
+    vi.stubGlobal("MediaRecorder", class {
+      static isTypeSupported = () => true;
+      state = "inactive";
+      mimeType = "video/webm";
+      ondataavailable: ((e: { data: Blob }) => void) | null = null;
+      onstop: (() => void) | null = null;
+      constructor(stream: MediaStream) {
+        if (stream === feedStream) throw Object.assign(new Error("no canvas"), { name: "NotSupportedError" });
+        recorded.push(stream);
+      }
+      start() { this.state = "recording"; }
+      stop() { this.state = "inactive"; this.onstop?.(); }
+    });
+    const camera = { getTracks: () => [], getVideoTracks: () => [] } as unknown as MediaStream;
+    vi.mocked(navigator.mediaDevices.getUserMedia).mockImplementation(async (c) => ((c as Constraints).video ? camera : mediaStream()));
+
+    try {
+      await openRoom();
+      await waitFor(() => expect(recorded).toEqual([camera]));
+      expect(feedTrack.stop).toHaveBeenCalled();
+    } finally {
+      delete (HTMLCanvasElement.prototype as { captureStream?: unknown }).captureStream;
+      getContext.mockRestore();
+      play.mockRestore();
+    }
+  });
+});
+
 describe("LiveInterviewSessionPage own avatar", () => {
   it("the own avatar reacts to the candidate's raw microphone level", async () => {
     avatar.own = true;
