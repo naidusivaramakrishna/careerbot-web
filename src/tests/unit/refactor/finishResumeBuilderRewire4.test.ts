@@ -2,15 +2,17 @@
  * Stage 3 finish pass 4 for candidate-features/resume-builder (AB#3804): import-only rewire plus three pure moves, moved, not finished.
  * 17 imports in 14 files inside src/modules/candidate-features/resume-builder: the builder's own creation Header names the small foundation/config
  * split door (internalPath, new) and the enhancer split door; ResumeContext and safeStorage name the foundation logger split door;
- * UploadResumeModal names the fixedSuggestionsStorage leaf relatively; and the 10 certificationLine imports plus UploadResumeModal's reuseSavedScan
- * and PriorFixesDialog imports name the files this pass moved (git mv, byte-identical) into resume-builder: src/app/(resume)/templates/
- * certificationLine.ts -> templates/certificationLine.ts, src/utils/reuseSavedScan.ts and src/components/common/PriorFixesDialog.tsx ->
- * start/_components/. Each moved file's old path is a bridge. The 3 tests that mocked the old fixedSuggestionsStorage path mock its leaf now.
+ * UploadResumeModal names the fixedSuggestionsStorage leaf relatively; the 10 certificationLine imports name the file this pass moved (git mv,
+ * byte-identical) from src/app/(resume)/templates/ into resume-builder/templates/; and UploadResumeModal's reuseSavedScan and PriorFixesDialog
+ * imports name two new split doors of candidate-features/enhancer, where this pass moved src/utils/reuseSavedScan.ts and
+ * src/components/common/PriorFixesDialog.tsx (shared by the builder upload and the ATS report: the reuse_saved_scan flag of the enhancer request
+ * and the "keep your earlier fixes?" dialog; the ATS report route keeps the old paths until Stage 5, then reaches the same doors).
+ * Each moved file's old path is a bridge. The 3 tests that mocked the old fixedSuggestionsStorage path mock its leaf now.
  * Proves: (1) every row is a specifier-only change of one import line, and each rewired file is the base blob with exactly these lines changed;
  * (2) each new specifier reaches exactly the file the old path re-exports now (door -> that leaf, relative -> that leaf; never an index);
  * (3) every runtime name each rewritten import takes is the very same value at the old and at the new specifier; (4) each moved leaf is the
  * base blob of its old path byte for byte, the bridge text is exact, and the old path hands out exactly the base names, the very same values;
- * (5) no test mocks a rewired old path, except the three tests that mock @/lib/logger, and no test that mocks the old path of a row
+ * (5) no test mocks a rewired old path, except @/lib/logger (its mockers stay), and no test that mocks the old path of a row
  * loads that row's file at run time (mock-aware runtime closure at head: value imports, vi.importActual targets, full-factory mocks not entered);
  * (6) the repointed tests mock the leaf, and before this PR none of them loaded the real leaf except through the mocked old path.
  * The transitive (type-edge) mock walk of finishResumeBuilderRewire.test.ts covers these rows too (BYPASS), except the two logger rows, which
@@ -26,9 +28,9 @@ import { describe, expect, expectTypeOf, it } from "vitest";
 import * as oldCertificationLine from "@/app/(resume)/templates/certificationLine";
 import * as leafCertificationLine from "@/modules/candidate-features/resume-builder/templates/certificationLine";
 import * as oldReuseSavedScan from "@/utils/reuseSavedScan";
-import * as leafReuseSavedScan from "@/modules/candidate-features/resume-builder/start/_components/reuseSavedScan";
+import * as leafReuseSavedScan from "@/modules/candidate-features/enhancer/reuseSavedScan";
 import * as oldPriorFixesDialog from "@/components/common/PriorFixesDialog";
-import * as leafPriorFixesDialog from "@/modules/candidate-features/resume-builder/start/_components/PriorFixesDialog";
+import * as leafPriorFixesDialog from "@/modules/candidate-features/enhancer/PriorFixesDialog";
 
 import { AB3804_REWIRES, undoAB3804 } from "./resumeBuilderRewireAB3804";
 
@@ -135,14 +137,15 @@ const PAIRS: Array<[string, string, string[]]> = (() => {
 // ---- the three moved files: [old path, leaf, old module, leaf module, runtime names at base, bridge re-export line] ----
 // a leaf that starts with "use client" keeps that boundary at its old path: the bridge starts with the same directive (Template1-4 bridge style)
 const MV = "@/modules/candidate-features/resume-builder/";
+const ENH = "src/modules/candidate-features/enhancer/";
 const MOVES: Array<[string, string, Mod, Mod, string[], string]> = [
   ["src/app/(resume)/templates/certificationLine.ts", `${RB}templates/certificationLine.ts`, oldCertificationLine as Mod,
     leafCertificationLine as Mod, ["certificationDetailParts", "hasExpiry", "isNeverExpires"],
     `export * from '${MV}templates/certificationLine';`],
-  ["src/utils/reuseSavedScan.ts", `${RB}start/_components/reuseSavedScan.ts`, oldReuseSavedScan as Mod, leafReuseSavedScan as Mod,
-    ["reuseSavedScanEnabled"], `export * from '${MV}start/_components/reuseSavedScan';`],
-  ["src/components/common/PriorFixesDialog.tsx", `${RB}start/_components/PriorFixesDialog.tsx`, oldPriorFixesDialog as Mod,
-    leafPriorFixesDialog as Mod, ["default"], `export { default } from '${MV}start/_components/PriorFixesDialog';`],
+  ["src/utils/reuseSavedScan.ts", `${ENH}reuseSavedScan.ts`, oldReuseSavedScan as Mod, leafReuseSavedScan as Mod,
+    ["reuseSavedScanEnabled"], `export * from '@/${ENH.slice(4)}reuseSavedScan';`],
+  ["src/components/common/PriorFixesDialog.tsx", `${ENH}PriorFixesDialog.tsx`, oldPriorFixesDialog as Mod,
+    leafPriorFixesDialog as Mod, ["default"], `export { default } from '@/${ENH.slice(4)}PriorFixesDialog';`],
 ];
 
 // ---- mocks ----
@@ -159,10 +162,8 @@ const gitGrep = (needle: string): string[] => {
 
 const LOGGER_OLD = "@/lib/logger";
 const T = "src/tests/unit/features/";
-// the three tests that mock @/lib/logger with a full factory (the two cover-letter tests export no default from it); (5) proves none of them
-// loads ResumeContext or safeStorage at run time
-const LOGGER_OLD_MOCKERS = ["src/api/adminTicketApi.test.ts", `${T}coverLetter/CoverLetterNewPageReviewRegressions.test.tsx`,
-  `${T}coverLetter/CoverLetterNewPageTone.test.tsx`];
+// @/lib/logger keeps its mockers (at f38260ed: adminTicketApi.test and two cover-letter tests, full factories); the list is read, not pinned
+// (other finish passes repoint logger mocks), and (5) proves that none of them, whatever the list, loads ResumeContext or safeStorage at run time
 // every other rewired old path: no test mocks it (the fixedSuggestionsStorage mockers were repointed in this PR, the rest had none)
 const BYPASSED_NEVER_MOCKED = [...new Set(ROWS.map((r) => r.oldSpec))].filter((s) => s !== LOGGER_OLD).sort();
 
@@ -306,12 +307,13 @@ const realLeafLoads = (virtual?: Map<string, string>, mockersOf: Record<string, 
 };
 
 describe("finish candidate-features/resume-builder import rewire, pass 4 (AB#3804)", () => {
-  it("17 rewires in 14 files: 13 relative (resume-builder leaves), 4 split doors", () => {
+  it("17 rewires in 14 files: 11 relative (resume-builder leaves), 6 split doors", () => {
     expect(ROWS).toHaveLength(17);
     expect(FILES).toHaveLength(14);
-    expect(ROWS.filter((r) => r.newSpec.startsWith("."))).toHaveLength(13);
+    expect(ROWS.filter((r) => r.newSpec.startsWith("."))).toHaveLength(11);
     expect(ROWS.filter((r) => DOOR.test(r.newSpec)).map((r) => r.newSpec).sort()).toEqual([
-      "@/modules/candidate-features/enhancer/doors/enhancerApi", "@/modules/foundation/config/doors/internalPath",
+      "@/modules/candidate-features/enhancer/doors/PriorFixesDialog", "@/modules/candidate-features/enhancer/doors/enhancerApi",
+      "@/modules/candidate-features/enhancer/doors/reuseSavedScan", "@/modules/foundation/config/doors/internalPath",
       "@/modules/foundation/logger/doors/logger", "@/modules/foundation/logger/doors/logger"]);
   });
 
@@ -391,11 +393,13 @@ describe("finish candidate-features/resume-builder import rewire, pass 4 (AB#380
       .toEqualTypeOf<import("@/app/(resume)/templates/certificationLine").CertificationLike>();
   });
 
-  it("no product file outside resume-builder imports a moved leaf (importers outside keep the old paths)", () => {
-    const leafSpecs = MOVES.map(([, leaf]) => alias(leaf));
-    const hits = leafSpecs.flatMap((s) => gitGrep(s)).filter((f) => !f.startsWith("src/tests/") && !f.startsWith(RB)
-      && !MOVES.some(([oldPath]) => f === oldPath));
+  it("no product file outside its module imports a moved leaf by its path (importers outside keep the old paths or use the door)", () => {
+    const moduleOf = (f: string) => f.split("/").slice(0, 4).join("/");
+    const hits = MOVES.flatMap(([oldPath, leaf]) => gitGrep(alias(leaf)).filter((f) => !f.startsWith("src/tests/") && f !== oldPath
+      && moduleOf(f) !== moduleOf(leaf)).map((f) => `${f} -> ${leaf}`));
     expect([...new Set(hits)]).toEqual([]);
+    // the two enhancer leaves are reached from resume-builder through their split doors only
+    for (const n of ["reuseSavedScan", "PriorFixesDialog"]) expect(reExportTarget(`${ENH}doors/${n}.ts`)).toMatch(new RegExp(`^${ENH}${n}\\.tsx?$`));
     // the ATS report route still reaches PriorFixesDialog and reuseSavedScan through the old paths
     const report = read("src/app/(resume)/atslogin/report/page.tsx");
     expect(report).toContain("\"@/components/common/PriorFixesDialog\"");
@@ -403,18 +407,19 @@ describe("finish candidate-features/resume-builder import rewire, pass 4 (AB#380
   });
 
   // ---- (5) mocks ----
-  it("no test mocks a rewired old path, except the three pinned @/lib/logger mockers", () => {
+  it("no test mocks a rewired old path, except @/lib/logger", () => {
     expect(BYPASSED_NEVER_MOCKED).toEqual([FSS_OLD, "@/api/enhancerApi", "@/app/(resume)/templates/certificationLine",
       "@/components/common/PriorFixesDialog", "@/lib/internalPath", "@/utils/reuseSavedScan"].sort());
     expect(BYPASSED_NEVER_MOCKED.flatMap((s) => mockers(s).map((f) => `${f} mocks ${s}`))).toEqual([]);
-    expect(mockers(LOGGER_OLD)).toEqual([...LOGGER_OLD_MOCKERS].sort());
+    // self-check: the scan does find the @/lib/logger mockers this pass leaves in place
+    expect(mockers(LOGGER_OLD).length).toBeGreaterThan(0);
   });
 
   it("no test that mocks a row's old path loads that row's file at run time (mock-aware runtime closure)", () => {
     expect(bypassOffenders()).toEqual([]);
-    // the three logger mockers load neither rewired logger consumer, through any path
+    // every @/lib/logger mocker loads neither rewired logger consumer, through any path
     const graph = buildGraph();
-    for (const t of LOGGER_OLD_MOCKERS) {
+    for (const t of mockers(LOGGER_OLD)) {
       const seen = runtimeClosure(graph, t);
       for (const f of [`${RB}creation/_context/ResumeContext.tsx`, `${RB}creation/_utils/safeStorage.ts`]) expect(seen.has(f), `${t} loads ${f}`).toBe(false);
     }

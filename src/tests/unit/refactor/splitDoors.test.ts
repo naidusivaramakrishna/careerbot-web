@@ -169,9 +169,13 @@ import * as door_rc_suggestionGenerationApi from "@/modules/candidate-features/r
 import * as leaf_rc_suggestionGenerationApi from "@/modules/candidate-features/resume-core/suggestionGenerationApi";
 import * as door_ats_TargetRolePrompt from "@/modules/candidate-features/ats/doors/TargetRolePrompt";
 import * as leaf_ats_TargetRolePrompt from "@/modules/candidate-features/ats/_components/TargetRolePrompt";
-// AB#3804 finish pass 4 candidate-features/resume-builder (the builder Header's internalPath import)
+// AB#3804 finish pass 4 candidate-features/resume-builder (the builder Header's internalPath import; the two files moved into enhancer)
 import * as door_config_internalPath from "@/modules/foundation/config/doors/internalPath";
 import * as leaf_config_internalPath from "@/modules/foundation/config/internalPath";
+import * as door_enh_reuseSavedScan from "@/modules/candidate-features/enhancer/doors/reuseSavedScan";
+import * as leaf_enh_reuseSavedScan from "@/modules/candidate-features/enhancer/reuseSavedScan";
+import * as door_enh_PriorFixesDialog from "@/modules/candidate-features/enhancer/doors/PriorFixesDialog";
+import * as leaf_enh_PriorFixesDialog from "@/modules/candidate-features/enhancer/PriorFixesDialog";
 
 type Mod = Record<string, unknown>;
 const SRC = join(process.cwd(), "src");
@@ -280,8 +284,11 @@ const DOORS: Array<[string, Mod, Mod, string, boolean]> = [
   ["candidate-features/resume-core/doors/suggestionGenerationApi.ts", door_rc_suggestionGenerationApi as Mod, leaf_rc_suggestionGenerationApi as Mod,
     "../suggestionGenerationApi", false],
   ["candidate-features/ats/doors/TargetRolePrompt.ts", door_ats_TargetRolePrompt as Mod, leaf_ats_TargetRolePrompt as Mod, "../_components/TargetRolePrompt", true],
-  // AB#3804 finish pass 4 candidate-features/resume-builder: one-leaf door (the leaf has one export, toSameOriginPath)
+  // AB#3804 finish pass 4 candidate-features/resume-builder: one-leaf doors (internalPath has one export, toSameOriginPath; the two leaves
+  // moved into enhancer have one export each)
   ["foundation/config/doors/internalPath.ts", door_config_internalPath as Mod, leaf_config_internalPath as Mod, "../internalPath", false],
+  ["candidate-features/enhancer/doors/reuseSavedScan.ts", door_enh_reuseSavedScan as Mod, leaf_enh_reuseSavedScan as Mod, "../reuseSavedScan", false],
+  ["candidate-features/enhancer/doors/PriorFixesDialog.ts", door_enh_PriorFixesDialog as Mod, leaf_enh_PriorFixesDialog as Mod, "../PriorFixesDialog", true],
 ];
 
 // one-name doors of a multi-export leaf: the door must export exactly these names (not the whole leaf)

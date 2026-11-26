@@ -1,9 +1,10 @@
 /**
  * AB#3804 (finish pass 4 for candidate-features/resume-builder, 2026-11-26): the exact import lines that pass rewrote inside resume-builder,
  * as [file under src/modules/candidate-features/resume-builder, line before, line after]. One specifier per line changed: an old-path bridge
- * (@/lib/internalPath, @/api/enhancerApi, @/lib/logger) -> a small split door of the module that holds the leaf, or an old path
- * (builder fixedSuggestionsStorage bridge; certificationLine, reuseSavedScan, PriorFixesDialog, which this pass moved into resume-builder with a
- * bridge at the old path) -> the relative path of the resume-builder leaf.
+ * (@/lib/internalPath, @/api/enhancerApi, @/lib/logger) or an old path this pass moved into candidate-features/enhancer with a bridge
+ * (reuseSavedScan, PriorFixesDialog: shared by the builder upload and the ATS report, both enhancer flows) -> a small split door of the module
+ * that holds the leaf; or an old path whose leaf is in resume-builder (the builder fixedSuggestionsStorage bridge; certificationLine, which this
+ * pass moved into resume-builder/templates with a bridge) -> the relative path of that leaf.
  * One list for the rewire guard (finishResumeBuilderRewire4.test.ts: each new line hands out the very same values) and for the move guards
  * (resumeBuilderPart*Bridges via undoAB3663, and part 6, through undoAB3717 and undoAB3797), which pin each moved leaf to its base blob with
  * these lines put back (undoAB3804).
@@ -28,10 +29,10 @@ export const AB3804_REWIRES: ReadonlyArray<readonly [string, string, string]> = 
     "import logger from \"@/modules/foundation/logger/doors/logger\";"],
   ["start/_components/UploadResumeModal.tsx",
     "import { reuseSavedScanEnabled } from \"@/utils/reuseSavedScan\";",
-    "import { reuseSavedScanEnabled } from \"./reuseSavedScan\";"],
+    "import { reuseSavedScanEnabled } from \"@/modules/candidate-features/enhancer/doors/reuseSavedScan\";"],
   ["start/_components/UploadResumeModal.tsx",
     "import PriorFixesDialog from \"@/components/common/PriorFixesDialog\";",
-    "import PriorFixesDialog from \"./PriorFixesDialog\";"],
+    "import PriorFixesDialog from \"@/modules/candidate-features/enhancer/doors/PriorFixesDialog\";"],
   ["start/_components/UploadResumeModal.tsx",
     "import { clearStoredFixedSuggestions } from \"@/app/(resume)/builder/creation/_utils/fixedSuggestionsStorage\";",
     "import { clearStoredFixedSuggestions } from \"../../creation/_utils/fixedSuggestionsStorage\";"],
