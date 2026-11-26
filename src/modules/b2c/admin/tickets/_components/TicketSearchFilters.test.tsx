@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent, act } from '@testing-library/react'
-import type { TicketListFilters } from '@/api/adminTicketApi'
+import type { TicketListFilters } from '../../api/adminTicketApi'
 import TicketSearchFilters from './TicketSearchFilters'
 
 // The page passes useAdminTickets' plain setter as onFilterChange; this harness

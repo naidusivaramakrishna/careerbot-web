@@ -8,6 +8,9 @@
  * on-hold DashboardContext; the remaining legacy imports are exactly the listed ones; and the scan detects a reverted specifier
  * (revert proof).
  * Delete together with the bridges in Stage 5.
+ * Later finish passes rewired more through one-leaf split doors: AB#3801 (FirstTimeDashboard, ProfileFillModal, ClientLayout,
+ * TicketDetailModal) and AB#3807 (the four support-history files reach the chat/ticket client through b2c/support-chat/doors/chatbotApi
+ * instead of the old '@/api/chatbotApi' bridge).
  */
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
@@ -39,11 +42,12 @@ const REMAINING: Record<string, string[]> = {
     // owner holds: DashboardContext (AB#3498) and session code (resumeNavMemory; develop2 sync AB#3660)
     "@/contexts/DashboardContext", "@/lib/resumeNavMemory",
   ],
-  "components/support-history/ConversationHistorySection.tsx": ["@/api/chatbotApi"],
-  "components/support-history/MyTicketsSection.tsx": ["@/api/chatbotApi", "@/lib/ticketCategories"],
+  // AB#3807: support-history reaches the chat/ticket client through b2c/support-chat/doors/chatbotApi; ticketCategories waits for the
+  // support-chat finish
+  "components/support-history/MyTicketsSection.tsx": ["@/lib/ticketCategories"],
   "components/support-history/TicketBadges.tsx": ["@/lib/ticketCategories"],
-  "components/support-history/TicketDetailModal.tsx": ["@/api/chatbotApi", "@/lib/ticketCategories"],
-  "components/support-history/ticketView.ts": ["@/api/chatbotApi", "@/lib/ticketCategories"],
+  "components/support-history/TicketDetailModal.tsx": ["@/lib/ticketCategories"],
+  "components/support-history/ticketView.ts": ["@/lib/ticketCategories"],
 };
 
 describe("b2c/dashboard import rewire (AB#3634)", () => {

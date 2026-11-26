@@ -28,14 +28,14 @@ Element.prototype.scrollTo = vi.fn() as unknown as typeof Element.prototype.scro
 
 let mockAuthenticated = false;
 
-vi.mock('@/api/chatbotAuth', () => ({
+vi.mock('@/modules/foundation/session/chatbotAuth', () => ({
   isUserAuthenticated: () => mockAuthenticated,
   classifyQuery: () => 'PUBLIC',
   canGuestAnswer: () => true,
   getAuthRequiredMessage: () => '',
 }));
 
-vi.mock('@/api/userApi', () => ({
+vi.mock('@/modules/candidate-features/profile/userApi', () => ({
   getProfile: vi.fn().mockResolvedValue({ email: 'alice@example.com', full_name: 'Alice' }),
 }));
 
@@ -44,7 +44,7 @@ const sendSessionMessage = vi.fn();
 const createChatSession = vi.fn();
 const getSupportTickets = vi.fn().mockResolvedValue({ data: [] });
 
-vi.mock('@/api/chatbotApi', () => ({
+vi.mock('@/modules/b2c/support-chat/chatbotApi', () => ({
   sendChatMessage: (...args: unknown[]) => sendChatMessage(...args),
   escalateToSupport: vi.fn(),
   getSupportTickets: (...args: unknown[]) => getSupportTickets(...args),

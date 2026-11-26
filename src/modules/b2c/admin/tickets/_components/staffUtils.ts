@@ -1,4 +1,4 @@
-import { ActivityLogEntry, StaffMember } from '@/api/adminTicketApi'
+import { ActivityLogEntry, StaffMember } from '../../api/adminTicketApi'
 
 export const roleLabel = (role?: string) => {
   switch ((role ?? '').toLowerCase()) {

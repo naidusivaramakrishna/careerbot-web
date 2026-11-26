@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { FileText, Image as ImageIcon, Loader2, Paperclip } from "lucide-react";
-import { openOrDownloadTicketAttachment } from "@/api/chatbotApi";
+import { openOrDownloadTicketAttachment } from "../chatbotApi";
 
 export interface TicketAttachmentLinkProps {
   ticketId: string;

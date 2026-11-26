@@ -10,7 +10,7 @@ vi.mock("@/modules/foundation/auth/authApi", () => ({ isAuthenticated: vi.fn().m
 vi.mock("@/modules/foundation/tracing/correlationId", () => ({ getCorrelationId: () => "corr-1" }));
 vi.mock("@/modules/foundation/tracing/tracing", () => ({ logApiRequest: vi.fn(), logApiResponse: vi.fn(), logApiError: vi.fn() }));
 vi.mock("@/modules/candidate-features/enhancer/enhancerApi", () => ({ enhanceResume: vi.fn() }));
-vi.mock("@/api/parserApi", () => ({ getResume: vi.fn() }));
+vi.mock("@/modules/candidate-features/resume-core/parserApi", () => ({ getResume: vi.fn() }));
 
 import { processResumeComplete } from "@/api/resumeatsapi";
 import { NETWORK_FAILURE_MESSAGE } from "@/utils/networkError";

@@ -29,7 +29,7 @@ vi.mock("@/modules/foundation/http/http", () => ({
 }));
 
 let mockAuthenticated = false;
-vi.mock("@/api/chatbotAuth", () => ({
+vi.mock("@/modules/foundation/session/chatbotAuth", () => ({
   isUserAuthenticated: () => mockAuthenticated,
 }));
 

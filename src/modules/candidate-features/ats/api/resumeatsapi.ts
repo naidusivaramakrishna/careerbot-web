@@ -2,7 +2,7 @@ import { isAuthenticated } from "@/modules/foundation/auth/doors/isAuthenticated
 import { getCorrelationId } from "@/modules/foundation/tracing/doors/correlationId";
 import { logApiRequest, logApiResponse, logApiError } from "@/modules/foundation/tracing";
 import { enhanceResume } from "@/modules/candidate-features/enhancer/doors/enhancerApi";
-import { getResume } from "@/api/parserApi";
+import { getResume } from "@/modules/candidate-features/resume-core/doors/parserApi";
 import { apiErrorCode, TARGET_ROLE_REQUIRED } from "@/modules/foundation/utils/doors/apiErrorCode";
 import { cleanTargetRole, resolveTargetRole } from "@/modules/candidate-features/resume-core/doors/targetRole";
 import { PROJECTION_KEYS } from "@/modules/candidate-features/enhancer/doors/aiScanResponse";

@@ -11,11 +11,11 @@ import React from "react";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import AnalysisContent from "@/app/(jobs)/jobmatch/_components/analysis/AnalysisContent";
-import { downloadResumePdf, matcherDeleteSection, matcherEnhanceApply, matcherUpdateSections } from "@/api/parserApi";
+import { downloadResumePdf, matcherDeleteSection, matcherEnhanceApply, matcherUpdateSections } from "@/modules/candidate-features/resume-core/parserApi";
 import { getDefaultTemplate, getTemplateById } from "@/api/resumeApi";
 import { toast } from "sonner";
 
-vi.mock("@/api/parserApi", () => ({ matcherEnhanceApply: vi.fn(), matcherEnhanceRemove: vi.fn(), matcherUpdateSections: vi.fn(), matcherDeleteSection: vi.fn(), downloadResumePdf: vi.fn() }));
+vi.mock("@/modules/candidate-features/resume-core/parserApi", () => ({ matcherEnhanceApply: vi.fn(), matcherEnhanceRemove: vi.fn(), matcherUpdateSections: vi.fn(), matcherDeleteSection: vi.fn(), downloadResumePdf: vi.fn() }));
 vi.mock("@/modules/b2c/jobmatch/resume/ResumePreview", () => ({
   default: ({ onEditSection }: { onEditSection?: (key: string) => void }) => (
     <div>Resume document<button type="button" onClick={() => onEditSection?.("summary")}>Edit summary</button></div>
