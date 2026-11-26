@@ -9,6 +9,8 @@
 // The layout options have their own split door (doors/layoutOptions.ts).
 // AB#3807 moved src/api/parserApi.ts here (parserApi.ts; not published here either): the module importers in ats, jobmatch and jobs use the
 // 12-name split door doors/parserApi.ts, legacy importers the old-path bridge.
+// AB#3838 moved src/modules/b2c/jobs/jobsApi.ts here (jobsApi.ts, byte-identical; not published here either): candidate-features may not
+// import b2c (W3). It is reached through the whole-leaf split door doors/jobsApi.ts (the b2c/jobs old-path bridge) and the old-path bridges.
 export * from './parseWarnings';
 export * from './formatDateResume';
 export * from './domainSkills';

@@ -73,6 +73,8 @@ const REMAINING: Record<string, string[]> = {
   // "@/lib/resumeNavMemory": develop2 sync 2026-11-25 (AB#3660, develop2 cbb5bef3 = PRs #602 + #604) added it; session/account code
   // (Stage 5). AB#3690 moved resumeatsapi, atsAnalysisStore and TargetRolePrompt into the ats module (their old imports here are gone).
   "modules/candidate-features/ats/login/_components/ATSLoginPage.tsx": ["@/lib/resumeNavMemory"],
+  // AB#3805 moved this file in (web session step 1): its import of the session-cleanup composition root moved with it, kept on purpose
+  "modules/candidate-features/ats/store/resumeNavMemory.ts": ["@/api/authApi"],
 };
 
 // old paths the two modules now bypass: a vi.mock of one of these in a test that renders them would silently stop replacing what they load
@@ -85,7 +87,9 @@ const ALLOWED_MOCKERS: string[] = [];
 // files AB#3690 moved into ats later (api/resumeatsapi.ts, store/atsAnalysisStore.ts, _components/TargetRolePrompt.tsx): none of them
 // imported a REWIRED old path, and finishAts2Bridges.test.ts guards their own bypassed paths per consumer, so reaching one of them is not
 // a reach of this rewire (the walk still goes through them)
-const LATER_MOVES = ["api/resumeatsapi.ts", "store/atsAnalysisStore.ts", "_components/TargetRolePrompt.tsx"].map((f) => join(ROOTS[1], f));
+// (AB#3805 moved store/resumeNavMemory.ts in later still; same reason, its own bypassed paths are guarded by foundationSessionClientMove.test.ts)
+const LATER_MOVES = ["api/resumeatsapi.ts", "store/atsAnalysisStore.ts", "_components/TargetRolePrompt.tsx", "store/resumeNavMemory.ts"]
+  .map((f) => join(ROOTS[1], f));
 // does a test file load one of the two modules' files at runtime? (AB#3690: mockWalkAB3690.walkTest, read from the TypeScript AST - full
 // mocks are not entered, partial mocks / automocks / vi.importActual are, mocks of test-side helpers that run count)
 const reachesModules = (testFile: string, text: string, roots: string[] = ROOTS): boolean =>

@@ -45,6 +45,9 @@ import * as door_session_chatbotAuth from "@/modules/foundation/session/doors/ch
 import * as leaf_session_chatbotAuth from "@/modules/foundation/session/chatbotAuth";
 import * as door_sc_chatbotApi from "@/modules/b2c/support-chat/doors/chatbotApi";
 import * as leaf_sc_chatbotApi from "@/modules/b2c/support-chat/chatbotApi";
+// AB#3838 jobsApi re-homed from b2c/jobs to candidate-features/resume-core (whole-leaf door)
+import * as door_rc_jobsApi from "@/modules/candidate-features/resume-core/doors/jobsApi";
+import * as leaf_rc_jobsApi from "@/modules/candidate-features/resume-core/jobsApi";
 import doorCodeEditor from "@/modules/assessment-runner/coding/doors/CodeEditor";
 import codeEditor from "@/modules/assessment-runner/coding/_components/CodeEditor";
 import doorOutputPanel from "@/modules/assessment-runner/coding/doors/OutputPanel";
@@ -204,6 +207,10 @@ import * as door_shell_Footer from "@/modules/foundation/shell/doors/Footer";
 import * as leaf_shell_Footer from "@/modules/foundation/shell/Footer";
 import * as door_sc_TicketAttachmentLink from "@/modules/b2c/support-chat/doors/TicketAttachmentLink";
 import * as leaf_sc_TicketAttachmentLink from "@/modules/b2c/support-chat/components/TicketAttachmentLink";
+import * as door_session_resumeNavMemoryReset from "@/modules/foundation/session/doors/resumeNavMemoryReset";
+import * as leaf_session_resumeNavMemoryReset from "@/modules/foundation/session/resumeNavMemoryReset";
+import * as door_session_accountChange from "@/modules/foundation/session/doors/accountChange";
+import * as leaf_session_accountChange from "@/modules/foundation/session/accountChange";
 // AB#3806 layout Header + Sidebar -> b2c/app-shell, DashboardContext door (three new one-leaf doors)
 import * as door_appshell_Header from "@/modules/b2c/app-shell/doors/Header";
 import * as leaf_appshell_Header from "@/modules/b2c/app-shell/components/Header";
@@ -258,6 +265,9 @@ const DOORS: Array<[string, Mod, Mod, string, boolean]> = [
   ["candidate-features/resume-core/doors/parserApi.ts", door_rc_parserApi as Mod, leaf_rc_parserApi as Mod, "../parserApi", false],
   ["foundation/session/doors/chatbotAuth.ts", door_session_chatbotAuth as Mod, leaf_session_chatbotAuth as Mod, "../chatbotAuth", false],
   ["b2c/support-chat/doors/chatbotApi.ts", door_sc_chatbotApi as Mod, leaf_sc_chatbotApi as Mod, "../chatbotApi", false],
+  // AB#3838 jobsApi re-homed to resume-core (whole leaf, the old bridge's shape). The b2c/jobs/doors/jobsApi.ts row below is unchanged: its
+  // "../jobsApi" is now the AB#3838 bridge, which hands out the very same values (jobsApiHomeBridges.test.ts)
+  ["candidate-features/resume-core/doors/jobsApi.ts", door_rc_jobsApi as Mod, leaf_rc_jobsApi as Mod, "../jobsApi", false],
   ["b2c/marketing/doors/LandingNavbar.ts", doorLandingNavbar as Mod, landingNavbar as Mod, "../landing/LandingNavbar", true],
   ["b2c/marketing/doors/LandingFooter.ts", doorLandingFooter as Mod, landingFooter as Mod, "../landing/LandingFooter", false],
   ["foundation/session-ui/doors/useAuth.ts", doorUseAuth as Mod, useAuth as Mod, "../useAuth", false],
@@ -381,6 +391,10 @@ const DOORS: Array<[string, Mod, Mod, string, boolean]> = [
   ["foundation/ui/doors/EnterpriseNavIcons.ts", door_ui_EnterpriseNavIcons as Mod, leaf_ui_EnterpriseNavIcons as Mod, "../EnterpriseNavIcons", false],
   ["foundation/shell/doors/Footer.ts", door_shell_Footer as Mod, leaf_shell_Footer as Mod, "../Footer", false],
   ["b2c/support-chat/doors/TicketAttachmentLink.ts", door_sc_TicketAttachmentLink as Mod, leaf_sc_TicketAttachmentLink as Mod, "../components/TicketAttachmentLink", true],
+  // AB#3805 web session step 1: the resume nav memory sign-out side (foundation/auth, ats nav memory) and the account-change signal
+  ["foundation/session/doors/resumeNavMemoryReset.ts", door_session_resumeNavMemoryReset as Mod, leaf_session_resumeNavMemoryReset as Mod,
+    "../resumeNavMemoryReset", false],
+  ["foundation/session/doors/accountChange.ts", door_session_accountChange as Mod, leaf_session_accountChange as Mod, "../accountChange", false],
   // AB#3806 layout Header + Sidebar -> b2c/app-shell, DashboardContext door (one context instance: door and old bridge re-export the same leaf)
   ["b2c/app-shell/doors/Header.ts", door_appshell_Header as Mod, leaf_appshell_Header as Mod, "../components/Header", true],
   ["b2c/app-shell/doors/Sidebar.ts", door_appshell_Sidebar as Mod, leaf_appshell_Sidebar as Mod, "../components/Sidebar", true],
