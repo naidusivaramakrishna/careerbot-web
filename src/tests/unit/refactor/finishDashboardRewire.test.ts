@@ -3,13 +3,14 @@
  * the dashboard files reach their own dashboard.types by a relative path. Everything else stays: barrel front-door rewires (utils, ui,
  * shell, support-chat) grew /dashboard by ~111 kB, the http split door (foundation/http/doors/http) added one module (+78 B) to
  * /dashboard, /profile and the communication layout, so '@/lib/http' stays; the other legacy imports wait for homes/owner decisions
- * (list below - it must shrink, never grow). Later finish passes rewired more through one-leaf split doors: AB#3801 (FirstTimeDashboard,
- * ProfileFillModal, ClientLayout, TicketDetailModal) and AB#3807 (the four support-history files reach the chat/ticket client through
- * b2c/support-chat/doors/chatbotApi instead of the old '@/api/chatbotApi' bridge).
+ * (list below - it must shrink, never grow).
  * Proves: the old types bridge points at the module file; no module file still imports '@/types/dashboard.types' except the
  * on-hold DashboardContext; the remaining legacy imports are exactly the listed ones; and the scan detects a reverted specifier
  * (revert proof).
  * Delete together with the bridges in Stage 5.
+ * Later finish passes rewired more through one-leaf split doors: AB#3801 (FirstTimeDashboard, ProfileFillModal, ClientLayout,
+ * TicketDetailModal) and AB#3807 (the four support-history files reach the chat/ticket client through b2c/support-chat/doors/chatbotApi
+ * instead of the old '@/api/chatbotApi' bridge).
  */
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
