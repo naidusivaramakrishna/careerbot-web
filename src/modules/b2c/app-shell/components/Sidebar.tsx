@@ -4,7 +4,7 @@ import React, { useState, useEffect, useMemo, useRef, useCallback } from "react"
 import { useRouter, usePathname } from "next/navigation";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { getAllResumesUnified, getAllResumes } from "@/modules/candidate-features/resume-core/doors/resumeApi";
-import { getEnhancementHistory } from "@/api/enhancerApi";
+import { getEnhancementHistory } from "@/modules/candidate-features/enhancer/doors/enhancerApi";
 import { useDashboard } from "@/modules/b2c/dashboard/doors/DashboardContext";
 import { useHasCollegeMembership, useStudentCollege } from "@/hooks/useCollegeMembership";
 import { useCollegeDisabledFeatures } from "@/hooks/useCollegeFeatureAccess";

@@ -129,6 +129,7 @@ describe("b2c/app-shell layout move (AB#3806): bridges and byte identity", () =>
   ];
   const SIDEBAR_AB3825: Array<[string, string]> = [
     ['"@/modules/candidate-features/resume-core/doors/resumeApi"', '"@/api/resumeApi"'],
+    ['"@/modules/candidate-features/enhancer/doors/enhancerApi"', '"@/api/enhancerApi"'],
     ['"@/modules/foundation/ui/doors/EnterpriseNavIcons"', '"@/components/icons/EnterpriseNavIcons"'],
     ['"@/modules/foundation/ui/doors/SidebarIcons"', '"@/components/icons/SidebarIcons"'],
   ];
@@ -268,8 +269,8 @@ describe("b2c/app-shell layout move (AB#3806): legacy imports left in the module
       .sort();
 
   // held (owner 2026-11-26: institution / college, frozen credits), the session composition root (signOut stays on @/api/authApi), or
-  // waiting for open PRs (resumeNavMemory: #649's ats/store door; enhancerApi: finishResumeBuilderRewire3.test.ts, edited by #648).
-  // AB#3825 (final pass A) rewired icons, logger, notifications, dashboardApi, userApi and resumeApi through one-leaf doors.
+  // waiting for open PR #649 (resumeNavMemory: its ats/store door).
+  // AB#3825 (final pass A) rewired icons, logger, notifications, dashboardApi, userApi, resumeApi and enhancerApi through split doors.
   // Shrink only: a later PR that rewires one of these removes its line here.
   it("b2c/app-shell keeps exactly these legacy imports", () => {
     expect(legacy("b2c/app-shell")).toEqual([
@@ -278,7 +279,6 @@ describe("b2c/app-shell layout move (AB#3806): legacy imports left in the module
       "components/Header.tsx|@/hooks/useCollegeMembership",
       "components/Header.tsx|@/hooks/useCreditsBalance",
       "components/Header.tsx|@/hooks/useStudentRecord",
-      "components/Sidebar.tsx|@/api/enhancerApi",
       "components/Sidebar.tsx|@/hooks/useCollegeFeatureAccess",
       "components/Sidebar.tsx|@/hooks/useCollegeMembership",
       "components/Sidebar.tsx|@/lib/collegeFeatures",

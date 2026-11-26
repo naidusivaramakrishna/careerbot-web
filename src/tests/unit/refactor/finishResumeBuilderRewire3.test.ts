@@ -232,6 +232,17 @@ const factoryMocks = (file: string, text: string): Array<{ spec: string; loadsOr
   visit(sf);
   return out;
 };
+// AB#3825 (final rewire pass A) later pointed the b2c/app-shell Sidebar's @/api/enhancerApi import at the enhancer door; before this PR it
+// named the old bridge, so the closure puts that one line back (exactly once)
+const LATER_REWIRES: Record<string, Array<[string, string]>> = {
+  "src/modules/b2c/app-shell/components/Sidebar.tsx": [[
+    'import { getEnhancementHistory } from "@/modules/candidate-features/enhancer/doors/enhancerApi";',
+    'import { getEnhancementHistory } from "@/api/enhancerApi";']],
+};
+const undoLater = (f: string, text: string): string => (LATER_REWIRES[f] ?? []).reduce((t, [now, then]) => {
+  if (t.split(now).length !== 2) throw new Error(`${f}: expected one ${now}`);
+  return t.replace(now, then);
+}, text);
 const buildBaseGraph = (virtual: Map<string, string> = new Map()) => {
   const files = [...walk("src"), ...walk("tests"), "vitest.setup.ts", ...virtual.keys()];
   // AB#3804 (finish pass 4) rewired more lines after this pass (e.g. the builder Header's @/api/enhancerApi import): undoAB3797 puts them back
@@ -240,7 +251,7 @@ const buildBaseGraph = (virtual: Map<string, string> = new Map()) => {
   const graph = new Map<string, Node>();
   for (const f of files) {
     // the rewired files as they were before this PR (their AB#3797 lines put back)
-    const raw = virtual.get(f) ?? (rewired.has(f) ? undoAB3797(f.slice("src/modules/".length), read(f)) : read(f));
+    const raw = virtual.get(f) ?? (rewired.has(f) ? undoAB3797(f.slice("src/modules/".length), read(f)) : undoLater(f, read(f)));
     const code = stripComments(raw);
     const actual = [...code.matchAll(ACTUAL_SPEC)].map((m) => resolveOrNull(f, m[1])).filter((x): x is string => !!x);
     const values = code.replace(TYPE_ONLY, " ").replace(ACTUAL_SPEC, " ");

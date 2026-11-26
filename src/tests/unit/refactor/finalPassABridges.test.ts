@@ -43,6 +43,8 @@ import * as dNotificationRoute from "@/modules/b2c/notifications/doors/notificat
 import * as oUserApi from "@/api/userApi";
 import * as dUserApi from "@/modules/candidate-features/profile/doors/userApi";
 import * as oResumeApi from "@/api/resumeApi";
+import * as oEnhancerApi from "@/api/enhancerApi";
+import * as dEnhancerApi from "@/modules/candidate-features/enhancer/doors/enhancerApi";
 import * as dResumeApi from "@/modules/candidate-features/resume-core/doors/resumeApi";
 import * as oEnterpriseNavIcons from "@/components/icons/EnterpriseNavIcons";
 import * as dEnterpriseNavIcons from "@/modules/foundation/ui/doors/EnterpriseNavIcons";
@@ -84,6 +86,7 @@ const SAME: Array<[string, Mod, Mod, string[] | null]> = [
   ["@/lib/notificationRoute", oNotificationRoute as Mod, dNotificationRoute as Mod, null],
   ["@/api/userApi", oUserApi as Mod, dUserApi as Mod, null],
   ["@/api/resumeApi", oResumeApi as Mod, dResumeApi as Mod, null],
+  ["@/api/enhancerApi (getEnhancementHistory, added to the partial enhancer door)", oEnhancerApi as Mod, dEnhancerApi as Mod, ["getEnhancementHistory"]],
   ["@/components/icons/EnterpriseNavIcons", oEnterpriseNavIcons as Mod, dEnterpriseNavIcons as Mod, null],
   ["@/components/icons/SidebarIcons", oSidebarIcons as Mod, dSidebarIcons as Mod, null],
   ["@/lib/authMessages", oAuthMessages as Mod, dAuthMessages as Mod, null],
@@ -139,6 +142,7 @@ const REWIRED: Array<[string, string, Pair[]]> = [
   // base blob of the AB#3806 move (its DashboardContext door line stays)
   [`${SHELL}Sidebar.tsx`, "94fa12881365a7b74510f9109ea8de86c314bf32e40a9ad88f6ca4c64ea0e936", [
     ['"@/modules/candidate-features/resume-core/doors/resumeApi"', '"@/api/resumeApi"'],
+    ['"@/modules/candidate-features/enhancer/doors/enhancerApi"', '"@/api/enhancerApi"'],
     ['"@/modules/foundation/ui/doors/EnterpriseNavIcons"', '"@/components/icons/EnterpriseNavIcons"'],
     ['"@/modules/foundation/ui/doors/SidebarIcons"', '"@/components/icons/SidebarIcons"']]],
   [`${SUI}EmailVerificationBanner.tsx`, "85293c4943485c469acddd6fc9df2d6e2d27c8c539f0df7cdf4154a7fedec1f1", [
@@ -187,8 +191,7 @@ const LEAF_MOCKERS: Array<[string, Pairs]> = [
 // ---- (5) legacy imports left in the five folders (shrink only) ------------------------------------------------------------------------
 // held by the owner 2026-11-26 (institution / college code, frozen credits + quota), the session composition root (signIn / signOut stay on
 // the @/api/authApi bridge, WEB_SESSION_ADAPTER_DESIGN.md 2.6), waiting for open PR #649's new doors (resumeNavMemory -> ats/store,
-// accountChange -> foundation/session/doors/accountChange), and Sidebar's enhancerApi (finishResumeBuilderRewire3.test.ts, edited by open
-// PR #648, rebuilds the pre-AB#3797 graph and would need an AB#3825 undo step): part B.
+// accountChange -> foundation/session/doors/accountChange): part B.
 const LEFT: Record<string, string[]> = {
   "b2c/dashboard": [
     "DashboardContext.tsx|@/api/quotaApi",
@@ -204,7 +207,6 @@ const LEFT: Record<string, string[]> = {
     "components/Header.tsx|@/hooks/useCollegeMembership",
     "components/Header.tsx|@/hooks/useCreditsBalance",
     "components/Header.tsx|@/hooks/useStudentRecord",
-    "components/Sidebar.tsx|@/api/enhancerApi",
     "components/Sidebar.tsx|@/hooks/useCollegeFeatureAccess",
     "components/Sidebar.tsx|@/hooks/useCollegeMembership",
     "components/Sidebar.tsx|@/lib/collegeFeatures",
