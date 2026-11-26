@@ -179,6 +179,17 @@ import * as door_rc_suggestionGenerationApi from "@/modules/candidate-features/r
 import * as leaf_rc_suggestionGenerationApi from "@/modules/candidate-features/resume-core/suggestionGenerationApi";
 import * as door_ats_TargetRolePrompt from "@/modules/candidate-features/ats/doors/TargetRolePrompt";
 import * as leaf_ats_TargetRolePrompt from "@/modules/candidate-features/ats/_components/TargetRolePrompt";
+// AB#3801 finish b2c/dashboard (five new one-leaf doors)
+import * as door_profile_useResumeProfileFill from "@/modules/candidate-features/profile/doors/useResumeProfileFill";
+import * as leaf_profile_useResumeProfileFill from "@/modules/candidate-features/profile/useResumeProfileFill";
+import * as door_ats_resumeatsapi from "@/modules/candidate-features/ats/doors/resumeatsapi";
+import * as leaf_ats_resumeatsapi from "@/modules/candidate-features/ats/api/resumeatsapi";
+import * as door_ui_EnterpriseNavIcons from "@/modules/foundation/ui/doors/EnterpriseNavIcons";
+import * as leaf_ui_EnterpriseNavIcons from "@/modules/foundation/ui/EnterpriseNavIcons";
+import * as door_shell_Footer from "@/modules/foundation/shell/doors/Footer";
+import * as leaf_shell_Footer from "@/modules/foundation/shell/Footer";
+import * as door_sc_TicketAttachmentLink from "@/modules/b2c/support-chat/doors/TicketAttachmentLink";
+import * as leaf_sc_TicketAttachmentLink from "@/modules/b2c/support-chat/components/TicketAttachmentLink";
 
 type Mod = Record<string, unknown>;
 const SRC = join(process.cwd(), "src");
@@ -293,6 +304,12 @@ const DOORS: Array<[string, Mod, Mod, string, boolean]> = [
   ["candidate-features/resume-builder/doors/useAISuggestions.ts", door_rb_useAISuggestions as Mod, leaf_rb_useAISuggestions as Mod, "../creation/_hooks/useAISuggestions", false],
   ["candidate-features/resume-builder/doors/AISuggestions.ts", door_rb_AISuggestions as Mod, { default: leaf_rb_AISuggestions }, "../creation/_components/editor/AISuggestions", true],
   ["candidate-features/resume-builder/doors/InlineEditorContext.ts", door_rb_InlineEditorContext as Mod, leaf_rb_InlineEditorContext as Mod, "../creation/_components/editor/InlineEditorContext", true],
+  // AB#3801 finish b2c/dashboard
+  ["candidate-features/profile/doors/useResumeProfileFill.ts", door_profile_useResumeProfileFill as Mod, leaf_profile_useResumeProfileFill as Mod, "../useResumeProfileFill", true],
+  ["candidate-features/ats/doors/resumeatsapi.ts", door_ats_resumeatsapi as Mod, leaf_ats_resumeatsapi as Mod, "../api/resumeatsapi", false],
+  ["foundation/ui/doors/EnterpriseNavIcons.ts", door_ui_EnterpriseNavIcons as Mod, leaf_ui_EnterpriseNavIcons as Mod, "../EnterpriseNavIcons", false],
+  ["foundation/shell/doors/Footer.ts", door_shell_Footer as Mod, leaf_shell_Footer as Mod, "../Footer", false],
+  ["b2c/support-chat/doors/TicketAttachmentLink.ts", door_sc_TicketAttachmentLink as Mod, leaf_sc_TicketAttachmentLink as Mod, "../components/TicketAttachmentLink", true],
 ];
 
 // one-name doors of a multi-export leaf: the door must export exactly these names (not the whole leaf)
@@ -330,6 +347,7 @@ const TYPE_DOORS: Array<[string, string]> = [
 // are pinned like its runtime names, so a door cannot quietly grow); a door that is not listed exports no named type
 const TYPE_EXPORTS: Record<string, string[]> = {
   "assessment-runner/coding/doors/CodeEditor.ts": ["CodeEditorProps"],
+  "b2c/support-chat/doors/TicketAttachmentLink.ts": ["TicketAttachmentLinkProps"],
   "candidate-features/enhancer/doors/enhancerApi.ts": ["BlankSlot"],
   "candidate-features/resume-builder/doors/AISuggestions.ts": ["SuggestionSelectionMode"],
   "candidate-features/profile/doors/studentRecordSlot.ts": ["ProfileCollegeRecord", "ProfileStudentRecordState"],
