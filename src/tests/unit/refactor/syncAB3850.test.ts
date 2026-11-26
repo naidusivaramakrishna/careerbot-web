@@ -29,6 +29,7 @@ import {
   SYNC_AB3850_LEAF_MOCKERS, SYNC_AB3850_PORTS, SYNC_AB3850_PRE, SYNC_AB3850_RENAMED_TESTS, SYNC_AB3850_UNDO, checkSyncAB3850,
   develop2TextAB3850, preSyncTextAB3850, undoSyncAB3850,
 } from "./syncAB3850";
+import { undoAB3851 } from "./resumeBuilderRewireAB3851";
 
 type Mod = Record<string, unknown>;
 const ROOT = process.cwd();
@@ -148,7 +149,10 @@ describe("develop2 sync 1126b (AB#3850): #636 ported into the moved files", () =
 
   it("the resume list route file (held for #636) is develop2's file byte for byte", () => {
     const page = "src/app/(resume)/builder/start/list/page.tsx";
-    expect(read(page)).toBe(execFileSync("git", ["show", `1d4af52b:${page}`], { cwd: ROOT, encoding: "utf8" }));
+    // AB#3851 (resume list route finish) later rewired its imports to the module doors and moved its Resume type into the module;
+    // undoAB3851 puts those lines back first
+    expect(read(page)).not.toBe(undoAB3851(page, read(page)));
+    expect(undoAB3851(page, read(page))).toBe(execFileSync("git", ["show", `1d4af52b:${page}`], { cwd: ROOT, encoding: "utf8" }));
   });
 
   it("#636's new tests mock leaves only, exactly as SYNC_AB3850_LEAF_MOCKERS lists (ResumeListPage.test: the userApi leaf)", () => {

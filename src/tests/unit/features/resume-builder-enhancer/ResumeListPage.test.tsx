@@ -57,7 +57,7 @@ vi.mock('@/modules/foundation/logger/logger', () => ({
   },
 }));
 
-vi.mock('../../../../app/(resume)/builder/start/_components/ResumeCard', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/start/_components/ResumeCard', () => ({
   default: ({
     resume,
     onDownload,
@@ -113,7 +113,7 @@ vi.mock('@/modules/candidate-features/resume-builder/start/_components/ResumeTab
 //     ) : null,
 // }));
 
-vi.mock('../../../../app/(resume)/builder/start/_components/DownloadModal', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/start/_components/DownloadModal', () => ({
   default: ({
     isOpen,
     onClose,

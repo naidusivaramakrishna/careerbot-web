@@ -25,6 +25,7 @@ import * as leafResumeContext from "@/modules/candidate-features/resume-builder/
 
 import { AB3797_REWIRES, undoAB3797 } from "./resumeBuilderRewireAB3797";
 import { AB3804_LEAVES } from "./resumeBuilderRewireAB3804";
+import { undoAB3851 } from "./resumeBuilderRewireAB3851";
 import { withSyncMockersAB3850 } from "./syncAB3850";
 
 type Mod = Record<string, unknown>;
@@ -240,10 +241,12 @@ const LATER_REWIRES: Record<string, Array<[string, string]>> = {
     'import { getEnhancementHistory } from "@/modules/candidate-features/enhancer/doors/enhancerApi";',
     'import { getEnhancementHistory } from "@/api/enhancerApi";']],
 };
+// AB#3851 (resume list route finish) later pointed the list route file's imports at the module doors (the enhancer one included) and moved
+// ResumeListPage.test's ResumeCard / DownloadModal mocks to the leaves: undoAB3851 puts those lines back (every other file unchanged)
 const undoLater = (f: string, text: string): string => (LATER_REWIRES[f] ?? []).reduce((t, [now, then]) => {
   if (t.split(now).length !== 2) throw new Error(`${f}: expected one ${now}`);
   return t.replace(now, then);
-}, text);
+}, undoAB3851(f, text));
 const buildBaseGraph = (virtual: Map<string, string> = new Map()) => {
   const files = [...walk("src"), ...walk("tests"), "vitest.setup.ts", ...virtual.keys()];
   // AB#3804 (finish pass 4) rewired more lines after this pass (e.g. the builder Header's @/api/enhancerApi import): undoAB3797 puts them back

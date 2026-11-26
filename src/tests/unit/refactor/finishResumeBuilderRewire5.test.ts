@@ -30,6 +30,7 @@ import { describe, expect, expectTypeOf, it } from "vitest";
 import { factsOf, isTestSide, resolveSpec, walkTest } from "./mockWalkAB3690";
 import { AB3829_REWIRES, undoAB3829 } from "./resumeBuilderRewireAB3829";
 import { undoAB3846 } from "./resumeBuilderRewireAB3846";
+import { undoAB3851 } from "./resumeBuilderRewireAB3851";
 import { renamedTestAB3850 } from "./syncAB3850";
 
 type Mod = Record<string, unknown>;
@@ -328,7 +329,10 @@ const reexportOnly = (f: string): boolean => {
   return sf.statements.length > 0 && sf.statements.every((st) =>
     (ts.isExportDeclaration(st) && st.moduleSpecifier !== undefined) || (ts.isExpressionStatement(st) && ts.isStringLiteral(st.expression)));
 };
-const loadsOf = (f: string) => factsOf(f, readFileSync(f, "utf8")).loads.map((s) => resolveSpec(f, s)).filter((x): x is string => !!x);
+// AB#3851 (resume list route finish) later pointed the list route file's imports at the module doors; before this PR (and before AB#3851)
+// it took the leaves through the old bridges, so its loads are read as they were (undoAB3851 leaves every other file unchanged)
+const loadsOf = (f: string) =>
+  factsOf(f, undoAB3851(f, readFileSync(f, "utf8"))).loads.map((s) => resolveSpec(f, s)).filter((x): x is string => !!x);
 const reaches = (d: string, leaf: string, bridge: string, seen = new Set<string>()): boolean => {
   if (d === leaf) return true;
   if (d === bridge || seen.has(d) || !reexportOnly(d)) return false;
@@ -600,6 +604,9 @@ describe("finish candidate-features/resume-builder import rewire, pass 5 (AB#382
     // AB#3846 (final rewire pass B) later rewired it to the resume-core jobsApi door; undoAB3846 puts the two old lines back
     expect(read(other)).not.toContain(`from "${["@", "api", "jobsApi"].join("/")}"`);
     expect(undoAB3846(other.slice("src/modules/".length), read(other)).split(`from "${["@", "api", "jobsApi"].join("/")}"`)).toHaveLength(3);
-    expect(read(`${RB}start/list/page.ts`)).toContain("export type { Resume } from '@/app/(resume)/builder/start/list/page';");
+    // AB#3851 (resume list route finish) later moved the shim's type into the module; undoAB3851 puts the shim's old line back
+    expect(read(`${RB}start/list/page.ts`)).not.toContain("@/app/(resume)/builder/start/list/page");
+    expect(undoAB3851(`${RB}start/list/page.ts`, read(`${RB}start/list/page.ts`)))
+      .toContain("export type { Resume } from '@/app/(resume)/builder/start/list/page';");
   });
 });
