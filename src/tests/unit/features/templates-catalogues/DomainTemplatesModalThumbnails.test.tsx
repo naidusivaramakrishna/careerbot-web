@@ -13,8 +13,8 @@ import React from 'react';
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
 }));
-vi.mock('@/api/userApi', () => ({ getProfile: vi.fn().mockResolvedValue(null) }));
-vi.mock('@/api/resumeApi', () => ({
+vi.mock('@/modules/candidate-features/profile/userApi', () => ({ getProfile: vi.fn().mockResolvedValue(null) }));
+vi.mock('@/modules/candidate-features/resume-core/resumeApi', () => ({
   getAllResumes: vi.fn().mockResolvedValue([]),
   createResumeWithAuth: vi.fn().mockResolvedValue({ id: 'new-resume' }),
   applyTemplateToResume: vi.fn().mockResolvedValue({}),

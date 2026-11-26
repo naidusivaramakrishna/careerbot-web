@@ -16,7 +16,7 @@ import AiImprovementGroups, {
 import { applyBuilderScoreFix, type BuilderScoreBulkSuggestion, type BuilderScoreSuggestion } from "@/api/resumeApi";
 import { toast } from "sonner";
 
-vi.mock("@/api/resumeApi", () => ({ applyBuilderScoreFix: vi.fn() }));
+vi.mock("@/modules/candidate-features/resume-core/resumeApi", () => ({ applyBuilderScoreFix: vi.fn() }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 const mockApply = vi.mocked(applyBuilderScoreFix);

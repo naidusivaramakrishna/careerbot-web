@@ -1,7 +1,7 @@
 "use client";
 import React, { createContext, useContext, useState, ReactNode, useEffect, useMemo, useRef } from "react";
-import { getResumeById } from "@/api/resumeApi";
-import { httpClient } from "@/lib/http";
+import { getResumeById } from "@/modules/candidate-features/resume-core/doors/resumeApi";
+import { httpClient } from "@/modules/foundation/http/doors/http";
 import { isResumeRegion, type ResumeRegion } from "@/modules/candidate-features/resume-core/doors/resumeRegion";
 import { withResumeTypeScale } from "../_utils/typography";
 import { getEnhancedResume, applyFix, deleteFix, addSkillToEnhancedResume } from "@/modules/candidate-features/enhancer/doors/enhancerApi";
@@ -2049,7 +2049,7 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
         const [defaultTemplateData, resumeData, accountEmail] = await Promise.all([
           (async () => {
             try {
-              const { getDefaultTemplate } = await import("@/api/resumeApi");
+              const { getDefaultTemplate } = await import("@/modules/candidate-features/resume-core/doors/resumeApi");
               return await getDefaultTemplate();
             } catch (error) {
               console.warn("Failed to fetch default template, will use fallback", error);

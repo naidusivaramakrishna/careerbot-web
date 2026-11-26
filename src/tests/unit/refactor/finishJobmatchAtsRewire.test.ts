@@ -70,7 +70,6 @@ const REWIRED: Array<[string, string]> = [
 
 // legacy specifiers that remain in the two modules, per file (shrink only)
 const REMAINING: Record<string, string[]> = {
-  "modules/b2c/jobmatch/Overview.tsx": ["@/components/ErrorPopupModal"],
   // "@/lib/resumeNavMemory": develop2 sync 2026-11-25 (AB#3660, develop2 cbb5bef3 = PRs #602 + #604) added it; session/account code
   // (Stage 5). AB#3690 moved resumeatsapi, atsAnalysisStore and TargetRolePrompt into the ats module (their old imports here are gone).
   "modules/candidate-features/ats/login/_components/ATSLoginPage.tsx": ["@/lib/resumeNavMemory"],

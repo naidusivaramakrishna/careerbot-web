@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { getResumePreviewImage } from "@/api/resumeApi";
+import { getResumePreviewImage } from "@/modules/candidate-features/resume-core/doors/resumeApi";
 import { previewEnhancedResumePDFOnly } from "@/modules/candidate-features/enhancer/doors/enhancerApi";
 import { resolveAccountEmail } from "../../templates/_utils/activeTemplateDomain";
 import logger from "@/modules/foundation/logger/doors/logger";

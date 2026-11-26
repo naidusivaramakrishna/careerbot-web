@@ -19,7 +19,7 @@ vi.mock('next/navigation', () => ({
 const { mockApply, mockApplyEnhanced, mockGetTemplates, mockGetByCategory } = vi.hoisted(() => ({
   mockApply: vi.fn(), mockApplyEnhanced: vi.fn(), mockGetTemplates: vi.fn(), mockGetByCategory: vi.fn(),
 }));
-vi.mock('@/api/resumeApi', () => ({
+vi.mock('@/modules/candidate-features/resume-core/resumeApi', () => ({
   // Kept separate so the tests catch the page going back to the storage-region fetch.
   getTemplatesByCategory: (...args: unknown[]) => mockGetByCategory(...args),
   // The page fetches with its own region state (page.tsx: getTemplatesForRegion(resumeRegion)).

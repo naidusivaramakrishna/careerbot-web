@@ -16,11 +16,11 @@ import { render, screen, fireEvent, waitFor, within } from '@testing-library/rea
 import React from 'react';
 
 // ─── API mocks (imported by component even when not invoked in these tests) ───
-vi.mock('@/api/userApi', () => ({
+vi.mock('@/modules/candidate-features/profile/userApi', () => ({
   getProfile: vi.fn().mockResolvedValue(null),
 }));
 
-vi.mock('@/api/resumeApi', () => ({
+vi.mock('@/modules/candidate-features/resume-core/resumeApi', () => ({
   getAllResumes: vi.fn().mockResolvedValue([]),
   createResumeWithAuth: vi.fn().mockResolvedValue({ id: 'new-resume' }),
 }));

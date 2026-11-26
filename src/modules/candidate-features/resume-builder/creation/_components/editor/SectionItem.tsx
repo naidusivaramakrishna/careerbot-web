@@ -4,7 +4,7 @@ import { ChevronRight, ChevronUp, Trash2 } from "lucide-react";
 import { FaCheckCircle } from 'react-icons/fa';
 import type { DraggableProvidedDragHandleProps } from "@hello-pangea/dnd";
 import { toast } from "sonner";
-import { deleteResumeSection } from "@/api/resumeApi"; // ✅ Import the delete API
+import { deleteResumeSection } from "@/modules/candidate-features/resume-core/doors/resumeApi"; // ✅ Import the delete API
 
 interface Props {
   title: string;

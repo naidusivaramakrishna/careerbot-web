@@ -1,5 +1,5 @@
 import { httpClient } from '@/lib/http';
-import logger from '@/lib/logger';
+import logger from '@/modules/foundation/logger/doors/logger';
 // ==================== INTERFACES ====================
 
 export interface Education {

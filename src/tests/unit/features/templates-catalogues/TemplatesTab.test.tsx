@@ -26,11 +26,11 @@ const mockApplyTemplateToResume = vi.fn();
 const mockGetTemplateCategories = vi.fn();
 const mockGetTemplateById = vi.fn();
 
-vi.mock('@/api/userApi', () => ({
+vi.mock('@/modules/candidate-features/profile/userApi', () => ({
   getProfile: () => mockGetProfile(),
 }));
 
-vi.mock('@/api/resumeApi', () => ({
+vi.mock('@/modules/candidate-features/resume-core/resumeApi', () => ({
   getTemplatesByCategory: (...args: unknown[]) => mockGetTemplatesByCategory(...args),
   applyTemplateToResume: (...args: unknown[]) => mockApplyTemplateToResume(...args),
   getTemplateCategories: () => mockGetTemplateCategories(),

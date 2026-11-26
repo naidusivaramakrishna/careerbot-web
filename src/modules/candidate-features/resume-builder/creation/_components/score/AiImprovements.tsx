@@ -8,7 +8,7 @@ import {
   type ApplyBuilderScoreFixResponse,
   type BuilderScoreBulkSuggestion,
   type BuilderScoreSuggestion,
-} from "@/api/resumeApi";
+} from "@/modules/candidate-features/resume-core/doors/resumeApi";
 import { formatPoints } from "../../_utils/enhancedScore";
 import { getScoreSectionAction } from "../../_utils/scoreSectionRouting";
 

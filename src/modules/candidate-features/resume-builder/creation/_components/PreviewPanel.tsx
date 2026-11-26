@@ -27,7 +27,7 @@ import TemplateFive from "./templates/TemplateFive";
 import Template2 from "../../templates/Template2";
 import Template3 from "../../templates/Template3";
 import Template4 from "../../templates/Template4";
-import { downloadResume } from "@/api/resumeApi";
+import { downloadResume } from "@/modules/candidate-features/resume-core/doors/resumeApi";
 import { DEFAULT_RESUME_REGION, waitForPendingRegionSave, type ResumeRegion } from "@/modules/candidate-features/resume-core/doors/resumeRegion";
 import ResumeRegionSelect from "./ResumeRegionSelect";
 import { downloadEnhancedResume } from "@/modules/candidate-features/enhancer/doors/enhancerApi";

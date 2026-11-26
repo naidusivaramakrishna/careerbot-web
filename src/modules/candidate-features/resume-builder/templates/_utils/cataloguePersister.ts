@@ -1,4 +1,4 @@
-import { applyCatalogueToResume, applyCatalogueToEnhancedResume } from '@/api/resumeApi';
+import { applyCatalogueToResume, applyCatalogueToEnhancedResume } from '@/modules/candidate-features/resume-core/doors/resumeApi';
 
 /**
  * Saves a chosen style catalogue on a resume, shared by the builder's

@@ -1,9 +1,9 @@
 import { httpClient } from '@/modules/foundation/http/doors/http';
 import logger from '@/modules/foundation/logger';
-import { getSavedResumeRegion, hasSavedResumeRegion, regionFromPhone, type ResumeRegion } from '@/lib/resumeRegion';
+import { getSavedResumeRegion, hasSavedResumeRegion, regionFromPhone, type ResumeRegion } from './resumeRegion';
 import { appendLayoutParams, type LayoutOptions } from './layoutOptions';
 import { getProfile } from '@/modules/candidate-features/profile/doors/userApi';
-import type { CustomSection, CustomField } from '@/app/(resume)/builder/creation/_context/ResumeContext';
+import type { CustomSection, CustomField } from '@/modules/candidate-features/resume-builder/doors/resumeContextTypes';
 
 // The Skills API declares `category` as FastAPI `{category:path}`, so a slash
 // belongs to a category such as `CI/CD` or `AI/ML`. Preserve `/` for that path
