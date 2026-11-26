@@ -108,7 +108,9 @@ const SQ = "'use client';";
 type Item = [string, string, string | null, Mod, Mod, string[], string[]];
 const ITEMS: Item[] = [
   ["api/layoutOptions.ts", `${RC}layoutOptions.ts`, null, oldLayoutOptions as Mod, newLayoutOptions as Mod,
-    ["MAX_FONT_SIZE_PT", "MIN_FONT_SIZE_PT", "appendLayoutParams", "validFontSize"], []],
+    ["MAX_FONT_SIZE_PT", "MIN_FONT_SIZE_PT", "appendLayoutParams", "validFontSize",
+      // develop2 (2026-11-26 sync 1126b, AB#3850: develop2 1d4af52b, PR #636) added these exports to the moved file
+      "MAX_SECTION_NAME_LENGTH", "MAX_SECTION_TITLES", "MAX_SECTION_TITLE_LENGTH", "appendSectionTitles", "cleanSectionTitle"], []],
   ["api/resumeApi.ts", `${RC}resumeApi.ts`, null, oldResumeApi as Mod, newResumeApi as Mod, [
     "addSkillToCategory", "applyCatalogueToEnhancedResume", "applyCatalogueToResume", "applyTemplateToResume", "autoSaveResume",
     "createResumeFromParsed", "createResumeWithAuth", "deleteResumeSection", "deleteResumeSectionItem", "deleteSkillById", "deleteSkillCategory",

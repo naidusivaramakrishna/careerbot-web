@@ -72,9 +72,12 @@ const ITEMS: Array<[string, string, string[], Mod, Mod, string[]]> = [
 // moved files: [file under src/, sha256 of the base blob, [moved text, base text] line pairs]. Mapping the changed lines back must give
 // the base bytes exactly (parserApi.ts keeps its CRLF line ends). A develop2 sync that ports a change into a leaf updates its pin.
 const MOVED: Array<[string, string, Array<[string, string]>]> = [
-  [`${RC}parserApi.ts`, "8f135af45b9ceafc04502236833c50e908a779a3d22bcf0b719a21110ae9c9f3", [
+  // AB#3850 sync 1126b: develop2 1d4af52b (#636) changed api/parserApi.ts (resumeFileName download name); the pin moved from e3049d62's blob
+  // 8f135af4 to 1d4af52b's, and the ported resumeFileName import reaches the leaf moved beside parserApi (old path src/utils/resumeFileName.ts)
+  [`${RC}parserApi.ts`, "cfa978e062f4c2aadbd881c681d78094e10c69506b5e1c0e6c9bad90e5328192", [ // gitleaks:allow (sha256 file pin, not a secret)
     ["import type { ParseResumeResponse, ParseFromProfileResponse, ParseJDResponse, ResumeData } from './types/api.types';\r\n",
       "import type { ParseResumeResponse, ParseFromProfileResponse, ParseJDResponse, ResumeData } from '@/types/api.types';\r\n"],
+    ['import { resumeFileName } from "./resumeFileName";\r\n', 'import { resumeFileName } from "@/utils/resumeFileName";\r\n'],
     // AB#3837 small finish pass 2: the session client and the tracing logger through the foundation split doors
     ['import httpClient from "@/modules/foundation/http/doors/http";\r\n', 'import httpClient from "@/lib/http";\r\n'],
     ['import { logApiRequest, logApiResponse, logApiError } from "@/modules/foundation/tracing/doors/tracing";\r\n',

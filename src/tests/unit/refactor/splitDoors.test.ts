@@ -146,6 +146,9 @@ import * as door_rc_domainSkills from "@/modules/candidate-features/resume-core/
 import * as leaf_rc_domainSkills from "@/modules/candidate-features/resume-core/domainSkills";
 import * as door_rc_blankEntries from "@/modules/candidate-features/resume-core/doors/blankEntries";
 import * as leaf_rc_blankEntries from "@/modules/candidate-features/resume-core/blankEntries";
+// AB#3850 sync 1126b (develop2 #636): resume-builder's ported PreviewPanel takes the download file name through a one-leaf door
+import * as door_rc_resumeFileName from "@/modules/candidate-features/resume-core/doors/resumeFileName";
+import * as leaf_rc_resumeFileName from "@/modules/candidate-features/resume-core/resumeFileName";
 import * as door_rc_formatDateResume from "@/modules/candidate-features/resume-core/doors/formatDateResume";
 import * as leaf_rc_formatDateResume from "@/modules/candidate-features/resume-core/formatDateResume";
 import * as door_rc_parseWarnings from "@/modules/candidate-features/resume-core/doors/parseWarnings";
@@ -343,6 +346,7 @@ const DOORS: Array<[string, Mod, Mod, string, boolean]> = [
   ["candidate-features/resume-core/doors/resumeRegion.ts", door_rc_resumeRegion as Mod, leaf_rc_resumeRegion as Mod, "../resumeRegion", false],
   ["candidate-features/resume-core/doors/domainSkills.ts", door_rc_domainSkills as Mod, leaf_rc_domainSkills as Mod, "../domainSkills", false],
   ["candidate-features/resume-core/doors/blankEntries.ts", door_rc_blankEntries as Mod, leaf_rc_blankEntries as Mod, "../blankEntries", false],
+  ["candidate-features/resume-core/doors/resumeFileName.ts", door_rc_resumeFileName as Mod, leaf_rc_resumeFileName as Mod, "../resumeFileName", false],
   ["candidate-features/resume-core/doors/formatDateResume.ts", door_rc_formatDateResume as Mod, leaf_rc_formatDateResume as Mod, "../formatDateResume", false],
   ["candidate-features/resume-core/doors/parseWarnings.ts", door_rc_parseWarnings as Mod, leaf_rc_parseWarnings as Mod, "../parseWarnings", false],
   ["candidate-features/enhancer/doors/verifyEnhancedRefresh.ts", door_enh_verifyEnhancedRefresh as Mod, leaf_enh_verifyEnhancedRefresh as Mod, "../verifyEnhancedRefresh", false],
@@ -435,7 +439,8 @@ const PARTIAL_DOORS: Record<string, string[]> = {
     ["DEFAULT_RESUME_REGION", "RESUME_REGIONS", "isResumeRegion", "trackRegionSave", "waitForPendingRegionSave", "withRegionPersonalFields"],
   "candidate-features/resume-core/doors/domainSkills.ts": ["DOMAIN_SKILLS", "domainSkillKeyForSlug", "findSkillCategory", "getSkillsForDomain",
     "isMissingBucket", "skillBucketIdKey", "skillCategoryApiName", "skillCategoryApiNames", "skillIdForBucket", "slugifySkillCategory"],
-  "candidate-features/resume-core/doors/blankEntries.ts": ["LIST_SECTION_KEYS", "withoutBlankEntries"],
+  // AB#3850 sync 1126b: develop2 #636's ResumeContext, sectionPayloadKeys and exportOptions use hasEntryContent
+  "candidate-features/resume-core/doors/blankEntries.ts": ["LIST_SECTION_KEYS", "hasEntryContent", "withoutBlankEntries"],
   "candidate-features/resume-core/doors/parseWarnings.ts": ["notifyOcrOutOfTime"],
   "candidate-features/enhancer/doors/appliedFixes.ts": ["countUserAppliedFixes"],
   "foundation/ui/doors/Skeleton.ts": ["Skeleton"],

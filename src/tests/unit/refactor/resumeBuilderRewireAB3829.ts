@@ -10,7 +10,10 @@
  * undoAB3804 puts these lines back first, so undoAB3797, undoAB3717 and undoAB3663 (resumeBuilderPart*Bridges, finishResumeBuilderRewire2-4)
  * see the text from before this pass.
  * Not a test file (no .test suffix). Delete together with the bridges in Stage 5.
+ * AB#3850 (develop2 sync 1126b, after this pass): a leaf that sync changed is checked and put back to its pre-sync text first (syncAB3850.ts).
  */
+import { undoSyncAB3850 } from "./syncAB3850";
+
 const RB = "candidate-features/resume-builder/";
 
 const RESUME_API = "@/modules/candidate-features/resume-core/doors/resumeApi";
@@ -136,7 +139,7 @@ export const AB3829_LEAVES: ReadonlySet<string> = new Set(AB3829_REWIRES.map(([f
  * must be a whole line of the text, exactly once (otherwise this throws, so the calling guard fails); a leaf AB#3829 did not touch comes back unchanged.
  */
 export const undoAB3829 = (leaf: string, text: string): string => {
-  const lines = text.split("\n");
+  const lines = undoSyncAB3850(leaf, text).split("\n");
   for (const [f, before, after] of AB3829_REWIRES) {
     if (RB + f !== leaf) continue;
     // whole lines only (a CRLF line keeps its \r): a rewired line must be one line of the file, exactly once
