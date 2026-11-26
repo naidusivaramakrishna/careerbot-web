@@ -84,8 +84,9 @@ const REWRITTEN: Array<[string, string]> = [
   // AB#3494 split doors
   ["extensionApi.ts", 'import httpClient from "@/modules/foundation/http/doors/http";'],
   ["jobApplication.ts", 'import { httpClient } from "@/modules/foundation/http/doors/http";'],
-  ["jobsApi.ts", "import { httpClient } from '@/modules/foundation/http/doors/http';"],
-  ["jobsApi.ts", "import { getCorrelationId } from '@/modules/foundation/tracing/doors/correlationId';"],
+  // jobsApi.ts was re-homed byte-identical to candidate-features/resume-core by AB#3838 (the b2c/jobs path is a bridge now): read it there
+  ["../../candidate-features/resume-core/jobsApi.ts", "import { httpClient } from '@/modules/foundation/http/doors/http';"],
+  ["../../candidate-features/resume-core/jobsApi.ts", "import { getCorrelationId } from '@/modules/foundation/tracing/doors/correlationId';"],
   ["fixResumeForJob.ts", 'import { writeJobmatchSessionSnapshot } from "@/modules/b2c/jobmatch/doors/jobmatchSession";'],
   ["home/JobsHomePage.tsx", 'import SignUpModal from "@/modules/foundation/session-ui/doors/SignUpModal";'],
   ["home/JobsHomePage.tsx", 'import LandingNavbar from "@/modules/b2c/marketing/doors/LandingNavbar";'],
@@ -117,7 +118,8 @@ const CONSUMERS: Array<[string, string[]]> = [
   // AB#3494 split-door rewires (new leaf paths; every old-path bridge imports its leaf, so a test that reaches the bridge
   // reaches the leaf in the graph too)
   ["modules/b2c/jobs/tracking/_components/JobTracker", ["utils/validators"]],
-  ["modules/b2c/jobs/jobsApi", ["lib/http", "lib/correlationId"]],
+  // (AB#3838 re-homed jobsApi to candidate-features/resume-core; the b2c/jobs path is a bridge that reaches it through the resume-core door)
+  ["modules/candidate-features/resume-core/jobsApi", ["lib/http", "lib/correlationId"]],
   ["modules/b2c/jobs/extensionApi", ["lib/http"]],
   ["modules/b2c/jobs/jobApplication", ["lib/http"]],
   // AB#3575: jobslogin UI files moved; their sibling imports now resolve to the module files, so a mock of the old bridge path
