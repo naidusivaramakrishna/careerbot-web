@@ -137,7 +137,9 @@ const legacySpecs = (text: string): string[] => {
   const { code, lits } = scan(text);
   return [...new Set(LEGACY_SPECS.flatMap((re) => [...code.matchAll(re)].map((m) => lits[Number(m[1])])).filter((sp) => NON_MODULES.test(sp)))].sort();
 };
-// the only legacy specifiers still allowed in module files, as "file|specifier" (sensitive scope or unmoved; the list must shrink, never grow)
+// the only legacy specifiers still allowed in module files, as "file|specifier" (sensitive scope or unmoved; the list must shrink, never grow:
+// no file already in the module may gain one. A file MOVED in brings its kept legacy imports along as entries, in the same PR that removes
+// at least as many: AB#3807 moved adminTicketApi + its test in (+2 @/lib/http) and dropped the 8 adminTicketApi entries, 11 -> 5)
 const LEFT = [
   "modules/b2c/admin/api/adminSystemConfigApi.ts|@/lib/http",
   "modules/b2c/admin/api/adminAiUsageApi.ts|@/lib/http",
