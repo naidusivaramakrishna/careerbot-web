@@ -8,7 +8,8 @@
  * that old path (vi.mock / doMock / importActual / importMock, or vi.spyOn on a namespace import of it): the mock would silently stop
  * replacing what the consumer loads. Walked transitively over the import graph of src/ and tests/.
  * Left on purpose (see the PR): '@/app/(resume)/...', @/api/resumeApi, @/api/userApi, Header.tsx, the b2c imports (@/api/jobsApi,
- * @/utils/targetRole: W3 wall then; AB#3690 re-homed targetRole to resume-core, the rewire is left for a later pass), three files with no module home, and 42 imports whose consumers are reached by tests that mock the old
+ * @/utils/targetRole: W3 wall then; AB#3690 re-homed targetRole and AB#3838 re-homed jobsApi to resume-core, the rewires are left for
+ * a later pass - JobMatchTab's waits for PR #653 and the repoint of its tests' @/api/jobsApi mocks), three files with no module home, and 42 imports whose consumers are reached by tests that mock the old
  * path (mostly @/api/enhancerApi) - those wait for a mock-repoint PR.
  * Finish pass 2 (AB#3717, resumeBuilderRewireAB3717.ts, its own guard finishResumeBuilderRewire2.test.ts) rewired the '@/app/(resume)/...'
  * imports and the non-enhancerApi rows of that list after repointing their mocks; the walk below covers its 207 rows too (BYPASS), and
@@ -250,8 +251,8 @@ const offenders = (files: string[], virtual?: Map<string, string>) => {
 // Left on purpose for a mock-repoint PR: [file under resume-builder, old specifier, number of import
 // statements of that specifier in the file]. Each consumer is loaded by a test that mocks that old path, so rewiring any of those imports
 // would silently bypass the mock. Checked below: exactly that many import statements are still there, and the path is still mocked by a test
-// that loads the file. (JobMatchTab's two @/api/jobsApi imports are also mocked, but they stay for the W3 wall: candidate-features may not
-// import b2c - not listed here.) Empty since AB#3804 (finish pass 4) rewired the last 3 rows: UploadResumeModal's fixedSuggestionsStorage
+// that loads the file. (JobMatchTab's two @/api/jobsApi imports are also mocked; they stayed for the W3 wall until AB#3838 re-homed jobsApi
+// to resume-core, and now wait for the follow-up after PR #653 with the mock repoint - not listed here.) Empty since AB#3804 (finish pass 4) rewired the last 3 rows: UploadResumeModal's fixedSuggestionsStorage
 // import (its 3 mockers now mock the leaf) and the @/lib/logger imports of ResumeContext and safeStorage (no test that mocks @/lib/logger
 // loads them at run time, finishResumeBuilderRewire4.test.ts).
 const LEFT_FOR_MOCK_REPOINT: Array<[string, string, number]> = [];

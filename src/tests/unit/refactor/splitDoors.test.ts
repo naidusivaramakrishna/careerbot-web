@@ -45,6 +45,9 @@ import * as door_session_chatbotAuth from "@/modules/foundation/session/doors/ch
 import * as leaf_session_chatbotAuth from "@/modules/foundation/session/chatbotAuth";
 import * as door_sc_chatbotApi from "@/modules/b2c/support-chat/doors/chatbotApi";
 import * as leaf_sc_chatbotApi from "@/modules/b2c/support-chat/chatbotApi";
+// AB#3838 jobsApi re-homed from b2c/jobs to candidate-features/resume-core (whole-leaf door)
+import * as door_rc_jobsApi from "@/modules/candidate-features/resume-core/doors/jobsApi";
+import * as leaf_rc_jobsApi from "@/modules/candidate-features/resume-core/jobsApi";
 import doorCodeEditor from "@/modules/assessment-runner/coding/doors/CodeEditor";
 import codeEditor from "@/modules/assessment-runner/coding/_components/CodeEditor";
 import doorOutputPanel from "@/modules/assessment-runner/coding/doors/OutputPanel";
@@ -238,6 +241,9 @@ const DOORS: Array<[string, Mod, Mod, string, boolean]> = [
   ["candidate-features/resume-core/doors/parserApi.ts", door_rc_parserApi as Mod, leaf_rc_parserApi as Mod, "../parserApi", false],
   ["foundation/session/doors/chatbotAuth.ts", door_session_chatbotAuth as Mod, leaf_session_chatbotAuth as Mod, "../chatbotAuth", false],
   ["b2c/support-chat/doors/chatbotApi.ts", door_sc_chatbotApi as Mod, leaf_sc_chatbotApi as Mod, "../chatbotApi", false],
+  // AB#3838 jobsApi re-homed to resume-core (whole leaf, the old bridge's shape). The b2c/jobs/doors/jobsApi.ts row below is unchanged: its
+  // "../jobsApi" is now the AB#3838 bridge, which hands out the very same values (jobsApiHomeBridges.test.ts)
+  ["candidate-features/resume-core/doors/jobsApi.ts", door_rc_jobsApi as Mod, leaf_rc_jobsApi as Mod, "../jobsApi", false],
   ["b2c/marketing/doors/LandingNavbar.ts", doorLandingNavbar as Mod, landingNavbar as Mod, "../landing/LandingNavbar", true],
   ["b2c/marketing/doors/LandingFooter.ts", doorLandingFooter as Mod, landingFooter as Mod, "../landing/LandingFooter", false],
   ["foundation/session-ui/doors/useAuth.ts", doorUseAuth as Mod, useAuth as Mod, "../useAuth", false],

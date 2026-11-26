@@ -3,7 +3,8 @@
 // The Smart Match band helper, the client-side job filter helper, the filter chip constants and the job
 // tracker's sample data + state hook (tracking/, relative layout kept) so far.
 // AB#3463 moved, reached by their leaf paths only (NOT published here - the API clients would pull the http client
-// into every front-door importer): jobsApi.ts, extensionApi.ts, jobApplication.ts (http), jobIdHelper.ts (gates the
+// into every front-door importer): jobsApi.ts (re-homed to candidate-features/resume-core by AB#3838, a bridge here; the b2c/jobs files
+// still import it relatively, through that bridge), extensionApi.ts, jobApplication.ts (http), jobIdHelper.ts (gates the
 // premium/credit action), jobTracking.ts (localStorage), targetRole.ts (re-homed to candidate-features/resume-core by AB#3690, a bridge here), fixResumeForJob.ts, smartMatchError.ts,
 // job-cards/ApplicationModal.tsx, home/JobsHomePage.tsx (/jobs), tracking/_components/JobTracker.tsx (/jobs/tracking)
 // and tracker/_components/JobTracker.tsx (/tracker). Still at their old paths: the app/(jobs) route files, the

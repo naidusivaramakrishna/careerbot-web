@@ -2,7 +2,9 @@
  * Stage 3 b2c/jobs, remaining used files (AB#3463): 12 files moved into src/modules/b2c/jobs/ by git mv (byte-identical):
  * api/jobsApi.ts, api/extensionApi.ts, utils/{jobApplication,jobIdHelper,jobTracking,targetRole}.ts and the jobslogin helpers
  * (targetRole.ts was re-homed to candidate-features/resume-core by AB#3690: its row left this list, finishAts2Bridges.test.ts covers both
- * of its bridges)
+ * of its bridges; jobsApi.ts was re-homed there byte-identical by AB#3838: its row stays, because src/api/jobsApi.ts is still this
+ * AB#3463 bridge to the b2c/jobs path, which is now itself a bridge; the moved source is read from REHOMED, jobsApiHomeBridges.test.ts
+ * covers the new bridge and door)
  * utils/{fixResumeForJob,smartMatchError}.ts flat at the module root (precedent: matchBand, jobFilterUtils, jobmatchSession); the
  * jobslogin job-cards/ApplicationModal.tsx, the /jobs landing (jobs/_components/JobsHomePage.tsx -> home/), the /jobs/tracking tracker
  * (tracking/_components/JobTracker.tsx, next to its already-moved hook and sample data) and the /tracker tracker
@@ -99,6 +101,10 @@ const CLIENT_LINE1: Record<string, string> = {
 // a vi.mock of one of these would silently stop replacing what the moved file loads
 const BYPASSED = ["jobs/tracking/_hooks/useJobTracker", "jobs/tracking/_components/mockTrackerData"];
 
+// leaves re-homed after this move (their src/modules/b2c/jobs path is a bridge now): where the moved source lives (under src/)
+const REHOMED: Record<string, string> = { "jobsApi.ts": "modules/candidate-features/resume-core/jobsApi.ts" };
+const movedSource = (leaf: string) => read(REHOMED[leaf] ?? NEW_ROOT + leaf);
+
 // the front door's export names before this move (unchanged by it)
 // (WORK_MODELS left filterConstants on develop2 in PR #512 and was removed here by the 2026-11-21 develop2 sync)
 const DOOR_NAMES: string[] = [
@@ -150,7 +156,7 @@ describe("b2c jobs remaining files bridges (AB#3463)", () => {
   });
 
   it.each(ITEMS)("%s: the bridge is exactly directive + marker + re-export of its own leaf", (oldPath, leaf, kind, _o, _n, _e, extra) => {
-    const moved = read(NEW_ROOT + leaf);
+    const moved = movedSource(leaf);
     const firstLine = moved.split(/\r?\n/, 1)[0];
     const s = spec(leaf);
     const lines: string[] = [];
@@ -172,7 +178,7 @@ describe("b2c jobs remaining files bridges (AB#3463)", () => {
   });
 
   it.each(ITEMS)("%s: the expected names are exactly the runtime exports declared in the moved (byte-identical) source", (_o, leaf, _k, _om, _nm, expected) => {
-    const src = read(NEW_ROOT + leaf);
+    const src = movedSource(leaf);
     const declared = [...src.matchAll(/^export\s+(?:async\s+)?(?:function\*?|const|let|var|class)\s+([A-Za-z_$][\w$]*)/gm)].map((m) => m[1]);
     if (/^export\s+default\b/m.test(src)) declared.push("default");
     // no re-export forms in the moved files (they would hide names from this scan)
