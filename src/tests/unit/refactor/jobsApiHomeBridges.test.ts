@@ -9,13 +9,16 @@
  * replaces exactly what it replaced before. Proves: (1) the moved file is the base blob (sha256); (2) the bridge, the new door and the two
  * unchanged re-exporters are the exact text; (3) every specifier exposes exactly the leaf's 19 runtime names and every value is the very
  * same object (one `jobsApi` default object); (4) the exported types are the same types (tsc); (5) the leaf imports only the two foundation
- * doors (no b2c code); (6) the product files that import jobsApi are exactly the base ones, with the base specifiers.
+ * doors (no b2c code); (6) the product files that import jobsApi are exactly the base ones, with the base specifiers (TypeScript AST:
+ * comments never count, every import / export-from / import-equals / import() / require() / import("x").T form does, and no product file
+ * has a non-literal import() or require() that could load jobsApi unseen).
  * Follow-up after PR #653 merges: JobMatchTab imports the new door (its two rows in IMPORTERS change then). Delete with the bridges in Stage 5.
  */
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 
+import ts from "typescript";
 import { describe, expect, expectTypeOf, it } from "vitest";
 
 import * as apiJobsApi from "@/api/jobsApi";
@@ -69,8 +72,28 @@ const SPECIFIERS: Array<[string, Mod]> = [
   [DOOR, rcDoorJobsApi as Mod],
 ];
 
-// static `from "x"` (imports and re-exports), side-effect `import "x"`, dynamic `import("x")` and `require("x")` specifiers
-const SPEC = /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+|\brequire\s*\(\s*)["'`]([^"'`]+)["'`]/g;
+// every module specifier a file names, read from the TypeScript AST (so comments never count, also inside `import(/* x */ "p")`):
+// import / export ... from (type-only too), import x = require("p"), import("p"), require("p") and import("p").Type. A call whose argument
+// is not a plain string is listed as NON_LITERAL.
+const NON_LITERAL = "<non-literal>";
+const specifiersIn = (file: string, text: string): string[] => {
+  const kind = /\.[cm]?jsx?$/.test(file) ? (file.endsWith("x") ? ts.ScriptKind.JSX : ts.ScriptKind.JS)
+    : file.endsWith("x") ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
+  const sf = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, false, kind);
+  const lit = (n: ts.Node | undefined) => (n && (ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n)) ? n.text : NON_LITERAL);
+  const out: string[] = [];
+  const visit = (n: ts.Node): void => {
+    if ((ts.isImportDeclaration(n) || ts.isExportDeclaration(n)) && n.moduleSpecifier) out.push(lit(n.moduleSpecifier));
+    else if (ts.isImportEqualsDeclaration(n) && ts.isExternalModuleReference(n.moduleReference)) out.push(lit(n.moduleReference.expression));
+    else if (ts.isImportTypeNode(n) && ts.isLiteralTypeNode(n.argument)) out.push(lit(n.argument.literal));
+    else if (ts.isCallExpression(n) && (n.expression.kind === ts.SyntaxKind.ImportKeyword
+      || (ts.isIdentifier(n.expression) && n.expression.text === "require"))) out.push(lit(n.arguments[0]));
+    ts.forEachChild(n, visit);
+  };
+  visit(sf);
+  return out;
+};
+const specifiersOf = (file: string) => specifiersIn(file, readFileSync(file, "utf8"));
 const CODE_EXT = /\.[cm]?[jt]sx?$/;
 const walk = (dir: string): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
@@ -150,18 +173,38 @@ describe("jobsApi home in candidate-features/resume-core (AB#3838)", () => {
   });
 
   it("the leaf imports only the two foundation split doors (no b2c code, so candidate-features may import it)", () => {
-    expect([...read(LEAF).matchAll(SPEC)].map((m) => m[1])).toEqual([
+    expect(specifiersOf(join(SRC, LEAF))).toEqual([
       "@/modules/foundation/http/doors/http",
       "@/modules/foundation/tracing/doors/correlationId",
     ]);
   });
 
-  it("the product files that import jobsApi are exactly the base ones, with the base specifiers", () => {
-    const found = walk(SRC)
-      .filter((f) => !relative(SRC, f).startsWith(`tests${sep}`) && !/\.(?:test|spec)\.[cm]?[jt]sx?$/.test(f))
-      .flatMap((f) => [...readFileSync(f, "utf8").matchAll(SPEC)]
-        .filter((m) => JOBS_API_FILES.has(resolveSpec(f, m[1]) ?? ""))
-        .map((m) => `${relative(SRC, f).split(sep).join("/")}|${m[1]}`));
+  it("the product files that import jobsApi are exactly the base ones, with the base specifiers; none loads a non-literal module id", () => {
+    const product = walk(SRC).filter((f) => !relative(SRC, f).startsWith(`tests${sep}`) && !/\.(?:test|spec)\.[cm]?[jt]sx?$/.test(f));
+    const rows = product.flatMap((f) => specifiersOf(f).map((s) => [f, s] as const));
+    const row = (f: string, s: string) => `${relative(SRC, f).split(sep).join("/")}|${s}`;
+    expect(rows.filter(([, s]) => s === NON_LITERAL).map(([f, s]) => row(f, s))).toEqual([]);
+    const found = rows.filter(([f, s]) => JOBS_API_FILES.has(resolveSpec(f, s) ?? "")).map(([f, s]) => row(f, s));
     expect(found.sort()).toEqual([...IMPORTERS].sort());
+  });
+
+  it("the specifier reader skips comments and sees every load form (self-check)", () => {
+    const fake = join(SRC, "tests/unit/refactor/__fakeAB3838__.ts");
+    const text = [
+      "// import a from '@/api/jobsApi';",
+      "/* export * from '@/api/jobsApi'; */",
+      "import type { Job } from '@/api/jobsApi';",
+      "export { default } from '../x';",
+      "import y = require('@/y');",
+      "const z = () => import(/* hint */ '@/z');",
+      "const w = require(`@/w`);",
+      "type T = import('@/t').T;",
+      "const id = '@/v'; const v = () => import(id);",
+    ].join("\n");
+    expect(specifiersIn(fake, text)).toEqual(["@/api/jobsApi", "../x", "@/y", "@/z", "@/w", "@/t", NON_LITERAL]);
+    // and resolves both alias and relative forms onto the jobsApi files
+    expect(JOBS_API_FILES.has(resolveSpec(join(SRC, "modules/b2c/jobs/chat/NancyChat.tsx"), "../jobsApi") ?? "")).toBe(true);
+    expect(JOBS_API_FILES.has(resolveSpec(fake, "@/api/jobsApi.ts") ?? "")).toBe(true);
+    expect(JOBS_API_FILES.has(resolveSpec(fake, "@/api/jobsApiX") ?? "")).toBe(false);
   });
 });
