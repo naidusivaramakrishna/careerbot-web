@@ -4,6 +4,9 @@
  * - src/app/(user)/dashboard/ClientLayout.tsx, _components/{FirstTimeDashboard,ProfileFillModal}.tsx -> components/
  * - src/app/(user)/dashboard/support-history/_components/{ConversationHistorySection,MyTicketsSection,TicketBadges,TicketDetailModal}.tsx,
  *   ticketView.ts -> components/support-history/
+ * AB#3806 later rewired some of these moved files (owner lifted the DashboardContext/layout hold 2026-11-26): DashboardContext imports
+ * ./dashboard.types, ./dashboardApi and the foundation/logger door; ClientLayout and FirstTimeDashboard import ../DashboardContext and
+ * ClientLayout the b2c/app-shell Header/Sidebar doors (RELATIVE below records the relative ones; appShellLayoutMove.test.tsx pins the rest).
  * Each old path is a bridge that re-exports its own moved leaf. The moved files keep their relative imports, which now reach the moved
  * siblings (the same modules the old-path bridges re-export). This test proves: every old path exposes exactly the runtime export names the
  * file had before the move and every value is the very same object as the moved leaf's (one DashboardContext); each bridge keeps the
