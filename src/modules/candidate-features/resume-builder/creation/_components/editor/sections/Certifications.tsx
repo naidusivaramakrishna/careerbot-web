@@ -14,7 +14,7 @@ import { suppressNextSectionAutosave, waitForSectionAutosaveBeforeDelete } from 
 import { useSearchParams } from "next/navigation";
 import SectionTipsPanel from "../SectionTipsPanel";
 import MonthYearPicker from "../MonthYearPicker";
-import { isNeverExpires } from "@/app/(resume)/templates/certificationLine";
+import { isNeverExpires } from "../../../../templates/certificationLine";
 
 const NEVER_EXPIRES_LABEL = "Never expires";
 // The same rule the templates use when they print (or leave out) the expiry.

@@ -3,8 +3,8 @@ import React, { useEffect, useState } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, FileText } from 'lucide-react';
 import { toast } from "sonner";
-import { toSameOriginPath } from "@/lib/internalPath";
-import { getEnhancedResume } from "@/api/enhancerApi";
+import { toSameOriginPath } from "@/modules/foundation/config/doors/internalPath";
+import { getEnhancedResume } from "@/modules/candidate-features/enhancer/doors/enhancerApi";
 
 const BUILDER_RETURN_TO_STORAGE_KEY = "careerbot:builder:return_to";
 const COVER_LETTER_FALLBACK_PATH = "/cover-letter/new";

@@ -189,10 +189,11 @@ const RELATIVE: Record<string, string[]> = {
 // would silently stop replacing what the moved file loads. Tests that mock them today are pinned: none of them loads the bypassing file
 // through a relative import (checked per test import closure at base): UploadResumeModal.test also mocks useFixedTextHighlights;
 // atsReportPage.test does not load it. ResumeCard.test now mocks the moved ResumeThumbnail leaf (repointed in this PR).
+// AB#3804 (finish pass 4) repointed the 3 fixedSuggestionsStorage mockers to the leaf (finishResumeBuilderRewire4.test.ts pins them there).
 const B = "@/app/(resume)/builder/";
 const RBE = "src/tests/unit/features/resume-builder-enhancer/";
 const BYPASSED_MOCKERS: Record<string, string[]> = {
-  [`${B}creation/_utils/fixedSuggestionsStorage`]: ["src/tests/unit/features/ats/atsReportPage.test.tsx", "src/tests/unit/features/ats/atsReportRefreshPrecedence.test.tsx", `${RBE}UploadResumeModal.test.tsx`],
+  [`${B}creation/_utils/fixedSuggestionsStorage`]: [],
   [`${B}start/_components/ResumeThumbnail`]: [],
   ...Object.fromEntries([
     "creation/_utils/sectionPayloadKeys", "creation/_utils/suggestionSection", "creation/_utils/fixedTextHighlight",
@@ -450,7 +451,7 @@ describe("resume-builder part 2 bridges: builder utils/hooks/score, resume list 
     expect(resolveSpec("src/app/(resume)/builder/creation/_lib/x.test.ts", "./computePreviewScore")).toBe(
       "src/app/(resume)/builder/creation/_lib/computePreviewScore");
     expect(resolveSpec("src/tests/unit/x.test.ts", "react")).toBeNull();
-    expect(mockers(`${B}creation/_utils/fixedSuggestionsStorage`)).toContain(`${RBE}UploadResumeModal.test.tsx`);
+    expect(mockers(`@/modules/${RB}creation/_utils/fixedSuggestionsStorage`)).toContain(`${RBE}UploadResumeModal.test.tsx`);
   });
 
   it("no product file imports the moved leaves directly (importers keep the old paths)", () => {
