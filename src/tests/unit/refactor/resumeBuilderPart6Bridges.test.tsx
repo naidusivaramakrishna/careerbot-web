@@ -21,6 +21,7 @@ import { render, renderHook, screen } from "@testing-library/react";
 import { describe, expect, expectTypeOf, it, vi } from "vitest";
 
 import { undoAB3717 } from "./resumeBuilderRewireAB3717";
+import { SYNC_AB3850_LEAF_MOCKERS, withSyncMockersAB3850 } from "./syncAB3850";
 
 import * as oldAddEntryButton from "@/app/(resume)/builder/creation/_components/editor/AddEntryButton";
 import * as oldSummaryDetailsModal from "@/app/(resume)/builder/creation/_components/editor/sections/SummaryDetailsModal";
@@ -103,7 +104,7 @@ import type { MandatorySection as NewMandatorySection } from "@/modules/candidat
 import type { ImportFacts as NewImportFacts } from "@/modules/candidate-features/resume-builder/start/_components/importProgress";
 
 // the provider's first loads never settle, so mounting it starts no real request and changes no state after the first render
-vi.mock("@/api/resumeApi", async (importOriginal) => ({
+vi.mock("@/modules/candidate-features/resume-core/resumeApi", async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   getResumeById: vi.fn(() => new Promise(() => {})),
   getDefaultTemplate: vi.fn(() => new Promise(() => {})),
@@ -146,7 +147,10 @@ const ITEMS: Item[] = [
     ["addedSectionsKey", "applyTemplateSectionOrder", "applyTemplateSectionOrderKeepingExtras", "claimSectionOrderSeed", "legacySectionOrderKey",
       "peekAddedSections", "peekEffectiveSectionOrder", "peekRemovedSections", "peekSectionOrder", "peekSectionOrderSeed", "removedSectionsKey",
       "saveAddedSections", "saveSectionOrder", "sectionDataFingerprint", "sectionOrderKey", "sectionOrderSeedKey", "seedSectionOrder",
-      "setSectionRemoved"], []],
+      "setSectionRemoved",
+      // develop2 (2026-11-26 sync 1126b, AB#3850: develop2 1d4af52b, PR #636 Hide Section) added these exports to the moved file
+      "hiddenLayoutKey", "hiddenOffTemplateKey", "layoutWithHidden", "peekHiddenLayout", "peekHiddenOffTemplate", "peekHiddenSections",
+      "restoredPosition", "saveHiddenLayout"], []],
   ["creation/_lib/suggestionOptions.ts", false, oldSuggestionOptions as Mod, newSuggestionOptions as Mod, ["MAX_OPTIONS", "MIN_OPTIONS", "mergeOptions"], []],
   ["creation/_lib/summaryDetails.ts", false, oldSummaryDetails as Mod, newSummaryDetails as Mod,
     ["LEVEL_OPTIONS", "MAX_SKILLS", "MAX_SKILL_LENGTH", "MAX_YEAR_OPTION", "YEARS_REQUIRED_MESSAGE", "YEAR_OPTIONS", "addSkills", "buildSummaryPrompt",
@@ -220,11 +224,12 @@ const BRIDGED = ["creation/_utils/enhancedScore.ts", "creation/_utils/templateSt
   "creation/_utils/sectionsConfig.ts", "creation/_utils/suggestionSection.ts", "creation/_utils/typography.ts",
   "creation/_utils/fixedTextHighlight.ts", "creation/_lib/previewScoreRules.ts"];
 const BYPASSED_NEVER_MOCKED = [...ITEMS.map(([sub]) => sub), ...BRIDGED].map((sub) => `@/${OLD}${sub.replace(/\.tsx?$/, "")}`);
-// the 12th bypassed bridge, fixedSuggestionsStorage (the moved ResumeContext and safeStorage now import its leaf relatively), keeps its 3
-// old-path mockers: none of them loads ResumeContext or safeStorage through a value import (static closure, base and head), and
-// UploadResumeModal.test already reaches the leaf through useFixedTextHighlights at base, so repointing it would change what it mocks.
+// the 12th bypassed bridge, fixedSuggestionsStorage (the moved ResumeContext and safeStorage now import its leaf relatively): part 6 kept
+// its 3 old-path mockers; AB#3804 (finish pass 4, which also made UploadResumeModal import the leaf) repointed them to the leaf, so no test
+// mocks the old path any more. None of the 3 loads ResumeContext or safeStorage through a value import (static closure), so the leaf mock
+// replaces nothing those files load; UploadResumeModal.test mocks useFixedTextHighlights (the other leaf importer) with a full factory.
 const FIXED_SUGGESTIONS_OLD = `@/${OLD}creation/_utils/fixedSuggestionsStorage`;
-const FIXED_SUGGESTIONS_OLD_MOCKERS = ["src/tests/unit/features/resume-builder-enhancer/UploadResumeModal.test.tsx",
+const FIXED_SUGGESTIONS_MOCKERS = ["src/tests/unit/features/resume-builder-enhancer/UploadResumeModal.test.tsx",
   "src/tests/unit/features/ats/atsReportPage.test.tsx", "src/tests/unit/features/ats/atsReportRefreshPrecedence.test.tsx"];
 const T = "src/tests/unit/features/";
 const SCORE_TAB = ["blankValue", "bulkFix", "decimalScore", "duplicateText", "guidedFix", "progressCounts", "ringColor", "sameIdCards",
@@ -233,6 +238,8 @@ const PREVIEW_PANEL = ["blankEntries", "editorMainSections", "fixedHighlight", "
   .map((n) => `${T}resume-builder-enhancer/PreviewPanel.${n}.test.tsx`);
 // the exact test files that mock each leaf after the repoint (ResumeContext: by count, 83 files)
 const LEAF_MOCKERS: Record<string, string[]> = {
+  // AB#3804: the 3 former old-path mockers
+  [spec("creation/_utils/fixedSuggestionsStorage.ts")]: FIXED_SUGGESTIONS_MOCKERS,
   [spec("creation/_context/ScoreContext.tsx")]: [`${T}domain-skills/DomainSkillsConsistency.test.tsx`,
     `${T}resume-builder-enhancer/CreationLayoutNavMemory.test.tsx`, ...PREVIEW_PANEL, ...SCORE_TAB, `${T}resume-region/ResumeRegionSelect.test.tsx`,
     "src/tests/unit/hooks/useBuilderDisplayScore.test.ts"],
@@ -250,7 +257,9 @@ const LEAF_MOCKERS: Record<string, string[]> = {
       "StyleLayoutSettings", "TemplatesPageCatalogueSelect", "TemplatesPageRegion", "TemplatesTab", "TemplatesTabPreviewFetch"]
       .map((n) => `${T}templates-catalogues/${n}.test.tsx`)],
 };
-const RESUME_CONTEXT_LEAF_MOCKERS = 85; // AB#3677: +2 develop2 #635 tests (sectionTitles.preview, sectionTitles.allSections.preview), repointed to the leaf
+// AB#3677: +2 develop2 #635 tests (sectionTitles.preview, sectionTitles.allSections.preview), repointed to the leaf; AB#3850 sync 1126b: + the
+// 5 develop2 #636 tests in SYNC_AB3850_LEAF_MOCKERS (each repointed to the leaf)
+const RESUME_CONTEXT_LEAF_MOCKERS = 85 + SYNC_AB3850_LEAF_MOCKERS["@/modules/candidate-features/resume-builder/creation/_context/ResumeContext"].length;
 const RESUME_CONTEXT_LEAF_MOCKERS_PINNED = [
   `${T}resume-builder-enhancer/JobMatchTab.test.tsx`,
   `${T}resume-builder-enhancer/ScoreTab.aiSuggestions.test.tsx`,
@@ -424,18 +433,19 @@ describe("resume-builder part 6: the remaining builder files (AB#3665)", () => {
     }
     // the 37 former shim importers (AIReviewTab imports it twice) plus the moved useBuilderDisplayScore, plus the 7 files whose import of the
     // old alias finish pass 2 (AB#3717) made relative, plus the 8 Template files whose import finish pass 3 (AB#3797) made relative
-    expect(new Set(importers).size).toBe(53);
+    // + the type-only door doors/resumeContextTypes.ts (AB#3802), which re-exports the context types by a relative path
+    expect(new Set(importers).size).toBe(54);
   });
 
   it("no test vi.mock / doMock / importActual / importMock targets an old path the moved files now bypass", () => {
     expect(BYPASSED_NEVER_MOCKED.flatMap(mockers)).toEqual([]);
   });
 
-  it("the old fixedSuggestionsStorage path is mocked only by the 3 pinned tests, none of which imports a file that bypasses it", () => {
-    expect(mockers(FIXED_SUGGESTIONS_OLD).sort()).toEqual([...FIXED_SUGGESTIONS_OLD_MOCKERS].sort());
+  it("the old fixedSuggestionsStorage path is no longer mocked; its 3 former mockers (now leaf mockers) load neither ResumeContext nor safeStorage", () => {
+    expect(mockers(FIXED_SUGGESTIONS_OLD)).toEqual([]);
     const bypassers = ["creation/_context/ResumeContext", "creation/_utils/safeStorage"]
       .flatMap((p) => [`src/${OLD}${p}`, `src/modules/${RB}${p}`]);
-    for (const f of FIXED_SUGGESTIONS_OLD_MOCKERS) {
+    for (const f of FIXED_SUGGESTIONS_MOCKERS) {
       // transitive: nothing the test loads through a value import reaches ResumeContext or safeStorage (old bridge or moved leaf)
       const reached = [...valueClosure(f)].map((x) => x.replace(/\.(tsx?|jsx?|mjs)$/, ""));
       for (const b of bypassers) expect(reached, `${f} reaches ${b}`).not.toContain(b);
@@ -447,7 +457,8 @@ describe("resume-builder part 6: the remaining builder files (AB#3665)", () => {
   });
 
   it("the repointed mocks target the moved leaves", () => {
-    for (const [leaf, files] of Object.entries(LEAF_MOCKERS)) expect(mockers(leaf).sort(), leaf).toEqual([...files].sort());
+    // AB#3850 sync 1126b: + the develop2 #636 tests repointed to each leaf (syncAB3850.ts)
+    for (const [leaf, files] of Object.entries(LEAF_MOCKERS)) expect(mockers(leaf).sort(), leaf).toEqual(withSyncMockersAB3850(leaf, files));
     const ctx = mockers(spec("creation/_context/ResumeContext.tsx"));
     expect(ctx).toHaveLength(RESUME_CONTEXT_LEAF_MOCKERS);
     for (const f of RESUME_CONTEXT_LEAF_MOCKERS_PINNED) expect(ctx).toContain(f);

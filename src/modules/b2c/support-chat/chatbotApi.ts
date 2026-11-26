@@ -22,10 +22,10 @@
  */
 
 import { isAxiosError } from "axios";
-import { httpClient } from "@/lib/http";
-import logger from "@/lib/logger";
-import { isUserAuthenticated } from "@/api/chatbotAuth";
-import { refreshAccessToken } from "@/api/authApi";
+import { httpClient } from "@/modules/foundation/http/doors/http";
+import logger from "@/modules/foundation/logger/doors/logger";
+import { isUserAuthenticated } from "@/modules/foundation/session/doors/chatbotAuth";
+import { refreshAccessToken } from "@/modules/foundation/auth/doors/authApi";
 
 /** HTTP status of a failed httpClient call (undefined for network/non-HTTP errors). */
 const errorStatus = (error: unknown): number | undefined =>

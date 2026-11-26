@@ -84,8 +84,9 @@ const REWRITTEN: Array<[string, string]> = [
   // AB#3494 split doors
   ["extensionApi.ts", 'import httpClient from "@/modules/foundation/http/doors/http";'],
   ["jobApplication.ts", 'import { httpClient } from "@/modules/foundation/http/doors/http";'],
-  ["jobsApi.ts", "import { httpClient } from '@/modules/foundation/http/doors/http';"],
-  ["jobsApi.ts", "import { getCorrelationId } from '@/modules/foundation/tracing/doors/correlationId';"],
+  // jobsApi.ts was re-homed byte-identical to candidate-features/resume-core by AB#3838 (the b2c/jobs path is a bridge now): read it there
+  ["../../candidate-features/resume-core/jobsApi.ts", "import { httpClient } from '@/modules/foundation/http/doors/http';"],
+  ["../../candidate-features/resume-core/jobsApi.ts", "import { getCorrelationId } from '@/modules/foundation/tracing/doors/correlationId';"],
   ["fixResumeForJob.ts", 'import { writeJobmatchSessionSnapshot } from "@/modules/b2c/jobmatch/doors/jobmatchSession";'],
   ["home/JobsHomePage.tsx", 'import SignUpModal from "@/modules/foundation/session-ui/doors/SignUpModal";'],
   ["home/JobsHomePage.tsx", 'import LandingNavbar from "@/modules/b2c/marketing/doors/LandingNavbar";'],
@@ -117,7 +118,8 @@ const CONSUMERS: Array<[string, string[]]> = [
   // AB#3494 split-door rewires (new leaf paths; every old-path bridge imports its leaf, so a test that reaches the bridge
   // reaches the leaf in the graph too)
   ["modules/b2c/jobs/tracking/_components/JobTracker", ["utils/validators"]],
-  ["modules/b2c/jobs/jobsApi", ["lib/http", "lib/correlationId"]],
+  // (AB#3838 re-homed jobsApi to candidate-features/resume-core; the b2c/jobs path is a bridge that reaches it through the resume-core door)
+  ["modules/candidate-features/resume-core/jobsApi", ["lib/http", "lib/correlationId"]],
   ["modules/b2c/jobs/extensionApi", ["lib/http"]],
   ["modules/b2c/jobs/jobApplication", ["lib/http"]],
   // AB#3575: jobslogin UI files moved; their sibling imports now resolve to the module files, so a mock of the old bridge path
@@ -347,12 +349,13 @@ const walk = (dir: string): string[] =>
 const SPEC = /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+|\brequire\s*\(\s*)["'`]([^"'`]+)["'`]/g;
 // a module front door: index (the module path), server.ts or one level of doors/<topic> (AB#3494, same as boundary rule W6)
 const FRONT_DOOR = /^@\/modules\/(foundation|candidate-features|assessment-runner|b2c|college)\/[a-z0-9-]+(?:\/server|\/doors\/[A-Za-z0-9_-]+)?$/;
-// legacy imports still pending: the two API clients are not moved yet (roadmap owners: parserApi -> b2c/jobmatch,
-// premiumApi -> b2c/billing), so b2c/jobs is not finished. Everything else goes through split doors (AB#3494).
+// legacy imports still pending: premiumApi is not moved yet (frozen; roadmap owner b2c/billing), so b2c/jobs is not finished. parserApi
+// moved to candidate-features/resume-core (AB#3807) and is imported through its door. Everything else goes through split doors (AB#3494).
 const PENDING = [
-  "fixResumeForJob.ts|@/api/parserApi",
   "fixResumeForJob.ts|@/api/premiumApi",
-  "job-cards/JobCard.tsx|@/app/(jobs)/jobslogin/_components/job-cards/MatchAnalysisModal",
+  // AB#3802: MatchAnalysisModal moved into the module (JobCard imports it relatively); its premiumApi imports (a value and a type import) stay (premium is frozen)
+  "job-cards/MatchAnalysisModal.tsx|@/api/premiumApi",
+  "job-cards/MatchAnalysisModal.tsx|@/api/premiumApi",
 ];
 
 const scan = () => {

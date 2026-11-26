@@ -1,5 +1,5 @@
 import { toast } from "sonner";
-import logger from "@/lib/logger";
+import logger from "@/modules/foundation/logger/doors/logger";
 import { FIXED_SUGGESTIONS_STORAGE_PREFIX } from "./fixedSuggestionsStorage";
 
 /**

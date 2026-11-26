@@ -1,12 +1,13 @@
 "use client";
 import React, { createContext, useContext, useState, ReactNode, useEffect, useMemo, useRef } from "react";
-import { getResumeById } from "@/api/resumeApi";
-import { httpClient } from "@/lib/http";
+import { getResumeById } from "@/modules/candidate-features/resume-core/doors/resumeApi";
+import { httpClient } from "@/modules/foundation/http/doors/http";
 import { isResumeRegion, type ResumeRegion } from "@/modules/candidate-features/resume-core/doors/resumeRegion";
 import { withResumeTypeScale } from "../_utils/typography";
 import { getEnhancedResume, applyFix, deleteFix, addSkillToEnhancedResume } from "@/modules/candidate-features/enhancer/doors/enhancerApi";
 import { fillMetricBlank, fillMetricBlanks } from "../_utils/metricBlank";
-import { claimSectionOrderSeed, peekEffectiveSectionOrder, peekRemovedSections, saveSectionOrder, sectionDataFingerprint, setSectionRemoved } from "../_lib/sectionOrderStorage";
+import { claimSectionOrderSeed, peekEffectiveSectionOrder, peekHiddenSections, peekRemovedSections, saveSectionOrder, sectionDataFingerprint, setSectionRemoved } from "../_lib/sectionOrderStorage";
+import { hasEntryContent } from "@/modules/candidate-features/resume-core/doors/blankEntries";
 import { safeSetItem } from "../_utils/safeStorage";
 import type { ATSScore, ATSSectionScore, ATSSectionDeduction, AtsDisplay, EnhancedSuggestion, EnhanceResumeResponse } from "@/modules/candidate-features/resume-core/doors/apiTypes";
 import { mapParserOutputToBuilderData } from "@/modules/candidate-features/resume-core/doors/resumeMappers";
@@ -768,7 +769,7 @@ function loadFixedSuggestions(resumeId?: string): EnhancedSuggestion[] {
 import { getSectionOrder } from "../../templates/_utils/sectionOrder";
 import { getSkillsEditorDomain, resolveAccountEmail } from "../../templates/_utils/activeTemplateDomain";
 import { domainSkillKeyForSlug, slugifySkillCategory } from "@/modules/candidate-features/resume-core/doors/domainSkills";
-import logger from "@/lib/logger";
+import logger from "@/modules/foundation/logger/doors/logger";
 import { FIXED_SUGGESTIONS_STORAGE_PREFIX } from "../_utils/fixedSuggestionsStorage";
 
 // Extract country code from a combined phone string like "+911234567890"
@@ -2049,7 +2050,7 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
         const [defaultTemplateData, resumeData, accountEmail] = await Promise.all([
           (async () => {
             try {
-              const { getDefaultTemplate } = await import("@/api/resumeApi");
+              const { getDefaultTemplate } = await import("@/modules/candidate-features/resume-core/doors/resumeApi");
               return await getDefaultTemplate();
             } catch (error) {
               console.warn("Failed to fetch default template, will use fallback", error);
@@ -2493,10 +2494,16 @@ export const ResumeProvider = ({ children, resumeId: resumeIdProp, source }: Res
         // removedSectionsKey). Other entries (added later by a fix or another device) bring it back, and a template
         // order that merely leaves a populated section out still gets it back, so data is never hidden.
         const removedByUser = peekRemovedSections(orderOwnerEmail, resumeId);
+        // A section the user hid ("Hide Section") stays hidden until "Unhide Section", whatever its entries become: an
+        // AI fix or another device adding an entry must not print it again behind the user's back.
+        const hiddenByUser = new Set(peekHiddenSections(orderOwnerEmail, resumeId));
         const restoredSectionNames = populatedStandardSections
           .filter(([name, value]) => {
-            if (!Array.isArray(value) || value.length === 0) return false;
+            // Entries the parser left blank (an empty object, an entry with only an id) hold nothing: such a section is not
+            // "populated", or an uploaded resume would list it empty and save a layout of its own right away.
+            if (!Array.isArray(value) || !value.some(hasEntryContent)) return false;
             if (!(name in removedByUser)) return true;
+            if (hiddenByUser.has(name)) return false;
             if (removedByUser[name] === sectionDataFingerprint(value)) return false;
             try {
               setSectionRemoved(orderOwnerEmail, resumeId, name, null);

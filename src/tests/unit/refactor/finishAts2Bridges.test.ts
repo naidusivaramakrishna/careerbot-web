@@ -4,8 +4,8 @@
  * records of the AB#3661 fix), src/components/common/TargetRolePrompt.tsx -> ats/_components/TargetRolePrompt.tsx, and targetRole.ts
  * from b2c/jobs to candidate-features/resume-core (no b2c file imports it; W3 forbids candidate-features -> b2c). Every old path is a
  * bridge in the repo style (the b2c/jobs one goes through the resume-core split door). The moved resumeatsapi.ts reaches isAuthenticated
- * through the one-name foundation/auth door; the session-cleanup composition root (@/api/authApi) is still loaded on every page that loads
- * it (resumeNavMemory, Header and Sidebar import that bridge) and signIn/signOut callers import it themselves. Proves: (1) each old path exposes exactly its runtime names at base and every value is the very same object
+ * through the one-name foundation/auth door; signIn/signOut callers import the session-cleanup composition root (@/api/authApi) themselves
+ * (AB#3846 later moved resumeNavMemory's refreshAccessToken to the foundation/auth door too; the Header still imports the bridge). Proves: (1) each old path exposes exactly its runtime names at base and every value is the very same object
  * as the leaf's (one ATS scan store: the old store path, resumeatsapi's readAtsAnalysis re-export and the leaf are one function); (2) the
  * bridge text is exactly the repo style; (3) no test reaches a moved or rewired file while it mocks an old path that file no longer
  * imports (BYPASSED_BY, transitive import walk that does not enter mocked modules); (4) the repointed tests mock the LEAF (LEAF_MOCKERS);
@@ -58,7 +58,8 @@ const ITEMS: Array<[string, string, string | null, string, Mod, Mod, string[], s
 // moved or rewired file -> the old specifiers it imported at base and no longer imports (a vi.mock of one of these in a test that
 // reaches the file would silently stop replacing what the file loads)
 const BYPASSED_BY: Record<string, string[]> = {
-  // ("./authApi" and "./enhancerApi" at the old location = these @/api bridges; "./parserApi" = @/api/parserApi, still imported)
+  // ("./authApi" and "./enhancerApi" at the old location = these @/api bridges; "./parserApi" = @/api/parserApi: AB#3807 moved parserApi to resume-core and rewired this import
+  // to its door; finishApiClientsBridges.test.ts guards that bypass)
   [`${ATS}api/resumeatsapi.ts`]: ["@/api/authApi", "@/lib/correlationId", "@/lib/tracing", "@/api/enhancerApi", "@/utils/apiErrorCode",
     "@/utils/targetRole", "@/utils/aiScanResponse", "@/utils/networkError", "@/lib/atsAnalysisStore"],
   [`${ATS}_components/TargetRolePrompt.tsx`]: ["@/utils/targetRole"],
@@ -68,11 +69,8 @@ const BYPASSED_BY: Record<string, string[]> = {
 };
 
 // a test that mocks a bypassed old path on purpose: [test file under src/] -> the old paths, with the reason
-const ALLOWED: Record<string, string[]> = {
-  // partial mock (importOriginal spread) that overrides only refreshAccessToken for resumeNavMemory; the isAuthenticated that the moved
-  // resumeatsapi.ts takes from the auth leaf is the real function either way
-  "tests/unit/features/ats/atsReportPage.test.tsx": ["@/api/authApi"],
-};
+// (AB#3846: atsReportPage.test.tsx, the one entry, now mocks the auth leaf: resumeNavMemory takes refreshAccessToken from the auth door)
+const ALLOWED: Record<string, string[]> = {};
 
 // tests whose old-path mocks were repointed to the leaf: [test file under src/, old specifiers it must no longer mock, leaves it mocks]
 const T = "tests/unit/";

@@ -61,7 +61,7 @@ const mockToast = vi.hoisted(() => ({
 }));
 vi.mock('sonner', () => ({ toast: mockToast }));
 
-vi.mock('@/lib/authRedirect', () => ({
+vi.mock('@/modules/foundation/session/authRedirect', () => ({
   sanitizeAuthRedirect: (r: string | undefined) => r || '/dashboard',
 }));
 

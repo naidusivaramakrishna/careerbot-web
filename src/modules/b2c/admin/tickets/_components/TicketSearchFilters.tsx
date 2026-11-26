@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react'
 import { Search, RefreshCw, Download, Calendar } from 'lucide-react'
-import { TicketListFilters } from '@/api/adminTicketApi'
+import { TicketListFilters } from '../../api/adminTicketApi'
 
 interface TicketSearchFiltersProps {
   filters: TicketListFilters

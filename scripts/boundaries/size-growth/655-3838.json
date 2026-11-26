@@ -1,0 +1,17 @@
+{
+  "date": "2026-11-26",
+  "pr": 655,
+  "ado": 3838,
+  "title": "jobsApi home: src/modules/b2c/jobs/jobsApi.ts moved byte-identical to candidate-features/resume-core (bridge at the old module path through a new resume-core split door)",
+  "pages_grown": "8 of 207 routes grew, each by 2 B raw (chunk-id digits, no code change): /(employer)/recruiter/dashboard/page, /(interview)/mock-interview/page, /(interview)/mock-test/company/[id]/page, /(interview)/prep/managerial/page, /(resume)/atslogin/layout, /(resume)/atslogin/page, /(jobs)/jobs/tracking/page, /institution/tasks/page; 16 routes shrank by 2 B; 183 unchanged",
+  "max_page_growth_raw_bytes": 2,
+  "max_page": "/(employer)/recruiter/dashboard/page",
+  "max_page_growth_gzip_bytes": 10,
+  "max_lazy_chunk_growth_raw_bytes": 0,
+  "lazy_chunks_grown": "0 of 34 (one lazy chunk changed by +1 B gzip only, raw equal)",
+  "total_static_js_growth_raw_bytes": -14,
+  "total_note": "next build base e024d33b vs head 86ded44a (the later commit of this PR changes test files only); script method of web-profile-finish2-sizes.py: per route the unique app-build-manifest JS, raw and gzip level 6; lazy chunks paired by key. The largest gzip growth (+10 B, raw equal) is on /cover-letter/new/page.",
+  "cause": "Pure move, no code of any page changed: the moved jobsApi leaf is the same bytes, and the b2c/jobs bridge plus the resume-core door are re-export-only modules the bundler folds into the existing chunks, so pages only show chunk-id noise. Until Stage 5 (bridge deletion).",
+  "measured_base": "e024d33b",
+  "measured_head": "86ded44a"
+}

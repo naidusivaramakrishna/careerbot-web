@@ -1,4 +1,5 @@
 import { filterSkillsByDomain } from "../../templates/skillsFilterByDomain";
+import { hasEntryContent } from "@/modules/candidate-features/resume-core/doors/blankEntries";
 
 // Top-level key used for a section in a builder PATCH /resumes/{id} body.
 //
@@ -143,6 +144,12 @@ const hasSkills = (data: Record<string, unknown>, domain?: string | null): boole
   return hasValue(data.skills);
 };
 
+// A list section holds content when one of its entries shows something. An entry the parser left blank (`{}`, `""`, an
+// object whose fields are all empty, or one that only carries an id) shows nothing: the preview drops it
+// (withoutBlankEntries), so the editor must not count it either, or an uploaded resume lists empty sections.
+const hasListContent = (value: unknown): boolean =>
+  Array.isArray(value) ? value.some(hasEntryContent) : hasValue(value);
+
 /**
  * True only when `name` is a section known to hold no content, so rendering the
  * resume without it changes nothing visible. Anything unrecognised (Personal Info,
@@ -155,7 +162,7 @@ export const isSectionKnownEmpty = (
 ): boolean => {
   if (name === "Skills") return !hasSkills(data);
   const stateKey = SECTION_STATE_KEYS[name];
-  if (stateKey) return !hasValue(data[stateKey]);
+  if (stateKey) return !hasListContent(data[stateKey]);
   const target = name.trim().replace(/\s+/g, " ").toLowerCase();
   const custom = (data.customSections || []).filter(
     (cs) => cs.sectionName.trim().replace(/\s+/g, " ").toLowerCase() === target,

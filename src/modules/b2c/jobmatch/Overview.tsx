@@ -6,7 +6,7 @@ import AnalysisContent from "./analysis/AnalysisContent";
 import MatchResultsOverview from "./analysis/MatchResultsOverview";
 import { ANALYSIS_DRAFT_EVENT, readAnalysisProgress } from "./analysis/analysisDraft";
 import LoadingAnimation from "./ui/LoadingAnimation";
-import ErrorPopupModal from "@/components/ErrorPopupModal";
+import ErrorPopupModal from "./ui/ErrorPopupModal";
 import JobMatchStartCard from "./wizard/JobMatchStartCard";
 import WizardModalShell from "./wizard/WizardModalShell";
 import WizardStepResume from "./wizard/WizardStepResume";
@@ -24,7 +24,7 @@ import {
   matchResumeAndJD,
   getResume,
   getMatchAnalytics,
-} from "@/api/parserApi";
+} from "@/modules/candidate-features/resume-core/doors/parserApi";
 import { getExtensionSession } from "@/modules/b2c/jobs/doors/extensionApi";
 import { hasAllowedDocumentExtension, hasAllowedResumeExtension } from "@/modules/foundation/utils/doors/validators";
 

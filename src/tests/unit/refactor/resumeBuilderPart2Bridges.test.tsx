@@ -189,10 +189,11 @@ const RELATIVE: Record<string, string[]> = {
 // would silently stop replacing what the moved file loads. Tests that mock them today are pinned: none of them loads the bypassing file
 // through a relative import (checked per test import closure at base): UploadResumeModal.test also mocks useFixedTextHighlights;
 // atsReportPage.test does not load it. ResumeCard.test now mocks the moved ResumeThumbnail leaf (repointed in this PR).
+// AB#3804 (finish pass 4) repointed the 3 fixedSuggestionsStorage mockers to the leaf (finishResumeBuilderRewire4.test.ts pins them there).
 const B = "@/app/(resume)/builder/";
 const RBE = "src/tests/unit/features/resume-builder-enhancer/";
 const BYPASSED_MOCKERS: Record<string, string[]> = {
-  [`${B}creation/_utils/fixedSuggestionsStorage`]: ["src/tests/unit/features/ats/atsReportPage.test.tsx", "src/tests/unit/features/ats/atsReportRefreshPrecedence.test.tsx", `${RBE}UploadResumeModal.test.tsx`],
+  [`${B}creation/_utils/fixedSuggestionsStorage`]: [],
   [`${B}start/_components/ResumeThumbnail`]: [],
   ...Object.fromEntries([
     "creation/_utils/sectionPayloadKeys", "creation/_utils/suggestionSection", "creation/_utils/fixedTextHighlight",
@@ -204,9 +205,10 @@ const BYPASSED_MOCKERS: Record<string, string[]> = {
 // type-only layout shims: [path under src/modules/, exact text]. The part-2 ResumeContext shim became a runtime re-export in part 3
 // (AB#3495); resumeBuilderPart3Bridges.test.tsx pins its text now.
 const SHIMS: Array<[string, string]> = [
+  // AB#3829 (finish pass 5) moved StartResume out of the route file into resume-builder/start/startPageTypes.ts; the shim re-exports it from there
   [`${RB}start/page.ts`,
-    `// @refactor-bridge ${AB}: layout shim for the moved YourResumes ('../page', type-only); real file src/app/(resume)/builder/start/page.tsx (route, stays) - delete in Stage 5\n` +
-    `export type { StartResume } from '@/app/(resume)/builder/start/page';\n`],
+    `// @refactor-bridge ${AB}: layout shim for the moved YourResumes ('../page', type-only); the type lives in ./startPageTypes since AB#3829 (moved out of the route file src/app/(resume)/builder/start/page.tsx, which stays) - delete in Stage 5\n` +
+    `export type { StartResume } from './startPageTypes';\n`],
   [`${RB}start/list/page.ts`,
     `// @refactor-bridge ${AB}: layout shim for the moved ResumeCard ('../list/page', type-only); real file src/app/(resume)/builder/start/list/page.tsx (route, stays) - delete in Stage 5\n` +
     `export type { Resume } from '@/app/(resume)/builder/start/list/page';\n`],
@@ -450,7 +452,7 @@ describe("resume-builder part 2 bridges: builder utils/hooks/score, resume list 
     expect(resolveSpec("src/app/(resume)/builder/creation/_lib/x.test.ts", "./computePreviewScore")).toBe(
       "src/app/(resume)/builder/creation/_lib/computePreviewScore");
     expect(resolveSpec("src/tests/unit/x.test.ts", "react")).toBeNull();
-    expect(mockers(`${B}creation/_utils/fixedSuggestionsStorage`)).toContain(`${RBE}UploadResumeModal.test.tsx`);
+    expect(mockers(`@/modules/${RB}creation/_utils/fixedSuggestionsStorage`)).toContain(`${RBE}UploadResumeModal.test.tsx`);
   });
 
   it("no product file imports the moved leaves directly (importers keep the old paths)", () => {

@@ -8,7 +8,7 @@ import { createPortal } from "react-dom";
 import { toast } from "sonner";
 import { isJobSaved, toggleJobSaved, recordJobApplication } from "../jobTracking";
 import ApplicationModal, { ApplicationData } from "./ApplicationModal";
-import MatchAnalysisModal from "@/app/(jobs)/jobslogin/_components/job-cards/MatchAnalysisModal";
+import MatchAnalysisModal from "./MatchAnalysisModal";
 import JobPreviewModal from "./JobPreviewModal";
 import ResumeCustomizePrompt from "./ResumeCustomizePrompt";
 import { applyToJob } from "../jobApplication";

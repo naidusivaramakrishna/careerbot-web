@@ -23,12 +23,12 @@ vi.mock("@/modules/foundation/http/http", () => ({
 }));
 
 const refreshAccessToken = vi.fn();
-vi.mock("@/api/authApi", () => ({
+vi.mock("@/modules/foundation/auth/authApi", () => ({
   refreshAccessToken: (...args: unknown[]) => refreshAccessToken(...args),
 }));
 
 let mockAuthenticated = true;
-vi.mock("@/api/chatbotAuth", () => ({
+vi.mock("@/modules/foundation/session/chatbotAuth", () => ({
   isUserAuthenticated: () => mockAuthenticated,
 }));
 

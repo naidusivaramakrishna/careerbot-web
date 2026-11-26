@@ -249,7 +249,9 @@ describe("b2c/cover-letter + candidate-features/enhancer remaining files bridges
   it("the layout shims expose the very same values as the modules the old relative imports reached", () => {
     expect(names(matchLabelShim as Mod)).toEqual(names(matchLabel as Mod));
     for (const k of names(matchLabel as Mod)) expect((matchLabelShim as Mod)[k]).toBe((matchLabel as Mod)[k]);
-    expect(names(layoutOptionsShim as Mod)).toEqual(["MAX_FONT_SIZE_PT", "MIN_FONT_SIZE_PT", "appendLayoutParams", "validFontSize"]);
+    // AB#3850 sync 1126b: develop2 #636 added the section-title names to layoutOptions (old path api/layoutOptions.ts, leaf in resume-core)
+    expect(names(layoutOptionsShim as Mod)).toEqual(["MAX_FONT_SIZE_PT", "MAX_SECTION_NAME_LENGTH", "MAX_SECTION_TITLES", "MAX_SECTION_TITLE_LENGTH",
+      "MIN_FONT_SIZE_PT", "appendLayoutParams", "appendSectionTitles", "cleanSectionTitle", "validFontSize"]);
     for (const k of names(legacyLayoutOptions as Mod)) expect((layoutOptionsShim as Mod)[k]).toBe((legacyLayoutOptions as Mod)[k]);
   });
 

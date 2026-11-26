@@ -30,8 +30,8 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "",
   useParams: () => ({}),
 }));
-vi.mock("@/api/userApi", () => ({ getProfile: () => api.getProfile() }));
-vi.mock("@/api/resumeApi", () => ({
+vi.mock("@/modules/candidate-features/profile/userApi", () => ({ getProfile: () => api.getProfile() }));
+vi.mock("@/modules/candidate-features/resume-core/resumeApi", () => ({
   getAllResumes: () => api.getAllResumes(),
   createResumeWithAuth: () => api.createResumeWithAuth(),
   applyTemplateToResume: (...args: unknown[]) => api.applyTemplateToResume(...args),

@@ -21,14 +21,14 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { DashboardSummary, type Activity } from "../dashboard.types";
-import { useResumeProfileFill } from "@/hooks/useResumeProfileFill";
-import { useDashboard } from "@/contexts/DashboardContext";
+import { useResumeProfileFill } from "@/modules/candidate-features/profile/doors/useResumeProfileFill";
+import { useDashboard } from "../DashboardContext";
 import ProfileFillModal from "./ProfileFillModal";
-import { runAtsScan } from "@/api/resumeatsapi";
-import { startAtsScanClaim } from "@/lib/resumeNavMemory";
-import TargetRolePrompt from "@/components/common/TargetRolePrompt";
-import { apiErrorCode, TARGET_ROLE_REQUIRED } from "@/utils/apiErrorCode";
-import { cleanTargetRole } from "@/utils/targetRole";
+import { runAtsScan } from "@/modules/candidate-features/ats/doors/resumeatsapi";
+import { startAtsScanClaim } from "@/modules/candidate-features/ats/doors/resumeNavMemory";
+import TargetRolePrompt from "@/modules/candidate-features/ats/doors/TargetRolePrompt";
+import { apiErrorCode, TARGET_ROLE_REQUIRED } from "@/modules/foundation/utils/doors/apiErrorCode";
+import { cleanTargetRole } from "@/modules/candidate-features/resume-core/doors/targetRole";
 import {
   EnterpriseAtsScanIcon as IcoAtsScan,
   EnterpriseInterviewPrepIcon as IcoInterview,
@@ -36,7 +36,7 @@ import {
   EnterpriseJobsIcon as IcoJobs,
   EnterpriseProfileIcon as IcoProfile,
   EnterpriseResumeIcon as IcoResume,
-} from "@/components/icons/EnterpriseNavIcons";
+} from "@/modules/foundation/ui/doors/EnterpriseNavIcons";
 
 const SURFACE = "rounded-2xl border border-gray-200 bg-white shadow-[0_18px_55px_rgba(15,23,42,0.055)]";
 const PAD = "px-5 py-5 sm:px-6";

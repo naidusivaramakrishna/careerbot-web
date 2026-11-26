@@ -32,7 +32,7 @@ vi.mock("@/modules/candidate-features/resume-builder/creation/_context/ResumeCon
   }),
 }));
 
-vi.mock("@/api/resumeApi", () => ({
+vi.mock("@/modules/candidate-features/resume-core/resumeApi", () => ({
   triggerScoreCalculation: vi.fn(),
   getBuilderScore: vi.fn(),
   getBuilderScoreSuggestions: vi.fn(),

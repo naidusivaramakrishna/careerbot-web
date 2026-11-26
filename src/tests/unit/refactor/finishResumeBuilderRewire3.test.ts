@@ -24,6 +24,8 @@ import * as oldResumeContext from "@/app/(resume)/builder/creation/_context/Resu
 import * as leafResumeContext from "@/modules/candidate-features/resume-builder/creation/_context/ResumeContext";
 
 import { AB3797_REWIRES, undoAB3797 } from "./resumeBuilderRewireAB3797";
+import { AB3804_LEAVES } from "./resumeBuilderRewireAB3804";
+import { withSyncMockersAB3850 } from "./syncAB3850";
 
 type Mod = Record<string, unknown>;
 const ROOT = process.cwd();
@@ -231,13 +233,26 @@ const factoryMocks = (file: string, text: string): Array<{ spec: string; loadsOr
   visit(sf);
   return out;
 };
+// AB#3825 (final rewire pass A) later pointed the b2c/app-shell Sidebar's @/api/enhancerApi import at the enhancer door; before this PR it
+// named the old bridge, so the closure puts that one line back (exactly once)
+const LATER_REWIRES: Record<string, Array<[string, string]>> = {
+  "src/modules/b2c/app-shell/components/Sidebar.tsx": [[
+    'import { getEnhancementHistory } from "@/modules/candidate-features/enhancer/doors/enhancerApi";',
+    'import { getEnhancementHistory } from "@/api/enhancerApi";']],
+};
+const undoLater = (f: string, text: string): string => (LATER_REWIRES[f] ?? []).reduce((t, [now, then]) => {
+  if (t.split(now).length !== 2) throw new Error(`${f}: expected one ${now}`);
+  return t.replace(now, then);
+}, text);
 const buildBaseGraph = (virtual: Map<string, string> = new Map()) => {
   const files = [...walk("src"), ...walk("tests"), "vitest.setup.ts", ...virtual.keys()];
-  const rewired = new Set(FILES);
+  // AB#3804 (finish pass 4) rewired more lines after this pass (e.g. the builder Header's @/api/enhancerApi import): undoAB3797 puts them back
+  // first, so files only pass 4 touched are rebuilt as they were before this PR too
+  const rewired = new Set([...FILES, ...[...AB3804_LEAVES].map((l) => `src/modules/${l}`)]);
   const graph = new Map<string, Node>();
   for (const f of files) {
     // the rewired files as they were before this PR (their AB#3797 lines put back)
-    const raw = virtual.get(f) ?? (rewired.has(f) ? undoAB3797(f.slice("src/modules/".length), read(f)) : read(f));
+    const raw = virtual.get(f) ?? (rewired.has(f) ? undoAB3797(f.slice("src/modules/".length), read(f)) : undoLater(f, read(f)));
     const code = stripComments(raw);
     const actual = [...code.matchAll(ACTUAL_SPEC)].map((m) => resolveOrNull(f, m[1])).filter((x): x is string => !!x);
     const values = code.replace(TYPE_ONLY, " ").replace(ACTUAL_SPEC, " ");
@@ -318,7 +333,7 @@ describe("finish candidate-features/resume-builder import rewire, pass 3 (AB#379
       base = execFileSync("git", ["show", `${BASE}:${file}`], { cwd: ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
     } catch {
       // fails closed: PR CI checks out with fetch-depth 0, and vitest runs nowhere shallow
-      throw new Error(`finishResumeBuilderRewire2: base commit ${BASE} is not in this clone; fetch full history (git fetch --unshallow) to check ${file}`);
+      throw new Error(`finishResumeBuilderRewire3: base commit ${BASE} is not in this clone; fetch full history (git fetch --unshallow) to check ${file}`);
     }
     // the move guards undo exactly these lines; the result must be the base text, byte for byte
     expect(undoAB3797(file.slice("src/modules/".length), read(file))).toBe(base);
@@ -378,7 +393,8 @@ describe("finish candidate-features/resume-builder import rewire, pass 3 (AB#379
     expect(BASE_LEAF_MOCKERS).toHaveLength(34);
     expect(REPOINTED).toHaveLength(42);
     expect(Object.keys(LEAF_MOCKERS)).toEqual([ENH_LEAF]);
-    for (const [leaf, files] of Object.entries(LEAF_MOCKERS)) expect(mockers(leaf), leaf).toEqual([...files].sort());
+    // AB#3850 sync 1126b: + the develop2 #636 tests repointed to the leaf (syncAB3850.ts) and the renamed test by its current path
+    for (const [leaf, files] of Object.entries(LEAF_MOCKERS)) expect(mockers(leaf), leaf).toEqual(withSyncMockersAB3850(leaf, files));
   });
 
   it("mock-aware closure: before this PR no repointed test loaded the real leaf except through the mocked old path", () => {

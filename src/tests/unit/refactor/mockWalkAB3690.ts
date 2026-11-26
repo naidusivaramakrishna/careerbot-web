@@ -27,11 +27,13 @@ export const resolveSpec = (from: string, spec: string): string | null => {
  * loads: runtime import / export-from / import() / require(); erased forms are not counted: `import type` / `export type`, and a named
  * import / export whose every binding is `type X` (a side-effect import, a default or namespace binding, `export *` always load);
  * actuals: vi.importActual / vi.importMock / vi.requireActual (they load the real module whatever is mocked);
- * mocks: vi.mock / vi.doMock (also vi["mock"]) with the literal id (null when computed) and real = the real module still loads:
+ * mocks: vi.mock / vi.doMock (also vi["mock"]) with the literal id (null when computed), scoped = a vi.doMock (it runs where it is called,
+ * often inside one test after the static imports ran, so it never keeps a statically imported module out; AB#3825, Codex r1), and
+ * real = the real module still loads:
  * no factory (automock imports the original), a factory that takes a parameter (importOriginal, any name), a factory that is not
  * written inline, or a factory that calls vi.importActual / importMock / requireActual anywhere inside it.
  */
-export type Facts = { loads: string[]; actuals: string[]; mocks: Array<{ id: string | null; real: boolean }> };
+export type Facts = { loads: string[]; actuals: string[]; mocks: Array<{ id: string | null; real: boolean; scoped?: boolean }> };
 const importLoads = (n: ts.ImportDeclaration): boolean => {
   const c = n.importClause;
   if (!c) return true; // import "x": side effects
@@ -92,7 +94,8 @@ export const factsOf = (file: string, text: string): Facts => {
       if (name === "mock" || name === "doMock" || name === "?") {
         const fac = n.arguments[1];
         const inline = fac !== undefined && (ts.isArrowFunction(fac) || ts.isFunctionExpression(fac));
-        f.mocks.push({ id: a0, real: !inline || (fac as ts.ArrowFunction).parameters.length > 0 || callsActual(fac as ts.Node) });
+        f.mocks.push({ id: a0, real: !inline || (fac as ts.ArrowFunction).parameters.length > 0 || callsActual(fac as ts.Node),
+          scoped: name === "doMock" });
       } else if (name !== null && ACTUAL.has(name)) {
         if (a0) f.actuals.push(a0);
       }
@@ -112,7 +115,9 @@ const textOf = (f: string, root: string, rootText: string) => (f === root ? root
 
 /**
  * One test's runtime picture. mocked = every vi.mock / doMock target (full or partial) of the test and of the test-side helpers that
- * actually run (reached by a runtime import that is not fully mocked; iterated, because a helper's own full mock can switch another
+ * actually run (reached by a runtime import that is not fully mocked; only a hoisted vi.mock is "full": a vi.doMock still counts as a mock
+ * of its id but never stops the walk, since a static import loads the real module before a later doMock runs; iterated, because a helper's
+ * own full mock can switch another
  * helper off). If that iteration does not settle (helpers that mock each other), the answer is the conservative one over every state
  * seen: mocked = union, full = intersection. computed = a vi.mock / doMock whose id is not a literal (a running helper's or the test's):
  * the guards cannot tell what it replaces, so they report it. reached = every file the test loads through real imports: a fully mocked
@@ -135,7 +140,7 @@ export const walkTest = (testFile: string, text: string): { reached: Set<string>
         const t = resolveSpec(f, m.id);
         if (!t) continue;
         mocked.add(t);
-        if (!m.real) nextFull.add(t);
+        if (!m.real && !m.scoped) nextFull.add(t);
       }
       for (const sp of fa.loads) {
         const r = resolveSpec(f, sp);

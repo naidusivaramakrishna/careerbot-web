@@ -1,6 +1,6 @@
 "use client";
 
-import { reuseSavedScanEnabled } from "@/utils/reuseSavedScan";
+import { reuseSavedScanEnabled } from "@/modules/candidate-features/enhancer/doors/reuseSavedScan";
 import React, { useState, useRef, useCallback, useEffect } from "react";
 import {
   AlertCircle,
@@ -20,11 +20,11 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { notifyOcrOutOfTime } from "@/modules/candidate-features/resume-core/doors/parseWarnings";
 import { parseResumeForEnhancer, enhanceResume, getEnhancedResume } from "@/modules/candidate-features/enhancer/doors/enhancerApi";
-import PriorFixesDialog from "@/components/common/PriorFixesDialog";
+import PriorFixesDialog from "@/modules/candidate-features/enhancer/doors/PriorFixesDialog";
 import TargetRolePrompt from "@/modules/candidate-features/ats/doors/TargetRolePrompt";
 import { useElapsedSeconds } from "@/modules/assessment-runner/kit/doors/useElapsedSeconds";
 import { describeParsedResume, describeSections, type ImportFacts } from "./importProgress";
-import { clearStoredFixedSuggestions } from "@/app/(resume)/builder/creation/_utils/fixedSuggestionsStorage";
+import { clearStoredFixedSuggestions } from "../../creation/_utils/fixedSuggestionsStorage";
 import { forgetFixedTextFor } from "../../creation/_hooks/useFixedTextHighlights";
 import { mapParserOutputToBuilderData } from "@/modules/candidate-features/resume-core/doors/resumeMappers";
 import { verifyFreshEnhancement } from "@/modules/candidate-features/enhancer/doors/verifyEnhancedRefresh";

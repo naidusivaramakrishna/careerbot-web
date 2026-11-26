@@ -1,10 +1,10 @@
 import { toISODate } from "@/modules/foundation/utils/doors/dateHelpers";
 import { Experience } from "../../userApi";
 import { ValidationError } from "../../_types/experience-types";
-import { useAISuggestions } from "@/app/(resume)/builder/creation/_hooks/useAISuggestions";
-import AISuggestions from "@/app/(resume)/builder/creation/_components/editor/AISuggestions";
-import { InlineEditorContext } from "@/app/(resume)/builder/creation/_components/editor/InlineEditorContext";
-import RichTextEditor from "@/components/common/Richtexteditor";
+import { useAISuggestions } from "@/modules/candidate-features/resume-builder/doors/useAISuggestions";
+import AISuggestions from "@/modules/candidate-features/resume-builder/doors/AISuggestions";
+import { InlineEditorContext } from "@/modules/candidate-features/resume-builder/doors/InlineEditorContext";
+import RichTextEditor from "@/modules/foundation/ui/doors/Richtexteditor";
 import { appendBulletToHtmlList } from "../../bulletPoints";
 import { Sparkles } from "lucide-react";
 import { toast } from "sonner";

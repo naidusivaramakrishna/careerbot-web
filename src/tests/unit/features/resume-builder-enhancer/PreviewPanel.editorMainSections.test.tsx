@@ -24,6 +24,7 @@ vi.mock("@/modules/candidate-features/resume-core/hooks/useCatalogues", () => ({
 vi.mock("@/modules/candidate-features/resume-builder/templates/_utils/activeTemplateDomain", () => ({
   getAppliedCareerTemplate: () => null,
   resolveAccountEmail: () => Promise.resolve(null),
+  useAccountEmail: () => null,
 }));
 vi.mock("@/modules/candidate-features/resume-builder/creation/_components/ResumeRegionSelect", () => ({ default: () => null }));
 // A style template prints its name and the section order PreviewPanel hands it ("context" when it gets none).
@@ -48,7 +49,7 @@ vi.mock("@/modules/candidate-features/resume-builder/templates/Template2", () =>
 }));
 vi.mock("@/modules/candidate-features/resume-builder/templates/Template3", () => ({ default: () => null }));
 vi.mock("@/modules/candidate-features/resume-builder/templates/Template4", () => ({ default: () => null }));
-vi.mock("@/api/resumeApi", () => ({ downloadResume: vi.fn() }));
+vi.mock("@/modules/candidate-features/resume-core/resumeApi", () => ({ downloadResume: vi.fn() }));
 vi.mock("@/modules/candidate-features/enhancer/enhancerApi", () => ({ downloadEnhancedResume: vi.fn() }));
 vi.mock("@/modules/foundation/logger/logger", () => ({ default: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } }));
 

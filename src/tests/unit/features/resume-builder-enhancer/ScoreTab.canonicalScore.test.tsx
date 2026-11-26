@@ -31,7 +31,7 @@ vi.mock("@/modules/candidate-features/resume-builder/creation/_context/ResumeCon
   }),
 }));
 
-vi.mock("@/api/resumeApi", () => ({
+vi.mock("@/modules/candidate-features/resume-core/resumeApi", () => ({
   triggerScoreCalculation: vi.fn(),
   getBuilderScore: vi.fn(),
   // the AI's improvements: not what these tests are about, so a score without them

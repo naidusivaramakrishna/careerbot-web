@@ -11,7 +11,7 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: mockPush }),
 }));
 
-vi.mock('@/api/jobsApi', () => ({
+vi.mock('@/modules/candidate-features/resume-core/jobsApi', () => ({
   getSmartMatchedJobs: vi.fn(),
 }));
 

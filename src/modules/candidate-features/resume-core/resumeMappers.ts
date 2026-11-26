@@ -1,7 +1,7 @@
 // Maps resume parser output OR enhanced_resume response → builder ResumeData format.
 // Handles both raw snake_case parser fields AND camelCase enhanced_resume fields.
 
-import type { ResumeData, CategorizedSkills, CustomSection, CustomField, CustomCategory } from "@/app/(resume)/builder/creation/_context/ResumeContext";
+import type { ResumeData, CategorizedSkills, CustomSection, CustomField, CustomCategory } from "@/modules/candidate-features/resume-builder/doors/resumeContextTypes";
 import { mergeEducationDegree } from "@/modules/candidate-features/profile/doors/educationPersistence";
 import { headlineRole } from "./targetRole";
 import { withoutBlankEntries } from "./blankEntries";

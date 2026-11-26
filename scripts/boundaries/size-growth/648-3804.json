@@ -1,0 +1,17 @@
+{
+  "date": "2026-11-26",
+  "pr": 648,
+  "ado": 3804,
+  "title": "resume-builder finish pass 4: Header/logger/fixedSuggestions rewires, certificationLine move, reuseSavedScan + PriorFixesDialog into enhancer",
+  "pages_grown": "2 of 207 routes grew (/(resume)/builder/creation/layout +61 B, /(resume)/builder/start/layout +61 B raw); 4 shrank (atslogin/report -76 B, builder/start -76 B, builder/creation/[resumeId] -69 B, templates -13 B)",
+  "max_page_growth_raw_bytes": 61,
+  "max_page": "/(resume)/builder/creation/layout",
+  "max_page_growth_gzip_bytes": 20,
+  "max_lazy_chunk_growth_raw_bytes": 0,
+  "lazy_chunks_grown": "0 of 34",
+  "total_static_js_growth_raw_bytes": -295,
+  "total_note": "next build base f38260ed vs head 13f01f56 (scripts web-rb-rewire-sizes.py method: per route the unique app-build-manifest JS, raw and gzip level 9; lazy chunks paired by chunk id).",
+  "cause": "Import-only rewires and three pure moves: the builder layouts load the new one-leaf split doors (foundation/config internalPath, enhancer reuseSavedScan and PriorFixesDialog) as small re-export modules beside the leaves they replace; no code of those pages changed. Until Stage 5 (bridge deletion).",
+  "measured_base": "f38260ed",
+  "measured_head": "13f01f56"
+}

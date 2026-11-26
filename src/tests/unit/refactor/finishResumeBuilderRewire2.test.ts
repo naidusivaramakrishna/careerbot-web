@@ -26,6 +26,7 @@ import type * as OldApiTypes from "@/types/api.types";
 import type * as DoorApiTypes from "@/modules/candidate-features/resume-core/doors/apiTypes";
 
 import { AB3717_REWIRES, undoAB3717 } from "./resumeBuilderRewireAB3717";
+import { undoSyncAB3850, withSyncMockersAB3850 } from "./syncAB3850";
 
 type Mod = Record<string, unknown>;
 const ROOT = process.cwd();
@@ -303,10 +304,14 @@ describe("finish candidate-features/resume-builder import rewire, pass 2 (AB#371
   });
 
   it.each(ROWS.map((r) => [r.file, r.after, r.oldSpec] as const))("%s has the rewritten line %s once and no longer names %s", (file, after, oldSpec) => {
-    const text = read(file);
+    const now = read(file);
+    // AB#3850 sync 1126b: a leaf that sync changed is checked against develop2 and its rewritten line looked up as it was before the sync
+    // (develop2 #636 added names to some of these import lines); the old specifier stays out of both texts
+    const text = undoSyncAB3850(file.slice("src/modules/".length), now);
     expect(text.split(/\r?\n/).filter((l) => l === after)).toHaveLength(1);
-    const code = stripComments(text);
-    expect(code.includes(`"${oldSpec}"`) || code.includes(`'${oldSpec}'`) || code.includes(`\`${oldSpec}\``)).toBe(false);
+    for (const code of [stripComments(text), stripComments(now)]) {
+      expect(code.includes(`"${oldSpec}"`) || code.includes(`'${oldSpec}'`) || code.includes(`\`${oldSpec}\``)).toBe(false);
+    }
   });
 
   it.each(ROWS.map((r) => [r.file, r.oldSpec, r.newSpec] as const))("%s: %s -> %s reaches the file the old bridge re-exports", (file, oldSpec, newSpec) => {
@@ -360,7 +365,8 @@ describe("finish candidate-features/resume-builder import rewire, pass 2 (AB#371
 
   it("the repointed tests mock the leaves (exact files per leaf)", () => {
     expect(Object.keys(LEAF_MOCKERS)).toHaveLength(27);
-    for (const [leaf, files] of Object.entries(LEAF_MOCKERS)) expect(mockers(leaf), leaf).toEqual([...files].sort());
+    // AB#3850 sync 1126b: + the develop2 #636 tests repointed to each leaf (syncAB3850.ts)
+    for (const [leaf, files] of Object.entries(LEAF_MOCKERS)) expect(mockers(leaf), leaf).toEqual(withSyncMockersAB3850(leaf, files));
   });
 
   it("mock-aware closure: before this PR no repointed test loaded the real leaf except through the mocked old path", () => {

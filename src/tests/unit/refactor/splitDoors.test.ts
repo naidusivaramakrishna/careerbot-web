@@ -38,6 +38,16 @@ import * as doorCodingConfig from "@/modules/assessment-runner/coding/doors/codi
 import * as codingConfig from "@/modules/assessment-runner/coding/config/codingTest";
 import * as doorCodingRunApi from "@/modules/assessment-runner/coding/doors/runApi";
 import * as codingRunApi from "@/modules/assessment-runner/coding/runApi";
+// AB#3807 API clients to module homes (three new one-leaf doors)
+import * as door_rc_parserApi from "@/modules/candidate-features/resume-core/doors/parserApi";
+import * as leaf_rc_parserApi from "@/modules/candidate-features/resume-core/parserApi";
+import * as door_session_chatbotAuth from "@/modules/foundation/session/doors/chatbotAuth";
+import * as leaf_session_chatbotAuth from "@/modules/foundation/session/chatbotAuth";
+import * as door_sc_chatbotApi from "@/modules/b2c/support-chat/doors/chatbotApi";
+import * as leaf_sc_chatbotApi from "@/modules/b2c/support-chat/chatbotApi";
+// AB#3838 jobsApi re-homed from b2c/jobs to candidate-features/resume-core (whole-leaf door)
+import * as door_rc_jobsApi from "@/modules/candidate-features/resume-core/doors/jobsApi";
+import * as leaf_rc_jobsApi from "@/modules/candidate-features/resume-core/jobsApi";
 import doorCodeEditor from "@/modules/assessment-runner/coding/doors/CodeEditor";
 import codeEditor from "@/modules/assessment-runner/coding/_components/CodeEditor";
 import doorOutputPanel from "@/modules/assessment-runner/coding/doors/OutputPanel";
@@ -89,6 +99,16 @@ import * as door_logger_logger from "@/modules/foundation/logger/doors/logger";
 import * as leaf_logger_logger from "@/modules/foundation/logger/logger";
 import * as door_ui_Switch from "@/modules/foundation/ui/doors/Switch";
 import * as leaf_ui_Switch from "@/modules/foundation/ui/Switch";
+import * as door_ui_Richtexteditor from "@/modules/foundation/ui/doors/Richtexteditor";
+import * as door_utils_setSafeInnerHTML from "@/modules/foundation/utils/doors/setSafeInnerHTML";
+import * as leaf_utils_setSafeInnerHTML from "@/modules/foundation/utils/setSafeInnerHTML";
+import * as door_rb_useAISuggestions from "@/modules/candidate-features/resume-builder/doors/useAISuggestions";
+import * as leaf_rb_useAISuggestions from "@/modules/candidate-features/resume-builder/creation/_hooks/useAISuggestions";
+import * as door_rb_AISuggestions from "@/modules/candidate-features/resume-builder/doors/AISuggestions";
+import * as door_rb_InlineEditorContext from "@/modules/candidate-features/resume-builder/doors/InlineEditorContext";
+import * as leaf_rb_InlineEditorContext from "@/modules/candidate-features/resume-builder/creation/_components/editor/InlineEditorContext";
+import leaf_ui_Richtexteditor from "@/modules/foundation/ui/Richtexteditor";
+import leaf_rb_AISuggestions from "@/modules/candidate-features/resume-builder/creation/_components/editor/AISuggestions";
 import * as door_ui_SafeHTML from "@/modules/foundation/ui/doors/SafeHTML";
 import * as leaf_ui_SafeHTML from "@/modules/foundation/ui/SafeHTML";
 import * as door_resume_core_resumeApi from "@/modules/candidate-features/resume-core/doors/resumeApi";
@@ -126,6 +146,9 @@ import * as door_rc_domainSkills from "@/modules/candidate-features/resume-core/
 import * as leaf_rc_domainSkills from "@/modules/candidate-features/resume-core/domainSkills";
 import * as door_rc_blankEntries from "@/modules/candidate-features/resume-core/doors/blankEntries";
 import * as leaf_rc_blankEntries from "@/modules/candidate-features/resume-core/blankEntries";
+// AB#3850 sync 1126b (develop2 #636): resume-builder's ported PreviewPanel takes the download file name through a one-leaf door
+import * as door_rc_resumeFileName from "@/modules/candidate-features/resume-core/doors/resumeFileName";
+import * as leaf_rc_resumeFileName from "@/modules/candidate-features/resume-core/resumeFileName";
 import * as door_rc_formatDateResume from "@/modules/candidate-features/resume-core/doors/formatDateResume";
 import * as leaf_rc_formatDateResume from "@/modules/candidate-features/resume-core/formatDateResume";
 import * as door_rc_parseWarnings from "@/modules/candidate-features/resume-core/doors/parseWarnings";
@@ -169,6 +192,72 @@ import * as door_rc_suggestionGenerationApi from "@/modules/candidate-features/r
 import * as leaf_rc_suggestionGenerationApi from "@/modules/candidate-features/resume-core/suggestionGenerationApi";
 import * as door_ats_TargetRolePrompt from "@/modules/candidate-features/ats/doors/TargetRolePrompt";
 import * as leaf_ats_TargetRolePrompt from "@/modules/candidate-features/ats/_components/TargetRolePrompt";
+// AB#3804 finish pass 4 candidate-features/resume-builder (the builder Header's internalPath import; the two files moved into enhancer)
+import * as door_config_internalPath from "@/modules/foundation/config/doors/internalPath";
+import * as leaf_config_internalPath from "@/modules/foundation/config/internalPath";
+import * as door_enh_reuseSavedScan from "@/modules/candidate-features/enhancer/doors/reuseSavedScan";
+import * as leaf_enh_reuseSavedScan from "@/modules/candidate-features/enhancer/reuseSavedScan";
+import * as door_enh_PriorFixesDialog from "@/modules/candidate-features/enhancer/doors/PriorFixesDialog";
+import * as leaf_enh_PriorFixesDialog from "@/modules/candidate-features/enhancer/PriorFixesDialog";
+// AB#3801 finish b2c/dashboard (five new one-leaf doors)
+import * as door_profile_useResumeProfileFill from "@/modules/candidate-features/profile/doors/useResumeProfileFill";
+import * as leaf_profile_useResumeProfileFill from "@/modules/candidate-features/profile/useResumeProfileFill";
+import * as door_ats_resumeatsapi from "@/modules/candidate-features/ats/doors/resumeatsapi";
+import * as leaf_ats_resumeatsapi from "@/modules/candidate-features/ats/api/resumeatsapi";
+import * as door_ui_EnterpriseNavIcons from "@/modules/foundation/ui/doors/EnterpriseNavIcons";
+import * as leaf_ui_EnterpriseNavIcons from "@/modules/foundation/ui/EnterpriseNavIcons";
+import * as door_shell_Footer from "@/modules/foundation/shell/doors/Footer";
+import * as leaf_shell_Footer from "@/modules/foundation/shell/Footer";
+import * as door_sc_TicketAttachmentLink from "@/modules/b2c/support-chat/doors/TicketAttachmentLink";
+import * as leaf_sc_TicketAttachmentLink from "@/modules/b2c/support-chat/components/TicketAttachmentLink";
+import * as door_session_resumeNavMemoryReset from "@/modules/foundation/session/doors/resumeNavMemoryReset";
+import * as leaf_session_resumeNavMemoryReset from "@/modules/foundation/session/resumeNavMemoryReset";
+import * as door_session_accountChange from "@/modules/foundation/session/doors/accountChange";
+import * as leaf_session_accountChange from "@/modules/foundation/session/accountChange";
+// AB#3806 layout Header + Sidebar -> b2c/app-shell, DashboardContext door (three new one-leaf doors)
+import * as door_appshell_Header from "@/modules/b2c/app-shell/doors/Header";
+import * as leaf_appshell_Header from "@/modules/b2c/app-shell/components/Header";
+import * as door_appshell_Sidebar from "@/modules/b2c/app-shell/doors/Sidebar";
+import * as leaf_appshell_Sidebar from "@/modules/b2c/app-shell/components/Sidebar";
+import * as door_dashboard_DashboardContext from "@/modules/b2c/dashboard/doors/DashboardContext";
+import * as leaf_dashboard_DashboardContext from "@/modules/b2c/dashboard/DashboardContext";
+// AB#3825 final rewire pass A (b2c/dashboard, support-chat, admin, app-shell, foundation/session-ui): ten new one-leaf doors + one type door
+import * as door_sc_ticketCategories from "@/modules/b2c/support-chat/doors/ticketCategories";
+import * as leaf_sc_ticketCategories from "@/modules/b2c/support-chat/ticketCategories";
+import * as door_dashboard_dashboardApi from "@/modules/b2c/dashboard/doors/dashboardApi";
+import * as leaf_dashboard_dashboardApi from "@/modules/b2c/dashboard/dashboardApi";
+import * as door_notif_useNotificationStream from "@/modules/b2c/notifications/doors/useNotificationStream";
+import * as leaf_notif_useNotificationStream from "@/modules/b2c/notifications/useNotificationStream";
+import * as door_notif_useUnreadNotificationsCount from "@/modules/b2c/notifications/doors/useUnreadNotificationsCount";
+import * as leaf_notif_useUnreadNotificationsCount from "@/modules/b2c/notifications/useUnreadNotificationsCount";
+import * as door_notif_notificationsApi from "@/modules/b2c/notifications/doors/notificationsApi";
+import * as leaf_notif_notificationsApi from "@/modules/b2c/notifications/notificationsApi";
+import * as door_notif_notificationRoute from "@/modules/b2c/notifications/doors/notificationRoute";
+import * as leaf_notif_notificationRoute from "@/modules/b2c/notifications/notificationRoute";
+import * as door_ui_SidebarIcons from "@/modules/foundation/ui/doors/SidebarIcons";
+import * as leaf_ui_SidebarIcons from "@/modules/foundation/ui/SidebarIcons";
+import * as door_session_authMessages from "@/modules/foundation/session/doors/authMessages";
+import * as leaf_session_authMessages from "@/modules/foundation/session/authMessages";
+import * as door_session_pendingVerification from "@/modules/foundation/session/doors/pendingVerification";
+import * as leaf_session_pendingVerification from "@/modules/foundation/session/pendingVerification";
+import * as door_auth_authApi from "@/modules/foundation/auth/doors/authApi";
+// AB#3846 final rewire pass B: the resume nav memory door of candidate-features/ats (b2c/dashboard FirstTimeDashboard, b2c/app-shell Sidebar)
+import * as door_ats_resumeNavMemory from "@/modules/candidate-features/ats/doors/resumeNavMemory";
+import * as leaf_ats_resumeNavMemory from "@/modules/candidate-features/ats/store/resumeNavMemory";
+
+// AB#3802 finish small modules (http, resume-core, app-shell, jobmatch, jobs, recruiter-legacy)
+import * as door_tracing_tracing from "@/modules/foundation/tracing/doors/tracing";
+import * as leaf_tracing_tracing from "@/modules/foundation/tracing/tracing";
+import * as door_ui_SkeletonLoader from "@/modules/foundation/ui/doors/SkeletonLoader";
+import * as leaf_ui_SkeletonLoader from "@/modules/foundation/ui/SkeletonLoader";
+import * as door_jobs_jobsApi from "@/modules/b2c/jobs/doors/jobsApi";
+import * as leaf_jobs_jobsApi from "@/modules/b2c/jobs/jobsApi";
+import * as door_jm_ScoreBreakdown from "@/modules/b2c/jobmatch/doors/ScoreBreakdown";
+import * as leaf_jm_ScoreBreakdown from "@/modules/b2c/jobmatch/analysis/ScoreBreakdown";
+import * as door_jm_MatchPenalties from "@/modules/b2c/jobmatch/doors/MatchPenalties";
+import * as leaf_jm_MatchPenalties from "@/modules/b2c/jobmatch/analysis/MatchPenalties";
+import * as door_rc_coverLetterResume from "@/modules/candidate-features/resume-core/doors/coverLetterResume";
+import * as leaf_rc_coverLetterResume from "@/modules/candidate-features/resume-core/coverLetterResume";
 
 type Mod = Record<string, unknown>;
 const SRC = join(process.cwd(), "src");
@@ -178,6 +267,13 @@ const rel = (f: string) => relative(process.cwd(), f).split(sep).join("/");
 // [door file under src/modules, door module, leaf module, leaf file the door re-exports, client directive expected]
 const DOORS: Array<[string, Mod, Mod, string, boolean]> = [
   ["b2c/marketing/server.ts", marketingServer as Mod, blog as Mod, "./blog", false],
+  // AB#3807 API clients to module homes: the parserApi door is partial (see PARTIAL_DOORS); the other two have their old bridge's shape
+  ["candidate-features/resume-core/doors/parserApi.ts", door_rc_parserApi as Mod, leaf_rc_parserApi as Mod, "../parserApi", false],
+  ["foundation/session/doors/chatbotAuth.ts", door_session_chatbotAuth as Mod, leaf_session_chatbotAuth as Mod, "../chatbotAuth", false],
+  ["b2c/support-chat/doors/chatbotApi.ts", door_sc_chatbotApi as Mod, leaf_sc_chatbotApi as Mod, "../chatbotApi", false],
+  // AB#3838 jobsApi re-homed to resume-core (whole leaf, the old bridge's shape). The b2c/jobs/doors/jobsApi.ts row below is unchanged: its
+  // "../jobsApi" is now the AB#3838 bridge, which hands out the very same values (jobsApiHomeBridges.test.ts)
+  ["candidate-features/resume-core/doors/jobsApi.ts", door_rc_jobsApi as Mod, leaf_rc_jobsApi as Mod, "../jobsApi", false],
   ["b2c/marketing/doors/LandingNavbar.ts", doorLandingNavbar as Mod, landingNavbar as Mod, "../landing/LandingNavbar", true],
   ["b2c/marketing/doors/LandingFooter.ts", doorLandingFooter as Mod, landingFooter as Mod, "../landing/LandingFooter", false],
   ["foundation/session-ui/doors/useAuth.ts", doorUseAuth as Mod, useAuth as Mod, "../useAuth", false],
@@ -250,6 +346,7 @@ const DOORS: Array<[string, Mod, Mod, string, boolean]> = [
   ["candidate-features/resume-core/doors/resumeRegion.ts", door_rc_resumeRegion as Mod, leaf_rc_resumeRegion as Mod, "../resumeRegion", false],
   ["candidate-features/resume-core/doors/domainSkills.ts", door_rc_domainSkills as Mod, leaf_rc_domainSkills as Mod, "../domainSkills", false],
   ["candidate-features/resume-core/doors/blankEntries.ts", door_rc_blankEntries as Mod, leaf_rc_blankEntries as Mod, "../blankEntries", false],
+  ["candidate-features/resume-core/doors/resumeFileName.ts", door_rc_resumeFileName as Mod, leaf_rc_resumeFileName as Mod, "../resumeFileName", false],
   ["candidate-features/resume-core/doors/formatDateResume.ts", door_rc_formatDateResume as Mod, leaf_rc_formatDateResume as Mod, "../formatDateResume", false],
   ["candidate-features/resume-core/doors/parseWarnings.ts", door_rc_parseWarnings as Mod, leaf_rc_parseWarnings as Mod, "../parseWarnings", false],
   ["candidate-features/enhancer/doors/verifyEnhancedRefresh.ts", door_enh_verifyEnhancedRefresh as Mod, leaf_enh_verifyEnhancedRefresh as Mod, "../verifyEnhancedRefresh", false],
@@ -277,11 +374,64 @@ const DOORS: Array<[string, Mod, Mod, string, boolean]> = [
   ["candidate-features/resume-core/doors/suggestionGenerationApi.ts", door_rc_suggestionGenerationApi as Mod, leaf_rc_suggestionGenerationApi as Mod,
     "../suggestionGenerationApi", false],
   ["candidate-features/ats/doors/TargetRolePrompt.ts", door_ats_TargetRolePrompt as Mod, leaf_ats_TargetRolePrompt as Mod, "../_components/TargetRolePrompt", true],
+  // AB#3800 finish pass 2 candidate-features/profile: Richtexteditor moved to foundation/ui; one-leaf doors for the profile forms
+  ["foundation/ui/doors/Richtexteditor.ts", door_ui_Richtexteditor as Mod, { default: leaf_ui_Richtexteditor }, "../Richtexteditor", false],
+  ["foundation/utils/doors/setSafeInnerHTML.ts", door_utils_setSafeInnerHTML as Mod, leaf_utils_setSafeInnerHTML as Mod, "../setSafeInnerHTML", false],
+  ["candidate-features/resume-builder/doors/useAISuggestions.ts", door_rb_useAISuggestions as Mod, leaf_rb_useAISuggestions as Mod, "../creation/_hooks/useAISuggestions", false],
+  ["candidate-features/resume-builder/doors/AISuggestions.ts", door_rb_AISuggestions as Mod, { default: leaf_rb_AISuggestions }, "../creation/_components/editor/AISuggestions", true],
+  ["candidate-features/resume-builder/doors/InlineEditorContext.ts", door_rb_InlineEditorContext as Mod, leaf_rb_InlineEditorContext as Mod, "../creation/_components/editor/InlineEditorContext", true],
+  // AB#3802 finish small modules: whole-leaf doors, plus SkeletonLoader and MatchPenalties as one-name doors (see PARTIAL_DOORS)
+  ["foundation/tracing/doors/tracing.ts", door_tracing_tracing as Mod, leaf_tracing_tracing as Mod, "../tracing", false],
+  ["foundation/ui/doors/SkeletonLoader.ts", door_ui_SkeletonLoader as Mod, leaf_ui_SkeletonLoader as Mod, "../SkeletonLoader", true],
+  ["b2c/jobs/doors/jobsApi.ts", door_jobs_jobsApi as Mod, leaf_jobs_jobsApi as Mod, "../jobsApi", false],
+  ["b2c/jobmatch/doors/ScoreBreakdown.ts", door_jm_ScoreBreakdown as Mod, leaf_jm_ScoreBreakdown as Mod, "../analysis/ScoreBreakdown", true],
+  ["b2c/jobmatch/doors/MatchPenalties.ts", door_jm_MatchPenalties as Mod, leaf_jm_MatchPenalties as Mod, "../analysis/MatchPenalties", true],
+  ["candidate-features/resume-core/doors/coverLetterResume.ts", door_rc_coverLetterResume as Mod, leaf_rc_coverLetterResume as Mod, "../coverLetterResume", false],
+  // AB#3804 finish pass 4 candidate-features/resume-builder: one-leaf doors (internalPath has one export, toSameOriginPath; the two leaves
+  // moved into enhancer have one export each)
+  ["foundation/config/doors/internalPath.ts", door_config_internalPath as Mod, leaf_config_internalPath as Mod, "../internalPath", false],
+  ["candidate-features/enhancer/doors/reuseSavedScan.ts", door_enh_reuseSavedScan as Mod, leaf_enh_reuseSavedScan as Mod, "../reuseSavedScan", false],
+  ["candidate-features/enhancer/doors/PriorFixesDialog.ts", door_enh_PriorFixesDialog as Mod, leaf_enh_PriorFixesDialog as Mod, "../PriorFixesDialog", true],
+  // AB#3801 finish b2c/dashboard
+  ["candidate-features/profile/doors/useResumeProfileFill.ts", door_profile_useResumeProfileFill as Mod, leaf_profile_useResumeProfileFill as Mod, "../useResumeProfileFill", true],
+  ["candidate-features/ats/doors/resumeatsapi.ts", door_ats_resumeatsapi as Mod, leaf_ats_resumeatsapi as Mod, "../api/resumeatsapi", false],
+  ["foundation/ui/doors/EnterpriseNavIcons.ts", door_ui_EnterpriseNavIcons as Mod, leaf_ui_EnterpriseNavIcons as Mod, "../EnterpriseNavIcons", false],
+  ["foundation/shell/doors/Footer.ts", door_shell_Footer as Mod, leaf_shell_Footer as Mod, "../Footer", false],
+  ["b2c/support-chat/doors/TicketAttachmentLink.ts", door_sc_TicketAttachmentLink as Mod, leaf_sc_TicketAttachmentLink as Mod, "../components/TicketAttachmentLink", true],
+  // AB#3805 web session step 1: the resume nav memory sign-out side (foundation/auth, ats nav memory) and the account-change signal
+  ["foundation/session/doors/resumeNavMemoryReset.ts", door_session_resumeNavMemoryReset as Mod, leaf_session_resumeNavMemoryReset as Mod,
+    "../resumeNavMemoryReset", false],
+  ["foundation/session/doors/accountChange.ts", door_session_accountChange as Mod, leaf_session_accountChange as Mod, "../accountChange", false],
+  // AB#3806 layout Header + Sidebar -> b2c/app-shell, DashboardContext door (one context instance: door and old bridge re-export the same leaf)
+  ["b2c/app-shell/doors/Header.ts", door_appshell_Header as Mod, leaf_appshell_Header as Mod, "../components/Header", true],
+  ["b2c/app-shell/doors/Sidebar.ts", door_appshell_Sidebar as Mod, leaf_appshell_Sidebar as Mod, "../components/Sidebar", true],
+  ["b2c/dashboard/doors/DashboardContext.ts", door_dashboard_DashboardContext as Mod, leaf_dashboard_DashboardContext as Mod, "../DashboardContext", true],
+  // AB#3825 final rewire pass A: whole-leaf doors in the shape of the old bridge; the auth door is partial (see PARTIAL_DOORS)
+  ["b2c/support-chat/doors/ticketCategories.ts", door_sc_ticketCategories as Mod, leaf_sc_ticketCategories as Mod, "../ticketCategories", false],
+  ["b2c/dashboard/doors/dashboardApi.ts", door_dashboard_dashboardApi as Mod, leaf_dashboard_dashboardApi as Mod, "../dashboardApi", false],
+  ["b2c/notifications/doors/useNotificationStream.ts", door_notif_useNotificationStream as Mod, leaf_notif_useNotificationStream as Mod,
+    "../useNotificationStream", false],
+  ["b2c/notifications/doors/useUnreadNotificationsCount.ts", door_notif_useUnreadNotificationsCount as Mod, leaf_notif_useUnreadNotificationsCount as Mod,
+    "../useUnreadNotificationsCount", false],
+  ["b2c/notifications/doors/notificationsApi.ts", door_notif_notificationsApi as Mod, leaf_notif_notificationsApi as Mod, "../notificationsApi", false],
+  ["b2c/notifications/doors/notificationRoute.ts", door_notif_notificationRoute as Mod, leaf_notif_notificationRoute as Mod, "../notificationRoute", false],
+  ["foundation/ui/doors/SidebarIcons.ts", door_ui_SidebarIcons as Mod, leaf_ui_SidebarIcons as Mod, "../SidebarIcons", true],
+  ["foundation/session/doors/authMessages.ts", door_session_authMessages as Mod, leaf_session_authMessages as Mod, "../authMessages", false],
+  ["foundation/session/doors/pendingVerification.ts", door_session_pendingVerification as Mod, leaf_session_pendingVerification as Mod,
+    "../pendingVerification", false],
+  ["foundation/auth/doors/authApi.ts", door_auth_authApi as Mod, authApiLeaf as Mod, "../authApi", false],
+  // AB#3846 final rewire pass B: whole-leaf door in the shape of the old bridge src/lib/resumeNavMemory.ts
+  ["candidate-features/ats/doors/resumeNavMemory.ts", door_ats_resumeNavMemory as Mod, leaf_ats_resumeNavMemory as Mod, "../store/resumeNavMemory", false],
 ];
 
 // one-name doors of a multi-export leaf: the door must export exactly these names (not the whole leaf)
 const PARTIAL_DOORS: Record<string, string[]> = {
   "foundation/auth/doors/isAuthenticated.ts": ["isAuthenticated"],
+  // AB#3807: only the names the module importers use (b2c/jobmatch Overview 7 + AnalysisContent 5; ats resumeatsapi and b2c/jobs
+  // fixResumeForJob use a subset)
+  "candidate-features/resume-core/doors/parserApi.ts": ["downloadResumePdf", "getMatchAnalytics", "getResume", "matchResumeAndJD",
+    "matcherDeleteSection", "matcherEnhanceApply", "matcherEnhanceRemove", "matcherUpdateSections", "parseJDFile", "parseJDText", "parseJDUrl",
+    "parseResume"],
   "assessment-runner/kit/doors/audioUtils.ts": ["getAvailableVoices", "textToSpeech"],
   // AB#3663 finish candidate-features/resume-builder rewire: only the names resume-builder imports (AB#3717 pass 2 added isResumeRegion,
   // domainSkillKeyForSlug and LIST_SECTION_KEYS for the files part 6 moved into the module)
@@ -289,15 +439,21 @@ const PARTIAL_DOORS: Record<string, string[]> = {
     ["DEFAULT_RESUME_REGION", "RESUME_REGIONS", "isResumeRegion", "trackRegionSave", "waitForPendingRegionSave", "withRegionPersonalFields"],
   "candidate-features/resume-core/doors/domainSkills.ts": ["DOMAIN_SKILLS", "domainSkillKeyForSlug", "findSkillCategory", "getSkillsForDomain",
     "isMissingBucket", "skillBucketIdKey", "skillCategoryApiName", "skillCategoryApiNames", "skillIdForBucket", "slugifySkillCategory"],
-  "candidate-features/resume-core/doors/blankEntries.ts": ["LIST_SECTION_KEYS", "withoutBlankEntries"],
+  // AB#3850 sync 1126b: develop2 #636's ResumeContext, sectionPayloadKeys and exportOptions use hasEntryContent
+  "candidate-features/resume-core/doors/blankEntries.ts": ["LIST_SECTION_KEYS", "hasEntryContent", "withoutBlankEntries"],
   "candidate-features/resume-core/doors/parseWarnings.ts": ["notifyOcrOutOfTime"],
   "candidate-features/enhancer/doors/appliedFixes.ts": ["countUserAppliedFixes"],
   "foundation/ui/doors/Skeleton.ts": ["Skeleton"],
+  "foundation/ui/doors/SkeletonLoader.ts": ["SkeletonLoader"],
+  "b2c/jobmatch/doors/MatchPenalties.ts": ["default"],
   "foundation/ui/doors/Button.ts": ["Button"],
   // AB#3690 finish pass candidate-features/ats: only the names the moved resumeatsapi.ts imports (AB#3797 pass 3 added the names the
   // resume-builder editor sections, score tab, preview, upload and context import)
-  "candidate-features/enhancer/doors/enhancerApi.ts": ["addSkillToEnhancedResume", "applyFix", "autoSaveEnhancedResume", "deleteFix", "deleteSectionItemFromEnhancedResume", "deleteSkillCategoryFromEnhancedResume", "deleteSkillFromEnhancedResume", "downloadEnhancedResume", "enhanceResume", "getEnhancedResume", "getNeedsValue", "parseResumeForEnhancer", "previewEnhancedResumePDFOnly", "renameSkillCategoryInEnhancedResume", "setEnhancedResumeRegion", "updateEnhancedResume"],
+  "candidate-features/enhancer/doors/enhancerApi.ts": ["addSkillToEnhancedResume", "applyFix", "autoSaveEnhancedResume", "deleteFix", "deleteSectionItemFromEnhancedResume", "deleteSkillCategoryFromEnhancedResume", "deleteSkillFromEnhancedResume", "downloadEnhancedResume", "enhanceResume", "getEnhancedResume", "getEnhancementHistory", "getNeedsValue", "parseResumeForEnhancer", "previewEnhancedResumePDFOnly", "renameSkillCategoryInEnhancedResume", "setEnhancedResumeRegion", "updateEnhancedResume"],
   "candidate-features/enhancer/doors/aiScanResponse.ts": ["PROJECTION_KEYS"],
+  // AB#3825 final pass A: the four calls the module importers use; signIn / signOut stay off every door (the @/api/authApi bridge wires the
+  // session cleanup hooks they run); AB#3825 also added getEnhancementHistory to the enhancer door above (b2c/app-shell Sidebar)
+  "foundation/auth/doors/authApi.ts": ["getGoogleLoginUrl", "getLinkedInLoginUrl", "refreshAccessToken", "resendVerificationEmail"],
 };
 
 // multi-target server-only door (4 re-exports from different leaves, so it is not a one-leaf DOORS row)
@@ -308,14 +464,25 @@ const MULTI_TARGET_DOORS = ["foundation/tracing/server.ts"];
 // (finishResumeBuilderRewire.test.ts).
 const TYPE_DOORS: Array<[string, string]> = [
   ["candidate-features/resume-core/doors/apiTypes.ts", "../types/api.types"],
+  // AB#3825 final pass A: the auth form types (session-ui SignUpModal); type identity checked at compile time in finalPassABridges.test.ts
+  ["foundation/session/doors/authTypes.ts", "../authTypes"],
+  ["candidate-features/resume-builder/doors/resumeContextTypes.ts", "../creation/_context/ResumeContext"],
+  ["candidate-features/resume-core/doors/resumeSchemaVersion.ts", "../resumeSchemaVersion"],
+  // AB#3829 resume-builder pass 5: the start page types moved out of the route file src/app/(resume)/builder/start/page.tsx, which imports them back
+  ["candidate-features/resume-builder/doors/startPageTypes.ts", "../start/startPageTypes"],
 ];
 
 // the exact type names each door re-exports through `export type { ... }` lines or inline `type X` items (AB#3717, Codex P3: a door's types
 // are pinned like its runtime names, so a door cannot quietly grow); a door that is not listed exports no named type
 const TYPE_EXPORTS: Record<string, string[]> = {
   "assessment-runner/coding/doors/CodeEditor.ts": ["CodeEditorProps"],
+  "b2c/support-chat/doors/TicketAttachmentLink.ts": ["TicketAttachmentLinkProps"],
   "candidate-features/enhancer/doors/enhancerApi.ts": ["BlankSlot"],
+  "candidate-features/resume-builder/doors/AISuggestions.ts": ["SuggestionSelectionMode"],
   "candidate-features/profile/doors/studentRecordSlot.ts": ["ProfileCollegeRecord", "ProfileStudentRecordState"],
+  "candidate-features/resume-builder/doors/startPageTypes.ts": ["Resume", "StartResume"],
+  "candidate-features/resume-builder/doors/resumeContextTypes.ts": ["CategorizedSkills", "CustomCategory", "CustomField", "CustomSection", "ResumeData", "ResumeStyle"],
+  "candidate-features/resume-core/doors/resumeSchemaVersion.ts": ["ResumeSchemaVersion"],
   "candidate-features/resume-core/doors/apiTypes.ts": ["ATSScore", "ATSSectionDeduction", "ATSSectionScore", "AtsDisplay", "EnhanceResumeResponse",
     "EnhancedSuggestion"],
   "candidate-features/resume-core/doors/domainSkills.ts": ["SkillCategory", "SkillDomain"],
@@ -323,6 +490,7 @@ const TYPE_EXPORTS: Record<string, string[]> = {
   "candidate-features/resume-core/doors/suggestionGenerationApi.ts": ["AIContentType"],
   "foundation/session-ui/doors/useCurrentUserId.ts": ["UseCurrentUserIdResult"],
   "foundation/ui/doors/Tabs.ts": ["Tab"],
+  "foundation/session/doors/authTypes.ts": ["ErrorState", "FormType", "LoadingState", "LoginForm", "SignUpForm", "ValidationError"],
 };
 const typeExports = (text: string): string[] =>
   [...text.matchAll(/\bexport\s+(type\s+)?\{([^}]*)\}\s*from\b/g)].flatMap((m) => m[2].split(",").map((s) => s.trim()).filter(Boolean)

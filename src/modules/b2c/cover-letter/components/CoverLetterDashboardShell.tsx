@@ -1,9 +1,9 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import Header from '@/components/layout/Header';
-import Sidebar from '@/components/layout/Sidebar';
-import { DashboardProvider } from '@/contexts/DashboardContext';
+import Header from '@/modules/b2c/app-shell/doors/Header';
+import Sidebar from '@/modules/b2c/app-shell/doors/Sidebar';
+import { DashboardProvider } from '@/modules/b2c/dashboard/doors/DashboardContext';
 
 export default function CoverLetterDashboardShell({ children }: { children: ReactNode }) {
   return (

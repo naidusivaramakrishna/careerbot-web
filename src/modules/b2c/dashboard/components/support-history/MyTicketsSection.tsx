@@ -13,8 +13,8 @@ import {
   RotateCcw,
   Ticket as TicketIcon,
 } from "lucide-react";
-import { getSupportTickets, type SupportTicket } from "@/api/chatbotApi";
-import { TICKET_STATUS_META, formatFeatureLabel } from "@/lib/ticketCategories";
+import { getSupportTickets, type SupportTicket } from "@/modules/b2c/support-chat/doors/chatbotApi";
+import { TICKET_STATUS_META, formatFeatureLabel } from "@/modules/b2c/support-chat/doors/ticketCategories";
 import { PriorityBadge, StatusBadge } from "./TicketBadges";
 import TicketDetailModal from "./TicketDetailModal";
 import { DATE_RANGES, PAGE_SIZES, formatDate, pageWindow, statusBucket, withinLastDays } from "./ticketView";

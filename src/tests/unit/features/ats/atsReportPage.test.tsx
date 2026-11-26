@@ -17,15 +17,15 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("@/modules/candidate-features/enhancer/enhancerApi", () => ({ enhanceResume: vi.fn(), getEnhancedResume: vi.fn() }));
 const clearStored = vi.hoisted(() => vi.fn());
-vi.mock("@/app/(resume)/builder/creation/_utils/fixedSuggestionsStorage", () => ({
+vi.mock("@/modules/candidate-features/resume-builder/creation/_utils/fixedSuggestionsStorage", () => ({
   clearStoredFixedSuggestions: clearStored,
   clearStoredFixedText: vi.fn(),
 }));
 
 // The report page refreshes the access token once when the account cannot be read.
 const refresh = vi.hoisted(() => vi.fn());
-vi.mock("@/api/authApi", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/api/authApi")>()),
+vi.mock("@/modules/foundation/auth/authApi", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/modules/foundation/auth/authApi")>()),
   refreshAccessToken: refresh,
 }));
 

@@ -2,7 +2,7 @@ import React from "react";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Overview from "@/app/(jobs)/jobmatch/_components/Overview";
-import { getMatchAnalytics, getResume, matchResumeAndJD, parseJDFile, parseJDText, parseJDUrl, parseResume } from "@/api/parserApi";
+import { getMatchAnalytics, getResume, matchResumeAndJD, parseJDFile, parseJDText, parseJDUrl, parseResume } from "@/modules/candidate-features/resume-core/parserApi";
 import { getExtensionSession } from "@/api/extensionApi";
 import { writeJobmatchSessionSnapshot } from "@/utils/jobmatchSession";
 import { patchAnalysisDraftScore } from "@/app/(jobs)/jobmatch/_components/analysis/analysisDraft";
@@ -10,7 +10,7 @@ import { patchAnalysisDraftScore } from "@/app/(jobs)/jobmatch/_components/analy
 // Each test renders the whole wizard and waits on a 1.5s results delay; on a loaded CI runner the default 5s is too tight.
 vi.setConfig({ testTimeout: 200000 });
 
-vi.mock("@/api/parserApi", () => ({
+vi.mock("@/modules/candidate-features/resume-core/parserApi", () => ({
   parseResume: vi.fn(), parseJDFile: vi.fn(), parseJDText: vi.fn(), parseJDUrl: vi.fn(),
   matchResumeAndJD: vi.fn(), getResume: vi.fn(), getMatchAnalytics: vi.fn(),
 }));
@@ -30,7 +30,7 @@ vi.mock("@/modules/b2c/jobmatch/analysis/AnalysisContent", () => ({
 }));
 vi.mock("@/modules/b2c/jobmatch/ui/LoadingAnimation", () => ({ default: () => <div>Analyzing</div> }));
 vi.mock("@/modules/b2c/jobmatch/wizard/JobMatchStartCard", () => ({ default: () => <div>Start card</div> }));
-vi.mock("@/components/ErrorPopupModal", () => ({ default: () => null }));
+vi.mock("@/modules/b2c/jobmatch/ui/ErrorPopupModal", () => ({ default: () => null }));
 
 const REASON = "Needs 8+ years of experience";
 const ineligible = { data: { match_id: "m1", match_result: { eligible: false, reason: REASON } }, match_id: "m1" };

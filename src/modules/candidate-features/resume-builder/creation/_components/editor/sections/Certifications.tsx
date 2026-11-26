@@ -8,13 +8,13 @@ import { RiEdit2Fill } from 'react-icons/ri';
 import { Trash2, ArrowLeft } from 'lucide-react';
 import { toast } from "sonner";
 import AddEntryButton from '../AddEntryButton';
-import { deleteResumeSectionItem } from "@/api/resumeApi";
+import { deleteResumeSectionItem } from "@/modules/candidate-features/resume-core/doors/resumeApi";
 import { deleteSectionItemFromEnhancedResume } from "@/modules/candidate-features/enhancer/doors/enhancerApi";
 import { suppressNextSectionAutosave, waitForSectionAutosaveBeforeDelete } from "../../../_utils/sectionDeleteGuard";
 import { useSearchParams } from "next/navigation";
 import SectionTipsPanel from "../SectionTipsPanel";
 import MonthYearPicker from "../MonthYearPicker";
-import { isNeverExpires } from "@/app/(resume)/templates/certificationLine";
+import { isNeverExpires } from "../../../../templates/certificationLine";
 
 const NEVER_EXPIRES_LABEL = "Never expires";
 // The same rule the templates use when they print (or leave out) the expiry.

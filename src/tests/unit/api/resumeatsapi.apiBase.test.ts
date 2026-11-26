@@ -14,7 +14,7 @@ vi.mock('@/modules/foundation/tracing/tracing', () => ({
   logApiRequest: vi.fn(), logApiResponse: vi.fn(), logApiError: vi.fn(),
 }));
 vi.mock('@/modules/candidate-features/enhancer/enhancerApi', () => ({ enhanceResume: vi.fn() }));
-vi.mock('@/api/parserApi', () => ({ getResume: vi.fn() }));
+vi.mock('@/modules/candidate-features/resume-core/parserApi', () => ({ getResume: vi.fn() }));
 
 // Env is stubbed BEFORE the module loads, as a real build inlines NEXT_PUBLIC_*
 // before any code runs. Importing first would let an import-time read pass

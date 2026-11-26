@@ -5,9 +5,9 @@ import { updateProfile } from '../userApi';
 import { ProfileData } from '../_types/ProfileData';
 import { useProfileContext } from '../context/ProfileContext';
 import { useDashboardRefresh } from '@/modules/foundation/dashboard-refresh/doors/dashboardRefresh';
-import { useAISuggestions } from '@/app/(resume)/builder/creation/_hooks/useAISuggestions';
-import AISuggestions from '@/app/(resume)/builder/creation/_components/editor/AISuggestions';
-import { InlineEditorContext } from '@/app/(resume)/builder/creation/_components/editor/InlineEditorContext';
+import { useAISuggestions } from '@/modules/candidate-features/resume-builder/doors/useAISuggestions';
+import AISuggestions from '@/modules/candidate-features/resume-builder/doors/AISuggestions';
+import { InlineEditorContext } from '@/modules/candidate-features/resume-builder/doors/InlineEditorContext';
 import { logger } from '@/modules/foundation/logger/doors/logger';
 import { formatPhoneNumber } from '../_utils/resumeMapper';
 

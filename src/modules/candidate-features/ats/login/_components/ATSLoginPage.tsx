@@ -7,7 +7,7 @@ import { Sparkles, Check, UploadCloud, FileCheck2, ShieldCheck, BarChart3, Refre
 import { FaFilePdf, FaFileWord } from "react-icons/fa";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { processResumeComplete, type ScanOptions, type ScanStage } from "@/modules/candidate-features/ats/api/resumeatsapi";
-import { startAtsScanClaim } from "@/lib/resumeNavMemory";
+import { startAtsScanClaim } from "../../store/resumeNavMemory";
 import ErrorModal from "./ErrorModal";
 import TargetRolePrompt from "@/modules/candidate-features/ats/_components/TargetRolePrompt";
 import { useElapsedSeconds } from "@/modules/assessment-runner/kit/doors/useElapsedSeconds";

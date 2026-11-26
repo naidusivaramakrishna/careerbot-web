@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { getBuilderScoreSuggestions, type BuilderScoreSuggestionsResponse } from "@/api/resumeApi";
+import { getBuilderScoreSuggestions, type BuilderScoreSuggestionsResponse } from "@/modules/candidate-features/resume-core/doors/resumeApi";
 
 // The server answers 503 while it prepares the suggestions for a resume (SCORE_STATE_BUSY): ask again shortly.
 const BUSY_RETRY_MS = 5000;

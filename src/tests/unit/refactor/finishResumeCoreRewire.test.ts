@@ -1,7 +1,7 @@
 /**
  * candidate-features/resume-core import rewire, pass 2 (AB#3644; pass 1 AB#3635 kept only useStructureNames -> ../structureNames). Owner
  * 2026-11-24 allows up to +1 KB raw page JS for finish/rewire PRs until Stage 5, so the rewires pass 1 reverted are applied again:
- * http/logger -> foundation doors, the api.types self-bridge (type-only) -> the module's own leaf (the resumeRegion / resumeApi self-bridge rewires are reverted: over +1 KB on three builder pages), the profile / resume-builder
+ * http/logger -> foundation doors, the api.types self-bridge (type-only) -> the module's own leaf (the resumeRegion / resumeApi self-bridge rewires were reverted here: over +1 KB on three builder pages; AB#3837 applied them later within the limit), the profile / resume-builder
  * values -> three small split doors, blankEntries moved into the module (bridge at src/utils/blankEntries.ts). Every old path stays a bridge, so
  * each pair must expose the very same runtime object (Object.is). Tests that exercise the moved files mock the LEAF paths (a mock of an old
  * bridge no longer reaches a moved file that imports the leaf). Remaining legacy imports are allow-listed below with the reason. Delete with the
@@ -40,15 +40,12 @@ const specifiers = (file: string) =>
 
 // legacy specifiers that stay on purpose, per file (only blockers: no home, W3 forbids the home, owner-held, shim)
 const KEPT_LEGACY: Record<string, string[]> = {
-  // ResumeContext (SHARED-NO-HOME, must not move): type-only imports
-  // @/lib/resumeRegion and the hooks' @/api/resumeApi were rewired to the own leaves and REVERTED: a next build showed they push builder/start,
-  // builder/start/list and templates pages past +1 KB raw (+1277 B); they stay on the old paths until Stage 5
-  "resumeApi.ts": ["@/app/(resume)/builder/creation/_context/ResumeContext", "@/lib/resumeRegion"],
   // (AB#3690 re-homed targetRole into this module: resumeMappers now imports ./targetRole)
-  "resumeMappers.ts": ["@/app/(resume)/builder/creation/_context/ResumeContext"],
-  // coverLetterResume / types/coverLetter live in b2c/cover-letter; W3 forbids the b2c home (cover-letter pass 2 owns them)
-  "hooks/useHasParsedResume.ts": ["@/api/resumeApi", "@/lib/coverLetterResume"],
-  "hooks/useLatestParsedResume.ts": ["@/api/resumeApi", "@/lib/coverLetterResume", "@/types/coverLetter"],
+  // AB#3802: resumeMappers' ResumeContext types go through the resume-builder type door; coverLetterResume moved into this module and the
+  // ResumeSchemaVersion type moved to ./resumeSchemaVersion (b2c/cover-letter re-exports both).
+  // AB#3837 (small finish pass 2) rewired the rest: resumeApi -> ./resumeRegion + the resume-builder type door (type-only ResumeContext
+  // types), the hooks -> ../resumeApi, parserApi -> the foundation/http and foundation/tracing split doors (guard:
+  // finishSmallModules2Rewire.test.ts). Only the institution shim is left:
   // layout shim that points at the old alias on purpose (tests mock it); real file src/hooks/useInstitutionResource.ts is college-owned
   "hooks/useInstitutionResource.ts": ["@/hooks/useInstitutionResource"],
 };
@@ -72,7 +69,7 @@ describe("resume-core import rewire: useStructureNames -> ../structureNames", ()
     expect(Object.is(oldHttp, doorHttp)).toBe(true);
     expect(Object.is(oldHttpClient, doorHttpClient)).toBe(true);
     expect(Object.is(oldLogger, logger)).toBe(true);
-    // reverted self-bridge pairs (still on the old paths) keep their identity guarantee too
+    // the self-bridge pairs (reverted here, rewired to the leaves by AB#3837) keep their identity guarantee too
     sameValues(oldRegion as Record<string, unknown>, newRegion as Record<string, unknown>);
     sameValues(oldResumeApi as Record<string, unknown>, newResumeApi as Record<string, unknown>);
     sameValues(oldBlank as Record<string, unknown>, newBlank as Record<string, unknown>);

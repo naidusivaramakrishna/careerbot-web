@@ -24,9 +24,9 @@
  *   refetch               re-issue the GET.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { getAllResumesUnified } from "@/api/resumeApi";
-import { hasCoverLetterUsableResume } from "@/lib/coverLetterResume";
-import type { ResumeSchemaVersion } from "@/types/coverLetter";
+import { getAllResumesUnified } from "../resumeApi";
+import { hasCoverLetterUsableResume } from "../coverLetterResume";
+import type { ResumeSchemaVersion } from "../resumeSchemaVersion";
 
 interface ParsedResumeBlob {
   resume_schema_version?: string;

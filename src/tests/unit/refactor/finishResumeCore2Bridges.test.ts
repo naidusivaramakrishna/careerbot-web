@@ -108,7 +108,9 @@ const SQ = "'use client';";
 type Item = [string, string, string | null, Mod, Mod, string[], string[]];
 const ITEMS: Item[] = [
   ["api/layoutOptions.ts", `${RC}layoutOptions.ts`, null, oldLayoutOptions as Mod, newLayoutOptions as Mod,
-    ["MAX_FONT_SIZE_PT", "MIN_FONT_SIZE_PT", "appendLayoutParams", "validFontSize"], []],
+    ["MAX_FONT_SIZE_PT", "MIN_FONT_SIZE_PT", "appendLayoutParams", "validFontSize",
+      // develop2 (2026-11-26 sync 1126b, AB#3850: develop2 1d4af52b, PR #636) added these exports to the moved file
+      "MAX_SECTION_NAME_LENGTH", "MAX_SECTION_TITLES", "MAX_SECTION_TITLE_LENGTH", "appendSectionTitles", "cleanSectionTitle"], []],
   ["api/resumeApi.ts", `${RC}resumeApi.ts`, null, oldResumeApi as Mod, newResumeApi as Mod, [
     "addSkillToCategory", "applyCatalogueToEnhancedResume", "applyCatalogueToResume", "applyTemplateToResume", "autoSaveResume",
     "createResumeFromParsed", "createResumeWithAuth", "deleteResumeSection", "deleteResumeSectionItem", "deleteSkillById", "deleteSkillCategory",
@@ -143,15 +145,21 @@ const ITEMS: Item[] = [
     ["SECTION_ROUTES", "getAllSections", "getSectionRoute", "isValidSection"], []],
 ];
 
-// the relative imports each moved file had at its old path (byte-identical, so unchanged); empty = none
+// the relative imports each moved file has now: the ones it had at its old path (byte-identical move) plus the later rewires noted per row;
+// empty = none
 const RELATIVE: Record<string, string[]> = {
   // AB#3644 pass 2: ./userApi shim removed (resumeApi reads the profile through the profile split door); ./types/api.types replaces the self-bridge
-  [`${RC}resumeApi.ts`]: ["./layoutOptions", "./types/api.types", "./types/api.types"],
+  // AB#3837 small finish pass 2: ./resumeRegion replaces the @/lib/resumeRegion self-bridge
+  [`${RC}resumeApi.ts`]: ["./resumeRegion", "./layoutOptions", "./types/api.types", "./types/api.types"],
   [`${RC}resumeParsingApi.ts`]: ["./types/api.types"],
   // AB#3690: ./targetRole (targetRole re-homed into resume-core; it replaced the @/utils/targetRole bridge)
   [`${RC}resumeMappers.ts`]: ["./targetRole", "./blankEntries"],
   [`${RC}components/templates/index.ts`]: ["./TemplatePreviewRenderer"],
   [`${RC}hooks/useStructureNames.ts`]: ["../structureNames", "./useInstitutionResource"],
+  // AB#3802: coverLetterResume moved into this module, ResumeSchemaVersion type moved to ./resumeSchemaVersion
+  // AB#3837: ../resumeApi replaces the @/api/resumeApi self-bridge
+  [`${RC}hooks/useHasParsedResume.ts`]: ["../resumeApi", "../coverLetterResume"],
+  [`${RC}hooks/useLatestParsedResume.ts`]: ["../resumeApi", "../coverLetterResume", "../resumeSchemaVersion"],
 };
 
 // layout shims: [file under src/, exact text, the old alias it re-exports, its module, the shim module]

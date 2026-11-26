@@ -1,5 +1,5 @@
 import React from "react";
-import { TICKET_STATUS_META } from "@/lib/ticketCategories";
+import { TICKET_STATUS_META } from "@/modules/b2c/support-chat/doors/ticketCategories";
 import { statusBucket } from "./ticketView";
 
 const statusPillClass = (color: string): string => {

@@ -14,7 +14,7 @@ vi.mock("@/modules/candidate-features/resume-builder/creation/_context/ResumeCon
   useResume: () => ({ resumeData: {}, setResumeData: vi.fn(), resumeSource: "builder" }),
 }));
 vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams() }));
-vi.mock("@/api/resumeApi", () => ({ deleteResumeSectionItem: vi.fn() }));
+vi.mock("@/modules/candidate-features/resume-core/resumeApi", () => ({ deleteResumeSectionItem: vi.fn() }));
 vi.mock("@/modules/candidate-features/enhancer/enhancerApi", () => ({ deleteSectionItemFromEnhancedResume: vi.fn() }));
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn(), warning: vi.fn() } }));
 

@@ -30,7 +30,7 @@ vi.mock("@/modules/candidate-features/resume-builder/creation/_hooks/useValidati
 vi.mock("next/navigation", () => ({
   useSearchParams: () => ({ get: () => null }),
 }));
-vi.mock("@/api/resumeApi", () => ({
+vi.mock("@/modules/candidate-features/resume-core/resumeApi", () => ({
   deleteResumeSectionItem: vi.fn(),
 }));
 vi.mock("@/modules/candidate-features/enhancer/enhancerApi", () => ({
