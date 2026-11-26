@@ -113,8 +113,8 @@ const SUI = "modules/foundation/session-ui/";
 type Pair = [string, string];
 const REWIRED: Array<[string, string, Pair[]]> = [
   [`${SH}TicketBadges.tsx`, "71513ebe1503849a243fdd5a74308867455a53999f839ad493ed0bc4d848c32c", [[`"${TC}"`, '"@/lib/ticketCategories"']]],
-  [`${SH}MyTicketsSection.tsx`, "68f557cd3a00af03f805ac13ca248307fc0a1b9660f35d1c68f981cc796ce33a", [[`"${TC}"`, '"@/lib/ticketCategories"']]],
-  [`${SH}TicketDetailModal.tsx`, "0c5ded754f7d013734ed1f1461ff2794dd875bd1b1f096133d24d4c1aac64338", [[`"${TC}"`, '"@/lib/ticketCategories"']]],
+  [`${SH}MyTicketsSection.tsx`, "68f557cd3a00af03f805ac13ca248307fc0a1b9660f35d1c68f981cc796ce33a", [[`"${TC}"`, '"@/lib/ticketCategories"']]], // gitleaks:allow (sha256 file pin, not a secret)
+  [`${SH}TicketDetailModal.tsx`, "0c5ded754f7d013734ed1f1461ff2794dd875bd1b1f096133d24d4c1aac64338", [[`"${TC}"`, '"@/lib/ticketCategories"']]], // gitleaks:allow (sha256 file pin, not a secret)
   [`${SH}ticketView.ts`, "1bcdcd7512d260f50e52b32e77eadad7bc715b306622471cd935de03a1213d2c", [[`"${TC}"`, '"@/lib/ticketCategories"']]],
   ["modules/b2c/dashboard/dashboardApi.ts", "6d0a15ca4ca41e08a7a0c66847ea40fe24c8d8ba426dc80dbf9bf778cd83c822", [[`'${HTTP}'`, "'@/lib/http'"]]],
   ["modules/b2c/dashboard/insightsApi.ts", "e7c9eb24380c3922147217fcb4e9689e0ba3878bb38d5cdcf01607cf0d44e745", [[`'${HTTP}'`, "'@/lib/http'"]]],
