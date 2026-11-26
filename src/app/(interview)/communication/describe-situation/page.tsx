@@ -26,7 +26,7 @@ import type { AudioStatusResponse, CurrentQuestionResponse } from '@/api/communi
 import { getProfile } from '@/api/userApi';
 import logger from '@/lib/logger';
 import { validateAudioBlob, formatDuration, formatFileSize } from '@/utils/audioUtils';
-import { shouldShowSectionStartModal } from '../components/sectionResume';
+import { shouldShowSectionStartModal, useSectionQuestionNumber } from '../components/sectionResume';
 
 const AudioRecorder = dynamic(() => import('../components/AudioRecorder'), { loading: () => <div className="flex items-center justify-center p-8"><div className="animate-pulse">Loading...</div></div>, ssr: false });
 const AssessmentSidebar = dynamic(() => import('../components/AssessmentSidebar'), { loading: () => <div className="hidden h-full w-56 shrink-0 bg-gray-100 animate-pulse lg:block xl:w-60" /> });
@@ -60,7 +60,7 @@ export default function SituationExplainingPage() {
 
   // ✅ Track section-specific question number for display only (1 of 1 for "Situation Explaining")
   // Note: currentQuestion.question_number remains global for backend upload API
-  const [sectionQuestionNumber] = useState(1);
+  const [sectionQuestionNumber] = useSectionQuestionNumber('describe-situation', resumeOnReload);
   const SECTION_TOTAL_QUESTIONS = 1; // Total questions in this section
 
   // Fetch current question from API

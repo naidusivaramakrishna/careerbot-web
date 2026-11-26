@@ -42,6 +42,7 @@ const mocks = vi.hoisted(() => ({
   getReport: vi.fn(),
   downloadReportPdf: vi.fn(),
   buildWsUrl: vi.fn((url: string) => `ws://test.local${url}`),
+  evaluateLiveSessionVideo: vi.fn(() => Promise.resolve()),
   isAuthenticated: false,
   authLoading: false,
   setPendingAvatarSession: vi.fn(),
@@ -80,6 +81,7 @@ vi.mock("@/api/mockInterviewApi", () => ({
   getReport: mocks.getReport,
   downloadReportPdf: mocks.downloadReportPdf,
   buildWsUrl: mocks.buildWsUrl,
+  evaluateLiveSessionVideo: mocks.evaluateLiveSessionVideo,
 }));
 
 // The role-setup screen requires a saved resume; resumeApi is otherwise real.
@@ -283,6 +285,7 @@ export function installMockInterviewPageHarness(warmImports: Array<() => Promise
     mocks.getParsedResumes.mockResolvedValue([]);
     mocks.stageState = { notes_generated: false, english_read: false, practice_answered: 0, practice_total: 0, readiness_passed: false, history_count: 0 };
     mocks.buildWsUrl.mockImplementation((url: string) => `ws://test.local${url}`);
+    mocks.evaluateLiveSessionVideo.mockImplementation(() => Promise.resolve());
     MockAudio.instances = [];
     MockWebSocket.instances = [];
     MockAudioContext.gainInstances = [];

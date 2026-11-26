@@ -11,7 +11,7 @@ import {
 } from '@/api/communicationApi';
 import logger from '@/lib/logger';
 import { validateAudioBlob, formatDuration, formatFileSize } from '@/utils/audioUtils';
-import { shouldShowSectionStartModal } from '../components/sectionResume';
+import { shouldShowSectionStartModal, useSectionQuestionNumber } from '../components/sectionResume';
 
 // ✅ Lazy load heavy components for faster route transitions
 const AudioRecorder = dynamic(() => import('../components/AudioRecorder'), {
@@ -45,7 +45,7 @@ export default function AssessmentMain() {
   const [error, setError] = useState('');
   const [, setValidationWarning] = useState('');
 
-  const [sectionQuestionNumber, setSectionQuestionNumber] = useState(1);
+  const [sectionQuestionNumber, setSectionQuestionNumber] = useSectionQuestionNumber('see-and-repeat', resumeOnReload);
   const SECTION_TOTAL_QUESTIONS = 8;
 
   const [audioRecordings, setAudioRecordings] = useState<{ [questionId: string]: Blob }>({});
