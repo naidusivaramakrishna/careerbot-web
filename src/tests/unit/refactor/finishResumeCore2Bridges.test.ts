@@ -143,7 +143,8 @@ const ITEMS: Item[] = [
     ["SECTION_ROUTES", "getAllSections", "getSectionRoute", "isValidSection"], []],
 ];
 
-// the relative imports each moved file had at its old path (byte-identical, so unchanged); empty = none
+// the relative imports each moved file has now: the ones it had at its old path (byte-identical move) plus the later rewires noted per row;
+// empty = none
 const RELATIVE: Record<string, string[]> = {
   // AB#3644 pass 2: ./userApi shim removed (resumeApi reads the profile through the profile split door); ./types/api.types replaces the self-bridge
   // AB#3837 small finish pass 2: ./resumeRegion replaces the @/lib/resumeRegion self-bridge

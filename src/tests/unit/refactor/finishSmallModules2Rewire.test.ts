@@ -30,7 +30,7 @@ import * as leafResumeApi from "@/modules/candidate-features/resume-core/resumeA
 import type { CustomField as OldCustomField, CustomSection as OldCustomSection } from "@/app/(resume)/builder/creation/_context/ResumeContext";
 import type { CustomField as DoorCustomField, CustomSection as DoorCustomSection } from "@/modules/candidate-features/resume-builder/doors/resumeContextTypes";
 
-import { SRC, resolveSpec, walkTest } from "./mockWalkAB3690";
+import { SRC, factsOf, isTestSide, resolveSpec, walkTest } from "./mockWalkAB3690";
 
 const read = (p: string) => readFileSync(join(SRC, p), "utf8");
 const sha = (t: string) => createHash("sha256").update(t).digest("hex");
@@ -59,13 +59,14 @@ const REWIRES: Array<[string, string, string]> = [
 const TYPE_ONLY = new Set(["@/app/(resume)/builder/creation/_context/ResumeContext"]);
 
 // tests whose vi.mock of a bypassed old path was repointed to the leaf in this PR (the leaf mock replaces the module for the old bridge,
-// the split door and the leaf alike)
-const LEAF_MOCKERS: string[] = [
-  "tests/unit/api/downloadResumePdfStyledBody.test.ts",
-  "tests/unit/api/parserApi.authErrors.test.ts",
-  "tests/unit/api/parserApi.downloadContract.test.ts",
-  "tests/unit/features/jobmatch/customizationBackendContract.test.ts",
-  "tests/unit/features/jobmatch/Overview.test.tsx",
+// the split door and the leaf alike): [test file under src/, old id it no longer mocks, leaf id it mocks now]
+const TRACING = ["@/lib/tracing", "@/modules/foundation/tracing/tracing"] as const;
+const LEAF_MOCKERS: Array<readonly [string, string, string]> = [
+  ["tests/unit/api/downloadResumePdfStyledBody.test.ts", ...TRACING],
+  ["tests/unit/api/parserApi.authErrors.test.ts", ...TRACING],
+  ["tests/unit/api/parserApi.downloadContract.test.ts", ...TRACING],
+  ["tests/unit/features/jobmatch/customizationBackendContract.test.ts", ...TRACING],
+  ["tests/unit/features/jobmatch/Overview.test.tsx", "@/components/ErrorPopupModal", "@/modules/b2c/jobmatch/ui/ErrorPopupModal"],
 ];
 
 const walk = (dir: string): string[] =>
@@ -75,7 +76,7 @@ const walk = (dir: string): string[] =>
   });
 const testFiles = () => walk(SRC).filter((f) => /\.(test|spec)\.[cm]?[jt]sx?$/.test(f));
 
-/** Targets of vi.spyOn(ns, ...) where `ns` is a namespace import (`import * as ns from "<spec>"`) of the test file (TypeScript AST). */
+/** Targets of vi.spyOn(ns, ...) where `ns` is a namespace import (`import * as ns from "<spec>"`) of the same file (TypeScript AST). */
 const namespaceSpies = (file: string, text: string): Set<string> => {
   const sf = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, /\.[jt]sx$/.test(file) ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
   const ns = new Map<string, string>();
@@ -98,7 +99,8 @@ const namespaceSpies = (file: string, text: string): Set<string> => {
 /**
  * "<test> mocks <old> and loads <file>" for every test that loads a rewired file at runtime and still replaces the old path it bypasses:
  * a vi.mock / doMock of it (the test's own or a running helper's, mockWalkAB3690.walkTest; a computed mock id counts as a possible one) or a
- * vi.spyOn on a namespace import of it (a spy on the old bridge's namespace never reaches the leaf the rewired file now loads).
+ * vi.spyOn on a namespace import of it, in the test or in any test-side helper the test runs (walkTest's reached set; a spy on the old
+ * bridge's namespace never reaches the leaf the rewired file now loads).
  */
 const offenders = (files: Map<string, string> = new Map(testFiles().map((f) => [f, readFileSync(f, "utf8")]))) => {
   const pairs = REWIRES.filter(([, old]) => !TYPE_ONLY.has(old)).map(([file, old]) => ({
@@ -110,7 +112,10 @@ const offenders = (files: Map<string, string> = new Map(testFiles().map((f) => [
   const out: string[] = [];
   for (const [f, text] of files) {
     const w = walkTest(f, text);
-    const spies = namespaceSpies(f, text);
+    const spies = new Set<string>();
+    for (const h of [f, ...[...w.reached].filter((r) => r !== f && isTestSide(r))]) {
+      for (const s of namespaceSpies(h, h === f ? text : readFileSync(h, "utf8"))) spies.add(s);
+    }
     for (const p of pairs) {
       if ((w.mocked.has(p.target) || spies.has(p.target) || w.computed) && w.reached.has(p.file)) out.push(`${rel(f)} mocks ${p.old} and loads ${rel(p.file)}`);
     }
@@ -172,11 +177,11 @@ describe("small finish pass 2 (AB#3837): imports", () => {
     expect(offenders()).toEqual([]);
   });
 
-  it("the leaf mockers mock the leaves, not the old paths", () => {
-    for (const f of LEAF_MOCKERS) {
-      const text = read(f);
-      for (const [, old] of REWIRES) expect(text.includes(`"${old}"`) || text.includes(`'${old}'`), `${f} ${old}`).toBe(false);
-    }
+  it.each(LEAF_MOCKERS)("%s mocks %s no more, it mocks %s", (file, old, leaf) => {
+    const ids = factsOf(join(SRC, file), read(file)).mocks.map((m) => m.id);
+    expect(ids).not.toContain(old);
+    expect(ids).toContain(leaf);
+    expect(resolveSpec(join(SRC, file), leaf), leaf).toBeTruthy();
   });
 
   it("revert proof: the scan flags a test that mocks a bypassed old path and loads the rewired file", () => {
@@ -191,6 +196,11 @@ describe("small finish pass 2 (AB#3837): imports", () => {
     // a vi.spyOn on a namespace import of the old bridge is flagged too
     expect(offenders(new Map([[fake, `import * as region from "@/lib/resumeRegion";\nimport X from "@/modules/candidate-features/resume-core/resumeApi";\n` +
       `vi.spyOn(region, "getSavedResumeRegion");\n`]]))).toEqual([`tests/unit/__fake_small2__.test.tsx mocks @/lib/resumeRegion and loads ${RC}resumeApi.ts`]);
+    // ... also when the spy sits in a test-side helper the test runs (fixture finishSmallModules2Rewire.fixture.ts), not when it is fully mocked
+    const HELPER = "@/tests/unit/refactor/finishSmallModules2Rewire.fixture";
+    const viaHelper = `import "${HELPER}";\nimport X from "@/modules/candidate-features/resume-core/resumeApi";\n`;
+    expect(offenders(new Map([[fake, viaHelper]]))).toEqual([`tests/unit/__fake_small2__.test.tsx mocks @/lib/resumeRegion and loads ${RC}resumeApi.ts`]);
+    expect(offenders(new Map([[fake, viaHelper + `vi.mock("${HELPER}", () => ({}));\n`]]))).toEqual([]);
     // a full mock of the rewired file keeps it out: nothing to flag
     expect(offenders(new Map([[fake, `import X from "@/modules/candidate-features/resume-core/parserApi";\nvi.mock("@/lib/http", () => ({}));\n` +
       `vi.mock("@/modules/candidate-features/resume-core/parserApi", () => ({}));\n`]]))).toEqual([]);
