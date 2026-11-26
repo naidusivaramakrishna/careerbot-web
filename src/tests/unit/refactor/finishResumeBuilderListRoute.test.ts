@@ -11,7 +11,7 @@
  * Proves: (1) the route file is develop2's file (1d4af52b) with exactly these lines changed, each row a specifier-only change of one static
  * import line; (2) each new specifier is a doors/<name> split door (never an index) that re-exports exactly the leaf the old bridge
  * re-exports; (3) every runtime name each rewired import takes is the very same value (Object.is) at the old and the new specifier;
- * (4) the type move is verbatim and the route, shim, door and leaf name one type (tsc), the shim loads no code; (5) no test that loads the
+ * (4) the type move is verbatim, the route's type is the door's (tsc), the door and the shim re-export the leaf (exact text), the shim loads no code; (5) no test that loads the
  * route mocks an old path it bypasses now, the two repointed leaf mocks reach no other product module, and no product file loads the route;
  * (6) resume-builder imports nothing outside src/modules (type-only included), is listed as finished and has its index.ts front door;
  * (7) the apiTypes door changed by one type line and its header comment only.
@@ -228,7 +228,7 @@ describe("finish candidate-features/resume-builder: the resume list route (AB#38
     if (!names.length) expect(newSpec).toBe("@/modules/candidate-features/resume-core/doors/apiTypes");
   }, 60_000);
 
-  it("(4) the Resume type moved verbatim; the route, the shim, the door and the leaf name one type; the shim loads no code", async () => {
+  it("(4) the Resume type moved verbatim; the route takes it from the door, the door and the shim re-export the leaf; the shim loads no code", () => {
     const d2 = gitShow(AB3851_ROUTE_D2, AB3851_ROUTE);
     expect(d2.split(`\n\n${AB3851_RESUME_TYPE}`)).toHaveLength(2);
     expect(read(AB3851_TYPES_LEAF)).toBe(
@@ -239,14 +239,13 @@ describe("finish candidate-features/resume-builder: the resume list route (AB#38
     expect(gitShow(BASE, AB3851_SHIM)).toBe(AB3851_SHIM_BEFORE);
     expect(read(AB3851_SHIM)).toBe(AB3851_SHIM_AFTER);
     expect(undoAB3851(AB3851_SHIM, read(AB3851_SHIM))).toBe(AB3851_SHIM_BEFORE);
-    // the leaf and the shim as inline type queries (a static import of a module's inner file from a test is a W6 boundary finding)
-    type LeafResume = import("@/modules/candidate-features/resume-builder/start/list/listPageTypes").Resume;
-    type ShimResume = import("@/modules/candidate-features/resume-builder/start/list/page").Resume;
-    expectTypeOf<RouteResume>().toEqualTypeOf<LeafResume>();
-    expectTypeOf<ShimResume>().toEqualTypeOf<LeafResume>();
-    expectTypeOf<DoorResume>().toEqualTypeOf<LeafResume>();
-    const shim = (await import(/* @vite-ignore */ aliasOf(AB3851_SHIM))) as Mod;
-    expect(Object.keys(shim)).toEqual([]);
+    // the route's type is the door's (tsc); the door, the leaf and the shim are pinned by their exact text (the door in splitDoors.test.ts:
+    // a type-only re-export of exactly Resume from ../start/list/listPageTypes), so no test names a module-internal file (W6, Codex r2 P2)
+    expectTypeOf<RouteResume>().toEqualTypeOf<DoorResume>();
+    expect(read(`${MODULE}/doors/listPageTypes.ts`).split("\n").filter((l) => l && !l.startsWith("//")))
+      .toEqual(["export type { Resume } from '../start/list/listPageTypes';"]);
+    // the shim loads nothing at run time (type-only re-export; read from the AST, not imported)
+    expect(factsOf(abs(AB3851_SHIM), read(AB3851_SHIM)).loads).toEqual([]);
   });
 
   it("(5) the list page test mocks the ResumeCard and DownloadModal leaves, not their old paths", () => {
