@@ -118,6 +118,9 @@ export function claimSectionOrderSeed(
   return seed;
 }
 
+/** A section only a template that lists it offers. Declaration is the government template's: nothing else adds it. */
+const isTemplateDecided = (name: string) => TEMPLATE_ONLY_SECTIONS.has(name) || name === "Declaration";
+
 /**
  * A template choice. For a known resume the order is that resume's, and nothing else is touched (no seed is left for
  * an unrelated resume). With no resume id (the choice is made before a resume exists) it becomes the seed.
@@ -127,12 +130,12 @@ export function applyTemplateSectionOrder(
   resumeId: string | null | undefined,
   order: string[],
 ): string[] {
-  // A section the user hid stays hidden under another template; it can still be added back from "Add New Sections".
+  // A section the user hid stays hidden under another template; only "Unhide Section" shows it again.
   const hidden = new Set(peekHiddenSections(email, resumeId));
-  // A section only some templates have (Vessels Operated, Research Grants, ...) that this template does not list is no
-  // hidden row of the editor list under it (the template decides those sections), but it stays hidden: switching back to
-  // a template that lists it must not print it again (peekHiddenOffTemplate).
-  const notOwned = [...hidden].filter((name) => TEMPLATE_ONLY_SECTIONS.has(name) && !order.includes(name));
+  // A section only some templates have (Vessels Operated, Research Grants, Declaration, ...) that this template does not
+  // list is no hidden row of the editor list under it (the template decides those sections), but it stays hidden:
+  // switching back to a template that lists it must not print it again (peekHiddenOffTemplate).
+  const notOwned = [...hidden].filter((name) => isTemplateDecided(name) && !order.includes(name));
   if (resumeId) saveNames(hiddenOffTemplateKey(email, resumeId), notOwned);
   const applied = hidden.size ? order.filter((name) => !hidden.has(name)) : order;
   if (resumeId) saveSectionOrder(email, resumeId, applied);

@@ -363,3 +363,29 @@ describe("the editor list after a template change, with Vessels Operated hidden"
     expect(published).not.toContain("Vessels Operated");
   }, 60000);
 });
+
+// Declaration is the government template's own section: like the ones above, only a template that lists it has its row
+describe("a hidden Declaration, with the template changed", () => {
+  const GOVERNMENT = [...ORDER, "Declaration"];
+  const hideDeclarationOfR1 = () => {
+    saveSectionOrder(EMAIL, "R1", ORDER);
+    saveHiddenLayout(EMAIL, "R1", GOVERNMENT);
+    setSectionRemoved(EMAIL, "R1", "Declaration", "");
+  };
+
+  it("has no row under a template without it, so it cannot be unhidden onto that template", async () => {
+    hideDeclarationOfR1();
+    applyTemplateSectionOrder(EMAIL, "R1", ORDER);
+    await open();
+    expect(rows()).not.toContain("Declaration");
+  }, 60000);
+
+  it("is a hidden row again, not printed, back on the government template (control)", async () => {
+    hideDeclarationOfR1();
+    applyTemplateSectionOrder(EMAIL, "R1", ORDER);
+    expect(applyTemplateSectionOrder(EMAIL, "R1", GOVERNMENT)).toEqual(ORDER);
+    await open();
+    expect(isHidden("Declaration")).toBe(true);
+    expect(published).not.toContain("Declaration");
+  }, 60000);
+});
