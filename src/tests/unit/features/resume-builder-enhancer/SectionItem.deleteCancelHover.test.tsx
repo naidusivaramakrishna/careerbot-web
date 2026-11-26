@@ -9,7 +9,7 @@ import { describe, it, expect, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import "@testing-library/jest-dom";
 
-vi.mock("@/api/resumeApi", () => ({ deleteResumeSection: vi.fn() }));
+vi.mock("@/modules/candidate-features/resume-core/resumeApi", () => ({ deleteResumeSection: vi.fn() }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 import SectionItem from "@/app/(resume)/builder/creation/_components/editor/SectionItem";

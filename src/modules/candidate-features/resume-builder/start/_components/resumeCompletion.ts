@@ -1,4 +1,4 @@
-import type { ResumeResponse } from "@/api/resumeApi";
+import type { ResumeResponse } from "@/modules/candidate-features/resume-core/doors/resumeApi";
 import { normalizeResumeData } from "../../creation/_lib/normalizeResumeData";
 import { mapParserOutputToBuilderData } from "@/modules/candidate-features/resume-core/doors/resumeMappers";
 

@@ -12,7 +12,7 @@ const search: { source: string | null } = { source: null };
 vi.mock('@/modules/candidate-features/resume-builder/creation/_context/ResumeContext', () => ({ useResume: () => ctx.value }));
 vi.mock('next/navigation', () => ({ useSearchParams: () => ({ get: () => search.source }) }));
 vi.mock('@/modules/candidate-features/resume-builder/creation/_components/editor/SectionTipsPanel', () => ({ default: () => null }));
-vi.mock('@/api/userApi', () => ({ getProfile: vi.fn().mockResolvedValue({ email: 'account@example.com' }) }));
+vi.mock('@/modules/candidate-features/profile/userApi', () => ({ getProfile: vi.fn().mockResolvedValue({ email: 'account@example.com' }) }));
 vi.mock('@/modules/foundation/logger/logger', () => ({ default: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() } }));
 
 import PersonalInfo from '@/app/(resume)/builder/creation/_components/editor/sections/PersonalInfo';

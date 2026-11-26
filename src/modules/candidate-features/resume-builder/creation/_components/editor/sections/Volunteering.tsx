@@ -7,7 +7,7 @@ import { RiEdit2Fill } from 'react-icons/ri';
 import { toast } from "sonner";
 import { Trash2, ArrowLeft } from 'lucide-react';
 import AddEntryButton from '../AddEntryButton';
-import { deleteResumeSectionItem } from "@/api/resumeApi";
+import { deleteResumeSectionItem } from "@/modules/candidate-features/resume-core/doors/resumeApi";
 import { deleteSectionItemFromEnhancedResume } from "@/modules/candidate-features/enhancer/doors/enhancerApi";
 import { waitForSectionAutosaveBeforeDelete } from "../../../_utils/sectionDeleteGuard";
 import { useSearchParams } from "next/navigation";

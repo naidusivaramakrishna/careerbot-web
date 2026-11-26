@@ -6,7 +6,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import "@testing-library/jest-dom";
 
-vi.mock("@/api/resumeApi", () => ({
+vi.mock("@/modules/candidate-features/resume-core/resumeApi", () => ({
   deleteResumeSection: vi.fn(),
   updateResume: vi.fn().mockResolvedValue({}),
   getAllResumes: vi.fn().mockResolvedValue([]),

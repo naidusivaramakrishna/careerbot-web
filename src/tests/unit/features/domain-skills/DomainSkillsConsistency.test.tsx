@@ -69,7 +69,7 @@ vi.mock('@/modules/candidate-features/resume-builder/templates/Template3', () =>
 vi.mock('@/modules/candidate-features/resume-builder/templates/Template4', () => domainProbe('Template4'));
 
 const { mockDeleteSkillCategory } = vi.hoisted(() => ({ mockDeleteSkillCategory: vi.fn() }));
-vi.mock('@/api/resumeApi', () => ({
+vi.mock('@/modules/candidate-features/resume-core/resumeApi', () => ({
   addSkillToCategory: vi.fn().mockResolvedValue({ id: 'new-id' }),
   deleteSkillCategory: (...args: unknown[]) => mockDeleteSkillCategory(...args),
   deleteSkillById: vi.fn().mockResolvedValue(undefined),

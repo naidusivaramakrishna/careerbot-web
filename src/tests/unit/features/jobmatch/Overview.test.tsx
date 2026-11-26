@@ -30,7 +30,7 @@ vi.mock("@/modules/b2c/jobmatch/analysis/AnalysisContent", () => ({
 }));
 vi.mock("@/modules/b2c/jobmatch/ui/LoadingAnimation", () => ({ default: () => <div>Analyzing</div> }));
 vi.mock("@/modules/b2c/jobmatch/wizard/JobMatchStartCard", () => ({ default: () => <div>Start card</div> }));
-vi.mock("@/components/ErrorPopupModal", () => ({ default: () => null }));
+vi.mock("@/modules/b2c/jobmatch/ui/ErrorPopupModal", () => ({ default: () => null }));
 
 const REASON = "Needs 8+ years of experience";
 const ineligible = { data: { match_id: "m1", match_result: { eligible: false, reason: REASON } }, match_id: "m1" };

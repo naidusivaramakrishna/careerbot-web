@@ -78,7 +78,7 @@ import { useResume, CustomSection } from "../../_context/ResumeContext";
 import { InlineEditorContext } from "./InlineEditorContext";
 import { reloadAndOpenSection, useModalMountVersion } from "../../_hooks/useModalMountVersion";
 import { useSavedResumeSnapshot } from "../../_hooks/useSavedResumeSnapshot";
-import { updateResume, getAllResumes, autoSaveResume, transformCustomSectionsForBackend } from "@/api/resumeApi";
+import { updateResume, getAllResumes, autoSaveResume, transformCustomSectionsForBackend } from "@/modules/candidate-features/resume-core/doors/resumeApi";
 import { autoSaveEnhancedResume, updateEnhancedResume } from "@/modules/candidate-features/enhancer/doors/enhancerApi";
 import { getAccountEmail, getActiveTemplateDomain } from "../../../templates/_utils/activeTemplateDomain";
 import { findSoftSkillSuggestion, getSectionValue, isSameCardStillPending, suggestionsToConfirm, toSuggestionSectionKey } from "../../_utils/suggestionSection";

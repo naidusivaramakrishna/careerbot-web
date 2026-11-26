@@ -32,7 +32,7 @@ vi.mock('@/modules/candidate-features/resume-core/hooks/useCatalogues', () => ({
   useCatalogues: () => ({ catalogues: [], loading: false, error: null, getCatalogue: vi.fn(), getCataloguesMap: () => ({}) }),
 }));
 const { mockApply } = vi.hoisted(() => ({ mockApply: vi.fn() }));
-vi.mock('@/api/resumeApi', () => ({
+vi.mock('@/modules/candidate-features/resume-core/resumeApi', () => ({
   applyCatalogueToResume: (...args: unknown[]) => mockApply(...args),
 }));
 

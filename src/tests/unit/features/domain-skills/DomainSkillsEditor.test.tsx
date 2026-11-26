@@ -85,7 +85,7 @@ vi.mock('@/modules/candidate-features/resume-builder/creation/_components/editor
 const mockDeleteSkillById = vi.fn().mockResolvedValue(undefined);
 const mockRenameCategory = vi.fn().mockResolvedValue(undefined);
 const mockRenameEnhanced = vi.fn().mockResolvedValue(undefined);
-vi.mock('@/api/resumeApi', () => ({
+vi.mock('@/modules/candidate-features/resume-core/resumeApi', () => ({
   addSkillToCategory: vi.fn().mockResolvedValue({ id: 'new-id' }),
   deleteSkillCategory: vi.fn().mockResolvedValue(undefined),
   renameSkillCategory: (...args: unknown[]) => mockRenameCategory(...args),
@@ -99,7 +99,7 @@ vi.mock('@/modules/candidate-features/enhancer/enhancerApi', () => ({
   renameSkillCategoryInEnhancedResume: (...args: unknown[]) => mockRenameEnhanced(...args),
 }));
 // Template storage is scoped by the logged-in account's email (getProfile).
-vi.mock('@/api/userApi', () => ({
+vi.mock('@/modules/candidate-features/profile/userApi', () => ({
   getProfile: vi.fn().mockResolvedValue({ email: 'user@example.com' }),
 }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));

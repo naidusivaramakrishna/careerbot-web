@@ -103,7 +103,7 @@ import type { MandatorySection as NewMandatorySection } from "@/modules/candidat
 import type { ImportFacts as NewImportFacts } from "@/modules/candidate-features/resume-builder/start/_components/importProgress";
 
 // the provider's first loads never settle, so mounting it starts no real request and changes no state after the first render
-vi.mock("@/api/resumeApi", async (importOriginal) => ({
+vi.mock("@/modules/candidate-features/resume-core/resumeApi", async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   getResumeById: vi.fn(() => new Promise(() => {})),
   getDefaultTemplate: vi.fn(() => new Promise(() => {})),

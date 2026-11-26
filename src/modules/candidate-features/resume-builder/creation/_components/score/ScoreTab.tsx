@@ -1,6 +1,6 @@
 "use client";
 import React, { useEffect, useRef, useState } from "react";
-import { triggerScoreCalculation, getBuilderScore } from "@/api/resumeApi";
+import { triggerScoreCalculation, getBuilderScore } from "@/modules/candidate-features/resume-core/doors/resumeApi";
 import MultiColorCircularScore from "./MultiColorCircularScore";
 import { toast } from "sonner";
 import { useScore } from "../../_context/ScoreContext";
@@ -1055,7 +1055,7 @@ export default function ATSScorePanel({ onFixNow }: { onFixNow?: (section: strin
   const [aiSections, setAiSections] = useState<AiSections | null>(null);
   const [serverMissing, setServerMissing] = useState<string[]>([]);
 
-  const previewScore  = useResumeScorePreview(resumeData as unknown as import("@/api/resumeApi").ResumeResponse);
+  const previewScore  = useResumeScorePreview(resumeData as unknown as import("@/modules/candidate-features/resume-core/doors/resumeApi").ResumeResponse);
   const isEnhanced    = resumeSource === "enhanced";
   // The server scores the SAVED resume, so readiness is judged on the saved content, not on drafts.
   const savedResumeData = useSavedResumeSnapshot(resumeData, isLoadingResume, resumeSavedVersion, enhancedDataVersion);

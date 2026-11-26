@@ -135,10 +135,8 @@ describe("small modules finish (AB#3802): the legacy imports that remain are exa
     expect(legacy("b2c/recruiter-legacy")).toEqual(["candidates/_components/ScheduleInterviewModal.tsx|@/api/recruiterAuthApiMain"]);
   });
 
-  it("b2c/jobmatch keeps only ErrorPopupModal (feature UI, stays); parserApi went to the resume-core door in #651", () => {
-    expect(legacy("b2c/jobmatch")).toEqual([
-      "Overview.tsx|@/components/ErrorPopupModal",
-    ]);
+  it("b2c/jobmatch has none (finished): parserApi went to the resume-core door in #651, ErrorPopupModal moved into the module (AB#3837)", () => {
+    expect(legacy("b2c/jobmatch")).toEqual([]);
   });
 
   it("b2c/jobs keeps only premiumApi (frozen); parserApi went to the resume-core door in #651", () => {
@@ -155,16 +153,9 @@ describe("small modules finish (AB#3802): the legacy imports that remain are exa
     expect(src).not.toMatch(/from ['"]\.\/coverLetterResume['"]/);
   });
 
-  it("candidate-features/resume-core keeps resumeApi (auth-redirect header, held), its own self-bridge imports and the institution shim", () => {
+  it("candidate-features/resume-core keeps only the institution shim (owner-held); AB#3837 rewired the rest to own leaves and split doors", () => {
     expect(legacy("candidate-features/resume-core")).toEqual([
-      "hooks/useHasParsedResume.ts|@/api/resumeApi",
       "hooks/useInstitutionResource.ts|@/hooks/useInstitutionResource",
-      "hooks/useLatestParsedResume.ts|@/api/resumeApi",
-      // parserApi moved in by #651 (AB#3807); it keeps the session client and tracing imports until the session rewire pass
-      "parserApi.ts|@/lib/http",
-      "parserApi.ts|@/lib/tracing",
-      "resumeApi.ts|@/app/(resume)/builder/creation/_context/ResumeContext",
-      "resumeApi.ts|@/lib/resumeRegion",
     ]);
   });
 });

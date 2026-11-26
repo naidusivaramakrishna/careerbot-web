@@ -17,7 +17,7 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => search.params,
 }));
 
-vi.mock('@/api/resumeApi', () => ({
+vi.mock('@/modules/candidate-features/resume-core/resumeApi', () => ({
   createResumeWithAuth: vi.fn(),
   getAllResumesUnified: vi.fn(),
 }));

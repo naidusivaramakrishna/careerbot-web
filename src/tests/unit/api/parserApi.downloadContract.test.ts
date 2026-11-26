@@ -12,7 +12,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockHttpClient = vi.hoisted(() => ({ post: vi.fn(), get: vi.fn(), put: vi.fn(), delete: vi.fn() }));
 vi.mock("@/modules/foundation/http/http", () => ({ default: mockHttpClient }));
-vi.mock("@/lib/tracing", () => ({ logApiRequest: vi.fn(), logApiResponse: vi.fn(), logApiError: vi.fn() }));
+vi.mock("@/modules/foundation/tracing/tracing", () => ({ logApiRequest: vi.fn(), logApiResponse: vi.fn(), logApiError: vi.fn() }));
 
 import { buildExportRequestBody, downloadResumePdf, type ExportResumeRequestBody } from "@/api/parserApi";
 import exportResumeRequestSchema from "@/tests/fixtures/parser/__fixtures__/exportResumeRequest.schema.json";

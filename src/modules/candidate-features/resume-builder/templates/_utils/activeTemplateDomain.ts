@@ -14,7 +14,7 @@
  */
 
 import { useEffect, useSyncExternalStore } from 'react';
-import { getProfile } from '@/api/userApi';
+import { getProfile } from '@/modules/candidate-features/profile/doors/userApi';
 
 export interface AppliedCareerTemplate {
   id: string | number;

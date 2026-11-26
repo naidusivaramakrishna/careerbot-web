@@ -43,7 +43,7 @@ vi.mock("@/modules/candidate-features/resume-builder/creation/_hooks/useResumeSc
   useResumeScorePreview: () => ({ score: previewState.score, band: previewState.band, breakdown: {}, suggestions: [] }),
 }));
 // The builder panel asks the server for its score; these tests supply it through the context, so no real request.
-vi.mock("@/api/resumeApi", () => ({
+vi.mock("@/modules/candidate-features/resume-core/resumeApi", () => ({
   triggerScoreCalculation: vi.fn(),
   getBuilderScore: vi.fn().mockRejectedValue({ response: { status: 404 } }),
   getBuilderScoreSuggestions: vi.fn().mockRejectedValue({ response: { status: 409 } }),
