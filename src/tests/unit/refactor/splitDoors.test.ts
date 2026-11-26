@@ -38,6 +38,13 @@ import * as doorCodingConfig from "@/modules/assessment-runner/coding/doors/codi
 import * as codingConfig from "@/modules/assessment-runner/coding/config/codingTest";
 import * as doorCodingRunApi from "@/modules/assessment-runner/coding/doors/runApi";
 import * as codingRunApi from "@/modules/assessment-runner/coding/runApi";
+// AB#3807 API clients to module homes (three new one-leaf doors)
+import * as door_rc_parserApi from "@/modules/candidate-features/resume-core/doors/parserApi";
+import * as leaf_rc_parserApi from "@/modules/candidate-features/resume-core/parserApi";
+import * as door_session_chatbotAuth from "@/modules/foundation/session/doors/chatbotAuth";
+import * as leaf_session_chatbotAuth from "@/modules/foundation/session/chatbotAuth";
+import * as door_sc_chatbotApi from "@/modules/b2c/support-chat/doors/chatbotApi";
+import * as leaf_sc_chatbotApi from "@/modules/b2c/support-chat/chatbotApi";
 import doorCodeEditor from "@/modules/assessment-runner/coding/doors/CodeEditor";
 import codeEditor from "@/modules/assessment-runner/coding/_components/CodeEditor";
 import doorOutputPanel from "@/modules/assessment-runner/coding/doors/OutputPanel";
@@ -180,13 +187,6 @@ import * as door_shell_Footer from "@/modules/foundation/shell/doors/Footer";
 import * as leaf_shell_Footer from "@/modules/foundation/shell/Footer";
 import * as door_sc_TicketAttachmentLink from "@/modules/b2c/support-chat/doors/TicketAttachmentLink";
 import * as leaf_sc_TicketAttachmentLink from "@/modules/b2c/support-chat/components/TicketAttachmentLink";
-// AB#3807 API clients to module homes (three new one-leaf doors)
-import * as door_rc_parserApi from "@/modules/candidate-features/resume-core/doors/parserApi";
-import * as leaf_rc_parserApi from "@/modules/candidate-features/resume-core/parserApi";
-import * as door_session_chatbotAuth from "@/modules/foundation/session/doors/chatbotAuth";
-import * as leaf_session_chatbotAuth from "@/modules/foundation/session/chatbotAuth";
-import * as door_sc_chatbotApi from "@/modules/b2c/support-chat/doors/chatbotApi";
-import * as leaf_sc_chatbotApi from "@/modules/b2c/support-chat/chatbotApi";
 
 type Mod = Record<string, unknown>;
 const SRC = join(process.cwd(), "src");
@@ -196,6 +196,10 @@ const rel = (f: string) => relative(process.cwd(), f).split(sep).join("/");
 // [door file under src/modules, door module, leaf module, leaf file the door re-exports, client directive expected]
 const DOORS: Array<[string, Mod, Mod, string, boolean]> = [
   ["b2c/marketing/server.ts", marketingServer as Mod, blog as Mod, "./blog", false],
+  // AB#3807 API clients to module homes: the parserApi door is partial (see PARTIAL_DOORS); the other two have their old bridge's shape
+  ["candidate-features/resume-core/doors/parserApi.ts", door_rc_parserApi as Mod, leaf_rc_parserApi as Mod, "../parserApi", false],
+  ["foundation/session/doors/chatbotAuth.ts", door_session_chatbotAuth as Mod, leaf_session_chatbotAuth as Mod, "../chatbotAuth", false],
+  ["b2c/support-chat/doors/chatbotApi.ts", door_sc_chatbotApi as Mod, leaf_sc_chatbotApi as Mod, "../chatbotApi", false],
   ["b2c/marketing/doors/LandingNavbar.ts", doorLandingNavbar as Mod, landingNavbar as Mod, "../landing/LandingNavbar", true],
   ["b2c/marketing/doors/LandingFooter.ts", doorLandingFooter as Mod, landingFooter as Mod, "../landing/LandingFooter", false],
   ["foundation/session-ui/doors/useAuth.ts", doorUseAuth as Mod, useAuth as Mod, "../useAuth", false],
@@ -301,15 +305,16 @@ const DOORS: Array<[string, Mod, Mod, string, boolean]> = [
   ["foundation/ui/doors/EnterpriseNavIcons.ts", door_ui_EnterpriseNavIcons as Mod, leaf_ui_EnterpriseNavIcons as Mod, "../EnterpriseNavIcons", false],
   ["foundation/shell/doors/Footer.ts", door_shell_Footer as Mod, leaf_shell_Footer as Mod, "../Footer", false],
   ["b2c/support-chat/doors/TicketAttachmentLink.ts", door_sc_TicketAttachmentLink as Mod, leaf_sc_TicketAttachmentLink as Mod, "../components/TicketAttachmentLink", true],
-  // AB#3807 API clients to module homes: the parserApi door is partial (see PARTIAL_DOORS); the other two have their old bridge's shape
-  ["candidate-features/resume-core/doors/parserApi.ts", door_rc_parserApi as Mod, leaf_rc_parserApi as Mod, "../parserApi", false],
-  ["foundation/session/doors/chatbotAuth.ts", door_session_chatbotAuth as Mod, leaf_session_chatbotAuth as Mod, "../chatbotAuth", false],
-  ["b2c/support-chat/doors/chatbotApi.ts", door_sc_chatbotApi as Mod, leaf_sc_chatbotApi as Mod, "../chatbotApi", false],
 ];
 
 // one-name doors of a multi-export leaf: the door must export exactly these names (not the whole leaf)
 const PARTIAL_DOORS: Record<string, string[]> = {
   "foundation/auth/doors/isAuthenticated.ts": ["isAuthenticated"],
+  // AB#3807: only the names the module importers use (b2c/jobmatch Overview 7 + AnalysisContent 5; ats resumeatsapi and b2c/jobs
+  // fixResumeForJob use a subset)
+  "candidate-features/resume-core/doors/parserApi.ts": ["downloadResumePdf", "getMatchAnalytics", "getResume", "matchResumeAndJD",
+    "matcherDeleteSection", "matcherEnhanceApply", "matcherEnhanceRemove", "matcherUpdateSections", "parseJDFile", "parseJDText", "parseJDUrl",
+    "parseResume"],
   "assessment-runner/kit/doors/audioUtils.ts": ["getAvailableVoices", "textToSpeech"],
   // AB#3663 finish candidate-features/resume-builder rewire: only the names resume-builder imports (AB#3717 pass 2 added isResumeRegion,
   // domainSkillKeyForSlug and LIST_SECTION_KEYS for the files part 6 moved into the module)
@@ -326,11 +331,6 @@ const PARTIAL_DOORS: Record<string, string[]> = {
   // resume-builder editor sections, score tab, preview, upload and context import)
   "candidate-features/enhancer/doors/enhancerApi.ts": ["addSkillToEnhancedResume", "applyFix", "autoSaveEnhancedResume", "deleteFix", "deleteSectionItemFromEnhancedResume", "deleteSkillCategoryFromEnhancedResume", "deleteSkillFromEnhancedResume", "downloadEnhancedResume", "enhanceResume", "getEnhancedResume", "getNeedsValue", "parseResumeForEnhancer", "previewEnhancedResumePDFOnly", "renameSkillCategoryInEnhancedResume", "setEnhancedResumeRegion", "updateEnhancedResume"],
   "candidate-features/enhancer/doors/aiScanResponse.ts": ["PROJECTION_KEYS"],
-  // AB#3807: only the names the module importers use (b2c/jobmatch Overview 7 + AnalysisContent 5; ats resumeatsapi and b2c/jobs
-  // fixResumeForJob use a subset)
-  "candidate-features/resume-core/doors/parserApi.ts": ["downloadResumePdf", "getMatchAnalytics", "getResume", "matchResumeAndJD",
-    "matcherDeleteSection", "matcherEnhanceApply", "matcherEnhanceRemove", "matcherUpdateSections", "parseJDFile", "parseJDText", "parseJDUrl",
-    "parseResume"],
 };
 
 // multi-target server-only door (4 re-exports from different leaves, so it is not a one-leaf DOORS row)
