@@ -159,12 +159,13 @@ describe("a hidden section keeps its row and is shown again in the same place", 
     expect(screen.queryByRole("menuitem", { name: "Hide Section" })).not.toBeInTheDocument();
   }, 60000);
 
-  it("Declaration is printed by every government download: it has no Hide Section", async () => {
+  it("Declaration is printed by every government download: it has no Hide Section and no Delete Section", async () => {
     saveSectionOrder(EMAIL, "R1", [...ORDER, "Declaration"]);
     await open();
     fireEvent.click(screen.getByRole("button", { name: "Options for Declaration" }));
     expect(screen.getByRole("menuitem", { name: "Edit Section" })).toBeInTheDocument();
     expect(screen.queryByRole("menuitem", { name: "Hide Section" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: "Delete Section" })).not.toBeInTheDocument();
   }, 60000);
 
   it("stays hidden when another template's order is applied, and comes back to its place when added", async () => {

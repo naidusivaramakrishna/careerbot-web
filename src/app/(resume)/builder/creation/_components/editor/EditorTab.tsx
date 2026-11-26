@@ -588,6 +588,8 @@ const EditorTab: React.FC<Props> = ({
     "Professional Summary",
     "Skills",
     "Education",
+    // careerbot-api prints the government template's declaration whatever the section list says
+    "Declaration",
   ];
 
   const {
