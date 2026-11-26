@@ -16,14 +16,14 @@ import './chatAppSuiteSetup';
 
 Element.prototype.scrollTo = vi.fn() as unknown as typeof Element.prototype.scrollTo;
 
-vi.mock('@/api/chatbotAuth', () => ({
+vi.mock('@/modules/foundation/session/chatbotAuth', () => ({
   isUserAuthenticated: () => true,
   classifyQuery: () => 'PUBLIC',
   canGuestAnswer: () => true,
   getAuthRequiredMessage: () => '',
 }));
 
-vi.mock('@/api/userApi', () => ({
+vi.mock('@/modules/candidate-features/profile/userApi', () => ({
   getProfile: vi.fn().mockResolvedValue({ email: 'alice@example.com', full_name: 'Alice' }),
 }));
 
@@ -31,7 +31,7 @@ const getSupportTickets = vi.fn();
 const getTicketDetails = vi.fn();
 const cancelTicket = vi.fn();
 
-vi.mock('@/api/chatbotApi', () => ({
+vi.mock('@/modules/b2c/support-chat/chatbotApi', () => ({
   sendChatMessage: vi.fn(),
   escalateToSupport: vi.fn(),
   getSupportTickets: (...args: unknown[]) => getSupportTickets(...args),
@@ -46,7 +46,7 @@ vi.mock('@/api/chatbotApi', () => ({
 }));
 
 import ChatApp from '@/app/(ai)/chatbot/_components/ChatApp';
-import { getProfile } from '@/api/userApi';
+import { getProfile } from '@/modules/candidate-features/profile/userApi';
 
 // Opens the ticket details modal via the ?ticket= deep link -- the only
 // remaining way to reach it from inside the widget now that the old

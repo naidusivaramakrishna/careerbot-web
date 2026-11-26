@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { Check, Headset, Loader2, User, X } from "lucide-react";
 import { toast } from "sonner";
-import { cancelTicket, getTicketDetails, type SupportTicket } from "@/api/chatbotApi";
+import { cancelTicket, getTicketDetails, type SupportTicket } from "@/modules/b2c/support-chat/doors/chatbotApi";
 import { CANCELLABLE_TICKET_STATUSES, formatFeatureLabel } from "@/lib/ticketCategories";
 import TicketAttachmentLink from "@/modules/b2c/support-chat/doors/TicketAttachmentLink";
 import { PriorityBadge, StatusBadge } from "./TicketBadges";

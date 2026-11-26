@@ -1,4 +1,4 @@
-import type { SupportTicket, TicketReply } from "@/api/chatbotApi";
+import type { SupportTicket, TicketReply } from "@/modules/b2c/support-chat/doors/chatbotApi";
 import { TICKET_STATUS_META } from "@/lib/ticketCategories";
 
 export const formatDate = (iso?: string | null): string =>

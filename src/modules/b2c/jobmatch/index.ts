@@ -24,7 +24,8 @@
 // MatchResultsOverview,ScoreBreakdown}.tsx with 5 CSS modules, highlighter/utils/highlighter.ts and types/index.ts (the old _types barrel). Reached by
 // their leaf paths (old-path bridges), not published here. analysisDraft/resultsSummary/sectionItems, resume/ResumePreview, the ui/skills/jd-upload
 // folders and the route files still wait at their old paths.
-// api/parserApi.ts (shared with ATS, cover letter and mock interview; roadmap -> b2c/jobmatch) still waits at its old path.
+// api/parserApi.ts (shared with ATS, cover letter and mock interview) moved to candidate-features/resume-core (AB#3807; W3: ats
+// imports it too); this module imports it through resume-core/doors/parserApi.
 export * from './metricBlank';
 export * from './sectionImpact';
 export * from './fixMirror';

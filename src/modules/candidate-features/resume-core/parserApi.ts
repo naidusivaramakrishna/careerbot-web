@@ -2,7 +2,7 @@ import httpClient from "@/lib/http";
 import axios from "axios";
 import type { AxiosRequestConfig } from 'axios';
 import { logApiRequest, logApiResponse, logApiError } from "@/lib/tracing";
-import type { ParseResumeResponse, ParseFromProfileResponse, ParseJDResponse, ResumeData } from '@/types/api.types';
+import type { ParseResumeResponse, ParseFromProfileResponse, ParseJDResponse, ResumeData } from './types/api.types';
 
 /* ========== SAFE HELPERS ========== */
 interface ApiErrorWithRaw extends Error {

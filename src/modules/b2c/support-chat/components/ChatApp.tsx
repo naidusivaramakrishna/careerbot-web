@@ -16,10 +16,10 @@ import {
   sendSessionMessage,
   getChatSession,
   deleteChatSession,
-} from '@/api/chatbotApi';
-import type { SupportTicket, ChatSessionSummary, TicketAttachmentSummary } from '@/api/chatbotApi';
-import { isUserAuthenticated, classifyQuery, canGuestAnswer, getAuthRequiredMessage } from '@/api/chatbotAuth';
-import { getProfile } from '@/api/userApi';
+} from '../chatbotApi';
+import type { SupportTicket, ChatSessionSummary, TicketAttachmentSummary } from '../chatbotApi';
+import { isUserAuthenticated, classifyQuery, canGuestAnswer, getAuthRequiredMessage } from '@/modules/foundation/session/doors/chatbotAuth';
+import { getProfile } from '@/modules/candidate-features/profile/doors/userApi';
 import { onAccountChanged } from '@/lib/accountChange';
 import { FEATURE_ISSUE_TYPES, TICKET_STATUS_META, CANCELLABLE_TICKET_STATUSES } from '@/lib/ticketCategories';
 import TicketAttachmentLink from '@/components/common/TicketAttachmentLink';

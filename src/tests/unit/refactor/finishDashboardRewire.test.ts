@@ -39,11 +39,12 @@ const REMAINING: Record<string, string[]> = {
     // owner holds: DashboardContext (AB#3498) and session code (resumeNavMemory; develop2 sync AB#3660)
     "@/contexts/DashboardContext", "@/lib/resumeNavMemory",
   ],
-  "components/support-history/ConversationHistorySection.tsx": ["@/api/chatbotApi"],
-  "components/support-history/MyTicketsSection.tsx": ["@/api/chatbotApi", "@/lib/ticketCategories"],
+  // AB#3807: support-history reaches the chat/ticket client through b2c/support-chat/doors/chatbotApi; ticketCategories waits for the
+  // support-chat finish
+  "components/support-history/MyTicketsSection.tsx": ["@/lib/ticketCategories"],
   "components/support-history/TicketBadges.tsx": ["@/lib/ticketCategories"],
-  "components/support-history/TicketDetailModal.tsx": ["@/api/chatbotApi", "@/lib/ticketCategories"],
-  "components/support-history/ticketView.ts": ["@/api/chatbotApi", "@/lib/ticketCategories"],
+  "components/support-history/TicketDetailModal.tsx": ["@/lib/ticketCategories"],
+  "components/support-history/ticketView.ts": ["@/lib/ticketCategories"],
 };
 
 describe("b2c/dashboard import rewire (AB#3634)", () => {

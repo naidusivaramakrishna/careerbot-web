@@ -1,7 +1,8 @@
 /**
  * Stage 3 finish b2c/support-chat (AB#3440): pure moves into src/modules/b2c/support-chat/ (owner 2026-11-19 "2 yes"):
  * - src/api/chatbotApi.ts -> support-chat/chatbotApi.ts (support chat + ticket API client; the session HTTP client
- *   @/lib/http and @/api/authApi / @/api/chatbotAuth it uses stay where they are)
+ *   @/lib/http and @/api/authApi it uses stay where they are; AB#3807 later pointed its chatbotAuth import at the
+ *   foundation/session/doors/chatbotAuth door)
  * - src/app/(ai)/chatbot/_components/ChatApp.tsx + ChatApp.css -> support-chat/components/ (the chatbot UI)
  * Each old .ts/.tsx path is a bridge to its own moved leaf. This test proves that every old path exposes exactly the
  * runtime export names it had before the move, that every runtime export (incl. the chatbotApi default object) is the
@@ -120,11 +121,12 @@ describe("b2c support-chat finish bridges (AB#3440)", () => {
     expect(front).not.toMatch(/from ['"]\.\/(chatbotApi|components\/ChatApp)['"]/);
   });
 
-  it("importers keep the old paths (no product import rewrites in this move)", () => {
+  it("importers keep the old paths, except the support-chat API client imports rewired by AB#3807", () => {
     expect(read("src/modules/b2c/support-chat/components/ChatbotWidget.tsx")).toContain(
       "const ChatApp = dynamic(() => import('@/app/(ai)/chatbot/_components/ChatApp'), {",
     );
     expect(read("src/app/(ai)/chatbot/page.tsx")).toContain("import ChatApp from './_components/ChatApp';");
-    expect(read("src/modules/b2c/support-chat/components/ChatApp.tsx")).toContain("} from '@/api/chatbotApi';");
+    // AB#3807: the moved ChatApp imports the moved client relatively (its old-path test mocks were repointed to the leaf)
+    expect(read("src/modules/b2c/support-chat/components/ChatApp.tsx")).toContain("} from '../chatbotApi';");
   });
 });

@@ -5,7 +5,7 @@
  */
 
 import { httpClient, refreshAdminSession } from '@/lib/http';
-import logger from '@/lib/logger';
+import logger from '@/modules/foundation/logger/doors/logger';
 
 // ==================== TYPES ====================
 
