@@ -71,7 +71,6 @@ const REWIRED: Array<[string, string]> = [
 const REMAINING: Record<string, string[]> = {
   "modules/b2c/jobmatch/Overview.tsx": ["@/components/ErrorPopupModal", "@/api/parserApi"],
   "modules/b2c/jobmatch/analysis/AnalysisContent.tsx": ["@/api/parserApi"],
-  "modules/b2c/jobmatch/resume/JobMatchStructuralPreview.tsx": ["@/app/(resume)/builder/creation/_context/ResumeContext"],
   // "@/lib/resumeNavMemory": develop2 sync 2026-11-25 (AB#3660, develop2 cbb5bef3 = PRs #602 + #604) added it; session/account code
   // (Stage 5). AB#3690 moved resumeatsapi, atsAnalysisStore and TargetRolePrompt into the ats module (their old imports here are gone).
   "modules/candidate-features/ats/login/_components/ATSLoginPage.tsx": ["@/lib/resumeNavMemory"],

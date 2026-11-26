@@ -10,7 +10,7 @@ import {
   GraduationCap,
   HelpCircle,
 } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { cn } from '@/modules/foundation/utils/doors/cn';
 import { progressStatusLabel, studentStatusLabel } from '@/lib/institutionMessages';
 import type { StudentStatus } from '@/types/institution';
 

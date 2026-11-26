@@ -352,7 +352,9 @@ const FRONT_DOOR = /^@\/modules\/(foundation|candidate-features|assessment-runne
 const PENDING = [
   "fixResumeForJob.ts|@/api/parserApi",
   "fixResumeForJob.ts|@/api/premiumApi",
-  "job-cards/JobCard.tsx|@/app/(jobs)/jobslogin/_components/job-cards/MatchAnalysisModal",
+  // AB#3802: MatchAnalysisModal moved into the module (JobCard imports it relatively); its premiumApi imports (a value and a type import) stay (premium is frozen)
+  "job-cards/MatchAnalysisModal.tsx|@/api/premiumApi",
+  "job-cards/MatchAnalysisModal.tsx|@/api/premiumApi",
 ];
 
 const scan = () => {

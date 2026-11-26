@@ -11,6 +11,7 @@
     "src/modules/assessment-runner/kit",
     "src/modules/candidate-features/enhancer",
     "src/modules/foundation/ui",
-    "src/modules/candidate-features/practice"
+    "src/modules/candidate-features/practice",
+    "src/modules/foundation/http"
   ]
 }

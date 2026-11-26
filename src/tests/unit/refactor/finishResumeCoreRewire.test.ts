@@ -45,10 +45,10 @@ const KEPT_LEGACY: Record<string, string[]> = {
   // builder/start/list and templates pages past +1 KB raw (+1277 B); they stay on the old paths until Stage 5
   "resumeApi.ts": ["@/app/(resume)/builder/creation/_context/ResumeContext", "@/lib/resumeRegion"],
   // (AB#3690 re-homed targetRole into this module: resumeMappers now imports ./targetRole)
-  "resumeMappers.ts": ["@/app/(resume)/builder/creation/_context/ResumeContext"],
-  // coverLetterResume / types/coverLetter live in b2c/cover-letter; W3 forbids the b2c home (cover-letter pass 2 owns them)
-  "hooks/useHasParsedResume.ts": ["@/api/resumeApi", "@/lib/coverLetterResume"],
-  "hooks/useLatestParsedResume.ts": ["@/api/resumeApi", "@/lib/coverLetterResume", "@/types/coverLetter"],
+  // AB#3802: resumeMappers' ResumeContext types go through the resume-builder type door; coverLetterResume moved into this module and the
+  // ResumeSchemaVersion type moved to ./resumeSchemaVersion (b2c/cover-letter re-exports both). resumeApi (auth-redirect header, held) stays.
+  "hooks/useHasParsedResume.ts": ["@/api/resumeApi"],
+  "hooks/useLatestParsedResume.ts": ["@/api/resumeApi"],
   // layout shim that points at the old alias on purpose (tests mock it); real file src/hooks/useInstitutionResource.ts is college-owned
   "hooks/useInstitutionResource.ts": ["@/hooks/useInstitutionResource"],
 };

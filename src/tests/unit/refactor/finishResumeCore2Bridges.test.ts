@@ -152,6 +152,9 @@ const RELATIVE: Record<string, string[]> = {
   [`${RC}resumeMappers.ts`]: ["./targetRole", "./blankEntries"],
   [`${RC}components/templates/index.ts`]: ["./TemplatePreviewRenderer"],
   [`${RC}hooks/useStructureNames.ts`]: ["../structureNames", "./useInstitutionResource"],
+  // AB#3802: coverLetterResume moved into this module, ResumeSchemaVersion type moved to ./resumeSchemaVersion
+  [`${RC}hooks/useHasParsedResume.ts`]: ["../coverLetterResume"],
+  [`${RC}hooks/useLatestParsedResume.ts`]: ["../coverLetterResume", "../resumeSchemaVersion"],
 };
 
 // layout shims: [file under src/, exact text, the old alias it re-exports, its module, the shim module]
