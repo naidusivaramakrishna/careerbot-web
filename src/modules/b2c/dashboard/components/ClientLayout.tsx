@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import Footer from "@/app/Footer/page";
+import Footer from "@/modules/foundation/shell/doors/Footer";
 import Header from "@/components/layout/Header";
 import Sidebar from "@/components/layout/Sidebar";
 import { DashboardProvider } from "@/contexts/DashboardContext";

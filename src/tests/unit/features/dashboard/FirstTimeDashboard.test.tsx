@@ -15,13 +15,13 @@ vi.mock('@/contexts/DashboardContext', () => ({
 }));
 
 // ── useResumeProfileFill ─────────────────────────────────────────────────────
-vi.mock('@/hooks/useResumeProfileFill', () => ({
+vi.mock('@/modules/candidate-features/profile/useResumeProfileFill', () => ({
   useResumeProfileFill: vi.fn(),
 }));
 const mockUseResumeProfileFill = vi.mocked(useResumeProfileFill);
 
 // ── ATS scan API (the dashboard now scans in a popup instead of navigating) ──
-vi.mock('@/api/resumeatsapi', () => ({ runAtsScan: vi.fn() }));
+vi.mock('@/modules/candidate-features/ats/api/resumeatsapi', () => ({ runAtsScan: vi.fn() }));
 
 // ── sonner toast ─────────────────────────────────────────────────────────────
 vi.mock('sonner', () => ({ toast: { info: vi.fn(), error: vi.fn() } }));
