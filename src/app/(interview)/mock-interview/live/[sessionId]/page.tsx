@@ -861,7 +861,7 @@ export default function LiveInterviewSessionPage() {
   // One entry per recorder. Normally there is one; a browser that cannot record
   // a canvas starts a new recording after a camera retry, and two recordings
   // joined byte by byte do not decode as one file.
-  const videoSegmentsRef = useRef<Array<{ mimeType: string; chunks: Blob[]; startedAt: number; lastAt: number }>>([]);
+  const videoSegmentsRef = useRef<Array<{ mimeType: string; chunks: Blob[] }>>([]);
   const videoSubmitStartedRef = useRef(false);
 
   // Turn the webcam on automatically when the live interview opens, and start proctoring recording
@@ -914,14 +914,10 @@ export default function LiveInterviewSessionPage() {
           const recorder = new MediaRecorder(source, { mimeType });
           // Earlier segments are kept: after a camera retry the footage recorded
           // before the camera dropped can still be submitted on completion.
-          const startedAt = Date.now();
-          const segment = { mimeType: recorder.mimeType || mimeType, chunks: [] as Blob[], startedAt, lastAt: startedAt };
+          const segment = { mimeType: recorder.mimeType || mimeType, chunks: [] as Blob[] };
           videoSegmentsRef.current.push(segment);
           recorder.ondataavailable = (e) => {
-            if (e.data.size > 0) {
-              segment.chunks.push(e.data);
-              segment.lastAt = Date.now();
-            }
+            if (e.data.size > 0) segment.chunks.push(e.data);
           };
           recorder.onstop = () => {
             // Actual submission is triggered by the completion effect; nothing to do here
@@ -950,8 +946,9 @@ export default function LiveInterviewSessionPage() {
     return () => {
       cancelled = true;
       if (proctoringFeedRef.current) {
-        // Keep recording (black frames) until the camera is back; the unmount
-        // effect below stops the recorder and the feed.
+        // Keep recording until the camera is back (the canvas feed paints black
+        // meanwhile; the insertable-streams feed sends no frames, so the last
+        // picture holds); the unmount effect below stops the recorder and the feed.
         proctoringFeedRef.current.setSource(null);
       } else if (videoRecorderRef.current) {
         // Null out the onstop handler so cleanup stop doesn't race with completion submission
@@ -1016,17 +1013,20 @@ export default function LiveInterviewSessionPage() {
 
     const recorder = videoRecorderRef.current;
     const submit = () => {
-      // The evaluator takes one file per session: send the longest recording.
-      // There is normally only one, covering the whole session including any
-      // camera retry; without the canvas feed, the one covering the most time.
-      const segment = videoSegmentsRef.current
-        .filter((s) => s.chunks.length > 0)
-        .reduce<(typeof videoSegmentsRef.current)[number] | null>(
-          (best, s) => (!best || s.lastAt - s.startedAt > best.lastAt - best.startedAt ? s : best), null);
-      if (!segment) return;
-      const mt = (segment.mimeType || "video/mp4").split(";")[0];
-      const blob = new Blob(segment.chunks, { type: mt });
-      evaluateLiveSessionVideo(sessionId, blob).catch(() => {}); // fire-and-forget
+      // There is normally one recording, covering the whole session including
+      // any camera retry. Without the feed, each camera opened is a separate
+      // recording that cannot be joined into one file, so every recording is
+      // sent, oldest first, one upload after the other (numbered parts), and
+      // no footage from either side of a retry is dropped.
+      const segments = videoSegmentsRef.current.filter((s) => s.chunks.length > 0);
+      void (async () => {
+        for (const [i, segment] of segments.entries()) {
+          const mt = (segment.mimeType || "video/mp4").split(";")[0];
+          const blob = new Blob(segment.chunks, { type: mt });
+          const part = segments.length > 1 ? i + 1 : undefined;
+          await evaluateLiveSessionVideo(sessionId, blob, part).catch(() => {}); // fire-and-forget
+        }
+      })();
     };
 
     if (videoSubmitStartedRef.current) {

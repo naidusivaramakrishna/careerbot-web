@@ -117,14 +117,14 @@ describe("LiveInterviewSessionPage saved devices", () => {
 });
 
 describe("LiveInterviewSessionPage proctoring recording", () => {
-  // Two recordings joined byte by byte do not decode: the one covering the most time is sent.
+  // Without the feed each camera is its own recording, and two recordings joined
+  // byte by byte do not decode: every recording is sent, oldest first, one after
+  // the other, so no footage from either side of a camera retry is dropped.
   it.each([
-    { name: "the earlier recording when it is longer", firstSecs: 10, secondSecs: 5, expected: "before" },
-    { name: "the later recording when it is longer, even with fewer bytes", firstSecs: 5, secondSecs: 30, expected: "after" },
-  ])("after a camera retry, submits $name", async ({ firstSecs, secondSecs, expected }) => {
+    { name: "the earlier recording is the longer one", first: "before-before", second: "after" },
+    { name: "the later recording is the longer one", first: "before", second: "after-after-after" },
+  ])("after a camera retry, submits both recordings in order when $name", async ({ first, second }) => {
     avatar.own = false;
-    let now = 1_000_000;
-    vi.spyOn(Date, "now").mockImplementation(() => now);
     const recorders: Array<{ ondataavailable: ((e: { data: Blob }) => void) | null; state: string }> = [];
     vi.stubGlobal("MediaRecorder", class {
       static isTypeSupported = () => true;
@@ -143,23 +143,31 @@ describe("LiveInterviewSessionPage proctoring recording", () => {
     };
     vi.mocked(navigator.mediaDevices.getUserMedia).mockImplementation(async (c) =>
       ((c as Constraints).video ? cameraStream() : mediaStream()));
+    // The first upload fails only after a while: the second waits for it, then still goes.
+    let failFirst: (e: Error) => void = () => {};
+    vi.mocked(mocks.evaluateLiveSessionVideo)
+      .mockImplementationOnce(() => new Promise<void>((_, reject) => { failFirst = reject; }));
 
     const ws = await openRoom();
     await waitFor(() => expect(recorders).toHaveLength(1));
-    now += firstSecs * 1000;
-    act(() => { recorders[0].ondataavailable?.({ data: new Blob(["before"]) }); });
+    act(() => { recorders[0].ondataavailable?.({ data: new Blob([first]) }); });
 
     act(() => { endedHandlers[0](); });
     fireEvent.click(await screen.findByText("Retry camera"));
     await waitFor(() => expect(recorders).toHaveLength(2));
-    now += secondSecs * 1000;
-    act(() => { recorders[1].ondataavailable?.({ data: new Blob(["after"]) }); });
+    act(() => { recorders[1].ondataavailable?.({ data: new Blob([second]) }); });
 
     act(() => { ws.emit({ type: "interview_complete", report_id: "report-123" }); });
     await waitFor(() => expect(mocks.evaluateLiveSessionVideo).toHaveBeenCalledTimes(1));
-    const blob = vi.mocked(mocks.evaluateLiveSessionVideo).mock.calls[0] as unknown as [string, Blob];
-    expect(blob[1].size).toBe(expected.length);
-    vi.mocked(Date.now).mockRestore();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(mocks.evaluateLiveSessionVideo).toHaveBeenCalledTimes(1);
+    act(() => { failFirst(new Error("network")); });
+    await waitFor(() => expect(mocks.evaluateLiveSessionVideo).toHaveBeenCalledTimes(2));
+    const calls = vi.mocked(mocks.evaluateLiveSessionVideo).mock.calls as unknown as Array<[string, Blob, number | undefined]>;
+    expect(calls.map(([id, blob, part]) => [id, blob.size, part])).toEqual([
+      ["live-session-123", first.length, 1],
+      ["live-session-123", second.length, 2],
+    ]);
   });
 
   it("still submits the earlier footage when the camera retry itself fails", async () => {
@@ -194,8 +202,9 @@ describe("LiveInterviewSessionPage proctoring recording", () => {
 
     act(() => { ws.emit({ type: "interview_complete", report_id: "report-123" }); });
     await waitFor(() => expect(mocks.evaluateLiveSessionVideo).toHaveBeenCalledTimes(1));
-    const blob = vi.mocked(mocks.evaluateLiveSessionVideo).mock.calls[0] as unknown as [string, Blob];
+    const blob = vi.mocked(mocks.evaluateLiveSessionVideo).mock.calls[0] as unknown as [string, Blob, number | undefined];
     expect(blob[1].size).toBe("before".length);
+    expect(blob[2]).toBeUndefined(); // a single recording keeps the plain file name
   });
 });
 
@@ -246,8 +255,9 @@ describe("LiveInterviewSessionPage proctoring feed", () => {
 
       act(() => { ws.emit({ type: "interview_complete", report_id: "report-123" }); });
       await waitFor(() => expect(mocks.evaluateLiveSessionVideo).toHaveBeenCalledTimes(1));
-      const call = vi.mocked(mocks.evaluateLiveSessionVideo).mock.calls[0] as unknown as [string, Blob];
+      const call = vi.mocked(mocks.evaluateLiveSessionVideo).mock.calls[0] as unknown as [string, Blob, number | undefined];
       expect(call[1].size).toBe("beforeafter".length);
+      expect(call[2]).toBeUndefined();
       expect(feedTrack.stop).toHaveBeenCalled();
     } finally {
       delete (HTMLCanvasElement.prototype as { captureStream?: unknown }).captureStream;

@@ -429,10 +429,13 @@ export const createLiveSession = async (data: LiveCreateRequest): Promise<LiveCr
  * Submit the proctoring video for a completed live session.
  * POST /api/v1/mock-interview/evaluate-video  (multipart/form-data)
  * Fields: session_id, file
+ * `part` (1, 2, ...) numbers the file name when a session sends several
+ * recordings (one per camera on browsers that cannot keep one recording).
  */
 export const evaluateLiveSessionVideo = async (
   sessionId: string,
   video: Blob,
+  part?: number,
 ): Promise<void> => {
   const cleanType = (video.type || 'video/mp4').split(';')[0];
   const cleanBlob = video.type === cleanType ? video : new Blob([video], { type: cleanType });
@@ -440,7 +443,8 @@ export const evaluateLiveSessionVideo = async (
 
   const formData = new FormData();
   formData.append('session_id', sessionId);
-  formData.append('file', cleanBlob, `session-${sessionId}.${ext}`);
+  const suffix = part ? `-part${part}` : '';
+  formData.append('file', cleanBlob, `session-${sessionId}${suffix}.${ext}`);
 
   await httpClient.post(
     '/mock-interview/evaluate-video',
