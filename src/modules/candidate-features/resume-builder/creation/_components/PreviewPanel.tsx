@@ -30,7 +30,7 @@ import Template4 from "../../templates/Template4";
 import { downloadResume } from "@/api/resumeApi";
 import { DEFAULT_RESUME_REGION, waitForPendingRegionSave, type ResumeRegion } from "@/modules/candidate-features/resume-core/doors/resumeRegion";
 import ResumeRegionSelect from "./ResumeRegionSelect";
-import { downloadEnhancedResume } from "@/api/enhancerApi";
+import { downloadEnhancedResume } from "@/modules/candidate-features/enhancer/doors/enhancerApi";
 import type { LayoutOptions } from "@/modules/candidate-features/resume-core/doors/layoutOptions";
 import { detectCareerLevel as detectCareerLevelUtil } from "../../careerLevelDetection";
 import logger from "@/modules/foundation/logger/doors/logger";

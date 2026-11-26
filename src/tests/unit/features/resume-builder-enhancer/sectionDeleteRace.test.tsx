@@ -58,7 +58,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/api/resumeApi", () => ({
   deleteResumeSectionItem: vi.fn(),
 }));
-vi.mock("@/api/enhancerApi", () => ({
+vi.mock("@/modules/candidate-features/enhancer/enhancerApi", () => ({
   deleteSectionItemFromEnhancedResume: vi.fn(),
 }));
 vi.mock("sonner", () => ({

@@ -108,7 +108,7 @@ vi.mock("@/api/resumeApi", async (importOriginal) => ({
   getResumeById: vi.fn(() => new Promise(() => {})),
   getDefaultTemplate: vi.fn(() => new Promise(() => {})),
 }));
-vi.mock("@/api/enhancerApi", async (importOriginal) => ({
+vi.mock("@/modules/candidate-features/enhancer/enhancerApi", async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   getEnhancedResume: vi.fn(() => new Promise(() => {})),
 }));
@@ -424,7 +424,7 @@ describe("resume-builder part 6: the remaining builder files (AB#3665)", () => {
     }
     // the 37 former shim importers (AIReviewTab imports it twice) plus the moved useBuilderDisplayScore, plus the 7 files whose import of the
     // old alias finish pass 2 (AB#3717) made relative
-    expect(new Set(importers).size).toBe(45);
+    expect(new Set(importers).size).toBe(53);
   });
 
   it("no test vi.mock / doMock / importActual / importMock targets an old path the moved files now bypass", () => {

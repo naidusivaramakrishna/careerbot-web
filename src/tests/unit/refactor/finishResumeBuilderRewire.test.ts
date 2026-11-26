@@ -12,8 +12,9 @@
  * path (mostly @/api/enhancerApi) - those wait for a mock-repoint PR.
  * Finish pass 2 (AB#3717, resumeBuilderRewireAB3717.ts, its own guard finishResumeBuilderRewire2.test.ts) rewired the '@/app/(resume)/...'
  * imports and the non-enhancerApi rows of that list after repointing their mocks; the walk below covers its 207 rows too (BYPASS), and
- * LEFT_FOR_MOCK_REPOINT now holds the @/api/enhancerApi imports (pass 3), the one fixedSuggestionsStorage import part 6 pins and two
- * @/lib/logger imports this walk still sees mocked (it keeps type-only edges).
+ * Finish pass 3 (AB#3797, resumeBuilderRewireAB3797.ts, finishResumeBuilderRewire3.test.ts) rewired the 33 @/api/enhancerApi imports and the 16
+ * ResumeContext/dateRange imports of the Template files after repointing their mocks (also in BYPASS). LEFT_FOR_MOCK_REPOINT now holds the one
+ * fixedSuggestionsStorage import part 6 pins and two @/lib/logger imports this walk still sees mocked (it keeps type-only edges).
  * Delete together with the bridges in Stage 5.
  */
 import { readdirSync, readFileSync } from "node:fs";
@@ -75,6 +76,7 @@ import type * as DoorApiTypes from "@/modules/candidate-features/resume-core/doo
 
 import { AB3663_REWIRES } from "./resumeBuilderRewireAB3663";
 import { AB3717_REWIRES } from "./resumeBuilderRewireAB3717";
+import { AB3797_REWIRES } from "./resumeBuilderRewireAB3797";
 
 type Mod = Record<string, unknown>;
 const ROOT = process.cwd();
@@ -201,7 +203,7 @@ const reach = (graph: Map<string, string[]>, from: string) => {
 const BYPASS = new Map<string, Set<string>>();
 // AB#3663 rows and the AB#3717 finish pass 2 rows ([file, line before, line after]: the old specifier is the one in the line before); an
 // AB#3717 `import type` line loads nothing at run time, so it cannot bypass a mock and is not listed
-const AB3717_VALUE_ROWS = AB3717_REWIRES.filter(([, before]) => !/^\s*import\s+type\b/.test(before));
+const AB3717_VALUE_ROWS = [...AB3717_REWIRES, ...AB3797_REWIRES].filter(([, before]) => !/^\s*import\s+type\b/.test(before));
 for (const [file, , oldSpec] of [...REWRITTEN, ...AB3717_VALUE_ROWS.map(([f, before]) => [f, "", spec(before)] as const)]) {
   const f = join(RB, file);
   const key = noExt(f);
@@ -243,41 +245,8 @@ const offenders = (files: string[], virtual?: Map<string, string>) => {
 // that loads the file. (JobMatchTab's two @/api/jobsApi imports are also mocked, but they stay for the W3 wall: candidate-features may not
 // import b2c - not listed here.)
 const LEFT_FOR_MOCK_REPOINT: Array<[string, string, number]> = [
-  ["creation/_components/PreviewPanel.tsx", "@/api/enhancerApi", 1],
-  ["creation/_components/ResumeRegionSelect.tsx", "@/api/enhancerApi", 1],
-  ["creation/_components/editor/EditorTab.tsx", "@/api/enhancerApi", 1],
-  ["creation/_components/editor/sections/Achievements.tsx", "@/api/enhancerApi", 1],
-  ["creation/_components/editor/sections/Awards.tsx", "@/api/enhancerApi", 1],
-  ["creation/_components/editor/sections/BarAdmissionsAndLicenses.tsx", "@/api/enhancerApi", 1],
-  ["creation/_components/editor/sections/CertificatesAndClearances.tsx", "@/api/enhancerApi", 1],
-  ["creation/_components/editor/sections/Certifications.tsx", "@/api/enhancerApi", 1],
-  ["creation/_components/editor/sections/ConferencePresentations.tsx", "@/api/enhancerApi", 1],
-  ["creation/_components/editor/sections/EditorialActivities.tsx", "@/api/enhancerApi", 1],
-  ["creation/_components/editor/sections/Education.tsx", "@/api/enhancerApi", 1],
-  ["creation/_components/editor/sections/Hobbies.tsx", "@/api/enhancerApi", 1],
-  ["creation/_components/editor/sections/Interests.tsx", "@/api/enhancerApi", 1],
-  ["creation/_components/editor/sections/Internships.tsx", "@/api/enhancerApi", 1],
-  ["creation/_components/editor/sections/Languages.tsx", "@/api/enhancerApi", 1],
-  ["creation/_components/editor/sections/Licenses.tsx", "@/api/enhancerApi", 1],
-  ["creation/_components/editor/sections/MaritimeCertifications.tsx", "@/api/enhancerApi", 1],
-  ["creation/_components/editor/sections/Patents.tsx", "@/api/enhancerApi", 1],
-  ["creation/_components/editor/sections/PortsExperience.tsx", "@/api/enhancerApi", 1],
-  ["creation/_components/editor/sections/Projects.tsx", "@/api/enhancerApi", 1],
-  ["creation/_components/editor/sections/Publications.tsx", "@/api/enhancerApi", 1],
-  ["creation/_components/editor/sections/References.tsx", "@/api/enhancerApi", 1],
-  ["creation/_components/editor/sections/ResearchGrants.tsx", "@/api/enhancerApi", 1],
-  ["creation/_components/editor/sections/SeaServiceRecord.tsx", "@/api/enhancerApi", 1],
-  ["creation/_components/editor/sections/ServiceRecord.tsx", "@/api/enhancerApi", 1],
-  ["creation/_components/editor/sections/Skills.tsx", "@/api/enhancerApi", 1],
-  ["creation/_components/editor/sections/VesselsOperated.tsx", "@/api/enhancerApi", 1],
-  ["creation/_components/editor/sections/Volunteering.tsx", "@/api/enhancerApi", 1],
-  ["creation/_components/editor/sections/WorkExperience.tsx", "@/api/enhancerApi", 1],
-  ["creation/_components/score/ScoreTab.tsx", "@/api/enhancerApi", 1],
-  ["start/_components/ResumeThumbnail.tsx", "@/api/enhancerApi", 1],
-  ["start/_components/UploadResumeModal.tsx", "@/api/enhancerApi", 1],
-  // moved into the module by part 6 (AB#3665) after AB#3663: ResumeContext's enhancerApi import (pass 3, with the rows above) and
+  // AB#3797 (finish pass 3) rewired all @/api/enhancerApi imports of this list after repointing their 35 tests' mocks to the enhancer leaf.
   // UploadResumeModal's fixedSuggestionsStorage import (part 6 pins that path's 3 old-path mockers; UploadResumeModal.test is one of them)
-  ["creation/_context/ResumeContext.tsx", "@/api/enhancerApi", 1],
   ["start/_components/UploadResumeModal.tsx", "@/app/(resume)/builder/creation/_utils/fixedSuggestionsStorage", 1],
   // also moved in by part 6: their @/lib/logger imports stay because two cover-letter tests mock @/lib/logger and this walk, which keeps
   // type-only edges, sees them load these files (AB#3717 left them; a repoint of those tests is outside resume-builder)
@@ -326,10 +295,10 @@ describe("finish candidate-features/resume-builder import rewire (AB#3663)", () 
   });
 
   it("the imports left for the mock-repoint PR are all still there and still mocked by a test that loads them (no stale entry)", () => {
-    // 36 (file, specifier) rows = the 32 @/api/enhancerApi rows of the AB#3663 list (AB#3664 freed the logger import, AB#3717 rewired the
-    // other 8 rows) plus 4 imports part 6 moved into the module
-    expect(LEFT_FOR_MOCK_REPOINT).toHaveLength(36);
-    expect(LEFT_FOR_MOCK_REPOINT.reduce((n, [, , c]) => n + c, 0)).toBe(36);
+    // 3 (file, specifier) rows: the fixedSuggestionsStorage import and the two @/lib/logger imports part 6 moved into the module
+    // (AB#3797 rewired the 33 @/api/enhancerApi rows)
+    expect(LEFT_FOR_MOCK_REPOINT).toHaveLength(3);
+    expect(LEFT_FOR_MOCK_REPOINT.reduce((n, [, , c]) => n + c, 0)).toBe(3);
     const tests = analyse(FILES);
     const stale = LEFT_FOR_MOCK_REPOINT.filter(([file, oldSpec, count]) => {
       const f = join(RB, file);

@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { getResumePreviewImage } from "@/api/resumeApi";
-import { previewEnhancedResumePDFOnly } from "@/api/enhancerApi";
+import { previewEnhancedResumePDFOnly } from "@/modules/candidate-features/enhancer/doors/enhancerApi";
 import { resolveAccountEmail } from "../../templates/_utils/activeTemplateDomain";
 import logger from "@/modules/foundation/logger/doors/logger";
 import { detectCareerLevel } from "../../careerLevelDetection";

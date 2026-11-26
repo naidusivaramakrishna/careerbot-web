@@ -20,7 +20,7 @@ vi.mock("@/api/resumeApi", () => ({
   updateResume: (...a: unknown[]) => mockUpdate(...a),
   downloadResume: (...a: unknown[]) => mockDownload(...a),
 }));
-vi.mock("@/api/enhancerApi", () => ({ setEnhancedResumeRegion: (...a: unknown[]) => mockEnhanced(...a), downloadEnhancedResume: vi.fn() }));
+vi.mock("@/modules/candidate-features/enhancer/enhancerApi", () => ({ setEnhancedResumeRegion: (...a: unknown[]) => mockEnhanced(...a), downloadEnhancedResume: vi.fn() }));
 vi.mock("@/modules/candidate-features/resume-builder/creation/_context/ResumeContext", () => ({ useResume: () => ctx.value }));
 // PreviewPanel's other dependencies, kept light (same stubs as PreviewPanel.secondaryPreview.test.tsx).
 vi.mock("@/modules/candidate-features/resume-builder/creation/_context/ScoreContext", () => ({

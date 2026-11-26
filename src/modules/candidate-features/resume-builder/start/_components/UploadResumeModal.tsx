@@ -19,7 +19,7 @@ import {
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { notifyOcrOutOfTime } from "@/modules/candidate-features/resume-core/doors/parseWarnings";
-import { parseResumeForEnhancer, enhanceResume, getEnhancedResume } from "@/api/enhancerApi";
+import { parseResumeForEnhancer, enhanceResume, getEnhancedResume } from "@/modules/candidate-features/enhancer/doors/enhancerApi";
 import PriorFixesDialog from "@/components/common/PriorFixesDialog";
 import TargetRolePrompt from "@/modules/candidate-features/ats/doors/TargetRolePrompt";
 import { useElapsedSeconds } from "@/modules/assessment-runner/kit/doors/useElapsedSeconds";

@@ -41,7 +41,7 @@ vi.mock('@/api/resumeApi', () => ({
   getResumeById: vi.fn(),
 }));
 
-vi.mock('@/api/enhancerApi', () => ({
+vi.mock('@/modules/candidate-features/enhancer/enhancerApi', () => ({
   downloadEnhancedResume: vi.fn(),
   getEnhancedResume: vi.fn(),
 }));

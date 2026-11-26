@@ -22,7 +22,7 @@ import { Trash2, ArrowLeft } from 'lucide-react';
 import AddEntryButton from '../AddEntryButton';
 import NibPenSparkleIcon from "../NibPenSparkleIcon";
 import { deleteResumeSectionItem } from "@/api/resumeApi";
-import { deleteSectionItemFromEnhancedResume } from "@/api/enhancerApi";
+import { deleteSectionItemFromEnhancedResume } from "@/modules/candidate-features/enhancer/doors/enhancerApi";
 import { waitForSectionAutosaveBeforeDelete } from "../../../_utils/sectionDeleteGuard";
 import { useSearchParams } from "next/navigation";
 import { appendSuggestionBullet } from '../../../_lib/appendSuggestionBullet';

@@ -19,7 +19,7 @@ vi.mock('@/api/resumeApi', () => ({
   getDefaultTemplate: vi.fn(),
 }));
 
-vi.mock('@/api/enhancerApi', () => ({
+vi.mock('@/modules/candidate-features/enhancer/enhancerApi', () => ({
   getEnhancedResume: vi.fn(),
   applyFix: vi.fn(),
   deleteFix: vi.fn(),

@@ -272,7 +272,7 @@ const DOORS: Array<[string, Mod, Mod, string, boolean]> = [
   ["candidate-features/enhancer/doors/aiScanResponse.ts", door_enh_aiScanResponse as Mod, leaf_enh_aiScanResponse as Mod, "../aiScanResponse", false],
   ["candidate-features/resume-core/doors/targetRole.ts", door_rc_targetRole as Mod, leaf_rc_targetRole as Mod, "../targetRole", false],
   // AB#3717 finish pass 2 candidate-features/resume-builder: one-name doors of one-name leaves (resumeRegion, domainSkills, blankEntries and
-  // enhancerApi rows above grew by one name each, see PARTIAL_DOORS; apiTypes grew by 4 types, see TYPE_DOORS)
+  // enhancerApi rows above grew by one name each (enhancerApi again in AB#3797), see PARTIAL_DOORS; apiTypes grew by 4 types, see TYPE_DOORS)
   ["candidate-features/resume-core/doors/useCatalogues.ts", door_rc_useCatalogues as Mod, leaf_rc_useCatalogues as Mod, "../hooks/useCatalogues", false],
   ["candidate-features/resume-core/doors/suggestionGenerationApi.ts", door_rc_suggestionGenerationApi as Mod, leaf_rc_suggestionGenerationApi as Mod,
     "../suggestionGenerationApi", false],
@@ -294,8 +294,9 @@ const PARTIAL_DOORS: Record<string, string[]> = {
   "candidate-features/enhancer/doors/appliedFixes.ts": ["countUserAppliedFixes"],
   "foundation/ui/doors/Skeleton.ts": ["Skeleton"],
   "foundation/ui/doors/Button.ts": ["Button"],
-  // AB#3690 finish pass candidate-features/ats: only the names the moved resumeatsapi.ts imports
-  "candidate-features/enhancer/doors/enhancerApi.ts": ["enhanceResume"],
+  // AB#3690 finish pass candidate-features/ats: only the names the moved resumeatsapi.ts imports (AB#3797 pass 3 added the names the
+  // resume-builder editor sections, score tab, preview, upload and context import)
+  "candidate-features/enhancer/doors/enhancerApi.ts": ["addSkillToEnhancedResume", "applyFix", "autoSaveEnhancedResume", "deleteFix", "deleteSectionItemFromEnhancedResume", "deleteSkillCategoryFromEnhancedResume", "deleteSkillFromEnhancedResume", "downloadEnhancedResume", "enhanceResume", "getEnhancedResume", "getNeedsValue", "parseResumeForEnhancer", "previewEnhancedResumePDFOnly", "renameSkillCategoryInEnhancedResume", "setEnhancedResumeRegion", "updateEnhancedResume"],
   "candidate-features/enhancer/doors/aiScanResponse.ts": ["PROJECTION_KEYS"],
 };
 

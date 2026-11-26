@@ -15,7 +15,7 @@ vi.mock("next/navigation", () => ({
   useParams: () => ({ resumeId: "enhanced-5" }),
 }));
 
-vi.mock("@/api/enhancerApi", () => ({
+vi.mock("@/modules/candidate-features/enhancer/enhancerApi", () => ({
   getEnhancedResume: mockGetEnhanced,
 }));
 

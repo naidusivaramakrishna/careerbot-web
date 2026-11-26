@@ -30,7 +30,7 @@ vi.mock('@/api/resumeApi', () => ({
   deleteSkillById: (...args: unknown[]) => mockDeleteSkillById(...args),
 }));
 const mockDeleteFromEnhanced = vi.fn().mockResolvedValue(undefined);
-vi.mock('@/api/enhancerApi', () => ({
+vi.mock('@/modules/candidate-features/enhancer/enhancerApi', () => ({
   addSkillToEnhancedResume: vi.fn(),
   deleteSkillFromEnhancedResume: (...args: unknown[]) => mockDeleteFromEnhanced(...args),
   deleteSkillCategoryFromEnhancedResume: vi.fn().mockResolvedValue(undefined),

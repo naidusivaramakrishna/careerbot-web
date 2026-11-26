@@ -13,7 +13,7 @@ import { RiEdit2Fill } from 'react-icons/ri';
 import AddEntryButton from '../AddEntryButton';
 import NibPenSparkleIcon from "../NibPenSparkleIcon";
 import { deleteResumeSectionItem } from "@/api/resumeApi";
-import { deleteSectionItemFromEnhancedResume } from "@/api/enhancerApi";
+import { deleteSectionItemFromEnhancedResume } from "@/modules/candidate-features/enhancer/doors/enhancerApi";
 import { waitForSectionAutosaveBeforeDelete } from "../../../_utils/sectionDeleteGuard";
 import { useSearchParams } from "next/navigation";
 import GeneratingLabel from "../GeneratingLabel";
