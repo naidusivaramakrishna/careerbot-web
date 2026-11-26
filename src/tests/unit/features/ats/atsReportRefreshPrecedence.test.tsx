@@ -6,7 +6,7 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams("resume_id=src-1"),
 }));
 vi.mock("@/modules/candidate-features/enhancer/enhancerApi", () => ({ enhanceResume: vi.fn(), getEnhancedResume: vi.fn() }));
-vi.mock("@/app/(resume)/builder/creation/_utils/fixedSuggestionsStorage", () => ({
+vi.mock("@/modules/candidate-features/resume-builder/creation/_utils/fixedSuggestionsStorage", () => ({
   clearStoredFixedSuggestions: vi.fn(),
   clearStoredFixedText: vi.fn(),
 }));

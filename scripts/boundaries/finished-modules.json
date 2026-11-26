@@ -13,6 +13,7 @@
     "src/modules/foundation/ui",
     "src/modules/candidate-features/practice",
     "src/modules/b2c/cover-letter",
+    "src/modules/foundation/http",
     "src/modules/foundation/auth",
     "src/modules/foundation/session"
   ]

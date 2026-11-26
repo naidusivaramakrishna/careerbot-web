@@ -67,10 +67,12 @@ describe("foundation/tracing bridges (AB#3291)", () => {
     ["src/lib/correlationId.ts", "correlationId"],
     ["src/lib/tracing.ts", "tracing"],
   ])("%s is a marker + export * bridge to the exact moved file", (file, leaf) => {
+    // AB#3802: the two bridges inside foundation/http reach the leaf through the foundation/tracing split door (boundary rule W6)
+    const target = file.startsWith("src/modules/foundation/http/") ? `doors/${leaf}` : leaf;
     const src = read(file);
     expect(src.split("\n")[0]).toContain("@refactor-bridge");
     expect(src).toContain("AB#3291");
-    expect(src).toContain(`export * from '@/modules/foundation/tracing/${leaf}';`);
+    expect(src).toContain(`export * from '@/modules/foundation/tracing/${target}';`);
     expect(src).not.toMatch(/from '@\/modules\/foundation\/tracing';/);
     expect(src.trim().split("\n")).toHaveLength(2);
   });

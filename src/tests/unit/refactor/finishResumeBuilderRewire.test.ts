@@ -13,8 +13,11 @@
  * Finish pass 2 (AB#3717, resumeBuilderRewireAB3717.ts, its own guard finishResumeBuilderRewire2.test.ts) rewired the '@/app/(resume)/...'
  * imports and the non-enhancerApi rows of that list after repointing their mocks; the walk below covers its 207 rows too (BYPASS), and
  * Finish pass 3 (AB#3797, resumeBuilderRewireAB3797.ts, finishResumeBuilderRewire3.test.ts) rewired the 33 @/api/enhancerApi imports and the 16
- * ResumeContext/dateRange imports of the Template files after repointing their mocks (also in BYPASS). LEFT_FOR_MOCK_REPOINT now holds the one
- * fixedSuggestionsStorage import part 6 pins and two @/lib/logger imports this walk still sees mocked (it keeps type-only edges).
+ * ResumeContext/dateRange imports of the Template files after repointing their mocks (also in BYPASS). Finish pass 4 (AB#3804,
+ * resumeBuilderRewireAB3804.ts, finishResumeBuilderRewire4.test.ts) rewired the last 3 rows of LEFT_FOR_MOCK_REPOINT (now empty): the
+ * fixedSuggestionsStorage import after repointing its 3 mockers to the leaf (in BYPASS), and the two @/lib/logger imports, which this walk
+ * still sees mocked through type-only edges (cover-letter tests mock @/lib/logger): they are not in BYPASS; the pass 4 guard proves with a mock-aware
+ * runtime closure that no test mocking @/lib/logger loads ResumeContext or safeStorage. Its other rows are in BYPASS too.
  * Delete together with the bridges in Stage 5.
  */
 import { readdirSync, readFileSync } from "node:fs";
@@ -77,6 +80,7 @@ import type * as DoorApiTypes from "@/modules/candidate-features/resume-core/doo
 import { AB3663_REWIRES } from "./resumeBuilderRewireAB3663";
 import { AB3717_REWIRES } from "./resumeBuilderRewireAB3717";
 import { AB3797_REWIRES } from "./resumeBuilderRewireAB3797";
+import { AB3804_REWIRES } from "./resumeBuilderRewireAB3804";
 
 type Mod = Record<string, unknown>;
 const ROOT = process.cwd();
@@ -203,7 +207,11 @@ const reach = (graph: Map<string, string[]>, from: string) => {
 const BYPASS = new Map<string, Set<string>>();
 // AB#3663 rows and the AB#3717 finish pass 2 rows ([file, line before, line after]: the old specifier is the one in the line before); an
 // AB#3717 `import type` line loads nothing at run time, so it cannot bypass a mock and is not listed
-const AB3717_VALUE_ROWS = [...AB3717_REWIRES, ...AB3797_REWIRES].filter(([, before]) => !/^\s*import\s+type\b/.test(before));
+// AB#3804 rows too, except its two @/lib/logger rows (this walk keeps type-only edges, so it reaches ResumeContext / safeStorage from
+// cover-letter tests that mock @/lib/logger; finishResumeBuilderRewire4.test.ts proves with a mock-aware runtime closure that no test mocking
+// @/lib/logger loads either file)
+const AB3804_WALKED = AB3804_REWIRES.filter(([, before]) => !before.endsWith('from "@/lib/logger";'));
+const AB3717_VALUE_ROWS = [...AB3717_REWIRES, ...AB3797_REWIRES, ...AB3804_WALKED].filter(([, before]) => !/^\s*import\s+type\b/.test(before));
 for (const [file, , oldSpec] of [...REWRITTEN, ...AB3717_VALUE_ROWS.map(([f, before]) => [f, "", spec(before)] as const)]) {
   const f = join(RB, file);
   const key = noExt(f);
@@ -243,16 +251,10 @@ const offenders = (files: string[], virtual?: Map<string, string>) => {
 // statements of that specifier in the file]. Each consumer is loaded by a test that mocks that old path, so rewiring any of those imports
 // would silently bypass the mock. Checked below: exactly that many import statements are still there, and the path is still mocked by a test
 // that loads the file. (JobMatchTab's two @/api/jobsApi imports are also mocked, but they stay for the W3 wall: candidate-features may not
-// import b2c - not listed here.)
-const LEFT_FOR_MOCK_REPOINT: Array<[string, string, number]> = [
-  // AB#3797 (finish pass 3) rewired all @/api/enhancerApi imports of this list after repointing their 35 tests' mocks to the enhancer leaf.
-  // UploadResumeModal's fixedSuggestionsStorage import (part 6 pins that path's 3 old-path mockers; UploadResumeModal.test is one of them)
-  ["start/_components/UploadResumeModal.tsx", "@/app/(resume)/builder/creation/_utils/fixedSuggestionsStorage", 1],
-  // also moved in by part 6: their @/lib/logger imports stay because two cover-letter tests mock @/lib/logger and this walk, which keeps
-  // type-only edges, sees them load these files (AB#3717 left them; a repoint of those tests is outside resume-builder)
-  ["creation/_context/ResumeContext.tsx", "@/lib/logger", 1],
-  ["creation/_utils/safeStorage.ts", "@/lib/logger", 1],
-];
+// import b2c - not listed here.) Empty since AB#3804 (finish pass 4) rewired the last 3 rows: UploadResumeModal's fixedSuggestionsStorage
+// import (its 3 mockers now mock the leaf) and the @/lib/logger imports of ResumeContext and safeStorage (no test that mocks @/lib/logger
+// loads them at run time, finishResumeBuilderRewire4.test.ts).
+const LEFT_FOR_MOCK_REPOINT: Array<[string, string, number]> = [];
 const FILES = [...walk(SRC), ...walk(join(ROOT, "tests")), SETUP];
 
 describe("finish candidate-features/resume-builder import rewire (AB#3663)", () => {
@@ -295,10 +297,9 @@ describe("finish candidate-features/resume-builder import rewire (AB#3663)", () 
   });
 
   it("the imports left for the mock-repoint PR are all still there and still mocked by a test that loads them (no stale entry)", () => {
-    // 3 (file, specifier) rows: the fixedSuggestionsStorage import and the two @/lib/logger imports part 6 moved into the module
-    // (AB#3797 rewired the 33 @/api/enhancerApi rows)
-    expect(LEFT_FOR_MOCK_REPOINT).toHaveLength(3);
-    expect(LEFT_FOR_MOCK_REPOINT.reduce((n, [, , c]) => n + c, 0)).toBe(3);
+    // none left: AB#3797 rewired the 33 @/api/enhancerApi rows, AB#3804 the fixedSuggestionsStorage import and the two @/lib/logger imports
+    expect(LEFT_FOR_MOCK_REPOINT).toHaveLength(0);
+    expect(LEFT_FOR_MOCK_REPOINT.reduce((n, [, , c]) => n + c, 0)).toBe(0);
     const tests = analyse(FILES);
     const stale = LEFT_FOR_MOCK_REPOINT.filter(([file, oldSpec, count]) => {
       const f = join(RB, file);

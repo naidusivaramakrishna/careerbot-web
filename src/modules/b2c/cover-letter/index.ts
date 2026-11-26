@@ -10,7 +10,8 @@
 // Batch 4 (AB#3348) moved components/CoverLetterListItem.tsx ('use client') here but does NOT publish it in this
 // front door: the contract types published below (batch 5) have a TYPE of the same name (CoverLetterListItem);
 // the component's front-door name is decided in Stage 5.
-export * from './coverLetterResume';
+// AB#3802: published from the resume-core door, not from the ./coverLetterResume bridge (deleted in Stage 5)
+export * from '@/modules/candidate-features/resume-core/doors/coverLetterResume';
 export * from './matchLabel';
 export { default as CoverLetterLayout } from './components/CoverLetterLayout';
 export { default as CoverLetterTopBar } from './components/CoverLetterTopBar';
