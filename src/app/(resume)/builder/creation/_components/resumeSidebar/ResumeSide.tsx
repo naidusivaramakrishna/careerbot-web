@@ -153,6 +153,9 @@ const standardSectionNames = new Set([
 // Sections "Hide Section" is offered for: every standard section, including the template-only ones (initialSections)
 const hideableSectionNames = new Set([...standardSectionNames, ...initialSections.map((s) => s.name)]);
 
+// No "Hide Section" for these: a downloaded file prints them even when the preview would not
+const ALWAYS_PRINTED_SECTIONS = new Set(["Personal Info", "Declaration"]);
+
 const ResumeSide: React.FC<ResumeSideProps> = ({
   isTemplateSidebarOpen = true,
   onToggleTemplateSidebar,
@@ -579,10 +582,11 @@ const ResumeSide: React.FC<ResumeSideProps> = ({
 
   // "Hide Section" in a section's menu: the section is no longer printed but keeps its content, and its row stays in its
   // place in the editor list, greyed out, with "Unhide Section" in its menu. (The saved order is the printed list, so the
-  // section leaves that.) A standard section can be hidden. Personal Info cannot: it is the name and contact header,
-  // which the download always prints. The standard sections include those only some templates list (Service Record,
-  // Vessels Operated, Research Grants, ...): they are the editor's own sections (initialSections), not the user's.
-  const canHideSection = (name: string) => hideableSectionNames.has(name) && name !== "Personal Info";
+  // section leaves that.) A standard section can be hidden. Personal Info and Declaration cannot: the download always
+  // prints them (the name and contact header; the government template's declaration, which careerbot-api shows whatever
+  // the section list says). The standard sections include those only some templates list (Service Record, Vessels
+  // Operated, Research Grants, ...): they are the editor's own sections (initialSections), not the user's.
+  const canHideSection = (name: string) => hideableSectionNames.has(name) && !ALWAYS_PRINTED_SECTIONS.has(name);
 
   const handleHideSection = (index: number) => {
     const hidden = sections[index];
