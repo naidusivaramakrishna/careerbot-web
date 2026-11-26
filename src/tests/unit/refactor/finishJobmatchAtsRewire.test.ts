@@ -69,13 +69,10 @@ const REWIRED: Array<[string, string]> = [
 ];
 
 // legacy specifiers that remain in the two modules, per file (shrink only)
-const REMAINING: Record<string, string[]> = {
-  // "@/lib/resumeNavMemory": develop2 sync 2026-11-25 (AB#3660, develop2 cbb5bef3 = PRs #602 + #604) added it; session/account code
-  // (Stage 5). AB#3690 moved resumeatsapi, atsAnalysisStore and TargetRolePrompt into the ats module (their old imports here are gone).
-  "modules/candidate-features/ats/login/_components/ATSLoginPage.tsx": ["@/lib/resumeNavMemory"],
-  // AB#3805 moved this file in (web session step 1): its import of the session-cleanup composition root moved with it, kept on purpose
-  "modules/candidate-features/ats/store/resumeNavMemory.ts": ["@/api/authApi"],
-};
+// (AB#3846 final rewire pass B rewired the last two: ATSLoginPage's "@/lib/resumeNavMemory" -> "../../store/resumeNavMemory" (AB#3805 moved
+// the nav memory into this module) and store/resumeNavMemory.ts's "@/api/authApi" -> the foundation/auth door (refreshAccessToken only;
+// signIn / signOut callers import the composition root themselves). candidate-features/ats is finished.)
+const REMAINING: Record<string, string[]> = {};
 
 // old paths the two modules now bypass: a vi.mock of one of these in a test that renders them would silently stop replacing what they load
 const BYPASSED_NEVER_MOCKED = REWIRED.map(([o]) => o).filter((o) => !o.includes("LandingNavbar"));

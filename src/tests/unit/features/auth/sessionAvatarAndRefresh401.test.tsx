@@ -41,7 +41,7 @@ vi.mock('@/modules/candidate-features/profile/userApi', () => ({
   getProfilePicture: (...a: unknown[]) => mockGetProfilePicture(...a),
 }));
 vi.mock('@/modules/b2c/dashboard/dashboardApi', () => ({ getDashboardSummary: (...a: unknown[]) => mockGetSummary(...a) }));
-vi.mock('@/api/authApi', () => ({ signOut: vi.fn(), refreshAccessToken: (...a: unknown[]) => mockRefreshUser(...a) }));
+vi.mock('@/modules/foundation/auth/authApi', () => ({ signOut: vi.fn(), refreshAccessToken: (...a: unknown[]) => mockRefreshUser(...a) }));
 vi.mock('@/api/adminAuthApi', () => ({ refreshAdminToken: (...a: unknown[]) => mockRefreshAdmin(...a) }));
 vi.mock('@/modules/foundation/logger/logger', () => {
   const l = { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() };

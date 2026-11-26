@@ -123,7 +123,9 @@ const REWIRED: Array<[string, string, Pair[]]> = [
   [`${SC}components/ChatApp.tsx`, "d3bc79c15ff6a77f3c3738512e696fb4e2b512271206b6936e7a4d5b68446495", [
     ["CANCELLABLE_TICKET_STATUSES } from '../ticketCategories';", "CANCELLABLE_TICKET_STATUSES } from '@/lib/ticketCategories';"],
     ["import TicketAttachmentLink from './TicketAttachmentLink';", "import TicketAttachmentLink from '@/components/common/TicketAttachmentLink';"],
-    ["  stashTicketContext,\n} from '../ticketCategories';", "  stashTicketContext,\n} from '@/lib/ticketCategories';"]]],
+    ["  stashTicketContext,\n} from '../ticketCategories';", "  stashTicketContext,\n} from '@/lib/ticketCategories';"],
+    // AB#3846 (final rewire pass B): the account-change signal through the foundation/session door (#649 added it)
+    [`'${S}accountChange'`, "'@/lib/accountChange'"]]],
   [`${SC}components/ChatbotWidget.tsx`, "99ccaebb1199c4de8c0bd79772b6809e27a866a4ca5c5dea07e5b5a35745884d", [
     ["import('./ChatApp')", "import('@/app/(ai)/chatbot/_components/ChatApp')"]]],
   [`${ADMIN}adminAiSpendApi.ts`, "b377c4485721339aadf1a9c7fc6c7b5253637c0e2ae60930e061e2272b496588", [[`'${HTTP}'`, "'@/lib/http'"]]],
@@ -144,7 +146,9 @@ const REWIRED: Array<[string, string, Pair[]]> = [
     ['"@/modules/candidate-features/resume-core/doors/resumeApi"', '"@/api/resumeApi"'],
     ['"@/modules/candidate-features/enhancer/doors/enhancerApi"', '"@/api/enhancerApi"'],
     ['"@/modules/foundation/ui/doors/EnterpriseNavIcons"', '"@/components/icons/EnterpriseNavIcons"'],
-    ['"@/modules/foundation/ui/doors/SidebarIcons"', '"@/components/icons/SidebarIcons"']]],
+    ['"@/modules/foundation/ui/doors/SidebarIcons"', '"@/components/icons/SidebarIcons"'],
+    // AB#3846 (final rewire pass B): the resume nav memory through the candidate-features/ats door
+    ['"@/modules/candidate-features/ats/doors/resumeNavMemory"', '"@/lib/resumeNavMemory"']]],
   [`${SUI}EmailVerificationBanner.tsx`, "85293c4943485c469acddd6fc9df2d6e2d27c8c539f0df7cdf4154a7fedec1f1", [
     [`"${AUTH}"`, '"@/api/authApi"'], [`"${LOG}"`, '"@/lib/logger"']]],
   [`${SUI}OTPVerificationInput.tsx`, "e003a1929c5f66721a4022fbfb7259c93d0e4f0f16a565e2262f2b0f9e931d15", [[`"${LOG}"`, '"@/lib/logger"']]],
@@ -193,15 +197,12 @@ const LEAF_MOCKERS: Array<[string, Pairs]> = [
 // ---- (5) legacy imports left in the five folders (shrink only) ------------------------------------------------------------------------
 // held by the owner 2026-11-26 (institution / college code, frozen credits + quota), the session composition root (signIn / signOut stay on
 // the @/api/authApi bridge, WEB_SESSION_ADAPTER_DESIGN.md 2.6), waiting for open PR #649's new doors (resumeNavMemory -> ats/store,
-// accountChange -> foundation/session/doors/accountChange): part B.
+// accountChange -> foundation/session/doors/accountChange): part B. AB#3846 (part B) rewired those three, so they are gone from the lists.
 const LEFT: Record<string, string[]> = {
   "b2c/dashboard": [
     "DashboardContext.tsx|@/api/quotaApi",
-    "components/FirstTimeDashboard.tsx|@/lib/resumeNavMemory",
   ],
-  "b2c/support-chat": [
-    "components/ChatApp.tsx|@/lib/accountChange",
-  ],
+  "b2c/support-chat": [],
   "b2c/admin": [],
   "b2c/app-shell": [
     "components/Header.tsx|@/api/authApi",
@@ -212,7 +213,6 @@ const LEFT: Record<string, string[]> = {
     "components/Sidebar.tsx|@/hooks/useCollegeFeatureAccess",
     "components/Sidebar.tsx|@/hooks/useCollegeMembership",
     "components/Sidebar.tsx|@/lib/collegeFeatures",
-    "components/Sidebar.tsx|@/lib/resumeNavMemory",
   ],
   "foundation/session-ui": [
     "OTPVerificationInput.tsx|@/api/authApi",

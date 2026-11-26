@@ -16,6 +16,9 @@
  * the leaf mock reaches no module that loaded the real leaf before, except one pinned, unused case.
  * Left on purpose: JobMatchTab's two @/api/jobsApi imports (W3 wall: candidate-features may not import b2c; a split of b2c/jobs/jobsApi.ts is
  * out of scope) and start/list/page.ts (its route file is edited by develop2 PR #636). Delete together with the bridges in Stage 5.
+ * (AB#3846, final rewire pass B, later pointed JobMatchTab's two imports at the resume-core jobsApi door, after AB#3838 re-homed jobsApi
+ * to resume-core; resumeBuilderRewireAB3846.ts. AB#3825, final rewire pass A, repointed 8 more tests to the resume-core / profile leaves:
+ * LATER_REPOINTS.)
  */
 import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
@@ -26,6 +29,7 @@ import { describe, expect, expectTypeOf, it } from "vitest";
 
 import { factsOf, isTestSide, resolveSpec, walkTest } from "./mockWalkAB3690";
 import { AB3829_REWIRES, undoAB3829 } from "./resumeBuilderRewireAB3829";
+import { undoAB3846 } from "./resumeBuilderRewireAB3846";
 
 type Mod = Record<string, unknown>;
 const ROOT = process.cwd();
@@ -346,6 +350,16 @@ const newlyExposed = (testFile: string, text: string, leafSpec: string): string[
 // formatEducationScoreCell, mapParserOutputToBuilderData, normalizeEducationForBuilder / prepareEducationForPersistence), none of which reaches
 // getProfile; resume-core/resumeApi.ts (loaded through the Education section) took getProfile from the profile door, and now gets the vi.fn()
 // the test always meant for the builder
+// tests a LATER pass repointed to these leaves (AB#3825 final rewire pass A, web #652: they reach b2c/app-shell Sidebar / Header, which that
+// pass rewired to the resume-core and profile doors; finalPassABridges.test.ts LEAF_MOCKERS guards them). The completeness check below
+// skips them, and each must still mock its leaf (no stale entry).
+const LATER_REPOINTS: Record<string, string[]> = {
+  [RC_LEAF]: ["src/tests/unit/college/CollegeFeatureNav.test.tsx", "src/tests/unit/components/SidebarAndShellByRole.test.tsx",
+    "src/tests/unit/components/SidebarPrepRoutes.test.tsx", "src/tests/unit/components/SidebarResumeRestore.test.tsx",
+    "src/tests/unit/components/SidebarStudentNav.test.ts"],
+  [UA_LEAF]: ["src/tests/unit/components/HeaderProfileDropdown.test.tsx", "src/tests/unit/components/HeaderProvidedBy.test.tsx",
+    "src/tests/unit/features/auth/sessionAvatarAndRefresh401.test.tsx"],
+};
 const EXPOSED_OK = [`${T}resume-region/regionClassificationFixes.test.ts: src/modules/candidate-features/resume-core/resumeApi.ts now sees the ${UA_LEAF} mock`];
 
 describe("finish candidate-features/resume-builder import rewire, pass 5 (AB#3829)", () => {
@@ -508,7 +522,9 @@ describe("finish candidate-features/resume-builder import rewire, pass 5 (AB#382
     const missing: string[] = [];
     let base = 0;
     for (const [leaf, { tests }] of Object.entries(REPOINTED)) {
-      for (const f of testSide.filter((x) => !tests.includes(x) && mocksLeaf(x, read(x), leaf))) {
+      const later = LATER_REPOINTS[leaf] ?? [];
+      for (const f of later) expect(mocksLeaf(f, read(f), leaf), `${f} (LATER_REPOINTS) mocks ${leaf}`).toBe(true);
+      for (const f of testSide.filter((x) => !tests.includes(x) && !later.includes(x) && mocksLeaf(x, read(x), leaf))) {
         const before = baseTextOrNull(f);
         if (before === null) continue; // added after the base: not this pass's change
         if (mocksLeaf(f, before, leaf)) base += 1;
@@ -576,7 +592,9 @@ describe("finish candidate-features/resume-builder import rewire, pass 5 (AB#382
     const other = `${RB}creation/_components/job/JobMatchTab.tsx`;
     expect(FILES).not.toContain(other);
     expect(undoAB3829(other.slice("src/modules/".length), read(other))).toBe(read(other));
-    expect(read(other)).toContain(`from "${["@", "api", "jobsApi"].join("/")}"`);
+    // AB#3846 (final rewire pass B) later rewired it to the resume-core jobsApi door; undoAB3846 puts the two old lines back
+    expect(read(other)).not.toContain(`from "${["@", "api", "jobsApi"].join("/")}"`);
+    expect(undoAB3846(other.slice("src/modules/".length), read(other)).split(`from "${["@", "api", "jobsApi"].join("/")}"`)).toHaveLength(3);
     expect(read(`${RB}start/list/page.ts`)).toContain("export type { Resume } from '@/app/(resume)/builder/start/list/page';");
   });
 });

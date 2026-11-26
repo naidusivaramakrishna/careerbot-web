@@ -132,6 +132,8 @@ describe("b2c/app-shell layout move (AB#3806): bridges and byte identity", () =>
     ['"@/modules/candidate-features/enhancer/doors/enhancerApi"', '"@/api/enhancerApi"'],
     ['"@/modules/foundation/ui/doors/EnterpriseNavIcons"', '"@/components/icons/EnterpriseNavIcons"'],
     ['"@/modules/foundation/ui/doors/SidebarIcons"', '"@/components/icons/SidebarIcons"'],
+    // AB#3846 (final rewire pass B): the resume nav memory through the candidate-features/ats door (finalPassBBridges.test.ts pins it)
+    ['"@/modules/candidate-features/ats/doors/resumeNavMemory"', '"@/lib/resumeNavMemory"'],
   ];
 
   it("Header is byte-identical to its base blob (BOM and 'use client' line included) apart from the AB#3825 import specifiers", () => {
@@ -269,7 +271,7 @@ describe("b2c/app-shell layout move (AB#3806): legacy imports left in the module
       .sort();
 
   // held (owner 2026-11-26: institution / college, frozen credits), the session composition root (signOut stays on @/api/authApi), or
-  // waiting for open PR #649 (resumeNavMemory: its ats/store door).
+  // waiting for open PR #649 (resumeNavMemory: its ats/store door; AB#3846 final pass B rewired it to candidate-features/ats/doors/resumeNavMemory).
   // AB#3825 (final pass A) rewired icons, logger, notifications, dashboardApi, userApi, resumeApi and enhancerApi through split doors.
   // Shrink only: a later PR that rewires one of these removes its line here.
   it("b2c/app-shell keeps exactly these legacy imports", () => {
@@ -282,7 +284,6 @@ describe("b2c/app-shell layout move (AB#3806): legacy imports left in the module
       "components/Sidebar.tsx|@/hooks/useCollegeFeatureAccess",
       "components/Sidebar.tsx|@/hooks/useCollegeMembership",
       "components/Sidebar.tsx|@/lib/collegeFeatures",
-      "components/Sidebar.tsx|@/lib/resumeNavMemory",
     ]);
   });
 

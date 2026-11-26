@@ -4,6 +4,8 @@
  * keys, the sweep and the generation counter); src/lib/resumeNavMemory.ts -> candidate-features/ats/store/resumeNavMemory.ts (it reads the
  * ATS scan-owner store beside it; foundation may import only foundation, W1). foundation/auth/authApi.ts takes clearResumeNavMemory from the
  * new foundation/session split door. The moved resumeNavMemory.ts keeps `@/api/authApi` (the session-cleanup composition root) on purpose.
+ * (AB#3846, final rewire pass B, later pointed that one import, refreshAccessToken, at the foundation/auth door: signIn / signOut, the only
+ * calls that run the session cleanup, are reachable only through the @/api/authApi bridge, which wires the registrations first.)
  * The session http client (@/lib/http, AB#3154), the auth API bridge (@/api/authApi, AB#3186) and accountChange (AB#3096) were moved earlier
  * and are byte-identical here.
  * Proves: (1) every old path, leaf and door exposes the base runtime names (esbuild metafile at base 4607b484) and every value is the very
@@ -78,6 +80,8 @@ const PURE: Array<[string, string, Array<[string, string]>]> = [
     [`from "${DOOR_ACCOUNT}";`, `from "@/lib/accountChange";`],
     [`from "./atsAnalysisStore";`, `from "@/lib/atsAnalysisStore";`],
     [`from "${DOOR_RESET}";`, `from "@/lib/resumeNavMemoryReset";`],
+    // AB#3846 (final rewire pass B): refreshAccessToken through the foundation/auth door (finalPassBBridges.test.ts)
+    [`from "@/modules/foundation/auth/doors/authApi";`, `from "@/api/authApi";`],
   ]],
   [RESET_LEAF, "7f11ff209e7cd693cef088ddb4be85ab2bcda5825c8d9a1867ab97e76af98fa5", [[`from "./accountChange";`, `from "@/lib/accountChange";`]]],
   [AUTH_LEAF, "df8d59b31f7543b4e6005f9171ac9139b9c31b8afdeeb307ef93290b25f130de", [[`from '${DOOR_RESET}';`, `from '@/lib/resumeNavMemoryReset';`]]], // gitleaks:allow (sha256 file pin, not a secret)
@@ -166,11 +170,14 @@ describe("web session step 1: resume nav memory moves (AB#3805)", () => {
     expect(sha(read(file))).toBe(base);
   });
 
-  it("the composition root still wires the session cleanup first, and the moved nav memory still loads it", () => {
+  it("the composition root still wires the session cleanup first; the moved nav memory takes refreshAccessToken from the auth door", () => {
     const bridge = read("api/authApi.ts");
     expect(bridge.indexOf("import '@/lib/sessionCleanupRegistrations';")).toBeGreaterThan(-1);
     expect(bridge.indexOf("import '@/lib/sessionCleanupRegistrations';")).toBeLessThan(bridge.indexOf("export * from"));
-    expect(factsOf(abs(NAV_LEAF), read(NAV_LEAF)).loads).toContain("@/api/authApi");
+    // AB#3846 (final rewire pass B): the nav memory takes only refreshAccessToken, from the foundation/auth door; that door carries no
+    // signIn / signOut (finalPassABridges.test.ts), so the calls that run the session cleanup still come only through the bridge above
+    expect(factsOf(abs(NAV_LEAF), read(NAV_LEAF)).loads).toContain("@/modules/foundation/auth/doors/authApi");
+    expect(factsOf(abs(NAV_LEAF), read(NAV_LEAF)).loads).not.toContain("@/api/authApi");
   });
 
   it.each(STATE)("%s is declared in exactly one file: %s", (re, home) => {
@@ -324,8 +331,9 @@ describe("web session step 1: one module instance at runtime, old and new paths 
     expect(Object.is(navNew.clearResumeNavMemory, doorR.clearResumeNavMemory)).toBe(true);
   });
 
-  // Codex plan review P3: the nav memory alone (no explicit @/api/authApi import in the test), new leaf first and old path first: it still
-  // loads the session-cleanup composition root, and loading the other paths afterwards adds no account-change listener
+  // Codex plan review P3: the nav memory alone (no explicit @/api/authApi import in the test), new leaf first and old path first. Since AB#3846
+  // (final rewire pass B) it no longer loads the session-cleanup composition root: nothing is registered until the @/api/authApi bridge (the
+  // only path to signIn / signOut) loads, and that wires every slot; loading the other paths afterwards adds no account-change listener
   const NAV_PATHS: Array<[string, () => Promise<unknown>]> = [
     ["new leaf", () => import("@/modules/candidate-features/ats/store/resumeNavMemory")],
     ["old path", () => import("@/lib/resumeNavMemory")],
@@ -340,16 +348,19 @@ describe("web session step 1: one module instance at runtime, old and new paths 
     await NAV_PATHS[first][1]();
     const afterFirst = count();
     const reg = await import("@/modules/foundation/session");
+    for (const slot of Object.values(reg.SESSION_CLEANUP_SLOTS)) expect(reg.registeredSessionCleanups(slot)).toEqual([]);
+    await import("@/api/authApi");
+    const afterRoot = count();
     expect(reg.registeredSessionCleanups(reg.SESSION_CLEANUP_SLOTS.signInBeforeAccountChanged)).toEqual(["college:institution-session"]);
     expect(reg.registeredSessionCleanups(reg.SESSION_CLEANUP_SLOTS.signOutAfterPendingVerification)).toEqual(["jobs:unscoped-job-tracking"]);
     expect(reg.registeredSessionCleanups(reg.SESSION_CLEANUP_SLOTS.signOutBeforeAccountChanged)).toEqual(["college:institution-session"]);
     for (const [, load] of NAV_PATHS) await load();
-    expect(count(), "loading the other paths added an account-change listener").toBe(afterFirst);
+    expect(count(), "loading the other paths added an account-change listener").toBe(afterRoot);
     add.mockRestore();
     return afterFirst;
   };
 
-  it("cold start, new leaf first or old path first: the composition root is wired and the listener set is the same", async () => {
+  it("cold start, new leaf first or old path first: the bridge wires the composition root and the listener set is the same", async () => {
     const newFirst = await coldListenerCount(0);
     const oldFirst = await coldListenerCount(1);
     expect(newFirst).toBeGreaterThanOrEqual(1);

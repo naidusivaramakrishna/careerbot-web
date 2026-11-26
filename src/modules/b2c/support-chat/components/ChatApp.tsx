@@ -20,7 +20,7 @@ import {
 import type { SupportTicket, ChatSessionSummary, TicketAttachmentSummary } from '../chatbotApi';
 import { isUserAuthenticated, classifyQuery, canGuestAnswer, getAuthRequiredMessage } from '@/modules/foundation/session/doors/chatbotAuth';
 import { getProfile } from '@/modules/candidate-features/profile/doors/userApi';
-import { onAccountChanged } from '@/lib/accountChange';
+import { onAccountChanged } from '@/modules/foundation/session/doors/accountChange';
 import { FEATURE_ISSUE_TYPES, TICKET_STATUS_META, CANCELLABLE_TICKET_STATUSES } from '../ticketCategories';
 import TicketAttachmentLink from './TicketAttachmentLink';
 import {

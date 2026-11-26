@@ -24,8 +24,8 @@ vi.mock("@/modules/candidate-features/resume-builder/creation/_utils/fixedSugges
 
 // The report page refreshes the access token once when the account cannot be read.
 const refresh = vi.hoisted(() => vi.fn());
-vi.mock("@/api/authApi", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/api/authApi")>()),
+vi.mock("@/modules/foundation/auth/authApi", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/modules/foundation/auth/authApi")>()),
   refreshAccessToken: refresh,
 }));
 

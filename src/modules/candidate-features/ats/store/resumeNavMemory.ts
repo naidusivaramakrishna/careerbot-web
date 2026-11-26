@@ -16,7 +16,7 @@
  * recorded and reopened when its scan was made for the same account (the scan owners in atsAnalysisStore.ts).
  */
 
-import { refreshAccessToken } from "@/api/authApi";
+import { refreshAccessToken } from "@/modules/foundation/auth/doors/authApi";
 import { onAccountChanged } from "@/modules/foundation/session/doors/accountChange";
 import {
   atsScanOwner, atsScanStamp, clearAtsScanPending, findStoredAtsReport, isAtsScanPendingInStorage, markAtsScanPending,

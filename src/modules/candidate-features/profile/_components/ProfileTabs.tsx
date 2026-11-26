@@ -17,7 +17,7 @@ import { FaAward, FaBriefcase, FaEye, FaFolderOpen, FaStar, FaUniversity, FaUser
 import { FiFileText } from "react-icons/fi";
 import { FileUp } from "lucide-react";
 import { useProfileStudentRecord } from "../studentRecordSlot";
-import { onAccountChanged } from "@/lib/accountChange";
+import { onAccountChanged } from "@/modules/foundation/session/doors/accountChange";
 import CollegeProfileSection from "./CollegeProfileSection";
 
 /** The College tab's label, and the tab a student lands on once (spec item 5). */

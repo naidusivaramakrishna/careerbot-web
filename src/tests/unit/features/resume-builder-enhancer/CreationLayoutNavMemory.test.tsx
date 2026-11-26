@@ -30,8 +30,8 @@ vi.mock("@/components/layout/Header", () => ({ default: () => null }));
 // The account /api/auth/stream-token answers with (null: 401).
 const account = vi.hoisted(() => ({ id: "user-A" as string | null }));
 // When the account cannot be read, the access token is refreshed once (currentAccount); here the refresh fails.
-vi.mock("@/api/authApi", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/api/authApi")>()),
+vi.mock("@/modules/foundation/auth/authApi", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/modules/foundation/auth/authApi")>()),
   refreshAccessToken: vi.fn(async () => { throw new Error("refresh rejected"); }),
 }));
 

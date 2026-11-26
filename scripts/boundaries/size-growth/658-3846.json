@@ -1,0 +1,17 @@
+{
+  "date": "2026-11-26",
+  "pr": 658,
+  "ado": 3846,
+  "title": "Final rewire pass B: JobMatchTab jobsApi door, resumeNavMemory ats door, accountChange and http doors, nav memory auth door (support-chat, profile, ats finished)",
+  "pages_grown": "24 of 207 routes grew (18 by more than 10 B raw): 14 routes +273-277 B (13 layouts plus /coding-test/page; /institution/layout +277 B), /layout and /(resume)/builder/creation/layout +224 B, /(jobs)/jobslogin/page and /(jobs)/tracker/page +91 B, the rest +2-6 B; 40 shrank (/(resume)/atslogin/page -4864 B, /(user)/dashboard/page -4756 B, /(resume)/atslogin/report/page -4730 B: the session-cleanup registrations chunk is now loaded only through the root layout, as before at runtime)",
+  "max_page_growth_raw_bytes": 277,
+  "max_page": "/institution/layout",
+  "max_page_growth_gzip_bytes": 148,
+  "max_lazy_chunk_growth_raw_bytes": 0,
+  "lazy_chunks_grown": "0 of 34",
+  "total_static_js_growth_raw_bytes": -610,
+  "total_note": "next build base 386bd620 vs head 7ea43e01 (later commits change comments in two index.ts files and tests only); per route the app-build-manifest JS, raw and gzip level 6; lazy chunks paired by key. max_page_growth_gzip_bytes is the largest gzip growth on any page (/(resume)/builder/creation/[resumeId]/page +148 B gzip, -75 B raw); the max raw page /institution/layout grew +129 B gzip.",
+  "cause": "Import-only rewires: the dashboard and app-shell Sidebar take the resume nav memory through the new one-leaf door candidate-features/ats/doors/resumeNavMemory (a small re-export module beside the leaf the old bridge re-exports), so the shared layouts carry one more wrapper. No code of these pages changed. Until Stage 5 (bridge deletion).",
+  "measured_base": "386bd620",
+  "measured_head": "7ea43e01"
+}

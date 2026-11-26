@@ -21,8 +21,8 @@ const account = vi.hoisted(() => ({ server: "user-A" as string | null }));
 // currentAccount refreshes the access token once when the account cannot be read. By default the refresh fails (the
 // session is really gone); a test that lets it succeed sets `account.server` from it, as the rotated cookie would.
 const refresh = vi.hoisted(() => vi.fn());
-vi.mock("@/api/authApi", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/api/authApi")>()),
+vi.mock("@/modules/foundation/auth/authApi", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/modules/foundation/auth/authApi")>()),
   refreshAccessToken: refresh,
 }));
 
