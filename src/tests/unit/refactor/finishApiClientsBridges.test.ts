@@ -74,7 +74,11 @@ const ITEMS: Array<[string, string, string[], Mod, Mod, string[]]> = [
 const MOVED: Array<[string, string, Array<[string, string]>]> = [
   [`${RC}parserApi.ts`, "8f135af45b9ceafc04502236833c50e908a779a3d22bcf0b719a21110ae9c9f3", [
     ["import type { ParseResumeResponse, ParseFromProfileResponse, ParseJDResponse, ResumeData } from './types/api.types';\r\n",
-      "import type { ParseResumeResponse, ParseFromProfileResponse, ParseJDResponse, ResumeData } from '@/types/api.types';\r\n"]]],
+      "import type { ParseResumeResponse, ParseFromProfileResponse, ParseJDResponse, ResumeData } from '@/types/api.types';\r\n"],
+    // AB#3837 small finish pass 2: the session client and the tracing logger through the foundation split doors
+    ['import httpClient from "@/modules/foundation/http/doors/http";\r\n', 'import httpClient from "@/lib/http";\r\n'],
+    ['import { logApiRequest, logApiResponse, logApiError } from "@/modules/foundation/tracing/doors/tracing";\r\n',
+      'import { logApiRequest, logApiResponse, logApiError } from "@/lib/tracing";\r\n']]],
   [`${ADMIN}api/adminTicketApi.ts`, "15c2967823702a48aeac2c435ec6e2d446b86f9de06a7d76a73f278b0c93e71d", [
     ["import logger from '@/modules/foundation/logger/doors/logger';\n", "import logger from '@/lib/logger';\n"]]],
   [`${ADMIN}api/adminTicketApi.test.ts`, "48d17f9dda2b881630fb5c817ef3c5a00bf6450dbed4ebd7f9be42d4af2092c4", [

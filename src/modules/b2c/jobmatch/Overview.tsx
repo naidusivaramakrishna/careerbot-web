@@ -6,7 +6,7 @@ import AnalysisContent from "./analysis/AnalysisContent";
 import MatchResultsOverview from "./analysis/MatchResultsOverview";
 import { ANALYSIS_DRAFT_EVENT, readAnalysisProgress } from "./analysis/analysisDraft";
 import LoadingAnimation from "./ui/LoadingAnimation";
-import ErrorPopupModal from "@/components/ErrorPopupModal";
+import ErrorPopupModal from "./ui/ErrorPopupModal";
 import JobMatchStartCard from "./wizard/JobMatchStartCard";
 import WizardModalShell from "./wizard/WizardModalShell";
 import WizardStepResume from "./wizard/WizardStepResume";
