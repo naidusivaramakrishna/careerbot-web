@@ -17,7 +17,7 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("@/modules/candidate-features/enhancer/enhancerApi", () => ({ enhanceResume: vi.fn(), getEnhancedResume: vi.fn() }));
 const clearStored = vi.hoisted(() => vi.fn());
-vi.mock("@/app/(resume)/builder/creation/_utils/fixedSuggestionsStorage", () => ({
+vi.mock("@/modules/candidate-features/resume-builder/creation/_utils/fixedSuggestionsStorage", () => ({
   clearStoredFixedSuggestions: clearStored,
   clearStoredFixedText: vi.fn(),
 }));

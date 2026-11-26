@@ -220,11 +220,12 @@ const BRIDGED = ["creation/_utils/enhancedScore.ts", "creation/_utils/templateSt
   "creation/_utils/sectionsConfig.ts", "creation/_utils/suggestionSection.ts", "creation/_utils/typography.ts",
   "creation/_utils/fixedTextHighlight.ts", "creation/_lib/previewScoreRules.ts"];
 const BYPASSED_NEVER_MOCKED = [...ITEMS.map(([sub]) => sub), ...BRIDGED].map((sub) => `@/${OLD}${sub.replace(/\.tsx?$/, "")}`);
-// the 12th bypassed bridge, fixedSuggestionsStorage (the moved ResumeContext and safeStorage now import its leaf relatively), keeps its 3
-// old-path mockers: none of them loads ResumeContext or safeStorage through a value import (static closure, base and head), and
-// UploadResumeModal.test already reaches the leaf through useFixedTextHighlights at base, so repointing it would change what it mocks.
+// the 12th bypassed bridge, fixedSuggestionsStorage (the moved ResumeContext and safeStorage now import its leaf relatively): part 6 kept
+// its 3 old-path mockers; AB#3804 (finish pass 4, which also made UploadResumeModal import the leaf) repointed them to the leaf, so no test
+// mocks the old path any more. None of the 3 loads ResumeContext or safeStorage through a value import (static closure), so the leaf mock
+// replaces nothing those files load; UploadResumeModal.test mocks useFixedTextHighlights (the other leaf importer) with a full factory.
 const FIXED_SUGGESTIONS_OLD = `@/${OLD}creation/_utils/fixedSuggestionsStorage`;
-const FIXED_SUGGESTIONS_OLD_MOCKERS = ["src/tests/unit/features/resume-builder-enhancer/UploadResumeModal.test.tsx",
+const FIXED_SUGGESTIONS_MOCKERS = ["src/tests/unit/features/resume-builder-enhancer/UploadResumeModal.test.tsx",
   "src/tests/unit/features/ats/atsReportPage.test.tsx", "src/tests/unit/features/ats/atsReportRefreshPrecedence.test.tsx"];
 const T = "src/tests/unit/features/";
 const SCORE_TAB = ["blankValue", "bulkFix", "decimalScore", "duplicateText", "guidedFix", "progressCounts", "ringColor", "sameIdCards",
@@ -233,6 +234,8 @@ const PREVIEW_PANEL = ["blankEntries", "editorMainSections", "fixedHighlight", "
   .map((n) => `${T}resume-builder-enhancer/PreviewPanel.${n}.test.tsx`);
 // the exact test files that mock each leaf after the repoint (ResumeContext: by count, 83 files)
 const LEAF_MOCKERS: Record<string, string[]> = {
+  // AB#3804: the 3 former old-path mockers
+  [spec("creation/_utils/fixedSuggestionsStorage.ts")]: FIXED_SUGGESTIONS_MOCKERS,
   [spec("creation/_context/ScoreContext.tsx")]: [`${T}domain-skills/DomainSkillsConsistency.test.tsx`,
     `${T}resume-builder-enhancer/CreationLayoutNavMemory.test.tsx`, ...PREVIEW_PANEL, ...SCORE_TAB, `${T}resume-region/ResumeRegionSelect.test.tsx`,
     "src/tests/unit/hooks/useBuilderDisplayScore.test.ts"],
@@ -431,11 +434,11 @@ describe("resume-builder part 6: the remaining builder files (AB#3665)", () => {
     expect(BYPASSED_NEVER_MOCKED.flatMap(mockers)).toEqual([]);
   });
 
-  it("the old fixedSuggestionsStorage path is mocked only by the 3 pinned tests, none of which imports a file that bypasses it", () => {
-    expect(mockers(FIXED_SUGGESTIONS_OLD).sort()).toEqual([...FIXED_SUGGESTIONS_OLD_MOCKERS].sort());
+  it("the old fixedSuggestionsStorage path is no longer mocked; its 3 former mockers (now leaf mockers) load neither ResumeContext nor safeStorage", () => {
+    expect(mockers(FIXED_SUGGESTIONS_OLD)).toEqual([]);
     const bypassers = ["creation/_context/ResumeContext", "creation/_utils/safeStorage"]
       .flatMap((p) => [`src/${OLD}${p}`, `src/modules/${RB}${p}`]);
-    for (const f of FIXED_SUGGESTIONS_OLD_MOCKERS) {
+    for (const f of FIXED_SUGGESTIONS_MOCKERS) {
       // transitive: nothing the test loads through a value import reaches ResumeContext or safeStorage (old bridge or moved leaf)
       const reached = [...valueClosure(f)].map((x) => x.replace(/\.(tsx?|jsx?|mjs)$/, ""));
       for (const b of bypassers) expect(reached, `${f} reaches ${b}`).not.toContain(b);

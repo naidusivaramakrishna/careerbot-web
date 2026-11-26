@@ -1,5 +1,5 @@
 "use client";
-import { hasExpiry } from "@/app/(resume)/templates/certificationLine";
+import { hasExpiry } from "../../../templates/certificationLine";
 import React from "react";
 import { ResumeData, ResumeStyle, useResume } from "../../_context/ResumeContext";
 import { customHeading, headingFor } from "../../_utils/sectionTitles";
