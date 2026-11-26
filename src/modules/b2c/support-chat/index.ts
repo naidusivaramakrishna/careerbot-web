@@ -9,10 +9,10 @@
 // ./components/<File>). AB#3440 moved the chatbot UI (components/ChatApp.tsx with its ChatApp.css) and the
 // support chat/ticket API client (chatbotApi.ts) here as well; they are NOT re-exported here either, for the
 // same reason (legacy importers keep the old-path bridges; since AB#3807 the module's own files import chatbotApi relatively and
-// b2c/dashboard support-history imports it through the one-leaf door doors/chatbotApi.ts). Status: moved, not finished (old-path imports inside moved
-// files remain, e.g. components/ChatApp.tsx -> @/lib/accountChange, @/lib/ticketCategories; chatbotApi.ts -> @/lib/http, @/api/authApi;
-// AB#3807 rewired the chatbotApi / chatbotAuth / userApi imports to the leaf and split doors and repointed their test mocks).
-// Follow-up AB#3444 rewrites them and the test mocks, then adds this module to scripts/boundaries/finished-modules.json.
+// b2c/dashboard support-history imports it through the one-leaf door doors/chatbotApi.ts). Status: FINISHED (AB#3846, final rewire pass B):
+// AB#3807 rewired the chatbotApi / chatbotAuth / userApi imports, AB#3825 the http, logger, auth and ticketCategories imports, and AB#3846
+// ChatApp's accountChange import (foundation/session/doors/accountChange) to leaves and split doors, with their test mocks; the module has
+// no legacy import left and is listed in scripts/boundaries/finished-modules.json.
 // api/chatbotAuth.ts belongs to foundation/session (architecture/CAREERBOT_FOLDER_STRUCTURE_AND_ROADMAP_2026-11-01.txt:298
 // and :1261) and the support pages are route files; they stay at their old paths.
 // src/components/chatbot/index.ts has no importer (Stage 5 delete candidate).
