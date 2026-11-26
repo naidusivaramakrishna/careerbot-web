@@ -1,6 +1,6 @@
 {
   "date": "2026-11-26",
-  "pr": 657,
+  "pr": 658,
   "ado": 3846,
   "title": "Final rewire pass B: JobMatchTab jobsApi door, resumeNavMemory ats door, accountChange and http doors, nav memory auth door (support-chat, profile, ats finished)",
   "pages_grown": "24 of 207 routes grew (18 by more than 10 B raw): 14 routes +273-277 B (13 layouts plus /coding-test/page; /institution/layout +277 B), /layout and /(resume)/builder/creation/layout +224 B, /(jobs)/jobslogin/page and /(jobs)/tracker/page +91 B, the rest +2-6 B; 40 shrank (/(resume)/atslogin/page -4864 B, /(user)/dashboard/page -4756 B, /(resume)/atslogin/report/page -4730 B: the session-cleanup registrations chunk is now loaded only through the root layout, as before at runtime)",
