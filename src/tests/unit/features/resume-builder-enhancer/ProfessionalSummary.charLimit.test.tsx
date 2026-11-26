@@ -14,7 +14,7 @@ vi.mock("@/modules/foundation/logger/logger", () => ({
   default: { error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn(), api: { request: vi.fn() } },
 }));
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn() } }));
-vi.mock("@/api/resumeApi", () => ({
+vi.mock("@/modules/candidate-features/resume-core/resumeApi", () => ({
   getResumeById: vi.fn(),
   getDefaultTemplate: vi.fn(async () => ({ template_id: "modern_blue" })),
 }));

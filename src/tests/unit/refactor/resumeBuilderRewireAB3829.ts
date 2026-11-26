@@ -3,10 +3,9 @@
  * exact import lines this pass rewrote inside resume-builder, as [file under src/modules/candidate-features/resume-builder, line before, line
  * after]. One specifier per line changed, nothing else on the line: the old-path bridges @/api/resumeApi, @/api/userApi and @/lib/http -> the
  * existing one-leaf split doors of the modules that hold the leaves (resume-core/doors/resumeApi, profile/doors/userApi, foundation/http/doors/http);
- * one inline type reference (ScoreTab: import("@/api/resumeApi").ResumeResponse) the same way; and ResumeTableRow's type import of the Next route
- * file src/app/(resume)/builder/start/page.tsx -> start/startPageTypes.ts, where this pass moved the route's two interfaces (Resume, StartResume).
- * ResumeContext's two @/api/resumeApi imports (getResumeById, and the dynamic import of getDefaultTemplate) are NOT here: they wait until
- * open PR #647 lands, because resumeBuilderPart6Bridges.test.tsx (edited by #647) mocks that old path to keep the provider's first loads pending.
+ * one inline type reference (ScoreTab: import("@/api/resumeApi").ResumeResponse) and one dynamic import (ResumeContext:
+ * await import("@/api/resumeApi") of getDefaultTemplate) the same way; and ResumeTableRow's type import of the Next route file
+ * src/app/(resume)/builder/start/page.tsx -> start/startPageTypes.ts, where this pass moved the route's two interfaces (Resume, StartResume).
  * One list for the rewire guard (finishResumeBuilderRewire5.test.ts) and for the move / rewire guards that pin each leaf to an older blob:
  * undoAB3804 puts these lines back first, so undoAB3797, undoAB3717 and undoAB3663 (resumeBuilderPart*Bridges, finishResumeBuilderRewire2-4)
  * see the text from before this pass.
@@ -97,6 +96,10 @@ export const AB3829_REWIRES: ReadonlyArray<readonly [string, string, string]> = 
     "import { getProfile } from \"@/api/userApi\";", USER_API),
   row("creation/_components/templates/TemplatesTab.tsx",
     "import { getTemplatesByCategory, applyTemplateToResume, getTemplateCategories, getTemplateById, TemplateResponse } from \"@/api/resumeApi\";", RESUME_API),
+  row("creation/_context/ResumeContext.tsx",
+    "              const { getDefaultTemplate } = await import(\"@/api/resumeApi\");", RESUME_API),
+  row("creation/_context/ResumeContext.tsx",
+    "import { getResumeById } from \"@/api/resumeApi\";", RESUME_API),
   row("creation/_context/ResumeContext.tsx",
     "import { httpClient } from \"@/lib/http\";", HTTP),
   row("creation/_hooks/useBuilderScoreSuggestions.ts",

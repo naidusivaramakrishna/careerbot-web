@@ -1,22 +1,21 @@
 /**
  * Stage 3 finish pass 5 for candidate-features/resume-builder (AB#3829): import-only rewire plus one type move, moved, not finished.
  * The owner lifted the login/session/API-client hold on 2026-11-26, so the session-client API imports of resume-builder now use the existing
- * one-leaf split doors: 42 @/api/resumeApi imports (+ one inline `import("@/api/resumeApi").ResumeResponse` type) -> resume-core/doors/resumeApi,
+ * one-leaf split doors: 44 @/api/resumeApi imports (one is ResumeContext's dynamic import of getDefaultTemplate) and one inline
+ * `import("@/api/resumeApi").ResumeResponse` type -> resume-core/doors/resumeApi,
  * 3 @/api/userApi imports -> profile/doors/userApi, ResumeContext's @/lib/http import -> foundation/http/doors/http. The Next route file
  * src/app/(resume)/builder/start/page.tsx declared the start page types Resume and StartResume; they move verbatim into
  * resume-builder/start/startPageTypes.ts, the route file imports them back through the new type-only door doors/startPageTypes (and still
  * exports both names), ResumeTableRow imports them relatively and the start/page.ts layout shim re-exports StartResume from there.
- * 72 vi.mock ids in 59 tests moved from the old bridge to the leaf it re-exports (a leaf mock also covers the old path and the door).
+ * 94 vi.mock ids in 80 tests moved from the old bridge to the leaf it re-exports (a leaf mock also covers the old path and the door).
  * Proves: (1) every row is a specifier-only change of one line, and each rewired file is the base blob with exactly these lines changed;
  * (2) each door specifier reaches exactly the leaf the old bridge re-exports (never an index); (3) every runtime name each rewritten import
  * takes is the very same value at the old and at the new specifier; (4) the type move is verbatim, the route file changed only as described,
  * and the types are the same types (tsc); (5) no test that mocks a row's old path loads that row's file at run time (mock-aware runtime walk
- * of the shared mockWalkAB3690 helper; a vi.doMock never stops the walk here), except resumeBuilderPart6Bridges.test.tsx, whose partial
- * old-path mock replaces only two names no row imports; (6) the repointed tests mock the leaf, not the old path, and the leaf mock reaches no
- * module that loaded the real leaf before, except one pinned, unused case.
- * Left on purpose: ResumeContext's two @/api/resumeApi imports (wait for open PR #647, which edits resumeBuilderPart6Bridges.test.tsx: that
- * guard mocks the old path to keep the provider's first loads pending), JobMatchTab's two @/api/jobsApi imports (W3 wall: candidate-features
- * may not import b2c), start/list/page.ts (its route file is edited by develop2 PR #636). Delete together with the bridges in Stage 5.
+ * of the shared mockWalkAB3690 helper; a vi.doMock never stops the walk here); (6) the repointed tests mock the leaf, not the old path, and
+ * the leaf mock reaches no module that loaded the real leaf before, except one pinned, unused case.
+ * Left on purpose: JobMatchTab's two @/api/jobsApi imports (W3 wall: candidate-features may not import b2c; a split of b2c/jobs/jobsApi.ts is
+ * out of scope) and start/list/page.ts (its route file is edited by develop2 PR #636). Delete together with the bridges in Stage 5.
  */
 import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
@@ -30,7 +29,7 @@ import { AB3829_REWIRES, undoAB3829 } from "./resumeBuilderRewireAB3829";
 
 type Mod = Record<string, unknown>;
 const ROOT = process.cwd();
-const BASE = "58f24580";
+const BASE = "e024d33b";
 const RB = "src/modules/candidate-features/resume-builder/";
 const abs = (p: string) => join(ROOT, p);
 const rel = (p: string) => relative(ROOT, p).split(sep).join("/");
@@ -43,6 +42,14 @@ const gitShow = (path: string): string => {
     // fails closed: PR CI checks out with fetch-depth 0, and vitest runs nowhere shallow
     throw new Error(`finishResumeBuilderRewire5: ${BASE}:${path} is not in this clone; fetch full history (git fetch --unshallow)`);
   }
+};
+const baseTextOrNull = (path: string): string | null => {
+  try {
+    execFileSync("git", ["cat-file", "-e", `${BASE}:${path}`], { cwd: ROOT, stdio: ["ignore", "ignore", "ignore"] });
+  } catch {
+    return null;
+  }
+  return gitShow(path);
 };
 // comments removed, string literals kept
 const stripComments = (text: string) =>
@@ -84,7 +91,11 @@ const TYPES_DOOR = `${RB}doors/startPageTypes.ts`;
 const DOOR_SPEC = "@/modules/candidate-features/resume-builder/doors/startPageTypes";
 // the one inline type reference (not an import declaration): ScoreTab's useResumeScorePreview(... as import("@/api/resumeApi").ResumeResponse)
 const INLINE = `${RB}creation/_components/score/ScoreTab.tsx`;
-const isInline = (r: Row) => r.before.includes(`import("${r.oldSpec}")`);
+const isInline = (r: Row) => r.before.includes(`import("${r.oldSpec}")`) && !isDynamic(r);
+// the one dynamic import: ResumeContext's `const { getDefaultTemplate } = await import("@/api/resumeApi");` (a lazy chunk, same leaf)
+const CONTEXT = `${RB}creation/_context/ResumeContext.tsx`;
+const DYNAMIC = (spec: string) => new RegExp(`^\\s*const \\{ (\\w+) \\} = await import\\((["'])${esc(spec)}\\2\\);$`);
+const isDynamic = (r: Row) => DYNAMIC(r.oldSpec).test(r.before);
 
 // the runtime names the imports of `spec` in `file` take: default + named value bindings (`import type` and inline `type X` skipped)
 const runtimeNames = (file: string, spec: string): string[] => {
@@ -111,7 +122,8 @@ const PAIRS: Array<[string, string, string[]]> = (() => {
   for (const r of ROWS.filter((x) => DOOR.test(x.newSpec) && !isInline(x))) {
     const key = `${r.oldSpec}\n${r.newSpec}`;
     const ns = m.get(key) ?? new Set<string>();
-    for (const n of runtimeNames(r.file, r.newSpec)) ns.add(n);
+    const names = isDynamic(r) ? [(r.after.match(DYNAMIC(r.newSpec)) as RegExpMatchArray)[1]] : runtimeNames(r.file, r.newSpec);
+    for (const n of names) ns.add(n);
     m.set(key, ns);
   }
   return [...m].map(([k, ns]) => {
@@ -127,16 +139,17 @@ const walk = (dir: string): string[] =>
     e.isDirectory() ? (e.name === "node_modules" ? [] : walk(`${dir}/${e.name}`)) : CODE_EXT.test(e.name) ? [`${dir}/${e.name}`] : []);
 const TESTS = [...walk("src"), ...walk("tests")]
   .filter((f) => /\.(?:test|spec)\.[cm]?[jt]sx?$/.test(f) && !f.startsWith("src/tests/e2e/") && !f.endsWith("refactor/finishResumeBuilderRewire5.test.ts"));
-// literal vi.doMock ids of a file, from the AST
+// literal vi.doMock ids of a file, from the AST: vi.doMock(...) and vi["doMock"](...) (Codex r1 P2: the shared walker reads both forms)
 const doMockIds = (file: string, text: string): string[] => {
   if (!/\bdoMock\b/.test(text)) return [];
   const sf = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, false, /\.[jt]sx$/.test(file) ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
   const out: string[] = [];
+  const isDoMock = (e: ts.Expression) =>
+    (ts.isPropertyAccessExpression(e) && ts.isIdentifier(e.expression) && e.expression.text === "vi" && e.name.text === "doMock")
+    || (ts.isElementAccessExpression(e) && ts.isIdentifier(e.expression) && e.expression.text === "vi"
+      && ts.isStringLiteralLike(e.argumentExpression) && e.argumentExpression.text === "doMock");
   const visit = (n: ts.Node) => {
-    if (ts.isCallExpression(n) && ts.isPropertyAccessExpression(n.expression) && ts.isIdentifier(n.expression.expression)
-      && n.expression.expression.text === "vi" && n.expression.name.text === "doMock" && n.arguments[0] && ts.isStringLiteralLike(n.arguments[0])) {
-      out.push(n.arguments[0].text);
-    }
+    if (ts.isCallExpression(n) && isDoMock(n.expression) && n.arguments[0] && ts.isStringLiteralLike(n.arguments[0])) out.push(n.arguments[0].text);
     ts.forEachChild(n, visit);
   };
   visit(sf);
@@ -189,23 +202,41 @@ const runtimeOf = (testFile: string, text: string) => {
   }
   return { reached, mocked: w.mocked, computed: w.computed };
 };
-// (5) "<test> mocks <old> and loads <file>" for every row whose file the test loads at run time while it (or a running helper) mocks the row's
-// old path; a computed vi.mock id next to a loaded rewired file is reported too
+// the three doors and the old bridge each one replaces
+const DOOR_OLD: Record<string, string> = {
+  "@/modules/candidate-features/resume-core/doors/resumeApi": RESUME_API,
+  "@/modules/candidate-features/profile/doors/userApi": USER_API,
+  "@/modules/foundation/http/doors/http": HTTP,
+};
+// (5) checked pairs [file, old path]: the registry rows, plus (read from the tree, not the registry, Codex r1 P2) every resume-builder file
+// that loads one of the three doors at run time, with that door's old bridge, so a rewire missing from the registry is still checked
+const CHECKED: Array<[string, string]> = (() => {
+  const pairs = new Set(ROWS.map((r) => `${r.file}\n${r.oldSpec}`));
+  for (const f of walk(RB.slice(0, -1)).filter((x) => !x.startsWith(`${RB}doors/`))) {
+    for (const sp of factsOf(abs(f), read(f)).loads) {
+      const door = Object.keys(DOOR_OLD).find((d) => resolveSpec(abs(f), sp) === resolveSpec(abs(f), d));
+      if (door) pairs.add(`${f}\n${DOOR_OLD[door]}`);
+    }
+  }
+  return [...pairs].sort().map((x) => x.split("\n") as [string, string]);
+})();
+const CHECKED_FILES = [...new Set(CHECKED.map(([f]) => f))];
+// (5) "<test> mocks <old> and loads <file>" for every checked pair whose file the test loads at run time while it (or a running helper)
+// mocks the old path; a computed vi.mock id next to a loaded checked file is reported too
 const offendersIn = (testFile: string, text: string): string[] => {
   const { reached, mocked, computed } = runtimeOf(abs(testFile), text);
-  const loaded = FILES.filter((f) => reached.has(abs(f)));
-  const out = ROWS.filter((r) => loaded.includes(r.file) && mocked.has(resolveSpec(abs(r.file), r.oldSpec) as string))
-    .map((r) => `${testFile} mocks ${r.oldSpec} and loads ${r.file}`);
+  const loaded = CHECKED_FILES.filter((f) => reached.has(abs(f)));
+  const out = CHECKED.filter(([f, old]) => loaded.includes(f) && mocked.has(resolveSpec(abs(f), old) as string))
+    .map(([f, old]) => `${testFile} mocks ${old} and loads ${f}`);
   if (computed && loaded.length) out.push(`${testFile} has a computed vi.mock id and loads ${loaded.join(", ")}`);
   return [...new Set(out)].sort();
 };
 
-// resumeBuilderPart6Bridges.test.tsx (edited by open PR #647, so not repointed here) keeps vi.mock("@/api/resumeApi", async (importOriginal) =>
-// ({ ...(await importOriginal()), getResumeById, getDefaultTemplate })): every other name is the original, so a rewired file that takes neither
-// name gets the very same values through the door. ResumeContext, the only file that takes them, keeps the old path in this pass.
+// resumeBuilderPart6Bridges.test.tsx mocks the leaf partially, vi.mock(<leaf>, async (importOriginal) => ({ ...(await importOriginal()),
+// getResumeById, getDefaultTemplate })), to keep the provider's first loads pending: repointed from the old path in this pass with the
+// ResumeContext rows (both names reach ResumeContext through the door now); every other name stays the original
 const PART6 = "src/tests/unit/refactor/resumeBuilderPart6Bridges.test.tsx";
 const PART6_OVERRIDES = ["getDefaultTemplate", "getResumeById"];
-const ALLOWED_OFFENDERS = new Set(FILES.map((f) => `${PART6} mocks ${RESUME_API} and loads ${f}`));
 // the names a partial vi.mock factory of `spec` overrides next to `...(await importOriginal())` (null when the factory has another shape)
 const partialOverrides = (file: string, spec: string): string[] | null => {
   const sf = ts.createSourceFile(file, read(file), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
@@ -247,7 +278,9 @@ const REPOINTED: Record<string, { old: string; tests: string[] }> = {
   [RC_LEAF]: {
     old: RESUME_API,
     tests: [
-      ...["DomainSkillsConsistency", "DomainSkillsEditor", "DomainSkillsPrintedEditable", "LastSkill"].map((n) => `${T}domain-skills/${n}.test.tsx`),
+      ...["DomainSkillsConsistency", "DomainSkillsEditor", "DomainSkillsPrintedEditable", "LastSkill", "ResumeLoaderAccountEmail"]
+        .map((n) => `${T}domain-skills/${n}.test.tsx`),
+      ...["domainSkillsRoundTrip", "skillBucketIds"].map((n) => `${T}domain-skills/${n}.test.ts`),
       ...["AiImprovements", "Certifications.deleteRace", "Certifications.editKeepsOrder", "Certifications.issueDate", "EditorTab.inlineFocus",
         "EditorTab.reloadKeepsDraft", "EditorTab.saveTickRule", "Education.fixedEndYearSurvivesTemplateSwitch", "Education.lastEntryDelete",
         "EmptyState", "Interests.saveEnforcesMarkedFields", "PreviewPanel.blankEntries", "PreviewPanel.editorMainSections",
@@ -257,6 +290,14 @@ const REPOINTED: Record<string, { old: string; tests: string[] }> = {
         "entryOrder.everySection", "entryOrder.realProvider", "everyRequiredFieldIsMarked", "hiddenSectionContent", "sectionCompletionCircle",
         "sectionDeleteAndProgress", "sectionDeleteRace", "sectionOrder.acceptance", "sectionOrder.templateFlows", "sectionOrder.uploadAndScanFlows",
         "sectionRequiredFieldErrors", "skillsTick", "useBuilderScoreSuggestions"].map((n) => `${RBE}${n}.test.tsx`),
+      // the ResumeContext rows (getResumeById, the dynamic getDefaultTemplate import): tests that load the provider
+      ...["ProfessionalSummary.careerLevelRequired", "ProfessionalSummary.charLimit", "ProfessionalSummary.noLivePreviewBeforeSummary",
+        "ProfessionalSummary.suggestionIsParagraph", "ProfessionalSummary.tailorPopup", "ResumeContext", "ResumeContext.achievementsLocalEntry",
+        "ResumeContext.achievementsNoDuplicate", "ResumeContext.enhancerFixesSurviveTemplateSwitch", "ResumeContext.explicitSaveNoDuplicate",
+        "ResumeContext.reloadFromServer", "ResumeContext.reloadRestoresOptionalSections", "ResumeContext.resumeSwitchBaseline",
+        "ResumeContext.sectionOrder", "ResumeContext.yearsSurviveTemplateSwitch", "highlightAfterApply"].map((n) => `${RBE}${n}.test.tsx`),
+      ...["mergeSectionIdentity", "mergeSectionPreservingLocalIdLess"].map((n) => `${RBE}${n}.test.ts`),
+      PART6,
       `${T}resume-region/ResumeRegionSelect.test.tsx`,
       ...["CatalogueApiOnlyKeys", "CatalogueTabApply", "CatalogueTabEnhanced", "DomainTemplatesModal", "DomainTemplatesModalThumbnails",
         "TemplatesPageCatalogueSelect", "TemplatesPageRegion", "TemplatesTab", "TemplatesTabPreviewFetch", "handleApplyTemplate"]
@@ -308,24 +349,25 @@ const newlyExposed = (testFile: string, text: string, leafSpec: string): string[
 const EXPOSED_OK = [`${T}resume-region/regionClassificationFixes.test.ts: src/modules/candidate-features/resume-core/resumeApi.ts now sees the ${UA_LEAF} mock`];
 
 describe("finish candidate-features/resume-builder import rewire, pass 5 (AB#3829)", () => {
-  it("48 rewires in 45 files: 43 resume-core resumeApi door (one inline type), 3 profile userApi door, 1 http door, 1 relative type import", () => {
-    expect(ROWS).toHaveLength(48);
+  it("50 rewires in 45 files: 45 resume-core resumeApi door (one inline type, one dynamic import), 3 profile userApi door, 1 http door, 1 relative type import", () => {
+    expect(ROWS).toHaveLength(50);
     expect(FILES).toHaveLength(45);
     const by = (s: string) => ROWS.filter((r) => r.newSpec === s).map((r) => r.oldSpec);
-    expect(by("@/modules/candidate-features/resume-core/doors/resumeApi")).toEqual(Array(43).fill(RESUME_API));
+    expect(by("@/modules/candidate-features/resume-core/doors/resumeApi")).toEqual(Array(45).fill(RESUME_API));
     expect(by("@/modules/candidate-features/profile/doors/userApi")).toEqual(Array(3).fill(USER_API));
     expect(by("@/modules/foundation/http/doors/http")).toEqual([HTTP]);
     expect(by("../startPageTypes")).toEqual([ROUTE_SPEC]);
     expect(ROWS.filter(isInline).map((r) => r.file)).toEqual([INLINE]);
+    expect(ROWS.filter(isDynamic).map((r) => r.file)).toEqual([CONTEXT]);
   });
 
   it.each(ROWS.map((r) => [r.file, r.before] as const))("%s: %s is a specifier-only change of one line", (file, before) => {
     const r = ROWS.find((x) => x.file === file && x.before === before) as Row;
-    // a static import declaration line (single-line import or the closing `} from` of a multi-line one, a trailing comment allowed), or the
-    // one inline `import("...").Type` type reference
+    // a static import declaration line (single-line import or the closing `} from` of a multi-line one, a trailing comment allowed), the
+    // one inline `import("...").Type` type reference, or the one `const { x } = await import("...");` line
     const line = new RegExp(`^\\s*(?:import\\s+(?:type\\s+)?[^;'"]*?\\bfrom\\s*|\\}\\s*from\\s*)(["'])${esc(r.oldSpec)}\\1;?\\s*(?://.*)?$`);
     if (isInline(r)) expect(r.before).toMatch(new RegExp(`\\bimport\\("${esc(r.oldSpec)}"\\)\\.\\w+`));
-    else expect(r.before).toMatch(line);
+    else if (!isDynamic(r)) expect(r.before).toMatch(line);
     expect(r.before.split(r.oldSpec)).toHaveLength(2);
     expect(r.after.split(r.newSpec)).toHaveLength(2);
     const q = (r.before.match(new RegExp(`(["'])${esc(r.oldSpec)}\\1`)) as RegExpMatchArray)[1];
@@ -431,29 +473,24 @@ describe("finish candidate-features/resume-builder import rewire, pass 5 (AB#382
   });
 
   // ---- (5) mocks ----
-  it("no test that mocks a row's old path loads that row's file at run time, except the pinned Part 6 partial mock", () => {
+  it("no test that mocks a row's old path loads that row's file at run time", () => {
     expect(TESTS.length).toBeGreaterThan(500);
-    const found = TESTS.flatMap((t) => offendersIn(t, read(t)));
-    expect(found.filter((x) => !ALLOWED_OFFENDERS.has(x))).toEqual([]);
-    // the allowance is used (no stale entry): Part 6 still mocks the old path partially and loads rewired files
-    expect(found.filter((x) => ALLOWED_OFFENDERS.has(x)).length).toBeGreaterThan(0);
+    expect(TESTS.flatMap((t) => offendersIn(t, read(t)))).toEqual([]);
   }, 300_000);
 
-  it("the Part 6 partial mock overrides only getResumeById and getDefaultTemplate, which no row imports; ResumeContext keeps them on the old path", () => {
-    expect(partialOverrides(PART6, RESUME_API)).toEqual(PART6_OVERRIDES);
-    const taken = ROWS.filter((r) => r.oldSpec === RESUME_API && !isInline(r)).flatMap((r) => runtimeNames(r.file, r.newSpec));
-    expect(taken.filter((n) => PART6_OVERRIDES.includes(n))).toEqual([]);
-    // left for the pass after #647: the two ResumeContext imports of the old path
-    const ctx = read(`${RB}creation/_context/ResumeContext.tsx`).split(/\r?\n/);
-    expect(ctx.filter((l) => l === `import { getResumeById } from "${RESUME_API}";`)).toHaveLength(1);
-    expect(ctx.filter((l) => l.trim() === `const { getDefaultTemplate } = await import("${RESUME_API}");`)).toHaveLength(1);
+  it("the Part 6 partial mock moved to the leaf with the same two overrides (getResumeById, getDefaultTemplate), which ResumeContext takes", () => {
+    expect(partialOverrides(PART6, RC_LEAF)).toEqual(PART6_OVERRIDES);
+    expect(partialOverrides(PART6, RESUME_API)).toBeNull();
+    const ctx = ROWS.filter((r) => r.file === CONTEXT && r.oldSpec === RESUME_API);
+    expect(ctx.flatMap((r) => (isDynamic(r) ? [(r.after.match(DYNAMIC(r.newSpec)) as RegExpMatchArray)[1]] : runtimeNames(r.file, r.newSpec))).sort())
+      .toEqual(PART6_OVERRIDES);
   });
 
   // ---- (6) repointed tests ----
   it("the repointed tests mock the leaf and no longer mock the old path (exact files)", () => {
-    expect(REPOINTED[RC_LEAF].tests).toHaveLength(55);
+    expect(REPOINTED[RC_LEAF].tests).toHaveLength(77);
     expect(REPOINTED[UA_LEAF].tests).toHaveLength(17);
-    expect(new Set(Object.values(REPOINTED).flatMap((x) => x.tests)).size).toBe(59);
+    expect(new Set(Object.values(REPOINTED).flatMap((x) => x.tests)).size).toBe(80);
     for (const [leaf, { old, tests }] of Object.entries(REPOINTED)) {
       for (const t of tests) {
         const ids = factsOf(abs(t), read(t)).mocks.map((m) => m.id);
@@ -461,6 +498,40 @@ describe("finish candidate-features/resume-builder import rewire, pass 5 (AB#382
         expect(ids.filter((id) => id !== null && resolveSpec(abs(t), id) === resolveSpec(abs(t), old)), `${t} mocks ${old}`).toEqual([]);
       }
     }
+  });
+
+  it("the repointed list is complete: every test that mocks a leaf now and existed at the base mocked it there already or is listed", () => {
+    // (Codex r1 P2) read from the tree and the base commit, not from the list: a repoint missing from REPOINTED would skip the exposure check
+    const testSide = [...walk("src"), ...walk("tests")].filter((f) => isTestSide(abs(f)) && !f.endsWith("refactor/finishResumeBuilderRewire5.test.ts"));
+    const mocksLeaf = (f: string, text: string, leaf: string) =>
+      factsOf(abs(f), text).mocks.some((m) => m.id !== null && resolveSpec(abs(f), m.id) === resolveSpec(abs(f), leaf));
+    const missing: string[] = [];
+    let base = 0;
+    for (const [leaf, { tests }] of Object.entries(REPOINTED)) {
+      for (const f of testSide.filter((x) => !tests.includes(x) && mocksLeaf(x, read(x), leaf))) {
+        const before = baseTextOrNull(f);
+        if (before === null) continue; // added after the base: not this pass's change
+        if (mocksLeaf(f, before, leaf)) base += 1;
+        else missing.push(`${f} mocks ${leaf} but is not in REPOINTED and did not mock it at ${BASE}`);
+      }
+      // and every listed test did NOT mock the leaf at the base (it was repointed here)
+      for (const f of tests) expect(mocksLeaf(f, gitShow(f), leaf), `${f} already mocked ${leaf} at ${BASE}`).toBe(false);
+    }
+    expect(missing).toEqual([]);
+    expect(base).toBeGreaterThan(0);
+  }, 120_000);
+
+  it("no resume-builder file names @/api/resumeApi, @/api/userApi or @/lib/http in code any more", () => {
+    const olds = [RESUME_API, USER_API, HTTP];
+    const left = walk(RB.slice(0, -1)).filter((f) => {
+      const code = stripComments(read(f));
+      return olds.some((o) => code.includes(`"${o}"`) || code.includes(`'${o}'`) || code.includes(`\`${o}\``));
+    });
+    expect(left).toEqual([]);
+    // the bypass check (5) covers every resume-builder consumer of the three doors read from the tree, registry row or not; and a line
+    // changed outside the registry fails the move guards (resumeBuilderPart*Bridges pin every moved leaf to its base blob through
+    // undoAB3663 -> ... -> undoAB3804 -> undoAB3829)
+    expect(CHECKED_FILES.length).toBeGreaterThanOrEqual(FILES.length - 1);
   });
 
   it("the repointed leaf mocks reach no module that loaded the real leaf before, except the one pinned case", () => {
@@ -481,6 +552,7 @@ describe("finish candidate-features/resume-builder import rewire, pass 5 (AB#382
     // a full-factory vi.doMock of the consumer does not hide it: the static import already loaded the real file
     const doMock = `${imp}vi.mock('${RESUME_API}', () => ({}));\nit('x', () => { vi.doMock('${PANEL}', () => ({ default: () => null })); });`;
     expect(offendersIn(fake, doMock)).toContain(hit);
+    expect(offendersIn(fake, doMock.replace("vi.doMock(", 'vi["doMock"]('))).toContain(hit);
     // a hoisted full-factory vi.mock of the consumer does keep it out; a leaf mock and a type-only import are fine
     expect(offendersIn(fake, `${imp}vi.mock('${PANEL}', () => ({ default: () => null }));\nvi.mock('${RESUME_API}', () => ({}));`)).toEqual([]);
     expect(offendersIn(fake, `${imp}vi.mock('${RC_LEAF}', () => ({}));`)).toEqual([]);
