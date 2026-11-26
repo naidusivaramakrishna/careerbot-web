@@ -1,4 +1,4 @@
-import { httpClient } from '@/lib/http';
+import { httpClient } from '@/modules/foundation/http/doors/http';
 import logger from '@/modules/foundation/logger/doors/logger';
 // ==================== INTERFACES ====================
 

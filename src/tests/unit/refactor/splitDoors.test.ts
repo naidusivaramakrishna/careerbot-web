@@ -238,6 +238,9 @@ import * as leaf_session_authMessages from "@/modules/foundation/session/authMes
 import * as door_session_pendingVerification from "@/modules/foundation/session/doors/pendingVerification";
 import * as leaf_session_pendingVerification from "@/modules/foundation/session/pendingVerification";
 import * as door_auth_authApi from "@/modules/foundation/auth/doors/authApi";
+// AB#3846 final rewire pass B: the resume nav memory door of candidate-features/ats (b2c/dashboard FirstTimeDashboard, b2c/app-shell Sidebar)
+import * as door_ats_resumeNavMemory from "@/modules/candidate-features/ats/doors/resumeNavMemory";
+import * as leaf_ats_resumeNavMemory from "@/modules/candidate-features/ats/store/resumeNavMemory";
 
 // AB#3802 finish small modules (http, resume-core, app-shell, jobmatch, jobs, recruiter-legacy)
 import * as door_tracing_tracing from "@/modules/foundation/tracing/doors/tracing";
@@ -413,6 +416,8 @@ const DOORS: Array<[string, Mod, Mod, string, boolean]> = [
   ["foundation/session/doors/pendingVerification.ts", door_session_pendingVerification as Mod, leaf_session_pendingVerification as Mod,
     "../pendingVerification", false],
   ["foundation/auth/doors/authApi.ts", door_auth_authApi as Mod, authApiLeaf as Mod, "../authApi", false],
+  // AB#3846 final rewire pass B: whole-leaf door in the shape of the old bridge src/lib/resumeNavMemory.ts
+  ["candidate-features/ats/doors/resumeNavMemory.ts", door_ats_resumeNavMemory as Mod, leaf_ats_resumeNavMemory as Mod, "../store/resumeNavMemory", false],
 ];
 
 // one-name doors of a multi-export leaf: the door must export exactly these names (not the whole leaf)

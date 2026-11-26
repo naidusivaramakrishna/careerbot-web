@@ -229,12 +229,10 @@ const REWRITTEN: Array<[string, string, string]> = [
 ];
 // the only legacy specifiers still allowed in profile module files, as "file|specifier" (the list must shrink, never grow)
 // (AB#3800 removed the builder, Richtexteditor and userApi logger entries: rewired to doors / moved, see finishProfile2Rewire.test.ts)
-const LEFT = [
-  // session code (owner: Stage 5)
-  "modules/candidate-features/profile/_components/ProfileTabs.tsx|@/lib/accountChange",
-  // getProfile carries the auth-redirect / refresh-skip options (X-Skip-Auth-Redirect): auth-adjacent, Stage 5
-  "modules/candidate-features/profile/userApi.ts|@/lib/http",
-].sort();
+// (AB#3846 final rewire pass B, after the owner lifted the login/session/API-client hold on 2026-11-26: ProfileTabs takes accountChange
+// from foundation/session/doors/accountChange and userApi takes the session client from foundation/http/doors/http; same objects, no
+// request option changed. candidate-features/profile is finished.)
+const LEFT: string[] = [];
 // Static import walk over src (type imports included, so it over-approximates what loads). A module a test mocks without loading the
 // real one is not entered; everything vitest.setup.ts loads counts as loaded for every test.
 const ALL = new Set(walk(SRC));

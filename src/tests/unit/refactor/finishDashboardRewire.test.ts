@@ -39,10 +39,7 @@ const files = walk(ROOT).filter((f) => /\.(ts|tsx)$/.test(f));
 // support-history files reach ticketCategories through b2c/support-chat/doors/ticketCategories
 const REMAINING: Record<string, string[]> = {
   "DashboardContext.tsx": ["@/api/quotaApi"], // frozen (credits)
-  "components/FirstTimeDashboard.tsx": [
-    // session code (resumeNavMemory; develop2 sync AB#3660), moved by the session step (AB#3806 rewired the context relatively)
-    "@/lib/resumeNavMemory",
-  ],
+  // (AB#3846 final rewire pass B: FirstTimeDashboard takes the resume nav memory from candidate-features/ats/doors/resumeNavMemory)
 };
 
 describe("b2c/dashboard import rewire (AB#3634)", () => {

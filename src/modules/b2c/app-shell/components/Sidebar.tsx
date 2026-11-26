@@ -9,7 +9,7 @@ import { useDashboard } from "@/modules/b2c/dashboard/doors/DashboardContext";
 import { useHasCollegeMembership, useStudentCollege } from "@/hooks/useCollegeMembership";
 import { useCollegeDisabledFeatures } from "@/hooks/useCollegeFeatureAccess";
 import { withoutDisabledFeatures } from "@/lib/collegeFeatures";
-import { atsScanClaimsSettled, currentAccount, forgetResumePath, hasRememberedAtsPath, hasRememberedResumePath, recallResumePath, resumeIdOfEditorPath, recordAtsVisit, recordResumeVisit, resolveAtsEntryPath, visitsRecorded } from "@/lib/resumeNavMemory";
+import { atsScanClaimsSettled, currentAccount, forgetResumePath, hasRememberedAtsPath, hasRememberedResumePath, recallResumePath, resumeIdOfEditorPath, recordAtsVisit, recordResumeVisit, resolveAtsEntryPath, visitsRecorded } from "@/modules/candidate-features/ats/doors/resumeNavMemory";
 import {
   EnterpriseChevronRightIcon as IcoChevronRight,
   EnterpriseDashboardIcon as IcoDashboard,

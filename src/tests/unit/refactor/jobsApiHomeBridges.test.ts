@@ -12,7 +12,8 @@
  * doors (no b2c code); (6) the product files that import jobsApi are exactly the base ones, with the base specifiers (TypeScript AST:
  * comments never count, every import / export-from / import-equals / import() / require() / import("x").T form does, and no product file
  * has a non-literal import() or require() that could load jobsApi unseen).
- * Follow-up after PR #653 merges: JobMatchTab imports the new door (its two rows in IMPORTERS change then). Delete with the bridges in Stage 5.
+ * Follow-up after PR #653 merges: JobMatchTab imports the new door (its two rows in IMPORTERS change then; done in AB#3846, final rewire
+ * pass B). Delete with the bridges in Stage 5.
  */
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
@@ -126,8 +127,9 @@ const IMPORTERS = [
   "modules/b2c/jobs/smartMatchError.ts|./jobsApi",
   "modules/b2c/jobs/tracker/_components/JobTracker.tsx|../../jobsApi",
   "modules/b2c/recruiter-legacy/candidates/_components/ScheduleInterviewModal.tsx|@/modules/b2c/jobs/doors/jobsApi",
-  "modules/candidate-features/resume-builder/creation/_components/job/JobMatchTab.tsx|@/api/jobsApi",
-  "modules/candidate-features/resume-builder/creation/_components/job/JobMatchTab.tsx|@/api/jobsApi",
+  // AB#3846 (final rewire pass B): JobMatchTab takes jobsApi from the resume-core door (was "@/api/jobsApi" at the AB#3838 base)
+  `modules/candidate-features/resume-builder/creation/_components/job/JobMatchTab.tsx|${DOOR}`,
+  `modules/candidate-features/resume-builder/creation/_components/job/JobMatchTab.tsx|${DOOR}`,
   "modules/candidate-features/resume-core/doors/jobsApi.ts|../jobsApi",
   "modules/candidate-features/resume-core/doors/jobsApi.ts|../jobsApi",
 ];

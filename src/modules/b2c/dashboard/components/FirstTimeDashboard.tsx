@@ -25,7 +25,7 @@ import { useResumeProfileFill } from "@/modules/candidate-features/profile/doors
 import { useDashboard } from "../DashboardContext";
 import ProfileFillModal from "./ProfileFillModal";
 import { runAtsScan } from "@/modules/candidate-features/ats/doors/resumeatsapi";
-import { startAtsScanClaim } from "@/lib/resumeNavMemory";
+import { startAtsScanClaim } from "@/modules/candidate-features/ats/doors/resumeNavMemory";
 import TargetRolePrompt from "@/modules/candidate-features/ats/doors/TargetRolePrompt";
 import { apiErrorCode, TARGET_ROLE_REQUIRED } from "@/modules/foundation/utils/doors/apiErrorCode";
 import { cleanTargetRole } from "@/modules/candidate-features/resume-core/doors/targetRole";
