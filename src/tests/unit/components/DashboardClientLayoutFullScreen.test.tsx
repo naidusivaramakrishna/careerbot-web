@@ -22,7 +22,7 @@ vi.mock('@/components/layout/Header', () => ({
   default: () => <div data-testid="header" />,
 }));
 
-vi.mock('@/app/Footer/page', () => ({
+vi.mock('@/modules/foundation/shell/Footer', () => ({
   default: () => <div data-testid="footer" />,
 }));
 

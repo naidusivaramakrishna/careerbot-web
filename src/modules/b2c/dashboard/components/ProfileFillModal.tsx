@@ -16,7 +16,7 @@ import {
   FolderKanban,
   ArrowRight,
 } from "lucide-react";
-import { FillStep, FillResult } from "@/hooks/useResumeProfileFill";
+import { FillStep, FillResult } from "@/modules/candidate-features/profile/doors/useResumeProfileFill";
 
 interface ProfileFillModalProps {
   isOpen: boolean;

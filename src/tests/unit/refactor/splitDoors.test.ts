@@ -169,6 +169,17 @@ import * as door_rc_suggestionGenerationApi from "@/modules/candidate-features/r
 import * as leaf_rc_suggestionGenerationApi from "@/modules/candidate-features/resume-core/suggestionGenerationApi";
 import * as door_ats_TargetRolePrompt from "@/modules/candidate-features/ats/doors/TargetRolePrompt";
 import * as leaf_ats_TargetRolePrompt from "@/modules/candidate-features/ats/_components/TargetRolePrompt";
+// AB#3801 finish b2c/dashboard (five new one-leaf doors)
+import * as door_profile_useResumeProfileFill from "@/modules/candidate-features/profile/doors/useResumeProfileFill";
+import * as leaf_profile_useResumeProfileFill from "@/modules/candidate-features/profile/useResumeProfileFill";
+import * as door_ats_resumeatsapi from "@/modules/candidate-features/ats/doors/resumeatsapi";
+import * as leaf_ats_resumeatsapi from "@/modules/candidate-features/ats/api/resumeatsapi";
+import * as door_ui_EnterpriseNavIcons from "@/modules/foundation/ui/doors/EnterpriseNavIcons";
+import * as leaf_ui_EnterpriseNavIcons from "@/modules/foundation/ui/EnterpriseNavIcons";
+import * as door_shell_Footer from "@/modules/foundation/shell/doors/Footer";
+import * as leaf_shell_Footer from "@/modules/foundation/shell/Footer";
+import * as door_sc_TicketAttachmentLink from "@/modules/b2c/support-chat/doors/TicketAttachmentLink";
+import * as leaf_sc_TicketAttachmentLink from "@/modules/b2c/support-chat/components/TicketAttachmentLink";
 
 type Mod = Record<string, unknown>;
 const SRC = join(process.cwd(), "src");
@@ -277,6 +288,12 @@ const DOORS: Array<[string, Mod, Mod, string, boolean]> = [
   ["candidate-features/resume-core/doors/suggestionGenerationApi.ts", door_rc_suggestionGenerationApi as Mod, leaf_rc_suggestionGenerationApi as Mod,
     "../suggestionGenerationApi", false],
   ["candidate-features/ats/doors/TargetRolePrompt.ts", door_ats_TargetRolePrompt as Mod, leaf_ats_TargetRolePrompt as Mod, "../_components/TargetRolePrompt", true],
+  // AB#3801 finish b2c/dashboard
+  ["candidate-features/profile/doors/useResumeProfileFill.ts", door_profile_useResumeProfileFill as Mod, leaf_profile_useResumeProfileFill as Mod, "../useResumeProfileFill", true],
+  ["candidate-features/ats/doors/resumeatsapi.ts", door_ats_resumeatsapi as Mod, leaf_ats_resumeatsapi as Mod, "../api/resumeatsapi", false],
+  ["foundation/ui/doors/EnterpriseNavIcons.ts", door_ui_EnterpriseNavIcons as Mod, leaf_ui_EnterpriseNavIcons as Mod, "../EnterpriseNavIcons", false],
+  ["foundation/shell/doors/Footer.ts", door_shell_Footer as Mod, leaf_shell_Footer as Mod, "../Footer", false],
+  ["b2c/support-chat/doors/TicketAttachmentLink.ts", door_sc_TicketAttachmentLink as Mod, leaf_sc_TicketAttachmentLink as Mod, "../components/TicketAttachmentLink", true],
 ];
 
 // one-name doors of a multi-export leaf: the door must export exactly these names (not the whole leaf)
