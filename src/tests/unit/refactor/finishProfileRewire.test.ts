@@ -4,8 +4,7 @@
  * src/modules/candidate-features/profile imports a legacy "@/<non-modules>" path except the listed leftovers (the list must shrink, never
  * grow); and no test that vi.mock()s an old path a rewired consumer now bypasses still reaches that consumer (static import walk that stops
  * at mocked modules) - such a test must mock the leaf instead, which also covers the old-path bridge.
- * Left on purpose: the '@/app/(resume)/builder/...' imports (another agent moves those files), the unmoved Richtexteditor component,
- * onAccountChanged (session code) and the http/logger imports inside userApi.ts (getProfile carries the auth-redirect / refresh-skip
+ * Left on purpose (AB#3800 pass 2 rewired the builder, Richtexteditor and logger imports): onAccountChanged (session code) and the http import inside userApi.ts (getProfile carries the auth-redirect / refresh-skip
  * options used as the logged-in check; Stage 5). Delete together with the bridges in Stage 5.
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
@@ -151,6 +150,19 @@ const deepSpecs = (text: string, file = join(PROFILE, "x.tsx")): string[] => {
 // [file under the profile module, old specifier, rewritten import line (exact text that must be present)]
 const L = "@/modules/foundation/logger/doors/logger";
 const REWRITTEN: Array<[string, string, string]> = [
+  // AB#3800 pass 2: builder doors, Richtexteditor (moved to foundation/ui) and the userApi logger
+  ["_components/PersonalInfoSection.tsx", "@/app/(resume)/builder/creation/_hooks/useAISuggestions", `import { useAISuggestions } from '@/modules/candidate-features/resume-builder/doors/useAISuggestions';`],
+  ["_components/PersonalInfoSection.tsx", "@/app/(resume)/builder/creation/_components/editor/AISuggestions", `import AISuggestions from '@/modules/candidate-features/resume-builder/doors/AISuggestions';`],
+  ["_components/PersonalInfoSection.tsx", "@/app/(resume)/builder/creation/_components/editor/InlineEditorContext", `import { InlineEditorContext } from '@/modules/candidate-features/resume-builder/doors/InlineEditorContext';`],
+  ["_components/experience/ExperienceForm.tsx", "@/app/(resume)/builder/creation/_hooks/useAISuggestions", `import { useAISuggestions } from "@/modules/candidate-features/resume-builder/doors/useAISuggestions";`],
+  ["_components/experience/ExperienceForm.tsx", "@/app/(resume)/builder/creation/_components/editor/AISuggestions", `import AISuggestions from "@/modules/candidate-features/resume-builder/doors/AISuggestions";`],
+  ["_components/experience/ExperienceForm.tsx", "@/app/(resume)/builder/creation/_components/editor/InlineEditorContext", `import { InlineEditorContext } from "@/modules/candidate-features/resume-builder/doors/InlineEditorContext";`],
+  ["_components/experience/ExperienceForm.tsx", "@/components/common/Richtexteditor", `import RichTextEditor from "@/modules/foundation/ui/doors/Richtexteditor";`],
+  ["_components/projects/ProjectsForm.tsx", "@/app/(resume)/builder/creation/_hooks/useAISuggestions", `import { useAISuggestions } from "@/modules/candidate-features/resume-builder/doors/useAISuggestions";`],
+  ["_components/projects/ProjectsForm.tsx", "@/app/(resume)/builder/creation/_components/editor/AISuggestions", `import AISuggestions from "@/modules/candidate-features/resume-builder/doors/AISuggestions";`],
+  ["_components/projects/ProjectsForm.tsx", "@/app/(resume)/builder/creation/_components/editor/InlineEditorContext", `import { InlineEditorContext } from "@/modules/candidate-features/resume-builder/doors/InlineEditorContext";`],
+  ["_components/projects/ProjectsForm.tsx", "@/components/common/Richtexteditor", `import RichTextEditor from "@/modules/foundation/ui/doors/Richtexteditor";`],
+  ["userApi.ts", "@/lib/logger", `import logger from '@/modules/foundation/logger/doors/logger';`],
   ["useResumeProfileFill.ts", "@/api/resumeParsingApi", 'import { extractResume } from "@/modules/candidate-features/resume-core/doors/resumeParsingApi";'],
   ["useResumeProfileFill.ts", "@/app/(user)/profile/_utils/resumeMapper", 'import { mapResumeToProfile } from "./_utils/resumeMapper";'],
   ["useResumeProfileFill.ts", "@/api/userApi", '} from "./userApi";'],
@@ -216,22 +228,12 @@ const REWRITTEN: Array<[string, string, string]> = [
   ["_components/certifications/CertificationForm.tsx", "@/api/userApi", 'import { Certification } from "../../userApi";'],
 ];
 // the only legacy specifiers still allowed in profile module files, as "file|specifier" (the list must shrink, never grow)
-const B = "@/app/(resume)/builder/creation";
+// (AB#3800 removed the builder, Richtexteditor and userApi logger entries: rewired to doors / moved, see finishProfile2Rewire.test.ts)
 const LEFT = [
-  // resume-builder files another agent is moving right now
-  ...["_components/PersonalInfoSection.tsx", "_components/experience/ExperienceForm.tsx", "_components/projects/ProjectsForm.tsx"].flatMap((f) => [
-    `modules/candidate-features/profile/${f}|${B}/_hooks/useAISuggestions`,
-    `modules/candidate-features/profile/${f}|${B}/_components/editor/AISuggestions`,
-    `modules/candidate-features/profile/${f}|${B}/_components/editor/InlineEditorContext`,
-  ]),
-  // unmoved component (its only importers are these two forms): needs its own move PR
-  "modules/candidate-features/profile/_components/experience/ExperienceForm.tsx|@/components/common/Richtexteditor",
-  "modules/candidate-features/profile/_components/projects/ProjectsForm.tsx|@/components/common/Richtexteditor",
   // session code (owner: Stage 5)
   "modules/candidate-features/profile/_components/ProfileTabs.tsx|@/lib/accountChange",
   // getProfile carries the auth-redirect / refresh-skip options (X-Skip-Auth-Redirect): auth-adjacent, Stage 5
   "modules/candidate-features/profile/userApi.ts|@/lib/http",
-  "modules/candidate-features/profile/userApi.ts|@/lib/logger",
 ].sort();
 // Static import walk over src (type imports included, so it over-approximates what loads). A module a test mocks without loading the
 // real one is not entered; everything vitest.setup.ts loads counts as loaded for every test.
