@@ -13,7 +13,7 @@ import AiImprovementGroups from "./AiImprovements";
 import { ArrowRight, CheckCircle2, ChevronRight, ChevronUp, Clock, Loader2, Pencil, RefreshCw, TrendingUp, Undo2, Zap } from "lucide-react";
 import { formatPoints, getEnhancedCurrentScore } from "../../_utils/enhancedScore";
 import { splitScoreGain } from "../../_utils/splitScoreGain";
-import { getNeedsValue, type BlankSlot } from "@/api/enhancerApi";
+import { getNeedsValue, type BlankSlot } from "@/modules/candidate-features/enhancer/doors/enhancerApi";
 import BlankValueDialog from "./BlankValueDialog";
 import {
   isBulkAutoFixSuggestion,

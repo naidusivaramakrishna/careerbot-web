@@ -1,7 +1,7 @@
 "use client";
 import { hasExpiry } from "@/app/(resume)/templates/certificationLine";
 import React from "react";
-import { ResumeData, ResumeStyle, useResume } from "@/app/(resume)/builder/creation/_context/ResumeContext";
+import { ResumeData, ResumeStyle, useResume } from "../../_context/ResumeContext";
 import { customHeading, headingFor } from "../../_utils/sectionTitles";
 import type { SectionTitles } from "../../_lib/sectionTitleStorage";
 import { hasRenderableCustomSectionContent, isRedundantCustomSectionFieldLabel } from "../../_utils/customSectionIdentity";
@@ -9,7 +9,7 @@ import AutoPaginator from "./AutoPaginator";
 import { ExternalLink } from "lucide-react";
 import SafeHTML from "@/modules/foundation/ui/doors/SafeHTML";
 import AchievementRow from "../AchievementRow";
-import { joinDateRange } from "@/app/(resume)/templates/_utils/dateRange";
+import { joinDateRange } from "../../../templates/_utils/dateRange";
 
 interface Props {
   data: ResumeData;

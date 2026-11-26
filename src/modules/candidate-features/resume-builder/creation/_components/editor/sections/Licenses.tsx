@@ -7,7 +7,7 @@ import { Trash2, ArrowLeft } from 'lucide-react';
 import { toast } from "sonner";
 import AddEntryButton from '../AddEntryButton';
 import { deleteResumeSectionItem } from "@/api/resumeApi";
-import { deleteSectionItemFromEnhancedResume } from "@/api/enhancerApi";
+import { deleteSectionItemFromEnhancedResume } from "@/modules/candidate-features/enhancer/doors/enhancerApi";
 import { waitForSectionAutosaveBeforeDelete } from "../../../_utils/sectionDeleteGuard";
 import { useSearchParams } from "next/navigation";
 import SectionTipsPanel from "../SectionTipsPanel";

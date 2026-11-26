@@ -10,7 +10,7 @@ import { render, waitFor } from '@testing-library/react';
 import React from 'react';
 
 vi.mock('@/api/resumeApi', () => ({ getResumeById: vi.fn(), getDefaultTemplate: vi.fn() }));
-vi.mock('@/api/enhancerApi', () => ({ getEnhancedResume: vi.fn(), applyFix: vi.fn() }));
+vi.mock('@/modules/candidate-features/enhancer/enhancerApi', () => ({ getEnhancedResume: vi.fn(), applyFix: vi.fn() }));
 vi.mock('@/api/userApi', () => ({ getProfile: vi.fn() }));
 vi.mock('@/modules/foundation/http/http', () => ({ httpClient: { post: vi.fn(), get: vi.fn() } }));
 vi.mock('@/modules/foundation/logger/logger', () => ({

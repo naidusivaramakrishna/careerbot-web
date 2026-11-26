@@ -18,7 +18,7 @@ vi.mock("@/modules/candidate-features/resume-builder/creation/_hooks/useResumeSc
   useResumeScorePreview: () => ({ score: 0, breakdown: {} }),
 }));
 vi.mock("@/api/resumeApi", () => ({ downloadResume: vi.fn() }));
-vi.mock("@/api/enhancerApi", () => ({ downloadEnhancedResume: vi.fn() }));
+vi.mock("@/modules/candidate-features/enhancer/enhancerApi", () => ({ downloadEnhancedResume: vi.fn() }));
 vi.mock("@/api/userApi", () => ({ getProfile: vi.fn().mockResolvedValue({ email: "t@example.com" }) }));
 vi.mock("@/modules/candidate-features/resume-builder/careerLevelDetection", () => ({ detectCareerLevel: vi.fn(() => "mid") }));
 vi.mock("@/modules/candidate-features/resume-builder/creation/_utils/enhancedScore", () => ({ getEnhancedCurrentScore: vi.fn(() => 0) }));

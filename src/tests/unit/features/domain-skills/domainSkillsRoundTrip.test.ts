@@ -8,7 +8,7 @@
 import { describe, it, expect, vi } from 'vitest';
 
 vi.mock('@/api/resumeApi', () => ({ getResumeById: vi.fn(), getDefaultTemplate: vi.fn() }));
-vi.mock('@/api/enhancerApi', () => ({ getEnhancedResume: vi.fn(), applyFix: vi.fn() }));
+vi.mock('@/modules/candidate-features/enhancer/enhancerApi', () => ({ getEnhancedResume: vi.fn(), applyFix: vi.fn() }));
 
 import { mapBackendSkillsToCategorized } from '@/app/(resume)/builder/creation/_context/ResumeContext';
 import {

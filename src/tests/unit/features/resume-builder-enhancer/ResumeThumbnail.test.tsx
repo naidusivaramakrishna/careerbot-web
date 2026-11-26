@@ -9,7 +9,7 @@ vi.mock('@/api/resumeApi', () => ({
   getResumePreviewImage: vi.fn(),
 }));
 
-vi.mock('@/api/enhancerApi', () => ({
+vi.mock('@/modules/candidate-features/enhancer/enhancerApi', () => ({
   previewEnhancedResumePDFOnly: vi.fn(),
 }));
 

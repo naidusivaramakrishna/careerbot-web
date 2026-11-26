@@ -16,7 +16,7 @@ vi.mock("@/api/resumeApi", () => ({
   autoSaveResume: vi.fn(),
   transformCustomSectionsForBackend: (sections: unknown) => sections,
 }));
-vi.mock("@/api/enhancerApi", () => ({
+vi.mock("@/modules/candidate-features/enhancer/enhancerApi", () => ({
   autoSaveEnhancedResume: vi.fn(),
   updateEnhancedResume: (...args: unknown[]) => updateEnhancedResume(...args),
 }));

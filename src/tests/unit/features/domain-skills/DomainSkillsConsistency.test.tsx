@@ -75,7 +75,7 @@ vi.mock('@/api/resumeApi', () => ({
   deleteSkillById: vi.fn().mockResolvedValue(undefined),
   downloadResume: vi.fn(),
 }));
-vi.mock('@/api/enhancerApi', () => ({
+vi.mock('@/modules/candidate-features/enhancer/enhancerApi', () => ({
   addSkillToEnhancedResume: vi.fn(),
   deleteSkillFromEnhancedResume: vi.fn(),
   deleteSkillCategoryFromEnhancedResume: vi.fn(),

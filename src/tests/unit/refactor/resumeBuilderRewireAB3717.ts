@@ -7,6 +7,8 @@
  * (resumeBuilderPart*Bridges via undoAB3663, and part 6), which pin each moved leaf to its base blob with these lines put back (undoAB3717).
  * Not a test file (no .test suffix). Delete together with the bridges in Stage 5.
  */
+import { undoAB3797 } from "./resumeBuilderRewireAB3797";
+
 const RB = "candidate-features/resume-builder/";
 
 export const AB3717_REWIRES: ReadonlyArray<readonly [string, string, string]> = [
@@ -639,9 +641,10 @@ export const AB3717_LEAVES: ReadonlySet<string> = new Set(AB3717_REWIRES.map(([f
 /**
  * `text` (a leaf under src/modules, as read from disk) with every AB#3717 line put back to its line before the rewire. Each rewired line
  * must be a whole line of the text, exactly once (otherwise this throws, so the calling guard fails); a leaf AB#3717 did not touch comes back unchanged.
+ * The later finish pass AB#3797 (resumeBuilderRewireAB3797.ts) is put back first, so a file both passes touched is still pinned to its base blob.
  */
 export const undoAB3717 = (leaf: string, text: string): string => {
-  const lines = text.split("\n");
+  const lines = undoAB3797(leaf, text).split("\n");
   for (const [f, before, after] of AB3717_REWIRES) {
     if (RB + f !== leaf) continue;
     // whole lines only (a CRLF line keeps its \r): a rewired line must be one line of the file, exactly once

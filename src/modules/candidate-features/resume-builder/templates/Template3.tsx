@@ -1,7 +1,7 @@
 "use client";
 import React from "react";
 import { markPreviewSection } from "./_utils/previewSectionMarker";
-import { ResumeData, ResumeStyle } from "@/app/(resume)/builder/creation/_context/ResumeContext";
+import { ResumeData, ResumeStyle } from "../creation/_context/ResumeContext";
 import { customHeading, headingFor, sectionTitleOf } from "../creation/_utils/sectionTitles";
 import type { SectionTitles } from "../creation/_lib/sectionTitleStorage";
 import { DEFAULT_DECLARATION } from "../creation/_components/editor/sections/Declaration";
