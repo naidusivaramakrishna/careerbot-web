@@ -3,8 +3,8 @@
 import React, { useState, useMemo } from 'react';
 import { X, Star, Medal, CircleCheck, Briefcase, Building2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { type TemplateResponse, getAllResumes, createResumeWithAuth, applyTemplateToResume, applyCatalogueToResume } from '@/api/resumeApi';
-import { getProfile } from '@/api/userApi';
+import { type TemplateResponse, getAllResumes, createResumeWithAuth, applyTemplateToResume, applyCatalogueToResume } from '@/modules/candidate-features/resume-core/doors/resumeApi';
+import { getProfile } from '@/modules/candidate-features/profile/doors/userApi';
 import logger from '@/modules/foundation/logger/doors/logger';
 import { getSectionOrderByDomainAndCareer, getSectionOrderFromTemplate, addCareerLevelSections } from '../_utils/domainSectionOrder';
 import { CAREER_LEVELS, detectCareerLevel } from '../_utils/careerLevel';

@@ -7,7 +7,7 @@ import AddEntryButton from "../AddEntryButton";
 import SectionTipsPanel from "../SectionTipsPanel";
 import { useValidation } from "../../../_hooks/useValidation";
 import TechnologyChipsInput, { type TechnologyChipsInputHandle } from "../TechnologyChipsInput";
-import { addSkillToCategory, deleteSkillCategory, deleteSkillById, renameSkillCategory } from "@/api/resumeApi";
+import { addSkillToCategory, deleteSkillCategory, deleteSkillById, renameSkillCategory } from "@/modules/candidate-features/resume-core/doors/resumeApi";
 import { addSkillToEnhancedResume, deleteSkillFromEnhancedResume, deleteSkillCategoryFromEnhancedResume, renameSkillCategoryInEnhancedResume } from "@/modules/candidate-features/enhancer/doors/enhancerApi";
 import { toast } from "sonner";
 import {

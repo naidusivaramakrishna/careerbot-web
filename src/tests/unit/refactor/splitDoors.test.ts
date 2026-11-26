@@ -405,6 +405,8 @@ const TYPE_DOORS: Array<[string, string]> = [
   ["candidate-features/resume-core/doors/apiTypes.ts", "../types/api.types"],
   ["candidate-features/resume-builder/doors/resumeContextTypes.ts", "../creation/_context/ResumeContext"],
   ["candidate-features/resume-core/doors/resumeSchemaVersion.ts", "../resumeSchemaVersion"],
+  // AB#3829 resume-builder pass 5: the start page types moved out of the route file src/app/(resume)/builder/start/page.tsx, which imports them back
+  ["candidate-features/resume-builder/doors/startPageTypes.ts", "../start/startPageTypes"],
 ];
 
 // the exact type names each door re-exports through `export type { ... }` lines or inline `type X` items (AB#3717, Codex P3: a door's types
@@ -415,6 +417,7 @@ const TYPE_EXPORTS: Record<string, string[]> = {
   "candidate-features/enhancer/doors/enhancerApi.ts": ["BlankSlot"],
   "candidate-features/resume-builder/doors/AISuggestions.ts": ["SuggestionSelectionMode"],
   "candidate-features/profile/doors/studentRecordSlot.ts": ["ProfileCollegeRecord", "ProfileStudentRecordState"],
+  "candidate-features/resume-builder/doors/startPageTypes.ts": ["Resume", "StartResume"],
   "candidate-features/resume-builder/doors/resumeContextTypes.ts": ["CategorizedSkills", "CustomCategory", "CustomField", "CustomSection", "ResumeData", "ResumeStyle"],
   "candidate-features/resume-core/doors/resumeSchemaVersion.ts": ["ResumeSchemaVersion"],
   "candidate-features/resume-core/doors/apiTypes.ts": ["ATSScore", "ATSSectionDeduction", "ATSSectionScore", "AtsDisplay", "EnhanceResumeResponse",

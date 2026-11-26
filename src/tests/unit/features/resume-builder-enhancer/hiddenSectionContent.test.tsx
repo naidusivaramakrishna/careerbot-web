@@ -18,7 +18,7 @@ const captured = vi.hoisted(() => ({
   props: null as null | { extraSections: SectionDef[]; handleAddSection: (s: SectionDef) => void },
 }));
 
-vi.mock("@/api/resumeApi", () => ({
+vi.mock("@/modules/candidate-features/resume-core/resumeApi", () => ({
   deleteResumeSection: vi.fn(),
   updateResume: vi.fn(),
   getAllResumes: vi.fn().mockResolvedValue([]),

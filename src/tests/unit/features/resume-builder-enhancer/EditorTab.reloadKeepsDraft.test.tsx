@@ -8,7 +8,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import "@testing-library/jest-dom";
 import { useEffect, useState } from "react";
 
-vi.mock("@/api/resumeApi", () => ({
+vi.mock("@/modules/candidate-features/resume-core/resumeApi", () => ({
   deleteResumeSection: vi.fn(),
   updateResume: vi.fn().mockResolvedValue({}),
   getAllResumes: vi.fn().mockResolvedValue([]),

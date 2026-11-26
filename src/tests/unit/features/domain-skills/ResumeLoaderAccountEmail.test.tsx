@@ -9,9 +9,9 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, waitFor } from '@testing-library/react';
 import React from 'react';
 
-vi.mock('@/api/resumeApi', () => ({ getResumeById: vi.fn(), getDefaultTemplate: vi.fn() }));
+vi.mock('@/modules/candidate-features/resume-core/resumeApi', () => ({ getResumeById: vi.fn(), getDefaultTemplate: vi.fn() }));
 vi.mock('@/modules/candidate-features/enhancer/enhancerApi', () => ({ getEnhancedResume: vi.fn(), applyFix: vi.fn() }));
-vi.mock('@/api/userApi', () => ({ getProfile: vi.fn() }));
+vi.mock('@/modules/candidate-features/profile/userApi', () => ({ getProfile: vi.fn() }));
 vi.mock('@/modules/foundation/http/http', () => ({ httpClient: { post: vi.fn(), get: vi.fn() } }));
 vi.mock('@/modules/foundation/logger/logger', () => ({
   default: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },

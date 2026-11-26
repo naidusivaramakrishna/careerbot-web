@@ -33,7 +33,7 @@ vi.mock('@/api/userApi', () => ({
   getProfile: vi.fn(),
 }));
 
-vi.mock('@/api/resumeApi', () => ({
+vi.mock('@/modules/candidate-features/resume-core/resumeApi', () => ({
   createResumeWithAuth: vi.fn(),
   downloadResume: vi.fn(),
   getAllResumesUnified: vi.fn(),

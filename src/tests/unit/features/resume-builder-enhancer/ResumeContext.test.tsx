@@ -14,7 +14,7 @@ import { httpClient } from '@/lib/http';
 import { toast } from 'sonner';
 import { fixedEducationSnapshot } from '@/tests/fixtures/enhancer/canonicalSnapshots';
 
-vi.mock('@/api/resumeApi', () => ({
+vi.mock('@/modules/candidate-features/resume-core/resumeApi', () => ({
   getResumeById: vi.fn(),
   getDefaultTemplate: vi.fn(),
 }));

@@ -12,8 +12,8 @@ const { mockGetProfile, mockGetTemplateById } = vi.hoisted(() => ({
   mockGetProfile: vi.fn(),
   mockGetTemplateById: vi.fn(),
 }));
-vi.mock('@/api/userApi', () => ({ getProfile: () => mockGetProfile() }));
-vi.mock('@/api/resumeApi', () => ({
+vi.mock('@/modules/candidate-features/profile/userApi', () => ({ getProfile: () => mockGetProfile() }));
+vi.mock('@/modules/candidate-features/resume-core/resumeApi', () => ({
   getTemplatesByCategory: vi.fn().mockResolvedValue([]),
   applyTemplateToResume: vi.fn(),
   getTemplateCategories: vi.fn().mockResolvedValue(['All']),

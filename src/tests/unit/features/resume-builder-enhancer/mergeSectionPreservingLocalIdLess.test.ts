@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 
-vi.mock("@/api/resumeApi", () => ({}));
+vi.mock("@/modules/candidate-features/resume-core/resumeApi", () => ({}));
 import { mergeSectionPreservingLocalIdLess as merge } from "@/app/(resume)/builder/creation/_context/ResumeContext";
 
 const a = (title: string, id?: string) => ({ title, date: "", description: "", ...(id ? { id } : {}) });

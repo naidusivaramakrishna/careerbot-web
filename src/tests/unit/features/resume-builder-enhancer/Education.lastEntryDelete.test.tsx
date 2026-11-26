@@ -20,7 +20,7 @@ let source: string | null = null;
 vi.mock("@/modules/candidate-features/resume-builder/creation/_context/ResumeContext", () => ({ useResume: vi.fn() }));
 vi.mock("@/modules/candidate-features/resume-builder/creation/_hooks/useValidation", () => ({ useValidation: vi.fn() }));
 vi.mock("next/navigation", () => ({ useSearchParams: () => ({ get: (key: string) => (key === "source" ? source : null) }) }));
-vi.mock("@/api/resumeApi", () => ({ deleteResumeSectionItem: vi.fn() }));
+vi.mock("@/modules/candidate-features/resume-core/resumeApi", () => ({ deleteResumeSectionItem: vi.fn() }));
 vi.mock("@/modules/candidate-features/enhancer/enhancerApi", () => ({ deleteSectionItemFromEnhancedResume: vi.fn() }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() } }));
 vi.mock("@/modules/candidate-features/resume-builder/creation/_components/editor/SectionTipsPanel", () => ({ default: () => null }));
