@@ -86,7 +86,10 @@ import { confirmFailureNotice, confirmManualFixes } from "../../_utils/confirmMa
 import { SKILL_ADDED_EVENT, type SkillAddedDetail } from "../../_utils/skillAddedEvent";
 import { toast } from "sonner";
 import logger from "@/lib/logger";
-import { peekRemovedSections, saveSectionOrder, setSectionRemoved } from "../../_lib/sectionOrderStorage";
+import { peekHiddenOffTemplate, peekRemovedSections, saveSectionOrder, setSectionRemoved } from "../../_lib/sectionOrderStorage";
+import { saveSectionTitles, useSectionTitles, type SectionTitles } from "../../_lib/sectionTitleStorage";
+import { cleanSectionTitle } from "@/api/layoutOptions";
+import { sectionTitleOf } from "../../_utils/sectionTitles";
 
 /**
  * Custom sections are a collection-level resource. Enhanced-resume autosave
@@ -544,6 +547,14 @@ interface Props {
   inline?: boolean;
   /** Panel the AI suggestions modal is drawn over (inline mode); the whole page when omitted. */
   overlayHost?: HTMLElement | null;
+  /** "Hide Section" of the row menu: stop printing a section and keep its content. */
+  handleHideSection?: (index: number) => void;
+  /** Whether a section can be hidden (a standard section other than Personal Info). */
+  canHideSection?: (sectionName: string) => boolean;
+  /** The hidden sections, each with its row number in the list shown (hidden rows included), in that order. */
+  hiddenSections?: { name: string; ai: boolean; at: number }[];
+  /** "Go to Templates" / "Go to Style & Layouts" of the row menu: open the Customize tab on that part. */
+  onGoToCustomize?: (panel: "templates" | "style") => void;
 }
 
 
@@ -568,12 +579,18 @@ const EditorTab: React.FC<Props> = ({
   onClearPendingSection,
   inline = false,
   overlayHost = null,
+  handleHideSection,
+  canHideSection,
+  hiddenSections = [],
+  onGoToCustomize,
 }) => {
   const nonDeletableSections = [
     "Personal Info",
     "Professional Summary",
     "Skills",
     "Education",
+    // careerbot-api prints the government template's declaration whatever the section list says
+    "Declaration",
   ];
 
   const {
@@ -598,7 +615,7 @@ const EditorTab: React.FC<Props> = ({
     resumeSavedVersion,
     isLoadingResume,
   } = useResume();
-  // Saved content only: drafts typed into an open editor must not tick a section.
+  // Saved content only: drafts typed into an open editor must not count a section as complete.
   const savedResumeData = useSavedResumeSnapshot(resumeData, isLoadingResume, resumeSavedVersion, enhancedDataVersion);
 
   const [openModalSection, setOpenModalSection] = useState<string | null>(null);
@@ -613,6 +630,39 @@ const EditorTab: React.FC<Props> = ({
     [accountEmail, selectedTemplate, sectionOrder, resumeData.region],
   );
   const listedSectionNames = useMemo(() => sections.map((section) => section.name), [sections]);
+
+  // Names the user gave to sections ("Rename" in the row menu), per resume. The preview and the download print the same
+  // names, so this list reads them from the shared record and follows a change made anywhere (see useSectionTitles).
+  const titleOverrides = useSectionTitles(accountEmail, contextResumeId);
+  /** The name a section is shown under outside its own row (Add New Sections, messages): the user's, else its own. */
+  const shownName = (name: string | null) => (name ? sectionTitleOf(titleOverrides, name) ?? name : "");
+  const renameSection = (name: string, value: string): string | null => {
+    // The downloaded file prints the name as a heading: "<" and ">" are not kept there, so they are not taken here either.
+    if (/[<>]/.test(value)) return "A section name cannot contain < or >.";
+    // Kept as the download prints it (control characters dropped, white space collapsed: the server's section_titles
+    // cleaning), so the preview shows that heading and the check below compares the names that are printed.
+    const next = cleanSectionTitle(value);
+    // The name a row of the list (listed or hidden) is shown under: the user's, else the one the template gives it
+    const titleOf = (sectionName: string, from: SectionTitles) =>
+      sectionTitleOf(from, sectionName) ?? getSectionDisplayName(sectionName, sectionTitleContext, listedSectionNames);
+    // No prototype, as the stored record: a section named "__proto__" or "constructor" is an entry like any other
+    const updated: SectionTitles = Object.assign(Object.create(null), titleOverrides);
+    if (!next || next === getSectionDisplayName(name, sectionTitleContext, listedSectionNames)) {
+      delete updated[name];
+    } else {
+      // Hidden sections and those under Add New Sections count too: no two sections may answer to one name. A hidden row
+      // shows the same name as a listed one (rowTitle); Add New Sections shows the section's own name (shownName).
+      // A hidden section the current template does not list has no row, but it is one again under a template that lists it
+      const offTemplate = peekHiddenOffTemplate(typeof window !== "undefined" ? localStorage.getItem("userEmail") : null, contextResumeId)
+        .map((hiddenName) => ({ name: hiddenName }));
+      const clash = [...sections, ...hiddenSections, ...offTemplate].some((section) => section.name !== name && titleOf(section.name, updated).toLowerCase() === next.toLowerCase())
+        || extraSections.some((section) => section.name !== name && (sectionTitleOf(updated, section.name) ?? section.name).toLowerCase() === next.toLowerCase());
+      if (clash) return "Another section already uses this name.";
+      updated[name] = next;
+    }
+    saveSectionTitles(accountEmail, contextResumeId, updated);
+    return null;
+  };
 
   // Keys the open section editor below; stable while the same section stays
   // open, fresh on every open. See useModalMountVersion.
@@ -639,7 +689,7 @@ const EditorTab: React.FC<Props> = ({
       const before = openListOf(liveResumeDataRef.current);
       setResumeData((prev) => ({ ...prev, [openListKey]: before }) as typeof prev);
     } else {
-      toast.warning(`${openModalSection}: the AI fix changed this section, so the entries you had not saved here were cleared.`);
+      toast.warning(`${shownName(openModalSection)}: the AI fix changed this section, so the entries you had not saved here were cleared.`);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [serverReloadVersion]);
@@ -1863,7 +1913,7 @@ const EditorTab: React.FC<Props> = ({
 
     clearErrors(sectionFields); // remove local validation
     saveSucceeded = true;
-    toast.success(`${openModalSection} saved successfully!`);
+    toast.success(`${shownName(openModalSection)} saved successfully!`);
     bumpResumeSavedVersion();
     closeModal();
   } catch (error) {
@@ -2128,6 +2178,12 @@ const EditorTab: React.FC<Props> = ({
   const completionPercentage = totalSections > 0 ? Math.round((completedCount / totalSections) * 100) : 0;
 
 
+  // The rows of the list: the listed sections, with the hidden ones in their places (not while one section is open alone).
+  const shownHidden = focusOpenSection ? [] : hiddenSections;
+  const rows: { name: string; ai: boolean; hidden?: boolean }[] = [...listedSections];
+  shownHidden.forEach(({ name, ai, at }) => rows.splice(at, 0, { name, ai, hidden: true }));
+  const rowTitle = (name: string) => sectionTitleOf(titleOverrides, name) ?? getSectionDisplayName(name, sectionTitleContext, listedSectionNames);
+
   return (
     // Keep every editor area in one normal-flow column. ResumeSide places
     // EditorTab inside a vertical flex container; returning a fragment here
@@ -2179,12 +2235,13 @@ const EditorTab: React.FC<Props> = ({
               {...provided.droppableProps}
               className={inline ? "flex flex-col gap-1.5 rounded-xl" : "flex flex-col gap-2 p-1 rounded-xl"}
             >
-              {listedSections.map((s, idx) => {
-                const originalIndex = focusOpenSection
-                  ? sections.findIndex((section) => section.name === s.name)
-                  : !inline && activeSection !== null ? activeSection : idx;
+              {rows.map((s, rowIndex) => {
                 const Icon = sectionIcons[s.name] || LayoutGrid;
-                const id = `${s.name}-${originalIndex}`;
+                // The section's place among the listed sections (hidden rows are not counted). A hidden one has none.
+                const originalIndex = s.hidden ? -1 : focusOpenSection
+                  ? sections.findIndex((section) => section.name === s.name)
+                  : !inline && activeSection !== null ? activeSection : rowIndex - shownHidden.filter((h) => h.at < rowIndex).length;
+                const id = s.hidden ? `hidden-${s.name}` : `${s.name}-${originalIndex}`;
                 // Saved content only: an unsaved draft never reached the server preview.
                 const hadContentBeforeDelete = !isSectionKnownEmpty(savedResumeData as never, s.name);
 
@@ -2193,8 +2250,9 @@ const EditorTab: React.FC<Props> = ({
                   <Draggable
                     key={id}
                     draggableId={id}
-                    index={originalIndex}
-                    isDragDisabled={(!inline && activeSection !== null) || focusOpenSection}
+                    index={shownHidden.length ? rowIndex : originalIndex}
+                    // A hidden row is part of the list so rows can be dragged past it; it cannot be dragged itself.
+                    isDragDisabled={s.hidden || (!inline && activeSection !== null) || focusOpenSection}
                   >
                     {(p: DraggableProvided, snap: DraggableStateSnapshot) => (
                       <div
@@ -2205,12 +2263,13 @@ const EditorTab: React.FC<Props> = ({
                         }`}
                       >
                         <SectionItem
-                          title={getSectionDisplayName(s.name, sectionTitleContext, listedSectionNames)}
+                          title={rowTitle(s.name)}
                           icon={<Icon size={16} />}
                           ai={s.ai}
                           dragHandleProps={p.dragHandleProps}
                           isDragging={snap.isDragging}
-                          isActive={openModalSection === s.name}
+                          hidden={s.hidden}
+                          isActive={!s.hidden && openModalSection === s.name}
                           onToggle={() => handleToggleSection(s.name)}
                           onDelete={() => handleDeleteSection(originalIndex)}
                           onDeleteAsync={(() => {
@@ -2326,7 +2385,6 @@ const EditorTab: React.FC<Props> = ({
                             };
                           })()}
                           disableDelete={nonDeletableSections.includes(s.name)}
-                          isComplete={isSectionComplete(s.name)}
                           resumeId={getActiveResumeId() ?? undefined}
                           // Refresh the (server-rendered) preview once the delete has
                           // landed, but only when the section had content: an empty
@@ -2336,8 +2394,19 @@ const EditorTab: React.FC<Props> = ({
                           // drop the deleted section (no other version bumps there).
                           onDeleted={isEnhancedResume || hadContentBeforeDelete ? bumpResumeSavedVersion : undefined}
                           sectionKey={SECTION_KEY_MAP[s.name] || s.name.toLowerCase().replace(/\s+/g, "_")}
+                          menu={inline ? {
+                            // A hidden section has the same menu with Unhide where Hide was; every other option is greyed out.
+                            onEdit: s.hidden ? undefined : () => { if (openModalSection !== s.name) handleToggleSection(s.name); },
+                            locked: s.hidden,
+                            // Not while the section is open for editing (its editor and autosave would be left behind)
+                            onHide: !s.hidden && openModalSection !== s.name && handleHideSection && canHideSection?.(s.name) ? () => handleHideSection(originalIndex) : undefined,
+                            onUnhide: s.hidden ? () => handleAddSection({ name: s.name, ai: s.ai }) : undefined,
+                            onRename: (name: string) => renameSection(s.name, name),
+                            onGoToTemplates: onGoToCustomize ? () => onGoToCustomize("templates") : undefined,
+                            onGoToStyle: onGoToCustomize ? () => onGoToCustomize("style") : undefined,
+                          } : undefined}
                         >
-                          {inline && openModalSection === s.name ? (
+                          {inline && !s.hidden && openModalSection === s.name ? (
                             <InlineEditorContext.Provider value={inlineEditorContext}>
                               <div
                                 className="inline-section-editor min-w-0"
@@ -2394,7 +2463,7 @@ const EditorTab: React.FC<Props> = ({
                 <span className="flex h-5 w-5 shrink-0 items-center justify-center text-gray-800">
                   <Icon size={16} />
                 </span>
-                <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-gray-900">{s.name}</span>
+                <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-gray-900">{shownName(s.name)}</span>
                 {/* A section offered here that the resume still holds content for is not printed or exported (it is not
                     in the list above). Its content is kept; marking it shows the user where to add it back. Sections
                     the sidebar does not offer here (template-only, and level-only for non-freshers) are not marked.
@@ -2490,7 +2559,7 @@ const EditorTab: React.FC<Props> = ({
 
 
             <h2 className="text-xl font-semibold text-gray-700 text-center border-b border-gray-200 pb-3">
-              {openModalSection}
+              {shownName(openModalSection)}
             </h2>
 
 

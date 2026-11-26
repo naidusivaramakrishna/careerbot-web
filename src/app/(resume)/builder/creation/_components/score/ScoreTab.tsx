@@ -24,6 +24,9 @@ import { getScoreSectionAction } from "../../_utils/scoreSectionRouting";
 import { SECTION_STATE_KEYS } from "../../_utils/sectionPayloadKeys";
 import type { PreviewScoreSuggestion } from "../../_lib/computePreviewScore";
 import { setBuilderFixUnits } from "../../_lib/builderFixHighlights";
+import { useSectionTitles, type SectionTitles } from "../../_lib/sectionTitleStorage";
+import { sectionTitleOf } from "../../_utils/sectionTitles";
+import { useAccountEmail } from "@/app/(resume)/templates/_utils/activeTemplateDomain";
 import { collectTextUnits, unitKey } from "../../_utils/fixedTextHighlight";
 import { SCORE_TONE_COLORS, SCORE_WEIGHTS, getScoreToneBand, getScoreTone, scoreToneColors, scoreToneLabel } from "../../_lib/previewScoreRules";
 
@@ -52,6 +55,24 @@ const AI_SECTION_LABELS: ReadonlyArray<readonly [readonly string[], string]> = [
 ];
 
 type AiSections = Record<string, { score: number; max_pts?: number }>;
+
+// The editor section a score row stands for, by the row's label or the score's own key ("Experience", "workExperience").
+const SCORE_ROW_SECTIONS: Record<string, string> = {
+  contact: "Personal Info", "contact information": "Personal Info", personalinfo: "Personal Info",
+  summary: "Professional Summary", "professional summary": "Professional Summary", professionalsummary: "Professional Summary",
+  experience: "Work Experience", "work experience": "Work Experience", workexperience: "Work Experience",
+};
+
+/**
+ * The name a score row is shown under: the name the user gave its section (Rename), else the row's own. The score itself
+ * stays keyed by the section's own name; rows that are not a section ("ATS Compatibility", "Impact & Metrics") keep theirs.
+ */
+export const scoreRowTitle = (name: string, titles?: SectionTitles): string => {
+  const section = Object.prototype.hasOwnProperty.call(SCORE_ROW_SECTIONS, name.trim().toLowerCase())
+    ? SCORE_ROW_SECTIONS[name.trim().toLowerCase()]
+    : name;
+  return sectionTitleOf(titles, section) ?? name;
+};
 
 // The backend's own names for what it still needs when it refuses to score (422 completeness).
 const MISSING_FIELD_LABELS: Record<string, string> = {
@@ -468,6 +489,8 @@ function undoCardIdentity(sectionName: string, suggestion: UndoCardFields, secti
 
 function EnhancedScorePanel({ onFixNow }: { onFixNow?: (section: string, entryIndex?: number) => void }) {
   const { enhancedAtsScore, enhancedSuggestions, applyAutoFix, undoFix, resumeId: openResumeId, scoreUpdating, confirmingSuggestionIds } = useResume();
+  // A section the user renamed is listed under that name here too (the score itself is keyed by the section's own name).
+  const sectionTitles = useSectionTitles(useAccountEmail(), openResumeId);
   const [applyingSuggestionId, setApplyingSuggestionId] = useState<string | null>(null);
   // A suggestion whose rewrite still has a blank ("by n%") waits here for the number the user types.
   // With several blanks it asks for one number for each, and the answer is the list in the order of the text.
@@ -792,7 +815,7 @@ const openManualFix = (suggestionId: string, section: string, entryIndex?: numbe
             className="mt-3 flex w-full min-w-0 items-center justify-between gap-2 overflow-hidden rounded-lg bg-[#2557A7] px-3 py-2 text-left text-white transition hover:bg-[#1a4585] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2557A7] focus-visible:ring-offset-2"
           >
             <span className="min-w-0">
-              <span className="block text-[10px] font-medium text-blue-100">Next best fix · {nextBestFix.sectionName}</span>
+              <span className="block text-[10px] font-medium text-blue-100">Next best fix · {scoreRowTitle(nextBestFix.sectionName, sectionTitles)}</span>
               <span className="block truncate text-[12px] font-semibold">{nextBestFix.suggestion.message}</span>
             </span>
             <ArrowRight size={14} className="shrink-0" aria-hidden="true" />
@@ -812,10 +835,10 @@ const openManualFix = (suggestionId: string, section: string, entryIndex?: numbe
           <ul className="mt-3 flex flex-col gap-2.5">
             {sectionScoreRows.map(({ name, pct }) => (
               <li key={name} className="flex items-center gap-3">
-                <span className="w-[42%] shrink-0 truncate text-[13px] text-gray-900">{name}</span>
+                <span className="w-[42%] shrink-0 truncate text-[13px] text-gray-900">{scoreRowTitle(name, sectionTitles)}</span>
                 <div
                   role="progressbar"
-                  aria-label={`${name} section score`}
+                  aria-label={`${scoreRowTitle(name, sectionTitles)} section score`}
                   aria-valuemin={0}
                   aria-valuemax={100}
                   aria-valuenow={pct}
@@ -862,7 +885,7 @@ const openManualFix = (suggestionId: string, section: string, entryIndex?: numbe
                     onClick={() => setExpandedSections((current) => ({ ...current, [name]: !isExpanded }))}
                     className="flex w-full items-center gap-2 rounded-md py-2.5 text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2557A7]"
                   >
-                    <span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-gray-900">{name}</span>
+                    <span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-gray-900">{scoreRowTitle(name, sectionTitles)}</span>
                     {pendingCount > 0 ? (
                       <PendingBadge count={pendingCount} />
                     ) : (
@@ -1045,6 +1068,8 @@ const openManualFix = (suggestionId: string, section: string, entryIndex?: numbe
 }
 export default function ATSScorePanel({ onFixNow }: { onFixNow?: (section: string, entryIndex?: number) => void; compact?: boolean } = {}) {
   const { resumeData, resumeId: activeResumeId, resumeSource, isLoadingResume, resumeSavedVersion, enhancedDataVersion, reloadResumeFromServer } = useResume();
+  // A section the user renamed is listed under that name in the breakdown too (as in the enhanced panel)
+  const sectionTitles = useSectionTitles(useAccountEmail(), activeResumeId);
   const { canonicalScore, canonicalStatus, lastCalculatedAt, setCanonicalScore, setCanonicalStatus } = useScore();
 
   const [isCalculating, setIsCalculating] = useState(false);
@@ -1395,10 +1420,10 @@ export default function ATSScorePanel({ onFixNow }: { onFixNow?: (section: strin
         <ul className="mt-3 flex flex-col gap-2.5">
           {breakdownRows.map(({ label, pct }) => (
             <li key={label} className="flex items-center gap-3">
-              <span className="w-[42%] shrink-0 truncate text-[13px] text-gray-900">{label}</span>
+              <span className="w-[42%] shrink-0 truncate text-[13px] text-gray-900">{scoreRowTitle(label, sectionTitles)}</span>
               <div
                 role="progressbar"
-                aria-label={label}
+                aria-label={scoreRowTitle(label, sectionTitles)}
                 aria-valuemin={0}
                 aria-valuemax={100}
                 aria-valuenow={pct}

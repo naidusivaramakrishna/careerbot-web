@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import ResumeListPage from '@/app/(resume)/builder/start/list/page';
@@ -14,6 +14,9 @@ import { downloadEnhancedResume, getEnhancedResume } from '@/api/enhancerApi';
 import { toast } from 'sonner';
 import { computePreviewScore } from '@/app/(resume)/builder/creation/_lib/computePreviewScore';
 import { enhancedReadBudget } from '@/app/(resume)/builder/start/_components/enhancedReadQueue';
+import { STYLE_CATALOGUES } from '@/app/(resume)/builder/creation/_utils/templateStyles';
+import { saveHiddenLayout, saveSectionOrder, setSectionRemoved } from '@/app/(resume)/builder/creation/_lib/sectionOrderStorage';
+import { saveSectionTitles } from '@/app/(resume)/builder/creation/_lib/sectionTitleStorage';
 
 const { mockPush, search } = vi.hoisted(() => ({
   mockPush: vi.fn(),
@@ -49,6 +52,7 @@ vi.mock('@/api/enhancerApi', () => ({
 vi.mock('@/lib/logger', () => ({
   default: {
     info: vi.fn(),
+    warn: vi.fn(),
     error: vi.fn(),
   },
 }));
@@ -149,6 +153,11 @@ const mockDownloadResume = vi.mocked(downloadResume);
 const mockDownloadEnhancedResume = vi.mocked(downloadEnhancedResume);
 const mockCreateResumeWithAuth = vi.mocked(createResumeWithAuth);
 const mockToast = vi.mocked(toast);
+
+// What a list download sends when this browser has no saved template, style, section list or names (after the resume and
+// the format): the catalogue, domain template, section colour, accent, section order, font and spacing are left to the
+// server, the career level is Mid-Level, and there is no layout and no section names.
+const downloadOptions = [undefined, undefined, undefined, undefined, undefined, undefined, undefined, 'Mid-Level', {}, undefined, {}];
 
 const builderResume = {
   id: 'builder-1',
@@ -654,16 +663,245 @@ describe('ResumeListPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'PDF' }));
 
     await waitFor(() => {
-      expect(mockDownloadResume).toHaveBeenCalledWith('builder-1', 'pdf');
+      expect(mockDownloadResume).toHaveBeenCalledWith('builder-1', 'pdf', ...downloadOptions);
     });
 
     fireEvent.click(screen.getByRole('button', { name: 'Download enhanced-1' }));
     fireEvent.click(screen.getByRole('button', { name: 'DOCX' }));
 
     await waitFor(() => {
-      expect(mockDownloadEnhancedResume).toHaveBeenCalledWith('enhanced-1', 'docx');
+      // ...and, for an enhanced resume, whether its order leaves a hidden section out (none here)
+      expect(mockDownloadEnhancedResume).toHaveBeenCalledWith('enhanced-1', 'docx', ...downloadOptions, false);
     });
   }, 200000);
+
+  // The list download is built from the same inputs as the builder's Export (PreviewPanel.handleExport), so the file has the
+  // template, style, sections and section names the preview shows; sent with nothing, the server uses its own defaults.
+  describe('download options (same as the builder export)', () => {
+    const EMAIL = 'avery@example.com';
+    const lastCall = (mock: { mock: { calls: unknown[][] } }) => mock.mock.calls.at(-1) as unknown[];
+    const download = async (id: string, button: string) => {
+      render(<ResumeListPage />);
+      await screen.findByTestId(`resume-row-${id}`);
+      fireEvent.click(screen.getByRole('button', { name: `Download ${id}` }));
+      fireEvent.click(screen.getByRole('button', { name: button }));
+    };
+    const saveBrowserSettings = () => {
+      localStorage.setItem('userEmail', EMAIL);
+      localStorage.setItem('selected_catalogue', 'galaxy');
+      localStorage.setItem(`selectedTemplateId_${EMAIL}`, 'tpl-123');
+      localStorage.setItem(`careerLevelTemplates_${EMAIL}`, JSON.stringify([{ id: 'tpl-123', name: 'Fresher Template' }]));
+      localStorage.setItem(`resumeStyle_${EMAIL}`, JSON.stringify({
+        accentColor: '#123456', fontFamily: 'Georgia', lineSpacing: '1.3', fontSize: '11', pageMargin: 'wide', sectionSpacing: 'compact', alignment: 'left',
+      }));
+    };
+    // The builder reads its saved settings under the signed-in account's email (the profile's), as the list does
+    beforeEach(() => {
+      localStorage.clear();
+      mockGetProfile.mockResolvedValue({ full_name: 'Avery', email: EMAIL } as never);
+    });
+    afterEach(() => localStorage.clear());
+
+    it('sends the template, catalogue, colours, fonts and layout saved in this browser', async () => {
+      saveBrowserSettings();
+      await download('builder-1', 'PDF');
+      await waitFor(() => expect(mockDownloadResume).toHaveBeenCalled());
+      const call = lastCall(mockDownloadResume);
+      expect(call[0]).toBe('builder-1');
+      expect(call[1]).toBe('pdf');
+      expect(call[2]).toBe(STYLE_CATALOGUES.galaxy.template_id);           // the catalogue's template
+      expect(call[3]).toBe('tpl-123');                                      // the applied (domain) template
+      expect(call[5]).toBe('#123456');                                      // accent colour
+      expect(call[7]).toBe('Georgia');                                      // font
+      expect(call[8]).toBe('1.3');                                          // line spacing
+      expect(call[9]).toBe('Fresher');                                      // career level of the applied template
+      expect(call[10]).toEqual({ fontSize: '11', pageMargin: 'wide', sectionSpacing: 'compact', alignment: 'left' });
+    });
+
+    it("sends this resume's own section list, completed with the sections it holds, and the names the user gave", async () => {
+      localStorage.setItem('userEmail', EMAIL);
+      saveSectionOrder(EMAIL, 'builder-1', ['Personal Info', 'Professional Summary', 'Skills', 'Education']);
+      saveSectionTitles(EMAIL, 'builder-1', { Education: 'Studies' });
+      saveSectionTitles(EMAIL, 'builder-2', { Education: 'Another resume' });
+      mockGetResumeById.mockResolvedValue({ ...builderResume, certifications: [{ id: 'c1', name: 'AWS Certified' }, { id: 'c2' }], awards: [{ id: 'a1', title: '' }] } as never);
+      await download('builder-1', 'DOCX');
+      await waitFor(() => expect(mockDownloadResume).toHaveBeenCalled());
+      const call = lastCall(mockDownloadResume);
+      // Certifications holds an entry, so it is listed (as the builder does on opening); Awards holds only a blank one
+      expect(call[6]).toEqual(['Personal Info', 'Professional Summary', 'Skills', 'Education', 'Certifications']);
+      expect(call[12]).toEqual({ Education: 'Studies' });
+    });
+
+    it("sends an enhanced resume's own section list too, completed with the sections it holds", async () => {
+      localStorage.setItem('userEmail', EMAIL);
+      saveSectionOrder(EMAIL, 'enhanced-1', ['Personal Info', 'Education', 'Skills']);
+      vi.mocked(getEnhancedResume).mockResolvedValue({ enhanced_data: { personalInfo: { fullname: 'Grace' }, certifications: [{ name: 'AWS Certified' }] } } as never);
+      await download('enhanced-1', 'PDF');
+      await waitFor(() => expect(mockDownloadEnhancedResume).toHaveBeenCalled());
+      expect(lastCall(mockDownloadEnhancedResume)[6]).toEqual(['Personal Info', 'Education', 'Skills', 'Certifications']);
+    });
+
+    it('leaves the section order to the template when this resume has no list of its own', async () => {
+      localStorage.setItem('userEmail', EMAIL);
+      await download('builder-1', 'PDF');
+      await waitFor(() => expect(mockDownloadResume).toHaveBeenCalled());
+      expect(lastCall(mockDownloadResume)[6]).toBeUndefined();
+    });
+
+    it('leaves the section order to the template, and still downloads, when the resume cannot be read', async () => {
+      localStorage.setItem('userEmail', EMAIL);
+      saveSectionOrder(EMAIL, 'builder-1', ['Personal Info', 'Skills']);
+      saveBrowserSettings();
+      render(<ResumeListPage />);
+      await screen.findByTestId('resume-row-builder-1');
+      mockGetResumeById.mockRejectedValue(new Error('offline'));
+      fireEvent.click(screen.getByRole('button', { name: 'Download builder-1' }));
+      fireEvent.click(screen.getByRole('button', { name: 'PDF' }));
+      await waitFor(() => expect(mockDownloadResume).toHaveBeenCalled());
+      const call = lastCall(mockDownloadResume);
+      expect(call[6]).toBeUndefined();            // not a guess that could drop a section
+      expect(call[3]).toBe('tpl-123');             // the rest of the options still go
+      expect(mockToast.success).toHaveBeenCalled();
+    });
+
+    // A hidden section is left out only through the resume's own list: the template's order would print it again
+    const hideSkills = (id: string) => {
+      localStorage.setItem('userEmail', EMAIL);
+      saveSectionOrder(EMAIL, id, ['Personal Info', 'Education']);
+      saveHiddenLayout(EMAIL, id, ['Personal Info', 'Skills', 'Education']);
+      setSectionRemoved(EMAIL, id, 'Skills', 'fp');
+    };
+    it.each([['builder-1', () => mockGetResumeById.mockRejectedValue(new Error('offline'))],
+      ['enhanced-1', () => vi.mocked(getEnhancedResume).mockRejectedValue(new Error('offline'))]] as const)(
+      'does not download %s with a hidden section when the resume cannot be read (the template would print it)', async (id, failRead) => {
+        hideSkills(id);
+        render(<ResumeListPage />);
+        await screen.findByTestId(`resume-row-${id}`);
+        failRead();
+        fireEvent.click(screen.getByRole('button', { name: `Download ${id}` }));
+        fireEvent.click(screen.getByRole('button', { name: 'PDF' }));
+        await waitFor(() => expect(mockToast.error).toHaveBeenCalledWith(expect.stringContaining('hidden sections')));
+        expect(mockDownloadResume).not.toHaveBeenCalled();
+        expect(mockDownloadEnhancedResume).not.toHaveBeenCalled();
+        expect(mockToast.success).not.toHaveBeenCalled();
+      });
+
+    it('downloads an enhanced resume with a hidden section and no saved data with its own list, without the hidden one', async () => {
+      hideSkills('enhanced-1');
+      vi.mocked(getEnhancedResume).mockResolvedValue({ enhanced_data: undefined } as never);
+      await download('enhanced-1', 'PDF');
+      await waitFor(() => expect(mockDownloadEnhancedResume).toHaveBeenCalled());
+      const call = lastCall(mockDownloadEnhancedResume);
+      expect(call[6]).toEqual(['Personal Info', 'Education']);
+      expect(call[13]).toBe(true);
+    });
+
+    it('still downloads a resume with a hidden section once it can be read, without the hidden one (control)', async () => {
+      hideSkills('builder-1');
+      mockGetResumeById.mockResolvedValue(builderResume as never);
+      await download('builder-1', 'PDF');
+      await waitFor(() => expect(mockDownloadResume).toHaveBeenCalled());
+      expect(lastCall(mockDownloadResume)[6]).toEqual(['Personal Info', 'Education']);
+    });
+
+    it('sends the template chosen for an enhanced resume, where the builder sends it, with the same settings', async () => {
+      saveBrowserSettings();
+      localStorage.setItem('enhancedTemplateBackendId_enhanced-1', 'tpl-enhanced');
+      localStorage.setItem('enhancedTemplateBackendId_enhanced-2', 'tpl-other-resume');
+      saveSectionTitles(EMAIL, 'enhanced-1', { Skills: 'Tools' });
+      await download('enhanced-1', 'PDF');
+      await waitFor(() => expect(mockDownloadEnhancedResume).toHaveBeenCalled());
+      const call = lastCall(mockDownloadEnhancedResume);
+      expect(call[0]).toBe('enhanced-1');
+      expect(call[2]).toBe('tpl-enhanced');          // this resume's own choice, not another resume's
+      expect(call[3]).toBe('tpl-123');
+      expect(call[5]).toBe('#123456');
+      expect(call[11]).toBeUndefined();               // region: the export uses the one saved on the resume
+      expect(call[12]).toEqual({ Skills: 'Tools' });
+    });
+
+    it('with nothing saved in this browser, downloads with the server defaults as before', async () => {
+      await download('builder-1', 'PDF');
+      await waitFor(() => expect(mockDownloadResume).toHaveBeenCalledWith('builder-1', 'pdf', ...downloadOptions));
+    });
+  });
+
+  // A downloaded file's name travels with the file (to employers, shared folders, chat): it carries the person's name, as the
+  // builder's Export does, and never the resume's id.
+  describe('downloaded file name', () => {
+    const saved: string[] = [];
+    const download = async (id: string, button: 'PDF' | 'DOCX') => {
+      render(<ResumeListPage />);
+      await screen.findByTestId(`resume-row-${id}`);
+      vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+        saved.push(this.download);
+      });
+      fireEvent.click(screen.getByRole('button', { name: `Download ${id}` }));
+      fireEvent.click(screen.getByRole('button', { name: button }));
+      await waitFor(() => expect(saved).toHaveLength(1));
+      expect(saved[0]).not.toContain(id);
+      return saved[0];
+    };
+    // Each case starts with nothing saved in this browser (a hidden section of one case must not hold back the next download)
+    beforeEach(() => { saved.length = 0; localStorage.clear(); });
+
+    it.each(['PDF', 'DOCX'] as const)("names a builder resume's %s after the person", async (button) => {
+      expect(await download('builder-1', button)).toBe(`Avery_Builder.${button.toLowerCase()}`);
+    });
+
+    it("names an enhanced resume after the person in its record, not after its list name", async () => {
+      vi.mocked(getEnhancedResume).mockResolvedValue({ enhanced_data: { personalInfo: { fullname: 'Grace Hopper' } } } as never);
+      expect(await download('enhanced-1', 'PDF')).toBe('Grace_Hopper.pdf');
+    });
+
+    it.each([
+      ['name', { name: 'Ada Lovelace' }],
+      ['full_name', { full_name: 'Ada Lovelace' }],
+    ])("names a builder resume whose record keeps the person's name as %s after the person, as the builder does", async (_field, info) => {
+      mockGetResumeById.mockResolvedValue({ ...builderResume, personalInfo: { email: 'a@example.com', ...info } } as never);
+      expect(await download('builder-1', 'PDF')).toBe('Ada_Lovelace.pdf');
+    });
+
+    it('prefers fullname over name and full_name, as the builder does', async () => {
+      mockGetResumeById.mockResolvedValue({ ...builderResume, personalInfo: { fullname: 'Grace Hopper', name: 'Other', full_name: 'Third' } } as never);
+      expect(await download('builder-1', 'PDF')).toBe('Grace_Hopper.pdf');
+    });
+
+    it("tells the enhanced download that its order leaves a hidden section out, so the hidden one is not printed", async () => {
+      localStorage.setItem('userEmail', 'avery@example.com');
+      saveSectionOrder('avery@example.com', 'enhanced-1', ['Personal Info', 'Education']);
+      saveHiddenLayout('avery@example.com', 'enhanced-1', ['Personal Info', 'Skills', 'Education']);
+      setSectionRemoved('avery@example.com', 'enhanced-1', 'Skills', 'fp');
+      vi.mocked(getEnhancedResume).mockResolvedValue({ enhanced_data: { personalInfo: { fullname: 'Grace' } } } as never);
+      await download('enhanced-1', 'PDF');
+      const call = mockDownloadEnhancedResume.mock.calls.at(-1) as unknown[];
+      expect(call[6]).toEqual(['Personal Info', 'Education']);
+      expect(call[13]).toBe(true);
+    });
+
+    it('uses the list name of an enhanced resume when its record has no name', async () => {
+      vi.mocked(getEnhancedResume).mockResolvedValue({ enhanced_data: {} } as never);
+      expect(await download('enhanced-1', 'DOCX')).toBe('Uploaded_Resume.docx');
+    });
+
+    it('still downloads under the list name when the enhanced record cannot be read', async () => {
+      vi.mocked(getEnhancedResume).mockRejectedValue(new Error('offline'));
+      expect(await download('enhanced-1', 'PDF')).toBe('Uploaded_Resume.pdf');
+      expect(mockToast.success).toHaveBeenCalled();
+    });
+
+    it("uses the list name of a builder resume whose record cannot be read", async () => {
+      render(<ResumeListPage />);
+      await screen.findByTestId('resume-row-builder-1');
+      mockGetResumeById.mockRejectedValue(new Error('offline'));
+      vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+        saved.push(this.download);
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Download builder-1' }));
+      fireEvent.click(screen.getByRole('button', { name: 'PDF' }));
+      await waitFor(() => expect(saved).toEqual(['Avery_Builder.pdf']));
+    });
+  });
 
   // PR #519: the list download also waits for a region save still running from the builder,
   // since the export uses the region saved on the resume.
@@ -681,7 +919,7 @@ describe('ResumeListPage', () => {
 
     await act(async () => { finishSave(); });
     await waitFor(() => {
-      expect(mockDownloadResume).toHaveBeenCalledWith('builder-1', 'pdf');
+      expect(mockDownloadResume).toHaveBeenCalledWith('builder-1', 'pdf', ...downloadOptions);
     });
   }, 200000);
 

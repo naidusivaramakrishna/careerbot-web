@@ -1,10 +1,10 @@
 import React, { useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { ChevronRight, ChevronUp, Trash2 } from "lucide-react";
-import { FaCheckCircle } from 'react-icons/fa';
 import type { DraggableProvidedDragHandleProps } from "@hello-pangea/dnd";
 import { toast } from "sonner";
 import { deleteResumeSection } from "@/api/resumeApi"; // ✅ Import the delete API
+import SectionMenu, { type SectionMenuConfig } from "./SectionMenu";
 
 interface Props {
   title: string;
@@ -16,14 +16,20 @@ interface Props {
   onDelete: () => void;
   onDeleteAsync?: () => Promise<void>; // overrides built-in API call for custom sections
   disableDelete?: boolean;
-  isComplete?: boolean;
   isDragging?: boolean;
+  /** A section the user hid: greyed out and labelled "(hidden)"; the row does not open, only its "=" menu works. */
+  hidden?: boolean;
   resumeId?: string;
   sectionKey?: string;
   /** Called once the delete has been persisted (after the success toast). */
   onDeleted?: () => void;
   /** Inline editor shown inside the card while the section is open. */
   children?: React.ReactNode;
+  /**
+   * The "=" menu of the row (edit, hide, rename, templates, style, delete). When given, Delete is an option of the menu
+   * and the delete icon is no longer drawn beside the row.
+   */
+  menu?: SectionMenuConfig;
 }
 
 const SectionItem: React.FC<Props> = ({
@@ -36,12 +42,13 @@ const SectionItem: React.FC<Props> = ({
   onDelete,
   onDeleteAsync,
   disableDelete,
-  isComplete,
   isDragging,
+  hidden,
   resumeId,
   sectionKey,
   onDeleted,
   children,
+  menu,
 }) => {
   const [hovered, setHovered] = useState(false);
   const [deleteHovered, setDeleteHovered] = useState(false);
@@ -52,12 +59,12 @@ const SectionItem: React.FC<Props> = ({
   const rowRef = useRef<HTMLDivElement>(null);
 
   const handleHeaderClick = () => {
-    if (isDragging) return;
+    if (isDragging || hidden) return;
     onToggle();
   };
 
   // The icon is not offered while the dialog is open, so it cannot be clicked behind it.
-  const showDelete = !disableDelete && hovered && !isActive && !showConfirmModal;
+  const showDelete = !menu && !disableDelete && hovered && !isActive && !showConfirmModal;
 
   const handleDelete = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -152,24 +159,24 @@ const SectionItem: React.FC<Props> = ({
       <div className="flex items-stretch gap-2">
         <div className="flex-1 relative min-w-0">
           <div
-            className={`overflow-hidden rounded-lg border bg-white transition-colors ${
-              isActive ? "border-[#bcd0ee]" : "border-[#e3e9f2] hover:border-[#c9d6ea]"
+            className={`overflow-hidden rounded-lg border transition-colors ${
+              hidden ? "border-[#edf1f7] bg-[#fcfdff]" : isActive ? "border-[#bcd0ee] bg-white" : "border-[#e3e9f2] bg-white hover:border-[#c9d6ea]"
             }`}
           >
             {/* Header */}
             {/* The whole header is the drag handle: press anywhere on it and drag; a plain click still opens the section */}
             <div
               {...(dragHandleProps || {})}
-              className={`flex items-center justify-between px-3.5 py-2 cursor-pointer relative ${
+              className={`flex items-center justify-between px-3.5 py-2 relative ${hidden ? "cursor-default" : "cursor-pointer"} ${
                 isActive ? "bg-[#eaf1fb]" : ""
               }`}
               onClick={handleHeaderClick}
             >
               {/* Left Section: Icon + Title */}
-              <div className="flex items-center gap-3 min-w-0">
+              <div className="flex items-center gap-3 min-w-0" aria-disabled={hidden || undefined}>
                 <div
                   className={`flex items-center justify-center w-5 h-5 shrink-0 ${
-                    isActive ? "text-[#1d4fa8]" : "text-gray-800"
+                    hidden ? "text-gray-400" : isActive ? "text-[#1d4fa8]" : "text-gray-800"
                   }`}
                 >
                   {icon}
@@ -177,22 +184,26 @@ const SectionItem: React.FC<Props> = ({
 
                 <span
                   className={`text-[13px] font-semibold truncate transition-colors duration-200 ${
-                    isActive ? "text-[#1d4fa8]" : "text-gray-900"
+                    hidden ? "text-gray-400" : isActive ? "text-[#1d4fa8]" : "text-gray-900"
                   }`}
                 >
-                  {title}
+                  {hidden ? `${title} (hidden)` : title}
                 </span>
               </div>
 
-              {/* Right Section: AI Icon + Check + Chevron */}
+              {/* Right Section: Menu + Chevron */}
               <div className="flex items-center gap-2 shrink-0">
-                {isComplete && (
-                  <div className="w-5 h-5 flex items-center justify-center rounded-full bg-[#d9f7be]">
-                    <FaCheckCircle size={13} className="text-green-600 rounded-full" />
-                  </div>
+                {menu && (
+                  <SectionMenu
+                    {...menu}
+                    title={title}
+                    // Not while the section is open for editing, as the delete icon was not: close it first
+                    onDelete={disableDelete || isActive ? undefined : openConfirm}
+                    disabled={isDeleting}
+                  />
                 )}
 
-                <div className={isActive ? "text-[#1d4fa8]" : "text-gray-800"}>
+                <div className={hidden ? "text-gray-300" : isActive ? "text-[#1d4fa8]" : "text-gray-800"}>
                   {isActive ? <ChevronUp size={16} /> : <ChevronRight size={16} />}
                 </div>
               </div>
