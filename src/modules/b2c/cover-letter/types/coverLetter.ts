@@ -82,7 +82,8 @@ export type CoverLetterReason =
 
 // Supported resume-parser schema versions on the request — must
 // match `_SUPPORTED_RESUME_SCHEMA_VERSIONS` in the api-side schema.
-export type ResumeSchemaVersion = "2.0" | "2.1" | "2.5";
+// The union now lives in candidate-features/resume-core (its hooks use it; W3 forbids importing it from here); same type, re-exported.
+export type { ResumeSchemaVersion } from "@/modules/candidate-features/resume-core/doors/resumeSchemaVersion";
 
 // ── request types ──────────────────────────────────────────────
 export interface ApplicationContext {
