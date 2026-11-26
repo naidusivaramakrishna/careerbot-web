@@ -5,7 +5,7 @@ import { runSessionCleanup, SESSION_CLEANUP_SLOTS } from '@/modules/foundation/s
 import { clearPendingVerification } from '@/modules/foundation/session';
 import { announceAccountChanged } from '@/modules/foundation/session';
 import { clearStoredResumeTextBaselines } from "@/modules/foundation/session";
-import { clearResumeNavMemory } from '@/lib/resumeNavMemoryReset';
+import { clearResumeNavMemory } from '@/modules/foundation/session/doors/resumeNavMemoryReset';
 
 export interface LoginRequest {
   email: string;
