@@ -47,15 +47,24 @@ const sha = (text: string) => createHash("sha256").update(text, "utf8").digest("
 const rel = (p: string) => relative(SRC, p).split(sep).join("/");
 const abs = (p: string) => join(SRC, p);
 
+// old paths built from parts: the text scans of other guards (e.g. finishJobs3Rewire.test.ts) read any non-import old-path literal in a
+// file that says "mock" as a mock of that path, so this file names old paths as plain literals only in its import lines
+const OLD = (...p: string[]) => ["@", ...p].join("/");
+const OLD_JOBS = OLD("api", "jobsApi");
+const OLD_ACCOUNT = OLD("lib", "accountChange");
+const OLD_HTTP = OLD("lib", "http");
+const OLD_NAV = OLD("lib", "resumeNavMemory");
+const OLD_AUTH = OLD("api", "authApi");
+
 // ---- (1) one object per name -------------------------------------------------------------------------------------------------------
 // [old path, old module, new module (door, or the leaf a relative path lands on), names compared (null: every name of the old path)]
 const SAME: Array<[string, Mod, Mod, string[] | null]> = [
-  ["@/api/jobsApi", oJobsApi as Mod, dJobsApi as Mod, null],
-  ["@/lib/accountChange", oAccountChange as Mod, dAccountChange as Mod, null],
-  ["@/lib/http", oHttp as Mod, dHttp as Mod, null],
-  ["@/lib/resumeNavMemory (ats door)", oNav as Mod, dNav as Mod, null],
-  ["@/lib/resumeNavMemory (ats relative ../../store/resumeNavMemory)", oNav as Mod, nNav as Mod, null],
-  ["@/api/authApi (refreshAccessToken, on the partial auth door)", oAuthApi as Mod, dAuthApi as Mod, ["refreshAccessToken"]],
+  [OLD_JOBS, oJobsApi as Mod, dJobsApi as Mod, null],
+  [OLD_ACCOUNT, oAccountChange as Mod, dAccountChange as Mod, null],
+  [OLD_HTTP, oHttp as Mod, dHttp as Mod, null],
+  [`${OLD_NAV} (ats door)`, oNav as Mod, dNav as Mod, null],
+  [`${OLD_NAV} (ats relative ../../store/resumeNavMemory)`, oNav as Mod, nNav as Mod, null],
+  [`${OLD_AUTH} (refreshAccessToken, on the partial auth door)`, oAuthApi as Mod, dAuthApi as Mod, ["refreshAccessToken"]],
 ];
 
 // ---- (2) rewired files: [file under src/, sha256 of the base blob (develop2-refactor 386bd620), [new text, base text] pairs] -----------
@@ -70,36 +79,33 @@ const ATS = "modules/candidate-features/ats/";
 type Pair = [string, string];
 const REWIRED: Array<[string, string, Pair[]]> = [
   [`${RB}creation/_components/job/JobMatchTab.tsx`, "cf0ed1e5a6b538d375e60d537aae759a0785fb7395386755be5a4a9eae8ff507", [ // gitleaks:allow (sha256 file pin, not a secret)
-    [`import { getSmartMatchedJobs } from "${JOBS_DOOR}";`, 'import { getSmartMatchedJobs } from "@/api/jobsApi";'],
-    [`import type { MatchedJobItem, SmartMatchResponse } from "${JOBS_DOOR}";`, 'import type { MatchedJobItem, SmartMatchResponse } from "@/api/jobsApi";']]],
+    [`import { getSmartMatchedJobs } from "${JOBS_DOOR}";`, `import { getSmartMatchedJobs } from "${OLD_JOBS}";`],
+    [`import type { MatchedJobItem, SmartMatchResponse } from "${JOBS_DOOR}";`, `import type { MatchedJobItem, SmartMatchResponse } from "${OLD_JOBS}";`]]],
   ["modules/b2c/support-chat/components/ChatApp.tsx", "a91f09f68cb7d8bc645a42b57bafaa20966304526e4de7eb0ab786b217243ad5", [ // gitleaks:allow (sha256 file pin, not a secret)
-    [`'${ACCOUNT_DOOR}'`, "'@/lib/accountChange'"]]],
+    [`'${ACCOUNT_DOOR}'`, `'${OLD_ACCOUNT}'`]]],
   [`${PROFILE}_components/ProfileTabs.tsx`, "750d86f931bc50b533b2a81ea92ce92c8ff2bda8b86cf027508c0c8f19c766d5", [ // gitleaks:allow (sha256 file pin, not a secret)
-    [`"${ACCOUNT_DOOR}"`, '"@/lib/accountChange"']]],
+    [`"${ACCOUNT_DOOR}"`, `"${OLD_ACCOUNT}"`]]],
   // CRLF file: only the specifier changes, the line ending stays
   [`${PROFILE}userApi.ts`, "af3c64c6703b5ea5e459a6bf74fe830fcd3b40c583c363d5bdde66cd314e8f8f", [ // gitleaks:allow (sha256 file pin, not a secret)
-    [`'${HTTP_DOOR}'`, "'@/lib/http'"]]],
+    [`'${HTTP_DOOR}'`, `'${OLD_HTTP}'`]]],
   ["modules/b2c/dashboard/components/FirstTimeDashboard.tsx", "2df1f338ed96be45c66e057d29802ed204111609e86f08f96631742ab96e45b5", [ // gitleaks:allow (sha256 file pin, not a secret)
-    [`"${NAV_DOOR}"`, '"@/lib/resumeNavMemory"']]],
+    [`"${NAV_DOOR}"`, `"${OLD_NAV}"`]]],
   ["modules/b2c/app-shell/components/Sidebar.tsx", "70ac6e80b4836bddae7399d9ca95c7b9e11fb5c9caf8abf192e412486eb8f523", [ // gitleaks:allow (sha256 file pin, not a secret)
-    [`"${NAV_DOOR}"`, '"@/lib/resumeNavMemory"']]],
+    [`"${NAV_DOOR}"`, `"${OLD_NAV}"`]]],
   [`${ATS}login/_components/ATSLoginPage.tsx`, "2667c74d9f64aa35526ad905b4b37a756fefbcb641e6d126f9bc66ba33cd36a1", [ // gitleaks:allow (sha256 file pin, not a secret)
-    ['"../../store/resumeNavMemory"', '"@/lib/resumeNavMemory"']]],
+    ['"../../store/resumeNavMemory"', `"${OLD_NAV}"`]]],
   [`${ATS}store/resumeNavMemory.ts`, "e9b0ecf52a8cf0fb7a5537aef0b69a5b3b4d1b0314aa40f2862b389b068d99b9", [ // gitleaks:allow (sha256 file pin, not a secret)
-    [`import { refreshAccessToken } from "${AUTH_DOOR}";`, 'import { refreshAccessToken } from "@/api/authApi";']]],
+    [`import { refreshAccessToken } from "${AUTH_DOOR}";`, `import { refreshAccessToken } from "${OLD_AUTH}";`]]],
 ];
 const unquote = (s: string) => s.match(/['"]([^'"]+)['"]/)?.[1] as string;
-// built from parts so a text scan of another guard never reads this file's probe strings as a real mock
-const OLD_NAV = ["@", "lib", "resumeNavMemory"].join("/");
-const OLD_AUTH = ["@", "api", "authApi"].join("/");
 
 // ---- (3)/(4) rewired file -> old specifiers it named at base and no longer names
 const BYPASSED_BY: Record<string, string[]> = Object.fromEntries(REWIRED.map(([f, , pairs]) => [f, [...new Set(pairs.map(([, old]) => unquote(old)))]]));
 
 // tests whose old-path mocks were repointed to the leaf: [test file under src/, [old specifier it must no longer mock, leaf it mocks]]
 type Pairs = ReadonlyArray<readonly [string, string]>;
-const JOBS_M = ["@/api/jobsApi", "@/modules/candidate-features/resume-core/jobsApi"] as const;
-const AUTH_M = ["@/api/authApi", "@/modules/foundation/auth/authApi"] as const;
+const JOBS_M = [OLD_JOBS, "@/modules/candidate-features/resume-core/jobsApi"] as const;
+const AUTH_M = [OLD_AUTH, "@/modules/foundation/auth/authApi"] as const;
 const T = "tests/unit/";
 const LEAF_MOCKERS: Array<[string, Pairs]> = [
   [`${T}features/resume-builder-enhancer/JobMatchTab.test.tsx`, [JOBS_M]],
@@ -367,7 +373,7 @@ describe("web final rewire pass B (AB#3846): test mocks follow the leaves", () =
       .toEqual(["tests/unit/synthetic.test.ts: modules/b2c/support-chat/chatbotApi.ts now sees the @/modules/foundation/auth/authApi mock"]);
     expect(newlyExposed(fake, `${leafMock}${useNav}`, [AUTH_M])).toEqual([]);
     // the legacy scan names type-only imports too
-    expect(allImportSpecs(fake, 'import type { Job } from "@/api/jobsApi";')).toEqual(["@/api/jobsApi"]);
+    expect(allImportSpecs(fake, `import type { Job } from "${OLD_JOBS}";`)).toEqual([OLD_JOBS]);
     // the AST scan ignores this file's own probe strings
     expect(factsOf(abs("tests/unit/refactor/finalPassBBridges.test.ts"), read("tests/unit/refactor/finalPassBBridges.test.ts")).mocks).toEqual([]);
   });
