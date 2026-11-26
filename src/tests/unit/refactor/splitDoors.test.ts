@@ -89,6 +89,16 @@ import * as door_logger_logger from "@/modules/foundation/logger/doors/logger";
 import * as leaf_logger_logger from "@/modules/foundation/logger/logger";
 import * as door_ui_Switch from "@/modules/foundation/ui/doors/Switch";
 import * as leaf_ui_Switch from "@/modules/foundation/ui/Switch";
+import * as door_ui_Richtexteditor from "@/modules/foundation/ui/doors/Richtexteditor";
+import * as door_utils_setSafeInnerHTML from "@/modules/foundation/utils/doors/setSafeInnerHTML";
+import * as leaf_utils_setSafeInnerHTML from "@/modules/foundation/utils/setSafeInnerHTML";
+import * as door_rb_useAISuggestions from "@/modules/candidate-features/resume-builder/doors/useAISuggestions";
+import * as leaf_rb_useAISuggestions from "@/modules/candidate-features/resume-builder/creation/_hooks/useAISuggestions";
+import * as door_rb_AISuggestions from "@/modules/candidate-features/resume-builder/doors/AISuggestions";
+import * as door_rb_InlineEditorContext from "@/modules/candidate-features/resume-builder/doors/InlineEditorContext";
+import * as leaf_rb_InlineEditorContext from "@/modules/candidate-features/resume-builder/creation/_components/editor/InlineEditorContext";
+import leaf_ui_Richtexteditor from "@/modules/foundation/ui/Richtexteditor";
+import leaf_rb_AISuggestions from "@/modules/candidate-features/resume-builder/creation/_components/editor/AISuggestions";
 import * as door_ui_SafeHTML from "@/modules/foundation/ui/doors/SafeHTML";
 import * as leaf_ui_SafeHTML from "@/modules/foundation/ui/SafeHTML";
 import * as door_resume_core_resumeApi from "@/modules/candidate-features/resume-core/doors/resumeApi";
@@ -277,6 +287,12 @@ const DOORS: Array<[string, Mod, Mod, string, boolean]> = [
   ["candidate-features/resume-core/doors/suggestionGenerationApi.ts", door_rc_suggestionGenerationApi as Mod, leaf_rc_suggestionGenerationApi as Mod,
     "../suggestionGenerationApi", false],
   ["candidate-features/ats/doors/TargetRolePrompt.ts", door_ats_TargetRolePrompt as Mod, leaf_ats_TargetRolePrompt as Mod, "../_components/TargetRolePrompt", true],
+  // AB#3800 finish pass 2 candidate-features/profile: Richtexteditor moved to foundation/ui; one-leaf doors for the profile forms
+  ["foundation/ui/doors/Richtexteditor.ts", door_ui_Richtexteditor as Mod, { default: leaf_ui_Richtexteditor }, "../Richtexteditor", false],
+  ["foundation/utils/doors/setSafeInnerHTML.ts", door_utils_setSafeInnerHTML as Mod, leaf_utils_setSafeInnerHTML as Mod, "../setSafeInnerHTML", false],
+  ["candidate-features/resume-builder/doors/useAISuggestions.ts", door_rb_useAISuggestions as Mod, leaf_rb_useAISuggestions as Mod, "../creation/_hooks/useAISuggestions", false],
+  ["candidate-features/resume-builder/doors/AISuggestions.ts", door_rb_AISuggestions as Mod, { default: leaf_rb_AISuggestions }, "../creation/_components/editor/AISuggestions", true],
+  ["candidate-features/resume-builder/doors/InlineEditorContext.ts", door_rb_InlineEditorContext as Mod, leaf_rb_InlineEditorContext as Mod, "../creation/_components/editor/InlineEditorContext", true],
 ];
 
 // one-name doors of a multi-export leaf: the door must export exactly these names (not the whole leaf)
