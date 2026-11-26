@@ -80,11 +80,11 @@ const PURE: Array<[string, string, Array<[string, string]>]> = [
     [`from "${DOOR_RESET}";`, `from "@/lib/resumeNavMemoryReset";`],
   ]],
   [RESET_LEAF, "7f11ff209e7cd693cef088ddb4be85ab2bcda5825c8d9a1867ab97e76af98fa5", [[`from "./accountChange";`, `from "@/lib/accountChange";`]]],
-  [AUTH_LEAF, "df8d59b31f7543b4e6005f9171ac9139b9c31b8afdeeb307ef93290b25f130de", [[`from '${DOOR_RESET}';`, `from '@/lib/resumeNavMemoryReset';`]]],
+  [AUTH_LEAF, "df8d59b31f7543b4e6005f9171ac9139b9c31b8afdeeb307ef93290b25f130de", [[`from '${DOOR_RESET}';`, `from '@/lib/resumeNavMemoryReset';`]]], // gitleaks:allow (sha256 file pin, not a secret)
 ];
 // moved earlier and NOT changed by this PR (sha256 at base 4607b484)
 const UNCHANGED: Array<[string, string]> = [
-  ["api/authApi.ts", "736cbc79090a24654b18a68939f79ea478721f71ef40dfb9ca82611112f0301b"],
+  ["api/authApi.ts", "736cbc79090a24654b18a68939f79ea478721f71ef40dfb9ca82611112f0301b"], // gitleaks:allow (sha256 file pin, not a secret)
   ["lib/http.ts", "6618a18542f24191a923f96a34a09a91b2caba9f88cee7a8d09ec78621bab400"],
   ["lib/accountChange.ts", "2c80262149eed502843f037be589730ef2b5bbbf81e9c85147142c23491d96ed"],
 ];
