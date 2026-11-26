@@ -768,7 +768,7 @@ function loadFixedSuggestions(resumeId?: string): EnhancedSuggestion[] {
 import { getSectionOrder } from "../../templates/_utils/sectionOrder";
 import { getSkillsEditorDomain, resolveAccountEmail } from "../../templates/_utils/activeTemplateDomain";
 import { domainSkillKeyForSlug, slugifySkillCategory } from "@/modules/candidate-features/resume-core/doors/domainSkills";
-import logger from "@/lib/logger";
+import logger from "@/modules/foundation/logger/doors/logger";
 import { FIXED_SUGGESTIONS_STORAGE_PREFIX } from "../_utils/fixedSuggestionsStorage";
 
 // Extract country code from a combined phone string like "+911234567890"

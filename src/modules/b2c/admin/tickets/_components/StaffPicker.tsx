@@ -2,7 +2,7 @@
 
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { ChevronDown } from 'lucide-react'
-import { StaffMember } from '@/api/adminTicketApi'
+import { StaffMember } from '../../api/adminTicketApi'
 import { roleLabel } from './staffUtils'
 
 interface StaffPickerProps {

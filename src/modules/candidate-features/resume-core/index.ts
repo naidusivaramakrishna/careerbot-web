@@ -7,6 +7,8 @@
 // AB#3568 moved src/types/api.types.ts (types/api.types.ts) and src/lib/resumeRegion.ts (resumeRegion.ts) here. This door publishes their
 // TYPES only (erased, so door importers load no code); the region helpers are reached through the old-path bridge src/lib/resumeRegion.ts.
 // The layout options have their own split door (doors/layoutOptions.ts).
+// AB#3807 moved src/api/parserApi.ts here (parserApi.ts; not published here either): the module importers in ats, jobmatch and jobs use the
+// 12-name split door doors/parserApi.ts, legacy importers the old-path bridge.
 export * from './parseWarnings';
 export * from './formatDateResume';
 export * from './domainSkills';

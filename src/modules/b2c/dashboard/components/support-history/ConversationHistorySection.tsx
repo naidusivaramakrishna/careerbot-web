@@ -11,7 +11,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
-import { getChatSessionHistory, deleteChatSession, type ChatSessionSummary } from "@/api/chatbotApi";
+import { getChatSessionHistory, deleteChatSession, type ChatSessionSummary } from "@/modules/b2c/support-chat/doors/chatbotApi";
 import { formatDate } from "./ticketView";
 
 const describeError = (error: unknown, fallback: string): string =>

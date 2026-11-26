@@ -13,7 +13,7 @@ vi.mock('sonner', () => ({ toast: mockToast }));
 
 const mockGetChatSessionHistory = vi.fn();
 const mockDeleteChatSession = vi.fn();
-vi.mock('@/api/chatbotApi', () => ({
+vi.mock('@/modules/b2c/support-chat/chatbotApi', () => ({
   getChatSessionHistory: (...args: unknown[]) => mockGetChatSessionHistory(...args),
   deleteChatSession: (...args: unknown[]) => mockDeleteChatSession(...args),
 }));

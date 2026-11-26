@@ -1,5 +1,7 @@
 // finish b2c/cover-letter (AB#3636): the module's legacy-path imports were rewired to in-module relative paths
-// (pass 2 AB#3641 re-applied the http door, messages and hook rewires under the owner 2026-11-24 +1 KB rule; only Header, Sidebar, DashboardContext remain). Each rewired specifier must resolve to the SAME runtime object as the old bridge path.
+// (pass 2 AB#3641 re-applied the http door, messages and hook rewires under the owner 2026-11-24 +1 KB rule; AB#3806 moved Header + Sidebar to
+// b2c/app-shell and rewired the last three - Header, Sidebar, DashboardContext - to split doors). Each rewired specifier must resolve to the SAME
+// runtime object as the old bridge path.
 import { describe, expect, it } from "vitest";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -36,9 +38,9 @@ describe("finish b2c/cover-letter rewire: no old bridge specifier left in module
   const walk = (d: string): string[] =>
     readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? walk(join(d, f)) : [join(d, f)]));
   const src = walk(ROOT).filter((f) => /\.tsx?$/.test(f));
-  // Blockers recorded in the PR: layout Header + Sidebar (still real at the old path) and DashboardContext (owner hold AB#3498).
-  const ALLOWED = new Set(["@/components/layout/Header", "@/components/layout/Sidebar", "@/contexts/DashboardContext"]);
-  it("only the documented blocker specifiers remain", () => {
+  // none left: AB#3806 rewired the last three (layout Header + Sidebar, DashboardContext) to the b2c/app-shell and b2c/dashboard doors
+  const ALLOWED = new Set<string>([]);
+  it("no legacy specifier remains (b2c/cover-letter finished, AB#3806)", () => {
     const left = new Set<string>();
     for (const f of src)
       for (const m of readFileSync(f, "utf8").matchAll(/(?:from\s*|import\s*\(\s*|import\s+)["'](@\/(?:lib|api|hooks|types|components|contexts|app|utils)\/[^"']+)["']/g))

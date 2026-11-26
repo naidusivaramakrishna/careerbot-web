@@ -26,7 +26,7 @@ import * as leaf from "@/modules/foundation/dashboard-refresh/DashboardRefreshCo
 import { getDashboardSummary } from "@/api/dashboardApi";
 import type { DashboardSummary } from "@/types/dashboard.types";
 
-vi.mock("@/api/dashboardApi", () => ({ getDashboardSummary: vi.fn() }));
+vi.mock("@/modules/b2c/dashboard/dashboardApi", () => ({ getDashboardSummary: vi.fn() }));
 vi.mock("@/api/quotaApi", () => ({ getQuotaBalance: vi.fn() }));
 vi.mock("@/modules/foundation/logger/logger", () => {
   const m = { info: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn() };

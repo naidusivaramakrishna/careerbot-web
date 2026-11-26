@@ -4,11 +4,15 @@
  * - src/app/(user)/dashboard/ClientLayout.tsx, _components/{FirstTimeDashboard,ProfileFillModal}.tsx -> components/
  * - src/app/(user)/dashboard/support-history/_components/{ConversationHistorySection,MyTicketsSection,TicketBadges,TicketDetailModal}.tsx,
  *   ticketView.ts -> components/support-history/
+ * AB#3806 later rewired some of these moved files (owner lifted the DashboardContext/layout hold 2026-11-26): DashboardContext imports
+ * ./dashboard.types, ./dashboardApi and the foundation/logger door; ClientLayout and FirstTimeDashboard import ../DashboardContext and
+ * ClientLayout the b2c/app-shell Header/Sidebar doors (RELATIVE below records the relative ones; appShellLayoutMove.test.tsx pins the rest).
  * Each old path is a bridge that re-exports its own moved leaf. The moved files keep their relative imports, which now reach the moved
  * siblings (the same modules the old-path bridges re-export). This test proves: every old path exposes exactly the runtime export names the
  * file had before the move and every value is the very same object as the moved leaf's (one DashboardContext); each bridge keeps the
  * "use client" line of its moved file, names its exports (no `export *` in a client module) and points at its own leaf; no test mocks an
- * old path that the moved files now bypass; no product file imports the new leaves directly; the front door is unchanged.
+ * old path that the moved files now bypass; no product file imports the new leaves by their alias path (other modules use split doors,
+ * the module's own files relative paths); the front door is unchanged.
  * Delete together with the bridges in Stage 5.
  */
 import { execFileSync } from "node:child_process";
@@ -128,10 +132,13 @@ const ITEMS: Item[] = [
       "visibleReplies", "withinLastDays"]],
 ];
 
-// the relative imports each moved file had at its old path (byte-identical, so unchanged); empty = none
+// the relative imports each moved file has: the ones it had at its old path (byte-identical move), plus the rewires marked AB#3634 /
+// AB#3806; empty = none
 const RELATIVE: Record<string, string[]> = {
   [`${D}dashboardApi.ts`]: ["./dashboard.types"], // AB#3634 rewire
-  [`${D}components/FirstTimeDashboard.tsx`]: ["../dashboard.types", "./ProfileFillModal"],
+  [`${D}components/FirstTimeDashboard.tsx`]: ["../dashboard.types", "../DashboardContext", "./ProfileFillModal"], // AB#3806: + context
+  [`${D}DashboardContext.tsx`]: ["./dashboard.types", "./dashboardApi"], // AB#3806 finish
+  [`${D}components/ClientLayout.tsx`]: ["../DashboardContext"], // AB#3806 rewire
   [`${D}components/support-history/ConversationHistorySection.tsx`]: ["./ticketView"],
   [`${D}components/support-history/MyTicketsSection.tsx`]: ["./TicketBadges", "./TicketDetailModal", "./ticketView"],
   [`${D}components/support-history/TicketBadges.tsx`]: ["./ticketView"],
@@ -287,7 +294,8 @@ describe("b2c/dashboard remaining files bridges (AB#3483)", () => {
     expect(resolveSpec("src/tests/unit/x.test.ts", "react")).toBeNull();
   });
 
-  it("no product file imports the moved leaves directly (importers keep the old paths)", () => {
+  // alias specifiers only: inside the module the moved files reach each other relatively, and other modules use split doors (AB#3806)
+  it("no product file imports the moved leaves by their alias path (importers use the old paths, a split door or a relative path)", () => {
     const leafSpecs = ITEMS.map(([, leaf]) => spec(leaf));
     const direct = gitFilesOrNone("-F", ...leafSpecs.flatMap((s) => ["-e", `'${s}'`, "-e", `"${s}"`]), "--", "src")
       .filter((f) => !f.includes("/tests/") && !ITEMS.some(([oldPath]) => f === `src/${oldPath}`));

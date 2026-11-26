@@ -11,7 +11,7 @@ vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: v
 
 const mockGetSupportTickets = vi.fn();
 const mockGetTicketDetails = vi.fn();
-vi.mock('@/api/chatbotApi', () => ({
+vi.mock('@/modules/b2c/support-chat/chatbotApi', () => ({
   getSupportTickets: (...args: unknown[]) => mockGetSupportTickets(...args),
   getTicketDetails: (...args: unknown[]) => mockGetTicketDetails(...args),
   cancelTicket: vi.fn(),

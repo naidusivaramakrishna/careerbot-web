@@ -10,7 +10,7 @@ import type { DashboardSummary } from '@/types/dashboard.types';
 
 // ── useDashboard ─────────────────────────────────────────────────────────────
 const mockRefreshDashboard = vi.fn();
-vi.mock('@/contexts/DashboardContext', () => ({
+vi.mock('@/modules/b2c/dashboard/DashboardContext', () => ({
   useDashboard: () => ({ refreshDashboard: mockRefreshDashboard }),
 }));
 

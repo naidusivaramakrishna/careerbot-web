@@ -7,7 +7,7 @@ import type { SectionTitles } from "../creation/_lib/sectionTitleStorage";
 import { DEFAULT_DECLARATION } from "../creation/_components/editor/sections/Declaration";
 import SafeHTML from "@/modules/foundation/ui/doors/SafeHTML";
 import { filterSkillsByDomain, hasPrintableSkills } from "./skillsFilterByDomain";
-import { certificationDetailParts, hasExpiry } from "@/app/(resume)/templates/certificationLine";
+import { certificationDetailParts, hasExpiry } from "./certificationLine";
 import { isRedundantCustomSectionFieldLabel, extractNamedCustomSection, splitCompetencyLabel } from "../creation/_utils/customSectionIdentity";
 import AchievementRow from "../creation/_components/AchievementRow";
 import { joinDateRange } from "./_utils/dateRange";

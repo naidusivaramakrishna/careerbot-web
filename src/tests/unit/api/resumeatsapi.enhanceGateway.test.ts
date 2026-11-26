@@ -18,7 +18,7 @@ vi.mock("@/modules/foundation/tracing", () => ({
 vi.mock("@/modules/foundation/logger/logger", () => ({
   default: { api: { request: vi.fn() }, debug: vi.fn() },
 }));
-vi.mock("@/api/parserApi", () => ({ getResume: vi.fn() }));
+vi.mock("@/modules/candidate-features/resume-core/parserApi", () => ({ getResume: vi.fn() }));
 
 import { processResumeComplete } from "@/api/resumeatsapi";
 

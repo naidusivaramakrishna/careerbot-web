@@ -6,7 +6,7 @@ const mocks = vi.hoisted(() => ({
   isAuthenticated: vi.fn(),
 }));
 vi.mock("@/modules/candidate-features/enhancer/enhancerApi", () => ({ enhanceResume: mocks.enhanceResume }));
-vi.mock("@/api/parserApi", () => ({ getResume: mocks.getResume }));
+vi.mock("@/modules/candidate-features/resume-core/parserApi", () => ({ getResume: mocks.getResume }));
 vi.mock("@/modules/foundation/auth/authApi", () => ({ isAuthenticated: mocks.isAuthenticated }));
 vi.mock("@/modules/foundation/tracing/tracing", () => ({ logApiRequest: vi.fn(), logApiResponse: vi.fn(), logApiError: vi.fn() }));
 vi.mock("@/modules/foundation/tracing/correlationId", () => ({ getCorrelationId: () => "corr-1" }));

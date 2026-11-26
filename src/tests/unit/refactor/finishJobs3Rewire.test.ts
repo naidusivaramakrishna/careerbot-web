@@ -347,10 +347,9 @@ const walk = (dir: string): string[] =>
 const SPEC = /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+|\brequire\s*\(\s*)["'`]([^"'`]+)["'`]/g;
 // a module front door: index (the module path), server.ts or one level of doors/<topic> (AB#3494, same as boundary rule W6)
 const FRONT_DOOR = /^@\/modules\/(foundation|candidate-features|assessment-runner|b2c|college)\/[a-z0-9-]+(?:\/server|\/doors\/[A-Za-z0-9_-]+)?$/;
-// legacy imports still pending: the two API clients are not moved yet (roadmap owners: parserApi -> b2c/jobmatch,
-// premiumApi -> b2c/billing), so b2c/jobs is not finished. Everything else goes through split doors (AB#3494).
+// legacy imports still pending: premiumApi is not moved yet (frozen; roadmap owner b2c/billing), so b2c/jobs is not finished. parserApi
+// moved to candidate-features/resume-core (AB#3807) and is imported through its door. Everything else goes through split doors (AB#3494).
 const PENDING = [
-  "fixResumeForJob.ts|@/api/parserApi",
   "fixResumeForJob.ts|@/api/premiumApi",
   "job-cards/JobCard.tsx|@/app/(jobs)/jobslogin/_components/job-cards/MatchAnalysisModal",
 ];

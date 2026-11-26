@@ -4,10 +4,15 @@
  * shell, support-chat) grew /dashboard by ~111 kB, the http split door (foundation/http/doors/http) added one module (+78 B) to
  * /dashboard, /profile and the communication layout, so '@/lib/http' stays; the other legacy imports wait for homes/owner decisions
  * (list below - it must shrink, never grow).
- * Proves: the old types bridge points at the module file; no module file still imports '@/types/dashboard.types' except the
- * on-hold DashboardContext; the remaining legacy imports are exactly the listed ones; and the scan detects a reverted specifier
+ * AB#3806 (owner lifted the DashboardContext/layout hold 2026-11-26): DashboardContext imports its own types and dashboardApi relatively
+ * and the logger through the foundation/logger door (quotaApi frozen); ClientLayout and FirstTimeDashboard reach the context relatively
+ * and the layout through the b2c/app-shell doors.
+ * Proves: the old types bridge points at the module file; no module file still imports '@/types/dashboard.types'; the remaining legacy imports are exactly the listed ones; and the scan detects a reverted specifier
  * (revert proof).
  * Delete together with the bridges in Stage 5.
+ * Later finish passes rewired more through one-leaf split doors: AB#3801 (FirstTimeDashboard, ProfileFillModal, ClientLayout,
+ * TicketDetailModal) and AB#3807 (the four support-history files reach the chat/ticket client through b2c/support-chat/doors/chatbotApi
+ * instead of the old '@/api/chatbotApi' bridge).
  */
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
@@ -33,17 +38,17 @@ const files = walk(ROOT).filter((f) => /\.(ts|tsx)$/.test(f));
 const REMAINING: Record<string, string[]> = {
   "dashboardApi.ts": ["@/lib/http"],
   "insightsApi.ts": ["@/lib/http"],
-  "DashboardContext.tsx": ["@/types/dashboard.types", "@/api/dashboardApi", "@/api/quotaApi", "@/lib/logger"],
-  "components/ClientLayout.tsx": ["@/components/layout/Header", "@/components/layout/Sidebar", "@/contexts/DashboardContext"],
+  "DashboardContext.tsx": ["@/api/quotaApi"], // frozen (credits)
   "components/FirstTimeDashboard.tsx": [
-    // owner holds: DashboardContext (AB#3498) and session code (resumeNavMemory; develop2 sync AB#3660)
-    "@/contexts/DashboardContext", "@/lib/resumeNavMemory",
+    // session code (resumeNavMemory; develop2 sync AB#3660), moved by the session step (AB#3806 rewired the context relatively)
+    "@/lib/resumeNavMemory",
   ],
-  "components/support-history/ConversationHistorySection.tsx": ["@/api/chatbotApi"],
-  "components/support-history/MyTicketsSection.tsx": ["@/api/chatbotApi", "@/lib/ticketCategories"],
+  // AB#3807: support-history reaches the chat/ticket client through b2c/support-chat/doors/chatbotApi; ticketCategories waits for the
+  // support-chat finish
+  "components/support-history/MyTicketsSection.tsx": ["@/lib/ticketCategories"],
   "components/support-history/TicketBadges.tsx": ["@/lib/ticketCategories"],
-  "components/support-history/TicketDetailModal.tsx": ["@/api/chatbotApi", "@/lib/ticketCategories"],
-  "components/support-history/ticketView.ts": ["@/api/chatbotApi", "@/lib/ticketCategories"],
+  "components/support-history/TicketDetailModal.tsx": ["@/lib/ticketCategories"],
+  "components/support-history/ticketView.ts": ["@/lib/ticketCategories"],
 };
 
 describe("b2c/dashboard import rewire (AB#3634)", () => {
@@ -55,8 +60,8 @@ describe("b2c/dashboard import rewire (AB#3634)", () => {
   it("the rewired files import dashboard.types relatively", () => {
     expect(specifiers(readFileSync(join(ROOT, "dashboardApi.ts"), "utf8"))).toContain("./dashboard.types");
     expect(specifiers(readFileSync(join(ROOT, "components/FirstTimeDashboard.tsx"), "utf8"))).toContain("../dashboard.types");
+    expect(specifiers(readFileSync(join(ROOT, "DashboardContext.tsx"), "utf8"))).toContain("./dashboard.types"); // AB#3806
     for (const f of files) {
-      if (rel(f) === "DashboardContext.tsx") continue; // owner hold AB#3498
       expect(specifiers(readFileSync(f, "utf8")), rel(f)).not.toContain("@/types/dashboard.types");
     }
   });

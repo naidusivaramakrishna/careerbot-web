@@ -58,7 +58,8 @@ const ITEMS: Array<[string, string, string | null, string, Mod, Mod, string[], s
 // moved or rewired file -> the old specifiers it imported at base and no longer imports (a vi.mock of one of these in a test that
 // reaches the file would silently stop replacing what the file loads)
 const BYPASSED_BY: Record<string, string[]> = {
-  // ("./authApi" and "./enhancerApi" at the old location = these @/api bridges; "./parserApi" = @/api/parserApi, still imported)
+  // ("./authApi" and "./enhancerApi" at the old location = these @/api bridges; "./parserApi" = @/api/parserApi: AB#3807 moved parserApi to resume-core and rewired this import
+  // to its door; finishApiClientsBridges.test.ts guards that bypass)
   [`${ATS}api/resumeatsapi.ts`]: ["@/api/authApi", "@/lib/correlationId", "@/lib/tracing", "@/api/enhancerApi", "@/utils/apiErrorCode",
     "@/utils/targetRole", "@/utils/aiScanResponse", "@/utils/networkError", "@/lib/atsAnalysisStore"],
   [`${ATS}_components/TargetRolePrompt.tsx`]: ["@/utils/targetRole"],
