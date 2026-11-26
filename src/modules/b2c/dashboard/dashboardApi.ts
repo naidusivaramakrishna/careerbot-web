@@ -5,7 +5,7 @@
  */
 
 import { DashboardSummary } from './dashboard.types';
-import httpClient from '@/lib/http';
+import httpClient from '@/modules/foundation/http/doors/http';
 
 /**
  * GET /dashboard/summary

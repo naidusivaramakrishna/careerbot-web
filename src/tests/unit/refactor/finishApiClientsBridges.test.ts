@@ -80,10 +80,15 @@ const MOVED: Array<[string, string, Array<[string, string]>]> = [
     ['import { logApiRequest, logApiResponse, logApiError } from "@/modules/foundation/tracing/doors/tracing";\r\n',
       'import { logApiRequest, logApiResponse, logApiError } from "@/lib/tracing";\r\n']]],
   [`${ADMIN}api/adminTicketApi.ts`, "15c2967823702a48aeac2c435ec6e2d446b86f9de06a7d76a73f278b0c93e71d", [
-    ["import logger from '@/modules/foundation/logger/doors/logger';\n", "import logger from '@/lib/logger';\n"]]],
+    ["import logger from '@/modules/foundation/logger/doors/logger';\n", "import logger from '@/lib/logger';\n"],
+    // AB#3825 final rewire pass A: the session client through the foundation/http door
+    ["import { httpClient, refreshAdminSession } from '@/modules/foundation/http/doors/http';\n",
+      "import { httpClient, refreshAdminSession } from '@/lib/http';\n"]]],
   [`${ADMIN}api/adminTicketApi.test.ts`, "48d17f9dda2b881630fb5c817ef3c5a00bf6450dbed4ebd7f9be42d4af2092c4", [
     ["vi.mock('@/modules/foundation/logger/logger', () => ({ default: { error: vi.fn(), info: vi.fn() } }))\n",
-      `vi.mock('${OLD_LOGGER}', () => ({ default: { error: vi.fn(), info: vi.fn() } }))\n`]]],
+      `vi.mock('${OLD_LOGGER}', () => ({ default: { error: vi.fn(), info: vi.fn() } }))\n`],
+    // AB#3825: the subject loads the http leaf through the door, so the test mocks the leaf
+    ["vi.mock('@/modules/foundation/http/http', () => ({ httpClient: http }))\n", `vi.mock('${["@", "lib", "http"].join("/")}', () => ({ httpClient: http }))\n`]]],
 ];
 
 const PARSER_DOOR = `@/${RC}doors/parserApi`;

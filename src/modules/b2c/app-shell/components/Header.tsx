@@ -13,19 +13,19 @@ import {
   EnterpriseResumeIcon as IcoResume,
   EnterpriseSubscriptionIcon as IcoCredits,
   EnterpriseSystemNotificationIcon as IcoSystem,
-} from '@/components/icons/EnterpriseNavIcons';
+} from '@/modules/foundation/ui/doors/EnterpriseNavIcons';
 import { useCreditsBalance } from '@/hooks/useCreditsBalance';
 import { useCollegeMembershipResolved, useStudentCollege } from '@/hooks/useCollegeMembership';
 import { useStudentRecord } from '@/hooks/useStudentRecord';
 import { CollegeIdentityBar } from '@/components/layout/CollegeIdentityBar';
-import { useNotificationStream } from '@/hooks/useNotificationStream';
-import { useUnreadNotificationsCount } from '@/hooks/useUnreadNotificationsCount';
-import { getProfile, getProfilePicture, UserProfile } from '@/api/userApi';
-import { getDashboardSummary } from '@/api/dashboardApi';
-import { logger } from '@/lib/logger';
+import { useNotificationStream } from '@/modules/b2c/notifications/doors/useNotificationStream';
+import { useUnreadNotificationsCount } from '@/modules/b2c/notifications/doors/useUnreadNotificationsCount';
+import { getProfile, getProfilePicture, UserProfile } from '@/modules/candidate-features/profile/doors/userApi';
+import { getDashboardSummary } from '@/modules/b2c/dashboard/doors/dashboardApi';
+import { logger } from '@/modules/foundation/logger/doors/logger';
 import { signOut } from '@/api/authApi';
-import { Notification } from '@/api/notificationsApi';
-import { resolveNotificationRoute } from '@/lib/notificationRoute';
+import { Notification } from '@/modules/b2c/notifications/doors/notificationsApi';
+import { resolveNotificationRoute } from '@/modules/b2c/notifications/doors/notificationRoute';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';

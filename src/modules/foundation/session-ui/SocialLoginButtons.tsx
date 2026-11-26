@@ -1,9 +1,9 @@
 "use client"
 import React from "react"
 import Image from "next/image"
-import { getGoogleLoginUrl, getLinkedInLoginUrl } from "@/api/authApi"
-import { mapAuthError } from "@/lib/authMessages"
-import { AUTH_REDIRECT_STORAGE_KEY, sanitizeAuthRedirect } from "@/lib/authRedirect"
+import { getGoogleLoginUrl, getLinkedInLoginUrl } from "@/modules/foundation/auth/doors/authApi"
+import { mapAuthError } from "@/modules/foundation/session/doors/authMessages"
+import { AUTH_REDIRECT_STORAGE_KEY, sanitizeAuthRedirect } from "@/modules/foundation/session/doors/authRedirect"
 import { toast } from "sonner"
 
 interface Props {

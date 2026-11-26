@@ -9,6 +9,7 @@ export { deleteSkillCategoryFromEnhancedResume } from '../enhancerApi';
 export { deleteSkillFromEnhancedResume } from '../enhancerApi';
 export { downloadEnhancedResume } from '../enhancerApi';
 export { getEnhancedResume } from '../enhancerApi';
+export { getEnhancementHistory } from '../enhancerApi';
 export { getNeedsValue } from '../enhancerApi';
 export { parseResumeForEnhancer } from '../enhancerApi';
 export { previewEnhancedResumePDFOnly } from '../enhancerApi';

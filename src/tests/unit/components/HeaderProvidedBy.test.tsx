@@ -17,16 +17,16 @@ vi.mock('@/hooks/useCreditsBalance', () => ({
     loading: false,
   }),
 }));
-vi.mock('@/hooks/useUnreadNotificationsCount', () => ({
+vi.mock('@/modules/b2c/notifications/useUnreadNotificationsCount', () => ({
   useUnreadNotificationsCount: () => ({ unreadCount: 0, refetch: vi.fn() }),
 }));
-vi.mock('@/hooks/useNotificationStream', () => ({
+vi.mock('@/modules/b2c/notifications/useNotificationStream', () => ({
   useNotificationStream: () => ({
     notifications: [], unreadCount: 0, markAsRead: vi.fn(), markAllAsRead: vi.fn(), remove: vi.fn(),
   }),
 }));
-vi.mock('@/api/userApi', () => ({ getProfile: vi.fn(() => new Promise(() => {})), getProfilePicture: vi.fn() }));
-vi.mock('@/api/dashboardApi', () => ({ getDashboardSummary: vi.fn(() => new Promise(() => {})) }));
+vi.mock('@/modules/candidate-features/profile/userApi', () => ({ getProfile: vi.fn(() => new Promise(() => {})), getProfilePicture: vi.fn() }));
+vi.mock('@/modules/b2c/dashboard/dashboardApi', () => ({ getDashboardSummary: vi.fn(() => new Promise(() => {})) }));
 vi.mock('@/api/authApi', () => ({ signOut: vi.fn(), refreshAccessToken: vi.fn() }));
 vi.mock('@/api/adminAuthApi', () => ({ refreshAdminToken: vi.fn() }));
 vi.mock('@/modules/foundation/logger/logger', () => {

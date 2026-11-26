@@ -218,6 +218,26 @@ import * as door_appshell_Sidebar from "@/modules/b2c/app-shell/doors/Sidebar";
 import * as leaf_appshell_Sidebar from "@/modules/b2c/app-shell/components/Sidebar";
 import * as door_dashboard_DashboardContext from "@/modules/b2c/dashboard/doors/DashboardContext";
 import * as leaf_dashboard_DashboardContext from "@/modules/b2c/dashboard/DashboardContext";
+// AB#3825 final rewire pass A (b2c/dashboard, support-chat, admin, app-shell, foundation/session-ui): ten new one-leaf doors + one type door
+import * as door_sc_ticketCategories from "@/modules/b2c/support-chat/doors/ticketCategories";
+import * as leaf_sc_ticketCategories from "@/modules/b2c/support-chat/ticketCategories";
+import * as door_dashboard_dashboardApi from "@/modules/b2c/dashboard/doors/dashboardApi";
+import * as leaf_dashboard_dashboardApi from "@/modules/b2c/dashboard/dashboardApi";
+import * as door_notif_useNotificationStream from "@/modules/b2c/notifications/doors/useNotificationStream";
+import * as leaf_notif_useNotificationStream from "@/modules/b2c/notifications/useNotificationStream";
+import * as door_notif_useUnreadNotificationsCount from "@/modules/b2c/notifications/doors/useUnreadNotificationsCount";
+import * as leaf_notif_useUnreadNotificationsCount from "@/modules/b2c/notifications/useUnreadNotificationsCount";
+import * as door_notif_notificationsApi from "@/modules/b2c/notifications/doors/notificationsApi";
+import * as leaf_notif_notificationsApi from "@/modules/b2c/notifications/notificationsApi";
+import * as door_notif_notificationRoute from "@/modules/b2c/notifications/doors/notificationRoute";
+import * as leaf_notif_notificationRoute from "@/modules/b2c/notifications/notificationRoute";
+import * as door_ui_SidebarIcons from "@/modules/foundation/ui/doors/SidebarIcons";
+import * as leaf_ui_SidebarIcons from "@/modules/foundation/ui/SidebarIcons";
+import * as door_session_authMessages from "@/modules/foundation/session/doors/authMessages";
+import * as leaf_session_authMessages from "@/modules/foundation/session/authMessages";
+import * as door_session_pendingVerification from "@/modules/foundation/session/doors/pendingVerification";
+import * as leaf_session_pendingVerification from "@/modules/foundation/session/pendingVerification";
+import * as door_auth_authApi from "@/modules/foundation/auth/doors/authApi";
 
 // AB#3802 finish small modules (http, resume-core, app-shell, jobmatch, jobs, recruiter-legacy)
 import * as door_tracing_tracing from "@/modules/foundation/tracing/doors/tracing";
@@ -379,6 +399,20 @@ const DOORS: Array<[string, Mod, Mod, string, boolean]> = [
   ["b2c/app-shell/doors/Header.ts", door_appshell_Header as Mod, leaf_appshell_Header as Mod, "../components/Header", true],
   ["b2c/app-shell/doors/Sidebar.ts", door_appshell_Sidebar as Mod, leaf_appshell_Sidebar as Mod, "../components/Sidebar", true],
   ["b2c/dashboard/doors/DashboardContext.ts", door_dashboard_DashboardContext as Mod, leaf_dashboard_DashboardContext as Mod, "../DashboardContext", true],
+  // AB#3825 final rewire pass A: whole-leaf doors in the shape of the old bridge; the auth door is partial (see PARTIAL_DOORS)
+  ["b2c/support-chat/doors/ticketCategories.ts", door_sc_ticketCategories as Mod, leaf_sc_ticketCategories as Mod, "../ticketCategories", false],
+  ["b2c/dashboard/doors/dashboardApi.ts", door_dashboard_dashboardApi as Mod, leaf_dashboard_dashboardApi as Mod, "../dashboardApi", false],
+  ["b2c/notifications/doors/useNotificationStream.ts", door_notif_useNotificationStream as Mod, leaf_notif_useNotificationStream as Mod,
+    "../useNotificationStream", false],
+  ["b2c/notifications/doors/useUnreadNotificationsCount.ts", door_notif_useUnreadNotificationsCount as Mod, leaf_notif_useUnreadNotificationsCount as Mod,
+    "../useUnreadNotificationsCount", false],
+  ["b2c/notifications/doors/notificationsApi.ts", door_notif_notificationsApi as Mod, leaf_notif_notificationsApi as Mod, "../notificationsApi", false],
+  ["b2c/notifications/doors/notificationRoute.ts", door_notif_notificationRoute as Mod, leaf_notif_notificationRoute as Mod, "../notificationRoute", false],
+  ["foundation/ui/doors/SidebarIcons.ts", door_ui_SidebarIcons as Mod, leaf_ui_SidebarIcons as Mod, "../SidebarIcons", true],
+  ["foundation/session/doors/authMessages.ts", door_session_authMessages as Mod, leaf_session_authMessages as Mod, "../authMessages", false],
+  ["foundation/session/doors/pendingVerification.ts", door_session_pendingVerification as Mod, leaf_session_pendingVerification as Mod,
+    "../pendingVerification", false],
+  ["foundation/auth/doors/authApi.ts", door_auth_authApi as Mod, authApiLeaf as Mod, "../authApi", false],
 ];
 
 // one-name doors of a multi-export leaf: the door must export exactly these names (not the whole leaf)
@@ -405,8 +439,11 @@ const PARTIAL_DOORS: Record<string, string[]> = {
   "foundation/ui/doors/Button.ts": ["Button"],
   // AB#3690 finish pass candidate-features/ats: only the names the moved resumeatsapi.ts imports (AB#3797 pass 3 added the names the
   // resume-builder editor sections, score tab, preview, upload and context import)
-  "candidate-features/enhancer/doors/enhancerApi.ts": ["addSkillToEnhancedResume", "applyFix", "autoSaveEnhancedResume", "deleteFix", "deleteSectionItemFromEnhancedResume", "deleteSkillCategoryFromEnhancedResume", "deleteSkillFromEnhancedResume", "downloadEnhancedResume", "enhanceResume", "getEnhancedResume", "getNeedsValue", "parseResumeForEnhancer", "previewEnhancedResumePDFOnly", "renameSkillCategoryInEnhancedResume", "setEnhancedResumeRegion", "updateEnhancedResume"],
+  "candidate-features/enhancer/doors/enhancerApi.ts": ["addSkillToEnhancedResume", "applyFix", "autoSaveEnhancedResume", "deleteFix", "deleteSectionItemFromEnhancedResume", "deleteSkillCategoryFromEnhancedResume", "deleteSkillFromEnhancedResume", "downloadEnhancedResume", "enhanceResume", "getEnhancedResume", "getEnhancementHistory", "getNeedsValue", "parseResumeForEnhancer", "previewEnhancedResumePDFOnly", "renameSkillCategoryInEnhancedResume", "setEnhancedResumeRegion", "updateEnhancedResume"],
   "candidate-features/enhancer/doors/aiScanResponse.ts": ["PROJECTION_KEYS"],
+  // AB#3825 final pass A: the four calls the module importers use; signIn / signOut stay off every door (the @/api/authApi bridge wires the
+  // session cleanup hooks they run); AB#3825 also added getEnhancementHistory to the enhancer door above (b2c/app-shell Sidebar)
+  "foundation/auth/doors/authApi.ts": ["getGoogleLoginUrl", "getLinkedInLoginUrl", "refreshAccessToken", "resendVerificationEmail"],
 };
 
 // multi-target server-only door (4 re-exports from different leaves, so it is not a one-leaf DOORS row)
@@ -417,6 +454,8 @@ const MULTI_TARGET_DOORS = ["foundation/tracing/server.ts"];
 // (finishResumeBuilderRewire.test.ts).
 const TYPE_DOORS: Array<[string, string]> = [
   ["candidate-features/resume-core/doors/apiTypes.ts", "../types/api.types"],
+  // AB#3825 final pass A: the auth form types (session-ui SignUpModal); type identity checked at compile time in finalPassABridges.test.ts
+  ["foundation/session/doors/authTypes.ts", "../authTypes"],
   ["candidate-features/resume-builder/doors/resumeContextTypes.ts", "../creation/_context/ResumeContext"],
   ["candidate-features/resume-core/doors/resumeSchemaVersion.ts", "../resumeSchemaVersion"],
   // AB#3829 resume-builder pass 5: the start page types moved out of the route file src/app/(resume)/builder/start/page.tsx, which imports them back
@@ -441,6 +480,7 @@ const TYPE_EXPORTS: Record<string, string[]> = {
   "candidate-features/resume-core/doors/suggestionGenerationApi.ts": ["AIContentType"],
   "foundation/session-ui/doors/useCurrentUserId.ts": ["UseCurrentUserIdResult"],
   "foundation/ui/doors/Tabs.ts": ["Tab"],
+  "foundation/session/doors/authTypes.ts": ["ErrorState", "FormType", "LoadingState", "LoginForm", "SignUpForm", "ValidationError"],
 };
 const typeExports = (text: string): string[] =>
   [...text.matchAll(/\bexport\s+(type\s+)?\{([^}]*)\}\s*from\b/g)].flatMap((m) => m[2].split(",").map((s) => s.trim()).filter(Boolean)

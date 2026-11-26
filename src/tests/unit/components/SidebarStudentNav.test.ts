@@ -6,7 +6,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }), usePathname: () => '/' }));
-vi.mock('@/api/resumeApi', () => ({ getAllResumesUnified: vi.fn(), getAllResumes: vi.fn() }));
+vi.mock('@/modules/candidate-features/resume-core/resumeApi', () => ({ getAllResumesUnified: vi.fn(), getAllResumes: vi.fn() }));
 vi.mock('@/modules/candidate-features/enhancer/enhancerApi', () => ({ getEnhancementHistory: vi.fn() }));
 vi.mock('@/modules/b2c/dashboard/DashboardContext', () => ({ useDashboard: () => ({ data: null }) }));
 vi.mock('@/hooks/useCollegeMembership', () => ({

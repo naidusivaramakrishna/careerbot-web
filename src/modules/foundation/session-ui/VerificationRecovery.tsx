@@ -8,7 +8,7 @@ import {
   PENDING_VERIFICATION_CLEARED_EVENT,
   PENDING_VERIFICATION_STORAGE_KEY,
   PENDING_VERIFICATION_UPDATED_EVENT,
-} from "@/lib/pendingVerification";
+} from "@/modules/foundation/session/doors/pendingVerification";
 
 interface PendingVerification {
   userId: string;

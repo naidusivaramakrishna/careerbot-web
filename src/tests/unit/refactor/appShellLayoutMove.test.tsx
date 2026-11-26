@@ -110,12 +110,36 @@ describe("b2c/app-shell layout move (AB#3806): bridges and byte identity", () =>
         "export { DashboardProvider, useDashboard } from '@/modules/b2c/dashboard/DashboardContext';\n");
   });
 
-  it("Header is byte-identical to its base blob (BOM and 'use client' line included)", () => {
-    expect(sha(read(HEADER_LEAF))).toBe("3ab38f9067c4733ba5fccbdec3aea83bbe4975c9eccbdef42f4e8029eb1900b0");
+  // AB#3825 (final rewire pass A) later changed import specifiers in both files; finalPassABridges.test.ts pins those pairs. Putting them
+  // back must still give the AB#3806 base blobs.
+  const undoAB3825 = (text: string, pairs: Array<[string, string]>) => pairs.reduce((t, [now, then]) => {
+    expect(t.split(now), now).toHaveLength(2);
+    return t.replace(now, then);
+  }, text);
+  const N = "@/modules/b2c/notifications/doors/";
+  const HEADER_AB3825: Array<[string, string]> = [
+    ["'@/modules/foundation/ui/doors/EnterpriseNavIcons'", "'@/components/icons/EnterpriseNavIcons'"],
+    [`'${N}useNotificationStream'`, "'@/hooks/useNotificationStream'"],
+    [`'${N}useUnreadNotificationsCount'`, "'@/hooks/useUnreadNotificationsCount'"],
+    ["'@/modules/candidate-features/profile/doors/userApi'", "'@/api/userApi'"],
+    ["'@/modules/b2c/dashboard/doors/dashboardApi'", "'@/api/dashboardApi'"],
+    ["'@/modules/foundation/logger/doors/logger'", "'@/lib/logger'"],
+    [`'${N}notificationsApi'`, "'@/api/notificationsApi'"],
+    [`'${N}notificationRoute'`, "'@/lib/notificationRoute'"],
+  ];
+  const SIDEBAR_AB3825: Array<[string, string]> = [
+    ['"@/modules/candidate-features/resume-core/doors/resumeApi"', '"@/api/resumeApi"'],
+    ['"@/modules/candidate-features/enhancer/doors/enhancerApi"', '"@/api/enhancerApi"'],
+    ['"@/modules/foundation/ui/doors/EnterpriseNavIcons"', '"@/components/icons/EnterpriseNavIcons"'],
+    ['"@/modules/foundation/ui/doors/SidebarIcons"', '"@/components/icons/SidebarIcons"'],
+  ];
+
+  it("Header is byte-identical to its base blob (BOM and 'use client' line included) apart from the AB#3825 import specifiers", () => {
+    expect(sha(undoAB3825(read(HEADER_LEAF), HEADER_AB3825))).toBe("3ab38f9067c4733ba5fccbdec3aea83bbe4975c9eccbdef42f4e8029eb1900b0");
   });
 
-  it("Sidebar equals its base blob except the one DashboardContext import line", () => {
-    const text = read(SIDEBAR_LEAF);
+  it("Sidebar equals its base blob except the one DashboardContext import line (and the AB#3825 import specifiers)", () => {
+    const text = undoAB3825(read(SIDEBAR_LEAF), SIDEBAR_AB3825);
     expect(text.split(CONTEXT_DOOR)).toHaveLength(2);
     expect(sha(text.replace(`"${CONTEXT_DOOR}"`, '"@/contexts/DashboardContext"'))).toBe(
       "60d7c4d7c2904ab54c9d2052c13ae4a4cc9465cdca5ea75db40548ce5c67d3d5");
@@ -244,28 +268,17 @@ describe("b2c/app-shell layout move (AB#3806): legacy imports left in the module
       specifiers(read(f)).filter((s) => s.startsWith("@/") && !s.startsWith("@/modules/")).map((s) => `${f.slice(`src/modules/${mod}/`.length)}|${s}`))
       .sort();
 
-  // held (owner 2026-11-26: institution, frozen credits) or being moved by the parallel step 1 (session: authApi, resumeNavMemory) and
-  // step 2 (API clients: userApi, resumeApi) PRs; the rest (icons, logger, notifications, dashboardApi, enhancerApi) is a later finish pass.
+  // held (owner 2026-11-26: institution / college, frozen credits), the session composition root (signOut stays on @/api/authApi), or
+  // waiting for open PR #649 (resumeNavMemory: its ats/store door).
+  // AB#3825 (final pass A) rewired icons, logger, notifications, dashboardApi, userApi, resumeApi and enhancerApi through split doors.
   // Shrink only: a later PR that rewires one of these removes its line here.
   it("b2c/app-shell keeps exactly these legacy imports", () => {
     expect(legacy("b2c/app-shell")).toEqual([
       "components/Header.tsx|@/api/authApi",
-      "components/Header.tsx|@/api/dashboardApi",
-      "components/Header.tsx|@/api/notificationsApi",
-      "components/Header.tsx|@/api/userApi",
-      "components/Header.tsx|@/components/icons/EnterpriseNavIcons",
       "components/Header.tsx|@/components/layout/CollegeIdentityBar",
       "components/Header.tsx|@/hooks/useCollegeMembership",
       "components/Header.tsx|@/hooks/useCreditsBalance",
-      "components/Header.tsx|@/hooks/useNotificationStream",
       "components/Header.tsx|@/hooks/useStudentRecord",
-      "components/Header.tsx|@/hooks/useUnreadNotificationsCount",
-      "components/Header.tsx|@/lib/logger",
-      "components/Header.tsx|@/lib/notificationRoute",
-      "components/Sidebar.tsx|@/api/enhancerApi",
-      "components/Sidebar.tsx|@/api/resumeApi",
-      "components/Sidebar.tsx|@/components/icons/EnterpriseNavIcons",
-      "components/Sidebar.tsx|@/components/icons/SidebarIcons",
       "components/Sidebar.tsx|@/hooks/useCollegeFeatureAccess",
       "components/Sidebar.tsx|@/hooks/useCollegeMembership",
       "components/Sidebar.tsx|@/lib/collegeFeatures",

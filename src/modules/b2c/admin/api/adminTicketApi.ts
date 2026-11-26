@@ -4,7 +4,7 @@
  * assigning, replying, adding notes, escalating, resolving, and closing tickets.
  */
 
-import { httpClient, refreshAdminSession } from '@/lib/http';
+import { httpClient, refreshAdminSession } from '@/modules/foundation/http/doors/http';
 import logger from '@/modules/foundation/logger/doors/logger';
 
 // ==================== TYPES ====================

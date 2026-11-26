@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 
 const http = vi.hoisted(() => ({ get: vi.fn(), patch: vi.fn(), post: vi.fn() }))
-vi.mock('@/lib/http', () => ({ httpClient: http }))
+vi.mock('@/modules/foundation/http/http', () => ({ httpClient: http }))
 vi.mock('@/modules/foundation/logger/logger', () => ({ default: { error: vi.fn(), info: vi.fn() } }))
 
 import {

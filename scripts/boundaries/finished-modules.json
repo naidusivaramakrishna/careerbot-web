@@ -16,6 +16,7 @@
     "src/modules/foundation/http",
     "src/modules/b2c/jobmatch",
     "src/modules/foundation/auth",
-    "src/modules/foundation/session"
+    "src/modules/foundation/session",
+    "src/modules/b2c/admin"
   ]
 }

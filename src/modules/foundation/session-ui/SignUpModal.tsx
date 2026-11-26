@@ -5,12 +5,12 @@ import { toast } from "sonner"
 import axios from "axios"
 import { useRouter } from "next/navigation"
 import { signUp, signIn } from "@/api/authApi"
-import { SignUpForm as ISignUpForm, LoginForm, ErrorState, LoadingState, FormType } from "@/types/authTypes"
+import { SignUpForm as ISignUpForm, LoginForm, ErrorState, LoadingState, FormType } from "@/modules/foundation/session/doors/authTypes"
 import SocialLoginButtons from "./SocialLoginButtons"
-import { mapAuthError, AUTH_ERROR_MESSAGES } from "@/lib/authMessages"
-import { sanitizeAuthRedirect, DEFAULT_AUTH_REDIRECT } from "@/lib/authRedirect"
+import { mapAuthError, AUTH_ERROR_MESSAGES } from "@/modules/foundation/session/doors/authMessages"
+import { sanitizeAuthRedirect, DEFAULT_AUTH_REDIRECT } from "@/modules/foundation/session/doors/authRedirect"
 import OTPVerificationInput from "./OTPVerificationInput"
-import { savePendingVerification } from "@/lib/pendingVerification"
+import { savePendingVerification } from "@/modules/foundation/session/doors/pendingVerification"
 
 interface Props {
     open: boolean
