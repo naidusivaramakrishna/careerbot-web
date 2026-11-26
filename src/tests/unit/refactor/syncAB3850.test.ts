@@ -98,7 +98,7 @@ describe("develop2 sync 1126b (AB#3850): #636 ported into the moved files", () =
       expect(now.replace(QUOTED, "Q"), now).toBe(then.replace(QUOTED, "Q"));
       expect(now).toMatch(/\bimport\b/);
     }
-    for (const line of SYNC_AB3850_PORTS[leaf].extra) expect(line).toMatch(TS_LINE);
+    for (const [line] of SYNC_AB3850_PORTS[leaf].extra) expect(line).toMatch(TS_LINE);
   });
 
   it.each(LEAVES)("%s: each specifier this sync rewrote reaches the same file as develop2's", (leaf) => {
@@ -209,5 +209,13 @@ describe("develop2 sync 1126b (AB#3850): #636 ported into the moved files", () =
     expect(() => checkSyncAB3850(leaf, text.replace(now, then))).toThrow();
     // develop2's own text is not the leaf
     expect(() => checkSyncAB3850(leaf, d2.join("\n"))).toThrow();
+    // (Codex r1 P3) a leaf-only line moved to another place fails: the PreviewPanel type comment one line lower
+    const pp = "candidate-features/resume-builder/creation/_components/PreviewPanel.tsx";
+    const ppLines = read(`src/modules/${pp}`).split("\n");
+    const at = ppLines.findIndex((l) => l.replace(/\r$/, "") === SYNC_AB3850_PORTS[pp].extra[0][0]);
+    expect(at).toBeGreaterThan(0);
+    expect(() => checkSyncAB3850(pp, ppLines.join("\n"))).not.toThrow();
+    const moved = [...ppLines.slice(0, at), ppLines[at + 1], ppLines[at], ...ppLines.slice(at + 2)];
+    expect(() => checkSyncAB3850(pp, moved.join("\n"))).toThrow();
   });
 });

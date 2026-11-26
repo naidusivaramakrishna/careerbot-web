@@ -30,8 +30,8 @@ type Port = {
   old: string;
   /** [line in the leaf, line in develop2's file] - each replaces exactly one develop2 line, in order */
   pairs: ReadonlyArray<readonly [string, string]>;
-  /** lines only the leaf has (in order) */
-  extra: readonly string[];
+  /** [line only the leaf has, number of the develop2 line it must stand right before] (Codex r1 P3: pinned to its place, not just its text) */
+  extra: ReadonlyArray<readonly [string, number]>;
 };
 
 const gitShow = (rev: string, path: string): string => {
@@ -73,7 +73,7 @@ export const checkSyncAB3850 = (leaf: string, text: string): void => {
         continue;
       }
     }
-    const e = port.extra.findIndex((x, n) => !extraUsed[n] && x === line);
+    const e = port.extra.findIndex(([x, before], n) => !extraUsed[n] && x === line && before === i + 1);
     if (e >= 0) {
       extraUsed[e] = true;
       continue;
@@ -81,7 +81,7 @@ export const checkSyncAB3850 = (leaf: string, text: string): void => {
     throw new Error(`syncAB3850: ${leaf} line ${j + 1} is neither develop2's line ${i + 1} nor a listed change: ${line}`);
   }
   if (i !== d2.length) throw new Error(`syncAB3850: ${leaf} lacks develop2's lines from line ${i + 1}: ${d2[i]}`);
-  const unused = [...port.pairs.filter((_p, n) => !pairUsed[n]).map(([a]) => a), ...port.extra.filter((_x, n) => !extraUsed[n])];
+  const unused = [...port.pairs.filter((_p, n) => !pairUsed[n]).map(([a]) => a), ...port.extra.filter((_x, n) => !extraUsed[n]).map(([x]) => x)];
   if (unused.length) throw new Error(`syncAB3850: ${leaf} lacks listed lines: ${unused.join(" | ")}`);
 };
 
@@ -260,8 +260,8 @@ export const SYNC_AB3850_PORTS: Readonly<Record<string, Port>> = {
         "import { resumeFileName } from \"@/utils/resumeFileName\";"],
     ],
     extra: [
-      "  // @ts-expect-error TS2345 AB#3612: pre-existing type error, moved as-is",
-      "            // @ts-expect-error TS2322 AB#3612: pre-existing type error, moved as-is",
+      ["  // @ts-expect-error TS2345 AB#3612: pre-existing type error, moved as-is", 161],
+      ["            // @ts-expect-error TS2322 AB#3612: pre-existing type error, moved as-is", 324],
     ],
   },
   "candidate-features/resume-builder/creation/_components/editor/EditorTab.tsx": {
@@ -283,7 +283,7 @@ export const SYNC_AB3850_PORTS: Readonly<Record<string, Port>> = {
         "import { cleanSectionTitle } from \"@/api/layoutOptions\";"],
     ],
     extra: [
-      "            // @ts-expect-error TS2345 AB#3612: pre-existing type error, moved as-is",
+      ["            // @ts-expect-error TS2345 AB#3612: pre-existing type error, moved as-is", 1171],
     ],
   },
   "candidate-features/resume-builder/creation/_components/editor/SectionItem.tsx": {
