@@ -1,0 +1,17 @@
+{
+  "date": "2026-11-26",
+  "pr": 653,
+  "ado": 3829,
+  "title": "resume-builder finish pass 5: resumeApi/userApi/http door rewires, start page types into the module",
+  "pages_grown": "4 of 207 routes grew (/(resume)/builder/start/list/page +134 B, /(resume)/builder/start/layout +95 B, /(resume)/builder/start/page +56 B, /(resume)/templates/page +56 B raw); 196 shrank (most layouts -262 B, builder/creation/[resumeId] -95 B)",
+  "max_page_growth_raw_bytes": 134,
+  "max_page": "/(resume)/builder/start/list/page",
+  "max_page_growth_gzip_bytes": 52,
+  "max_lazy_chunk_growth_raw_bytes": 16,
+  "lazy_chunks_grown": "0 of 33 paired; 1 re-keyed pair (3151 -> 6899) +16 B",
+  "total_static_js_growth_raw_bytes": 1266,
+  "total_note": "next build base e024d33b vs head 29b0b755 (web-rb-rewire-sizes.py method: per route the unique app-build-manifest JS, raw and gzip level 9; lazy chunks paired by chunk id; the one re-keyed pair compared by hand). Max gzip growth on any page +75 B (/(resume)/builder/start/layout).",
+  "cause": "Import-only rewires: the builder start/list/templates pages now load the resume-core resumeApi, profile userApi and foundation/http split doors (small re-export modules) beside the leaves the old bridges re-exported; the start page types are erased at build. No code of those pages changed. Until Stage 5 (bridge deletion).",
+  "measured_base": "e024d33b",
+  "measured_head": "29b0b755"
+}
