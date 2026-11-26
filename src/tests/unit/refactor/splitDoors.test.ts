@@ -207,6 +207,10 @@ import * as door_shell_Footer from "@/modules/foundation/shell/doors/Footer";
 import * as leaf_shell_Footer from "@/modules/foundation/shell/Footer";
 import * as door_sc_TicketAttachmentLink from "@/modules/b2c/support-chat/doors/TicketAttachmentLink";
 import * as leaf_sc_TicketAttachmentLink from "@/modules/b2c/support-chat/components/TicketAttachmentLink";
+import * as door_session_resumeNavMemoryReset from "@/modules/foundation/session/doors/resumeNavMemoryReset";
+import * as leaf_session_resumeNavMemoryReset from "@/modules/foundation/session/resumeNavMemoryReset";
+import * as door_session_accountChange from "@/modules/foundation/session/doors/accountChange";
+import * as leaf_session_accountChange from "@/modules/foundation/session/accountChange";
 // AB#3806 layout Header + Sidebar -> b2c/app-shell, DashboardContext door (three new one-leaf doors)
 import * as door_appshell_Header from "@/modules/b2c/app-shell/doors/Header";
 import * as leaf_appshell_Header from "@/modules/b2c/app-shell/components/Header";
@@ -367,6 +371,10 @@ const DOORS: Array<[string, Mod, Mod, string, boolean]> = [
   ["foundation/ui/doors/EnterpriseNavIcons.ts", door_ui_EnterpriseNavIcons as Mod, leaf_ui_EnterpriseNavIcons as Mod, "../EnterpriseNavIcons", false],
   ["foundation/shell/doors/Footer.ts", door_shell_Footer as Mod, leaf_shell_Footer as Mod, "../Footer", false],
   ["b2c/support-chat/doors/TicketAttachmentLink.ts", door_sc_TicketAttachmentLink as Mod, leaf_sc_TicketAttachmentLink as Mod, "../components/TicketAttachmentLink", true],
+  // AB#3805 web session step 1: the resume nav memory sign-out side (foundation/auth, ats nav memory) and the account-change signal
+  ["foundation/session/doors/resumeNavMemoryReset.ts", door_session_resumeNavMemoryReset as Mod, leaf_session_resumeNavMemoryReset as Mod,
+    "../resumeNavMemoryReset", false],
+  ["foundation/session/doors/accountChange.ts", door_session_accountChange as Mod, leaf_session_accountChange as Mod, "../accountChange", false],
   // AB#3806 layout Header + Sidebar -> b2c/app-shell, DashboardContext door (one context instance: door and old bridge re-export the same leaf)
   ["b2c/app-shell/doors/Header.ts", door_appshell_Header as Mod, leaf_appshell_Header as Mod, "../components/Header", true],
   ["b2c/app-shell/doors/Sidebar.ts", door_appshell_Sidebar as Mod, leaf_appshell_Sidebar as Mod, "../components/Sidebar", true],
