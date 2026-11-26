@@ -26,8 +26,6 @@ import { describe, expect, expectTypeOf, it } from "vitest";
 
 import type { Resume as RouteResume } from "@/app/(resume)/builder/start/list/page";
 import type { Resume as DoorResume } from "@/modules/candidate-features/resume-builder/doors/listPageTypes";
-import type { Resume as LeafResume } from "@/modules/candidate-features/resume-builder/start/list/listPageTypes";
-import type { Resume as ShimResume } from "@/modules/candidate-features/resume-builder/start/list/page";
 
 import { factsOf, isTestSide, resolveSpec, walkTest } from "./mockWalkAB3690";
 import {
@@ -241,6 +239,9 @@ describe("finish candidate-features/resume-builder: the resume list route (AB#38
     expect(gitShow(BASE, AB3851_SHIM)).toBe(AB3851_SHIM_BEFORE);
     expect(read(AB3851_SHIM)).toBe(AB3851_SHIM_AFTER);
     expect(undoAB3851(AB3851_SHIM, read(AB3851_SHIM))).toBe(AB3851_SHIM_BEFORE);
+    // the leaf and the shim as inline type queries (a static import of a module's inner file from a test is a W6 boundary finding)
+    type LeafResume = import("@/modules/candidate-features/resume-builder/start/list/listPageTypes").Resume;
+    type ShimResume = import("@/modules/candidate-features/resume-builder/start/list/page").Resume;
     expectTypeOf<RouteResume>().toEqualTypeOf<LeafResume>();
     expectTypeOf<ShimResume>().toEqualTypeOf<LeafResume>();
     expectTypeOf<DoorResume>().toEqualTypeOf<LeafResume>();

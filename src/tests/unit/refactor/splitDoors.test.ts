@@ -258,31 +258,33 @@ import * as door_jm_MatchPenalties from "@/modules/b2c/jobmatch/doors/MatchPenal
 import * as leaf_jm_MatchPenalties from "@/modules/b2c/jobmatch/analysis/MatchPenalties";
 import * as door_rc_coverLetterResume from "@/modules/candidate-features/resume-core/doors/coverLetterResume";
 import * as leaf_rc_coverLetterResume from "@/modules/candidate-features/resume-core/coverLetterResume";
-// AB#3851 resume-builder finish: one-leaf doors for the resume list route file src/app/(resume)/builder/start/list/page.tsx (old bridges' shape)
+// AB#3851 resume-builder finish: one-leaf doors for the resume list route file src/app/(resume)/builder/start/list/page.tsx (old bridges' shape).
+// Their values are compared through the old-path bridges, not the leaves (a test import of a module's inner file is a W6 boundary finding);
+// the move guards (resumeBuilderPart1/2/6Bridges, syncAB3850, the resume-core move guards) prove each bridge hands out its leaf's values.
 import * as door_rb_activeTemplateDomain from "@/modules/candidate-features/resume-builder/doors/activeTemplateDomain";
-import * as leaf_rb_activeTemplateDomain from "@/modules/candidate-features/resume-builder/templates/_utils/activeTemplateDomain";
+import * as old_rb_activeTemplateDomain from "@/app/(resume)/templates/_utils/activeTemplateDomain";
 import * as door_rb_exportOptions from "@/modules/candidate-features/resume-builder/doors/exportOptions";
-import * as leaf_rb_exportOptions from "@/modules/candidate-features/resume-builder/_lib/exportOptions";
+import * as old_rb_exportOptions from "@/app/(resume)/builder/_lib/exportOptions";
 import * as door_rb_enhancedScore from "@/modules/candidate-features/resume-builder/doors/enhancedScore";
-import * as leaf_rb_enhancedScore from "@/modules/candidate-features/resume-builder/creation/_utils/enhancedScore";
+import * as old_rb_enhancedScore from "@/app/(resume)/builder/creation/_utils/enhancedScore";
 import * as door_rb_computePreviewScore from "@/modules/candidate-features/resume-builder/doors/computePreviewScore";
-import * as leaf_rb_computePreviewScore from "@/modules/candidate-features/resume-builder/creation/_lib/computePreviewScore";
+import * as old_rb_computePreviewScore from "@/app/(resume)/builder/creation/_lib/computePreviewScore";
 import * as door_rb_DownloadModal from "@/modules/candidate-features/resume-builder/doors/DownloadModal";
-import * as leaf_rb_DownloadModal from "@/modules/candidate-features/resume-builder/start/_components/DownloadModal";
+import * as old_rb_DownloadModal from "@/app/(resume)/builder/start/_components/DownloadModal";
 import * as door_rb_ResumeCard from "@/modules/candidate-features/resume-builder/doors/ResumeCard";
-import * as leaf_rb_ResumeCard from "@/modules/candidate-features/resume-builder/start/_components/ResumeCard";
+import * as old_rb_ResumeCard from "@/app/(resume)/builder/start/_components/ResumeCard";
 import * as door_rb_resumeCompletion from "@/modules/candidate-features/resume-builder/doors/resumeCompletion";
-import * as leaf_rb_resumeCompletion from "@/modules/candidate-features/resume-builder/start/_components/resumeCompletion";
+import * as old_rb_resumeCompletion from "@/app/(resume)/builder/start/_components/resumeCompletion";
 import * as door_rb_ResumeTableRow from "@/modules/candidate-features/resume-builder/doors/ResumeTableRow";
-import * as leaf_rb_ResumeTableRow from "@/modules/candidate-features/resume-builder/start/_components/ResumeTableRow";
+import * as old_rb_ResumeTableRow from "@/app/(resume)/builder/start/_components/ResumeTableRow";
 import * as door_rb_SortSelect from "@/modules/candidate-features/resume-builder/doors/SortSelect";
-import * as leaf_rb_SortSelect from "@/modules/candidate-features/resume-builder/start/_components/SortSelect";
+import * as old_rb_SortSelect from "@/app/(resume)/builder/start/_components/SortSelect";
 import * as door_rb_ViewModeSelect from "@/modules/candidate-features/resume-builder/doors/ViewModeSelect";
-import * as leaf_rb_ViewModeSelect from "@/modules/candidate-features/resume-builder/start/_components/ViewModeSelect";
+import * as old_rb_ViewModeSelect from "@/app/(resume)/builder/start/_components/ViewModeSelect";
 import * as door_rb_enhancedReadQueue from "@/modules/candidate-features/resume-builder/doors/enhancedReadQueue";
-import * as leaf_rb_enhancedReadQueue from "@/modules/candidate-features/resume-builder/start/_components/enhancedReadQueue";
+import * as old_rb_enhancedReadQueue from "@/app/(resume)/builder/start/_components/enhancedReadQueue";
 import * as door_rc_primaryResume from "@/modules/candidate-features/resume-core/doors/primaryResume";
-import * as leaf_rc_primaryResume from "@/modules/candidate-features/resume-core/primaryResume";
+import * as old_rc_primaryResume from "@/lib/primaryResume";
 
 type Mod = Record<string, unknown>;
 const SRC = join(process.cwd(), "src");
@@ -448,19 +450,20 @@ const DOORS: Array<[string, Mod, Mod, string, boolean]> = [
   // AB#3846 final rewire pass B: whole-leaf door in the shape of the old bridge src/lib/resumeNavMemory.ts
   ["candidate-features/ats/doors/resumeNavMemory.ts", door_ats_resumeNavMemory as Mod, leaf_ats_resumeNavMemory as Mod, "../store/resumeNavMemory", false],
   // AB#3851 resume-builder finish: one-leaf doors for the resume list route file src/app/(resume)/builder/start/list/page.tsx, each in the shape
-  // of the old bridge it replaces there (the client components keep the old bridge's 'use client')
-  ["candidate-features/resume-builder/doors/activeTemplateDomain.ts", door_rb_activeTemplateDomain as Mod, leaf_rb_activeTemplateDomain as Mod, "../templates/_utils/activeTemplateDomain", false],
-  ["candidate-features/resume-builder/doors/exportOptions.ts", door_rb_exportOptions as Mod, leaf_rb_exportOptions as Mod, "../_lib/exportOptions", false],
-  ["candidate-features/resume-builder/doors/enhancedScore.ts", door_rb_enhancedScore as Mod, leaf_rb_enhancedScore as Mod, "../creation/_utils/enhancedScore", false],
-  ["candidate-features/resume-builder/doors/computePreviewScore.ts", door_rb_computePreviewScore as Mod, leaf_rb_computePreviewScore as Mod, "../creation/_lib/computePreviewScore", false],
-  ["candidate-features/resume-builder/doors/DownloadModal.ts", door_rb_DownloadModal as Mod, leaf_rb_DownloadModal as Mod, "../start/_components/DownloadModal", false],
-  ["candidate-features/resume-builder/doors/ResumeCard.ts", door_rb_ResumeCard as Mod, leaf_rb_ResumeCard as Mod, "../start/_components/ResumeCard", true],
-  ["candidate-features/resume-builder/doors/resumeCompletion.ts", door_rb_resumeCompletion as Mod, leaf_rb_resumeCompletion as Mod, "../start/_components/resumeCompletion", false],
-  ["candidate-features/resume-builder/doors/ResumeTableRow.ts", door_rb_ResumeTableRow as Mod, leaf_rb_ResumeTableRow as Mod, "../start/_components/ResumeTableRow", true],
-  ["candidate-features/resume-builder/doors/SortSelect.ts", door_rb_SortSelect as Mod, leaf_rb_SortSelect as Mod, "../start/_components/SortSelect", true],
-  ["candidate-features/resume-builder/doors/ViewModeSelect.ts", door_rb_ViewModeSelect as Mod, leaf_rb_ViewModeSelect as Mod, "../start/_components/ViewModeSelect", true],
-  ["candidate-features/resume-builder/doors/enhancedReadQueue.ts", door_rb_enhancedReadQueue as Mod, leaf_rb_enhancedReadQueue as Mod, "../start/_components/enhancedReadQueue", false],
-  ["candidate-features/resume-core/doors/primaryResume.ts", door_rc_primaryResume as Mod, leaf_rc_primaryResume as Mod, "../primaryResume", false],
+  // of the old bridge it replaces there (the client components keep the old bridge's 'use client'); the module column is that old bridge
+  // (see the imports), which hands out the leaf's very values
+  ["candidate-features/resume-builder/doors/activeTemplateDomain.ts", door_rb_activeTemplateDomain as Mod, old_rb_activeTemplateDomain as Mod, "../templates/_utils/activeTemplateDomain", false],
+  ["candidate-features/resume-builder/doors/exportOptions.ts", door_rb_exportOptions as Mod, old_rb_exportOptions as Mod, "../_lib/exportOptions", false],
+  ["candidate-features/resume-builder/doors/enhancedScore.ts", door_rb_enhancedScore as Mod, old_rb_enhancedScore as Mod, "../creation/_utils/enhancedScore", false],
+  ["candidate-features/resume-builder/doors/computePreviewScore.ts", door_rb_computePreviewScore as Mod, old_rb_computePreviewScore as Mod, "../creation/_lib/computePreviewScore", false],
+  ["candidate-features/resume-builder/doors/DownloadModal.ts", door_rb_DownloadModal as Mod, old_rb_DownloadModal as Mod, "../start/_components/DownloadModal", false],
+  ["candidate-features/resume-builder/doors/ResumeCard.ts", door_rb_ResumeCard as Mod, old_rb_ResumeCard as Mod, "../start/_components/ResumeCard", true],
+  ["candidate-features/resume-builder/doors/resumeCompletion.ts", door_rb_resumeCompletion as Mod, old_rb_resumeCompletion as Mod, "../start/_components/resumeCompletion", false],
+  ["candidate-features/resume-builder/doors/ResumeTableRow.ts", door_rb_ResumeTableRow as Mod, old_rb_ResumeTableRow as Mod, "../start/_components/ResumeTableRow", true],
+  ["candidate-features/resume-builder/doors/SortSelect.ts", door_rb_SortSelect as Mod, old_rb_SortSelect as Mod, "../start/_components/SortSelect", true],
+  ["candidate-features/resume-builder/doors/ViewModeSelect.ts", door_rb_ViewModeSelect as Mod, old_rb_ViewModeSelect as Mod, "../start/_components/ViewModeSelect", true],
+  ["candidate-features/resume-builder/doors/enhancedReadQueue.ts", door_rb_enhancedReadQueue as Mod, old_rb_enhancedReadQueue as Mod, "../start/_components/enhancedReadQueue", false],
+  ["candidate-features/resume-core/doors/primaryResume.ts", door_rc_primaryResume as Mod, old_rc_primaryResume as Mod, "../primaryResume", false],
 ];
 
 // one-name doors of a multi-export leaf: the door must export exactly these names (not the whole leaf)
