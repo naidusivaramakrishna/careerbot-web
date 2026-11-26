@@ -14,7 +14,7 @@
  *   ID-based and needs a parser resume id resolvable to parsed_data.
  *   enhanced_resumes are intentionally NOT counted here.
  *
- * The same predicate is used by the existing Sidebar smartNav
+ * The Sidebar smartNav reads the same /resumes/all list but also counts enhanced_resumes
  * (src/modules/b2c/app-shell/components/Sidebar.tsx, handleNavigation smartNav branch; moved from
  * src/components/layout/Sidebar.tsx by AB#3806).
  *

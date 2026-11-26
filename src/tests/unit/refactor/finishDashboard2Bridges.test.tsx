@@ -131,7 +131,8 @@ const ITEMS: Item[] = [
       "visibleReplies", "withinLastDays"]],
 ];
 
-// the relative imports each moved file had at its old path (byte-identical, so unchanged); empty = none
+// the relative imports each moved file has: the ones it had at its old path (byte-identical move), plus the rewires marked AB#3634 /
+// AB#3806; empty = none
 const RELATIVE: Record<string, string[]> = {
   [`${D}dashboardApi.ts`]: ["./dashboard.types"], // AB#3634 rewire
   [`${D}components/FirstTimeDashboard.tsx`]: ["../dashboard.types", "../DashboardContext", "./ProfileFillModal"], // AB#3806: + context
@@ -292,7 +293,8 @@ describe("b2c/dashboard remaining files bridges (AB#3483)", () => {
     expect(resolveSpec("src/tests/unit/x.test.ts", "react")).toBeNull();
   });
 
-  it("no product file imports the moved leaves directly (importers keep the old paths)", () => {
+  // alias specifiers only: inside the module the moved files reach each other relatively, and other modules use split doors (AB#3806)
+  it("no product file imports the moved leaves by their alias path (importers use the old paths, a split door or a relative path)", () => {
     const leafSpecs = ITEMS.map(([, leaf]) => spec(leaf));
     const direct = gitFilesOrNone("-F", ...leafSpecs.flatMap((s) => ["-e", `'${s}'`, "-e", `"${s}"`]), "--", "src")
       .filter((f) => !f.includes("/tests/") && !ITEMS.some(([oldPath]) => f === `src/${oldPath}`));
