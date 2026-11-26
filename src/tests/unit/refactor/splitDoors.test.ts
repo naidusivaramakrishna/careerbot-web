@@ -331,6 +331,7 @@ const TYPE_DOORS: Array<[string, string]> = [
 // are pinned like its runtime names, so a door cannot quietly grow); a door that is not listed exports no named type
 const TYPE_EXPORTS: Record<string, string[]> = {
   "assessment-runner/coding/doors/CodeEditor.ts": ["CodeEditorProps"],
+  "b2c/support-chat/doors/TicketAttachmentLink.ts": ["TicketAttachmentLinkProps"],
   "candidate-features/enhancer/doors/enhancerApi.ts": ["BlankSlot"],
   "candidate-features/profile/doors/studentRecordSlot.ts": ["ProfileCollegeRecord", "ProfileStudentRecordState"],
   "candidate-features/resume-core/doors/apiTypes.ts": ["ATSScore", "ATSSectionDeduction", "ATSSectionScore", "AtsDisplay", "EnhanceResumeResponse",
