@@ -36,17 +36,21 @@ export function appendLayoutParams(params: URLSearchParams, layout?: LayoutOptio
 export type SectionTitleOptions = Record<string, string>;
 
 /**
- * What careerbot-api reads from `section_titles` (careerbot-api #898, section_titles.parse_section_titles): a JSON object,
- * at most MAX_SECTION_TITLES entries, each title plain text of at most MAX_SECTION_TITLE_LENGTH characters (control
- * characters, "<" and ">" dropped, white space collapsed, an empty one skipped). The request is cleaned the same way here,
- * so the server prints exactly what the preview shows and a long or edited record in this browser cannot grow the request.
+ * The `section_titles` contract (careerbot-api #898, merged into its develop2 as 036dfe34:
+ * app/modules/resume/export/section_titles.py, parse_section_titles): a JSON object, at most MAX_SECTION_TITLES entries,
+ * each title plain text of at most MAX_SECTION_TITLE_LENGTH characters (control characters, "<" and ">" dropped, white
+ * space collapsed, an empty one skipped); anything else is ignored. The server applies these limits itself. The request
+ * is cleaned the same way here so that what is sent is what is printed, and so that a long or edited record in this
+ * browser cannot grow the request.
  */
 export const MAX_SECTION_TITLES = 40;
 export const MAX_SECTION_TITLE_LENGTH = 60;
 /** A section's own name (the key) is at most this long; the editor's and the user's section names are far shorter. */
 export const MAX_SECTION_NAME_LENGTH = 100;
 
-const NOT_IN_A_TITLE = /[\u0000-\u001f\u007f<>]/g;
+// Besides what the server drops: U+0085, white space to the server but not to \s; and lone surrogates, U+FFFE and U+FFFF,
+// which the server keeps but its Word renderer cannot write (the "u" flag leaves surrogate pairs, such as emoji, alone).
+const NOT_IN_A_TITLE = /[\u0000-\u001f\u007f\u0085\ud800-\udfff\ufffe\uffff<>]/gu;
 
 /** `title` as the download prints it, or '' when nothing is left (the server's cleaning, see MAX_SECTION_TITLES). */
 export function cleanSectionTitle(title: unknown): string {

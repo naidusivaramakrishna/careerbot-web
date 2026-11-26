@@ -190,10 +190,9 @@ describe('downloadEnhancedResume: a hidden section is not printed', () => {
 });
 
 /**
- * Contract with careerbot-api #898 (open; section_titles.parse_section_titles at 06809ee1): its own test vectors, run through
- * the client. What the client sends is what that parser keeps, so the server never prints a heading the preview does not
- * show. Until #898 is merged the server ignores section_titles (an unknown query parameter): headings and hidden sections
- * of an enhanced download then depend on #898, not on this repository.
+ * Contract with careerbot-api #898, merged into its develop2 as 036dfe34 (section_titles.parse_section_titles, which
+ * applies the same limits on the server): its test vectors, run through the client. What the client sends is what that
+ * parser keeps. A backend deployed without #898 ignores section_titles (an unknown query parameter).
  */
 describe('section_titles contract: careerbot-api #898 parse_section_titles vectors', () => {
   const sent = (titles: Record<string, unknown>) => {
@@ -217,6 +216,22 @@ describe('section_titles contract: careerbot-api #898 parse_section_titles vecto
   it('a long title is cut to the server limit, and at most its entry limit is sent', () => {
     expect(sent({ Skills: 'x'.repeat(500) }).Skills).toHaveLength(60);
     expect(Object.keys(sent(Object.fromEntries(Array.from({ length: 65 }, (_, i) => [`Section ${i}`, `Title ${i}`]))))).toHaveLength(40);
+  });
+
+  // The one white-space character the server collapses that JavaScript's \s does not match
+  it('sends U+0085 (next line) as a space, as the server reads it', () => {
+    expect(sent({ Skills: 'Core\u0085Tools' })).toEqual({ Skills: 'Core Tools' });
+    expect(sent({ Skills: '\u0085' })).toEqual({});
+  });
+
+  // The server keeps these, but its Word renderer cannot write them: the download would fail
+  it.each(['\ud800', '\udfff', '\ufffe', '\uffff'])('does not send %j, which a Word file cannot hold', (character) => {
+    expect(sent({ Skills: `Core${character}Tools` })).toEqual({ Skills: 'Core Tools' });
+    expect(sent({ Skills: character })).toEqual({});
+  });
+
+  it('keeps a character made of a surrogate pair', () => {
+    expect(sent({ Skills: 'Tools \ud83d\ude00 \udbff\udfff' })).toEqual({ Skills: 'Tools \ud83d\ude00 \udbff\udfff' });
   });
 
   it('what is sent comes back unchanged through the same cleaning (the server has nothing left to change)', () => {
