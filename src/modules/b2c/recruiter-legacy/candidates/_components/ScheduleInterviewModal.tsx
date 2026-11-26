@@ -2,9 +2,9 @@
 
 import React, { useState } from 'react';
 import { X } from 'lucide-react';
-import jobsApi from '@/api/jobsApi';
+import jobsApi from '@/modules/b2c/jobs/doors/jobsApi';
 import { recruiterAuthApi } from '@/api/recruiterAuthApiMain';
-import logger from '@/lib/logger';
+import logger from '@/modules/foundation/logger/doors/logger';
 
 interface ScheduleInterviewModalProps {
   isOpen: boolean;

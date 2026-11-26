@@ -62,7 +62,11 @@ describe("college shared UI bridges (AB#3553)", () => {
   it.each(FILES)("%s/%s: moved file is byte-identical to the original except the rewritten relative imports", (sub, name, _e, _t, client) => {
     const text = fs.readFileSync(path.join(root, "src/modules/college", sub, "_components", `${name}.tsx`), "utf8");
     expect(text.startsWith("'use client';")).toBe(client);
-    const restored = text.replace(/from '@\/app\/institution\/_components\/([A-Za-z]+)'/g, "from './$1'");
+    // AB#3802 finish pass: '@/lib/utils' -> the foundation/utils cn door, SkeletonLoader bridge -> the foundation/ui door; undo both here
+    const restored = text
+      .replace(/from '@\/app\/institution\/_components\/([A-Za-z]+)'/g, "from './$1'")
+      .replace("from '@/modules/foundation/utils/doors/cn'", "from '@/lib/utils'")
+      .replace("from '@/modules/foundation/ui/doors/SkeletonLoader'", "from '@/components/common/SkeletonLoader'");
     expect(crypto.createHash("sha256").update(restored).digest("hex")).toBe(ORIGINAL_SHA256[name]);
   });
 });

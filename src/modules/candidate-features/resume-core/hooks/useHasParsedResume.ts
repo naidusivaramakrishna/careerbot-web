@@ -29,7 +29,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getAllResumesUnified } from "@/api/resumeApi";
-import { hasCoverLetterUsableResume } from "@/lib/coverLetterResume";
+import { hasCoverLetterUsableResume } from "../coverLetterResume";
 
 export interface UseHasParsedResumeResult {
   hasResume: boolean | null;
