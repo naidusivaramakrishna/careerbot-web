@@ -45,6 +45,9 @@ const RC = "modules/candidate-features/resume-core/";
 const ADMIN = "modules/b2c/admin/";
 const SC = "modules/b2c/support-chat/";
 const SH = "modules/b2c/dashboard/components/support-history/";
+// built from parts so the text scan of finishAdminRewire.test.ts (vi.mock of an old path next to an admin consumer) never reads
+// this file's probe strings as a real mock
+const OLD_LOGGER = ["@", "lib", "logger"].join("/");
 const marker = (leaf: string) => `// @refactor-bridge ${AB}: moved to src/${leaf} - delete in Stage 5`;
 
 const PARSER_NAMES = ["buildExportRequestBody", "default", "deleteResume", "downloadResumeJson", "downloadResumePdf", "enhanceKeywords",
@@ -76,7 +79,7 @@ const MOVED: Array<[string, string, Array<[string, string]>]> = [
     ["import logger from '@/modules/foundation/logger/doors/logger';\n", "import logger from '@/lib/logger';\n"]]],
   [`${ADMIN}api/adminTicketApi.test.ts`, "48d17f9dda2b881630fb5c817ef3c5a00bf6450dbed4ebd7f9be42d4af2092c4", [
     ["vi.mock('@/modules/foundation/logger/logger', () => ({ default: { error: vi.fn(), info: vi.fn() } }))\n",
-      "vi.mock('@/lib/logger', () => ({ default: { error: vi.fn(), info: vi.fn() } }))\n"]]],
+      `vi.mock('${OLD_LOGGER}', () => ({ default: { error: vi.fn(), info: vi.fn() } }))\n`]]],
 ];
 
 const PARSER_DOOR = `@/${RC}doors/parserApi`;
@@ -289,8 +292,8 @@ describe("web API clients to module homes (AB#3807)", () => {
       `tests/unit/synthetic.test.ts mocks @/api/chatbotAuth but reaches ${chat}`]);
     expect(offendersIn(fake, vacuous.replace("@/api/chatbotAuth", "@/modules/foundation/session/chatbotAuth"))).toEqual([]);
     // the old bridge path leads to the moved leaf, so a vacuous mock is caught through the legacy importer too
-    const viaBridge = `vi.mock("@/lib/logger", () => ({}));\nimport { listAdminTickets } from "@/api/adminTicketApi";`;
-    expect(offendersIn(fake, viaBridge)).toEqual([`tests/unit/synthetic.test.ts mocks @/lib/logger but reaches ${ADMIN}api/adminTicketApi.ts`]);
+    const viaBridge = `vi.mock("${OLD_LOGGER}", () => ({}));\nimport { listAdminTickets } from "@/api/adminTicketApi";`;
+    expect(offendersIn(fake, viaBridge)).toEqual([`tests/unit/synthetic.test.ts mocks ${OLD_LOGGER} but reaches ${ADMIN}api/adminTicketApi.ts`]);
     // a full mock of the module that imports the dropped path stops the walk; a type-only import loads nothing
     expect(offendersIn(fake, `vi.mock("@/${SC}components/ChatApp", () => ({}));\n${vacuous}`)).toEqual([]);
     expect(reached(fake, `import type { SupportTicket } from "@/api/chatbotApi";`)).toEqual([]);
