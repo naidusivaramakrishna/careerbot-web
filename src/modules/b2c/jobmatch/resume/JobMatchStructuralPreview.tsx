@@ -12,7 +12,7 @@ import type { TemplateResponse } from "@/modules/candidate-features/resume-core/
 import Template2 from "@/modules/candidate-features/resume-builder/doors/Template2";
 import Template3 from "@/modules/candidate-features/resume-builder/doors/Template3";
 import Template4 from "@/modules/candidate-features/resume-builder/doors/Template4";
-import type { ResumeData, ResumeStyle } from "@/app/(resume)/builder/creation/_context/ResumeContext";
+import type { ResumeData, ResumeStyle } from "@/modules/candidate-features/resume-builder/doors/resumeContextTypes";
 import { STYLE_CATALOGUES, CATALOGUE_LAYOUT_MAP, type HeaderLayout } from "@/modules/candidate-features/resume-builder/doors/templateStyles";
 import { RESUME_BODY_FONT_SIZE, RESUME_NAME_FONT_SIZE, RESUME_SECTION_HEADING_FONT_SIZE } from "@/modules/candidate-features/resume-builder/doors/typography";
 import { getSectionOrderByDomainAndCareer, getSectionOrderFromTemplate, addCareerLevelSections } from "@/modules/candidate-features/resume-builder/doors/domainSectionOrder";

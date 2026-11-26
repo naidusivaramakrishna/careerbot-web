@@ -222,6 +222,20 @@ import * as door_session_pendingVerification from "@/modules/foundation/session/
 import * as leaf_session_pendingVerification from "@/modules/foundation/session/pendingVerification";
 import * as door_auth_authApi from "@/modules/foundation/auth/doors/authApi";
 
+// AB#3802 finish small modules (http, resume-core, app-shell, jobmatch, jobs, recruiter-legacy)
+import * as door_tracing_tracing from "@/modules/foundation/tracing/doors/tracing";
+import * as leaf_tracing_tracing from "@/modules/foundation/tracing/tracing";
+import * as door_ui_SkeletonLoader from "@/modules/foundation/ui/doors/SkeletonLoader";
+import * as leaf_ui_SkeletonLoader from "@/modules/foundation/ui/SkeletonLoader";
+import * as door_jobs_jobsApi from "@/modules/b2c/jobs/doors/jobsApi";
+import * as leaf_jobs_jobsApi from "@/modules/b2c/jobs/jobsApi";
+import * as door_jm_ScoreBreakdown from "@/modules/b2c/jobmatch/doors/ScoreBreakdown";
+import * as leaf_jm_ScoreBreakdown from "@/modules/b2c/jobmatch/analysis/ScoreBreakdown";
+import * as door_jm_MatchPenalties from "@/modules/b2c/jobmatch/doors/MatchPenalties";
+import * as leaf_jm_MatchPenalties from "@/modules/b2c/jobmatch/analysis/MatchPenalties";
+import * as door_rc_coverLetterResume from "@/modules/candidate-features/resume-core/doors/coverLetterResume";
+import * as leaf_rc_coverLetterResume from "@/modules/candidate-features/resume-core/coverLetterResume";
+
 type Mod = Record<string, unknown>;
 const SRC = join(process.cwd(), "src");
 const MODULES = join(SRC, "modules");
@@ -333,6 +347,13 @@ const DOORS: Array<[string, Mod, Mod, string, boolean]> = [
   ["candidate-features/resume-core/doors/suggestionGenerationApi.ts", door_rc_suggestionGenerationApi as Mod, leaf_rc_suggestionGenerationApi as Mod,
     "../suggestionGenerationApi", false],
   ["candidate-features/ats/doors/TargetRolePrompt.ts", door_ats_TargetRolePrompt as Mod, leaf_ats_TargetRolePrompt as Mod, "../_components/TargetRolePrompt", true],
+  // AB#3802 finish small modules: whole-leaf doors, plus SkeletonLoader and MatchPenalties as one-name doors (see PARTIAL_DOORS)
+  ["foundation/tracing/doors/tracing.ts", door_tracing_tracing as Mod, leaf_tracing_tracing as Mod, "../tracing", false],
+  ["foundation/ui/doors/SkeletonLoader.ts", door_ui_SkeletonLoader as Mod, leaf_ui_SkeletonLoader as Mod, "../SkeletonLoader", true],
+  ["b2c/jobs/doors/jobsApi.ts", door_jobs_jobsApi as Mod, leaf_jobs_jobsApi as Mod, "../jobsApi", false],
+  ["b2c/jobmatch/doors/ScoreBreakdown.ts", door_jm_ScoreBreakdown as Mod, leaf_jm_ScoreBreakdown as Mod, "../analysis/ScoreBreakdown", true],
+  ["b2c/jobmatch/doors/MatchPenalties.ts", door_jm_MatchPenalties as Mod, leaf_jm_MatchPenalties as Mod, "../analysis/MatchPenalties", true],
+  ["candidate-features/resume-core/doors/coverLetterResume.ts", door_rc_coverLetterResume as Mod, leaf_rc_coverLetterResume as Mod, "../coverLetterResume", false],
   // AB#3804 finish pass 4 candidate-features/resume-builder: one-leaf doors (internalPath has one export, toSameOriginPath; the two leaves
   // moved into enhancer have one export each)
   ["foundation/config/doors/internalPath.ts", door_config_internalPath as Mod, leaf_config_internalPath as Mod, "../internalPath", false],
@@ -383,6 +404,8 @@ const PARTIAL_DOORS: Record<string, string[]> = {
   "candidate-features/resume-core/doors/parseWarnings.ts": ["notifyOcrOutOfTime"],
   "candidate-features/enhancer/doors/appliedFixes.ts": ["countUserAppliedFixes"],
   "foundation/ui/doors/Skeleton.ts": ["Skeleton"],
+  "foundation/ui/doors/SkeletonLoader.ts": ["SkeletonLoader"],
+  "b2c/jobmatch/doors/MatchPenalties.ts": ["default"],
   "foundation/ui/doors/Button.ts": ["Button"],
   // AB#3690 finish pass candidate-features/ats: only the names the moved resumeatsapi.ts imports (AB#3797 pass 3 added the names the
   // resume-builder editor sections, score tab, preview, upload and context import)
@@ -403,6 +426,8 @@ const TYPE_DOORS: Array<[string, string]> = [
   ["candidate-features/resume-core/doors/apiTypes.ts", "../types/api.types"],
   // AB#3825 final pass A: the auth form types (session-ui SignUpModal); type identity checked at compile time in finalPassABridges.test.ts
   ["foundation/session/doors/authTypes.ts", "../authTypes"],
+  ["candidate-features/resume-builder/doors/resumeContextTypes.ts", "../creation/_context/ResumeContext"],
+  ["candidate-features/resume-core/doors/resumeSchemaVersion.ts", "../resumeSchemaVersion"],
 ];
 
 // the exact type names each door re-exports through `export type { ... }` lines or inline `type X` items (AB#3717, Codex P3: a door's types
@@ -412,6 +437,8 @@ const TYPE_EXPORTS: Record<string, string[]> = {
   "b2c/support-chat/doors/TicketAttachmentLink.ts": ["TicketAttachmentLinkProps"],
   "candidate-features/enhancer/doors/enhancerApi.ts": ["BlankSlot"],
   "candidate-features/profile/doors/studentRecordSlot.ts": ["ProfileCollegeRecord", "ProfileStudentRecordState"],
+  "candidate-features/resume-builder/doors/resumeContextTypes.ts": ["CategorizedSkills", "CustomCategory", "CustomField", "CustomSection", "ResumeData", "ResumeStyle"],
+  "candidate-features/resume-core/doors/resumeSchemaVersion.ts": ["ResumeSchemaVersion"],
   "candidate-features/resume-core/doors/apiTypes.ts": ["ATSScore", "ATSSectionDeduction", "ATSSectionScore", "AtsDisplay", "EnhanceResumeResponse",
     "EnhancedSuggestion"],
   "candidate-features/resume-core/doors/domainSkills.ts": ["SkillCategory", "SkillDomain"],

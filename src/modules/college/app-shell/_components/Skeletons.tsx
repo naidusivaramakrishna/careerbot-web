@@ -1,5 +1,5 @@
 import React from 'react';
-import { SkeletonLoader } from '@/components/common/SkeletonLoader';
+import { SkeletonLoader } from '@/modules/foundation/ui/doors/SkeletonLoader';
 
 /**
  * Loading placeholders.

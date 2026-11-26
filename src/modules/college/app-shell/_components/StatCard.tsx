@@ -1,7 +1,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { cn } from '@/modules/foundation/utils/doors/cn';
 import { FOCUS_RING } from '@/app/institution/_components/tokens';
 
 /**

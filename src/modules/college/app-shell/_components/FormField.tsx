@@ -2,7 +2,7 @@
 
 import React, { useId } from 'react';
 import { AlertCircle } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { cn } from '@/modules/foundation/utils/doors/cn';
 import type { InstitutionApiError } from '@/api/institutionApi';
 import { FOCUS_RING } from '@/app/institution/_components/tokens';
 
