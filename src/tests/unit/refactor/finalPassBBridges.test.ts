@@ -123,11 +123,11 @@ const LEAF_MOCKERS: Array<[string, Pairs]> = [
 const EXPOSED_OK = [`${T}features/ats/atsReportPage.test.tsx: ${ATS}api/resumeatsapi.ts now sees the @/modules/foundation/auth/authApi mock`];
 
 // ---- (6) legacy imports left in the nine folders (shrink only) ------------------------------------------------------------------------
-// held by the owner (institution / college code; frozen premium, credits and quota), the session composition root (signIn / signOut stay on
-// the @/api/authApi bridge, WEB_SESSION_ADAPTER_DESIGN.md 2.6), and the resume-builder start/list layout shim (its route file
-// src/app/(resume)/builder/start/list/page.tsx is edited by develop2 PR #636).
+// held by the owner (institution / college code; frozen premium, credits and quota) and the session composition root (signIn / signOut stay
+// on the @/api/authApi bridge, WEB_SESSION_ADAPTER_DESIGN.md 2.6). The resume-builder start/list layout shim was held for develop2 PR #636
+// (it edited the route file src/app/(resume)/builder/start/list/page.tsx); AB#3851 moved the shim's type into the module after #636 landed.
 const LEFT: Record<string, string[]> = {
-  "candidate-features/resume-builder": ["start/list/page.ts|@/app/(resume)/builder/start/list/page"],
+  "candidate-features/resume-builder": [],
   "candidate-features/resume-core": ["hooks/useInstitutionResource.ts|@/hooks/useInstitutionResource"],
   "candidate-features/profile": [],
   "b2c/dashboard": ["DashboardContext.tsx|@/api/quotaApi"],
