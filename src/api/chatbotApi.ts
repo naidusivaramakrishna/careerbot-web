@@ -92,6 +92,10 @@ export interface ChatMessageResponse {
   requires_escalation: boolean;
   escalation_reason?: string;
   confidence: number;
+  /** 2-3 related questions from the KB for the topic just answered (may be empty). */
+  suggestions?: string[];
+  /** The help topic the answer was taken from ("Login help - Password"); absent otherwise. */
+  source?: string | null;
   timestamp: string;
   sources?: string[];
   metadata?: Record<string, unknown>;
@@ -272,8 +276,9 @@ export const sendChatMessage = async (
     }
 
     if (status === 422 || status === 400) {
-      const details = extractBackendMessage(errorData(error)) || JSON.stringify(errorData(error));
-      throw new Error(`Validation error: ${details}`);
+      // The backend's validation detail (field names, JSON) is for the console above, not for
+      // the person chatting: they get a message they can act on.
+      throw new Error("Sorry, I couldn't process that message. Please rephrase it and try again.");
     }
 
     throw error;
@@ -329,6 +334,9 @@ export interface SessionMessageResponse {
   confidence: number;
   requires_escalation: boolean;
   escalation_reason?: string | null;
+  /** 2-3 related questions from the KB for the topic just answered (may be empty). */
+  suggestions?: string[];
+  source?: string | null;
 }
 
 /**

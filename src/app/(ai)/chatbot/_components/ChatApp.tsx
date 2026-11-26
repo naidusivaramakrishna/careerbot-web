@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
+import Image from 'next/image';
 import './ChatApp.css';
 import {
   sendChatMessage,
@@ -21,6 +22,39 @@ import type { SupportTicket, ChatSessionSummary, TicketAttachmentSummary } from 
 import { isUserAuthenticated, classifyQuery, canGuestAnswer, getAuthRequiredMessage } from '@/api/chatbotAuth';
 import { getProfile } from '@/api/userApi';
 import { onAccountChanged } from '@/lib/accountChange';
+import { getDashboardSummary } from '@/api/dashboardApi';
+import type { DashboardSummary } from '@/types/dashboard.types';
+import { hasResume, saveResume, takeResume } from '@/modules/assistant/resume';
+import { History as HistoryIcon, ThumbsDown, ThumbsUp } from 'lucide-react';
+import HistoryPanel from '@/modules/assistant/HistoryPanel';
+import { lastAtsScore } from '@/modules/assistant/HomeExtras';
+import { useBackGesture } from '@/modules/assistant/useBackGesture';
+import TicketPanel from '@/modules/assistant/TicketPanel';
+import { TicketCard } from '@/modules/assistant/renderers/Renderers';
+import type { TicketConfirmation } from '@/modules/assistant/types';
+import {
+  CLOSING_REQUEST,
+  ERROR_TEXT,
+  FEEDBACK_REASONS,
+  FOOTER_NOTE,
+  GUEST_GREETING,
+  LOGIN_AREA,
+  MAIN_MENU_OPTION,
+  MAIN_MENU_PROMPT,
+  MENUS,
+  POPULAR,
+  TEST_PROBLEM,
+  buildHomeOptions,
+  buildTopicOptions,
+  closingText,
+  forYouOptions,
+  planLine,
+  relatedOptions,
+  signedInGreeting,
+  topicForCategory,
+  type GuidedMenuOption,
+  type QuestionAction,
+} from './wireframeMenus';
 import { FEATURE_ISSUE_TYPES, TICKET_STATUS_META, CANCELLABLE_TICKET_STATUSES } from '@/lib/ticketCategories';
 import TicketAttachmentLink from '@/components/common/TicketAttachmentLink';
 import {
@@ -61,7 +95,38 @@ interface Message {
   // choices, a topic's question list, or the post-answer follow-up.
   // Undefined for ordinary typed messages and KB answers.
   menuOptions?: GuidedMenuOption[];
+  // A reply that is only a greeting (the backend's "greeting" category): nothing to rate, so no
+  // "Was this helpful?" under it.
+  noFeedback?: boolean;
+  // The home menu: its choices depend on who is signed in, so they are built at render.
+  home?: boolean;
+  // The chips under an answer: other questions from the same wireframe menu.
+  related?: GuidedMenuOption[];
+  // The bot was not sure, or something is not working: offer a ticket with the main menu.
+  offerTicket?: boolean;
+  problem?: boolean;
+  // A guest's question that needs a sign-in.
+  signInFor?: string;
+  // The question to send again after a failure.
+  retry?: string;
+  // The page of the feature an answer is about ("Try it").
+  tryIt?: string;
+  // A ticket raised inside the widget.
+  ticketCard?: TicketConfirmation;
+  // The help topic an answer was taken from ("Login help - Password"), as the server names it.
+  source?: string;
+  // A signed-in person's billing or account answer: one button to the billing settings.
+  openBilling?: boolean;
 }
+
+/** Answers about the person's money or plan: they offer "Open billing settings" (S4). */
+const BILLING_CATEGORY =
+  /^(account_(credits|subscription|invoices|payment_history|billing)|billing_history|subscription_|pricing_info|refund_request|cancel_subscription|auto_renewal|duplicate_charge|incorrect_charge|payment_)/;
+/** Live account answers: followed by "Something wrong with this?" (the payment problems). */
+const ACCOUNT_DATA_CATEGORY = /^account_(credits|subscription|invoices|payment_history|billing)$/;
+const BILLING_SETTINGS_PATH = '/settings/subscription';
+/** The typing indicator appears only for a wait longer than this. */
+const TYPING_DELAY_MS = 400;
 
 interface ChatSession {
   id: string;
@@ -216,164 +281,12 @@ const renderMarkdownText = (text: string): React.ReactNode => {
   return parts.length > 0 ? parts : text;
 };
 
-// Progressive guided-menu flow: each navigation step is one of these
-// actions, attached to a message's `menuOptions` and resolved by
-// handleGuidedMenuSelect. 'question' is the only leaf action -- it's the
-// only one that reaches the real backend, via the exact same
-// handleSendMessage() every typed message already goes through.
-type GuidedTopicKey = 'features' | 'pricing' | 'help-login-account' | 'help-payment';
-
-type GuidedMenuAction =
-  | { kind: 'topic'; topic: GuidedTopicKey }
-  | { kind: 'support-menu' }
-  | { kind: 'initial-menu' }
-  | { kind: 'question'; question: string; topic: GuidedTopicKey }
-  // "I have more questions" lands here first now, instead of jumping
-  // straight back to the 3 initial topics -- see buildContinueOrExploreOptions.
-  | { kind: 'continue-or-explore'; topic: GuidedTopicKey }
-  // Re-shows the same topic's remaining (not-yet-asked) questions.
-  | { kind: 'continue-topic'; topic: GuidedTopicKey }
-  | { kind: 'contact-support' }
-  | { kind: 'all-set' };
-
-// 'follow-up': the "Is there anything else" prompt after a KB answer.
-// 'navigation': the next step of a choice already made (its menu is
-// already collapsed), so it must never be silently dropped.
-type GuidedStepKind = 'follow-up' | 'navigation';
-
-interface GuidedMenuOption {
-  label: string;
-  action: GuidedMenuAction;
-}
-
-// Leaf question lists for each topic, extracted verbatim (same wording,
-// same emoji, same auth-aware split) from the always-visible quick-menu
-// this guided flow replaces -- label is the button text shown, question is
-// the exact string handed to handleSendMessage (unchanged from before; the
-// two differ for several pricing questions where the label was shortened
-// for button width, e.g. "How much does Premium cost?" vs the real
-// question "How much does the Premium Plan cost?").
-const GUIDED_TOPIC_QUESTIONS: Record<
-  GuidedTopicKey,
-  { authenticated: Array<{ label: string; question: string }>; guest: Array<{ label: string; question: string }> }
-> = {
-  features: {
-    authenticated: [
-      { label: '📄 How can I create or update my resume?', question: 'How can I create or update my resume?' },
-      { label: '🎯 How can I check my resume match for a specific job?', question: 'How can I check my resume match for a specific job?' },
-      { label: '🎤 How can I start a Mock Interview and review my feedback?', question: 'How can I start a Mock Interview and review my feedback?' },
-      { label: '📊 Where can I take a Mock Test and see my results?', question: 'Where can I take a Mock Test and see my results?' },
-      { label: '💻 Where can I practice coding problems and review my performance?', question: 'Where can I practice coding problems and review my performance?' },
-      { label: '🗣️ How can I take an English Assessment and review my performance?', question: 'How can I take an English Assessment and review my performance?' },
-    ],
-    guest: [
-      { label: '📄 What can CareerBot help me do with my resume?', question: 'What can CareerBot help me do with my resume?' },
-      { label: '🎯 How does Job Match help me find suitable jobs?', question: 'How does Job Match help me find suitable jobs?' },
-      { label: '🎤 What is a Mock Interview, and how does it work?', question: 'What is a Mock Interview, and how does it work?' },
-      { label: '📊 What is a Mock Test, and what can I practice?', question: 'What is a Mock Test, and what can I practice?' },
-      { label: '💻 How can CareerBot help me assess my coding skills?', question: 'How can CareerBot help me assess my coding skills?' },
-      { label: '🗣️ What is the English Assessment and how does it work?', question: 'What is the English Assessment and how does it work?' },
-    ],
-  },
-  pricing: {
-    // Same questions regardless of auth state -- both branches point at
-    // the same list rather than special-casing "all" elsewhere.
-    authenticated: [
-      { label: '✅ What is included in the Free Plan?', question: 'What is included in the Free Plan?' },
-      { label: '💎 What features are in the Premium Plan?', question: 'What features are available in the Premium Plan?' },
-      { label: '🏢 What does the Enterprise Plan include?', question: 'What does the Enterprise Plan include?' },
-      { label: '📊 What are the differences between plans?', question: 'What are the differences between the plans?' },
-      { label: '⬆️ How can I upgrade my plan?', question: 'How can I upgrade my plan?' },
-      { label: '💯 What is the refund policy?', question: 'What is the refund policy?' },
-      { label: '💰 How much does Premium cost?', question: 'How much does the Premium Plan cost?' },
-      { label: '❌ Can I cancel my subscription?', question: 'Can I cancel my subscription?' },
-      { label: '🔄 Can I change my plan?', question: 'Can I change my subscription plan?' },
-    ],
-    guest: [
-      { label: '✅ What is included in the Free Plan?', question: 'What is included in the Free Plan?' },
-      { label: '💎 What features are in the Premium Plan?', question: 'What features are available in the Premium Plan?' },
-      { label: '🏢 What does the Enterprise Plan include?', question: 'What does the Enterprise Plan include?' },
-      { label: '📊 What are the differences between plans?', question: 'What are the differences between the plans?' },
-      { label: '⬆️ How can I upgrade my plan?', question: 'How can I upgrade my plan?' },
-      { label: '💯 What is the refund policy?', question: 'What is the refund policy?' },
-      { label: '💰 How much does Premium cost?', question: 'How much does the Premium Plan cost?' },
-      { label: '❌ Can I cancel my subscription?', question: 'Can I cancel my subscription?' },
-      { label: '🔄 Can I change my plan?', question: 'Can I change my subscription plan?' },
-    ],
-  },
-  'help-login-account': {
-    authenticated: [
-      { label: '👤 How can I update my profile information?', question: 'How can I update my profile information?' },
-      { label: '🔐 How can I change my password?', question: 'How can I change my password?' },
-      { label: '📧 How can I update my registered email address?', question: 'How can I update my registered email address?' },
-      { label: '🚪 How do I sign out of my account?', question: 'How do I sign out of my account?' },
-      { label: '🔄 Why do I keep getting signed out unexpectedly?', question: 'Why do I keep getting signed out unexpectedly?' },
-    ],
-    guest: [
-      { label: "⚠️ Why can't I log in to my account?", question: "Why can't I log in to my account?" },
-      { label: '🔑 I forgot my password. How can I reset it?', question: 'I forgot my password. How can I reset it?' },
-      { label: '📧 Why am I not receiving the OTP?', question: 'Why am I not receiving the OTP?' },
-      { label: '🔒 My account is locked. How can I unlock it?', question: 'My account is locked. How can I unlock it?' },
-      { label: '🆔 Why are my login credentials not being accepted?', question: 'Why are my login credentials not being accepted?' },
-    ],
-  },
-  'help-payment': {
-    authenticated: [
-      { label: '📊 How can I check my payment status?', question: 'How can I check my payment status?' },
-      { label: '⚠️ Why was money deducted but payment not confirmed?', question: 'Why was money deducted but my payment is not confirmed?' },
-      { label: '💰 Why were my credits not added after payment?', question: 'Why were my credits not added after payment?' },
-      { label: '🚨 How can I report an unauthorized payment?', question: 'How can I report an unauthorized payment?' },
-      { label: '🆘 How can I get help with a payment issue?', question: 'How can I get help with a payment issue?' },
-    ],
-    guest: [
-      { label: '📊 How can I check my payment status?', question: 'How can I check my payment status?' },
-      { label: '⚠️ Why was money deducted but payment not confirmed?', question: 'Why was money deducted but my payment is not confirmed?' },
-      { label: '💰 Why were my credits not added after payment?', question: 'Why were my credits not added after payment?' },
-      { label: '🚨 How can I report an unauthorized payment?', question: 'How can I report an unauthorized payment?' },
-      { label: '🆘 How can I get help with a payment issue?', question: 'How can I get help with a payment issue?' },
-    ],
-  },
-};
-
-const GUIDED_TOPIC_PROMPTS: Record<GuidedTopicKey, string> = {
-  features: 'Great! Here are some things I can help with:',
-  pricing: 'Here are some common subscription & pricing questions:',
-  'help-login-account': 'Here are some common login & account questions:',
-  'help-payment': 'Here are some common payment support questions:',
-};
-
-const buildInitialMenuOptions = (): GuidedMenuOption[] => [
-  { label: 'I want to know about products and features', action: { kind: 'topic', topic: 'features' } },
-  { label: 'I need help with subscription or payment', action: { kind: 'topic', topic: 'pricing' } },
-  { label: "I'm a customer and need support", action: { kind: 'support-menu' } },
-];
-
-const buildSupportMenuOptions = (): GuidedMenuOption[] => [
-  { label: 'Login & Account', action: { kind: 'topic', topic: 'help-login-account' } },
-  { label: 'Subscription & Pricing', action: { kind: 'topic', topic: 'pricing' } },
-  { label: 'Payment Support', action: { kind: 'topic', topic: 'help-payment' } },
-  { label: 'Contact Support', action: { kind: 'contact-support' } },
-];
-
-const buildTopicQuestionOptions = (topic: GuidedTopicKey, isAuthenticated: boolean): GuidedMenuOption[] => {
-  const entries = isAuthenticated ? GUIDED_TOPIC_QUESTIONS[topic].authenticated : GUIDED_TOPIC_QUESTIONS[topic].guest;
-  return entries.map(({ label, question }) => ({ label, action: { kind: 'question', question, topic } }));
-};
-
-// Shown after "I have more questions" instead of jumping straight back to
-// the 3 initial topics -- lets the user stay on the topic they were just
-// in (continue-topic, reusing the exact same buildTopicQuestionOptions
-// data minus whatever's already been asked) or back out to the top level
-// (initial-menu -- the same action/handler the old direct jump used).
-const buildContinueOrExploreOptions = (topic: GuidedTopicKey): GuidedMenuOption[] => [
-  { label: 'Ask another question', action: { kind: 'continue-topic', topic } },
-  { label: 'Explore a different topic', action: { kind: 'initial-menu' } },
-];
-
-const buildFollowUpOptions = (topic: GuidedTopicKey): GuidedMenuOption[] => [
-  { label: 'I have more questions', action: { kind: 'continue-or-explore', topic } },
-  { label: "I'm all set", action: { kind: 'all-set' } },
-];
+// A short reply ("yes", "no thanks") only makes sense next to what the bot just
+// said, so for those the widget sends the bot's last message along as context.
+const MAX_REPLY_CONTEXT_WORDS = 4;
+const MAX_LAST_BOT_MESSAGE_CHARS = 1000;
+// Reasons the backend gives when the user asked for a ticket / a human.
+const EXPLICIT_TICKET_REASONS = new Set(['user_requested_ticket', 'user_confirmed_ticket', 'user_requested_human']);
 
 // A navigation affordance appended inline inside a KB answer's own text,
 // when (and only when) a real page exists for it -- see getActionLink.
@@ -611,8 +524,404 @@ const MessageIcon = ({ className }: { className?: string }) => (
   </svg>
 );
 
+// Keyed off the backend's own topic classification (`category`), not the
+// user's raw question text. Matching against free-text was both
+// inconsistent (most phrasings hit no keyword at all, so no suggestions
+// showed) and wrong (a keyword could appear in an unrelated question and
+// pull in an unrelated topic's suggestions). The backend's classification
+// is already authoritative for what this answer is about -- piggyback on
+// it instead of re-guessing.
+//
+// Every key below is a REAL category this backend returns -- discovered
+// by probing /api/v1/chat/message with representative questions per
+// domain and reading back the `category` field it actually classified
+// them as (not guessed/invented). `unknown_login_issue` is deliberately
+// excluded: it's the backend's generic "can you describe what's
+// happening" clarifying fallback, always below the 0.7 confidence gate
+// this function is only called behind -- it isn't a real topic, so there
+// is nothing relevant to suggest for it. Each entry's questions are
+// phrased to land back on one of this same set of categories, so a click
+// leads to another real, confidently-answered topic rather than a
+// dead end.
+// Suggestions that talk about "my account / my plan / my profile" are account questions
+// to the client's guest gate, so a guest clicking one was told to sign in. For guests each
+// is offered in an equivalent public wording (verified to reach the same backend topic,
+// except the first and last, which reach a neighbouring public topic). Signed-in users
+// keep the original wording.
+const GUEST_CHIP_REWRITES: Array<[string, string]> = [
+  ["Why can't I log in to my account?", "Why can't I log in?"],
+  ['What should I do if my account is locked?', 'What should I do if an account is locked?'],
+  ['How do I update my email address?', 'How do I update the registered email address?'],
+  ['How do I verify my email address?', 'How do I verify the email address?'],
+  ['How can I edit my profile?', 'Where can I edit profile details?'],
+  ['How can I update my profile information?', 'How can I update profile information?'],
+  ['How do I sign out of my account?', 'How do I sign out?'],
+  ['How can I upgrade my plan?', 'How can I upgrade the plan?'],
+  ['Can I cancel my subscription?', 'Can I cancel the subscription?'],
+  ['What is my subscription plan?', 'What subscription plans are available?'],
+];
+
+const guestSafeChip = (chip: string): string => {
+  for (const [from, to] of GUEST_CHIP_REWRITES) {
+    if (chip.endsWith(from)) return chip.slice(0, chip.length - from.length) + to;
+  }
+  return chip;
+};
+
+// Every suggestion list, per backend category and auth state. Split out of
+// getRelatedQuestions so the lists can be checked as data (a guest must never be
+// offered a question the chatbot would refuse to answer for them).
+export const buildRelatedQuestionMap = (isAuthenticated: boolean): Record<string, string[]> => {
+
+  // Pre-login cross-links ("why can't I log in" / "reset my password")
+  // make no sense to suggest to someone already signed in -- verified live
+  // that each of these routes to a distinct topic, none circular back to
+  // profile_building/signup_update_registered_email themselves.
+  const profileBuildingRelated = isAuthenticated
+    ? [
+        '📧 How can I update my name or email address?',
+        '🚪 How do I sign out of my account?',
+        '🔄 Why do I keep getting signed out unexpectedly?',
+      ]
+    : [
+        '📧 How do I update my email address?',
+        '✅ What is included in the free plan?',
+        '🔑 How can I reset my password?',
+      ];
+  const signupUpdateEmailRelated = isAuthenticated
+    ? [
+        '👤 Where can I edit my profile details?',
+        '🚪 How do I sign out of my account?',
+        '🔄 Why do I keep getting signed out unexpectedly?',
+      ]
+    : [
+        '🔑 How can I reset my password?',
+        '👤 How can I edit my profile?',
+        '📧 How can I get help with OTP verification?',
+      ];
+  const signoutNotWorkingRelated = [
+    '🔄 Why do I keep getting signed out unexpectedly?',
+    '👤 How can I update my profile information?',
+    '📧 How can I update my registered email address?',
+  ];
+  const sessionUnexpectedSignoutRelated = [
+    '🚪 How do I sign out of my account?',
+    '👤 How can I update my profile information?',
+    '📧 How can I update my registered email address?',
+  ];
+
+  // Products & Features -- auth-aware sub-questions for the 6 main
+  // topics (Resume Building, Job Match, Mock Interview, Mock Test,
+  // Coding Assessment, English Assessment). Every phrase below was
+  // verified live against the backend to resolve to its intended,
+  // non-self-referencing, non-duplicate topic before being added.
+  //
+  // The guest main question for Resume Building resolves to
+  // resume_optimization (a hardcoded composite overview), while the
+  // authenticated one resolves to resume_builder (the specific KB
+  // topic) -- both are made auth-aware below, since either topic can
+  // also be reached directly via typed text regardless of auth state.
+  //
+  // Mock Interview, Mock Test, Coding Assessment, and English Assessment
+  // have NO sibling KB topics of their own (verified: every candidate
+  // "what topics are covered" / "how do I view my results" style
+  // sub-question either fails to route at all, or resolves back to the
+  // same topic as its own main question). Their sub-questions instead
+  // cross-link to each other -- a real, verified, non-duplicate
+  // "assessment cluster" -- rather than inventing granular sub-topics
+  // the KB does not have.
+  const resumeOptimizationRelated = isAuthenticated
+    ? [
+        '💡 How can I improve my existing resume?',
+        '📝 How can I create a cover letter?',
+        '📋 How can I upload my resume to get an ATS score?',
+      ]
+    : [
+        '✨ How can I create a resume?',
+        '💡 How can I improve my resume?',
+        '📝 Can CareerBot help me create a cover letter?',
+      ];
+  const resumeBuilderRelated = isAuthenticated
+    ? [
+        '💡 How can I improve my existing resume?',
+        '📝 How can I create a cover letter?',
+        '📋 How can I upload my resume to get an ATS score?',
+      ]
+    : [
+        '💡 How can I improve my resume?',
+        '📝 Can CareerBot help me create a cover letter?',
+        '📋 How can I upload my resume to get an ATS score?',
+      ];
+  const jobMatchRelated = isAuthenticated
+    ? [
+        '💼 How can I improve my match for a job?',
+        '🔍 How can I search for jobs that match my skills?',
+        '✨ How can I get AI suggestions to improve my resume?',
+      ]
+    : [
+        '💼 What does my job match score mean?',
+        '🔍 How can I search for jobs that match my skills?',
+        '✨ How can I get AI suggestions to improve my resume?',
+      ];
+  const mockInterviewLiveRelated = isAuthenticated
+    ? [
+        '🎭 How can I practice for another interview?',
+        '📊 Where can I take a Mock Test and see my results?',
+        '💻 Where can I practice coding problems and review my performance?',
+      ]
+    : [
+        '🎭 What types of interview questions can I practice?',
+        '📊 How do I take a mock test and check my results?',
+        '💻 How can I practice coding problems to assess my skills?',
+      ];
+  const mockTestRelated = isAuthenticated
+    ? [
+        '🎤 How can I start a Mock Interview and review my feedback?',
+        '💻 Where can I practice coding problems and review my performance?',
+        '🗣️ How can I take an English Assessment and review my performance?',
+      ]
+    : [
+        '🎤 How do I start a mock interview?',
+        '💻 How can I practice coding problems to assess my skills?',
+        '🗣️ Can I take an English assessment to check my speaking and writing skills?',
+      ];
+  const codingTestRelated = isAuthenticated
+    ? [
+        '📊 Where can I take a Mock Test and see my results?',
+        '🎤 How can I start a Mock Interview and review my feedback?',
+        '🗣️ How can I take an English Assessment and review my performance?',
+      ]
+    : [
+        '📊 How do I take a mock test and check my results?',
+        '🎤 How do I start a mock interview?',
+        '🗣️ Can I take an English assessment to check my speaking and writing skills?',
+      ];
+  const englishAssessmentRelated = isAuthenticated
+    ? [
+        '💻 Where can I practice coding problems and review my performance?',
+        '📊 Where can I take a Mock Test and see my results?',
+        '🎤 How can I start a Mock Interview and review my feedback?',
+      ]
+    : [
+        '💻 How can I practice coding problems to assess my skills?',
+        '📊 How do I take a mock test and check my results?',
+        '🎤 How do I start a mock interview?',
+      ];
+
+  const relatedMap: Record<string, string[]> = {
+    // Login & Account
+    forgot_password: [
+      "⚠️ Why can't I log in to my account?",
+      '🔒 What should I do if my account is locked?',
+      '📧 How can I get help with OTP verification?',
+    ],
+    social_signin_not_linking: [
+      '🔑 How can I reset my password?',
+      '🔒 What should I do if my account is locked?',
+      '👤 How do I update my email address?',
+    ],
+    otp_not_received: [
+      '🔑 How can I reset my password?',
+      '📧 How do I verify my email address?',
+      "⚠️ Why can't I log in to my account?",
+    ],
+    account_locked: [
+      '🔑 How can I reset my password?',
+      "⚠️ Why can't I log in to my account?",
+      '👤 How can I edit my profile?',
+    ],
+    otp_verification_not_completing: [
+      '📧 How can I get help with OTP verification?',
+      '🔑 How can I reset my password?',
+      '👤 How do I update my email address?',
+    ],
+    account_access_general_issue: [
+      '📧 Why am I not receiving the OTP?',
+      '🔑 How can I reset my password?',
+      '👤 How can I edit my profile?',
+    ],
+    signup_update_registered_email: signupUpdateEmailRelated,
+    profile_building: profileBuildingRelated,
+    signout_not_working: signoutNotWorkingRelated,
+    session_unexpected_signout: sessionUnexpectedSignoutRelated,
+
+    // Subscription & Billing
+    subscription_plans: [
+      '1️⃣ How can I upgrade my plan?',
+      '❌ Can I cancel my subscription?',
+      '💯 What is the refund policy?',
+    ],
+    refund_request: [
+      '💳 What payment methods do you accept?',
+      '❌ Can I cancel my subscription?',
+      '✅ What is included in the free plan?',
+    ],
+    upgrade_downgrade_plan: [
+      '✅ What is included in the free plan?',
+      '💳 What payment methods do you accept?',
+      '❌ Can I cancel my subscription?',
+    ],
+    cancel_subscription: [
+      '💯 What is the refund policy?',
+      '1️⃣ How can I upgrade my plan?',
+      '✅ What is included in the free plan?',
+    ],
+    payment_methods: [
+      '💰 I was charged twice, what do I do?',
+      '💯 What is the refund policy?',
+      '1️⃣ How can I upgrade my plan?',
+    ],
+    billing_dispute: [
+      '💳 What payment methods do you accept?',
+      '💯 What is the refund policy?',
+      '👤 What is my subscription plan?',
+    ],
+    account_subscription: [
+      '✅ What is included in the free plan?',
+      '❌ Can I cancel my subscription?',
+      '1️⃣ How can I upgrade my plan?',
+    ],
+
+    // Product Features
+    //
+    // '🎯 How does job match work?' used to appear as a cross-link in
+    // several buckets below -- it actually resolves to the smart_match
+    // topic (a different, free feature), not job_match, verified live.
+    // A later attempted fix ('✨ What is Smart Match and how is it
+    // different?') was never itself verified and turned out to resolve
+    // to unknown_login_issue -- a complete miss. The replacement below
+    // ('✨ What is Smart Match and how does it rank jobs for me?') is the
+    // one phrase that was actually confirmed live to resolve to
+    // smart_match at HIGH confidence; it now replaces every mislabeled
+    // occurrence consistently (products_features, job_search, job_match).
+    products_features: [
+      '✨ How can I create a resume?',
+      '✨ What is Smart Match and how does it rank jobs for me?',
+      '🎤 What is mock interview?',
+    ],
+    // resume_optimization is the hardcoded composite topic the guest
+    // main question ("What can CareerBot help me do with my resume?")
+    // resolves to; resume_builder is the specific KB topic the
+    // authenticated main question resolves to. Both made auth-aware
+    // above (resumeOptimizationRelated / resumeBuilderRelated) since
+    // either can also be reached directly via typed text.
+    resume_optimization: resumeOptimizationRelated,
+    resume_builder: resumeBuilderRelated,
+    resume_enhancer: [
+      '✨ How can I create a resume?',
+      '📋 What does resume parser do?',
+      '📝 How can I create a cover letter?',
+    ],
+    resume_parser: [
+      '✨ How can I create a resume?',
+      '💡 How can I improve my resume?',
+      '📝 How can I create a cover letter?',
+    ],
+    // Both spellings -- "cover_letter" is the JSON KB topic intent,
+    // "cover_letter_help" is the hardcoded LoginIntent spelling hit by
+    // the guest sub-question "Can CareerBot help me create a cover
+    // letter?" -- verified live, same duality pattern as elsewhere.
+    cover_letter: [
+      '✨ How can I create a resume?',
+      '💡 How can I improve my resume?',
+      '🔍 How can I search for jobs?',
+    ],
+    cover_letter_help: [
+      '✨ How can I create a resume?',
+      '💡 How can I improve my resume?',
+      '🔍 How can I search for jobs?',
+    ],
+    job_search: [
+      '✨ What is Smart Match and how does it rank jobs for me?',
+      '💼 What jobs match my skills and experience?',
+      '✨ How can I create a resume?',
+    ],
+    smart_match: [
+      '💼 What jobs match my skills and experience?',
+      '🔍 How can I search for jobs?',
+      '💡 How can I improve my resume?',
+    ],
+    job_match: jobMatchRelated,
+    mock_interview_live: mockInterviewLiveRelated,
+    mock_test: mockTestRelated,
+    interview_prep: [
+      '🎤 What is mock interview?',
+      '📊 What is mock test?',
+      '💡 How can I improve my resume?',
+    ],
+    coding_test: codingTestRelated,
+    english_assessment: englishAssessmentRelated,
+  };
+  if (isAuthenticated) return relatedMap;
+  return Object.fromEntries(Object.entries(relatedMap).map(([category, chips]) => [category, chips.map(guestSafeChip)]));
+};
+
+export const getRelatedQuestions = (category: string, currentQuestion: string, previousQuestions: string[] = [], isAuthenticated: boolean = false): string[] => {
+  const normalizedCurrent = currentQuestion.toLowerCase().replace(/[^\w\s]/g, '').trim();
+  const relatedMap = buildRelatedQuestionMap(isAuthenticated);
+
+  const candidateQuestions = relatedMap[(category || '').toLowerCase()] || [];
+
+  if (candidateQuestions.length === 0) {
+    return [];
+  }
+
+
+  // Filter out: current question, previously asked questions, and duplicates
+  const filtered = candidateQuestions.filter((q) => {
+    const normalizedQ = q.toLowerCase().replace(/[^\w\s]/g, '').trim();
+
+    // Don't repeat the current question
+    if (normalizedQ === normalizedCurrent) return false;
+
+    // Don't repeat previously asked questions
+    if (previousQuestions.some(prev => {
+      const normalizedPrev = prev.toLowerCase().replace(/[^\w\s]/g, '').trim();
+      return normalizedPrev === normalizedQ;
+    })) return false;
+
+    return true;
+  });
+
+  // Fisher-Yates shuffle to avoid bias from Math.random() - 0.5
+  const shuffled = [...filtered];
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+  // Every bucket above has exactly 3 entries by design -- this just
+  // guards that invariant rather than relying on it silently.
+  return shuffled.slice(0, 3);
+};
+
+// Follow-up questions shown under an answer: at most three, never the whole KB. The
+// server picks them from the KB topic it just answered (`suggestions`); when it sent
+// none, the local category map above is the fallback. Anything the user already
+// asked is left out either way.
+export const chooseRelatedQuestions = (
+  serverSuggestions: string[] | undefined,
+  category: string,
+  currentQuestion: string,
+  previousQuestions: string[] = [],
+  isAuthenticated: boolean = false,
+): string[] => {
+  const normalize = (q: string) => q.toLowerCase().replace(/[^\w\s]/g, '').trim();
+  const alreadyAsked = new Set([currentQuestion, ...previousQuestions].map(normalize));
+  const fromServer = (serverSuggestions ?? [])
+    .filter((q) => typeof q === 'string' && q.trim() !== '' && !alreadyAsked.has(normalize(q)))
+    // A chip is sent through the same guest gate as typed text: never offer one it would refuse.
+    .filter((q) => isAuthenticated || canGuestAnswer(classifyQuery(q)))
+    .slice(0, 3);
+  return fromServer.length > 0
+    ? fromServer
+    : getRelatedQuestions(category, currentQuestion, previousQuestions, isAuthenticated);
+};
+
 const ChatApp: React.FC = () => {
   const router = useRouter();
+  // Whether the last handleSendMessage ended in a real answer (not a refusal, an
+  // error or a "not sure"): the guided flow only asks "anything else?" after one.
+  const lastSendAnsweredRef = useRef(false);
   const hasOpenedRef = useRef(false);
   const [isMinimized, setIsMinimized] = useState(true);
   const [isClosed, setIsClosed] = useState(false);
@@ -630,10 +939,9 @@ const ChatApp: React.FC = () => {
   // unmount, so a rapid-fire second click can't double-schedule and a
   // closed/unmounted widget can't append a message after the fact.
   const guidedMenuTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-  // What that pending timer will run, and whether it is the post-answer
-  // follow-up prompt (droppable) or a navigation step the user already
-  // chose (a menu, the Contact Support redirect) -- see handleSendMessage.
-  const pendingGuidedStepRef = useRef<{ run: () => void; kind: GuidedStepKind } | null>(null);
+  // What that pending timer will run: a navigation step the user already chose, so a message typed
+  // meanwhile runs it first rather than dropping it -- see handleSendMessage.
+  const pendingGuidedStepRef = useRef<(() => void) | null>(null);
   // Date.now() alone can collide between two guided messages created within
   // the same millisecond (e.g. a scheduled bot message landing right as the
   // next user click echoes) -- a real bug, not just a timing fluke: an ID
@@ -650,6 +958,47 @@ const ChatApp: React.FC = () => {
   // before they open the widget (see the isMinimized render branch) --
   // local UI state, not persisted, so it reappears on the next full visit.
   const [guestGreetingDismissed, setGuestGreetingDismissed] = useState(false);
+  // Whether the welcome popup is currently showing. It opens on hover/focus of the launcher (never on
+  // page load) and, on touch, by tapping the launcher; it closes when the pointer/focus leaves the
+  // launcher + popup zone (after a short grace so crossing the gap doesn't flicker), on an outside tap,
+  // on Escape or via its X (the last two also dismiss it for the rest of the page session).
+  const [greetingOpen, setGreetingOpen] = useState(false);
+  const greetingZoneRef = useRef<HTMLDivElement | null>(null);
+  const greetingLeaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const launcherPointerTypeRef = useRef<string>('mouse');
+  const openGreeting = () => {
+    if (greetingLeaveTimerRef.current) clearTimeout(greetingLeaveTimerRef.current);
+    greetingLeaveTimerRef.current = null;
+    setGreetingOpen(true);
+  };
+  const scheduleGreetingClose = () => {
+    if (greetingLeaveTimerRef.current) clearTimeout(greetingLeaveTimerRef.current);
+    greetingLeaveTimerRef.current = setTimeout(() => {
+      setGreetingOpen(false);
+    }, 200);
+  };
+  const dismissGreeting = () => {
+    if (greetingLeaveTimerRef.current) clearTimeout(greetingLeaveTimerRef.current);
+    greetingLeaveTimerRef.current = null;
+    setGreetingOpen(false);
+    setGuestGreetingDismissed(true);
+  };
+  useEffect(() => {
+    if (!greetingOpen) return;
+    // A tap/click anywhere outside the launcher + popup closes it (the touch way to close).
+    const onOutside = (e: PointerEvent) => {
+      if (greetingZoneRef.current && !greetingZoneRef.current.contains(e.target as Node)) setGreetingOpen(false);
+    };
+    document.addEventListener('pointerdown', onOutside);
+    return () => document.removeEventListener('pointerdown', onOutside);
+  }, [greetingOpen]);
+  useEffect(() => {
+    // Opening or minimizing the chat always starts from a closed popup.
+    setGreetingOpen(false);
+  }, [isMinimized]);
+  useEffect(() => () => {
+    if (greetingLeaveTimerRef.current) clearTimeout(greetingLeaveTimerRef.current);
+  }, []);
   // Set when a popup option is clicked (before the widget/session is even
   // initialized) -- consumed by the effect below once the welcome
   // message's options actually exist, to carry that selection into the
@@ -657,6 +1006,12 @@ const ChatApp: React.FC = () => {
   const [pendingLauncherSelection, setPendingLauncherSelection] = useState<GuidedMenuOption | null>(null);
 
   const [messages, setMessages] = useState<Message[]>([]);
+  // Account data for the signed-in home, loaded only after that home is on screen.
+  const [homeSummary, setHomeSummary] = useState<DashboardSummary | null>(null);
+  const [feedbackReasons, setFeedbackReasons] = useState<Set<string>>(new Set());
+  // The ticket form, shown in place of the conversation while set.
+  const [ticketRequest, setTicketRequest] = useState<{ category: 'login_access' | 'general'; prefill: string; answer: string } | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const [inputValue, setInputValue] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [sessionId, setSessionId] = useState<string | null>(null);
@@ -697,10 +1052,37 @@ const ChatApp: React.FC = () => {
   const [hasInitialized, setHasInitialized] = useState(false);
   const [isCancellingTicket, setIsCancellingTicket] = useState(false);
   const [messageFeedback, setMessageFeedback] = useState<Map<string, 'yes' | 'no'>>(new Map());
+  // Earlier conversations, shown inside the widget (S14).
+  const [showHistory, setShowHistory] = useState(false);
+  const [showTyping, setShowTyping] = useState(false);
+  // A phone's back gesture goes one step back (form or history, then the chat), then minimizes (S13).
+  const backRef = useRef<(() => boolean) | null>(null);
   const [isRecording, setIsRecording] = useState(false);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
   const isProcessingRef = useRef(false);  // Prevent concurrent requests
+  const minimizePanel = useCallback(() => setIsMinimized(true), []);
+  const leaveBackStep = useBackGesture(!isMinimized, backRef, minimizePanel);
+  useEffect(() => {
+    backRef.current = () => {
+      if (ticketRequest) setTicketRequest(null);
+      else if (showHistory) setShowHistory(false);
+      else return false;
+      return true;
+    };
+  }, [ticketRequest, showHistory]);
+  const closeWidget = () => {
+    leaveBackStep();
+    setIsMinimized(true);
+  };
+  useEffect(() => {
+    if (!isLoading) {
+      setShowTyping(false);
+      return;
+    }
+    const timer = window.setTimeout(() => setShowTyping(true), TYPING_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [isLoading]);
   const cachedEmailRef = useRef<string | null>(null);  // Cache email to avoid silent loss on getProfile() failure
   // Bumped on every sign-out / account switch: a request started for the
   // previous account must not apply its result after that (sending,
@@ -1059,6 +1441,57 @@ const ChatApp: React.FC = () => {
     handleGuidedMenuSelect('welcome', selection, { fromLauncher: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [messages, pendingLauncherSelection, isLoading]);
+
+  // Someone who signed in to get an answer gets the chat back, with the conversation and the answer.
+  useEffect(() => {
+    if (isLocallyAuthenticated && hasResume()) setIsMinimized(false);
+  }, [isLocallyAuthenticated]);
+
+  useEffect(() => {
+    if (!isLocallyAuthenticated || !hasInitialized || !sessionId || isLoading || !isUserAuthenticated()) return;
+    const resume = takeResume();
+    if (!resume) return;
+    const generation = accountGenerationRef.current;
+    const thanks = Promise.resolve(getProfile({ skipAuthRedirect: true }))
+      .then((profile) => profile?.full_name?.trim().split(/\s+/)[0] || null)
+      .catch(() => null);
+    void thanks.then((first) => {
+      if (generation !== accountGenerationRef.current) return;
+      setMessages((prev) => {
+        // after a full page load only the welcome is here: show the earlier conversation again
+        const earlier = prev.length > 1 ? prev : [...prev, ...resume.transcript.map((line, i): Message => ({
+          id: `resumed-${i}`,
+          type: line.role === 'user' ? 'user' : 'assistant',
+          text: line.text,
+          timestamp: new Date(),
+          noFeedback: true,
+        }))];
+        return first
+          ? [...earlier, { id: 'resumed-thanks', type: 'assistant', text: `Thanks, ${first}.`, timestamp: new Date(), noFeedback: true }]
+          : earlier;
+      });
+      handleSendMessage(resume.question, { guided: true });
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isLocallyAuthenticated, hasInitialized, sessionId, isLoading]);
+
+  // Earlier conversations belong to whoever is signed in.
+  useEffect(() => {
+    if (!isLocallyAuthenticated) setShowHistory(false);
+  }, [isLocallyAuthenticated]);
+
+  // The signed-in home's plan line and "For you": asked for only once the chat is open for a signed-in
+  // person, never for a guest, and a failure simply shows neither.
+  useEffect(() => {
+    if (isMinimized || !isLocallyAuthenticated || homeSummary || !isUserAuthenticated()) return;
+    const generation = accountGenerationRef.current;
+    Promise.resolve(getDashboardSummary({ skipAuthRedirect: true }))
+      .then((summary) => {
+        if (generation === accountGenerationRef.current && summary?.plan) setHomeSummary(summary);
+      })
+      .catch(() => undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isMinimized, isLocallyAuthenticated]);
 
   // Guards against the guided-flow's delayed "next message" firing after
   // the widget (or the whole component) has gone away -- e.g. closed mid-delay.
@@ -1573,342 +2006,6 @@ const ChatApp: React.FC = () => {
     container.scrollTo({ top: container.scrollHeight, behavior: 'smooth' });
   };
 
-  // Keyed off the backend's own topic classification (`category`), not the
-  // user's raw question text. Matching against free-text was both
-  // inconsistent (most phrasings hit no keyword at all, so no suggestions
-  // showed) and wrong (a keyword could appear in an unrelated question and
-  // pull in an unrelated topic's suggestions). The backend's classification
-  // is already authoritative for what this answer is about -- piggyback on
-  // it instead of re-guessing.
-  //
-  // Every key below is a REAL category this backend returns -- discovered
-  // by probing /api/v1/chat/message with representative questions per
-  // domain and reading back the `category` field it actually classified
-  // them as (not guessed/invented). `unknown_login_issue` is deliberately
-  // excluded: it's the backend's generic "can you describe what's
-  // happening" clarifying fallback, always below the 0.7 confidence gate
-  // this function is only called behind -- it isn't a real topic, so there
-  // is nothing relevant to suggest for it. Each entry's questions are
-  // phrased to land back on one of this same set of categories, so a click
-  // leads to another real, confidently-answered topic rather than a
-  // dead end.
-  const getRelatedQuestions = (category: string, currentQuestion: string, previousQuestions: string[] = [], isAuthenticated: boolean = false): string[] => {
-    const normalizedCurrent = currentQuestion.toLowerCase().replace(/[^\w\s]/g, '').trim();
-
-    // Pre-login cross-links ("why can't I log in" / "reset my password")
-    // make no sense to suggest to someone already signed in -- verified live
-    // that each of these routes to a distinct topic, none circular back to
-    // profile_building/signup_update_registered_email themselves.
-    const profileBuildingRelated = isAuthenticated
-      ? [
-          '📧 How can I update my name or email address?',
-          '🚪 How do I sign out of my account?',
-          '🔄 Why do I keep getting signed out unexpectedly?',
-        ]
-      : [
-          '📧 How do I update my email address?',
-          '✅ What is included in the free plan?',
-          '🔑 How can I reset my password?',
-        ];
-    const signupUpdateEmailRelated = isAuthenticated
-      ? [
-          '👤 Where can I edit my profile details?',
-          '🚪 How do I sign out of my account?',
-          '🔄 Why do I keep getting signed out unexpectedly?',
-        ]
-      : [
-          '🔑 How can I reset my password?',
-          '👤 How can I edit my profile?',
-          '📧 How can I get help with OTP verification?',
-        ];
-    const signoutNotWorkingRelated = [
-      '🔄 Why do I keep getting signed out unexpectedly?',
-      '👤 How can I update my profile information?',
-      '📧 How can I update my registered email address?',
-    ];
-    const sessionUnexpectedSignoutRelated = [
-      '🚪 How do I sign out of my account?',
-      '👤 How can I update my profile information?',
-      '📧 How can I update my registered email address?',
-    ];
-
-    // Products & Features -- auth-aware sub-questions for the 6 main
-    // topics (Resume Building, Job Match, Mock Interview, Mock Test,
-    // Coding Assessment, English Assessment). Every phrase below was
-    // verified live against the backend to resolve to its intended,
-    // non-self-referencing, non-duplicate topic before being added.
-    //
-    // The guest main question for Resume Building resolves to
-    // resume_optimization (a hardcoded composite overview), while the
-    // authenticated one resolves to resume_builder (the specific KB
-    // topic) -- both are made auth-aware below, since either topic can
-    // also be reached directly via typed text regardless of auth state.
-    //
-    // Mock Interview, Mock Test, Coding Assessment, and English Assessment
-    // have NO sibling KB topics of their own (verified: every candidate
-    // "what topics are covered" / "how do I view my results" style
-    // sub-question either fails to route at all, or resolves back to the
-    // same topic as its own main question). Their sub-questions instead
-    // cross-link to each other -- a real, verified, non-duplicate
-    // "assessment cluster" -- rather than inventing granular sub-topics
-    // the KB does not have.
-    const resumeOptimizationRelated = isAuthenticated
-      ? [
-          '💡 How can I improve my existing resume?',
-          '📝 How can I create a cover letter?',
-          '📋 How can I upload my resume to get an ATS score?',
-        ]
-      : [
-          '✨ How can I create a resume?',
-          '💡 How can I improve my resume?',
-          '📝 Can CareerBot help me create a cover letter?',
-        ];
-    const resumeBuilderRelated = isAuthenticated
-      ? [
-          '💡 How can I improve my existing resume?',
-          '📝 How can I create a cover letter?',
-          '📋 How can I upload my resume to get an ATS score?',
-        ]
-      : [
-          '💡 How can I improve my resume?',
-          '📝 Can CareerBot help me create a cover letter?',
-          '📋 How can I upload my resume to get an ATS score?',
-        ];
-    const jobMatchRelated = isAuthenticated
-      ? [
-          '💼 How can I improve my match for a job?',
-          '🔍 How can I search for jobs that match my skills?',
-          '✨ How can I get AI suggestions to improve my resume?',
-        ]
-      : [
-          '💼 What does my job match score mean?',
-          '🔍 How can I search for jobs that match my skills?',
-          '✨ How can I get AI suggestions to improve my resume?',
-        ];
-    const mockInterviewLiveRelated = isAuthenticated
-      ? [
-          '🎭 How can I practice for another interview?',
-          '📊 Where can I take a Mock Test and see my results?',
-          '💻 Where can I practice coding problems and review my performance?',
-        ]
-      : [
-          '🎭 What types of interview questions can I practice?',
-          '📊 How do I take a mock test and check my results?',
-          '💻 How can I practice coding problems to assess my skills?',
-        ];
-    const mockTestRelated = isAuthenticated
-      ? [
-          '🎤 How can I start a Mock Interview and review my feedback?',
-          '💻 Where can I practice coding problems and review my performance?',
-          '🗣️ How can I take an English Assessment and review my performance?',
-        ]
-      : [
-          '🎤 How do I start a mock interview?',
-          '💻 How can I practice coding problems to assess my skills?',
-          '🗣️ Can I take an English assessment to check my speaking and writing skills?',
-        ];
-    const codingTestRelated = isAuthenticated
-      ? [
-          '📊 Where can I take a Mock Test and see my results?',
-          '🎤 How can I start a Mock Interview and review my feedback?',
-          '🗣️ How can I take an English Assessment and review my performance?',
-        ]
-      : [
-          '📊 How do I take a mock test and check my results?',
-          '🎤 How do I start a mock interview?',
-          '🗣️ Can I take an English assessment to check my speaking and writing skills?',
-        ];
-    const englishAssessmentRelated = isAuthenticated
-      ? [
-          '💻 Where can I practice coding problems and review my performance?',
-          '📊 Where can I take a Mock Test and see my results?',
-          '🎤 How can I start a Mock Interview and review my feedback?',
-        ]
-      : [
-          '💻 How can I practice coding problems to assess my skills?',
-          '📊 How do I take a mock test and check my results?',
-          '🎤 How do I start a mock interview?',
-        ];
-
-    const relatedMap: Record<string, string[]> = {
-      // Login & Account
-      forgot_password: [
-        "⚠️ Why can't I log in to my account?",
-        '🔒 What should I do if my account is locked?',
-        '📧 How can I get help with OTP verification?',
-      ],
-      social_signin_not_linking: [
-        '🔑 How can I reset my password?',
-        '🔒 What should I do if my account is locked?',
-        '👤 How do I update my email address?',
-      ],
-      otp_not_received: [
-        '🔑 How can I reset my password?',
-        '📧 How do I verify my email address?',
-        "⚠️ Why can't I log in to my account?",
-      ],
-      account_locked: [
-        '🔑 How can I reset my password?',
-        "⚠️ Why can't I log in to my account?",
-        '👤 How can I edit my profile?',
-      ],
-      otp_verification_not_completing: [
-        '📧 How can I get help with OTP verification?',
-        '🔑 How can I reset my password?',
-        '👤 How do I update my email address?',
-      ],
-      account_access_general_issue: [
-        '📧 Why am I not receiving the OTP?',
-        '🔑 How can I reset my password?',
-        '👤 How can I edit my profile?',
-      ],
-      signup_update_registered_email: signupUpdateEmailRelated,
-      profile_building: profileBuildingRelated,
-      signout_not_working: signoutNotWorkingRelated,
-      session_unexpected_signout: sessionUnexpectedSignoutRelated,
-
-      // Subscription & Billing
-      subscription_plans: [
-        '1️⃣ How can I upgrade my plan?',
-        '❌ Can I cancel my subscription?',
-        '💯 What is the refund policy?',
-      ],
-      refund_request: [
-        '💳 What payment methods do you accept?',
-        '❌ Can I cancel my subscription?',
-        '✅ What is included in the free plan?',
-      ],
-      upgrade_downgrade_plan: [
-        '✅ What is included in the free plan?',
-        '💳 What payment methods do you accept?',
-        '❌ Can I cancel my subscription?',
-      ],
-      cancel_subscription: [
-        '💯 What is the refund policy?',
-        '1️⃣ How can I upgrade my plan?',
-        '✅ What is included in the free plan?',
-      ],
-      payment_methods: [
-        '💰 I was charged twice, what do I do?',
-        '💯 What is the refund policy?',
-        '1️⃣ How can I upgrade my plan?',
-      ],
-      billing_dispute: [
-        '💳 What payment methods do you accept?',
-        '💯 What is the refund policy?',
-        '👤 What is my subscription plan?',
-      ],
-      account_subscription: [
-        '✅ What is included in the free plan?',
-        '❌ Can I cancel my subscription?',
-        '1️⃣ How can I upgrade my plan?',
-      ],
-
-      // Product Features
-      //
-      // '🎯 How does job match work?' used to appear as a cross-link in
-      // several buckets below -- it actually resolves to the smart_match
-      // topic (a different, free feature), not job_match, verified live.
-      // A later attempted fix ('✨ What is Smart Match and how is it
-      // different?') was never itself verified and turned out to resolve
-      // to unknown_login_issue -- a complete miss. The replacement below
-      // ('✨ What is Smart Match and how does it rank jobs for me?') is the
-      // one phrase that was actually confirmed live to resolve to
-      // smart_match at HIGH confidence; it now replaces every mislabeled
-      // occurrence consistently (products_features, job_search, job_match).
-      products_features: [
-        '✨ How can I create a resume?',
-        '✨ What is Smart Match and how does it rank jobs for me?',
-        '🎤 What is mock interview?',
-      ],
-      // resume_optimization is the hardcoded composite topic the guest
-      // main question ("What can CareerBot help me do with my resume?")
-      // resolves to; resume_builder is the specific KB topic the
-      // authenticated main question resolves to. Both made auth-aware
-      // above (resumeOptimizationRelated / resumeBuilderRelated) since
-      // either can also be reached directly via typed text.
-      resume_optimization: resumeOptimizationRelated,
-      resume_builder: resumeBuilderRelated,
-      resume_enhancer: [
-        '✨ How can I create a resume?',
-        '📋 What does resume parser do?',
-        '📝 How can I create a cover letter?',
-      ],
-      resume_parser: [
-        '✨ How can I create a resume?',
-        '💡 How can I improve my resume?',
-        '📝 How can I create a cover letter?',
-      ],
-      // Both spellings -- "cover_letter" is the JSON KB topic intent,
-      // "cover_letter_help" is the hardcoded LoginIntent spelling hit by
-      // the guest sub-question "Can CareerBot help me create a cover
-      // letter?" -- verified live, same duality pattern as elsewhere.
-      cover_letter: [
-        '✨ How can I create a resume?',
-        '💡 How can I improve my resume?',
-        '🔍 How can I search for jobs?',
-      ],
-      cover_letter_help: [
-        '✨ How can I create a resume?',
-        '💡 How can I improve my resume?',
-        '🔍 How can I search for jobs?',
-      ],
-      job_search: [
-        '✨ What is Smart Match and how does it rank jobs for me?',
-        '💼 What jobs match my skills and experience?',
-        '✨ How can I create a resume?',
-      ],
-      smart_match: [
-        '💼 What jobs match my skills and experience?',
-        '🔍 How can I search for jobs?',
-        '💡 How can I improve my resume?',
-      ],
-      job_match: jobMatchRelated,
-      mock_interview_live: mockInterviewLiveRelated,
-      mock_test: mockTestRelated,
-      interview_prep: [
-        '🎤 What is mock interview?',
-        '📊 What is mock test?',
-        '💡 How can I improve my resume?',
-      ],
-      coding_test: codingTestRelated,
-      english_assessment: englishAssessmentRelated,
-    };
-
-    const candidateQuestions = relatedMap[(category || '').toLowerCase()] || [];
-
-    if (candidateQuestions.length === 0) {
-      return [];
-    }
-
-
-    // Filter out: current question, previously asked questions, and duplicates
-    const filtered = candidateQuestions.filter((q) => {
-      const normalizedQ = q.toLowerCase().replace(/[^\w\s]/g, '').trim();
-
-      // Don't repeat the current question
-      if (normalizedQ === normalizedCurrent) return false;
-
-      // Don't repeat previously asked questions
-      if (previousQuestions.some(prev => {
-        const normalizedPrev = prev.toLowerCase().replace(/[^\w\s]/g, '').trim();
-        return normalizedPrev === normalizedQ;
-      })) return false;
-
-      return true;
-    });
-
-    // Fisher-Yates shuffle to avoid bias from Math.random() - 0.5
-    const shuffled = [...filtered];
-    for (let i = shuffled.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-    }
-    // Every bucket above has exactly 3 entries by design -- this just
-    // guards that invariant rather than relying on it silently.
-    return shuffled.slice(0, 3);
-  };
-
   const ensureToken = () => {
     let token = localStorage.getItem('access_token');
     if (!token) {
@@ -1940,13 +2037,16 @@ const ChatApp: React.FC = () => {
     const welcomeMessage: Message = {
       id: 'welcome',
       type: 'assistant',
-      text: `Hi! I'm CareerBot. 🤖 How can I help you today?`,
+      text: GUEST_GREETING,
+      home: true,
       timestamp: new Date(),
       // Same setting that used to gate the old always-visible quick-menu --
       // off means a plain welcome message with no guided options, as before.
-      menuOptions: settings.showSuggestedQuestions ? buildInitialMenuOptions() : undefined,
+      menuOptions: settings.showSuggestedQuestions ? buildHomeOptions(false) : undefined,
     };
     setMessages([welcomeMessage]);
+    setHomeSummary(null);
+    setTicketRequest(null);
     setAnsweredOptionGroupIds(new Set());
     guidedConversationEpochRef.current += 1;
     pendingGuidedStepRef.current = null;
@@ -2089,7 +2189,9 @@ const ChatApp: React.FC = () => {
     setTickets([]);
   };
 
-  const handleSendMessage = async (text?: string) => {
+  // `guided`: the text came from one of the bot's own buttons, which are written to be
+  // answerable for that user type; the api still enforces auth on personal data.
+  const handleSendMessage = async (text?: string, opts: { guided?: boolean; from?: QuestionAction } = {}) => {
     // Prevent concurrent requests (especially from double-clicks on related questions)
     if (isProcessingRef.current) {
       console.warn('Request already in progress, ignoring duplicate click');
@@ -2108,11 +2210,12 @@ const ChatApp: React.FC = () => {
       guidedMenuTimeoutRef.current = null;
       const pending = pendingGuidedStepRef.current;
       pendingGuidedStepRef.current = null;
-      if (pending?.kind === 'navigation') pending.run();
+      pending?.();
     }
 
     // Mark that we're processing a request
     isProcessingRef.current = true;
+    lastSendAnsweredRef.current = false;
     // A sign-out / account switch while this is in flight: drop the result
     // instead of showing it (or installing its session) for the next user.
     const generation = accountGenerationRef.current;
@@ -2130,6 +2233,20 @@ const ChatApp: React.FC = () => {
     setIsLoading(true);
 
     try {
+      // "I'm all set": close with what was covered, and offer to start over
+      if (!opts.guided && CLOSING_REQUEST.test(messageText.trim())) {
+        appendGuidedMessage(closingText(messages.filter((m) => m.type === 'user').map((m) => m.text)), [
+          { label: 'Start over', action: { kind: 'main-menu' }, chip: true },
+        ]);
+        return;
+      }
+
+      // a typed "my test won't start" is clarified, not guessed at
+      if (!opts.guided && TEST_PROBLEM.test(messageText)) {
+        appendGuidedMessage(MENUS['test-problem'].prompt, buildTopicOptions('test-problem'));
+        return;
+      }
+
       // Check if user is authenticated
       const isAuthenticated = isUserAuthenticated();
 
@@ -2137,14 +2254,16 @@ const ChatApp: React.FC = () => {
       const queryType = classifyQuery(messageText);
 
       // Check if guest user can answer this query
-      if (!isAuthenticated && !canGuestAnswer(queryType)) {
-        // Guest user asking an authenticated query
+      if (!opts.guided && !isAuthenticated && !canGuestAnswer(queryType)) {
+        // Guest user typing an authenticated query
         const authMessage = getAuthRequiredMessage(queryType);
         const loginPromptMessage: Message = {
           id: (Date.now() + 1).toString(),
           type: 'assistant',
           text: authMessage,
           timestamp: new Date(),
+          signInFor: messageText,
+          noFeedback: true,
         };
         setMessages((prev) => [...prev, loginPromptMessage]);
 
@@ -2197,10 +2316,22 @@ const ChatApp: React.FC = () => {
         const askSession = (id: string) =>
           sendSessionMessage(id, messageText).then((r) => ({
             answer: r.content,
+            source: r.source,
             confidence: r.confidence,
             category: r.category,
             sources: [] as string[],
+            requires_escalation: r.requires_escalation,
+            escalation_reason: r.escalation_reason ?? undefined,
+            suggestions: r.suggestions ?? [],
           }));
+        // The stateless endpoint has no history, so for a short reply ("yes") the
+        // bot's own last message goes along as context (see the api's
+        // seed_last_bot_message). Session messages need none: the server replays them.
+        const lastBotMessage = [...messages].reverse().find((m) => m.type === 'assistant' && !m.menuOptions)?.text;
+        const isShortReply = messageText.trim().split(/\s+/).length <= MAX_REPLY_CONTEXT_WORDS;
+        const botContext = isShortReply && lastBotMessage
+          ? { last_bot_message: lastBotMessage.slice(0, MAX_LAST_BOT_MESSAGE_CHARS) }
+          : undefined;
         const cleanupOrphanedSession = async (id: string) => {
           if (justCreatedSessionId !== id) return;
           try {
@@ -2251,7 +2382,7 @@ const ChatApp: React.FC = () => {
             try {
               data = replaced
                 ? await askSession(activeSessionId)
-                : await sendChatMessage(messageText, activeSessionId);
+                : await sendChatMessage(messageText, activeSessionId, botContext);
             } catch (sendError) {
               if (replaced) await cleanupOrphanedSession(activeSessionId);
               throw sendError;
@@ -2265,7 +2396,7 @@ const ChatApp: React.FC = () => {
             }]);
           }
         } else {
-          data = await sendChatMessage(messageText, activeSessionId ?? undefined);
+          data = await sendChatMessage(messageText, activeSessionId ?? undefined, botContext);
         }
         if (accountChanged()) return;
         // Check if we got a confident answer from the backend KB
@@ -2276,37 +2407,77 @@ const ChatApp: React.FC = () => {
           .filter(m => m.type === 'user')
           .map(m => m.text);
 
+        lastSendAnsweredRef.current = !!hasConfidentAnswer;
+
+        const menu = opts.from?.topic ?? topicForCategory(data.category, isLocallyAuthenticated);
+
+        const category = String(data.category || '').toLowerCase();
+        const openBilling = Boolean(hasConfidentAnswer) && isAuthenticated && !opts.from?.tryIt
+          && BILLING_CATEGORY.test(category);
+        const isAccountData = Boolean(hasConfidentAnswer) && isAuthenticated && ACCOUNT_DATA_CATEGORY.test(category);
+        const relatedChips = hasConfidentAnswer && menu
+          ? relatedOptions(menu, messageText, previousQuestions, opts.from?.problem || isAccountData ? 1 : 2)
+          : [];
+
         const assistantMessage: Message = {
           id: (Date.now() + 1).toString(),
           type: 'assistant',
-          text: hasConfidentAnswer ? data.answer : "❌ I couldn't find an answer to that question in our knowledge base. Please raise a support ticket and our team will help you!",
+          // A reply the bot was not sure about is still the backend's own honest wording
+          // ("I'm not sure about that ... I can also help you raise a support ticket"),
+          // not a fixed "couldn't find an answer" line that hides what it said.
+          text: data.answer?.trim()
+            ? data.answer
+            : "I couldn't find an answer to that. I can help you raise a support ticket if you'd like.",
           timestamp: new Date(),
           sources: data.sources || [],
-          relatedQuestions: hasConfidentAnswer ? getRelatedQuestions(data.category, messageText, previousQuestions, isLocallyAuthenticated) : [],
-          actionLink: hasConfidentAnswer ? getActionLink(data.category, isLocallyAuthenticated) ?? undefined : undefined,
+          // other questions of the same wireframe menu; with "Main menu" never more than three chips
+          related: isAccountData
+            ? [...MENUS.account.options.filter((o) => o.action.kind === 'topic'), ...relatedChips]
+            : relatedChips,
+          source: hasConfidentAnswer ? data.source ?? undefined : undefined,
+          openBilling,
+          offerTicket: opts.from?.problem || (!hasConfidentAnswer && data.category !== 'greeting'),
+          problem: opts.from?.problem,
+          tryIt: hasConfidentAnswer ? opts.from?.tryIt : undefined,
+          // one way to the page: a "Try it" button replaces the inline link
+          actionLink: hasConfidentAnswer && !opts.from?.tryIt && !openBilling
+            ? getActionLink(data.category, isLocallyAuthenticated) ?? undefined
+            : undefined,
+          noFeedback: data.category === 'greeting' || !hasConfidentAnswer,
         };
         setMessages((prev) => [...prev, assistantMessage]);
 
         if (settings.enableVoiceOutput) {
           playVoiceResponse(assistantMessage.text);
         }
+
+        // The user asked for a ticket or a human (or said "yes" to the bot's offer of
+        // one): after a beat to read the reply, continue on the ticket page, the same
+        // place the Contact Support option goes.
+        if (data.requires_escalation && EXPLICIT_TICKET_REASONS.has(data.escalation_reason ?? '')) {
+          const issue = [...previousQuestions].reverse().find((q) => q.trim().split(/\s+/).length > MAX_REPLY_CONTEXT_WORDS);
+          scheduleGuidedMessage(() => {
+            openTicketForm({ originalQuestion: issue, chatbotAnswer: lastBotMessage });
+          }, 800);
+        }
       }
     } catch (error) {
       if (accountChanged()) return;
       console.error('Failed to send message:', error);
 
-      const responseText = error instanceof Error ? error.message : 'Failed to get response from chatbot';
-
-      const demoMessage: Message = {
+      // never a raw error: say so plainly, keep the question, and offer both ways forward
+      const failedMessage: Message = {
         id: (Date.now() + 1).toString(),
         type: 'assistant',
-        text: responseText,
+        text: ERROR_TEXT,
         timestamp: new Date(),
+        retry: messageText,
+        noFeedback: true,
       };
-      setMessages((prev) => [...prev, demoMessage]);
+      setMessages((prev) => [...prev, failedMessage]);
 
       if (settings.enableVoiceOutput) {
-        playVoiceResponse(responseText);
+        playVoiceResponse(ERROR_TEXT);
       }
     } finally {
       setIsLoading(false);
@@ -2322,21 +2493,23 @@ const ChatApp: React.FC = () => {
   // hide the rest of that group immediately -- and rejects a second click
   // on the same group (rapid double-click, or clicking a different
   // sibling after the first already answered).
-  const handleRelatedQuestionSelect = (messageId: string, question: string) => {
-    if (answeredOptionGroupIds.has(messageId) || isProcessingRef.current) {
+  const handleRelatedQuestionSelect = (messageId: string, option: GuidedMenuOption) => {
+    if (option.action.kind !== 'question' || answeredOptionGroupIds.has(messageId) || isProcessingRef.current) {
       return;
     }
     setAnsweredOptionGroupIds((prev) => new Set(prev).add(messageId));
-    handleSendMessage(question);
+    handleSendMessage(option.action.question, { guided: true, from: option.action });
   };
 
-  const appendGuidedMessage = (text: string, menuOptions?: GuidedMenuOption[]) => {
+  const appendGuidedMessage = (text: string, menuOptions?: GuidedMenuOption[], home = false) => {
     const message: Message = {
       id: `guided-bot-${Date.now()}-${guidedMessageSeqRef.current++}`,
       type: 'assistant',
       text,
       timestamp: new Date(),
       menuOptions,
+      home,
+      noFeedback: true,
     };
     setMessages((prev) => [...prev, message]);
   };
@@ -2346,11 +2519,11 @@ const ChatApp: React.FC = () => {
   // timer first (defensive -- handleGuidedMenuSelect's own busy guard should
   // already prevent two ever being in flight at once) so a message can never
   // be appended twice from an overlapping schedule.
-  const scheduleGuidedMessage = (run: () => void, delayMs: number = 1200, kind: GuidedStepKind = 'navigation') => {
+  const scheduleGuidedMessage = (run: () => void, delayMs: number = 1200) => {
     if (guidedMenuTimeoutRef.current) {
       clearTimeout(guidedMenuTimeoutRef.current);
     }
-    pendingGuidedStepRef.current = { run, kind };
+    pendingGuidedStepRef.current = run;
     guidedMenuTimeoutRef.current = setTimeout(() => {
       guidedMenuTimeoutRef.current = null;
       pendingGuidedStepRef.current = null;
@@ -2378,24 +2551,31 @@ const ChatApp: React.FC = () => {
     // flight, (3) clicking while an earlier guided click's delayed message
     // hasn't landed yet -- all three would otherwise risk duplicate or
     // out-of-order messages.
-    if ((!fromLauncher && answeredOptionGroupIds.has(messageId)) || isProcessingRef.current || guidedMenuTimeoutRef.current) {
+    // The three welcome suggestions are permanent: they never collapse, so they are never marked
+    // answered. Rapid repeat clicks are still dropped by the in-flight guards below.
+    const isWelcomeSuggestion = messageId === 'welcome';
+    if ((!fromLauncher && !isWelcomeSuggestion && answeredOptionGroupIds.has(messageId)) || isProcessingRef.current || guidedMenuTimeoutRef.current) {
       return;
     }
-    setAnsweredOptionGroupIds((prev) => new Set(prev).add(messageId));
+    if (option.action.kind === 'ticket') {
+      // the choices stay: the person may come straight back from the form
+      openTicketForm();
+      return;
+    }
+    if (!isWelcomeSuggestion) setAnsweredOptionGroupIds((prev) => new Set(prev).add(messageId));
 
     const { action, label } = option;
 
     if (action.kind === 'question') {
-      const { topic } = action;
       const epoch = guidedConversationEpochRef.current;
       const generation = accountGenerationRef.current;
-      await handleSendMessage(action.question);
+      await handleSendMessage(action.question, { guided: true, from: action });
       // New Chat / Close / account switch while the answer loaded: that
       // conversation is gone, so no follow-up for it.
       if (epoch !== guidedConversationEpochRef.current || generation !== accountGenerationRef.current) return;
-      scheduleGuidedMessage(() => {
-        appendGuidedMessage('Is there anything else I can help with?', buildFollowUpOptions(topic));
-      }, 1200, 'follow-up');
+      // The conversation stops here and waits for the user: no "anything else?" prompt and no
+      // extra buttons. A reply the bot could not answer already says so (and offers a ticket) in its
+      // own text, and the "Raise a support ticket" link stays under the input.
       return;
     }
 
@@ -2414,64 +2594,58 @@ const ChatApp: React.FC = () => {
       case 'topic': {
         const topic = action.topic;
         scheduleGuidedMessage(() => {
-          appendGuidedMessage(GUIDED_TOPIC_PROMPTS[topic], buildTopicQuestionOptions(topic, isLocallyAuthenticated));
+          appendGuidedMessage(MENUS[topic].prompt, buildTopicOptions(topic));
         });
         break;
       }
-      case 'support-menu':
+      case 'main-menu':
         scheduleGuidedMessage(() => {
-          appendGuidedMessage('Sure — what do you need help with?', buildSupportMenuOptions());
+          appendGuidedMessage(MAIN_MENU_PROMPT, buildHomeOptions(isLocallyAuthenticated), true);
         });
         break;
-      case 'initial-menu':
+      case 'tickets':
         scheduleGuidedMessage(() => {
-          appendGuidedMessage('No problem! What would you like to know?', buildInitialMenuOptions());
-        });
-        break;
-      case 'continue-or-explore': {
-        const topic = action.topic;
-        scheduleGuidedMessage(() => {
-          appendGuidedMessage(
-            'Would you like to continue with this topic, or explore something different?',
-            buildContinueOrExploreOptions(topic),
-          );
-        });
-        break;
-      }
-      case 'continue-topic': {
-        const topic = action.topic;
-        // Reuses the exact same KB question data as the initial topic
-        // list (buildTopicQuestionOptions), just filtered against what's
-        // already been asked this conversation -- captured now, from the
-        // current messages, not re-read inside the delayed callback below,
-        // so a later message landing in between can't change this list
-        // out from under the decision the user just made.
-        const alreadyAsked = new Set(messages.filter((m) => m.type === 'user').map((m) => m.text));
-        const remaining = buildTopicQuestionOptions(topic, isLocallyAuthenticated).filter(
-          (opt) => opt.action.kind !== 'question' || !alreadyAsked.has(opt.action.question),
-        );
-        scheduleGuidedMessage(() => {
-          if (remaining.length === 0) {
-            appendGuidedMessage("You've already asked about everything in this topic! What would you like to know?", buildInitialMenuOptions());
-          } else {
-            appendGuidedMessage('Sure — here are the remaining questions on this topic:', remaining);
-          }
-        });
-        break;
-      }
-      case 'contact-support':
-        // Shorter delay -- just a beat after the echoed choice before the
-        // redirect, rather than an instant, jarring navigation.
-        scheduleGuidedMessage(() => {
-          redirectToTicketPage();
+          setIsMinimized(true);
+          router.push('/dashboard/support-history?tab=tickets');
         }, 600);
         break;
-      case 'all-set':
-        scheduleGuidedMessage(() => {
-          appendGuidedMessage('Glad I could help! Feel free to start a new conversation anytime. 😊');
-        });
-        break;
     }
+  };
+
+  // Opens the ticket form in place of the conversation. A guest whose question is not about logging
+  // in is told the limit by the form; the server enforces it.
+  const openTicketForm = (context: { originalQuestion?: string; chatbotAnswer?: string } = {}) => {
+    const asked = context.originalQuestion
+      ?? [...messages].reverse().find((m) => m.type === 'user' && !m.id.startsWith('guided-user-'))?.text
+      ?? '';
+    setTicketRequest({
+      category: LOGIN_AREA.test(asked) ? 'login_access' : 'general',
+      prefill: asked,
+      answer: context.chatbotAnswer || '',
+    });
+  };
+
+  const handleTicketCreated = (ticketCard: TicketConfirmation) => {
+    setTicketRequest(null);
+    setMessages((prev) => [...prev, {
+      id: `ticket-${Date.now()}`,
+      type: 'system',
+      text: `Ticket #${ticketCard.number} created`,
+      timestamp: new Date(),
+      ticketCard,
+    }]);
+    if (ticketCard.signedIn) loadTickets();
+  };
+
+  // Keeps what a guest was doing so the chat can carry on after they sign in.
+  const signInAndResume = (question: string) => {
+    saveResume({
+      question,
+      transcript: messages
+        .filter((m) => m.type !== 'system')
+        .map((m) => ({ role: m.type === 'user' ? 'user' as const : 'bot' as const, text: m.text })),
+    });
+    window.dispatchEvent(new CustomEvent('chatbot:action', { detail: { action: 'login' } }));
   };
 
   // A guest clicked one of the 3 options directly on the launcher's
@@ -3107,36 +3281,69 @@ const ChatApp: React.FC = () => {
             with, so picking one here jumps straight into that path
             (handleLauncherOptionSelect) instead of requiring an extra
             "open chat, then pick an option" step. */}
-        {!isLocallyAuthenticated && !guestGreetingDismissed && (
-          <div className="greeting-popup-card">
-            <button
-              className="greeting-popup-close"
-              onClick={() => setGuestGreetingDismissed(true)}
-              aria-label="Dismiss"
-              title="Dismiss"
-            >
-              ✕
-            </button>
+        <div
+          ref={greetingZoneRef}
+          className="launcher-hover-zone"
+          onPointerEnter={(e) => {
+            if (e.pointerType !== 'touch') openGreeting();
+          }}
+          onPointerLeave={(e) => {
+            if (e.pointerType !== 'touch') scheduleGreetingClose();
+          }}
+          onFocus={(e) => {
+            // Keyboard focus only: a touch/mouse tap also focuses the button and must not count.
+            let keyboardFocus = false;
+            try {
+              keyboardFocus = (e.target as HTMLElement).matches(':focus-visible');
+            } catch {
+              keyboardFocus = false;
+            }
+            if (keyboardFocus) openGreeting();
+          }}
+          onBlur={(e) => {
+            if (!greetingZoneRef.current?.contains(e.relatedTarget as Node | null)) scheduleGreetingClose();
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape' && greetingOpen) dismissGreeting();
+          }}
+        >
+        {!isLocallyAuthenticated && !guestGreetingDismissed && greetingOpen && (
+          <div className="greeting-popup-card" role="region" aria-label="CareerBOT Assistant">
             <div className="greeting-popup-header">
-              <span className="greeting-popup-icon">🤖</span>
-              <span className="greeting-popup-title">{selectedApp} Support</span>
+              <span className="greeting-popup-icon" aria-hidden="true">
+                <Image src="/assets/icons/Logo.png" alt="" width={22} height={22} />
+              </span>
+              <span className="greeting-popup-heading">
+                <span className="greeting-popup-title">CareerBOT</span>
+                <span className="greeting-popup-status">
+                  <span className="greeting-popup-status-dot" aria-hidden="true" />
+                  Online
+                </span>
+              </span>
+              <button
+                className="greeting-popup-close"
+                onClick={dismissGreeting}
+                aria-label="Dismiss"
+                title="Dismiss"
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+                  <path d="M6 6l12 12M18 6L6 18" />
+                </svg>
+              </button>
             </div>
             <div className="greeting-popup-scroll">
-              <p className="greeting-popup-text">
-                Welcome! Whether you&apos;re exploring our features or need specific help, we&apos;re here for you.
-              </p>
-              <p className="greeting-popup-question">How can I help you today?</p>
-              <div className="greeting-popup-options">
-                {buildInitialMenuOptions().map((option, idx) => (
-                  <button
-                    key={idx}
-                    className="greeting-popup-option-btn"
-                    onClick={() => handleLauncherOptionSelect(option)}
-                    title={option.label}
-                  >
-                    <span className="option-label">{option.label}</span>
-                  </button>
-                ))}
+              <div className="greeting-popup-info">
+                <h2 className="greeting-popup-info-title">Need career guidance?</h2>
+                <p className="greeting-popup-info-text">
+                  Get instant help with resumes, interviews, and job applications.
+                </p>
+                <button
+                  type="button"
+                  className="greeting-popup-cta"
+                  onClick={() => setIsMinimized(false)}
+                >
+                  Ask CareerBOT
+                </button>
               </div>
             </div>
           </div>
@@ -3145,12 +3352,30 @@ const ChatApp: React.FC = () => {
         <div className="launcher-container launcher-single">
           <button
             className="floating-chat-button"
-            onClick={() => setIsMinimized(false)}
+            onPointerDown={(e) => {
+              launcherPointerTypeRef.current = e.pointerType || 'mouse';
+            }}
+            onClick={() => {
+              // Touch has no hover: the first tap reveals the welcome popup (guests, not yet
+              // dismissed) and the next tap opens the full chat. Mouse/keyboard clicks open the chat.
+              if (
+                launcherPointerTypeRef.current === 'touch' &&
+                !isLocallyAuthenticated &&
+                !guestGreetingDismissed &&
+                !greetingOpen
+              ) {
+                launcherPointerTypeRef.current = 'mouse';
+                openGreeting();
+                return;
+              }
+              setIsMinimized(false);
+            }}
             title="Chatbot Support"
             aria-label="Chatbot Support"
           >
             <MessageIcon className={!isLocallyAuthenticated ? 'message-icon-rotate' : undefined} />
           </button>
+        </div>
         </div>
       </div>
     );
@@ -3178,20 +3403,100 @@ const ChatApp: React.FC = () => {
           </div>
 
           <div className="header-actions">
-            <button className="minimize-btn" onClick={() => setIsMinimized(true)} title="Minimize (collapse and keep conversation)">
-              ↙↗
+            {isLocallyAuthenticated && isUserAuthenticated() && (
+              <button
+                className="minimize-btn"
+                onClick={() => {
+                  setTicketRequest(null);
+                  setShowHistory(true);
+                }}
+                title="History"
+                aria-label="History"
+              >
+                <HistoryIcon size={16} aria-hidden="true" />
+              </button>
+            )}
+            <button className="minimize-btn" onClick={closeWidget} title="Minimize (collapse and keep conversation)" aria-label="Minimize">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M6 12h12" />
+              </svg>
             </button>
 
-            <button className="close-btn-header" onClick={() => { startNewChat(); setIsMinimized(true); }} title="Close (saves conversation and returns to launcher)">
-              ×
+            {/* Close keeps the chat too; "New Chat" below is the explicit way to clear it. */}
+            <button className="close-btn-header" onClick={closeWidget} title="Close (your chat is kept)" aria-label="Close">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M6 6l12 12M18 6L6 18" />
+              </svg>
             </button>
           </div>
         </header>
 
-        {/* Messages Area */}
-        <div className="messages-container" ref={messagesContainerRef}>
+        {ticketRequest && (
+          <div className="wf-ticket wf-tailwind">
+            <TicketPanel
+              category={ticketRequest.category}
+              prefill={ticketRequest.prefill}
+              lastAnswer={ticketRequest.answer || null}
+              onBack={() => setTicketRequest(null)}
+              onCreated={handleTicketCreated}
+              onSignIn={() => signInAndResume('Talk to support')}
+              onFullPage={(_signedIn, description) => redirectToTicketPage({ originalQuestion: description, chatbotAnswer: ticketRequest.answer })}
+            />
+          </div>
+        )}
+
+        {showHistory && !ticketRequest && isLocallyAuthenticated && (
+          <div className="wf-ticket wf-tailwind" key={userName}>
+            <HistoryPanel
+              onBack={() => setShowHistory(false)}
+              onNewChat={() => {
+                setShowHistory(false);
+                startNewChat();
+              }}
+              onFullHistory={() => {
+                // a full page, not a widget view: collapse the panel so it does not cover it
+                setShowHistory(false);
+                setIsMinimized(true);
+                router.push('/dashboard/support-history');
+              }}
+            />
+          </div>
+        )}
+
+        {/* Messages Area: hidden, not removed, while the ticket form or the history is open */}
+        <div
+          className="messages-container"
+          ref={messagesContainerRef}
+          hidden={!!ticketRequest || showHistory}
+          role="log"
+          aria-live="polite"
+          aria-relevant="additions"
+          aria-label="Conversation"
+        >
           {messages.map((message, messageIndex) => {
             const isLastMessage = messageIndex === messages.length - 1;
+            const isHome = !!message.home;
+            const openTickets = tickets.filter((ticket) => CANCELLABLE_TICKET_STATUSES.has(ticket.status)).length;
+            const options = isHome && message.menuOptions ? buildHomeOptions(isLocallyAuthenticated) : message.menuOptions;
+            // under the home: "Popular" for guests, "For you" for signed-in people
+            const homeChips = isHome ? (isLocallyAuthenticated ? forYouOptions(lastAtsScore(homeSummary?.recent_activity) ?? homeSummary?.best_scores?.ats_score) : POPULAR) : [];
+
+            if (message.ticketCard) {
+              return (
+                <div key={message.id} className="wf-tailwind" ref={isLastMessage ? lastMessageRef : undefined}>
+                  <TicketCard
+                    ticket={message.ticketCard}
+                    live={isLastMessage && !answeredOptionGroupIds.has(message.id)}
+                    disabled={isLoading}
+                    onViewTickets={() => {
+                      setIsMinimized(true);
+                      router.push('/dashboard/support-history?tab=tickets');
+                    }}
+                    onMainMenu={() => handleGuidedMenuSelect(message.id, MAIN_MENU_OPTION)}
+                  />
+                </div>
+              );
+            }
 
             if (message.type === 'system' && message.ticket) {
               const meta = STATUS_META[message.ticket.status] || STATUS_META.open;
@@ -3253,7 +3558,9 @@ const ChatApp: React.FC = () => {
                     // itself -- so it's still appended independently below.
                     return (
                       <div className="message-text">
-                        {renderMarkdownText(message.text)}
+                        {renderMarkdownText(
+                          message.id === 'welcome' && isLocallyAuthenticated ? signedInGreeting(userName) : message.text,
+                        )}
                         {message.actionLink && (
                           <>
                             {' '}
@@ -3292,88 +3599,202 @@ const ChatApp: React.FC = () => {
                       instance of the same group reappearing later --
                       "I have more questions", revisiting a topic -- is its
                       own new message, unaffected by this one collapsing. */}
-                  {message.relatedQuestions && message.relatedQuestions.length > 0 && !answeredOptionGroupIds.has(message.id) && (
+                  {message.source && <p className="wf-answer-source">Source: {message.source}</p>}
+                  {message.openBilling && (
+                    <div className="wf-actions">
+                      <a className="wf-action" href={BILLING_SETTINGS_PATH}>Open billing settings</a>
+                    </div>
+                  )}
+                  {message.tryIt && (
+                    <div className="wf-actions">
+                      <a className="wf-action" href={message.tryIt}>Try it</a>
+                      {!isLocallyAuthenticated && (
+                        <button
+                          type="button"
+                          className="related-question-btn"
+                          onClick={() => window.dispatchEvent(new CustomEvent('chatbot:action', { detail: { action: 'login' } }))}
+                        >
+                          <span className="option-label">Sign up free</span>
+                        </button>
+                      )}
+                    </div>
+                  )}
+
+                  {isHome && isLocallyAuthenticated && message.menuOptions && !answeredOptionGroupIds.has(message.id)
+                    && planLine(homeSummary?.plan) && (
+                    <button
+                      type="button"
+                      className="wf-plan-strip"
+                      disabled={isLoading}
+                      onClick={() => handleGuidedMenuSelect(message.id, buildHomeOptions(true)[1])}
+                    >
+                      {planLine(homeSummary?.plan)}
+                    </button>
+                  )}
+
+                  {/* Under an answer: other questions of the same menu, a ticket when it helps, and
+                      the main menu. */}
+                  {message.type === 'assistant' && message.id !== 'welcome' && !isHome && !message.menuOptions
+                    && !message.signInFor && !message.retry && !answeredOptionGroupIds.has(message.id)
+                    && (message.related || message.offerTicket) && (
                     <div className="related-questions">
-                      <div className="related-questions-label">Related questions:</div>
+                      {message.related && message.related.length > 0 && (
+                        <div className="related-questions-label">Related questions:</div>
+                      )}
                       <div className="related-questions-list">
-                        {message.relatedQuestions.map((question, idx) => (
+                        {message.related?.map((option) => (
                           <button
-                            key={idx}
+                            key={option.label}
                             className="related-question-btn"
-                            onClick={() => handleRelatedQuestionSelect(message.id, question)}
+                            onClick={() => option.action.kind === 'question'
+                              ? handleRelatedQuestionSelect(message.id, option)
+                              : handleGuidedMenuSelect(message.id, option)}
                             disabled={isLoading}
-                            // The visible label is CSS-truncated to one line
-                            // (text-overflow: ellipsis) -- title surfaces the
-                            // full question on hover so nothing is lost; a
-                            // screen reader already gets the full text from
-                            // the button's own content regardless of the
-                            // visual clipping.
-                            title={isLoading ? 'Please wait for the previous response' : question}
-                            style={{ opacity: isLoading ? 0.5 : 1, cursor: isLoading ? 'not-allowed' : 'pointer' }}
+                            title={isLoading ? 'Please wait for the previous response' : option.label}
                           >
-                            <span className="option-label">{question}</span>
+                            <span className="option-label">{option.label}</span>
+                          </button>
+                        ))}
+                        {message.offerTicket && (
+                          <button
+                            className="related-question-btn"
+                            onClick={() => openTicketForm({ originalQuestion: findPrecedingUserQuestion(messageIndex), chatbotAnswer: message.text })}
+                          >
+                            <span className="option-label">{message.problem ? 'Still broken?' : 'Raise a ticket'}</span>
+                          </button>
+                        )}
+                        <button
+                          className="related-question-btn"
+                          onClick={() => handleGuidedMenuSelect(message.id, MAIN_MENU_OPTION)}
+                          disabled={isLoading}
+                        >
+                          <span className="option-label">Main menu</span>
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {(message.signInFor || message.retry) && isLastMessage && (
+                    <div className="related-questions">
+                      <div className="related-questions-list">
+                        <button
+                          className="related-question-btn"
+                          disabled={isLoading}
+                          onClick={() => message.signInFor
+                            ? signInAndResume(message.signInFor)
+                            : handleSendMessage(message.retry, { guided: true })}
+                        >
+                          <span className="option-label">{message.signInFor ? 'Sign in' : 'Try again'}</span>
+                        </button>
+                        <button
+                          className="related-question-btn"
+                          onClick={() => message.signInFor
+                            ? inputRef.current?.focus()
+                            : openTicketForm({ originalQuestion: message.retry })}
+                        >
+                          <span className="option-label">{message.signInFor ? 'Ask something else' : 'Raise a ticket'}</span>
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {options && options.length > 0 && !answeredOptionGroupIds.has(message.id) && (
+                    <div className="guided-menu-options">
+                      {options.map((option) => {
+                        const label = isHome && option.label === 'Talk to support' && isLocallyAuthenticated && openTickets > 0
+                          ? `${option.label} (${openTickets} open ticket${openTickets === 1 ? '' : 's'})`
+                          : option.label;
+                        return (
+                          <button
+                            key={option.label}
+                            // next steps ("Main menu") use the smaller related-question style
+                            className={option.chip ? 'related-question-btn' : 'guided-menu-btn'}
+                            onClick={() => handleGuidedMenuSelect(message.id, option)}
+                            disabled={isLoading}
+                            title={label}
+                          >
+                            <span className="option-label">{label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {isHome && message.menuOptions && homeChips.length > 0 && !answeredOptionGroupIds.has(message.id) && (
+                    <div className="related-questions">
+                      <div className="related-questions-label">{isLocallyAuthenticated ? 'For you:' : 'Popular:'}</div>
+                      <div className="related-questions-list">
+                        {homeChips.map((option) => (
+                          <button
+                            key={option.label}
+                            className="related-question-btn"
+                            disabled={isLoading}
+                            // the welcome stays as it is: a popular question does not collapse its menu
+                            onClick={() => option.action.kind === 'question'
+                              && handleSendMessage(option.action.question, { guided: true, from: option.action })}
+                          >
+                            <span className="option-label">{option.label}</span>
                           </button>
                         ))}
                       </div>
                     </div>
                   )}
 
-                  {message.menuOptions && message.menuOptions.length > 0 && !answeredOptionGroupIds.has(message.id) && (
-                    <div className="guided-menu-options">
-                      {message.menuOptions.map((option, idx) => (
-                        <button
-                          key={idx}
-                          className="guided-menu-btn"
-                          onClick={() => handleGuidedMenuSelect(message.id, option)}
-                          disabled={isLoading}
-                          // Same reasoning as related-question-btn's title
-                          // above -- full text available on hover once the
-                          // label is CSS-truncated to a single line.
-                          title={option.label}
-                        >
-                          <span className="option-label">{option.label}</span>
-                        </button>
-                      ))}
-                    </div>
-                  )}
-
-                  {message.type === 'assistant' && message.id !== 'welcome' && message.id !== 'error' && !message.menuOptions && (
+                  {message.type === 'assistant' && message.id !== 'welcome' && message.id !== 'error' && !message.menuOptions && !message.noFeedback && (
                     <div className="message-feedback">
-                      {!messageFeedback.has(message.id) ? (
-                        <div className="feedback-question">
-                          <span className="feedback-text">Was this helpful?</span>
+                      <div className="wf-feedback" role="group" aria-label="Was this answer helpful?">
+                        <span className="wf-feedback-label">Helpful?</span>
+                        {([
+                          { value: 'yes', name: 'Mark as helpful', Icon: ThumbsUp },
+                          { value: 'no', name: 'Mark as not helpful', Icon: ThumbsDown },
+                        ] as const).map(({ value, name, Icon }) => (
+                          // one choice at a time: picking the other thumb moves the selection
                           <button
-                            className="feedback-btn feedback-yes"
-                            onClick={() => setMessageFeedback((prev) => new Map([...prev, [message.id, 'yes']]))}
-                            title="Mark as helpful"
+                            key={value}
+                            type="button"
+                            className={`wf-thumb wf-thumb-${value}`}
+                            aria-pressed={messageFeedback.get(message.id) === value}
+                            onClick={() => setMessageFeedback((prev) => new Map([...prev, [message.id, value]]))}
+                            title={name}
+                            aria-label={name}
                           >
-                            👍 Yes
+                            <Icon size={16} strokeWidth={1.5} aria-hidden="true" />
                           </button>
+                        ))}
+                      </div>
+                      {messageFeedback.get(message.id) === 'yes' && (
+                        <p className="wf-feedback-note" role="status">Thanks for your feedback.</p>
+                      )}
+                      {messageFeedback.get(message.id) === 'no' && (
+                        <div className="wf-feedback-why">
+                          {feedbackReasons.has(message.id) ? (
+                            <p className="wf-feedback-note" role="status">Thanks for your feedback.</p>
+                          ) : (
+                            <>
+                              <p className="wf-feedback-note">Thanks for telling me. What was wrong?</p>
+                              {FEEDBACK_REASONS.map((reason) => (
+                                <button
+                                  key={reason}
+                                  type="button"
+                                  className="wf-reason"
+                                  onClick={() => setFeedbackReasons((prev) => new Set(prev).add(message.id))}
+                                >
+                                  {reason}
+                                </button>
+                              ))}
+                            </>
+                          )}
                           <button
-                            className="feedback-btn feedback-no"
-                            onClick={() => setMessageFeedback((prev) => new Map([...prev, [message.id, 'no']]))}
-                            title="Mark as not helpful"
+                            type="button"
+                            className="wf-action"
+                            onClick={() => openTicketForm({
+                              originalQuestion: findPrecedingUserQuestion(messageIndex),
+                              chatbotAnswer: message.text,
+                            })}
                           >
-                            👎 No
+                            Talk to support
                           </button>
                         </div>
-                      ) : messageFeedback.get(message.id) === 'no' ? (
-                        <div className="feedback-not-helpful">
-                          <p>Sorry, I couldn&apos;t help with that.</p>
-                          <p>
-                            <button
-                              className="link-btn"
-                              onClick={() => redirectToTicketPage({
-                                originalQuestion: findPrecedingUserQuestion(messageIndex),
-                                chatbotAnswer: message.text,
-                              })}
-                            >
-                              Raise a support ticket →
-                            </button>
-                          </p>
-                        </div>
-                      ) : (
-                        <div className="feedback-thanks">✓ Thanks for your feedback!</div>
                       )}
                     </div>
                   )}
@@ -3385,7 +3806,7 @@ const ChatApp: React.FC = () => {
             );
           })}
 
-          {isLoading && (
+          {showTyping && (
             <div className="message assistant">
               <div className="message-avatar">
                 <span className="avatar-circle bot-avatar">🤖</span>
@@ -3402,10 +3823,11 @@ const ChatApp: React.FC = () => {
         </div>
 
         {/* Input Area */}
-        <div className="input-section">
+        <div className="input-section" hidden={!!ticketRequest || showHistory}>
           <div className="input-controls-row">
             <div className="input-wrapper">
               <input
+                ref={inputRef}
                 type="text"
                 value={inputValue}
                 onChange={(e) => setInputValue(e.target.value)}
@@ -3415,7 +3837,7 @@ const ChatApp: React.FC = () => {
                     handleSendMessage();
                   }
                 }}
-                placeholder="Type your question..."
+                placeholder="Ask anything..."
                 className="message-input"
                 disabled={isLoading}
               />
@@ -3425,16 +3847,16 @@ const ChatApp: React.FC = () => {
               onClick={() => handleSendMessage()}
               disabled={!inputValue.trim() || isLoading}
               title="Send"
+              aria-label="Send"
             >
-              ➤
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z" />
+              </svg>
             </button>
           </div>
 
-          {/* Bottom Navigation Tabs -- New Chat starts a fresh conversation
-              in place; History leaves the widget entirely for the
-              dashboard's Support & History page, which now owns both
-              conversation history and ticket management (see that page's
-              own file for the listing/raise-ticket UI this replaced here). */}
+          {/* Bottom bar: New Chat starts a fresh conversation in place. History is in the header; the
+              dashboard's Support & History page still owns searching, deleting and ticket management. */}
           <div className="bottom-nav">
             <button
               className="nav-tab"
@@ -3448,30 +3870,9 @@ const ChatApp: React.FC = () => {
               </svg>
               <span>New Chat</span>
             </button>
-            {isLocallyAuthenticated && isUserAuthenticated() && (
-              <button
-                className="nav-tab"
-                onClick={() => {
-                  // Support & History is a full page, not a widget view --
-                  // collapse the floating panel first so it doesn't sit on
-                  // top of that page obstructing it.
-                  setIsMinimized(true);
-                  router.push('/dashboard/support-history');
-                }}
-                title="History"
-              >
-                <svg className="nav-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <circle cx="12" cy="12" r="10" />
-                  <polyline points="12 6 12 12 16 14" />
-                </svg>
-                <span>History</span>
-              </button>
-            )}
           </div>
 
-          <p className="input-footer">
-            Can&apos;t find an answer? <button className="link-btn" onClick={() => redirectToTicketPage()}>Raise a support ticket</button>
-          </p>
+          {!isLocallyAuthenticated && <p className="wf-source-note">{FOOTER_NOTE}</p>}
         </div>
       </main>
 
@@ -3520,7 +3921,7 @@ const ChatApp: React.FC = () => {
                         disabled={isSendingOtp || !ticketEmail.trim() || otpCooldownSeconds > 0}
                         style={{
                           padding: '11px 16px',
-                          backgroundColor: (isSendingOtp || otpCooldownSeconds > 0) ? '#cbd5e1' : '#1f5fb7',
+                          backgroundColor: (isSendingOtp || otpCooldownSeconds > 0) ? '#cbd5e1' : '#2557a7',
                           color: 'white',
                           border: 'none',
                           borderRadius: '8px',
@@ -3804,7 +4205,7 @@ const ChatApp: React.FC = () => {
                   width: '100%',
                   padding: '12px 24px',
                   marginTop: '20px',
-                  backgroundColor: isSendingOtp || otpCode.length !== 6 ? '#cbd5e1' : '#1f5fb7',
+                  backgroundColor: isSendingOtp || otpCode.length !== 6 ? '#cbd5e1' : '#2557a7',
                   color: 'white',
                   border: 'none',
                   borderRadius: '8px',
@@ -3824,7 +4225,7 @@ const ChatApp: React.FC = () => {
                   padding: '10px 24px',
                   marginTop: '12px',
                   backgroundColor: isSendingOtp || otpCooldownSeconds > 0 ? '#f3f4f6' : '#fff',
-                  color: isSendingOtp || otpCooldownSeconds > 0 ? '#9ca3af' : '#1f5fb7',
+                  color: isSendingOtp || otpCooldownSeconds > 0 ? '#9ca3af' : '#2557a7',
                   border: '1px solid #e5e7eb',
                   borderRadius: '8px',
                   fontWeight: '600',
