@@ -37,7 +37,10 @@ import logger from "@/lib/logger";
 import { STYLE_CATALOGUES, CATALOGUE_LAYOUT_MAP, HeaderLayout, catalogueDegreeBold } from "../_utils/templateStyles";
 import { formatEnhancedScore, getEnhancedCurrentScore, roundScoreForDisplay } from "../_utils/enhancedScore";
 import { useCatalogues } from "@/hooks/useCatalogues";
-import { getAppliedCareerTemplate, resolveAccountEmail } from "../../../templates/_utils/activeTemplateDomain";
+import { getAppliedCareerTemplate, resolveAccountEmail, useAccountEmail } from "../../../templates/_utils/activeTemplateDomain";
+import { useSectionTitles } from "../_lib/sectionTitleStorage";
+import { peekHiddenSections } from "../_lib/sectionOrderStorage";
+import { resumeFileName } from "@/utils/resumeFileName";
 interface PreviewPanelProps {
   isTemplateSidebarOpen: boolean;
   onTabClick: (tab: string) => void;
@@ -130,7 +133,11 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
   onDownloadingChange,
   zoom,
 }) => {
-  const { selectedTemplate, resumeData, resumeStyle, enhancedAtsScore, enhancedSuggestions, sectionOrder: contextSectionOrder, editorMainSections, previewCatalogueKey, isLoadingResume, isResumeDataCurrent } = useResume();
+  const { selectedTemplate, resumeData, resumeStyle, enhancedAtsScore, enhancedSuggestions, sectionOrder: contextSectionOrder, editorMainSections, previewCatalogueKey, resumeId: contextResumeId, isLoadingResume, isResumeDataCurrent } = useResume();
+  // The names the user gave to sections (Rename in a section's menu): the preview templates draw them as headings, and
+  // the download is sent the same names, so the preview, the PDF and the Word file agree.
+  const accountEmail = useAccountEmail();
+  const sectionTitles = useSectionTitles(accountEmail, contextResumeId ?? resumeIdProp);
   // The region saved on this resume drives the preview and the exports.
   const previewRegion: ResumeRegion = resumeData.region ?? DEFAULT_RESUME_REGION;
   // The preview and the download show only the sections in the editor's main list (the saved order when
@@ -379,19 +386,14 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
       // `previewRegion` goes out as `?region=`, which the backend ignores on downloads: the
       // export follows the region saved on the resume. That is why the wait above matters, and
       // why a value left stale by a failed (rolled-back) save does not reach the document.
+      // A hidden section is left out of the order on purpose: the enhanced download must not print it either.
+      const leavesOutHidden = peekHiddenSections(localStorage.getItem("userEmail"), resumeId).length > 0;
       const blob = isEnhancedResume
-        ? await downloadEnhancedResume(resumeId, format, getEnhancedTemplateId(resumeId) ?? catalogueTemplateId, domainTemplateId, sectionBgColor, accentColor, sectionOrder, fontFamily, lineSpacing, careerLevel, layout, previewRegion)
-        : await downloadResume(resumeId, format, catalogueTemplateId, domainTemplateId, sectionBgColor, accentColor, sectionOrder, fontFamily, lineSpacing, careerLevel, layout, previewRegion);
+        ? await downloadEnhancedResume(resumeId, format, getEnhancedTemplateId(resumeId) ?? catalogueTemplateId, domainTemplateId, sectionBgColor, accentColor, sectionOrder, fontFamily, lineSpacing, careerLevel, layout, previewRegion, sectionTitles, leavesOutHidden)
+        : await downloadResume(resumeId, format, catalogueTemplateId, domainTemplateId, sectionBgColor, accentColor, sectionOrder, fontFamily, lineSpacing, careerLevel, layout, previewRegion, sectionTitles);
 
-      // ✅ Generate filename from person's name
-      const fullname = resumeData.personalInfo?.fullname || "";
-      const sanitizedName = fullname
-        .trim()
-        .replace(/\s+/g, "_")  // Replace spaces with underscores
-        .replace(/[^a-zA-Z0-9_-]/g, "")  // Remove special characters
-        .substring(0, 50);  // Limit length to 50 chars
-
-      const filename = sanitizedName ? `${sanitizedName}.${fileExtension}` : `resume.${fileExtension}`;
+      // Named after the person (never the resume id); the resume list names its downloads the same way.
+      const filename = resumeFileName(fileExtension, resumeData.personalInfo?.fullname);
 
       const url = window.URL.createObjectURL(blob);
       const link = document.createElement('a');
@@ -454,13 +456,13 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
         case 'marine_merchant_navy':
         case 'core_engineering':
         case 'finance':
-          return <Template2 data={previewData} style={templateStyle} careerLevel={careerLevel} domainFamily={domainFamily} sectionOrder={sectionOrder} layoutVariant={layoutVariant} region={previewRegion} />;
+          return <Template2 data={previewData} style={templateStyle} careerLevel={careerLevel} domainFamily={domainFamily} sectionOrder={sectionOrder} sectionTitles={sectionTitles} layoutVariant={layoutVariant} region={previewRegion} />;
         case 'legal':
-          return <Template4 data={previewData} style={templateStyle} careerLevel={careerLevel} domainFamily={domainFamily} sectionOrder={sectionOrder} layoutVariant={layoutVariant} region={previewRegion} />;
+          return <Template4 data={previewData} style={templateStyle} careerLevel={careerLevel} domainFamily={domainFamily} sectionOrder={sectionOrder} sectionTitles={sectionTitles} layoutVariant={layoutVariant} region={previewRegion} />;
         case 'government_standard':
-          return <Template3 data={previewData} style={templateStyle} careerLevel={careerLevel} domainFamily={domainFamily} sectionOrder={sectionOrder} layoutVariant={layoutVariant} region={previewRegion} />;
+          return <Template3 data={previewData} style={templateStyle} careerLevel={careerLevel} domainFamily={domainFamily} sectionOrder={sectionOrder} sectionTitles={sectionTitles} layoutVariant={layoutVariant} region={previewRegion} />;
         default:
-          return <Template2 data={previewData} style={templateStyle} careerLevel={careerLevel} domainFamily={domainFamily} sectionOrder={sectionOrder} layoutVariant={layoutVariant} region={previewRegion} />;
+          return <Template2 data={previewData} style={templateStyle} careerLevel={careerLevel} domainFamily={domainFamily} sectionOrder={sectionOrder} sectionTitles={sectionTitles} layoutVariant={layoutVariant} region={previewRegion} />;
       }
     };
 
@@ -468,22 +470,22 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
     // section order as the career-level templates and the export (the editor's main list).
     const templateMap: { [key: string]: JSX.Element } = {
       // String-based template IDs
-      'compact_professional': <TemplateOne data={previewData} style={resumeStyle} sectionOrder={sectionOrder} />,
-      'clean_simple': <TemplateTwo data={previewData} style={resumeStyle} sectionOrder={sectionOrder} />,
-      'minimalist_classic': <TemplateThree data={previewData} style={resumeStyle} sectionOrder={sectionOrder} />,
+      'compact_professional': <TemplateOne data={previewData} style={resumeStyle} sectionOrder={sectionOrder} sectionTitles={sectionTitles} />,
+      'clean_simple': <TemplateTwo data={previewData} style={resumeStyle} sectionOrder={sectionOrder} sectionTitles={sectionTitles} />,
+      'minimalist_classic': <TemplateThree data={previewData} style={resumeStyle} sectionOrder={sectionOrder} sectionTitles={sectionTitles} />,
       // Backwards compatibility for older picker selections. Without these
       // aliases, selecting a valid template looked successful but the preview
       // fell through to the default Template2 renderer.
-      'classic_horizontal_dividers': <TemplateThree data={previewData} style={resumeStyle} sectionOrder={sectionOrder} />,
-      'professional_classic': <TemplateFour data={previewData} style={resumeStyle} sectionOrder={sectionOrder} />,
-      'classic_professional': <TemplateFive data={previewData} style={resumeStyle} sectionOrder={sectionOrder} />,
-      'classic_professional_variant': <TemplateFive data={previewData} style={resumeStyle} sectionOrder={sectionOrder} />,
+      'classic_horizontal_dividers': <TemplateThree data={previewData} style={resumeStyle} sectionOrder={sectionOrder} sectionTitles={sectionTitles} />,
+      'professional_classic': <TemplateFour data={previewData} style={resumeStyle} sectionOrder={sectionOrder} sectionTitles={sectionTitles} />,
+      'classic_professional': <TemplateFive data={previewData} style={resumeStyle} sectionOrder={sectionOrder} sectionTitles={sectionTitles} />,
+      'classic_professional_variant': <TemplateFive data={previewData} style={resumeStyle} sectionOrder={sectionOrder} sectionTitles={sectionTitles} />,
       // Numeric IDs for backward compatibility
-      '1': <TemplateOne data={previewData} style={resumeStyle} sectionOrder={sectionOrder} />,
-      '2': <TemplateTwo data={previewData} style={resumeStyle} sectionOrder={sectionOrder} />,
-      '3': <TemplateThree data={previewData} style={resumeStyle} sectionOrder={sectionOrder} />,
-      '4': <TemplateFour data={previewData} style={resumeStyle} sectionOrder={sectionOrder} />,
-      '5': <TemplateFive data={previewData} style={resumeStyle} sectionOrder={sectionOrder} />,
+      '1': <TemplateOne data={previewData} style={resumeStyle} sectionOrder={sectionOrder} sectionTitles={sectionTitles} />,
+      '2': <TemplateTwo data={previewData} style={resumeStyle} sectionOrder={sectionOrder} sectionTitles={sectionTitles} />,
+      '3': <TemplateThree data={previewData} style={resumeStyle} sectionOrder={sectionOrder} sectionTitles={sectionTitles} />,
+      '4': <TemplateFour data={previewData} style={resumeStyle} sectionOrder={sectionOrder} sectionTitles={sectionTitles} />,
+      '5': <TemplateFive data={previewData} style={resumeStyle} sectionOrder={sectionOrder} sectionTitles={sectionTitles} />,
     };
 
     // Read and immediately consume the fresh-start flag so it only governs the first

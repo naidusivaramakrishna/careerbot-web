@@ -3,6 +3,7 @@ import axios from "axios";
 import type { AxiosRequestConfig } from 'axios';
 import { logApiRequest, logApiResponse, logApiError } from "@/lib/tracing";
 import type { ParseResumeResponse, ParseFromProfileResponse, ParseJDResponse, ResumeData } from '@/types/api.types';
+import { resumeFileName } from "@/utils/resumeFileName";
 
 /* ========== SAFE HELPERS ========== */
 interface ApiErrorWithRaw extends Error {
@@ -569,7 +570,7 @@ export async function downloadResumePdf(
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = serverFilename ?? filename ?? `resume_${resume_id}.${format}`;
+  a.download = serverFilename ?? filename ?? resumeFileName(format); // never the resume id
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);

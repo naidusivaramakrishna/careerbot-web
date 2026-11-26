@@ -84,6 +84,10 @@ interface TemplatesTabProps {
   /** Sections in their current order; with onReorderSections this enables the "Section Order" tab. */
   sections?: { name: string }[];
   onReorderSections?: (result: DropResult) => void;
+  /** The part to open first (a section's "Go to Templates" / "Go to Style & Layouts"); Templates when omitted. */
+  initialPanel?: "templates" | "style";
+  /** Names the user gave to sections (Rename), shown in the Section Order list. */
+  sectionTitles?: Record<string, string>;
 }
 
 /**
@@ -108,11 +112,11 @@ function persistEnrichedCareerLevels(
   }
 }
 
-const TemplatesTab: React.FC<TemplatesTabProps> = ({ onTemplateSelect, resumeId, isEnhancedResume = false, sections, onReorderSections }) => {
+const TemplatesTab: React.FC<TemplatesTabProps> = ({ onTemplateSelect, resumeId, isEnhancedResume = false, sections, onReorderSections, initialPanel, sectionTitles }) => {
   const router = useRouter();
   const searchParams = useSearchParams();
   const source = searchParams.get("source");
-  const [activePanel, setActivePanel] = useState<"templates" | "style" | "order">("templates");
+  const [activePanel, setActivePanel] = useState<"templates" | "style" | "order">(initialPanel ?? "templates");
   const [previewTemplate, setPreviewTemplate] = useState<TransformedTemplate | null>(null);
   const [templates, setTemplates] = useState<TransformedTemplate[]>([]);
   const [loading, setLoading] = useState(false);
@@ -345,8 +349,7 @@ const TemplatesTab: React.FC<TemplatesTabProps> = ({ onTemplateSelect, resumeId,
               // the resume already has brought back sections the user had deleted (AB#3248).
               if (!(resumeId && peekSectionOrder(userEmail, resumeId))) {
                 const sectionOrder = getSectionOrderByDomainAndCareer('software_engineering', 'early career');
-                applyTemplateSectionOrder(userEmail, resumeId, sectionOrder);
-                setSectionOrder(sectionOrder);
+                setSectionOrder(applyTemplateSectionOrder(userEmail, resumeId, sectionOrder));
               }
             }
 
@@ -648,8 +651,7 @@ const TemplatesTab: React.FC<TemplatesTabProps> = ({ onTemplateSelect, resumeId,
 
           // Store section order
           if (finalOrder.length > 0) {
-            applyTemplateSectionOrder(userEmail, resumeId, finalOrder);
-            setSectionOrder(finalOrder);
+            setSectionOrder(applyTemplateSectionOrder(userEmail, resumeId, finalOrder));
             logger.info('Stored sectionOrder from career-level template with preserved extras:', finalOrder);
           }
 
@@ -699,7 +701,7 @@ const TemplatesTab: React.FC<TemplatesTabProps> = ({ onTemplateSelect, resumeId,
       </div>
 
       {activePanel === "order" && sections && onReorderSections ? (
-        <SectionOrderPanel sections={sections} onReorder={onReorderSections} />
+        <SectionOrderPanel sections={sections} onReorder={onReorderSections} titles={sectionTitles} />
       ) : activePanel === "templates" ? (
         <div className="rounded-xl border border-[#e3e9f2] bg-white p-4">
           <h3 className="text-[16px] font-bold text-gray-900">Choose ATS Template</h3>
@@ -773,12 +775,12 @@ const TemplatesTab: React.FC<TemplatesTabProps> = ({ onTemplateSelect, resumeId,
 
                         // Write to localStorage FIRST so that ResumeContext's useEffect([selectedTemplate])
                         // reads the correct finalOrder when setSelectedTemplate(null) triggers it below.
-                        applyTemplateSectionOrder(_lsEmail, resumeId, finalOrder);
+                        const appliedOrder = applyTemplateSectionOrder(_lsEmail, resumeId, finalOrder);
                         localStorage.setItem(domainFamilyKey, careerTpl.domain_family || '');
-                        setSectionOrder(finalOrder);
+                        setSectionOrder(appliedOrder);
 
                         logger.info('Updated sectionOrder for career level:', careerLevel, 'domain:', careerTpl.domain_family, 'Order:', newSectionOrder);
-                        return finalOrder;
+                        return appliedOrder;
                       } catch (err) {
                         logger.warn('Error updating sectionOrder:', err);
                         return undefined;

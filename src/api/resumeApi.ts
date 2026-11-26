@@ -1,7 +1,7 @@
 import { httpClient } from '@/lib/http';
 import logger from '@/lib/logger';
 import { getSavedResumeRegion, hasSavedResumeRegion, regionFromPhone, type ResumeRegion } from '@/lib/resumeRegion';
-import { appendLayoutParams, type LayoutOptions } from './layoutOptions';
+import { appendLayoutParams, appendSectionTitles, type LayoutOptions, type SectionTitleOptions } from './layoutOptions';
 import { getProfile } from './userApi';
 import type { CustomSection, CustomField } from '@/app/(resume)/builder/creation/_context/ResumeContext';
 
@@ -1136,7 +1136,8 @@ export const downloadResume = async (
   lineSpacing?: string,
   careerLevel?: string,
   layout?: LayoutOptions,
-  region?: 'us' | 'uk' | 'india'
+  region?: 'us' | 'uk' | 'india',
+  sectionTitles?: SectionTitleOptions
 ): Promise<Blob> => {
 
   try {
@@ -1154,6 +1155,7 @@ export const downloadResume = async (
     if (careerLevel) params.append('career_level', careerLevel);
     if (region) params.append('region', region);
     appendLayoutParams(params, layout);
+    appendSectionTitles(params, sectionTitles, { listed: sectionOrder });
 
     logger.debug("🔍 Download URL:", `${httpClient.defaults.baseURL}/resumes/${resumeId}/download?${params.toString()}`);
 
