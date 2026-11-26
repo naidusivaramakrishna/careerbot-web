@@ -24,6 +24,7 @@ import * as oldResumeContext from "@/app/(resume)/builder/creation/_context/Resu
 import * as leafResumeContext from "@/modules/candidate-features/resume-builder/creation/_context/ResumeContext";
 
 import { AB3797_REWIRES, undoAB3797 } from "./resumeBuilderRewireAB3797";
+import { AB3804_LEAVES } from "./resumeBuilderRewireAB3804";
 
 type Mod = Record<string, unknown>;
 const ROOT = process.cwd();
@@ -233,7 +234,9 @@ const factoryMocks = (file: string, text: string): Array<{ spec: string; loadsOr
 };
 const buildBaseGraph = (virtual: Map<string, string> = new Map()) => {
   const files = [...walk("src"), ...walk("tests"), "vitest.setup.ts", ...virtual.keys()];
-  const rewired = new Set(FILES);
+  // AB#3804 (finish pass 4) rewired more lines after this pass (e.g. the builder Header's @/api/enhancerApi import): undoAB3797 puts them back
+  // first, so files only pass 4 touched are rebuilt as they were before this PR too
+  const rewired = new Set([...FILES, ...[...AB3804_LEAVES].map((l) => `src/modules/${l}`)]);
   const graph = new Map<string, Node>();
   for (const f of files) {
     // the rewired files as they were before this PR (their AB#3797 lines put back)
@@ -318,7 +321,7 @@ describe("finish candidate-features/resume-builder import rewire, pass 3 (AB#379
       base = execFileSync("git", ["show", `${BASE}:${file}`], { cwd: ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
     } catch {
       // fails closed: PR CI checks out with fetch-depth 0, and vitest runs nowhere shallow
-      throw new Error(`finishResumeBuilderRewire2: base commit ${BASE} is not in this clone; fetch full history (git fetch --unshallow) to check ${file}`);
+      throw new Error(`finishResumeBuilderRewire3: base commit ${BASE} is not in this clone; fetch full history (git fetch --unshallow) to check ${file}`);
     }
     // the move guards undo exactly these lines; the result must be the base text, byte for byte
     expect(undoAB3797(file.slice("src/modules/".length), read(file))).toBe(base);

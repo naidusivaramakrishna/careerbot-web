@@ -4,7 +4,7 @@ import { ResumeData, ResumeStyle } from "../creation/_context/ResumeContext";
 import { DEFAULT_DECLARATION } from "../creation/_components/editor/sections/Declaration";
 import SafeHTML from "@/modules/foundation/ui/doors/SafeHTML";
 import { filterSkillsByDomain, hasPrintableSkills } from "./skillsFilterByDomain";
-import { certificationDetailParts } from "@/app/(resume)/templates/certificationLine";
+import { certificationDetailParts } from "./certificationLine";
 import { isRedundantCustomSectionFieldLabel, extractNamedCustomSection, splitCompetencyLabel } from "../creation/_utils/customSectionIdentity";
 import AchievementRow from "../creation/_components/AchievementRow";
 import { joinDateRange } from "./_utils/dateRange";
