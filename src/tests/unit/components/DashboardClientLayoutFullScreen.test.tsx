@@ -14,11 +14,11 @@ vi.mock('next/navigation', () => ({
   usePathname: () => mockPathname,
 }));
 
-vi.mock('@/components/layout/Sidebar', () => ({
+vi.mock('@/modules/b2c/app-shell/components/Sidebar', () => ({
   default: () => <div data-testid="sidebar" />,
 }));
 
-vi.mock('@/components/layout/Header', () => ({
+vi.mock('@/modules/b2c/app-shell/components/Header', () => ({
   default: () => <div data-testid="header" />,
 }));
 
@@ -26,7 +26,7 @@ vi.mock('@/modules/foundation/shell/Footer', () => ({
   default: () => <div data-testid="footer" />,
 }));
 
-vi.mock('@/contexts/DashboardContext', () => ({
+vi.mock('@/modules/b2c/dashboard/DashboardContext', () => ({
   DashboardProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));
 

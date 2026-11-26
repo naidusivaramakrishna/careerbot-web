@@ -18,10 +18,10 @@ import React, {
   useCallback,
   useRef,
 } from 'react';
-import { DashboardSummary } from '@/types/dashboard.types';
-import { getDashboardSummary } from '@/api/dashboardApi';
+import { DashboardSummary } from './dashboard.types';
+import { getDashboardSummary } from './dashboardApi';
 import { getQuotaBalance } from '@/api/quotaApi';
-import logger from '@/lib/logger';
+import logger from '@/modules/foundation/logger/doors/logger';
 import { DashboardRefreshContext } from '@/modules/foundation/dashboard-refresh/doors/dashboardRefresh';
 
 /* ------------------------------------------------------------------ */

@@ -187,6 +187,13 @@ import * as door_shell_Footer from "@/modules/foundation/shell/doors/Footer";
 import * as leaf_shell_Footer from "@/modules/foundation/shell/Footer";
 import * as door_sc_TicketAttachmentLink from "@/modules/b2c/support-chat/doors/TicketAttachmentLink";
 import * as leaf_sc_TicketAttachmentLink from "@/modules/b2c/support-chat/components/TicketAttachmentLink";
+// AB#3806 layout Header + Sidebar -> b2c/app-shell, DashboardContext door (three new one-leaf doors)
+import * as door_appshell_Header from "@/modules/b2c/app-shell/doors/Header";
+import * as leaf_appshell_Header from "@/modules/b2c/app-shell/components/Header";
+import * as door_appshell_Sidebar from "@/modules/b2c/app-shell/doors/Sidebar";
+import * as leaf_appshell_Sidebar from "@/modules/b2c/app-shell/components/Sidebar";
+import * as door_dashboard_DashboardContext from "@/modules/b2c/dashboard/doors/DashboardContext";
+import * as leaf_dashboard_DashboardContext from "@/modules/b2c/dashboard/DashboardContext";
 
 type Mod = Record<string, unknown>;
 const SRC = join(process.cwd(), "src");
@@ -305,6 +312,10 @@ const DOORS: Array<[string, Mod, Mod, string, boolean]> = [
   ["foundation/ui/doors/EnterpriseNavIcons.ts", door_ui_EnterpriseNavIcons as Mod, leaf_ui_EnterpriseNavIcons as Mod, "../EnterpriseNavIcons", false],
   ["foundation/shell/doors/Footer.ts", door_shell_Footer as Mod, leaf_shell_Footer as Mod, "../Footer", false],
   ["b2c/support-chat/doors/TicketAttachmentLink.ts", door_sc_TicketAttachmentLink as Mod, leaf_sc_TicketAttachmentLink as Mod, "../components/TicketAttachmentLink", true],
+  // AB#3806 layout Header + Sidebar -> b2c/app-shell, DashboardContext door (one context instance: door and old bridge re-export the same leaf)
+  ["b2c/app-shell/doors/Header.ts", door_appshell_Header as Mod, leaf_appshell_Header as Mod, "../components/Header", true],
+  ["b2c/app-shell/doors/Sidebar.ts", door_appshell_Sidebar as Mod, leaf_appshell_Sidebar as Mod, "../components/Sidebar", true],
+  ["b2c/dashboard/doors/DashboardContext.ts", door_dashboard_DashboardContext as Mod, leaf_dashboard_DashboardContext as Mod, "../DashboardContext", true],
 ];
 
 // one-name doors of a multi-export leaf: the door must export exactly these names (not the whole leaf)
