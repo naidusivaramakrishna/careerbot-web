@@ -137,7 +137,7 @@ const T = "src/tests/unit/features/";
 const RBE = `${T}resume-builder-enhancer/`;
 const ENH_LEAF = "@/modules/candidate-features/enhancer/enhancerApi";
 const ENH_OLD = "@/api/enhancerApi";
-// the 42 tests whose vi.mock id moved from '@/api/enhancerApi' to the enhancer leaf in this PR
+// the 42 tests whose vi.mock id moved from '@/api/enhancerApi' to the enhancer leaf in this PR: 35 found by the mock plan + 7 found by the transitive walk
 const REPOINTED: string[] = [
   ...["Consistency", "Editor", "PrintedEditable"].map((n) => `${T}domain-skills/DomainSkills${n}.test.tsx`),
   `${T}domain-skills/LastSkill.test.tsx`, `${T}domain-skills/ResumeLoaderAccountEmail.test.tsx`,
