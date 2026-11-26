@@ -183,6 +183,8 @@ const LEAF_MOCKERS: Array<[string, Pairs]> = [
   [`${T}components/EmailVerificationBanner.test.tsx`, [AUTH_M]],
   ...["college/CollegeFeatureNav.test.tsx", "components/SidebarPrepRoutes.test.tsx", "components/SidebarResumeRestore.test.tsx",
     "components/SidebarStudentNav.test.ts"].map((n) => [`${T}${n}`, [RESUME_M]] as [string, Pairs]),
+  // Codex r1: missed by the walk while a later function-scoped vi.doMock of Sidebar counted as blocking
+  [`${T}components/SidebarAndShellByRole.test.tsx`, [RESUME_M]],
   ...["components/HeaderProfileDropdown.test.tsx", "components/HeaderProvidedBy.test.tsx", "features/auth/sessionAvatarAndRefresh401.test.tsx"]
     .map((n) => [`${T}${n}`, [STREAM_M, UNREAD_M, USER_M, DASH_M]] as [string, Pairs]),
   ...["features/auth/AuthModal.test.tsx", "features/auth/AuthModalSignInOnly.test.tsx"].map((n) => [`${T}${n}`, [REDIRECT_M]] as [string, Pairs]),
@@ -391,7 +393,14 @@ describe("web final rewire pass A (AB#3825): test mocks follow the leaves", () =
     const vacuous = `vi.mock("${OLD_HTTP}", () => ({}));\n${useApi}`;
     expect(offendersIn(fake, vacuous)).toEqual([`tests/unit/synthetic.test.ts mocks ${OLD_HTTP} but reaches ${api}`]);
     expect(offendersIn(fake, vacuous.replace(`"${OLD_HTTP}"`, '"@/modules/foundation/http/http"'))).toEqual([]);
-    // a full mock of the rewired file stops the walk; a type-only import loads nothing
+    // a vi.doMock (scoped to where it runs) of the static importer does not hide the earlier static import (Codex r1, SidebarAndShellByRole)
+    const sidebar = "@/components/layout/Sidebar";
+    const scopedDoMock = `vi.mock("@/api/resumeApi", () => ({}));\nimport S from "${sidebar}";\n` +
+      `it("x", () => { vi.doMock("${sidebar}", () => ({ default: () => null })); });`;
+    expect(offendersIn(fake, scopedDoMock)).toEqual([`tests/unit/synthetic.test.ts mocks @/api/resumeApi but reaches ${SHELL}Sidebar.tsx`]);
+    expect(offendersIn(fake, scopedDoMock.replace('vi.mock("@/api/resumeApi"', 'vi.mock("@/modules/candidate-features/resume-core/resumeApi"')))
+      .toEqual([]);
+    // a full (hoisted) mock of the rewired file stops the walk; a type-only import loads nothing
     expect(offendersIn(fake, `vi.mock("@/${api.replace(/\.ts$/, "")}", () => ({}));\n${vacuous}`)).toEqual([]);
     expect(reached(fake, `import type { SupportTicket } from "@/${api.replace(/\.ts$/, "")}";`)).toEqual([]);
     // a computed vi.mock id is reported, not trusted
