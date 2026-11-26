@@ -209,9 +209,10 @@ const SHIMS: Array<[string, string]> = [
   [`${RB}start/page.ts`,
     `// @refactor-bridge ${AB}: layout shim for the moved YourResumes ('../page', type-only); the type lives in ./startPageTypes since AB#3829 (moved out of the route file src/app/(resume)/builder/start/page.tsx, which stays) - delete in Stage 5\n` +
     `export type { StartResume } from './startPageTypes';\n`],
+  // AB#3851 (resume list route finish) moved Resume out of the route file into resume-builder/start/list/listPageTypes.ts; the shim re-exports it from there
   [`${RB}start/list/page.ts`,
-    `// @refactor-bridge ${AB}: layout shim for the moved ResumeCard ('../list/page', type-only); real file src/app/(resume)/builder/start/list/page.tsx (route, stays) - delete in Stage 5\n` +
-    `export type { Resume } from '@/app/(resume)/builder/start/list/page';\n`],
+    `// @refactor-bridge ${AB}: layout shim for the moved ResumeCard ('../list/page', type-only); the type lives in ./listPageTypes since AB#3851 (moved out of the route file src/app/(resume)/builder/start/list/page.tsx, which stays) - delete in Stage 5\n` +
+    `export type { Resume } from './listPageTypes';\n`],
 ];
 
 const gitFiles = (...args: string[]) =>

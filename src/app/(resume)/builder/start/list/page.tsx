@@ -1,45 +1,32 @@
 "use client"
 import React, { useEffect, useState, useCallback, useMemo, useRef, Suspense } from 'react'
 import { toast } from 'sonner';
-import { getAllResumesUnified, downloadResume, getBuilderScore, getResumeById, ResumeResponse } from '@/api/resumeApi';
-import { getProfile } from '@/api/userApi';
-import { downloadEnhancedResume, getEnhancedResume } from '@/api/enhancerApi';
-import { waitForPendingRegionSave } from '@/lib/resumeRegion';
-import { resolveAccountEmail } from '@/app/(resume)/templates/_utils/activeTemplateDomain';
-import { listExportOptions } from '../../_lib/exportOptions';
-import { resumeFileName } from '@/utils/resumeFileName';
-import { mapParserOutputToBuilderData } from '@/utils/resumeMappers';
-import type { ATSScore, EnhancedResumeSummary } from '@/types/api.types';
-import { getEnhancedCurrentScore } from '@/app/(resume)/builder/creation/_utils/enhancedScore';
-import { formatDateResume } from '@/utils/formatDateResume';
-import DownloadModal from '../_components/DownloadModal';
-import ResumeCard from '../_components/ResumeCard';
-import { computeEnhancedCompletion, computeResumeCompletion, readEnhancedTargetRole } from '../_components/resumeCompletion';
-import ResumeTableRow from '../_components/ResumeTableRow';
-import { getPrimaryResumeId, setPrimaryResumeId } from '@/lib/primaryResume';
-import SortSelect, { type SortOption } from '../_components/SortSelect';
-import ViewModeSelect, { type ViewMode } from '../_components/ViewModeSelect';
+import { getAllResumesUnified, downloadResume, getBuilderScore, getResumeById, ResumeResponse } from '@/modules/candidate-features/resume-core/doors/resumeApi';
+import { getProfile } from '@/modules/candidate-features/profile/doors/userApi';
+import { downloadEnhancedResume, getEnhancedResume } from '@/modules/candidate-features/enhancer/doors/enhancerApi';
+import { waitForPendingRegionSave } from '@/modules/candidate-features/resume-core/doors/resumeRegion';
+import { resolveAccountEmail } from '@/modules/candidate-features/resume-builder/doors/activeTemplateDomain';
+import { listExportOptions } from '@/modules/candidate-features/resume-builder/doors/exportOptions';
+import { resumeFileName } from '@/modules/candidate-features/resume-core/doors/resumeFileName';
+import { mapParserOutputToBuilderData } from '@/modules/candidate-features/resume-core/doors/resumeMappers';
+import type { ATSScore, EnhancedResumeSummary } from '@/modules/candidate-features/resume-core/doors/apiTypes';
+import { getEnhancedCurrentScore } from '@/modules/candidate-features/resume-builder/doors/enhancedScore';
+import { formatDateResume } from '@/modules/candidate-features/resume-core/doors/formatDateResume';
+import DownloadModal from '@/modules/candidate-features/resume-builder/doors/DownloadModal';
+import ResumeCard from '@/modules/candidate-features/resume-builder/doors/ResumeCard';
+import { computeEnhancedCompletion, computeResumeCompletion, readEnhancedTargetRole } from '@/modules/candidate-features/resume-builder/doors/resumeCompletion';
+import ResumeTableRow from '@/modules/candidate-features/resume-builder/doors/ResumeTableRow';
+import { getPrimaryResumeId, setPrimaryResumeId } from '@/modules/candidate-features/resume-core/doors/primaryResume';
+import SortSelect, { type SortOption } from '@/modules/candidate-features/resume-builder/doors/SortSelect';
+import ViewModeSelect, { type ViewMode } from '@/modules/candidate-features/resume-builder/doors/ViewModeSelect';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ArrowLeft, Search } from 'lucide-react';
-import logger from "@/lib/logger";
-import { computePreviewScore } from '../../creation/_lib/computePreviewScore';
-import { enhancedReadBudget } from '../_components/enhancedReadQueue';
+import logger from "@/modules/foundation/logger/doors/logger";
+import { computePreviewScore } from '@/modules/candidate-features/resume-builder/doors/computePreviewScore';
+import { enhancedReadBudget } from '@/modules/candidate-features/resume-builder/doors/enhancedReadQueue';
+import type { Resume } from '@/modules/candidate-features/resume-builder/doors/listPageTypes';
 
-export interface Resume {
-  id: string;
-  initials: string;
-  name: string;
-  job: string;
-  score: number;
-  modified: string;
-  created: string;
-  createdAt: string;
-  updatedAt: string;
-  primary: boolean;
-  source?: 'enhanced' | 'builder';
-  /** % of the core sections that have content (filled in by the card view's progress bar). */
-  completion?: number | null;
-}
+export type { Resume } from '@/modules/candidate-features/resume-builder/doors/listPageTypes';
 
 /** How many uploaded resumes are read at the same time (the enhanced-resume endpoint is rate limited). */
 const ENHANCED_READ_CONCURRENCY = 4;
