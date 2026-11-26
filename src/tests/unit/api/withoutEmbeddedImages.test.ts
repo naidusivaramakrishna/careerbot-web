@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/modules/foundation/auth/authApi", () => ({ isAuthenticated: vi.fn() }));
 vi.mock("@/modules/candidate-features/enhancer/enhancerApi", () => ({ enhanceResume: vi.fn() }));
-vi.mock("@/api/parserApi", () => ({ getResume: vi.fn() }));
+vi.mock("@/modules/candidate-features/resume-core/parserApi", () => ({ getResume: vi.fn() }));
 
 import { withoutEmbeddedImages } from "@/api/resumeatsapi";
 

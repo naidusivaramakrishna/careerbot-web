@@ -2,9 +2,9 @@
 
 import { usePathname } from "next/navigation";
 import Footer from "@/modules/foundation/shell/doors/Footer";
-import Header from "@/components/layout/Header";
-import Sidebar from "@/components/layout/Sidebar";
-import { DashboardProvider } from "@/contexts/DashboardContext";
+import Header from "@/modules/b2c/app-shell/doors/Header";
+import Sidebar from "@/modules/b2c/app-shell/doors/Sidebar";
+import { DashboardProvider } from "../DashboardContext";
 
 // Routes under /dashboard that render their own full-screen experience --
 // no sidebar/header/footer chrome around them, same pattern cover-letter/

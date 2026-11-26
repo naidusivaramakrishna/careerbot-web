@@ -24,7 +24,7 @@ import {
   matchResumeAndJD,
   getResume,
   getMatchAnalytics,
-} from "@/api/parserApi";
+} from "@/modules/candidate-features/resume-core/doors/parserApi";
 import { getExtensionSession } from "@/modules/b2c/jobs/doors/extensionApi";
 import { hasAllowedDocumentExtension, hasAllowedResumeExtension } from "@/modules/foundation/utils/doors/validators";
 

@@ -7,7 +7,7 @@ import { getDashboardSummary } from '@/api/dashboardApi';
 import { getQuotaBalance } from '@/api/quotaApi';
 import type { DashboardSummary } from '@/types/dashboard.types';
 
-vi.mock('@/api/dashboardApi', () => ({
+vi.mock('@/modules/b2c/dashboard/dashboardApi', () => ({
   getDashboardSummary: vi.fn(),
 }));
 

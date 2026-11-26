@@ -4,7 +4,7 @@
 // hand off to /jobmatch/app), so it lives here once instead of drifting
 // out of sync between two copies.
 import { parseResumeFromProfile, parseJdByJob } from "@/api/premiumApi";
-import { matchResumeAndJD, getResume, getMatchAnalytics, parseJDText } from "@/api/parserApi";
+import { matchResumeAndJD, getResume, getMatchAnalytics, parseJDText } from "@/modules/candidate-features/resume-core/doors/parserApi";
 import { isValidBackendJobId } from "./jobIdHelper";
 import { writeJobmatchSessionSnapshot } from "@/modules/b2c/jobmatch/doors/jobmatchSession";
 

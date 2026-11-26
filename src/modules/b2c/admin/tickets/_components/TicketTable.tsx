@@ -2,7 +2,7 @@
 
 import React from 'react'
 import { ChevronLeft, ChevronRight, MoreVertical, User } from 'lucide-react'
-import { StaffMember, TicketListResponse } from '@/api/adminTicketApi'
+import { StaffMember, TicketListResponse } from '../../api/adminTicketApi'
 import { staffName } from './staffUtils'
 
 interface TicketTableProps {

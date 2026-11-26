@@ -1,0 +1,17 @@
+{
+  "date": "2026-11-26",
+  "pr": 651,
+  "ado": 3807,
+  "title": "API clients to module homes: parserApi -> candidate-features/resume-core, adminTicketApi -> b2c/admin/api, support-chat and dashboard support-history import chatbotApi/chatbotAuth/userApi through leaves and split doors",
+  "pages_grown": "8 of 207 routes grew (all by more than 2 B raw): /(jobs)/jobslogin/page +195 B, /(resume)/atslogin/page +184 B, /(resume)/atslogin/report/page +184 B, /(user)/dashboard/page +184 B, /(user)/dashboard/support-history/page +125 B, /(interview)/mock-interview/live/page +123 B, /cover-letter/new/page +123 B, /support/tickets/new/page +114 B; 198 routes shrank by 1-2 B",
+  "max_page_growth_raw_bytes": 195,
+  "max_page": "/(jobs)/jobslogin/page",
+  "max_page_growth_gzip_bytes": 129,
+  "max_lazy_chunk_growth_raw_bytes": 0,
+  "lazy_chunks_grown": "0 of 34",
+  "total_static_js_growth_raw_bytes": 998,
+  "total_note": "next build base 1f84a57a vs head a7d8746d (the later commits of this PR change test files only); script web-rb-rewire-sizes.py method: per route the unique app-build-manifest JS, raw and gzip level 9; lazy chunks paired by chunk id. The largest gzip growth (+129 B) is on /(user)/dashboard/support-history/page; /(jobs)/jobslogin/page grew +93 B gzip.",
+  "cause": "Pure moves plus import-only rewires: pages that still load an old-path bridge (cover-letter new page, mock-interview live page, support ticket pages, dashboard pages that keep @/api/chatbotApi elsewhere) now also load the moved leaf through a split door (resume-core/doors/parserApi, support-chat/doors/chatbotApi), so they carry one small re-export wrapper beside the bridge. No code of these pages changed. Until Stage 5 (bridge deletion).",
+  "measured_base": "1f84a57a",
+  "measured_head": "a7d8746d"
+}

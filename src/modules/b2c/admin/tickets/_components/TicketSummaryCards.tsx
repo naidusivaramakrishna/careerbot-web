@@ -2,7 +2,7 @@
 
 import React from 'react'
 import { Ticket, CircleDot, Clock, Hourglass, CheckCircle2, AlertTriangle } from 'lucide-react'
-import { TicketStatsResponse } from '@/api/adminTicketApi'
+import { TicketStatsResponse } from '../../api/adminTicketApi'
 
 interface TicketSummaryCardsProps {
   stats: TicketStatsResponse | null

@@ -28,7 +28,7 @@ vi.mock("@/api/authApi", () => ({
 }));
 
 let mockAuthenticated = true;
-vi.mock("@/api/chatbotAuth", () => ({
+vi.mock("@/modules/foundation/session/chatbotAuth", () => ({
   isUserAuthenticated: () => mockAuthenticated,
 }));
 
