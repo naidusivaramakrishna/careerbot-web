@@ -4,7 +4,7 @@
  * a legacy src/lib, src/components or src/app/admin path except the listed leftovers (the list must shrink, never grow);
  * and no test that mocks one of the old paths the rewired consumers now bypass reaches a rewired consumer.
  * Left alone on purpose (owner 2026-11-24: auth/session/role/credits/billing stay until Stage 5): adminSystemConfigApi,
- * adminAiUsageApi, adminAiSpendApi (their http/logger imports) and the unmoved src/api/adminTicketApi clients.
+ * adminAiUsageApi, adminAiSpendApi (their http imports) and the unmoved src/api/adminTicketApi clients.
  * Delete together with the bridges in Stage 5.
  */
 import { readdirSync, readFileSync } from "node:fs";
@@ -49,6 +49,9 @@ const L = "@/modules/foundation/logger/doors/logger";
 const REWRITTEN: Array<[string, string]> = [
   ["_hooks/useAdminNotifications.ts", `import { logger } from '${L}'`],
   ["api/adminDashboardOverviewApi.ts", "import { httpClient } from '@/modules/foundation/http/doors/http';"],
+  ["api/adminSystemConfigApi.ts", `import logger from '${L}';`],
+  ["api/adminAiUsageApi.ts", `import logger from '${L}';`],
+  ["api/adminAiSpendApi.ts", `import logger from '${L}';`],
   ["api/adminDashboardOverviewApi.ts", `import logger from '${L}';`],
   ["api/adminFeatureFlagsApi.ts", "import { httpClient } from '@/modules/foundation/http/doors/http';"],
   ["api/adminFeatureFlagsApi.ts", `import logger from '${L}';`],
@@ -133,9 +136,9 @@ const legacySpecs = (text: string): string[] => {
 };
 // the only legacy specifiers still allowed in module files, as "file|specifier" (sensitive scope or unmoved; the list must shrink, never grow)
 const LEFT = [
-  "modules/b2c/admin/api/adminSystemConfigApi.ts|@/lib/http", "modules/b2c/admin/api/adminSystemConfigApi.ts|@/lib/logger",
-  "modules/b2c/admin/api/adminAiUsageApi.ts|@/lib/http", "modules/b2c/admin/api/adminAiUsageApi.ts|@/lib/logger",
-  "modules/b2c/admin/api/adminAiSpendApi.ts|@/lib/http", "modules/b2c/admin/api/adminAiSpendApi.ts|@/lib/logger",
+  "modules/b2c/admin/api/adminSystemConfigApi.ts|@/lib/http",
+  "modules/b2c/admin/api/adminAiUsageApi.ts|@/lib/http",
+  "modules/b2c/admin/api/adminAiSpendApi.ts|@/lib/http",
   "modules/b2c/admin/tickets/_components/StaffPicker.tsx|@/api/adminTicketApi",
   "modules/b2c/admin/tickets/_components/TicketAttachments.tsx|@/api/adminTicketApi",
   "modules/b2c/admin/tickets/_components/TicketSearchFilters.tsx|@/api/adminTicketApi",
@@ -151,7 +154,8 @@ const legacyFound = (files: string[]) => files.flatMap((f) => legacySpecs(readFi
 // old paths the rewired consumers no longer load; (consumer file name fragment) a test mocking one must not load a consumer
 const BYPASSED = ["@/lib/http", "@/lib/logger", "@/components/common/Switch", "@/api/adminMonitoringApi", "@/api/adminDashboardOverviewApi", "@/app/admin/_components/TimeTabs"];
 const CONSUMERS = ["useAdminNotifications", "RealtimeStats", "useSystemMonitoring", "TicketAttachments", "SystemLogsSection", "ApiRequestsSection",
-  "ResourceUsageSection", "adminMonitoringApi", "adminDashboardOverviewApi", "adminFeatureFlagsApi", "adminNotificationsApi", "AdminNotificationBell", "TicketDetailDrawer", "useAdminTickets"];
+  "ResourceUsageSection", "adminMonitoringApi", "adminDashboardOverviewApi", "adminFeatureFlagsApi", "adminNotificationsApi", "AdminNotificationBell", "TicketDetailDrawer", "useAdminTickets",
+  "adminSystemConfigApi", "adminAiUsageApi", "adminAiSpendApi"];
 const mocksOld = (text: string) =>
   BYPASSED.filter((p) => new RegExp(`vi\\s*\\.\\s*(?:mock|doMock|importActual)\\s*(?:<[^>]*>)?\\s*\\(\\s*['"\`]${p.replace(/[/.]/g, "\\$&")}['"\`]`).test(text));
 const offending = (text: string) => (mocksOld(text).length > 0 && CONSUMERS.some((c) => text.includes(c)) ? mocksOld(text) : []);
@@ -189,6 +193,7 @@ describe("finish b2c/admin import rewire", () => {
     expect(offending("import x from './RealtimeStats'; vi.mock('@/lib/logger', () => ({}))")).toEqual(["@/lib/logger"]);
     expect(offending("import x from './RealtimeStats'; vi.mock('@/modules/foundation/logger/logger', () => ({}))")).toEqual([]);
     expect(legacySpecs("import x from '@/lib/logger'")).toEqual(["@/lib/logger"]);
+    expect(offending("import x from './adminAiUsageApi'; vi.mock('@/lib/logger', () => ({}))")).toEqual(["@/lib/logger"]);
   });
 
   it("revert proof: a new import of any non-modules alias root is detected, comments and modules paths are not", () => {

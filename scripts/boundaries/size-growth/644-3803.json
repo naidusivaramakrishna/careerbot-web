@@ -1,0 +1,17 @@
+{
+  "date": "2026-11-26",
+  "pr": 644,
+  "ado": 3803,
+  "title": "b2c/admin finish: 3 admin api files import logger from the foundation/logger split door",
+  "pages_grown": "15 of 207 routes grew by more than 0 B raw, 3 by more than 2 B (/admin/dashboard/ai-spend/page +74 B, /admin/dashboard/ai-usage/page +74 B, /admin/dashboard/colleges/[collegeId]/ai-usage/page +72 B); 14 shrank",
+  "max_page_growth_raw_bytes": 74,
+  "max_page": "/admin/dashboard/ai-spend/page",
+  "max_page_growth_gzip_bytes": 44,
+  "max_lazy_chunk_growth_raw_bytes": 0,
+  "lazy_chunks_grown": "0 of 34",
+  "total_static_js_growth_raw_bytes": 213,
+  "total_note": "next build base f38260ed vs head (same tree plus this change); script web-rb-rewire-sizes.py method: per route the unique app-build-manifest JS, raw and gzip level 9; lazy chunks paired by chunk id. max gzip growth 44 B is on /(resume)/builder/page.",
+  "cause": "Import-only rewire: adminSystemConfigApi, adminAiUsageApi and adminAiSpendApi import logger through the small foundation/logger split door instead of the old @/lib/logger bridge. The three admin ai pages load one extra re-export wrapper; no code changed. Until Stage 5 (bridge deletion).",
+  "measured_base": "f38260ed",
+  "measured_head": "f90145d9"
+}

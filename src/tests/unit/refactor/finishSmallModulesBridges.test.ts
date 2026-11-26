@@ -152,6 +152,12 @@ describe("small modules finish (AB#3802): the legacy imports that remain are exa
     ]);
   });
 
+  it("the b2c/cover-letter front door publishes coverLetterResume from the resume-core door, not the deletable bridge", () => {
+    const src = readFileSync(join(process.cwd(), "src/modules/b2c/cover-letter/index.ts"), "utf8");
+    expect(src).toContain("export * from '@/modules/candidate-features/resume-core/doors/coverLetterResume';");
+    expect(src).not.toMatch(/from ['"]\.\/coverLetterResume['"]/);
+  });
+
   it("candidate-features/resume-core keeps resumeApi (auth-redirect header, held), its own self-bridge imports and the institution shim", () => {
     expect(legacy("candidate-features/resume-core")).toEqual([
       "hooks/useHasParsedResume.ts|@/api/resumeApi",
