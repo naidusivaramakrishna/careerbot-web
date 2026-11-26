@@ -14,7 +14,7 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("@/api/resumeApi", () => ({ getAllResumesUnified: vi.fn(), getAllResumes: vi.fn() }));
 vi.mock("@/modules/candidate-features/enhancer/enhancerApi", () => ({ getEnhancementHistory: vi.fn() }));
-vi.mock("@/contexts/DashboardContext", () => ({ useDashboard: () => ({ data: null }) }));
+vi.mock("@/modules/b2c/dashboard/DashboardContext", () => ({ useDashboard: () => ({ data: null }) }));
 vi.mock("@/hooks/useCollegeMembership", () => ({ useHasCollegeMembership: () => false, useStudentCollege: () => null }));
 
 import Sidebar from "@/components/layout/Sidebar";

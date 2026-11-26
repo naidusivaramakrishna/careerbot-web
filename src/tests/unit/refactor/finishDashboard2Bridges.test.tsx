@@ -131,7 +131,9 @@ const ITEMS: Item[] = [
 // the relative imports each moved file had at its old path (byte-identical, so unchanged); empty = none
 const RELATIVE: Record<string, string[]> = {
   [`${D}dashboardApi.ts`]: ["./dashboard.types"], // AB#3634 rewire
-  [`${D}components/FirstTimeDashboard.tsx`]: ["../dashboard.types", "./ProfileFillModal"],
+  [`${D}components/FirstTimeDashboard.tsx`]: ["../dashboard.types", "../DashboardContext", "./ProfileFillModal"], // AB#3806: + context
+  [`${D}DashboardContext.tsx`]: ["./dashboard.types", "./dashboardApi"], // AB#3806 finish
+  [`${D}components/ClientLayout.tsx`]: ["../DashboardContext"], // AB#3806 rewire
   [`${D}components/support-history/ConversationHistorySection.tsx`]: ["./ticketView"],
   [`${D}components/support-history/MyTicketsSection.tsx`]: ["./TicketBadges", "./TicketDetailModal", "./ticketView"],
   [`${D}components/support-history/TicketBadges.tsx`]: ["./ticketView"],

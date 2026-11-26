@@ -5,7 +5,7 @@ import { useRouter, usePathname } from "next/navigation";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { getAllResumesUnified, getAllResumes } from "@/api/resumeApi";
 import { getEnhancementHistory } from "@/api/enhancerApi";
-import { useDashboard } from "@/contexts/DashboardContext";
+import { useDashboard } from "@/modules/b2c/dashboard/doors/DashboardContext";
 import { useHasCollegeMembership, useStudentCollege } from "@/hooks/useCollegeMembership";
 import { useCollegeDisabledFeatures } from "@/hooks/useCollegeFeatureAccess";
 import { withoutDisabledFeatures } from "@/lib/collegeFeatures";

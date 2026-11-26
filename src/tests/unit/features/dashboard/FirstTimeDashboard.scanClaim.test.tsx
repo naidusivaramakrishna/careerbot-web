@@ -9,7 +9,7 @@ vi.mock('@/modules/candidate-features/enhancer/enhancerApi', () => ({ enhanceRes
 vi.mock('@/api/parserApi', () => ({ getResume: mocks.getResume }));
 vi.mock('@/modules/foundation/tracing/tracing', () => ({ logApiRequest: vi.fn(), logApiResponse: vi.fn(), logApiError: vi.fn() }));
 vi.mock('@/modules/foundation/tracing/correlationId', () => ({ getCorrelationId: () => 'corr-1' }));
-vi.mock('@/contexts/DashboardContext', () => ({ useDashboard: () => ({ refreshDashboard: vi.fn() }) }));
+vi.mock('@/modules/b2c/dashboard/DashboardContext', () => ({ useDashboard: () => ({ refreshDashboard: vi.fn() }) }));
 vi.mock('@/modules/candidate-features/profile/useResumeProfileFill', () => ({
   useResumeProfileFill: () => ({ step: 'idle', error: null, result: null, resumeId: 'r-1', fill: vi.fn(), reset: vi.fn() }),
 }));
