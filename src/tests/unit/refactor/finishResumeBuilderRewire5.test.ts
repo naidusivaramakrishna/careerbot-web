@@ -30,6 +30,7 @@ import { describe, expect, expectTypeOf, it } from "vitest";
 import { factsOf, isTestSide, resolveSpec, walkTest } from "./mockWalkAB3690";
 import { AB3829_REWIRES, undoAB3829 } from "./resumeBuilderRewireAB3829";
 import { undoAB3846 } from "./resumeBuilderRewireAB3846";
+import { renamedTestAB3850 } from "./syncAB3850";
 
 type Mod = Record<string, unknown>;
 const ROOT = process.cwd();
@@ -358,7 +359,10 @@ const LATER_REPOINTS: Record<string, string[]> = {
     "src/tests/unit/components/SidebarPrepRoutes.test.tsx", "src/tests/unit/components/SidebarResumeRestore.test.tsx",
     "src/tests/unit/components/SidebarStudentNav.test.ts"],
   [UA_LEAF]: ["src/tests/unit/components/HeaderProfileDropdown.test.tsx", "src/tests/unit/components/HeaderProvidedBy.test.tsx",
-    "src/tests/unit/features/auth/sessionAvatarAndRefresh401.test.tsx"],
+    "src/tests/unit/features/auth/sessionAvatarAndRefresh401.test.tsx",
+    // AB#3850 sync 1126b: develop2 #636's list-page download reads the account email through resolveAccountEmail (resume-builder leaf ->
+    // profile door), so ResumeListPage.test mocks the userApi leaf, which also reaches the page's own @/api/userApi import
+    `${RBE}ResumeListPage.test.tsx`],
 };
 const EXPOSED_OK = [`${T}resume-region/regionClassificationFixes.test.ts: src/modules/candidate-features/resume-core/resumeApi.ts now sees the ${UA_LEAF} mock`];
 
@@ -506,7 +510,7 @@ describe("finish candidate-features/resume-builder import rewire, pass 5 (AB#382
     expect(REPOINTED[UA_LEAF].tests).toHaveLength(17);
     expect(new Set(Object.values(REPOINTED).flatMap((x) => x.tests)).size).toBe(80);
     for (const [leaf, { old, tests }] of Object.entries(REPOINTED)) {
-      for (const t of tests) {
+      for (const t of tests.map(renamedTestAB3850)) { // AB#3850 sync 1126b: develop2 #636 renamed sectionCompletionCircle.test.tsx
         const ids = factsOf(abs(t), read(t)).mocks.map((m) => m.id);
         expect(ids.filter((id) => id === leaf), `${t} mocks ${leaf}`).toHaveLength(1);
         expect(ids.filter((id) => id !== null && resolveSpec(abs(t), id) === resolveSpec(abs(t), old)), `${t} mocks ${old}`).toEqual([]);
@@ -551,7 +555,8 @@ describe("finish candidate-features/resume-builder import rewire, pass 5 (AB#382
   });
 
   it("the repointed leaf mocks reach no module that loaded the real leaf before, except the one pinned case", () => {
-    const found = Object.entries(REPOINTED).flatMap(([leaf, { tests }]) => tests.flatMap((t) => newlyExposed(t, read(t), leaf)));
+    const found = Object.entries(REPOINTED).flatMap(([leaf, { tests }]) =>
+      tests.map(renamedTestAB3850).flatMap((t) => newlyExposed(t, read(t), leaf))); // AB#3850: the renamed test by its current path
     expect(found).toEqual(EXPOSED_OK);
   }, 120_000);
 

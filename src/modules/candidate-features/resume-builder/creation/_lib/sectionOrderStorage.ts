@@ -15,6 +15,7 @@
  * belonged to whichever resume was edited last, so applying it to every resume would bring the bug back; deleting it
  * would lose data without telling anyone. It is simply left where it is.
  */
+import { TEMPLATE_ONLY_SECTIONS } from "../_utils/sectionLevelRules";
 
 const ANONYMOUS = "anon";
 
@@ -117,6 +118,9 @@ export function claimSectionOrderSeed(
   return seed;
 }
 
+/** A section only a template that lists it offers. Declaration is the government template's: nothing else adds it. */
+const isTemplateDecided = (name: string) => TEMPLATE_ONLY_SECTIONS.has(name) || name === "Declaration";
+
 /**
  * A template choice. For a known resume the order is that resume's, and nothing else is touched (no seed is left for
  * an unrelated resume). With no resume id (the choice is made before a resume exists) it becomes the seed.
@@ -125,9 +129,45 @@ export function applyTemplateSectionOrder(
   email: string | null | undefined,
   resumeId: string | null | undefined,
   order: string[],
-): void {
-  if (resumeId) saveSectionOrder(email, resumeId, order);
-  else seedSectionOrder(email, order);
+): string[] {
+  // A section the user hid stays hidden under another template; only "Unhide Section" shows it again.
+  const hidden = new Set(peekHiddenSections(email, resumeId));
+  // A section only some templates have (Vessels Operated, Research Grants, Declaration, ...) that this template does not
+  // list is no hidden row of the editor list under it (the template decides those sections), but it stays hidden:
+  // switching back to a template that lists it must not print it again (peekHiddenOffTemplate).
+  const notOwned = [...hidden].filter((name) => isTemplateDecided(name) && !order.includes(name));
+  if (resumeId) saveNames(hiddenOffTemplateKey(email, resumeId), notOwned);
+  const applied = hidden.size ? order.filter((name) => !hidden.has(name)) : order;
+  if (resumeId) saveSectionOrder(email, resumeId, applied);
+  else seedSectionOrder(email, applied);
+  return applied;
+}
+
+/** The sections of this resume the user hid and has not added back (a deleted one is not remembered as hidden). Pure. */
+export function peekHiddenSections(email: string | null | undefined, resumeId: string | null | undefined): string[] {
+  const removed = peekRemovedSections(email, resumeId);
+  const listed = new Set(peekSectionOrder(email, resumeId) ?? []);
+  return peekHiddenLayout(email, resumeId).filter((name) => name in removed && !listed.has(name));
+}
+
+/** The hidden template-only sections the template applied last to this resume does not list (no editor row there). */
+export function hiddenOffTemplateKey(email: string | null | undefined, resumeId: string): string {
+  return `hiddenOffTemplate_${email || ANONYMOUS}_${resumeId}`;
+}
+
+/** Hidden sections of this resume its current template does not list: still hidden, but not a row of the list. Pure. */
+export function peekHiddenOffTemplate(email: string | null | undefined, resumeId: string | null | undefined): string[] {
+  if (!resumeId) return [];
+  return readKey(hiddenOffTemplateKey(email, resumeId)) ?? [];
+}
+
+function saveNames(key: string, names: string[]): void {
+  const store = storage();
+  if (!store) return;
+  try {
+    if (names.length) store.setItem(key, JSON.stringify(names));
+    else store.removeItem(key);
+  } catch { /* storage is optional */ }
 }
 
 /** Sections a user adds to a resume by hand ("Add New Sections"); a template's order never lists them all. */
@@ -150,8 +190,7 @@ export function applyTemplateSectionOrderKeepingExtras(
     name => (ADDABLE_EXTRA_SECTIONS.has(name) || addedByHand.has(name)) && !templateSet.has(name),
   );
   const finalOrder = [...templateOrder, ...preservedExtras];
-  applyTemplateSectionOrder(email, resumeId, finalOrder);
-  return finalOrder;
+  return applyTemplateSectionOrder(email, resumeId, finalOrder);
 }
 
 /**
@@ -247,4 +286,58 @@ export function setSectionRemoved(
     if (Object.keys(next).length) store.setItem(removedSectionsKey(email, resumeId), JSON.stringify(next));
     else store.removeItem(removedSectionsKey(email, resumeId));
   } catch { /* storage is optional */ }
+}
+
+/**
+ * Where hidden sections sit ("Hide Section", then adding it back). The saved order is the list the preview prints, so a
+ * hidden section is not in it; this second record keeps the whole order including the hidden ones, per resume, so a
+ * section comes back to its place instead of the end of the list.
+ */
+export function hiddenLayoutKey(email: string | null | undefined, resumeId: string): string {
+  return `hiddenSectionLayout_${email || ANONYMOUS}_${resumeId}`;
+}
+
+/** The remembered order including hidden sections, or an empty list. Pure. */
+export function peekHiddenLayout(email: string | null | undefined, resumeId: string | null | undefined): string[] {
+  if (!resumeId) return [];
+  return readKey(hiddenLayoutKey(email, resumeId)) ?? [];
+}
+
+export function saveHiddenLayout(email: string | null | undefined, resumeId: string | null | undefined, layout: string[]): void {
+  const store = storage();
+  if (!store || !resumeId) return;
+  try {
+    if (layout.length) store.setItem(hiddenLayoutKey(email, resumeId), JSON.stringify(layout));
+    else store.removeItem(hiddenLayoutKey(email, resumeId));
+  } catch { /* storage is optional */ }
+}
+
+/**
+ * Where `name` goes in `current` according to `layout`: right after the nearest section that preceded it there and is
+ * listed now, else right before the nearest one that followed it, else at the end (a section with no remembered place).
+ */
+export function restoredPosition(current: string[], name: string, layout: string[]): number {
+  const at = layout.indexOf(name);
+  if (at < 0) return current.length;
+  for (let i = at - 1; i >= 0; i -= 1) {
+    const before = current.indexOf(layout[i]);
+    if (before >= 0) return before + 1;
+  }
+  for (let i = at + 1; i < layout.length; i += 1) {
+    const after = current.indexOf(layout[i]);
+    if (after >= 0) return after;
+  }
+  return current.length;
+}
+
+/**
+ * `current` (the listed sections, in their order now) with the sections `layout` remembers but the list lacks put back in
+ * their places: the whole order, hidden sections included.
+ */
+export function layoutWithHidden(current: string[], layout: string[]): string[] {
+  const whole = [...current];
+  for (const name of layout) {
+    if (!whole.includes(name)) whole.splice(restoredPosition(whole, name, layout), 0, name);
+  }
+  return whole;
 }

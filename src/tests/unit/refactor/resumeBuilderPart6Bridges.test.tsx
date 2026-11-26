@@ -21,6 +21,7 @@ import { render, renderHook, screen } from "@testing-library/react";
 import { describe, expect, expectTypeOf, it, vi } from "vitest";
 
 import { undoAB3717 } from "./resumeBuilderRewireAB3717";
+import { SYNC_AB3850_LEAF_MOCKERS, withSyncMockersAB3850 } from "./syncAB3850";
 
 import * as oldAddEntryButton from "@/app/(resume)/builder/creation/_components/editor/AddEntryButton";
 import * as oldSummaryDetailsModal from "@/app/(resume)/builder/creation/_components/editor/sections/SummaryDetailsModal";
@@ -146,7 +147,10 @@ const ITEMS: Item[] = [
     ["addedSectionsKey", "applyTemplateSectionOrder", "applyTemplateSectionOrderKeepingExtras", "claimSectionOrderSeed", "legacySectionOrderKey",
       "peekAddedSections", "peekEffectiveSectionOrder", "peekRemovedSections", "peekSectionOrder", "peekSectionOrderSeed", "removedSectionsKey",
       "saveAddedSections", "saveSectionOrder", "sectionDataFingerprint", "sectionOrderKey", "sectionOrderSeedKey", "seedSectionOrder",
-      "setSectionRemoved"], []],
+      "setSectionRemoved",
+      // develop2 (2026-11-26 sync 1126b, AB#3850: develop2 1d4af52b, PR #636 Hide Section) added these exports to the moved file
+      "hiddenLayoutKey", "hiddenOffTemplateKey", "layoutWithHidden", "peekHiddenLayout", "peekHiddenOffTemplate", "peekHiddenSections",
+      "restoredPosition", "saveHiddenLayout"], []],
   ["creation/_lib/suggestionOptions.ts", false, oldSuggestionOptions as Mod, newSuggestionOptions as Mod, ["MAX_OPTIONS", "MIN_OPTIONS", "mergeOptions"], []],
   ["creation/_lib/summaryDetails.ts", false, oldSummaryDetails as Mod, newSummaryDetails as Mod,
     ["LEVEL_OPTIONS", "MAX_SKILLS", "MAX_SKILL_LENGTH", "MAX_YEAR_OPTION", "YEARS_REQUIRED_MESSAGE", "YEAR_OPTIONS", "addSkills", "buildSummaryPrompt",
@@ -253,7 +257,9 @@ const LEAF_MOCKERS: Record<string, string[]> = {
       "StyleLayoutSettings", "TemplatesPageCatalogueSelect", "TemplatesPageRegion", "TemplatesTab", "TemplatesTabPreviewFetch"]
       .map((n) => `${T}templates-catalogues/${n}.test.tsx`)],
 };
-const RESUME_CONTEXT_LEAF_MOCKERS = 85; // AB#3677: +2 develop2 #635 tests (sectionTitles.preview, sectionTitles.allSections.preview), repointed to the leaf
+// AB#3677: +2 develop2 #635 tests (sectionTitles.preview, sectionTitles.allSections.preview), repointed to the leaf; AB#3850 sync 1126b: + the
+// 5 develop2 #636 tests in SYNC_AB3850_LEAF_MOCKERS (each repointed to the leaf)
+const RESUME_CONTEXT_LEAF_MOCKERS = 85 + SYNC_AB3850_LEAF_MOCKERS["@/modules/candidate-features/resume-builder/creation/_context/ResumeContext"].length;
 const RESUME_CONTEXT_LEAF_MOCKERS_PINNED = [
   `${T}resume-builder-enhancer/JobMatchTab.test.tsx`,
   `${T}resume-builder-enhancer/ScoreTab.aiSuggestions.test.tsx`,
@@ -451,7 +457,8 @@ describe("resume-builder part 6: the remaining builder files (AB#3665)", () => {
   });
 
   it("the repointed mocks target the moved leaves", () => {
-    for (const [leaf, files] of Object.entries(LEAF_MOCKERS)) expect(mockers(leaf).sort(), leaf).toEqual([...files].sort());
+    // AB#3850 sync 1126b: + the develop2 #636 tests repointed to each leaf (syncAB3850.ts)
+    for (const [leaf, files] of Object.entries(LEAF_MOCKERS)) expect(mockers(leaf).sort(), leaf).toEqual(withSyncMockersAB3850(leaf, files));
     const ctx = mockers(spec("creation/_context/ResumeContext.tsx"));
     expect(ctx).toHaveLength(RESUME_CONTEXT_LEAF_MOCKERS);
     for (const f of RESUME_CONTEXT_LEAF_MOCKERS_PINNED) expect(ctx).toContain(f);

@@ -25,6 +25,7 @@ import * as leafResumeContext from "@/modules/candidate-features/resume-builder/
 
 import { AB3797_REWIRES, undoAB3797 } from "./resumeBuilderRewireAB3797";
 import { AB3804_LEAVES } from "./resumeBuilderRewireAB3804";
+import { withSyncMockersAB3850 } from "./syncAB3850";
 
 type Mod = Record<string, unknown>;
 const ROOT = process.cwd();
@@ -392,7 +393,8 @@ describe("finish candidate-features/resume-builder import rewire, pass 3 (AB#379
     expect(BASE_LEAF_MOCKERS).toHaveLength(34);
     expect(REPOINTED).toHaveLength(42);
     expect(Object.keys(LEAF_MOCKERS)).toEqual([ENH_LEAF]);
-    for (const [leaf, files] of Object.entries(LEAF_MOCKERS)) expect(mockers(leaf), leaf).toEqual([...files].sort());
+    // AB#3850 sync 1126b: + the develop2 #636 tests repointed to the leaf (syncAB3850.ts) and the renamed test by its current path
+    for (const [leaf, files] of Object.entries(LEAF_MOCKERS)) expect(mockers(leaf), leaf).toEqual(withSyncMockersAB3850(leaf, files));
   });
 
   it("mock-aware closure: before this PR no repointed test loaded the real leaf except through the mocked old path", () => {

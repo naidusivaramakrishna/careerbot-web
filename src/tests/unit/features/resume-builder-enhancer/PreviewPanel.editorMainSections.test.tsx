@@ -24,6 +24,7 @@ vi.mock("@/modules/candidate-features/resume-core/hooks/useCatalogues", () => ({
 vi.mock("@/modules/candidate-features/resume-builder/templates/_utils/activeTemplateDomain", () => ({
   getAppliedCareerTemplate: () => null,
   resolveAccountEmail: () => Promise.resolve(null),
+  useAccountEmail: () => null,
 }));
 vi.mock("@/modules/candidate-features/resume-builder/creation/_components/ResumeRegionSelect", () => ({ default: () => null }));
 // A style template prints its name and the section order PreviewPanel hands it ("context" when it gets none).

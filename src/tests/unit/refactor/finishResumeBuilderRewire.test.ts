@@ -82,6 +82,7 @@ import { AB3663_REWIRES } from "./resumeBuilderRewireAB3663";
 import { AB3717_REWIRES } from "./resumeBuilderRewireAB3717";
 import { AB3797_REWIRES } from "./resumeBuilderRewireAB3797";
 import { AB3804_REWIRES } from "./resumeBuilderRewireAB3804";
+import { undoSyncAB3850 } from "./syncAB3850";
 
 type Mod = Record<string, unknown>;
 const ROOT = process.cwd();
@@ -281,7 +282,10 @@ describe("finish candidate-features/resume-builder import rewire (AB#3663)", () 
   });
 
   it.each(REWRITTEN)("%s has the rewritten import %s", (file, line) => {
-    expect(readFileSync(join(RB, file), "utf8").split(/\r?\n/)).toContain(line);
+    // AB#3850 sync 1126b: a leaf that sync changed is checked against develop2 and read as it was before it (develop2 #636 moved
+    // ResumeThumbnail's style lookup, with these two imports, into the new resume-builder/_lib/savedStyle.ts)
+    const text = undoSyncAB3850(`candidate-features/resume-builder/${file}`, readFileSync(join(RB, file), "utf8"));
+    expect(text.split(/\r?\n/)).toContain(line);
   });
 
   it.each(REWRITTEN)("revert proof: %s no longer names the old specifier (%#)", (file, _line, oldSpec) => {

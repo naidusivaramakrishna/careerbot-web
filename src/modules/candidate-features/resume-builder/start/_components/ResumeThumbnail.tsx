@@ -4,9 +4,7 @@ import { getResumePreviewImage } from "@/modules/candidate-features/resume-core/
 import { previewEnhancedResumePDFOnly } from "@/modules/candidate-features/enhancer/doors/enhancerApi";
 import { resolveAccountEmail } from "../../templates/_utils/activeTemplateDomain";
 import logger from "@/modules/foundation/logger/doors/logger";
-import { detectCareerLevel } from "../../careerLevelDetection";
-import type { LayoutOptions } from "@/modules/candidate-features/resume-core/doors/layoutOptions";
-import { STYLE_CATALOGUES } from "../../creation/_utils/templateStyles";
+import { EMPTY_STYLE, readSavedStyle, type SavedStyle } from "../../_lib/savedStyle";
 
 type Thumb = { kind: "img" | "pdf"; url: string };
 
@@ -51,90 +49,6 @@ const release = () => {
   running -= 1;
   waiting.shift()?.();
 };
-
-/** The catalogue template the user picked in the builder (same lookup as the editor preview). */
-function selectedCatalogueTemplateId(): string | undefined {
-  try {
-    const key = localStorage.getItem("selected_catalogue");
-    if (!key) return undefined;
-    const fromStyles = STYLE_CATALOGUES[key]?.template_id;
-    if (fromStyles) return fromStyles;
-    const cached = JSON.parse(localStorage.getItem("catalogues_cache") ?? "null") as { data?: Array<{ key?: string; template_id?: string }> } | null;
-    return cached?.data?.find((c) => c.key === key)?.template_id;
-  } catch {
-    return undefined;
-  }
-}
-
-/**
- * The Style & Layout settings saved in this browser, as the editor's export reads them (PreviewPanel's
- * handleExport), so a card is drawn from the same settings as the file the user would download.
- *
- * The saved section order is deliberately NOT sent: it belongs to the browser (whatever the last edited resume used),
- * and the export completes it with this resume's own filled sections before sending it. Sent raw, it could drop a
- * section this resume has, so the card leaves the order to the template.
- */
-interface SavedStyle {
-  catalogueTemplateId?: string;
-  domainTemplateId?: string;
-  sectionBgColor?: string;
-  accentColor?: string;
-  fontFamily?: string;
-  lineSpacing?: string;
-  careerLevel: string;
-  layout: LayoutOptions;
-}
-
-const EMPTY_STYLE: SavedStyle = { careerLevel: "Mid-Level", layout: {} };
-
-const readJson = <T,>(key: string): T | null => {
-  try {
-    return JSON.parse(localStorage.getItem(key) ?? "null") as T | null;
-  } catch {
-    return null;
-  }
-};
-
-/** `accountEmail` is the signed-in account (resolveAccountEmail), which the export uses for the template and career level. */
-function readSavedStyle(accountEmail: string | null): SavedStyle {
-  try {
-    const accountKey = (base: string) => (accountEmail ? `${base}_${accountEmail}` : base);
-    // The style itself is stored under localStorage.userEmail, which is how the editor's context reads it.
-    const contextEmail = localStorage.getItem("userEmail");
-    const style = readJson<Record<string, string | undefined>>(contextEmail ? `resumeStyle_${contextEmail}` : "resumeStyle") ?? {};
-
-    // Same rule as the export's getCareerLevel: the career level of the applied template, else Mid-Level.
-    let careerLevel = "Mid-Level";
-    const domainTemplateId = localStorage.getItem(accountKey("selectedTemplateId")) ?? undefined;
-    const levels = readJson<Array<{ id: string; name: string }>>(accountKey("careerLevelTemplates"));
-    const applied = domainTemplateId ? levels?.find((t) => String(t.id) === String(domainTemplateId)) : undefined;
-    if (applied) {
-      const name = applied.name.toLowerCase();
-      careerLevel = detectCareerLevel(name)
-        ?? (name.includes("early") && name.includes("career") ? "Early Career" : name.includes("mid") ? "Mid-Level" : careerLevel);
-    }
-
-    const catalogueKey = localStorage.getItem("selected_catalogue");
-    return {
-      catalogueTemplateId: selectedCatalogueTemplateId(),
-      domainTemplateId,
-      // Eclipse is the only catalogue that uses it; a stale value from an earlier Eclipse session must not leak
-      sectionBgColor: catalogueKey === "eclipse" ? style.sectionHeaderBg || undefined : undefined,
-      accentColor: style.accentColor || style.headingColor || undefined,
-      fontFamily: style.fontFamily || undefined,
-      lineSpacing: style.lineSpacing || undefined,
-      careerLevel,
-      layout: {
-        fontSize: style.fontSize || undefined,
-        pageMargin: style.pageMargin || undefined,
-        sectionSpacing: style.sectionSpacing || undefined,
-        alignment: style.alignment || undefined,
-      },
-    };
-  } catch {
-    return EMPTY_STYLE;
-  }
-}
 
 /** Stores a finished picture and frees the older pictures of the same resume, which nothing can show any more. */
 const remember = (resumePrefix: string, key: string, thumb: Thumb) => {

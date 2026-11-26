@@ -1,12 +1,12 @@
 /**
- * The green circle on a section card (product rule for AB#3248): "When all required fields of a section are filled,
- * the green circle of that section appears."
+ * Resume Progress counts a section as complete only when all its required fields are filled (AB#3248).
  *
- * The real EditorTab renders the cards from a resume; each card's circle is read from the DOM. For every core section
+ * The real EditorTab renders the list from a resume and the count is read from the DOM. For every core section
  * (Personal Info, Summary, Education, Work Experience, Projects, Skills, Certifications) and one added extra section
- * (Achievements): the circle shows with every required field filled, and is absent when any ONE of them is empty.
+ * (Achievements): it counts with every required field filled, and does not when any ONE of them is empty.
  * The required fields are the ones each editor marks with "*" (everyRequiredFieldIsMarked.test.tsx keeps the editors
  * and REQUIRED_ENTRY_FIELDS in step); they are written out here on purpose, from the editors, not read from the code.
+ * The section rows themselves carry no completion mark.
  */
 import React from "react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
@@ -66,7 +66,7 @@ const REQUIRED: Array<{ section: string; field: string; blank: (d: Data) => void
   { section: "Achievements", field: "title", blank: (d) => { (d.achievements as Data[])[0].title = ""; } },
 ];
 
-const renderCards = (data: Data) => {
+const renderList = (data: Data) => {
   vi.mocked(useResume).mockReturnValue({
     setSectionOrder: vi.fn(),
     removeCustomSection: vi.fn(),
@@ -83,6 +83,7 @@ const renderCards = (data: Data) => {
   } as never);
   return render(
     <EditorTab
+      inline
       sections={SECTIONS.map((name) => ({ name, ai: false }))}
       extraSections={[]}
       activeSection={null}
@@ -102,11 +103,8 @@ const renderCards = (data: Data) => {
   );
 };
 
-const hasCircle = (title: string): boolean => {
-  const card = screen.getByText(title, { selector: "span" }).closest("div.group") as HTMLElement;
-  return card.querySelector("svg.text-green-600") !== null;
-};
-const circles = () => Object.fromEntries(SECTIONS.map((name) => [name, hasCircle(name)]));
+/** "complete/listed", as the Resume Progress card shows it. */
+const progress = () => screen.getByText(/^\d+\/\d+$/).textContent;
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -114,43 +112,48 @@ beforeEach(() => {
 });
 afterEach(() => cleanup());
 
-describe("green circle: every required field filled", () => {
-  it("shows on all seven core sections and on an added Achievements section", () => {
-    renderCards(filled());
+describe("Resume Progress: every required field filled", () => {
+  it("counts all seven core sections and an added Achievements section", () => {
+    renderList(filled());
 
-    expect(circles()).toEqual(Object.fromEntries(SECTIONS.map((name) => [name, true])));
+    expect(progress()).toBe("8/8");
+  });
+
+  it("shows no completion mark on the section rows", () => {
+    const { container } = renderList(filled());
+
+    expect(container.querySelector("svg.text-green-600")).toBeNull();
   });
 });
 
-describe("green circle: absent when any one required field is empty", () => {
-  it.each(REQUIRED.map((r) => [r.section, r.field] as const))("%s without %s: no circle on it, the others keep theirs", (section, field) => {
+describe("Resume Progress: any one required field empty", () => {
+  it.each(REQUIRED.map((r) => [r.section, r.field] as const))("%s without %s is not counted, the others are", (section, field) => {
     const data = filled();
     REQUIRED.find((r) => r.section === section && r.field === field)!.blank(data);
 
-    renderCards(data);
+    renderList(data);
 
-    expect(hasCircle(section)).toBe(false);
-    for (const other of SECTIONS.filter((name) => name !== section)) expect(hasCircle(other)).toBe(true);
+    expect(progress()).toBe("7/8");
   });
 });
 
-describe("green circle: content that is not a filled required field", () => {
-  it("a section with no entry at all has no circle (a just-added, empty Achievements)", () => {
+describe("Resume Progress: content that is not a filled required field", () => {
+  it("a section with no entry at all is not counted (a just-added, empty Achievements)", () => {
     const data = filled();
     data.achievements = [];
 
-    renderCards(data);
+    renderList(data);
 
-    expect(hasCircle("Achievements")).toBe(false);
+    expect(progress()).toBe("7/8");
   });
 
   it("an entry holding only optional fields does not count (Education with dates and a description, no school or degree)", () => {
     const data = filled();
     data.education = [{ id: "e1", school: "", degree: "", startDate: "2020", endDate: "2024", description: "Honours" }];
 
-    renderCards(data);
+    renderList(data);
 
-    expect(hasCircle("Education")).toBe(false);
+    expect(progress()).toBe("7/8");
   });
 
   it("whitespace, or a rich-text field cleared to <br>, is empty", () => {
@@ -158,29 +161,27 @@ describe("green circle: content that is not a filled required field", () => {
     (data.professionalSummary as Data).summary = "   ";
     (data.workExperience as Data[])[0].role = "<p><br></p>";
 
-    renderCards(data);
+    renderList(data);
 
-    expect(hasCircle("Professional Summary")).toBe(false);
-    expect(hasCircle("Work Experience")).toBe(false);
+    expect(progress()).toBe("6/8");
   });
 
-  it("an optional field left empty does not hide the circle (LinkedIn on Personal Info, technologies on Projects)", () => {
+  it("an optional field left empty does not matter (LinkedIn on Personal Info, technologies on Projects)", () => {
     const data = filled();
     (data.personalInfo as Data).linkedinUrl = "";
     (data.projects as Data[])[0].technologies = [];
 
-    renderCards(data);
+    renderList(data);
 
-    expect(hasCircle("Personal Info")).toBe(true);
-    expect(hasCircle("Projects")).toBe(true);
+    expect(progress()).toBe("8/8");
   });
 
-  it("with a second entry that is empty, the section keeps its circle while one entry is complete", () => {
+  it("with a second entry that is empty, the section still counts while one entry is complete", () => {
     const data = filled();
     (data.certifications as Data[]).push({ id: "c2", name: "" });
 
-    renderCards(data);
+    renderList(data);
 
-    expect(hasCircle("Certifications")).toBe(true);
+    expect(progress()).toBe("8/8");
   });
 });
