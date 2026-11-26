@@ -40,20 +40,14 @@ const specifiers = (file: string) =>
 
 // legacy specifiers that stay on purpose, per file (only blockers: no home, W3 forbids the home, owner-held, shim)
 const KEPT_LEGACY: Record<string, string[]> = {
-  // ResumeContext (SHARED-NO-HOME, must not move): type-only imports
-  // @/lib/resumeRegion and the hooks' @/api/resumeApi were rewired to the own leaves and REVERTED: a next build showed they push builder/start,
-  // builder/start/list and templates pages past +1 KB raw (+1277 B); they stay on the old paths until Stage 5
-  "resumeApi.ts": ["@/app/(resume)/builder/creation/_context/ResumeContext", "@/lib/resumeRegion"],
   // (AB#3690 re-homed targetRole into this module: resumeMappers now imports ./targetRole)
   // AB#3802: resumeMappers' ResumeContext types go through the resume-builder type door; coverLetterResume moved into this module and the
-  // ResumeSchemaVersion type moved to ./resumeSchemaVersion (b2c/cover-letter re-exports both). resumeApi (auth-redirect header, held) stays.
-  "hooks/useHasParsedResume.ts": ["@/api/resumeApi"],
-  "hooks/useLatestParsedResume.ts": ["@/api/resumeApi"],
+  // ResumeSchemaVersion type moved to ./resumeSchemaVersion (b2c/cover-letter re-exports both).
+  // AB#3837 (small finish pass 2) rewired the rest: resumeApi -> ./resumeRegion + the resume-builder type door (type-only ResumeContext
+  // types), the hooks -> ../resumeApi, parserApi -> the foundation/http and foundation/tracing split doors (guard:
+  // finishSmallModules2Rewire.test.ts). Only the institution shim is left:
   // layout shim that points at the old alias on purpose (tests mock it); real file src/hooks/useInstitutionResource.ts is college-owned
   "hooks/useInstitutionResource.ts": ["@/hooks/useInstitutionResource"],
-  // AB#3807 moved src/api/parserApi.ts in byte-identical apart from its type-only api.types import: the session HTTP client and the
-  // tracing bridge stay until the session-client rewire wave
-  "parserApi.ts": ["@/lib/http", "@/lib/tracing"],
 };
 
 const sameValues = (a: Record<string, unknown>, b: Record<string, unknown>) => {

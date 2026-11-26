@@ -1,7 +1,7 @@
-import httpClient from "@/lib/http";
+import httpClient from "@/modules/foundation/http/doors/http";
 import axios from "axios";
 import type { AxiosRequestConfig } from 'axios';
-import { logApiRequest, logApiResponse, logApiError } from "@/lib/tracing";
+import { logApiRequest, logApiResponse, logApiError } from "@/modules/foundation/tracing/doors/tracing";
 import type { ParseResumeResponse, ParseFromProfileResponse, ParseJDResponse, ResumeData } from './types/api.types';
 
 /* ========== SAFE HELPERS ========== */
