@@ -331,6 +331,7 @@ const TYPE_DOORS: Array<[string, string]> = [
 const TYPE_EXPORTS: Record<string, string[]> = {
   "assessment-runner/coding/doors/CodeEditor.ts": ["CodeEditorProps"],
   "candidate-features/enhancer/doors/enhancerApi.ts": ["BlankSlot"],
+  "candidate-features/resume-builder/doors/AISuggestions.ts": ["SuggestionSelectionMode"],
   "candidate-features/profile/doors/studentRecordSlot.ts": ["ProfileCollegeRecord", "ProfileStudentRecordState"],
   "candidate-features/resume-core/doors/apiTypes.ts": ["ATSScore", "ATSSectionDeduction", "ATSSectionScore", "AtsDisplay", "EnhanceResumeResponse",
     "EnhancedSuggestion"],
