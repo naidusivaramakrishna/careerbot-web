@@ -343,6 +343,41 @@ describe("Rename in the editor list", () => {
     expect(peekSectionTitles(null, "r1")).toEqual({});
   });
 
+  // The name is kept as the downloaded file prints it (layoutOptions.cleanSectionTitle, the server's section_titles
+  // cleaning): the preview then shows that heading, and the clash check compares the printed names
+  it("keeps the name as the download prints it: control characters dropped, white space collapsed", () => {
+    setup();
+    rename("Certifications", "  Licenses\u0007 and\u0085Training\t ");
+    expect(peekSectionTitles(null, "r1")).toEqual({ Certifications: "Licenses and Training" });
+    expect(screen.getByText("Licenses and Training")).toBeInTheDocument();
+  });
+
+  it("refuses a name that prints the same as another section's", () => {
+    setup();
+    rename("Certifications", "Education\u0085");
+    expect(screen.getByRole("alert")).toHaveTextContent("Another section already uses this name.");
+    expect(peekSectionTitles(null, "r1")).toEqual({});
+    // The dialog stays open: "Edu cation" is printed, another name (control)
+    fireEvent.change(screen.getByLabelText("Section name"), { target: { value: "Edu\u0000cation" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(peekSectionTitles(null, "r1")).toEqual({ Certifications: "Edu cation" });
+  });
+
+  it("a name the download prints as nothing goes back to the default", () => {
+    setup();
+    rename("Certifications", "Licenses");
+    rename("Licenses", "\u0007\u0085");
+    expect(screen.getByText("Certifications")).toBeInTheDocument();
+    expect(peekSectionTitles(null, "r1")).toEqual({});
+  });
+
+  it("still refuses < and > instead of dropping them", () => {
+    setup();
+    rename("Certifications", "Licenses <b>");
+    expect(screen.getByRole("alert")).toHaveTextContent("A section name cannot contain < or >.");
+    expect(peekSectionTitles(null, "r1")).toEqual({});
+  });
+
   it("does not change what the other actions use: the section keeps its own name", async () => {
     const { handleDeleteSection } = setup();
     rename("Certifications", "Licenses");

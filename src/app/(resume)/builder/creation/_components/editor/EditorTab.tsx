@@ -88,6 +88,7 @@ import { toast } from "sonner";
 import logger from "@/lib/logger";
 import { peekHiddenOffTemplate, peekRemovedSections, saveSectionOrder, setSectionRemoved } from "../../_lib/sectionOrderStorage";
 import { saveSectionTitles, useSectionTitles, type SectionTitles } from "../../_lib/sectionTitleStorage";
+import { cleanSectionTitle } from "@/api/layoutOptions";
 import { sectionTitleOf } from "../../_utils/sectionTitles";
 
 /**
@@ -636,9 +637,11 @@ const EditorTab: React.FC<Props> = ({
   /** The name a section is shown under outside its own row (Add New Sections, messages): the user's, else its own. */
   const shownName = (name: string | null) => (name ? sectionTitleOf(titleOverrides, name) ?? name : "");
   const renameSection = (name: string, value: string): string | null => {
-    const next = value.trim().replace(/\s+/g, " ");
     // The downloaded file prints the name as a heading: "<" and ">" are not kept there, so they are not taken here either.
-    if (/[<>]/.test(next)) return "A section name cannot contain < or >.";
+    if (/[<>]/.test(value)) return "A section name cannot contain < or >.";
+    // Kept as the download prints it (control characters dropped, white space collapsed: the server's section_titles
+    // cleaning), so the preview shows that heading and the check below compares the names that are printed.
+    const next = cleanSectionTitle(value);
     // The name a row of the list (listed or hidden) is shown under: the user's, else the one the template gives it
     const titleOf = (sectionName: string, from: SectionTitles) =>
       sectionTitleOf(from, sectionName) ?? getSectionDisplayName(sectionName, sectionTitleContext, listedSectionNames);
