@@ -199,9 +199,7 @@ const LEAF_MOCKERS: Array<[string, Pairs]> = [
 // the @/api/authApi bridge, WEB_SESSION_ADAPTER_DESIGN.md 2.6), waiting for open PR #649's new doors (resumeNavMemory -> ats/store,
 // accountChange -> foundation/session/doors/accountChange): part B. AB#3846 (part B) rewired those three, so they are gone from the lists.
 const LEFT: Record<string, string[]> = {
-  "b2c/dashboard": [
-    "DashboardContext.tsx|@/api/quotaApi",
-  ],
+  "b2c/dashboard": [], // AB#3869: quotaApi through the b2c/billing door (finished)
   "b2c/support-chat": [],
   "b2c/admin": [],
   "b2c/app-shell": [

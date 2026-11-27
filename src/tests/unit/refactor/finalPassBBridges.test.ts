@@ -130,7 +130,7 @@ const LEFT: Record<string, string[]> = {
   "candidate-features/resume-builder": [],
   "candidate-features/resume-core": ["hooks/useInstitutionResource.ts|@/hooks/useInstitutionResource"],
   "candidate-features/profile": [],
-  "b2c/dashboard": ["DashboardContext.tsx|@/api/quotaApi"],
+  "b2c/dashboard": [], // AB#3869: quotaApi through the b2c/billing door (finished)
   "b2c/support-chat": [],
   "b2c/app-shell": [
     "components/Header.tsx|@/api/authApi",
@@ -148,10 +148,7 @@ const LEFT: Record<string, string[]> = {
     "useAuth.ts|@/api/authApi",
   ],
   "candidate-features/ats": [],
-  "b2c/jobs": [
-    "fixResumeForJob.ts|@/api/premiumApi",
-    "job-cards/MatchAnalysisModal.tsx|@/api/premiumApi",
-  ],
+  "b2c/jobs": [], // AB#3869: premiumApi through the b2c/billing door (finished)
 };
 const FINISHED_HERE = ["b2c/support-chat", "candidate-features/profile", "candidate-features/ats"];
 

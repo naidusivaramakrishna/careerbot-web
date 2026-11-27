@@ -285,6 +285,14 @@ import * as door_rb_enhancedReadQueue from "@/modules/candidate-features/resume-
 import * as old_rb_enhancedReadQueue from "@/app/(resume)/builder/start/_components/enhancedReadQueue";
 import * as door_rc_primaryResume from "@/modules/candidate-features/resume-core/doors/primaryResume";
 import * as old_rc_primaryResume from "@/lib/primaryResume";
+// AB#3869 frozen credit/payment imports moved into b2c/billing (owner 2026-11-27: files and import paths only): three one-leaf doors, compared
+// through the old-path bridges like AB#3851; b2cBillingCreditsMove.test.ts proves each bridge hands out its leaf's very values
+import * as door_billing_quotaApi from "@/modules/b2c/billing/doors/quotaApi";
+import * as old_billing_quotaApi from "@/api/quotaApi";
+import * as door_billing_premiumApi from "@/modules/b2c/billing/doors/premiumApi";
+import * as old_billing_premiumApi from "@/api/premiumApi";
+import * as door_billing_useCreditsBalance from "@/modules/b2c/billing/doors/useCreditsBalance";
+import * as old_billing_useCreditsBalance from "@/hooks/useCreditsBalance";
 
 type Mod = Record<string, unknown>;
 const SRC = join(process.cwd(), "src");
@@ -464,6 +472,10 @@ const DOORS: Array<[string, Mod, Mod, string, boolean]> = [
   ["candidate-features/resume-builder/doors/ViewModeSelect.ts", door_rb_ViewModeSelect as Mod, old_rb_ViewModeSelect as Mod, "../start/_components/ViewModeSelect", true],
   ["candidate-features/resume-builder/doors/enhancedReadQueue.ts", door_rb_enhancedReadQueue as Mod, old_rb_enhancedReadQueue as Mod, "../start/_components/enhancedReadQueue", false],
   ["candidate-features/resume-core/doors/primaryResume.ts", door_rc_primaryResume as Mod, old_rc_primaryResume as Mod, "../primaryResume", false],
+  // AB#3869 b2c/billing: whole-leaf doors in the shape of the old bridges (no 'use client'); the module column is that old bridge
+  ["b2c/billing/doors/quotaApi.ts", door_billing_quotaApi as Mod, old_billing_quotaApi as Mod, "../quotaApi", false],
+  ["b2c/billing/doors/premiumApi.ts", door_billing_premiumApi as Mod, old_billing_premiumApi as Mod, "../premiumApi", false],
+  ["b2c/billing/doors/useCreditsBalance.ts", door_billing_useCreditsBalance as Mod, old_billing_useCreditsBalance as Mod, "../useCreditsBalance", false],
 ];
 
 // one-name doors of a multi-export leaf: the door must export exactly these names (not the whole leaf)
