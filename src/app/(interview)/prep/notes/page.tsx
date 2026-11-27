@@ -2,13 +2,13 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { logger } from "@/lib/logger";
-import { generateNotes, getNotes, updateNotes } from "@/api/interviewPrepApi";
-import { getAllResumesUnified } from "@/api/resumeApi";
-import { parseResumeForEnhancer } from "@/api/enhancerApi";
-import type { ResumeResponse } from "@/api/resumeApi";
-import type { EnhancedResumeSummary } from "@/types/api.types";
-import { useMockInterview } from "@/app/(interview)/mock-interview/_context/MockInterviewContext";
+import { logger } from "@/modules/foundation/logger/logger";
+import { generateNotes, getNotes, updateNotes } from "@/modules/candidate-features/practice/interviewPrepApi";
+import { getAllResumesUnified } from "@/modules/candidate-features/resume-core/resumeApi";
+import { parseResumeForEnhancer } from "@/modules/candidate-features/enhancer/enhancerApi";
+import type { ResumeResponse } from "@/modules/candidate-features/resume-core/resumeApi";
+import type { EnhancedResumeSummary } from "@/modules/candidate-features/resume-core/types/api.types";
+import { useMockInterview } from "@/modules/candidate-features/practice/mock-interview/_context/MockInterviewContext";
 import {
   FileText,
   Briefcase,
@@ -27,8 +27,8 @@ import {
   Sparkles,
   Upload,
 } from "lucide-react";
-import { escapeHtml } from "@/lib/sanitizeHtml";
-import { randomUuid } from "@/lib/idempotencyKey";
+import { escapeHtml } from "@/modules/foundation/utils/sanitizeHtml";
+import { randomUuid } from "@/modules/foundation/http/idempotencyKey";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 

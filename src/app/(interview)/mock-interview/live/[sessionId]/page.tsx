@@ -11,19 +11,19 @@ import {
   LiveCodingProblem,
   LiveCreateResponse,
   SimliAvatarSession,
-} from "@/api/mockInterviewApi";
+} from "@/modules/candidate-features/practice/mockInterviewApi";
 // Type-only — the actual simli-client module (a full WebRTC SDK) is loaded
 // dynamically inside joinAvatar() below, only when an avatar session exists.
 // avatar: null is the common case (feature off by default per environment),
 // so this keeps that SDK out of the bundle everyone pays for by default.
 import type { SimliClient } from "simli-client";
-import { MOCK_INTERVIEWERS, isValidInterviewerIndex, pickInterviewerIndex } from "../../_lib/interviewers";
-import type { MockInterviewer } from "../../_lib/interviewers";
-import { useMockInterview } from "../../_context/MockInterviewContext";
-import { decideAvatarStart, interviewerAudioIdle, mountOwnAvatar, unmountOwnAvatar, micRmsToLevel, ownAvatarAudioDelaySec, type OwnAvatarApi } from "../../_lib/ownAvatar";
-import { createProctoringFeed, type ProctoringFeed } from "../../_lib/proctoringFeed";
-import { CodingTransition } from "@/components/interview/CodingTransition";
-import { CodingStep, type CodeGraded, type FollowupGraded } from "@/components/interview/CodingStep";
+import { MOCK_INTERVIEWERS, isValidInterviewerIndex, pickInterviewerIndex } from "@/modules/candidate-features/practice/mock-interview/_lib/interviewers";
+import type { MockInterviewer } from "@/modules/candidate-features/practice/mock-interview/_lib/interviewers";
+import { useMockInterview } from "@/modules/candidate-features/practice/mock-interview/_context/MockInterviewContext";
+import { decideAvatarStart, interviewerAudioIdle, mountOwnAvatar, unmountOwnAvatar, micRmsToLevel, ownAvatarAudioDelaySec, type OwnAvatarApi } from "@/modules/candidate-features/practice/mock-interview/_lib/ownAvatar";
+import { createProctoringFeed, type ProctoringFeed } from "@/modules/candidate-features/practice/mock-interview/_lib/proctoringFeed";
+import { CodingTransition } from "@/modules/assessment-runner/kit/CodingTransition";
+import { CodingStep, type CodeGraded, type FollowupGraded } from "@/modules/assessment-runner/kit/CodingStep";
 import {
   Mic,
   Video,

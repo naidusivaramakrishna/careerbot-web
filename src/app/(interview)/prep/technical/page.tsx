@@ -3,8 +3,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { BarChart2, Brain, Mic, MessageSquare } from "lucide-react";
-import { generateMrTrQuestions } from "@/api/interviewPrepApi";
-import PracticeLandingPage from "../_components/PracticeLandingPage";
+import { generateMrTrQuestions } from "@/modules/candidate-features/practice/interviewPrepApi";
+import PracticeLandingPage from "@/modules/candidate-features/practice/prep/_components/PracticeLandingPage";
 
 const STATS = [
   { value: "10", label: "questions" },

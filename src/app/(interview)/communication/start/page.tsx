@@ -2,11 +2,11 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { generateTest } from '@/api/communicationApi';
-import { getProfile } from '@/api/userApi';
-import { clearAllAudioRecordings } from '@/utils/audioUtils';
-import { useVideoRecording } from '@/contexts/VideoRecordingContext';
-import logger from '@/lib/logger';
+import { generateTest } from '@/modules/candidate-features/practice/communicationApi';
+import { getProfile } from '@/modules/candidate-features/profile/userApi';
+import { clearAllAudioRecordings } from '@/modules/assessment-runner/kit/audioUtils';
+import { useVideoRecording } from '@/modules/assessment-runner/kit/VideoRecordingContext';
+import logger from '@/modules/foundation/logger/logger';
 
 const difficulties = [
   { key: 'easy', label: 'Easy', meta: 'Basic vocabulary' },

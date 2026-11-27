@@ -7,14 +7,14 @@ import {
   getCurrentQuestion,
   getNextQuestion,
   CurrentQuestionResponse,
-} from '@/api/communicationApi';
-import { saveTextAnswer } from '@/utils/audioUtils';
-import logger from '@/lib/logger';
-import { shouldShowSectionStartModal, useSectionQuestionNumber } from '../components/sectionResume';
+} from '@/modules/candidate-features/practice/communicationApi';
+import { saveTextAnswer } from '@/modules/assessment-runner/kit/audioUtils';
+import logger from '@/modules/foundation/logger/logger';
+import { shouldShowSectionStartModal, useSectionQuestionNumber } from '@/modules/candidate-features/practice/communication/components/sectionResume';
 
-const AssessmentSidebar = dynamic(() => import('../components/AssessmentSidebar'), { loading: () => <div className="hidden h-full w-56 shrink-0 bg-gray-100 animate-pulse lg:block xl:w-60" /> });
-const SectionStartModal = dynamic(() => import('../components/SectionStartModal'), { loading: () => null });
-const QuestionProgressBar = dynamic(() => import('../components/QuestionProgressBar'), { loading: () => <div className="mb-3 h-12 shrink-0 rounded-xl border border-gray-200 bg-white animate-pulse" /> });
+const AssessmentSidebar = dynamic(() => import('@/modules/candidate-features/practice/communication/components/AssessmentSidebar'), { loading: () => <div className="hidden h-full w-56 shrink-0 bg-gray-100 animate-pulse lg:block xl:w-60" /> });
+const SectionStartModal = dynamic(() => import('@/modules/candidate-features/practice/communication/components/SectionStartModal'), { loading: () => null });
+const QuestionProgressBar = dynamic(() => import('@/modules/candidate-features/practice/communication/components/QuestionProgressBar'), { loading: () => <div className="mb-3 h-12 shrink-0 rounded-xl border border-gray-200 bg-white animate-pulse" /> });
 
 export default function SentenceCompletionPage() {
   const router = useRouter();

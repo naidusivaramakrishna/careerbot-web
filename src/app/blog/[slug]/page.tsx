@@ -2,9 +2,9 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowLeft, ArrowRight, Clock } from 'lucide-react';
-import { getAllArticles, getArticleBySlug, formatReadTime, formatUpdated } from '@/lib/blog';
-import { illustrations, TeamAvatar } from '../_components/ArticleIllustrations';
-import BlogChrome from '../_components/BlogChrome';
+import { getAllArticles, getArticleBySlug, formatReadTime, formatUpdated } from '@/modules/b2c/marketing/blog';
+import { illustrations, TeamAvatar } from '@/modules/b2c/marketing/ArticleIllustrations';
+import BlogChrome from '@/modules/b2c/marketing/BlogChrome';
 
 const PRIMARY = '#2557A7';
 const TAG_BG = '#EAF1FC';

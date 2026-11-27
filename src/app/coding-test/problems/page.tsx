@@ -30,10 +30,10 @@ import {
   X,
   Zap,
 } from 'lucide-react';
-import { fetchProblems, fetchTopics } from '../_lib/api';
-import { fetchProblemsAnnotated } from '../_lib/gradingApi';
-import type { CodingTestDifficulty, CodingTestLanguage, ProblemWithStatus, TopicCategory } from '../_lib/types';
-import { LANGUAGES } from '../_lib/ui';
+import { fetchProblems, fetchTopics } from '@/modules/assessment-runner/coding/api';
+import { fetchProblemsAnnotated } from '@/modules/assessment-runner/coding/gradingApi';
+import type { CodingTestDifficulty, CodingTestLanguage, ProblemWithStatus, TopicCategory } from '@/modules/assessment-runner/coding/types';
+import { LANGUAGES } from '@/modules/assessment-runner/coding/ui';
 
 // ── Constants ──────────────────────────────────────────────────────────────
 
