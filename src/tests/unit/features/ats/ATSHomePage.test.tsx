@@ -5,7 +5,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 const mockProcessResumeComplete = vi.fn();
 
 vi.mock('@/modules/candidate-features/ats/api/resumeatsapi', () => ({
-  processResumeComplete: (...args: any[]) => mockProcessResumeComplete(...args),
+  processResumeComplete: (...args: unknown[]) => mockProcessResumeComplete(...args),
 }));
 
 describe('resumeatsapi — processResumeComplete', () => {

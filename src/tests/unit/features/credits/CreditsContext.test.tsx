@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook, act, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
+import React from 'react';
 
 // Mock API
 const mockGetDashboardSummary = vi.fn();
@@ -30,7 +31,7 @@ interface DashboardSummary {
     plan_id: string;
     plan_name: string;
   };
-  [key: string]: any;
+  [key: string]: unknown;
 }
 
 interface DashboardContextValue {
@@ -43,19 +44,19 @@ interface DashboardContextValue {
 
 // Mock context hook
 const useDashboardMock = (): DashboardContextValue => {
-  const [data, setData] = require('react').useState<DashboardSummary | null>(null);
-  const [loading, setLoading] = require('react').useState(true);
-  const [error, setError] = require('react').useState<Error | null>(null);
-  const [creditsRemaining, setCreditsRemaining] = require('react').useState<number | null>(null);
-  const mountedRef = require('react').useRef(true);
+  const [data, setData] = React.useState<DashboardSummary | null>(null);
+  const [loading, setLoading] = React.useState(true);
+  const [error, setError] = React.useState<Error | null>(null);
+  const [creditsRemaining, setCreditsRemaining] = React.useState<number | null>(null);
+  const mountedRef = React.useRef(true);
 
-  require('react').useEffect(() => {
+  React.useEffect(() => {
     return () => {
       mountedRef.current = false;
     };
   }, []);
 
-  const fetchDashboard = require('react').useCallback(async () => {
+  const fetchDashboard = React.useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
@@ -71,12 +72,12 @@ const useDashboardMock = (): DashboardContextValue => {
     }
   }, []);
 
-  require('react').useEffect(() => {
+  React.useEffect(() => {
     fetchDashboard();
   }, [fetchDashboard]);
 
   // Same-tab credit sync
-  require('react').useEffect(() => {
+  React.useEffect(() => {
     const handler = (e: Event) => {
       const detail = (e as CustomEvent<{ credits_remaining: number }>).detail;
       if (typeof detail?.credits_remaining === 'number') {
@@ -96,7 +97,7 @@ const useDashboardMock = (): DashboardContextValue => {
   }, []);
 
   // Cross-tab credit sync
-  require('react').useEffect(() => {
+  React.useEffect(() => {
     let bc: BroadcastChannel | null = null;
     try {
       bc = new BroadcastChannel('careerbot_credits');

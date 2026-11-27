@@ -632,8 +632,6 @@ export default function MockTestPage() {
     setLoadingSection(true);
     setSectionError(null);
     try {
-      let backendSectionId: string;
-
       // Generate a fresh session per section — backend returns real questions only
       // when called with a specific category + subcategory combination.
       const sectionInfo = SECTION_PROGRESSION[currentSectionProgressionIndex];
@@ -688,7 +686,7 @@ export default function MockTestPage() {
       if (startCancelledRef.current) return;
 
       const newSections = newSession.sections ?? [];
-      backendSectionId = newSections[0]?.section_id ?? '';
+      const backendSectionId: string = newSections[0]?.section_id ?? '';
 
       if (!backendSectionId) {
         toast.error(`No section data for ${currentSection.section_name}. Please try again.`);
@@ -1584,9 +1582,9 @@ export default function MockTestPage() {
       toast.success('Issue reported. Our team will review it shortly.');
       setReportReason('');
       setShowReportModal(false);
-    } catch (err: any) {
+    } catch (err: unknown) {
 
-      toast.error(`Failed to report issue: ${err?.message || 'Unknown error'}`);
+      toast.error(`Failed to report issue: ${(err as { message?: string } | null)?.message || 'Unknown error'}`);
     } finally {
       setReportSubmitting(false);
     }
