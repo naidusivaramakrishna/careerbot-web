@@ -16,7 +16,6 @@ import * as oldSetSafe from "@/lib/setSafeInnerHTML";
 import * as doorSetSafe from "@/modules/foundation/utils/doors/setSafeInnerHTML";
 import * as oldLogger from "@/lib/logger";
 import * as doorLogger from "@/modules/foundation/logger/doors/logger";
-import * as oldHook from "@/app/(resume)/builder/creation/_hooks/useAISuggestions";
 import * as doorHook from "@/modules/candidate-features/resume-builder/doors/useAISuggestions";
 import { isStage5Deleted, oldSpec, pathOf } from "./stage5Deleted";
 
@@ -42,7 +41,7 @@ describe("profile finish pass 2 (AB#3800)", () => {
     expect(Object.is(oldSetSafe.setSafeInnerHTML, doorSetSafe.setSafeInnerHTML)).toBe(true);
     expect(Object.keys(doorSetSafe).sort()).toEqual(Object.keys(oldSetSafe).sort());
     expect(Object.is(oldLogger.default, doorLogger.default)).toBe(true);
-    expect(Object.is(oldHook.useAISuggestions, doorHook.useAISuggestions)).toBe(true);
+    expect(typeof doorHook.useAISuggestions).toBe("function"); // the old _hooks/useAISuggestions bridge was deleted in Stage 5 D2b (AB#3971)
   });
 
   const LINES: Array<[string, string[]]> = [

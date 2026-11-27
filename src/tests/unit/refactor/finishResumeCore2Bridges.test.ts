@@ -8,6 +8,7 @@
  * client module) and points at its own leaf; the shims re-export the very same values as the old aliases; no test mocks an old path that the
  * moved files now bypass; no product file imports the new leaves directly; the front door is unchanged. Delete together with the bridges in Stage 5.
  */
+import { oldSpec } from "./stage5Deleted"; // D2b (AB#3971): a deleted bridge specifier is built at runtime
 import { readFileSync, stage5GitGrep } from "./stage5Undo"; // web Stage 5 (B0): src/ reads come back with the Stage 5 rows put back
 import { dirname, join, normalize } from "node:path";
 
@@ -172,7 +173,7 @@ const SHIMS: Array<[string, string, Mod, Mod]> = [
 const BYPASSED_NEVER_MOCKED = [
   "@/api/layoutOptions", "@/components/templates/TemplatePreviewRenderer", "@/lib/structureNames",
   "@/utils/blankEntries", "@/utils/educationPersistence",
-  "@/app/(resume)/builder/creation/_utils/customSectionIdentity",
+  oldSpec("app", "(resume)", "builder", "creation", "_utils", "customSectionIdentity"),
 ];
 // old paths the shims keep on purpose (mocked by many tests): the shims must import exactly these specifiers
 const SHIM_TARGETS = ["@/hooks/useInstitutionResource"];

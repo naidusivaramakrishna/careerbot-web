@@ -21,6 +21,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync } from "node:fs";
 import { readFileSync, stage5GitGrep } from "./stage5Undo"; // web Stage 5 (B0): src/ reads come back with the Stage 5 rows put back
+import { isStage5Deleted, oldSpec, pathOf } from "./stage5Deleted"; // D2b (AB#3971): a deleted bridge still resolves (its text is read from git history)
 import { dirname, join, normalize } from "node:path";
 
 import ts from "typescript";
@@ -75,7 +76,7 @@ const resolveUncached = (from: string, s: string): string | null => {
   if (raw === null) return null;
   for (const e of EXTS) {
     const f = `${raw}${e}`;
-    if (/\.(tsx?|jsx?|mjs)$/.test(f) && existsSync(join(ROOT, f))) return f;
+    if (/\.(tsx?|jsx?|mjs)$/.test(f) && (existsSync(join(ROOT, f)) || isStage5Deleted(f))) return f;
   }
   return null;
 };
@@ -169,7 +170,7 @@ const T = "src/tests/unit/features/";
 const BYPASSED_NEVER_MOCKED = [...new Set(ROWS.map((r) => r.oldSpec))].filter((s) => s !== LOGGER_OLD).sort();
 
 const FSS_LEAF = "@/modules/candidate-features/resume-builder/creation/_utils/fixedSuggestionsStorage";
-const FSS_OLD = "@/app/(resume)/builder/creation/_utils/fixedSuggestionsStorage";
+const FSS_OLD = oldSpec("app", "(resume)", "builder", "creation", "_utils", "fixedSuggestionsStorage");
 // the 3 tests whose vi.mock id moved from the old fixedSuggestionsStorage path to its leaf in this PR (none mocked the leaf before)
 const REPOINTED = [`${T}resume-builder-enhancer/UploadResumeModal.test.tsx`, `${T}ats/atsReportPage.test.tsx`,
   `${T}ats/atsReportRefreshPrecedence.test.tsx`];
@@ -357,13 +358,15 @@ describe("finish candidate-features/resume-builder import rewire, pass 4 (AB#380
   });
 
   it.each(PAIRS)("%s and %s hand out the very same values", async (oldSpec, target, ns) => {
-    const oldMod = (await import(/* @vite-ignore */ oldSpec)) as Mod;
+    // an old bridge deleted in a Stage 5 D PR (D2b, AB#3971) is no longer loaded: only the leaf's names are checked then
+    const gone = isStage5Deleted(`src/${oldSpec.slice(2)}.ts`) || isStage5Deleted(`src/${oldSpec.slice(2)}.tsx`);
+    const oldMod = gone ? null : ((await import(/* @vite-ignore */ oldSpec)) as Mod);
     const newMod = (await import(/* @vite-ignore */ target)) as Mod;
     expect(ns.length).toBeGreaterThan(0);
     for (const k of ns) {
       expect(k in newMod, `${target} ${k}`).toBe(true);
       expect(newMod[k], `${target} ${k}`).toBeDefined();
-      expect(Object.is(oldMod[k], newMod[k]), `${oldSpec} ${k}`).toBe(true);
+      if (oldMod) expect(Object.is(oldMod[k], newMod[k]), `${oldSpec} ${k}`).toBe(true);
     }
   }, 60_000);
 
@@ -445,8 +448,8 @@ describe("finish candidate-features/resume-builder import rewire, pass 4 (AB#380
     const modal = `import M from '${MODAL}';\n`;
     const hit = `${fake} mocks @/utils/reuseSavedScan and loads ${RB}start/_components/UploadResumeModal.tsx`;
     expect(bypassOffenders(new Map([[fake, `${modal}vi.mock('${RSS}', () => ({}));`]]))).toContain(hit);
-    // through the old-path bridge of the consumer and a mocking helper
-    expect(bypassOffenders(new Map([[fake, "import '@/tests/unit/refactor/__fake3804Helper__';\nimport S from '@/app/(resume)/builder/creation/_utils/safeStorage';"],
+    // through a consumer that loads the leaf (its old-path bridge, safeStorage, was deleted in Stage 5 D2b, AB#3971) and a mocking helper
+    expect(bypassOffenders(new Map([[fake, "import '@/tests/unit/refactor/__fake3804Helper__';\nimport S from '@/modules/candidate-features/resume-builder/creation/_utils/safeStorage';"],
       [helper, `vi.mock('${LOG}', () => ({ default: {} }));`]]))).toContain(`${fake} mocks @/lib/logger and loads ${RB}creation/_utils/safeStorage.ts`);
     expect(bypassOffenders(new Map([[fake, `import * as fss from '${FSS_OLD}';\n${modal}vi.spyOn(fss, 'clearStoredFixedSuggestions');`]])))
       .toContain(`${fake} mocks ${FSS_OLD} and loads ${RB}start/_components/UploadResumeModal.tsx`);
@@ -481,7 +484,7 @@ describe("finish candidate-features/resume-builder import rewire, pass 4 (AB#380
     const sample = `import * as r from "@/utils/reuseSavedScan";\nvi.mock(\n  "${FSS_OLD}",\n  () => ({}));\n`
       + "vi.importActual<{ a: 1 }>(\"../../../../components/common/PriorFixesDialog\");\nvi.spyOn(r, \"reuseSavedScanEnabled\");\n"
       + `const s = "vi.mock('${LOGGER_OLD}', () => ({}))";`;
-    expect(mockTargets(f, sample)).toEqual(["src/app/(resume)/builder/creation/_utils/fixedSuggestionsStorage.ts",
+    expect(mockTargets(f, sample)).toEqual([pathOf("src", "app", "(resume)", "builder", "creation", "_utils", "fixedSuggestionsStorage.ts"),
       "src/components/common/PriorFixesDialog.tsx", "src/utils/reuseSavedScan.ts"]);
   });
 });

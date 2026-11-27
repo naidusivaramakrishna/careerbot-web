@@ -21,13 +21,12 @@ import { dirname, join, normalize, relative, sep } from "node:path";
 import ts from "typescript";
 import { describe, expect, expectTypeOf, it } from "vitest";
 
-import * as oldResumeContext from "@/app/(resume)/builder/creation/_context/ResumeContext";
 import * as leafResumeContext from "@/modules/candidate-features/resume-builder/creation/_context/ResumeContext";
 import type * as OldApiTypes from "@/types/api.types";
 import type * as DoorApiTypes from "@/modules/candidate-features/resume-core/doors/apiTypes";
 
 import { AB3717_REWIRES, undoAB3717 } from "./resumeBuilderRewireAB3717";
-import { isStage5Deleted, stage5Deleted, stage5DeletedText } from "./stage5Deleted";
+import { isStage5Deleted, oldSpec, stage5Deleted, stage5DeletedText } from "./stage5Deleted";
 import { undoSyncAB3850, withSyncMockersAB3850 } from "./syncAB3850";
 
 type Mod = Record<string, unknown>;
@@ -359,8 +358,9 @@ describe("finish candidate-features/resume-builder import rewire, pass 2 (AB#371
   });
 
   it("one ResumeContext: the old path and the leaf are the same module, and every rewired import of it reaches the one leaf", () => {
-    for (const k of ["ResumeProvider", "useResume"]) expect(Object.is((oldResumeContext as Mod)[k], (leafResumeContext as Mod)[k])).toBe(true);
-    const ctxRows = ROWS.filter((r) => r.oldSpec === "@/app/(resume)/builder/creation/_context/ResumeContext");
+    // the old _context/ResumeContext bridge was deleted in Stage 5 D2b (AB#3971): only the leaf is loaded, the rows below still reach it
+    for (const k of ["ResumeProvider", "useResume"]) expect((leafResumeContext as Mod)[k]).toBeDefined();
+    const ctxRows = ROWS.filter((r) => r.oldSpec === oldSpec("app", "(resume)", "builder", "creation", "_context", "ResumeContext"));
     expect(ctxRows).toHaveLength(7);
     for (const r of ctxRows) expect(resolveFile(r.file, r.newSpec)).toBe(`${RB}creation/_context/ResumeContext.tsx`);
   });

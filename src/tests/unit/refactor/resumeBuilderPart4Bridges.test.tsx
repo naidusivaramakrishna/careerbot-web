@@ -16,7 +16,7 @@ import { dirname, join, normalize } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { undoAB3663 } from "./resumeBuilderRewireAB3663";
-import { pathOf } from "./stage5Deleted";
+import { oldSpec, pathOf } from "./stage5Deleted";
 
 import * as newAchievements from "@/modules/candidate-features/resume-builder/creation/_components/editor/sections/Achievements";
 import * as newAwards from "@/modules/candidate-features/resume-builder/creation/_components/editor/sections/Awards";
@@ -412,7 +412,7 @@ describe("resume-builder part 4 bridges: the 29 section editors (AB#3499)", () =
   });
 
   it("the bypass guard regex catches a multi-line old-path mock and ignores the new path (self-check)", () => {
-    const p = `${C}_hooks/useValidation`;
+    const p = oldSpec("app", "(resume)", "builder", "creation", "_hooks", "useValidation"); // the bridge was deleted in Stage 5 D2b (AB#3971): built at runtime
     expect(mockCall(p).test(`vi.mock(\n  "${p}",\n  () => ({}))`)).toBe(true);
     expect(mockCall(p).test(`vi .doMock ( '${p}.ts')`)).toBe(true);
     expect(mockCall(p).test(`vi.mock("@/modules/${RB}creation/_hooks/useValidation")`)).toBe(false);

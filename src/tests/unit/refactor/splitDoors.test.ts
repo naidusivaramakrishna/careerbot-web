@@ -267,9 +267,9 @@ import * as old_rb_activeTemplateDomain from "@/modules/candidate-features/resum
 import * as door_rb_exportOptions from "@/modules/candidate-features/resume-builder/doors/exportOptions";
 import * as old_rb_exportOptions from "@/app/(resume)/builder/_lib/exportOptions";
 import * as door_rb_enhancedScore from "@/modules/candidate-features/resume-builder/doors/enhancedScore";
-import * as old_rb_enhancedScore from "@/app/(resume)/builder/creation/_utils/enhancedScore";
+import * as old_rb_enhancedScore from "@/modules/candidate-features/resume-builder/creation/_utils/enhancedScore"; // Stage 5 D2b (AB#3971): the old-path bridge is deleted, the row compares against the leaf
 import * as door_rb_computePreviewScore from "@/modules/candidate-features/resume-builder/doors/computePreviewScore";
-import * as old_rb_computePreviewScore from "@/app/(resume)/builder/creation/_lib/computePreviewScore";
+import * as old_rb_computePreviewScore from "@/modules/candidate-features/resume-builder/creation/_lib/computePreviewScore"; // Stage 5 D2b (AB#3971): the old-path bridge is deleted, the row compares against the leaf
 import * as door_rb_DownloadModal from "@/modules/candidate-features/resume-builder/doors/DownloadModal";
 import * as old_rb_DownloadModal from "@/app/(resume)/builder/start/_components/DownloadModal";
 import * as door_rb_ResumeCard from "@/modules/candidate-features/resume-builder/doors/ResumeCard";
