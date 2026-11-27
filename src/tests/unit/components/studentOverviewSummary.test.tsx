@@ -20,7 +20,7 @@ import {
 let progressRows: ProgressRecord[] = [];
 let fullName = 'Pranav Hegde';
 const idle = { data: null, error: null, isLoading: false, refetch: vi.fn() };
-vi.mock('@/hooks/useInstitutionResource', () => ({
+vi.mock('@/modules/college/institution/hooks/useInstitutionResource', () => ({
   useMyStudentProfile: () => ({
     ...idle,
     data: { id: 's1', full_name: fullName, department_id: 'mech' },

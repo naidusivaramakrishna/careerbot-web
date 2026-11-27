@@ -35,7 +35,7 @@ vi.mock('@/hooks/useCollegeMembership', () => ({
 // doesn't provide.
 vi.mock('@/hooks/useStudentRecord', () => ({ useStudentRecord: () => ({ status: 'none' }) }));
 
-vi.mock('@/hooks/useCreditsBalance', () => ({
+vi.mock('@/modules/b2c/billing/useCreditsBalance', () => ({
   useCreditsBalance: () => ({ data: null, loading: false }),
 }));
 
@@ -65,7 +65,7 @@ vi.mock('@/modules/b2c/dashboard/dashboardApi', () => ({
 }));
 
 const mockSignOut = vi.fn();
-vi.mock('@/api/authApi', () => ({
+vi.mock('@/modules/foundation/auth/doors/sessionAuth', () => ({
   signOut: (...args: unknown[]) => mockSignOut(...args),
 }));
 

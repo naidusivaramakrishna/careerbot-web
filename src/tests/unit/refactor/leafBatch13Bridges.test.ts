@@ -16,6 +16,8 @@ import { join } from "node:path";
 
 import { describe, expect, expectTypeOf, it } from "vitest";
 
+import { SYNC_AB3897_ADDED_NAMES } from "./syncAB3897";
+
 import * as oldAtsData from "@/app/(resume)/ats/utils/data";
 import type { AnalysisItem as OldAnalysisItem } from "@/app/(resume)/ats/utils/data";
 import * as oldSectionsConfig from "@/app/(resume)/builder/creation/_utils/sectionsConfig";
@@ -81,6 +83,8 @@ const ITEMS: Array<[string, Mod, string[], string, Mod]> = [
       "resolveResumeRoute",
       "sectionConfigFor",
       "toTestRouteSlug",
+      // + collapseByCompany, companyRowAttempts: added by develop2 #669 (2026-11-27b sync, AB#3897)
+      ...SYNC_AB3897_ADDED_NAMES["modules/candidate-features/practice/mockTestConstants.ts"],
     ],
     "practice/mockTestConstants.ts",
     practice as Mod,

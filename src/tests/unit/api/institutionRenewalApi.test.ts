@@ -10,8 +10,8 @@ vi.mock('@/modules/foundation/http/http', () => ({
 }));
 
 const COLLEGE_AUTH = 'Bearer college-token';
-vi.mock('@/lib/institutionSession', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/lib/institutionSession')>();
+vi.mock('@/modules/college/institution/lib/institutionSession', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/modules/college/institution/lib/institutionSession')>();
   return { ...actual, institutionAuthHeader: () => COLLEGE_AUTH };
 });
 

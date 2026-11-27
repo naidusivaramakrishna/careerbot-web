@@ -3,10 +3,10 @@
 import React, { useState } from 'react';
 import { Download, Loader2 } from 'lucide-react';
 
-import { Button } from '@/components/ui/Button';
-import { downloadRosterCsv } from '@/api/institutionApi';
-import { isCancelledRequest } from '@/lib/institutionMessages';
-import { Caption } from '@/app/institution/_components/Typography';
+import { Button } from '@/modules/foundation/ui/doors/Button';
+import { downloadRosterCsv } from '../../api/institutionApi';
+import { isCancelledRequest } from '../../lib/institutionMessages';
+import { Caption } from '@/modules/foundation/ui/doors/Typography';
 
 /**
  * Export the roster report to a file the officer can open in Excel.

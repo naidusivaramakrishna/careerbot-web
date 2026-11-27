@@ -15,6 +15,8 @@ import { join } from "node:path";
 
 import { describe, expect, expectTypeOf, it } from "vitest";
 
+import { SYNC_AB3897_ADDED_NAMES } from "./syncAB3897";
+
 import * as oldCommunicationApi from "@/api/communicationApi";
 import * as oldInterviewPrepApi from "@/api/interviewPrepApi";
 import * as oldMockInterviewApi from "@/api/mockInterviewApi";
@@ -173,6 +175,8 @@ const DOOR_NAMES: string[] = [
   "CATEGORY_SUBCATEGORIES", "CODING_TEST_API", "SECTION_CONFIG", "STANDARD_SECTIONS", "STANDARD_TEST_TOTALS", "SUBCATEGORY_TO_DB_TOPIC",
   "isSameCompany", "paginateImage", "parseSubcategoriesParam", "resolveCompanyId", "resolveCompanyInfo", "resolveResumeRoute",
   "sectionConfigFor", "toTestRouteSlug",
+  // + collapseByCompany, companyRowAttempts: added to mockTestConstants.ts by develop2 #669 (2026-11-27b sync, AB#3897)
+  ...SYNC_AB3897_ADDED_NAMES["modules/candidate-features/practice/mockTestConstants.ts"],
 ];
 
 const gitFiles = (...args: string[]) =>

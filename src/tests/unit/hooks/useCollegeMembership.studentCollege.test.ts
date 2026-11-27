@@ -8,7 +8,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import type { InstitutionMembership } from '@/types/institution';
 
 const listMemberships = vi.fn();
-vi.mock('@/api/institutionApi', () => ({ listMemberships: () => listMemberships() }));
+vi.mock('@/modules/college/institution/api/institutionApi', () => ({ listMemberships: () => listMemberships() }));
 
 import {
   __resetCollegeMembershipCache,
