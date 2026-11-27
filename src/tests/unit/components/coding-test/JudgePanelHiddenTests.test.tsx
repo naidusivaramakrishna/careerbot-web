@@ -7,8 +7,8 @@
  */
 import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import JudgePanel from '@/app/coding-test/_components/JudgePanel';
-import type { JudgeResponse, JudgeTestCaseResult } from '@/app/coding-test/_lib/types';
+import JudgePanel from '@/modules/assessment-runner/coding/_components/JudgePanel';
+import type { JudgeResponse, JudgeTestCaseResult } from '@/modules/assessment-runner/coding/types';
 
 function sample(index: number, passed = true): JudgeTestCaseResult {
   return {

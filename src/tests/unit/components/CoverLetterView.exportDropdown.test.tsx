@@ -26,9 +26,9 @@
 
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
-import CoverLetterView from "@/app/cover-letter/_components/CoverLetterView";
+import CoverLetterView from "@/modules/b2c/cover-letter/components/CoverLetterView";
 import { CL_FIXTURES } from "@/tests/mocks/coverLetter/fixtures";
-import { useDownloadCoverLetter } from "@/hooks/useDownloadCoverLetter";
+import { useDownloadCoverLetter } from "@/modules/b2c/cover-letter/hooks/useDownloadCoverLetter";
 
 vi.mock("@/modules/b2c/cover-letter/hooks/useCoverLetterTemplates", () => ({
   useCoverLetterTemplates: () => ({

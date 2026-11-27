@@ -13,8 +13,8 @@ vi.mock('../../_hooks/useAdminAccess', () => ({
   useAdminAccess: () => ({ hasAccess: true, loading: false, requiredRoles: [] }),
 }))
 vi.mock('../../_components/LockedPageOverlay', () => ({ LockedPageOverlay: () => null }))
-vi.mock('@/components/ErrorBoundary', () => ({ default: ({ children }: { children: React.ReactNode }) => <>{children}</> }))
-vi.mock('@/api/adminTicketApi', () => ({ exportAdminTickets: vi.fn(), getApiErrorMessage: (_e: unknown, f: string) => f }))
+vi.mock('@/modules/foundation/ui/ErrorBoundary', () => ({ default: ({ children }: { children: React.ReactNode }) => <>{children}</> }))
+vi.mock('@/modules/b2c/admin/api/adminTicketApi', () => ({ exportAdminTickets: vi.fn(), getApiErrorMessage: (_e: unknown, f: string) => f }))
 vi.mock('./_hooks/useAdminTickets', () => ({
   useAdminTickets: () => ({
     stats: null, tickets: null, filters: {}, isLoading: false, error: null, statsLoading: false, statsError: null,
@@ -22,9 +22,9 @@ vi.mock('./_hooks/useAdminTickets', () => ({
     refreshStats: vi.fn(), refreshTickets: vi.fn(), setFilters: vi.fn(), clearFilters: vi.fn(),
   }),
 }))
-vi.mock('./_components/TicketSummaryCards', () => ({ default: () => null }))
-vi.mock('./_components/TicketSearchFilters', () => ({ default: () => null }))
-vi.mock('./_components/TicketTable', () => ({ default: () => null }))
+vi.mock('@/modules/b2c/admin/tickets/_components/TicketSummaryCards', () => ({ default: () => null }))
+vi.mock('@/modules/b2c/admin/tickets/_components/TicketSearchFilters', () => ({ default: () => null }))
+vi.mock('@/modules/b2c/admin/tickets/_components/TicketTable', () => ({ default: () => null }))
 vi.mock('./_components/TicketDetailDrawer', () => ({
   default: ({ ticketId, currentAdmin, onClose }: { ticketId: string; currentAdmin?: { role: string } | null; onClose: () => void }) => (
     <div data-testid="drawer" data-role={currentAdmin?.role}>

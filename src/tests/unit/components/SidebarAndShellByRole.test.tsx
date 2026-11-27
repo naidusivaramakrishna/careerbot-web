@@ -78,10 +78,10 @@ describe('InstitutionShell by role', () => {
   });
 
   async function renderShell() {
-    vi.doMock('@/contexts/InstitutionContext', () => ({ useInstitution: () => ctx }));
+    vi.doMock('@/modules/college/institution/context/InstitutionContext', () => ({ useInstitution: () => ctx }));
     vi.doMock('@/components/layout/Header', () => ({ default: () => <div data-testid="app-header" /> }));
     vi.doMock('@/components/layout/Sidebar', () => ({ default: () => <nav data-testid="app-sidebar" /> }));
-    vi.doMock('@/contexts/DashboardContext', () => ({
+    vi.doMock('@/modules/b2c/dashboard/DashboardContext', () => ({
       useDashboard: () => ({ data: null }),
       DashboardProvider: ({ children }: { children: React.ReactNode }) => (
         <div data-testid="dashboard-provider">{children}</div>

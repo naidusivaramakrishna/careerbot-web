@@ -1,7 +1,7 @@
 import React from "react";
 import { describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import TargetRolePrompt from "@/components/common/TargetRolePrompt";
+import TargetRolePrompt from "@/modules/candidate-features/ats/_components/TargetRolePrompt";
 
 const renderPrompt = (value = "") => {
   const props = { value, onChange: vi.fn(), onSubmit: vi.fn(), onCancel: vi.fn() };

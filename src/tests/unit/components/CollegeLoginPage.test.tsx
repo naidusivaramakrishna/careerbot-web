@@ -2,14 +2,14 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 
 const getCollegeBranding = vi.fn();
-vi.mock('@/api/institutionPublicApi', () => ({
+vi.mock('@/modules/college/institution/public/api/institutionPublicApi', () => ({
   getCollegeBranding: () => getCollegeBranding(),
 }));
 
 // The real modal is covered by AuthModalSignInOnly.test.tsx; here only the
 // props this page passes to it matter.
 const modalProps = vi.fn();
-vi.mock('@/components/SignUpModal', () => ({
+vi.mock('@/modules/foundation/session-ui/SignUpModal', () => ({
   default: (props: Record<string, unknown>) => {
     modalProps(props);
     return props.open ? <div data-testid="signin-modal" /> : null;

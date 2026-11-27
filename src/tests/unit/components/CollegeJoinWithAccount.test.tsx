@@ -12,7 +12,7 @@ vi.mock('@/modules/college/institution/api/institutionApi', async () => {
   return { ...actual, claimWithInviteCode: (c: string) => claimWithInviteCode(c) };
 });
 const refreshMemberships = vi.fn(async () => {});
-vi.mock('@/contexts/InstitutionContext', () => ({ useInstitution: () => ({ refreshMemberships }) }));
+vi.mock('@/modules/college/institution/context/InstitutionContext', () => ({ useInstitution: () => ({ refreshMemberships }) }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock('@/components/layout/Header', () => ({ default: () => null }));
 

@@ -29,8 +29,8 @@
  */
 
 import { describe, it, expect } from "vitest";
-import { getTopSuggestions } from "@/app/cover-letter/_components/CoverLetterView";
-import type { CoverLetterResponse } from "@/types/coverLetter";
+import { getTopSuggestions } from "@/modules/b2c/cover-letter/components/CoverLetterView";
+import type { CoverLetterResponse } from "@/modules/b2c/cover-letter/types/coverLetter";
 
 function baseLetter(overrides: Partial<CoverLetterResponse> = {}): CoverLetterResponse {
   return {

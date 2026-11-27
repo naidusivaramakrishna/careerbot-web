@@ -21,7 +21,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('@/modules/college/institution/context/InstitutionContext', () => ({ useInstitution: mocks.useInstitution }));
-vi.mock('@/hooks/useInstitutionResource', () => ({
+vi.mock('@/modules/college/institution/hooks/useInstitutionResource', () => ({
   useMembers: mocks.useMembers,
   useDepartments: mocks.useDepartments,
   useSections: mocks.useSections,
@@ -29,7 +29,7 @@ vi.mock('@/hooks/useInstitutionResource', () => ({
   useActiveSessionScope: mocks.useActiveSessionScope,
   useActiveInstitutionId: mocks.useActiveInstitutionId,
 }));
-vi.mock('@/hooks/useStructureNames', () => ({ useStructureNames: mocks.useStructureNames }));
+vi.mock('@/modules/candidate-features/resume-core/hooks/useStructureNames', () => ({ useStructureNames: mocks.useStructureNames }));
 vi.mock('@/modules/college/institution/api/institutionApi', () => ({
   listFacultyAssignments: mocks.listFacultyAssignments,
   removeStudentsFromFaculty: mocks.removeStudentsFromFaculty,
@@ -46,7 +46,7 @@ vi.mock('@/modules/college/institution/api/institutionApi', () => ({
 }));
 
 import FacultyAssignmentsPage from '@/app/institution/assignments/page';
-import { ROSTER_WARNING_SIZE } from '@/lib/facultyAssignment';
+import { ROSTER_WARNING_SIZE } from '@/modules/college/institution/people/lib/facultyAssignment';
 
 // The full assignments page renders in each test; on a loaded CI runner the
 // default 5 s timeout has been hit repeatedly (#356, #360, #357) by tests that
@@ -332,7 +332,7 @@ describe('fix round (ai-review at 1b56ca28)', () => {
 
   it('"Try again" on a failed roster load reloads it and does not submit the form', async () => {
     setup();
-    const { InstitutionApiError } = await import('@/api/institutionApi');
+    const { InstitutionApiError } = await import('@/modules/college/institution/api/institutionApi');
     mocks.listFacultyAssignments.mockReset();
     mocks.listFacultyAssignments
       .mockRejectedValueOnce(new InstitutionApiError({ reason: 'NETWORK' }))

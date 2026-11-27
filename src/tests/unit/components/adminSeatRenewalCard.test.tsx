@@ -27,7 +27,7 @@ import { AdminInstitutionError } from '@/api/adminInstitutionsApi';
 import type { ConfirmRenewalResult } from '@/api/adminInstitutionsApi';
 import { SeatRenewalCard, confirmOutcome } from '@/app/admin/dashboard/colleges/_components/SeatRenewalCard';
 import { PrincipalEmailField } from '@/app/admin/dashboard/colleges/_components/PrincipalEmailField';
-import { RENEWAL_CONFIRM_MESSAGES, PRINCIPAL_EMAIL_MESSAGES } from '@/lib/institutionMessages';
+import { RENEWAL_CONFIRM_MESSAGES, PRINCIPAL_EMAIL_MESSAGES } from '@/modules/college/institution/lib/institutionMessages';
 
 function renewal(overrides: Record<string, unknown> = {}, request: Record<string, unknown> | null = {}) {
   return {

@@ -19,7 +19,7 @@ vi.mock('@/hooks/useTokenRefresh', () => ({
   useTokenRefresh: () => {},
 }));
 
-vi.mock('@/contexts/TenantContext', () => ({
+vi.mock('@/modules/foundation/session-ui/TenantContext', () => ({
   TenantProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));
 
@@ -27,11 +27,11 @@ vi.mock('sonner', () => ({
   Toaster: () => null,
 }));
 
-vi.mock('@/components/VerificationRecovery', () => ({
+vi.mock('@/modules/foundation/session-ui/VerificationRecovery', () => ({
   VerificationRecovery: () => null,
 }));
 
-vi.mock('@/components/chatbot/ChatbotWidget', () => ({
+vi.mock('@/modules/b2c/support-chat/components/ChatbotWidget', () => ({
   default: () => <div data-testid="chatbot-widget-marker" />,
 }));
 

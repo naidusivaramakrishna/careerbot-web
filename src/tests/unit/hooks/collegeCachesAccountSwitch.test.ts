@@ -6,7 +6,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook, waitFor } from '@testing-library/react';
-import type { InstitutionMembership } from '@/types/institution';
+import type { InstitutionMembership } from '@/modules/college/institution/types/institution';
 
 vi.mock('next/navigation', () => ({ usePathname: () => '/dashboard' }));
 
@@ -25,10 +25,10 @@ import {
   __resetCollegeMembershipCache,
   useCollegeMembershipResolved,
   useStudentCollege,
-} from '@/hooks/useCollegeMembership';
+} from '@/modules/college/institution/hooks/useCollegeMembership';
 import { __resetStudentRecordCache, useStudentRecord } from '@/hooks/useStudentRecord';
-import { announceAccountChanged } from '@/lib/accountChange';
-import { clearInstitutionSession } from '@/lib/institutionSession';
+import { announceAccountChanged } from '@/modules/foundation/session/accountChange';
+import { clearInstitutionSession } from '@/modules/college/institution/lib/institutionSession';
 
 const A_ROW: InstitutionMembership = {
   membership_id: 'mA', institution_id: 'vit', institution_name: 'VIT Chennai', role: 'student', department_id: 'cse',

@@ -12,7 +12,7 @@ vi.mock("@/modules/foundation/auth/doors/sessionAuth", () => ({
   signOut: mocks.signOut,
 }));
 
-import { useAuth } from "@/hooks/useAuth";
+import { useAuth } from "@/modules/foundation/session-ui/useAuth";
 
 afterEach(() => {
   vi.clearAllMocks();

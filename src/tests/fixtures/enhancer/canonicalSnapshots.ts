@@ -1,4 +1,4 @@
-import type { EnhancedResumeHistoryItem } from "@/types/api.types";
+import type { EnhancedResumeHistoryItem } from "@/modules/candidate-features/resume-core/types/api.types";
 
 /**
  * Three GET/apply/undo snapshots for one enhanced resume's Education section,

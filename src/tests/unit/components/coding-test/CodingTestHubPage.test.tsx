@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, configure } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import type { ProblemWithStatus, QuotaResponse } from '@/app/coding-test/_lib/types';
+import type { ProblemWithStatus, QuotaResponse } from '@/modules/assessment-runner/coding/types';
 
 // These render whole pages; give them room on a busy CI host.
 configure({ asyncUtilTimeout: 10000 });
@@ -16,7 +16,7 @@ const mockDashboard: { data: { user: { name: string } } | null } = { data: null 
 let mockProblems: ProblemWithStatus[] = [];
 let mockQuota: QuotaResponse | null = null;
 
-vi.mock('@/contexts/DashboardContext', () => ({
+vi.mock('@/modules/b2c/dashboard/DashboardContext', () => ({
   useDashboard: () => ({
     data: mockDashboard.data,
     loading: false,
@@ -32,15 +32,15 @@ vi.mock('@/app/(user)/dashboard/ClientLayout', () => ({
   ),
 }));
 
-vi.mock('@/components/coding-test/OnboardingModal', () => ({
+vi.mock('@/modules/assessment-runner/kit/OnboardingModal', () => ({
   default: () => null,
 }));
 
-vi.mock('@/app/coding-test/_lib/api', () => ({
+vi.mock('@/modules/assessment-runner/coding/api', () => ({
   fetchProblems: vi.fn(async () => ({ problems: [], total: mockProblems.length })),
 }));
 
-vi.mock('@/app/coding-test/_lib/gradingApi', () => ({
+vi.mock('@/modules/assessment-runner/coding/gradingApi', () => ({
   fetchProblemsAnnotated: vi.fn(async () => mockProblems),
   fetchQuota: vi.fn(async () => mockQuota),
 }));

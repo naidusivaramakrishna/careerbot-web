@@ -16,11 +16,11 @@ vi.mock('next/navigation', () => ({
 vi.mock('@/components/layout/Header', () => ({ default: () => null }));
 
 const ctx: Record<string, unknown> = {};
-vi.mock('@/contexts/InstitutionContext', () => ({ useInstitution: () => ctx }));
+vi.mock('@/modules/college/institution/context/InstitutionContext', () => ({ useInstitution: () => ctx }));
 
-import { InstitutionApiError } from '@/api/institutionApi';
+import { InstitutionApiError } from '@/modules/college/institution/api/institutionApi';
 import { InstitutionGate } from '@/app/institution/_components/InstitutionGate';
-import { ErrorNotice, signInAgainHref } from '@/app/institution/_components/ErrorNotice';
+import { ErrorNotice, signInAgainHref } from '@/modules/college/institution/_components/ErrorNotice';
 
 const originalLocation = window.location;
 const assign = vi.fn();

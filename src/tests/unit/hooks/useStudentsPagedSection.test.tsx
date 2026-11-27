@@ -11,7 +11,7 @@ vi.mock('@/modules/college/institution/api/institutionApi', async (importOrigina
   return { ...real, listStudents };
 });
 
-import { useStudentsPaged } from '@/hooks/useInstitutionResource';
+import { useStudentsPaged } from '@/modules/college/institution/hooks/useInstitutionResource';
 
 describe('useStudentsPaged', () => {
   it('forwards section_id to listStudents', async () => {

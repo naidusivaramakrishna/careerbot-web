@@ -1,7 +1,7 @@
 import React from "react";
 import { describe, it, expect, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
-import PriorFixesDialog from "@/components/common/PriorFixesDialog";
+import PriorFixesDialog from "@/modules/candidate-features/enhancer/PriorFixesDialog";
 
 const setup = (props: Partial<React.ComponentProps<typeof PriorFixesDialog>> = {}) => {
   const onContinue = vi.fn();
