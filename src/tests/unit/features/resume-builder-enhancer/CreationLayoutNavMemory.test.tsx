@@ -17,10 +17,10 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(nav.search),
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
 }));
-vi.mock("@/app/(resume)/builder/creation/_context/ResumeContext", () => ({
+vi.mock("@/modules/candidate-features/resume-builder/creation/_context/ResumeContext", () => ({
   ResumeProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));
-vi.mock("@/app/(resume)/builder/creation/_context/ScoreContext", () => ({
+vi.mock("@/modules/candidate-features/resume-builder/creation/_context/ScoreContext", () => ({
   ScoreProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));
 vi.mock("@/contexts/DashboardContext", () => ({
@@ -30,8 +30,8 @@ vi.mock("@/components/layout/Header", () => ({ default: () => null }));
 // The account /api/auth/stream-token answers with (null: 401).
 const account = vi.hoisted(() => ({ id: "user-A" as string | null }));
 // When the account cannot be read, the access token is refreshed once (currentAccount); here the refresh fails.
-vi.mock("@/api/authApi", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/api/authApi")>()),
+vi.mock("@/modules/foundation/auth/authApi", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/modules/foundation/auth/authApi")>()),
   refreshAccessToken: vi.fn(async () => { throw new Error("refresh rejected"); }),
 }));
 

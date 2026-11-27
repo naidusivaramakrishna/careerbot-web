@@ -19,12 +19,12 @@ vi.mock('next/navigation', () => ({
 // only the HTTP layer underneath it — the bug is in that mapping, so it must
 // run for real here rather than being mocked away.
 const httpPost = vi.hoisted(() => vi.fn());
-vi.mock('@/lib/http', async (orig) => ({
+vi.mock('@/modules/foundation/http/http', async (orig) => ({
   ...(await orig<typeof import('@/lib/http')>()),
   httpClient: { ...((await orig<typeof import('@/lib/http')>()).httpClient), post: httpPost, get: vi.fn() },
 }));
-vi.mock('@/api/mockTestApi', async (orig) => ({
-  ...(await orig<typeof import('@/api/mockTestApi')>()),
+vi.mock('@/modules/candidate-features/practice/mockTestApi', async (orig) => ({
+  ...(await orig<typeof import('@/modules/candidate-features/practice/mockTestApi')>()),
   getSessionById: vi.fn(async () => null),
   getSessionVideoEvaluation: vi.fn(async () => null),
 }));

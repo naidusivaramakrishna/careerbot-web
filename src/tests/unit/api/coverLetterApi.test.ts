@@ -34,7 +34,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 // ── Mock httpClient (must come before importing coverLetterApi) ────────────
 // vi.mock() is hoisted, so we define the mock object inline
 
-vi.mock("@/lib/http", () => ({
+vi.mock("@/modules/foundation/http/doors/http", () => ({
   httpClient: {
     post: vi.fn(),
     get: vi.fn(),
@@ -54,7 +54,7 @@ import {
   deleteCoverLetter,
   CoverLetterApiError,
 } from "@/api/coverLetterApi";
-import { httpClient as mockHttpClient } from "@/lib/http";
+import { httpClient as mockHttpClient } from "@/modules/foundation/http/doors/http";
 
 // ── Axios error factory ────────────────────────────────────────────────────
 // axios.isAxiosError checks `err.isAxiosError === true`. We do not need

@@ -55,7 +55,7 @@ describe('chatbot widget -- entry point to the ticket portal', () => {
   it('ChatApp.tsx calls router.push to the guest ticket portal or dashboard support history', () => {
     const chatAppPath = path.join(
       process.cwd(),
-      'src/app/(ai)/chatbot/_components/ChatApp.tsx',
+      'src/modules/b2c/support-chat/components/ChatApp.tsx',
     );
     const sourceText = fs.readFileSync(chatAppPath, 'utf-8');
     const sourceFile = ts.createSourceFile(

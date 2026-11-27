@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildAtsReport, buildEnhancerFixUrl, bandFor, buildWeightedCategories, formatChecksFromAnalysis } from "@/app/(resume)/atslogin/report/atsReportModel";
+import { buildAtsReport, buildEnhancerFixUrl, bandFor, buildWeightedCategories, formatChecksFromAnalysis } from "@/modules/candidate-features/ats/login/report/atsReportModel";
 
 // Shape the backend stores after a scan (careerbot-ai /enhance/resume, adapted by careerbot-api).
 const scan = () => ({

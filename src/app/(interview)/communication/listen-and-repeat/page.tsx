@@ -11,7 +11,7 @@ import {
 } from '@/api/communicationApi';
 import logger from '@/lib/logger';
 import { validateAudioBlob, formatDuration, formatFileSize } from '@/utils/audioUtils';
-import { shouldShowSectionStartModal } from '../components/sectionResume';
+import { shouldShowSectionStartModal, useSectionQuestionNumber } from '../components/sectionResume';
 
 // ✅ Lazy load heavy components for faster initial page load
 const AudioRecorder = dynamic(() => import('../components/AudioRecorder'), {
@@ -47,7 +47,7 @@ export default function ListenAndRepeatPage() {
 
   // ✅ Track section-specific question number for display only (1-8 for "Listen and Repeat")
   // Note: currentQuestion.question_number remains global for backend upload API
-  const [sectionQuestionNumber, setSectionQuestionNumber] = useState(1);
+  const [sectionQuestionNumber, setSectionQuestionNumber] = useSectionQuestionNumber('listen-and-repeat', resumeOnReload);
   const SECTION_TOTAL_QUESTIONS = 8; // Total questions in this section
 
   // recordings mapped by question_id

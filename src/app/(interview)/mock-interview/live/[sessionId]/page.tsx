@@ -21,6 +21,7 @@ import { MOCK_INTERVIEWERS, isValidInterviewerIndex, pickInterviewerIndex } from
 import type { MockInterviewer } from "../../_lib/interviewers";
 import { useMockInterview } from "../../_context/MockInterviewContext";
 import { decideAvatarStart, interviewerAudioIdle, mountOwnAvatar, unmountOwnAvatar, micRmsToLevel, ownAvatarAudioDelaySec, type OwnAvatarApi } from "../../_lib/ownAvatar";
+import { createProctoringFeed, type ProctoringFeed } from "../../_lib/proctoringFeed";
 import { CodingTransition } from "@/components/interview/CodingTransition";
 import { CodingStep, type CodeGraded, type FollowupGraded } from "@/components/interview/CodingStep";
 import {
@@ -326,6 +327,13 @@ const INTERVIEW_AUDIO_CONSTRAINTS = {
   autoGainControl: true,
 } satisfies MediaTrackConstraints;
 
+// getUserMedia rejects an `exact` deviceId that no longer exists (unplugged,
+// or the browser reset its device IDs) with one of these names.
+function isMissingDeviceError(err: unknown): boolean {
+  const name = (err as { name?: unknown } | null)?.name;
+  return name === "OverconstrainedError" || name === "NotFoundError";
+}
+
 function readSavedDeviceSelection(): SavedDeviceSelection {
   try {
     const saved = sessionStorage.getItem(DEVICE_SELECTION_KEY);
@@ -505,6 +513,10 @@ export default function LiveInterviewSessionPage() {
   const [micLevel, setMicLevel] = useState(0);
   const [micInputStatus, setMicInputStatus] = useState<"capturing" | "muted" | "playback-suppressed">("capturing");
   const [micRetryKey, setMicRetryKey] = useState(0);
+  // Set when the saved microphone is missing: from the next Retry mic on, this
+  // session uses the browser's default microphone instead of failing on the
+  // same exact ID (the saved one is gone; asking for it again only fails).
+  const micUseDefaultRef = useRef(false);
   const [serverError, setServerError] = useState<string | null>(null);
   const [completedReportId, setCompletedReportId] = useState<string | null>(null);
   const sessionEndedRef = useRef(false);
@@ -837,19 +849,29 @@ export default function LiveInterviewSessionPage() {
   const [isVideoMuted, setIsVideoMuted] = useState(false);
   const [cameraError, setCameraError] = useState(false);
   const [cameraRetryKey, setCameraRetryKey] = useState(0);
+  const [cameraMissing, setCameraMissing] = useState(false);
+  // Same as micUseDefaultRef, for the camera.
+  const cameraUseDefaultRef = useRef(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
 
   // Proctoring video recording — captured throughout the session, submitted on completion
   const videoRecorderRef = useRef<MediaRecorder | null>(null);
-  const videoChunksRef = useRef<Blob[]>([]);
+  // The recorder records this feed, so a camera retry keeps the same recording.
+  const proctoringFeedRef = useRef<ProctoringFeed | null>(null);
+  // One entry per recorder. Normally there is one; a browser that cannot record
+  // a canvas starts a new recording after a camera retry, and two recordings
+  // joined byte by byte do not decode as one file.
+  const videoSegmentsRef = useRef<Array<{ mimeType: string; chunks: Blob[] }>>([]);
+  const videoSubmitStartedRef = useRef(false);
 
   // Turn the webcam on automatically when the live interview opens, and start proctoring recording
   useEffect(() => {
     let cancelled = false;
     let localStream: MediaStream | null = null;
+    const cameraId = cameraUseDefaultRef.current ? undefined : selectedDevices.cameraId;
     navigator.mediaDevices
       .getUserMedia({
-        video: selectedDevices.cameraId ? { deviceId: { exact: selectedDevices.cameraId } } : true,
+        video: cameraId ? { deviceId: { exact: cameraId } } : true,
         audio: false,
       })
       .then((stream) => {
@@ -860,7 +882,7 @@ export default function LiveInterviewSessionPage() {
         localStream = stream;
         const videoTrack = stream.getVideoTracks?.()[0];
         const actualSettings = videoTrack?.getSettings?.();
-        if (selectedDevices.cameraId && actualSettings?.deviceId && actualSettings.deviceId !== selectedDevices.cameraId) {
+        if (cameraId && actualSettings?.deviceId && actualSettings.deviceId !== cameraId) {
           stream.getTracks().forEach((track) => track.stop());
           setCameraError(true);
           return;
@@ -870,6 +892,7 @@ export default function LiveInterviewSessionPage() {
         }, { once: true });
         setCameraStream(stream);
         setCameraError(false);
+        setCameraMissing(false);
 
         // Start proctoring recorder — prefer MP4 so the evaluator can decode it reliably
         const mimeType = MediaRecorder.isTypeSupported("video/mp4")
@@ -877,28 +900,58 @@ export default function LiveInterviewSessionPage() {
           : MediaRecorder.isTypeSupported("video/webm;codecs=vp9")
           ? "video/webm;codecs=vp9"
           : "video/webm";
+        // A camera retry feeds the running recorder instead of starting a new
+        // recording, so the footage from before the camera dropped is kept.
+        let feed: ProctoringFeed | null = null;
         try {
-          const recorder = new MediaRecorder(stream, { mimeType });
-          videoChunksRef.current = [];
+          feed = proctoringFeedRef.current ?? (proctoringFeedRef.current = createProctoringFeed(stream));
+        } catch {
+          // No feed: record the camera directly, as before.
+        }
+        feed?.setSource(stream);
+        if (feed && videoRecorderRef.current && videoRecorderRef.current.state !== "inactive") return;
+        const startRecorder = (source: MediaStream) => {
+          const recorder = new MediaRecorder(source, { mimeType });
+          // Earlier segments are kept: after a camera retry the footage recorded
+          // before the camera dropped can still be submitted on completion.
+          const segment = { mimeType: recorder.mimeType || mimeType, chunks: [] as Blob[] };
+          videoSegmentsRef.current.push(segment);
           recorder.ondataavailable = (e) => {
-            if (e.data.size > 0) videoChunksRef.current.push(e.data);
+            if (e.data.size > 0) segment.chunks.push(e.data);
           };
           recorder.onstop = () => {
             // Actual submission is triggered by the completion effect; nothing to do here
           };
           recorder.start(5000); // flush a chunk every 5 s so partial data survives tab crashes
           videoRecorderRef.current = recorder;
+        };
+        try {
+          startRecorder(feed?.stream ?? stream);
         } catch {
-          // Recording failed to start — non-fatal; the interview continues without proctoring
+          // Recording failed to start — non-fatal; the interview continues without proctoring.
+          // A browser that will not record the feed may still record the camera itself.
+          if (!feed) return;
+          feed.stop();
+          proctoringFeedRef.current = null;
+          try { startRecorder(stream); } catch { /* non-fatal */ }
         }
       })
-      .catch(() => {
-        if (!cancelled) setCameraError(true);
+      .catch((err: unknown) => {
+        if (cancelled) return;
+        const missingSelected = !!cameraId && isMissingDeviceError(err);
+        if (missingSelected) cameraUseDefaultRef.current = true;
+        setCameraMissing(missingSelected);
+        setCameraError(true);
       });
     return () => {
       cancelled = true;
-      // Null out the onstop handler so cleanup stop doesn't race with completion submission
-      if (videoRecorderRef.current) {
+      if (proctoringFeedRef.current) {
+        // Keep recording until the camera is back (the canvas feed paints black
+        // meanwhile; the insertable-streams feed sends no frames, so the last
+        // picture holds); the unmount effect below stops the recorder and the feed.
+        proctoringFeedRef.current.setSource(null);
+      } else if (videoRecorderRef.current) {
+        // Null out the onstop handler so cleanup stop doesn't race with completion submission
         videoRecorderRef.current.onstop = null;
         if (videoRecorderRef.current.state !== "inactive") {
           videoRecorderRef.current.stop();
@@ -908,6 +961,18 @@ export default function LiveInterviewSessionPage() {
       localStream?.getTracks().forEach((t) => t.stop());
     };
   }, [cameraRetryKey, selectedDevices.cameraId]);
+
+  // Leaving the room: stop the proctoring recorder and its feed.
+  useEffect(() => () => {
+    const recorder = videoRecorderRef.current;
+    if (recorder) {
+      recorder.onstop = null;
+      if (recorder.state !== "inactive") recorder.stop();
+      videoRecorderRef.current = null;
+    }
+    proctoringFeedRef.current?.stop();
+    proctoringFeedRef.current = null;
+  }, []);
 
   // Attach the stream to the <video> element once both are available
   useEffect(() => {
@@ -947,24 +1012,40 @@ export default function LiveInterviewSessionPage() {
     if (phase !== "completed") return;
 
     const recorder = videoRecorderRef.current;
-    if (recorder) {
-      const submit = () => {
-        const chunks = videoChunksRef.current;
-        if (chunks.length === 0) return;
-        const mt = (recorder.mimeType || "video/mp4").split(";")[0];
-        const blob = new Blob(chunks, { type: mt });
-        evaluateLiveSessionVideo(sessionId, blob).catch(() => {}); // fire-and-forget
-      };
+    const submit = () => {
+      // There is normally one recording, covering the whole session including
+      // any camera retry. Without the feed, each camera opened is a separate
+      // recording that cannot be joined into one file, so every recording is
+      // sent, oldest first, one upload after the other (numbered parts), and
+      // no footage from either side of a retry is dropped.
+      const segments = videoSegmentsRef.current.filter((s) => s.chunks.length > 0);
+      void (async () => {
+        for (const [i, segment] of segments.entries()) {
+          const mt = (segment.mimeType || "video/mp4").split(";")[0];
+          const blob = new Blob(segment.chunks, { type: mt });
+          const part = segments.length > 1 ? i + 1 : undefined;
+          await evaluateLiveSessionVideo(sessionId, blob, part).catch(() => {}); // fire-and-forget
+        }
+      })();
+    };
 
-      if (recorder.state !== "inactive") {
-        recorder.onstop = submit;
-        recorder.stop();
-      } else {
-        // Recorder already stopped (e.g. stream was cut mid-session) but chunks are buffered
-        submit();
-      }
-      videoRecorderRef.current = null;
+    if (videoSubmitStartedRef.current) {
+      // Already submitting (this effect ran again while a stop was pending).
+    } else if (recorder && recorder.state !== "inactive") {
+      videoSubmitStartedRef.current = true;
+      recorder.onstop = submit;
+      recorder.stop();
+    } else {
+      videoSubmitStartedRef.current = true;
+      // Recorder already stopped (e.g. stream was cut mid-session), or a camera
+      // retry failed and left no recorder, but earlier chunks are buffered.
+      // A recorder stopped just now still delivers its last chunk in a later
+      // task, so wait briefly for it.
+      window.setTimeout(submit, 250);
     }
+    videoRecorderRef.current = null;
+    proctoringFeedRef.current?.stop();
+    proctoringFeedRef.current = null;
 
     cameraStream?.getTracks().forEach((t) => t.stop());
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
@@ -1078,11 +1159,12 @@ export default function LiveInterviewSessionPage() {
     const captureGeneration = activeConnectionRef.current?.generation ?? null;
     setMicError(null);
     audioSeqRef.current = 0;
+    const microphoneId = micUseDefaultRef.current ? undefined : selectedDevices.microphoneId;
 
     navigator.mediaDevices
       .getUserMedia({
-        audio: selectedDevices.microphoneId
-          ? { ...INTERVIEW_AUDIO_CONSTRAINTS, deviceId: { exact: selectedDevices.microphoneId } }
+        audio: microphoneId
+          ? { ...INTERVIEW_AUDIO_CONSTRAINTS, deviceId: { exact: microphoneId } }
           : INTERVIEW_AUDIO_CONSTRAINTS,
         video: false,
       })
@@ -1099,7 +1181,7 @@ export default function LiveInterviewSessionPage() {
         micCaptureStreamRef.current = stream;
         const audioTrack = stream.getAudioTracks?.()[0];
         const actualSettings = audioTrack?.getSettings?.();
-        if (selectedDevices.microphoneId && actualSettings?.deviceId && actualSettings.deviceId !== selectedDevices.microphoneId) {
+        if (microphoneId && actualSettings?.deviceId && actualSettings.deviceId !== microphoneId) {
           stream.getTracks().forEach((track) => track.stop());
           micCaptureStreamRef.current = null;
           setMicError("The browser could not open the selected microphone. Return to the room check to select another microphone.");
@@ -1170,6 +1252,10 @@ export default function LiveInterviewSessionPage() {
             player.playAt + audibleTail > player.context.currentTime;
           // A muted mic is sent as silence too, never dropped: the server's VAD
           // expects a continuous stream.
+          // There is deliberately no fixed RMS noise gate any more (the base's
+          // MIC_GATE_* constants were removed in #657): it zeroed quiet speech.
+          // Room noise is left to the browser's noiseSuppression (see
+          // INTERVIEW_AUDIO_CONSTRAINTS) and the server's VAD.
           const suppressInput = isMicMutedRef.current || interviewerAudible;
           setMicInputStatus(isMicMutedRef.current ? "muted" : interviewerAudible ? "playback-suppressed" : "capturing");
 
@@ -1178,7 +1264,9 @@ export default function LiveInterviewSessionPage() {
           // speech remains visible and is preserved for backend VAD/STT.
           let sumSquares = 0;
           for (let i = 0; i < resampled.length; i++) sumSquares += resampled[i] * resampled[i];
-          const transmittedRms = suppressInput || !resampled.length ? 0 : Math.sqrt(sumSquares / resampled.length);
+          const rawRms = resampled.length ? Math.sqrt(sumSquares / resampled.length) : 0;
+          const transmittedRms = suppressInput ? 0 : rawRms;
+          ownAvatarRef.current?.studentSpeaking(micRmsToLevel(transmittedRms)); // own avatar: listening nods
           setMicLevel(Math.min(100, Math.round(Math.sqrt(transmittedRms) * 140)));
 
           // Float32 → signed Int16 PCM (little-endian, as expected by backend)
@@ -1214,10 +1302,15 @@ export default function LiveInterviewSessionPage() {
         processor.connect(silentMonitor);
         silentMonitor.connect(ctx.destination);
       })
-      .catch(() => {
+      .catch((err: unknown) => {
         const active = activeConnectionRef.current;
         if (!codingActiveRef.current && captureGeneration !== null && active?.generation === captureGeneration) {
-          setMicError("Microphone access is unavailable. Allow microphone permission in your browser, then retry.");
+          if (microphoneId && isMissingDeviceError(err)) {
+            micUseDefaultRef.current = true;
+            setMicError("The selected microphone is not available. Retry mic to use your browser's default microphone, or return to the room check to select another microphone.");
+          } else {
+            setMicError("Microphone access is unavailable. Allow microphone permission in your browser, then retry.");
+          }
         }
       });
 
@@ -2011,7 +2104,9 @@ export default function LiveInterviewSessionPage() {
               <div className="flex items-start gap-2.5"><VideoOff size={15} className="mt-0.5 shrink-0 text-gray-500" />
               <div>
                 <p className="text-xs font-semibold text-gray-800">Camera preview is unavailable</p>
-                <p className="mt-0.5 text-xs text-gray-500">Reconnect the selected camera or return to the room check to select another device.</p>
+                <p className="mt-0.5 text-xs text-gray-500">{cameraMissing
+                  ? "The selected camera is not available. Retry camera to use your browser's default camera, or return to the room check to select another device."
+                  : "Reconnect the selected camera or return to the room check to select another device."}</p>
               </div>
               </div>
               <button type="button" onClick={() => setCameraRetryKey((key) => key + 1)} className="shrink-0 rounded-lg bg-[#2557a7] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#1e4a8f]">Retry camera</button>
@@ -2227,7 +2322,7 @@ export default function LiveInterviewSessionPage() {
                         <span className="mi-live-transcript-person mi-live-transcript-person-you"><UserRound size={19} aria-hidden="true" /></span>
                         <div>
                           <strong>You</strong>
-                          {micError ? <p>Microphone is unavailable. Use Retry mic above after allowing permission.</p>
+                          {micError ? <p>Microphone is unavailable. Use Retry mic above.</p>
                             : liveCaption ? <p>{liveCaption}<span className="mi-cursor" aria-hidden="true" /></p>
                             : transcriptionError ? <p>Transcription unavailable right now. You can keep answering.</p>
                             : <p className="italic text-slate-400">{micLevel > 8 ? "Transcribing your speech..." : "Start speaking... transcript will appear here."}</p>}

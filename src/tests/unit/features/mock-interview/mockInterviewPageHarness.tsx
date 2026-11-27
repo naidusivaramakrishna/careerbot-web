@@ -42,6 +42,7 @@ const mocks = vi.hoisted(() => ({
   getReport: vi.fn(),
   downloadReportPdf: vi.fn(),
   buildWsUrl: vi.fn((url: string) => `ws://test.local${url}`),
+  evaluateLiveSessionVideo: vi.fn(() => Promise.resolve()),
   isAuthenticated: false,
   authLoading: false,
   setPendingAvatarSession: vi.fn(),
@@ -55,7 +56,7 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 
-vi.mock("@/app/(interview)/mock-interview/_context/MockInterviewContext", () => ({
+vi.mock("@/modules/candidate-features/practice/mock-interview/_context/MockInterviewContext", () => ({
   useMockInterview: () => ({
     stageState: mocks.stageState,
     activeSession: null,
@@ -75,11 +76,12 @@ vi.mock("@/app/(interview)/mock-interview/_context/MockInterviewContext", () => 
   }),
 }));
 
-vi.mock("@/api/mockInterviewApi", () => ({
+vi.mock("@/modules/candidate-features/practice/mockInterviewApi", () => ({
   createLiveSession: mocks.createLiveSession,
   getReport: mocks.getReport,
   downloadReportPdf: mocks.downloadReportPdf,
   buildWsUrl: mocks.buildWsUrl,
+  evaluateLiveSessionVideo: mocks.evaluateLiveSessionVideo,
 }));
 
 // The role-setup screen requires a saved resume; resumeApi is otherwise real.
@@ -142,7 +144,7 @@ vi.mock("framer-motion", () => ({
   }),
 }));
 // Monaco does not run in jsdom; a textarea stands in for the coding editor.
-vi.mock("@/app/coding-test/_components/CodeEditor", () => ({
+vi.mock("@/modules/assessment-runner/coding/doors/CodeEditor", () => ({
   default: ({ value, onChange }: { value: string; onChange: (v: string) => void }) => (
     <textarea aria-label="Code editor" value={value} onChange={(e) => onChange(e.target.value)} />
   ),
@@ -283,6 +285,7 @@ export function installMockInterviewPageHarness(warmImports: Array<() => Promise
     mocks.getParsedResumes.mockResolvedValue([]);
     mocks.stageState = { notes_generated: false, english_read: false, practice_answered: 0, practice_total: 0, readiness_passed: false, history_count: 0 };
     mocks.buildWsUrl.mockImplementation((url: string) => `ws://test.local${url}`);
+    mocks.evaluateLiveSessionVideo.mockImplementation(() => Promise.resolve());
     MockAudio.instances = [];
     MockWebSocket.instances = [];
     MockAudioContext.gainInstances = [];

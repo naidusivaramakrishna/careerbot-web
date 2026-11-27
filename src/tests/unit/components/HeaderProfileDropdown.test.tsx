@@ -39,7 +39,7 @@ vi.mock('@/hooks/useCreditsBalance', () => ({
   useCreditsBalance: () => ({ data: null, loading: false }),
 }));
 
-vi.mock('@/hooks/useNotificationStream', () => ({
+vi.mock('@/modules/b2c/notifications/useNotificationStream', () => ({
   useNotificationStream: () => ({
     notifications: [],
     unreadCount: 0,
@@ -49,18 +49,18 @@ vi.mock('@/hooks/useNotificationStream', () => ({
   }),
 }));
 
-vi.mock('@/hooks/useUnreadNotificationsCount', () => ({
+vi.mock('@/modules/b2c/notifications/useUnreadNotificationsCount', () => ({
   useUnreadNotificationsCount: () => ({ unreadCount: 0, refetch: vi.fn() }),
 }));
 
 const mockGetProfile = vi.fn();
 const mockGetProfilePicture = vi.fn();
-vi.mock('@/api/userApi', () => ({
+vi.mock('@/modules/candidate-features/profile/userApi', () => ({
   getProfile: (...args: unknown[]) => mockGetProfile(...args),
   getProfilePicture: (...args: unknown[]) => mockGetProfilePicture(...args),
 }));
 
-vi.mock('@/api/dashboardApi', () => ({
+vi.mock('@/modules/b2c/dashboard/dashboardApi', () => ({
   getDashboardSummary: vi.fn().mockResolvedValue({ user: { name: 'Alice Example', email: 'alice@example.com' } }),
 }));
 

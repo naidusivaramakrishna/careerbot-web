@@ -1,8 +1,2 @@
-// Main type exports - re-export all types from individual modules
-
-export * from "./match";
-export * from "./skills";
-export * from "./highlighter";
-export * from "./suggestions";
-
-// Note: ResumeTemplateProps interface removed as ResumeTemplate.tsx was unused and deleted
+// @refactor-bridge AB#3576: moved to src/modules/b2c/jobmatch/types/index.ts - delete in Stage 5
+export * from '@/modules/b2c/jobmatch/types/index';

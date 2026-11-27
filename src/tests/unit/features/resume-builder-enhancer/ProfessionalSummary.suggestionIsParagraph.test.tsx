@@ -11,26 +11,26 @@ import "@testing-library/jest-dom";
 const SUGGESTION =
   "Results-driven Full Stack Developer with 8+ years building scalable web applications using React, TypeScript, Node.js, and PostgreSQL.";
 
-vi.mock("@/lib/http", () => ({ default: {}, httpClient: {} }));
-vi.mock("@/lib/tracing", () => ({
+vi.mock("@/modules/foundation/http/http", () => ({ default: {}, httpClient: {} }));
+vi.mock("@/modules/foundation/tracing", () => ({
   logApiRequest: vi.fn(), logApiResponse: vi.fn(), logApiError: vi.fn(),
 }));
-vi.mock("@/lib/logger", () => ({
+vi.mock("@/modules/foundation/logger/logger", () => ({
   default: { error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn(), api: { request: vi.fn() } },
 }));
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn() } }));
-vi.mock("@/api/resumeApi", () => ({
+vi.mock("@/modules/candidate-features/resume-core/resumeApi", () => ({
   getResumeById: vi.fn(),
   getDefaultTemplate: vi.fn(async () => ({ template_id: "modern_blue" })),
 }));
-vi.mock("@/api/enhancerApi", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/api/enhancerApi")>()),
+vi.mock("@/modules/candidate-features/enhancer/enhancerApi", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/modules/candidate-features/enhancer/enhancerApi")>()),
   getEnhancedResume: vi.fn(),
 }));
-vi.mock("@/app/(resume)/templates/_utils/sectionOrder", () => ({
+vi.mock("@/modules/candidate-features/resume-builder/templates/_utils/sectionOrder", () => ({
   getSectionOrder: vi.fn(() => ["Personal Info", "Professional Summary"]),
 }));
-vi.mock("@/app/(resume)/builder/creation/_hooks/useAISuggestions", () => ({
+vi.mock("@/modules/candidate-features/resume-builder/creation/_hooks/useAISuggestions", () => ({
   useAISuggestions: () => ({
     loadingIndex: null,
     suggestions: { 0: [SUGGESTION] },

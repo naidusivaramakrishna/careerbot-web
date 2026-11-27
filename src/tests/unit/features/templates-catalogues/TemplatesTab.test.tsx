@@ -26,11 +26,11 @@ const mockApplyTemplateToResume = vi.fn();
 const mockGetTemplateCategories = vi.fn();
 const mockGetTemplateById = vi.fn();
 
-vi.mock('@/api/userApi', () => ({
+vi.mock('@/modules/candidate-features/profile/userApi', () => ({
   getProfile: () => mockGetProfile(),
 }));
 
-vi.mock('@/api/resumeApi', () => ({
+vi.mock('@/modules/candidate-features/resume-core/resumeApi', () => ({
   getTemplatesByCategory: (...args: unknown[]) => mockGetTemplatesByCategory(...args),
   applyTemplateToResume: (...args: unknown[]) => mockApplyTemplateToResume(...args),
   getTemplateCategories: () => mockGetTemplateCategories(),
@@ -42,7 +42,7 @@ const mockSetSelectedTemplate = vi.fn().mockResolvedValue(undefined);
 const mockSetResumeStyle = vi.fn();
 const mockSetSectionOrder = vi.fn();
 
-vi.mock('@/app/(resume)/builder/creation/_context/ResumeContext', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/creation/_context/ResumeContext', () => ({
   useResume: () => ({
     selectedTemplate: null,
     setSelectedTemplate: mockSetSelectedTemplate,
@@ -56,7 +56,7 @@ vi.mock('@/app/(resume)/builder/creation/_context/ResumeContext', () => ({
 }));
 
 // ─── domainSectionOrder mock ──────────────────────────────────────────────────
-vi.mock('@/app/(resume)/templates/_utils/domainSectionOrder', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/templates/_utils/domainSectionOrder', () => ({
   getSectionOrderByDomainAndCareer: () => ['Personal Info', 'Professional Summary', 'Skills', 'Work Experience', 'Education'],
   getDomainSectionOrder: (domain?: string) => {
     if (domain?.includes('marine')) {
@@ -81,18 +81,18 @@ vi.mock('@/app/(resume)/templates/_utils/domainSectionOrder', () => ({
 }));
 
 // ─── templateImages mock ──────────────────────────────────────────────────────
-vi.mock('@/app/(resume)/templates/_constants/templateImages', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/templates/_constants/templateImages', () => ({
   DOMAIN_FAMILY_IMAGES: {},
   FALLBACK_TEMPLATE_IMAGE: '/fallback.jpg',
 }));
 
 // ─── imageUtils mock ──────────────────────────────────────────────────────────
-vi.mock('@/lib/imageUtils', () => ({
+vi.mock('@/modules/foundation/utils/imageUtils', () => ({
   resolveTemplateImageUrl: (url: string) => url,
 }));
 
 // ─── templateStyles mock ──────────────────────────────────────────────────────
-vi.mock('@/app/(resume)/builder/creation/_utils/templateStyles', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/creation/_utils/templateStyles', () => ({
   TEMPLATE_DEFAULT_STYLES: {
     compact_professional: { fontFamily: 'arial', headingColor: '#00695c' },
     clean_simple: { fontFamily: 'helvetica' },
@@ -101,25 +101,25 @@ vi.mock('@/app/(resume)/builder/creation/_utils/templateStyles', () => ({
 }));
 
 // ─── CatalogueTab mock ────────────────────────────────────────────────────────
-vi.mock('@/app/(resume)/builder/creation/_components/templates/CatalogueTab', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/creation/_components/templates/CatalogueTab', () => ({
   default: () => React.createElement('div', { 'data-testid': 'catalogue-tab' }),
 }));
 
 // ─── logger mock ─────────────────────────────────────────────────────────────
-vi.mock('@/lib/logger', () => ({
+vi.mock('@/modules/foundation/logger/logger', () => ({
   default: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 
 // ─── hooks mocks ──────────────────────────────────────────────────────────────
-vi.mock('@/hooks/useCatalogues', () => ({
+vi.mock('@/modules/candidate-features/resume-core/hooks/useCatalogues', () => ({
   useCatalogues: () => ({
     catalogues: [],
     getCataloguesMap: () => ({}),
   }),
 }));
 
-vi.mock('@/app/(resume)/templates/_utils/cataloguePersister', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/templates/_utils/cataloguePersister', () => ({
   createCataloguePersister: () => vi.fn(),
 }));
 

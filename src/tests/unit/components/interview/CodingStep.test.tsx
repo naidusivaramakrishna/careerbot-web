@@ -7,12 +7,12 @@ import "@/tests/shared/pageSuiteSetup";
 import { CodingStep, type CodingStepProps } from "@/components/interview/CodingStep";
 
 // Monaco does not run in jsdom; a textarea stands in for the editor.
-vi.mock("@/app/coding-test/_components/CodeEditor", () => ({
+vi.mock("@/modules/assessment-runner/coding/doors/CodeEditor", () => ({
   default: ({ value, onChange }: { value: string; onChange: (v: string) => void }) => (
     <textarea aria-label="Code editor" value={value} onChange={(e) => onChange(e.target.value)} />
   ),
 }));
-vi.mock("@/app/coding-test/_lib/runApi", () => ({ runAsync: vi.fn() }));
+vi.mock("@/modules/assessment-runner/coding/doors/runApi", () => ({ runAsync: vi.fn() }));
 
 // The problem exactly as careerbot-api's coding_round_start frame carries it.
 const problem = {

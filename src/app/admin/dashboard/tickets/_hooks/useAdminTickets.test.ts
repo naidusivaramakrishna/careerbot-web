@@ -7,7 +7,7 @@ const api = vi.hoisted(() => ({
   getAssignableStaff: vi.fn(),
 }))
 
-vi.mock('@/lib/logger', () => ({ logger: { error: vi.fn(), info: vi.fn() }, default: { error: vi.fn(), info: vi.fn() } }))
+vi.mock('@/modules/foundation/logger/logger', () => ({ logger: { error: vi.fn(), info: vi.fn() }, default: { error: vi.fn(), info: vi.fn() } }))
 vi.mock('@/api/adminAuthApi', () => ({ getCurrentAdmin: vi.fn().mockResolvedValue({ email: 'me@example.com', role: 'support' }) }))
 vi.mock('@/api/adminTicketApi', () => ({
   ...api,

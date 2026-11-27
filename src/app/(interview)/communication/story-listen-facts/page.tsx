@@ -11,7 +11,7 @@ import {
 import { saveTextAnswer } from '@/utils/audioUtils';
 import { getSectionRoute } from '@/utils/sectionRouter';
 import logger from '@/lib/logger';
-import { shouldShowSectionStartModal } from '../components/sectionResume';
+import { shouldShowSectionStartModal, useSectionQuestionNumber } from '../components/sectionResume';
 
 const TextToSpeechPlayer = dynamic(() => import('../components/TextToSpeechPlayer'), { loading: () => <div className="animate-pulse p-4">Loading...</div>, ssr: false });
 const AssessmentSidebar = dynamic(() => import('../components/AssessmentSidebar'), { loading: () => <div className="hidden h-full w-56 shrink-0 bg-gray-100 animate-pulse lg:block xl:w-60" /> });
@@ -40,7 +40,7 @@ export default function StoryListenFactsPage() {
 
   //  Track section-specific question number for display only (1-3 for "Story Listening")
   // Note: currentQuestion.question_number remains global for backend upload API
-  const [sectionQuestionNumber, setSectionQuestionNumber] = useState(1);
+  const [sectionQuestionNumber, setSectionQuestionNumber] = useSectionQuestionNumber('story-listen-facts', resumeOnReload);
   const SECTION_TOTAL_QUESTIONS = 3; // Total 3 questions for the story
 
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { collapseDuplicateSectionScores } from '@/api/mockTestApi';
+import { collapseDuplicateSectionScores } from '@/modules/candidate-features/practice/mockTestApi';
 
 // ai-review finding on the dedup fix itself: when a key's rows are ALL
 // unanswered (correct + wrong === 0 for every one of them), the previous

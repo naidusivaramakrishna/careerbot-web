@@ -36,7 +36,7 @@ from pathlib import Path
 FIXTURE = Path(__file__).resolve().parents[1] / "src/tests/mocks/resume/fixtures/export_parity_contract.json"
 STACK_NAMES = ("ParserStackAlpha", "UserStackBeta")
 # The download endpoint runs a saved resume through this call before generate_pdf / generate_docx; so does the script.
-DOWNLOAD_ENDPOINT = "app/api/v1/endpoints/resume/export_download.py"
+DOWNLOAD_ENDPOINT = "app/modules/resume/routers/b2c_resume_export.py"
 # A call on a line that is not a comment; any receiver name (export_service., service., ...).
 DOWNLOAD_TRANSFORM = re.compile(r"^[^#\n]*\._transform_parsed_to_pdf_format\(", re.MULTILINE)
 # A year is bounded by digits ("12345" holds none) and a word by the lower-case letters that would continue it
@@ -140,9 +140,12 @@ def check_exit_code(drift: list, problems: list, dirty: bool, on_develop2: bool,
 def download_transform(repo: Path):
     """The backend function the download endpoint calls on a saved resume. The script stops if the endpoint no longer
     calls it, so the capture cannot quietly drift away from the real download path."""
-    if not DOWNLOAD_TRANSFORM.search((repo / DOWNLOAD_ENDPOINT).read_text(encoding="utf-8")):
+    endpoint = repo / DOWNLOAD_ENDPOINT
+    if not endpoint.is_file():
+        sys.exit(f"{DOWNLOAD_ENDPOINT} does not exist in {repo}; the download endpoint moved, update DOWNLOAD_ENDPOINT.")
+    if not DOWNLOAD_TRANSFORM.search(endpoint.read_text(encoding="utf-8")):
         sys.exit(f"{DOWNLOAD_ENDPOINT} no longer calls _transform_parsed_to_pdf_format; render the cases the way it now does.")
-    from app.services.resume_export_service.service import ResumeExportService  # noqa: E402
+    from app.modules.resume.export.service import ResumeExportService  # noqa: E402
 
     try:
         service = ResumeExportService()
@@ -165,7 +168,7 @@ def main() -> None:
         sys.exit(f"python-docx and pypdf are needed to read the exports back: {exc}")
     sys.dont_write_bytecode = True  # importing the backend must not leave .pyc files in its checkout
     sys.path.insert(0, str(backend))
-    from app.shared.utils.exporters import generate_docx, generate_pdf  # noqa: E402
+    from app.modules.resume.internal.exporters import generate_docx, generate_pdf  # noqa: E402
 
     # Production never hands a saved resume to the renderers as it is stored: the download endpoint runs it through
     # _transform_parsed_to_pdf_format first (which runs every job and internship through _normalize_experience: it maps

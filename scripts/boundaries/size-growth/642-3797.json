@@ -1,0 +1,17 @@
+{
+  "date": "2026-11-26",
+  "pr": 642,
+  "ado": 3797,
+  "title": "resume-builder finish pass 3: 33 enhancerApi imports to an enhancer split door, 16 Template imports relative, 42 mock repoints",
+  "pages_grown": "14 of 207 routes grew, 7 by more than 2 B raw (/(resume)/atslogin/page +246 B, /(user)/dashboard/page +246 B, builder/start/list +102 B, atslogin/report +89 B, builder/start/layout +89 B, builder/creation/[resumeId] +58 B); 33 shrank",
+  "max_page_growth_raw_bytes": 246,
+  "max_page": "/(resume)/atslogin/page",
+  "max_page_growth_gzip_bytes": 112,
+  "max_lazy_chunk_growth_raw_bytes": 0,
+  "lazy_chunks_grown": "0 of 34 (1 shrank by 23 B)",
+  "total_static_js_growth_raw_bytes": -68,
+  "total_note": "next build base 9dbe8e8e vs head 0ee9bcb5 (identical tree) (scripts web-rb-rewire-sizes.py method: per route the unique app-build-manifest JS, raw and gzip level 9; lazy chunks paired by chunk id).",
+  "cause": "Import-only rewire: resume-builder files now import the enhancer API names through one small split door of candidate-features/enhancer (a one-leaf door that replaces the old @/api/enhancerApi bridge module in the page chunk, plus 16 re-export lines) and their own leaves relatively. The few pages that grew by 58-246 B load the door's extra re-export wrappers; no code of those pages changed. Until Stage 5 (bridge deletion).",
+  "measured_base": "9dbe8e8e",
+  "measured_head": "0ee9bcb5"
+}

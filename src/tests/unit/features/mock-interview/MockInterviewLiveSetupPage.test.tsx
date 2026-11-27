@@ -118,7 +118,7 @@ describe("LiveSetupPage", () => {
 
     fireEvent.click(proceed());
     expect(getRole("button", /test microphone/i)).toBeInTheDocument();
-    expect(await findRole("img", /connection test passed/i)).toBeInTheDocument();
+    expect(await screen.findByRole("img", { name: /connection test passed/i })).toBeInTheDocument();
     expect(mocks.push).not.toHaveBeenCalled();
 
     fireEvent.click(getRole("button", /back to step 2/i));

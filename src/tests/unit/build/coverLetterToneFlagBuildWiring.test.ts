@@ -15,7 +15,7 @@ const FLAG = "NEXT_PUBLIC_COVER_LETTER_NEW_TONES";
 
 describe("NEXT_PUBLIC_COVER_LETTER_NEW_TONES reaches the image build", () => {
   it("is the variable the tone list actually reads", () => {
-    expect(read("src/lib/coverLetterTones.ts")).toContain(`process.env.${FLAG}`);
+    expect(read("src/modules/b2c/cover-letter/coverLetterTones.ts")).toContain(`process.env.${FLAG}`);
   });
 
   it("is declared in the dockerfile as an ARG that defaults to off and becomes an ENV before the build", () => {

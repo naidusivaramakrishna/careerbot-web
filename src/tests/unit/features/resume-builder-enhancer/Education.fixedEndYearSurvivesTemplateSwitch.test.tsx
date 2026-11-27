@@ -20,30 +20,30 @@ import fix4 from "@/tests/fixtures/enhancer/real_fix_flow/fix4_certificate_year.
 import final from "@/tests/fixtures/enhancer/real_fix_flow/get_final.json";
 
 const mockHttp = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() }));
-vi.mock("@/lib/http", () => ({ default: mockHttp, httpClient: mockHttp }));
-vi.mock("@/lib/tracing", () => ({ logApiRequest: vi.fn(), logApiResponse: vi.fn(), logApiError: vi.fn() }));
-vi.mock("@/lib/logger", () => ({
+vi.mock("@/modules/foundation/http/http", () => ({ default: mockHttp, httpClient: mockHttp }));
+vi.mock("@/modules/foundation/tracing", () => ({ logApiRequest: vi.fn(), logApiResponse: vi.fn(), logApiError: vi.fn() }));
+vi.mock("@/modules/foundation/logger/logger", () => ({
   default: { error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn(), api: { request: vi.fn() } },
 }));
-vi.mock("@/api/resumeApi", () => ({
+vi.mock("@/modules/candidate-features/resume-core/resumeApi", () => ({
   getResumeById: vi.fn(),
   getDefaultTemplate: vi.fn(async () => ({ template_id: "modern_blue" })),
   deleteResumeSectionItem: vi.fn(),
 }));
-vi.mock("@/api/enhancerApi", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/api/enhancerApi")>()),
+vi.mock("@/modules/candidate-features/enhancer/enhancerApi", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/modules/candidate-features/enhancer/enhancerApi")>()),
   getEnhancedResume: vi.fn(),
   applyFix: vi.fn(),
 }));
 vi.mock("next/navigation", () => ({ useSearchParams: () => ({ get: (key: string) => (key === "source" ? "enhanced" : null) }) }));
-vi.mock("@/app/(resume)/builder/creation/_hooks/useValidation", () => ({
+vi.mock("@/modules/candidate-features/resume-builder/creation/_hooks/useValidation", () => ({
   useValidation: () => ({
     errors: {}, validateRequired: vi.fn(() => true), clearError: vi.fn(), clearErrors: vi.fn(),
     clearSectionIndexErrors: vi.fn(), reindexErrors: vi.fn(), setFieldError: vi.fn(),
   }),
 }));
-vi.mock("@/app/(resume)/builder/creation/_components/editor/SectionTipsPanel", () => ({ default: () => null }));
-vi.mock("@/app/(resume)/builder/creation/_components/editor/MonthYearPicker", () => ({ default: () => null, toYearMonth: () => null }));
+vi.mock("@/modules/candidate-features/resume-builder/creation/_components/editor/SectionTipsPanel", () => ({ default: () => null }));
+vi.mock("@/modules/candidate-features/resume-builder/creation/_components/editor/MonthYearPicker", () => ({ default: () => null, toYearMonth: () => null }));
 
 import { ResumeProvider, useResume } from "@/app/(resume)/builder/creation/_context/ResumeContext";
 import Certifications from "@/app/(resume)/builder/creation/_components/editor/sections/Certifications";

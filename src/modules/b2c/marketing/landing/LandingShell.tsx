@@ -1,9 +1,9 @@
 'use client';
 
 import { Suspense, useEffect, useState, type ReactNode } from 'react';
-import SignUpModal from '@/components/SignUpModal';
-import { useTenant } from '@/contexts/TenantContext';
-import { sanitizeAuthRedirect } from '@/lib/authRedirect';
+import SignUpModal from '@/modules/foundation/session-ui/doors/SignUpModal';
+import { useTenant } from '@/modules/foundation/session-ui/doors/TenantContext';
+import { sanitizeAuthRedirect } from '@/modules/foundation/session/doors/authRedirect';
 import LandingNavbar from './LandingNavbar';
 import LandingFooter from './LandingFooter';
 import ShowLoginWatcher from './ShowLoginWatcher';

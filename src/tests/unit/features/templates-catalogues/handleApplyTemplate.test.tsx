@@ -34,17 +34,17 @@ const mockGetAllResumes = vi.fn();
 const mockCreateResumeWithAuth = vi.fn();
 const mockApplyTemplateToResume = vi.fn();
 
-vi.mock('@/api/userApi', () => ({
+vi.mock('@/modules/candidate-features/profile/userApi', () => ({
   getProfile: () => mockGetProfile(),
 }));
 
-vi.mock('@/api/resumeApi', () => ({
+vi.mock('@/modules/candidate-features/resume-core/resumeApi', () => ({
   getAllResumes: () => mockGetAllResumes(),
   createResumeWithAuth: () => mockCreateResumeWithAuth(),
   applyTemplateToResume: (...args: unknown[]) => mockApplyTemplateToResume(...args),
 }));
 
-vi.mock('@/lib/logger', () => ({
+vi.mock('@/modules/foundation/logger/logger', () => ({
   default: {
     info: vi.fn(),
     error: vi.fn(),

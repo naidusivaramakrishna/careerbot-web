@@ -81,10 +81,16 @@ describe('every section editor uses the shared helper', () => {
   // grows its own inline version again, this fails.
   it('has no inline innerHTML bullet construction left', async () => {
     const { readdirSync, readFileSync } = await import('node:fs');
-    const dir = 'src/app/(resume)/builder/creation/_components/editor/sections';
-    const offenders = readdirSync(dir)
-      .filter((f) => f.endsWith('.tsx'))
-      .filter((f) => /innerHTML\s*\+?=\s*`<ul>/.test(readFileSync(`${dir}/${f}`, 'utf8')));
+    // Stage 3 (AB#3499) moved the section editors; the old folder holds only re-export bridges until Stage 5. Scan both, and make sure
+    // the scan really reads the section sources (not only bridges), so the guard cannot pass vacuously.
+    const dirs = [
+      'src/modules/candidate-features/resume-builder/creation/_components/editor/sections',
+      'src/app/(resume)/builder/creation/_components/editor/sections',
+    ];
+    const files = dirs.flatMap((dir) => readdirSync(dir).filter((f) => f.endsWith('.tsx')).map((f) => `${dir}/${f}`));
+    const sources = files.filter((p) => !readFileSync(p, 'utf8').includes('@refactor-bridge'));
+    expect(sources.length).toBeGreaterThanOrEqual(29);
+    const offenders = files.filter((p) => /innerHTML\s*\+?=\s*`<ul>/.test(readFileSync(p, 'utf8')));
 
     expect(offenders).toEqual([]);
   });

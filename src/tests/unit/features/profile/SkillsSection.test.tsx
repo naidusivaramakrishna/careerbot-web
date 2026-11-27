@@ -19,33 +19,34 @@ import React from 'react';
 
 const mockGetSkills = vi.fn();
 const mockDeleteSkill = vi.fn();
-vi.mock('@/api/userApi', () => ({
+vi.mock('@/modules/candidate-features/profile/userApi', () => ({
   getSkills: (...args: unknown[]) => mockGetSkills(...args),
   deleteSkill: (...args: unknown[]) => mockDeleteSkill(...args),
 }));
 
 const mockAddSkillItem = vi.fn();
-vi.mock('@/app/(user)/profile/_utils/autoFillHelper', () => ({
+vi.mock('@/modules/candidate-features/profile/_utils/autoFillHelper', () => ({
   addSkillItem: (...args: unknown[]) => mockAddSkillItem(...args),
 }));
 
 const mockSetProfileData = vi.fn();
-vi.mock('@/app/(user)/profile/context/ProfileContext', () => ({
+vi.mock('@/modules/candidate-features/profile/context/ProfileContext', () => ({
   useProfileContext: () => ({ setProfileData: mockSetProfileData }),
 }));
 
-vi.mock('@/contexts/DashboardContext', () => ({
-  useDashboard: () => ({ refreshDashboard: vi.fn() }),
+// AB#3498: profile components take the refresh function from the foundation dashboard refresh signal
+vi.mock('@/modules/foundation/dashboard-refresh/doors/dashboardRefresh', () => ({
+  useDashboardRefresh: () => vi.fn(),
 }));
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
-vi.mock('@/lib/logger', () => {
+vi.mock('@/modules/foundation/logger/logger', () => {
   const mock = { info: vi.fn(), error: vi.fn(), debug: vi.fn(), warn: vi.fn() };
   return { default: mock, logger: mock };
 });
 
-vi.mock('@/app/(user)/profile/_utils/skillsData', () => ({
+vi.mock('@/modules/candidate-features/profile/_utils/skillsData', () => ({
   suggestedSkills: ['React', 'TypeScript', 'Node.js', 'Python'],
 }));
 
@@ -86,7 +87,7 @@ describe('SkillsSection — rendering', () => {
   it('renders the skill input with placeholder text', async () => {
     mockGetSkills.mockResolvedValueOnce([]);
     render(<SkillsSection {...defaultProps} />);
-    expect(screen.getByPlaceholderText('Add a skill...')).toBeInTheDocument();
+    expect(screen.getByPlaceholderText('Search or type a skill...')).toBeInTheDocument();
   });
 
   it('renders the Add button', async () => {
@@ -105,7 +106,7 @@ describe('SkillsSection — add skill', () => {
 
     render(<SkillsSection {...defaultProps} />);
 
-    fireEvent.change(screen.getByPlaceholderText('Add a skill...'), {
+    fireEvent.change(screen.getByPlaceholderText('Search or type a skill...'), {
       target: { value: 'Vue' },
     });
     fireEvent.click(screen.getByRole('button', { name: /^add$/i }));
@@ -121,7 +122,7 @@ describe('SkillsSection — add skill', () => {
 
     render(<SkillsSection {...defaultProps} />);
 
-    const input = screen.getByPlaceholderText('Add a skill...');
+    const input = screen.getByPlaceholderText('Search or type a skill...');
     fireEvent.change(input, { target: { value: 'Python' } });
     fireEvent.keyDown(input, { key: 'Enter' });
 
@@ -137,7 +138,7 @@ describe('SkillsSection — add skill', () => {
 
     render(<SkillsSection {...defaultProps} />);
 
-    fireEvent.change(screen.getByPlaceholderText('Add a skill...'), {
+    fireEvent.change(screen.getByPlaceholderText('Search or type a skill...'), {
       target: { value: 'Django' },
     });
     fireEvent.click(screen.getByRole('button', { name: /^add$/i }));
@@ -156,7 +157,7 @@ describe('SkillsSection — add skill', () => {
 
     render(<SkillsSection {...defaultProps} />);
 
-    const input = screen.getByPlaceholderText('Add a skill...');
+    const input = screen.getByPlaceholderText('Search or type a skill...');
     fireEvent.change(input, { target: { value: 'GraphQL' } });
     fireEvent.click(screen.getByRole('button', { name: /^add$/i }));
 
@@ -214,7 +215,7 @@ describe('SkillsSection — suggestions dropdown', () => {
     mockGetSkills.mockResolvedValueOnce([]);
     render(<SkillsSection {...defaultProps} />);
 
-    fireEvent.focus(screen.getByPlaceholderText('Add a skill...'));
+    fireEvent.focus(screen.getByPlaceholderText('Search or type a skill...'));
 
     expect(screen.getByText('React')).toBeInTheDocument();
     expect(screen.getByText('TypeScript')).toBeInTheDocument();
@@ -226,7 +227,7 @@ describe('SkillsSection — suggestions dropdown', () => {
     mockGetSkills.mockResolvedValueOnce([]);
     render(<SkillsSection {...defaultProps} />);
 
-    fireEvent.change(screen.getByPlaceholderText('Add a skill...'), {
+    fireEvent.change(screen.getByPlaceholderText('Search or type a skill...'), {
       target: { value: 'type' },
     });
 
@@ -245,7 +246,7 @@ describe('SkillsSection — suggestions dropdown', () => {
       expect(screen.getByText('React', { selector: 'span' })).toBeInTheDocument();
     });
 
-    fireEvent.focus(screen.getByPlaceholderText('Add a skill...'));
+    fireEvent.focus(screen.getByPlaceholderText('Search or type a skill...'));
 
     // React is already added, should not appear in suggestions
     const suggestions = screen.queryAllByText('React');

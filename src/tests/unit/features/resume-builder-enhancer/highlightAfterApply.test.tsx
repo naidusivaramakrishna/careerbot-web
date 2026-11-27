@@ -9,7 +9,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook } from "@testing-library/react";
 
-vi.mock("@/api/resumeApi", () => ({}));
+vi.mock("@/modules/candidate-features/resume-core/resumeApi", () => ({}));
 import { mergeSectionPreservingLocalIdLess } from "@/app/(resume)/builder/creation/_context/ResumeContext";
 import { useChangedTextHighlights, resetChangedTextBaselines } from "@/app/(resume)/builder/creation/_hooks/useChangedTextHighlights";
 import { useFixedTextHighlights, resetFixedTextBaselines } from "@/app/(resume)/builder/creation/_hooks/useFixedTextHighlights";

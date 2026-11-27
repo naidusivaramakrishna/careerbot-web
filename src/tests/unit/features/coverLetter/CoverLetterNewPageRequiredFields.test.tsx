@@ -45,7 +45,7 @@ vi.mock("@/hooks/useLatestParsedResume", () => ({
   }),
 }));
 
-vi.mock("@/hooks/useDefaultCoverLetterResume", () => ({
+vi.mock("@/modules/b2c/cover-letter/hooks/useDefaultCoverLetterResume", () => ({
   useDefaultCoverLetterResume: () => ({
     defaultResume: null,
     isLoading: false,
@@ -57,7 +57,7 @@ vi.mock("@/hooks/useDefaultCoverLetterResume", () => ({
 // This suite tests required-field validation, not template loading.  Mock the
 // template hooks so their real API-error handling cannot leak into the test
 // as unhandled asynchronous work.
-vi.mock("@/hooks/useDefaultCoverLetterTemplate", () => ({
+vi.mock("@/modules/b2c/cover-letter/hooks/useDefaultCoverLetterTemplate", () => ({
   useDefaultCoverLetterTemplate: () => ({
     defaultTemplate: null,
     isLoading: false,
@@ -67,7 +67,7 @@ vi.mock("@/hooks/useDefaultCoverLetterTemplate", () => ({
   }),
 }));
 
-vi.mock("@/hooks/useCoverLetterTemplates", () => ({
+vi.mock("@/modules/b2c/cover-letter/hooks/useCoverLetterTemplates", () => ({
   useCoverLetterTemplates: () => ({
     templates: [],
     isLoading: false,
@@ -85,7 +85,7 @@ vi.mock("@/hooks/useCurrentUserId", () => ({
 }));
 
 const mockGenerateMutate = vi.fn();
-vi.mock("@/hooks/useGenerateCoverLetter", () => ({
+vi.mock("@/modules/b2c/cover-letter/hooks/useGenerateCoverLetter", () => ({
   useGenerateCoverLetter: () => ({
     mutate: mockGenerateMutate,
     retry: vi.fn(),
@@ -96,7 +96,7 @@ vi.mock("@/hooks/useGenerateCoverLetter", () => ({
   }),
 }));
 
-vi.mock("@/api/coverLetterApi", () => ({
+vi.mock("@/modules/b2c/cover-letter/coverLetterApi", () => ({
   listCoverLetterResumeOptions: vi.fn().mockResolvedValue({ resumes: [] }),
   setDefaultCoverLetterResume: vi.fn(),
 }));

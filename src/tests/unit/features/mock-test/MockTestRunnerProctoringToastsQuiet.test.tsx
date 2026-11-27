@@ -7,7 +7,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { fireEvent, render, screen, waitFor, act } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { toast } from 'sonner';
-import { VideoTooLargeError } from '@/api/mockTestApi';
+import { VideoTooLargeError } from '@/modules/candidate-features/practice/mockTestApi';
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn(), prefetch: vi.fn() }),
@@ -38,8 +38,8 @@ const api = vi.hoisted(() => ({
   submitParentSession: vi.fn(async () => {}),
   uploadSessionVideo: vi.fn(async () => {}),
 }));
-vi.mock('@/api/mockTestApi', async (orig) => ({
-  ...(await orig<typeof import('@/api/mockTestApi')>()), ...api,
+vi.mock('@/modules/candidate-features/practice/mockTestApi', async (orig) => ({
+  ...(await orig<typeof import('@/modules/candidate-features/practice/mockTestApi')>()), ...api,
 }));
 
 import MockTestPage from '@/app/(interview)/mock-test/[id]/page';

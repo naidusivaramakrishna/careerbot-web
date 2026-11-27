@@ -1,0 +1,17 @@
+{
+  "date": "2026-11-26",
+  "pr": 654,
+  "ado": 3837,
+  "title": "Small finish pass 2: ErrorPopupModal into b2c/jobmatch (finished); resume-core parserApi/resumeApi/hooks rewired to own leaves and foundation split doors",
+  "pages_grown": "29 of 207 routes grew (all by 68-102 B raw): /(jobs)/jobslogin/page +102 B, /(user)/dashboard/page +85 B, /(interview)/mock-interview/page +74 B, 25 routes +70-72 B (the pages that load the auth API module, /layout included), /(jobs)/jobs/page +68 B; 178 routes shrank by 1-128 B",
+  "max_page_growth_raw_bytes": 102,
+  "max_page": "/(jobs)/jobslogin/page",
+  "max_page_growth_gzip_bytes": 59,
+  "max_lazy_chunk_growth_raw_bytes": 0,
+  "lazy_chunks_grown": "0 of 34 (one chunk re-keyed 3151 -> 540: -1 B raw)",
+  "total_static_js_growth_raw_bytes": 459,
+  "total_note": "next build base e024d33b (shared base copy refactor-work/web-rb-pass5-base) vs head 413fe758 (later commits change tests and this file only); method: per route the unique app-build-manifest JS, raw and gzip level 6; lazy chunks paired by chunk id. The largest gzip growth (+59 B) is on /page and /(resume)/builder/page; /(jobs)/jobslogin/page grew +38 B gzip.",
+  "cause": "Import-only rewires and one byte-identical move: parserApi now imports the foundation/tracing split door, which the old-path bridge foundation/http/tracing.ts (loaded by the auth API module) also loads; with two importers webpack keeps the door as its own 76 B re-export module instead of inlining it, so the pages that load the auth API module carry it. No code of these pages changed. Until Stage 5 (bridge deletion).",
+  "measured_base": "e024d33b",
+  "measured_head": "413fe758"
+}

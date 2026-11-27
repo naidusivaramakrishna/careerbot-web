@@ -5,11 +5,11 @@ const mocks = vi.hoisted(() => ({
   getResume: vi.fn(),
   isAuthenticated: vi.fn(),
 }));
-vi.mock("@/api/enhancerApi", () => ({ enhanceResume: mocks.enhanceResume }));
-vi.mock("@/api/parserApi", () => ({ getResume: mocks.getResume }));
-vi.mock("@/api/authApi", () => ({ isAuthenticated: mocks.isAuthenticated }));
-vi.mock("@/lib/tracing", () => ({ logApiRequest: vi.fn(), logApiResponse: vi.fn(), logApiError: vi.fn() }));
-vi.mock("@/lib/correlationId", () => ({ getCorrelationId: () => "corr-1" }));
+vi.mock("@/modules/candidate-features/enhancer/enhancerApi", () => ({ enhanceResume: mocks.enhanceResume }));
+vi.mock("@/modules/candidate-features/resume-core/parserApi", () => ({ getResume: mocks.getResume }));
+vi.mock("@/modules/foundation/auth/authApi", () => ({ isAuthenticated: mocks.isAuthenticated }));
+vi.mock("@/modules/foundation/tracing/tracing", () => ({ logApiRequest: vi.fn(), logApiResponse: vi.fn(), logApiError: vi.fn() }));
+vi.mock("@/modules/foundation/tracing/correlationId", () => ({ getCorrelationId: () => "corr-1" }));
 
 import { processResumeComplete } from "@/api/resumeatsapi";
 import targetRoleRequiredBody from "@/tests/fixtures/enhancer/__fixtures__/targetRoleRequired.json";
@@ -99,7 +99,7 @@ describe("processResumeComplete reports what it is really doing", () => {
     it("is what the report then shows as the score the fixes could reach", async () => {
       await scanned({ estimated_score_after_fixes: 88 });
       const stored = JSON.parse(localStorage.getItem("atsAnalysisData") ?? "{}");
-      const { buildAtsReport } = await import("@/app/(resume)/atslogin/report/atsReportModel");
+      const { buildAtsReport } = await import("@/modules/candidate-features/ats/login/report/atsReportModel");
 
       expect(buildAtsReport(stored)?.potentialScore).toBe(88);
     });

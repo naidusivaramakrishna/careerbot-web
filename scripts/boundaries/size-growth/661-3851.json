@@ -1,0 +1,17 @@
+{
+  "date": "2026-11-26",
+  "pr": 661,
+  "ado": 3851,
+  "title": "resume-builder finish: resume list route rewired to module doors, list page type into the module (finished)",
+  "pages_grown": "13 of 207 routes grew, none by more than 4 B raw (4 routes +4 B: /(ai)/chatbot/page, /(employer)/recruiter/messages/page, /coding-test/problems/page, /institution/people/page; 9 routes +2 B: build-hash bytes in the webpack runtime); 21 shrank (/(resume)/builder/start/list/page -626 B, /(resume)/templates/page -215 B, /(resume)/builder/start/page -135 B, builder layouts -77 B)",
+  "max_page_growth_raw_bytes": 4,
+  "max_page": "/(ai)/chatbot/page",
+  "max_page_growth_gzip_bytes": 139,
+  "max_lazy_chunk_growth_raw_bytes": 0,
+  "lazy_chunks_grown": "0 of 34",
+  "total_static_js_growth_raw_bytes": -748,
+  "total_note": "next build base f00c66f8 vs head d2f646f4 (later commits change tests only); per route the unique app-build-manifest JS, raw and gzip level 9; lazy chunks paired by key (web-rb-rewire-sizes.py method). max_page_growth_gzip_bytes is the largest gzip growth on any page (/(resume)/templates/page +139 B gzip, -215 B raw); the max raw pages grew +3 B gzip or less.",
+  "cause": "Import-only rewires: the resume list route takes its 21 imports through module split doors instead of the old-path bridges (the list page drops the bridge wrappers it loaded); the moved Resume type is erased at build. No code of the pages changed; the +2/+4 B pages are build-hash bytes. Until Stage 5 (bridge deletion).",
+  "measured_base": "f00c66f8",
+  "measured_head": "d2f646f4"
+}

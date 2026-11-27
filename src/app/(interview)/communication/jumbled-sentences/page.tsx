@@ -10,7 +10,7 @@ import {
 } from '@/api/communicationApi';
 import { saveTextAnswer } from '@/utils/audioUtils';
 import logger from '@/lib/logger';
-import { shouldShowSectionStartModal } from '../components/sectionResume';
+import { shouldShowSectionStartModal, useSectionQuestionNumber } from '../components/sectionResume';
 
 const AssessmentSidebar = dynamic(() => import('../components/AssessmentSidebar'), {
   loading: () => <div className="hidden h-full w-56 shrink-0 border-r border-gray-200 bg-white animate-pulse lg:block xl:w-60" />,
@@ -33,7 +33,7 @@ export default function JumbledSentencesPage() {
   const [error, setError] = useState('');
   const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
 
-  const [sectionQuestionNumber, setSectionQuestionNumber] = useState(1);
+  const [sectionQuestionNumber, setSectionQuestionNumber] = useSectionQuestionNumber('jumbled-sentences', resumeOnReload);
   const SECTION_TOTAL_QUESTIONS = 8;
 
   const fetchCurrentQuestion = async () => {

@@ -14,25 +14,25 @@ import { httpClient } from '@/lib/http';
 import { toast } from 'sonner';
 import { fixedEducationSnapshot } from '@/tests/fixtures/enhancer/canonicalSnapshots';
 
-vi.mock('@/api/resumeApi', () => ({
+vi.mock('@/modules/candidate-features/resume-core/resumeApi', () => ({
   getResumeById: vi.fn(),
   getDefaultTemplate: vi.fn(),
 }));
 
-vi.mock('@/api/enhancerApi', () => ({
+vi.mock('@/modules/candidate-features/enhancer/enhancerApi', () => ({
   getEnhancedResume: vi.fn(),
   applyFix: vi.fn(),
   deleteFix: vi.fn(),
   addSkillToEnhancedResume: vi.fn(),
 }));
 
-vi.mock('@/lib/http', () => ({
+vi.mock('@/modules/foundation/http/http', () => ({
   httpClient: {
     post: vi.fn(),
   },
 }));
 
-vi.mock('@/utils/resumeMappers', () => ({
+vi.mock('@/modules/candidate-features/resume-core/resumeMappers', () => ({
   mapParserOutputToBuilderData: vi.fn((data) => ({
     personalInfo: {
       fullname: data?.personalInfo?.fullname || data?.name || '',
@@ -73,7 +73,7 @@ vi.mock('@/utils/resumeMappers', () => ({
   })),
 }));
 
-vi.mock('@/app/(resume)/builder/creation/_utils/templateStyles', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/creation/_utils/templateStyles', () => ({
   TEMPLATE_DEFAULT_STYLES: {
     clean_simple: {
       fontFamily: 'inter',
@@ -98,11 +98,11 @@ vi.mock('@/app/(resume)/builder/creation/_utils/templateStyles', () => ({
   },
 }));
 
-vi.mock('@/app/(resume)/templates/_utils/sectionOrder', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/templates/_utils/sectionOrder', () => ({
   getSectionOrder: vi.fn(() => ['Personal Info', 'Professional Summary', 'Skills']),
 }));
 
-vi.mock('@/lib/logger', () => ({
+vi.mock('@/modules/foundation/logger/logger', () => ({
   default: {
     error: vi.fn(),
   },

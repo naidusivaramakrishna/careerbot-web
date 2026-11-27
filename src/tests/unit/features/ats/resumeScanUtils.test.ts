@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { normalizeResumeScanError } from '@/app/(resume)/ats/utils/scanFlow';
+import { normalizeResumeScanError } from '@/modules/candidate-features/ats/utils/scanFlow';
 
 describe('normalizeResumeScanError', () => {
   it('returns a readable message for backend failure payloads', () => {

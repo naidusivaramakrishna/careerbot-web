@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Trophy, Users, ChevronRight } from 'lucide-react';
 import { motion } from 'framer-motion';
-import { getLeaderboard, getProgressAnalytics, Leaderboard, ProgressAnalytics } from '@/api/mockTestApi';
+import { getLeaderboard, getProgressAnalytics, Leaderboard, ProgressAnalytics } from '@/modules/candidate-features/practice/mockTestApi';
 import { getProfile, UserProfile } from '@/api/userApi';
 import LoadingScreen from '../_components/LoadingScreen';
 import HighlightBox from '../_components/HighlightBox';

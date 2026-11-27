@@ -8,9 +8,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import AnalysisContent from "@/app/(jobs)/jobmatch/_components/analysis/AnalysisContent";
 import MatchResultsOverview from "@/app/(jobs)/jobmatch/_components/analysis/MatchResultsOverview";
 
-vi.mock("@/api/parserApi", () => ({ matcherEnhanceApply: vi.fn(), matcherEnhanceRemove: vi.fn(), matcherUpdateSections: vi.fn(), matcherDeleteSection: vi.fn(), downloadResumePdf: vi.fn() }));
-vi.mock("@/app/(jobs)/jobmatch/_components/resume/ResumePreview", () => ({ default: () => <div>Resume document</div> }));
-vi.mock("@/app/(jobs)/jobmatch/_components/resume/JobMatchSectionEditor", () => ({ default: () => null }));
+vi.mock("@/modules/candidate-features/resume-core/parserApi", () => ({ matcherEnhanceApply: vi.fn(), matcherEnhanceRemove: vi.fn(), matcherUpdateSections: vi.fn(), matcherDeleteSection: vi.fn(), downloadResumePdf: vi.fn() }));
+vi.mock("@/modules/b2c/jobmatch/resume/ResumePreview", () => ({ default: () => <div>Resume document</div> }));
+vi.mock("@/modules/b2c/jobmatch/resume/JobMatchSectionEditor", () => ({ default: () => null }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 afterEach(() => { cleanup(); localStorage.clear(); sessionStorage.clear(); });
@@ -34,6 +34,7 @@ describe("type-scale variables", () => {
       }
     };
     walk(path.join(ROOT, "src/app/(jobs)/jobmatch/_components"));
+    walk(path.join(ROOT, "src/modules/b2c/jobmatch"));
     expect([...missing]).toEqual([]);
   });
 });
@@ -46,7 +47,8 @@ describe("type-scale variables reach the built CSS", () => {
   it("the scanner finds them in the CSS modules and the build emits their values", async () => {
     const { Scanner } = await import("@tailwindcss/oxide");
     const analysis = path.join(ROOT, "src/app/(jobs)/jobmatch/_components/analysis");
-    const candidates = new Scanner({ sources: [{ base: analysis, pattern: "*.module.css", negated: false }] }).scan();
+    const moduleAnalysis = path.join(ROOT, "src/modules/b2c/jobmatch/analysis");
+    const candidates = new Scanner({ sources: [analysis, moduleAnalysis].map((base) => ({ base, pattern: "*.module.css", negated: false })) }).scan();
     expect(candidates).toEqual(expect.arrayContaining(["--text-overline", "--text-overline--font-weight", "--text-score"]));
     const { compile } = await import("tailwindcss");
     const loadStylesheet = async (id: string, base: string) => {

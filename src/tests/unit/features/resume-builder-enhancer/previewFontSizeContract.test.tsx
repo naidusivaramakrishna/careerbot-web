@@ -24,7 +24,7 @@ const SECTIONS = [
 ];
 const SCALE = { fontFamily: 'Arial', nameFontSize: '14pt', headingFontSize: '12pt', bodyFontSize: '11pt', lineSpacing: 1.4, headingColor: '#111111', bodyColor: '#333333', bold: false, italic: false };
 
-vi.mock('@/app/(resume)/builder/creation/_context/ResumeContext', async importOriginal => ({
+vi.mock('@/modules/candidate-features/resume-builder/creation/_context/ResumeContext', async importOriginal => ({
   ...(await importOriginal<object>()),
   useResume: () => ({ resumeStyle: SCALE, sectionOrder: SECTIONS }),
 }));

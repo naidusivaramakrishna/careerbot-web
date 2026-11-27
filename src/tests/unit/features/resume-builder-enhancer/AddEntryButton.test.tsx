@@ -35,20 +35,24 @@ describe('AddEntryButton', () => {
 
 // The bug was 20 sections each hand-writing the same grey circle. Keep every section on the shared button.
 describe('multi-entry sections use the shared add-entry button', () => {
-  const sectionsDir = path.resolve(
-    __dirname,
-    '../../../../app/(resume)/builder/creation/_components/editor/sections',
-  );
-  const files = fs.readdirSync(sectionsDir).filter((f) => f.endsWith('.tsx'));
+  // Stage 3 (AB#3499): the section editors live in the resume-builder module; the old folder keeps re-export bridges (skipped here)
+  // and the files added there after the move (AB#3593 sync).
+  const sectionsDirs = [
+    path.resolve(__dirname, '../../../../app/(resume)/builder/creation/_components/editor/sections'),
+    path.join(process.cwd(), 'src/modules/candidate-features/resume-builder/creation/_components/editor/sections'),
+  ];
+  const files = sectionsDirs
+    .flatMap((dir) => fs.readdirSync(dir).filter((f) => f.endsWith('.tsx')).map((f) => path.join(dir, f)))
+    .filter((f) => !fs.readFileSync(f, 'utf8').includes('@refactor-bridge'));
 
   it('no section hand-draws the old grey round plus button', () => {
-    const offenders = files.filter((f) => /bg-\[#e5e5e5\] hover:bg-\[#2557a7\] rounded-full/.test(fs.readFileSync(path.join(sectionsDir, f), 'utf8')));
+    const offenders = files.filter((f) => /bg-\[#e5e5e5\] hover:bg-\[#2557a7\] rounded-full/.test(fs.readFileSync(f, 'utf8')));
     expect(offenders).toEqual([]);
   });
 
   it('every section that adds entries uses AddEntryButton', () => {
-    const withAdd = files.filter((f) => /onClick=\{addNewEntry\}|AddEntryButton/.test(fs.readFileSync(path.join(sectionsDir, f), 'utf8')));
-    const missing = withAdd.filter((f) => !fs.readFileSync(path.join(sectionsDir, f), 'utf8').includes('<AddEntryButton'));
+    const withAdd = files.filter((f) => /onClick=\{addNewEntry\}|AddEntryButton/.test(fs.readFileSync(f, 'utf8')));
+    const missing = withAdd.filter((f) => !fs.readFileSync(f, 'utf8').includes('<AddEntryButton'));
     expect(withAdd.length).toBeGreaterThanOrEqual(25);
     expect(missing).toEqual([]);
   });

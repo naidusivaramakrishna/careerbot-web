@@ -18,11 +18,11 @@ const { resumeState } = vi.hoisted(() => ({
     applyAutoFix: vi.fn(), undoFix: vi.fn(), resumeData: {}, resumeId: "enhanced-1", resumeSource: "enhanced", completionStatus: {},
   },
 }));
-vi.mock("@/app/(resume)/builder/creation/_context/ResumeContext", () => ({ useResume: () => resumeState }));
-vi.mock("@/app/(resume)/builder/creation/_context/ScoreContext", () => ({
+vi.mock("@/modules/candidate-features/resume-builder/creation/_context/ResumeContext", () => ({ useResume: () => resumeState }));
+vi.mock("@/modules/candidate-features/resume-builder/creation/_context/ScoreContext", () => ({
   useScore: () => ({ canonicalScore: null, canonicalStatus: "not_calculated", lastCalculatedAt: null, setCanonicalScore: vi.fn(), setCanonicalStatus: vi.fn(), markScoreStale: vi.fn() }),
 }));
-vi.mock("@/app/(resume)/builder/creation/_hooks/useResumeScorePreview", () => ({ useResumeScorePreview: () => ({ score: 0, band: "weak", suggestions: [] }) }));
+vi.mock("@/modules/candidate-features/resume-builder/creation/_hooks/useResumeScorePreview", () => ({ useResumeScorePreview: () => ({ score: 0, band: "weak", suggestions: [] }) }));
 
 const BEFORE = "Motivated fresher with knowledge of Java and web development looking for an opportunity to learn and grow.";
 const AFTER = "B.Tech Computer Science graduate (2024) with hands-on Java, Spring Boot and React projects, seeking a backend developer role.";

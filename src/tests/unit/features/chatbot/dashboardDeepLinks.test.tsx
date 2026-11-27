@@ -21,7 +21,7 @@ import './chatAppSuiteSetup';
 Element.prototype.scrollTo = vi.fn() as unknown as typeof Element.prototype.scrollTo;
 
 let mockAuthenticated = true;
-vi.mock('@/api/chatbotAuth', () => ({
+vi.mock('@/modules/foundation/session/chatbotAuth', () => ({
   isUserAuthenticated: () => mockAuthenticated,
   classifyQuery: () => 'PUBLIC',
   canGuestAnswer: () => true,
@@ -29,7 +29,7 @@ vi.mock('@/api/chatbotAuth', () => ({
 }));
 
 const getProfile = vi.fn();
-vi.mock('@/api/userApi', () => ({
+vi.mock('@/modules/candidate-features/profile/userApi', () => ({
   getProfile: (...args: unknown[]) => getProfile(...args),
 }));
 
@@ -37,7 +37,7 @@ const getChatSession = vi.fn();
 const sendSessionMessage = vi.fn();
 const createChatSession = vi.fn();
 
-vi.mock('@/api/chatbotApi', () => ({
+vi.mock('@/modules/b2c/support-chat/chatbotApi', () => ({
   sendChatMessage: vi.fn(),
   escalateToSupport: vi.fn(),
   uploadTicketAttachment: vi.fn(),

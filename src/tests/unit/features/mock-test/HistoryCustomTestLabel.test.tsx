@@ -29,8 +29,8 @@ const api = vi.hoisted(() => ({
   ]),
   getProgressAnalytics: vi.fn(async () => null),
 }));
-vi.mock('@/api/mockTestApi', async (orig) => ({
-  ...(await orig<typeof import('@/api/mockTestApi')>()),
+vi.mock('@/modules/candidate-features/practice/mockTestApi', async (orig) => ({
+  ...(await orig<typeof import('@/modules/candidate-features/practice/mockTestApi')>()),
   ...api,
 }));
 

@@ -1,0 +1,17 @@
+{
+  "date": "2026-11-26",
+  "pr": 640,
+  "ado": 3717,
+  "title": "resume-builder finish pass 2: 207 import rewires to the module files + 122 mock repoints",
+  "pages_grown": "10 of 207 routes grew (only /(interview)/mock-test/history/page by more than 2 B raw: +4 B); 40 shrank (builder creation page -759 B, templates page -649 B)",
+  "max_page_growth_raw_bytes": 4,
+  "max_page": "/(interview)/mock-test/history/page",
+  "max_page_growth_gzip_bytes": 141,
+  "max_lazy_chunk_growth_raw_bytes": 0,
+  "lazy_chunks_grown": "0 of 34 (1 shrank by 90 B)",
+  "total_static_js_growth_raw_bytes": -1708,
+  "total_note": "next build base 6fae670d vs head 14b1f115 (scripts web-rb-rewire-sizes.py method: per route the unique app-build-manifest JS, raw and gzip level 9; lazy chunks paired by chunk id). The +141 B gzip is /(resume)/builder/start/layout, whose raw size shrank by 17 B (module order changed).",
+  "cause": "Import-only rewire: resume-builder files now import their own leaves relatively instead of through the old-path bridges, so fewer bridge modules load; three new one-name doors (resume-core useCatalogues and suggestionGenerationApi, ats TargetRolePrompt) replace three legacy bridges one for one. The +4 B on the mock-test history page is chunk-name churn from the rebuilt shared chunks (no code of that page changed). Until Stage 5 (bridge deletion).",
+  "measured_base": "6fae670d",
+  "measured_head": "14b1f115"
+}
