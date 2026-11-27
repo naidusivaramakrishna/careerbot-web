@@ -100,12 +100,11 @@ describe(`b2c leaf batch 4 bridges (${AB})`, () => {
     },
   );
 
-  it("the 3 remaining bridged files are 'use client'", () => {
+  it("the 2 remaining bridged files are 'use client' (CoverLetterListItem's bridge was deleted in Stage 5 D1c, AB#3964)", () => {
     const client = ITEMS.filter(([, , leaf]) => USE_CLIENT.test(read(`modules/b2c/${leaf}`))).map(([, , leaf]) => leaf);
     expect(client).toEqual([
       "jobs/components/JobsTabs.tsx",
       "jobs/sidebar/TopPickCard.tsx",
-      "cover-letter/components/CoverLetterListItem.tsx",
     ]);
   });
 

@@ -37,8 +37,8 @@ const ITEMS: [string, string, string | null, Mod, Mod, string[]][] = [
 ];
 
 describe("candidate-features/practice finish slice 3 bridges (AB#3546)", () => {
-  it("covers the 3 moved files", () => {
-    expect(ITEMS).toHaveLength(3);
+  it("covers the 2 moved files with a bridge left (mockTestApi.ts: bridge deleted in Stage 5 D1c, AB#3964)", () => {
+    expect(ITEMS).toHaveLength(2);
   });
 
   it.each(ITEMS)("%s exposes the same runtime names as the moved leaf (same objects)", (_old, _leaf, _client, oldMod, newMod, base) => {
@@ -60,9 +60,14 @@ describe("candidate-features/practice finish slice 3 bridges (AB#3546)", () => {
     expect(read(`modules/candidate-features/practice/${leaf}`).length).toBeGreaterThan(500);
   });
 
-  it("no product or test file imports or mocks the old @/api/mockTestApi path any more (its bridge was deleted in Stage 5 D1c, AB#3964)", () => {
-    const hits = execFileSync("git", ["grep", "-l", "-F", oldSpec("api", "mockTestApi"), "--", "src"], { cwd: process.cwd(), encoding: "utf8" })
-      .split("\n").filter(Boolean);
+  it("no product or test file imports or mocks the old mockTestApi path any more (its bridge was deleted in Stage 5 D1c, AB#3964)", () => {
+    let hits: string[] = [];
+    try {
+      hits = execFileSync("git", ["grep", "-l", "-F", oldSpec("api", "mockTestApi"), "--", "src"], { cwd: process.cwd(), encoding: "utf8" })
+        .split("\n").filter(Boolean);
+    } catch (e) {
+      expect((e as { status?: number }).status).toBe(1); // git grep exits 1 when nothing matches
+    }
     expect(hits).toEqual([]);
   });
 

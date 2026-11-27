@@ -56,7 +56,8 @@ describe("b2c notifications bridges (AB#3298)", () => {
   });
 
   it("the front door exposes exactly the 5 moved files' exports", () => {
-    expect(names(notifications as Mod)).toEqual(OLD.flatMap(([, , e]) => e).sort());
+    // useUnreadNotificationsCount: its old-path bridge was deleted in Stage 5 D1c (AB#3964); the front door still publishes it
+    expect(names(notifications as Mod)).toEqual([...OLD.flatMap(([, , e]) => e), "useUnreadNotificationsCount"].sort());
   });
 
   it.each(OLD.map(([f, , , leaf]) => [f, leaf]))("%s: the bridge targets its moved leaf %s, never the index", (file, leaf) => {

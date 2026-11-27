@@ -79,7 +79,7 @@ describe(`coding + kit bridges (${AB})`, () => {
         `export * from '@/modules/assessment-runner/coding/${n}';`,
       ]);
     }
-    for (const n of ["GradingResult", "ScoreBreakdown"]) {
+    for (const n of ["GradingResult"]) { // ScoreBreakdown: its old-path bridge was deleted in Stage 5 D1c (AB#3964)
       expect(lines(`components/coding-test/${n}.tsx`)).toEqual([
         "'use client';",
         `// @refactor-bridge ${AB}: moved to src/modules/assessment-runner/kit/${n}.tsx - delete in Stage 5`,

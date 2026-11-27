@@ -64,6 +64,7 @@ const ACCOUNT_NAMES = ["announceAccountChanged", "onAccountChanged"];
 // [name, base runtime names, modules that must hand out the very same values]
 const SAME: Array<[string, string[], Mod[]]> = [
   ["resumeNavMemory (old path, leaf)", NAV_NAMES, [oNav as Mod, nNav as Mod]],
+  ["resumeNavMemoryReset (leaf, door; the old path was deleted in Stage 5 D1c, AB#3964)", RESET_NAMES, [nReset as Mod, dReset as Mod]],
   ["accountChange (old path, leaf, door, front door)", ACCOUNT_NAMES, [oAccount as Mod, nAccount as Mod, dAccount as Mod]],
 ];
 
@@ -256,11 +257,11 @@ describe("web session step 1: one module instance at runtime, old and new paths 
     const newAuth = await import("@/modules/foundation/auth");
     const oldAuth = await import("@/api/authApi");
     const doorHttp = await import("@/modules/foundation/http/doors/http");
-    const oldCoord = await import(oldSpec("lib", "userRefreshCoordinator"));
+    const leafCoord = await import("@/modules/foundation/session/userRefreshCoordinator"); // the old path was deleted in Stage 5 D1c (AB#3964)
     const newSession = await import("@/modules/foundation/session");
     expect(Object.is(oldHttp.httpClient, doorHttp.httpClient)).toBe(true);
     expect(Object.is(oldAuth.refreshAccessToken, newAuth.refreshAccessToken)).toBe(true);
-    expect(Object.is(oldCoord.coordinatedUserRefreshPost, newSession.coordinatedUserRefreshPost)).toBe(true);
+    expect(Object.is(leafCoord.coordinatedUserRefreshPost, newSession.coordinatedUserRefreshPost)).toBe(true);
 
     const backend = fakeBackend(oldHttp.httpClient as never);
     const isRefresh = (c: string) => c === "/api/backend/auth/refresh";
@@ -270,7 +271,7 @@ describe("web session step 1: one module instance at runtime, old and new paths 
     const viaOld = oldAuth.refreshAccessToken({ skipLoginRedirect: true });
     const postA = vi.fn();
     const postB = vi.fn();
-    const inFlightOld = oldCoord.coordinatedUserRefreshPost(postA);
+    const inFlightOld = leafCoord.coordinatedUserRefreshPost(postA);
     const inFlightNew = newSession.coordinatedUserRefreshPost(postB);
     expect(inFlightOld).toBe(inFlightNew);
     expect(postA).not.toHaveBeenCalled();
@@ -307,7 +308,6 @@ describe("web session step 1: one module instance at runtime, old and new paths 
     await import("@/lib/accountChange");
     await import("@/modules/candidate-features/ats/store/atsAnalysisStore");
     const add = vi.spyOn(window, "addEventListener");
-    const oldR = await import(oldSpec("lib", "resumeNavMemoryReset"));
     const navNew = await import("@/modules/candidate-features/ats/store/resumeNavMemory");
     const doorR = await import("@/modules/foundation/session/doors/resumeNavMemoryReset");
     const navOld = await import("@/lib/resumeNavMemory");
@@ -319,7 +319,6 @@ describe("web session step 1: one module instance at runtime, old and new paths 
     const account = await import("@/lib/accountChange");
     const g0 = leafR.resumeNavMemoryGeneration();
     account.announceAccountChanged();
-    expect(oldR.resumeNavMemoryGeneration()).toBe(g0 + 1);
     expect(doorR.resumeNavMemoryGeneration()).toBe(g0 + 1);
 
     sessionStorage.setItem("last_resume_path", "x");
@@ -337,7 +336,6 @@ describe("web session step 1: one module instance at runtime, old and new paths 
   const NAV_PATHS: Array<[string, () => Promise<unknown>]> = [
     ["new leaf", () => import("@/modules/candidate-features/ats/store/resumeNavMemory")],
     ["old path", () => import("@/lib/resumeNavMemory")],
-    ["old reset path", () => import(oldSpec("lib", "resumeNavMemoryReset"))],
     ["reset door", () => import("@/modules/foundation/session/doors/resumeNavMemoryReset")],
     ["reset leaf", () => import("@/modules/foundation/session/resumeNavMemoryReset")],
   ];

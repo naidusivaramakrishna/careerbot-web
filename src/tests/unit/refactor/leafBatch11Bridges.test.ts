@@ -129,7 +129,7 @@ describe(`leaf batch 11 bridges (${AB})`, () => {
 
   it("the front door exposes exactly the earlier names plus the names of the batch 11 files (apart from the batch 13 names)", () => {
     // Batch 13 (AB#3395) added more names to the same front door later (leafBatch13Bridges.test.ts checks the full set).
-    expect(names(resumeBuilder as Mod).filter((n) => !RESUME_BUILDER_LATER.has(n))).toEqual([...RESUME_BUILDER_EARLIER, ...ITEMS.flatMap(([, , n]) => n)].sort());
+    expect(names(resumeBuilder as Mod).filter((n) => !RESUME_BUILDER_LATER.has(n))).toEqual([...RESUME_BUILDER_EARLIER, ...ITEMS.flatMap(([, , n]) => n), "roles"].sort()); // roles: its old-path bridge was deleted in Stage 5 D1c (AB#3964)
   });
 
   it("the type exports keep the same shape", () => {

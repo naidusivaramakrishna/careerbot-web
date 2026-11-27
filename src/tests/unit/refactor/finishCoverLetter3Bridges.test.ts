@@ -33,7 +33,12 @@ describe("b2c/cover-letter coverLetterJdHeading bridge (AB#3603)", () => {
 
   it("the new-cover-letter page imports the door, and no product or test file names the old path", () => {
     expect(read("app/cover-letter/new/page.tsx")).toContain('"@/modules/b2c/cover-letter/doors/jdHeading"');
-    const out = execFileSync("git", ["grep", "-l", oldSpec("lib", "coverLetterJdHeading"), "--", "src"], { cwd: process.cwd(), encoding: "utf8" }).trim().split("\n");
+    let out: string[] = [];
+    try {
+      out = execFileSync("git", ["grep", "-l", oldSpec("lib", "coverLetterJdHeading"), "--", "src"], { cwd: process.cwd(), encoding: "utf8" }).trim().split("\n");
+    } catch (e) {
+      expect((e as { status?: number }).status).toBe(1); // git grep exits 1 when nothing matches
+    }
     expect(out.filter(Boolean)).toEqual([]);
   });
 });

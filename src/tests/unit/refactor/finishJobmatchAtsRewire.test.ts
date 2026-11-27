@@ -186,7 +186,7 @@ describe("b2c/jobmatch + candidate-features/ats import rewire (AB#3642)", () => 
     // helpers that fully mock each other never settle: conservative answer = every mock counts, nothing stops the walk
     const cyc = (x: string) => `@/tests/unit/refactor/mockWalkAB3690.cycle${x}.fixture`;
     const cycle = walkTest(fake, `import "${cyc("A")}";\nimport "${cyc("B")}";`);
-    expect(cycle.mocked.has(resolveSpec(fake, "@/lib/http") as string)).toBe(true);
+    expect(cycle.mocked.has(resolveSpec(fake, "@/lib/correlationId") as string)).toBe(true);
     expect(cycle.full.size).toBe(0);
     // the AST scan ignores this file's own probe strings
     expect(factsOf(join(SRC, "tests/unit/refactor/finishJobmatchAtsRewire.test.ts"), readFileSync(join(SRC, "tests/unit/refactor/finishJobmatchAtsRewire.test.ts"), "utf8")).mocks).toEqual([]);

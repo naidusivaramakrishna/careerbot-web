@@ -59,7 +59,9 @@ describe("foundation session bridges (AB#3096)", () => {
     const SESSION_CLEANUP = ["SESSION_CLEANUP_SLOTS", "registerSessionCleanup", "registeredSessionCleanups", "runSessionCleanup"];
     // + develop2's resumeTextBaselines (develop2 itself added it to this front door; 2026-11-23 sync, AB#3593)
     const RESUME_TEXT_BASELINES = ["CHANGED_TEXT_STORAGE_PREFIX", "clearStoredResumeTextBaselines"];
-    expect(names(session as Mod)).toEqual([...OLD.flatMap(([, , e]) => e), ...SESSION_CLEANUP, ...RESUME_TEXT_BASELINES].sort());
+    // + authMessages and userRefreshCoordinator: their old-path bridges were deleted in Stage 5 D1c (AB#3964; 0 importers)
+    const DELETED_D1C = ["AUTH_ERROR_MESSAGES", "mapAuthError", "coordinatedUserRefreshPost"];
+    expect(names(session as Mod)).toEqual([...OLD.flatMap(([, , e]) => e), ...SESSION_CLEANUP, ...RESUME_TEXT_BASELINES, ...DELETED_D1C].sort());
   });
 
   it("storage keys and redirect defaults are unchanged string values", () => {

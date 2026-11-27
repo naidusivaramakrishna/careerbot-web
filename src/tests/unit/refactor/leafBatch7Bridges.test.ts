@@ -99,7 +99,9 @@ describe(`leaf batch 7 bridges (${AB})`, () => {
     // names later batches added to these front doors, per door (batch 8 AB#3369, batch 10 AB#3378, batch 12 AB#3393, finish-1 AB#3405, coding AB#3410;
     // codingKitBridges pins the full kit front-door name set, leafBatch12Bridges the full profile one)
     const later = new Map<Mod, string[]>([
-      [kit as Mod, ["useAttemptRecorder", "useVideoRecording", "VideoRecordingProvider", "CodingTransition", "FeedbackSection", "GradingResult", "ScoreBreakdown", "CodingPerformanceSection"]],
+      [kit as Mod, ["useAttemptRecorder", "useVideoRecording", "VideoRecordingProvider", "CodingTransition", "FeedbackSection", "GradingResult", "ScoreBreakdown", "CodingPerformanceSection",
+        // useElapsedSeconds: its old-path bridge was deleted in Stage 5 D1c (AB#3964); the front door still publishes it
+        "formatElapsed", "useElapsedSeconds"]],
       [
         profile as Mod,
         [
@@ -125,6 +127,9 @@ describe(`leaf batch 7 bridges (${AB})`, () => {
           "EmploymentInfoEmptyState",
           "ExperienceEmptyState",
           "ProjectsEmptyState",
+          // education-data: its old-path bridge was deleted in Stage 5 D1c (AB#3964); the front door still publishes it
+          "degrees",
+          "streams",
         ],
       ],
       [

@@ -24,7 +24,6 @@ import type { ButtonProps } from "@/components/ui/Button";
 import type { SkeletonProps } from "@/components/ui/Skeleton";
 import type { EnterpriseIconProps, EnterpriseNavIcon } from "@/components/icons/EnterpriseNavIcons";
 import type { Tab } from "@/components/common/Tabs";
-import { oldSpec } from "./stage5Deleted";
 
 type Mod = Record<string, unknown>;
 
@@ -49,17 +48,12 @@ const OLD: Record<string, () => Promise<Mod>> = {
   Skeleton: () => import("@/components/ui/Skeleton"),
   EnterpriseNavIcons: () => import("@/components/icons/EnterpriseNavIcons"),
   SidebarIcons: () => import("@/components/icons/SidebarIcons"),
-  AutoPaginator: () => import(oldSpec("components", "common", "AutoPaginator")),
   CustomDropdown: () => import("@/components/common/CustomDropdown"),
   LoadingSpinner: () => import("@/components/common/LoadingSpinner"),
-  Modal: () => import(oldSpec("components", "common", "Modal")),
-  MultiSelectAutocomplete: () => import(oldSpec("components", "common", "MultiSelectAutocomplete")),
-  SafeHTML: () => import(oldSpec("components", "common", "SafeHTML")),
   SkeletonLoader: () => import("@/components/common/SkeletonLoader"),
   Switch: () => import("@/components/common/Switch"),
   Tabs: () => import("@/components/common/Tabs"),
   ErrorBoundary: () => import("@/components/ErrorBoundary"),
-  SearchableCombobox: () => import(oldSpec("components", "SearchableCombobox")),
   tokens: () => import("@/app/institution/_components/tokens"),
   Typography: () => import("@/app/institution/_components/Typography"),
 };
@@ -114,6 +108,8 @@ const DEFAULT_ALIAS: Record<string, string> = {
 const loadIndex = () => import("@/modules/foundation/ui") as Promise<Mod>;
 const frontName = (file: string, key: string) => (key === "default" ? DEFAULT_ALIAS[file] : key);
 const NAMES = Object.keys(OLD);
+// the 5 old paths deleted in Stage 5 D1c (AB#3964; 0 importers) keep their EXPECTED names: the front door still publishes them
+const DELETED = Object.keys(EXPECTED).filter((n) => !(n in OLD));
 
 describe("foundation/ui bridges (AB#3269)", () => {
   it.each(NAMES)("%s: old path exposes exactly the pre-move export names", async (name) => {
@@ -142,7 +138,7 @@ describe("foundation/ui bridges (AB#3269)", () => {
 
   it("the front door exposes exactly the moved names (no extra, no missing)", async () => {
     const ui = await loadIndex();
-    const expected = NAMES.flatMap((n) => EXPECTED[n].map((k) => frontName(n, k)));
+    const expected = [...NAMES, ...DELETED].flatMap((n) => EXPECTED[n].map((k) => frontName(n, k)));
     expect(Object.keys(ui).sort()).toEqual([...new Set(expected)].sort());
   });
 });

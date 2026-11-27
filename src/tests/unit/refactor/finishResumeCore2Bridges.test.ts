@@ -216,8 +216,8 @@ const mockers = (p: string) => {
 };
 
 describe("candidate-features/resume-core remaining files bridges (AB#3480)", () => {
-  it("covers all 15 moved files", () => {
-    expect(ITEMS).toHaveLength(15);
+  it("covers the 14 moved files with a bridge left (primaryResume.ts: bridge deleted in Stage 5 D1c, AB#3964)", () => {
+    expect(ITEMS).toHaveLength(14);
   });
 
   it.each(ITEMS)("%s: the old path exports exactly its runtime names at base", (_o, _l, _c, oldMod, _n, expected) => {

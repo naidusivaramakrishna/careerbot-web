@@ -241,6 +241,8 @@ const facts = (f: string, text?: string): Facts => {
   if (!factCache.has(f)) factCache.set(f, factsOf(f, readFileSync(f, "utf8")));
   return factCache.get(f) as Facts;
 };
+// the identity of an old path in BYPASSED: its file while it exists, else (a bridge deleted in Stage 5 D1c, AB#3964) the path it had
+const bridgeKey = (from: string, sp: string): string => resolveSpec(from, sp) ?? (sp.startsWith("@/") ? join(SRC, sp.slice(2)) : resolve(dirname(from), sp));
 const res = (from: string, specs: Array<string | null>) => specs.map((sp) => (sp === null ? null : resolveSpec(from, sp))).filter((d): d is string => d !== null);
 const depsOf = (f: string, text?: string): string[] => { const x = facts(f, text); return res(f, [...x.loads, ...x.actuals]); };
 /** files reached from `file` (given as text for fixtures), not entering a file it mocks without loading the real module */
@@ -265,7 +267,7 @@ const isHelper = (f: string) => f === SETUP || (rel(f).startsWith("tests/") && !
 const BYPASSED = new Map<string, Set<string>>();
 for (const [f, old] of REWRITTEN) {
   const k = join(PROFILE, f);
-  BYPASSED.set(k, new Set([...(BYPASSED.get(k) ?? []), resolveSpec(k, old) as string]));
+  BYPASSED.set(k, new Set([...(BYPASSED.get(k) ?? []), bridgeKey(k, old)]));
 }
 // AB#3806 (layout Header + Sidebar -> b2c/app-shell, DashboardContext finish): consumers outside profile rewired away from an old path
 // [file under src, old specifier]. Registered here so the bypass guard below sweeps every test for an old-path mock that would now miss
@@ -285,7 +287,7 @@ const OUTSIDE_REWRITTEN: Array<[string, string]> = [
 ];
 for (const [f, old] of OUTSIDE_REWRITTEN) {
   const k = join(SRC, f);
-  BYPASSED.set(k, new Set([...(BYPASSED.get(k) ?? []), resolveSpec(k, old) as string]));
+  BYPASSED.set(k, new Set([...(BYPASSED.get(k) ?? []), bridgeKey(k, old)]));
 }
 /** "test mocks <old path> and loads <rewired consumer>": the consumer no longer reads that old path, so the mock misses it. Mocks are read
  * from the test, vitest.setup.ts and every helper either loads, with ids resolved against the file that registers them (alias or relative);
@@ -355,7 +357,7 @@ const newlyExposed = (testFile: string, text: string, leaves: string[] = LEAVES.
   return LEAVES.filter(([leaf]) => leaves.includes(leaf)).flatMap(([leaf, bridgeSpec]) => {
     const leafFile = join(SRC, leaf);
     if (!mocked.has(leafFile)) return [];
-    const bridge = resolveSpec(testFile, bridgeSpec);
+    const bridge = bridgeKey(testFile, bridgeSpec);
     return [...loaded]
       .filter((f) => !reexportOnly(f) && !(bridge && BYPASSED.get(f)?.has(bridge)) && depsOf(f).some((d) => reaches(d, leafFile, bridge)))
       .map((f) => `${rel(testFile)}: ${rel(f)} now sees the ${leaf} mock`);
@@ -397,7 +399,7 @@ describe("finish pass candidate-features/profile import rewire (AB#3664)", () =>
       const ids = facts(file).mocks.map((m) => m.id);
       // the retarget really happened: the test mocks each listed leaf and none of their old bridges
       for (const leaf of leaves) expect(res(file, ids)).toContain(join(SRC, leaf));
-      const bridges = LEAVES.filter(([leaf]) => leaves.includes(leaf)).map(([, old]) => resolveSpec(file, old));
+      const bridges = LEAVES.filter(([leaf]) => leaves.includes(leaf)).map(([, old]) => bridgeKey(file, old));
       expect(res(file, ids).filter((d) => bridges.includes(d))).toEqual([]);
     }
     expect(RETARGETED.flatMap(([t, leaves]) => newlyExposed(join(SRC, t), readFileSync(join(SRC, t), "utf8"), leaves))).toEqual([]);

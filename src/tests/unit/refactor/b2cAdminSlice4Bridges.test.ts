@@ -28,8 +28,8 @@ const FILES: Array<[string, string, string, string, string[], string]> = [
   ["src/app/admin/_hooks", "_hooks", "useAdminNotifications", "ts", ["NOTIFICATION_POLL_MS", "adminNotificationsEnabled", "useAdminNotifications"], '"use client"'],
 ];
 
-// bridges deleted in Stage 5 D1b (AB#3960; 0 importers): only the moved file's exports and implementation are checked
-const DELETED = new Set(["TimeTabs", "useAdminNotifications"]);
+// bridges deleted in Stage 5 D1b (AB#3960) and D1c (AB#3964: adminNotificationsApi; 0 importers): only the moved file's exports and implementation are checked
+const DELETED = new Set(["TimeTabs", "useAdminNotifications", "adminNotificationsApi"]);
 
 const root = process.cwd();
 const read = (p: string) => readFileSync(path.join(root, p), "utf8");

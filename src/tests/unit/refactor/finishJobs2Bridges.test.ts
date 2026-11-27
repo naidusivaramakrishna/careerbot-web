@@ -121,8 +121,8 @@ const gitFilesOrNone = (...args: string[]) => {
 };
 
 describe("b2c jobs remaining files bridges (AB#3463)", () => {
-  it("covers the 12 moved files except targetRole.ts (re-homed by AB#3690), fixResumeForJob.ts and ApplicationModal.tsx (bridges deleted in Stage 5 D1a, AB#3956)", () => {
-    expect(ITEMS).toHaveLength(9);
+  it("covers the 12 moved files except targetRole.ts (re-homed by AB#3690), fixResumeForJob.ts and ApplicationModal.tsx (bridges deleted in Stage 5 D1a, AB#3956), jobApplication.ts and jobIdHelper.ts (bridges deleted in Stage 5 D1c, AB#3964)", () => {
+    expect(ITEMS).toHaveLength(7);
   });
 
   it.each(ITEMS)("%s: the old path exports exactly its runtime names at base", (_o, _l, _k, oldMod, _n, expected) => {

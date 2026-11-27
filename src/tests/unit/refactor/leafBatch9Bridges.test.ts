@@ -108,6 +108,7 @@ const ATS_LATER = new Set([
   "initialAnalysisData",
 ]);
 const PRACTICE_LATER = new Set([
+  "CODING_TEST_API", // config/codingTest: its old-path bridge was deleted in Stage 5 D1c (AB#3964); the front door still publishes it
   "CATEGORY_SUBCATEGORIES",
   "SUBCATEGORY_TO_DB_TOPIC",
   "SECTION_CONFIG",

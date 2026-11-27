@@ -73,6 +73,7 @@ import type * as OldApiTypes from "@/types/api.types";
 import type * as DoorApiTypes from "@/modules/candidate-features/resume-core/doors/apiTypes";
 
 import { AB3663_REWIRES } from "./resumeBuilderRewireAB3663";
+import { isStage5Deleted } from "./stage5Deleted";
 import { AB3717_REWIRES } from "./resumeBuilderRewireAB3717";
 import { AB3797_REWIRES } from "./resumeBuilderRewireAB3797";
 import { AB3804_REWIRES } from "./resumeBuilderRewireAB3804";
@@ -286,7 +287,12 @@ describe("finish candidate-features/resume-builder import rewire (AB#3663)", () 
     expect(new Set(REWRITTEN.map(([f]) => f)).size).toBe(37);
     // @/types/api.types holds types only (its rewired imports are `import type`): proven by the compile-time block above
     const proven = new Set([...SAME.map(([s]) => s), "@/types/api.types"].map((s) => resolveSpec(RB, s)));
-    expect(REWRITTEN.filter(([file, , oldSpec]) => !proven.has(resolveSpec(join(RB, file), oldSpec)))).toEqual([]);
+    // an old path a Stage 5 PR deleted (D1c, AB#3964: types/companies, locations, roles, technologies) has no module to compare any more
+    const deleted = (from: string, sp: string): boolean => {
+      const base = sp.startsWith("@/") ? join(SRC, sp.slice(2)) : resolve(dirname(from), sp);
+      return [".ts", ".tsx"].some((e) => isStage5Deleted(relative(process.cwd(), base + e).split(sep).join("/")));
+    };
+    expect(REWRITTEN.filter(([file, , oldSpec]) => !proven.has(resolveSpec(join(RB, file), oldSpec)) && !deleted(join(RB, file), oldSpec))).toEqual([]);
   });
 
   it("the imports left for the mock-repoint PR are all still there and still mocked by a test that loads them (no stale entry)", () => {

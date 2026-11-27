@@ -205,7 +205,7 @@ describe("candidate-features/ats finish pass bridges (AB#3690)", () => {
     const reverted = read(leafFile).replace("@/modules/foundation/tracing/doors/correlationId", "@/lib/correlationId");
     expect(specifiers(reverted, abs(leafFile))).toContain("@/lib/correlationId");
     const fake = join(SRC, "tests/unit/synthetic.test.ts");
-    const P = { tracing: oldSpec("lib", "tracing"), tracingLeaf: "@/modules/foundation/tracing/tracing", scan: "@/api/resumeatsapi", leaf: `@/${ATS}api/resumeatsapi`,
+    const P = { tracing: "@/lib/correlationId", tracingLeaf: "@/modules/foundation/tracing/correlationId", scan: "@/api/resumeatsapi", leaf: `@/${ATS}api/resumeatsapi`,
       harness: "@/tests/unit/features/mock-interview/mockInterviewPageHarness", useAuth: "@/hooks/useAuth", resumeApi: "@/api/resumeApi",
       helper: "@/tests/unit/refactor/mockWalkAB3690.fixture" };
     const hit = `tests/unit/synthetic.test.ts mocks ${P.tracing} but reaches ${leafFile}`;
