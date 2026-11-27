@@ -13,7 +13,7 @@ import WizardStepResume from "./wizard/WizardStepResume";
 import WizardStepJobDescription from "./wizard/WizardStepJobDescription";
 import WizardStepConfirm from "./wizard/WizardStepConfirm";
 import { WIZARD_OVERVIEW_STYLES } from "./wizardOverviewStyles";
-import { rememberParsedResume } from "./wizard/savedResumes";
+import { forgetSavedResume, rememberParsedResume } from "./wizard/savedResumes";
 import { writeJobmatchSessionSnapshot } from "./jobmatchSession";
 import { toast } from "sonner";
 
@@ -46,10 +46,12 @@ async function resolveResumeForMatch(
   sessionResumeId: string | null,
   setProcessingStage: (stage: ProcessingStage) => void
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-): Promise<{ resume_id: string; fullResumeData: any }> {
+): Promise<{ resume_id: string; fullResumeData: any; resumeNotFound: boolean }> {
   let resume_id = sessionResumeId;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let fullResumeData: any = null;
+  // The parser answered "not found" for an id chosen earlier (a saved resume or a restored session).
+  let resumeNotFound = false;
 
   if (!resume_id) {
     const resumeParsed = await parseResume(uploadedFile!);
@@ -65,10 +67,14 @@ async function resolveResumeForMatch(
     try { fullResumeData = await getResume(resume_id); } catch { fullResumeData = resumeParsed; }
   } else {
     setProcessingStage("extracting");
-    try { fullResumeData = await getResume(resume_id); } catch { fullResumeData = null; }
+    try { fullResumeData = await getResume(resume_id); } catch (err) {
+      fullResumeData = null;
+      const status = (err as { status?: number } | null)?.status;
+      resumeNotFound = status === 404 || status === 410;
+    }
   }
 
-  return { resume_id, fullResumeData };
+  return { resume_id, fullResumeData, resumeNotFound };
 }
 
 /** Resolves (or parses) the job description that will be matched against. */
@@ -502,8 +508,10 @@ const Overview = ({ sessionId }: { sessionId?: string }) => {
     setIsProcessing(true);
     setProcessingStage("parsing");
 
+    // Set only while the matcher runs for a resume the parser no longer has; a "not found" from it then means the resume is gone.
+    let missingResumeId: string | null = null;
     try {
-      const { resume_id, fullResumeData } = await resolveResumeForMatch(uploadedFile, sessionResumeId, setProcessingStage);
+      const { resume_id, fullResumeData, resumeNotFound } = await resolveResumeForMatch(uploadedFile, sessionResumeId, setProcessingStage);
       // Keep the parsed upload so it can be picked from "Your saved resumes" next time.
       if (uploadedFile) rememberParsedResume({ id: resume_id, name: uploadedFile.name, sizeBytes: uploadedFile.size });
 
@@ -520,7 +528,10 @@ const Overview = ({ sessionId }: { sessionId?: string }) => {
 
       setProcessingStage("scoring");
 
+      if (resumeNotFound) missingResumeId = resume_id;
       const matchResp = await matchWithRetry(resume_id, jd_id);
+      // The matcher still had the resume, so a later failure is not about it.
+      missingResumeId = null;
 
       let finalMatchData = await resolveFinalMatchData(matchResp, resume_id, jd_id);
 
@@ -602,6 +613,19 @@ const Overview = ({ sessionId }: { sessionId?: string }) => {
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } catch (err: any) {
+      const failedStatus = (err as { status?: number } | null)?.status;
+      if (missingResumeId && (failedStatus === 404 || failedStatus === 410)) {
+        // Drop it from "Your saved resumes" and send the user back to pick or upload another,
+        // instead of leaving a row that fails the same way every time it is chosen.
+        forgetSavedResume(missingResumeId);
+        setSessionResumeId(null);
+        setSessionResumeName(null);
+        setError("That resume is no longer available. Please upload it again or choose another one.");
+        setErrorDetails({});
+        setIsProcessing(false);
+        setWizardStep(1);
+        return;
+      }
       const { errorMessage, details } = parseAnalyzeMatchError(err);
       setError(errorMessage);
       setErrorDetails(details);

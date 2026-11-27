@@ -26,6 +26,12 @@ const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([t
 /** A wizard step shown as a popup. Every step uses the same box, so the size never changes between steps. */
 export default function WizardPageShell({ step, titleId, onCancel, onBack, onContinue, continueLabel = "Continue", continueDisabled = false, children }: WizardPageShellProps) {
   const pageRef = useRef<HTMLElement>(null);
+  // Give focus back to the control that opened the popup when it closes (declared first: it must read the opener
+  // before the effect below moves focus into the popup).
+  useEffect(() => {
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    return () => { if (opener?.isConnected) opener.focus({ preventScroll: true }); };
+  }, []);
   // Each step replaces the previous one inside the same popup, so move focus to it.
   useEffect(() => { pageRef.current?.focus({ preventScroll: true }); }, [step]);
   // The page behind the popup must not scroll while it is open.

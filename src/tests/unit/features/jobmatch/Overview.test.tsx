@@ -469,3 +469,51 @@ describe("Overview: URL follows the screen", () => {
     });
   });
 });
+
+describe("Overview: a saved resume the parser no longer has", () => {
+  const SAVED = JSON.stringify([{ id: "resume-old", name: "Old.pdf", updatedAt: null, sizeBytes: null }, { id: "r2", name: "Other.pdf", updatedAt: null, sizeBytes: null }]);
+  const savedIds = () => (JSON.parse(localStorage.getItem("jm_savedResumes") || "[]") as { id: string }[]).map(r => r.id);
+  const failed = (status: number) => Object.assign(new Error(`Request failed with status code ${status}`), { status });
+
+  beforeEach(() => { localStorage.setItem("jm_savedResumes", SAVED); });
+  afterEach(() => { localStorage.removeItem("jm_savedResumes"); });
+
+  it("drops it from the saved list and returns to the resume step when the analysis then fails", async () => {
+    vi.mocked(getResume).mockRejectedValue(failed(404));
+    vi.mocked(matchResumeAndJD).mockRejectedValue(failed(404));
+    render(<Overview sessionId="s1" />);
+
+    expect(await screen.findByText("Step 1 of 4", undefined, { timeout: 10000 })).toBeTruthy();
+    expect(screen.getAllByText(/no longer available/).length).toBeGreaterThan(0);
+    expect(savedIds()).toEqual(["r2"]);
+  });
+
+  it("keeps it when the lookup failed for another reason (control)", async () => {
+    vi.mocked(getResume).mockRejectedValue(failed(500));
+    vi.mocked(matchResumeAndJD).mockRejectedValue(failed(500));
+    render(<Overview sessionId="s1" />);
+
+    expect(await screen.findByText("Step 3 of 4", undefined, { timeout: 10000 })).toBeTruthy();
+    expect(savedIds()).toEqual(["resume-old", "r2"]);
+  });
+
+  it("keeps it, and shows the real error, when the analysis failed for another reason (no credits)", async () => {
+    vi.mocked(getResume).mockRejectedValue(failed(404));
+    vi.mocked(matchResumeAndJD).mockRejectedValue(failed(402));
+    render(<Overview sessionId="s1" />);
+
+    expect(await screen.findByText("Step 3 of 4", undefined, { timeout: 10000 })).toBeTruthy();
+    expect(screen.queryByText(/no longer available/)).toBeNull();
+    expect(savedIds()).toEqual(["resume-old", "r2"]);
+  });
+
+  it("keeps it when the matcher still had the resume (the job was just not a fit)", async () => {
+    vi.mocked(getResume).mockRejectedValue(failed(404));
+    vi.mocked(matchResumeAndJD).mockResolvedValue(ineligible as never);
+    render(<Overview sessionId="s1" />);
+
+    expect(await screen.findByText(REASON)).toBeTruthy();
+    expect(screen.getByText("Step 3 of 4")).toBeTruthy();
+    expect(savedIds()).toEqual(["resume-old", "r2"]);
+  });
+});

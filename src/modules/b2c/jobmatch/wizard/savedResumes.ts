@@ -4,9 +4,13 @@
  * The parser returns a resume id and keeps the parsed resume cached, so a
  * resume uploaded once can be matched again by id without uploading it again.
  * The list is kept in localStorage (it has to outlive the tab) and is removed
- * on sign-out (authApi.signOut) so it never reaches the next account.
+ * on every session teardown (sign-out, and a session the server or the token
+ * refresh ended; see foundation/session jobMatchSavedResumes.ts) so it never
+ * reaches the next account.
  */
-export const SAVED_RESUMES_KEY = "jm_savedResumes";
+import { JOB_MATCH_SAVED_RESUMES_KEY } from "@/modules/foundation/session";
+
+export const SAVED_RESUMES_KEY = JOB_MATCH_SAVED_RESUMES_KEY;
 const MAX_SAVED = 10;
 
 export interface SavedResumeOption {

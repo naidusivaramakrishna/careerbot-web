@@ -142,13 +142,14 @@ function UploadArtwork() {
 interface JobMatchStartCardProps {
   readonly mounted: boolean;
   readonly onStart: () => void;
-  /** A resume dropped on the upload band. Without it, a drop only opens the upload step. */
+  /** A resume dropped on the upload band or chosen with "Browse Files". Without it, both only open the upload step. */
   readonly onFileDrop?: (file: File) => void;
 }
 
 export default function JobMatchStartCard({ onStart, onFileDrop }: JobMatchStartCardProps) {
   const [dragging, setDragging] = useState(false);
   const dragDepth = useRef(0);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const hasFiles = (event: React.DragEvent) => Array.from(event.dataTransfer.types).includes("Files");
   const handleDrop = (event: React.DragEvent) => {
     if (!hasFiles(event)) return;
@@ -157,6 +158,18 @@ export default function JobMatchStartCard({ onStart, onFileDrop }: JobMatchStart
     setDragging(false);
     const file = event.dataTransfer.files[0];
     if (file) onFileDrop?.(file);
+    onStart();
+  };
+  // "Browse Files" opens the file chooser; a chosen file opens the upload step with it, like a drop.
+  const handleBrowse = () => {
+    if (onFileDrop && fileInputRef.current) fileInputRef.current.click();
+    else onStart();
+  };
+  const handleFileChosen = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    onFileDrop?.(file);
     onStart();
   };
   return (
@@ -213,10 +226,12 @@ export default function JobMatchStartCard({ onStart, onFileDrop }: JobMatchStart
           </div>
           <span className={styles.browse}>
             <Sparks className={styles.sparks} />
-            <button type="button" onClick={(event) => { event.stopPropagation(); onStart(); }}><FolderOpen aria-hidden="true" /> Browse Files</button>
+            <button type="button" onClick={(event) => { event.stopPropagation(); handleBrowse(); }}><FolderOpen aria-hidden="true" /> Browse Files</button>
           </span>
         </div>
       </section>
+      {/* Outside the band, so the chooser's click does not also reach the band's onClick. */}
+      <input ref={fileInputRef} type="file" accept=".pdf,.doc,.docx" hidden aria-label="Browse for a resume file" onChange={handleFileChosen} />
     </div>
   );
 }
