@@ -6,18 +6,16 @@
  * now the alias of the same module). The moved CatalogueTab imports the part-1 templateStyles leaf relatively, so every old-path templateStyles
  * vi.mock / vi.importActual in the 7 tests that load CatalogueTab was repointed to the leaf. This test proves: exact runtime names at base and old === leaf identity;
  * exact bridge texts; exported types identical; relative imports verbatim; leaves = base (+ FIXES); no old-path mock of a bypassed path;
- * those 7 mock the leaf (5 tests that never load CatalogueTab keep the old path, pinned); no product import of the leaves; front door unchanged. The AutoPaginator and corporateDomains rows are gone (bridges deleted in Stage 5 D1a).
+ * those 7 mock the leaf (5 tests that never load CatalogueTab keep the old path, pinned); no product import of the leaves; front door unchanged. The AutoPaginator and corporateDomains rows are gone (bridges deleted in Stage 5 D1a); the CatalogueTab, SectionOrderPanel and ResumeRegionSelect bridges were deleted in Stage 5 D2a (AB#TBD): their rows keep the leaf checks only.
  */
 import { execFileSync } from "node:child_process";
+import { oldSpec, pathOf } from "./stage5Deleted";
 import { readFileSync, stage5GitGrep } from "./stage5Undo"; // web Stage 5 (B0): src/ reads come back with the Stage 5 rows put back
 import { dirname, join, normalize } from "node:path";
 
 import { describe, expect, expectTypeOf, it } from "vitest";
 
 import { undoAB3663 } from "./resumeBuilderRewireAB3663";
-import * as oldCatalogueTab from "@/app/(resume)/builder/creation/_components/templates/CatalogueTab";
-import * as oldSectionOrderPanel from "@/app/(resume)/builder/creation/_components/templates/SectionOrderPanel";
-import * as oldResumeRegionSelect from "@/app/(resume)/builder/creation/_components/ResumeRegionSelect";
 import * as oldSectionLevelRules from "@/app/(resume)/builder/creation/_utils/sectionLevelRules";
 import * as oldSkillsFilterByDomain from "@/app/(resume)/templates/skillsFilterByDomain";
 
@@ -41,13 +39,17 @@ const marker = (leaf: string) => `// @refactor-bridge ${AB}: moved to src/module
 // [old path under src/, new leaf under src/modules/, client line 1 (null = no directive), bridge kind (c = client named re-exports,
 //  d = export * + export { default }, n = export *), old module, new module, runtime names at base f4b9699f, exported type names
 //  (client bridges re-export them with `export type`)]
-type Item = [string, string, string | null, "c" | "d" | "n", Mod, Mod, string[], string[]];
+type Item = [string, string, string | null, "c" | "d" | "n", Mod | null, Mod, string[], string[]];
+// a bridge deleted in Stage 5 D2a (AB#TBD) has old module null: its leaf keeps the byte-identical and relative-import checks, the bridge checks are gone
+const P3 = (...parts: string[]) => pathOf("app", "(resume)", "builder", "creation", "_components", ...parts);
+type LiveItem = [string, string, string | null, "c" | "d" | "n", Mod, Mod, string[], string[]];
+const LIVE_ROWS = (rows: Item[]) => rows.filter((r): r is LiveItem => r[4] !== null);
 const ITEMS: Item[] = [
-  ["app/(resume)/builder/creation/_components/templates/CatalogueTab.tsx", "candidate-features/resume-builder/creation/_components/templates/CatalogueTab.tsx", "\"use client\";", "c", oldCatalogueTab as Mod, newCatalogueTab as Mod,
+  [P3("templates", "CatalogueTab.tsx"), "candidate-features/resume-builder/creation/_components/templates/CatalogueTab.tsx", "\"use client\";", "c", null, newCatalogueTab as Mod,
     ["default"], []],
-  ["app/(resume)/builder/creation/_components/templates/SectionOrderPanel.tsx", "candidate-features/resume-builder/creation/_components/templates/SectionOrderPanel.tsx", "\"use client\";", "c", oldSectionOrderPanel as Mod, newSectionOrderPanel as Mod,
+  [P3("templates", "SectionOrderPanel.tsx"), "candidate-features/resume-builder/creation/_components/templates/SectionOrderPanel.tsx", "\"use client\";", "c", null, newSectionOrderPanel as Mod,
     ["default"], []],
-  ["app/(resume)/builder/creation/_components/ResumeRegionSelect.tsx", "candidate-features/resume-builder/creation/_components/ResumeRegionSelect.tsx", null, "d", oldResumeRegionSelect as Mod, newResumeRegionSelect as Mod,
+  [P3("ResumeRegionSelect.tsx"), "candidate-features/resume-builder/creation/_components/ResumeRegionSelect.tsx", null, "d", null, newResumeRegionSelect as Mod,
     ["default"], []],
   ["app/(resume)/builder/creation/_utils/sectionLevelRules.ts", "candidate-features/resume-builder/creation/_utils/sectionLevelRules.ts", null, "n", oldSectionLevelRules as Mod, newSectionLevelRules as Mod,
     ["LEVEL_ONLY_SECTIONS", "TEMPLATE_ONLY_SECTIONS", "careerLevelOfTemplate", "filterLevelOnlySectionNames", "getSectionDisplayName", "isFresherSelected", "previewSectionOrder", "resolveSectionTitleContext"], []],
@@ -124,7 +126,7 @@ const DOOR_NAMES = [
 ];
 
 describe("resume-builder part 5a bridges: templates tab helpers, region select, level rules, skills filter (AB#3530)", () => {
-  it("covers the 5 remaining bridged files (AutoPaginator and corporateDomains were deleted in Stage 5 D1a, AB#3956)", () => {
+  it("covers the 5 remaining leaves (AutoPaginator and corporateDomains bridges were deleted in Stage 5 D1a, AB#3956; 3 more in D2a, AB#TBD)", () => {
     expect(ITEMS).toHaveLength(5);
   });
 
@@ -152,19 +154,22 @@ describe("resume-builder part 5a bridges: templates tab helpers, region select, 
     expect(now).toBe(base);
   });
 
-  it.each(ITEMS)("%s: the old path exports exactly its runtime names at base", (_o, _l, _c, _k, oldMod, _n, expected) => {
+  it.each(LIVE_ROWS(ITEMS))("%s: the old path exports exactly its runtime names at base", (_o, _l, _c, _k, oldMod, _n, expected) => {
     expect(names(oldMod)).toEqual([...expected].sort());
   });
 
-  it.each(ITEMS)("%s: every old export is the very same value as the moved leaf's", (_o, _l, _c, _k, oldMod, newMod, expected) => {
+  it.each(ITEMS)("%s: the moved leaf exports exactly its runtime names at base", (_o, _l, _c, _k, _old, newMod, expected) => {
     expect(names(newMod)).toEqual([...expected].sort());
+  });
+
+  it.each(LIVE_ROWS(ITEMS))("%s: every old export is the very same value as the moved leaf's", (_o, _l, _c, _k, oldMod, newMod, expected) => {
     for (const k of expected) {
       expect(oldMod[k]).toBeDefined();
       expect(oldMod[k]).toBe(newMod[k]);
     }
   });
 
-  it.each(ITEMS)("%s: the bridge is exactly directive + marker + re-export of its own leaf", (oldPath, leaf, line1, kind, _o, _n, expected, types) => {
+  it.each(LIVE_ROWS(ITEMS))("%s: the bridge is exactly directive + marker + re-export of its own leaf", (oldPath, leaf, line1, kind, _o, _n, expected, types) => {
     const firstLine = read(`modules/${leaf}`).split(/\r?\n/, 1)[0];
     const s = spec(leaf);
     const lines: string[] = [];
@@ -223,7 +228,7 @@ describe("resume-builder part 5a bridges: templates tab helpers, region select, 
     // the 5 old-path mockers never load the moved CatalogueTab: each mocks its old path or does not import it at all
     for (const f of OLD_PATH_TEMPLATE_STYLES_MOCKERS) {
       const txt = readFileSync(join(process.cwd(), f), "utf8");
-      const mocksCatalogueTab = mockCall("@/app/(resume)/builder/creation/_components/templates/CatalogueTab").test(txt);
+      const mocksCatalogueTab = mockCall(oldSpec("app", "(resume)", "builder", "creation", "_components", "templates", "CatalogueTab")).test(txt);
       const importsTemplatesTabOrCatalogueTab = /from\s+['"][^'"]*(TemplatesTab|CatalogueTab)['"]/.test(txt);
       expect(mocksCatalogueTab || !importsTemplatesTabOrCatalogueTab, f).toBe(true);
     }

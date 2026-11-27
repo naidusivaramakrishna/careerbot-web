@@ -18,10 +18,6 @@ import * as oldLogger from "@/lib/logger";
 import * as doorLogger from "@/modules/foundation/logger/doors/logger";
 import * as oldHook from "@/app/(resume)/builder/creation/_hooks/useAISuggestions";
 import * as doorHook from "@/modules/candidate-features/resume-builder/doors/useAISuggestions";
-import oldAISuggestions from "@/app/(resume)/builder/creation/_components/editor/AISuggestions";
-import doorAISuggestions from "@/modules/candidate-features/resume-builder/doors/AISuggestions";
-import * as oldCtx from "@/app/(resume)/builder/creation/_components/editor/InlineEditorContext";
-import * as doorCtx from "@/modules/candidate-features/resume-builder/doors/InlineEditorContext";
 import { isStage5Deleted, oldSpec, pathOf } from "./stage5Deleted";
 
 const SRC = join(process.cwd(), "src");
@@ -47,8 +43,6 @@ describe("profile finish pass 2 (AB#3800)", () => {
     expect(Object.keys(doorSetSafe).sort()).toEqual(Object.keys(oldSetSafe).sort());
     expect(Object.is(oldLogger.default, doorLogger.default)).toBe(true);
     expect(Object.is(oldHook.useAISuggestions, doorHook.useAISuggestions)).toBe(true);
-    expect(Object.is(oldAISuggestions, doorAISuggestions)).toBe(true);
-    expect(Object.is(oldCtx.InlineEditorContext, doorCtx.InlineEditorContext)).toBe(true);
   });
 
   const LINES: Array<[string, string[]]> = [

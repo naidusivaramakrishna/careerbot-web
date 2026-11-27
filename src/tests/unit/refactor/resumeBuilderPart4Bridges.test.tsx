@@ -6,7 +6,8 @@
  * import part-2/3 leaves relatively, so 20 old-path vi.mock lines in 11 tests were repointed to the leaves (a leaf mock also covers old-path
  * importers through the bridges). This test proves: exact runtime names at base and old === leaf identity; exact bridge texts; relative
  * imports verbatim; leaves = base (+ FIXES); no old-path mock of a bypassed path remains; no product import of the leaves; front door unchanged.
- * The Declaration row is gone (bridge deleted in Stage 5 D1a).
+ * The Declaration row is gone (bridge deleted in Stage 5 D1a); the 28 section bridges were deleted in Stage 5 D2a, so their export-identity and
+ * bridge-text rows are gone and each leaf keeps its byte-identical-to-base check (old paths built at runtime with pathOf).
  */
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
@@ -15,34 +16,7 @@ import { dirname, join, normalize } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { undoAB3663 } from "./resumeBuilderRewireAB3663";
-import * as oldAchievements from "@/app/(resume)/builder/creation/_components/editor/sections/Achievements";
-import * as oldAwards from "@/app/(resume)/builder/creation/_components/editor/sections/Awards";
-import * as oldBarAdmissionsAndLicenses from "@/app/(resume)/builder/creation/_components/editor/sections/BarAdmissionsAndLicenses";
-import * as oldCertificatesAndClearances from "@/app/(resume)/builder/creation/_components/editor/sections/CertificatesAndClearances";
-import * as oldCertifications from "@/app/(resume)/builder/creation/_components/editor/sections/Certifications";
-import * as oldConferencePresentations from "@/app/(resume)/builder/creation/_components/editor/sections/ConferencePresentations";
-import * as oldEditorialActivities from "@/app/(resume)/builder/creation/_components/editor/sections/EditorialActivities";
-import * as oldEducation from "@/app/(resume)/builder/creation/_components/editor/sections/Education";
-import * as oldHobbies from "@/app/(resume)/builder/creation/_components/editor/sections/Hobbies";
-import * as oldInterests from "@/app/(resume)/builder/creation/_components/editor/sections/Interests";
-import * as oldInternships from "@/app/(resume)/builder/creation/_components/editor/sections/Internships";
-import * as oldLanguages from "@/app/(resume)/builder/creation/_components/editor/sections/Languages";
-import * as oldLicenses from "@/app/(resume)/builder/creation/_components/editor/sections/Licenses";
-import * as oldMaritimeCertifications from "@/app/(resume)/builder/creation/_components/editor/sections/MaritimeCertifications";
-import * as oldPatents from "@/app/(resume)/builder/creation/_components/editor/sections/Patents";
-import * as oldPersonalInfo from "@/app/(resume)/builder/creation/_components/editor/sections/PersonalInfo";
-import * as oldPortsExperience from "@/app/(resume)/builder/creation/_components/editor/sections/PortsExperience";
-import * as oldProfessionalSummary from "@/app/(resume)/builder/creation/_components/editor/sections/ProfessionalSummary";
-import * as oldProjects from "@/app/(resume)/builder/creation/_components/editor/sections/Projects";
-import * as oldPublications from "@/app/(resume)/builder/creation/_components/editor/sections/Publications";
-import * as oldReferences from "@/app/(resume)/builder/creation/_components/editor/sections/References";
-import * as oldResearchGrants from "@/app/(resume)/builder/creation/_components/editor/sections/ResearchGrants";
-import * as oldSeaServiceRecord from "@/app/(resume)/builder/creation/_components/editor/sections/SeaServiceRecord";
-import * as oldServiceRecord from "@/app/(resume)/builder/creation/_components/editor/sections/ServiceRecord";
-import * as oldSkills from "@/app/(resume)/builder/creation/_components/editor/sections/Skills";
-import * as oldVesselsOperated from "@/app/(resume)/builder/creation/_components/editor/sections/VesselsOperated";
-import * as oldVolunteering from "@/app/(resume)/builder/creation/_components/editor/sections/Volunteering";
-import * as oldWorkExperience from "@/app/(resume)/builder/creation/_components/editor/sections/WorkExperience";
+import { pathOf } from "./stage5Deleted";
 
 import * as newAchievements from "@/modules/candidate-features/resume-builder/creation/_components/editor/sections/Achievements";
 import * as newAwards from "@/modules/candidate-features/resume-builder/creation/_components/editor/sections/Awards";
@@ -76,72 +50,72 @@ import * as resumeBuilder from "@/modules/candidate-features/resume-builder";
 type Mod = Record<string, unknown>;
 
 const names = (m: Mod) => Object.keys(m).sort();
-const AB = "AB#3499";
 const RB = "candidate-features/resume-builder/";
 const read = (p: string) => readFileSync(join(process.cwd(), "src", p), "utf8");
 const spec = (leaf: string) => `@/modules/${leaf.replace(/\.tsx?$/, "")}`;
-const marker = (leaf: string) => `// @refactor-bridge ${AB}: moved to src/modules/${leaf} - delete in Stage 5`;
 
 // [old path under src/, new leaf under src/modules/, client line 1 (null = no directive), bridge kind (c = client named re-exports,
 //  d = export * + export { default }, n = export *), old module, new module, runtime names at base 734b69b1, exported type names
 //  (client bridges re-export them with `export type`)]
-type Item = [string, string, string | null, "c" | "d" | "n", Mod, Mod, string[], string[]];
+type Item = [string, string, string | null, "c" | "d" | "n", Mod, string[], string[]];
+// the deleted bridge path of a section editor (built at runtime: the Stage 5 gate bans a whole deleted path, D2a AB#TBD)
+const P4 = (file: string) => pathOf("app", "(resume)", "builder", "creation", "_components", "editor", "sections", file);
 const ITEMS: Item[] = [
-  ["app/(resume)/builder/creation/_components/editor/sections/Achievements.tsx", "candidate-features/resume-builder/creation/_components/editor/sections/Achievements.tsx", null, "d", oldAchievements as Mod, newAchievements as Mod,
+  [P4("Achievements.tsx"), "candidate-features/resume-builder/creation/_components/editor/sections/Achievements.tsx", null, "d", newAchievements as Mod,
     ["default"], []],
-  ["app/(resume)/builder/creation/_components/editor/sections/Awards.tsx", "candidate-features/resume-builder/creation/_components/editor/sections/Awards.tsx", null, "d", oldAwards as Mod, newAwards as Mod,
+  [P4("Awards.tsx"), "candidate-features/resume-builder/creation/_components/editor/sections/Awards.tsx", null, "d", newAwards as Mod,
     ["default"], []],
-  ["app/(resume)/builder/creation/_components/editor/sections/BarAdmissionsAndLicenses.tsx", "candidate-features/resume-builder/creation/_components/editor/sections/BarAdmissionsAndLicenses.tsx", null, "d", oldBarAdmissionsAndLicenses as Mod, newBarAdmissionsAndLicenses as Mod,
+  [P4("BarAdmissionsAndLicenses.tsx"), "candidate-features/resume-builder/creation/_components/editor/sections/BarAdmissionsAndLicenses.tsx", null, "d", newBarAdmissionsAndLicenses as Mod,
     ["default"], []],
-  ["app/(resume)/builder/creation/_components/editor/sections/CertificatesAndClearances.tsx", "candidate-features/resume-builder/creation/_components/editor/sections/CertificatesAndClearances.tsx", null, "d", oldCertificatesAndClearances as Mod, newCertificatesAndClearances as Mod,
+  [P4("CertificatesAndClearances.tsx"), "candidate-features/resume-builder/creation/_components/editor/sections/CertificatesAndClearances.tsx", null, "d", newCertificatesAndClearances as Mod,
     ["default"], []],
-  ["app/(resume)/builder/creation/_components/editor/sections/Certifications.tsx", "candidate-features/resume-builder/creation/_components/editor/sections/Certifications.tsx", null, "d", oldCertifications as Mod, newCertifications as Mod,
+  [P4("Certifications.tsx"), "candidate-features/resume-builder/creation/_components/editor/sections/Certifications.tsx", null, "d", newCertifications as Mod,
     ["default"], []],
-  ["app/(resume)/builder/creation/_components/editor/sections/ConferencePresentations.tsx", "candidate-features/resume-builder/creation/_components/editor/sections/ConferencePresentations.tsx", null, "d", oldConferencePresentations as Mod, newConferencePresentations as Mod,
+  [P4("ConferencePresentations.tsx"), "candidate-features/resume-builder/creation/_components/editor/sections/ConferencePresentations.tsx", null, "d", newConferencePresentations as Mod,
     ["default"], []],
-  ["app/(resume)/builder/creation/_components/editor/sections/EditorialActivities.tsx", "candidate-features/resume-builder/creation/_components/editor/sections/EditorialActivities.tsx", null, "d", oldEditorialActivities as Mod, newEditorialActivities as Mod,
+  [P4("EditorialActivities.tsx"), "candidate-features/resume-builder/creation/_components/editor/sections/EditorialActivities.tsx", null, "d", newEditorialActivities as Mod,
     ["default"], []],
-  ["app/(resume)/builder/creation/_components/editor/sections/Education.tsx", "candidate-features/resume-builder/creation/_components/editor/sections/Education.tsx", null, "d", oldEducation as Mod, newEducation as Mod,
+  [P4("Education.tsx"), "candidate-features/resume-builder/creation/_components/editor/sections/Education.tsx", null, "d", newEducation as Mod,
     ["SCORE_LIMITS", "UK_CLASSIFICATIONS", "convertScoreValue", "default", "scoreAsPercentage", "validateScoreValue"], []],
-  ["app/(resume)/builder/creation/_components/editor/sections/Hobbies.tsx", "candidate-features/resume-builder/creation/_components/editor/sections/Hobbies.tsx", "\"use client\";", "c", oldHobbies as Mod, newHobbies as Mod,
+  [P4("Hobbies.tsx"), "candidate-features/resume-builder/creation/_components/editor/sections/Hobbies.tsx", "\"use client\";", "c", newHobbies as Mod,
     ["default"], []],
-  ["app/(resume)/builder/creation/_components/editor/sections/Interests.tsx", "candidate-features/resume-builder/creation/_components/editor/sections/Interests.tsx", "\"use client\";", "c", oldInterests as Mod, newInterests as Mod,
+  [P4("Interests.tsx"), "candidate-features/resume-builder/creation/_components/editor/sections/Interests.tsx", "\"use client\";", "c", newInterests as Mod,
     ["default"], []],
-  ["app/(resume)/builder/creation/_components/editor/sections/Internships.tsx", "candidate-features/resume-builder/creation/_components/editor/sections/Internships.tsx", null, "d", oldInternships as Mod, newInternships as Mod,
+  [P4("Internships.tsx"), "candidate-features/resume-builder/creation/_components/editor/sections/Internships.tsx", null, "d", newInternships as Mod,
     ["default"], []],
-  ["app/(resume)/builder/creation/_components/editor/sections/Languages.tsx", "candidate-features/resume-builder/creation/_components/editor/sections/Languages.tsx", "\"use client\";", "c", oldLanguages as Mod, newLanguages as Mod,
+  [P4("Languages.tsx"), "candidate-features/resume-builder/creation/_components/editor/sections/Languages.tsx", "\"use client\";", "c", newLanguages as Mod,
     ["default"], []],
-  ["app/(resume)/builder/creation/_components/editor/sections/Licenses.tsx", "candidate-features/resume-builder/creation/_components/editor/sections/Licenses.tsx", null, "d", oldLicenses as Mod, newLicenses as Mod,
+  [P4("Licenses.tsx"), "candidate-features/resume-builder/creation/_components/editor/sections/Licenses.tsx", null, "d", newLicenses as Mod,
     ["default"], []],
-  ["app/(resume)/builder/creation/_components/editor/sections/MaritimeCertifications.tsx", "candidate-features/resume-builder/creation/_components/editor/sections/MaritimeCertifications.tsx", null, "d", oldMaritimeCertifications as Mod, newMaritimeCertifications as Mod,
+  [P4("MaritimeCertifications.tsx"), "candidate-features/resume-builder/creation/_components/editor/sections/MaritimeCertifications.tsx", null, "d", newMaritimeCertifications as Mod,
     ["default"], []],
-  ["app/(resume)/builder/creation/_components/editor/sections/Patents.tsx", "candidate-features/resume-builder/creation/_components/editor/sections/Patents.tsx", "\"use client\";", "c", oldPatents as Mod, newPatents as Mod,
+  [P4("Patents.tsx"), "candidate-features/resume-builder/creation/_components/editor/sections/Patents.tsx", "\"use client\";", "c", newPatents as Mod,
     ["default"], []],
-  ["app/(resume)/builder/creation/_components/editor/sections/PersonalInfo.tsx", "candidate-features/resume-builder/creation/_components/editor/sections/PersonalInfo.tsx", null, "d", oldPersonalInfo as Mod, newPersonalInfo as Mod,
+  [P4("PersonalInfo.tsx"), "candidate-features/resume-builder/creation/_components/editor/sections/PersonalInfo.tsx", null, "d", newPersonalInfo as Mod,
     ["NOTICE_PERIOD_MAX_DAYS", "checkNoticePeriodInput", "default", "isValidEmailText"], []],
-  ["app/(resume)/builder/creation/_components/editor/sections/PortsExperience.tsx", "candidate-features/resume-builder/creation/_components/editor/sections/PortsExperience.tsx", null, "d", oldPortsExperience as Mod, newPortsExperience as Mod,
+  [P4("PortsExperience.tsx"), "candidate-features/resume-builder/creation/_components/editor/sections/PortsExperience.tsx", null, "d", newPortsExperience as Mod,
     ["default"], []],
-  ["app/(resume)/builder/creation/_components/editor/sections/ProfessionalSummary.tsx", "candidate-features/resume-builder/creation/_components/editor/sections/ProfessionalSummary.tsx", null, "d", oldProfessionalSummary as Mod, newProfessionalSummary as Mod,
+  [P4("ProfessionalSummary.tsx"), "candidate-features/resume-builder/creation/_components/editor/sections/ProfessionalSummary.tsx", null, "d", newProfessionalSummary as Mod,
     ["default"], []],
-  ["app/(resume)/builder/creation/_components/editor/sections/Projects.tsx", "candidate-features/resume-builder/creation/_components/editor/sections/Projects.tsx", null, "d", oldProjects as Mod, newProjects as Mod,
+  [P4("Projects.tsx"), "candidate-features/resume-builder/creation/_components/editor/sections/Projects.tsx", null, "d", newProjects as Mod,
     ["default"], []],
-  ["app/(resume)/builder/creation/_components/editor/sections/Publications.tsx", "candidate-features/resume-builder/creation/_components/editor/sections/Publications.tsx", "\"use client\";", "c", oldPublications as Mod, newPublications as Mod,
+  [P4("Publications.tsx"), "candidate-features/resume-builder/creation/_components/editor/sections/Publications.tsx", "\"use client\";", "c", newPublications as Mod,
     ["default"], []],
-  ["app/(resume)/builder/creation/_components/editor/sections/References.tsx", "candidate-features/resume-builder/creation/_components/editor/sections/References.tsx", null, "d", oldReferences as Mod, newReferences as Mod,
+  [P4("References.tsx"), "candidate-features/resume-builder/creation/_components/editor/sections/References.tsx", null, "d", newReferences as Mod,
     ["default"], []],
-  ["app/(resume)/builder/creation/_components/editor/sections/ResearchGrants.tsx", "candidate-features/resume-builder/creation/_components/editor/sections/ResearchGrants.tsx", null, "d", oldResearchGrants as Mod, newResearchGrants as Mod,
+  [P4("ResearchGrants.tsx"), "candidate-features/resume-builder/creation/_components/editor/sections/ResearchGrants.tsx", null, "d", newResearchGrants as Mod,
     ["default"], []],
-  ["app/(resume)/builder/creation/_components/editor/sections/SeaServiceRecord.tsx", "candidate-features/resume-builder/creation/_components/editor/sections/SeaServiceRecord.tsx", null, "d", oldSeaServiceRecord as Mod, newSeaServiceRecord as Mod,
+  [P4("SeaServiceRecord.tsx"), "candidate-features/resume-builder/creation/_components/editor/sections/SeaServiceRecord.tsx", null, "d", newSeaServiceRecord as Mod,
     ["default"], []],
-  ["app/(resume)/builder/creation/_components/editor/sections/ServiceRecord.tsx", "candidate-features/resume-builder/creation/_components/editor/sections/ServiceRecord.tsx", null, "d", oldServiceRecord as Mod, newServiceRecord as Mod,
+  [P4("ServiceRecord.tsx"), "candidate-features/resume-builder/creation/_components/editor/sections/ServiceRecord.tsx", null, "d", newServiceRecord as Mod,
     ["default"], []],
-  ["app/(resume)/builder/creation/_components/editor/sections/Skills.tsx", "candidate-features/resume-builder/creation/_components/editor/sections/Skills.tsx", "\"use client\";", "c", oldSkills as Mod, newSkills as Mod,
+  [P4("Skills.tsx"), "candidate-features/resume-builder/creation/_components/editor/sections/Skills.tsx", "\"use client\";", "c", newSkills as Mod,
     ["default"], []],
-  ["app/(resume)/builder/creation/_components/editor/sections/VesselsOperated.tsx", "candidate-features/resume-builder/creation/_components/editor/sections/VesselsOperated.tsx", null, "d", oldVesselsOperated as Mod, newVesselsOperated as Mod,
+  [P4("VesselsOperated.tsx"), "candidate-features/resume-builder/creation/_components/editor/sections/VesselsOperated.tsx", null, "d", newVesselsOperated as Mod,
     ["default"], []],
-  ["app/(resume)/builder/creation/_components/editor/sections/Volunteering.tsx", "candidate-features/resume-builder/creation/_components/editor/sections/Volunteering.tsx", null, "d", oldVolunteering as Mod, newVolunteering as Mod,
+  [P4("Volunteering.tsx"), "candidate-features/resume-builder/creation/_components/editor/sections/Volunteering.tsx", null, "d", newVolunteering as Mod,
     ["default"], []],
-  ["app/(resume)/builder/creation/_components/editor/sections/WorkExperience.tsx", "candidate-features/resume-builder/creation/_components/editor/sections/WorkExperience.tsx", null, "d", oldWorkExperience as Mod, newWorkExperience as Mod,
+  [P4("WorkExperience.tsx"), "candidate-features/resume-builder/creation/_components/editor/sections/WorkExperience.tsx", null, "d", newWorkExperience as Mod,
     ["default"], []],
 ];
 
@@ -323,34 +297,34 @@ const DOOR_NAMES = [
 // runtime-name and relative-import lists below include what develop2 added (old path still the bridge exactly as before)
 const SYNC_D2 = "269cc04a";
 const SYNCED = new Set<string>([
-  "app/(resume)/builder/creation/_components/editor/sections/Achievements.tsx",
-  "app/(resume)/builder/creation/_components/editor/sections/Awards.tsx",
-  "app/(resume)/builder/creation/_components/editor/sections/BarAdmissionsAndLicenses.tsx",
-  "app/(resume)/builder/creation/_components/editor/sections/CertificatesAndClearances.tsx",
-  "app/(resume)/builder/creation/_components/editor/sections/Certifications.tsx",
-  "app/(resume)/builder/creation/_components/editor/sections/ConferencePresentations.tsx",
-  "app/(resume)/builder/creation/_components/editor/sections/EditorialActivities.tsx",
-  "app/(resume)/builder/creation/_components/editor/sections/Education.tsx",
-  "app/(resume)/builder/creation/_components/editor/sections/Hobbies.tsx",
-  "app/(resume)/builder/creation/_components/editor/sections/Interests.tsx",
-  "app/(resume)/builder/creation/_components/editor/sections/Internships.tsx",
-  "app/(resume)/builder/creation/_components/editor/sections/Languages.tsx",
-  "app/(resume)/builder/creation/_components/editor/sections/Licenses.tsx",
-  "app/(resume)/builder/creation/_components/editor/sections/MaritimeCertifications.tsx",
-  "app/(resume)/builder/creation/_components/editor/sections/Patents.tsx",
-  "app/(resume)/builder/creation/_components/editor/sections/PersonalInfo.tsx",
-  "app/(resume)/builder/creation/_components/editor/sections/PortsExperience.tsx",
-  "app/(resume)/builder/creation/_components/editor/sections/ProfessionalSummary.tsx",
-  "app/(resume)/builder/creation/_components/editor/sections/Projects.tsx",
-  "app/(resume)/builder/creation/_components/editor/sections/Publications.tsx",
-  "app/(resume)/builder/creation/_components/editor/sections/References.tsx",
-  "app/(resume)/builder/creation/_components/editor/sections/ResearchGrants.tsx",
-  "app/(resume)/builder/creation/_components/editor/sections/SeaServiceRecord.tsx",
-  "app/(resume)/builder/creation/_components/editor/sections/ServiceRecord.tsx",
-  "app/(resume)/builder/creation/_components/editor/sections/Skills.tsx",
-  "app/(resume)/builder/creation/_components/editor/sections/VesselsOperated.tsx",
-  "app/(resume)/builder/creation/_components/editor/sections/Volunteering.tsx",
-  "app/(resume)/builder/creation/_components/editor/sections/WorkExperience.tsx",
+  P4("Achievements.tsx"),
+  P4("Awards.tsx"),
+  P4("BarAdmissionsAndLicenses.tsx"),
+  P4("CertificatesAndClearances.tsx"),
+  P4("Certifications.tsx"),
+  P4("ConferencePresentations.tsx"),
+  P4("EditorialActivities.tsx"),
+  P4("Education.tsx"),
+  P4("Hobbies.tsx"),
+  P4("Interests.tsx"),
+  P4("Internships.tsx"),
+  P4("Languages.tsx"),
+  P4("Licenses.tsx"),
+  P4("MaritimeCertifications.tsx"),
+  P4("Patents.tsx"),
+  P4("PersonalInfo.tsx"),
+  P4("PortsExperience.tsx"),
+  P4("ProfessionalSummary.tsx"),
+  P4("Projects.tsx"),
+  P4("Publications.tsx"),
+  P4("References.tsx"),
+  P4("ResearchGrants.tsx"),
+  P4("SeaServiceRecord.tsx"),
+  P4("ServiceRecord.tsx"),
+  P4("Skills.tsx"),
+  P4("VesselsOperated.tsx"),
+  P4("Volunteering.tsx"),
+  P4("WorkExperience.tsx"),
 ]);
 // the 10 files develop2 ADDED at old paths stay where develop2 put them (a sync moves nothing). Where develop2's file imported one of
 // them relatively, the ported leaf imports it by its old '@/app/...' alias instead (no layout shim, so no extra module in the page JS;
@@ -396,43 +370,8 @@ describe("resume-builder part 4 bridges: the 29 section editors (AB#3499)", () =
     expect(now).toBe(base);
   });
 
-  it.each(ITEMS)("%s: the old path exports exactly its runtime names at base", (_o, _l, _c, _k, oldMod, _n, expected) => {
-    expect(names(oldMod)).toEqual([...expected].sort());
-  });
-
-  it.each(ITEMS)("%s: every old export is the very same value as the moved leaf's", (_o, _l, _c, _k, oldMod, newMod, expected) => {
+  it.each(ITEMS)("%s: the moved leaf exports exactly its runtime names at base", (_o, _l, _c, _k, newMod, expected) => {
     expect(names(newMod)).toEqual([...expected].sort());
-    for (const k of expected) {
-      expect(oldMod[k]).toBeDefined();
-      expect(oldMod[k]).toBe(newMod[k]);
-    }
-  });
-
-  it.each(ITEMS)("%s: the bridge is exactly directive + marker + re-export of its own leaf", (oldPath, leaf, line1, kind, _o, _n, expected, types) => {
-    const firstLine = read(`modules/${leaf}`).split(/\r?\n/, 1)[0];
-    const s = spec(leaf);
-    const lines: string[] = [];
-    if (kind === "c") {
-      expect(line1).not.toBeNull();
-      expect(firstLine).toBe(line1);
-      lines.push(line1 as string, marker(leaf));
-      const ordered = [...(expected.includes("default") ? ["default"] : []), ...[...expected].filter((n) => n !== "default").sort()];
-      lines.push(`export { ${ordered.join(", ")} } from '${s}';`);
-      if (types.length) lines.push(`export type { ${[...types].sort().join(", ")} } from '${s}';`);
-    } else {
-      expect(line1).toBeNull();
-      expect(firstLine).not.toMatch(/^\s*["']use client["']/);
-      lines.push(marker(leaf), `export * from '${s}';`);
-      if (kind === "d") {
-        expect(expected).toContain("default");
-        lines.push(`export { default } from '${s}';`);
-      } else {
-        expect(expected).not.toContain("default");
-      }
-    }
-    const bridge = read(oldPath);
-    expect(bridge).toBe(lines.join("\n") + "\n");
-    if (kind === "c") expect(bridge).not.toMatch(/export \*/);
   });
 
   it("the moved files keep exactly their relative imports", () => {
@@ -457,7 +396,7 @@ describe("resume-builder part 4 bridges: the 29 section editors (AB#3499)", () =
 
   it("the resume-builder front door publishes the same names and none of the moved files", () => {
     expect(names(resumeBuilder as Mod)).toEqual(DOOR_NAMES);
-    const movedValues = new Set(ITEMS.flatMap(([, , , , , newMod, expected]) => expected.map((k) => newMod[k])));
+    const movedValues = new Set(ITEMS.flatMap(([, , , , newMod, expected]) => expected.map((k) => newMod[k])));
     for (const v of Object.values(resumeBuilder as Mod)) {
       if (typeof v === "function" || (typeof v === "object" && v !== null)) expect(movedValues.has(v)).toBe(false);
     }
@@ -489,20 +428,10 @@ describe("resume-builder part 4 bridges: the 29 section editors (AB#3499)", () =
     expect(tests.length).toBeGreaterThan(50);
     const bad = tests.flatMap((f) => pathScanProblems(readFileSync(join(process.cwd(), f), "utf8"), f).map((x) => `${f}: ${x}`));
     expect(bad).toEqual([]);
-    // self-check: the pre-fix suggestionBullet guard (old folder only) is caught; scanning both folders passes
-    const OLD = "src/app/(resume)/builder/creation/_components/editor/sections";
-    expect(pathScanProblems(`const dir = '${OLD}';`)).toEqual([`bridge-only folder ${OLD}`]);
-    expect(pathScanProblems(`['src/modules/candidate-features/resume-builder/creation/_components/editor/sections', '${OLD}']`)).toEqual([]);
-    // relative and src-less literals resolve too; segmented fs paths into a moved area are flagged
-    expect(pathScanProblems(`readdirSync('../../../../app/(resume)/builder/creation/_components/editor/sections')`,
-      "src/tests/unit/features/resume/x.test.ts")).toEqual([`bridge-only folder ${OLD}`]);
-    expect(pathScanProblems(`readdirSync('app/(resume)/builder/creation/_components/editor/sections')`)).toEqual([`bridge-only folder ${OLD}`]);
-    // the folder prefix of an interpolated template path is checked too
-    expect(pathScanProblems("readFileSync(`" + OLD + "/${leaf}.tsx`)")).toEqual([`bridge-only folder ${OLD}`]);
-    // a counterpart named only in a comment does not count
-    const NEW = "src/modules/candidate-features/resume-builder/creation/_components/editor/sections";
-    expect(pathScanProblems(`// also see ${NEW}\nconst dir = '${OLD}';`)).toEqual([`bridge-only folder ${OLD}`]);
-    expect(pathScanProblems(`/* ${NEW} */ const dir = '${OLD}';`)).toEqual([`bridge-only folder ${OLD}`]);
+    // self-check (D2a AB#TBD: the sections folder is gone, so no folder is bridge-only any more; its deleted path is no longer reported)
+    const OLD = pathOf("src", "app", "(resume)", "builder", "creation", "_components", "editor", "sections");
+    expect(pathScanProblems(`const dir = '${OLD}';`)).toEqual([]);
+    // segmented fs paths into a moved area are still flagged
     expect(pathScanProblems(`readdirSync(path.join(process.cwd(), "src", "app", "(resume)", "builder"))`))
       .toEqual(["segmented fs path into a moved resume-builder area"]);
   });

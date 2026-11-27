@@ -24,9 +24,6 @@ import { describe, expect, expectTypeOf, it, vi } from "vitest";
 import { undoAB3717 } from "./resumeBuilderRewireAB3717";
 import { SYNC_AB3850_LEAF_MOCKERS, withSyncMockersAB3850 } from "./syncAB3850";
 
-import * as oldAddEntryButton from "@/app/(resume)/builder/creation/_components/editor/AddEntryButton";
-import * as oldAiImprovements from "@/app/(resume)/builder/creation/_components/score/AiImprovements";
-import * as oldBlankValueDialog from "@/app/(resume)/builder/creation/_components/score/BlankValueDialog";
 import * as oldResumeContext from "@/app/(resume)/builder/creation/_context/ResumeContext";
 import * as oldUseBuilderDisplayScore from "@/app/(resume)/builder/creation/_hooks/useBuilderDisplayScore";
 import * as oldUseBuilderScoreSuggestions from "@/app/(resume)/builder/creation/_hooks/useBuilderScoreSuggestions";
@@ -123,12 +120,15 @@ const DQ = '"use client";';
 
 // [sub-path under builder/ and resume-builder/, "use client" file, old module, new module, runtime names at base (TypeScript checker),
 //  type-only names at base]
-type Item = [string, boolean, Mod, Mod, string[], string[]];
+type Item = [string, boolean, Mod | null, Mod, string[], string[]];
+// a bridge deleted in Stage 5 D2a (AB#TBD: AddEntryButton, AiImprovements, BlankValueDialog) has old module null: its leaf keeps the base-blob check, the bridge checks are gone
+type LiveItem = [string, boolean, Mod, Mod, string[], string[]];
+const LIVE = (): LiveItem[] => ITEMS.filter((r): r is LiveItem => r[2] !== null);
 const ITEMS: Item[] = [
-  ["creation/_components/editor/AddEntryButton.tsx", false, oldAddEntryButton as Mod, newAddEntryButton as Mod, ["default"], []],
-  ["creation/_components/score/AiImprovements.tsx", true, oldAiImprovements as Mod, newAiImprovements as Mod,
+  ["creation/_components/editor/AddEntryButton.tsx", false, null, newAddEntryButton as Mod, ["default"], []],
+  ["creation/_components/score/AiImprovements.tsx", true, null, newAiImprovements as Mod,
     ["applyFailureMessage", "changedTheResume", "default", "fixKey", "fixTitle", "humanizeFixId", "requestFailureMessage"], []],
-  ["creation/_components/score/BlankValueDialog.tsx", true, oldBlankValueDialog as Mod, newBlankValueDialog as Mod, ["default"], []],
+  ["creation/_components/score/BlankValueDialog.tsx", true, null, newBlankValueDialog as Mod, ["default"], []],
   ["creation/_context/ResumeContext.tsx", true, oldResumeContext as Mod, newResumeContext as Mod,
     ["ResumeProvider", "autoFixedCardsFromLedger", "expandNestedSkillBuckets", "mapBackendSkillsToCategorized", "mergeSectionPreservingLocalIdLess",
       "reconcileConfirmedFix", "reconcileServerSuggestions", "reopenUndoneCard", "skillUndoKey", "skillUndoKeyForCard", "undoTargetIn", "useResume"],
@@ -349,19 +349,22 @@ describe("resume-builder part 6: the remaining builder files (AB#3665)", () => {
     expect(undoAB3717(`${RB}${sub}`, read(`modules/${RB}${sub}`))).toBe(expected);
   });
 
-  it.each(ITEMS)("%s: the old path exports exactly its runtime names at base", (_s, _c, oldMod, _n, expected) => {
+  it.each(LIVE())("%s: the old path exports exactly its runtime names at base", (_s, _c, oldMod, _n, expected) => {
     expect(names(oldMod)).toEqual([...expected].sort());
   });
 
-  it.each(ITEMS)("%s: every old export is the very same value as the moved leaf's", (_s, _c, oldMod, newMod, expected) => {
+  it.each(ITEMS)("%s: the moved leaf exports exactly its runtime names at base", (_s, _c, _old, newMod, expected) => {
     expect(names(newMod)).toEqual([...expected].sort());
+  });
+
+  it.each(LIVE())("%s: every old export is the very same value as the moved leaf's", (_s, _c, oldMod, newMod, expected) => {
     for (const k of expected) {
       expect(oldMod[k]).toBeDefined();
       expect(oldMod[k]).toBe(newMod[k]);
     }
   });
 
-  it.each(ITEMS)("%s: the bridge is exactly directive + marker + re-export of its own leaf", (sub, client, _o, _n, values, types) => {
+  it.each(LIVE())("%s: the bridge is exactly directive + marker + re-export of its own leaf", (sub, client, _o, _n, values, types) => {
     const firstLine = read(`modules/${RB}${sub}`).split(/\r?\n/, 1)[0];
     const s = spec(sub);
     const lines: string[] = [];

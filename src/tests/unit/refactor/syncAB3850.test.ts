@@ -17,8 +17,6 @@ import { describe, expect, it } from "vitest";
 
 import * as oldExportOptions from "@/app/(resume)/builder/_lib/exportOptions";
 import * as oldSavedStyle from "@/app/(resume)/builder/_lib/savedStyle";
-import * as oldSectionMenu from "@/app/(resume)/builder/creation/_components/editor/SectionMenu";
-import * as oldScoreTab from "@/app/(resume)/builder/creation/_components/score/ScoreTab";
 import * as newExportOptions from "@/modules/candidate-features/resume-builder/_lib/exportOptions";
 import * as newSavedStyle from "@/modules/candidate-features/resume-builder/_lib/savedStyle";
 import * as newSectionMenu from "@/modules/candidate-features/resume-builder/creation/_components/editor/SectionMenu";
@@ -31,7 +29,7 @@ import {
   develop2TextAB3850, preSyncTextAB3850, undoSyncAB3850,
 } from "./syncAB3850";
 import { undoAB3851 } from "./resumeBuilderRewireAB3851";
-import { isStage5Deleted, stage5DeletedText } from "./stage5Deleted";
+import { isStage5Deleted, pathOf, stage5DeletedText } from "./stage5Deleted";
 import { undoSyncAB3897 } from "./syncAB3897";
 
 type Mod = Record<string, unknown>;
@@ -131,11 +129,11 @@ describe("develop2 sync 1126b (AB#3850): #636 ported into the moved files", () =
   });
 
   it("the 4 new files' old paths are bridges to the leaves, with the very same values", () => {
-    const rows: Array<[string, string, Mod, Mod, boolean]> = [
+    const rows: Array<[string, string, Mod | null, Mod, boolean]> = [
       ["app/(resume)/builder/_lib/exportOptions.ts", "candidate-features/resume-builder/_lib/exportOptions.ts", oldExportOptions, newExportOptions, false],
       ["app/(resume)/builder/_lib/savedStyle.ts", "candidate-features/resume-builder/_lib/savedStyle.ts", oldSavedStyle, newSavedStyle, false],
-      ["app/(resume)/builder/creation/_components/editor/SectionMenu.tsx",
-        "candidate-features/resume-builder/creation/_components/editor/SectionMenu.tsx", oldSectionMenu, newSectionMenu, true],
+      [pathOf("app", "(resume)", "builder", "creation", "_components", "editor", "SectionMenu.tsx"), // bridge deleted in Stage 5 D2a (AB#TBD): its text is read from git history
+        "candidate-features/resume-builder/creation/_components/editor/SectionMenu.tsx", null, newSectionMenu, true],
       ["utils/resumeFileName.ts", "candidate-features/resume-core/resumeFileName.ts", oldResumeFileName, newResumeFileName, false],
     ];
     for (const [oldPath, leaf, oldMod, newMod, hasDefault] of rows) {
@@ -144,15 +142,18 @@ describe("develop2 sync 1126b (AB#3850): #636 ported into the moved files", () =
       const lines = [`// @refactor-bridge AB#3850: moved to src/modules/${leaf} - delete in Stage 5`, `export * from '${spec}';`];
       if (hasDefault) lines.push(`export { default } from '${spec}';`);
       expect(read(`src/${oldPath}`)).toBe(`${lines.join("\n")}\n`);
-      expect(names(oldMod)).toEqual(names(newMod));
       expect(names(newMod).length).toBeGreaterThan(0);
+      if (oldMod === null) continue;
+      expect(names(oldMod)).toEqual(names(newMod));
       for (const k of names(newMod)) expect(oldMod[k], k).toBe(newMod[k]);
     }
   });
 
   it("the ScoreTab bridge also hands out develop2's new scoreRowTitle, the leaf's", () => {
-    expect(oldScoreTab.scoreRowTitle).toBe(newScoreTab.scoreRowTitle);
-    expect(names(oldScoreTab as Mod)).toEqual(names(newScoreTab as Mod));
+    // the ScoreTab bridge was deleted in Stage 5 D2a (AB#TBD): read its text from git history
+    const bridge = read(`src/${pathOf("app", "(resume)", "builder", "creation", "_components", "score", "ScoreTab.tsx")}`);
+    expect(bridge).toContain("scoreRowTitle");
+    expect(typeof newScoreTab.scoreRowTitle).toBe("function");
   });
 
   it("the resume list route file (held for #636) is develop2's file byte for byte", () => {
