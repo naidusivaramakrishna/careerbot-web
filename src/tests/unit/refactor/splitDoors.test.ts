@@ -38,6 +38,26 @@ import * as doorCodingConfig from "@/modules/assessment-runner/coding/doors/codi
 import * as codingConfig from "@/modules/assessment-runner/coding/config/codingTest";
 import * as doorCodingRunApi from "@/modules/assessment-runner/coding/doors/runApi";
 import * as codingRunApi from "@/modules/assessment-runner/coding/runApi";
+// chatbot redesign: one-leaf doors of b2c/assistant, used by b2c/support-chat and the chatbot page
+import * as door_as_flags from "@/modules/b2c/assistant/doors/flags";
+import * as leaf_as_flags from "@/modules/b2c/assistant/flags";
+import * as door_as_AssistantWidget from "@/modules/b2c/assistant/doors/AssistantWidget";
+import * as leaf_as_AssistantWidget from "@/modules/b2c/assistant/AssistantWidget";
+import * as door_as_AssistantPage from "@/modules/b2c/assistant/doors/AssistantPage";
+import * as leaf_as_AssistantPage from "@/modules/b2c/assistant/AssistantPage";
+// chatbot redesign: one-leaf doors of b2c/assistant, used by b2c/support-chat and the chatbot page
+import * as door_as_resume from "@/modules/b2c/assistant/doors/resume";
+import * as leaf_as_resume from "@/modules/b2c/assistant/resume";
+import * as door_as_TicketPanel from "@/modules/b2c/assistant/doors/TicketPanel";
+import * as leaf_as_TicketPanel from "@/modules/b2c/assistant/TicketPanel";
+import * as door_as_HistoryPanel from "@/modules/b2c/assistant/doors/HistoryPanel";
+import * as leaf_as_HistoryPanel from "@/modules/b2c/assistant/HistoryPanel";
+import * as door_as_useBackGesture from "@/modules/b2c/assistant/doors/useBackGesture";
+import * as leaf_as_useBackGesture from "@/modules/b2c/assistant/useBackGesture";
+import * as door_as_Renderers from "@/modules/b2c/assistant/doors/Renderers";
+import * as leaf_as_Renderers from "@/modules/b2c/assistant/renderers/Renderers";
+import * as door_as_HomeExtras from "@/modules/b2c/assistant/doors/HomeExtras";
+import * as leaf_as_HomeExtras from "@/modules/b2c/assistant/HomeExtras";
 // AB#3807 API clients to module homes (three new one-leaf doors)
 import * as door_rc_parserApi from "@/modules/candidate-features/resume-core/doors/parserApi";
 import * as leaf_rc_parserApi from "@/modules/candidate-features/resume-core/parserApi";
@@ -543,6 +563,17 @@ const DOORS: Array<[string, Mod, Mod, string, boolean]> = [
   ["b2c/billing/doors/useCreditsBalance.ts", door_billing_useCreditsBalance as Mod, old_billing_useCreditsBalance as Mod, "../useCreditsBalance", false],
   // AB#3893: the app-shell college slot registration (partial: the slot hooks stay inside the module)
   ["b2c/app-shell/doors/collegeSlots.ts", door_appshell_collegeSlots as Mod, front_appshell as Mod, "../collegeSlots", true],
+  // chatbot redesign: b2c/assistant
+  ["b2c/assistant/doors/flags.ts", door_as_flags as Mod, leaf_as_flags as Mod, "../flags", false],
+  ["b2c/assistant/doors/AssistantWidget.ts", door_as_AssistantWidget as Mod, leaf_as_AssistantWidget as Mod, "../AssistantWidget", true],
+  ["b2c/assistant/doors/AssistantPage.ts", door_as_AssistantPage as Mod, leaf_as_AssistantPage as Mod, "../AssistantPage", true],
+  // chatbot redesign: b2c/assistant
+  ["b2c/assistant/doors/resume.ts", door_as_resume as Mod, leaf_as_resume as Mod, "../resume", false],
+  ["b2c/assistant/doors/TicketPanel.ts", door_as_TicketPanel as Mod, leaf_as_TicketPanel as Mod, "../TicketPanel", true],
+  ["b2c/assistant/doors/HistoryPanel.ts", door_as_HistoryPanel as Mod, leaf_as_HistoryPanel as Mod, "../HistoryPanel", true],
+  ["b2c/assistant/doors/useBackGesture.ts", door_as_useBackGesture as Mod, leaf_as_useBackGesture as Mod, "../useBackGesture", true],
+  ["b2c/assistant/doors/Renderers.ts", door_as_Renderers as Mod, leaf_as_Renderers as Mod, "../renderers/Renderers", true],
+  ["b2c/assistant/doors/HomeExtras.ts", door_as_HomeExtras as Mod, leaf_as_HomeExtras as Mod, "../HomeExtras", true],
 ];
 
 // one-name doors of a multi-export leaf: the door must export exactly these names (not the whole leaf)
@@ -591,6 +622,8 @@ const COMPOSITION_ROOT_DOORS = ["foundation/auth/doors/sessionAuth.ts"];
 // [door file under src/modules, leaf file the door re-exports]. Their type identity is checked at compile time in the rewire guard
 // (finishResumeBuilderRewire.test.ts).
 const TYPE_DOORS: Array<[string, string]> = [
+  // chatbot redesign: the ticket confirmation card the widget shows
+  ["b2c/assistant/doors/types.ts", "../types"],
   ["candidate-features/resume-core/doors/apiTypes.ts", "../types/api.types"],
   // AB#3825 final pass A: the auth form types (session-ui SignUpModal); type identity checked at compile time in finalPassABridges.test.ts
   ["foundation/session/doors/authTypes.ts", "../authTypes"],
@@ -606,6 +639,7 @@ const TYPE_DOORS: Array<[string, string]> = [
 // the exact type names each door re-exports through `export type { ... }` lines or inline `type X` items (AB#3717, Codex P3: a door's types
 // are pinned like its runtime names, so a door cannot quietly grow); a door that is not listed exports no named type
 const TYPE_EXPORTS: Record<string, string[]> = {
+  "b2c/assistant/doors/types.ts": ["TicketConfirmation"],
   "assessment-runner/coding/doors/CodeEditor.ts": ["CodeEditorProps"],
   "b2c/support-chat/doors/TicketAttachmentLink.ts": ["TicketAttachmentLinkProps"],
   "candidate-features/enhancer/doors/enhancerApi.ts": ["BlankSlot"],
