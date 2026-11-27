@@ -3,7 +3,7 @@
 // free match pipeline (resolve JD → parse resume → match → seed session →
 // hand off to /jobmatch/app), so it lives here once instead of drifting
 // out of sync between two copies.
-import { parseResumeFromProfile, parseJdByJob } from "@/api/premiumApi";
+import { parseResumeFromProfile, parseJdByJob } from "@/modules/b2c/billing/doors/premiumApi";
 import { matchResumeAndJD, getResume, getMatchAnalytics, parseJDText } from "@/modules/candidate-features/resume-core/doors/parserApi";
 import { isValidBackendJobId } from "./jobIdHelper";
 import { writeJobmatchSessionSnapshot } from "@/modules/b2c/jobmatch/doors/jobmatchSession";

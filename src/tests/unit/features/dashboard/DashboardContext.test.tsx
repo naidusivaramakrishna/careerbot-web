@@ -11,7 +11,8 @@ vi.mock('@/modules/b2c/dashboard/dashboardApi', () => ({
   getDashboardSummary: vi.fn(),
 }));
 
-vi.mock('@/api/quotaApi', () => ({
+// AB#3869: DashboardContext takes getQuotaBalance through the b2c/billing door, so mock the leaf (the old path and the door re-export it)
+vi.mock('@/modules/b2c/billing/quotaApi', () => ({
   getQuotaBalance: vi.fn(),
 }));
 

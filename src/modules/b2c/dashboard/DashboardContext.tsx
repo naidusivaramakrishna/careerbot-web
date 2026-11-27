@@ -20,7 +20,7 @@ import React, {
 } from 'react';
 import { DashboardSummary } from './dashboard.types';
 import { getDashboardSummary } from './dashboardApi';
-import { getQuotaBalance } from '@/api/quotaApi';
+import { getQuotaBalance } from '@/modules/b2c/billing/doors/quotaApi';
 import logger from '@/modules/foundation/logger/doors/logger';
 import { DashboardRefreshContext } from '@/modules/foundation/dashboard-refresh/doors/dashboardRefresh';
 
