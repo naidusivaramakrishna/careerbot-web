@@ -1,14 +1,24 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowRight, Check, LogOut } from 'lucide-react';
-import { getMockTestCompanies, MockTestCompany } from '@/modules/candidate-features/practice/mockTestApi';
 import {
+  ActiveSession,
+  getActiveSession,
+  getCompanyAttempts,
+  getMockTestCompanies,
+  MockTestCompany,
+} from '@/modules/candidate-features/practice/mockTestApi';
+import {
+  collapseByCompany,
+  companyRowAttempts,
+  isSameCompany,
   resolveCompanyId,
   resolveCompanyInfo,
+  resolveResumeRoute,
   sectionConfigFor,
   STANDARD_SECTIONS,
   STANDARD_TEST_TOTALS,
@@ -22,29 +32,29 @@ const assessmentFacts = [
 ];
 
 const setupChecks = [
-  'A new test will be generated for this attempt',
+  'Questions are generated when you start a section',
   'Camera access is required for this proctored test',
   'Each section has its own timer',
   'A submitted section cannot be reopened',
 ];
 
 interface CompanyOption {
+  /** Canonical company id: stays the same if the listed row behind it changes. */
+  key: string;
   id: string;
   name: string;
 }
 
-/** One option per company: legacy rows can list the same company under two ids. */
-function toCompanyOptions(companies: MockTestCompany[]): CompanyOption[] {
-  const byCanonicalId = new Map<string, CompanyOption>();
-  for (const company of companies) {
-    const id = company.company_id || company.id;
-    if (!id) continue;
-    const key = resolveCompanyId(id);
-    if (byCanonicalId.has(key)) continue;
+const rowId = (company: MockTestCompany): string => company.company_id || company.id || '';
+
+/** One option per company, picked by the same rule as the Browse page. */
+function toCompanyOptions(companies: MockTestCompany[], attempts: Record<string, number>): CompanyOption[] {
+  const withId = companies.filter((company) => rowId(company) !== '');
+  return collapseByCompany(withId, rowId, (company) => companyRowAttempts(company, attempts)).map((company) => {
+    const id = rowId(company);
     const info = resolveCompanyInfo(id);
-    byCanonicalId.set(key, { id, name: info.logoPath ? info.name : company.company_name || company.name || id });
-  }
-  return [...byCanonicalId.values()];
+    return { key: resolveCompanyId(id), id, name: info.logoPath ? info.name : company.company_name || company.name || id };
+  });
 }
 
 /** Decorative: the company name is always printed beside it. Falls back to initials. */
@@ -68,7 +78,7 @@ function CompanyLogo({ companyId }: { readonly companyId: string }) {
   );
 }
 
-const cardClass ='rounded-2xl border border-slate-200 bg-white shadow-[0_16px_40px_rgba(15,23,42,0.05)]';
+const cardClass = 'rounded-2xl border border-slate-200 bg-white shadow-[0_16px_40px_rgba(15,23,42,0.05)]';
 const fieldLabelClass = 'block text-[11px] font-black uppercase tracking-[0.18em] text-slate-500';
 const linkClass = 'text-xs font-bold text-[#2557a7] hover:underline';
 
@@ -76,9 +86,15 @@ export default function MockTestPage() {
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [loadingEmail, setLoadingEmail] = useState(true);
-  const [companies, setCompanies] = useState<CompanyOption[]>([]);
+  const [rows, setRows] = useState<MockTestCompany[]>([]);
+  const [attempts, setAttempts] = useState<Record<string, number>>({});
   const [companiesState, setCompaniesState] = useState<'loading' | 'ready' | 'error'>('loading');
-  const [selectedId, setSelectedId] = useState('');
+  const [pickedKey, setPickedKey] = useState('');
+  const [activeSession, setActiveSession] = useState<ActiveSession | null>(null);
+
+  const companies = useMemo(() => toCompanyOptions(rows, attempts), [rows, attempts]);
+  const selected = companies.find((company) => company.key === pickedKey) ?? companies[0];
+  const activeTestName = companies.find((company) => isSameCompany(company.id, activeSession?.company_id))?.name ?? 'Test';
 
   useEffect(() => {
     getProfile()
@@ -90,10 +106,8 @@ export default function MockTestPage() {
   const loadCompanies = useCallback(() => {
     setCompaniesState('loading');
     getMockTestCompanies()
-      .then((rows) => {
-        const options = toCompanyOptions(rows);
-        setCompanies(options);
-        setSelectedId(options[0]?.id ?? '');
+      .then((companyRows) => {
+        setRows(companyRows);
         setCompaniesState('ready');
       })
       .catch(() => setCompaniesState('error'));
@@ -103,9 +117,15 @@ export default function MockTestPage() {
     loadCompanies();
   }, [loadCompanies]);
 
+  // Neither call may hold up the company list; both only add to it.
+  useEffect(() => {
+    getCompanyAttempts().then(setAttempts).catch(() => {});
+    getActiveSession().then(setActiveSession).catch(() => {});
+  }, []);
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (selectedId) router.push(`/mock-test/company/${selectedId}`);
+    if (selected) router.push(`/mock-test/company/${selected.id}`);
   };
 
   return (
@@ -160,6 +180,22 @@ export default function MockTestPage() {
             </div>
 
             <div className="space-y-4 px-5 py-5">
+              {activeSession && (
+                <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
+                  <span className="text-xs font-semibold leading-5 text-amber-900">
+                    You have a test in progress. Restarting begins again from section 1.
+                  </span>
+                  {/* "Restart", not "Resume": the runner cannot restore section progress. */}
+                  <button
+                    type="button"
+                    onClick={() => router.push(resolveResumeRoute(activeSession.company_id))}
+                    className="rounded-lg border border-amber-700 bg-white px-3 py-1.5 text-xs font-black text-amber-800 hover:bg-amber-100"
+                  >
+                    Restart — {activeTestName}
+                  </button>
+                </div>
+              )}
+
               <div>
                 <label htmlFor="account-email" className={`${fieldLabelClass} mb-2`}>Account Email</label>
                 <input
@@ -193,22 +229,27 @@ export default function MockTestPage() {
                   <span className="block text-sm font-semibold text-slate-500">No company tests are available yet.</span>
                 )}
                 {companiesState === 'ready' && companies.length > 0 && (
-                  <div role="group" aria-labelledby="company-label" className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                  <div role="radiogroup" aria-labelledby="company-label" className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
                     {companies.map((company) => (
-                      <button
-                        key={company.id}
-                        type="button"
-                        onClick={() => setSelectedId(company.id)}
-                        aria-pressed={selectedId === company.id}
-                        className={`flex min-h-[60px] items-center gap-3 rounded-xl border px-3 py-3 text-left text-sm font-black transition-colors ${
-                          selectedId === company.id
+                      <label
+                        key={company.key}
+                        className={`flex min-h-[60px] cursor-pointer items-center gap-3 rounded-xl border px-3 py-3 text-left text-sm font-black transition-colors ${
+                          selected?.key === company.key
                             ? 'border-[#2557a7] bg-[#2557a7]/5 text-[#2557a7] shadow-sm'
                             : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50'
                         }`}
                       >
+                        <input
+                          type="radio"
+                          name="company"
+                          value={company.key}
+                          checked={selected?.key === company.key}
+                          onChange={() => setPickedKey(company.key)}
+                          className="sr-only"
+                        />
                         <CompanyLogo companyId={company.id} />
                         <span className="min-w-0">{company.name}</span>
-                      </button>
+                      </label>
                     ))}
                   </div>
                 )}
@@ -256,7 +297,7 @@ export default function MockTestPage() {
 
             <button
               type="submit"
-              disabled={!selectedId}
+              disabled={companiesState !== 'ready' || !selected}
               className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#2557a7] px-5 py-3 text-sm font-black text-white shadow-lg shadow-[#2557a7]/15 transition-colors hover:bg-[#1e4a94] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400"
             >
               Continue to Test
