@@ -8,7 +8,10 @@
  * refresh ended; see foundation/session jobMatchSavedResumes.ts) so it never
  * reaches the next account.
  */
-import { JOB_MATCH_SAVED_RESUMES_KEY } from "@/modules/foundation/session";
+import { JOB_MATCH_SAVED_RESUMES_KEY, jobMatchSavedResumesClearCount } from "@/modules/foundation/session";
+
+/** Changes whenever the list is cleared (sign-in or session end, in any tab). */
+export const savedResumesClearCount = jobMatchSavedResumesClearCount;
 
 export const SAVED_RESUMES_KEY = JOB_MATCH_SAVED_RESUMES_KEY;
 const MAX_SAVED = 10;

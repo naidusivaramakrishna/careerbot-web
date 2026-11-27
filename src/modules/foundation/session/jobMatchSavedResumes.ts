@@ -9,8 +9,28 @@
  */
 export const JOB_MATCH_SAVED_RESUMES_KEY = "jm_savedResumes";
 
+let clears = 0;
+let watchingOtherTabs = false;
+
+/**
+ * How many times the list has been cleared so far, in this tab or in another one (a sign-in or a session end there
+ * removes the shared key). A write that started before an await compares it first, so a resume parsed for the account
+ * that was signed in when the parse began is not put back into the list after that account left.
+ */
+export function jobMatchSavedResumesClearCount(): number {
+  if (!watchingOtherTabs && typeof window !== "undefined") {
+    watchingOtherTabs = true;
+    // Fired only in the OTHER tabs; key null means localStorage.clear().
+    window.addEventListener("storage", (event) => {
+      if (event.key === null || (event.key === JOB_MATCH_SAVED_RESUMES_KEY && event.newValue === null)) clears += 1;
+    });
+  }
+  return clears;
+}
+
 /** Removes Job Match's saved-resumes list from localStorage. */
 export function clearJobMatchSavedResumes(): void {
+  clears += 1;
   try {
     if (typeof window === "undefined") return;
     window.localStorage.removeItem(JOB_MATCH_SAVED_RESUMES_KEY);
