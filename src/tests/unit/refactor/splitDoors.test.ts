@@ -265,25 +265,25 @@ import * as leaf_rc_coverLetterResume from "@/modules/candidate-features/resume-
 import * as door_rb_activeTemplateDomain from "@/modules/candidate-features/resume-builder/doors/activeTemplateDomain";
 import * as old_rb_activeTemplateDomain from "@/modules/candidate-features/resume-builder/templates/_utils/activeTemplateDomain"; // Stage 5 D1a (AB#3956): the old-path bridge is deleted, the row compares the door with its leaf
 import * as door_rb_exportOptions from "@/modules/candidate-features/resume-builder/doors/exportOptions";
-import * as old_rb_exportOptions from "@/app/(resume)/builder/_lib/exportOptions";
+import * as old_rb_exportOptions from "@/modules/candidate-features/resume-builder/_lib/exportOptions"; // Stage 5 D2c (AB#3972): the old-path bridge is deleted, the row compares against the leaf
 import * as door_rb_enhancedScore from "@/modules/candidate-features/resume-builder/doors/enhancedScore";
 import * as old_rb_enhancedScore from "@/modules/candidate-features/resume-builder/creation/_utils/enhancedScore"; // Stage 5 D2b (AB#3971): the old-path bridge is deleted, the row compares against the leaf
 import * as door_rb_computePreviewScore from "@/modules/candidate-features/resume-builder/doors/computePreviewScore";
 import * as old_rb_computePreviewScore from "@/modules/candidate-features/resume-builder/creation/_lib/computePreviewScore"; // Stage 5 D2b (AB#3971): the old-path bridge is deleted, the row compares against the leaf
 import * as door_rb_DownloadModal from "@/modules/candidate-features/resume-builder/doors/DownloadModal";
-import * as old_rb_DownloadModal from "@/app/(resume)/builder/start/_components/DownloadModal";
+import * as old_rb_DownloadModal from "@/modules/candidate-features/resume-builder/start/_components/DownloadModal"; // Stage 5 D2c (AB#3972): the old-path bridge is deleted, the row compares against the leaf
 import * as door_rb_ResumeCard from "@/modules/candidate-features/resume-builder/doors/ResumeCard";
-import * as old_rb_ResumeCard from "@/app/(resume)/builder/start/_components/ResumeCard";
+import * as old_rb_ResumeCard from "@/modules/candidate-features/resume-builder/start/_components/ResumeCard"; // Stage 5 D2c (AB#3972): the old-path bridge is deleted, the row compares against the leaf
 import * as door_rb_resumeCompletion from "@/modules/candidate-features/resume-builder/doors/resumeCompletion";
-import * as old_rb_resumeCompletion from "@/app/(resume)/builder/start/_components/resumeCompletion";
+import * as old_rb_resumeCompletion from "@/modules/candidate-features/resume-builder/start/_components/resumeCompletion"; // Stage 5 D2c (AB#3972): the old-path bridge is deleted, the row compares against the leaf
 import * as door_rb_ResumeTableRow from "@/modules/candidate-features/resume-builder/doors/ResumeTableRow";
-import * as old_rb_ResumeTableRow from "@/app/(resume)/builder/start/_components/ResumeTableRow";
+import * as old_rb_ResumeTableRow from "@/modules/candidate-features/resume-builder/start/_components/ResumeTableRow"; // Stage 5 D2c (AB#3972): the old-path bridge is deleted, the row compares against the leaf
 import * as door_rb_SortSelect from "@/modules/candidate-features/resume-builder/doors/SortSelect";
 import * as old_rb_SortSelect from "@/modules/candidate-features/resume-builder/start/_components/SortSelect"; // Stage 5 D1a (AB#3956): leaf, the old-path bridge is deleted
 import * as door_rb_ViewModeSelect from "@/modules/candidate-features/resume-builder/doors/ViewModeSelect";
 import * as old_rb_ViewModeSelect from "@/modules/candidate-features/resume-builder/start/_components/ViewModeSelect"; // Stage 5 D1a (AB#3956): leaf, the old-path bridge is deleted
 import * as door_rb_enhancedReadQueue from "@/modules/candidate-features/resume-builder/doors/enhancedReadQueue";
-import * as old_rb_enhancedReadQueue from "@/app/(resume)/builder/start/_components/enhancedReadQueue";
+import * as old_rb_enhancedReadQueue from "@/modules/candidate-features/resume-builder/start/_components/enhancedReadQueue"; // Stage 5 D2c (AB#3972): the old-path bridge is deleted, the row compares against the leaf
 import * as door_rc_primaryResume from "@/modules/candidate-features/resume-core/doors/primaryResume";
 import * as old_rc_primaryResume from "@/modules/candidate-features/resume-core/primaryResume"; // Stage 5 D1c (AB#3964): leaf, the old-path bridge is deleted
 // AB#3869 frozen credit/payment imports moved into b2c/billing (owner 2026-11-27: files and import paths only): three one-leaf doors, compared

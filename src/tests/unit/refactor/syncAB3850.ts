@@ -395,7 +395,7 @@ export const SYNC_AB3850_PORTS: Readonly<Record<string, Port>> = {
     extra: [],
   },
   "candidate-features/resume-builder/start/_components/ResumeThumbnail.tsx": {
-    old: "app/(resume)/builder/start/_components/ResumeThumbnail.tsx",
+    old: pathOf("app", "(resume)", "builder", "start", "_components", "ResumeThumbnail.tsx"),
     pairs: [
       ["import { getResumePreviewImage } from \"@/modules/candidate-features/resume-core/doors/resumeApi\";",
         "import { getResumePreviewImage } from \"@/api/resumeApi\";"],
@@ -409,7 +409,7 @@ export const SYNC_AB3850_PORTS: Readonly<Record<string, Port>> = {
     extra: [],
   },
   "candidate-features/resume-builder/_lib/exportOptions.ts": {
-    old: "app/(resume)/builder/_lib/exportOptions.ts",
+    old: pathOf("app", "(resume)", "builder", "_lib", "exportOptions.ts"),
     pairs: [
       ["import type { SectionTitleOptions } from \"@/modules/candidate-features/resume-core/doors/layoutOptions\";",
         "import type { SectionTitleOptions } from \"@/api/layoutOptions\";"],
@@ -419,7 +419,7 @@ export const SYNC_AB3850_PORTS: Readonly<Record<string, Port>> = {
     extra: [],
   },
   "candidate-features/resume-builder/_lib/savedStyle.ts": {
-    old: "app/(resume)/builder/_lib/savedStyle.ts",
+    old: pathOf("app", "(resume)", "builder", "_lib", "savedStyle.ts"),
     pairs: [
       ["import { detectCareerLevel } from \"../careerLevelDetection\";",
         "import { detectCareerLevel } from \"@/utils/careerLevelDetection\";"],
