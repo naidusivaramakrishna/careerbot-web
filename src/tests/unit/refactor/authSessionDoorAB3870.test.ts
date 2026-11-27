@@ -293,6 +293,12 @@ describe("AB#3870: byte identity of the moved files and the exact bridges", () =
       .toContain("../../api/recruiterAuthApiMain");
   });
 
+  it("useAuth is its base blob with only the auth import specifier changed (OTP and SignUpModal: finalPassABridges.test.ts LATER_PAIRS)", () => {
+    const text = read(`${SUI}useAuth.ts`);
+    expect(text.split(`'${DOOR_SPEC}'`).length - 1).toBe(1);
+    expect(sha(text.replace(`'${DOOR_SPEC}'`, `'${OLD_AUTH}'`))).toBe("dcfba0b471e9926846d3a7f2a425ac76e4b8e95513ecba8ac271807c6e777ab8"); // gitleaks:allow (sha256 file pin, not a secret)
+  });
+
   it("each rewired session-ui file names the door instead of the old path, and no other auth path for these calls", () => {
     for (const f of REWIRED) {
       const specs = allImportSpecs(abs(f));

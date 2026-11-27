@@ -5,7 +5,8 @@
  * ATS scan-owner store beside it; foundation may import only foundation, W1). foundation/auth/authApi.ts takes clearResumeNavMemory from the
  * new foundation/session split door. The moved resumeNavMemory.ts keeps `@/api/authApi` (the session-cleanup composition root) on purpose.
  * (AB#3846, final rewire pass B, later pointed that one import, refreshAccessToken, at the foundation/auth door: signIn / signOut, the only
- * calls that run the session cleanup, are reachable only through the @/api/authApi bridge, which wires the registrations first.)
+ * calls that run the session cleanup, are reachable only through the @/api/authApi bridge, which wires the registrations first; since
+ * AB#3870 also through the foundation/auth sessionAuth door, which wires the same registrations first.)
  * The session http client (@/lib/http, AB#3154), the auth API bridge (@/api/authApi, AB#3186) and accountChange (AB#3096) were moved earlier
  * and are byte-identical here.
  * Proves: (1) every old path, leaf and door exposes the base runtime names (esbuild metafile at base 4607b484) and every value is the very
