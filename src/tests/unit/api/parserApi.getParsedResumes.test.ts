@@ -7,8 +7,10 @@ const mockHttpClient = vi.hoisted(() => ({
   delete: vi.fn(),
 }));
 
-vi.mock("@/lib/http", () => ({ default: mockHttpClient }));
-vi.mock("@/lib/tracing", () => ({
+// The moved parser client (src/modules/candidate-features/resume-core/parserApi.ts)
+// imports the http and tracing doors, so the mocks target those paths.
+vi.mock("@/modules/foundation/http/doors/http", () => ({ default: mockHttpClient }));
+vi.mock("@/modules/foundation/tracing/doors/tracing", () => ({
   logApiRequest: vi.fn(),
   logApiResponse: vi.fn(),
   logApiError: vi.fn(),

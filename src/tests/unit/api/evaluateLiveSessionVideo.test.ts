@@ -1,10 +1,13 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 
-vi.mock('@/lib/http', () => ({
+// The moved client (src/modules/candidate-features/practice/mockInterviewApi.ts)
+// imports the http door, so the mock targets that path; a mock of the old
+// '@/lib/http' bridge would not reach it.
+vi.mock('@/modules/foundation/http/doors/http', () => ({
   httpClient: { post: vi.fn(() => Promise.resolve({ data: {} })) },
 }));
 
-import { httpClient } from '@/lib/http';
+import { httpClient } from '@/modules/foundation/http/doors/http';
 import { evaluateLiveSessionVideo } from '@/api/mockInterviewApi';
 
 const post = httpClient.post as unknown as ReturnType<typeof vi.fn>;
