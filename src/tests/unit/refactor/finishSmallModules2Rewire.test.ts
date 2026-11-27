@@ -17,11 +17,9 @@ import { join, relative, sep } from "node:path";
 import ts from "typescript";
 import { describe, expect, expectTypeOf, it } from "vitest";
 
-import OldErrorPopupModal from "@/components/ErrorPopupModal";
 import NewErrorPopupModal from "@/modules/b2c/jobmatch/ui/ErrorPopupModal";
 import oldHttp, * as oldHttpNs from "@/lib/http";
 import doorHttp, * as doorHttpNs from "@/modules/foundation/http/doors/http";
-import * as oldTracing from "@/lib/tracing";
 import * as doorTracing from "@/modules/foundation/tracing/doors/tracing";
 import * as oldRegion from "@/lib/resumeRegion";
 import * as leafRegion from "@/modules/candidate-features/resume-core/resumeRegion";

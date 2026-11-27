@@ -11,7 +11,6 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import * as oldPath from "@/lib/coverLetterJdHeading";
 import * as door from "@/modules/b2c/cover-letter/doors/jdHeading";
 import * as leaf from "@/modules/b2c/cover-letter/coverLetterJdHeading";
 

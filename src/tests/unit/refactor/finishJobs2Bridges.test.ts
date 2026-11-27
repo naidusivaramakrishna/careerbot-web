@@ -22,8 +22,6 @@ import { describe, expect, it } from "vitest";
 
 import * as oldJobsApi from "@/api/jobsApi";
 import * as oldExtensionApi from "@/api/extensionApi";
-import * as oldJobApplication from "@/utils/jobApplication";
-import * as oldJobIdHelper from "@/utils/jobIdHelper";
 import * as oldJobTracking from "@/utils/jobTracking";
 import * as oldSmartMatchError from "@/app/(jobs)/jobslogin/_components/utils/smartMatchError";
 import * as oldJobsHome from "@/app/(jobs)/jobs/_components/JobsHomePage";
@@ -62,7 +60,6 @@ const ITEMS: Array<[string, string, Kind, Mod, Mod, string[], string[]]> = [
     "listJobsMinimal", "runJobAggregator", "updateApplicationStatus", "updateJob"], []],
   ["api/extensionApi.ts", "extensionApi.ts", "star", oldExtensionApi as Mod, newExtensionApi as Mod,
     ["getExtensionSession", "verifyExtensionAuth"], []],
-  ["utils/jobApplication.ts", "jobApplication.ts", "star", oldJobApplication as Mod, newJobApplication as Mod, ["applyToJob"], []],
   ["utils/jobIdHelper.ts", "jobIdHelper.ts", "star", oldJobIdHelper as Mod, newJobIdHelper as Mod,
     ["generateCompositeJobId", "getJobId", "isValidBackendJobId"], []],
   ["utils/jobTracking.ts", "jobTracking.ts", "star", oldJobTracking as Mod, newJobTracking as Mod, [

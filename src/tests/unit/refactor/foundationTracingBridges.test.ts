@@ -17,7 +17,6 @@ import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 
 import * as oldCorrelationId from "@/lib/correlationId";
-import * as oldTracing from "@/lib/tracing";
 import * as foundationHttp from "@/modules/foundation/http";
 import * as foundationTracing from "@/modules/foundation/tracing";
 
@@ -35,7 +34,6 @@ const ALL = [...EXPECTED.correlationId, ...EXPECTED.tracing].sort();
 
 const OLD: Array<[string, Mod]> = [
   ["correlationId", oldCorrelationId as Mod],
-  ["tracing", oldTracing as Mod],
 ];
 
 const names = (m: Mod) => Object.keys(m).sort();

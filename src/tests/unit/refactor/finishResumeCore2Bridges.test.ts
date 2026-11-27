@@ -23,7 +23,6 @@ import * as oldUseCatalogues from "@/hooks/useCatalogues";
 import * as oldUseHasParsedResume from "@/hooks/useHasParsedResume";
 import * as oldUseLatestParsedResume from "@/hooks/useLatestParsedResume";
 import * as oldUseStructureNames from "@/hooks/useStructureNames";
-import * as oldPrimaryResume from "@/lib/primaryResume";
 import * as oldSectionReference from "@/lib/sectionReference";
 import * as oldStructureNames from "@/lib/structureNames";
 import * as oldResumeMappers from "@/utils/resumeMappers";

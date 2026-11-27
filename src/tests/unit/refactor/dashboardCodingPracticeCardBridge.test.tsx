@@ -3,24 +3,18 @@
  * (byte-identical) to src/modules/b2c/dashboard/components/CodingPracticeCard.tsx. The old path is a default-only bridge that keeps
  * the "use client" line. Delete together with the bridge in Stage 5.
  */
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import OldCard from "@/components/dashboard/CodingPracticeCard";
 import NewCard from "@/modules/b2c/dashboard/components/CodingPracticeCard";
 
 const read = (p: string) => readFileSync(join(process.cwd(), p), "utf8");
 
 describe("dashboard CodingPracticeCard bridge", () => {
-  it("old path re-exports the very same component as the moved leaf", () => {
-    expect(OldCard).toBe(NewCard);
-  });
-  it("bridge is default-only, keeps use client and points at its own leaf", () => {
-    const src = read("src/components/dashboard/CodingPracticeCard.tsx");
-    expect(src.split("\n")[0]).toMatch(/^["']use client["'];?$/);
-    expect(src).toContain("export { default } from '@/modules/b2c/dashboard/components/CodingPracticeCard';");
-    expect(src).not.toContain("export *");
+  it("the old path was deleted in Stage 5 D1c (AB#3964; 0 importers); the moved leaf is the default export", () => {
+    expect(existsSync(join(process.cwd(), "src/components/dashboard/CodingPracticeCard.tsx"))).toBe(false);
+    expect(typeof NewCard).toBe("function");
   });
   it("moved leaf keeps use client and has no module-level state", () => {
     const src = read("src/modules/b2c/dashboard/components/CodingPracticeCard.tsx");

@@ -14,7 +14,6 @@ import { createElement } from "react";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
-import * as oldFeedbackSection from "@/components/coding-test/FeedbackSection";
 
 import * as kit from "@/modules/assessment-runner/kit";
 

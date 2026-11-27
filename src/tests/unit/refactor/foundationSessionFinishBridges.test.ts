@@ -17,7 +17,6 @@ import { describe, expect, it, vi } from "vitest";
 
 import * as oldChatbotAuth from "@/api/chatbotAuth";
 import * as oldSignUpModal from "@/components/SignUpModal";
-import * as oldSocialLoginButtons from "@/components/SocialLoginButtons";
 import * as oldOTPVerificationInput from "@/components/OTPVerificationInput";
 import * as oldVerificationRecovery from "@/components/VerificationRecovery";
 import * as oldEmailVerificationBanner from "@/components/EmailVerificationBanner";
@@ -42,7 +41,6 @@ const OLD: Array<[string, Mod, Mod, string[], string, boolean]> = [
     ["canGuestAnswer", "classifyQuery", "createLoginPrompt", "default", "getAuthRequiredMessage", "isEndpointAuthenticated", "isUserAuthenticated"],
     "session/chatbotAuth", false],
   ["components/SignUpModal.tsx", oldSignUpModal as Mod, newSignUpModal as Mod, ["default"], "session-ui/SignUpModal", true],
-  ["components/SocialLoginButtons.tsx", oldSocialLoginButtons as Mod, newSocialLoginButtons as Mod, ["default"], "session-ui/SocialLoginButtons", true],
   ["components/OTPVerificationInput.tsx", oldOTPVerificationInput as Mod, newOTPVerificationInput as Mod,
     ["PENDING_VERIFICATION_KEY", "default"], "session-ui/OTPVerificationInput", true],
   ["components/VerificationRecovery.tsx", oldVerificationRecovery as Mod, newVerificationRecovery as Mod,

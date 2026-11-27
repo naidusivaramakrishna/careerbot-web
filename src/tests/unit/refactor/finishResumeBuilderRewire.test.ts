@@ -29,7 +29,6 @@ import { describe, expect, expectTypeOf, it } from "vitest";
 
 import * as oldLogger from "@/lib/logger";
 import * as doorLogger from "@/modules/foundation/logger/doors/logger";
-import * as oldSafeHTML from "@/components/common/SafeHTML";
 import * as doorSafeHTML from "@/modules/foundation/ui/doors/SafeHTML";
 import * as oldSkeleton from "@/components/ui/Skeleton";
 import * as doorSkeleton from "@/modules/foundation/ui/doors/Skeleton";
@@ -41,7 +40,6 @@ import * as oldImageUtils from "@/lib/imageUtils";
 import * as doorImageUtils from "@/modules/foundation/utils/doors/imageUtils";
 import * as oldApiErrorCode from "@/utils/apiErrorCode";
 import * as doorApiErrorCode from "@/modules/foundation/utils/doors/apiErrorCode";
-import * as oldUseElapsedSeconds from "@/hooks/useElapsedSeconds";
 import * as doorUseElapsedSeconds from "@/modules/assessment-runner/kit/doors/useElapsedSeconds";
 import * as oldEducationPersistence from "@/utils/educationPersistence";
 import * as doorEducationPersistence from "@/modules/candidate-features/profile/doors/educationPersistence";
@@ -67,13 +65,9 @@ import * as oldResumeMappers from "@/utils/resumeMappers";
 import * as doorResumeMappers from "@/modules/candidate-features/resume-core/doors/resumeMappers";
 import * as oldCareerLevelDetection from "@/utils/careerLevelDetection";
 import * as newCareerLevelDetection from "@/modules/candidate-features/resume-builder/careerLevelDetection";
-import * as oldRoles from "@/types/roles";
 import * as newRoles from "@/modules/candidate-features/resume-builder/data/roles";
-import * as oldTechnologies from "@/types/technologies";
 import * as newTechnologies from "@/modules/candidate-features/resume-builder/data/technologies";
-import * as oldCompanies from "@/types/companies";
 import * as newCompanies from "@/modules/candidate-features/resume-builder/data/companies";
-import * as oldLocations from "@/types/locations";
 import * as newLocations from "@/modules/candidate-features/resume-builder/data/locations";
 import type * as OldApiTypes from "@/types/api.types";
 import type * as DoorApiTypes from "@/modules/candidate-features/resume-core/doors/apiTypes";
@@ -93,13 +87,11 @@ const rel = (f: string) => relative(ROOT, f).split(sep).join("/");
 // [old specifier, old module, new module, runtime names the rewired files import]
 const SAME: Array<[string, Mod, Mod, string[]]> = [
   ["@/lib/logger", oldLogger as Mod, doorLogger as Mod, ["default"]],
-  ["@/components/common/SafeHTML", oldSafeHTML as Mod, doorSafeHTML as Mod, ["default"]],
   ["@/components/ui/Skeleton", oldSkeleton as Mod, doorSkeleton as Mod, ["Skeleton"]],
   ["@/components/ui/Button", oldButton as Mod, doorButton as Mod, ["Button"]],
   ["@/lib/sanitizeHtml", oldSanitizeHtml as Mod, doorSanitizeHtml as Mod, ["sanitizeHtml"]],
   ["@/lib/imageUtils", oldImageUtils as Mod, doorImageUtils as Mod, ["resolveTemplateImageUrl"]],
   ["@/utils/apiErrorCode", oldApiErrorCode as Mod, doorApiErrorCode as Mod, ["apiErrorCode", "TARGET_ROLE_REQUIRED"]],
-  ["@/hooks/useElapsedSeconds", oldUseElapsedSeconds as Mod, doorUseElapsedSeconds as Mod, ["useElapsedSeconds"]],
   ["@/utils/educationPersistence", oldEducationPersistence as Mod, doorEducationPersistence as Mod, ["prepareEducationForPersistence"]],
   ["@/utils/verifyEnhancedRefresh", oldVerifyEnhancedRefresh as Mod, doorVerifyEnhancedRefresh as Mod, ["verifyFreshEnhancement"]],
   ["@/utils/appliedFixes", oldAppliedFixes as Mod, doorAppliedFixes as Mod, ["countUserAppliedFixes"]],
@@ -115,10 +107,6 @@ const SAME: Array<[string, Mod, Mod, string[]]> = [
   ["@/utils/parseWarnings", oldParseWarnings as Mod, doorParseWarnings as Mod, ["notifyOcrOutOfTime"]],
   ["@/utils/resumeMappers", oldResumeMappers as Mod, doorResumeMappers as Mod, ["mapParserOutputToBuilderData"]],
   ["@/utils/careerLevelDetection", oldCareerLevelDetection as Mod, newCareerLevelDetection as Mod, ["detectCareerLevel"]],
-  ["@/types/roles", oldRoles as Mod, newRoles as Mod, ["roles"]],
-  ["@/types/technologies", oldTechnologies as Mod, newTechnologies as Mod, ["technologies"]],
-  ["@/types/companies", oldCompanies as Mod, newCompanies as Mod, ["companies"]],
-  ["@/types/locations", oldLocations as Mod, newLocations as Mod, ["locations"]],
 ];
 
 // [file under resume-builder, rewritten import line (exact), old specifier that must be gone from the file], from the shared AB#3663 table

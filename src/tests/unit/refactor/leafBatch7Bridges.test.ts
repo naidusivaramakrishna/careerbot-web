@@ -16,10 +16,8 @@ import { join } from "node:path";
 
 import { describe, expect, expectTypeOf, it } from "vitest";
 
-import * as oldUseElapsedSeconds from "@/hooks/useElapsedSeconds";
 import * as oldAiScanResponse from "@/utils/aiScanResponse";
 import * as oldAppliedFixes from "@/utils/appliedFixes";
-import * as oldEducationData from "@/utils/education-data";
 import * as oldFormatDateResume from "@/utils/formatDateResume";
 import * as oldParseWarnings from "@/utils/parseWarnings";
 import type { OcrOutOfTimeWarning as OldOcrOutOfTimeWarning } from "@/utils/parseWarnings";

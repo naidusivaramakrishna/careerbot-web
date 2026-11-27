@@ -36,7 +36,6 @@ import * as oDashboardApi from "@/api/dashboardApi";
 import * as dDashboardApi from "@/modules/b2c/dashboard/doors/dashboardApi";
 import * as oUseNotificationStream from "@/hooks/useNotificationStream";
 import * as dUseNotificationStream from "@/modules/b2c/notifications/doors/useNotificationStream";
-import * as oUseUnreadNotificationsCount from "@/hooks/useUnreadNotificationsCount";
 import * as dUseUnreadNotificationsCount from "@/modules/b2c/notifications/doors/useUnreadNotificationsCount";
 import * as oNotificationsApi from "@/api/notificationsApi";
 import * as dNotificationsApi from "@/modules/b2c/notifications/doors/notificationsApi";
@@ -52,7 +51,6 @@ import * as oEnterpriseNavIcons from "@/components/icons/EnterpriseNavIcons";
 import * as dEnterpriseNavIcons from "@/modules/foundation/ui/doors/EnterpriseNavIcons";
 import * as oSidebarIcons from "@/components/icons/SidebarIcons";
 import * as dSidebarIcons from "@/modules/foundation/ui/doors/SidebarIcons";
-import * as oAuthMessages from "@/lib/authMessages";
 import * as dAuthMessages from "@/modules/foundation/session/doors/authMessages";
 import * as oAuthRedirect from "@/lib/authRedirect";
 import * as dAuthRedirect from "@/modules/foundation/session/doors/authRedirect";
@@ -62,7 +60,6 @@ import * as oTicketAttachmentLink from "@/components/common/TicketAttachmentLink
 import * as nTicketAttachmentLink from "@/modules/b2c/support-chat/components/TicketAttachmentLink";
 import * as oChatApp from "@/app/(ai)/chatbot/_components/ChatApp";
 import * as nChatApp from "@/modules/b2c/support-chat/components/ChatApp";
-import type * as OldAuthTypes from "@/types/authTypes";
 import type * as DoorAuthTypes from "@/modules/foundation/session/doors/authTypes";
 import type { Notification as OldNotification } from "@/api/notificationsApi";
 import type { Notification as DoorNotification } from "@/modules/b2c/notifications/doors/notificationsApi";
@@ -83,7 +80,6 @@ const SAME: Array<[string, Mod, Mod, string[] | null]> = [
   ["@/lib/ticketCategories (support-chat relative)", oTicketCategories as Mod, nTicketCategories as Mod, null],
   ["@/api/dashboardApi", oDashboardApi as Mod, dDashboardApi as Mod, null],
   ["@/hooks/useNotificationStream", oUseNotificationStream as Mod, dUseNotificationStream as Mod, null],
-  ["@/hooks/useUnreadNotificationsCount", oUseUnreadNotificationsCount as Mod, dUseUnreadNotificationsCount as Mod, null],
   ["@/api/notificationsApi", oNotificationsApi as Mod, dNotificationsApi as Mod, null],
   ["@/lib/notificationRoute", oNotificationRoute as Mod, dNotificationRoute as Mod, null],
   ["@/api/userApi", oUserApi as Mod, dUserApi as Mod, null],
@@ -91,7 +87,6 @@ const SAME: Array<[string, Mod, Mod, string[] | null]> = [
   ["@/api/enhancerApi (getEnhancementHistory, added to the partial enhancer door)", oEnhancerApi as Mod, dEnhancerApi as Mod, ["getEnhancementHistory"]],
   ["@/components/icons/EnterpriseNavIcons", oEnterpriseNavIcons as Mod, dEnterpriseNavIcons as Mod, null],
   ["@/components/icons/SidebarIcons", oSidebarIcons as Mod, dSidebarIcons as Mod, null],
-  ["@/lib/authMessages", oAuthMessages as Mod, dAuthMessages as Mod, null],
   ["@/lib/authRedirect", oAuthRedirect as Mod, dAuthRedirect as Mod, null],
   ["@/lib/pendingVerification", oPendingVerification as Mod, dPendingVerification as Mod, null],
   ["@/components/common/TicketAttachmentLink", oTicketAttachmentLink as Mod, nTicketAttachmentLink as Mod, ["default"]],

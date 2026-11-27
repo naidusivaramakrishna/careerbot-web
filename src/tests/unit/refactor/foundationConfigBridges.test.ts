@@ -15,7 +15,6 @@ import { describe, expect, it } from "vitest";
 
 import * as oldConfigIndex from "@/config";
 import * as oldCompany from "@/config/company";
-import * as oldRoutes from "@/config/routes";
 import * as oldInternalPath from "@/lib/internalPath";
 
 import * as foundationConfig from "@/modules/foundation/config";

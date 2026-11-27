@@ -23,8 +23,6 @@ import type {
   TabType as OldTabType,
 } from "@/app/(jobs)/jobslogin/_components/JobsTabs";
 import * as oldTopPickCard from "@/app/(jobs)/jobslogin/_components/sidebar/TopPickCard";
-import * as oldCoverLetterListItem from "@/components/cover-letter/CoverLetterListItem";
-import type { CoverLetterListItemProps as OldCoverLetterListItemProps } from "@/components/cover-letter/CoverLetterListItem";
 
 // Only the two components that have no front-door name are imported from their moved leaf directly; the other four
 // are compared through the front door (keeps this test's own W6 boundary findings to the minimum).
@@ -56,13 +54,6 @@ const ITEMS: Array<[string, Mod, string, [Mod, string], string[]]> = [
     "jobs/sidebar/TopPickCard.tsx",
     [jobs as Mod, "TopPickCard"],
     [],
-  ],
-  [
-    "components/cover-letter/CoverLetterListItem.tsx",
-    oldCoverLetterListItem as Mod,
-    "cover-letter/components/CoverLetterListItem.tsx",
-    [newCoverLetterListItem as Mod, "default"],
-    ["CoverLetterListItemProps"],
   ],
 ];
 
@@ -122,7 +113,6 @@ describe(`b2c leaf batch 4 bridges (${AB})`, () => {
     expectTypeOf<OldTabType>().toEqualTypeOf<TabType>();
     expectTypeOf<OldSortType>().toEqualTypeOf<SortType>();
     expectTypeOf<OldFilterSort>().toEqualTypeOf<FilterSort>();
-    expectTypeOf<OldCoverLetterListItemProps>().toEqualTypeOf<CoverLetterListItemProps>();
     const tab: OldTabType = "saved";
     const sort: OldFilterSort = "most-recent";
     expect([tab, sort]).toEqual(["saved", "most-recent"]);

@@ -19,7 +19,6 @@ import * as oldTypes from "@/app/coding-test/_lib/types";
 import type { GradingResult as OldGradingResultType, ScoreBreakdown as OldScoreBreakdownType } from "@/app/coding-test/_lib/types";
 import * as oldUi from "@/app/coding-test/_lib/ui";
 import * as oldGradingResult from "@/components/coding-test/GradingResult";
-import * as oldScoreBreakdown from "@/components/coding-test/ScoreBreakdown";
 import * as oldCodingPerformance from "@/components/interview/CodingPerformanceSection";
 import type { CodingRoundData as OldCodingRoundData } from "@/components/interview/CodingPerformanceSection";
 import * as coding from "@/modules/assessment-runner/coding";
@@ -59,7 +58,6 @@ describe(`coding + kit bridges (${AB})`, () => {
     expect(names(oldTypes as Mod)).toEqual(["CRITERION_ORDER"]);
     expect(names(oldUi as Mod)).toEqual(["DIFFICULTIES", "DIFFICULTY_BADGE", "LANGUAGES", "MONACO_LANGUAGE", "normalizeScore"]);
     expect(names(oldGradingResult as Mod)).toEqual(["default"]);
-    expect(names(oldScoreBreakdown as Mod)).toEqual(["default"]);
     expect(names(oldCodingPerformance as Mod)).toEqual(["CodingPerformanceSection"]);
   });
 
@@ -71,7 +69,6 @@ describe(`coding + kit bridges (${AB})`, () => {
       expect((oldUi as Mod)[n]).toBe((coding as Mod)[n]);
     }
     expect(oldGradingResult.default).toBe((kit as Mod).GradingResult);
-    expect(oldScoreBreakdown.default).toBe((kit as Mod).ScoreBreakdown);
     expect(oldCodingPerformance.CodingPerformanceSection).toBe((kit as Mod).CodingPerformanceSection);
   });
 

@@ -17,7 +17,6 @@ import * as oldPasswordRequirements from "@/components/PasswordRequirements";
 import * as oldTenantContext from "@/contexts/TenantContext";
 import * as oldUseCurrentUserId from "@/hooks/useCurrentUserId";
 import * as oldUseEmailForm from "@/hooks/useEmailForm";
-import * as oldAuthTypes from "@/types/authTypes";
 
 import * as sessionUi from "@/modules/foundation/session-ui";
 

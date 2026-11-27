@@ -24,7 +24,6 @@ import oldScoreBreakdown from "@/app/(jobs)/jobmatch/_components/analysis/ScoreB
 import doorScoreBreakdown from "@/modules/b2c/jobmatch/doors/ScoreBreakdown";
 import oldMatchPenalties from "@/app/(jobs)/jobmatch/_components/analysis/MatchPenalties";
 import doorMatchPenalties from "@/modules/b2c/jobmatch/doors/MatchPenalties";
-import * as oldTracing from "@/lib/tracing";
 import * as httpTracing from "@/modules/foundation/http/tracing";
 import * as doorTracing from "@/modules/foundation/tracing/doors/tracing";
 import * as httpCorrelationId from "@/modules/foundation/http/correlationId";

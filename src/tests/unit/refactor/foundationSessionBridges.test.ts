@@ -15,13 +15,11 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import * as oldAccountChange from "@/lib/accountChange";
-import * as oldAuthMessages from "@/lib/authMessages";
 import * as oldAuthRedirect from "@/lib/authRedirect";
 import * as oldCookieUtils from "@/lib/cookieUtils";
 import * as oldPasswordPolicy from "@/lib/passwordPolicy";
 import * as oldPendingVerification from "@/lib/pendingVerification";
 import * as oldTenantStorage from "@/lib/tenantStorage";
-import * as oldUserRefreshCoordinator from "@/lib/userRefreshCoordinator";
 
 import * as session from "@/modules/foundation/session";
 
@@ -30,10 +28,8 @@ type Mod = Record<string, unknown>;
 const OLD: Array<[string, Mod, string[]]> = [
   ["lib/tenantStorage", oldTenantStorage as Mod, ["clearTenantId", "generateTenantId", "getTenantByEmail", "getTenantId", "setTenantForEmail", "setTenantId"]],
   ["lib/authRedirect", oldAuthRedirect as Mod, ["AUTH_REDIRECT_STORAGE_KEY", "DEFAULT_AUTH_REDIRECT", "getStoredAuthRedirect", "sanitizeAuthRedirect"]],
-  ["lib/userRefreshCoordinator", oldUserRefreshCoordinator as Mod, ["coordinatedUserRefreshPost"]],
   ["lib/accountChange", oldAccountChange as Mod, ["announceAccountChanged", "onAccountChanged"]],
   ["lib/cookieUtils", oldCookieUtils as Mod, ["sanitiseCookie"]],
-  ["lib/authMessages", oldAuthMessages as Mod, ["AUTH_ERROR_MESSAGES", "mapAuthError"]],
   ["lib/passwordPolicy", oldPasswordPolicy as Mod, ["PASSWORD_REQUIREMENTS", "getPasswordRequirements", "validatePassword"]],
   [
     "lib/pendingVerification",

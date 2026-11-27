@@ -10,7 +10,6 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import oldRichTextEditor from "@/components/common/Richtexteditor";
 import leafRichTextEditor from "@/modules/foundation/ui/Richtexteditor";
 import doorRichTextEditor from "@/modules/foundation/ui/doors/Richtexteditor";
 import * as oldSetSafe from "@/lib/setSafeInnerHTML";

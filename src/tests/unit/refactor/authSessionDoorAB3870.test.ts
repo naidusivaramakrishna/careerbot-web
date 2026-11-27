@@ -37,7 +37,6 @@ import * as nRecruiter from "@/modules/b2c/recruiter-legacy/api/recruiterAuthApi
 import * as fRecruiter from "@/modules/b2c/recruiter-legacy";
 import * as oHttp from "@/lib/http";
 import * as dHttp from "@/modules/foundation/http/doors/http";
-import type * as OldRecruiterTypes from "@/types/recruiterAuthTypes";
 import type * as NewRecruiterTypes from "@/modules/b2c/recruiter-legacy/api/recruiterAuthTypes";
 import type * as FrontRecruiterTypes from "@/modules/b2c/recruiter-legacy";
 
@@ -127,11 +126,11 @@ describe("AB#3870 signIn / signOut door: one object per name", () => {
     expect(Object.is(dHttp.httpClient, oHttp.httpClient)).toBe(true);
   });
 
-  it("the recruiter auth types are the same types at the old path, the leaf and the front door (compile-time check, tsc)", () => {
-    const a: OldRecruiterTypes.RecruiterAuthResponse = {} as NewRecruiterTypes.RecruiterAuthResponse;
+  it("the recruiter auth types are the same types at the leaf and the front door (compile-time check, tsc)", () => {
+    const a: FrontRecruiterTypes.RecruiterAuthResponse = {} as NewRecruiterTypes.RecruiterAuthResponse;
     const b: NewRecruiterTypes.RecruiterSignupData = {} as FrontRecruiterTypes.RecruiterSignupData;
-    const c: FrontRecruiterTypes.RecruiterLoginData = {} as OldRecruiterTypes.RecruiterLoginData;
-    const d: FrontRecruiterTypes.FormErrors = {} as OldRecruiterTypes.FormErrors;
+    const c: FrontRecruiterTypes.RecruiterLoginData = {} as NewRecruiterTypes.RecruiterLoginData;
+    const d: FrontRecruiterTypes.FormErrors = {} as NewRecruiterTypes.FormErrors;
     expect([a, b, c, d].length).toBe(4);
   });
 });

@@ -12,7 +12,6 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import * as oldMockTestApi from "@/api/mockTestApi";
 import * as oldOwnAvatar from "@/app/(interview)/mock-interview/_lib/ownAvatar";
 import * as oldOwnAvatarChoice from "@/app/(interview)/mock-interview/_components/OwnAvatarChoice";
 

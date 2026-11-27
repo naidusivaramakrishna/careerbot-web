@@ -27,7 +27,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { SRC, factsOf, resolveSpec, walkTest } from "./mockWalkAB3690";
 
 import * as oNav from "@/lib/resumeNavMemory";
-import * as oReset from "@/lib/resumeNavMemoryReset";
 import * as oAccount from "@/lib/accountChange";
 import * as nNav from "@/modules/candidate-features/ats/store/resumeNavMemory";
 import * as nReset from "@/modules/foundation/session/resumeNavMemoryReset";
@@ -64,7 +63,6 @@ const ACCOUNT_NAMES = ["announceAccountChanged", "onAccountChanged"];
 // [name, base runtime names, modules that must hand out the very same values]
 const SAME: Array<[string, string[], Mod[]]> = [
   ["resumeNavMemory (old path, leaf)", NAV_NAMES, [oNav as Mod, nNav as Mod]],
-  ["resumeNavMemoryReset (old path, leaf, door)", RESET_NAMES, [oReset as Mod, nReset as Mod, dReset as Mod]],
   ["accountChange (old path, leaf, door, front door)", ACCOUNT_NAMES, [oAccount as Mod, nAccount as Mod, dAccount as Mod]],
 ];
 

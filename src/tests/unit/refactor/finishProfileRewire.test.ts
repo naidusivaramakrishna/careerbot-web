@@ -18,15 +18,11 @@ import * as oldLogger from "@/lib/logger";
 import * as doorLogger from "@/modules/foundation/logger/doors/logger";
 import * as oldHttp from "@/lib/http";
 import * as doorHttp from "@/modules/foundation/http/doors/http";
-import * as oldModal from "@/components/common/Modal";
 import * as doorModal from "@/modules/foundation/ui/doors/Modal";
 import * as oldTabs from "@/components/common/Tabs";
 import * as doorTabs from "@/modules/foundation/ui/doors/Tabs";
-import * as oldMulti from "@/components/common/MultiSelectAutocomplete";
 import * as doorMulti from "@/modules/foundation/ui/doors/MultiSelectAutocomplete";
-import * as oldCombobox from "@/components/SearchableCombobox";
 import * as doorCombobox from "@/modules/foundation/ui/doors/SearchableCombobox";
-import * as oldDateHelpers from "@/utils/dateHelpers";
 import * as doorDateHelpers from "@/modules/foundation/utils/doors/dateHelpers";
 import * as oldFormatDate from "@/utils/formatDate";
 import * as leafFormatDate from "@/modules/foundation/utils/formatDate";
@@ -37,7 +33,6 @@ import * as oldResumeParsingApi from "@/api/resumeParsingApi";
 import * as doorResumeParsingApi from "@/modules/candidate-features/resume-core/doors/resumeParsingApi";
 import * as oldUserApi from "@/api/userApi";
 import * as newUserApi from "@/modules/candidate-features/profile/userApi";
-import * as oldEducationData from "@/utils/education-data";
 import * as newEducationData from "@/modules/candidate-features/profile/education-data";
 import * as oldBulletPoints from "@/lib/bulletPoints";
 import * as newBulletPoints from "@/modules/candidate-features/profile/bulletPoints";
@@ -65,17 +60,12 @@ const USER_API_NAMES = [
 const SAME: Array<[string, Mod, Mod, string[]]> = [
   ["@/lib/logger", oldLogger as Mod, doorLogger as Mod, ["logger", "default"]],
   ["@/lib/http", oldHttp as Mod, doorHttp as Mod, ["default"]],
-  ["@/components/common/Modal", oldModal as Mod, doorModal as Mod, ["default"]],
   ["@/components/common/Tabs", oldTabs as Mod, doorTabs as Mod, ["default"]],
-  ["@/components/common/MultiSelectAutocomplete", oldMulti as Mod, doorMulti as Mod, ["default"]],
-  ["@/components/SearchableCombobox", oldCombobox as Mod, doorCombobox as Mod, ["SearchableCombobox"]],
-  ["@/utils/dateHelpers", oldDateHelpers as Mod, doorDateHelpers as Mod, ["toISODate"]],
   ["@/utils/formatDate", oldFormatDate as Mod, doorFormatDate as Mod, ["formatDateRange"]],
   ["@/modules/foundation/utils/formatDate", leafFormatDate as Mod, doorFormatDate as Mod, ["formatDateRange"]],
   ["@/utils/parseWarnings", oldParseWarnings as Mod, doorParseWarnings as Mod, ["notifyOcrOutOfTime"]],
   ["@/api/resumeParsingApi", oldResumeParsingApi as Mod, doorResumeParsingApi as Mod, ["extractResume"]],
   ["@/api/userApi", oldUserApi as Mod, newUserApi as Mod, USER_API_NAMES],
-  ["@/utils/education-data", oldEducationData as Mod, newEducationData as Mod, ["degrees", "streams"]],
   ["@/lib/bulletPoints", oldBulletPoints as Mod, newBulletPoints as Mod, ["appendBulletToHtmlList", "bulletPointsToHtmlList"]],
   ["@/app/(user)/profile/_utils/resumeMapper", oldResumeMapper as Mod, newResumeMapper as Mod, ["mapResumeToProfile"]],
 ];

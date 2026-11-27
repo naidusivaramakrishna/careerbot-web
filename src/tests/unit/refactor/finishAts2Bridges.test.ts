@@ -23,7 +23,6 @@ import * as oResumeAts from "@/api/resumeatsapi";
 import * as oStore from "@/lib/atsAnalysisStore";
 import * as oPrompt from "@/components/common/TargetRolePrompt";
 import * as oTargetRole from "@/utils/targetRole";
-import * as oJobsTargetRole from "@/modules/b2c/jobs/targetRole";
 
 import * as nResumeAts from "@/modules/candidate-features/ats/api/resumeatsapi";
 import * as nStore from "@/modules/candidate-features/ats/store/atsAnalysisStore";

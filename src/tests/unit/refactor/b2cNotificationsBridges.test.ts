@@ -17,7 +17,6 @@ import { describe, expect, it, vi } from "vitest";
 import * as oldNotificationsApi from "@/api/notificationsApi";
 import * as oldUseNotificationStream from "@/hooks/useNotificationStream";
 import * as oldUseNotificationsList from "@/hooks/useNotificationsList";
-import * as oldUseUnreadNotificationsCount from "@/hooks/useUnreadNotificationsCount";
 import * as oldNotificationRoute from "@/lib/notificationRoute";
 
 import * as notifications from "@/modules/b2c/notifications";
@@ -37,12 +36,6 @@ const OLD: Array<[string, Mod, string[], string]> = [
   ],
   ["hooks/useNotificationStream.ts", oldUseNotificationStream as Mod, ["useNotificationStream"], "useNotificationStream"],
   ["hooks/useNotificationsList.ts", oldUseNotificationsList as Mod, ["useNotificationsList"], "useNotificationsList"],
-  [
-    "hooks/useUnreadNotificationsCount.ts",
-    oldUseUnreadNotificationsCount as Mod,
-    ["useUnreadNotificationsCount"],
-    "useUnreadNotificationsCount",
-  ],
   [
     "lib/notificationRoute.ts",
     oldNotificationRoute as Mod,

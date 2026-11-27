@@ -22,7 +22,6 @@ import * as oldJobsApi from "@/api/jobsApi";
 import * as newJobsApi from "@/modules/b2c/jobs/jobsApi";
 import * as oldJobTracking from "@/utils/jobTracking";
 import * as newJobTracking from "@/modules/b2c/jobs/jobTracking";
-import * as oldJobIdHelper from "@/utils/jobIdHelper";
 import * as newJobIdHelper from "@/modules/b2c/jobs/jobIdHelper";
 import * as oldHttp from "@/lib/http";
 import * as doorHttp from "@/modules/foundation/http/doors/http";
@@ -42,7 +41,6 @@ import * as oldUseCurrentUserId from "@/hooks/useCurrentUserId";
 import * as doorUseCurrentUserId from "@/modules/foundation/session-ui/doors/useCurrentUserId";
 import * as oldInsightsApi from "@/api/insightsApi";
 import * as doorInsightsApi from "@/modules/b2c/dashboard/doors/insightsApi";
-import * as oldJobApplication from "@/utils/jobApplication";
 import * as newJobApplication from "@/modules/b2c/jobs/jobApplication";
 import * as oldLogger from "@/lib/logger";
 import * as newLogger from "@/modules/foundation/logger";
@@ -59,7 +57,6 @@ const SAME: Array<[string, Mod, Mod, string[]]> = [
   ["@/api/jobsApi", oldJobsApi as Mod, newJobsApi as Mod, ["getJobById"]],
   ["@/utils/jobTracking", oldJobTracking as Mod, newJobTracking as Mod,
     ["getApplicationHistory", "getSavedJobs", "removeApplication", "removeSavedJob"]],
-  ["@/utils/jobIdHelper", oldJobIdHelper as Mod, newJobIdHelper as Mod, ["isValidBackendJobId"]],
   // AB#3494 split doors
   ["@/lib/http", oldHttp as Mod, doorHttp as Mod, ["httpClient", "default"]],
   ["@/lib/correlationId", oldCorrelationId as Mod, doorCorrelationId as Mod, ["getCorrelationId"]],
@@ -72,7 +69,6 @@ const SAME: Array<[string, Mod, Mod, string[]]> = [
   ["@/utils/validators", oldValidators as Mod, doorValidators as Mod, ["getSafeExternalUrl"]],
   // AB#3655 finish b2c/jobs rewire
   ["@/api/insightsApi", oldInsightsApi as Mod, doorInsightsApi as Mod, ["getMatchExplanation", "getTrendingSkills", "default"]],
-  ["@/utils/jobApplication", oldJobApplication as Mod, newJobApplication as Mod, ["applyToJob"]],
   ["@/lib/logger", oldLogger as Mod, newLogger as Mod, ["default"]],
 ];
 

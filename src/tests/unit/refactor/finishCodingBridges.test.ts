@@ -4,7 +4,6 @@
  */
 import { describe, it, expect } from "vitest";
 import * as oldPractice from "@/modules/candidate-features/practice/config/codingTest";
-import * as oldSrc from "@/config/codingTest";
 import * as moved from "@/modules/assessment-runner/coding/config/codingTest";
 import * as practice from "@/modules/candidate-features/practice";
 import * as doorTenant from "@/modules/foundation/session/doors/tenantStorage";

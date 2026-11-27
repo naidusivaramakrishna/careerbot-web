@@ -22,7 +22,6 @@ import * as oldScoreSectionRouting from "@/app/(resume)/builder/creation/_utils/
 import type { ScoreSectionAction as OldScoreSectionAction } from "@/app/(resume)/builder/creation/_utils/scoreSectionRouting";
 import * as oldSectionPayloadKeys from "@/app/(resume)/builder/creation/_utils/sectionPayloadKeys";
 import * as oldTypography from "@/app/(resume)/builder/creation/_utils/typography";
-import * as oldRoles from "@/types/roles";
 
 import * as resumeBuilder from "@/modules/candidate-features/resume-builder";
 import type { ScoreSectionAction } from "@/modules/candidate-features/resume-builder";
@@ -36,7 +35,6 @@ const B = "app/(resume)/builder/creation";
 
 // [old path under src/ (with extension), old module, runtime names at base df521e82, moved leaf under ZONE (with extension)]
 const ITEMS: Array<[string, Mod, string[], string]> = [
-  ["types/roles.ts", oldRoles as Mod, ["roles"], "data/roles.ts"],
   [`${B}/_utils/scoreSectionRouting.ts`, oldScoreSectionRouting as Mod, ["getScoreSectionAction"], "creation/_utils/scoreSectionRouting.ts"],
   [
     `${B}/_utils/typography.ts`,

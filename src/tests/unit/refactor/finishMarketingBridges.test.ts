@@ -18,7 +18,6 @@ import * as authLeaf from "@/modules/foundation/auth/authApi";
 import * as doorImageUtils from "@/modules/foundation/utils/doors/imageUtils";
 import * as doorTenantContext from "@/modules/foundation/session-ui/doors/TenantContext";
 import * as doorAuthRedirect from "@/modules/foundation/session/doors/authRedirect";
-import * as oldBlogFormat from "@/lib/blogFormat";
 import * as blogFormat from "@/modules/b2c/marketing/blogFormat";
 
 type Mod = Record<string, unknown>;

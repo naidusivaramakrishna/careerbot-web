@@ -20,7 +20,6 @@ import { SYNC_AB3897_ADDED_NAMES } from "./syncAB3897";
 
 import * as oldTemplateImages from "@/app/(resume)/templates/_constants/templateImages";
 import * as oldDomainSectionOrder from "@/app/(resume)/templates/_utils/domainSectionOrder";
-import * as oldCodingTest from "@/config/codingTest";
 import * as oldReportPagination from "@/lib/reportPagination";
 import type { PageSlice as OldPageSlice } from "@/lib/reportPagination";
 import * as oldNetworkError from "@/utils/networkError";
@@ -39,7 +38,6 @@ const ZONE = "modules/candidate-features";
 // [old path under src/ (with extension), old module, runtime names at base 3903a640, moved leaf under ZONE (with extension), front door]
 const ITEMS: Array<[string, Mod, string[], string, Mod]> = [
   ["utils/networkError.ts", oldNetworkError as Mod, ["NETWORK_FAILURE_MESSAGE", "isNetworkFetchFailure"], "ats/networkError.ts", ats as Mod],
-  ["config/codingTest.ts", oldCodingTest as Mod, ["CODING_TEST_API"], "practice/config/codingTest.ts", practice as Mod],
   ["lib/reportPagination.ts", oldReportPagination as Mod, ["paginateImage"], "practice/reportPagination.ts", practice as Mod],
   [
     "app/(resume)/templates/_utils/domainSectionOrder.ts",
