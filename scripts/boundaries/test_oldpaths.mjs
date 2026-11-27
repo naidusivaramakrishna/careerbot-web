@@ -5,11 +5,12 @@
 // Each case builds a small git repo in a temp folder (base commit, PR branches, merges, reverts) and runs the real gate.
 // (Named test_*.mjs, not *.test.mjs, so vitest does not collect this node:test file.)
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { after, test } from "node:test";
+import { fileURLToPath } from "node:url";
 
 import { analyzeFile, gate, loadTs, parseArgs, resolver, run, textSurfaceUses } from "./oldpaths.mjs";
 import { isBridgeText } from "./report.mjs";
@@ -123,6 +124,25 @@ test("oldpaths: CLI arguments", () => {
   assert.match(parseArgs(["scan", "--base", "x"]).error, /work tree only/);
   const lines = [];
   assert.equal(run(["bogus"], process.cwd(), (l) => lines.push(l)), 2);
+});
+
+test("report.mjs as the CLI entry loads the old-path counter and exits (no import cycle under its top-level await)", () => {
+  // report.mjs imports oldpaths.mjs while its own top-level await is pending: a static import back from a Stage 5 module would
+  // deadlock (node exit 13), which only the real CLI entry shows (test_report.mjs imports report.mjs, so it cannot see it).
+  const here = path.dirname(fileURLToPath(import.meta.url));
+  for (const f of ["oldpaths.mjs", "stage5-rewire.mjs", "stage5-rows.mjs", "bridge-rule.mjs"]) {
+    assert.doesNotMatch(readFileSync(path.join(here, f), "utf8"), /from\s+["']\.\/report\.mjs["']/, `${f} must not import report.mjs`);
+  }
+  const dir = mkdtempSync(path.join(os.tmpdir(), "oldpaths-report-entry-"));
+  dirs.push(dir);
+  writeFileSync(path.join(dir, "eslint.boundaries.config.mjs"), "export const ZONES = [\"foundation\"];\nexport default [];\n");
+  mkdirSync(path.join(dir, "src/lib"), { recursive: true });
+  mkdirSync(path.join(dir, "src/modules/foundation/x"), { recursive: true });
+  writeFileSync(path.join(dir, "src/modules/foundation/x/real.js"), "export const real = 1;\n");
+  writeFileSync(path.join(dir, "src/lib/a.js"), `${MARK}export * from "../modules/foundation/x/real.js";\n`);
+  const r = spawnSync(process.execPath, [path.join(here, "report.mjs")], { cwd: dir, encoding: "utf8", timeout: 120_000 });
+  assert.equal(r.status, 0, `${r.stdout}\n${r.stderr}`);
+  assert.match(r.stdout, /^old-path bridges 1, uses 0 /m);
 });
 
 test("G5: a rev that does not resolve fails closed", () => {

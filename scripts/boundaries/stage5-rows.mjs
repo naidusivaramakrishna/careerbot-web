@@ -16,6 +16,9 @@ import path from "node:path";
 export const ROWS_DIR = "src/tests/unit/refactor/stage5-rows";
 export const ROWS_NAME = /^(\d+)-(\d+)\.json$/;
 
+/** @typedef {{ file: string, line: number, before: string, after: string | null, prev?: string | null, next?: string | null }} Stage5Row */
+/** @typedef {{ name: string, pr: number, rows: Stage5Row[] }} Stage5List */
+
 const isStr = (x) => typeof x === "string";
 
 /** Problems with one rows file ([] when valid). */
@@ -43,10 +46,15 @@ export function rowsProblems(name, data) {
   return out;
 }
 
-/** Every rows file under `root` (newest PR first). Throws on an unreadable or invalid file. */
+/**
+ * Every rows file under `root` (newest PR first). Throws on an unreadable or invalid file.
+ * @param {string} [root]
+ * @returns {Stage5List[]}
+ */
 export function readRowsDir(root = process.cwd()) {
   const dir = path.join(root, ROWS_DIR);
   if (!existsSync(dir)) return [];
+  /** @type {Stage5List[]} */
   const lists = [];
   for (const name of readdirSync(dir)) {
     if (name.startsWith(".")) continue;
@@ -102,7 +110,13 @@ function undoList(file, text, list) {
   return lines.join("\n");
 }
 
-/** `text` of repo file `file` ("src/...") with every list's rows put back, newest list first. */
+/**
+ * `text` of repo file `file` ("src/...") with every list's rows put back, newest list first.
+ * @param {string} file
+ * @param {string} text
+ * @param {Stage5List[]} lists
+ * @returns {string}
+ */
 export function undoRows(file, text, lists) {
   return lists.reduce((t, list) => undoList(file, t, list), text);
 }

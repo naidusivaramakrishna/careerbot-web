@@ -45,7 +45,9 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { isBridgeText } from "./report.mjs";
+// the one bridge rule (report.mjs re-exports it); NOT imported from report.mjs: report.mjs loads this file while its own
+// top-level await is pending, and a static import back would deadlock (node exit 13)
+import { isBridgeText } from "./bridge-rule.mjs";
 
 export const DELETED_DIR = "scripts/boundaries/stage5-deleted";
 export const REVERTED_DIR = "scripts/boundaries/stage5-reverted";
