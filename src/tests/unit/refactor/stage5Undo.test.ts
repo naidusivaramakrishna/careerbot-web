@@ -11,7 +11,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { undoRows } from "../../../../scripts/boundaries/stage5-rows.mjs";
-import { readFileSync, stage5GitGrep, stage5Key, stage5Lists, stage5Undo } from "./stage5Undo";
+import { readFileSync, stage5GitGrepWith, stage5Key, stage5Lists, stage5Undo } from "./stage5Undo";
 
 const ROOT = process.cwd();
 
@@ -34,11 +34,26 @@ describe("stage5Undo (web Stage 5 B0)", () => {
     expect(Buffer.isBuffer(buf) && buf.equals(fsReadFileSync(join(ROOT, "package.json")))).toBe(true);
   });
 
-  it("stage5GitGrep is `git grep` itself while no rows file exists (same list, same exit-1 error when nothing matches)", () => {
-    if (stage5Lists().length) return; // with rows it adds the Stage 5 view; the calibration in the B0 PR proves that path
-    const args = ["-l", "--untracked", "-F", "-e", "stage5GitGrep", "--", "src/tests/unit/refactor"];
-    expect(stage5GitGrep(args, { cwd: ROOT, encoding: "utf8" })).toBe(execFileSync("git", ["grep", ...args], { cwd: ROOT, encoding: "utf8" }));
-    expect(() => stage5GitGrep(["-lE", "zz-no-such-text-[0-9]{40}", "--", "src/lib"])).toThrow(expect.objectContaining({ status: 1 }));
+  it("stage5GitGrep is `git grep` itself without rows (same list, same exit-1 error when nothing matches)", () => {
+    const args = ["-l", "--untracked", "-F", "-e", "stage5GitGrepWith", "--", "src/tests/unit/refactor"];
+    expect(stage5GitGrepWith([], args, { cwd: ROOT, encoding: "utf8" })).toBe(execFileSync("git", ["grep", ...args], { cwd: ROOT, encoding: "utf8" }));
+    expect(() => stage5GitGrepWith([], ["-lE", "zz-no-such-text-[0-9]{40}", "--", "src/lib"])).toThrow(expect.objectContaining({ status: 1 }));
+  });
+
+  it("stage5GitGrep with rows matches a file on its undone text: adds, drops, pathspecs, -F and -E; other options throw", () => {
+    // fixture rows on a real file: pretend its stage5Undo line was "// <OLD>" before Stage 5 (OLD is built from parts, so no file holds it)
+    const file = "src/tests/unit/refactor/stage5Undo.ts";
+    const lines = fsReadFileSync(join(ROOT, file), "utf8").split("\n");
+    const at = lines.findIndex((l) => l.startsWith("export const stage5Undo = "));
+    const OLD = ["zz", "Stage5", "Old", "Marker"].join("");
+    const lists = [{ name: "1-1.json", pr: 1, rows: [{ file, line: at + 1, before: `// ${OLD}`, after: lines[at] }], handEdits: [] }];
+    const grep = (args: string[]) => stage5GitGrepWith(lists, args, { cwd: ROOT, encoding: "utf8" });
+    expect(grep(["-l", "-F", "-e", OLD, "--", file])).toBe(`${file}\n`); // added: only the undone text has it
+    expect(grep(["-lE", `zzStage5Old[A-Z]arker`, "--", "src/tests/*.ts"])).toBe(`${file}\n`); // -E, a glob pathspec
+    expect(() => grep(["-l", "-F", lines[at].slice(0, 40), "--", file])).toThrow(expect.objectContaining({ status: 1 })); // dropped
+    expect(() => grep(["-l", "-F", "-e", OLD, "--", "src/lib"])).toThrow(expect.objectContaining({ status: 1 })); // outside the pathspec
+    expect(() => grep(["-l", "-i", "-F", OLD, "--", file])).toThrow(/unsupported git grep option -i/);
+    expect(() => grep(["-F", OLD, "--", file])).toThrow(/expected -l/);
   });
 
   it("keys: absolute and repo paths under src/; anything else is a wiring mistake", () => {

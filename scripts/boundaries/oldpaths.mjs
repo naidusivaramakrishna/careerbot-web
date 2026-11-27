@@ -4,14 +4,16 @@
 // Plan: refactor-work/web-stage5-bridge-inventory.md sec. 5 (B0). Tests: scripts/boundaries/test_oldpaths.mjs, run by
 // test_report.mjs (npm run test:boundaries), so the required "Lint and Build" check runs them.
 //
-// An OLD PATH is a Stage 3 bridge: a file under src/ whose first 5 lines contain "@refactor-bridge" (report.mjs
-// isBridgeText, the one shared rule). A USE of an old path is, in any tracked code file outside reviews/ and outside the
-// bridge files themselves:
-//   import / export-from (type-only included), import x = require(), `typeof import()`, import(), require(),
-//   vi./jest. mock, doMock, unmock, doUnmock, importActual, importMock, requireActual, requireMock,
-//   a string literal (const-folded templates included) naming the bridge as "@/...", "src/..." or a src-relative path with
-//   a code extension, and a file-system path (path.join/resolve of __dirname, process.cwd() or a constant built from
-//   them, or a plain "src/..." folder string) naming a bridge file or a folder that holds a bridge;
+// An OLD PATH is a Stage 3 bridge: a file under src/ whose first 5 lines carry the bridge marker (isBridgeText of
+// bridge-rule.mjs, re-exported by report.mjs: the one shared rule). A USE of an old path is, in any tracked code file
+// outside reviews/ and outside the bridge files themselves:
+//   import / export-from (type-only included; "./x.js" for x.ts too), import x = require(), `typeof import()`, import(),
+//   require(), vi./jest. mock, doMock, unmock, doUnmock, importActual, importMock, requireActual, requireMock,
+//   a string literal (const-folded templates included) naming the bridge as "@/...", "src/...", "./src/..." (repo root),
+//   a relative path with a code extension or a src-relative path with a code extension, and a file-system path
+//   (path.join/resolve of __dirname, process.cwd() or a constant built from them, or a plain "src/..." folder string)
+//   naming a bridge file or a folder of mostly bridges (at least half of its direct code files); a path with a computed
+//   tail counts when any bridge lies below its literal prefix;
 // plus the executed text surfaces: package.json scripts, .github/workflows `run:` lines and dockerfile/Dockerfile*.
 // Comments, docs (*.md, *.txt), tests/**/*.py, scripts/split-pr.sh and the Stage 5 tool files themselves (TOOL_FILES:
 // their rules and fixtures name src/ paths by design) are never read.
@@ -21,18 +23,20 @@
 //   G1 a key (importing file, old path, kind) whose count at head is higher than at base. Keys follow renames
 //      (git diff -M base..head). Removals always pass; there is no allowlist file. Guard tests
 //      (src/tests/unit/refactor/**) are exempt from G1 and G4.
-//   G2 deleted stays deleted: scripts/boundaries/stage5-deleted/*.txt (one old path per line, '#' comments) merged with
-//      the base's set. Removing a file or a line fails; a listed path must not exist; any specifier, string, fs path or
-//      text-surface token naming a listed path (or a gone folder that held one) fails, resolved or not.
+//   G2 deleted stays deleted: scripts/boundaries/stage5-deleted/<pr>-<ado>.txt (one old path per line, '#' comments; any
+//      other file name there fails) merged with the base's set. Removing a file or a line fails; a listed path must not
+//      exist; a bridge the PR deletes must be listed (or renamed); any specifier, string, fs path or text-surface token
+//      naming a listed path (or a gone folder that held one) fails, resolved or not.
 //   G3 bypassed mocks: a (test, old path B) pair where the test mocks B and its runtime import closure (fully mocked
 //      modules not entered, B not entered) reaches B's literal target (chains followed) while the target itself is not
 //      mocked. A pair at head that is not at base fails (so the head count can never be higher than the base count).
 //      Catches an A rewire before its T PR and a T revert after its A PR.
-//   G4 a new computed import()/require()/mock specifier (outside guard tests) whose static prefix is a folder that holds
-//      a bridge; keyed and counted like G1.
-//   G5 the check cannot run (crash, 0 files scanned, typescript missing, a rev that does not resolve): fail.
-//   G6 reverts: a stage5-reverted/*.txt file ADDED by the PR names the reverted merge SHA(s). Each must be a merge on the
-//      base's first-parent history. The gate scans that merge's first parent and the merge itself and allows exactly the
+//   G4 a new computed import()/require()/mock specifier (outside guard tests) whose static prefix (leading const spans
+//      folded) is an old root: "src" or a folder above an old-path bridge outside src/modules; keyed and counted like G1.
+//   G5 the check cannot run (crash, 0 files scanned, typescript missing, a rev that does not resolve, a file too large to
+//      read): fail.
+//   G6 reverts: a stage5-reverted/<pr>-<ado>.txt file ADDED by the PR names the reverted merge SHA(s). Each must be a merge
+//      on the base's first-parent history made after Stage 5 started (STAGE5_START). The gate scans that merge's first parent and the merge itself and allows exactly the
 //      inverse of its old-path delta: re-added G1/G4 uses, re-created paths and the removal of that merge's own
 //      stage5-deleted file (G2). G6 never lifts G3: revert the A PR before its T PR.
 // Draft PRs: the workflow downgrades ::error to ::warning (like the other gates).
@@ -51,10 +55,13 @@ import { isBridgeText } from "./bridge-rule.mjs";
 
 export const DELETED_DIR = "scripts/boundaries/stage5-deleted";
 export const REVERTED_DIR = "scripts/boundaries/stage5-reverted";
+const LIST_NAME = /^\d+-\d+\.txt$/;
+/** origin/develop2-refactor when Stage 5 started (B0 base, after #670): G6 reverts name merges after it. */
+export const STAGE5_START = "497b9edac0e1fa6ba0688375c3d0b30ce4459253";
 export const GUARD_DIR = "src/tests/unit/refactor/";
 const USAGE = "usage: node scripts/boundaries/oldpaths.mjs scan [--json out.json] | gate --base <rev> [--head <rev>] [--json out.json]";
 const CODE = /\.(ts|tsx|js|jsx|mjs|cjs|mts|cts)$/;
-const MAX_BYTES = 2_000_000;
+const MAX_BYTES = 8_000_000; // a larger wanted file is not read: the gate then fails G5 (it cannot check it)
 const EXTS = ["", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".d.ts", "/index.ts", "/index.tsx", "/index.js", "/index.jsx"];
 const MOCK_FNS = new Set(["mock", "doMock", "unmock", "doUnmock"]);
 const ACTUAL_FNS = new Set(["importActual", "importMock", "requireActual", "requireMock"]);
@@ -84,6 +91,7 @@ export function gitTree(root, rev) {
   const all = git(root, ["ls-tree", "-r", "-z", "--name-only", sha]).toString().split("\0").filter(Boolean);
   const want = all.filter(wanted);
   const text = new Map();
+  const skipped = [];
   if (want.length) {
     const out = git(root, ["cat-file", "--batch"], { input: want.map((p) => `${sha}:${p}\n`).join("") });
     let pos = 0;
@@ -94,10 +102,11 @@ export function gitTree(root, rev) {
       if (/ missing$/.test(header)) continue;
       const size = Number(header.split(" ")[2]);
       if (size <= MAX_BYTES) text.set(p, out.subarray(pos, pos + size).toString("utf8"));
+      else skipped.push(p);
       pos += size + 1;
     }
   }
-  return { label: rev, sha, files: new Set(all), text };
+  return { label: rev, sha, files: new Set(all), text, skipped };
 }
 
 /** The work tree at `root` (tracked files via git; a plain folder is walked, for fixtures). */
@@ -122,7 +131,7 @@ export function workTree(root) {
       if (statSync(path.join(root, p)).size <= MAX_BYTES) text.set(p, readFileSync(path.join(root, p), "utf8"));
     } catch { /* deleted in the work tree: not read */ }
   }
-  return { label: "work tree", sha: null, files: new Set(all.filter((p) => text.has(p) || !wanted(p))), text };
+  return { label: "work tree", sha: null, files: new Set(all.filter((p) => text.has(p) || !wanted(p))), text, skipped: [] };
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -180,6 +189,9 @@ export function resolver(files, extra = new Set()) {
     const b = specBase(spec, fromFile);
     if (b === null) return null;
     for (const e of EXTS) if (has(b + e)) return b + e;
+    // "bundler" resolution also takes "./x.js" for x.ts
+    const noJs = b.replace(/\.(m|c)?jsx?$/, "");
+    if (noJs !== b) for (const e of EXTS) if (has(noJs + e)) return noJs + e;
     return null;
   };
 }
@@ -213,7 +225,11 @@ function folder(ts, sf) {
 
 /** Static text before the first computed part of an expression ("" when it starts computed). */
 function staticPrefix(ts, e, ev) {
-  if (ts.isTemplateExpression(e)) return e.head.text;
+  if (ts.isTemplateExpression(e)) {
+    let s = e.head.text;
+    for (const span of e.templateSpans) { const v = ev(span.expression); if (v === null) return s; s += v + span.literal.text; }
+    return s;
+  }
   if (ts.isBinaryExpression(e) && e.operatorToken.kind === ts.SyntaxKind.PlusToken) {
     const l = ev(e.left);
     return l !== null ? l : staticPrefix(ts, e.left, ev);
@@ -225,7 +241,9 @@ const scriptKind = (ts, f) => (/\.[jt]sx$/.test(f) ? ts.ScriptKind.TSX : /\.(m|c
 
 /**
  * Everything the gate and the rewire tool need from one code file.
- * ctx: { ts, resolve(spec, from), isBridge(path), bridgeDirs: Set, deletedNames: (candidatePath) => listedPath|null }
+ * ctx: { ts, resolve(spec, from), isBridge(path), fsDirs: Set (folders mostly of bridges), underDirs: Set (folders with a bridge
+ *        below), rootDirs: Set (G4 old roots),
+ *        deletedNames: (candidatePath) => listedPath|null }
  * Returns { uses, computed, named, facts } where
  *   uses:     [{ old, kind, line, spec, start, end, node }]  start/end = the string literal's span (specifier uses only)
  *   computed: [{ dir, kind, line, prefix }]                     G4 candidates
@@ -329,7 +347,8 @@ export function analyzeFile(file, text, ctx) {
     for (const e of ["", ".ts", ".tsx", ".js", ".jsx"]) {
       if (!partial && ctx.isBridge(p + e)) { uses.push({ old: p + e, kind: "fs", line: lineOf(n), spec: p, start: -1, end: -1 }); return; }
     }
-    if (ctx.bridgeDirs.has(p)) uses.push({ old: `${p}/`, kind: "fs", line: lineOf(n), spec: p, start: -1, end: -1 });
+    // a computed tail can reach any bridge below the literal prefix; a complete folder path counts when it is mostly bridges
+    if (partial ? ctx.underDirs.has(p) : ctx.fsDirs.has(p)) uses.push({ old: `${p}/`, kind: "fs", line: lineOf(n), spec: p, start: -1, end: -1 });
   };
   const visit = (node) => {
     if (ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier)) {
@@ -382,7 +401,7 @@ export function analyzeFile(file, text, ctx) {
         } else if (ts.isTemplateExpression(a0) || ts.isBinaryExpression(a0) || ts.isIdentifier(a0)) {
           const prefix = staticPrefix(ts, a0, ev);
           const dir = prefix.includes("/") ? specBase(prefix.slice(0, prefix.lastIndexOf("/") + 1), file) : null;
-          if (dir && ctx.bridgeDirs.has(dir)) computed.push({ dir: `${dir}/`, kind, line: lineOf(node), prefix });
+          if (dir && ctx.rootDirs.has(dir)) computed.push({ dir: `${dir}/`, kind, line: lineOf(node), prefix });
           if (dir) name(dir, node, prefix);
         }
       }
@@ -399,6 +418,9 @@ export function analyzeFile(file, text, ctx) {
         nameSpec(s, node);
         let hit = null;
         if (s.startsWith("@/") || s.startsWith("src/")) hit = ctx.resolve(s, file);
+        // "./src/..." is read from the repo root (process.cwd()); "./x.ts" / "../x.ts" from the file's folder (new URL(.., import.meta.url))
+        if (!hit && s.startsWith("./src/")) { hit = ctx.resolve(s.slice(2), file); name(specBase(s.slice(2), file), node, s); }
+        if (!hit && (s.startsWith("./") || s.startsWith("../")) && CODE.test(s)) hit = ctx.resolve(s, file);
         if (!hit && !s.startsWith(".") && !s.startsWith("@") && s.includes("/") && !s.includes("://") && CODE.test(s)) {
           const h2 = ctx.resolve(`src/${s.replace(/^\/+/, "")}`, file);
           if (h2) { hit = h2; name(`src/${s.replace(/^\/+/, "")}`, node, s); }
@@ -407,7 +429,7 @@ export function analyzeFile(file, text, ctx) {
           uses.push({ old: hit, kind: "string", line: lineOf(node), spec: s, ...spanOf(ts.isTemplateExpression(node) ? null : node) });
         } else if (s.startsWith("src/") && !ts.isImportDeclaration(node.parent) && !ts.isExportDeclaration(node.parent)) {
           const p = path.posix.normalize(s).replace(/\/+$/, "");
-          if (ctx.bridgeDirs.has(p)) uses.push({ old: `${p}/`, kind: "fs", line: lineOf(node), spec: s, start: -1, end: -1 });
+          if (ctx.fsDirs.has(p)) uses.push({ old: `${p}/`, kind: "fs", line: lineOf(node), spec: s, start: -1, end: -1 });
         }
       }
     }
@@ -449,12 +471,11 @@ export function textSurfaceUses(file, text, ctx) {
     for (const m of l.matchAll(TOKEN)) {
       let tok = m[0];
       for (let k = 0; k < 3 && tok; k += 1) {
+        // a deleted path first (G2), as analyzeFile does: it may still resolve through the union of bridge sets
+        const hit = ctx.deletedNames ? ctx.deletedNames(specBase(tok, file)) : null;
+        if (hit) { named.push({ listed: hit, line: i + 1, text: tok }); break; }
         const r = ctx.resolve(tok, file);
         if (r && ctx.isBridge(r)) { uses.push({ old: r, kind: "text", line: i + 1, spec: tok, start: -1, end: -1 }); break; }
-        if (ctx.deletedNames) {
-          const hit = ctx.deletedNames(specBase(tok, file));
-          if (hit) { named.push({ listed: hit, line: i + 1, text: tok }); break; }
-        }
         tok = tok.replace(/[).\]]$/, "");
       }
     }
@@ -502,8 +523,23 @@ export function literalTargets(ts, texts, resolve, bridges) {
 export function scanTree(tree, { ts, union, deleted = null }) {
   const extra = new Set(union);
   const resolve = resolver(tree.files, extra);
-  const bridgeDirs = new Set();
-  for (const b of union) for (const d of ancestors(b)) bridgeDirs.add(d);
+  // fs folder uses (H14): a folder whose direct code files are mostly bridges (at least half) - it empties or disappears in
+  // Stage 5 (the resume sections folder: all bridges; the editor folder: 44 of 46). A mixed folder such as src/lib does not count.
+  const direct = new Map();
+  for (const p of tree.files) {
+    if (!CODE.test(p) || !p.startsWith("src/")) continue;
+    const d = path.posix.dirname(p);
+    const x = direct.get(d) || { all: 0, bridges: 0 };
+    x.all += 1;
+    if (union.has(p)) x.bridges += 1;
+    direct.set(d, x);
+  }
+  const fsDirs = new Set([...direct].filter(([, x]) => x.bridges > 0 && x.bridges * 2 >= x.all).map(([d]) => d));
+  const underDirs = new Set(); // every folder with a bridge somewhere below it (computed-tail reads)
+  for (const b of union) for (const d of ancestors(b)) underDirs.add(d);
+  // G4 roots: "src" and every folder above an old-path bridge (bridges outside src/modules; in-module shims are not old roots)
+  const rootDirs = new Set(["src"]);
+  for (const b of union) if (!b.startsWith("src/modules/")) for (const d of ancestors(b)) rootDirs.add(d);
   let deletedNames = null;
   if (deleted && deleted.size) {
     const exact = new Map();
@@ -519,7 +555,7 @@ export function scanTree(tree, { ts, union, deleted = null }) {
     }
     deletedNames = (cand) => (cand === null ? null : exact.get(cand) ?? gone.get(cand) ?? null);
   }
-  const ctx = { ts, resolve, isBridge: (p) => union.has(p), bridgeDirs, deletedNames };
+  const ctx = { ts, resolve, isBridge: (p) => union.has(p), fsDirs, underDirs, rootDirs, deletedNames };
   const uses = new Map(), computed = new Map(), facts = new Map(), named = [];
   let scanned = 0;
   for (const [f, t] of tree.text) {
@@ -620,7 +656,7 @@ export function bypassedMocks(scan, union, targets) {
 export function readLists(tree, dir) {
   const out = new Map();
   for (const [f, t] of tree.text) {
-    if (!f.startsWith(`${dir}/`) || !f.endsWith(".txt")) continue;
+    if (!f.startsWith(`${dir}/`) || !LIST_NAME.test(f.slice(dir.length + 1))) continue;
     out.set(f, t.split("\n").map((l) => l.replace(/#.*$/, "").trim()).filter(Boolean));
   }
   return out;
@@ -640,7 +676,7 @@ function renamesBetween(root, from, to) {
  * Run the gate in the git repo at `root`. Returns { pass, errors: [{rule, file, line, message}], summary, fresh }.
  * `errors` with rule "G5" mean the check could not run.
  */
-export function gate({ root, base, head = "HEAD" }) {
+export function gate({ root, base, head = "HEAD", stage5Start = STAGE5_START }) {
   const errors = [];
   const fail = (rule, message, file = null, line = 0) => errors.push({ rule, file, line, message });
   let ts;
@@ -657,6 +693,20 @@ export function gate({ root, base, head = "HEAD" }) {
     return { pass: false, errors, summary: null, fresh: null };
   }
   const baseBridges = bridgesOf(baseTree), headBridges = bridgesOf(headTree);
+  for (const tr of [baseTree, headTree]) for (const p of tr.skipped) fail("G5", `${tr.label}:${p} is larger than ${MAX_BYTES} bytes and was not read`, p, 1);
+  // list folders hold only <pr>-<ado>.txt (and .gitkeep): a file under any other name would be ignored silently
+  for (const p of headTree.files) {
+    for (const [dir, rule] of [[DELETED_DIR, "G2"], [REVERTED_DIR, "G6"]]) {
+      if (p.startsWith(`${dir}/`) && !LIST_NAME.test(p.slice(dir.length + 1)) && p.slice(dir.length + 1) !== ".gitkeep") {
+        fail(rule, `${p}: files in ${dir}/ must be named <pr>-<ado>.txt`, p, 1);
+      }
+    }
+  }
+  // a Stage 5 revert names only merges made after Stage 5 started (when that commit is in this repository)
+  let startKnown = false;
+  if (stage5Start) {
+    try { git(root, ["cat-file", "-e", `${stage5Start}^{commit}`]); startKnown = true; } catch { startKnown = false; }
+  }
 
   // ---- G6: revert files added by this PR ----
   const baseRev = readLists(baseTree, REVERTED_DIR), headRev = readLists(headTree, REVERTED_DIR);
@@ -676,6 +726,11 @@ export function gate({ root, base, head = "HEAD" }) {
       if (parents.length !== 2 || !firstParent.has(full)) {
         fail("G6", `${f}: ${s} is not a merge commit on the first-parent history of the base ${baseTree.sha.slice(0, 8)}`, f, 1);
         continue;
+      }
+      if (startKnown) {
+        let after = full !== stage5Start;
+        try { git(root, ["merge-base", "--is-ancestor", stage5Start, parents[0]]); } catch { after = false; }
+        if (!after) { fail("G6", `${f}: ${s} was merged before Stage 5 started (${stage5Start.slice(0, 8)}); G6 covers Stage 5 merges only`, f, 1); continue; }
       }
       reverts.push({ file: f, sha: full, parent: parents[0] });
     }
@@ -709,6 +764,13 @@ export function gate({ root, base, head = "HEAD" }) {
     for (const l of lines) if (!/^src\/[^\s]+\.(ts|tsx|js|jsx|mjs|cjs)$/.test(l) || l.includes("..")) fail("G2", `${f}: ${JSON.stringify(l)} is not a repo path of a code file under src/`, f, 1);
   }
   for (const [l, f] of deleted) if (headTree.files.has(l)) fail("G2", `${l} is listed in ${f} (deleted in Stage 5) but exists`, l, 1);
+  // a bridge the PR deletes must be listed (or renamed): otherwise its leftover users keep their base count and pass G1
+  const renamedAway = new Set(renamesBetween(root, baseTree.sha, headTree.sha).values());
+  const reverted = new Set(revertTrees.flatMap((r) => [...bridgesOf(r.merged)]));
+  for (const b of baseBridges) {
+    if (headTree.files.has(b) || renamedAway.has(b) || deleted.has(b) || reverted.has(b)) continue;
+    fail("G2", `${b} (a bridge) is deleted but not listed in ${DELETED_DIR}/<pr>-<ado>.txt`, b, 1);
+  }
 
   // ---- scans ----
   let baseScan, headScan;

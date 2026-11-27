@@ -7,6 +7,7 @@
  *   - every runtime name it re-exports (`export *`, `export { a, b as c }`, `export { default }`, or `import X ...; export default X`)
  *     is the very same value (Object.is) as the name in the module it re-exports from;
  *   - `export *` re-exports every runtime name of its source except default;
+ *   - the bridge has no other runtime export (a local `export const` would not be the target's value);
  *   - type-only re-exports are erased at runtime and not checked.
  * Specifiers are computed at runtime (the old-path ratchet exempts guard tests from G1/G4). Delete with the last bridge.
  */
@@ -83,9 +84,11 @@ describe("Stage 5 generic bridge identity (every remaining bridge)", () => {
     if (!edges.length) return; // type-only bridge
     const bridge = await load(bridgeId(file));
     const explicit = new Set(edges.filter((e) => e.exported !== "*").map((e) => e.exported));
+    const covered = new Set(explicit);
     for (const e of edges) {
       const src = await load(idOf(file, e.spec));
       if (e.exported === "*") {
+        for (const k of Object.keys(src)) if (k !== "default") covered.add(k);
         for (const k of Object.keys(src)) {
           if (k === "default" || explicit.has(k)) continue;
           expect(Object.prototype.hasOwnProperty.call(bridge, k), `${file}: ${k} from ${e.spec}`).toBe(true);
@@ -96,5 +99,7 @@ describe("Stage 5 generic bridge identity (every remaining bridge)", () => {
         expect(src[e.source] === undefined && !(e.source in src), `${file}: ${e.spec} has no runtime ${e.source}`).toBe(false);
       }
     }
+    // and nothing else: every runtime export of the bridge comes from a re-export (no local `export const` in a bridge)
+    expect(Object.keys(bridge).filter((k) => !covered.has(k)), `${file}: runtime exports that are not re-exports`).toEqual([]);
   }, 120_000);
 });

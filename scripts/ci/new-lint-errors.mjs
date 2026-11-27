@@ -35,7 +35,7 @@
 //       an identical one (same file, code and message) nets to zero and passes.
 //
 //   removed --name-status removed.z
-//       Print the .ts/.tsx paths the PR deletes or renames away (old paths), one
+//       Print the .ts/.tsx/.js/.jsx/.mjs/.cjs paths the PR deletes or renames away (old paths), one
 //       per line, from `git diff --name-status -z -M --diff-filter=DR`.
 //
 // `pr.diff` is `git diff -U0 -M --diff-filter=ACMR <base> HEAD`. On a draft PR
@@ -286,6 +286,7 @@ export const WATCHED_FILES = [
  * Old .ts/.tsx paths a PR deletes or renames away, from `git diff --name-status -z -M --diff-filter=DR` output
  * (status NUL path NUL for D; status NUL old NUL new NUL for R).
  */
+const REMOVED_CODE = /\.(ts|tsx|js|jsx|mjs|cjs)$/; // allowJs: tsc also follows .js imports
 export function removedTsFiles(nameStatusZ) {
   const parts = nameStatusZ.split('\0');
   const out = [];
@@ -293,10 +294,10 @@ export function removedTsFiles(nameStatusZ) {
     const status = parts[i];
     if (!status) { i += 1; continue; }
     if (status.startsWith('R') || status.startsWith('C')) {
-      if (status.startsWith('R') && TS_FILE.test(parts[i + 1] ?? '')) out.push(parts[i + 1]);
+      if (status.startsWith('R') && REMOVED_CODE.test(parts[i + 1] ?? '')) out.push(parts[i + 1]);
       i += 3;
     } else {
-      if (status.startsWith('D') && TS_FILE.test(parts[i + 1] ?? '')) out.push(parts[i + 1]);
+      if (status.startsWith('D') && REMOVED_CODE.test(parts[i + 1] ?? '')) out.push(parts[i + 1]);
       i += 2;
     }
   }

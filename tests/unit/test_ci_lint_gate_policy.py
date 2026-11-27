@@ -89,6 +89,10 @@ def test_oldpaths_gate_runs_on_prs_compares_with_the_base_and_only_warns_on_draf
     assert step["env"]["BASE_SHA"] == "${{ steps.prdiff.outputs.base_sha }}"
     run = step["run"]
     assert 'node scripts/boundaries/oldpaths.mjs gate --base "$BASE_SHA" --head HEAD' in run
+    # the rows proof of Stage 5 rewire PRs runs in the same step and fails it (stage5-rewire.mjs check)
+    assert 'node scripts/boundaries/stage5-rewire.mjs check --base "$BASE_SHA"' in run
+    assert 'if [ "$rows_rc" -ne 0 ] && [ "$rc" -eq 0 ]; then rc=$rows_rc; fi' in run
+    assert run.rstrip().endswith('exit "$rc"')
     assert "sed 's/^::error/::warning/'" in run, "drafts: annotations downgraded to warnings"
     assert "${{" not in run
     names = [s.get("name") for s in _steps(frontend_ci)]

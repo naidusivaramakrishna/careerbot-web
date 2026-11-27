@@ -72,7 +72,7 @@ test("oldpaths: the bridge rule is report.mjs isBridgeText (first 5 lines)", () 
 test("oldpaths: every use kind is found (AST), comments are not", () => {
   const ts = loadTs();
   const files = new Set(Object.keys(BASE_FILES));
-  const ctx = { ts, resolve: resolver(files), isBridge: (p) => p === "src/lib/old.ts", bridgeDirs: new Set(["src/lib"]) };
+  const ctx = { ts, resolve: resolver(files), isBridge: (p) => p === "src/lib/old.ts", fsDirs: new Set(["src/lib"]), underDirs: new Set(["src/lib"]), rootDirs: new Set(["src", "src/lib"]) };
   const src = [
     "// import x from '@/lib/old';",
     "import type { T } from '@/lib/old';",
@@ -92,22 +92,29 @@ test("oldpaths: every use kind is found (AST), comments are not", () => {
     "const d = readdirSync(path.join(__dirname, '..', 'lib'));",
     "const q = readdirSync('src/lib');",
     "const c = import(`@/lib/${name}`);",
+    "import j from '@/lib/old.js';",
+    "const u = new URL('../lib/old.ts', import.meta.url);",
+    "const r2 = readFileSync('./src/lib/old.ts');",
+    "const LIB = '@/lib';",
+    "const c2 = import(`${LIB}/${name}`);",
+    "const c3 = import(`@/${name}`);",
   ].join("\n");
   const r = analyzeFile("src/app/uses.ts", src, ctx);
   assert.deepEqual(r.uses.map((u) => `${u.line}:${u.kind}:${u.old}`), [
     "2:import:src/lib/old.ts", "3:export-from:src/lib/old.ts", "4:require:src/lib/old.ts", "5:typeof-import:src/lib/old.ts",
     "6:dynamic-import:src/lib/old.ts", "7:require:src/lib/old.ts", "8:mock:src/lib/old.ts", "9:mock:src/lib/old.ts", "10:mock:src/lib/old.ts",
     "11:actual:src/lib/old.ts", "12:string:src/lib/old.ts", "13:mock:src/lib/old.ts", "14:string:src/lib/old.ts", "15:fs:src/lib/old.ts",
-    "16:fs:src/lib/", "17:fs:src/lib/",
+    "16:fs:src/lib/", "17:fs:src/lib/", "19:import:src/lib/old.ts", "20:string:src/lib/old.ts", "21:string:src/lib/old.ts",
   ]);
-  assert.deepEqual(r.computed.map((c) => `${c.line}:${c.kind}:${c.dir}`), ["18:dynamic-import:src/lib/"]);
+  assert.deepEqual(r.computed.map((c) => `${c.line}:${c.kind}:${c.dir}`),
+    ["18:dynamic-import:src/lib/", "23:dynamic-import:src/lib/", "24:dynamic-import:src/"], "leading const spans fold; \"@/\" is the src root");
   assert.equal(r.uses[0].typeOnly, true, "import type is a use too");
   assert.equal(src.slice(r.uses[0].start, r.uses[0].end), "'@/lib/old'", "span = the string literal, quotes included");
 });
 
 test("oldpaths: text surfaces - package.json scripts, workflow run: lines and dockerfile; comments skipped", () => {
   const ts = loadTs();
-  const ctx = { ts, resolve: resolver(new Set(["src/lib/old.ts"])), isBridge: (p) => p === "src/lib/old.ts", bridgeDirs: new Set(["src/lib"]) };
+  const ctx = { ts, resolve: resolver(new Set(["src/lib/old.ts"])), isBridge: (p) => p === "src/lib/old.ts", fsDirs: new Set(["src/lib"]), underDirs: new Set(["src/lib"]), rootDirs: new Set(["src", "src/lib"]) };
   const wf = "jobs:\n  a:\n    steps:\n      - name: src/lib/old.ts in a name is not run\n      - run: |\n          # node src/lib/old.ts\n          node src/lib/old.ts\n      - run: cat src/lib/old.ts\n";
   assert.deepEqual(textSurfaceUses(".github/workflows/x.yml", wf, ctx).uses.map((u) => u.line), [7, 8]);
   const pkg = JSON.stringify({ description: "src/lib/old.ts", scripts: { a: "tsx src/lib/old.ts" } }, null, 2);
@@ -267,7 +274,8 @@ test("G2: deleted stays deleted (list kept, path absent, never named again - eve
   assert.equal(comment.pass, true, "comments are not uses");
 });
 
-const revertPr = (dir, name, merges, listName = `${name}.txt`) => {
+let revertNo = 0;
+const revertPr = (dir, name, merges, listName = `${(revertNo += 1) + 900}-${revertNo + 9000}.txt`) => {
   git(dir, "checkout", "-q", "-b", name, "main");
   for (const m of merges) git(dir, "revert", "--no-edit", "-m", "1", m);
   const head = listName ? commit(dir, { [`scripts/boundaries/stage5-reverted/${listName}`]: `${merges.join("\n")}\n` }, `${name} list`) : git(dir, "rev-parse", "HEAD");
@@ -323,4 +331,54 @@ test("G6: a stage5-reverted file that is already on the base gives no allowance"
   merge(dir, "ra");
   const later = check(dir, pr(dir, "later", { "src/app/x.ts": "import { real } from '@/lib/old';\nexport const x = real;\n" }));
   assert.deepEqual(rules(later), ["G1"]);
+});
+
+test("G2: a bridge deleted without a stage5-deleted line fails; list files must be named <pr>-<ado>.txt", () => {
+  const dir = repo();
+  const unlisted = check(dir, pr(dir, "unlisted", { "src/lib/old.ts": null,
+    "src/app/feature.ts": BASE_FILES["src/app/feature.ts"].replace("'@/lib/old'", "'@/modules/foundation/util/real'"),
+    "src/tests/unit/feature.test.ts": BASE_FILES["src/tests/unit/feature.test.ts"].replace("'@/lib/old'", "'@/modules/foundation/util/real'") }));
+  assert.ok(unlisted.errors.some((e) => e.rule === "G2" && /src\/lib\/old\.ts \(a bridge\) is deleted but not listed/.test(e.message)));
+  const badName = check(dir, pr(dir, "bad-name", { "scripts/boundaries/stage5-deleted/3-1003.list": "src/lib/old.ts\n" }));
+  assert.ok(badName.errors.some((e) => e.rule === "G2" && /must be named <pr>-<ado>\.txt/.test(e.message)));
+  const badRevert = check(dir, pr(dir, "bad-revert-name", { "scripts/boundaries/stage5-reverted/revert.txt": "abc1234\n" }));
+  assert.ok(badRevert.errors.some((e) => e.rule === "G6" && /must be named <pr>-<ado>\.txt/.test(e.message)));
+  assert.equal(check(dir, pr(dir, "gitkeep", { "scripts/boundaries/stage5-deleted/.gitkeep": "" })).pass, true);
+});
+
+test("G2: a D PR that leaves a workflow line naming the bridge it deletes fails in that PR", () => {
+  const dir = repo({ ...BASE_FILES, ".github/workflows/ci.yml": "jobs:\n  a:\n    steps:\n      - run: node src/lib/old.ts\n" });
+  git(dir, "checkout", "-q", "-b", "t", "main");
+  commit(dir, { "src/tests/unit/feature.test.ts": BASE_FILES["src/tests/unit/feature.test.ts"].replace("'@/lib/old'", "'@/modules/foundation/util/real'"),
+    "src/app/feature.ts": BASE_FILES["src/app/feature.ts"].replace("'@/lib/old'", "'@/modules/foundation/util/real'") }, "T+A");
+  git(dir, "checkout", "-q", "main");
+  merge(dir, "t");
+  const d = check(dir, pr(dir, "d", { "src/lib/old.ts": null, "src/tests/unit/refactor/oldBridge.test.ts": null,
+    "scripts/boundaries/stage5-deleted/3-1003.txt": "src/lib/old.ts\n" }));
+  assert.ok(d.errors.some((e) => e.rule === "G2" && e.file === ".github/workflows/ci.yml"), JSON.stringify(d.errors));
+});
+
+test("fs folders: a mixed folder (src/lib with real files) is not a use; a folder mostly of bridges is; G4 ignores src/modules roots", () => {
+  const extra = {
+    "src/lib/real1.ts": "export const a = 1;\n", "src/lib/real2.ts": "export const b = 1;\n",
+    "src/modules/foundation/util/shim.ts": "// @refactor-bridge AB#9: layout shim - delete in Stage 5\nexport * from './real';\n",
+    "src/app/sections/A.tsx": "// @refactor-bridge AB#9: moved - delete in Stage 5\nexport * from '@/modules/foundation/util/real';\n",
+  };
+  const dir = repo({ ...BASE_FILES, ...extra });
+  const mixed = check(dir, pr(dir, "mixed", { "src/tests/unit/fs1.test.ts": "import { join } from 'node:path';\nexport const p = join(process.cwd(), 'src/lib');\nexport const q = 'src/lib';\n" }));
+  assert.equal(mixed.pass, true, JSON.stringify(mixed.errors));
+  const sections = check(dir, pr(dir, "sections", { "src/tests/unit/fs2.test.ts": "import { join } from 'node:path';\nexport const p = join(process.cwd(), 'src/app/sections');\n" }));
+  assert.deepEqual(rules(sections), ["G1"]);
+  const inModules = check(dir, pr(dir, "in-modules", { "src/app/dyn3.ts": "export const load = (n: string) => import(`@/modules/foundation/util/${n}`);\n" }));
+  assert.equal(inModules.pass, true, "an in-module shim does not make src/modules an old root (G4)");
+});
+
+test("G6: with the Stage 5 start commit known, a revert of an earlier merge gets no allowance", () => {
+  const dir = repo();
+  const { T, A } = wave(dir, { withD: false });
+  const p = revertPr(dir, "ra-before-start", [A]);
+  assert.equal(gate({ root: dir, base: p.base, head: p.head, stage5Start: T }).pass, true, "A was merged after the start (T)");
+  const q = revertPr(dir, "rt-start", [T]);
+  const res = gate({ root: dir, base: q.base, head: q.head, stage5Start: A });
+  assert.ok(res.errors.some((e) => e.rule === "G6" && /merged before Stage 5 started/.test(e.message)));
 });

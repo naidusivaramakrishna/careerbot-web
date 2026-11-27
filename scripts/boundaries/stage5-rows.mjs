@@ -5,7 +5,9 @@
 // text they were written for, while stage5-rewire.mjs `check` proves each row is a specifier-only change.
 // One implementation for the tool (node) and the guards (vitest); tests: test_stage5_rewire.mjs and stage5Undo.test.ts.
 //
-// File format: { "batch": "T1", "base": "<sha>", "rows": [row, ...] }, row =
+// File format: { "batch": "T1", "base": "<sha>", "rows": [row, ...], "handEdits": ["src/...", ...] }, where handEdits names the
+// files the PR changed by hand (not specifier-only: H2 importOriginal spreads, MANUAL cases, guard edits) - `check` fails on
+// any other changed src/ file without rows and prints this list for the reviewer; row =
 //   { "file": "src/...", "line": n, "before": "<old line>", "after": "<new line>" }      a changed line
 //   { "file": "src/...", "line": n, "before": "<old lines>", "after": null,
 //     "prev": "<kept line before>" | null, "next": "<kept line after>" | null }           removed line(s) (S/K PRs)
@@ -17,7 +19,7 @@ export const ROWS_DIR = "src/tests/unit/refactor/stage5-rows";
 export const ROWS_NAME = /^(\d+)-(\d+)\.json$/;
 
 /** @typedef {{ file: string, line: number, before: string, after: string | null, prev?: string | null, next?: string | null }} Stage5Row */
-/** @typedef {{ name: string, pr: number, rows: Stage5Row[] }} Stage5List */
+/** @typedef {{ name: string, pr: number, rows: Stage5Row[], handEdits: string[] }} Stage5List */
 
 const isStr = (x) => typeof x === "string";
 
@@ -26,6 +28,9 @@ export function rowsProblems(name, data) {
   const out = [];
   if (!ROWS_NAME.test(name)) out.push(`${name}: the name must be <pr>-<ado>.json`);
   if (!data || typeof data !== "object" || !Array.isArray(data.rows)) return [...out, `${name}: expected {"rows": [...]}`];
+  if (data.handEdits !== undefined && !(Array.isArray(data.handEdits) && data.handEdits.every((f) => isStr(f) && /^src\/\S+$/.test(f) && !f.includes("..")))) {
+    out.push(`${name}: handEdits must be a list of repo paths under src/`);
+  }
   const seen = new Set();
   data.rows.forEach((r, i) => {
     const at = `${name} row ${i + 1}`;
@@ -61,7 +66,7 @@ export function readRowsDir(root = process.cwd()) {
     const data = JSON.parse(readFileSync(path.join(dir, name), "utf8"));
     const problems = rowsProblems(name, data);
     if (problems.length) throw new Error(`stage5 rows: ${problems.join("; ")}`);
-    lists.push({ name, pr: Number(ROWS_NAME.exec(name)[1]), rows: data.rows });
+    lists.push({ name, pr: Number(ROWS_NAME.exec(name)[1]), rows: data.rows, handEdits: data.handEdits || [] });
   }
   return lists.sort((a, b) => b.pr - a.pr || b.name.localeCompare(a.name));
 }

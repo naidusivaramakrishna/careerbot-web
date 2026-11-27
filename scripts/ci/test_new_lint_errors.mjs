@@ -304,10 +304,10 @@ test('tsc --all-files: a new error in an untouched file blocks (a deleted file b
   assert.deepEqual(newTscErrors(head, head, parseDiff(DIFF), { allFiles: true }).blocking, []);
 });
 
-test('removed: deleted and renamed-away .ts/.tsx old paths only', () => {
+test('removed: deleted and renamed-away code files (ts/tsx and, with allowJs, js/jsx/mjs/cjs), old paths only', () => {
   const z = ['D', 'src/lib/gone.ts', 'R100', 'src/a/old.tsx', 'src/b/new.tsx', 'D', 'README.md', 'R090', 'notes.txt', 'src/c.ts',
-    'C075', 'src/x.ts', 'src/y.ts', ''].join('\0');
-  assert.deepEqual(removedTsFiles(z), ['src/a/old.tsx', 'src/lib/gone.ts']);
+    'C075', 'src/x.ts', 'src/y.ts', 'D', 'src/lib/legacy.js', ''].join('\0');
+  assert.deepEqual(removedTsFiles(z), ['src/a/old.tsx', 'src/lib/gone.ts', 'src/lib/legacy.js']);
   assert.deepEqual(removedTsFiles(''), []);
 });
 

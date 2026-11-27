@@ -55,7 +55,11 @@ const pathspecMatch = (spec: string, file: string) => {
  * Supported options (what the guards use): -l (alone or as -lE / -lF), -F, -E, -e <pattern> (repeatable) or one positional pattern,
  * --untracked, and pathspecs after "--". Anything else throws when rows exist (a wiring mistake must fail the guard, never pass it).
  */
-export const stage5GitGrep = (args: string[], opts: { cwd?: string; encoding?: BufferEncoding } = {}): string => {
+export const stage5GitGrep = (args: string[], opts: { cwd?: string; encoding?: BufferEncoding } = {}): string =>
+  stage5GitGrepWith(stage5Lists(), args, opts);
+
+/** stage5GitGrep with explicit rows lists (tests inject fixture rows). */
+export const stage5GitGrepWith = (lists: Lists, args: string[], opts: { cwd?: string; encoding?: BufferEncoding } = {}): string => {
   const cwd = opts.cwd ?? process.cwd();
   let out = "";
   let none: unknown = null;
@@ -65,7 +69,6 @@ export const stage5GitGrep = (args: string[], opts: { cwd?: string; encoding?: B
     if ((err as { status?: number }).status !== 1) throw err;
     none = err;
   }
-  const lists = stage5Lists();
   if (!lists.length) {
     if (none) throw none;
     return out;
@@ -104,7 +107,7 @@ export const stage5GitGrep = (args: string[], opts: { cwd?: string; encoding?: B
   for (const f of withRows) {
     if (paths.length && !paths.some((s) => pathspecMatch(s, f))) continue;
     if (!fs.existsSync(join(cwd, f))) continue;
-    if (matches(stage5Undo(f, fs.readFileSync(join(cwd, f), "utf8")))) found.add(f);
+    if (matches(undoRows(f, fs.readFileSync(join(cwd, f), "utf8"), lists))) found.add(f);
     else found.delete(f);
   }
   if (!found.size) {

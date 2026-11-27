@@ -390,7 +390,8 @@ jobs:
       # whose old-path mock no longer covers what its code loads (G3), a new computed specifier into a
       # bridge folder (G4), or when it cannot check (G5). A revert PR names the reverted merge in
       # scripts/boundaries/stage5-reverted/ (G6). Its self-tests run in the Module boundaries step above
-      # (test_report.mjs imports test_oldpaths.mjs). Drafts: annotations are warnings and the step passes.
+      # (test_report.mjs imports test_oldpaths.mjs). The same step runs `stage5-rewire.mjs check` (rows files of
+      # Stage 5 rewire PRs). Drafts: annotations are warnings and the step passes.
       # Skipped in the FAST LANE (no npm ci there, so no typescript; no executed surface can change).
       - name: Old-path ratchet (Stage 5)
         id: oldpaths_gate
@@ -404,11 +405,19 @@ jobs:
           out="$RUNNER_TEMP/oldpaths.txt"
           rc=0
           node scripts/boundaries/oldpaths.mjs gate --base "$BASE_SHA" --head HEAD > "$out" 2>&1 || rc=$?
+          # Stage 5 rewire PRs (a new or changed src/tests/unit/refactor/stage5-rows/*.json): every row is a
+          # specifier-only change (or an old-path import removal), undoing the rows gives the base text, and
+          # every other changed src/ file is listed in the rows file's handEdits. Other PRs: nothing to check.
+          rows_rc=0
+          node scripts/boundaries/stage5-rewire.mjs check --base "$BASE_SHA" > "$RUNNER_TEMP/stage5-rows.txt" 2>&1 || rows_rc=$?
+          sed -e 's/^  PROBLEM /::error title=Stage 5 rows check::/' -e 's/^stage5-rewire: /::error title=Stage 5 rows check::/' \
+            "$RUNNER_TEMP/stage5-rows.txt" >> "$out"
+          if [ "$rows_rc" -ne 0 ] && [ "$rc" -eq 0 ]; then rc=$rows_rc; fi
           show "$out"
           {
             echo "### Old-path ratchet (exit $rc${ADVISORY:+, draft: not blocking})"
             echo '```'
-            show "$out" | grep -E '^(old-path|bypassed mocks)|^::(error|warning)' | head -60 || true
+            show "$out" | grep -E '^(old-path|bypassed mocks|stage5 rows check|  HAND EDIT|  REMOVAL)|^::(error|warning)' | head -80 || true
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
           if [ "$rc" -ne 0 ] && [ -n "$ADVISORY" ]; then

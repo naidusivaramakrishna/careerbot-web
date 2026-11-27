@@ -65,8 +65,17 @@ function repo() {
   return dir;
 }
 const read = (dir, f) => readFileSync(path.join(dir, f), "utf8");
-const FILES_ARG = ["src/app/feature.ts", "src/tests/unit/feature.test.ts", "src/modules/b2c/x/other.ts", "src/modules/foundation/util/same.ts",
-  "src/tests/unit/refactor/guard.test.ts", "src/lib/chain.ts"];
+// the fixture's importers by batch (batchOf): src/app -> A3, src/tests/unit -> T6, src/modules -> A4
+const BY_BATCH = { A3: ["src/app/feature.ts"], T6: ["src/tests/unit/feature.test.ts"], A4: ["src/modules/b2c/x/other.ts", "src/modules/foundation/util/same.ts"] };
+const rewireAll = (dir, opts) => {
+  const all = { files: [], manual: [], mocks: [] };
+  for (const [batch, files] of Object.entries(BY_BATCH)) {
+    const r = rewire(dir, { batch, files, ...opts });
+    for (const k of Object.keys(all)) all[k].push(...r[k]);
+  }
+  all.files.sort((a, b) => a.file.localeCompare(b.file));
+  return all;
+};
 
 test("stage5-rewire: batch rules (inventory batches.mjs / rw.mjs / classify.mjs)", () => {
   assert.equal(groupOf("src/tests/unit/features/jobs/a.test.ts"), "T features/jobs");
@@ -95,7 +104,7 @@ test("stage5-rewire: batch rules (inventory batches.mjs / rw.mjs / classify.mjs)
 
 test("stage5-rewire: specifier-only edits per importer kind; MANUAL cases are listed, not edited", () => {
   const dir = repo();
-  const res = rewire(dir, { batch: "A4", files: FILES_ARG, write: false });
+  const res = rewireAll(dir, { write: false });
   const edits = res.files.flatMap((x) => x.edits.map((e) => `${x.file}:${e.line} ${e.from} -> ${e.to}`));
   assert.deepEqual(edits, [
     "src/app/feature.ts:1 @/lib/old -> @/modules/foundation/util/real",
@@ -112,15 +121,17 @@ test("stage5-rewire: specifier-only edits per importer kind; MANUAL cases are li
   assert.ok(manual.some((m) => /feature\.test\.ts:4 the specifier is not a string literal/.test(m)));
   assert.ok(manual.some((m) => /feature\.test\.ts:5 string use/.test(m)));
   assert.ok(manual.some((m) => /other\.ts:2 module code: no door of src\/modules\/foundation\/nod/.test(m)));
-  assert.equal(res.files.some((x) => x.file.startsWith("src/tests/unit/refactor/") || x.file === "src/lib/chain.ts"), false,
-    "guard tests and bridge files are never edited");
+  assert.throws(() => rewire(dir, { batch: "A4", files: ["src/tests/unit/refactor/guard.test.ts"] }), /belongs to batch null/,
+    "guard tests are never rewired");
+  assert.throws(() => rewire(dir, { batch: "A4", files: ["src/app/feature.ts"] }), /belongs to batch A3, not A4/, "--files stays inside its batch");
+  assert.deepEqual(rewire(dir, { batch: "A4", files: ["src/lib/chain.ts"] }).files, [], "a bridge file is never edited");
   assert.deepEqual(res.mocks.map((m) => m.to), ["@/modules/foundation/util/real"]);
   assert.equal(read(dir, "src/app/feature.ts"), FILES["src/app/feature.ts"], "a dry run writes nothing");
 });
 
 test("stage5-rewire: write edits + rows; undo gives the base text; check passes; a second run refuses", () => {
   const dir = repo();
-  rewire(dir, { batch: "A4", files: FILES_ARG, write: true, name: "12-3456" });
+  rewireAll(dir, { write: true, name: "12-3456" });
   const feature = read(dir, "src/app/feature.ts");
   assert.match(feature, /^import type \{ T \} from "@\/modules\/foundation\/util\/real";$/m, "import type and the quote character are kept");
   const lists = readRowsDir(dir);
@@ -136,12 +147,12 @@ test("stage5-rewire: write edits + rows; undo gives the base text; check passes;
   assert.equal(run(["check", "--base", "HEAD"], dir, (l) => lines.push(l)), 0);
   assert.match(lines.at(-1), /PASS/);
   git(dir, "checkout", "--", "src/app/feature.ts"); // old-path uses again, rows already there: the tool refuses
-  assert.throws(() => rewire(dir, { batch: "A4", files: ["src/app/feature.ts"], write: true, name: "12-3456" }), /already has rows for src\/app\/feature\.ts/);
+  assert.throws(() => rewire(dir, { batch: "A3", files: ["src/app/feature.ts"], write: true, name: "12-3456" }), /already has rows for src\/app\/feature\.ts/);
 });
 
 test("stage5-rewire check: an extra change, a non-specifier row or a wrong target fails", () => {
   const dir = repo();
-  rewire(dir, { batch: "A4", files: FILES_ARG, write: true, name: "12-3456" });
+  rewireAll(dir, { write: true, name: "12-3456" });
   const f = path.join(dir, "src/modules/foundation/util/same.ts");
   writeFileSync(f, `${readFileSync(f, "utf8")}export const extra = 1;\n`);
   assert.match(check(dir, "HEAD").problems.join("\n"), /same\.ts: undoing the PR's rows does not give the base text/);
@@ -200,4 +211,41 @@ test("stage5-rewire: CLI arguments", () => {
   assert.match(parseArgs(["check"]).error, /--base/);
   assert.match(parseArgs(["nope"]).error, /unknown command/);
   assert.throws(() => rewire(process.cwd(), { batch: "K-auth" }), /unknown batch K-auth/);
+});
+
+test("stage5-rewire check: every other changed src/ file must be in handEdits; removal rows only remove old-path imports and mocks", () => {
+  const dir = repo();
+  const lines = [];
+  assert.equal(run(["check", "--base", "HEAD"], dir, (l) => lines.push(l)), 0);
+  assert.match(lines[0], /nothing to check/, "a PR without a rows file has nothing to check");
+  rewireAll(dir, { write: true, name: "12-3456" });
+  writeFileSync(path.join(dir, "src/modules/foundation/nod/leaf.ts"), "export const leaf = 2; // a logic change\n");
+  writeFileSync(path.join(dir, "src/lib/newHelper.ts"), "export const h = 1;\n");
+  const problems = check(dir, "HEAD").problems.join("\n");
+  assert.match(problems, /leaf\.ts: changed by this PR without Stage 5 rows and not listed in handEdits/);
+  assert.match(problems, /newHelper\.ts: changed by this PR without Stage 5 rows/, "untracked new files count too");
+  const rowsFile = path.join(dir, ROWS_DIR, "12-3456.json");
+  const data = JSON.parse(readFileSync(rowsFile, "utf8"));
+  data.handEdits = ["src/modules/foundation/nod/leaf.ts", "src/lib/newHelper.ts"];
+  writeFileSync(rowsFile, JSON.stringify(data));
+  const ok = check(dir, "HEAD");
+  assert.deepEqual(ok.problems, []);
+  assert.deepEqual(ok.handEdits, ["src/lib/newHelper.ts", "src/modules/foundation/nod/leaf.ts"]);
+  // removal rows: an old-path import may go; a logic line may not
+  const other = path.join(dir, "src/modules/b2c/x/other.ts");
+  const text = readFileSync(other, "utf8");
+  writeFileSync(other, text.replace("import { leaf } from '@/lib/nod';\n", ""));
+  const lines2 = FILES["src/modules/b2c/x/other.ts"].split("\n"); // prev/next are old-text (base) lines
+  const k = lines2.indexOf("import { leaf } from '@/lib/nod';");
+  data.rows.push({ file: "src/modules/b2c/x/other.ts", line: k + 1, before: lines2[k], after: null, prev: lines2[k - 1], next: lines2[k + 1] });
+  writeFileSync(rowsFile, JSON.stringify(data));
+  const rm = check(dir, "HEAD");
+  assert.deepEqual(rm.problems, []);
+  assert.equal(rm.removals.length, 1, "every removal row is printed for the reviewer");
+  const now = readFileSync(other, "utf8").split("\n");
+  const j = now.indexOf("export const o = f() + real + leaf;");
+  writeFileSync(other, readFileSync(other, "utf8").replace("export const o = f() + real + leaf;\n", ""));
+  data.rows.push({ file: "src/modules/b2c/x/other.ts", line: j + 2, before: now[j], after: null, prev: now[j - 1], next: now[j + 1] });
+  writeFileSync(rowsFile, JSON.stringify(data));
+  assert.match(check(dir, "HEAD").problems.join("\n"), /a removal row may remove only import \/ export-from \/ mock statements/);
 });

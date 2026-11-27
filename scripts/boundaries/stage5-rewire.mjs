@@ -16,8 +16,9 @@
 //     effects, renamed / namespace re-exports or several targets, a const-folded or computed specifier, string /
 //     file-system / text-surface uses (the H14 readers are repointed by hand), a module importer with no covering door.
 // It writes src/tests/unit/refactor/stage5-rows/<pr>-<ado>.json (one row per changed line), read by the guards'
-// stage5Undo helper. `check` proves every row of the PR's rows files is a specifier-only change and that undoing the rows
-// gives the base text of each file. Tests: scripts/boundaries/test_stage5_rewire.mjs.
+// stage5Undo helper (add the files you edit by hand to its "handEdits"). `check` (run in CI by the Old-path ratchet step)
+// proves every row is a specifier-only change (or an old-path import removal), undoing the rows gives the base text of each
+// file, and every other changed src/ file is listed in handEdits. Tests: scripts/boundaries/test_stage5_rewire.mjs.
 //
 // Usage:  node scripts/boundaries/stage5-rewire.mjs rewire --batch <T1..T6|A1..A4|K-inst|K-pay> --name <pr>-<ado> [--files a,b] [--dry-run]
 //         node scripts/boundaries/stage5-rewire.mjs check --base <rev>
@@ -26,6 +27,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { isBridgeText } from "./bridge-rule.mjs";
 import { bridgesOf, category, firstTargets, isGuard, literalTargets, loadTs, resolver, scanTree, workTree } from "./oldpaths.mjs";
 import { ROWS_DIR, ROWS_NAME, readRowsDir, rowsFromEdit, rowsProblems, undoRows } from "./stage5-rows.mjs";
 
@@ -200,6 +202,7 @@ export function rewire(root, { batch, files = null, write = false, name = null }
   if (write && !ROWS_NAME.test(`${name}.json`)) throw new Error("--name must be <pr>-<ado>");
   const ctx = context(root);
   const pick = files ? new Set(files) : null;
+  for (const f of pick || []) if (batchOf(f) !== batch) throw new Error(`${f} belongs to batch ${batchOf(f)}, not ${batch}`);
   const out = { files: [], manual: [], mocks: [] };
   for (const [f, uses] of [...ctx.scan.uses].sort(([a], [b]) => a.localeCompare(b))) {
     if (pick ? !pick.has(f) : batchOf(f) !== batch) continue;
@@ -232,11 +235,12 @@ export function rewire(root, { batch, files = null, write = false, name = null }
       const again = out.files.filter((x) => have.has(x.file));
       if (again.length) throw new Error(`${rowsFile} already has rows for ${again.map((x) => x.file).join(", ")}`);
     }
-    for (const x of out.files) writeFileSync(path.join(root, x.file), x.next);
     data.rows.push(...out.files.flatMap((x) => x.rows));
     data.rows.sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line);
+    data.handEdits = data.handEdits || [];
     const problems = rowsProblems(`${name}.json`, data);
-    if (problems.length) throw new Error(problems.join("; "));
+    if (problems.length) throw new Error(problems.join("; ")); // nothing written yet
+    for (const x of out.files) writeFileSync(path.join(root, x.file), x.next);
     mkdirSync(path.dirname(rowsFile), { recursive: true });
     writeFileSync(rowsFile, `${JSON.stringify(data, null, 1)}\n`);
   }
@@ -261,9 +265,15 @@ function maskStrings(ts, line) {
 }
 
 /**
- * `check`: for every rows file the PR adds or changes (vs base): each changed row differs only inside string literals,
- * each changed string names an old-path bridge before and its literal target (or a door that re-exports it) after, and
- * undoing the PR's rows on each file gives the file's base text. Returns { problems, files, rows }.
+ * `check` (CI: the Old-path ratchet step runs it on every PR): when the PR adds or changes a rows file (a Stage 5 rewire PR),
+ *   - every changed row differs from its old line only inside string literals, each changed string names an old-path bridge
+ *     before and its literal target (or a door of the target's module that re-exports it) after;
+ *   - every removal row (after: null) removes only import / export-from / vi|jest mock statements that name an old-path bridge
+ *     or a path listed in stage5-deleted/;
+ *   - undoing the PR's rows on each file gives the file's base text (no other change hides in a file with rows), unless the
+ *     file is listed in handEdits;
+ *   - every other src/ file the PR adds or changes is listed in handEdits (printed for the reviewer).
+ * A PR without a new or changed rows file has nothing to check. Returns { problems, files, rows, lists, handEdits, removals }.
  */
 export function check(root, base) {
   const ts = loadTs();
@@ -274,6 +284,8 @@ export function check(root, base) {
     const p = `${ROWS_DIR}/${l.name}`;
     try { return git(["show", `${base}:${p}`]) !== readFileSync(path.join(root, p), "utf8"); } catch { return true; }
   });
+  if (!changed.length) return { problems, files: 0, rows: 0, lists: [], handEdits: [], removals: [] };
+  const handEdits = new Set(changed.flatMap((l) => l.handEdits || []));
   const baseFiles = new Set(git(["ls-tree", "-r", "-z", "--name-only", base]).split("\0").filter(Boolean));
   const baseText = (f) => { try { return git(["show", `${base}:${f}`]); } catch { return null; } };
   const want = new Set();
@@ -284,7 +296,23 @@ export function check(root, base) {
   const headBridges = bridgesOf(headTree);
   const targets = literalTargets(ts, headTree.text, headResolve, headBridges);
   const doors = doorIndex(ts, headTree.text, headResolve);
-  let rows = 0;
+  const listed = new Set();
+  for (const [p, txt] of headTree.text) {
+    if (/^scripts\/boundaries\/stage5-deleted\/\d+-\d+\.txt$/.test(p)) for (const l of txt.split("\n")) if (l.replace(/#.*$/, "").trim()) listed.add(l.replace(/#.*$/, "").trim());
+  }
+  const baseBridge = new Map();
+  const isBaseBridge = (p) => {
+    if (!baseBridge.has(p)) baseBridge.set(p, isBridgeText(baseText(p) ?? ""));
+    return baseBridge.get(p);
+  };
+  // 1. every changed src/ file: rows, or listed in handEdits
+  const diff = git(["diff", "--name-only", "-z", "--diff-filter=ACMR", base]).split("\0").filter(Boolean);
+  const untracked = git(["ls-files", "--others", "--exclude-standard", "-z", "--", "src"]).split("\0").filter(Boolean);
+  for (const f of new Set([...diff, ...untracked])) {
+    if (!f.startsWith("src/") || f.startsWith(`${ROWS_DIR}/`) || want.has(f) || handEdits.has(f)) continue;
+    problems.push(`${f}: changed by this PR without Stage 5 rows and not listed in handEdits`);
+  }
+  // 2. files with rows: the undo gives the base text (hand-edited files: the rows must still apply)
   for (const f of want) {
     const head = existsSync(path.join(root, f)) ? readFileSync(path.join(root, f), "utf8") : null;
     const was = baseText(f);
@@ -292,12 +320,33 @@ export function check(root, base) {
     if (was === null) { problems.push(`${f}: has rows but is not in the base ${base}`); continue; }
     let undone;
     try { undone = undoRows(f, head, changed); } catch (err) { problems.push(err.message); continue; }
-    if (undone !== was) problems.push(`${f}: undoing the PR's rows does not give the base text (a change that is not in the rows)`);
+    if (undone !== was && !handEdits.has(f)) problems.push(`${f}: undoing the PR's rows does not give the base text (a change that is not in the rows; list the file in handEdits if it is a reviewed hand edit)`);
   }
+  // 3. each row
+  const removals = [];
+  let rows = 0;
   for (const l of changed) {
     for (const r of l.rows) {
       rows += 1;
-      if (r.after === null) continue; // a listed removal: proven by the undo above
+      if (r.after === null) {
+        removals.push(`${l.name}: ${r.file}:${r.line}: ${r.before.split("\n").join(" | ")}`);
+        const sf = ts.createSourceFile("removed.tsx", r.before, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+        const specs = [];
+        let ok = sf.statements.length > 0;
+        for (const st of sf.statements) {
+          if ((ts.isImportDeclaration(st) || ts.isExportDeclaration(st)) && st.moduleSpecifier && ts.isStringLiteral(st.moduleSpecifier)) specs.push(st.moduleSpecifier.text);
+          else if (ts.isExpressionStatement(st) && ts.isCallExpression(st.expression) && ts.isPropertyAccessExpression(st.expression.expression)
+            && ts.isIdentifier(st.expression.expression.expression) && ["vi", "jest"].includes(st.expression.expression.expression.text)
+            && ["mock", "doMock", "unmock", "doUnmock"].includes(st.expression.expression.name.text)
+            && st.expression.arguments.length && ts.isStringLiteralLike(st.expression.arguments[0])) specs.push(st.expression.arguments[0].text);
+          else ok = false;
+        }
+        const named = (s) => { const p = baseResolve(s, r.file); return (p && isBaseBridge(p)) || [...listed].some((d) => resolver(new Set([d]))(s, r.file) === d); };
+        if (!ok || !specs.length || !specs.every(named)) {
+          problems.push(`${l.name}: ${r.file}:${r.line}: a removal row may remove only import / export-from / mock statements that name an old-path bridge or a stage5-deleted path (put other removals in handEdits)`);
+        }
+        continue;
+      }
       const a = maskStrings(ts, r.before), b = maskStrings(ts, r.after);
       if (a.mask !== b.mask) { problems.push(`${l.name}: ${r.file}:${r.line} changes more than string literals`); continue; }
       for (let i = 0; i < a.strs.length; i += 1) {
@@ -305,14 +354,14 @@ export function check(root, base) {
         const oldFile = baseResolve(a.strs[i], r.file);
         const newFile = headResolve(b.strs[i], r.file);
         const bridgeAtHead = oldFile && headBridges.has(oldFile);
-        const t = oldFile ? targets.get(oldFile) : null;
-        const viaDoor = newFile && t && (doors.get(t) || []).some((d) => d.door === newFile && moduleOf(d.door) === moduleOf(t));
+        const tg = oldFile ? targets.get(oldFile) : null;
+        const viaDoor = newFile && tg && (doors.get(tg) || []).some((d) => d.door === newFile && moduleOf(d.door) === moduleOf(tg));
         if (!oldFile || !bridgeAtHead) problems.push(`${l.name}: ${r.file}:${r.line}: ${a.strs[i]} is not an old-path bridge`);
-        else if (!(newFile && (newFile === t || viaDoor))) problems.push(`${l.name}: ${r.file}:${r.line}: ${b.strs[i]} is not the literal target of ${oldFile} (${t}) or a door that re-exports it`);
+        else if (!(newFile && (newFile === tg || viaDoor))) problems.push(`${l.name}: ${r.file}:${r.line}: ${b.strs[i]} is not the literal target of ${oldFile} (${tg}) or a door that re-exports it`);
       }
     }
   }
-  return { problems, files: want.size, rows, lists: changed.map((l) => l.name) };
+  return { problems, files: want.size, rows, lists: changed.map((l) => l.name), handEdits: [...handEdits].sort(), removals };
 }
 
 // ---- CLI ----
@@ -350,7 +399,10 @@ export function run(args, root = process.cwd(), out = console.log) {
     return 0;
   }
   const res = check(at, o.base);
-  out(`stage5 rows check: ${res.lists.join(", ") || "(no new rows files)"}: ${res.rows} row(s) in ${res.files} file(s)`);
+  if (!res.lists.length) { out("stage5 rows check: no new or changed Stage 5 rows file in this PR - nothing to check"); return 0; }
+  out(`stage5 rows check: ${res.lists.join(", ")}: ${res.rows} row(s) in ${res.files} file(s)`);
+  for (const h of res.handEdits) out(`  HAND EDIT (review by hand) ${h}`);
+  for (const r of res.removals) out(`  REMOVAL ${r}`);
   for (const p of res.problems) out(`  PROBLEM ${p}`);
   out(res.problems.length ? `stage5 rows check: FAIL (${res.problems.length})` : "stage5 rows check: PASS (specifier-only rows; undo gives the base text)");
   return res.problems.length ? 1 : 0;
