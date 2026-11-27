@@ -6,12 +6,13 @@
  * candidate-features/ats reach 0 findings (finished-modules.json).
  * The nav memory's refreshAccessToken moves from the @/api/authApi bridge (the session-cleanup composition root) to the foundation/auth door:
  * signIn / signOut, the only calls that run the session cleanup, stay reachable only through that bridge, which wires the registrations
- * before it hands them out; signIn / signOut callers keep importing it (session-ui, app-shell Header).
+ * before it hands them out; signIn / signOut callers keep importing it (session-ui, app-shell Header). AB#3870 (part C) added the
+ * foundation/auth sessionAuth door, which wires the same registrations first; session-ui imports that door now.
  * Proves: (1) every door / relative path hands out the very same objects as the old path (Object.is); (2) each rewired file is its base blob
  * with only the listed import specifiers changed (sha256); (3) no rewired file names a dropped old path in any import (type-only included);
  * (4) no test that reaches a rewired file mocks an old path that file no longer loads, the repointed tests mock the leaf (LEAF_MOCKERS) and
  * the leaf mocks reach no module that did not see the old-path mock before; (5) signIn / signOut are reachable only through the composition
- * root; (6) the legacy imports left in the nine folders are exactly the listed held ones (shrink only) and the three finished modules have
+ * root (the bridge, and since AB#3870 the sessionAuth door); (6) the legacy imports left in the nine folders are exactly the listed held ones (shrink only) and the three finished modules have
  * none and an index.ts front door; (7) the scanners flag a reverted specifier and a vacuous old-path mock (self-check).
  * Delete together with the bridges in Stage 5.
  */
@@ -143,9 +144,7 @@ const LEFT: Record<string, string[]> = {
     "components/Sidebar.tsx|@/lib/collegeFeatures",
   ],
   "foundation/session-ui": [
-    "OTPVerificationInput.tsx|@/api/authApi",
-    "SignUpModal.tsx|@/api/authApi",
-    "useAuth.ts|@/api/authApi",
+    // AB#3870 (part C) moved the three signIn / signOut imports to the foundation/auth sessionAuth door: none left
   ],
   "candidate-features/ats": [],
   "b2c/jobs": [
@@ -300,11 +299,13 @@ describe("web final rewire pass B (AB#3846): the session-cleanup composition roo
     expect(wire).toBeLessThan(bridge.indexOf("export * from '@/modules/foundation/auth/authApi';"));
   });
 
-  it("signIn / signOut are reachable only through that bridge: every other product file that loads the auth leaf hands out neither", () => {
+  // AB#3870 (part C) added the second composition-root path, the foundation/auth sessionAuth door: it loads the same registrations first
+  // (through foundation/session-root) and is checked in authSessionDoorAB3870.test.ts
+  it("signIn / signOut are reachable only through that bridge and the AB#3870 sessionAuth door: every other product file that loads the auth leaf hands out neither", () => {
     const leaf = abs("modules/foundation/auth/authApi.ts");
     const loaders = productFiles().filter((f) => f !== leaf && depsOf(f).includes(leaf)).map(rel).sort();
     expect(loaders).toEqual(["api/authApi.ts", "modules/foundation/auth/doors/authApi.ts", "modules/foundation/auth/doors/isAuthenticated.ts",
-      "modules/foundation/auth/index.ts"]);
+      "modules/foundation/auth/doors/sessionAuth.ts", "modules/foundation/auth/index.ts"]);
     for (const m of [dAuthApi, fAuth, dIsAuthenticated] as Mod[]) {
       expect("signIn" in m).toBe(false);
       expect("signOut" in m).toBe(false);

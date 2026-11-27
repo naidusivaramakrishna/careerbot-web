@@ -176,6 +176,7 @@ describe("web session step 1: resume nav memory moves (AB#3805)", () => {
     expect(bridge.indexOf("import '@/lib/sessionCleanupRegistrations';")).toBeLessThan(bridge.indexOf("export * from"));
     // AB#3846 (final rewire pass B): the nav memory takes only refreshAccessToken, from the foundation/auth door; that door carries no
     // signIn / signOut (finalPassABridges.test.ts), so the calls that run the session cleanup still come only through the bridge above
+    // (or, since AB#3870, the foundation/auth sessionAuth door, which wires the same registrations first)
     expect(factsOf(abs(NAV_LEAF), read(NAV_LEAF)).loads).toContain("@/modules/foundation/auth/doors/authApi");
     expect(factsOf(abs(NAV_LEAF), read(NAV_LEAF)).loads).not.toContain("@/api/authApi");
   });
