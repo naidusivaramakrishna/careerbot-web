@@ -6,6 +6,7 @@
  * Delete together with the bridges in Stage 5.
  */
 import { readFileSync } from "./stage5Undo"; // web Stage 5 (B0): src/ reads come back with the Stage 5 rows put back
+import { existsSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -27,6 +28,9 @@ const FILES: Array<[string, string, string, string, string[], string]> = [
   ["src/app/admin/_hooks", "_hooks", "useAdminNotifications", "ts", ["NOTIFICATION_POLL_MS", "adminNotificationsEnabled", "useAdminNotifications"], '"use client"'],
 ];
 
+// bridges deleted in Stage 5 D1b (AB#3960; 0 importers): only the moved file's exports and implementation are checked
+const DELETED = new Set(["TimeTabs", "useAdminNotifications"]);
+
 const root = process.cwd();
 const read = (p: string) => readFileSync(path.join(root, p), "utf8");
 const oldSpec = (o: string, name: string) => "@/" + o.replace(/^src\//, "") + "/" + name;
@@ -34,13 +38,21 @@ const newSpec = (d: string, name: string) => `@/modules/b2c/admin/${d}/${name}`;
 
 describe("b2c admin slice 4 bridges (AB#3580)", () => {
   it.each(FILES)("%s/%s: old path exports the same names and values as the new path", async (o, d, name, _e, expected) => {
-    const oldMod = (await import(/* @vite-ignore */ oldSpec(o, name))) as Record<string, unknown>;
     const newMod = (await import(/* @vite-ignore */ newSpec(d, name))) as Record<string, unknown>;
+    if (DELETED.has(name)) {
+      expect(Object.keys(newMod).sort()).toEqual([...expected].sort());
+      return;
+    }
+    const oldMod = (await import(/* @vite-ignore */ oldSpec(o, name))) as Record<string, unknown>;
     expect(Object.keys(oldMod).sort()).toEqual([...expected].sort());
     for (const k of expected) expect(oldMod[k]).toBe(newMod[k]);
   });
 
   it.each(FILES)("%s/%s: old file is a bridge (use client only if original had it)", (o, d, name, ext, _x, client) => {
+    if (DELETED.has(name)) {
+      expect(existsSync(path.join(root, o, `${name}.${ext}`))).toBe(false);
+      return;
+    }
     const text = read(`${o}/${name}.${ext}`);
     const lines = text.split("\n");
     const hasClient = client !== "";

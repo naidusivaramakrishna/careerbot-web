@@ -11,7 +11,8 @@
  * they had at base, each value is the very same object as the moved leaf's, the bridges have the repo shape (directive kept,
  * named re-exports in "use client" bridges, export * for plain TS modules), the moved files keep their relative sibling imports,
  * no test mocks an old path that the moved files now bypass (they import the moved siblings relatively), no product file imports
- * the new leaf paths directly, and the profile front door is unchanged. Delete together with the bridges in Stage 5.
+ * the new leaf paths directly, and the profile front door is unchanged. Stage 5 D1b (AB#3960) deleted the 3 form bridges
+ * (EmploymentInfoForm, ExperienceForm, ProjectsForm; 0 importers): DELETED keeps their leaf checks. Delete together with the bridges in Stage 5.
  */
 import { readdirSync, statSync } from "node:fs";
 import { readFileSync } from "./stage5Undo"; // web Stage 5 (B0): src/ reads come back with the Stage 5 rows put back
@@ -29,11 +30,8 @@ import * as oldRightSection from "@/app/(user)/profile/_components/RightSection"
 import * as oldSkillsSection from "@/app/(user)/profile/_components/SkillsSection";
 import * as oldCertificationsSection from "@/app/(user)/profile/_components/certifications/CertificationsSection";
 import * as oldEducationSection from "@/app/(user)/profile/_components/education/EducationSection";
-import * as oldEmploymentInfoForm from "@/app/(user)/profile/_components/employmentInfo/EmploymentInfoForm";
 import * as oldEmploymentInfoSection from "@/app/(user)/profile/_components/employmentInfo/EmploymentInfoSection";
-import * as oldExperienceForm from "@/app/(user)/profile/_components/experience/ExperienceForm";
 import * as oldWorkExperienceSection from "@/app/(user)/profile/_components/experience/WorkExperienceSection";
-import * as oldProjectsForm from "@/app/(user)/profile/_components/projects/ProjectsForm";
 import * as oldProjectsSection from "@/app/(user)/profile/_components/projects/ProjectsSection";
 import * as oldUserApi from "@/api/userApi";
 import type { EmploymentInfo as OldEmploymentInfo, UserProfile as OldUserProfile } from "@/api/userApi";
@@ -99,14 +97,10 @@ const ITEMS: Array<[string, string, Mod, Mod, string[]]> = [
     newCertificationsSection as Mod, ["default"]],
   [`${C}/education/EducationSection.tsx`, `${NC}/education/EducationSection.tsx`, oldEducationSection as Mod, newEducationSection as Mod,
     ["default"]],
-  [`${C}/employmentInfo/EmploymentInfoForm.tsx`, `${NC}/employmentInfo/EmploymentInfoForm.tsx`, oldEmploymentInfoForm as Mod,
-    newEmploymentInfoForm as Mod, ["default"]],
   [`${C}/employmentInfo/EmploymentInfoSection.tsx`, `${NC}/employmentInfo/EmploymentInfoSection.tsx`, oldEmploymentInfoSection as Mod,
     newEmploymentInfoSection as Mod, ["default"]],
-  [`${C}/experience/ExperienceForm.tsx`, `${NC}/experience/ExperienceForm.tsx`, oldExperienceForm as Mod, newExperienceForm as Mod, ["default"]],
   [`${C}/experience/WorkExperienceSection.tsx`, `${NC}/experience/WorkExperienceSection.tsx`, oldWorkExperienceSection as Mod,
     newWorkExperienceSection as Mod, ["default"]],
-  [`${C}/projects/ProjectsForm.tsx`, `${NC}/projects/ProjectsForm.tsx`, oldProjectsForm as Mod, newProjectsForm as Mod, ["default"]],
   [`${C}/projects/ProjectsSection.tsx`, `${NC}/projects/ProjectsSection.tsx`, oldProjectsSection as Mod, newProjectsSection as Mod, ["default"]],
   ["api/userApi.ts", `${NEW_ROOT}/userApi.ts`, oldUserApi as Mod, newUserApi as Mod, USER_API_NAMES],
   ["api/linkedinParsingApi.ts", `${NEW_ROOT}/linkedinParsingApi.ts`, oldLinkedinParsingApi as Mod, newLinkedinParsingApi as Mod,
@@ -114,6 +108,15 @@ const ITEMS: Array<[string, string, Mod, Mod, string[]]> = [
   ["hooks/useResumeProfileFill.ts", `${NEW_ROOT}/useResumeProfileFill.ts`, oldUseResumeProfileFill as Mod, newUseResumeProfileFill as Mod,
     ["useResumeProfileFill"]],
 ];
+
+// the 3 form bridges deleted in Stage 5 D1b (AB#3960; 0 importers): [new path under src, new module, runtime names]; their moved leaves keep
+// the export-name, directive, relative-import, bypass and front-door checks
+const DELETED: Array<[string, Mod, string[]]> = [
+  [`${NC}/employmentInfo/EmploymentInfoForm.tsx`, newEmploymentInfoForm as Mod, ["default"]],
+  [`${NC}/experience/ExperienceForm.tsx`, newExperienceForm as Mod, ["default"]],
+  [`${NC}/projects/ProjectsForm.tsx`, newProjectsForm as Mod, ["default"]],
+];
+const ALL_NEW = [...ITEMS.map(([, n]) => n), ...DELETED.map(([n]) => n)];
 
 // "use client" files among the 17 (directive line unchanged by the move)
 const CLIENT = [
@@ -142,7 +145,7 @@ const RELATIVE: Array<[string, string[]]> = [
 // relative specifiers actually found in the moved files (ai-review P3), so every newly-relative sibling is covered.
 const BYPASSED_OLD = Array.from(
   new Set(
-    ITEMS.map(([, n]) => n).flatMap((n) =>
+    ALL_NEW.flatMap((n) =>
       Array.from(read(n).matchAll(/from ['"](\.{1,2}\/[^'"]+)['"]/g), (m) =>
         posix.join(posix.dirname(n), m[1]).slice(NEW_ROOT.length + 1),
       ),
@@ -153,10 +156,10 @@ const BYPASSED_OLD = Array.from(
   .map((rel) => `@/app/(user)/profile/${rel}`);
 
 // specifiers (old and new) of the moved files that have relative sibling imports: a test that loads one of them is "profile-subject"
-const SUBJECT_SPECS = ITEMS.filter(([, n]) => /from ['"]\.{1,2}\//.test(read(n))).flatMap(([o, n]) => [
-  `@/${o.replace(/\.tsx?$/, "")}`,
-  spec(n),
-]);
+const SUBJECT_SPECS = [
+  ...ITEMS.filter(([, n]) => /from ['"]\.{1,2}\//.test(read(n))).flatMap(([o, n]) => [`@/${o.replace(/\.tsx?$/, "")}`, spec(n)]),
+  ...DELETED.filter(([n]) => /from ['"]\.{1,2}\//.test(read(n))).map(([n]) => spec(n)),
+];
 
 const walk = (dir: string, out: string[] = []) => {
   for (const e of readdirSync(dir)) {
@@ -180,6 +183,10 @@ describe("candidate-features/profile move remaining files (moved, not finished, 
     }
   });
 
+  it.each(DELETED)("%s: the moved leaf of a deleted bridge keeps its runtime exports", (_n, newMod, expected) => {
+    expect(names(newMod)).toEqual([...expected].sort());
+  });
+
   it.each(ITEMS)("%s: the bridge has the repo shape and points at its own leaf", (oldRel, newRel, _o, _m, expected) => {
     const src = read(oldRel);
     const moved = read(newRel);
@@ -200,7 +207,7 @@ describe("candidate-features/profile move remaining files (moved, not finished, 
   });
 
   it("exactly the planned files are client modules (directive kept on line 1 of the moved file)", () => {
-    const client = ITEMS.map(([, n]) => n).filter((n) => USE_CLIENT.test(read(n).split(/\r?\n/)[0].replace(/^﻿/, "")));
+    const client = ALL_NEW.filter((n) => USE_CLIENT.test(read(n).split(/\r?\n/)[0].replace(/^﻿/, "")));
     expect(client.sort()).toEqual([...CLIENT].sort());
   });
 
@@ -245,7 +252,7 @@ describe("candidate-features/profile move remaining files (moved, not finished, 
 
   it("no product file imports the new leaf paths directly (importers keep the old paths, so old-path mocks of userApi etc. apply), apart from develop2's listed route files", () => {
     const offenders: string[] = [];
-    const leafSpecs = ITEMS.map(([, n]) => spec(n));
+    const leafSpecs = ALL_NEW.map((n) => spec(n));
     for (const f of walk(SRC)) {
       if (f.startsWith(join(SRC, "tests"))) continue;
       const src = readFileSync(f, "utf8");
@@ -260,13 +267,14 @@ describe("candidate-features/profile move remaining files (moved, not finished, 
 
   it("the profile front door does not publish any of the 17 moved files (its exact name set stays pinned in leafBatch12Bridges.test.ts)", () => {
     const door = read(`${NEW_ROOT}/index.ts`);
-    for (const [, n] of ITEMS) {
+    for (const n of ALL_NEW) {
       const rel = `./${n.slice(NEW_ROOT.length + 1).replace(/\.tsx?$/, "")}`;
       expect(door).not.toContain(`'${rel}'`);
       expect(door).not.toContain(`"${rel}"`);
     }
     const doorValues = Object.values(profile as Mod);
-    for (const [, , oldMod, , expected] of ITEMS) for (const k of expected) expect(doorValues).not.toContain(oldMod[k]);
+    for (const [, , , newMod, expected] of ITEMS) for (const k of expected) expect(doorValues).not.toContain(newMod[k]);
+    for (const [, newMod, expected] of DELETED) for (const k of expected) expect(doorValues).not.toContain(newMod[k]);
   });
 
   it("the old paths keep the same type names (checked by tsc)", () => {
