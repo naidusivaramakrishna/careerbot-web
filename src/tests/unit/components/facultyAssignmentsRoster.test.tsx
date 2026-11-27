@@ -20,7 +20,7 @@ const mocks = vi.hoisted(() => ({
   useActiveInstitutionId: vi.fn(() => 'vit'),
 }));
 
-vi.mock('@/contexts/InstitutionContext', () => ({ useInstitution: mocks.useInstitution }));
+vi.mock('@/modules/college/institution/context/InstitutionContext', () => ({ useInstitution: mocks.useInstitution }));
 vi.mock('@/hooks/useInstitutionResource', () => ({
   useMembers: mocks.useMembers,
   useDepartments: mocks.useDepartments,
@@ -30,7 +30,7 @@ vi.mock('@/hooks/useInstitutionResource', () => ({
   useActiveInstitutionId: mocks.useActiveInstitutionId,
 }));
 vi.mock('@/hooks/useStructureNames', () => ({ useStructureNames: mocks.useStructureNames }));
-vi.mock('@/api/institutionApi', () => ({
+vi.mock('@/modules/college/institution/api/institutionApi', () => ({
   listFacultyAssignments: mocks.listFacultyAssignments,
   removeStudentsFromFaculty: mocks.removeStudentsFromFaculty,
   moveStudentsBetweenFaculty: mocks.moveStudentsBetweenFaculty,

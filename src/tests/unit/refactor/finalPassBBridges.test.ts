@@ -6,12 +6,13 @@
  * candidate-features/ats reach 0 findings (finished-modules.json).
  * The nav memory's refreshAccessToken moves from the @/api/authApi bridge (the session-cleanup composition root) to the foundation/auth door:
  * signIn / signOut, the only calls that run the session cleanup, stay reachable only through that bridge, which wires the registrations
- * before it hands them out; signIn / signOut callers keep importing it (session-ui, app-shell Header).
+ * before it hands them out; signIn / signOut callers keep importing it (session-ui, app-shell Header). AB#3870 (part C) added the
+ * foundation/auth sessionAuth door, which wires the same registrations first; session-ui imports that door now.
  * Proves: (1) every door / relative path hands out the very same objects as the old path (Object.is); (2) each rewired file is its base blob
  * with only the listed import specifiers changed (sha256); (3) no rewired file names a dropped old path in any import (type-only included);
  * (4) no test that reaches a rewired file mocks an old path that file no longer loads, the repointed tests mock the leaf (LEAF_MOCKERS) and
  * the leaf mocks reach no module that did not see the old-path mock before; (5) signIn / signOut are reachable only through the composition
- * root; (6) the legacy imports left in the nine folders are exactly the listed held ones (shrink only) and the three finished modules have
+ * root (the bridge, and since AB#3870 the sessionAuth door); (6) the legacy imports left in the nine folders are exactly the listed held ones (shrink only) and the three finished modules have
  * none and an index.ts front door; (7) the scanners flag a reverted specifier and a vacuous old-path mock (self-check).
  * Delete together with the bridges in Stage 5.
  */
@@ -22,7 +23,9 @@ import { join, relative, sep } from "node:path";
 import ts from "typescript";
 import { describe, expect, expectTypeOf, it } from "vitest";
 
+import { SIDEBAR_AB3893 } from "./appShellCollegeSlotsAB3893";
 import { SRC, factsOf, resolveSpec, walkTest } from "./mockWalkAB3690";
+import { undoSyncAB3897 } from "./syncAB3897";
 
 import * as oJobsApi from "@/api/jobsApi";
 import * as dJobsApi from "@/modules/candidate-features/resume-core/doors/jobsApi";
@@ -98,6 +101,11 @@ const REWIRED: Array<[string, string, Pair[]]> = [
     [`import { refreshAccessToken } from "${AUTH_DOOR}";`, `import { refreshAccessToken } from "${OLD_AUTH}";`]]],
 ];
 const unquote = (s: string) => s.match(/['"]([^'"]+)['"]/)?.[1] as string;
+// AB#3893 (final pass C2): later import edits of the Sidebar (college slots), reversed before the base-blob pin only (they stay out of
+// BYPASSED_BY: the college paths are still loaded, by the registrations the bridges import; appShellBillingFinalAB3893.test.ts checks them)
+const LATER_PAIRS: Record<string, Array<[string, string]>> = {
+  "modules/b2c/app-shell/components/Sidebar.tsx": SIDEBAR_AB3893,
+};
 
 // ---- (3)/(4) rewired file -> old specifiers it named at base and no longer names
 const BYPASSED_BY: Record<string, string[]> = Object.fromEntries(REWIRED.map(([f, , pairs]) => [f, [...new Set(pairs.map(([, old]) => unquote(old)))]]));
@@ -130,28 +138,14 @@ const LEFT: Record<string, string[]> = {
   "candidate-features/resume-builder": [],
   "candidate-features/resume-core": ["hooks/useInstitutionResource.ts|@/hooks/useInstitutionResource"],
   "candidate-features/profile": [],
-  "b2c/dashboard": ["DashboardContext.tsx|@/api/quotaApi"],
+  "b2c/dashboard": [], // AB#3869: quotaApi through the b2c/billing door (finished)
   "b2c/support-chat": [],
-  "b2c/app-shell": [
-    "components/Header.tsx|@/api/authApi",
-    "components/Header.tsx|@/components/layout/CollegeIdentityBar",
-    "components/Header.tsx|@/hooks/useCollegeMembership",
-    "components/Header.tsx|@/hooks/useCreditsBalance",
-    "components/Header.tsx|@/hooks/useStudentRecord",
-    "components/Sidebar.tsx|@/hooks/useCollegeFeatureAccess",
-    "components/Sidebar.tsx|@/hooks/useCollegeMembership",
-    "components/Sidebar.tsx|@/lib/collegeFeatures",
-  ],
+  "b2c/app-shell": [], // AB#3893 (final pass C2): credits door, sessionAuth door and college slots (finished)
   "foundation/session-ui": [
-    "OTPVerificationInput.tsx|@/api/authApi",
-    "SignUpModal.tsx|@/api/authApi",
-    "useAuth.ts|@/api/authApi",
+    // AB#3870 (part C) moved the three signIn / signOut imports to the foundation/auth sessionAuth door: none left
   ],
   "candidate-features/ats": [],
-  "b2c/jobs": [
-    "fixResumeForJob.ts|@/api/premiumApi",
-    "job-cards/MatchAnalysisModal.tsx|@/api/premiumApi",
-  ],
+  "b2c/jobs": [], // AB#3869: premiumApi through the b2c/billing door (finished)
 };
 const FINISHED_HERE = ["b2c/support-chat", "candidate-features/profile", "candidate-features/ats"];
 
@@ -265,8 +259,9 @@ describe("web final rewire pass B (AB#3846): one object per name", () => {
 
 describe("web final rewire pass B (AB#3846): byte identity and specifiers", () => {
   it.each(REWIRED)("%s is its base blob with only the listed import specifiers changed", (file, base, pairs) => {
-    let text = read(file);
-    for (const [now, then] of pairs) {
+    // sync AB#3897: develop2 #657 changed FirstTimeDashboard.tsx; the helper proves it is develop2's file and returns the pre-sync text
+    let text = undoSyncAB3897(file, read(file));
+    for (const [now, then] of [...pairs, ...(LATER_PAIRS[file] ?? [])]) {
       expect(text.split(now).length - 1, `${file}: ${now}`).toBe(1);
       text = text.replace(now, then);
     }
@@ -300,11 +295,13 @@ describe("web final rewire pass B (AB#3846): the session-cleanup composition roo
     expect(wire).toBeLessThan(bridge.indexOf("export * from '@/modules/foundation/auth/authApi';"));
   });
 
-  it("signIn / signOut are reachable only through that bridge: every other product file that loads the auth leaf hands out neither", () => {
+  // AB#3870 (part C) added the second composition-root path, the foundation/auth sessionAuth door: it loads the same registrations first
+  // (through foundation/session-root) and is checked in authSessionDoorAB3870.test.ts
+  it("signIn / signOut are reachable only through that bridge and the AB#3870 sessionAuth door: every other product file that loads the auth leaf hands out neither", () => {
     const leaf = abs("modules/foundation/auth/authApi.ts");
     const loaders = productFiles().filter((f) => f !== leaf && depsOf(f).includes(leaf)).map(rel).sort();
     expect(loaders).toEqual(["api/authApi.ts", "modules/foundation/auth/doors/authApi.ts", "modules/foundation/auth/doors/isAuthenticated.ts",
-      "modules/foundation/auth/index.ts"]);
+      "modules/foundation/auth/doors/sessionAuth.ts", "modules/foundation/auth/index.ts"]);
     for (const m of [dAuthApi, fAuth, dIsAuthenticated] as Mod[]) {
       expect("signIn" in m).toBe(false);
       expect("signOut" in m).toBe(false);

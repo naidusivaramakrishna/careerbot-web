@@ -16,7 +16,8 @@
 // foundation/session-ui/doors/{SignUpModal,useAuth,useCurrentUserId}, foundation/utils/doors/validators,
 // b2c/jobmatch/doors/jobmatchSession, b2c/marketing/doors/{LandingNavbar,LandingFooter}): one leaf each (same as the old
 // bridges), unlike the index.ts barrels (which grew /tracker +51 kB, /jobs/tracking +23 kB in AB#3489); route sizes in AB#3494.
-// Still legacy: fixResumeForJob.ts -> @/api/premiumApi (frozen), so b2c/jobs is not finished (its parserApi import uses the
+// AB#3869 (owner lifted the frozen credit/payment import hold 2026-11-27): fixResumeForJob.ts and job-cards/MatchAnalysisModal.tsx take
+// premiumApi through the b2c/billing door (doors/premiumApi), so b2c/jobs is FINISHED (its parserApi import uses the
 // resume-core door since AB#3807). The old-path bridges
 // app/(jobs)/jobs/tracking/_hooks/useJobTracker.ts and _components/mockTrackerData.ts have no product importer any more
 // (Stage 5 delete candidates). utils/jobLevelUtils.ts has no importers (Stage 5 delete candidate);

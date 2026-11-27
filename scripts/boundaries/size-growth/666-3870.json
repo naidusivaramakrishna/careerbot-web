@@ -1,0 +1,17 @@
+{
+  "date": "2026-11-27",
+  "pr": 666,
+  "ado": 3870,
+  "title": "signIn/signOut composition-root door (foundation/auth/doors/sessionAuth) + recruiterAuthApiMain into b2c/recruiter-legacy (session-ui, recruiter-legacy finished)",
+  "pages_grown": "22 of 207 routes grew, none by more than 124 B raw: /layout +124 B, /institution/join/page +111 B, 12 recruiter routes +51 to +64 B, 8 routes +3 B (build-hash bytes); 29 shrank by 10 B or less",
+  "max_page_growth_raw_bytes": 124,
+  "max_page": "/layout",
+  "max_page_growth_gzip_bytes": 43,
+  "max_lazy_chunk_growth_raw_bytes": 0,
+  "lazy_chunks_grown": "0 of 34",
+  "total_static_js_growth_raw_bytes": 1571,
+  "total_note": "next build base cb17da40 vs head 1eec9c91 (later commits change tests and this file only); per route the unique app-build-manifest JS, raw and gzip level 6; lazy chunks paired by key (web-small-finish-sizes.py method).",
+  "cause": "Two new tiny modules on the sign-in/sign-out pages: the foundation/auth sessionAuth door and the foundation/session-root front door (side-effect import of the unchanged session cleanup registrations), loaded by session-ui next to the @/api/authApi bridge the root layout still loads; recruiter pages load the moved API leaf through its old-path bridge and the foundation/http door. No page code changed. Until Stage 5 (bridge deletion).",
+  "measured_base": "cb17da40",
+  "measured_head": "1eec9c91"
+}

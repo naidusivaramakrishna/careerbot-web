@@ -11,7 +11,7 @@ vi.mock('next/image', () => ({
   // eslint-disable-next-line @next/next/no-img-element
   default: (props: Record<string, unknown>) => <img src={props.src as string} alt={props.alt as string} />,
 }));
-vi.mock('@/hooks/useCreditsBalance', () => ({
+vi.mock('@/modules/b2c/billing/useCreditsBalance', () => ({
   useCreditsBalance: () => ({
     data: { plan_id: 'FREE', plan_name: 'Free', credits_remaining: 200, credits_total: 200 },
     loading: false,
@@ -27,7 +27,7 @@ vi.mock('@/modules/b2c/notifications/useNotificationStream', () => ({
 }));
 vi.mock('@/modules/candidate-features/profile/userApi', () => ({ getProfile: vi.fn(() => new Promise(() => {})), getProfilePicture: vi.fn() }));
 vi.mock('@/modules/b2c/dashboard/dashboardApi', () => ({ getDashboardSummary: vi.fn(() => new Promise(() => {})) }));
-vi.mock('@/api/authApi', () => ({ signOut: vi.fn(), refreshAccessToken: vi.fn() }));
+vi.mock('@/modules/foundation/auth/doors/sessionAuth', () => ({ signOut: vi.fn(), refreshAccessToken: vi.fn() }));
 vi.mock('@/api/adminAuthApi', () => ({ refreshAdminToken: vi.fn() }));
 vi.mock('@/modules/foundation/logger/logger', () => {
   const l = { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() };

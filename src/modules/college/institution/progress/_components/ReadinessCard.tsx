@@ -1,10 +1,10 @@
 'use client';
 
 import React from 'react';
-import type { Readiness } from '@/types/institution';
-import { activityLabel } from '@/lib/institutionMessages';
-import { Caption, MicroLabel, SectionTitle } from '@/app/institution/_components/Typography';
-import { CARD, INK, TABULAR } from '@/app/institution/_components/tokens';
+import type { Readiness } from '../../types/institution';
+import { activityLabel } from '../../lib/institutionMessages';
+import { Caption, MicroLabel, SectionTitle } from '@/modules/foundation/ui/doors/Typography';
+import { CARD, INK, TABULAR } from '@/modules/foundation/ui/doors/tokens';
 
 /**
  * How ready this student is, out of 100, WITH the working.

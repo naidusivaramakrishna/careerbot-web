@@ -8,14 +8,14 @@ const mocks = vi.hoisted(() => ({
   useStructureNames: vi.fn(),
 }));
 
-vi.mock('@/contexts/InstitutionContext', () => ({
+vi.mock('@/modules/college/institution/context/InstitutionContext', () => ({
   useInstitution: mocks.useInstitution,
 }));
-vi.mock('@/hooks/useInstitutionResource', () => ({
+vi.mock('@/modules/college/institution/hooks/useInstitutionResource', () => ({
   useStudentsPaged: mocks.useStudentsPaged,
   useRosterReport: mocks.useRosterReport,
 }));
-vi.mock('@/hooks/useStructureNames', () => ({
+vi.mock('@/modules/candidate-features/resume-core/hooks/useStructureNames', () => ({
   useStructureNames: mocks.useStructureNames,
 }));
 

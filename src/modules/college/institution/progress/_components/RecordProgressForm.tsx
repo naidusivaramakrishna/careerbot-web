@@ -2,26 +2,26 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Check, Loader2 } from 'lucide-react';
-import { Button } from '@/components/ui/Button';
-import { InstitutionApiError, recordProgress } from '@/api/institutionApi';
-import { useInstitution } from '@/contexts/InstitutionContext';
+import { Button } from '@/modules/foundation/ui/doors/Button';
+import { InstitutionApiError, recordProgress } from '../../api/institutionApi';
+import { useInstitution } from '../../context/InstitutionContext';
 import {
   ACTIVITY_LABELS,
   PROGRESS_STATUS_LABELS,
   READ_ONLY_CONTROL_HINT,
-} from '@/lib/institutionMessages';
+} from '../../lib/institutionMessages';
 import {
   ACTIVITY_TYPES,
   PROGRESS_STATUSES,
   type ActivityType,
   type ProgressStatus,
   type Student,
-} from '@/types/institution';
-import { FormError } from '@/app/institution/_components/ErrorNotice';
-import { SelectField, TextField, fieldErrorMap } from '@/app/institution/_components/FormField';
-import { MicroLabel } from '@/app/institution/_components/Typography';
-import { WriteGuard } from '@/app/institution/_components/WriteGuard';
-import { CARD } from '@/app/institution/_components/tokens';
+} from '../../types/institution';
+import { FormError } from '../../_components/ErrorNotice';
+import { SelectField, TextField, fieldErrorMap } from '@/modules/college/app-shell/doors/FormField';
+import { MicroLabel } from '@/modules/foundation/ui/doors/Typography';
+import { WriteGuard } from '../../_components/WriteGuard';
+import { CARD } from '@/modules/foundation/ui/doors/tokens';
 
 /**
  * Record one progress entry. FACULTY ONLY — a CPO or HOD reading the same rows

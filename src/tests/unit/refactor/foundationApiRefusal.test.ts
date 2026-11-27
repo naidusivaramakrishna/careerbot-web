@@ -95,6 +95,8 @@ describe("foundation/api-refusal split (AB#3124)", () => {
     const rel = [...seen].map((f) => path.relative(root, f)).sort();
     expect(rel).toEqual([
       "lib/collegeFeatures.ts",
+      // AB#3871 moved lib/collegeFeatures.ts into college/institution; the old path is a bridge to it
+      "modules/college/institution/lib/collegeFeatures.ts",
       "modules/foundation/api-refusal/apiRefusal.ts",
       "modules/foundation/api-refusal/index.ts",
     ]);

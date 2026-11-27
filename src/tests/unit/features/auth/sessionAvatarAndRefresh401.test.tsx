@@ -23,7 +23,7 @@ vi.mock('next/image', () => ({
   // eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text
   default: (props: Record<string, unknown>) => <img src={props.src as string} alt={props.alt as string} />,
 }));
-vi.mock('@/hooks/useCreditsBalance', () => ({ useCreditsBalance: () => ({ data: null, loading: false }) }));
+vi.mock('@/modules/b2c/billing/useCreditsBalance', () => ({ useCreditsBalance: () => ({ data: null, loading: false }) }));
 vi.mock('@/modules/b2c/notifications/useUnreadNotificationsCount', () => ({
   useUnreadNotificationsCount: () => ({ unreadCount: 0, refetch: vi.fn() }),
 }));
@@ -42,6 +42,8 @@ vi.mock('@/modules/candidate-features/profile/userApi', () => ({
 }));
 vi.mock('@/modules/b2c/dashboard/dashboardApi', () => ({ getDashboardSummary: (...a: unknown[]) => mockGetSummary(...a) }));
 vi.mock('@/modules/foundation/auth/authApi', () => ({ signOut: vi.fn(), refreshAccessToken: (...a: unknown[]) => mockRefreshUser(...a) }));
+// the Header takes signOut through the foundation/auth sessionAuth door (AB#3893); a full mock, as for the session-ui tests (AB#3870)
+vi.mock('@/modules/foundation/auth/doors/sessionAuth', () => ({ signOut: vi.fn() }));
 vi.mock('@/api/adminAuthApi', () => ({ refreshAdminToken: (...a: unknown[]) => mockRefreshAdmin(...a) }));
 vi.mock('@/modules/foundation/logger/logger', () => {
   const l = { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() };

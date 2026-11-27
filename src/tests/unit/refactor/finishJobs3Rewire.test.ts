@@ -114,7 +114,9 @@ const CONSUMERS: Array<[string, string[]]> = [
   ["app/(jobs)/tracker/_components/JobTracker", ["api/jobsApi", "utils/jobTracking"]],
   ["modules/b2c/jobs/tracker/_components/JobTracker", ["api/jobsApi", "utils/jobTracking", "hooks/useCurrentUserId", "utils/validators"]],
   ["app/(jobs)/jobslogin/_components/utils/fixResumeForJob", ["utils/jobIdHelper"]],
-  ["modules/b2c/jobs/fixResumeForJob", ["utils/jobIdHelper", "utils/jobmatchSession"]],
+  // AB#3869: + api/premiumApi (the b2c/billing door now)
+  ["modules/b2c/jobs/fixResumeForJob", ["utils/jobIdHelper", "utils/jobmatchSession", "api/premiumApi"]],
+  ["modules/b2c/jobs/job-cards/MatchAnalysisModal", ["api/premiumApi"]],
   // AB#3494 split-door rewires (new leaf paths; every old-path bridge imports its leaf, so a test that reaches the bridge
   // reaches the leaf in the graph too)
   ["modules/b2c/jobs/tracking/_components/JobTracker", ["utils/validators"]],
@@ -349,14 +351,10 @@ const walk = (dir: string): string[] =>
 const SPEC = /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+|\brequire\s*\(\s*)["'`]([^"'`]+)["'`]/g;
 // a module front door: index (the module path), server.ts or one level of doors/<topic> (AB#3494, same as boundary rule W6)
 const FRONT_DOOR = /^@\/modules\/(foundation|candidate-features|assessment-runner|b2c|college)\/[a-z0-9-]+(?:\/server|\/doors\/[A-Za-z0-9_-]+)?$/;
-// legacy imports still pending: premiumApi is not moved yet (frozen; roadmap owner b2c/billing), so b2c/jobs is not finished. parserApi
+// legacy imports still pending: none. AB#3869 moved premiumApi to b2c/billing (owner lifted the frozen credit/payment import hold
+// 2026-11-27); fixResumeForJob and MatchAnalysisModal import it through the billing door, so b2c/jobs is finished. parserApi
 // moved to candidate-features/resume-core (AB#3807) and is imported through its door. Everything else goes through split doors (AB#3494).
-const PENDING = [
-  "fixResumeForJob.ts|@/api/premiumApi",
-  // AB#3802: MatchAnalysisModal moved into the module (JobCard imports it relatively); its premiumApi imports (a value and a type import) stay (premium is frozen)
-  "job-cards/MatchAnalysisModal.tsx|@/api/premiumApi",
-  "job-cards/MatchAnalysisModal.tsx|@/api/premiumApi",
-];
+const PENDING: string[] = [];
 
 const scan = () => {
   const offenders: string[] = [];

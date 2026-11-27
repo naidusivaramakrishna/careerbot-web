@@ -11,8 +11,8 @@ import {
   HelpCircle,
 } from 'lucide-react';
 import { cn } from '@/modules/foundation/utils/doors/cn';
-import { progressStatusLabel, studentStatusLabel } from '@/lib/institutionMessages';
-import type { StudentStatus } from '@/types/institution';
+import { progressStatusLabel, studentStatusLabel } from '@/modules/college/institution/doors/institutionMessages';
+import type { StudentStatus } from '@/modules/college/institution/doors/types';
 
 /**
  * Status chips.
