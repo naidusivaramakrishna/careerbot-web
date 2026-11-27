@@ -9,7 +9,8 @@
  * front door's where published), that each bridge keeps the directive of its moved file, names each export (no `export *` in a
  * "use client" module) and points at its own leaf, that the type-only names are unchanged (expectTypeOf, enforced by tsc), that
  * the in-memory navigation cache is one instance behind the bridge (and not published in the front door), and that DeleteConfirmModal's document keydown listener
- * still closes the dialog. Delete together with the bridges in Stage 5.
+ * still closes the dialog. Delete together with the bridges in Stage 5. Stage 5 D3b (AB#3977) deleted the 4 component bridges (CoverLetterStatusPill,
+ * FailureCard, WarningBanner, DeleteConfirmModal): they are no longer loaded; their rows check the moved leaf and read the bridge text from git history.
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -17,15 +18,9 @@ import { join } from "node:path";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, expectTypeOf, it, vi } from "vitest";
 
+import { isStage5Deleted, pathOf, stage5DeletedText } from "./stage5Deleted";
+
 import * as oldDashboardShell from "@/app/cover-letter/_components/CoverLetterDashboardShell";
-import * as oldDeleteConfirmModal from "@/app/cover-letter/_components/DeleteConfirmModal";
-import type { DeleteConfirmModalProps as OldDeleteConfirmModalProps } from "@/app/cover-letter/_components/DeleteConfirmModal";
-import * as oldFailureCard from "@/app/cover-letter/_components/FailureCard";
-import type { FailureCardProps as OldFailureCardProps } from "@/app/cover-letter/_components/FailureCard";
-import * as oldStatusPill from "@/app/cover-letter/_components/CoverLetterStatusPill";
-import type { CoverLetterStatusPillProps as OldStatusPillProps } from "@/app/cover-letter/_components/CoverLetterStatusPill";
-import * as oldWarningBanner from "@/app/cover-letter/_components/WarningBanner";
-import type { WarningBannerProps as OldWarningBannerProps } from "@/app/cover-letter/_components/WarningBanner";
 import * as oldDetailPanel from "@/components/cover-letter/CoverLetterDetailPanel";
 import * as oldSidebar from "@/components/cover-letter/CoverLetterSidebar";
 import * as oldUseCoverLetter from "@/hooks/useCoverLetter";
@@ -114,19 +109,22 @@ const AB = "AB#3418";
 const USE_CLIENT = /^["']use client["'];/;
 const FRONT_DOOR_IMPORT = /from ['"]@\/modules\/b2c\/cover-letter['"]/;
 const read = (p: string) => readFileSync(join(process.cwd(), "src", p), "utf8");
+// the bridge text: a bridge deleted in Stage 5 is read from git history, the others from the work tree
+const bridgeText = (p: string) => (isStage5Deleted(`src/${p}`) ? stage5DeletedText(`src/${p}`) : read(p));
+const CLC = pathOf("app", "cover-letter", "_components");
 const spec = (leaf: string) => `@/modules/b2c/cover-letter/${leaf.replace(/\.tsx?$/, "")}`;
 const marker = (leaf: string) => `// @refactor-bridge ${AB}: moved to src/modules/b2c/cover-letter/${leaf} - delete in Stage 5`;
 
-// [old path under src/, old module, new leaf module, runtime names at base, leaf under src/modules/b2c/cover-letter/,
+// [old path under src/ (built at runtime when deleted), old module (null: deleted in D3b), new leaf module, runtime names at base, leaf under src/modules/b2c/cover-letter/,
 //  type-only names at base, front-door name of the default export (null = not published in the front door)]
-const ITEMS: Array<[string, Mod, Mod, string[], string, string[], string | null]> = [
-  ["app/cover-letter/_components/CoverLetterStatusPill.tsx", oldStatusPill as Mod, newStatusPill as Mod, ["default"],
+const ITEMS: Array<[string, Mod | null, Mod, string[], string, string[], string | null]> = [
+  [`${CLC}/CoverLetterStatusPill.tsx`, null, newStatusPill as Mod, ["default"],
     "components/CoverLetterStatusPill.tsx", ["CoverLetterStatusPillProps"], "CoverLetterStatusPill"],
-  ["app/cover-letter/_components/FailureCard.tsx", oldFailureCard as Mod, newFailureCard as Mod, ["default"],
+  [`${CLC}/FailureCard.tsx`, null, newFailureCard as Mod, ["default"],
     "components/FailureCard.tsx", ["FailureCardProps"], "FailureCard"],
-  ["app/cover-letter/_components/WarningBanner.tsx", oldWarningBanner as Mod, newWarningBanner as Mod, ["default"],
+  [`${CLC}/WarningBanner.tsx`, null, newWarningBanner as Mod, ["default"],
     "components/WarningBanner.tsx", ["WarningBannerProps"], "WarningBanner"],
-  ["app/cover-letter/_components/DeleteConfirmModal.tsx", oldDeleteConfirmModal as Mod, newDeleteConfirmModal as Mod, ["default"],
+  [`${CLC}/DeleteConfirmModal.tsx`, null, newDeleteConfirmModal as Mod, ["default"],
     "components/DeleteConfirmModal.tsx", ["DeleteConfirmModalProps"], "DeleteConfirmModal"],
   ["app/cover-letter/_components/CoverLetterDashboardShell.tsx", oldDashboardShell as Mod, newDashboardShell as Mod, ["default"],
     "components/CoverLetterDashboardShell.tsx", [], null],
@@ -178,23 +176,25 @@ const letter = (over: Partial<CoverLetterResponse> = {}): CoverLetterResponse =>
   }) as unknown as CoverLetterResponse;
 
 describe("b2c cover-letter finish-2 bridges (AB#3418)", () => {
-  it.each(ITEMS)("%s: the old path exports exactly its runtime names at base", (_p, oldMod, _n, expected) => {
-    expect(names(oldMod)).toEqual([...expected].sort());
+  it.each(ITEMS)("%s: the old path exports exactly its runtime names at base (a deleted bridge: the moved leaf does)", (p, oldMod, newMod, expected) => {
+    if (oldMod === null) expect(isStage5Deleted(`src/${p}`)).toBe(true);
+    else expect(names(oldMod)).toEqual([...expected].sort());
+    expect(names(newMod)).toEqual([...expected].sort());
   });
 
   it.each(ITEMS)("%s: every old export is the very same value as the moved leaf's", (_p, oldMod, newMod, expected) => {
     expect(names(newMod)).toEqual([...expected].sort());
     for (const k of expected) {
-      expect(oldMod[k]).toBeDefined();
-      expect(oldMod[k]).toBe(newMod[k]);
+      expect(newMod[k]).toBeDefined();
+      if (oldMod !== null) expect(oldMod[k]).toBe(newMod[k]);
     }
   });
 
-  it.each(ITEMS)("%s: front-door publication is exactly as planned", (_p, oldMod, _n, expected, _l, _t, doorName) => {
+  it.each(ITEMS)("%s: front-door publication is exactly as planned", (_p, _o, newMod, expected, _l, _t, doorName) => {
     const door = coverLetter as Mod;
     if (expected.includes("default")) {
-      if (doorName) expect(door[doorName]).toBe(oldMod.default);
-      else expect(Object.values(door)).not.toContain(oldMod.default);
+      if (doorName) expect(door[doorName]).toBe(newMod.default);
+      else expect(Object.values(door)).not.toContain(newMod.default);
     } else {
       for (const k of expected) expect(door[k]).toBeUndefined();
     }
@@ -203,7 +203,7 @@ describe("b2c cover-letter finish-2 bridges (AB#3418)", () => {
   it.each(ITEMS)(
     "%s: the bridge has the marker, keeps the directive, names each export and points at its own leaf",
     (oldPath, _o, _n, expected, leaf, types) => {
-      const src = read(oldPath);
+      const src = bridgeText(oldPath);
       const moved = read(`modules/b2c/cover-letter/${leaf}`);
       const lines = src.split(/\r?\n/).filter((l) => l !== "");
       if (USE_CLIENT.test(moved)) {
@@ -241,10 +241,11 @@ describe("b2c cover-letter finish-2 bridges (AB#3418)", () => {
   });
 
   it("the old paths keep the same type-only names (checked by tsc)", () => {
-    expectTypeOf<OldStatusPillProps>().toEqualTypeOf<CoverLetterStatusPillProps>();
-    expectTypeOf<OldFailureCardProps>().toEqualTypeOf<FailureCardProps>();
-    expectTypeOf<OldWarningBannerProps>().toEqualTypeOf<WarningBannerProps>();
-    expectTypeOf<OldDeleteConfirmModalProps>().toEqualTypeOf<DeleteConfirmModalProps>();
+    // the 4 component bridges are deleted (Stage 5 D3b): the moved leaf still exports the props types the bridges named
+    expectTypeOf<CoverLetterStatusPillProps>().not.toBeAny();
+    expectTypeOf<FailureCardProps>().not.toBeAny();
+    expectTypeOf<WarningBannerProps>().not.toBeAny();
+    expectTypeOf<DeleteConfirmModalProps>().not.toBeAny();
     expectTypeOf<OldUseCoverLetterResult>().toEqualTypeOf<UseCoverLetterResult>();
     expectTypeOf<OldUseCoverLetterListResult>().toEqualTypeOf<UseCoverLetterListResult>();
     expectTypeOf<OldUseCoverLetterTemplatesResult>().toEqualTypeOf<UseCoverLetterTemplatesResult>();
@@ -274,9 +275,9 @@ describe("b2c cover-letter finish-2 bridges (AB#3418)", () => {
     }
   });
 
-  it("DeleteConfirmModal via the old path: Escape on the document calls onCancel", () => {
+  it("DeleteConfirmModal: Escape on the document calls onCancel", () => {
     const onCancel = vi.fn();
-    const Modal = oldDeleteConfirmModal.default;
+    const Modal = newDeleteConfirmModal.default;
     const { unmount } = render(
       <Modal open item={null} isDeleting={false} onCancel={onCancel} onConfirm={vi.fn()} />,
     );
@@ -287,8 +288,8 @@ describe("b2c cover-letter finish-2 bridges (AB#3418)", () => {
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
 
-  it("FailureCard via the old path renders the failure heading", () => {
-    const Card = oldFailureCard.default;
+  it("FailureCard renders the failure heading", () => {
+    const Card = newFailureCard.default;
     render(<Card letter={letter()} />);
     expect(screen.getByText("No draft could be made")).toBeInTheDocument();
   });

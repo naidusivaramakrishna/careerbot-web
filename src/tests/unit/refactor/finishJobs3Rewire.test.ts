@@ -10,7 +10,8 @@
  * AB#3494 (owner decision 2026-11-20 night (b)/(c), split front doors): the remaining legacy imports except the two unmoved API
  * clients now go through small split doors (<module>/doors/<topic>.ts, one leaf each) - they pull only that leaf into a page
  * bundle, unlike the index.ts barrels. The same three proofs cover those rewires.
- * Delete together with the bridges in Stage 5.
+ * Delete together with the bridges in Stage 5. The LandingNavbar and LandingFooter bridges were deleted in Stage 5 D3b (AB#3977): their rows are gone
+ * (the doors are checked below as function components); the old paths stay in CONSUMERS as paths no consumer may load or mock.
  */
 import { existsSync, readdirSync } from "node:fs";
 import { readFileSync } from "./stage5Undo"; // web Stage 5 (B0): src/ reads come back with the Stage 5 rows put back
@@ -30,9 +31,7 @@ import * as oldJobmatchSession from "@/utils/jobmatchSession";
 import * as doorJobmatchSession from "@/modules/b2c/jobmatch/doors/jobmatchSession";
 import * as oldSignUpModal from "@/components/SignUpModal";
 import * as doorSignUpModal from "@/modules/foundation/session-ui/doors/SignUpModal";
-import * as oldLandingNavbar from "@/app/(landing)/_components/LandingNavbar";
 import * as doorLandingNavbar from "@/modules/b2c/marketing/doors/LandingNavbar";
-import * as oldLandingFooter from "@/app/(landing)/_components/LandingFooter";
 import * as doorLandingFooter from "@/modules/b2c/marketing/doors/LandingFooter";
 import * as oldUseAuth from "@/hooks/useAuth";
 import * as doorUseAuth from "@/modules/foundation/session-ui/doors/useAuth";
@@ -61,8 +60,6 @@ const SAME: Array<[string, Mod, Mod, string[]]> = [
   ["@/lib/correlationId", oldCorrelationId as Mod, doorCorrelationId as Mod, ["getCorrelationId"]],
   ["@/utils/jobmatchSession", oldJobmatchSession as Mod, doorJobmatchSession as Mod, ["writeJobmatchSessionSnapshot"]],
   ["@/components/SignUpModal", oldSignUpModal as Mod, doorSignUpModal as Mod, ["default"]],
-  ["@/app/(landing)/_components/LandingNavbar", oldLandingNavbar as Mod, doorLandingNavbar as Mod, ["default"]],
-  ["@/app/(landing)/_components/LandingFooter", oldLandingFooter as Mod, doorLandingFooter as Mod, ["default"]],
   ["@/hooks/useAuth", oldUseAuth as Mod, doorUseAuth as Mod, ["useAuth"]],
   ["@/hooks/useCurrentUserId", oldUseCurrentUserId as Mod, doorUseCurrentUserId as Mod, ["useCurrentUserId"]],
   ["@/utils/validators", oldValidators as Mod, doorValidators as Mod, ["getSafeExternalUrl"]],
@@ -375,6 +372,11 @@ describe("b2c/jobs import rewire (AB#3489)", () => {
       expect(oldMod[k]).toBeDefined();
       expect(newMod[k]).toBe(oldMod[k]);
     }
+  });
+
+  it("the LandingNavbar and LandingFooter doors the jobs home page loads are function components (their bridges are deleted, Stage 5 D3b)", () => {
+    expect(typeof doorLandingNavbar.default).toBe("function");
+    expect(typeof doorLandingFooter.default).toBe("function");
   });
 
   it.each(REWRITTEN)("%s imports %s", (file, line) => {

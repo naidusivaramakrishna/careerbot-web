@@ -13,7 +13,8 @@
  * "use client" line of its moved file, names its exports (no `export *` in a client module) and points at its own leaf; no test mocks an
  * old path that the moved files now bypass; no product file imports the new leaves by their alias path (other modules use split doors,
  * the module's own files relative paths); the front door is unchanged.
- * Delete together with the bridges in Stage 5.
+ * Delete together with the bridges in Stage 5. Stage 5 D3b (AB#3977) deleted 4 more bridges (FirstTimeDashboard, ConversationHistorySection,
+ * MyTicketsSection, ticketView): they are no longer loaded; their rows check the moved leaf and read the bridge text from git history.
  */
 import { readFileSync, stage5GitGrep } from "./stage5Undo"; // web Stage 5 (B0): src/ reads come back with the Stage 5 rows put back
 import { dirname, join, normalize } from "node:path";
@@ -22,14 +23,12 @@ import React from "react";
 import { renderHook } from "@testing-library/react";
 import { describe, expect, expectTypeOf, it, vi } from "vitest";
 
+import { isStage5Deleted, pathOf, stage5DeletedText } from "./stage5Deleted";
+
 import * as oldDashboardApi from "@/api/dashboardApi";
 import * as oldInsightsApi from "@/api/insightsApi";
 import * as oldDashboardContext from "@/contexts/DashboardContext";
 import * as oldClientLayout from "@/app/(user)/dashboard/ClientLayout";
-import * as oldFirstTimeDashboard from "@/app/(user)/dashboard/_components/FirstTimeDashboard";
-import * as oldConversationHistory from "@/app/(user)/dashboard/support-history/_components/ConversationHistorySection";
-import * as oldMyTickets from "@/app/(user)/dashboard/support-history/_components/MyTicketsSection";
-import * as oldTicketView from "@/app/(user)/dashboard/support-history/_components/ticketView";
 import type {
   ComponentExplanation as OldComponentExplanation,
   EducationExplanation as OldEducationExplanation,
@@ -45,10 +44,6 @@ import type {
   TrendingSkillsParams as OldTrendingSkillsParams,
   TrendingSkillsResponse as OldTrendingSkillsResponse,
 } from "@/api/insightsApi";
-import type {
-  TimelineState as OldTimelineState,
-  TimelineStep as OldTimelineStep,
-} from "@/app/(user)/dashboard/support-history/_components/ticketView";
 
 import * as dashboard from "@/modules/b2c/dashboard";
 import * as newDashboardApi from "@/modules/b2c/dashboard/dashboardApi";
@@ -102,7 +97,7 @@ const spec = (leaf: string) => `@/modules/${leaf.replace(/\.tsx?$/, "")}`;
 const marker = (leaf: string) => `// @refactor-bridge ${AB}: moved to src/modules/${leaf} - delete in Stage 5`;
 const FRONT_DOOR_IMPORT = /from ['"]@\/modules\/b2c\/dashboard['"]/;
 const DQ = '"use client";';
-const SH = "app/(user)/dashboard/support-history/_components/";
+const SH = `${pathOf("app", "(user)", "dashboard", "support-history", "_components")}/`;
 
 // [old path under src/, new leaf under src/modules/, client line 1 (null = no directive -> export *), old module, new module,
 //  runtime names at base (TypeScript checker, web-s3-dashboard2-exports-base.json)]
@@ -114,22 +109,27 @@ const ITEMS: Item[] = [
   ["contexts/DashboardContext.tsx", `${D}DashboardContext.tsx`, DQ, oldDashboardContext as Mod, newDashboardContext as Mod,
     ["DashboardProvider", "useDashboard"]],
   ["app/(user)/dashboard/ClientLayout.tsx", `${D}components/ClientLayout.tsx`, DQ, oldClientLayout as Mod, newClientLayout as Mod, ["default"]],
-  ["app/(user)/dashboard/_components/FirstTimeDashboard.tsx", `${D}components/FirstTimeDashboard.tsx`, DQ, oldFirstTimeDashboard as Mod,
-    newFirstTimeDashboard as Mod, ["default"]],
-  [`${SH}ConversationHistorySection.tsx`, `${D}components/support-history/ConversationHistorySection.tsx`, DQ, oldConversationHistory as Mod,
-    newConversationHistory as Mod, ["default"]],
-  [`${SH}MyTicketsSection.tsx`, `${D}components/support-history/MyTicketsSection.tsx`, DQ, oldMyTickets as Mod, newMyTickets as Mod, ["default"]],
-  [`${SH}ticketView.ts`, `${D}components/support-history/ticketView.ts`, null, oldTicketView as Mod, newTicketView as Mod,
-    ["DATE_RANGES", "PAGE_SIZES", "buildTimeline", "formatDate", "formatDateTime", "isFromRequester", "pageWindow", "statusBucket",
-      "visibleReplies", "withinLastDays"]],
 ];
 
-// the 3 bridges deleted in Stage 5 D1b (AB#3960; 0 importers): ProfileFillModal, support-history TicketBadges and TicketDetailModal.
-// Their moved leaves keep the export-name and relative-import checks below.
+// the 3 bridges deleted in Stage 5 D1b (AB#3960; 0 importers): ProfileFillModal, support-history TicketBadges and TicketDetailModal, and the 4 deleted in
+// Stage 5 D3b (AB#3977): FirstTimeDashboard, ConversationHistorySection, MyTicketsSection, ticketView. Their moved leaves keep the export-name and
+// relative-import checks below.
 const DELETED: Array<[string, Mod, string[]]> = [
+  [`${D}components/FirstTimeDashboard.tsx`, newFirstTimeDashboard as Mod, ["default"]],
+  [`${D}components/support-history/ConversationHistorySection.tsx`, newConversationHistory as Mod, ["default"]],
+  [`${D}components/support-history/MyTicketsSection.tsx`, newMyTickets as Mod, ["default"]],
+  [`${D}components/support-history/ticketView.ts`, newTicketView as Mod, ["DATE_RANGES", "PAGE_SIZES", "buildTimeline", "formatDate", "formatDateTime",
+    "isFromRequester", "pageWindow", "statusBucket", "visibleReplies", "withinLastDays"]],
   [`${D}components/ProfileFillModal.tsx`, newProfileFillModal as Mod, ["default"]],
   [`${D}components/support-history/TicketBadges.tsx`, newTicketBadges as Mod, ["PriorityBadge", "StatusBadge"]],
   [`${D}components/support-history/TicketDetailModal.tsx`, newTicketDetailModal as Mod, ["default"]],
+];
+// [bridge deleted in D3b (built at runtime), client line 1 of its moved leaf (null = no directive), its leaf under src/modules/]
+const D3B_DELETED: Array<[string, string | null, string]> = [
+  [`${pathOf("app", "(user)", "dashboard", "_components")}/FirstTimeDashboard.tsx`, DQ, `${D}components/FirstTimeDashboard.tsx`],
+  [`${SH}ConversationHistorySection.tsx`, DQ, `${D}components/support-history/ConversationHistorySection.tsx`],
+  [`${SH}MyTicketsSection.tsx`, DQ, `${D}components/support-history/MyTicketsSection.tsx`],
+  [`${SH}ticketView.ts`, null, `${D}components/support-history/ticketView.ts`],
 ];
 const ALL_LEAVES = [...ITEMS.map(([, leaf]) => leaf), ...DELETED.map(([leaf]) => leaf)];
 
@@ -181,13 +181,28 @@ const mockers = (p: string) => {
 };
 
 describe("b2c/dashboard remaining files bridges (AB#3483)", () => {
-  it("covers all 11 moved files (8 with a bridge left, 3 bridges deleted in Stage 5 D1b)", () => {
-    expect(ITEMS).toHaveLength(8);
-    expect(DELETED).toHaveLength(3);
+  it("covers all 11 moved files (4 with a bridge left, 7 bridges deleted in Stage 5 D1b and D3b)", () => {
+    expect(ITEMS).toHaveLength(4);
+    expect(DELETED).toHaveLength(7);
   });
 
   it.each(DELETED)("%s: the moved leaf of a deleted bridge keeps its runtime exports", (_leaf, newMod, expected) => {
     expect(names(newMod)).toEqual([...expected].sort());
+  });
+
+  it.each(D3B_DELETED)("%s: deleted in D3b; its text (git history) was directive + marker + re-export of its own leaf", (oldPath, line1, leaf) => {
+    expect(isStage5Deleted(`src/${oldPath}`)).toBe(true);
+    const s = spec(leaf);
+    const text = stage5DeletedText(`src/${oldPath}`);
+    expect(text).toContain(marker(leaf));
+    expect(text).toContain(`from '${s}';`);
+    expect(text).not.toMatch(FRONT_DOOR_IMPORT);
+    if (line1 !== null) {
+      expect(text.split(/\r?\n/)[0]).toBe(line1);
+      expect(text).not.toMatch(/export \*/);
+    } else {
+      expect(text).toContain(`export * from '${s}';`);
+    }
   });
 
   it.each(ITEMS)("%s: the old path exports exactly its runtime names at base", (_o, _l, _c, oldMod, _n, expected) => {
@@ -258,8 +273,9 @@ describe("b2c/dashboard remaining files bridges (AB#3483)", () => {
     expectTypeOf<OldTrendingSkillItem>().toEqualTypeOf<NewTrendingSkillItem>();
     expectTypeOf<OldTrendingSkillsParams>().toEqualTypeOf<NewTrendingSkillsParams>();
     expectTypeOf<OldTrendingSkillsResponse>().toEqualTypeOf<NewTrendingSkillsResponse>();
-    expectTypeOf<OldTimelineState>().toEqualTypeOf<NewTimelineState>();
-    expectTypeOf<OldTimelineStep>().toEqualTypeOf<NewTimelineStep>();
+    // the ticketView bridge is deleted (Stage 5 D3b): the moved leaf still exports the 2 timeline types the bridge named
+    expectTypeOf<NewTimelineState>().not.toBeAny();
+    expectTypeOf<NewTimelineStep>().not.toBeAny();
   });
 
   it("the moved files keep exactly their relative imports", () => {

@@ -16,7 +16,7 @@ import { join, relative, sep } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { SRC, factsOf, resolveSpec, walkTest } from "./mockWalkAB3690";
-import { isStage5Deleted, oldSpec as deletedSpec } from "./stage5Deleted"; // D2b (AB#3971), D2c (AB#3972) and D3a (AB#3975): the deleted bridges below, their specifiers are built at runtime
+import { isStage5Deleted, oldSpec as deletedSpec } from "./stage5Deleted"; // D2b (AB#3971), D2c (AB#3972), D3a (AB#3975) and D3b (AB#3977): the deleted bridges below, their specifiers are built at runtime
 const ROOTS = ["modules/b2c/jobmatch", "modules/candidate-features/ats"].map((r) => join(SRC, r));
 
 const walk = (dir: string): string[] =>
@@ -48,7 +48,7 @@ const REWIRED: Array<[string, string]> = [
   [deletedSpec("app", "(resume)", "templates", "Template3"), "@/modules/candidate-features/resume-builder/doors/Template3"],
   [deletedSpec("app", "(resume)", "templates", "Template4"), "@/modules/candidate-features/resume-builder/doors/Template4"],
   [deletedSpec("app", "(resume)", "templates", "_utils", "domainSectionOrder"), "@/modules/candidate-features/resume-builder/doors/domainSectionOrder"],
-  ["@/app/browse-templates/_components/CatalogueThumbnail", "@/modules/candidate-features/resume-builder/doors/CatalogueThumbnail"],
+  [deletedSpec("app", "browse-templates", "_components", "CatalogueThumbnail"), "@/modules/candidate-features/resume-builder/doors/CatalogueThumbnail"],
   ["@/components/SignUpModal", "@/modules/foundation/session-ui/doors/SignUpModal"],
   ["@/config/company", "@/modules/foundation/config/doors/company"],
   ["@/hooks/useAuth", "@/modules/foundation/session-ui/doors/useAuth"],
@@ -61,7 +61,7 @@ const REWIRED: Array<[string, string]> = [
   ["@/utils/networkError", "@/modules/candidate-features/ats/networkError"],
   ["@/utils/resumeMappers", "@/modules/candidate-features/resume-core/doors/resumeMappers"],
   ["@/utils/validators", "@/modules/foundation/utils/doors/validators"],
-  ["@/app/(landing)/_components/LandingNavbar", "@/modules/b2c/marketing/doors/LandingNavbar"],
+  [deletedSpec("app", "(landing)", "_components", "LandingNavbar"), "@/modules/b2c/marketing/doors/LandingNavbar"],
 ];
 
 // legacy specifiers that remain in the two modules, per file (shrink only)
@@ -73,7 +73,7 @@ const REMAINING: Record<string, string[]> = {};
 // old paths the two modules now bypass: a vi.mock of one of these in a test that renders them would silently stop replacing what they load
 const BYPASSED_NEVER_MOCKED = REWIRED.map(([o]) => o).filter((o) => !o.includes("LandingNavbar"));
 // ATS HomePage keeps the old LandingNavbar bridge (W3), only the jobmatch module bypasses it: its mocks matter only for tests reaching jobmatch
-const NAVBAR_OLD = "@/app/(landing)/_components/LandingNavbar";
+const NAVBAR_OLD = deletedSpec("app", "(landing)", "_components", "LandingNavbar");
 // tests that mock a bypassed path and reach the modules only through a file that still imports the old path (none today)
 const ALLOWED_MOCKERS: string[] = [];
 
