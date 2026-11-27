@@ -865,7 +865,15 @@
 .layout:has(.fixesPanel) .documentActions button { min-height: 32px; padding: 4px 8px; border-color: transparent; background: transparent; color: #2557A7; font-weight: 600; }
 .layout:has(.fixesPanel) .documentActions button:hover, .layout:has(.fixesPanel) .documentActions button[aria-pressed="true"] { border-color: transparent; background: #EEF4FF; }
 .layout:has(.fixesPanel) .viewerToolbar .matchLegend { font-size: 11.5px; }
-@media (max-width: 1050px) { .fixCards, .fixesPanel { grid-column: 1 / -1; } }
+/* Tablet keeps the two-column grid: the fixes sit where the score cards and analysis panel do (column 2, beside the
+   document), so the document's row is not left half empty. Phones stack everything in one column. */
+@media (max-width: 1050px) and (min-width: 761px) {
+  /* The column is ~400px here: two cards a row, the download card on its own row below them. */
+  .fixCards { grid-column: 2; grid-row: 1; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .fixCards .downloadCard { grid-column: 1 / -1; }
+  .fixesPanel { grid-column: 2; grid-row: 2; height: calc(100dvh - 72px); min-height: 480px; }
+}
+@media (max-width: 760px) { .fixCards, .fixesPanel { grid-column: 1 / -1; } }
 @media (max-width: 760px) { .fixCards { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 640px) { .impactTabs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 

@@ -47,14 +47,17 @@ export function keywordRows(matchResult: unknown): KeywordRow[] {
   return [...rows.values()].sort((a, b) => Number(a.status !== "matched") - Number(b.status !== "matched"));
 }
 
-// Resume sections a keyword can be found in, by the keys the parser uses for them.
+// Resume sections a keyword can be found in, by the keys the parser uses for them and the
+// keys of the detailed analysis's live resume sections (AnalysisContent's resumeSections).
 const RESUME_SECTIONS: { label: string; keys: string[] }[] = [
   { label: "Summary", keys: ["summary", "professional_summary", "objective"] },
-  { label: "Skills", keys: ["skills", "technical_skills", "soft_skills", "categorized_skills"] },
+  { label: "Skills", keys: ["skills", "technical_skills", "soft_skills", "softSkills", "categorized_skills"] },
   { label: "Experience", keys: ["experience", "work_experience", "employment"] },
+  { label: "Internships", keys: ["internships"] },
   { label: "Projects", keys: ["projects"] },
   { label: "Education", keys: ["education"] },
   { label: "Certifications", keys: ["certifications", "certificates"] },
+  { label: "Achievements", keys: ["achievements"] },
 ];
 
 /** Every string inside a parsed resume value, joined into one searchable text. */

@@ -493,7 +493,7 @@ export default function AnalysisContent({
   matchResults,
   parsedResumeData,
   onBackToUpload,
-  initialPreviewTab = "resume", resumeName, jobDescriptionName }: AnalysisContentProps) {
+  initialPreviewTab = "resume", initialFixesOpen = false, resumeName, jobDescriptionName }: AnalysisContentProps) {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [liveMatchResults] = React.useState<any>(matchResults);
 
@@ -534,8 +534,16 @@ export default function AnalysisContent({
   // which never had real content behind them.
   const [rightTab, setRightTab] = React.useState<"sections" | "keywords" | "customize" | "all" | "high" | "medium" | "low">("sections");
   // The Actionable Fixes screen: the same document on the left, the fixes to review and apply on the right.
-  const [fixesOpen, setFixesOpen] = React.useState(false);
+  const [fixesOpen, setFixesOpen] = React.useState(initialFixesOpen);
   const [fixesFilter, setFixesFilter] = React.useState<"all" | "high" | "medium" | "low">("all");
+  // The fix a recommendation row's "Open fix" asked for: the fixes screen expands and shows that one.
+  const [focusFixId, setFocusFixId] = React.useState<string | undefined>(undefined);
+  const openFixes = React.useCallback((suggestionId?: string) => {
+    setFocusFixId(suggestionId);
+    if (suggestionId) setFixesFilter("all");
+    setFixesOpen(true);
+  }, []);
+  const clearFocusFix = React.useCallback(() => setFocusFixId(undefined), []);
   // Style & Layout for the resume: applied to the preview as it changes and sent with the download. Kept for
   // this match in this tab's session (in the draft, so the "Browse More Templates" round trip keeps it).
   const [customization, setCustomization] = React.useState<ResumeCustomization>(() => restoreCustomization(restoredDraft?.customization));
@@ -1341,6 +1349,18 @@ export default function AnalysisContent({
     return { ...parsedResumeData, parsed_data: { ...base, skills: merged } };
   }, [parsedResumeData, addedSkillFields]);
 
+  // Keyword "Found In / Mentions" reads the resume the preview shows: the live sections (edits and
+  // applied fixes included), without the sections the person deleted. categorized_skills has no live
+  // section: the preview shows it from the parse as its own section (useResolvedResumeData), so it is read there.
+  const keywordResume = React.useMemo(() => {
+    const live = Object.fromEntries(Object.entries(resumeSections).filter(([id]) => !deletedSectionIds.includes(id)));
+    const parsed = parsedResumeData?.parsed_data ?? parsedResumeData ?? {};
+    // Like the preview: the parse's own value when it has content, else llm_data's.
+    const categorized = [parsed.categorized_skills, parsed.llm_data?.categorized_skills]
+      .find((value) => value != null && value !== "" && (typeof value !== "object" || Object.keys(value).length > 0));
+    return categorized ? { ...live, categorized_skills: categorized } : live;
+  }, [resumeSections, deletedSectionIds, parsedResumeData]);
+
   const matchedTechSkills: string[] = [
     ...(techSkills.matched_critical_skills ?? []).map((s: string | { skill: string }) => typeof s === "string" ? s : s.skill).filter(Boolean),
     ...(techSkills.matched_important_skills ?? []).map((s: string | { skill: string }) => typeof s === "string" ? s : s.skill).filter(Boolean),
@@ -1950,6 +1970,8 @@ export default function AnalysisContent({
             layout="review"
             matchResult={matchResult}
             impactFilter={fixesFilter}
+            focusSuggestionId={focusFixId}
+            onFocusHandled={clearFocusFix}
             onAddSkill={directAddSkill}
             onRemoveSkill={directRemoveSkill}
             onApplyFix={applyTextFix}
@@ -2013,7 +2035,7 @@ export default function AnalysisContent({
                 />
                 </section>
               )}
-              {rightTab === "keywords" && <KeywordAnalysis matchResult={matchResult} resumeData={mergedParsedData}/>}
+              {rightTab === "keywords" && <KeywordAnalysis matchResult={matchResult} resumeData={keywordResume}/>}
               {rightTab === "customize" && (
                 <CustomizePanel
                   value={customization}
@@ -2031,7 +2053,7 @@ export default function AnalysisContent({
                   matchResult={matchResult}
                   recommendations
                   estimate={{ from: score, to: potentialScore }}
-                  onOpenFixes={() => setFixesOpen(true)}
+                  onOpenFixes={openFixes}
                   impactFilter={rightTab}
                   onAddSkill={directAddSkill}
                   onRemoveSkill={directRemoveSkill}

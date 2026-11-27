@@ -26,6 +26,13 @@ describe("keyword analysis", () => {
     ]);
   });
 
+  it("reads the detailed analysis's live sections, soft skills included", () => {
+    expect(keywordEvidence({ summary: "Led teams.", softSkills: ["Leadership"], skills: [], experience: [] }, "Leadership"))
+      .toEqual({ foundIn: ["Skills"], mentions: 1 });
+    expect(keywordEvidence({ internships: [{ description: "Deployed Kubernetes jobs." }], achievements: ["Kubernetes award"] }, "Kubernetes"))
+      .toEqual({ foundIn: ["Internships", "Achievements"], mentions: 2 });
+  });
+
   it("counts where a keyword appears in the resume, whole words only", () => {
     expect(keywordEvidence(resume, "Python")).toEqual({ foundIn: ["Summary", "Skills", "Experience"], mentions: 3 });
     expect(keywordEvidence(resume, "React")).toEqual({ foundIn: ["Skills", "Experience"], mentions: 3 });

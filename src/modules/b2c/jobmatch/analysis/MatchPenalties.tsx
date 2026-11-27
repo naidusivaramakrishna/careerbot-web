@@ -51,9 +51,13 @@ interface MatchPenaltiesProps {
   /** Recommendations view: the current score and the estimate if every fix were applied. */
   readonly estimate?: { from: number; to: number };
   /** Recommendations view: when given, the list is an overview. Its rows and the banner button open the fixes screen instead of applying anything. */
-  readonly onOpenFixes?: () => void;
+  readonly onOpenFixes?: (suggestionId?: string) => void;
   /** "review": the Actionable Fixes screen. Fixes are grouped by category and each is reviewed as a draft before it is applied. */
   readonly layout?: "review";
+  /** Review layout: the fix a recommendation row opened. Its category starts expanded and its draft open. */
+  readonly focusSuggestionId?: string;
+  /** Review layout: called once the focused fix has been opened, so a later remount does not reopen it. */
+  readonly onFocusHandled?: () => void;
   readonly compact?: boolean;
   readonly expandAll?: boolean;
   readonly applyAllRef?: React.Ref<ApplyAllHandle>;
@@ -391,9 +395,11 @@ function PenaltyRow({
 function ReviewRow({
   p, isSkillActionable, isAdded, isBulkUnverified, isLoading, isRemoving,
   canApplyTextFix, readOnly, canRemoveSkill, canRemoveTextFix, onOpenSection,
-  onAdd, onRemoveSkillClick, onRemoveTextFix,
+  onAdd, onRemoveSkillClick, onRemoveTextFix, focused,
 }: {
   p: Penalty;
+  /** Opened from its recommendation row: starts with the draft open and scrolls into view. */
+  focused?: boolean;
   isSkillActionable: boolean;
   isAdded: boolean;
   isBulkUnverified: boolean;
@@ -408,7 +414,9 @@ function ReviewRow({
   onRemoveSkillClick: () => void;
   onRemoveTextFix: () => void;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(!!focused);
+  const rowRef = React.useRef<HTMLLIElement>(null);
+  useEffect(() => { if (focused) rowRef.current?.scrollIntoView?.({ block: "nearest" }); }, [focused]);
   const draftId = React.useId();
   const manual = !isSkillActionable && !canApplyTextFix;
   const manualSectionKey = manual ? categoryToSectionKey(p.category, p.target) : undefined;
@@ -439,7 +447,7 @@ function ReviewRow({
   }
 
   return (
-    <li className={fixStyles.row} data-applied={isAdded}>
+    <li ref={rowRef} className={fixStyles.row} data-applied={isAdded}>
       <div className={fixStyles.rowHead}>
         <div className={fixStyles.rowText}>
           <strong>{fixTitle(p, isSkillActionable)}</strong>
@@ -467,8 +475,9 @@ function ReviewRow({
 }
 
 function CategoryGroup({
-  category, items, onAddSkill, onRemoveSkill, onApplyFix, onRemoveFix, onOpenSection, readOnly, appliedSuggestionIds, onSuggestionApplied, bulkAppliedSuggestionIds, onBulkApplied, defaultOpen, applyAllRef, compact, expandAll, sectionScore, recommendationIndexes, review,
+  category, items, onAddSkill, onRemoveSkill, onApplyFix, onRemoveFix, onOpenSection, readOnly, appliedSuggestionIds, onSuggestionApplied, bulkAppliedSuggestionIds, onBulkApplied, defaultOpen, applyAllRef, compact, expandAll, sectionScore, recommendationIndexes, review, focusSuggestionId,
 }: {
+  readonly focusSuggestionId?: string;
   readonly compact?: boolean;
   readonly expandAll?: boolean;
   readonly sectionScore?: number | null;
@@ -824,6 +833,7 @@ function CategoryGroup({
                 onAdd={() => handleAdd(item)}
                 onRemoveSkillClick={() => handleRemoveSkillClick(item)}
                 onRemoveTextFix={() => handleRemoveFix(item)}
+                focused={item.suggestion_id === focusSuggestionId}
               />;
             })}
           </ul>
@@ -945,10 +955,12 @@ function CategoryGroup({
   );
 }
 
-export default function MatchPenalties({ recommendations, estimate, onOpenFixes, layout, compact, expandAll, matchResult, impactFilter, onAddSkill, onRemoveSkill, onApplyFix, onRemoveFix, onOpenSection, readOnly, appliedSuggestionIds, onSuggestionApplied, bulkAppliedSuggestionIds, onBulkApplied, applyAllRef }: MatchPenaltiesProps) {
+export default function MatchPenalties({ recommendations, estimate, onOpenFixes, layout, focusSuggestionId, onFocusHandled, compact, expandAll, matchResult, impactFilter, onAddSkill, onRemoveSkill, onApplyFix, onRemoveFix, onOpenSection, readOnly, appliedSuggestionIds, onSuggestionApplied, bulkAppliedSuggestionIds, onBulkApplied, applyAllRef }: MatchPenaltiesProps) {
   const groups = React.useRef(new Map<string, ApplyAllHandle>());
   const [recommendationFilter, setRecommendationFilter] = useState<"all" | "high" | "medium" | "low">("all");
   const [applyingAll, setApplyingAll] = useState(false);
+  // Runs after the focused row's own effects (children first): it has opened and scrolled by now.
+  useEffect(() => { if (layout === "review" && focusSuggestionId) onFocusHandled?.(); }, [layout, focusSuggestionId, onFocusHandled]);
   // Every row's own apply handler, one after another: the same code path as clicking each
   // Apply button, so persistence, the metric-blank prompt and rate-limit handling are shared.
   const applyEverything = async (): Promise<boolean> => {
@@ -1013,7 +1025,8 @@ export default function MatchPenalties({ recommendations, estimate, onOpenFixes,
       ]
     : backendPenalties;
 
-  if (!penalties.length && !recommendations) return null;
+  // The Actionable Fixes screen keeps its empty state (it can be opened from the overview with nothing to fix).
+  if (!penalties.length && !recommendations && layout !== "review") return null;
 
   const totalPenalty = Math.abs(matchResult?.Match_Penalties?.total_penalty ?? 0);
 
@@ -1068,7 +1081,7 @@ export default function MatchPenalties({ recommendations, estimate, onOpenFixes,
         {gain
           ? <p>Applying fixes would give an estimated <strong>{Math.round(gain.from)}% → {Math.round(gain.to)}%</strong><small>Estimated, not guaranteed.</small></p>
           : <p>Review the fixes that are true of you, then download the updated resume.</p>}
-        {onOpenFixes && individualRows.length > 0 && <button type="button" className={recommendationStyles.applyAll} onClick={onOpenFixes}>Open Fixes</button>}
+        {onOpenFixes && individualRows.length > 0 && <button type="button" className={recommendationStyles.applyAll} onClick={() => onOpenFixes()}>Open Fixes</button>}
         {canApplyAll && <button type="button" className={recommendationStyles.applyAll} onClick={() => void applyAllFixes()} disabled={applyingAll} aria-busy={applyingAll}>{applyingAll ? "Applying fixes…" : `Apply all fixes (${pendingAutomatic})`}</button>}
       </div>}
       <div className={recommendationStyles.tableScroll}><table role="table" className={recommendationStyles.table}><thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">#</th><th role="columnheader" scope="col">Recommendation</th><th role="columnheader" scope="col">Priority</th><th role="columnheader" scope="col" title="Estimated score points returned by the analysis">Est. Impact</th><th role="columnheader" scope="col">Action</th></tr></thead><tbody role="rowgroup">
@@ -1082,7 +1095,7 @@ export default function MatchPenalties({ recommendations, estimate, onOpenFixes,
               <td role="cell"><strong className={recommendationStyles.rowTitle}>{title}</strong>{suggestedImprovementText(p, skill)}</td>
               <td role="cell"><span className={recommendationStyles.priority} data-level={tier(p)}>{tier(p) === "high" ? "High" : tier(p) === "medium" ? "Medium" : "Low"}</span></td>
               <td role="cell" className={recommendationStyles.impact}>{applied ? "Applied" : pointsOf(p) ? `+${pointsOf(p)} pts` : "—"}</td>
-              <td role="cell"><button type="button" className={recommendationStyles.open} onClick={onOpenFixes} aria-label={`Open fix: ${title}`}><ChevronRight aria-hidden="true"/></button></td>
+              <td role="cell"><button type="button" className={recommendationStyles.open} onClick={() => onOpenFixes(p.suggestion_id)} aria-label={`Open fix: ${title}`}><ChevronRight aria-hidden="true"/></button></td>
             </tr>;
           })
           : orderedRows.map(p => <CategoryGroup key={p.suggestion_id} category={p.category} items={[p]} recommendationIndexes={indexes} applyAllRef={handle => { if (handle) groups.current.set(p.suggestion_id, handle); else groups.current.delete(p.suggestion_id); }} onAddSkill={onAddSkill} onRemoveSkill={onRemoveSkill} onApplyFix={onApplyFix} onRemoveFix={onRemoveFix} onOpenSection={onOpenSection} readOnly={readOnly} appliedSuggestionIds={appliedSuggestionIds} bulkAppliedSuggestionIds={bulkAppliedSuggestionIds} onBulkApplied={onBulkApplied} onSuggestionApplied={onSuggestionApplied}/>)}
@@ -1096,6 +1109,8 @@ export default function MatchPenalties({ recommendations, estimate, onOpenFixes,
     const pendingAutomatic = visibleCategories.flatMap(cat => grouped[cat]).filter(p =>
       !p.is_bulk_parent && isRealSuggestion(p) && p.fix_type !== "manual" && !applied.has(p.suggestion_id) &&
       (p.category === "technical_skills" || p.category === "soft_skills" || (!!onApplyFix && isPenaltyApplyable(p)))).length;
+    // A fix opened from its recommendation row: its category starts expanded instead of the first one.
+    const focusCategory = focusSuggestionId ? visibleCategories.find(cat => grouped[cat].some(p => p.suggestion_id === focusSuggestionId)) : undefined;
     return (
       <section aria-label="Actionable resume fixes">
         {!readOnly && pendingAutomatic > 0 && (
@@ -1115,7 +1130,8 @@ export default function MatchPenalties({ recommendations, estimate, onOpenFixes,
               applyAllRef={(handle) => { if (handle) groups.current.set(cat, handle); else groups.current.delete(cat); }}
               category={cat}
               items={grouped[cat]}
-              defaultOpen={idx === 0}
+              defaultOpen={focusCategory ? cat === focusCategory : idx === 0}
+              focusSuggestionId={focusSuggestionId}
               onAddSkill={onAddSkill}
               onRemoveSkill={onRemoveSkill}
               onApplyFix={onApplyFix}

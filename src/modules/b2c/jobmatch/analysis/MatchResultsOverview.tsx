@@ -27,8 +27,8 @@ interface Props {
   jdSizeMB?: number;
   analyzedAt?: string;
   onBack: () => void;
-  /** Opens the detailed analysis, on the resume or the job description tab. */
-  onDetails: (previewTab?: "resume" | "jd") => void;
+  /** Opens the detailed analysis, on the resume or the job description tab; openFixes opens its Actionable Fixes screen. */
+  onDetails: (previewTab?: "resume" | "jd", options?: { openFixes?: boolean }) => void;
 }
 
 /**
@@ -171,7 +171,7 @@ export default function MatchResultsOverview({matchResults, progress, resumeName
           <section className={styles.next} aria-labelledby="next-step-title">
             <h2 id="next-step-title">Next Step</h2>
             <p>Open the suggested fixes, edit each draft so it matches your real experience, then download the updated resume.</p>
-            <button type="button" className={styles.primary} onClick={() => onDetails()}>See Suggested Fixes <ArrowRight aria-hidden="true"/></button>
+            <button type="button" className={styles.primary} onClick={() => onDetails("resume", { openFixes: true })}>See Suggested Fixes <ArrowRight aria-hidden="true"/></button>
           </section>
         </div>
       </div>

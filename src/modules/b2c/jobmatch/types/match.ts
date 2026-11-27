@@ -3,6 +3,8 @@
 export interface AnalysisContentProps {
   readonly jdText: string;
   readonly initialPreviewTab?: "resume" | "jd";
+  /** Opens straight on the Actionable Fixes screen (the overview's "See Suggested Fixes"). */
+  readonly initialFixesOpen?: boolean;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   readonly matchResults: any;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any

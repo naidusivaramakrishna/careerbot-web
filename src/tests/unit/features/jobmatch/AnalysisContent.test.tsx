@@ -1,7 +1,8 @@
 import React from "react";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import AnalysisContent from "@/app/(jobs)/jobmatch/_components/analysis/AnalysisContent";
+import MatchPenalties, { getFixImpactCounts } from "@/app/(jobs)/jobmatch/_components/analysis/MatchPenalties";
 import { downloadResumePdf, matcherEnhanceApply } from "@/modules/candidate-features/resume-core/parserApi";
 import { getDefaultTemplate, getTemplateById } from "@/api/resumeApi";
 import { toast } from "sonner";
@@ -54,7 +55,7 @@ describe("detailed report views", () => {
     expect(screen.queryByRole("region", {name: "Job description comparison"})).toBeNull();
     expect(screen.getByRole("heading", {name: /^Matched keywords \(\d+\)$/})).toBeTruthy();
   });
-  it("keeps Edit, Compare and Copy as icon buttons in the one toolbar row above the resume", () => {
+  it("shows Edit and Compare on the resume tab and Copy on the job description tab", () => {
     render(<AnalysisContent {...props}/>);
     const toolbarButton = (name: string) => screen.getByRole("button", {name});
 
@@ -222,4 +223,187 @@ describe("detailed report views", () => {
   });
 });
 
+describe("Actionable Fixes navigation and live keyword evidence", () => {
+  beforeEach(() => {
+    vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} unobserve() {} });
+    Object.defineProperty(HTMLElement.prototype, "scrollIntoView", { configurable: true, value: vi.fn() });
+    vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+    Object.defineProperty(HTMLDialogElement.prototype, "showModal", { configurable: true, value: function(this: HTMLDialogElement) { this.setAttribute("open", ""); } });
+    Object.defineProperty(HTMLDialogElement.prototype, "close", { configurable: true, value: function(this: HTMLDialogElement) { this.removeAttribute("open"); } });
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.mocked(window.scrollTo).mockRestore();
+    delete (HTMLElement.prototype as Partial<HTMLElement>).scrollIntoView;
+  });
+  const twoCategories = { ...props, matchResults: { data: { ...props.matchResults.data, match_result: {
+    ...props.matchResults.data.match_result,
+    Soft_Skills_Check: { match_score: 72, missing_skills: ["Teamwork"] },
+    Match_Penalties: { penalties: [
+      ...props.matchResults.data.match_result.Match_Penalties.penalties,
+      { suggestion_id: "teamwork", category: "soft_skills", target: "Teamwork", fix_type: "auto", severity: "important", penalty: -6, message: "Teamwork is missing" },
+    ] },
+  } } } };
 
+  it("opens straight on the Actionable Fixes screen when asked to (the overview's See Suggested Fixes)", () => {
+    render(<AnalysisContent {...props} initialFixesOpen/>);
+    expect(screen.getByRole("heading", { name: "Actionable Fixes", level: 1 })).toBeTruthy();
+    expect(screen.getByRole("complementary", { name: "Actionable fixes" })).toBeTruthy();
+  });
+
+  it("with nothing to fix, the fixes screen says so instead of staying blank", () => {
+    const noFixes = { ...props, matchResults: { data: { ...props.matchResults.data, match_result: { ...props.matchResults.data.match_result, Match_Penalties: { penalties: [] } } } } };
+    render(<AnalysisContent {...noFixes} initialFixesOpen/>);
+    expect(within(screen.getByRole("complementary", { name: "Actionable fixes" })).getByText("No fixes at this impact level.")).toBeTruthy();
+  });
+
+  it("Keywords: categorized skills the preview shows from the parse are counted too", () => {
+    render(<AnalysisContent {...props} parsedResumeData={{ id: "resume-test", parsed_data: { skills: ["Java"], categorized_skills: { Frontend: ["React"] } } }}/>);
+    fireEvent.click(screen.getByRole("button", { name: "Keywords" }));
+    const row = screen.getByRole("rowheader", { name: "React" }).closest("tr")!;
+    expect(within(row).getAllByRole("cell").map(cell => cell.textContent)).toEqual(["Skills", "1"]);
+  });
+
+  it("Keywords: an empty categorized_skills in the parse falls back to llm_data's, as the preview does", () => {
+    render(<AnalysisContent {...props} parsedResumeData={{ id: "resume-test", parsed_data: { skills: ["Java"], categorized_skills: {}, llm_data: { categorized_skills: { Frontend: ["React"] } } } }}/>);
+    fireEvent.click(screen.getByRole("button", { name: "Keywords" }));
+    const row = screen.getByRole("rowheader", { name: "React" }).closest("tr")!;
+    expect(within(row).getAllByRole("cell").map(cell => cell.textContent)).toEqual(["Skills", "1"]);
+  });
+
+  it("starts on the analysis by default", () => {
+    render(<AnalysisContent {...props}/>);
+    expect(screen.getByRole("heading", { name: "Detailed Analysis", level: 1 })).toBeTruthy();
+  });
+
+  it("a recommendation row opens that fix: its category expanded and its draft open, even when it is not the first", () => {
+    render(<AnalysisContent {...twoCategories}/>);
+    fireEvent.click(screen.getByRole("button", { name: "Recommendations" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Open fix: .*Teamwork/ }));
+    const fixes = screen.getByRole("complementary", { name: "Actionable fixes" });
+    expect(within(fixes).getByRole("button", { name: "Hide" })).toBeTruthy();
+    expect(within(fixes).getAllByRole("button", { name: "Apply to Resume" })).toHaveLength(1);
+    expect(within(fixes).getByText(/Teamwork/, { selector: "strong" })).toBeTruthy();
+  });
+
+  it("a fix opened from its row is opened once: hidden, it stays hidden when its category is collapsed and expanded", () => {
+    render(<AnalysisContent {...twoCategories}/>);
+    fireEvent.click(screen.getByRole("button", { name: "Recommendations" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Open fix: .*Teamwork/ }));
+    const fixes = screen.getByRole("complementary", { name: "Actionable fixes" });
+    fireEvent.click(within(fixes).getByRole("button", { name: "Hide" }));
+    const head = within(fixes).getByText("Soft Skills").closest("[role=button]") as HTMLElement;
+    fireEvent.click(head);
+    fireEvent.click(head);
+    expect(within(fixes).queryByRole("button", { name: "Apply to Resume" })).toBeNull();
+    expect(within(fixes).getAllByRole("button", { name: "Review" }).length).toBeGreaterThan(0);
+  });
+
+  it("the banner's Open Fixes opens the list as before: first category expanded, no draft open", () => {
+    render(<AnalysisContent {...twoCategories}/>);
+    fireEvent.click(screen.getByRole("button", { name: "Recommendations" }));
+    fireEvent.click(screen.getByRole("button", { name: "Open Fixes" }));
+    const fixes = screen.getByRole("complementary", { name: "Actionable fixes" });
+    expect(within(fixes).getAllByRole("button", { name: "Review" })).toHaveLength(1);
+    expect(within(fixes).queryByRole("button", { name: "Apply to Resume" })).toBeNull();
+  });
+
+  it("the Guide closes back onto the fixes screen it was opened from", () => {
+    render(<AnalysisContent {...props} initialFixesOpen/>);
+    fireEvent.click(screen.getByRole("button", { name: "Guide me" }));
+    expect(screen.getByRole("heading", { name: "Detailed Analysis", level: 1 })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Close guide" }));
+    expect(screen.getByRole("heading", { name: "Actionable Fixes", level: 1 })).toBeTruthy();
+  });
+
+  it("Keywords: Found In / Mentions read the resume the preview shows (camelCase parser fields included)", () => {
+    render(<AnalysisContent {...props} parsedResumeData={{ id: "resume-test", parsed_data: {
+      professionalSummary: "React developer.", skills: ["React"], workExperience: [{ description: "Built React apps." }],
+    } }}/>);
+    fireEvent.click(screen.getByRole("button", { name: "Keywords" }));
+    const row = screen.getByRole("rowheader", { name: "React" }).closest("tr")!;
+    expect(within(row).getAllByRole("cell").map(cell => cell.textContent)).toEqual(["Summary, Skills, Experience", "3"]);
+  });
+});
+
+// MatchPenalties' Actionable Fixes layout, kept here with the screen that renders it.
+const penalty = (id: string, category = "technical_skills", fixType = "auto") => ({
+  suggestion_id: id, category, fix_type: fixType, severity: "critical",
+  target: id, penalty: -2, message: `Add ${id}`,
+});
+
+// The Actionable Fixes screen (layout="review") is the only place users can reach "Apply all fixes" now:
+// the Recommendations tab always gets onOpenFixes from AnalysisContent and opens this screen instead.
+describe("Actionable Fixes screen (layout=review)", () => {
+  const text = (id: string, after: string, severity = "critical") => ({
+    ...penalty(id, "experience"), severity, before_example: `before ${id}`, after_example: after,
+  });
+  const result = () => ({ Match_Penalties: { penalties: [
+    penalty("React"), { ...penalty("Docker"), severity: "important" },
+    text("blank_a", "Raised data quality by n%."), text("plain_b", "Built reusable components."),
+    { ...penalty("Teamwork", "soft_skills"), severity: "nice_to_have" },
+    penalty("manual", "education", "manual"),
+    { ...penalty("all"), suggestion_id: "apply_all_fixes", is_bulk_parent: true, is_master: true },
+  ] } });
+  const renderReview = (over: Record<string, unknown> = {}) => {
+    const p = { layout: "review" as const, onAddSkill: vi.fn().mockResolvedValue(true), onApplyFix: vi.fn().mockResolvedValue(true), onOpenSection: vi.fn(), matchResult: result(), ...over };
+    return { p, ...render(<MatchPenalties {...p} />) };
+  };
+  const openEveryGroup = () => document.querySelectorAll<HTMLElement>("[data-fix-group] > [role=button][aria-expanded=false]").forEach(head => fireEvent.click(head));
+
+  it("Apply all counts only automatic, unapplied fixes and runs plain fixes before the ones needing a number", async () => {
+    vi.mocked(toast.warning).mockClear();
+    const order: string[] = [];
+    const { p } = renderReview({
+      onAddSkill: vi.fn(async (skill: string) => { order.push(skill); return true; }),
+      onApplyFix: vi.fn(async (id: string) => { order.push(id); return true; }),
+      appliedSuggestionIds: ["Docker"],
+    });
+    // React, Teamwork, blank_a, plain_b: not Docker (applied), not the manual row, not the apply-all parent.
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Apply all fixes (4)" })); });
+    expect(order.indexOf("plain_b")).toBeLessThan(order.indexOf("blank_a"));
+    expect(order).toHaveLength(4);
+    expect(p.onAddSkill).not.toHaveBeenCalledWith("Docker", "Docker");
+  });
+
+  it("each impact filter shows exactly as many fixes as getFixImpactCounts reports for its tab", () => {
+    const counts = getFixImpactCounts(result());
+    for (const filter of ["all", "high", "medium", "low"] as const) {
+      const { unmount } = renderReview({ impactFilter: filter });
+      openEveryGroup();
+      expect(document.querySelectorAll("[data-fix-group] li").length).toBe(counts[filter]);
+      unmount();
+    }
+  });
+
+  it("is read-only safe: no Apply all in a read-only view", () => {
+    renderReview({ readOnly: true });
+    expect(screen.queryByRole("button", { name: /Apply all fixes/ })).toBeNull();
+  });
+
+  it("opens the focused fix's category and draft instead of the first category", () => {
+    const scrollIntoView = vi.fn();
+    Object.defineProperty(HTMLElement.prototype, "scrollIntoView", { configurable: true, value: scrollIntoView });
+    const onFocusHandled = vi.fn();
+    renderReview({ focusSuggestionId: "Teamwork", onFocusHandled });
+    const groups = document.querySelectorAll<HTMLElement>("[data-fix-group]");
+    const expanded = Array.from(groups).filter(group => group.querySelector("[aria-expanded=true]"));
+    expect(expanded).toHaveLength(1);
+    expect(within(expanded[0]).getByRole("button", { name: "Hide" })).toBeTruthy();
+    expect(within(expanded[0]).getByRole("button", { name: "Apply to Resume" })).toBeTruthy();
+    expect(scrollIntoView).toHaveBeenCalledOnce();
+    expect(onFocusHandled).toHaveBeenCalledOnce();
+    delete (HTMLElement.prototype as Partial<HTMLElement>).scrollIntoView;
+  });
+});
+
+describe("Recommendations overview (onOpenFixes)", () => {
+  it("the row button names its fix and the banner button names none", () => {
+    const onOpenFixes = vi.fn();
+    render(<MatchPenalties recommendations onOpenFixes={onOpenFixes} onAddSkill={vi.fn()} matchResult={{ Match_Penalties: { penalties: [penalty("React")] } }} />);
+    fireEvent.click(screen.getByRole("button", { name: /^Open fix: / }));
+    expect(onOpenFixes).toHaveBeenLastCalledWith("React");
+    fireEvent.click(screen.getByRole("button", { name: "Open Fixes" }));
+    expect(onOpenFixes.mock.calls[1]).toEqual([]);
+  });
+});
