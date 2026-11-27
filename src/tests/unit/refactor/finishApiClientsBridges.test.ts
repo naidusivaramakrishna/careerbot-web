@@ -20,6 +20,7 @@ import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
 import { SRC, factsOf, resolveSpec, walkTest } from "./mockWalkAB3690";
+import { SYNC_AB3897_ADDED_NAMES, undoSyncAB3897 } from "./syncAB3897";
 
 import * as oParserApi from "@/api/parserApi";
 import * as oAdminTicketApi from "@/api/adminTicketApi";
@@ -223,7 +224,9 @@ const offendersIn = (testFile: string, text: string): string[] => {
 const testFiles = () => walk(SRC).filter((f) => /\.(test|spec)\.[cm]?[jt]sx?$/.test(f));
 
 describe("web API clients to module homes (AB#3807)", () => {
-  it.each(ITEMS)("%s exposes its base runtime names, each the very same object as the leaf's", (_o, _l, _b, oldMod, newMod, base) => {
+  it.each(ITEMS)("%s exposes its base runtime names, each the very same object as the leaf's", (_o, leaf, _b, oldMod, newMod, baseNames) => {
+    // sync AB#3897: develop2 #657 added getParsedResumes to the parserApi leaf; the bridge re-exports it with export *
+    const base = [...baseNames, ...(SYNC_AB3897_ADDED_NAMES[leaf] ?? [])].sort();
     expect(names(oldMod)).toEqual(base);
     expect(names(newMod)).toEqual(base);
     for (const n of base) expect(Object.is(oldMod[n], newMod[n]), n).toBe(true);
@@ -240,7 +243,8 @@ describe("web API clients to module homes (AB#3807)", () => {
   });
 
   it.each(MOVED)("%s is its base blob with only the listed import lines changed", (file, base, pairs) => {
-    let text = read(file);
+    // sync AB#3897: develop2 #657 changed parserApi.ts in place; the helper proves it is develop2's file and returns the pre-sync text
+    let text = undoSyncAB3897(file, read(file));
     for (const [now, then] of pairs) {
       expect(text.split(now).length - 1, `${file}: ${now.trim()}`).toBe(1);
       text = text.replace(now, then);

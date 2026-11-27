@@ -144,6 +144,37 @@ export function isSameCompany(a: string | null | undefined, b: string | null | u
   return !!a && !!b && resolveCompanyId(a) === resolveCompanyId(b);
 }
 
+/** One /mock-test/companies row's attempt count, preferring GET /mock-test/companies/attempts. */
+export function companyRowAttempts(
+  row: { id?: string; company_id?: string; attempts_count?: number; attempts?: number; total_attempts?: number },
+  companyAttempts: Record<string, number>,
+): number {
+  const id = row.company_id || row.id || '';
+  return companyAttempts[resolveCompanyId(id)]
+    ?? companyAttempts[id]
+    ?? row.attempts_count ?? row.attempts ?? row.total_attempts ?? 0;
+}
+
+/**
+ * Collapses rows that are the same company under different ids (legacy
+ * short-slug templates such as 'tcs' alongside 'tcs_nqt'). Keeps whichever row
+ * has the most attempts; ties keep the first. Shared by the dashboard and
+ * Browse so both pages link to the same row.
+ */
+export function collapseByCompany<T>(
+  rows: T[],
+  idOf: (row: T) => string,
+  attemptsOf: (row: T) => number,
+): T[] {
+  const byCanonicalId = new Map<string, T>();
+  for (const row of rows) {
+    const key = resolveCompanyId(idOf(row));
+    const existing = byCanonicalId.get(key);
+    if (existing === undefined || attemptsOf(row) > attemptsOf(existing)) byCanonicalId.set(key, row);
+  }
+  return [...byCanonicalId.values()];
+}
+
 /**
  * Inverse of resolveCompanyId, for building a `/mock-test/{slug}` link from a
  * stored/backend company id — needed because '/mock-test/custom' is the STATIC

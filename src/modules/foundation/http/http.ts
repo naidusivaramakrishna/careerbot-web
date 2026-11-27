@@ -352,10 +352,10 @@ const maybeSyncCredits = (data: unknown): void => {
 client.interceptors.response.use(
   (response) => {
     maybeSyncCredits(response.data);
-    // For non-GET requests, if the response didn't carry credits_remaining,
+    // For POST requests, if the response didn't carry credits_remaining,
     // signal the hook to re-fetch so the header stays in sync immediately.
     const method = response.config?.method?.toLowerCase();
-    if (method && method !== 'get') {
+    if (method === 'post') {
       const d = response.data as Record<string, unknown> | null;
       const hasCredits =
         d && typeof d === 'object' &&

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import {
@@ -10,6 +10,7 @@ import {
 } from '@/api/communicationApi';
 import { saveTextAnswer } from '@/utils/audioUtils';
 import logger from '@/lib/logger';
+import { shouldShowSectionStartModal, useSectionQuestionNumber } from '../components/sectionResume';
 
 const AssessmentSidebar = dynamic(() => import('../components/AssessmentSidebar'), { loading: () => <div className="hidden h-full w-56 shrink-0 bg-gray-100 animate-pulse lg:block xl:w-60" /> });
 const SectionStartModal = dynamic(() => import('../components/SectionStartModal'), { loading: () => null });
@@ -17,7 +18,8 @@ const QuestionProgressBar = dynamic(() => import('../components/QuestionProgress
 
 export default function SentenceCompletionPage() {
   const router = useRouter();
-  const [showModal, setShowModal] = useState(true);
+  const [showModal, setShowModal] = useState(shouldShowSectionStartModal);
+  const [resumeOnReload] = useState(() => !shouldShowSectionStartModal());
   const [currentQuestion, setCurrentQuestion] =
     useState<CurrentQuestionResponse | null>(null);
   const [loading, setLoading] = useState(false);
@@ -26,7 +28,7 @@ export default function SentenceCompletionPage() {
 
   //  Track section-specific question number for display only (1-8 for "Sentence Completion")
   // Note: currentQuestion.question_number remains global for backend upload API
-  const [sectionQuestionNumber, setSectionQuestionNumber] = useState(1);
+  const [sectionQuestionNumber, setSectionQuestionNumber] = useSectionQuestionNumber('sentence-completion', resumeOnReload);
   const SECTION_TOTAL_QUESTIONS = 8; // Total questions in this section
 
   // Fetch current question from API
@@ -55,6 +57,11 @@ export default function SentenceCompletionPage() {
     setSectionQuestionNumber(1); //  Start at question 1 for this section
     await fetchCurrentQuestion();
   };
+
+  useEffect(() => {
+    if (resumeOnReload && !showModal && localStorage.getItem('test_start_date')) void fetchCurrentQuestion();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resumeOnReload, showModal]);
 
   // Get options from backend
   const options = currentQuestion?.options || [];

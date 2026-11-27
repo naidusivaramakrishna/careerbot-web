@@ -25,6 +25,7 @@ import { describe, expect, expectTypeOf, it } from "vitest";
 
 import { SIDEBAR_AB3893 } from "./appShellCollegeSlotsAB3893";
 import { SRC, factsOf, resolveSpec, walkTest } from "./mockWalkAB3690";
+import { undoSyncAB3897 } from "./syncAB3897";
 
 import * as oJobsApi from "@/api/jobsApi";
 import * as dJobsApi from "@/modules/candidate-features/resume-core/doors/jobsApi";
@@ -258,7 +259,8 @@ describe("web final rewire pass B (AB#3846): one object per name", () => {
 
 describe("web final rewire pass B (AB#3846): byte identity and specifiers", () => {
   it.each(REWIRED)("%s is its base blob with only the listed import specifiers changed", (file, base, pairs) => {
-    let text = read(file);
+    // sync AB#3897: develop2 #657 changed FirstTimeDashboard.tsx; the helper proves it is develop2's file and returns the pre-sync text
+    let text = undoSyncAB3897(file, read(file));
     for (const [now, then] of [...pairs, ...(LATER_PAIRS[file] ?? [])]) {
       expect(text.split(now).length - 1, `${file}: ${now}`).toBe(1);
       text = text.replace(now, then);
