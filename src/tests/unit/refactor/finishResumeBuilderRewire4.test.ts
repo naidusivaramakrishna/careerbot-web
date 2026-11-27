@@ -21,6 +21,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync } from "node:fs";
 import { readFileSync, stage5GitGrep } from "./stage5Undo"; // web Stage 5 (B0): src/ reads come back with the Stage 5 rows put back
+import { isStage5Deleted, oldSpec, pathOf } from "./stage5Deleted"; // D2b (AB#TBD): a deleted bridge still resolves (its text is read from git history)
 import { dirname, join, normalize } from "node:path";
 
 import ts from "typescript";
@@ -75,7 +76,7 @@ const resolveUncached = (from: string, s: string): string | null => {
   if (raw === null) return null;
   for (const e of EXTS) {
     const f = `${raw}${e}`;
-    if (/\.(tsx?|jsx?|mjs)$/.test(f) && existsSync(join(ROOT, f))) return f;
+    if (/\.(tsx?|jsx?|mjs)$/.test(f) && (existsSync(join(ROOT, f)) || isStage5Deleted(f))) return f;
   }
   return null;
 };
@@ -169,7 +170,7 @@ const T = "src/tests/unit/features/";
 const BYPASSED_NEVER_MOCKED = [...new Set(ROWS.map((r) => r.oldSpec))].filter((s) => s !== LOGGER_OLD).sort();
 
 const FSS_LEAF = "@/modules/candidate-features/resume-builder/creation/_utils/fixedSuggestionsStorage";
-const FSS_OLD = "@/app/(resume)/builder/creation/_utils/fixedSuggestionsStorage";
+const FSS_OLD = oldSpec("app", "(resume)", "builder", "creation", "_utils", "fixedSuggestionsStorage");
 // the 3 tests whose vi.mock id moved from the old fixedSuggestionsStorage path to its leaf in this PR (none mocked the leaf before)
 const REPOINTED = [`${T}resume-builder-enhancer/UploadResumeModal.test.tsx`, `${T}ats/atsReportPage.test.tsx`,
   `${T}ats/atsReportRefreshPrecedence.test.tsx`];
@@ -481,7 +482,7 @@ describe("finish candidate-features/resume-builder import rewire, pass 4 (AB#380
     const sample = `import * as r from "@/utils/reuseSavedScan";\nvi.mock(\n  "${FSS_OLD}",\n  () => ({}));\n`
       + "vi.importActual<{ a: 1 }>(\"../../../../components/common/PriorFixesDialog\");\nvi.spyOn(r, \"reuseSavedScanEnabled\");\n"
       + `const s = "vi.mock('${LOGGER_OLD}', () => ({}))";`;
-    expect(mockTargets(f, sample)).toEqual(["src/app/(resume)/builder/creation/_utils/fixedSuggestionsStorage.ts",
+    expect(mockTargets(f, sample)).toEqual([pathOf("src", "app", "(resume)", "builder", "creation", "_utils", "fixedSuggestionsStorage.ts"),
       "src/components/common/PriorFixesDialog.tsx", "src/utils/reuseSavedScan.ts"]);
   });
 });

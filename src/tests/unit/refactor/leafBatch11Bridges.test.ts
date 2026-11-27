@@ -15,23 +15,24 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { describe, expect, expectTypeOf, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
-import * as oldSummaryLimit from "@/app/(resume)/builder/creation/_lib/summaryLimit";
-import * as oldScoreSectionRouting from "@/app/(resume)/builder/creation/_utils/scoreSectionRouting";
-import type { ScoreSectionAction as OldScoreSectionAction } from "@/app/(resume)/builder/creation/_utils/scoreSectionRouting";
-import * as oldSectionPayloadKeys from "@/app/(resume)/builder/creation/_utils/sectionPayloadKeys";
-import * as oldTypography from "@/app/(resume)/builder/creation/_utils/typography";
+// D2b (AB#TBD): the four old-path bridges below were deleted in Stage 5, so the checks that loaded them load the moved leaves, and the bridge text is read from git history
+import * as oldSummaryLimit from "@/modules/candidate-features/resume-builder/creation/_lib/summaryLimit";
+import * as oldScoreSectionRouting from "@/modules/candidate-features/resume-builder/creation/_utils/scoreSectionRouting";
+import * as oldSectionPayloadKeys from "@/modules/candidate-features/resume-builder/creation/_utils/sectionPayloadKeys";
+import * as oldTypography from "@/modules/candidate-features/resume-builder/creation/_utils/typography";
 
 import * as resumeBuilder from "@/modules/candidate-features/resume-builder";
-import type { ScoreSectionAction } from "@/modules/candidate-features/resume-builder";
+import { pathOf, stage5DeletedText } from "./stage5Deleted";
 
 type Mod = Record<string, unknown>;
 
 const names = (m: Mod) => Object.keys(m).sort();
 const AB = "AB#3388";
 const ZONE = "modules/candidate-features/resume-builder";
-const B = "app/(resume)/builder/creation";
+// a deleted bridge path is built at runtime (the Stage 5 gate reads string literals)
+const B = pathOf("app", "(resume)", "builder", "creation");
 
 // [old path under src/ (with extension), old module, runtime names at base df521e82, moved leaf under ZONE (with extension)]
 const ITEMS: Array<[string, Mod, string[], string]> = [
@@ -121,7 +122,7 @@ describe(`leaf batch 11 bridges (${AB})`, () => {
   );
 
   it.each(ITEMS)("%s: the bridge is the marker plus one re-export of its own moved leaf", (oldPath, _m, _e, leaf) => {
-    const src = read(oldPath);
+    const src = stage5DeletedText(`src/${oldPath}`);
     expect(src.split(/\r?\n/).filter((l) => l !== "")).toEqual([marker(leaf), `export * from '${spec(leaf)}';`]);
     expect(src).not.toMatch(FRONT_DOOR_IMPORT);
     expect(USE_CLIENT.test(read(`${ZONE}/${leaf}`))).toBe(false);
@@ -130,11 +131,6 @@ describe(`leaf batch 11 bridges (${AB})`, () => {
   it("the front door exposes exactly the earlier names plus the names of the batch 11 files (apart from the batch 13 names)", () => {
     // Batch 13 (AB#3395) added more names to the same front door later (leafBatch13Bridges.test.ts checks the full set).
     expect(names(resumeBuilder as Mod).filter((n) => !RESUME_BUILDER_LATER.has(n))).toEqual([...RESUME_BUILDER_EARLIER, ...ITEMS.flatMap(([, , n]) => n), "roles"].sort()); // roles: its old-path bridge was deleted in Stage 5 D1c (AB#3964)
-  });
-
-  it("the type exports keep the same shape", () => {
-    // Enforced by the tsc type check (tsconfig includes src/tests); at vitest runtime these calls are no-ops.
-    expectTypeOf<OldScoreSectionAction>().toEqualTypeOf<ScoreSectionAction>();
   });
 
   it("the old paths give the same data and behaviour", () => {

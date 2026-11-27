@@ -13,10 +13,9 @@ import { oldSpec, pathOf } from "./stage5Deleted";
 import { readFileSync, stage5GitGrep } from "./stage5Undo"; // web Stage 5 (B0): src/ reads come back with the Stage 5 rows put back
 import { dirname, join, normalize } from "node:path";
 
-import { describe, expect, expectTypeOf, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { undoAB3663 } from "./resumeBuilderRewireAB3663";
-import * as oldSectionLevelRules from "@/app/(resume)/builder/creation/_utils/sectionLevelRules";
 import * as oldSkillsFilterByDomain from "@/app/(resume)/templates/skillsFilterByDomain";
 
 import * as newCatalogueTab from "@/modules/candidate-features/resume-builder/creation/_components/templates/CatalogueTab";
@@ -25,8 +24,6 @@ import * as newResumeRegionSelect from "@/modules/candidate-features/resume-buil
 import * as newSectionLevelRules from "@/modules/candidate-features/resume-builder/creation/_utils/sectionLevelRules";
 import * as newSkillsFilterByDomain from "@/modules/candidate-features/resume-builder/templates/skillsFilterByDomain";
 import * as resumeBuilder from "@/modules/candidate-features/resume-builder";
-import type { SectionTitleContext as OldSectionTitleContext } from "@/app/(resume)/builder/creation/_utils/sectionLevelRules";
-import type { SectionTitleContext as NewSectionTitleContext } from "@/modules/candidate-features/resume-builder/creation/_utils/sectionLevelRules";
 type Mod = Record<string, unknown>;
 
 const names = (m: Mod) => Object.keys(m).sort();
@@ -51,7 +48,7 @@ const ITEMS: Item[] = [
     ["default"], []],
   [P3("ResumeRegionSelect.tsx"), "candidate-features/resume-builder/creation/_components/ResumeRegionSelect.tsx", null, "d", null, newResumeRegionSelect as Mod,
     ["default"], []],
-  ["app/(resume)/builder/creation/_utils/sectionLevelRules.ts", "candidate-features/resume-builder/creation/_utils/sectionLevelRules.ts", null, "n", oldSectionLevelRules as Mod, newSectionLevelRules as Mod,
+  [pathOf("app", "(resume)", "builder", "creation", "_utils", "sectionLevelRules.ts"), "candidate-features/resume-builder/creation/_utils/sectionLevelRules.ts", null, "n", null, newSectionLevelRules as Mod, // bridge deleted in Stage 5 D2b (AB#TBD)
     ["LEVEL_ONLY_SECTIONS", "TEMPLATE_ONLY_SECTIONS", "careerLevelOfTemplate", "filterLevelOnlySectionNames", "getSectionDisplayName", "isFresherSelected", "previewSectionOrder", "resolveSectionTitleContext"], []],
   ["app/(resume)/templates/skillsFilterByDomain.ts", "candidate-features/resume-builder/templates/skillsFilterByDomain.ts", null, "n", oldSkillsFilterByDomain as Mod, newSkillsFilterByDomain as Mod,
     ["filterSkillsByDomain", "hasPrintableSkills", "printedSkillKeysForDomain", "templateSkillCategoryLabel"], []],
@@ -210,10 +207,6 @@ describe("resume-builder part 5a bridges: templates tab helpers, region select, 
       "import type { ResumeData } from \"@/app/(resume)/builder/creation/_context/ResumeContext\"")).toBe(after);
   });
 
-  it("exported types are the same at the old and the new path", () => {
-    expectTypeOf<OldSectionTitleContext>().toEqualTypeOf<NewSectionTitleContext>();
-  });
-
   it("the resume-builder front door publishes the same names and none of the moved files", () => {
     expect(names(resumeBuilder as Mod)).toEqual(DOOR_NAMES);
     const movedValues = new Set(ITEMS.flatMap(([, , , , , newMod, expected]) => expected.map((k) => newMod[k])));
@@ -224,7 +217,7 @@ describe("resume-builder part 5a bridges: templates tab helpers, region select, 
   });
 
   it("no test mocks an old path the moved files bypass; the 7 CatalogueTab tests mock the templateStyles leaf", () => {
-    expect(mockers(`${C}_utils/templateStyles`).sort()).toEqual([...OLD_PATH_TEMPLATE_STYLES_MOCKERS].sort());
+    expect(mockers(oldSpec("app", "(resume)", "builder", "creation", "_utils", "templateStyles")).sort()).toEqual([...OLD_PATH_TEMPLATE_STYLES_MOCKERS].sort());
     // the 5 old-path mockers never load the moved CatalogueTab: each mocks its old path or does not import it at all
     for (const f of OLD_PATH_TEMPLATE_STYLES_MOCKERS) {
       const txt = readFileSync(join(process.cwd(), f), "utf8");
@@ -240,7 +233,7 @@ describe("resume-builder part 5a bridges: templates tab helpers, region select, 
   });
 
   it("the bypass guard regex catches a multi-line old-path mock and ignores the new path (self-check)", () => {
-    const p = `${C}_utils/templateStyles`;
+    const p = oldSpec("app", "(resume)", "builder", "creation", "_utils", "templateStyles");
     expect(mockCall(p).test(`vi.mock(\n  "${p}",\n  () => ({}))`)).toBe(true);
     expect(mockCall(p).test(`vi .doMock ( '${p}.ts')`)).toBe(true);
     expect(mockCall(p).test(`vi.mock("@/modules/${RB}creation/_utils/templateStyles")`)).toBe(false);

@@ -29,7 +29,6 @@ import * as oldEducation from "@/utils/educationPersistence";
 import * as doorEducation from "@/modules/candidate-features/profile/doors/educationPersistence";
 import * as oldUserApi from "@/api/userApi";
 import * as doorUserApi from "@/modules/candidate-features/profile/doors/userApi";
-import * as oldIdentity from "@/app/(resume)/builder/creation/_utils/customSectionIdentity";
 import * as doorIdentity from "@/modules/candidate-features/resume-builder/doors/customSectionIdentity";
 import type { ATSScore as OldATS } from "@/types/api.types";
 import type { ATSScore as NewATS } from "@/modules/candidate-features/resume-core/types/api.types";
@@ -76,7 +75,7 @@ describe("resume-core import rewire: useStructureNames -> ../structureNames", ()
     sameValues(oldBlank as Record<string, unknown>, newBlank as Record<string, unknown>);
     sameValues(oldEducation as Record<string, unknown>, doorEducation as Record<string, unknown>);
     sameValues(oldUserApi as Record<string, unknown>, doorUserApi as Record<string, unknown>);
-    sameValues(oldIdentity as Record<string, unknown>, doorIdentity as Record<string, unknown>);
+    expect(Object.keys(doorIdentity).length).toBeGreaterThan(0); // the old _utils/customSectionIdentity bridge was deleted in Stage 5 D2b (AB#TBD)
     expectTypeOf<OldATS>().toEqualTypeOf<NewATS>();
   });
 

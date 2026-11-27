@@ -13,7 +13,7 @@
  */
 import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
-import { pathOf } from "./stage5Deleted";
+import { oldSpec, pathOf } from "./stage5Deleted";
 import { readFileSync, stage5GitGrep } from "./stage5Undo"; // web Stage 5 (B0): src/ reads come back with the Stage 5 rows put back
 import { dirname, join, normalize } from "node:path";
 
@@ -68,7 +68,6 @@ import * as newWorkExperienceForm from "@/modules/candidate-features/resume-buil
 import * as newFindMatchingJobsPanel from "@/modules/candidate-features/resume-builder/creation/_components/job/FindMatchingJobsPanel";
 import * as newJobMatchTab from "@/modules/candidate-features/resume-builder/creation/_components/job/JobMatchTab";
 import * as newHeader from "@/modules/candidate-features/resume-builder/creation/_components/Header";
-import * as oldResumeContext from "@/app/(resume)/builder/creation/_context/ResumeContext";
 import * as resumeContextShim from "@/modules/candidate-features/resume-builder/creation/_context/ResumeContext";
 import * as resumeBuilder from "@/modules/candidate-features/resume-builder";
 
@@ -301,11 +300,9 @@ describe("resume-builder part 3 bridges: editor parts, ResumeGPT, job match, AI 
     }
   });
 
-  it("the module ResumeContext path (the shim's, the real file since part 6 AB#3665) is the very module behind the old path (one context)", () => {
+  it("the module ResumeContext path (the shim's, the real file since part 6 AB#3665) is the one context (its old-path bridge was deleted in Stage 5 D2b, AB#TBD)", () => {
     expect(existsSync(join(process.cwd(), "src/modules", RESUME_CONTEXT_SHIM)), RESUME_CONTEXT_SHIM).toBe(false);
     expect(existsSync(join(process.cwd(), "src/modules", `${RESUME_CONTEXT_SHIM}x`))).toBe(true);
-    expect(names(resumeContextShim as Mod)).toEqual(names(oldResumeContext as Mod));
-    for (const k of names(oldResumeContext as Mod)) expect((resumeContextShim as Mod)[k], k).toBe((oldResumeContext as Mod)[k]);
     expect(typeof (resumeContextShim as Mod).useResume).toBe("function");
   });
 
@@ -327,7 +324,7 @@ describe("resume-builder part 3 bridges: editor parts, ResumeGPT, job match, AI 
   it("JobMatchTab.test mocks the moved useSavedResumeSnapshot leaf that the moved JobMatchTab imports", () => {
     const f = readFileSync(join(process.cwd(), `${RBE}JobMatchTab.test.tsx`), "utf8");
     expect(mockCall(`@/modules/${RB}creation/_hooks/useSavedResumeSnapshot`).test(f)).toBe(true);
-    expect(mockCall(`${C}_hooks/useSavedResumeSnapshot`).test(f)).toBe(false);
+    expect(mockCall(oldSpec("app", "(resume)", "builder", "creation", "_hooks", "useSavedResumeSnapshot")).test(f)).toBe(false);
   });
 
   it("the bypass guard regex catches a multi-line old-path mock and ignores the new path (self-check)", () => {

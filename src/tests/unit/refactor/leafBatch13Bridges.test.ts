@@ -18,11 +18,7 @@ import { describe, expect, expectTypeOf, it } from "vitest";
 
 import { SYNC_AB3897_ADDED_NAMES } from "./syncAB3897";
 
-import * as oldSectionsConfig from "@/app/(resume)/builder/creation/_utils/sectionsConfig";
-import type {
-  Section as OldSection,
-  SectionIcon as OldSectionIcon,
-} from "@/app/(resume)/builder/creation/_utils/sectionsConfig";
+import * as oldSectionsConfig from "@/modules/candidate-features/resume-builder/creation/_utils/sectionsConfig"; // the old _utils/sectionsConfig bridge was deleted in Stage 5 D2b (AB#TBD): its row is gone, the leaf stands in
 import * as oldDateRange from "@/app/(resume)/templates/_utils/dateRange";
 import * as oldPreviewSectionMarker from "@/app/(resume)/templates/_utils/previewSectionMarker";
 import * as oldMockTestConstants from "@/lib/mockTestConstants";
@@ -32,7 +28,6 @@ import * as ats from "@/modules/candidate-features/ats";
 import * as practice from "@/modules/candidate-features/practice";
 import type { CompanyInfo } from "@/modules/candidate-features/practice";
 import * as resumeBuilder from "@/modules/candidate-features/resume-builder";
-import type { Section, SectionIcon } from "@/modules/candidate-features/resume-builder";
 
 type Mod = Record<string, unknown>;
 
@@ -54,14 +49,6 @@ const ITEMS: Array<[string, Mod, string[], string, Mod]> = [
     oldPreviewSectionMarker as Mod,
     ["markPreviewSection", "previewSectionKey"],
     "resume-builder/templates/_utils/previewSectionMarker.tsx",
-    resumeBuilder as Mod,
-  ],
-  [
-    "app/(resume)/builder/creation/_utils/sectionsConfig.ts",
-    oldSectionsConfig as Mod,
-    // + canonicalSectionIcons, sectionIconAliases: added by develop2 (2026-11-23 sync, AB#3593: develop2 269cc04a, PRs #558-#562)
-    ["canonicalSectionIcons", "countryCodes", "initialSections", "sectionIcons", "sectionIconAliases", "sectionRequiredFields"],
-    "resume-builder/creation/_utils/sectionsConfig.ts",
     resumeBuilder as Mod,
   ],
   [
@@ -133,6 +120,14 @@ const EARLIER = new Map<Mod, string[]>([
       "domainRequiredPersonalInfoKeys",
       "sectionCompletionStatus",
       "sectionHasAnyContent",
+      // the creation/_utils/sectionsConfig.ts bridge was deleted in Stage 5 D2b (AB#TBD), so its names are listed here
+      // (canonicalSectionIcons, sectionIconAliases: added by develop2, 2026-11-23 sync, AB#3593)
+      "canonicalSectionIcons",
+      "countryCodes",
+      "initialSections",
+      "sectionIcons",
+      "sectionIconAliases",
+      "sectionRequiredFields",
     ],
   ],
 ]);
@@ -171,8 +166,6 @@ describe(`leaf batch 13 bridges (${AB})`, () => {
 
   it("the type exports keep the same shape", () => {
     // Enforced by the tsc type check (tsconfig includes src/tests); at vitest runtime these calls are no-ops.
-    expectTypeOf<OldSection>().toEqualTypeOf<Section>();
-    expectTypeOf<OldSectionIcon>().toEqualTypeOf<SectionIcon>();
     expectTypeOf<OldCompanyInfo>().toEqualTypeOf<CompanyInfo>();
   });
 

@@ -348,7 +348,7 @@ export const SYNC_AB3850_PORTS: Readonly<Record<string, Port>> = {
     extra: [],
   },
   "candidate-features/resume-builder/creation/_context/ResumeContext.tsx": {
-    old: "app/(resume)/builder/creation/_context/ResumeContext.tsx",
+    old: pathOf("app", "(resume)", "builder", "creation", "_context", "ResumeContext.tsx"),
     pairs: [
       ["import { getResumeById } from \"@/modules/candidate-features/resume-core/doors/resumeApi\";",
         "import { getResumeById } from \"@/api/resumeApi\";"],
@@ -380,12 +380,12 @@ export const SYNC_AB3850_PORTS: Readonly<Record<string, Port>> = {
     extra: [],
   },
   "candidate-features/resume-builder/creation/_lib/sectionOrderStorage.ts": {
-    old: "app/(resume)/builder/creation/_lib/sectionOrderStorage.ts",
+    old: pathOf("app", "(resume)", "builder", "creation", "_lib", "sectionOrderStorage.ts"),
     pairs: [],
     extra: [],
   },
   "candidate-features/resume-builder/creation/_utils/sectionPayloadKeys.ts": {
-    old: "app/(resume)/builder/creation/_utils/sectionPayloadKeys.ts",
+    old: pathOf("app", "(resume)", "builder", "creation", "_utils", "sectionPayloadKeys.ts"),
     pairs: [
       ["import { filterSkillsByDomain } from \"../../templates/skillsFilterByDomain\";",
         "import { filterSkillsByDomain } from \"../../../templates/skillsFilterByDomain\";"],

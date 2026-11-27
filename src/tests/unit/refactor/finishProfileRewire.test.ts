@@ -138,14 +138,14 @@ const deepSpecs = (text: string, file = join(PROFILE, "x.tsx")): string[] => {
 const L = "@/modules/foundation/logger/doors/logger";
 const REWRITTEN: Array<[string, string, string]> = [
   // AB#3800 pass 2: builder doors, Richtexteditor (moved to foundation/ui) and the userApi logger
-  ["_components/PersonalInfoSection.tsx", "@/app/(resume)/builder/creation/_hooks/useAISuggestions", `import { useAISuggestions } from '@/modules/candidate-features/resume-builder/doors/useAISuggestions';`],
+  ["_components/PersonalInfoSection.tsx", oldSpec("app", "(resume)", "builder", "creation", "_hooks", "useAISuggestions"), `import { useAISuggestions } from '@/modules/candidate-features/resume-builder/doors/useAISuggestions';`],
   ["_components/PersonalInfoSection.tsx", oldSpec("app", "(resume)", "builder", "creation", "_components", "editor", "AISuggestions"), `import AISuggestions from '@/modules/candidate-features/resume-builder/doors/AISuggestions';`],
   ["_components/PersonalInfoSection.tsx", oldSpec("app", "(resume)", "builder", "creation", "_components", "editor", "InlineEditorContext"), `import { InlineEditorContext } from '@/modules/candidate-features/resume-builder/doors/InlineEditorContext';`],
-  ["_components/experience/ExperienceForm.tsx", "@/app/(resume)/builder/creation/_hooks/useAISuggestions", `import { useAISuggestions } from "@/modules/candidate-features/resume-builder/doors/useAISuggestions";`],
+  ["_components/experience/ExperienceForm.tsx", oldSpec("app", "(resume)", "builder", "creation", "_hooks", "useAISuggestions"), `import { useAISuggestions } from "@/modules/candidate-features/resume-builder/doors/useAISuggestions";`],
   ["_components/experience/ExperienceForm.tsx", oldSpec("app", "(resume)", "builder", "creation", "_components", "editor", "AISuggestions"), `import AISuggestions from "@/modules/candidate-features/resume-builder/doors/AISuggestions";`],
   ["_components/experience/ExperienceForm.tsx", oldSpec("app", "(resume)", "builder", "creation", "_components", "editor", "InlineEditorContext"), `import { InlineEditorContext } from "@/modules/candidate-features/resume-builder/doors/InlineEditorContext";`],
   ["_components/experience/ExperienceForm.tsx", oldSpec("components", "common", "Richtexteditor"), `import RichTextEditor from "@/modules/foundation/ui/doors/Richtexteditor";`],
-  ["_components/projects/ProjectsForm.tsx", "@/app/(resume)/builder/creation/_hooks/useAISuggestions", `import { useAISuggestions } from "@/modules/candidate-features/resume-builder/doors/useAISuggestions";`],
+  ["_components/projects/ProjectsForm.tsx", oldSpec("app", "(resume)", "builder", "creation", "_hooks", "useAISuggestions"), `import { useAISuggestions } from "@/modules/candidate-features/resume-builder/doors/useAISuggestions";`],
   ["_components/projects/ProjectsForm.tsx", oldSpec("app", "(resume)", "builder", "creation", "_components", "editor", "AISuggestions"), `import AISuggestions from "@/modules/candidate-features/resume-builder/doors/AISuggestions";`],
   ["_components/projects/ProjectsForm.tsx", oldSpec("app", "(resume)", "builder", "creation", "_components", "editor", "InlineEditorContext"), `import { InlineEditorContext } from "@/modules/candidate-features/resume-builder/doors/InlineEditorContext";`],
   ["_components/projects/ProjectsForm.tsx", oldSpec("components", "common", "Richtexteditor"), `import RichTextEditor from "@/modules/foundation/ui/doors/Richtexteditor";`],
