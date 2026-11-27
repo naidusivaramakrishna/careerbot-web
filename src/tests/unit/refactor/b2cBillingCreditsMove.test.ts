@@ -19,8 +19,10 @@
  * imports included), are listed as finished and have their index.ts front door; b2c/billing keeps exactly two legacy imports (not
  * finished); (7) revert proof.
  * The leaves are loaded by a computed import() (a static test import of a module's inner file is a W6 boundary finding).
+ * CI's unit-test job also selects this test when the finished list changes (the vitest-affected-by line below).
  * Delete together with the bridges in Stage 5.
  */
+// vitest-affected-by: scripts/boundaries/finished-modules.json
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
@@ -294,6 +296,8 @@ describe("b2c/billing: one credit balance hook at runtime, old and new paths sid
     const oldP = (await import("@/hooks/useCreditsBalance")) as Mod;
     const doorP = (await import("@/modules/b2c/billing/doors/useCreditsBalance")) as Mod;
     const leafP = await leafOf(BALANCE_LEAF);
+    // the registry really was reset: the leaf ran again (a new hook object), so the no-listener check below saw a real module load
+    expect(Object.is(leafP.useCreditsBalance, oBalance.useCreditsBalance)).toBe(false);
     expect(add.mock.calls.filter(([t]) => CREDIT_EVENTS.includes(t as string))).toEqual([]);
     expect(Object.is(oldP.useCreditsBalance, leafP.useCreditsBalance)).toBe(true);
     expect(Object.is(doorP.useCreditsBalance, leafP.useCreditsBalance)).toBe(true);
