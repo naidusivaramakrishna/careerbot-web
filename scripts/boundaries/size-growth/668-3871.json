@@ -1,0 +1,17 @@
+{
+  "date": "2026-11-27",
+  "pr": 668,
+  "ado": 3871,
+  "title": "web institution part A2: college/institution + college/app-shell rewired to relative paths and one-leaf doors (finished)",
+  "pages_grown": "26 of 207 routes grew vs A1 (/institution/students/[studentId] +204 B, /institution/students +175, /institution/renewal +155, /layout +120, /institution/assignments +108, the interview layouts +34..+36, others +2..+21 B); /institution/page -1095 B and most institution pages shrank",
+  "max_page_growth_raw_bytes": 204,
+  "max_page": "/institution/students/[studentId]/page",
+  "max_page_growth_gzip_bytes": 55,
+  "max_lazy_chunk_growth_raw_bytes": 0,
+  "lazy_chunks_grown": "0 of 34",
+  "total_static_js_growth_raw_bytes": 1146,
+  "total_note": "next build A1 7d52c772 (this PR's base branch) vs A2 42b698c6; later commits change only tests, the guard and the registry merge. A1+A2 vs develop2-refactor cb17da40: max +2140 B raw /institution/students/page, within the owner's AB#3871 cap of +2150 B (owner decision 2026-11-27, PR #667).",
+  "cause": "Import-only rewires: the college/institution and college/app-shell files now load the moved leaves relatively and the shared college / foundation UI through one-leaf doors, so some pages lose old-path bridges (/institution/page -1095 B) while pages whose legacy route files still import the old paths load a door beside the bridge (+204 B max). Within the default 1024 B rule; until Stage 5 deletes the bridges.",
+  "measured_base": "7d52c772",
+  "measured_head": "42b698c6"
+}
