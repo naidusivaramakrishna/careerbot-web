@@ -6,19 +6,19 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import "@testing-library/jest-dom";
 
-vi.mock("@/api/resumeApi", () => ({
+vi.mock("@/modules/candidate-features/resume-core/resumeApi", () => ({
   deleteResumeSection: vi.fn(async () => ({})),
   updateResume: vi.fn(),
   getAllResumes: vi.fn().mockResolvedValue([]),
   autoSaveResume: vi.fn(),
   transformCustomSectionsForBackend: (sections: unknown) => sections,
 }));
-vi.mock("@/api/enhancerApi", () => ({ autoSaveEnhancedResume: vi.fn(), updateEnhancedResume: vi.fn() }));
+vi.mock("@/modules/candidate-features/enhancer/enhancerApi", () => ({ autoSaveEnhancedResume: vi.fn(), updateEnhancedResume: vi.fn() }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() } }));
-vi.mock("@/app/(resume)/builder/creation/_context/ResumeContext", () => ({ useResume: vi.fn() }));
+vi.mock("@/modules/candidate-features/resume-builder/creation/_context/ResumeContext", () => ({ useResume: vi.fn() }));
 vi.mock("next/navigation", () => ({ useSearchParams: () => ({ get: () => null }) }));
 vi.mock("@/app/(resume)/builder/creation/_components/editor/AddNewSection", () => ({ default: () => <div>Add new sections area</div> }));
-vi.mock("@/app/(resume)/builder/creation/_components/editor/CustomSectionEditor", () => ({ default: () => null }));
+vi.mock("@/modules/candidate-features/resume-builder/creation/_components/editor/CustomSectionEditor", () => ({ default: () => null }));
 
 import EditorTab from "@/app/(resume)/builder/creation/_components/editor/EditorTab";
 import { useResume } from "@/app/(resume)/builder/creation/_context/ResumeContext";

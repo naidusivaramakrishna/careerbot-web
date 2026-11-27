@@ -1,7 +1,7 @@
 // Front door of b2c/marketing (Stage 3 move P2a-5a, AB#3049).
-// NOTE: ./blog reads src/content/blog with node 'fs' - server code only (pages,
-// route handlers). A 'use client' file must not import this index; import
-// the landing components or ./blogFormat directly from inside the module.
+// The server-only blog loader (./blog, Node 'fs') is NOT published here: import it from ./server.ts
+// (owner decision 2026-11-20 night (c), AB#3494). Small client-safe doors: ./doors/LandingNavbar.ts and
+// ./doors/LandingFooter.ts (they pull only that component into a page bundle).
 export { default as LandingNavbar } from './landing/LandingNavbar';
 export { default as LandingFooter } from './landing/LandingFooter';
 export { default as HeroSection } from './landing/HeroSection';
@@ -17,4 +17,4 @@ export { CareerPromoSection, MockTestSection } from './landing/FeaturesSection';
 export { default as MainLandingPage } from './landing/MainLandingPage';
 export { default as ResumeLandingPage } from './landing/ResumeLandingPage';
 export * from './blogFormat';
-export * from './blog';
+export * from './ArticleIllustrations';

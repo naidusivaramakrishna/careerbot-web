@@ -9,10 +9,10 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import "@testing-library/jest-dom";
 
 const mockHttp = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() }));
-vi.mock("@/lib/http", () => ({ default: mockHttp, httpClient: mockHttp }));
-vi.mock("@/lib/tracing", () => ({ logApiRequest: vi.fn(), logApiResponse: vi.fn(), logApiError: vi.fn() }));
-vi.mock("@/lib/logger", () => ({ default: { error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn(), api: { request: vi.fn() } } }));
-vi.mock("@/api/resumeApi", async (importOriginal) => ({
+vi.mock("@/modules/foundation/http/http", () => ({ default: mockHttp, httpClient: mockHttp }));
+vi.mock("@/modules/foundation/tracing/tracing", () => ({ logApiRequest: vi.fn(), logApiResponse: vi.fn(), logApiError: vi.fn() }));
+vi.mock("@/modules/foundation/logger/logger", () => ({ default: { error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn(), api: { request: vi.fn() } } }));
+vi.mock("@/modules/candidate-features/resume-core/resumeApi", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/api/resumeApi")>()),
   getResumeById: vi.fn(),
   deleteResumeSection: vi.fn(async () => ({})),
@@ -21,7 +21,7 @@ vi.mock("@/api/resumeApi", async (importOriginal) => ({
   getTemplateCategories: vi.fn(async () => []),
   getAllResumes: vi.fn().mockResolvedValue([]),
 }));
-vi.mock("@/app/(resume)/templates/_utils/sectionOrder", () => ({
+vi.mock("@/modules/candidate-features/resume-builder/templates/_utils/sectionOrder", () => ({
   getSectionOrder: vi.fn(() => ["Personal Info", "Professional Summary", "Skills", "Work Experience", "Education"]),
 }));
 vi.mock("next/navigation", () => ({ useSearchParams: () => ({ get: () => null }), useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));

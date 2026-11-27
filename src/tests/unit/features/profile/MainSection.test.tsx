@@ -29,7 +29,7 @@ const mockGetSkills = vi.fn();
 const mockGetEmploymentInfo = vi.fn();
 const mockGetProjects = vi.fn();
 
-vi.mock('@/api/userApi', () => ({
+vi.mock('@/modules/candidate-features/profile/userApi', () => ({
   getProfile: (...args: unknown[]) => mockGetProfile(...args),
   getProfilePicture: (...args: unknown[]) => mockGetProfilePicture(...args),
   uploadProfilePicture: (...args: unknown[]) => mockUploadProfilePicture(...args),
@@ -47,7 +47,7 @@ const mockSetProfileData = vi.fn();
 const mockSetActiveTab = vi.fn();
 const mockSetProfilePicUrl = vi.fn();
 
-vi.mock('@/app/(user)/profile/context/ProfileContext', () => ({
+vi.mock('@/modules/candidate-features/profile/context/ProfileContext', () => ({
   useProfileContext: () => ({
     profileData: profileDataOverride,
     setProfileData: mockSetProfileData,
@@ -56,8 +56,9 @@ vi.mock('@/app/(user)/profile/context/ProfileContext', () => ({
   }),
 }));
 
-vi.mock('@/contexts/DashboardContext', () => ({
-  useDashboard: () => ({ refreshDashboard: vi.fn() }),
+// AB#3498: profile components take the refresh function from the foundation dashboard refresh signal
+vi.mock('@/modules/foundation/dashboard-refresh/doors/dashboardRefresh', () => ({
+  useDashboardRefresh: () => vi.fn(),
 }));
 
 const mockToast = vi.hoisted(() => ({
@@ -68,7 +69,7 @@ const mockToast = vi.hoisted(() => ({
 }));
 vi.mock('sonner', () => ({ toast: mockToast }));
 
-vi.mock('@/lib/logger', () => {
+vi.mock('@/modules/foundation/logger/logger', () => {
   const mock = { info: vi.fn(), error: vi.fn(), debug: vi.fn(), warn: vi.fn() };
   return { default: mock, logger: mock };
 });
@@ -83,7 +84,7 @@ vi.mock('@/components/EmailVerificationBanner', () => ({
 }));
 
 // ProfileTabs renders all profile sections — mock to avoid deep render tree
-vi.mock('@/app/(user)/profile/_components/ProfileTabs', () => ({
+vi.mock('@/modules/candidate-features/profile/_components/ProfileTabs', () => ({
   default: () => React.createElement('div', { 'data-testid': 'profile-tabs-mock' }),
 }));
 

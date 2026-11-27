@@ -11,13 +11,13 @@ import React from "react";
 
 const seen = vi.hoisted(() => ({ props: [] as Array<Record<string, unknown>> }));
 
-vi.mock("@/app/(resume)/builder/creation/_components/editor/AISuggestions", () => ({
+vi.mock("@/modules/candidate-features/resume-builder/creation/_components/editor/AISuggestions", () => ({
   default: (props: Record<string, unknown>) => {
     seen.props.push(props);
     return null;
   },
 }));
-vi.mock("@/app/(resume)/builder/creation/_hooks/useAISuggestions", () => ({
+vi.mock("@/modules/candidate-features/resume-builder/creation/_hooks/useAISuggestions", () => ({
   useAISuggestions: () => ({
     loadingIndex: null,
     suggestions: { 0: ["Promoted to Deputy Secretary in 2019", "Led the district revenue office"] },
@@ -26,14 +26,14 @@ vi.mock("@/app/(resume)/builder/creation/_hooks/useAISuggestions", () => ({
     generateSuggestions: vi.fn(),
   }),
 }));
-vi.mock("@/app/(resume)/builder/creation/_context/ResumeContext", () => ({
+vi.mock("@/modules/candidate-features/resume-builder/creation/_context/ResumeContext", () => ({
   useResume: () => ({ resumeData: { resume_id: "r1", serviceRecord: [] }, setResumeData: vi.fn() }),
 }));
 vi.mock("next/navigation", () => ({ useSearchParams: () => ({ get: () => null }) }));
-vi.mock("@/app/(resume)/builder/creation/_components/editor/SectionTipsPanel", () => ({ default: () => null }));
-vi.mock("@/app/(resume)/builder/creation/_components/editor/MonthYearPicker", () => ({ default: () => null }));
+vi.mock("@/modules/candidate-features/resume-builder/creation/_components/editor/SectionTipsPanel", () => ({ default: () => null }));
+vi.mock("@/modules/candidate-features/resume-builder/creation/_components/editor/MonthYearPicker", () => ({ default: () => null }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() } }));
-vi.mock("@/lib/logger", () => ({ default: { error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
+vi.mock("@/modules/foundation/logger/logger", () => ({ default: { error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
 import ServiceRecord from "@/app/(resume)/builder/creation/_components/editor/sections/ServiceRecord";
 import { InlineEditorContext } from "@/app/(resume)/builder/creation/_components/editor/InlineEditorContext";

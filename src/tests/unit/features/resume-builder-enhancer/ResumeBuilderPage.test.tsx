@@ -22,11 +22,11 @@ vi.mock('next/navigation', () => ({
   useSearchParams: vi.fn(),
 }));
 
-vi.mock('@/app/(resume)/builder/creation/_context/ResumeContext', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/creation/_context/ResumeContext', () => ({
   useResume: vi.fn(),
 }));
 
-vi.mock('@/app/(resume)/builder/creation/_hooks/useBuilderDisplayScore', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/creation/_hooks/useBuilderDisplayScore', () => ({
   useBuilderDisplayScore: () => 25,
 }));
 
@@ -41,7 +41,7 @@ vi.mock('@/app/(resume)/builder/creation/_components/Header', () => ({
   useCoverLetterHandoff: () => ({ handleUseForCoverLetter: vi.fn(), isUsingForCoverLetter: false }),
 }));
 
-vi.mock('@/app/(resume)/builder/creation/_components/resumeSidebar/ResumeSide', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/creation/_components/resumeSidebar/ResumeSide', () => ({
   default: ({
     resumeId,
     initialTab,
@@ -66,11 +66,11 @@ vi.mock('@/app/(resume)/builder/creation/_components/resumeSidebar/ResumeSide', 
 }));
 
 // The header's region select (PR #519) reads resumeData, which this test's context omits.
-vi.mock('@/app/(resume)/builder/creation/_components/ResumeRegionSelect', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/creation/_components/ResumeRegionSelect', () => ({
   default: () => <div data-testid="resume-region-select" />,
 }));
 
-vi.mock('@/app/(resume)/builder/creation/_components/PreviewPanel', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/creation/_components/PreviewPanel', () => ({
   default: ({
     resumeId,
     isEnhancedResume,

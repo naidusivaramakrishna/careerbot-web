@@ -1,0 +1,17 @@
+{
+  "date": "2026-11-26",
+  "pr": 645,
+  "ado": 3801,
+  "title": "b2c/dashboard finish: FirstTimeDashboard, ProfileFillModal, ClientLayout and TicketDetailModal imports to five new one-leaf split doors and existing doors",
+  "pages_grown": "22 of 207 routes changed by more than 10 B raw, largest growth +77 B (/(user)/dashboard/support-history/page); others grew 64 B or less, several shrank",
+  "max_page_growth_raw_bytes": 77,
+  "max_page": "/(user)/dashboard/support-history/page",
+  "max_page_growth_gzip_bytes": null,
+  "max_lazy_chunk_growth_raw_bytes": 0,
+  "lazy_chunks_grown": "0 lazy chunks grew",
+  "total_static_js_growth_raw_bytes": -102,
+  "total_note": "next build base f38260ed vs head 3563858a (the later commit only adds an erased type re-export); per route the unique app-build-manifest JS raw bytes, lazy chunks paired by chunk id stem.",
+  "cause": "Import-only rewire: dashboard files import one-leaf split doors (a small re-export wrapper module each) instead of old bridge modules. The few pages that grew load a door wrapper beside the leaf; no code of those pages changed. Until Stage 5 (bridge deletion).",
+  "measured_base": "f38260ed",
+  "measured_head": "3563858a"
+}

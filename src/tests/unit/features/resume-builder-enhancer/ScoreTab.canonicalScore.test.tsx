@@ -18,7 +18,7 @@ import { getBuilderScore, triggerScoreCalculation } from "@/api/resumeApi";
 
 const { resumeState } = vi.hoisted(() => ({ resumeState: { data: {} as Record<string, unknown> } }));
 
-vi.mock("@/app/(resume)/builder/creation/_context/ResumeContext", () => ({
+vi.mock("@/modules/candidate-features/resume-builder/creation/_context/ResumeContext", () => ({
   useResume: () => ({
     resumeData: resumeState.data,
     resumeId: "builder-1",
@@ -31,7 +31,7 @@ vi.mock("@/app/(resume)/builder/creation/_context/ResumeContext", () => ({
   }),
 }));
 
-vi.mock("@/api/resumeApi", () => ({
+vi.mock("@/modules/candidate-features/resume-core/resumeApi", () => ({
   triggerScoreCalculation: vi.fn(),
   getBuilderScore: vi.fn(),
   // the AI's improvements: not what these tests are about, so a score without them
@@ -39,7 +39,7 @@ vi.mock("@/api/resumeApi", () => ({
   applyBuilderScoreFix: vi.fn(),
 }));
 
-vi.mock("@/app/(resume)/builder/creation/_hooks/useResumeScorePreview", () => ({
+vi.mock("@/modules/candidate-features/resume-builder/creation/_hooks/useResumeScorePreview", () => ({
   useResumeScorePreview: () => ({
     score: 30,
     band: "weak",

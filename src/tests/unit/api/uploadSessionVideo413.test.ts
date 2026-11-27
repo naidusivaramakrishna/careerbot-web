@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('@/lib/http', () => ({
+vi.mock('@/modules/foundation/http/http', () => ({
   httpClient: { post: vi.fn() },
 }));
 
 import { httpClient } from '@/lib/http';
-import { uploadSessionVideo } from '@/api/mockTestApi';
+import { uploadSessionVideo } from '@/modules/candidate-features/practice/mockTestApi';
 
 const post = httpClient.post as unknown as ReturnType<typeof vi.fn>;
 

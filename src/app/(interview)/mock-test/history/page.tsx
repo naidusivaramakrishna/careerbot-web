@@ -4,7 +4,7 @@ import { useState, useRef, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { Search, ChevronDown, ChevronRight, Eye, RotateCcw, MoreVertical, TrendingUp, TrendingDown, Minus, History as HistoryIcon, BookOpen } from 'lucide-react';
 import { motion } from 'framer-motion';
-import { getMockTestHistory, getProgressAnalytics, HistoryRecord, ProgressAnalytics } from '@/api/mockTestApi';
+import { getMockTestHistory, getProgressAnalytics, HistoryRecord, ProgressAnalytics } from '@/modules/candidate-features/practice/mockTestApi';
 import { toTestRouteSlug } from '@/lib/mockTestConstants';
 import LoadingScreen from '../_components/LoadingScreen';
 import HighlightBox from '../_components/HighlightBox';

@@ -11,15 +11,15 @@ import { render, screen } from '@testing-library/react';
 import React from 'react';
 
 const ctx: { value: Record<string, unknown> } = { value: {} };
-vi.mock('@/app/(resume)/builder/creation/_context/ResumeContext', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/creation/_context/ResumeContext', () => ({
   useResume: () => ctx.value,
 }));
 vi.mock('next/navigation', () => ({ useSearchParams: () => ({ get: () => null }) }));
-vi.mock('@/app/(resume)/builder/creation/_components/editor/SectionTipsPanel', () => ({ default: () => null }));
-vi.mock('@/api/userApi', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/creation/_components/editor/SectionTipsPanel', () => ({ default: () => null }));
+vi.mock('@/modules/candidate-features/profile/userApi', () => ({
   getProfile: vi.fn().mockResolvedValue({ email: 'account@example.com' }),
 }));
-vi.mock('@/lib/logger', () => ({
+vi.mock('@/modules/foundation/logger/logger', () => ({
   default: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 

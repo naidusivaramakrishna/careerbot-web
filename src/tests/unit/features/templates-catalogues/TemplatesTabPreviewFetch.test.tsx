@@ -12,14 +12,14 @@ const { mockGetProfile, mockGetTemplateById } = vi.hoisted(() => ({
   mockGetProfile: vi.fn(),
   mockGetTemplateById: vi.fn(),
 }));
-vi.mock('@/api/userApi', () => ({ getProfile: () => mockGetProfile() }));
-vi.mock('@/api/resumeApi', () => ({
+vi.mock('@/modules/candidate-features/profile/userApi', () => ({ getProfile: () => mockGetProfile() }));
+vi.mock('@/modules/candidate-features/resume-core/resumeApi', () => ({
   getTemplatesByCategory: vi.fn().mockResolvedValue([]),
   applyTemplateToResume: vi.fn(),
   getTemplateCategories: vi.fn().mockResolvedValue(['All']),
   getTemplateById: (id: string) => mockGetTemplateById(id),
 }));
-vi.mock('@/app/(resume)/builder/creation/_context/ResumeContext', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/creation/_context/ResumeContext', () => ({
   useResume: () => ({
     selectedTemplate: null,
     setSelectedTemplate: vi.fn(),
@@ -29,22 +29,22 @@ vi.mock('@/app/(resume)/builder/creation/_context/ResumeContext', () => ({
     previewCatalogueKey: null,
   }),
 }));
-vi.mock('@/app/(resume)/templates/_utils/domainSectionOrder', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/templates/_utils/domainSectionOrder', () => ({
   getSectionOrderByDomainAndCareer: () => ['Skills'],
 }));
-vi.mock('@/app/(resume)/templates/_constants/templateImages', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/templates/_constants/templateImages', () => ({
   DOMAIN_FAMILY_IMAGES: {},
   FALLBACK_TEMPLATE_IMAGE: '/fallback.jpg',
 }));
-vi.mock('@/lib/imageUtils', () => ({ resolveTemplateImageUrl: (url: string) => url }));
-vi.mock('@/app/(resume)/builder/creation/_utils/templateStyles', () => ({
+vi.mock('@/modules/foundation/utils/imageUtils', () => ({ resolveTemplateImageUrl: (url: string) => url }));
+vi.mock('@/modules/candidate-features/resume-builder/creation/_utils/templateStyles', () => ({
   TEMPLATE_DEFAULT_STYLES: {},
   STYLE_CATALOGUES: {},
 }));
-vi.mock('@/app/(resume)/builder/creation/_components/templates/CatalogueTab', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/creation/_components/templates/CatalogueTab', () => ({
   default: () => null,
 }));
-vi.mock('@/lib/logger', () => ({
+vi.mock('@/modules/foundation/logger/logger', () => ({
   default: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));

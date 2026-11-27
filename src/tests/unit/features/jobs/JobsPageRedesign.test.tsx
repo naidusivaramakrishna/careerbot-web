@@ -11,15 +11,15 @@ import '@testing-library/jest-dom';
 const mockGetTrendingSkills = vi.fn();
 const mockChatAboutJob = vi.fn();
 
-vi.mock('@/api/insightsApi', () => ({
+vi.mock('@/modules/b2c/dashboard/insightsApi', () => ({
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   getTrendingSkills: (...args: any[]) => mockGetTrendingSkills(...args),
 }));
-vi.mock('@/api/jobsApi', () => ({
+vi.mock('@/modules/b2c/jobs/jobsApi', () => ({
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   chatAboutJob: (...args: any[]) => mockChatAboutJob(...args),
 }));
-vi.mock('@/app/(jobs)/jobslogin/_components/chat/NancyGuideModal', () => ({ default: () => null }));
+vi.mock('@/modules/b2c/jobs/chat/NancyGuideModal', () => ({ default: () => null }));
 
 import JobsFilterSidebar from '@/app/(jobs)/jobslogin/_components/JobsFilterSidebar';
 import JobsTabs from '@/app/(jobs)/jobslogin/_components/JobsTabs';

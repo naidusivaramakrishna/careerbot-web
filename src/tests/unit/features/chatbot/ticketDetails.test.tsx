@@ -32,14 +32,14 @@ import './chatAppSuiteSetup';
 Element.prototype.scrollTo = vi.fn() as unknown as typeof Element.prototype.scrollTo;
 
 let mockAuthenticated = true;
-vi.mock('@/api/chatbotAuth', () => ({
+vi.mock('@/modules/foundation/session/chatbotAuth', () => ({
   isUserAuthenticated: () => mockAuthenticated,
   classifyQuery: () => 'PUBLIC',
   canGuestAnswer: () => true,
   getAuthRequiredMessage: () => '',
 }));
 
-vi.mock('@/api/userApi', () => ({
+vi.mock('@/modules/candidate-features/profile/userApi', () => ({
   getProfile: vi.fn().mockResolvedValue({ email: 'alice@example.com', full_name: 'Alice' }),
 }));
 
@@ -51,7 +51,7 @@ const getTicketDetails = vi.fn();
 // a navigable URL.
 const openOrDownloadTicketAttachment = vi.fn().mockResolvedValue(undefined);
 
-vi.mock('@/api/chatbotApi', () => ({
+vi.mock('@/modules/b2c/support-chat/chatbotApi', () => ({
   sendChatMessage: vi.fn(),
   escalateToSupport: vi.fn(),
   uploadTicketAttachment: vi.fn(),
@@ -70,7 +70,7 @@ vi.mock('@/api/chatbotApi', () => ({
 }));
 
 import ChatApp from '@/app/(ai)/chatbot/_components/ChatApp';
-import { getProfile } from '@/api/userApi';
+import { getProfile } from '@/modules/candidate-features/profile/userApi';
 
 const backendTicket = (overrides: Partial<Record<string, unknown>> = {}) => ({
   ticket_id: 'CB-00023',

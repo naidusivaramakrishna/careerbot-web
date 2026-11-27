@@ -24,7 +24,8 @@
 //       Errors are compared per file by (error code, message), NOT by line, as
 //       lines shift. In a file the PR adds or modifies, every head error beyond
 //       the base's count for that (code, message) is NEW and blocks. New errors
-//       in files the PR did not touch are reported but do not block.
+//       in files the PR did not touch are reported but do not block, except
+//       in WATCHED_FILES (contract checks), where they block too.
 //       Known gap: matching is by count, so a PR that fixes one error and adds
 //       an identical one (same file, code and message) nets to zero and passes.
 //
@@ -262,6 +263,16 @@ function groupBy(errors, fileOf) {
  *   on base. `blocking`: in files the PR adds/modifies (plus new global
  *   errors). `elsewhere`: in other files.
  */
+/**
+ * Files whose NEW tsc errors block even when the PR did not touch them: contract checks that live in a file other
+ * code can break (e.g. a type change elsewhere that stops a real type fitting a slot type). Still compared with
+ * the base, so a pre-existing error in them does not block.
+ */
+export const WATCHED_FILES = [
+  'src/app/(user)/profile/page.tsx',
+  'src/tests/unit/refactor/profileStudentRecordSlot.test.tsx',
+];
+
 export function newTscErrors(headErrors, baseErrors, diff) {
   const baseByFile = groupBy(baseErrors, (e) => e.file ?? '');
   const headByFile = groupBy(headErrors, (e) => e.file ?? '');
@@ -286,7 +297,7 @@ export function newTscErrors(headErrors, baseErrors, diff) {
       if (n > 0) remaining.set(key(e), n - 1);
       else fresh.push(e);
     }
-    const target = (changed || !file) ? blocking : elsewhere;
+    const target = (changed || !file || WATCHED_FILES.includes(file)) ? blocking : elsewhere;
     for (const e of fresh) {
       target.push({
         file: e.file, line: e.line, col: e.col, rule: e.code, title: `TypeScript ${e.code}`,

@@ -23,28 +23,28 @@ import {
 
 const mockHttp = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() }));
 
-vi.mock("@/lib/http", () => ({ default: mockHttp, httpClient: mockHttp }));
-vi.mock("@/lib/tracing", () => ({ logApiRequest: vi.fn(), logApiResponse: vi.fn(), logApiError: vi.fn() }));
-vi.mock("@/lib/logger", () => ({
+vi.mock("@/modules/foundation/http/http", () => ({ default: mockHttp, httpClient: mockHttp }));
+vi.mock("@/modules/foundation/tracing", () => ({ logApiRequest: vi.fn(), logApiResponse: vi.fn(), logApiError: vi.fn() }));
+vi.mock("@/modules/foundation/logger/logger", () => ({
   default: { error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn(), api: { request: vi.fn() } },
 }));
-vi.mock("@/api/resumeApi", () => ({
+vi.mock("@/modules/candidate-features/resume-core/resumeApi", () => ({
   getResumeById: vi.fn(),
   getDefaultTemplate: vi.fn(async () => ({ template_id: "modern_blue" })),
   deleteResumeSectionItem: vi.fn(),
 }));
-vi.mock("@/api/enhancerApi", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/api/enhancerApi")>()),
+vi.mock("@/modules/candidate-features/enhancer/enhancerApi", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/modules/candidate-features/enhancer/enhancerApi")>()),
   getEnhancedResume: vi.fn(),
   deleteSectionItemFromEnhancedResume: vi.fn(),
 }));
-vi.mock("@/app/(resume)/templates/_utils/sectionOrder", () => ({
+vi.mock("@/modules/candidate-features/resume-builder/templates/_utils/sectionOrder", () => ({
   getSectionOrder: vi.fn(() => ["Personal Info", "Professional Summary", "Projects"]),
 }));
 vi.mock("next/navigation", () => ({ useSearchParams: () => ({ get: () => null }) }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() } }));
-vi.mock("@/app/(resume)/builder/creation/_components/editor/SectionTipsPanel", () => ({ default: () => null }));
-vi.mock("@/app/(resume)/builder/creation/_components/editor/MonthYearPicker", () => ({ default: () => null }));
+vi.mock("@/modules/candidate-features/resume-builder/creation/_components/editor/SectionTipsPanel", () => ({ default: () => null }));
+vi.mock("@/modules/candidate-features/resume-builder/creation/_components/editor/MonthYearPicker", () => ({ default: () => null }));
 
 import { ResumeProvider, useResume } from "@/app/(resume)/builder/creation/_context/ResumeContext";
 import { getEnhancedResume } from "@/api/enhancerApi";
@@ -201,8 +201,11 @@ describe("no second copy of the completion rules", () => {
   const read = (relative: string) =>
     fs.readFileSync(path.resolve(__dirname, "../../../../app/(resume)/builder/creation", relative), "utf8");
 
+  const readLeaf = (relative: string) =>
+    fs.readFileSync(path.resolve(__dirname, "../../../../modules/candidate-features/resume-builder/creation/_components", relative), "utf8");
+
   it("the sidebar takes its status from the shared function", () => {
-    const sidebar = read("_components/resumeSidebar/ResumeSide.tsx");
+    const sidebar = readLeaf("resumeSidebar/ResumeSide.tsx");
 
     expect(sidebar).toContain("sectionCompletionStatus(");
     expect(sidebar).not.toContain("isArrayFilled");
@@ -210,7 +213,7 @@ describe("no second copy of the completion rules", () => {
   });
 
   it("the editor ticks an open multi-entry section by the same rule, not by 'has any entry'", () => {
-    const editor = read("_components/editor/EditorTab.tsx");
+    const editor = readLeaf("editor/EditorTab.tsx");
 
     expect(editor).not.toMatch(/const hasData = Array\.isArray\(sectionData\) && sectionData\.length > 0/);
     expect(editor).toContain("const complete = sectionHasSavedData(");

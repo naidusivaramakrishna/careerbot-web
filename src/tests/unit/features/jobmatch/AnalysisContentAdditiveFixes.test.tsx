@@ -4,17 +4,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import AnalysisContent from "@/app/(jobs)/jobmatch/_components/analysis/AnalysisContent";
 import JobMatchTemplateCatalogue from "@/app/(jobs)/jobmatch/_components/resume/JobMatchTemplateCatalogue";
 import { getJobMatchCatalogue } from "@/app/(jobs)/jobmatch/_components/resume/jobMatchCatalogues";
-import { matcherEnhanceApply, matcherEnhanceRemove } from "@/api/parserApi";
+import { matcherEnhanceApply, matcherEnhanceRemove } from "@/modules/candidate-features/resume-core/parserApi";
 import { toast } from "sonner";
 
 const amberCatalogue = getJobMatchCatalogue("amber");
 
-vi.mock("@/api/parserApi", () => ({ matcherEnhanceApply: vi.fn(), matcherEnhanceRemove: vi.fn(), matcherUpdateSections: vi.fn(), matcherDeleteSection: vi.fn(), downloadResumePdf: vi.fn() }));
-vi.mock("@/app/(jobs)/jobmatch/_components/resume/ResumePreview", () => ({
+vi.mock("@/modules/candidate-features/resume-core/parserApi", () => ({ matcherEnhanceApply: vi.fn(), matcherEnhanceRemove: vi.fn(), matcherUpdateSections: vi.fn(), matcherDeleteSection: vi.fn(), downloadResumePdf: vi.fn() }));
+vi.mock("@/modules/b2c/jobmatch/resume/ResumePreview", () => ({
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   default: (p: any) => <pre data-testid="preview">{JSON.stringify({ certifications: p.editOverrides?.certifications, experience: p.editOverrides?.experience, added: p.addedFields })}</pre>,
 }));
-vi.mock("@/app/(jobs)/jobmatch/_components/resume/JobMatchSectionEditor", () => ({ default: () => null }));
+vi.mock("@/modules/b2c/jobmatch/resume/JobMatchSectionEditor", () => ({ default: () => null }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 
 beforeEach(() => {

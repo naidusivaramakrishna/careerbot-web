@@ -9,7 +9,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import type { HTMLAttributes } from 'react';
-import type { ActiveSession } from '@/api/mockTestApi';
+import type { ActiveSession } from '@/modules/candidate-features/practice/mockTestApi';
 
 vi.mock('framer-motion', () => ({
   motion: {
@@ -49,8 +49,8 @@ const api = vi.hoisted(() => ({
   getWeakAreasAnalytics: vi.fn(async () => null),
   getMockTestHistory: vi.fn(async () => []),
 }));
-vi.mock('@/api/mockTestApi', async (orig) => ({
-  ...(await orig<typeof import('@/api/mockTestApi')>()),
+vi.mock('@/modules/candidate-features/practice/mockTestApi', async (orig) => ({
+  ...(await orig<typeof import('@/modules/candidate-features/practice/mockTestApi')>()),
   ...api,
 }));
 

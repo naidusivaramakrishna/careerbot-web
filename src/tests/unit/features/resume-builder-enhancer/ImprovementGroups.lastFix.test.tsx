@@ -6,7 +6,7 @@ import { ImprovementGroups } from "@/app/(resume)/builder/creation/_components/s
 const { resumeState } = vi.hoisted(() => ({
   resumeState: { resumeData: { skills: { technical: ["Python"] } } as Record<string, unknown>, setResumeData: vi.fn(), resumeId: "r-1" },
 }));
-vi.mock("@/app/(resume)/builder/creation/_context/ResumeContext", () => ({ useResume: () => resumeState }));
+vi.mock("@/modules/candidate-features/resume-builder/creation/_context/ResumeContext", () => ({ useResume: () => resumeState }));
 
 const suggestion = { id: "s1", section: "Skills", message: "Add a skill", fix_type: "manual", status: "pending" } as never;
 

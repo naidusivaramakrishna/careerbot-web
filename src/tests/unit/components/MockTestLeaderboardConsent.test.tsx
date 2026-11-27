@@ -11,8 +11,8 @@ import React from 'react';
 
 const setMyMockTestLeaderboardConsent = vi.fn();
 const getLeaderboard = vi.fn();
-vi.mock('@/api/mockTestApi', async (importActual) => ({
-  parseMockTestError: (await importActual<typeof import('@/api/mockTestApi')>()).parseMockTestError,
+vi.mock('@/modules/candidate-features/practice/mockTestApi', async (importActual) => ({
+  parseMockTestError: (await importActual<typeof import('@/modules/candidate-features/practice/mockTestApi')>()).parseMockTestError,
   setMyMockTestLeaderboardConsent: (...a: unknown[]) => setMyMockTestLeaderboardConsent(...a),
   getLeaderboard: (...a: unknown[]) => getLeaderboard(...a),
 }));

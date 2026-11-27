@@ -44,8 +44,8 @@ const api = vi.hoisted(() => ({
     ],
   })),
 }));
-vi.mock('@/api/mockTestApi', async (orig) => ({
-  ...(await orig<typeof import('@/api/mockTestApi')>()), ...api,
+vi.mock('@/modules/candidate-features/practice/mockTestApi', async (orig) => ({
+  ...(await orig<typeof import('@/modules/candidate-features/practice/mockTestApi')>()), ...api,
 }));
 
 import MockTestPage from '@/app/(interview)/mock-test/[id]/page';

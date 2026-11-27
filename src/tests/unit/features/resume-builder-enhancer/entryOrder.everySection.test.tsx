@@ -19,28 +19,28 @@ import type { ComponentType } from "react";
 
 const mockHttp = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() }));
 
-vi.mock("@/lib/http", () => ({ default: mockHttp, httpClient: mockHttp }));
-vi.mock("@/lib/tracing", () => ({ logApiRequest: vi.fn(), logApiResponse: vi.fn(), logApiError: vi.fn() }));
-vi.mock("@/lib/logger", () => ({
+vi.mock("@/modules/foundation/http/http", () => ({ default: mockHttp, httpClient: mockHttp }));
+vi.mock("@/modules/foundation/tracing", () => ({ logApiRequest: vi.fn(), logApiResponse: vi.fn(), logApiError: vi.fn() }));
+vi.mock("@/modules/foundation/logger/logger", () => ({
   default: { error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn(), api: { request: vi.fn() } },
 }));
-vi.mock("@/api/resumeApi", () => ({
+vi.mock("@/modules/candidate-features/resume-core/resumeApi", () => ({
   getResumeById: vi.fn(),
   getDefaultTemplate: vi.fn(async () => ({ template_id: "modern_blue" })),
   deleteResumeSectionItem: vi.fn(),
 }));
-vi.mock("@/api/enhancerApi", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/api/enhancerApi")>()),
+vi.mock("@/modules/candidate-features/enhancer/enhancerApi", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/modules/candidate-features/enhancer/enhancerApi")>()),
   getEnhancedResume: vi.fn(),
   deleteSectionItemFromEnhancedResume: vi.fn(),
 }));
-vi.mock("@/app/(resume)/templates/_utils/sectionOrder", () => ({
+vi.mock("@/modules/candidate-features/resume-builder/templates/_utils/sectionOrder", () => ({
   getSectionOrder: vi.fn(() => ["Personal Info", "Professional Summary"]),
 }));
 vi.mock("next/navigation", () => ({ useSearchParams: () => ({ get: () => null }) }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() } }));
-vi.mock("@/app/(resume)/builder/creation/_components/editor/SectionTipsPanel", () => ({ default: () => null }));
-vi.mock("@/app/(resume)/builder/creation/_components/editor/MonthYearPicker", () => ({ default: () => null }));
+vi.mock("@/modules/candidate-features/resume-builder/creation/_components/editor/SectionTipsPanel", () => ({ default: () => null }));
+vi.mock("@/modules/candidate-features/resume-builder/creation/_components/editor/MonthYearPicker", () => ({ default: () => null }));
 
 import { ResumeProvider, useResume } from "@/app/(resume)/builder/creation/_context/ResumeContext";
 import { getEnhancedResume } from "@/api/enhancerApi";
@@ -180,28 +180,30 @@ describe.each(SECTIONS)("%s: opening a saved entry keeps the order", (_file, Sec
   });
 });
 
+// Stage 3 (AB#3499): the section editors live in the resume-builder module; the old folder keeps re-export bridges (skipped here)
+// and the files added there after the move (AB#3593 sync).
+const SECTION_DIRS = [
+  path.resolve(__dirname, "../../../../app/(resume)/builder/creation/_components/editor/sections"),
+  path.join(process.cwd(), "src/modules/candidate-features/resume-builder/creation/_components/editor/sections"),
+];
+const sectionSources = () =>
+  SECTION_DIRS.flatMap((dir) => fs.readdirSync(dir).filter((f) => f.endsWith(".tsx")).map((f) => [f, fs.readFileSync(path.join(dir, f), "utf8")] as const))
+    .filter(([, src]) => !src.includes("@refactor-bridge"));
+
 describe("the list above covers every multi-entry section", () => {
   it("lists each section file that edits several entries", () => {
-    const dir = path.resolve(__dirname, "../../../../app/(resume)/builder/creation/_components/editor/sections");
-    const multiEntry = fs
-      .readdirSync(dir)
-      .filter((f) => f.endsWith(".tsx"))
-      .filter((f) => fs.readFileSync(path.join(dir, f), "utf8").includes("editingEntries"))
-      .map((f) => f.replace(/\.tsx$/, ""))
+    const multiEntry = sectionSources()
+      .filter(([, src]) => src.includes("editingEntries"))
+      .map(([f]) => f.replace(/\.tsx$/, ""))
       .sort();
     expect(SECTIONS.map(([file]) => file).sort()).toEqual(multiEntry);
   });
 
   it("every section that takes an entry out of its list puts it back in place", () => {
-    const dir = path.resolve(__dirname, "../../../../app/(resume)/builder/creation/_components/editor/sections");
-    const offenders = fs
-      .readdirSync(dir)
-      .filter((f) => f.endsWith(".tsx"))
-      .filter((f) => {
-        const src = fs.readFileSync(path.join(dir, f), "utf8");
-        // a section writing `[...savedEntries, ...editingEntries...]` appends the open entry to the end
-        return /\[\s*\.\.\.savedEntries,\s*\.\.\.editingEntries/.test(src);
-      });
+    const offenders = sectionSources()
+      // a section writing `[...savedEntries, ...editingEntries...]` appends the open entry to the end
+      .filter(([, src]) => /\[\s*\.\.\.savedEntries,\s*\.\.\.editingEntries/.test(src))
+      .map(([f]) => f);
     expect(offenders).toEqual([]);
   });
 });

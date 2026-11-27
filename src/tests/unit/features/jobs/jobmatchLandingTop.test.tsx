@@ -40,7 +40,7 @@ vi.mock("framer-motion", () => {
 import HeroSection from "@/app/(jobs)/jobmatch/_components/landing/HeroSection";
 
 const ROOT = path.resolve(__dirname, "../../../../..");
-const LANDING = path.join(ROOT, "src/app/(jobs)/jobmatch/_components/landing");
+const LANDING = path.join(ROOT, "src/modules/b2c/jobmatch/landing");
 const read = (file: string) => readFileSync(path.join(LANDING, file), "utf8");
 
 // ---------------------------------------------------------------------------

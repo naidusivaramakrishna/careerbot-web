@@ -15,7 +15,7 @@ const setResumeData = vi.hoisted(() => vi.fn());
 const setEditorMainSections = vi.hoisted(() => vi.fn());
 
 // Like the real context, setSectionOrder changes the order the component reads back.
-vi.mock("@/app/(resume)/builder/creation/_context/ResumeContext", () => ({
+vi.mock("@/modules/candidate-features/resume-builder/creation/_context/ResumeContext", () => ({
   useResume: () => {
     const [order, setOrder] = React.useState<string[]>(["Personal Info", "Professional Summary", "Work Experience", "Certifications"]);
     return {
@@ -30,7 +30,7 @@ vi.mock("@/app/(resume)/builder/creation/_context/ResumeContext", () => ({
     };
   },
 }));
-vi.mock("@/app/(resume)/builder/creation/_components/resumeSidebar/BuilderTabs", () => ({
+vi.mock("@/modules/candidate-features/resume-builder/creation/_components/resumeSidebar/BuilderTabs", () => ({
   default: ({ setActiveTab }: { setActiveTab: (tab: string) => void }) => (
     <div>
       <button onClick={() => setActiveTab("Editor")}>Editor tab</button>
@@ -39,7 +39,7 @@ vi.mock("@/app/(resume)/builder/creation/_components/resumeSidebar/BuilderTabs",
   ),
 }));
 // The editor list: what ResumeSide hands it (the listed sections, the Add New Sections ones, and the new menu actions).
-vi.mock("@/app/(resume)/builder/creation/_components/editor/EditorTab", () => ({
+vi.mock("@/modules/candidate-features/resume-builder/creation/_components/editor/EditorTab", () => ({
   default: (props: {
     sections: { name: string }[];
     extraSections: { name: string }[];
@@ -73,17 +73,17 @@ vi.mock("@/app/(resume)/builder/creation/_components/editor/EditorTab", () => ({
     </div>
   ),
 }));
-vi.mock("@/app/(resume)/builder/creation/_components/templates/TemplatesTab", () => ({
+vi.mock("@/modules/candidate-features/resume-builder/creation/_components/templates/TemplatesTab", () => ({
   default: ({ initialPanel }: { initialPanel?: string }) => <div data-testid="templates-tab" data-panel={initialPanel ?? "none"} />,
 }));
-vi.mock("@/app/(resume)/builder/creation/_components/score/ScoreTab", () => ({
+vi.mock("@/modules/candidate-features/resume-builder/creation/_components/score/ScoreTab", () => ({
   default: ({ onFixNow }: { onFixNow?: (section: string) => void }) => (
     <div data-testid="score-tab"><button onClick={() => onFixNow?.("Certifications")}>fix certifications</button></div>
   ),
 }));
 const toastInfo = vi.hoisted(() => vi.fn());
 vi.mock("sonner", () => ({ toast: { info: toastInfo, success: vi.fn(), error: vi.fn(), warning: vi.fn() } }));
-vi.mock("@/app/(resume)/builder/creation/_components/job/JobMatchTab", () => ({ default: () => null }));
+vi.mock("@/modules/candidate-features/resume-builder/creation/_components/job/JobMatchTab", () => ({ default: () => null }));
 
 import ResumeSide from "@/app/(resume)/builder/creation/_components/resumeSidebar/ResumeSide";
 import { sectionOrderKey } from "@/app/(resume)/builder/creation/_lib/sectionOrderStorage";

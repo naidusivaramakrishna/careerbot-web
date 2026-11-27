@@ -1,11 +1,11 @@
 {
   "_about": "Captured by scripts/capture_cover_letter_tone_contract.py from the services' own ToneLiteral. Do not edit by hand; run the script again when a service changes its tones.",
-  "captured_on": "2026-11-16",
+  "captured_on": "2026-11-26",
   "ai_layer": {
     "repo": "careerbot-ai",
-    "file": "src/services/cover_letter/schemas.py",
+    "file": "src/modules/cover_letter/schemas.py",
     "branch": "develop2",
-    "commit": "3ce1d926",
+    "commit": "26cab669",
     "file_has_uncommitted_changes": false,
     "tones": [
       "professional",
@@ -17,9 +17,9 @@
   },
   "backend": {
     "repo": "careerbot-api",
-    "file": "app/services/cover_letter_service/schemas.py",
-    "branch": "feat/cover-letter-confident-analytical-tones",
-    "commit": "5c938dc0",
+    "file": "app/modules/cover_letter/schemas.py",
+    "branch": "develop2",
+    "commit": "aa57f74c",
     "file_has_uncommitted_changes": false,
     "tones": [
       "professional",

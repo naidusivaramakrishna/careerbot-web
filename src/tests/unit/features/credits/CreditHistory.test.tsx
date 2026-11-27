@@ -8,7 +8,7 @@ import { render, screen, fireEvent, waitFor, configure } from '@testing-library/
 import React from 'react';
 
 const http = vi.hoisted(() => ({ get: vi.fn() }));
-vi.mock('@/lib/http', () => ({ default: http, httpClient: http }));
+vi.mock('@/modules/foundation/http/http', () => ({ default: http, httpClient: http }));
 
 import { CreditHistory } from '@/app/settings/subscription/_components/CreditHistory';
 import { getMyCreditHistory, CREDITS_HISTORY_PATH } from '@/api/creditsApi';

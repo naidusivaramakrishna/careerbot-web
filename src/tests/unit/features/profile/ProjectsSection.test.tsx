@@ -23,29 +23,30 @@ const mockGetProjects = vi.fn();
 const mockUpdateProjects = vi.fn();
 const mockDeleteProject = vi.fn();
 
-vi.mock('@/api/userApi', () => ({
+vi.mock('@/modules/candidate-features/profile/userApi', () => ({
   getProjects: (...args: unknown[]) => mockGetProjects(...args),
   updateProjects: (...args: unknown[]) => mockUpdateProjects(...args),
   deleteProject: (...args: unknown[]) => mockDeleteProject(...args),
 }));
 
 const mockAddProjectItem = vi.fn();
-vi.mock('@/app/(user)/profile/_utils/autoFillHelper', () => ({
+vi.mock('@/modules/candidate-features/profile/_utils/autoFillHelper', () => ({
   addProjectItem: (...args: unknown[]) => mockAddProjectItem(...args),
 }));
 
 const mockSetProfileData = vi.fn();
-vi.mock('@/app/(user)/profile/context/ProfileContext', () => ({
+vi.mock('@/modules/candidate-features/profile/context/ProfileContext', () => ({
   useProfileContext: () => ({ setProfileData: mockSetProfileData }),
 }));
 
-vi.mock('@/contexts/DashboardContext', () => ({
-  useDashboard: () => ({ refreshDashboard: vi.fn() }),
+// AB#3498: profile components take the refresh function from the foundation dashboard refresh signal
+vi.mock('@/modules/foundation/dashboard-refresh/doors/dashboardRefresh', () => ({
+  useDashboardRefresh: () => vi.fn(),
 }));
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
-vi.mock('@/lib/logger', () => {
+vi.mock('@/modules/foundation/logger/logger', () => {
   const mock = { info: vi.fn(), error: vi.fn(), debug: vi.fn(), warn: vi.fn() };
   return { default: mock, logger: mock };
 });

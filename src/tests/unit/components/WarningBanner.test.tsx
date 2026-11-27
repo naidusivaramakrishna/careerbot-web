@@ -12,11 +12,11 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import WarningBanner from "@/app/cover-letter/_components/WarningBanner";
-import * as messages from "@/lib/coverLetterMessages";
+import * as messages from "@/modules/b2c/cover-letter/coverLetterMessages";
 import type { CoverLetterWarning } from "@/types/coverLetter";
 
-vi.mock("@/lib/coverLetterMessages", async () => {
-  const actual = await vi.importActual("@/lib/coverLetterMessages");
+vi.mock("@/modules/b2c/cover-letter/coverLetterMessages", async () => {
+  const actual = await vi.importActual("@/modules/b2c/cover-letter/coverLetterMessages");
   return {
     ...actual,
     warningMessage: vi.fn((code: string) => {

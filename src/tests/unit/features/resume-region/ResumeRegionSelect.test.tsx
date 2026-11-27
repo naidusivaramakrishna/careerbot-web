@@ -16,30 +16,30 @@ const { ctx, mockUpdate, mockEnhanced, mockDownload, params } = vi.hoisted(() =>
   params: { value: new URLSearchParams() },
 }));
 vi.mock("next/navigation", () => ({ useSearchParams: () => params.value }));
-vi.mock("@/api/resumeApi", () => ({
+vi.mock("@/modules/candidate-features/resume-core/resumeApi", () => ({
   updateResume: (...a: unknown[]) => mockUpdate(...a),
   downloadResume: (...a: unknown[]) => mockDownload(...a),
 }));
-vi.mock("@/api/enhancerApi", () => ({ setEnhancedResumeRegion: (...a: unknown[]) => mockEnhanced(...a), downloadEnhancedResume: vi.fn() }));
-vi.mock("@/app/(resume)/builder/creation/_context/ResumeContext", () => ({ useResume: () => ctx.value }));
+vi.mock("@/modules/candidate-features/enhancer/enhancerApi", () => ({ setEnhancedResumeRegion: (...a: unknown[]) => mockEnhanced(...a), downloadEnhancedResume: vi.fn() }));
+vi.mock("@/modules/candidate-features/resume-builder/creation/_context/ResumeContext", () => ({ useResume: () => ctx.value }));
 // PreviewPanel's other dependencies, kept light (same stubs as PreviewPanel.secondaryPreview.test.tsx).
-vi.mock("@/app/(resume)/builder/creation/_context/ScoreContext", () => ({
+vi.mock("@/modules/candidate-features/resume-builder/creation/_context/ScoreContext", () => ({
   useScore: () => ({ canonicalScore: null, setCanonicalScore: vi.fn() }),
 }));
-vi.mock("@/app/(resume)/builder/creation/_hooks/useResumeScorePreview", () => ({
+vi.mock("@/modules/candidate-features/resume-builder/creation/_hooks/useResumeScorePreview", () => ({
   useResumeScorePreview: () => ({ score: 0, breakdown: {} }),
 }));
-vi.mock("@/api/userApi", () => ({ getProfile: vi.fn().mockResolvedValue({ email: "t@example.com" }) }));
-vi.mock("@/utils/careerLevelDetection", () => ({ detectCareerLevel: vi.fn(() => "mid") }));
-vi.mock("@/app/(resume)/builder/creation/_utils/enhancedScore", () => ({ getEnhancedCurrentScore: vi.fn(() => 0) }));
-vi.mock("@/app/(resume)/builder/creation/_components/templates/TemplateOne", () => ({ default: () => null }));
-vi.mock("@/app/(resume)/builder/creation/_components/templates/TemplateTwo", () => ({ default: () => null }));
-vi.mock("@/app/(resume)/builder/creation/_components/templates/TemplateThree", () => ({ default: () => null }));
-vi.mock("@/app/(resume)/builder/creation/_components/templates/TemplateFour", () => ({ default: () => null }));
-vi.mock("@/app/(resume)/builder/creation/_components/templates/TemplateFive", () => ({ default: () => null }));
-vi.mock("@/app/(resume)/templates/Template2", () => ({ default: () => null }));
-vi.mock("@/app/(resume)/templates/Template3", () => ({ default: () => null }));
-vi.mock("@/app/(resume)/templates/Template4", () => ({ default: () => null }));
+vi.mock("@/modules/candidate-features/profile/userApi", () => ({ getProfile: vi.fn().mockResolvedValue({ email: "t@example.com" }) }));
+vi.mock("@/modules/candidate-features/resume-builder/careerLevelDetection", () => ({ detectCareerLevel: vi.fn(() => "mid") }));
+vi.mock("@/modules/candidate-features/resume-builder/creation/_utils/enhancedScore", () => ({ getEnhancedCurrentScore: vi.fn(() => 0) }));
+vi.mock("@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateOne", () => ({ default: () => null }));
+vi.mock("@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateTwo", () => ({ default: () => null }));
+vi.mock("@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateThree", () => ({ default: () => null }));
+vi.mock("@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateFour", () => ({ default: () => null }));
+vi.mock("@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateFive", () => ({ default: () => null }));
+vi.mock("@/modules/candidate-features/resume-builder/templates/Template2", () => ({ default: () => null }));
+vi.mock("@/modules/candidate-features/resume-builder/templates/Template3", () => ({ default: () => null }));
+vi.mock("@/modules/candidate-features/resume-builder/templates/Template4", () => ({ default: () => null }));
 
 import ResumeRegionSelect from "@/app/(resume)/builder/creation/_components/ResumeRegionSelect";
 import PreviewPanel, { type PreviewExportApi } from "@/app/(resume)/builder/creation/_components/PreviewPanel";

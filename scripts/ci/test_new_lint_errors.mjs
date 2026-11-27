@@ -9,7 +9,7 @@ import { mkdtempSync, writeFileSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
-import { parseDiff, parseTsc, newEslintErrors, newTscErrors, annotation, canonicalMessage, main } from './new-lint-errors.mjs';
+import { parseDiff, parseTsc, newEslintErrors, newTscErrors, WATCHED_FILES, annotation, canonicalMessage, main } from './new-lint-errors.mjs';
 
 const DIFF = `diff --git a/src/api/chat.ts b/src/api/chat.ts
 index 1111111..2222222 100644
@@ -181,6 +181,15 @@ test('tsc: new errors in files the PR did not touch are reported, not blocking',
   const { blocking, elsewhere } = newTscErrors(head, parseTsc(TSC_BASE), parseDiff(DIFF));
   assert.deepEqual(blocking, []);
   assert.deepEqual(elsewhere.map((e) => [e.file, e.line]), [['src/untouched.ts', 2]]);
+});
+
+test('tsc: a new error in an untouched WATCHED file blocks; an old one does not', () => {
+  const w = WATCHED_FILES[0];
+  const base = parseTsc(`${TSC_BASE}${w}(3,1): error TS2322: old.\n`);
+  const head = parseTsc(`${TSC_BASE}${w}(3,1): error TS2322: old.\n${w}(9,1): error TS2741: Property 'x' is missing.\n`);
+  const { blocking } = newTscErrors(head, base, parseDiff(DIFF));
+  assert.deepEqual(blocking.map((e) => [e.file, e.line]), [[w, 9]]);
+  assert.deepEqual(newTscErrors(base, base, parseDiff(DIFF)).blocking, []);
 });
 
 test('tsc: messages differing only by checkout root compare equal', () => {

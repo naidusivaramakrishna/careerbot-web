@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const autoSaveEnhancedResume = vi.hoisted(() => vi.fn());
 const updateEnhancedResume = vi.hoisted(() => vi.fn());
 
-vi.mock("@/api/enhancerApi", () => ({
+vi.mock("@/modules/candidate-features/enhancer/enhancerApi", () => ({
   autoSaveEnhancedResume,
   updateEnhancedResume,
 }));

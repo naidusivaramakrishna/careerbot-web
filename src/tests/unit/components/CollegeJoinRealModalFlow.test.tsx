@@ -26,10 +26,10 @@ vi.mock('@/api/institutionPublicApi', () => ({ getCollegeBranding: async () => (
 vi.mock('@/components/layout/Header', () => ({ default: () => null }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }), usePathname: () => '/institution/join' }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), loading: vi.fn(), dismiss: vi.fn() } }));
-vi.mock('@/components/SocialLoginButtons', () => ({
+vi.mock('@/modules/foundation/session-ui/SocialLoginButtons', () => ({
   default: () => React.createElement('div', { 'data-testid': 'social-login-mock' }),
 }));
-vi.mock('@/lib/logger', () => {
+vi.mock('@/modules/foundation/logger/logger', () => {
   const m = { info: vi.fn(), error: vi.fn(), debug: vi.fn(), warn: vi.fn() };
   return { default: m, logger: m };
 });

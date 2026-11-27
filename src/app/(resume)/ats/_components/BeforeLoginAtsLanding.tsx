@@ -3,10 +3,10 @@
 import { createContext, useContext, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Check, ChevronDown, Eye, FileText, Gauge, LineChart, Menu, Quote, Search, Upload, UserRound } from "lucide-react";
-import SignUpModal from "@/components/SignUpModal";
-import LandingFooter from "@/app/(landing)/_components/LandingFooter";
+import SignUpModal from "@/modules/foundation/session-ui/doors/SignUpModal";
+import LandingFooter from "@/modules/b2c/marketing/doors/LandingFooter";
 import BrandLogo from "@/modules/b2c/marketing/landing/BrandLogo";
-import { navGroups } from "@/modules/b2c/marketing/landing/LandingNavbar";
+import { navGroups } from "@/modules/b2c/marketing/doors/LandingNavbar";
 
 const tabs = ["ATS Score", "ATS Readability", "Content Quality", "Resume Structure", "Keywords & Skills", "Improvement Roadmap"];
 const pill = { pass: "bg-[#E3F5EC] text-[#0E7A4E]", warn: "bg-[#FBF0DA] text-[#9A6A14]", fail: "bg-[#FBE7E7] text-[#B03333]", high: "bg-[#E1EBF9] text-[#2557A7]" };

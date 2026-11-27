@@ -13,13 +13,13 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(),
   useRouter: () => ({ push: vi.fn() }),
 }));
-vi.mock('@/hooks/useCurrentUserId', () => ({
+vi.mock('@/modules/foundation/session-ui/useCurrentUserId', () => ({
   useCurrentUserId: () => ({ userId: 'test-user' }),
 }));
 vi.mock('sonner', () => ({
   toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() }),
 }));
-vi.mock('@/api/jobsApi', () => ({
+vi.mock('@/modules/b2c/jobs/jobsApi', () => ({
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   getSmartMatchedJobs: (...args: any[]) => mockGetSmartMatchedJobs(...args),
   getJobById: vi.fn(() => Promise.reject(new Error('not used'))),
@@ -27,7 +27,7 @@ vi.mock('@/api/jobsApi', () => ({
 }));
 // Exposes what the right sidebar is handed: how many top picks, and the
 // message TopPickCard shows when there are none.
-vi.mock('@/app/(jobs)/jobslogin/_components/sidebar/JobsRightSidebar', () => ({
+vi.mock('@/modules/b2c/jobs/sidebar/JobsRightSidebar', () => ({
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   default: ({ topPicks, topPicksEmptyMessage }: any) => (
     <div data-testid="sidebar-top-picks" data-count={String(topPicks?.length ?? 0)}>
@@ -36,17 +36,17 @@ vi.mock('@/app/(jobs)/jobslogin/_components/sidebar/JobsRightSidebar', () => ({
   ),
 }));
 const mockLogger = vi.hoisted(() => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() }));
-vi.mock('@/lib/logger', () => ({ default: mockLogger, logger: mockLogger }));
-vi.mock('@/app/(jobs)/jobslogin/_components/chat/NancyChat', () => ({ default: () => null }));
+vi.mock('@/modules/foundation/logger/logger', () => ({ default: mockLogger, logger: mockLogger }));
+vi.mock('@/modules/b2c/jobs/chat/NancyChat', () => ({ default: () => null }));
 // Exposes the "Filters" request count JobsContents hands the sidebar.
-vi.mock('@/app/(jobs)/jobslogin/_components/JobsFilterSidebar', () => ({
+vi.mock('@/modules/b2c/jobs/components/JobsFilterSidebar', () => ({
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   default: ({ openAllFiltersRequest }: any) => (
     <span data-testid="filters-request">{String(openAllFiltersRequest ?? 0)}</span>
   ),
 }));
 // Minimal stand-ins that expose the callbacks JobsContents wires up.
-vi.mock('@/app/(jobs)/jobslogin/_components/sidebar/JobList', () => ({
+vi.mock('@/modules/b2c/jobs/sidebar/JobList', () => ({
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   default: ({ jobs, onViewDetails }: any) => (
     <>
@@ -55,7 +55,7 @@ vi.mock('@/app/(jobs)/jobslogin/_components/sidebar/JobList', () => ({
     </>
   ),
 }));
-vi.mock('@/app/(jobs)/jobslogin/_components/JobDetailsInline', () => ({
+vi.mock('@/modules/b2c/jobs/components/JobDetailsInline', () => ({
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   default: ({ job, onApplyClick, onBack }: any) => (
     <div>
@@ -69,7 +69,7 @@ vi.mock('@/app/(jobs)/jobslogin/_components/JobDetailsInline', () => ({
 
 // Records when the page change JobsContents handles has settled.
 let pageChangeSettled = false;
-vi.mock('@/app/(jobs)/jobslogin/_components/Pagination', () => ({
+vi.mock('@/modules/b2c/jobs/components/Pagination', () => ({
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   default: ({ onPageChange }: any) => (
     <button

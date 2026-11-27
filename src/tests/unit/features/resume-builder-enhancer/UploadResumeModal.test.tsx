@@ -18,19 +18,19 @@ vi.mock('next/navigation', () => ({
   }),
 }));
 
-vi.mock('@/api/enhancerApi', () => ({
+vi.mock('@/modules/candidate-features/enhancer/enhancerApi', () => ({
   parseResumeForEnhancer: vi.fn(),
   enhanceResume: vi.fn(),
   getEnhancedResume: vi.fn(),
 }));
-vi.mock('@/app/(resume)/builder/creation/_utils/fixedSuggestionsStorage', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/creation/_utils/fixedSuggestionsStorage', () => ({
   clearStoredFixedSuggestions: vi.fn(),
 }));
-vi.mock('@/app/(resume)/builder/creation/_hooks/useFixedTextHighlights', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/creation/_hooks/useFixedTextHighlights', () => ({
   forgetFixedTextFor: vi.fn(),
 }));
 
-vi.mock('@/utils/resumeMappers', () => ({
+vi.mock('@/modules/candidate-features/resume-core/resumeMappers', () => ({
   mapParserOutputToBuilderData: vi.fn(),
 }));
 

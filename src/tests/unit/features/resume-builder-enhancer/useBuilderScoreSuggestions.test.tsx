@@ -8,7 +8,7 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { useBuilderScoreSuggestions } from "@/app/(resume)/builder/creation/_hooks/useBuilderScoreSuggestions";
 import { getBuilderScoreSuggestions, type BuilderScoreSuggestionsResponse } from "@/api/resumeApi";
 
-vi.mock("@/api/resumeApi", () => ({ getBuilderScoreSuggestions: vi.fn() }));
+vi.mock("@/modules/candidate-features/resume-core/resumeApi", () => ({ getBuilderScoreSuggestions: vi.fn() }));
 const mockGet = vi.mocked(getBuilderScoreSuggestions);
 
 const list = (id: string, score = 76): BuilderScoreSuggestionsResponse => ({

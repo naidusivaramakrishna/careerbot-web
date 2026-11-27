@@ -1,12 +1,2 @@
-import { ProfileData } from "./ProfileData";
-
-export interface ValidationError {
-  field: string;
-  message: string;
-}
-
-export interface CertificationSectionProps {
-    tempProfile: ProfileData;
-    setTempProfile: React.Dispatch<React.SetStateAction<ProfileData>>;
-}
-
+// @refactor-bridge AB#3422: moved to src/modules/candidate-features/profile/_types/certification-types.ts - delete in Stage 5
+export * from '@/modules/candidate-features/profile/_types/certification-types';

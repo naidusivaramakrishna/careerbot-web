@@ -56,7 +56,7 @@ vi.mock("@/hooks/useLatestParsedResume", () => ({
   }),
 }));
 
-vi.mock("@/hooks/useDefaultCoverLetterResume", () => ({
+vi.mock("@/modules/b2c/cover-letter/hooks/useDefaultCoverLetterResume", () => ({
   useDefaultCoverLetterResume: () => ({ defaultResume: null, isLoading: false, error: null, refetch: vi.fn() }),
 }));
 
@@ -64,7 +64,7 @@ vi.mock("@/hooks/useCurrentUserId", () => ({
   useCurrentUserId: () => ({ userId: "user-1", isLoading: false, error: null }),
 }));
 
-vi.mock("@/hooks/useGenerateCoverLetter", () => ({
+vi.mock("@/modules/b2c/cover-letter/hooks/useGenerateCoverLetter", () => ({
   useGenerateCoverLetter: () => ({
     mutate: vi.fn(),
     retry: vi.fn(),
@@ -77,7 +77,7 @@ vi.mock("@/hooks/useGenerateCoverLetter", () => ({
 
 // Partial mock: useCoverLetterTemplates also reaches for CoverLetterApiError
 // from this module, and a bare factory mock makes that an unhandled rejection.
-vi.mock("@/api/coverLetterApi", async (importOriginal) => ({
+vi.mock("@/modules/b2c/cover-letter/coverLetterApi", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/api/coverLetterApi")>()),
   listCoverLetterResumeOptions: vi.fn().mockResolvedValue({ resumes: [] }),
   setDefaultCoverLetterResume: vi.fn(),

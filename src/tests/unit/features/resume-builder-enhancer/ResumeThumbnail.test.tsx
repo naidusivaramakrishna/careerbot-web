@@ -5,15 +5,15 @@ import ResumeThumbnail from '@/app/(resume)/builder/start/_components/ResumeThum
 import { getResumePreviewImage } from '@/api/resumeApi';
 import { previewEnhancedResumePDFOnly } from '@/api/enhancerApi';
 
-vi.mock('@/api/resumeApi', () => ({
+vi.mock('@/modules/candidate-features/resume-core/resumeApi', () => ({
   getResumePreviewImage: vi.fn(),
 }));
 
-vi.mock('@/api/enhancerApi', () => ({
+vi.mock('@/modules/candidate-features/enhancer/enhancerApi', () => ({
   previewEnhancedResumePDFOnly: vi.fn(),
 }));
 
-vi.mock('@/app/(resume)/templates/_utils/activeTemplateDomain', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/templates/_utils/activeTemplateDomain', () => ({
   resolveAccountEmail: vi.fn().mockResolvedValue('user@example.com'),
 }));
 

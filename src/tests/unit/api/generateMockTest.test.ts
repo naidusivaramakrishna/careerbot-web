@@ -1,11 +1,11 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 
-vi.mock('@/lib/http', () => ({
+vi.mock('@/modules/foundation/http/http', () => ({
   httpClient: { post: vi.fn(async () => ({ data: { session_id: 's1', sections: [] } })) },
 }));
 
 import { httpClient } from '@/lib/http';
-import { generateMockTest, MAX_QUESTIONS_PER_GENERATE } from '@/api/mockTestApi';
+import { generateMockTest, MAX_QUESTIONS_PER_GENERATE } from '@/modules/candidate-features/practice/mockTestApi';
 
 const post = httpClient.post as unknown as ReturnType<typeof vi.fn>;
 

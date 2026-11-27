@@ -17,14 +17,14 @@ import './chatAppSuiteSetup';
 
 Element.prototype.scrollTo = vi.fn() as unknown as typeof Element.prototype.scrollTo;
 
-vi.mock('@/api/chatbotAuth', () => ({
+vi.mock('@/modules/foundation/session/chatbotAuth', () => ({
   isUserAuthenticated: () => true,
   classifyQuery: () => 'PUBLIC',
   canGuestAnswer: () => true,
   getAuthRequiredMessage: () => '',
 }));
 
-vi.mock('@/api/userApi', () => ({
+vi.mock('@/modules/candidate-features/profile/userApi', () => ({
   getProfile: vi.fn().mockResolvedValue({ email: 'alice@example.com', full_name: 'Alice' }),
 }));
 
@@ -32,7 +32,7 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn() }),
 }));
 
-vi.mock('@/api/chatbotApi', () => ({
+vi.mock('@/modules/b2c/support-chat/chatbotApi', () => ({
   sendChatMessage: vi.fn(),
   escalateToSupport: vi.fn(),
   getSupportTickets: vi.fn().mockResolvedValue({ data: [] }),
@@ -47,7 +47,7 @@ vi.mock('@/api/chatbotApi', () => ({
 import ChatApp from '@/app/(ai)/chatbot/_components/ChatApp';
 
 const CHAT_APP_CSS = readFileSync(
-  path.resolve(__dirname, '../../../../app/(ai)/chatbot/_components/ChatApp.css'),
+  path.resolve(__dirname, '../../../../modules/b2c/support-chat/components/ChatApp.css'),
   'utf8',
 );
 

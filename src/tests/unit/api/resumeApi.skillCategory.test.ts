@@ -6,8 +6,8 @@ const mockHttpClient = vi.hoisted(() => ({
   delete: vi.fn(),
 }));
 
-vi.mock("@/lib/http", () => ({ httpClient: mockHttpClient }));
-vi.mock("@/lib/logger", () => ({
+vi.mock("@/modules/foundation/http/http", () => ({ httpClient: mockHttpClient }));
+vi.mock("@/modules/foundation/logger/logger", () => ({
   default: { debug: vi.fn(), info: vi.fn(), error: vi.fn() },
 }));
 

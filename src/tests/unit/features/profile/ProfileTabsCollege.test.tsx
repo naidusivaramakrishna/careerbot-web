@@ -13,7 +13,7 @@ const setActiveTab = vi.fn((t: string) => { activeTab = t; });
 // ONE stable profileData object, as the real context provides: a new {} per
 // render would make ProfileTabs' profileData -> tempProfile effect loop forever.
 const PROFILE_DATA = vi.hoisted(() => ({}));
-vi.mock('@/app/(user)/profile/context/ProfileContext', () => ({
+vi.mock('@/modules/candidate-features/profile/context/ProfileContext', () => ({
   useProfileContext: () => ({ profileData: PROFILE_DATA, activeTab, setActiveTab }),
 }));
 
@@ -23,16 +23,20 @@ vi.mock('@/hooks/useStudentRecord', () => ({ useStudentRecord: () => recordState
 const stub = vi.hoisted(() => (name: string) => ({
   default: () => React.createElement('div', { 'data-testid': `section-${name}` }),
 }));
-vi.mock('@/app/(user)/profile/_components/education/EducationSection', () => stub('education'));
-vi.mock('@/app/(user)/profile/_components/certifications/CertificationsSection', () => stub('certs'));
-vi.mock('@/app/(user)/profile/_components/experience/WorkExperienceSection', () => stub('experience'));
-vi.mock('@/app/(user)/profile/_components/PersonalInfoSection', () => stub('personal'));
-vi.mock('@/app/(user)/profile/_components/SkillsSection', () => stub('skills'));
-vi.mock('@/app/(user)/profile/_components/employmentInfo/EmploymentInfoSection', () => stub('employment'));
-vi.mock('@/app/(user)/profile/_components/ResumeSection', () => stub('resume'));
-vi.mock('@/app/(user)/profile/_components/projects/ProjectsSection', () => stub('projects'));
+vi.mock('@/modules/candidate-features/profile/_components/education/EducationSection', () => stub('education'));
+vi.mock('@/modules/candidate-features/profile/_components/certifications/CertificationsSection', () => stub('certs'));
+vi.mock('@/modules/candidate-features/profile/_components/experience/WorkExperienceSection', () => stub('experience'));
+vi.mock('@/modules/candidate-features/profile/_components/PersonalInfoSection', () => stub('personal'));
+vi.mock('@/modules/candidate-features/profile/_components/SkillsSection', () => stub('skills'));
+vi.mock('@/modules/candidate-features/profile/_components/employmentInfo/EmploymentInfoSection', () => stub('employment'));
+vi.mock('@/modules/candidate-features/profile/_components/ResumeSection', () => stub('resume'));
+vi.mock('@/modules/candidate-features/profile/_components/projects/ProjectsSection', () => stub('projects'));
 
 import ProfileTabs from '@/app/(user)/profile/_components/ProfileTabs';
+// AB#3498 follow-up: the College record reaches ProfileTabs through the profile's student-record slot, which the /profile
+// page fills with useStudentRecord (mocked above) - the same wiring here.
+import { ProfileStudentRecordProvider } from '@/modules/candidate-features/profile/doors/studentRecordSlot';
+import { useStudentRecord } from '@/hooks/useStudentRecord';
 import CollegeProfileSection, { facultyLabel } from '@/app/(user)/profile/_components/CollegeProfileSection';
 
 const RECORD = {
@@ -44,8 +48,11 @@ const RECORD = {
 };
 
 const tabLabels = () => screen.getAllByRole('tab').map((t) => t.textContent?.trim());
+const slot = ({ children }: { children: React.ReactNode }) => (
+  <ProfileStudentRecordProvider useStudentRecord={useStudentRecord as never}>{children}</ProfileStudentRecordProvider>
+);
 const renderTabs = () =>
-  render(<ProfileTabs profile={{} as never} setProfile={vi.fn()} personalInfoRef={{ current: null }} />);
+  render(<ProfileTabs profile={{} as never} setProfile={vi.fn()} personalInfoRef={{ current: null }} />, { wrapper: slot });
 
 beforeEach(() => {
   activeTab = 'Personal Information';

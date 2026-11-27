@@ -10,9 +10,9 @@ const nav = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => nav }));
 
 const scan = vi.hoisted(() => vi.fn());
-vi.mock("@/api/resumeatsapi", () => ({ processResumeComplete: scan }));
+vi.mock("@/modules/candidate-features/ats/api/resumeatsapi", () => ({ processResumeComplete: scan }));
 
-import ATSLoginPage from "@/app/(resume)/atslogin/_components/ATSLoginPage";
+import ATSLoginPage from "@/modules/candidate-features/ats/login/_components/ATSLoginPage";
 
 type Options = { targetRole?: string; parsed?: unknown; onStage?: (stage: "parsing" | "scoring" | "finishing") => void };
 const KEPT_PARSE = { resume_id: "src-1", parsed_data: { contact: { name: "Asha" } } };   // the parse the first attempt already paid for

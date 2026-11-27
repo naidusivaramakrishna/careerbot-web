@@ -21,19 +21,19 @@ import { useResume } from "@/app/(resume)/builder/creation/_context/ResumeContex
 import { useValidation } from "@/app/(resume)/builder/creation/_hooks/useValidation";
 import { deleteResumeSectionItem } from "@/api/resumeApi";
 
-vi.mock("@/app/(resume)/builder/creation/_context/ResumeContext", () => ({
+vi.mock("@/modules/candidate-features/resume-builder/creation/_context/ResumeContext", () => ({
   useResume: vi.fn(),
 }));
-vi.mock("@/app/(resume)/builder/creation/_hooks/useValidation", () => ({
+vi.mock("@/modules/candidate-features/resume-builder/creation/_hooks/useValidation", () => ({
   useValidation: vi.fn(),
 }));
 vi.mock("next/navigation", () => ({
   useSearchParams: () => ({ get: () => null }),
 }));
-vi.mock("@/api/resumeApi", () => ({
+vi.mock("@/modules/candidate-features/resume-core/resumeApi", () => ({
   deleteResumeSectionItem: vi.fn(),
 }));
-vi.mock("@/api/enhancerApi", () => ({
+vi.mock("@/modules/candidate-features/enhancer/enhancerApi", () => ({
   deleteSectionItemFromEnhancedResume: vi.fn(),
 }));
 vi.mock("sonner", () => ({

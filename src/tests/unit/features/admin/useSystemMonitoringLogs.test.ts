@@ -14,7 +14,7 @@ import type { LogsFilters } from '@/app/admin/dashboard/system-monitoring/hooks/
 
 const mockGetSystemLogs = vi.fn();
 
-vi.mock('@/api/adminMonitoringApi', () => ({
+vi.mock('@/modules/b2c/admin/api/adminMonitoringApi', () => ({
   getSystemOverview: vi.fn(() => Promise.resolve({})),
   getApiRequestMetrics: vi.fn(() => Promise.resolve({})),
   getCpuUsage: vi.fn(() => Promise.resolve({})),
@@ -22,7 +22,7 @@ vi.mock('@/api/adminMonitoringApi', () => ({
   getSystemLogs: (...args: unknown[]) => mockGetSystemLogs(...args),
 }));
 
-vi.mock('@/lib/logger', () => {
+vi.mock('@/modules/foundation/logger/logger', () => {
   const l = { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() };
   return { logger: l, default: l };
 });
