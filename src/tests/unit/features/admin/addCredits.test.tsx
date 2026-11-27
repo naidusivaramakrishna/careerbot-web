@@ -28,7 +28,7 @@ vi.mock('@/modules/foundation/logger/logger', () => {
 });
 
 const uuid = vi.hoisted(() => ({ n: 0 }));
-vi.mock('@/lib/idempotencyKey', () => ({
+vi.mock('@/modules/foundation/http/idempotencyKey', () => ({
     randomUuid: () => `key-${++uuid.n}`,
 }));
 
@@ -37,7 +37,7 @@ vi.mock('@/app/admin/_hooks/useAdminAccess', () => ({
     useAdminAccess: () => ({ userRole: role.userRole, loading: false, hasAccess: true, requiredRoles: [], error: null }),
 }));
 
-vi.mock('@/app/admin/_components/SlidePanel', () => ({
+vi.mock('@/modules/b2c/admin/_components/SlidePanel', () => ({
     SlidePanel: ({ children }: { children: React.ReactNode }) =>
         React.createElement('div', { 'data-testid': 'slide-panel' }, children),
 }));

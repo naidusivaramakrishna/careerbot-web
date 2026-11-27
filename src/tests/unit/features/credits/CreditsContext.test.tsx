@@ -6,11 +6,11 @@ import '@testing-library/jest-dom';
 const mockGetDashboardSummary = vi.fn();
 const mockGetQuotaBalance = vi.fn();
 
-vi.mock('@/api/dashboardApi', () => ({
+vi.mock('@/modules/b2c/dashboard/dashboardApi', () => ({
   getDashboardSummary: mockGetDashboardSummary,
 }));
 
-vi.mock('@/api/quotaApi', () => ({
+vi.mock('@/modules/b2c/billing/quotaApi', () => ({
   getQuotaBalance: mockGetQuotaBalance,
 }));
 

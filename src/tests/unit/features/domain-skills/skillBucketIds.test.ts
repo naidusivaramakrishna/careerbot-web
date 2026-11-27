@@ -9,14 +9,14 @@ import { describe, it, expect, vi } from 'vitest';
 vi.mock('@/modules/candidate-features/resume-core/resumeApi', () => ({ getResumeById: vi.fn(), getDefaultTemplate: vi.fn() }));
 vi.mock('@/modules/candidate-features/enhancer/enhancerApi', () => ({ getEnhancedResume: vi.fn(), applyFix: vi.fn() }));
 
-import { mapBackendSkillsToCategorized } from '@/app/(resume)/builder/creation/_context/ResumeContext';
+import { mapBackendSkillsToCategorized } from '@/modules/candidate-features/resume-builder/creation/_context/ResumeContext';
 import {
   deleteFromEverySkillBucket,
   domainSkillKeyForSlug,
   skillCategoryApiName,
   skillIdForBucket,
   slugifySkillCategory,
-} from '@/config/domainSkills';
+} from '@/modules/candidate-features/resume-core/domainSkills';
 
 const KEY = 'frameworks_libraries';
 const OLD_SLUG = KEY;

@@ -10,7 +10,7 @@
  *   - Clicking a career-level card clears user_chose_style_{email}
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { sectionOrderKey, sectionOrderSeedKey } from '@/app/(resume)/builder/creation/_lib/sectionOrderStorage';
+import { sectionOrderKey, sectionOrderSeedKey } from '@/modules/candidate-features/resume-builder/creation/_lib/sectionOrderStorage';
 import { render, screen, fireEvent, waitFor, within, configure } from '@testing-library/react';
 import React from 'react';
 
@@ -124,7 +124,7 @@ vi.mock('@/modules/candidate-features/resume-builder/templates/_utils/catalogueP
 }));
 
 // ─── Component under test ─────────────────────────────────────────────────────
-import TemplatesTab from '@/app/(resume)/builder/creation/_components/templates/TemplatesTab';
+import TemplatesTab from '@/modules/candidate-features/resume-builder/creation/_components/templates/TemplatesTab';
 
 /** The Preview button of the template card with this name. */
 const previewButtonOf = (cardName: string): HTMLElement =>

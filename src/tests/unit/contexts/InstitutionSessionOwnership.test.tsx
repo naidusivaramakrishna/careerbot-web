@@ -27,9 +27,9 @@ vi.mock('@/modules/college/institution/api/institutionApi', async () => {
   };
 });
 
-import { InstitutionProvider, useInstitution } from '@/contexts/InstitutionContext';
-import { listMemberships } from '@/api/institutionApi';
-import { getInstitutionSession, setInstitutionSession } from '@/lib/institutionSession';
+import { InstitutionProvider, useInstitution } from '@/modules/college/institution/context/InstitutionContext';
+import { listMemberships } from '@/modules/college/institution/api/institutionApi';
+import { getInstitutionSession, setInstitutionSession } from '@/modules/college/institution/lib/institutionSession';
 
 const KEY = 'careerbot_institution_session';
 

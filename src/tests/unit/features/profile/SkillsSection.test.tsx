@@ -51,8 +51,8 @@ vi.mock('@/modules/candidate-features/profile/_utils/skillsData', () => ({
 }));
 
 // ─── Component under test ─────────────────────────────────────────────────────
-import SkillsSection from '@/app/(user)/profile/_components/SkillsSection';
-import type { ProfileData } from '@/app/(user)/profile/_types/ProfileData';
+import SkillsSection from '@/modules/candidate-features/profile/_components/SkillsSection';
+import type { ProfileData } from '@/modules/candidate-features/profile/_types/ProfileData';
 
 // ─── Fixtures ─────────────────────────────────────────────────────────────────
 const baseProfile: ProfileData = {

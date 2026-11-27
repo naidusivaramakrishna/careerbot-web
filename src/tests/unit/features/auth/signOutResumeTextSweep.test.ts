@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { signOut } from '@/api/authApi';
-import { CHANGED_TEXT_STORAGE_PREFIX } from '@/app/(resume)/builder/creation/_utils/changedTextBaselines';
+import { CHANGED_TEXT_STORAGE_PREFIX } from '@/modules/candidate-features/resume-builder/creation/_utils/changedTextBaselines';
 
 /**
  * signOut() must not leave the preview's "changed text" baselines behind. Each one is the full text of a resume as it

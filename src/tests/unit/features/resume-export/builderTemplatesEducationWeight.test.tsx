@@ -6,7 +6,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, cleanup, screen } from '@testing-library/react';
 import React from 'react';
-import type { ResumeData, ResumeStyle } from '@/app/(resume)/builder/creation/_context/ResumeContext';
+import type { ResumeData, ResumeStyle } from '@/modules/candidate-features/resume-builder/creation/_context/ResumeContext';
 
 vi.mock('@/modules/candidate-features/resume-builder/creation/_context/ResumeContext', async importOriginal => ({
   ...(await importOriginal<object>()),
@@ -19,11 +19,11 @@ vi.mock('@/modules/candidate-features/resume-builder/creation/_context/ResumeCon
   }),
 }));
 
-import TemplateOne from '@/app/(resume)/builder/creation/_components/templates/TemplateOne';
-import TemplateTwo from '@/app/(resume)/builder/creation/_components/templates/TemplateTwo';
-import TemplateThree from '@/app/(resume)/builder/creation/_components/templates/TemplateThree';
-import TemplateFour from '@/app/(resume)/builder/creation/_components/templates/TemplateFour';
-import TemplateFive from '@/app/(resume)/builder/creation/_components/templates/TemplateFive';
+import TemplateOne from '@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateOne';
+import TemplateTwo from '@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateTwo';
+import TemplateThree from '@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateThree';
+import TemplateFour from '@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateFour';
+import TemplateFive from '@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateFive';
 
 afterEach(cleanup);
 

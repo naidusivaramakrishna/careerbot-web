@@ -1,0 +1,1813 @@
+{
+ "batch": "T6",
+ "base": "e7790a5d3143a8fcab6623f93cedc73c1a99f5a9",
+ "rows": [
+  {
+   "file": "src/tests/unit/config/domainSkills.legacySlug.test.ts",
+   "line": 14,
+   "before": "} from \"@/config/domainSkills\";",
+   "after": "} from \"@/modules/candidate-features/resume-core/domainSkills\";"
+  },
+  {
+   "file": "src/tests/unit/config/domainSkills.legacySlug.test.ts",
+   "line": 15,
+   "before": "import { mapBackendSkillsToCategorized } from \"@/app/(resume)/builder/creation/_context/ResumeContext\";",
+   "after": "import { mapBackendSkillsToCategorized } from \"@/modules/candidate-features/resume-builder/creation/_context/ResumeContext\";"
+  },
+  {
+   "file": "src/tests/unit/contexts/InstitutionSessionOwnership.test.tsx",
+   "line": 30,
+   "before": "import { InstitutionProvider, useInstitution } from '@/contexts/InstitutionContext';",
+   "after": "import { InstitutionProvider, useInstitution } from '@/modules/college/institution/context/InstitutionContext';"
+  },
+  {
+   "file": "src/tests/unit/contexts/InstitutionSessionOwnership.test.tsx",
+   "line": 31,
+   "before": "import { listMemberships } from '@/api/institutionApi';",
+   "after": "import { listMemberships } from '@/modules/college/institution/api/institutionApi';"
+  },
+  {
+   "file": "src/tests/unit/contexts/InstitutionSessionOwnership.test.tsx",
+   "line": 32,
+   "before": "import { getInstitutionSession, setInstitutionSession } from '@/lib/institutionSession';",
+   "after": "import { getInstitutionSession, setInstitutionSession } from '@/modules/college/institution/lib/institutionSession';"
+  },
+  {
+   "file": "src/tests/unit/features/admin/addCredits.test.tsx",
+   "line": 31,
+   "before": "vi.mock('@/lib/idempotencyKey', () => ({",
+   "after": "vi.mock('@/modules/foundation/http/idempotencyKey', () => ({"
+  },
+  {
+   "file": "src/tests/unit/features/admin/addCredits.test.tsx",
+   "line": 40,
+   "before": "vi.mock('@/app/admin/_components/SlidePanel', () => ({",
+   "after": "vi.mock('@/modules/b2c/admin/_components/SlidePanel', () => ({"
+  },
+  {
+   "file": "src/tests/unit/features/admin/addCreditsReplay.test.ts",
+   "line": 12,
+   "before": "import { httpClient } from '@/lib/http';",
+   "after": "import { httpClient } from '@/modules/foundation/http/http';"
+  },
+  {
+   "file": "src/tests/unit/features/admin/AdminDetailsModal.test.tsx",
+   "line": 28,
+   "before": "vi.mock('@/app/admin/_utils/apiError', () => ({",
+   "after": "vi.mock('@/modules/b2c/admin/_utils/apiError', () => ({"
+  },
+  {
+   "file": "src/tests/unit/features/admin/AdminDetailsModal.test.tsx",
+   "line": 32,
+   "before": "vi.mock('@/app/admin/_utils/formatDate', () => ({",
+   "after": "vi.mock('@/modules/b2c/admin/_utils/formatDate', () => ({"
+  },
+  {
+   "file": "src/tests/unit/features/admin/AdminDetailsModal.test.tsx",
+   "line": 36,
+   "before": "vi.mock('@/app/admin/_components/SlidePanel', () => ({",
+   "after": "vi.mock('@/modules/b2c/admin/_components/SlidePanel', () => ({"
+  },
+  {
+   "file": "src/tests/unit/features/admin/AdminDetailsModal.test.tsx",
+   "line": 41,
+   "before": "vi.mock('@/components/common/CustomDropdown', () => ({",
+   "after": "vi.mock('@/modules/foundation/ui/CustomDropdown', () => ({"
+  },
+  {
+   "file": "src/tests/unit/features/admin/useSystemMonitoringLogs.test.ts",
+   "line": 12,
+   "before": "import type { SystemLogsResponse } from '@/api/adminMonitoringApi';",
+   "after": "import type { SystemLogsResponse } from '@/modules/b2c/admin/api/adminMonitoringApi';"
+  },
+  {
+   "file": "src/tests/unit/features/admin/useSystemMonitoringLogs.test.ts",
+   "line": 13,
+   "before": "import type { LogsFilters } from '@/app/admin/dashboard/system-monitoring/hooks/useSystemMonitoring';",
+   "after": "import type { LogsFilters } from '@/modules/b2c/admin/system-monitoring/hooks/useSystemMonitoring';"
+  },
+  {
+   "file": "src/tests/unit/features/admin/useSystemMonitoringLogs.test.ts",
+   "line": 30,
+   "before": "import { useSystemMonitoring } from '@/app/admin/dashboard/system-monitoring/hooks/useSystemMonitoring';",
+   "after": "import { useSystemMonitoring } from '@/modules/b2c/admin/system-monitoring/hooks/useSystemMonitoring';"
+  },
+  {
+   "file": "src/tests/unit/features/admin/useSystemMonitoringLogs.test.ts",
+   "line": 128,
+   "before": "      '@/app/admin/dashboard/system-monitoring/_components/SystemLogsSection'",
+   "after": "      '@/modules/b2c/admin/system-monitoring/_components/SystemLogsSection'"
+  },
+  {
+   "file": "src/tests/unit/features/ats/ATSHomePage.test.tsx",
+   "line": 7,
+   "before": "vi.mock('@/api/resumeatsapi', () => ({",
+   "after": "vi.mock('@/modules/candidate-features/ats/api/resumeatsapi', () => ({"
+  },
+  {
+   "file": "src/tests/unit/features/ats/ATSLoginPage.scanOwner.test.tsx",
+   "line": 19,
+   "before": "import ATSLoginPage from \"@/app/(resume)/atslogin/_components/ATSLoginPage\";",
+   "after": "import ATSLoginPage from \"@/modules/candidate-features/ats/login/_components/ATSLoginPage\";"
+  },
+  {
+   "file": "src/tests/unit/features/ats/ATSLoginPage.scanOwner.test.tsx",
+   "line": 20,
+   "before": "import { atsScanOwner } from \"@/lib/atsAnalysisStore\";",
+   "after": "import { atsScanOwner } from \"@/modules/candidate-features/ats/store/atsAnalysisStore\";"
+  },
+  {
+   "file": "src/tests/unit/features/ats/ATSLoginPage.test.tsx",
+   "line": 25,
+   "before": "vi.mock('@/api/resumeatsapi', () => ({",
+   "after": "vi.mock('@/modules/candidate-features/ats/api/resumeatsapi', () => ({"
+  },
+  {
+   "file": "src/tests/unit/features/ats/atsReportPage.test.tsx",
+   "line": 32,
+   "before": "import { enhanceResume, getEnhancedResume } from \"@/api/enhancerApi\";",
+   "after": "import { enhanceResume, getEnhancedResume } from \"@/modules/candidate-features/enhancer/enhancerApi\";"
+  },
+  {
+   "file": "src/tests/unit/features/ats/atsReportPage.test.tsx",
+   "line": 36,
+   "before": "} from \"@/lib/atsAnalysisStore\";",
+   "after": "} from \"@/modules/candidate-features/ats/store/atsAnalysisStore\";"
+  },
+  {
+   "file": "src/tests/unit/features/ats/atsReportPage.test.tsx",
+   "line": 37,
+   "before": "import { LAST_ATS_PATH_KEY, startAtsScanClaim } from \"@/lib/resumeNavMemory\";",
+   "after": "import { LAST_ATS_PATH_KEY, startAtsScanClaim } from \"@/modules/candidate-features/ats/store/resumeNavMemory\";"
+  },
+  {
+   "file": "src/tests/unit/features/ats/atsReportPage.test.tsx",
+   "line": 38,
+   "before": "import { announceAccountChanged } from \"@/lib/accountChange\";",
+   "after": "import { announceAccountChanged } from \"@/modules/foundation/session/accountChange\";"
+  },
+  {
+   "file": "src/tests/unit/features/ats/atsReportPage.test.tsx",
+   "line": 39,
+   "before": "import { buildAtsReport } from \"@/app/(resume)/atslogin/report/atsReportModel\";",
+   "after": "import { buildAtsReport } from \"@/modules/candidate-features/ats/login/report/atsReportModel\";"
+  },
+  {
+   "file": "src/tests/unit/features/ats/atsReportRefreshPrecedence.test.tsx",
+   "line": 16,
+   "before": "import { buildAtsReport } from \"@/app/(resume)/atslogin/report/atsReportModel\";",
+   "after": "import { buildAtsReport } from \"@/modules/candidate-features/ats/login/report/atsReportModel\";"
+  },
+  {
+   "file": "src/tests/unit/features/ats/validateResumeFile.test.ts",
+   "line": 7,
+   "before": "import { validateResumeFile, formatFileSize } from \"@/app/(resume)/ats/utils/helpers\";",
+   "after": "import { validateResumeFile, formatFileSize } from \"@/modules/candidate-features/ats/utils/helpers\";"
+  },
+  {
+   "file": "src/tests/unit/features/auth/AuthModal.test.tsx",
+   "line": 85,
+   "before": "import AuthModal from '@/components/SignUpModal';",
+   "after": "import AuthModal from '@/modules/foundation/session-ui/SignUpModal';"
+  },
+  {
+   "file": "src/tests/unit/features/auth/AuthModal.test.tsx",
+   "line": 86,
+   "before": "import { VerificationRecovery } from '@/components/VerificationRecovery';",
+   "after": "import { VerificationRecovery } from '@/modules/foundation/session-ui/VerificationRecovery';"
+  },
+  {
+   "file": "src/tests/unit/features/auth/AuthModalSignInOnly.test.tsx",
+   "line": 26,
+   "before": "import AuthModal from '@/components/SignUpModal';",
+   "after": "import AuthModal from '@/modules/foundation/session-ui/SignUpModal';"
+  },
+  {
+   "file": "src/tests/unit/features/auth/OAuthSuccessPendingVerification.test.tsx",
+   "line": 42,
+   "before": "vi.mock('@/lib/authRedirect', () => ({",
+   "after": "vi.mock('@/modules/foundation/session/authRedirect', () => ({"
+  },
+  {
+   "file": "src/tests/unit/features/auth/OAuthSuccessPendingVerification.test.tsx",
+   "line": 53,
+   "before": "import { VerificationRecovery } from '@/components/VerificationRecovery';",
+   "after": "import { VerificationRecovery } from '@/modules/foundation/session-ui/VerificationRecovery';"
+  },
+  {
+   "file": "src/tests/unit/features/auth/OAuthSuccessPendingVerification.test.tsx",
+   "line": 54,
+   "before": "import { getInstitutionSession, setInstitutionSession } from '@/lib/institutionSession';",
+   "after": "import { getInstitutionSession, setInstitutionSession } from '@/modules/college/institution/lib/institutionSession';"
+  },
+  {
+   "file": "src/tests/unit/features/auth/ResetPasswordPage.test.tsx",
+   "line": 37,
+   "before": "vi.mock('@/lib/passwordPolicy', () => ({",
+   "after": "vi.mock('@/modules/foundation/session/passwordPolicy', () => ({"
+  },
+  {
+   "file": "src/tests/unit/features/auth/ResetPasswordPage.test.tsx",
+   "line": 41,
+   "before": "vi.mock('@/components/PasswordRequirements', () => ({",
+   "after": "vi.mock('@/modules/foundation/session-ui/PasswordRequirements', () => ({"
+  },
+  {
+   "file": "src/tests/unit/features/auth/sessionAvatarAndRefresh401.test.tsx",
+   "line": 55,
+   "before": "vi.mock('@/hooks/useCollegeMembership', () => ({ useStudentCollege: () => null, useHasCollegeMembership: () => false, useCollegeMembershipResolved: () => true }));",
+   "after": "vi.mock('@/modules/college/institution/hooks/useCollegeMembership', () => ({ useStudentCollege: () => null, useHasCollegeMembership: () => false, useCollegeMembershipResolved: () => true }));"
+  },
+  {
+   "file": "src/tests/unit/features/auth/signOutResumeTextSweep.test.ts",
+   "line": 3,
+   "before": "import { CHANGED_TEXT_STORAGE_PREFIX } from '@/app/(resume)/builder/creation/_utils/changedTextBaselines';",
+   "after": "import { CHANGED_TEXT_STORAGE_PREFIX } from '@/modules/candidate-features/resume-builder/creation/_utils/changedTextBaselines';"
+  },
+  {
+   "file": "src/tests/unit/features/coverLetter/CoverLetterNewPageExtensionPrefill.test.tsx",
+   "line": 33,
+   "before": "vi.mock(\"@/api/extensionApi\", () => ({",
+   "after": "vi.mock(\"@/modules/b2c/jobs/extensionApi\", () => ({"
+  },
+  {
+   "file": "src/tests/unit/features/coverLetter/CoverLetterNewPageExtensionPrefill.test.tsx",
+   "line": 37,
+   "before": "vi.mock(\"@/api/parserApi\", () => ({",
+   "after": "vi.mock(\"@/modules/candidate-features/resume-core/parserApi\", () => ({"
+  },
+  {
+   "file": "src/tests/unit/features/coverLetter/CoverLetterNewPageExtensionPrefill.test.tsx",
+   "line": 45,
+   "before": "vi.mock(\"@/hooks/useHasParsedResume\", () => ({",
+   "after": "vi.mock(\"@/modules/candidate-features/resume-core/hooks/useHasParsedResume\", () => ({"
+  },
+  {
+   "file": "src/tests/unit/features/coverLetter/CoverLetterNewPageExtensionPrefill.test.tsx",
+   "line": 49,
+   "before": "vi.mock(\"@/hooks/useLatestParsedResume\", () => ({",
+   "after": "vi.mock(\"@/modules/candidate-features/resume-core/hooks/useLatestParsedResume\", () => ({"
+  },
+  {
+   "file": "src/tests/unit/features/coverLetter/CoverLetterNewPageExtensionPrefill.test.tsx",
+   "line": 63,
+   "before": "vi.mock(\"@/hooks/useCurrentUserId\", () => ({",
+   "after": "vi.mock(\"@/modules/foundation/session-ui/useCurrentUserId\", () => ({"
+  },
+  {
+   "file": "src/tests/unit/features/coverLetter/CoverLetterNewPageExtensionPrefill.test.tsx",
+   "line": 81,
+   "before": "  ...(await importOriginal<typeof import(\"@/api/coverLetterApi\")>()),",
+   "after": "  ...(await importOriginal<typeof import(\"@/modules/b2c/cover-letter/coverLetterApi\")>()),"
+  },
+  {
+   "file": "src/tests/unit/features/coverLetter/CoverLetterNewPageExtensionPrefill.test.tsx",
+   "line": 87,
+   "before": "vi.mock(\"@/components/SignUpModal\", () => ({ default: () => null }));",
+   "after": "vi.mock(\"@/modules/foundation/session-ui/SignUpModal\", () => ({ default: () => null }));"
+  },
+  {
+   "file": "src/tests/unit/features/coverLetter/CoverLetterNewPageExtensionPrefill.test.tsx",
+   "line": 89,
+   "before": "vi.mock(\"@/app/cover-letter/_components/CoverLetterTemplatePreview\", () => ({",
+   "after": "vi.mock(\"@/modules/b2c/cover-letter/components/CoverLetterTemplatePreview\", () => ({"
+  },
+  {
+   "file": "src/tests/unit/features/coverLetter/CoverLetterNewPageRequiredFields.test.tsx",
+   "line": 29,
+   "before": "vi.mock(\"@/hooks/useHasParsedResume\", () => ({",
+   "after": "vi.mock(\"@/modules/candidate-features/resume-core/hooks/useHasParsedResume\", () => ({"
+  },
+  {
+   "file": "src/tests/unit/features/coverLetter/CoverLetterNewPageRequiredFields.test.tsx",
+   "line": 38,
+   "before": "vi.mock(\"@/hooks/useLatestParsedResume\", () => ({",
+   "after": "vi.mock(\"@/modules/candidate-features/resume-core/hooks/useLatestParsedResume\", () => ({"
+  },
+  {
+   "file": "src/tests/unit/features/coverLetter/CoverLetterNewPageRequiredFields.test.tsx",
+   "line": 79,
+   "before": "vi.mock(\"@/hooks/useCurrentUserId\", () => ({",
+   "after": "vi.mock(\"@/modules/foundation/session-ui/useCurrentUserId\", () => ({"
+  },
+  {
+   "file": "src/tests/unit/features/coverLetter/CoverLetterNewPageRequiredFields.test.tsx",
+   "line": 104,
+   "before": "vi.mock(\"@/components/SignUpModal\", () => ({",
+   "after": "vi.mock(\"@/modules/foundation/session-ui/SignUpModal\", () => ({"
+  },
+  {
+   "file": "src/tests/unit/features/coverLetter/CoverLetterNewPageRequiredFields.test.tsx",
+   "line": 108,
+   "before": "vi.mock(\"@/app/cover-letter/_components/CoverLetterTemplatePreview\", () => ({",
+   "after": "vi.mock(\"@/modules/b2c/cover-letter/components/CoverLetterTemplatePreview\", () => ({"
+  },
+  {
+   "file": "src/tests/unit/features/coverLetter/CoverLetterNewPageReviewRegressions.test.tsx",
+   "line": 41,
+   "before": "vi.mock(\"@/api/parserApi\", () => ({",
+   "after": "vi.mock(\"@/modules/candidate-features/resume-core/parserApi\", () => ({"
+  },
+  {
+   "file": "src/tests/unit/features/coverLetter/CoverLetterNewPageReviewRegressions.test.tsx",
+   "line": 49,
+   "before": "vi.mock(\"@/api/resumeApi\", () => ({ getResumeById: mockGetResumeById }));",
+   "after": "vi.mock(\"@/modules/candidate-features/resume-core/resumeApi\", () => ({ getResumeById: mockGetResumeById }));"
+  },
+  {
+   "file": "src/tests/unit/features/coverLetter/CoverLetterNewPageReviewRegressions.test.tsx",
+   "line": 50,
+   "before": "vi.mock(\"@/api/extensionApi\", () => ({ getExtensionSession: vi.fn() }));",
+   "after": "vi.mock(\"@/modules/b2c/jobs/extensionApi\", () => ({ getExtensionSession: vi.fn() }));"
+  },
+  {
+   "file": "src/tests/unit/features/coverLetter/CoverLetterNewPageReviewRegressions.test.tsx",
+   "line": 51,
+   "before": "vi.mock(\"@/lib/logger\", () => ({ logger: { debug: vi.fn() } }));",
+   "after": "vi.mock(\"@/modules/foundation/logger/logger\", () => ({ logger: { debug: vi.fn() } }));"
+  },
+  {
+   "file": "src/tests/unit/features/coverLetter/CoverLetterNewPageReviewRegressions.test.tsx",
+   "line": 58,
+   "before": "vi.mock(\"@/hooks/useHasParsedResume\", () => ({",
+   "after": "vi.mock(\"@/modules/candidate-features/resume-core/hooks/useHasParsedResume\", () => ({"
+  },
+  {
+   "file": "src/tests/unit/features/coverLetter/CoverLetterNewPageReviewRegressions.test.tsx",
+   "line": 61,
+   "before": "vi.mock(\"@/hooks/useLatestParsedResume\", () => ({",
+   "after": "vi.mock(\"@/modules/candidate-features/resume-core/hooks/useLatestParsedResume\", () => ({"
+  },
+  {
+   "file": "src/tests/unit/features/coverLetter/CoverLetterNewPageReviewRegressions.test.tsx",
+   "line": 84,
+   "before": "vi.mock(\"@/hooks/useCurrentUserId\", () => ({",
+   "after": "vi.mock(\"@/modules/foundation/session-ui/useCurrentUserId\", () => ({"
+  },
+  {
+   "file": "src/tests/unit/features/coverLetter/CoverLetterNewPageReviewRegressions.test.tsx",
+   "line": 100,
+   "before": "vi.mock(\"@/components/SignUpModal\", () => ({",
+   "after": "vi.mock(\"@/modules/foundation/session-ui/SignUpModal\", () => ({"
+  },
+  {
+   "file": "src/tests/unit/features/coverLetter/CoverLetterNewPageReviewRegressions.test.tsx",
+   "line": 103,
+   "before": "vi.mock(\"@/app/cover-letter/_components/CoverLetterTemplatePreview\", () => ({",
+   "after": "vi.mock(\"@/modules/b2c/cover-letter/components/CoverLetterTemplatePreview\", () => ({"
+  },
+  {
+   "file": "src/tests/unit/features/coverLetter/CoverLetterNewPageReviewRegressions.test.tsx",
+   "line": 109,
+   "before": "import { getCoverLetterGenerationProgress, listCoverLetterResumeOptions } from \"@/api/coverLetterApi\";",
+   "after": "import { getCoverLetterGenerationProgress, listCoverLetterResumeOptions } from \"@/modules/b2c/cover-letter/coverLetterApi\";"
+  },
+  {
+   "file": "src/tests/unit/features/coverLetter/CoverLetterNewPageTone.test.tsx",
+   "line": 24,
+   "before": "vi.mock(\"@/api/parserApi\", () => ({",
+   "after": "vi.mock(\"@/modules/candidate-features/resume-core/parserApi\", () => ({"
+  },
+  {
+   "file": "src/tests/unit/features/coverLetter/CoverLetterNewPageTone.test.tsx",
+   "line": 31,
+   "before": "vi.mock(\"@/api/resumeApi\", () => ({ getResumeById: vi.fn().mockResolvedValue({ personalInfo: { full_name: \"Ananya Rao\" } }) }));",
+   "after": "vi.mock(\"@/modules/candidate-features/resume-core/resumeApi\", () => ({ getResumeById: vi.fn().mockResolvedValue({ personalInfo: { full_name: \"Ananya Rao\" } }) }));"
+  },
+  {
+   "file": "src/tests/unit/features/coverLetter/CoverLetterNewPageTone.test.tsx",
+   "line": 32,
+   "before": "vi.mock(\"@/api/extensionApi\", () => ({ getExtensionSession: vi.fn() }));",
+   "after": "vi.mock(\"@/modules/b2c/jobs/extensionApi\", () => ({ getExtensionSession: vi.fn() }));"
+  },
+  {
+   "file": "src/tests/unit/features/coverLetter/CoverLetterNewPageTone.test.tsx",
+   "line": 33,
+   "before": "vi.mock(\"@/lib/logger\", () => ({ logger: { debug: vi.fn() } }));",
+   "after": "vi.mock(\"@/modules/foundation/logger/logger\", () => ({ logger: { debug: vi.fn() } }));"
+  },
+  {
+   "file": "src/tests/unit/features/coverLetter/CoverLetterNewPageTone.test.tsx",
+   "line": 39,
+   "before": "vi.mock(\"@/hooks/useHasParsedResume\", () => ({",
+   "after": "vi.mock(\"@/modules/candidate-features/resume-core/hooks/useHasParsedResume\", () => ({"
+  },
+  {
+   "file": "src/tests/unit/features/coverLetter/CoverLetterNewPageTone.test.tsx",
+   "line": 42,
+   "before": "vi.mock(\"@/hooks/useLatestParsedResume\", () => ({",
+   "after": "vi.mock(\"@/modules/candidate-features/resume-core/hooks/useLatestParsedResume\", () => ({"
+  },
+  {
+   "file": "src/tests/unit/features/coverLetter/CoverLetterNewPageTone.test.tsx",
+   "line": 65,
+   "before": "vi.mock(\"@/hooks/useCurrentUserId\", () => ({",
+   "after": "vi.mock(\"@/modules/foundation/session-ui/useCurrentUserId\", () => ({"
+  },
+  {
+   "file": "src/tests/unit/features/coverLetter/CoverLetterNewPageTone.test.tsx",
+   "line": 74,
+   "before": "vi.mock(\"@/components/SignUpModal\", () => ({ default: () => null }));",
+   "after": "vi.mock(\"@/modules/foundation/session-ui/SignUpModal\", () => ({ default: () => null }));"
+  },
+  {
+   "file": "src/tests/unit/features/coverLetter/CoverLetterNewPageTone.test.tsx",
+   "line": 75,
+   "before": "vi.mock(\"@/app/cover-letter/_components/CoverLetterTemplatePreview\", () => ({",
+   "after": "vi.mock(\"@/modules/b2c/cover-letter/components/CoverLetterTemplatePreview\", () => ({"
+  },
+  {
+   "file": "src/tests/unit/features/coverLetter/matchLabel.test.ts",
+   "line": 6,
+   "before": "} from \"@/app/cover-letter/_utils/matchLabel\";",
+   "after": "} from \"@/modules/b2c/cover-letter/matchLabel\";"
+  },
+  {
+   "file": "src/tests/unit/features/coverLetter/ringTone.test.ts",
+   "line": 2,
+   "before": "import { getMatchBand, type MatchBand } from '@/app/cover-letter/_utils/matchLabel';",
+   "after": "import { getMatchBand, type MatchBand } from '@/modules/b2c/cover-letter/matchLabel';"
+  },
+  {
+   "file": "src/tests/unit/features/credits/CreditHistory.test.tsx",
+   "line": 14,
+   "before": "import { getMyCreditHistory, CREDITS_HISTORY_PATH } from '@/api/creditsApi';",
+   "after": "import { getMyCreditHistory, CREDITS_HISTORY_PATH } from '@/modules/b2c/billing/creditsApi';"
+  },
+  {
+   "file": "src/tests/unit/features/credits/CreditsContext.test.tsx",
+   "line": 9,
+   "before": "vi.mock('@/api/dashboardApi', () => ({",
+   "after": "vi.mock('@/modules/b2c/dashboard/dashboardApi', () => ({"
+  },
+  {
+   "file": "src/tests/unit/features/credits/CreditsContext.test.tsx",
+   "line": 13,
+   "before": "vi.mock('@/api/quotaApi', () => ({",
+   "after": "vi.mock('@/modules/b2c/billing/quotaApi', () => ({"
+  },
+  {
+   "file": "src/tests/unit/features/dashboard/DashboardContext.test.tsx",
+   "line": 5,
+   "before": "import { DashboardProvider, useDashboard } from '@/contexts/DashboardContext';",
+   "after": "import { DashboardProvider, useDashboard } from '@/modules/b2c/dashboard/DashboardContext';"
+  },
+  {
+   "file": "src/tests/unit/features/dashboard/DashboardContext.test.tsx",
+   "line": 6,
+   "before": "import { getDashboardSummary } from '@/api/dashboardApi';",
+   "after": "import { getDashboardSummary } from '@/modules/b2c/dashboard/dashboardApi';"
+  },
+  {
+   "file": "src/tests/unit/features/dashboard/DashboardContext.test.tsx",
+   "line": 7,
+   "before": "import { getQuotaBalance } from '@/api/quotaApi';",
+   "after": "import { getQuotaBalance } from '@/modules/b2c/billing/quotaApi';"
+  },
+  {
+   "file": "src/tests/unit/features/dashboard/DashboardContext.test.tsx",
+   "line": 8,
+   "before": "import type { DashboardSummary } from '@/types/dashboard.types';",
+   "after": "import type { DashboardSummary } from '@/modules/b2c/dashboard/dashboard.types';"
+  },
+  {
+   "file": "src/tests/unit/features/dashboard/DashboardPage.test.tsx",
+   "line": 5,
+   "before": "import { useDashboard } from '@/contexts/DashboardContext';",
+   "after": "import { useDashboard } from '@/modules/b2c/dashboard/DashboardContext';"
+  },
+  {
+   "file": "src/tests/unit/features/dashboard/DashboardPage.test.tsx",
+   "line": 7,
+   "before": "import type { DashboardSummary } from '@/types/dashboard.types';",
+   "after": "import type { DashboardSummary } from '@/modules/b2c/dashboard/dashboard.types';"
+  },
+  {
+   "file": "src/tests/unit/features/dashboard/DashboardPage.test.tsx",
+   "line": 9,
+   "before": "vi.mock('@/contexts/DashboardContext', () => ({",
+   "after": "vi.mock('@/modules/b2c/dashboard/DashboardContext', () => ({"
+  },
+  {
+   "file": "src/tests/unit/features/dashboard/DashboardPage.test.tsx",
+   "line": 13,
+   "before": "vi.mock('@/app/(user)/dashboard/_components/FirstTimeDashboard', () => ({",
+   "after": "vi.mock('@/modules/b2c/dashboard/components/FirstTimeDashboard', () => ({"
+  },
+  {
+   "file": "src/tests/unit/features/dashboard/FirstTimeDashboard.scanClaim.test.tsx",
+   "line": 4,
+   "before": "import type { DashboardSummary } from '@/types/dashboard.types';",
+   "after": "import type { DashboardSummary } from '@/modules/b2c/dashboard/dashboard.types';"
+  },
+  {
+   "file": "src/tests/unit/features/dashboard/FirstTimeDashboard.scanClaim.test.tsx",
+   "line": 18,
+   "before": "import DashboardContent from '@/app/(user)/dashboard/_components/FirstTimeDashboard';",
+   "after": "import DashboardContent from '@/modules/b2c/dashboard/components/FirstTimeDashboard';"
+  },
+  {
+   "file": "src/tests/unit/features/dashboard/FirstTimeDashboard.scanClaim.test.tsx",
+   "line": 19,
+   "before": "import { atsScanOwner, atsScanStamp } from '@/lib/atsAnalysisStore';",
+   "after": "import { atsScanOwner, atsScanStamp } from '@/modules/candidate-features/ats/store/atsAnalysisStore';"
+  },
+  {
+   "file": "src/tests/unit/features/dashboard/FirstTimeDashboard.scanClaim.test.tsx",
+   "line": 20,
+   "before": "import { atsScanClaimsSettled } from '@/lib/resumeNavMemory';",
+   "after": "import { atsScanClaimsSettled } from '@/modules/candidate-features/ats/store/resumeNavMemory';"
+  },
+  {
+   "file": "src/tests/unit/features/dashboard/FirstTimeDashboard.targetRole.test.tsx",
+   "line": 4,
+   "before": "import type { DashboardSummary } from '@/types/dashboard.types';",
+   "after": "import type { DashboardSummary } from '@/modules/b2c/dashboard/dashboard.types';"
+  },
+  {
+   "file": "src/tests/unit/features/dashboard/FirstTimeDashboard.targetRole.test.tsx",
+   "line": 18,
+   "before": "import DashboardContent from '@/app/(user)/dashboard/_components/FirstTimeDashboard';",
+   "after": "import DashboardContent from '@/modules/b2c/dashboard/components/FirstTimeDashboard';"
+  },
+  {
+   "file": "src/tests/unit/features/dashboard/FirstTimeDashboard.test.tsx",
+   "line": 6,
+   "before": "import DashboardContent from '@/app/(user)/dashboard/_components/FirstTimeDashboard';",
+   "after": "import DashboardContent from '@/modules/b2c/dashboard/components/FirstTimeDashboard';"
+  },
+  {
+   "file": "src/tests/unit/features/dashboard/FirstTimeDashboard.test.tsx",
+   "line": 7,
+   "before": "import { useResumeProfileFill } from '@/hooks/useResumeProfileFill';",
+   "after": "import { useResumeProfileFill } from '@/modules/candidate-features/profile/useResumeProfileFill';"
+  },
+  {
+   "file": "src/tests/unit/features/dashboard/FirstTimeDashboard.test.tsx",
+   "line": 8,
+   "before": "import { runAtsScan } from '@/api/resumeatsapi';",
+   "after": "import { runAtsScan } from '@/modules/candidate-features/ats/api/resumeatsapi';"
+  },
+  {
+   "file": "src/tests/unit/features/dashboard/FirstTimeDashboard.test.tsx",
+   "line": 9,
+   "before": "import type { DashboardSummary } from '@/types/dashboard.types';",
+   "after": "import type { DashboardSummary } from '@/modules/b2c/dashboard/dashboard.types';"
+  },
+  {
+   "file": "src/tests/unit/features/domain-skills/DomainSkillsConsistency.test.tsx",
+   "line": 93,
+   "before": "import Skills from '@/app/(resume)/builder/creation/_components/editor/sections/Skills';",
+   "after": "import Skills from '@/modules/candidate-features/resume-builder/creation/_components/editor/sections/Skills';"
+  },
+  {
+   "file": "src/tests/unit/features/domain-skills/DomainSkillsConsistency.test.tsx",
+   "line": 94,
+   "before": "import PreviewPanel from '@/app/(resume)/builder/creation/_components/PreviewPanel';",
+   "after": "import PreviewPanel from '@/modules/candidate-features/resume-builder/creation/_components/PreviewPanel';"
+  },
+  {
+   "file": "src/tests/unit/features/domain-skills/DomainSkillsEditor.test.tsx",
+   "line": 111,
+   "before": "import Skills from '@/app/(resume)/builder/creation/_components/editor/sections/Skills';",
+   "after": "import Skills from '@/modules/candidate-features/resume-builder/creation/_components/editor/sections/Skills';"
+  },
+  {
+   "file": "src/tests/unit/features/domain-skills/DomainSkillsEditor.test.tsx",
+   "line": 228,
+   "before": "    const { filterSkillsByDomain } = await import('@/app/(resume)/templates/skillsFilterByDomain');",
+   "after": "    const { filterSkillsByDomain } = await import('@/modules/candidate-features/resume-builder/templates/skillsFilterByDomain');"
+  },
+  {
+   "file": "src/tests/unit/features/domain-skills/DomainSkillsEditor.test.tsx",
+   "line": 229,
+   "before": "    const { deleteSkillCategory } = await import('@/api/resumeApi');",
+   "after": "    const { deleteSkillCategory } = await import('@/modules/candidate-features/resume-core/resumeApi');"
+  },
+  {
+   "file": "src/tests/unit/features/domain-skills/DomainSkillsEditor.test.tsx",
+   "line": 481,
+   "before": "    const { addSkillToCategory } = await import('@/api/resumeApi');",
+   "after": "    const { addSkillToCategory } = await import('@/modules/candidate-features/resume-core/resumeApi');"
+  },
+  {
+   "file": "src/tests/unit/features/domain-skills/DomainSkillsEditor.test.tsx",
+   "line": 495,
+   "before": "    const { addSkillToEnhancedResume } = await import('@/api/enhancerApi');",
+   "after": "    const { addSkillToEnhancedResume } = await import('@/modules/candidate-features/enhancer/enhancerApi');"
+  },
+  {
+   "file": "src/tests/unit/features/domain-skills/DomainSkillsEditor.test.tsx",
+   "line": 511,
+   "before": "    const { deleteSkillCategory } = await import('@/api/resumeApi');",
+   "after": "    const { deleteSkillCategory } = await import('@/modules/candidate-features/resume-core/resumeApi');"
+  },
+  {
+   "file": "src/tests/unit/features/domain-skills/DomainSkillsEditor.test.tsx",
+   "line": 520,
+   "before": "    const { deleteSkillCategory } = await import('@/api/resumeApi');",
+   "after": "    const { deleteSkillCategory } = await import('@/modules/candidate-features/resume-core/resumeApi');"
+  },
+  {
+   "file": "src/tests/unit/features/domain-skills/DomainSkillsEditor.test.tsx",
+   "line": 531,
+   "before": "    const { deleteSkillCategoryFromEnhancedResume } = await import('@/api/enhancerApi');",
+   "after": "    const { deleteSkillCategoryFromEnhancedResume } = await import('@/modules/candidate-features/enhancer/enhancerApi');"
+  },
+  {
+   "file": "src/tests/unit/features/domain-skills/DomainSkillsEditor.test.tsx",
+   "line": 544,
+   "before": "    const { deleteSkillCategoryFromEnhancedResume } = await import('@/api/enhancerApi');",
+   "after": "    const { deleteSkillCategoryFromEnhancedResume } = await import('@/modules/candidate-features/enhancer/enhancerApi');"
+  },
+  {
+   "file": "src/tests/unit/features/domain-skills/DomainSkillsEditor.test.tsx",
+   "line": 562,
+   "before": "    const { deleteSkillCategoryFromEnhancedResume } = await import('@/api/enhancerApi');",
+   "after": "    const { deleteSkillCategoryFromEnhancedResume } = await import('@/modules/candidate-features/enhancer/enhancerApi');"
+  },
+  {
+   "file": "src/tests/unit/features/domain-skills/DomainSkillsEditor.test.tsx",
+   "line": 570,
+   "before": "    const { deleteSkillCategory } = await import('@/api/resumeApi');",
+   "after": "    const { deleteSkillCategory } = await import('@/modules/candidate-features/resume-core/resumeApi');"
+  },
+  {
+   "file": "src/tests/unit/features/domain-skills/DomainSkillsEditor.test.tsx",
+   "line": 589,
+   "before": "    const { addSkillToCategory } = await import('@/api/resumeApi');",
+   "after": "    const { addSkillToCategory } = await import('@/modules/candidate-features/resume-core/resumeApi');"
+  },
+  {
+   "file": "src/tests/unit/features/domain-skills/DomainSkillsEditor.test.tsx",
+   "line": 609,
+   "before": "    const { deleteSkillCategory } = await import('@/api/resumeApi');",
+   "after": "    const { deleteSkillCategory } = await import('@/modules/candidate-features/resume-core/resumeApi');"
+  },
+  {
+   "file": "src/tests/unit/features/domain-skills/DomainSkillsEditor.test.tsx",
+   "line": 639,
+   "before": "    const { skillBucketIdKey } = await import('@/config/domainSkills');",
+   "after": "    const { skillBucketIdKey } = await import('@/modules/candidate-features/resume-core/domainSkills');"
+  },
+  {
+   "file": "src/tests/unit/features/domain-skills/DomainSkillsEditor.test.tsx",
+   "line": 656,
+   "before": "    const { skillBucketIdKey } = await import('@/config/domainSkills');",
+   "after": "    const { skillBucketIdKey } = await import('@/modules/candidate-features/resume-core/domainSkills');"
+  },
+  {
+   "file": "src/tests/unit/features/domain-skills/DomainSkillsEditor.test.tsx",
+   "line": 711,
+   "before": "    const { deleteSkillCategory } = await import('@/api/resumeApi');",
+   "after": "    const { deleteSkillCategory } = await import('@/modules/candidate-features/resume-core/resumeApi');"
+  },
+  {
+   "file": "src/tests/unit/features/domain-skills/domainSkillsHeading.test.tsx",
+   "line": 10,
+   "before": "import Template1 from '@/app/(resume)/templates/Template1';",
+   "after": "import Template1 from '@/modules/candidate-features/resume-builder/templates/Template1';"
+  },
+  {
+   "file": "src/tests/unit/features/domain-skills/domainSkillsHeading.test.tsx",
+   "line": 11,
+   "before": "import Template2 from '@/app/(resume)/templates/Template2';",
+   "after": "import Template2 from '@/modules/candidate-features/resume-builder/templates/Template2';"
+  },
+  {
+   "file": "src/tests/unit/features/domain-skills/domainSkillsHeading.test.tsx",
+   "line": 12,
+   "before": "import Template3 from '@/app/(resume)/templates/Template3';",
+   "after": "import Template3 from '@/modules/candidate-features/resume-builder/templates/Template3';"
+  },
+  {
+   "file": "src/tests/unit/features/domain-skills/domainSkillsHeading.test.tsx",
+   "line": 13,
+   "before": "import Template4 from '@/app/(resume)/templates/Template4';",
+   "after": "import Template4 from '@/modules/candidate-features/resume-builder/templates/Template4';"
+  },
+  {
+   "file": "src/tests/unit/features/domain-skills/domainSkillsHeading.test.tsx",
+   "line": 14,
+   "before": "import type { ResumeData, ResumeStyle } from '@/app/(resume)/builder/creation/_context/ResumeContext';",
+   "after": "import type { ResumeData, ResumeStyle } from '@/modules/candidate-features/resume-builder/creation/_context/ResumeContext';"
+  },
+  {
+   "file": "src/tests/unit/features/domain-skills/DomainSkillsPrintedEditable.test.tsx",
+   "line": 61,
+   "before": "import Skills from '@/app/(resume)/builder/creation/_components/editor/sections/Skills';",
+   "after": "import Skills from '@/modules/candidate-features/resume-builder/creation/_components/editor/sections/Skills';"
+  },
+  {
+   "file": "src/tests/unit/features/domain-skills/DomainSkillsPrintedEditable.test.tsx",
+   "line": 62,
+   "before": "import { DOMAIN_SKILLS } from '@/config/domainSkills';",
+   "after": "import { DOMAIN_SKILLS } from '@/modules/candidate-features/resume-core/domainSkills';"
+  },
+  {
+   "file": "src/tests/unit/features/domain-skills/DomainSkillsPrintedEditable.test.tsx",
+   "line": 63,
+   "before": "import { filterSkillsByDomain } from '@/app/(resume)/templates/skillsFilterByDomain';",
+   "after": "import { filterSkillsByDomain } from '@/modules/candidate-features/resume-builder/templates/skillsFilterByDomain';"
+  },
+  {
+   "file": "src/tests/unit/features/domain-skills/domainSkillsRoundTrip.test.ts",
+   "line": 13,
+   "before": "import { mapBackendSkillsToCategorized } from '@/app/(resume)/builder/creation/_context/ResumeContext';",
+   "after": "import { mapBackendSkillsToCategorized } from '@/modules/candidate-features/resume-builder/creation/_context/ResumeContext';"
+  },
+  {
+   "file": "src/tests/unit/features/domain-skills/domainSkillsRoundTrip.test.ts",
+   "line": 19,
+   "before": "} from '@/config/domainSkills';",
+   "after": "} from '@/modules/candidate-features/resume-core/domainSkills';"
+  },
+  {
+   "file": "src/tests/unit/features/domain-skills/domainSkillsRoundTrip.test.ts",
+   "line": 20,
+   "before": "import { filterSkillsByDomain } from '@/app/(resume)/templates/skillsFilterByDomain';",
+   "after": "import { filterSkillsByDomain } from '@/modules/candidate-features/resume-builder/templates/skillsFilterByDomain';"
+  },
+  {
+   "file": "src/tests/unit/features/domain-skills/domainTemplateFilters.test.ts",
+   "line": 19,
+   "before": "import { filterSkillsByDomain } from '@/app/(resume)/templates/skillsFilterByDomain';",
+   "after": "import { filterSkillsByDomain } from '@/modules/candidate-features/resume-builder/templates/skillsFilterByDomain';"
+  },
+  {
+   "file": "src/tests/unit/features/domain-skills/domainTemplateFilters.test.ts",
+   "line": 20,
+   "before": "import { getSectionOrderByDomainAndCareer } from '@/app/(resume)/templates/_utils/domainSectionOrder';",
+   "after": "import { getSectionOrderByDomainAndCareer } from '@/modules/candidate-features/resume-builder/templates/_utils/domainSectionOrder';"
+  },
+  {
+   "file": "src/tests/unit/features/domain-skills/domainTemplateFilters.test.ts",
+   "line": 21,
+   "before": "import { DOMAIN_SKILLS } from '@/config/domainSkills';",
+   "after": "import { DOMAIN_SKILLS } from '@/modules/candidate-features/resume-core/domainSkills';"
+  },
+  {
+   "file": "src/tests/unit/features/domain-skills/LastSkill.test.tsx",
+   "line": 47,
+   "before": "import Skills from '@/app/(resume)/builder/creation/_components/editor/sections/Skills';",
+   "after": "import Skills from '@/modules/candidate-features/resume-builder/creation/_components/editor/sections/Skills';"
+  },
+  {
+   "file": "src/tests/unit/features/domain-skills/PersonalInfoDomainFields.test.tsx",
+   "line": 26,
+   "before": "import PersonalInfo from '@/app/(resume)/builder/creation/_components/editor/sections/PersonalInfo';",
+   "after": "import PersonalInfo from '@/modules/candidate-features/resume-builder/creation/_components/editor/sections/PersonalInfo';"
+  },
+  {
+   "file": "src/tests/unit/features/domain-skills/ResumeLoaderAccountEmail.test.tsx",
+   "line": 20,
+   "before": "import { ResumeProvider, useResume } from '@/app/(resume)/builder/creation/_context/ResumeContext';",
+   "after": "import { ResumeProvider, useResume } from '@/modules/candidate-features/resume-builder/creation/_context/ResumeContext';"
+  },
+  {
+   "file": "src/tests/unit/features/domain-skills/ResumeLoaderAccountEmail.test.tsx",
+   "line": 21,
+   "before": "import { getResumeById, getDefaultTemplate } from '@/api/resumeApi';",
+   "after": "import { getResumeById, getDefaultTemplate } from '@/modules/candidate-features/resume-core/resumeApi';"
+  },
+  {
+   "file": "src/tests/unit/features/domain-skills/ResumeLoaderAccountEmail.test.tsx",
+   "line": 22,
+   "before": "import { getProfile } from '@/api/userApi';",
+   "after": "import { getProfile } from '@/modules/candidate-features/profile/userApi';"
+  },
+  {
+   "file": "src/tests/unit/features/domain-skills/skillBucketIds.test.ts",
+   "line": 12,
+   "before": "import { mapBackendSkillsToCategorized } from '@/app/(resume)/builder/creation/_context/ResumeContext';",
+   "after": "import { mapBackendSkillsToCategorized } from '@/modules/candidate-features/resume-builder/creation/_context/ResumeContext';"
+  },
+  {
+   "file": "src/tests/unit/features/domain-skills/skillBucketIds.test.ts",
+   "line": 19,
+   "before": "} from '@/config/domainSkills';",
+   "after": "} from '@/modules/candidate-features/resume-core/domainSkills';"
+  },
+  {
+   "file": "src/tests/unit/features/domain-skills/skillCategoryName.test.ts",
+   "line": 7,
+   "before": "} from '@/app/(resume)/builder/creation/_utils/skillCategoryName';",
+   "after": "} from '@/modules/candidate-features/resume-builder/creation/_utils/skillCategoryName';"
+  },
+  {
+   "file": "src/tests/unit/features/payments/PricingPage.test.tsx",
+   "line": 26,
+   "before": "vi.mock(\"@/hooks/useAuth\", () => ({",
+   "after": "vi.mock(\"@/modules/foundation/session-ui/useAuth\", () => ({"
+  },
+  {
+   "file": "src/tests/unit/features/profile/CertificationsSection.test.tsx",
+   "line": 55,
+   "before": "import CertificationsSection from '@/app/(user)/profile/_components/certifications/CertificationsSection';",
+   "after": "import CertificationsSection from '@/modules/candidate-features/profile/_components/certifications/CertificationsSection';"
+  },
+  {
+   "file": "src/tests/unit/features/profile/ConfirmDeleteModal.test.tsx",
+   "line": 17,
+   "before": "import ConfirmDeleteModal from '@/app/(user)/profile/_components/ConfirmDeleteModal';",
+   "after": "import ConfirmDeleteModal from '@/modules/candidate-features/profile/_components/ConfirmDeleteModal';"
+  },
+  {
+   "file": "src/tests/unit/features/profile/EducationSection.test.tsx",
+   "line": 54,
+   "before": "import EducationSection from '@/app/(user)/profile/_components/education/EducationSection';",
+   "after": "import EducationSection from '@/modules/candidate-features/profile/_components/education/EducationSection';"
+  },
+  {
+   "file": "src/tests/unit/features/profile/EmploymentInfoSection.test.tsx",
+   "line": 33,
+   "before": "vi.mock('@/contexts/DashboardContext', () => ({",
+   "after": "vi.mock('@/modules/b2c/dashboard/DashboardContext', () => ({"
+  },
+  {
+   "file": "src/tests/unit/features/profile/EmploymentInfoSection.test.tsx",
+   "line": 83,
+   "before": "import EmploymentInfoSection from '@/app/(user)/profile/_components/employmentInfo/EmploymentInfoSection';",
+   "after": "import EmploymentInfoSection from '@/modules/candidate-features/profile/_components/employmentInfo/EmploymentInfoSection';"
+  },
+  {
+   "file": "src/tests/unit/features/profile/EmploymentInfoSection.test.tsx",
+   "line": 84,
+   "before": "import type { ProfileData } from '@/app/(user)/profile/_types/ProfileData';",
+   "after": "import type { ProfileData } from '@/modules/candidate-features/profile/_types/ProfileData';"
+  },
+  {
+   "file": "src/tests/unit/features/profile/formatDate.test.ts",
+   "line": 14,
+   "before": "import { formatDateRange } from '@/utils/formatDate';",
+   "after": "import { formatDateRange } from '@/modules/foundation/utils/formatDate';"
+  },
+  {
+   "file": "src/tests/unit/features/profile/MainSection.test.tsx",
+   "line": 82,
+   "before": "vi.mock('@/components/EmailVerificationBanner', () => ({",
+   "after": "vi.mock('@/modules/foundation/session-ui/EmailVerificationBanner', () => ({"
+  },
+  {
+   "file": "src/tests/unit/features/profile/MainSection.test.tsx",
+   "line": 92,
+   "before": "import MainSection from '@/app/(user)/profile/_components/MainSection';",
+   "after": "import MainSection from '@/modules/candidate-features/profile/_components/MainSection';"
+  },
+  {
+   "file": "src/tests/unit/features/profile/PersonalInfoSection.test.tsx",
+   "line": 53,
+   "before": "import PersonalInfoSection from '@/app/(user)/profile/_components/PersonalInfoSection';",
+   "after": "import PersonalInfoSection from '@/modules/candidate-features/profile/_components/PersonalInfoSection';"
+  },
+  {
+   "file": "src/tests/unit/features/profile/PersonalInfoSection.test.tsx",
+   "line": 54,
+   "before": "import type { ProfileData } from '@/app/(user)/profile/_types/ProfileData';",
+   "after": "import type { ProfileData } from '@/modules/candidate-features/profile/_types/ProfileData';"
+  },
+  {
+   "file": "src/tests/unit/features/profile/ProfileTabsCollege.test.tsx",
+   "line": 8,
+   "before": "import { announceAccountChanged } from '@/lib/accountChange';",
+   "after": "import { announceAccountChanged } from '@/modules/foundation/session/accountChange';"
+  },
+  {
+   "file": "src/tests/unit/features/profile/ProfileTabsCollege.test.tsx",
+   "line": 35,
+   "before": "import ProfileTabs from '@/app/(user)/profile/_components/ProfileTabs';",
+   "after": "import ProfileTabs from '@/modules/candidate-features/profile/_components/ProfileTabs';"
+  },
+  {
+   "file": "src/tests/unit/features/profile/ProfileTabsCollege.test.tsx",
+   "line": 40,
+   "before": "import CollegeProfileSection, { facultyLabel } from '@/app/(user)/profile/_components/CollegeProfileSection';",
+   "after": "import CollegeProfileSection, { facultyLabel } from '@/modules/candidate-features/profile/_components/CollegeProfileSection';"
+  },
+  {
+   "file": "src/tests/unit/features/profile/ProjectsSection.test.tsx",
+   "line": 55,
+   "before": "import ProjectsSection from '@/app/(user)/profile/_components/projects/ProjectsSection';",
+   "after": "import ProjectsSection from '@/modules/candidate-features/profile/_components/projects/ProjectsSection';"
+  },
+  {
+   "file": "src/tests/unit/features/profile/resumeEmploymentStatus.test.tsx",
+   "line": 12,
+   "before": "import { mapResumeToProfile } from '@/app/(user)/profile/_utils/resumeMapper';",
+   "after": "import { mapResumeToProfile } from '@/modules/candidate-features/profile/_utils/resumeMapper';"
+  },
+  {
+   "file": "src/tests/unit/features/profile/resumeEmploymentStatus.test.tsx",
+   "line": 13,
+   "before": "import type { ResumeExtractResponse } from '@/api/resumeParsingApi';",
+   "after": "import type { ResumeExtractResponse } from '@/modules/candidate-features/resume-core/resumeParsingApi';"
+  },
+  {
+   "file": "src/tests/unit/features/profile/resumeEmploymentStatus.test.tsx",
+   "line": 38,
+   "before": "import { useResumeProfileFill } from '@/hooks/useResumeProfileFill';",
+   "after": "import { useResumeProfileFill } from '@/modules/candidate-features/profile/useResumeProfileFill';"
+  },
+  {
+   "file": "src/tests/unit/features/profile/ResumeSection.test.tsx",
+   "line": 47,
+   "before": "import ResumeSection from '@/app/(user)/profile/_components/ResumeSection';",
+   "after": "import ResumeSection from '@/modules/candidate-features/profile/_components/ResumeSection';"
+  },
+  {
+   "file": "src/tests/unit/features/profile/ResumeSection.test.tsx",
+   "line": 48,
+   "before": "import { useProfileContext } from '@/app/(user)/profile/context/ProfileContext';",
+   "after": "import { useProfileContext } from '@/modules/candidate-features/profile/context/ProfileContext';"
+  },
+  {
+   "file": "src/tests/unit/features/profile/RightSection.test.tsx",
+   "line": 52,
+   "before": "vi.mock('@/api/linkedinParsingApi', () => ({",
+   "after": "vi.mock('@/modules/candidate-features/profile/linkedinParsingApi', () => ({"
+  },
+  {
+   "file": "src/tests/unit/features/profile/RightSection.test.tsx",
+   "line": 87,
+   "before": "import RightSection from '@/app/(user)/profile/_components/RightSection';",
+   "after": "import RightSection from '@/modules/candidate-features/profile/_components/RightSection';"
+  },
+  {
+   "file": "src/tests/unit/features/profile/RightSection.test.tsx",
+   "line": 93,
+   "before": "} from '@/api/userApi';",
+   "after": "} from '@/modules/candidate-features/profile/userApi';"
+  },
+  {
+   "file": "src/tests/unit/features/profile/RightSection.test.tsx",
+   "line": 94,
+   "before": "import { extractResume } from '@/api/resumeParsingApi';",
+   "after": "import { extractResume } from '@/modules/candidate-features/resume-core/resumeParsingApi';"
+  },
+  {
+   "file": "src/tests/unit/features/profile/RightSection.test.tsx",
+   "line": 95,
+   "before": "import { mapResumeToProfile } from '@/app/(user)/profile/_utils/resumeMapper';",
+   "after": "import { mapResumeToProfile } from '@/modules/candidate-features/profile/_utils/resumeMapper';"
+  },
+  {
+   "file": "src/tests/unit/features/profile/SkillsSection.test.tsx",
+   "line": 54,
+   "before": "import SkillsSection from '@/app/(user)/profile/_components/SkillsSection';",
+   "after": "import SkillsSection from '@/modules/candidate-features/profile/_components/SkillsSection';"
+  },
+  {
+   "file": "src/tests/unit/features/profile/SkillsSection.test.tsx",
+   "line": 55,
+   "before": "import type { ProfileData } from '@/app/(user)/profile/_types/ProfileData';",
+   "after": "import type { ProfileData } from '@/modules/candidate-features/profile/_types/ProfileData';"
+  },
+  {
+   "file": "src/tests/unit/features/profile/WorkExperienceSection.test.tsx",
+   "line": 55,
+   "before": "import WorkExperienceSection from '@/app/(user)/profile/_components/experience/WorkExperienceSection';",
+   "after": "import WorkExperienceSection from '@/modules/candidate-features/profile/_components/experience/WorkExperienceSection';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-export/achievementsRender.test.tsx",
+   "line": 10,
+   "before": "import type { ResumeData, ResumeStyle } from '@/app/(resume)/builder/creation/_context/ResumeContext';",
+   "after": "import type { ResumeData, ResumeStyle } from '@/modules/candidate-features/resume-builder/creation/_context/ResumeContext';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-export/achievementsRender.test.tsx",
+   "line": 11,
+   "before": "import { mapParserOutputToBuilderData } from '@/utils/resumeMappers';",
+   "after": "import { mapParserOutputToBuilderData } from '@/modules/candidate-features/resume-core/resumeMappers';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-export/achievementsRender.test.tsx",
+   "line": 21,
+   "before": "import TemplateOne from '@/app/(resume)/builder/creation/_components/templates/TemplateOne';",
+   "after": "import TemplateOne from '@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateOne';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-export/achievementsRender.test.tsx",
+   "line": 22,
+   "before": "import TemplateTwo from '@/app/(resume)/builder/creation/_components/templates/TemplateTwo';",
+   "after": "import TemplateTwo from '@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateTwo';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-export/achievementsRender.test.tsx",
+   "line": 23,
+   "before": "import TemplateThree from '@/app/(resume)/builder/creation/_components/templates/TemplateThree';",
+   "after": "import TemplateThree from '@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateThree';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-export/achievementsRender.test.tsx",
+   "line": 24,
+   "before": "import TemplateFour from '@/app/(resume)/builder/creation/_components/templates/TemplateFour';",
+   "after": "import TemplateFour from '@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateFour';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-export/achievementsRender.test.tsx",
+   "line": 25,
+   "before": "import TemplateFive from '@/app/(resume)/builder/creation/_components/templates/TemplateFive';",
+   "after": "import TemplateFive from '@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateFive';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-export/achievementsRender.test.tsx",
+   "line": 26,
+   "before": "import Template1 from '@/app/(resume)/templates/Template1';",
+   "after": "import Template1 from '@/modules/candidate-features/resume-builder/templates/Template1';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-export/achievementsRender.test.tsx",
+   "line": 27,
+   "before": "import Template2 from '@/app/(resume)/templates/Template2';",
+   "after": "import Template2 from '@/modules/candidate-features/resume-builder/templates/Template2';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-export/achievementsRender.test.tsx",
+   "line": 28,
+   "before": "import Template3 from '@/app/(resume)/templates/Template3';",
+   "after": "import Template3 from '@/modules/candidate-features/resume-builder/templates/Template3';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-export/achievementsRender.test.tsx",
+   "line": 29,
+   "before": "import Template4 from '@/app/(resume)/templates/Template4';",
+   "after": "import Template4 from '@/modules/candidate-features/resume-builder/templates/Template4';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-export/builderTemplatesCustomSections.test.tsx",
+   "line": 11,
+   "before": "import type { CustomSection, ResumeData, ResumeStyle } from '@/app/(resume)/builder/creation/_context/ResumeContext';",
+   "after": "import type { CustomSection, ResumeData, ResumeStyle } from '@/modules/candidate-features/resume-builder/creation/_context/ResumeContext';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-export/builderTemplatesCustomSections.test.tsx",
+   "line": 22,
+   "before": "import TemplateOne from '@/app/(resume)/builder/creation/_components/templates/TemplateOne';",
+   "after": "import TemplateOne from '@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateOne';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-export/builderTemplatesCustomSections.test.tsx",
+   "line": 23,
+   "before": "import TemplateTwo from '@/app/(resume)/builder/creation/_components/templates/TemplateTwo';",
+   "after": "import TemplateTwo from '@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateTwo';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-export/builderTemplatesCustomSections.test.tsx",
+   "line": 24,
+   "before": "import TemplateThree from '@/app/(resume)/builder/creation/_components/templates/TemplateThree';",
+   "after": "import TemplateThree from '@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateThree';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-export/builderTemplatesCustomSections.test.tsx",
+   "line": 25,
+   "before": "import TemplateFour from '@/app/(resume)/builder/creation/_components/templates/TemplateFour';",
+   "after": "import TemplateFour from '@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateFour';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-export/builderTemplatesCustomSections.test.tsx",
+   "line": 26,
+   "before": "import TemplateFive from '@/app/(resume)/builder/creation/_components/templates/TemplateFive';",
+   "after": "import TemplateFive from '@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateFive';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-export/builderTemplatesEducationWeight.test.tsx",
+   "line": 9,
+   "before": "import type { ResumeData, ResumeStyle } from '@/app/(resume)/builder/creation/_context/ResumeContext';",
+   "after": "import type { ResumeData, ResumeStyle } from '@/modules/candidate-features/resume-builder/creation/_context/ResumeContext';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-export/builderTemplatesEducationWeight.test.tsx",
+   "line": 22,
+   "before": "import TemplateOne from '@/app/(resume)/builder/creation/_components/templates/TemplateOne';",
+   "after": "import TemplateOne from '@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateOne';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-export/builderTemplatesEducationWeight.test.tsx",
+   "line": 23,
+   "before": "import TemplateTwo from '@/app/(resume)/builder/creation/_components/templates/TemplateTwo';",
+   "after": "import TemplateTwo from '@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateTwo';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-export/builderTemplatesEducationWeight.test.tsx",
+   "line": 24,
+   "before": "import TemplateThree from '@/app/(resume)/builder/creation/_components/templates/TemplateThree';",
+   "after": "import TemplateThree from '@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateThree';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-export/builderTemplatesEducationWeight.test.tsx",
+   "line": 25,
+   "before": "import TemplateFour from '@/app/(resume)/builder/creation/_components/templates/TemplateFour';",
+   "after": "import TemplateFour from '@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateFour';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-export/builderTemplatesEducationWeight.test.tsx",
+   "line": 26,
+   "before": "import TemplateFive from '@/app/(resume)/builder/creation/_components/templates/TemplateFive';",
+   "after": "import TemplateFive from '@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateFive';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-export/coreCompetenciesRender.test.tsx",
+   "line": 14,
+   "before": "import Template1 from '@/app/(resume)/templates/Template1';",
+   "after": "import Template1 from '@/modules/candidate-features/resume-builder/templates/Template1';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-export/coreCompetenciesRender.test.tsx",
+   "line": 15,
+   "before": "import Template2 from '@/app/(resume)/templates/Template2';",
+   "after": "import Template2 from '@/modules/candidate-features/resume-builder/templates/Template2';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-export/coreCompetenciesRender.test.tsx",
+   "line": 16,
+   "before": "import Template3 from '@/app/(resume)/templates/Template3';",
+   "after": "import Template3 from '@/modules/candidate-features/resume-builder/templates/Template3';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-export/coreCompetenciesRender.test.tsx",
+   "line": 17,
+   "before": "import Template4 from '@/app/(resume)/templates/Template4';",
+   "after": "import Template4 from '@/modules/candidate-features/resume-builder/templates/Template4';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-export/coreCompetenciesRender.test.tsx",
+   "line": 18,
+   "before": "import type { CustomSection, ResumeData, ResumeStyle } from '@/app/(resume)/builder/creation/_context/ResumeContext';",
+   "after": "import type { CustomSection, ResumeData, ResumeStyle } from '@/modules/candidate-features/resume-builder/creation/_context/ResumeContext';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-export/everyFieldRender.test.tsx",
+   "line": 9,
+   "before": "import type { ResumeData, ResumeStyle } from '@/app/(resume)/builder/creation/_context/ResumeContext';",
+   "after": "import type { ResumeData, ResumeStyle } from '@/modules/candidate-features/resume-builder/creation/_context/ResumeContext';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-export/everyFieldRender.test.tsx",
+   "line": 10,
+   "before": "import { mapParserOutputToBuilderData } from '@/utils/resumeMappers';",
+   "after": "import { mapParserOutputToBuilderData } from '@/modules/candidate-features/resume-core/resumeMappers';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-export/everyFieldRender.test.tsx",
+   "line": 25,
+   "before": "import TemplateOne from '@/app/(resume)/builder/creation/_components/templates/TemplateOne';",
+   "after": "import TemplateOne from '@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateOne';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-export/everyFieldRender.test.tsx",
+   "line": 26,
+   "before": "import TemplateTwo from '@/app/(resume)/builder/creation/_components/templates/TemplateTwo';",
+   "after": "import TemplateTwo from '@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateTwo';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-export/everyFieldRender.test.tsx",
+   "line": 27,
+   "before": "import TemplateThree from '@/app/(resume)/builder/creation/_components/templates/TemplateThree';",
+   "after": "import TemplateThree from '@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateThree';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-export/everyFieldRender.test.tsx",
+   "line": 28,
+   "before": "import TemplateFour from '@/app/(resume)/builder/creation/_components/templates/TemplateFour';",
+   "after": "import TemplateFour from '@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateFour';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-export/everyFieldRender.test.tsx",
+   "line": 29,
+   "before": "import TemplateFive from '@/app/(resume)/builder/creation/_components/templates/TemplateFive';",
+   "after": "import TemplateFive from '@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateFive';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-export/everyFieldRender.test.tsx",
+   "line": 30,
+   "before": "import Template1 from '@/app/(resume)/templates/Template1';",
+   "after": "import Template1 from '@/modules/candidate-features/resume-builder/templates/Template1';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-export/everyFieldRender.test.tsx",
+   "line": 31,
+   "before": "import Template2 from '@/app/(resume)/templates/Template2';",
+   "after": "import Template2 from '@/modules/candidate-features/resume-builder/templates/Template2';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-export/everyFieldRender.test.tsx",
+   "line": 32,
+   "before": "import Template3 from '@/app/(resume)/templates/Template3';",
+   "after": "import Template3 from '@/modules/candidate-features/resume-builder/templates/Template3';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-export/everyFieldRender.test.tsx",
+   "line": 33,
+   "before": "import Template4 from '@/app/(resume)/templates/Template4';",
+   "after": "import Template4 from '@/modules/candidate-features/resume-builder/templates/Template4';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-export/languagesRender.test.tsx",
+   "line": 9,
+   "before": "import type { ResumeData, ResumeStyle } from '@/app/(resume)/builder/creation/_context/ResumeContext';",
+   "after": "import type { ResumeData, ResumeStyle } from '@/modules/candidate-features/resume-builder/creation/_context/ResumeContext';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-export/languagesRender.test.tsx",
+   "line": 10,
+   "before": "import { mapParserOutputToBuilderData } from '@/utils/resumeMappers';",
+   "after": "import { mapParserOutputToBuilderData } from '@/modules/candidate-features/resume-core/resumeMappers';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-export/languagesRender.test.tsx",
+   "line": 20,
+   "before": "import TemplateOne from '@/app/(resume)/builder/creation/_components/templates/TemplateOne';",
+   "after": "import TemplateOne from '@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateOne';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-export/languagesRender.test.tsx",
+   "line": 21,
+   "before": "import TemplateTwo from '@/app/(resume)/builder/creation/_components/templates/TemplateTwo';",
+   "after": "import TemplateTwo from '@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateTwo';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-export/languagesRender.test.tsx",
+   "line": 22,
+   "before": "import TemplateThree from '@/app/(resume)/builder/creation/_components/templates/TemplateThree';",
+   "after": "import TemplateThree from '@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateThree';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-export/languagesRender.test.tsx",
+   "line": 23,
+   "before": "import TemplateFour from '@/app/(resume)/builder/creation/_components/templates/TemplateFour';",
+   "after": "import TemplateFour from '@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateFour';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-export/languagesRender.test.tsx",
+   "line": 24,
+   "before": "import TemplateFive from '@/app/(resume)/builder/creation/_components/templates/TemplateFive';",
+   "after": "import TemplateFive from '@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateFive';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-export/languagesRender.test.tsx",
+   "line": 25,
+   "before": "import Template1 from '@/app/(resume)/templates/Template1';",
+   "after": "import Template1 from '@/modules/candidate-features/resume-builder/templates/Template1';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-export/languagesRender.test.tsx",
+   "line": 26,
+   "before": "import Template2 from '@/app/(resume)/templates/Template2';",
+   "after": "import Template2 from '@/modules/candidate-features/resume-builder/templates/Template2';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-export/languagesRender.test.tsx",
+   "line": 27,
+   "before": "import Template3 from '@/app/(resume)/templates/Template3';",
+   "after": "import Template3 from '@/modules/candidate-features/resume-builder/templates/Template3';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-export/languagesRender.test.tsx",
+   "line": 28,
+   "before": "import Template4 from '@/app/(resume)/templates/Template4';",
+   "after": "import Template4 from '@/modules/candidate-features/resume-builder/templates/Template4';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-export/otherSectionsRender.test.tsx",
+   "line": 10,
+   "before": "import type { ResumeData, ResumeStyle } from '@/app/(resume)/builder/creation/_context/ResumeContext';",
+   "after": "import type { ResumeData, ResumeStyle } from '@/modules/candidate-features/resume-builder/creation/_context/ResumeContext';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-export/otherSectionsRender.test.tsx",
+   "line": 11,
+   "before": "import { mapParserOutputToBuilderData } from '@/utils/resumeMappers';",
+   "after": "import { mapParserOutputToBuilderData } from '@/modules/candidate-features/resume-core/resumeMappers';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-export/otherSectionsRender.test.tsx",
+   "line": 21,
+   "before": "import TemplateOne from '@/app/(resume)/builder/creation/_components/templates/TemplateOne';",
+   "after": "import TemplateOne from '@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateOne';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-export/otherSectionsRender.test.tsx",
+   "line": 22,
+   "before": "import TemplateTwo from '@/app/(resume)/builder/creation/_components/templates/TemplateTwo';",
+   "after": "import TemplateTwo from '@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateTwo';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-export/otherSectionsRender.test.tsx",
+   "line": 23,
+   "before": "import TemplateThree from '@/app/(resume)/builder/creation/_components/templates/TemplateThree';",
+   "after": "import TemplateThree from '@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateThree';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-export/otherSectionsRender.test.tsx",
+   "line": 24,
+   "before": "import TemplateFour from '@/app/(resume)/builder/creation/_components/templates/TemplateFour';",
+   "after": "import TemplateFour from '@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateFour';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-export/otherSectionsRender.test.tsx",
+   "line": 25,
+   "before": "import TemplateFive from '@/app/(resume)/builder/creation/_components/templates/TemplateFive';",
+   "after": "import TemplateFive from '@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateFive';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-export/otherSectionsRender.test.tsx",
+   "line": 26,
+   "before": "import Template1 from '@/app/(resume)/templates/Template1';",
+   "after": "import Template1 from '@/modules/candidate-features/resume-builder/templates/Template1';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-export/otherSectionsRender.test.tsx",
+   "line": 27,
+   "before": "import Template2 from '@/app/(resume)/templates/Template2';",
+   "after": "import Template2 from '@/modules/candidate-features/resume-builder/templates/Template2';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-export/otherSectionsRender.test.tsx",
+   "line": 28,
+   "before": "import Template3 from '@/app/(resume)/templates/Template3';",
+   "after": "import Template3 from '@/modules/candidate-features/resume-builder/templates/Template3';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-export/otherSectionsRender.test.tsx",
+   "line": 29,
+   "before": "import Template4 from '@/app/(resume)/templates/Template4';",
+   "after": "import Template4 from '@/modules/candidate-features/resume-builder/templates/Template4';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-export/plainStringSectionsRender.test.tsx",
+   "line": 9,
+   "before": "import type { ResumeData, ResumeStyle } from '@/app/(resume)/builder/creation/_context/ResumeContext';",
+   "after": "import type { ResumeData, ResumeStyle } from '@/modules/candidate-features/resume-builder/creation/_context/ResumeContext';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-export/plainStringSectionsRender.test.tsx",
+   "line": 10,
+   "before": "import { mapParserOutputToBuilderData } from '@/utils/resumeMappers';",
+   "after": "import { mapParserOutputToBuilderData } from '@/modules/candidate-features/resume-core/resumeMappers';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-export/plainStringSectionsRender.test.tsx",
+   "line": 22,
+   "before": "import TemplateOne from '@/app/(resume)/builder/creation/_components/templates/TemplateOne';",
+   "after": "import TemplateOne from '@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateOne';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-export/plainStringSectionsRender.test.tsx",
+   "line": 23,
+   "before": "import TemplateTwo from '@/app/(resume)/builder/creation/_components/templates/TemplateTwo';",
+   "after": "import TemplateTwo from '@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateTwo';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-export/plainStringSectionsRender.test.tsx",
+   "line": 24,
+   "before": "import TemplateThree from '@/app/(resume)/builder/creation/_components/templates/TemplateThree';",
+   "after": "import TemplateThree from '@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateThree';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-export/plainStringSectionsRender.test.tsx",
+   "line": 25,
+   "before": "import TemplateFour from '@/app/(resume)/builder/creation/_components/templates/TemplateFour';",
+   "after": "import TemplateFour from '@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateFour';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-export/plainStringSectionsRender.test.tsx",
+   "line": 26,
+   "before": "import TemplateFive from '@/app/(resume)/builder/creation/_components/templates/TemplateFive';",
+   "after": "import TemplateFive from '@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateFive';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-export/plainStringSectionsRender.test.tsx",
+   "line": 27,
+   "before": "import Template1 from '@/app/(resume)/templates/Template1';",
+   "after": "import Template1 from '@/modules/candidate-features/resume-builder/templates/Template1';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-export/plainStringSectionsRender.test.tsx",
+   "line": 28,
+   "before": "import Template2 from '@/app/(resume)/templates/Template2';",
+   "after": "import Template2 from '@/modules/candidate-features/resume-builder/templates/Template2';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-export/plainStringSectionsRender.test.tsx",
+   "line": 29,
+   "before": "import Template3 from '@/app/(resume)/templates/Template3';",
+   "after": "import Template3 from '@/modules/candidate-features/resume-builder/templates/Template3';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-export/plainStringSectionsRender.test.tsx",
+   "line": 30,
+   "before": "import Template4 from '@/app/(resume)/templates/Template4';",
+   "after": "import Template4 from '@/modules/candidate-features/resume-builder/templates/Template4';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-export/strengthsRender.test.tsx",
+   "line": 11,
+   "before": "import type { ResumeData, ResumeStyle } from '@/app/(resume)/builder/creation/_context/ResumeContext';",
+   "after": "import type { ResumeData, ResumeStyle } from '@/modules/candidate-features/resume-builder/creation/_context/ResumeContext';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-export/strengthsRender.test.tsx",
+   "line": 12,
+   "before": "import { mapParserOutputToBuilderData } from '@/utils/resumeMappers';",
+   "after": "import { mapParserOutputToBuilderData } from '@/modules/candidate-features/resume-core/resumeMappers';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-export/strengthsRender.test.tsx",
+   "line": 24,
+   "before": "import TemplateOne from '@/app/(resume)/builder/creation/_components/templates/TemplateOne';",
+   "after": "import TemplateOne from '@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateOne';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-export/strengthsRender.test.tsx",
+   "line": 25,
+   "before": "import TemplateTwo from '@/app/(resume)/builder/creation/_components/templates/TemplateTwo';",
+   "after": "import TemplateTwo from '@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateTwo';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-export/strengthsRender.test.tsx",
+   "line": 26,
+   "before": "import TemplateThree from '@/app/(resume)/builder/creation/_components/templates/TemplateThree';",
+   "after": "import TemplateThree from '@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateThree';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-export/strengthsRender.test.tsx",
+   "line": 27,
+   "before": "import TemplateFour from '@/app/(resume)/builder/creation/_components/templates/TemplateFour';",
+   "after": "import TemplateFour from '@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateFour';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-export/strengthsRender.test.tsx",
+   "line": 28,
+   "before": "import TemplateFive from '@/app/(resume)/builder/creation/_components/templates/TemplateFive';",
+   "after": "import TemplateFive from '@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateFive';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-export/strengthsRender.test.tsx",
+   "line": 29,
+   "before": "import Template1 from '@/app/(resume)/templates/Template1';",
+   "after": "import Template1 from '@/modules/candidate-features/resume-builder/templates/Template1';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-export/strengthsRender.test.tsx",
+   "line": 30,
+   "before": "import Template2 from '@/app/(resume)/templates/Template2';",
+   "after": "import Template2 from '@/modules/candidate-features/resume-builder/templates/Template2';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-export/strengthsRender.test.tsx",
+   "line": 31,
+   "before": "import Template3 from '@/app/(resume)/templates/Template3';",
+   "after": "import Template3 from '@/modules/candidate-features/resume-builder/templates/Template3';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-export/strengthsRender.test.tsx",
+   "line": 32,
+   "before": "import Template4 from '@/app/(resume)/templates/Template4';",
+   "after": "import Template4 from '@/modules/candidate-features/resume-builder/templates/Template4';"
+  },
+  {
+   "file": "src/tests/unit/features/settings/SettingsPage.test.tsx",
+   "line": 15,
+   "before": "vi.mock('@/api/userApi', () => ({",
+   "after": "vi.mock('@/modules/candidate-features/profile/userApi', () => ({"
+  },
+  {
+   "file": "src/tests/unit/features/support/ConversationHistorySection.test.tsx",
+   "line": 21,
+   "before": "import ConversationHistorySection from '@/app/(user)/dashboard/support-history/_components/ConversationHistorySection';",
+   "after": "import ConversationHistorySection from '@/modules/b2c/dashboard/components/support-history/ConversationHistorySection';"
+  },
+  {
+   "file": "src/tests/unit/features/support/MyTicketsSection.test.tsx",
+   "line": 21,
+   "before": "import MyTicketsSection from '@/app/(user)/dashboard/support-history/_components/MyTicketsSection';",
+   "after": "import MyTicketsSection from '@/modules/b2c/dashboard/components/support-history/MyTicketsSection';"
+  },
+  {
+   "file": "src/tests/unit/features/support/SupportHistoryPage.test.tsx",
+   "line": 35,
+   "before": "vi.mock('@/api/userApi', () => ({",
+   "after": "vi.mock('@/modules/candidate-features/profile/userApi', () => ({"
+  },
+  {
+   "file": "src/tests/unit/features/support/SupportTicketPortalPage.test.tsx",
+   "line": 40,
+   "before": "vi.mock('@/api/chatbotAuth', () => ({",
+   "after": "vi.mock('@/modules/foundation/session/chatbotAuth', () => ({"
+  },
+  {
+   "file": "src/tests/unit/features/support/SupportTicketPortalPage.test.tsx",
+   "line": 45,
+   "before": "vi.mock('@/api/userApi', () => ({",
+   "after": "vi.mock('@/modules/candidate-features/profile/userApi', () => ({"
+  },
+  {
+   "file": "src/tests/unit/features/support/SupportTicketPortalPage.test.tsx",
+   "line": 53,
+   "before": "vi.mock('@/api/chatbotApi', () => ({",
+   "after": "vi.mock('@/modules/b2c/support-chat/chatbotApi', () => ({"
+  },
+  {
+   "file": "src/tests/unit/features/support/ticketView.test.ts",
+   "line": 2,
+   "before": "import type { SupportTicket } from '@/api/chatbotApi';",
+   "after": "import type { SupportTicket } from '@/modules/b2c/support-chat/chatbotApi';"
+  },
+  {
+   "file": "src/tests/unit/features/support/ticketView.test.ts",
+   "line": 10,
+   "before": "} from '@/app/(user)/dashboard/support-history/_components/ticketView';",
+   "after": "} from '@/modules/b2c/dashboard/components/support-history/ticketView';"
+  },
+  {
+   "file": "src/tests/unit/features/templates-catalogues/BrowseTemplatesPage.test.tsx",
+   "line": 30,
+   "before": "vi.mock('@/components/SignUpModal', () => ({",
+   "after": "vi.mock('@/modules/foundation/session-ui/SignUpModal', () => ({"
+  },
+  {
+   "file": "src/tests/unit/features/templates-catalogues/CatalogueApiOnlyKeys.test.tsx",
+   "line": 75,
+   "before": "vi.mock('@/app/(resume)/templates/_components/CategorySidebar', () => ({ default: () => null }));",
+   "after": "vi.mock('@/modules/candidate-features/resume-builder/templates/_components/CategorySidebar', () => ({ default: () => null }));"
+  },
+  {
+   "file": "src/tests/unit/features/templates-catalogues/CatalogueApiOnlyKeys.test.tsx",
+   "line": 76,
+   "before": "vi.mock('@/app/(resume)/templates/_components/DomainTemplatesModal', () => ({ default: () => null }));",
+   "after": "vi.mock('@/modules/candidate-features/resume-builder/templates/_components/DomainTemplatesModal', () => ({ default: () => null }));"
+  },
+  {
+   "file": "src/tests/unit/features/templates-catalogues/CatalogueApiOnlyKeys.test.tsx",
+   "line": 77,
+   "before": "vi.mock('@/app/(resume)/templates/_components/DomainCard', () => ({ default: () => null }));",
+   "after": "vi.mock('@/modules/candidate-features/resume-builder/templates/_components/DomainCard', () => ({ default: () => null }));"
+  },
+  {
+   "file": "src/tests/unit/features/templates-catalogues/CatalogueApiOnlyKeys.test.tsx",
+   "line": 78,
+   "before": "vi.mock('@/app/(resume)/templates/Template1', () => ({ default: () => null }));",
+   "after": "vi.mock('@/modules/candidate-features/resume-builder/templates/Template1', () => ({ default: () => null }));"
+  },
+  {
+   "file": "src/tests/unit/features/templates-catalogues/CatalogueApiOnlyKeys.test.tsx",
+   "line": 83,
+   "before": "import CatalogueTab from '@/app/(resume)/builder/creation/_components/templates/CatalogueTab';",
+   "after": "import CatalogueTab from '@/modules/candidate-features/resume-builder/creation/_components/templates/CatalogueTab';"
+  },
+  {
+   "file": "src/tests/unit/features/templates-catalogues/catalogueRequests.test.ts",
+   "line": 22,
+   "before": "import { useCatalogues } from '@/hooks/useCatalogues';",
+   "after": "import { useCatalogues } from '@/modules/candidate-features/resume-core/hooks/useCatalogues';"
+  },
+  {
+   "file": "src/tests/unit/features/templates-catalogues/catalogueRequests.test.ts",
+   "line": 23,
+   "before": "import * as resumeApi from '@/api/resumeApi';",
+   "after": "import * as resumeApi from '@/modules/candidate-features/resume-core/resumeApi';"
+  },
+  {
+   "file": "src/tests/unit/features/templates-catalogues/CatalogueTab.test.tsx",
+   "line": 50,
+   "before": "import CatalogueTab from '@/app/(resume)/builder/creation/_components/templates/CatalogueTab';",
+   "after": "import CatalogueTab from '@/modules/candidate-features/resume-builder/creation/_components/templates/CatalogueTab';"
+  },
+  {
+   "file": "src/tests/unit/features/templates-catalogues/CatalogueTab.test.tsx",
+   "line": 51,
+   "before": "import { STYLE_CATALOGUES } from '@/app/(resume)/builder/creation/_utils/templateStyles';",
+   "after": "import { STYLE_CATALOGUES } from '@/modules/candidate-features/resume-builder/creation/_utils/templateStyles';"
+  },
+  {
+   "file": "src/tests/unit/features/templates-catalogues/CatalogueTabApiCatalogues.test.tsx",
+   "line": 57,
+   "before": "import CatalogueTab from '@/app/(resume)/builder/creation/_components/templates/CatalogueTab';",
+   "after": "import CatalogueTab from '@/modules/candidate-features/resume-builder/creation/_components/templates/CatalogueTab';"
+  },
+  {
+   "file": "src/tests/unit/features/templates-catalogues/CatalogueTabApply.test.tsx",
+   "line": 39,
+   "before": "import CatalogueTab from '@/app/(resume)/builder/creation/_components/templates/CatalogueTab';",
+   "after": "import CatalogueTab from '@/modules/candidate-features/resume-builder/creation/_components/templates/CatalogueTab';"
+  },
+  {
+   "file": "src/tests/unit/features/templates-catalogues/CatalogueTabEnhanced.test.tsx",
+   "line": 50,
+   "before": "import CatalogueTab from '@/app/(resume)/builder/creation/_components/templates/CatalogueTab';",
+   "after": "import CatalogueTab from '@/modules/candidate-features/resume-builder/creation/_components/templates/CatalogueTab';"
+  },
+  {
+   "file": "src/tests/unit/features/templates-catalogues/CatalogueTabNoStyle.test.tsx",
+   "line": 38,
+   "before": "import CatalogueTab from '@/app/(resume)/builder/creation/_components/templates/CatalogueTab';",
+   "after": "import CatalogueTab from '@/modules/candidate-features/resume-builder/creation/_components/templates/CatalogueTab';"
+  },
+  {
+   "file": "src/tests/unit/features/templates-catalogues/DomainTemplatesModal.test.tsx",
+   "line": 33,
+   "before": "import DomainTemplatesModal from '@/app/(resume)/templates/_components/DomainTemplatesModal';",
+   "after": "import DomainTemplatesModal from '@/modules/candidate-features/resume-builder/templates/_components/DomainTemplatesModal';"
+  },
+  {
+   "file": "src/tests/unit/features/templates-catalogues/DomainTemplatesModalThumbnails.test.tsx",
+   "line": 26,
+   "before": "import DomainTemplatesModal from '@/app/(resume)/templates/_components/DomainTemplatesModal';",
+   "after": "import DomainTemplatesModal from '@/modules/candidate-features/resume-builder/templates/_components/DomainTemplatesModal';"
+  },
+  {
+   "file": "src/tests/unit/features/templates-catalogues/getTemplateById.test.ts",
+   "line": 25,
+   "before": "import * as resumeApi from '@/api/resumeApi';",
+   "after": "import * as resumeApi from '@/modules/candidate-features/resume-core/resumeApi';"
+  },
+  {
+   "file": "src/tests/unit/features/templates-catalogues/getTemplatesByCategory.contract.test.ts",
+   "line": 27,
+   "before": "import { getTemplatesByCategory, getTemplatesForRegion } from '@/api/resumeApi';",
+   "after": "import { getTemplatesByCategory, getTemplatesForRegion } from '@/modules/candidate-features/resume-core/resumeApi';"
+  },
+  {
+   "file": "src/tests/unit/features/templates-catalogues/handleApplyTemplate.test.tsx",
+   "line": 57,
+   "before": "import DomainTemplatesModal from '@/app/(resume)/templates/_components/DomainTemplatesModal';",
+   "after": "import DomainTemplatesModal from '@/modules/candidate-features/resume-builder/templates/_components/DomainTemplatesModal';"
+  },
+  {
+   "file": "src/tests/unit/features/templates-catalogues/StyleLayoutSettings.test.tsx",
+   "line": 8,
+   "before": "import { appendLayoutParams } from '@/api/layoutOptions';",
+   "after": "import { appendLayoutParams } from '@/modules/candidate-features/resume-core/layoutOptions';"
+  },
+  {
+   "file": "src/tests/unit/features/templates-catalogues/StyleLayoutSettings.test.tsx",
+   "line": 24,
+   "before": "import CatalogueTab from '@/app/(resume)/builder/creation/_components/templates/CatalogueTab';",
+   "after": "import CatalogueTab from '@/modules/candidate-features/resume-builder/creation/_components/templates/CatalogueTab';"
+  },
+  {
+   "file": "src/tests/unit/features/templates-catalogues/TemplatePreviewRendererFallback.test.tsx",
+   "line": 10,
+   "before": "import TemplatePreviewRenderer from '@/components/templates/TemplatePreviewRenderer';",
+   "after": "import TemplatePreviewRenderer from '@/modules/candidate-features/resume-core/components/templates/TemplatePreviewRenderer';"
+  },
+  {
+   "file": "src/tests/unit/features/templates-catalogues/TemplatePreviewRendererFlush.test.tsx",
+   "line": 8,
+   "before": "import TemplatePreviewRenderer from '@/components/templates/TemplatePreviewRenderer';",
+   "after": "import TemplatePreviewRenderer from '@/modules/candidate-features/resume-core/components/templates/TemplatePreviewRenderer';"
+  },
+  {
+   "file": "src/tests/unit/features/templates-catalogues/TemplatesPageCatalogueSelect.test.tsx",
+   "line": 53,
+   "before": "vi.mock('@/hooks/useCatalogues', () => ({",
+   "after": "vi.mock('@/modules/candidate-features/resume-core/hooks/useCatalogues', () => ({"
+  },
+  {
+   "file": "src/tests/unit/features/templates-catalogues/TemplatesPageCatalogueSelect.test.tsx",
+   "line": 65,
+   "before": "vi.mock('@/app/browse-templates/_components/CatalogueThumbnail', () => ({",
+   "after": "vi.mock('@/modules/candidate-features/resume-builder/browse-templates/_components/CatalogueThumbnail', () => ({"
+  },
+  {
+   "file": "src/tests/unit/features/templates-catalogues/TemplatesPageCatalogueSelect.test.tsx",
+   "line": 73,
+   "before": "vi.mock('@/app/(resume)/templates/_components/CategorySidebar', () => ({",
+   "after": "vi.mock('@/modules/candidate-features/resume-builder/templates/_components/CategorySidebar', () => ({"
+  },
+  {
+   "file": "src/tests/unit/features/templates-catalogues/TemplatesPageCatalogueSelect.test.tsx",
+   "line": 81,
+   "before": "vi.mock('@/app/(resume)/templates/_components/DomainTemplatesModal', () => ({",
+   "after": "vi.mock('@/modules/candidate-features/resume-builder/templates/_components/DomainTemplatesModal', () => ({"
+  },
+  {
+   "file": "src/tests/unit/features/templates-catalogues/TemplatesPageCatalogueSelect.test.tsx",
+   "line": 84,
+   "before": "vi.mock('@/app/(resume)/templates/_components/DomainCard', () => ({",
+   "after": "vi.mock('@/modules/candidate-features/resume-builder/templates/_components/DomainCard', () => ({"
+  },
+  {
+   "file": "src/tests/unit/features/templates-catalogues/TemplatesPageCatalogueSelect.test.tsx",
+   "line": 89,
+   "before": "vi.mock('@/app/(resume)/templates/Template1', () => ({ default: () => null }));",
+   "after": "vi.mock('@/modules/candidate-features/resume-builder/templates/Template1', () => ({ default: () => null }));"
+  },
+  {
+   "file": "src/tests/unit/features/templates-catalogues/TemplatesPageRegion.test.tsx",
+   "line": 31,
+   "before": "vi.mock('@/hooks/useCatalogues', () => ({",
+   "after": "vi.mock('@/modules/candidate-features/resume-core/hooks/useCatalogues', () => ({"
+  },
+  {
+   "file": "src/tests/unit/features/templates-catalogues/TemplatesPageRegion.test.tsx",
+   "line": 43,
+   "before": "vi.mock('@/app/browse-templates/_components/CatalogueThumbnail', () => ({",
+   "after": "vi.mock('@/modules/candidate-features/resume-builder/browse-templates/_components/CatalogueThumbnail', () => ({"
+  },
+  {
+   "file": "src/tests/unit/features/templates-catalogues/TemplatesPageRegion.test.tsx",
+   "line": 48,
+   "before": "vi.mock('@/app/(resume)/templates/_components/CategorySidebar', () => ({",
+   "after": "vi.mock('@/modules/candidate-features/resume-builder/templates/_components/CategorySidebar', () => ({"
+  },
+  {
+   "file": "src/tests/unit/features/templates-catalogues/TemplatesPageRegion.test.tsx",
+   "line": 56,
+   "before": "vi.mock('@/app/(resume)/templates/_components/DomainTemplatesModal', () => ({",
+   "after": "vi.mock('@/modules/candidate-features/resume-builder/templates/_components/DomainTemplatesModal', () => ({"
+  },
+  {
+   "file": "src/tests/unit/features/templates-catalogues/TemplatesPageRegion.test.tsx",
+   "line": 59,
+   "before": "vi.mock('@/app/(resume)/templates/_components/DomainCard', () => ({",
+   "after": "vi.mock('@/modules/candidate-features/resume-builder/templates/_components/DomainCard', () => ({"
+  },
+  {
+   "file": "src/tests/unit/features/templates-catalogues/TemplatesPageRegion.test.tsx",
+   "line": 64,
+   "before": "vi.mock('@/app/(resume)/templates/Template1', () => ({ default: () => null }));",
+   "after": "vi.mock('@/modules/candidate-features/resume-builder/templates/Template1', () => ({ default: () => null }));"
+  },
+  {
+   "file": "src/tests/unit/features/templates-catalogues/TemplatesTab.test.tsx",
+   "line": 13,
+   "before": "import { sectionOrderKey, sectionOrderSeedKey } from '@/app/(resume)/builder/creation/_lib/sectionOrderStorage';",
+   "after": "import { sectionOrderKey, sectionOrderSeedKey } from '@/modules/candidate-features/resume-builder/creation/_lib/sectionOrderStorage';"
+  },
+  {
+   "file": "src/tests/unit/features/templates-catalogues/TemplatesTab.test.tsx",
+   "line": 127,
+   "before": "import TemplatesTab from '@/app/(resume)/builder/creation/_components/templates/TemplatesTab';",
+   "after": "import TemplatesTab from '@/modules/candidate-features/resume-builder/creation/_components/templates/TemplatesTab';"
+  },
+  {
+   "file": "src/tests/unit/features/templates-catalogues/TemplatesTabPreviewFetch.test.tsx",
+   "line": 52,
+   "before": "import TemplatesTab from '@/app/(resume)/builder/creation/_components/templates/TemplatesTab';",
+   "after": "import TemplatesTab from '@/modules/candidate-features/resume-builder/creation/_components/templates/TemplatesTab';"
+  },
+  {
+   "file": "src/tests/unit/observability/clientErrorReporter.test.ts",
+   "line": 11,
+   "before": "import { classifyClientError, isChunkLoadError } from '@/lib/observability/clientErrorKind';",
+   "after": "import { classifyClientError, isChunkLoadError } from '@/modules/foundation/tracing/clientErrorKind';"
+  },
+  {
+   "file": "src/tests/unit/observability/clientErrorRoute.test.ts",
+   "line": 13,
+   "before": "} from '@/lib/observability/clientErrorLimits';",
+   "after": "} from '@/modules/foundation/tracing/clientErrorLimits';"
+  },
+  {
+   "file": "src/tests/unit/observability/clientErrorRoute.test.ts",
+   "line": 14,
+   "before": "import { CLIENT_ERROR_KINDS } from '@/lib/observability/clientErrorKind';",
+   "after": "import { CLIENT_ERROR_KINDS } from '@/modules/foundation/tracing/clientErrorKind';"
+  },
+  {
+   "file": "src/tests/unit/observability/clientErrorRoute.test.ts",
+   "line": 15,
+   "before": "import { getWebMetrics, resetWebMetricsForTests } from '@/lib/observability/registry';",
+   "after": "import { getWebMetrics, resetWebMetricsForTests } from '@/modules/foundation/tracing/registry';"
+  },
+  {
+   "file": "src/tests/unit/observability/metricsRoute.test.ts",
+   "line": 8,
+   "before": "import { resetWebMetricsForTests } from '@/lib/observability/registry';",
+   "after": "import { resetWebMetricsForTests } from '@/modules/foundation/tracing/registry';"
+  },
+  {
+   "file": "src/tests/unit/observability/metricsRoute.test.ts",
+   "line": 9,
+   "before": "import { MIN_SCRAPE_TOKEN_LENGTH, checkScrapeAuth } from '@/lib/observability/scrapeAuth';",
+   "after": "import { MIN_SCRAPE_TOKEN_LENGTH, checkScrapeAuth } from '@/modules/foundation/tracing/scrapeAuth';"
+  },
+  {
+   "file": "src/tests/unit/observability/metricsRoute.test.ts",
+   "line": 87,
+   "before": "    const { buildLabel } = await import('@/lib/observability/registry');",
+   "after": "    const { buildLabel } = await import('@/modules/foundation/tracing/registry');"
+  },
+  {
+   "file": "src/tests/unit/observability/withApiMetrics.test.ts",
+   "line": 9,
+   "before": "import { getWebMetrics, resetWebMetricsForTests } from '@/lib/observability/registry';",
+   "after": "import { getWebMetrics, resetWebMetricsForTests } from '@/modules/foundation/tracing/registry';"
+  },
+  {
+   "file": "src/tests/unit/observability/withApiMetrics.test.ts",
+   "line": 10,
+   "before": "import { statusFromThrown, withApiMetrics } from '@/lib/observability/withApiMetrics';",
+   "after": "import { statusFromThrown, withApiMetrics } from '@/modules/foundation/tracing/withApiMetrics';"
+  },
+  {
+   "file": "src/tests/unit/observability/withApiMetrics.test.ts",
+   "line": 97,
+   "before": "    const fresh = await import('@/lib/observability/registry');",
+   "after": "    const fresh = await import('@/modules/foundation/tracing/registry');"
+  }
+ ],
+ "handEdits": []
+}

@@ -27,7 +27,7 @@ vi.mock('next/navigation', () => ({
 }));
 
 // ─── Heavy sub-component mocks ────────────────────────────────────────────────
-vi.mock('@/components/SignUpModal', () => ({
+vi.mock('@/modules/foundation/session-ui/SignUpModal', () => ({
   default: ({ open, initialFormType }: { open: boolean; initialFormType: string }) =>
     open
       ? React.createElement('div', { 'data-testid': 'auth-modal', 'data-form-type': initialFormType }, `Auth Modal - ${initialFormType}`)

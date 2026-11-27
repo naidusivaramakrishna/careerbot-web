@@ -50,8 +50,8 @@ vi.mock('next/image', () => ({
 }));
 
 // ─── Component under test ─────────────────────────────────────────────────────
-import PersonalInfoSection from '@/app/(user)/profile/_components/PersonalInfoSection';
-import type { ProfileData } from '@/app/(user)/profile/_types/ProfileData';
+import PersonalInfoSection from '@/modules/candidate-features/profile/_components/PersonalInfoSection';
+import type { ProfileData } from '@/modules/candidate-features/profile/_types/ProfileData';
 
 // ─── Fixtures ─────────────────────────────────────────────────────────────────
 const baseProfile: ProfileData = {

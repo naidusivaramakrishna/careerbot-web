@@ -3,7 +3,7 @@ import {
   getMatchBand,
   getMatchLabel,
   getMatchAlignmentLabel,
-} from "@/app/cover-letter/_utils/matchLabel";
+} from "@/modules/b2c/cover-letter/matchLabel";
 
 describe("matchLabel band boundaries", () => {
   it.each([

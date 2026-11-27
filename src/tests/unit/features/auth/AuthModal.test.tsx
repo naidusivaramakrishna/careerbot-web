@@ -82,8 +82,8 @@ vi.mock('axios', async (importOriginal) => {
 });
 
 // ─── Component under test ─────────────────────────────────────────────────────
-import AuthModal from '@/components/SignUpModal';
-import { VerificationRecovery } from '@/components/VerificationRecovery';
+import AuthModal from '@/modules/foundation/session-ui/SignUpModal';
+import { VerificationRecovery } from '@/modules/foundation/session-ui/VerificationRecovery';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 

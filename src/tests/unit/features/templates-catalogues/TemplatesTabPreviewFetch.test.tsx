@@ -49,7 +49,7 @@ vi.mock('@/modules/foundation/logger/logger', () => ({
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 
-import TemplatesTab from '@/app/(resume)/builder/creation/_components/templates/TemplatesTab';
+import TemplatesTab from '@/modules/candidate-features/resume-builder/creation/_components/templates/TemplatesTab';
 
 const EMAIL = 'test@example.com';
 const LEVELS = ['se-ec', 'se-ml'].map((id) => ({

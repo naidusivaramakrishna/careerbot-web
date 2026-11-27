@@ -18,7 +18,7 @@ vi.mock('@/modules/b2c/support-chat/chatbotApi', () => ({
   deleteChatSession: (...args: unknown[]) => mockDeleteChatSession(...args),
 }));
 
-import ConversationHistorySection from '@/app/(user)/dashboard/support-history/_components/ConversationHistorySection';
+import ConversationHistorySection from '@/modules/b2c/dashboard/components/support-history/ConversationHistorySection';
 
 const session = (overrides: Partial<Record<string, unknown>> = {}) => ({
   session_id: 'sess-1',

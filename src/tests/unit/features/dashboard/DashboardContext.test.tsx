@@ -2,10 +2,10 @@ import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import { DashboardProvider, useDashboard } from '@/contexts/DashboardContext';
-import { getDashboardSummary } from '@/api/dashboardApi';
-import { getQuotaBalance } from '@/api/quotaApi';
-import type { DashboardSummary } from '@/types/dashboard.types';
+import { DashboardProvider, useDashboard } from '@/modules/b2c/dashboard/DashboardContext';
+import { getDashboardSummary } from '@/modules/b2c/dashboard/dashboardApi';
+import { getQuotaBalance } from '@/modules/b2c/billing/quotaApi';
+import type { DashboardSummary } from '@/modules/b2c/dashboard/dashboard.types';
 
 vi.mock('@/modules/b2c/dashboard/dashboardApi', () => ({
   getDashboardSummary: vi.fn(),
