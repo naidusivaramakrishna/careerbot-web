@@ -5,7 +5,7 @@
  * /dashboard, /profile and the communication layout, so '@/lib/http' stays; the other legacy imports wait for homes/owner decisions
  * (list below - it must shrink, never grow).
  * AB#3806 (owner lifted the DashboardContext/layout hold 2026-11-26): DashboardContext imports its own types and dashboardApi relatively
- * and the logger through the foundation/logger door (quotaApi frozen); ClientLayout and FirstTimeDashboard reach the context relatively
+ * and the logger through the foundation/logger door (quotaApi frozen then; AB#3869 took it through the b2c/billing door); ClientLayout and FirstTimeDashboard reach the context relatively
  * and the layout through the b2c/app-shell doors.
  * Proves: the old types bridge points at the module file; no module file still imports '@/types/dashboard.types'; the remaining legacy imports are exactly the listed ones; and the scan detects a reverted specifier
  * (revert proof).
@@ -38,7 +38,7 @@ const files = walk(ROOT).filter((f) => /\.(ts|tsx)$/.test(f));
 // AB#3825 (final rewire pass A): dashboardApi / insightsApi reach the session client through the foundation/http door and the four
 // support-history files reach ticketCategories through b2c/support-chat/doors/ticketCategories
 const REMAINING: Record<string, string[]> = {
-  "DashboardContext.tsx": ["@/api/quotaApi"], // frozen (credits)
+  // (AB#3869: DashboardContext takes quotaApi through the b2c/billing door; the owner lifted the frozen credit import hold 2026-11-27)
   // (AB#3846 final rewire pass B: FirstTimeDashboard takes the resume nav memory from candidate-features/ats/doors/resumeNavMemory)
 };
 

@@ -3,8 +3,8 @@
 import React, { useMemo } from 'react';
 import Link from 'next/link';
 import { Building2, GraduationCap, Layers, UserPlus } from 'lucide-react';
-import { Button } from '@/components/ui/Button';
-import { useInstitution } from '@/contexts/InstitutionContext';
+import { Button } from '@/modules/foundation/ui/doors/Button';
+import { useInstitution } from '../../../context/InstitutionContext';
 import {
   useBatches,
   useCohortComparison,
@@ -13,20 +13,20 @@ import {
   useSeatOverview,
   useSections,
   useStudentsPaged,
-} from '@/hooks/useInstitutionResource';
-import { READ_ONLY_CONTROL_HINT } from '@/lib/institutionMessages';
-import type { CohortComparisonGroup, Department, Student } from '@/types/institution';
-import { DataTable, StackedCell, OptionalCell } from '@/app/institution/_components/DataTable';
-import { EmptyState } from '@/app/institution/_components/EmptyState';
-import { ErrorNotice } from '@/app/institution/_components/ErrorNotice';
-import { LeaderboardCard } from '@/app/institution/_components/LeaderboardCard';
-import { SeatsCard } from '@/app/institution/_components/SeatsCard';
-import { rankDepartments } from '@/app/institution/_components/StaffReadiness';
-import { PageHeader, SectionTitle } from '@/app/institution/_components/Typography';
-import { StatCard } from '@/app/institution/_components/StatCard';
-import { StatGridSkeleton, TableSkeleton, LoadingAnnouncement } from '@/app/institution/_components/Skeletons';
-import { StudentStatusPill } from '@/app/institution/_components/StatusPill';
-import { WriteGuard } from '@/app/institution/_components/WriteGuard';
+} from '../../../hooks/useInstitutionResource';
+import { READ_ONLY_CONTROL_HINT } from '../../../lib/institutionMessages';
+import type { CohortComparisonGroup, Department, Student } from '../../../types/institution';
+import { DataTable, StackedCell, OptionalCell } from '@/modules/college/app-shell/doors/DataTable';
+import { EmptyState } from '@/modules/college/app-shell/doors/EmptyState';
+import { ErrorNotice } from '../../../_components/ErrorNotice';
+import { LeaderboardCard } from '../LeaderboardCard';
+import { SeatsCard } from '../SeatsCard';
+import { rankDepartments } from '../StaffReadiness';
+import { PageHeader, SectionTitle } from '@/modules/foundation/ui/doors/Typography';
+import { StatCard } from '@/modules/college/app-shell/doors/StatCard';
+import { StatGridSkeleton, TableSkeleton, LoadingAnnouncement } from '@/modules/college/app-shell/doors/Skeletons';
+import { StudentStatusPill } from '@/modules/college/app-shell/doors/StatusPill';
+import { WriteGuard } from '../../../_components/WriteGuard';
 
 /**
  * The placement officer's dashboard. College scope, read-all.

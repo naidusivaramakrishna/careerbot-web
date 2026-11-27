@@ -24,11 +24,11 @@ const mocks = vi.hoisted(() => ({
   useSeatOverview: vi.fn(),
 }));
 
-vi.mock('@/contexts/InstitutionContext', () => ({
+vi.mock('@/modules/college/institution/context/InstitutionContext', () => ({
   useInstitution: mocks.useInstitution,
 }));
 
-vi.mock('@/hooks/useInstitutionResource', () => ({
+vi.mock('@/modules/college/institution/hooks/useInstitutionResource', () => ({
   useStudentsPaged: mocks.useStudentsPaged,
   useDepartments: mocks.useDepartments,
   useBatches: mocks.useBatches,

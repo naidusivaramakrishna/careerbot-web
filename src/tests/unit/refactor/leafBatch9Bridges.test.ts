@@ -16,6 +16,8 @@ import { join } from "node:path";
 
 import { describe, expect, expectTypeOf, it } from "vitest";
 
+import { SYNC_AB3897_ADDED_NAMES } from "./syncAB3897";
+
 import * as oldTemplateImages from "@/app/(resume)/templates/_constants/templateImages";
 import * as oldDomainSectionOrder from "@/app/(resume)/templates/_utils/domainSectionOrder";
 import * as oldSectionOrder from "@/app/(resume)/templates/_utils/sectionOrder";
@@ -127,6 +129,8 @@ const PRACTICE_LATER = new Set([
   "toTestRouteSlug",
   "resolveResumeRoute",
   "parseSubcategoriesParam",
+  // + collapseByCompany, companyRowAttempts: added to the batch 13 mockTestConstants.ts by develop2 #669 (2026-11-27b sync, AB#3897)
+  ...SYNC_AB3897_ADDED_NAMES["modules/candidate-features/practice/mockTestConstants.ts"],
 ]);
 
 const read = (p: string) => readFileSync(join(process.cwd(), "src", p), "utf8");

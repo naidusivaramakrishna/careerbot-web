@@ -27,7 +27,7 @@ import { getDashboardSummary } from "@/api/dashboardApi";
 import type { DashboardSummary } from "@/types/dashboard.types";
 
 vi.mock("@/modules/b2c/dashboard/dashboardApi", () => ({ getDashboardSummary: vi.fn() }));
-vi.mock("@/api/quotaApi", () => ({ getQuotaBalance: vi.fn() }));
+vi.mock("@/modules/b2c/billing/quotaApi", () => ({ getQuotaBalance: vi.fn() })); // AB#3869: the leaf (DashboardContext uses its door)
 vi.mock("@/modules/foundation/logger/logger", () => {
   const m = { info: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn() };
   return { default: m, logger: m };

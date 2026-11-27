@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
-import { isAuthenticated, signOut } from '@/api/authApi';
+import { isAuthenticated, signOut } from '@/modules/foundation/auth/doors/sessionAuth';
 
 interface UseAuthReturn {
   isAuthenticated: boolean;

@@ -22,7 +22,7 @@ const who = vi.hoisted(() => ({
   hasCollege: false,
   studentCollege: null as null | { id: string; name: string },
 }));
-vi.mock('@/hooks/useCollegeMembership', () => ({
+vi.mock('@/modules/college/institution/hooks/useCollegeMembership', () => ({
   useHasCollegeMembership: () => who.hasCollege,
   useStudentCollege: () => who.studentCollege,
 }));

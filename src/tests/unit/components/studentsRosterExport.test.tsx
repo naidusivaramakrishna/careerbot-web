@@ -19,7 +19,7 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 
-vi.mock('@/contexts/InstitutionContext', () => ({
+vi.mock('@/modules/college/institution/context/InstitutionContext', () => ({
   useInstitution: mocks.useInstitution,
 }));
 
@@ -31,7 +31,7 @@ vi.mock('@/hooks/useStructureNames', () => ({
   useStructureNames: mocks.useStructureNames,
 }));
 
-vi.mock('@/api/institutionApi', () => ({
+vi.mock('@/modules/college/institution/api/institutionApi', () => ({
   downloadRosterCsv: mocks.downloadRosterCsv,
 }));
 

@@ -11,6 +11,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
+import { undoAB3871 } from "./institutionRewireAB3871";
+
 const OLD_DIR = "src/app/institution/_components";
 const NEW_ROOT = "src/modules/college/institution";
 
@@ -65,7 +67,9 @@ describe("college institution bridges (AB#3552)", () => {
   });
 
   it.each(FILES)("%s/%s: moved file is byte-identical to the original except the rewritten relative imports", (sub, name) => {
-    const text = fs.readFileSync(path.join(root, NEW_ROOT, sub, "_components", `${name}.tsx`), "utf8");
+    // AB#3871 rewired these files' legacy imports to relative paths and split doors: put those specifiers back first
+    const file = path.join(NEW_ROOT, sub, "_components", `${name}.tsx`);
+    const text = undoAB3871(file, fs.readFileSync(path.join(root, file), "utf8"));
     expect(text.startsWith("'use client';")).toBe(true);
     const restored = text.replace(/from '@\/app\/institution\/_components\/([A-Za-z]+)'/g, "from './$1'");
     expect(crypto.createHash("sha256").update(restored).digest("hex")).toBe(ORIGINAL_SHA256[name]);

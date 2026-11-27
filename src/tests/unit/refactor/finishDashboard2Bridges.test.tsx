@@ -86,6 +86,8 @@ import type {
   TimelineStep as NewTimelineStep,
 } from "@/modules/b2c/dashboard/components/support-history/ticketView";
 
+import { REGISTRATION_LINES } from "./appShellCollegeSlotsAB3893";
+
 // the provider's first fetch never settles: the hook then reports the provider's own initial state (loading: true), which differs from the
 // fallback it returns outside any provider (loading: false). Mocked at the moved leaf, so the old-path bridge re-exports the very same
 // (mocked) function and the identity checks below still hold.
@@ -207,7 +209,8 @@ describe("b2c/dashboard remaining files bridges (AB#3483)", () => {
     const lines: string[] = [];
     if (line1 !== null) {
       expect(firstLine).toBe(line1);
-      lines.push(line1, marker(leaf));
+      // AB#3893: the ClientLayout bridge also loads the app-shell college slot registrations, right after the marker
+      lines.push(line1, marker(leaf), ...(REGISTRATION_LINES[oldPath] ?? []));
       const ordered = [...(expected.includes("default") ? ["default"] : []), ...[...expected].filter((n) => n !== "default").sort()];
       lines.push(`export { ${ordered.join(", ")} } from '${s}';`);
     } else {

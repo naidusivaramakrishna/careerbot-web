@@ -11,15 +11,16 @@ const order: string[] = [];
 const signUp = vi.fn(async () => { order.push('signUp'); return { id: 'u1' }; });
 const signIn = vi.fn(async () => { order.push('signIn'); return {}; });
 const verifyEmail = vi.fn(async () => { order.push('verify'); return { message: 'ok' }; });
-vi.mock('@/api/authApi', () => ({
+// AB#3870: the modal's OTP and sign-up forms take signIn / signUp / verifyEmail from the sessionAuth door (it wires the cleanups first)
+vi.mock('@/modules/foundation/auth/doors/sessionAuth', () => ({
   signUp: (...a: unknown[]) => signUp(...(a as [])),
   signIn: (...a: unknown[]) => signIn(...(a as [])),
   verifyEmail: (...a: unknown[]) => verifyEmail(...(a as [])),
   resendVerificationEmail: vi.fn(),
 }));
 const claimWithInviteCode = vi.fn(async (_c: string) => { order.push('claim'); return { institution_name: 'VIT' }; });
-vi.mock('@/api/institutionApi', async () => {
-  const actual = await vi.importActual<typeof import('@/api/institutionApi')>('@/api/institutionApi');
+vi.mock('@/modules/college/institution/api/institutionApi', async () => {
+  const actual = await vi.importActual<typeof import('@/modules/college/institution/api/institutionApi')>('@/modules/college/institution/api/institutionApi');
   return { ...actual, claimWithInviteCode: (c: string) => claimWithInviteCode(c) };
 });
 vi.mock('@/api/institutionPublicApi', () => ({ getCollegeBranding: async () => ({ id: 'vit', name: 'VIT' }) }));

@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ChevronRight } from 'lucide-react';
 import { cn } from '@/modules/foundation/utils/doors/cn';
-import { FOCUS_RING } from '@/app/institution/_components/tokens';
+import { FOCUS_RING } from '@/modules/foundation/ui/doors/tokens';
 
 /**
  * The table used by every list in this area. This product is mostly tables, so

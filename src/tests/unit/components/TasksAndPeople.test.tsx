@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 
 const completeTask = vi.fn();
 const listStudentTasks = vi.fn();
-vi.mock('@/api/institutionApi', () => ({
+vi.mock('@/modules/college/institution/api/institutionApi', () => ({
   completeTask: (...a: unknown[]) => completeTask(...a),
   listStudentTasks: (...a: unknown[]) => listStudentTasks(...a),
   listMyTasks: vi.fn(),

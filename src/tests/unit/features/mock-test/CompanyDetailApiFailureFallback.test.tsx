@@ -27,7 +27,7 @@ const api = vi.hoisted(() => ({
   getProgressAnalytics: vi.fn(async () => null),
 }));
 vi.mock('@/modules/candidate-features/practice/mockTestApi', async (orig) => ({ ...(await orig<typeof import('@/modules/candidate-features/practice/mockTestApi')>()), ...api }));
-vi.mock('@/api/creditsApi', () => ({ checkCredits: vi.fn(async () => ({ can_proceed: true, credit_cost: 20, credits_remaining: 100 })) }));
+vi.mock('@/modules/b2c/billing/creditsApi', () => ({ checkCredits: vi.fn(async () => ({ can_proceed: true, credit_cost: 20, credits_remaining: 100 })) }));
 
 import CompanyDetailPage from '@/app/(interview)/mock-test/company/[id]/page';
 
