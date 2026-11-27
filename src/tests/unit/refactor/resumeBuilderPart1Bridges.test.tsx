@@ -314,7 +314,8 @@ describe("resume-builder part 1 bridges: start components, templates page, catal
 
   it("no product file imports the moved leaves directly (importers keep the old paths)", () => {
     // the 2 browse-templates bridges are deleted (Stage 5 D3b), so their leaves are imported directly now; the older deleted leaves stay checked
-    const leafSpecs = ALL_LEAVES.filter(([oldPath]) => !oldPath.startsWith("app/browse-templates/_components/CatalogueThumbnail") && oldPath !== "app/browse-templates/_data/constants.ts").map(([, leaf]) => spec(leaf));
+    const d3bLeaves = DELETED.slice(0, 2).map(([leaf]) => leaf); // the first 2 rows of DELETED are the D3b bridges
+    const leafSpecs = ALL_LEAVES.filter(([, leaf]) => !d3bLeaves.includes(leaf)).map(([, leaf]) => spec(leaf));
     // quoted specifier with or without an explicit .ts / .tsx / .js extension
     const quoted = (s: string) => ["", ".ts", ".tsx", ".js"].flatMap((ext) => ["-e", `'${s}${ext}'`, "-e", `"${s}${ext}"`]);
     const direct = gitFilesOrNone("-F", ...leafSpecs.flatMap(quoted), "--", "src")
