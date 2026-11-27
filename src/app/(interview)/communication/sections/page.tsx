@@ -2,9 +2,9 @@
 
 import { useRouter } from 'next/navigation';
 import { useState, useRef } from 'react';
-import { startSession } from '@/api/communicationApi';
-import { useVideoRecording } from '@/contexts/VideoRecordingContext';
-import logger from '@/lib/logger';
+import { startSession } from '@/modules/candidate-features/practice/communicationApi';
+import { useVideoRecording } from '@/modules/assessment-runner/kit/VideoRecordingContext';
+import logger from '@/modules/foundation/logger/logger';
 
 const sections = [
   { name: 'See & Repeat',        count: 8, description: 'Read the sentence clearly',              type: 'VOICE' },

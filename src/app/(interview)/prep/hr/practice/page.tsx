@@ -16,13 +16,13 @@ import {
   Key,
   RotateCcw,
 } from "lucide-react";
-import AudioRecorder from "@/app/(interview)/communication/components/AudioRecorder";
-import FeedbackCard from "@/app/(interview)/mock-interview/_components/FeedbackCard";
-import TranscriptDisplay from "@/app/(interview)/mock-interview/_components/TranscriptDisplay";
-import { submitPracticeAnswer, getNotes, SubmitAnswerResponse, HrQuestion, GenerateHrQuestionsResponse } from "@/api/interviewPrepApi";
+import AudioRecorder from "@/modules/candidate-features/practice/communication/components/AudioRecorder";
+import FeedbackCard from "@/modules/candidate-features/practice/mock-interview/_components/FeedbackCard";
+import TranscriptDisplay from "@/modules/candidate-features/practice/mock-interview/_components/TranscriptDisplay";
+import { submitPracticeAnswer, getNotes, SubmitAnswerResponse, HrQuestion, GenerateHrQuestionsResponse } from "@/modules/candidate-features/practice/interviewPrepApi";
 
 const HR_QUESTIONS_KEY = "hr_generated_questions";
-import { useMockInterview } from "@/app/(interview)/mock-interview/_context/MockInterviewContext";
+import { useMockInterview } from "@/modules/candidate-features/practice/mock-interview/_context/MockInterviewContext";
 import {
   getPracticeAnswerErrorRejection,
   getPracticeAnswerRejection,

@@ -5,10 +5,10 @@ import { useRouter } from 'next/navigation';
 import { Target, TrendingUp, AlertTriangle, ChevronRight, RefreshCcw } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { getWeakAreasAnalytics, getProgressAnalytics, WeakAreasAnalytics, ProgressAnalytics } from '@/modules/candidate-features/practice/mockTestApi';
-import { resolveTopicTarget } from '@/lib/resolveTopicTarget';
-import LoadingScreen from '../_components/LoadingScreen';
-import HighlightBox from '../_components/HighlightBox';
-import PageBreadcrumb from '../_components/PageBreadcrumb';
+import { resolveTopicTarget } from '@/modules/b2c/support-chat/resolveTopicTarget';
+import LoadingScreen from '@/modules/candidate-features/practice/mock-test/_components/LoadingScreen';
+import HighlightBox from '@/modules/candidate-features/practice/mock-test/_components/HighlightBox';
+import PageBreadcrumb from '@/modules/candidate-features/practice/mock-test/_components/PageBreadcrumb';
 
 // Severity bands, from critical to strong — drives the badge, the accuracy
 // number, and the progress-bar color so all three always agree.

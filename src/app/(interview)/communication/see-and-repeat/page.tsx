@@ -8,13 +8,13 @@ import {
   getNextQuestion,
   uploadAudio,
   CurrentQuestionResponse,
-} from '@/api/communicationApi';
-import logger from '@/lib/logger';
-import { validateAudioBlob, formatDuration, formatFileSize } from '@/utils/audioUtils';
-import { shouldShowSectionStartModal, useSectionQuestionNumber } from '../components/sectionResume';
+} from '@/modules/candidate-features/practice/communicationApi';
+import logger from '@/modules/foundation/logger/logger';
+import { validateAudioBlob, formatDuration, formatFileSize } from '@/modules/assessment-runner/kit/audioUtils';
+import { shouldShowSectionStartModal, useSectionQuestionNumber } from '@/modules/candidate-features/practice/communication/components/sectionResume';
 
 // ✅ Lazy load heavy components for faster route transitions
-const AudioRecorder = dynamic(() => import('../components/AudioRecorder'), {
+const AudioRecorder = dynamic(() => import('@/modules/candidate-features/practice/communication/components/AudioRecorder'), {
   loading: () => (
     <div className="flex items-center justify-center p-8">
       <div className="w-5 h-5 border-2 border-[#2557a7] border-t-transparent rounded-full animate-spin" />
@@ -23,15 +23,15 @@ const AudioRecorder = dynamic(() => import('../components/AudioRecorder'), {
   ssr: false,
 });
 
-const AssessmentSidebar = dynamic(() => import('../components/AssessmentSidebar'), {
+const AssessmentSidebar = dynamic(() => import('@/modules/candidate-features/practice/communication/components/AssessmentSidebar'), {
   loading: () => <div className="hidden h-full w-56 shrink-0 border-r border-gray-200 bg-white animate-pulse lg:block xl:w-60" />,
 });
 
-const SectionStartModal = dynamic(() => import('../components/SectionStartModal'), {
+const SectionStartModal = dynamic(() => import('@/modules/candidate-features/practice/communication/components/SectionStartModal'), {
   loading: () => null,
 });
 
-const QuestionProgressBar = dynamic(() => import('../components/QuestionProgressBar'), {
+const QuestionProgressBar = dynamic(() => import('@/modules/candidate-features/practice/communication/components/QuestionProgressBar'), {
   loading: () => <div className="mb-3 h-12 shrink-0 rounded-xl border border-gray-200 bg-white animate-pulse" />,
 });
 

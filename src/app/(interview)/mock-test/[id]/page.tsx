@@ -5,9 +5,9 @@ import { useRouter, useParams, useSearchParams } from 'next/navigation';
 import { ChevronLeft, ChevronRight, EyeOff, AlertTriangle, CheckCircle, Star, LogOut } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
-import { resolveCompanyId, resolveCompanyInfo, sectionConfigFor, CATEGORY_SUBCATEGORIES, parseSubcategoriesParam } from '@/lib/mockTestConstants';
-import { addSeenQuestionIds } from '@/utils/seenQuestionIds';
-import { useAttemptRecorder } from '@/hooks/useAttemptRecorder';
+import { resolveCompanyId, resolveCompanyInfo, sectionConfigFor, CATEGORY_SUBCATEGORIES, parseSubcategoriesParam } from '@/modules/candidate-features/practice/mockTestConstants';
+import { addSeenQuestionIds } from '@/modules/candidate-features/practice/seenQuestionIds';
+import { useAttemptRecorder } from '@/modules/assessment-runner/kit/useAttemptRecorder';
 import {
   generateMockTest,
   getSectionQuestions,
@@ -24,7 +24,7 @@ import {
   MockTestApiError,
   AnswerFeedback,
 } from '@/modules/candidate-features/practice/mockTestApi';
-import { isAiServiceUnavailable } from '@/lib/http';
+import { isAiServiceUnavailable } from '@/modules/foundation/http/http';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 

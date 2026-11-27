@@ -1,11 +1,11 @@
 "use client";
 
-import { PageHeading, PanelHeading } from "../_components/MockUI";
+import { PageHeading, PanelHeading } from "@/modules/candidate-features/practice/mock-interview/_components/MockUI";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { getLiveHistory, getReport, LiveSession, ReportResponse } from "@/api/mockInterviewApi";
-import { useMockInterview } from "../_context/MockInterviewContext";
-import { normalizeOverallScore } from "../_lib/reportScores";
+import { getLiveHistory, getReport, LiveSession, ReportResponse } from "@/modules/candidate-features/practice/mockInterviewApi";
+import { useMockInterview } from "@/modules/candidate-features/practice/mock-interview/_context/MockInterviewContext";
+import { normalizeOverallScore } from "@/modules/candidate-features/practice/mock-interview/_lib/reportScores";
 import {
   LineChart,
   Line,

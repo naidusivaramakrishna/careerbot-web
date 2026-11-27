@@ -5,9 +5,9 @@ import { useRouter } from 'next/navigation';
 import { Search, ChevronDown, ChevronRight, Eye, RotateCcw, MoreVertical, TrendingUp, TrendingDown, Minus, History as HistoryIcon, BookOpen } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { getMockTestHistory, getProgressAnalytics, HistoryRecord, ProgressAnalytics } from '@/modules/candidate-features/practice/mockTestApi';
-import { toTestRouteSlug } from '@/lib/mockTestConstants';
-import LoadingScreen from '../_components/LoadingScreen';
-import HighlightBox from '../_components/HighlightBox';
+import { toTestRouteSlug } from '@/modules/candidate-features/practice/mockTestConstants';
+import LoadingScreen from '@/modules/candidate-features/practice/mock-test/_components/LoadingScreen';
+import HighlightBox from '@/modules/candidate-features/practice/mock-test/_components/HighlightBox';
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, ReferenceLine } from 'recharts';
 
 interface TestHistory {

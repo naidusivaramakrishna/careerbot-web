@@ -3,8 +3,8 @@
 import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import SignUpModal from '@/components/SignUpModal';
-import { sanitizeAuthRedirect } from '@/lib/authRedirect';
+import SignUpModal from '@/modules/foundation/session-ui/SignUpModal';
+import { sanitizeAuthRedirect } from '@/modules/foundation/session/authRedirect';
 import {
   ArrowRight,
   BarChart3,

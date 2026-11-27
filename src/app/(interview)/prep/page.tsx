@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import LandingNavbar from "@/app/(landing)/_components/LandingNavbar";
+import LandingNavbar from "@/modules/b2c/marketing/landing/LandingNavbar";
 import {
   ArrowRight,
   BookOpen,

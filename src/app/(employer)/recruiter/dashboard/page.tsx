@@ -3,8 +3,8 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Briefcase, Users, Calendar, TrendingUp, MapPin, ChevronRight, Clock } from 'lucide-react';
-import logger from '@/lib/logger';
-import { recruiterAuthApi } from '@/api/recruiterAuthApiMain';
+import logger from '@/modules/foundation/logger/logger';
+import { recruiterAuthApi } from '@/modules/b2c/recruiter-legacy/api/recruiterAuthApiMain';
 import DashboardLayout from './_components/DashboardLayout';
 
 interface Job {
