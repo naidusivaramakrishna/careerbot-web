@@ -10,10 +10,10 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook } from "@testing-library/react";
 
 vi.mock("@/modules/candidate-features/resume-core/resumeApi", () => ({}));
-import { mergeSectionPreservingLocalIdLess } from "@/app/(resume)/builder/creation/_context/ResumeContext";
-import { useChangedTextHighlights, resetChangedTextBaselines } from "@/app/(resume)/builder/creation/_hooks/useChangedTextHighlights";
-import { useFixedTextHighlights, resetFixedTextBaselines } from "@/app/(resume)/builder/creation/_hooks/useFixedTextHighlights";
-import type { EnhancedSuggestion } from "@/types/api.types";
+import { mergeSectionPreservingLocalIdLess } from "@/modules/candidate-features/resume-builder/creation/_context/ResumeContext";
+import { useChangedTextHighlights, resetChangedTextBaselines } from "@/modules/candidate-features/resume-builder/creation/_hooks/useChangedTextHighlights";
+import { useFixedTextHighlights, resetFixedTextBaselines } from "@/modules/candidate-features/resume-builder/creation/_hooks/useFixedTextHighlights";
+import type { EnhancedSuggestion } from "@/modules/candidate-features/resume-core/types/api.types";
 
 const tictac = (extra: Record<string, unknown> = {}) => ({
   title: "Tic Tac Toe Game", company: "", technologies: ["Python", "Tkinter"],

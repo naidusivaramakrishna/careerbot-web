@@ -11,7 +11,7 @@ import {
   yearChipText,
   yearsLabel,
   type SummaryDetails,
-} from "@/app/(resume)/builder/creation/_lib/summaryDetails";
+} from "@/modules/candidate-features/resume-builder/creation/_lib/summaryDetails";
 
 const base: SummaryDetails = { role: "QA Automation Engineer", level: "experienced", years: 4, skills: [] };
 

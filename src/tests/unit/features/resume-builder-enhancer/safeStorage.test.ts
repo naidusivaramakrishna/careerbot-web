@@ -5,7 +5,7 @@
  */
 import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
 import { toast } from "sonner";
-import { isQuotaError, resetStorageFullNotice, safeSetItem, STORAGE_FULL_MESSAGE } from "@/app/(resume)/builder/creation/_utils/safeStorage";
+import { isQuotaError, resetStorageFullNotice, safeSetItem, STORAGE_FULL_MESSAGE } from "@/modules/candidate-features/resume-builder/creation/_utils/safeStorage";
 
 vi.mock("sonner", () => ({ toast: { error: vi.fn() } }));
 

@@ -1,14 +1,14 @@
 /** AB#2990: AI Writer shows 4 or 5 points, topping up a thin answer with one more request. */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
-import { mergeOptions, MIN_OPTIONS, MAX_OPTIONS } from "@/app/(resume)/builder/creation/_lib/suggestionOptions";
+import { mergeOptions, MIN_OPTIONS, MAX_OPTIONS } from "@/modules/candidate-features/resume-builder/creation/_lib/suggestionOptions";
 
 const generate = vi.fn();
 vi.mock("@/modules/candidate-features/resume-core/suggestionGenerationApi", () => ({ generateAIDescription: (...a: unknown[]) => generate(...a) }));
 vi.mock("sonner", () => ({ toast: { error: vi.fn() } }));
 vi.mock("@/modules/foundation/logger/logger", () => ({ default: { error: vi.fn(), warn: vi.fn() } }));
 
-import { useAISuggestions } from "@/app/(resume)/builder/creation/_hooks/useAISuggestions";
+import { useAISuggestions } from "@/modules/candidate-features/resume-builder/creation/_hooks/useAISuggestions";
 
 describe("mergeOptions", () => {
   it("keeps the first answer, adds only new points, and stops at the maximum", () => {

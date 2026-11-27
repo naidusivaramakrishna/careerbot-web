@@ -11,13 +11,13 @@
  * cards, which that editor does not own.
  */
 import { describe, it, expect } from "vitest";
-import type { EnhancedSuggestion } from "@/types/api.types";
-import { reconcileServerSuggestions, type ResumeData } from "@/app/(resume)/builder/creation/_context/ResumeContext";
+import type { EnhancedSuggestion } from "@/modules/candidate-features/resume-core/types/api.types";
+import { reconcileServerSuggestions, type ResumeData } from "@/modules/candidate-features/resume-builder/creation/_context/ResumeContext";
 import {
   isCertificateCardSettledByResume,
   isRejudgedBulletCard,
   sectionsResolvedBySave,
-} from "@/app/(resume)/builder/creation/_utils/suggestionSection";
+} from "@/modules/candidate-features/resume-builder/creation/_utils/suggestionSection";
 
 const card = (id: string, section: string, fix_type: string, message: string): EnhancedSuggestion =>
   ({ id, section, message, fix_type, status: "pending" }) as EnhancedSuggestion;

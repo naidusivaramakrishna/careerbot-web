@@ -55,16 +55,16 @@ vi.mock("@/modules/candidate-features/resume-builder/creation/_components/editor
   ),
 }));
 
-import { getEnhancedResume } from "@/api/enhancerApi";
-import { ResumeProvider } from "@/app/(resume)/builder/creation/_context/ResumeContext";
-import ResumeSide from "@/app/(resume)/builder/creation/_components/resumeSidebar/ResumeSide";
-import { getResumeById } from "@/api/resumeApi";
+import { getEnhancedResume } from "@/modules/candidate-features/enhancer/enhancerApi";
+import { ResumeProvider } from "@/modules/candidate-features/resume-builder/creation/_context/ResumeContext";
+import ResumeSide from "@/modules/candidate-features/resume-builder/creation/_components/resumeSidebar/ResumeSide";
+import { getResumeById } from "@/modules/candidate-features/resume-core/resumeApi";
 import {
   applyTemplateSectionOrder,
   peekSectionOrder,
   saveSectionOrder,
   seedSectionOrder,
-} from "@/app/(resume)/builder/creation/_lib/sectionOrderStorage";
+} from "@/modules/candidate-features/resume-builder/creation/_lib/sectionOrderStorage";
 
 const EMAIL = "user@example.com";
 
