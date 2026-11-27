@@ -7,7 +7,8 @@
  * Left on purpose (AB#3800 pass 2 rewired the builder, Richtexteditor and logger imports): onAccountChanged (session code) and the http import inside userApi.ts (getProfile carries the auth-redirect / refresh-skip
  * options used as the logged-in check; Stage 5). Delete together with the bridges in Stage 5.
  */
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
+import { readFileSync } from "./stage5Undo"; // web Stage 5 (B0): src/ reads come back with the Stage 5 rows put back
 import { dirname, join, relative, resolve, sep } from "node:path";
 
 import ts from "typescript";

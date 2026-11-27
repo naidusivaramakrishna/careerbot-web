@@ -8,6 +8,7 @@
  * Delete together with the bridges in Stage 5.
  */
 import fs from "node:fs";
+import { readFileSync } from "./stage5Undo"; // web Stage 5 (B0): src/ reads come back with the Stage 5 rows put back
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -25,7 +26,7 @@ const FILES: Array<[string, string, string[], boolean]> = [
 ];
 
 const root = process.cwd();
-const read = (p: string) => fs.readFileSync(path.join(root, p), "utf8");
+const read = (p: string) => readFileSync(path.join(root, p), "utf8");
 
 describe("b2c admin tickets bridges (AB#3574)", () => {
   it.each(FILES)("%s: old path exports the same names and values as the new path", async (name, _ext, expected) => {

@@ -13,7 +13,8 @@
  * no test mocks an old path that the moved files now bypass (they import the moved siblings relatively), no product file imports
  * the new leaf paths directly, and the profile front door is unchanged. Delete together with the bridges in Stage 5.
  */
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { readdirSync, statSync } from "node:fs";
+import { readFileSync } from "./stage5Undo"; // web Stage 5 (B0): src/ reads come back with the Stage 5 rows put back
 import { join, posix } from "node:path";
 
 import { describe, expect, expectTypeOf, it } from "vitest";

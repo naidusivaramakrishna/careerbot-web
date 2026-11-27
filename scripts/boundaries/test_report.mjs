@@ -14,8 +14,10 @@ import { DEFAULT_FINISHED_FILE, buildReport, gate, locate, parseArgs, readFinish
 // The size-growth guard (AB#3702) runs with these tests, so the required Lint and Build check runs it
 // (its "Module boundaries" step runs this file).
 import "./test_size_growth.mjs";
-// The Stage 5 old-path ratchet (oldpaths.mjs, G1-G6) runs with them for the same reason.
+// The Stage 5 old-path ratchet (oldpaths.mjs, G1-G6) and the rewire tool + undo rows (stage5-rewire.mjs,
+// stage5-rows.mjs) run with them for the same reason.
 import "./test_oldpaths.mjs";
+import "./test_stage5_rewire.mjs";
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const config = path.join(repo, "eslint.boundaries.config.mjs");

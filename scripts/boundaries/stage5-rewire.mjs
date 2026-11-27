@@ -133,7 +133,11 @@ export function doorIndex(ts, texts, resolve) {
       if (!r) continue;
       if (!idx.has(r)) idx.set(r, []);
       const c = st.exportClause;
-      idx.get(r).push({ door: f, star: !c, names: new Set(c && ts.isNamedExports(c) ? c.elements.map((e) => e.name.text) : []) });
+      if (c && ts.isNamedExports(c) && c.elements.some((e) => e.propertyName && e.propertyName.text !== e.name.text)) continue; // renames: not a plain door
+      let entry = idx.get(r).find((d) => d.door === f);
+      if (!entry) { entry = { door: f, star: false, names: new Set() }; idx.get(r).push(entry); }
+      if (!c) entry.star = true;
+      else if (ts.isNamedExports(c)) for (const e of c.elements) entry.names.add(e.name.text);
     }
   }
   return idx;

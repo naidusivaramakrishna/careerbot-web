@@ -58,9 +58,19 @@ export function readRowsDir(root = process.cwd()) {
   return lists.sort((a, b) => b.pr - a.pr || b.name.localeCompare(a.name));
 }
 
+const byFile = new WeakMap(); // list -> Map(file -> rows), so a guard that reads every src file stays fast
+const rowsOf = (list, file) => {
+  if (!byFile.has(list)) {
+    const m = new Map();
+    for (const r of list.rows) { if (!m.has(r.file)) m.set(r.file, []); m.get(r.file).push(r); }
+    byFile.set(list, m);
+  }
+  return byFile.get(list).get(file) || [];
+};
+
 /** `text` of `file` with one list's rows put back. Throws when a row does not apply exactly. */
 function undoList(file, text, list) {
-  const rows = list.rows.filter((r) => r.file === file);
+  const rows = rowsOf(list, file);
   if (!rows.length) return text;
   const lines = text.split("\n");
   // changed lines: every line equal to a row's `after` is claimed, all positions found before any line is put back

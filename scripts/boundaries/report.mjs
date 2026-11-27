@@ -40,6 +40,10 @@ import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
+import { isBridgeText } from "./bridge-rule.mjs";
+
+export { isBridgeText };
+
 const USAGE =
   "usage: node scripts/boundaries/report.mjs [--json <out.json>] [--fail-on-finished [--finished <list.json>]... [--finished-base <list.json>]...]";
 
@@ -151,12 +155,8 @@ export function locate(root, file, zones) {
   return { rel, zone, module: parts[3] };
 }
 
-/** The one bridge rule, shared with the Stage 5 old-path ratchet (oldpaths.mjs): a file whose first 5 lines contain "@refactor-bridge". */
-export function isBridgeText(text) {
-  return typeof text === "string" && text.split("\n").slice(0, 5).join("\n").includes("@refactor-bridge");
-}
-
-/** isBridgeText on a file read from disk (an unreadable file is not a bridge); `cache` maps file -> answer. */
+/** isBridgeText on a file read from disk (an unreadable file is not a bridge); `cache` maps file -> answer.
+ * The rule itself (first 5 lines contain "@refactor-bridge") lives in bridge-rule.mjs, shared with the Stage 5 ratchet. */
 export function isBridge(file, cache = new Map()) {
   if (!cache.has(file)) {
     let text = "";
