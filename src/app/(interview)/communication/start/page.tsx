@@ -37,6 +37,8 @@ export default function CommunicationEntryPage() {
 
   useEffect(() => {
     localStorage.removeItem('test_start_date');
+    localStorage.removeItem('communication_fullscreen_initial_required');
+    localStorage.removeItem('communication_fullscreen_active');
 
     const fetchEmail = async () => {
       try {

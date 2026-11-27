@@ -108,20 +108,125 @@ describe("ReadinessGate", () => {
 });
 
 describe("LiveInterviewSessionPage", () => {
+  it("uses the microphone and camera selected during the room check", async () => {
+    vi.mocked(window.sessionStorage.getItem).mockImplementation((key: string) => key === "mock_interview_device_selection"
+      ? JSON.stringify({ microphoneId: "mic-1", cameraId: "cam-1" })
+      : null);
+    const LiveSessionPage = await importLiveSessionPage();
+    render(<LiveSessionPage />);
+    const ws = MockWebSocket.instances[0];
+    act(() => {
+      ws.open();
+      ws.emit({ type: "session_ready", session_id: "live-session-123" });
+    });
+
+    await waitFor(() => expect(navigator.mediaDevices.getUserMedia).toHaveBeenCalledTimes(2));
+    expect(navigator.mediaDevices.getUserMedia).toHaveBeenCalledWith({
+      video: { deviceId: { exact: "cam-1" } },
+      audio: false,
+    });
+    expect(navigator.mediaDevices.getUserMedia).toHaveBeenCalledWith({
+      audio: {
+        channelCount: 1,
+        echoCancellation: true,
+        noiseSuppression: true,
+        autoGainControl: true,
+        deviceId: { exact: "mic-1" },
+      },
+      video: false,
+    });
+  });
+
   it("opens websocket from stored setup data and always shows the single fixed interviewer", async () => {
     // A stale higher interviewer_index (from before interviewers collapsed to
     // one entry) must safely fall back to Ananya, not crash or show garbage.
-    vi.mocked(window.sessionStorage.getItem).mockImplementation((key: string) => key === "live_session_data" ? JSON.stringify({ session_id: "live-session-123", ticket_id: "ticket-1", ws_url: "/live/ws-ticket" }) : key === "live_session_type" ? "HR" : key === "live_session_interviewer" ? JSON.stringify({ session_id: "live-session-123", interviewer_index: 2, interviewer_name: "Meera", gender: "female", voice: "nova" }) : null);
+    vi.mocked(window.sessionStorage.getItem).mockImplementation((key: string) => key === "live_session_data" ? JSON.stringify({ session_id: "live-session-123", ticket_id: "ticket-1", ws_url: "/live/ws-ticket" }) : key === "live_session_type" ? "HR" : key === "live_session_interviewer" ? JSON.stringify({ session_id: "live-session-123", interviewer_index: 2, interviewer_name: "Meera", gender: "female" }) : null);
     const LiveSessionPage = await importLiveSessionPage();
     render(<LiveSessionPage />);
     expect(MockWebSocket.instances[0].url).toBe("ws://test.local/live/ws-ticket?ticket=ticket-1");
     act(() => { MockWebSocket.instances[0].open(); MockWebSocket.instances[0].emit({ type: "session_ready", session_id: "live-session-123", total_questions: 6, estimated_duration_m: 20 }); });
-    expect(screen.getByText(/connected/i)).toBeInTheDocument();
-    // The total question count is intentionally not shown alongside the number.
-    expect(screen.getByText("Question 1")).toBeInTheDocument();
-    expect(screen.queryByText("1/6")).not.toBeInTheDocument();
-    expect(screen.getByText("Ananya, AI Interviewer")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Speaking");
+    expect(screen.getByText("Question 1 of 6")).toBeInTheDocument();
+    expect(screen.getByText("Ananya")).toBeInTheDocument();
+    expect(screen.getByText("AI Interviewer")).toBeInTheDocument();
   }, 150_000);
+
+  it("keeps one active socket per session and ignores events from the replaced connection", async () => {
+    const LiveSessionPage = await importLiveSessionPage();
+    const view = render(<LiveSessionPage />);
+    const first = MockWebSocket.instances[0];
+    const staleMessageHandler = first.onmessage;
+    act(() => {
+      first.open();
+      first.emit({ type: "session_ready", session_id: "live-session-123" });
+    });
+
+    mocks.params = { sessionId: "replacement-session" };
+    view.rerender(<LiveSessionPage />);
+
+    expect(first.close).toHaveBeenCalledTimes(1);
+    expect(MockWebSocket.instances).toHaveLength(2);
+    const replacement = MockWebSocket.instances[1];
+
+    act(() => {
+      staleMessageHandler?.({ data: JSON.stringify({ type: "question_next", question_text: "Stale question" }) } as MessageEvent);
+      replacement.open();
+      replacement.emit({ type: "session_ready", session_id: "replacement-session" });
+      replacement.emit({ type: "question_next", question_text: "Current question" });
+    });
+
+    expect(screen.queryByText("Stale question")).not.toBeInTheDocument();
+    expect(screen.getAllByText("Current question").length).toBeGreaterThan(0);
+  });
+
+  it("stops queued interviewer audio and rejects late events after completion", async () => {
+    const LiveSessionPage = await importLiveSessionPage();
+    render(<LiveSessionPage />);
+    const ws = MockWebSocket.instances[0];
+    const staleMessageHandler = ws.onmessage;
+    act(() => {
+      ws.open();
+      ws.emit({ type: "session_ready", session_id: "live-session-123" });
+      ws.emit({ type: "interviewer_audio_delta", audio_base64: "AAABAA==", mime_type: "audio/pcm" });
+    });
+    expect(MockAudioContext.bufferSources).toHaveLength(1);
+
+    act(() => {
+      ws.emit({ type: "interview_complete", report_id: "report-1", overall_score: 75 });
+    });
+
+    expect(MockAudioContext.bufferSources[0].stop).toHaveBeenCalledTimes(1);
+    expect(ws.close).toHaveBeenCalledTimes(1);
+    act(() => {
+      staleMessageHandler?.({ data: JSON.stringify({ type: "interviewer_audio_delta", audio_base64: "AAABAA==", mime_type: "audio/pcm" }) } as MessageEvent);
+    });
+    expect(MockAudioContext.bufferSources).toHaveLength(1);
+  });
+
+  it("stops the socket, microphone and playback when the live page unmounts", async () => {
+    const cameraStop = vi.fn();
+    const microphoneStop = vi.fn();
+    vi.mocked(navigator.mediaDevices.getUserMedia)
+      .mockResolvedValueOnce({ getTracks: () => [{ stop: cameraStop }] } as unknown as MediaStream)
+      .mockResolvedValueOnce({ getTracks: () => [{ stop: microphoneStop }] } as unknown as MediaStream);
+
+    const LiveSessionPage = await importLiveSessionPage();
+    const view = render(<LiveSessionPage />);
+    const ws = MockWebSocket.instances[0];
+    act(() => {
+      ws.open();
+      ws.emit({ type: "session_ready", session_id: "live-session-123" });
+      ws.emit({ type: "interviewer_audio_delta", audio_base64: "AAABAA==", mime_type: "audio/pcm" });
+    });
+    await waitFor(() => expect(navigator.mediaDevices.getUserMedia).toHaveBeenCalledTimes(2));
+
+    view.unmount();
+
+    expect(ws.close).toHaveBeenCalledTimes(1);
+    expect(microphoneStop).toHaveBeenCalled();
+    expect(cameraStop).toHaveBeenCalled();
+    expect(MockAudioContext.bufferSources[0].stop).toHaveBeenCalled();
+  });
 
   it("streams the interviewer's question via transcript deltas, then enters listening on turn_complete", async () => {
     const LiveSessionPage = await importLiveSessionPage();
@@ -140,7 +245,7 @@ describe("LiveInterviewSessionPage", () => {
       // the final frame arrives — the delta stream alone drives visibleQuestionText.
       ws.emit({ type: "interviewer_transcript_final", text: "Tell me about a difficult project." });
     });
-    expect(screen.getByText("Tell me about a difficult project.")).toBeInTheDocument();
+    expect(screen.getAllByText("Tell me about a difficult project.")).toHaveLength(3);
 
     act(() => { ws.emit({ type: "turn_complete" }); });
     expect(screen.queryByText(/ananya is asking/i)).not.toBeInTheDocument();
@@ -157,11 +262,11 @@ describe("LiveInterviewSessionPage", () => {
       ws.emit({ type: "session_ready", session_id: "live-session-123", total_questions: 20, estimated_duration_m: 20 });
       ws.emit({ type: "question_next", question_text: "Tell me about yourself." });
     });
-    expect(screen.getByText("Question 1")).toBeInTheDocument();
-    expect(screen.queryByText("Question 2")).not.toBeInTheDocument();
+    expect(screen.getByText("Question 1 of 20")).toBeInTheDocument();
+    expect(screen.queryByText("Question 2 of 20")).not.toBeInTheDocument();
 
     act(() => { ws.emit({ type: "question_next", question_text: "Why this role?" }); });
-    expect(screen.getByText("Question 2")).toBeInTheDocument();
+    expect(screen.getByText("Question 2 of 20")).toBeInTheDocument();
   });
 
   it("streams live transcript while listening and finalizes it on answer_capture_complete, without sending a retired end_answer", async () => {
@@ -186,7 +291,7 @@ describe("LiveInterviewSessionPage", () => {
 
     act(() => { ws.emit({ type: "answer_capture_complete", final_text: "I worked with a cross functional team" }); });
     expect(screen.getByText(/reviewing answer/i)).toBeInTheDocument();
-    expect(screen.getByText("Your answer")).toBeInTheDocument();
+    expect(within(screen.getByRole("log", { name: "Live transcript" })).getByText("You")).toBeInTheDocument();
     expect(screen.getByText("I worked with a cross functional team")).toBeInTheDocument();
     expect(ws.send).not.toHaveBeenCalledWith(JSON.stringify({ type: "end_answer" }));
   });
@@ -312,7 +417,7 @@ describe("LiveInterviewSessionPage", () => {
     expect(screen.getByText("back again")).toBeInTheDocument();
   });
 
-  it("noise-gates mic upload (silence is sent as zeros) and sends silence while the interviewer's audio is playing", async () => {
+  it("preserves quiet mic audio and sends silence only while the interviewer's audio is playing", async () => {
     const LiveSessionPage = await importLiveSessionPage();
     render(<LiveSessionPage />);
     const ws = MockWebSocket.instances[0];
@@ -331,9 +436,8 @@ describe("LiveInterviewSessionPage", () => {
       return Buffer.from(frame.data, "base64").some((byte) => byte !== 0);
     };
 
-    expect(feed(0.2)).toBe(true);                     // speech goes through
-    for (let i = 0; i < 5; i++) feed(0.0005);         // hangover tail after speech
-    expect(feed(0.0005)).toBe(false);                 // then background noise is gated to silence
+    expect(feed(0.2)).toBe(true);                     // normal speech goes through
+    expect(feed(0.0005)).toBe(true);                  // quiet speech is not destroyed by a fixed gate
 
     expect(feed(0.2)).toBe(true);
     act(() => { ws.emit({ type: "interviewer_audio_delta", audio_base64: "AAABAA==" }); });
@@ -457,7 +561,7 @@ describe("LiveInterviewSessionPage", () => {
     render(<LiveSessionPage />);
     const ws = MockWebSocket.instances[0];
     act(() => { ws.open(); ws.emit({ type: "session_ready", session_id: "live-session-123", total_questions: 6, estimated_duration_m: 20 }); });
-    fireEvent.click(screen.getByRole("button", { name: "End" }));
+    fireEvent.click(screen.getByRole("button", { name: "End interview from header" }));
     const dialog = screen.getByRole("dialog", { name: /end interview early/i });
     expect(dialog).toBeInTheDocument();
     fireEvent.click(within(dialog).getByRole("button", { name: "End" }));

@@ -38,9 +38,11 @@ const mocks = vi.hoisted(() => ({
   },
   createLiveSession: vi.fn(),
   getAllResumesUnified: vi.fn(),
+  getParsedResumes: vi.fn(),
   getReport: vi.fn(),
   downloadReportPdf: vi.fn(),
   buildWsUrl: vi.fn((url: string) => `ws://test.local${url}`),
+  evaluateLiveSessionVideo: vi.fn(() => Promise.resolve()),
   isAuthenticated: false,
   authLoading: false,
   setPendingAvatarSession: vi.fn(),
@@ -79,12 +81,18 @@ vi.mock("@/modules/candidate-features/practice/mockInterviewApi", () => ({
   getReport: mocks.getReport,
   downloadReportPdf: mocks.downloadReportPdf,
   buildWsUrl: mocks.buildWsUrl,
+  evaluateLiveSessionVideo: mocks.evaluateLiveSessionVideo,
 }));
 
 // The role-setup screen requires a saved resume; resumeApi is otherwise real.
 vi.mock("@/api/resumeApi", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/api/resumeApi")>()),
   getAllResumesUnified: mocks.getAllResumesUnified,
+}));
+
+vi.mock("@/api/parserApi", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/api/parserApi")>()),
+  getParsedResumes: mocks.getParsedResumes,
 }));
 
 vi.mock("@/hooks/useAuth", () => ({
@@ -183,6 +191,7 @@ export class MockWebSocket {
 export class MockAudioContext {
   static gainInstances: { gain: { value: number }; connect: ReturnType<typeof vi.fn> }[] = [];
   static scriptProcessors: { onaudioprocess: null | ((event: unknown) => void) }[] = [];
+  static bufferSources: { start: ReturnType<typeof vi.fn>; stop: ReturnType<typeof vi.fn> }[] = [];
   state: string = "running";
   destination = {};
   currentTime = 0;
@@ -195,7 +204,7 @@ export class MockAudioContext {
     MockAudioContext.gainInstances.push(gainNode);
     return gainNode;
   }
-  createAnalyser() { return { fftSize: 0, smoothingTimeConstant: 0, frequencyBinCount: 32, connect: vi.fn(), getByteFrequencyData: vi.fn((data: Uint8Array) => data.fill(20)) }; }
+  createAnalyser() { return { fftSize: 32, smoothingTimeConstant: 0, frequencyBinCount: 32, connect: vi.fn(), getByteFrequencyData: vi.fn((data: Uint8Array) => data.fill(20)), getFloatTimeDomainData: vi.fn((data: Float32Array) => data.fill(0.02)) }; }
   createMediaStreamSource() { return { connect: vi.fn() }; }
   createScriptProcessor() {
     const processor = { connect: vi.fn(), disconnect: vi.fn(), onaudioprocess: null as ((event: unknown) => void) | null };
@@ -206,10 +215,12 @@ export class MockAudioContext {
     return { getChannelData: () => new Float32Array(length), duration: length / sampleRate };
   }
   createBufferSource() {
-    return { buffer: null as unknown, connect: vi.fn(), start: vi.fn(), stop: vi.fn(), onended: null as (() => void) | null };
+    const source = { buffer: null as unknown, connect: vi.fn(), start: vi.fn(), stop: vi.fn(), onended: null as (() => void) | null };
+    MockAudioContext.bufferSources.push(source);
+    return source;
   }
   resume() { return Promise.resolve(); }
-  close() { return Promise.resolve(); }
+  close = vi.fn(() => Promise.resolve());
 }
 
 export function mediaStream() {
@@ -271,12 +282,15 @@ export function installMockInterviewPageHarness(warmImports: Array<() => Promise
       builder_resumes: [{ resume_id: "resume-1", display_name: "Frontend Resume" }],
       enhanced_resumes: [],
     });
+    mocks.getParsedResumes.mockResolvedValue([]);
     mocks.stageState = { notes_generated: false, english_read: false, practice_answered: 0, practice_total: 0, readiness_passed: false, history_count: 0 };
     mocks.buildWsUrl.mockImplementation((url: string) => `ws://test.local${url}`);
+    mocks.evaluateLiveSessionVideo.mockImplementation(() => Promise.resolve());
     MockAudio.instances = [];
     MockWebSocket.instances = [];
     MockAudioContext.gainInstances = [];
     MockAudioContext.scriptProcessors = [];
+    MockAudioContext.bufferSources = [];
     MockAudioContext.contexts = [];
     vi.stubGlobal("Audio", MockAudio);
     vi.stubGlobal("WebSocket", MockWebSocket);
