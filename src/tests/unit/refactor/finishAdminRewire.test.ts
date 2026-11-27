@@ -23,8 +23,6 @@ import * as oldMonitoringApi from "@/api/adminMonitoringApi";
 import * as newMonitoringApi from "@/modules/b2c/admin/api/adminMonitoringApi";
 import * as oldOverviewApi from "@/api/adminDashboardOverviewApi";
 import * as newOverviewApi from "@/modules/b2c/admin/api/adminDashboardOverviewApi";
-import oldTimeTabs from "@/app/admin/_components/TimeTabs";
-import newTimeTabs from "@/modules/b2c/admin/_components/TimeTabs";
 
 type Mod = Record<string, unknown>;
 const SRC = join(process.cwd(), "src");
@@ -42,7 +40,6 @@ const SAME: Array<[string, Mod, Mod, string[]]> = [
   ["@/api/adminMonitoringApi", oldMonitoringApi as Mod, newMonitoringApi as Mod,
     ["formatTimestamp", "getLogLevelColor", "getApiRequestMetrics", "getSystemLogs"]],
   ["@/api/adminDashboardOverviewApi", oldOverviewApi as Mod, newOverviewApi as Mod, ["toggleAutoRefresh"]],
-  ["@/app/admin/_components/TimeTabs", { default: oldTimeTabs }, { default: newTimeTabs }, ["default"]],
 ];
 
 // [file under src/modules/b2c/admin, exact import line that must be present]
@@ -146,7 +143,7 @@ const LEFT: string[] = [];
 const legacyFound = (files: string[]) => files.flatMap((f) => legacySpecs(readFileSync(f, "utf8")).map((sp) => `${rel(f)}|${sp}`)).sort();
 
 // old paths the rewired consumers no longer load; (consumer file name fragment) a test mocking one must not load a consumer
-const BYPASSED = ["@/lib/http", "@/lib/logger", "@/components/common/Switch", "@/api/adminMonitoringApi", "@/api/adminDashboardOverviewApi", "@/app/admin/_components/TimeTabs"];
+const BYPASSED = ["@/lib/http", "@/lib/logger", "@/components/common/Switch", "@/api/adminMonitoringApi", "@/api/adminDashboardOverviewApi"];
 const CONSUMERS = ["useAdminNotifications", "RealtimeStats", "useSystemMonitoring", "TicketAttachments", "SystemLogsSection", "ApiRequestsSection",
   "ResourceUsageSection", "adminMonitoringApi", "adminDashboardOverviewApi", "adminFeatureFlagsApi", "adminNotificationsApi", "AdminNotificationBell", "TicketDetailDrawer", "useAdminTickets",
   "adminSystemConfigApi", "adminAiUsageApi", "adminAiSpendApi"];

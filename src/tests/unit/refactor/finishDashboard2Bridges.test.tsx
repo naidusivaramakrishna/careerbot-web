@@ -27,11 +27,8 @@ import * as oldInsightsApi from "@/api/insightsApi";
 import * as oldDashboardContext from "@/contexts/DashboardContext";
 import * as oldClientLayout from "@/app/(user)/dashboard/ClientLayout";
 import * as oldFirstTimeDashboard from "@/app/(user)/dashboard/_components/FirstTimeDashboard";
-import * as oldProfileFillModal from "@/app/(user)/dashboard/_components/ProfileFillModal";
 import * as oldConversationHistory from "@/app/(user)/dashboard/support-history/_components/ConversationHistorySection";
 import * as oldMyTickets from "@/app/(user)/dashboard/support-history/_components/MyTicketsSection";
-import * as oldTicketBadges from "@/app/(user)/dashboard/support-history/_components/TicketBadges";
-import * as oldTicketDetailModal from "@/app/(user)/dashboard/support-history/_components/TicketDetailModal";
 import * as oldTicketView from "@/app/(user)/dashboard/support-history/_components/ticketView";
 import type {
   ComponentExplanation as OldComponentExplanation,
@@ -119,19 +116,22 @@ const ITEMS: Item[] = [
   ["app/(user)/dashboard/ClientLayout.tsx", `${D}components/ClientLayout.tsx`, DQ, oldClientLayout as Mod, newClientLayout as Mod, ["default"]],
   ["app/(user)/dashboard/_components/FirstTimeDashboard.tsx", `${D}components/FirstTimeDashboard.tsx`, DQ, oldFirstTimeDashboard as Mod,
     newFirstTimeDashboard as Mod, ["default"]],
-  ["app/(user)/dashboard/_components/ProfileFillModal.tsx", `${D}components/ProfileFillModal.tsx`, DQ, oldProfileFillModal as Mod,
-    newProfileFillModal as Mod, ["default"]],
   [`${SH}ConversationHistorySection.tsx`, `${D}components/support-history/ConversationHistorySection.tsx`, DQ, oldConversationHistory as Mod,
     newConversationHistory as Mod, ["default"]],
   [`${SH}MyTicketsSection.tsx`, `${D}components/support-history/MyTicketsSection.tsx`, DQ, oldMyTickets as Mod, newMyTickets as Mod, ["default"]],
-  [`${SH}TicketBadges.tsx`, `${D}components/support-history/TicketBadges.tsx`, null, oldTicketBadges as Mod, newTicketBadges as Mod,
-    ["PriorityBadge", "StatusBadge"]],
-  [`${SH}TicketDetailModal.tsx`, `${D}components/support-history/TicketDetailModal.tsx`, DQ, oldTicketDetailModal as Mod,
-    newTicketDetailModal as Mod, ["default"]],
   [`${SH}ticketView.ts`, `${D}components/support-history/ticketView.ts`, null, oldTicketView as Mod, newTicketView as Mod,
     ["DATE_RANGES", "PAGE_SIZES", "buildTimeline", "formatDate", "formatDateTime", "isFromRequester", "pageWindow", "statusBucket",
       "visibleReplies", "withinLastDays"]],
 ];
+
+// the 3 bridges deleted in Stage 5 D1b (AB#3960; 0 importers): ProfileFillModal, support-history TicketBadges and TicketDetailModal.
+// Their moved leaves keep the export-name and relative-import checks below.
+const DELETED: Array<[string, Mod, string[]]> = [
+  [`${D}components/ProfileFillModal.tsx`, newProfileFillModal as Mod, ["default"]],
+  [`${D}components/support-history/TicketBadges.tsx`, newTicketBadges as Mod, ["PriorityBadge", "StatusBadge"]],
+  [`${D}components/support-history/TicketDetailModal.tsx`, newTicketDetailModal as Mod, ["default"]],
+];
+const ALL_LEAVES = [...ITEMS.map(([, leaf]) => leaf), ...DELETED.map(([leaf]) => leaf)];
 
 // the relative imports each moved file has: the ones it had at its old path (byte-identical move), plus the rewires marked AB#3634 /
 // AB#3806; empty = none
@@ -148,12 +148,8 @@ const RELATIVE: Record<string, string[]> = {
 
 // old paths that a moved file now bypasses (its relative import reaches the moved sibling): a vi.mock of one of these would silently stop
 // replacing what the moved files load. FirstTimeDashboard.test.tsx mocks ProfileFillModal by its new leaf path instead (repointed by AB#3483).
-const BYPASSED_NEVER_MOCKED = [
-  "@/app/(user)/dashboard/_components/ProfileFillModal",
-  `@/${SH}TicketBadges`,
-  `@/${SH}TicketDetailModal`,
-  `@/${SH}ticketView`,
-];
+// (the old paths of ProfileFillModal, TicketBadges and TicketDetailModal are deleted: the stage5-deleted gate G2 bans any use of them)
+const BYPASSED_NEVER_MOCKED = [`@/${SH}ticketView`];
 
 const gitFiles = (...args: string[]) =>
   stage5GitGrep(["-l", "--untracked", ...args], { cwd: process.cwd(), encoding: "utf8" }).split("\n").filter(Boolean);
@@ -185,8 +181,13 @@ const mockers = (p: string) => {
 };
 
 describe("b2c/dashboard remaining files bridges (AB#3483)", () => {
-  it("covers all 11 moved files", () => {
-    expect(ITEMS).toHaveLength(11);
+  it("covers all 11 moved files (8 with a bridge left, 3 bridges deleted in Stage 5 D1b)", () => {
+    expect(ITEMS).toHaveLength(8);
+    expect(DELETED).toHaveLength(3);
+  });
+
+  it.each(DELETED)("%s: the moved leaf of a deleted bridge keeps its runtime exports", (_leaf, newMod, expected) => {
+    expect(names(newMod)).toEqual([...expected].sort());
   });
 
   it.each(ITEMS)("%s: the old path exports exactly its runtime names at base", (_o, _l, _c, oldMod, _n, expected) => {
@@ -262,7 +263,7 @@ describe("b2c/dashboard remaining files bridges (AB#3483)", () => {
   });
 
   it("the moved files keep exactly their relative imports", () => {
-    for (const [, leaf] of ITEMS) {
+    for (const leaf of ALL_LEAVES) {
       const rel = [...read(`modules/${leaf}`).matchAll(/(?:from\s*|import\s*\(\s*)['"](\.{1,2}\/[^'"]+)['"]/g)].map((m) => m[1]);
       expect(rel, leaf).toEqual(RELATIVE[leaf] ?? []);
     }
@@ -286,19 +287,17 @@ describe("b2c/dashboard remaining files bridges (AB#3483)", () => {
     const p = BYPASSED_NEVER_MOCKED[0];
     expect(mockCall(p).test(`vi.mock(\n  "${p}",\n  () => ({}))`)).toBe(true);
     expect(mockCall(p).test(`vi .doMock ( '${p}.tsx')`)).toBe(true);
-    expect(mockCall(p).test(`vi.mock("@/modules/b2c/dashboard/components/ProfileFillModal")`)).toBe(false);
+    expect(mockCall(p).test(`vi.mock("@/modules/b2c/dashboard/components/support-history/ticketView")`)).toBe(false);
     expect(mockCall(p).test(`vi.mock("${p}X")`)).toBe(false);
     // the guard resolves relative specifiers too
-    expect(resolveSpec("src/app/(user)/dashboard/_components/x.test.tsx", "./ProfileFillModal")).toBe(
-      "src/app/(user)/dashboard/_components/ProfileFillModal");
+    expect(resolveSpec(`src/${SH}x.test.tsx`, "./ticketView")).toBe(`src/${SH}ticketView`);
     expect(resolveSpec("src/tests/unit/x.test.ts", `../../${SH}ticketView.ts`)).toBe(`src/${SH}ticketView`);
-    expect(resolveSpec("src/tests/unit/x.test.ts", `@/${SH}TicketBadges`)).toBe(`src/${SH}TicketBadges`);
     expect(resolveSpec("src/tests/unit/x.test.ts", "react")).toBeNull();
   });
 
   // alias specifiers only: inside the module the moved files reach each other relatively, and other modules use split doors (AB#3806)
   it("no product file imports the moved leaves by their alias path (importers use the old paths, a split door or a relative path)", () => {
-    const leafSpecs = ITEMS.map(([, leaf]) => spec(leaf));
+    const leafSpecs = ALL_LEAVES.map((leaf) => spec(leaf));
     const direct = gitFilesOrNone("-F", ...leafSpecs.flatMap((s) => ["-e", `'${s}'`, "-e", `"${s}"`]), "--", "src")
       .filter((f) => !f.includes("/tests/") && !ITEMS.some(([oldPath]) => f === `src/${oldPath}`));
     expect(direct).toEqual([]);

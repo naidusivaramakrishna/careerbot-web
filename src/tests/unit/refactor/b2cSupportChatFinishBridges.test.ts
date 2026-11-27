@@ -21,14 +21,12 @@ import * as oldChatbotApi from "@/api/chatbotApi";
 import type { SupportTicket as OldSupportTicket, ChatSessionSummary as OldChatSessionSummary } from "@/api/chatbotApi";
 import * as oldChatApp from "@/app/(ai)/chatbot/_components/ChatApp";
 import type { Message as OldMessage, ChatSession as OldChatSession } from "@/app/(ai)/chatbot/_components/ChatApp";
-import * as oldFeatureIcons from "@/app/(ai)/chatbot/_components/FeatureIcons";
 
 import * as supportChat from "@/modules/b2c/support-chat";
 import * as movedChatbotApi from "@/modules/b2c/support-chat/chatbotApi";
 import type { SupportTicket, ChatSessionSummary } from "@/modules/b2c/support-chat/chatbotApi";
 import * as movedChatApp from "@/modules/b2c/support-chat/components/ChatApp";
 import type { Message, ChatSession } from "@/modules/b2c/support-chat/components/ChatApp";
-import * as movedFeatureIcons from "@/modules/b2c/support-chat/components/FeatureIcons";
 
 type Mod = Record<string, unknown>;
 
@@ -109,9 +107,6 @@ describe("b2c support-chat finish bridges (AB#3440)", () => {
     expect(src).toContain("} from './FeatureIcons';");
     expect(existsSync(join(ROOT, "src/modules/b2c/support-chat/components/ChatApp.css"))).toBe(true);
     expect(existsSync(join(ROOT, "src/app/(ai)/chatbot/_components/ChatApp.css"))).toBe(false);
-    const iconNames = names(movedFeatureIcons as Mod);
-    expect(names(oldFeatureIcons as Mod)).toEqual(iconNames);
-    for (const n of iconNames) expect((oldFeatureIcons as Mod)[n]).toBe((movedFeatureIcons as Mod)[n]);
   });
 
   it("the front door does not publish chatbotApi or ChatApp (leaf-helper importers stay light)", () => {
