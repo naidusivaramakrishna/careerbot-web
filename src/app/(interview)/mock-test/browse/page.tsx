@@ -20,7 +20,7 @@ import {
   WeakAreasAnalytics,
   HistoryRecord,
 } from '@/modules/candidate-features/practice/mockTestApi';
-import { resolveCompanyInfo, resolveCompanyId, isSameCompany, STANDARD_TEST_TOTALS, resolveResumeRoute } from '@/lib/mockTestConstants';
+import { resolveCompanyInfo, isSameCompany, STANDARD_TEST_TOTALS, resolveResumeRoute, companyRowAttempts, collapseByCompany } from '@/lib/mockTestConstants';
 
 function formatRelTime(iso?: string): string {
   if (!iso) return '';
@@ -177,36 +177,13 @@ export default function MockTestPage() {
           difficulty: (['Easy', 'Medium', 'Hard'] as const).find(
             d => d.toLowerCase() === String(c.difficulty ?? '').toLowerCase()
           ) ?? 'Medium',
-          // /companies/attempts is keyed by whatever company_template_id a
-          // generate call actually sent (the canonical id, e.g. "tcs") —
-          // reliable even when a seeded template's own company_id differs
-          // from it (e.g. "tcs_nqt"), which the list's own embedded
-          // attempts_count is keyed by and can then read 0 for. Preferred;
-          // falls back to the list's own field (older deployments, or this
-          // endpoint failing) so a count still shows either way.
-          attempts: companyAttempts[resolveCompanyId(id)]
-            ?? companyAttempts[id]
-            ?? (c.attempts_count ?? c.attempts ?? c.total_attempts ?? 0),
+          attempts: companyRowAttempts(c, companyAttempts),
           tier: TIER_MAP[id] ?? 1,
         };
       });
-      // Collapse rows that are the same company under different ids. Some
-      // environments carry legacy short-slug templates (tcs alongside tcs_nqt,
-      // wipro alongside wipro_nlth, …) that the old seeder never cleaned up,
-      // which listed 10 companies instead of 6. resolveCompanyId maps both
-      // spellings onto one backend id, so that is the identity to dedupe on.
-      // The backend seeder now retires those rows too; this keeps the list
-      // correct on any environment that hasn't restarted yet.
-      const byCanonicalId = new Map<string, MockTest>();
-      for (const test of mapped) {
-        const key = resolveCompanyId(test.id);
-        const existing = byCanonicalId.get(key);
-        // Keep whichever row has real usage behind it; ties keep the first.
-        if (!existing || test.attempts > existing.attempts) {
-          byCanonicalId.set(key, existing ? { ...test, attempts: Math.max(test.attempts, existing.attempts) } : test);
-        }
-      }
-      const unique = [...byCanonicalId.values()];
+      // Some environments list one company under two ids, which showed 10
+      // companies instead of 6. The dashboard uses the same rule.
+      const unique = collapseByCompany(mapped, (t) => t.id, (t) => t.attempts);
       if (unique.length !== mapped.length) {
         console.warn(`[mock-test] collapsed ${mapped.length} company rows to ${unique.length} unique companies`);
       }

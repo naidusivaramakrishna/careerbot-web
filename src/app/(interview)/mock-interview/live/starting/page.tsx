@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createLiveSession } from "@/api/mockInterviewApi";
-import { getInterviewerByIndex, isVoiceMatchedToGender } from "../../_lib/interviewers";
+import { getInterviewerByIndex } from "../../_lib/interviewers";
 import { useMockInterview } from "../../_context/MockInterviewContext";
 import { Loader2, AlertCircle, CheckCircle2, ArrowRight } from "lucide-react";
 
@@ -12,9 +12,6 @@ interface SessionParams {
   resume_id?: string;
   target_role?: string;
   experience_level?: "fresher" | "mid" | "senior";
-  // voice is presentation-only now (picks which avatar/name to show) — the
-  // backend no longer accepts a voice field; the AI provider assigns its own.
-  voice: string;
   interviewer_index: number;
   interviewer_slug?: string;
   interviewer_name: string;
@@ -49,10 +46,6 @@ export default function LiveStartingPage() {
 
     sessionStorage.removeItem("live_session_params");
     const selectedInterviewer = getInterviewerByIndex(params.interviewer_index);
-    const fallbackVoice = params.gender === "female" ? "nova" : "alloy";
-    // voice is presentation-only (which avatar/name to render) — not sent to
-    // the backend, which no longer accepts it and assigns its own AI voice.
-    const voice = selectedInterviewer?.voice ?? (isVoiceMatchedToGender(params.voice, params.gender) ? params.voice : fallbackVoice);
     const interviewerName = selectedInterviewer?.name ?? params.interviewer_name;
     const interviewerGender = selectedInterviewer?.gender ?? params.gender;
 
@@ -71,7 +64,6 @@ export default function LiveStartingPage() {
           interviewer_index: params.interviewer_index,
           interviewer_name: interviewerName,
           gender: interviewerGender,
-          voice,
         }),
       );
       router.replace(`/mock-interview/live/${data.session_id}`);
