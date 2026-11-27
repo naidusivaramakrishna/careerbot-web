@@ -5,7 +5,7 @@ import {
   AlertCircle, CheckCircle2, ChevronDown, ChevronRight, FlaskConical,
   Lock, Trophy, XCircle,
 } from 'lucide-react';
-import type { TestCaseResult, ParsedTestResults } from '../_lib/types';
+import type { TestCaseResult, ParsedTestResults } from '@/modules/assessment-runner/coding/types';
 
 /* ── per-row status icon ── */
 function StatusIcon({ status }: { status: TestCaseResult['status'] }) {

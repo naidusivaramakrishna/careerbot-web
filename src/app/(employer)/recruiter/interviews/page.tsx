@@ -16,10 +16,10 @@ import {
   MessageCircle,
   X,
 } from 'lucide-react';
-import { recruiterAuthApi } from '@/api/recruiterAuthApiMain';
-import logger from '@/lib/logger';
+import { recruiterAuthApi } from '@/modules/b2c/recruiter-legacy/api/recruiterAuthApiMain';
+import logger from '@/modules/foundation/logger/logger';
 import DashboardLayout from '../dashboard/_components/DashboardLayout';
-import RescheduleInterviewModal from './_components/RescheduleInterviewModal';
+import RescheduleInterviewModal from '@/modules/b2c/recruiter-legacy/interviews/_components/RescheduleInterviewModal';
 
 // SVG Icons
 const ScheduleInterviewIcon = () => (

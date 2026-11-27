@@ -9,10 +9,10 @@ import {
   getProgressAnalytics,
   ProgressAnalytics,
 } from '@/modules/candidate-features/practice/mockTestApi';
-import { checkCredits } from '@/api/creditsApi';
-import LoadingScreen from '../../_components/LoadingScreen';
-import HighlightBox from '../../_components/HighlightBox';
-import { resolveCompanyInfo, sectionConfigFor, STANDARD_TEST_TOTALS } from '@/lib/mockTestConstants';
+import { checkCredits } from '@/modules/b2c/billing/creditsApi';
+import LoadingScreen from '@/modules/candidate-features/practice/mock-test/_components/LoadingScreen';
+import HighlightBox from '@/modules/candidate-features/practice/mock-test/_components/HighlightBox';
+import { resolveCompanyInfo, sectionConfigFor, STANDARD_TEST_TOTALS } from '@/modules/candidate-features/practice/mockTestConstants';
 
 interface MockSection {
   name: string;

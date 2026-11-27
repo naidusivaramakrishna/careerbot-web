@@ -1,13 +1,13 @@
 "use client";
 
 import Image from "next/image";
-import { PageHeading } from "../_components/MockUI";
-import { OwnAvatarChoice } from "../_components/OwnAvatarChoice";
+import { PageHeading } from "@/modules/candidate-features/practice/mock-interview/_components/MockUI";
+import { OwnAvatarChoice } from "@/modules/candidate-features/practice/mock-interview/_components/OwnAvatarChoice";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { MOCK_INTERVIEWERS, pickRandomInterviewerIndex } from "../_lib/interviewers";
-import { getParsedResumes, parseResume } from "@/api/parserApi";
-import { getAllResumesUnified } from "@/api/resumeApi";
+import { MOCK_INTERVIEWERS, pickRandomInterviewerIndex } from "@/modules/candidate-features/practice/mock-interview/_lib/interviewers";
+import { getParsedResumes, parseResume } from "@/modules/candidate-features/resume-core/parserApi";
+import { getAllResumesUnified } from "@/modules/candidate-features/resume-core/resumeApi";
 import {
   AlertCircle,
   ArrowLeft,

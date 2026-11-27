@@ -2,11 +2,11 @@
 
 import { useRouter } from 'next/navigation';
 import { useState, useEffect } from 'react';
-import { downloadReportPdf } from '@/api/communicationApi';
-import { getProfile } from '@/api/userApi';
+import { downloadReportPdf } from '@/modules/candidate-features/practice/communicationApi';
+import { getProfile } from '@/modules/candidate-features/profile/userApi';
 // import Sidebar from '@/components/layout/Sidebar';
 // import Header from '@/components/layout/Header';
-import logger from '@/lib/logger';
+import logger from '@/modules/foundation/logger/logger';
 
 export default function ReportPage() {
   const router = useRouter();

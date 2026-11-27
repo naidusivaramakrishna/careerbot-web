@@ -5,9 +5,9 @@
 import React, { useState, useMemo, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Briefcase, Users, Calendar, Search, X, Trash2, Pencil, AlertCircle, MapPin, Zap } from 'lucide-react';
-import logger from '@/lib/logger';
-import AIChat from './_components/AIChat';
-import { recruiterAuthApi } from '@/api/recruiterAuthApiMain';
+import logger from '@/modules/foundation/logger/logger';
+import AIChat from '@/modules/b2c/recruiter-legacy/posted-jobs/_components/AIChat';
+import { recruiterAuthApi } from '@/modules/b2c/recruiter-legacy/api/recruiterAuthApiMain';
 import DashboardLayout from '../dashboard/_components/DashboardLayout';
 
 interface Job {

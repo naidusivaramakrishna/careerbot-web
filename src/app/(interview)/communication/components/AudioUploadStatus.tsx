@@ -1,8 +1,8 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { getAudioStatus } from '@/api/communicationApi';
-import logger from '@/lib/logger';
+import { getAudioStatus } from '@/modules/candidate-features/practice/communicationApi';
+import logger from '@/modules/foundation/logger/logger';
 
 interface AudioUploadStatusProps {
   sessionId: string;

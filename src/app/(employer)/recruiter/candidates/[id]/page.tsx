@@ -3,9 +3,9 @@
 import React, { useState, useEffect, Suspense } from 'react';
 import { useRouter, useParams, useSearchParams } from 'next/navigation';
 import { ChevronLeft, Mail, Phone, Download, FileText, MapPin, Calendar } from 'lucide-react';
-import jobsApi from '@/api/jobsApi';
-import { recruiterAuthApi } from '@/api/recruiterAuthApiMain';
-import logger from '@/lib/logger';
+import jobsApi from '@/modules/candidate-features/resume-core/doors/jobsApi';
+import { recruiterAuthApi } from '@/modules/b2c/recruiter-legacy/api/recruiterAuthApiMain';
+import logger from '@/modules/foundation/logger/logger';
 import DashboardLayout from '../../dashboard/_components/DashboardLayout';
 
 // SVG Icons
