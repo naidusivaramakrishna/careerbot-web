@@ -2,8 +2,8 @@
 
 import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
-import type { CodingProblemSummary, CodingTestLanguage } from '@/types/codingTest';
-import { DIFFICULTY_BADGE } from '@/app/coding-test/_lib/ui';
+import type { CodingProblemSummary, CodingTestLanguage } from '@/modules/candidate-features/practice/types/codingTest';
+import { DIFFICULTY_BADGE } from '@/modules/assessment-runner/coding/ui';
 
 interface ProblemCardProps {
   problem: CodingProblemSummary;

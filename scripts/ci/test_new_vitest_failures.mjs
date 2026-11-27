@@ -12,7 +12,7 @@ import path from 'node:path';
 import {
   parseChanges, importSpecifiers, declaredDataPaths, resolveImport, affectedTests, chunk,
   parseVitestReport, chunkResults, compareRuns, FILE_ERROR, INCOMPLETE, UNHANDLED, sideChunks, runAll, main,
-  HANG_GUARD, vitestArgs,
+  HANG_GUARD, vitestArgs, VITEST_EXCLUDED,
 } from './new-vitest-failures.mjs';
 
 // ---------------------------------------------------------------- affected files
@@ -64,6 +64,30 @@ test('affected: transitive importers of a changed file, nearest first; e2e specs
   const a = affectedTests(parseChanges(z(['M', 'src/utils/util.ts'])), TRACKED, read);
   assert.deepEqual(a.run, ['src/tests/unit/util.test.ts', 'src/tests/unit/Page.test.tsx']);
   assert.deepEqual([a.notRun, a.narrowed, a.globalInputs], [[], false, []]);
+});
+
+test('affected: reviews/ tests are never selected (vitest.config.ts excludes reviews/**, web Stage 5 BC1)', () => {
+  const sources = {
+    'src/utils/util.ts': '',
+    'src/tests/unit/util.test.ts': "import { u } from '@/utils/util';",
+    'reviews/mobile/src/__tests__/util.test.ts': "import { u } from '@/utils/util';",
+  };
+  const tracked = Object.keys(sources);
+  const a = affectedTests(parseChanges(z(['M', 'src/utils/util.ts'])), tracked, (f) => sources[f]);
+  assert.deepEqual([a.run, a.notRun], [['src/tests/unit/util.test.ts'], []]);
+  const own = affectedTests(parseChanges(z(['M', 'reviews/mobile/src/__tests__/util.test.ts'])), tracked, (f) => sources[f]);
+  assert.deepEqual([own.run, own.notRun], [[], []]);
+});
+
+test('VITEST_EXCLUDED covers every folder vitest.config.ts excludes, and nothing else under src/tests', () => {
+  const config = readFileSync(new URL('../../vitest.config.ts', import.meta.url), 'utf8');
+  const line = config.split('\n').find((l) => /^\s*exclude: \[\.\.\.configDefaults\.exclude\b/.test(l));
+  assert.ok(line, 'vitest.config.ts test.exclude line not found');
+  const folders = [...line.matchAll(/'([^'*]+)\/\*\*'/g)].map((m) => m[1]);
+  assert.deepEqual(folders, ['src/tests/e2e', 'reviews']);
+  for (const f of folders) assert.ok(VITEST_EXCLUDED.test(`${f}/x/a.test.ts`), f);
+  assert.equal(VITEST_EXCLUDED.test('src/tests/unit/a.test.ts'), false);
+  assert.equal(VITEST_EXCLUDED.test('src/reviews/a.test.ts'), false);
 });
 
 test('affected: a changed test file runs itself', () => {

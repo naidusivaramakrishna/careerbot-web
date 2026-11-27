@@ -6,7 +6,7 @@ import {
   Clock, FlaskConical, Lock, Loader2, Play, RotateCw, XCircle,
 } from 'lucide-react';
 
-import type { JudgeResponse, JudgeTestCaseResult, JudgeStatus, JudgeVerdict } from '../_lib/types';
+import type { JudgeResponse, JudgeTestCaseResult, JudgeStatus, JudgeVerdict } from '../types';
 
 /* ── per-status config ── */
 const STATUS_CFG: Record<JudgeStatus, { color: string; label: string }> = {

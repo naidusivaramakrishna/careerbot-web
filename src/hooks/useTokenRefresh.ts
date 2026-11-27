@@ -1,10 +1,10 @@
 import { useEffect } from 'react';
 import { refreshAccessToken } from '@/api/authApi';
 import { refreshAdminToken } from '@/api/adminAuthApi';
-import { logger } from '@/lib/logger';
+import { logger } from '@/modules/foundation/logger/logger';
 import { setBackgroundInterval, setBackgroundTimeout } from '@/lib/backgroundTimer';
 import { clearStoredResumeTextBaselines } from '@/modules/foundation/session';
-import { clearResumeNavMemory } from '@/lib/resumeNavMemory';
+import { clearResumeNavMemory } from '@/modules/candidate-features/ats/store/resumeNavMemory';
 
 /**
  * Hook for proactive token refresh with retry logic

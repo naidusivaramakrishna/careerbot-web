@@ -27,7 +27,7 @@ import { CoverLetterTemplatePreview, CoverLetterTemplatePreviewModal } from "./C
 import CoverLetterStatusPill from "./CoverLetterStatusPill";
 import WarningBanner from "./WarningBanner";
 import JDMatchMatrix from "./JDMatchMatrix";
-import { getMatchBand, getMatchLabel, getMatchLabelTone, type MatchBand } from "../_utils/matchLabel";
+import { getMatchBand, getMatchLabel, getMatchLabelTone, type MatchBand } from "../matchLabel";
 
 export interface CoverLetterViewProps {
   letter: CoverLetterResponse;
