@@ -22,7 +22,7 @@ import { render, renderHook, screen } from "@testing-library/react";
 import { describe, expect, expectTypeOf, it, vi } from "vitest";
 
 import { undoAB3717 } from "./resumeBuilderRewireAB3717";
-import { oldSpec, pathOf } from "./stage5Deleted";
+import { isStage5Deleted, oldSpec, pathOf } from "./stage5Deleted";
 import { SYNC_AB3850_LEAF_MOCKERS, withSyncMockersAB3850 } from "./syncAB3850";
 
 import * as oldImportProgress from "@/app/(resume)/builder/start/_components/importProgress";
@@ -262,7 +262,7 @@ const resolveFile = (from: string, s: string): string | null => {
   if (raw === null) return null;
   for (const e of EXTS) {
     const f = `${raw}${e}`;
-    if (/\.(tsx?|jsx?|mjs)$/.test(f) && existsSync(join(process.cwd(), f))) return f;
+    if (/\.(tsx?|jsx?|mjs)$/.test(f) && (existsSync(join(process.cwd(), f)) || isStage5Deleted(f))) return f; // a deleted bridge still resolves (D2b, AB#TBD): stage5Undo reads it from git history
   }
   return null;
 };
@@ -343,20 +343,16 @@ describe("resume-builder part 6: the remaining builder files (AB#3665)", () => {
     expectTypeOf<OldImportFacts>().toEqualTypeOf<NewImportFacts>();
   });
 
-  it("one resume context: a provider from the old path feeds the hook from the new leaf, and vice versa", () => {
+  it("one resume context: the leaf provider feeds the leaf hook (the old-path bridge was deleted in Stage 5 D2b, AB#TBD)", () => {
     const Probe = ({ hook }: { hook: () => unknown }) => {
       const ctx = hook() as { resumeData?: unknown };
       return React.createElement("span", null, ctx.resumeData ? "has-data" : "no-data");
     };
-    const a = render(React.createElement(oldResumeContext.ResumeProvider, null, React.createElement(Probe, { hook: newResumeContext.useResume })));
-    expect(screen.getByText("has-data")).toBeTruthy();
-    a.unmount();
-    const b = render(React.createElement(newResumeContext.ResumeProvider, null, React.createElement(Probe, { hook: oldResumeContext.useResume })));
+    const b = render(React.createElement(newResumeContext.ResumeProvider, null, React.createElement(Probe, { hook: newResumeContext.useResume })));
     expect(screen.getByText("has-data")).toBeTruthy();
     b.unmount();
     // outside any provider the hook throws (no second context with a default value)
     vi.spyOn(console, "error").mockImplementation(() => {});
-    expect(() => renderHook(() => oldResumeContext.useResume())).toThrow("useResume must be used inside ResumeProvider");
     expect(() => renderHook(() => newResumeContext.useResume())).toThrow("useResume must be used inside ResumeProvider");
   });
 

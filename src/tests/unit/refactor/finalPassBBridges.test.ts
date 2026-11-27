@@ -24,7 +24,8 @@ import ts from "typescript";
 import { describe, expect, expectTypeOf, it } from "vitest";
 
 import { SIDEBAR_AB3893 } from "./appShellCollegeSlotsAB3893";
-import { SRC, factsOf, resolveSpec, walkTest } from "./mockWalkAB3690";
+import { SRC, factsOf, resolveSpec, walkResolve, walkTest } from "./mockWalkAB3690";
+import { isStage5Deleted, stage5DeletedText } from "./stage5Deleted";
 import { undoSyncAB3897 } from "./syncAB3897";
 
 import * as oJobsApi from "@/api/jobsApi";
@@ -188,7 +189,7 @@ const offendersIn = (testFile: string, text: string): string[] => {
   const { reached: all, mocked, computed } = walkTest(testFile, text);
   const hit = Object.keys(BYPASSED_BY).filter((f) => all.has(abs(f)));
   return hit.flatMap((f) => [
-    ...BYPASSED_BY[f].filter((old) => mocked.has(resolveSpec(abs(f), old) as string)).map((old) => `${rel(testFile)} mocks ${old} but reaches ${f}`),
+    ...BYPASSED_BY[f].filter((old) => mocked.has(walkResolve(abs(f), old) as string)).map((old) => `${rel(testFile)} mocks ${old} but reaches ${f}`),
     ...(computed ? [`${rel(testFile)} has a computed vi.mock id and reaches ${f}`] : []),
   ]);
 };
@@ -197,17 +198,22 @@ const productFiles = () =>
   walk(SRC).filter((f) => /\.[cm]?[jt]sx?$/.test(f) && !/\.(test|spec)\.[cm]?[jt]sx?$/.test(f) && !rel(f).startsWith("tests/"));
 
 // a file that only re-exports (a door, index or plain bridge, optionally with a directive): it hands a mock through, so its importers count
+// the text of a file the walk reached: a bridge deleted in a Stage 5 D PR (D2b, AB#TBD) is a virtual file, read from git history
+const textOf = (f: string): string => {
+  const key = relative(process.cwd(), f).split(sep).join("/");
+  return !existsSync(f) && isStage5Deleted(key) ? stage5DeletedText(key) : readFileSync(f, "utf8");
+};
 const reexportCache = new Map<string, boolean>();
 const reexportOnly = (f: string): boolean => {
   if (!reexportCache.has(f)) {
-    const sf = ts.createSourceFile(f, readFileSync(f, "utf8"), ts.ScriptTarget.Latest, true);
+    const sf = ts.createSourceFile(f, textOf(f), ts.ScriptTarget.Latest, true);
     reexportCache.set(f, sf.statements.length > 0 && sf.statements.every((st) =>
       (ts.isExportDeclaration(st) && st.moduleSpecifier !== undefined) || (ts.isExpressionStatement(st) && ts.isStringLiteral(st.expression))));
   }
   return reexportCache.get(f) as boolean;
 };
 const depsOf = (f: string): string[] =>
-  factsOf(f, readFileSync(f, "utf8")).loads.map((s) => resolveSpec(f, s)).filter((d): d is string => d !== null);
+  factsOf(f, textOf(f)).loads.map((s) => walkResolve(f, s)).filter((d): d is string => d !== null);
 const reachesLeaf = (d: string, leaf: string, bridge: string | null, seen = new Set<string>()): boolean => {
   if (d === leaf) return true;
   if (d === bridge || seen.has(d) || !reexportOnly(d)) return false;
@@ -221,7 +227,7 @@ const newlyExposed = (testFile: string, text: string, pairs: Pairs): string[] =>
   const loaded = walkTest(testFile, text).reached;
   return pairs.flatMap(([old, leafSpec]) => {
     const leaf = resolveSpec(testFile, leafSpec) as string;
-    const bridge = resolveSpec(testFile, old);
+    const bridge = walkResolve(testFile, old);
     return [...loaded]
       .filter((f) => f !== testFile && f !== bridge && !reexportOnly(f) && !(BYPASSED_BY[rel(f)] ?? []).includes(old)
         && depsOf(f).some((d) => reachesLeaf(d, leaf, bridge)))

@@ -135,7 +135,7 @@ const textOf = (f: string, root: string, rootText: string) => (f === root ? root
  * the guards cannot tell what it replaces, so they report it. reached = every file the test loads through real imports: a fully mocked
  * module is not entered (its factory replaces it), a partially mocked one is, and vi.importActual / importMock always load the real module.
  */
-const walkResolve = (from: string, spec: string): string | null => resolveSpecWith(from, spec, true);
+export const walkResolve = (from: string, spec: string): string | null => resolveSpecWith(from, spec, true);
 
 export const walkTest = (testFile: string, text: string): { reached: Set<string>; mocked: Set<string>; full: Set<string>; computed: boolean } => {
   const helperFacts = (full: Set<string>) => {
