@@ -38,11 +38,19 @@ const git = (args: string[]): string =>
   execFileSync("git", args, { cwd: process.cwd(), encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
 
 /** The text of a deleted file just before the commit that deleted it. Fails closed when history is shallow. */
+const textCache = new Map<string, string>();
+
 export const stage5DeletedText = (path: string): string => {
+  const hit = textCache.get(path);
+  if (hit !== undefined) return hit;
   let sha = "";
   try {
     sha = git(["log", "-1", "--diff-filter=D", "--format=%H", "--", path]);
-    if (sha) return execFileSync("git", ["show", `${sha}^:${path}`], { cwd: process.cwd(), encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+    if (sha) {
+      const text = execFileSync("git", ["show", `${sha}^:${path}`], { cwd: process.cwd(), encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+      textCache.set(path, text);
+      return text;
+    }
   } catch {
     // fall through to the error below
   }
