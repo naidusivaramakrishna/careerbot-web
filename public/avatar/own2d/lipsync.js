@@ -160,6 +160,49 @@
     return { step, reset, cfg, get value() { return y; } };
   }
 
-  if (typeof module !== 'undefined' && module.exports) module.exports = { createLipSync, createMouthFilter };
-  else { root.createLipSync = createLipSync; root.createMouthFilter = createMouthFilter; }
+  // Slow-phone check for the player: the slowest 5% (p95) of recently drawn frames, in ms.
+  // record(dtMs, frameMs): dtMs = time since the last drawn frame, frameMs = the frame time the player was aiming for.
+  //   - Idle frames (15 fps, 66 ms ON PURPOSE) are skipped: counting them made every quiet spell look like a slow phone.
+  //   - Frames aimed at 30 OR 20 fps are both kept: if only 30 fps frames counted, the reading could never update once
+  //     the player had dropped to 20 fps, so one short stall kept the avatar at 20 fps for the rest of the interview.
+  // update(nowMs) -> the talking frame rate to aim for (30 or 20), called about once a second:
+  //   - p95 above slowMs (55 ms) -> 20 fps, and STAY there for dwellMs (60 s first time) so a borderline phone does not
+  //     flip 30 <-> 20 every few seconds (battery and load churn, Codex P2 27 Nov 2026).
+  //   - after the dwell it tries 30 fps again with a fresh reading; if it is slow again within resetAfterMs the next
+  //     dwell doubles (up to maxDwellMs, 5 min). After resetAfterMs (5 min) at 30 fps the dwell is back to 60 s.
+  function createFpsGuard(opts = {}) {
+    const cfg = { maxSamples: 150, minSamples: 30, idleFrameMs: 60, slowMs: 55, dwellMs: 60000, maxDwellMs: 300000,
+                  resetAfterMs: 300000, ...opts };
+    let times = [];
+    // Clock = time ON SCREEN only: update() runs about once a second while drawing, so a gap longer than 2 s (hidden tab,
+    // paused tile) counts as 2 s. Hidden time must not use up the dwell (Codex P2, 27 Nov 2026).
+    let count = 0, slow = false, slowSince = 0, fastSince = 0, dwell = cfg.dwellMs, activeMs = 0, lastNow = null;
+    function record(dtMs, frameMs) {
+      if (!(dtMs >= 0) || !isFinite(dtMs) || !(frameMs < cfg.idleFrameMs)) return;
+      times.push(dtMs); count++;
+      if (times.length > cfg.maxSamples) times.shift();
+    }
+    function p95() {
+      if (times.length < cfg.minSamples) return 0;
+      const s = [...times].sort((a, b) => a - b);
+      return s[Math.floor(s.length * 0.95)];
+    }
+    function update(wallMs) {
+      if (!isFinite(wallMs)) return slow ? 20 : 30;
+      if (lastNow !== null) activeMs += clamp(wallMs - lastNow, 0, 2000);
+      lastNow = wallMs;
+      const nowMs = activeMs;
+      if (slow) {
+        if (nowMs - slowSince >= dwell) { slow = false; fastSince = nowMs; times = []; dwell = Math.min(dwell * 2, cfg.maxDwellMs); }
+      } else {
+        if (nowMs - fastSince >= cfg.resetAfterMs) dwell = cfg.dwellMs;      // long good spell: forget earlier relapses
+        if (p95() > cfg.slowMs) { slow = true; slowSince = nowMs; }
+      }
+      return slow ? 20 : 30;
+    }
+    return { record, p95, update, cfg, get count() { return count; }, get slow() { return slow; }, get dwellMs() { return dwell; } };
+  }
+
+  if (typeof module !== 'undefined' && module.exports) module.exports = { createLipSync, createMouthFilter, createFpsGuard };
+  else { root.createLipSync = createLipSync; root.createMouthFilter = createMouthFilter; root.createFpsGuard = createFpsGuard; }
 })(typeof self !== 'undefined' ? self : this);

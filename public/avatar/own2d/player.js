@@ -32,7 +32,9 @@
   const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let weights = {}, target = 'base_closed', heldShape = null;
   let blink = 0, nextBlinkAt = 0, blinkStart = -1;
-  let lastDraw = 0, frameTimes = [], fullRateTimes = [], fullRateCount = 0, lastRateMs = 1000 / 30, fps = 0, p95 = 0, frameCount = 0, rafId = 0;
+  let lastDraw = 0, frameTimes = [], lastRateMs = 1000 / 30, fps = 0, p95 = 0, frameCount = 0, rafId = 0;
+  const fpsGuard = typeof createFpsGuard === 'function' ? createFpsGuard() : null;   // lipsync.js; slow-phone check
+  let capFps = 30;                         // talking frame rate chosen by fpsGuard.update() once a second
 
   // ---------- telemetry (numbers only: never audio, text or images) ----------
   const T0 = performance.now();
@@ -180,7 +182,7 @@
   //   'legacy' = the old random glances (quick 90 ms darts left/right/down every 5-10 s).
   // warmth: 1 = greeting smile on the first sentence, acknowledgement smile + nod when the student finishes an answer,
   //         warm smile on the closing line (react('closing') or a goodbye caption). 0 = old smiles only.
-  // steady: 1 = mouth filter on (at most one mouth picture per frame); 0 = old direct mouth (for comparison only).
+  // steady: 1 = mouth filter on (at most mouthCap mouth pictures per 30 fps frame, default 1.25); 0 = old direct mouth (for comparison only).
   // Test page: ?glanceMode=off|legacy, ?warmth=0, ?steady=0. Embedded pages: CareerBOTAvatarConfig.glanceMode / .warmth / .steady.
   const GLANCE_MODES = ['human', 'off', 'legacy'];
   // mouthCap: mouth pictures per 30 fps frame (1.25 = default; 1 = smoothest but under-articulated; 1.5 = livelier)
@@ -521,7 +523,7 @@
     const out = lips ? lips.step(a, dt) : { jaw: 0, ee: 0, oo: 0 };
     // jawScale (per face set, patches.json): sets with bigger mouth steps open less far, so the mouth does not jump
     jaw = Math.min(1, out.jaw * tune.open * ((meta && meta.jawScale) || 1)); eeS = out.ee; ooS = out.oo; fvS = out.fv || 0;
-    // mouth filter (lipsync.js): at most one ladder picture per 30 fps frame, faster only for "m"/"p"/"b" closures,
+    // mouth filter (lipsync.js): at most tune.mouthCap ladder pictures per 30 fps frame (default 1.25), faster only for "m"/"p"/"b" closures,
     // tiny turnarounds ignored. Without it the mouth jumped 2-3 pictures in one frame (looked like shaking lips).
     if (tune.steady > 0 && typeof createMouthFilter === 'function') {
       if (!mouthFilter || mouthFilter.cfg.steps !== ladder.length - 1) mouthFilter = createMouthFilter({ steps: ladder.length - 1 });
@@ -623,15 +625,15 @@
     rafId = requestAnimationFrame(frame);
     const busy = jaw > 0.02 || blinkStart >= 0 || heldShape || mode !== 'idle' || nodStart >= 0 || browsW > 0.01 ||
       Object.keys(gazeW).some((n) => gazeW[n] - (microW[n] || 0) > 0.05) || Math.abs(smileLevel - (performance.now() < smileUntil ? smileStrength : 0)) > 0.01;
-    const cap = p95 > 55 ? 20 : 30;                        // slow phone: settle at 20 fps
+    const cap = fpsGuard ? capFps : (p95 > 55 ? 20 : 30);  // slow phone: settle at 20 fps (guard: with a settling time)
     FRAME_MS = 1000 / (busy ? cap : 15);                   // idle (listening): 15 fps is enough for gentle sway
     if (now - lastDraw < FRAME_MS - 2) return;
     const dt = lastDraw ? Math.min(100, now - lastDraw) : FRAME_MS;
     lastDraw = now; frameCount++;
     frameTimes.push(dt); if (frameTimes.length > 150) frameTimes.shift();
-    // Only frames drawn at the full rate tell whether the phone is slow. Idle frames are 66 ms ON PURPOSE (15 fps);
-    // counting them made p95 > 55 after every quiet spell, so the next sentence started at 20 fps.
-    if (lastRateMs < 40) { fullRateTimes.push(dt); fullRateCount++; if (fullRateTimes.length > 150) fullRateTimes.shift(); }
+    // Slow-phone check (lipsync.js createFpsGuard): talking frames only, at 30 OR 20 fps. Idle frames are 66 ms ON
+    // PURPOSE (15 fps) and are skipped; 20 fps frames must count, or the player could never climb back to 30 fps.
+    if (fpsGuard) fpsGuard.record(dt, lastRateMs);
     lastRateMs = FRAME_MS;
 
     updateBlink(now);
@@ -681,8 +683,8 @@
     if (frameTimes.length > 30 && Math.round(now / 1000) !== Math.round((now - dt) / 1000)) {
       const sorted = [...frameTimes].sort((a, b) => a - b);
       fps = 1000 / (frameTimes.reduce((a, b) => a + b, 0) / frameTimes.length);
-      const full = [...fullRateTimes].sort((a, b) => a - b);  // slow-phone check: full-rate frames only (see above)
-      p95 = full.length >= 30 ? full[Math.floor(full.length * 0.95)] : 0;
+      p95 = fpsGuard ? fpsGuard.p95() : 0;                    // slow-phone check: talking frames only (see above)
+      if (fpsGuard) capFps = fpsGuard.update(now);            // 30 or 20 fps, with a settling time (lipsync.js)
       if ($('fps')) $('fps').textContent = fps.toFixed(0);
       const p50 = sorted[Math.floor(sorted.length * 0.5)];
       if (teleOn) { tele.fpsP50 = +(1000 / p50).toFixed(1); tele.fpsP95ms = +p95.toFixed(1); }
@@ -779,7 +781,7 @@
     getBehaviour: () => ({ mode, gaze: { ...gazeW }, brows: browsW, nodding: nodStart >= 0, nodCount, smile: smileLevel, smileCount, lookCount: { ...lookCount }, glanceMode: tune.glanceMode }),
     feedPCM16,              // demo page only: play PCM16 24 kHz chunks through the demo audio path
     stop: stopDemo,         // demo page only
-    getStats: () => ({ assets: ASSETS, fps, p95, frames: frameCount, fullRateFrames: fullRateCount, blink, smile: smileLevel, shapes: available.length, mouth: target, fallback, running: !!rafId,
+    getStats: () => ({ assets: ASSETS, fps, p95, frames: frameCount, fullRateFrames: fpsGuard ? fpsGuard.count : 0, blink, smile: smileLevel, shapes: available.length, mouth: target, fallback, running: !!rafId,
                        headMotion: !!layers && !reducedMotion, pose, body, shoulders: !!(layers && layers.torso) }),
     getAudioInfo: () => ({ attached: !!link, audioDelayMs: link ? link.delayMs : null }),
     setPaused,              // page: true while the avatar's tile is hidden (no drawing, no battery use)
