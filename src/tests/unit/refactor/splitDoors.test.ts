@@ -285,6 +285,7 @@ import * as old_rb_ViewModeSelect from "@/modules/candidate-features/resume-buil
 import * as door_rb_enhancedReadQueue from "@/modules/candidate-features/resume-builder/doors/enhancedReadQueue";
 import * as old_rb_enhancedReadQueue from "@/app/(resume)/builder/start/_components/enhancedReadQueue";
 import * as door_rc_primaryResume from "@/modules/candidate-features/resume-core/doors/primaryResume";
+import * as old_rc_primaryResume from "@/modules/candidate-features/resume-core/primaryResume"; // Stage 5 D1c (AB#3964): leaf, the old-path bridge is deleted
 // AB#3869 frozen credit/payment imports moved into b2c/billing (owner 2026-11-27: files and import paths only): three one-leaf doors, compared
 // through the old-path bridges like AB#3851; b2cBillingCreditsMove.test.ts proves each bridge hands out its leaf's very values
 import * as door_billing_quotaApi from "@/modules/b2c/billing/doors/quotaApi";
@@ -515,6 +516,7 @@ const DOORS: Array<[string, Mod, Mod, string, boolean]> = [
   ["candidate-features/resume-builder/doors/SortSelect.ts", door_rb_SortSelect as Mod, old_rb_SortSelect as Mod, "../start/_components/SortSelect", true],
   ["candidate-features/resume-builder/doors/ViewModeSelect.ts", door_rb_ViewModeSelect as Mod, old_rb_ViewModeSelect as Mod, "../start/_components/ViewModeSelect", true],
   ["candidate-features/resume-builder/doors/enhancedReadQueue.ts", door_rb_enhancedReadQueue as Mod, old_rb_enhancedReadQueue as Mod, "../start/_components/enhancedReadQueue", false],
+  ["candidate-features/resume-core/doors/primaryResume.ts", door_rc_primaryResume as Mod, old_rc_primaryResume as Mod, "../primaryResume", false],
   // AB#3871 institution leaves moved to college/institution and college/seats-renewal: whole-leaf doors in the shape of the old bridge;
   // the module column is that old bridge, which hands out the leaf's very values (institutionMoveAB3871.test.ts)
   ["foundation/ui/doors/Typography.ts", door_ab3871_foundation_ui_Typography as Mod, leaf_ab3871_foundation_ui_Typography as Mod, "../Typography", false],
