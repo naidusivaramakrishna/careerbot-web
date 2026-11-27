@@ -20,6 +20,9 @@
  * finished); (7) revert proof.
  * The leaves are loaded by a computed import() (a static test import of a module's inner file is a W6 boundary finding).
  * CI's unit-test job also selects this test when the finished list changes (the vitest-affected-by line below).
+ * AB#3893 (final pass C2) later moved creditsApi and quotaMock into b2c/billing the same way (their own guard: appShellBillingFinalAB3893.test.ts)
+ * and pointed the app-shell Header at the useCreditsBalance door: the lists below map those import lines back too, the two files are pinned
+ * at their new paths, and b2c/billing is finished.
  * Delete together with the bridges in Stage 5.
  */
 // vitest-affected-by: scripts/boundaries/finished-modules.json
@@ -40,9 +43,9 @@ import * as dQuota from "@/modules/b2c/billing/doors/quotaApi";
 import * as dPremium from "@/modules/b2c/billing/doors/premiumApi";
 import * as dBalance from "@/modules/b2c/billing/doors/useCreditsBalance";
 
-// the balance hook's only data source; creditsApi itself is not moved (not part of the owner's lift)
+// the balance hook's only data source (AB#3893 moved creditsApi into b2c/billing: the hook imports ./creditsApi, so the leaf is mocked)
 const mockGetCreditsBalance = vi.fn();
-vi.mock("@/api/creditsApi", () => ({ getCreditsBalance: (...a: unknown[]) => mockGetCreditsBalance(...a) }));
+vi.mock("@/modules/b2c/billing/creditsApi", () => ({ getCreditsBalance: (...a: unknown[]) => mockGetCreditsBalance(...a) }));
 
 type Mod = Record<string, unknown>;
 const read = (p: string) => readFileSync(join(SRC, p), "utf8");
@@ -96,10 +99,14 @@ const DOORS: Array<[string, string, string]> = [
 // with every new specifier mapped back must be the base file byte for byte (nothing but import specifiers changed)
 const PURE: Array<[string, string, Array<[string, string, number]>]> = [
   [QUOTA_LEAF, "ae00c58c4d4d23f476fe2841a8fb3a4b124371bbb85d917953623eb4e80b7a65", [ // gitleaks:allow (sha256 file pin, not a secret)
-    ["from './quota.types';", "from '@/types/quota.types';", 1]]],
+    ["from './quota.types';", "from '@/types/quota.types';", 1],
+    // AB#3893: the quota mock data moved beside it
+    ["from './quotaMock';", "from '@/__mocks__/quotaMock';", 1]]],
   [PREMIUM_LEAF, "27695423765ef72502f74019c2a736dcdc82f851f70eb86ae3286d27d5beaf14", [ // gitleaks:allow (sha256 file pin, not a secret)
     [`from '${HTTP_DOOR}';`, "from '@/lib/http';", 1]]],
-  [BALANCE_LEAF, "ea0b92b0b9eb45911e47ac4fdf979606bbb64799cf9b435489e0b6bb508d4194", []], // gitleaks:allow (sha256 file pin, not a secret)
+  // AB#3893: the credits API moved beside it
+  [BALANCE_LEAF, "ea0b92b0b9eb45911e47ac4fdf979606bbb64799cf9b435489e0b6bb508d4194", [ // gitleaks:allow (sha256 file pin, not a secret)
+    ["from './creditsApi';", "from '@/api/creditsApi';", 1]]],
   [CONTEXT, "4a871005d210f46ac398e0568901f7be7defabbbf65cbf2a977a117acf45b103", [ // gitleaks:allow (sha256 file pin, not a secret)
     [`from '${DOOR_QUOTA}';`, "from '@/api/quotaApi';", 1]]],
   [FIX_RESUME, "cd849ed7b185900284fbd3f7dc63af8ae866b7dc195f6bd12bab9fb4c6b8b9df", [ // gitleaks:allow (sha256 file pin, not a secret)
@@ -109,12 +116,17 @@ const PURE: Array<[string, string, Array<[string, string, number]>]> = [
     [`from "${DOOR_PREMIUM}";`, 'from "@/api/premiumApi";', 2]]],
 ];
 
-// left in place and NOT changed by this PR (sha256 at base cb17da40): the credit API the balance hook calls, the quota mock data the quota
-// API returns, and the quota types (moved earlier, AB#3074)
+// left in place and NOT changed by this PR (sha256 at base cb17da40): the quota types (moved earlier, AB#3074). The credit API the balance
+// hook calls and the quota mock data the quota API returns were pinned here too; AB#3893 moved them into b2c/billing, so their base blobs are
+// pinned at the new paths with the moved import line mapped back (same sha256 as at cb17da40)
 const UNCHANGED: Array<[string, string]> = [
-  ["api/creditsApi.ts", "eaba6ba6391dc59259f13ff008954ea738de137204da584c131d5e69d7cca244"], // gitleaks:allow (sha256 file pin, not a secret)
-  ["__mocks__/quotaMock.ts", "1e2142c3a8c02bee26bfaa9231ef71508dbb510f56a707b44ae351fa8f78d954"], // gitleaks:allow (sha256 file pin, not a secret)
   [`${BIL}quota.types.ts`, "cf28f6cd181043af9f752e443cca593bede99df9a101458d17cae5e700e6fd90"], // gitleaks:allow (sha256 file pin, not a secret)
+];
+const MOVED_LATER: Array<[string, string, Array<[string, string, number]>]> = [
+  [`${BIL}creditsApi.ts`, "eaba6ba6391dc59259f13ff008954ea738de137204da584c131d5e69d7cca244", [ // gitleaks:allow (sha256 file pin, not a secret)
+    [`from '${HTTP_DOOR}';`, "from '@/lib/http';", 1]]],
+  [`${BIL}quotaMock.ts`, "1e2142c3a8c02bee26bfaa9231ef71508dbb510f56a707b44ae351fa8f78d954", [ // gitleaks:allow (sha256 file pin, not a secret)
+    ["from './quota.types';", "from '@/types/quota.types';", 1]]],
 ];
 
 // credit event listeners: each registration lives in exactly these product files (as at base, with the hook at its new path)
@@ -123,8 +135,9 @@ const LISTENERS: Array<[string, RegExp, string[]]> = [
   ["credits-fetch-required", /addEventListener\(\s*['"]credits-fetch-required['"]/, [BALANCE_LEAF]],
   ["focus (balance refetch)", /addEventListener\(\s*['"]focus['"]\s*,\s*fetchCreditsBalance\b/, [BALANCE_LEAF]],
 ];
-// b2c/billing is not finished: the moved files keep these two legacy imports (not part of the owner's lift; shrink only)
-const BILLING_LEFT = ["quotaApi.ts|@/__mocks__/quotaMock", "useCreditsBalance.ts|@/api/creditsApi"];
+// b2c/billing kept two legacy imports here (quotaApi -> @/__mocks__/quotaMock, useCreditsBalance -> @/api/creditsApi); AB#3893 moved both
+// files into the module, so none is left (shrink only)
+const BILLING_LEFT: string[] = [];
 
 // changed file -> the old specifiers it imported at base and no longer imports (a vi.mock of one of these in a test that reaches the file
 // would silently stop replacing what the file loads)
@@ -217,7 +230,16 @@ describe("b2c/billing credit/payment import move (AB#3869)", () => {
     expect(sha(read(file))).toBe(base);
   });
 
-  it("b2c/billing keeps exactly its two listed legacy imports (not finished; shrink only)", () => {
+  it.each(MOVED_LATER)("%s (moved by AB#3893) is its cb17da40 blob apart from the listed import specifier", (file, base, swaps) => {
+    let text = read(file);
+    for (const [now, was, times] of swaps) {
+      expect(text.split(now).length - 1, `${file}: ${now}`).toBe(times);
+      text = text.split(now).join(was);
+    }
+    expect(sha(text)).toBe(base);
+  });
+
+  it("b2c/billing keeps exactly its listed legacy imports (none since AB#3893; shrink only)", () => {
     expect(legacyIn("b2c/billing")).toEqual(BILLING_LEFT);
   });
 

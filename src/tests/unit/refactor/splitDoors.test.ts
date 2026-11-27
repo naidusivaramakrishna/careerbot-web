@@ -293,6 +293,10 @@ import * as door_billing_premiumApi from "@/modules/b2c/billing/doors/premiumApi
 import * as old_billing_premiumApi from "@/api/premiumApi";
 import * as door_billing_useCreditsBalance from "@/modules/b2c/billing/doors/useCreditsBalance";
 import * as old_billing_useCreditsBalance from "@/hooks/useCreditsBalance";
+// AB#3893 b2c/app-shell college slots: the registration door for the app layer (one name of the slot leaf, plus its types). The module
+// column is the app-shell front door, which publishes the same name from the same leaf (no static test import of the inner leaf)
+import * as door_appshell_collegeSlots from "@/modules/b2c/app-shell/doors/collegeSlots";
+import * as front_appshell from "@/modules/b2c/app-shell";
 
 // AB#3871 institution leaves -> college/institution + college/seats-renewal; one-leaf doors (old-path bridge in the module column)
 import * as door_ab3871_foundation_ui_Typography from "@/modules/foundation/ui/doors/Typography";
@@ -537,6 +541,8 @@ const DOORS: Array<[string, Mod, Mod, string, boolean]> = [
   ["b2c/billing/doors/quotaApi.ts", door_billing_quotaApi as Mod, old_billing_quotaApi as Mod, "../quotaApi", false],
   ["b2c/billing/doors/premiumApi.ts", door_billing_premiumApi as Mod, old_billing_premiumApi as Mod, "../premiumApi", false],
   ["b2c/billing/doors/useCreditsBalance.ts", door_billing_useCreditsBalance as Mod, old_billing_useCreditsBalance as Mod, "../useCreditsBalance", false],
+  // AB#3893: the app-shell college slot registration (partial: the slot hooks stay inside the module)
+  ["b2c/app-shell/doors/collegeSlots.ts", door_appshell_collegeSlots as Mod, front_appshell as Mod, "../collegeSlots", true],
 ];
 
 // one-name doors of a multi-export leaf: the door must export exactly these names (not the whole leaf)
@@ -569,6 +575,9 @@ const PARTIAL_DOORS: Record<string, string[]> = {
   // AB#3825 final pass A: the four calls the module importers use; signIn / signOut stay off this door (only the @/api/authApi bridge and the
   // AB#3870 sessionAuth door, which wire the session cleanup hooks they run, hand them out); AB#3825 also added getEnhancementHistory to the enhancer door above (b2c/app-shell Sidebar)
   "foundation/auth/doors/authApi.ts": ["getGoogleLoginUrl", "getLinkedInLoginUrl", "refreshAccessToken", "resendVerificationEmail"],
+  // AB#3893: only the registration the app layer calls (src/components/layout/*CollegeRegistrations.ts); the Header / Sidebar import the slot
+  // hooks relatively
+  "b2c/app-shell/doors/collegeSlots.ts": ["registerAppShellCollegeSlots"],
 };
 
 // multi-target server-only door (4 re-exports from different leaves, so it is not a one-leaf DOORS row)
@@ -623,6 +632,7 @@ const TYPE_EXPORTS: Record<string, string[]> = {
   "college/institution/doors/InstitutionContext.ts": ["ReadOnlyReason"],
   "college/institution/doors/useInstitutionResource.ts": ["ResourceState"],
   "college/institution/doors/useCollegeMembership.ts": ["StudentCollege"],
+  "b2c/app-shell/doors/collegeSlots.ts": ["AppShellCollegeSlots", "ShellStudentCollege", "ShellStudentRecordState"],
   "foundation/session/doors/authTypes.ts": ["ErrorState", "FormType", "LoadingState", "LoginForm", "SignUpForm", "ValidationError"],
 };
 const typeExports = (text: string): string[] =>

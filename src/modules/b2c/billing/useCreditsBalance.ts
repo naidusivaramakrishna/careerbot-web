@@ -5,7 +5,7 @@
  */
 
 import { useState, useEffect, useCallback } from 'react';
-import { getCreditsBalance, CreditsBalance } from '@/api/creditsApi';
+import { getCreditsBalance, CreditsBalance } from './creditsApi';
 
 interface UseCreditsBalanceOptions {
   autoRefresh?: boolean;

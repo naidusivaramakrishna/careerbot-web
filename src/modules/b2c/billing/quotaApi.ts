@@ -6,7 +6,7 @@
  */
 
 import { QuotaBalance, UsageHistory } from './quota.types';
-import { getMockQuotaBalance, getMockUsageHistory } from '@/__mocks__/quotaMock';
+import { getMockQuotaBalance, getMockUsageHistory } from './quotaMock';
 
 // import httpClient from '@/lib/http';
 

@@ -18,6 +18,7 @@ import { join, relative, sep } from "node:path";
 import ts from "typescript";
 import { describe, expect, expectTypeOf, it } from "vitest";
 
+import { HEADER_AB3893, SIDEBAR_AB3893 } from "./appShellCollegeSlotsAB3893";
 import { SRC, factsOf, resolveSpec, walkTest } from "./mockWalkAB3690";
 
 import * as oHttp from "@/lib/http";
@@ -164,9 +165,13 @@ const unquote = (s: string) => s.match(/['"]([^'"]+)['"]/)?.[1] as string;
 // AB#3870 (part C, signIn / signOut door): later import rewires of two of the files above, reversed before the base-blob pin only. They
 // stay out of BYPASSED_BY: their mock checks live in authSessionDoorAB3870.test.ts, which accepts a test that mocks the old path for
 // another importer (the OAuth success pages) as long as it mocks the door too.
+// AB#3893 (final pass C2) did the same for the app-shell Header and Sidebar (credits door, sessionAuth door, college slots); their mock checks
+// live in appShellBillingFinalAB3893.test.ts.
 const LATER_PAIRS: Record<string, Array<[string, string]>> = {
   [`${SUI}OTPVerificationInput.tsx`]: [['"@/modules/foundation/auth/doors/sessionAuth"', '"@/api/authApi"']],
   [`${SUI}SignUpModal.tsx`]: [['"@/modules/foundation/auth/doors/sessionAuth"', '"@/api/authApi"']],
+  [`${SHELL}Header.tsx`]: HEADER_AB3893,
+  [`${SHELL}Sidebar.tsx`]: SIDEBAR_AB3893,
 };
 // built from parts so the text scan of finishAdminRewire.test.ts (a vi.mock of an old path next to an admin consumer name) never reads this
 // file's probe strings as a real mock
@@ -209,16 +214,7 @@ const LEFT: Record<string, string[]> = {
   "b2c/dashboard": [], // AB#3869: quotaApi through the b2c/billing door (finished)
   "b2c/support-chat": [],
   "b2c/admin": [],
-  "b2c/app-shell": [
-    "components/Header.tsx|@/api/authApi",
-    "components/Header.tsx|@/components/layout/CollegeIdentityBar",
-    "components/Header.tsx|@/hooks/useCollegeMembership",
-    "components/Header.tsx|@/hooks/useCreditsBalance",
-    "components/Header.tsx|@/hooks/useStudentRecord",
-    "components/Sidebar.tsx|@/hooks/useCollegeFeatureAccess",
-    "components/Sidebar.tsx|@/hooks/useCollegeMembership",
-    "components/Sidebar.tsx|@/lib/collegeFeatures",
-  ],
+  "b2c/app-shell": [], // AB#3893 (final pass C2): credits door, sessionAuth door and college slots (finished)
   "foundation/session-ui": [
     // AB#3870 (part C) moved the three signIn / signOut imports to the foundation/auth sessionAuth door: none left
   ],

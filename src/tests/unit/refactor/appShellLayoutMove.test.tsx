@@ -10,6 +10,9 @@
  * from any of the three paths feeds the hook from any other); the bridges are the exact text; the moved and finished files equal their base
  * blobs except the planned import lines (sha256); the rewired importers use exactly the planned specifiers; the tests whose subject now
  * bypasses an old path mock the leaf instead; the legacy imports left in b2c/app-shell are exactly the listed ones (shrink only).
+ * AB#3893 (final pass C2) later rewired the Header's and the Sidebar's last legacy imports (credits door, sessionAuth door, college slots) and
+ * added one side-effect import line to the two bridges (the app layer fills the college slots); the pins below map those edits back
+ * (appShellCollegeSlotsAB3893.ts) and b2c/app-shell has no legacy import left (finished; its own guard: appShellBillingFinalAB3893.test.ts).
  * Delete together with the bridges in Stage 5.
  */
 import { createHash } from "node:crypto";
@@ -29,6 +32,8 @@ import DoorHeader from "@/modules/b2c/app-shell/doors/Header";
 import * as doorSidebar from "@/modules/b2c/app-shell/doors/Sidebar";
 import * as leafDashboardContext from "@/modules/b2c/dashboard/DashboardContext";
 import * as doorDashboardContext from "@/modules/b2c/dashboard/doors/DashboardContext";
+
+import { HEADER_AB3893, REGISTRATION_LINES, SIDEBAR_AB3893 } from "./appShellCollegeSlotsAB3893";
 
 // the provider's first fetch never settles, so the hook reports the provider's own initial state (loading: true), which differs from the
 // fallback it returns outside any provider (loading: false). Mocked at the leaf the context imports ('./dashboardApi').
@@ -94,14 +99,17 @@ describe("b2c/app-shell layout move (AB#3806): one object per export", () => {
 });
 
 describe("b2c/app-shell layout move (AB#3806): bridges and byte identity", () => {
-  it("the old paths are exactly directive + marker + named re-export of the moved leaf", () => {
+  // AB#3893: plus the side-effect import of the college slot registrations right after the marker
+  it("the old paths are exactly directive + marker + the AB#3893 registrations import + named re-export of the moved leaf", () => {
     expect(read("src/components/layout/Header.tsx")).toBe(
       "'use client';\n" +
         `// @refactor-bridge ${AB}: moved to ${HEADER_LEAF} - delete in Stage 5\n` +
+        REGISTRATION_LINES["components/layout/Header.tsx"].map((l) => `${l}\n`).join("") +
         "export { default } from '@/modules/b2c/app-shell/components/Header';\n");
     expect(read("src/components/layout/Sidebar.tsx")).toBe(
       '"use client";\n' +
         `// @refactor-bridge ${AB}: moved to ${SIDEBAR_LEAF} - delete in Stage 5\n` +
+        REGISTRATION_LINES["components/layout/Sidebar.tsx"].map((l) => `${l}\n`).join("") +
         "export { default, activeNavId, studentNavGroups } from '@/modules/b2c/app-shell/components/Sidebar';\n");
     // the AB#3483 context bridge is unchanged
     expect(read("src/contexts/DashboardContext.tsx")).toBe(
@@ -136,12 +144,13 @@ describe("b2c/app-shell layout move (AB#3806): bridges and byte identity", () =>
     ['"@/modules/candidate-features/ats/doors/resumeNavMemory"', '"@/lib/resumeNavMemory"'],
   ];
 
-  it("Header is byte-identical to its base blob (BOM and 'use client' line included) apart from the AB#3825 import specifiers", () => {
-    expect(sha(undoAB3825(read(HEADER_LEAF), HEADER_AB3825))).toBe("3ab38f9067c4733ba5fccbdec3aea83bbe4975c9eccbdef42f4e8029eb1900b0");
+  it("Header is byte-identical to its base blob (BOM and 'use client' line included) apart from the AB#3825 and AB#3893 import specifiers", () => {
+    expect(sha(undoAB3825(read(HEADER_LEAF), [...HEADER_AB3825, ...HEADER_AB3893]))).toBe(
+      "3ab38f9067c4733ba5fccbdec3aea83bbe4975c9eccbdef42f4e8029eb1900b0");
   });
 
   it("Sidebar equals its base blob except the one DashboardContext import line (and the AB#3825 import specifiers)", () => {
-    const text = undoAB3825(read(SIDEBAR_LEAF), SIDEBAR_AB3825);
+    const text = undoAB3825(read(SIDEBAR_LEAF), [...SIDEBAR_AB3825, ...SIDEBAR_AB3893]);
     expect(text.split(CONTEXT_DOOR)).toHaveLength(2);
     expect(sha(text.replace(`"${CONTEXT_DOOR}"`, '"@/contexts/DashboardContext"'))).toBe(
       "60d7c4d7c2904ab54c9d2052c13ae4a4cc9465cdca5ea75db40548ce5c67d3d5");
@@ -272,21 +281,10 @@ describe("b2c/app-shell layout move (AB#3806): legacy imports left in the module
       specifiers(read(f)).filter((s) => s.startsWith("@/") && !s.startsWith("@/modules/")).map((s) => `${f.slice(`src/modules/${mod}/`.length)}|${s}`))
       .sort();
 
-  // held (owner 2026-11-26: institution / college, frozen credits), the session composition root (signOut stays on @/api/authApi), or
-  // waiting for open PR #649 (resumeNavMemory: its ats/store door; AB#3846 final pass B rewired it to candidate-features/ats/doors/resumeNavMemory).
-  // AB#3825 (final pass A) rewired icons, logger, notifications, dashboardApi, userApi, resumeApi and enhancerApi through split doors.
-  // Shrink only: a later PR that rewires one of these removes its line here.
-  it("b2c/app-shell keeps exactly these legacy imports", () => {
-    expect(legacy("b2c/app-shell")).toEqual([
-      "components/Header.tsx|@/api/authApi",
-      "components/Header.tsx|@/components/layout/CollegeIdentityBar",
-      "components/Header.tsx|@/hooks/useCollegeMembership",
-      "components/Header.tsx|@/hooks/useCreditsBalance",
-      "components/Header.tsx|@/hooks/useStudentRecord",
-      "components/Sidebar.tsx|@/hooks/useCollegeFeatureAccess",
-      "components/Sidebar.tsx|@/hooks/useCollegeMembership",
-      "components/Sidebar.tsx|@/lib/collegeFeatures",
-    ]);
+  // AB#3825 (final pass A) rewired icons, logger, notifications, dashboardApi, userApi, resumeApi and enhancerApi through split doors;
+  // AB#3846 (final pass B) the resume nav memory; AB#3893 (final pass C2) the last eight (credits door, sessionAuth door, college slots).
+  it("b2c/app-shell has no legacy import left (finished, AB#3893)", () => {
+    expect(legacy("b2c/app-shell")).toEqual([]);
   });
 
   it("b2c/cover-letter has none left (finished)", () => expect(legacy("b2c/cover-letter")).toEqual([]));
