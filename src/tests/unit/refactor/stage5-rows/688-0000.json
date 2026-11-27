@@ -1030,6 +1030,8 @@
   }
  ],
  "handEdits": [
-  "src/tests/unit/components/ClientLayoutChatbotGate.test.tsx"
+  "src/tests/unit/components/ClientLayoutChatbotGate.test.tsx",
+  "src/tests/unit/refactor/profileStudentRecordSlot.test.tsx",
+  "src/tests/unit/refactor/profileStudentRecordSlotPage.test.tsx"
  ]
 }

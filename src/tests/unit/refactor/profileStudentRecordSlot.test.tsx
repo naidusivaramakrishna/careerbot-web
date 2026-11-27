@@ -41,10 +41,10 @@ vi.mock("@/modules/candidate-features/profile/_components/MainSection", async ()
   return { default: () => React.createElement("div", { "data-testid": "main" }, slot.useProfileStudentRecord().status) };
 });
 vi.mock("@/modules/candidate-features/profile/_components/RightSection", () => ({ default: () => null }));
-vi.mock("@/contexts/DashboardContext", () => ({ useDashboard: () => ({ data: null }) }));
+vi.mock("@/modules/b2c/dashboard/DashboardContext", () => ({ useDashboard: () => ({ data: null }) }));
 vi.mock("@/modules/candidate-features/profile/userApi", () => ({ getProfile: vi.fn(() => Promise.resolve({ email: null, is_verified: true })) }));
-vi.mock("@/components/EmailVerificationBanner", () => ({ EmailVerificationBanner: () => null }));
-vi.mock("@/hooks/useCollegeMembership", () => ({ useIsStudentOnly: () => false }));
+vi.mock("@/modules/foundation/session-ui/EmailVerificationBanner", () => ({ EmailVerificationBanner: () => null }));
+vi.mock("@/modules/college/institution/hooks/useCollegeMembership", () => ({ useIsStudentOnly: () => false }));
 const directHook = vi.hoisted(() => vi.fn(() => ({ status: "ready", record: { college: { name: "X" }, student: null, people: null } })));
 vi.mock("@/hooks/useStudentRecord", () => ({ useStudentRecord: directHook }));
 const stub = vi.hoisted(() => (name: string) => ({
