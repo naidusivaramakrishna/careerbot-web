@@ -1,23 +1,3 @@
 'use client';
-
-import React from 'react';
-
-interface LoadingSpinnerProps {
-  size?: 'sm' | 'md' | 'lg';
-}
-
-export function LoadingSpinner({ size = 'md' }: LoadingSpinnerProps) {
-  const sizeClasses = {
-    sm: 'w-4 h-4',
-    md: 'w-8 h-8',
-    lg: 'w-12 h-12',
-  };
-
-  return (
-    <div className="flex items-center justify-center">
-      <div
-        className={`${sizeClasses[size]} border-2 border-gray-300 border-t-blue-600 rounded-full animate-spin`}
-      />
-    </div>
-  );
-}
+// @refactor-bridge AB#3269: moved to src/modules/foundation/ui/LoadingSpinner.tsx - delete in Stage 5
+export { LoadingSpinner } from '@/modules/foundation/ui/LoadingSpinner';

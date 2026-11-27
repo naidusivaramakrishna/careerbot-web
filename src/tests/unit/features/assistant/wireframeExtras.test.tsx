@@ -10,28 +10,28 @@ import '@testing-library/jest-dom';
 Element.prototype.scrollIntoView = vi.fn();
 
 const postTurn = vi.fn();
-vi.mock('@/modules/assistant/api', async (importOriginal) => {
-  const original = await importOriginal<typeof import('@/modules/assistant/api')>();
+vi.mock('@/modules/b2c/assistant/api', async (importOriginal) => {
+  const original = await importOriginal<typeof import('@/modules/b2c/assistant/api')>();
   return { ...original, postTurn: (...a: unknown[]) => postTurn(...a), postFeedback: vi.fn().mockResolvedValue(true) };
 });
 
 let signedIn = false;
-vi.mock('@/api/chatbotAuth', () => ({ isUserAuthenticated: () => signedIn }));
+vi.mock('@/modules/foundation/session/chatbotAuth', () => ({ isUserAuthenticated: () => signedIn }));
 const getProfile = vi.fn();
-vi.mock('@/api/userApi', () => ({ getProfile: (...a: unknown[]) => getProfile(...a) }));
+vi.mock('@/modules/candidate-features/profile/userApi', () => ({ getProfile: (...a: unknown[]) => getProfile(...a) }));
 const getCreditsBalance = vi.fn();
 vi.mock('@/api/creditsApi', () => ({ getCreditsBalance: (...a: unknown[]) => getCreditsBalance(...a) }));
-vi.mock('@/api/dashboardApi', () => ({ getDashboardSummary: () => Promise.reject(new Error('not under test')) }));
+vi.mock('@/modules/b2c/dashboard/dashboardApi', () => ({ getDashboardSummary: () => Promise.reject(new Error('not under test')) }));
 let pathname = '/pricing';
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }), usePathname: () => pathname }));
 
-import { AssistantApiError } from '@/modules/assistant/api';
-import ChatShell from '@/modules/assistant/ChatShell';
-import AssistantWidget from '@/modules/assistant/AssistantWidget';
-import { POPULAR_QUESTIONS, planSummary } from '@/modules/assistant/HomeExtras';
-import { SLOW_REPLY_MS } from '@/modules/assistant/MessageList';
-import { NUDGE_DELAY_MS } from '@/modules/assistant/useNudge';
-import type { TurnResponse } from '@/modules/assistant/types';
+import { AssistantApiError } from '@/modules/b2c/assistant/api';
+import ChatShell from '@/modules/b2c/assistant/ChatShell';
+import AssistantWidget from '@/modules/b2c/assistant/AssistantWidget';
+import { POPULAR_QUESTIONS, planSummary } from '@/modules/b2c/assistant/HomeExtras';
+import { SLOW_REPLY_MS } from '@/modules/b2c/assistant/MessageList';
+import { NUDGE_DELAY_MS } from '@/modules/b2c/assistant/useNudge';
+import type { TurnResponse } from '@/modules/b2c/assistant/types';
 
 const reply = (over: Partial<TurnResponse> = {}): TurnResponse => ({
   session_id: 'session-0001',

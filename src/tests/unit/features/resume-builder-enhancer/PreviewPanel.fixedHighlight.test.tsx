@@ -11,28 +11,28 @@ import { useResume } from "@/app/(resume)/builder/creation/_context/ResumeContex
 import { resetFixedTextBaselines } from "@/app/(resume)/builder/creation/_hooks/useFixedTextHighlights";
 import { markPreviewSection, previewSectionKey } from "@/app/(resume)/templates/_utils/previewSectionMarker";
 
-vi.mock("@/app/(resume)/builder/creation/_context/ResumeContext", () => ({ useResume: vi.fn() }));
-vi.mock("@/app/(resume)/builder/creation/_context/ScoreContext", () => ({
+vi.mock("@/modules/candidate-features/resume-builder/creation/_context/ResumeContext", () => ({ useResume: vi.fn() }));
+vi.mock("@/modules/candidate-features/resume-builder/creation/_context/ScoreContext", () => ({
   useScore: () => ({ canonicalScore: null, setCanonicalScore: vi.fn() }),
 }));
-vi.mock("@/app/(resume)/builder/creation/_hooks/useResumeScorePreview", () => ({
+vi.mock("@/modules/candidate-features/resume-builder/creation/_hooks/useResumeScorePreview", () => ({
   useResumeScorePreview: () => ({ score: 0, breakdown: {} }),
 }));
-vi.mock("@/api/resumeApi", () => ({ downloadResume: vi.fn() }));
-vi.mock("@/api/enhancerApi", () => ({ downloadEnhancedResume: vi.fn() }));
-vi.mock("@/api/userApi", () => ({ getProfile: vi.fn().mockResolvedValue({ email: "t@example.com" }) }));
-vi.mock("@/utils/careerLevelDetection", () => ({ detectCareerLevel: vi.fn(() => "mid") }));
-vi.mock("@/app/(resume)/builder/creation/_utils/enhancedScore", () => ({
+vi.mock("@/modules/candidate-features/resume-core/resumeApi", () => ({ downloadResume: vi.fn() }));
+vi.mock("@/modules/candidate-features/enhancer/enhancerApi", () => ({ downloadEnhancedResume: vi.fn() }));
+vi.mock("@/modules/candidate-features/profile/userApi", () => ({ getProfile: vi.fn().mockResolvedValue({ email: "t@example.com" }) }));
+vi.mock("@/modules/candidate-features/resume-builder/careerLevelDetection", () => ({ detectCareerLevel: vi.fn(() => "mid") }));
+vi.mock("@/modules/candidate-features/resume-builder/creation/_utils/enhancedScore", () => ({
   getEnhancedCurrentScore: vi.fn(() => 0),
 }));
-vi.mock("@/app/(resume)/builder/creation/_components/templates/TemplateOne", () => ({ default: () => null }));
-vi.mock("@/app/(resume)/builder/creation/_components/templates/TemplateTwo", () => ({ default: () => null }));
-vi.mock("@/app/(resume)/builder/creation/_components/templates/TemplateThree", () => ({ default: () => null }));
-vi.mock("@/app/(resume)/builder/creation/_components/templates/TemplateFour", () => ({ default: () => null }));
-vi.mock("@/app/(resume)/builder/creation/_components/templates/TemplateFive", () => ({ default: () => null }));
-vi.mock("@/app/(resume)/templates/Template2", () => ({ default: () => null }));
-vi.mock("@/app/(resume)/templates/Template3", () => ({ default: () => null }));
-vi.mock("@/app/(resume)/templates/Template4", () => ({ default: () => null }));
+vi.mock("@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateOne", () => ({ default: () => null }));
+vi.mock("@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateTwo", () => ({ default: () => null }));
+vi.mock("@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateThree", () => ({ default: () => null }));
+vi.mock("@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateFour", () => ({ default: () => null }));
+vi.mock("@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateFive", () => ({ default: () => null }));
+vi.mock("@/modules/candidate-features/resume-builder/templates/Template2", () => ({ default: () => null }));
+vi.mock("@/modules/candidate-features/resume-builder/templates/Template3", () => ({ default: () => null }));
+vi.mock("@/modules/candidate-features/resume-builder/templates/Template4", () => ({ default: () => null }));
 
 const mockedUseResume = vi.mocked(useResume);
 

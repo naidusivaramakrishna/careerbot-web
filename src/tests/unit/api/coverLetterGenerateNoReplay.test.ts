@@ -8,7 +8,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AxiosAdapter, InternalAxiosRequestConfig } from "axios";
 import { AxiosError } from "axios";
-import { httpClient } from "@/lib/http";
+import { httpClient } from "@/modules/foundation/http/doors/http";
 import { generateCoverLetter } from "@/api/coverLetterApi";
 
 const body = {

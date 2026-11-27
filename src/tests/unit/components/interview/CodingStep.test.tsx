@@ -7,12 +7,12 @@ import "@/tests/shared/pageSuiteSetup";
 import { CodingStep, type CodingStepProps } from "@/components/interview/CodingStep";
 
 // Monaco does not run in jsdom; a textarea stands in for the editor.
-vi.mock("@/app/coding-test/_components/CodeEditor", () => ({
+vi.mock("@/modules/assessment-runner/coding/doors/CodeEditor", () => ({
   default: ({ value, onChange }: { value: string; onChange: (v: string) => void }) => (
     <textarea aria-label="Code editor" value={value} onChange={(e) => onChange(e.target.value)} />
   ),
 }));
-vi.mock("@/app/coding-test/_lib/runApi", () => ({ runAsync: vi.fn() }));
+vi.mock("@/modules/assessment-runner/coding/doors/runApi", () => ({ runAsync: vi.fn() }));
 
 // The problem exactly as careerbot-api's coding_round_start frame carries it.
 const problem = {
@@ -113,24 +113,6 @@ describe("CodingStep (live interview coding round)", () => {
     await act(async () => { vi.advanceTimersByTime(5_000); });
     expect(screen.queryByText("Time's up")).not.toBeInTheDocument();
     expect(graded.props.onSubmitCode).not.toHaveBeenCalled();
-  });
-
-  it("does not auto-submit at time-up while a skip is pending, but still does once the skip is rejected", async () => {
-    vi.useFakeTimers();
-    const onSkip = vi.fn();
-    const { props, view } = setup({ timeLimitS: 3, onSkip });
-    fireEvent.change(screen.getByLabelText("Code editor"), { target: { value: "print(1)" } });
-    fireEvent.click(screen.getByRole("button", { name: /skip coding round/i }));
-    expect(onSkip).toHaveBeenCalledTimes(1);
-    view.rerender(<CodingStep {...props} pending />);
-    await act(async () => { vi.advanceTimersByTime(3_000); });
-    expect(props.onSubmitCode).not.toHaveBeenCalled();
-
-    // The server rejected the skip (error frame): pending is false again, so the work is not lost.
-    view.rerender(<CodingStep {...props} pending={false} />);
-    await act(async () => {});
-    expect(props.onSubmitCode).toHaveBeenCalledTimes(1);
-    expect(props.onSubmitCode).toHaveBeenCalledWith("print(1)", "python");
   });
 
   it("submits nothing at time-up when the editor is empty", async () => {

@@ -1,29 +1,32 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import ChatShell from '@/modules/assistant/ChatShell';
-import AssistantWidget from '@/modules/assistant/AssistantWidget';
-import { GUEST_LIMIT_NOTE, subjectFrom } from '@/modules/assistant/TicketPanel';
-import { RESUME_KEY, RESUME_TTL_MS, hasResume, saveResume, takeResume } from '@/modules/assistant/resume';
-import type { TurnResponse } from '@/modules/assistant/types';
+import ChatShell from '@/modules/b2c/assistant/ChatShell';
+import AssistantWidget from '@/modules/b2c/assistant/AssistantWidget';
+import { GUEST_LIMIT_NOTE, subjectFrom } from '@/modules/b2c/assistant/TicketPanel';
+import { RESUME_KEY, RESUME_TTL_MS, hasResume, saveResume, takeResume } from '@/modules/b2c/assistant/resume';
+import type { TurnResponse } from '@/modules/b2c/assistant/types';
 
 const postTurn = vi.fn();
-vi.mock('@/modules/assistant/api', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/modules/assistant/api')>();
+vi.mock('@/modules/b2c/assistant/api', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/modules/b2c/assistant/api')>();
   return { ...actual, postTurn: (...a: unknown[]) => postTurn(...a), postFeedback: () => Promise.resolve(true) };
 });
 let signedIn = false;
-vi.mock('@/api/chatbotAuth', () => ({ isUserAuthenticated: () => signedIn }));
+vi.mock('@/modules/foundation/session/chatbotAuth', () => ({ isUserAuthenticated: () => signedIn }));
 const getProfile = vi.fn();
-vi.mock('@/api/userApi', () => ({ getProfile: (...a: unknown[]) => getProfile(...a) }));
+vi.mock('@/modules/candidate-features/profile/userApi', () => ({ getProfile: (...a: unknown[]) => getProfile(...a) }));
 vi.mock('@/api/creditsApi', () => ({ getCreditsBalance: () => Promise.reject(new Error('not under test')) }));
 const httpGet = vi.fn();
-vi.mock('@/lib/http', () => ({ httpClient: { get: (...a: unknown[]) => httpGet(...a), post: vi.fn() } }));
+vi.mock('@/modules/foundation/http/http', () => {
+  const httpClient = { get: (...a: unknown[]) => httpGet(...a), post: vi.fn() };
+  return { httpClient, default: httpClient };
+});
 const sendTicketOtp = vi.fn();
 const verifyTicketOtp = vi.fn();
 const escalateToSupport = vi.fn();
 const uploadTicketAttachment = vi.fn();
-vi.mock('@/api/chatbotApi', () => ({
+vi.mock('@/modules/b2c/support-chat/chatbotApi', () => ({
   sendTicketOtp: (...a: unknown[]) => sendTicketOtp(...a),
   verifyTicketOtp: (...a: unknown[]) => verifyTicketOtp(...a),
   escalateToSupport: (...a: unknown[]) => escalateToSupport(...a),
@@ -242,5 +245,22 @@ describe('S11 carrying on after sign-in', () => {
 describe('the ticket subject', () => {
   it('is the first sentence of what happened', () => {
     expect(subjectFrom('The coding test would not start. I tried twice.')).toBe('The coding test would not start.');
+  });
+});
+
+describe('a ticket draft waiting for sign-in', () => {
+  it('is handed back once, with the question', () => {
+    const ticketDraft = { category: 'general' as const, description: 'My report will not download.', answer: 'Try again.' };
+    saveResume({ question: 'Talk to support', transcript: [], ticketDraft });
+    expect(takeResume()).toEqual({ question: 'Talk to support', transcript: [], ticketDraft });
+    expect(takeResume()).toBeNull();
+  });
+
+  it('is dropped if damaged, keeping the question', () => {
+    sessionStorage.setItem(
+      RESUME_KEY,
+      JSON.stringify({ question: 'Talk to support', transcript: [], ticketDraft: { category: 'other' }, savedAt: Date.now() }),
+    );
+    expect(takeResume()).toEqual({ question: 'Talk to support', transcript: [] });
   });
 });

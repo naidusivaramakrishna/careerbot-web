@@ -3,7 +3,7 @@
  * chatbot's in-widget ticket modal (ChatApp.tsx) and the dedicated guest
  * support portal (/support/tickets/new) -- single source of truth so the
  * two forms' category/issue-type options never drift apart. Category ids
- * are exactly what src/api/chatbotApi.ts's mapFeatureToBackend already
+ * are exactly what src/modules/b2c/support-chat/chatbotApi.ts's mapFeatureToBackend already
  * knows how to translate to the backend's affected_feature enum.
  */
 

@@ -30,8 +30,8 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "",
   useParams: () => ({}),
 }));
-vi.mock("@/api/userApi", () => ({ getProfile: () => api.getProfile() }));
-vi.mock("@/api/resumeApi", () => ({
+vi.mock("@/modules/candidate-features/profile/userApi", () => ({ getProfile: () => api.getProfile() }));
+vi.mock("@/modules/candidate-features/resume-core/resumeApi", () => ({
   getAllResumes: () => api.getAllResumes(),
   createResumeWithAuth: () => api.createResumeWithAuth(),
   applyTemplateToResume: (...args: unknown[]) => api.applyTemplateToResume(...args),
@@ -40,11 +40,11 @@ vi.mock("@/api/resumeApi", () => ({
   getTemplateCategories: () => api.getTemplateCategories(),
   getTemplateById: (...args: unknown[]) => api.getTemplateById(...args),
 }));
-vi.mock("@/lib/logger", () => ({
+vi.mock("@/modules/foundation/logger/logger", () => ({
   default: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
-vi.mock("@/app/(resume)/builder/creation/_context/ResumeContext", () => ({
+vi.mock("@/modules/candidate-features/resume-builder/creation/_context/ResumeContext", () => ({
   useResume: () => ({
     selectedTemplate: null,
     setSelectedTemplate: ctx.setSelectedTemplate,
@@ -56,11 +56,11 @@ vi.mock("@/app/(resume)/builder/creation/_context/ResumeContext", () => ({
     resumeSource: "normal",
   }),
 }));
-vi.mock("@/app/(resume)/builder/creation/_components/templates/CatalogueTab", () => ({
+vi.mock("@/modules/candidate-features/resume-builder/creation/_components/templates/CatalogueTab", () => ({
   default: () => React.createElement("div", { "data-testid": "catalogue-tab" }),
 }));
-vi.mock("@/hooks/useCatalogues", () => ({ useCatalogues: () => ({ catalogues: [], getCataloguesMap: () => ({}) }) }));
-vi.mock("@/app/(resume)/templates/_utils/cataloguePersister", () => ({ createCataloguePersister: () => vi.fn() }));
+vi.mock("@/modules/candidate-features/resume-core/hooks/useCatalogues", () => ({ useCatalogues: () => ({ catalogues: [], getCataloguesMap: () => ({}) }) }));
+vi.mock("@/modules/candidate-features/resume-builder/templates/_utils/cataloguePersister", () => ({ createCataloguePersister: () => vi.fn() }));
 
 import DomainTemplatesModal from "@/app/(resume)/templates/_components/DomainTemplatesModal";
 import TemplatesTab from "@/app/(resume)/builder/creation/_components/templates/TemplatesTab";

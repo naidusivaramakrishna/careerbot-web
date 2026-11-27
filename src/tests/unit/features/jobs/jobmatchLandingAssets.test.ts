@@ -73,7 +73,7 @@ describe("jobmatch landing asset budget", () => {
   // TestimonialsSection draws each avatar in a circle of at most 66px; unoptimized means
   // every viewport (390px phones included) downloads these bytes as-is.
   it("keeps the screenshot ResumeEditorSection renders (2x of 1096px) under 200 KB", () => {
-    const section = readFileSync(path.resolve(__dirname, "../../../../app/(jobs)/jobmatch/_components/landing/ResumeEditorSection.tsx"), "utf8");
+    const section = readFileSync(path.resolve(__dirname, "../../../../modules/b2c/jobmatch/landing/ResumeEditorSection.tsx"), "utf8");
     const src = /src="\/images\/(jobmatch-reference\/turn-insights[^"]+)"/.exec(section)?.[1];
     expect(src).toBe(`jobmatch-reference/${EDITOR_SCREENSHOT}`);
     expect(statSync(path.join(PUBLIC_IMAGES, src as string)).size).toBeLessThanOrEqual(200 * KB);

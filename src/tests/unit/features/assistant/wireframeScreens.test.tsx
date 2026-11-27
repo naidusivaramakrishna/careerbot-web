@@ -9,29 +9,29 @@ import '@testing-library/jest-dom';
 
 const postTurn = vi.fn();
 const postFeedback = vi.fn();
-vi.mock('@/modules/assistant/api', async (importOriginal) => {
-  const original = await importOriginal<typeof import('@/modules/assistant/api')>();
+vi.mock('@/modules/b2c/assistant/api', async (importOriginal) => {
+  const original = await importOriginal<typeof import('@/modules/b2c/assistant/api')>();
   return { ...original, postTurn: (...a: unknown[]) => postTurn(...a), postFeedback: (...a: unknown[]) => postFeedback(...a) };
 });
 
 let signedIn = false;
-vi.mock('@/api/chatbotAuth', () => ({ isUserAuthenticated: () => signedIn }));
+vi.mock('@/modules/foundation/session/chatbotAuth', () => ({ isUserAuthenticated: () => signedIn }));
 const getProfile = vi.fn();
-vi.mock('@/api/userApi', () => ({ getProfile: (...a: unknown[]) => getProfile(...a) }));
+vi.mock('@/modules/candidate-features/profile/userApi', () => ({ getProfile: (...a: unknown[]) => getProfile(...a) }));
 // the signed-in home also reads the plan; wireframeExtras.test.tsx covers what it shows
 vi.mock('@/api/creditsApi', () => ({ getCreditsBalance: () => Promise.reject(new Error('not under test')) }));
-vi.mock('@/api/dashboardApi', () => ({ getDashboardSummary: () => Promise.reject(new Error('not under test')) }));
-vi.mock('@/api/chatbotApi', () => ({
+vi.mock('@/modules/b2c/dashboard/dashboardApi', () => ({ getDashboardSummary: () => Promise.reject(new Error('not under test')) }));
+vi.mock('@/modules/b2c/support-chat/chatbotApi', () => ({
   getChatSessionHistory: () => Promise.resolve({ total: 0, skip: 0, limit: 20, sessions: [] }),
   getChatSession: () => Promise.reject(new Error('not under test')),
 }));
 const push = vi.fn();
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push }), usePathname: () => '/pricing' }));
 
-import ChatShell from '@/modules/assistant/ChatShell';
-import AssistantWidget from '@/modules/assistant/AssistantWidget';
-import { announceAccountChanged } from '@/lib/accountChange';
-import type { TurnResponse } from '@/modules/assistant/types';
+import ChatShell from '@/modules/b2c/assistant/ChatShell';
+import AssistantWidget from '@/modules/b2c/assistant/AssistantWidget';
+import { announceAccountChanged } from '@/modules/foundation/session/accountChange';
+import type { TurnResponse } from '@/modules/b2c/assistant/types';
 
 const reply = (over: Partial<TurnResponse> = {}): TurnResponse => ({
   session_id: 'session-0001',

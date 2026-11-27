@@ -13,7 +13,7 @@ const nav = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => nav }));
 
 const scan = vi.hoisted(() => vi.fn());
-vi.mock("@/api/resumeatsapi", () => ({ processResumeComplete: scan }));
+vi.mock("@/modules/candidate-features/ats/api/resumeatsapi", () => ({ processResumeComplete: scan }));
 const account = vi.hoisted(() => ({ id: "user-A" as string | null }));
 
 import ATSLoginPage from "@/app/(resume)/atslogin/_components/ATSLoginPage";

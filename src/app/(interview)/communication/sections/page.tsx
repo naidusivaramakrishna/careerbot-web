@@ -7,7 +7,7 @@ import { useVideoRecording } from '@/contexts/VideoRecordingContext';
 import logger from '@/lib/logger';
 
 const sections = [
-  { name: 'See & Repeat',        count: 8, description: 'Read the highlighted word clearly',      type: 'VOICE' },
+  { name: 'See & Repeat',        count: 8, description: 'Read the sentence clearly',              type: 'VOICE' },
   { name: 'Listen & Repeat',     count: 8, description: 'Repeat what you hear',                   type: 'VOICE' },
   { name: 'Jumbled Sentence',    count: 8, description: 'Arrange words in the correct order',     type: 'MCQ'   },
   { name: 'Sentence Completion', count: 8, description: 'Choose the best word to fill the blank', type: 'MCQ'   },
@@ -37,10 +37,6 @@ export default function SectionsPage() {
       if (!testId) throw new Error('Test ID not found. Please start from the beginning.');
 
       // Silently read current permission state - no prompt, no dialog.
-      // If denied, fail early before touching fullscreen.
-      // If already granted, fullscreen can go first (still in user gesture).
-      // If prompt (not yet asked), ask camera/mic first then fullscreen.
-      let alreadyGranted = false;
       try {
         const [cam, mic] = await Promise.all([
           navigator.permissions.query({ name: 'camera' as PermissionName }),
@@ -49,38 +45,34 @@ export default function SectionsPage() {
         if (cam.state === 'denied' || mic.state === 'denied') {
           throw Object.assign(new Error('Permissions denied'), { name: 'NotAllowedError' });
         }
-        alreadyGranted = cam.state === 'granted' && mic.state === 'granted';
       } catch (permErr) {
         const e = permErr as { name?: string };
         if (e.name === 'NotAllowedError') throw permErr;
         // permissions API unsupported - fall through, getUserMedia will handle it
       }
 
-      // Fullscreen first only when we already have access (user gesture still active)
-      if (alreadyGranted) {
+      // Request camera/mic first. Fullscreen is attempted only after both
+      // permissions are available, as required by the assessment flow.
+      await navigator.mediaDevices.getUserMedia({ audio: true, video: true });
+
+      let fullscreenEntered = !!document.fullscreenElement;
+      if (!fullscreenEntered && document.documentElement.requestFullscreen) {
         try {
-          if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
-            await document.documentElement.requestFullscreen();
-            logger.info(' Entered fullscreen mode');
-          }
+          await document.documentElement.requestFullscreen();
+          fullscreenEntered = !!document.fullscreenElement;
+          logger.info(' Entered fullscreen mode');
         } catch (fsErr) {
-          logger.warn('Could not enter fullscreen:', fsErr);
+          logger.warn('Could not enter fullscreen after permissions were granted:', fsErr);
         }
       }
 
-      // Request camera/mic - shows browser prompt if not yet granted
-      await navigator.mediaDevices.getUserMedia({ audio: true, video: true });
-
-      // Permissions just granted via prompt - try fullscreen now (Chrome keeps gesture active)
-      if (!alreadyGranted) {
-        try {
-          if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
-            await document.documentElement.requestFullscreen();
-            logger.info(' Entered fullscreen mode');
-          }
-        } catch (fsErr) {
-          logger.warn('Could not enter fullscreen:', fsErr);
-        }
+      if (!fullscreenEntered) {
+        localStorage.setItem('communication_fullscreen_initial_required', 'true');
+        localStorage.removeItem('communication_fullscreen_active');
+        window.dispatchEvent(new Event('communication-fullscreen-initial-required'));
+      } else {
+        localStorage.removeItem('communication_fullscreen_initial_required');
+        localStorage.setItem('communication_fullscreen_active', 'true');
       }
 
       if (videoRef.current && videoRef.current.srcObject) {

@@ -15,7 +15,7 @@
  */
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
 
-vi.mock('@/lib/http', () => ({
+vi.mock('@/modules/foundation/http/http', () => ({
   httpClient: { get: vi.fn(), post: vi.fn(), put: vi.fn(), patch: vi.fn(), delete: vi.fn() },
 }));
 

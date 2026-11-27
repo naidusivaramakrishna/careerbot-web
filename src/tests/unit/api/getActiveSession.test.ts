@@ -1,11 +1,11 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 
-vi.mock('@/lib/http', () => ({
+vi.mock('@/modules/foundation/http/http', () => ({
   httpClient: { get: vi.fn() },
 }));
 
 import { httpClient } from '@/lib/http';
-import { getActiveSession } from '@/api/mockTestApi';
+import { getActiveSession } from '@/modules/candidate-features/practice/mockTestApi';
 
 const get = httpClient.get as unknown as ReturnType<typeof vi.fn>;
 

@@ -11,29 +11,9 @@ import { computePreviewScore } from '../creation/_lib/computePreviewScore';
 import { getEnhancedCurrentScore } from '../creation/_utils/enhancedScore';
 import type { ResumeResponse } from '@/api/resumeApi';
 import type { ATSScore, EnhancedResumeSummary } from '@/types/api.types';
+import type { StartResume } from '@/modules/candidate-features/resume-builder/doors/startPageTypes';
 
-export interface Resume {
-  id: string;
-  initials: string;
-  name: string;
-  job: string;
-  score: number;
-  modified: string;
-  created: string;
-  primary: boolean;
-  source?: 'enhanced' | 'builder';
-  createdAt?: string;
-  updatedAt?: string;
-}
-
-export interface StartResume {
-  id: string;
-  name: string;
-  score: number;
-  modified: string;
-  updatedAt: string;
-  source: 'enhanced' | 'builder';
-}
+export type { Resume, StartResume } from '@/modules/candidate-features/resume-builder/doors/startPageTypes';
 
 // How many resumes "Your Resumes" shows
 const SHOWN_RESUMES = 3;

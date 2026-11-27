@@ -12,21 +12,21 @@ import './chatAppSuiteSetup';
 
 Element.prototype.scrollTo = vi.fn() as unknown as typeof Element.prototype.scrollTo;
 
-vi.mock('@/api/chatbotAuth', () => ({
+vi.mock('@/modules/foundation/session/chatbotAuth', () => ({
   isUserAuthenticated: () => true,
   classifyQuery: () => 'PUBLIC',
   canGuestAnswer: () => true,
   getAuthRequiredMessage: () => 'Please sign in.',
 }));
 const getProfile = vi.fn();
-vi.mock('@/api/userApi', () => ({ getProfile: (...a: unknown[]) => getProfile(...a) }));
+vi.mock('@/modules/candidate-features/profile/userApi', () => ({ getProfile: (...a: unknown[]) => getProfile(...a) }));
 const getDashboardSummary = vi.fn();
-vi.mock('@/api/dashboardApi', () => ({ getDashboardSummary: (...a: unknown[]) => getDashboardSummary(...a) }));
+vi.mock('@/modules/b2c/dashboard/dashboardApi', () => ({ getDashboardSummary: (...a: unknown[]) => getDashboardSummary(...a) }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
 const sendSessionMessage = vi.fn();
 const getChatSessionHistory = vi.fn();
-vi.mock('@/api/chatbotApi', () => ({
+vi.mock('@/modules/b2c/support-chat/chatbotApi', () => ({
   sendChatMessage: vi.fn(),
   escalateToSupport: vi.fn(),
   getSupportTickets: () => Promise.resolve({ tickets: [] }),
@@ -42,7 +42,7 @@ vi.mock('@/api/chatbotApi', () => ({
 }));
 
 import ChatApp from '@/app/(ai)/chatbot/_components/ChatApp';
-import { saveResume } from '@/modules/assistant/resume';
+import { saveResume } from '@/modules/b2c/assistant/resume';
 
 const answer = (content: string, category: string, extra: Record<string, unknown> = {}) => ({
   message_id: 'm', session_id: 'backend-1', content, timestamp: '2026-01-01T00:00:00Z',
@@ -152,5 +152,19 @@ describe('S14 and S13', () => {
     });
     expect(screen.queryByRole('button', { name: /Cancel subscription/ })).not.toBeInTheDocument();
     expect(screen.getByRole('log', { name: 'Conversation' })).toBeVisible();
+  });
+});
+
+describe('a ticket draft after signing in', () => {
+  it('reopens the form filled in, without sending anything to the bot', async () => {
+    saveResume({
+      question: 'Talk to support',
+      transcript: [{ role: 'bot', text: 'Please sign in.' }],
+      ticketDraft: { category: 'general', description: 'My report will not download at all.', answer: '' },
+    });
+    render(<ChatApp />);
+    expect(await screen.findByLabelText('What happened', {}, { timeout: 10000 }))
+      .toHaveValue('My report will not download at all.');
+    expect(sendSessionMessage).not.toHaveBeenCalled();
   });
 });

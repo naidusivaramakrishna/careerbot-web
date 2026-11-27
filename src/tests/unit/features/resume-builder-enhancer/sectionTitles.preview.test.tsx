@@ -13,7 +13,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render } from "@testing-library/react";
 import type { ResumeData, ResumeStyle } from "@/app/(resume)/builder/creation/_context/ResumeContext";
 
-vi.mock("@/app/(resume)/builder/creation/_context/ResumeContext", async (importOriginal) => ({
+vi.mock("@/modules/candidate-features/resume-builder/creation/_context/ResumeContext", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   useResume: () => ({
     resumeStyle: { fontFamily: "Arial", bodyFontSize: "12px", lineSpacing: 1.4, bold: false, italic: false },
@@ -196,7 +196,7 @@ describe("sectionTitles: whose name a section takes", () => {
 
   it("knows every standard section of the editor (EditorTab's SECTION_KEY_MAP) as standard", () => {
     const source = readFileSync(
-      resolve(process.cwd(), "src/app/(resume)/builder/creation/_components/editor/EditorTab.tsx"), "utf8");
+      resolve(process.cwd(), "src/modules/candidate-features/resume-builder/creation/_components/editor/EditorTab.tsx"), "utf8");
     const block = source.match(/const SECTION_KEY_MAP[^=]*=\s*\{([\s\S]*?)\}\s*as const;/)?.[1] ?? "";
     const names = [...block.matchAll(/"([^"]+)"\s*:/g)].map((m) => m[1]);
     expect(names.length).toBeGreaterThanOrEqual(29);

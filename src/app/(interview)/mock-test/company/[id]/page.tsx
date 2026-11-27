@@ -8,7 +8,7 @@ import {
   getMockTestCompanyById,
   getProgressAnalytics,
   ProgressAnalytics,
-} from '@/api/mockTestApi';
+} from '@/modules/candidate-features/practice/mockTestApi';
 import { checkCredits } from '@/api/creditsApi';
 import LoadingScreen from '../../_components/LoadingScreen';
 import HighlightBox from '../../_components/HighlightBox';

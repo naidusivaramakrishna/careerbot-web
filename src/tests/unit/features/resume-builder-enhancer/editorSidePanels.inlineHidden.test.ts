@@ -11,6 +11,8 @@ import fs from "node:fs";
 import path from "node:path";
 
 const EDITOR_DIR = path.resolve(__dirname, "../../../../app/(resume)/builder/creation/_components/editor");
+// Stage 3 (AB#3495, AB#3499): most editors moved to the resume-builder module; the old folder keeps re-export bridges (skipped below).
+const MODULE_EDITOR_DIR = path.resolve(__dirname, "../../../../modules/candidate-features/resume-builder/creation/_components/editor");
 const GLOBALS = fs.readFileSync(path.resolve(__dirname, "../../../../app/globals.css"), "utf8");
 
 function sources(dir: string): string[] {
@@ -34,7 +36,9 @@ describe("editor Tips columns", () => {
     expect(GLOBALS).toMatch(/\.inline-section-editor \.w-80\s*\{\s*display:\s*none;?\s*\}/);
   });
 
-  const files = sources(EDITOR_DIR).filter((file) => stickyColumns(file).length > 0);
+  const files = [...sources(EDITOR_DIR), ...sources(MODULE_EDITOR_DIR)]
+    .filter((file) => !fs.readFileSync(file, "utf8").includes("@refactor-bridge"))
+    .filter((file) => stickyColumns(file).length > 0);
 
   it("finds the editors that have a Tips column (the scan is not vacuous)", () => {
     expect(files.length).toBeGreaterThan(20);

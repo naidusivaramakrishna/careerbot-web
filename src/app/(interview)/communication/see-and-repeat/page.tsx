@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import {
@@ -11,6 +11,7 @@ import {
 } from '@/api/communicationApi';
 import logger from '@/lib/logger';
 import { validateAudioBlob, formatDuration, formatFileSize } from '@/utils/audioUtils';
+import { shouldShowSectionStartModal, useSectionQuestionNumber } from '../components/sectionResume';
 
 // ✅ Lazy load heavy components for faster route transitions
 const AudioRecorder = dynamic(() => import('../components/AudioRecorder'), {
@@ -37,13 +38,14 @@ const QuestionProgressBar = dynamic(() => import('../components/QuestionProgress
 export default function AssessmentMain() {
   const router = useRouter();
 
-  const [showModal, setShowModal] = useState(true);
+  const [showModal, setShowModal] = useState(shouldShowSectionStartModal);
+  const [resumeOnReload] = useState(() => !shouldShowSectionStartModal());
   const [currentQuestion, setCurrentQuestion] = useState<CurrentQuestionResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [, setValidationWarning] = useState('');
 
-  const [sectionQuestionNumber, setSectionQuestionNumber] = useState(1);
+  const [sectionQuestionNumber, setSectionQuestionNumber] = useSectionQuestionNumber('see-and-repeat', resumeOnReload);
   const SECTION_TOTAL_QUESTIONS = 8;
 
   const [audioRecordings, setAudioRecordings] = useState<{ [questionId: string]: Blob }>({});
@@ -73,6 +75,14 @@ export default function AssessmentMain() {
     setSectionQuestionNumber(1);
     await fetchCurrentQuestion();
   };
+
+  useEffect(() => {
+    if (resumeOnReload && !showModal && localStorage.getItem('test_start_date')) {
+      void fetchCurrentQuestion();
+    }
+    // Resume only after a reload has initialized the page without the modal.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resumeOnReload, showModal]);
 
   // ================= RECORD AUDIO =================
   const handleRecordingComplete = async (blob: Blob) => {
@@ -242,13 +252,13 @@ export default function AssessmentMain() {
         open={showModal}
         onStart={handleStartSection}
         title="Section 1: See and Repeat"
-        subtitle="Read the sentence and pronounce the highlighted word clearly"
+        subtitle="Read the sentence displayed on screen and repeat it clearly"
         questions={8}
         instructions={[
-          'Read the full sentence displayed on screen',
-          'Focus on the highlighted word',
+          'Read the sentence displayed on screen',
+          'Read the entire sentence clearly',
           'Click "Start Recording" when ready',
-          'Pronounce the highlighted word clearly',
+          'Speak the full sentence naturally and clearly',
           'You have 15 seconds for each recording',
         ]}
       />
@@ -265,7 +275,7 @@ export default function AssessmentMain() {
               {currentQuestion?.section_name || 'See & Repeat'}
             </h1>
             <p className="text-sm text-gray-500 mt-0.5">
-              Read the sentence and pronounce the highlighted word clearly.
+              Read the sentence displayed on screen and repeat it clearly.
             </p>
           </div>
 

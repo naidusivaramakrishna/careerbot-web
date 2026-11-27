@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import { useVideoRecording } from '@/contexts/VideoRecordingContext';
@@ -26,6 +26,7 @@ import type { AudioStatusResponse, CurrentQuestionResponse } from '@/api/communi
 import { getProfile } from '@/api/userApi';
 import logger from '@/lib/logger';
 import { validateAudioBlob, formatDuration, formatFileSize } from '@/utils/audioUtils';
+import { shouldShowSectionStartModal, useSectionQuestionNumber } from '../components/sectionResume';
 
 const AudioRecorder = dynamic(() => import('../components/AudioRecorder'), { loading: () => <div className="flex items-center justify-center p-8"><div className="animate-pulse">Loading...</div></div>, ssr: false });
 const AssessmentSidebar = dynamic(() => import('../components/AssessmentSidebar'), { loading: () => <div className="hidden h-full w-56 shrink-0 bg-gray-100 animate-pulse lg:block xl:w-60" /> });
@@ -42,7 +43,8 @@ const OWN_ANSWER_STATUS_KEY = audioStatusQuestionKey(44);
 
 export default function SituationExplainingPage() {
   const router = useRouter();
-  const [showModal, setShowModal] = useState(true);
+  const [showModal, setShowModal] = useState(shouldShowSectionStartModal);
+  const [resumeOnReload] = useState(() => !shouldShowSectionStartModal());
   const [currentQuestion, setCurrentQuestion] = useState<CurrentQuestionResponse | null>(null);
   const [recordedAudio, setRecordedAudio] = useState<Blob | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -58,7 +60,7 @@ export default function SituationExplainingPage() {
 
   // ✅ Track section-specific question number for display only (1 of 1 for "Situation Explaining")
   // Note: currentQuestion.question_number remains global for backend upload API
-  const [sectionQuestionNumber] = useState(1);
+  const [sectionQuestionNumber] = useSectionQuestionNumber('describe-situation', resumeOnReload);
   const SECTION_TOTAL_QUESTIONS = 1; // Total questions in this section
 
   // Fetch current question from API
@@ -92,6 +94,11 @@ export default function SituationExplainingPage() {
     setShowModal(false);
     await fetchCurrentQuestion();
   };
+
+  useEffect(() => {
+    if (resumeOnReload && !showModal && localStorage.getItem('test_start_date')) void fetchCurrentQuestion();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resumeOnReload, showModal]);
 
   const handleRecordingComplete = async (audioBlob: Blob) => {
     // ✅ Validate audio before saving

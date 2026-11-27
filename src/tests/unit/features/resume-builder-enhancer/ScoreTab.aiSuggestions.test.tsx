@@ -18,7 +18,7 @@ const { resumeState, reloadResume, previewState } = vi.hoisted(() => ({
   previewState: { suggestions: [] as Array<Record<string, string>> },
 }));
 
-vi.mock("@/app/(resume)/builder/creation/_context/ResumeContext", () => ({
+vi.mock("@/modules/candidate-features/resume-builder/creation/_context/ResumeContext", () => ({
   useResume: () => ({
     resumeData: resumeState.data,
     resumeId: "builder-1",
@@ -32,7 +32,7 @@ vi.mock("@/app/(resume)/builder/creation/_context/ResumeContext", () => ({
   }),
 }));
 
-vi.mock("@/api/resumeApi", () => ({
+vi.mock("@/modules/candidate-features/resume-core/resumeApi", () => ({
   triggerScoreCalculation: vi.fn(),
   getBuilderScore: vi.fn(),
   getBuilderScoreSuggestions: vi.fn(),
@@ -40,7 +40,7 @@ vi.mock("@/api/resumeApi", () => ({
 }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
-vi.mock("@/app/(resume)/builder/creation/_hooks/useResumeScorePreview", () => ({
+vi.mock("@/modules/candidate-features/resume-builder/creation/_hooks/useResumeScorePreview", () => ({
   useResumeScorePreview: () => ({
     score: 30,
     band: "weak",

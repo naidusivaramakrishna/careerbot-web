@@ -8,32 +8,32 @@ import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import ChatShell from '@/modules/assistant/ChatShell';
-import AssistantWidget from '@/modules/assistant/AssistantWidget';
-import { POPULAR_QUESTIONS, lastAtsScore } from '@/modules/assistant/HomeExtras';
-import { NUDGE_DELAY_MS, NUDGE_TEXT } from '@/modules/assistant/useNudge';
-import { saveResume } from '@/modules/assistant/resume';
-import type { TurnResponse } from '@/modules/assistant/types';
+import ChatShell from '@/modules/b2c/assistant/ChatShell';
+import AssistantWidget from '@/modules/b2c/assistant/AssistantWidget';
+import { POPULAR_QUESTIONS, lastAtsScore } from '@/modules/b2c/assistant/HomeExtras';
+import { NUDGE_DELAY_MS, NUDGE_TEXT } from '@/modules/b2c/assistant/useNudge';
+import { saveResume } from '@/modules/b2c/assistant/resume';
+import type { TurnResponse } from '@/modules/b2c/assistant/types';
 
 const postTurn = vi.fn();
-vi.mock('@/modules/assistant/api', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/modules/assistant/api')>();
+vi.mock('@/modules/b2c/assistant/api', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/modules/b2c/assistant/api')>();
   return { ...actual, postTurn: (...a: unknown[]) => postTurn(...a), postFeedback: () => Promise.resolve(true) };
 });
 let signedIn = false;
-vi.mock('@/api/chatbotAuth', () => ({ isUserAuthenticated: () => signedIn }));
+vi.mock('@/modules/foundation/session/chatbotAuth', () => ({ isUserAuthenticated: () => signedIn }));
 const getProfile = vi.fn();
-vi.mock('@/api/userApi', () => ({ getProfile: (...a: unknown[]) => getProfile(...a) }));
+vi.mock('@/modules/candidate-features/profile/userApi', () => ({ getProfile: (...a: unknown[]) => getProfile(...a) }));
 vi.mock('@/api/creditsApi', () => ({ getCreditsBalance: () => Promise.reject(new Error('not under test')) }));
 const getDashboardSummary = vi.fn();
-vi.mock('@/api/dashboardApi', () => ({ getDashboardSummary: (...a: unknown[]) => getDashboardSummary(...a) }));
-vi.mock('@/lib/http', () => ({ httpClient: { get: () => Promise.reject(new Error('not under test')), post: vi.fn() } }));
+vi.mock('@/modules/b2c/dashboard/dashboardApi', () => ({ getDashboardSummary: (...a: unknown[]) => getDashboardSummary(...a) }));
+vi.mock('@/modules/foundation/http/http', () => ({ httpClient: { get: () => Promise.reject(new Error('not under test')), post: vi.fn() } }));
 const getChatSessionHistory = vi.fn();
 const getChatSession = vi.fn();
 const sendTicketOtp = vi.fn();
 const verifyTicketOtp = vi.fn();
 const escalateToSupport = vi.fn();
-vi.mock('@/api/chatbotApi', () => ({
+vi.mock('@/modules/b2c/support-chat/chatbotApi', () => ({
   getChatSessionHistory: (...a: unknown[]) => getChatSessionHistory(...a),
   getChatSession: (...a: unknown[]) => getChatSession(...a),
   sendTicketOtp: (...a: unknown[]) => sendTicketOtp(...a),

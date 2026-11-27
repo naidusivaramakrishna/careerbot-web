@@ -1,6 +1,6 @@
 import ChatApp from './_components/ChatApp';
-import AssistantPage from '@/modules/assistant/AssistantPage';
-import { ASSISTANT_CORE_ENABLED } from '@/modules/assistant/flags';
+import AssistantPage from '@/modules/b2c/assistant/doors/AssistantPage';
+import { ASSISTANT_CORE_ENABLED } from '@/modules/b2c/assistant/doors/flags';
 
 export default function ChatbotPage() {
   // The shared assistant core is behind NEXT_PUBLIC_ASSISTANT_CORE (default off): the existing ChatApp

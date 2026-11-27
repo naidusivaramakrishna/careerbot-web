@@ -24,8 +24,8 @@ vi.mock('@/hooks/useAttemptRecorder', () => ({
     start: vi.fn(async () => {}), stop: vi.fn(async () => null),
   }),
 }));
-vi.mock('@/api/mockTestApi', async (orig) => ({
-  ...(await orig<typeof import('@/api/mockTestApi')>()),
+vi.mock('@/modules/candidate-features/practice/mockTestApi', async (orig) => ({
+  ...(await orig<typeof import('@/modules/candidate-features/practice/mockTestApi')>()),
   getParentSessionResult: vi.fn(async () => ({
     questions: [{
       // The selected option's text ('2') is identical to correct_answer's text

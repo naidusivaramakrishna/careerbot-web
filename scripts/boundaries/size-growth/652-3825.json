@@ -1,0 +1,17 @@
+{
+  "date": "2026-11-26",
+  "pr": 652,
+  "ado": 3825,
+  "title": "Final rewire pass A: b2c/dashboard, support-chat, admin, app-shell and foundation/session-ui import paths through one-leaf split doors (b2c/admin finished)",
+  "pages_grown": "188 of 207 routes grew by more than 2 B raw, most by 10-34 B (the shared enhancer door gained one export); the largest: /cover-letter/new/page +279 B, /(user)/dashboard/page +266 B, /institution/join/page +231 B, 13 marketing/feature pages +172-188 B, /layout +145 B; 19 routes shrank (support-history, chatbot, ticket and profile pages up to -4.6 KB)",
+  "max_page_growth_raw_bytes": 279,
+  "max_page": "/cover-letter/new/page",
+  "max_page_growth_gzip_bytes": 394,
+  "max_lazy_chunk_growth_raw_bytes": 102,
+  "lazy_chunks_grown": "1 of 34 (the lazy chunk re-keyed 3151 -> 6899 grew +102 B raw: it now carries the 4-name foundation/auth door; the other 33 are unchanged)",
+  "total_static_js_growth_raw_bytes": 4812,
+  "total_note": "next build base 58f24580 vs head e4b7f560; web-rb-rewire-sizes.py method (per route the unique app-build-manifest JS, raw and gzip level 9; lazy chunks keyed by chunk id, the one re-keyed pair compared by hand).",
+  "cause": "Import-only rewires: pages whose other files still load the old-path bridges (src/lib/http, src/lib/logger, src/api/authApi, src/lib/ticketCategories, src/api/dashboardApi, notifications and icon bridges) now also load the same leaf through a one-leaf split door, so they carry one small re-export wrapper beside the bridge; the partial enhancer door gained getEnhancementHistory. No code of these pages changed. Until Stage 5 (bridge deletion).",
+  "measured_base": "58f24580",
+  "measured_head": "e4b7f560"
+}

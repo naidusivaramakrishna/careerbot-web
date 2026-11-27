@@ -19,7 +19,7 @@ vi.mock('next/navigation', () => ({
 const { mockApply, mockApplyEnhanced, mockGetTemplates, mockGetByCategory } = vi.hoisted(() => ({
   mockApply: vi.fn(), mockApplyEnhanced: vi.fn(), mockGetTemplates: vi.fn(), mockGetByCategory: vi.fn(),
 }));
-vi.mock('@/api/resumeApi', () => ({
+vi.mock('@/modules/candidate-features/resume-core/resumeApi', () => ({
   // Kept separate so the tests catch the page going back to the storage-region fetch.
   getTemplatesByCategory: (...args: unknown[]) => mockGetByCategory(...args),
   // The page fetches with its own region state (page.tsx: getTemplatesForRegion(resumeRegion)).
@@ -31,7 +31,7 @@ vi.mock('@/api/resumeApi', () => ({
 vi.mock('@/hooks/useCatalogues', () => ({
   useCatalogues: () => ({ catalogues: [], loading: false, error: null, getCatalogue: vi.fn(), getCataloguesMap: () => ({}) }),
 }));
-vi.mock('@/app/(resume)/builder/creation/_utils/templateStyles', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/creation/_utils/templateStyles', () => ({
   STYLE_CATALOGUES: {
     galaxy: { label: 'Galaxy', description: 'g', swatches: ['#111'], style: { fontFamily: 'arial' }, template_id: 'clean_simple' },
     ocean: { label: 'Ocean', description: 'o', swatches: ['#222'], style: { fontFamily: 'arial' }, template_id: 'clean_simple' },
@@ -62,7 +62,7 @@ vi.mock('@/app/(resume)/templates/_components/DomainCard', () => ({
   ),
 }));
 vi.mock('@/app/(resume)/templates/Template1', () => ({ default: () => null }));
-vi.mock('@/lib/logger', () => ({
+vi.mock('@/modules/foundation/logger/logger', () => ({
   default: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));

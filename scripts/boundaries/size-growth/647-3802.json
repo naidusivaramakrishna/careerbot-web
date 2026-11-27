@@ -1,0 +1,17 @@
+{
+  "date": "2026-11-26",
+  "pr": 647,
+  "ado": 3802,
+  "title": "finish small modules: foundation/http, resume-core, college/app-shell, b2c/jobmatch, b2c/jobs, b2c/recruiter-legacy (door rewires, MatchAnalysisModal + coverLetterResume moves)",
+  "pages_grown": "1 of 207 routes grew by more than 3 B raw (/(employer)/recruiter/candidates/page +32 B); 206 shrank or stayed within 90 B (largest shrink -90 B)",
+  "max_page_growth_raw_bytes": 32,
+  "max_page": "/(employer)/recruiter/candidates/page",
+  "max_page_growth_gzip_bytes": null,
+  "max_lazy_chunk_growth_raw_bytes": 33,
+  "lazy_chunks_grown": "34 of 34 lazy chunks paired by sorted size; the largest change is +33 B (chunk ids are renumbered between builds)",
+  "total_static_js_growth_raw_bytes": -145,
+  "total_note": "next build base f38260ed (web-rb-rewire4 base snapshot) vs head f5204cb4 (the build ran before one type-export line and test titles changed) (per route the unique app-build-manifest JS, raw bytes; gzip not measured).",
+  "cause": "Import-only rewires to small split doors (cn, logger, SkeletonLoader, jobsApi, tracing, ScoreBreakdown, MatchPenalties, type-only ResumeContext and ResumeSchemaVersion doors) and two pure moves (MatchAnalysisModal, coverLetterResume) with bridges at the old paths. The one route that grew loads the jobsApi door's re-export wrapper in ScheduleInterviewModal. Until Stage 5 (bridge deletion).",
+  "measured_base": "f38260ed",
+  "measured_head": "f5204cb4"
+}

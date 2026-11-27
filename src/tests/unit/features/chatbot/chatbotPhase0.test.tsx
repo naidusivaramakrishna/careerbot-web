@@ -4,7 +4,7 @@ import '@testing-library/jest-dom';
 import './chatAppSuiteSetup';
 
 /**
- * Chatbot Phase 0 (web): guided guest buttons and suggestion chips are never
+ * Chatbot Phase 0 (web): guided guest buttons are never
  * refused, the guest "yes" carries the bot's last message, an explicit ticket
  * request continues on the ticket page, and "Is there anything else?" only
  * follows a real answer ("I'm all set" offers Start over).
@@ -15,7 +15,7 @@ import './chatAppSuiteSetup';
 
 Element.prototype.scrollTo = vi.fn() as unknown as typeof Element.prototype.scrollTo;
 
-vi.mock('@/api/userApi', () => ({
+vi.mock('@/modules/candidate-features/profile/userApi', () => ({
   getProfile: vi.fn().mockResolvedValue({ email: 'alice@example.com', full_name: 'Alice' }),
 }));
 
@@ -25,7 +25,7 @@ vi.mock('next/navigation', () => ({
 }));
 
 const sendChatMessage = vi.fn();
-vi.mock('@/api/chatbotApi', () => ({
+vi.mock('@/modules/b2c/support-chat/chatbotApi', () => ({
   sendChatMessage: (...args: unknown[]) => sendChatMessage(...args),
   escalateToSupport: vi.fn(),
   getSupportTickets: vi.fn().mockResolvedValue({ data: [] }),
@@ -38,9 +38,9 @@ vi.mock('@/api/chatbotApi', () => ({
   getChatSession: vi.fn(),
 }));
 
-import ChatApp, { buildRelatedQuestionMap, chooseRelatedQuestions } from '@/app/(ai)/chatbot/_components/ChatApp';
-import { MENUS, type GuidedTopicKey } from '@/app/(ai)/chatbot/_components/wireframeMenus';
-import { classifyQuery, canGuestAnswer, getAuthRequiredMessage } from '@/api/chatbotAuth';
+import ChatApp from '@/app/(ai)/chatbot/_components/ChatApp';
+import { MENUS, type GuidedTopicKey } from '@/modules/b2c/support-chat/components/wireframeMenus';
+import { classifyQuery, getAuthRequiredMessage } from '@/modules/foundation/session/chatbotAuth';
 
 const reply = (answer: string, extra: Record<string, unknown> = {}) => ({
   message: 'q',
@@ -113,38 +113,6 @@ describe('0.1 every guest guided button reaches the backend (real classifier, no
     await waitFor(() => expect(sendChatMessage).toHaveBeenCalledTimes(1));
     expect(sendChatMessage.mock.calls[0][0]).toBe(question);
     expect(screen.queryByText(getAuthRequiredMessage(classifyQuery(question)))).toBeNull();
-  });
-});
-
-describe('0.1b suggestion chips', () => {
-  it('a guest is never offered a server suggestion the browser would refuse', () => {
-    const fromServer = ['How do I upgrade my plan?', 'How do I verify my email?', 'How much does it cost?'];
-    expect(chooseRelatedQuestions(fromServer, 'subscription_plans', 'q', [], false)).toEqual(['How much does it cost?']);
-    expect(chooseRelatedQuestions(fromServer, 'subscription_plans', 'q', [], true)).toEqual(fromServer);
-  });
-
-  it('falls back to the guest-safe local chips when every server suggestion is refused', () => {
-    const chips = chooseRelatedQuestions(['How do I upgrade my plan?'], 'subscription_plans', 'q', [], false);
-    expect(chips.length).toBeGreaterThan(0);
-    for (const chip of chips) {
-      expect(canGuestAnswer(classifyQuery(chip.replace(/^[^\p{L}\p{N}]+/u, '')))).toBe(true);
-    }
-  });
-
-  it('no chip offered to a guest is one the guest would be refused', () => {
-    const refused: string[] = [];
-    for (const [category, chips] of Object.entries(buildRelatedQuestionMap(false))) {
-      for (const chip of chips) {
-        const question = chip.replace(/^[^\p{L}\p{N}]+/u, '').trim();
-        if (!canGuestAnswer(classifyQuery(question))) refused.push(`${category}: ${question}`);
-      }
-    }
-    expect(refused).toEqual([]);
-  });
-
-  it('signed-in suggestions are unchanged (they may be about the user\'s own account)', () => {
-    const signedIn = Object.values(buildRelatedQuestionMap(true)).flat();
-    expect(signedIn.some((q) => /\bmy\b/i.test(q))).toBe(true);
   });
 });
 
@@ -285,5 +253,45 @@ describe('a greeting reply is shown as a plain reply', () => {
     await type('What is included in the Free Plan?');
     await screen.findByText(/You can upgrade under Billing/);
     expect(screen.getAllByText('Helpful?')).toHaveLength(1);
+  });
+});
+
+describe('the ticket form keeps the right words', () => {
+  const escalation = () =>
+    reply('Sure. I\'ll take you to the ticket form.', {
+      category: 'ticket_request',
+      requires_escalation: true,
+      escalation_reason: 'user_requested_ticket',
+    });
+
+  it('fills the form with the message that asked for the ticket, not an earlier question', async () => {
+    await openWidget();
+    await type('How do I download my resume as a PDF file?');
+    await waitFor(() => expect(sendChatMessage).toHaveBeenCalledTimes(1));
+    sendChatMessage.mockResolvedValueOnce(escalation());
+    await type('My OTP email never arrives, please raise a ticket');
+    expect(await screen.findByLabelText('What happened', {}, { timeout: 5000 }))
+      .toHaveValue('My OTP email never arrives, please raise a ticket');
+  });
+
+  it('uses the earlier question when the request itself is short', async () => {
+    await openWidget();
+    await type('How do I download my resume as a PDF file?');
+    await waitFor(() => expect(sendChatMessage).toHaveBeenCalledTimes(1));
+    sendChatMessage.mockResolvedValueOnce(escalation());
+    await type('raise a ticket');
+    expect(await screen.findByLabelText('What happened', {}, { timeout: 5000 }))
+      .toHaveValue('How do I download my resume as a PDF file?');
+  });
+
+  it('keeps what a guest typed when they choose to sign in', async () => {
+    await openWidget();
+    sendChatMessage.mockResolvedValueOnce(escalation());
+    await type('I cannot sign in to my account since Monday');
+    const box = await screen.findByLabelText('What happened', {}, { timeout: 5000 });
+    fireEvent.change(box, { target: { value: 'The sign-in code never reaches my inbox.' } });
+    await click(/^Sign in$/);
+    const stored = JSON.parse(sessionStorage.getItem('careerbot_assistant_resume') || 'null');
+    expect(stored.ticketDraft).toMatchObject({ category: 'login_access', description: 'The sign-in code never reaches my inbox.' });
   });
 });

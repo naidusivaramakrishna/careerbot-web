@@ -5,7 +5,7 @@ import {
   matchesQuery,
   RECENT_DAYS,
   sortSessions,
-} from '@/app/(user)/dashboard/support-history/_components/historyFilters';
+} from '@/modules/b2c/dashboard/components/support-history/historyFilters';
 
 const NOW = new Date('2026-10-20T15:00:00Z');
 const daysAgo = (days: number) => new Date(NOW.getTime() - days * 86_400_000).toISOString();

@@ -11,6 +11,9 @@ import { after, before, test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 import { DEFAULT_FINISHED_FILE, buildReport, gate, locate, parseArgs, readFinished, run } from "./report.mjs";
+// The size-growth guard (AB#3702) runs with these tests, so the required Lint and Build check runs it
+// (its "Module boundaries" step runs this file).
+import "./test_size_growth.mjs";
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const config = path.join(repo, "eslint.boundaries.config.mjs");
@@ -52,6 +55,21 @@ const FILES = {
   // W6 from legacy: one bridge, one non-bridge
   "src/lib/zzbridge.ts": "// @refactor-bridge (fixture)\nexport { internal } from '@/modules/foundation/utilsx/internal';\n",
   "src/lib/zznotbridge.ts": "export { internal } from '@/modules/foundation/utilsx/internal';\n",
+  // split doors (AB#3494): server.ts and doors/<topic>.ts(x) are front doors (no W6); doors/sub/x.ts and other deep files
+  // are still W6; a wall breach through a door is still the wall finding
+  "src/modules/foundation/doorx/index.ts": "export const main = 1;\n",
+  "src/modules/foundation/doorx/server.ts": "export const srv = 1;\n",
+  "src/modules/foundation/doorx/doors/a.ts": "export const da = 1;\n",
+  "src/modules/foundation/doorx/doors/c.tsx": "export const dc = 1;\n",
+  "src/modules/foundation/doorx/doors/sub/b.ts": "export const db = 1;\n",
+  "src/modules/foundation/doorx/deep.ts": "export const deep = 1;\n",
+  "src/lib/zzdoors.ts":
+    "import { srv } from '@/modules/foundation/doorx/server';\nimport { da } from '@/modules/foundation/doorx/doors/a';\nimport { dc } from '@/modules/foundation/doorx/doors/c';\nimport { db } from '@/modules/foundation/doorx/doors/sub/b';\nimport { deep } from '@/modules/foundation/doorx/deep';\nexport const zd = [srv, da, dc, db, deep];\n",
+  "src/modules/b2c/doorb/index.ts": "export const bmain = 1;\n",
+  "src/modules/b2c/doorb/server.ts": "export const bsrv = 1;\n",
+  "src/modules/b2c/doorb/doors/x.ts": "export const bx = 1;\n",
+  "src/modules/foundation/zzwall/index.ts":
+    "import { bx } from '@/modules/b2c/doorb/doors/x';\nimport { bsrv } from '@/modules/b2c/doorb/server';\nimport { da } from '@/modules/foundation/doorx/doors/a';\nexport const w = [bx, bsrv, da];\n",
   // parse error
   "src/lib/broken.ts": "export const = ;\n",
   // a bridge marker INSIDE a module (W5): counted as a bridge in the report, but it still
@@ -129,6 +147,15 @@ test("W6 from legacy, bridges counted separately", () => {
   assert.equal(rep.fromBridges, 2);
 });
 
+test("split doors (AB#3494): server.ts and doors/*.ts(x) are front doors, deeper paths are W6, walls still fire through a door", () => {
+  assert.deepEqual(at("src/lib/zzdoors.ts"), ["4:W6", "5:W6"]);
+  assert.deepEqual(at("src/modules/foundation/zzwall/index.ts"), ["1:W1", "2:W1"]);
+  for (const f of ["src/modules/foundation/doorx/server.ts", "src/modules/foundation/doorx/doors/a.ts",
+    "src/modules/foundation/doorx/doors/sub/b.ts", "src/modules/b2c/doorb/doors/x.ts"]) {
+    assert.deepEqual(at(f), [], f);
+  }
+});
+
 test("W7 unknown zone and W8 misplaced files are reported per file", () => {
   assert.deepEqual(at("src/modules/candiate/typo/index.ts"), ["1:W7"]);
   assert.deepEqual(at("src/modules/foundation/loose.ts"), ["1:W8"]);
@@ -150,10 +177,10 @@ test("parse errors are listed with file and line", () => {
   assert.ok(rep.parseErrorList[0].message.length > 0);
 });
 
-test("totals: 13 findings, 11 real", () => {
-  assert.equal(rep.total, 13);
-  assert.equal(rep.real, 11);
-  assert.deepEqual(rep.byWall, { W1: 1, W2: 1, W3: 2, W4: 2, W5: 2, W6: 2, W7: 1, W8: 2 });
+test("totals: 17 findings, 15 real", () => {
+  assert.equal(rep.total, 17);
+  assert.equal(rep.real, 15);
+  assert.deepEqual(rep.byWall, { W1: 3, W2: 1, W3: 2, W4: 2, W5: 2, W6: 4, W7: 1, W8: 2 });
 });
 
 test("parseArgs", () => {
@@ -185,9 +212,9 @@ test("gate: every finding inside a finished module blocks, a bridge marker there
   assert.equal(g.pass, false);
 });
 
-test("gate: a clean finished module passes although the tree has 11 real findings elsewhere", () => {
+test("gate: a clean finished module passes although the tree has 15 real findings elsewhere", () => {
   const g = gate(rep, ["src/modules/foundation/cleanx"], ZONES);
-  assert.equal(rep.real, 11);
+  assert.equal(rep.real, 15);
   assert.deepEqual(g.blocking, []);
   assert.deepEqual(g.errors, []);
   assert.equal(g.pass, true);

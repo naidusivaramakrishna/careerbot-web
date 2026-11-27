@@ -13,14 +13,14 @@ import Certifications from "@/app/(resume)/builder/creation/_components/editor/s
 import { useResume } from "@/app/(resume)/builder/creation/_context/ResumeContext";
 import { useValidation } from "@/app/(resume)/builder/creation/_hooks/useValidation";
 
-vi.mock("@/app/(resume)/builder/creation/_context/ResumeContext", () => ({ useResume: vi.fn() }));
-vi.mock("@/app/(resume)/builder/creation/_hooks/useValidation", () => ({ useValidation: vi.fn() }));
+vi.mock("@/modules/candidate-features/resume-builder/creation/_context/ResumeContext", () => ({ useResume: vi.fn() }));
+vi.mock("@/modules/candidate-features/resume-builder/creation/_hooks/useValidation", () => ({ useValidation: vi.fn() }));
 vi.mock("next/navigation", () => ({ useSearchParams: () => ({ get: () => null }) }));
-vi.mock("@/api/resumeApi", () => ({ deleteResumeSectionItem: vi.fn() }));
-vi.mock("@/api/enhancerApi", () => ({ deleteSectionItemFromEnhancedResume: vi.fn() }));
+vi.mock("@/modules/candidate-features/resume-core/resumeApi", () => ({ deleteResumeSectionItem: vi.fn() }));
+vi.mock("@/modules/candidate-features/enhancer/enhancerApi", () => ({ deleteSectionItemFromEnhancedResume: vi.fn() }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() } }));
-vi.mock("@/app/(resume)/builder/creation/_components/editor/SectionTipsPanel", () => ({ default: () => null }));
-vi.mock("@/app/(resume)/builder/creation/_components/editor/MonthYearPicker", () => ({ default: () => null }));
+vi.mock("@/modules/candidate-features/resume-builder/creation/_components/editor/SectionTipsPanel", () => ({ default: () => null }));
+vi.mock("@/modules/candidate-features/resume-builder/creation/_components/editor/MonthYearPicker", () => ({ default: () => null }));
 
 const CERTS = [
   { id: "c1", name: "Joy of computing Using Python - NPTEL", issuedBy: "", year: "" },

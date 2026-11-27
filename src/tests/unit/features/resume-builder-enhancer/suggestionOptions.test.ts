@@ -4,9 +4,9 @@ import { renderHook, act } from "@testing-library/react";
 import { mergeOptions, MIN_OPTIONS, MAX_OPTIONS } from "@/app/(resume)/builder/creation/_lib/suggestionOptions";
 
 const generate = vi.fn();
-vi.mock("@/api/suggestionGenerationApi", () => ({ generateAIDescription: (...a: unknown[]) => generate(...a) }));
+vi.mock("@/modules/candidate-features/resume-core/suggestionGenerationApi", () => ({ generateAIDescription: (...a: unknown[]) => generate(...a) }));
 vi.mock("sonner", () => ({ toast: { error: vi.fn() } }));
-vi.mock("@/lib/logger", () => ({ default: { error: vi.fn(), warn: vi.fn() } }));
+vi.mock("@/modules/foundation/logger/logger", () => ({ default: { error: vi.fn(), warn: vi.fn() } }));
 
 import { useAISuggestions } from "@/app/(resume)/builder/creation/_hooks/useAISuggestions";
 
@@ -92,14 +92,15 @@ describe("useAISuggestions: who may send the top-up request", () => {
 
   it("the profile forms do not opt in; every builder bullet section does", async () => {
     const { readFileSync } = await import("node:fs");
-    const read = (path: string) => readFileSync(`${process.cwd()}/src/app/${path}`, "utf8");
+    // Stage 3: the profile forms and the builder section editors were moved into src/modules (the old paths are re-export bridges)
+    const read = (path: string) => readFileSync(`${process.cwd()}/src/modules/${path}`, "utf8");
     for (const form of ["projects/ProjectsForm.tsx", "experience/ExperienceForm.tsx", "PersonalInfoSection.tsx"]) {
-      const source = read(`(user)/profile/_components/${form}`);
+      const source = read(`candidate-features/profile/_components/${form}`);
       expect(source, form).toContain("useAISuggestions()");
       expect(source, form).not.toMatch(/topUp/);
     }
     for (const section of ["WorkExperience", "Internships", "Projects", "Achievements", "Hobbies", "Interests", "ServiceRecord"]) {
-      expect(read(`(resume)/builder/creation/_components/editor/sections/${section}.tsx`), section).toContain("useAISuggestions({ topUp: true })");
+      expect(read(`candidate-features/resume-builder/creation/_components/editor/sections/${section}.tsx`), section).toContain("useAISuggestions({ topUp: true })");
     }
   });
 });

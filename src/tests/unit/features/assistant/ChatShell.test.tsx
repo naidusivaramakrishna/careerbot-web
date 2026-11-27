@@ -11,14 +11,14 @@ Element.prototype.scrollIntoView = vi.fn();
 
 const postTurn = vi.fn();
 const postFeedback = vi.fn();
-vi.mock('@/modules/assistant/api', async (importOriginal) => {
-  const original = await importOriginal<typeof import('@/modules/assistant/api')>();
+vi.mock('@/modules/b2c/assistant/api', async (importOriginal) => {
+  const original = await importOriginal<typeof import('@/modules/b2c/assistant/api')>();
   return { ...original, postTurn: (...a: unknown[]) => postTurn(...a), postFeedback: (...a: unknown[]) => postFeedback(...a) };
 });
 
-import { AssistantApiError } from '@/modules/assistant/api';
-import ChatShell from '@/modules/assistant/ChatShell';
-import type { TurnResponse } from '@/modules/assistant/types';
+import { AssistantApiError } from '@/modules/b2c/assistant/api';
+import ChatShell from '@/modules/b2c/assistant/ChatShell';
+import type { TurnResponse } from '@/modules/b2c/assistant/types';
 
 const reply = (over: Partial<TurnResponse> & { texts?: string[] } = {}): TurnResponse => ({
   session_id: 'session-0001',

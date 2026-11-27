@@ -46,19 +46,19 @@ import VesselsOperated from "@/app/(resume)/builder/creation/_components/editor/
 import Volunteering from "@/app/(resume)/builder/creation/_components/editor/sections/Volunteering";
 import WorkExperience from "@/app/(resume)/builder/creation/_components/editor/sections/WorkExperience";
 
-vi.mock("@/app/(resume)/builder/creation/_context/ResumeContext", () => ({
+vi.mock("@/modules/candidate-features/resume-builder/creation/_context/ResumeContext", () => ({
   useResume: vi.fn(),
 }));
-vi.mock("@/app/(resume)/builder/creation/_hooks/useValidation", () => ({
+vi.mock("@/modules/candidate-features/resume-builder/creation/_hooks/useValidation", () => ({
   useValidation: vi.fn(),
 }));
 vi.mock("next/navigation", () => ({
   useSearchParams: () => ({ get: () => null }),
 }));
-vi.mock("@/api/resumeApi", () => ({
+vi.mock("@/modules/candidate-features/resume-core/resumeApi", () => ({
   deleteResumeSectionItem: vi.fn(),
 }));
-vi.mock("@/api/enhancerApi", () => ({
+vi.mock("@/modules/candidate-features/enhancer/enhancerApi", () => ({
   deleteSectionItemFromEnhancedResume: vi.fn(),
 }));
 vi.mock("sonner", () => ({

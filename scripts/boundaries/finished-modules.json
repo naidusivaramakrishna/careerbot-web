@@ -3,6 +3,24 @@
   "finished": [
     "src/modules/foundation/utils",
     "src/modules/foundation/config",
-    "src/modules/foundation/api-refusal"
+    "src/modules/foundation/api-refusal",
+    "src/modules/foundation/tracing",
+    "src/modules/b2c/notifications",
+    "src/modules/b2c/marketing",
+    "src/modules/assessment-runner/coding",
+    "src/modules/assessment-runner/kit",
+    "src/modules/candidate-features/enhancer",
+    "src/modules/foundation/ui",
+    "src/modules/candidate-features/practice",
+    "src/modules/b2c/cover-letter",
+    "src/modules/foundation/http",
+    "src/modules/b2c/jobmatch",
+    "src/modules/foundation/auth",
+    "src/modules/foundation/session",
+    "src/modules/b2c/admin",
+    "src/modules/b2c/support-chat",
+    "src/modules/candidate-features/profile",
+    "src/modules/candidate-features/ats",
+    "src/modules/candidate-features/resume-builder"
   ]
 }

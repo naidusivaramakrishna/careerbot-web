@@ -5,16 +5,16 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const postMock = vi.fn();
-vi.mock('@/lib/http', () => ({
+vi.mock('@/modules/foundation/http/http', () => ({
   httpClient: {
     post: (...args: unknown[]) => postMock(...args),
     defaults: { baseURL: 'https://backend.example.com/api/v1' },
   },
 }));
-vi.mock('@/api/authApi', () => ({ refreshAccessToken: vi.fn() }));
-vi.mock('@/api/chatbotAuth', () => ({ isUserAuthenticated: () => false }));
+vi.mock('@/modules/foundation/auth/authApi', () => ({ refreshAccessToken: vi.fn() }));
+vi.mock('@/modules/foundation/session/chatbotAuth', () => ({ isUserAuthenticated: () => false }));
 
-import { sendChatMessage } from '@/api/chatbotApi';
+import { sendChatMessage } from '@/modules/b2c/support-chat/chatbotApi';
 
 const axiosError = (status: number, data?: unknown) => {
   const err = new Error('Request failed') as Error & { response: { status: number; data?: unknown }; isAxiosError: boolean };

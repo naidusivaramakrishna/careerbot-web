@@ -15,9 +15,9 @@ const api = vi.hoisted(() => ({
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() }))
 
 vi.mock('sonner', () => ({ toast }))
-vi.mock('@/lib/logger', () => ({ logger: { error: vi.fn(), info: vi.fn() }, default: { error: vi.fn(), info: vi.fn() } }))
-vi.mock('@/api/adminTicketApi', async () => {
-  const actual = await vi.importActual<typeof import('@/api/adminTicketApi')>('@/api/adminTicketApi').catch(() => ({}))
+vi.mock('@/modules/foundation/logger/logger', () => ({ logger: { error: vi.fn(), info: vi.fn() }, default: { error: vi.fn(), info: vi.fn() } }))
+vi.mock('@/modules/b2c/admin/api/adminTicketApi', async () => {
+  const actual = await vi.importActual<typeof import('@/modules/b2c/admin/api/adminTicketApi')>('@/modules/b2c/admin/api/adminTicketApi').catch(() => ({}))
   return {
     ...actual,
     ...api,

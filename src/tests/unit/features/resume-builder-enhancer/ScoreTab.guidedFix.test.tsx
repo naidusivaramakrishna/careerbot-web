@@ -23,10 +23,10 @@ const { resumeState } = vi.hoisted(() => ({
   },
 }));
 
-vi.mock("@/app/(resume)/builder/creation/_context/ResumeContext", () => ({
+vi.mock("@/modules/candidate-features/resume-builder/creation/_context/ResumeContext", () => ({
   useResume: () => resumeState,
 }));
-vi.mock("@/app/(resume)/builder/creation/_context/ScoreContext", () => ({
+vi.mock("@/modules/candidate-features/resume-builder/creation/_context/ScoreContext", () => ({
   useScore: () => ({
     canonicalScore: null,
     canonicalStatus: "not_calculated",
@@ -36,7 +36,7 @@ vi.mock("@/app/(resume)/builder/creation/_context/ScoreContext", () => ({
     markScoreStale: vi.fn(),
   }),
 }));
-vi.mock("@/app/(resume)/builder/creation/_hooks/useResumeScorePreview", () => ({
+vi.mock("@/modules/candidate-features/resume-builder/creation/_hooks/useResumeScorePreview", () => ({
   useResumeScorePreview: () => ({ score: 0, band: "weak", suggestions: [] }),
 }));
 
@@ -107,6 +107,18 @@ describe("ScoreTab guided fixing", () => {
     ];
     rerender(<ScoreTab />);
     expect(screen.queryByText("+4 pts")).not.toBeInTheDocument();
+  });
+
+  it("Next best fix names a renamed section by its new name, as the breakdown does", async () => {
+    const { saveSectionTitles } = await import("@/modules/candidate-features/resume-builder/creation/_lib/sectionTitleStorage");
+    localStorage.setItem("userEmail", "asha@example.com");
+    saveSectionTitles("asha@example.com", "enhanced-1", { Projects: "Portfolio" });
+    resumeState.enhancedSuggestions = [
+      { id: "p1", section: "Projects", message: "Quantify your project impact", fix_type: "manual", status: "pending" },
+    ];
+    render(<ScoreTab />);
+    expect(screen.getByRole("button", { name: /Next best fix · Portfolio/ })).toBeInTheDocument();
+    localStorage.clear();
   });
 
   it("shows an all-done banner instead of Next best fix when nothing is pending", () => {

@@ -24,25 +24,25 @@ type AnyData = Record<string, unknown> & {
 const ctx: { value: Record<string, unknown> } = { value: {} };
 const latest: { data: AnyData | null } = { data: null };
 
-vi.mock('@/app/(resume)/builder/creation/_context/ResumeContext', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/creation/_context/ResumeContext', () => ({
   useResume: () => ctx.value,
 }));
-vi.mock('@/app/(resume)/builder/creation/_context/ScoreContext', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/creation/_context/ScoreContext', () => ({
   useScore: () => ({ canonicalScore: 50, setCanonicalScore: vi.fn() }),
 }));
-vi.mock('@/app/(resume)/builder/creation/_hooks/useResumeScorePreview', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/creation/_hooks/useResumeScorePreview', () => ({
   useResumeScorePreview: () => ({ score: 50 }),
 }));
-vi.mock('@/app/(resume)/builder/creation/_hooks/useValidation', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/creation/_hooks/useValidation', () => ({
   useValidation: () => ({ errors: {} }),
 }));
 vi.mock('next/navigation', () => ({
   useSearchParams: () => ({ get: () => null }),
 }));
-vi.mock('@/app/(resume)/builder/creation/_components/editor/SectionTipsPanel', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/creation/_components/editor/SectionTipsPanel', () => ({
   default: () => null,
 }));
-vi.mock('@/app/(resume)/builder/creation/_components/editor/TechnologyChipsInput', () => {
+vi.mock('@/modules/candidate-features/resume-builder/creation/_components/editor/TechnologyChipsInput', () => {
   const Chips = React.forwardRef(function Chips(
     props: { label: string; placeholder?: string; selectedTechnologies: string[] },
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -64,28 +64,28 @@ const { domainProbe } = vi.hoisted(() => ({
     },
   }),
 }));
-vi.mock('@/app/(resume)/templates/Template2', () => domainProbe('Template2'));
-vi.mock('@/app/(resume)/templates/Template3', () => domainProbe('Template3'));
-vi.mock('@/app/(resume)/templates/Template4', () => domainProbe('Template4'));
+vi.mock('@/modules/candidate-features/resume-builder/templates/Template2', () => domainProbe('Template2'));
+vi.mock('@/modules/candidate-features/resume-builder/templates/Template3', () => domainProbe('Template3'));
+vi.mock('@/modules/candidate-features/resume-builder/templates/Template4', () => domainProbe('Template4'));
 
 const { mockDeleteSkillCategory } = vi.hoisted(() => ({ mockDeleteSkillCategory: vi.fn() }));
-vi.mock('@/api/resumeApi', () => ({
+vi.mock('@/modules/candidate-features/resume-core/resumeApi', () => ({
   addSkillToCategory: vi.fn().mockResolvedValue({ id: 'new-id' }),
   deleteSkillCategory: (...args: unknown[]) => mockDeleteSkillCategory(...args),
   deleteSkillById: vi.fn().mockResolvedValue(undefined),
   downloadResume: vi.fn(),
 }));
-vi.mock('@/api/enhancerApi', () => ({
+vi.mock('@/modules/candidate-features/enhancer/enhancerApi', () => ({
   addSkillToEnhancedResume: vi.fn(),
   deleteSkillFromEnhancedResume: vi.fn(),
   deleteSkillCategoryFromEnhancedResume: vi.fn(),
   downloadEnhancedResume: vi.fn(),
 }));
-vi.mock('@/api/userApi', () => ({
+vi.mock('@/modules/candidate-features/profile/userApi', () => ({
   getProfile: vi.fn().mockResolvedValue({ email: 'user@example.com' }),
 }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
-vi.mock('@/lib/logger', () => ({
+vi.mock('@/modules/foundation/logger/logger', () => ({
   default: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));

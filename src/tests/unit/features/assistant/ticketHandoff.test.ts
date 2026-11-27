@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { buildSignInHref, buildTicketHref } from '@/modules/assistant/ticketHandoff';
-import { ASSISTANT_CORE_ENABLED } from '@/modules/assistant/flags';
-import { MAX_TICKET_QA_CHARS, TICKET_CONTEXT_PARAM } from '@/lib/ticketCategories';
+import { buildSignInHref, buildTicketHref } from '@/modules/b2c/assistant/ticketHandoff';
+import { ASSISTANT_CORE_ENABLED } from '@/modules/b2c/assistant/flags';
+import { MAX_TICKET_QA_CHARS, TICKET_CONTEXT_PARAM } from '@/modules/b2c/support-chat/ticketCategories';
 
 beforeEach(() => sessionStorage.clear());
 

@@ -15,7 +15,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 const getMock = vi.fn();
-vi.mock("@/lib/http", () => ({
+vi.mock("@/modules/foundation/http/http", () => ({
   httpClient: {
     get: (...args: unknown[]) => getMock(...args),
     defaults: { baseURL: "https://backend.example.com/api/v1" },
@@ -23,12 +23,12 @@ vi.mock("@/lib/http", () => ({
 }));
 
 const refreshAccessToken = vi.fn();
-vi.mock("@/api/authApi", () => ({
+vi.mock("@/modules/foundation/auth/authApi", () => ({
   refreshAccessToken: (...args: unknown[]) => refreshAccessToken(...args),
 }));
 
 let mockAuthenticated = true;
-vi.mock("@/api/chatbotAuth", () => ({
+vi.mock("@/modules/foundation/session/chatbotAuth", () => ({
   isUserAuthenticated: () => mockAuthenticated,
 }));
 

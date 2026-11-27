@@ -44,7 +44,12 @@ describe("b2c support-chat bridges (AB#3052)", () => {
     }
   });
 
-  it("the front door exposes exactly the 3 moved files' exports", () => {
-    expect(names(supportChat as Mod)).toEqual(OLD.flatMap(([, , e]) => e).sort());
+  it("the front door exposes exactly the moved files' exports", () => {
+    // + the 13 FeatureIcons icon components: batch 5 (AB#3350), checked in b2cLeafBatch5Bridges.test.ts
+    const featureIcons = [
+      "AccountOrganizationIcon", "BrowserExtensionIcon", "ChatbotIcon", "CoverLetterIcon", "JobMatchIcon", "JobSearchIcon", "LoginIcon",
+      "MockInterviewIcon", "MockTestIcon", "PaymentBillingIcon", "ResumeBuilderIcon", "ResumeEnhancerIcon", "ResumeParserIcon",
+    ];
+    expect(names(supportChat as Mod)).toEqual([...OLD.flatMap(([, , e]) => e), ...featureIcons].sort());
   });
 });

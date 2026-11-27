@@ -17,7 +17,7 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
 const httpGet = vi.hoisted(() => vi.fn());
-vi.mock('@/lib/http', async (orig) => ({
+vi.mock('@/modules/foundation/http/http', async (orig) => ({
   ...(await orig<typeof import('@/lib/http')>()),
   httpClient: { ...((await orig<typeof import('@/lib/http')>()).httpClient), get: httpGet, post: vi.fn() },
 }));
@@ -25,7 +25,7 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn(), prefetch: vi.fn() }),
 }));
 
-import { getMockTestHistory } from '@/api/mockTestApi';
+import { getMockTestHistory } from '@/modules/candidate-features/practice/mockTestApi';
 import MockTestHistoryPage from '@/app/(interview)/mock-test/history/page';
 
 // careerbot-api's aggregate for a 40-question custom attempt with one ghost

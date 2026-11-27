@@ -21,8 +21,8 @@ from datetime import date
 from pathlib import Path
 
 SOURCES = {
-    "ai_layer": ("careerbot-ai", "src/services/cover_letter/schemas.py"),
-    "backend": ("careerbot-api", "app/services/cover_letter_service/schemas.py"),
+    "ai_layer": ("careerbot-ai", "src/modules/cover_letter/schemas.py"),
+    "backend": ("careerbot-api", "app/modules/cover_letter/schemas.py"),
 }
 OUT = Path(__file__).resolve().parent.parent / "src/tests/mocks/coverLetter/fixtures/tone_contract.json"
 DEFINITION = re.compile(r"^ToneLiteral\s*=\s*Literal\[(.*?)\]", re.S | re.M)
@@ -35,6 +35,18 @@ def tones_in(source: str) -> list[str]:
         raise SystemExit("no `ToneLiteral = Literal[...]` found")
     body = re.sub(r"#[^\n]*", "", match.group(1))
     return re.findall(r"""["']([^"']+)["']""", body)
+
+
+def read_source(repo: Path, relative: str) -> str:
+    """The text of a service file. Stops with a clear message when the file is missing or has become a bridge, so a
+    later move of the definition fails here instead of reading a stub."""
+    path = repo / relative
+    if not path.is_file():
+        raise SystemExit(f"{path} does not exist; the service moved ToneLiteral, update SOURCES in this script")
+    text = path.read_text(encoding="utf-8")
+    if "BRIDGE" in text[:200]:
+        raise SystemExit(f"{path} is a bridge, not the definition; point SOURCES at its new home")
+    return text
 
 
 def git(repo: Path, *args: str) -> str:
@@ -51,7 +63,7 @@ def main(argv: list[str]) -> None:
     }
     for (key, (name, relative)), checkout in zip(SOURCES.items(), argv[1:]):
         repo = Path(checkout)
-        tones = tones_in((repo / relative).read_text(encoding="utf-8"))
+        tones = tones_in(read_source(repo, relative))
         dirty = bool(git(repo, "status", "--porcelain", "--", relative))
         contract[key] = {
             "repo": name,

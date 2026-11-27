@@ -1,11 +1,11 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 
-vi.mock('@/lib/http', () => ({
+vi.mock('@/modules/foundation/http/http', () => ({
   httpClient: { get: vi.fn(), put: vi.fn() },
 }));
 
 import { httpClient } from '@/lib/http';
-import { getLeaderboard, setMyMockTestLeaderboardConsent } from '@/api/mockTestApi';
+import { getLeaderboard, setMyMockTestLeaderboardConsent } from '@/modules/candidate-features/practice/mockTestApi';
 
 const get = httpClient.get as unknown as ReturnType<typeof vi.fn>;
 const put = httpClient.put as unknown as ReturnType<typeof vi.fn>;

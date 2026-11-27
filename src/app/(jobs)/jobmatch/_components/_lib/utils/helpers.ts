@@ -1,4 +1,2 @@
-export const escapeRegex = (s: string): string =>
-  s.replace(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
-
-export const clamp01 = (x: number): number => Math.max(0, Math.min(100, x));
+// @refactor-bridge AB#3337: moved to src/modules/b2c/jobmatch/highlighter/utils/helpers.ts - delete in Stage 5
+export * from '@/modules/b2c/jobmatch/highlighter/utils/helpers';

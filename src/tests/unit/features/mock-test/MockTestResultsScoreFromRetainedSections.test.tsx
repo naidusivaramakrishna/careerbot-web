@@ -13,8 +13,8 @@ vi.mock('next/navigation', () => ({
   useParams: () => ({ id: 'tcs' }),
   useSearchParams: () => new URLSearchParams('parentSession=parent-1'),
 }));
-vi.mock('@/api/mockTestApi', async (orig) => ({
-  ...(await orig<typeof import('@/api/mockTestApi')>()),
+vi.mock('@/modules/candidate-features/practice/mockTestApi', async (orig) => ({
+  ...(await orig<typeof import('@/modules/candidate-features/practice/mockTestApi')>()),
   getParentSessionResult: vi.fn(async () => ({
     // An aggregate that still includes a section the breakdown does not have.
     total_score: 30,

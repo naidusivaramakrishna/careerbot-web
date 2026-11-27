@@ -16,7 +16,7 @@ const SECTIONS = vi.hoisted(() => [
   "Hobbies", "Interests", "Languages", "References", "Declaration", "My Club",
 ]);
 
-vi.mock("@/app/(resume)/builder/creation/_context/ResumeContext", async (importOriginal) => ({
+vi.mock("@/modules/candidate-features/resume-builder/creation/_context/ResumeContext", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   useResume: () => ({ resumeStyle: { fontFamily: "Arial", bodyFontSize: "12px", lineSpacing: 1.4 }, sectionOrder: SECTIONS }),
 }));

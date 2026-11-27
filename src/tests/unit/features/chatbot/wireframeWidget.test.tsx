@@ -14,7 +14,7 @@ Element.prototype.scrollTo = vi.fn() as unknown as typeof Element.prototype.scro
 
 let mockAuthenticated = false;
 let guestMayAsk = true;
-vi.mock('@/api/chatbotAuth', () => ({
+vi.mock('@/modules/foundation/session/chatbotAuth', () => ({
   isUserAuthenticated: () => mockAuthenticated,
   classifyQuery: () => 'PUBLIC',
   canGuestAnswer: () => guestMayAsk,
@@ -22,10 +22,10 @@ vi.mock('@/api/chatbotAuth', () => ({
 }));
 
 const getProfile = vi.fn();
-vi.mock('@/api/userApi', () => ({ getProfile: (...a: unknown[]) => getProfile(...a) }));
+vi.mock('@/modules/candidate-features/profile/userApi', () => ({ getProfile: (...a: unknown[]) => getProfile(...a) }));
 
 const getDashboardSummary = vi.fn();
-vi.mock('@/api/dashboardApi', () => ({ getDashboardSummary: (...a: unknown[]) => getDashboardSummary(...a) }));
+vi.mock('@/modules/b2c/dashboard/dashboardApi', () => ({ getDashboardSummary: (...a: unknown[]) => getDashboardSummary(...a) }));
 
 const mockPush = vi.fn();
 vi.mock('next/navigation', () => ({
@@ -39,7 +39,7 @@ const getSupportTickets = vi.fn();
 const escalateToSupport = vi.fn();
 const sendTicketOtp = vi.fn();
 const verifyTicketOtp = vi.fn();
-vi.mock('@/api/chatbotApi', () => ({
+vi.mock('@/modules/b2c/support-chat/chatbotApi', () => ({
   sendChatMessage: (...a: unknown[]) => sendChatMessage(...a),
   escalateToSupport: (...a: unknown[]) => escalateToSupport(...a),
   getSupportTickets: (...a: unknown[]) => getSupportTickets(...a),
@@ -55,8 +55,8 @@ vi.mock('@/api/chatbotApi', () => ({
 }));
 
 import ChatApp from '@/app/(ai)/chatbot/_components/ChatApp';
-import { MENUS, TEST_PROBLEM, buildHomeOptions, buildTopicOptions, type GuidedTopicKey } from '@/app/(ai)/chatbot/_components/wireframeMenus';
-import { RESUME_KEY, saveResume } from '@/modules/assistant/resume';
+import { MENUS, TEST_PROBLEM, buildHomeOptions, buildTopicOptions, type GuidedTopicKey } from '@/modules/b2c/support-chat/components/wireframeMenus';
+import { RESUME_KEY, saveResume } from '@/modules/b2c/assistant/resume';
 
 const GREETING = "Hi, I'm CareerBOT. I help students and freshers get job-ready.";
 const GUEST_HOME = ['What can CareerBOT do?', 'Plans & pricing', "I can't log in / sign up", 'Talk to support'];

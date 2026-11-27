@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import {
@@ -11,6 +11,7 @@ import {
 import { saveTextAnswer } from '@/utils/audioUtils';
 import { getSectionRoute } from '@/utils/sectionRouter';
 import logger from '@/lib/logger';
+import { shouldShowSectionStartModal, useSectionQuestionNumber } from '../components/sectionResume';
 
 const TextToSpeechPlayer = dynamic(() => import('../components/TextToSpeechPlayer'), { loading: () => <div className="animate-pulse p-4">Loading...</div>, ssr: false });
 const AssessmentSidebar = dynamic(() => import('../components/AssessmentSidebar'), { loading: () => <div className="hidden h-full w-56 shrink-0 bg-gray-100 animate-pulse lg:block xl:w-60" /> });
@@ -25,7 +26,8 @@ interface Option {
 
 export default function StoryListenFactsPage() {
   const router = useRouter();
-  const [showModal, setShowModal] = useState(true);
+  const [showModal, setShowModal] = useState(shouldShowSectionStartModal);
+  const [resumeOnReload] = useState(() => !shouldShowSectionStartModal());
   const [currentQuestion, setCurrentQuestion] =
     useState<CurrentQuestionResponse | null>(null);
   const [loading, setLoading] = useState(false);
@@ -38,7 +40,7 @@ export default function StoryListenFactsPage() {
 
   //  Track section-specific question number for display only (1-3 for "Story Listening")
   // Note: currentQuestion.question_number remains global for backend upload API
-  const [sectionQuestionNumber, setSectionQuestionNumber] = useState(1);
+  const [sectionQuestionNumber, setSectionQuestionNumber] = useSectionQuestionNumber('story-listen-facts', resumeOnReload);
   const SECTION_TOTAL_QUESTIONS = 3; // Total 3 questions for the story
 
 
@@ -111,6 +113,11 @@ export default function StoryListenFactsPage() {
     setAudioCompleted(false); // Reset audio completion state
     await fetchCurrentQuestion();
   };
+
+  useEffect(() => {
+    if (resumeOnReload && !showModal && localStorage.getItem('test_start_date')) void fetchCurrentQuestion();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resumeOnReload, showModal]);
 
   // Handler for when audio finishes playing
   const handleAudioEnd = () => {

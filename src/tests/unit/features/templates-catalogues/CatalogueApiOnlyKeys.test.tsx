@@ -28,7 +28,7 @@ const apiCatalogue = (key: string) => ({
   colors: { heading: '#000', body: '#000', accent: '#000' },
   styling: {},
 });
-vi.mock('@/hooks/useCatalogues', () => ({
+vi.mock('@/modules/candidate-features/resume-core/hooks/useCatalogues', () => ({
   useCatalogues: () => {
     const catalogues = api.keys.map(apiCatalogue);
     return {
@@ -40,14 +40,14 @@ vi.mock('@/hooks/useCatalogues', () => ({
     };
   },
 }));
-vi.mock('@/app/(resume)/builder/creation/_utils/templateStyles', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/creation/_utils/templateStyles', () => ({
   STYLE_CATALOGUES: {
     galaxy: { label: 'Galaxy', swatches: ['#111'], style: { fontFamily: 'arial' }, template_id: 'clean_simple' },
     ocean: { label: 'Ocean', swatches: ['#222'], style: { fontFamily: 'arial' }, template_id: 'compact_professional' },
   },
   CATALOGUE_LAYOUT_MAP: {},
 }));
-vi.mock('@/app/(resume)/builder/creation/_context/ResumeContext', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/creation/_context/ResumeContext', () => ({
   useResume: () => ({
     setResumeStyle: vi.fn(),
     sectionOrder: [],
@@ -60,14 +60,14 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(),
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
 }));
-vi.mock('@/api/resumeApi', () => ({
+vi.mock('@/modules/candidate-features/resume-core/resumeApi', () => ({
   getTemplatesByCategory: vi.fn().mockResolvedValue([]),
   getTemplatesForRegion: vi.fn().mockResolvedValue([]),
   getTemplateCategories: vi.fn().mockResolvedValue([]),
   applyCatalogueToResume: vi.fn().mockResolvedValue(undefined),
   applyCatalogueToEnhancedResume: vi.fn().mockResolvedValue(undefined),
 }));
-vi.mock('@/app/browse-templates/_components/CatalogueThumbnail', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/browse-templates/_components/CatalogueThumbnail', () => ({
   default: () => null,
   CATALOGUE_PALETTES: {},
   CODE_THUMBNAIL_CATALOGUES: new Set<string>(),
@@ -76,7 +76,7 @@ vi.mock('@/app/(resume)/templates/_components/CategorySidebar', () => ({ default
 vi.mock('@/app/(resume)/templates/_components/DomainTemplatesModal', () => ({ default: () => null }));
 vi.mock('@/app/(resume)/templates/_components/DomainCard', () => ({ default: () => null }));
 vi.mock('@/app/(resume)/templates/Template1', () => ({ default: () => null }));
-vi.mock('@/lib/logger', () => ({
+vi.mock('@/modules/foundation/logger/logger', () => ({
   default: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 

@@ -1,19 +1,2 @@
-export type {
-  CodingTestDifficulty,
-  CodingTestLanguage,
-  CodingProblemSummary,
-  CodingProblemListResponse,
-  CodingProblemExample,
-  CodingProblemDetail,
-  CodingProblemListFilters,
-  GradingCriterion,
-  ScoreBreakdown,
-  GradingResult,
-  SubmitSolutionResponse,
-  HistoryEntry,
-  HistoryResponse,
-  QuotaResponse,
-  RunResult,
-} from '@/app/coding-test/_lib/types';
-
-export { CRITERION_ORDER } from '@/app/coding-test/_lib/types';
+// @refactor-bridge AB#3473: moved to src/modules/candidate-features/practice/types/codingTest.ts - delete in Stage 5
+export * from '@/modules/candidate-features/practice/types/codingTest';

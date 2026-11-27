@@ -1,0 +1,17 @@
+{
+  "date": "2026-11-26",
+  "pr": 646,
+  "ado": 3800,
+  "title": "profile finish pass 2: builder/logger rewires to doors + Richtexteditor move to foundation/ui",
+  "pages_grown": "49 of 207 routes grew (max +74 B raw on 7 routes, +61 B on most layouts); 14 changed by shrinking (onboarding page -61 B)",
+  "max_page_growth_raw_bytes": 74,
+  "max_page": "/(interview)/communication/feedback/page",
+  "max_page_growth_gzip_bytes": 34,
+  "max_lazy_chunk_growth_raw_bytes": 0,
+  "lazy_chunks_grown": "0 of 34 (1 changed: -93 B gzip, raw unchanged)",
+  "total_static_js_growth_raw_bytes": 672,
+  "total_note": "next build base f38260ed vs head cab50cc7 (scripts web-ats-finish-sizes.py method: per route the unique app-build-manifest JS, raw and gzip level 6; lazy chunks paired by chunk key). The two later commits only changed tests and a type-only export, which the build erases.",
+  "cause": "The Richtexteditor bridge and five one-leaf doors (3 resume-builder, 1 foundation/ui, 1 foundation/utils) load beside their leaves on the shared layouts until Stage 5 (bridge deletion); the profile forms now load the builder leaves directly instead of through three old-path bridges.",
+  "measured_base": "f38260ed",
+  "measured_head": "cab50cc7"
+}

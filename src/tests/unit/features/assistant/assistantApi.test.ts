@@ -5,9 +5,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const postMock = vi.fn();
-vi.mock('@/lib/http', () => ({ httpClient: { post: (...args: unknown[]) => postMock(...args) } }));
+vi.mock('@/modules/foundation/http/http', () => ({ httpClient: { post: (...args: unknown[]) => postMock(...args) } }));
 
-import { AssistantApiError, newRequestId, postFeedback, postTurn } from '@/modules/assistant/api';
+import { AssistantApiError, newRequestId, postFeedback, postTurn } from '@/modules/b2c/assistant/api';
 
 const axiosError = (status?: number, data?: unknown) => {
   const err = new Error('Request failed') as Error & { response?: { status: number; data?: unknown }; isAxiosError: boolean };

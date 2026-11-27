@@ -16,7 +16,7 @@ const SECTIONS = [
   'References',
 ];
 
-vi.mock('@/app/(resume)/builder/creation/_context/ResumeContext', async importOriginal => ({
+vi.mock('@/modules/candidate-features/resume-builder/creation/_context/ResumeContext', async importOriginal => ({
   ...(await importOriginal<object>()),
   useResume: () => ({
     resumeStyle: {
