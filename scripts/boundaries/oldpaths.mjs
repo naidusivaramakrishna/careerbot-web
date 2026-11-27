@@ -520,11 +520,8 @@ export function literalTargets(ts, texts, resolve, bridges) {
  * Scan one tree. opts: { ts, union (bridge set), deleted (Set of listed paths, G2 names; optional) }.
  * Returns { files, uses: Map(file -> uses[]), computed: Map, named: [{file, ...}], facts: Map, scanned, bridges }.
  */
-export function scanTree(tree, { ts, union, deleted = null }) {
-  const extra = new Set(union);
-  const resolve = resolver(tree.files, extra);
-  // fs folder uses (H14): a folder whose direct code files are mostly bridges (at least half) - it empties or disappears in
-  // Stage 5 (the resume sections folder: all bridges; the editor folder: 44 of 46). A mixed folder such as src/lib does not count.
+/** Folders whose direct code files are mostly (at least half) bridges of `union` in `tree`. */
+export function bridgeFolders(tree, union) {
   const direct = new Map();
   for (const p of tree.files) {
     if (!CODE.test(p) || !p.startsWith("src/")) continue;
@@ -534,7 +531,16 @@ export function scanTree(tree, { ts, union, deleted = null }) {
     if (union.has(p)) x.bridges += 1;
     direct.set(d, x);
   }
-  const fsDirs = new Set([...direct].filter(([, x]) => x.bridges > 0 && x.bridges * 2 >= x.all).map(([d]) => d));
+  return new Set([...direct].filter(([, x]) => x.bridges > 0 && x.bridges * 2 >= x.all).map(([d]) => d));
+}
+
+export function scanTree(tree, { ts, union, deleted = null, folders = null }) {
+  const extra = new Set(union);
+  const resolve = resolver(tree.files, extra);
+  // fs folder uses (H14): a folder whose direct code files are mostly bridges (at least half) - it empties or disappears in
+  // Stage 5 (the resume sections folder: all bridges; the editor folder: 44 of 46). A mixed folder such as src/lib does not count.
+  // the gate passes the folders of base AND head (folders), so both scans count the same folders
+  const fsDirs = folders ?? bridgeFolders(tree, union);
   const underDirs = new Set(); // every folder with a bridge somewhere below it (computed-tail reads)
   for (const b of union) for (const d of ancestors(b)) underDirs.add(d);
   // G4 roots: "src" and every folder above an old-path bridge (bridges outside src/modules; in-module shims are not old roots)
@@ -742,6 +748,7 @@ export function gate({ root, base, head = "HEAD", stage5Start = STAGE5_START }) 
     fail("G5", `cannot read a reverted merge: ${err && err.message ? err.message : err}`);
     return { pass: false, errors, summary: null, fresh: null };
   }
+  for (const r of revertTrees) for (const tr of [r.before, r.merged]) for (const p of tr.skipped) fail("G5", `${tr.label}:${p} is larger than ${MAX_BYTES} bytes and was not read`, p, 1);
   const union = new Set([...baseBridges, ...headBridges]);
   for (const r of revertTrees) { for (const b of bridgesOf(r.before)) union.add(b); for (const b of bridgesOf(r.merged)) union.add(b); }
 
@@ -766,7 +773,7 @@ export function gate({ root, base, head = "HEAD", stage5Start = STAGE5_START }) 
   for (const [l, f] of deleted) if (headTree.files.has(l)) fail("G2", `${l} is listed in ${f} (deleted in Stage 5) but exists`, l, 1);
   // a bridge the PR deletes must be listed (or renamed): otherwise its leftover users keep their base count and pass G1
   const renamedAway = new Set(renamesBetween(root, baseTree.sha, headTree.sha).values());
-  const reverted = new Set(revertTrees.flatMap((r) => [...bridgesOf(r.merged)]));
+  const reverted = new Set(revertTrees.flatMap((r) => { const before = bridgesOf(r.before); return [...bridgesOf(r.merged)].filter((b) => !before.has(b)); }));
   for (const b of baseBridges) {
     if (headTree.files.has(b) || renamedAway.has(b) || deleted.has(b) || reverted.has(b)) continue;
     fail("G2", `${b} (a bridge) is deleted but not listed in ${DELETED_DIR}/<pr>-<ado>.txt`, b, 1);
@@ -775,8 +782,9 @@ export function gate({ root, base, head = "HEAD", stage5Start = STAGE5_START }) 
   // ---- scans ----
   let baseScan, headScan;
   try {
-    baseScan = scanTree(baseTree, { ts, union });
-    headScan = scanTree(headTree, { ts, union, deleted: new Set(deleted.keys()) });
+    const folders = new Set([...bridgeFolders(baseTree, union), ...bridgeFolders(headTree, union)]);
+    baseScan = scanTree(baseTree, { ts, union, folders });
+    headScan = scanTree(headTree, { ts, union, folders, deleted: new Set(deleted.keys()) });
   } catch (err) {
     fail("G5", err && err.message ? err.message : String(err));
     return { pass: false, errors, summary: null, fresh: null };
@@ -793,7 +801,8 @@ export function gate({ root, base, head = "HEAD", stage5Start = STAGE5_START }) 
   const ren = renamesBetween(root, baseTree.sha, headTree.sha);
   const allowance = { uses: new Map(), computed: new Map() };
   for (const r of revertTrees) {
-    const bScan = scanTree(r.before, { ts, union }), mScan = scanTree(r.merged, { ts, union });
+    const rFolders = new Set([...bridgeFolders(r.before, union), ...bridgeFolders(r.merged, union)]);
+    const bScan = scanTree(r.before, { ts, union, folders: rFolders }), mScan = scanTree(r.merged, { ts, union, folders: rFolders });
     const rren = renamesBetween(root, r.parent, r.sha);
     for (const [field, kf, allow] of [["uses", "old", allowance.uses], ["computed", "dir", allowance.computed]]) {
       const before = countKeys(bScan[field], kf), after = countKeys(mScan[field], kf, (f) => rren.get(f) ?? f);

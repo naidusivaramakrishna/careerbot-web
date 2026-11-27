@@ -382,3 +382,21 @@ test("G6: with the Stage 5 start commit known, a revert of an earlier merge gets
   const res = gate({ root: dir, base: q.base, head: q.head, stage5Start: A });
   assert.ok(res.errors.some((e) => e.rule === "G6" && /merged before Stage 5 started/.test(e.message)));
 });
+
+test("G2 + G6: a revert PR may not also delete an unrelated bridge without a list line", () => {
+  const dir = repo({ ...BASE_FILES, "src/lib/other2.ts": "// @refactor-bridge AB#3: moved - delete in Stage 5\nexport * from '@/modules/foundation/util/real';\n" });
+  const { A } = wave(dir, { withD: false });
+  git(dir, "checkout", "-q", "-b", "revert-plus", "main");
+  git(dir, "revert", "--no-edit", "-m", "1", A);
+  const head = commit(dir, { "scripts/boundaries/stage5-reverted/950-9950.txt": `${A}\n`, "src/lib/other2.ts": null }, "revert + unrelated delete");
+  git(dir, "checkout", "-q", "main");
+  const res = gate({ root: dir, base: "main", head });
+  assert.ok(res.errors.some((e) => e.rule === "G2" && /other2\.ts \(a bridge\) is deleted but not listed/.test(e.message)), JSON.stringify(res.errors));
+});
+
+test("fs folders count the same in base and head: removing real files from a mixed folder adds no use", () => {
+  const dir = repo({ ...BASE_FILES, "src/lib/real1.ts": "export const a = 1;\n", "src/lib/real2.ts": "export const b = 1;\n",
+    "src/lib/real3.ts": "export const c = 1;\n", "src/tests/unit/fs3.test.ts": "export const q = 'src/lib';\n" });
+  const res = check(dir, pr(dir, "drop-real", { "src/lib/real1.ts": null, "src/lib/real2.ts": null, "src/lib/real3.ts": null }));
+  assert.equal(res.pass, true, JSON.stringify(res.errors));
+});

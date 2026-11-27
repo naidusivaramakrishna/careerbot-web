@@ -12,6 +12,9 @@
 //   { "file": "src/...", "line": n, "before": "<old lines>", "after": null,
 //     "prev": "<kept line before>" | null, "next": "<kept line after>" | null }           removed line(s) (S/K PRs)
 // `line` is the 1-based line in the old text. Lines are split on "\n" (a final newline gives a last "" line).
+// Rows files on the base are never edited: a later PR that changes a rewired line adds its OWN rows file (a row from the
+// current line to the new one; newest file is undone first) and lists the file in its handEdits when the change is not
+// specifier-only.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
