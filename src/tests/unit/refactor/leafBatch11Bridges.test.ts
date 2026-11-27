@@ -138,8 +138,6 @@ describe(`leaf batch 11 bridges (${AB})`, () => {
   });
 
   it("the old paths give the same data and behaviour", () => {
-    expect(oldRoles.roles).toContain("Software Engineer");
-    expect(oldRoles.roles.every((r) => r.trim() !== "")).toBe(true);
     expect(oldScoreSectionRouting.getScoreSectionAction("Formatting")).toBeNull();
     expect(oldScoreSectionRouting.getScoreSectionAction("ContentQuality", "Project 2: Add measurable outcomes.")).toEqual({
       editorSection: "Projects",

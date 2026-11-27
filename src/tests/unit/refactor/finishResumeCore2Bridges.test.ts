@@ -58,7 +58,6 @@ import * as newUseCatalogues from "@/modules/candidate-features/resume-core/hook
 import * as newUseHasParsedResume from "@/modules/candidate-features/resume-core/hooks/useHasParsedResume";
 import * as newUseLatestParsedResume from "@/modules/candidate-features/resume-core/hooks/useLatestParsedResume";
 import * as newUseStructureNames from "@/modules/candidate-features/resume-core/hooks/useStructureNames";
-import * as newPrimaryResume from "@/modules/candidate-features/resume-core/primaryResume";
 import * as newSectionReference from "@/modules/candidate-features/resume-core/sectionReference";
 import * as newStructureNames from "@/modules/candidate-features/resume-core/structureNames";
 import * as newResumeMappers from "@/modules/candidate-features/resume-core/resumeMappers";
@@ -132,8 +131,6 @@ const ITEMS: Item[] = [
     newUseLatestParsedResume as Mod, ["useLatestParsedResume"], ["UseLatestParsedResumeResult"]],
   ["hooks/useStructureNames.ts", `${RC}hooks/useStructureNames.ts`, SQ, oldUseStructureNames as Mod, newUseStructureNames as Mod,
     ["useStructureNames"], []],
-  ["lib/primaryResume.ts", `${RC}primaryResume.ts`, null, oldPrimaryResume as Mod, newPrimaryResume as Mod,
-    ["getPrimaryResumeId", "setPrimaryResumeId"], []],
   ["lib/sectionReference.ts", `${RC}sectionReference.ts`, null, oldSectionReference as Mod, newSectionReference as Mod,
     ["readSectionReference"], []],
   ["lib/structureNames.ts", `${RC}structureNames.ts`, null, oldStructureNames as Mod, newStructureNames as Mod, ["nameLookup"], []],

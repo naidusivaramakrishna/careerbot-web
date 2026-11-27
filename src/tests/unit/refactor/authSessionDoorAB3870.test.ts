@@ -39,6 +39,7 @@ import * as oHttp from "@/lib/http";
 import * as dHttp from "@/modules/foundation/http/doors/http";
 import type * as NewRecruiterTypes from "@/modules/b2c/recruiter-legacy/api/recruiterAuthTypes";
 import type * as FrontRecruiterTypes from "@/modules/b2c/recruiter-legacy";
+import { isStage5Deleted, pathOf } from "./stage5Deleted";
 
 type Mod = Record<string, unknown>;
 const abs = (p: string) => join(SRC, p);
@@ -284,10 +285,8 @@ describe("AB#3870: byte identity of the moved files and the exact bridges", () =
       "// @refactor-bridge AB#3870: moved to src/modules/b2c/recruiter-legacy/api/recruiterAuthApiMain.ts - delete in Stage 5\n" +
         "export * from '@/modules/b2c/recruiter-legacy/api/recruiterAuthApiMain';\n",
     );
-    expect(read("types/recruiterAuthTypes.ts")).toBe(
-      "// @refactor-bridge AB#3870: moved to src/modules/b2c/recruiter-legacy/api/recruiterAuthTypes.ts - delete in Stage 5\n" +
-        "export * from '@/modules/b2c/recruiter-legacy/api/recruiterAuthTypes';\n",
-    );
+    // the types bridge (src/types/recruiterAuthTypes.ts) was deleted in Stage 5 D1c (AB#3964; 0 importers)
+    expect(isStage5Deleted(pathOf("src", "types", "recruiterAuthTypes.ts"))).toBe(true);
     expect(allImportSpecs(abs("modules/b2c/recruiter-legacy/candidates/_components/ScheduleInterviewModal.tsx")))
       .toContain("../../api/recruiterAuthApiMain");
   });

@@ -20,7 +20,6 @@ import { describe, expect, expectTypeOf, it } from "vitest";
 import NewErrorPopupModal from "@/modules/b2c/jobmatch/ui/ErrorPopupModal";
 import oldHttp, * as oldHttpNs from "@/lib/http";
 import doorHttp, * as doorHttpNs from "@/modules/foundation/http/doors/http";
-import * as doorTracing from "@/modules/foundation/tracing/doors/tracing";
 import * as oldRegion from "@/lib/resumeRegion";
 import * as leafRegion from "@/modules/candidate-features/resume-core/resumeRegion";
 import * as oldResumeApi from "@/api/resumeApi";
@@ -29,7 +28,7 @@ import type { CustomField as OldCustomField, CustomSection as OldCustomSection }
 import type { CustomField as DoorCustomField, CustomSection as DoorCustomSection } from "@/modules/candidate-features/resume-builder/doors/resumeContextTypes";
 
 import { SRC, factsOf, isTestSide, resolveSpec, walkTest } from "./mockWalkAB3690";
-import { oldSpec } from "./stage5Deleted";
+import { isStage5Deleted, oldSpec, pathOf } from "./stage5Deleted";
 
 const read = (p: string) => readFileSync(join(SRC, p), "utf8");
 const sha = (t: string) => createHash("sha256").update(t).digest("hex");
@@ -102,7 +101,8 @@ const namespaceSpies = (file: string, text: string): Set<string> => {
  * bridge's namespace never reaches the leaf the rewired file now loads).
  */
 const offenders = (files: Map<string, string> = new Map(testFiles().map((f) => [f, readFileSync(f, "utf8")]))) => {
-  const pairs = REWIRES.filter(([, old]) => !TYPE_ONLY.has(old)).map(([file, old]) => ({
+  // an old path a Stage 5 PR deleted cannot be mocked any more (gate G2), so only the old paths that still resolve are checked
+  const pairs = REWIRES.filter(([file, old]) => !TYPE_ONLY.has(old) && resolveSpec(join(SRC, file), old)).map(([file, old]) => ({
     file: join(SRC, file),
     old,
     target: resolveSpec(join(SRC, file), old) as string,
@@ -123,12 +123,9 @@ const offenders = (files: Map<string, string> = new Map(testFiles().map((f) => [
 };
 
 describe("small finish pass 2 (AB#3837): ErrorPopupModal moved into b2c/jobmatch", () => {
-  it("the old path is a bridge to the moved file and gives the very same component (Object.is)", () => {
-    expect(Object.is(OldErrorPopupModal, NewErrorPopupModal)).toBe(true);
-    expect(read("components/ErrorPopupModal.tsx")).toBe(
-      '"use client";\n' +
-        "// @refactor-bridge AB#3837: moved to src/modules/b2c/jobmatch/ui/ErrorPopupModal.tsx - delete in Stage 5\n" +
-        "export { default } from '@/modules/b2c/jobmatch/ui/ErrorPopupModal';\n");
+  it("the old path was deleted in Stage 5 D1c (AB#3964; 0 importers) and the moved component is a client component", () => {
+    expect(isStage5Deleted(pathOf("src", "components", "ErrorPopupModal.tsx"))).toBe(true);
+    expect(typeof NewErrorPopupModal).toBe("function");
   });
 
   it("the moved file is byte-identical to the original", () => {
@@ -140,10 +137,6 @@ describe("small finish pass 2 (AB#3837): rewired old paths and their new targets
   it("@/lib/http and the foundation/http door", () => {
     expect(Object.is(oldHttp, doorHttp)).toBe(true);
     sameValues(oldHttpNs as Record<string, unknown>, doorHttpNs as Record<string, unknown>);
-  });
-
-  it("@/lib/tracing and the foundation/tracing door", () => {
-    sameValues(oldTracing as Record<string, unknown>, doorTracing as Record<string, unknown>);
   });
 
   it("@/lib/resumeRegion and the resume-core resumeRegion leaf", () => {
@@ -190,8 +183,6 @@ describe("small finish pass 2 (AB#3837): imports", () => {
       `tests/unit/__fake_small2__.test.tsx mocks @/lib/http and loads ${RC}parserApi.ts`]);
     expect(offenders(probe("@/api/resumeApi", "@/modules/candidate-features/resume-core/hooks/useHasParsedResume"))).toEqual([
       `tests/unit/__fake_small2__.test.tsx mocks @/api/resumeApi and loads ${RC}hooks/useHasParsedResume.ts`]);
-    expect(offenders(probe(oldSpec("components", "ErrorPopupModal"), "@/modules/b2c/jobmatch/Overview"))).toEqual([
-      "tests/unit/__fake_small2__.test.tsx mocks @/components/ErrorPopupModal and loads modules/b2c/jobmatch/Overview.tsx"]);
     // a vi.spyOn on a namespace import of the old bridge is flagged too
     expect(offenders(new Map([[fake, `import * as region from "@/lib/resumeRegion";\nimport X from "@/modules/candidate-features/resume-core/resumeApi";\n` +
       `vi.spyOn(region, "getSavedResumeRegion");\n`]]))).toEqual([`tests/unit/__fake_small2__.test.tsx mocks @/lib/resumeRegion and loads ${RC}resumeApi.ts`]);

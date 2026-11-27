@@ -63,7 +63,6 @@ describe("kit + practice have no legacy import and the rewired specifiers hit th
     same(oldHttp as Mod, doorHttp as Mod);
     same(oldConsts as Mod, newConsts as Mod);
     same(oldSeen as Mod, newSeen as Mod);
-    same(oldCfg as Mod, doorCfg as Mod);
     same(oldRun as Mod, doorRun as Mod);
     expect(oldLogger).toBe(newLogger);
   });

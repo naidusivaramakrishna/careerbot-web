@@ -23,6 +23,7 @@ import * as oldMonitoringApi from "@/api/adminMonitoringApi";
 import * as newMonitoringApi from "@/modules/b2c/admin/api/adminMonitoringApi";
 import * as oldOverviewApi from "@/api/adminDashboardOverviewApi";
 import * as newOverviewApi from "@/modules/b2c/admin/api/adminDashboardOverviewApi";
+import { pathOf } from "./stage5Deleted";
 
 type Mod = Record<string, unknown>;
 const SRC = join(process.cwd(), "src");
@@ -55,8 +56,8 @@ const REWRITTEN: Array<[string, string]> = [
   ["api/adminFeatureFlagsApi.ts", `import logger from '${L}';`],
   ["api/adminMonitoringApi.ts", "import { httpClient } from '@/modules/foundation/http/doors/http';"],
   ["api/adminMonitoringApi.ts", `import logger from '${L}';`],
-  ["api/adminNotificationsApi.ts", "import { httpClient } from '@/modules/foundation/http/doors/http';"],
-  ["api/adminNotificationsApi.ts", `import logger from '${L}';`],
+  [pathOf("api", "adminNotificationsApi.ts"), "import { httpClient } from '@/modules/foundation/http/doors/http';"],
+  [pathOf("api", "adminNotificationsApi.ts"), `import logger from '${L}';`],
   ["dashboard-overview/_components/RealtimeStats.tsx", "import Switch from '@/modules/foundation/ui/doors/Switch';"],
   ["dashboard-overview/_components/RealtimeStats.tsx", "import { toggleAutoRefresh } from '../../api/adminDashboardOverviewApi';"],
   ["dashboard-overview/_components/RealtimeStats.tsx", `import { logger } from '${L}';`],

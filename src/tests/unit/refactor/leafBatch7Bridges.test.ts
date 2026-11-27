@@ -36,13 +36,6 @@ const AB = "AB#3367";
 // [old path under src/ (with extension), old module, runtime names at base, moved leaf under src/modules/ (with extension), front door]
 const ITEMS: Array<[string, Mod, string[], string, Mod]> = [
   [
-    "hooks/useElapsedSeconds.ts",
-    oldUseElapsedSeconds as Mod,
-    ["formatElapsed", "useElapsedSeconds"],
-    "assessment-runner/kit/useElapsedSeconds.ts",
-    kit as Mod,
-  ],
-  [
     "utils/parseWarnings.ts",
     oldParseWarnings as Mod,
     ["OCR_OUT_OF_TIME_ACTION", "OCR_OUT_OF_TIME_WARNING_CODE", "findOcrOutOfTimeWarning", "notifyOcrOutOfTime"],
@@ -69,13 +62,6 @@ const ITEMS: Array<[string, Mod, string[], string, Mod]> = [
     ["PROJECTION_KEYS", "fixMessage", "isAiScanResponse", "normalizeScanResponse"],
     "candidate-features/enhancer/aiScanResponse.ts",
     enhancer as Mod,
-  ],
-  [
-    "utils/education-data.ts",
-    oldEducationData as Mod,
-    ["degrees", "streams"],
-    "candidate-features/profile/education-data.ts",
-    profile as Mod,
   ],
 ];
 
@@ -167,12 +153,11 @@ describe(`leaf batch 7 bridges (${AB})`, () => {
   });
 
   it("the old paths call the moved functions", () => {
-    expect(oldUseElapsedSeconds.formatElapsed(75)).toBe("1:15");
+    expect(kit.formatElapsed(75)).toBe("1:15");
     expect(oldAppliedFixes.countUserAppliedFixes([{ auto: true }, {}])).toBe(1);
     expect(oldFormatDateResume.formatDateResume("not a date")).toBe("Invalid date");
     expect(oldParseWarnings.findOcrOutOfTimeWarning({})).toBeNull();
     expect(oldAiScanResponse.isAiScanResponse({ sections: [], resume_json: {} })).toBe(true);
-    expect(oldEducationData.degrees).toBe(profile.degrees);
   });
 
   it("the old path and the front door expose the same type-only names (checked by tsc)", () => {

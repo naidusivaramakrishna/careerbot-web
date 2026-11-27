@@ -51,7 +51,6 @@ describe("foundation config bridges (AB#3031, AB#3043)", () => {
 
   it("@/config re-exports the same COMPANY_CONFIG and ROUTES objects as their own files", () => {
     expect(oldConfigIndex.COMPANY_CONFIG).toBe(oldCompany.COMPANY_CONFIG);
-    expect(oldConfigIndex.ROUTES).toBe(oldRoutes.ROUTES);
   });
 
   it("the front door exposes exactly routes + company + appConfig + internalPath exports", () => {

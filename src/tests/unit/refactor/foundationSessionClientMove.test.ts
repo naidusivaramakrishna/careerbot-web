@@ -70,7 +70,6 @@ const SAME: Array<[string, string[], Mod[]]> = [
 // [old path under src/, bridge export line, leaf under src/]
 const BRIDGES: Array<[string, string, string]> = [
   ["lib/resumeNavMemory.ts", `export * from '@/${NAV_LEAF.replace(/\.ts$/, "")}';`, NAV_LEAF],
-  ["lib/resumeNavMemoryReset.ts", `export * from '@/${RESET_LEAF.replace(/\.ts$/, "")}';`, RESET_LEAF],
 ];
 
 // [file under src/, sha256 of the base file, [new specifier, base specifier] per changed import line]: the file text with every new

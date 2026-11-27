@@ -61,6 +61,7 @@ import * as nTicketAttachmentLink from "@/modules/b2c/support-chat/components/Ti
 import * as oChatApp from "@/app/(ai)/chatbot/_components/ChatApp";
 import * as nChatApp from "@/modules/b2c/support-chat/components/ChatApp";
 import type * as DoorAuthTypes from "@/modules/foundation/session/doors/authTypes";
+import type * as LeafAuthTypes from "@/modules/foundation/session/authTypes";
 import type { Notification as OldNotification } from "@/api/notificationsApi";
 import type { Notification as DoorNotification } from "@/modules/b2c/notifications/doors/notificationsApi";
 import { oldSpec } from "./stage5Deleted";
@@ -325,12 +326,13 @@ describe("web final rewire pass A (AB#3825): one object per name", () => {
   });
 
   it("the type door re-exports the very same auth form types; the Header's Notification type is the same through its door", () => {
-    expectTypeOf<DoorAuthTypes.SignUpForm>().toEqualTypeOf<OldAuthTypes.SignUpForm>();
-    expectTypeOf<DoorAuthTypes.LoginForm>().toEqualTypeOf<OldAuthTypes.LoginForm>();
-    expectTypeOf<DoorAuthTypes.ErrorState>().toEqualTypeOf<OldAuthTypes.ErrorState>();
-    expectTypeOf<DoorAuthTypes.LoadingState>().toEqualTypeOf<OldAuthTypes.LoadingState>();
-    expectTypeOf<DoorAuthTypes.FormType>().toEqualTypeOf<OldAuthTypes.FormType>();
-    expectTypeOf<DoorAuthTypes.ValidationError>().toEqualTypeOf<OldAuthTypes.ValidationError>();
+    // the old @/types/authTypes bridge was deleted in Stage 5 D1c (AB#3964); the door is compared with the leaf it re-exports
+    expectTypeOf<DoorAuthTypes.SignUpForm>().toEqualTypeOf<LeafAuthTypes.SignUpForm>();
+    expectTypeOf<DoorAuthTypes.LoginForm>().toEqualTypeOf<LeafAuthTypes.LoginForm>();
+    expectTypeOf<DoorAuthTypes.ErrorState>().toEqualTypeOf<LeafAuthTypes.ErrorState>();
+    expectTypeOf<DoorAuthTypes.LoadingState>().toEqualTypeOf<LeafAuthTypes.LoadingState>();
+    expectTypeOf<DoorAuthTypes.FormType>().toEqualTypeOf<LeafAuthTypes.FormType>();
+    expectTypeOf<DoorAuthTypes.ValidationError>().toEqualTypeOf<LeafAuthTypes.ValidationError>();
     expectTypeOf<DoorNotification>().toEqualTypeOf<OldNotification>();
   });
 });

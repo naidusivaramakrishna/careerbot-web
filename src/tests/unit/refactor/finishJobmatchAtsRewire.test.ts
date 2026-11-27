@@ -16,7 +16,6 @@ import { join, relative, sep } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { SRC, factsOf, resolveSpec, walkTest } from "./mockWalkAB3690";
-import { oldSpec } from "./stage5Deleted";
 const ROOTS = ["modules/b2c/jobmatch", "modules/candidate-features/ats"].map((r) => join(SRC, r));
 
 const walk = (dir: string): string[] =>
@@ -50,11 +49,8 @@ const REWIRED: Array<[string, string]> = [
   ["@/app/(resume)/templates/_utils/domainSectionOrder", "@/modules/candidate-features/resume-builder/doors/domainSectionOrder"],
   ["@/app/browse-templates/_components/CatalogueThumbnail", "@/modules/candidate-features/resume-builder/doors/CatalogueThumbnail"],
   ["@/components/SignUpModal", "@/modules/foundation/session-ui/doors/SignUpModal"],
-  [oldSpec("components", "common", "AutoPaginator"), "@/modules/foundation/ui/doors/AutoPaginator"],
-  [oldSpec("components", "common", "SafeHTML"), "@/modules/foundation/ui/doors/SafeHTML"],
   ["@/config/company", "@/modules/foundation/config/doors/company"],
   ["@/hooks/useAuth", "@/modules/foundation/session-ui/doors/useAuth"],
-  [oldSpec("hooks", "useElapsedSeconds"), "@/modules/assessment-runner/kit/doors/useElapsedSeconds"],
   ["@/lib/job-match/bands", "@/modules/b2c/jobmatch/bands"],
   ["@/lib/job-match/metricBlank", "@/modules/b2c/jobmatch/metricBlank"],
   ["@/lib/job-match/sectionImpact", "@/modules/b2c/jobmatch/sectionImpact"],
@@ -190,7 +186,7 @@ describe("b2c/jobmatch + candidate-features/ats import rewire (AB#3642)", () => 
     // helpers that fully mock each other never settle: conservative answer = every mock counts, nothing stops the walk
     const cyc = (x: string) => `@/tests/unit/refactor/mockWalkAB3690.cycle${x}.fixture`;
     const cycle = walkTest(fake, `import "${cyc("A")}";\nimport "${cyc("B")}";`);
-    expect(cycle.mocked.has(resolveSpec(fake, oldSpec("lib", "tracing")) as string)).toBe(true);
+    expect(cycle.mocked.has(resolveSpec(fake, "@/lib/http") as string)).toBe(true);
     expect(cycle.full.size).toBe(0);
     // the AST scan ignores this file's own probe strings
     expect(factsOf(join(SRC, "tests/unit/refactor/finishJobmatchAtsRewire.test.ts"), readFileSync(join(SRC, "tests/unit/refactor/finishJobmatchAtsRewire.test.ts"), "utf8")).mocks).toEqual([]);

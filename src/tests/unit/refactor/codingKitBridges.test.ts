@@ -136,8 +136,8 @@ describe(`coding + kit bridges (${AB})`, () => {
     expect(oldUi.DIFFICULTIES).toEqual(["easy", "medium", "hard"]);
   });
 
-  it("ScoreBreakdown renders the criteria in CRITERION_ORDER with clamped scores through its old path", () => {
-    const { container } = render(createElement(oldScoreBreakdown.default, { breakdown }));
+  it("ScoreBreakdown renders the criteria in CRITERION_ORDER with clamped scores through the kit front door", () => {
+    const { container } = render(createElement(kit.ScoreBreakdown, { breakdown }));
     const text = container.textContent ?? "";
     const at = ["Correctness", "Efficiency", "Code Quality", "Edge Cases"].map((l) => text.indexOf(l));
     expect(at.every((i) => i >= 0)).toBe(true);

@@ -12,7 +12,6 @@ import * as session from "@/modules/foundation/session";
 describe("finish coding bridges", () => {
   it("codingTest config is the same object at every path", () => {
     expect(oldPractice.CODING_TEST_API).toBe(moved.CODING_TEST_API);
-    expect(oldSrc.CODING_TEST_API).toBe(moved.CODING_TEST_API);
     expect(practice.CODING_TEST_API).toBe(moved.CODING_TEST_API);
   });
   it("tenantStorage door exposes the same functions as the session front door", () => {

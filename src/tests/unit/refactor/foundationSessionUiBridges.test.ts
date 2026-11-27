@@ -45,11 +45,7 @@ describe("foundation session-ui bridges (AB#3174)", () => {
     expect(names(sessionUi as Mod)).toEqual(OLD.flatMap(([, , e]) => e).sort());
   });
 
-  it("types/authTypes is types-only, before and after (no runtime exports)", () => {
-    expect(names(oldAuthTypes as Mod)).toEqual([]);
-  });
-
-  it.each([...OLD.map(([f, , , leaf]) => [f, leaf]), ["types/authTypes.ts", "session/authTypes"]])(
+  it.each(OLD.map(([f, , , leaf]) => [f, leaf]))(
     "%s: the bridge targets its moved leaf %s, never a module index",
     (file, leaf) => {
       const src = readFileSync(path.resolve(process.cwd(), "src", file), "utf8");

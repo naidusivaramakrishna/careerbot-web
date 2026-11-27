@@ -167,8 +167,6 @@ describe(`leaf batch 9 bridges (${AB})`, () => {
   it("the old paths give the same data and behaviour", () => {
     expect(oldNetworkError.isNetworkFetchFailure(new TypeError("Failed to fetch"))).toBe(true);
     expect(oldNetworkError.isNetworkFetchFailure("Server said: failed to fetch the resume")).toBe(false);
-    expect(oldCodingTest.CODING_TEST_API.problems).toBe("/api/v1/coding-test/problems");
-    expect(oldCodingTest.CODING_TEST_API.problem("a b")).toBe("/api/v1/coding-test/problems/a%20b");
     expect(oldReportPagination.paginateImage(250, 100, [])).toEqual([
       { offset: 0, height: 100 },
       { offset: 100, height: 100 },

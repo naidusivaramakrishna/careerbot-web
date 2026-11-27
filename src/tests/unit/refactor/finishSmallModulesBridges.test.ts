@@ -57,7 +57,6 @@ describe("small modules finish (AB#3802): rewired old paths and their new target
 
   it("the foundation/http bridges reach the tracing leaves through the split doors, with the same values", () => {
     sameValues(httpTracing as Record<string, unknown>, doorTracing as Record<string, unknown>);
-    sameValues(oldTracing as Record<string, unknown>, doorTracing as Record<string, unknown>);
     sameValues(httpCorrelationId as Record<string, unknown>, doorCorrelationId as Record<string, unknown>);
     for (const [file, leaf] of [["tracing", "tracing"], ["correlationId", "correlationId"]]) {
       expect(read(`src/modules/foundation/http/${file}.ts`)).toBe(

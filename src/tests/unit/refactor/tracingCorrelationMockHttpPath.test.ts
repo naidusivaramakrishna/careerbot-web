@@ -13,8 +13,7 @@ vi.mock('@/modules/foundation/http/correlationId', async (importOriginal) => {
   return { ...mod, getCorrelationId: () => 'MOCKED-CORRELATION-ID' };
 });
 
-import { createApiLogger } from oldSpec("lib", "tracing");
-import { oldSpec } from "./stage5Deleted";
+import { createApiLogger } from '@/modules/foundation/tracing/tracing';
 
 describe('vi.mock of the old foundation/http/correlationId path', () => {
   it('does not reach the moved trace logger', () => {
