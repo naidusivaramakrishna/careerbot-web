@@ -18,7 +18,8 @@ import "./test_size_growth.mjs";
 // stage5-rows.mjs) run with them for the same reason.
 import "./test_oldpaths.mjs";
 import "./test_stage5_rewire.mjs";
-// The build type scope guard (web Stage 5 BC1): no bare global JSX in the files next build type-checks.
+// The build type scope guard (web Stage 5 BC1): the files next build type-checks use no type that only `npm ci` installs
+// (peer-only packages, the global JSX namespace, peer-only globals), so the dockerfile build sees the same types as CI.
 import "./test_build_type_scope.mjs";
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
