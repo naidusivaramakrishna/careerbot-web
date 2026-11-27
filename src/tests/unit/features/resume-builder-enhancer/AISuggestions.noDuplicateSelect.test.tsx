@@ -13,7 +13,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import "@testing-library/jest-dom";
-import AISuggestions from "@/app/(resume)/builder/creation/_components/editor/AISuggestions";
+import AISuggestions from "@/modules/candidate-features/resume-builder/creation/_components/editor/AISuggestions";
 
 describe("AISuggestions — selecting the same card twice does not duplicate it", () => {
   it("calls onSelect only once for repeated clicks on the same suggestion", () => {

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import SectionOrderPanel from '@/app/(resume)/builder/creation/_components/templates/SectionOrderPanel';
+import SectionOrderPanel from '@/modules/candidate-features/resume-builder/creation/_components/templates/SectionOrderPanel';
 
 const sections = [{ name: 'Personal Info' }, { name: 'Professional Summary' }, { name: 'Work Experience' }];
 

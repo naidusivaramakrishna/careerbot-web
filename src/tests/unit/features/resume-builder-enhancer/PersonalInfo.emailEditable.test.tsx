@@ -15,7 +15,7 @@ vi.mock('@/modules/candidate-features/resume-builder/creation/_components/editor
 vi.mock('@/modules/candidate-features/profile/userApi', () => ({ getProfile: vi.fn().mockResolvedValue({ email: 'account@example.com' }) }));
 vi.mock('@/modules/foundation/logger/logger', () => ({ default: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() } }));
 
-import PersonalInfo from '@/app/(resume)/builder/creation/_components/editor/sections/PersonalInfo';
+import PersonalInfo from '@/modules/candidate-features/resume-builder/creation/_components/editor/sections/PersonalInfo';
 
 const mount = (source: string | null, email: string) => {
   search.source = source;

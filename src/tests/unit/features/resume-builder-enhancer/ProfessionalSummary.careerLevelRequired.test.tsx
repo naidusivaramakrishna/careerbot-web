@@ -46,9 +46,9 @@ vi.mock("@/modules/candidate-features/resume-builder/creation/_hooks/useAISugges
   }),
 }));
 
-import { ResumeProvider, useResume } from "@/app/(resume)/builder/creation/_context/ResumeContext";
-import { getEnhancedResume } from "@/api/enhancerApi";
-import ProfessionalSummary from "@/app/(resume)/builder/creation/_components/editor/sections/ProfessionalSummary";
+import { ResumeProvider, useResume } from "@/modules/candidate-features/resume-builder/creation/_context/ResumeContext";
+import { getEnhancedResume } from "@/modules/candidate-features/enhancer/enhancerApi";
+import ProfessionalSummary from "@/modules/candidate-features/resume-builder/creation/_components/editor/sections/ProfessionalSummary";
 
 type Ctx = ReturnType<typeof useResume>;
 let latest: Ctx;

@@ -13,7 +13,7 @@
  * EditorTab.cancelStaleSectionAutosave.test.ts).
  */
 import { describe, it, expect, vi } from "vitest";
-import { awaitPendingSectionAutosave } from "@/app/(resume)/builder/creation/_components/editor/EditorTab";
+import { awaitPendingSectionAutosave } from "@/modules/candidate-features/resume-builder/creation/_components/editor/EditorTab";
 
 function makeRefs(overrides: Partial<{
   autoSaveTimer: NodeJS.Timeout | null;

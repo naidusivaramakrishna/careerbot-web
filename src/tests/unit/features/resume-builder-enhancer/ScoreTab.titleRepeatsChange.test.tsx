@@ -9,7 +9,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import "@testing-library/jest-dom";
-import ScoreTab from "@/app/(resume)/builder/creation/_components/score/ScoreTab";
+import ScoreTab from "@/modules/candidate-features/resume-builder/creation/_components/score/ScoreTab";
 
 const { resumeState } = vi.hoisted(() => ({
   resumeState: {

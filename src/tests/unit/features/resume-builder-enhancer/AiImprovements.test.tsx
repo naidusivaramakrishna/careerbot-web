@@ -12,8 +12,8 @@ import AiImprovementGroups, {
   fixTitle,
   humanizeFixId,
   requestFailureMessage,
-} from "@/app/(resume)/builder/creation/_components/score/AiImprovements";
-import { applyBuilderScoreFix, type BuilderScoreBulkSuggestion, type BuilderScoreSuggestion } from "@/api/resumeApi";
+} from "@/modules/candidate-features/resume-builder/creation/_components/score/AiImprovements";
+import { applyBuilderScoreFix, type BuilderScoreBulkSuggestion, type BuilderScoreSuggestion } from "@/modules/candidate-features/resume-core/resumeApi";
 import { toast } from "sonner";
 
 vi.mock("@/modules/candidate-features/resume-core/resumeApi", () => ({ applyBuilderScoreFix: vi.fn() }));

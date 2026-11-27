@@ -8,7 +8,7 @@
  * institutions on the 10-point scale.
  */
 import { describe, it, expect } from "vitest";
-import { scoreAsPercentage, convertScoreValue, validateScoreValue } from "@/app/(resume)/builder/creation/_components/editor/sections/Education";
+import { scoreAsPercentage, convertScoreValue, validateScoreValue } from "@/modules/candidate-features/resume-builder/creation/_components/editor/sections/Education";
 
 describe("scoreAsPercentage — CGPA uses the CBSE 9.5 factor, not 10", () => {
   it("converts CGPA 8.6 to 81.7%, not 86%", () => {

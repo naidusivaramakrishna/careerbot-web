@@ -7,9 +7,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import "@testing-library/jest-dom";
 
-import { ScoreProvider } from "@/app/(resume)/builder/creation/_context/ScoreContext";
-import ScoreTab, { scoreRowTitle } from "@/app/(resume)/builder/creation/_components/score/ScoreTab";
-import { saveSectionTitles } from "@/app/(resume)/builder/creation/_lib/sectionTitleStorage";
+import { ScoreProvider } from "@/modules/candidate-features/resume-builder/creation/_context/ScoreContext";
+import ScoreTab, { scoreRowTitle } from "@/modules/candidate-features/resume-builder/creation/_components/score/ScoreTab";
+import { saveSectionTitles } from "@/modules/candidate-features/resume-builder/creation/_lib/sectionTitleStorage";
 
 vi.mock("@/modules/candidate-features/resume-builder/creation/_context/ResumeContext", () => ({
   useResume: () => ({
