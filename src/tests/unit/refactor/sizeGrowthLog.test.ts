@@ -10,10 +10,13 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
+// the raised caps the owner recorded (owner decision 2026-11-27, AB#3871): one list, shared with the required check
+import { RAISED_CAPS, exceptionMax } from "../../../../scripts/boundaries/size-growth.mjs";
+
 type Entry = { pr: number | null; ado: number; cause: string; max_page_growth_raw_bytes: number | null; max_lazy_chunk_growth_raw_bytes: number | null };
 type Exception = {
   pr: number; ado: number; date: string; decided_by: string; rule: string; why: string; record: string;
-  max_page_growth_raw_bytes: number; max_lazy_chunk_growth_raw_bytes: number;
+  max_page_growth_raw_bytes: number; max_lazy_chunk_growth_raw_bytes: number; owner_decision?: string;
 };
 type Log = { about: string; owner_exceptions: Exception[]; entries: Entry[]; limit_raw_bytes_per_page_and_per_lazy_chunk: number };
 
@@ -28,8 +31,10 @@ const exceptionProblems = (x: Exception, entries: Entry[]): string[] => {
   const matches = entries.filter((e) => e.pr === x.pr && e.ado === x.ado);
   if (matches.length !== 1) return [...out, `names no single entry with pr ${x.pr} and ado ${x.ado} (found ${matches.length})`];
   const e = matches[0];
+  if (x.owner_decision !== undefined && !Object.hasOwn(RAISED_CAPS, x.owner_decision)) out.push(`owner_decision ${x.owner_decision} is not recorded`);
   for (const k of ["max_page_growth_raw_bytes", "max_lazy_chunk_growth_raw_bytes"] as const) {
-    if (!Number.isInteger(x[k]) || x[k] < 0 || x[k] > LIMIT) out.push(`${k} ${x[k]} not an integer in 0..${LIMIT}`);
+    const max = exceptionMax(x, k, LIMIT) as number;
+    if (!Number.isInteger(x[k]) || x[k] < 0 || x[k] > max) out.push(`${k} ${x[k]} not an integer in 0..${max}`);
     if (e[k] !== null && e[k] > x[k]) out.push(`entry ${k} ${e[k]} exceeds the exception's ${x[k]}`);
   }
   if (!e.cause.includes(`owner_exceptions (pr ${x.pr}, ado ${x.ado}`)) out.push("the entry's cause does not point at this exception");
@@ -43,14 +48,34 @@ describe("size-growth-log.json: page-JS size policy, entries and owner exception
     expect(Array.isArray(log.owner_exceptions)).toBe(true);
   });
 
-  it("entries are unique by (pr, ado) and within the raw limit per page and per lazy chunk", () => {
+  it("entries are unique by (pr, ado) and within the raw limit per page and per lazy chunk (or the raised cap of a recorded owner decision)", () => {
     const keys = log.entries.map((e) => `${e.pr}/${e.ado}`);
     expect(new Set(keys).size).toBe(keys.length);
     for (const e of log.entries) {
+      // an entry may go above LIMIT only when an owner exception names it and carries a recorded owner_decision for its ado (AB#3871)
+      const x = log.owner_exceptions.find((y) => y.pr === e.pr && y.ado === e.ado);
       for (const k of ["max_page_growth_raw_bytes", "max_lazy_chunk_growth_raw_bytes"] as const) {
-        if (e[k] !== null) expect(e[k], `${e.pr} ${k}`).toBeLessThanOrEqual(LIMIT);
+        if (e[k] !== null) expect(e[k], `${e.pr} ${k}`).toBeLessThanOrEqual(x ? (exceptionMax(x, k, LIMIT) as number) : LIMIT);
       }
     }
+  });
+
+  it("a cap above the raw limit needs the recorded owner decision for its own ado; above that decision's cap it still fails (self-check)", () => {
+    const DECISION = "2026-11-27 AB#3871 +2150";
+    expect(RAISED_CAPS).toEqual({ [DECISION]: { ado: 3871, max_page_growth_raw_bytes: 2150, max_lazy_chunk_growth_raw_bytes: 0 } });
+    const x: Exception = { pr: 700, ado: 3871, date: "2026-11-27", decided_by: "owner (x)", rule: "r", why: "w", record: "OWNER_DECISIONS",
+      owner_decision: DECISION, max_page_growth_raw_bytes: 2150, max_lazy_chunk_growth_raw_bytes: 0 };
+    const e: Entry = { pr: 700, ado: 3871, cause: "Allowed by owner_exceptions (pr 700, ado 3871, owner).", max_page_growth_raw_bytes: 2070,
+      max_lazy_chunk_growth_raw_bytes: 0 };
+    expect(exceptionProblems(x, [e])).toEqual([]);
+    const plain: Exception = { ...x, owner_decision: undefined };
+    expect(exceptionProblems(plain, [e])).toEqual([`max_page_growth_raw_bytes 2150 not an integer in 0..${LIMIT}`]);
+    expect(exceptionProblems({ ...x, max_page_growth_raw_bytes: 2151 }, [e])).toEqual(["max_page_growth_raw_bytes 2151 not an integer in 0..2150"]);
+    expect(exceptionProblems({ ...x, max_lazy_chunk_growth_raw_bytes: 1 }, [e])).toEqual(["max_lazy_chunk_growth_raw_bytes 1 not an integer in 0..0"]);
+    expect(exceptionProblems({ ...x, owner_decision: "made up" }, [e])).toEqual([
+      "owner_decision made up is not recorded", `max_page_growth_raw_bytes 2150 not an integer in 0..${LIMIT}`]);
+    expect(exceptionProblems({ ...x, ado: 3700 }, [{ ...e, ado: 3700, cause: "Allowed by owner_exceptions (pr 700, ado 3700, owner)." }]))
+      .toEqual([`max_page_growth_raw_bytes 2150 not an integer in 0..${LIMIT}`]);
   });
 
   it("every owner exception names an existing entry, records the decision and caps that entry's growth", () => {
