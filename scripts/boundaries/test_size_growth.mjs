@@ -61,47 +61,59 @@ test("size-growth self-check: an owner exception must record the owner's decisio
   ]);
 });
 
-test("size-growth self-check: a cap above 1024 B only for an exception that names the recorded owner decision for its own ado (AB#3871, 2026-11-27)", () => {
+test("size-growth self-check: a cap above 1024 B only for an exception that names the recorded owner decision for its own pr and ado (#667, AB#3871, 2026-11-27)", () => {
   const DECISION = "2026-11-27 AB#3871 +2150";
-  const raised = { pr: 700, ado: 3871, date: "2026-11-27", decided_by: "owner (x)", rule: "r", why: "w", record: "OWNER_DECISIONS",
+  const raised = { pr: 667, ado: 3871, date: "2026-11-27", decided_by: "owner (x)", rule: "r", why: "w", record: "OWNER_DECISIONS",
     owner_decision: DECISION, max_page_growth_raw_bytes: 2150, max_lazy_chunk_growth_raw_bytes: 0 };
-  const logged = { pr: 700, ado: 3871, max_page_growth_raw_bytes: 2070, max_lazy_chunk_growth_raw_bytes: 0, cause: "Allowed by owner_exceptions (pr 700, ado 3871, owner)." };
+  const logged = { pr: 667, ado: 3871, max_page_growth_raw_bytes: 2070, max_lazy_chunk_growth_raw_bytes: 0, cause: "Allowed by owner_exceptions (pr 667, ado 3871, owner)." };
   const policy = (x, entries = [logged]) => ({ limit_raw_bytes_per_page_and_per_lazy_chunk: 1024, owner_exceptions: x, entries });
   assert.deepEqual(policyProblems(policy([raised])), []);
   // without the reference the default 0..1024 still holds
   const plain = { ...raised, owner_decision: undefined };
-  assert.deepEqual(policyProblems(policy([plain])), ["owner exception 700/3871 (pr/ado): max_page_growth_raw_bytes 2150 is not an integer in 0..1024"]);
+  assert.deepEqual(policyProblems(policy([plain])), ["owner exception 667/3871 (pr/ado): max_page_growth_raw_bytes 2150 is not an integer in 0..1024"]);
   // above the recorded cap still fails, and the decision keeps lazy chunks at +0
   assert.deepEqual(policyProblems(policy([{ ...raised, max_page_growth_raw_bytes: 2151 }])), [
-    "owner exception 700/3871 (pr/ado): max_page_growth_raw_bytes 2151 is not an integer in 0..2150",
+    "owner exception 667/3871 (pr/ado): max_page_growth_raw_bytes 2151 is not an integer in 0..2150",
   ]);
   assert.deepEqual(policyProblems(policy([{ ...raised, max_lazy_chunk_growth_raw_bytes: 13 }])), [
-    "owner exception 700/3871 (pr/ado): max_lazy_chunk_growth_raw_bytes 13 is not an integer in 0..0",
+    "owner exception 667/3871 (pr/ado): max_lazy_chunk_growth_raw_bytes 13 is not an integer in 0..0",
   ]);
   // an unknown reference, or the reference on another ado, raises nothing
   assert.deepEqual(policyProblems(policy([{ ...raised, owner_decision: "2026-11-27 AB#9999 +5000" }])), [
-    'owner exception 700/3871 (pr/ado): owner_decision "2026-11-27 AB#9999 +5000" is not a recorded owner decision (RAISED_CAPS)',
-    "owner exception 700/3871 (pr/ado): max_page_growth_raw_bytes 2150 is not an integer in 0..1024",
+    'owner exception 667/3871 (pr/ado): owner_decision "2026-11-27 AB#9999 +5000" is not a recorded owner decision (RAISED_CAPS)',
+    "owner exception 667/3871 (pr/ado): max_page_growth_raw_bytes 2150 is not an integer in 0..1024",
   ]);
   const other = { ...raised, ado: 3700 };
-  assert.deepEqual(policyProblems(policy([other], [{ ...logged, ado: 3700, cause: "Allowed by owner_exceptions (pr 700, ado 3700, owner)." }])), [
-    `owner exception 700/3700 (pr/ado): owner_decision "${DECISION}" is for ado 3871, not 3700`,
-    "owner exception 700/3700 (pr/ado): max_page_growth_raw_bytes 2150 is not an integer in 0..1024",
+  assert.deepEqual(policyProblems(policy([other], [{ ...logged, ado: 3700, cause: "Allowed by owner_exceptions (pr 667, ado 3700, owner)." }])), [
+    `owner exception 667/3700 (pr/ado): owner_decision "${DECISION}" is for pr 667 / ado 3871, not pr 667 / ado 3700`,
+    "owner exception 667/3700 (pr/ado): max_page_growth_raw_bytes 2150 is not an integer in 0..1024",
+  ]);
+  // the decision is tied to PR #667: a later PR of the same ado (#668) cannot claim it
+  const later = { ...raised, pr: 668 };
+  assert.deepEqual(policyProblems(policy([later], [{ ...logged, pr: 668, cause: "Allowed by owner_exceptions (pr 668, ado 3871, owner)." }])), [
+    `owner exception 668/3871 (pr/ado): owner_decision "${DECISION}" is for pr 667 / ado 3871, not pr 668 / ado 3871`,
+    "owner exception 668/3871 (pr/ado): max_page_growth_raw_bytes 2150 is not an integer in 0..1024",
   ]);
   // the entry still has to stay within the exception's own cap
   assert.deepEqual(policyProblems(policy([{ ...raised, max_page_growth_raw_bytes: 2000 }])), [
-    "owner exception 700/3871 (pr/ado): the entry's max_page_growth_raw_bytes 2070 exceeds the exception's 2000",
+    "owner exception 667/3871 (pr/ado): the entry's max_page_growth_raw_bytes 2070 exceeds the exception's 2000",
   ]);
   // folder files read the same caps (an entry over 1024 without the decision still fails)
   const f = (e) => ({ name: `${e.pr}-${e.ado}.json`, isDir: false, text: JSON.stringify(e) });
-  const fe = { date: "2026-11-27", pr: 700, ado: 3871, title: "t", pages_grown: "p", max_page_growth_raw_bytes: 2070, max_page: "/", max_page_growth_gzip_bytes: null,
+  const fe = { date: "2026-11-27", pr: 667, ado: 3871, title: "t", pages_grown: "p", max_page_growth_raw_bytes: 2070, max_page: "/", max_page_growth_gzip_bytes: null,
     max_lazy_chunk_growth_raw_bytes: 0, lazy_chunks_grown: "0", total_static_js_growth_raw_bytes: null, cause: logged.cause, measured_base: "abcdef1", measured_head: "abcdef2" };
   assert.deepEqual(folderProblems([f(fe)], policy([raised], [])), []);
   assert.deepEqual(folderProblems([f(fe)], policy([plain], [])), [
-    "700-3871.json: the owner exception's max_page_growth_raw_bytes 2150 is not an integer in 0..1024",
-    "700-3871.json: max_page_growth_raw_bytes 2070 exceeds the 1024 B raw limit",
+    "667-3871.json: the owner exception's max_page_growth_raw_bytes 2150 is not an integer in 0..1024",
+    "667-3871.json: max_page_growth_raw_bytes 2070 exceeds the 1024 B raw limit",
   ]);
-  assert.deepEqual(folderProblems([f(fe)], policy([], [])), ["700-3871.json: max_page_growth_raw_bytes 2070 exceeds the 1024 B raw limit"]);
+  // folder surface: the same decision on PR #668 raises nothing
+  const later668 = { ...raised, pr: 668 };
+  assert.deepEqual(folderProblems([f({ ...fe, pr: 668, cause: "Allowed by owner_exceptions (pr 668, ado 3871, owner)." })], policy([later668], [])), [
+    "668-3871.json: the owner exception's max_page_growth_raw_bytes 2150 is not an integer in 0..1024",
+    "668-3871.json: max_page_growth_raw_bytes 2070 exceeds the 1024 B raw limit",
+  ]);
+  assert.deepEqual(folderProblems([f(fe)], policy([], [])), ["667-3871.json: max_page_growth_raw_bytes 2070 exceeds the 1024 B raw limit"]);
 });
 
 test("size-growth self-check: the required check validates _schema.json (ai-review 6edcc2f9: it only checked that the file exists)", () => {

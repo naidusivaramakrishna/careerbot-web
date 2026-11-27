@@ -62,10 +62,10 @@ describe("size-growth-log.json: page-JS size policy, entries and owner exception
 
   it("a cap above the raw limit needs the recorded owner decision for its own ado; above that decision's cap it still fails (self-check)", () => {
     const DECISION = "2026-11-27 AB#3871 +2150";
-    expect(RAISED_CAPS).toEqual({ [DECISION]: { ado: 3871, max_page_growth_raw_bytes: 2150, max_lazy_chunk_growth_raw_bytes: 0 } });
-    const x: Exception = { pr: 700, ado: 3871, date: "2026-11-27", decided_by: "owner (x)", rule: "r", why: "w", record: "OWNER_DECISIONS",
+    expect(RAISED_CAPS).toEqual({ [DECISION]: { pr: 667, ado: 3871, max_page_growth_raw_bytes: 2150, max_lazy_chunk_growth_raw_bytes: 0 } });
+    const x: Exception = { pr: 667, ado: 3871, date: "2026-11-27", decided_by: "owner (x)", rule: "r", why: "w", record: "OWNER_DECISIONS",
       owner_decision: DECISION, max_page_growth_raw_bytes: 2150, max_lazy_chunk_growth_raw_bytes: 0 };
-    const e: Entry = { pr: 700, ado: 3871, cause: "Allowed by owner_exceptions (pr 700, ado 3871, owner).", max_page_growth_raw_bytes: 2070,
+    const e: Entry = { pr: 667, ado: 3871, cause: "Allowed by owner_exceptions (pr 667, ado 3871, owner).", max_page_growth_raw_bytes: 2070,
       max_lazy_chunk_growth_raw_bytes: 0 };
     expect(exceptionProblems(x, [e])).toEqual([]);
     const plain: Exception = { ...x, owner_decision: undefined };
@@ -74,7 +74,10 @@ describe("size-growth-log.json: page-JS size policy, entries and owner exception
     expect(exceptionProblems({ ...x, max_lazy_chunk_growth_raw_bytes: 1 }, [e])).toEqual(["max_lazy_chunk_growth_raw_bytes 1 not an integer in 0..0"]);
     expect(exceptionProblems({ ...x, owner_decision: "made up" }, [e])).toEqual([
       "owner_decision made up is not recorded", `max_page_growth_raw_bytes 2150 not an integer in 0..${LIMIT}`]);
-    expect(exceptionProblems({ ...x, ado: 3700 }, [{ ...e, ado: 3700, cause: "Allowed by owner_exceptions (pr 700, ado 3700, owner)." }]))
+    expect(exceptionProblems({ ...x, ado: 3700 }, [{ ...e, ado: 3700, cause: "Allowed by owner_exceptions (pr 667, ado 3700, owner)." }]))
+      .toEqual([`max_page_growth_raw_bytes 2150 not an integer in 0..${LIMIT}`]);
+    // tied to PR #667: the same ado on a later PR (#668) raises nothing
+    expect(exceptionProblems({ ...x, pr: 668, ado: 3871 }, [{ ...e, pr: 668, cause: "Allowed by owner_exceptions (pr 668, ado 3871, owner)." }]))
       .toEqual([`max_page_growth_raw_bytes 2150 not an integer in 0..${LIMIT}`]);
   });
 
