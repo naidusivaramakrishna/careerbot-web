@@ -438,8 +438,8 @@ describe("b2c/jobs import rewire (AB#3489)", () => {
     // relative, dynamic import with extension, in a .js test
     expect(hits(plant("c.test.js", `const m = await import(${q}../../../modules/b2c/jobs/fixResumeForJob.ts${q});`, oldSpec("utils", "jobIdHelper"))))
       .toEqual(["src/tests/unit/zzSelfCheck/c.test.js: mocks @/utils/jobIdHelper"]);
-    // transitive through the jobs list (JobsContents bridge -> JobCard -> fixResumeForJob leaf; the JobCard bridge itself was deleted in Stage 5 D1a)
-    expect(hits(plant("d.test.tsx", `import JobsContents from ${q}@/app/(jobs)/jobslogin/_components/JobsContents${q};`, oldSpec("utils", "jobIdHelper"))))
+    // transitive through the jobs list (JobsContents leaf -> JobCard -> fixResumeForJob leaf; the JobCard bridge was deleted in Stage 5 D1a, the JobsContents bridge in D3a, AB#3975)
+    expect(hits(plant("d.test.tsx", `import JobsContents from ${q}@/modules/b2c/jobs/components/JobsContents${q};`, oldSpec("utils", "jobIdHelper"))))
       .toEqual(["src/tests/unit/zzSelfCheck/d.test.tsx: mocks @/utils/jobIdHelper"]);
     // call forms the regex does not parse: a comment inside the call, a computed member, a specifier held in a const
     const tracker = `import T from ${q}@/app/(jobs)/tracker/_components/JobTracker${q};`;
