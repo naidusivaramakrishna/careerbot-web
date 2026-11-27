@@ -1,0 +1,17 @@
+{
+  "date": "2026-11-27",
+  "pr": 665,
+  "ado": 3869,
+  "title": "frozen credit/payment imports: quotaApi, premiumApi, useCreditsBalance moved into b2c/billing; b2c/dashboard and b2c/jobs finished",
+  "pages_grown": "0 of 207 routes grew; 1 shrank (/(jobs)/jobslogin/page -110 B raw, -49 B gzip)",
+  "max_page_growth_raw_bytes": 0,
+  "max_page": "/(ai)/assistant/page",
+  "max_page_growth_gzip_bytes": -3,
+  "max_lazy_chunk_growth_raw_bytes": 0,
+  "lazy_chunks_grown": "0 of 34",
+  "total_static_js_growth_raw_bytes": -110,
+  "total_note": "next build base cb17da40 vs head 73e3a4e8 (later commits change tests and this file only); per route the unique app-build-manifest JS, raw and gzip level 9; lazy chunks paired by key (web-rb-rewire-sizes.py method). No route grew; max_page names the first route with the largest (0 B) raw delta, and max_page_growth_gzip_bytes is the largest gzip delta on any page (-3 B).",
+  "cause": "Pure moves plus import-only rewires: the three frozen credit/payment files moved byte-identical except import lines into b2c/billing with export-* bridges at the old paths; DashboardContext, fixResumeForJob and MatchAnalysisModal import through one-leaf b2c/billing doors (the jobs page drops one bridge wrapper). No payment or credit logic changed. Until Stage 5 (bridge deletion).",
+  "measured_base": "cb17da40",
+  "measured_head": "73e3a4e8"
+}
