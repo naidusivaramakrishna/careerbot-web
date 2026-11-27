@@ -33,7 +33,7 @@ import * as b2cCoverLetterResume from "@/modules/b2c/cover-letter/coverLetterRes
 import * as newCoverLetterResume from "@/modules/candidate-features/resume-core/coverLetterResume";
 import type { ResumeSchemaVersion as OldSchemaVersion } from "@/types/coverLetter";
 import type { ResumeSchemaVersion as NewSchemaVersion } from "@/modules/candidate-features/resume-core/resumeSchemaVersion";
-import type { ResumeData as OldResumeData } from "@/modules/candidate-features/resume-builder/creation/_context/ResumeContext"; // the old _context/ResumeContext bridge was deleted in Stage 5 D2b (AB#TBD): the leaf stands in
+import type { ResumeData as OldResumeData } from "@/modules/candidate-features/resume-builder/creation/_context/ResumeContext"; // the old _context/ResumeContext bridge was deleted in Stage 5 D2b (AB#3971): the leaf stands in
 import type { ResumeData as DoorResumeData } from "@/modules/candidate-features/resume-builder/doors/resumeContextTypes";
 
 const read = (p: string) => readFileSync(join(process.cwd(), p), "utf8");

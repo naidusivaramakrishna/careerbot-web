@@ -198,7 +198,7 @@ const productFiles = () =>
   walk(SRC).filter((f) => /\.[cm]?[jt]sx?$/.test(f) && !/\.(test|spec)\.[cm]?[jt]sx?$/.test(f) && !rel(f).startsWith("tests/"));
 
 // a file that only re-exports (a door, index or plain bridge, optionally with a directive): it hands a mock through, so its importers count
-// the text of a file the walk reached: a bridge deleted in a Stage 5 D PR (D2b, AB#TBD) is a virtual file, read from git history
+// the text of a file the walk reached: a bridge deleted in a Stage 5 D PR (D2b, AB#3971) is a virtual file, read from git history
 const textOf = (f: string): string => {
   const key = relative(process.cwd(), f).split(sep).join("/");
   return !existsSync(f) && isStage5Deleted(key) ? stage5DeletedText(key) : readFileSync(f, "utf8");

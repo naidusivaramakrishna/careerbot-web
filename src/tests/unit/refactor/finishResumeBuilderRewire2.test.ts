@@ -358,7 +358,7 @@ describe("finish candidate-features/resume-builder import rewire, pass 2 (AB#371
   });
 
   it("one ResumeContext: the old path and the leaf are the same module, and every rewired import of it reaches the one leaf", () => {
-    // the old _context/ResumeContext bridge was deleted in Stage 5 D2b (AB#TBD): only the leaf is loaded, the rows below still reach it
+    // the old _context/ResumeContext bridge was deleted in Stage 5 D2b (AB#3971): only the leaf is loaded, the rows below still reach it
     for (const k of ["ResumeProvider", "useResume"]) expect((leafResumeContext as Mod)[k]).toBeDefined();
     const ctxRows = ROWS.filter((r) => r.oldSpec === oldSpec("app", "(resume)", "builder", "creation", "_context", "ResumeContext"));
     expect(ctxRows).toHaveLength(7);

@@ -24,7 +24,7 @@ import * as oldRegion from "@/lib/resumeRegion";
 import * as leafRegion from "@/modules/candidate-features/resume-core/resumeRegion";
 import * as oldResumeApi from "@/api/resumeApi";
 import * as leafResumeApi from "@/modules/candidate-features/resume-core/resumeApi";
-import type { CustomField as OldCustomField, CustomSection as OldCustomSection } from "@/modules/candidate-features/resume-builder/creation/_context/ResumeContext"; // the old _context/ResumeContext bridge was deleted in Stage 5 D2b (AB#TBD): the leaf stands in
+import type { CustomField as OldCustomField, CustomSection as OldCustomSection } from "@/modules/candidate-features/resume-builder/creation/_context/ResumeContext"; // the old _context/ResumeContext bridge was deleted in Stage 5 D2b (AB#3971): the leaf stands in
 import type { CustomField as DoorCustomField, CustomSection as DoorCustomSection } from "@/modules/candidate-features/resume-builder/doors/resumeContextTypes";
 
 import { SRC, factsOf, isTestSide, resolveSpec, walkTest } from "./mockWalkAB3690";

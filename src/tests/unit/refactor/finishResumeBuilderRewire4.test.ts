@@ -21,7 +21,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync } from "node:fs";
 import { readFileSync, stage5GitGrep } from "./stage5Undo"; // web Stage 5 (B0): src/ reads come back with the Stage 5 rows put back
-import { isStage5Deleted, oldSpec, pathOf } from "./stage5Deleted"; // D2b (AB#TBD): a deleted bridge still resolves (its text is read from git history)
+import { isStage5Deleted, oldSpec, pathOf } from "./stage5Deleted"; // D2b (AB#3971): a deleted bridge still resolves (its text is read from git history)
 import { dirname, join, normalize } from "node:path";
 
 import ts from "typescript";
@@ -358,7 +358,7 @@ describe("finish candidate-features/resume-builder import rewire, pass 4 (AB#380
   });
 
   it.each(PAIRS)("%s and %s hand out the very same values", async (oldSpec, target, ns) => {
-    // an old bridge deleted in a Stage 5 D PR (D2b, AB#TBD) is no longer loaded: only the leaf's names are checked then
+    // an old bridge deleted in a Stage 5 D PR (D2b, AB#3971) is no longer loaded: only the leaf's names are checked then
     const gone = isStage5Deleted(`src/${oldSpec.slice(2)}.ts`) || isStage5Deleted(`src/${oldSpec.slice(2)}.tsx`);
     const oldMod = gone ? null : ((await import(/* @vite-ignore */ oldSpec)) as Mod);
     const newMod = (await import(/* @vite-ignore */ target)) as Mod;
@@ -448,7 +448,7 @@ describe("finish candidate-features/resume-builder import rewire, pass 4 (AB#380
     const modal = `import M from '${MODAL}';\n`;
     const hit = `${fake} mocks @/utils/reuseSavedScan and loads ${RB}start/_components/UploadResumeModal.tsx`;
     expect(bypassOffenders(new Map([[fake, `${modal}vi.mock('${RSS}', () => ({}));`]]))).toContain(hit);
-    // through a consumer that loads the leaf (its old-path bridge, safeStorage, was deleted in Stage 5 D2b, AB#TBD) and a mocking helper
+    // through a consumer that loads the leaf (its old-path bridge, safeStorage, was deleted in Stage 5 D2b, AB#3971) and a mocking helper
     expect(bypassOffenders(new Map([[fake, "import '@/tests/unit/refactor/__fake3804Helper__';\nimport S from '@/modules/candidate-features/resume-builder/creation/_utils/safeStorage';"],
       [helper, `vi.mock('${LOG}', () => ({ default: {} }));`]]))).toContain(`${fake} mocks @/lib/logger and loads ${RB}creation/_utils/safeStorage.ts`);
     expect(bypassOffenders(new Map([[fake, `import * as fss from '${FSS_OLD}';\n${modal}vi.spyOn(fss, 'clearStoredFixedSuggestions');`]])))

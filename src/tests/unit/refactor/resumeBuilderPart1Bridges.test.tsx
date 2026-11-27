@@ -120,7 +120,7 @@ const DELETED: Array<[string, Mod, string[]]> = [
   [`${TH}PillarThumbnail.tsx`, newPillarThumbnail as Mod, ["PillarThumbnail"]],
   [`${TH}SlateThumbnail.tsx`, newSlateThumbnail as Mod, ["SlateThumbnail"]],
   [`${TH}_shared.tsx`, newThumbShared as Mod, ["COLOR_DIVIDER", "COLOR_NAME", "COLOR_TEXT", "SkillRow"]],
-  // the templateStyles bridge was deleted in Stage 5 D2b (AB#TBD; 0 importers)
+  // the templateStyles bridge was deleted in Stage 5 D2b (AB#3971; 0 importers)
   [`${RB}creation/_utils/templateStyles.ts`, newTemplateStyles as Mod, ["CATALOGUE_LAYOUT_MAP", "STYLE_CATALOGUES", "TEMPLATE_DEFAULT_STYLES", "catalogueDegreeBold"]],
 ];
 // a deleted bridge path is built at runtime (the Stage 5 gate reads string literals)

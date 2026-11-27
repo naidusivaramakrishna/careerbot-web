@@ -16,7 +16,7 @@ import { join, relative, sep } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { SRC, factsOf, resolveSpec, walkTest } from "./mockWalkAB3690";
-import { isStage5Deleted, oldSpec as deletedSpec } from "./stage5Deleted"; // D2b (AB#TBD): three bridges below were deleted, their specifiers are built at runtime
+import { isStage5Deleted, oldSpec as deletedSpec } from "./stage5Deleted"; // D2b (AB#3971): three bridges below were deleted, their specifiers are built at runtime
 const ROOTS = ["modules/b2c/jobmatch", "modules/candidate-features/ats"].map((r) => join(SRC, r));
 
 const walk = (dir: string): string[] =>

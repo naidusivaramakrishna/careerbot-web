@@ -18,7 +18,7 @@ import { describe, expect, expectTypeOf, it } from "vitest";
 
 import { SYNC_AB3897_ADDED_NAMES } from "./syncAB3897";
 
-import * as oldSectionsConfig from "@/modules/candidate-features/resume-builder/creation/_utils/sectionsConfig"; // the old _utils/sectionsConfig bridge was deleted in Stage 5 D2b (AB#TBD): its row is gone, the leaf stands in
+import * as oldSectionsConfig from "@/modules/candidate-features/resume-builder/creation/_utils/sectionsConfig"; // the old _utils/sectionsConfig bridge was deleted in Stage 5 D2b (AB#3971): its row is gone, the leaf stands in
 import * as oldDateRange from "@/app/(resume)/templates/_utils/dateRange";
 import * as oldPreviewSectionMarker from "@/app/(resume)/templates/_utils/previewSectionMarker";
 import * as oldMockTestConstants from "@/lib/mockTestConstants";
@@ -120,7 +120,7 @@ const EARLIER = new Map<Mod, string[]>([
       "domainRequiredPersonalInfoKeys",
       "sectionCompletionStatus",
       "sectionHasAnyContent",
-      // the creation/_utils/sectionsConfig.ts bridge was deleted in Stage 5 D2b (AB#TBD), so its names are listed here
+      // the creation/_utils/sectionsConfig.ts bridge was deleted in Stage 5 D2b (AB#3971), so its names are listed here
       // (canonicalSectionIcons, sectionIconAliases: added by develop2, 2026-11-23 sync, AB#3593)
       "canonicalSectionIcons",
       "countryCodes",

@@ -48,7 +48,7 @@ const ITEMS: Item[] = [
     ["default"], []],
   [P3("ResumeRegionSelect.tsx"), "candidate-features/resume-builder/creation/_components/ResumeRegionSelect.tsx", null, "d", null, newResumeRegionSelect as Mod,
     ["default"], []],
-  [pathOf("app", "(resume)", "builder", "creation", "_utils", "sectionLevelRules.ts"), "candidate-features/resume-builder/creation/_utils/sectionLevelRules.ts", null, "n", null, newSectionLevelRules as Mod, // bridge deleted in Stage 5 D2b (AB#TBD)
+  [pathOf("app", "(resume)", "builder", "creation", "_utils", "sectionLevelRules.ts"), "candidate-features/resume-builder/creation/_utils/sectionLevelRules.ts", null, "n", null, newSectionLevelRules as Mod, // bridge deleted in Stage 5 D2b (AB#3971)
     ["LEVEL_ONLY_SECTIONS", "TEMPLATE_ONLY_SECTIONS", "careerLevelOfTemplate", "filterLevelOnlySectionNames", "getSectionDisplayName", "isFresherSelected", "previewSectionOrder", "resolveSectionTitleContext"], []],
   ["app/(resume)/templates/skillsFilterByDomain.ts", "candidate-features/resume-builder/templates/skillsFilterByDomain.ts", null, "n", oldSkillsFilterByDomain as Mod, newSkillsFilterByDomain as Mod,
     ["filterSkillsByDomain", "hasPrintableSkills", "printedSkillKeysForDomain", "templateSkillCategoryLabel"], []],

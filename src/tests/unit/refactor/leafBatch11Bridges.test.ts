@@ -17,7 +17,7 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-// D2b (AB#TBD): the four old-path bridges below were deleted in Stage 5, so the checks that loaded them load the moved leaves, and the bridge text is read from git history
+// D2b (AB#3971): the four old-path bridges below were deleted in Stage 5, so the checks that loaded them load the moved leaves, and the bridge text is read from git history
 import * as oldSummaryLimit from "@/modules/candidate-features/resume-builder/creation/_lib/summaryLimit";
 import * as oldScoreSectionRouting from "@/modules/candidate-features/resume-builder/creation/_utils/scoreSectionRouting";
 import * as oldSectionPayloadKeys from "@/modules/candidate-features/resume-builder/creation/_utils/sectionPayloadKeys";

@@ -75,7 +75,7 @@ describe("resume-core import rewire: useStructureNames -> ../structureNames", ()
     sameValues(oldBlank as Record<string, unknown>, newBlank as Record<string, unknown>);
     sameValues(oldEducation as Record<string, unknown>, doorEducation as Record<string, unknown>);
     sameValues(oldUserApi as Record<string, unknown>, doorUserApi as Record<string, unknown>);
-    expect(Object.keys(doorIdentity).length).toBeGreaterThan(0); // the old _utils/customSectionIdentity bridge was deleted in Stage 5 D2b (AB#TBD)
+    expect(Object.keys(doorIdentity).length).toBeGreaterThan(0); // the old _utils/customSectionIdentity bridge was deleted in Stage 5 D2b (AB#3971)
     expectTypeOf<OldATS>().toEqualTypeOf<NewATS>();
   });
 

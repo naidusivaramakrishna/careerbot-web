@@ -1,4 +1,4 @@
-# web Stage 5 D2b (AB#0): 46 safe bridges under src/app/(resume)/builder/creation (_context, _hooks, _lib, _utils) deleted
+# web Stage 5 D2b (AB#3971): 46 safe bridges under src/app/(resume)/builder/creation (_context, _hooks, _lib, _utils) deleted
 src/app/(resume)/builder/creation/_context/ResumeContext.tsx
 src/app/(resume)/builder/creation/_context/ScoreContext.tsx
 src/app/(resume)/builder/creation/_hooks/useAISuggestions.ts

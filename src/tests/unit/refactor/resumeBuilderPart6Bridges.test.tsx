@@ -77,7 +77,7 @@ const DQ = '"use client";';
 // [sub-path under builder/ and resume-builder/, "use client" file, old module, new module, runtime names at base (TypeScript checker),
 //  type-only names at base]
 type Item = [string, boolean, Mod | null, Mod, string[], string[]];
-// a bridge deleted in Stage 5 D2a (AB#3970: AddEntryButton, AiImprovements, BlankValueDialog) or D2b (AB#TBD: the creation/_context, _hooks, _lib, _utils rows) has old module null: its leaf keeps the base-blob check, the bridge checks are gone
+// a bridge deleted in Stage 5 D2a (AB#3970: AddEntryButton, AiImprovements, BlankValueDialog) or D2b (AB#3971: the creation/_context, _hooks, _lib, _utils rows) has old module null: its leaf keeps the base-blob check, the bridge checks are gone
 type LiveItem = [string, boolean, Mod, Mod, string[], string[]];
 const LIVE = (): LiveItem[] => ITEMS.filter((r): r is LiveItem => r[2] !== null);
 const ITEMS: Item[] = [
@@ -262,7 +262,7 @@ const resolveFile = (from: string, s: string): string | null => {
   if (raw === null) return null;
   for (const e of EXTS) {
     const f = `${raw}${e}`;
-    if (/\.(tsx?|jsx?|mjs)$/.test(f) && (existsSync(join(process.cwd(), f)) || isStage5Deleted(f))) return f; // a deleted bridge still resolves (D2b, AB#TBD): stage5Undo reads it from git history
+    if (/\.(tsx?|jsx?|mjs)$/.test(f) && (existsSync(join(process.cwd(), f)) || isStage5Deleted(f))) return f; // a deleted bridge still resolves (D2b, AB#3971): stage5Undo reads it from git history
   }
   return null;
 };
@@ -343,7 +343,7 @@ describe("resume-builder part 6: the remaining builder files (AB#3665)", () => {
     expectTypeOf<OldImportFacts>().toEqualTypeOf<NewImportFacts>();
   });
 
-  it("one resume context: the leaf provider feeds the leaf hook (the old-path bridge was deleted in Stage 5 D2b, AB#TBD)", () => {
+  it("one resume context: the leaf provider feeds the leaf hook (the old-path bridge was deleted in Stage 5 D2b, AB#3971)", () => {
     const Probe = ({ hook }: { hook: () => unknown }) => {
       const ctx = hook() as { resumeData?: unknown };
       return React.createElement("span", null, ctx.resumeData ? "has-data" : "no-data");

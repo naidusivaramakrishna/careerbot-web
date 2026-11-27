@@ -41,7 +41,7 @@ describe("profile finish pass 2 (AB#3800)", () => {
     expect(Object.is(oldSetSafe.setSafeInnerHTML, doorSetSafe.setSafeInnerHTML)).toBe(true);
     expect(Object.keys(doorSetSafe).sort()).toEqual(Object.keys(oldSetSafe).sort());
     expect(Object.is(oldLogger.default, doorLogger.default)).toBe(true);
-    expect(typeof doorHook.useAISuggestions).toBe("function"); // the old _hooks/useAISuggestions bridge was deleted in Stage 5 D2b (AB#TBD)
+    expect(typeof doorHook.useAISuggestions).toBe("function"); // the old _hooks/useAISuggestions bridge was deleted in Stage 5 D2b (AB#3971)
   });
 
   const LINES: Array<[string, string[]]> = [

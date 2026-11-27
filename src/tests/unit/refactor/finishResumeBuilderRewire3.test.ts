@@ -26,7 +26,7 @@ import * as leafResumeContext from "@/modules/candidate-features/resume-builder/
 import { AB3797_REWIRES, undoAB3797 } from "./resumeBuilderRewireAB3797";
 import { AB3804_LEAVES } from "./resumeBuilderRewireAB3804";
 import { undoAB3851 } from "./resumeBuilderRewireAB3851";
-import { isStage5Deleted, oldSpec } from "./stage5Deleted"; // a deleted bridge still resolves (D2b, AB#TBD): its text is read from git history
+import { isStage5Deleted, oldSpec } from "./stage5Deleted"; // a deleted bridge still resolves (D2b, AB#3971): its text is read from git history
 import { withSyncMockersAB3850 } from "./syncAB3850";
 
 type Mod = Record<string, unknown>;
@@ -365,7 +365,7 @@ describe("finish candidate-features/resume-builder import rewire, pass 3 (AB#379
   });
 
   it.each(PAIRS)("%s and %s hand out the very same values", async (oldSpec, target, names) => {
-    // an old bridge deleted in a Stage 5 D PR (D2b, AB#TBD) is no longer loaded: only the leaf is checked then
+    // an old bridge deleted in a Stage 5 D PR (D2b, AB#3971) is no longer loaded: only the leaf is checked then
     const gone = isStage5Deleted(`src/${oldSpec.slice(2)}.ts`) || isStage5Deleted(`src/${oldSpec.slice(2)}.tsx`);
     const oldMod = gone ? null : ((await import(/* @vite-ignore */ oldSpec)) as Mod);
     const newMod = (await import(/* @vite-ignore */ target)) as Mod;
@@ -384,7 +384,7 @@ describe("finish candidate-features/resume-builder import rewire, pass 3 (AB#379
   });
 
   it("one ResumeContext: the old path and the leaf are the same module, and every rewired import of it reaches the one leaf", () => {
-    // the old _context/ResumeContext bridge was deleted in Stage 5 D2b (AB#TBD): only the leaf is loaded, the rows below still reach it
+    // the old _context/ResumeContext bridge was deleted in Stage 5 D2b (AB#3971): only the leaf is loaded, the rows below still reach it
     for (const k of ["ResumeProvider", "useResume"]) expect((leafResumeContext as Mod)[k]).toBeDefined();
     const ctxRows = ROWS.filter((r) => r.oldSpec === oldSpec("app", "(resume)", "builder", "creation", "_context", "ResumeContext"));
     expect(ctxRows).toHaveLength(11);

@@ -61,7 +61,7 @@ const marker = (leaf: string) => `// @refactor-bridge ${AB}: moved to src/module
 //  d = export * + export { default }, n = export *), old module, new module, runtime names at base 12fb20c6, exported type names
 //  (client bridges re-export them with `export type`)]
 type Item = [string, string, string | null, "c" | "d" | "n", Mod | null, Mod, string[], string[]];
-// a bridge deleted in Stage 5 D1a, D2a or D2b (AB#3956, AB#3970, AB#TBD) has old module null: its leaf keeps the byte-identical, export-name and
+// a bridge deleted in Stage 5 D1a, D2a or D2b (AB#3956, AB#3970, AB#3971) has old module null: its leaf keeps the byte-identical, export-name and
 // relative-import checks, the bridge checks are gone
 type LiveItem = [string, string, string | null, "c" | "d" | "n", Mod, Mod, string[], string[]];
 const LIVE_ROWS = (rows: Item[]) => rows.filter((r): r is LiveItem => r[4] !== null);
@@ -235,7 +235,7 @@ const toOldAlias = (oldPath: string, text: string) =>
   });
 
 describe("resume-builder part 2 bridges: builder utils/hooks/score, resume list cards (AB#3493)", () => {
-  it("covers the 23 leaves (3 bridges were deleted in Stage 5 D1a, AB#3956; MultiColorCircularScore in D2a, AB#3970; 20 more in D2b, AB#TBD)", () => {
+  it("covers the 23 leaves (3 bridges were deleted in Stage 5 D1a, AB#3956; MultiColorCircularScore in D2a, AB#3970; 20 more in D2b, AB#3971)", () => {
     expect(ITEMS).toHaveLength(23);
   });
 
@@ -317,7 +317,7 @@ describe("resume-builder part 2 bridges: builder utils/hooks/score, resume list 
   });
 
   it("one ScoreContext: the provider from the old path feeds useScore from the new leaf, and vice versa", () => {
-    // the old creation/_context/ScoreContext bridge was deleted in Stage 5 D2b (AB#TBD): the provider and the hook come from the leaf
+    // the old creation/_context/ScoreContext bridge was deleted in Stage 5 D2b (AB#3971): the provider and the hook come from the leaf
     const NewP = newScoreContext.ScoreProvider as React.FC<{ children: React.ReactNode }>;
     const b = renderHook(() => (newScoreContext.useScore as () => unknown)(), { wrapper: ({ children }) => <NewP>{children}</NewP> });
     expect(b.result.current).toBeTruthy();

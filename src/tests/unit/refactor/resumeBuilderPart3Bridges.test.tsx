@@ -300,7 +300,7 @@ describe("resume-builder part 3 bridges: editor parts, ResumeGPT, job match, AI 
     }
   });
 
-  it("the module ResumeContext path (the shim's, the real file since part 6 AB#3665) is the one context (its old-path bridge was deleted in Stage 5 D2b, AB#TBD)", () => {
+  it("the module ResumeContext path (the shim's, the real file since part 6 AB#3665) is the one context (its old-path bridge was deleted in Stage 5 D2b, AB#3971)", () => {
     expect(existsSync(join(process.cwd(), "src/modules", RESUME_CONTEXT_SHIM)), RESUME_CONTEXT_SHIM).toBe(false);
     expect(existsSync(join(process.cwd(), "src/modules", `${RESUME_CONTEXT_SHIM}x`))).toBe(true);
     expect(typeof (resumeContextShim as Mod).useResume).toBe("function");
