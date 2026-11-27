@@ -322,9 +322,9 @@ describe("finish candidate-features/resume-builder import rewire (AB#3663)", () 
     for (const h of directHits) {
       expect(h).toMatch(/^src\/tests\/unit\/refactor\/__fake__\.test\.tsx mocks src\/lib\/logger and loads src\/modules\/candidate-features\/resume-builder\//);
     }
-    // through the old-path bridge of a consumer (src/app/(resume)/... re-exports the moved file)
+    // through the moved consumer (its old-path bridge was deleted in Stage 5 D2c, AB#3972)
     const chained = new Map([[fake,
-      "import T from '@/app/(resume)/templates/_components/DomainTemplatesModal';\nvi.mock(\"@/utils/careerLevelDetection\");"]]);
+      "import T from '@/modules/candidate-features/resume-builder/templates/_components/DomainTemplatesModal';\nvi.mock(\"@/utils/careerLevelDetection\");"]]);
     expect(offenders(FILES, chained)).toContain(
       "src/tests/unit/refactor/__fake__.test.tsx mocks src/utils/careerLevelDetection and loads src/modules/candidate-features/resume-builder/templates/_utils/careerLevel");
     // a helper the test loads does the mocking
