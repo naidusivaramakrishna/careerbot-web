@@ -8,7 +8,7 @@
  * exactly the runtime export names the file had before the move (types are erased; the type-only names are
  * checked with expectTypeOf, which only tsc enforces), that every runtime export is the very same object as the
  * module front door's export, and that each bridge file has the bridge marker and points at its own leaf (not the
- * front door). Delete together with the bridges in Stage 5.
+ * front door). The rows of the bridges deleted in Stage 5 D1a (AB#3956) are gone.
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -16,8 +16,6 @@ import { join } from "node:path";
 import { describe, expect, expectTypeOf, it } from "vitest";
 
 import * as oldFeatureIcons from "@/app/(ai)/chatbot/_components/FeatureIcons";
-import * as oldNancyGuideModal from "@/app/(jobs)/jobslogin/_components/chat/NancyGuideModal";
-import * as oldPromptCard from "@/app/(jobs)/jobslogin/_components/chat/PromptCard";
 import * as oldResumeCustomizePrompt from "@/app/(jobs)/jobslogin/_components/job-cards/ResumeCustomizePrompt";
 import * as oldCoverLetterTypes from "@/types/coverLetter";
 import type {
@@ -67,13 +65,6 @@ const ICONS = [
 // front door module, front-door name of the default export]  (both components are "use client")
 const COMPONENTS: Array<[string, Mod, string, Mod, string]> = [
   [
-    "app/(jobs)/jobslogin/_components/chat/NancyGuideModal.tsx",
-    oldNancyGuideModal as Mod,
-    "jobs/chat/NancyGuideModal.tsx",
-    jobs as Mod,
-    "NancyGuideModal",
-  ],
-  [
     "app/(jobs)/jobslogin/_components/job-cards/ResumeCustomizePrompt.tsx",
     oldResumeCustomizePrompt as Mod,
     "jobs/job-cards/ResumeCustomizePrompt.tsx",
@@ -116,7 +107,7 @@ describe(`b2c leaf batch 5 bridges (${AB})`, () => {
 
   it("NancyGuideModal still imports ./PromptCard, now the moved leaf next to it (the same component as before)", () => {
     expect(read("modules/b2c/jobs/chat/NancyGuideModal.tsx")).toContain('import PromptCard from "./PromptCard";');
-    expect(oldPromptCard.default).toBe(jobs.PromptCard);
+    expect(jobs.PromptCard).toBeDefined();
   });
 
   it("FeatureIcons: the old path exports exactly the 13 icons, each the very same component as the front door's", () => {

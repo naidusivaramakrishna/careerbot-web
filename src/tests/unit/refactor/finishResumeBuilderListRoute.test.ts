@@ -102,7 +102,11 @@ const walk = (dir: string): string[] =>
     e.isDirectory() ? (e.name === "node_modules" ? [] : walk(`${dir}/${e.name}`)) : CODE_EXT.test(e.name) ? [`${dir}/${e.name}`] : []);
 const ROUTE_ABS = abs(AB3851_ROUTE);
 // the old-path files the route file bypasses now (old bridges; one per row)
-const OLD_FILES = ROWS.map((r) => resolveFile(AB3851_ROUTE, r.oldSpec));
+// Stage 5 D1a (AB#3956) deleted 3 of the 21 old bridges (activeTemplateDomain, SortSelect, ViewModeSelect): a row whose old specifier no
+// longer resolves is "gone". Gone rows keep checks (1), the door and the names; the old-bridge parts ((2) bridge text, (3) Object.is, the mock
+// walk of that old file) cannot run any more, and a mock of a deleted file cannot load anyway.
+const isGone = (oldSpec: string): boolean => resolveSpec(abs(AB3851_ROUTE), oldSpec) === null;
+const OLD_FILES = ROWS.filter((r) => !isGone(r.oldSpec)).map((r) => resolveFile(AB3851_ROUTE, r.oldSpec));
 // "<test> mocks <old> and loads the route" for each old path the test (or a running helper) mocks while it loads the route at run time
 const offendersIn = (testFile: string, text: string): string[] => {
   const { reached, mocked, computed } = walkTest(abs(testFile), text);
@@ -207,6 +211,13 @@ describe("finish candidate-features/resume-builder: the resume list route (AB#38
   it.each(ROWS.map((r) => [r.oldSpec, r.newSpec] as const))("(2) %s -> %s: a split door that re-exports the old bridge's leaf", (oldSpec, newSpec) => {
     expect(newSpec).toMatch(DOOR);
     const door = resolveFile(AB3851_ROUTE, newSpec);
+    if (isGone(oldSpec)) {
+      // the old bridge was deleted in Stage 5 D1a: the door still re-exports exactly one real leaf inside a module
+      const goneLeaf = reExportTarget(door);
+      expect(goneLeaf).toMatch(/^src\/modules\//);
+      expect(goneLeaf).not.toMatch(/\/index\.[jt]sx?$/);
+      return;
+    }
     const bridge = resolveFile(AB3851_ROUTE, oldSpec);
     expect(read(bridge).split("\n").slice(0, 5).join("\n")).toContain("@refactor-bridge");
     const leaf = reExportTarget(bridge);
@@ -218,11 +229,12 @@ describe("finish candidate-features/resume-builder: the resume list route (AB#38
   it.each(ROWS.map((r) => [r.oldSpec, r.newSpec] as const))("(3) %s and %s hand out the very same values", async (oldSpec, newSpec) => {
     const names = runtimeNames(read(AB3851_ROUTE), newSpec).filter((n) => !TYPE_ONLY_NAMES.has(n));
     expect(runtimeNames(gitShow(BASE, AB3851_ROUTE), oldSpec).filter((n) => !TYPE_ONLY_NAMES.has(n))).toEqual(names);
-    const oldMod = (await import(/* @vite-ignore */ aliasOf(resolveFile(AB3851_ROUTE, oldSpec)))) as Mod;
+    const gone = isGone(oldSpec); // old bridge deleted in Stage 5 D1a: no old module to compare, the names above still pin the exports
+    const oldMod = gone ? {} : ((await import(/* @vite-ignore */ aliasOf(resolveFile(AB3851_ROUTE, oldSpec)))) as Mod);
     const newMod = (await import(/* @vite-ignore */ newSpec)) as Mod;
     for (const n of names) {
       expect(n in newMod, n).toBe(true);
-      expect(Object.is(oldMod[n], newMod[n]), n).toBe(true);
+      if (!gone) expect(Object.is(oldMod[n], newMod[n]), n).toBe(true);
       expect(newMod[n], n).toBeDefined();
     }
     // the one row with no runtime name is the type-only api.types import; ResumeResponse is a type (erased)

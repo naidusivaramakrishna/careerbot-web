@@ -7,7 +7,7 @@
  * This test proves: exact runtime names at base and old === leaf identity; exact bridge and shim texts (shims export no runtime value);
  * exported types identical; relative imports verbatim; one ScoreContext and one fix-highlight store behind the bridges; leaves equal to
  * their base blobs; mock-bypass guard; no product import of the leaves; front door unchanged.
- * Delete together with the bridges in Stage 5.
+ * The rows of the 3 bridges deleted in Stage 5 D1a are gone.
  */
 import { execFileSync } from "node:child_process";
 import { readFileSync, stage5GitGrep } from "./stage5Undo"; // web Stage 5 (B0): src/ reads come back with the Stage 5 rows put back
@@ -24,7 +24,6 @@ import * as oldEnhancedScore from "@/app/(resume)/builder/creation/_utils/enhanc
 import * as oldEnhancedSuggestionGroups from "@/app/(resume)/builder/creation/_utils/enhancedSuggestionGroups";
 import * as oldFixedSuggestionsStorage from "@/app/(resume)/builder/creation/_utils/fixedSuggestionsStorage";
 import * as oldFixedTextHighlight from "@/app/(resume)/builder/creation/_utils/fixedTextHighlight";
-import * as oldSectionDeleteGuard from "@/app/(resume)/builder/creation/_utils/sectionDeleteGuard";
 import * as oldSkillAddedEvent from "@/app/(resume)/builder/creation/_utils/skillAddedEvent";
 import * as oldSkillCategoryName from "@/app/(resume)/builder/creation/_utils/skillCategoryName";
 import * as oldSuggestionSection from "@/app/(resume)/builder/creation/_utils/suggestionSection";
@@ -36,14 +35,12 @@ import * as oldUseAISuggestions from "@/app/(resume)/builder/creation/_hooks/use
 import * as oldUseFixedTextHighlights from "@/app/(resume)/builder/creation/_hooks/useFixedTextHighlights";
 import * as oldUseModalMountVersion from "@/app/(resume)/builder/creation/_hooks/useModalMountVersion";
 import * as oldUsePreviewLayout from "@/app/(resume)/builder/creation/_hooks/usePreviewLayout";
-import * as oldUseResumeScorePreview from "@/app/(resume)/builder/creation/_hooks/useResumeScorePreview";
 import * as oldUseSavedResumeSnapshot from "@/app/(resume)/builder/creation/_hooks/useSavedResumeSnapshot";
 import * as oldUseValidation from "@/app/(resume)/builder/creation/_hooks/useValidation";
 import * as oldScoreContext from "@/app/(resume)/builder/creation/_context/ScoreContext";
 import * as oldEducationScoreCell from "@/app/(resume)/templates/_utils/educationScoreCell";
 import * as oldResumeCard from "@/app/(resume)/builder/start/_components/ResumeCard";
 import * as oldYourResumes from "@/app/(resume)/builder/start/_components/YourResumes";
-import * as oldFullAtsScoreCard from "@/app/(resume)/builder/creation/_components/score/FullAtsScoreCard";
 import * as oldMultiColorCircularScore from "@/app/(resume)/builder/creation/_components/score/MultiColorCircularScore";
 
 import * as newAiScoreReadiness from "@/modules/candidate-features/resume-builder/creation/_utils/aiScoreReadiness";
@@ -52,7 +49,6 @@ import * as newEnhancedScore from "@/modules/candidate-features/resume-builder/c
 import * as newEnhancedSuggestionGroups from "@/modules/candidate-features/resume-builder/creation/_utils/enhancedSuggestionGroups";
 import * as newFixedSuggestionsStorage from "@/modules/candidate-features/resume-builder/creation/_utils/fixedSuggestionsStorage";
 import * as newFixedTextHighlight from "@/modules/candidate-features/resume-builder/creation/_utils/fixedTextHighlight";
-import * as newSectionDeleteGuard from "@/modules/candidate-features/resume-builder/creation/_utils/sectionDeleteGuard";
 import * as newSkillAddedEvent from "@/modules/candidate-features/resume-builder/creation/_utils/skillAddedEvent";
 import * as newSkillCategoryName from "@/modules/candidate-features/resume-builder/creation/_utils/skillCategoryName";
 import * as newSuggestionSection from "@/modules/candidate-features/resume-builder/creation/_utils/suggestionSection";
@@ -64,14 +60,12 @@ import * as newUseAISuggestions from "@/modules/candidate-features/resume-builde
 import * as newUseFixedTextHighlights from "@/modules/candidate-features/resume-builder/creation/_hooks/useFixedTextHighlights";
 import * as newUseModalMountVersion from "@/modules/candidate-features/resume-builder/creation/_hooks/useModalMountVersion";
 import * as newUsePreviewLayout from "@/modules/candidate-features/resume-builder/creation/_hooks/usePreviewLayout";
-import * as newUseResumeScorePreview from "@/modules/candidate-features/resume-builder/creation/_hooks/useResumeScorePreview";
 import * as newUseSavedResumeSnapshot from "@/modules/candidate-features/resume-builder/creation/_hooks/useSavedResumeSnapshot";
 import * as newUseValidation from "@/modules/candidate-features/resume-builder/creation/_hooks/useValidation";
 import * as newScoreContext from "@/modules/candidate-features/resume-builder/creation/_context/ScoreContext";
 import * as newEducationScoreCell from "@/modules/candidate-features/resume-builder/templates/_utils/educationScoreCell";
 import * as newResumeCard from "@/modules/candidate-features/resume-builder/start/_components/ResumeCard";
 import * as newYourResumes from "@/modules/candidate-features/resume-builder/start/_components/YourResumes";
-import * as newFullAtsScoreCard from "@/modules/candidate-features/resume-builder/creation/_components/score/FullAtsScoreCard";
 import * as newMultiColorCircularScore from "@/modules/candidate-features/resume-builder/creation/_components/score/MultiColorCircularScore";
 import * as resumeBuilder from "@/modules/candidate-features/resume-builder";
 import type { AiScoreReadiness as OldAiScoreReadiness } from "@/app/(resume)/builder/creation/_utils/aiScoreReadiness";
@@ -84,7 +78,6 @@ import type { PreviewScoreBreakdown as OldPreviewScoreBreakdown } from "@/app/(r
 import type { PreviewScoreResult as OldPreviewScoreResult } from "@/app/(resume)/builder/creation/_lib/computePreviewScore";
 import type { PreviewScoreSuggestion as OldPreviewScoreSuggestion } from "@/app/(resume)/builder/creation/_lib/computePreviewScore";
 import type { PreviewLayoutSettings as OldPreviewLayoutSettings } from "@/app/(resume)/builder/creation/_hooks/usePreviewLayout";
-import type { CanonicalScoreStatus as OldCanonicalScoreStatus } from "@/app/(resume)/builder/creation/_components/score/FullAtsScoreCard";
 import type { AiScoreReadiness as NewAiScoreReadiness } from "@/modules/candidate-features/resume-builder/creation/_utils/aiScoreReadiness";
 import type { ReadinessItem as NewReadinessItem } from "@/modules/candidate-features/resume-builder/creation/_utils/aiScoreReadiness";
 import type { TextUnit as NewTextUnit } from "@/modules/candidate-features/resume-builder/creation/_utils/fixedTextHighlight";
@@ -95,7 +88,6 @@ import type { PreviewScoreBreakdown as NewPreviewScoreBreakdown } from "@/module
 import type { PreviewScoreResult as NewPreviewScoreResult } from "@/modules/candidate-features/resume-builder/creation/_lib/computePreviewScore";
 import type { PreviewScoreSuggestion as NewPreviewScoreSuggestion } from "@/modules/candidate-features/resume-builder/creation/_lib/computePreviewScore";
 import type { PreviewLayoutSettings as NewPreviewLayoutSettings } from "@/modules/candidate-features/resume-builder/creation/_hooks/usePreviewLayout";
-import type { CanonicalScoreStatus as NewCanonicalScoreStatus } from "@/modules/candidate-features/resume-builder/creation/_components/score/FullAtsScoreCard";
 
 type Mod = Record<string, unknown>;
 
@@ -123,8 +115,6 @@ const ITEMS: Item[] = [
     ["FIXED_SUGGESTIONS_STORAGE_PREFIX", "FIXED_TEXT_STORAGE_PREFIX", "clearStoredFixedSuggestions", "clearStoredFixedText"], []],
   ["app/(resume)/builder/creation/_utils/fixedTextHighlight.ts", "candidate-features/resume-builder/creation/_utils/fixedTextHighlight.ts", null, "n", oldFixedTextHighlight as Mod, newFixedTextHighlight as Mod,
     ["collectTextUnits", "diffTextUnits", "displayVariants", "findHighlightRanges", "toPlainLines", "unitBelongsToSuggestionSection", "unitIsInSuggestionSection", "unitKey"], []],
-  ["app/(resume)/builder/creation/_utils/sectionDeleteGuard.ts", "candidate-features/resume-builder/creation/_utils/sectionDeleteGuard.ts", null, "n", oldSectionDeleteGuard as Mod, newSectionDeleteGuard as Mod,
-    ["RESUME_ITEM_DELETED_EVENT", "suppressNextSectionAutosave", "waitForSectionAutosaveBeforeDelete"], []],
   ["app/(resume)/builder/creation/_utils/skillAddedEvent.ts", "candidate-features/resume-builder/creation/_utils/skillAddedEvent.ts", null, "n", oldSkillAddedEvent as Mod, newSkillAddedEvent as Mod,
     ["SKILL_ADDED_EVENT", "announceSkillAdded"], []],
   ["app/(resume)/builder/creation/_utils/skillCategoryName.ts", "candidate-features/resume-builder/creation/_utils/skillCategoryName.ts", null, "n", oldSkillCategoryName as Mod, newSkillCategoryName as Mod,
@@ -147,8 +137,6 @@ const ITEMS: Item[] = [
     ["reloadAndOpenSection", "useModalMountVersion", "useReportFormDraft"], []],
   ["app/(resume)/builder/creation/_hooks/usePreviewLayout.ts", "candidate-features/resume-builder/creation/_hooks/usePreviewLayout.ts", null, "n", oldUsePreviewLayout as Mod, newUsePreviewLayout as Mod,
     ["BASE_BODY_SIZE_PX", "applyPreviewLayout", "usePreviewLayout"], []],
-  ["app/(resume)/builder/creation/_hooks/useResumeScorePreview.ts", "candidate-features/resume-builder/creation/_hooks/useResumeScorePreview.ts", "\"use client\";", "c", oldUseResumeScorePreview as Mod, newUseResumeScorePreview as Mod,
-    ["useResumeScorePreview"], []],
   ["app/(resume)/builder/creation/_hooks/useSavedResumeSnapshot.ts", "candidate-features/resume-builder/creation/_hooks/useSavedResumeSnapshot.ts", null, "n", oldUseSavedResumeSnapshot as Mod, newUseSavedResumeSnapshot as Mod,
     ["useSavedResumeSnapshot"], []],
   ["app/(resume)/builder/creation/_hooks/useValidation.ts", "candidate-features/resume-builder/creation/_hooks/useValidation.ts", null, "n", oldUseValidation as Mod, newUseValidation as Mod,
@@ -161,8 +149,6 @@ const ITEMS: Item[] = [
     ["default"], []],
   ["app/(resume)/builder/start/_components/YourResumes.tsx", "candidate-features/resume-builder/start/_components/YourResumes.tsx", "\"use client\";", "c", oldYourResumes as Mod, newYourResumes as Mod,
     ["default"], []],
-  ["app/(resume)/builder/creation/_components/score/FullAtsScoreCard.tsx", "candidate-features/resume-builder/creation/_components/score/FullAtsScoreCard.tsx", "\"use client\";", "c", oldFullAtsScoreCard as Mod, newFullAtsScoreCard as Mod,
-    ["default"], ["CanonicalScoreStatus"]],
   ["app/(resume)/builder/creation/_components/score/MultiColorCircularScore.tsx", "candidate-features/resume-builder/creation/_components/score/MultiColorCircularScore.tsx", "\"use client\";", "c", oldMultiColorCircularScore as Mod, newMultiColorCircularScore as Mod,
     ["default"], []],
 ];
@@ -197,8 +183,8 @@ const BYPASSED_MOCKERS: Record<string, string[]> = {
   [`${B}start/_components/ResumeThumbnail`]: [],
   ...Object.fromEntries([
     "creation/_utils/sectionPayloadKeys", "creation/_utils/suggestionSection", "creation/_utils/fixedTextHighlight",
-    "creation/_lib/previewScoreTypes", "creation/_lib/normalizeResumeData", "creation/_lib/previewScoreRules", "creation/_lib/computePreviewScore",
-    "creation/_components/score/FullAtsScoreCard", "creation/_components/score/MultiColorCircularScore", "start/_components/resumeCompletion",
+    "creation/_lib/previewScoreRules", "creation/_lib/computePreviewScore",
+    "creation/_components/score/MultiColorCircularScore", "start/_components/resumeCompletion",
   ].map((p) => [`${B}${p}`, [] as string[]])),
 };
 
@@ -289,8 +275,8 @@ const toOldAlias = (oldPath: string, text: string) =>
   });
 
 describe("resume-builder part 2 bridges: builder utils/hooks/score, resume list cards (AB#3493)", () => {
-  it("covers all 27 moved files", () => {
-    expect(ITEMS).toHaveLength(27);
+  it("covers the 24 remaining bridged files (3 bridges were deleted in Stage 5 D1a, AB#3956)", () => {
+    expect(ITEMS).toHaveLength(24);
   });
 
   // the runtime name lists above were taken from the TypeScript checker at base 12fb20c6; this pins them to the base tree itself
@@ -363,7 +349,6 @@ describe("resume-builder part 2 bridges: builder utils/hooks/score, resume list 
     expectTypeOf<OldPreviewScoreResult>().toEqualTypeOf<NewPreviewScoreResult>();
     expectTypeOf<OldPreviewScoreSuggestion>().toEqualTypeOf<NewPreviewScoreSuggestion>();
     expectTypeOf<OldPreviewLayoutSettings>().toEqualTypeOf<NewPreviewLayoutSettings>();
-    expectTypeOf<OldCanonicalScoreStatus>().toEqualTypeOf<NewCanonicalScoreStatus>();
   });
 
   it("the moved files keep exactly their relative imports", () => {

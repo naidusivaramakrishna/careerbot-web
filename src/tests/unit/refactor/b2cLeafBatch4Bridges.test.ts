@@ -9,23 +9,19 @@
  * names are checked with expectTypeOf, which only tsc enforces), that each default export is the very same
  * object as the moved leaf's (and as the module front door's named export where one is published), and that
  * each bridge file has the bridge marker, keeps the "use client" directive of its moved file, and points at
- * its own leaf (not the front door). Delete together with the bridges in Stage 5.
+ * its own leaf (not the front door). The rows of the bridges deleted in Stage 5 D1a (AB#3956) are gone.
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { describe, expect, expectTypeOf, it } from "vitest";
 
-import * as oldDownloadMenu from "@/app/(jobs)/jobmatch/_components/analysis/DownloadMenu";
-import type { DownloadFormat as OldDownloadFormat } from "@/app/(jobs)/jobmatch/_components/analysis/DownloadMenu";
-import * as oldJobSkeleton from "@/app/(jobs)/jobslogin/_components/JobSkeleton";
 import * as oldJobsTabs from "@/app/(jobs)/jobslogin/_components/JobsTabs";
 import type {
   FilterSort as OldFilterSort,
   SortType as OldSortType,
   TabType as OldTabType,
 } from "@/app/(jobs)/jobslogin/_components/JobsTabs";
-import * as oldPagination from "@/app/(jobs)/jobslogin/_components/Pagination";
 import * as oldTopPickCard from "@/app/(jobs)/jobslogin/_components/sidebar/TopPickCard";
 import * as oldCoverLetterListItem from "@/components/cover-letter/CoverLetterListItem";
 import type { CoverLetterListItemProps as OldCoverLetterListItemProps } from "@/components/cover-letter/CoverLetterListItem";
@@ -34,8 +30,6 @@ import type { CoverLetterListItemProps as OldCoverLetterListItemProps } from "@/
 // are compared through the front door (keeps this test's own W6 boundary findings to the minimum).
 import type { CoverLetterListItemProps } from "@/modules/b2c/cover-letter/components/CoverLetterListItem";
 import * as newCoverLetterListItem from "@/modules/b2c/cover-letter/components/CoverLetterListItem";
-import * as jobmatch from "@/modules/b2c/jobmatch";
-import type { DownloadFormat } from "@/modules/b2c/jobmatch";
 import * as jobs from "@/modules/b2c/jobs";
 import type { FilterSort, SortType, TabType } from "@/modules/b2c/jobs";
 import * as newJobSkeleton from "@/modules/b2c/jobs/components/JobSkeleton";
@@ -50,13 +44,6 @@ const AB = "AB#3348";
 //  type-only names the bridge re-exports with `export type` (empty = none)]
 const ITEMS: Array<[string, Mod, string, [Mod, string], string[]]> = [
   [
-    "app/(jobs)/jobslogin/_components/JobSkeleton.tsx",
-    oldJobSkeleton as Mod,
-    "jobs/components/JobSkeleton.tsx",
-    [newJobSkeleton as Mod, "default"],
-    [],
-  ],
-  [
     "app/(jobs)/jobslogin/_components/JobsTabs.tsx",
     oldJobsTabs as Mod,
     "jobs/components/JobsTabs.tsx",
@@ -64,25 +51,11 @@ const ITEMS: Array<[string, Mod, string, [Mod, string], string[]]> = [
     ["TabType", "SortType", "FilterSort"],
   ],
   [
-    "app/(jobs)/jobslogin/_components/Pagination.tsx",
-    oldPagination as Mod,
-    "jobs/components/Pagination.tsx",
-    [jobs as Mod, "Pagination"],
-    [],
-  ],
-  [
     "app/(jobs)/jobslogin/_components/sidebar/TopPickCard.tsx",
     oldTopPickCard as Mod,
     "jobs/sidebar/TopPickCard.tsx",
     [jobs as Mod, "TopPickCard"],
     [],
-  ],
-  [
-    "app/(jobs)/jobmatch/_components/analysis/DownloadMenu.tsx",
-    oldDownloadMenu as Mod,
-    "jobmatch/analysis/DownloadMenu.tsx",
-    [jobmatch as Mod, "DownloadMenu"],
-    ["DownloadFormat"],
   ],
   [
     "components/cover-letter/CoverLetterListItem.tsx",
@@ -136,13 +109,11 @@ describe(`b2c leaf batch 4 bridges (${AB})`, () => {
     },
   );
 
-  it("5 of the 6 moved files are 'use client' and JobSkeleton is not (unchanged by the move)", () => {
+  it("the 3 remaining bridged files are 'use client'", () => {
     const client = ITEMS.filter(([, , leaf]) => USE_CLIENT.test(read(`modules/b2c/${leaf}`))).map(([, , leaf]) => leaf);
     expect(client).toEqual([
       "jobs/components/JobsTabs.tsx",
-      "jobs/components/Pagination.tsx",
       "jobs/sidebar/TopPickCard.tsx",
-      "jobmatch/analysis/DownloadMenu.tsx",
       "cover-letter/components/CoverLetterListItem.tsx",
     ]);
   });
@@ -151,11 +122,9 @@ describe(`b2c leaf batch 4 bridges (${AB})`, () => {
     expectTypeOf<OldTabType>().toEqualTypeOf<TabType>();
     expectTypeOf<OldSortType>().toEqualTypeOf<SortType>();
     expectTypeOf<OldFilterSort>().toEqualTypeOf<FilterSort>();
-    expectTypeOf<OldDownloadFormat>().toEqualTypeOf<DownloadFormat>();
     expectTypeOf<OldCoverLetterListItemProps>().toEqualTypeOf<CoverLetterListItemProps>();
     const tab: OldTabType = "saved";
     const sort: OldFilterSort = "most-recent";
-    const format: OldDownloadFormat = "docx";
-    expect([tab, sort, format]).toEqual(["saved", "most-recent", "docx"]);
+    expect([tab, sort]).toEqual(["saved", "most-recent"]);
   });
 });

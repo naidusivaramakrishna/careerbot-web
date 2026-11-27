@@ -6,7 +6,7 @@
  * import part-2/3 leaves relatively, so 20 old-path vi.mock lines in 11 tests were repointed to the leaves (a leaf mock also covers old-path
  * importers through the bridges). This test proves: exact runtime names at base and old === leaf identity; exact bridge texts; relative
  * imports verbatim; leaves = base (+ FIXES); no old-path mock of a bypassed path remains; no product import of the leaves; front door unchanged.
- * Delete together with the bridges in Stage 5.
+ * The Declaration row is gone (bridge deleted in Stage 5 D1a).
  */
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
@@ -21,7 +21,6 @@ import * as oldBarAdmissionsAndLicenses from "@/app/(resume)/builder/creation/_c
 import * as oldCertificatesAndClearances from "@/app/(resume)/builder/creation/_components/editor/sections/CertificatesAndClearances";
 import * as oldCertifications from "@/app/(resume)/builder/creation/_components/editor/sections/Certifications";
 import * as oldConferencePresentations from "@/app/(resume)/builder/creation/_components/editor/sections/ConferencePresentations";
-import * as oldDeclaration from "@/app/(resume)/builder/creation/_components/editor/sections/Declaration";
 import * as oldEditorialActivities from "@/app/(resume)/builder/creation/_components/editor/sections/EditorialActivities";
 import * as oldEducation from "@/app/(resume)/builder/creation/_components/editor/sections/Education";
 import * as oldHobbies from "@/app/(resume)/builder/creation/_components/editor/sections/Hobbies";
@@ -51,7 +50,6 @@ import * as newBarAdmissionsAndLicenses from "@/modules/candidate-features/resum
 import * as newCertificatesAndClearances from "@/modules/candidate-features/resume-builder/creation/_components/editor/sections/CertificatesAndClearances";
 import * as newCertifications from "@/modules/candidate-features/resume-builder/creation/_components/editor/sections/Certifications";
 import * as newConferencePresentations from "@/modules/candidate-features/resume-builder/creation/_components/editor/sections/ConferencePresentations";
-import * as newDeclaration from "@/modules/candidate-features/resume-builder/creation/_components/editor/sections/Declaration";
 import * as newEditorialActivities from "@/modules/candidate-features/resume-builder/creation/_components/editor/sections/EditorialActivities";
 import * as newEducation from "@/modules/candidate-features/resume-builder/creation/_components/editor/sections/Education";
 import * as newHobbies from "@/modules/candidate-features/resume-builder/creation/_components/editor/sections/Hobbies";
@@ -101,8 +99,6 @@ const ITEMS: Item[] = [
     ["default"], []],
   ["app/(resume)/builder/creation/_components/editor/sections/ConferencePresentations.tsx", "candidate-features/resume-builder/creation/_components/editor/sections/ConferencePresentations.tsx", null, "d", oldConferencePresentations as Mod, newConferencePresentations as Mod,
     ["default"], []],
-  ["app/(resume)/builder/creation/_components/editor/sections/Declaration.tsx", "candidate-features/resume-builder/creation/_components/editor/sections/Declaration.tsx", "\"use client\";", "c", oldDeclaration as Mod, newDeclaration as Mod,
-    ["DEFAULT_DECLARATION", "default"], []],
   ["app/(resume)/builder/creation/_components/editor/sections/EditorialActivities.tsx", "candidate-features/resume-builder/creation/_components/editor/sections/EditorialActivities.tsx", null, "d", oldEditorialActivities as Mod, newEditorialActivities as Mod,
     ["default"], []],
   ["app/(resume)/builder/creation/_components/editor/sections/Education.tsx", "candidate-features/resume-builder/creation/_components/editor/sections/Education.tsx", null, "d", oldEducation as Mod, newEducation as Mod,
@@ -241,9 +237,7 @@ const TEMPLATE_PREFIX = /`((?:\.{1,2}\/)*(?:src\/)?app\/[^`$\n]*)\$\{/g;
 const SEGMENTED_MOVED = /['"`]\(resume\)['"`]|['"`]browse-templates['"`]/;
 const FS_READ = /\b(readFileSync|readdirSync|readFile|readdir|existsSync|statSync|globSync|glob)\s*\(/;
 const isBridge = (p: string) => readFileSync(join(process.cwd(), p), "utf8").includes("@refactor-bridge");
-// a file develop2 added to the bridge-only sections folder after the move, left at its develop2 path by the 2026-11-23 sync (AB#3593):
-// the other 29 files there are still bridges, so a scan of that folder alone still misses the moved editors - count it like a bridge here
-const LEFT_BY_SYNC = new Set(["src/app/(resume)/builder/creation/_components/editor/sections/SummaryDetailsModal.tsx"]);
+// (the one file develop2 added to the sections folder, SummaryDetailsModal.tsx, is a bridge since part 6 and was deleted in Stage 5 D1a, AB#3956)
 const toRepoPath = (testFile: string, lit: string) => {
   if (lit.startsWith("src/")) return lit;
   if (lit.startsWith("app/")) return `src/${lit}`;
@@ -269,7 +263,7 @@ const pathScanProblems = (rawText: string, testFile = "src/tests/unit/x.test.ts"
     if (!existsSync(abs)) continue;
     if (statSync(abs).isDirectory()) {
       const code = readdirSync(abs).filter((f) => /\.(tsx?|jsx?)$/.test(f)).map((f) => `${p}/${f}`);
-      if (code.length === 0 || !code.every((c) => isBridge(c) || LEFT_BY_SYNC.has(c))) continue;
+      if (code.length === 0 || !code.every((c) => isBridge(c))) continue;
       const mapped = MOVED_PREFIXES.find(([o]) => `${p}/`.startsWith(o));
       const counterpart = mapped ? `${mapped[1]}${`${p}/`.slice(mapped[0].length)}`.replace(/\/+$/, "") : null;
       if (counterpart ? !quoted(counterpart) : !/['"`]src\/modules\//.test(text)) problems.push(`bridge-only folder ${p}`);
@@ -373,8 +367,8 @@ const toOldAlias = (oldPath: string, text: string) =>
   });
 
 describe("resume-builder part 4 bridges: the 29 section editors (AB#3499)", () => {
-  it("covers all 29 moved files", () => {
-    expect(ITEMS).toHaveLength(29);
+  it("covers the 28 remaining bridged files (Declaration was deleted in Stage 5 D1a, AB#3956)", () => {
+    expect(ITEMS).toHaveLength(28);
   });
 
   // the runtime name lists above were taken from the TypeScript checker at base 734b69b1; this pins them to the base tree itself

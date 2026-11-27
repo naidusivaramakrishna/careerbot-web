@@ -25,7 +25,6 @@ import { undoAB3717 } from "./resumeBuilderRewireAB3717";
 import { SYNC_AB3850_LEAF_MOCKERS, withSyncMockersAB3850 } from "./syncAB3850";
 
 import * as oldAddEntryButton from "@/app/(resume)/builder/creation/_components/editor/AddEntryButton";
-import * as oldSummaryDetailsModal from "@/app/(resume)/builder/creation/_components/editor/sections/SummaryDetailsModal";
 import * as oldAiImprovements from "@/app/(resume)/builder/creation/_components/score/AiImprovements";
 import * as oldBlankValueDialog from "@/app/(resume)/builder/creation/_components/score/BlankValueDialog";
 import * as oldResumeContext from "@/app/(resume)/builder/creation/_context/ResumeContext";
@@ -56,7 +55,6 @@ import type {
   ResumeData as OldResumeData,
   ResumeStyle as OldResumeStyle,
 } from "@/app/(resume)/builder/creation/_context/ResumeContext";
-import type { SummaryDetailsValue as OldSummaryDetailsValue } from "@/app/(resume)/builder/creation/_components/editor/sections/SummaryDetailsModal";
 import type { BuilderScoreSuggestionsState as OldBuilderScoreSuggestionsState } from "@/app/(resume)/builder/creation/_hooks/useBuilderScoreSuggestions";
 import type { SummaryDetails as OldSummaryDetails, SummaryLevel as OldSummaryLevel } from "@/app/(resume)/builder/creation/_lib/summaryDetails";
 import type { StoredChangedTextBaseline as OldStoredChangedTextBaseline } from "@/app/(resume)/builder/creation/_utils/changedTextBaselines";
@@ -65,7 +63,6 @@ import type { MandatorySection as OldMandatorySection } from "@/app/(resume)/bui
 import type { ImportFacts as OldImportFacts } from "@/app/(resume)/builder/start/_components/importProgress";
 
 import * as newAddEntryButton from "@/modules/candidate-features/resume-builder/creation/_components/editor/AddEntryButton";
-import * as newSummaryDetailsModal from "@/modules/candidate-features/resume-builder/creation/_components/editor/sections/SummaryDetailsModal";
 import * as newAiImprovements from "@/modules/candidate-features/resume-builder/creation/_components/score/AiImprovements";
 import * as newBlankValueDialog from "@/modules/candidate-features/resume-builder/creation/_components/score/BlankValueDialog";
 import * as newResumeContext from "@/modules/candidate-features/resume-builder/creation/_context/ResumeContext";
@@ -96,7 +93,6 @@ import type {
   ResumeData as NewResumeData,
   ResumeStyle as NewResumeStyle,
 } from "@/modules/candidate-features/resume-builder/creation/_context/ResumeContext";
-import type { SummaryDetailsValue as NewSummaryDetailsValue } from "@/modules/candidate-features/resume-builder/creation/_components/editor/sections/SummaryDetailsModal";
 import type { BuilderScoreSuggestionsState as NewBuilderScoreSuggestionsState } from "@/modules/candidate-features/resume-builder/creation/_hooks/useBuilderScoreSuggestions";
 import type { SummaryDetails as NewSummaryDetails, SummaryLevel as NewSummaryLevel } from "@/modules/candidate-features/resume-builder/creation/_lib/summaryDetails";
 import type { StoredChangedTextBaseline as NewStoredChangedTextBaseline } from "@/modules/candidate-features/resume-builder/creation/_utils/changedTextBaselines";
@@ -130,8 +126,6 @@ const DQ = '"use client";';
 type Item = [string, boolean, Mod, Mod, string[], string[]];
 const ITEMS: Item[] = [
   ["creation/_components/editor/AddEntryButton.tsx", false, oldAddEntryButton as Mod, newAddEntryButton as Mod, ["default"], []],
-  ["creation/_components/editor/sections/SummaryDetailsModal.tsx", true, oldSummaryDetailsModal as Mod, newSummaryDetailsModal as Mod,
-    ["default"], ["SummaryDetailsValue"]],
   ["creation/_components/score/AiImprovements.tsx", true, oldAiImprovements as Mod, newAiImprovements as Mod,
     ["applyFailureMessage", "changedTheResume", "default", "fixKey", "fixTitle", "humanizeFixId", "requestFailureMessage"], []],
   ["creation/_components/score/BlankValueDialog.tsx", true, oldBlankValueDialog as Mod, newBlankValueDialog as Mod, ["default"], []],
@@ -341,8 +335,8 @@ const baseText = (sub: string): string => {
 };
 
 describe("resume-builder part 6: the remaining builder files (AB#3665)", () => {
-  it("covers all 23 moved files", () => {
-    expect(ITEMS).toHaveLength(23);
+  it("covers the 22 remaining bridged files (SummaryDetailsModal was deleted in Stage 5 D1a, AB#3956)", () => {
+    expect(ITEMS).toHaveLength(22);
   });
 
   it.each(ITEMS)("%s: the leaf is the base file, byte for byte, except the pinned fixes", (sub) => {
@@ -394,7 +388,6 @@ describe("resume-builder part 6: the remaining builder files (AB#3665)", () => {
     expectTypeOf<OldEnhancedAtsScore>().toEqualTypeOf<NewEnhancedAtsScore>();
     expectTypeOf<OldResumeData>().toEqualTypeOf<NewResumeData>();
     expectTypeOf<OldResumeStyle>().toEqualTypeOf<NewResumeStyle>();
-    expectTypeOf<OldSummaryDetailsValue>().toEqualTypeOf<NewSummaryDetailsValue>();
     expectTypeOf<OldBuilderScoreSuggestionsState>().toEqualTypeOf<NewBuilderScoreSuggestionsState>();
     expectTypeOf<OldSummaryDetails>().toEqualTypeOf<NewSummaryDetails>();
     expectTypeOf<OldSummaryLevel>().toEqualTypeOf<NewSummaryLevel>();

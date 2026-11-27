@@ -6,7 +6,7 @@
  * now the alias of the same module). The moved CatalogueTab imports the part-1 templateStyles leaf relatively, so every old-path templateStyles
  * vi.mock / vi.importActual in the 7 tests that load CatalogueTab was repointed to the leaf. This test proves: exact runtime names at base and old === leaf identity;
  * exact bridge texts; exported types identical; relative imports verbatim; leaves = base (+ FIXES); no old-path mock of a bypassed path;
- * those 7 mock the leaf (5 tests that never load CatalogueTab keep the old path, pinned); no product import of the leaves; front door unchanged. Delete together with the bridges in Stage 5.
+ * those 7 mock the leaf (5 tests that never load CatalogueTab keep the old path, pinned); no product import of the leaves; front door unchanged. The AutoPaginator and corporateDomains rows are gone (bridges deleted in Stage 5 D1a).
  */
 import { execFileSync } from "node:child_process";
 import { readFileSync, stage5GitGrep } from "./stage5Undo"; // web Stage 5 (B0): src/ reads come back with the Stage 5 rows put back
@@ -15,21 +15,17 @@ import { dirname, join, normalize } from "node:path";
 import { describe, expect, expectTypeOf, it } from "vitest";
 
 import { undoAB3663 } from "./resumeBuilderRewireAB3663";
-import * as oldAutoPaginator from "@/app/(resume)/builder/creation/_components/templates/AutoPaginator";
 import * as oldCatalogueTab from "@/app/(resume)/builder/creation/_components/templates/CatalogueTab";
 import * as oldSectionOrderPanel from "@/app/(resume)/builder/creation/_components/templates/SectionOrderPanel";
 import * as oldResumeRegionSelect from "@/app/(resume)/builder/creation/_components/ResumeRegionSelect";
 import * as oldSectionLevelRules from "@/app/(resume)/builder/creation/_utils/sectionLevelRules";
 import * as oldSkillsFilterByDomain from "@/app/(resume)/templates/skillsFilterByDomain";
-import * as oldCorporateDomains from "@/app/(resume)/templates/_utils/corporateDomains";
 
-import * as newAutoPaginator from "@/modules/candidate-features/resume-builder/creation/_components/templates/AutoPaginator";
 import * as newCatalogueTab from "@/modules/candidate-features/resume-builder/creation/_components/templates/CatalogueTab";
 import * as newSectionOrderPanel from "@/modules/candidate-features/resume-builder/creation/_components/templates/SectionOrderPanel";
 import * as newResumeRegionSelect from "@/modules/candidate-features/resume-builder/creation/_components/ResumeRegionSelect";
 import * as newSectionLevelRules from "@/modules/candidate-features/resume-builder/creation/_utils/sectionLevelRules";
 import * as newSkillsFilterByDomain from "@/modules/candidate-features/resume-builder/templates/skillsFilterByDomain";
-import * as newCorporateDomains from "@/modules/candidate-features/resume-builder/templates/_utils/corporateDomains";
 import * as resumeBuilder from "@/modules/candidate-features/resume-builder";
 import type { SectionTitleContext as OldSectionTitleContext } from "@/app/(resume)/builder/creation/_utils/sectionLevelRules";
 import type { SectionTitleContext as NewSectionTitleContext } from "@/modules/candidate-features/resume-builder/creation/_utils/sectionLevelRules";
@@ -47,8 +43,6 @@ const marker = (leaf: string) => `// @refactor-bridge ${AB}: moved to src/module
 //  (client bridges re-export them with `export type`)]
 type Item = [string, string, string | null, "c" | "d" | "n", Mod, Mod, string[], string[]];
 const ITEMS: Item[] = [
-  ["app/(resume)/builder/creation/_components/templates/AutoPaginator.tsx", "candidate-features/resume-builder/creation/_components/templates/AutoPaginator.tsx", "\"use client\";", "c", oldAutoPaginator as Mod, newAutoPaginator as Mod,
-    ["default"], []],
   ["app/(resume)/builder/creation/_components/templates/CatalogueTab.tsx", "candidate-features/resume-builder/creation/_components/templates/CatalogueTab.tsx", "\"use client\";", "c", oldCatalogueTab as Mod, newCatalogueTab as Mod,
     ["default"], []],
   ["app/(resume)/builder/creation/_components/templates/SectionOrderPanel.tsx", "candidate-features/resume-builder/creation/_components/templates/SectionOrderPanel.tsx", "\"use client\";", "c", oldSectionOrderPanel as Mod, newSectionOrderPanel as Mod,
@@ -59,8 +53,6 @@ const ITEMS: Item[] = [
     ["LEVEL_ONLY_SECTIONS", "TEMPLATE_ONLY_SECTIONS", "careerLevelOfTemplate", "filterLevelOnlySectionNames", "getSectionDisplayName", "isFresherSelected", "previewSectionOrder", "resolveSectionTitleContext"], []],
   ["app/(resume)/templates/skillsFilterByDomain.ts", "candidate-features/resume-builder/templates/skillsFilterByDomain.ts", null, "n", oldSkillsFilterByDomain as Mod, newSkillsFilterByDomain as Mod,
     ["filterSkillsByDomain", "hasPrintableSkills", "printedSkillKeysForDomain", "templateSkillCategoryLabel"], []],
-  ["app/(resume)/templates/_utils/corporateDomains.ts", "candidate-features/resume-builder/templates/_utils/corporateDomains.ts", null, "n", oldCorporateDomains as Mod, newCorporateDomains as Mod,
-    ["CORPORATE_DOMAINS"], []],
 ];
 
 // the relative imports each moved file had at its old path (byte-identical, so unchanged); missing = none
@@ -132,8 +124,8 @@ const DOOR_NAMES = [
 ];
 
 describe("resume-builder part 5a bridges: templates tab helpers, region select, level rules, skills filter (AB#3530)", () => {
-  it("covers all 7 moved files", () => {
-    expect(ITEMS).toHaveLength(7);
+  it("covers the 5 remaining bridged files (AutoPaginator and corporateDomains were deleted in Stage 5 D1a, AB#3956)", () => {
+    expect(ITEMS).toHaveLength(5);
   });
 
   // the runtime name lists above were taken from the TypeScript checker at base f4b9699f; this pins them to the base tree itself

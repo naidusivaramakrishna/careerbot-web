@@ -7,7 +7,7 @@
  * Proves: (1) every rewired old bridge exports the very same values as its new target (Object.is); (2) the legacy imports that remain in
  * the two modules are exactly the listed ones (shrink only); (3) no test that renders the two modules still mocks an old path they now
  * bypass (transitive import walk; BYPASSED_NEVER_MOCKED); (4) the scans detect a reverted specifier (revert proof).
- * Delete together with the bridges in Stage 5.
+ * Rows leave with the bridges in Stage 5.
  */
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { readFileSync } from "./stage5Undo"; // web Stage 5 (B0): src/ reads come back with the Stage 5 rows put back
@@ -31,6 +31,7 @@ const legacyOf = (src: string) => specifiers(src).filter((s) => LEGACY.test(s));
 const moduleFiles = ROOTS.flatMap(walk).filter((f) => /\.(ts|tsx)$/.test(f));
 
 // [old bridge path, what the two modules import now]
+// (4 rows are gone: JDHighlighter, ResumePreview, jobMatchTemplates and careerLevel, whose bridges were deleted in Stage 5 D1a, AB#3956)
 const REWIRED: Array<[string, string]> = [
   ["@/api/extensionApi", "@/modules/b2c/jobs/doors/extensionApi"],
   ["@/api/layoutOptions", "@/modules/candidate-features/resume-core/doors/layoutOptions"],
@@ -38,9 +39,6 @@ const REWIRED: Array<[string, string]> = [
   ["@/app/(jobs)/jobmatch/_components/analysis/analysisDraft", "@/modules/b2c/jobmatch/analysis/analysisDraft"],
   ["@/app/(jobs)/jobmatch/_components/analysis/resultsSummary", "@/modules/b2c/jobmatch/analysis/resultsSummary"],
   ["@/app/(jobs)/jobmatch/_components/analysis/sectionItems", "@/modules/b2c/jobmatch/analysis/sectionItems"],
-  ["@/app/(jobs)/jobmatch/_components/highlighter/JDHighlighter", "@/modules/b2c/jobmatch/highlighter/JDHighlighter"],
-  ["@/app/(jobs)/jobmatch/_components/resume/ResumePreview", "@/modules/b2c/jobmatch/resume/ResumePreview"],
-  ["@/app/(jobs)/jobmatch/_components/resume/jobMatchTemplates", "@/modules/b2c/jobmatch/resume/jobMatchTemplates"],
   ["@/app/(jobs)/jobmatch/_components/ui/LoadingAnimation", "@/modules/b2c/jobmatch/ui/LoadingAnimation"],
   ["@/app/(resume)/builder/creation/_utils/scoreSectionRouting", "@/modules/candidate-features/resume-builder/doors/scoreSectionRouting"],
   ["@/app/(resume)/builder/creation/_utils/templateStyles", "@/modules/candidate-features/resume-builder/doors/templateStyles"],
@@ -48,7 +46,6 @@ const REWIRED: Array<[string, string]> = [
   ["@/app/(resume)/templates/Template2", "@/modules/candidate-features/resume-builder/doors/Template2"],
   ["@/app/(resume)/templates/Template3", "@/modules/candidate-features/resume-builder/doors/Template3"],
   ["@/app/(resume)/templates/Template4", "@/modules/candidate-features/resume-builder/doors/Template4"],
-  ["@/app/(resume)/templates/_utils/careerLevel", "@/modules/candidate-features/resume-builder/doors/careerLevel"],
   ["@/app/(resume)/templates/_utils/domainSectionOrder", "@/modules/candidate-features/resume-builder/doors/domainSectionOrder"],
   ["@/app/browse-templates/_components/CatalogueThumbnail", "@/modules/candidate-features/resume-builder/doors/CatalogueThumbnail"],
   ["@/components/SignUpModal", "@/modules/foundation/session-ui/doors/SignUpModal"],
