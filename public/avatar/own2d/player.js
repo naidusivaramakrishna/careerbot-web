@@ -32,7 +32,7 @@
   const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let weights = {}, target = 'base_closed', heldShape = null;
   let blink = 0, nextBlinkAt = 0, blinkStart = -1;
-  let lastDraw = 0, frameTimes = [], fps = 0, p95 = 0, frameCount = 0, rafId = 0;
+  let lastDraw = 0, frameTimes = [], fullRateTimes = [], fullRateCount = 0, lastRateMs = 1000 / 30, fps = 0, p95 = 0, frameCount = 0, rafId = 0;
 
   // ---------- telemetry (numbers only: never audio, text or images) ----------
   const T0 = performance.now();
@@ -168,9 +168,29 @@
   // ---------- audio ----------
   // The avatar never plays sound itself in production: it LISTENS to the page's existing voice node.
   // attach() puts a short delay on the audible path so the lips (which need ~70 ms to react) lead the voice.
-  let lips = null, analyser = null, timeBuf = null, link = null, destroyed = false, lastQuestion = '';
+  let lips = null, analyser = null, timeBuf = null, link = null, destroyed = false, lastQuestion = '', lastClosing = '';
+  const CLOSING_RE = /\b(thank you for your time|thanks for your time|all the best|good luck|goodbye|good bye|have a (great|good|nice) day)\b/i;
   // Test-page tuning (sliders). Defaults = production behaviour.
-  const TUNE_DEFAULT = { voice: 1, mouth: 1, open: 1, leadMs: 110, volume: 1 };
+  // glanceMode (eyes, since 27 Nov 2026):
+  //   'human'  (default) = like a real interviewer on a video call: eye contact most of the time; while listening a rare,
+  //            slow look DOWN as if noting (at most every 15-20 s); while speaking at most ONE slow, small look down at the
+  //            start of a turn (as if recalling); gentle look up-aside while thinking. No sideways looks (see below).
+  //            Every look-away is small and slow (300 ms ease), never a fast left-right dart.
+  //   'off'    = eye contact only (thinking look kept).
+  //   'legacy' = the old random glances (quick 90 ms darts left/right/down every 5-10 s).
+  // warmth: 1 = greeting smile on the first sentence, acknowledgement smile + nod when the student finishes an answer,
+  //         warm smile on the closing line (react('closing') or a goodbye caption). 0 = old smiles only.
+  // steady: 1 = mouth filter on (at most one mouth picture per frame); 0 = old direct mouth (for comparison only).
+  // Test page: ?glanceMode=off|legacy, ?warmth=0, ?steady=0. Embedded pages: CareerBOTAvatarConfig.glanceMode / .warmth / .steady.
+  const GLANCE_MODES = ['human', 'off', 'legacy'];
+  // mouthCap: mouth pictures per 30 fps frame (1 = default; 1.5 = livelier, a little less smooth)
+  const TUNE_DEFAULT = { voice: 1, mouth: 1, open: 1, leadMs: 110, volume: 1, glanceMode: 'human', warmth: 1, steady: 1, mouthCap: 1 };
+  const num = (v, d) => (v === undefined || v === null || v === '' || !isFinite(+v) ? d : +v);
+  const pickMode = (v) => (GLANCE_MODES.includes(String(v).toLowerCase()) ? String(v).toLowerCase() : 'human');
+  TUNE_DEFAULT.glanceMode = pickMode(CFG.glanceMode ?? params.get('glanceMode'));
+  TUNE_DEFAULT.warmth = num(CFG.warmth ?? params.get('warmth'), 1);
+  TUNE_DEFAULT.steady = num(CFG.steady ?? params.get('steady'), 1);
+  TUNE_DEFAULT.mouthCap = clamp(num(CFG.mouthCap ?? params.get('mouthCap'), 1), 0.5, 3);
   const tune = { ...TUNE_DEFAULT };
   let baseSpring = null;
   function applyMouthSpeed() {
@@ -205,7 +225,9 @@
     listenNode.connect(analyser);                         // listen only: the analyser is not connected to the speakers
     let delay = null;
     if (delayMs > 0) {
-      if (!opts.routeOwned) { try { sourceNode.disconnect(context.destination); } catch (e) { /* was not connected directly */ } }
+      // Always drop a direct route first: the page's own (routeOwned false) or the one an earlier detach() restored
+      // (routeOwned true). Skipping it for routeOwned made attach -> detach -> attach play the voice twice.
+      try { sourceNode.disconnect(context.destination); } catch (e) { /* was not connected directly */ }
       delay = context.createDelay(1);
       delay.delayTime.value = delayMs / 1000;
       sourceNode.connect(delay); delay.connect(context.destination);   // still ONE audible route, just later
@@ -241,7 +263,7 @@
   }
 
   // interviewer_interrupted / end of interview: close the mouth now and forget old loudness.
-  function interrupt() { if (lips) lips.reset(); jaw = 0; setState('Listening'); }
+  function interrupt() { if (lips) lips.reset(); if (mouthFilter) mouthFilter.reset(); jaw = 0; closingPending = greetPending = false; setState('Listening'); }
 
   function analyse(dt) {
     if (!analyser || !lips) return { open: 0, ee: 0, oo: 0 };
@@ -337,31 +359,40 @@
 
   // Smile: only when the mouth is at rest. Triggered by events (react('smile'): greeting, "Great", encouragement)
   // and, while listening, an occasional soft smile every 9-18 s. Never driven by loudness.
-  let smileLevel = 0, smileUntil = 0, smileStrength = 0.7, quietSince = 0, nextIdleSmile = performance.now() + 9000;
+  let smileLevel = 0, smileUntil = 0, smileStrength = 0.7, quietSince = 0, nextIdleSmile = performance.now() + 9000, smileCount = 0;
+  // smiles only show while the mouth is (nearly) closed (updateMouth fades them out as the mouth opens): no fight with lip shapes
+  function warmSmile(now, ms, strength) {
+    smileStrength = now < smileUntil ? Math.max(smileStrength, strength) : strength;   // never weaken a smile already on
+    smileUntil = Math.max(smileUntil, now + ms); smileCount++;
+  }
   function react(kind = 'smile', ms = 2000) {
     const now = performance.now();
-    if (kind === 'smile') { smileUntil = now + ms; smileStrength = 0.75; }
+    if (kind === 'smile') { smileUntil = now + ms; smileStrength = 0.75; smileCount++; }
     else if (kind === 'question') {                                       // eyebrows lift briefly, at most every 6 s
       if (now - lastBrowAt > 6000) { browsUntil = now + Math.min(ms, 800); lastBrowAt = now; glance = null; }   // eyes back to the student
     }
     else if (kind === 'nod') nodNow(1);
+    else if (kind === 'closing') { closingPending = true; closingSawSpeech = mode === 'speaking'; closingAt = now; }   // goodbye: smile once the last words are spoken
   }
   function updateSmile(now, dt) {
     if (jaw > 0.03) quietSince = now;
     if (!reducedMotion && now - quietSince > 2000 && now > nextIdleSmile && now > smileUntil) {
-      smileUntil = now + 1600; smileStrength = 0.45; nextIdleSmile = now + 9000 + Math.random() * 9000;
+      smileUntil = now + 1600; smileStrength = 0.45; nextIdleSmile = now + 9000 + Math.random() * 9000; smileCount++;
     }
     const want = now < smileUntil ? smileStrength : 0;
     smileLevel += (want - smileLevel) * (1 - Math.exp(-dt / 260));      // smiles grow and fade gently
   }
 
   // ---------- behaviour: speaking / listening / thinking / idle ----------
-  // speaking  = interviewer voice active        -> eye contact, short glances away, gentle head rhythm
+  // speaking  = interviewer voice active        -> eye contact (one slow recall look at a turn start), gentle head rhythm
   // listening = student talking (studentSpeaking) -> eye contact, small nods, nod when the student pauses
   // thinking  = student finished, interviewer not yet speaking -> look up and aside, slight head tilt
   let lastSpeechAt = -1e9, studentActiveUntil = 0, studentStart = 0, lastStudentEnd = -1e9, studentWasActive = false;
   let gazeW = { look_left: 0, look_right: 0, look_down: 0, look_think: 0 }, glance = null, nextGlanceAt = performance.now() + 6000;
   let lastBrowAt = -1e9, browsW = 0, browsUntil = 0, nodStart = -1, nodAmp = 1, nextListenNod = 0, mode = 'idle';
+  // 'human' gaze state: turn-start look, rare note-taking look down. Looks go DOWN only: a half-blended sideways eye
+  // picture shows a faint double iris (picture check 27 Nov 2026), and down never reads as left-right darting.
+  let speakEndAt = -1e9, prevMode = 'idle', turnLook = null, nextNoteAt = 0, greeted = false, greetPending = false, closingPending = false, closingSawSpeech = false, closingAt = 0, answerStart = 0, answerAcked = true, lookCount = { speaking: 0, listening: 0, idle: 0 };
   const rnd = (a, b) => a + Math.random() * (b - a);
 
   function studentSpeaking(level) {                 // page calls this with the student's mic level (0..1), ~10x per second
@@ -374,9 +405,17 @@
   function updateBehaviour(now, dt) {
     if (jaw > 0.03) lastSpeechAt = now;
     const studentActive = now < studentActiveUntil;
+    // an ANSWER = student talk with no silence longer than 1.2 s (a thinking pause inside an answer is not its end)
+    if (studentActive && !studentWasActive && now - lastStudentEnd > 1200) { answerStart = now; answerAcked = false; }
     if (studentWasActive && !studentActive) {        // student just paused: acknowledge with a nod (most of the time)
       lastStudentEnd = now;
-      if (now - studentStart > 1200 && Math.random() < 0.7) nodNow(1);
+      if (!(tune.warmth > 0) && now - studentStart > 1200 && Math.random() < 0.7) nodNow(1);
+    }
+    // warmth: the answer really ended (1.2 s quiet) after 2+ s of answering: small nod + acknowledgement smile, once
+    // (1.8 s quiet for the ack vs 1.2 s to start a new answer: a thinking pause inside an answer is less likely to be acked)
+    if (tune.warmth > 0 && !studentActive && !answerAcked && answerStart > 0 && now - lastStudentEnd >= 1800 &&
+        lastStudentEnd - answerStart > 2000 && lastStudentEnd > lastSpeechAt) {
+      answerAcked = true; nodNow(1); warmSmile(now, 1400, 0.5);
     }
     studentWasActive = studentActive;
     mode = now - lastSpeechAt < 800 ? 'speaking' : studentActive ? 'listening'
@@ -384,21 +423,54 @@
     if (mode === 'listening' && now - studentStart > 1500 && now > nextListenNod) {   // small nods while listening
       nodNow(0.55); nextListenNod = now + rnd(3500, 6500);
     }
+    // a new speaking TURN = voice starts after at least 1.5 s of not speaking (a breath inside a turn is not a new turn)
+    if (prevMode === 'speaking' && mode !== 'speaking') speakEndAt = now;
+    const turnStart = mode === 'speaking' && prevMode !== 'speaking' && now - speakEndAt > 1500;
+    // greeting: warm smile when her first sentence ends (smiles stay off while she talks, see updateMouth)
+    if (turnStart && !greeted) { greeted = true; greetPending = tune.warmth > 0; }
+    if (mode !== 'speaking' && prevMode === 'speaking' && greetPending) { greetPending = false; warmSmile(now, 2200, 0.75); }
+    // closing line: the warm smile starts when the closing sentence has been spoken (or now, if she is not talking)
+    // (the caption may arrive before the voice: wait for the closing sentence to be spoken; if no voice comes in 1.5 s, smile anyway)
+    if (closingPending && mode === 'speaking') closingSawSpeech = true;
+    if (closingPending && mode !== 'speaking' && (closingSawSpeech || now - closingAt > 1500)) {
+      closingPending = false; smileUntil = now + 4000; smileStrength = 0.85; smileCount++;
+    }
+    if (mode === 'listening' && prevMode !== 'listening' && nextNoteAt < now) nextNoteAt = now + rnd(4000, 9000);
+    prevMode = mode;
 
-    // gaze: hold eye contact, glance away briefly now and then; look up-aside while thinking
+    // gaze: see tune.glanceMode. Quick random sideways glances read as "eyes moving", so they are gone by default.
     let want = null, strength = 0;
     if (mode === 'thinking') { want = 'look_think'; strength = 0.85; glance = null; }
+    else if (tune.glanceMode === 'human') {
+      // speaking: at most ONE slow look aside/down at the start of a turn (as if recalling), then eye contact
+      if (turnStart && Math.random() < 0.7) {
+        turnLook = { name: 'look_down', at: now + rnd(250, 600), len: rnd(500, 800) };
+      }
+      if (mode !== 'speaking') turnLook = null;
+      if (turnLook && !glance && now >= turnLook.at) {
+        if (browsW < 0.1) { glance = { name: turnLook.name, until: now + turnLook.len, strength: 0.5 }; lookCount.speaking++; turnLook = null; }
+        else if (now > turnLook.at + 1500) turnLook = null;                      // eyebrows still up (question): skip it
+      }
+      // listening: a rare, slow look down as if noting (at most every 15-20 s)
+      if (mode === 'listening' && !glance && now > nextNoteAt && now - studentStart > 3000 && browsW < 0.1) {
+        glance = { name: 'look_down', until: now + rnd(600, 1000), strength: 0.45 }; nextNoteAt = now + rnd(15000, 20000); lookCount.listening++;
+      }
+      if (glance && (now > glance.until || (mode !== 'speaking' && mode !== 'listening'))) glance = null;
+      if (glance) { want = glance.name; strength = glance.strength; }
+    }
+    else if (tune.glanceMode !== 'legacy') { glance = null; }
     else {
       if (!glance && now > nextGlanceAt && browsW < 0.1) {   // no glance while the eyebrows are up
         // mostly sideways; looking down is rare (can read as bored)
         const pool = mode === 'speaking' ? ['look_left', 'look_right', 'look_left', 'look_right', 'look_down'] : mode === 'listening' ? ['look_down'] : ['look_left', 'look_right'];
-        if (mode !== 'listening' || Math.random() < 0.2) glance = { name: pool[Math.floor(Math.random() * pool.length)], until: now + rnd(200, 600) };
+        if (mode !== 'listening' || Math.random() < 0.2) { glance = { name: pool[Math.floor(Math.random() * pool.length)], until: now + rnd(200, 600) }; lookCount[mode in lookCount ? mode : 'idle']++; }
         nextGlanceAt = now + (mode === 'listening' ? rnd(6000, 10000) : rnd(5000, 10000));
       }
       if (glance && now > glance.until) glance = null;
       if (glance) { want = glance.name; strength = 0.7; }
     }
-    const kg = 1 - Math.exp(-dt / 90);                // eyes move quickly (saccade-like)
+    // legacy glances: quick saccade (90 ms). 'human' / 'off': every look-away eases in and back slowly (300 ms).
+    const kg = 1 - Math.exp(-dt / (tune.glanceMode === 'legacy' ? 90 : 300));
     for (const n of Object.keys(gazeW)) gazeW[n] += ((n === want ? strength : 0) - gazeW[n]) * kg;
     browsW += ((now < browsUntil ? 0.55 : 0) - browsW) * (1 - Math.exp(-dt / 150));
   }
@@ -410,7 +482,7 @@
     return Math.sin(Math.PI * t) * nodAmp;
   }
 
-  let jaw = 0, eeS = 0, ooS = 0, fvS = 0;
+  let jaw = 0, eeS = 0, ooS = 0, fvS = 0, mouthFilter = null, smileGate = 1;
   function updateMouth(now, dt) {
     if (heldShape) {                                      // checking one shape by hand
       const k = 1 - Math.exp(-dt / 60);
@@ -421,6 +493,13 @@
     const out = lips ? lips.step(a, dt) : { jaw: 0, ee: 0, oo: 0 };
     // jawScale (per face set, patches.json): sets with bigger mouth steps open less far, so the mouth does not jump
     jaw = Math.min(1, out.jaw * tune.open * ((meta && meta.jawScale) || 1)); eeS = out.ee; ooS = out.oo; fvS = out.fv || 0;
+    // mouth filter (lipsync.js): at most one ladder picture per 30 fps frame, faster only for "m"/"p"/"b" closures,
+    // tiny turnarounds ignored. Without it the mouth jumped 2-3 pictures in one frame (looked like shaking lips).
+    if (tune.steady > 0 && typeof createMouthFilter === 'function') {
+      if (!mouthFilter || mouthFilter.cfg.steps !== ladder.length - 1) mouthFilter = createMouthFilter({ steps: ladder.length - 1 });
+      mouthFilter.cfg.maxUp = mouthFilter.cfg.maxDown = clamp(tune.mouthCap, 0.5, 3);
+      jaw = mouthFilter.step(jaw, dt, out.seal);
+    } else mouthFilter = null;
 
     const w = {}; for (const m of available) w[m] = 0;
     // openness -> position on the ladder [closed, open_1..open_N]; blend only the two nearest steps
@@ -444,7 +523,9 @@
     }
     // smile blends in only while the mouth is (nearly) closed, fading out as speech opens the mouth
     if (w.mouth_smile !== undefined) {
-      const sm = smileLevel * clamp(1 - jaw * 6, 0, 1);
+      // slow gate (250 ms) instead of the instant mouth opening: the smile must not flicker at every syllable
+      smileGate += ((mode === 'speaking' || jaw > 0.03 ? 0 : 1) - smileGate) * (1 - Math.exp(-dt / 250));
+      const sm = smileLevel * smileGate * clamp(1 - jaw * 6, 0, 1);
       if (sm > 0.002) { for (const m of available) if (m !== 'mouth_smile') w[m] *= (1 - sm); w.mouth_smile = sm; }
     }
     for (const m of available) weights[m] = w[m];
@@ -520,6 +601,10 @@
     const dt = lastDraw ? Math.min(100, now - lastDraw) : FRAME_MS;
     lastDraw = now; frameCount++;
     frameTimes.push(dt); if (frameTimes.length > 150) frameTimes.shift();
+    // Only frames drawn at the full rate tell whether the phone is slow. Idle frames are 66 ms ON PURPOSE (15 fps);
+    // counting them made p95 > 55 after every quiet spell, so the next sentence started at 20 fps.
+    if (lastRateMs < 40) { fullRateTimes.push(dt); fullRateCount++; if (fullRateTimes.length > 150) fullRateTimes.shift(); }
+    lastRateMs = FRAME_MS;
 
     updateBlink(now);
     updateBehaviour(now, dt);
@@ -568,7 +653,8 @@
     if (frameTimes.length > 30 && Math.round(now / 1000) !== Math.round((now - dt) / 1000)) {
       const sorted = [...frameTimes].sort((a, b) => a - b);
       fps = 1000 / (frameTimes.reduce((a, b) => a + b, 0) / frameTimes.length);
-      p95 = sorted[Math.floor(sorted.length * 0.95)];
+      const full = [...fullRateTimes].sort((a, b) => a - b);  // slow-phone check: full-rate frames only (see above)
+      p95 = full.length >= 30 ? full[Math.floor(full.length * 0.95)] : 0;
       if ($('fps')) $('fps').textContent = fps.toFixed(0);
       const p50 = sorted[Math.floor(sorted.length * 0.5)];
       if (teleOn) { tele.fpsP50 = +(1000 / p50).toFixed(1); tele.fpsP95ms = +p95.toFixed(1); }
@@ -644,17 +730,28 @@
     blinkNow() { blinkStart = performance.now(); },   // test hook
     blinkCurve,             // test hook
     getTune: () => ({ ...tune, openHz: lips && lips.cfg.openHz }),   // test hook
+    setTune(t) {           // test page / tests
+      for (const k of Object.keys(t || {})) {
+        if (k === 'glanceMode') tune.glanceMode = pickMode(t[k]);
+        else if (k in tune) tune[k] = num(t[k], tune[k]);
+      }
+      applyTune();
+    },
     react,                  // react('smile' | 'question' | 'nod') on greetings / encouragement (event-based, not loudness)
     interrupt,              // on interviewer_interrupted, session end, reconnect
     setCaption(text) {     // re-check caption fits; a question lifts the eyebrows once
       const el = $('caption'); if (el) el.textContent = text; fitStage();
       if (/\?\s*$/.test(String(text)) && text !== lastQuestion) { lastQuestion = text; react('question'); }
+      // closing line ("Thank you for your time", "All the best", "Good luck", "Goodbye"): warm smile once.
+      // Only the last 60 characters are checked (a goodbye phrase early in a long line is missed; questions never match).
+      const t = String(text).trim();
+      if (tune.warmth > 0 && !/\?\s*$/.test(t) && CLOSING_RE.test(t.slice(-60)) && text !== lastClosing) { lastClosing = text; react('closing'); }
     },
     studentSpeaking,        // page: student's mic level 0..1 (~10x/s) -> listening nods, thinking pose after
-    getBehaviour: () => ({ mode, gaze: { ...gazeW }, brows: browsW, nodding: nodStart >= 0, nodCount }),
+    getBehaviour: () => ({ mode, gaze: { ...gazeW }, brows: browsW, nodding: nodStart >= 0, nodCount, smile: smileLevel, smileCount, lookCount: { ...lookCount }, glanceMode: tune.glanceMode }),
     feedPCM16,              // demo page only: play PCM16 24 kHz chunks through the demo audio path
     stop: stopDemo,         // demo page only
-    getStats: () => ({ assets: ASSETS, fps, p95, frames: frameCount, blink, smile: smileLevel, shapes: available.length, mouth: target, fallback, running: !!rafId,
+    getStats: () => ({ assets: ASSETS, fps, p95, frames: frameCount, fullRateFrames: fullRateCount, blink, smile: smileLevel, shapes: available.length, mouth: target, fallback, running: !!rafId,
                        headMotion: !!layers && !reducedMotion, pose, body, shoulders: !!(layers && layers.torso) }),
     getAudioInfo: () => ({ attached: !!link, audioDelayMs: link ? link.delayMs : null }),
     setPaused,              // page: true while the avatar's tile is hidden (no drawing, no battery use)

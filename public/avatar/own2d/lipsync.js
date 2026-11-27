@@ -126,13 +126,40 @@
       // f/v lip tuck: only after 2 frames in a row (one mixed frame at a vowel/"s" boundary is not an "f"), then quick in/out
       fvRun = feat.fv ? fvRun + 1 : 0;
       fv += ((fvRun >= 2 ? 1 : 0) - fv) * (1 - Math.exp(-dtMs / 25));
-      return { jaw, ee, oo, fv };
+      // seal = lips are being pressed shut for "m" or held shut for "p"/"b": the mouth filter lets them close fast
+      return { jaw, ee, oo, fv, seal: holdMs > 0 || nasalMs > 0 };
     }
 
     function reset() { closedMs = 0; holdMs = 0; hist = [0, 0, 0]; peakDb = -50; localDb = -50; target = 0; jaw = 0; vel = 0; ee = 0; oo = 0; fv = 0; held = 0; nasalMs = 0; fvRun = 0; }
     return { features, step, reset, cfg, dbg };
   }
 
-  if (typeof module !== 'undefined' && module.exports) module.exports = { createLipSync };
-  else root.createLipSync = createLipSync;
+  // Mouth filter: sits between the lip engine and the face pictures. It works in LADDER STEPS (one step = one
+  // picture on the open_1..open_N ladder), because a jump of several pictures in one frame is what looks like shaking.
+  //   - hard cap: at most maxUp / maxDown steps per 30 fps frame (scaled by frame time, so 20 fps phones move the same speed)
+  //   - "m"/"p"/"b" (seal from the lip engine): lips may close faster, so a fast "m" still meets
+  //   - dead zone: a tiny move that would turn the mouth round (open -> close -> open) is ignored; it reads as trembling
+  // Shapes are never added up: the filter only moves one number (the opening); the player blends the two nearest pictures.
+  function createMouthFilter(opts = {}) {
+    const cfg = { steps: 12, maxUp: 1, maxDown: 1, maxSeal: 3, deadSteps: 0.35, frameMs: 1000 / 30, ...opts };
+    let y = 0, dir = 0;
+    function step(x, dtMs, seal) {
+      const s = 1 / Math.max(1, cfg.steps), k = clamp(dtMs, 0, 60) / cfg.frameMs;
+      if (x < 0.5 * s) x = 0;                 // under half a picture = closed (the dead zone must never hold the lips apart)
+      let d = clamp(x, 0, 1) - y;
+      const sg = Math.sign(d);
+      // dead zone only for turnarounds that are small AND not a real closure (target 0 always closes)
+      if (sg && dir && sg !== dir && Math.abs(d) < cfg.deadSteps * s && x > 0) d = 0;
+      const up = cfg.maxUp * s * k, down = (seal ? Math.max(cfg.maxDown, cfg.maxSeal) : cfg.maxDown) * s * k;
+      d = clamp(d, -down, up);
+      if (Math.abs(d) > 1e-6) dir = Math.sign(d);
+      y = clamp(y + d, 0, 1);
+      return y;
+    }
+    function reset() { y = 0; dir = 0; }
+    return { step, reset, cfg, get value() { return y; } };
+  }
+
+  if (typeof module !== 'undefined' && module.exports) module.exports = { createLipSync, createMouthFilter };
+  else { root.createLipSync = createLipSync; root.createMouthFilter = createMouthFilter; }
 })(typeof self !== 'undefined' ? self : this);
