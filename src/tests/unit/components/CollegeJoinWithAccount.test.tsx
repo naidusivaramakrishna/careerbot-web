@@ -14,7 +14,7 @@ vi.mock('@/modules/college/institution/api/institutionApi', async () => {
 const refreshMemberships = vi.fn(async () => {});
 vi.mock('@/modules/college/institution/context/InstitutionContext', () => ({ useInstitution: () => ({ refreshMemberships }) }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
-vi.mock('@/modules/b2c/app-shell/components/Header', () => ({ default: () => null }));
+vi.mock('@/components/layout/Header', () => ({ default: () => null }));
 
 import JoinWithAccount from '@/app/institution/join/JoinWithAccount';
 
