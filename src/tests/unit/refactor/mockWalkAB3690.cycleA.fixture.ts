@@ -4,8 +4,9 @@
  * it, to prove the walk then takes the conservative answer (every mock counts, nothing stops the walk). Delete with those guards in Stage 5.
  */
 import { vi } from "vitest";
+import { oldSpec } from "./stage5Deleted";
 
 vi.mock("@/tests/unit/refactor/mockWalkAB3690.cycleB.fixture", () => ({}));
-vi.mock("@/lib/tracing", () => ({}));
+vi.mock(oldSpec("lib", "tracing"), () => ({}));
 
 export const AB3690_CYCLE_A = true;

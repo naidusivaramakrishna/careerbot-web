@@ -22,6 +22,7 @@ import oldAISuggestions from "@/app/(resume)/builder/creation/_components/editor
 import doorAISuggestions from "@/modules/candidate-features/resume-builder/doors/AISuggestions";
 import * as oldCtx from "@/app/(resume)/builder/creation/_components/editor/InlineEditorContext";
 import * as doorCtx from "@/modules/candidate-features/resume-builder/doors/InlineEditorContext";
+import { isStage5Deleted, oldSpec, pathOf } from "./stage5Deleted";
 
 const SRC = join(process.cwd(), "src");
 const read = (p: string) => readFileSync(join(SRC, p), "utf8").replace(/\r\n/g, "\n");
@@ -29,18 +30,13 @@ const PROFILE = "modules/candidate-features/profile/";
 const RBD = "@/modules/candidate-features/resume-builder/doors";
 
 describe("profile finish pass 2 (AB#3800)", () => {
-  it("Richtexteditor: old path, door and leaf are the same component", () => {
+  it("Richtexteditor: door and leaf are the same component (the old path was deleted in Stage 5 D1c, AB#3964)", () => {
     expect(typeof leafRichTextEditor).toBe("function");
-    expect(Object.is(oldRichTextEditor, leafRichTextEditor)).toBe(true);
     expect(Object.is(doorRichTextEditor, leafRichTextEditor)).toBe(true);
   });
 
-  it("Richtexteditor: old path is a one-line bridge, leaf uses the utils door", () => {
-    const bridge = read("components/common/Richtexteditor.tsx").trim().split("\n");
-    expect(bridge).toEqual([
-      "// @refactor-bridge AB#3800: moved to src/modules/foundation/ui/Richtexteditor.tsx - delete in Stage 5",
-      'export { default } from "@/modules/foundation/ui/Richtexteditor";',
-    ]);
+  it("Richtexteditor: the old path is deleted (Stage 5 D1c, AB#3964); the leaf uses the utils door", () => {
+    expect(isStage5Deleted(pathOf("src", "components", "common", "Richtexteditor.tsx"))).toBe(true);
     const leaf = read("modules/foundation/ui/Richtexteditor.tsx");
     expect(leaf).toContain('import { setSafeInnerHTML } from "@/modules/foundation/utils/doors/setSafeInnerHTML";');
     expect(leaf).not.toContain("@/lib/");
@@ -84,7 +80,7 @@ describe("profile finish pass 2 (AB#3800)", () => {
     for (const [file] of LINES) {
       const text = read(PROFILE + file);
       expect(text).not.toMatch(/@\/app\/\(resume\)\/builder/);
-      expect(text).not.toContain("@/components/common/Richtexteditor");
+      expect(text).not.toContain(oldSpec("components", "common", "Richtexteditor"));
       expect(text).not.toContain("@/lib/logger");
     }
   });

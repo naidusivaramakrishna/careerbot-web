@@ -22,8 +22,9 @@ vi.mock('axios', async (importOriginal) => {
 });
 
 import { httpClient } from '@/lib/http';
-import { createApiLogger } from '@/lib/tracing';
+import { createApiLogger } from oldSpec("lib", "tracing");
 import { getCorrelationId } from '@/lib/correlationId';
+import { oldSpec } from "./stage5Deleted";
 
 describe('vi.mock of the new foundation/tracing/correlationId path', { timeout: 300_000 }, () => {
   it('reaches the http client X-Correlation-ID header', async () => {

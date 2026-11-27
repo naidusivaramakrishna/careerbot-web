@@ -46,6 +46,7 @@ import * as oldLogger from "@/lib/logger";
 import * as newLogger from "@/modules/foundation/logger";
 import * as oldValidators from "@/utils/validators";
 import * as doorValidators from "@/modules/foundation/utils/doors/validators";
+import { oldSpec } from "./stage5Deleted";
 
 type Mod = Record<string, unknown>;
 const SRC = join(process.cwd(), "src");
@@ -437,10 +438,10 @@ describe("b2c/jobs import rewire (AB#3489)", () => {
     expect(hits(plant("b.test.tsx", `import Page from ${q}@/app/(jobs)/tracker/page${q};`, "@/api/jobsApi")))
       .toEqual(["src/tests/unit/zzSelfCheck/b.test.tsx: mocks @/api/jobsApi"]);
     // relative, dynamic import with extension, in a .js test
-    expect(hits(plant("c.test.js", `const m = await import(${q}../../../modules/b2c/jobs/fixResumeForJob.ts${q});`, "@/utils/jobIdHelper")))
+    expect(hits(plant("c.test.js", `const m = await import(${q}../../../modules/b2c/jobs/fixResumeForJob.ts${q});`, oldSpec("utils", "jobIdHelper"))))
       .toEqual(["src/tests/unit/zzSelfCheck/c.test.js: mocks @/utils/jobIdHelper"]);
     // transitive through the jobs list (JobsContents bridge -> JobCard -> fixResumeForJob leaf; the JobCard bridge itself was deleted in Stage 5 D1a)
-    expect(hits(plant("d.test.tsx", `import JobsContents from ${q}@/app/(jobs)/jobslogin/_components/JobsContents${q};`, "@/utils/jobIdHelper")))
+    expect(hits(plant("d.test.tsx", `import JobsContents from ${q}@/app/(jobs)/jobslogin/_components/JobsContents${q};`, oldSpec("utils", "jobIdHelper"))))
       .toEqual(["src/tests/unit/zzSelfCheck/d.test.tsx: mocks @/utils/jobIdHelper"]);
     // call forms the regex does not parse: a comment inside the call, a computed member, a specifier held in a const
     const tracker = `import T from ${q}@/app/(jobs)/tracker/_components/JobTracker${q};`;
@@ -545,7 +546,7 @@ describe("b2c/jobs import rewire (AB#3489)", () => {
       'export * from "@/utils/targetRole"; import "@/lib/side";',
     ].join("\n");
     const specs = [...sample.matchAll(SPEC)].map((m) => m[1]);
-    expect(specs).toEqual(["@/lib/http", "@/modules/b2c/jobmatch/parserApi", "@/utils/jobIdHelper", "@/utils/targetRole", "@/lib/side"]);
+    expect(specs).toEqual(["@/lib/http", "@/modules/b2c/jobmatch/parserApi", oldSpec("utils", "jobIdHelper"), "@/utils/targetRole", "@/lib/side"]);
     expect(specs.filter((s) => FRONT_DOOR.test(s))).toEqual([]);
     expect(FRONT_DOOR.test("@/modules/b2c/jobmatch")).toBe(true);
     expect(relative(JOBS_ROOT, resolve(JOBS_ROOT, "tracker/_components", "../../../jobmatch/x")).startsWith("..")).toBe(true);

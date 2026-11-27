@@ -34,6 +34,7 @@ import * as nAccount from "@/modules/foundation/session/accountChange";
 import * as dReset from "@/modules/foundation/session/doors/resumeNavMemoryReset";
 import * as dAccount from "@/modules/foundation/session/doors/accountChange";
 import * as session from "@/modules/foundation/session";
+import { oldSpec } from "./stage5Deleted";
 
 type Mod = Record<string, unknown>;
 const read = (p: string) => readFileSync(join(SRC, p), "utf8");
@@ -108,9 +109,9 @@ const STATE: Array<[RegExp, string]> = [
 // changed file -> the old specifiers it imported at base and no longer imports (a vi.mock of one of these in a test that reaches the file
 // would silently stop replacing what the file loads)
 const BYPASSED_BY: Record<string, string[]> = {
-  [NAV_LEAF]: ["@/lib/accountChange", "@/lib/atsAnalysisStore", "@/lib/resumeNavMemoryReset"],
+  [NAV_LEAF]: ["@/lib/accountChange", "@/lib/atsAnalysisStore", oldSpec("lib", "resumeNavMemoryReset")],
   [RESET_LEAF]: ["@/lib/accountChange"],
-  [AUTH_LEAF]: ["@/lib/resumeNavMemoryReset"],
+  [AUTH_LEAF]: [oldSpec("lib", "resumeNavMemoryReset")],
 };
 // tests repointed to a leaf: none (no test mocked a bypassed old path at base)
 const LEAF_MOCKERS: Array<[string, Array<[string, string]>]> = [];
@@ -205,7 +206,7 @@ describe("web session step 1: resume nav memory moves (AB#3805)", () => {
 
   it("revert proof: the scans flag a reverted specifier and a vacuous old-path mock", () => {
     const reverted = read(NAV_LEAF).replace(`from "${DOOR_RESET}";`, `from "@/lib/resumeNavMemoryReset";`);
-    expect(factsOf(abs(NAV_LEAF), reverted).loads).toContain("@/lib/resumeNavMemoryReset");
+    expect(factsOf(abs(NAV_LEAF), reverted).loads).toContain(oldSpec("lib", "resumeNavMemoryReset"));
     expect(sha(read(NAV_LEAF).replace("const ATS_ENTRY_PATH", "const ATS_ENTRY_PATH_X"))).not.toBe(PURE[0][1]);
     const fake = abs("tests/unit/synthetic.test.ts");
     const useNav = `import { recordAtsVisit } from "@/lib/resumeNavMemory";`;
@@ -256,7 +257,7 @@ describe("web session step 1: one module instance at runtime, old and new paths 
     const newAuth = await import("@/modules/foundation/auth");
     const oldAuth = await import("@/api/authApi");
     const doorHttp = await import("@/modules/foundation/http/doors/http");
-    const oldCoord = await import("@/lib/userRefreshCoordinator");
+    const oldCoord = await import(oldSpec("lib", "userRefreshCoordinator"));
     const newSession = await import("@/modules/foundation/session");
     expect(Object.is(oldHttp.httpClient, doorHttp.httpClient)).toBe(true);
     expect(Object.is(oldAuth.refreshAccessToken, newAuth.refreshAccessToken)).toBe(true);
@@ -307,7 +308,7 @@ describe("web session step 1: one module instance at runtime, old and new paths 
     await import("@/lib/accountChange");
     await import("@/modules/candidate-features/ats/store/atsAnalysisStore");
     const add = vi.spyOn(window, "addEventListener");
-    const oldR = await import("@/lib/resumeNavMemoryReset");
+    const oldR = await import(oldSpec("lib", "resumeNavMemoryReset"));
     const navNew = await import("@/modules/candidate-features/ats/store/resumeNavMemory");
     const doorR = await import("@/modules/foundation/session/doors/resumeNavMemoryReset");
     const navOld = await import("@/lib/resumeNavMemory");
@@ -337,7 +338,7 @@ describe("web session step 1: one module instance at runtime, old and new paths 
   const NAV_PATHS: Array<[string, () => Promise<unknown>]> = [
     ["new leaf", () => import("@/modules/candidate-features/ats/store/resumeNavMemory")],
     ["old path", () => import("@/lib/resumeNavMemory")],
-    ["old reset path", () => import("@/lib/resumeNavMemoryReset")],
+    ["old reset path", () => import(oldSpec("lib", "resumeNavMemoryReset"))],
     ["reset door", () => import("@/modules/foundation/session/doors/resumeNavMemoryReset")],
     ["reset leaf", () => import("@/modules/foundation/session/resumeNavMemoryReset")],
   ];

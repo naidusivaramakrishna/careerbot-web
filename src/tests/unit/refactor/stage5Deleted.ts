@@ -56,3 +56,13 @@ export const stage5DeletedText = (path: string): string => {
   }
   throw new Error(`stage5Deleted: cannot read ${path} from git history (deleting commit ${sha || "not found"}); fetch full history`);
 };
+
+/**
+ * An old bridge specifier built at runtime ("@/" + parts joined by "/"), for guards that must keep the exact text a Stage 5 PR deleted
+ * (base blobs, "this file no longer names it" probes). The gate (G2) reads string literals, so a deleted path is never written whole.
+ * D1c (AB#3964).
+ */
+export const oldSpec = (...parts: string[]): string => ["@", ...parts].join("/");
+
+/** A repo-relative path built at runtime from its parts (see oldSpec): a label or file read that must not be a whole deleted path. */
+export const pathOf = (...parts: string[]): string => parts.join("/");

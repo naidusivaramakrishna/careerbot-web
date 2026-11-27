@@ -32,7 +32,6 @@ import * as jobs from "@/modules/b2c/jobs";
 import * as newJobsApi from "@/modules/b2c/jobs/jobsApi";
 import * as newExtensionApi from "@/modules/b2c/jobs/extensionApi";
 import * as newJobApplication from "@/modules/b2c/jobs/jobApplication";
-import * as newJobIdHelper from "@/modules/b2c/jobs/jobIdHelper";
 import * as newJobTracking from "@/modules/b2c/jobs/jobTracking";
 import * as newSmartMatchError from "@/modules/b2c/jobs/smartMatchError";
 import * as newJobsHome from "@/modules/b2c/jobs/home/JobsHomePage";
@@ -60,8 +59,6 @@ const ITEMS: Array<[string, string, Kind, Mod, Mod, string[], string[]]> = [
     "listJobsMinimal", "runJobAggregator", "updateApplicationStatus", "updateJob"], []],
   ["api/extensionApi.ts", "extensionApi.ts", "star", oldExtensionApi as Mod, newExtensionApi as Mod,
     ["getExtensionSession", "verifyExtensionAuth"], []],
-  ["utils/jobIdHelper.ts", "jobIdHelper.ts", "star", oldJobIdHelper as Mod, newJobIdHelper as Mod,
-    ["generateCompositeJobId", "getJobId", "isValidBackendJobId"], []],
   ["utils/jobTracking.ts", "jobTracking.ts", "star", oldJobTracking as Mod, newJobTracking as Mod, [
     "clearAllApplications", "clearAllSavedJobs", "clearUnscopedJobTrackingData", "getApplicationCount", "getApplicationHistory",
     "getSavedJobs", "getSavedJobsCount", "isJobApplied", "isJobSaved", "recordJobApplication", "removeApplication", "removeSavedJob",

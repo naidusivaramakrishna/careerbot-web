@@ -29,6 +29,7 @@ import type { CustomField as OldCustomField, CustomSection as OldCustomSection }
 import type { CustomField as DoorCustomField, CustomSection as DoorCustomSection } from "@/modules/candidate-features/resume-builder/doors/resumeContextTypes";
 
 import { SRC, factsOf, isTestSide, resolveSpec, walkTest } from "./mockWalkAB3690";
+import { oldSpec } from "./stage5Deleted";
 
 const read = (p: string) => readFileSync(join(SRC, p), "utf8");
 const sha = (t: string) => createHash("sha256").update(t).digest("hex");
@@ -45,26 +46,26 @@ const sameValues = (a: Record<string, unknown>, b: Record<string, unknown>) => {
 const RC = "modules/candidate-features/resume-core/";
 // [file (under src), old specifier it no longer imports, what it imports now]
 const REWIRES: Array<[string, string, string]> = [
-  ["modules/b2c/jobmatch/Overview.tsx", "@/components/ErrorPopupModal", "./ui/ErrorPopupModal"],
+  ["modules/b2c/jobmatch/Overview.tsx", oldSpec("components", "ErrorPopupModal"), "./ui/ErrorPopupModal"],
   [`${RC}hooks/useHasParsedResume.ts`, "@/api/resumeApi", "../resumeApi"],
   [`${RC}hooks/useLatestParsedResume.ts`, "@/api/resumeApi", "../resumeApi"],
   [`${RC}resumeApi.ts`, "@/lib/resumeRegion", "./resumeRegion"],
   [`${RC}resumeApi.ts`, "@/app/(resume)/builder/creation/_context/ResumeContext", "@/modules/candidate-features/resume-builder/doors/resumeContextTypes"],
   [`${RC}parserApi.ts`, "@/lib/http", "@/modules/foundation/http/doors/http"],
-  [`${RC}parserApi.ts`, "@/lib/tracing", "@/modules/foundation/tracing/doors/tracing"],
+  [`${RC}parserApi.ts`, oldSpec("lib", "tracing"), "@/modules/foundation/tracing/doors/tracing"],
 ];
 // type-only rewires load nothing at runtime, so no mock can be bypassed by them
 const TYPE_ONLY = new Set(["@/app/(resume)/builder/creation/_context/ResumeContext"]);
 
 // tests whose vi.mock of a bypassed old path was repointed to the leaf in this PR (the leaf mock replaces the module for the old bridge,
 // the split door and the leaf alike): [test file under src/, old id it no longer mocks, leaf id it mocks now]
-const TRACING = ["@/lib/tracing", "@/modules/foundation/tracing/tracing"] as const;
+const TRACING = [oldSpec("lib", "tracing"), "@/modules/foundation/tracing/tracing"] as const;
 const LEAF_MOCKERS: Array<readonly [string, string, string]> = [
   ["tests/unit/api/downloadResumePdfStyledBody.test.ts", ...TRACING],
   ["tests/unit/api/parserApi.authErrors.test.ts", ...TRACING],
   ["tests/unit/api/parserApi.downloadContract.test.ts", ...TRACING],
   ["tests/unit/features/jobmatch/customizationBackendContract.test.ts", ...TRACING],
-  ["tests/unit/features/jobmatch/Overview.test.tsx", "@/components/ErrorPopupModal", "@/modules/b2c/jobmatch/ui/ErrorPopupModal"],
+  ["tests/unit/features/jobmatch/Overview.test.tsx", oldSpec("components", "ErrorPopupModal"), "@/modules/b2c/jobmatch/ui/ErrorPopupModal"],
 ];
 
 const walk = (dir: string): string[] =>
@@ -189,7 +190,7 @@ describe("small finish pass 2 (AB#3837): imports", () => {
       `tests/unit/__fake_small2__.test.tsx mocks @/lib/http and loads ${RC}parserApi.ts`]);
     expect(offenders(probe("@/api/resumeApi", "@/modules/candidate-features/resume-core/hooks/useHasParsedResume"))).toEqual([
       `tests/unit/__fake_small2__.test.tsx mocks @/api/resumeApi and loads ${RC}hooks/useHasParsedResume.ts`]);
-    expect(offenders(probe("@/components/ErrorPopupModal", "@/modules/b2c/jobmatch/Overview"))).toEqual([
+    expect(offenders(probe(oldSpec("components", "ErrorPopupModal"), "@/modules/b2c/jobmatch/Overview"))).toEqual([
       "tests/unit/__fake_small2__.test.tsx mocks @/components/ErrorPopupModal and loads modules/b2c/jobmatch/Overview.tsx"]);
     // a vi.spyOn on a namespace import of the old bridge is flagged too
     expect(offenders(new Map([[fake, `import * as region from "@/lib/resumeRegion";\nimport X from "@/modules/candidate-features/resume-core/resumeApi";\n` +

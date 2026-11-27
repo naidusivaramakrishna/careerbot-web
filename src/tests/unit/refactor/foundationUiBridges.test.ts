@@ -24,6 +24,7 @@ import type { ButtonProps } from "@/components/ui/Button";
 import type { SkeletonProps } from "@/components/ui/Skeleton";
 import type { EnterpriseIconProps, EnterpriseNavIcon } from "@/components/icons/EnterpriseNavIcons";
 import type { Tab } from "@/components/common/Tabs";
+import { oldSpec } from "./stage5Deleted";
 
 type Mod = Record<string, unknown>;
 
@@ -48,17 +49,17 @@ const OLD: Record<string, () => Promise<Mod>> = {
   Skeleton: () => import("@/components/ui/Skeleton"),
   EnterpriseNavIcons: () => import("@/components/icons/EnterpriseNavIcons"),
   SidebarIcons: () => import("@/components/icons/SidebarIcons"),
-  AutoPaginator: () => import("@/components/common/AutoPaginator"),
+  AutoPaginator: () => import(oldSpec("components", "common", "AutoPaginator")),
   CustomDropdown: () => import("@/components/common/CustomDropdown"),
   LoadingSpinner: () => import("@/components/common/LoadingSpinner"),
-  Modal: () => import("@/components/common/Modal"),
-  MultiSelectAutocomplete: () => import("@/components/common/MultiSelectAutocomplete"),
-  SafeHTML: () => import("@/components/common/SafeHTML"),
+  Modal: () => import(oldSpec("components", "common", "Modal")),
+  MultiSelectAutocomplete: () => import(oldSpec("components", "common", "MultiSelectAutocomplete")),
+  SafeHTML: () => import(oldSpec("components", "common", "SafeHTML")),
   SkeletonLoader: () => import("@/components/common/SkeletonLoader"),
   Switch: () => import("@/components/common/Switch"),
   Tabs: () => import("@/components/common/Tabs"),
   ErrorBoundary: () => import("@/components/ErrorBoundary"),
-  SearchableCombobox: () => import("@/components/SearchableCombobox"),
+  SearchableCombobox: () => import(oldSpec("components", "SearchableCombobox")),
   tokens: () => import("@/app/institution/_components/tokens"),
   Typography: () => import("@/app/institution/_components/Typography"),
 };

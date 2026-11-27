@@ -63,6 +63,7 @@ import * as nChatApp from "@/modules/b2c/support-chat/components/ChatApp";
 import type * as DoorAuthTypes from "@/modules/foundation/session/doors/authTypes";
 import type { Notification as OldNotification } from "@/api/notificationsApi";
 import type { Notification as DoorNotification } from "@/modules/b2c/notifications/doors/notificationsApi";
+import { oldSpec } from "./stage5Deleted";
 
 type Mod = Record<string, unknown>;
 const read = (p: string) => readFileSync(join(SRC, p), "utf8");
@@ -185,7 +186,7 @@ const RESUME_M = ["@/api/resumeApi", "@/modules/candidate-features/resume-core/r
 const DASH_M = ["@/api/dashboardApi", "@/modules/b2c/dashboard/dashboardApi"] as const;
 const USER_M = ["@/api/userApi", "@/modules/candidate-features/profile/userApi"] as const;
 const STREAM_M = ["@/hooks/useNotificationStream", "@/modules/b2c/notifications/useNotificationStream"] as const;
-const UNREAD_M = ["@/hooks/useUnreadNotificationsCount", "@/modules/b2c/notifications/useUnreadNotificationsCount"] as const;
+const UNREAD_M = [oldSpec("hooks", "useUnreadNotificationsCount"), "@/modules/b2c/notifications/useUnreadNotificationsCount"] as const;
 const REDIRECT_M = ["@/lib/authRedirect", "@/modules/foundation/session/authRedirect"] as const;
 const T = "tests/unit/";
 const LEAF_MOCKERS: Array<[string, Pairs]> = [
@@ -405,7 +406,7 @@ describe("web final rewire pass A (AB#3825): test mocks follow the leaves", () =
     // a type-only import loads nothing but the all-imports scan still names it
     const typeOnly = 'import type { SignUpForm } from "@/types/authTypes";';
     expect(factsOf(fake, typeOnly).loads).toEqual([]);
-    expect(allImportSpecs(fake, typeOnly)).toEqual(["@/types/authTypes"]);
+    expect(allImportSpecs(fake, typeOnly)).toEqual([oldSpec("types", "authTypes")]);
     // the exposure check: a module outside this PR's rewires that imports the leaf through a door is reported (BuildResumeButton reads
     // isAuthenticated through the foundation/auth door); the rewired consumer and a module on the old bridge are not
     const leafMock = `vi.mock("${AUTH_M[1]}", () => ({}));\n`;

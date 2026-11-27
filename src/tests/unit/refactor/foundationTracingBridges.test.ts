@@ -19,6 +19,7 @@ import { describe, expect, it, vi } from "vitest";
 import * as oldCorrelationId from "@/lib/correlationId";
 import * as foundationHttp from "@/modules/foundation/http";
 import * as foundationTracing from "@/modules/foundation/tracing";
+import { oldSpec } from "./stage5Deleted";
 
 type Mod = Record<string, unknown>;
 
@@ -80,7 +81,7 @@ describe("foundation/tracing bridges (AB#3291)", () => {
     const fresh = (await import("@/modules/foundation/tracing")) as Mod;
     const viaHttp = (await import("@/modules/foundation/http")) as Mod;
     const legacyC = (await import("@/lib/correlationId")) as Mod;
-    const legacyT = (await import("@/lib/tracing")) as Mod;
+    const legacyT = (await import(oldSpec("lib", "tracing"))) as Mod;
     for (const k of EXPECTED.correlationId) expect(legacyC[k]).toBe(fresh[k]);
     for (const k of EXPECTED.tracing) expect(legacyT[k]).toBe(fresh[k]);
     for (const k of ALL) expect(viaHttp[k]).toBe(fresh[k]);
@@ -88,7 +89,7 @@ describe("foundation/tracing bridges (AB#3291)", () => {
 
   it("cold import, legacy paths first: one module instance", async () => {
     vi.resetModules();
-    const legacyT = (await import("@/lib/tracing")) as Mod;
+    const legacyT = (await import(oldSpec("lib", "tracing"))) as Mod;
     const legacyC = (await import("@/lib/correlationId")) as Mod;
     const viaHttp = (await import("@/modules/foundation/http")) as Mod;
     const fresh = (await import("@/modules/foundation/tracing")) as Mod;

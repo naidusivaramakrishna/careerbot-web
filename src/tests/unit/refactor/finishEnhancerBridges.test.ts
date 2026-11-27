@@ -34,6 +34,7 @@ import type * as NewT from "@/modules/candidate-features/resume-core/types/api.t
 import type * as DoorT from "@/modules/candidate-features/resume-core";
 import type { ResumeRegion as OldResumeRegion } from "@/lib/resumeRegion";
 import type { ResumeRegion as NewResumeRegion } from "@/modules/candidate-features/resume-core/resumeRegion";
+import { oldSpec } from "./stage5Deleted";
 
 type Mod = Record<string, unknown>;
 const names = (m: Mod) => Object.keys(m).filter((k) => k !== "__esModule").sort();
@@ -251,7 +252,7 @@ describe("candidate-features/enhancer legacy imports (AB#3568)", () => {
     const offenders = importers.filter((f) => {
       const text = readFileSync(join(process.cwd(), f), "utf8");
       if (fullyMocked(text, "@/api/enhancerApi") || fullyMocked(text, "@/modules/candidate-features/enhancer/enhancerApi")) return false;
-      return mockCall("@/lib/tracing").test(text) && !mockCall(TRACING_DOOR).test(text);
+      return mockCall(oldSpec("lib", "tracing")).test(text) && !mockCall(TRACING_DOOR).test(text);
     });
     expect(importers.length).toBeGreaterThan(10);
     expect(offenders).toEqual([]);

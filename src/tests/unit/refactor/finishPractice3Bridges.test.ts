@@ -15,9 +15,9 @@ import { describe, expect, it } from "vitest";
 import * as oldOwnAvatar from "@/app/(interview)/mock-interview/_lib/ownAvatar";
 import * as oldOwnAvatarChoice from "@/app/(interview)/mock-interview/_components/OwnAvatarChoice";
 
-import * as newMockTestApi from "@/modules/candidate-features/practice/mockTestApi";
 import * as newOwnAvatar from "@/modules/candidate-features/practice/mock-interview/_lib/ownAvatar";
 import * as newOwnAvatarChoice from "@/modules/candidate-features/practice/mock-interview/_components/OwnAvatarChoice";
+import { oldSpec } from "./stage5Deleted";
 
 type Mod = Record<string, unknown>;
 const AB = "AB#3546";
@@ -28,14 +28,6 @@ const I = "app/(interview)/";
 // [old path under src/, new leaf under src/modules/candidate-features/practice/, "use client" first line (null = none -> export *),
 //  old module, new module, runtime names at base]
 const ITEMS: [string, string, string | null, Mod, Mod, string[]][] = [
-  ["api/mockTestApi.ts", "mockTestApi.ts", null, oldMockTestApi as Mod, newMockTestApi as Mod, [
-    "MAX_QUESTIONS_PER_GENERATE", "MOCK_TEST_DIFFICULTIES", "MOCK_TEST_VIDEO_EXTENSIONS", "MOCK_TEST_VIDEO_MAX_BYTES", "MockTestResultError",
-    // collapseDuplicateSectionScores: develop2 sync 2026-11-25b (develop2 6a4ade21 = PR #617) added this export to mockTestApi.ts
-    "VideoTooLargeError", "collapseDuplicateSectionScores", "generateMockTest", "generateQuestionExplanation", "getActiveSession", "getCompanyAttempts", "getLeaderboard",
-    "getMockTestCompanies", "getMockTestCompanyById", "getMockTestHistory", "getParentSessionResult", "getParentSessionResultFromSubmit",
-    "getProgressAnalytics", "getSectionQuestions", "getSessionById", "getSessionVideoEvaluation", "getTestResult", "getWeakAreasAnalytics",
-    "isMockTestDifficulty", "parseMockTestError", "reportIssue", "setMyMockTestLeaderboardConsent", "submitAnswer", "submitParentSession",
-    "submitSection", "submitTest", "uploadSessionVideo", "validateAttemptVideo"]],
   [`${I}mock-interview/_lib/ownAvatar.ts`, "mock-interview/_lib/ownAvatar.ts", null, oldOwnAvatar as Mod, newOwnAvatar as Mod, [
     "OWN_AVATAR_BASE", "clearAvatarChoices", "decideAvatarStart", "fetchOwnAvatarEligibility", "fetchOwnAvatarEligibilityState",
     "getAvatarChoice", "getSessionAvatarChoice", "interviewerAudioIdle", "micRmsToLevel", "mountOwnAvatar", "ownAvatarAudioDelaySec",
@@ -68,10 +60,10 @@ describe("candidate-features/practice finish slice 3 bridges (AB#3546)", () => {
     expect(read(`modules/candidate-features/practice/${leaf}`).length).toBeGreaterThan(500);
   });
 
-  it("no product or test file imports or mocks the old @/api/mockTestApi path any more (only its bridge test)", () => {
-    const hits = execFileSync("git", ["grep", "-l", "-F", "@/api/mockTestApi", "--", "src"], { cwd: process.cwd(), encoding: "utf8" })
+  it("no product or test file imports or mocks the old @/api/mockTestApi path any more (its bridge was deleted in Stage 5 D1c, AB#3964)", () => {
+    const hits = execFileSync("git", ["grep", "-l", "-F", oldSpec("api", "mockTestApi"), "--", "src"], { cwd: process.cwd(), encoding: "utf8" })
       .split("\n").filter(Boolean);
-    expect(hits).toEqual(["src/tests/unit/refactor/finishPractice3Bridges.test.ts"]);
+    expect(hits).toEqual([]);
   });
 
   it("mockTestApi.ts imports no legacy path (finish PR AB#3637, owner 2026-11-24: page growth up to +1 KB allowed)", () => {
