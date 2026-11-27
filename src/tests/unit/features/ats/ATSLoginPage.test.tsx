@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
-import { useState } from 'react';
+import { useState, type ComponentProps, type ReactNode } from 'react';
 import '@testing-library/jest-dom';
 
 // ─── Mocks ────────────────────────────────────────────────────────────────────
@@ -13,17 +13,17 @@ vi.mock('next/navigation', () => ({
 
 vi.mock('framer-motion', () => ({
   motion: {
-    div: ({ children, ...props }: any) => <div {...props}>{children}</div>,
-    button: ({ children, ...props }: any) => <button {...props}>{children}</button>,
-    circle: ({ children, ...props }: any) => <circle {...props}>{children}</circle>,
+    div: ({ children, ...props }: ComponentProps<'div'>) => <div {...props}>{children}</div>,
+    button: ({ children, ...props }: ComponentProps<'button'>) => <button {...props}>{children}</button>,
+    circle: ({ children, ...props }: ComponentProps<'circle'>) => <circle {...props}>{children}</circle>,
   },
-  AnimatePresence: ({ children }: any) => <>{children}</>,
+  AnimatePresence: ({ children }: { children?: ReactNode }) => <>{children}</>,
 }));
 
 const mockProcessResumeComplete = vi.fn();
 
 vi.mock('@/modules/candidate-features/ats/api/resumeatsapi', () => ({
-  processResumeComplete: (...args: any[]) => mockProcessResumeComplete(...args),
+  processResumeComplete: (...args: unknown[]) => mockProcessResumeComplete(...args),
 }));
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────

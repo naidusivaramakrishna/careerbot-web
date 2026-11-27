@@ -42,7 +42,7 @@ function progress(overrides = {}) {
   };
 }
 
-function Consumer({ useMockInterview }: { useMockInterview: () => any }) {
+function Consumer({ useMockInterview }: { useMockInterview: () => ReturnType<Awaited<ReturnType<typeof importContext>>['useMockInterview']> }) {
   const {
     stageState,
     userId,

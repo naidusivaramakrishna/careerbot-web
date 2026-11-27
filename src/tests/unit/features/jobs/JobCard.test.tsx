@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
-import { useState } from 'react';
+import { useState, type ComponentProps, type ReactNode } from 'react';
 import '@testing-library/jest-dom';
 
 // ─── Top-level mock functions (ESM-safe) ──────────────────────────────────────
@@ -13,12 +13,12 @@ const mockToastInfo = vi.fn();
 
 vi.mock('framer-motion', () => ({
   motion: {
-    div: ({ children, ...props }: any) => <div {...props}>{children}</div>,
-    button: ({ children, onClick, disabled, ...props }: any) => (
+    div: ({ children, ...props }: ComponentProps<'div'>) => <div {...props}>{children}</div>,
+    button: ({ children, onClick, disabled, ...props }: ComponentProps<'button'>) => (
       <button onClick={onClick} disabled={disabled} {...props}>{children}</button>
     ),
   },
-  AnimatePresence: ({ children }: any) => <>{children}</>,
+  AnimatePresence: ({ children }: { children?: ReactNode }) => <>{children}</>,
 }));
 
 vi.mock('sonner', () => ({
@@ -68,7 +68,7 @@ const defaultProps = {
 
 // ─── Wrapper component ────────────────────────────────────────────────────────
 
-function JobCardWrapper(props: any) {
+function JobCardWrapper(props: typeof defaultProps & { is_applied?: boolean; url?: string; application_url?: string; recruiter_id?: string }) {
   const [isSaved, setIsSaved] = useState(false);
   const [isApplied, setIsApplied] = useState(!!props.is_applied);
   const [isModalOpen, setIsModalOpen] = useState(false);

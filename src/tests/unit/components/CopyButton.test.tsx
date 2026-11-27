@@ -171,7 +171,7 @@ describe("CopyButton", () => {
   describe("copy failure handling", () => {
     it("shows error toast when clipboard.writeText fails", async () => {
       const clipboardError = new Error("Clipboard failed");
-      (navigator.clipboard.writeText as any).mockRejectedValueOnce(clipboardError);
+      vi.mocked(navigator.clipboard.writeText).mockRejectedValueOnce(clipboardError);
 
       render(<CopyButton text={testText} />);
       const button = screen.getByRole("button");
@@ -186,7 +186,7 @@ describe("CopyButton", () => {
     });
 
     it("does not call success toast on error", async () => {
-      (navigator.clipboard.writeText as any).mockRejectedValueOnce(
+      vi.mocked(navigator.clipboard.writeText).mockRejectedValueOnce(
         new Error("fail")
       );
 

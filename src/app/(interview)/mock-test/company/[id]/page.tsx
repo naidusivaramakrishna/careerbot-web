@@ -41,9 +41,39 @@ function toSectionSize(category: string): { questions: number; duration: number 
 const PRACTICE_TOTAL_Q   = STANDARD_TEST_TOTALS.questions;
 const PRACTICE_TOTAL_MIN = STANDARD_TEST_TOTALS.minutes;
 
-function transformCompanyData(data: any): any {
+interface CompanyBrief {
+  name: string;
+  totalQ: number;
+  totalMin: number;
+  navigation: string;
+  negativeMarking: boolean;
+  negativeValue: string | number | null;
+  passing: string;
+  lastVerified: string;
+  confidence: string;
+  rules: string[];
+  tips: string[];
+}
+
+interface RawCompanyData {
+  name?: string;
+  company_name?: string;
+  total_questions?: number;
+  total_duration_minutes?: number;
+  config?: {
+    navigation?: string;
+    negative_marking?: boolean;
+    negative_value?: string | number | null;
+    passing_score?: number | string;
+  };
+  last_verified?: string;
+  rules?: string[];
+  tips?: string[];
+}
+
+function transformCompanyData(data: RawCompanyData | null | undefined): CompanyBrief | null {
   if (!data) return null;
-  if (data.rules && data.tips) return data;
+  if (data.rules && data.tips) return data as unknown as CompanyBrief;
   return {
     name: data.name || data.company_name || 'Unknown',
     totalQ: data.total_questions || 50,
@@ -75,7 +105,7 @@ export default function CompanyDetailPage() {
   const companyId = params.id as string;
 
   const [loading, setLoading]         = useState(true);
-  const [company, setCompany]         = useState<any>(null);
+  const [company, setCompany]         = useState<CompanyBrief | null>(null);
   const [startError, setStartError]   = useState<string | null>(null);
   const [outOfCredits, setOutOfCredits] = useState(false);
   const [starting, setStarting]       = useState(false);

@@ -146,7 +146,7 @@ const CommunicationHeader = () => {
       {timeExpired && (
         <div data-testid="time-expired-modal" className="fixed inset-0 z-60 flex items-center justify-center bg-black/60">
           <div className="bg-white rounded-2xl border border-gray-200 shadow-xl w-full max-w-sm mx-4">
-            <h2 className="text-base font-bold text-gray-900 p-6">Time's Up!</h2>
+            <h2 className="text-base font-bold text-gray-900 p-6">Time&apos;s Up!</h2>
             <button
               onClick={() => router.push('/communication/feedback?reason=timeout')}
               data-testid="feedback-btn"
