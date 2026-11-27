@@ -171,7 +171,7 @@ describe('Credits Context & Management', () => {
     const { result } = renderHook(() => useDashboardMock());
 
     await waitFor(() => {
-      expect(result.current.error).toBeDefined();
+      expect(result.current.error).not.toBeNull();
     });
 
     expect(result.current.error?.message).toBe('Failed to fetch dashboard');
@@ -279,7 +279,7 @@ describe('Credits Context & Management', () => {
     const { result } = renderHook(() => useDashboardMock());
 
     await waitFor(() => {
-      expect(result.current.data).toBeDefined();
+      expect(result.current.data).not.toBeNull();
     });
 
     expect(result.current.data?.plan).toEqual({

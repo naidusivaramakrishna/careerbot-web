@@ -10,8 +10,8 @@ import {
   createPremiumAction,
   executePremiumAction,
   setPremiumConsent,
-} from "@/api/premiumApi";
-import type { PendingActionResponse, ExecuteActionResponse } from "@/api/premiumApi";
+} from "@/modules/b2c/billing/doors/premiumApi";
+import type { PendingActionResponse, ExecuteActionResponse } from "@/modules/b2c/billing/doors/premiumApi";
 
 // Backend returns 428 with error_code CONSENT_REQUIRED when the user hasn't
 // granted consent for premium AI processing via POST /profile/consent/premium.
