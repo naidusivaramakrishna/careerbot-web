@@ -197,10 +197,16 @@ export function resolver(files, extra = new Set()) {
 }
 
 /** Const-folding of string expressions (file-level consts, templates, +). */
-function folder(ts, sf) {
+function folder(ts, sf, helpers = false) {
   const m = new Map();
   const ev = (e) => {
     if (!e) return null;
+    // helpers (G2 on specifier positions only): the guard-test builders oldSpec("lib","x") -> "@/lib/x" and pathOf("src","lib","x") -> "src/lib/x"
+    if (helpers && ts.isCallExpression(e) && ts.isIdentifier(e.expression) && (e.expression.text === "oldSpec" || e.expression.text === "pathOf")) {
+      const parts = [];
+      for (const a of e.arguments) { const v = ev(a); if (v === null) return null; parts.push(v); }
+      return (e.expression.text === "oldSpec" ? ["@", ...parts] : parts).join("/");
+    }
     if (ts.isStringLiteral(e) || ts.isNoSubstitutionTemplateLiteral(e)) return e.text;
     if (ts.isParenthesizedExpression(e) || ts.isAsExpression(e) || ts.isSatisfiesExpression?.(e)) return ev(e.expression);
     if (ts.isIdentifier(e)) return m.has(e.text) ? m.get(e.text) : null;
@@ -254,6 +260,7 @@ export function analyzeFile(file, text, ctx) {
   const { ts } = ctx;
   const sf = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, scriptKind(ts, file));
   const ev = folder(ts, sf);
+  const evHelpers = folder(ts, sf, true);
   const uses = [], computed = [], named = [];
   const facts = { loads: [], actuals: [], mocks: [] };
   const counted = new Set();
@@ -383,6 +390,11 @@ export function analyzeFile(file, text, ctx) {
       else if (vn && ACTUAL_FNS.has(vn)) kind = "actual";
       if (kind) {
         const s = ev(a0);
+        if (s === null) {
+          // a specifier built through oldSpec/pathOf (guard-test helpers) still names the path it builds: a mock or load of a deleted path
+          const h = evHelpers(a0);
+          if (h !== null) { counted.add(a0); nameSpec(h, node); }
+        }
         if (s !== null) {
           counted.add(a0);
           const lit = ts.isStringLiteralLike(a0) ? a0 : null;
