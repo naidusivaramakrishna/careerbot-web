@@ -1,8 +1,8 @@
 "use client";
 import { useEffect, useState, useMemo } from "react";
 import debounce from "lodash.debounce";
-import { logger } from "@/lib/logger";
-import { ResumeData } from "../_context/ResumeContext";
+import { logger } from "@/modules/foundation/logger/logger";
+import { ResumeData } from "@/modules/candidate-features/resume-builder/creation/_context/ResumeContext";
 
 interface ATSDetails {
   keywords_score: number;

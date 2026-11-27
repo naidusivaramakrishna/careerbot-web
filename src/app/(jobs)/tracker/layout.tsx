@@ -3,7 +3,7 @@
 import Header from "@/components/layout/Header";
 import Sidebar from "@/components/layout/Sidebar";
 import { Toaster } from "sonner";
-import { DashboardProvider } from "@/contexts/DashboardContext";
+import { DashboardProvider } from "@/modules/b2c/dashboard/DashboardContext";
 
 export default function TrackerLayout({
   children,

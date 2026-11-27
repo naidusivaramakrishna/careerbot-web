@@ -2,17 +2,17 @@
 
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { useCoverLetterList } from '@/hooks/useCoverLetterList';
-import { useDeleteCoverLetter } from '@/hooks/useDeleteCoverLetter';
-import { useUpdateCoverLetter } from '@/hooks/useUpdateCoverLetter';
-import DeleteConfirmModal from '../_components/DeleteConfirmModal';
-import { ERROR_MESSAGES } from '@/lib/coverLetterMessages';
-import CoverLetterLayout from '@/components/cover-letter/CoverLetterLayout';
-import CoverLetterSidebar from '@/components/cover-letter/CoverLetterSidebar';
-import CoverLetterTopBar from '@/components/cover-letter/CoverLetterTopBar';
-import CoverLetterEmpty from '@/components/cover-letter/CoverLetterEmpty';
-import CoverLetterDetailPanel from '@/components/cover-letter/CoverLetterDetailPanel';
-import type { CoverLetterListItem } from '@/types/coverLetter';
+import { useCoverLetterList } from '@/modules/b2c/cover-letter/hooks/useCoverLetterList';
+import { useDeleteCoverLetter } from '@/modules/b2c/cover-letter/hooks/useDeleteCoverLetter';
+import { useUpdateCoverLetter } from '@/modules/b2c/cover-letter/hooks/useUpdateCoverLetter';
+import DeleteConfirmModal from '@/modules/b2c/cover-letter/components/DeleteConfirmModal';
+import { ERROR_MESSAGES } from '@/modules/b2c/cover-letter/coverLetterMessages';
+import CoverLetterLayout from '@/modules/b2c/cover-letter/components/CoverLetterLayout';
+import CoverLetterSidebar from '@/modules/b2c/cover-letter/components/CoverLetterSidebar';
+import CoverLetterTopBar from '@/modules/b2c/cover-letter/components/CoverLetterTopBar';
+import CoverLetterEmpty from '@/modules/b2c/cover-letter/components/CoverLetterEmpty';
+import CoverLetterDetailPanel from '@/modules/b2c/cover-letter/components/CoverLetterDetailPanel';
+import type { CoverLetterListItem } from '@/modules/b2c/cover-letter/types/coverLetter';
 
 export default function CoverLetterHistoryPage() {
   const { items, isLoading, error, refetch } = useCoverLetterList({ limit: 20 });

@@ -1,7 +1,7 @@
 "use client";
 
-import { getScoreBand } from "./resultsSummary";
-import { BANDS, bandStyles, bandColors } from "@/lib/job-match/bands";
+import { getScoreBand } from "@/modules/b2c/jobmatch/analysis/resultsSummary";
+import { BANDS, bandStyles, bandColors } from "@/modules/b2c/jobmatch/bands";
 import { TbTargetArrow } from "react-icons/tb";
 
 const SEGMENTS = BANDS.map(({ min, band }, index) => ({

@@ -48,7 +48,7 @@ import ClientLayout from '@/app/ClientLayout';
 // "does not mount" checks pass even when the gate is broken.
 async function settleLazyChatbot() {
   await act(async () => {
-    await import('@/components/chatbot/ChatbotWidget');
+    await import('@/modules/b2c/support-chat/components/ChatbotWidget');
   });
 }
 

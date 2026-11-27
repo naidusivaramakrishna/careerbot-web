@@ -2,7 +2,7 @@
 
 import React from "react";
 import TokenPill from "./TokenPill";
-import { ListSectionProps } from "../_types";
+import { ListSectionProps } from "@/modules/b2c/jobmatch/types";
 
 const ListSection: React.FC<ListSectionProps> = ({
   title,

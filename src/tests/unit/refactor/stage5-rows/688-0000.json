@@ -1,0 +1,1035 @@
+{
+ "batch": "A3",
+ "base": "9d77003a4bc76c1c033c8b7d67fa781888b1e9b2",
+ "rows": [
+  {
+   "file": "src/app/(jobs)/jobmatch/_components/analysis/JobMatchScoreGauge.tsx",
+   "line": 3,
+   "before": "import { getScoreBand } from \"./resultsSummary\";",
+   "after": "import { getScoreBand } from \"@/modules/b2c/jobmatch/analysis/resultsSummary\";"
+  },
+  {
+   "file": "src/app/(jobs)/jobmatch/_components/analysis/JobMatchScoreGauge.tsx",
+   "line": 4,
+   "before": "import { BANDS, bandStyles, bandColors } from \"@/lib/job-match/bands\";",
+   "after": "import { BANDS, bandStyles, bandColors } from \"@/modules/b2c/jobmatch/bands\";"
+  },
+  {
+   "file": "src/app/(jobs)/jobmatch/_components/analysis/TopAnalysisBar.tsx",
+   "line": 4,
+   "before": "import { getScoreBand } from \"./resultsSummary\";",
+   "after": "import { getScoreBand } from \"@/modules/b2c/jobmatch/analysis/resultsSummary\";"
+  },
+  {
+   "file": "src/app/(jobs)/jobmatch/_components/resume/JobMatchTemplate.tsx",
+   "line": 3,
+   "before": "import { RESUME_FONTS } from \"./ResumeHeader\";",
+   "after": "import { RESUME_FONTS } from \"@/modules/b2c/jobmatch/resume/ResumeHeader\";"
+  },
+  {
+   "file": "src/app/(jobs)/jobmatch/_components/resume/JobMatchTemplate.tsx",
+   "line": 4,
+   "before": "import { getSafeExternalUrl } from \"@/utils/validators\";",
+   "after": "import { getSafeExternalUrl } from \"@/modules/foundation/utils/validators\";"
+  },
+  {
+   "file": "src/app/(jobs)/jobmatch/_components/resume/JobMatchTemplate.tsx",
+   "line": 5,
+   "before": "import { getEducationScore } from \"@/utils/resumeMappers\";",
+   "after": "import { getEducationScore } from \"@/modules/candidate-features/resume-core/resumeMappers\";"
+  },
+  {
+   "file": "src/app/(jobs)/jobmatch/_components/skills/ListSection.tsx",
+   "line": 5,
+   "before": "import { ListSectionProps } from \"../_types\";",
+   "after": "import { ListSectionProps } from \"@/modules/b2c/jobmatch/types\";"
+  },
+  {
+   "file": "src/app/(jobs)/jobmatch/_components/skills/MissingSoftSkillsCard.tsx",
+   "line": 5,
+   "before": "import { MissingSoftSkillsCardProps, MatchedMap } from \"../_types\";",
+   "after": "import { MissingSoftSkillsCardProps, MatchedMap } from \"@/modules/b2c/jobmatch/types\";"
+  },
+  {
+   "file": "src/app/(jobs)/jobmatch/_components/skills/MissingTechnicalSkillsCard.tsx",
+   "line": 5,
+   "before": "import { MissingTechnicalSkillsCardProps, MatchedMap } from \"../_types\";",
+   "after": "import { MissingTechnicalSkillsCardProps, MatchedMap } from \"@/modules/b2c/jobmatch/types\";"
+  },
+  {
+   "file": "src/app/(jobs)/jobmatch/_components/skills/TokenPill.tsx",
+   "line": 5,
+   "before": "import { TokenPillProps } from \"../_types\";",
+   "after": "import { TokenPillProps } from \"@/modules/b2c/jobmatch/types\";"
+  },
+  {
+   "file": "src/app/(jobs)/jobmatch/app/layout.tsx",
+   "line": 5,
+   "before": "import { DashboardProvider } from \"@/contexts/DashboardContext\";",
+   "after": "import { DashboardProvider } from \"@/modules/b2c/dashboard/DashboardContext\";"
+  },
+  {
+   "file": "src/app/(jobs)/jobmatch/app/layout.tsx",
+   "line": 7,
+   "before": "import { JobMatchShellContext } from \"../_components/JobMatchShellContext\";",
+   "after": "import { JobMatchShellContext } from \"@/modules/b2c/jobmatch/JobMatchShellContext\";"
+  },
+  {
+   "file": "src/app/(jobs)/jobmatch/app/page.tsx",
+   "line": 1,
+   "before": "import OverviewClient from \"../_components/OverviewClient\";",
+   "after": "import OverviewClient from \"@/modules/b2c/jobmatch/OverviewClient\";"
+  },
+  {
+   "file": "src/app/(jobs)/jobmatch/page.tsx",
+   "line": 1,
+   "before": "import JobMatchHomePage from \"./_components/JobMatchHomePage\";",
+   "after": "import JobMatchHomePage from \"@/modules/b2c/jobmatch/JobMatchHomePage\";"
+  },
+  {
+   "file": "src/app/(jobs)/jobs/applications/[id]/page.tsx",
+   "line": 319,
+   "before": "import { httpClient } from \"@/lib/http\";",
+   "after": "import { httpClient } from \"@/modules/foundation/http/http\";"
+  },
+  {
+   "file": "src/app/(jobs)/jobs/page.tsx",
+   "line": 1,
+   "before": "import JobsHomePage from \"./_components/JobsHomePage\";",
+   "after": "import JobsHomePage from \"@/modules/b2c/jobs/home/JobsHomePage\";"
+  },
+  {
+   "file": "src/app/(jobs)/jobs/tracking/page.tsx",
+   "line": 1,
+   "before": "import JobTracker from './_components/JobTracker';",
+   "after": "import JobTracker from '@/modules/b2c/jobs/tracking/_components/JobTracker';"
+  },
+  {
+   "file": "src/app/(jobs)/jobslogin/_components/chat/InsightCard.tsx",
+   "line": 3,
+   "before": "import { JobType } from \"./NancyChat\";",
+   "after": "import { JobType } from \"@/modules/b2c/jobs/chat/NancyChat\";"
+  },
+  {
+   "file": "src/app/(jobs)/jobslogin/_components/sidebar/CareerTip.tsx",
+   "line": 7,
+   "before": "import { getSkillGaps } from \"@/api/insightsApi\";",
+   "after": "import { getSkillGaps } from \"@/modules/b2c/dashboard/insightsApi\";"
+  },
+  {
+   "file": "src/app/(jobs)/jobslogin/_components/sidebar/CareerTip.tsx",
+   "line": 8,
+   "before": "import type { SkillGapData } from \"@/api/insightsApi\";",
+   "after": "import type { SkillGapData } from \"@/modules/b2c/dashboard/insightsApi\";"
+  },
+  {
+   "file": "src/app/(jobs)/jobslogin/page.tsx",
+   "line": 2,
+   "before": "import JobsContents from \"./_components/JobsContents\";",
+   "after": "import JobsContents from \"@/modules/b2c/jobs/components/JobsContents\";"
+  },
+  {
+   "file": "src/app/(jobs)/tracker/layout.tsx",
+   "line": 6,
+   "before": "import { DashboardProvider } from \"@/contexts/DashboardContext\";",
+   "after": "import { DashboardProvider } from \"@/modules/b2c/dashboard/DashboardContext\";"
+  },
+  {
+   "file": "src/app/(jobs)/tracker/page.tsx",
+   "line": 1,
+   "before": "import JobTracker from \"./_components/JobTracker\";",
+   "after": "import JobTracker from \"@/modules/b2c/jobs/tracker/_components/JobTracker\";"
+  },
+  {
+   "file": "src/app/(resume)/atslogin/_components/ATSResumePreview.tsx",
+   "line": 4,
+   "before": "import { getEducationScore } from \"@/utils/resumeMappers\";",
+   "after": "import { getEducationScore } from \"@/modules/candidate-features/resume-core/resumeMappers\";"
+  },
+  {
+   "file": "src/app/(resume)/atslogin/layout.tsx",
+   "line": 5,
+   "before": "import { DashboardProvider } from \"@/contexts/DashboardContext\";",
+   "after": "import { DashboardProvider } from \"@/modules/b2c/dashboard/DashboardContext\";"
+  },
+  {
+   "file": "src/app/(resume)/atslogin/page.tsx",
+   "line": 2,
+   "before": "import ATSLoginPage from \"./_components/ATSLoginPage\";",
+   "after": "import ATSLoginPage from \"@/modules/candidate-features/ats/login/_components/ATSLoginPage\";"
+  },
+  {
+   "file": "src/app/(resume)/atslogin/report/page.tsx",
+   "line": 8,
+   "before": "import { enhanceResume, getEnhancedResume } from \"@/api/enhancerApi\";",
+   "after": "import { enhanceResume, getEnhancedResume } from \"@/modules/candidate-features/enhancer/enhancerApi\";"
+  },
+  {
+   "file": "src/app/(resume)/atslogin/report/page.tsx",
+   "line": 9,
+   "before": "import { cleanTargetRole, resolveTargetRole } from \"@/utils/targetRole\";",
+   "after": "import { cleanTargetRole, resolveTargetRole } from \"@/modules/candidate-features/resume-core/targetRole\";"
+  },
+  {
+   "file": "src/app/(resume)/atslogin/report/page.tsx",
+   "line": 10,
+   "before": "import { countUserAppliedFixes } from \"@/utils/appliedFixes\";",
+   "after": "import { countUserAppliedFixes } from \"@/modules/candidate-features/enhancer/appliedFixes\";"
+  },
+  {
+   "file": "src/app/(resume)/atslogin/report/page.tsx",
+   "line": 11,
+   "before": "import { reuseSavedScanEnabled } from \"@/utils/reuseSavedScan\";",
+   "after": "import { reuseSavedScanEnabled } from \"@/modules/candidate-features/enhancer/reuseSavedScan\";"
+  },
+  {
+   "file": "src/app/(resume)/atslogin/report/page.tsx",
+   "line": 12,
+   "before": "import { verifyFreshEnhancement } from \"@/utils/verifyEnhancedRefresh\";",
+   "after": "import { verifyFreshEnhancement } from \"@/modules/candidate-features/enhancer/verifyEnhancedRefresh\";"
+  },
+  {
+   "file": "src/app/(resume)/atslogin/report/page.tsx",
+   "line": 13,
+   "before": "import PriorFixesDialog from \"@/components/common/PriorFixesDialog\";",
+   "after": "import PriorFixesDialog from \"@/modules/candidate-features/enhancer/PriorFixesDialog\";"
+  },
+  {
+   "file": "src/app/(resume)/atslogin/report/page.tsx",
+   "line": 14,
+   "before": "import { clearStoredFixedSuggestions, clearStoredFixedText } from \"@/app/(resume)/builder/creation/_utils/fixedSuggestionsStorage\";",
+   "after": "import { clearStoredFixedSuggestions, clearStoredFixedText } from \"@/modules/candidate-features/resume-builder/creation/_utils/fixedSuggestionsStorage\";"
+  },
+  {
+   "file": "src/app/(resume)/atslogin/report/page.tsx",
+   "line": 15,
+   "before": "import { cacheBuilderResume, readEnhancedResumeIds, rememberEnhancedResumeId, writeReportCache } from \"./atsReportCache\";",
+   "after": "import { cacheBuilderResume, readEnhancedResumeIds, rememberEnhancedResumeId, writeReportCache } from \"@/modules/candidate-features/ats/login/report/atsReportCache\";"
+  },
+  {
+   "file": "src/app/(resume)/atslogin/report/page.tsx",
+   "line": 19,
+   "before": "} from \"./atsReportModel\";",
+   "after": "} from \"@/modules/candidate-features/ats/login/report/atsReportModel\";"
+  },
+  {
+   "file": "src/app/(resume)/atslogin/report/page.tsx",
+   "line": 20,
+   "before": "import ATSScanReport from \"../_components/ATSScanReport\";",
+   "after": "import ATSScanReport from \"@/modules/candidate-features/ats/login/_components/ATSScanReport\";"
+  },
+  {
+   "file": "src/app/(resume)/atslogin/report/page.tsx",
+   "line": 21,
+   "before": "import { readAtsAnalysis } from \"@/api/resumeatsapi\";",
+   "after": "import { readAtsAnalysis } from \"@/modules/candidate-features/ats/api/resumeatsapi\";"
+  },
+  {
+   "file": "src/app/(resume)/atslogin/report/page.tsx",
+   "line": 22,
+   "before": "import { atsScanOwner, atsScanRequiresOwner, atsScanStamp, findStoredAtsReport, isAtsScanContested } from \"@/lib/atsAnalysisStore\";",
+   "after": "import { atsScanOwner, atsScanRequiresOwner, atsScanStamp, findStoredAtsReport, isAtsScanContested } from \"@/modules/candidate-features/ats/store/atsAnalysisStore\";"
+  },
+  {
+   "file": "src/app/(resume)/atslogin/report/page.tsx",
+   "line": 23,
+   "before": "import { atsScanClaimSettled, currentAccountState, isAtsScanClaimPending, onAccountMayHaveChanged, recordAtsVisit } from \"@/lib/resumeNavMemory\";",
+   "after": "import { atsScanClaimSettled, currentAccountState, isAtsScanClaimPending, onAccountMayHaveChanged, recordAtsVisit } from \"@/modules/candidate-features/ats/store/resumeNavMemory\";"
+  },
+  {
+   "file": "src/app/(resume)/atslogin/report/page.tsx",
+   "line": 24,
+   "before": "import { PROJECTION_KEYS } from \"@/utils/aiScanResponse\";",
+   "after": "import { PROJECTION_KEYS } from \"@/modules/candidate-features/enhancer/aiScanResponse\";"
+  },
+  {
+   "file": "src/app/(resume)/atslogin/report/page.tsx",
+   "line": 25,
+   "before": "import type { EnhancedResumeHistoryItem } from \"@/types/api.types\";",
+   "after": "import type { EnhancedResumeHistoryItem } from \"@/modules/candidate-features/resume-core/types/api.types\";"
+  },
+  {
+   "file": "src/app/(resume)/builder/creation/_components/editor/CustomSectionModal.tsx",
+   "line": 4,
+   "before": "import { CustomSection, CustomField, useResume } from \"../../_context/ResumeContext\";",
+   "after": "import { CustomSection, CustomField, useResume } from \"@/modules/candidate-features/resume-builder/creation/_context/ResumeContext\";"
+  },
+  {
+   "file": "src/app/(resume)/builder/creation/_components/score/PreviewScoreCard.tsx",
+   "line": 3,
+   "before": "import MultiColorCircularScore from \"./MultiColorCircularScore\";",
+   "after": "import MultiColorCircularScore from \"@/modules/candidate-features/resume-builder/creation/_components/score/MultiColorCircularScore\";"
+  },
+  {
+   "file": "src/app/(resume)/builder/creation/_components/score/PreviewScoreCard.tsx",
+   "line": 4,
+   "before": "import type { PreviewScoreResult } from \"../../_lib/computePreviewScore\";",
+   "after": "import type { PreviewScoreResult } from \"@/modules/candidate-features/resume-builder/creation/_lib/computePreviewScore\";"
+  },
+  {
+   "file": "src/app/(resume)/builder/creation/_components/templateSidebar/TemplatesSidebar.tsx",
+   "line": 4,
+   "before": "import TemplatesTab from \"../templates/TemplatesTab\";",
+   "after": "import TemplatesTab from \"@/modules/candidate-features/resume-builder/creation/_components/templates/TemplatesTab\";"
+  },
+  {
+   "file": "src/app/(resume)/builder/creation/_components/templateSidebar/TemplatesSidebar.tsx",
+   "line": 5,
+   "before": "import JobMatchTab from \"../job/JobMatchTab\";",
+   "after": "import JobMatchTab from \"@/modules/candidate-features/resume-builder/creation/_components/job/JobMatchTab\";"
+  },
+  {
+   "file": "src/app/(resume)/builder/creation/_hooks/useATSScore.ts",
+   "line": 4,
+   "before": "import { logger } from \"@/lib/logger\";",
+   "after": "import { logger } from \"@/modules/foundation/logger/logger\";"
+  },
+  {
+   "file": "src/app/(resume)/builder/creation/_hooks/useATSScore.ts",
+   "line": 5,
+   "before": "import { ResumeData } from \"../_context/ResumeContext\";",
+   "after": "import { ResumeData } from \"@/modules/candidate-features/resume-builder/creation/_context/ResumeContext\";"
+  },
+  {
+   "file": "src/app/(resume)/builder/creation/[resumeId]/page.tsx",
+   "line": 5,
+   "before": "import Header, { useCoverLetterHandoff } from \"../_components/Header\";",
+   "after": "import Header, { useCoverLetterHandoff } from \"@/modules/candidate-features/resume-builder/creation/_components/Header\";"
+  },
+  {
+   "file": "src/app/(resume)/builder/creation/[resumeId]/page.tsx",
+   "line": 6,
+   "before": "import FindMatchingJobsPanel from \"../_components/job/FindMatchingJobsPanel\";",
+   "after": "import FindMatchingJobsPanel from \"@/modules/candidate-features/resume-builder/creation/_components/job/FindMatchingJobsPanel\";"
+  },
+  {
+   "file": "src/app/(resume)/builder/creation/[resumeId]/page.tsx",
+   "line": 9,
+   "before": "import ResumeRegionSelect from \"../_components/ResumeRegionSelect\";",
+   "after": "import ResumeRegionSelect from \"@/modules/candidate-features/resume-builder/creation/_components/ResumeRegionSelect\";"
+  },
+  {
+   "file": "src/app/(resume)/builder/creation/[resumeId]/page.tsx",
+   "line": 10,
+   "before": "import { useResume } from \"../_context/ResumeContext\";",
+   "after": "import { useResume } from \"@/modules/candidate-features/resume-builder/creation/_context/ResumeContext\";"
+  },
+  {
+   "file": "src/app/(resume)/builder/creation/[resumeId]/page.tsx",
+   "line": 11,
+   "before": "import { useBuilderDisplayScore } from \"../_hooks/useBuilderDisplayScore\";",
+   "after": "import { useBuilderDisplayScore } from \"@/modules/candidate-features/resume-builder/creation/_hooks/useBuilderDisplayScore\";"
+  },
+  {
+   "file": "src/app/(resume)/builder/creation/[resumeId]/page.tsx",
+   "line": 12,
+   "before": "import { clearBuilderFixUnits } from \"../_lib/builderFixHighlights\";",
+   "after": "import { clearBuilderFixUnits } from \"@/modules/candidate-features/resume-builder/creation/_lib/builderFixHighlights\";"
+  },
+  {
+   "file": "src/app/(resume)/builder/creation/[resumeId]/page.tsx",
+   "line": 13,
+   "before": "import { formatEnhancedScore } from \"../_utils/enhancedScore\";",
+   "after": "import { formatEnhancedScore } from \"@/modules/candidate-features/resume-builder/creation/_utils/enhancedScore\";"
+  },
+  {
+   "file": "src/app/(resume)/builder/creation/layout.tsx",
+   "line": 2,
+   "before": "import { ResumeProvider } from \"./_context/ResumeContext\";",
+   "after": "import { ResumeProvider } from \"@/modules/candidate-features/resume-builder/creation/_context/ResumeContext\";"
+  },
+  {
+   "file": "src/app/(resume)/builder/creation/layout.tsx",
+   "line": 3,
+   "before": "import { ScoreProvider } from \"./_context/ScoreContext\";",
+   "after": "import { ScoreProvider } from \"@/modules/candidate-features/resume-builder/creation/_context/ScoreContext\";"
+  },
+  {
+   "file": "src/app/(resume)/builder/creation/layout.tsx",
+   "line": 7,
+   "before": "import { DashboardProvider } from \"@/contexts/DashboardContext\";",
+   "after": "import { DashboardProvider } from \"@/modules/b2c/dashboard/DashboardContext\";"
+  },
+  {
+   "file": "src/app/(resume)/builder/creation/layout.tsx",
+   "line": 8,
+   "before": "import { recordResumeVisit } from \"@/lib/resumeNavMemory\";",
+   "after": "import { recordResumeVisit } from \"@/modules/candidate-features/ats/store/resumeNavMemory\";"
+  },
+  {
+   "file": "src/app/(resume)/builder/start/layout.tsx",
+   "line": 36,
+   "before": "import { ResumeProvider } from \"../creation/_context/ResumeContext\";",
+   "after": "import { ResumeProvider } from \"@/modules/candidate-features/resume-builder/creation/_context/ResumeContext\";"
+  },
+  {
+   "file": "src/app/(resume)/builder/start/layout.tsx",
+   "line": 37,
+   "before": "import { DashboardProvider } from \"@/contexts/DashboardContext\";",
+   "after": "import { DashboardProvider } from \"@/modules/b2c/dashboard/DashboardContext\";"
+  },
+  {
+   "file": "src/app/(resume)/builder/start/page.tsx",
+   "line": 5,
+   "before": "import { getAllResumesUnified, getResumeById } from '@/api/resumeApi';",
+   "after": "import { getAllResumesUnified, getResumeById } from '@/modules/candidate-features/resume-core/resumeApi';"
+  },
+  {
+   "file": "src/app/(resume)/builder/start/page.tsx",
+   "line": 6,
+   "before": "import { toSameOriginPath } from '@/lib/internalPath';",
+   "after": "import { toSameOriginPath } from '@/modules/foundation/config/internalPath';"
+  },
+  {
+   "file": "src/app/(resume)/builder/start/page.tsx",
+   "line": 7,
+   "before": "import EmptyState from './_components/EmptyState';",
+   "after": "import EmptyState from '@/modules/candidate-features/resume-builder/start/_components/EmptyState';"
+  },
+  {
+   "file": "src/app/(resume)/builder/start/page.tsx",
+   "line": 8,
+   "before": "import YourResumes from './_components/YourResumes';",
+   "after": "import YourResumes from '@/modules/candidate-features/resume-builder/start/_components/YourResumes';"
+  },
+  {
+   "file": "src/app/(resume)/builder/start/page.tsx",
+   "line": 9,
+   "before": "import { formatDateResume } from '@/utils/formatDateResume';",
+   "after": "import { formatDateResume } from '@/modules/candidate-features/resume-core/formatDateResume';"
+  },
+  {
+   "file": "src/app/(resume)/builder/start/page.tsx",
+   "line": 10,
+   "before": "import { computePreviewScore } from '../creation/_lib/computePreviewScore';",
+   "after": "import { computePreviewScore } from '@/modules/candidate-features/resume-builder/creation/_lib/computePreviewScore';"
+  },
+  {
+   "file": "src/app/(resume)/builder/start/page.tsx",
+   "line": 11,
+   "before": "import { getEnhancedCurrentScore } from '../creation/_utils/enhancedScore';",
+   "after": "import { getEnhancedCurrentScore } from '@/modules/candidate-features/resume-builder/creation/_utils/enhancedScore';"
+  },
+  {
+   "file": "src/app/(resume)/builder/start/page.tsx",
+   "line": 12,
+   "before": "import type { ResumeResponse } from '@/api/resumeApi';",
+   "after": "import type { ResumeResponse } from '@/modules/candidate-features/resume-core/resumeApi';"
+  },
+  {
+   "file": "src/app/(resume)/builder/start/page.tsx",
+   "line": 13,
+   "before": "import type { ATSScore, EnhancedResumeSummary } from '@/types/api.types';",
+   "after": "import type { ATSScore, EnhancedResumeSummary } from '@/modules/candidate-features/resume-core/types/api.types';"
+  },
+  {
+   "file": "src/app/(resume)/templates/_components/TemplateCard.tsx",
+   "line": 4,
+   "before": "import { type TemplateResponse } from '@/api/resumeApi';",
+   "after": "import { type TemplateResponse } from '@/modules/candidate-features/resume-core/resumeApi';"
+  },
+  {
+   "file": "src/app/(resume)/templates/_components/TemplateCard.tsx",
+   "line": 5,
+   "before": "import { Badge } from '@/components/ui/Badge';",
+   "after": "import { Badge } from '@/modules/foundation/ui/Badge';"
+  },
+  {
+   "file": "src/app/(resume)/templates/_components/TemplateCard.tsx",
+   "line": 6,
+   "before": "import { resolveTemplateImageUrl, FALLBACK_IMAGE } from '@/lib/imageUtils';",
+   "after": "import { resolveTemplateImageUrl, FALLBACK_IMAGE } from '@/modules/foundation/utils/imageUtils';"
+  },
+  {
+   "file": "src/app/(resume)/templates/layout.tsx",
+   "line": 3,
+   "before": "import Footer from \"@/app/Footer/page\";",
+   "after": "import Footer from \"@/modules/foundation/shell/Footer\";"
+  },
+  {
+   "file": "src/app/(resume)/templates/layout.tsx",
+   "line": 6,
+   "before": "import { DashboardProvider } from \"@/contexts/DashboardContext\";",
+   "after": "import { DashboardProvider } from \"@/modules/b2c/dashboard/DashboardContext\";"
+  },
+  {
+   "file": "src/app/(resume)/templates/page.tsx",
+   "line": 7,
+   "before": "import { getTemplatesForRegion, getTemplateCategories, type TemplateResponse } from '@/api/resumeApi';",
+   "after": "import { getTemplatesForRegion, getTemplateCategories, type TemplateResponse } from '@/modules/candidate-features/resume-core/resumeApi';"
+  },
+  {
+   "file": "src/app/(resume)/templates/page.tsx",
+   "line": 8,
+   "before": "import { createCataloguePersister } from './_utils/cataloguePersister';",
+   "after": "import { createCataloguePersister } from '@/modules/candidate-features/resume-builder/templates/_utils/cataloguePersister';"
+  },
+  {
+   "file": "src/app/(resume)/templates/page.tsx",
+   "line": 9,
+   "before": "import logger from '@/lib/logger';",
+   "after": "import logger from '@/modules/foundation/logger/logger';"
+  },
+  {
+   "file": "src/app/(resume)/templates/page.tsx",
+   "line": 10,
+   "before": "import CategorySidebar from './_components/CategorySidebar';",
+   "after": "import CategorySidebar from '@/modules/candidate-features/resume-builder/templates/_components/CategorySidebar';"
+  },
+  {
+   "file": "src/app/(resume)/templates/page.tsx",
+   "line": 11,
+   "before": "import DomainTemplatesModal from './_components/DomainTemplatesModal';",
+   "after": "import DomainTemplatesModal from '@/modules/candidate-features/resume-builder/templates/_components/DomainTemplatesModal';"
+  },
+  {
+   "file": "src/app/(resume)/templates/page.tsx",
+   "line": 12,
+   "before": "import DomainCard from './_components/DomainCard';",
+   "after": "import DomainCard from '@/modules/candidate-features/resume-builder/templates/_components/DomainCard';"
+  },
+  {
+   "file": "src/app/(resume)/templates/page.tsx",
+   "line": 13,
+   "before": "import { Skeleton } from '@/components/ui/Skeleton';",
+   "after": "import { Skeleton } from '@/modules/foundation/ui/Skeleton';"
+  },
+  {
+   "file": "src/app/(resume)/templates/page.tsx",
+   "line": 14,
+   "before": "import { STYLE_CATALOGUES, CATALOGUE_LAYOUT_MAP } from '@/app/(resume)/builder/creation/_utils/templateStyles';",
+   "after": "import { STYLE_CATALOGUES, CATALOGUE_LAYOUT_MAP } from '@/modules/candidate-features/resume-builder/creation/_utils/templateStyles';"
+  },
+  {
+   "file": "src/app/(resume)/templates/page.tsx",
+   "line": 15,
+   "before": "import type { HeaderLayout } from '@/app/(resume)/builder/creation/_utils/templateStyles';",
+   "after": "import type { HeaderLayout } from '@/modules/candidate-features/resume-builder/creation/_utils/templateStyles';"
+  },
+  {
+   "file": "src/app/(resume)/templates/page.tsx",
+   "line": 16,
+   "before": "import CatalogueThumbnail, { CATALOGUE_PALETTES, CODE_THUMBNAIL_CATALOGUES } from '@/app/browse-templates/_components/CatalogueThumbnail';",
+   "after": "import CatalogueThumbnail, { CATALOGUE_PALETTES, CODE_THUMBNAIL_CATALOGUES } from '@/modules/candidate-features/resume-builder/browse-templates/_components/CatalogueThumbnail';"
+  },
+  {
+   "file": "src/app/(resume)/templates/page.tsx",
+   "line": 17,
+   "before": "import { DOMAIN_DISPLAY_NAMES } from '@/app/browse-templates/_data/constants';",
+   "after": "import { DOMAIN_DISPLAY_NAMES } from '@/modules/candidate-features/resume-builder/browse-templates/_data/constants';"
+  },
+  {
+   "file": "src/app/(resume)/templates/page.tsx",
+   "line": 18,
+   "before": "import Template1 from '@/app/(resume)/templates/Template1';",
+   "after": "import Template1 from '@/modules/candidate-features/resume-builder/templates/Template1';"
+  },
+  {
+   "file": "src/app/(resume)/templates/page.tsx",
+   "line": 19,
+   "before": "import { type ResumeData, type ResumeStyle } from '@/app/(resume)/builder/creation/_context/ResumeContext';",
+   "after": "import { type ResumeData, type ResumeStyle } from '@/modules/candidate-features/resume-builder/creation/_context/ResumeContext';"
+  },
+  {
+   "file": "src/app/(resume)/templates/page.tsx",
+   "line": 20,
+   "before": "import { RESUME_BODY_FONT_SIZE, RESUME_NAME_FONT_SIZE, RESUME_SECTION_HEADING_FONT_SIZE } from '@/app/(resume)/builder/creation/_utils/typography';",
+   "after": "import { RESUME_BODY_FONT_SIZE, RESUME_NAME_FONT_SIZE, RESUME_SECTION_HEADING_FONT_SIZE } from '@/modules/candidate-features/resume-builder/creation/_utils/typography';"
+  },
+  {
+   "file": "src/app/(resume)/templates/page.tsx",
+   "line": 21,
+   "before": "import { useCatalogues } from '@/hooks/useCatalogues';",
+   "after": "import { useCatalogues } from '@/modules/candidate-features/resume-core/hooks/useCatalogues';"
+  },
+  {
+   "file": "src/app/(resume)/templates/page.tsx",
+   "line": 44,
+   "before": "import { DOMAIN_FAMILY_IMAGES, FALLBACK_TEMPLATE_IMAGE } from './_constants/templateImages';",
+   "after": "import { DOMAIN_FAMILY_IMAGES, FALLBACK_TEMPLATE_IMAGE } from '@/modules/candidate-features/resume-builder/templates/_constants/templateImages';"
+  },
+  {
+   "file": "src/app/(resume)/templates/page.tsx",
+   "line": 45,
+   "before": "import { resolveTemplateImageUrl } from '@/lib/imageUtils';",
+   "after": "import { resolveTemplateImageUrl } from '@/modules/foundation/utils/imageUtils';"
+  },
+  {
+   "file": "src/app/(resume)/templates/page.tsx",
+   "line": 46,
+   "before": "import { DEFAULT_RESUME_REGION, RESUME_REGIONS, getSavedResumeRegion, saveResumeRegion, type ResumeRegion } from '@/lib/resumeRegion';",
+   "after": "import { DEFAULT_RESUME_REGION, RESUME_REGIONS, getSavedResumeRegion, saveResumeRegion, type ResumeRegion } from '@/modules/candidate-features/resume-core/resumeRegion';"
+  },
+  {
+   "file": "src/app/(resume)/templates/page.tsx",
+   "line": 47,
+   "before": "import { TemplatePreviewRenderer } from '@/components/templates';",
+   "after": "import { TemplatePreviewRenderer } from '@/modules/candidate-features/resume-core/components/templates';"
+  },
+  {
+   "file": "src/app/(user)/dashboard/page.tsx",
+   "line": 4,
+   "before": "import { useDashboard } from '@/contexts/DashboardContext';",
+   "after": "import { useDashboard } from '@/modules/b2c/dashboard/DashboardContext';"
+  },
+  {
+   "file": "src/app/(user)/dashboard/page.tsx",
+   "line": 5,
+   "before": "import FirstTimeDashboard from './_components/FirstTimeDashboard';",
+   "after": "import FirstTimeDashboard from '@/modules/b2c/dashboard/components/FirstTimeDashboard';"
+  },
+  {
+   "file": "src/app/(user)/dashboard/recent-activity/page.tsx",
+   "line": 11,
+   "before": "import { Activity } from '@/types/dashboard.types';",
+   "after": "import { Activity } from '@/modules/b2c/dashboard/dashboard.types';"
+  },
+  {
+   "file": "src/app/(user)/dashboard/recent-activity/page.tsx",
+   "line": 24,
+   "before": "import { getDashboardSummary } from '@/api/dashboardApi';",
+   "after": "import { getDashboardSummary } from '@/modules/b2c/dashboard/dashboardApi';"
+  },
+  {
+   "file": "src/app/(user)/dashboard/support-history/page.tsx",
+   "line": 23,
+   "before": "} from \"@/api/chatbotApi\";",
+   "after": "} from \"@/modules/b2c/support-chat/chatbotApi\";"
+  },
+  {
+   "file": "src/app/(user)/dashboard/support-history/page.tsx",
+   "line": 24,
+   "before": "import { getProfile } from \"@/api/userApi\";",
+   "after": "import { getProfile } from \"@/modules/candidate-features/profile/userApi\";"
+  },
+  {
+   "file": "src/app/(user)/dashboard/support-history/page.tsx",
+   "line": 34,
+   "before": "} from \"@/lib/ticketCategories\";",
+   "after": "} from \"@/modules/b2c/support-chat/ticketCategories\";"
+  },
+  {
+   "file": "src/app/(user)/dashboard/support-history/page.tsx",
+   "line": 35,
+   "before": "import TicketAttachmentLink from \"@/components/common/TicketAttachmentLink\";",
+   "after": "import TicketAttachmentLink from \"@/modules/b2c/support-chat/components/TicketAttachmentLink\";"
+  },
+  {
+   "file": "src/app/(user)/dashboard/support-history/page.tsx",
+   "line": 36,
+   "before": "import ConversationHistorySection from \"./_components/ConversationHistorySection\";",
+   "after": "import ConversationHistorySection from \"@/modules/b2c/dashboard/components/support-history/ConversationHistorySection\";"
+  },
+  {
+   "file": "src/app/(user)/dashboard/support-history/page.tsx",
+   "line": 37,
+   "before": "import MyTicketsSection from \"./_components/MyTicketsSection\";",
+   "after": "import MyTicketsSection from \"@/modules/b2c/dashboard/components/support-history/MyTicketsSection\";"
+  },
+  {
+   "file": "src/app/(user)/onboarding/page.tsx",
+   "line": 16,
+   "before": "import { useResumeProfileFill } from \"@/hooks/useResumeProfileFill\"",
+   "after": "import { useResumeProfileFill } from \"@/modules/candidate-features/profile/useResumeProfileFill\""
+  },
+  {
+   "file": "src/app/(user)/onboarding/page.tsx",
+   "line": 17,
+   "before": "import { sanitizeAuthRedirect, DEFAULT_AUTH_REDIRECT } from \"@/lib/authRedirect\";",
+   "after": "import { sanitizeAuthRedirect, DEFAULT_AUTH_REDIRECT } from \"@/modules/foundation/session/authRedirect\";"
+  },
+  {
+   "file": "src/app/(user)/profile/_components/employmentInfo/EmploymentInfoList.tsx",
+   "line": 2,
+   "before": "import { EmploymentInfo } from \"@/api/userApi\";\r",
+   "after": "import { EmploymentInfo } from \"@/modules/candidate-features/profile/userApi\";\r"
+  },
+  {
+   "file": "src/app/(user)/profile/_components/employmentInfo/EmploymentInfoList.tsx",
+   "line": 3,
+   "before": "import EmploymentInfoCard from \"./EmploymentInfoCard\";\r",
+   "after": "import EmploymentInfoCard from \"@/modules/candidate-features/profile/_components/employmentInfo/EmploymentInfoCard\";\r"
+  },
+  {
+   "file": "src/app/(user)/profile/_utils/linkedinMapper.ts",
+   "line": 1,
+   "before": "import { LinkedinImportResponse } from \"@/api/linkedinParsingApi\";\r",
+   "after": "import { LinkedinImportResponse } from \"@/modules/candidate-features/profile/linkedinParsingApi\";\r"
+  },
+  {
+   "file": "src/app/(user)/profile/_utils/linkedinMapper.ts",
+   "line": 2,
+   "before": "import { ProfileData } from \"../_types/ProfileData\";\r",
+   "after": "import { ProfileData } from \"@/modules/candidate-features/profile/_types/ProfileData\";\r"
+  },
+  {
+   "file": "src/app/(user)/profile/ClientLayout.tsx",
+   "line": 3,
+   "before": "import Footer from \"@/app/Footer/page\";",
+   "after": "import Footer from \"@/modules/foundation/shell/Footer\";"
+  },
+  {
+   "file": "src/app/(user)/profile/ClientLayout.tsx",
+   "line": 6,
+   "before": "import { DashboardProvider } from \"@/contexts/DashboardContext\";",
+   "after": "import { DashboardProvider } from \"@/modules/b2c/dashboard/DashboardContext\";"
+  },
+  {
+   "file": "src/app/(user)/profile/page.tsx",
+   "line": 3,
+   "before": "import RightSection from \"./_components/RightSection\";",
+   "after": "import RightSection from \"@/modules/candidate-features/profile/_components/RightSection\";"
+  },
+  {
+   "file": "src/app/(user)/profile/page.tsx",
+   "line": 4,
+   "before": "import MainSection from \"./_components/MainSection\";",
+   "after": "import MainSection from \"@/modules/candidate-features/profile/_components/MainSection\";"
+  },
+  {
+   "file": "src/app/(user)/profile/page.tsx",
+   "line": 5,
+   "before": "import { ProfileContextProvider } from \"./context/ProfileContext\";",
+   "after": "import { ProfileContextProvider } from \"@/modules/candidate-features/profile/context/ProfileContext\";"
+  },
+  {
+   "file": "src/app/(user)/profile/page.tsx",
+   "line": 6,
+   "before": "import { useDashboard } from \"@/contexts/DashboardContext\";",
+   "after": "import { useDashboard } from \"@/modules/b2c/dashboard/DashboardContext\";"
+  },
+  {
+   "file": "src/app/(user)/profile/page.tsx",
+   "line": 7,
+   "before": "import { getProfile } from \"@/api/userApi\";",
+   "after": "import { getProfile } from \"@/modules/candidate-features/profile/userApi\";"
+  },
+  {
+   "file": "src/app/(user)/profile/page.tsx",
+   "line": 8,
+   "before": "import { EmailVerificationBanner } from \"@/components/EmailVerificationBanner\";",
+   "after": "import { EmailVerificationBanner } from \"@/modules/foundation/session-ui/EmailVerificationBanner\";"
+  },
+  {
+   "file": "src/app/(user)/profile/page.tsx",
+   "line": 9,
+   "before": "import { useIsStudentOnly } from \"@/hooks/useCollegeMembership\";",
+   "after": "import { useIsStudentOnly } from \"@/modules/college/institution/hooks/useCollegeMembership\";"
+  },
+  {
+   "file": "src/app/browse-templates/page.tsx",
+   "line": 6,
+   "before": "import AuthModal from \"@/components/SignUpModal\"",
+   "after": "import AuthModal from \"@/modules/foundation/session-ui/SignUpModal\""
+  },
+  {
+   "file": "src/app/ClientLayout.tsx",
+   "line": 7,
+   "before": "import { TenantProvider } from \"@/contexts/TenantContext\";",
+   "after": "import { TenantProvider } from \"@/modules/foundation/session-ui/TenantContext\";"
+  },
+  {
+   "file": "src/app/ClientLayout.tsx",
+   "line": 8,
+   "before": "import { VerificationRecovery } from \"@/components/VerificationRecovery\";",
+   "after": "import { VerificationRecovery } from \"@/modules/foundation/session-ui/VerificationRecovery\";"
+  },
+  {
+   "file": "src/app/ClientLayout.tsx",
+   "line": 10,
+   "before": "import { isChatbotAllowedOnPage } from \"@/lib/chatbotVisibility\";",
+   "after": "import { isChatbotAllowedOnPage } from \"@/modules/b2c/support-chat/chatbotVisibility\";"
+  },
+  {
+   "file": "src/app/ClientLayout.tsx",
+   "line": 14,
+   "before": "const ChatbotWidget = dynamic(() => import(\"@/components/chatbot/ChatbotWidget\"), { ssr: false });",
+   "after": "const ChatbotWidget = dynamic(() => import(\"@/modules/b2c/support-chat/components/ChatbotWidget\"), { ssr: false });"
+  },
+  {
+   "file": "src/app/cover-letter/[letterId]/page.tsx",
+   "line": 23,
+   "before": "import { useCoverLetter } from \"@/hooks/useCoverLetter\";",
+   "after": "import { useCoverLetter } from \"@/modules/b2c/cover-letter/hooks/useCoverLetter\";"
+  },
+  {
+   "file": "src/app/cover-letter/[letterId]/page.tsx",
+   "line": 24,
+   "before": "import { useDeleteCoverLetter } from \"@/hooks/useDeleteCoverLetter\";",
+   "after": "import { useDeleteCoverLetter } from \"@/modules/b2c/cover-letter/hooks/useDeleteCoverLetter\";"
+  },
+  {
+   "file": "src/app/cover-letter/[letterId]/page.tsx",
+   "line": 25,
+   "before": "import { ERROR_MESSAGES } from \"@/lib/coverLetterMessages\";",
+   "after": "import { ERROR_MESSAGES } from \"@/modules/b2c/cover-letter/coverLetterMessages\";"
+  },
+  {
+   "file": "src/app/cover-letter/[letterId]/page.tsx",
+   "line": 29,
+   "before": "} from \"@/lib/coverLetterNavigationCache\";",
+   "after": "} from \"@/modules/b2c/cover-letter/coverLetterNavigationCache\";"
+  },
+  {
+   "file": "src/app/cover-letter/[letterId]/page.tsx",
+   "line": 30,
+   "before": "import CoverLetterView from \"../_components/CoverLetterView\";",
+   "after": "import CoverLetterView from \"@/modules/b2c/cover-letter/components/CoverLetterView\";"
+  },
+  {
+   "file": "src/app/cover-letter/[letterId]/page.tsx",
+   "line": 31,
+   "before": "import FailureCard from \"../_components/FailureCard\";",
+   "after": "import FailureCard from \"@/modules/b2c/cover-letter/components/FailureCard\";"
+  },
+  {
+   "file": "src/app/cover-letter/[letterId]/page.tsx",
+   "line": 32,
+   "before": "import DeleteConfirmModal from \"../_components/DeleteConfirmModal\";",
+   "after": "import DeleteConfirmModal from \"@/modules/b2c/cover-letter/components/DeleteConfirmModal\";"
+  },
+  {
+   "file": "src/app/cover-letter/[letterId]/page.tsx",
+   "line": 33,
+   "before": "import type { CoverLetterListItem } from \"@/types/coverLetter\";",
+   "after": "import type { CoverLetterListItem } from \"@/modules/b2c/cover-letter/types/coverLetter\";"
+  },
+  {
+   "file": "src/app/cover-letter/history/page.tsx",
+   "line": 5,
+   "before": "import { useCoverLetterList } from '@/hooks/useCoverLetterList';",
+   "after": "import { useCoverLetterList } from '@/modules/b2c/cover-letter/hooks/useCoverLetterList';"
+  },
+  {
+   "file": "src/app/cover-letter/history/page.tsx",
+   "line": 6,
+   "before": "import { useDeleteCoverLetter } from '@/hooks/useDeleteCoverLetter';",
+   "after": "import { useDeleteCoverLetter } from '@/modules/b2c/cover-letter/hooks/useDeleteCoverLetter';"
+  },
+  {
+   "file": "src/app/cover-letter/history/page.tsx",
+   "line": 7,
+   "before": "import { useUpdateCoverLetter } from '@/hooks/useUpdateCoverLetter';",
+   "after": "import { useUpdateCoverLetter } from '@/modules/b2c/cover-letter/hooks/useUpdateCoverLetter';"
+  },
+  {
+   "file": "src/app/cover-letter/history/page.tsx",
+   "line": 8,
+   "before": "import DeleteConfirmModal from '../_components/DeleteConfirmModal';",
+   "after": "import DeleteConfirmModal from '@/modules/b2c/cover-letter/components/DeleteConfirmModal';"
+  },
+  {
+   "file": "src/app/cover-letter/history/page.tsx",
+   "line": 9,
+   "before": "import { ERROR_MESSAGES } from '@/lib/coverLetterMessages';",
+   "after": "import { ERROR_MESSAGES } from '@/modules/b2c/cover-letter/coverLetterMessages';"
+  },
+  {
+   "file": "src/app/cover-letter/history/page.tsx",
+   "line": 10,
+   "before": "import CoverLetterLayout from '@/components/cover-letter/CoverLetterLayout';",
+   "after": "import CoverLetterLayout from '@/modules/b2c/cover-letter/components/CoverLetterLayout';"
+  },
+  {
+   "file": "src/app/cover-letter/history/page.tsx",
+   "line": 11,
+   "before": "import CoverLetterSidebar from '@/components/cover-letter/CoverLetterSidebar';",
+   "after": "import CoverLetterSidebar from '@/modules/b2c/cover-letter/components/CoverLetterSidebar';"
+  },
+  {
+   "file": "src/app/cover-letter/history/page.tsx",
+   "line": 12,
+   "before": "import CoverLetterTopBar from '@/components/cover-letter/CoverLetterTopBar';",
+   "after": "import CoverLetterTopBar from '@/modules/b2c/cover-letter/components/CoverLetterTopBar';"
+  },
+  {
+   "file": "src/app/cover-letter/history/page.tsx",
+   "line": 13,
+   "before": "import CoverLetterEmpty from '@/components/cover-letter/CoverLetterEmpty';",
+   "after": "import CoverLetterEmpty from '@/modules/b2c/cover-letter/components/CoverLetterEmpty';"
+  },
+  {
+   "file": "src/app/cover-letter/history/page.tsx",
+   "line": 14,
+   "before": "import CoverLetterDetailPanel from '@/components/cover-letter/CoverLetterDetailPanel';",
+   "after": "import CoverLetterDetailPanel from '@/modules/b2c/cover-letter/components/CoverLetterDetailPanel';"
+  },
+  {
+   "file": "src/app/cover-letter/history/page.tsx",
+   "line": 15,
+   "before": "import type { CoverLetterListItem } from '@/types/coverLetter';",
+   "after": "import type { CoverLetterListItem } from '@/modules/b2c/cover-letter/types/coverLetter';"
+  },
+  {
+   "file": "src/app/cover-letter/new/page.tsx",
+   "line": 29,
+   "before": "import { getCoverLetterGenerationProgress, listCoverLetterResumeOptions, setDefaultCoverLetterResume } from \"@/api/coverLetterApi\";",
+   "after": "import { getCoverLetterGenerationProgress, listCoverLetterResumeOptions, setDefaultCoverLetterResume } from \"@/modules/b2c/cover-letter/coverLetterApi\";"
+  },
+  {
+   "file": "src/app/cover-letter/new/page.tsx",
+   "line": 30,
+   "before": "import { getExtensionSession, type ExtensionSession } from \"@/api/extensionApi\";",
+   "after": "import { getExtensionSession, type ExtensionSession } from \"@/modules/b2c/jobs/extensionApi\";"
+  },
+  {
+   "file": "src/app/cover-letter/new/page.tsx",
+   "line": 31,
+   "before": "import { getParsedJDDetails, getResume as getParsedResume, parseJDByJob, parseJDFile, parseJDText } from \"@/api/parserApi\";",
+   "after": "import { getParsedJDDetails, getResume as getParsedResume, parseJDByJob, parseJDFile, parseJDText } from \"@/modules/candidate-features/resume-core/parserApi\";"
+  },
+  {
+   "file": "src/app/cover-letter/new/page.tsx",
+   "line": 32,
+   "before": "import { getResumeById } from \"@/api/resumeApi\";",
+   "after": "import { getResumeById } from \"@/modules/candidate-features/resume-core/resumeApi\";"
+  },
+  {
+   "file": "src/app/cover-letter/new/page.tsx",
+   "line": 33,
+   "before": "import { extractResume } from \"@/api/resumeParsingApi\";",
+   "after": "import { extractResume } from \"@/modules/candidate-features/resume-core/resumeParsingApi\";"
+  },
+  {
+   "file": "src/app/cover-letter/new/page.tsx",
+   "line": 34,
+   "before": "import SignUpModal from \"@/components/SignUpModal\";",
+   "after": "import SignUpModal from \"@/modules/foundation/session-ui/SignUpModal\";"
+  },
+  {
+   "file": "src/app/cover-letter/new/page.tsx",
+   "line": 35,
+   "before": "import { CoverLetterTemplatePreview, CoverLetterTemplatePreviewModal } from \"@/app/cover-letter/_components/CoverLetterTemplatePreview\";",
+   "after": "import { CoverLetterTemplatePreview, CoverLetterTemplatePreviewModal } from \"@/modules/b2c/cover-letter/components/CoverLetterTemplatePreview\";"
+  },
+  {
+   "file": "src/app/cover-letter/new/page.tsx",
+   "line": 36,
+   "before": "import { useCurrentUserId } from \"@/hooks/useCurrentUserId\";",
+   "after": "import { useCurrentUserId } from \"@/modules/foundation/session-ui/useCurrentUserId\";"
+  },
+  {
+   "file": "src/app/cover-letter/new/page.tsx",
+   "line": 37,
+   "before": "import { useDefaultCoverLetterResume } from \"@/hooks/useDefaultCoverLetterResume\";",
+   "after": "import { useDefaultCoverLetterResume } from \"@/modules/b2c/cover-letter/hooks/useDefaultCoverLetterResume\";"
+  },
+  {
+   "file": "src/app/cover-letter/new/page.tsx",
+   "line": 38,
+   "before": "import { useDefaultCoverLetterTemplate } from \"@/hooks/useDefaultCoverLetterTemplate\";",
+   "after": "import { useDefaultCoverLetterTemplate } from \"@/modules/b2c/cover-letter/hooks/useDefaultCoverLetterTemplate\";"
+  },
+  {
+   "file": "src/app/cover-letter/new/page.tsx",
+   "line": 39,
+   "before": "import { useCoverLetterTemplates } from \"@/hooks/useCoverLetterTemplates\";",
+   "after": "import { useCoverLetterTemplates } from \"@/modules/b2c/cover-letter/hooks/useCoverLetterTemplates\";"
+  },
+  {
+   "file": "src/app/cover-letter/new/page.tsx",
+   "line": 40,
+   "before": "import { useGenerateCoverLetter } from \"@/hooks/useGenerateCoverLetter\";",
+   "after": "import { useGenerateCoverLetter } from \"@/modules/b2c/cover-letter/hooks/useGenerateCoverLetter\";"
+  },
+  {
+   "file": "src/app/cover-letter/new/page.tsx",
+   "line": 41,
+   "before": "import { useHasParsedResume } from \"@/hooks/useHasParsedResume\";",
+   "after": "import { useHasParsedResume } from \"@/modules/candidate-features/resume-core/hooks/useHasParsedResume\";"
+  },
+  {
+   "file": "src/app/cover-letter/new/page.tsx",
+   "line": 42,
+   "before": "import { useLatestParsedResume } from \"@/hooks/useLatestParsedResume\";",
+   "after": "import { useLatestParsedResume } from \"@/modules/candidate-features/resume-core/hooks/useLatestParsedResume\";"
+  },
+  {
+   "file": "src/app/cover-letter/new/page.tsx",
+   "line": 43,
+   "before": "import { mintIdempotencyKey } from \"@/lib/idempotencyKey\";",
+   "after": "import { mintIdempotencyKey } from \"@/modules/foundation/http/idempotencyKey\";"
+  },
+  {
+   "file": "src/app/cover-letter/new/page.tsx",
+   "line": 45,
+   "before": "import { getCorrelationId } from \"@/lib/correlationId\";",
+   "after": "import { getCorrelationId } from \"@/modules/foundation/tracing/correlationId\";"
+  },
+  {
+   "file": "src/app/cover-letter/new/page.tsx",
+   "line": 46,
+   "before": "import { logger } from \"@/lib/logger\";",
+   "after": "import { logger } from \"@/modules/foundation/logger/logger\";"
+  },
+  {
+   "file": "src/app/cover-letter/new/page.tsx",
+   "line": 47,
+   "before": "import { ERROR_MESSAGES } from \"@/lib/coverLetterMessages\";",
+   "after": "import { ERROR_MESSAGES } from \"@/modules/b2c/cover-letter/coverLetterMessages\";"
+  },
+  {
+   "file": "src/app/cover-letter/new/page.tsx",
+   "line": 48,
+   "before": "import { cacheGeneratedCoverLetter } from \"@/lib/coverLetterNavigationCache\";",
+   "after": "import { cacheGeneratedCoverLetter } from \"@/modules/b2c/cover-letter/coverLetterNavigationCache\";"
+  },
+  {
+   "file": "src/app/cover-letter/new/page.tsx",
+   "line": 49,
+   "before": "import { getCoverLetterParsedResumeId, getCoverLetterResumeSource } from \"@/lib/coverLetterResume\";",
+   "after": "import { getCoverLetterParsedResumeId, getCoverLetterResumeSource } from \"@/modules/candidate-features/resume-core/doors/coverLetterResume\";"
+  },
+  {
+   "file": "src/app/cover-letter/new/page.tsx",
+   "line": 50,
+   "before": "import type { CoverLetterFormSubmit, CoverLetterGenerationProgress, CoverLetterResumeOption, CoverLetterTemplate, CoverLetterTemplateId, CoverLetterTone } from \"@/types/coverLetter\";",
+   "after": "import type { CoverLetterFormSubmit, CoverLetterGenerationProgress, CoverLetterResumeOption, CoverLetterTemplate, CoverLetterTemplateId, CoverLetterTone } from \"@/modules/b2c/cover-letter/types/coverLetter\";"
+  },
+  {
+   "file": "src/app/cover-letter/new/page.tsx",
+   "line": 51,
+   "before": "import { availableCoverLetterTones, refusedGatedTone } from \"@/lib/coverLetterTones\";",
+   "after": "import { availableCoverLetterTones, refusedGatedTone } from \"@/modules/b2c/cover-letter/coverLetterTones\";"
+  },
+  {
+   "file": "src/app/cover-letter/new/page.tsx",
+   "line": 52,
+   "before": "import { notifyOcrOutOfTime } from \"@/utils/parseWarnings\";",
+   "after": "import { notifyOcrOutOfTime } from \"@/modules/candidate-features/resume-core/parseWarnings\";"
+  },
+  {
+   "file": "src/app/cover-letter/page.tsx",
+   "line": 21,
+   "before": "import LandingFooter from \"@/app/(landing)/_components/LandingFooter\";",
+   "after": "import LandingFooter from \"@/modules/b2c/marketing/landing/LandingFooter\";"
+  },
+  {
+   "file": "src/app/cover-letter/page.tsx",
+   "line": 22,
+   "before": "import LandingNavbar from \"@/app/(landing)/_components/LandingNavbar\";",
+   "after": "import LandingNavbar from \"@/modules/b2c/marketing/landing/LandingNavbar\";"
+  },
+  {
+   "file": "src/app/cover-letter/page.tsx",
+   "line": 23,
+   "before": "import SignUpModal from \"@/components/SignUpModal\";",
+   "after": "import SignUpModal from \"@/modules/foundation/session-ui/SignUpModal\";"
+  },
+  {
+   "file": "src/app/cover-letter/page.tsx",
+   "line": 24,
+   "before": "import { useTenant } from \"@/contexts/TenantContext\";",
+   "after": "import { useTenant } from \"@/modules/foundation/session-ui/TenantContext\";"
+  },
+  {
+   "file": "src/app/cover-letter/page.tsx",
+   "line": 25,
+   "before": "import { sanitizeAuthRedirect } from \"@/lib/authRedirect\";",
+   "after": "import { sanitizeAuthRedirect } from \"@/modules/foundation/session/authRedirect\";"
+  }
+ ],
+ "handEdits": [
+  "src/tests/unit/components/ClientLayoutChatbotGate.test.tsx"
+ ]
+}

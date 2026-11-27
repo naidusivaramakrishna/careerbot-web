@@ -2,7 +2,7 @@
 
 import React, { useState, useCallback, useMemo } from "react";
 import ListSection from "./ListSection";
-import { MissingTechnicalSkillsCardProps, MatchedMap } from "../_types";
+import { MissingTechnicalSkillsCardProps, MatchedMap } from "@/modules/b2c/jobmatch/types";
 
 const MissingTechnicalSkillsCard: React.FC<MissingTechnicalSkillsCardProps> = ({
   className = "",

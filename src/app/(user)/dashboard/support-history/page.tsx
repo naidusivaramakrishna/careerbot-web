@@ -20,8 +20,8 @@ import {
   escalateToSupport,
   uploadTicketAttachment,
   type TicketAttachmentSummary,
-} from "@/api/chatbotApi";
-import { getProfile } from "@/api/userApi";
+} from "@/modules/b2c/support-chat/chatbotApi";
+import { getProfile } from "@/modules/candidate-features/profile/userApi";
 import {
   TICKET_CATEGORIES,
   FEATURE_ISSUE_TYPES,
@@ -31,10 +31,10 @@ import {
   TICKET_CONTEXT_PARAM,
   readTicketContext,
   clearTicketContext,
-} from "@/lib/ticketCategories";
-import TicketAttachmentLink from "@/components/common/TicketAttachmentLink";
-import ConversationHistorySection from "./_components/ConversationHistorySection";
-import MyTicketsSection from "./_components/MyTicketsSection";
+} from "@/modules/b2c/support-chat/ticketCategories";
+import TicketAttachmentLink from "@/modules/b2c/support-chat/components/TicketAttachmentLink";
+import ConversationHistorySection from "@/modules/b2c/dashboard/components/support-history/ConversationHistorySection";
+import MyTicketsSection from "@/modules/b2c/dashboard/components/support-history/MyTicketsSection";
 
 type DashboardView = "overview" | "tickets";
 

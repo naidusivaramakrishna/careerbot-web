@@ -4,8 +4,8 @@ import { Plus, RefreshCw, RotateCcw } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { getSkillGaps } from "@/api/insightsApi";
-import type { SkillGapData } from "@/api/insightsApi";
+import { getSkillGaps } from "@/modules/b2c/dashboard/insightsApi";
+import type { SkillGapData } from "@/modules/b2c/dashboard/insightsApi";
 
 export default function CareerTip() {
   const router = useRouter();
