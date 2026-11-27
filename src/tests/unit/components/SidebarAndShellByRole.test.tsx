@@ -27,8 +27,7 @@ vi.mock('@/modules/college/institution/hooks/useCollegeMembership', () => ({
   useStudentCollege: () => who.studentCollege,
 }));
 
-import '@/components/layout/sidebarCollegeRegistrations';
-import Sidebar from '@/modules/b2c/app-shell/components/Sidebar';
+import Sidebar from '@/components/layout/Sidebar';
 
 const textOf = (label: string) => screen.queryAllByText(label, { exact: true }).length > 0;
 

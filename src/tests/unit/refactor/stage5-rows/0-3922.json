@@ -1238,7 +1238,6 @@
     "src/tests/unit/components/DashboardClientLayoutFullScreen.test.tsx",
     "src/tests/unit/components/HeaderProfileDropdown.test.tsx",
     "src/tests/unit/components/HeaderProvidedBy.test.tsx",
-    "src/tests/unit/components/SidebarAndShellByRole.test.tsx",
     "src/tests/unit/components/SidebarPrepRoutes.test.tsx",
     "src/tests/unit/components/SidebarResumeRestore.test.tsx",
     "src/tests/unit/components/SidebarStudentNav.test.ts"
