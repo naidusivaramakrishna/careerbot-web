@@ -10,8 +10,11 @@
  * leaves to older blobs plus their own rewires. For the leaves this sync changed, undoSyncAB3850 first checks the leaf with
  * checkSyncAB3850 and then hands those guards the leaf as it was before the sync (develop2-refactor f9a2d6ef), so they keep proving what
  * they proved; the undo chains call it first (undoAB3846, undoAB3829). Not a test file (no .test suffix). Delete with the bridges in Stage 5.
+ * Web Stage 5 BC1 (AB#3929) changed one later line of a ported leaf (a type annotation): checkSyncAB3850 puts it back first (bc1AB3929.ts).
  */
 import { execFileSync } from "node:child_process";
+
+import { undoBC1AB3929 } from "./bc1AB3929";
 
 /** develop2 commit this sync merged. */
 export const SYNC_AB3850_D2 = "1d4af52b";
@@ -54,7 +57,7 @@ export const checkSyncAB3850 = (leaf: string, text: string): void => {
   const port = SYNC_AB3850_PORTS[leaf];
   if (!port) throw new Error(`syncAB3850: ${leaf} is not a ported leaf`);
   const d2 = develop2TextAB3850(leaf).split("\n");
-  const now = text.split("\n");
+  const now = undoBC1AB3929(leaf, text).split("\n");
   const pairUsed = port.pairs.map(() => false);
   const extraUsed = port.extra.map(() => false);
   let i = 0;

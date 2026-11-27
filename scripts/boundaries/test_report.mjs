@@ -18,6 +18,8 @@ import "./test_size_growth.mjs";
 // stage5-rows.mjs) run with them for the same reason.
 import "./test_oldpaths.mjs";
 import "./test_stage5_rewire.mjs";
+// The build type scope guard (web Stage 5 BC1): no bare global JSX in the files next build type-checks.
+import "./test_build_type_scope.mjs";
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const config = path.join(repo, "eslint.boundaries.config.mjs");
