@@ -9,7 +9,7 @@
  * the runtime export names the file had before the move, that every value is the very same object as the front door's,
  * that each bridge file is exactly the marker plus one re-export of its own leaf (not the front door), that the type
  * exports are the same types, and that each front door exposes exactly the names of all its moved files. It imports only
- * the old paths and the front doors (no deep leaf import). Delete together with the bridges in Stage 5.
+ * the old paths and the front doors (no deep leaf import). The ats/utils/data.ts row is gone (bridge deleted in Stage 5 D1a).
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -18,8 +18,6 @@ import { describe, expect, expectTypeOf, it } from "vitest";
 
 import { SYNC_AB3897_ADDED_NAMES } from "./syncAB3897";
 
-import * as oldAtsData from "@/app/(resume)/ats/utils/data";
-import type { AnalysisItem as OldAnalysisItem } from "@/app/(resume)/ats/utils/data";
 import * as oldSectionsConfig from "@/app/(resume)/builder/creation/_utils/sectionsConfig";
 import type {
   Section as OldSection,
@@ -31,7 +29,6 @@ import * as oldMockTestConstants from "@/lib/mockTestConstants";
 import type { CompanyInfo as OldCompanyInfo } from "@/lib/mockTestConstants";
 
 import * as ats from "@/modules/candidate-features/ats";
-import type { AnalysisItem } from "@/modules/candidate-features/ats";
 import * as practice from "@/modules/candidate-features/practice";
 import type { CompanyInfo } from "@/modules/candidate-features/practice";
 import * as resumeBuilder from "@/modules/candidate-features/resume-builder";
@@ -89,20 +86,14 @@ const ITEMS: Array<[string, Mod, string[], string, Mod]> = [
     "practice/mockTestConstants.ts",
     practice as Mod,
   ],
-  [
-    "app/(resume)/ats/utils/data.ts",
-    oldAtsData as Mod,
-    ["breakdownData", "initialAnalysisData"],
-    "ats/utils/data.ts",
-    ats as Mod,
-  ],
 ];
 
 // Names the three front doors already held before batch 13 (batches 7-11; leafBatch9/11Bridges.test.ts and
 // candidateResumeBuilderBridges.test.ts check where they came from).
 // The batch 14 landing sections left the ats front door again in the 2026-11-24 develop2 sync (#601), so every door is pinned exactly.
 const EARLIER = new Map<Mod, string[]>([
-  [ats as Mod, ["NETWORK_FAILURE_MESSAGE", "isNetworkFetchFailure"]],
+  // + breakdownData, initialAnalysisData: the ats/utils/data.ts bridge was deleted in Stage 5 D1a (AB#3956), so its names are listed here
+  [ats as Mod, ["NETWORK_FAILURE_MESSAGE", "isNetworkFetchFailure", "breakdownData", "initialAnalysisData"]],
   [practice as Mod, ["CODING_TEST_API", "paginateImage"]],
   [
     resumeBuilder as Mod,
@@ -183,7 +174,6 @@ describe(`leaf batch 13 bridges (${AB})`, () => {
     expectTypeOf<OldSection>().toEqualTypeOf<Section>();
     expectTypeOf<OldSectionIcon>().toEqualTypeOf<SectionIcon>();
     expectTypeOf<OldCompanyInfo>().toEqualTypeOf<CompanyInfo>();
-    expectTypeOf<OldAnalysisItem>().toEqualTypeOf<AnalysisItem>();
   });
 
   it("the old paths give the same data and behaviour", () => {
@@ -202,7 +192,5 @@ describe(`leaf batch 13 bridges (${AB})`, () => {
     expect(oldMockTestConstants.toTestRouteSlug("custom")).toBe("custom-test");
     expect(oldMockTestConstants.resolveResumeRoute(null)).toBe("/mock-test/custom");
     expect(oldMockTestConstants.parseSubcategoriesParam("a+b|c", 0, ["a"])).toEqual(["a"]);
-    expect(oldAtsData.initialAnalysisData).toHaveLength(3);
-    expect(oldAtsData.breakdownData.map((b) => b.label)).toContain("Keywords");
   });
 });

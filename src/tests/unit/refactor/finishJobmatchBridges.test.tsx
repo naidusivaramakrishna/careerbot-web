@@ -7,7 +7,7 @@
  * old path exposes exactly the runtime export names the file had before the move, that every value is the very same object as
  * the moved leaf's, that each bridge keeps the directive of its moved file, names each export (no `export *` in a "use client"
  * module) and points at its own leaf, that the front door is unchanged, that the Job Match shell context is one instance behind
- * the bridge, and that the moved components still render through their old paths. Delete together with the bridges in Stage 5.
+ * the bridge, and that the moved components still render through their old paths. The CustomizePanel row is gone (bridge deleted in Stage 5 D1a).
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -16,7 +16,6 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, expectTypeOf, it, vi } from "vitest";
 
 import * as oldShell from "@/app/(jobs)/jobmatch/_components/JobMatchShellContext";
-import * as oldCustomizePanel from "@/app/(jobs)/jobmatch/_components/analysis/CustomizePanel";
 import * as oldCustomization from "@/app/(jobs)/jobmatch/_components/analysis/customization";
 import type { ResumeCustomization as OldResumeCustomization } from "@/app/(jobs)/jobmatch/_components/analysis/customization";
 import * as oldSectionEditor from "@/app/(jobs)/jobmatch/_components/resume/JobMatchSectionEditor";
@@ -44,7 +43,6 @@ const marker = (leaf: string) => `// @refactor-bridge ${AB}: moved to src/module
 // [leaf (same relative path under the old and the new root), old module, new module, runtime names at base]
 const ITEMS: Array<[string, Mod, Mod, string[]]> = [
   ["JobMatchShellContext.tsx", oldShell as Mod, newShell as Mod, ["JobMatchShellContext", "useJobMatchFocusMode"]],
-  ["analysis/CustomizePanel.tsx", oldCustomizePanel as Mod, newCustomizePanel as Mod, ["default"]],
   ["analysis/customization.ts", oldCustomization as Mod, newCustomization as Mod, [
     "ALIGNMENT_OPTIONS", "COLOR_THEMES", "DEFAULT_CUSTOMIZATION", "FONT_OPTIONS", "FONT_SIZE_OPTIONS", "LINE_SPACING_OPTIONS",
     "PAGE_MARGIN_OPTIONS", "SECTION_SPACING_OPTIONS", "accentColorFromParam", "applyCatalogueToTemplate",
@@ -99,10 +97,10 @@ describe("b2c jobmatch finish-4 bridges (AB#3435)", () => {
     },
   );
 
-  it("the three components and the shell context stay client modules; the two helpers stay plain modules", () => {
+  it("the bridged component and the shell context stay client modules; the two helpers stay plain modules", () => {
     const client = ITEMS.filter(([leaf]) => USE_CLIENT.test(read(`modules/b2c/jobmatch/${leaf}`))).map(([leaf]) => leaf);
     expect(client).toEqual([
-      "JobMatchShellContext.tsx", "analysis/CustomizePanel.tsx", "resume/JobMatchSectionEditor.tsx",
+      "JobMatchShellContext.tsx", "resume/JobMatchSectionEditor.tsx",
     ]);
   });
 
@@ -133,9 +131,9 @@ describe("b2c jobmatch finish-4 bridges (AB#3435)", () => {
     expect(setFocusMode).toHaveBeenLastCalledWith(false);
   });
 
-  it("CustomizePanel via the old path renders and reports a change", () => {
+  it("CustomizePanel (its old-path bridge was deleted in Stage 5 D1a, AB#3956) renders from the moved leaf and reports a change", () => {
     const onChange = vi.fn();
-    const Panel = oldCustomizePanel.default;
+    const Panel = newCustomizePanel.default;
     render(<Panel value={oldCustomization.DEFAULT_CUSTOMIZATION} onChange={onChange} />);
     // develop2 2026-11-19 opens the panel on its Templates tab; the style controls sit behind "Style & Layout".
     fireEvent.click(screen.getByRole("button", { name: "Style & Layout" }));

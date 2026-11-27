@@ -7,7 +7,7 @@
  * before the move and every value is the very same object as the moved leaf's; each bridge keeps the "use client" line of its moved
  * file, names its exports (no `export *` in a client module) and points at its own leaf; every moved CSS module exists only at the
  * new path and is imported only by moved files; no test mocks an old path that the moved files now bypass through a relative sibling
- * import; no product file imports the new leaves directly; the front door is unchanged. Delete together with the bridges in Stage 5.
+ * import; no product file imports the new leaves directly; the front door is unchanged. The _lib/utils/highlighter.ts row is gone (bridge deleted in Stage 5 D1a, AB#3956).
  */
 import { existsSync } from "node:fs";
 import { readFileSync, stage5GitGrep } from "./stage5Undo"; // web Stage 5 (B0): src/ reads come back with the Stage 5 rows put back
@@ -17,7 +17,6 @@ import { describe, expect, it } from "vitest";
 
 import * as oldOverview from "@/app/(jobs)/jobmatch/_components/Overview";
 import * as oldOverviewClient from "@/app/(jobs)/jobmatch/_components/OverviewClient";
-import * as oldHighlighter from "@/app/(jobs)/jobmatch/_components/_lib/utils/highlighter";
 import * as oldTypesIndex from "@/app/(jobs)/jobmatch/_components/_types";
 import * as oldAnalysisContent from "@/app/(jobs)/jobmatch/_components/analysis/AnalysisContent";
 import * as oldAnalysisHelp from "@/app/(jobs)/jobmatch/_components/analysis/AnalysisHelp";
@@ -30,7 +29,6 @@ import * as oldScore from "@/app/(jobs)/jobmatch/_components/analysis/ScoreBreak
 import * as jobmatch from "@/modules/b2c/jobmatch";
 import * as newOverview from "@/modules/b2c/jobmatch/Overview";
 import * as newOverviewClient from "@/modules/b2c/jobmatch/OverviewClient";
-import * as newHighlighter from "@/modules/b2c/jobmatch/highlighter/utils/highlighter";
 import * as newTypesIndex from "@/modules/b2c/jobmatch/types/index";
 import * as newAnalysisContent from "@/modules/b2c/jobmatch/analysis/AnalysisContent";
 import * as newAnalysisHelp from "@/modules/b2c/jobmatch/analysis/AnalysisHelp";
@@ -73,9 +71,6 @@ const ITEMS: Item[] = [
       `export { categoryToSectionKey, hasAutomaticFixes, getFixImpactCounts } from '${spec("analysis/MatchPenalties.tsx")}';`,
       `export type { ApplyFixResult, ApplyPhase, ApplyAllHandle } from '${spec("analysis/MatchPenalties.tsx")}';`],
     oldPenalties as Mod, newPenalties as Mod, ["categoryToSectionKey", "default", "getFixImpactCounts", "hasAutomaticFixes"]],
-  [`${OLD_ROOT}_lib/utils/highlighter.ts`, "highlighter/utils/highlighter.ts", false,
-    [`export * from '${spec("highlighter/utils/highlighter.ts")}';`],
-    oldHighlighter as Mod, newHighlighter as Mod, ["expandTokens", "highlightJD", "highlightText"]],
   [`${OLD_ROOT}_types/index.ts`, "types/index.ts", false, [`export * from '${spec("types/index.ts")}';`], oldTypesIndex as Mod, newTypesIndex as Mod, []],
 ];
 
@@ -138,7 +133,7 @@ const gitFilesOrNone = (...args: string[]) => {
 
 describe("b2c jobmatch slice 3 bridges (AB#3576)", () => {
   it("covers all 11 moved .ts/.tsx files and 5 CSS modules", () => {
-    expect(ITEMS).toHaveLength(11);
+    expect(ITEMS).toHaveLength(10);
     expect(CSS).toHaveLength(5);
   });
 

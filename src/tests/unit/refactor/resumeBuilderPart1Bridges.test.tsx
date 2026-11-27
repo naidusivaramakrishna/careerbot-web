@@ -12,7 +12,7 @@
  * leaf; exported types are identical at both paths; the moved files keep their relative imports; CatalogueThumbnail and its thumbnails
  * (an import cycle) render the same through the old and the new path; no test mocks an old path the moved files bypass, except the pinned
  * tests that do not load the bypassing file; no product file imports the new leaves directly; the resume-builder front door is unchanged.
- * Delete together with the bridges in Stage 5.
+ * The rows of the 6 bridges deleted in Stage 5 D1a are gone.
  */
 import { execFileSync } from "node:child_process";
 import { readFileSync, stage5GitGrep } from "./stage5Undo"; // web Stage 5 (B0): src/ reads come back with the Stage 5 rows put back
@@ -23,23 +23,17 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, expectTypeOf, it } from "vitest";
 
 import { undoAB3663 } from "./resumeBuilderRewireAB3663";
-import * as oldAddResumeModal from "@/app/(resume)/builder/start/_components/AddResumeModal";
 import * as oldDownloadModal from "@/app/(resume)/builder/start/_components/DownloadModal";
 import * as oldEmptyState from "@/app/(resume)/builder/start/_components/EmptyState";
 import * as oldResumeThumbnail from "@/app/(resume)/builder/start/_components/ResumeThumbnail";
-import * as oldSortSelect from "@/app/(resume)/builder/start/_components/SortSelect";
 import * as oldUploadResumeModal from "@/app/(resume)/builder/start/_components/UploadResumeModal";
-import * as oldViewModeSelect from "@/app/(resume)/builder/start/_components/ViewModeSelect";
 import * as oldEnhancedReadQueue from "@/app/(resume)/builder/start/_components/enhancedReadQueue";
 import * as oldResumeCompletion from "@/app/(resume)/builder/start/_components/resumeCompletion";
 import * as oldTemplateStyles from "@/app/(resume)/builder/creation/_utils/templateStyles";
-import * as oldNormalizeResumeData from "@/app/(resume)/builder/creation/_lib/normalizeResumeData";
 import * as oldCategorySidebar from "@/app/(resume)/templates/_components/CategorySidebar";
 import * as oldDomainCard from "@/app/(resume)/templates/_components/DomainCard";
 import * as oldDomainTemplatesModal from "@/app/(resume)/templates/_components/DomainTemplatesModal";
-import * as oldActiveTemplateDomain from "@/app/(resume)/templates/_utils/activeTemplateDomain";
 import * as oldCataloguePersister from "@/app/(resume)/templates/_utils/cataloguePersister";
-import * as oldCareerLevel from "@/app/(resume)/templates/_utils/careerLevel";
 import * as oldCatalogueThumbnail from "@/app/browse-templates/_components/CatalogueThumbnail";
 import * as oldAetherThumbnail from "@/app/browse-templates/_components/thumbnails/AetherThumbnail";
 import * as oldAmberThumbnail from "@/app/browse-templates/_components/thumbnails/AmberThumbnail";
@@ -54,23 +48,17 @@ import * as oldSlateThumbnail from "@/app/browse-templates/_components/thumbnail
 import * as oldThumbShared from "@/app/browse-templates/_components/thumbnails/_shared";
 import * as oldBrowseConstants from "@/app/browse-templates/_data/constants";
 
-import * as newAddResumeModal from "@/modules/candidate-features/resume-builder/start/_components/AddResumeModal";
 import * as newDownloadModal from "@/modules/candidate-features/resume-builder/start/_components/DownloadModal";
 import * as newEmptyState from "@/modules/candidate-features/resume-builder/start/_components/EmptyState";
 import * as newResumeThumbnail from "@/modules/candidate-features/resume-builder/start/_components/ResumeThumbnail";
-import * as newSortSelect from "@/modules/candidate-features/resume-builder/start/_components/SortSelect";
 import * as newUploadResumeModal from "@/modules/candidate-features/resume-builder/start/_components/UploadResumeModal";
-import * as newViewModeSelect from "@/modules/candidate-features/resume-builder/start/_components/ViewModeSelect";
 import * as newEnhancedReadQueue from "@/modules/candidate-features/resume-builder/start/_components/enhancedReadQueue";
 import * as newResumeCompletion from "@/modules/candidate-features/resume-builder/start/_components/resumeCompletion";
 import * as newTemplateStyles from "@/modules/candidate-features/resume-builder/creation/_utils/templateStyles";
-import * as newNormalizeResumeData from "@/modules/candidate-features/resume-builder/creation/_lib/normalizeResumeData";
 import * as newCategorySidebar from "@/modules/candidate-features/resume-builder/templates/_components/CategorySidebar";
 import * as newDomainCard from "@/modules/candidate-features/resume-builder/templates/_components/DomainCard";
 import * as newDomainTemplatesModal from "@/modules/candidate-features/resume-builder/templates/_components/DomainTemplatesModal";
-import * as newActiveTemplateDomain from "@/modules/candidate-features/resume-builder/templates/_utils/activeTemplateDomain";
 import * as newCataloguePersister from "@/modules/candidate-features/resume-builder/templates/_utils/cataloguePersister";
-import * as newCareerLevel from "@/modules/candidate-features/resume-builder/templates/_utils/careerLevel";
 import * as newCatalogueThumbnail from "@/modules/candidate-features/resume-builder/browse-templates/_components/CatalogueThumbnail";
 import * as newAetherThumbnail from "@/modules/candidate-features/resume-builder/browse-templates/_components/thumbnails/AetherThumbnail";
 import * as newAmberThumbnail from "@/modules/candidate-features/resume-builder/browse-templates/_components/thumbnails/AmberThumbnail";
@@ -85,20 +73,10 @@ import * as newSlateThumbnail from "@/modules/candidate-features/resume-builder/
 import * as newThumbShared from "@/modules/candidate-features/resume-builder/browse-templates/_components/thumbnails/_shared";
 import * as newBrowseConstants from "@/modules/candidate-features/resume-builder/browse-templates/_data/constants";
 import * as resumeBuilder from "@/modules/candidate-features/resume-builder";
-import type { SortOption as OldSortOption } from "@/app/(resume)/builder/start/_components/SortSelect";
-import type { ViewMode as OldViewMode } from "@/app/(resume)/builder/start/_components/ViewModeSelect";
 import type { AtsTone as OldAtsTone } from "@/app/(resume)/builder/start/_components/resumeCompletion";
 import type { HeaderLayout as OldHeaderLayout } from "@/app/(resume)/builder/creation/_utils/templateStyles";
-import type { NormalizedResumeData as OldNormalizedResumeData } from "@/app/(resume)/builder/creation/_lib/normalizeResumeData";
-import type { AppliedCareerTemplate as OldAppliedCareerTemplate } from "@/app/(resume)/templates/_utils/activeTemplateDomain";
-import type { CareerLevel as OldCareerLevel } from "@/app/(resume)/templates/_utils/careerLevel";
-import type { SortOption as NewSortOption } from "@/modules/candidate-features/resume-builder/start/_components/SortSelect";
-import type { ViewMode as NewViewMode } from "@/modules/candidate-features/resume-builder/start/_components/ViewModeSelect";
 import type { AtsTone as NewAtsTone } from "@/modules/candidate-features/resume-builder/start/_components/resumeCompletion";
 import type { HeaderLayout as NewHeaderLayout } from "@/modules/candidate-features/resume-builder/creation/_utils/templateStyles";
-import type { NormalizedResumeData as NewNormalizedResumeData } from "@/modules/candidate-features/resume-builder/creation/_lib/normalizeResumeData";
-import type { AppliedCareerTemplate as NewAppliedCareerTemplate } from "@/modules/candidate-features/resume-builder/templates/_utils/activeTemplateDomain";
-import type { CareerLevel as NewCareerLevel } from "@/modules/candidate-features/resume-builder/templates/_utils/careerLevel";
 
 type Mod = Record<string, unknown>;
 
@@ -114,40 +92,28 @@ const marker = (leaf: string) => `// @refactor-bridge ${AB}: moved to src/module
 //  (client bridges re-export them with `export type`)]
 type Item = [string, string, string | null, "c" | "d" | "n", Mod, Mod, string[], string[]];
 const ITEMS: Item[] = [
-  ["app/(resume)/builder/start/_components/AddResumeModal.tsx", "candidate-features/resume-builder/start/_components/AddResumeModal.tsx", null, "d", oldAddResumeModal as Mod, newAddResumeModal as Mod,
-    ["default"], []],
   ["app/(resume)/builder/start/_components/DownloadModal.tsx", "candidate-features/resume-builder/start/_components/DownloadModal.tsx", null, "d", oldDownloadModal as Mod, newDownloadModal as Mod,
     ["default"], []],
   ["app/(resume)/builder/start/_components/EmptyState.tsx", "candidate-features/resume-builder/start/_components/EmptyState.tsx", null, "d", oldEmptyState as Mod, newEmptyState as Mod,
     ["default"], []],
   ["app/(resume)/builder/start/_components/ResumeThumbnail.tsx", "candidate-features/resume-builder/start/_components/ResumeThumbnail.tsx", "\"use client\";", "c", oldResumeThumbnail as Mod, newResumeThumbnail as Mod,
     ["default"], []],
-  ["app/(resume)/builder/start/_components/SortSelect.tsx", "candidate-features/resume-builder/start/_components/SortSelect.tsx", "\"use client\";", "c", oldSortSelect as Mod, newSortSelect as Mod,
-    ["default"], ["SortOption"]],
   ["app/(resume)/builder/start/_components/UploadResumeModal.tsx", "candidate-features/resume-builder/start/_components/UploadResumeModal.tsx", "\"use client\";", "c", oldUploadResumeModal as Mod, newUploadResumeModal as Mod,
     ["default"], []],
-  ["app/(resume)/builder/start/_components/ViewModeSelect.tsx", "candidate-features/resume-builder/start/_components/ViewModeSelect.tsx", "\"use client\";", "c", oldViewModeSelect as Mod, newViewModeSelect as Mod,
-    ["default"], ["ViewMode"]],
   ["app/(resume)/builder/start/_components/enhancedReadQueue.ts", "candidate-features/resume-builder/start/_components/enhancedReadQueue.ts", null, "n", oldEnhancedReadQueue as Mod, newEnhancedReadQueue as Mod,
     ["ENHANCED_READS_PER_MINUTE", "createReadBudget", "enhancedReadBudget"], []],
   ["app/(resume)/builder/start/_components/resumeCompletion.ts", "candidate-features/resume-builder/start/_components/resumeCompletion.ts", null, "n", oldResumeCompletion as Mod, newResumeCompletion as Mod,
     ["ATS_TONE_CLASSES", "CORE_SECTIONS", "atsTone", "computeEnhancedCompletion", "computeResumeCompletion", "readEnhancedTargetRole"], []],
   ["app/(resume)/builder/creation/_utils/templateStyles.ts", "candidate-features/resume-builder/creation/_utils/templateStyles.ts", null, "n", oldTemplateStyles as Mod, newTemplateStyles as Mod,
     ["CATALOGUE_LAYOUT_MAP", "STYLE_CATALOGUES", "TEMPLATE_DEFAULT_STYLES", "catalogueDegreeBold"], []],
-  ["app/(resume)/builder/creation/_lib/normalizeResumeData.ts", "candidate-features/resume-builder/creation/_lib/normalizeResumeData.ts", null, "n", oldNormalizeResumeData as Mod, newNormalizeResumeData as Mod,
-    ["normalizeResumeData"], []],
   ["app/(resume)/templates/_components/CategorySidebar.tsx", "candidate-features/resume-builder/templates/_components/CategorySidebar.tsx", null, "d", oldCategorySidebar as Mod, newCategorySidebar as Mod,
     ["default"], []],
   ["app/(resume)/templates/_components/DomainCard.tsx", "candidate-features/resume-builder/templates/_components/DomainCard.tsx", "\"use client\";", "c", oldDomainCard as Mod, newDomainCard as Mod,
     ["default"], []],
   ["app/(resume)/templates/_components/DomainTemplatesModal.tsx", "candidate-features/resume-builder/templates/_components/DomainTemplatesModal.tsx", "\"use client\";", "c", oldDomainTemplatesModal as Mod, newDomainTemplatesModal as Mod,
     ["default"], []],
-  ["app/(resume)/templates/_utils/activeTemplateDomain.ts", "candidate-features/resume-builder/templates/_utils/activeTemplateDomain.ts", null, "n", oldActiveTemplateDomain as Mod, newActiveTemplateDomain as Mod,
-    ["getAccountEmail", "getActiveTemplateDomain", "getAppliedCareerTemplate", "getSkillsEditorDomain", "getStoredUserEmail", "resolveAccountEmail", "useAccountEmail"], []],
   ["app/(resume)/templates/_utils/cataloguePersister.ts", "candidate-features/resume-builder/templates/_utils/cataloguePersister.ts", null, "n", oldCataloguePersister as Mod, newCataloguePersister as Mod,
     ["createCataloguePersister"], []],
-  ["app/(resume)/templates/_utils/careerLevel.ts", "candidate-features/resume-builder/templates/_utils/careerLevel.ts", null, "n", oldCareerLevel as Mod, newCareerLevel as Mod,
-    ["CAREER_LEVELS", "detectCareerLevel"], []],
   ["app/browse-templates/_components/CatalogueThumbnail.tsx", "candidate-features/resume-builder/browse-templates/_components/CatalogueThumbnail.tsx", "\"use client\"", "c", oldCatalogueThumbnail as Mod, newCatalogueThumbnail as Mod,
     ["AETHER_DEFAULT_ACCENT", "AETHER_PALETTE", "AMBER_DEFAULT_ACCENT", "AMBER_PALETTE", "CATALOGUE_PALETTES", "CODE_THUMBNAIL_CATALOGUES", "CRIMSON_DEFAULT_ACCENT", "CRIMSON_PALETTE", "ECLIPSE_DEFAULT_SECTION_BG", "ECLIPSE_PALETTE", "EMBER_DEFAULT_ACCENT", "EMBER_PALETTE", "FOREST_DEFAULT_ACCENT", "FOREST_PALETTE", "GALAXY_DEFAULT_ACCENT", "GALAXY_PALETTE", "OCEAN_DEFAULT_ACCENT", "OCEAN_PALETTE", "PILLAR_DEFAULT_ACCENT", "PILLAR_PALETTE", "SLATE_DEFAULT_ACCENT", "SLATE_PALETTE", "default"], []],
   ["app/browse-templates/_components/thumbnails/AetherThumbnail.tsx", "candidate-features/resume-builder/browse-templates/_components/thumbnails/AetherThumbnail.tsx", null, "n", oldAetherThumbnail as Mod, newAetherThumbnail as Mod,
@@ -215,8 +181,6 @@ const BYPASSED_MOCKERS: Record<string, string[]> = {
   "@/app/(resume)/templates/_constants/templateImages": [],
   // EmptyState.test mocks the moved leaf instead (repointed in this PR); the list page imports the old path, so its mock still applies
   "@/app/(resume)/builder/start/_components/UploadResumeModal": [`${RBE}ResumeListPage.test.tsx`],
-  "@/app/(resume)/builder/creation/_lib/normalizeResumeData": [],
-  "@/app/(resume)/templates/_utils/careerLevel": [],
   "@/app/browse-templates/_components/thumbnails/_shared": [],
   ...Object.fromEntries(THUMBS.map((t) => [`@/app/browse-templates/_components/thumbnails/${t}Thumbnail`, [] as string[]])),
 };
@@ -290,8 +254,8 @@ const toOldAlias = (oldPath: string, text: string) =>
   });
 
 describe("resume-builder part 1 bridges: start components, templates page, catalogue thumbnails (AB#3492)", () => {
-  it("covers all 30 moved files", () => {
-    expect(ITEMS).toHaveLength(30);
+  it("covers the 24 remaining bridged files (6 bridges were deleted in Stage 5 D1a, AB#3956)", () => {
+    expect(ITEMS).toHaveLength(24);
   });
 
   // the runtime name lists above were taken from the TypeScript checker at base 81f3b572; this pins them to the base tree itself
@@ -352,13 +316,8 @@ describe("resume-builder part 1 bridges: start components, templates page, catal
   });
 
   it("exported types are the same at the old and the new path", () => {
-    expectTypeOf<OldSortOption>().toEqualTypeOf<NewSortOption>();
-    expectTypeOf<OldViewMode>().toEqualTypeOf<NewViewMode>();
     expectTypeOf<OldAtsTone>().toEqualTypeOf<NewAtsTone>();
     expectTypeOf<OldHeaderLayout>().toEqualTypeOf<NewHeaderLayout>();
-    expectTypeOf<OldNormalizedResumeData>().toEqualTypeOf<NewNormalizedResumeData>();
-    expectTypeOf<OldAppliedCareerTemplate>().toEqualTypeOf<NewAppliedCareerTemplate>();
-    expectTypeOf<OldCareerLevel>().toEqualTypeOf<NewCareerLevel>();
   });
 
   it("the moved files keep exactly their relative imports", () => {
@@ -415,11 +374,11 @@ describe("resume-builder part 1 bridges: start components, templates page, catal
     expect(mockCall(p).test(`vi.mock("${p}X")`)).toBe(false);
     expect(resolveSpec("src/app/browse-templates/_components/x.test.tsx", "./thumbnails/_shared")).toBe(
       "src/app/browse-templates/_components/thumbnails/_shared");
-    expect(resolveSpec("src/tests/unit/x.test.ts", "../../app/(resume)/templates/_utils/careerLevel.ts")).toBe(
-      "src/app/(resume)/templates/_utils/careerLevel");
+    expect(resolveSpec("src/tests/unit/x.test.ts", "../../app/(resume)/templates/_utils/cataloguePersister.ts")).toBe(
+      "src/app/(resume)/templates/_utils/cataloguePersister");
     expect(resolveSpec("src/tests/unit/x.test.ts", "react")).toBeNull();
     // relative old-path mocks are found too (ResumeListPage.test uses '../../../../app/...')
-    expect(mockers("@/app/(resume)/builder/start/_components/AddResumeModal")).toContain(`${RBE}ResumeListPage.test.tsx`);
+    expect(mockers("@/app/(resume)/builder/start/_components/UploadResumeModal")).toContain(`${RBE}ResumeListPage.test.tsx`);
   });
 
   it("no product file imports the moved leaves directly (importers keep the old paths)", () => {

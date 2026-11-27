@@ -263,7 +263,7 @@ import * as leaf_rc_coverLetterResume from "@/modules/candidate-features/resume-
 // Their values are compared through the old-path bridges, not the leaves (a test import of a module's inner file is a W6 boundary finding);
 // the move guards (resumeBuilderPart1/2/6Bridges, syncAB3850, the resume-core move guards) prove each bridge hands out its leaf's values.
 import * as door_rb_activeTemplateDomain from "@/modules/candidate-features/resume-builder/doors/activeTemplateDomain";
-import * as old_rb_activeTemplateDomain from "@/app/(resume)/templates/_utils/activeTemplateDomain";
+import * as old_rb_activeTemplateDomain from "@/modules/candidate-features/resume-builder/templates/_utils/activeTemplateDomain"; // Stage 5 D1a (AB#3956): the old-path bridge is deleted, the row compares the door with its leaf
 import * as door_rb_exportOptions from "@/modules/candidate-features/resume-builder/doors/exportOptions";
 import * as old_rb_exportOptions from "@/app/(resume)/builder/_lib/exportOptions";
 import * as door_rb_enhancedScore from "@/modules/candidate-features/resume-builder/doors/enhancedScore";
@@ -279,9 +279,9 @@ import * as old_rb_resumeCompletion from "@/app/(resume)/builder/start/_componen
 import * as door_rb_ResumeTableRow from "@/modules/candidate-features/resume-builder/doors/ResumeTableRow";
 import * as old_rb_ResumeTableRow from "@/app/(resume)/builder/start/_components/ResumeTableRow";
 import * as door_rb_SortSelect from "@/modules/candidate-features/resume-builder/doors/SortSelect";
-import * as old_rb_SortSelect from "@/app/(resume)/builder/start/_components/SortSelect";
+import * as old_rb_SortSelect from "@/modules/candidate-features/resume-builder/start/_components/SortSelect"; // Stage 5 D1a (AB#3956): leaf, the old-path bridge is deleted
 import * as door_rb_ViewModeSelect from "@/modules/candidate-features/resume-builder/doors/ViewModeSelect";
-import * as old_rb_ViewModeSelect from "@/app/(resume)/builder/start/_components/ViewModeSelect";
+import * as old_rb_ViewModeSelect from "@/modules/candidate-features/resume-builder/start/_components/ViewModeSelect"; // Stage 5 D1a (AB#3956): leaf, the old-path bridge is deleted
 import * as door_rb_enhancedReadQueue from "@/modules/candidate-features/resume-builder/doors/enhancedReadQueue";
 import * as old_rb_enhancedReadQueue from "@/app/(resume)/builder/start/_components/enhancedReadQueue";
 import * as door_rc_primaryResume from "@/modules/candidate-features/resume-core/doors/primaryResume";

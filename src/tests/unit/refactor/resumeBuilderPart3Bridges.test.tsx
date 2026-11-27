@@ -9,7 +9,7 @@
  * verbatim; leaves equal to their base blobs; mock-bypass guard; no product import of the leaves; front door unchanged.
  * Part 6 (AB#3665) moved the real ResumeContext.tsx to the shim's module path and deleted the shim; every ResumeContext vi.mock now targets
  * the leaf (resumeBuilderPart6Bridges.test.tsx). The checks below follow that state.
- * Delete together with the bridges in Stage 5.
+ * The rows of the 6 bridges deleted in Stage 5 D1a are gone.
  */
 import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
@@ -23,12 +23,9 @@ import { describe, expect, expectTypeOf, it } from "vitest";
 import { undoAB3663 } from "./resumeBuilderRewireAB3663";
 import * as oldAISuggestions from "@/app/(resume)/builder/creation/_components/editor/AISuggestions";
 import * as oldAutocompleteInput from "@/app/(resume)/builder/creation/_components/editor/AutocompleteInput";
-import * as oldCircularProgress from "@/app/(resume)/builder/creation/_components/editor/CircularProgress";
 import * as oldCustomSectionEditor from "@/app/(resume)/builder/creation/_components/editor/CustomSectionEditor";
 import * as oldGeneratingLabel from "@/app/(resume)/builder/creation/_components/editor/GeneratingLabel";
 import * as oldInlineEditorContext from "@/app/(resume)/builder/creation/_components/editor/InlineEditorContext";
-import * as oldMonthYearPicker from "@/app/(resume)/builder/creation/_components/editor/MonthYearPicker";
-import * as oldNibPenSparkleIcon from "@/app/(resume)/builder/creation/_components/editor/NibPenSparkleIcon";
 import * as oldSectionItem from "@/app/(resume)/builder/creation/_components/editor/SectionItem";
 import * as oldSectionTipsPanel from "@/app/(resume)/builder/creation/_components/editor/SectionTipsPanel";
 import * as oldTechnologyChipsInput from "@/app/(resume)/builder/creation/_components/editor/TechnologyChipsInput";
@@ -52,19 +49,13 @@ import * as oldVolunteeringForm from "@/app/(resume)/builder/creation/_component
 import * as oldWorkExperienceForm from "@/app/(resume)/builder/creation/_components/resumeGPT/forms/WorkExperienceForm";
 import * as oldFindMatchingJobsPanel from "@/app/(resume)/builder/creation/_components/job/FindMatchingJobsPanel";
 import * as oldJobMatchTab from "@/app/(resume)/builder/creation/_components/job/JobMatchTab";
-import * as oldAIReviewTab from "@/app/(resume)/builder/creation/_components/aiReview/AIReviewTab";
-import * as oldBuilderTabs from "@/app/(resume)/builder/creation/_components/resumeSidebar/BuilderTabs";
-import * as oldSidebarTabs from "@/app/(resume)/builder/creation/_components/resumeSidebar/Tabs";
 import * as oldHeader from "@/app/(resume)/builder/creation/_components/Header";
 
 import * as newAISuggestions from "@/modules/candidate-features/resume-builder/creation/_components/editor/AISuggestions";
 import * as newAutocompleteInput from "@/modules/candidate-features/resume-builder/creation/_components/editor/AutocompleteInput";
-import * as newCircularProgress from "@/modules/candidate-features/resume-builder/creation/_components/editor/CircularProgress";
 import * as newCustomSectionEditor from "@/modules/candidate-features/resume-builder/creation/_components/editor/CustomSectionEditor";
 import * as newGeneratingLabel from "@/modules/candidate-features/resume-builder/creation/_components/editor/GeneratingLabel";
 import * as newInlineEditorContext from "@/modules/candidate-features/resume-builder/creation/_components/editor/InlineEditorContext";
-import * as newMonthYearPicker from "@/modules/candidate-features/resume-builder/creation/_components/editor/MonthYearPicker";
-import * as newNibPenSparkleIcon from "@/modules/candidate-features/resume-builder/creation/_components/editor/NibPenSparkleIcon";
 import * as newSectionItem from "@/modules/candidate-features/resume-builder/creation/_components/editor/SectionItem";
 import * as newSectionTipsPanel from "@/modules/candidate-features/resume-builder/creation/_components/editor/SectionTipsPanel";
 import * as newTechnologyChipsInput from "@/modules/candidate-features/resume-builder/creation/_components/editor/TechnologyChipsInput";
@@ -88,9 +79,6 @@ import * as newVolunteeringForm from "@/modules/candidate-features/resume-builde
 import * as newWorkExperienceForm from "@/modules/candidate-features/resume-builder/creation/_components/resumeGPT/forms/WorkExperienceForm";
 import * as newFindMatchingJobsPanel from "@/modules/candidate-features/resume-builder/creation/_components/job/FindMatchingJobsPanel";
 import * as newJobMatchTab from "@/modules/candidate-features/resume-builder/creation/_components/job/JobMatchTab";
-import * as newAIReviewTab from "@/modules/candidate-features/resume-builder/creation/_components/aiReview/AIReviewTab";
-import * as newBuilderTabs from "@/modules/candidate-features/resume-builder/creation/_components/resumeSidebar/BuilderTabs";
-import * as newSidebarTabs from "@/modules/candidate-features/resume-builder/creation/_components/resumeSidebar/Tabs";
 import * as newHeader from "@/modules/candidate-features/resume-builder/creation/_components/Header";
 import * as oldResumeContext from "@/app/(resume)/builder/creation/_context/ResumeContext";
 import * as resumeContextShim from "@/modules/candidate-features/resume-builder/creation/_context/ResumeContext";
@@ -118,18 +106,12 @@ const ITEMS: Item[] = [
     ["default"], ["SuggestionSelectionMode"]],
   ["app/(resume)/builder/creation/_components/editor/AutocompleteInput.tsx", "candidate-features/resume-builder/creation/_components/editor/AutocompleteInput.tsx", null, "d", oldAutocompleteInput as Mod, newAutocompleteInput as Mod,
     ["default"], []],
-  ["app/(resume)/builder/creation/_components/editor/CircularProgress.tsx", "candidate-features/resume-builder/creation/_components/editor/CircularProgress.tsx", "\"use client\";", "c", oldCircularProgress as Mod, newCircularProgress as Mod,
-    ["default"], []],
   ["app/(resume)/builder/creation/_components/editor/CustomSectionEditor.tsx", "candidate-features/resume-builder/creation/_components/editor/CustomSectionEditor.tsx", "\"use client\";", "c", oldCustomSectionEditor as Mod, newCustomSectionEditor as Mod,
     ["default"], []],
   ["app/(resume)/builder/creation/_components/editor/GeneratingLabel.tsx", "candidate-features/resume-builder/creation/_components/editor/GeneratingLabel.tsx", null, "d", oldGeneratingLabel as Mod, newGeneratingLabel as Mod,
     ["default"], []],
   ["app/(resume)/builder/creation/_components/editor/InlineEditorContext.tsx", "candidate-features/resume-builder/creation/_components/editor/InlineEditorContext.tsx", "\"use client\";", "c", oldInlineEditorContext as Mod, newInlineEditorContext as Mod,
     ["InlineEditorContext"], []],
-  ["app/(resume)/builder/creation/_components/editor/MonthYearPicker.tsx", "candidate-features/resume-builder/creation/_components/editor/MonthYearPicker.tsx", null, "d", oldMonthYearPicker as Mod, newMonthYearPicker as Mod,
-    ["default", "toYearMonth"], []],
-  ["app/(resume)/builder/creation/_components/editor/NibPenSparkleIcon.tsx", "candidate-features/resume-builder/creation/_components/editor/NibPenSparkleIcon.tsx", null, "d", oldNibPenSparkleIcon as Mod, newNibPenSparkleIcon as Mod,
-    ["default"], []],
   ["app/(resume)/builder/creation/_components/editor/SectionItem.tsx", "candidate-features/resume-builder/creation/_components/editor/SectionItem.tsx", null, "d", oldSectionItem as Mod, newSectionItem as Mod,
     ["default"], []],
   ["app/(resume)/builder/creation/_components/editor/SectionTipsPanel.tsx", "candidate-features/resume-builder/creation/_components/editor/SectionTipsPanel.tsx", "\"use client\";", "c", oldSectionTipsPanel as Mod, newSectionTipsPanel as Mod,
@@ -175,12 +157,6 @@ const ITEMS: Item[] = [
   ["app/(resume)/builder/creation/_components/job/FindMatchingJobsPanel.tsx", "candidate-features/resume-builder/creation/_components/job/FindMatchingJobsPanel.tsx", "\"use client\";", "c", oldFindMatchingJobsPanel as Mod, newFindMatchingJobsPanel as Mod,
     ["default"], []],
   ["app/(resume)/builder/creation/_components/job/JobMatchTab.tsx", "candidate-features/resume-builder/creation/_components/job/JobMatchTab.tsx", "\"use client\";", "c", oldJobMatchTab as Mod, newJobMatchTab as Mod,
-    ["default"], []],
-  ["app/(resume)/builder/creation/_components/aiReview/AIReviewTab.tsx", "candidate-features/resume-builder/creation/_components/aiReview/AIReviewTab.tsx", "\"use client\";", "c", oldAIReviewTab as Mod, newAIReviewTab as Mod,
-    ["default"], []],
-  ["app/(resume)/builder/creation/_components/resumeSidebar/BuilderTabs.tsx", "candidate-features/resume-builder/creation/_components/resumeSidebar/BuilderTabs.tsx", "\"use client\";", "c", oldBuilderTabs as Mod, newBuilderTabs as Mod,
-    ["BUILDER_TABS", "default"], []],
-  ["app/(resume)/builder/creation/_components/resumeSidebar/Tabs.tsx", "candidate-features/resume-builder/creation/_components/resumeSidebar/Tabs.tsx", "\"use client\";", "c", oldSidebarTabs as Mod, newSidebarTabs as Mod,
     ["default"], []],
   ["app/(resume)/builder/creation/_components/Header.tsx", "candidate-features/resume-builder/creation/_components/Header.tsx", "\"use client\"", "c", oldHeader as Mod, newHeader as Mod,
     ["UseForCoverLetterButton", "default", "useCoverLetterHandoff"], []],
@@ -267,8 +243,8 @@ const SYNCED = new Set<string>([
 ]);
 
 describe("resume-builder part 3 bridges: editor parts, ResumeGPT, job match, AI review, header (AB#3495)", () => {
-  it("covers all 35 moved files", () => {
-    expect(ITEMS).toHaveLength(35);
+  it("covers the 29 remaining bridged files (6 bridges were deleted in Stage 5 D1a, AB#3956)", () => {
+    expect(ITEMS).toHaveLength(29);
   });
 
   // the runtime name lists above were taken from the TypeScript checker at base 75b0408b; this pins them to the base tree itself

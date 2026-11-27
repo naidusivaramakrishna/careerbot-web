@@ -13,7 +13,7 @@
  * before the move (types are erased; the type-only names are checked with
  * expectTypeOf, which only tsc enforces), with the very same values (same
  * identity) as the module front door, and that each bridge points at its own
- * leaf (not the front door). Delete together with the bridges in Stage 5.
+ * leaf (not the front door). The rows of the bridges deleted in Stage 5 D1a (AB#3956) are gone.
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -25,29 +25,6 @@ import type {
   MirrorStatus as OldMirrorStatus,
   ResumeSections as OldResumeSections,
 } from "@/app/(jobs)/jobmatch/_components/_lib/utils/fixMirror";
-import * as oldTypes from "@/app/(jobs)/jobmatch/_components/_lib/_types";
-import type {
-  HighlightSpan as OldHighlightSpan,
-  MatchResult as OldMatchResult,
-  SkillMatch as OldSkillMatch,
-  TokenAliases as OldTokenAliases,
-} from "@/app/(jobs)/jobmatch/_components/_lib/_types";
-import * as oldConstants from "@/app/(jobs)/jobmatch/_components/_lib/utils/constants";
-import * as oldHelpers from "@/app/(jobs)/jobmatch/_components/_lib/utils/helpers";
-import * as oldWizardOverviewStyles from "@/app/(jobs)/jobmatch/_components/wizard/wizardOverviewStyles";
-import * as oldMatchTypes from "@/app/(jobs)/jobmatch/_components/_types/match";
-import type {
-  AnalysisContentProps as OldAnalysisContentProps,
-  MatchedMap as OldMatchedMap,
-  TopAnalysisBarProps as OldTopAnalysisBarProps,
-} from "@/app/(jobs)/jobmatch/_components/_types/match";
-import * as oldSkillsTypes from "@/app/(jobs)/jobmatch/_components/_types/skills";
-import type {
-  ListSectionProps as OldListSectionProps,
-  MissingSoftSkillsCardProps as OldMissingSoftSkillsCardProps,
-  MissingTechnicalSkillsCardProps as OldMissingTechnicalSkillsCardProps,
-  TokenPillProps as OldTokenPillProps,
-} from "@/app/(jobs)/jobmatch/_components/_types/skills";
 import type {
   AnalysisContentProps as BarrelAnalysisContentProps,
   ListSectionProps as BarrelListSectionProps,
@@ -72,13 +49,6 @@ import type {
   TokenPillProps,
   TopAnalysisBarProps,
 } from "@/modules/b2c/jobmatch";
-import * as newTypes from "@/modules/b2c/jobmatch/highlighter/_types";
-import type {
-  HighlightSpan,
-  MatchResult,
-  SkillMatch,
-  TokenAliases,
-} from "@/modules/b2c/jobmatch/highlighter/_types";
 
 type Mod = Record<string, unknown>;
 
@@ -103,30 +73,6 @@ const OLD: Array<[string, Mod, string[], string, string]> = [
     "fixMirror",
     "AB#3334",
   ],
-  [
-    "app/(jobs)/jobmatch/_components/wizard/wizardOverviewStyles",
-    oldWizardOverviewStyles as Mod,
-    ["WIZARD_OVERVIEW_STYLES"],
-    "wizardOverviewStyles",
-    "AB#3337",
-  ],
-  ["app/(jobs)/jobmatch/_components/_lib/_types", oldTypes as Mod, [], "highlighter/_types", "AB#3337"],
-  [
-    "app/(jobs)/jobmatch/_components/_lib/utils/constants",
-    oldConstants as Mod,
-    ["TOKEN_ALIASES"],
-    "highlighter/utils/constants",
-    "AB#3337",
-  ],
-  [
-    "app/(jobs)/jobmatch/_components/_lib/utils/helpers",
-    oldHelpers as Mod,
-    ["clamp01", "escapeRegex"],
-    "highlighter/utils/helpers",
-    "AB#3337",
-  ],
-  ["app/(jobs)/jobmatch/_components/_types/match", oldMatchTypes as Mod, [], "types/match", "AB#3340"],
-  ["app/(jobs)/jobmatch/_components/_types/skills", oldSkillsTypes as Mod, [], "types/skills", "AB#3340"],
 ];
 
 const names = (m: Mod) => Object.keys(m).sort();
@@ -137,7 +83,6 @@ describe("b2c jobmatch bridges (AB#3310, AB#3334, AB#3337, AB#3340)", () => {
   });
 
   it.each(OLD)("%s: every export is the very same value as in the front door", (_name, oldMod) => {
-    // (the type-only rows highlighter/_types, types/match and types/skills have no runtime names)
     for (const k of names(oldMod)) {
       expect(oldMod[k]).toBe((jobmatch as Mod)[k]);
     }
@@ -163,26 +108,7 @@ describe("b2c jobmatch bridges (AB#3310, AB#3334, AB#3337, AB#3340)", () => {
     expect(oldFixMirror.addCertification(sections, "aws").status).toBe("present");
   });
 
-  it("the highlighter _types old path still exports the 4 type-only names of the moved leaf (checked by tsc, not at runtime)", () => {
-    // highlighter/_types is deliberately not in the front door (see src/modules/b2c/jobmatch/index.ts),
-    // so the types are compared with the moved leaf itself; both modules are type-only (no runtime names).
-    expect(names(newTypes as Mod)).toEqual([]);
-    expectTypeOf<OldTokenAliases>().toEqualTypeOf<TokenAliases>();
-    expectTypeOf<OldHighlightSpan>().toEqualTypeOf<HighlightSpan>();
-    expectTypeOf<OldSkillMatch>().toEqualTypeOf<SkillMatch>();
-    expectTypeOf<OldMatchResult>().toEqualTypeOf<MatchResult>();
-    const aliases: OldTokenAliases = oldConstants.TOKEN_ALIASES;
-    expect(aliases.React).toEqual(["React", "React.js"]);
-  });
-
-  it("the match/skills old paths and the unchanged _types barrel still export the 7 type-only names (checked by tsc, not at runtime)", () => {
-    expectTypeOf<OldAnalysisContentProps>().toEqualTypeOf<AnalysisContentProps>();
-    expectTypeOf<OldMatchedMap>().toEqualTypeOf<MatchedMap>();
-    expectTypeOf<OldTopAnalysisBarProps>().toEqualTypeOf<TopAnalysisBarProps>();
-    expectTypeOf<OldTokenPillProps>().toEqualTypeOf<TokenPillProps>();
-    expectTypeOf<OldListSectionProps>().toEqualTypeOf<ListSectionProps>();
-    expectTypeOf<OldMissingTechnicalSkillsCardProps>().toEqualTypeOf<MissingTechnicalSkillsCardProps>();
-    expectTypeOf<OldMissingSoftSkillsCardProps>().toEqualTypeOf<MissingSoftSkillsCardProps>();
+  it("the unchanged _types barrel still exports the 7 type-only names (checked by tsc, not at runtime)", () => {
     expectTypeOf<BarrelAnalysisContentProps>().toEqualTypeOf<AnalysisContentProps>();
     expectTypeOf<BarrelMatchedMap>().toEqualTypeOf<MatchedMap>();
     expectTypeOf<BarrelTopAnalysisBarProps>().toEqualTypeOf<TopAnalysisBarProps>();
@@ -190,14 +116,6 @@ describe("b2c jobmatch bridges (AB#3310, AB#3334, AB#3337, AB#3340)", () => {
     expectTypeOf<BarrelListSectionProps>().toEqualTypeOf<ListSectionProps>();
     expectTypeOf<BarrelMissingTechnicalSkillsCardProps>().toEqualTypeOf<MissingTechnicalSkillsCardProps>();
     expectTypeOf<BarrelMissingSoftSkillsCardProps>().toEqualTypeOf<MissingSoftSkillsCardProps>();
-    const matched: OldMatchedMap = { React: true };
-    const section: OldListSectionProps = { title: "Critical", items: ["React"], matchedMap: matched, onToggle: () => {} };
-    expect(section.matchedMap.React).toBe(true);
-  });
-
-  it("the helpers old path calls the moved functions", () => {
-    expect(oldHelpers.escapeRegex("a.b")).toBe("a\\.b");
-    expect(oldHelpers.clamp01(150)).toBe(100);
   });
 
   it("the front door exposes exactly the moved files' exports", () => {
@@ -206,6 +124,11 @@ describe("b2c jobmatch bridges (AB#3310, AB#3334, AB#3337, AB#3340)", () => {
     expect(names(jobmatch as Mod)).toEqual(
       [
         ...OLD.flatMap(([, , e]) => e),
+        // runtime names of the Stage 3 bridges deleted in Stage 5 D1a (jobmatch _lib/utils/constants + helpers, wizardOverviewStyles)
+        "TOKEN_ALIASES",
+        "clamp01",
+        "escapeRegex",
+        "WIZARD_OVERVIEW_STYLES",
         "DownloadMenu",
         "BANDS",
         "bandColors",

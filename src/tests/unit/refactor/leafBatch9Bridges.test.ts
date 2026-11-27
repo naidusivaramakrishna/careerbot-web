@@ -9,7 +9,7 @@
  * Each old path is a bridge that re-exports its own moved leaf. This test proves that every old path exposes exactly
  * the runtime export names the file had before the move, that every value is the very same object as the module front
  * door's, that each bridge file is exactly the marker plus one re-export of its own leaf (not the front door), and that
- * each front door exposes exactly its files' names. Delete together with the bridges in Stage 5.
+ * each front door exposes exactly its files' names. The sectionOrder.ts row is gone (bridge deleted in Stage 5 D1a).
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -20,7 +20,6 @@ import { SYNC_AB3897_ADDED_NAMES } from "./syncAB3897";
 
 import * as oldTemplateImages from "@/app/(resume)/templates/_constants/templateImages";
 import * as oldDomainSectionOrder from "@/app/(resume)/templates/_utils/domainSectionOrder";
-import * as oldSectionOrder from "@/app/(resume)/templates/_utils/sectionOrder";
 import * as oldCodingTest from "@/config/codingTest";
 import * as oldReportPagination from "@/lib/reportPagination";
 import type { PageSlice as OldPageSlice } from "@/lib/reportPagination";
@@ -42,13 +41,6 @@ const ITEMS: Array<[string, Mod, string[], string, Mod]> = [
   ["utils/networkError.ts", oldNetworkError as Mod, ["NETWORK_FAILURE_MESSAGE", "isNetworkFetchFailure"], "ats/networkError.ts", ats as Mod],
   ["config/codingTest.ts", oldCodingTest as Mod, ["CODING_TEST_API"], "practice/config/codingTest.ts", practice as Mod],
   ["lib/reportPagination.ts", oldReportPagination as Mod, ["paginateImage"], "practice/reportPagination.ts", practice as Mod],
-  [
-    "app/(resume)/templates/_utils/sectionOrder.ts",
-    oldSectionOrder as Mod,
-    ["getSectionOrder"],
-    "resume-builder/templates/_utils/sectionOrder.ts",
-    resumeBuilder as Mod,
-  ],
   [
     "app/(resume)/templates/_utils/domainSectionOrder.ts",
     oldDomainSectionOrder as Mod,
@@ -72,7 +64,8 @@ const ITEMS: Array<[string, Mod, string[], string, Mod]> = [
 ];
 
 // The resume-builder front door already held 4 names from AB#3366 (candidateResumeBuilderBridges.test.ts).
-const RESUME_BUILDER_EARLIER = ["companies", "detectCareerLevel", "locations", "technologies"];
+// + getSectionOrder: the sectionOrder.ts bridge was deleted in Stage 5 D1a (AB#3956), so its name is listed here.
+const RESUME_BUILDER_EARLIER = ["companies", "detectCareerLevel", "getSectionOrder", "locations", "technologies"];
 // Batch 11 (AB#3388) and batch 13 (AB#3395) added more names to the resume-builder front door later (leafBatch13Bridges.test.ts checks
 // the full set).
 const RESUME_BUILDER_LATER = new Set([
@@ -183,7 +176,6 @@ describe(`leaf batch 9 bridges (${AB})`, () => {
       { offset: 100, height: 100 },
       { offset: 200, height: 50 },
     ]);
-    expect(oldSectionOrder.getSectionOrder("Fresher").slice(0, 3)).toEqual(["Personal Info", "Professional Summary", "Skills"]);
     expect(oldDomainSectionOrder.getDomainSectionOrder("healthcare")[2]).toBe("Licenses and Credentials");
     expect(oldTemplateImages.FALLBACK_TEMPLATE_IMAGE).toBe("/assets/templates/template-1.png");
     expect(oldTemplateImages.DOMAIN_FAMILY_IMAGES.healthcare).toBe("/assets/templates/healthcare.png");

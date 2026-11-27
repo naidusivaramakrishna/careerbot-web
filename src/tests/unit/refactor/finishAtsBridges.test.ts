@@ -3,7 +3,7 @@
  * (byte-identical, except import lines: the moved login/upload files reach each other and src/api/resumeatsapi.ts (which stayed then; AB#3690 moved it to ats/api/) by the new or old specifiers). Each old path is a bridge that re-exports its own
  * moved leaf. Proves: every old path exposes exactly the runtime names the file had before the move and each value is the very same
  * object as the moved leaf's; the bridge text is exactly the repo bridge style ("use client" kept on line 1 for client files).
- * Delete together with the bridges in Stage 5.
+ * The rows of the bridges deleted in Stage 5 D1a (AB#3956: ats/utils/scanFlow, atslogin ErrorModal) are gone.
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -11,17 +11,13 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import * as oHelpers from "@/app/(resume)/ats/utils/helpers";
-import * as oScanFlow from "@/app/(resume)/ats/utils/scanFlow";
 import * as oLogin from "@/app/(resume)/atslogin/_components/ATSLoginPage";
-import * as oErrorModal from "@/app/(resume)/atslogin/_components/ErrorModal";
 import * as oReport from "@/app/(resume)/atslogin/_components/ATSScanReport";
 import * as oCache from "@/app/(resume)/atslogin/report/atsReportCache";
 import * as oModel from "@/app/(resume)/atslogin/report/atsReportModel";
 
 import * as nHelpers from "@/modules/candidate-features/ats/utils/helpers";
-import * as nScanFlow from "@/modules/candidate-features/ats/utils/scanFlow";
 import * as nLogin from "@/modules/candidate-features/ats/login/_components/ATSLoginPage";
-import * as nErrorModal from "@/modules/candidate-features/ats/login/_components/ErrorModal";
 import * as nReport from "@/modules/candidate-features/ats/login/_components/ATSScanReport";
 import * as nCache from "@/modules/candidate-features/ats/login/report/atsReportCache";
 import * as nModel from "@/modules/candidate-features/ats/login/report/atsReportModel";
@@ -38,9 +34,7 @@ const ITEMS: [string, string, string | null, Mod, Mod, string[]][] = [
   [`${R}ats/utils/helpers.ts`, "utils/helpers.ts", null, oHelpers as Mod, nHelpers as Mod, [
     "ATS_UPLOAD_KEYS", "clearAtsUploadStorage", "extractErrorMessage", "formatFileSize", "getConfidenceRating", "getScoreColor", "getScoreLabel",
     "getSeverityStyle", "readCachedAtsAnalysis", "safeSetItem", "validateResumeFile"]],
-  [`${R}ats/utils/scanFlow.ts`, "utils/scanFlow.ts", null, oScanFlow as Mod, nScanFlow as Mod, ["buildAtsReportRoute", "normalizeResumeScanError"]],
   [`${R}atslogin/_components/ATSLoginPage.tsx`, "login/_components/ATSLoginPage.tsx", '"use client";', oLogin as Mod, nLogin as Mod, DEF],
-  [`${R}atslogin/_components/ErrorModal.tsx`, "login/_components/ErrorModal.tsx", '"use client";', oErrorModal as Mod, nErrorModal as Mod, DEF],
   [`${R}atslogin/_components/ATSScanReport.tsx`, "login/_components/ATSScanReport.tsx", '"use client";', oReport as Mod, nReport as Mod, DEF],
   [`${R}atslogin/report/atsReportCache.ts`, "login/report/atsReportCache.ts", null, oCache as Mod, nCache as Mod, [
     "cacheBuilderResume", "readEnhancedResumeIds", "rememberEnhancedResumeId", "writeReportCache"]],
@@ -50,8 +44,8 @@ const ITEMS: [string, string, string | null, Mod, Mod, string[]][] = [
 ];
 
 describe("candidate-features/ats finish slice bridges (AB#3548)", () => {
-  it("covers the 7 remaining moved files", () => {
-    expect(ITEMS).toHaveLength(7);
+  it("covers the 5 remaining bridged files", () => {
+    expect(ITEMS).toHaveLength(5);
   });
 
   it.each(ITEMS)("%s exposes the same runtime names as the moved leaf (same objects)", (_old, _leaf, _client, oldMod, newMod, base) => {

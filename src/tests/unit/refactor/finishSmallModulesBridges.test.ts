@@ -24,8 +24,6 @@ import oldScoreBreakdown from "@/app/(jobs)/jobmatch/_components/analysis/ScoreB
 import doorScoreBreakdown from "@/modules/b2c/jobmatch/doors/ScoreBreakdown";
 import oldMatchPenalties from "@/app/(jobs)/jobmatch/_components/analysis/MatchPenalties";
 import doorMatchPenalties from "@/modules/b2c/jobmatch/doors/MatchPenalties";
-import oldMatchAnalysisModal from "@/app/(jobs)/jobslogin/_components/job-cards/MatchAnalysisModal";
-import newMatchAnalysisModal from "@/modules/b2c/jobs/job-cards/MatchAnalysisModal";
 import * as oldTracing from "@/lib/tracing";
 import * as httpTracing from "@/modules/foundation/http/tracing";
 import * as doorTracing from "@/modules/foundation/tracing/doors/tracing";
@@ -71,12 +69,7 @@ describe("small modules finish (AB#3802): rewired old paths and their new target
 });
 
 describe("small modules finish (AB#3802): pure moves keep a bridge at the old path", () => {
-  it("MatchAnalysisModal: old path is a bridge, the moved file equals the original except 6 import lines (the two insightsApi lines, jobIdHelper, ScoreBreakdown, MatchPenalties, matchBand) and the two AB#3869 premiumApi lines", () => {
-    expect(Object.is(oldMatchAnalysisModal, newMatchAnalysisModal)).toBe(true);
-    expect(read("src/app/(jobs)/jobslogin/_components/job-cards/MatchAnalysisModal.tsx")).toBe(
-      '"use client";\n' +
-        "// @refactor-bridge AB#3802: moved to src/modules/b2c/jobs/job-cards/MatchAnalysisModal.tsx - delete in Stage 5\n" +
-        "export { default } from '@/modules/b2c/jobs/job-cards/MatchAnalysisModal';\n");
+  it("MatchAnalysisModal: (its old-path bridge was deleted in Stage 5 D1a, AB#3956) the moved file equals the original except 6 import lines (the two insightsApi lines, jobIdHelper, ScoreBreakdown, MatchPenalties, matchBand) and the two AB#3869 premiumApi lines", () => {
     const restored = read("src/modules/b2c/jobs/job-cards/MatchAnalysisModal.tsx")
       .replaceAll('"@/modules/b2c/dashboard/doors/insightsApi"', '"@/api/insightsApi"')
       .replace('"../jobIdHelper"', '"@/utils/jobIdHelper"')

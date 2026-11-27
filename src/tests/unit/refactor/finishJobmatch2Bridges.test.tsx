@@ -7,7 +7,7 @@
  * leaf's; each bridge keeps the "use client" line of its moved file, names its exports (no `export *` in a client module) and points at
  * its own leaf; every moved CSS module exists only at the new path and is imported only by moved files; no test mocks an old path that
  * the moved files now bypass through a relative sibling import; no product file imports the new leaves directly; the front door is
- * unchanged. Delete together with the bridges in Stage 5.
+ * unchanged. The rows of the 5 bridges deleted in Stage 5 D1a are gone.
  */
 import { existsSync } from "node:fs";
 import { readFileSync, stage5GitGrep } from "./stage5Undo"; // web Stage 5 (B0): src/ reads come back with the Stage 5 rows put back
@@ -16,16 +16,11 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import * as oldHome from "@/app/(jobs)/jobmatch/_components/JobMatchHomePage";
-import * as oldComparison from "@/app/(jobs)/jobmatch/_components/landing/ComparisonTable";
 import * as oldFaq from "@/app/(jobs)/jobmatch/_components/landing/FAQSection";
 import * as oldFinalCta from "@/app/(jobs)/jobmatch/_components/landing/FinalCTASection";
 import * as oldHero from "@/app/(jobs)/jobmatch/_components/landing/HeroSection";
 import * as oldFooter from "@/app/(jobs)/jobmatch/_components/landing/JobMatchFooter";
-import * as oldInsights from "@/app/(jobs)/jobmatch/_components/landing/MatchInsightsSection";
 import * as oldEditorSection from "@/app/(jobs)/jobmatch/_components/landing/ResumeEditorSection";
-import * as oldTestimonials from "@/app/(jobs)/jobmatch/_components/landing/TestimonialsSection";
-import * as oldThreeSteps from "@/app/(jobs)/jobmatch/_components/landing/ThreeStepsSection";
-import * as oldStartCard from "@/app/(jobs)/jobmatch/_components/wizard/JobMatchStartCard";
 import * as oldShell from "@/app/(jobs)/jobmatch/_components/wizard/WizardModalShell";
 import * as oldConfirm from "@/app/(jobs)/jobmatch/_components/wizard/WizardStepConfirm";
 import * as oldJd from "@/app/(jobs)/jobmatch/_components/wizard/WizardStepJobDescription";
@@ -35,16 +30,11 @@ import * as oldSession from "@/utils/jobmatchSession";
 
 import * as jobmatch from "@/modules/b2c/jobmatch";
 import * as newHome from "@/modules/b2c/jobmatch/JobMatchHomePage";
-import * as newComparison from "@/modules/b2c/jobmatch/landing/ComparisonTable";
 import * as newFaq from "@/modules/b2c/jobmatch/landing/FAQSection";
 import * as newFinalCta from "@/modules/b2c/jobmatch/landing/FinalCTASection";
 import * as newHero from "@/modules/b2c/jobmatch/landing/HeroSection";
 import * as newFooter from "@/modules/b2c/jobmatch/landing/JobMatchFooter";
-import * as newInsights from "@/modules/b2c/jobmatch/landing/MatchInsightsSection";
 import * as newEditorSection from "@/modules/b2c/jobmatch/landing/ResumeEditorSection";
-import * as newTestimonials from "@/modules/b2c/jobmatch/landing/TestimonialsSection";
-import * as newThreeSteps from "@/modules/b2c/jobmatch/landing/ThreeStepsSection";
-import * as newStartCard from "@/modules/b2c/jobmatch/wizard/JobMatchStartCard";
 import * as newShell from "@/modules/b2c/jobmatch/wizard/WizardModalShell";
 import * as newConfirm from "@/modules/b2c/jobmatch/wizard/WizardStepConfirm";
 import * as newJd from "@/modules/b2c/jobmatch/wizard/WizardStepJobDescription";
@@ -68,16 +58,11 @@ type Kind = "client" | "plain-default" | "star";
 // [old path under src/, new leaf under src/modules/b2c/jobmatch/, bridge kind, old module, new module, runtime names at base]
 const ITEMS: Array<[string, string, Kind, Mod, Mod, string[]]> = [
   [`${OLD_ROOT}JobMatchHomePage.tsx`, "JobMatchHomePage.tsx", "client", oldHome as Mod, newHome as Mod, ["default"]],
-  [`${OLD_ROOT}landing/ComparisonTable.tsx`, "landing/ComparisonTable.tsx", "plain-default", oldComparison as Mod, newComparison as Mod, ["default"]],
   [`${OLD_ROOT}landing/FAQSection.tsx`, "landing/FAQSection.tsx", "client", oldFaq as Mod, newFaq as Mod, ["default"]],
   [`${OLD_ROOT}landing/FinalCTASection.tsx`, "landing/FinalCTASection.tsx", "client", oldFinalCta as Mod, newFinalCta as Mod, ["default"]],
   [`${OLD_ROOT}landing/HeroSection.tsx`, "landing/HeroSection.tsx", "client", oldHero as Mod, newHero as Mod, ["default"]],
   [`${OLD_ROOT}landing/JobMatchFooter.tsx`, "landing/JobMatchFooter.tsx", "plain-default", oldFooter as Mod, newFooter as Mod, ["default"]],
-  [`${OLD_ROOT}landing/MatchInsightsSection.tsx`, "landing/MatchInsightsSection.tsx", "plain-default", oldInsights as Mod, newInsights as Mod, ["default"]],
   [`${OLD_ROOT}landing/ResumeEditorSection.tsx`, "landing/ResumeEditorSection.tsx", "client", oldEditorSection as Mod, newEditorSection as Mod, ["default"]],
-  [`${OLD_ROOT}landing/TestimonialsSection.tsx`, "landing/TestimonialsSection.tsx", "plain-default", oldTestimonials as Mod, newTestimonials as Mod, ["default"]],
-  [`${OLD_ROOT}landing/ThreeStepsSection.tsx`, "landing/ThreeStepsSection.tsx", "plain-default", oldThreeSteps as Mod, newThreeSteps as Mod, ["default"]],
-  [`${OLD_ROOT}wizard/JobMatchStartCard.tsx`, "wizard/JobMatchStartCard.tsx", "client", oldStartCard as Mod, newStartCard as Mod, ["default"]],
   [`${OLD_ROOT}wizard/WizardModalShell.tsx`, "wizard/WizardModalShell.tsx", "client", oldShell as Mod, newShell as Mod, ["default"]],
   [`${OLD_ROOT}wizard/WizardStepConfirm.tsx`, "wizard/WizardStepConfirm.tsx", "client", oldConfirm as Mod, newConfirm as Mod, ["default"]],
   [`${OLD_ROOT}wizard/WizardStepJobDescription.tsx`, "wizard/WizardStepJobDescription.tsx", "client", oldJd as Mod, newJd as Mod, ["default"]],
@@ -134,8 +119,8 @@ const gitFilesOrNone = (...args: string[]) => {
 };
 
 describe("b2c jobmatch slice 2 bridges (AB#3454)", () => {
-  it("covers all 17 moved .ts/.tsx files and 12 CSS modules", () => {
-    expect(ITEMS).toHaveLength(17);
+  it("covers the 12 remaining bridged .ts/.tsx files (5 more bridges were deleted in Stage 5 D1a, AB#3956) and 12 CSS modules", () => {
+    expect(ITEMS).toHaveLength(12);
     expect(CSS).toHaveLength(12);
   });
 

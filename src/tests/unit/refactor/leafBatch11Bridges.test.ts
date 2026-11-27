@@ -10,21 +10,13 @@
  * the runtime export names the file had before the move, that every value is the very same object as the front door's,
  * that each bridge file is exactly the marker plus one re-export of its own leaf (not the front door), that the type
  * exports are the same types, and that the front door exposes exactly the names of all its moved files. It imports only
- * the old paths and the front door (no deep leaf import). Delete together with the bridges in Stage 5.
+ * the old paths and the front door (no deep leaf import). The previewScoreTypes.ts row (type-only bridge) is gone: deleted in Stage 5 D1a (AB#3956).
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { describe, expect, expectTypeOf, it } from "vitest";
 
-import * as oldPreviewScoreTypes from "@/app/(resume)/builder/creation/_lib/previewScoreTypes";
-import type {
-  PreviewScoreBreakdown as OldPreviewScoreBreakdown,
-  PreviewScoreResult as OldPreviewScoreResult,
-  PreviewScoreSuggestion as OldPreviewScoreSuggestion,
-  ScoreBand as OldScoreBand,
-  SuggestionSeverity as OldSuggestionSeverity,
-} from "@/app/(resume)/builder/creation/_lib/previewScoreTypes";
 import * as oldSummaryLimit from "@/app/(resume)/builder/creation/_lib/summaryLimit";
 import * as oldScoreSectionRouting from "@/app/(resume)/builder/creation/_utils/scoreSectionRouting";
 import type { ScoreSectionAction as OldScoreSectionAction } from "@/app/(resume)/builder/creation/_utils/scoreSectionRouting";
@@ -33,14 +25,7 @@ import * as oldTypography from "@/app/(resume)/builder/creation/_utils/typograph
 import * as oldRoles from "@/types/roles";
 
 import * as resumeBuilder from "@/modules/candidate-features/resume-builder";
-import type {
-  PreviewScoreBreakdown,
-  PreviewScoreResult,
-  PreviewScoreSuggestion,
-  ScoreBand,
-  ScoreSectionAction,
-  SuggestionSeverity,
-} from "@/modules/candidate-features/resume-builder";
+import type { ScoreSectionAction } from "@/modules/candidate-features/resume-builder";
 
 type Mod = Record<string, unknown>;
 
@@ -65,7 +50,6 @@ const ITEMS: Array<[string, Mod, string[], string]> = [
     ["SUMMARY_MAX_LENGTH", "SUMMARY_MAX_STORED_LENGTH", "SUMMARY_WARN_AT", "clipTextToRoom", "summaryVisibleLength"],
     "creation/_lib/summaryLimit.ts",
   ],
-  [`${B}/_lib/previewScoreTypes.ts`, oldPreviewScoreTypes as Mod, [], "creation/_lib/previewScoreTypes.ts"],
   [
     `${B}/_utils/sectionPayloadKeys.ts`,
     oldSectionPayloadKeys as Mod,
@@ -128,8 +112,7 @@ describe(`leaf batch 11 bridges (${AB})`, () => {
     expect(names(oldMod)).toEqual([...expected].sort());
   });
 
-  // previewScoreTypes has no runtime export; its types are checked below.
-  it.each(ITEMS.filter(([, , n]) => n.length > 0))(
+  it.each(ITEMS)(
     "%s: every export is the very same value as in the front door",
     (_p, oldMod) => {
       for (const k of names(oldMod)) {
@@ -154,11 +137,6 @@ describe(`leaf batch 11 bridges (${AB})`, () => {
   it("the type exports keep the same shape", () => {
     // Enforced by the tsc type check (tsconfig includes src/tests); at vitest runtime these calls are no-ops.
     expectTypeOf<OldScoreSectionAction>().toEqualTypeOf<ScoreSectionAction>();
-    expectTypeOf<OldScoreBand>().toEqualTypeOf<ScoreBand>();
-    expectTypeOf<OldSuggestionSeverity>().toEqualTypeOf<SuggestionSeverity>();
-    expectTypeOf<OldPreviewScoreBreakdown>().toEqualTypeOf<PreviewScoreBreakdown>();
-    expectTypeOf<OldPreviewScoreSuggestion>().toEqualTypeOf<PreviewScoreSuggestion>();
-    expectTypeOf<OldPreviewScoreResult>().toEqualTypeOf<PreviewScoreResult>();
   });
 
   it("the old paths give the same data and behaviour", () => {
