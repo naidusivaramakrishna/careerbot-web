@@ -7,4 +7,4 @@ export { waitForPendingRegionSave } from '../resumeRegion';
 export { withRegionPersonalFields } from '../resumeRegion';
 export type { ResumeRegion } from '../resumeRegion';
 export { withRegionEducation } from '../resumeRegion';
-export { saveResumeRegion, getSavedResumeRegion, hasSavedResumeRegion, regionFromPhone } from '../resumeRegion';
+export { saveResumeRegion, clearSavedResumeRegion, getSavedResumeRegion, hasSavedResumeRegion, regionFromPhone } from '../resumeRegion';

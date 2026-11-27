@@ -43,7 +43,7 @@ const DOMAIN_NAMES: Record<string, string> = {
 
 import { DOMAIN_FAMILY_IMAGES, FALLBACK_TEMPLATE_IMAGE } from './_constants/templateImages';
 import { resolveTemplateImageUrl } from '@/lib/imageUtils';
-import { DEFAULT_RESUME_REGION, RESUME_REGIONS, getSavedResumeRegion, saveResumeRegion, type ResumeRegion } from '@/lib/resumeRegion';
+import { DEFAULT_RESUME_REGION, RESUME_REGIONS, getSavedResumeRegion, saveResumeRegion, trackRegionSave, type ResumeRegion } from '@/lib/resumeRegion';
 import { applyRegionToAllResumes } from '@/modules/candidate-features/resume-core/doors/regionSync';
 import { TemplatePreviewRenderer } from '@/components/templates';
 
@@ -74,6 +74,8 @@ function TemplatesPageContent() {
   // region after mount; reading it in the initializer made the first client render differ
   // from the server HTML (hydration mismatch) for a saved US/UK pick.
   const [resumeRegion, setResumeRegion] = useState<ResumeRegion>(DEFAULT_RESUME_REGION);
+  // True while a pick is being applied to every resume (the region buttons wait for it).
+  const [regionBusy, setRegionBusy] = useState(false);
   const [regionLoaded, setRegionLoaded] = useState(false);
   useEffect(() => {
     setResumeRegion(getSavedResumeRegion());
@@ -703,11 +705,16 @@ function TemplatesPageContent() {
                 key={r.value}
                 type="button"
                 data-testid={`region-${r.value}`}
+                disabled={regionBusy}
                 onClick={() => {
                   setResumeRegion(r.value);
                   saveResumeRegion(r.value);
-                  // One region for every resume: the saved resumes take the pick too.
-                  void applyRegionToAllResumes(r.value);
+                  // One region for every resume: the saved resumes take the pick too. Tracked, so an export waits
+                  // for it, and the buttons stay disabled until it settles so a newer pick cannot overlap it.
+                  setRegionBusy(true);
+                  const all = applyRegionToAllResumes(r.value);
+                  trackRegionSave(all);
+                  void all.finally(() => setRegionBusy(false));
                 }}
                 className={`px-3 py-1 text-xs font-semibold rounded-full transition-colors ${resumeRegion === r.value ? 'bg-[#2257a7] text-white' : 'text-slate-600 hover:text-[#2257a7]'}`}
               >

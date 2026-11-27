@@ -2,8 +2,17 @@ import React, { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { updateResume } from "@/modules/candidate-features/resume-core/doors/resumeApi";
 import { setEnhancedResumeRegion } from "@/modules/candidate-features/enhancer/doors/enhancerApi";
-import { DEFAULT_RESUME_REGION, RESUME_REGIONS, saveResumeRegion, trackRegionSave, type ResumeRegion } from "@/modules/candidate-features/resume-core/doors/resumeRegion";
-import { applyRegionToAllResumes } from "@/modules/candidate-features/resume-core/doors/regionSync";
+import {
+  DEFAULT_RESUME_REGION,
+  RESUME_REGIONS,
+  clearSavedResumeRegion,
+  getSavedResumeRegion,
+  hasSavedResumeRegion,
+  saveResumeRegion,
+  trackRegionSave,
+  type ResumeRegion,
+} from "@/modules/candidate-features/resume-core/doors/resumeRegion";
+import { applyRegionToAllResumes, beginRegionPick } from "@/modules/candidate-features/resume-core/doors/regionSync";
 import { useResume } from "../_context/ResumeContext";
 
 /**
@@ -23,25 +32,42 @@ const ResumeRegionSelect: React.FC = () => {
   const handleChange = async (next: ResumeRegion) => {
     const targetId = isEnhancedResume ? resumeId : resumeData.resume_id;
     const previous = resumeData.region;
+    // What the browser remembered before this pick, so a failed save can put it back.
+    const priorPick = hasSavedResumeRegion() ? getSavedResumeRegion() : null;
+    const pick = beginRegionPick();
     setResumeData((prev) => ({ ...prev, region: next }));
     // Remember the pick, so a resume created later (for example by upload) starts on it.
     saveResumeRegion(next);
-    // One region for every resume: the other resumes take the pick too (exports wait for this).
-    trackRegionSave(applyRegionToAllResumes(next));
     setSaveError(null);
-    if (!targetId) return;
+    const restorePick = () => {
+      if (priorPick) saveResumeRegion(priorPick);
+      else clearSavedResumeRegion();
+    };
     setSaving(true);
     try {
-      // Exports wait for this save (see waitForPendingRegionSave), so they never run first.
-      const save = isEnhancedResume
-        ? setEnhancedResumeRegion(targetId, next)
-        : updateResume(targetId, { region: next });
-      trackRegionSave(save);
-      await save;
+      if (targetId) {
+        // Exports wait for this save (see waitForPendingRegionSave), so they never run first.
+        const save = isEnhancedResume
+          ? setEnhancedResumeRegion(targetId, next)
+          : updateResume(targetId, { region: next });
+        trackRegionSave(save);
+        await save;
+      }
     } catch {
-      // Put the saved region back, so the preview and the exports match what the server has.
+      // The server did not take the pick: put back the on-screen region and the remembered pick,
+      // so the preview, the exports and the next new resume all match the server.
       setResumeData((prev) => ({ ...prev, region: previous }));
+      restorePick();
       setSaveError("Could not save the region. Please try again.");
+      setSaving(false);
+      return;
+    }
+    // The open resume is saved. The other resumes take the pick now. The select stays disabled until
+    // that run settles, so a new pick cannot overlap it; exports wait for it too.
+    const all = applyRegionToAllResumes(next, { pick, excludeId: targetId ?? undefined });
+    trackRegionSave(all);
+    try {
+      await all;
     } finally {
       setSaving(false);
     }

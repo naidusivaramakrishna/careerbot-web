@@ -142,6 +142,9 @@ import * as leaf_resume_builder_scoreSectionRouting from "@/modules/candidate-fe
 // AB#3663 finish candidate-features/resume-builder rewire
 import * as door_rc_resumeRegion from "@/modules/candidate-features/resume-core/doors/resumeRegion";
 import * as leaf_rc_resumeRegion from "@/modules/candidate-features/resume-core/resumeRegion";
+// PR #682: the region sync helpers (resume-builder's Region dropdown, the templates page and the editor)
+import * as door_rc_regionSync from "@/modules/candidate-features/resume-core/doors/regionSync";
+import * as leaf_rc_regionSync from "@/modules/candidate-features/resume-core/regionSync";
 import * as door_rc_domainSkills from "@/modules/candidate-features/resume-core/doors/domainSkills";
 import * as leaf_rc_domainSkills from "@/modules/candidate-features/resume-core/domainSkills";
 import * as door_rc_blankEntries from "@/modules/candidate-features/resume-core/doors/blankEntries";
@@ -423,6 +426,7 @@ const DOORS: Array<[string, Mod, Mod, string, boolean]> = [
   ["candidate-features/resume-builder/doors/scoreSectionRouting.ts", door_resume_builder_scoreSectionRouting as Mod, leaf_resume_builder_scoreSectionRouting as Mod, "../creation/_utils/scoreSectionRouting", false],
   // AB#3663 finish candidate-features/resume-builder rewire (named exports only, one line per name; see PARTIAL_DOORS)
   ["candidate-features/resume-core/doors/resumeRegion.ts", door_rc_resumeRegion as Mod, leaf_rc_resumeRegion as Mod, "../resumeRegion", false],
+  ["candidate-features/resume-core/doors/regionSync.ts", door_rc_regionSync as Mod, leaf_rc_regionSync as Mod, "../regionSync", false],
   ["candidate-features/resume-core/doors/domainSkills.ts", door_rc_domainSkills as Mod, leaf_rc_domainSkills as Mod, "../domainSkills", false],
   ["candidate-features/resume-core/doors/blankEntries.ts", door_rc_blankEntries as Mod, leaf_rc_blankEntries as Mod, "../blankEntries", false],
   ["candidate-features/resume-core/doors/resumeFileName.ts", door_rc_resumeFileName as Mod, leaf_rc_resumeFileName as Mod, "../resumeFileName", false],
@@ -557,7 +561,8 @@ const PARTIAL_DOORS: Record<string, string[]> = {
   // AB#3663 finish candidate-features/resume-builder rewire: only the names resume-builder imports (AB#3717 pass 2 added isResumeRegion,
   // domainSkillKeyForSlug and LIST_SECTION_KEYS for the files part 6 moved into the module)
   "candidate-features/resume-core/doors/resumeRegion.ts":
-    ["DEFAULT_RESUME_REGION", "RESUME_REGIONS", "isResumeRegion", "trackRegionSave", "waitForPendingRegionSave", "withRegionPersonalFields"],
+    ["DEFAULT_RESUME_REGION", "RESUME_REGIONS", "clearSavedResumeRegion", "getSavedResumeRegion", "hasSavedResumeRegion", "isResumeRegion",
+      "regionFromPhone", "saveResumeRegion", "trackRegionSave", "waitForPendingRegionSave", "withRegionEducation", "withRegionPersonalFields"],
   "candidate-features/resume-core/doors/domainSkills.ts": ["DOMAIN_SKILLS", "domainSkillKeyForSlug", "findSkillCategory", "getSkillsForDomain",
     "isMissingBucket", "skillBucketIdKey", "skillCategoryApiName", "skillCategoryApiNames", "skillIdForBucket", "slugifySkillCategory"],
   // AB#3850 sync 1126b: develop2 #636's ResumeContext, sectionPayloadKeys and exportOptions use hasEntryContent

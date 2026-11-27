@@ -28,8 +28,10 @@ export const getSavedResumeRegion = (): ResumeRegion => {
 };
 
 /**
- * Personal details as this region prints them. Date of birth and nationality are India-only,
- * matching the export and the backend preview. Other fields are kept for every region.
+ * Personal details as this region prints them. Date of birth and nationality are removed outside
+ * India, matching the export and the backend preview. This helper covers those two fields only.
+ * Template3 also hides the whole PERSONAL DETAILS block (father's name, gender, marital status,
+ * category, languages, address) outside India.
  */
 export const withRegionPersonalFields = <T extends object>(info: T, region: ResumeRegion): T => {
   if (!info || region === 'india') return info;
@@ -93,6 +95,16 @@ export const saveResumeRegion = (region: ResumeRegion): void => {
     window.localStorage.setItem(RESUME_REGION_KEY, region);
   } catch {
     // Storage can be unavailable (private mode); the picker still works for this page view.
+  }
+};
+
+/** Removes the picked region from this browser, so the next pick (or the default) applies again. */
+export const clearSavedResumeRegion = (): void => {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.removeItem(RESUME_REGION_KEY);
+  } catch {
+    // Storage can be unavailable (private mode); there was nothing saved to remove.
   }
 };
 

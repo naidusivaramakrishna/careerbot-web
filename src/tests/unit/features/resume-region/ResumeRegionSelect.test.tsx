@@ -8,17 +8,19 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, act, waitFor } from "@testing-library/react";
 import React from "react";
 
-const { ctx, mockUpdate, mockEnhanced, mockDownload, params } = vi.hoisted(() => ({
+const { ctx, mockUpdate, mockEnhanced, mockDownload, mockList, params } = vi.hoisted(() => ({
   ctx: { value: null as unknown as Record<string, unknown> },
   mockUpdate: vi.fn(),
   mockEnhanced: vi.fn(),
   mockDownload: vi.fn(),
+  mockList: vi.fn(),
   params: { value: new URLSearchParams() },
 }));
 vi.mock("next/navigation", () => ({ useSearchParams: () => params.value }));
 vi.mock("@/modules/candidate-features/resume-core/resumeApi", () => ({
   updateResume: (...a: unknown[]) => mockUpdate(...a),
   downloadResume: (...a: unknown[]) => mockDownload(...a),
+  getAllResumesUnified: (...a: unknown[]) => mockList(...a),
 }));
 vi.mock("@/modules/candidate-features/enhancer/enhancerApi", () => ({ setEnhancedResumeRegion: (...a: unknown[]) => mockEnhanced(...a), downloadEnhancedResume: vi.fn() }));
 vi.mock("@/modules/candidate-features/resume-builder/creation/_context/ResumeContext", () => ({ useResume: () => ctx.value }));
@@ -57,10 +59,46 @@ const select = () => screen.getByTestId("resume-region-select") as HTMLSelectEle
 beforeEach(() => {
   mockUpdate.mockReset();
   mockEnhanced.mockReset();
+  mockList.mockReset().mockResolvedValue({ builder_resumes: [], enhanced_resumes: [], total: 0 });
   params.value = new URLSearchParams();
+  window.localStorage.clear();
 });
 
 describe("ResumeRegionSelect", () => {
+  it("saves the open resume first, then gives the pick to the other resumes (skipping the open one and any already on the pick)", async () => {
+    mockUpdate.mockResolvedValue({});
+    mockList.mockResolvedValue({
+      builder_resumes: [
+        { id: "r1", region: "india" },          // the open resume: saved by the select, not here
+        { id: "r2", region: "india" },
+        { id: "r3", region: "us" },             // already on the pick: skipped
+      ],
+      enhanced_resumes: [{ id: "e1", region: "india" }],
+      total: 4,
+    });
+    render(<Harness initial={{ resume_id: "r1", region: "india" }} />);
+    await act(async () => {
+      fireEvent.change(select(), { target: { value: "us" } });
+    });
+    await waitFor(() => expect(mockUpdate).toHaveBeenCalledWith("r2", { region: "us" }));
+    expect(mockUpdate).toHaveBeenCalledWith("r1", { region: "us" });
+    expect(mockUpdate.mock.calls.filter(([id]) => id === "r1")).toHaveLength(1);
+    expect(mockUpdate.mock.calls.some(([id]) => id === "r3")).toBe(false);
+    expect(mockEnhanced).toHaveBeenCalledWith("e1", "us");
+    expect(window.localStorage.getItem("resume_region")).toBe("us");
+  });
+
+  it("does not give the pick to the other resumes when the open resume's save fails", async () => {
+    mockUpdate.mockRejectedValue(new Error("500"));
+    render(<Harness initial={{ resume_id: "r1", region: "uk" }} />);
+    await act(async () => {
+      fireEvent.change(select(), { target: { value: "us" } });
+    });
+    expect(mockList).not.toHaveBeenCalled();
+    // The remembered pick is put back as it was (no pick before this change, so none now).
+    expect(window.localStorage.getItem("resume_region")).toBeNull();
+  });
+
   it("restores the saved region when the save fails", async () => {
     mockUpdate.mockRejectedValue(new Error("500"));
     render(<Harness initial={{ resume_id: "r1", region: "uk" }} />);

@@ -1394,7 +1394,8 @@ function buildBuilderResumeData(data: any, accountEmail: string | null | undefin
 
   const loadedData: ResumeData = {
     resume_id: data.id,
-    region: isResumeRegion(data.region) ? data.region : undefined,
+    // The same rule as the initial load: the picked region wins, and this resume is corrected if it differs.
+    region: regionForOpenedResume(data.id, "builder", data.region),
     personalInfo: {
       fullname: data.personalInfo?.fullname || data.personalInfo?.name || data.personalInfo?.full_name || "",
       email: data.personalInfo?.email || "",
