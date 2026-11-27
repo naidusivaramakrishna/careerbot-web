@@ -5,9 +5,9 @@ import { useRouter } from 'next/navigation';
 import {
   Search, ChevronLeft, Mail, Phone, Loader2
 } from 'lucide-react';
-import { recruiterAuthApi } from '@/api/recruiterAuthApiMain';
+import { recruiterAuthApi } from '@/modules/b2c/recruiter-legacy/api/recruiterAuthApiMain';
 import DashboardLayout from '../dashboard/_components/DashboardLayout';
-import ScheduleInterviewModal from './_components/ScheduleInterviewModal';
+import ScheduleInterviewModal from '@/modules/b2c/recruiter-legacy/candidates/_components/ScheduleInterviewModal';
 const ViewIcon = ({ className }: { className?: string }) => <img src="/assets/Candidates_Tab_icons/View_details.svg" className={className} alt="View" />;
 const ScheduleIcon = ({ className }: { className?: string }) => <img src="/assets/Candidates_Tab_icons/Schedule_interview.svg" className={className} alt="Schedule" />;
 const ShortlistIcon = ({ className }: { className?: string }) => <img src="/assets/Candidates_Tab_icons/Shortlist.svg" className={className} alt="Shortlist" />;

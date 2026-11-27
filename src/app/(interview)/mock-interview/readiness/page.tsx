@@ -1,6 +1,6 @@
 "use client";
 
-import { PageHeading } from "../_components/MockUI";
+import { PageHeading } from "@/modules/candidate-features/practice/mock-interview/_components/MockUI";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -12,8 +12,8 @@ import {
 
   Loader2,
 } from "lucide-react";
-import { getReadiness, ReadinessResponse } from "@/api/mockInterviewApi";
-import { useMockInterview } from "../_context/MockInterviewContext";
+import { getReadiness, ReadinessResponse } from "@/modules/candidate-features/practice/mockInterviewApi";
+import { useMockInterview } from "@/modules/candidate-features/practice/mock-interview/_context/MockInterviewContext";
 
 // ─── Score Ring ──────────────────────────────────────────────────────────────
 
