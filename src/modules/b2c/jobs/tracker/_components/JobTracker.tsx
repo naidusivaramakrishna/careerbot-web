@@ -13,7 +13,7 @@ import {
   JobApplication,
   SavedJob,
 } from "../../jobTracking";
-import { getJobById } from "../../jobsApi";
+import { getJobById } from "@/modules/candidate-features/resume-core/doors/jobsApi";
 import { useCurrentUserId } from "@/modules/foundation/session-ui/doors/useCurrentUserId";
 import { getSafeExternalUrl } from "@/modules/foundation/utils/doors/validators";
 

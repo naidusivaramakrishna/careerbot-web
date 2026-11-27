@@ -3,7 +3,7 @@ import axios from "axios";
 import type { AxiosRequestConfig } from 'axios';
 import { logApiRequest, logApiResponse, logApiError } from "@/modules/foundation/tracing";
 import logger from "@/modules/foundation/logger";
-import { appendLayoutParams, appendSectionTitles, cleanSectionTitle, type LayoutOptions, type SectionTitleOptions } from "./layoutOptions";
+import { appendLayoutParams, appendSectionTitles, cleanSectionTitle, type LayoutOptions, type SectionTitleOptions } from "@/modules/candidate-features/resume-core/doors/layoutOptions";
 import type { ParseResumeResponse, EnhancedResumeHistoryItem, EnhanceResumeResponse, UpdateEnhancedResumeRequest } from '@/modules/candidate-features/resume-core';
 import { normalizeScanResponse } from './aiScanResponse';
 import type { ResumeRegion } from '@/modules/candidate-features/resume-core';

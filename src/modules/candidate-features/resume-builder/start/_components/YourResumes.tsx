@@ -1,7 +1,7 @@
 "use client";
 import { ArrowRight, Ellipsis, Lightbulb } from "lucide-react";
 import { useRouter } from "next/navigation";
-import type { StartResume } from "../page";
+import type { StartResume } from "../startPageTypes";
 import ResumeThumbnail from "./ResumeThumbnail";
 
 const YourResumes = ({ resumes }: { resumes: StartResume[] }) => {

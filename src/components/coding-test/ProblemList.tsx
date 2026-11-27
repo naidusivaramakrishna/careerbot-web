@@ -5,8 +5,8 @@ import type {
   CodingProblemSummary,
   CodingTestDifficulty,
   CodingTestLanguage,
-} from '@/types/codingTest';
-import { DIFFICULTIES, LANGUAGES } from '@/app/coding-test/_lib/ui';
+} from '@/modules/candidate-features/practice/types/codingTest';
+import { DIFFICULTIES, LANGUAGES } from '@/modules/assessment-runner/coding/ui';
 import ProblemCard from './ProblemCard';
 
 export interface ProblemListFilters {

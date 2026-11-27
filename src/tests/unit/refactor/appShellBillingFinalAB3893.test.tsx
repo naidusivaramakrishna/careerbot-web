@@ -110,7 +110,7 @@ const SHELL_BRIDGES: Array<[string, string]> = [
 ];
 
 // ---- (3) the slots: registrations file -> {slot name: the path the shell imported it from at base}
-const MEMBERSHIP = "@/hooks/useCollegeMembership";
+const MEMBERSHIP = "@/modules/college/institution/hooks/useCollegeMembership";
 const REGISTERS: Array<[string, string, Record<string, string>]> = [
   [HEADER_REG, HEADER, {
     CollegeIdentityBar: "@/components/layout/CollegeIdentityBar", useCollegeMembershipResolved: MEMBERSHIP, useStudentCollege: MEMBERSHIP,
@@ -377,7 +377,7 @@ describe("AB#3893 final pass C2: the app-shell college slots", () => {
     // the college hooks stubbed at the very paths the registrations import (no membership request); collegeFeatures stays real (pure)
     const college = { id: "c1", name: "VIT Chennai", membershipId: "m1" };
     const STUBBED = [MEMBERSHIP, "@/hooks/useStudentRecord", "@/components/layout/CollegeIdentityBar", "@/hooks/useCollegeFeatureAccess"];
-    vi.doMock("@/hooks/useCollegeMembership", () => ({ useStudentCollege: () => college, useCollegeMembershipResolved: () => true, useHasCollegeMembership: () => true }));
+    vi.doMock("@/modules/college/institution/hooks/useCollegeMembership", () => ({ useStudentCollege: () => college, useCollegeMembershipResolved: () => true, useHasCollegeMembership: () => true }));
     vi.doMock("@/hooks/useStudentRecord", () => ({ useStudentRecord: () => ({ status: "loading" }) }));
     vi.doMock("@/components/layout/CollegeIdentityBar", () => ({ CollegeIdentityBar: () => createElement("i", { "data-testid": "college-bar" }) }));
     vi.doMock("@/hooks/useCollegeFeatureAccess", () => ({ useCollegeDisabledFeatures: (on: boolean) => new Set(on ? ["mock_test"] : []) }));
