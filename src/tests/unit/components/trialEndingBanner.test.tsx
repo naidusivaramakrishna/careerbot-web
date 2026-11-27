@@ -26,21 +26,21 @@ vi.mock('@/modules/college/institution/api/institutionApi', async () => {
   };
 });
 
-import { getInstitutionContext, listMemberships } from '@/api/institutionApi';
+import { getInstitutionContext, listMemberships } from '@/modules/college/institution/api/institutionApi';
 import {
   CONTEXT_REFRESH_INTERVAL_MS,
   CONTEXT_REFRESH_MIN_GAP_MS,
   InstitutionProvider,
   trialEndingDaysFromContext,
   useInstitution,
-} from '@/contexts/InstitutionContext';
+} from '@/modules/college/institution/context/InstitutionContext';
 import { TrialEndingBanner } from '@/app/institution/_components/TrialEndingBanner';
-import { setInstitutionSession } from '@/lib/institutionSession';
+import { setInstitutionSession } from '@/modules/college/institution/lib/institutionSession';
 import {
   TRIAL_ENDING_URGENT_DAYS,
   TRIAL_ENDING_WARN_DAYS,
   trialEndingBanner,
-} from '@/lib/institutionMessages';
+} from '@/modules/college/institution/lib/institutionMessages';
 
 afterEach(cleanup);
 
@@ -317,10 +317,10 @@ describe('InstitutionShell shows it to the placement officer only', () => {
 
   async function renderShell() {
     vi.doMock('next/navigation', () => ({ usePathname: () => '/institution' }));
-    vi.doMock('@/contexts/InstitutionContext', () => ({ useInstitution: () => ctx }));
-    vi.doMock('@/components/layout/Header', () => ({ default: () => null }));
-    vi.doMock('@/components/layout/Sidebar', () => ({ default: () => null }));
-    vi.doMock('@/contexts/DashboardContext', () => ({
+    vi.doMock('@/modules/college/institution/context/InstitutionContext', () => ({ useInstitution: () => ctx }));
+    vi.doMock('@/modules/b2c/app-shell/components/Header', () => ({ default: () => null }));
+    vi.doMock('@/modules/b2c/app-shell/components/Sidebar', () => ({ default: () => null }));
+    vi.doMock('@/modules/b2c/dashboard/DashboardContext', () => ({
       useDashboard: () => ({ data: null }),
       DashboardProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
     }));

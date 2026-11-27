@@ -21,8 +21,8 @@ vi.mock("@/modules/candidate-features/resume-builder/creation/_components/Previe
     enhanced ?? (status === "ready" || status === "stale" ? (canonical ?? preview) : preview),
 }));
 
-import { useBuilderDisplayScore } from "@/app/(resume)/builder/creation/_hooks/useBuilderDisplayScore";
-import { formatEnhancedScore } from "@/app/(resume)/builder/creation/_utils/enhancedScore";
+import { useBuilderDisplayScore } from "@/modules/candidate-features/resume-builder/creation/_hooks/useBuilderDisplayScore";
+import { formatEnhancedScore } from "@/modules/candidate-features/resume-builder/creation/_utils/enhancedScore";
 
 describe("useBuilderDisplayScore", () => {
   it("keeps the enhanced score's decimal instead of rounding to a whole number", () => {

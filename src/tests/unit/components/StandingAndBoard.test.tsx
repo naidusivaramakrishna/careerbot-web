@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
 
-import { StandingCard } from '@/app/institution/_components/StandingCard';
-import { LeaderboardCard } from '@/app/institution/_components/LeaderboardCard';
-import { ComparisonCard } from '@/app/institution/_components/ComparisonCard';
+import { StandingCard } from '@/modules/college/institution/progress/_components/StandingCard';
+import { LeaderboardCard } from '@/modules/college/institution/progress/_components/LeaderboardCard';
+import { ComparisonCard } from '@/modules/college/institution/progress/_components/ComparisonCard';
 
 describe('the standing card', () => {
   it('shows the place and what the percentile actually means', () => {

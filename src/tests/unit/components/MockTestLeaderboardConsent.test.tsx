@@ -17,7 +17,7 @@ vi.mock('@/modules/candidate-features/practice/mockTestApi', async (importActual
   getLeaderboard: (...a: unknown[]) => getLeaderboard(...a),
 }));
 
-import MockTestLeaderboardConsentToggle from '@/app/(interview)/mock-test/_components/MockTestLeaderboardConsentToggle';
+import MockTestLeaderboardConsentToggle from '@/modules/candidate-features/practice/mock-test/_components/MockTestLeaderboardConsentToggle';
 
 const theSwitch = () =>
   screen.getByRole('switch', { name: /show my name on the mock-test leaderboard/i });

@@ -20,7 +20,7 @@
  */
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import type { AxiosResponse } from 'axios';
-import { httpClient } from '@/lib/http';
+import { httpClient } from '@/modules/foundation/http/http';
 import {
   signIn,
   signUp,

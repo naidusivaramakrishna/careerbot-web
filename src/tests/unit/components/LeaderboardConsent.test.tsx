@@ -36,9 +36,9 @@ vi.mock('@/modules/college/institution/hooks/useInstitutionResource', () => ({
   useCohortComparison: () => resource(null),
 }));
 
-import { InstitutionApiError } from '@/api/institutionApi';
-import { LeaderboardConsentToggle } from '@/app/institution/_components/LeaderboardConsentToggle';
-import { StudentOverview } from '@/app/institution/_components/StudentOverview';
+import { InstitutionApiError } from '@/modules/college/institution/api/institutionApi';
+import { LeaderboardConsentToggle } from '@/modules/college/institution/progress/_components/LeaderboardConsentToggle';
+import { StudentOverview } from '@/modules/college/institution/progress/_components/overview/StudentOverview';
 
 const theSwitch = () =>
   screen.getByRole('switch', { name: /show my name on the leaderboard/i });

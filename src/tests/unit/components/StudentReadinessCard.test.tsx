@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
 
-import { ReadinessCard } from '@/app/institution/_components/ReadinessCard';
-import { EnabledFeaturesCard } from '@/app/institution/_components/EnabledFeaturesCard';
-import type { InstitutionContext, Readiness } from '@/types/institution';
+import { ReadinessCard } from '@/modules/college/institution/progress/_components/ReadinessCard';
+import { EnabledFeaturesCard } from '@/modules/college/institution/org/_components/EnabledFeaturesCard';
+import type { InstitutionContext, Readiness } from '@/modules/college/institution/types/institution';
 
 const part = (activity: string, weight: number, earned: number,
               scored: boolean, best: number | null) => ({

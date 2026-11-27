@@ -10,7 +10,7 @@ let pathname = '/dashboard';
 vi.mock('next/navigation', () => ({ usePathname: () => pathname }));
 
 let college: { id: string; name: string; membershipId: string } | null = null;
-vi.mock('@/hooks/useCollegeMembership', () => ({ useStudentCollege: () => college }));
+vi.mock('@/modules/college/institution/hooks/useCollegeMembership', () => ({ useStudentCollege: () => college }));
 
 const stale = vi.hoisted(() => new Set<() => void>());
 const api = vi.hoisted(() => ({
@@ -21,17 +21,17 @@ const api = vi.hoisted(() => ({
   getMyStanding: vi.fn(),
   getMyPeople: vi.fn(),
 }));
-vi.mock('@/api/institutionApi', () => api);
+vi.mock('@/modules/college/institution/api/institutionApi', () => api);
 
 import { __resetStudentRecordCache, useStudentRecord } from '@/hooks/useStudentRecord';
-import { announceAccountChanged } from '@/lib/accountChange';
+import { announceAccountChanged } from '@/modules/foundation/session/accountChange';
 import {
   clearInstitutionSession,
   getInstitutionSession,
   setInstitutionSession,
   type StoredInstitutionSession,
-} from '@/lib/institutionSession';
-import type { InstitutionRole } from '@/types/institution';
+} from '@/modules/college/institution/lib/institutionSession';
+import type { InstitutionRole } from '@/modules/college/institution/types/institution';
 
 const VIT = { id: 'vit', name: 'VIT Chennai', membershipId: 'm1' };
 const session = (

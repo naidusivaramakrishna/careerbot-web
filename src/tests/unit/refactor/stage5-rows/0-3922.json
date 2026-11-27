@@ -1,0 +1,1254 @@
+{
+  "batch": "T3",
+  "base": "64136f32c73aa4d20255efc247811bbe541b7a28",
+  "rows": [
+    {
+      "file": "src/__mocks__/dashboardMock.ts",
+      "line": 5,
+      "before": "import { DashboardSummary } from '@/types/dashboard.types';",
+      "after": "import { DashboardSummary } from '@/modules/b2c/dashboard/dashboard.types';"
+    },
+    {
+      "file": "src/app/(resume)/builder/creation/_lib/computePreviewScore.test.ts",
+      "line": 1,
+      "before": "import { computePreviewScore } from \"./computePreviewScore\";",
+      "after": "import { computePreviewScore } from \"@/modules/candidate-features/resume-builder/creation/_lib/computePreviewScore\";"
+    },
+    {
+      "file": "src/app/(resume)/builder/creation/_lib/computePreviewScore.test.ts",
+      "line": 2,
+      "before": "import type { ResumeResponse } from \"@/api/resumeApi\";",
+      "after": "import type { ResumeResponse } from \"@/modules/candidate-features/resume-core/resumeApi\";"
+    },
+    {
+      "file": "src/app/admin/dashboard/tickets/_components/AssignSection.test.tsx",
+      "line": 5,
+      "before": "import { describeActivity, staffName, roleLabel } from './staffUtils'",
+      "after": "import { describeActivity, staffName, roleLabel } from '@/modules/b2c/admin/tickets/_components/staffUtils'"
+    },
+    {
+      "file": "src/app/admin/dashboard/tickets/_hooks/useAdminTickets.test.ts",
+      "line": 12,
+      "before": "vi.mock('@/api/adminTicketApi', () => ({",
+      "after": "vi.mock('@/modules/b2c/admin/api/adminTicketApi', () => ({"
+    },
+    {
+      "file": "src/app/admin/dashboard/tickets/page.test.tsx",
+      "line": 16,
+      "before": "vi.mock('@/components/ErrorBoundary', () => ({ default: ({ children }: { children: React.ReactNode }) => <>{children}</> }))",
+      "after": "vi.mock('@/modules/foundation/ui/ErrorBoundary', () => ({ default: ({ children }: { children: React.ReactNode }) => <>{children}</> }))"
+    },
+    {
+      "file": "src/app/admin/dashboard/tickets/page.test.tsx",
+      "line": 17,
+      "before": "vi.mock('@/api/adminTicketApi', () => ({ exportAdminTickets: vi.fn(), getApiErrorMessage: (_e: unknown, f: string) => f }))",
+      "after": "vi.mock('@/modules/b2c/admin/api/adminTicketApi', () => ({ exportAdminTickets: vi.fn(), getApiErrorMessage: (_e: unknown, f: string) => f }))"
+    },
+    {
+      "file": "src/app/admin/dashboard/tickets/page.test.tsx",
+      "line": 25,
+      "before": "vi.mock('./_components/TicketSummaryCards', () => ({ default: () => null }))",
+      "after": "vi.mock('@/modules/b2c/admin/tickets/_components/TicketSummaryCards', () => ({ default: () => null }))"
+    },
+    {
+      "file": "src/app/admin/dashboard/tickets/page.test.tsx",
+      "line": 26,
+      "before": "vi.mock('./_components/TicketSearchFilters', () => ({ default: () => null }))",
+      "after": "vi.mock('@/modules/b2c/admin/tickets/_components/TicketSearchFilters', () => ({ default: () => null }))"
+    },
+    {
+      "file": "src/app/admin/dashboard/tickets/page.test.tsx",
+      "line": 27,
+      "before": "vi.mock('./_components/TicketTable', () => ({ default: () => null }))",
+      "after": "vi.mock('@/modules/b2c/admin/tickets/_components/TicketTable', () => ({ default: () => null }))"
+    },
+    {
+      "file": "src/tests/fixtures/enhancer/canonicalSnapshots.ts",
+      "line": 1,
+      "before": "import type { EnhancedResumeHistoryItem } from \"@/types/api.types\";",
+      "after": "import type { EnhancedResumeHistoryItem } from \"@/modules/candidate-features/resume-core/types/api.types\";"
+    },
+    {
+      "file": "src/tests/fixtures/renewal.ts",
+      "line": 6,
+      "before": "} from '@/types/institution';",
+      "after": "} from '@/modules/college/institution/types/institution';"
+    },
+    {
+      "file": "src/tests/integration/coverLetter/contract.spec.ts",
+      "line": 31,
+      "before": "} from \"@/types/coverLetter\";",
+      "after": "} from \"@/modules/b2c/cover-letter/types/coverLetter\";"
+    },
+    {
+      "file": "src/tests/integration/features/auth/auth-api-workflow.integration.test.ts",
+      "line": 23,
+      "before": "import { httpClient } from '@/lib/http';",
+      "after": "import { httpClient } from '@/modules/foundation/http/http';"
+    },
+    {
+      "file": "src/tests/integration/features/profile/profile-api-workflow.integration.test.ts",
+      "line": 28,
+      "before": "import { httpClient } from '@/lib/http';",
+      "after": "import { httpClient } from '@/modules/foundation/http/http';"
+    },
+    {
+      "file": "src/tests/integration/features/profile/profile-api-workflow.integration.test.ts",
+      "line": 58,
+      "before": "} from '@/api/userApi';",
+      "after": "} from '@/modules/candidate-features/profile/userApi';"
+    },
+    {
+      "file": "src/tests/integration/features/resume-builder-enhancer/enhancer-mutation-lifecycle.integration.test.ts",
+      "line": 9,
+      "before": "} from \"@/api/enhancerApi\";",
+      "after": "} from \"@/modules/candidate-features/enhancer/enhancerApi\";"
+    },
+    {
+      "file": "src/tests/integration/features/templates-catalogues/template-apply-workflow.integration.test.ts",
+      "line": 16,
+      "before": "import { httpClient } from '@/lib/http';",
+      "after": "import { httpClient } from '@/modules/foundation/http/http';"
+    },
+    {
+      "file": "src/tests/integration/features/templates-catalogues/template-apply-workflow.integration.test.ts",
+      "line": 17,
+      "before": "import { getProfile } from '@/api/userApi';",
+      "after": "import { getProfile } from '@/modules/candidate-features/profile/userApi';"
+    },
+    {
+      "file": "src/tests/integration/features/templates-catalogues/template-apply-workflow.integration.test.ts",
+      "line": 18,
+      "before": "import { getAllResumes, createResumeWithAuth } from '@/api/resumeApi';",
+      "after": "import { getAllResumes, createResumeWithAuth } from '@/modules/candidate-features/resume-core/resumeApi';"
+    },
+    {
+      "file": "src/tests/mocks/coverLetter/fixtures.ts",
+      "line": 25,
+      "before": "} from \"@/types/coverLetter\";",
+      "after": "} from \"@/modules/b2c/cover-letter/types/coverLetter\";"
+    },
+    {
+      "file": "src/tests/unit/college/CollegeFeatureNav.test.tsx",
+      "line": 22,
+      "before": "vi.mock('@/hooks/useCollegeMembership', () => ({",
+      "after": "vi.mock('@/modules/college/institution/hooks/useCollegeMembership', () => ({"
+    },
+    {
+      "file": "src/tests/unit/college/CollegeFeatureNav.test.tsx",
+      "line": 28,
+      "before": "vi.mock('@/api/institutionApi', () => api);",
+      "after": "vi.mock('@/modules/college/institution/api/institutionApi', () => api);"
+    },
+    {
+      "file": "src/tests/unit/college/CollegeFeatureNav.test.tsx",
+      "line": 33,
+      "before": "import { notifyCollegeFeatureRefused } from '@/lib/collegeFeatures';",
+      "after": "import { notifyCollegeFeatureRefused } from '@/modules/college/institution/lib/collegeFeatures';"
+    },
+    {
+      "file": "src/tests/unit/college/CollegeFeatureNav.test.tsx",
+      "line": 34,
+      "before": "import { announceAccountChanged } from '@/lib/accountChange';",
+      "after": "import { announceAccountChanged } from '@/modules/foundation/session/accountChange';"
+    },
+    {
+      "file": "src/tests/unit/college/collegeFeatures.test.ts",
+      "line": 10,
+      "before": "import { httpClient } from '@/lib/http';",
+      "after": "import { httpClient } from '@/modules/foundation/http/http';"
+    },
+    {
+      "file": "src/tests/unit/college/collegeFeatures.test.ts",
+      "line": 20,
+      "before": "} from '@/lib/collegeFeatures';",
+      "after": "} from '@/modules/college/institution/lib/collegeFeatures';"
+    },
+    {
+      "file": "src/tests/unit/components/AchievementRow.test.tsx",
+      "line": 4,
+      "before": "import AchievementRow from \"@/components/common/AchievementRow\";",
+      "after": "import AchievementRow from \"@/modules/candidate-features/resume-builder/creation/_components/AchievementRow\";"
+    },
+    {
+      "file": "src/tests/unit/components/addPeopleByRole.test.tsx",
+      "line": 9,
+      "before": "import { can, type InstitutionCapability } from '@/lib/institutionPermissions';",
+      "after": "import { can, type InstitutionCapability } from '@/modules/college/institution/lib/institutionPermissions';"
+    },
+    {
+      "file": "src/tests/unit/components/addPeopleByRole.test.tsx",
+      "line": 14,
+      "before": "vi.mock('@/hooks/useInstitutionResource', () => {",
+      "after": "vi.mock('@/modules/college/institution/hooks/useInstitutionResource', () => {"
+    },
+    {
+      "file": "src/tests/unit/components/adminSeatRenewalCard.test.tsx",
+      "line": 30,
+      "before": "import { RENEWAL_CONFIRM_MESSAGES, PRINCIPAL_EMAIL_MESSAGES } from '@/lib/institutionMessages';",
+      "after": "import { RENEWAL_CONFIRM_MESSAGES, PRINCIPAL_EMAIL_MESSAGES } from '@/modules/college/institution/lib/institutionMessages';"
+    },
+    {
+      "file": "src/tests/unit/components/ClientLayoutAuthRouteDetection.test.tsx",
+      "line": 34,
+      "before": "vi.mock('@/contexts/TenantContext', () => ({",
+      "after": "vi.mock('@/modules/foundation/session-ui/TenantContext', () => ({"
+    },
+    {
+      "file": "src/tests/unit/components/ClientLayoutAuthRouteDetection.test.tsx",
+      "line": 42,
+      "before": "vi.mock('@/components/VerificationRecovery', () => ({",
+      "after": "vi.mock('@/modules/foundation/session-ui/VerificationRecovery', () => ({"
+    },
+    {
+      "file": "src/tests/unit/components/ClientLayoutChatbotGate.test.tsx",
+      "line": 22,
+      "before": "vi.mock('@/contexts/TenantContext', () => ({",
+      "after": "vi.mock('@/modules/foundation/session-ui/TenantContext', () => ({"
+    },
+    {
+      "file": "src/tests/unit/components/ClientLayoutChatbotGate.test.tsx",
+      "line": 30,
+      "before": "vi.mock('@/components/VerificationRecovery', () => ({",
+      "after": "vi.mock('@/modules/foundation/session-ui/VerificationRecovery', () => ({"
+    },
+    {
+      "file": "src/tests/unit/components/ClientLayoutChatbotGate.test.tsx",
+      "line": 34,
+      "before": "vi.mock('@/components/chatbot/ChatbotWidget', () => ({",
+      "after": "vi.mock('@/modules/b2c/support-chat/components/ChatbotWidget', () => ({"
+    },
+    {
+      "file": "src/tests/unit/components/ClientLayoutChatbotGate.test.tsx",
+      "line": 51,
+      "before": "    await import('@/components/chatbot/ChatbotWidget');",
+      "after": "    await import('@/modules/b2c/support-chat/components/ChatbotWidget');"
+    },
+    {
+      "file": "src/tests/unit/components/coding-test/CodeEditor.test.tsx",
+      "line": 35,
+      "before": "import CodeEditor from '@/app/coding-test/_components/CodeEditor';",
+      "after": "import CodeEditor from '@/modules/assessment-runner/coding/_components/CodeEditor';"
+    },
+    {
+      "file": "src/tests/unit/components/coding-test/CodingHistoryAttempts.test.tsx",
+      "line": 10,
+      "before": "import type { HistoryEntry } from '@/app/coding-test/_lib/types';",
+      "after": "import type { HistoryEntry } from '@/modules/assessment-runner/coding/types';"
+    },
+    {
+      "file": "src/tests/unit/components/coding-test/CodingHistoryAttempts.test.tsx",
+      "line": 16,
+      "before": "vi.mock('@/app/coding-test/_lib/gradingApi', () => ({",
+      "after": "vi.mock('@/modules/assessment-runner/coding/gradingApi', () => ({"
+    },
+    {
+      "file": "src/tests/unit/components/coding-test/CodingHistoryAttempts.test.tsx",
+      "line": 21,
+      "before": "vi.mock('@/app/coding-test/_lib/api', () => ({",
+      "after": "vi.mock('@/modules/assessment-runner/coding/api', () => ({"
+    },
+    {
+      "file": "src/tests/unit/components/coding-test/CodingTestHubPage.test.tsx",
+      "line": 4,
+      "before": "import type { ProblemWithStatus, QuotaResponse } from '@/app/coding-test/_lib/types';",
+      "after": "import type { ProblemWithStatus, QuotaResponse } from '@/modules/assessment-runner/coding/types';"
+    },
+    {
+      "file": "src/tests/unit/components/coding-test/CodingTestHubPage.test.tsx",
+      "line": 19,
+      "before": "vi.mock('@/contexts/DashboardContext', () => ({",
+      "after": "vi.mock('@/modules/b2c/dashboard/DashboardContext', () => ({"
+    },
+    {
+      "file": "src/tests/unit/components/coding-test/CodingTestHubPage.test.tsx",
+      "line": 35,
+      "before": "vi.mock('@/components/coding-test/OnboardingModal', () => ({",
+      "after": "vi.mock('@/modules/assessment-runner/kit/OnboardingModal', () => ({"
+    },
+    {
+      "file": "src/tests/unit/components/coding-test/CodingTestHubPage.test.tsx",
+      "line": 39,
+      "before": "vi.mock('@/app/coding-test/_lib/api', () => ({",
+      "after": "vi.mock('@/modules/assessment-runner/coding/api', () => ({"
+    },
+    {
+      "file": "src/tests/unit/components/coding-test/CodingTestHubPage.test.tsx",
+      "line": 43,
+      "before": "vi.mock('@/app/coding-test/_lib/gradingApi', () => ({",
+      "after": "vi.mock('@/modules/assessment-runner/coding/gradingApi', () => ({"
+    },
+    {
+      "file": "src/tests/unit/components/coding-test/CodingTestProblemsPopularTopics.test.tsx",
+      "line": 4,
+      "before": "import type { ProblemWithStatus } from '@/app/coding-test/_lib/types';",
+      "after": "import type { ProblemWithStatus } from '@/modules/assessment-runner/coding/types';"
+    },
+    {
+      "file": "src/tests/unit/components/coding-test/CodingTestProblemsPopularTopics.test.tsx",
+      "line": 20,
+      "before": "vi.mock('@/app/coding-test/_lib/api', () => ({",
+      "after": "vi.mock('@/modules/assessment-runner/coding/api', () => ({"
+    },
+    {
+      "file": "src/tests/unit/components/coding-test/CodingTestProblemsPopularTopics.test.tsx",
+      "line": 25,
+      "before": "vi.mock('@/app/coding-test/_lib/gradingApi', () => ({",
+      "after": "vi.mock('@/modules/assessment-runner/coding/gradingApi', () => ({"
+    },
+    {
+      "file": "src/tests/unit/components/coding-test/JudgePanelHiddenTests.test.tsx",
+      "line": 10,
+      "before": "import JudgePanel from '@/app/coding-test/_components/JudgePanel';",
+      "after": "import JudgePanel from '@/modules/assessment-runner/coding/_components/JudgePanel';"
+    },
+    {
+      "file": "src/tests/unit/components/coding-test/JudgePanelHiddenTests.test.tsx",
+      "line": 11,
+      "before": "import type { JudgeResponse, JudgeTestCaseResult } from '@/app/coding-test/_lib/types';",
+      "after": "import type { JudgeResponse, JudgeTestCaseResult } from '@/modules/assessment-runner/coding/types';"
+    },
+    {
+      "file": "src/tests/unit/components/coding-test/SubmissionResult.test.tsx",
+      "line": 3,
+      "before": "import GradingResult from '@/components/coding-test/GradingResult';",
+      "after": "import GradingResult from '@/modules/assessment-runner/kit/GradingResult';"
+    },
+    {
+      "file": "src/tests/unit/components/coding-test/SubmissionResult.test.tsx",
+      "line": 4,
+      "before": "import type { SubmitSolutionResponse } from '@/types/codingTest';",
+      "after": "import type { SubmitSolutionResponse } from '@/modules/candidate-features/practice/types/codingTest';"
+    },
+    {
+      "file": "src/tests/unit/components/CollegeJoinLayoutAndPage.test.tsx",
+      "line": 16,
+      "before": "vi.mock('@/contexts/InstitutionContext', () => ({",
+      "after": "vi.mock('@/modules/college/institution/context/InstitutionContext', () => ({"
+    },
+    {
+      "file": "src/tests/unit/components/CollegeJoinNewStudent.test.tsx",
+      "line": 11,
+      "before": "vi.mock('@/api/institutionPublicApi', () => ({ getCollegeBranding: () => getCollegeBranding() }));",
+      "after": "vi.mock('@/modules/college/institution/public/api/institutionPublicApi', () => ({ getCollegeBranding: () => getCollegeBranding() }));"
+    },
+    {
+      "file": "src/tests/unit/components/CollegeJoinNewStudent.test.tsx",
+      "line": 21,
+      "before": "vi.mock('@/components/SignUpModal', () => ({",
+      "after": "vi.mock('@/modules/foundation/session-ui/SignUpModal', () => ({"
+    },
+    {
+      "file": "src/tests/unit/components/CollegeJoinNewStudent.test.tsx",
+      "line": 29,
+      "before": "import { InstitutionApiError } from '@/api/institutionApi';",
+      "after": "import { InstitutionApiError } from '@/modules/college/institution/api/institutionApi';"
+    },
+    {
+      "file": "src/tests/unit/components/CollegeJoinNewStudent.test.tsx",
+      "line": 120,
+      "before": "    const { CLAIM_REFUSAL_MESSAGES } = await import('@/lib/institutionMessages');",
+      "after": "    const { CLAIM_REFUSAL_MESSAGES } = await import('@/modules/college/institution/lib/institutionMessages');"
+    },
+    {
+      "file": "src/tests/unit/components/CollegeJoinRealModalFlow.test.tsx",
+      "line": 26,
+      "before": "vi.mock('@/api/institutionPublicApi', () => ({ getCollegeBranding: async () => ({ id: 'vit', name: 'VIT' }) }));",
+      "after": "vi.mock('@/modules/college/institution/public/api/institutionPublicApi', () => ({ getCollegeBranding: async () => ({ id: 'vit', name: 'VIT' }) }));"
+    },
+    {
+      "file": "src/tests/unit/components/CollegeJoinWithAccount.test.tsx",
+      "line": 15,
+      "before": "vi.mock('@/contexts/InstitutionContext', () => ({ useInstitution: () => ({ refreshMemberships }) }));",
+      "after": "vi.mock('@/modules/college/institution/context/InstitutionContext', () => ({ useInstitution: () => ({ refreshMemberships }) }));"
+    },
+    {
+      "file": "src/tests/unit/components/CollegeLoginPage.test.tsx",
+      "line": 5,
+      "before": "vi.mock('@/api/institutionPublicApi', () => ({",
+      "after": "vi.mock('@/modules/college/institution/public/api/institutionPublicApi', () => ({"
+    },
+    {
+      "file": "src/tests/unit/components/CollegeLoginPage.test.tsx",
+      "line": 12,
+      "before": "vi.mock('@/components/SignUpModal', () => ({",
+      "after": "vi.mock('@/modules/foundation/session-ui/SignUpModal', () => ({"
+    },
+    {
+      "file": "src/tests/unit/components/collegeSessionEndedActions.test.tsx",
+      "line": 19,
+      "before": "vi.mock('@/contexts/InstitutionContext', () => ({ useInstitution: () => ctx }));",
+      "after": "vi.mock('@/modules/college/institution/context/InstitutionContext', () => ({ useInstitution: () => ctx }));"
+    },
+    {
+      "file": "src/tests/unit/components/collegeSessionEndedActions.test.tsx",
+      "line": 21,
+      "before": "import { InstitutionApiError } from '@/api/institutionApi';",
+      "after": "import { InstitutionApiError } from '@/modules/college/institution/api/institutionApi';"
+    },
+    {
+      "file": "src/tests/unit/components/collegeSessionEndedActions.test.tsx",
+      "line": 23,
+      "before": "import { ErrorNotice, signInAgainHref } from '@/app/institution/_components/ErrorNotice';",
+      "after": "import { ErrorNotice, signInAgainHref } from '@/modules/college/institution/_components/ErrorNotice';"
+    },
+    {
+      "file": "src/tests/unit/components/collegeSwitchSilentFailures.test.tsx",
+      "line": 30,
+      "before": "import { InstitutionApiError } from '@/api/institutionApi';",
+      "after": "import { InstitutionApiError } from '@/modules/college/institution/api/institutionApi';"
+    },
+    {
+      "file": "src/tests/unit/components/collegeSwitchSilentFailures.test.tsx",
+      "line": 31,
+      "before": "import { isCancelledRequest } from '@/lib/institutionMessages';",
+      "after": "import { isCancelledRequest } from '@/modules/college/institution/lib/institutionMessages';"
+    },
+    {
+      "file": "src/tests/unit/components/collegeSwitchSilentFailures.test.tsx",
+      "line": 32,
+      "before": "import { MyTasksCard } from '@/app/institution/_components/MyTasksCard';",
+      "after": "import { MyTasksCard } from '@/modules/college/institution/tasks/_components/MyTasksCard';"
+    },
+    {
+      "file": "src/tests/unit/components/collegeSwitchSilentFailures.test.tsx",
+      "line": 33,
+      "before": "import { SetTaskForm } from '@/app/institution/_components/SetTaskForm';",
+      "after": "import { SetTaskForm } from '@/modules/college/institution/tasks/_components/SetTaskForm';"
+    },
+    {
+      "file": "src/tests/unit/components/collegeSwitchSilentFailures.test.tsx",
+      "line": 34,
+      "before": "import { DownloadRosterButton } from '@/app/institution/_components/DownloadRosterButton';",
+      "after": "import { DownloadRosterButton } from '@/modules/college/institution/students/_components/DownloadRosterButton';"
+    },
+    {
+      "file": "src/tests/unit/components/collegeSwitchSilentFailures.test.tsx",
+      "line": 35,
+      "before": "import { LeaderboardConsentToggle } from '@/app/institution/_components/LeaderboardConsentToggle';",
+      "after": "import { LeaderboardConsentToggle } from '@/modules/college/institution/progress/_components/LeaderboardConsentToggle';"
+    },
+    {
+      "file": "src/tests/unit/components/collegeSwitchSilentFailures.test.tsx",
+      "line": 36,
+      "before": "import type { StudentTask } from '@/types/institution';",
+      "after": "import type { StudentTask } from '@/modules/college/institution/types/institution';"
+    },
+    {
+      "file": "src/tests/unit/components/CopyButton.test.tsx",
+      "line": 17,
+      "before": "import CopyButton from \"@/app/cover-letter/_components/CopyButton\";",
+      "after": "import CopyButton from \"@/modules/b2c/cover-letter/components/CopyButton\";"
+    },
+    {
+      "file": "src/tests/unit/components/CoverLetterEmpty.test.tsx",
+      "line": 14,
+      "before": "import CoverLetterEmpty from \"@/components/cover-letter/CoverLetterEmpty\";",
+      "after": "import CoverLetterEmpty from \"@/modules/b2c/cover-letter/components/CoverLetterEmpty\";"
+    },
+    {
+      "file": "src/tests/unit/components/CoverLetterSidebar.test.tsx",
+      "line": 17,
+      "before": "import CoverLetterSidebar from \"@/components/cover-letter/CoverLetterSidebar\";",
+      "after": "import CoverLetterSidebar from \"@/modules/b2c/cover-letter/components/CoverLetterSidebar\";"
+    },
+    {
+      "file": "src/tests/unit/components/CoverLetterSidebar.test.tsx",
+      "line": 18,
+      "before": "import type { CoverLetterListItem } from \"@/types/coverLetter\";",
+      "after": "import type { CoverLetterListItem } from \"@/modules/b2c/cover-letter/types/coverLetter\";"
+    },
+    {
+      "file": "src/tests/unit/components/CoverLetterStatusPill.test.tsx",
+      "line": 13,
+      "before": "import CoverLetterStatusPill from \"@/app/cover-letter/_components/CoverLetterStatusPill\";",
+      "after": "import CoverLetterStatusPill from \"@/modules/b2c/cover-letter/components/CoverLetterStatusPill\";"
+    },
+    {
+      "file": "src/tests/unit/components/CoverLetterStatusPill.test.tsx",
+      "line": 14,
+      "before": "import type { CoverLetterStatus } from \"@/types/coverLetter\";",
+      "after": "import type { CoverLetterStatus } from \"@/modules/b2c/cover-letter/types/coverLetter\";"
+    },
+    {
+      "file": "src/tests/unit/components/CoverLetterTemplatePreview.test.tsx",
+      "line": 29,
+      "before": "} from \"@/app/cover-letter/_components/CoverLetterTemplatePreview\";",
+      "after": "} from \"@/modules/b2c/cover-letter/components/CoverLetterTemplatePreview\";"
+    },
+    {
+      "file": "src/tests/unit/components/CoverLetterTopBar.test.tsx",
+      "line": 14,
+      "before": "import CoverLetterTopBar from \"@/components/cover-letter/CoverLetterTopBar\";",
+      "after": "import CoverLetterTopBar from \"@/modules/b2c/cover-letter/components/CoverLetterTopBar\";"
+    },
+    {
+      "file": "src/tests/unit/components/CoverLetterView.exportDropdown.test.tsx",
+      "line": 29,
+      "before": "import CoverLetterView from \"@/app/cover-letter/_components/CoverLetterView\";",
+      "after": "import CoverLetterView from \"@/modules/b2c/cover-letter/components/CoverLetterView\";"
+    },
+    {
+      "file": "src/tests/unit/components/CoverLetterView.exportDropdown.test.tsx",
+      "line": 31,
+      "before": "import { useDownloadCoverLetter } from \"@/hooks/useDownloadCoverLetter\";",
+      "after": "import { useDownloadCoverLetter } from \"@/modules/b2c/cover-letter/hooks/useDownloadCoverLetter\";"
+    },
+    {
+      "file": "src/tests/unit/components/CoverLetterView.getTopSuggestions.test.ts",
+      "line": 32,
+      "before": "import { getTopSuggestions } from \"@/app/cover-letter/_components/CoverLetterView\";",
+      "after": "import { getTopSuggestions } from \"@/modules/b2c/cover-letter/components/CoverLetterView\";"
+    },
+    {
+      "file": "src/tests/unit/components/CoverLetterView.getTopSuggestions.test.ts",
+      "line": 33,
+      "before": "import type { CoverLetterResponse } from \"@/types/coverLetter\";",
+      "after": "import type { CoverLetterResponse } from \"@/modules/b2c/cover-letter/types/coverLetter\";"
+    },
+    {
+      "file": "src/tests/unit/components/CoverLetterView.jdMatchMatrix.test.tsx",
+      "line": 16,
+      "before": "import CoverLetterView from \"@/app/cover-letter/_components/CoverLetterView\";",
+      "after": "import CoverLetterView from \"@/modules/b2c/cover-letter/components/CoverLetterView\";"
+    },
+    {
+      "file": "src/tests/unit/components/editStudentDialog.test.tsx",
+      "line": 30,
+      "before": "import { EditStudentDialog } from '@/app/institution/_components/EditStudentDialog';",
+      "after": "import { EditStudentDialog } from '@/modules/college/institution/students/_components/EditStudentDialog';"
+    },
+    {
+      "file": "src/tests/unit/components/editStudentDialog.test.tsx",
+      "line": 31,
+      "before": "import { can } from '@/lib/institutionPermissions';",
+      "after": "import { can } from '@/modules/college/institution/lib/institutionPermissions';"
+    },
+    {
+      "file": "src/tests/unit/components/editStudentDialog.test.tsx",
+      "line": 32,
+      "before": "import * as api from '@/api/institutionApi';",
+      "after": "import * as api from '@/modules/college/institution/api/institutionApi';"
+    },
+    {
+      "file": "src/tests/unit/components/editStudentDialog.test.tsx",
+      "line": 33,
+      "before": "import type { Student } from '@/types/institution';",
+      "after": "import type { Student } from '@/modules/college/institution/types/institution';"
+    },
+    {
+      "file": "src/tests/unit/components/EmailVerificationBanner.test.tsx",
+      "line": 18,
+      "before": "import EmailVerificationBanner from '@/components/EmailVerificationBanner';",
+      "after": "import EmailVerificationBanner from '@/modules/foundation/session-ui/EmailVerificationBanner';"
+    },
+    {
+      "file": "src/tests/unit/components/facultyAssignmentsRoster.test.tsx",
+      "line": 24,
+      "before": "vi.mock('@/hooks/useInstitutionResource', () => ({",
+      "after": "vi.mock('@/modules/college/institution/hooks/useInstitutionResource', () => ({"
+    },
+    {
+      "file": "src/tests/unit/components/facultyAssignmentsRoster.test.tsx",
+      "line": 32,
+      "before": "vi.mock('@/hooks/useStructureNames', () => ({ useStructureNames: mocks.useStructureNames }));",
+      "after": "vi.mock('@/modules/candidate-features/resume-core/hooks/useStructureNames', () => ({ useStructureNames: mocks.useStructureNames }));"
+    },
+    {
+      "file": "src/tests/unit/components/facultyAssignmentsRoster.test.tsx",
+      "line": 49,
+      "before": "import { ROSTER_WARNING_SIZE } from '@/lib/facultyAssignment';",
+      "after": "import { ROSTER_WARNING_SIZE } from '@/modules/college/institution/people/lib/facultyAssignment';"
+    },
+    {
+      "file": "src/tests/unit/components/facultyAssignmentsRoster.test.tsx",
+      "line": 335,
+      "before": "    const { InstitutionApiError } = await import('@/api/institutionApi');",
+      "after": "    const { InstitutionApiError } = await import('@/modules/college/institution/api/institutionApi');"
+    },
+    {
+      "file": "src/tests/unit/components/HeaderProfileDropdown.test.tsx",
+      "line": 27,
+      "before": "vi.mock('@/hooks/useCollegeMembership', () => ({",
+      "after": "vi.mock('@/modules/college/institution/hooks/useCollegeMembership', () => ({"
+    },
+    {
+      "file": "src/tests/unit/components/HeaderProvidedBy.test.tsx",
+      "line": 41,
+      "before": "vi.mock('@/hooks/useCollegeMembership', () => ({",
+      "after": "vi.mock('@/modules/college/institution/hooks/useCollegeMembership', () => ({"
+    },
+    {
+      "file": "src/tests/unit/components/InstitutionGateUngatedExact.test.tsx",
+      "line": 14,
+      "before": "vi.mock('@/contexts/InstitutionContext', () => ({",
+      "after": "vi.mock('@/modules/college/institution/context/InstitutionContext', () => ({"
+    },
+    {
+      "file": "src/tests/unit/components/institutionRolePlanes.test.tsx",
+      "line": 44,
+      "before": "import { CpoOverview } from '@/app/institution/_components/CpoOverview';",
+      "after": "import { CpoOverview } from '@/modules/college/institution/progress/_components/overview/CpoOverview';"
+    },
+    {
+      "file": "src/tests/unit/components/institutionRolePlanes.test.tsx",
+      "line": 45,
+      "before": "import { HodOverview } from '@/app/institution/_components/HodOverview';",
+      "after": "import { HodOverview } from '@/modules/college/institution/progress/_components/overview/HodOverview';"
+    },
+    {
+      "file": "src/tests/unit/components/institutionSeatsCard.test.tsx",
+      "line": 14,
+      "before": "} from '@/app/institution/_components/SeatsCard';",
+      "after": "} from '@/modules/college/institution/progress/_components/SeatsCard';"
+    },
+    {
+      "file": "src/tests/unit/components/institutionSeatsCard.test.tsx",
+      "line": 15,
+      "before": "import type { SeatOverview, SeatStudentCounts } from '@/types/institution';",
+      "after": "import type { SeatOverview, SeatStudentCounts } from '@/modules/college/institution/types/institution';"
+    },
+    {
+      "file": "src/tests/unit/components/institutionStudentMePages.test.tsx",
+      "line": 17,
+      "before": "vi.mock('@/contexts/InstitutionContext', () => ({ useInstitution: () => ({ role }) }));",
+      "after": "vi.mock('@/modules/college/institution/context/InstitutionContext', () => ({ useInstitution: () => ({ role }) }));"
+    },
+    {
+      "file": "src/tests/unit/components/institutionStudentMePages.test.tsx",
+      "line": 26,
+      "before": "vi.mock('@/app/institution/_components/MyTasksCard', () => ({",
+      "after": "vi.mock('@/modules/college/institution/tasks/_components/MyTasksCard', () => ({"
+    },
+    {
+      "file": "src/tests/unit/components/institutionStudentMePages.test.tsx",
+      "line": 29,
+      "before": "vi.mock('@/app/institution/_components/MyPeopleCard', () => ({",
+      "after": "vi.mock('@/modules/college/institution/people/_components/MyPeopleCard', () => ({"
+    },
+    {
+      "file": "src/tests/unit/components/interview/CodingStep.test.tsx",
+      "line": 7,
+      "before": "import { CodingStep, type CodingStepProps } from \"@/components/interview/CodingStep\";",
+      "after": "import { CodingStep, type CodingStepProps } from \"@/modules/assessment-runner/kit/CodingStep\";"
+    },
+    {
+      "file": "src/tests/unit/components/inviteEmailThisCode.test.tsx",
+      "line": 28,
+      "before": "import type { Student } from '@/types/institution';",
+      "after": "import type { Student } from '@/modules/college/institution/types/institution';"
+    },
+    {
+      "file": "src/tests/unit/components/inviteEmailThisCode.test.tsx",
+      "line": 68,
+      "before": "    const Err = (await import('@/api/institutionApi')).InstitutionApiError as unknown as",
+      "after": "    const Err = (await import('@/modules/college/institution/api/institutionApi')).InstitutionApiError as unknown as"
+    },
+    {
+      "file": "src/tests/unit/components/JDMatchMatrix.test.tsx",
+      "line": 21,
+      "before": "import JDMatchMatrix from \"@/app/cover-letter/_components/JDMatchMatrix\";",
+      "after": "import JDMatchMatrix from \"@/modules/b2c/cover-letter/components/JDMatchMatrix\";"
+    },
+    {
+      "file": "src/tests/unit/components/JDMatchMatrix.test.tsx",
+      "line": 22,
+      "before": "import type { JdMatchMatrixEntry } from \"@/types/coverLetter\";",
+      "after": "import type { JdMatchMatrixEntry } from \"@/modules/b2c/cover-letter/types/coverLetter\";"
+    },
+    {
+      "file": "src/tests/unit/components/LeaderboardConsent.test.tsx",
+      "line": 39,
+      "before": "import { InstitutionApiError } from '@/api/institutionApi';",
+      "after": "import { InstitutionApiError } from '@/modules/college/institution/api/institutionApi';"
+    },
+    {
+      "file": "src/tests/unit/components/LeaderboardConsent.test.tsx",
+      "line": 40,
+      "before": "import { LeaderboardConsentToggle } from '@/app/institution/_components/LeaderboardConsentToggle';",
+      "after": "import { LeaderboardConsentToggle } from '@/modules/college/institution/progress/_components/LeaderboardConsentToggle';"
+    },
+    {
+      "file": "src/tests/unit/components/LeaderboardConsent.test.tsx",
+      "line": 41,
+      "before": "import { StudentOverview } from '@/app/institution/_components/StudentOverview';",
+      "after": "import { StudentOverview } from '@/modules/college/institution/progress/_components/overview/StudentOverview';"
+    },
+    {
+      "file": "src/tests/unit/components/MockTestLeaderboardConsent.test.tsx",
+      "line": 20,
+      "before": "import MockTestLeaderboardConsentToggle from '@/app/(interview)/mock-test/_components/MockTestLeaderboardConsentToggle';",
+      "after": "import MockTestLeaderboardConsentToggle from '@/modules/candidate-features/practice/mock-test/_components/MockTestLeaderboardConsentToggle';"
+    },
+    {
+      "file": "src/tests/unit/components/noSeatsLeft.test.tsx",
+      "line": 24,
+      "before": "} from '@/api/institutionApi';",
+      "after": "} from '@/modules/college/institution/api/institutionApi';"
+    },
+    {
+      "file": "src/tests/unit/components/noSeatsLeft.test.tsx",
+      "line": 25,
+      "before": "import { displayMessage, ErrorNotice, FormError } from '@/app/institution/_components/ErrorNotice';",
+      "after": "import { displayMessage, ErrorNotice, FormError } from '@/modules/college/institution/_components/ErrorNotice';"
+    },
+    {
+      "file": "src/tests/unit/components/noSeatsLeft.test.tsx",
+      "line": 26,
+      "before": "import { httpClient as mockHttp } from '@/lib/http';",
+      "after": "import { httpClient as mockHttp } from '@/modules/foundation/http/http';"
+    },
+    {
+      "file": "src/tests/unit/components/noSeatsLeft.test.tsx",
+      "line": 27,
+      "before": "import { ERROR_MESSAGES, NO_SEATS_HINT } from '@/lib/institutionMessages';",
+      "after": "import { ERROR_MESSAGES, NO_SEATS_HINT } from '@/modules/college/institution/lib/institutionMessages';"
+    },
+    {
+      "file": "src/tests/unit/components/OTPVerificationInput.test.tsx",
+      "line": 26,
+      "before": "import { httpClient } from '@/lib/http';",
+      "after": "import { httpClient } from '@/modules/foundation/http/http';"
+    },
+    {
+      "file": "src/tests/unit/components/OTPVerificationInput.test.tsx",
+      "line": 27,
+      "before": "import OTPVerificationInput from '@/components/OTPVerificationInput';",
+      "after": "import OTPVerificationInput from '@/modules/foundation/session-ui/OTPVerificationInput';"
+    },
+    {
+      "file": "src/tests/unit/components/PriorFixesDialog.test.tsx",
+      "line": 4,
+      "before": "import PriorFixesDialog from \"@/components/common/PriorFixesDialog\";",
+      "after": "import PriorFixesDialog from \"@/modules/candidate-features/enhancer/PriorFixesDialog\";"
+    },
+    {
+      "file": "src/tests/unit/components/seatRenewalPage.test.tsx",
+      "line": 11,
+      "before": "import type { RenewalOverview } from '@/types/institution';",
+      "after": "import type { RenewalOverview } from '@/modules/college/institution/types/institution';"
+    },
+    {
+      "file": "src/tests/unit/components/seatRenewalPage.test.tsx",
+      "line": 37,
+      "before": "import RenewalPage from '@/app/institution/renewal/page';",
+      "after": "import RenewalPage from '@/modules/college/seats-renewal/RenewalPage';"
+    },
+    {
+      "file": "src/tests/unit/components/seatRenewalPage.test.tsx",
+      "line": 38,
+      "before": "import { InstitutionApiError } from '@/api/institutionApi';",
+      "after": "import { InstitutionApiError } from '@/modules/college/institution/api/institutionApi';"
+    },
+    {
+      "file": "src/tests/unit/components/seatRenewalPage.test.tsx",
+      "line": 39,
+      "before": "import { ERROR_MESSAGES, RENEWAL_PAYMENT_NOT_CONFIGURED } from '@/lib/institutionMessages';",
+      "after": "import { ERROR_MESSAGES, RENEWAL_PAYMENT_NOT_CONFIGURED } from '@/modules/college/institution/lib/institutionMessages';"
+    },
+    {
+      "file": "src/tests/unit/components/SidebarAndShellByRole.test.tsx",
+      "line": 81,
+      "before": "    vi.doMock('@/contexts/InstitutionContext', () => ({ useInstitution: () => ctx }));",
+      "after": "    vi.doMock('@/modules/college/institution/context/InstitutionContext', () => ({ useInstitution: () => ctx }));"
+    },
+    {
+      "file": "src/tests/unit/components/SidebarAndShellByRole.test.tsx",
+      "line": 84,
+      "before": "    vi.doMock('@/contexts/DashboardContext', () => ({",
+      "after": "    vi.doMock('@/modules/b2c/dashboard/DashboardContext', () => ({"
+    },
+    {
+      "file": "src/tests/unit/components/SidebarIcons.test.tsx",
+      "line": 11,
+      "before": "import * as SidebarIcons from \"@/components/icons/SidebarIcons\";",
+      "after": "import * as SidebarIcons from \"@/modules/foundation/ui/SidebarIcons\";"
+    },
+    {
+      "file": "src/tests/unit/components/SidebarPrepRoutes.test.tsx",
+      "line": 18,
+      "before": "vi.mock(\"@/hooks/useCollegeMembership\", () => ({ useHasCollegeMembership: () => false, useStudentCollege: () => null }));",
+      "after": "vi.mock(\"@/modules/college/institution/hooks/useCollegeMembership\", () => ({ useHasCollegeMembership: () => false, useStudentCollege: () => null }));"
+    },
+    {
+      "file": "src/tests/unit/components/SidebarResumeRestore.test.tsx",
+      "line": 18,
+      "before": "vi.mock(\"@/hooks/useCollegeMembership\", () => ({ useHasCollegeMembership: () => false, useStudentCollege: () => null }));",
+      "after": "vi.mock(\"@/modules/college/institution/hooks/useCollegeMembership\", () => ({ useHasCollegeMembership: () => false, useStudentCollege: () => null }));"
+    },
+    {
+      "file": "src/tests/unit/components/SidebarResumeRestore.test.tsx",
+      "line": 30,
+      "before": "import { getAllResumesUnified } from \"@/api/resumeApi\";",
+      "after": "import { getAllResumesUnified } from \"@/modules/candidate-features/resume-core/resumeApi\";"
+    },
+    {
+      "file": "src/tests/unit/components/SidebarResumeRestore.test.tsx",
+      "line": 49,
+      "before": "} from \"@/lib/resumeNavMemory\";",
+      "after": "} from \"@/modules/candidate-features/ats/store/resumeNavMemory\";"
+    },
+    {
+      "file": "src/tests/unit/components/SidebarResumeRestore.test.tsx",
+      "line": 50,
+      "before": "import { ATS_SCAN_OWNER_PREFIX, atsScanOwner, isAtsScanContested, recordAtsScanOwner } from \"@/lib/atsAnalysisStore\";",
+      "after": "import { ATS_SCAN_OWNER_PREFIX, atsScanOwner, isAtsScanContested, recordAtsScanOwner } from \"@/modules/candidate-features/ats/store/atsAnalysisStore\";"
+    },
+    {
+      "file": "src/tests/unit/components/SidebarResumeRestore.test.tsx",
+      "line": 51,
+      "before": "import { announceAccountChanged } from \"@/lib/accountChange\";",
+      "after": "import { announceAccountChanged } from \"@/modules/foundation/session/accountChange\";"
+    },
+    {
+      "file": "src/tests/unit/components/SidebarResumeRestore.test.tsx",
+      "line": 663,
+      "before": "    const tab2 = await import(\"@/lib/resumeNavMemory\");",
+      "after": "    const tab2 = await import(\"@/modules/candidate-features/ats/store/resumeNavMemory\");"
+    },
+    {
+      "file": "src/tests/unit/components/SidebarResumeRestore.test.tsx",
+      "line": 684,
+      "before": "    const tab2 = await import(\"@/lib/resumeNavMemory\");",
+      "after": "    const tab2 = await import(\"@/modules/candidate-features/ats/store/resumeNavMemory\");"
+    },
+    {
+      "file": "src/tests/unit/components/SidebarStudentNav.test.ts",
+      "line": 12,
+      "before": "vi.mock('@/hooks/useCollegeMembership', () => ({",
+      "after": "vi.mock('@/modules/college/institution/hooks/useCollegeMembership', () => ({"
+    },
+    {
+      "file": "src/tests/unit/components/StaffReadiness.test.tsx",
+      "line": 22,
+      "before": "import { FacultyOverview } from '@/app/institution/_components/FacultyOverview';",
+      "after": "import { FacultyOverview } from '@/modules/college/institution/progress/_components/overview/FacultyOverview';"
+    },
+    {
+      "file": "src/tests/unit/components/StaffReadiness.test.tsx",
+      "line": 29,
+      "before": "} from '@/app/institution/_components/StaffReadiness';",
+      "after": "} from '@/modules/college/institution/progress/_components/StaffReadiness';"
+    },
+    {
+      "file": "src/tests/unit/components/StaffReadiness.test.tsx",
+      "line": 30,
+      "before": "import type { RosterReportRow } from '@/types/institution';",
+      "after": "import type { RosterReportRow } from '@/modules/college/institution/types/institution';"
+    },
+    {
+      "file": "src/tests/unit/components/StandingAndBoard.test.tsx",
+      "line": 4,
+      "before": "import { StandingCard } from '@/app/institution/_components/StandingCard';",
+      "after": "import { StandingCard } from '@/modules/college/institution/progress/_components/StandingCard';"
+    },
+    {
+      "file": "src/tests/unit/components/StandingAndBoard.test.tsx",
+      "line": 5,
+      "before": "import { LeaderboardCard } from '@/app/institution/_components/LeaderboardCard';",
+      "after": "import { LeaderboardCard } from '@/modules/college/institution/progress/_components/LeaderboardCard';"
+    },
+    {
+      "file": "src/tests/unit/components/StandingAndBoard.test.tsx",
+      "line": 6,
+      "before": "import { ComparisonCard } from '@/app/institution/_components/ComparisonCard';",
+      "after": "import { ComparisonCard } from '@/modules/college/institution/progress/_components/ComparisonCard';"
+    },
+    {
+      "file": "src/tests/unit/components/studentOverviewRecordDate.test.tsx",
+      "line": 10,
+      "before": "import type { ProgressRecord } from '@/types/institution';",
+      "after": "import type { ProgressRecord } from '@/modules/college/institution/types/institution';"
+    },
+    {
+      "file": "src/tests/unit/components/studentOverviewRecordDate.test.tsx",
+      "line": 15,
+      "before": "} from '@/app/institution/_components/StudentOverview';",
+      "after": "} from '@/modules/college/institution/progress/_components/overview/StudentOverview';"
+    },
+    {
+      "file": "src/tests/unit/components/studentOverviewSummary.test.tsx",
+      "line": 14,
+      "before": "import type { ProgressRecord } from '@/types/institution';",
+      "after": "import type { ProgressRecord } from '@/modules/college/institution/types/institution';"
+    },
+    {
+      "file": "src/tests/unit/components/studentOverviewSummary.test.tsx",
+      "line": 18,
+      "before": "} from '@/app/institution/_components/StudentOverview';",
+      "after": "} from '@/modules/college/institution/progress/_components/overview/StudentOverview';"
+    },
+    {
+      "file": "src/tests/unit/components/StudentReadinessCard.test.tsx",
+      "line": 4,
+      "before": "import { ReadinessCard } from '@/app/institution/_components/ReadinessCard';",
+      "after": "import { ReadinessCard } from '@/modules/college/institution/progress/_components/ReadinessCard';"
+    },
+    {
+      "file": "src/tests/unit/components/StudentReadinessCard.test.tsx",
+      "line": 5,
+      "before": "import { EnabledFeaturesCard } from '@/app/institution/_components/EnabledFeaturesCard';",
+      "after": "import { EnabledFeaturesCard } from '@/modules/college/institution/org/_components/EnabledFeaturesCard';"
+    },
+    {
+      "file": "src/tests/unit/components/StudentReadinessCard.test.tsx",
+      "line": 6,
+      "before": "import type { InstitutionContext, Readiness } from '@/types/institution';",
+      "after": "import type { InstitutionContext, Readiness } from '@/modules/college/institution/types/institution';"
+    },
+    {
+      "file": "src/tests/unit/components/studentSignupStatus.test.tsx",
+      "line": 49,
+      "before": "vi.mock('@/app/institution/_components/RecordProgressForm', () => ({",
+      "after": "vi.mock('@/modules/college/institution/progress/_components/RecordProgressForm', () => ({"
+    },
+    {
+      "file": "src/tests/unit/components/studentSignupStatus.test.tsx",
+      "line": 53,
+      "before": "import { FacultyOverview } from '@/app/institution/_components/FacultyOverview';",
+      "after": "import { FacultyOverview } from '@/modules/college/institution/progress/_components/overview/FacultyOverview';"
+    },
+    {
+      "file": "src/tests/unit/components/studentSignupStatus.test.tsx",
+      "line": 56,
+      "before": "import { claimStatusLabel, ERROR_MESSAGES, READ_ONLY_CONTROL_HINT } from '@/lib/institutionMessages';",
+      "after": "import { claimStatusLabel, ERROR_MESSAGES, READ_ONLY_CONTROL_HINT } from '@/modules/college/institution/lib/institutionMessages';"
+    },
+    {
+      "file": "src/tests/unit/components/studentSignupStatus.test.tsx",
+      "line": 57,
+      "before": "import * as institutionApi from '@/api/institutionApi';",
+      "after": "import * as institutionApi from '@/modules/college/institution/api/institutionApi';"
+    },
+    {
+      "file": "src/tests/unit/components/studentSignupStatus.test.tsx",
+      "line": 58,
+      "before": "import type { ClaimStatus, Student, StudentStatus } from '@/types/institution';",
+      "after": "import type { ClaimStatus, Student, StudentStatus } from '@/modules/college/institution/types/institution';"
+    },
+    {
+      "file": "src/tests/unit/components/studentsRosterExport.test.tsx",
+      "line": 26,
+      "before": "vi.mock('@/hooks/useInstitutionResource', () => ({",
+      "after": "vi.mock('@/modules/college/institution/hooks/useInstitutionResource', () => ({"
+    },
+    {
+      "file": "src/tests/unit/components/studentsRosterExport.test.tsx",
+      "line": 30,
+      "before": "vi.mock('@/hooks/useStructureNames', () => ({",
+      "after": "vi.mock('@/modules/candidate-features/resume-core/hooks/useStructureNames', () => ({"
+    },
+    {
+      "file": "src/tests/unit/components/TargetRolePrompt.test.tsx",
+      "line": 4,
+      "before": "import TargetRolePrompt from \"@/components/common/TargetRolePrompt\";",
+      "after": "import TargetRolePrompt from \"@/modules/candidate-features/ats/_components/TargetRolePrompt\";"
+    },
+    {
+      "file": "src/tests/unit/components/TasksAndPeople.test.tsx",
+      "line": 13,
+      "before": "import { MyTasksCard } from '@/app/institution/_components/MyTasksCard';",
+      "after": "import { MyTasksCard } from '@/modules/college/institution/tasks/_components/MyTasksCard';"
+    },
+    {
+      "file": "src/tests/unit/components/TasksAndPeople.test.tsx",
+      "line": 14,
+      "before": "import { MyPeopleCard } from '@/app/institution/_components/MyPeopleCard';",
+      "after": "import { MyPeopleCard } from '@/modules/college/institution/people/_components/MyPeopleCard';"
+    },
+    {
+      "file": "src/tests/unit/components/TasksAndPeople.test.tsx",
+      "line": 15,
+      "before": "import { StudentTasksPanel } from '@/app/institution/_components/StudentTasksPanel';",
+      "after": "import { StudentTasksPanel } from '@/modules/college/institution/tasks/_components/StudentTasksPanel';"
+    },
+    {
+      "file": "src/tests/unit/components/TasksAndPeople.test.tsx",
+      "line": 16,
+      "before": "import type { StudentTask } from '@/types/institution';",
+      "after": "import type { StudentTask } from '@/modules/college/institution/types/institution';"
+    },
+    {
+      "file": "src/tests/unit/components/trialEndedReadOnly.test.tsx",
+      "line": 24,
+      "before": "vi.mock('@/contexts/InstitutionContext', async (importOriginal) => {",
+      "after": "vi.mock('@/modules/college/institution/context/InstitutionContext', async (importOriginal) => {"
+    },
+    {
+      "file": "src/tests/unit/components/trialEndedReadOnly.test.tsx",
+      "line": 25,
+      "before": "  const actual = await importOriginal<typeof import('@/contexts/InstitutionContext')>();",
+      "after": "  const actual = await importOriginal<typeof import('@/modules/college/institution/context/InstitutionContext')>();"
+    },
+    {
+      "file": "src/tests/unit/components/trialEndedReadOnly.test.tsx",
+      "line": 38,
+      "before": "} from '@/api/institutionApi';",
+      "after": "} from '@/modules/college/institution/api/institutionApi';"
+    },
+    {
+      "file": "src/tests/unit/components/trialEndedReadOnly.test.tsx",
+      "line": 39,
+      "before": "import { readOnlyReasonFromContext } from '@/contexts/InstitutionContext';",
+      "after": "import { readOnlyReasonFromContext } from '@/modules/college/institution/context/InstitutionContext';"
+    },
+    {
+      "file": "src/tests/unit/components/trialEndedReadOnly.test.tsx",
+      "line": 40,
+      "before": "import { ErrorNotice } from '@/app/institution/_components/ErrorNotice';",
+      "after": "import { ErrorNotice } from '@/modules/college/institution/_components/ErrorNotice';"
+    },
+    {
+      "file": "src/tests/unit/components/trialEndedReadOnly.test.tsx",
+      "line": 42,
+      "before": "import { WriteGuard } from '@/app/institution/_components/WriteGuard';",
+      "after": "import { WriteGuard } from '@/modules/college/institution/_components/WriteGuard';"
+    },
+    {
+      "file": "src/tests/unit/components/trialEndedReadOnly.test.tsx",
+      "line": 46,
+      "before": "import { httpClient as mockHttp } from '@/lib/http';",
+      "after": "import { httpClient as mockHttp } from '@/modules/foundation/http/http';"
+    },
+    {
+      "file": "src/tests/unit/components/trialEndedReadOnly.test.tsx",
+      "line": 53,
+      "before": "} from '@/lib/institutionMessages';",
+      "after": "} from '@/modules/college/institution/lib/institutionMessages';"
+    },
+    {
+      "file": "src/tests/unit/components/trialEndingBanner.test.tsx",
+      "line": 29,
+      "before": "import { getInstitutionContext, listMemberships } from '@/api/institutionApi';",
+      "after": "import { getInstitutionContext, listMemberships } from '@/modules/college/institution/api/institutionApi';"
+    },
+    {
+      "file": "src/tests/unit/components/trialEndingBanner.test.tsx",
+      "line": 36,
+      "before": "} from '@/contexts/InstitutionContext';",
+      "after": "} from '@/modules/college/institution/context/InstitutionContext';"
+    },
+    {
+      "file": "src/tests/unit/components/trialEndingBanner.test.tsx",
+      "line": 38,
+      "before": "import { setInstitutionSession } from '@/lib/institutionSession';",
+      "after": "import { setInstitutionSession } from '@/modules/college/institution/lib/institutionSession';"
+    },
+    {
+      "file": "src/tests/unit/components/trialEndingBanner.test.tsx",
+      "line": 43,
+      "before": "} from '@/lib/institutionMessages';",
+      "after": "} from '@/modules/college/institution/lib/institutionMessages';"
+    },
+    {
+      "file": "src/tests/unit/components/trialEndingBanner.test.tsx",
+      "line": 320,
+      "before": "    vi.doMock('@/contexts/InstitutionContext', () => ({ useInstitution: () => ctx }));",
+      "after": "    vi.doMock('@/modules/college/institution/context/InstitutionContext', () => ({ useInstitution: () => ctx }));"
+    },
+    {
+      "file": "src/tests/unit/components/trialEndingBanner.test.tsx",
+      "line": 323,
+      "before": "    vi.doMock('@/contexts/DashboardContext', () => ({",
+      "after": "    vi.doMock('@/modules/b2c/dashboard/DashboardContext', () => ({"
+    },
+    {
+      "file": "src/tests/unit/components/VerificationRecovery.test.tsx",
+      "line": 10,
+      "before": "import { VerificationRecovery } from '@/components/VerificationRecovery';",
+      "after": "import { VerificationRecovery } from '@/modules/foundation/session-ui/VerificationRecovery';"
+    },
+    {
+      "file": "src/tests/unit/components/WarningBanner.test.tsx",
+      "line": 14,
+      "before": "import WarningBanner from \"@/app/cover-letter/_components/WarningBanner\";",
+      "after": "import WarningBanner from \"@/modules/b2c/cover-letter/components/WarningBanner\";"
+    },
+    {
+      "file": "src/tests/unit/components/WarningBanner.test.tsx",
+      "line": 16,
+      "before": "import type { CoverLetterWarning } from \"@/types/coverLetter\";",
+      "after": "import type { CoverLetterWarning } from \"@/modules/b2c/cover-letter/types/coverLetter\";"
+    },
+    {
+      "file": "src/tests/unit/hooks/collegeCachesAccountSwitch.test.ts",
+      "line": 9,
+      "before": "import type { InstitutionMembership } from '@/types/institution';",
+      "after": "import type { InstitutionMembership } from '@/modules/college/institution/types/institution';"
+    },
+    {
+      "file": "src/tests/unit/hooks/collegeCachesAccountSwitch.test.ts",
+      "line": 28,
+      "before": "} from '@/hooks/useCollegeMembership';",
+      "after": "} from '@/modules/college/institution/hooks/useCollegeMembership';"
+    },
+    {
+      "file": "src/tests/unit/hooks/collegeCachesAccountSwitch.test.ts",
+      "line": 30,
+      "before": "import { announceAccountChanged } from '@/lib/accountChange';",
+      "after": "import { announceAccountChanged } from '@/modules/foundation/session/accountChange';"
+    },
+    {
+      "file": "src/tests/unit/hooks/collegeCachesAccountSwitch.test.ts",
+      "line": 31,
+      "before": "import { clearInstitutionSession } from '@/lib/institutionSession';",
+      "after": "import { clearInstitutionSession } from '@/modules/college/institution/lib/institutionSession';"
+    },
+    {
+      "file": "src/tests/unit/hooks/institutionResourceScope.test.tsx",
+      "line": 15,
+      "before": "} from '@/lib/institutionSession';",
+      "after": "} from '@/modules/college/institution/lib/institutionSession';"
+    },
+    {
+      "file": "src/tests/unit/hooks/institutionResourceScope.test.tsx",
+      "line": 16,
+      "before": "import { useInstitutionResource } from '@/hooks/useInstitutionResource';",
+      "after": "import { useInstitutionResource } from '@/modules/college/institution/hooks/useInstitutionResource';"
+    },
+    {
+      "file": "src/tests/unit/hooks/institutionResourceScope.test.tsx",
+      "line": 17,
+      "before": "import { InstitutionApiError } from '@/api/institutionApi';",
+      "after": "import { InstitutionApiError } from '@/modules/college/institution/api/institutionApi';"
+    },
+    {
+      "file": "src/tests/unit/hooks/useAuth.test.tsx",
+      "line": 15,
+      "before": "import { useAuth } from \"@/hooks/useAuth\";",
+      "after": "import { useAuth } from \"@/modules/foundation/session-ui/useAuth\";"
+    },
+    {
+      "file": "src/tests/unit/hooks/useBuilderDisplayScore.test.ts",
+      "line": 24,
+      "before": "import { useBuilderDisplayScore } from \"@/app/(resume)/builder/creation/_hooks/useBuilderDisplayScore\";",
+      "after": "import { useBuilderDisplayScore } from \"@/modules/candidate-features/resume-builder/creation/_hooks/useBuilderDisplayScore\";"
+    },
+    {
+      "file": "src/tests/unit/hooks/useBuilderDisplayScore.test.ts",
+      "line": 25,
+      "before": "import { formatEnhancedScore } from \"@/app/(resume)/builder/creation/_utils/enhancedScore\";",
+      "after": "import { formatEnhancedScore } from \"@/modules/candidate-features/resume-builder/creation/_utils/enhancedScore\";"
+    },
+    {
+      "file": "src/tests/unit/hooks/useCatalogues.test.tsx",
+      "line": 16,
+      "before": "import httpClient from '@/lib/http';",
+      "after": "import httpClient from '@/modules/foundation/http/http';"
+    },
+    {
+      "file": "src/tests/unit/hooks/useCatalogues.test.tsx",
+      "line": 17,
+      "before": "import { useCatalogues } from '@/hooks/useCatalogues';",
+      "after": "import { useCatalogues } from '@/modules/candidate-features/resume-core/hooks/useCatalogues';"
+    },
+    {
+      "file": "src/tests/unit/hooks/useCollegeMembership.studentCollege.test.ts",
+      "line": 8,
+      "before": "import type { InstitutionMembership } from '@/types/institution';",
+      "after": "import type { InstitutionMembership } from '@/modules/college/institution/types/institution';"
+    },
+    {
+      "file": "src/tests/unit/hooks/useCollegeMembership.studentCollege.test.ts",
+      "line": 21,
+      "before": "} from '@/hooks/useCollegeMembership';",
+      "after": "} from '@/modules/college/institution/hooks/useCollegeMembership';"
+    },
+    {
+      "file": "src/tests/unit/hooks/useCollegeMembership.studentCollege.test.ts",
+      "line": 22,
+      "before": "import { clearInstitutionSession, setInstitutionSession } from '@/lib/institutionSession';",
+      "after": "import { clearInstitutionSession, setInstitutionSession } from '@/modules/college/institution/lib/institutionSession';"
+    },
+    {
+      "file": "src/tests/unit/hooks/useCoverLetter.test.tsx",
+      "line": 3,
+      "before": "import type { CoverLetterResponse } from \"@/types/coverLetter\";",
+      "after": "import type { CoverLetterResponse } from \"@/modules/b2c/cover-letter/types/coverLetter\";"
+    },
+    {
+      "file": "src/tests/unit/hooks/useCoverLetter.test.tsx",
+      "line": 10,
+      "before": "  ...(await importOriginal<typeof import(\"@/api/coverLetterApi\")>()),",
+      "after": "  ...(await importOriginal<typeof import(\"@/modules/b2c/cover-letter/coverLetterApi\")>()),"
+    },
+    {
+      "file": "src/tests/unit/hooks/useCoverLetter.test.tsx",
+      "line": 14,
+      "before": "import { useCoverLetter } from \"@/hooks/useCoverLetter\";",
+      "after": "import { useCoverLetter } from \"@/modules/b2c/cover-letter/hooks/useCoverLetter\";"
+    },
+    {
+      "file": "src/tests/unit/hooks/useNotificationStream.test.ts",
+      "line": 31,
+      "before": "import { useNotificationStream } from '@/hooks/useNotificationStream';",
+      "after": "import { useNotificationStream } from '@/modules/b2c/notifications/useNotificationStream';"
+    },
+    {
+      "file": "src/tests/unit/hooks/useStudentRecord.test.ts",
+      "line": 13,
+      "before": "vi.mock('@/hooks/useCollegeMembership', () => ({ useStudentCollege: () => college }));",
+      "after": "vi.mock('@/modules/college/institution/hooks/useCollegeMembership', () => ({ useStudentCollege: () => college }));"
+    },
+    {
+      "file": "src/tests/unit/hooks/useStudentRecord.test.ts",
+      "line": 24,
+      "before": "vi.mock('@/api/institutionApi', () => api);",
+      "after": "vi.mock('@/modules/college/institution/api/institutionApi', () => api);"
+    },
+    {
+      "file": "src/tests/unit/hooks/useStudentRecord.test.ts",
+      "line": 27,
+      "before": "import { announceAccountChanged } from '@/lib/accountChange';",
+      "after": "import { announceAccountChanged } from '@/modules/foundation/session/accountChange';"
+    },
+    {
+      "file": "src/tests/unit/hooks/useStudentRecord.test.ts",
+      "line": 33,
+      "before": "} from '@/lib/institutionSession';",
+      "after": "} from '@/modules/college/institution/lib/institutionSession';"
+    },
+    {
+      "file": "src/tests/unit/hooks/useStudentRecord.test.ts",
+      "line": 34,
+      "before": "import type { InstitutionRole } from '@/types/institution';",
+      "after": "import type { InstitutionRole } from '@/modules/college/institution/types/institution';"
+    },
+    {
+      "file": "src/tests/unit/hooks/useStudentsPagedSection.test.tsx",
+      "line": 14,
+      "before": "import { useStudentsPaged } from '@/hooks/useInstitutionResource';",
+      "after": "import { useStudentsPaged } from '@/modules/college/institution/hooks/useInstitutionResource';"
+    },
+    {
+      "file": "src/utils/aiScanResponse.test.ts",
+      "line": 2,
+      "before": "import { fixMessage, isAiScanResponse, normalizeScanResponse } from \"./aiScanResponse\";",
+      "after": "import { fixMessage, isAiScanResponse, normalizeScanResponse } from \"@/modules/candidate-features/enhancer/aiScanResponse\";"
+    },
+    {
+      "file": "src/utils/targetRole.test.ts",
+      "line": 2,
+      "before": "import { cleanTargetRole, resolveTargetRole } from \"./targetRole\";",
+      "after": "import { cleanTargetRole, resolveTargetRole } from \"@/modules/candidate-features/resume-core/targetRole\";"
+    }
+  ],
+  "handEdits": [
+    "src/tests/integration/features/auth/auth-api-workflow.integration.test.ts",
+    "src/tests/unit/college/CollegeFeatureNav.test.tsx",
+    "src/tests/unit/components/CollegeJoinNewStudent.test.tsx",
+    "src/tests/unit/components/CollegeJoinRealModalFlow.test.tsx",
+    "src/tests/unit/components/CollegeJoinWithAccount.test.tsx",
+    "src/tests/unit/components/DashboardClientLayoutFullScreen.test.tsx",
+    "src/tests/unit/components/HeaderProfileDropdown.test.tsx",
+    "src/tests/unit/components/HeaderProvidedBy.test.tsx",
+    "src/tests/unit/components/SidebarAndShellByRole.test.tsx",
+    "src/tests/unit/components/SidebarPrepRoutes.test.tsx",
+    "src/tests/unit/components/SidebarResumeRestore.test.tsx",
+    "src/tests/unit/components/SidebarStudentNav.test.ts",
+    "src/tests/unit/components/coding-test/CodingTestHubPage.test.tsx",
+    "src/tests/unit/components/collegeSessionEndedActions.test.tsx",
+    "src/tests/unit/components/trialEndedReadOnly.test.tsx",
+    "src/tests/unit/components/trialEndingBanner.test.tsx"
+  ]
+}

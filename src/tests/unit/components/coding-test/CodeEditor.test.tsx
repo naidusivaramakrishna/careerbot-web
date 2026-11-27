@@ -32,7 +32,7 @@ vi.mock('@monaco-editor/react', () => ({
   },
 }));
 
-import CodeEditor from '@/app/coding-test/_components/CodeEditor';
+import CodeEditor from '@/modules/assessment-runner/coding/_components/CodeEditor';
 
 // Self-containment proof: no useRouter mock set up here.
 

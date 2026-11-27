@@ -14,7 +14,7 @@
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { act, render, screen, fireEvent } from "@testing-library/react";
-import CopyButton from "@/app/cover-letter/_components/CopyButton";
+import CopyButton from "@/modules/b2c/cover-letter/components/CopyButton";
 
 // Mock sonner toast
 vi.mock("sonner", () => ({

@@ -13,8 +13,8 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
 import type { AxiosAdapter, AxiosResponse } from 'axios';
 import axios, { AxiosError } from 'axios';
-import httpClient from '@/lib/http';
-import { useCatalogues } from '@/hooks/useCatalogues';
+import httpClient from '@/modules/foundation/http/http';
+import { useCatalogues } from '@/modules/candidate-features/resume-core/hooks/useCatalogues';
 
 const BACKEND_PATH = '/api/v1/templates/catalogues/all';
 const requested: string[] = [];

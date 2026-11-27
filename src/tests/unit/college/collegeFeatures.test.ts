@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { AxiosAdapter, InternalAxiosRequestConfig } from 'axios';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { httpClient } from '@/lib/http';
+import { httpClient } from '@/modules/foundation/http/http';
 import {
   COLLEGE_FEATURE_DISABLED,
   ENGINE_FEATURES,
@@ -17,7 +17,7 @@ import {
   normaliseDisabledFeatures,
   onCollegeFeatureRefused,
   withoutDisabledFeatures,
-} from '@/lib/collegeFeatures';
+} from '@/modules/college/institution/lib/collegeFeatures';
 
 /** careerbot-api app/core/institution/entitlements.py _KNOWN_FEATURES. */
 const API_KNOWN_FEATURES = [

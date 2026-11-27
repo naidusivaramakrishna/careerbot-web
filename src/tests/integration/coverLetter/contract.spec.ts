@@ -28,7 +28,7 @@ import type {
   JdMatchSummary,
   KeywordReport,
   CoverLetterGenerationProgress,
-} from "@/types/coverLetter";
+} from "@/modules/b2c/cover-letter/types/coverLetter";
 
 describe("cover-letter generation progress contract", () => {
   it("matches the authenticated backend progress response", () => {
