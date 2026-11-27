@@ -44,36 +44,19 @@ export function registerAppShellCollegeSlots<R>(fill: Partial<AppShellCollegeSlo
   Object.assign(slots, fill);
 }
 
+/** The registered value of one slot; throws while the slot is empty (fail closed). */
 function slot<K extends keyof AppShellCollegeSlots>(name: K): AppShellCollegeSlots[K] {
   const filled = slots[name];
-  if (!filled) throw new Error(`[app-shell] college slot ${name} is empty: load the shell through its old path`);
+  if (!filled) throw new Error(`college slot ${name} is empty`);
   return filled as AppShellCollegeSlots[K];
 }
 
-export function useStudentCollege(): ShellStudentCollege | null {
-  return slot('useStudentCollege')();
-}
-
-export function useCollegeMembershipResolved(): boolean {
-  return slot('useCollegeMembershipResolved')();
-}
-
-export function useHasCollegeMembership(): boolean {
-  return slot('useHasCollegeMembership')();
-}
-
-export function useStudentRecord(): ShellStudentRecordState {
-  return slot('useStudentRecord')();
-}
-
-export function useCollegeDisabledFeatures(enabled: boolean): ReadonlySet<string> {
-  return slot('useCollegeDisabledFeatures')(enabled);
-}
-
-export function withoutDisabledFeatures<G extends NavGroupShape>(groups: G[], disabled: ReadonlySet<string>): G[] {
-  return slot('withoutDisabledFeatures')(groups, disabled);
-}
-
-export function CollegeIdentityBar({ record }: { record: unknown }) {
-  return createElement(slot('CollegeIdentityBar'), { record });
-}
+// Each export calls its slot's registered function at call time, with the caller's arguments (same arity as the college original).
+export const useStudentCollege = (): ShellStudentCollege | null => slot('useStudentCollege')();
+export const useCollegeMembershipResolved = (): boolean => slot('useCollegeMembershipResolved')();
+export const useHasCollegeMembership = (): boolean => slot('useHasCollegeMembership')();
+export const useStudentRecord = (): ShellStudentRecordState => slot('useStudentRecord')();
+export const useCollegeDisabledFeatures = (enabled: boolean): ReadonlySet<string> => slot('useCollegeDisabledFeatures')(enabled);
+export const withoutDisabledFeatures = <G extends NavGroupShape>(groups: G[], disabled: ReadonlySet<string>): G[] =>
+  slot('withoutDisabledFeatures')(groups, disabled);
+export const CollegeIdentityBar = (props: { record: unknown }) => createElement(slot('CollegeIdentityBar'), props);
