@@ -6,10 +6,10 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { act, render } from "@testing-library/react";
 import "@testing-library/jest-dom";
-import PreviewPanel from "@/app/(resume)/builder/creation/_components/PreviewPanel";
-import { useResume } from "@/app/(resume)/builder/creation/_context/ResumeContext";
-import { resetFixedTextBaselines } from "@/app/(resume)/builder/creation/_hooks/useFixedTextHighlights";
-import { markPreviewSection, previewSectionKey } from "@/app/(resume)/templates/_utils/previewSectionMarker";
+import PreviewPanel from "@/modules/candidate-features/resume-builder/creation/_components/PreviewPanel";
+import { useResume } from "@/modules/candidate-features/resume-builder/creation/_context/ResumeContext";
+import { resetFixedTextBaselines } from "@/modules/candidate-features/resume-builder/creation/_hooks/useFixedTextHighlights";
+import { markPreviewSection, previewSectionKey } from "@/modules/candidate-features/resume-builder/templates/_utils/previewSectionMarker";
 
 vi.mock("@/modules/candidate-features/resume-builder/creation/_context/ResumeContext", () => ({ useResume: vi.fn() }));
 vi.mock("@/modules/candidate-features/resume-builder/creation/_context/ScoreContext", () => ({
@@ -313,7 +313,7 @@ describe("PreviewPanel — never highlights a whole section", () => {
     const host = document.createElement("div");
     host.innerHTML = '<div data-section="skills"><p>React, Docker</p></div><div data-section="hobbies"><p>Chess</p></div>';
     document.body.appendChild(host);
-    const { findHighlightRanges, diffTextUnits } = await import("@/app/(resume)/builder/creation/_utils/fixedTextHighlight");
+    const { findHighlightRanges, diffTextUnits } = await import("@/modules/candidate-features/resume-builder/creation/_utils/fixedTextHighlight");
     const ranges = findHighlightRanges(host, diffTextUnits(before, after));
     expect(ranges.map((range) => range.toString())).toEqual(["Docker"]);
     host.remove();

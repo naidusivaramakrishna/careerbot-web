@@ -1,8 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import AISuggestions from '@/app/(resume)/builder/creation/_components/editor/AISuggestions';
-import { InlineEditorContext } from '@/app/(resume)/builder/creation/_components/editor/InlineEditorContext';
+import AISuggestions from '@/modules/candidate-features/resume-builder/creation/_components/editor/AISuggestions';
+import { InlineEditorContext } from '@/modules/candidate-features/resume-builder/creation/_components/editor/InlineEditorContext';
 
 const options = ['First suggestion', 'Second suggestion'];
 

@@ -9,13 +9,13 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 
 vi.mock("@/modules/candidate-features/enhancer/enhancerApi", () => ({ autoSaveEnhancedResume: vi.fn(), updateEnhancedResume: vi.fn() }));
 
-import * as editor from "@/app/(resume)/builder/creation/_components/editor/EditorTab";
+import * as editor from "@/modules/candidate-features/resume-builder/creation/_components/editor/EditorTab";
 import {
   peekRemovedSections,
   peekSectionOrder,
   sectionDataFingerprint,
   setSectionRemoved,
-} from "@/app/(resume)/builder/creation/_lib/sectionOrderStorage";
+} from "@/modules/candidate-features/resume-builder/creation/_lib/sectionOrderStorage";
 
 const EMAIL = "user@example.com";
 const RID = "resume-1";

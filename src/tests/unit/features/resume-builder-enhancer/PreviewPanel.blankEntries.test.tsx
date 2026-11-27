@@ -6,9 +6,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { act, render, screen, within } from "@testing-library/react";
 import "@testing-library/jest-dom";
-import PreviewPanel from "@/app/(resume)/builder/creation/_components/PreviewPanel";
-import { useResume } from "@/app/(resume)/builder/creation/_context/ResumeContext";
-import { withoutBlankEntries } from "@/utils/blankEntries";
+import PreviewPanel from "@/modules/candidate-features/resume-builder/creation/_components/PreviewPanel";
+import { useResume } from "@/modules/candidate-features/resume-builder/creation/_context/ResumeContext";
+import { withoutBlankEntries } from "@/modules/candidate-features/resume-core/blankEntries";
 
 vi.mock("@/modules/candidate-features/resume-builder/creation/_context/ResumeContext", () => ({ useResume: vi.fn() }));
 vi.mock("@/modules/candidate-features/resume-builder/creation/_context/ScoreContext", () => ({

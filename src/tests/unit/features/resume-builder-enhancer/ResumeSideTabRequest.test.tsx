@@ -36,7 +36,7 @@ vi.mock("@/modules/candidate-features/resume-builder/creation/_components/score/
 vi.mock("@/modules/candidate-features/resume-builder/creation/_components/resumeGPT/ResumeGPTTab", () => ({ default: () => null }));
 vi.mock("@/modules/candidate-features/resume-builder/creation/_components/aiReview/AIReviewTab", () => ({ default: () => null }));
 
-import ResumeSide from "@/app/(resume)/builder/creation/_components/resumeSidebar/ResumeSide";
+import ResumeSide from "@/modules/candidate-features/resume-builder/creation/_components/resumeSidebar/ResumeSide";
 
 describe("ResumeSide tab requests from the preview toolbar", () => {
   it("switches back to the requested tab after the user moved to another tab", () => {

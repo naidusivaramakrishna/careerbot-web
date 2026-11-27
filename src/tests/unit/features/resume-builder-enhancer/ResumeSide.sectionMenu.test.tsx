@@ -85,8 +85,8 @@ const toastInfo = vi.hoisted(() => vi.fn());
 vi.mock("sonner", () => ({ toast: { info: toastInfo, success: vi.fn(), error: vi.fn(), warning: vi.fn() } }));
 vi.mock("@/modules/candidate-features/resume-builder/creation/_components/job/JobMatchTab", () => ({ default: () => null }));
 
-import ResumeSide from "@/app/(resume)/builder/creation/_components/resumeSidebar/ResumeSide";
-import { sectionOrderKey } from "@/app/(resume)/builder/creation/_lib/sectionOrderStorage";
+import ResumeSide from "@/modules/candidate-features/resume-builder/creation/_components/resumeSidebar/ResumeSide";
+import { sectionOrderKey } from "@/modules/candidate-features/resume-builder/creation/_lib/sectionOrderStorage";
 
 const listed = () => screen.getAllByRole("list", { name: "listed" })[0].textContent;
 const extra = () => screen.getAllByRole("list", { name: "extra" })[0].textContent;

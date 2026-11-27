@@ -45,10 +45,10 @@ vi.mock("@/modules/candidate-features/resume-builder/creation/_hooks/useValidati
 vi.mock("@/modules/candidate-features/resume-builder/creation/_components/editor/SectionTipsPanel", () => ({ default: () => null }));
 vi.mock("@/modules/candidate-features/resume-builder/creation/_components/editor/MonthYearPicker", () => ({ default: () => null, toYearMonth: () => null }));
 
-import { ResumeProvider, useResume } from "@/app/(resume)/builder/creation/_context/ResumeContext";
-import Certifications from "@/app/(resume)/builder/creation/_components/editor/sections/Certifications";
-import Education from "@/app/(resume)/builder/creation/_components/editor/sections/Education";
-import { applyFix, getEnhancedResume } from "@/api/enhancerApi";
+import { ResumeProvider, useResume } from "@/modules/candidate-features/resume-builder/creation/_context/ResumeContext";
+import Certifications from "@/modules/candidate-features/resume-builder/creation/_components/editor/sections/Certifications";
+import Education from "@/modules/candidate-features/resume-builder/creation/_components/editor/sections/Education";
+import { applyFix, getEnhancedResume } from "@/modules/candidate-features/enhancer/enhancerApi";
 
 let latest: ReturnType<typeof useResume>;
 const Consumer = () => {

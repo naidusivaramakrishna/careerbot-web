@@ -16,7 +16,7 @@ vi.mock("@/modules/candidate-features/resume-builder/creation/_components/score/
 vi.mock("@/modules/candidate-features/resume-builder/creation/_components/resumeGPT/ResumeGPTTab", () => ({ default: () => null }));
 vi.mock("@/modules/candidate-features/resume-builder/creation/_components/aiReview/AIReviewTab", () => ({ default: () => null }));
 
-import ResumeSide from "@/app/(resume)/builder/creation/_components/resumeSidebar/ResumeSide";
+import ResumeSide from "@/modules/candidate-features/resume-builder/creation/_components/resumeSidebar/ResumeSide";
 // the mock-only ResumeTestContext is read from the mocked leaf (the old-path bridge re-exports only the real names, AB#3665)
 import * as MockedResumeContext from "@/modules/candidate-features/resume-builder/creation/_context/ResumeContext";
 

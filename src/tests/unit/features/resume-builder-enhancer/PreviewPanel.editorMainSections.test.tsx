@@ -1,7 +1,7 @@
 import React from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
-import { downloadResume } from "@/api/resumeApi";
+import { downloadResume } from "@/modules/candidate-features/resume-core/resumeApi";
 
 const ctx = vi.hoisted(() => ({
   value: {} as Record<string, unknown>,
@@ -53,7 +53,7 @@ vi.mock("@/modules/candidate-features/resume-core/resumeApi", () => ({ downloadR
 vi.mock("@/modules/candidate-features/enhancer/enhancerApi", () => ({ downloadEnhancedResume: vi.fn() }));
 vi.mock("@/modules/foundation/logger/logger", () => ({ default: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } }));
 
-import PreviewPanel from "@/app/(resume)/builder/creation/_components/PreviewPanel";
+import PreviewPanel from "@/modules/candidate-features/resume-builder/creation/_components/PreviewPanel";
 
 const baseResume = {
   region: "india",

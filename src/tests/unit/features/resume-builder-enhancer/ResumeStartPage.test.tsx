@@ -2,8 +2,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import ResumeStartPage from '@/app/(resume)/builder/start/page';
-import { getAllResumesUnified, getResumeById } from '@/api/resumeApi';
-import { computePreviewScore } from '@/app/(resume)/builder/creation/_lib/computePreviewScore';
+import { getAllResumesUnified, getResumeById } from '@/modules/candidate-features/resume-core/resumeApi';
+import { computePreviewScore } from '@/modules/candidate-features/resume-builder/creation/_lib/computePreviewScore';
 import { toast } from 'sonner';
 
 const { mockPush, mockSearchParams } = vi.hoisted(() => ({
@@ -26,7 +26,7 @@ vi.mock('@/modules/candidate-features/resume-core/resumeApi', () => ({
   createResumeWithAuth: vi.fn(),
 }));
 
-vi.mock('../../../../app/(resume)/builder/start/_components/EmptyState', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/start/_components/EmptyState', () => ({
   default: ({
     selected,
     onSelect,

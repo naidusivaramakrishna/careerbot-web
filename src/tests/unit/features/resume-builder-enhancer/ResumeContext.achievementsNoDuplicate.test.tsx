@@ -49,8 +49,8 @@ vi.mock("@/modules/candidate-features/resume-builder/templates/_utils/sectionOrd
   getSectionOrder: vi.fn(() => ["Personal Info", "Professional Summary", "Achievements"]),
 }));
 
-import { ResumeProvider, useResume } from "@/app/(resume)/builder/creation/_context/ResumeContext";
-import { getEnhancedResume, updateEnhancedResume } from "@/api/enhancerApi";
+import { ResumeProvider, useResume } from "@/modules/candidate-features/resume-builder/creation/_context/ResumeContext";
+import { getEnhancedResume, updateEnhancedResume } from "@/modules/candidate-features/enhancer/enhancerApi";
 
 type Ctx = ReturnType<typeof useResume>;
 let latest: Ctx;

@@ -3,7 +3,7 @@
  * `required: true`). A "location" field in any other section stays optional.
  */
 import { describe, it, expect } from "vitest";
-import { isFieldRequiredForSection } from "@/app/(resume)/builder/creation/_components/editor/EditorTab";
+import { isFieldRequiredForSection } from "@/modules/candidate-features/resume-builder/creation/_components/editor/EditorTab";
 
 describe("isFieldRequiredForSection (Location is required in Personal Info)", () => {
   it("requires Location in Personal Info", () => {

@@ -23,7 +23,7 @@ vi.mock("@/modules/candidate-features/resume-builder/creation/_context/ResumeCon
 vi.mock("@/modules/candidate-features/resume-builder/creation/_context/ScoreContext", () => ({
   ScoreProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));
-vi.mock("@/contexts/DashboardContext", () => ({
+vi.mock("@/modules/b2c/dashboard/DashboardContext", () => ({
   DashboardProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));
 vi.mock("@/components/layout/Header", () => ({ default: () => null }));
@@ -36,7 +36,7 @@ vi.mock("@/modules/foundation/auth/authApi", async (importOriginal) => ({
 }));
 
 import BuilderCreationLayout from "@/app/(resume)/builder/creation/layout";
-import { LAST_RESUME_PATH_KEY, recallResumePath } from "@/lib/resumeNavMemory";
+import { LAST_RESUME_PATH_KEY, recallResumePath } from "@/modules/candidate-features/ats/store/resumeNavMemory";
 
 const openEditor = (resumeId: string, search = "") => {
   nav.resumeId = resumeId;

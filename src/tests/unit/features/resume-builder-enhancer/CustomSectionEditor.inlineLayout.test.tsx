@@ -21,7 +21,7 @@ vi.mock("@/modules/candidate-features/resume-builder/creation/_context/ResumeCon
 }));
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 
-import CustomSectionEditor from "@/app/(resume)/builder/creation/_components/editor/CustomSectionEditor";
+import CustomSectionEditor from "@/modules/candidate-features/resume-builder/creation/_components/editor/CustomSectionEditor";
 
 const GLOBALS = fs.readFileSync(path.resolve(__dirname, "../../../../app/globals.css"), "utf8");
 

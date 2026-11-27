@@ -1,0 +1,1245 @@
+{
+ "batch": "T1",
+ "base": "64136f32c73aa4d20255efc247811bbe541b7a28",
+ "rows": [
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/AddEntryButton.test.tsx",
+   "line": 6,
+   "before": "import AddEntryButton from '@/app/(resume)/builder/creation/_components/editor/AddEntryButton';",
+   "after": "import AddEntryButton from '@/modules/candidate-features/resume-builder/creation/_components/editor/AddEntryButton';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/adoptResumeEntriesAroundOpenForm.test.ts",
+   "line": 7,
+   "before": "import { adoptResumeEntriesAroundOpenForm as around, formHasDraft, mergeEdits } from \"@/app/(resume)/builder/creation/_utils/adoptResumeEntries\";",
+   "after": "import { adoptResumeEntriesAroundOpenForm as around, formHasDraft, mergeEdits } from \"@/modules/candidate-features/resume-builder/creation/_utils/adoptResumeEntries\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/adoptResumeEntriesAroundOpenForm.test.ts",
+   "line": 8,
+   "before": "import { entriesWithEditingInPlace } from \"@/app/(resume)/builder/creation/_utils/entryOrder\";",
+   "after": "import { entriesWithEditingInPlace } from \"@/modules/candidate-features/resume-builder/creation/_utils/entryOrder\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/AiImprovements.test.tsx",
+   "line": 15,
+   "before": "} from \"@/app/(resume)/builder/creation/_components/score/AiImprovements\";",
+   "after": "} from \"@/modules/candidate-features/resume-builder/creation/_components/score/AiImprovements\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/AiImprovements.test.tsx",
+   "line": 16,
+   "before": "import { applyBuilderScoreFix, type BuilderScoreBulkSuggestion, type BuilderScoreSuggestion } from \"@/api/resumeApi\";",
+   "after": "import { applyBuilderScoreFix, type BuilderScoreBulkSuggestion, type BuilderScoreSuggestion } from \"@/modules/candidate-features/resume-core/resumeApi\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/aiScoreReadiness.test.ts",
+   "line": 2,
+   "before": "import { getAiScoreReadiness, joinLabels } from \"@/app/(resume)/builder/creation/_utils/aiScoreReadiness\";",
+   "after": "import { getAiScoreReadiness, joinLabels } from \"@/modules/candidate-features/resume-builder/creation/_utils/aiScoreReadiness\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/AISuggestions.inlinePopover.test.tsx",
+   "line": 4,
+   "before": "import AISuggestions from '@/app/(resume)/builder/creation/_components/editor/AISuggestions';",
+   "after": "import AISuggestions from '@/modules/candidate-features/resume-builder/creation/_components/editor/AISuggestions';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/AISuggestions.inlinePopover.test.tsx",
+   "line": 5,
+   "before": "import { InlineEditorContext } from '@/app/(resume)/builder/creation/_components/editor/InlineEditorContext';",
+   "after": "import { InlineEditorContext } from '@/modules/candidate-features/resume-builder/creation/_components/editor/InlineEditorContext';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/AISuggestions.noDuplicateSelect.test.tsx",
+   "line": 16,
+   "before": "import AISuggestions from \"@/app/(resume)/builder/creation/_components/editor/AISuggestions\";",
+   "after": "import AISuggestions from \"@/modules/candidate-features/resume-builder/creation/_components/editor/AISuggestions\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/BlankValueDialog.multi.test.tsx",
+   "line": 8,
+   "before": "import BlankValueDialog from \"@/app/(resume)/builder/creation/_components/score/BlankValueDialog\";",
+   "after": "import BlankValueDialog from \"@/modules/candidate-features/resume-builder/creation/_components/score/BlankValueDialog\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/BuilderCreationHeaderEnhanced.test.tsx",
+   "line": 23,
+   "before": "import Header from \"@/app/(resume)/builder/creation/_components/Header\";",
+   "after": "import Header from \"@/modules/candidate-features/resume-builder/creation/_components/Header\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/BuilderCreationHeaderReturnTo.test.tsx",
+   "line": 26,
+   "before": "import Header from \"@/app/(resume)/builder/creation/_components/Header\";",
+   "after": "import Header from \"@/modules/candidate-features/resume-builder/creation/_components/Header\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/Certifications.deleteRace.test.tsx",
+   "line": 19,
+   "before": "import Certifications from \"@/app/(resume)/builder/creation/_components/editor/sections/Certifications\";",
+   "after": "import Certifications from \"@/modules/candidate-features/resume-builder/creation/_components/editor/sections/Certifications\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/Certifications.deleteRace.test.tsx",
+   "line": 20,
+   "before": "import { useResume } from \"@/app/(resume)/builder/creation/_context/ResumeContext\";",
+   "after": "import { useResume } from \"@/modules/candidate-features/resume-builder/creation/_context/ResumeContext\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/Certifications.deleteRace.test.tsx",
+   "line": 21,
+   "before": "import { useValidation } from \"@/app/(resume)/builder/creation/_hooks/useValidation\";",
+   "after": "import { useValidation } from \"@/modules/candidate-features/resume-builder/creation/_hooks/useValidation\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/Certifications.deleteRace.test.tsx",
+   "line": 22,
+   "before": "import { deleteResumeSectionItem } from \"@/api/resumeApi\";",
+   "after": "import { deleteResumeSectionItem } from \"@/modules/candidate-features/resume-core/resumeApi\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/Certifications.editKeepsOrder.test.tsx",
+   "line": 12,
+   "before": "import Certifications from \"@/app/(resume)/builder/creation/_components/editor/sections/Certifications\";",
+   "after": "import Certifications from \"@/modules/candidate-features/resume-builder/creation/_components/editor/sections/Certifications\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/Certifications.editKeepsOrder.test.tsx",
+   "line": 13,
+   "before": "import { useResume } from \"@/app/(resume)/builder/creation/_context/ResumeContext\";",
+   "after": "import { useResume } from \"@/modules/candidate-features/resume-builder/creation/_context/ResumeContext\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/Certifications.editKeepsOrder.test.tsx",
+   "line": 14,
+   "before": "import { useValidation } from \"@/app/(resume)/builder/creation/_hooks/useValidation\";",
+   "after": "import { useValidation } from \"@/modules/candidate-features/resume-builder/creation/_hooks/useValidation\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/Certifications.issueDate.test.tsx",
+   "line": 13,
+   "before": "import Certifications from \"@/app/(resume)/builder/creation/_components/editor/sections/Certifications\";",
+   "after": "import Certifications from \"@/modules/candidate-features/resume-builder/creation/_components/editor/sections/Certifications\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/Certifications.issueDate.test.tsx",
+   "line": 14,
+   "before": "import { useResume } from \"@/app/(resume)/builder/creation/_context/ResumeContext\";",
+   "after": "import { useResume } from \"@/modules/candidate-features/resume-builder/creation/_context/ResumeContext\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/Certifications.issueDate.test.tsx",
+   "line": 15,
+   "before": "import { useValidation } from \"@/app/(resume)/builder/creation/_hooks/useValidation\";",
+   "after": "import { useValidation } from \"@/modules/candidate-features/resume-builder/creation/_hooks/useValidation\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/CreationLayoutNavMemory.test.tsx",
+   "line": 26,
+   "before": "vi.mock(\"@/contexts/DashboardContext\", () => ({",
+   "after": "vi.mock(\"@/modules/b2c/dashboard/DashboardContext\", () => ({"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/CreationLayoutNavMemory.test.tsx",
+   "line": 39,
+   "before": "import { LAST_RESUME_PATH_KEY, recallResumePath } from \"@/lib/resumeNavMemory\";",
+   "after": "import { LAST_RESUME_PATH_KEY, recallResumePath } from \"@/modules/candidate-features/ats/store/resumeNavMemory\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/CustomSectionEditor.inlineLayout.test.tsx",
+   "line": 24,
+   "before": "import CustomSectionEditor from \"@/app/(resume)/builder/creation/_components/editor/CustomSectionEditor\";",
+   "after": "import CustomSectionEditor from \"@/modules/candidate-features/resume-builder/creation/_components/editor/CustomSectionEditor\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/DownloadModal.test.tsx",
+   "line": 4,
+   "before": "import DownloadModal from '@/app/(resume)/builder/start/_components/DownloadModal';",
+   "after": "import DownloadModal from '@/modules/candidate-features/resume-builder/start/_components/DownloadModal';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/EditorTab.awaitPendingSectionAutosave.test.ts",
+   "line": 16,
+   "before": "import { awaitPendingSectionAutosave } from \"@/app/(resume)/builder/creation/_components/editor/EditorTab\";",
+   "after": "import { awaitPendingSectionAutosave } from \"@/modules/candidate-features/resume-builder/creation/_components/editor/EditorTab\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/EditorTab.builderSaveRestoresRemovedSection.test.ts",
+   "line": 12,
+   "before": "import * as editor from \"@/app/(resume)/builder/creation/_components/editor/EditorTab\";",
+   "after": "import * as editor from \"@/modules/candidate-features/resume-builder/creation/_components/editor/EditorTab\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/EditorTab.builderSaveRestoresRemovedSection.test.ts",
+   "line": 18,
+   "before": "} from \"@/app/(resume)/builder/creation/_lib/sectionOrderStorage\";",
+   "after": "} from \"@/modules/candidate-features/resume-builder/creation/_lib/sectionOrderStorage\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/EditorTab.cancelStaleSectionAutosave.test.ts",
+   "line": 19,
+   "before": "import { handleStaleSectionAutosaveEvent } from \"@/app/(resume)/builder/creation/_components/editor/EditorTab\";",
+   "after": "import { handleStaleSectionAutosaveEvent } from \"@/modules/candidate-features/resume-builder/creation/_components/editor/EditorTab\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/EditorTab.enhancedCustomSectionsPersistence.test.ts",
+   "line": 11,
+   "before": "import { persistEnhancedCustomSections } from \"@/app/(resume)/builder/creation/_components/editor/EditorTab\";",
+   "after": "import { persistEnhancedCustomSections } from \"@/modules/candidate-features/resume-builder/creation/_components/editor/EditorTab\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/EditorTab.explicitSaveGuard.test.ts",
+   "line": 13,
+   "before": "import * as editor from \"@/app/(resume)/builder/creation/_components/editor/EditorTab\";",
+   "after": "import * as editor from \"@/modules/candidate-features/resume-builder/creation/_components/editor/EditorTab\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/EditorTab.explicitSaveGuard.test.ts",
+   "line": 14,
+   "before": "import { transformCustomSectionsForBackend } from \"@/api/resumeApi\";",
+   "after": "import { transformCustomSectionsForBackend } from \"@/modules/candidate-features/resume-core/resumeApi\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/EditorTab.inlineFocus.test.tsx",
+   "line": 28,
+   "before": "import EditorTab from \"@/app/(resume)/builder/creation/_components/editor/EditorTab\";",
+   "after": "import EditorTab from \"@/modules/candidate-features/resume-builder/creation/_components/editor/EditorTab\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/EditorTab.inlineFocus.test.tsx",
+   "line": 29,
+   "before": "import { useResume } from \"@/app/(resume)/builder/creation/_context/ResumeContext\";",
+   "after": "import { useResume } from \"@/modules/candidate-features/resume-builder/creation/_context/ResumeContext\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/EditorTab.isFieldRequiredForSection.test.ts",
+   "line": 6,
+   "before": "import { isFieldRequiredForSection } from \"@/app/(resume)/builder/creation/_components/editor/EditorTab\";",
+   "after": "import { isFieldRequiredForSection } from \"@/modules/candidate-features/resume-builder/creation/_components/editor/EditorTab\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/EditorTab.modalMountKey.test.tsx",
+   "line": 15,
+   "before": "import { useModalMountVersion } from \"@/app/(resume)/builder/creation/_hooks/useModalMountVersion\";",
+   "after": "import { useModalMountVersion } from \"@/modules/candidate-features/resume-builder/creation/_hooks/useModalMountVersion\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/EditorTab.reloadKeepsDraft.test.tsx",
+   "line": 25,
+   "before": "import EditorTab from \"@/app/(resume)/builder/creation/_components/editor/EditorTab\";",
+   "after": "import EditorTab from \"@/modules/candidate-features/resume-builder/creation/_components/editor/EditorTab\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/EditorTab.reloadKeepsDraft.test.tsx",
+   "line": 26,
+   "before": "import { useResume } from \"@/app/(resume)/builder/creation/_context/ResumeContext\";",
+   "after": "import { useResume } from \"@/modules/candidate-features/resume-builder/creation/_context/ResumeContext\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/EditorTab.saveTickRule.test.tsx",
+   "line": 28,
+   "before": "import EditorTab from \"@/app/(resume)/builder/creation/_components/editor/EditorTab\";",
+   "after": "import EditorTab from \"@/modules/candidate-features/resume-builder/creation/_components/editor/EditorTab\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/EditorTab.saveTickRule.test.tsx",
+   "line": 29,
+   "before": "import { useResume } from \"@/app/(resume)/builder/creation/_context/ResumeContext\";",
+   "after": "import { useResume } from \"@/modules/candidate-features/resume-builder/creation/_context/ResumeContext\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/EditorTab.saveTickRule.test.tsx",
+   "line": 31,
+   "before": "import { updateResume } from \"@/api/resumeApi\";",
+   "after": "import { updateResume } from \"@/modules/candidate-features/resume-core/resumeApi\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/EditorTab.sectionMenu.test.tsx",
+   "line": 23,
+   "before": "import EditorTab from \"@/app/(resume)/builder/creation/_components/editor/EditorTab\";",
+   "after": "import EditorTab from \"@/modules/candidate-features/resume-builder/creation/_components/editor/EditorTab\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/EditorTab.sectionMenu.test.tsx",
+   "line": 24,
+   "before": "import { useResume } from \"@/app/(resume)/builder/creation/_context/ResumeContext\";",
+   "after": "import { useResume } from \"@/modules/candidate-features/resume-builder/creation/_context/ResumeContext\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/EditorTab.sectionMenu.test.tsx",
+   "line": 25,
+   "before": "import { deleteResumeSection } from \"@/api/resumeApi\";",
+   "after": "import { deleteResumeSection } from \"@/modules/candidate-features/resume-core/resumeApi\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/EditorTab.sectionMenu.test.tsx",
+   "line": 26,
+   "before": "import { peekSectionTitles } from \"@/app/(resume)/builder/creation/_lib/sectionTitleStorage\";",
+   "after": "import { peekSectionTitles } from \"@/modules/candidate-features/resume-builder/creation/_lib/sectionTitleStorage\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/EditorTab.sectionMenu.test.tsx",
+   "line": 27,
+   "before": "import { applyTemplateSectionOrder, saveHiddenLayout, saveSectionOrder, setSectionRemoved } from \"@/app/(resume)/builder/creation/_lib/sectionOrderStorage\";",
+   "after": "import { applyTemplateSectionOrder, saveHiddenLayout, saveSectionOrder, setSectionRemoved } from \"@/modules/candidate-features/resume-builder/creation/_lib/sectionOrderStorage\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/EditorTab.shouldAutoSaveProfessionalSummary.test.ts",
+   "line": 17,
+   "before": "import { shouldAutoSaveProfessionalSummary } from \"@/app/(resume)/builder/creation/_components/editor/EditorTab\";",
+   "after": "import { shouldAutoSaveProfessionalSummary } from \"@/modules/candidate-features/resume-builder/creation/_components/editor/EditorTab\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/EditorTab.skillAddedConfirm.test.tsx",
+   "line": 57,
+   "before": "import EditorTab from \"@/app/(resume)/builder/creation/_components/editor/EditorTab\";",
+   "after": "import EditorTab from \"@/modules/candidate-features/resume-builder/creation/_components/editor/EditorTab\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/EditorTab.skillAddedConfirm.test.tsx",
+   "line": 58,
+   "before": "import { announceSkillAdded } from \"@/app/(resume)/builder/creation/_utils/skillAddedEvent\";",
+   "after": "import { announceSkillAdded } from \"@/modules/candidate-features/resume-builder/creation/_utils/skillAddedEvent\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/Education.cgpaToPercentage.test.ts",
+   "line": 11,
+   "before": "import { scoreAsPercentage, convertScoreValue, validateScoreValue } from \"@/app/(resume)/builder/creation/_components/editor/sections/Education\";",
+   "after": "import { scoreAsPercentage, convertScoreValue, validateScoreValue } from \"@/modules/candidate-features/resume-builder/creation/_components/editor/sections/Education\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/Education.fixedEndYearSurvivesTemplateSwitch.test.tsx",
+   "line": 48,
+   "before": "import { ResumeProvider, useResume } from \"@/app/(resume)/builder/creation/_context/ResumeContext\";",
+   "after": "import { ResumeProvider, useResume } from \"@/modules/candidate-features/resume-builder/creation/_context/ResumeContext\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/Education.fixedEndYearSurvivesTemplateSwitch.test.tsx",
+   "line": 49,
+   "before": "import Certifications from \"@/app/(resume)/builder/creation/_components/editor/sections/Certifications\";",
+   "after": "import Certifications from \"@/modules/candidate-features/resume-builder/creation/_components/editor/sections/Certifications\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/Education.fixedEndYearSurvivesTemplateSwitch.test.tsx",
+   "line": 50,
+   "before": "import Education from \"@/app/(resume)/builder/creation/_components/editor/sections/Education\";",
+   "after": "import Education from \"@/modules/candidate-features/resume-builder/creation/_components/editor/sections/Education\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/Education.fixedEndYearSurvivesTemplateSwitch.test.tsx",
+   "line": 51,
+   "before": "import { applyFix, getEnhancedResume } from \"@/api/enhancerApi\";",
+   "after": "import { applyFix, getEnhancedResume } from \"@/modules/candidate-features/enhancer/enhancerApi\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/Education.lastEntryDelete.test.tsx",
+   "line": 11,
+   "before": "import Education from \"@/app/(resume)/builder/creation/_components/editor/sections/Education\";",
+   "after": "import Education from \"@/modules/candidate-features/resume-builder/creation/_components/editor/sections/Education\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/Education.lastEntryDelete.test.tsx",
+   "line": 12,
+   "before": "import { useResume } from \"@/app/(resume)/builder/creation/_context/ResumeContext\";",
+   "after": "import { useResume } from \"@/modules/candidate-features/resume-builder/creation/_context/ResumeContext\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/Education.lastEntryDelete.test.tsx",
+   "line": 13,
+   "before": "import { useValidation } from \"@/app/(resume)/builder/creation/_hooks/useValidation\";",
+   "after": "import { useValidation } from \"@/modules/candidate-features/resume-builder/creation/_hooks/useValidation\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/Education.lastEntryDelete.test.tsx",
+   "line": 14,
+   "before": "import { deleteResumeSectionItem } from \"@/api/resumeApi\";",
+   "after": "import { deleteResumeSectionItem } from \"@/modules/candidate-features/resume-core/resumeApi\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/Education.lastEntryDelete.test.tsx",
+   "line": 15,
+   "before": "import { deleteSectionItemFromEnhancedResume } from \"@/api/enhancerApi\";",
+   "after": "import { deleteSectionItemFromEnhancedResume } from \"@/modules/candidate-features/enhancer/enhancerApi\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/EmptyState.test.tsx",
+   "line": 4,
+   "before": "import EmptyState from '@/app/(resume)/builder/start/_components/EmptyState';",
+   "after": "import EmptyState from '@/modules/candidate-features/resume-builder/start/_components/EmptyState';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/EmptyState.test.tsx",
+   "line": 5,
+   "before": "import { createResumeWithAuth, getAllResumesUnified } from '@/api/resumeApi';",
+   "after": "import { createResumeWithAuth, getAllResumesUnified } from '@/modules/candidate-features/resume-core/resumeApi';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/GeneratingLabel.test.tsx",
+   "line": 4,
+   "before": "import GeneratingLabel from '@/app/(resume)/builder/creation/_components/editor/GeneratingLabel';",
+   "after": "import GeneratingLabel from '@/modules/candidate-features/resume-builder/creation/_components/editor/GeneratingLabel';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ImprovementGroups.lastFix.test.tsx",
+   "line": 4,
+   "before": "import { ImprovementGroups } from \"@/app/(resume)/builder/creation/_components/score/ScoreTab\";",
+   "after": "import { ImprovementGroups } from \"@/modules/candidate-features/resume-builder/creation/_components/score/ScoreTab\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/Interests.saveEnforcesMarkedFields.test.tsx",
+   "line": 24,
+   "before": "import Interests from \"@/app/(resume)/builder/creation/_components/editor/sections/Interests\";",
+   "after": "import Interests from \"@/modules/candidate-features/resume-builder/creation/_components/editor/sections/Interests\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/Interests.saveEnforcesMarkedFields.test.tsx",
+   "line": 25,
+   "before": "import { REQUIRED_ENTRY_FIELDS } from \"@/app/(resume)/builder/creation/_utils/sectionPayloadKeys\";",
+   "after": "import { REQUIRED_ENTRY_FIELDS } from \"@/modules/candidate-features/resume-builder/creation/_utils/sectionPayloadKeys\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/JobMatchTab.test.tsx",
+   "line": 4,
+   "before": "import JobMatchTab from '@/app/(resume)/builder/creation/_components/job/JobMatchTab';",
+   "after": "import JobMatchTab from '@/modules/candidate-features/resume-builder/creation/_components/job/JobMatchTab';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/JobMatchTab.test.tsx",
+   "line": 5,
+   "before": "import FindMatchingJobsPanel from '@/app/(resume)/builder/creation/_components/job/FindMatchingJobsPanel';",
+   "after": "import FindMatchingJobsPanel from '@/modules/candidate-features/resume-builder/creation/_components/job/FindMatchingJobsPanel';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/JobMatchTab.test.tsx",
+   "line": 6,
+   "before": "import { getSmartMatchedJobs } from '@/api/jobsApi';",
+   "after": "import { getSmartMatchedJobs } from '@/modules/candidate-features/resume-core/doors/jobsApi';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/PersonalInfo.emailEditable.test.tsx",
+   "line": 18,
+   "before": "import PersonalInfo from '@/app/(resume)/builder/creation/_components/editor/sections/PersonalInfo';",
+   "after": "import PersonalInfo from '@/modules/candidate-features/resume-builder/creation/_components/editor/sections/PersonalInfo';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/PreviewPanel.blankEntries.test.tsx",
+   "line": 9,
+   "before": "import PreviewPanel from \"@/app/(resume)/builder/creation/_components/PreviewPanel\";",
+   "after": "import PreviewPanel from \"@/modules/candidate-features/resume-builder/creation/_components/PreviewPanel\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/PreviewPanel.blankEntries.test.tsx",
+   "line": 10,
+   "before": "import { useResume } from \"@/app/(resume)/builder/creation/_context/ResumeContext\";",
+   "after": "import { useResume } from \"@/modules/candidate-features/resume-builder/creation/_context/ResumeContext\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/PreviewPanel.blankEntries.test.tsx",
+   "line": 11,
+   "before": "import { withoutBlankEntries } from \"@/utils/blankEntries\";",
+   "after": "import { withoutBlankEntries } from \"@/modules/candidate-features/resume-core/blankEntries\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/PreviewPanel.editorMainSections.test.tsx",
+   "line": 4,
+   "before": "import { downloadResume } from \"@/api/resumeApi\";",
+   "after": "import { downloadResume } from \"@/modules/candidate-features/resume-core/resumeApi\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/PreviewPanel.editorMainSections.test.tsx",
+   "line": 56,
+   "before": "import PreviewPanel from \"@/app/(resume)/builder/creation/_components/PreviewPanel\";",
+   "after": "import PreviewPanel from \"@/modules/candidate-features/resume-builder/creation/_components/PreviewPanel\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/PreviewPanel.fixedHighlight.test.tsx",
+   "line": 9,
+   "before": "import PreviewPanel from \"@/app/(resume)/builder/creation/_components/PreviewPanel\";",
+   "after": "import PreviewPanel from \"@/modules/candidate-features/resume-builder/creation/_components/PreviewPanel\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/PreviewPanel.fixedHighlight.test.tsx",
+   "line": 10,
+   "before": "import { useResume } from \"@/app/(resume)/builder/creation/_context/ResumeContext\";",
+   "after": "import { useResume } from \"@/modules/candidate-features/resume-builder/creation/_context/ResumeContext\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/PreviewPanel.fixedHighlight.test.tsx",
+   "line": 11,
+   "before": "import { resetFixedTextBaselines } from \"@/app/(resume)/builder/creation/_hooks/useFixedTextHighlights\";",
+   "after": "import { resetFixedTextBaselines } from \"@/modules/candidate-features/resume-builder/creation/_hooks/useFixedTextHighlights\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/PreviewPanel.fixedHighlight.test.tsx",
+   "line": 12,
+   "before": "import { markPreviewSection, previewSectionKey } from \"@/app/(resume)/templates/_utils/previewSectionMarker\";",
+   "after": "import { markPreviewSection, previewSectionKey } from \"@/modules/candidate-features/resume-builder/templates/_utils/previewSectionMarker\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/PreviewPanel.fixedHighlight.test.tsx",
+   "line": 316,
+   "before": "    const { findHighlightRanges, diffTextUnits } = await import(\"@/app/(resume)/builder/creation/_utils/fixedTextHighlight\");",
+   "after": "    const { findHighlightRanges, diffTextUnits } = await import(\"@/modules/candidate-features/resume-builder/creation/_utils/fixedTextHighlight\");"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/PreviewPanel.scoreFreshness.test.tsx",
+   "line": 3,
+   "before": "import { selectPreviewScore } from \"@/app/(resume)/builder/creation/_components/PreviewPanel\";",
+   "after": "import { selectPreviewScore } from \"@/modules/candidate-features/resume-builder/creation/_components/PreviewPanel\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/PreviewPanel.scoreFreshness.test.tsx",
+   "line": 4,
+   "before": "import { ScoreProvider, useScore } from \"@/app/(resume)/builder/creation/_context/ScoreContext\";",
+   "after": "import { ScoreProvider, useScore } from \"@/modules/candidate-features/resume-builder/creation/_context/ScoreContext\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/PreviewPanel.secondaryPreview.test.tsx",
+   "line": 8,
+   "before": "import PreviewPanel from \"@/app/(resume)/builder/creation/_components/PreviewPanel\";",
+   "after": "import PreviewPanel from \"@/modules/candidate-features/resume-builder/creation/_components/PreviewPanel\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/PreviewPanel.secondaryPreview.test.tsx",
+   "line": 9,
+   "before": "import { useResume } from \"@/app/(resume)/builder/creation/_context/ResumeContext\";",
+   "after": "import { useResume } from \"@/modules/candidate-features/resume-builder/creation/_context/ResumeContext\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/PreviewPanel.secondaryPreview.test.tsx",
+   "line": 10,
+   "before": "import { resetFixedTextBaselines } from \"@/app/(resume)/builder/creation/_hooks/useFixedTextHighlights\";",
+   "after": "import { resetFixedTextBaselines } from \"@/modules/candidate-features/resume-builder/creation/_hooks/useFixedTextHighlights\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/PreviewPanel.secondaryPreview.test.tsx",
+   "line": 11,
+   "before": "import { clearBuilderFixUnits, setBuilderFixUnits } from \"@/app/(resume)/builder/creation/_lib/builderFixHighlights\";",
+   "after": "import { clearBuilderFixUnits, setBuilderFixUnits } from \"@/modules/candidate-features/resume-builder/creation/_lib/builderFixHighlights\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/PreviewPanel.sectionTitles.test.tsx",
+   "line": 9,
+   "before": "import { downloadResume } from \"@/api/resumeApi\";",
+   "after": "import { downloadResume } from \"@/modules/candidate-features/resume-core/resumeApi\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/PreviewPanel.sectionTitles.test.tsx",
+   "line": 10,
+   "before": "import { downloadEnhancedResume } from \"@/api/enhancerApi\";",
+   "after": "import { downloadEnhancedResume } from \"@/modules/candidate-features/enhancer/enhancerApi\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/PreviewPanel.sectionTitles.test.tsx",
+   "line": 75,
+   "before": "import PreviewPanel from \"@/app/(resume)/builder/creation/_components/PreviewPanel\";",
+   "after": "import PreviewPanel from \"@/modules/candidate-features/resume-builder/creation/_components/PreviewPanel\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/PreviewPanel.sectionTitles.test.tsx",
+   "line": 76,
+   "before": "import { saveSectionTitles } from \"@/app/(resume)/builder/creation/_lib/sectionTitleStorage\";",
+   "after": "import { saveSectionTitles } from \"@/modules/candidate-features/resume-builder/creation/_lib/sectionTitleStorage\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ProfessionalSummary.careerLevelRequired.test.tsx",
+   "line": 49,
+   "before": "import { ResumeProvider, useResume } from \"@/app/(resume)/builder/creation/_context/ResumeContext\";",
+   "after": "import { ResumeProvider, useResume } from \"@/modules/candidate-features/resume-builder/creation/_context/ResumeContext\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ProfessionalSummary.careerLevelRequired.test.tsx",
+   "line": 50,
+   "before": "import { getEnhancedResume } from \"@/api/enhancerApi\";",
+   "after": "import { getEnhancedResume } from \"@/modules/candidate-features/enhancer/enhancerApi\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ProfessionalSummary.careerLevelRequired.test.tsx",
+   "line": 51,
+   "before": "import ProfessionalSummary from \"@/app/(resume)/builder/creation/_components/editor/sections/ProfessionalSummary\";",
+   "after": "import ProfessionalSummary from \"@/modules/candidate-features/resume-builder/creation/_components/editor/sections/ProfessionalSummary\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ProfessionalSummary.charLimit.test.tsx",
+   "line": 29,
+   "before": "import { ResumeProvider, useResume } from \"@/app/(resume)/builder/creation/_context/ResumeContext\";",
+   "after": "import { ResumeProvider, useResume } from \"@/modules/candidate-features/resume-builder/creation/_context/ResumeContext\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ProfessionalSummary.charLimit.test.tsx",
+   "line": 30,
+   "before": "import { getEnhancedResume } from \"@/api/enhancerApi\";",
+   "after": "import { getEnhancedResume } from \"@/modules/candidate-features/enhancer/enhancerApi\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ProfessionalSummary.charLimit.test.tsx",
+   "line": 32,
+   "before": "import ProfessionalSummary from \"@/app/(resume)/builder/creation/_components/editor/sections/ProfessionalSummary\";",
+   "after": "import ProfessionalSummary from \"@/modules/candidate-features/resume-builder/creation/_components/editor/sections/ProfessionalSummary\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ProfessionalSummary.noLivePreviewBeforeSummary.test.tsx",
+   "line": 41,
+   "before": "import { ResumeProvider, useResume } from \"@/app/(resume)/builder/creation/_context/ResumeContext\";",
+   "after": "import { ResumeProvider, useResume } from \"@/modules/candidate-features/resume-builder/creation/_context/ResumeContext\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ProfessionalSummary.noLivePreviewBeforeSummary.test.tsx",
+   "line": 42,
+   "before": "import { getEnhancedResume } from \"@/api/enhancerApi\";",
+   "after": "import { getEnhancedResume } from \"@/modules/candidate-features/enhancer/enhancerApi\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ProfessionalSummary.noLivePreviewBeforeSummary.test.tsx",
+   "line": 43,
+   "before": "import ProfessionalSummary from \"@/app/(resume)/builder/creation/_components/editor/sections/ProfessionalSummary\";",
+   "after": "import ProfessionalSummary from \"@/modules/candidate-features/resume-builder/creation/_components/editor/sections/ProfessionalSummary\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ProfessionalSummary.suggestionIsParagraph.test.tsx",
+   "line": 43,
+   "before": "import { ResumeProvider, useResume } from \"@/app/(resume)/builder/creation/_context/ResumeContext\";",
+   "after": "import { ResumeProvider, useResume } from \"@/modules/candidate-features/resume-builder/creation/_context/ResumeContext\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ProfessionalSummary.suggestionIsParagraph.test.tsx",
+   "line": 44,
+   "before": "import { getEnhancedResume } from \"@/api/enhancerApi\";",
+   "after": "import { getEnhancedResume } from \"@/modules/candidate-features/enhancer/enhancerApi\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ProfessionalSummary.suggestionIsParagraph.test.tsx",
+   "line": 45,
+   "before": "import ProfessionalSummary from \"@/app/(resume)/builder/creation/_components/editor/sections/ProfessionalSummary\";",
+   "after": "import ProfessionalSummary from \"@/modules/candidate-features/resume-builder/creation/_components/editor/sections/ProfessionalSummary\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ProfessionalSummary.suggestionIsParagraph.test.tsx",
+   "line": 109,
+   "before": "    const { setSuggestionParagraph } = await import(\"@/app/(resume)/builder/creation/_lib/appendSuggestionBullet\");",
+   "after": "    const { setSuggestionParagraph } = await import(\"@/modules/candidate-features/resume-builder/creation/_lib/appendSuggestionBullet\");"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ProfessionalSummary.tailorPopup.test.tsx",
+   "line": 43,
+   "before": "import { ResumeProvider, useResume } from \"@/app/(resume)/builder/creation/_context/ResumeContext\";",
+   "after": "import { ResumeProvider, useResume } from \"@/modules/candidate-features/resume-builder/creation/_context/ResumeContext\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ProfessionalSummary.tailorPopup.test.tsx",
+   "line": 44,
+   "before": "import { getEnhancedResume } from \"@/api/enhancerApi\";",
+   "after": "import { getEnhancedResume } from \"@/modules/candidate-features/enhancer/enhancerApi\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ProfessionalSummary.tailorPopup.test.tsx",
+   "line": 45,
+   "before": "import ProfessionalSummary from \"@/app/(resume)/builder/creation/_components/editor/sections/ProfessionalSummary\";",
+   "after": "import ProfessionalSummary from \"@/modules/candidate-features/resume-builder/creation/_components/editor/sections/ProfessionalSummary\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/Projects.newEntryId.test.tsx",
+   "line": 14,
+   "before": "import Projects from \"@/app/(resume)/builder/creation/_components/editor/sections/Projects\";",
+   "after": "import Projects from \"@/modules/candidate-features/resume-builder/creation/_components/editor/sections/Projects\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/Projects.newEntryId.test.tsx",
+   "line": 15,
+   "before": "import { useResume } from \"@/app/(resume)/builder/creation/_context/ResumeContext\";",
+   "after": "import { useResume } from \"@/modules/candidate-features/resume-builder/creation/_context/ResumeContext\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ResumeBuilderPage.test.tsx",
+   "line": 6,
+   "before": "import { useResume } from '@/app/(resume)/builder/creation/_context/ResumeContext';",
+   "after": "import { useResume } from '@/modules/candidate-features/resume-builder/creation/_context/ResumeContext';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ResumeBuilderPage.test.tsx",
+   "line": 33,
+   "before": "vi.mock('@/app/(resume)/builder/creation/_components/Header', () => ({",
+   "after": "vi.mock('@/modules/candidate-features/resume-builder/creation/_components/Header', () => ({"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ResumeCard.test.tsx",
+   "line": 4,
+   "before": "import ResumeCard from '@/app/(resume)/builder/start/_components/ResumeCard';",
+   "after": "import ResumeCard from '@/modules/candidate-features/resume-builder/start/_components/ResumeCard';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ResumeCard.test.tsx",
+   "line": 5,
+   "before": "import { computeResumeCompletion, atsTone, readEnhancedTargetRole } from '@/app/(resume)/builder/start/_components/resumeCompletion';",
+   "after": "import { computeResumeCompletion, atsTone, readEnhancedTargetRole } from '@/modules/candidate-features/resume-builder/start/_components/resumeCompletion';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ResumeContext.achievementsLocalEntry.test.tsx",
+   "line": 45,
+   "before": "import { ResumeProvider, useResume } from \"@/app/(resume)/builder/creation/_context/ResumeContext\";",
+   "after": "import { ResumeProvider, useResume } from \"@/modules/candidate-features/resume-builder/creation/_context/ResumeContext\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ResumeContext.achievementsLocalEntry.test.tsx",
+   "line": 46,
+   "before": "import { getEnhancedResume, updateEnhancedResume } from \"@/api/enhancerApi\";",
+   "after": "import { getEnhancedResume, updateEnhancedResume } from \"@/modules/candidate-features/enhancer/enhancerApi\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ResumeContext.achievementsNoDuplicate.test.tsx",
+   "line": 52,
+   "before": "import { ResumeProvider, useResume } from \"@/app/(resume)/builder/creation/_context/ResumeContext\";",
+   "after": "import { ResumeProvider, useResume } from \"@/modules/candidate-features/resume-builder/creation/_context/ResumeContext\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ResumeContext.achievementsNoDuplicate.test.tsx",
+   "line": 53,
+   "before": "import { getEnhancedResume, updateEnhancedResume } from \"@/api/enhancerApi\";",
+   "after": "import { getEnhancedResume, updateEnhancedResume } from \"@/modules/candidate-features/enhancer/enhancerApi\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ResumeContext.enhancerFixesSurviveTemplateSwitch.test.tsx",
+   "line": 36,
+   "before": "import { ResumeProvider, useResume } from \"@/app/(resume)/builder/creation/_context/ResumeContext\";",
+   "after": "import { ResumeProvider, useResume } from \"@/modules/candidate-features/resume-builder/creation/_context/ResumeContext\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ResumeContext.enhancerFixesSurviveTemplateSwitch.test.tsx",
+   "line": 37,
+   "before": "import { applyFix, getEnhancedResume } from \"@/api/enhancerApi\";",
+   "after": "import { applyFix, getEnhancedResume } from \"@/modules/candidate-features/enhancer/enhancerApi\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ResumeContext.explicitSaveNoDuplicate.test.tsx",
+   "line": 47,
+   "before": "import { ResumeProvider, useResume } from \"@/app/(resume)/builder/creation/_context/ResumeContext\";",
+   "after": "import { ResumeProvider, useResume } from \"@/modules/candidate-features/resume-builder/creation/_context/ResumeContext\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ResumeContext.explicitSaveNoDuplicate.test.tsx",
+   "line": 48,
+   "before": "import { getEnhancedResume, updateEnhancedResume } from \"@/api/enhancerApi\";",
+   "after": "import { getEnhancedResume, updateEnhancedResume } from \"@/modules/candidate-features/enhancer/enhancerApi\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ResumeContext.reloadFromServer.test.tsx",
+   "line": 26,
+   "before": "import { ResumeProvider, useResume } from \"@/app/(resume)/builder/creation/_context/ResumeContext\";",
+   "after": "import { ResumeProvider, useResume } from \"@/modules/candidate-features/resume-builder/creation/_context/ResumeContext\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ResumeContext.reloadFromServer.test.tsx",
+   "line": 27,
+   "before": "import { getResumeById } from \"@/api/resumeApi\";",
+   "after": "import { getResumeById } from \"@/modules/candidate-features/resume-core/resumeApi\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ResumeContext.reloadRestoresOptionalSections.test.tsx",
+   "line": 26,
+   "before": "import { ResumeProvider, useResume } from \"@/app/(resume)/builder/creation/_context/ResumeContext\";",
+   "after": "import { ResumeProvider, useResume } from \"@/modules/candidate-features/resume-builder/creation/_context/ResumeContext\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ResumeContext.reloadRestoresOptionalSections.test.tsx",
+   "line": 27,
+   "before": "import { getEnhancedResume } from \"@/api/enhancerApi\";",
+   "after": "import { getEnhancedResume } from \"@/modules/candidate-features/enhancer/enhancerApi\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ResumeContext.reloadRestoresOptionalSections.test.tsx",
+   "line": 28,
+   "before": "import { saveSectionOrder } from \"@/app/(resume)/builder/creation/_lib/sectionOrderStorage\";",
+   "after": "import { saveSectionOrder } from \"@/modules/candidate-features/resume-builder/creation/_lib/sectionOrderStorage\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ResumeContext.resumeSwitchBaseline.test.tsx",
+   "line": 31,
+   "before": "import { ResumeProvider, useResume } from \"@/app/(resume)/builder/creation/_context/ResumeContext\";",
+   "after": "import { ResumeProvider, useResume } from \"@/modules/candidate-features/resume-builder/creation/_context/ResumeContext\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ResumeContext.resumeSwitchBaseline.test.tsx",
+   "line": 32,
+   "before": "import { useChangedTextHighlights, resetChangedTextBaselines } from \"@/app/(resume)/builder/creation/_hooks/useChangedTextHighlights\";",
+   "after": "import { useChangedTextHighlights, resetChangedTextBaselines } from \"@/modules/candidate-features/resume-builder/creation/_hooks/useChangedTextHighlights\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ResumeContext.resumeSwitchBaseline.test.tsx",
+   "line": 33,
+   "before": "import { getEnhancedResume } from \"@/api/enhancerApi\";",
+   "after": "import { getEnhancedResume } from \"@/modules/candidate-features/enhancer/enhancerApi\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ResumeContext.resumeSwitchBaseline.test.tsx",
+   "line": 34,
+   "before": "import { collectTextUnits, unitKey } from \"@/app/(resume)/builder/creation/_utils/fixedTextHighlight\";",
+   "after": "import { collectTextUnits, unitKey } from \"@/modules/candidate-features/resume-builder/creation/_utils/fixedTextHighlight\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ResumeContext.resumeSwitchBaseline.test.tsx",
+   "line": 35,
+   "before": "import { hashUnitKey } from \"@/app/(resume)/builder/creation/_utils/changedTextBaselines\";",
+   "after": "import { hashUnitKey } from \"@/modules/candidate-features/resume-builder/creation/_utils/changedTextBaselines\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ResumeContext.sectionOrder.test.tsx",
+   "line": 33,
+   "before": "import { ResumeProvider, useResume } from \"@/app/(resume)/builder/creation/_context/ResumeContext\";",
+   "after": "import { ResumeProvider, useResume } from \"@/modules/candidate-features/resume-builder/creation/_context/ResumeContext\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ResumeContext.sectionOrder.test.tsx",
+   "line": 34,
+   "before": "import { getResumeById } from \"@/api/resumeApi\";",
+   "after": "import { getResumeById } from \"@/modules/candidate-features/resume-core/resumeApi\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ResumeContext.sectionOrder.test.tsx",
+   "line": 44,
+   "before": "} from \"@/app/(resume)/builder/creation/_lib/sectionOrderStorage\";",
+   "after": "} from \"@/modules/candidate-features/resume-builder/creation/_lib/sectionOrderStorage\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ResumeContext.test.tsx",
+   "line": 10,
+   "before": "} from '@/app/(resume)/builder/creation/_context/ResumeContext';",
+   "after": "} from '@/modules/candidate-features/resume-builder/creation/_context/ResumeContext';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ResumeContext.test.tsx",
+   "line": 11,
+   "before": "import { getResumeById, getDefaultTemplate } from '@/api/resumeApi';",
+   "after": "import { getResumeById, getDefaultTemplate } from '@/modules/candidate-features/resume-core/resumeApi';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ResumeContext.test.tsx",
+   "line": 12,
+   "before": "import { getEnhancedResume, applyFix, deleteFix, addSkillToEnhancedResume } from '@/api/enhancerApi';",
+   "after": "import { getEnhancedResume, applyFix, deleteFix, addSkillToEnhancedResume } from '@/modules/candidate-features/enhancer/enhancerApi';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ResumeContext.test.tsx",
+   "line": 13,
+   "before": "import { httpClient } from '@/lib/http';",
+   "after": "import { httpClient } from '@/modules/foundation/http/http';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ResumeContext.yearsSurviveTemplateSwitch.test.tsx",
+   "line": 24,
+   "before": "import { ResumeProvider, useResume } from \"@/app/(resume)/builder/creation/_context/ResumeContext\";",
+   "after": "import { ResumeProvider, useResume } from \"@/modules/candidate-features/resume-builder/creation/_context/ResumeContext\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ResumeContext.yearsSurviveTemplateSwitch.test.tsx",
+   "line": 25,
+   "before": "import { getEnhancedResume } from \"@/api/enhancerApi\";",
+   "after": "import { getEnhancedResume } from \"@/modules/candidate-features/enhancer/enhancerApi\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ResumeListPage.test.tsx",
+   "line": 11,
+   "before": "} from '@/api/resumeApi';",
+   "after": "} from '@/modules/candidate-features/resume-core/resumeApi';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ResumeListPage.test.tsx",
+   "line": 12,
+   "before": "import { getProfile } from '@/api/userApi';",
+   "after": "import { getProfile } from '@/modules/candidate-features/profile/userApi';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ResumeListPage.test.tsx",
+   "line": 13,
+   "before": "import { downloadEnhancedResume, getEnhancedResume } from '@/api/enhancerApi';",
+   "after": "import { downloadEnhancedResume, getEnhancedResume } from '@/modules/candidate-features/enhancer/enhancerApi';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ResumeListPage.test.tsx",
+   "line": 15,
+   "before": "import { computePreviewScore } from '@/app/(resume)/builder/creation/_lib/computePreviewScore';",
+   "after": "import { computePreviewScore } from '@/modules/candidate-features/resume-builder/creation/_lib/computePreviewScore';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ResumeListPage.test.tsx",
+   "line": 16,
+   "before": "import { enhancedReadBudget } from '@/app/(resume)/builder/start/_components/enhancedReadQueue';",
+   "after": "import { enhancedReadBudget } from '@/modules/candidate-features/resume-builder/start/_components/enhancedReadQueue';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ResumeListPage.test.tsx",
+   "line": 17,
+   "before": "import { STYLE_CATALOGUES } from '@/app/(resume)/builder/creation/_utils/templateStyles';",
+   "after": "import { STYLE_CATALOGUES } from '@/modules/candidate-features/resume-builder/creation/_utils/templateStyles';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ResumeListPage.test.tsx",
+   "line": 18,
+   "before": "import { saveHiddenLayout, saveSectionOrder, setSectionRemoved } from '@/app/(resume)/builder/creation/_lib/sectionOrderStorage';",
+   "after": "import { saveHiddenLayout, saveSectionOrder, setSectionRemoved } from '@/modules/candidate-features/resume-builder/creation/_lib/sectionOrderStorage';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ResumeListPage.test.tsx",
+   "line": 19,
+   "before": "import { saveSectionTitles } from '@/app/(resume)/builder/creation/_lib/sectionTitleStorage';",
+   "after": "import { saveSectionTitles } from '@/modules/candidate-features/resume-builder/creation/_lib/sectionTitleStorage';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ResumeListPage.test.tsx",
+   "line": 144,
+   "before": "vi.mock('@/components/SignUpModal', () => ({",
+   "after": "vi.mock('@/modules/foundation/session-ui/SignUpModal', () => ({"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ResumeListPage.test.tsx",
+   "line": 419,
+   "before": "    const { getEnhancedResume } = await import('@/api/enhancerApi');",
+   "after": "    const { getEnhancedResume } = await import('@/modules/candidate-features/enhancer/enhancerApi');"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ResumeListPage.test.tsx",
+   "line": 447,
+   "before": "    const { getEnhancedResume } = await import('@/api/enhancerApi');",
+   "after": "    const { getEnhancedResume } = await import('@/modules/candidate-features/enhancer/enhancerApi');"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ResumeListPage.test.tsx",
+   "line": 469,
+   "before": "    const { getEnhancedResume } = await import('@/api/enhancerApi');",
+   "after": "    const { getEnhancedResume } = await import('@/modules/candidate-features/enhancer/enhancerApi');"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ResumeListPage.test.tsx",
+   "line": 488,
+   "before": "    const { getEnhancedResume } = await import('@/api/enhancerApi');",
+   "after": "    const { getEnhancedResume } = await import('@/modules/candidate-features/enhancer/enhancerApi');"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ResumeListPage.test.tsx",
+   "line": 503,
+   "before": "    const { getEnhancedResume } = await import('@/api/enhancerApi');",
+   "after": "    const { getEnhancedResume } = await import('@/modules/candidate-features/enhancer/enhancerApi');"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ResumeListPage.test.tsx",
+   "line": 528,
+   "before": "    const { getEnhancedResume } = await import('@/api/enhancerApi');",
+   "after": "    const { getEnhancedResume } = await import('@/modules/candidate-features/enhancer/enhancerApi');"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ResumeListPage.test.tsx",
+   "line": 559,
+   "before": "    const { getEnhancedResume } = await import('@/api/enhancerApi');",
+   "after": "    const { getEnhancedResume } = await import('@/modules/candidate-features/enhancer/enhancerApi');"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ResumeListPage.test.tsx",
+   "line": 909,
+   "before": "    const { trackRegionSave } = await import('@/lib/resumeRegion');",
+   "after": "    const { trackRegionSave } = await import('@/modules/candidate-features/resume-core/resumeRegion');"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ResumeListPage.test.tsx",
+   "line": 927,
+   "before": "    const { getEnhancedResume } = await import('@/api/enhancerApi');",
+   "after": "    const { getEnhancedResume } = await import('@/modules/candidate-features/enhancer/enhancerApi');"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ResumeListPage.test.tsx",
+   "line": 950,
+   "before": "    const { getEnhancedResume } = await import('@/api/enhancerApi');",
+   "after": "    const { getEnhancedResume } = await import('@/modules/candidate-features/enhancer/enhancerApi');"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ResumeListPage.test.tsx",
+   "line": 968,
+   "before": "    const { getEnhancedResume } = await import('@/api/enhancerApi');",
+   "after": "    const { getEnhancedResume } = await import('@/modules/candidate-features/enhancer/enhancerApi');"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ResumeSide.publishSections.test.tsx",
+   "line": 19,
+   "before": "import ResumeSide from \"@/app/(resume)/builder/creation/_components/resumeSidebar/ResumeSide\";",
+   "after": "import ResumeSide from \"@/modules/candidate-features/resume-builder/creation/_components/resumeSidebar/ResumeSide\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ResumeSide.sectionMenu.test.tsx",
+   "line": 88,
+   "before": "import ResumeSide from \"@/app/(resume)/builder/creation/_components/resumeSidebar/ResumeSide\";",
+   "after": "import ResumeSide from \"@/modules/candidate-features/resume-builder/creation/_components/resumeSidebar/ResumeSide\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ResumeSide.sectionMenu.test.tsx",
+   "line": 89,
+   "before": "import { sectionOrderKey } from \"@/app/(resume)/builder/creation/_lib/sectionOrderStorage\";",
+   "after": "import { sectionOrderKey } from \"@/modules/candidate-features/resume-builder/creation/_lib/sectionOrderStorage\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ResumeSideTabRequest.test.tsx",
+   "line": 39,
+   "before": "import ResumeSide from \"@/app/(resume)/builder/creation/_components/resumeSidebar/ResumeSide\";",
+   "after": "import ResumeSide from \"@/modules/candidate-features/resume-builder/creation/_components/resumeSidebar/ResumeSide\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ResumeStartPage.test.tsx",
+   "line": 5,
+   "before": "import { getAllResumesUnified, getResumeById } from '@/api/resumeApi';",
+   "after": "import { getAllResumesUnified, getResumeById } from '@/modules/candidate-features/resume-core/resumeApi';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ResumeStartPage.test.tsx",
+   "line": 6,
+   "before": "import { computePreviewScore } from '@/app/(resume)/builder/creation/_lib/computePreviewScore';",
+   "after": "import { computePreviewScore } from '@/modules/candidate-features/resume-builder/creation/_lib/computePreviewScore';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ResumeStartPage.test.tsx",
+   "line": 29,
+   "before": "vi.mock('../../../../app/(resume)/builder/start/_components/EmptyState', () => ({",
+   "after": "vi.mock('@/modules/candidate-features/resume-builder/start/_components/EmptyState', () => ({"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ResumeTableRow.test.tsx",
+   "line": 4,
+   "before": "import ResumeTableRow from '@/app/(resume)/builder/start/_components/ResumeTableRow';",
+   "after": "import ResumeTableRow from '@/modules/candidate-features/resume-builder/start/_components/ResumeTableRow';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ResumeThumbnail.test.tsx",
+   "line": 4,
+   "before": "import ResumeThumbnail from '@/app/(resume)/builder/start/_components/ResumeThumbnail';",
+   "after": "import ResumeThumbnail from '@/modules/candidate-features/resume-builder/start/_components/ResumeThumbnail';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ResumeThumbnail.test.tsx",
+   "line": 5,
+   "before": "import { getResumePreviewImage } from '@/api/resumeApi';",
+   "after": "import { getResumePreviewImage } from '@/modules/candidate-features/resume-core/resumeApi';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ResumeThumbnail.test.tsx",
+   "line": 6,
+   "before": "import { previewEnhancedResumePDFOnly } from '@/api/enhancerApi';",
+   "after": "import { previewEnhancedResumePDFOnly } from '@/modules/candidate-features/enhancer/enhancerApi';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ScoreTab.aiSuggestions.test.tsx",
+   "line": 10,
+   "before": "import { ScoreProvider, useScore } from \"@/app/(resume)/builder/creation/_context/ScoreContext\";",
+   "after": "import { ScoreProvider, useScore } from \"@/modules/candidate-features/resume-builder/creation/_context/ScoreContext\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ScoreTab.aiSuggestions.test.tsx",
+   "line": 11,
+   "before": "import ScoreTab from \"@/app/(resume)/builder/creation/_components/score/ScoreTab\";",
+   "after": "import ScoreTab from \"@/modules/candidate-features/resume-builder/creation/_components/score/ScoreTab\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ScoreTab.aiSuggestions.test.tsx",
+   "line": 12,
+   "before": "import { applyBuilderScoreFix, getBuilderScore, getBuilderScoreSuggestions, triggerScoreCalculation } from \"@/api/resumeApi\";",
+   "after": "import { applyBuilderScoreFix, getBuilderScore, getBuilderScoreSuggestions, triggerScoreCalculation } from \"@/modules/candidate-features/resume-core/resumeApi\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ScoreTab.blankValue.test.tsx",
+   "line": 8,
+   "before": "import ScoreTab from \"@/app/(resume)/builder/creation/_components/score/ScoreTab\";",
+   "after": "import ScoreTab from \"@/modules/candidate-features/resume-builder/creation/_components/score/ScoreTab\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ScoreTab.bulkFix.test.tsx",
+   "line": 4,
+   "before": "import ScoreTab from \"@/app/(resume)/builder/creation/_components/score/ScoreTab\";",
+   "after": "import ScoreTab from \"@/modules/candidate-features/resume-builder/creation/_components/score/ScoreTab\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ScoreTab.canonicalScore.test.tsx",
+   "line": 15,
+   "before": "import { ScoreProvider, useScore } from \"@/app/(resume)/builder/creation/_context/ScoreContext\";",
+   "after": "import { ScoreProvider, useScore } from \"@/modules/candidate-features/resume-builder/creation/_context/ScoreContext\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ScoreTab.canonicalScore.test.tsx",
+   "line": 16,
+   "before": "import ScoreTab from \"@/app/(resume)/builder/creation/_components/score/ScoreTab\";",
+   "after": "import ScoreTab from \"@/modules/candidate-features/resume-builder/creation/_components/score/ScoreTab\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ScoreTab.canonicalScore.test.tsx",
+   "line": 17,
+   "before": "import { getBuilderScore, triggerScoreCalculation } from \"@/api/resumeApi\";",
+   "after": "import { getBuilderScore, triggerScoreCalculation } from \"@/modules/candidate-features/resume-core/resumeApi\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ScoreTab.decimalScore.test.tsx",
+   "line": 9,
+   "before": "import ScoreTab from \"@/app/(resume)/builder/creation/_components/score/ScoreTab\";",
+   "after": "import ScoreTab from \"@/modules/candidate-features/resume-builder/creation/_components/score/ScoreTab\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ScoreTab.duplicateText.test.tsx",
+   "line": 5,
+   "before": "import ScoreTab from \"@/app/(resume)/builder/creation/_components/score/ScoreTab\";",
+   "after": "import ScoreTab from \"@/modules/candidate-features/resume-builder/creation/_components/score/ScoreTab\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ScoreTab.guidedFix.test.tsx",
+   "line": 4,
+   "before": "import ScoreTab from \"@/app/(resume)/builder/creation/_components/score/ScoreTab\";",
+   "after": "import ScoreTab from \"@/modules/candidate-features/resume-builder/creation/_components/score/ScoreTab\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ScoreTab.progressCounts.test.tsx",
+   "line": 4,
+   "before": "import ScoreTab from \"@/app/(resume)/builder/creation/_components/score/ScoreTab\";",
+   "after": "import ScoreTab from \"@/modules/candidate-features/resume-builder/creation/_components/score/ScoreTab\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ScoreTab.ringColor.test.tsx",
+   "line": 10,
+   "before": "import ScoreTab from \"@/app/(resume)/builder/creation/_components/score/ScoreTab\";",
+   "after": "import ScoreTab from \"@/modules/candidate-features/resume-builder/creation/_components/score/ScoreTab\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ScoreTab.ringColor.test.tsx",
+   "line": 11,
+   "before": "import MultiColorCircularScore from \"@/app/(resume)/builder/creation/_components/score/MultiColorCircularScore\";",
+   "after": "import MultiColorCircularScore from \"@/modules/candidate-features/resume-builder/creation/_components/score/MultiColorCircularScore\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ScoreTab.ringColor.test.tsx",
+   "line": 12,
+   "before": "import { getScoreToneBand, getScoreTone, scoreToneColors, scoreToneLabel } from \"@/app/(resume)/builder/creation/_lib/previewScoreRules\";",
+   "after": "import { getScoreToneBand, getScoreTone, scoreToneColors, scoreToneLabel } from \"@/modules/candidate-features/resume-builder/creation/_lib/previewScoreRules\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ScoreTab.sameIdCards.test.tsx",
+   "line": 4,
+   "before": "import ScoreTab from \"@/app/(resume)/builder/creation/_components/score/ScoreTab\";",
+   "after": "import ScoreTab from \"@/modules/candidate-features/resume-builder/creation/_components/score/ScoreTab\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ScoreTab.scoreUpdating.test.tsx",
+   "line": 9,
+   "before": "import ScoreTab from \"@/app/(resume)/builder/creation/_components/score/ScoreTab\";",
+   "after": "import ScoreTab from \"@/modules/candidate-features/resume-builder/creation/_components/score/ScoreTab\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ScoreTab.sectionTitles.test.tsx",
+   "line": 10,
+   "before": "import { ScoreProvider } from \"@/app/(resume)/builder/creation/_context/ScoreContext\";",
+   "after": "import { ScoreProvider } from \"@/modules/candidate-features/resume-builder/creation/_context/ScoreContext\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ScoreTab.sectionTitles.test.tsx",
+   "line": 11,
+   "before": "import ScoreTab, { scoreRowTitle } from \"@/app/(resume)/builder/creation/_components/score/ScoreTab\";",
+   "after": "import ScoreTab, { scoreRowTitle } from \"@/modules/candidate-features/resume-builder/creation/_components/score/ScoreTab\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ScoreTab.sectionTitles.test.tsx",
+   "line": 12,
+   "before": "import { saveSectionTitles } from \"@/app/(resume)/builder/creation/_lib/sectionTitleStorage\";",
+   "after": "import { saveSectionTitles } from \"@/modules/candidate-features/resume-builder/creation/_lib/sectionTitleStorage\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ScoreTab.titleRepeatsChange.test.tsx",
+   "line": 12,
+   "before": "import ScoreTab from \"@/app/(resume)/builder/creation/_components/score/ScoreTab\";",
+   "after": "import ScoreTab from \"@/modules/candidate-features/resume-builder/creation/_components/score/ScoreTab\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/SectionItem.deleteCancelHover.test.tsx",
+   "line": 15,
+   "before": "import SectionItem from \"@/app/(resume)/builder/creation/_components/editor/SectionItem\";",
+   "after": "import SectionItem from \"@/modules/candidate-features/resume-builder/creation/_components/editor/SectionItem\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/SectionItem.deleteDialog.test.tsx",
+   "line": 20,
+   "before": "import SectionItem from \"@/app/(resume)/builder/creation/_components/editor/SectionItem\";",
+   "after": "import SectionItem from \"@/modules/candidate-features/resume-builder/creation/_components/editor/SectionItem\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/SectionMenu.test.tsx",
+   "line": 9,
+   "before": "import SectionItem from \"@/app/(resume)/builder/creation/_components/editor/SectionItem\";",
+   "after": "import SectionItem from \"@/modules/candidate-features/resume-builder/creation/_components/editor/SectionItem\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/SectionMenu.test.tsx",
+   "line": 10,
+   "before": "import type { SectionMenuConfig } from \"@/app/(resume)/builder/creation/_components/editor/SectionMenu\";",
+   "after": "import type { SectionMenuConfig } from \"@/modules/candidate-features/resume-builder/creation/_components/editor/SectionMenu\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/SectionMenu.test.tsx",
+   "line": 11,
+   "before": "import { deleteResumeSection } from \"@/api/resumeApi\";",
+   "after": "import { deleteResumeSection } from \"@/modules/candidate-features/resume-core/resumeApi\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/SectionMenu.test.tsx",
+   "line": 12,
+   "before": "import { peekSectionTitles, saveSectionTitles, sectionTitlesKey } from \"@/app/(resume)/builder/creation/_lib/sectionTitleStorage\";",
+   "after": "import { peekSectionTitles, saveSectionTitles, sectionTitlesKey } from \"@/modules/candidate-features/resume-builder/creation/_lib/sectionTitleStorage\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/SectionOrderPanel.test.tsx",
+   "line": 4,
+   "before": "import SectionOrderPanel from '@/app/(resume)/builder/creation/_components/templates/SectionOrderPanel';",
+   "after": "import SectionOrderPanel from '@/modules/candidate-features/resume-builder/creation/_components/templates/SectionOrderPanel';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/SectionTipsPanel.test.tsx",
+   "line": 27,
+   "before": "import SectionTipsPanel from \"@/app/(resume)/builder/creation/_components/editor/SectionTipsPanel\";",
+   "after": "import SectionTipsPanel from \"@/modules/candidate-features/resume-builder/creation/_components/editor/SectionTipsPanel\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ServiceRecord.aiSuggestionsSingle.test.tsx",
+   "line": 38,
+   "before": "import ServiceRecord from \"@/app/(resume)/builder/creation/_components/editor/sections/ServiceRecord\";",
+   "after": "import ServiceRecord from \"@/modules/candidate-features/resume-builder/creation/_components/editor/sections/ServiceRecord\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/ServiceRecord.aiSuggestionsSingle.test.tsx",
+   "line": 39,
+   "before": "import { InlineEditorContext } from \"@/app/(resume)/builder/creation/_components/editor/InlineEditorContext\";",
+   "after": "import { InlineEditorContext } from \"@/modules/candidate-features/resume-builder/creation/_components/editor/InlineEditorContext\";"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/UploadResumeModal.test.tsx",
+   "line": 4,
+   "before": "import UploadResumeModal from '@/app/(resume)/builder/start/_components/UploadResumeModal';",
+   "after": "import UploadResumeModal from '@/modules/candidate-features/resume-builder/start/_components/UploadResumeModal';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/UploadResumeModal.test.tsx",
+   "line": 5,
+   "before": "import { parseResumeForEnhancer, enhanceResume, getEnhancedResume } from '@/api/enhancerApi';",
+   "after": "import { parseResumeForEnhancer, enhanceResume, getEnhancedResume } from '@/modules/candidate-features/enhancer/enhancerApi';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/UploadResumeModal.test.tsx",
+   "line": 6,
+   "before": "import { mapParserOutputToBuilderData } from '@/utils/resumeMappers';",
+   "after": "import { mapParserOutputToBuilderData } from '@/modules/candidate-features/resume-core/resumeMappers';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/UploadResumeModal.test.tsx",
+   "line": 8,
+   "before": "import { clearStoredFixedSuggestions } from '@/app/(resume)/builder/creation/_utils/fixedSuggestionsStorage';",
+   "after": "import { clearStoredFixedSuggestions } from '@/modules/candidate-features/resume-builder/creation/_utils/fixedSuggestionsStorage';"
+  },
+  {
+   "file": "src/tests/unit/features/resume-builder-enhancer/UploadResumeModal.test.tsx",
+   "line": 9,
+   "before": "import { forgetFixedTextFor } from '@/app/(resume)/builder/creation/_hooks/useFixedTextHighlights';",
+   "after": "import { forgetFixedTextFor } from '@/modules/candidate-features/resume-builder/creation/_hooks/useFixedTextHighlights';"
+  }
+ ],
+ "handEdits": [
+  "src/tests/unit/features/resume-builder-enhancer/AddEntryButton.test.tsx"
+ ]
+}

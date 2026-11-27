@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import fs from 'node:fs';
 import path from 'node:path';
-import AddEntryButton from '@/app/(resume)/builder/creation/_components/editor/AddEntryButton';
+import AddEntryButton from '@/modules/candidate-features/resume-builder/creation/_components/editor/AddEntryButton';
 
 describe('AddEntryButton', () => {
   it('shows a labelled button that is named for screen readers and calls onClick', () => {
@@ -35,10 +35,9 @@ describe('AddEntryButton', () => {
 
 // The bug was 20 sections each hand-writing the same grey circle. Keep every section on the shared button.
 describe('multi-entry sections use the shared add-entry button', () => {
-  // Stage 3 (AB#3499): the section editors live in the resume-builder module; the old folder keeps re-export bridges (skipped here)
-  // and the files added there after the move (AB#3593 sync).
+  // Stage 3 (AB#3499): the section editors live in the resume-builder module; the old folder holds only re-export bridges
+  // (Stage 5 deletes them), so this reads the module folder.
   const sectionsDirs = [
-    path.resolve(__dirname, '../../../../app/(resume)/builder/creation/_components/editor/sections'),
     path.join(process.cwd(), 'src/modules/candidate-features/resume-builder/creation/_components/editor/sections'),
   ];
   const files = sectionsDirs

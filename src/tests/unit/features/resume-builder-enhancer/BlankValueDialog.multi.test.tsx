@@ -5,7 +5,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import "@testing-library/jest-dom";
-import BlankValueDialog from "@/app/(resume)/builder/creation/_components/score/BlankValueDialog";
+import BlankValueDialog from "@/modules/candidate-features/resume-builder/creation/_components/score/BlankValueDialog";
 
 const TEXT = "Built the quiz interface with a n% interaction workflow across n+ entries across n+ projects.";
 const SLOTS = [

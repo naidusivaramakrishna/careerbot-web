@@ -28,11 +28,11 @@ vi.mock("@/modules/candidate-features/enhancer/enhancerApi", async (importOrigin
   getEnhancedResume: vi.fn(),
 }));
 
-import { ResumeProvider, useResume } from "@/app/(resume)/builder/creation/_context/ResumeContext";
-import { useChangedTextHighlights, resetChangedTextBaselines } from "@/app/(resume)/builder/creation/_hooks/useChangedTextHighlights";
-import { getEnhancedResume } from "@/api/enhancerApi";
-import { collectTextUnits, unitKey } from "@/app/(resume)/builder/creation/_utils/fixedTextHighlight";
-import { hashUnitKey } from "@/app/(resume)/builder/creation/_utils/changedTextBaselines";
+import { ResumeProvider, useResume } from "@/modules/candidate-features/resume-builder/creation/_context/ResumeContext";
+import { useChangedTextHighlights, resetChangedTextBaselines } from "@/modules/candidate-features/resume-builder/creation/_hooks/useChangedTextHighlights";
+import { getEnhancedResume } from "@/modules/candidate-features/enhancer/enhancerApi";
+import { collectTextUnits, unitKey } from "@/modules/candidate-features/resume-builder/creation/_utils/fixedTextHighlight";
+import { hashUnitKey } from "@/modules/candidate-features/resume-builder/creation/_utils/changedTextBaselines";
 
 const SUMMARY_A = "Summary written only in resume A about building data pipelines";
 const SUMMARY_B = "Summary written only in resume B about teaching mathematics";

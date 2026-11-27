@@ -6,8 +6,8 @@
 import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, render, screen, waitFor } from "@testing-library/react";
-import { downloadResume } from "@/api/resumeApi";
-import { downloadEnhancedResume } from "@/api/enhancerApi";
+import { downloadResume } from "@/modules/candidate-features/resume-core/resumeApi";
+import { downloadEnhancedResume } from "@/modules/candidate-features/enhancer/enhancerApi";
 
 const ctx = vi.hoisted(() => ({ value: {} as Record<string, unknown> }));
 
@@ -72,8 +72,8 @@ vi.mock("@/modules/candidate-features/resume-core/resumeApi", () => ({ downloadR
 vi.mock("@/modules/candidate-features/enhancer/enhancerApi", () => ({ downloadEnhancedResume: vi.fn() }));
 vi.mock("@/modules/foundation/logger/logger", () => ({ default: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } }));
 
-import PreviewPanel from "@/app/(resume)/builder/creation/_components/PreviewPanel";
-import { saveSectionTitles } from "@/app/(resume)/builder/creation/_lib/sectionTitleStorage";
+import PreviewPanel from "@/modules/candidate-features/resume-builder/creation/_components/PreviewPanel";
+import { saveSectionTitles } from "@/modules/candidate-features/resume-builder/creation/_lib/sectionTitleStorage";
 
 const EMAIL = "ada@example.com";
 const baseResume = {
