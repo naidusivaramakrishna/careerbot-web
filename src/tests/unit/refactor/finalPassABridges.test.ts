@@ -4,7 +4,7 @@
  * src/components, src/types, src/app) is replaced by a small split door of the module that owns the leaf, or a relative path inside the
  * same module. Ten new one-leaf doors + one type-only door (rows in splitDoors.test.ts). b2c/admin reaches 0 findings (finished).
  * Proves: (1) every door / relative path hands out the very same objects as the old path (Object.is) and the auth door carries no
- * signIn / signOut (they run the session cleanup hooks the @/api/authApi bridge wires first); (2) each rewired file is its base blob with
+ * signIn / signOut (they run the session cleanup hooks the @/api/authApi bridge, and since AB#3870 the sessionAuth door, wire first); (2) each rewired file is its base blob with
  * only the listed import specifiers changed (sha256); (3) no rewired file names a dropped old path in any import (type-only included);
  * (4) no test that reaches a rewired file mocks an old path that file no longer loads, and the repointed tests mock the leaf (LEAF_MOCKERS);
  * (5) the legacy imports left in the five folders are exactly the listed held / waiting ones (shrink only); (6) the scanners flag a
@@ -161,6 +161,13 @@ const REWIRED: Array<[string, string, Pair[]]> = [
     [`"${S}pendingVerification"`, '"@/lib/pendingVerification"']]],
 ];
 const unquote = (s: string) => s.match(/['"]([^'"]+)['"]/)?.[1] as string;
+// AB#3870 (part C, signIn / signOut door): later import rewires of two of the files above, reversed before the base-blob pin only. They
+// stay out of BYPASSED_BY: their mock checks live in authSessionDoorAB3870.test.ts, which accepts a test that mocks the old path for
+// another importer (the OAuth success pages) as long as it mocks the door too.
+const LATER_PAIRS: Record<string, Array<[string, string]>> = {
+  [`${SUI}OTPVerificationInput.tsx`]: [['"@/modules/foundation/auth/doors/sessionAuth"', '"@/api/authApi"']],
+  [`${SUI}SignUpModal.tsx`]: [['"@/modules/foundation/auth/doors/sessionAuth"', '"@/api/authApi"']],
+};
 // built from parts so the text scan of finishAdminRewire.test.ts (a vi.mock of an old path next to an admin consumer name) never reads this
 // file's probe strings as a real mock
 const OLD_HTTP = ["@", "lib", "http"].join("/");
@@ -213,9 +220,7 @@ const LEFT: Record<string, string[]> = {
     "components/Sidebar.tsx|@/lib/collegeFeatures",
   ],
   "foundation/session-ui": [
-    "OTPVerificationInput.tsx|@/api/authApi",
-    "SignUpModal.tsx|@/api/authApi",
-    "useAuth.ts|@/api/authApi",
+    // AB#3870 (part C) moved the three signIn / signOut imports to the foundation/auth sessionAuth door: none left
   ],
 };
 
@@ -340,7 +345,7 @@ describe("web final rewire pass A (AB#3825): one object per name", () => {
 describe("web final rewire pass A (AB#3825): byte identity and specifiers", () => {
   it.each(REWIRED)("%s is its base blob with only the listed import specifiers changed", (file, base, pairs) => {
     let text = read(file);
-    for (const [now, then] of pairs) {
+    for (const [now, then] of [...pairs, ...(LATER_PAIRS[file] ?? [])]) {
       expect(text.split(now).length - 1, `${file}: ${now}`).toBe(1);
       text = text.replace(now, then);
     }
@@ -414,7 +419,11 @@ describe("web final rewire pass A (AB#3825): test mocks follow the leaves", () =
     expect(newlyExposed(fake, `${leafMock}import B from "@/modules/b2c/marketing/landing/BuildResumeButton";`, [AUTH_M]))
       .toEqual(["tests/unit/synthetic.test.ts: modules/b2c/marketing/landing/BuildResumeButton.tsx now sees the @/modules/foundation/auth/authApi mock"]);
     expect(newlyExposed(fake, `${leafMock}import E from "@/${SUI}EmailVerificationBanner";`, [AUTH_M])).toEqual([]);
-    expect(newlyExposed(fake, `${leafMock}import { useAuth } from "@/${SUI}useAuth";`, [AUTH_M])).toEqual([]);
+    // AB#3870: useAuth now takes signOut through the sessionAuth door, which is not a pure re-export (it loads the session cleanup
+    // registrations first), so the scan reports the door as a new leaf-mock consumer; a module still on the old bridge is not reported
+    expect(newlyExposed(fake, `${leafMock}import { useAuth } from "@/${SUI}useAuth";`, [AUTH_M]))
+      .toEqual(["tests/unit/synthetic.test.ts: modules/foundation/auth/doors/sessionAuth.ts now sees the @/modules/foundation/auth/authApi mock"]);
+    expect(newlyExposed(fake, `${leafMock}import O from "@/components/auth/OAuthSuccessPage";`, [AUTH_M])).toEqual([]);
     expect(allImportSpecs(fake, "const C = dynamic(() => import('@/app/(ai)/chatbot/_components/ChatApp'));"))
       .toEqual(["@/app/(ai)/chatbot/_components/ChatApp"]);
     // the AST scan ignores this file's own probe strings

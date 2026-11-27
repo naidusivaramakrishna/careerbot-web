@@ -22,6 +22,8 @@
     "src/modules/candidate-features/profile",
     "src/modules/candidate-features/ats",
     "src/modules/candidate-features/resume-builder",
+    "src/modules/foundation/session-ui",
+    "src/modules/b2c/recruiter-legacy",
     "src/modules/b2c/dashboard",
     "src/modules/b2c/jobs"
   ]

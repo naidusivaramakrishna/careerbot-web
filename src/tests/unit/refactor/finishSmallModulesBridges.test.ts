@@ -133,8 +133,8 @@ describe("small modules finish (AB#3802): the legacy imports that remain are exa
     ]);
   });
 
-  it("b2c/recruiter-legacy keeps only recruiterAuthApiMain (owner-held)", () => {
-    expect(legacy("b2c/recruiter-legacy")).toEqual(["candidates/_components/ScheduleInterviewModal.tsx|@/api/recruiterAuthApiMain"]);
+  it("b2c/recruiter-legacy has none (finished): recruiterAuthApiMain moved into the module (AB#3870)", () => {
+    expect(legacy("b2c/recruiter-legacy")).toEqual([]);
   });
 
   it("b2c/jobmatch has none (finished): parserApi went to the resume-core door in #651, ErrorPopupModal moved into the module (AB#3837)", () => {
