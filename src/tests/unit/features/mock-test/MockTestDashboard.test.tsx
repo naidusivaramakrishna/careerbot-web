@@ -2,7 +2,7 @@
 // company list (dedupe, error + Retry, empty state), its submit rule or its
 // in-progress session notice.
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, act } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import type { ActiveSession, MockTestCompany } from '@/modules/candidate-features/practice/mockTestApi';
 
@@ -98,6 +98,45 @@ describe('mock-test dashboard', () => {
     fireEvent.click(await screen.findByRole('button', { name: /Restart — TCS NQT/ }));
 
     expect(push).toHaveBeenCalledWith('/mock-test/tcs');
+  });
+
+  it.each([
+    ['custom', 'custom'],
+    ['missing', ''],
+  ])('offers a new custom test, not a restart, when the company id is %s', async (_label, companyId) => {
+    api.getMockTestCompanies.mockResolvedValueOnce([{ company_id: 'tcs' }]);
+    api.getActiveSession.mockResolvedValueOnce({
+      session_id: 's1', company_id: companyId, sections: [], status: 'in_progress',
+    });
+
+    render(<MockTestPage />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Set up a new custom test' }));
+
+    expect(push).toHaveBeenCalledWith('/mock-test/custom');
+    expect(screen.queryByRole('button', { name: /Restart/ })).not.toBeInTheDocument();
+  });
+
+  it("keeps the user's choice when attempt counts arrive afterwards", async () => {
+    api.getMockTestCompanies.mockResolvedValueOnce([{ company_id: 'tcs' }, { company_id: 'infosys' }]);
+    let deliver: (attempts: Record<string, number>) => void = () => {};
+    api.getCompanyAttempts.mockReturnValueOnce(new Promise((resolve) => { deliver = resolve; }));
+
+    render(<MockTestPage />);
+    fireEvent.click(await screen.findByRole('radio', { name: 'Infosys' }));
+    await act(async () => deliver({ tcs: 3 }));
+
+    expect(screen.getByRole('radio', { name: 'Infosys' })).toBeChecked();
+    fireEvent.click(continueButton());
+    expect(push).toHaveBeenCalledWith('/mock-test/company/infosys');
+  });
+
+  it('takes the initials of a company without a logo from its displayed name', async () => {
+    api.getMockTestCompanies.mockResolvedValueOnce([{ company_id: 'zoho', company_name: 'Zoho Corp' }]);
+
+    render(<MockTestPage />);
+
+    expect(await screen.findByRole('radio', { name: 'Zoho Corp' })).toBeInTheDocument();
+    expect(screen.getByText('ZC')).toBeInTheDocument();
   });
 
   it('shows no in-progress notice when there is no active session', async () => {

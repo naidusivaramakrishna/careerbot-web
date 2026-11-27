@@ -57,9 +57,19 @@ function toCompanyOptions(companies: MockTestCompany[], attempts: Record<string,
   });
 }
 
+/** Up to three initials of a company name: "Zoho Corp" -> "ZC", "Zoho" -> "ZO". */
+function initialsOf(name: string): string {
+  const words = name.trim().split(/\s+/);
+  const letters = words.length > 1 ? words.map((word) => word[0]).join('') : words[0].slice(0, 2);
+  return letters.slice(0, 3).toUpperCase();
+}
+
 /** Decorative: the company name is always printed beside it. Falls back to initials. */
-function CompanyLogo({ companyId }: { readonly companyId: string }) {
-  const { logoPath, initials, color } = resolveCompanyInfo(companyId);
+function CompanyLogo({ companyId, name }: { readonly companyId: string; readonly name: string }) {
+  const info = resolveCompanyInfo(companyId);
+  const { logoPath, color } = info;
+  // A company with no entry of its own gets initials from the name shown here.
+  const initials = logoPath ? info.initials : initialsOf(name);
   const [failed, setFailed] = useState(false);
   const showImage = Boolean(logoPath) && !failed;
 
@@ -95,6 +105,8 @@ export default function MockTestPage() {
   const companies = useMemo(() => toCompanyOptions(rows, attempts), [rows, attempts]);
   const selected = companies.find((company) => company.key === pickedKey) ?? companies[0];
   const activeTestName = companies.find((company) => isSameCompany(company.id, activeSession?.company_id))?.name ?? 'Test';
+  // A session with no company can only be set up again in the custom builder.
+  const activeIsCustom = !activeSession?.company_id || activeSession.company_id === 'custom';
 
   useEffect(() => {
     getProfile()
@@ -183,7 +195,9 @@ export default function MockTestPage() {
               {activeSession && (
                 <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
                   <span className="text-xs font-semibold leading-5 text-amber-900">
-                    You have a test in progress. Restarting begins again from section 1.
+                    {activeIsCustom
+                      ? 'You have a test in progress. It cannot be reopened here, and starting a new one ends it.'
+                      : 'You have a test in progress. Restarting begins again from section 1.'}
                   </span>
                   {/* "Restart", not "Resume": the runner cannot restore section progress. */}
                   <button
@@ -191,7 +205,7 @@ export default function MockTestPage() {
                     onClick={() => router.push(resolveResumeRoute(activeSession.company_id))}
                     className="rounded-lg border border-amber-700 bg-white px-3 py-1.5 text-xs font-black text-amber-800 hover:bg-amber-100"
                   >
-                    Restart — {activeTestName}
+                    {activeIsCustom ? 'Set up a new custom test' : `Restart — ${activeTestName}`}
                   </button>
                 </div>
               )}
@@ -247,7 +261,7 @@ export default function MockTestPage() {
                           onChange={() => setPickedKey(company.key)}
                           className="sr-only"
                         />
-                        <CompanyLogo companyId={company.id} />
+                        <CompanyLogo companyId={company.id} name={company.name} />
                         <span className="min-w-0">{company.name}</span>
                       </label>
                     ))}
