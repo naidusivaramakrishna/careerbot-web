@@ -26,7 +26,6 @@ import * as oldTopPickCard from "@/app/(jobs)/jobslogin/_components/sidebar/TopP
 
 // Only the two components that have no front-door name are imported from their moved leaf directly; the other four
 // are compared through the front door (keeps this test's own W6 boundary findings to the minimum).
-import type { CoverLetterListItemProps } from "@/modules/b2c/cover-letter/components/CoverLetterListItem";
 import * as newCoverLetterListItem from "@/modules/b2c/cover-letter/components/CoverLetterListItem";
 import * as jobs from "@/modules/b2c/jobs";
 import type { FilterSort, SortType, TabType } from "@/modules/b2c/jobs";

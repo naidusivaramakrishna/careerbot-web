@@ -24,7 +24,6 @@ import * as oldUseAuth from "@/hooks/useAuth";
 
 import * as newChatbotAuth from "@/modules/foundation/session/chatbotAuth";
 import * as newSignUpModal from "@/modules/foundation/session-ui/SignUpModal";
-import * as newSocialLoginButtons from "@/modules/foundation/session-ui/SocialLoginButtons";
 import * as newOTPVerificationInput from "@/modules/foundation/session-ui/OTPVerificationInput";
 import * as newVerificationRecovery from "@/modules/foundation/session-ui/VerificationRecovery";
 import * as newEmailVerificationBanner from "@/modules/foundation/session-ui/EmailVerificationBanner";

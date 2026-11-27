@@ -29,7 +29,6 @@ import { describe, expect, expectTypeOf, it } from "vitest";
 
 import * as oldLogger from "@/lib/logger";
 import * as doorLogger from "@/modules/foundation/logger/doors/logger";
-import * as doorSafeHTML from "@/modules/foundation/ui/doors/SafeHTML";
 import * as oldSkeleton from "@/components/ui/Skeleton";
 import * as doorSkeleton from "@/modules/foundation/ui/doors/Skeleton";
 import * as oldButton from "@/components/ui/Button";
@@ -40,7 +39,6 @@ import * as oldImageUtils from "@/lib/imageUtils";
 import * as doorImageUtils from "@/modules/foundation/utils/doors/imageUtils";
 import * as oldApiErrorCode from "@/utils/apiErrorCode";
 import * as doorApiErrorCode from "@/modules/foundation/utils/doors/apiErrorCode";
-import * as doorUseElapsedSeconds from "@/modules/assessment-runner/kit/doors/useElapsedSeconds";
 import * as oldEducationPersistence from "@/utils/educationPersistence";
 import * as doorEducationPersistence from "@/modules/candidate-features/profile/doors/educationPersistence";
 import * as oldVerifyEnhancedRefresh from "@/utils/verifyEnhancedRefresh";
@@ -65,10 +63,6 @@ import * as oldResumeMappers from "@/utils/resumeMappers";
 import * as doorResumeMappers from "@/modules/candidate-features/resume-core/doors/resumeMappers";
 import * as oldCareerLevelDetection from "@/utils/careerLevelDetection";
 import * as newCareerLevelDetection from "@/modules/candidate-features/resume-builder/careerLevelDetection";
-import * as newRoles from "@/modules/candidate-features/resume-builder/data/roles";
-import * as newTechnologies from "@/modules/candidate-features/resume-builder/data/technologies";
-import * as newCompanies from "@/modules/candidate-features/resume-builder/data/companies";
-import * as newLocations from "@/modules/candidate-features/resume-builder/data/locations";
 import type * as OldApiTypes from "@/types/api.types";
 import type * as DoorApiTypes from "@/modules/candidate-features/resume-core/doors/apiTypes";
 

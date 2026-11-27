@@ -31,7 +31,6 @@ import * as oldTrackerJobTracker from "@/app/(jobs)/tracker/_components/JobTrack
 import * as jobs from "@/modules/b2c/jobs";
 import * as newJobsApi from "@/modules/b2c/jobs/jobsApi";
 import * as newExtensionApi from "@/modules/b2c/jobs/extensionApi";
-import * as newJobApplication from "@/modules/b2c/jobs/jobApplication";
 import * as newJobTracking from "@/modules/b2c/jobs/jobTracking";
 import * as newSmartMatchError from "@/modules/b2c/jobs/smartMatchError";
 import * as newJobsHome from "@/modules/b2c/jobs/home/JobsHomePage";

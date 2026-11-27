@@ -28,7 +28,6 @@ import * as oldConsts from "@/lib/mockTestConstants";
 import * as newConsts from "@/modules/candidate-features/practice/mockTestConstants";
 import * as oldSeen from "@/utils/seenQuestionIds";
 import * as newSeen from "@/modules/candidate-features/practice/seenQuestionIds";
-import * as doorCfg from "@/modules/assessment-runner/coding/doors/codingTestConfig";
 import * as oldRun from "@/app/coding-test/_lib/runApi";
 import * as doorRun from "@/modules/assessment-runner/coding/doors/runApi";
 
