@@ -126,7 +126,7 @@ describe('demo stream: Stop or destroy during loading cancels it', () => {
     vi.stubGlobal('fetch', vi.fn(async () => { await p; return { arrayBuffer: async () => new ArrayBuffer(8) }; }));
     return () => resolve();
   }
-  const streamIntervals = (spy: ReturnType<typeof vi.spyOn>) => spy.mock.calls.filter((c) => c[1] === 100).length;
+  const streamIntervals = (spy: { mock: { calls: unknown[][] } }) => spy.mock.calls.filter((c) => c[1] === 100).length;
 
   it('control: without Stop the stream starts', async () => {
     const release = deferredFetch(); loadPlayer();
