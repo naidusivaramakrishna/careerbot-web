@@ -1,7 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
-import { ChevronDown } from "lucide-react";
+import React, { useMemo } from "react";
 import styles from "./KeywordAnalysis.module.css";
 
 type Status = "matched" | "missing" | "partial";
@@ -48,27 +47,97 @@ export function keywordRows(matchResult: unknown): KeywordRow[] {
   return [...rows.values()].sort((a, b) => Number(a.status !== "matched") - Number(b.status !== "matched"));
 }
 
-const statusLabels: Record<Status, string> = { matched: "Matched", missing: "Missing", partial: "Partial Match" };
+// Resume sections a keyword can be found in, by the keys the parser uses for them.
+const RESUME_SECTIONS: { label: string; keys: string[] }[] = [
+  { label: "Summary", keys: ["summary", "professional_summary", "objective"] },
+  { label: "Skills", keys: ["skills", "technical_skills", "soft_skills", "categorized_skills"] },
+  { label: "Experience", keys: ["experience", "work_experience", "employment"] },
+  { label: "Projects", keys: ["projects"] },
+  { label: "Education", keys: ["education"] },
+  { label: "Certifications", keys: ["certifications", "certificates"] },
+];
 
-export default function KeywordAnalysis({ matchResult }: { matchResult: unknown }) {
-  const [filter, setFilter] = useState<"all" | Status>("all");
+/** Every string inside a parsed resume value, joined into one searchable text. */
+function textOf(value: unknown): string {
+  if (typeof value === "string") return value;
+  if (Array.isArray(value)) return value.map(textOf).join("\n");
+  if (value && typeof value === "object") return Object.values(value as DataRecord).map(textOf).join("\n");
+  return "";
+}
+
+/**
+ * Where a keyword literally appears in the resume, and how many times. Counted
+ * from the resume text, so a keyword the matcher accepted through a different
+ * wording (e.g. "JS" for "JavaScript") reports no mentions rather than a guess.
+ */
+export function keywordEvidence(resume: unknown, keyword: string): { foundIn: string[]; mentions: number } {
+  const data = record(record(resume).parsed_data ?? resume);
+  const escaped = keyword.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  if (!escaped) return { foundIn: [], mentions: 0 };
+  // Not preceded or followed by a letter or digit, so "Java" does not count inside "JavaScript".
+  const pattern = new RegExp(`(?<![A-Za-z0-9])${escaped}(?![A-Za-z0-9])`, "gi");
+  const foundIn: string[] = [];
+  let mentions = 0;
+  for (const section of RESUME_SECTIONS) {
+    const count = section.keys.reduce((sum, key) => sum + (textOf(data[key]).match(pattern)?.length ?? 0), 0);
+    if (count > 0) { foundIn.push(section.label); mentions += count; }
+  }
+  return { foundIn, mentions };
+}
+
+const PRIORITY_NOTES: Record<Priority, string> = {
+  High: "Required by the posting. Add it if it is true of you.",
+  Medium: "Important to the posting.",
+  Low: "Nice to have.",
+  "Not provided": "",
+};
+
+export default function KeywordAnalysis({ matchResult, resumeData }: { matchResult: unknown; resumeData?: unknown }) {
   const rows = useMemo(() => keywordRows(matchResult), [matchResult]);
-  const filtered = rows.filter(row => filter === "all" || row.status === filter);
-  const cards: { status: Status; label: string; description: string }[] = [
-    {status: "matched", label: "Matched Keywords", description: "Present in your resume"},
-    {status: "missing", label: "Missing Keywords", description: "Not found in your resume"},
-    {status: "partial", label: "Partial Matches", description: "No partial matches reported"},
+  const matched = useMemo(
+    () => rows.filter(row => row.status === "matched").map(row => ({ ...row, ...keywordEvidence(resumeData, row.keyword) }))
+      .sort((a, b) => b.mentions - a.mentions),
+    [rows, resumeData],
+  );
+  const missing = rows.filter(row => row.status === "missing").sort((a, b) => priorityRank[b.priority] - priorityRank[a.priority]);
+  const coverage = rows.length ? Math.round((matched.length / rows.length) * 100) : null;
+  const tiles = [
+    { tone: "total", value: String(rows.length), label: "In the posting" },
+    { tone: "matched", value: String(matched.length), label: "Matched" },
+    { tone: "missing", value: String(missing.length), label: "Missing" },
+    { tone: "coverage", value: coverage == null ? "—" : `${coverage}%`, label: "Coverage" },
   ];
+
   return <section className={styles.panel} aria-labelledby="keyword-analysis-title">
-    <header className={styles.header}>
-      <div><h2 id="keyword-analysis-title">Keyword Analysis</h2><p>Key skills and terms from the job description and their presence in your resume.</p></div>
-      <div className={styles.filter}><select aria-label="Filter keywords" value={filter} onChange={event => setFilter(event.target.value as typeof filter)}><option value="all">All Keywords</option><option value="matched">Matched Keywords</option><option value="missing">Missing Keywords</option><option value="partial">Partial Matches</option></select><ChevronDown aria-hidden="true" size={16}/></div>
-    </header>
-    <div className={styles.summary}>{cards.map(card => <article key={card.status} data-status={card.status}><h3>{card.label}</h3><strong>{rows.filter(row => row.status === card.status).length}</strong><p>{card.description}</p></article>)}</div>
-    <div className={styles.tableScroll}><table className={styles.table}>
-      <thead><tr><th scope="col">#</th><th scope="col">Keyword</th><th scope="col">Match Status</th><th scope="col">Priority</th><th scope="col">Source</th></tr></thead>
-      <tbody>{filtered.map((row, index) => <tr key={row.keyword.toLocaleLowerCase()}><td>{index + 1}</td><th scope="row">{row.keyword}</th><td><span className={styles.badge} data-status={row.status}>{statusLabels[row.status]}</span></td><td><span className={styles.badge} data-priority={row.priority}>{row.priority === "Not provided" ? "—" : row.priority}</span></td><td>Job Description</td></tr>)}</tbody>
-    </table>{!filtered.length && <p className={styles.empty} role="status">{filter === "partial" ? "Partial matches were not reported by this analysis." : filter === "all" ? "No keywords were returned for this analysis." : `No ${filter} keywords found.`}</p>}</div>
-    <footer className={styles.footer} role="status">Showing {filtered.length}{filter !== "all" ? ` of ${rows.length}` : ""} {filtered.length === 1 && filter === "all" ? "keyword" : "keywords"}</footer>
+    <h2 id="keyword-analysis-title">Keywords</h2>
+    <p className={styles.intro}>Terms the posting emphasizes. Missing ones are the fastest lift — if they’re true of you.</p>
+
+    <dl className={styles.tiles}>
+      {tiles.map(tile => <div key={tile.label} data-tone={tile.tone}><dd>{tile.value}</dd><dt>{tile.label}</dt></div>)}
+    </dl>
+
+    {!rows.length && <p className={styles.empty} role="status">No keywords were returned for this analysis.</p>}
+
+    {missing.length > 0 && <>
+      <h3>Missing keywords ({missing.length})</h3>
+      <ul className={styles.missing}>
+        {missing.map(row => <li key={row.keyword.toLocaleLowerCase()}>
+          <span className={styles.chip}>{row.keyword}</span>
+          {PRIORITY_NOTES[row.priority] && <span className={styles.note}>{PRIORITY_NOTES[row.priority]}</span>}
+        </li>)}
+      </ul>
+    </>}
+
+    {matched.length > 0 && <>
+      <h3>Matched keywords ({matched.length})</h3>
+      <div className={styles.tableScroll}><table className={styles.table}>
+        <thead><tr><th scope="col">Keyword</th><th scope="col">Found In</th><th scope="col">Mentions</th></tr></thead>
+        <tbody>{matched.map(row => <tr key={row.keyword.toLocaleLowerCase()}>
+          <th scope="row">{row.keyword}</th>
+          <td>{row.foundIn.length ? row.foundIn.join(", ") : "—"}</td>
+          <td>{row.mentions || "—"}</td>
+        </tr>)}</tbody>
+      </table></div>
+    </>}
   </section>;
 }

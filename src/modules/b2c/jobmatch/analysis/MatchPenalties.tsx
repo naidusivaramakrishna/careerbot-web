@@ -3,13 +3,14 @@
 import React, { useEffect, useState } from "react";
 import type { LucideIcon } from "lucide-react";
 import {
-  ChevronDown, ChevronUp, Plus, CheckCircle2, Loader2, RotateCcw, Pencil,
+  ChevronDown, ChevronUp, ChevronRight, Check, Plus, CheckCircle2, Loader2, RotateCcw, Pencil,
   Briefcase, Code2, FileText, GraduationCap, Award, UsersRound, Target, ListChecks, Tag, Zap, FileCheck2,
-  CircleAlert, Sparkles, Settings, Lightbulb, FileText as RecommendationIcon, Circle,
+  CircleAlert, Sparkles, Settings,
 } from "lucide-react";
 import { toast } from "sonner";
 import { resultScore, resultColor } from "./resultsSummary";
 import recommendationStyles from "./Recommendations.module.css";
+import fixStyles from "./ActionableFixes.module.css";
 import { hasMetricBlank } from "../metricBlank";
 
 interface Penalty {
@@ -47,6 +48,12 @@ export type ApplyFixResult = boolean | "applied_not_in_preview" | "needs_number"
 
 interface MatchPenaltiesProps {
   readonly recommendations?: boolean;
+  /** Recommendations view: the current score and the estimate if every fix were applied. */
+  readonly estimate?: { from: number; to: number };
+  /** Recommendations view: when given, the list is an overview. Its rows and the banner button open the fixes screen instead of applying anything. */
+  readonly onOpenFixes?: () => void;
+  /** "review": the Actionable Fixes screen. Fixes are grouped by category and each is reviewed as a draft before it is applied. */
+  readonly layout?: "review";
   readonly compact?: boolean;
   readonly expandAll?: boolean;
   readonly applyAllRef?: React.Ref<ApplyAllHandle>;
@@ -164,17 +171,17 @@ export function hasAutomaticFixes(matchResult: any, appliedIds: string[]): boole
 // Same category set ScoreBreakdown.tsx uses (Hard Skills/Soft Skills/etc.) —
 // same icons reused here so the two tabs read as one consistent system.
 const CATEGORY_META: Record<string, { label: string; color: string; lightBg: string; border: string; icon: LucideIcon }> = {
-  technical_skills: { label: "Technical Fixes", color: "#2557A7", lightBg: "#F8FAFC", border: "#EAECF0", icon: Code2 },
-  soft_skills:      { label: "Soft Skills", color: "#2557A7", lightBg: "#F8FAFC", border: "#EAECF0", icon: UsersRound },
-  star_pattern:     { label: "STAR Bullets", color: "#2557A7", lightBg: "#F8FAFC", border: "#EAECF0", icon: ListChecks },
-  capabilities:     { label: "Capabilities", color: "#2557A7", lightBg: "#F8FAFC", border: "#EAECF0", icon: Target },
-  job_title:        { label: "Job Title", color: "#2557A7", lightBg: "#F8FAFC", border: "#EAECF0", icon: Tag },
-  requirements:     { label: "Action Verbs", color: "#2557A7", lightBg: "#F8FAFC", border: "#EAECF0", icon: Zap },
-  experience:       { label: "Experience", color: "#2557A7", lightBg: "#F8FAFC", border: "#EAECF0", icon: Briefcase },
-  summary:          { label: "Summary", color: "#2557A7", lightBg: "#F8FAFC", border: "#EAECF0", icon: FileText },
-  education:        { label: "Education", color: "#2557A7", lightBg: "#F8FAFC", border: "#EAECF0", icon: GraduationCap },
-  certifications:   { label: "Certifications", color: "#2557A7", lightBg: "#F8FAFC", border: "#EAECF0", icon: Award },
-  formatting:       { label: "ATS Formatting", color: "#2557A7", lightBg: "#F8FAFC", border: "#EAECF0", icon: FileCheck2 },
+  technical_skills: { label: "Technical Fixes", color: "#2557A7", lightBg: "#F8FAFC", border: "#E2E8F0", icon: Code2 },
+  soft_skills:      { label: "Soft Skills", color: "#2557A7", lightBg: "#F8FAFC", border: "#E2E8F0", icon: UsersRound },
+  star_pattern:     { label: "STAR Bullets", color: "#2557A7", lightBg: "#F8FAFC", border: "#E2E8F0", icon: ListChecks },
+  capabilities:     { label: "Capabilities", color: "#2557A7", lightBg: "#F8FAFC", border: "#E2E8F0", icon: Target },
+  job_title:        { label: "Job Title", color: "#2557A7", lightBg: "#F8FAFC", border: "#E2E8F0", icon: Tag },
+  requirements:     { label: "Action Verbs", color: "#2557A7", lightBg: "#F8FAFC", border: "#E2E8F0", icon: Zap },
+  experience:       { label: "Experience", color: "#2557A7", lightBg: "#F8FAFC", border: "#E2E8F0", icon: Briefcase },
+  summary:          { label: "Summary", color: "#2557A7", lightBg: "#F8FAFC", border: "#E2E8F0", icon: FileText },
+  education:        { label: "Education", color: "#2557A7", lightBg: "#F8FAFC", border: "#E2E8F0", icon: GraduationCap },
+  certifications:   { label: "Certifications", color: "#2557A7", lightBg: "#F8FAFC", border: "#E2E8F0", icon: Award },
+  formatting:       { label: "ATS Formatting", color: "#2557A7", lightBg: "#F8FAFC", border: "#E2E8F0", icon: FileCheck2 },
 };
 
 function prettifyCategory(category: string): string {
@@ -186,18 +193,19 @@ function prettifyCategory(category: string): string {
 }
 
 const SEVERITY_META: Record<string, { label: string; color: string; bg: string }> = {
-  critical:     { label: "critical",     color: "#B42318", bg: "#FEF3F2" },
-  important:    { label: "important",    color: "#B54708", bg: "#FFFAEB" },
-  nice_to_have: { label: "nice to have", color: "#067647", bg: "#ECFDF3" },
+  critical:     { label: "critical",     color: "#B91C1C", bg: "#FEE2E2" },
+  important:    { label: "important",    color: "#92400E", bg: "#FEF3C7" },
+  nice_to_have: { label: "nice to have", color: "#166534", bg: "#DCFCE7" },
 };
 
 // Severity, reframed as the "Impact" filter/badge the reference design uses
 // instead of the raw backend severity vocabulary. Same three tiers, just a
-// friendlier label — no new information invented.
+// friendlier label — no new information invented. Colours are the guide's
+// impact-tag tokens (High red, Medium amber, Low green).
 const IMPACT_META: Record<string, { label: string; filter: "high" | "medium" | "low"; color: string; bg: string }> = {
-  critical:     { label: "High Impact",   filter: "high",   color: "#B42318", bg: "#FEF3F2" },
-  important:    { label: "Medium Impact", filter: "medium", color: "#B54708", bg: "#FFFAEB" },
-  nice_to_have: { label: "Low Impact",    filter: "low",    color: "#2557A7", bg: "#F8FAFC" },
+  critical:     { label: "High Impact",   filter: "high",   color: "#B91C1C", bg: "#FEE2E2" },
+  important:    { label: "Medium Impact", filter: "medium", color: "#92400E", bg: "#FEF3C7" },
+  nice_to_have: { label: "Low Impact",    filter: "low",    color: "#166534", bg: "#DCFCE7" },
 };
 const SEVERITY_RANK: Record<string, number> = { critical: 3, important: 2, nice_to_have: 1 };
 
@@ -248,6 +256,11 @@ function suggestedImprovementText(p: Penalty, isSkillActionable: boolean): strin
   if (isSkillActionable && p.target) return `Add "${p.target}" to your skills section.`;
   if (p.after_example && p.after_example !== p.before_example) return p.after_example;
   return p.message;
+}
+
+/** A short name for one fix: the missing skill, or the area of the resume it improves. */
+function fixTitle(p: Penalty, isSkillActionable: boolean): string {
+  return isSkillActionable && p.target ? `${p.target} not in your resume` : prettifyCategory(p.category);
 }
 
 // Shared bulk-action button content — used by both the single-parent header
@@ -307,39 +320,39 @@ function PenaltyRow({
   const points = Number.isFinite(p.penalty) ? Math.abs(p.penalty) : null;
 
   return (
-    <tr data-applied={isAdded}>
+    <tr role="row" data-applied={isAdded}>
       {recommendationIndex !== undefined ? <>
-        <td>{recommendationIndex}</td>
-        <td>{suggestedImprovementText(p, isSkillActionable)}</td>
-        <td><span className={recommendationStyles.priority} data-level={p.severity === "critical" ? "high" : p.severity === "important" ? "medium" : "low"}>{p.severity === "critical" ? "High" : p.severity === "important" ? "Medium" : "Low"}</span></td>
-        <td className={recommendationStyles.impact}>{points === null ? "Not provided" : `+${points} pts`}</td>
+        <td role="cell">{recommendationIndex}</td>
+        <td role="cell"><strong className={recommendationStyles.rowTitle}>{fixTitle(p, isSkillActionable)}</strong>{suggestedImprovementText(p, isSkillActionable)}</td>
+        <td role="cell"><span className={recommendationStyles.priority} data-level={p.severity === "critical" ? "high" : p.severity === "important" ? "medium" : "low"}>{p.severity === "critical" ? "High" : p.severity === "important" ? "Medium" : "Low"}</span></td>
+        <td role="cell" className={recommendationStyles.impact}>{points === null ? "Not provided" : `+${points} pts`}</td>
       </> : <>
       {compact && <td className="text-body">{p.target || meta.label}</td>}
-      <td className="min-w-[140px] px-4 py-3 align-top text-body text-slate-700">
+      <td className="min-w-[140px] px-4 py-3 align-top text-body text-[#334155]">
         {issueGapText(p, isSkillActionable)}
       </td>
-      <td className="min-w-[160px] px-4 py-3 align-top text-body text-[#475467]">
+      <td className="min-w-[160px] px-4 py-3 align-top text-body text-[#64748B]">
         {suggestedImprovementText(p, isSkillActionable)}
       </td>
-      <td className="whitespace-nowrap px-4 py-3 align-top text-body text-[#067647]">
-        {points !== null ? compact ? `+${points} pts` : `+${points.toFixed(1)}` : <span className="font-normal text-slate-300">—</span>}
+      <td className="whitespace-nowrap px-4 py-3 align-top text-body font-extrabold text-[#15803D]">
+        {points !== null ? compact ? `+${points} pts` : `+${points.toFixed(1)}` : <span className="font-normal text-[#94A3B8]">—</span>}
       </td>
       </>}
-      <td className="px-4 py-3 align-top text-body">
+      <td role="cell" className="px-4 py-3 align-top text-body">
         {!hasAction ? (
-          <span className="text-body-sm text-slate-300">—</span>
+          <span className="text-body-sm text-[#94A3B8]">—</span>
         ) : readOnly ? (
-          isAdded && <span className="inline-flex items-center gap-1 text-body-sm text-[#067647]"><CheckCircle2 className="h-3.5 w-3.5" /> Added</span>
+          isAdded && <span className="inline-flex items-center gap-1 text-body-sm font-extrabold text-[#15803D]"><CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" /> Added</span>
         ) : (
           <div className="flex flex-wrap items-center gap-1.5">
             {suggestionType === "manual" && manualSectionKey && onOpenSection ? (
               <button
                 type="button"
                 onClick={() => onOpenSection(manualSectionKey)}
-                className="flex min-h-9 items-center gap-1.5 rounded-lg px-3.5 py-2 text-label text-white shadow-sm transition-all hover:opacity-90"
+                className="flex min-h-9 items-center gap-1.5 rounded-lg px-3.5 py-2 text-label text-white transition-all hover:opacity-90"
                 style={{ background: meta.color }}
               >
-                <Pencil className="w-3 h-3" /> Edit {prettifySectionKey(manualSectionKey)}
+                <Pencil className="w-3 h-3" aria-hidden="true" /> Edit {prettifySectionKey(manualSectionKey)}
               </button>
             ) : (
               canPrimaryAction && (
@@ -347,8 +360,8 @@ function PenaltyRow({
                   type="button"
                   onClick={onAdd}
                   disabled={isAdded || isLoading}
-                  className="flex min-h-9 items-center gap-1.5 rounded-lg px-3.5 py-2 text-label text-white shadow-sm transition-all hover:opacity-90 disabled:opacity-80"
-                  style={{ background: isAdded ? "#067647" : meta.color }}
+                  className="flex min-h-9 items-center gap-1.5 rounded-lg px-3.5 py-2 text-label text-white transition-all hover:opacity-90 disabled:opacity-80"
+                  style={{ background: isAdded ? "#15803D" : meta.color }}
                 >
                   {(compact || recommendationIndex !== undefined) && !isLoading && !isAdded ? "Apply Fix" : actionButtonContent(isLoading, isAdded, isBulkUnverified, false)}
                 </button>
@@ -360,7 +373,7 @@ function PenaltyRow({
                 disabled={isRemoving}
                 aria-label="Undo applied fix"
                 onClick={isSkillActionable ? onRemoveSkillClick : onRemoveTextFix}
-                className="flex min-h-9 items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-label text-[#475467] transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
+                className="flex min-h-9 items-center gap-1.5 rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-label text-[#111827] transition-colors hover:bg-[#F1F5F9] disabled:cursor-not-allowed disabled:opacity-55"
               >
                 {isRemoving ? <Loader2 className="w-3 h-3 animate-spin" /> : <RotateCcw className="h-3 w-3" aria-hidden="true" />}
               </button>
@@ -372,13 +385,96 @@ function PenaltyRow({
   );
 }
 
+// One fix on the Actionable Fixes screen: a summary line with Review / Hide, and under it the
+// draft (what the resume says now, what is suggested, why) with Apply to Resume. Same handlers
+// as PenaltyRow, so applying, undoing and the metric-blank prompt behave identically.
+function ReviewRow({
+  p, isSkillActionable, isAdded, isBulkUnverified, isLoading, isRemoving,
+  canApplyTextFix, readOnly, canRemoveSkill, canRemoveTextFix, onOpenSection,
+  onAdd, onRemoveSkillClick, onRemoveTextFix,
+}: {
+  p: Penalty;
+  isSkillActionable: boolean;
+  isAdded: boolean;
+  isBulkUnverified: boolean;
+  isLoading: boolean;
+  isRemoving: boolean;
+  canApplyTextFix: boolean;
+  readOnly?: boolean;
+  canRemoveSkill: boolean;
+  canRemoveTextFix: boolean;
+  onOpenSection?: (sectionKey: string) => void;
+  onAdd: () => void;
+  onRemoveSkillClick: () => void;
+  onRemoveTextFix: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const draftId = React.useId();
+  const manual = !isSkillActionable && !canApplyTextFix;
+  const manualSectionKey = manual ? categoryToSectionKey(p.category, p.target) : undefined;
+  const canPrimaryAction = isSkillActionable ? !!p.target : canApplyTextFix;
+  const canUndo = (isSkillActionable && canRemoveSkill) || (!isSkillActionable && canRemoveTextFix && !isBulkUnverified);
+  const hasAction = (manual && !!manualSectionKey && !!onOpenSection) || canPrimaryAction;
+  const points = Number.isFinite(p.penalty) && p.penalty !== 0 ? Math.abs(p.penalty) : null;
+  const suggestion = suggestedImprovementText(p, isSkillActionable);
+  const current = isSkillActionable ? "" : (p.before_example ?? "");
+
+  let actions: React.ReactNode;
+  if (isAdded) {
+    actions = <>
+      <span className={fixStyles.applied}><Check aria-hidden="true" /> Applied</span>
+      {!readOnly && canUndo && (
+        <button type="button" className={fixStyles.undo} disabled={isRemoving} aria-label="Undo applied fix" onClick={isSkillActionable ? onRemoveSkillClick : onRemoveTextFix}>
+          {isRemoving ? <Loader2 className="animate-spin" aria-hidden="true" /> : null} Undo
+        </button>
+      )}
+    </>;
+  } else if (!hasAction || readOnly) {
+    actions = <span className={fixStyles.none}>—</span>;
+  } else if (manual && manualSectionKey && onOpenSection) {
+    // Needs the person's own input (a phone number, a degree), so it opens the section editor.
+    actions = <button type="button" className={fixStyles.review} onClick={() => onOpenSection(manualSectionKey)}>Edit {prettifySectionKey(manualSectionKey)}</button>;
+  } else {
+    actions = <button type="button" className={fixStyles.review} aria-expanded={open} aria-controls={draftId} onClick={() => setOpen(value => !value)}>{open ? "Hide" : "Review"}</button>;
+  }
+
+  return (
+    <li className={fixStyles.row} data-applied={isAdded}>
+      <div className={fixStyles.rowHead}>
+        <div className={fixStyles.rowText}>
+          <strong>{fixTitle(p, isSkillActionable)}</strong>
+          <p>{suggestion}</p>
+        </div>
+        {points !== null && <span className={fixStyles.points}>+{points} pts</span>}
+        <div className={fixStyles.rowActions}>{actions}</div>
+      </div>
+      {open && !isAdded && canPrimaryAction && !readOnly && (
+        <div id={draftId} className={fixStyles.draft}>
+          <div className={fixStyles.compare}>
+            <div><h4>Current — from your resume</h4>{current ? <p>{current}</p> : <p data-empty>Not in your resume yet.</p>}</div>
+            <div data-suggestion><h4>AI suggestion</h4><p>{suggestion}</p></div>
+          </div>
+          {p.message && p.message !== suggestion && <p className={fixStyles.why}><strong>Why this helps:</strong> {p.message}</p>}
+          <div className={fixStyles.draftActions}>
+            <button type="button" className={fixStyles.apply} onClick={onAdd} disabled={isLoading} aria-busy={isLoading}>
+              {isLoading && <Loader2 className="animate-spin" aria-hidden="true" />} Apply to Resume
+            </button>
+          </div>
+        </div>
+      )}
+    </li>
+  );
+}
+
 function CategoryGroup({
-  category, items, onAddSkill, onRemoveSkill, onApplyFix, onRemoveFix, onOpenSection, readOnly, appliedSuggestionIds, onSuggestionApplied, bulkAppliedSuggestionIds, onBulkApplied, defaultOpen, applyAllRef, compact, expandAll, sectionScore, recommendationIndexes,
+  category, items, onAddSkill, onRemoveSkill, onApplyFix, onRemoveFix, onOpenSection, readOnly, appliedSuggestionIds, onSuggestionApplied, bulkAppliedSuggestionIds, onBulkApplied, defaultOpen, applyAllRef, compact, expandAll, sectionScore, recommendationIndexes, review,
 }: {
   readonly compact?: boolean;
   readonly expandAll?: boolean;
   readonly sectionScore?: number | null;
   readonly recommendationIndexes?: Map<string, number>;
+  /** Actionable Fixes layout: rows are reviewed as drafts (ReviewRow) instead of table rows. */
+  readonly review?: boolean;
   readonly applyAllRef?: React.Ref<ApplyAllHandle>;
   readonly category: string;
   readonly items: Penalty[];
@@ -442,7 +538,7 @@ function CategoryGroup({
   // re-rendered the row the first pass just finished.
   const loadingRef = React.useRef<Set<string>>(new Set());
 
-  const meta = CATEGORY_META[category] ?? { label: prettifyCategory(category), color: "#475467", lightBg: "#F8FAFC", border: "#EAECF0", icon: CircleAlert };
+  const meta = CATEGORY_META[category] ?? { label: prettifyCategory(category), color: "#2557A7", lightBg: "#F8FAFC", border: "#E2E8F0", icon: CircleAlert };
   // A category can carry MORE THAN ONE bulk parent — e.g. technical_skills
   // ships "suggest_add_critical_all_skills" AND "suggest_add_nice_to_have_all_skills"
   // side by side. Each bulk parent's `severity` matches the severity of the
@@ -675,10 +771,71 @@ function CategoryGroup({
     />)}</>;
   }
 
+  if (review) {
+    const title = category === "technical_skills" ? "Technical Skills" : category === "soft_skills" ? "Soft Skills" : prettifyCategory(category);
+    const rows = subgroups.flatMap(sg => sg.items).filter(isRealSuggestion);
+    return (
+      <div data-fix-group className={fixStyles.group}>
+        <div
+          role="button"
+          aria-expanded={open}
+          tabIndex={0}
+          onClick={() => setOpen(v => !v)}
+          onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setOpen(v => !v); } }}
+          className={fixStyles.groupHead}
+        >
+          <p className={fixStyles.groupTitle}>{title}</p>
+          <span className={fixStyles.impact} style={{ color: impact.color, background: impact.bg }}>{impact.label.replace("Impact", "impact")}</span>
+          {totalPts > 0 && <span className={fixStyles.groupPoints}>+{Number(totalPts.toFixed(1))} pts</span>}
+          <span aria-hidden="true" className={fixStyles.chevron}>{open ? <ChevronUp /> : <ChevronDown />}</span>
+        </div>
+        {open && <>
+          {!readOnly && canAct && subgroups.some(sg => sg.parent && sg.items.length > 0) && (
+            <div className={fixStyles.bulk}>
+              {subgroups.map((sg) => {
+                if (!sg.parent || sg.items.length === 0) return null;
+                const groupAllAdded = sg.items.every(item => addedIds.has(item.suggestion_id));
+                const isGroupLoading = bulkLoadingKey === sg.parent.suggestion_id;
+                const sevMeta = SEVERITY_META[sg.parent.severity] ?? SEVERITY_META.important;
+                return (
+                  <button key={sg.parent.suggestion_id} type="button" onClick={() => handleGroupBulkAdd(sg.items, sg.parent)} disabled={isGroupLoading || groupAllAdded}>
+                    {bulkButtonContent(isGroupLoading, groupAllAdded, multiBulk ? `${bulkActionLabel} (${sevMeta.label})` : bulkActionLabel)}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+          <ul className={fixStyles.rows}>
+            {rows.map(item => {
+              const isAdded = addedIds.has(item.suggestion_id);
+              return <ReviewRow
+                key={item.suggestion_id}
+                p={item}
+                isSkillActionable={isSkillActionable}
+                isAdded={isAdded}
+                isBulkUnverified={isAdded && bulkAppliedIds.has(item.suggestion_id)}
+                isLoading={loadingIds.has(item.suggestion_id)}
+                isRemoving={removingIds.has(item.suggestion_id)}
+                canApplyTextFix={!!onApplyFix && isPenaltyApplyable(item)}
+                readOnly={readOnly}
+                canRemoveSkill={!!onRemoveSkill}
+                canRemoveTextFix={!!onRemoveFix}
+                onOpenSection={onOpenSection}
+                onAdd={() => handleAdd(item)}
+                onRemoveSkillClick={() => handleRemoveSkillClick(item)}
+                onRemoveTextFix={() => handleRemoveFix(item)}
+              />;
+            })}
+          </ul>
+        </>}
+      </div>
+    );
+  }
+
   const Icon = compact && category === "technical_skills" ? Settings : meta.icon;
 
   return (
-    <div data-fix-group data-compact={compact} className="overflow-hidden rounded-md border border-[#EAECF0] bg-white">
+    <div data-fix-group data-compact={compact} className="overflow-hidden rounded-[9px] border border-[#E2E8F0] bg-white">
       {/* Compact row header — icon, label, suggestion count, impact badge,
           total recoverable points, chevron. Matches ScoreBreakdown's row
           style so the two tabs read as one system. */}
@@ -690,38 +847,38 @@ function CategoryGroup({
         onKeyDown={e => {
           if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setOpen(v => !v); }
         }}
-        className="flex min-h-16 w-full cursor-pointer items-center gap-2.5 bg-[#F8FAFC] px-3 py-2.5 hover:bg-[#F8FAFC]"
+        className="flex min-h-12 w-full cursor-pointer items-center gap-2.5 bg-white px-[15px] py-[13px] text-[14px] hover:bg-[#F8FAFC] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#2557A7]"
       >
         <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md" style={{ background: meta.lightBg }}>
           <Icon className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" style={{ color: meta.color }} />
         </div>
         <div className="min-w-0 flex-1">
-          <div data-fix-title><p className="text-body-sm text-[#101828]">{compact ? category === "technical_skills" ? "Technical Skills" : category === "soft_skills" ? "Soft Skills" : prettifyCategory(category) : meta.label}</p>
-          {compact && <span data-priority style={{color: impact.filter === "low" ? "#067647" : impact.color, background: impact.filter === "low" ? "#ECFDF3" : impact.bg}}>{impact.label.replace("Impact", "Priority")}</span>}</div>
-          <p className="mt-0.5 text-body-sm text-[#475467]">
+          <div data-fix-title><p className="text-body-sm font-bold text-[#111827]">{compact ? category === "technical_skills" ? "Technical Skills" : category === "soft_skills" ? "Soft Skills" : prettifyCategory(category) : meta.label}</p>
+          {compact && <span data-priority style={{color: impact.filter === "low" ? "#166534" : impact.color, background: impact.filter === "low" ? "#DCFCE7" : impact.bg}}>{impact.label.replace("Impact", "Priority")}</span>}</div>
+          <p className="mt-0.5 text-[12px] leading-[1.5] text-[#64748B]">
             {pending > 0 ? `${pending} suggestion${pending === 1 ? "" : "s"}` : "All applied"}
           </p>
         </div>
         {!compact && <span
-          className="hidden shrink-0 rounded px-2 py-1 text-body-sm sm:inline-block"
+          className="hidden shrink-0 rounded-[5px] px-2 py-0.5 text-[11px] font-bold leading-4 sm:inline-block"
           style={{ color: impact.color, background: impact.bg }}
         >
           {impact.label}
         </span>}
-        <span className="shrink-0 text-h3" style={{color: compact ? resultColor(sectionScore ?? null) : "#067647"}}>{compact ? sectionScore == null ? "N/A" : `${sectionScore}%` : `+${totalPts.toFixed(1)}`}</span>
-        <span aria-hidden="true" className="flex h-7 w-7 shrink-0 items-center justify-center text-slate-600">
-          {open ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+        <span className="min-w-[38px] shrink-0 text-right text-h3" style={{color: compact ? resultColor(sectionScore ?? null) : "#15803D"}}>{compact ? sectionScore == null ? "N/A" : `${sectionScore}%` : `+${totalPts.toFixed(1)}`}</span>
+        <span aria-hidden="true" className="flex h-7 w-7 shrink-0 items-center justify-center text-[#334155]">
+          {open ? <ChevronUp className="h-5 w-5" /> : <ChevronDown className="h-5 w-5" />}
         </span>
       </div>
 
       {open && (
-        <div className="border-t border-slate-100">
+        <div className="border-t border-[#E2E8F0] bg-[#FCFDFE]">
           {/* Bulk "Fix all" actions — one per severity subgroup that has a
               bulk parent, same handleGroupBulkAdd logic as before, just
               placed as compact buttons above the table instead of their own
               bordered cards. */}
           {!readOnly && canAct && subgroups.some(sg => sg.parent && sg.items.length > 0) && (
-            <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 bg-slate-50/60 px-4 py-2.5">
+            <div className="flex flex-wrap items-center gap-2 border-b border-[#EEF2F7] bg-[#F8FAFC] px-[15px] py-2.5">
               {subgroups.map((sg) => {
                 if (!sg.parent || sg.items.length === 0) return null;
                 const groupAllAdded = sg.items.every(p => addedIds.has(p.suggestion_id));
@@ -733,8 +890,8 @@ function CategoryGroup({
                     type="button"
                     onClick={() => handleGroupBulkAdd(sg.items, sg.parent)}
                     disabled={isGroupLoading || groupAllAdded}
-                    className="flex min-h-9 items-center gap-1.5 rounded-lg px-3.5 py-2 text-label text-white shadow-sm transition-all hover:opacity-90 disabled:opacity-80"
-                    style={{ background: groupAllAdded ? "#067647" : meta.color }}
+                    className="flex min-h-9 items-center gap-1.5 rounded-lg px-3.5 py-2 text-label text-white transition-all hover:opacity-90 disabled:opacity-80"
+                    style={{ background: groupAllAdded ? "#15803D" : meta.color }}
                   >
                     {bulkButtonContent(isGroupLoading, groupAllAdded, multiBulk ? `${bulkActionLabel} (${sevMeta.label})` : bulkActionLabel)}
                   </button>
@@ -746,7 +903,7 @@ function CategoryGroup({
           <div className="overflow-x-auto">
             <table className="w-full border-collapse">
               <thead>
-                <tr className="border-b border-slate-200 bg-[#F2F4F7] text-left text-body-sm text-[#475467]">
+                <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-left text-body-sm text-[#64748B]">
                   {compact && <th scope="col">Skill / Issue</th>}
                   <th className="px-4 py-2 text-overline uppercase">{compact ? "Issue" : "Issue / Gap"}</th>
                   <th className="px-4 py-2 text-overline uppercase">Suggested Improvement</th>
@@ -754,7 +911,7 @@ function CategoryGroup({
                   <th className="px-4 py-2 text-overline uppercase">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-[#EEF2F7]">
                 {subgroups.flatMap(sg => sg.items).map(p => {
                   const isAdded = !!p.suggestion_id && addedIds.has(p.suggestion_id);
                   return (
@@ -788,7 +945,7 @@ function CategoryGroup({
   );
 }
 
-export default function MatchPenalties({ recommendations, compact, expandAll, matchResult, impactFilter, onAddSkill, onRemoveSkill, onApplyFix, onRemoveFix, onOpenSection, readOnly, appliedSuggestionIds, onSuggestionApplied, bulkAppliedSuggestionIds, onBulkApplied, applyAllRef }: MatchPenaltiesProps) {
+export default function MatchPenalties({ recommendations, estimate, onOpenFixes, layout, compact, expandAll, matchResult, impactFilter, onAddSkill, onRemoveSkill, onApplyFix, onRemoveFix, onOpenSection, readOnly, appliedSuggestionIds, onSuggestionApplied, bulkAppliedSuggestionIds, onBulkApplied, applyAllRef }: MatchPenaltiesProps) {
   const groups = React.useRef(new Map<string, ApplyAllHandle>());
   const [recommendationFilter, setRecommendationFilter] = useState<"all" | "high" | "medium" | "low">("all");
   const [applyingAll, setApplyingAll] = useState(false);
@@ -900,18 +1057,81 @@ export default function MatchPenalties({ recommendations, compact, expandAll, ma
     ).length;
     const filteredRows = orderedRows.filter(p => recommendationFilter === "all" || tier(p) === recommendationFilter);
     const indexes = new Map(filteredRows.map((p, index) => [p.suggestion_id, index + 1]));
-    const cards = [
-      { level: "high", label: "High Impact Fixes", description: "Can significantly improve your score", Icon: Lightbulb },
-      { level: "medium", label: "Medium Impact Fixes", description: "Good to have improvements", Icon: RecommendationIcon },
-      { level: "low", label: "Additional Suggestions", description: "To make your resume stronger", Icon: Circle },
-    ];
+    const gain = estimate && Math.round(estimate.to) > Math.round(estimate.from) ? estimate : null;
+    const canApplyAll = !readOnly && !onOpenFixes && pendingAutomatic > 0;
+    const pointsOf = (p: Penalty) => (Number.isFinite(p.penalty) ? Math.abs(p.penalty) : 0);
+    // The overview is ranked by estimated effect; the working list keeps one-click fixes first.
+    const listed = onOpenFixes ? [...filteredRows].sort((x, y) => pointsOf(y) - pointsOf(x)) : orderedRows;
     return <section className={recommendationStyles.panel} aria-labelledby="recommendations-title">
-      <header className={recommendationStyles.header}><div><h2 id="recommendations-title">Recommendations</h2><p>Actionable suggestions to improve your resume and increase your match score.</p></div><div className={recommendationStyles.headerActions}>{!readOnly && pendingAutomatic > 0 && <button type="button" className={recommendationStyles.applyAll} onClick={() => void applyAllFixes()} disabled={applyingAll} aria-busy={applyingAll}>{applyingAll ? "Applying fixes…" : `Apply all fixes (${pendingAutomatic})`}</button>}<div className={recommendationStyles.filter}><select aria-label="Filter recommendations" value={recommendationFilter} onChange={event => setRecommendationFilter(event.target.value as typeof recommendationFilter)}><option value="all">All Recommendations</option><option value="high">High Impact Fixes</option><option value="medium">Medium Impact Fixes</option><option value="low">Additional Suggestions</option></select><ChevronDown size={16} aria-hidden="true"/></div></div></header>
-      <div className={recommendationStyles.cards}>{cards.map(({level, label, description, Icon}) => <article key={level} data-level={level}><Icon aria-hidden="true"/><div><strong>{individualRows.filter(p => tier(p) === level).length}</strong><h3>{label}</h3><p>{description}</p></div></article>)}</div>
-      <div className={recommendationStyles.tableScroll}><table className={recommendationStyles.table}><thead><tr><th scope="col">#</th><th scope="col">Recommendation</th><th scope="col">Priority</th><th scope="col" title="Estimated score points returned by the analysis">Est. Impact</th><th scope="col">Action</th></tr></thead><tbody>
-        {orderedRows.map(p => <CategoryGroup key={p.suggestion_id} category={p.category} items={[p]} recommendationIndexes={indexes} applyAllRef={handle => { if (handle) groups.current.set(p.suggestion_id, handle); else groups.current.delete(p.suggestion_id); }} onAddSkill={onAddSkill} onRemoveSkill={onRemoveSkill} onApplyFix={onApplyFix} onRemoveFix={onRemoveFix} onOpenSection={onOpenSection} readOnly={readOnly} appliedSuggestionIds={appliedSuggestionIds} bulkAppliedSuggestionIds={bulkAppliedSuggestionIds} onBulkApplied={onBulkApplied} onSuggestionApplied={onSuggestionApplied}/>)}
+      <header className={recommendationStyles.header}><div><h2 id="recommendations-title">Recommendations</h2><p>{onOpenFixes ? "Ranked by estimated effect on your score. Each opens as a draft to review." : "Suggested fixes and their estimated effect on your score. Apply the ones that are true of you."}</p></div><div className={recommendationStyles.filter}><select aria-label="Filter recommendations" value={recommendationFilter} onChange={event => setRecommendationFilter(event.target.value as typeof recommendationFilter)}><option value="all">All Recommendations</option><option value="high">High Impact Fixes</option><option value="medium">Medium Impact Fixes</option><option value="low">Additional Suggestions</option></select><ChevronDown size={16} aria-hidden="true"/></div></header>
+      {(gain || canApplyAll || (onOpenFixes && individualRows.length > 0)) && <div className={recommendationStyles.banner}>
+        {gain
+          ? <p>Applying fixes would give an estimated <strong>{Math.round(gain.from)}% → {Math.round(gain.to)}%</strong><small>Estimated, not guaranteed.</small></p>
+          : <p>Review the fixes that are true of you, then download the updated resume.</p>}
+        {onOpenFixes && individualRows.length > 0 && <button type="button" className={recommendationStyles.applyAll} onClick={onOpenFixes}>Open Fixes</button>}
+        {canApplyAll && <button type="button" className={recommendationStyles.applyAll} onClick={() => void applyAllFixes()} disabled={applyingAll} aria-busy={applyingAll}>{applyingAll ? "Applying fixes…" : `Apply all fixes (${pendingAutomatic})`}</button>}
+      </div>}
+      <div className={recommendationStyles.tableScroll}><table role="table" className={recommendationStyles.table}><thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">#</th><th role="columnheader" scope="col">Recommendation</th><th role="columnheader" scope="col">Priority</th><th role="columnheader" scope="col" title="Estimated score points returned by the analysis">Est. Impact</th><th role="columnheader" scope="col">Action</th></tr></thead><tbody role="rowgroup">
+        {onOpenFixes
+          ? listed.map((p, index) => {
+            const skill = p.category === "technical_skills" || p.category === "soft_skills";
+            const applied = (appliedSuggestionIds ?? []).includes(p.suggestion_id);
+            const title = fixTitle(p, skill);
+            return <tr role="row" key={p.suggestion_id} data-applied={applied} data-overview>
+              <td role="cell">{index + 1}</td>
+              <td role="cell"><strong className={recommendationStyles.rowTitle}>{title}</strong>{suggestedImprovementText(p, skill)}</td>
+              <td role="cell"><span className={recommendationStyles.priority} data-level={tier(p)}>{tier(p) === "high" ? "High" : tier(p) === "medium" ? "Medium" : "Low"}</span></td>
+              <td role="cell" className={recommendationStyles.impact}>{applied ? "Applied" : pointsOf(p) ? `+${pointsOf(p)} pts` : "—"}</td>
+              <td role="cell"><button type="button" className={recommendationStyles.open} onClick={onOpenFixes} aria-label={`Open fix: ${title}`}><ChevronRight aria-hidden="true"/></button></td>
+            </tr>;
+          })
+          : orderedRows.map(p => <CategoryGroup key={p.suggestion_id} category={p.category} items={[p]} recommendationIndexes={indexes} applyAllRef={handle => { if (handle) groups.current.set(p.suggestion_id, handle); else groups.current.delete(p.suggestion_id); }} onAddSkill={onAddSkill} onRemoveSkill={onRemoveSkill} onApplyFix={onApplyFix} onRemoveFix={onRemoveFix} onOpenSection={onOpenSection} readOnly={readOnly} appliedSuggestionIds={appliedSuggestionIds} bulkAppliedSuggestionIds={bulkAppliedSuggestionIds} onBulkApplied={onBulkApplied} onSuggestionApplied={onSuggestionApplied}/>)}
       </tbody></table>{filteredRows.length === 0 && <p className={recommendationStyles.empty} role="status">{individualRows.length ? "No recommendations at this priority." : "No recommendations were returned for this analysis."}</p>}</div>
     </section>;
+  }
+
+  if (layout === "review") {
+    // Fixes "Apply all" would apply: automatic ones not applied yet (manual rows need the person's own input).
+    const applied = new Set(appliedSuggestionIds ?? []);
+    const pendingAutomatic = visibleCategories.flatMap(cat => grouped[cat]).filter(p =>
+      !p.is_bulk_parent && isRealSuggestion(p) && p.fix_type !== "manual" && !applied.has(p.suggestion_id) &&
+      (p.category === "technical_skills" || p.category === "soft_skills" || (!!onApplyFix && isPenaltyApplyable(p)))).length;
+    return (
+      <section aria-label="Actionable resume fixes">
+        {!readOnly && pendingAutomatic > 0 && (
+          <div className={fixStyles.toolbar}>
+            <p><strong>{pendingAutomatic} {pendingAutomatic === 1 ? "fix" : "fixes"} can be applied in one step.</strong><span>Fixes that need a number from you are asked for one at a time. You can undo any of them.</span></p>
+            <button type="button" className={fixStyles.applyAll} onClick={() => void applyAllFixes()} disabled={applyingAll} aria-busy={applyingAll}>
+              {applyingAll ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Sparkles aria-hidden="true" />}
+              {applyingAll ? "Applying fixes…" : `Apply all fixes (${pendingAutomatic})`}
+            </button>
+          </div>
+        )}
+        <div className={fixStyles.list}>
+          {visibleCategories.map((cat, idx) => (
+            <CategoryGroup
+              key={cat}
+              review
+              applyAllRef={(handle) => { if (handle) groups.current.set(cat, handle); else groups.current.delete(cat); }}
+              category={cat}
+              items={grouped[cat]}
+              defaultOpen={idx === 0}
+              onAddSkill={onAddSkill}
+              onRemoveSkill={onRemoveSkill}
+              onApplyFix={onApplyFix}
+              onRemoveFix={onRemoveFix}
+              onOpenSection={onOpenSection}
+              readOnly={readOnly}
+              appliedSuggestionIds={appliedSuggestionIds}
+              bulkAppliedSuggestionIds={bulkAppliedSuggestionIds}
+              onBulkApplied={onBulkApplied}
+              onSuggestionApplied={onSuggestionApplied}
+            />
+          ))}
+          {visibleCategories.length === 0 && <p className={fixStyles.empty} role="status">No fixes at this impact level.</p>}
+        </div>
+      </section>
+    );
   }
 
   return (
@@ -919,17 +1139,17 @@ export default function MatchPenalties({ recommendations, compact, expandAll, ma
       {/* Header */}
       {!compact && <div className="flex items-center justify-between px-1">
         <div>
-          <h3 className="flex items-center gap-1.5 text-h3 text-[#101828]">
-            <Sparkles className="h-4 w-4 text-[#475467]" /> Actionable fixes
+          <h3 className="flex items-center gap-1.5 text-h3 text-[#111827]">
+            <Sparkles className="h-4 w-4 text-[#2557A7]" aria-hidden="true" /> Actionable fixes
           </h3>
-          <p className="mt-0.5 text-body-sm text-[#475467]">Apply the highest-impact changes directly to your resume.</p>
+          <p className="mt-[5px] text-body-sm text-[#64748B]">Apply the highest-impact changes directly to your resume.</p>
         </div>
-        <span className="text-body-sm text-[#067647] bg-[#ECFDF3] px-3 py-1 rounded-full">
+        <span className="rounded-full bg-[#DCFCE7] px-[11px] py-[3px] text-[12px] font-bold leading-[1.5] text-[#166534]">
           Recover up to +{totalPenalty.toFixed(1)} pts
         </span>
       </div>}
 
-      <div className="space-y-2">
+      <div className="space-y-[9px]">
         {visibleCategories.map((cat, idx) => (
           <CategoryGroup
             key={cat}
@@ -957,7 +1177,7 @@ export default function MatchPenalties({ recommendations, compact, expandAll, ma
           />
         ))}
         {visibleCategories.length === 0 && (
-          <p className="px-1 py-6 text-center text-body-sm text-slate-600">No suggestions at this impact level.</p>
+          <p className="px-1 py-6 text-center text-body-sm text-[#64748B]">No suggestions at this impact level.</p>
         )}
       </div>
     </section>

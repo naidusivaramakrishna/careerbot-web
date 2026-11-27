@@ -10,6 +10,9 @@ export interface AnalysisContentProps {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   readonly parsedJDData?: any;
   readonly onBackToUpload?: () => void;
+  /** File names shown above each document in the side-by-side view. */
+  readonly resumeName?: string;
+  readonly jobDescriptionName?: string;
 }
 
 export interface MatchedMap {

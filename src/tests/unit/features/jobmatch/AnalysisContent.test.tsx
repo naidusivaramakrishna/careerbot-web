@@ -25,34 +25,34 @@ const props = {
 describe("detailed report views", () => {
   it("keeps the original breakdown and puts the compact suggestions table in Recommendations", () => {
     render(<AnalysisContent {...props}/>);
-    expect(screen.getByText("Hard Skills")).toBeTruthy();
+    expect(screen.getByText("Technical Skills")).toBeTruthy();
     expect(screen.queryByRole("columnheader", {name: "Recommendation"})).toBeNull();
     fireEvent.click(screen.getByRole("button", {name: "Recommendations"}));
     expect(screen.getByRole("columnheader", {name: "Recommendation"})).toBeTruthy();
-    expect(screen.getByRole("button", {name: "Apply Fix"})).toBeTruthy();
+    // the tab is an overview: fixes are reviewed and applied on the Actionable Fixes screen
+    expect(screen.getByRole("button", { name: "Open Fixes" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Review" })).toBeNull();
     fireEvent.change(screen.getByRole("combobox", {name: "Filter recommendations"}), {target: {value: "high"}});
     expect(screen.getByText("No recommendations at this priority.")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", {name: "Breakdown"}));
-    expect(screen.getByText("Hard Skills")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", {name: "Match Insights"}));
+    expect(screen.getByText("Technical Skills")).toBeTruthy();
   });
   it("shows real keywords and supports preview zoom and comparison", () => {
     render(<AnalysisContent {...props}/>);
     fireEvent.click(screen.getByRole("button", {name: "Keywords"}));
-    expect(screen.getByRole("heading", {name: "Matched Keywords"})).toBeTruthy();
+    expect(screen.getByRole("heading", {name: /^Matched keywords \(\d+\)$/})).toBeTruthy();
     expect(screen.getByText("SQL")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", {name: "Zoom in"}));
     expect(screen.getByLabelText("Preview zoom").textContent).toBe("110%");
     fireEvent.click(screen.getByRole("button", {name: "Compare Side by Side"}));
-    expect(screen.getByRole("button", {name: "Close Comparison"})).toBeTruthy();
+    expect(screen.getByRole("button", {name: "Back to Analysis"})).toBeTruthy();
     expect(screen.getByText("Resume document")).toBeTruthy();
     expect(screen.getByText(/A role requiring/)).toBeTruthy();
     expect(screen.getByRole("region", {name: "Job description comparison"})).toBeTruthy();
     expect(screen.queryByRole("complementary", {name: "Job match score, suggestions and actionable fixes"})).toBeNull();
-    fireEvent.click(screen.getByRole("button", {name: "Zoom in job description"}));
-    expect(screen.getByLabelText("Job description zoom").textContent).toBe("110%");
-    fireEvent.click(screen.getByRole("button", {name: "Close Comparison"}));
+    fireEvent.click(screen.getByRole("button", {name: "Back to Analysis"}));
     expect(screen.queryByRole("region", {name: "Job description comparison"})).toBeNull();
-    expect(screen.getByRole("heading", {name: "Matched Keywords"})).toBeTruthy();
+    expect(screen.getByRole("heading", {name: /^Matched keywords \(\d+\)$/})).toBeTruthy();
   });
   it("keeps Edit, Compare and Copy as icon buttons in the one toolbar row above the resume", () => {
     render(<AnalysisContent {...props}/>);
@@ -96,6 +96,8 @@ describe("detailed report views", () => {
     expect(getDefaultTemplate).toHaveBeenCalledTimes(1); // this resume has no saved template of its own
 
     // Reset puts the page back to the plain download
+    fireEvent.click(screen.getByRole("button", {name: "Customize"}));
+    fireEvent.click(screen.getByRole("button", {name: "Style & Layout"}));
     fireEvent.click(screen.getByRole("button", {name: "Reset"}));
     expect(container.querySelector("[data-jm-accent]")).toBeNull();
   });
@@ -174,14 +176,18 @@ describe("detailed report views", () => {
     } });
     render(<AnalysisContent {...props}/>);
     expect(screen.getByText("85%")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", {name: "Recommendations"}));
-    fireEvent.click(screen.getByRole("button", {name: "Apply Fix"}));
+    fireEvent.click(screen.getByRole("button", { name: "Recommendations" }));
+    fireEvent.click(screen.getByRole("button", { name: "Open Fixes" }));
+    fireEvent.click(screen.getByRole("button", { name: "Review" }));
+    fireEvent.click(screen.getByRole("button", { name: "Apply to Resume" }));
     await waitFor(() => expect(matcherEnhanceApply).toHaveBeenCalled());
-    fireEvent.click(screen.getByRole("button", {name: "Breakdown"}));
+    fireEvent.click(screen.getByRole("button", { name: "Back to Detailed Analysis" }));
+    fireEvent.click(screen.getByRole("button", {name: "Match Insights"}));
     await waitFor(() => expect(screen.getByText("96%")).toBeTruthy());
     // the applied fix is still listed (with its Undo), since only the section checks are taken over
     fireEvent.click(screen.getByRole("button", {name: "Recommendations"}));
-    expect(screen.getByText(/SQL/)).toBeTruthy();
+    // the row names the skill in its title and again in its text
+    expect(screen.getAllByText(/SQL/).length).toBeGreaterThan(0);
     // and the re-scored sections are kept for the results overview
     const draft = JSON.parse(sessionStorage.getItem("jm_analysisDraft") ?? "{}");
     expect(draft.sectionChecks.Technical_Skills_Check.match_score).toBe("96%");

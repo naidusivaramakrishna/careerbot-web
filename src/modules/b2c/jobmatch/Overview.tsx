@@ -617,6 +617,8 @@ const Overview = ({ sessionId }: { sessionId?: string }) => {
           parsedJDData={parsedJDData}
           matchResults={matchResults}
           initialPreviewTab={detailedPreviewTab}
+          resumeName={uploadedFile?.name || sessionResumeName || resumeFileName || undefined}
+          jobDescriptionName={jdFile?.name || jdFileName || undefined}
           onBackToUpload={() => setShowDetailedAnalysis(false)}
         /> : <MatchResultsOverview
           matchResults={matchResults}

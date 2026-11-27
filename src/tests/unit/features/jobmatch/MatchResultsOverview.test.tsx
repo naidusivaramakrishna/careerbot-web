@@ -44,7 +44,7 @@ describe("results overview navigation", () => {
     render(<MatchResultsOverview matchResults={{data: {ats_score: 67}}} resumeName="Resume.pdf" jobDescriptionName="Role.txt" onDetails={onDetails} onBack={onBack}/>);
     expect(screen.getByText("Fair match")).toBeTruthy();
     expect(screen.getByText("Resume.pdf")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", {name: "View Detailed Analysis"}));
+    fireEvent.click(screen.getByRole("button", {name: "Detailed Analysis"}));
     expect(onDetails).toHaveBeenCalledOnce();
     fireEvent.click(screen.getByRole("button", {name: "Back to Job Match"}));
     expect(onBack).toHaveBeenCalledOnce();
@@ -78,9 +78,9 @@ describe("the View buttons open the report page, not a popup", () => {
     expect(onDetails).toHaveBeenCalledWith("resume");
   });
 
-  it("View Detailed Analysis passes no tab, so the caller's default (resume) applies", () => {
+  it("Detailed Analysis passes no tab, so the caller's default (resume) applies", () => {
     const onDetails = renderOverview();
-    fireEvent.click(screen.getByRole("button", {name: "View Detailed Analysis"}));
+    fireEvent.click(screen.getByRole("button", {name: "Detailed Analysis"}));
     expect(onDetails).toHaveBeenCalledOnce();
     expect(onDetails.mock.calls[0]).toEqual([]);
   });

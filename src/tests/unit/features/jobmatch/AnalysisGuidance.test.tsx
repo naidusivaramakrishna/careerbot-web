@@ -43,7 +43,7 @@ describe("Job Match guidance", () => {
     fireEvent.click(screen.getByRole("button", { name: "Back" }));
     expect(screen.getByText("Step 1 of 5")).toBeTruthy();
     for (let i = 0; i < 4; i++) fireEvent.click(screen.getByRole("button", { name: "Next" }));
-    expect(screen.getByRole("dialog", { name: "Review and download" })).toBeTruthy();
+    expect(screen.getByRole("dialog", { name: "Download" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Finish" }));
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(document.activeElement).toBe(trigger);
@@ -77,7 +77,7 @@ describe("Job Match guidance", () => {
 describe("Score availability", () => {
   it.each([null, undefined, "unavailable", Infinity])("does not turn an unavailable score (%s) into zero", score => {
     render(<ScoreBreakdown matchResult={{ Technical_Skills_Check: { match_score: score } }} />);
-    const card = screen.getByText("Hard Skills").closest("[data-analysis-section]") as HTMLElement;
+    const card = screen.getByText("Technical Skills").closest("[data-analysis-section]") as HTMLElement;
     expect(within(card).getByText("Not evaluated")).toBeTruthy();
     expect(within(card).getByText("N/A")).toBeTruthy();
     expect(within(card).queryByText("0%")).toBeNull();
@@ -86,7 +86,7 @@ describe("Score availability", () => {
 
   it("keeps a valid zero score and explains the section when expanded", () => {
     render(<ScoreBreakdown matchResult={{ Technical_Skills_Check: { match_score: 0, missing_critical_skills: [{ skill: "Python" }] } }} />);
-    const card = screen.getByText("Hard Skills").closest("[data-analysis-section]") as HTMLElement;
+    const card = screen.getByText("Technical Skills").closest("[data-analysis-section]") as HTMLElement;
     expect(within(card).getByText("0%")).toBeTruthy();
     expect(within(card).queryByText("Not evaluated")).toBeNull();
     // The first section card renders expanded by default (defaultExpanded), so the guidance is already visible.
@@ -95,7 +95,7 @@ describe("Score availability", () => {
 
   it("treats an explicitly failed check as unavailable even if it includes a number", () => {
     render(<ScoreBreakdown matchResult={{ Technical_Skills_Check: { match_score: 0, execution_failed: true } }} />);
-    const card = screen.getByText("Hard Skills").closest("[data-analysis-section]") as HTMLElement;
+    const card = screen.getByText("Technical Skills").closest("[data-analysis-section]") as HTMLElement;
     expect(within(card).getByText("N/A")).toBeTruthy();
   });
 });
