@@ -11,7 +11,7 @@ const mocks = vi.hoisted(() => ({
   useSections: vi.fn(),
 }));
 
-vi.mock('@/api/institutionApi', () => ({
+vi.mock('@/modules/college/institution/api/institutionApi', () => ({
   updateStudent: mocks.updateStudent,
   setStudentStatus: mocks.setStudentStatus,
   InstitutionApiError: class InstitutionApiError extends Error {

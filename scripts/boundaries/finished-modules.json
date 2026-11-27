@@ -25,6 +25,7 @@
     "src/modules/foundation/session-ui",
     "src/modules/b2c/recruiter-legacy",
     "src/modules/b2c/dashboard",
-    "src/modules/b2c/jobs"
+    "src/modules/b2c/jobs",
+    "src/modules/college/seats-renewal"
   ]
 }

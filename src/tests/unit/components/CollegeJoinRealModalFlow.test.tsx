@@ -19,8 +19,8 @@ vi.mock('@/modules/foundation/auth/doors/sessionAuth', () => ({
   resendVerificationEmail: vi.fn(),
 }));
 const claimWithInviteCode = vi.fn(async (_c: string) => { order.push('claim'); return { institution_name: 'VIT' }; });
-vi.mock('@/api/institutionApi', async () => {
-  const actual = await vi.importActual<typeof import('@/api/institutionApi')>('@/api/institutionApi');
+vi.mock('@/modules/college/institution/api/institutionApi', async () => {
+  const actual = await vi.importActual<typeof import('@/modules/college/institution/api/institutionApi')>('@/modules/college/institution/api/institutionApi');
   return { ...actual, claimWithInviteCode: (c: string) => claimWithInviteCode(c) };
 });
 vi.mock('@/api/institutionPublicApi', () => ({ getCollegeBranding: async () => ({ id: 'vit', name: 'VIT' }) }));
