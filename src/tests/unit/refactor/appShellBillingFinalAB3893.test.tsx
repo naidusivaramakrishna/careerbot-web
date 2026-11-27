@@ -109,7 +109,7 @@ const SHELL_BRIDGES: Array<[string, string]> = [
   ["app/cover-letter/_components/CoverLetterDashboardShell.tsx", "644fbe3307e7643d0545b5688f619191432f00cf62ed114f3fd8d3acc6a6bb27"], // gitleaks:allow (sha256 file pin, not a secret)
 ];
 
-// ---- (3) the slots: registrations file -> {slot name: the path the shell imported it from at base}
+// ---- (3) the slots: registrations file -> {slot name: the path the registration imports it from (A4 repointed college hooks/lib to the leaf)}
 const MEMBERSHIP = "@/modules/college/institution/hooks/useCollegeMembership";
 const REGISTERS: Array<[string, string, Record<string, string>]> = [
   [HEADER_REG, HEADER, {
@@ -118,7 +118,7 @@ const REGISTERS: Array<[string, string, Record<string, string>]> = [
   }],
   [SIDEBAR_REG, SIDEBAR, {
     useCollegeDisabledFeatures: "@/hooks/useCollegeFeatureAccess", useHasCollegeMembership: MEMBERSHIP, useStudentCollege: MEMBERSHIP,
-    withoutDisabledFeatures: "@/lib/collegeFeatures",
+    withoutDisabledFeatures: "@/modules/college/institution/lib/collegeFeatures",
   }],
 ];
 const SLOT_HOOKS = ["useCollegeMembershipResolved", "useHasCollegeMembership", "useStudentCollege", "useStudentRecord"];
@@ -144,10 +144,10 @@ const BYPASSED_BY: Record<string, string[]> = {
   [`${BIL}creditsApi.ts`]: ["@/lib/http"],
   [`${BIL}quotaMock.ts`]: ["@/types/quota.types"],
 };
-// college paths the shell no longer imports itself; its registrations import them now (same paths), so their mocks still reach the shell
+// college paths the shell no longer imports itself; its registrations import them now (membership and collegeFeatures at the institution leaf since Stage 5 A4), so their mocks still reach the shell
 const COLLEGE_OLD: Array<[string, string, string[]]> = [
   [HEADER, HEADER_REG, [MEMBERSHIP, "@/hooks/useStudentRecord", "@/components/layout/CollegeIdentityBar"]],
-  [SIDEBAR, SIDEBAR_REG, [MEMBERSHIP, "@/hooks/useCollegeFeatureAccess", "@/lib/collegeFeatures"]],
+  [SIDEBAR, SIDEBAR_REG, [MEMBERSHIP, "@/hooks/useCollegeFeatureAccess", "@/modules/college/institution/lib/collegeFeatures"]],
 ];
 // tests repointed off an old path: [test under src/, [[old id it must no longer mock, id it mocks now]]]
 const T = "tests/unit/";

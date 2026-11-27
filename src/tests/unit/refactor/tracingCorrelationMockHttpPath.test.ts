@@ -1,8 +1,8 @@
 // Stage 3 move AB#3291 - pins the ONE mock-reachability change of the move.
 // src/modules/foundation/http/correlationId.ts is now a bridge. A vi.mock of
-// that old path still reaches the http client (http.ts imports exactly that
-// bridge; see src/tests/unit/lib/httpCorrelationMockNewPath.test.ts), but no
-// longer reaches the trace logger: tracing.ts moved with correlationId.ts and
+// that old path reached the http client while http.ts imported that bridge;
+// Stage 5 A4 repointed http.ts to the tracing door (see src/tests/unit/lib/httpCorrelationMockNewPath.test.ts), so it no
+// longer reaches the http client, and it never reached the trace logger: tracing.ts moved with correlationId.ts and
 // imports its sibling foundation/tracing/correlationId.ts. To mock the
 // correlation id everywhere, mock '@/modules/foundation/tracing/correlationId'
 // (tracingCorrelationMockNewPath.test.ts). No production code mocks modules.

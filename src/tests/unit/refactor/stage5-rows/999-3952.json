@@ -381,12 +381,6 @@
    "after": "import type { StartResume } from \"../startPageTypes\";"
   },
   {
-   "file": "src/modules/candidate-features/resume-core/hooks/useStructureNames.ts",
-   "line": 5,
-   "before": "import { useDepartments, useSections } from './useInstitutionResource';",
-   "after": "import { useDepartments, useSections } from '@/modules/college/institution/doors/useInstitutionResource';"
-  },
-  {
    "file": "src/modules/foundation/http/http.ts",
    "line": 10,
    "before": "} from './correlationId';",
@@ -409,6 +403,6 @@
   "src/tests/unit/lib/httpCorrelationMockNewPath.test.ts",
   "src/tests/unit/lib/httpCorrelationMockOldPath.test.ts",
   "src/tests/unit/refactor/appShellBillingFinalAB3893.test.tsx",
-  "src/tests/unit/refactor/finishResumeCore2ShimMocks.test.tsx"
+  "src/tests/unit/refactor/tracingCorrelationMockHttpPath.test.ts"
  ]
 }

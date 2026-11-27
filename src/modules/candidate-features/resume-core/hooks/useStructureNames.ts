@@ -2,7 +2,7 @@
 
 import { useMemo } from 'react';
 import { nameLookup } from '../structureNames';
-import { useDepartments, useSections } from '@/modules/college/institution/doors/useInstitutionResource';
+import { useDepartments, useSections } from './useInstitutionResource';
 
 /**
  * Readable names for the department and section ids on a student row.

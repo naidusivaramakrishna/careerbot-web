@@ -1,7 +1,7 @@
 /**
- * Stage 3 candidate-features/resume-core (AB#3480, pass 2): useStructureNames loads the institution hooks through the college/institution
- * door (Stage 5 A4 rewired it off the in-module shim), so a test that vi.mock()s the leaf '@/modules/college/institution/hooks/useInstitutionResource'
- * still replaces what the moved useStructureNames loads. The ./userApi shim is gone: resumeApi now reads the profile through the profile split door, so the mock target
+ * Stage 3 candidate-features/resume-core (AB#3480, pass 2): the in-module layout shim hooks/useInstitutionResource.ts keeps the old
+ * alias on purpose, so a test that vi.mock()s '@/hooks/useInstitutionResource' still replaces what the moved useStructureNames loads
+ * ('./useInstitutionResource'). The ./userApi shim is gone: resumeApi now reads the profile through the profile split door, so the mock target
  * is the profile leaf (an old-alias mock of '@/api/userApi' no longer reaches resumeApi, by design). This test imports the moved leaves
  * directly (not the old-path bridges) and proves the mocks are observed. Delete together with the bridges and shim in Stage 5.
  */
@@ -12,7 +12,7 @@ const { getProfile, post } = vi.hoisted(() => ({ getProfile: vi.fn(), post: vi.f
 
 vi.mock("@/modules/candidate-features/profile/userApi", () => ({ getProfile }));
 vi.mock("@/modules/foundation/http/http", () => ({ httpClient: { post }, default: { post } }));
-vi.mock("@/modules/college/institution/hooks/useInstitutionResource", () => ({
+vi.mock("@/hooks/useInstitutionResource", () => ({
   useDepartments: () => ({ data: [{ id: "civil", name: "Civil Engineering" }] }),
   useSections: () => ({ data: [{ id: "sec-0001", name: "Section A" }] }),
 }));
@@ -41,7 +41,7 @@ describe("resume-core: profile leaf mock reaches resumeApi, layout shim keeps th
     expect(resume.id).toBe("r-shim");
   });
 
-  it("the moved useStructureNames reads the mocked institution leaf hooks (via the college/institution door)", () => {
+  it("the moved useStructureNames reads the mocked '@/hooks/useInstitutionResource' hooks (via the ./useInstitutionResource shim)", () => {
     const { result } = renderHook(() => useStructureNames());
 
     expect(result.current.departmentName("civil")).toBe("Civil Engineering");
