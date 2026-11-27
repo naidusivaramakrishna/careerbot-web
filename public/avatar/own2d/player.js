@@ -304,7 +304,7 @@
     d.el.currentTime = 0;
     d.el.playbackRate = tune.voice; d.el.preservesPitch = true;
     await d.el.play();
-    if (gen !== playGen) { d.el.pause(); return; }      // Stop pressed while play() was starting
+    if (gen !== playGen) return;                         // stale: Stop already paused it; a newer play owns the element
     setState('Speaking');
   }
 
@@ -416,10 +416,10 @@
 
   function studentSpeaking(level) {                 // page calls this with the student's mic level (0..1), ~10x per second
     const now = performance.now();
-    if (level > 0.08) { if (now > studentActiveUntil) studentStart = now; studentActiveUntil = now + 450; }   // 450 ms: word gaps don't end the turn
+    if (level > 0.08) { if (now > studentActiveUntil) studentStart = now; studentActiveUntil = now + STUDENT_HOLD_MS; }   // word gaps don't end the turn
   }
   let nodCount = 0;
-  const ACK_QUIET_MS = 550;
+  const STUDENT_HOLD_MS = 450, ACK_QUIET_MS = 550;
   function nodNow(amp = 1) { if (!reducedMotion) { nodStart = performance.now(); nodAmp = amp; nodCount++; } }
 
   function updateBehaviour(now, dt) {
@@ -432,9 +432,9 @@
       if (!(tune.warmth > 0) && now - studentStart > 1200 && Math.random() < 0.7) nodNow(1);
     }
     // warmth: after a real answer (2+ s of talk) the student has been quiet ~1 s: small nod + acknowledgement smile, once.
-    // lastStudentEnd is set 450 ms after the last loud mic sample, so ACK_QUIET_MS 550 = ~1 s of real quiet.
+    // lastStudentEnd is set STUDENT_HOLD_MS (450 ms) after the last loud mic sample, so ACK_QUIET_MS 550 = ~1 s of real quiet.
     if (tune.warmth > 0 && !studentActive && !answerAcked && answerStart > 0 && now - lastStudentEnd >= ACK_QUIET_MS &&
-        lastStudentEnd - answerStart > 2000 && lastStudentEnd > lastSpeechAt) {
+        lastStudentEnd - STUDENT_HOLD_MS - answerStart > 2000 && lastStudentEnd > lastSpeechAt) {   // 2 s of real talk, hold excluded
       answerAcked = true; nodNow(1); warmSmile(now, 1400, 0.5);
     }
     studentWasActive = studentActive;

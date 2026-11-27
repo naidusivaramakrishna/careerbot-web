@@ -33,6 +33,7 @@ class FakeContext {
   createDelay() { return new FakeDelay(); }
   createGain() { return Object.assign(new FakeNode(), { gain: { value: 1 } }); }
   createBuffer(_c: number, n: number) { return { duration: n / 24000, getChannelData: () => new Float32Array(n) }; }
+  createMediaElementSource() { return new FakeNode(); }
   createBufferSource() { this.sourcesMade++; return Object.assign(new FakeNode(), { buffer: null, playbackRate: { value: 1 }, start() {}, stop() {}, onended: null }); }
   resume() { return Promise.resolve(); }
   decodeAudioData() { return Promise.resolve({ duration: 0.5 }); }
@@ -55,7 +56,7 @@ type Api = {
 let lastCtx: FakeContext | null = null;
 
 function loadPlayer(): Api {
-  document.body.innerHTML = '<button id="stream"></button><button id="stop"></button>';
+  document.body.innerHTML = '<button id="play"></button><button id="stream"></button><button id="stop"></button>';
   (window as unknown as Record<string, unknown>).CareerBOTAvatarConfig = { base: '/avatar/own2d/', embedded: true };
   (globalThis as unknown as Record<string, unknown>).createLipSync = lipsync.createLipSync;
   (globalThis as unknown as Record<string, unknown>).createMouthFilter = lipsync.createMouthFilter;
@@ -151,6 +152,22 @@ describe('demo stream: Stop or destroy during loading cancels it', () => {
     A.destroy();
     release(); await flush();
     expect(streamIntervals(spy)).toBe(0);
+  });
+});
+
+describe('demo play: a stale play() completion does not pause newer playback', () => {
+  it('second Play is not paused when the first play() resolves late', async () => {
+    const pending: Array<() => void> = [];
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(() => new Promise<void>((r) => { pending.push(r); }));
+    const pause = vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
+    loadPlayer();
+    const play = document.getElementById('play') as HTMLButtonElement;
+    play.click(); await flush();
+    play.click(); await flush();
+    expect(pending.length).toBe(2);
+    const pausesBefore = pause.mock.calls.length;
+    pending[0](); await flush();                            // the first, now stale, play() resolves
+    expect(pause.mock.calls.length).toBe(pausesBefore);
   });
 });
 
