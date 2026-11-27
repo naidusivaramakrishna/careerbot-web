@@ -70,11 +70,42 @@ def test_final_step_blocks_ready_prs_and_only_warns_on_drafts(frontend_ci):
     assert _render(final["env"]["DRAFT"], DRAFT) == "1"
     assert _render(final["env"]["DRAFT"], READY) == ""
     for gate_id, var in [("eslint_gate", "ESLINT_GATE"), ("tsc_gate", "TSC_GATE"),
-                         ("boundaries_gate", "BOUNDARIES_GATE")]:
+                         ("boundaries_gate", "BOUNDARIES_GATE"), ("oldpaths_gate", "OLDPATHS_GATE")]:
         gate = next(s for s in _steps(frontend_ci) if s.get("id") == gate_id)
         assert gate["continue-on-error"] is True
         assert final["env"][var] == "${{ steps.%s.outcome }}" % gate_id
+        assert '"$%s" != failure' % var in final["run"], "every gate's outcome is part of the final check"
     assert "exit 1" in final["run"]
+
+
+def test_oldpaths_gate_runs_on_prs_compares_with_the_base_and_only_warns_on_drafts(frontend_ci):
+    # Web Stage 5 old-path ratchet (scripts/boundaries/oldpaths.mjs, G1-G6); its self-tests run in the
+    # Module boundaries step (test_report.mjs imports test_oldpaths.mjs).
+    step = _step(frontend_ci, "Old-path ratchet (Stage 5)")
+    assert step["id"] == "oldpaths_gate" and step["continue-on-error"] is True
+    assert _cond(step["if"], DRAFT) and _cond(step["if"], READY) and not _cond(step["if"], PUSH)
+    assert _render(step["env"]["ADVISORY"], DRAFT) == "1"
+    assert _render(step["env"]["ADVISORY"], READY) == ""
+    assert step["env"]["BASE_SHA"] == "${{ steps.prdiff.outputs.base_sha }}"
+    run = step["run"]
+    assert 'node scripts/boundaries/oldpaths.mjs gate --base "$BASE_SHA" --head HEAD' in run
+    assert "sed 's/^::error/::warning/'" in run, "drafts: annotations downgraded to warnings"
+    assert "${{" not in run
+    names = [s.get("name") for s in _steps(frontend_ci)]
+    assert names.index("Install dependencies") < names.index(step["name"]) < names.index("Build")
+    assert names.index("Diff against the PR base") < names.index(step["name"])
+
+
+def test_tsc_gate_compares_all_files_when_the_pr_deletes_or_renames_ts_files(frontend_ci):
+    # Web Stage 5 H3a: a deleted bridge breaks importers the PR does not touch (type-only importers
+    # are invisible to the build), so a PR that deletes or renames .ts/.tsx files compares ALL files,
+    # and the step does not exit early when only deletions changed.
+    diff = _step(frontend_ci, "Diff against the PR base")["run"]
+    assert "--diff-filter=DR" in diff and "new-lint-errors.mjs removed --name-status" in diff
+    assert '> "$RUNNER_TEMP/pr-ts-removed.txt"' in diff
+    tsc = _step(frontend_ci, "TypeScript (fail on new errors in changed files)")["run"]
+    assert '[ ! -s "$RUNNER_TEMP/pr-ts-files.txt" ] && [ ! -s "$RUNNER_TEMP/pr-ts-removed.txt" ]' in tsc
+    assert "${all_files:+--all-files}" in tsc
 
 
 def test_boundaries_gate_runs_on_prs_merges_the_base_list_and_only_warns_on_drafts(frontend_ci):

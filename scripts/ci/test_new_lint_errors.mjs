@@ -9,7 +9,7 @@ import { mkdtempSync, writeFileSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
-import { parseDiff, parseTsc, newEslintErrors, newTscErrors, WATCHED_FILES, annotation, canonicalMessage, main } from './new-lint-errors.mjs';
+import { parseDiff, parseTsc, newEslintErrors, newTscErrors, removedTsFiles, WATCHED_FILES, annotation, canonicalMessage, main } from './new-lint-errors.mjs';
 
 const DIFF = `diff --git a/src/api/chat.ts b/src/api/chat.ts
 index 1111111..2222222 100644
@@ -291,4 +291,36 @@ test('cli tsc: an abnormal tsc exit (e.g. OOM) fails instead of comparing garbag
   assert.equal(r.code, 1);
   assert.ok(r.lines[0].startsWith('::error title=TypeScript check did not complete'));
   assert.equal(run(['tsc', '--diff', diff, '--head', w('h', TSC_BASE), '--base', empty, '--base-exit', '134', '--advisory']).code, 0);
+});
+
+// ── web Stage 5 H3a: a PR that deletes or renames .ts/.tsx files compares ALL files ──
+
+test('tsc --all-files: a new error in an untouched file blocks (a deleted file breaks importers the PR did not touch)', () => {
+  const head = parseTsc(`${TSC_BASE}src/untouched.ts(2,1): error TS2307: Cannot find module '@/lib/gone' or its corresponding type declarations.\n`);
+  const { blocking, elsewhere } = newTscErrors(head, parseTsc(TSC_BASE), parseDiff(DIFF), { allFiles: true });
+  assert.deepEqual(blocking.map((e) => [e.file, e.line, e.rule]), [['src/untouched.ts', 2, 'TS2307']]);
+  assert.deepEqual(elsewhere, []);
+  // still compared with the base: an error the base already has does not block
+  assert.deepEqual(newTscErrors(head, head, parseDiff(DIFF), { allFiles: true }).blocking, []);
+});
+
+test('removed: deleted and renamed-away .ts/.tsx old paths only', () => {
+  const z = ['D', 'src/lib/gone.ts', 'R100', 'src/a/old.tsx', 'src/b/new.tsx', 'D', 'README.md', 'R090', 'notes.txt', 'src/c.ts',
+    'C075', 'src/x.ts', 'src/y.ts', ''].join('\0');
+  assert.deepEqual(removedTsFiles(z), ['src/a/old.tsx', 'src/lib/gone.ts']);
+  assert.deepEqual(removedTsFiles(''), []);
+});
+
+test('cli removed + tsc --all-files: exit 1 on a new error in an untouched file, 0 without the flag', () => {
+  const { w } = fixture();
+  const names = w('n.z', ['D', 'src/lib/gone.ts', ''].join('\0'));
+  assert.deepEqual(run(['removed', '--name-status', names]).lines, ['src/lib/gone.ts']);
+  const diff = w('d', DIFF);
+  const base = w('b', TSC_BASE);
+  const head = w('h', `${TSC_BASE}src/untouched.ts(2,1): error TS2307: Cannot find module '@/lib/gone' or its corresponding type declarations.\n`);
+  assert.equal(run(['tsc', '--diff', diff, '--head', head, '--base', base]).code, 0);
+  const all = run(['tsc', '--diff', diff, '--head', head, '--base', base, '--all-files']);
+  assert.equal(all.code, 1);
+  assert.ok(all.lines.some((l) => l.includes('All files compared')));
+  assert.equal(run(['tsc', '--diff', diff, '--head', head, '--base', base, '--all-files', '--advisory']).code, 0);
 });

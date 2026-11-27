@@ -255,8 +255,12 @@ jobs:
             --diff-filter=ACMR "$base_sha" HEAD -- '*.ts' '*.tsx' > "$RUNNER_TEMP/pr.diff"
           node scripts/ci/new-lint-errors.mjs files --diff "$RUNNER_TEMP/pr.diff" > "$RUNNER_TEMP/pr-ts-files.txt"
           node scripts/ci/new-lint-errors.mjs files --diff "$RUNNER_TEMP/pr.diff" --under src/ > "$RUNNER_TEMP/pr-src-files.txt"
+          # .ts/.tsx files the PR deletes or renames away (web Stage 5 H3a): their importers break
+          # without being touched, so the TypeScript gate then compares ALL files.
+          git -c core.quotePath=false diff --name-status -z -M --diff-filter=DR "$base_sha" HEAD > "$RUNNER_TEMP/pr-removed.z"
+          node scripts/ci/new-lint-errors.mjs removed --name-status "$RUNNER_TEMP/pr-removed.z" > "$RUNNER_TEMP/pr-ts-removed.txt"
           echo "PR base: $base_sha (origin/$BASE_REF)"
-          echo "Changed .ts/.tsx files: $(wc -l < "$RUNNER_TEMP/pr-ts-files.txt") (under src/: $(wc -l < "$RUNNER_TEMP/pr-src-files.txt"))"
+          echo "Changed .ts/.tsx files: $(wc -l < "$RUNNER_TEMP/pr-ts-files.txt") (under src/: $(wc -l < "$RUNNER_TEMP/pr-src-files.txt")); deleted or renamed away: $(wc -l < "$RUNNER_TEMP/pr-ts-removed.txt")"
 
       - name: ESLint (fail on new errors in changed lines)
         id: eslint_gate
@@ -293,10 +297,17 @@ jobs:
           ADVISORY: ${{ github.event.pull_request.draft && '1' || '' }}
           BASE_SHA: ${{ steps.prdiff.outputs.base_sha }}
         run: |
-          if [ ! -s "$RUNNER_TEMP/pr-ts-files.txt" ]; then
-            echo "No .ts/.tsx files changed - skipping the type-check comparison."
+          if [ ! -s "$RUNNER_TEMP/pr-ts-files.txt" ] && [ ! -s "$RUNNER_TEMP/pr-ts-removed.txt" ]; then
+            echo "No .ts/.tsx files changed, deleted or renamed - skipping the type-check comparison."
             echo "### TypeScript: no .ts/.tsx files changed" >> "$GITHUB_STEP_SUMMARY"
             exit 0
+          fi
+          # A PR that deletes or renames .ts/.tsx files (web Stage 5 bridge deletes) compares
+          # ALL files: base and head are type-checked in full below anyway (H3a).
+          all_files=""
+          if [ -s "$RUNNER_TEMP/pr-ts-removed.txt" ]; then
+            all_files=1
+            echo "This PR deletes or renames $(wc -l < "$RUNNER_TEMP/pr-ts-removed.txt") .ts/.tsx file(s): a new error in any file blocks."
           fi
           # Type-check the base (a plain `git archive` export sharing this
           # checkout's node_modules) and the head in parallel - tsc is
@@ -324,7 +335,7 @@ jobs:
           node scripts/ci/new-lint-errors.mjs tsc --diff "$RUNNER_TEMP/pr.diff" \
             --head "$RUNNER_TEMP/tsc-head.txt" --base "$RUNNER_TEMP/tsc-base.txt" \
             --head-root "$GITHUB_WORKSPACE" --base-root "$base_dir" \
-            --head-exit "$head_exit" --base-exit "$base_exit" ${ADVISORY:+--advisory}
+            --head-exit "$head_exit" --base-exit "$base_exit" ${all_files:+--all-files} ${ADVISORY:+--advisory}
 
       # Module boundary report (scripts/boundaries/report.mjs, AB#2914/AB#2981).
       # Owner decision 2026-11-02: report-only for the tree as a whole, but it
@@ -364,11 +375,44 @@ jobs:
           {
             echo "### Module boundaries (exit $rc${ADVISORY:+, draft: not blocking})"
             echo '```'
-            show "$out" | grep -E '^(files linted|boundary findings|by wall|finished modules|boundary gate)|^::(error|warning)' || true
+            show "$out" | grep -E '^(files linted|boundary findings|by wall|finished modules|boundary gate|old-path bridges)|^::(error|warning)' || true
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
           if [ "$rc" -ne 0 ] && [ -n "$ADVISORY" ]; then
             echo "::warning title=Module boundaries::the boundary gate failed (exit $rc) on this draft PR - not blocking."
+            exit 0
+          fi
+          exit "$rc"
+
+      # Web Stage 5 old-path ratchet (scripts/boundaries/oldpaths.mjs, plan web-stage5-bridge-inventory.md
+      # sec. 5): compares the PR (HEAD = GitHub's merge commit) with its merge base. Fails on a NEW use of
+      # an old-path bridge (G1), a deleted path named again or a stage5-deleted list shrunk (G2), a test
+      # whose old-path mock no longer covers what its code loads (G3), a new computed specifier into a
+      # bridge folder (G4), or when it cannot check (G5). A revert PR names the reverted merge in
+      # scripts/boundaries/stage5-reverted/ (G6). Its self-tests run in the Module boundaries step above
+      # (test_report.mjs imports test_oldpaths.mjs). Drafts: annotations are warnings and the step passes.
+      # Skipped in the FAST LANE (no npm ci there, so no typescript; no executed surface can change).
+      - name: Old-path ratchet (Stage 5)
+        id: oldpaths_gate
+        if: github.event_name == 'pull_request' && steps.lane.outputs.lane != 'fast'
+        continue-on-error: true
+        env:
+          ADVISORY: ${{ github.event.pull_request.draft && '1' || '' }}
+          BASE_SHA: ${{ steps.prdiff.outputs.base_sha }}
+        run: |
+          show() { if [ -n "$ADVISORY" ]; then sed 's/^::error/::warning/' "$1"; else cat "$1"; fi; }
+          out="$RUNNER_TEMP/oldpaths.txt"
+          rc=0
+          node scripts/boundaries/oldpaths.mjs gate --base "$BASE_SHA" --head HEAD > "$out" 2>&1 || rc=$?
+          show "$out"
+          {
+            echo "### Old-path ratchet (exit $rc${ADVISORY:+, draft: not blocking})"
+            echo '```'
+            show "$out" | grep -E '^(old-path|bypassed mocks)|^::(error|warning)' | head -60 || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$rc" -ne 0 ] && [ -n "$ADVISORY" ]; then
+            echo "::warning title=Old-path ratchet::the Stage 5 old-path gate failed (exit $rc) on this draft PR - not blocking."
             exit 0
           fi
           exit "$rc"
@@ -436,9 +480,10 @@ jobs:
           ESLINT_GATE: ${{ steps.eslint_gate.outcome }}
           TSC_GATE: ${{ steps.tsc_gate.outcome }}
           BOUNDARIES_GATE: ${{ steps.boundaries_gate.outcome }}
+          OLDPATHS_GATE: ${{ steps.oldpaths_gate.outcome }}
         run: |
-          echo "ESLint gate: $ESLINT_GATE - TypeScript gate: $TSC_GATE - Module boundaries: $BOUNDARIES_GATE"
-          if [ "$ESLINT_GATE" != failure ] && [ "$TSC_GATE" != failure ] && [ "$BOUNDARIES_GATE" != failure ]; then exit 0; fi
+          echo "ESLint gate: $ESLINT_GATE - TypeScript gate: $TSC_GATE - Module boundaries: $BOUNDARIES_GATE - Old-path ratchet: $OLDPATHS_GATE"
+          if [ "$ESLINT_GATE" != failure ] && [ "$TSC_GATE" != failure ] && [ "$BOUNDARIES_GATE" != failure ] && [ "$OLDPATHS_GATE" != failure ]; then exit 0; fi
           if [ -n "$DRAFT" ]; then
             echo "::warning title=Lint gate::A new-error gate step failed on this draft PR (not blocking)."
             exit 0
@@ -448,6 +493,9 @@ jobs:
           fi
           if [ "$BOUNDARIES_GATE" = failure ]; then
             echo "::error title=Module boundaries::A module whose move is finished (scripts/boundaries/finished-modules.json) has a real boundary finding, or the boundary check could not run. See the Module boundaries step and the job summary."
+          fi
+          if [ "$OLDPATHS_GATE" = failure ]; then
+            echo "::error title=Old-path ratchet::This PR adds a use of a Stage 3 old-path bridge, names a path deleted in Stage 5, leaves an old-path mock bypassed, or the ratchet could not run. See the Old-path ratchet step and the job summary."
           fi
           exit 1
 
