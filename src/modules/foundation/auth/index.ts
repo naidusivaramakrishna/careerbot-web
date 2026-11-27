@@ -3,7 +3,8 @@
 // exported here: they run the session cleanup hooks, whose registrations are
 // wired by the composition root - the @/api/authApi bridge. Use that path for
 // signIn/signOut until the app shell owns the registrations
-// (WEB_SESSION_ADAPTER_DESIGN.md 2.6).
+// (WEB_SESSION_ADAPTER_DESIGN.md 2.6); module code uses doors/sessionAuth.ts
+// (AB#3870), which wires them first too.
 export {
   isAuthenticated,
   getGoogleLoginUrl,
