@@ -1,9 +1,9 @@
 import React from "react";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import AnalysisContent from "@/app/(jobs)/jobmatch/_components/analysis/AnalysisContent";
-import JobMatchTemplateCatalogue from "@/app/(jobs)/jobmatch/_components/resume/JobMatchTemplateCatalogue";
-import { getJobMatchCatalogue } from "@/app/(jobs)/jobmatch/_components/resume/jobMatchCatalogues";
+import AnalysisContent from "@/modules/b2c/jobmatch/analysis/AnalysisContent";
+import JobMatchTemplateCatalogue from "@/modules/b2c/jobmatch/resume/JobMatchTemplateCatalogue";
+import { getJobMatchCatalogue } from "@/modules/b2c/jobmatch/resume/jobMatchCatalogues";
 import { matcherEnhanceApply, matcherEnhanceRemove } from "@/modules/candidate-features/resume-core/parserApi";
 import { toast } from "sonner";
 

@@ -1,8 +1,8 @@
 import React from "react";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import JobMatchStructuralPreview from "@/app/(jobs)/jobmatch/_components/resume/JobMatchStructuralPreview";
-import type { TemplateResponse } from "@/api/resumeApi";
+import JobMatchStructuralPreview from "@/modules/b2c/jobmatch/resume/JobMatchStructuralPreview";
+import type { TemplateResponse } from "@/modules/candidate-features/resume-core/resumeApi";
 
 afterEach(cleanup);
 

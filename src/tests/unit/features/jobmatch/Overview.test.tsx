@@ -1,11 +1,11 @@
 import React from "react";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import Overview from "@/app/(jobs)/jobmatch/_components/Overview";
+import Overview from "@/modules/b2c/jobmatch/Overview";
 import { getMatchAnalytics, getResume, matchResumeAndJD, parseJDFile, parseJDText, parseJDUrl, parseResume } from "@/modules/candidate-features/resume-core/parserApi";
-import { getExtensionSession } from "@/api/extensionApi";
-import { writeJobmatchSessionSnapshot } from "@/utils/jobmatchSession";
-import { patchAnalysisDraftScore } from "@/app/(jobs)/jobmatch/_components/analysis/analysisDraft";
+import { getExtensionSession } from "@/modules/b2c/jobs/extensionApi";
+import { writeJobmatchSessionSnapshot } from "@/modules/b2c/jobmatch/jobmatchSession";
+import { patchAnalysisDraftScore } from "@/modules/b2c/jobmatch/analysis/analysisDraft";
 
 // Each test renders the whole wizard and waits on a 1.5s results delay; on a loaded CI runner the default 5s is too tight.
 vi.setConfig({ testTimeout: 200000 });

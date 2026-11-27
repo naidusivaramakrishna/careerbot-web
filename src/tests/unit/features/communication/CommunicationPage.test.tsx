@@ -10,7 +10,7 @@ vi.mock('@/modules/candidate-features/practice/communicationApi', () => ({
   generateTest: mockGenerateTest,
 }));
 
-vi.mock('@/api/userApi', () => ({
+vi.mock('@/modules/candidate-features/profile/userApi', () => ({
   getProfile: mockGetProfile,
 }));
 

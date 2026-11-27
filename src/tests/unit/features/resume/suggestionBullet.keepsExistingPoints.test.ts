@@ -8,7 +8,7 @@
  * Appending now moves everything already in the box into the list as well, so all of it stays bullets.
  */
 import { describe, expect, it, beforeEach } from 'vitest';
-import { appendSuggestionBullet } from '@/app/(resume)/builder/creation/_lib/appendSuggestionBullet';
+import { appendSuggestionBullet } from '@/modules/candidate-features/resume-builder/creation/_lib/appendSuggestionBullet';
 
 let el: HTMLElement;
 beforeEach(() => {

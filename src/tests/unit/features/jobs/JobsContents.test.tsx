@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
-import { matchesJobFilters } from '@/app/(jobs)/jobslogin/_components/utils/jobFilterUtils';
-import { getSafeExternalUrl } from '@/utils/validators';
+import { matchesJobFilters } from '@/modules/b2c/jobs/jobFilterUtils';
+import { getSafeExternalUrl } from '@/modules/foundation/utils/validators';
 
 vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(),
@@ -10,7 +10,7 @@ vi.mock('@/modules/foundation/session-ui/useCurrentUserId', () => ({
   useCurrentUserId: () => ({ userId: 'test-user' }),
 }));
 
-import { normalizeJob, jobMatchesSearchQuery } from '@/app/(jobs)/jobslogin/_components/JobsContents';
+import { normalizeJob, jobMatchesSearchQuery } from '@/modules/b2c/jobs/components/JobsContents';
 
 // ─── Tests ────────────────────────────────────────────────────────────────────
 //

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { isMockInterviewPreviewEnabled } from "@/app/(interview)/mock-interview/_lib/livePreview";
+import { isMockInterviewPreviewEnabled } from "@/modules/candidate-features/practice/mock-interview/_lib/livePreview";
 
 describe("isMockInterviewPreviewEnabled", () => {
   it("is on in development and test builds", () => {

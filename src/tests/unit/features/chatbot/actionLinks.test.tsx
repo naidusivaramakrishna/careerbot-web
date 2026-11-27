@@ -3,7 +3,7 @@ import { render, screen, waitFor, fireEvent, act } from '@testing-library/react'
 import '@testing-library/jest-dom';
 // Shared ChatApp suite setup (fast text queries, test timeout): see the file.
 import './chatAppSuiteSetup';
-import { getActionLink } from '@/app/(ai)/chatbot/_components/ChatApp';
+import { getActionLink } from '@/modules/b2c/support-chat/components/ChatApp';
 
 /**
  * Guest vs. authenticated chatbot link behavior.
@@ -287,7 +287,7 @@ vi.mock('@/modules/b2c/support-chat/chatbotApi', () => ({
   getChatSession: vi.fn(),
 }));
 
-import ChatApp from '@/app/(ai)/chatbot/_components/ChatApp';
+import ChatApp from '@/modules/b2c/support-chat/components/ChatApp';
 
 const openWidget = async () => {
   render(<ChatApp />);

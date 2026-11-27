@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { normalizeForEditor, toSectionItems } from "@/app/(jobs)/jobmatch/_components/analysis/sectionItems";
+import { normalizeForEditor, toSectionItems } from "@/modules/b2c/jobmatch/analysis/sectionItems";
 
 describe("normalizeForEditor", () => {
   it("moves the parser's certification keys into the editor's fields", () => {

@@ -22,11 +22,11 @@ vi.mock("@/modules/foundation/logger/logger", () => ({
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 
-import { regionFromPhone } from "@/lib/resumeRegion";
-import { convertScoreValue, validateScoreValue } from "@/app/(resume)/builder/creation/_components/editor/sections/Education";
-import { formatEducationScoreCell } from "@/app/(resume)/templates/_utils/educationScoreCell";
-import { mapParserOutputToBuilderData } from "@/utils/resumeMappers";
-import { normalizeEducationForBuilder, prepareEducationForPersistence } from "@/utils/educationPersistence";
+import { regionFromPhone } from "@/modules/candidate-features/resume-core/resumeRegion";
+import { convertScoreValue, validateScoreValue } from "@/modules/candidate-features/resume-builder/creation/_components/editor/sections/Education";
+import { formatEducationScoreCell } from "@/modules/candidate-features/resume-builder/templates/_utils/educationScoreCell";
+import { mapParserOutputToBuilderData } from "@/modules/candidate-features/resume-core/resumeMappers";
+import { normalizeEducationForBuilder, prepareEducationForPersistence } from "@/modules/candidate-features/profile/educationPersistence";
 
 describe("regionFromPhone", () => {
   it.each([

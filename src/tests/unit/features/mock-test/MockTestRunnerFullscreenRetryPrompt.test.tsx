@@ -19,7 +19,7 @@ vi.mock('next/navigation', () => ({
   useParams: () => ({ id: 'custom-test' }),
   useSearchParams: () => new URLSearchParams('categories=arithmetic&difficulty=easy&parentSessionId=parent-1'),
 }));
-vi.mock('@/hooks/useAttemptRecorder', () => ({
+vi.mock('@/modules/assessment-runner/kit/useAttemptRecorder', () => ({
   useAttemptRecorder: () => ({
     isRecording: true, status: 'recording', fileExtension: 'webm',
     start: vi.fn(async () => {}), stop: vi.fn(async () => null),

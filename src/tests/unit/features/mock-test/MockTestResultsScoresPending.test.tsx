@@ -7,8 +7,8 @@ import { describe, it, expect, vi } from 'vitest';
 
 const httpGet = vi.hoisted(() => vi.fn());
 vi.mock('@/modules/foundation/http/http', async (orig) => ({
-  ...(await orig<typeof import('@/lib/http')>()),
-  httpClient: { ...((await orig<typeof import('@/lib/http')>()).httpClient), get: httpGet },
+  ...(await orig<typeof import('@/modules/foundation/http/http')>()),
+  httpClient: { ...((await orig<typeof import('@/modules/foundation/http/http')>()).httpClient), get: httpGet },
 }));
 
 import { getParentSessionResultFromSubmit } from '@/modules/candidate-features/practice/mockTestApi';

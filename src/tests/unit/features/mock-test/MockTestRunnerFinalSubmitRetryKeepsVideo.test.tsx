@@ -14,7 +14,7 @@ vi.mock('next/navigation', () => ({
 }));
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { error: vi.fn(), info: vi.fn(), warning: vi.fn(), success: vi.fn() }) }));
 const recording = vi.hoisted(() => ({ blob: null as Blob | null, stops: 0 }));
-vi.mock('@/hooks/useAttemptRecorder', () => ({
+vi.mock('@/modules/assessment-runner/kit/useAttemptRecorder', () => ({
   useAttemptRecorder: () => ({
     isRecording: true, status: 'recording', fileExtension: '.webm',
     start: vi.fn(async () => {}), cleanup: vi.fn(),

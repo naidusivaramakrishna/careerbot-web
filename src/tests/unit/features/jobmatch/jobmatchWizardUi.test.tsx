@@ -7,9 +7,9 @@ import React from "react";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import LoadingAnimation from "@/app/(jobs)/jobmatch/_components/ui/LoadingAnimation";
+import LoadingAnimation from "@/modules/b2c/jobmatch/ui/LoadingAnimation";
 import Tab from "@/app/(jobs)/jobmatch/_components/ui/Tab";
-import WizardStepJobDescription from "@/app/(jobs)/jobmatch/_components/wizard/WizardStepJobDescription";
+import WizardStepJobDescription from "@/modules/b2c/jobmatch/wizard/WizardStepJobDescription";
 
 const ROOT = path.resolve(__dirname, "../../../../..");
 const COMPONENTS = path.join(ROOT, "src/app/(jobs)/jobmatch/_components");

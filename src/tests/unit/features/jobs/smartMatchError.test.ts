@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   describeSmartMatchError,
   isNoSkillsList,
-} from '@/app/(jobs)/jobslogin/_components/utils/smartMatchError';
+} from '@/modules/b2c/jobs/smartMatchError';
 
 describe('isNoSkillsList', () => {
   it('is true only for an unscored list whose reason is no_profile_skills', () => {

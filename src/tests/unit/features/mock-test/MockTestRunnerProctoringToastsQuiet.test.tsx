@@ -19,7 +19,7 @@ vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { error: vi.fn(), info:
 const bigBlob = () => new Blob([new Uint8Array(32 * 1024)], { type: 'video/mp4' });
 
 const recorderState = vi.hoisted(() => ({ stop: vi.fn(async () => bigBlob()) }));
-vi.mock('@/hooks/useAttemptRecorder', () => ({
+vi.mock('@/modules/assessment-runner/kit/useAttemptRecorder', () => ({
   useAttemptRecorder: () => ({
     isRecording: true, status: 'recording', fileExtension: '.mp4',
     start: vi.fn(async () => {}), stop: recorderState.stop,

@@ -19,8 +19,8 @@ vi.mock('@/modules/b2c/jobs/jobApplication', () => ({ applyToJob: vi.fn() }));
 vi.mock('@/modules/foundation/session-ui/useCurrentUserId', () => ({ useCurrentUserId: () => ({ userId: 'test-user' }) }));
 vi.mock('@/modules/b2c/dashboard/insightsApi', () => ({ getMatchExplanation: vi.fn(() => new Promise(() => {})) }));
 
-import JobDetailsInline from '@/app/(jobs)/jobslogin/_components/JobDetailsInline';
-import type { NormalizedJob } from '@/app/(jobs)/jobslogin/_components/JobsContents';
+import JobDetailsInline from '@/modules/b2c/jobs/components/JobDetailsInline';
+import type { NormalizedJob } from '@/modules/b2c/jobs/components/JobsContents';
 
 const externalJob: NormalizedJob = {
   id: 'job-ext-1',
