@@ -2,7 +2,7 @@
  * Stage 3 resume-builder part 5b-3 (AB#3612, "door" slice): PreviewPanel, EditorTab, ScoreTab and ResumeSide (builder creation/_components)
  * moved by git mv into src/modules/candidate-features/resume-builder/creation/_components/. Only import specifiers were rewritten: every
  * specifier resolves to the same file as before (checked below by resolving both texts), every other line is byte-identical to the base blob.
- * The four bridges were deleted in Stage 5 D2a (AB#TBD): the leaf blob checks stay, the bridge checks are gone.
+ * The four bridges were deleted in Stage 5 D2a (AB#3970): the leaf blob checks stay, the bridge checks are gone.
  * The builder page, useBuilderDisplayScore and ResumeSide (route + in-feature importers) import the leaves, so no old-path bridge is in a page
  * bundle; the old paths stay as bridges for importers outside the feature (tests). Delete together with the bridges in Stage 5.
  */

@@ -15,7 +15,7 @@
 import { execFileSync } from "node:child_process";
 
 import { undoBC1AB3929 } from "./bc1AB3929";
-import { pathOf } from "./stage5Deleted"; // D2a (AB#TBD): a deleted bridge path is built at runtime
+import { pathOf } from "./stage5Deleted"; // D2a (AB#3970): a deleted bridge path is built at runtime
 
 /** develop2 commit this sync merged. */
 export const SYNC_AB3850_D2 = "1d4af52b";

@@ -121,7 +121,7 @@ const DQ = '"use client";';
 // [sub-path under builder/ and resume-builder/, "use client" file, old module, new module, runtime names at base (TypeScript checker),
 //  type-only names at base]
 type Item = [string, boolean, Mod | null, Mod, string[], string[]];
-// a bridge deleted in Stage 5 D2a (AB#TBD: AddEntryButton, AiImprovements, BlankValueDialog) has old module null: its leaf keeps the base-blob check, the bridge checks are gone
+// a bridge deleted in Stage 5 D2a (AB#3970: AddEntryButton, AiImprovements, BlankValueDialog) has old module null: its leaf keeps the base-blob check, the bridge checks are gone
 type LiveItem = [string, boolean, Mod, Mod, string[], string[]];
 const LIVE = (): LiveItem[] => ITEMS.filter((r): r is LiveItem => r[2] !== null);
 const ITEMS: Item[] = [

@@ -6,7 +6,7 @@
  * now the alias of the same module). The moved CatalogueTab imports the part-1 templateStyles leaf relatively, so every old-path templateStyles
  * vi.mock / vi.importActual in the 7 tests that load CatalogueTab was repointed to the leaf. This test proves: exact runtime names at base and old === leaf identity;
  * exact bridge texts; exported types identical; relative imports verbatim; leaves = base (+ FIXES); no old-path mock of a bypassed path;
- * those 7 mock the leaf (5 tests that never load CatalogueTab keep the old path, pinned); no product import of the leaves; front door unchanged. The AutoPaginator and corporateDomains rows are gone (bridges deleted in Stage 5 D1a); the CatalogueTab, SectionOrderPanel and ResumeRegionSelect bridges were deleted in Stage 5 D2a (AB#TBD): their rows keep the leaf checks only.
+ * those 7 mock the leaf (5 tests that never load CatalogueTab keep the old path, pinned); no product import of the leaves; front door unchanged. The AutoPaginator and corporateDomains rows are gone (bridges deleted in Stage 5 D1a); the CatalogueTab, SectionOrderPanel and ResumeRegionSelect bridges were deleted in Stage 5 D2a (AB#3970): their rows keep the leaf checks only.
  */
 import { execFileSync } from "node:child_process";
 import { oldSpec, pathOf } from "./stage5Deleted";
@@ -40,7 +40,7 @@ const marker = (leaf: string) => `// @refactor-bridge ${AB}: moved to src/module
 //  d = export * + export { default }, n = export *), old module, new module, runtime names at base f4b9699f, exported type names
 //  (client bridges re-export them with `export type`)]
 type Item = [string, string, string | null, "c" | "d" | "n", Mod | null, Mod, string[], string[]];
-// a bridge deleted in Stage 5 D2a (AB#TBD) has old module null: its leaf keeps the byte-identical and relative-import checks, the bridge checks are gone
+// a bridge deleted in Stage 5 D2a (AB#3970) has old module null: its leaf keeps the byte-identical and relative-import checks, the bridge checks are gone
 const P3 = (...parts: string[]) => pathOf("app", "(resume)", "builder", "creation", "_components", ...parts);
 type LiveItem = [string, string, string | null, "c" | "d" | "n", Mod, Mod, string[], string[]];
 const LIVE_ROWS = (rows: Item[]) => rows.filter((r): r is LiveItem => r[4] !== null);
@@ -126,7 +126,7 @@ const DOOR_NAMES = [
 ];
 
 describe("resume-builder part 5a bridges: templates tab helpers, region select, level rules, skills filter (AB#3530)", () => {
-  it("covers the 5 remaining leaves (AutoPaginator and corporateDomains bridges were deleted in Stage 5 D1a, AB#3956; 3 more in D2a, AB#TBD)", () => {
+  it("covers the 5 remaining leaves (AutoPaginator and corporateDomains bridges were deleted in Stage 5 D1a, AB#3956; 3 more in D2a, AB#3970)", () => {
     expect(ITEMS).toHaveLength(5);
   });
 

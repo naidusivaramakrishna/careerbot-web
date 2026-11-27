@@ -9,7 +9,7 @@
  * verbatim; leaves equal to their base blobs; mock-bypass guard; no product import of the leaves; front door unchanged.
  * Part 6 (AB#3665) moved the real ResumeContext.tsx to the shim's module path and deleted the shim; every ResumeContext vi.mock now targets
  * the leaf (resumeBuilderPart6Bridges.test.tsx). The checks below follow that state.
- * The rows of the 6 bridges deleted in Stage 5 D1a are gone; the 11 editor/job/Header bridges were deleted in Stage 5 D2a (AB#TBD): their rows keep the leaf checks only.
+ * The rows of the 6 bridges deleted in Stage 5 D1a are gone; the 11 editor/job/Header bridges were deleted in Stage 5 D2a (AB#3970): their rows keep the leaf checks only.
  */
 import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
@@ -85,7 +85,7 @@ const marker = (leaf: string) => `// @refactor-bridge ${AB}: moved to src/module
 //  d = export * + export { default }, n = export *), old module, new module, runtime names at base 75b0408b, exported type names
 //  (client bridges re-export them with `export type`)]
 type Item = [string, string, string | null, "c" | "d" | "n", Mod | null, Mod, string[], string[]];
-// a bridge deleted in Stage 5 D2a (AB#TBD) has old module null: its leaf keeps the byte-identical and relative-import checks, the bridge checks are gone
+// a bridge deleted in Stage 5 D2a (AB#3970) has old module null: its leaf keeps the byte-identical and relative-import checks, the bridge checks are gone
 const P3 = (...parts: string[]) => pathOf("app", "(resume)", "builder", "creation", "_components", ...parts);
 const ITEMS: Item[] = [
   [P3("editor", "AISuggestions.tsx"), "candidate-features/resume-builder/creation/_components/editor/AISuggestions.tsx", "\"use client\";", "c", null, newAISuggestions as Mod,
@@ -233,7 +233,7 @@ const SYNCED = new Set<string>([
 ]);
 
 describe("resume-builder part 3 bridges: editor parts, ResumeGPT, job match, AI review, header (AB#3495)", () => {
-  it("covers the 29 remaining leaves (6 bridges were deleted in Stage 5 D1a, AB#3956; 11 more in D2a, AB#TBD, their rows keep the leaf checks)", () => {
+  it("covers the 29 remaining leaves (6 bridges were deleted in Stage 5 D1a, AB#3956; 11 more in D2a, AB#3970, their rows keep the leaf checks)", () => {
     expect(ITEMS).toHaveLength(29);
   });
 

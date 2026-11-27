@@ -128,7 +128,7 @@ export function readFileSync(path: fs.PathOrFileDescriptor, options?: Parameters
   try {
     out = fs.readFileSync(path, options as never) as string | Buffer;
   } catch (err) {
-    // a bridge deleted in a Stage 5 D PR reads as it was before the deletion (git history, stage5Deleted.ts; D2a, AB#TBD)
+    // a bridge deleted in a Stage 5 D PR reads as it was before the deletion (git history, stage5Deleted.ts; D2a, AB#3970)
     if ((err as { code?: string }).code !== "ENOENT" || key === null || !isStage5Deleted(key)) throw err;
     out = stage5DeletedText(key);
     if (typeof options === "object" && options !== null && options.encoding === null) out = Buffer.from(out, "utf8");

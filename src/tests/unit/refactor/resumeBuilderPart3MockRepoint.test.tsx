@@ -2,7 +2,7 @@
  * Stage 3 resume-builder part 3 (AB#3495): the moved JobMatchTab imports '../../_hooks/useSavedResumeSnapshot', which now resolves to the
  * moved leaf src/modules/candidate-features/resume-builder/creation/_hooks/useSavedResumeSnapshot (part 2), not to the old-path bridge.
  * A test that wants to replace that hook must mock the leaf (JobMatchTab.test.tsx was repointed in this PR). This test proves the leaf
- * mock is the one JobMatchTab - (the old-path bridge was deleted in Stage 5 D2a, AB#TBD, so it is imported from the leaf) - actually calls. Mocking the old path instead makes it fail.
+ * mock is the one JobMatchTab - (the old-path bridge was deleted in Stage 5 D2a, AB#3970, so it is imported from the leaf) - actually calls. Mocking the old path instead makes it fail.
  * Delete together with the bridges in Stage 5.
  */
 import { describe, expect, it, vi } from "vitest";

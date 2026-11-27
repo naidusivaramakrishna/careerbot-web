@@ -1,4 +1,4 @@
-# web Stage 5 D2a (AB#TBD): 57 safe bridges under src/app/(resume)/builder/creation/_components deleted
+# web Stage 5 D2a (AB#3970): 57 safe bridges under src/app/(resume)/builder/creation/_components deleted
 src/app/(resume)/builder/creation/_components/Header.tsx
 src/app/(resume)/builder/creation/_components/PreviewPanel.tsx
 src/app/(resume)/builder/creation/_components/ResumeRegionSelect.tsx

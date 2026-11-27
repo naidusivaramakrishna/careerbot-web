@@ -39,7 +39,7 @@ const STORE_A: [string, string, number] = ['"../../_lib/sectionOrderStorage"', '
 // [old path under src/, leaf under src/modules/, old module, new module, [base text, new text, exact count]]
 type Edit = [string, string, number];
 const tpl = (_n: string, ctxCount: number): Edit[] => [[CTX_A[0], CTX_A[1], ctxCount], AR_A];
-// a template bridge deleted in Stage 5 D2a (AB#TBD) has old module null: its leaf keeps the base-blob check, the bridge checks are gone
+// a template bridge deleted in Stage 5 D2a (AB#3970) has old module null: its leaf keeps the base-blob check, the bridge checks are gone
 const ITEMS: Array<[string, string, Mod | null, Mod, Edit[], boolean]> = [
   [`${OLD}TemplateOne.tsx`, `${RB}templates/TemplateOne.tsx`, null, newT1 as Mod, tpl("One", 1), true],
   [`${OLD}TemplateTwo.tsx`, `${RB}templates/TemplateTwo.tsx`, null, newT2 as Mod, tpl("Two", 2), true],

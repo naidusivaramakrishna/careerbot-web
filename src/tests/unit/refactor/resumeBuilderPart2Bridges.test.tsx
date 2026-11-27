@@ -270,7 +270,7 @@ const toOldAlias = (oldPath: string, text: string) =>
   });
 
 describe("resume-builder part 2 bridges: builder utils/hooks/score, resume list cards (AB#3493)", () => {
-  it("covers the 23 remaining bridged files (3 bridges were deleted in Stage 5 D1a, AB#3956; MultiColorCircularScore in D2a, AB#TBD)", () => {
+  it("covers the 23 remaining bridged files (3 bridges were deleted in Stage 5 D1a, AB#3956; MultiColorCircularScore in D2a, AB#3970)", () => {
     expect(ITEMS).toHaveLength(23);
   });
 

@@ -58,7 +58,7 @@ const spec = (leaf: string) => `@/modules/${leaf.replace(/\.tsx?$/, "")}`;
 //  d = export * + export { default }, n = export *), old module, new module, runtime names at base 734b69b1, exported type names
 //  (client bridges re-export them with `export type`)]
 type Item = [string, string, string | null, "c" | "d" | "n", Mod, string[], string[]];
-// the deleted bridge path of a section editor (built at runtime: the Stage 5 gate bans a whole deleted path, D2a AB#TBD)
+// the deleted bridge path of a section editor (built at runtime: the Stage 5 gate bans a whole deleted path, D2a AB#3970)
 const P4 = (file: string) => pathOf("app", "(resume)", "builder", "creation", "_components", "editor", "sections", file);
 const ITEMS: Item[] = [
   [P4("Achievements.tsx"), "candidate-features/resume-builder/creation/_components/editor/sections/Achievements.tsx", null, "d", newAchievements as Mod,
@@ -428,7 +428,7 @@ describe("resume-builder part 4 bridges: the 29 section editors (AB#3499)", () =
     expect(tests.length).toBeGreaterThan(50);
     const bad = tests.flatMap((f) => pathScanProblems(readFileSync(join(process.cwd(), f), "utf8"), f).map((x) => `${f}: ${x}`));
     expect(bad).toEqual([]);
-    // self-check (D2a AB#TBD: the sections folder is gone, so no folder is bridge-only any more; its deleted path is no longer reported)
+    // self-check (D2a AB#3970: the sections folder is gone, so no folder is bridge-only any more; its deleted path is no longer reported)
     const OLD = pathOf("src", "app", "(resume)", "builder", "creation", "_components", "editor", "sections");
     expect(pathScanProblems(`const dir = '${OLD}';`)).toEqual([]);
     // segmented fs paths into a moved area are still flagged

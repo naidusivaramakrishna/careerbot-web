@@ -20,7 +20,7 @@ export const resolveSpec = (from: string, spec: string): string | null => resolv
 /**
  * resolveSpec, optionally also landing on a bridge deleted in a Stage 5 D PR (a virtual file, read from git history by stage5Undo). The walk
  * (walkTest) uses it: guards read tests and files with the Stage 5 rows put back, which names old bridges that no longer exist, and the walk
- * must follow them to the leaf as it did before the deletion (D2a, AB#TBD). resolveSpec itself stays null for a deleted file: guards use
+ * must follow them to the leaf as it did before the deletion (D2a, AB#3970). resolveSpec itself stays null for a deleted file: guards use
  * that as "gone".
  */
 const resolveSpecWith = (from: string, spec: string, virtualDeleted: boolean): string | null => {

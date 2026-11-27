@@ -132,7 +132,7 @@ describe("develop2 sync 1126b (AB#3850): #636 ported into the moved files", () =
     const rows: Array<[string, string, Mod | null, Mod, boolean]> = [
       ["app/(resume)/builder/_lib/exportOptions.ts", "candidate-features/resume-builder/_lib/exportOptions.ts", oldExportOptions, newExportOptions, false],
       ["app/(resume)/builder/_lib/savedStyle.ts", "candidate-features/resume-builder/_lib/savedStyle.ts", oldSavedStyle, newSavedStyle, false],
-      [pathOf("app", "(resume)", "builder", "creation", "_components", "editor", "SectionMenu.tsx"), // bridge deleted in Stage 5 D2a (AB#TBD): its text is read from git history
+      [pathOf("app", "(resume)", "builder", "creation", "_components", "editor", "SectionMenu.tsx"), // bridge deleted in Stage 5 D2a (AB#3970): its text is read from git history
         "candidate-features/resume-builder/creation/_components/editor/SectionMenu.tsx", null, newSectionMenu, true],
       ["utils/resumeFileName.ts", "candidate-features/resume-core/resumeFileName.ts", oldResumeFileName, newResumeFileName, false],
     ];
@@ -150,7 +150,7 @@ describe("develop2 sync 1126b (AB#3850): #636 ported into the moved files", () =
   });
 
   it("the ScoreTab bridge also hands out develop2's new scoreRowTitle, the leaf's", () => {
-    // the ScoreTab bridge was deleted in Stage 5 D2a (AB#TBD): read its text from git history
+    // the ScoreTab bridge was deleted in Stage 5 D2a (AB#3970): read its text from git history
     const bridge = read(`src/${pathOf("app", "(resume)", "builder", "creation", "_components", "score", "ScoreTab.tsx")}`);
     expect(bridge).toContain("scoreRowTitle");
     expect(typeof newScoreTab.scoreRowTitle).toBe("function");
