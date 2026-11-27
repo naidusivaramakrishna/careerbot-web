@@ -13,7 +13,13 @@ buildah's fileutils.PatternMatcher is the same algorithm):
   * `*` and `?` never match `/`, `**` matches any number of directories, `[...]` is a class and `\\` escapes;
   * a pattern matches a path or any of its parent directories, so `reviews/` drops everything under reviews/, and
     it is anchored at the context root: `*.md` drops README.md but not docs/x.md;
-  * the LAST matching pattern decides.
+  * the LAST matching pattern decides;
+  * a bare `!`, `!/` or a pattern ending in a lone `\\` is an error, as in Docker.
+
+Known difference: BuildKit skips an excluded directory unless a `!` pattern starts with its path, so `!**/x` cannot
+re-include a file under one there; podman/buildah (the nightly image) and this script do re-include it. Today's
+.dockerignore has no such pattern. A .containerignore (podman prefers it) or dockerfile.dockerignore (BuildKit prefers
+it) would replace .dockerignore: the script refuses to run while either is tracked, rather than read the wrong one.
 
 The files are the git index (`git ls-files`); in CI that is the PR merge commit, the same tree `git archive` exports.
 The kept paths are printed NUL-separated, for `git checkout-index -z --stdin --prefix=<dir>/`; a count goes to stderr.
@@ -34,6 +40,9 @@ import sys
 
 EXACT, PREFIX, SUFFIX, REGEXP = "exact", "prefix", "suffix", "regexp"
 _ESCAPE = set(".+()|{}$")  # patternmatcher's shouldEscape: regex specials that are not glob syntax
+_BOM = chr(0xFEFF)  # ignorefile.ReadAll drops a UTF-8 byte order mark on the first line
+# Ignore files that take precedence over .dockerignore: podman/buildah (.containerignore), BuildKit (<Dockerfile>.dockerignore).
+OTHER_IGNORE_FILES = (".containerignore", "dockerfile.dockerignore")
 
 
 def clean(path):
@@ -60,7 +69,7 @@ def read_patterns(text):
     for n, line in enumerate(text.split("\n")):
         if line.endswith("\r"):  # bufio.ScanLines drops a trailing CR
             line = line[:-1]
-        if n == 0 and line.startswith("﻿"):
+        if n == 0 and line.startswith(_BOM):
             line = line[1:]
         if line.startswith("#"):
             continue
@@ -74,7 +83,8 @@ def read_patterns(text):
             line = clean(line)
             if len(line) > 1 and line.startswith("/"):
                 line = line[1:]
-        if not line:
+        # patternmatcher.New cleans "!" + pattern again: a bare `!` and `!/` both end up as "!", an error there.
+        if not line or (exclusion and clean("!" + line) == "!"):
             raise ValueError('illegal exclusion pattern: "!"')
         out.append((exclusion, line))
     return out
@@ -118,12 +128,11 @@ class Pattern:
             elif ch in _ESCAPE:
                 rx += "\\" + ch
             elif ch == "\\":
-                if i < len(pattern):
-                    rx += "\\" + pattern[i]
-                    i += 1
-                    self.kind = REGEXP
-                else:
-                    rx += "\\\\"
+                if i >= len(pattern):  # New() rejects it: filepath.Match returns ErrBadPattern
+                    raise ValueError(f"bad .dockerignore pattern {pattern!r}: trailing backslash")
+                rx += "\\" + pattern[i]
+                i += 1
+                self.kind = REGEXP
             elif ch in "[]":
                 rx += ch
                 self.kind = REGEXP
@@ -186,10 +195,20 @@ def main(argv=None):
     ap.add_argument("--only", help="keep only context-root files matching this glob (COPY <glob> ./)")
     args = ap.parse_args(argv)
     root = pathlib.Path(args.root)
-    ignore = root / ".dockerignore"
-    text = ignore.read_text(encoding="utf-8") if ignore.exists() else ""
     files = tracked_files(root)
-    keep = kept(files, text, args.only)
+    other = [f for f in OTHER_IGNORE_FILES if f in files]
+    if other:
+        print(f"docker_context: {', '.join(other)} would replace .dockerignore in the image build; "
+              "teach scripts/ci/docker_context.py which file the nightly image reads", file=sys.stderr)
+        return 1
+    ignore = root / ".dockerignore"
+    # Bytes, not read_text: universal newlines would split on a lone CR, ignorefile.ReadAll splits on LF only.
+    text = ignore.read_bytes().decode("utf-8") if ignore.exists() else ""
+    try:
+        keep = kept(files, text, args.only)
+    except ValueError as exc:  # the image build fails on the same pattern
+        print(f"docker_context: {exc}", file=sys.stderr)
+        return 1
     if not files or not keep:
         # Docker fails a COPY whose glob matches nothing; an empty context is never right either.
         print(f"docker_context: nothing kept ({len(files)} tracked files, --only {args.only!r})", file=sys.stderr)

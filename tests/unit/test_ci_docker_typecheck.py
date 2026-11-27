@@ -3,7 +3,8 @@
 Owner decision 2026-11-27 ("Add Docker check to CI"; web Stage 5 BC1, #683 ai-review P2): the dockerfile installs
 with `npm install --legacy-peer-deps`, Lint and Build with `npm ci`. The two trees differ, so a type error could
 pass Lint and Build and fail only in the nightly image. The job rebuilds the image's /app in $RUNNER_TEMP and
-type-checks it. These tests pin the job to the dockerfile, .dockerignore, package.json and next.config.ts (a change
+runs next build's type check on it, minus the page/layout/route checks webpack writes during a real build (Lint and
+Build's build runs those on the npm ci tree; see the job's comment in frontend-ci.yml). These tests pin the job to the dockerfile, .dockerignore, package.json and next.config.ts (a change
 there that the job does not follow fails here), evaluate its step conditions with test_ci_draft_policy's evaluator,
 and run its shell steps against a real git repo.
 """
@@ -79,6 +80,15 @@ def _dockerfile_shape():
     return frm, kinds, copies, runs
 
 
+def test_nothing_but_the_package_files_shapes_the_install():
+    """An ENV / ARG / USER before the install (NODE_ENV=production, NPM_CONFIG_*) would change the image's tree
+    without changing the install command: the builder stage up to the install is pinned in full."""
+    stage = _builder_stage()
+    assert [i for i, _ in stage[:4]] == ["FROM", "WORKDIR", "COPY", "RUN"], stage[:5]
+    assert stage[1][1] == "/app" and stage[2][1] == "package*.json ./"
+    assert stage[3][1].startswith("npm install"), stage[3]
+
+
 def test_dockerfile_installs_before_copying_the_rest_and_builds_with_npm_run_build():
     frm, kinds, copies, runs = _dockerfile_shape()
     assert re.fullmatch(r"node:\d+-alpine AS builder", frm), frm
@@ -101,9 +111,13 @@ def test_job_installs_with_the_dockerfiles_command_and_node_major(frontend_ci):
     install = _step(frontend_ci, "Install dependencies (as the dockerfile does)")
     assert install_cmd in [line.strip() for line in install["run"].splitlines()]
     assert install["working-directory"] == "${{ runner.temp }}/docker-context"
+    # The image has no user npm config: an empty one, created by part 1, keeps the runner's ~/.npmrc out.
+    assert install["env"]["NPM_CONFIG_USERCONFIG"] == "${{ runner.temp }}/docker-npmrc"
+    assert ': > "$RUNNER_TEMP/docker-npmrc"' in _step(frontend_ci, "Build context, part 1 (package files)")["run"]
     setup = _step(frontend_ci, "Setup Node.js (the dockerfile's Node major)")
     assert setup["uses"].startswith("actions/setup-node@")
     assert setup["with"]["node-version"] == re.match(r"node:(\d+)-", frm).group(1)
+    assert setup["with"]["check-latest"] is True  # the newest 20.x, as the nightly's --pull=always gets
     assert setup["with"]["cache"] == "npm"
     # No npm upgrade: the image uses the npm its Node ships with.
     assert not any("npm install -g" in s.get("run", "") or "npm@" in s.get("run", "") for s in _steps(frontend_ci))
@@ -136,6 +150,7 @@ def test_job_type_checks_the_tsconfig_next_build_uses(frontend_ci):
     tsc = next(n for n, line in enumerate(lines) if line.startswith("./node_modules/.bin/tsc "))
     assert typegen < tsc
     assert f" -p {tsconfig} --noEmit " in lines[tsc]
+    assert " --incremental false " in lines[tsc]  # never read a tsbuildinfo that came with the checkout
     assert (ROOT / tsconfig).exists()
 
 
@@ -270,7 +285,7 @@ def test_a_type_error_fails_the_step_and_is_listed(frontend_ci, tmp_path):
     err = "src/a.tsx(473,41): error TS2503: Cannot find namespace 'JSX'.\n"
     r, calls, summary = _typecheck(frontend_ci, tmp_path, err, 2)
     assert r.returncode == 2
-    assert calls == ["next typegen", "tsc -p tsconfig.build.json --noEmit --pretty false"]
+    assert calls == ["next typegen", "tsc -p tsconfig.build.json --noEmit --pretty false --incremental false"]
     assert err.strip() in r.stdout  # printed, so the tsc problem matcher annotates it
     assert "::error title=Docker Type Check::" in r.stdout
     assert "tsc exit 2, 1 error(s)" in summary and err.strip() in summary
@@ -326,8 +341,9 @@ IGNORE_CASES = [
     ("a.b", "axb", False),                       # `.` is literal
     ("[ab].ts", "b.ts", True),
     ("*.txt\r\n!requirements.txt\r\n", "requirements.txt", False),
-    ("﻿*.md", "README.md", True),
+    (chr(0xFEFF) + "*.md", "README.md", True),   # a byte order mark on the first line is dropped
     ("**", "anything/at/all", True),
+    ("README\rx.md", "README", False),           # a lone CR does not split a line (Go splits on LF only)
 ]
 
 
@@ -336,9 +352,37 @@ def test_dockerignore_rules(text, path, expected):
     assert dc.excluded(path, dc.compile_patterns(text)) is expected
 
 
-def test_a_bare_bang_is_an_error_as_in_docker():
+@pytest.mark.parametrize("text", ["!\n", "!/\n", "! \n", "abc\\\n", "[ab\n"])
+def test_patterns_docker_rejects_are_errors(text):
     with pytest.raises(ValueError):
-        dc.compile_patterns("!\n")
+        dc.compile_patterns(text)
+
+
+def _cli(repo, *args):
+    return subprocess.run([sys.executable, str(ROOT / "scripts/ci/docker_context.py"), "--root", str(repo), *args],
+                          capture_output=True)
+
+
+def test_cli_fails_closed_on_a_pattern_docker_rejects(tmp_path):
+    repo = _repo(tmp_path, {**APP, ".dockerignore": "src/\nabc\\\n"})
+    r = _cli(repo)
+    assert r.returncode == 1 and r.stdout == b"" and b"trailing backslash" in r.stderr
+
+
+@pytest.mark.parametrize("name", dc.OTHER_IGNORE_FILES)
+def test_cli_refuses_an_ignore_file_that_would_replace_dockerignore(tmp_path, name):
+    repo = _repo(tmp_path, {**APP, name: "src/\n"})
+    r = _cli(repo)
+    assert r.returncode == 1 and r.stdout == b"" and name.encode() in r.stderr
+
+
+def test_cli_reads_dockerignore_as_bytes(tmp_path):
+    """A lone CR stays inside the line, as ignorefile.ReadAll reads it (read_text would split it)."""
+    repo = _repo(tmp_path, {**APP, ".dockerignore": "x\rREADME.md\n"})
+    (repo / ".dockerignore").write_bytes(b"x\rREADME.md\n")
+    r = _cli(repo)
+    assert r.returncode == 0, r.stderr
+    assert "README.md" in r.stdout.decode().split("\0")
 
 
 def test_only_matches_context_root_files():

@@ -604,12 +604,20 @@ jobs:
   # used to surface after merge, in the nightly image. This job rebuilds the image's /app in $RUNNER_TEMP the
   # dockerfile's way -- the PR merge commit minus .dockerignore (scripts/ci/docker_context.py, Docker's and
   # podman's rules), `COPY package*.json ./`, the dockerfile's own install command on its Node major, then
-  # `COPY . .` -- and runs the type check `next build` runs there: `next typegen` (next-env.d.ts, route types)
-  # then tsc on tsconfig.build.json. No production build (Lint and Build builds the app), so it takes minutes.
+  # `COPY . .` -- and runs next build's type check there: `next typegen` (next-env.d.ts, route types) then tsc on
+  # tsconfig.build.json. No production build (Lint and Build builds the app), so it takes minutes.
   # A type error FAILS the job. tests/unit/test_ci_docker_typecheck.py pins the install command, the Node major,
-  # the COPY order and the tsconfig to the dockerfile and next.config.ts, so a dockerfile change that this job
-  # does not follow fails that test. Drafts and the FAST LANE skip it, as they skip the Build; on a push it does
-  # nothing (the nightly image builds develop2 itself).
+  # the builder-stage steps up to the install, the COPY order and the tsconfig to the dockerfile and
+  # next.config.ts, so a dockerfile change that this job does not follow fails that test. Drafts and the FAST LANE
+  # skip it, as they skip the Build; on a push it does nothing (the nightly image builds develop2 itself).
+  # What it does NOT cover (stand-in review 2026-11-27):
+  #   - The page/layout/route checks webpack writes to .next/types/app/** during `next build` (NextTypesPlugin):
+  #     `next typegen` writes only routes.d.ts and validator.ts, whose checks are weaker. Lint and Build's build
+  #     runs those checks on the npm ci tree; only an error in them that ALSO depends on the install tree passes.
+  #   - The dockerfile runs `npm install`, not `npm ci`: the image's tree can still move with the registry
+  #     between this check and the nightly build.
+  #   - tsc reports errors in *.test.* / __tests__ / __mocks__ files that the build program imports; next build
+  #     filters those out. None are in the program today (tsconfig.build.json excludes tests).
   docker-typecheck:
     name: Docker Type Check
     needs: pr-size
@@ -667,13 +675,15 @@ jobs:
           CHANGED: ${{ steps.lane.outputs.changed }}
         run: echo "::notice title=FAST LANE::Only ${CHANGED} changed; nothing the image compiles, so the Docker type check is skipped."
 
-      # node:20-alpine in the dockerfile; setup-node's bundled npm is the image's npm major. Its tsc problem
+      # node:20-alpine in the dockerfile, which the nightly pulls fresh (--pull=always): check-latest takes the
+      # newest 20.x, not whichever 20.x the runner cached, so the bundled npm is the image's too. Its tsc problem
       # matcher turns the type check's errors into annotations.
       - name: Setup Node.js (the dockerfile's Node major)
         if: github.event_name == 'pull_request' && github.event.pull_request.draft == false && steps.lane.outputs.lane != 'fast'
         uses: actions/setup-node@v4
         with:
           node-version: '20'
+          check-latest: true
           cache: 'npm'
 
       # dockerfile: `COPY package*.json ./` -- only these are in /app when the install runs.
@@ -685,10 +695,14 @@ jobs:
           rm -rf "$ctx" && mkdir -p "$ctx"
           python3 scripts/ci/docker_context.py --only 'package*.json' | git checkout-index -z --stdin --prefix="$ctx/"
           ls -la "$ctx"
+          : > "$RUNNER_TEMP/docker-npmrc"  # the image has no user npm config; see the install step
 
       - name: Install dependencies (as the dockerfile does)
         if: github.event_name == 'pull_request' && github.event.pull_request.draft == false && steps.lane.outputs.lane != 'fast'
         working-directory: ${{ runner.temp }}/docker-context
+        env:
+          # An empty user config: the runner's ~/.npmrc must not shape a tree the image builds without it.
+          NPM_CONFIG_USERCONFIG: ${{ runner.temp }}/docker-npmrc
         run: |
           echo "node $(node --version), npm $(npm --version)"
           npm install --legacy-peer-deps
@@ -712,7 +726,8 @@ jobs:
           ./node_modules/.bin/next typegen
           out="$RUNNER_TEMP/docker-tsc.txt"
           rc=0
-          ./node_modules/.bin/tsc -p tsconfig.build.json --noEmit --pretty false > "$out" 2>&1 || rc=$?
+          # --incremental false: no tsbuildinfo from the checkout is read (next build keeps its own in .next/cache).
+          ./node_modules/.bin/tsc -p tsconfig.build.json --noEmit --pretty false --incremental false > "$out" 2>&1 || rc=$?
           cat "$out"
           errors=$(grep -c ': error TS' "$out" || true)
           {
