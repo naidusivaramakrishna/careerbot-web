@@ -1,0 +1,17 @@
+{
+  "date": "2026-11-27",
+  "pr": 690,
+  "ado": 3952,
+  "title": "web Stage 5 A4: rewire src/api, components, hooks, lib, module file imports to module paths",
+  "pages_grown": "48 of 207 routes grew, by 41 B raw at most (build-hash bytes; base and head built in different folders); 104 changed, total static JS shrank",
+  "max_page_growth_raw_bytes": 41,
+  "max_page": "/admin/dashboard/user-management/page",
+  "max_page_growth_gzip_bytes": 526,
+  "max_lazy_chunk_growth_raw_bytes": 0,
+  "lazy_chunks_grown": "0 of 34 (no lazy chunk changed size)",
+  "total_static_js_growth_raw_bytes": -8682,
+  "total_note": "next build base 9d77003a vs head 032502fd (the review-fix commit changes tests and one reverted line only); per route the unique app-build-manifest JS, raw and gzip level 6. Gzip max (+526 B) is on /institution/renewal/page (one extra JS file); the raw limit is the checked one.",
+  "cause": "Import specifiers only: bridge hops removed from api, component, hook and lib files. Bridges stay until Stage 5 deletes them.",
+  "measured_base": "9d77003a",
+  "measured_head": "032502fd"
+}
