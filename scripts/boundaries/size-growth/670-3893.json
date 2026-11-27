@@ -1,0 +1,17 @@
+{
+  "date": "2026-11-27",
+  "pr": 670,
+  "ado": 3893,
+  "title": "final pass C2: b2c/app-shell college slots + credits/sessionAuth doors, creditsApi and quotaMock into b2c/billing (app-shell, billing, logger, shell, dashboard-refresh finished)",
+  "pages_grown": "30 of 207 routes grew: /institution/layout +946 B, the 14 Header+Sidebar layouts +856 B, /(resume)/builder/creation/layout +680 B, /institution/join/page +559 B, /settings/subscription/page +180 B, /(interview)/mock-test/custom/page +90 B, 11 routes +13 B (build-hash bytes)",
+  "max_page_growth_raw_bytes": 946,
+  "max_page": "/institution/layout",
+  "max_page_growth_gzip_bytes": 438,
+  "max_lazy_chunk_growth_raw_bytes": 17,
+  "lazy_chunks_grown": "1 of 34 (+17 B raw)",
+  "total_static_js_growth_raw_bytes": -549,
+  "total_note": "next build base 4be3fd84 vs head cbd2aec2 (later commits change tests and this file only); per route the unique app-build-manifest JS, raw and gzip level 6; lazy chunks paired by key (web-auth-door sizes.py method).",
+  "cause": "The app-shell college slot store (b2c/app-shell/collegeSlots.ts, about 0.5 KB minified) and the two small app-layer registration modules (src/components/layout/{header,sidebar}CollegeRegistrations.ts) load beside the Header / Sidebar; the CollegeIdentityBar code moved from the Header module into the Header registrations. Walls forbid b2c importing college code, so the app layer fills the slots. Until Stage 5 (bridge deletion; the registrations move to the b2c app layer).",
+  "measured_base": "4be3fd84",
+  "measured_head": "cbd2aec2"
+}
