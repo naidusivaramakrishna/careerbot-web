@@ -16,7 +16,7 @@ import { join, relative, sep } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { SRC, factsOf, resolveSpec, walkTest } from "./mockWalkAB3690";
-import { isStage5Deleted, oldSpec as deletedSpec } from "./stage5Deleted"; // D2b (AB#3971): three bridges below were deleted, their specifiers are built at runtime
+import { isStage5Deleted, oldSpec as deletedSpec } from "./stage5Deleted"; // D2b (AB#3971) and D2c (AB#3972): the deleted bridges below, their specifiers are built at runtime
 const ROOTS = ["modules/b2c/jobmatch", "modules/candidate-features/ats"].map((r) => join(SRC, r));
 
 const walk = (dir: string): string[] =>
@@ -44,10 +44,10 @@ const REWIRED: Array<[string, string]> = [
   [deletedSpec("app", "(resume)", "builder", "creation", "_utils", "scoreSectionRouting"), "@/modules/candidate-features/resume-builder/doors/scoreSectionRouting"],
   [deletedSpec("app", "(resume)", "builder", "creation", "_utils", "templateStyles"), "@/modules/candidate-features/resume-builder/doors/templateStyles"],
   [deletedSpec("app", "(resume)", "builder", "creation", "_utils", "typography"), "@/modules/candidate-features/resume-builder/doors/typography"],
-  ["@/app/(resume)/templates/Template2", "@/modules/candidate-features/resume-builder/doors/Template2"],
-  ["@/app/(resume)/templates/Template3", "@/modules/candidate-features/resume-builder/doors/Template3"],
-  ["@/app/(resume)/templates/Template4", "@/modules/candidate-features/resume-builder/doors/Template4"],
-  ["@/app/(resume)/templates/_utils/domainSectionOrder", "@/modules/candidate-features/resume-builder/doors/domainSectionOrder"],
+  [deletedSpec("app", "(resume)", "templates", "Template2"), "@/modules/candidate-features/resume-builder/doors/Template2"],
+  [deletedSpec("app", "(resume)", "templates", "Template3"), "@/modules/candidate-features/resume-builder/doors/Template3"],
+  [deletedSpec("app", "(resume)", "templates", "Template4"), "@/modules/candidate-features/resume-builder/doors/Template4"],
+  [deletedSpec("app", "(resume)", "templates", "_utils", "domainSectionOrder"), "@/modules/candidate-features/resume-builder/doors/domainSectionOrder"],
   ["@/app/browse-templates/_components/CatalogueThumbnail", "@/modules/candidate-features/resume-builder/doors/CatalogueThumbnail"],
   ["@/components/SignUpModal", "@/modules/foundation/session-ui/doors/SignUpModal"],
   ["@/config/company", "@/modules/foundation/config/doors/company"],
@@ -104,7 +104,7 @@ const offenders = (bypassed: string[], roots: string[] = ROOTS) => {
 };
 
 describe("b2c/jobmatch + candidate-features/ats import rewire (AB#3642)", () => {
-  it.each(REWIRED.filter(([o]) => !isStage5Deleted(`src/${o.slice(2)}.ts`)))("old bridge %s exports the very same values as %s", async (oldSpec, newSpec) => {
+  it.each(REWIRED.filter(([o]) => ![".ts", ".tsx"].some((e) => isStage5Deleted(`src/${o.slice(2)}${e}`))))("old bridge %s exports the very same values as %s", async (oldSpec, newSpec) => {
     const oldMod = (await import(/* @vite-ignore */ oldSpec)) as Record<string, unknown>;
     const newMod = (await import(/* @vite-ignore */ newSpec)) as Record<string, unknown>;
     const keys = Object.keys(oldMod).filter((k) => k !== "__esModule");

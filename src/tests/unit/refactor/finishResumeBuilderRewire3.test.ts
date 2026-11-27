@@ -26,7 +26,7 @@ import * as leafResumeContext from "@/modules/candidate-features/resume-builder/
 import { AB3797_REWIRES, undoAB3797 } from "./resumeBuilderRewireAB3797";
 import { AB3804_LEAVES } from "./resumeBuilderRewireAB3804";
 import { undoAB3851 } from "./resumeBuilderRewireAB3851";
-import { isStage5Deleted, oldSpec } from "./stage5Deleted"; // a deleted bridge still resolves (D2b, AB#3971): its text is read from git history
+import { isStage5Deleted, oldSpec, pathOf } from "./stage5Deleted"; // a deleted bridge still resolves (D2b, AB#3971): its text is read from git history
 import { withSyncMockersAB3850 } from "./syncAB3850";
 
 type Mod = Record<string, unknown>;
@@ -432,8 +432,11 @@ describe("finish candidate-features/resume-builder import rewire, pass 3 (AB#379
 
   it("the mocker scan reads alias and relative module ids (self-check)", () => {
     const f = "src/tests/unit/features/x/y.test.tsx";
-    const sample = 'vi.mock(\n  "@/app/(resume)/templates/_utils/cataloguePersister",\n  () => ({}));\nvi.importActual<{ a: 1 }>("../../../../app/(resume)/templates/Template2");';
-    expect(mockIdsIn(f, sample)).toEqual(["src/app/(resume)/templates/_utils/cataloguePersister", "src/app/(resume)/templates/Template2"]);
+    // the two module ids are built at runtime: the bridges are deleted (Stage 5 D2c, AB#3972) and the gate reads string literals
+    const persister = pathOf("app", "(resume)", "templates", "_utils", "cataloguePersister");
+    const template2 = pathOf("app", "(resume)", "templates", "Template2");
+    const sample = `vi.mock(\n  "@/${persister}",\n  () => ({}));\nvi.importActual<{ a: 1 }>("../../../../${template2}");`;
+    expect(mockIdsIn(f, sample)).toEqual([`src/${persister}`, `src/${template2}`]);
     expect(relative(ROOT, join(ROOT, RB)).split(sep).join("/")).toBe(RB.replace(/\/$/, ""));
   });
 });

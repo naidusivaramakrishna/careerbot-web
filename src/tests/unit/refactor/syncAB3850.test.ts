@@ -15,8 +15,6 @@ import { dirname, join, normalize } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import * as oldExportOptions from "@/app/(resume)/builder/_lib/exportOptions";
-import * as oldSavedStyle from "@/app/(resume)/builder/_lib/savedStyle";
 import * as newExportOptions from "@/modules/candidate-features/resume-builder/_lib/exportOptions";
 import * as newSavedStyle from "@/modules/candidate-features/resume-builder/_lib/savedStyle";
 import * as newSectionMenu from "@/modules/candidate-features/resume-builder/creation/_components/editor/SectionMenu";
@@ -130,8 +128,10 @@ describe("develop2 sync 1126b (AB#3850): #636 ported into the moved files", () =
 
   it("the 4 new files' old paths are bridges to the leaves, with the very same values", () => {
     const rows: Array<[string, string, Mod | null, Mod, boolean]> = [
-      ["app/(resume)/builder/_lib/exportOptions.ts", "candidate-features/resume-builder/_lib/exportOptions.ts", oldExportOptions, newExportOptions, false],
-      ["app/(resume)/builder/_lib/savedStyle.ts", "candidate-features/resume-builder/_lib/savedStyle.ts", oldSavedStyle, newSavedStyle, false],
+      [pathOf("app", "(resume)", "builder", "_lib", "exportOptions.ts"), // bridge deleted in Stage 5 D2c (AB#3972): its text is read from git history
+        "candidate-features/resume-builder/_lib/exportOptions.ts", null, newExportOptions, false],
+      [pathOf("app", "(resume)", "builder", "_lib", "savedStyle.ts"), // bridge deleted in Stage 5 D2c (AB#3972): its text is read from git history
+        "candidate-features/resume-builder/_lib/savedStyle.ts", null, newSavedStyle, false],
       [pathOf("app", "(resume)", "builder", "creation", "_components", "editor", "SectionMenu.tsx"), // bridge deleted in Stage 5 D2a (AB#3970): its text is read from git history
         "candidate-features/resume-builder/creation/_components/editor/SectionMenu.tsx", null, newSectionMenu, true],
       ["utils/resumeFileName.ts", "candidate-features/resume-core/resumeFileName.ts", oldResumeFileName, newResumeFileName, false],

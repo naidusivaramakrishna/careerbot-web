@@ -12,10 +12,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { undoAB3663 } from "./resumeBuilderRewireAB3663";
-import * as oldT1 from "@/app/(resume)/templates/Template1";
-import * as oldT2 from "@/app/(resume)/templates/Template2";
-import * as oldT3 from "@/app/(resume)/templates/Template3";
-import * as oldT4 from "@/app/(resume)/templates/Template4";
+import { oldSpec, pathOf, stage5DeletedText } from "./stage5Deleted";
 import * as newT1 from "@/modules/candidate-features/resume-builder/templates/Template1";
 import * as newT2 from "@/modules/candidate-features/resume-builder/templates/Template2";
 import * as newT3 from "@/modules/candidate-features/resume-builder/templates/Template3";
@@ -32,12 +29,12 @@ const readLeaf = (leaf: string) => read(`modules/${leaf}`).replace(leaf.endsWith
 const names = (m: Mod) => Object.keys(m).sort();
 const A = "@/app/(resume)/builder/creation/";
 
-// [old path under src/, new leaf under src/modules/, old module, new module, runtime names at base]
-const ITEMS: Array<[string, string, Mod, Mod, string[]]> = [
-  ["app/(resume)/templates/Template1.tsx", `${RB}templates/Template1.tsx`, oldT1 as Mod, newT1 as Mod, ["default"]],
-  ["app/(resume)/templates/Template2.tsx", `${RB}templates/Template2.tsx`, oldT2 as Mod, newT2 as Mod, ["default"]],
-  ["app/(resume)/templates/Template3.tsx", `${RB}templates/Template3.tsx`, oldT3 as Mod, newT3 as Mod, ["default"]],
-  ["app/(resume)/templates/Template4.tsx", `${RB}templates/Template4.tsx`, oldT4 as Mod, newT4 as Mod, ["default"]],
+// [old path under src/ (built at runtime: the 4 bridges were deleted in Stage 5 D2c, AB#3972), new leaf under src/modules/, new module, runtime names at base]
+const ITEMS: Array<[string, string, Mod, string[]]> = [
+  [pathOf("app", "(resume)", "templates", "Template1.tsx"), `${RB}templates/Template1.tsx`, newT1 as Mod, ["default"]],
+  [pathOf("app", "(resume)", "templates", "Template2.tsx"), `${RB}templates/Template2.tsx`, newT2 as Mod, ["default"]],
+  [pathOf("app", "(resume)", "templates", "Template3.tsx"), `${RB}templates/Template3.tsx`, newT3 as Mod, ["default"]],
+  [pathOf("app", "(resume)", "templates", "Template4.tsx"), `${RB}templates/Template4.tsx`, newT4 as Mod, ["default"]],
 ];
 
 // the only differences from the base blob: import specifiers, as [base text, new text]
@@ -83,21 +80,17 @@ describe("resume-builder part 5b-1 bridges: templates 1-4 (AB#3595)", () => {
     expect(undoAB3663(leaf, readLeaf(leaf))).toBe(expected); // AB#3663 import rewires put back (resumeBuilderRewireAB3663.ts)
   });
 
-  it.each(ITEMS)("%s: old path exports exactly the base runtime names, each the very same value as the leaf", (_o, _l, oldMod, newMod, expected) => {
-    expect(names(oldMod)).toEqual([...expected].sort());
+  it.each(ITEMS)("%s: the leaf exports exactly the base runtime names (the old path is deleted)", (_o, _l, newMod, expected) => {
     expect(names(newMod)).toEqual([...expected].sort());
-    for (const k of expected) {
-      expect(oldMod[k]).toBeDefined();
-      expect(oldMod[k]).toBe(newMod[k]);
-    }
+    for (const k of expected) expect(newMod[k]).toBeDefined();
   });
 
-  it.each(ITEMS)("%s: the bridge is exactly 'use client' + marker + re-exports of its own leaf", (oldPath, leaf, _o, _n, expected) => {
+  it.each(ITEMS)("%s: the deleted bridge was exactly 'use client' + marker + re-exports of its own leaf (git history)", (oldPath, leaf, _n, expected) => {
     expect(readLeaf(leaf).split(/\r?\n/, 1)[0]).toBe('"use client";');
     const s = `@/modules/${leaf.replace(/\.tsx?$/, "")}`;
     const ordered = ["default", ...expected.filter((n) => n !== "default").sort()];
     const lines = ['"use client";', `// @refactor-bridge ${AB}: moved to src/modules/${leaf} - delete in Stage 5`, `export { ${ordered.join(", ")} } from '${s}';`];
-    expect(read(oldPath)).toBe(lines.join("\n") + "\n");
+    expect(stage5DeletedText(`src/${oldPath}`)).toBe(lines.join("\n") + "\n");
   });
 
   // ---- importers outside the module keep the old bridge paths (no deep import, W6) ----
@@ -105,7 +98,7 @@ describe("resume-builder part 5b-1 bridges: templates 1-4 (AB#3595)", () => {
     const jm = read("modules/b2c/jobmatch/resume/JobMatchStructuralPreview.tsx");
     for (const n of ["2", "3", "4"]) expect(jm).toContain(`from "@/modules/candidate-features/resume-builder/doors/Template${n}"`);
     expect(jm).not.toContain("candidate-features/resume-builder/templates/Template");
-    expect(read("app/(resume)/templates/page.tsx")).toContain("@/app/(resume)/templates/Template1");
+    expect(read("app/(resume)/templates/page.tsx")).toContain(oldSpec("app", "(resume)", "templates", "Template1"));
   });
 
   it("no source file outside the resume-builder module imports the moved leaves", () => {

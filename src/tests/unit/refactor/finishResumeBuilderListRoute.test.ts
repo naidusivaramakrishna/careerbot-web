@@ -314,12 +314,14 @@ describe("finish candidate-features/resume-builder: the resume list route (AB#38
   it("revert proof: the line pin rejects a reverted row, and the mock walk flags an old-path mock next to the route", () => {
     const r = ROWS.find((x) => x.newSpec.endsWith("/doors/ResumeCard")) as Row;
     expect(() => undoAB3851(AB3851_ROUTE, read(AB3851_ROUTE).replace(r.after, () => r.before))).toThrow(/exactly once/);
+    // the old ResumeCard bridge is deleted (Stage 5 D2c, AB#3972; a mock of a deleted path is banned by the stage5-deleted gate), so the mock walk is proven on a row whose old bridge is still there
+    const live = ROWS.find((x) => !isGone(x.oldSpec)) as Row;
     const fake = "src/tests/unit/refactor/__fake3851__.test.tsx";
     // ids are interpolated, so the regex mock scans of other guards never read these strings as mocks
     const route = `@/${AB3851_ROUTE.slice("src/".length).replace(/\.tsx$/, "")}`;
-    const oldCard = aliasOf(resolveFile(AB3851_ROUTE, r.oldSpec));
-    const text = `import P from '${route}';\n${["vi", `mock('${oldCard}', () => ({ default: () => null }));`].join(".")}\n`;
-    expect(offendersIn(fake, text)).toEqual([`${fake} mocks ${resolveFile(AB3851_ROUTE, r.oldSpec)} and loads ${AB3851_ROUTE}`]);
+    const oldFile = resolveFile(AB3851_ROUTE, live.oldSpec);
+    const text = `import P from '${route}';\n${["vi", `mock('${aliasOf(oldFile)}', () => ({}));`].join(".")}\n`;
+    expect(offendersIn(fake, text)).toEqual([`${fake} mocks ${oldFile} and loads ${AB3851_ROUTE}`]);
     expect(offendersIn(fake, `import P from '${route}';\n`)).toEqual([]);
     // a leaf mock is fine, and an old-path mock without the route is not this guard's concern
     expect(offendersIn(fake, `import P from '${route}';\n${["vi", `mock('${LEAF_START}/ResumeCard', () => ({}));`].join(".")}\n`)).toEqual([]);

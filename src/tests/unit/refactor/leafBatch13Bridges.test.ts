@@ -17,10 +17,11 @@ import { join } from "node:path";
 import { describe, expect, expectTypeOf, it } from "vitest";
 
 import { SYNC_AB3897_ADDED_NAMES } from "./syncAB3897";
+import { pathOf, stage5DeletedText } from "./stage5Deleted";
 
 import * as oldSectionsConfig from "@/modules/candidate-features/resume-builder/creation/_utils/sectionsConfig"; // the old _utils/sectionsConfig bridge was deleted in Stage 5 D2b (AB#3971): its row is gone, the leaf stands in
-import * as oldDateRange from "@/app/(resume)/templates/_utils/dateRange";
-import * as oldPreviewSectionMarker from "@/app/(resume)/templates/_utils/previewSectionMarker";
+import * as oldDateRange from "@/modules/candidate-features/resume-builder/templates/_utils/dateRange"; // the old _utils/dateRange and previewSectionMarker bridges were deleted in Stage 5 D2c (AB#3972): their rows are gone, the leaves stand in
+import * as oldPreviewSectionMarker from "@/modules/candidate-features/resume-builder/templates/_utils/previewSectionMarker";
 import * as oldMockTestConstants from "@/lib/mockTestConstants";
 import type { CompanyInfo as OldCompanyInfo } from "@/lib/mockTestConstants";
 
@@ -37,20 +38,6 @@ const ZONE = "modules/candidate-features";
 
 // [old path under src/ (with extension), old module, runtime names at base 12ec4908, moved leaf under ZONE (with extension), front door]
 const ITEMS: Array<[string, Mod, string[], string, Mod]> = [
-  [
-    "app/(resume)/templates/_utils/dateRange.ts",
-    oldDateRange as Mod,
-    ["joinDateRange"],
-    "resume-builder/templates/_utils/dateRange.ts",
-    resumeBuilder as Mod,
-  ],
-  [
-    "app/(resume)/templates/_utils/previewSectionMarker.tsx",
-    oldPreviewSectionMarker as Mod,
-    ["markPreviewSection", "previewSectionKey"],
-    "resume-builder/templates/_utils/previewSectionMarker.tsx",
-    resumeBuilder as Mod,
-  ],
   [
     "lib/mockTestConstants.ts",
     oldMockTestConstants as Mod,
@@ -73,6 +60,12 @@ const ITEMS: Array<[string, Mod, string[], string, Mod]> = [
     "practice/mockTestConstants.ts",
     practice as Mod,
   ],
+];
+
+// the two bridges deleted in Stage 5 D2c (AB#3972): [old path under src/ built at runtime (the gate reads string literals), old module = the leaf, names, leaf]
+const DELETED: Array<[string, Mod, string[], string]> = [
+  [pathOf("app", "(resume)", "templates", "_utils", "dateRange.ts"), oldDateRange as Mod, ["joinDateRange"], "resume-builder/templates/_utils/dateRange.ts"],
+  [pathOf("app", "(resume)", "templates", "_utils", "previewSectionMarker.tsx"), oldPreviewSectionMarker as Mod, ["markPreviewSection", "previewSectionKey"], "resume-builder/templates/_utils/previewSectionMarker.tsx"],
 ];
 
 // Names the three front doors already held before batch 13 (batches 7-11; leafBatch9/11Bridges.test.ts and
@@ -98,6 +91,10 @@ const EARLIER = new Map<Mod, string[]>([
       "DOMAIN_FAMILY_IMAGES",
       "FALLBACK_TEMPLATE_IMAGE",
       "roles",
+      // joinDateRange, markPreviewSection, previewSectionKey: the dateRange and previewSectionMarker bridges were deleted in Stage 5 D2c (AB#3972)
+      "joinDateRange",
+      "markPreviewSection",
+      "previewSectionKey",
       "getScoreSectionAction",
       "RESUME_NAME_FONT_SIZE",
       "RESUME_SECTION_HEADING_FONT_SIZE",
@@ -152,6 +149,15 @@ describe(`leaf batch 13 bridges (${AB})`, () => {
 
   it.each(ITEMS)("%s: the bridge is the marker plus one re-export of its own moved leaf", (oldPath, _m, _e, leaf) => {
     const src = read(oldPath);
+    expect(src.split(/\r?\n/).filter((l) => l !== "")).toEqual([marker(leaf), `export * from '${spec(leaf)}';`]);
+    expect(src).not.toMatch(FRONT_DOOR_IMPORT);
+    expect(USE_CLIENT.test(read(`${ZONE}/${leaf}`))).toBe(false);
+  });
+
+  it.each(DELETED)("%s: the deleted bridge was the marker plus one re-export of its own moved leaf, and the leaf is the door's value", (oldPath, leafMod, expected, leaf) => {
+    expect(names(leafMod)).toEqual([...expected].sort());
+    for (const k of expected) expect((resumeBuilder as Mod)[k]).toBe(leafMod[k]);
+    const src = stage5DeletedText(`src/${oldPath}`);
     expect(src.split(/\r?\n/).filter((l) => l !== "")).toEqual([marker(leaf), `export * from '${spec(leaf)}';`]);
     expect(src).not.toMatch(FRONT_DOOR_IMPORT);
     expect(USE_CLIENT.test(read(`${ZONE}/${leaf}`))).toBe(false);

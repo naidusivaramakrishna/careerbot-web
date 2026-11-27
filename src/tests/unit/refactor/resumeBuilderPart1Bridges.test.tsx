@@ -20,20 +20,10 @@ import { dirname, join, normalize } from "node:path";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { describe, expect, expectTypeOf, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { undoAB3663 } from "./resumeBuilderRewireAB3663";
-import { oldSpec, pathOf } from "./stage5Deleted";
-import * as oldDownloadModal from "@/app/(resume)/builder/start/_components/DownloadModal";
-import * as oldEmptyState from "@/app/(resume)/builder/start/_components/EmptyState";
-import * as oldResumeThumbnail from "@/app/(resume)/builder/start/_components/ResumeThumbnail";
-import * as oldUploadResumeModal from "@/app/(resume)/builder/start/_components/UploadResumeModal";
-import * as oldEnhancedReadQueue from "@/app/(resume)/builder/start/_components/enhancedReadQueue";
-import * as oldResumeCompletion from "@/app/(resume)/builder/start/_components/resumeCompletion";
-import * as oldCategorySidebar from "@/app/(resume)/templates/_components/CategorySidebar";
-import * as oldDomainCard from "@/app/(resume)/templates/_components/DomainCard";
-import * as oldDomainTemplatesModal from "@/app/(resume)/templates/_components/DomainTemplatesModal";
-import * as oldCataloguePersister from "@/app/(resume)/templates/_utils/cataloguePersister";
+import { oldSpec, pathOf, stage5DeletedText } from "./stage5Deleted";
 import * as oldCatalogueThumbnail from "@/app/browse-templates/_components/CatalogueThumbnail";
 import * as oldBrowseConstants from "@/app/browse-templates/_data/constants";
 
@@ -62,8 +52,6 @@ import * as newSlateThumbnail from "@/modules/candidate-features/resume-builder/
 import * as newThumbShared from "@/modules/candidate-features/resume-builder/browse-templates/_components/thumbnails/_shared";
 import * as newBrowseConstants from "@/modules/candidate-features/resume-builder/browse-templates/_data/constants";
 import * as resumeBuilder from "@/modules/candidate-features/resume-builder";
-import type { AtsTone as OldAtsTone } from "@/app/(resume)/builder/start/_components/resumeCompletion";
-import type { AtsTone as NewAtsTone } from "@/modules/candidate-features/resume-builder/start/_components/resumeCompletion";
 
 type Mod = Record<string, unknown>;
 
@@ -79,26 +67,6 @@ const marker = (leaf: string) => `// @refactor-bridge ${AB}: moved to src/module
 //  (client bridges re-export them with `export type`)]
 type Item = [string, string, string | null, "c" | "d" | "n", Mod, Mod, string[], string[]];
 const ITEMS: Item[] = [
-  ["app/(resume)/builder/start/_components/DownloadModal.tsx", "candidate-features/resume-builder/start/_components/DownloadModal.tsx", null, "d", oldDownloadModal as Mod, newDownloadModal as Mod,
-    ["default"], []],
-  ["app/(resume)/builder/start/_components/EmptyState.tsx", "candidate-features/resume-builder/start/_components/EmptyState.tsx", null, "d", oldEmptyState as Mod, newEmptyState as Mod,
-    ["default"], []],
-  ["app/(resume)/builder/start/_components/ResumeThumbnail.tsx", "candidate-features/resume-builder/start/_components/ResumeThumbnail.tsx", "\"use client\";", "c", oldResumeThumbnail as Mod, newResumeThumbnail as Mod,
-    ["default"], []],
-  ["app/(resume)/builder/start/_components/UploadResumeModal.tsx", "candidate-features/resume-builder/start/_components/UploadResumeModal.tsx", "\"use client\";", "c", oldUploadResumeModal as Mod, newUploadResumeModal as Mod,
-    ["default"], []],
-  ["app/(resume)/builder/start/_components/enhancedReadQueue.ts", "candidate-features/resume-builder/start/_components/enhancedReadQueue.ts", null, "n", oldEnhancedReadQueue as Mod, newEnhancedReadQueue as Mod,
-    ["ENHANCED_READS_PER_MINUTE", "createReadBudget", "enhancedReadBudget"], []],
-  ["app/(resume)/builder/start/_components/resumeCompletion.ts", "candidate-features/resume-builder/start/_components/resumeCompletion.ts", null, "n", oldResumeCompletion as Mod, newResumeCompletion as Mod,
-    ["ATS_TONE_CLASSES", "CORE_SECTIONS", "atsTone", "computeEnhancedCompletion", "computeResumeCompletion", "readEnhancedTargetRole"], []],
-  ["app/(resume)/templates/_components/CategorySidebar.tsx", "candidate-features/resume-builder/templates/_components/CategorySidebar.tsx", null, "d", oldCategorySidebar as Mod, newCategorySidebar as Mod,
-    ["default"], []],
-  ["app/(resume)/templates/_components/DomainCard.tsx", "candidate-features/resume-builder/templates/_components/DomainCard.tsx", "\"use client\";", "c", oldDomainCard as Mod, newDomainCard as Mod,
-    ["default"], []],
-  ["app/(resume)/templates/_components/DomainTemplatesModal.tsx", "candidate-features/resume-builder/templates/_components/DomainTemplatesModal.tsx", "\"use client\";", "c", oldDomainTemplatesModal as Mod, newDomainTemplatesModal as Mod,
-    ["default"], []],
-  ["app/(resume)/templates/_utils/cataloguePersister.ts", "candidate-features/resume-builder/templates/_utils/cataloguePersister.ts", null, "n", oldCataloguePersister as Mod, newCataloguePersister as Mod,
-    ["createCataloguePersister"], []],
   ["app/browse-templates/_components/CatalogueThumbnail.tsx", "candidate-features/resume-builder/browse-templates/_components/CatalogueThumbnail.tsx", "\"use client\"", "c", oldCatalogueThumbnail as Mod, newCatalogueThumbnail as Mod,
     ["AETHER_DEFAULT_ACCENT", "AETHER_PALETTE", "AMBER_DEFAULT_ACCENT", "AMBER_PALETTE", "CATALOGUE_PALETTES", "CODE_THUMBNAIL_CATALOGUES", "CRIMSON_DEFAULT_ACCENT", "CRIMSON_PALETTE", "ECLIPSE_DEFAULT_SECTION_BG", "ECLIPSE_PALETTE", "EMBER_DEFAULT_ACCENT", "EMBER_PALETTE", "FOREST_DEFAULT_ACCENT", "FOREST_PALETTE", "GALAXY_DEFAULT_ACCENT", "GALAXY_PALETTE", "OCEAN_DEFAULT_ACCENT", "OCEAN_PALETTE", "PILLAR_DEFAULT_ACCENT", "PILLAR_PALETTE", "SLATE_DEFAULT_ACCENT", "SLATE_PALETTE", "default"], []],
   ["app/browse-templates/_data/constants.ts", "candidate-features/resume-builder/browse-templates/_data/constants.ts", null, "n", oldBrowseConstants as Mod, newBrowseConstants as Mod,
@@ -122,10 +90,27 @@ const DELETED: Array<[string, Mod, string[]]> = [
   [`${TH}_shared.tsx`, newThumbShared as Mod, ["COLOR_DIVIDER", "COLOR_NAME", "COLOR_TEXT", "SkillRow"]],
   // the templateStyles bridge was deleted in Stage 5 D2b (AB#3971; 0 importers)
   [`${RB}creation/_utils/templateStyles.ts`, newTemplateStyles as Mod, ["CATALOGUE_LAYOUT_MAP", "STYLE_CATALOGUES", "TEMPLATE_DEFAULT_STYLES", "catalogueDegreeBold"]],
+  // the 10 start/templates bridges deleted in Stage 5 D2c (AB#3972; 0 importers)
+  [`${RB}start/_components/DownloadModal.tsx`, newDownloadModal as Mod, ["default"]],
+  [`${RB}start/_components/EmptyState.tsx`, newEmptyState as Mod, ["default"]],
+  [`${RB}start/_components/ResumeThumbnail.tsx`, newResumeThumbnail as Mod, ["default"]],
+  [`${RB}start/_components/UploadResumeModal.tsx`, newUploadResumeModal as Mod, ["default"]],
+  [`${RB}start/_components/enhancedReadQueue.ts`, newEnhancedReadQueue as Mod, ["ENHANCED_READS_PER_MINUTE", "createReadBudget", "enhancedReadBudget"]],
+  [`${RB}start/_components/resumeCompletion.ts`, newResumeCompletion as Mod,
+    ["ATS_TONE_CLASSES", "CORE_SECTIONS", "atsTone", "computeEnhancedCompletion", "computeResumeCompletion", "readEnhancedTargetRole"]],
+  [`${RB}templates/_components/CategorySidebar.tsx`, newCategorySidebar as Mod, ["default"]],
+  [`${RB}templates/_components/DomainCard.tsx`, newDomainCard as Mod, ["default"]],
+  [`${RB}templates/_components/DomainTemplatesModal.tsx`, newDomainTemplatesModal as Mod, ["default"]],
+  [`${RB}templates/_utils/cataloguePersister.ts`, newCataloguePersister as Mod, ["createCataloguePersister"]],
 ];
 // a deleted bridge path is built at runtime (the Stage 5 gate reads string literals)
-const oldPathOf = (leaf: string) => (leaf.startsWith(`${RB}creation/`) ? pathOf("app", "(resume)", "builder", leaf.slice(RB.length)) : `app/${leaf.slice(RB.length)}`);
-// every moved leaf of this file: the 24 with a bridge left + the 11 whose bridge is deleted
+const oldPathOf = (leaf: string) => {
+  const rest = leaf.slice(RB.length);
+  if (rest.startsWith("creation/") || rest.startsWith("start/")) return pathOf("app", "(resume)", "builder", rest);
+  if (rest.startsWith("templates/")) return pathOf("app", "(resume)", rest);
+  return `app/${rest}`;
+};
+// every moved leaf of this file: the 2 with a bridge left + the 22 whose bridge is deleted
 const ALL_LEAVES: Array<[string, string]> = [...ITEMS.map(([o, l]): [string, string] => [o, l]), ...DELETED.map(([l]): [string, string] => [oldPathOf(l), l])];
 
 // the relative imports each moved file had at its old path (byte-identical, so unchanged); missing = none
@@ -163,10 +148,7 @@ const BYPASSED_MOCKERS: Record<string, string[]> = {
   // finish pass 2 (AB#3717) made CatalogueTab and TemplatesTab import these leaves relatively and repointed the 7 catalogue tests that load
   // CatalogueTab and the 2 TemplatesTab tests to the leaves; the 2 TemplatesPage tests load neither and keep the old CatalogueThumbnail path
   "@/app/browse-templates/_components/CatalogueThumbnail": CATALOGUE_TESTS.filter((t) => t.includes("/TemplatesPage")),
-  "@/app/(resume)/templates/_utils/domainSectionOrder": [],
-  "@/app/(resume)/templates/_constants/templateImages": [],
-  // EmptyState.test mocks the moved leaf instead (repointed in this PR); the list page imports the old path, so its mock still applies
-  "@/app/(resume)/builder/start/_components/UploadResumeModal": [`${RBE}ResumeListPage.test.tsx`],
+  // the domainSectionOrder, templateImages and UploadResumeModal bridges were deleted in Stage 5 D2c (AB#3972): a mock of a deleted path is banned by the stage5-deleted gate
   // the 10 thumbnail and _shared bridges were deleted in Stage 5 D1b (AB#3960): a mock of a deleted path is banned by the stage5-deleted gate
 };
 
@@ -217,12 +199,12 @@ const DOOR_NAMES = [
 const SYNC_D2 = "269cc04a";
 // develop2 sync 2026-11-25 (AB#3660, develop2 cbb5bef3 = PRs #602 + #604): develop2 changed UploadResumeModal again (5 MB upload limit); the
 // sync ported that change into the moved leaf too, so this leaf now equals the develop2 file at cbb5bef3 (+ toOldAlias)
-const SYNC_D2_OF: Record<string, string> = { "app/(resume)/builder/start/_components/UploadResumeModal.tsx": "cbb5bef3" };
+const SYNC_D2_OF: Record<string, string> = { [pathOf("app", "(resume)", "builder", "start", "_components", "UploadResumeModal.tsx")]: "cbb5bef3" };
 const syncD2 = (oldPath: string) => SYNC_D2_OF[oldPath] ?? SYNC_D2;
 const SYNCED = new Set<string>([
-  "app/(resume)/builder/start/_components/UploadResumeModal.tsx",
+  pathOf("app", "(resume)", "builder", "start", "_components", "UploadResumeModal.tsx"),
   pathOf("app", "(resume)", "builder", "creation", "_utils", "templateStyles.ts"),
-  "app/(resume)/templates/_components/DomainTemplatesModal.tsx",
+  pathOf("app", "(resume)", "templates", "_components", "DomainTemplatesModal.tsx"),
 ]);
 // the 10 files develop2 ADDED at old paths stay where develop2 put them (a sync moves nothing). Where develop2's file imported one of
 // them relatively, the ported leaf imports it by its old '@/app/...' alias instead (no layout shim, so no extra module in the page JS;
@@ -239,9 +221,9 @@ const toOldAlias = (oldPath: string, text: string) =>
   });
 
 describe("resume-builder part 1 bridges: start components, templates page, catalogue thumbnails (AB#3492)", () => {
-  it("covers the 24 remaining bridged files (6 bridges were deleted in Stage 5 D1a, AB#3956; 11 more in D1b, AB#3960)", () => {
-    expect(ITEMS).toHaveLength(12);
-    expect(DELETED).toHaveLength(12);
+  it("covers the 24 moved files (2 bridges remain; 6 were deleted in Stage 5 D1a, AB#3956; 11 more in D1b, AB#3960; 1 in D2b, AB#3971; 10 in D2c, AB#3972)", () => {
+    expect(ITEMS).toHaveLength(2);
+    expect(DELETED).toHaveLength(22);
   });
 
   // the runtime name lists above were taken from the TypeScript checker at base 81f3b572; this pins them to the base tree itself
@@ -264,6 +246,19 @@ describe("resume-builder part 1 bridges: start components, templates page, catal
 
   it.each(DELETED)("%s: the moved leaf of a deleted bridge exports exactly its runtime names at base", (_l, newMod, expected) => {
     expect(names(newMod)).toEqual([...expected].sort());
+  });
+
+  // the 10 D2c bridges: the text each had before the deletion (git history) was directive + marker + re-exports of its own leaf only
+  it.each(DELETED.filter(([leaf]) => /\/(start|templates)\//.test(leaf)))("%s: the deleted bridge was directive + marker + re-exports of its own leaf (git history)", (leaf, _n, expected) => {
+    const src = stage5DeletedText(`src/${oldPathOf(leaf)}`);
+    const s = spec(leaf);
+    const lines = src.split(/\r?\n/).filter((l) => l !== "");
+    expect(lines).toContain(marker(leaf));
+    const rest = lines.filter((l) => l !== marker(leaf) && !/^"use client";?$/.test(l));
+    expect(rest.length).toBeGreaterThan(0);
+    for (const l of rest) expect(l).toMatch(new RegExp(`^export (\\*|\\{[^}]*\\}|type \\{[^}]*\\}) from '${esc(s)}';$`));
+    if (expected.includes("default")) expect(rest.join("\n")).toMatch(/\bdefault\b/);
+    if (/^"use client"/.test(lines[0])) expect(read(`modules/${leaf}`).split(/\r?\n/, 1)[0]).toMatch(/^"use client"/);
   });
 
   it.each(ITEMS)("%s: the old path exports exactly its runtime names at base", (_o, _l, _c, _k, oldMod, _n, expected) => {
@@ -305,10 +300,6 @@ describe("resume-builder part 1 bridges: start components, templates page, catal
     if (kind === "c") expect(bridge).not.toMatch(/export \*/);
   });
 
-  it("exported types are the same at the old and the new path", () => {
-    expectTypeOf<OldAtsTone>().toEqualTypeOf<NewAtsTone>();
-  });
-
   it("the moved files keep exactly their relative imports", () => {
     for (const [, leaf] of ALL_LEAVES) {
       const rel = [...undoAB3663(leaf, read(`modules/${leaf}`)).matchAll(/(?:from\s*|import\s*\(\s*)['"](\.{1,2}\/[^'"]+)['"]/g)].map((m) => m[1]);
@@ -327,11 +318,6 @@ describe("resume-builder part 1 bridges: start components, templates page, catal
       expect(a, key).toBe(b);
       expect(renderToStaticMarkup(<Old catalogueKey={key} customColor="#123456" />)).toContain("#123456");
     }
-  });
-
-  it("the enhanced-read budget is one instance behind the bridge", () => {
-    expect(oldEnhancedReadQueue.enhancedReadBudget).toBe(newEnhancedReadQueue.enhancedReadBudget);
-    expect(oldEnhancedReadQueue.ENHANCED_READS_PER_MINUTE).toBe(newEnhancedReadQueue.ENHANCED_READS_PER_MINUTE);
   });
 
   it("the resume-builder front door publishes the same names and none of the moved files", () => {
@@ -355,7 +341,7 @@ describe("resume-builder part 1 bridges: start components, templates page, catal
   it("EmptyState.test mocks the moved UploadResumeModal leaf that the moved EmptyState imports", () => {
     const t = readFileSync(join(process.cwd(), `${RBE}EmptyState.test.tsx`), "utf8");
     expect(mockCall(`@/modules/${RB}start/_components/UploadResumeModal`).test(t)).toBe(true);
-    expect(mockCall("@/app/(resume)/builder/start/_components/UploadResumeModal").test(t)).toBe(false);
+    expect(mockCall(oldSpec("app", "(resume)", "builder", "start", "_components", "UploadResumeModal")).test(t)).toBe(false);
   });
 
   it("the bypass guard regex catches a multi-line old-path mock and ignores the new path (self-check)", () => {
@@ -366,11 +352,12 @@ describe("resume-builder part 1 bridges: start components, templates page, catal
     expect(mockCall(p).test(`vi.mock("${p}X")`)).toBe(false);
     expect(resolveSpec("src/app/browse-templates/_components/x.test.tsx", "./CatalogueThumbnail")).toBe(
       "src/app/browse-templates/_components/CatalogueThumbnail");
-    expect(resolveSpec("src/tests/unit/x.test.ts", "../../app/(resume)/templates/_utils/cataloguePersister.ts")).toBe(
-      "src/app/(resume)/templates/_utils/cataloguePersister");
+    expect(resolveSpec("src/tests/unit/x.test.ts", `../../${pathOf("app", "(resume)", "templates", "_utils", "cataloguePersister")}.ts`)).toBe(
+      pathOf("src", "app", "(resume)", "templates", "_utils", "cataloguePersister"));
     expect(resolveSpec("src/tests/unit/x.test.ts", "react")).toBeNull();
     // relative old-path mocks are found too (ResumeListPage.test uses '../../../../app/...')
-    expect(mockers("@/app/(resume)/builder/start/_components/UploadResumeModal")).toContain(`${RBE}ResumeListPage.test.tsx`);
+    expect(resolveSpec(`${RBE}ResumeListPage.test.tsx`, `../../../../${pathOf("app", "(resume)", "builder", "start", "_components", "UploadResumeModal")}`)).toBe(
+      pathOf("src", "app", "(resume)", "builder", "start", "_components", "UploadResumeModal"));
   });
 
   it("no product file imports the moved leaves directly (importers keep the old paths)", () => {

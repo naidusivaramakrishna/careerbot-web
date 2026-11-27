@@ -19,15 +19,11 @@ import { dirname, join, normalize } from "node:path";
 import React from "react";
 
 import { render, renderHook, screen } from "@testing-library/react";
-import { describe, expect, expectTypeOf, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { undoAB3717 } from "./resumeBuilderRewireAB3717";
 import { isStage5Deleted, oldSpec, pathOf } from "./stage5Deleted";
 import { SYNC_AB3850_LEAF_MOCKERS, withSyncMockersAB3850 } from "./syncAB3850";
-
-import * as oldImportProgress from "@/app/(resume)/builder/start/_components/importProgress";
-import * as oldResumeTableRow from "@/app/(resume)/builder/start/_components/ResumeTableRow";
-import type { ImportFacts as OldImportFacts } from "@/app/(resume)/builder/start/_components/importProgress";
 
 import * as newAddEntryButton from "@/modules/candidate-features/resume-builder/creation/_components/editor/AddEntryButton";
 import * as newAiImprovements from "@/modules/candidate-features/resume-builder/creation/_components/score/AiImprovements";
@@ -51,7 +47,6 @@ import * as newSplitScoreGain from "@/modules/candidate-features/resume-builder/
 import * as newSuggestionIdentity from "@/modules/candidate-features/resume-builder/creation/_utils/suggestionIdentity";
 import * as newImportProgress from "@/modules/candidate-features/resume-builder/start/_components/importProgress";
 import * as newResumeTableRow from "@/modules/candidate-features/resume-builder/start/_components/ResumeTableRow";
-import type { ImportFacts as NewImportFacts } from "@/modules/candidate-features/resume-builder/start/_components/importProgress";
 
 // the provider's first loads never settle, so mounting it starts no real request and changes no state after the first render
 vi.mock("@/modules/candidate-features/resume-core/resumeApi", async (importOriginal) => ({
@@ -77,7 +72,7 @@ const DQ = '"use client";';
 // [sub-path under builder/ and resume-builder/, "use client" file, old module, new module, runtime names at base (TypeScript checker),
 //  type-only names at base]
 type Item = [string, boolean, Mod | null, Mod, string[], string[]];
-// a bridge deleted in Stage 5 D2a (AB#3970: AddEntryButton, AiImprovements, BlankValueDialog) or D2b (AB#3971: the creation/_context, _hooks, _lib, _utils rows) has old module null: its leaf keeps the base-blob check, the bridge checks are gone
+// a bridge deleted in Stage 5 D2a (AB#3970: AddEntryButton, AiImprovements, BlankValueDialog) D2c (AB#3972: start/_components importProgress, ResumeTableRow) or D2b (AB#3971: the creation/_context, _hooks, _lib, _utils rows) has old module null: its leaf keeps the base-blob check, the bridge checks are gone
 type LiveItem = [string, boolean, Mod, Mod, string[], string[]];
 const LIVE = (): LiveItem[] => ITEMS.filter((r): r is LiveItem => r[2] !== null);
 const ITEMS: Item[] = [
@@ -125,9 +120,9 @@ const ITEMS: Item[] = [
   ["creation/_utils/splitScoreGain.ts", false, null, newSplitScoreGain as Mod, ["splitScoreGain"], []],
   ["creation/_utils/suggestionIdentity.ts", false, null, newSuggestionIdentity as Mod,
     ["isRenumberedIssue", "isSameIssue", "newlyOfferedSuggestions"], []],
-  ["start/_components/importProgress.ts", false, oldImportProgress as Mod, newImportProgress as Mod, ["describeParsedResume", "describeSections"],
+  ["start/_components/importProgress.ts", false, null, newImportProgress as Mod, ["describeParsedResume", "describeSections"],
     ["ImportFacts"]],
-  ["start/_components/ResumeTableRow.tsx", true, oldResumeTableRow as Mod, newResumeTableRow as Mod, ["default"], []],
+  ["start/_components/ResumeTableRow.tsx", true, null, newResumeTableRow as Mod, ["default"], []],
 ];
 
 // the only edits inside the moved files: [before, after] on the base text, each before-text occurring exactly once
@@ -337,10 +332,6 @@ describe("resume-builder part 6: the remaining builder files (AB#3665)", () => {
     const bridge = read(`${OLD}${sub}`);
     expect(bridge).toBe(lines.join("\n") + "\n");
     if (client) expect(bridge).not.toMatch(/export \*/);
-  });
-
-  it("exported types are the same at the old and the new path", () => {
-    expectTypeOf<OldImportFacts>().toEqualTypeOf<NewImportFacts>();
   });
 
   it("one resume context: the leaf provider feeds the leaf hook (the old-path bridge was deleted in Stage 5 D2b, AB#3971)", () => {

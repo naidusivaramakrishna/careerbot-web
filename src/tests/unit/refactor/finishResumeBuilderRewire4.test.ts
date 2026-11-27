@@ -25,9 +25,8 @@ import { isStage5Deleted, oldSpec, pathOf } from "./stage5Deleted"; // D2b (AB#3
 import { dirname, join, normalize } from "node:path";
 
 import ts from "typescript";
-import { describe, expect, expectTypeOf, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
-import * as oldCertificationLine from "@/app/(resume)/templates/certificationLine";
 import * as leafCertificationLine from "@/modules/candidate-features/resume-builder/templates/certificationLine";
 import * as oldReuseSavedScan from "@/utils/reuseSavedScan";
 import * as leafReuseSavedScan from "@/modules/candidate-features/enhancer/reuseSavedScan";
@@ -140,8 +139,9 @@ const PAIRS: Array<[string, string, string[]]> = (() => {
 // a leaf that starts with "use client" keeps that boundary at its old path: the bridge starts with the same directive (Template1-4 bridge style)
 const MV = "@/modules/candidate-features/resume-builder/";
 const ENH = "src/modules/candidate-features/enhancer/";
-const MOVES: Array<[string, string, Mod, Mod, string[], string]> = [
-  ["src/app/(resume)/templates/certificationLine.ts", `${RB}templates/certificationLine.ts`, oldCertificationLine as Mod,
+// a null old module: the old path is deleted (certificationLine in Stage 5 D2c, AB#3972), so its text is read from git history and its names are checked on the leaf
+const MOVES: Array<[string, string, Mod | null, Mod, string[], string]> = [
+  [pathOf("src", "app", "(resume)", "templates", "certificationLine.ts"), `${RB}templates/certificationLine.ts`, null,
     leafCertificationLine as Mod, ["certificationDetailParts", "hasExpiry", "isNeverExpires"],
     `export * from '${MV}templates/certificationLine';`],
   ["src/utils/reuseSavedScan.ts", `${ENH}reuseSavedScan.ts`, oldReuseSavedScan as Mod, leafReuseSavedScan as Mod,
@@ -384,17 +384,13 @@ describe("finish candidate-features/resume-builder import rewire, pass 4 (AB#380
   });
 
   it.each(MOVES)("%s: old path exports exactly the base runtime names, each the very same value as the leaf", (_p, _l, oldMod, leafMod, expected) => {
-    expect(names(oldMod)).toEqual([...expected].sort());
+    if (oldMod) expect(names(oldMod)).toEqual([...expected].sort());
     expect(names(leafMod)).toEqual([...expected].sort());
     for (const k of expected) {
+      if (!oldMod) continue;
       expect(oldMod[k]).toBeDefined();
       expect(Object.is(oldMod[k], leafMod[k])).toBe(true);
     }
-  });
-
-  it("the moved certificationLine type is the same type (compile-time check, tsc)", () => {
-    expectTypeOf<import("@/modules/candidate-features/resume-builder/templates/certificationLine").CertificationLike>()
-      .toEqualTypeOf<import("@/app/(resume)/templates/certificationLine").CertificationLike>();
   });
 
   it("no product file outside its module imports a moved leaf by its path (importers outside keep the old paths or use the door)", () => {
@@ -412,7 +408,7 @@ describe("finish candidate-features/resume-builder import rewire, pass 4 (AB#380
 
   // ---- (5) mocks ----
   it("no test mocks a rewired old path, except @/lib/logger", () => {
-    expect(BYPASSED_NEVER_MOCKED).toEqual([FSS_OLD, "@/api/enhancerApi", "@/app/(resume)/templates/certificationLine",
+    expect(BYPASSED_NEVER_MOCKED).toEqual([FSS_OLD, "@/api/enhancerApi", oldSpec("app", "(resume)", "templates", "certificationLine"),
       "@/components/common/PriorFixesDialog", "@/lib/internalPath", "@/utils/reuseSavedScan"].sort());
     expect(BYPASSED_NEVER_MOCKED.flatMap((s) => mockers(s).map((f) => `${f} mocks ${s}`))).toEqual([]);
     // self-check: the scan does find the @/lib/logger mockers this pass leaves in place
