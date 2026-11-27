@@ -118,6 +118,46 @@ export async function getResume(resume_id: string): Promise<ResumeData> {
   return await safeGet<ResumeData>(`/parser/get_resume/?resume_id=${resume_id}`);
 }
 
+export interface ParsedResumeListItem extends Record<string, unknown> {
+  resume_id?: string;
+  id?: string;
+  _id?: string;
+  display_name?: string;
+  file_name?: string;
+  filename?: string;
+  original_filename?: string;
+  name?: string;
+  updated_at?: string;
+  created_at?: string;
+  uploaded_at?: string;
+  parsed_at?: string;
+}
+
+type ParsedResumeListResponse =
+  | ParsedResumeListItem[]
+  | {
+      resumes?: ParsedResumeListItem[];
+      items?: ParsedResumeListItem[];
+      data?: ParsedResumeListItem[];
+    };
+
+/** Lists resumes persisted by the parser service. */
+export async function getParsedResumes(
+  options: { skipAuthRedirect?: boolean } = {},
+): Promise<ParsedResumeListItem[]> {
+  const response = await safeGet<ParsedResumeListResponse>("/parser/resumes", {
+    headers: {
+      ...(options.skipAuthRedirect && { "X-Skip-Auth-Redirect": "true" }),
+    },
+  });
+
+  if (Array.isArray(response)) return response;
+  if (Array.isArray(response.resumes)) return response.resumes;
+  if (Array.isArray(response.items)) return response.items;
+  if (Array.isArray(response.data)) return response.data;
+  return [];
+}
+
 function buildPreviewParams(options: PreviewOptions): URLSearchParams {
   const params = new URLSearchParams();
   if (options.template_id) params.set('template_id', options.template_id);

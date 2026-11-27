@@ -19,6 +19,8 @@ import { join, posix } from "node:path";
 
 import { describe, expect, expectTypeOf, it } from "vitest";
 
+import { SYNC_AB3897_PROFILE_LEAF_IMPORTERS } from "./syncAB3897";
+
 import * as oldMainSection from "@/app/(user)/profile/_components/MainSection";
 import * as oldPersonalInfoSection from "@/app/(user)/profile/_components/PersonalInfoSection";
 import * as oldProfileTabs from "@/app/(user)/profile/_components/ProfileTabs";
@@ -241,7 +243,7 @@ describe("candidate-features/profile move remaining files (moved, not finished, 
     expect(offenders).toEqual([]);
   });
 
-  it("no product file imports the new leaf paths directly (importers keep the old paths, so old-path mocks of userApi etc. apply)", () => {
+  it("no product file imports the new leaf paths directly (importers keep the old paths, so old-path mocks of userApi etc. apply), apart from develop2's listed route files", () => {
     const offenders: string[] = [];
     const leafSpecs = ITEMS.map(([, n]) => spec(n));
     for (const f of walk(SRC)) {
@@ -252,7 +254,8 @@ describe("candidate-features/profile move remaining files (moved, not finished, 
         if (new RegExp(`from ['"]${q}['"]`).test(src) && !src.includes(`@refactor-bridge ${AB}`)) offenders.push(`${f}: ${s}`);
       }
     }
-    expect(offenders).toEqual([]);
+    // sync AB#3897: develop2 #669's mock-test page imports the userApi leaf (its test mocks that leaf); exactly the listed ones are allowed
+    expect(offenders).toEqual(SYNC_AB3897_PROFILE_LEAF_IMPORTERS.map(([f, s]) => `${join(SRC, f)}: ${s}`));
   });
 
   it("the profile front door does not publish any of the 17 moved files (its exact name set stays pinned in leafBatch12Bridges.test.ts)", () => {

@@ -42,6 +42,58 @@ async function completeRoomCheck() {
 }
 
 describe("LiveSetupPage", () => {
+  it("persists room-check device selections and invalidates readiness when they change", async () => {
+    const LiveSetupPage = await importLiveSetupPage();
+    render(<LiveSetupPage />);
+    await completeRoleSetup();
+
+    const deviceSelects = Array.from(document.querySelectorAll("select"));
+    await waitFor(() => {
+      expect(deviceSelects[0].querySelector('option[value="mic-1"]')).not.toBeNull();
+      expect(deviceSelects[1].querySelector('option[value="cam-1"]')).not.toBeNull();
+    });
+    fireEvent.change(deviceSelects[0], { target: { value: "mic-1" } });
+    fireEvent.change(deviceSelects[1], { target: { value: "cam-1" } });
+
+    expect(window.sessionStorage.setItem).toHaveBeenCalledWith(
+      "mock_interview_device_selection",
+      JSON.stringify({ microphoneId: "mic-1", cameraId: "cam-1" }),
+    );
+    expect(getRole("button", /continue to interview setup/i)).toBeDisabled();
+  });
+
+  it("lists parsed resumes together with builder resumes without duplicate entries", async () => {
+    mocks.getParsedResumes.mockResolvedValue([
+      { resume_id: "parsed-1", file_name: "Parsed Resume.pdf", uploaded_at: "2026-11-20T08:00:00Z" },
+      { resume_id: "resume-1", file_name: "Duplicate Resume.pdf" },
+    ]);
+    const LiveSetupPage = await importLiveSetupPage();
+    render(<LiveSetupPage />);
+
+    fireEvent.click(getRole("button", /choose your role/i));
+    fireEvent.click(getRole("button", "Frontend Developer"));
+    const setup = getRole("region", /personalise your mock interview/i);
+
+    expect(await findRole("radio", /frontend resume/i, setup)).toBeInTheDocument();
+    expect(await findRole("radio", /parsed resume/i, setup)).toBeInTheDocument();
+    expect(within(setup).getAllByRole("radio")).toHaveLength(2);
+    expect(mocks.getParsedResumes).toHaveBeenCalledWith({ skipAuthRedirect: true });
+  }, 600_000);
+
+  it("keeps parsed resumes available when the unified resume request fails", async () => {
+    mocks.getAllResumesUnified.mockRejectedValue(new Error("Unavailable"));
+    mocks.getParsedResumes.mockResolvedValue([{ resume_id: "parsed-1", display_name: "Parsed Resume" }]);
+    const LiveSetupPage = await importLiveSetupPage();
+    render(<LiveSetupPage />);
+
+    fireEvent.click(getRole("button", /choose your role/i));
+    fireEvent.click(getRole("button", "Frontend Developer"));
+    const setup = getRole("region", /personalise your mock interview/i);
+
+    expect(await findRole("radio", /parsed resume/i, setup)).toBeInTheDocument();
+    expect(within(setup).queryByText(/could not load your saved resumes/i)).not.toBeInTheDocument();
+  }, 600_000);
+
   // One render walks step 1 -> step 2 -> room check and back: each setup costs seconds of re-renders on a loaded runner.
   it("requires an interview type, experience level and resume before the room check, then goes back from the room check to step 2 with the role, type and level kept, and from step 2 to step 1", async () => {
     const LiveSetupPage = await importLiveSetupPage();
@@ -66,6 +118,7 @@ describe("LiveSetupPage", () => {
 
     fireEvent.click(proceed());
     expect(getRole("button", /test microphone/i)).toBeInTheDocument();
+    expect(await screen.findByRole("img", { name: /connection test passed/i })).toBeInTheDocument();
     expect(mocks.push).not.toHaveBeenCalled();
 
     fireEvent.click(getRole("button", /back to step 2/i));
@@ -82,7 +135,7 @@ describe("LiveSetupPage", () => {
     expect(getRole("heading", /get ready for your next interview/i)).toBeInTheDocument();
   }, 600_000);
 
-  it("stores the single fixed interviewer identity before starting", async () => {
+  it("stores the fixed interviewer identity without a browser voice field", async () => {
     const LiveSetupPage = await importLiveSetupPage();
     render(<LiveSetupPage />);
     await completeRoleSetup();
@@ -94,7 +147,6 @@ describe("LiveSetupPage", () => {
       resume_id: "resume-1",
       experience_level: "mid",
       target_role: "Frontend Developer",
-      voice: "nova",
       interviewer_index: 0,
       interviewer_slug: "ananya",
       interviewer_name: "Ananya",
@@ -189,7 +241,7 @@ describe("LiveSetupPage", () => {
     vi.mocked(getUserMedia).mockResolvedValueOnce(failed.stream);
     vi.mocked(enumerateDevices).mockRejectedValueOnce(new Error("device list unavailable"));
     fireEvent.click(getRole("button", /test camera/i));
-    expect(await screen.findByText("Could not access camera. Please retry.")).toBeInTheDocument();
+    expect(await screen.findByText("Selected camera is unavailable. Choose another device and retry.")).toBeInTheDocument();
     expect(failed.stop).toHaveBeenCalled();
 
     // Back to step 2 while the device list is still loading: stopped at once, not when (or if) the list answers.
@@ -227,7 +279,6 @@ describe("LiveSetupPage", () => {
       session_type: "technical",
       resume_id: "resume-1",
       target_role: "Frontend Developer",
-      voice: "nova",
       interviewer_index: 0,
       interviewer_slug: "ananya",
       interviewer_name: "Ananya",
@@ -261,9 +312,32 @@ describe("LiveSetupPage", () => {
       interviewer_index: 0,
       interviewer_name: "Ananya",
       gender: "female",
-      voice: "nova",
     }));
     expect(mocks.replace).toHaveBeenCalledWith("/mock-interview/live/created-session");
+  });
+
+  it("creates only one live session when React runs the starting effect twice", async () => {
+    mocks.createLiveSession.mockResolvedValue({
+      session_id: "created-session",
+      ticket_id: "ticket-1",
+      ticket_expires_at: "2026-11-20T10:00:00Z",
+      ws_url: "/ws",
+      avatar: null,
+    });
+    vi.mocked(window.sessionStorage.getItem).mockImplementation((key: string) => key === "live_session_params" ? JSON.stringify({
+      session_type: "hr",
+      interviewer_index: 0,
+      interviewer_slug: "ananya",
+      interviewer_name: "Ananya",
+      gender: "female",
+      session_type_label: "HR",
+    }) : null);
+
+    const LiveStartingPage = await importLiveStartingPage();
+    render(<React.StrictMode><LiveStartingPage /></React.StrictMode>);
+
+    await waitFor(() => expect(mocks.createLiveSession).toHaveBeenCalledTimes(1));
+    expect(mocks.createLiveSession).toHaveBeenCalledWith({ session_type: "hr" });
   });
 
   it("surfaces create-session failure", async () => {
@@ -274,7 +348,6 @@ describe("LiveSetupPage", () => {
       interviewer_slug: "ananya",
       interviewer_name: "Ananya",
       gender: "female",
-      voice: "nova",
       session_type_label: "HR",
     }) : null);
 

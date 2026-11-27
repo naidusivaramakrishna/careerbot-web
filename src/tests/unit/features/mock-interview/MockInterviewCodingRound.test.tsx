@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 // Module mocks, browser stand-ins and the per-test reset shared by the mock-interview page suites.
 import {
   mocks,
+  MockAudioContext,
   MockWebSocket,
   getRole,
   queryRole,
@@ -59,6 +60,7 @@ describe("LiveInterviewSessionPage coding round (technical+coding)", () => {
     const editor = await findCodeEditor();
     expect(editor).toHaveValue("def two_sum(nums, target):\n    pass\n");
     expect(screen.getByText(/add up to target/)).toBeInTheDocument();
+    expect(queryRole("button", /skip coding round/i)).toBeNull();
     // The avatar's media elements stay mounted (only hidden) so the
     // interviewer can still be heard during the coding round.
     expect(avatarAudio!.isConnected).toBe(true);
@@ -90,6 +92,31 @@ describe("LiveInterviewSessionPage coding round (technical+coding)", () => {
     act(() => { ws.emit({ type: "interview_complete", report_id: "report-coding", overall_score: 82 }); });
     fireEvent.click(getRole("button", /view my report/i));
     expect(mocks.push).toHaveBeenCalledWith("/mock-interview/report/report-coding");
+  }, 450_000);
+
+  it("stops microphone frames at the coding handoff and ignores only the stale coding-audio response", async () => {
+    const LiveSessionPage = await importLiveSessionPage();
+    render(<LiveSessionPage />);
+    const ws = MockWebSocket.instances[0];
+    act(() => { ws.open(); ws.emit({ type: "session_ready", session_id: "live-session-123" }); });
+    await waitFor(() => expect(MockAudioContext.scriptProcessors.length).toBeGreaterThan(0));
+    const processor = MockAudioContext.scriptProcessors[0];
+    const queuedAudioCallback = processor.onaudioprocess;
+
+    ws.send.mockClear();
+    act(() => { ws.emit(codingRoundStart); });
+    expect(processor.onaudioprocess).toBeNull();
+
+    // A callback already queued by the browser is guarded after handoff.
+    queuedAudioCallback?.({ inputBuffer: { getChannelData: () => new Float32Array(4800).fill(0.2) } });
+    expect(sentFrames(ws).some((frame) => frame.type === "audio_chunk")).toBe(false);
+
+    act(() => { ws.emit({ type: "error", code: "INVALID_ACTION", message: "Audio is not expected during the coding round." }); });
+    expect(screen.queryByText("Audio is not expected during the coding round.")).not.toBeInTheDocument();
+
+    // Genuine coding errors remain visible and actionable.
+    act(() => { ws.emit({ type: "error", code: "CODE_GRADING_FAILED", message: "Could not grade your code. Please try again." }); });
+    expect(screen.getByText("Could not grade your code. Please try again.")).toBeInTheDocument();
   }, 450_000);
 
   it("lets the candidate submit again after a grading error frame", async () => {
@@ -128,19 +155,6 @@ describe("LiveInterviewSessionPage coding round (technical+coding)", () => {
     expect(sentFrames(ws)).toContainEqual({ type: "end_interview" });
     act(() => { ws.onclose?.({ code: 1000 } as CloseEvent); });
     expect(getRole("button", /view my report/i)).toBeInTheDocument();
-  }, 450_000);
-
-  it("a rejected skip_coding (error frame) ends the wait so the candidate can carry on", async () => {
-    const ws = await startCodingRound();
-    await findCodeEditor();
-    fireEvent.click(getRole("button", /skip coding round/i));
-    expect(sentFrames(ws)).toContainEqual({ type: "skip_coding" });
-    expect(getRole("button", /skip coding round/i)).toBeDisabled();
-
-    act(() => { ws.emit({ type: "error", code: "INVALID_ACTION", message: "skip_coding is only valid in technical+coding sessions." }); });
-    expect(screen.getByText("skip_coding is only valid in technical+coding sessions.")).toBeInTheDocument();
-    expect(getRole("button", /skip coding round/i)).toBeEnabled();
-    expect(getRole("button", /grade code/i)).toBeEnabled();
   }, 450_000);
 
   it("keeps the room's media mounted but hidden during coding, also after voice events move the phase", async () => {
