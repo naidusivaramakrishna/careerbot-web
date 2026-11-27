@@ -167,6 +167,8 @@ export const signOut = async () => {
   localStorage.removeItem('token_last_refreshed_at');
   localStorage.removeItem('token_expires_in_seconds');
   localStorage.removeItem('uploaded_resume_filename');
+  // The Job Match list of parsed resumes (savedResumes.ts) names this account's files.
+  localStorage.removeItem('jm_savedResumes');
   clearPendingVerification();
 
   // Job tracking's unscoped savedJobs/appliedJobs buckets are shared across

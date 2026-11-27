@@ -8,11 +8,12 @@ import { ANALYSIS_DRAFT_EVENT, readAnalysisProgress } from "./analysis/analysisD
 import LoadingAnimation from "./ui/LoadingAnimation";
 import ErrorPopupModal from "./ui/ErrorPopupModal";
 import JobMatchStartCard from "./wizard/JobMatchStartCard";
-import WizardModalShell from "./wizard/WizardModalShell";
+import WizardPageShell from "./wizard/WizardPageShell";
 import WizardStepResume from "./wizard/WizardStepResume";
 import WizardStepJobDescription from "./wizard/WizardStepJobDescription";
 import WizardStepConfirm from "./wizard/WizardStepConfirm";
 import { WIZARD_OVERVIEW_STYLES } from "./wizardOverviewStyles";
+import { rememberParsedResume } from "./wizard/savedResumes";
 import { writeJobmatchSessionSnapshot } from "./jobmatchSession";
 import { toast } from "sonner";
 
@@ -503,6 +504,8 @@ const Overview = ({ sessionId }: { sessionId?: string }) => {
 
     try {
       const { resume_id, fullResumeData } = await resolveResumeForMatch(uploadedFile, sessionResumeId, setProcessingStage);
+      // Keep the parsed upload so it can be picked from "Your saved resumes" next time.
+      if (uploadedFile) rememberParsedResume({ id: resume_id, name: uploadedFile.name, sizeBytes: uploadedFile.size });
 
       setProcessingStage("matching");
 
@@ -651,13 +654,6 @@ const Overview = ({ sessionId }: { sessionId?: string }) => {
     return Boolean(sessionJdId) || Boolean(jdFile) || /^https?:\/\//i.test(value) || value.length >= 200;
   };
 
-  const stepContinueDisabled = () => {
-    if (wizardStep === 1) return !uploadedFile && !sessionResumeId;
-    if (wizardStep === 2) return isExtractingJd || !hasValidJdInput();
-    if (wizardStep === 3) return (!uploadedFile && !sessionResumeId) || isExtractingJd || !hasValidJdInput();
-    return false;
-  };
-
   // ── Main UI ────────────────────────────────────────────────────────────────
   return (
     <>
@@ -671,77 +667,100 @@ const Overview = ({ sessionId }: { sessionId?: string }) => {
           the same calc for the same reason). */}
       <div style={{ position: "relative", minHeight: "calc(100vh - 3.5rem)" }}>
 
-      {/* ── Page shell — blurs only this area when modal is open ── */}
-      <div ref={containerRef} className="relative min-h-[calc(100vh-3.5rem)] overflow-hidden" style={{
-        background: "linear-gradient(115deg, #f5faff, #f8fcff 55%, #f5faff)",
-        filter: wizardStep > 0 ? "blur(4px)" : "none",
-        transition: "filter 0.25s ease",
-        pointerEvents: wizardStep > 0 ? "none" : "auto",
-      }}>
+      {/* ── Page shell: the start page, with each wizard step as a popup over it ── */}
+      <div ref={containerRef} className="relative min-h-[calc(100vh-3.5rem)] overflow-hidden" style={{ background: "linear-gradient(180deg, #EEF4FE 0%, #F3F7FE 100%)" }}>
 
         <div className="jm-container">
-          <JobMatchStartCard mounted={mounted} onStart={() => setWizardStep(1)} />
+          {/* The start page stays in place; an open step covers it, so it is hidden from assistive tech. */}
+          <div aria-hidden={wizardStep > 0 || undefined}>
+            <JobMatchStartCard mounted={mounted} onStart={() => setWizardStep(1)} onFileDrop={handleResumeUpload} />
+          </div>
+          {/* All four steps open in the same fixed-size popup. */}
+          {wizardStep === 1 ? (
+            <WizardPageShell
+              step={1}
+              titleId="resume-upload-title"
+              onCancel={() => { setError(null); setWizardStep(0); }}
+              onContinue={() => {
+                if (!uploadedFile && !sessionResumeId) { setError("Please upload a resume first."); return; }
+                setError(null);
+                setWizardStep(2);
+              }}
+              continueDisabled={!uploadedFile && !sessionResumeId}
+            >
+              <WizardStepResume
+                uploadedFile={uploadedFile}
+                sessionResumeId={sessionResumeId}
+                sessionResumeName={sessionResumeName}
+                error={error}
+                onFileSelected={handleResumeUpload}
+                onSavedSelected={(resume) => {
+                  setUploadedFile(null);
+                  setSessionResumeId(resume.id);
+                  setSessionResumeName(resume.name);
+                  setError(null);
+                }}
+                onClear={() => {
+                  setUploadedFile(null);
+                  setSessionResumeId(null);
+                  setSessionResumeName(null);
+                  setError(null);
+                }}
+              />
+            </WizardPageShell>
+          ) : wizardStep === 2 ? (
+            <WizardPageShell
+              step={2}
+              titleId="job-description-title"
+              onCancel={() => { setError(null); setWizardStep(0); }}
+              onBack={() => { setError(null); setWizardStep(1); }}
+              onContinue={() => {
+                if (isExtractingJd || !hasValidJdInput()) {
+                  setError("Please add at least 200 characters, upload a job description file, or enter a valid job URL.");
+                  return;
+                }
+                setError(null);
+                setWizardStep(3);
+              }}
+              continueDisabled={isExtractingJd || !hasValidJdInput()}
+            >
+              <WizardStepJobDescription
+                jdText={jdText}
+                jdFile={jdFile}
+                isExtractingJd={isExtractingJd}
+                error={error}
+                hasStoredJd={Boolean(sessionJdId)}
+                onTextChange={handleJdTextChange}
+                onFileSelected={handleJDFileUpload}
+                onClear={handleJdClear}
+              />
+            </WizardPageShell>
+          ) : wizardStep === 3 ? (
+            <WizardPageShell
+              step={3}
+              titleId="review-confirm-title"
+              onBack={() => { setError(null); setWizardStep(2); }}
+              onContinue={analyzeMatch}
+              continueLabel="Run Analysis"
+              continueDisabled={(!uploadedFile && !sessionResumeId) || isExtractingJd || !hasValidJdInput()}
+            >
+              <WizardStepConfirm
+                uploadedFile={uploadedFile}
+                sessionResumeName={sessionResumeName}
+                jdFile={jdFile}
+                jdText={jdText}
+                error={error}
+                onReplaceResume={() => { setError(null); setWizardStep(1); }}
+              />
+            </WizardPageShell>
+          ) : wizardStep === 4 && isProcessing ? (
+            // No footer: the analysis runs in this tab and cannot be cancelled or left.
+            <WizardPageShell step={4} titleId="analyzing-match-title">
+              <LoadingAnimation stage={processingStage} />
+            </WizardPageShell>
+          ) : null}
         </div>
       </div>
-
-      {/* ── WIZARD MODAL (absolute overlay — scoped to content area) ── */}
-      <WizardModalShell
-        open={wizardStep > 0}
-        wizardStep={wizardStep}
-        onClose={() => { setError(null); setWizardStep(0); }}
-        onBack={() => { setError(null); setWizardStep(prev => (prev - 1) as 0 | 1 | 2 | 3 | 4); }}
-        onContinueClick={() => {
-          if (stepContinueDisabled()) {
-            setError(wizardStep === 1
-              ? "Please upload a resume first."
-              : "Please add at least 200 characters, upload a job description file, or enter a valid job URL."
-            );
-            return;
-          }
-          setError(null);
-          setWizardStep(prev => (prev + 1) as 1 | 2 | 3 | 4);
-        }}
-        continueDisabled={stepContinueDisabled()}
-        onAnalyzeClick={analyzeMatch}
-      >
-        {wizardStep === 1 && (
-          <WizardStepResume
-            uploadedFile={uploadedFile}
-            sessionResumeName={sessionResumeName}
-            error={error}
-            onFileSelected={handleResumeUpload}
-            onClear={() => {
-              setUploadedFile(null);
-              setSessionResumeId(null);
-              setSessionResumeName(null);
-              setError(null);
-            }}
-          />
-        )}
-        {wizardStep === 2 && (
-          <WizardStepJobDescription
-            jdText={jdText}
-            jdFile={jdFile}
-            isExtractingJd={isExtractingJd}
-            error={error}
-            onTextChange={handleJdTextChange}
-            onFileSelected={handleJDFileUpload}
-            onClear={handleJdClear}
-          />
-        )}
-        {wizardStep === 3 && (
-          <WizardStepConfirm
-            uploadedFile={uploadedFile}
-            sessionResumeName={sessionResumeName}
-            jdFile={jdFile}
-            jdText={jdText}
-            error={error}
-            onReplaceResume={() => { setError(null); setWizardStep(1); }}
-            onEditJobDescription={() => { setError(null); setWizardStep(2); }}
-          />
-        )}
-        {wizardStep === 4 && isProcessing && <LoadingAnimation stage={processingStage} />}
-      </WizardModalShell>
 
       </div>{/* ── end outer wrapper ── */}
 

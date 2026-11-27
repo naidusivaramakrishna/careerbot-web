@@ -61,7 +61,7 @@ describe("Overview: extension session with a stored job description ID", () => {
 
     expect(await screen.findByText(REASON)).toBeTruthy();
     expect(matchResumeAndJD).toHaveBeenCalledTimes(1);
-    const analyze = screen.getByRole("button", { name: /Analyze Match/ });
+    const analyze = screen.getByRole("button", { name: /Run Analysis/ });
     expect(analyze).toBeEnabled();
 
     vi.mocked(matchResumeAndJD).mockResolvedValue(eligible as never);
@@ -75,7 +75,7 @@ describe("Overview: extension session with a stored job description ID", () => {
     render(<Overview sessionId="s1" />);
 
     await screen.findByText(REASON);
-    expect(screen.getByRole("button", { name: /Analyze Match/ })).toBeEnabled();
+    expect(screen.getByRole("button", { name: /Run Analysis/ })).toBeEnabled();
   });
 });
 
@@ -181,13 +181,13 @@ describe("Overview: editing the job description after an extension session", () 
     await screen.findByText(REASON);
     expect(matchResumeAndJD).toHaveBeenLastCalledWith("resume-old", "jd-1");
 
-    fireEvent.click(screen.getByRole("button", { name: "Edit job description" }));
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
     fireEvent.change(screen.getByRole("textbox", { name: "Job description" }), { target: { value: NEW_JD } });
 
     vi.mocked(parseJDText).mockResolvedValue({ jd_id: "jd-new" } as never);
     vi.mocked(matchResumeAndJD).mockResolvedValue(eligible as never);
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
-    fireEvent.click(screen.getByRole("button", { name: /Analyze Match/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Run Analysis/ }));
 
     await waitFor(() => expect(parseJDText).toHaveBeenCalledWith(NEW_JD.trim()));
     await waitFor(() => expect(matchResumeAndJD).toHaveBeenLastCalledWith("resume-old", "jd-new"));
@@ -199,7 +199,7 @@ describe("Overview: editing the job description after an extension session", () 
     render(<Overview sessionId="s1" />);
     await screen.findByText(REASON);
 
-    fireEvent.click(screen.getByRole("button", { name: "Edit job description" }));
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
     fireEvent.change(screen.getByRole("textbox", { name: "Job description" }), { target: { value: "" } });
 
     expect(screen.getByRole("button", { name: "Continue" })).toBeDisabled();
@@ -220,7 +220,7 @@ describe("Overview: replacing the resume from an extension session", () => {
     vi.mocked(matchResumeAndJD).mockResolvedValue(eligible as never);
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
-    fireEvent.click(screen.getByRole("button", { name: /Analyze Match/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Run Analysis/ }));
 
     await waitFor(() => expect(parseResume).toHaveBeenCalledWith(file));
     await waitFor(() => expect(matchResumeAndJD).toHaveBeenLastCalledWith("resume-new", "jd-1"));
@@ -238,7 +238,7 @@ describe("Overview: replacing the job description with a file after an extension
     await screen.findByText(REASON, undefined, SLOW);
     expect(matchResumeAndJD).toHaveBeenLastCalledWith("resume-old", "jd-1");
 
-    fireEvent.click(screen.getByRole("button", { name: "Edit job description" }));
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
     vi.mocked(parseJDFile).mockResolvedValue({ jd_id: "jd-file", jd_text: "Parsed JD text" } as never);
     const file = new File(["%PDF"], "New JD.pdf", { type: "application/pdf" });
     fireEvent.change(screen.getByLabelText("Choose job description file"), { target: { files: [file] } });
@@ -246,7 +246,7 @@ describe("Overview: replacing the job description with a file after an extension
 
     vi.mocked(matchResumeAndJD).mockResolvedValue(eligible as never);
     fireEvent.click(await screen.findByRole("button", { name: "Continue" }, SLOW));
-    fireEvent.click(screen.getByRole("button", { name: /Analyze Match/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Run Analysis/ }));
 
     await waitFor(() => expect(matchResumeAndJD).toHaveBeenLastCalledWith("resume-old", "jd-file"), SLOW);
   }, TEST_TIMEOUT);
@@ -297,20 +297,15 @@ describe("Overview: restoring the active tab across remounts", () => {
 });
 
 describe("Overview: the wizard during analysis", () => {
-  it("stays open on Escape and backdrop clicks while the match is running", async () => {
+  it("shows the analysis in the popup with no way to leave it while the match is running", async () => {
     vi.mocked(matchResumeAndJD).mockReturnValue(new Promise(() => {}) as never); // never settles
     render(<Overview sessionId="s1" />);
 
-    const dialog = await screen.findByRole("dialog", undefined, SLOW);
+    expect(await screen.findByText("Step 4 of 4", undefined, SLOW)).toBeTruthy();
     await waitFor(() => expect(matchResumeAndJD).toHaveBeenCalled(), SLOW);
-    expect(screen.getByText("Step 4 of 4")).toBeTruthy();
-
-    fireEvent.keyDown(dialog, { key: "Escape" });
-    fireEvent.click(dialog.parentElement!); // the backdrop
-
-    expect(screen.getByRole("dialog")).toBeTruthy();
-    expect(screen.getByText("Step 4 of 4")).toBeTruthy();
     expect(screen.getByText("Analyzing")).toBeTruthy();
+    expect(screen.getByRole("dialog")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Back|Cancel|Continue|Run Analysis/ })).toBeNull();
   }, TEST_TIMEOUT);
 });
 
@@ -390,7 +385,7 @@ describe("Overview: URL follows the screen", () => {
     vi.mocked(matchResumeAndJD).mockResolvedValue(eligible as never);
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
-    fireEvent.click(screen.getByRole("button", { name: /Analyze Match/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Run Analysis/ }));
     const overview = await screen.findByTestId("results-overview", undefined, SLOW);
     expect(overview.getAttribute("data-resume-file")).toBe("A.pdf");
 

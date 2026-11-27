@@ -144,7 +144,7 @@ describe("neutral theme (jobmatch/neutral-theme.css)", () => {
 
   it("keeps the brand anchors (blue-600 = jm-brand-600, gray-900 = body text)", () => {
     expect(scales.get("blue")?.find((s) => s.step === 600)?.hex).toBe("#2557A7");
-    expect(scales.get("gray")?.find((s) => s.step === 900)?.hex).toBe("#101828");
+    expect(scales.get("gray")?.find((s) => s.step === 900)?.hex).toBe("#111827"); // guide ink token
   });
 });
 
@@ -160,7 +160,9 @@ describe("Job Match start card and wizard: referenced images exist", () => {
     expect(missing).toEqual([]);
   });
 
-  it("the start-card hero is a referenced image (control)", () => {
-    expect(read("../../../../modules/b2c/jobmatch/wizard/JobMatchStartCard.tsx")).toContain('src="/images/Job match hero image.svg"');
+  it("the start-card hero is drawn inline, not loaded from an image file", () => {
+    const source = read("../../../../modules/b2c/jobmatch/wizard/JobMatchStartCard.tsx");
+    expect(source).toContain("<svg");
+    expect(source).not.toContain("/images/");
   });
 });
