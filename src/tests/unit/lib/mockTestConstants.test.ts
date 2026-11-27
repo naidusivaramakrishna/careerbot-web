@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { resolveResumeRoute, isSameCompany, toTestRouteSlug, sectionConfigFor, STANDARD_TEST_TOTALS, STANDARD_SECTIONS, parseSubcategoriesParam, collapseByCompany, companyRowAttempts } from '@/lib/mockTestConstants';
+import { resolveResumeRoute, isSameCompany, toTestRouteSlug, sectionConfigFor, STANDARD_TEST_TOTALS, STANDARD_SECTIONS, parseSubcategoriesParam, collapseByCompany, companyRowAttempts } from '@/modules/candidate-features/practice/mockTestConstants';
 
 describe('resolveResumeRoute', () => {
   // Custom sessions, and sessions started before generateMockTest sent

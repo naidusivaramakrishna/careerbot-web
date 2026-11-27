@@ -37,7 +37,7 @@ vi.mock("@/modules/foundation/auth/authApi", () => ({
   refreshAccessToken: vi.fn(),
 }));
 
-import { escalateToSupport } from "@/api/chatbotApi";
+import { escalateToSupport } from "@/modules/b2c/support-chat/chatbotApi";
 
 const successResponse = {
   data: {

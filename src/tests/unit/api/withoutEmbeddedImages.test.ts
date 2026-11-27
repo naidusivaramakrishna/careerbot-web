@@ -4,7 +4,7 @@ vi.mock("@/modules/foundation/auth/authApi", () => ({ isAuthenticated: vi.fn() }
 vi.mock("@/modules/candidate-features/enhancer/enhancerApi", () => ({ enhanceResume: vi.fn() }));
 vi.mock("@/modules/candidate-features/resume-core/parserApi", () => ({ getResume: vi.fn() }));
 
-import { withoutEmbeddedImages } from "@/api/resumeatsapi";
+import { withoutEmbeddedImages } from "@/modules/candidate-features/ats/api/resumeatsapi";
 
 describe("withoutEmbeddedImages", () => {
   it("drops data-URL images anywhere, large strings under image keys, and byte arrays under image keys", () => {

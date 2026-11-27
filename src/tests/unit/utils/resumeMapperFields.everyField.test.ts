@@ -4,7 +4,7 @@
  * (negative), and hostile text stays inert text (security).
  */
 import { describe, it, expect } from "vitest";
-import { mapParserOutputToBuilderData } from "@/utils/resumeMappers";
+import { mapParserOutputToBuilderData } from "@/modules/candidate-features/resume-core/resumeMappers";
 
 const FULL = {
   contact: { name: "Asha Rao", email: "asha@x.com", phone: "9876543210", location: "Hyderabad" },

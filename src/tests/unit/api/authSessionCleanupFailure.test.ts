@@ -5,7 +5,7 @@
 // '@/lib/institutionSession', which is mocked to throw).
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
-vi.mock('@/lib/institutionSession', async (importOriginal) => ({
+vi.mock('@/modules/college/institution/lib/institutionSession', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   clearInstitutionSession: () => { throw new Error('college cleanup failed'); },
 }));

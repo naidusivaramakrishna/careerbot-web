@@ -22,8 +22,8 @@
  *    unnoticed a second time.
  */
 import { describe, it, expect } from "vitest";
-import { transformCustomSectionsForBackend } from "@/api/resumeApi";
-import type { CustomSection } from "@/app/(resume)/builder/creation/_context/ResumeContext";
+import { transformCustomSectionsForBackend } from "@/modules/candidate-features/resume-core/resumeApi";
+import type { CustomSection } from "@/modules/candidate-features/resume-builder/creation/_context/ResumeContext";
 
 function section(overrides: Partial<CustomSection> = {}): CustomSection {
   return {

@@ -16,7 +16,7 @@ import {
   deleteSkillById,
   deleteSkillCategory,
   renameSkillCategory,
-} from "@/api/resumeApi";
+} from "@/modules/candidate-features/resume-core/resumeApi";
 
 describe("builder skill category paths", () => {
   beforeEach(() => vi.clearAllMocks());

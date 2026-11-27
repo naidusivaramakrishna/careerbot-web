@@ -2,7 +2,7 @@
  * Entries with no content must not reach a template: it draws a section's heading whenever the list is not empty.
  */
 import { describe, it, expect } from 'vitest';
-import { LIST_SECTION_KEYS, hasEntryContent, withoutBlankEntries } from '@/utils/blankEntries';
+import { LIST_SECTION_KEYS, hasEntryContent, withoutBlankEntries } from '@/modules/candidate-features/resume-core/blankEntries';
 
 describe('hasEntryContent', () => {
   it.each([

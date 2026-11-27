@@ -8,7 +8,7 @@ vi.mock('@/modules/foundation/http/doors/http', () => ({
 }));
 
 import { httpClient } from '@/modules/foundation/http/doors/http';
-import { evaluateLiveSessionVideo } from '@/api/mockInterviewApi';
+import { evaluateLiveSessionVideo } from '@/modules/candidate-features/practice/mockInterviewApi';
 
 const post = httpClient.post as unknown as ReturnType<typeof vi.fn>;
 

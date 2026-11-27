@@ -17,9 +17,9 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen, act } from '@testing-library/react';
 import type { AxiosAdapter, AxiosResponse } from 'axios';
 import { AxiosError } from 'axios';
-import { httpClient } from '@/lib/http';
+import { httpClient } from '@/modules/foundation/http/http';
 import { signIn, signOut } from '@/api/authApi';
-import { VerificationRecovery } from '@/components/VerificationRecovery';
+import { VerificationRecovery } from '@/modules/foundation/session-ui/VerificationRecovery';
 
 const PENDING_KEY = 'pendingEmailVerification';
 const originalAdapter = httpClient.defaults.adapter;

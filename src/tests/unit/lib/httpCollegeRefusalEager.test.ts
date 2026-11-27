@@ -38,7 +38,7 @@ vi.mock('axios', async (importOriginal) => {
   return mod;
 });
 
-import { httpClient } from '@/lib/http';
+import { httpClient } from '@/modules/foundation/http/http';
 
 const EVENT = 'careerbot-college-feature-refused';
 let heard: unknown[] = [];

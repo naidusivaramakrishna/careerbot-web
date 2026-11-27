@@ -15,7 +15,7 @@
  */
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { POST } from '@/app/api/backend/auth/signout/route';
-import { sanitiseCookie } from '@/lib/cookieUtils';
+import { sanitiseCookie } from '@/modules/foundation/session/cookieUtils';
 
 // DERIVED from sanitiseCookie, not hand-listed. The first version of this
 // file hard-coded the four names, which made the "mechanically derived" claim

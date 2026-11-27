@@ -6,7 +6,7 @@
  * college area already loads.
  */
 import { describe, it, expect } from 'vitest';
-import { nameLookup } from '@/lib/structureNames';
+import { nameLookup } from '@/modules/candidate-features/resume-core/structureNames';
 
 const SECTION_ID = '4c64d4393ee54ce9b885e363b0bb5bbd';
 

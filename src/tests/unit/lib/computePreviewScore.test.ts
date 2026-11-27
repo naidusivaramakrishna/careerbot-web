@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { computePreviewScore } from "@/app/(resume)/builder/creation/_lib/computePreviewScore";
-import type { ResumeResponse } from "@/api/resumeApi";
+import { computePreviewScore } from "@/modules/candidate-features/resume-builder/creation/_lib/computePreviewScore";
+import type { ResumeResponse } from "@/modules/candidate-features/resume-core/resumeApi";
 
 describe("computePreviewScore", () => {
   it("returns 0 for a missing resume", () => {

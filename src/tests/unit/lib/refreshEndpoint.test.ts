@@ -11,7 +11,7 @@
  */
 import type { AxiosAdapter, InternalAxiosRequestConfig } from "axios";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { httpClient } from "@/lib/http";
+import { httpClient } from "@/modules/foundation/http/http";
 import { refreshAccessToken } from "@/api/authApi";
 
 type Call = { method?: string; url?: string; baseURL?: string };

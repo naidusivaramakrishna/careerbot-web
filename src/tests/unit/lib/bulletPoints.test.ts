@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { splitBulletPoints, bulletPointsToHtmlList, appendBulletToHtmlList } from "@/lib/bulletPoints";
+import { splitBulletPoints, bulletPointsToHtmlList, appendBulletToHtmlList } from "@/modules/candidate-features/profile/bulletPoints";
 
 describe("splitBulletPoints", () => {
   it("splits bullets joined on one line by the bullet character", () => {

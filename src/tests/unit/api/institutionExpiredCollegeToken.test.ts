@@ -21,9 +21,9 @@ import {
   listDepartments,
   listMemberships,
   onInstitutionSessionStale,
-} from '@/api/institutionApi';
-import { httpClient as mockHttp } from '@/lib/http';
-import { ERROR_MESSAGES } from '@/lib/institutionMessages';
+} from '@/modules/college/institution/api/institutionApi';
+import { httpClient as mockHttp } from '@/modules/foundation/http/http';
+import { ERROR_MESSAGES } from '@/modules/college/institution/lib/institutionMessages';
 
 function axiosError(status: number, message: string, authorization?: string) {
   return {

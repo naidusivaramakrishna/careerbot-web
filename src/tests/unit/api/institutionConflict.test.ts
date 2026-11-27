@@ -16,9 +16,9 @@ vi.mock('@/modules/college/institution/lib/institutionSession', async (importOri
   return { ...actual, institutionAuthHeader: () => 'Bearer college-token' };
 });
 
-import { createMember, InstitutionApiError } from '@/api/institutionApi';
-import { httpClient as mockHttp } from '@/lib/http';
-import { ERROR_MESSAGES } from '@/lib/institutionMessages';
+import { createMember, InstitutionApiError } from '@/modules/college/institution/api/institutionApi';
+import { httpClient as mockHttp } from '@/modules/foundation/http/http';
+import { ERROR_MESSAGES } from '@/modules/college/institution/lib/institutionMessages';
 
 const MESSAGE = 'this person already has an active hod role in this college.';
 // Kept in a const: the Security Checks gate rejects an Authorization header
@@ -57,7 +57,7 @@ describe('a 409 from the college API', () => {
 
   it('is not treated as a stale college session', async () => {
     const stale = vi.fn();
-    const { onInstitutionSessionStale } = await import('@/api/institutionApi');
+    const { onInstitutionSessionStale } = await import('@/modules/college/institution/api/institutionApi');
     const off = onInstitutionSessionStale(stale);
     vi.mocked(mockHttp.post).mockRejectedValueOnce(conflict());
     await createMember({ account_id: 'a', role: 'hod', department_id: 'cse' }).catch(() => {});

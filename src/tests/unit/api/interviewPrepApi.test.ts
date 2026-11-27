@@ -53,8 +53,8 @@ import {
   generateHrQuestions,
   generateMrTrQuestions,
   rateAnswerFeedback,
-} from "@/api/interviewPrepApi";
-import { httpClient as mockHttpClient } from "@/lib/http";
+} from "@/modules/candidate-features/practice/interviewPrepApi";
+import { httpClient as mockHttpClient } from "@/modules/foundation/http/http";
 
 beforeEach(() => {
   vi.clearAllMocks();

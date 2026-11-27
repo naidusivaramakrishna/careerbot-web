@@ -16,8 +16,8 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import axios from 'axios';
 import type { AxiosAdapter, InternalAxiosRequestConfig } from 'axios';
-import httpClient from '@/lib/http';
-import { downloadEnhancedResume } from '@/api/enhancerApi';
+import httpClient from '@/modules/foundation/http/http';
+import { downloadEnhancedResume } from '@/modules/candidate-features/enhancer/enhancerApi';
 
 const calls: InternalAxiosRequestConfig[] = [];
 const originalAdapter = httpClient.defaults.adapter;

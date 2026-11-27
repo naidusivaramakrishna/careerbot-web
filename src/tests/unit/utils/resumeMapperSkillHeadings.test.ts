@@ -6,7 +6,7 @@
  * slug must still land in one group, and a skill listed under two headings must appear under both.
  */
 import { describe, expect, it } from "vitest";
-import { mapParserOutputToBuilderData } from "@/utils/resumeMappers";
+import { mapParserOutputToBuilderData } from "@/modules/candidate-features/resume-core/resumeMappers";
 
 type Group = { name: string; skills: string[] };
 const groupsOf = (technical_skills: unknown[]): Array<[string, string[]]> => {

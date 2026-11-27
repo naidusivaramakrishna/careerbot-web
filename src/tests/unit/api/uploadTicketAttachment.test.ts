@@ -23,7 +23,7 @@ vi.mock('@/modules/foundation/http/http', () => ({
   },
 }));
 
-import { uploadTicketAttachment } from '@/api/chatbotApi';
+import { uploadTicketAttachment } from '@/modules/b2c/support-chat/chatbotApi';
 
 beforeEach(() => {
   post.mockReset();
