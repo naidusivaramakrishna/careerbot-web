@@ -23,6 +23,7 @@ import { join, relative, sep } from "node:path";
 import ts from "typescript";
 import { describe, expect, expectTypeOf, it } from "vitest";
 
+import { SIDEBAR_AB3893 } from "./appShellCollegeSlotsAB3893";
 import { SRC, factsOf, resolveSpec, walkTest } from "./mockWalkAB3690";
 
 import * as oJobsApi from "@/api/jobsApi";
@@ -99,6 +100,11 @@ const REWIRED: Array<[string, string, Pair[]]> = [
     [`import { refreshAccessToken } from "${AUTH_DOOR}";`, `import { refreshAccessToken } from "${OLD_AUTH}";`]]],
 ];
 const unquote = (s: string) => s.match(/['"]([^'"]+)['"]/)?.[1] as string;
+// AB#3893 (final pass C2): later import edits of the Sidebar (college slots), reversed before the base-blob pin only (they stay out of
+// BYPASSED_BY: the college paths are still loaded, by the registrations the bridges import; appShellBillingFinalAB3893.test.ts checks them)
+const LATER_PAIRS: Record<string, Array<[string, string]>> = {
+  "modules/b2c/app-shell/components/Sidebar.tsx": SIDEBAR_AB3893,
+};
 
 // ---- (3)/(4) rewired file -> old specifiers it named at base and no longer names
 const BYPASSED_BY: Record<string, string[]> = Object.fromEntries(REWIRED.map(([f, , pairs]) => [f, [...new Set(pairs.map(([, old]) => unquote(old)))]]));
@@ -133,16 +139,7 @@ const LEFT: Record<string, string[]> = {
   "candidate-features/profile": [],
   "b2c/dashboard": [], // AB#3869: quotaApi through the b2c/billing door (finished)
   "b2c/support-chat": [],
-  "b2c/app-shell": [
-    "components/Header.tsx|@/api/authApi",
-    "components/Header.tsx|@/components/layout/CollegeIdentityBar",
-    "components/Header.tsx|@/hooks/useCollegeMembership",
-    "components/Header.tsx|@/hooks/useCreditsBalance",
-    "components/Header.tsx|@/hooks/useStudentRecord",
-    "components/Sidebar.tsx|@/hooks/useCollegeFeatureAccess",
-    "components/Sidebar.tsx|@/hooks/useCollegeMembership",
-    "components/Sidebar.tsx|@/lib/collegeFeatures",
-  ],
+  "b2c/app-shell": [], // AB#3893 (final pass C2): credits door, sessionAuth door and college slots (finished)
   "foundation/session-ui": [
     // AB#3870 (part C) moved the three signIn / signOut imports to the foundation/auth sessionAuth door: none left
   ],
@@ -262,7 +259,7 @@ describe("web final rewire pass B (AB#3846): one object per name", () => {
 describe("web final rewire pass B (AB#3846): byte identity and specifiers", () => {
   it.each(REWIRED)("%s is its base blob with only the listed import specifiers changed", (file, base, pairs) => {
     let text = read(file);
-    for (const [now, then] of pairs) {
+    for (const [now, then] of [...pairs, ...(LATER_PAIRS[file] ?? [])]) {
       expect(text.split(now).length - 1, `${file}: ${now}`).toBe(1);
       text = text.replace(now, then);
     }

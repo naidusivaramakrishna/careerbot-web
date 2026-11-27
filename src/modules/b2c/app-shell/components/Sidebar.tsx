@@ -6,9 +6,9 @@ import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { getAllResumesUnified, getAllResumes } from "@/modules/candidate-features/resume-core/doors/resumeApi";
 import { getEnhancementHistory } from "@/modules/candidate-features/enhancer/doors/enhancerApi";
 import { useDashboard } from "@/modules/b2c/dashboard/doors/DashboardContext";
-import { useHasCollegeMembership, useStudentCollege } from "@/hooks/useCollegeMembership";
-import { useCollegeDisabledFeatures } from "@/hooks/useCollegeFeatureAccess";
-import { withoutDisabledFeatures } from "@/lib/collegeFeatures";
+import { useHasCollegeMembership, useStudentCollege } from "../collegeSlots";
+import { useCollegeDisabledFeatures } from "../collegeSlots";
+import { withoutDisabledFeatures } from "../collegeSlots";
 import { atsScanClaimsSettled, currentAccount, forgetResumePath, hasRememberedAtsPath, hasRememberedResumePath, recallResumePath, resumeIdOfEditorPath, recordAtsVisit, recordResumeVisit, resolveAtsEntryPath, visitsRecorded } from "@/modules/candidate-features/ats/doors/resumeNavMemory";
 import {
   EnterpriseChevronRightIcon as IcoChevronRight,
