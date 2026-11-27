@@ -34,11 +34,11 @@ vi.mock('@/api/authApi', () => ({
 }));
 
 const mockValidatePassword = vi.fn();
-vi.mock('@/lib/passwordPolicy', () => ({
+vi.mock('@/modules/foundation/session/passwordPolicy', () => ({
   validatePassword: (...args: unknown[]) => mockValidatePassword(...args),
 }));
 
-vi.mock('@/components/PasswordRequirements', () => ({
+vi.mock('@/modules/foundation/session-ui/PasswordRequirements', () => ({
   PasswordRequirements: () => null,
 }));
 

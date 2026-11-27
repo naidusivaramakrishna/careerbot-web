@@ -4,7 +4,7 @@
  * ran the real function; these tests do.
  */
 import { describe, it, expect } from "vitest";
-import { validateResumeFile, formatFileSize } from "@/app/(resume)/ats/utils/helpers";
+import { validateResumeFile, formatFileSize } from "@/modules/candidate-features/ats/utils/helpers";
 
 const MB = 1024 * 1024;
 

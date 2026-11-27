@@ -10,14 +10,14 @@ import { describe, it, expect, vi } from 'vitest';
 vi.mock('@/modules/candidate-features/resume-core/resumeApi', () => ({ getResumeById: vi.fn(), getDefaultTemplate: vi.fn() }));
 vi.mock('@/modules/candidate-features/enhancer/enhancerApi', () => ({ getEnhancedResume: vi.fn(), applyFix: vi.fn() }));
 
-import { mapBackendSkillsToCategorized } from '@/app/(resume)/builder/creation/_context/ResumeContext';
+import { mapBackendSkillsToCategorized } from '@/modules/candidate-features/resume-builder/creation/_context/ResumeContext';
 import {
   DOMAIN_SKILLS,
   skillCategoryApiName,
   slugifySkillCategory,
   domainSkillKeyForSlug,
-} from '@/config/domainSkills';
-import { filterSkillsByDomain } from '@/app/(resume)/templates/skillsFilterByDomain';
+} from '@/modules/candidate-features/resume-core/domainSkills';
+import { filterSkillsByDomain } from '@/modules/candidate-features/resume-builder/templates/skillsFilterByDomain';
 
 const FIXED = ['programming_languages', 'frameworks', 'soft_skills', 'project_management', 'marketing_sales'];
 

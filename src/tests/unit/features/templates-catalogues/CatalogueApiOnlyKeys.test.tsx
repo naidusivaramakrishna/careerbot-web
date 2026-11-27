@@ -72,15 +72,15 @@ vi.mock('@/modules/candidate-features/resume-builder/browse-templates/_component
   CATALOGUE_PALETTES: {},
   CODE_THUMBNAIL_CATALOGUES: new Set<string>(),
 }));
-vi.mock('@/app/(resume)/templates/_components/CategorySidebar', () => ({ default: () => null }));
-vi.mock('@/app/(resume)/templates/_components/DomainTemplatesModal', () => ({ default: () => null }));
-vi.mock('@/app/(resume)/templates/_components/DomainCard', () => ({ default: () => null }));
-vi.mock('@/app/(resume)/templates/Template1', () => ({ default: () => null }));
+vi.mock('@/modules/candidate-features/resume-builder/templates/_components/CategorySidebar', () => ({ default: () => null }));
+vi.mock('@/modules/candidate-features/resume-builder/templates/_components/DomainTemplatesModal', () => ({ default: () => null }));
+vi.mock('@/modules/candidate-features/resume-builder/templates/_components/DomainCard', () => ({ default: () => null }));
+vi.mock('@/modules/candidate-features/resume-builder/templates/Template1', () => ({ default: () => null }));
 vi.mock('@/modules/foundation/logger/logger', () => ({
   default: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 
-import CatalogueTab from '@/app/(resume)/builder/creation/_components/templates/CatalogueTab';
+import CatalogueTab from '@/modules/candidate-features/resume-builder/creation/_components/templates/CatalogueTab';
 import TemplatesPage from '@/app/(resume)/templates/page';
 
 beforeEach(() => {

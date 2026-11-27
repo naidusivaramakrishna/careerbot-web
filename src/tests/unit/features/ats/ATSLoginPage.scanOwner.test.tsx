@@ -16,8 +16,8 @@ const scan = vi.hoisted(() => vi.fn());
 vi.mock("@/modules/candidate-features/ats/api/resumeatsapi", () => ({ processResumeComplete: scan }));
 const account = vi.hoisted(() => ({ id: "user-A" as string | null }));
 
-import ATSLoginPage from "@/app/(resume)/atslogin/_components/ATSLoginPage";
-import { atsScanOwner } from "@/lib/atsAnalysisStore";
+import ATSLoginPage from "@/modules/candidate-features/ats/login/_components/ATSLoginPage";
+import { atsScanOwner } from "@/modules/candidate-features/ats/store/atsAnalysisStore";
 
 const result = { success: true as const, resume_id: "r-1", scanned_at: "2026-11-23T10:00:00.000Z" };
 

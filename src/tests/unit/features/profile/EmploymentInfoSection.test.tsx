@@ -30,7 +30,7 @@ vi.mock('@/modules/candidate-features/profile/context/ProfileContext', () => ({
   useProfileContext: () => ({ setProfileData: mockSetProfileData }),
 }));
 
-vi.mock('@/contexts/DashboardContext', () => ({
+vi.mock('@/modules/b2c/dashboard/DashboardContext', () => ({
   useDashboard: () => ({ refreshDashboard: vi.fn() }),
 }));
 
@@ -80,8 +80,8 @@ vi.mock('@/modules/foundation/ui/Modal', () => ({
 }));
 
 // ─── Component under test ─────────────────────────────────────────────────────
-import EmploymentInfoSection from '@/app/(user)/profile/_components/employmentInfo/EmploymentInfoSection';
-import type { ProfileData } from '@/app/(user)/profile/_types/ProfileData';
+import EmploymentInfoSection from '@/modules/candidate-features/profile/_components/employmentInfo/EmploymentInfoSection';
+import type { ProfileData } from '@/modules/candidate-features/profile/_types/ProfileData';
 
 // ─── Fixtures ─────────────────────────────────────────────────────────────────
 const baseProfile: ProfileData = {

@@ -32,7 +32,7 @@ const mockToast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), warning:
 vi.mock('sonner', () => ({ toast: mockToast }));
 
 const mockGetProfile = vi.fn().mockResolvedValue({ email: 'alice@example.com', full_name: 'Alice' });
-vi.mock('@/api/userApi', () => ({
+vi.mock('@/modules/candidate-features/profile/userApi', () => ({
   getProfile: (...args: unknown[]) => mockGetProfile(...args),
 }));
 

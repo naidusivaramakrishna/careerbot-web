@@ -52,7 +52,7 @@ vi.mock('@/modules/foundation/logger/logger', () => {
 });
 
 // ─── Component under test ─────────────────────────────────────────────────────
-import ProjectsSection from '@/app/(user)/profile/_components/projects/ProjectsSection';
+import ProjectsSection from '@/modules/candidate-features/profile/_components/projects/ProjectsSection';
 import { toast } from 'sonner';
 
 // ─── Fixtures ─────────────────────────────────────────────────────────────────

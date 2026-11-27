@@ -44,8 +44,8 @@ vi.mock('@/modules/foundation/logger/logger', () => {
 });
 
 // ─── Component under test ─────────────────────────────────────────────────────
-import ResumeSection from '@/app/(user)/profile/_components/ResumeSection';
-import { useProfileContext } from '@/app/(user)/profile/context/ProfileContext';
+import ResumeSection from '@/modules/candidate-features/profile/_components/ResumeSection';
+import { useProfileContext } from '@/modules/candidate-features/profile/context/ProfileContext';
 
 // ─── Fixtures ─────────────────────────────────────────────────────────────────
 const defaultProps = {
