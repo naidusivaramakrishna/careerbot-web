@@ -219,12 +219,6 @@
       "after": "vi.mock('@/modules/b2c/support-chat/components/ChatbotWidget', () => ({"
     },
     {
-      "file": "src/tests/unit/components/ClientLayoutChatbotGate.test.tsx",
-      "line": 51,
-      "before": "    await import('@/components/chatbot/ChatbotWidget');",
-      "after": "    await import('@/modules/b2c/support-chat/components/ChatbotWidget');"
-    },
-    {
       "file": "src/tests/unit/components/coding-test/CodeEditor.test.tsx",
       "line": 35,
       "before": "import CodeEditor from '@/app/coding-test/_components/CodeEditor';",
