@@ -16,10 +16,8 @@ import { join } from "node:path";
 
 import { describe, expect, expectTypeOf, it } from "vitest";
 
-import * as oldUseElapsedSeconds from "@/hooks/useElapsedSeconds";
 import * as oldAiScanResponse from "@/utils/aiScanResponse";
 import * as oldAppliedFixes from "@/utils/appliedFixes";
-import * as oldEducationData from "@/utils/education-data";
 import * as oldFormatDateResume from "@/utils/formatDateResume";
 import * as oldParseWarnings from "@/utils/parseWarnings";
 import type { OcrOutOfTimeWarning as OldOcrOutOfTimeWarning } from "@/utils/parseWarnings";
@@ -37,13 +35,6 @@ const AB = "AB#3367";
 
 // [old path under src/ (with extension), old module, runtime names at base, moved leaf under src/modules/ (with extension), front door]
 const ITEMS: Array<[string, Mod, string[], string, Mod]> = [
-  [
-    "hooks/useElapsedSeconds.ts",
-    oldUseElapsedSeconds as Mod,
-    ["formatElapsed", "useElapsedSeconds"],
-    "assessment-runner/kit/useElapsedSeconds.ts",
-    kit as Mod,
-  ],
   [
     "utils/parseWarnings.ts",
     oldParseWarnings as Mod,
@@ -71,13 +62,6 @@ const ITEMS: Array<[string, Mod, string[], string, Mod]> = [
     ["PROJECTION_KEYS", "fixMessage", "isAiScanResponse", "normalizeScanResponse"],
     "candidate-features/enhancer/aiScanResponse.ts",
     enhancer as Mod,
-  ],
-  [
-    "utils/education-data.ts",
-    oldEducationData as Mod,
-    ["degrees", "streams"],
-    "candidate-features/profile/education-data.ts",
-    profile as Mod,
   ],
 ];
 
@@ -115,7 +99,9 @@ describe(`leaf batch 7 bridges (${AB})`, () => {
     // names later batches added to these front doors, per door (batch 8 AB#3369, batch 10 AB#3378, batch 12 AB#3393, finish-1 AB#3405, coding AB#3410;
     // codingKitBridges pins the full kit front-door name set, leafBatch12Bridges the full profile one)
     const later = new Map<Mod, string[]>([
-      [kit as Mod, ["useAttemptRecorder", "useVideoRecording", "VideoRecordingProvider", "CodingTransition", "FeedbackSection", "GradingResult", "ScoreBreakdown", "CodingPerformanceSection"]],
+      [kit as Mod, ["useAttemptRecorder", "useVideoRecording", "VideoRecordingProvider", "CodingTransition", "FeedbackSection", "GradingResult", "ScoreBreakdown", "CodingPerformanceSection",
+        // useElapsedSeconds: its old-path bridge was deleted in Stage 5 D1c (AB#3964); the front door still publishes it
+        "formatElapsed", "useElapsedSeconds"]],
       [
         profile as Mod,
         [
@@ -141,6 +127,9 @@ describe(`leaf batch 7 bridges (${AB})`, () => {
           "EmploymentInfoEmptyState",
           "ExperienceEmptyState",
           "ProjectsEmptyState",
+          // education-data: its old-path bridge was deleted in Stage 5 D1c (AB#3964); the front door still publishes it
+          "degrees",
+          "streams",
         ],
       ],
       [
@@ -169,12 +158,11 @@ describe(`leaf batch 7 bridges (${AB})`, () => {
   });
 
   it("the old paths call the moved functions", () => {
-    expect(oldUseElapsedSeconds.formatElapsed(75)).toBe("1:15");
+    expect(kit.formatElapsed(75)).toBe("1:15");
     expect(oldAppliedFixes.countUserAppliedFixes([{ auto: true }, {}])).toBe(1);
     expect(oldFormatDateResume.formatDateResume("not a date")).toBe("Invalid date");
     expect(oldParseWarnings.findOcrOutOfTimeWarning({})).toBeNull();
     expect(oldAiScanResponse.isAiScanResponse({ sections: [], resume_json: {} })).toBe(true);
-    expect(oldEducationData.degrees).toBe(profile.degrees);
   });
 
   it("the old path and the front door expose the same type-only names (checked by tsc)", () => {

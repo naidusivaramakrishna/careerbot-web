@@ -19,7 +19,6 @@ import * as oldTypes from "@/app/coding-test/_lib/types";
 import type { GradingResult as OldGradingResultType, ScoreBreakdown as OldScoreBreakdownType } from "@/app/coding-test/_lib/types";
 import * as oldUi from "@/app/coding-test/_lib/ui";
 import * as oldGradingResult from "@/components/coding-test/GradingResult";
-import * as oldScoreBreakdown from "@/components/coding-test/ScoreBreakdown";
 import * as oldCodingPerformance from "@/components/interview/CodingPerformanceSection";
 import type { CodingRoundData as OldCodingRoundData } from "@/components/interview/CodingPerformanceSection";
 import * as coding from "@/modules/assessment-runner/coding";
@@ -59,7 +58,6 @@ describe(`coding + kit bridges (${AB})`, () => {
     expect(names(oldTypes as Mod)).toEqual(["CRITERION_ORDER"]);
     expect(names(oldUi as Mod)).toEqual(["DIFFICULTIES", "DIFFICULTY_BADGE", "LANGUAGES", "MONACO_LANGUAGE", "normalizeScore"]);
     expect(names(oldGradingResult as Mod)).toEqual(["default"]);
-    expect(names(oldScoreBreakdown as Mod)).toEqual(["default"]);
     expect(names(oldCodingPerformance as Mod)).toEqual(["CodingPerformanceSection"]);
   });
 
@@ -71,7 +69,6 @@ describe(`coding + kit bridges (${AB})`, () => {
       expect((oldUi as Mod)[n]).toBe((coding as Mod)[n]);
     }
     expect(oldGradingResult.default).toBe((kit as Mod).GradingResult);
-    expect(oldScoreBreakdown.default).toBe((kit as Mod).ScoreBreakdown);
     expect(oldCodingPerformance.CodingPerformanceSection).toBe((kit as Mod).CodingPerformanceSection);
   });
 
@@ -82,7 +79,7 @@ describe(`coding + kit bridges (${AB})`, () => {
         `export * from '@/modules/assessment-runner/coding/${n}';`,
       ]);
     }
-    for (const n of ["GradingResult", "ScoreBreakdown"]) {
+    for (const n of ["GradingResult"]) { // ScoreBreakdown: its old-path bridge was deleted in Stage 5 D1c (AB#3964)
       expect(lines(`components/coding-test/${n}.tsx`)).toEqual([
         "'use client';",
         `// @refactor-bridge ${AB}: moved to src/modules/assessment-runner/kit/${n}.tsx - delete in Stage 5`,
@@ -139,8 +136,8 @@ describe(`coding + kit bridges (${AB})`, () => {
     expect(oldUi.DIFFICULTIES).toEqual(["easy", "medium", "hard"]);
   });
 
-  it("ScoreBreakdown renders the criteria in CRITERION_ORDER with clamped scores through its old path", () => {
-    const { container } = render(createElement(oldScoreBreakdown.default, { breakdown }));
+  it("ScoreBreakdown renders the criteria in CRITERION_ORDER with clamped scores through the kit front door", () => {
+    const { container } = render(createElement(kit.ScoreBreakdown, { breakdown }));
     const text = container.textContent ?? "";
     const at = ["Correctness", "Efficiency", "Code Quality", "Edge Cases"].map((l) => text.indexOf(l));
     expect(at.every((i) => i >= 0)).toBe(true);

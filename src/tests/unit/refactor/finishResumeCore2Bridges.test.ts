@@ -23,7 +23,6 @@ import * as oldUseCatalogues from "@/hooks/useCatalogues";
 import * as oldUseHasParsedResume from "@/hooks/useHasParsedResume";
 import * as oldUseLatestParsedResume from "@/hooks/useLatestParsedResume";
 import * as oldUseStructureNames from "@/hooks/useStructureNames";
-import * as oldPrimaryResume from "@/lib/primaryResume";
 import * as oldSectionReference from "@/lib/sectionReference";
 import * as oldStructureNames from "@/lib/structureNames";
 import * as oldResumeMappers from "@/utils/resumeMappers";
@@ -59,7 +58,6 @@ import * as newUseCatalogues from "@/modules/candidate-features/resume-core/hook
 import * as newUseHasParsedResume from "@/modules/candidate-features/resume-core/hooks/useHasParsedResume";
 import * as newUseLatestParsedResume from "@/modules/candidate-features/resume-core/hooks/useLatestParsedResume";
 import * as newUseStructureNames from "@/modules/candidate-features/resume-core/hooks/useStructureNames";
-import * as newPrimaryResume from "@/modules/candidate-features/resume-core/primaryResume";
 import * as newSectionReference from "@/modules/candidate-features/resume-core/sectionReference";
 import * as newStructureNames from "@/modules/candidate-features/resume-core/structureNames";
 import * as newResumeMappers from "@/modules/candidate-features/resume-core/resumeMappers";
@@ -133,8 +131,6 @@ const ITEMS: Item[] = [
     newUseLatestParsedResume as Mod, ["useLatestParsedResume"], ["UseLatestParsedResumeResult"]],
   ["hooks/useStructureNames.ts", `${RC}hooks/useStructureNames.ts`, SQ, oldUseStructureNames as Mod, newUseStructureNames as Mod,
     ["useStructureNames"], []],
-  ["lib/primaryResume.ts", `${RC}primaryResume.ts`, null, oldPrimaryResume as Mod, newPrimaryResume as Mod,
-    ["getPrimaryResumeId", "setPrimaryResumeId"], []],
   ["lib/sectionReference.ts", `${RC}sectionReference.ts`, null, oldSectionReference as Mod, newSectionReference as Mod,
     ["readSectionReference"], []],
   ["lib/structureNames.ts", `${RC}structureNames.ts`, null, oldStructureNames as Mod, newStructureNames as Mod, ["nameLookup"], []],
@@ -220,8 +216,8 @@ const mockers = (p: string) => {
 };
 
 describe("candidate-features/resume-core remaining files bridges (AB#3480)", () => {
-  it("covers all 15 moved files", () => {
-    expect(ITEMS).toHaveLength(15);
+  it("covers the 14 moved files with a bridge left (primaryResume.ts: bridge deleted in Stage 5 D1c, AB#3964)", () => {
+    expect(ITEMS).toHaveLength(14);
   });
 
   it.each(ITEMS)("%s: the old path exports exactly its runtime names at base", (_o, _l, _c, oldMod, _n, expected) => {

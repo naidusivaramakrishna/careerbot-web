@@ -22,7 +22,7 @@ vi.mock('axios', async (importOriginal) => {
 });
 
 import { httpClient } from '@/lib/http';
-import { createApiLogger } from '@/lib/tracing';
+import { createApiLogger } from '@/modules/foundation/tracing/tracing';
 import { getCorrelationId } from '@/lib/correlationId';
 
 describe('vi.mock of the new foundation/tracing/correlationId path', { timeout: 300_000 }, () => {

@@ -23,12 +23,12 @@ import * as oResumeAts from "@/api/resumeatsapi";
 import * as oStore from "@/lib/atsAnalysisStore";
 import * as oPrompt from "@/components/common/TargetRolePrompt";
 import * as oTargetRole from "@/utils/targetRole";
-import * as oJobsTargetRole from "@/modules/b2c/jobs/targetRole";
 
 import * as nResumeAts from "@/modules/candidate-features/ats/api/resumeatsapi";
 import * as nStore from "@/modules/candidate-features/ats/store/atsAnalysisStore";
 import * as nPrompt from "@/modules/candidate-features/ats/_components/TargetRolePrompt";
 import * as nTargetRole from "@/modules/candidate-features/resume-core/targetRole";
+import { oldSpec } from "./stage5Deleted";
 
 type Mod = Record<string, unknown>;
 const read = (p: string) => readFileSync(join(SRC, p), "utf8");
@@ -51,9 +51,7 @@ const ITEMS: Array<[string, string, string | null, string, Mod, Mod, string[], s
   // second move of this file (AB#3463 put it in b2c/jobs): two-AB marker, precedent src/lib/correlationId.ts (AB#2985 AB#3291)
   ["utils/targetRole.ts", `${RC}targetRole.ts`, null, `export * from '@/${RC}targetRole';`, oTargetRole as Mod, nTargetRole as Mod,
     ["cleanTargetRole", "headlineRole", "resolveTargetRole"], marker(`${RC}targetRole.ts`, "AB#3463 AB#3690")],
-  // the old module path stays a bridge too, through the resume-core split door (b2c may import candidate-features doors only)
-  ["modules/b2c/jobs/targetRole.ts", `${RC}targetRole.ts`, null, `export * from '@/${RC}doors/targetRole';`, oJobsTargetRole as Mod, nTargetRole as Mod,
-    ["cleanTargetRole", "headlineRole", "resolveTargetRole"], marker(`${RC}targetRole.ts`)],
+  // the in-module b2c/jobs shim (targetRole.ts, through the resume-core split door) was deleted in Stage 5 D1c (AB#3964; 0 importers)
 ];
 
 // moved or rewired file -> the old specifiers it imported at base and no longer imports (a vi.mock of one of these in a test that
@@ -61,7 +59,7 @@ const ITEMS: Array<[string, string, string | null, string, Mod, Mod, string[], s
 const BYPASSED_BY: Record<string, string[]> = {
   // ("./authApi" and "./enhancerApi" at the old location = these @/api bridges; "./parserApi" = @/api/parserApi: AB#3807 moved parserApi to resume-core and rewired this import
   // to its door; finishApiClientsBridges.test.ts guards that bypass)
-  [`${ATS}api/resumeatsapi.ts`]: ["@/api/authApi", "@/lib/correlationId", "@/lib/tracing", "@/api/enhancerApi", "@/utils/apiErrorCode",
+  [`${ATS}api/resumeatsapi.ts`]: ["@/api/authApi", "@/lib/correlationId", oldSpec("lib", "tracing"), "@/api/enhancerApi", "@/utils/apiErrorCode",
     "@/utils/targetRole", "@/utils/aiScanResponse", "@/utils/networkError", "@/lib/atsAnalysisStore"],
   [`${ATS}_components/TargetRolePrompt.tsx`]: ["@/utils/targetRole"],
   [`${ATS}login/_components/ATSLoginPage.tsx`]: ["@/api/resumeatsapi", "@/components/common/TargetRolePrompt"],
@@ -76,7 +74,7 @@ const ALLOWED: Record<string, string[]> = {};
 // tests whose old-path mocks were repointed to the leaf: [test file under src/, old specifiers it must no longer mock, leaves it mocks]
 const T = "tests/unit/";
 const CORR = ["@/lib/correlationId", "@/modules/foundation/tracing/correlationId"] as const;
-const TRACE = ["@/lib/tracing", "@/modules/foundation/tracing/tracing"] as const;
+const TRACE = [oldSpec("lib", "tracing"), "@/modules/foundation/tracing/tracing"] as const;
 const ENH = ["@/api/enhancerApi", "@/modules/candidate-features/enhancer/enhancerApi"] as const;
 const AUTH = ["@/api/authApi", "@/modules/foundation/auth/authApi"] as const;
 const SCAN = ["@/api/resumeatsapi", `@/${ATS}api/resumeatsapi`] as const;
@@ -207,7 +205,7 @@ describe("candidate-features/ats finish pass bridges (AB#3690)", () => {
     const reverted = read(leafFile).replace("@/modules/foundation/tracing/doors/correlationId", "@/lib/correlationId");
     expect(specifiers(reverted, abs(leafFile))).toContain("@/lib/correlationId");
     const fake = join(SRC, "tests/unit/synthetic.test.ts");
-    const P = { tracing: "@/lib/tracing", tracingLeaf: "@/modules/foundation/tracing/tracing", scan: "@/api/resumeatsapi", leaf: `@/${ATS}api/resumeatsapi`,
+    const P = { tracing: "@/lib/correlationId", tracingLeaf: "@/modules/foundation/tracing/correlationId", scan: "@/api/resumeatsapi", leaf: `@/${ATS}api/resumeatsapi`,
       harness: "@/tests/unit/features/mock-interview/mockInterviewPageHarness", useAuth: "@/hooks/useAuth", resumeApi: "@/api/resumeApi",
       helper: "@/tests/unit/refactor/mockWalkAB3690.fixture" };
     const hit = `tests/unit/synthetic.test.ts mocks ${P.tracing} but reaches ${leafFile}`;

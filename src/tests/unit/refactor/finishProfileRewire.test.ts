@@ -18,16 +18,8 @@ import * as oldLogger from "@/lib/logger";
 import * as doorLogger from "@/modules/foundation/logger/doors/logger";
 import * as oldHttp from "@/lib/http";
 import * as doorHttp from "@/modules/foundation/http/doors/http";
-import * as oldModal from "@/components/common/Modal";
-import * as doorModal from "@/modules/foundation/ui/doors/Modal";
 import * as oldTabs from "@/components/common/Tabs";
 import * as doorTabs from "@/modules/foundation/ui/doors/Tabs";
-import * as oldMulti from "@/components/common/MultiSelectAutocomplete";
-import * as doorMulti from "@/modules/foundation/ui/doors/MultiSelectAutocomplete";
-import * as oldCombobox from "@/components/SearchableCombobox";
-import * as doorCombobox from "@/modules/foundation/ui/doors/SearchableCombobox";
-import * as oldDateHelpers from "@/utils/dateHelpers";
-import * as doorDateHelpers from "@/modules/foundation/utils/doors/dateHelpers";
 import * as oldFormatDate from "@/utils/formatDate";
 import * as leafFormatDate from "@/modules/foundation/utils/formatDate";
 import * as doorFormatDate from "@/modules/foundation/utils/doors/formatDate";
@@ -37,12 +29,11 @@ import * as oldResumeParsingApi from "@/api/resumeParsingApi";
 import * as doorResumeParsingApi from "@/modules/candidate-features/resume-core/doors/resumeParsingApi";
 import * as oldUserApi from "@/api/userApi";
 import * as newUserApi from "@/modules/candidate-features/profile/userApi";
-import * as oldEducationData from "@/utils/education-data";
-import * as newEducationData from "@/modules/candidate-features/profile/education-data";
 import * as oldBulletPoints from "@/lib/bulletPoints";
 import * as newBulletPoints from "@/modules/candidate-features/profile/bulletPoints";
 import * as oldResumeMapper from "@/app/(user)/profile/_utils/resumeMapper";
 import * as newResumeMapper from "@/modules/candidate-features/profile/_utils/resumeMapper";
+import { oldSpec } from "./stage5Deleted";
 
 type Mod = Record<string, unknown>;
 const SRC = join(process.cwd(), "src");
@@ -65,17 +56,12 @@ const USER_API_NAMES = [
 const SAME: Array<[string, Mod, Mod, string[]]> = [
   ["@/lib/logger", oldLogger as Mod, doorLogger as Mod, ["logger", "default"]],
   ["@/lib/http", oldHttp as Mod, doorHttp as Mod, ["default"]],
-  ["@/components/common/Modal", oldModal as Mod, doorModal as Mod, ["default"]],
   ["@/components/common/Tabs", oldTabs as Mod, doorTabs as Mod, ["default"]],
-  ["@/components/common/MultiSelectAutocomplete", oldMulti as Mod, doorMulti as Mod, ["default"]],
-  ["@/components/SearchableCombobox", oldCombobox as Mod, doorCombobox as Mod, ["SearchableCombobox"]],
-  ["@/utils/dateHelpers", oldDateHelpers as Mod, doorDateHelpers as Mod, ["toISODate"]],
   ["@/utils/formatDate", oldFormatDate as Mod, doorFormatDate as Mod, ["formatDateRange"]],
   ["@/modules/foundation/utils/formatDate", leafFormatDate as Mod, doorFormatDate as Mod, ["formatDateRange"]],
   ["@/utils/parseWarnings", oldParseWarnings as Mod, doorParseWarnings as Mod, ["notifyOcrOutOfTime"]],
   ["@/api/resumeParsingApi", oldResumeParsingApi as Mod, doorResumeParsingApi as Mod, ["extractResume"]],
   ["@/api/userApi", oldUserApi as Mod, newUserApi as Mod, USER_API_NAMES],
-  ["@/utils/education-data", oldEducationData as Mod, newEducationData as Mod, ["degrees", "streams"]],
   ["@/lib/bulletPoints", oldBulletPoints as Mod, newBulletPoints as Mod, ["appendBulletToHtmlList", "bulletPointsToHtmlList"]],
   ["@/app/(user)/profile/_utils/resumeMapper", oldResumeMapper as Mod, newResumeMapper as Mod, ["mapResumeToProfile"]],
 ];
@@ -158,11 +144,11 @@ const REWRITTEN: Array<[string, string, string]> = [
   ["_components/experience/ExperienceForm.tsx", "@/app/(resume)/builder/creation/_hooks/useAISuggestions", `import { useAISuggestions } from "@/modules/candidate-features/resume-builder/doors/useAISuggestions";`],
   ["_components/experience/ExperienceForm.tsx", "@/app/(resume)/builder/creation/_components/editor/AISuggestions", `import AISuggestions from "@/modules/candidate-features/resume-builder/doors/AISuggestions";`],
   ["_components/experience/ExperienceForm.tsx", "@/app/(resume)/builder/creation/_components/editor/InlineEditorContext", `import { InlineEditorContext } from "@/modules/candidate-features/resume-builder/doors/InlineEditorContext";`],
-  ["_components/experience/ExperienceForm.tsx", "@/components/common/Richtexteditor", `import RichTextEditor from "@/modules/foundation/ui/doors/Richtexteditor";`],
+  ["_components/experience/ExperienceForm.tsx", oldSpec("components", "common", "Richtexteditor"), `import RichTextEditor from "@/modules/foundation/ui/doors/Richtexteditor";`],
   ["_components/projects/ProjectsForm.tsx", "@/app/(resume)/builder/creation/_hooks/useAISuggestions", `import { useAISuggestions } from "@/modules/candidate-features/resume-builder/doors/useAISuggestions";`],
   ["_components/projects/ProjectsForm.tsx", "@/app/(resume)/builder/creation/_components/editor/AISuggestions", `import AISuggestions from "@/modules/candidate-features/resume-builder/doors/AISuggestions";`],
   ["_components/projects/ProjectsForm.tsx", "@/app/(resume)/builder/creation/_components/editor/InlineEditorContext", `import { InlineEditorContext } from "@/modules/candidate-features/resume-builder/doors/InlineEditorContext";`],
-  ["_components/projects/ProjectsForm.tsx", "@/components/common/Richtexteditor", `import RichTextEditor from "@/modules/foundation/ui/doors/Richtexteditor";`],
+  ["_components/projects/ProjectsForm.tsx", oldSpec("components", "common", "Richtexteditor"), `import RichTextEditor from "@/modules/foundation/ui/doors/Richtexteditor";`],
   ["userApi.ts", "@/lib/logger", `import logger from '@/modules/foundation/logger/doors/logger';`],
   ["useResumeProfileFill.ts", "@/api/resumeParsingApi", 'import { extractResume } from "@/modules/candidate-features/resume-core/doors/resumeParsingApi";'],
   ["useResumeProfileFill.ts", "@/app/(user)/profile/_utils/resumeMapper", 'import { mapResumeToProfile } from "./_utils/resumeMapper";'],
@@ -170,7 +156,7 @@ const REWRITTEN: Array<[string, string, string]> = [
   ["useResumeProfileFill.ts", "@/utils/parseWarnings", 'import { notifyOcrOutOfTime } from "@/modules/candidate-features/resume-core/doors/parseWarnings";'],
   ["linkedinParsingApi.ts", "@/lib/http", 'import httpClient from "@/modules/foundation/http/doors/http";'],
   ["linkedinParsingApi.ts", "@/lib/logger", `import logger from "${L}";`],
-  ["_utils/education-normalizer.ts", "@/utils/education-data", 'import { degrees, streams } from "../education-data";'],
+  ["_utils/education-normalizer.ts", oldSpec("utils", "education-data"), 'import { degrees, streams } from "../education-data";'],
   ["_utils/autoFillHelper.ts", "@/api/userApi", '} from "../userApi";'],
   ["_utils/resumeMapper.ts", "@/api/resumeParsingApi", "import { ResumeExtractResponse, ContactField, SocialLinkField, TechnicalSkillItem, CertificationItem } from '@/modules/candidate-features/resume-core/doors/resumeParsingApi';"],
   ["_utils/resumeMapper.ts", "@/lib/logger", `import { logger } from '${L}';`],
@@ -186,7 +172,7 @@ const REWRITTEN: Array<[string, string, string]> = [
   ["_components/ResumeSection.tsx", "@/lib/logger", `import logger from '${L}';`],
   ["_components/PersonalInfoSection.tsx", "@/api/userApi", "import { updateProfile } from '../userApi';"],
   ["_components/PersonalInfoSection.tsx", "@/lib/logger", `import { logger } from '${L}';`],
-  ["_components/ConfirmDeleteModal.tsx", "@/components/common/Modal", 'import Modal from "@/modules/foundation/ui/doors/Modal";'],
+  ["_components/ConfirmDeleteModal.tsx", oldSpec("components", "common", "Modal"), 'import Modal from "@/modules/foundation/ui/doors/Modal";'],
   ["_components/ProfilePreview.tsx", "@/modules/foundation/utils/formatDate", "import { formatDateRange } from '@/modules/foundation/utils/doors/formatDate';"],
   ["_components/ProfileTabs.tsx", "@/components/common/Tabs", 'import Tabs from "@/modules/foundation/ui/doors/Tabs";'],
   ["_components/MainSection.tsx", "@/api/userApi", "import { getProfile, getProfilePicture, uploadProfilePicture, deleteProfilePicture, UserProfile, getEducation, getExperience, getSkills, getEmploymentInfo, getProjects, Skill } from '../userApi';"],
@@ -195,37 +181,37 @@ const REWRITTEN: Array<[string, string, string]> = [
   ["_components/experience/ExperienceCard.tsx", "@/utils/formatDate", 'import { formatDateRange } from "@/modules/foundation/utils/doors/formatDate";'],
   ["_components/experience/ExperienceCard.tsx", "@/api/userApi", 'import { Experience } from "../../userApi";'],
   ["_components/experience/WorkExperienceSection.tsx", "@/api/userApi", 'import { getExperience, updateExperience, deleteExperience, Experience } from "../../userApi";'],
-  ["_components/experience/WorkExperienceSection.tsx", "@/components/common/Modal", 'import Modal from "@/modules/foundation/ui/doors/Modal";'],
-  ["_components/experience/ExperienceForm.tsx", "@/utils/dateHelpers", 'import { toISODate } from "@/modules/foundation/utils/doors/dateHelpers";'],
+  ["_components/experience/WorkExperienceSection.tsx", oldSpec("components", "common", "Modal"), 'import Modal from "@/modules/foundation/ui/doors/Modal";'],
+  ["_components/experience/ExperienceForm.tsx", oldSpec("utils", "dateHelpers"), 'import { toISODate } from "@/modules/foundation/utils/doors/dateHelpers";'],
   ["_components/experience/ExperienceForm.tsx", "@/api/userApi", 'import { Experience } from "../../userApi";'],
   ["_components/experience/ExperienceForm.tsx", "@/lib/bulletPoints", 'import { appendBulletToHtmlList } from "../../bulletPoints";'],
   ["_components/projects/ProjectsList.tsx", "@/api/userApi", 'import { Projects } from "../../userApi";'],
   ["_components/projects/ProjectsCard.tsx", "@/api/userApi", 'import { Projects } from "../../userApi";'],
   ["_components/projects/ProjectsCard.tsx", "@/utils/formatDate", 'import { formatDateRange } from "@/modules/foundation/utils/doors/formatDate";'],
   ["_components/projects/ProjectsSection.tsx", "@/api/userApi", 'import { Projects, deleteProject, getProjects, updateProjects } from "../../userApi";'],
-  ["_components/projects/ProjectsSection.tsx", "@/components/common/Modal", 'import Modal from "@/modules/foundation/ui/doors/Modal";'],
-  ["_components/projects/ProjectsForm.tsx", "@/utils/dateHelpers", 'import { toISODate } from "@/modules/foundation/utils/doors/dateHelpers";'],
+  ["_components/projects/ProjectsSection.tsx", oldSpec("components", "common", "Modal"), 'import Modal from "@/modules/foundation/ui/doors/Modal";'],
+  ["_components/projects/ProjectsForm.tsx", oldSpec("utils", "dateHelpers"), 'import { toISODate } from "@/modules/foundation/utils/doors/dateHelpers";'],
   ["_components/projects/ProjectsForm.tsx", "@/api/userApi", 'import { Projects } from "../../userApi";'],
   ["_components/projects/ProjectsForm.tsx", "@/lib/bulletPoints", 'import { appendBulletToHtmlList } from "../../bulletPoints";'],
   ["_components/employmentInfo/EmploymentInfoSection.tsx", "@/api/userApi", '} from "../../userApi";'],
-  ["_components/employmentInfo/EmploymentInfoSection.tsx", "@/components/common/Modal", 'import Modal from "@/modules/foundation/ui/doors/Modal";'],
+  ["_components/employmentInfo/EmploymentInfoSection.tsx", oldSpec("components", "common", "Modal"), 'import Modal from "@/modules/foundation/ui/doors/Modal";'],
   ["_components/employmentInfo/EmploymentInfoForm.tsx", "@/api/userApi", 'import { EmploymentInfo } from "../../userApi";'],
-  ["_components/employmentInfo/EmploymentInfoForm.tsx", "@/components/common/MultiSelectAutocomplete", 'import MultiSelectAutocomplete from "@/modules/foundation/ui/doors/MultiSelectAutocomplete";'],
+  ["_components/employmentInfo/EmploymentInfoForm.tsx", oldSpec("components", "common", "MultiSelectAutocomplete"), 'import MultiSelectAutocomplete from "@/modules/foundation/ui/doors/MultiSelectAutocomplete";'],
   ["_components/employmentInfo/EmploymentInfoCard.tsx", "@/api/userApi", 'import { EmploymentInfo } from "../../userApi";'],
-  ["_components/education/EducationForm.tsx", "@/utils/dateHelpers", 'import { toISODate } from "@/modules/foundation/utils/doors/dateHelpers";'],
-  ["_components/education/EducationForm.tsx", "@/utils/education-data", 'import { degrees, streams } from "../../education-data";'],
+  ["_components/education/EducationForm.tsx", oldSpec("utils", "dateHelpers"), 'import { toISODate } from "@/modules/foundation/utils/doors/dateHelpers";'],
+  ["_components/education/EducationForm.tsx", oldSpec("utils", "education-data"), 'import { degrees, streams } from "../../education-data";'],
   ["_components/education/EducationForm.tsx", "@/api/userApi", 'import { Education } from "../../userApi";'],
-  ["_components/education/EducationForm.tsx", "@/components/SearchableCombobox", 'import { SearchableCombobox } from "@/modules/foundation/ui/doors/SearchableCombobox";'],
+  ["_components/education/EducationForm.tsx", oldSpec("components", "SearchableCombobox"), 'import { SearchableCombobox } from "@/modules/foundation/ui/doors/SearchableCombobox";'],
   ["_components/education/EducationSection.tsx", "@/api/userApi", 'import { getEducation, updateEducation, deleteEducation, Education } from "../../userApi";'],
-  ["_components/education/EducationSection.tsx", "@/components/common/Modal", 'import Modal from "@/modules/foundation/ui/doors/Modal";'],
+  ["_components/education/EducationSection.tsx", oldSpec("components", "common", "Modal"), 'import Modal from "@/modules/foundation/ui/doors/Modal";'],
   ["_components/education/EducationList.tsx", "@/api/userApi", 'import { Education } from "../../userApi";'],
   ["_components/education/EducationCard.tsx", "@/api/userApi", 'import { Education } from "../../userApi";'],
   ["_components/certifications/CertificationCard.tsx", "@/utils/formatDate", 'import { formatDateRange } from "@/modules/foundation/utils/doors/formatDate";'],
   ["_components/certifications/CertificationCard.tsx", "@/api/userApi", 'import { Certification } from "../../userApi";'],
   ["_components/certifications/CertificationsSection.tsx", "@/api/userApi", 'import { deleteCertification, Certification, getCertification, updateCertification } from "../../userApi";'],
-  ["_components/certifications/CertificationsSection.tsx", "@/components/common/Modal", 'import Modal from "@/modules/foundation/ui/doors/Modal";'],
+  ["_components/certifications/CertificationsSection.tsx", oldSpec("components", "common", "Modal"), 'import Modal from "@/modules/foundation/ui/doors/Modal";'],
   ["_components/certifications/CertificationList.tsx", "@/api/userApi", 'import { Certification } from "../../userApi";'],
-  ["_components/certifications/CertificationForm.tsx", "@/utils/dateHelpers", 'import { toISODate } from "@/modules/foundation/utils/doors/dateHelpers";'],
+  ["_components/certifications/CertificationForm.tsx", oldSpec("utils", "dateHelpers"), 'import { toISODate } from "@/modules/foundation/utils/doors/dateHelpers";'],
   ["_components/certifications/CertificationForm.tsx", "@/api/userApi", 'import { Certification } from "../../userApi";'],
 ];
 // the only legacy specifiers still allowed in profile module files, as "file|specifier" (the list must shrink, never grow)
@@ -250,6 +236,8 @@ const facts = (f: string, text?: string): Facts => {
   if (!factCache.has(f)) factCache.set(f, factsOf(f, readFileSync(f, "utf8")));
   return factCache.get(f) as Facts;
 };
+// the identity of an old path in BYPASSED: its file while it exists, else (a bridge deleted in Stage 5 D1c, AB#3964) the path it had
+const bridgeKey = (from: string, sp: string): string => resolveSpec(from, sp) ?? (sp.startsWith("@/") ? join(SRC, sp.slice(2)) : resolve(dirname(from), sp));
 const res = (from: string, specs: Array<string | null>) => specs.map((sp) => (sp === null ? null : resolveSpec(from, sp))).filter((d): d is string => d !== null);
 const depsOf = (f: string, text?: string): string[] => { const x = facts(f, text); return res(f, [...x.loads, ...x.actuals]); };
 /** files reached from `file` (given as text for fixtures), not entering a file it mocks without loading the real module */
@@ -274,7 +262,7 @@ const isHelper = (f: string) => f === SETUP || (rel(f).startsWith("tests/") && !
 const BYPASSED = new Map<string, Set<string>>();
 for (const [f, old] of REWRITTEN) {
   const k = join(PROFILE, f);
-  BYPASSED.set(k, new Set([...(BYPASSED.get(k) ?? []), resolveSpec(k, old) as string]));
+  BYPASSED.set(k, new Set([...(BYPASSED.get(k) ?? []), bridgeKey(k, old)]));
 }
 // AB#3806 (layout Header + Sidebar -> b2c/app-shell, DashboardContext finish): consumers outside profile rewired away from an old path
 // [file under src, old specifier]. Registered here so the bypass guard below sweeps every test for an old-path mock that would now miss
@@ -294,7 +282,7 @@ const OUTSIDE_REWRITTEN: Array<[string, string]> = [
 ];
 for (const [f, old] of OUTSIDE_REWRITTEN) {
   const k = join(SRC, f);
-  BYPASSED.set(k, new Set([...(BYPASSED.get(k) ?? []), resolveSpec(k, old) as string]));
+  BYPASSED.set(k, new Set([...(BYPASSED.get(k) ?? []), bridgeKey(k, old)]));
 }
 /** "test mocks <old path> and loads <rewired consumer>": the consumer no longer reads that old path, so the mock misses it. Mocks are read
  * from the test, vitest.setup.ts and every helper either loads, with ids resolved against the file that registers them (alias or relative);
@@ -338,8 +326,8 @@ const LEAVES: Array<[string, string]> = [
   [U, "@/api/userApi"],
   [RP, "@/api/resumeParsingApi"],
   [LG, "@/lib/logger"],
-  ["modules/foundation/ui/Modal.tsx", "@/components/common/Modal"],
-  ["modules/foundation/ui/MultiSelectAutocomplete.tsx", "@/components/common/MultiSelectAutocomplete"],
+  ["modules/foundation/ui/Modal.tsx", oldSpec("components", "common", "Modal")],
+  ["modules/foundation/ui/MultiSelectAutocomplete.tsx", oldSpec("components", "common", "MultiSelectAutocomplete")],
 ];
 // a file that only re-exports (a bridge, door or index, optionally 'use client'): it hands the mock through, so its importers are what count
 const reexportCache = new Map<string, boolean>();
@@ -364,7 +352,7 @@ const newlyExposed = (testFile: string, text: string, leaves: string[] = LEAVES.
   return LEAVES.filter(([leaf]) => leaves.includes(leaf)).flatMap(([leaf, bridgeSpec]) => {
     const leafFile = join(SRC, leaf);
     if (!mocked.has(leafFile)) return [];
-    const bridge = resolveSpec(testFile, bridgeSpec);
+    const bridge = bridgeKey(testFile, bridgeSpec);
     return [...loaded]
       .filter((f) => !reexportOnly(f) && !(bridge && BYPASSED.get(f)?.has(bridge)) && depsOf(f).some((d) => reaches(d, leafFile, bridge)))
       .map((f) => `${rel(testFile)}: ${rel(f)} now sees the ${leaf} mock`);
@@ -406,7 +394,7 @@ describe("finish pass candidate-features/profile import rewire (AB#3664)", () =>
       const ids = facts(file).mocks.map((m) => m.id);
       // the retarget really happened: the test mocks each listed leaf and none of their old bridges
       for (const leaf of leaves) expect(res(file, ids)).toContain(join(SRC, leaf));
-      const bridges = LEAVES.filter(([leaf]) => leaves.includes(leaf)).map(([, old]) => resolveSpec(file, old));
+      const bridges = LEAVES.filter(([leaf]) => leaves.includes(leaf)).map(([, old]) => bridgeKey(file, old));
       expect(res(file, ids).filter((d) => bridges.includes(d))).toEqual([]);
     }
     expect(RETARGETED.flatMap(([t, leaves]) => newlyExposed(join(SRC, t), readFileSync(join(SRC, t), "utf8"), leaves))).toEqual([]);

@@ -24,7 +24,6 @@ import oldScoreBreakdown from "@/app/(jobs)/jobmatch/_components/analysis/ScoreB
 import doorScoreBreakdown from "@/modules/b2c/jobmatch/doors/ScoreBreakdown";
 import oldMatchPenalties from "@/app/(jobs)/jobmatch/_components/analysis/MatchPenalties";
 import doorMatchPenalties from "@/modules/b2c/jobmatch/doors/MatchPenalties";
-import * as oldTracing from "@/lib/tracing";
 import * as httpTracing from "@/modules/foundation/http/tracing";
 import * as doorTracing from "@/modules/foundation/tracing/doors/tracing";
 import * as httpCorrelationId from "@/modules/foundation/http/correlationId";
@@ -58,7 +57,6 @@ describe("small modules finish (AB#3802): rewired old paths and their new target
 
   it("the foundation/http bridges reach the tracing leaves through the split doors, with the same values", () => {
     sameValues(httpTracing as Record<string, unknown>, doorTracing as Record<string, unknown>);
-    sameValues(oldTracing as Record<string, unknown>, doorTracing as Record<string, unknown>);
     sameValues(httpCorrelationId as Record<string, unknown>, doorCorrelationId as Record<string, unknown>);
     for (const [file, leaf] of [["tracing", "tracing"], ["correlationId", "correlationId"]]) {
       expect(read(`src/modules/foundation/http/${file}.ts`)).toBe(

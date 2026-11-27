@@ -15,13 +15,11 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import * as oldAccountChange from "@/lib/accountChange";
-import * as oldAuthMessages from "@/lib/authMessages";
 import * as oldAuthRedirect from "@/lib/authRedirect";
 import * as oldCookieUtils from "@/lib/cookieUtils";
 import * as oldPasswordPolicy from "@/lib/passwordPolicy";
 import * as oldPendingVerification from "@/lib/pendingVerification";
 import * as oldTenantStorage from "@/lib/tenantStorage";
-import * as oldUserRefreshCoordinator from "@/lib/userRefreshCoordinator";
 
 import * as session from "@/modules/foundation/session";
 
@@ -30,10 +28,8 @@ type Mod = Record<string, unknown>;
 const OLD: Array<[string, Mod, string[]]> = [
   ["lib/tenantStorage", oldTenantStorage as Mod, ["clearTenantId", "generateTenantId", "getTenantByEmail", "getTenantId", "setTenantForEmail", "setTenantId"]],
   ["lib/authRedirect", oldAuthRedirect as Mod, ["AUTH_REDIRECT_STORAGE_KEY", "DEFAULT_AUTH_REDIRECT", "getStoredAuthRedirect", "sanitizeAuthRedirect"]],
-  ["lib/userRefreshCoordinator", oldUserRefreshCoordinator as Mod, ["coordinatedUserRefreshPost"]],
   ["lib/accountChange", oldAccountChange as Mod, ["announceAccountChanged", "onAccountChanged"]],
   ["lib/cookieUtils", oldCookieUtils as Mod, ["sanitiseCookie"]],
-  ["lib/authMessages", oldAuthMessages as Mod, ["AUTH_ERROR_MESSAGES", "mapAuthError"]],
   ["lib/passwordPolicy", oldPasswordPolicy as Mod, ["PASSWORD_REQUIREMENTS", "getPasswordRequirements", "validatePassword"]],
   [
     "lib/pendingVerification",
@@ -63,7 +59,9 @@ describe("foundation session bridges (AB#3096)", () => {
     const SESSION_CLEANUP = ["SESSION_CLEANUP_SLOTS", "registerSessionCleanup", "registeredSessionCleanups", "runSessionCleanup"];
     // + develop2's resumeTextBaselines (develop2 itself added it to this front door; 2026-11-23 sync, AB#3593)
     const RESUME_TEXT_BASELINES = ["CHANGED_TEXT_STORAGE_PREFIX", "clearStoredResumeTextBaselines"];
-    expect(names(session as Mod)).toEqual([...OLD.flatMap(([, , e]) => e), ...SESSION_CLEANUP, ...RESUME_TEXT_BASELINES].sort());
+    // + authMessages and userRefreshCoordinator: their old-path bridges were deleted in Stage 5 D1c (AB#3964; 0 importers)
+    const DELETED_D1C = ["AUTH_ERROR_MESSAGES", "mapAuthError", "coordinatedUserRefreshPost"];
+    expect(names(session as Mod)).toEqual([...OLD.flatMap(([, , e]) => e), ...SESSION_CLEANUP, ...RESUME_TEXT_BASELINES, ...DELETED_D1C].sort());
   });
 
   it("storage keys and redirect defaults are unchanged string values", () => {

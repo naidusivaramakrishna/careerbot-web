@@ -22,7 +22,6 @@ import * as oldScoreSectionRouting from "@/app/(resume)/builder/creation/_utils/
 import type { ScoreSectionAction as OldScoreSectionAction } from "@/app/(resume)/builder/creation/_utils/scoreSectionRouting";
 import * as oldSectionPayloadKeys from "@/app/(resume)/builder/creation/_utils/sectionPayloadKeys";
 import * as oldTypography from "@/app/(resume)/builder/creation/_utils/typography";
-import * as oldRoles from "@/types/roles";
 
 import * as resumeBuilder from "@/modules/candidate-features/resume-builder";
 import type { ScoreSectionAction } from "@/modules/candidate-features/resume-builder";
@@ -36,7 +35,6 @@ const B = "app/(resume)/builder/creation";
 
 // [old path under src/ (with extension), old module, runtime names at base df521e82, moved leaf under ZONE (with extension)]
 const ITEMS: Array<[string, Mod, string[], string]> = [
-  ["types/roles.ts", oldRoles as Mod, ["roles"], "data/roles.ts"],
   [`${B}/_utils/scoreSectionRouting.ts`, oldScoreSectionRouting as Mod, ["getScoreSectionAction"], "creation/_utils/scoreSectionRouting.ts"],
   [
     `${B}/_utils/typography.ts`,
@@ -131,7 +129,7 @@ describe(`leaf batch 11 bridges (${AB})`, () => {
 
   it("the front door exposes exactly the earlier names plus the names of the batch 11 files (apart from the batch 13 names)", () => {
     // Batch 13 (AB#3395) added more names to the same front door later (leafBatch13Bridges.test.ts checks the full set).
-    expect(names(resumeBuilder as Mod).filter((n) => !RESUME_BUILDER_LATER.has(n))).toEqual([...RESUME_BUILDER_EARLIER, ...ITEMS.flatMap(([, , n]) => n)].sort());
+    expect(names(resumeBuilder as Mod).filter((n) => !RESUME_BUILDER_LATER.has(n))).toEqual([...RESUME_BUILDER_EARLIER, ...ITEMS.flatMap(([, , n]) => n), "roles"].sort()); // roles: its old-path bridge was deleted in Stage 5 D1c (AB#3964)
   });
 
   it("the type exports keep the same shape", () => {
@@ -140,8 +138,6 @@ describe(`leaf batch 11 bridges (${AB})`, () => {
   });
 
   it("the old paths give the same data and behaviour", () => {
-    expect(oldRoles.roles).toContain("Software Engineer");
-    expect(oldRoles.roles.every((r) => r.trim() !== "")).toBe(true);
     expect(oldScoreSectionRouting.getScoreSectionAction("Formatting")).toBeNull();
     expect(oldScoreSectionRouting.getScoreSectionAction("ContentQuality", "Project 2: Add measurable outcomes.")).toEqual({
       editorSection: "Projects",

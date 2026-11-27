@@ -22,8 +22,6 @@ import { describe, expect, it } from "vitest";
 
 import * as oldJobsApi from "@/api/jobsApi";
 import * as oldExtensionApi from "@/api/extensionApi";
-import * as oldJobApplication from "@/utils/jobApplication";
-import * as oldJobIdHelper from "@/utils/jobIdHelper";
 import * as oldJobTracking from "@/utils/jobTracking";
 import * as oldSmartMatchError from "@/app/(jobs)/jobslogin/_components/utils/smartMatchError";
 import * as oldJobsHome from "@/app/(jobs)/jobs/_components/JobsHomePage";
@@ -33,8 +31,6 @@ import * as oldTrackerJobTracker from "@/app/(jobs)/tracker/_components/JobTrack
 import * as jobs from "@/modules/b2c/jobs";
 import * as newJobsApi from "@/modules/b2c/jobs/jobsApi";
 import * as newExtensionApi from "@/modules/b2c/jobs/extensionApi";
-import * as newJobApplication from "@/modules/b2c/jobs/jobApplication";
-import * as newJobIdHelper from "@/modules/b2c/jobs/jobIdHelper";
 import * as newJobTracking from "@/modules/b2c/jobs/jobTracking";
 import * as newSmartMatchError from "@/modules/b2c/jobs/smartMatchError";
 import * as newJobsHome from "@/modules/b2c/jobs/home/JobsHomePage";
@@ -62,9 +58,6 @@ const ITEMS: Array<[string, string, Kind, Mod, Mod, string[], string[]]> = [
     "listJobsMinimal", "runJobAggregator", "updateApplicationStatus", "updateJob"], []],
   ["api/extensionApi.ts", "extensionApi.ts", "star", oldExtensionApi as Mod, newExtensionApi as Mod,
     ["getExtensionSession", "verifyExtensionAuth"], []],
-  ["utils/jobApplication.ts", "jobApplication.ts", "star", oldJobApplication as Mod, newJobApplication as Mod, ["applyToJob"], []],
-  ["utils/jobIdHelper.ts", "jobIdHelper.ts", "star", oldJobIdHelper as Mod, newJobIdHelper as Mod,
-    ["generateCompositeJobId", "getJobId", "isValidBackendJobId"], []],
   ["utils/jobTracking.ts", "jobTracking.ts", "star", oldJobTracking as Mod, newJobTracking as Mod, [
     "clearAllApplications", "clearAllSavedJobs", "clearUnscopedJobTrackingData", "getApplicationCount", "getApplicationHistory",
     "getSavedJobs", "getSavedJobsCount", "isJobApplied", "isJobSaved", "recordJobApplication", "removeApplication", "removeSavedJob",
@@ -127,8 +120,8 @@ const gitFilesOrNone = (...args: string[]) => {
 };
 
 describe("b2c jobs remaining files bridges (AB#3463)", () => {
-  it("covers the 12 moved files except targetRole.ts (re-homed by AB#3690), fixResumeForJob.ts and ApplicationModal.tsx (bridges deleted in Stage 5 D1a, AB#3956)", () => {
-    expect(ITEMS).toHaveLength(9);
+  it("covers the 12 moved files except targetRole.ts (re-homed by AB#3690), fixResumeForJob.ts and ApplicationModal.tsx (bridges deleted in Stage 5 D1a, AB#3956), jobApplication.ts and jobIdHelper.ts (bridges deleted in Stage 5 D1c, AB#3964)", () => {
+    expect(ITEMS).toHaveLength(7);
   });
 
   it.each(ITEMS)("%s: the old path exports exactly its runtime names at base", (_o, _l, _k, oldMod, _n, expected) => {

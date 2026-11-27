@@ -20,7 +20,6 @@ import { SYNC_AB3897_ADDED_NAMES } from "./syncAB3897";
 
 import * as oldTemplateImages from "@/app/(resume)/templates/_constants/templateImages";
 import * as oldDomainSectionOrder from "@/app/(resume)/templates/_utils/domainSectionOrder";
-import * as oldCodingTest from "@/config/codingTest";
 import * as oldReportPagination from "@/lib/reportPagination";
 import type { PageSlice as OldPageSlice } from "@/lib/reportPagination";
 import * as oldNetworkError from "@/utils/networkError";
@@ -39,7 +38,6 @@ const ZONE = "modules/candidate-features";
 // [old path under src/ (with extension), old module, runtime names at base 3903a640, moved leaf under ZONE (with extension), front door]
 const ITEMS: Array<[string, Mod, string[], string, Mod]> = [
   ["utils/networkError.ts", oldNetworkError as Mod, ["NETWORK_FAILURE_MESSAGE", "isNetworkFetchFailure"], "ats/networkError.ts", ats as Mod],
-  ["config/codingTest.ts", oldCodingTest as Mod, ["CODING_TEST_API"], "practice/config/codingTest.ts", practice as Mod],
   ["lib/reportPagination.ts", oldReportPagination as Mod, ["paginateImage"], "practice/reportPagination.ts", practice as Mod],
   [
     "app/(resume)/templates/_utils/domainSectionOrder.ts",
@@ -110,6 +108,7 @@ const ATS_LATER = new Set([
   "initialAnalysisData",
 ]);
 const PRACTICE_LATER = new Set([
+  "CODING_TEST_API", // config/codingTest: its old-path bridge was deleted in Stage 5 D1c (AB#3964); the front door still publishes it
   "CATEGORY_SUBCATEGORIES",
   "SUBCATEGORY_TO_DB_TOPIC",
   "SECTION_CONFIG",
@@ -169,8 +168,6 @@ describe(`leaf batch 9 bridges (${AB})`, () => {
   it("the old paths give the same data and behaviour", () => {
     expect(oldNetworkError.isNetworkFetchFailure(new TypeError("Failed to fetch"))).toBe(true);
     expect(oldNetworkError.isNetworkFetchFailure("Server said: failed to fetch the resume")).toBe(false);
-    expect(oldCodingTest.CODING_TEST_API.problems).toBe("/api/v1/coding-test/problems");
-    expect(oldCodingTest.CODING_TEST_API.problem("a b")).toBe("/api/v1/coding-test/problems/a%20b");
     expect(oldReportPagination.paginateImage(250, 100, [])).toEqual([
       { offset: 0, height: 100 },
       { offset: 100, height: 100 },

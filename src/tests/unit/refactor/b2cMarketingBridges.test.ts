@@ -14,7 +14,6 @@ import { describe, expect, it } from "vitest";
 import * as LandingFooter from "@/app/(landing)/_components/LandingFooter";
 import * as LandingNavbar from "@/app/(landing)/_components/LandingNavbar";
 import * as oldBlog from "@/lib/blog";
-import * as oldBlogFormat from "@/lib/blogFormat";
 
 import * as marketing from "@/modules/b2c/marketing";
 import * as marketingServer from "@/modules/b2c/marketing/server";
@@ -33,7 +32,6 @@ const DELETED = ["HeroSection", "ProblemStatement", "FeaturesSection", "HowItWor
 
 const BLOG: Array<[string, Mod, string[]]> = [
   ["lib/blog", oldBlog as Mod, ["formatReadTime", "formatUpdated", "getAllArticles", "getArticleBySlug", "getFeaturedGuide"]],
-  ["lib/blogFormat", oldBlogFormat as Mod, ["formatReadTime", "formatUpdated"]],
 ];
 
 const names = (m: Mod) => Object.keys(m).sort();

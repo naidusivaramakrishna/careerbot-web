@@ -11,11 +11,9 @@
 import { describe, expect, it } from "vitest";
 
 import * as oldApiUtils from "@/api/utils";
-import * as oldRoutes from "@/config/routes";
 import * as oldCorrelationId from "@/lib/correlationId";
 import * as oldIdempotencyKey from "@/lib/idempotencyKey";
 import * as oldLogger from "@/lib/logger";
-import * as oldTracing from "@/lib/tracing";
 
 import * as foundationConfig from "@/modules/foundation/config";
 import * as foundationHttp from "@/modules/foundation/http";
@@ -27,10 +25,8 @@ type Mod = Record<string, unknown>;
 const OLD: Array<[string, Mod, Mod]> = [
   ["correlationId", oldCorrelationId, foundationHttp],
   ["idempotencyKey", oldIdempotencyKey, foundationHttp],
-  ["tracing", oldTracing, foundationHttp],
   ["apiUtils", oldApiUtils, foundationHttp],
   ["logger", oldLogger, foundationLogger],
-  ["routes", oldRoutes, foundationConfig],
 ];
 
 // Runtime exports of the 6 files at the time of the move (types are erased).

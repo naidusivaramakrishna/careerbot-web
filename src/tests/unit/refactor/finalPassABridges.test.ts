@@ -36,8 +36,6 @@ import * as oDashboardApi from "@/api/dashboardApi";
 import * as dDashboardApi from "@/modules/b2c/dashboard/doors/dashboardApi";
 import * as oUseNotificationStream from "@/hooks/useNotificationStream";
 import * as dUseNotificationStream from "@/modules/b2c/notifications/doors/useNotificationStream";
-import * as oUseUnreadNotificationsCount from "@/hooks/useUnreadNotificationsCount";
-import * as dUseUnreadNotificationsCount from "@/modules/b2c/notifications/doors/useUnreadNotificationsCount";
 import * as oNotificationsApi from "@/api/notificationsApi";
 import * as dNotificationsApi from "@/modules/b2c/notifications/doors/notificationsApi";
 import * as oNotificationRoute from "@/lib/notificationRoute";
@@ -52,8 +50,6 @@ import * as oEnterpriseNavIcons from "@/components/icons/EnterpriseNavIcons";
 import * as dEnterpriseNavIcons from "@/modules/foundation/ui/doors/EnterpriseNavIcons";
 import * as oSidebarIcons from "@/components/icons/SidebarIcons";
 import * as dSidebarIcons from "@/modules/foundation/ui/doors/SidebarIcons";
-import * as oAuthMessages from "@/lib/authMessages";
-import * as dAuthMessages from "@/modules/foundation/session/doors/authMessages";
 import * as oAuthRedirect from "@/lib/authRedirect";
 import * as dAuthRedirect from "@/modules/foundation/session/doors/authRedirect";
 import * as oPendingVerification from "@/lib/pendingVerification";
@@ -62,10 +58,11 @@ import * as oTicketAttachmentLink from "@/components/common/TicketAttachmentLink
 import * as nTicketAttachmentLink from "@/modules/b2c/support-chat/components/TicketAttachmentLink";
 import * as oChatApp from "@/app/(ai)/chatbot/_components/ChatApp";
 import * as nChatApp from "@/modules/b2c/support-chat/components/ChatApp";
-import type * as OldAuthTypes from "@/types/authTypes";
 import type * as DoorAuthTypes from "@/modules/foundation/session/doors/authTypes";
+import type * as LeafAuthTypes from "@/modules/foundation/session/authTypes";
 import type { Notification as OldNotification } from "@/api/notificationsApi";
 import type { Notification as DoorNotification } from "@/modules/b2c/notifications/doors/notificationsApi";
+import { oldSpec } from "./stage5Deleted";
 
 type Mod = Record<string, unknown>;
 const read = (p: string) => readFileSync(join(SRC, p), "utf8");
@@ -83,7 +80,6 @@ const SAME: Array<[string, Mod, Mod, string[] | null]> = [
   ["@/lib/ticketCategories (support-chat relative)", oTicketCategories as Mod, nTicketCategories as Mod, null],
   ["@/api/dashboardApi", oDashboardApi as Mod, dDashboardApi as Mod, null],
   ["@/hooks/useNotificationStream", oUseNotificationStream as Mod, dUseNotificationStream as Mod, null],
-  ["@/hooks/useUnreadNotificationsCount", oUseUnreadNotificationsCount as Mod, dUseUnreadNotificationsCount as Mod, null],
   ["@/api/notificationsApi", oNotificationsApi as Mod, dNotificationsApi as Mod, null],
   ["@/lib/notificationRoute", oNotificationRoute as Mod, dNotificationRoute as Mod, null],
   ["@/api/userApi", oUserApi as Mod, dUserApi as Mod, null],
@@ -91,7 +87,6 @@ const SAME: Array<[string, Mod, Mod, string[] | null]> = [
   ["@/api/enhancerApi (getEnhancementHistory, added to the partial enhancer door)", oEnhancerApi as Mod, dEnhancerApi as Mod, ["getEnhancementHistory"]],
   ["@/components/icons/EnterpriseNavIcons", oEnterpriseNavIcons as Mod, dEnterpriseNavIcons as Mod, null],
   ["@/components/icons/SidebarIcons", oSidebarIcons as Mod, dSidebarIcons as Mod, null],
-  ["@/lib/authMessages", oAuthMessages as Mod, dAuthMessages as Mod, null],
   ["@/lib/authRedirect", oAuthRedirect as Mod, dAuthRedirect as Mod, null],
   ["@/lib/pendingVerification", oPendingVerification as Mod, dPendingVerification as Mod, null],
   ["@/components/common/TicketAttachmentLink", oTicketAttachmentLink as Mod, nTicketAttachmentLink as Mod, ["default"]],
@@ -190,7 +185,7 @@ const RESUME_M = ["@/api/resumeApi", "@/modules/candidate-features/resume-core/r
 const DASH_M = ["@/api/dashboardApi", "@/modules/b2c/dashboard/dashboardApi"] as const;
 const USER_M = ["@/api/userApi", "@/modules/candidate-features/profile/userApi"] as const;
 const STREAM_M = ["@/hooks/useNotificationStream", "@/modules/b2c/notifications/useNotificationStream"] as const;
-const UNREAD_M = ["@/hooks/useUnreadNotificationsCount", "@/modules/b2c/notifications/useUnreadNotificationsCount"] as const;
+const UNREAD_M = [oldSpec("hooks", "useUnreadNotificationsCount"), "@/modules/b2c/notifications/useUnreadNotificationsCount"] as const;
 const REDIRECT_M = ["@/lib/authRedirect", "@/modules/foundation/session/authRedirect"] as const;
 const T = "tests/unit/";
 const LEAF_MOCKERS: Array<[string, Pairs]> = [
@@ -329,12 +324,13 @@ describe("web final rewire pass A (AB#3825): one object per name", () => {
   });
 
   it("the type door re-exports the very same auth form types; the Header's Notification type is the same through its door", () => {
-    expectTypeOf<DoorAuthTypes.SignUpForm>().toEqualTypeOf<OldAuthTypes.SignUpForm>();
-    expectTypeOf<DoorAuthTypes.LoginForm>().toEqualTypeOf<OldAuthTypes.LoginForm>();
-    expectTypeOf<DoorAuthTypes.ErrorState>().toEqualTypeOf<OldAuthTypes.ErrorState>();
-    expectTypeOf<DoorAuthTypes.LoadingState>().toEqualTypeOf<OldAuthTypes.LoadingState>();
-    expectTypeOf<DoorAuthTypes.FormType>().toEqualTypeOf<OldAuthTypes.FormType>();
-    expectTypeOf<DoorAuthTypes.ValidationError>().toEqualTypeOf<OldAuthTypes.ValidationError>();
+    // the old @/types/authTypes bridge was deleted in Stage 5 D1c (AB#3964); the door is compared with the leaf it re-exports
+    expectTypeOf<DoorAuthTypes.SignUpForm>().toEqualTypeOf<LeafAuthTypes.SignUpForm>();
+    expectTypeOf<DoorAuthTypes.LoginForm>().toEqualTypeOf<LeafAuthTypes.LoginForm>();
+    expectTypeOf<DoorAuthTypes.ErrorState>().toEqualTypeOf<LeafAuthTypes.ErrorState>();
+    expectTypeOf<DoorAuthTypes.LoadingState>().toEqualTypeOf<LeafAuthTypes.LoadingState>();
+    expectTypeOf<DoorAuthTypes.FormType>().toEqualTypeOf<LeafAuthTypes.FormType>();
+    expectTypeOf<DoorAuthTypes.ValidationError>().toEqualTypeOf<LeafAuthTypes.ValidationError>();
     expectTypeOf<DoorNotification>().toEqualTypeOf<OldNotification>();
   });
 });
@@ -410,7 +406,7 @@ describe("web final rewire pass A (AB#3825): test mocks follow the leaves", () =
     // a type-only import loads nothing but the all-imports scan still names it
     const typeOnly = 'import type { SignUpForm } from "@/types/authTypes";';
     expect(factsOf(fake, typeOnly).loads).toEqual([]);
-    expect(allImportSpecs(fake, typeOnly)).toEqual(["@/types/authTypes"]);
+    expect(allImportSpecs(fake, typeOnly)).toEqual([oldSpec("types", "authTypes")]);
     // the exposure check: a module outside this PR's rewires that imports the leaf through a door is reported (BuildResumeButton reads
     // isAuthenticated through the foundation/auth door); the rewired consumer and a module on the old bridge are not
     const leafMock = `vi.mock("${AUTH_M[1]}", () => ({}));\n`;

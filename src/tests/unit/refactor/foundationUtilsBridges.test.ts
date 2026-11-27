@@ -12,7 +12,6 @@ import { describe, expect, it } from "vitest";
 
 import * as oldApiErrorCode from "@/utils/apiErrorCode";
 import * as oldCsv from "@/lib/csv";
-import * as oldDateHelpers from "@/utils/dateHelpers";
 import * as oldFormatDate from "@/utils/formatDate";
 import * as oldImageUtils from "@/lib/imageUtils";
 import * as oldSanitizeHtml from "@/lib/sanitizeHtml";
@@ -26,7 +25,6 @@ type Mod = Record<string, unknown>;
 const OLD: Array<[string, Mod]> = [
   ["apiErrorCode", oldApiErrorCode],
   ["csv", oldCsv],
-  ["dateHelpers", oldDateHelpers],
   ["formatDate", oldFormatDate],
   ["imageUtils", oldImageUtils],
   ["sanitizeHtml", oldSanitizeHtml],

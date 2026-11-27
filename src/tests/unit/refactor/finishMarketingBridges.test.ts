@@ -18,8 +18,6 @@ import * as authLeaf from "@/modules/foundation/auth/authApi";
 import * as doorImageUtils from "@/modules/foundation/utils/doors/imageUtils";
 import * as doorTenantContext from "@/modules/foundation/session-ui/doors/TenantContext";
 import * as doorAuthRedirect from "@/modules/foundation/session/doors/authRedirect";
-import * as oldBlogFormat from "@/lib/blogFormat";
-import * as blogFormat from "@/modules/b2c/marketing/blogFormat";
 
 type Mod = Record<string, unknown>;
 const SRC = join(process.cwd(), "src");
@@ -57,11 +55,6 @@ describe("finish b2c/marketing (AB#3543)", () => {
     }
   });
 
-  it("blogFormat is the same module through the module path and the old lib bridge", () => {
-    expect(names(oldBlogFormat as Mod)).toEqual(names(blogFormat as Mod));
-    for (const k of names(blogFormat as Mod)) expect((oldBlogFormat as Mod)[k]).toBe((blogFormat as Mod)[k]);
-  });
-
   // AB#3639: the last four legacy imports were rewired (auth front door, imageUtils split door). Marketing has 0 legacy imports.
   const KEPT_LEGACY: string[] = [];
 
@@ -92,7 +85,7 @@ describe("finish b2c/marketing (AB#3543)", () => {
     const bridges = [
       "app/(landing)/_components/LandingNavbar.tsx", "app/(landing)/_components/LandingFooter.tsx",
       "app/blog/_components/BlogChrome.tsx", "app/blog/_components/BlogPageClient.tsx",
-      "app/blog/_components/ArticleIllustrations.tsx", "lib/blog.ts", "lib/blogFormat.ts",
+      "app/blog/_components/ArticleIllustrations.tsx", "lib/blog.ts", // lib/blogFormat.ts: deleted in Stage 5 D1c (AB#3964)
     ];
     for (const b of bridges) expect(readFileSync(join(SRC, b), "utf8").slice(0, 400), b).toContain("@refactor-bridge");
   });
