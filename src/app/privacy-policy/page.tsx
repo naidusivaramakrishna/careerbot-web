@@ -1,4 +1,4 @@
-import { COMPANY_CONFIG } from '@/config';
+import { COMPANY_CONFIG } from '@/modules/foundation/config/appConfig';
 
 const sections = [
   {

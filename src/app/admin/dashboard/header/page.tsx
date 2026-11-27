@@ -1,9 +1,9 @@
 "use client";
 import { getCurrentAdmin } from '@/api/adminAuthApi';
 import React, { useEffect, useState, useCallback } from 'react'
-import { logger } from '@/lib/logger'
+import { logger } from '@/modules/foundation/logger/logger'
 import { formatRoleName } from '@/app/admin/_utils/permissions'
-import AdminNotificationBell from '@/app/admin/_components/AdminNotificationBell'
+import AdminNotificationBell from '@/modules/b2c/admin/_components/AdminNotificationBell'
 
 interface AdminInfo {
   id: string;

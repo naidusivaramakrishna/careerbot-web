@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
-import { withApiMetrics } from '@/lib/observability/withApiMetrics';
+import { withApiMetrics } from '@/modules/foundation/tracing/withApiMetrics';
 
 const BACKEND_URL = process.env.BACKEND_URL || 'http://localhost:8000';
 const MAX_BODY_BYTES = 1 * 1024 * 1024; // 1 MB

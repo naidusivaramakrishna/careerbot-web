@@ -1,7 +1,7 @@
 "use client";
 import React, { memo, useState } from "react";
 import { AlertTriangle } from "lucide-react";
-import Dropdown from "@/components/common/CustomDropdown";
+import Dropdown from "@/modules/foundation/ui/CustomDropdown";
 
 interface RoleDialogProps {
     roleForm: { role: string; reason: string };

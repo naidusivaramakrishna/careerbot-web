@@ -5,7 +5,7 @@ import { Mail, CircleCheck } from "lucide-react";
 import { toast } from "sonner";
 import { requestPasswordReset } from "@/api/authApi";
 import { useSearchParams } from "next/navigation";
-import { useEmailForm } from "@/hooks/useEmailForm";
+import { useEmailForm } from "@/modules/foundation/session-ui/useEmailForm";
 
 // The ONE place "Back to Sign In" may return to instead of the consumer
 // sign-in: the college front door, which opens this page in sign-in-only mode.
