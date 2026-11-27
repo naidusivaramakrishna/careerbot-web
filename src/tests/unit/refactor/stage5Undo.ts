@@ -15,7 +15,7 @@ import { execFileSync } from "node:child_process";
 import * as fs from "node:fs";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
 
-import { readRowsDir, undoRows } from "../../../../scripts/boundaries/stage5-rows.mjs";
+import { ROWS_DIR, readRowsDir, undoRows } from "../../../../scripts/boundaries/stage5-rows.mjs";
 
 type Lists = ReturnType<typeof readRowsDir>;
 let cached: Lists | null = null;
@@ -70,6 +70,8 @@ export const stage5GitGrep = (args: string[], opts: { cwd?: string; encoding?: B
     if (none) throw none;
     return out;
   }
+  // the rows files hold source lines as data: never a "file that imports / mocks X"
+  const notRows = (f: string) => !f.startsWith(`${ROWS_DIR}/`);
   if (resolve(cwd) !== resolve(process.cwd())) throw new Error("stage5GitGrep: run git grep from the repo root (process.cwd())");
   let fixed = false;
   let extended = false;
@@ -97,7 +99,7 @@ export const stage5GitGrep = (args: string[], opts: { cwd?: string; encoding?: B
     throw new Error(`stage5GitGrep: expected -l with exactly one of -F / -E and a pattern, got ${JSON.stringify(args)}`);
   }
   const matches = (text: string) => text.split("\n").some((line) => patterns.some((p) => (fixed ? line.includes(p) : new RegExp(p).test(line))));
-  const found = new Set(out.split("\n").filter(Boolean));
+  const found = new Set(out.split("\n").filter(Boolean).filter(notRows));
   const withRows = new Set(lists.flatMap((l) => l.rows.map((r) => r.file)));
   for (const f of withRows) {
     if (paths.length && !paths.some((s) => pathspecMatch(s, f))) continue;
