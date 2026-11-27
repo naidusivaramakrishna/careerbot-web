@@ -333,6 +333,22 @@ test("G6: a stage5-reverted file that is already on the base gives no allowance"
   assert.deepEqual(rules(later), ["G1"]);
 });
 
+test("G2: a mock or load of a deleted path built through oldSpec/pathOf fails; reading old content through them stays allowed", () => {
+  const dir = repo();
+  const { D } = wave(dir);
+  assert.equal(check(dir, { base: `${D}^1`, head: D }).pass, true);
+  const helpers = "const oldSpec = (...p) => ['@', ...p].join('/');\nconst pathOf = (...p) => p.join('/');\n";
+  const plant = (name, body) => check(dir, pr(dir, name, { [`src/tests/unit/refactor/${name}.test.ts`]: `import { vi } from 'vitest';\n${helpers}${body}\n` }));
+  assert.deepEqual(rules(plant("mock-oldspec", "vi.doMock(oldSpec('lib', 'old'), () => ({ real: 1 }));")), ["G2"], "vi.doMock via oldSpec");
+  assert.deepEqual(rules(plant("mock-const", "const OLD = oldSpec('lib', 'old');\nvi.doMock(OLD, () => ({}));")), ["G2"], "vi.doMock via a const built by oldSpec");
+  assert.deepEqual(rules(plant("mock-pathof", "vi.doMock(pathOf('src', 'lib', 'old.ts'), () => ({}));")), ["G2"], "vi.doMock via pathOf");
+  assert.deepEqual(rules(plant("mock-concat", "vi.doMock('@/' + 'lib' + '/old', () => ({}));")), ["G2"], "string concat");
+  assert.deepEqual(rules(plant("load-oldspec", "export const m = import(oldSpec('lib', 'old'));")), ["G2"], "dynamic import via oldSpec");
+  assert.equal(plant("read-only", "export const label = pathOf('src', 'lib', 'old.ts');\nexport const spec = oldSpec('lib', 'old');").pass, true,
+    "a label or a spec kept as data (reading old content from git history) is not a mock or a load");
+  assert.equal(plant("live-mock", "vi.doMock(oldSpec('lib', 'other'), () => ({}));").pass, true, "a live path is not a deleted path");
+});
+
 test("G2: a bridge deleted without a stage5-deleted line fails; list files must be named <pr>-<ado>.txt", () => {
   const dir = repo();
   const unlisted = check(dir, pr(dir, "unlisted", { "src/lib/old.ts": null,
