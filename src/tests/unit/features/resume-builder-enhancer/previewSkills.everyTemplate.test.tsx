@@ -13,7 +13,7 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, cleanup } from "@testing-library/react";
 import React from "react";
-import type { ResumeData, ResumeStyle } from "@/app/(resume)/builder/creation/_context/ResumeContext";
+import type { ResumeData, ResumeStyle } from "@/modules/candidate-features/resume-builder/creation/_context/ResumeContext";
 
 vi.mock("@/modules/candidate-features/resume-builder/creation/_context/ResumeContext", async (importOriginal) => ({
   ...(await importOriginal<object>()),
@@ -27,16 +27,16 @@ vi.mock("@/modules/candidate-features/resume-builder/creation/_context/ResumeCon
   }),
 }));
 
-import Template1 from "@/app/(resume)/templates/Template1";
-import Template2 from "@/app/(resume)/templates/Template2";
-import Template3 from "@/app/(resume)/templates/Template3";
-import Template4 from "@/app/(resume)/templates/Template4";
-import TemplateOne from "@/app/(resume)/builder/creation/_components/templates/TemplateOne";
-import TemplateTwo from "@/app/(resume)/builder/creation/_components/templates/TemplateTwo";
-import TemplateThree from "@/app/(resume)/builder/creation/_components/templates/TemplateThree";
-import TemplateFour from "@/app/(resume)/builder/creation/_components/templates/TemplateFour";
-import TemplateFive from "@/app/(resume)/builder/creation/_components/templates/TemplateFive";
-import { DOMAIN_SKILLS } from "@/config/domainSkills";
+import Template1 from "@/modules/candidate-features/resume-builder/templates/Template1";
+import Template2 from "@/modules/candidate-features/resume-builder/templates/Template2";
+import Template3 from "@/modules/candidate-features/resume-builder/templates/Template3";
+import Template4 from "@/modules/candidate-features/resume-builder/templates/Template4";
+import TemplateOne from "@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateOne";
+import TemplateTwo from "@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateTwo";
+import TemplateThree from "@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateThree";
+import TemplateFour from "@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateFour";
+import TemplateFive from "@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateFive";
+import { DOMAIN_SKILLS } from "@/modules/candidate-features/resume-core/domainSkills";
 
 afterEach(cleanup);
 

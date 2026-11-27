@@ -9,8 +9,8 @@
  * belongs to the undone fix. The other sections keep the partial-response rule: an omission there proves nothing.
  */
 import { describe, it, expect } from "vitest";
-import type { EnhancedSuggestion } from "@/types/api.types";
-import { reconcileServerSuggestions } from "@/app/(resume)/builder/creation/_context/ResumeContext";
+import type { EnhancedSuggestion } from "@/modules/candidate-features/resume-core/types/api.types";
+import { reconcileServerSuggestions } from "@/modules/candidate-features/resume-builder/creation/_context/ResumeContext";
 
 const card = (id: string, section: string, message: string, status: EnhancedSuggestion["status"] = "pending"): EnhancedSuggestion => ({
   id, section, message, fix_type: "manual", status,

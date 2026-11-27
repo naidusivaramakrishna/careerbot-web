@@ -17,7 +17,7 @@ vi.mock("@/modules/candidate-features/resume-builder/creation/_context/ResumeCon
 }));
 vi.mock("next/navigation", () => ({ useSearchParams: () => ({ get: () => null }) }));
 
-import PersonalInfo, { checkNoticePeriodInput } from "@/app/(resume)/builder/creation/_components/editor/sections/PersonalInfo";
+import PersonalInfo, { checkNoticePeriodInput } from "@/modules/candidate-features/resume-builder/creation/_components/editor/sections/PersonalInfo";
 
 const DIGITS_ONLY = /digits only/i;
 const TOO_BIG = /at most 365 days/i;

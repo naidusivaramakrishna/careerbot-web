@@ -3,7 +3,7 @@
  * card stayed orange with no word why. Now each failure is reported, and one failure does not stop the others.
  */
 import { describe, it, expect, vi } from "vitest";
-import { confirmFailureNotice, confirmManualFixes } from "@/app/(resume)/builder/creation/_utils/confirmManualFixes";
+import { confirmFailureNotice, confirmManualFixes } from "@/modules/candidate-features/resume-builder/creation/_utils/confirmManualFixes";
 
 const item = (id: string, explicitlyTargeted = false) => ({ suggestion: { id }, value: `value of ${id}`, explicitlyTargeted });
 

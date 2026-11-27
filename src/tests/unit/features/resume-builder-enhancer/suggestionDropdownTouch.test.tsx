@@ -11,8 +11,8 @@
 import { describe, it, expect, vi, beforeAll, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
 import React, { useState } from 'react';
-import AutocompleteInput from '@/app/(resume)/builder/creation/_components/editor/AutocompleteInput';
-import TechnologyChipsInput from '@/app/(resume)/builder/creation/_components/editor/TechnologyChipsInput';
+import AutocompleteInput from '@/modules/candidate-features/resume-builder/creation/_components/editor/AutocompleteInput';
+import TechnologyChipsInput from '@/modules/candidate-features/resume-builder/creation/_components/editor/TechnologyChipsInput';
 
 // jsdom has no PointerEvent: a minimal one that carries `pointerType`, which is what the components read.
 class TestPointerEvent extends MouseEvent {

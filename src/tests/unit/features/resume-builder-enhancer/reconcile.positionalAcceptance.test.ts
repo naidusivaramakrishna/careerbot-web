@@ -7,9 +7,9 @@
  * scan renumbers them after every apply, so the page must tell cards apart by what they say, not by their id.
  */
 import { describe, it, expect } from "vitest";
-import type { EnhancedSuggestion } from "@/types/api.types";
-import { reconcileConfirmedFix, reconcileServerSuggestions, type ResumeData } from "@/app/(resume)/builder/creation/_context/ResumeContext";
-import { isCardSettledByResume } from "@/app/(resume)/builder/creation/_utils/suggestionSection";
+import type { EnhancedSuggestion } from "@/modules/candidate-features/resume-core/types/api.types";
+import { reconcileConfirmedFix, reconcileServerSuggestions, type ResumeData } from "@/modules/candidate-features/resume-builder/creation/_context/ResumeContext";
+import { isCardSettledByResume } from "@/modules/candidate-features/resume-builder/creation/_utils/suggestionSection";
 
 const mk = (id: string, section: string, message: string, extra: Partial<EnhancedSuggestion> = {}): EnhancedSuggestion =>
   ({ id, section, message, fix_type: "manual", status: "pending", ...extra }) as EnhancedSuggestion;

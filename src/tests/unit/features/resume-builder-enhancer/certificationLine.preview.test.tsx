@@ -9,11 +9,11 @@ import React from "react";
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { certificationDetailParts } from "@/app/(resume)/templates/certificationLine";
-import Template1 from "@/app/(resume)/templates/Template1";
-import Template2 from "@/app/(resume)/templates/Template2";
-import Template3 from "@/app/(resume)/templates/Template3";
-import Template4 from "@/app/(resume)/templates/Template4";
+import { certificationDetailParts } from "@/modules/candidate-features/resume-builder/templates/certificationLine";
+import Template1 from "@/modules/candidate-features/resume-builder/templates/Template1";
+import Template2 from "@/modules/candidate-features/resume-builder/templates/Template2";
+import Template3 from "@/modules/candidate-features/resume-builder/templates/Template3";
+import Template4 from "@/modules/candidate-features/resume-builder/templates/Template4";
 
 describe("certificationDetailParts", () => {
   it("prints issuer, 'year – expiry' and the credential id, in the same shape as the PDF", () => {

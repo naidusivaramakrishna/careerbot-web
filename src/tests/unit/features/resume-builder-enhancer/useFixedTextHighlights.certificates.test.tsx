@@ -8,7 +8,7 @@
 import { renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { resetFixedTextBaselines, useFixedTextHighlights } from "@/app/(resume)/builder/creation/_hooks/useFixedTextHighlights";
+import { resetFixedTextBaselines, useFixedTextHighlights } from "@/modules/candidate-features/resume-builder/creation/_hooks/useFixedTextHighlights";
 
 const NAMES = [
   "Joy of computing Using Python - NPTEL",

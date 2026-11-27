@@ -5,7 +5,7 @@
  */
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { renderHook } from '@testing-library/react';
-import { useChangedTextHighlights, resetChangedTextBaselines } from '@/app/(resume)/builder/creation/_hooks/useChangedTextHighlights';
+import { useChangedTextHighlights, resetChangedTextBaselines } from '@/modules/candidate-features/resume-builder/creation/_hooks/useChangedTextHighlights';
 import { CHANGED_TEXT_STORAGE_PREFIX, clearStoredResumeTextBaselines } from '@/modules/foundation/session';
 
 /** A Storage that can be listed (the shared test setup's mock has no length/key, so a prefix sweep cannot run on it). */

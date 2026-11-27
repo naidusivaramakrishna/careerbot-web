@@ -21,7 +21,7 @@ import {
   removedSectionsKey,
   sectionDataFingerprint,
   setSectionRemoved,
-} from "@/app/(resume)/builder/creation/_lib/sectionOrderStorage";
+} from "@/modules/candidate-features/resume-builder/creation/_lib/sectionOrderStorage";
 
 const EMAIL = "user@example.com";
 const WITH_ACHIEVEMENTS = ["Personal Info", "Skills", "Achievements", "Education"];

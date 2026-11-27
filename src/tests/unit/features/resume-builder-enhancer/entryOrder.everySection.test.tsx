@@ -42,33 +42,33 @@ vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: v
 vi.mock("@/modules/candidate-features/resume-builder/creation/_components/editor/SectionTipsPanel", () => ({ default: () => null }));
 vi.mock("@/modules/candidate-features/resume-builder/creation/_components/editor/MonthYearPicker", () => ({ default: () => null }));
 
-import { ResumeProvider, useResume } from "@/app/(resume)/builder/creation/_context/ResumeContext";
-import { getEnhancedResume } from "@/api/enhancerApi";
-import Achievements from "@/app/(resume)/builder/creation/_components/editor/sections/Achievements";
-import Awards from "@/app/(resume)/builder/creation/_components/editor/sections/Awards";
-import BarAdmissionsAndLicenses from "@/app/(resume)/builder/creation/_components/editor/sections/BarAdmissionsAndLicenses";
-import CertificatesAndClearances from "@/app/(resume)/builder/creation/_components/editor/sections/CertificatesAndClearances";
-import Certifications from "@/app/(resume)/builder/creation/_components/editor/sections/Certifications";
-import ConferencePresentations from "@/app/(resume)/builder/creation/_components/editor/sections/ConferencePresentations";
-import EditorialActivities from "@/app/(resume)/builder/creation/_components/editor/sections/EditorialActivities";
-import Education from "@/app/(resume)/builder/creation/_components/editor/sections/Education";
-import Hobbies from "@/app/(resume)/builder/creation/_components/editor/sections/Hobbies";
-import Interests from "@/app/(resume)/builder/creation/_components/editor/sections/Interests";
-import Internships from "@/app/(resume)/builder/creation/_components/editor/sections/Internships";
-import Languages from "@/app/(resume)/builder/creation/_components/editor/sections/Languages";
-import Licenses from "@/app/(resume)/builder/creation/_components/editor/sections/Licenses";
-import MaritimeCertifications from "@/app/(resume)/builder/creation/_components/editor/sections/MaritimeCertifications";
-import Patents from "@/app/(resume)/builder/creation/_components/editor/sections/Patents";
-import PortsExperience from "@/app/(resume)/builder/creation/_components/editor/sections/PortsExperience";
-import Projects from "@/app/(resume)/builder/creation/_components/editor/sections/Projects";
-import Publications from "@/app/(resume)/builder/creation/_components/editor/sections/Publications";
-import References from "@/app/(resume)/builder/creation/_components/editor/sections/References";
-import ResearchGrants from "@/app/(resume)/builder/creation/_components/editor/sections/ResearchGrants";
-import SeaServiceRecord from "@/app/(resume)/builder/creation/_components/editor/sections/SeaServiceRecord";
-import ServiceRecord from "@/app/(resume)/builder/creation/_components/editor/sections/ServiceRecord";
-import VesselsOperated from "@/app/(resume)/builder/creation/_components/editor/sections/VesselsOperated";
-import Volunteering from "@/app/(resume)/builder/creation/_components/editor/sections/Volunteering";
-import WorkExperience from "@/app/(resume)/builder/creation/_components/editor/sections/WorkExperience";
+import { ResumeProvider, useResume } from "@/modules/candidate-features/resume-builder/creation/_context/ResumeContext";
+import { getEnhancedResume } from "@/modules/candidate-features/enhancer/enhancerApi";
+import Achievements from "@/modules/candidate-features/resume-builder/creation/_components/editor/sections/Achievements";
+import Awards from "@/modules/candidate-features/resume-builder/creation/_components/editor/sections/Awards";
+import BarAdmissionsAndLicenses from "@/modules/candidate-features/resume-builder/creation/_components/editor/sections/BarAdmissionsAndLicenses";
+import CertificatesAndClearances from "@/modules/candidate-features/resume-builder/creation/_components/editor/sections/CertificatesAndClearances";
+import Certifications from "@/modules/candidate-features/resume-builder/creation/_components/editor/sections/Certifications";
+import ConferencePresentations from "@/modules/candidate-features/resume-builder/creation/_components/editor/sections/ConferencePresentations";
+import EditorialActivities from "@/modules/candidate-features/resume-builder/creation/_components/editor/sections/EditorialActivities";
+import Education from "@/modules/candidate-features/resume-builder/creation/_components/editor/sections/Education";
+import Hobbies from "@/modules/candidate-features/resume-builder/creation/_components/editor/sections/Hobbies";
+import Interests from "@/modules/candidate-features/resume-builder/creation/_components/editor/sections/Interests";
+import Internships from "@/modules/candidate-features/resume-builder/creation/_components/editor/sections/Internships";
+import Languages from "@/modules/candidate-features/resume-builder/creation/_components/editor/sections/Languages";
+import Licenses from "@/modules/candidate-features/resume-builder/creation/_components/editor/sections/Licenses";
+import MaritimeCertifications from "@/modules/candidate-features/resume-builder/creation/_components/editor/sections/MaritimeCertifications";
+import Patents from "@/modules/candidate-features/resume-builder/creation/_components/editor/sections/Patents";
+import PortsExperience from "@/modules/candidate-features/resume-builder/creation/_components/editor/sections/PortsExperience";
+import Projects from "@/modules/candidate-features/resume-builder/creation/_components/editor/sections/Projects";
+import Publications from "@/modules/candidate-features/resume-builder/creation/_components/editor/sections/Publications";
+import References from "@/modules/candidate-features/resume-builder/creation/_components/editor/sections/References";
+import ResearchGrants from "@/modules/candidate-features/resume-builder/creation/_components/editor/sections/ResearchGrants";
+import SeaServiceRecord from "@/modules/candidate-features/resume-builder/creation/_components/editor/sections/SeaServiceRecord";
+import ServiceRecord from "@/modules/candidate-features/resume-builder/creation/_components/editor/sections/ServiceRecord";
+import VesselsOperated from "@/modules/candidate-features/resume-builder/creation/_components/editor/sections/VesselsOperated";
+import Volunteering from "@/modules/candidate-features/resume-builder/creation/_components/editor/sections/Volunteering";
+import WorkExperience from "@/modules/candidate-features/resume-builder/creation/_components/editor/sections/WorkExperience";
 
 /** [file name, component, key of its list in the resume] */
 const SECTIONS: Array<[string, ComponentType, string]> = [
@@ -180,10 +180,8 @@ describe.each(SECTIONS)("%s: opening a saved entry keeps the order", (_file, Sec
   });
 });
 
-// Stage 3 (AB#3499): the section editors live in the resume-builder module; the old folder keeps re-export bridges (skipped here)
-// and the files added there after the move (AB#3593 sync).
+// Stage 5 T2: the section editors live in the resume-builder module (the old folder only held re-export bridges).
 const SECTION_DIRS = [
-  path.resolve(__dirname, "../../../../app/(resume)/builder/creation/_components/editor/sections"),
   path.join(process.cwd(), "src/modules/candidate-features/resume-builder/creation/_components/editor/sections"),
 ];
 const sectionSources = () =>
