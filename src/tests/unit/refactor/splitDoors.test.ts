@@ -515,7 +515,7 @@ const DOORS: Array<[string, Mod, Mod, string, boolean]> = [
   ["college/app-shell/doors/StatCard.ts", door_ab3871_college_app_shell_StatCard as Mod, leaf_ab3871_college_app_shell_StatCard as Mod, "../_components/StatCard", false],
   ["college/app-shell/doors/StatusPill.ts", door_ab3871_college_app_shell_StatusPill as Mod, leaf_ab3871_college_app_shell_StatusPill as Mod, "../_components/StatusPill", true],
   ["college/app-shell/doors/FormField.ts", door_ab3871_college_app_shell_FormField as Mod, leaf_ab3871_college_app_shell_FormField as Mod, "../_components/FormField", true],
-  ["college/institution/doors/institutionApi.ts", door_ab3871_college_institution_institutionApi as Mod, leaf_ab3871_college_institution_institutionApi as Mod, "../api/institutionApi", false],
+  ["college/institution/doors/institutionApi.ts", door_ab3871_college_institution_institutionApi as Mod, leaf_ab3871_college_institution_institutionApi as Mod, "../api/institutionApi", false], // gitleaks:allow (identifier name, not a secret)
   ["college/institution/doors/types.ts", door_ab3871_college_institution_types as Mod, leaf_ab3871_college_institution_types as Mod, "../types/institution", false],
   ["college/institution/doors/institutionMessages.ts", door_ab3871_college_institution_institutionMessages as Mod, leaf_ab3871_college_institution_institutionMessages as Mod, "../lib/institutionMessages", false],
   ["college/institution/doors/InstitutionContext.ts", door_ab3871_college_institution_InstitutionContext as Mod, leaf_ab3871_college_institution_InstitutionContext as Mod, "../context/InstitutionContext", true],
