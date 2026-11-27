@@ -7,7 +7,7 @@
  * This test proves: exact runtime names at base and old === leaf identity; exact bridge and shim texts (shims export no runtime value);
  * exported types identical; relative imports verbatim; one ScoreContext and one fix-highlight store behind the bridges; leaves equal to
  * their base blobs; mock-bypass guard; no product import of the leaves; front door unchanged.
- * The rows of the 3 bridges deleted in Stage 5 D1a are gone.
+ * The rows of the 3 bridges deleted in Stage 5 D1a and the 3 deleted in D2c (AB#3972) are gone.
  */
 import { execFileSync } from "node:child_process";
 import { readFileSync, stage5GitGrep } from "./stage5Undo"; // web Stage 5 (B0): src/ reads come back with the Stage 5 rows put back
@@ -19,9 +19,6 @@ import { describe, expect, it, vi } from "vitest";
 
 import { undoAB3663 } from "./resumeBuilderRewireAB3663";
 import { oldSpec, pathOf } from "./stage5Deleted";
-import * as oldEducationScoreCell from "@/app/(resume)/templates/_utils/educationScoreCell";
-import * as oldResumeCard from "@/app/(resume)/builder/start/_components/ResumeCard";
-import * as oldYourResumes from "@/app/(resume)/builder/start/_components/YourResumes";
 
 import * as newAiScoreReadiness from "@/modules/candidate-features/resume-builder/creation/_utils/aiScoreReadiness";
 import * as newCustomSectionIdentity from "@/modules/candidate-features/resume-builder/creation/_utils/customSectionIdentity";
@@ -61,7 +58,7 @@ const marker = (leaf: string) => `// @refactor-bridge ${AB}: moved to src/module
 //  d = export * + export { default }, n = export *), old module, new module, runtime names at base 12fb20c6, exported type names
 //  (client bridges re-export them with `export type`)]
 type Item = [string, string, string | null, "c" | "d" | "n", Mod | null, Mod, string[], string[]];
-// a bridge deleted in Stage 5 D1a, D2a or D2b (AB#3956, AB#3970, AB#3971) has old module null: its leaf keeps the byte-identical, export-name and
+// a bridge deleted in Stage 5 D1a, D2a, D2b or D2c (AB#3956, AB#3970, AB#3971, AB#3972) has old module null: its leaf keeps the byte-identical, export-name and
 // relative-import checks, the bridge checks are gone
 type LiveItem = [string, string, string | null, "c" | "d" | "n", Mod, Mod, string[], string[]];
 const LIVE_ROWS = (rows: Item[]) => rows.filter((r): r is LiveItem => r[4] !== null);
@@ -106,11 +103,11 @@ const ITEMS: Item[] = [
     ["useValidation"], []],
   [pathOf("app", "(resume)", "builder", "creation", "_context", "ScoreContext.tsx"), "candidate-features/resume-builder/creation/_context/ScoreContext.tsx", "\"use client\";", "c", null, newScoreContext as Mod,
     ["ScoreProvider", "useScore"], []],
-  ["app/(resume)/templates/_utils/educationScoreCell.ts", "candidate-features/resume-builder/templates/_utils/educationScoreCell.ts", null, "n", oldEducationScoreCell as Mod, newEducationScoreCell as Mod,
+  [pathOf("app", "(resume)", "templates", "_utils", "educationScoreCell.ts"), "candidate-features/resume-builder/templates/_utils/educationScoreCell.ts", null, "n", null, newEducationScoreCell as Mod,
     ["formatEducationScoreCell"], []],
-  ["app/(resume)/builder/start/_components/ResumeCard.tsx", "candidate-features/resume-builder/start/_components/ResumeCard.tsx", "\"use client\";", "c", oldResumeCard as Mod, newResumeCard as Mod,
+  [pathOf("app", "(resume)", "builder", "start", "_components", "ResumeCard.tsx"), "candidate-features/resume-builder/start/_components/ResumeCard.tsx", "\"use client\";", "c", null, newResumeCard as Mod,
     ["default"], []],
-  ["app/(resume)/builder/start/_components/YourResumes.tsx", "candidate-features/resume-builder/start/_components/YourResumes.tsx", "\"use client\";", "c", oldYourResumes as Mod, newYourResumes as Mod,
+  [pathOf("app", "(resume)", "builder", "start", "_components", "YourResumes.tsx"), "candidate-features/resume-builder/start/_components/YourResumes.tsx", "\"use client\";", "c", null, newYourResumes as Mod,
     ["default"], []],
 ];
 
@@ -141,11 +138,11 @@ const B = "@/app/(resume)/builder/";
 const RBE = "src/tests/unit/features/resume-builder-enhancer/";
 const BYPASSED_MOCKERS: Record<string, string[]> = {
   [oldSpec("app", "(resume)", "builder", "creation", "_utils", "fixedSuggestionsStorage")]: [],
-  [`${B}start/_components/ResumeThumbnail`]: [],
+  // the ResumeThumbnail and resumeCompletion bridges were deleted in Stage 5 D2c (AB#3972): a mock of a deleted path is banned by the stage5-deleted gate
   ...Object.fromEntries([
     "creation/_utils/sectionPayloadKeys", "creation/_utils/suggestionSection", "creation/_utils/fixedTextHighlight",
     "creation/_lib/previewScoreRules", "creation/_lib/computePreviewScore",
-    "creation/_components/score/MultiColorCircularScore", "start/_components/resumeCompletion",
+    "creation/_components/score/MultiColorCircularScore",
   ].map((p) => [`${B}${p}`, [] as string[]])),
 };
 
@@ -374,7 +371,7 @@ describe("resume-builder part 2 bridges: builder utils/hooks/score, resume list 
   it("ResumeCard.test mocks the moved ResumeThumbnail leaf that the moved ResumeCard imports", () => {
     const f = readFileSync(join(process.cwd(), `${RBE}ResumeCard.test.tsx`), "utf8");
     expect(mockCall(`@/modules/${RB}start/_components/ResumeThumbnail`).test(f)).toBe(true);
-    expect(mockCall(`${B}start/_components/ResumeThumbnail`).test(f)).toBe(false);
+    expect(mockCall(oldSpec("app", "(resume)", "builder", "start", "_components", "ResumeThumbnail")).test(f)).toBe(false);
   });
 
   it("the bypass guard regex catches a multi-line old-path mock and ignores the new path (self-check)", () => {

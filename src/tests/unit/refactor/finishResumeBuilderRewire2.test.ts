@@ -26,7 +26,7 @@ import type * as OldApiTypes from "@/types/api.types";
 import type * as DoorApiTypes from "@/modules/candidate-features/resume-core/doors/apiTypes";
 
 import { AB3717_REWIRES, undoAB3717 } from "./resumeBuilderRewireAB3717";
-import { isStage5Deleted, oldSpec, stage5Deleted, stage5DeletedText } from "./stage5Deleted";
+import { isStage5Deleted, oldSpec, pathOf, stage5Deleted, stage5DeletedText } from "./stage5Deleted";
 import { undoSyncAB3850, withSyncMockersAB3850 } from "./syncAB3850";
 
 type Mod = Record<string, unknown>;
@@ -405,8 +405,11 @@ describe("finish candidate-features/resume-builder import rewire, pass 2 (AB#371
 
   it("the mocker scan reads alias and relative module ids (self-check)", () => {
     const f = "src/tests/unit/features/x/y.test.tsx";
-    const sample = 'vi.mock(\n  "@/app/(resume)/templates/_utils/cataloguePersister",\n  () => ({}));\nvi.importActual<{ a: 1 }>("../../../../app/(resume)/templates/Template2");';
-    expect(mockIdsIn(f, sample)).toEqual(["src/app/(resume)/templates/_utils/cataloguePersister", "src/app/(resume)/templates/Template2"]);
+    // the two module ids are built at runtime: the bridges are deleted (Stage 5 D2c, AB#3972) and the gate reads string literals
+    const persister = pathOf("app", "(resume)", "templates", "_utils", "cataloguePersister");
+    const template2 = pathOf("app", "(resume)", "templates", "Template2");
+    const sample = `vi.mock(\n  "@/${persister}",\n  () => ({}));\nvi.importActual<{ a: 1 }>("../../../../${template2}");`;
+    expect(mockIdsIn(f, sample)).toEqual([`src/${persister}`, `src/${template2}`]);
     expect(relative(ROOT, join(ROOT, RB)).split(sep).join("/")).toBe(RB.replace(/\/$/, ""));
   });
 });

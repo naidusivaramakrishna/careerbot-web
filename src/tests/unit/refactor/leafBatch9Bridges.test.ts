@@ -17,9 +17,10 @@ import { join } from "node:path";
 import { describe, expect, expectTypeOf, it } from "vitest";
 
 import { SYNC_AB3897_ADDED_NAMES } from "./syncAB3897";
+import { pathOf, stage5DeletedText } from "./stage5Deleted";
 
-import * as oldTemplateImages from "@/app/(resume)/templates/_constants/templateImages";
-import * as oldDomainSectionOrder from "@/app/(resume)/templates/_utils/domainSectionOrder";
+import * as oldTemplateImages from "@/modules/candidate-features/resume-builder/templates/_constants/templateImages"; // the old templateImages and domainSectionOrder bridges were deleted in Stage 5 D2c (AB#3972): their rows are gone, the leaves stand in
+import * as oldDomainSectionOrder from "@/modules/candidate-features/resume-builder/templates/_utils/domainSectionOrder";
 import * as oldReportPagination from "@/lib/reportPagination";
 import type { PageSlice as OldPageSlice } from "@/lib/reportPagination";
 import * as oldNetworkError from "@/utils/networkError";
@@ -39,8 +40,12 @@ const ZONE = "modules/candidate-features";
 const ITEMS: Array<[string, Mod, string[], string, Mod]> = [
   ["utils/networkError.ts", oldNetworkError as Mod, ["NETWORK_FAILURE_MESSAGE", "isNetworkFetchFailure"], "ats/networkError.ts", ats as Mod],
   ["lib/reportPagination.ts", oldReportPagination as Mod, ["paginateImage"], "practice/reportPagination.ts", practice as Mod],
+];
+
+// the two bridges deleted in Stage 5 D2c (AB#3972): [old path under src/ built at runtime (the gate reads string literals), old module = the leaf, names, leaf]
+const DELETED: Array<[string, Mod, string[], string]> = [
   [
-    "app/(resume)/templates/_utils/domainSectionOrder.ts",
+    pathOf("app", "(resume)", "templates", "_utils", "domainSectionOrder.ts"),
     oldDomainSectionOrder as Mod,
     [
       "SECTION_KEY_TO_DISPLAY_NAME",
@@ -50,20 +55,23 @@ const ITEMS: Array<[string, Mod, string[], string, Mod]> = [
       "getSectionOrderFromTemplate",
     ],
     "resume-builder/templates/_utils/domainSectionOrder.ts",
-    resumeBuilder as Mod,
   ],
   [
-    "app/(resume)/templates/_constants/templateImages.ts",
+    pathOf("app", "(resume)", "templates", "_constants", "templateImages.ts"),
     oldTemplateImages as Mod,
     ["DOMAIN_FAMILY_IMAGES", "FALLBACK_TEMPLATE_IMAGE"],
     "resume-builder/templates/_constants/templateImages.ts",
-    resumeBuilder as Mod,
   ],
 ];
 
 // The resume-builder front door already held 4 names from AB#3366 (candidateResumeBuilderBridges.test.ts).
 // + getSectionOrder: the sectionOrder.ts bridge was deleted in Stage 5 D1a (AB#3956), so its name is listed here.
-const RESUME_BUILDER_EARLIER = ["companies", "detectCareerLevel", "getSectionOrder", "locations", "technologies"];
+// + the names of the domainSectionOrder and templateImages bridges, deleted in Stage 5 D2c (AB#3972).
+const RESUME_BUILDER_EARLIER = [
+  "companies", "detectCareerLevel", "getSectionOrder", "locations", "technologies",
+  "SECTION_KEY_TO_DISPLAY_NAME", "addCareerLevelSections", "getDomainSectionOrder", "getSectionOrderByDomainAndCareer", "getSectionOrderFromTemplate",
+  "DOMAIN_FAMILY_IMAGES", "FALLBACK_TEMPLATE_IMAGE",
+];
 // Batch 11 (AB#3388) and batch 13 (AB#3395) added more names to the resume-builder front door later (leafBatch13Bridges.test.ts checks
 // the full set).
 const RESUME_BUILDER_LATER = new Set([
@@ -145,6 +153,15 @@ describe(`leaf batch 9 bridges (${AB})`, () => {
 
   it.each(ITEMS)("%s: the bridge is the marker plus one re-export of its own moved leaf", (oldPath, _m, _e, leaf) => {
     const src = read(oldPath);
+    expect(src.split(/\r?\n/).filter((l) => l !== "")).toEqual([marker(leaf), `export * from '${spec(leaf)}';`]);
+    expect(src).not.toMatch(FRONT_DOOR_IMPORT);
+    expect(USE_CLIENT.test(read(`${ZONE}/${leaf}`))).toBe(false);
+  });
+
+  it.each(DELETED)("%s: the deleted bridge was the marker plus one re-export of its own moved leaf, and the leaf is the door's value", (oldPath, leafMod, expected, leaf) => {
+    expect(names(leafMod)).toEqual([...expected].sort());
+    for (const k of expected) expect((resumeBuilder as Mod)[k]).toBe(leafMod[k]);
+    const src = stage5DeletedText(`src/${oldPath}`);
     expect(src.split(/\r?\n/).filter((l) => l !== "")).toEqual([marker(leaf), `export * from '${spec(leaf)}';`]);
     expect(src).not.toMatch(FRONT_DOOR_IMPORT);
     expect(USE_CLIENT.test(read(`${ZONE}/${leaf}`))).toBe(false);

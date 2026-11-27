@@ -16,7 +16,6 @@ import { dirname, join, normalize } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { undoAB3663 } from "./resumeBuilderRewireAB3663";
-import * as oldSkillsFilterByDomain from "@/app/(resume)/templates/skillsFilterByDomain";
 
 import * as newCatalogueTab from "@/modules/candidate-features/resume-builder/creation/_components/templates/CatalogueTab";
 import * as newSectionOrderPanel from "@/modules/candidate-features/resume-builder/creation/_components/templates/SectionOrderPanel";
@@ -37,7 +36,7 @@ const marker = (leaf: string) => `// @refactor-bridge ${AB}: moved to src/module
 //  d = export * + export { default }, n = export *), old module, new module, runtime names at base f4b9699f, exported type names
 //  (client bridges re-export them with `export type`)]
 type Item = [string, string, string | null, "c" | "d" | "n", Mod | null, Mod, string[], string[]];
-// a bridge deleted in Stage 5 D2a (AB#3970) has old module null: its leaf keeps the byte-identical and relative-import checks, the bridge checks are gone
+// a bridge deleted in Stage 5 D2a, D2b or D2c (AB#3970, AB#3971, AB#3972) has old module null: its leaf keeps the byte-identical and relative-import checks, the bridge checks are gone
 const P3 = (...parts: string[]) => pathOf("app", "(resume)", "builder", "creation", "_components", ...parts);
 type LiveItem = [string, string, string | null, "c" | "d" | "n", Mod, Mod, string[], string[]];
 const LIVE_ROWS = (rows: Item[]) => rows.filter((r): r is LiveItem => r[4] !== null);
@@ -50,7 +49,7 @@ const ITEMS: Item[] = [
     ["default"], []],
   [pathOf("app", "(resume)", "builder", "creation", "_utils", "sectionLevelRules.ts"), "candidate-features/resume-builder/creation/_utils/sectionLevelRules.ts", null, "n", null, newSectionLevelRules as Mod, // bridge deleted in Stage 5 D2b (AB#3971)
     ["LEVEL_ONLY_SECTIONS", "TEMPLATE_ONLY_SECTIONS", "careerLevelOfTemplate", "filterLevelOnlySectionNames", "getSectionDisplayName", "isFresherSelected", "previewSectionOrder", "resolveSectionTitleContext"], []],
-  ["app/(resume)/templates/skillsFilterByDomain.ts", "candidate-features/resume-builder/templates/skillsFilterByDomain.ts", null, "n", oldSkillsFilterByDomain as Mod, newSkillsFilterByDomain as Mod,
+  [pathOf("app", "(resume)", "templates", "skillsFilterByDomain.ts"), "candidate-features/resume-builder/templates/skillsFilterByDomain.ts", null, "n", null, newSkillsFilterByDomain as Mod, // bridge deleted in Stage 5 D2c (AB#3972)
     ["filterSkillsByDomain", "hasPrintableSkills", "printedSkillKeysForDomain", "templateSkillCategoryLabel"], []],
 ];
 
