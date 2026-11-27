@@ -3,7 +3,8 @@
  * concerned. The list names this account's files and holds their parser resume ids, but the localStorage key is not
  * tied to an account, so every session teardown removes it: an explicit sign-out (authApi.signOut), a session the
  * server ended on a request (foundation/http clearAllTokens) and one the background refresh found ended
- * (useTokenRefresh handleUserSessionExpired). The key lives here so foundation code can clear it without importing
+ * (useTokenRefresh handleUserSessionExpired). Every sign-in drops it too (authApi.signIn and the Google / LinkedIn
+ * success pages), for a session that ended with no page open. The key lives here so foundation code can clear it without importing
  * feature code; savedResumes.ts re-exports it.
  */
 export const JOB_MATCH_SAVED_RESUMES_KEY = "jm_savedResumes";

@@ -6,6 +6,7 @@ import { getStoredAuthRedirect } from "@/lib/authRedirect";
 import { isAuthenticated } from "@/api/authApi";
 import { clearPendingVerification } from "@/lib/pendingVerification";
 import { clearInstitutionSession } from "@/lib/institutionSession";
+import { clearJobMatchSavedResumes } from "@/modules/foundation/session";
 
 function LinkedInOAuthContent() {
   const router = useRouter();
@@ -71,6 +72,9 @@ function LinkedInOAuthContent() {
         // The previous account's college token: sessionStorage survives the hard
         // navigation below, and signIn() (which drops it) is not on this path.
         clearInstitutionSession();
+        // Job Match's saved-resumes list of whoever used this browser before (their session may have ended with no
+        // page open), as authApi.signIn drops it.
+        clearJobMatchSavedResumes();
         await new Promise((resolve) => setTimeout(resolve, 400));
         if (cancelled) return;
         // Hard navigation — not router.push — so that:
