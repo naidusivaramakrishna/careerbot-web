@@ -493,13 +493,17 @@ const PARTIAL_DOORS: Record<string, string[]> = {
   // resume-builder editor sections, score tab, preview, upload and context import)
   "candidate-features/enhancer/doors/enhancerApi.ts": ["addSkillToEnhancedResume", "applyFix", "autoSaveEnhancedResume", "deleteFix", "deleteSectionItemFromEnhancedResume", "deleteSkillCategoryFromEnhancedResume", "deleteSkillFromEnhancedResume", "downloadEnhancedResume", "enhanceResume", "getEnhancedResume", "getEnhancementHistory", "getNeedsValue", "parseResumeForEnhancer", "previewEnhancedResumePDFOnly", "renameSkillCategoryInEnhancedResume", "setEnhancedResumeRegion", "updateEnhancedResume"],
   "candidate-features/enhancer/doors/aiScanResponse.ts": ["PROJECTION_KEYS"],
-  // AB#3825 final pass A: the four calls the module importers use; signIn / signOut stay off every door (the @/api/authApi bridge wires the
-  // session cleanup hooks they run); AB#3825 also added getEnhancementHistory to the enhancer door above (b2c/app-shell Sidebar)
+  // AB#3825 final pass A: the four calls the module importers use; signIn / signOut stay off this door (only the @/api/authApi bridge and the
+  // AB#3870 sessionAuth door, which wire the session cleanup hooks they run, hand them out); AB#3825 also added getEnhancementHistory to the enhancer door above (b2c/app-shell Sidebar)
   "foundation/auth/doors/authApi.ts": ["getGoogleLoginUrl", "getLinkedInLoginUrl", "refreshAccessToken", "resendVerificationEmail"],
 };
 
 // multi-target server-only door (4 re-exports from different leaves, so it is not a one-leaf DOORS row)
 const MULTI_TARGET_DOORS = ["foundation/tracing/server.ts"];
+
+// composition-root door (AB#3870): a side-effect import of the session cleanup registrations FIRST, then named re-exports of one leaf, so
+// it is not a pure DOORS row; its text, names and values are checked in authSessionDoorAB3870.test.ts
+const COMPOSITION_ROOT_DOORS = ["foundation/auth/doors/sessionAuth.ts"];
 
 // type-only doors (AB#3663): only `export type { X } from '<leaf>'` lines, so importers load no code (the leaf is erased at build);
 // [door file under src/modules, leaf file the door re-exports]. Their type identity is checked at compile time in the rewire guard
@@ -560,7 +564,7 @@ describe("split front doors (AB#3494)", () => {
       .map((f) => relative(MODULES, f).split(sep).join("/"))
       .filter((f) => /^[^/]+\/[^/]+\/(?:server\.[cm]?[jt]sx?|doors\/.+)$/.test(f))
       .sort();
-    expect(found).toEqual([...DOORS.map(([f]) => f), ...MULTI_TARGET_DOORS, ...TYPE_DOORS.map(([f]) => f)].sort());
+    expect(found).toEqual([...DOORS.map(([f]) => f), ...MULTI_TARGET_DOORS, ...TYPE_DOORS.map(([f]) => f), ...COMPOSITION_ROOT_DOORS].sort());
   });
 
   it.each(DOORS)("%s is a pure re-export of %s's leaf only", (file, _door, _leaf, target, client) => {
