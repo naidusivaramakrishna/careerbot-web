@@ -1,8 +1,8 @@
 import React, { useEffect } from "react";
 import { Edit3, Trash2 } from "lucide-react";
-import { RESUME_FONTS } from "./ResumeHeader";
-import { getSafeExternalUrl } from "@/utils/validators";
-import { getEducationScore } from "@/utils/resumeMappers";
+import { RESUME_FONTS } from "@/modules/b2c/jobmatch/resume/ResumeHeader";
+import { getSafeExternalUrl } from "@/modules/foundation/utils/validators";
+import { getEducationScore } from "@/modules/candidate-features/resume-core/resumeMappers";
 
 interface JobMatchTemplateProps {
   data: any; // eslint-disable-line @typescript-eslint/no-explicit-any

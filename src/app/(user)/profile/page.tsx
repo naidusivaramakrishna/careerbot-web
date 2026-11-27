@@ -1,12 +1,12 @@
 "use client";
 import React, { useEffect, useState } from "react";
-import RightSection from "./_components/RightSection";
-import MainSection from "./_components/MainSection";
-import { ProfileContextProvider } from "./context/ProfileContext";
-import { useDashboard } from "@/contexts/DashboardContext";
-import { getProfile } from "@/api/userApi";
-import { EmailVerificationBanner } from "@/components/EmailVerificationBanner";
-import { useIsStudentOnly } from "@/hooks/useCollegeMembership";
+import RightSection from "@/modules/candidate-features/profile/_components/RightSection";
+import MainSection from "@/modules/candidate-features/profile/_components/MainSection";
+import { ProfileContextProvider } from "@/modules/candidate-features/profile/context/ProfileContext";
+import { useDashboard } from "@/modules/b2c/dashboard/DashboardContext";
+import { getProfile } from "@/modules/candidate-features/profile/userApi";
+import { EmailVerificationBanner } from "@/modules/foundation/session-ui/EmailVerificationBanner";
+import { useIsStudentOnly } from "@/modules/college/institution/hooks/useCollegeMembership";
 import { useStudentRecord } from "@/hooks/useStudentRecord";
 import { ProfileStudentRecordProvider } from "@/modules/candidate-features/profile/doors/studentRecordSlot";
 

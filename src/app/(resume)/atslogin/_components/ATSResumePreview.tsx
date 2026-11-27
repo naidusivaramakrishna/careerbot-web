@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { getEducationScore } from "@/utils/resumeMappers";
+import { getEducationScore } from "@/modules/candidate-features/resume-core/resumeMappers";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyObj = Record<string, any>;

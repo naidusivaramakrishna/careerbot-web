@@ -1,6 +1,6 @@
 "use client";
 
-import { JobType } from "./NancyChat";
+import { JobType } from "@/modules/b2c/jobs/chat/NancyChat";
 
 interface InsightCardProps {
   readonly job: JobType;

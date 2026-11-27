@@ -2,9 +2,9 @@
 
 import Header from "@/components/layout/Header";
 import Sidebar from "@/components/layout/Sidebar";
-import { DashboardProvider } from "@/contexts/DashboardContext";
+import { DashboardProvider } from "@/modules/b2c/dashboard/DashboardContext";
 import { useMemo, useState } from "react";
-import { JobMatchShellContext } from "../_components/JobMatchShellContext";
+import { JobMatchShellContext } from "@/modules/b2c/jobmatch/JobMatchShellContext";
 
 export default function JobMatchAppLayout({ children }: { readonly children: React.ReactNode }) {
   // Results pages hide the sidebar and use the Resume Builder's page background.

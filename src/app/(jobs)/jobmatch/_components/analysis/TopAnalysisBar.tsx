@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { getScoreBand } from "./resultsSummary";
+import { getScoreBand } from "@/modules/b2c/jobmatch/analysis/resultsSummary";
 
 interface TopAnalysisBarProps {
   matchScore: number;

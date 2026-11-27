@@ -316,7 +316,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { CheckCircle, ArrowLeft, Phone, Calendar, FileText, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
-import { httpClient } from "@/lib/http";
+import { httpClient } from "@/modules/foundation/http/http";
 
 interface ApplicationResponse {
   id: string;

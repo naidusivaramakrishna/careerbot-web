@@ -1,4 +1,4 @@
-import JobTracker from "./_components/JobTracker";
+import JobTracker from "@/modules/b2c/jobs/tracker/_components/JobTracker";
 
 export default function JobTrackerPage() {
   return <JobTracker />;

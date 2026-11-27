@@ -1,4 +1,4 @@
-import OverviewClient from "../_components/OverviewClient";
+import OverviewClient from "@/modules/b2c/jobmatch/OverviewClient";
 
 export default async function JobMatchAppPage({
   searchParams,
