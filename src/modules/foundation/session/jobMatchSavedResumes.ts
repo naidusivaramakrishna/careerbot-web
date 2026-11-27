@@ -9,7 +9,8 @@
  */
 export const JOB_MATCH_SAVED_RESUMES_KEY = "jm_savedResumes";
 
-/** Set to a new value on every clear, so another tab sees a clear even when the list was already empty. */
+/** Set to a new value on every clear, so another tab sees a clear even when the list was already empty. Kept on purpose
+ * across sessions: it holds no account data, and removing it on sign-out would hide that very clear from other tabs. */
 const CLEARED_MARK_KEY = "jm_savedResumesCleared";
 let clearsInThisTab = 0;
 
@@ -31,11 +32,16 @@ export function jobMatchSavedResumesClearMark(): string {
 /** Removes Job Match's saved-resumes list from localStorage. */
 export function clearJobMatchSavedResumes(): void {
   clearsInThisTab += 1;
+  if (typeof window === "undefined") return;
   try {
-    if (typeof window === "undefined") return;
     window.localStorage.removeItem(JOB_MATCH_SAVED_RESUMES_KEY);
-    window.localStorage.setItem(CLEARED_MARK_KEY, `${Date.now()}-${Math.random().toString(36).slice(2)}`);
   } catch {
     // storage blocked: nothing was kept
+  }
+  // Separately, after the removal freed its space: a failed removal must not stop other tabs from seeing the clear.
+  try {
+    window.localStorage.setItem(CLEARED_MARK_KEY, `${Date.now()}-${Math.random().toString(36).slice(2)}`);
+  } catch {
+    // storage full or blocked: only this tab's count moves
   }
 }

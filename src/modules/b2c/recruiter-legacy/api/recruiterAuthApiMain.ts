@@ -2,7 +2,6 @@
 
 import axios from 'axios';
 import { httpClient } from '@/modules/foundation/http/doors/http';
-import { clearJobMatchSavedResumes } from '@/modules/foundation/session';
 import { RecruiterSignupData, RecruiterLoginData, RecruiterAuthResponse } from './recruiterAuthTypes';
 
 // ── Payload types ──────────────────────────────────────────────────────────────
@@ -80,8 +79,6 @@ export const recruiterAuthApi = {
         { headers: { 'Content-Type': 'application/x-www-form-urlencoded' } },
       );
       const result = response.data;
-      // Same sign-in endpoint as authApi.signIn: drop the previous user's Job Match saved-resumes list as it does.
-      clearJobMatchSavedResumes();
       const recruiterData = result.data?.recruiter ?? (result as RecruiterAuthResponse & { user?: unknown }).user;
       if (recruiterData) {
         localStorage.setItem('recruiterData', JSON.stringify(recruiterData));
