@@ -16,6 +16,7 @@ import * as fs from "node:fs";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
 
 import { ROWS_DIR, readRowsDir, undoRows } from "../../../../scripts/boundaries/stage5-rows.mjs";
+import { isStage5Deleted, stage5DeletedText } from "./stage5Deleted";
 
 type Lists = ReturnType<typeof readRowsDir>;
 let cached: Lists | null = null;
@@ -122,8 +123,17 @@ export const stage5GitGrepWith = (lists: Lists, args: string[], opts: { cwd?: st
 export function readFileSync(path: fs.PathOrFileDescriptor, options: BufferEncoding | { encoding: BufferEncoding; flag?: string }): string;
 export function readFileSync(path: fs.PathOrFileDescriptor, options?: { encoding?: null; flag?: string } | null): Buffer;
 export function readFileSync(path: fs.PathOrFileDescriptor, options?: Parameters<typeof fs.readFileSync>[1]): string | Buffer {
-  const out = fs.readFileSync(path, options as never) as string | Buffer;
   const key = typeof path === "string" ? repoKey(path) : null;
+  let out: string | Buffer;
+  try {
+    out = fs.readFileSync(path, options as never) as string | Buffer;
+  } catch (err) {
+    // a bridge deleted in a Stage 5 D PR reads as it was before the deletion (git history, stage5Deleted.ts; D2a, AB#3970)
+    if ((err as { code?: string }).code !== "ENOENT" || key === null || !isStage5Deleted(key)) throw err;
+    out = stage5DeletedText(key);
+    if (typeof options === "object" && options !== null && options.encoding === null) out = Buffer.from(out, "utf8");
+    else if (options === undefined || options === null) out = Buffer.from(out, "utf8");
+  }
   if (key === null) return out;
   if (typeof out === "string") return undoRows(key, out, stage5Lists());
   return hasRows(key) ? Buffer.from(undoRows(key, out.toString("utf8"), stage5Lists()), "utf8") : out;

@@ -41,7 +41,6 @@ import * as oldScoreContext from "@/app/(resume)/builder/creation/_context/Score
 import * as oldEducationScoreCell from "@/app/(resume)/templates/_utils/educationScoreCell";
 import * as oldResumeCard from "@/app/(resume)/builder/start/_components/ResumeCard";
 import * as oldYourResumes from "@/app/(resume)/builder/start/_components/YourResumes";
-import * as oldMultiColorCircularScore from "@/app/(resume)/builder/creation/_components/score/MultiColorCircularScore";
 
 import * as newAiScoreReadiness from "@/modules/candidate-features/resume-builder/creation/_utils/aiScoreReadiness";
 import * as newCustomSectionIdentity from "@/modules/candidate-features/resume-builder/creation/_utils/customSectionIdentity";
@@ -66,7 +65,6 @@ import * as newScoreContext from "@/modules/candidate-features/resume-builder/cr
 import * as newEducationScoreCell from "@/modules/candidate-features/resume-builder/templates/_utils/educationScoreCell";
 import * as newResumeCard from "@/modules/candidate-features/resume-builder/start/_components/ResumeCard";
 import * as newYourResumes from "@/modules/candidate-features/resume-builder/start/_components/YourResumes";
-import * as newMultiColorCircularScore from "@/modules/candidate-features/resume-builder/creation/_components/score/MultiColorCircularScore";
 import * as resumeBuilder from "@/modules/candidate-features/resume-builder";
 import type { AiScoreReadiness as OldAiScoreReadiness } from "@/app/(resume)/builder/creation/_utils/aiScoreReadiness";
 import type { ReadinessItem as OldReadinessItem } from "@/app/(resume)/builder/creation/_utils/aiScoreReadiness";
@@ -148,8 +146,6 @@ const ITEMS: Item[] = [
   ["app/(resume)/builder/start/_components/ResumeCard.tsx", "candidate-features/resume-builder/start/_components/ResumeCard.tsx", "\"use client\";", "c", oldResumeCard as Mod, newResumeCard as Mod,
     ["default"], []],
   ["app/(resume)/builder/start/_components/YourResumes.tsx", "candidate-features/resume-builder/start/_components/YourResumes.tsx", "\"use client\";", "c", oldYourResumes as Mod, newYourResumes as Mod,
-    ["default"], []],
-  ["app/(resume)/builder/creation/_components/score/MultiColorCircularScore.tsx", "candidate-features/resume-builder/creation/_components/score/MultiColorCircularScore.tsx", "\"use client\";", "c", oldMultiColorCircularScore as Mod, newMultiColorCircularScore as Mod,
     ["default"], []],
 ];
 
@@ -258,7 +254,6 @@ const SYNCED = new Set<string>([
   "app/(resume)/builder/creation/_hooks/useFixedTextHighlights.ts",
   "app/(resume)/builder/creation/_hooks/useModalMountVersion.ts",
   "app/(resume)/builder/creation/_context/ScoreContext.tsx",
-  "app/(resume)/builder/creation/_components/score/MultiColorCircularScore.tsx",
 ]);
 // the 10 files develop2 ADDED at old paths stay where develop2 put them (a sync moves nothing). Where develop2's file imported one of
 // them relatively, the ported leaf imports it by its old '@/app/...' alias instead (no layout shim, so no extra module in the page JS;
@@ -275,8 +270,8 @@ const toOldAlias = (oldPath: string, text: string) =>
   });
 
 describe("resume-builder part 2 bridges: builder utils/hooks/score, resume list cards (AB#3493)", () => {
-  it("covers the 24 remaining bridged files (3 bridges were deleted in Stage 5 D1a, AB#3956)", () => {
-    expect(ITEMS).toHaveLength(24);
+  it("covers the 23 remaining bridged files (3 bridges were deleted in Stage 5 D1a, AB#3956; MultiColorCircularScore in D2a, AB#3970)", () => {
+    expect(ITEMS).toHaveLength(23);
   });
 
   // the runtime name lists above were taken from the TypeScript checker at base 12fb20c6; this pins them to the base tree itself

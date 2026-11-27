@@ -15,6 +15,7 @@
 import { execFileSync } from "node:child_process";
 
 import { undoBC1AB3929 } from "./bc1AB3929";
+import { pathOf } from "./stage5Deleted"; // D2a (AB#3970): a deleted bridge path is built at runtime
 
 /** develop2 commit this sync merged. */
 export const SYNC_AB3850_D2 = "1d4af52b";
@@ -233,7 +234,7 @@ export const SYNC_AB3850_PORTS: Readonly<Record<string, Port>> = {
     extra: [],
   },
   "candidate-features/resume-builder/creation/_components/PreviewPanel.tsx": {
-    old: "app/(resume)/builder/creation/_components/PreviewPanel.tsx",
+    old: pathOf("app", "(resume)", "builder", "creation", "_components", "PreviewPanel.tsx"),
     pairs: [
       ["import { withoutBlankEntries } from \"@/modules/candidate-features/resume-core/doors/blankEntries\";",
         "import { withoutBlankEntries } from \"@/utils/blankEntries\";"],
@@ -268,7 +269,7 @@ export const SYNC_AB3850_PORTS: Readonly<Record<string, Port>> = {
     ],
   },
   "candidate-features/resume-builder/creation/_components/editor/EditorTab.tsx": {
-    old: "app/(resume)/builder/creation/_components/editor/EditorTab.tsx",
+    old: pathOf("app", "(resume)", "builder", "creation", "_components", "editor", "EditorTab.tsx"),
     pairs: [
       ["import { getAppliedCareerTemplate, useAccountEmail } from \"../../../templates/_utils/activeTemplateDomain\";",
         "import { getAppliedCareerTemplate, useAccountEmail } from \"@/app/(resume)/templates/_utils/activeTemplateDomain\";"],
@@ -290,7 +291,7 @@ export const SYNC_AB3850_PORTS: Readonly<Record<string, Port>> = {
     ],
   },
   "candidate-features/resume-builder/creation/_components/editor/SectionItem.tsx": {
-    old: "app/(resume)/builder/creation/_components/editor/SectionItem.tsx",
+    old: pathOf("app", "(resume)", "builder", "creation", "_components", "editor", "SectionItem.tsx"),
     pairs: [
       ["import { deleteResumeSection } from \"@/modules/candidate-features/resume-core/doors/resumeApi\"; // ✅ Import the delete API",
         "import { deleteResumeSection } from \"@/api/resumeApi\"; // ✅ Import the delete API"],
@@ -298,7 +299,7 @@ export const SYNC_AB3850_PORTS: Readonly<Record<string, Port>> = {
     extra: [],
   },
   "candidate-features/resume-builder/creation/_components/resumeSidebar/ResumeSide.tsx": {
-    old: "app/(resume)/builder/creation/_components/resumeSidebar/ResumeSide.tsx",
+    old: pathOf("app", "(resume)", "builder", "creation", "_components", "resumeSidebar", "ResumeSide.tsx"),
     pairs: [
       ["import { getAccountEmail, getActiveTemplateDomain, useAccountEmail } from \"../../../templates/_utils/activeTemplateDomain\";",
         "import { getAccountEmail, getActiveTemplateDomain, useAccountEmail } from \"@/app/(resume)/templates/_utils/activeTemplateDomain\";"],
@@ -306,7 +307,7 @@ export const SYNC_AB3850_PORTS: Readonly<Record<string, Port>> = {
     extra: [],
   },
   "candidate-features/resume-builder/creation/_components/score/ScoreTab.tsx": {
-    old: "app/(resume)/builder/creation/_components/score/ScoreTab.tsx",
+    old: pathOf("app", "(resume)", "builder", "creation", "_components", "score", "ScoreTab.tsx"),
     pairs: [
       ["import { triggerScoreCalculation, getBuilderScore } from \"@/modules/candidate-features/resume-core/doors/resumeApi\";",
         "import { triggerScoreCalculation, getBuilderScore } from \"@/api/resumeApi\";"],
@@ -320,12 +321,12 @@ export const SYNC_AB3850_PORTS: Readonly<Record<string, Port>> = {
     extra: [],
   },
   "candidate-features/resume-builder/creation/_components/templates/SectionOrderPanel.tsx": {
-    old: "app/(resume)/builder/creation/_components/templates/SectionOrderPanel.tsx",
+    old: pathOf("app", "(resume)", "builder", "creation", "_components", "templates", "SectionOrderPanel.tsx"),
     pairs: [],
     extra: [],
   },
   "candidate-features/resume-builder/creation/_components/templates/TemplatesTab.tsx": {
-    old: "app/(resume)/builder/creation/_components/templates/TemplatesTab.tsx",
+    old: pathOf("app", "(resume)", "builder", "creation", "_components", "templates", "TemplatesTab.tsx"),
     pairs: [
       ["import { getTemplatesByCategory, applyTemplateToResume, getTemplateCategories, getTemplateById, TemplateResponse } from \"@/modules/candidate-features/resume-core/doors/resumeApi\";",
         "import { getTemplatesByCategory, applyTemplateToResume, getTemplateCategories, getTemplateById, TemplateResponse } from \"@/api/resumeApi\";"],
@@ -428,7 +429,7 @@ export const SYNC_AB3850_PORTS: Readonly<Record<string, Port>> = {
     extra: [],
   },
   "candidate-features/resume-builder/creation/_components/editor/SectionMenu.tsx": {
-    old: "app/(resume)/builder/creation/_components/editor/SectionMenu.tsx",
+    old: pathOf("app", "(resume)", "builder", "creation", "_components", "editor", "SectionMenu.tsx"),
     pairs: [],
     extra: [],
   },
