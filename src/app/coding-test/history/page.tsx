@@ -13,9 +13,9 @@ import {
   Sparkles,
 } from 'lucide-react';
 
-import { fetchProgress, fetchSubmissions, GradingApiError } from '../_lib/gradingApi';
-import { fetchProblems } from '../_lib/api';
-import type { HistoryEntry, UserProgressEntry } from '../_lib/types';
+import { fetchProgress, fetchSubmissions, GradingApiError } from '@/modules/assessment-runner/coding/gradingApi';
+import { fetchProblems } from '@/modules/assessment-runner/coding/api';
+import type { HistoryEntry, UserProgressEntry } from '@/modules/assessment-runner/coding/types';
 
 type LoadState = 'loading' | 'error' | 'auth' | 'ready';
 

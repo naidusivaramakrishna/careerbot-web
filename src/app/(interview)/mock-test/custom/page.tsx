@@ -3,8 +3,8 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ChevronRight, Play, AlertCircle, Wand2 } from 'lucide-react';
-import { checkCredits } from '@/api/creditsApi';
-import { CATEGORY_SUBCATEGORIES } from '@/lib/mockTestConstants';
+import { checkCredits } from '@/modules/b2c/billing/creditsApi';
+import { CATEGORY_SUBCATEGORIES } from '@/modules/candidate-features/practice/mockTestConstants';
 
 const categoryOptions = ['Aptitude', 'Arithmetic', 'Reasoning', 'Technical'] as const;
 type Category = typeof categoryOptions[number];

@@ -1,0 +1,1495 @@
+{
+ "batch": "A1",
+ "base": "9d77003a4bc76c1c033c8b7d67fa781888b1e9b2",
+ "rows": [
+  {
+   "file": "src/app/(ai)/chatbot/_components/AppLayout.tsx",
+   "line": 5,
+   "before": "import ChatApp from './ChatApp';",
+   "after": "import ChatApp from '@/modules/b2c/support-chat/components/ChatApp';"
+  },
+  {
+   "file": "src/app/(ai)/chatbot/page.tsx",
+   "line": 1,
+   "before": "import ChatApp from './_components/ChatApp';",
+   "after": "import ChatApp from '@/modules/b2c/support-chat/components/ChatApp';"
+  },
+  {
+   "file": "src/app/(employer)/recruiter/auth/page.tsx",
+   "line": 4,
+   "before": "import logger from \"@/lib/logger\";",
+   "after": "import logger from \"@/modules/foundation/logger/logger\";"
+  },
+  {
+   "file": "src/app/(employer)/recruiter/auth/page.tsx",
+   "line": 5,
+   "before": "import { recruiterAuthApi } from \"@/api/recruiterAuthApiMain\";",
+   "after": "import { recruiterAuthApi } from \"@/modules/b2c/recruiter-legacy/api/recruiterAuthApiMain\";"
+  },
+  {
+   "file": "src/app/(employer)/recruiter/candidates/[id]/page.tsx",
+   "line": 6,
+   "before": "import jobsApi from '@/api/jobsApi';",
+   "after": "import jobsApi from '@/modules/candidate-features/resume-core/doors/jobsApi';"
+  },
+  {
+   "file": "src/app/(employer)/recruiter/candidates/[id]/page.tsx",
+   "line": 7,
+   "before": "import { recruiterAuthApi } from '@/api/recruiterAuthApiMain';",
+   "after": "import { recruiterAuthApi } from '@/modules/b2c/recruiter-legacy/api/recruiterAuthApiMain';"
+  },
+  {
+   "file": "src/app/(employer)/recruiter/candidates/[id]/page.tsx",
+   "line": 8,
+   "before": "import logger from '@/lib/logger';",
+   "after": "import logger from '@/modules/foundation/logger/logger';"
+  },
+  {
+   "file": "src/app/(employer)/recruiter/candidates/page.tsx",
+   "line": 8,
+   "before": "import { recruiterAuthApi } from '@/api/recruiterAuthApiMain';",
+   "after": "import { recruiterAuthApi } from '@/modules/b2c/recruiter-legacy/api/recruiterAuthApiMain';"
+  },
+  {
+   "file": "src/app/(employer)/recruiter/candidates/page.tsx",
+   "line": 10,
+   "before": "import ScheduleInterviewModal from './_components/ScheduleInterviewModal';",
+   "after": "import ScheduleInterviewModal from '@/modules/b2c/recruiter-legacy/candidates/_components/ScheduleInterviewModal';"
+  },
+  {
+   "file": "src/app/(employer)/recruiter/dashboard/_components/DashboardLayout.tsx",
+   "line": 5,
+   "before": "import logger from '@/lib/logger';",
+   "after": "import logger from '@/modules/foundation/logger/logger';"
+  },
+  {
+   "file": "src/app/(employer)/recruiter/dashboard/page.tsx",
+   "line": 6,
+   "before": "import logger from '@/lib/logger';",
+   "after": "import logger from '@/modules/foundation/logger/logger';"
+  },
+  {
+   "file": "src/app/(employer)/recruiter/dashboard/page.tsx",
+   "line": 7,
+   "before": "import { recruiterAuthApi } from '@/api/recruiterAuthApiMain';",
+   "after": "import { recruiterAuthApi } from '@/modules/b2c/recruiter-legacy/api/recruiterAuthApiMain';"
+  },
+  {
+   "file": "src/app/(employer)/recruiter/edit-job/[id]/page.tsx",
+   "line": 8,
+   "before": "import logger from '@/lib/logger';",
+   "after": "import logger from '@/modules/foundation/logger/logger';"
+  },
+  {
+   "file": "src/app/(employer)/recruiter/edit-job/[id]/page.tsx",
+   "line": 9,
+   "before": "import { recruiterAuthApi } from '@/api/recruiterAuthApiMain';",
+   "after": "import { recruiterAuthApi } from '@/modules/b2c/recruiter-legacy/api/recruiterAuthApiMain';"
+  },
+  {
+   "file": "src/app/(employer)/recruiter/interviews/[id]/page.tsx",
+   "line": 26,
+   "before": "import jobsApi from '@/api/jobsApi';",
+   "after": "import jobsApi from '@/modules/candidate-features/resume-core/doors/jobsApi';"
+  },
+  {
+   "file": "src/app/(employer)/recruiter/interviews/[id]/page.tsx",
+   "line": 27,
+   "before": "import { recruiterAuthApi } from '@/api/recruiterAuthApiMain';",
+   "after": "import { recruiterAuthApi } from '@/modules/b2c/recruiter-legacy/api/recruiterAuthApiMain';"
+  },
+  {
+   "file": "src/app/(employer)/recruiter/interviews/[id]/page.tsx",
+   "line": 28,
+   "before": "import logger from '@/lib/logger';",
+   "after": "import logger from '@/modules/foundation/logger/logger';"
+  },
+  {
+   "file": "src/app/(employer)/recruiter/interviews/[id]/page.tsx",
+   "line": 30,
+   "before": "import RescheduleInterviewModal from '../_components/RescheduleInterviewModal';",
+   "after": "import RescheduleInterviewModal from '@/modules/b2c/recruiter-legacy/interviews/_components/RescheduleInterviewModal';"
+  },
+  {
+   "file": "src/app/(employer)/recruiter/interviews/page.tsx",
+   "line": 19,
+   "before": "import { recruiterAuthApi } from '@/api/recruiterAuthApiMain';",
+   "after": "import { recruiterAuthApi } from '@/modules/b2c/recruiter-legacy/api/recruiterAuthApiMain';"
+  },
+  {
+   "file": "src/app/(employer)/recruiter/interviews/page.tsx",
+   "line": 20,
+   "before": "import logger from '@/lib/logger';",
+   "after": "import logger from '@/modules/foundation/logger/logger';"
+  },
+  {
+   "file": "src/app/(employer)/recruiter/interviews/page.tsx",
+   "line": 22,
+   "before": "import RescheduleInterviewModal from './_components/RescheduleInterviewModal';",
+   "after": "import RescheduleInterviewModal from '@/modules/b2c/recruiter-legacy/interviews/_components/RescheduleInterviewModal';"
+  },
+  {
+   "file": "src/app/(employer)/recruiter/job-post/page.tsx",
+   "line": 5,
+   "before": "import logger from \"@/lib/logger\";",
+   "after": "import logger from \"@/modules/foundation/logger/logger\";"
+  },
+  {
+   "file": "src/app/(employer)/recruiter/job-post/page.tsx",
+   "line": 6,
+   "before": "import { recruiterAuthApi } from \"@/api/recruiterAuthApiMain\";",
+   "after": "import { recruiterAuthApi } from \"@/modules/b2c/recruiter-legacy/api/recruiterAuthApiMain\";"
+  },
+  {
+   "file": "src/app/(employer)/recruiter/messages/page.tsx",
+   "line": 16,
+   "before": "import { recruiterAuthApi } from '@/api/recruiterAuthApiMain';",
+   "after": "import { recruiterAuthApi } from '@/modules/b2c/recruiter-legacy/api/recruiterAuthApiMain';"
+  },
+  {
+   "file": "src/app/(employer)/recruiter/posted-jobs/[id]/page.tsx",
+   "line": 7,
+   "before": "import logger from '@/lib/logger';",
+   "after": "import logger from '@/modules/foundation/logger/logger';"
+  },
+  {
+   "file": "src/app/(employer)/recruiter/posted-jobs/[id]/page.tsx",
+   "line": 8,
+   "before": "import { recruiterAuthApi } from '@/api/recruiterAuthApiMain';",
+   "after": "import { recruiterAuthApi } from '@/modules/b2c/recruiter-legacy/api/recruiterAuthApiMain';"
+  },
+  {
+   "file": "src/app/(employer)/recruiter/posted-jobs/page.tsx",
+   "line": 8,
+   "before": "import logger from '@/lib/logger';\r",
+   "after": "import logger from '@/modules/foundation/logger/logger';\r"
+  },
+  {
+   "file": "src/app/(employer)/recruiter/posted-jobs/page.tsx",
+   "line": 9,
+   "before": "import AIChat from './_components/AIChat';\r",
+   "after": "import AIChat from '@/modules/b2c/recruiter-legacy/posted-jobs/_components/AIChat';\r"
+  },
+  {
+   "file": "src/app/(employer)/recruiter/posted-jobs/page.tsx",
+   "line": 10,
+   "before": "import { recruiterAuthApi } from '@/api/recruiterAuthApiMain';\r",
+   "after": "import { recruiterAuthApi } from '@/modules/b2c/recruiter-legacy/api/recruiterAuthApiMain';\r"
+  },
+  {
+   "file": "src/app/(employer)/recruiter/settings/page.tsx",
+   "line": 7,
+   "before": "import { recruiterAuthApi } from '@/api/recruiterAuthApiMain';",
+   "after": "import { recruiterAuthApi } from '@/modules/b2c/recruiter-legacy/api/recruiterAuthApiMain';"
+  },
+  {
+   "file": "src/app/(interview)/communication/components/AudioUploadStatus.tsx",
+   "line": 4,
+   "before": "import { getAudioStatus } from '@/api/communicationApi';",
+   "after": "import { getAudioStatus } from '@/modules/candidate-features/practice/communicationApi';"
+  },
+  {
+   "file": "src/app/(interview)/communication/components/AudioUploadStatus.tsx",
+   "line": 5,
+   "before": "import logger from '@/lib/logger';",
+   "after": "import logger from '@/modules/foundation/logger/logger';"
+  },
+  {
+   "file": "src/app/(interview)/communication/describe-situation/page.tsx",
+   "line": 6,
+   "before": "import { useVideoRecording } from '@/contexts/VideoRecordingContext';",
+   "after": "import { useVideoRecording } from '@/modules/assessment-runner/kit/VideoRecordingContext';"
+  },
+  {
+   "file": "src/app/(interview)/communication/describe-situation/page.tsx",
+   "line": 24,
+   "before": "} from '@/api/communicationApi';",
+   "after": "} from '@/modules/candidate-features/practice/communicationApi';"
+  },
+  {
+   "file": "src/app/(interview)/communication/describe-situation/page.tsx",
+   "line": 25,
+   "before": "import type { AudioStatusResponse, CurrentQuestionResponse } from '@/api/communicationApi';",
+   "after": "import type { AudioStatusResponse, CurrentQuestionResponse } from '@/modules/candidate-features/practice/communicationApi';"
+  },
+  {
+   "file": "src/app/(interview)/communication/describe-situation/page.tsx",
+   "line": 26,
+   "before": "import { getProfile } from '@/api/userApi';",
+   "after": "import { getProfile } from '@/modules/candidate-features/profile/userApi';"
+  },
+  {
+   "file": "src/app/(interview)/communication/describe-situation/page.tsx",
+   "line": 27,
+   "before": "import logger from '@/lib/logger';",
+   "after": "import logger from '@/modules/foundation/logger/logger';"
+  },
+  {
+   "file": "src/app/(interview)/communication/describe-situation/page.tsx",
+   "line": 28,
+   "before": "import { validateAudioBlob, formatDuration, formatFileSize } from '@/utils/audioUtils';",
+   "after": "import { validateAudioBlob, formatDuration, formatFileSize } from '@/modules/assessment-runner/kit/audioUtils';"
+  },
+  {
+   "file": "src/app/(interview)/communication/describe-situation/page.tsx",
+   "line": 29,
+   "before": "import { shouldShowSectionStartModal, useSectionQuestionNumber } from '../components/sectionResume';",
+   "after": "import { shouldShowSectionStartModal, useSectionQuestionNumber } from '@/modules/candidate-features/practice/communication/components/sectionResume';"
+  },
+  {
+   "file": "src/app/(interview)/communication/describe-situation/page.tsx",
+   "line": 31,
+   "before": "const AudioRecorder = dynamic(() => import('../components/AudioRecorder'), { loading: () => <div className=\"flex items-center justify-center p-8\"><div className=\"animate-pulse\">Loading...</div></div>, ssr: false });",
+   "after": "const AudioRecorder = dynamic(() => import('@/modules/candidate-features/practice/communication/components/AudioRecorder'), { loading: () => <div className=\"flex items-center justify-center p-8\"><div className=\"animate-pulse\">Loading...</div></div>, ssr: false });"
+  },
+  {
+   "file": "src/app/(interview)/communication/describe-situation/page.tsx",
+   "line": 32,
+   "before": "const AssessmentSidebar = dynamic(() => import('../components/AssessmentSidebar'), { loading: () => <div className=\"hidden h-full w-56 shrink-0 bg-gray-100 animate-pulse lg:block xl:w-60\" /> });",
+   "after": "const AssessmentSidebar = dynamic(() => import('@/modules/candidate-features/practice/communication/components/AssessmentSidebar'), { loading: () => <div className=\"hidden h-full w-56 shrink-0 bg-gray-100 animate-pulse lg:block xl:w-60\" /> });"
+  },
+  {
+   "file": "src/app/(interview)/communication/describe-situation/page.tsx",
+   "line": 33,
+   "before": "const SectionStartModal = dynamic(() => import('../components/SectionStartModal'), { loading: () => null });",
+   "after": "const SectionStartModal = dynamic(() => import('@/modules/candidate-features/practice/communication/components/SectionStartModal'), { loading: () => null });"
+  },
+  {
+   "file": "src/app/(interview)/communication/describe-situation/page.tsx",
+   "line": 34,
+   "before": "const AssessmentSummaryPanel = dynamic(() => import('../components/AssessmentSummaryPanel'), { loading: () => null, ssr: false });",
+   "after": "const AssessmentSummaryPanel = dynamic(() => import('@/modules/candidate-features/practice/communication/components/AssessmentSummaryPanel'), { loading: () => null, ssr: false });"
+  },
+  {
+   "file": "src/app/(interview)/communication/describe-situation/page.tsx",
+   "line": 35,
+   "before": "const QuestionProgressBar = dynamic(() => import('../components/QuestionProgressBar'), { loading: () => <div className=\"mb-3 h-12 shrink-0 rounded-xl border border-gray-200 bg-white animate-pulse\" /> });",
+   "after": "const QuestionProgressBar = dynamic(() => import('@/modules/candidate-features/practice/communication/components/QuestionProgressBar'), { loading: () => <div className=\"mb-3 h-12 shrink-0 rounded-xl border border-gray-200 bg-white animate-pulse\" /> });"
+  },
+  {
+   "file": "src/app/(interview)/communication/feedback/page.tsx",
+   "line": 5,
+   "before": "import { submitFinalReport } from '@/api/communicationApi';",
+   "after": "import { submitFinalReport } from '@/modules/candidate-features/practice/communicationApi';"
+  },
+  {
+   "file": "src/app/(interview)/communication/feedback/page.tsx",
+   "line": 6,
+   "before": "import { getProfile } from '@/api/userApi';",
+   "after": "import { getProfile } from '@/modules/candidate-features/profile/userApi';"
+  },
+  {
+   "file": "src/app/(interview)/communication/feedback/page.tsx",
+   "line": 9,
+   "before": "import logger from '@/lib/logger';",
+   "after": "import logger from '@/modules/foundation/logger/logger';"
+  },
+  {
+   "file": "src/app/(interview)/communication/jumbled-sentences/page.tsx",
+   "line": 10,
+   "before": "} from '@/api/communicationApi';",
+   "after": "} from '@/modules/candidate-features/practice/communicationApi';"
+  },
+  {
+   "file": "src/app/(interview)/communication/jumbled-sentences/page.tsx",
+   "line": 11,
+   "before": "import { saveTextAnswer } from '@/utils/audioUtils';",
+   "after": "import { saveTextAnswer } from '@/modules/assessment-runner/kit/audioUtils';"
+  },
+  {
+   "file": "src/app/(interview)/communication/jumbled-sentences/page.tsx",
+   "line": 12,
+   "before": "import logger from '@/lib/logger';",
+   "after": "import logger from '@/modules/foundation/logger/logger';"
+  },
+  {
+   "file": "src/app/(interview)/communication/jumbled-sentences/page.tsx",
+   "line": 13,
+   "before": "import { shouldShowSectionStartModal, useSectionQuestionNumber } from '../components/sectionResume';",
+   "after": "import { shouldShowSectionStartModal, useSectionQuestionNumber } from '@/modules/candidate-features/practice/communication/components/sectionResume';"
+  },
+  {
+   "file": "src/app/(interview)/communication/jumbled-sentences/page.tsx",
+   "line": 15,
+   "before": "const AssessmentSidebar = dynamic(() => import('../components/AssessmentSidebar'), {",
+   "after": "const AssessmentSidebar = dynamic(() => import('@/modules/candidate-features/practice/communication/components/AssessmentSidebar'), {"
+  },
+  {
+   "file": "src/app/(interview)/communication/jumbled-sentences/page.tsx",
+   "line": 18,
+   "before": "const SectionStartModal = dynamic(() => import('../components/SectionStartModal'), {",
+   "after": "const SectionStartModal = dynamic(() => import('@/modules/candidate-features/practice/communication/components/SectionStartModal'), {"
+  },
+  {
+   "file": "src/app/(interview)/communication/jumbled-sentences/page.tsx",
+   "line": 21,
+   "before": "const QuestionProgressBar = dynamic(() => import('../components/QuestionProgressBar'), {",
+   "after": "const QuestionProgressBar = dynamic(() => import('@/modules/candidate-features/practice/communication/components/QuestionProgressBar'), {"
+  },
+  {
+   "file": "src/app/(interview)/communication/layout.tsx",
+   "line": 3,
+   "before": "import { VideoRecordingProvider } from \"@/contexts/VideoRecordingContext\";",
+   "after": "import { VideoRecordingProvider } from \"@/modules/assessment-runner/kit/VideoRecordingContext\";"
+  },
+  {
+   "file": "src/app/(interview)/communication/layout.tsx",
+   "line": 4,
+   "before": "import { DashboardProvider } from \"@/contexts/DashboardContext\";",
+   "after": "import { DashboardProvider } from \"@/modules/b2c/dashboard/DashboardContext\";"
+  },
+  {
+   "file": "src/app/(interview)/communication/layout.tsx",
+   "line": 5,
+   "before": "import CommunicationHeader from \"./components/CommunicationHeader\";",
+   "after": "import CommunicationHeader from \"@/modules/candidate-features/practice/communication/components/CommunicationHeader\";"
+  },
+  {
+   "file": "src/app/(interview)/communication/layout.tsx",
+   "line": 6,
+   "before": "import LandingNavbar from \"@/app/(landing)/_components/LandingNavbar\";",
+   "after": "import LandingNavbar from \"@/modules/b2c/marketing/landing/LandingNavbar\";"
+  },
+  {
+   "file": "src/app/(interview)/communication/listen-and-correct/page.tsx",
+   "line": 11,
+   "before": "} from '@/api/communicationApi';",
+   "after": "} from '@/modules/candidate-features/practice/communicationApi';"
+  },
+  {
+   "file": "src/app/(interview)/communication/listen-and-correct/page.tsx",
+   "line": 12,
+   "before": "import logger from '@/lib/logger';",
+   "after": "import logger from '@/modules/foundation/logger/logger';"
+  },
+  {
+   "file": "src/app/(interview)/communication/listen-and-correct/page.tsx",
+   "line": 13,
+   "before": "import { validateAudioBlob, formatDuration, formatFileSize } from '@/utils/audioUtils';",
+   "after": "import { validateAudioBlob, formatDuration, formatFileSize } from '@/modules/assessment-runner/kit/audioUtils';"
+  },
+  {
+   "file": "src/app/(interview)/communication/listen-and-correct/page.tsx",
+   "line": 14,
+   "before": "import { shouldShowSectionStartModal, useSectionQuestionNumber } from '../components/sectionResume';",
+   "after": "import { shouldShowSectionStartModal, useSectionQuestionNumber } from '@/modules/candidate-features/practice/communication/components/sectionResume';"
+  },
+  {
+   "file": "src/app/(interview)/communication/listen-and-correct/page.tsx",
+   "line": 16,
+   "before": "const AudioRecorder = dynamic(() => import('../components/AudioRecorder'), { loading: () => <div className=\"flex items-center justify-center p-8\"><div className=\"animate-pulse\">Loading...</div></div>, ssr: false });",
+   "after": "const AudioRecorder = dynamic(() => import('@/modules/candidate-features/practice/communication/components/AudioRecorder'), { loading: () => <div className=\"flex items-center justify-center p-8\"><div className=\"animate-pulse\">Loading...</div></div>, ssr: false });"
+  },
+  {
+   "file": "src/app/(interview)/communication/listen-and-correct/page.tsx",
+   "line": 17,
+   "before": "const AssessmentSidebar = dynamic(() => import('../components/AssessmentSidebar'), { loading: () => <div className=\"hidden h-full w-56 shrink-0 bg-gray-100 animate-pulse lg:block xl:w-60\" /> });",
+   "after": "const AssessmentSidebar = dynamic(() => import('@/modules/candidate-features/practice/communication/components/AssessmentSidebar'), { loading: () => <div className=\"hidden h-full w-56 shrink-0 bg-gray-100 animate-pulse lg:block xl:w-60\" /> });"
+  },
+  {
+   "file": "src/app/(interview)/communication/listen-and-correct/page.tsx",
+   "line": 18,
+   "before": "const SectionStartModal = dynamic(() => import('../components/SectionStartModal'), { loading: () => null });",
+   "after": "const SectionStartModal = dynamic(() => import('@/modules/candidate-features/practice/communication/components/SectionStartModal'), { loading: () => null });"
+  },
+  {
+   "file": "src/app/(interview)/communication/listen-and-correct/page.tsx",
+   "line": 19,
+   "before": "const TextToSpeechPlayer = dynamic(() => import('../components/TextToSpeechPlayer'), { loading: () => <div className=\"animate-pulse p-4\">Loading...</div>, ssr: false });",
+   "after": "const TextToSpeechPlayer = dynamic(() => import('@/modules/candidate-features/practice/communication/components/TextToSpeechPlayer'), { loading: () => <div className=\"animate-pulse p-4\">Loading...</div>, ssr: false });"
+  },
+  {
+   "file": "src/app/(interview)/communication/listen-and-correct/page.tsx",
+   "line": 20,
+   "before": "const QuestionProgressBar = dynamic(() => import('../components/QuestionProgressBar'), { loading: () => <div className=\"mb-3 h-12 shrink-0 rounded-xl border border-gray-200 bg-white animate-pulse\" /> });",
+   "after": "const QuestionProgressBar = dynamic(() => import('@/modules/candidate-features/practice/communication/components/QuestionProgressBar'), { loading: () => <div className=\"mb-3 h-12 shrink-0 rounded-xl border border-gray-200 bg-white animate-pulse\" /> });"
+  },
+  {
+   "file": "src/app/(interview)/communication/listen-and-repeat/page.tsx",
+   "line": 11,
+   "before": "} from '@/api/communicationApi';",
+   "after": "} from '@/modules/candidate-features/practice/communicationApi';"
+  },
+  {
+   "file": "src/app/(interview)/communication/listen-and-repeat/page.tsx",
+   "line": 12,
+   "before": "import logger from '@/lib/logger';",
+   "after": "import logger from '@/modules/foundation/logger/logger';"
+  },
+  {
+   "file": "src/app/(interview)/communication/listen-and-repeat/page.tsx",
+   "line": 13,
+   "before": "import { validateAudioBlob, formatDuration, formatFileSize } from '@/utils/audioUtils';",
+   "after": "import { validateAudioBlob, formatDuration, formatFileSize } from '@/modules/assessment-runner/kit/audioUtils';"
+  },
+  {
+   "file": "src/app/(interview)/communication/listen-and-repeat/page.tsx",
+   "line": 14,
+   "before": "import { shouldShowSectionStartModal, useSectionQuestionNumber } from '../components/sectionResume';",
+   "after": "import { shouldShowSectionStartModal, useSectionQuestionNumber } from '@/modules/candidate-features/practice/communication/components/sectionResume';"
+  },
+  {
+   "file": "src/app/(interview)/communication/listen-and-repeat/page.tsx",
+   "line": 17,
+   "before": "const AudioRecorder = dynamic(() => import('../components/AudioRecorder'), {",
+   "after": "const AudioRecorder = dynamic(() => import('@/modules/candidate-features/practice/communication/components/AudioRecorder'), {"
+  },
+  {
+   "file": "src/app/(interview)/communication/listen-and-repeat/page.tsx",
+   "line": 22,
+   "before": "const AssessmentSidebar = dynamic(() => import('../components/AssessmentSidebar'), {",
+   "after": "const AssessmentSidebar = dynamic(() => import('@/modules/candidate-features/practice/communication/components/AssessmentSidebar'), {"
+  },
+  {
+   "file": "src/app/(interview)/communication/listen-and-repeat/page.tsx",
+   "line": 26,
+   "before": "const TextToSpeechPlayer = dynamic(() => import('../components/TextToSpeechPlayer'), {",
+   "after": "const TextToSpeechPlayer = dynamic(() => import('@/modules/candidate-features/practice/communication/components/TextToSpeechPlayer'), {"
+  },
+  {
+   "file": "src/app/(interview)/communication/listen-and-repeat/page.tsx",
+   "line": 31,
+   "before": "const SectionStartModal = dynamic(() => import('../components/SectionStartModal'), {",
+   "after": "const SectionStartModal = dynamic(() => import('@/modules/candidate-features/practice/communication/components/SectionStartModal'), {"
+  },
+  {
+   "file": "src/app/(interview)/communication/listen-and-repeat/page.tsx",
+   "line": 35,
+   "before": "const QuestionProgressBar = dynamic(() => import('../components/QuestionProgressBar'), { loading: () => <div className=\"mb-3 h-12 shrink-0 rounded-xl border border-gray-200 bg-white animate-pulse\" /> });",
+   "after": "const QuestionProgressBar = dynamic(() => import('@/modules/candidate-features/practice/communication/components/QuestionProgressBar'), { loading: () => <div className=\"mb-3 h-12 shrink-0 rounded-xl border border-gray-200 bg-white animate-pulse\" /> });"
+  },
+  {
+   "file": "src/app/(interview)/communication/page.tsx",
+   "line": 6,
+   "before": "import SignUpModal from '@/components/SignUpModal';",
+   "after": "import SignUpModal from '@/modules/foundation/session-ui/SignUpModal';"
+  },
+  {
+   "file": "src/app/(interview)/communication/page.tsx",
+   "line": 7,
+   "before": "import { sanitizeAuthRedirect } from '@/lib/authRedirect';",
+   "after": "import { sanitizeAuthRedirect } from '@/modules/foundation/session/authRedirect';"
+  },
+  {
+   "file": "src/app/(interview)/communication/report/page.tsx",
+   "line": 5,
+   "before": "import { downloadReportPdf } from '@/api/communicationApi';",
+   "after": "import { downloadReportPdf } from '@/modules/candidate-features/practice/communicationApi';"
+  },
+  {
+   "file": "src/app/(interview)/communication/report/page.tsx",
+   "line": 6,
+   "before": "import { getProfile } from '@/api/userApi';",
+   "after": "import { getProfile } from '@/modules/candidate-features/profile/userApi';"
+  },
+  {
+   "file": "src/app/(interview)/communication/report/page.tsx",
+   "line": 9,
+   "before": "import logger from '@/lib/logger';",
+   "after": "import logger from '@/modules/foundation/logger/logger';"
+  },
+  {
+   "file": "src/app/(interview)/communication/sections/page.tsx",
+   "line": 5,
+   "before": "import { startSession } from '@/api/communicationApi';",
+   "after": "import { startSession } from '@/modules/candidate-features/practice/communicationApi';"
+  },
+  {
+   "file": "src/app/(interview)/communication/sections/page.tsx",
+   "line": 6,
+   "before": "import { useVideoRecording } from '@/contexts/VideoRecordingContext';",
+   "after": "import { useVideoRecording } from '@/modules/assessment-runner/kit/VideoRecordingContext';"
+  },
+  {
+   "file": "src/app/(interview)/communication/sections/page.tsx",
+   "line": 7,
+   "before": "import logger from '@/lib/logger';",
+   "after": "import logger from '@/modules/foundation/logger/logger';"
+  },
+  {
+   "file": "src/app/(interview)/communication/see-and-repeat/page.tsx",
+   "line": 11,
+   "before": "} from '@/api/communicationApi';",
+   "after": "} from '@/modules/candidate-features/practice/communicationApi';"
+  },
+  {
+   "file": "src/app/(interview)/communication/see-and-repeat/page.tsx",
+   "line": 12,
+   "before": "import logger from '@/lib/logger';",
+   "after": "import logger from '@/modules/foundation/logger/logger';"
+  },
+  {
+   "file": "src/app/(interview)/communication/see-and-repeat/page.tsx",
+   "line": 13,
+   "before": "import { validateAudioBlob, formatDuration, formatFileSize } from '@/utils/audioUtils';",
+   "after": "import { validateAudioBlob, formatDuration, formatFileSize } from '@/modules/assessment-runner/kit/audioUtils';"
+  },
+  {
+   "file": "src/app/(interview)/communication/see-and-repeat/page.tsx",
+   "line": 14,
+   "before": "import { shouldShowSectionStartModal, useSectionQuestionNumber } from '../components/sectionResume';",
+   "after": "import { shouldShowSectionStartModal, useSectionQuestionNumber } from '@/modules/candidate-features/practice/communication/components/sectionResume';"
+  },
+  {
+   "file": "src/app/(interview)/communication/see-and-repeat/page.tsx",
+   "line": 17,
+   "before": "const AudioRecorder = dynamic(() => import('../components/AudioRecorder'), {",
+   "after": "const AudioRecorder = dynamic(() => import('@/modules/candidate-features/practice/communication/components/AudioRecorder'), {"
+  },
+  {
+   "file": "src/app/(interview)/communication/see-and-repeat/page.tsx",
+   "line": 26,
+   "before": "const AssessmentSidebar = dynamic(() => import('../components/AssessmentSidebar'), {",
+   "after": "const AssessmentSidebar = dynamic(() => import('@/modules/candidate-features/practice/communication/components/AssessmentSidebar'), {"
+  },
+  {
+   "file": "src/app/(interview)/communication/see-and-repeat/page.tsx",
+   "line": 30,
+   "before": "const SectionStartModal = dynamic(() => import('../components/SectionStartModal'), {",
+   "after": "const SectionStartModal = dynamic(() => import('@/modules/candidate-features/practice/communication/components/SectionStartModal'), {"
+  },
+  {
+   "file": "src/app/(interview)/communication/see-and-repeat/page.tsx",
+   "line": 34,
+   "before": "const QuestionProgressBar = dynamic(() => import('../components/QuestionProgressBar'), {",
+   "after": "const QuestionProgressBar = dynamic(() => import('@/modules/candidate-features/practice/communication/components/QuestionProgressBar'), {"
+  },
+  {
+   "file": "src/app/(interview)/communication/sentence-completion/page.tsx",
+   "line": 10,
+   "before": "} from '@/api/communicationApi';",
+   "after": "} from '@/modules/candidate-features/practice/communicationApi';"
+  },
+  {
+   "file": "src/app/(interview)/communication/sentence-completion/page.tsx",
+   "line": 11,
+   "before": "import { saveTextAnswer } from '@/utils/audioUtils';",
+   "after": "import { saveTextAnswer } from '@/modules/assessment-runner/kit/audioUtils';"
+  },
+  {
+   "file": "src/app/(interview)/communication/sentence-completion/page.tsx",
+   "line": 12,
+   "before": "import logger from '@/lib/logger';",
+   "after": "import logger from '@/modules/foundation/logger/logger';"
+  },
+  {
+   "file": "src/app/(interview)/communication/sentence-completion/page.tsx",
+   "line": 13,
+   "before": "import { shouldShowSectionStartModal, useSectionQuestionNumber } from '../components/sectionResume';",
+   "after": "import { shouldShowSectionStartModal, useSectionQuestionNumber } from '@/modules/candidate-features/practice/communication/components/sectionResume';"
+  },
+  {
+   "file": "src/app/(interview)/communication/sentence-completion/page.tsx",
+   "line": 15,
+   "before": "const AssessmentSidebar = dynamic(() => import('../components/AssessmentSidebar'), { loading: () => <div className=\"hidden h-full w-56 shrink-0 bg-gray-100 animate-pulse lg:block xl:w-60\" /> });",
+   "after": "const AssessmentSidebar = dynamic(() => import('@/modules/candidate-features/practice/communication/components/AssessmentSidebar'), { loading: () => <div className=\"hidden h-full w-56 shrink-0 bg-gray-100 animate-pulse lg:block xl:w-60\" /> });"
+  },
+  {
+   "file": "src/app/(interview)/communication/sentence-completion/page.tsx",
+   "line": 16,
+   "before": "const SectionStartModal = dynamic(() => import('../components/SectionStartModal'), { loading: () => null });",
+   "after": "const SectionStartModal = dynamic(() => import('@/modules/candidate-features/practice/communication/components/SectionStartModal'), { loading: () => null });"
+  },
+  {
+   "file": "src/app/(interview)/communication/sentence-completion/page.tsx",
+   "line": 17,
+   "before": "const QuestionProgressBar = dynamic(() => import('../components/QuestionProgressBar'), { loading: () => <div className=\"mb-3 h-12 shrink-0 rounded-xl border border-gray-200 bg-white animate-pulse\" /> });",
+   "after": "const QuestionProgressBar = dynamic(() => import('@/modules/candidate-features/practice/communication/components/QuestionProgressBar'), { loading: () => <div className=\"mb-3 h-12 shrink-0 rounded-xl border border-gray-200 bg-white animate-pulse\" /> });"
+  },
+  {
+   "file": "src/app/(interview)/communication/start/page.tsx",
+   "line": 5,
+   "before": "import { generateTest } from '@/api/communicationApi';",
+   "after": "import { generateTest } from '@/modules/candidate-features/practice/communicationApi';"
+  },
+  {
+   "file": "src/app/(interview)/communication/start/page.tsx",
+   "line": 6,
+   "before": "import { getProfile } from '@/api/userApi';",
+   "after": "import { getProfile } from '@/modules/candidate-features/profile/userApi';"
+  },
+  {
+   "file": "src/app/(interview)/communication/start/page.tsx",
+   "line": 7,
+   "before": "import { clearAllAudioRecordings } from '@/utils/audioUtils';",
+   "after": "import { clearAllAudioRecordings } from '@/modules/assessment-runner/kit/audioUtils';"
+  },
+  {
+   "file": "src/app/(interview)/communication/start/page.tsx",
+   "line": 8,
+   "before": "import { useVideoRecording } from '@/contexts/VideoRecordingContext';",
+   "after": "import { useVideoRecording } from '@/modules/assessment-runner/kit/VideoRecordingContext';"
+  },
+  {
+   "file": "src/app/(interview)/communication/start/page.tsx",
+   "line": 9,
+   "before": "import logger from '@/lib/logger';",
+   "after": "import logger from '@/modules/foundation/logger/logger';"
+  },
+  {
+   "file": "src/app/(interview)/communication/story-listen-facts/page.tsx",
+   "line": 10,
+   "before": "} from '@/api/communicationApi';",
+   "after": "} from '@/modules/candidate-features/practice/communicationApi';"
+  },
+  {
+   "file": "src/app/(interview)/communication/story-listen-facts/page.tsx",
+   "line": 11,
+   "before": "import { saveTextAnswer } from '@/utils/audioUtils';",
+   "after": "import { saveTextAnswer } from '@/modules/assessment-runner/kit/audioUtils';"
+  },
+  {
+   "file": "src/app/(interview)/communication/story-listen-facts/page.tsx",
+   "line": 12,
+   "before": "import { getSectionRoute } from '@/utils/sectionRouter';",
+   "after": "import { getSectionRoute } from '@/modules/candidate-features/resume-core/sectionRouter';"
+  },
+  {
+   "file": "src/app/(interview)/communication/story-listen-facts/page.tsx",
+   "line": 13,
+   "before": "import logger from '@/lib/logger';",
+   "after": "import logger from '@/modules/foundation/logger/logger';"
+  },
+  {
+   "file": "src/app/(interview)/communication/story-listen-facts/page.tsx",
+   "line": 14,
+   "before": "import { shouldShowSectionStartModal, useSectionQuestionNumber } from '../components/sectionResume';",
+   "after": "import { shouldShowSectionStartModal, useSectionQuestionNumber } from '@/modules/candidate-features/practice/communication/components/sectionResume';"
+  },
+  {
+   "file": "src/app/(interview)/communication/story-listen-facts/page.tsx",
+   "line": 16,
+   "before": "const TextToSpeechPlayer = dynamic(() => import('../components/TextToSpeechPlayer'), { loading: () => <div className=\"animate-pulse p-4\">Loading...</div>, ssr: false });",
+   "after": "const TextToSpeechPlayer = dynamic(() => import('@/modules/candidate-features/practice/communication/components/TextToSpeechPlayer'), { loading: () => <div className=\"animate-pulse p-4\">Loading...</div>, ssr: false });"
+  },
+  {
+   "file": "src/app/(interview)/communication/story-listen-facts/page.tsx",
+   "line": 17,
+   "before": "const AssessmentSidebar = dynamic(() => import('../components/AssessmentSidebar'), { loading: () => <div className=\"hidden h-full w-56 shrink-0 bg-gray-100 animate-pulse lg:block xl:w-60\" /> });",
+   "after": "const AssessmentSidebar = dynamic(() => import('@/modules/candidate-features/practice/communication/components/AssessmentSidebar'), { loading: () => <div className=\"hidden h-full w-56 shrink-0 bg-gray-100 animate-pulse lg:block xl:w-60\" /> });"
+  },
+  {
+   "file": "src/app/(interview)/communication/story-listen-facts/page.tsx",
+   "line": 18,
+   "before": "const SectionStartModal = dynamic(() => import('../components/SectionStartModal'), { loading: () => null });",
+   "after": "const SectionStartModal = dynamic(() => import('@/modules/candidate-features/practice/communication/components/SectionStartModal'), { loading: () => null });"
+  },
+  {
+   "file": "src/app/(interview)/communication/story-listen-facts/page.tsx",
+   "line": 19,
+   "before": "const QuestionProgressBar = dynamic(() => import('../components/QuestionProgressBar'), { loading: () => <div className=\"mb-3 h-12 shrink-0 rounded-xl border border-gray-200 bg-white animate-pulse\" /> });",
+   "after": "const QuestionProgressBar = dynamic(() => import('@/modules/candidate-features/practice/communication/components/QuestionProgressBar'), { loading: () => <div className=\"mb-3 h-12 shrink-0 rounded-xl border border-gray-200 bg-white animate-pulse\" /> });"
+  },
+  {
+   "file": "src/app/(interview)/mock-interview/history/page.tsx",
+   "line": 3,
+   "before": "import { PageHeading, PanelHeading } from \"../_components/MockUI\";",
+   "after": "import { PageHeading, PanelHeading } from \"@/modules/candidate-features/practice/mock-interview/_components/MockUI\";"
+  },
+  {
+   "file": "src/app/(interview)/mock-interview/history/page.tsx",
+   "line": 6,
+   "before": "import { getLiveHistory, getReport, LiveSession, ReportResponse } from \"@/api/mockInterviewApi\";",
+   "after": "import { getLiveHistory, getReport, LiveSession, ReportResponse } from \"@/modules/candidate-features/practice/mockInterviewApi\";"
+  },
+  {
+   "file": "src/app/(interview)/mock-interview/history/page.tsx",
+   "line": 7,
+   "before": "import { useMockInterview } from \"../_context/MockInterviewContext\";",
+   "after": "import { useMockInterview } from \"@/modules/candidate-features/practice/mock-interview/_context/MockInterviewContext\";"
+  },
+  {
+   "file": "src/app/(interview)/mock-interview/history/page.tsx",
+   "line": 8,
+   "before": "import { normalizeOverallScore } from \"../_lib/reportScores\";",
+   "after": "import { normalizeOverallScore } from \"@/modules/candidate-features/practice/mock-interview/_lib/reportScores\";"
+  },
+  {
+   "file": "src/app/(interview)/mock-interview/layout.tsx",
+   "line": 4,
+   "before": "import MockSidebar from \"./_components/MockSidebar\";",
+   "after": "import MockSidebar from \"@/modules/candidate-features/practice/mock-interview/_components/MockSidebar\";"
+  },
+  {
+   "file": "src/app/(interview)/mock-interview/layout.tsx",
+   "line": 5,
+   "before": "import { MockInterviewProvider } from \"./_context/MockInterviewContext\";",
+   "after": "import { MockInterviewProvider } from \"@/modules/candidate-features/practice/mock-interview/_context/MockInterviewContext\";"
+  },
+  {
+   "file": "src/app/(interview)/mock-interview/live/[sessionId]/page.tsx",
+   "line": 14,
+   "before": "} from \"@/api/mockInterviewApi\";",
+   "after": "} from \"@/modules/candidate-features/practice/mockInterviewApi\";"
+  },
+  {
+   "file": "src/app/(interview)/mock-interview/live/[sessionId]/page.tsx",
+   "line": 20,
+   "before": "import { MOCK_INTERVIEWERS, isValidInterviewerIndex, pickInterviewerIndex } from \"../../_lib/interviewers\";",
+   "after": "import { MOCK_INTERVIEWERS, isValidInterviewerIndex, pickInterviewerIndex } from \"@/modules/candidate-features/practice/mock-interview/_lib/interviewers\";"
+  },
+  {
+   "file": "src/app/(interview)/mock-interview/live/[sessionId]/page.tsx",
+   "line": 21,
+   "before": "import type { MockInterviewer } from \"../../_lib/interviewers\";",
+   "after": "import type { MockInterviewer } from \"@/modules/candidate-features/practice/mock-interview/_lib/interviewers\";"
+  },
+  {
+   "file": "src/app/(interview)/mock-interview/live/[sessionId]/page.tsx",
+   "line": 22,
+   "before": "import { useMockInterview } from \"../../_context/MockInterviewContext\";",
+   "after": "import { useMockInterview } from \"@/modules/candidate-features/practice/mock-interview/_context/MockInterviewContext\";"
+  },
+  {
+   "file": "src/app/(interview)/mock-interview/live/[sessionId]/page.tsx",
+   "line": 23,
+   "before": "import { decideAvatarStart, interviewerAudioIdle, mountOwnAvatar, unmountOwnAvatar, micRmsToLevel, ownAvatarAudioDelaySec, type OwnAvatarApi } from \"../../_lib/ownAvatar\";",
+   "after": "import { decideAvatarStart, interviewerAudioIdle, mountOwnAvatar, unmountOwnAvatar, micRmsToLevel, ownAvatarAudioDelaySec, type OwnAvatarApi } from \"@/modules/candidate-features/practice/mock-interview/_lib/ownAvatar\";"
+  },
+  {
+   "file": "src/app/(interview)/mock-interview/live/[sessionId]/page.tsx",
+   "line": 24,
+   "before": "import { createProctoringFeed, type ProctoringFeed } from \"../../_lib/proctoringFeed\";",
+   "after": "import { createProctoringFeed, type ProctoringFeed } from \"@/modules/candidate-features/practice/mock-interview/_lib/proctoringFeed\";"
+  },
+  {
+   "file": "src/app/(interview)/mock-interview/live/[sessionId]/page.tsx",
+   "line": 25,
+   "before": "import { CodingTransition } from \"@/components/interview/CodingTransition\";",
+   "after": "import { CodingTransition } from \"@/modules/assessment-runner/kit/CodingTransition\";"
+  },
+  {
+   "file": "src/app/(interview)/mock-interview/live/[sessionId]/page.tsx",
+   "line": 26,
+   "before": "import { CodingStep, type CodeGraded, type FollowupGraded } from \"@/components/interview/CodingStep\";",
+   "after": "import { CodingStep, type CodeGraded, type FollowupGraded } from \"@/modules/assessment-runner/kit/CodingStep\";"
+  },
+  {
+   "file": "src/app/(interview)/mock-interview/live/page.tsx",
+   "line": 4,
+   "before": "import { PageHeading } from \"../_components/MockUI\";",
+   "after": "import { PageHeading } from \"@/modules/candidate-features/practice/mock-interview/_components/MockUI\";"
+  },
+  {
+   "file": "src/app/(interview)/mock-interview/live/page.tsx",
+   "line": 5,
+   "before": "import { OwnAvatarChoice } from \"../_components/OwnAvatarChoice\";",
+   "after": "import { OwnAvatarChoice } from \"@/modules/candidate-features/practice/mock-interview/_components/OwnAvatarChoice\";"
+  },
+  {
+   "file": "src/app/(interview)/mock-interview/live/page.tsx",
+   "line": 8,
+   "before": "import { MOCK_INTERVIEWERS, pickRandomInterviewerIndex } from \"../_lib/interviewers\";",
+   "after": "import { MOCK_INTERVIEWERS, pickRandomInterviewerIndex } from \"@/modules/candidate-features/practice/mock-interview/_lib/interviewers\";"
+  },
+  {
+   "file": "src/app/(interview)/mock-interview/live/page.tsx",
+   "line": 9,
+   "before": "import { getParsedResumes, parseResume } from \"@/api/parserApi\";",
+   "after": "import { getParsedResumes, parseResume } from \"@/modules/candidate-features/resume-core/parserApi\";"
+  },
+  {
+   "file": "src/app/(interview)/mock-interview/live/page.tsx",
+   "line": 10,
+   "before": "import { getAllResumesUnified } from \"@/api/resumeApi\";",
+   "after": "import { getAllResumesUnified } from \"@/modules/candidate-features/resume-core/resumeApi\";"
+  },
+  {
+   "file": "src/app/(interview)/mock-interview/live/preview/page.tsx",
+   "line": 7,
+   "before": "import { MOCK_INTERVIEWERS } from \"../../_lib/interviewers\";",
+   "after": "import { MOCK_INTERVIEWERS } from \"@/modules/candidate-features/practice/mock-interview/_lib/interviewers\";"
+  },
+  {
+   "file": "src/app/(interview)/mock-interview/live/preview/page.tsx",
+   "line": 8,
+   "before": "import { isMockInterviewPreviewEnabled } from \"../../_lib/livePreview\";",
+   "after": "import { isMockInterviewPreviewEnabled } from \"@/modules/candidate-features/practice/mock-interview/_lib/livePreview\";"
+  },
+  {
+   "file": "src/app/(interview)/mock-interview/live/starting/page.tsx",
+   "line": 5,
+   "before": "import { createLiveSession } from \"@/api/mockInterviewApi\";",
+   "after": "import { createLiveSession } from \"@/modules/candidate-features/practice/mockInterviewApi\";"
+  },
+  {
+   "file": "src/app/(interview)/mock-interview/live/starting/page.tsx",
+   "line": 6,
+   "before": "import { getInterviewerByIndex } from \"../../_lib/interviewers\";",
+   "after": "import { getInterviewerByIndex } from \"@/modules/candidate-features/practice/mock-interview/_lib/interviewers\";"
+  },
+  {
+   "file": "src/app/(interview)/mock-interview/live/starting/page.tsx",
+   "line": 7,
+   "before": "import { useMockInterview } from \"../../_context/MockInterviewContext\";",
+   "after": "import { useMockInterview } from \"@/modules/candidate-features/practice/mock-interview/_context/MockInterviewContext\";"
+  },
+  {
+   "file": "src/app/(interview)/mock-interview/page.tsx",
+   "line": 7,
+   "before": "import LandingNavbar from \"@/app/(landing)/_components/LandingNavbar\";",
+   "after": "import LandingNavbar from \"@/modules/b2c/marketing/landing/LandingNavbar\";"
+  },
+  {
+   "file": "src/app/(interview)/mock-interview/page.tsx",
+   "line": 8,
+   "before": "import SignUpModal from \"@/components/SignUpModal\";",
+   "after": "import SignUpModal from \"@/modules/foundation/session-ui/SignUpModal\";"
+  },
+  {
+   "file": "src/app/(interview)/mock-interview/page.tsx",
+   "line": 9,
+   "before": "import { useAuth } from \"@/hooks/useAuth\";",
+   "after": "import { useAuth } from \"@/modules/foundation/session-ui/useAuth\";"
+  },
+  {
+   "file": "src/app/(interview)/mock-interview/readiness/page.tsx",
+   "line": 3,
+   "before": "import { PageHeading } from \"../_components/MockUI\";",
+   "after": "import { PageHeading } from \"@/modules/candidate-features/practice/mock-interview/_components/MockUI\";"
+  },
+  {
+   "file": "src/app/(interview)/mock-interview/readiness/page.tsx",
+   "line": 15,
+   "before": "import { getReadiness, ReadinessResponse } from \"@/api/mockInterviewApi\";",
+   "after": "import { getReadiness, ReadinessResponse } from \"@/modules/candidate-features/practice/mockInterviewApi\";"
+  },
+  {
+   "file": "src/app/(interview)/mock-interview/readiness/page.tsx",
+   "line": 16,
+   "before": "import { useMockInterview } from \"../_context/MockInterviewContext\";",
+   "after": "import { useMockInterview } from \"@/modules/candidate-features/practice/mock-interview/_context/MockInterviewContext\";"
+  },
+  {
+   "file": "src/app/(interview)/mock-interview/report/[sessionId]/page.tsx",
+   "line": 3,
+   "before": "import { PageHeading, PanelHeading } from \"../../_components/MockUI\";",
+   "after": "import { PageHeading, PanelHeading } from \"@/modules/candidate-features/practice/mock-interview/_components/MockUI\";"
+  },
+  {
+   "file": "src/app/(interview)/mock-interview/report/[sessionId]/page.tsx",
+   "line": 6,
+   "before": "import { getReport, downloadReportPdf, ReportResponse, ReportAnswer } from \"@/api/mockInterviewApi\";",
+   "after": "import { getReport, downloadReportPdf, ReportResponse, ReportAnswer } from \"@/modules/candidate-features/practice/mockInterviewApi\";"
+  },
+  {
+   "file": "src/app/(interview)/mock-interview/report/[sessionId]/page.tsx",
+   "line": 7,
+   "before": "import { QUESTION_SCORE_TICKS, getFocusDimension, getReportDimensions, humanize, mapCompetencyScores, normalizeOverallScore, type ReportDimension } from \"../../_lib/reportScores\";",
+   "after": "import { QUESTION_SCORE_TICKS, getFocusDimension, getReportDimensions, humanize, mapCompetencyScores, normalizeOverallScore, type ReportDimension } from \"@/modules/candidate-features/practice/mock-interview/_lib/reportScores\";"
+  },
+  {
+   "file": "src/app/(interview)/mock-interview/report/[sessionId]/page.tsx",
+   "line": 32,
+   "before": "import { CodingPerformanceSection } from \"@/components/interview/CodingPerformanceSection\";",
+   "after": "import { CodingPerformanceSection } from \"@/modules/assessment-runner/kit/CodingPerformanceSection\";"
+  },
+  {
+   "file": "src/app/(interview)/mock-interview/report/[sessionId]/page.tsx",
+   "line": 33,
+   "before": "import type { CodingRoundData } from \"@/components/interview/CodingPerformanceSection\";",
+   "after": "import type { CodingRoundData } from \"@/modules/assessment-runner/kit/CodingPerformanceSection\";"
+  },
+  {
+   "file": "src/app/(interview)/mock-interview/report/[sessionId]/page.tsx",
+   "line": 34,
+   "before": "import type { ScoreBreakdown } from \"@/app/coding-test/_lib/types\";",
+   "after": "import type { ScoreBreakdown } from \"@/modules/assessment-runner/coding/types\";"
+  },
+  {
+   "file": "src/app/(interview)/mock-test/[id]/page.tsx",
+   "line": 8,
+   "before": "import { resolveCompanyId, resolveCompanyInfo, sectionConfigFor, CATEGORY_SUBCATEGORIES, parseSubcategoriesParam } from '@/lib/mockTestConstants';",
+   "after": "import { resolveCompanyId, resolveCompanyInfo, sectionConfigFor, CATEGORY_SUBCATEGORIES, parseSubcategoriesParam } from '@/modules/candidate-features/practice/mockTestConstants';"
+  },
+  {
+   "file": "src/app/(interview)/mock-test/[id]/page.tsx",
+   "line": 9,
+   "before": "import { addSeenQuestionIds } from '@/utils/seenQuestionIds';",
+   "after": "import { addSeenQuestionIds } from '@/modules/candidate-features/practice/seenQuestionIds';"
+  },
+  {
+   "file": "src/app/(interview)/mock-test/[id]/page.tsx",
+   "line": 10,
+   "before": "import { useAttemptRecorder } from '@/hooks/useAttemptRecorder';",
+   "after": "import { useAttemptRecorder } from '@/modules/assessment-runner/kit/useAttemptRecorder';"
+  },
+  {
+   "file": "src/app/(interview)/mock-test/[id]/page.tsx",
+   "line": 27,
+   "before": "import { isAiServiceUnavailable } from '@/lib/http';",
+   "after": "import { isAiServiceUnavailable } from '@/modules/foundation/http/http';"
+  },
+  {
+   "file": "src/app/(interview)/mock-test/browse/page.tsx",
+   "line": 6,
+   "before": "import HighlightBox from '../_components/HighlightBox';",
+   "after": "import HighlightBox from '@/modules/candidate-features/practice/mock-test/_components/HighlightBox';"
+  },
+  {
+   "file": "src/app/(interview)/mock-test/browse/page.tsx",
+   "line": 23,
+   "before": "import { resolveCompanyInfo, isSameCompany, STANDARD_TEST_TOTALS, resolveResumeRoute, companyRowAttempts, collapseByCompany } from '@/lib/mockTestConstants';",
+   "after": "import { resolveCompanyInfo, isSameCompany, STANDARD_TEST_TOTALS, resolveResumeRoute, companyRowAttempts, collapseByCompany } from '@/modules/candidate-features/practice/mockTestConstants';"
+  },
+  {
+   "file": "src/app/(interview)/mock-test/company/[id]/page.tsx",
+   "line": 12,
+   "before": "import { checkCredits } from '@/api/creditsApi';",
+   "after": "import { checkCredits } from '@/modules/b2c/billing/creditsApi';"
+  },
+  {
+   "file": "src/app/(interview)/mock-test/company/[id]/page.tsx",
+   "line": 13,
+   "before": "import LoadingScreen from '../../_components/LoadingScreen';",
+   "after": "import LoadingScreen from '@/modules/candidate-features/practice/mock-test/_components/LoadingScreen';"
+  },
+  {
+   "file": "src/app/(interview)/mock-test/company/[id]/page.tsx",
+   "line": 14,
+   "before": "import HighlightBox from '../../_components/HighlightBox';",
+   "after": "import HighlightBox from '@/modules/candidate-features/practice/mock-test/_components/HighlightBox';"
+  },
+  {
+   "file": "src/app/(interview)/mock-test/company/[id]/page.tsx",
+   "line": 15,
+   "before": "import { resolveCompanyInfo, sectionConfigFor, STANDARD_TEST_TOTALS } from '@/lib/mockTestConstants';",
+   "after": "import { resolveCompanyInfo, sectionConfigFor, STANDARD_TEST_TOTALS } from '@/modules/candidate-features/practice/mockTestConstants';"
+  },
+  {
+   "file": "src/app/(interview)/mock-test/custom/page.tsx",
+   "line": 6,
+   "before": "import { checkCredits } from '@/api/creditsApi';",
+   "after": "import { checkCredits } from '@/modules/b2c/billing/creditsApi';"
+  },
+  {
+   "file": "src/app/(interview)/mock-test/custom/page.tsx",
+   "line": 7,
+   "before": "import { CATEGORY_SUBCATEGORIES } from '@/lib/mockTestConstants';",
+   "after": "import { CATEGORY_SUBCATEGORIES } from '@/modules/candidate-features/practice/mockTestConstants';"
+  },
+  {
+   "file": "src/app/(interview)/mock-test/history/page.tsx",
+   "line": 8,
+   "before": "import { toTestRouteSlug } from '@/lib/mockTestConstants';",
+   "after": "import { toTestRouteSlug } from '@/modules/candidate-features/practice/mockTestConstants';"
+  },
+  {
+   "file": "src/app/(interview)/mock-test/history/page.tsx",
+   "line": 9,
+   "before": "import LoadingScreen from '../_components/LoadingScreen';",
+   "after": "import LoadingScreen from '@/modules/candidate-features/practice/mock-test/_components/LoadingScreen';"
+  },
+  {
+   "file": "src/app/(interview)/mock-test/history/page.tsx",
+   "line": 10,
+   "before": "import HighlightBox from '../_components/HighlightBox';",
+   "after": "import HighlightBox from '@/modules/candidate-features/practice/mock-test/_components/HighlightBox';"
+  },
+  {
+   "file": "src/app/(interview)/mock-test/instructions/page.tsx",
+   "line": 6,
+   "before": "import { STANDARD_TEST_TOTALS } from '@/lib/mockTestConstants';",
+   "after": "import { STANDARD_TEST_TOTALS } from '@/modules/candidate-features/practice/mockTestConstants';"
+  },
+  {
+   "file": "src/app/(interview)/mock-test/layout.tsx",
+   "line": 21,
+   "before": "import MockTestSidebar from './_components/MockTestSidebar';",
+   "after": "import MockTestSidebar from '@/modules/candidate-features/practice/mock-test/_components/MockTestSidebar';"
+  },
+  {
+   "file": "src/app/(interview)/mock-test/leaderboard/page.tsx",
+   "line": 8,
+   "before": "import { getProfile, UserProfile } from '@/api/userApi';",
+   "after": "import { getProfile, UserProfile } from '@/modules/candidate-features/profile/userApi';"
+  },
+  {
+   "file": "src/app/(interview)/mock-test/leaderboard/page.tsx",
+   "line": 9,
+   "before": "import LoadingScreen from '../_components/LoadingScreen';",
+   "after": "import LoadingScreen from '@/modules/candidate-features/practice/mock-test/_components/LoadingScreen';"
+  },
+  {
+   "file": "src/app/(interview)/mock-test/leaderboard/page.tsx",
+   "line": 10,
+   "before": "import HighlightBox from '../_components/HighlightBox';",
+   "after": "import HighlightBox from '@/modules/candidate-features/practice/mock-test/_components/HighlightBox';"
+  },
+  {
+   "file": "src/app/(interview)/mock-test/leaderboard/page.tsx",
+   "line": 11,
+   "before": "import MockTestLeaderboardConsentToggle from '../_components/MockTestLeaderboardConsentToggle';",
+   "after": "import MockTestLeaderboardConsentToggle from '@/modules/candidate-features/practice/mock-test/_components/MockTestLeaderboardConsentToggle';"
+  },
+  {
+   "file": "src/app/(interview)/mock-test/results/[id]/page.tsx",
+   "line": 11,
+   "before": "import { resolveCompanyInfo, resolveCompanyId, toTestRouteSlug } from '@/lib/mockTestConstants';",
+   "after": "import { resolveCompanyInfo, resolveCompanyId, toTestRouteSlug } from '@/modules/candidate-features/practice/mockTestConstants';"
+  },
+  {
+   "file": "src/app/(interview)/mock-test/results/[id]/page.tsx",
+   "line": 12,
+   "before": "import { paginateImage } from '@/lib/reportPagination';",
+   "after": "import { paginateImage } from '@/modules/candidate-features/practice/reportPagination';"
+  },
+  {
+   "file": "src/app/(interview)/mock-test/results/[id]/page.tsx",
+   "line": 13,
+   "before": "import { getProfile } from '@/api/userApi';",
+   "after": "import { getProfile } from '@/modules/candidate-features/profile/userApi';"
+  },
+  {
+   "file": "src/app/(interview)/mock-test/weak-areas/page.tsx",
+   "line": 8,
+   "before": "import { resolveTopicTarget } from '@/lib/resolveTopicTarget';",
+   "after": "import { resolveTopicTarget } from '@/modules/b2c/support-chat/resolveTopicTarget';"
+  },
+  {
+   "file": "src/app/(interview)/mock-test/weak-areas/page.tsx",
+   "line": 9,
+   "before": "import LoadingScreen from '../_components/LoadingScreen';",
+   "after": "import LoadingScreen from '@/modules/candidate-features/practice/mock-test/_components/LoadingScreen';"
+  },
+  {
+   "file": "src/app/(interview)/mock-test/weak-areas/page.tsx",
+   "line": 10,
+   "before": "import HighlightBox from '../_components/HighlightBox';",
+   "after": "import HighlightBox from '@/modules/candidate-features/practice/mock-test/_components/HighlightBox';"
+  },
+  {
+   "file": "src/app/(interview)/mock-test/weak-areas/page.tsx",
+   "line": 11,
+   "before": "import PageBreadcrumb from '../_components/PageBreadcrumb';",
+   "after": "import PageBreadcrumb from '@/modules/candidate-features/practice/mock-test/_components/PageBreadcrumb';"
+  },
+  {
+   "file": "src/app/(interview)/prep/english/page.tsx",
+   "line": 5,
+   "before": "import { getEnglishEssentials, EnglishEssentials } from \"@/api/interviewPrepApi\";",
+   "after": "import { getEnglishEssentials, EnglishEssentials } from \"@/modules/candidate-features/practice/interviewPrepApi\";"
+  },
+  {
+   "file": "src/app/(interview)/prep/hr/page.tsx",
+   "line": 6,
+   "before": "import { generateHrQuestions } from \"@/api/interviewPrepApi\";",
+   "after": "import { generateHrQuestions } from \"@/modules/candidate-features/practice/interviewPrepApi\";"
+  },
+  {
+   "file": "src/app/(interview)/prep/hr/page.tsx",
+   "line": 7,
+   "before": "import PracticeLandingPage from \"../_components/PracticeLandingPage\";",
+   "after": "import PracticeLandingPage from \"@/modules/candidate-features/practice/prep/_components/PracticeLandingPage\";"
+  },
+  {
+   "file": "src/app/(interview)/prep/hr/practice/page.tsx",
+   "line": 19,
+   "before": "import AudioRecorder from \"@/app/(interview)/communication/components/AudioRecorder\";",
+   "after": "import AudioRecorder from \"@/modules/candidate-features/practice/communication/components/AudioRecorder\";"
+  },
+  {
+   "file": "src/app/(interview)/prep/hr/practice/page.tsx",
+   "line": 20,
+   "before": "import FeedbackCard from \"@/app/(interview)/mock-interview/_components/FeedbackCard\";",
+   "after": "import FeedbackCard from \"@/modules/candidate-features/practice/mock-interview/_components/FeedbackCard\";"
+  },
+  {
+   "file": "src/app/(interview)/prep/hr/practice/page.tsx",
+   "line": 21,
+   "before": "import TranscriptDisplay from \"@/app/(interview)/mock-interview/_components/TranscriptDisplay\";",
+   "after": "import TranscriptDisplay from \"@/modules/candidate-features/practice/mock-interview/_components/TranscriptDisplay\";"
+  },
+  {
+   "file": "src/app/(interview)/prep/hr/practice/page.tsx",
+   "line": 22,
+   "before": "import { submitPracticeAnswer, getNotes, SubmitAnswerResponse, HrQuestion, GenerateHrQuestionsResponse } from \"@/api/interviewPrepApi\";",
+   "after": "import { submitPracticeAnswer, getNotes, SubmitAnswerResponse, HrQuestion, GenerateHrQuestionsResponse } from \"@/modules/candidate-features/practice/interviewPrepApi\";"
+  },
+  {
+   "file": "src/app/(interview)/prep/hr/practice/page.tsx",
+   "line": 25,
+   "before": "import { useMockInterview } from \"@/app/(interview)/mock-interview/_context/MockInterviewContext\";",
+   "after": "import { useMockInterview } from \"@/modules/candidate-features/practice/mock-interview/_context/MockInterviewContext\";"
+  },
+  {
+   "file": "src/app/(interview)/prep/layout.tsx",
+   "line": 3,
+   "before": "import NotesSidebar from \"./_components/NotesSidebar\";",
+   "after": "import NotesSidebar from \"@/modules/candidate-features/practice/prep/_components/NotesSidebar\";"
+  },
+  {
+   "file": "src/app/(interview)/prep/layout.tsx",
+   "line": 4,
+   "before": "import { MockInterviewProvider } from \"@/app/(interview)/mock-interview/_context/MockInterviewContext\";",
+   "after": "import { MockInterviewProvider } from \"@/modules/candidate-features/practice/mock-interview/_context/MockInterviewContext\";"
+  },
+  {
+   "file": "src/app/(interview)/prep/layout.tsx",
+   "line": 5,
+   "before": "import { DashboardProvider } from \"@/contexts/DashboardContext\";",
+   "after": "import { DashboardProvider } from \"@/modules/b2c/dashboard/DashboardContext\";"
+  },
+  {
+   "file": "src/app/(interview)/prep/managerial/page.tsx",
+   "line": 6,
+   "before": "import { generateMrTrQuestions } from \"@/api/interviewPrepApi\";",
+   "after": "import { generateMrTrQuestions } from \"@/modules/candidate-features/practice/interviewPrepApi\";"
+  },
+  {
+   "file": "src/app/(interview)/prep/managerial/page.tsx",
+   "line": 7,
+   "before": "import PracticeLandingPage from \"../_components/PracticeLandingPage\";",
+   "after": "import PracticeLandingPage from \"@/modules/candidate-features/practice/prep/_components/PracticeLandingPage\";"
+  },
+  {
+   "file": "src/app/(interview)/prep/managerial/practice/page.tsx",
+   "line": 19,
+   "before": "import AudioRecorder from \"@/app/(interview)/communication/components/AudioRecorder\";",
+   "after": "import AudioRecorder from \"@/modules/candidate-features/practice/communication/components/AudioRecorder\";"
+  },
+  {
+   "file": "src/app/(interview)/prep/managerial/practice/page.tsx",
+   "line": 20,
+   "before": "import FeedbackCard from \"@/app/(interview)/mock-interview/_components/FeedbackCard\";",
+   "after": "import FeedbackCard from \"@/modules/candidate-features/practice/mock-interview/_components/FeedbackCard\";"
+  },
+  {
+   "file": "src/app/(interview)/prep/managerial/practice/page.tsx",
+   "line": 21,
+   "before": "import TranscriptDisplay from \"@/app/(interview)/mock-interview/_components/TranscriptDisplay\";",
+   "after": "import TranscriptDisplay from \"@/modules/candidate-features/practice/mock-interview/_components/TranscriptDisplay\";"
+  },
+  {
+   "file": "src/app/(interview)/prep/managerial/practice/page.tsx",
+   "line": 22,
+   "before": "import { submitPracticeAnswer, getNotes, MrTrQuestion, GenerateMrTrQuestionsResponse, SubmitAnswerResponse } from \"@/api/interviewPrepApi\";",
+   "after": "import { submitPracticeAnswer, getNotes, MrTrQuestion, GenerateMrTrQuestionsResponse, SubmitAnswerResponse } from \"@/modules/candidate-features/practice/interviewPrepApi\";"
+  },
+  {
+   "file": "src/app/(interview)/prep/managerial/practice/page.tsx",
+   "line": 25,
+   "before": "import { useMockInterview } from \"@/app/(interview)/mock-interview/_context/MockInterviewContext\";",
+   "after": "import { useMockInterview } from \"@/modules/candidate-features/practice/mock-interview/_context/MockInterviewContext\";"
+  },
+  {
+   "file": "src/app/(interview)/prep/notes/page.tsx",
+   "line": 5,
+   "before": "import { logger } from \"@/lib/logger\";",
+   "after": "import { logger } from \"@/modules/foundation/logger/logger\";"
+  },
+  {
+   "file": "src/app/(interview)/prep/notes/page.tsx",
+   "line": 6,
+   "before": "import { generateNotes, getNotes, updateNotes } from \"@/api/interviewPrepApi\";",
+   "after": "import { generateNotes, getNotes, updateNotes } from \"@/modules/candidate-features/practice/interviewPrepApi\";"
+  },
+  {
+   "file": "src/app/(interview)/prep/notes/page.tsx",
+   "line": 7,
+   "before": "import { getAllResumesUnified } from \"@/api/resumeApi\";",
+   "after": "import { getAllResumesUnified } from \"@/modules/candidate-features/resume-core/resumeApi\";"
+  },
+  {
+   "file": "src/app/(interview)/prep/notes/page.tsx",
+   "line": 8,
+   "before": "import { parseResumeForEnhancer } from \"@/api/enhancerApi\";",
+   "after": "import { parseResumeForEnhancer } from \"@/modules/candidate-features/enhancer/enhancerApi\";"
+  },
+  {
+   "file": "src/app/(interview)/prep/notes/page.tsx",
+   "line": 9,
+   "before": "import type { ResumeResponse } from \"@/api/resumeApi\";",
+   "after": "import type { ResumeResponse } from \"@/modules/candidate-features/resume-core/resumeApi\";"
+  },
+  {
+   "file": "src/app/(interview)/prep/notes/page.tsx",
+   "line": 10,
+   "before": "import type { EnhancedResumeSummary } from \"@/types/api.types\";",
+   "after": "import type { EnhancedResumeSummary } from \"@/modules/candidate-features/resume-core/types/api.types\";"
+  },
+  {
+   "file": "src/app/(interview)/prep/notes/page.tsx",
+   "line": 11,
+   "before": "import { useMockInterview } from \"@/app/(interview)/mock-interview/_context/MockInterviewContext\";",
+   "after": "import { useMockInterview } from \"@/modules/candidate-features/practice/mock-interview/_context/MockInterviewContext\";"
+  },
+  {
+   "file": "src/app/(interview)/prep/notes/page.tsx",
+   "line": 30,
+   "before": "import { escapeHtml } from \"@/lib/sanitizeHtml\";",
+   "after": "import { escapeHtml } from \"@/modules/foundation/utils/sanitizeHtml\";"
+  },
+  {
+   "file": "src/app/(interview)/prep/notes/page.tsx",
+   "line": 31,
+   "before": "import { randomUuid } from \"@/lib/idempotencyKey\";",
+   "after": "import { randomUuid } from \"@/modules/foundation/http/idempotencyKey\";"
+  },
+  {
+   "file": "src/app/(interview)/prep/page.tsx",
+   "line": 5,
+   "before": "import LandingNavbar from \"@/app/(landing)/_components/LandingNavbar\";",
+   "after": "import LandingNavbar from \"@/modules/b2c/marketing/landing/LandingNavbar\";"
+  },
+  {
+   "file": "src/app/(interview)/prep/technical/page.tsx",
+   "line": 6,
+   "before": "import { generateMrTrQuestions } from \"@/api/interviewPrepApi\";",
+   "after": "import { generateMrTrQuestions } from \"@/modules/candidate-features/practice/interviewPrepApi\";"
+  },
+  {
+   "file": "src/app/(interview)/prep/technical/page.tsx",
+   "line": 7,
+   "before": "import PracticeLandingPage from \"../_components/PracticeLandingPage\";",
+   "after": "import PracticeLandingPage from \"@/modules/candidate-features/practice/prep/_components/PracticeLandingPage\";"
+  },
+  {
+   "file": "src/app/(interview)/prep/technical/practice/page.tsx",
+   "line": 9,
+   "before": "import AudioRecorder from \"@/app/(interview)/communication/components/AudioRecorder\";",
+   "after": "import AudioRecorder from \"@/modules/candidate-features/practice/communication/components/AudioRecorder\";"
+  },
+  {
+   "file": "src/app/(interview)/prep/technical/practice/page.tsx",
+   "line": 10,
+   "before": "import FeedbackCard from \"@/app/(interview)/mock-interview/_components/FeedbackCard\";",
+   "after": "import FeedbackCard from \"@/modules/candidate-features/practice/mock-interview/_components/FeedbackCard\";"
+  },
+  {
+   "file": "src/app/(interview)/prep/technical/practice/page.tsx",
+   "line": 11,
+   "before": "import TranscriptDisplay from \"@/app/(interview)/mock-interview/_components/TranscriptDisplay\";",
+   "after": "import TranscriptDisplay from \"@/modules/candidate-features/practice/mock-interview/_components/TranscriptDisplay\";"
+  },
+  {
+   "file": "src/app/(interview)/prep/technical/practice/page.tsx",
+   "line": 14,
+   "before": "} from \"@/api/interviewPrepApi\";",
+   "after": "} from \"@/modules/candidate-features/practice/interviewPrepApi\";"
+  },
+  {
+   "file": "src/app/(interview)/prep/technical/practice/page.tsx",
+   "line": 17,
+   "before": "import { useMockInterview } from \"@/app/(interview)/mock-interview/_context/MockInterviewContext\";",
+   "after": "import { useMockInterview } from \"@/modules/candidate-features/practice/mock-interview/_context/MockInterviewContext\";"
+  },
+  {
+   "file": "src/app/blog/[slug]/not-found.tsx",
+   "line": 3,
+   "before": "import BlogChrome from '../_components/BlogChrome';",
+   "after": "import BlogChrome from '@/modules/b2c/marketing/BlogChrome';"
+  },
+  {
+   "file": "src/app/blog/[slug]/page.tsx",
+   "line": 5,
+   "before": "import { getAllArticles, getArticleBySlug, formatReadTime, formatUpdated } from '@/lib/blog';",
+   "after": "import { getAllArticles, getArticleBySlug, formatReadTime, formatUpdated } from '@/modules/b2c/marketing/blog';"
+  },
+  {
+   "file": "src/app/blog/[slug]/page.tsx",
+   "line": 6,
+   "before": "import { illustrations, TeamAvatar } from '../_components/ArticleIllustrations';",
+   "after": "import { illustrations, TeamAvatar } from '@/modules/b2c/marketing/ArticleIllustrations';"
+  },
+  {
+   "file": "src/app/blog/[slug]/page.tsx",
+   "line": 7,
+   "before": "import BlogChrome from '../_components/BlogChrome';",
+   "after": "import BlogChrome from '@/modules/b2c/marketing/BlogChrome';"
+  },
+  {
+   "file": "src/app/blog/page.tsx",
+   "line": 2,
+   "before": "import { getAllArticles, getFeaturedGuide } from '@/lib/blog';",
+   "after": "import { getAllArticles, getFeaturedGuide } from '@/modules/b2c/marketing/blog';"
+  },
+  {
+   "file": "src/app/blog/page.tsx",
+   "line": 3,
+   "before": "import BlogChrome from './_components/BlogChrome';",
+   "after": "import BlogChrome from '@/modules/b2c/marketing/BlogChrome';"
+  },
+  {
+   "file": "src/app/blog/page.tsx",
+   "line": 4,
+   "before": "import BlogPageClient from './_components/BlogPageClient';",
+   "after": "import BlogPageClient from '@/modules/b2c/marketing/BlogPageClient';"
+  },
+  {
+   "file": "src/app/coding-test/_components/GradingResultPanel.tsx",
+   "line": 5,
+   "before": "import { CRITERION_ORDER } from '../_lib/types';",
+   "after": "import { CRITERION_ORDER } from '@/modules/assessment-runner/coding/types';"
+  },
+  {
+   "file": "src/app/coding-test/_components/GradingResultPanel.tsx",
+   "line": 6,
+   "before": "import type { SubmitSolutionResponse } from '../_lib/types';",
+   "after": "import type { SubmitSolutionResponse } from '@/modules/assessment-runner/coding/types';"
+  },
+  {
+   "file": "src/app/coding-test/_components/GradingResultPanel.tsx",
+   "line": 7,
+   "before": "import { normalizeScore } from '../_lib/ui';",
+   "after": "import { normalizeScore } from '@/modules/assessment-runner/coding/ui';"
+  },
+  {
+   "file": "src/app/coding-test/_components/SubmissionPanel.tsx",
+   "line": 6,
+   "before": "import type { SubmissionResult, SubmitVerdict } from '../_lib/types';",
+   "after": "import type { SubmissionResult, SubmitVerdict } from '@/modules/assessment-runner/coding/types';"
+  },
+  {
+   "file": "src/app/coding-test/_components/TestCasePanel.tsx",
+   "line": 8,
+   "before": "import type { TestCaseResult, ParsedTestResults } from '../_lib/types';",
+   "after": "import type { TestCaseResult, ParsedTestResults } from '@/modules/assessment-runner/coding/types';"
+  },
+  {
+   "file": "src/app/coding-test/[slug]/page.tsx",
+   "line": 12,
+   "before": "import { useCurrentUserId } from '@/hooks/useCurrentUserId';",
+   "after": "import { useCurrentUserId } from '@/modules/foundation/session-ui/useCurrentUserId';"
+  },
+  {
+   "file": "src/app/coding-test/[slug]/page.tsx",
+   "line": 13,
+   "before": "import { CodingTestApiError, fetchProblem, fetchProblems } from '../_lib/api';",
+   "after": "import { CodingTestApiError, fetchProblem, fetchProblems } from '@/modules/assessment-runner/coding/api';"
+  },
+  {
+   "file": "src/app/coding-test/[slug]/page.tsx",
+   "line": 15,
+   "before": "import { GradingApiError, fetchQuota, mockGrade } from '../_lib/gradingApi';",
+   "after": "import { GradingApiError, fetchQuota, mockGrade } from '@/modules/assessment-runner/coding/gradingApi';"
+  },
+  {
+   "file": "src/app/coding-test/[slug]/page.tsx",
+   "line": 19,
+   "before": "} from '../_lib/sessionApi';",
+   "after": "} from '@/modules/assessment-runner/coding/sessionApi';"
+  },
+  {
+   "file": "src/app/coding-test/[slug]/page.tsx",
+   "line": 20,
+   "before": "import JudgePanel from '../_components/JudgePanel';",
+   "after": "import JudgePanel from '@/modules/assessment-runner/coding/_components/JudgePanel';"
+  },
+  {
+   "file": "src/app/coding-test/[slug]/page.tsx",
+   "line": 21,
+   "before": "import CelebrationModal from '../_components/CelebrationModal';",
+   "after": "import CelebrationModal from '@/modules/assessment-runner/coding/_components/CelebrationModal';"
+  },
+  {
+   "file": "src/app/coding-test/[slug]/page.tsx",
+   "line": 22,
+   "before": "import GradingResultPanel from '@/components/coding-test/GradingResult';",
+   "after": "import GradingResultPanel from '@/modules/assessment-runner/kit/GradingResult';"
+  },
+  {
+   "file": "src/app/coding-test/[slug]/page.tsx",
+   "line": 27,
+   "before": "} from '../_lib/types';",
+   "after": "} from '@/modules/assessment-runner/coding/types';"
+  },
+  {
+   "file": "src/app/coding-test/[slug]/page.tsx",
+   "line": 28,
+   "before": "import { DIFFICULTY_BADGE, LANGUAGES } from '../_lib/ui';",
+   "after": "import { DIFFICULTY_BADGE, LANGUAGES } from '@/modules/assessment-runner/coding/ui';"
+  },
+  {
+   "file": "src/app/coding-test/history/page.tsx",
+   "line": 16,
+   "before": "import { fetchProgress, fetchSubmissions, GradingApiError } from '../_lib/gradingApi';",
+   "after": "import { fetchProgress, fetchSubmissions, GradingApiError } from '@/modules/assessment-runner/coding/gradingApi';"
+  },
+  {
+   "file": "src/app/coding-test/history/page.tsx",
+   "line": 17,
+   "before": "import { fetchProblems } from '../_lib/api';",
+   "after": "import { fetchProblems } from '@/modules/assessment-runner/coding/api';"
+  },
+  {
+   "file": "src/app/coding-test/history/page.tsx",
+   "line": 18,
+   "before": "import type { HistoryEntry, UserProgressEntry } from '../_lib/types';",
+   "after": "import type { HistoryEntry, UserProgressEntry } from '@/modules/assessment-runner/coding/types';"
+  },
+  {
+   "file": "src/app/coding-test/page.tsx",
+   "line": 9,
+   "before": "import { fetchProblems } from './_lib/api';",
+   "after": "import { fetchProblems } from '@/modules/assessment-runner/coding/api';"
+  },
+  {
+   "file": "src/app/coding-test/page.tsx",
+   "line": 10,
+   "before": "import { fetchProblemsAnnotated, fetchQuota } from './_lib/gradingApi';",
+   "after": "import { fetchProblemsAnnotated, fetchQuota } from '@/modules/assessment-runner/coding/gradingApi';"
+  },
+  {
+   "file": "src/app/coding-test/page.tsx",
+   "line": 11,
+   "before": "import type { CodingTestLanguage, ProblemWithStatus, QuotaResponse } from './_lib/types';",
+   "after": "import type { CodingTestLanguage, ProblemWithStatus, QuotaResponse } from '@/modules/assessment-runner/coding/types';"
+  },
+  {
+   "file": "src/app/coding-test/page.tsx",
+   "line": 12,
+   "before": "import OnboardingModal from '@/components/coding-test/OnboardingModal';",
+   "after": "import OnboardingModal from '@/modules/assessment-runner/kit/OnboardingModal';"
+  },
+  {
+   "file": "src/app/coding-test/page.tsx",
+   "line": 14,
+   "before": "import { useDashboard } from '@/contexts/DashboardContext';",
+   "after": "import { useDashboard } from '@/modules/b2c/dashboard/DashboardContext';"
+  },
+  {
+   "file": "src/app/coding-test/playground/page.tsx",
+   "line": 10,
+   "before": "import { streamSse } from '../_lib/streamSse';",
+   "after": "import { streamSse } from '@/modules/assessment-runner/coding/streamSse';"
+  },
+  {
+   "file": "src/app/coding-test/playground/page.tsx",
+   "line": 11,
+   "before": "import type { CodingTestLanguage } from '../_lib/types';",
+   "after": "import type { CodingTestLanguage } from '@/modules/assessment-runner/coding/types';"
+  },
+  {
+   "file": "src/app/coding-test/playground/page.tsx",
+   "line": 12,
+   "before": "import { LANGUAGES } from '../_lib/ui';",
+   "after": "import { LANGUAGES } from '@/modules/assessment-runner/coding/ui';"
+  },
+  {
+   "file": "src/app/coding-test/problems/page.tsx",
+   "line": 33,
+   "before": "import { fetchProblems, fetchTopics } from '../_lib/api';",
+   "after": "import { fetchProblems, fetchTopics } from '@/modules/assessment-runner/coding/api';"
+  },
+  {
+   "file": "src/app/coding-test/problems/page.tsx",
+   "line": 34,
+   "before": "import { fetchProblemsAnnotated } from '../_lib/gradingApi';",
+   "after": "import { fetchProblemsAnnotated } from '@/modules/assessment-runner/coding/gradingApi';"
+  },
+  {
+   "file": "src/app/coding-test/problems/page.tsx",
+   "line": 35,
+   "before": "import type { CodingTestDifficulty, CodingTestLanguage, ProblemWithStatus, TopicCategory } from '../_lib/types';",
+   "after": "import type { CodingTestDifficulty, CodingTestLanguage, ProblemWithStatus, TopicCategory } from '@/modules/assessment-runner/coding/types';"
+  },
+  {
+   "file": "src/app/coding-test/problems/page.tsx",
+   "line": 36,
+   "before": "import { LANGUAGES } from '../_lib/ui';",
+   "after": "import { LANGUAGES } from '@/modules/assessment-runner/coding/ui';"
+  }
+ ],
+ "handEdits": []
+}

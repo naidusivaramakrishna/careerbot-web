@@ -23,11 +23,11 @@ import {
   CalendarX,
   MailOpen,
 } from 'lucide-react';
-import jobsApi from '@/api/jobsApi';
-import { recruiterAuthApi } from '@/api/recruiterAuthApiMain';
-import logger from '@/lib/logger';
+import jobsApi from '@/modules/candidate-features/resume-core/doors/jobsApi';
+import { recruiterAuthApi } from '@/modules/b2c/recruiter-legacy/api/recruiterAuthApiMain';
+import logger from '@/modules/foundation/logger/logger';
 import DashboardLayout from '../../dashboard/_components/DashboardLayout';
-import RescheduleInterviewModal from '../_components/RescheduleInterviewModal';
+import RescheduleInterviewModal from '@/modules/b2c/recruiter-legacy/interviews/_components/RescheduleInterviewModal';
 
 interface Interview {
   id: string | number;

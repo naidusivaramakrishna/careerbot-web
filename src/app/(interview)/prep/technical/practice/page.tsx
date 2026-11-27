@@ -6,15 +6,15 @@ import {
   ChevronRight, ChevronLeft, Code2, Mic, Clock,
   CheckCircle2, Loader2, AlertCircle, Key, RotateCcw, BookOpen, Eye, EyeOff,
 } from "lucide-react";
-import AudioRecorder from "@/app/(interview)/communication/components/AudioRecorder";
-import FeedbackCard from "@/app/(interview)/mock-interview/_components/FeedbackCard";
-import TranscriptDisplay from "@/app/(interview)/mock-interview/_components/TranscriptDisplay";
+import AudioRecorder from "@/modules/candidate-features/practice/communication/components/AudioRecorder";
+import FeedbackCard from "@/modules/candidate-features/practice/mock-interview/_components/FeedbackCard";
+import TranscriptDisplay from "@/modules/candidate-features/practice/mock-interview/_components/TranscriptDisplay";
 import {
   submitPracticeAnswer, getNotes, MrTrQuestion, GenerateMrTrQuestionsResponse, SubmitAnswerResponse,
-} from "@/api/interviewPrepApi";
+} from "@/modules/candidate-features/practice/interviewPrepApi";
 
 const TECH_QUESTIONS_KEY = "tech_generated_questions";
-import { useMockInterview } from "@/app/(interview)/mock-interview/_context/MockInterviewContext";
+import { useMockInterview } from "@/modules/candidate-features/practice/mock-interview/_context/MockInterviewContext";
 import {
   getPracticeAnswerErrorRejection,
   getPracticeAnswerRejection,

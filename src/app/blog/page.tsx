@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
-import { getAllArticles, getFeaturedGuide } from '@/lib/blog';
-import BlogChrome from './_components/BlogChrome';
-import BlogPageClient from './_components/BlogPageClient';
+import { getAllArticles, getFeaturedGuide } from '@/modules/b2c/marketing/blog';
+import BlogChrome from '@/modules/b2c/marketing/BlogChrome';
+import BlogPageClient from '@/modules/b2c/marketing/BlogPageClient';
 
 export const metadata: Metadata = {
   title: 'CareerBOT Blog — Insights to help you land your next job faster',
