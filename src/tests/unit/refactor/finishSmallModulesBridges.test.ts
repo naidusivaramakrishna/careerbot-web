@@ -71,7 +71,7 @@ describe("small modules finish (AB#3802): rewired old paths and their new target
 });
 
 describe("small modules finish (AB#3802): pure moves keep a bridge at the old path", () => {
-  it("MatchAnalysisModal: old path is a bridge, the moved file equals the original except 6 import lines (the two insightsApi lines, jobIdHelper, ScoreBreakdown, MatchPenalties, matchBand)", () => {
+  it("MatchAnalysisModal: old path is a bridge, the moved file equals the original except 6 import lines (the two insightsApi lines, jobIdHelper, ScoreBreakdown, MatchPenalties, matchBand) and the two AB#3869 premiumApi lines", () => {
     expect(Object.is(oldMatchAnalysisModal, newMatchAnalysisModal)).toBe(true);
     expect(read("src/app/(jobs)/jobslogin/_components/job-cards/MatchAnalysisModal.tsx")).toBe(
       '"use client";\n' +
@@ -82,7 +82,9 @@ describe("small modules finish (AB#3802): pure moves keep a bridge at the old pa
       .replace('"../jobIdHelper"', '"@/utils/jobIdHelper"')
       .replace('"@/modules/b2c/jobmatch/doors/ScoreBreakdown"', '"@/app/(jobs)/jobmatch/_components/analysis/ScoreBreakdown"')
       .replace('"@/modules/b2c/jobmatch/doors/MatchPenalties"', '"@/app/(jobs)/jobmatch/_components/analysis/MatchPenalties"')
-      .replace('"../matchBand"', '"../utils/matchBand"');
+      .replace('"../matchBand"', '"../utils/matchBand"')
+      // AB#3869: the value and the type import of premiumApi take the b2c/billing door
+      .replaceAll('"@/modules/b2c/billing/doors/premiumApi"', '"@/api/premiumApi"');
     expect(sha(restored)).toBe("04defc68926964f58f228ef821f339ebf2ae830e923dd1650898675f75c5b31e");
   });
 
@@ -139,12 +141,8 @@ describe("small modules finish (AB#3802): the legacy imports that remain are exa
     expect(legacy("b2c/jobmatch")).toEqual([]);
   });
 
-  it("b2c/jobs keeps only premiumApi (frozen); parserApi went to the resume-core door in #651", () => {
-    expect(legacy("b2c/jobs")).toEqual([
-      "fixResumeForJob.ts|@/api/premiumApi",
-      "job-cards/MatchAnalysisModal.tsx|@/api/premiumApi",
-      "job-cards/MatchAnalysisModal.tsx|@/api/premiumApi",
-    ]);
+  it("b2c/jobs has none (finished): parserApi went to the resume-core door in #651, premiumApi to the b2c/billing door (AB#3869)", () => {
+    expect(legacy("b2c/jobs")).toEqual([]);
   });
 
   it("the b2c/cover-letter front door publishes coverLetterResume from the resume-core door, not the deletable bridge", () => {

@@ -4,7 +4,7 @@
  *   import line (its useDashboard comes through the b2c/dashboard door). The old paths are bridges that re-export the moved leaves.
  * - Split doors: b2c/app-shell/doors/{Header,Sidebar}.ts and b2c/dashboard/doors/DashboardContext.ts (one leaf each).
  * - DashboardContext imports its own dashboard.types and dashboardApi relatively and the logger through the foundation/logger door
- *   (@/api/quotaApi is frozen and stays). b2c/cover-letter (CoverLetterDashboardShell) and b2c/dashboard (ClientLayout, FirstTimeDashboard)
+ *   (@/api/quotaApi was frozen and stayed; AB#3869 later moved it to the b2c/billing door). b2c/cover-letter (CoverLetterDashboardShell) and b2c/dashboard (ClientLayout, FirstTimeDashboard)
  *   import the layout through the app-shell doors and the context through the dashboard door / a relative path.
  * Proves: the old path, the door and the moved leaf hand out the very same objects (Object.is); there is one dashboard context (a provider
  * from any of the three paths feeds the hook from any other); the bridges are the exact text; the moved and finished files equal their base
@@ -147,15 +147,17 @@ describe("b2c/app-shell layout move (AB#3806): bridges and byte identity", () =>
       "60d7c4d7c2904ab54c9d2052c13ae4a4cc9465cdca5ea75db40548ce5c67d3d5");
   });
 
-  it("DashboardContext equals its base blob except the three rewired import paths (quotaApi and the credit logic unchanged)", () => {
+  // AB#3869 (owner lifted the frozen credit import hold 2026-11-27): quotaApi through the b2c/billing door, mapped back here too
+  it("DashboardContext equals its base blob except the three rewired import paths and the AB#3869 quotaApi door (credit logic unchanged)", () => {
     const text = read(CONTEXT_LEAF);
     expect(specifiers(text)).toEqual([
-      "react", "./dashboard.types", "./dashboardApi", "@/api/quotaApi", "@/modules/foundation/logger/doors/logger",
+      "react", "./dashboard.types", "./dashboardApi", "@/modules/b2c/billing/doors/quotaApi", "@/modules/foundation/logger/doors/logger",
       "@/modules/foundation/dashboard-refresh/doors/dashboardRefresh",
     ]);
     const restored = text
       .replace("from './dashboard.types';", "from '@/types/dashboard.types';")
       .replace("from './dashboardApi';", "from '@/api/dashboardApi';")
+      .replace("from '@/modules/b2c/billing/doors/quotaApi';", "from '@/api/quotaApi';")
       .replace("from '@/modules/foundation/logger/doors/logger';", "from '@/lib/logger';");
     expect(sha(restored)).toBe("de85dd9a6bff479973c70befbd5b5a73a59f40055ab7fa0312e1c633e796978d");
   });
