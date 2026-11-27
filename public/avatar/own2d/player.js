@@ -183,14 +183,15 @@
   // steady: 1 = mouth filter on (at most one mouth picture per frame); 0 = old direct mouth (for comparison only).
   // Test page: ?glanceMode=off|legacy, ?warmth=0, ?steady=0. Embedded pages: CareerBOTAvatarConfig.glanceMode / .warmth / .steady.
   const GLANCE_MODES = ['human', 'off', 'legacy'];
-  // mouthCap: mouth pictures per 30 fps frame (1 = default; 1.5 = livelier, a little less smooth)
-  const TUNE_DEFAULT = { voice: 1, mouth: 1, open: 1, leadMs: 110, volume: 1, glanceMode: 'human', warmth: 1, steady: 1, mouthCap: 1 };
+  // mouthCap: mouth pictures per 30 fps frame (1.25 = default; 1 = smoothest but under-articulated; 1.5 = livelier)
+  // leadMs: how much later the voice is heard than the lips see it (default = lipsync.js audioDelayMs, 110 ms)
+  const TUNE_DEFAULT = { voice: 1, mouth: 1, open: 1, leadMs: typeof createLipSync === 'function' ? createLipSync({}).cfg.audioDelayMs : 110, volume: 1, glanceMode: 'human', warmth: 1, steady: 1, mouthCap: 1.25 };
   const num = (v, d) => (v === undefined || v === null || v === '' || !isFinite(+v) ? d : +v);
   const pickMode = (v) => (GLANCE_MODES.includes(String(v).toLowerCase()) ? String(v).toLowerCase() : 'human');
   TUNE_DEFAULT.glanceMode = pickMode(CFG.glanceMode ?? params.get('glanceMode'));
   TUNE_DEFAULT.warmth = num(CFG.warmth ?? params.get('warmth'), 1);
   TUNE_DEFAULT.steady = num(CFG.steady ?? params.get('steady'), 1);
-  TUNE_DEFAULT.mouthCap = clamp(num(CFG.mouthCap ?? params.get('mouthCap'), 1), 0.5, 3);
+  TUNE_DEFAULT.mouthCap = clamp(num(CFG.mouthCap ?? params.get('mouthCap'), 1.25), 0.5, 3);
   const tune = { ...TUNE_DEFAULT };
   let baseSpring = null;
   function applyMouthSpeed() {
@@ -203,9 +204,15 @@
 
   // opts.routeOwned = true: the page did NOT connect sourceNode to the speakers; the avatar owns that route (recommended).
   // Without it, the avatar assumes sourceNode -> destination exists and moves that one route behind the delay.
+  // Returns a disposer for THIS link only: an old caller's cleanup after a re-attach must not tear down the new link.
+  // After destroy() attach links nothing; with routeOwned the plain speaker route is kept so the voice is never silent.
   function attach(context, sourceNode, opts = {}) {
     detach();
     if (!context || !sourceNode || context.state === 'closed') return () => {};
+    if (destroyed) {
+      if (opts.routeOwned) { try { sourceNode.connect(context.destination); } catch (e) { /* context gone */ } }
+      return () => {};
+    }
     try { return attachInner(context, sourceNode, opts); }
     catch (e) {
       // never leave the voice silent: fall back to the plain speaker route
@@ -215,7 +222,7 @@
     }
   }
   function attachInner(context, sourceNode, opts) {
-    const delayMs = opts.delayAudible === false ? 0 : (opts.delayMs ?? createLipSync({}).cfg.audioDelayMs);
+    const delayMs = opts.delayAudible === false ? 0 : (opts.delayMs ?? tune.leadMs);   // setTune({ leadMs }) before attach counts
     analyser = context.createAnalyser();
     analyser.fftSize = 1024; analyser.smoothingTimeConstant = 0;
     timeBuf = new Float32Array(analyser.fftSize);
@@ -236,8 +243,8 @@
     }
     lips = createLipSync({ sampleRate: context.sampleRate });
     applyMouthSpeed();
-    link = { context, sourceNode, listenNode, delay, delayMs };
-    return detach;
+    const myLink = link = { context, sourceNode, listenNode, delay, delayMs };
+    return () => { if (link === myLink) detach(); };
   }
 
   function detach() {
@@ -254,8 +261,9 @@
 
   // Page unmount / navigation: stop everything and release memory. Safe to call twice.
   function destroy() {
+    destroyed = true; playGen++;                          // cancels a demo stream that is still loading
     detach();
-    if (rafId) cancelAnimationFrame(rafId); rafId = 0; destroyed = true;
+    if (rafId) cancelAnimationFrame(rafId); rafId = 0;
     document.removeEventListener('visibilitychange', onVisibility);
     window.removeEventListener('resize', fitStage); if (resizeObs) resizeObs.disconnect();
     if (demo) { stopDemo(); try { demo.ctx.close(); } catch (e) { /* closed */ } demo = null; }
@@ -273,6 +281,8 @@
 
   // ---------- demo audio (this test page only; production uses attach()) ----------
   let demo = null;   // { ctx, bus, el, elSource, sources, nextTime, timer }
+  // playGen: every Stop / new play / destroy bumps it; an async play that wakes up with an old number gives up
+  let playGen = 0;
   function ensureDemoAudio() {
     if (demo) return demo;
     const c = new (window.AudioContext || window.webkitAudioContext)();
@@ -284,19 +294,23 @@
   }
 
   async function playElement(src) {
-    const d = ensureDemoAudio(); stopDemo();
+    if (destroyed) return;
+    const d = ensureDemoAudio(); stopDemo(); const gen = playGen;
     window.CareerBOTAvatar.setCaption('Great. Could you please tell me about yourself?');
     await d.ctx.resume();
+    if (gen !== playGen) return;
     if (src) d.el.src = src;
     if (!d.elSource) { d.elSource = d.ctx.createMediaElementSource(d.el); d.elSource.connect(d.bus); }
     d.el.currentTime = 0;
     d.el.playbackRate = tune.voice; d.el.preservesPitch = true;
     await d.el.play();
+    if (gen !== playGen) { d.el.pause(); return; }      // Stop pressed while play() was starting
     setState('Speaking');
   }
 
   // Same shape as the real interview: PCM16 mono chunks arriving over time, scheduled back to back.
   function feedPCM16(int16, sampleRate = 24000) {
+    if (destroyed) return;
     const d = ensureDemoAudio();
     const buf = d.ctx.createBuffer(1, int16.length, sampleRate);
     const ch = buf.getChannelData(0);
@@ -313,13 +327,16 @@
   }
 
   async function playAsStream() {
-    const d = ensureDemoAudio(); stopDemo();
-    await d.ctx.resume();
-    const raw = await (await fetch(DEMO_VOICE)).arrayBuffer();
-    const decoded = await d.ctx.decodeAudioData(raw);
+    if (destroyed) return;
+    const d = ensureDemoAudio(); stopDemo(); const gen = playGen;
+    const live = () => gen === playGen;                 // false once Stop / destroy / another play happened
+    await d.ctx.resume(); if (!live()) return;
+    const res = await fetch(DEMO_VOICE); if (!live()) return;
+    const raw = await res.arrayBuffer(); if (!live()) return;
+    const decoded = await d.ctx.decodeAudioData(raw); if (!live()) return;
     const off = new OfflineAudioContext(1, Math.ceil(decoded.duration * 24000), 24000);
     const s = off.createBufferSource(); s.buffer = decoded; s.connect(off.destination); s.start();
-    const pcm = (await off.startRendering()).getChannelData(0);
+    const pcm = (await off.startRendering()).getChannelData(0); if (!live()) return;
     const int16 = new Int16Array(pcm.length);
     for (let i = 0; i < pcm.length; i++) int16[i] = clamp(pcm[i], -1, 1) * 32767;
     const chunk = 2400;                                 // 100 ms per chunk
@@ -331,6 +348,7 @@
   }
 
   function stopDemo() {
+    playGen++;
     if (!demo) return;
     demo.el.pause();
     if (demo.timer) { clearInterval(demo.timer); demo.timer = null; }
@@ -394,12 +412,14 @@
   // picture shows a faint double iris (picture check 27 Nov 2026), and down never reads as left-right darting.
   let speakEndAt = -1e9, prevMode = 'idle', turnLook = null, nextNoteAt = 0, greeted = false, greetPending = false, closingPending = false, closingSawSpeech = false, closingAt = 0, answerStart = 0, answerAcked = true, lookCount = { speaking: 0, listening: 0, idle: 0 };
   const rnd = (a, b) => a + Math.random() * (b - a);
+  const microW = { look_down: 0 }, microPhase = Math.random() * 100;
 
   function studentSpeaking(level) {                 // page calls this with the student's mic level (0..1), ~10x per second
     const now = performance.now();
     if (level > 0.08) { if (now > studentActiveUntil) studentStart = now; studentActiveUntil = now + 450; }   // 450 ms: word gaps don't end the turn
   }
   let nodCount = 0;
+  const ACK_QUIET_MS = 550;
   function nodNow(amp = 1) { if (!reducedMotion) { nodStart = performance.now(); nodAmp = amp; nodCount++; } }
 
   function updateBehaviour(now, dt) {
@@ -411,9 +431,9 @@
       lastStudentEnd = now;
       if (!(tune.warmth > 0) && now - studentStart > 1200 && Math.random() < 0.7) nodNow(1);
     }
-    // warmth: the answer really ended (1.2 s quiet) after 2+ s of answering: small nod + acknowledgement smile, once
-    // (1.8 s quiet for the ack vs 1.2 s to start a new answer: a thinking pause inside an answer is less likely to be acked)
-    if (tune.warmth > 0 && !studentActive && !answerAcked && answerStart > 0 && now - lastStudentEnd >= 1800 &&
+    // warmth: after a real answer (2+ s of talk) the student has been quiet ~1 s: small nod + acknowledgement smile, once.
+    // lastStudentEnd is set 450 ms after the last loud mic sample, so ACK_QUIET_MS 550 = ~1 s of real quiet.
+    if (tune.warmth > 0 && !studentActive && !answerAcked && answerStart > 0 && now - lastStudentEnd >= ACK_QUIET_MS &&
         lastStudentEnd - answerStart > 2000 && lastStudentEnd > lastSpeechAt) {
       answerAcked = true; nodNow(1); warmSmile(now, 1400, 0.5);
     }
@@ -469,9 +489,17 @@
       if (glance && now > glance.until) glance = null;
       if (glance) { want = glance.name; strength = 0.7; }
     }
+    // eye life ('human' only): a tiny, slow up-down drift so the gaze is not locked like a photo. Smooth sines
+    // (3-11 s periods), look_down 0..0.10: far below a visible look-away (0.2), never a dart. Vertical only: even a
+    // faint sideways blend shows a ghost iris (picture check 27 Nov 2026).
+    microW.look_down = 0;
+    if (tune.glanceMode === 'human' && !reducedMotion && mode !== 'thinking') {
+      const t = now / 1000 + microPhase, TAU = Math.PI * 2;
+      microW.look_down = 0.10 * (0.5 + 0.3 * Math.sin(TAU * t / 5.7 + 0.4) + 0.12 * Math.sin(TAU * t / 3.1 + 1.3) + 0.08 * Math.sin(TAU * t / 11.3 + 2));
+    }
     // legacy glances: quick saccade (90 ms). 'human' / 'off': every look-away eases in and back slowly (300 ms).
     const kg = 1 - Math.exp(-dt / (tune.glanceMode === 'legacy' ? 90 : 300));
-    for (const n of Object.keys(gazeW)) gazeW[n] += ((n === want ? strength : 0) - gazeW[n]) * kg;
+    for (const n of Object.keys(gazeW)) gazeW[n] += (Math.max(n === want ? strength : 0, microW[n] || 0) - gazeW[n]) * kg;
     browsW += ((now < browsUntil ? 0.55 : 0) - browsW) * (1 - Math.exp(-dt / 150));
   }
 
@@ -594,7 +622,7 @@
     if (paused) { rafId = 0; return; }
     rafId = requestAnimationFrame(frame);
     const busy = jaw > 0.02 || blinkStart >= 0 || heldShape || mode !== 'idle' || nodStart >= 0 || browsW > 0.01 ||
-      Object.values(gazeW).some((g) => g > 0.01) || Math.abs(smileLevel - (performance.now() < smileUntil ? smileStrength : 0)) > 0.01;
+      Object.keys(gazeW).some((n) => gazeW[n] - (microW[n] || 0) > 0.05) || Math.abs(smileLevel - (performance.now() < smileUntil ? smileStrength : 0)) > 0.01;
     const cap = p95 > 55 ? 20 : 30;                        // slow phone: settle at 20 fps
     FRAME_MS = 1000 / (busy ? cap : 15);                   // idle (listening): 15 fps is enough for gentle sway
     if (now - lastDraw < FRAME_MS - 2) return;
@@ -702,7 +730,7 @@
       demo.el.playbackRate = tune.voice;
       demo.bus.gain.value = tune.volume;
     }
-    if (link && link.delay) link.delay.delayTime.value = tune.leadMs / 1000;
+    if (link && link.delay) { link.delay.delayTime.value = tune.leadMs / 1000; link.delayMs = tune.leadMs; }
     for (const [inp, out, key, fmt] of TUNE_UI) { if ($(out)) $(out).textContent = fmt(tune[key]); }
   }
   for (const [inp, , key] of TUNE_UI) {
