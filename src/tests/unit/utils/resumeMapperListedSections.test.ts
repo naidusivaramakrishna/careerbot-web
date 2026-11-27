@@ -3,7 +3,7 @@
  * co_curricular_activities) become custom sections, once per resume, and a project's `company` is mapped.
  */
 import { describe, expect, it } from "vitest";
-import { mapParserOutputToBuilderData } from "@/utils/resumeMappers";
+import { mapParserOutputToBuilderData } from "@/modules/candidate-features/resume-core/resumeMappers";
 
 type Section = { sectionName: string; fields: Array<{ fieldName: string; fieldType: string; value: unknown }> };
 const sections = (input: unknown) =>

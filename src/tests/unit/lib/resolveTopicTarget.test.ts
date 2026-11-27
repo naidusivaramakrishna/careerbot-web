@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { resolveTopicTarget } from '@/lib/resolveTopicTarget';
-import { CATEGORY_SUBCATEGORIES } from '@/lib/mockTestConstants';
+import { resolveTopicTarget } from '@/modules/b2c/support-chat/resolveTopicTarget';
+import { CATEGORY_SUBCATEGORIES } from '@/modules/candidate-features/practice/mockTestConstants';
 
 // Every slug in CATEGORY_SUBCATEGORIES, run through resolveTopicTarget as a
 // human-readable label, should resolve back to its own category AND its own

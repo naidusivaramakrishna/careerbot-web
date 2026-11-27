@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import type { InternalAxiosRequestConfig } from "axios";
-import { httpClient } from "@/lib/http";
+import { httpClient } from "@/modules/foundation/http/http";
 
 // Capture the final request config instead of sending it.
 async function captureRequest(headers?: Record<string, string>) {

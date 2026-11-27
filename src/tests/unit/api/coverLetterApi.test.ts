@@ -53,7 +53,7 @@ import {
   updateCoverLetter,
   deleteCoverLetter,
   CoverLetterApiError,
-} from "@/api/coverLetterApi";
+} from "@/modules/b2c/cover-letter/coverLetterApi";
 import { httpClient as mockHttpClient } from "@/modules/foundation/http/doors/http";
 
 // ── Axios error factory ────────────────────────────────────────────────────

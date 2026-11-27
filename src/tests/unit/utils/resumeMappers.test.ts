@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mapParserOutputToBuilderData } from "@/utils/resumeMappers";
+import { mapParserOutputToBuilderData } from "@/modules/candidate-features/resume-core/resumeMappers";
 
 describe("education score mapping", () => {
   it("preserves a user-selected Percentage score type on reload", () => {

@@ -13,7 +13,7 @@ import {
   DEFAULT_AUTH_REDIRECT,
   getStoredAuthRedirect,
   sanitizeAuthRedirect,
-} from "@/lib/authRedirect";
+} from "@/modules/foundation/session/authRedirect";
 
 describe("sanitizeAuthRedirect", () => {
   it.each([

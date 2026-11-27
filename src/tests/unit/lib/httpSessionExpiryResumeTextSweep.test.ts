@@ -25,8 +25,8 @@ vi.mock('axios', async (importOriginal) => {
   return mod;
 });
 
-import { httpClient } from '@/lib/http';
-import { CHANGED_TEXT_STORAGE_PREFIX } from '@/app/(resume)/builder/creation/_utils/changedTextBaselines';
+import { httpClient } from '@/modules/foundation/http/http';
+import { CHANGED_TEXT_STORAGE_PREFIX } from '@/modules/candidate-features/resume-builder/creation/_utils/changedTextBaselines';
 
 /** A Storage that can be listed (the shared test setup's mock has no length/key, so a prefix sweep cannot run on it). */
 class ListableStorage implements Storage {

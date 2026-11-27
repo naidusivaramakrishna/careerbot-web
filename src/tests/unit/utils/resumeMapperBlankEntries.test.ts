@@ -4,7 +4,7 @@
  * section whenever its list is not empty. A contentless entry is not an entry.
  */
 import { describe, it, expect } from 'vitest';
-import { mapParserOutputToBuilderData } from '@/utils/resumeMappers';
+import { mapParserOutputToBuilderData } from '@/modules/candidate-features/resume-core/resumeMappers';
 
 type Mapped = Record<string, unknown[]>;
 const map = (input: unknown) => mapParserOutputToBuilderData(input as never) as unknown as Mapped;

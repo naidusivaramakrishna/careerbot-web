@@ -14,7 +14,7 @@ vi.mock('@/modules/foundation/http/http', () => ({ httpClient: {} }));
 // before any code runs.
 async function buildWsUrl(wsPath: string): Promise<string> {
   vi.resetModules();
-  const mod = await import('@/api/mockInterviewApi');
+  const mod = await import('@/modules/candidate-features/practice/mockInterviewApi');
   return mod.buildWsUrl(wsPath);
 }
 

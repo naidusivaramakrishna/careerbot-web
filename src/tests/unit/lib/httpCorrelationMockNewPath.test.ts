@@ -8,7 +8,7 @@ import { describe, it, expect, vi } from 'vitest';
 
 const seen = vi.hoisted(() => ({ headers: [] as Array<Record<string, unknown>> }));
 
-vi.mock('@/modules/foundation/http/correlationId', async (importOriginal) => {
+vi.mock('@/modules/foundation/tracing/doors/correlationId', async (importOriginal) => {
   const mod = await importOriginal<Record<string, unknown>>();
   return { ...mod, getCorrelationId: () => 'MOCKED-CORRELATION-ID' };
 });
@@ -23,7 +23,7 @@ vi.mock('axios', async (importOriginal) => {
   return mod;
 });
 
-import { httpClient } from '@/lib/http';
+import { httpClient } from '@/modules/foundation/http/http';
 
 describe('X-Correlation-ID with vi.mock of the new path', { timeout: 300_000 }, () => {
   it('reaches the moved http client', async () => {

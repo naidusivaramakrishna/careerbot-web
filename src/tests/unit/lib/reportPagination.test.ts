@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { paginateImage, type PageSlice } from '@/lib/reportPagination';
+import { paginateImage, type PageSlice } from '@/modules/candidate-features/practice/reportPagination';
 
 /** Pages must tile the image: no overlap, no gap, nothing past a page's height. */
 function expectTiles(slices: PageSlice[], imgH: number, pageH: number) {

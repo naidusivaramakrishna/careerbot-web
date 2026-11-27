@@ -20,7 +20,7 @@ import {
   submitVideoEvaluation,
   waitForAudioTranscriptions,
   type AudioStatusResponse,
-} from "@/api/communicationApi";
+} from "@/modules/candidate-features/practice/communicationApi";
 
 const status = (over: Partial<AudioStatusResponse>): AudioStatusResponse => ({
   session_id: "session_1", total_expected: 21, completed: 21, processing: 0, failed: 0,

@@ -13,8 +13,8 @@ vi.mock('@/modules/college/institution/lib/institutionSession', async (importOri
   return { ...actual, institutionAuthHeader: () => 'Bearer test-token' };
 });
 
-import { InstitutionApiError, setMyLeaderboardConsent } from '@/api/institutionApi';
-import { httpClient as mockHttpClient } from '@/lib/http';
+import { InstitutionApiError, setMyLeaderboardConsent } from '@/modules/college/institution/api/institutionApi';
+import { httpClient as mockHttpClient } from '@/modules/foundation/http/http';
 
 beforeEach(() => {
   vi.clearAllMocks();

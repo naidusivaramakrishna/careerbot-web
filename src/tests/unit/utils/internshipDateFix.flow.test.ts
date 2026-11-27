@@ -6,15 +6,15 @@
  * Reported bug: the date card turned "Applied" although no internship date was added.
  */
 import { describe, expect, it } from "vitest";
-import type { ResumeData } from "@/app/(resume)/builder/creation/_context/ResumeContext";
+import type { ResumeData } from "@/modules/candidate-features/resume-builder/creation/_context/ResumeContext";
 import {
   SUGGESTION_SECTION_MAP,
   getSectionValue,
   isSameCardStillPending,
   suggestionsToConfirm,
-} from "@/app/(resume)/builder/creation/_utils/suggestionSection";
-import { confirmManualFixes } from "@/app/(resume)/builder/creation/_utils/confirmManualFixes";
-import { getScoreSectionAction } from "@/app/(resume)/builder/creation/_utils/scoreSectionRouting";
+} from "@/modules/candidate-features/resume-builder/creation/_utils/suggestionSection";
+import { confirmManualFixes } from "@/modules/candidate-features/resume-builder/creation/_utils/confirmManualFixes";
+import { getScoreSectionAction } from "@/modules/candidate-features/resume-builder/creation/_utils/scoreSectionRouting";
 
 type Card = { id: string; section: string; message: string; fix_type: string; status?: string };
 

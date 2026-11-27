@@ -11,8 +11,8 @@
  */
 import type { AxiosAdapter, InternalAxiosRequestConfig } from "axios";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { httpClient } from "@/lib/http";
-import { assignTicket, downloadTicketAttachment, getTicketDetails } from "@/api/adminTicketApi";
+import { httpClient } from "@/modules/foundation/http/http";
+import { assignTicket, downloadTicketAttachment, getTicketDetails } from "@/modules/b2c/admin/api/adminTicketApi";
 
 type Call = { method?: string; url: string; data?: unknown };
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { countUserAppliedFixes, userAppliedFixes } from "@/utils/appliedFixes";
+import { countUserAppliedFixes, userAppliedFixes } from "@/modules/candidate-features/enhancer/appliedFixes";
 
 describe("userAppliedFixes", () => {
   const ledger = [

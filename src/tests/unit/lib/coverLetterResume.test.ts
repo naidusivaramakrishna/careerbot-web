@@ -13,7 +13,7 @@ import {
   getCoverLetterResumeSource,
   hasCoverLetterUsableResume,
   type CoverLetterResumeCandidate,
-} from "@/lib/coverLetterResume";
+} from "@/modules/candidate-features/resume-core/doors/coverLetterResume";
 
 // ── getCoverLetterParsedResumeId() ─────────────────────────────────────────
 

@@ -6,9 +6,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   atsScanOwner, findStoredAtsReport, isAtsScanContested, isAtsScanPendingInStorage, markAtsScanPending, readAtsAnalysis,
   recordAtsScanContested, recordAtsScanOwner,
-} from "@/lib/atsAnalysisStore";
-import { readAtsAnalysis as readAtsAnalysisFromApi, storeAtsAnalysis } from "@/api/resumeatsapi";
-import { writeReportCache } from "@/app/(resume)/atslogin/report/atsReportCache";
+} from "@/modules/candidate-features/ats/store/atsAnalysisStore";
+import { readAtsAnalysis as readAtsAnalysisFromApi, storeAtsAnalysis } from "@/modules/candidate-features/ats/api/resumeatsapi";
+import { writeReportCache } from "@/modules/candidate-features/ats/login/report/atsReportCache";
 
 const scan = (resumeId: string, score = 72) => JSON.stringify({ resume_id: resumeId, finalWeightedScore: score });
 

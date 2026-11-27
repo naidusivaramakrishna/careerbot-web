@@ -32,7 +32,7 @@ vi.mock("@/modules/foundation/session/chatbotAuth", () => ({
   isUserAuthenticated: () => mockAuthenticated,
 }));
 
-import { openOrDownloadTicketAttachment } from "@/api/chatbotApi";
+import { openOrDownloadTicketAttachment } from "@/modules/b2c/support-chat/chatbotApi";
 
 const axiosError = (status: number) => {
   const err = new Error("Request failed") as Error & { response: { status: number }; isAxiosError: boolean };

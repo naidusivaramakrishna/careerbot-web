@@ -16,7 +16,7 @@ vi.mock("@/modules/foundation/tracing/doors/tracing", () => ({
   logApiError: vi.fn(),
 }));
 
-import { getParsedResumes } from "@/api/parserApi";
+import { getParsedResumes } from "@/modules/candidate-features/resume-core/parserApi";
 
 describe("getParsedResumes", () => {
   beforeEach(() => {

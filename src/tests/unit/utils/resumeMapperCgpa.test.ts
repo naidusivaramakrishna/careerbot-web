@@ -7,8 +7,8 @@
  * rather than clamped to 10, which would relabel a 98% student as a 10.
  */
 import { describe, it, expect } from "vitest";
-import { mapResumeToProfile } from "@/app/(user)/profile/_utils/resumeMapper";
-import type { ResumeExtractResponse } from "@/api/resumeParsingApi";
+import { mapResumeToProfile } from "@/modules/candidate-features/profile/_utils/resumeMapper";
+import type { ResumeExtractResponse } from "@/modules/candidate-features/resume-core/resumeParsingApi";
 
 // mapResumeToProfile returns {} unless the response carries parsed_data
 // (resumeMapper.ts:40, :47).

@@ -1,8 +1,8 @@
 import { describe, it, expect } from "vitest";
 import {
   withoutPendingChildrenOfFixedBulkSuggestions,
-} from "@/app/(resume)/builder/creation/_utils/enhancedSuggestionGroups";
-import type { EnhancedSuggestion } from "@/types/api.types";
+} from "@/modules/candidate-features/resume-builder/creation/_utils/enhancedSuggestionGroups";
+import type { EnhancedSuggestion } from "@/modules/candidate-features/resume-core/types/api.types";
 
 const suggestion = (
   id: string,
