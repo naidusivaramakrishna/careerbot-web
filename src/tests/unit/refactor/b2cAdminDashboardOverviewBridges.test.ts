@@ -26,17 +26,28 @@ const FILES: Array<[string, string, string[], string[]]> = [
   ["_constants/mockData", "ts", ["CHART_COLORS", "PERIOD_MAP"], []],
 ];
 
+// bridges deleted in Stage 5 D1b (AB#3960; 0 importers): only the moved file's exports and existence are checked
+const DELETED = new Set(["_components/MetricCard", "_components/RealtimestatsCard"]);
+
 const root = process.cwd();
 
 describe("b2c admin dashboard-overview bridges (AB#3556)", () => {
   it.each(FILES)("%s: old path exports the same names and values as the new path", async (rel, _ext, expected) => {
-    const oldMod = (await import(/* @vite-ignore */ `@/app/admin/dashboard/${rel}`)) as Record<string, unknown>;
     const newMod = (await import(/* @vite-ignore */ `@/modules/b2c/admin/dashboard-overview/${rel}`)) as Record<string, unknown>;
+    if (DELETED.has(rel)) {
+      expect(Object.keys(newMod).sort()).toEqual([...expected].sort());
+      return;
+    }
+    const oldMod = (await import(/* @vite-ignore */ `@/app/admin/dashboard/${rel}`)) as Record<string, unknown>;
     expect(Object.keys(oldMod).sort()).toEqual([...expected].sort());
     for (const k of expected) expect(oldMod[k]).toBe(newMod[k]);
   });
 
   it.each(FILES)("%s: old file is exactly the bridge text", (rel, ext, expected, types) => {
+    if (DELETED.has(rel)) {
+      expect(fs.existsSync(path.join(root, OLD_DIR, `${rel}.${ext}`))).toBe(false);
+      return;
+    }
     const text = fs.readFileSync(path.join(root, OLD_DIR, `${rel}.${ext}`), "utf8");
     const target = `@/modules/b2c/admin/dashboard-overview/${rel}`;
     const runtime = expected.filter((n) => n !== "default");
