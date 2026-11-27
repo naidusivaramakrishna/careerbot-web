@@ -166,3 +166,14 @@ describe("Job Match start card and wizard: referenced images exist", () => {
     expect(source).not.toContain("/images/");
   });
 });
+
+// Checked in a browser (PR #685, 375x667): on a narrow popup the cards stack in rows the grid template does not
+// size; with "auto" rows and the cards' min-height: 0 the rows shrank to the space left and the cards' content
+// overlapped the next card (saved list over the upload card, the review's Replace button over its border).
+describe("wizard popup: stacked cards keep their content height", () => {
+  const css = read("../../../../modules/b2c/jobmatch/wizard/WizardPage.module.css").replace(/\/\*[\s\S]*?\*\//g, "");
+  const baseRule = (selector: string) => css.match(new RegExp(`^\\.${selector} \\{([^}]*)\\}`, "m"))?.[1] ?? "";
+  it.each(["columns", "reviewStack"])(".%s sizes rows the template does not set to their content", (selector) => {
+    expect(baseRule(selector)).toMatch(/grid-auto-rows:\s*max-content/);
+  });
+});

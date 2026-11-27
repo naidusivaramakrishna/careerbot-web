@@ -58,6 +58,9 @@ function GoogleOAuthContent() {
       try {
         setStatus("Verifying session...");
         const authed = await isAuthenticated();
+        // Job Match's saved-resumes list of whoever used this browser before (their session may have ended with no
+        // page open), as authApi.signIn drops it. Before the "left this page" return: the new session is set anyway.
+        if (authed) clearJobMatchSavedResumes();
         if (cancelled) return;
         if (!authed) {
           setStatus("Session verification failed");
@@ -74,9 +77,6 @@ function GoogleOAuthContent() {
         // The previous account's college token: sessionStorage survives the hard
         // navigation below, and signIn() (which drops it) is not on this path.
         clearInstitutionSession();
-        // Job Match's saved-resumes list of whoever used this browser before (their session may have ended with no
-        // page open), as authApi.signIn drops it.
-        clearJobMatchSavedResumes();
         await new Promise((resolve) => setTimeout(resolve, 400));
         if (cancelled) return;
         // Hard navigation — not router.push — so that:

@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, it } from "vitest";
-import { forgetSavedResume, loadSavedResumes, rememberParsedResume, SAVED_RESUMES_KEY, savedResumesClearCount } from "@/modules/b2c/jobmatch/wizard/savedResumes";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { forgetSavedResume, loadSavedResumes, rememberParsedResume, SAVED_RESUMES_KEY, savedResumesClearMark } from "@/modules/b2c/jobmatch/wizard/savedResumes";
 import { clearJobMatchSavedResumes } from "@/modules/foundation/session";
 
 beforeEach(() => window.localStorage.clear());
@@ -37,29 +37,31 @@ describe("Job Match saved resumes (browser list)", () => {
   });
 });
 
-// A parse that was running when the list was cleared (a sign-in or session end) compares this count before writing.
-describe("Job Match saved resumes: clear count", () => {
-  const otherTab = (key: string | null, newValue: string | null) =>
-    window.dispatchEvent(new StorageEvent("storage", { key, newValue }));
+// A parse that was running when the list was cleared (a sign-in or session end) compares this mark before writing.
+describe("Job Match saved resumes: clear mark", () => {
+  // Another tab: its own copy of the module (its own in-memory state) on the same localStorage.
+  const otherTab = async () => {
+    vi.resetModules();
+    return import("@/modules/foundation/session");
+  };
 
   it("changes when this tab clears the list", () => {
-    const before = savedResumesClearCount();
+    const before = savedResumesClearMark();
     clearJobMatchSavedResumes();
-    expect(savedResumesClearCount()).toBe(before + 1);
+    expect(savedResumesClearMark()).not.toBe(before);
   });
 
-  it("changes when another tab removes the list or clears all storage", () => {
-    const before = savedResumesClearCount();
-    otherTab(SAVED_RESUMES_KEY, null);
-    otherTab(null, null);
-    expect(savedResumesClearCount()).toBe(before + 2);
+  it("changes when another tab clears it, even when the list was already empty", async () => {
+    expect(window.localStorage.getItem(SAVED_RESUMES_KEY)).toBeNull();
+    const before = savedResumesClearMark();
+    (await otherTab()).clearJobMatchSavedResumes();
+    expect(savedResumesClearMark()).not.toBe(before);
   });
 
-  it("does not change when another tab writes the list or touches another key (control)", () => {
-    const before = savedResumesClearCount();
-    otherTab(SAVED_RESUMES_KEY, "[]");
-    otherTab("token_last_refreshed_at", null);
+  it("does not change when a resume is saved or another key changes (control)", () => {
+    const before = savedResumesClearMark();
     rememberParsedResume({ id: "r1", name: "A.pdf" });
-    expect(savedResumesClearCount()).toBe(before);
+    window.localStorage.setItem("token_last_refreshed_at", "1");
+    expect(savedResumesClearMark()).toBe(before);
   });
 });

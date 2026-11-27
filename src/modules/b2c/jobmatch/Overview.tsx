@@ -13,7 +13,7 @@ import WizardStepResume from "./wizard/WizardStepResume";
 import WizardStepJobDescription from "./wizard/WizardStepJobDescription";
 import WizardStepConfirm from "./wizard/WizardStepConfirm";
 import { WIZARD_OVERVIEW_STYLES } from "./wizardOverviewStyles";
-import { forgetSavedResume, rememberParsedResume, savedResumesClearCount } from "./wizard/savedResumes";
+import { forgetSavedResume, rememberParsedResume, savedResumesClearMark } from "./wizard/savedResumes";
 import { writeJobmatchSessionSnapshot } from "./jobmatchSession";
 import { toast } from "sonner";
 
@@ -511,11 +511,11 @@ const Overview = ({ sessionId }: { sessionId?: string }) => {
     // Set only while the matcher runs for a resume the parser no longer has; a "not found" from it then means the resume is gone.
     let missingResumeId: string | null = null;
     try {
-      const clearsBeforeParse = savedResumesClearCount();
+      const clearMarkBeforeParse = savedResumesClearMark();
       const { resume_id, fullResumeData, resumeNotFound } = await resolveResumeForMatch(uploadedFile, sessionResumeId, setProcessingStage);
       // Keep the parsed upload so it can be picked from "Your saved resumes" next time -- unless a sign-in or sign-out
       // (here or in another tab) cleared the list while it parsed: it would put this account's resume in the next one's.
-      if (uploadedFile && savedResumesClearCount() === clearsBeforeParse) rememberParsedResume({ id: resume_id, name: uploadedFile.name, sizeBytes: uploadedFile.size });
+      if (uploadedFile && savedResumesClearMark() === clearMarkBeforeParse) rememberParsedResume({ id: resume_id, name: uploadedFile.name, sizeBytes: uploadedFile.size });
 
       setProcessingStage("matching");
 

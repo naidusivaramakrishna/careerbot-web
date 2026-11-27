@@ -73,3 +73,34 @@ describe.each(providers)("%s: the previous account's Job Match saved resumes", (
     expect(localStorage.getItem('unrelated')).toBe('kept');
   });
 });
+
+// The callback already set the new account's cookies; leaving the page while they are verified must not skip the clear.
+describe.each(providers.slice(0, 2))("%s: left before the session was verified", (_name, renderPage) => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    localStorage.clear();
+  });
+
+  it("still removes the previous account's list once the session is verified", async () => {
+    seedPreviousAccountList();
+    let verify!: (authed: boolean) => void;
+    mockIsAuthenticated.mockReturnValue(new Promise<boolean>((resolve) => { verify = resolve; }));
+    const { unmount } = render(renderPage());
+    await waitFor(() => expect(mockIsAuthenticated).toHaveBeenCalled());
+    unmount();
+    verify(true);
+    await waitFor(() => expect(localStorage.getItem(JOB_MATCH_SAVED_RESUMES_KEY)).toBeNull());
+  });
+
+  it("keeps it when that session could not be verified (control)", async () => {
+    seedPreviousAccountList();
+    let verify!: (authed: boolean) => void;
+    mockIsAuthenticated.mockReturnValue(new Promise<boolean>((resolve) => { verify = resolve; }));
+    const { unmount } = render(renderPage());
+    await waitFor(() => expect(mockIsAuthenticated).toHaveBeenCalled());
+    unmount();
+    verify(false);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(localStorage.getItem(JOB_MATCH_SAVED_RESUMES_KEY)).not.toBeNull();
+  });
+});

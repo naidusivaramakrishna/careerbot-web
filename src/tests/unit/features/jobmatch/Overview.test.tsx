@@ -521,7 +521,7 @@ describe("Overview: a saved resume the parser no longer has", () => {
 
 describe("Overview: the account changes while an uploaded resume is parsing", () => {
   const savedIds = () => (JSON.parse(localStorage.getItem("jm_savedResumes") || "[]") as { id: string }[]).map(r => r.id);
-  afterEach(() => { localStorage.removeItem("jm_savedResumes"); });
+  afterEach(() => { localStorage.removeItem("jm_savedResumes"); localStorage.removeItem("token_last_refreshed_at"); });
 
   // Same flow as "replacing the resume from an extension session"; `during` runs while parseResume is pending.
   const analyzeNewFile = async (during: () => void) => {
@@ -545,11 +545,11 @@ describe("Overview: the account changes while an uploaded resume is parsing", ()
     await waitFor(() => expect(matchResumeAndJD).toHaveBeenLastCalledWith("resume-new", "jd-1"), SLOW);
   };
 
-  it("does not save it when another tab signed in or out meanwhile (the list was cleared there)", async () => {
-    await analyzeNewFile(() => {
-      localStorage.removeItem("jm_savedResumes");
-      window.dispatchEvent(new StorageEvent("storage", { key: "jm_savedResumes", newValue: null }));
-    });
+  it("does not save it when another tab signed in or out meanwhile, even with an empty list", async () => {
+    // Another tab: its own copy of the session module on the same localStorage.
+    vi.resetModules();
+    const otherTab = await import("@/modules/foundation/session");
+    await analyzeNewFile(() => { otherTab.clearJobMatchSavedResumes(); });
     expect(savedIds()).toEqual([]);
   }, TEST_TIMEOUT);
 
@@ -559,9 +559,7 @@ describe("Overview: the account changes while an uploaded resume is parsing", ()
   }, TEST_TIMEOUT);
 
   it("saves it when nothing cleared the list (control)", async () => {
-    await analyzeNewFile(() => {
-      window.dispatchEvent(new StorageEvent("storage", { key: "token_last_refreshed_at", newValue: null }));
-    });
+    await analyzeNewFile(() => { localStorage.setItem("token_last_refreshed_at", "1"); });
     expect(savedIds()).toEqual(["resume-new"]);
   }, TEST_TIMEOUT);
 });
