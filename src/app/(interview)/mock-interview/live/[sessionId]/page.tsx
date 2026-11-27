@@ -2100,9 +2100,10 @@ export default function LiveInterviewSessionPage() {
                 )}
                 {/* Own 2D avatar (beta, testers only). React renders this box
                     empty; mountOwnAvatar fills it. If loading fails it stays
-                    empty and the still photo above shows through. */}
+                    empty and the still photo above shows through. z-[1] matches
+                    the photo's, so this later box paints over it. */}
                 {ownAvatarOn && (
-                  <div ref={ownAvatarContainerRef} className="absolute inset-0 overflow-hidden" data-testid="own-avatar-stage" />
+                  <div ref={ownAvatarContainerRef} className="absolute inset-0 z-[1] overflow-hidden" data-testid="own-avatar-stage" />
                 )}
                 <div className="mi-live-stage-shade absolute inset-0 bg-linear-to-t from-black/45 via-transparent to-transparent" aria-hidden="true" />
                 <div className="mi-live-interviewer-identity absolute left-5 top-5 flex items-center gap-3 rounded-2xl bg-[#0b162a]/80 p-3 text-white backdrop-blur-md">
