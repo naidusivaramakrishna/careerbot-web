@@ -11,6 +11,18 @@
       "max_page_growth_raw_bytes": 120,
       "max_lazy_chunk_growth_raw_bytes": 13,
       "record": "refactor-work/OWNER_DECISIONS_2026-11-15.md, 2026-11-25 entry"
+    },
+    {
+      "pr": 667,
+      "ado": 3871,
+      "date": "2026-11-27",
+      "decided_by": "owner (intelicoreai)",
+      "rule": "pure move may grow a page by up to +2150 B raw (lazy chunks +0) until Stage 5 deletes the bridges",
+      "why": "institution leaves moved to college/institution + college/seats-renewal: every importer that keeps an old path loads one more re-export module (bridge) beside the moved leaf; bytes go when Stage 5 deletes the bridges",
+      "owner_decision": "2026-11-27 AB#3871 +2150",
+      "max_page_growth_raw_bytes": 2150,
+      "max_lazy_chunk_growth_raw_bytes": 0,
+      "record": "refactor-work/OWNER_DECISIONS_2026-11-15.md, 2026-11-27 owner decision (AB#3871 size)"
     }
   ],
   "until": "Stage 5 (bridge deletion)",
@@ -206,6 +218,22 @@
       "cause": "Pure move with old-path bridges: the bridges of the 23 moved files load beside their leaves for importers that keep the old paths; the deleted ResumeContext layout shim and the bridges the moved files now skip relatively drop out. Allowed by owner_exceptions (pr 628, ado 3665, owner decision 2026-11-25). Measured after merging develop2-refactor d3853fbe (#634): +118 B raw /(resume)/builder/start/page, +66 B /(resume)/atslogin/report/page, lazy max +13 B, total +269 B, max gzip +77 B on /(resume)/builder/start/list/page (raw -76 B) (next build, base d3853fbe vs head 39f819e5; later commits change only tests and this file). Earlier: base 560157f8 vs 91abcbaa +120 / +66 / +13 / +271 B; base 4ec6966d vs 079a5d42 +118 / +66 / +13 / +273 B.",
       "measured_base": "d3853fbe",
       "measured_head": "39f819e5"
+    },
+    {
+      "date": "2026-11-27",
+      "pr": 667,
+      "ado": 3871,
+      "title": "web institution part A1: institution leaves -> college/institution, seat renewal -> college/seats-renewal (pure moves, bridges, doors)",
+      "pages_grown": "201 of 207 routes grew: 14 /institution routes by more than 1024 B raw (/institution/page +2070, students +1965, sections +1962, batches +1958, departments +1958, assignments +1949, students/[studentId] +1912, progress +1834, people +1811, students/import +1735, tasks +1685, me/tasks +1539, layout +1416, join +1353), /institution/me/people +804, the app layouts that mount the B2C Header about +530 B, most other routes +2..+20 B",
+      "max_page_growth_raw_bytes": 2070,
+      "max_page": "/institution/page",
+      "max_page_growth_gzip_bytes": 1431,
+      "max_lazy_chunk_growth_raw_bytes": 0,
+      "lazy_chunks_grown": "0 of 34 grew raw (static/chunks/937 +0 B raw, +48 B gzip)",
+      "total_static_js_growth_raw_bytes": 11847,
+      "cause": "Pure move with old-path bridges: institutionApi, the institution messages, types, session storage, permissions, useInstitutionResource, useCollegeMembership, InstitutionContext, ErrorNotice, WriteGuard and RoleGuard now live in college/institution, so every importer that keeps an old path (the src/app/institution routes, the B2C Header chain) loads one more re-export module with one getter per name it uses (on /institution/page 3 -> 16 re-export modules, +1738 B), and the small shared leaves the moved files reach through new doors (tokens, Typography, EmptyState, Skeletons, StatusPill) lose their base scope hoisting. Allowed by owner_exceptions (pr 667, ado 3871, owner decision 2026-11-27: up to +2150 B raw per page, lazy chunks +0, until Stage 5 deletes the bridges). Max gzip growth +1431 B on /institution/students/[studentId]/page (raw +1912 B). Next build, base cb17da40 vs head 7d52c772; the later commits change only the size guard, tests and this file (no page code), then merge develop2-refactor 363e1adb.",
+      "measured_base": "cb17da40",
+      "measured_head": "7d52c772"
     }
   ],
   "limit_raw_bytes_per_page_and_per_lazy_chunk": 1024,
