@@ -17,7 +17,7 @@ const toastError = vi.hoisted(() => vi.fn());
 vi.mock("@/modules/candidate-features/resume-core/resumeApi", () => ({ deleteResumeSection }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: toastError } }));
 
-import SectionItem from "@/app/(resume)/builder/creation/_components/editor/SectionItem";
+import SectionItem from "@/modules/candidate-features/resume-builder/creation/_components/editor/SectionItem";
 
 const renderCard = (overrides: Partial<React.ComponentProps<typeof SectionItem>> = {}) => {
   const utils = render(

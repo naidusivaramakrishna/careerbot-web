@@ -4,7 +4,7 @@ import {
   diffTextUnits,
   findHighlightRanges,
   unitBelongsToSuggestionSection,
-} from "@/app/(resume)/builder/creation/_utils/fixedTextHighlight";
+} from "@/modules/candidate-features/resume-builder/creation/_utils/fixedTextHighlight";
 
 describe("toPlainLines", () => {
   it("splits HTML bullets into plain lines and decodes entities", () => {

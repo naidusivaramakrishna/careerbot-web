@@ -7,9 +7,9 @@
  * once the entry number is taken out of a message that names the entry.
  */
 import { describe, it, expect } from "vitest";
-import type { EnhancedSuggestion } from "@/types/api.types";
-import { isRenumberedIssue } from "@/app/(resume)/builder/creation/_utils/suggestionIdentity";
-import { reconcileServerSuggestions } from "@/app/(resume)/builder/creation/_context/ResumeContext";
+import type { EnhancedSuggestion } from "@/modules/candidate-features/resume-core/types/api.types";
+import { isRenumberedIssue } from "@/modules/candidate-features/resume-builder/creation/_utils/suggestionIdentity";
+import { reconcileServerSuggestions } from "@/modules/candidate-features/resume-builder/creation/_context/ResumeContext";
 
 const card = (id: string, message: string, extra: Partial<EnhancedSuggestion> = {}): EnhancedSuggestion => ({
   id, section: "Projects", message, fix_type: "auto", status: "pending", ...extra,

@@ -11,7 +11,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render } from "@testing-library/react";
-import type { ResumeData, ResumeStyle } from "@/app/(resume)/builder/creation/_context/ResumeContext";
+import type { ResumeData, ResumeStyle } from "@/modules/candidate-features/resume-builder/creation/_context/ResumeContext";
 
 vi.mock("@/modules/candidate-features/resume-builder/creation/_context/ResumeContext", async (importOriginal) => ({
   ...(await importOriginal<object>()),
@@ -26,15 +26,15 @@ const ALL_SECTIONS = vi.hoisted(() => [
   "Achievements", "Awards", "Volunteering", "Hobbies", "Interests", "Languages", "Publications", "References", "Hobby Club",
 ]);
 
-import { customHeading, headingFor, sectionTitleOf } from "@/app/(resume)/builder/creation/_utils/sectionTitles";
-import TemplateOne from "@/app/(resume)/builder/creation/_components/templates/TemplateOne";
-import TemplateTwo from "@/app/(resume)/builder/creation/_components/templates/TemplateTwo";
-import TemplateThree from "@/app/(resume)/builder/creation/_components/templates/TemplateThree";
-import TemplateFour from "@/app/(resume)/builder/creation/_components/templates/TemplateFour";
-import TemplateFive from "@/app/(resume)/builder/creation/_components/templates/TemplateFive";
-import Template2 from "@/app/(resume)/templates/Template2";
-import Template3 from "@/app/(resume)/templates/Template3";
-import Template4 from "@/app/(resume)/templates/Template4";
+import { customHeading, headingFor, sectionTitleOf } from "@/modules/candidate-features/resume-builder/creation/_utils/sectionTitles";
+import TemplateOne from "@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateOne";
+import TemplateTwo from "@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateTwo";
+import TemplateThree from "@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateThree";
+import TemplateFour from "@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateFour";
+import TemplateFive from "@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateFive";
+import Template2 from "@/modules/candidate-features/resume-builder/templates/Template2";
+import Template3 from "@/modules/candidate-features/resume-builder/templates/Template3";
+import Template4 from "@/modules/candidate-features/resume-builder/templates/Template4";
 
 const style = {
   fontFamily: "arial", nameFontSize: "20px", headingFontSize: "14px", bodyFontSize: "10px", bold: false, italic: false,

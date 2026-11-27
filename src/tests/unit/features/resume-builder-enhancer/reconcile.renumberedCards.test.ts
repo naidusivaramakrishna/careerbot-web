@@ -7,10 +7,10 @@
  * showed a green "fixed" card next to its own pending one, though it still had no year.
  */
 import { describe, it, expect } from "vitest";
-import type { EnhancedSuggestion } from "@/types/api.types";
-import { reconcileServerSuggestions, type ResumeData } from "@/app/(resume)/builder/creation/_context/ResumeContext";
-import { isCertificateCardSettledByResume } from "@/app/(resume)/builder/creation/_utils/suggestionSection";
-import { isRenumberedIssue } from "@/app/(resume)/builder/creation/_utils/suggestionIdentity";
+import type { EnhancedSuggestion } from "@/modules/candidate-features/resume-core/types/api.types";
+import { reconcileServerSuggestions, type ResumeData } from "@/modules/candidate-features/resume-builder/creation/_context/ResumeContext";
+import { isCertificateCardSettledByResume } from "@/modules/candidate-features/resume-builder/creation/_utils/suggestionSection";
+import { isRenumberedIssue } from "@/modules/candidate-features/resume-builder/creation/_utils/suggestionIdentity";
 
 const card = (id: string, section: string, message: string): EnhancedSuggestion => ({
   id, section, message, fix_type: "manual", status: "pending",

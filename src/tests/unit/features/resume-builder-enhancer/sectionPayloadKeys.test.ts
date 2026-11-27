@@ -3,7 +3,7 @@ import {
   buildBuilderSectionPayload,
   toBuilderPayloadKey,
   SECTION_STATE_KEYS,
-} from '@/app/(resume)/builder/creation/_utils/sectionPayloadKeys';
+} from '@/modules/candidate-features/resume-builder/creation/_utils/sectionPayloadKeys';
 
 // careerbot-api (develop2) returns these sections under camelCase keys and its
 // repository.update() folds a camelCase key onto the snake_case one

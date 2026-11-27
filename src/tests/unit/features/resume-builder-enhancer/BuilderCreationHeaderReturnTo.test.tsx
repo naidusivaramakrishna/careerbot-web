@@ -23,7 +23,7 @@ vi.mock("next/navigation", () => ({
   useParams: () => mockParams(),
 }));
 
-import Header from "@/app/(resume)/builder/creation/_components/Header";
+import Header from "@/modules/candidate-features/resume-builder/creation/_components/Header";
 
 const RESUME_ID = "builder-7";
 

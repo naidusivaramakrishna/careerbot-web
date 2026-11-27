@@ -9,9 +9,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, fireEvent, cleanup } from "@testing-library/react";
 import "@testing-library/jest-dom";
-import Certifications from "@/app/(resume)/builder/creation/_components/editor/sections/Certifications";
-import { useResume } from "@/app/(resume)/builder/creation/_context/ResumeContext";
-import { useValidation } from "@/app/(resume)/builder/creation/_hooks/useValidation";
+import Certifications from "@/modules/candidate-features/resume-builder/creation/_components/editor/sections/Certifications";
+import { useResume } from "@/modules/candidate-features/resume-builder/creation/_context/ResumeContext";
+import { useValidation } from "@/modules/candidate-features/resume-builder/creation/_hooks/useValidation";
 
 vi.mock("@/modules/candidate-features/resume-builder/creation/_context/ResumeContext", () => ({ useResume: vi.fn() }));
 vi.mock("@/modules/candidate-features/resume-builder/creation/_hooks/useValidation", () => ({ useValidation: vi.fn() }));

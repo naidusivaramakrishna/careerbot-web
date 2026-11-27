@@ -3,7 +3,7 @@
  * read through the same mapper the editor uses. Nothing is estimated.
  */
 import { describe, it, expect } from 'vitest';
-import { describeParsedResume, describeSections } from '@/app/(resume)/builder/start/_components/importProgress';
+import { describeParsedResume, describeSections } from '@/modules/candidate-features/resume-builder/start/_components/importProgress';
 
 describe('describeParsedResume', () => {
   it('names the contact details that were found, and counts the roles and skills', () => {

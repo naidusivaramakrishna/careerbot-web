@@ -4,7 +4,7 @@ import {
   initialSections,
   sectionIconAliases,
   sectionIcons,
-} from '@/app/(resume)/builder/creation/_utils/sectionsConfig';
+} from '@/modules/candidate-features/resume-builder/creation/_utils/sectionsConfig';
 
 // Every section name the editor can list: the default sections, the "Add New Sections" extras
 // (ResumeSide.defaultExtraSections) and the government-only Declaration section.

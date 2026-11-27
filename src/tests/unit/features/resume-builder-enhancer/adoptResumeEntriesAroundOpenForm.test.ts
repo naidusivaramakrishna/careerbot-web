@@ -4,8 +4,8 @@
  * form's own entries are protected and the rest is taken over.
  */
 import { describe, it, expect } from "vitest";
-import { adoptResumeEntriesAroundOpenForm as around, formHasDraft, mergeEdits } from "@/app/(resume)/builder/creation/_utils/adoptResumeEntries";
-import { entriesWithEditingInPlace } from "@/app/(resume)/builder/creation/_utils/entryOrder";
+import { adoptResumeEntriesAroundOpenForm as around, formHasDraft, mergeEdits } from "@/modules/candidate-features/resume-builder/creation/_utils/adoptResumeEntries";
+import { entriesWithEditingInPlace } from "@/modules/candidate-features/resume-builder/creation/_utils/entryOrder";
 
 type Entry = { id?: string; school: string; endDate?: string };
 type Listed = (entries: Entry[]) => Entry[];

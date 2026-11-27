@@ -35,9 +35,9 @@ vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: v
 vi.mock("@/modules/candidate-features/resume-builder/creation/_components/editor/SectionTipsPanel", () => ({ default: () => null }));
 vi.mock("@/modules/candidate-features/resume-builder/creation/_components/editor/MonthYearPicker", () => ({ default: () => null }));
 
-import { ResumeProvider, useResume } from "@/app/(resume)/builder/creation/_context/ResumeContext";
-import { getEnhancedResume } from "@/api/enhancerApi";
-import Certifications from "@/app/(resume)/builder/creation/_components/editor/sections/Certifications";
+import { ResumeProvider, useResume } from "@/modules/candidate-features/resume-builder/creation/_context/ResumeContext";
+import { getEnhancedResume } from "@/modules/candidate-features/enhancer/enhancerApi";
+import Certifications from "@/modules/candidate-features/resume-builder/creation/_components/editor/sections/Certifications";
 
 type Ctx = ReturnType<typeof useResume>;
 let latest: Ctx;

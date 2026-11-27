@@ -8,7 +8,7 @@ vi.mock("@/modules/candidate-features/enhancer/enhancerApi", () => ({
   updateEnhancedResume,
 }));
 
-import { persistEnhancedCustomSections } from "@/app/(resume)/builder/creation/_components/editor/EditorTab";
+import { persistEnhancedCustomSections } from "@/modules/candidate-features/resume-builder/creation/_components/editor/EditorTab";
 
 describe("enhanced custom-section persistence", () => {
   beforeEach(() => {

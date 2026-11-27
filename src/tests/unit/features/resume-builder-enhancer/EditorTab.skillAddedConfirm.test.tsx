@@ -54,8 +54,8 @@ vi.mock("@/modules/candidate-features/resume-builder/creation/_context/ResumeCon
   }),
 }));
 
-import EditorTab from "@/app/(resume)/builder/creation/_components/editor/EditorTab";
-import { announceSkillAdded } from "@/app/(resume)/builder/creation/_utils/skillAddedEvent";
+import EditorTab from "@/modules/candidate-features/resume-builder/creation/_components/editor/EditorTab";
+import { announceSkillAdded } from "@/modules/candidate-features/resume-builder/creation/_utils/skillAddedEvent";
 
 const softCard = (over: Record<string, unknown> = {}) => ({
   id: "soft_skills_low",

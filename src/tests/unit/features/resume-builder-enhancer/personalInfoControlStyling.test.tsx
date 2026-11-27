@@ -20,7 +20,7 @@ vi.mock("@/modules/candidate-features/resume-builder/creation/_context/ResumeCon
 }));
 vi.mock("next/navigation", () => ({ useSearchParams: () => ({ get: () => null }) }));
 
-import PersonalInfo from "@/app/(resume)/builder/creation/_components/editor/sections/PersonalInfo";
+import PersonalInfo from "@/modules/candidate-features/resume-builder/creation/_components/editor/sections/PersonalInfo";
 
 const Harness = () => {
   const [formData, setFormData] = React.useState<Record<string, string>>({ phone: "8765432109" });

@@ -6,7 +6,7 @@
 import React from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render } from "@testing-library/react";
-import type { ResumeData, ResumeStyle } from "@/app/(resume)/builder/creation/_context/ResumeContext";
+import type { ResumeData, ResumeStyle } from "@/modules/candidate-features/resume-builder/creation/_context/ResumeContext";
 
 const SECTIONS = vi.hoisted(() => [
   "Personal Info", "Professional Summary", "Service Record", "Education", "Skills", "Work Experience", "Vessels Operated",
@@ -21,14 +21,14 @@ vi.mock("@/modules/candidate-features/resume-builder/creation/_context/ResumeCon
   useResume: () => ({ resumeStyle: { fontFamily: "Arial", bodyFontSize: "12px", lineSpacing: 1.4 }, sectionOrder: SECTIONS }),
 }));
 
-import TemplateOne from "@/app/(resume)/builder/creation/_components/templates/TemplateOne";
-import TemplateTwo from "@/app/(resume)/builder/creation/_components/templates/TemplateTwo";
-import TemplateThree from "@/app/(resume)/builder/creation/_components/templates/TemplateThree";
-import TemplateFour from "@/app/(resume)/builder/creation/_components/templates/TemplateFour";
-import TemplateFive from "@/app/(resume)/builder/creation/_components/templates/TemplateFive";
-import Template2 from "@/app/(resume)/templates/Template2";
-import Template3 from "@/app/(resume)/templates/Template3";
-import Template4 from "@/app/(resume)/templates/Template4";
+import TemplateOne from "@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateOne";
+import TemplateTwo from "@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateTwo";
+import TemplateThree from "@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateThree";
+import TemplateFour from "@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateFour";
+import TemplateFive from "@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateFive";
+import Template2 from "@/modules/candidate-features/resume-builder/templates/Template2";
+import Template3 from "@/modules/candidate-features/resume-builder/templates/Template3";
+import Template4 from "@/modules/candidate-features/resume-builder/templates/Template4";
 
 const style = {
   fontFamily: "arial", nameFontSize: "20px", headingFontSize: "14px", bodyFontSize: "10px", bold: false, italic: false,

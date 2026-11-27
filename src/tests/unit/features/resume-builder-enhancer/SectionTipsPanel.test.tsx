@@ -24,7 +24,7 @@ vi.mock("@/modules/candidate-features/resume-builder/creation/_context/ResumeCon
   }),
 }));
 
-import SectionTipsPanel from "@/app/(resume)/builder/creation/_components/editor/SectionTipsPanel";
+import SectionTipsPanel from "@/modules/candidate-features/resume-builder/creation/_components/editor/SectionTipsPanel";
 
 describe("SectionTipsPanel renders only static editor help", () => {
   beforeEach(() => {

@@ -7,9 +7,9 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, cleanup, fireEvent } from "@testing-library/react";
 import "@testing-library/jest-dom";
-import ScoreTab from "@/app/(resume)/builder/creation/_components/score/ScoreTab";
-import MultiColorCircularScore from "@/app/(resume)/builder/creation/_components/score/MultiColorCircularScore";
-import { getScoreToneBand, getScoreTone, scoreToneColors, scoreToneLabel } from "@/app/(resume)/builder/creation/_lib/previewScoreRules";
+import ScoreTab from "@/modules/candidate-features/resume-builder/creation/_components/score/ScoreTab";
+import MultiColorCircularScore from "@/modules/candidate-features/resume-builder/creation/_components/score/MultiColorCircularScore";
+import { getScoreToneBand, getScoreTone, scoreToneColors, scoreToneLabel } from "@/modules/candidate-features/resume-builder/creation/_lib/previewScoreRules";
 
 const GREEN = "#10B981";
 const ORANGE = "#F59E0B";

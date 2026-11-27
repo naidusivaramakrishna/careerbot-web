@@ -12,9 +12,9 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import "@testing-library/jest-dom";
 
-import { ScoreProvider, useScore } from "@/app/(resume)/builder/creation/_context/ScoreContext";
-import ScoreTab from "@/app/(resume)/builder/creation/_components/score/ScoreTab";
-import { getBuilderScore, triggerScoreCalculation } from "@/api/resumeApi";
+import { ScoreProvider, useScore } from "@/modules/candidate-features/resume-builder/creation/_context/ScoreContext";
+import ScoreTab from "@/modules/candidate-features/resume-builder/creation/_components/score/ScoreTab";
+import { getBuilderScore, triggerScoreCalculation } from "@/modules/candidate-features/resume-core/resumeApi";
 
 const { resumeState } = vi.hoisted(() => ({ resumeState: { data: {} as Record<string, unknown> } }));
 

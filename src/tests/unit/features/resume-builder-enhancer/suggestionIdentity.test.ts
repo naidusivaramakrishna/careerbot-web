@@ -3,7 +3,7 @@
  * match: careerbot-ai reuses ids for different problems between scans.
  */
 import { describe, it, expect } from "vitest";
-import { isSameIssue, newlyOfferedSuggestions } from "@/app/(resume)/builder/creation/_utils/suggestionIdentity";
+import { isSameIssue, newlyOfferedSuggestions } from "@/modules/candidate-features/resume-builder/creation/_utils/suggestionIdentity";
 
 const card = (id: string, message: string, before_example?: string | null) => ({ id, message, before_example });
 

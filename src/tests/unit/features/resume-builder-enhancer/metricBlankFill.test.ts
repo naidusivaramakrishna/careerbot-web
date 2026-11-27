@@ -1,6 +1,6 @@
 /** Filling the blanks of a resume-enhancer suggestion card with the number the user typed. */
 import { describe, it, expect } from "vitest";
-import { fillMetricBlank, fillMetricBlanks, findMetricBlanks } from "@/app/(resume)/builder/creation/_utils/metricBlank";
+import { fillMetricBlank, fillMetricBlanks, findMetricBlanks } from "@/modules/candidate-features/resume-builder/creation/_utils/metricBlank";
 
 describe("fillMetricBlank", () => {
   it("writes the number into every blank and leaves the rest alone", () => {
