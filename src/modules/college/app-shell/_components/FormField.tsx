@@ -3,8 +3,8 @@
 import React, { useId } from 'react';
 import { AlertCircle } from 'lucide-react';
 import { cn } from '@/modules/foundation/utils/doors/cn';
-import type { InstitutionApiError } from '@/api/institutionApi';
-import { FOCUS_RING } from '@/app/institution/_components/tokens';
+import type { InstitutionApiError } from '@/modules/college/institution/doors/institutionApi';
+import { FOCUS_RING } from '@/modules/foundation/ui/doors/tokens';
 
 /**
  * Form controls for the institution area.

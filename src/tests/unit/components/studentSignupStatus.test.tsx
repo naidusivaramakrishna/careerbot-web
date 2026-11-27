@@ -28,14 +28,14 @@ vi.mock('next/navigation', () => ({
 vi.mock('@/modules/college/institution/context/InstitutionContext', () => ({
   useInstitution: mocks.useInstitution,
 }));
-vi.mock('@/hooks/useInstitutionResource', () => ({
+vi.mock('@/modules/college/institution/hooks/useInstitutionResource', () => ({
   useStudentsPaged: mocks.useStudentsPaged,
   useRosterReport: mocks.useRosterReport,
   useInstitutionResource: mocks.useInstitutionResource,
   useStudentProgress: mocks.useStudentProgress,
   useSections: () => ({ data: [], isLoading: false, error: null, refetch: vi.fn() }),
 }));
-vi.mock('@/hooks/useStructureNames', () => ({
+vi.mock('@/modules/candidate-features/resume-core/hooks/useStructureNames', () => ({
   useStructureNames: mocks.useStructureNames,
 }));
 vi.mock('@/modules/college/institution/api/institutionApi', () => ({

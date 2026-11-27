@@ -3,31 +3,31 @@
 import React, { useMemo } from 'react';
 import Link from 'next/link';
 import { GraduationCap, UserPlus, Users } from 'lucide-react';
-import { Button } from '@/components/ui/Button';
-import { useInstitution } from '@/contexts/InstitutionContext';
+import { Button } from '@/modules/foundation/ui/doors/Button';
+import { useInstitution } from '../../../context/InstitutionContext';
 import {
   useCohortComparison,
   useFacultyReport,
   useMembers,
   useSections,
   useStudentsPaged,
-} from '@/hooks/useInstitutionResource';
-import { READ_ONLY_CONTROL_HINT } from '@/lib/institutionMessages';
-import type { FacultyReportRow, MemberRecord, Student } from '@/types/institution';
-import { DataTable, StackedCell } from '@/app/institution/_components/DataTable';
-import { EmptyState } from '@/app/institution/_components/EmptyState';
-import { ErrorNotice } from '@/app/institution/_components/ErrorNotice';
-import { PageHeader, SectionTitle } from '@/app/institution/_components/Typography';
-import { StatCard } from '@/app/institution/_components/StatCard';
-import { StatGridSkeleton, TableSkeleton, LoadingAnnouncement } from '@/app/institution/_components/Skeletons';
-import { StudentStatusPill } from '@/app/institution/_components/StatusPill';
+} from '../../../hooks/useInstitutionResource';
+import { READ_ONLY_CONTROL_HINT } from '../../../lib/institutionMessages';
+import type { FacultyReportRow, MemberRecord, Student } from '../../../types/institution';
+import { DataTable, StackedCell } from '@/modules/college/app-shell/doors/DataTable';
+import { EmptyState } from '@/modules/college/app-shell/doors/EmptyState';
+import { ErrorNotice } from '../../../_components/ErrorNotice';
+import { PageHeader, SectionTitle } from '@/modules/foundation/ui/doors/Typography';
+import { StatCard } from '@/modules/college/app-shell/doors/StatCard';
+import { StatGridSkeleton, TableSkeleton, LoadingAnnouncement } from '@/modules/college/app-shell/doors/Skeletons';
+import { StudentStatusPill } from '@/modules/college/app-shell/doors/StatusPill';
 import {
   LastActivityCell,
   ReadinessCell,
   rankDepartments,
   useRosterIndex,
-} from '@/app/institution/_components/StaffReadiness';
-import { WriteGuard } from '@/app/institution/_components/WriteGuard';
+} from '../StaffReadiness';
+import { WriteGuard } from '../../../_components/WriteGuard';
 
 /**
  * The head of department's dashboard. Department scope, read-only.

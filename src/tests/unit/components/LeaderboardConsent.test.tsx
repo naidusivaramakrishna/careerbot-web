@@ -26,7 +26,7 @@ let profile: Record<string, unknown> | null = null;
 const resource = <T,>(data: T) => ({
   data, isLoading: false, error: null, refetch: vi.fn(),
 });
-vi.mock('@/hooks/useInstitutionResource', () => ({
+vi.mock('@/modules/college/institution/hooks/useInstitutionResource', () => ({
   useMyStudentProfile: () => resource(profile),
   useStudentProgress: () => resource([]),
   useStudentReadiness: () => resource(null),

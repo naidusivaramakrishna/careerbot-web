@@ -22,6 +22,8 @@
     "src/modules/candidate-features/profile",
     "src/modules/candidate-features/ats",
     "src/modules/candidate-features/resume-builder",
-    "src/modules/college/seats-renewal"
+    "src/modules/college/seats-renewal",
+    "src/modules/college/institution",
+    "src/modules/college/app-shell"
   ]
 }

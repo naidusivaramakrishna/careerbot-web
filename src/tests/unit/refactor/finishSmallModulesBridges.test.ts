@@ -120,16 +120,9 @@ describe("small modules finish (AB#3802): the legacy imports that remain are exa
 
   it("foundation/http has none (finished)", () => expect(legacy("foundation/http")).toEqual([]));
 
-  it("college/app-shell keeps only the institution tokens, api and messages/types (owner-held)", () => {
-    expect(legacy("college/app-shell")).toEqual([
-      "_components/DataTable.tsx|@/app/institution/_components/tokens",
-      "_components/FormField.tsx|@/api/institutionApi",
-      "_components/FormField.tsx|@/app/institution/_components/tokens",
-      "_components/StatCard.tsx|@/app/institution/_components/tokens",
-      "_components/StatusPill.tsx|@/lib/institutionMessages",
-      "_components/StatusPill.tsx|@/types/institution",
-    ]);
-  });
+  // AB#3871 (owner lifted the institution hold 2026-11-27) rewired the six held imports to the foundation/ui tokens door and the
+  // college/institution doors: college/app-shell is finished (institutionRewireAB3871.test.ts)
+  it("college/app-shell has none (finished, AB#3871)", () => expect(legacy("college/app-shell")).toEqual([]));
 
   it("b2c/recruiter-legacy keeps only recruiterAuthApiMain (owner-held)", () => {
     expect(legacy("b2c/recruiter-legacy")).toEqual(["candidates/_components/ScheduleInterviewModal.tsx|@/api/recruiterAuthApiMain"]);
