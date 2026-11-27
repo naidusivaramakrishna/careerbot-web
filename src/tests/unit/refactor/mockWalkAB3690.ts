@@ -5,21 +5,32 @@
  */
 import { existsSync, statSync } from "node:fs";
 import { readFileSync } from "./stage5Undo"; // web Stage 5 (B0): src/ reads come back with the Stage 5 rows put back
-import { dirname, join, resolve, sep } from "node:path";
+import { dirname, join, relative, resolve, sep } from "node:path";
 
 import ts from "typescript";
+
+import { isStage5Deleted } from "./stage5Deleted";
 
 export const SRC = join(process.cwd(), "src");
 const CODE_EXT = [".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"];
 
 /** The file an "@/..." or relative specifier lands on (null for packages and anything that does not resolve). */
-export const resolveSpec = (from: string, spec: string): string | null => {
+export const resolveSpec = (from: string, spec: string): string | null => resolveSpecWith(from, spec, false);
+
+/**
+ * resolveSpec, optionally also landing on a bridge deleted in a Stage 5 D PR (a virtual file, read from git history by stage5Undo). The walk
+ * (walkTest) uses it: guards read tests and files with the Stage 5 rows put back, which names old bridges that no longer exist, and the walk
+ * must follow them to the leaf as it did before the deletion (D2a, AB#TBD). resolveSpec itself stays null for a deleted file: guards use
+ * that as "gone".
+ */
+const resolveSpecWith = (from: string, spec: string, virtualDeleted: boolean): string | null => {
   let base: string;
   if (spec.startsWith("@/")) base = join(SRC, spec.slice(2));
   else if (spec.startsWith(".")) base = resolve(dirname(from), spec);
   else return null;
   for (const c of [base, ...CODE_EXT.map((e) => base + e), ...CODE_EXT.map((e) => join(base, "index" + e))]) {
     if (existsSync(c) && statSync(c).isFile()) return c;
+    if (virtualDeleted && isStage5Deleted(relative(process.cwd(), c).split(sep).join("/"))) return c;
   }
   return null;
 };
@@ -124,6 +135,8 @@ const textOf = (f: string, root: string, rootText: string) => (f === root ? root
  * the guards cannot tell what it replaces, so they report it. reached = every file the test loads through real imports: a fully mocked
  * module is not entered (its factory replaces it), a partially mocked one is, and vi.importActual / importMock always load the real module.
  */
+const walkResolve = (from: string, spec: string): string | null => resolveSpecWith(from, spec, true);
+
 export const walkTest = (testFile: string, text: string): { reached: Set<string>; mocked: Set<string>; full: Set<string>; computed: boolean } => {
   const helperFacts = (full: Set<string>) => {
     const mocked = new Set<string>();
@@ -138,17 +151,17 @@ export const walkTest = (testFile: string, text: string): { reached: Set<string>
       const fa = factsOf(f, textOf(f, testFile, text));
       for (const m of fa.mocks) {
         if (m.id === null) { computed = true; continue; }
-        const t = resolveSpec(f, m.id);
+        const t = walkResolve(f, m.id);
         if (!t) continue;
         mocked.add(t);
         if (!m.real && !m.scoped) nextFull.add(t);
       }
       for (const sp of fa.loads) {
-        const r = resolveSpec(f, sp);
+        const r = walkResolve(f, sp);
         if (r && isTestSide(r) && !full.has(r)) stack.push(r);
       }
       for (const sp of fa.actuals) {
-        const r = resolveSpec(f, sp);
+        const r = walkResolve(f, sp);
         if (r && isTestSide(r)) stack.push(r);
       }
     }
@@ -179,11 +192,11 @@ export const walkTest = (testFile: string, text: string): { reached: Set<string>
     reached.add(f);
     const fa = factsOf(f, textOf(f, testFile, text));
     for (const sp of fa.loads) {
-      const r = resolveSpec(f, sp);
+      const r = walkResolve(f, sp);
       if (r && !full.has(r)) stack.push(r);
     }
     for (const sp of fa.actuals) {
-      const r = resolveSpec(f, sp);
+      const r = walkResolve(f, sp);
       if (r) stack.push(r);
     }
   }
