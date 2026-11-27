@@ -12,9 +12,9 @@ import React from 'react';
 
 const setMyLeaderboardConsent = vi.fn();
 const getMyStudentProfile = vi.fn();
-vi.mock('@/api/institutionApi', async (importActual) => ({
+vi.mock('@/modules/college/institution/api/institutionApi', async (importActual) => ({
   // The real error class, so the toggle's instanceof check sees what fail() throws.
-  InstitutionApiError: (await importActual<typeof import('@/api/institutionApi')>()).InstitutionApiError,
+  InstitutionApiError: (await importActual<typeof import('@/modules/college/institution/api/institutionApi')>()).InstitutionApiError,
   setMyLeaderboardConsent: (...a: unknown[]) => setMyLeaderboardConsent(...a),
   getMyStudentProfile: (...a: unknown[]) => getMyStudentProfile(...a),
 }));

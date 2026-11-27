@@ -18,8 +18,8 @@ const setTasks = vi.fn();
 const downloadRosterCsv = vi.fn();
 const setMyLeaderboardConsent = vi.fn();
 const getMyStudentProfile = vi.fn();
-vi.mock('@/api/institutionApi', async (importActual) => ({
-  InstitutionApiError: (await importActual<typeof import('@/api/institutionApi')>()).InstitutionApiError,
+vi.mock('@/modules/college/institution/api/institutionApi', async (importActual) => ({
+  InstitutionApiError: (await importActual<typeof import('@/modules/college/institution/api/institutionApi')>()).InstitutionApiError,
   completeTask: (...a: unknown[]) => completeTask(...a),
   setTasks: (...a: unknown[]) => setTasks(...a),
   downloadRosterCsv: (...a: unknown[]) => downloadRosterCsv(...a),

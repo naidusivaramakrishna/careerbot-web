@@ -10,7 +10,7 @@ const mocks = vi.hoisted(() => ({
   revokeInvites: vi.fn(),
   emailCurrentInvite: vi.fn(),
 }));
-vi.mock('@/api/institutionApi', () => ({
+vi.mock('@/modules/college/institution/api/institutionApi', () => ({
   issueInvite: mocks.issueInvite,
   revokeInvites: mocks.revokeInvites,
   emailCurrentInvite: mocks.emailCurrentInvite,
