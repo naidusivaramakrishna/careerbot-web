@@ -82,8 +82,10 @@ export const getSectionOrderFromTemplate = (
 
   // Build array of {section, order} then sort by order
   const sections = Object.entries(templateSections)
-    .filter(([, config]) => {
+    .filter(([key, config]) => {
       if (!config || typeof config !== 'object') return false;
+      // Personal details are not a separate section: their fields are part of Personal Info.
+      if (key === 'personal_details') return false;
       const enabled = (config as Record<string, unknown>).enabled;
       const order = (config as Record<string, unknown>).order;
       return enabled !== false && order !== undefined;

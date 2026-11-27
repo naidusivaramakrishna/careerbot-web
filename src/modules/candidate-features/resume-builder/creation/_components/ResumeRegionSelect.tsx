@@ -2,7 +2,8 @@ import React, { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { updateResume } from "@/modules/candidate-features/resume-core/doors/resumeApi";
 import { setEnhancedResumeRegion } from "@/modules/candidate-features/enhancer/doors/enhancerApi";
-import { DEFAULT_RESUME_REGION, RESUME_REGIONS, trackRegionSave, type ResumeRegion } from "@/modules/candidate-features/resume-core/doors/resumeRegion";
+import { DEFAULT_RESUME_REGION, RESUME_REGIONS, saveResumeRegion, trackRegionSave, type ResumeRegion } from "@/modules/candidate-features/resume-core/doors/resumeRegion";
+import { applyRegionToAllResumes } from "@/modules/candidate-features/resume-core/doors/regionSync";
 import { useResume } from "../_context/ResumeContext";
 
 /**
@@ -23,6 +24,10 @@ const ResumeRegionSelect: React.FC = () => {
     const targetId = isEnhancedResume ? resumeId : resumeData.resume_id;
     const previous = resumeData.region;
     setResumeData((prev) => ({ ...prev, region: next }));
+    // Remember the pick, so a resume created later (for example by upload) starts on it.
+    saveResumeRegion(next);
+    // One region for every resume: the other resumes take the pick too (exports wait for this).
+    trackRegionSave(applyRegionToAllResumes(next));
     setSaveError(null);
     if (!targetId) return;
     setSaving(true);

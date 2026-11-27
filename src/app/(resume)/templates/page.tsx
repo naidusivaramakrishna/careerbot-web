@@ -44,6 +44,7 @@ const DOMAIN_NAMES: Record<string, string> = {
 import { DOMAIN_FAMILY_IMAGES, FALLBACK_TEMPLATE_IMAGE } from './_constants/templateImages';
 import { resolveTemplateImageUrl } from '@/lib/imageUtils';
 import { DEFAULT_RESUME_REGION, RESUME_REGIONS, getSavedResumeRegion, saveResumeRegion, type ResumeRegion } from '@/lib/resumeRegion';
+import { applyRegionToAllResumes } from '@/modules/candidate-features/resume-core/doors/regionSync';
 import { TemplatePreviewRenderer } from '@/components/templates';
 
 const TRUST_BADGES = ['100% ATS Friendly', '18 Industries', '100+ Templates'];
@@ -705,6 +706,8 @@ function TemplatesPageContent() {
                 onClick={() => {
                   setResumeRegion(r.value);
                   saveResumeRegion(r.value);
+                  // One region for every resume: the saved resumes take the pick too.
+                  void applyRegionToAllResumes(r.value);
                 }}
                 className={`px-3 py-1 text-xs font-semibold rounded-full transition-colors ${resumeRegion === r.value ? 'bg-[#2257a7] text-white' : 'text-slate-600 hover:text-[#2257a7]'}`}
               >

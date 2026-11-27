@@ -39,6 +39,31 @@ export const withRegionPersonalFields = <T extends object>(info: T, region: Resu
   return copy as T;
 };
 
+/**
+ * One education entry's score as this region prints it, the same rules as the export (careerbot-api
+ * resume_region.py): US writes CGPA as GPA; UK drops numeric marks and keeps a degree classification
+ * ("Classification: 2:1"); India keeps the score as entered.
+ */
+export const withRegionEducationScore = <T extends { scoreType?: string; scoreValue?: string }>(
+  edu: T,
+  region: ResumeRegion,
+): T => {
+  if (!edu) return edu;
+  // A degree classification (First, 2:1, ...) is printed for UK only.
+  if (region === 'uk') {
+    if (edu.scoreType === 'Classification') return edu;
+    return { ...edu, scoreType: undefined, scoreValue: undefined };
+  }
+  if (edu.scoreType === 'Classification') return { ...edu, scoreType: undefined, scoreValue: undefined };
+  if (region === 'us' && edu.scoreType === 'CGPA') return { ...edu, scoreType: 'GPA' };
+  return edu;
+};
+
+export const withRegionEducation = <T extends { scoreType?: string; scoreValue?: string }>(
+  list: T[] | undefined,
+  region: ResumeRegion,
+): T[] => (list ?? []).map((edu) => withRegionEducationScore(edu, region));
+
 /** True when the user has picked a region on the templates page (not just the default). */
 export const hasSavedResumeRegion = (): boolean => {
   if (typeof window === 'undefined') return false;
