@@ -23,7 +23,7 @@ vi.mock('@/modules/college/institution/api/institutionApi', () => ({
     }
   },
 }));
-vi.mock('@/hooks/useInstitutionResource', () => ({
+vi.mock('@/modules/college/institution/hooks/useInstitutionResource', () => ({
   useSections: mocks.useSections,
 }));
 

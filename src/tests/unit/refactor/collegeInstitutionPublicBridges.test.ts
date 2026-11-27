@@ -9,6 +9,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
+import { undoAB3871 } from "./institutionRewireAB3871";
+
 const NEW_FILE = "src/modules/college/institution/public/api/institutionPublicApi.ts";
 const OLD_FILE = "src/api/institutionPublicApi.ts";
 const ORIGINAL_SHA256 = "a6bc27e0a701b327412be051dc2213329d89cce57acc7e8e19b7f05066a4f492";
@@ -31,7 +33,8 @@ describe("college institution public bridge (AB#3564)", () => {
   });
 
   it("moved file is byte-identical to the original", () => {
-    const text = fs.readFileSync(path.join(root, NEW_FILE));
+    // AB#3871 pointed the session HTTP client import at the foundation/http split door: put that specifier back first
+    const text = undoAB3871(NEW_FILE, fs.readFileSync(path.join(root, NEW_FILE), "utf8"));
     expect(crypto.createHash("sha256").update(text).digest("hex")).toBe(ORIGINAL_SHA256);
   });
 });

@@ -3,12 +3,12 @@
 import React, { useState } from 'react';
 import { Loader2 } from 'lucide-react';
 
-import { Button } from '@/components/ui/Button';
-import { setTasks } from '@/api/institutionApi';
-import { isCancelledRequest } from '@/lib/institutionMessages';
-import type { SetTasksResult } from '@/types/institution';
-import { Caption, SectionTitle } from '@/app/institution/_components/Typography';
-import { CARD, INK } from '@/app/institution/_components/tokens';
+import { Button } from '@/modules/foundation/ui/doors/Button';
+import { setTasks } from '../../api/institutionApi';
+import { isCancelledRequest } from '../../lib/institutionMessages';
+import type { SetTasksResult } from '../../types/institution';
+import { Caption, SectionTitle } from '@/modules/foundation/ui/doors/Typography';
+import { CARD, INK } from '@/modules/foundation/ui/doors/tokens';
 
 /**
  * Set one piece of work for the students a faculty member has selected.

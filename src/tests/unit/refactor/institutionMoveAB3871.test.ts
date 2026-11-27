@@ -19,6 +19,7 @@ import { join, relative, sep } from "node:path";
 import ts from "typescript";
 import { afterEach, describe, expect, it } from "vitest";
 
+import { AB3871_REWIRES } from "./institutionRewireAB3871";
 import { SRC, factsOf, resolveSpec, walkTest } from "./mockWalkAB3690";
 
 import * as o_types_institution from "@/types/institution";
@@ -222,8 +223,12 @@ const reachesLeaf = (d: string, leaf: string, bridge: string | null, seen = new 
   seen.add(d);
   return depsOf(d).some((x) => reachesLeaf(x, leaf, bridge, seen));
 };
+// AB#3871 part A2 (stacked on this move) later rewired the college/institution and college/app-shell files away from the old bridges they
+// loaded at base, so they saw the old-path mock before as well: [file under src/, old-path files it no longer loads]
+const LATER_BYPASSED_BY: Record<string, string[]> = Object.fromEntries(AB3871_REWIRES.map(([f, , pairs]) =>
+  [`modules/college/${f}`, pairs.map(([, old]) => rel(resolveSpec(abs(`modules/college/${f}`), old) as string))]));
 /** each loaded module that imports the leaf (directly or through re-export-only files, not through the old bridge) must be a moved file
- * that loaded the old bridge at base: those are the only importers that see the leaf mock but not the old-path one */
+ * (or an A2-rewired file) that loaded the old bridge at base: those are the only importers that see the leaf mock but not the old-path one */
 const newlyExposed = (testFile: string, text: string, pairs: Pairs): string[] => {
   const loaded = walkTest(testFile, text).reached;
   return pairs.flatMap(([old, leafSpec]) => {
@@ -231,6 +236,7 @@ const newlyExposed = (testFile: string, text: string, pairs: Pairs): string[] =>
     const bridge = resolveSpec(testFile, old) as string;
     return [...loaded]
       .filter((f) => f !== testFile && f !== bridge && !reexportOnly(f) && !(BYPASSED_BY[rel(f)] ?? []).includes(rel(bridge))
+        && !(LATER_BYPASSED_BY[rel(f)] ?? []).includes(rel(bridge))
         && depsOf(f).some((d) => reachesLeaf(d, leaf, bridge)))
       .map((f) => `${rel(testFile)}: ${rel(f)} now sees the ${leafSpec} mock`);
   });
