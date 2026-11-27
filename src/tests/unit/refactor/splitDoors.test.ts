@@ -285,6 +285,58 @@ import * as door_rb_enhancedReadQueue from "@/modules/candidate-features/resume-
 import * as old_rb_enhancedReadQueue from "@/app/(resume)/builder/start/_components/enhancedReadQueue";
 import * as door_rc_primaryResume from "@/modules/candidate-features/resume-core/doors/primaryResume";
 import * as old_rc_primaryResume from "@/lib/primaryResume";
+// AB#3869 frozen credit/payment imports moved into b2c/billing (owner 2026-11-27: files and import paths only): three one-leaf doors, compared
+// through the old-path bridges like AB#3851; b2cBillingCreditsMove.test.ts proves each bridge hands out its leaf's very values
+import * as door_billing_quotaApi from "@/modules/b2c/billing/doors/quotaApi";
+import * as old_billing_quotaApi from "@/api/quotaApi";
+import * as door_billing_premiumApi from "@/modules/b2c/billing/doors/premiumApi";
+import * as old_billing_premiumApi from "@/api/premiumApi";
+import * as door_billing_useCreditsBalance from "@/modules/b2c/billing/doors/useCreditsBalance";
+import * as old_billing_useCreditsBalance from "@/hooks/useCreditsBalance";
+// AB#3893 b2c/app-shell college slots: the registration door for the app layer (one name of the slot leaf, plus its types). The module
+// column is the app-shell front door, which publishes the same name from the same leaf (no static test import of the inner leaf)
+import * as door_appshell_collegeSlots from "@/modules/b2c/app-shell/doors/collegeSlots";
+import * as front_appshell from "@/modules/b2c/app-shell";
+
+// AB#3871 institution leaves -> college/institution + college/seats-renewal; one-leaf doors (old-path bridge in the module column)
+import * as door_ab3871_foundation_ui_Typography from "@/modules/foundation/ui/doors/Typography";
+import * as leaf_ab3871_foundation_ui_Typography from "@/app/institution/_components/Typography";
+import * as door_ab3871_foundation_ui_tokens from "@/modules/foundation/ui/doors/tokens";
+import * as leaf_ab3871_foundation_ui_tokens from "@/app/institution/_components/tokens";
+import * as door_ab3871_foundation_ui_Alert from "@/modules/foundation/ui/doors/Alert";
+import * as leaf_ab3871_foundation_ui_Alert from "@/components/ui/Alert";
+import * as door_ab3871_college_app_shell_DataTable from "@/modules/college/app-shell/doors/DataTable";
+import * as leaf_ab3871_college_app_shell_DataTable from "@/app/institution/_components/DataTable";
+import * as door_ab3871_college_app_shell_EmptyState from "@/modules/college/app-shell/doors/EmptyState";
+import * as leaf_ab3871_college_app_shell_EmptyState from "@/app/institution/_components/EmptyState";
+import * as door_ab3871_college_app_shell_Skeletons from "@/modules/college/app-shell/doors/Skeletons";
+import * as leaf_ab3871_college_app_shell_Skeletons from "@/app/institution/_components/Skeletons";
+import * as door_ab3871_college_app_shell_StatCard from "@/modules/college/app-shell/doors/StatCard";
+import * as leaf_ab3871_college_app_shell_StatCard from "@/app/institution/_components/StatCard";
+import * as door_ab3871_college_app_shell_StatusPill from "@/modules/college/app-shell/doors/StatusPill";
+import * as leaf_ab3871_college_app_shell_StatusPill from "@/app/institution/_components/StatusPill";
+import * as door_ab3871_college_app_shell_FormField from "@/modules/college/app-shell/doors/FormField";
+import * as leaf_ab3871_college_app_shell_FormField from "@/app/institution/_components/FormField";
+import * as door_ab3871_college_institution_institutionApi from "@/modules/college/institution/doors/institutionApi";
+import * as leaf_ab3871_college_institution_institutionApi from "@/api/institutionApi";
+import * as door_ab3871_college_institution_types from "@/modules/college/institution/doors/types";
+import * as leaf_ab3871_college_institution_types from "@/types/institution";
+import * as door_ab3871_college_institution_institutionMessages from "@/modules/college/institution/doors/institutionMessages";
+import * as leaf_ab3871_college_institution_institutionMessages from "@/lib/institutionMessages";
+import * as door_ab3871_college_institution_InstitutionContext from "@/modules/college/institution/doors/InstitutionContext";
+import * as leaf_ab3871_college_institution_InstitutionContext from "@/contexts/InstitutionContext";
+import * as door_ab3871_college_institution_useInstitutionResource from "@/modules/college/institution/doors/useInstitutionResource";
+import * as leaf_ab3871_college_institution_useInstitutionResource from "@/hooks/useInstitutionResource";
+import * as door_ab3871_college_institution_ErrorNotice from "@/modules/college/institution/doors/ErrorNotice";
+import * as leaf_ab3871_college_institution_ErrorNotice from "@/app/institution/_components/ErrorNotice";
+import * as door_ab3871_college_institution_RoleGuard from "@/modules/college/institution/doors/RoleGuard";
+import * as leaf_ab3871_college_institution_RoleGuard from "@/app/institution/_components/RoleGuard";
+import * as door_ab3871_college_institution_useCollegeMembership from "@/modules/college/institution/doors/useCollegeMembership";
+import * as leaf_ab3871_college_institution_useCollegeMembership from "@/hooks/useCollegeMembership";
+import * as door_ab3871_college_institution_collegeFeatures from "@/modules/college/institution/doors/collegeFeatures";
+import * as leaf_ab3871_college_institution_collegeFeatures from "@/lib/collegeFeatures";
+import * as door_ab3871_candidate_features_resume_core_useStructureNames from "@/modules/candidate-features/resume-core/doors/useStructureNames";
+import * as leaf_ab3871_candidate_features_resume_core_useStructureNames from "@/hooks/useStructureNames";
 
 type Mod = Record<string, unknown>;
 const SRC = join(process.cwd(), "src");
@@ -464,6 +516,33 @@ const DOORS: Array<[string, Mod, Mod, string, boolean]> = [
   ["candidate-features/resume-builder/doors/ViewModeSelect.ts", door_rb_ViewModeSelect as Mod, old_rb_ViewModeSelect as Mod, "../start/_components/ViewModeSelect", true],
   ["candidate-features/resume-builder/doors/enhancedReadQueue.ts", door_rb_enhancedReadQueue as Mod, old_rb_enhancedReadQueue as Mod, "../start/_components/enhancedReadQueue", false],
   ["candidate-features/resume-core/doors/primaryResume.ts", door_rc_primaryResume as Mod, old_rc_primaryResume as Mod, "../primaryResume", false],
+  // AB#3871 institution leaves moved to college/institution and college/seats-renewal: whole-leaf doors in the shape of the old bridge;
+  // the module column is that old bridge, which hands out the leaf's very values (institutionMoveAB3871.test.ts)
+  ["foundation/ui/doors/Typography.ts", door_ab3871_foundation_ui_Typography as Mod, leaf_ab3871_foundation_ui_Typography as Mod, "../Typography", false],
+  ["foundation/ui/doors/tokens.ts", door_ab3871_foundation_ui_tokens as Mod, leaf_ab3871_foundation_ui_tokens as Mod, "../tokens", false],
+  ["foundation/ui/doors/Alert.ts", door_ab3871_foundation_ui_Alert as Mod, leaf_ab3871_foundation_ui_Alert as Mod, "../Alert", false],
+  ["college/app-shell/doors/DataTable.ts", door_ab3871_college_app_shell_DataTable as Mod, leaf_ab3871_college_app_shell_DataTable as Mod, "../_components/DataTable", true],
+  ["college/app-shell/doors/EmptyState.ts", door_ab3871_college_app_shell_EmptyState as Mod, leaf_ab3871_college_app_shell_EmptyState as Mod, "../_components/EmptyState", false],
+  ["college/app-shell/doors/Skeletons.ts", door_ab3871_college_app_shell_Skeletons as Mod, leaf_ab3871_college_app_shell_Skeletons as Mod, "../_components/Skeletons", false],
+  ["college/app-shell/doors/StatCard.ts", door_ab3871_college_app_shell_StatCard as Mod, leaf_ab3871_college_app_shell_StatCard as Mod, "../_components/StatCard", false],
+  ["college/app-shell/doors/StatusPill.ts", door_ab3871_college_app_shell_StatusPill as Mod, leaf_ab3871_college_app_shell_StatusPill as Mod, "../_components/StatusPill", true],
+  ["college/app-shell/doors/FormField.ts", door_ab3871_college_app_shell_FormField as Mod, leaf_ab3871_college_app_shell_FormField as Mod, "../_components/FormField", true],
+  ["college/institution/doors/institutionApi.ts", door_ab3871_college_institution_institutionApi as Mod, leaf_ab3871_college_institution_institutionApi as Mod, "../api/institutionApi", false], // gitleaks:allow (identifier name, not a secret)
+  ["college/institution/doors/types.ts", door_ab3871_college_institution_types as Mod, leaf_ab3871_college_institution_types as Mod, "../types/institution", false],
+  ["college/institution/doors/institutionMessages.ts", door_ab3871_college_institution_institutionMessages as Mod, leaf_ab3871_college_institution_institutionMessages as Mod, "../lib/institutionMessages", false],
+  ["college/institution/doors/InstitutionContext.ts", door_ab3871_college_institution_InstitutionContext as Mod, leaf_ab3871_college_institution_InstitutionContext as Mod, "../context/InstitutionContext", true],
+  ["college/institution/doors/useInstitutionResource.ts", door_ab3871_college_institution_useInstitutionResource as Mod, leaf_ab3871_college_institution_useInstitutionResource as Mod, "../hooks/useInstitutionResource", true],
+  ["college/institution/doors/ErrorNotice.ts", door_ab3871_college_institution_ErrorNotice as Mod, leaf_ab3871_college_institution_ErrorNotice as Mod, "../_components/ErrorNotice", true],
+  ["college/institution/doors/RoleGuard.ts", door_ab3871_college_institution_RoleGuard as Mod, leaf_ab3871_college_institution_RoleGuard as Mod, "../_components/RoleGuard", true],
+  ["college/institution/doors/useCollegeMembership.ts", door_ab3871_college_institution_useCollegeMembership as Mod, leaf_ab3871_college_institution_useCollegeMembership as Mod, "../hooks/useCollegeMembership", true],
+  ["college/institution/doors/collegeFeatures.ts", door_ab3871_college_institution_collegeFeatures as Mod, leaf_ab3871_college_institution_collegeFeatures as Mod, "../lib/collegeFeatures", false],
+  ["candidate-features/resume-core/doors/useStructureNames.ts", door_ab3871_candidate_features_resume_core_useStructureNames as Mod, leaf_ab3871_candidate_features_resume_core_useStructureNames as Mod, "../hooks/useStructureNames", true],
+  // AB#3869 b2c/billing: whole-leaf doors in the shape of the old bridges (no 'use client'); the module column is that old bridge
+  ["b2c/billing/doors/quotaApi.ts", door_billing_quotaApi as Mod, old_billing_quotaApi as Mod, "../quotaApi", false],
+  ["b2c/billing/doors/premiumApi.ts", door_billing_premiumApi as Mod, old_billing_premiumApi as Mod, "../premiumApi", false],
+  ["b2c/billing/doors/useCreditsBalance.ts", door_billing_useCreditsBalance as Mod, old_billing_useCreditsBalance as Mod, "../useCreditsBalance", false],
+  // AB#3893: the app-shell college slot registration (partial: the slot hooks stay inside the module)
+  ["b2c/app-shell/doors/collegeSlots.ts", door_appshell_collegeSlots as Mod, front_appshell as Mod, "../collegeSlots", true],
 ];
 
 // one-name doors of a multi-export leaf: the door must export exactly these names (not the whole leaf)
@@ -493,13 +572,20 @@ const PARTIAL_DOORS: Record<string, string[]> = {
   // resume-builder editor sections, score tab, preview, upload and context import)
   "candidate-features/enhancer/doors/enhancerApi.ts": ["addSkillToEnhancedResume", "applyFix", "autoSaveEnhancedResume", "deleteFix", "deleteSectionItemFromEnhancedResume", "deleteSkillCategoryFromEnhancedResume", "deleteSkillFromEnhancedResume", "downloadEnhancedResume", "enhanceResume", "getEnhancedResume", "getEnhancementHistory", "getNeedsValue", "parseResumeForEnhancer", "previewEnhancedResumePDFOnly", "renameSkillCategoryInEnhancedResume", "setEnhancedResumeRegion", "updateEnhancedResume"],
   "candidate-features/enhancer/doors/aiScanResponse.ts": ["PROJECTION_KEYS"],
-  // AB#3825 final pass A: the four calls the module importers use; signIn / signOut stay off every door (the @/api/authApi bridge wires the
-  // session cleanup hooks they run); AB#3825 also added getEnhancementHistory to the enhancer door above (b2c/app-shell Sidebar)
+  // AB#3825 final pass A: the four calls the module importers use; signIn / signOut stay off this door (only the @/api/authApi bridge and the
+  // AB#3870 sessionAuth door, which wire the session cleanup hooks they run, hand them out); AB#3825 also added getEnhancementHistory to the enhancer door above (b2c/app-shell Sidebar)
   "foundation/auth/doors/authApi.ts": ["getGoogleLoginUrl", "getLinkedInLoginUrl", "refreshAccessToken", "resendVerificationEmail"],
+  // AB#3893: only the registration the app layer calls (src/components/layout/*CollegeRegistrations.ts); the Header / Sidebar import the slot
+  // hooks relatively
+  "b2c/app-shell/doors/collegeSlots.ts": ["registerAppShellCollegeSlots"],
 };
 
 // multi-target server-only door (4 re-exports from different leaves, so it is not a one-leaf DOORS row)
 const MULTI_TARGET_DOORS = ["foundation/tracing/server.ts"];
+
+// composition-root door (AB#3870): a side-effect import of the session cleanup registrations FIRST, then named re-exports of one leaf, so
+// it is not a pure DOORS row; its text, names and values are checked in authSessionDoorAB3870.test.ts
+const COMPOSITION_ROOT_DOORS = ["foundation/auth/doors/sessionAuth.ts"];
 
 // type-only doors (AB#3663): only `export type { X } from '<leaf>'` lines, so importers load no code (the leaf is erased at build);
 // [door file under src/modules, leaf file the door re-exports]. Their type identity is checked at compile time in the rewire guard
@@ -540,6 +626,13 @@ const TYPE_EXPORTS: Record<string, string[]> = {
   "candidate-features/resume-core/doors/suggestionGenerationApi.ts": ["AIContentType"],
   "foundation/session-ui/doors/useCurrentUserId.ts": ["UseCurrentUserIdResult"],
   "foundation/ui/doors/Tabs.ts": ["Tab"],
+  // AB#3871: the client doors name their leaf's types the way the old bridge did
+  "college/app-shell/doors/DataTable.ts": ["Column"],
+  "college/app-shell/doors/FormField.ts": ["SelectFieldProps", "SelectOption", "TextFieldProps"],
+  "college/institution/doors/InstitutionContext.ts": ["ReadOnlyReason"],
+  "college/institution/doors/useInstitutionResource.ts": ["ResourceState"],
+  "college/institution/doors/useCollegeMembership.ts": ["StudentCollege"],
+  "b2c/app-shell/doors/collegeSlots.ts": ["AppShellCollegeSlots", "ShellStudentCollege", "ShellStudentRecordState"],
   "foundation/session/doors/authTypes.ts": ["ErrorState", "FormType", "LoadingState", "LoginForm", "SignUpForm", "ValidationError"],
 };
 const typeExports = (text: string): string[] =>
@@ -560,7 +653,7 @@ describe("split front doors (AB#3494)", () => {
       .map((f) => relative(MODULES, f).split(sep).join("/"))
       .filter((f) => /^[^/]+\/[^/]+\/(?:server\.[cm]?[jt]sx?|doors\/.+)$/.test(f))
       .sort();
-    expect(found).toEqual([...DOORS.map(([f]) => f), ...MULTI_TARGET_DOORS, ...TYPE_DOORS.map(([f]) => f)].sort());
+    expect(found).toEqual([...DOORS.map(([f]) => f), ...MULTI_TARGET_DOORS, ...TYPE_DOORS.map(([f]) => f), ...COMPOSITION_ROOT_DOORS].sort());
   });
 
   it.each(DOORS)("%s is a pure re-export of %s's leaf only", (file, _door, _leaf, target, client) => {

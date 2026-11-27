@@ -25,20 +25,20 @@ vi.mock('next/navigation', () => ({
   usePathname: () => '/institution/students/s1',
   useSearchParams: () => new URLSearchParams(),
 }));
-vi.mock('@/contexts/InstitutionContext', () => ({
+vi.mock('@/modules/college/institution/context/InstitutionContext', () => ({
   useInstitution: mocks.useInstitution,
 }));
-vi.mock('@/hooks/useInstitutionResource', () => ({
+vi.mock('@/modules/college/institution/hooks/useInstitutionResource', () => ({
   useStudentsPaged: mocks.useStudentsPaged,
   useRosterReport: mocks.useRosterReport,
   useInstitutionResource: mocks.useInstitutionResource,
   useStudentProgress: mocks.useStudentProgress,
   useSections: () => ({ data: [], isLoading: false, error: null, refetch: vi.fn() }),
 }));
-vi.mock('@/hooks/useStructureNames', () => ({
+vi.mock('@/modules/candidate-features/resume-core/hooks/useStructureNames', () => ({
   useStructureNames: mocks.useStructureNames,
 }));
-vi.mock('@/api/institutionApi', () => ({
+vi.mock('@/modules/college/institution/api/institutionApi', () => ({
   getStudent: vi.fn(),
   issueInvite: vi.fn(),
   revokeInvites: vi.fn(),

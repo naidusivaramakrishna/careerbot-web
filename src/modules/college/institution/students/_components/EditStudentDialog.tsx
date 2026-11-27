@@ -3,14 +3,14 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Loader2, PencilLine } from 'lucide-react';
 
-import { Button } from '@/components/ui/Button';
-import { InstitutionApiError, setStudentStatus, updateStudent } from '@/api/institutionApi';
-import { useSections } from '@/hooks/useInstitutionResource';
-import { STUDENT_STATUS_LABELS } from '@/lib/institutionMessages';
-import type { Student, StudentStatus, UpdateStudentRequest } from '@/types/institution';
-import { ErrorNotice } from '@/app/institution/_components/ErrorNotice';
-import { SelectField, TextField, fieldErrorMap } from '@/app/institution/_components/FormField';
-import { Body, Caption, SectionTitle } from '@/app/institution/_components/Typography';
+import { Button } from '@/modules/foundation/ui/doors/Button';
+import { InstitutionApiError, setStudentStatus, updateStudent } from '../../api/institutionApi';
+import { useSections } from '../../hooks/useInstitutionResource';
+import { STUDENT_STATUS_LABELS } from '../../lib/institutionMessages';
+import type { Student, StudentStatus, UpdateStudentRequest } from '../../types/institution';
+import { ErrorNotice } from '../../_components/ErrorNotice';
+import { SelectField, TextField, fieldErrorMap } from '@/modules/college/app-shell/doors/FormField';
+import { Body, Caption, SectionTitle } from '@/modules/foundation/ui/doors/Typography';
 
 /**
  * Correct a student's row, or change their status. Placement officer only.

@@ -21,6 +21,18 @@
     "src/modules/b2c/support-chat",
     "src/modules/candidate-features/profile",
     "src/modules/candidate-features/ats",
-    "src/modules/candidate-features/resume-builder"
+    "src/modules/candidate-features/resume-builder",
+    "src/modules/foundation/session-ui",
+    "src/modules/b2c/recruiter-legacy",
+    "src/modules/b2c/dashboard",
+    "src/modules/b2c/jobs",
+    "src/modules/college/seats-renewal",
+    "src/modules/college/institution",
+    "src/modules/college/app-shell",
+    "src/modules/b2c/app-shell",
+    "src/modules/b2c/billing",
+    "src/modules/foundation/logger",
+    "src/modules/foundation/shell",
+    "src/modules/foundation/dashboard-refresh"
   ]
 }

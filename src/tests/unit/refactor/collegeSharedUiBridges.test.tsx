@@ -12,6 +12,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
+import { undoAB3871 } from "./institutionRewireAB3871";
+
 const OLD_DIR = "src/app/institution/_components";
 
 // [new folder under src/modules/college, name, runtime exports, type exports, original had 'use client']
@@ -60,7 +62,9 @@ describe("college shared UI bridges (AB#3553)", () => {
   });
 
   it.each(FILES)("%s/%s: moved file is byte-identical to the original except the rewritten relative imports", (sub, name, _e, _t, client) => {
-    const text = fs.readFileSync(path.join(root, "src/modules/college", sub, "_components", `${name}.tsx`), "utf8");
+    // AB#3871 rewired the legacy imports to split doors: put those specifiers back first
+    const file = path.join("src/modules/college", sub, "_components", `${name}.tsx`);
+    const text = undoAB3871(file, fs.readFileSync(path.join(root, file), "utf8"));
     expect(text.startsWith("'use client';")).toBe(client);
     // AB#3802 finish pass: '@/lib/utils' -> the foundation/utils cn door, SkeletonLoader bridge -> the foundation/ui door; undo both here
     const restored = text

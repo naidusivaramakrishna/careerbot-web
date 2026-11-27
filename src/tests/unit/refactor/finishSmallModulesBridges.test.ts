@@ -71,7 +71,7 @@ describe("small modules finish (AB#3802): rewired old paths and their new target
 });
 
 describe("small modules finish (AB#3802): pure moves keep a bridge at the old path", () => {
-  it("MatchAnalysisModal: old path is a bridge, the moved file equals the original except 6 import lines (the two insightsApi lines, jobIdHelper, ScoreBreakdown, MatchPenalties, matchBand)", () => {
+  it("MatchAnalysisModal: old path is a bridge, the moved file equals the original except 6 import lines (the two insightsApi lines, jobIdHelper, ScoreBreakdown, MatchPenalties, matchBand) and the two AB#3869 premiumApi lines", () => {
     expect(Object.is(oldMatchAnalysisModal, newMatchAnalysisModal)).toBe(true);
     expect(read("src/app/(jobs)/jobslogin/_components/job-cards/MatchAnalysisModal.tsx")).toBe(
       '"use client";\n' +
@@ -82,7 +82,9 @@ describe("small modules finish (AB#3802): pure moves keep a bridge at the old pa
       .replace('"../jobIdHelper"', '"@/utils/jobIdHelper"')
       .replace('"@/modules/b2c/jobmatch/doors/ScoreBreakdown"', '"@/app/(jobs)/jobmatch/_components/analysis/ScoreBreakdown"')
       .replace('"@/modules/b2c/jobmatch/doors/MatchPenalties"', '"@/app/(jobs)/jobmatch/_components/analysis/MatchPenalties"')
-      .replace('"../matchBand"', '"../utils/matchBand"');
+      .replace('"../matchBand"', '"../utils/matchBand"')
+      // AB#3869: the value and the type import of premiumApi take the b2c/billing door
+      .replaceAll('"@/modules/b2c/billing/doors/premiumApi"', '"@/api/premiumApi"');
     expect(sha(restored)).toBe("04defc68926964f58f228ef821f339ebf2ae830e923dd1650898675f75c5b31e");
   });
 
@@ -120,31 +122,20 @@ describe("small modules finish (AB#3802): the legacy imports that remain are exa
 
   it("foundation/http has none (finished)", () => expect(legacy("foundation/http")).toEqual([]));
 
-  it("college/app-shell keeps only the institution tokens, api and messages/types (owner-held)", () => {
-    expect(legacy("college/app-shell")).toEqual([
-      "_components/DataTable.tsx|@/app/institution/_components/tokens",
-      "_components/FormField.tsx|@/api/institutionApi",
-      "_components/FormField.tsx|@/app/institution/_components/tokens",
-      "_components/StatCard.tsx|@/app/institution/_components/tokens",
-      "_components/StatusPill.tsx|@/lib/institutionMessages",
-      "_components/StatusPill.tsx|@/types/institution",
-    ]);
-  });
+  // AB#3871 (owner lifted the institution hold 2026-11-27) rewired the six held imports to the foundation/ui tokens door and the
+  // college/institution doors: college/app-shell is finished (institutionRewireAB3871.test.ts)
+  it("college/app-shell has none (finished, AB#3871)", () => expect(legacy("college/app-shell")).toEqual([]));
 
-  it("b2c/recruiter-legacy keeps only recruiterAuthApiMain (owner-held)", () => {
-    expect(legacy("b2c/recruiter-legacy")).toEqual(["candidates/_components/ScheduleInterviewModal.tsx|@/api/recruiterAuthApiMain"]);
+  it("b2c/recruiter-legacy has none (finished): recruiterAuthApiMain moved into the module (AB#3870)", () => {
+    expect(legacy("b2c/recruiter-legacy")).toEqual([]);
   });
 
   it("b2c/jobmatch has none (finished): parserApi went to the resume-core door in #651, ErrorPopupModal moved into the module (AB#3837)", () => {
     expect(legacy("b2c/jobmatch")).toEqual([]);
   });
 
-  it("b2c/jobs keeps only premiumApi (frozen); parserApi went to the resume-core door in #651", () => {
-    expect(legacy("b2c/jobs")).toEqual([
-      "fixResumeForJob.ts|@/api/premiumApi",
-      "job-cards/MatchAnalysisModal.tsx|@/api/premiumApi",
-      "job-cards/MatchAnalysisModal.tsx|@/api/premiumApi",
-    ]);
+  it("b2c/jobs has none (finished): parserApi went to the resume-core door in #651, premiumApi to the b2c/billing door (AB#3869)", () => {
+    expect(legacy("b2c/jobs")).toEqual([]);
   });
 
   it("the b2c/cover-letter front door publishes coverLetterResume from the resume-core door, not the deletable bridge", () => {

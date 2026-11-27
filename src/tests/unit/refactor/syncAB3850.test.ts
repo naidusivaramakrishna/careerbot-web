@@ -30,6 +30,7 @@ import {
   develop2TextAB3850, preSyncTextAB3850, undoSyncAB3850,
 } from "./syncAB3850";
 import { undoAB3851 } from "./resumeBuilderRewireAB3851";
+import { undoSyncAB3897 } from "./syncAB3897";
 
 type Mod = Record<string, unknown>;
 const ROOT = process.cwd();
@@ -87,7 +88,8 @@ describe("develop2 sync 1126b (AB#3850): #636 ported into the moved files", () =
   });
 
   it.each(LEAVES)("%s is develop2's file with exactly the listed lines changed", (leaf) => {
-    expect(() => checkSyncAB3850(leaf, read(`src/modules/${leaf}`))).not.toThrow();
+    // sync AB#3897: develop2 #657 changed parserApi.ts again in place; checked as it was before that sync (undoSyncAB3897 proves the rest)
+    expect(() => checkSyncAB3850(leaf, undoSyncAB3897(`modules/${leaf}`, read(`src/modules/${leaf}`)))).not.toThrow();
   });
 
   it.each(LEAVES)("%s: every replaced line differs only in its quoted specifiers; the added lines are the AB#3612 type comments", (leaf) => {

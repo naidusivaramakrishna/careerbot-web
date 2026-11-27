@@ -3,11 +3,11 @@
 import React, { useState } from 'react';
 import { CheckCircle2, Circle, Loader2 } from 'lucide-react';
 
-import { completeTask } from '@/api/institutionApi';
-import { isCancelledRequest } from '@/lib/institutionMessages';
-import type { StudentTask } from '@/types/institution';
-import { Caption, SectionTitle } from '@/app/institution/_components/Typography';
-import { CARD, INK } from '@/app/institution/_components/tokens';
+import { completeTask } from '../../api/institutionApi';
+import { isCancelledRequest } from '../../lib/institutionMessages';
+import type { StudentTask } from '../../types/institution';
+import { Caption, SectionTitle } from '@/modules/foundation/ui/doors/Typography';
+import { CARD, INK } from '@/modules/foundation/ui/doors/tokens';
 
 /**
  * What this student has been asked to do, and by when.

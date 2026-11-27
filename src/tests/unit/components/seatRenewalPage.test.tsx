@@ -21,16 +21,16 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn() }),
 }));
 
-vi.mock('@/contexts/InstitutionContext', () => ({
+vi.mock('@/modules/college/institution/context/InstitutionContext', () => ({
   useInstitution: mocks.useInstitution,
 }));
 
-vi.mock('@/hooks/useInstitutionResource', () => ({
+vi.mock('@/modules/college/institution/hooks/useInstitutionResource', () => ({
   useRenewal: mocks.useRenewal,
 }));
 
-vi.mock('@/api/institutionApi', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/api/institutionApi')>();
+vi.mock('@/modules/college/institution/api/institutionApi', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/modules/college/institution/api/institutionApi')>();
   return { ...actual, submitRenewal: mocks.submitRenewal };
 });
 

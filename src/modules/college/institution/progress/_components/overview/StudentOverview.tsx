@@ -2,7 +2,7 @@
 
 import React, { useMemo } from 'react';
 import { Sparkles } from 'lucide-react';
-import { Button } from '@/components/ui/Button';
+import { Button } from '@/modules/foundation/ui/doors/Button';
 import {
   useCohortComparison,
   useInstitutionContext,
@@ -11,21 +11,21 @@ import {
   useMyStudentProfile,
   useStudentProgress,
   useStudentReadiness,
-} from '@/hooks/useInstitutionResource';
-import { activityLabel } from '@/lib/institutionMessages';
-import { ACTIVITY_TYPES, type ProgressRecord } from '@/types/institution';
-import { EmptyState } from '@/app/institution/_components/EmptyState';
-import { ErrorNotice } from '@/app/institution/_components/ErrorNotice';
-import { Caption, MicroLabel, PageHeader, SectionTitle } from '@/app/institution/_components/Typography';
-import { CardListSkeleton, LoadingAnnouncement } from '@/app/institution/_components/Skeletons';
-import { ProgressStatusPill, ScoreCell } from '@/app/institution/_components/StatusPill';
-import { ComparisonCard } from '@/app/institution/_components/ComparisonCard';
-import { EnabledFeaturesCard } from '@/app/institution/_components/EnabledFeaturesCard';
-import { LeaderboardCard } from '@/app/institution/_components/LeaderboardCard';
+} from '../../../hooks/useInstitutionResource';
+import { activityLabel } from '../../../lib/institutionMessages';
+import { ACTIVITY_TYPES, type ProgressRecord } from '../../../types/institution';
+import { EmptyState } from '@/modules/college/app-shell/doors/EmptyState';
+import { ErrorNotice } from '../../../_components/ErrorNotice';
+import { Caption, MicroLabel, PageHeader, SectionTitle } from '@/modules/foundation/ui/doors/Typography';
+import { CardListSkeleton, LoadingAnnouncement } from '@/modules/college/app-shell/doors/Skeletons';
+import { ProgressStatusPill, ScoreCell } from '@/modules/college/app-shell/doors/StatusPill';
+import { ComparisonCard } from '../ComparisonCard';
+import { EnabledFeaturesCard } from '../../../org/_components/EnabledFeaturesCard';
+import { LeaderboardCard } from '../LeaderboardCard';
 import { LeaderboardConsentToggle } from '@/modules/college/institution/progress/_components/LeaderboardConsentToggle';
-import { ReadinessCard } from '@/app/institution/_components/ReadinessCard';
-import { StandingCard } from '@/app/institution/_components/StandingCard';
-import { CARD } from '@/app/institution/_components/tokens';
+import { ReadinessCard } from '../ReadinessCard';
+import { StandingCard } from '../StandingCard';
+import { CARD } from '@/modules/foundation/ui/doors/tokens';
 
 // Bug report: the per-activity list showed a score but never a date, for
 // every activity type -- not something specific to mock tests, just never
