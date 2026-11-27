@@ -68,6 +68,7 @@ const flush = async () => { for (let i = 0; i < 20; i++) await Promise.resolve()
 
 beforeEach(() => {
   lastCtx = null;
+  // eslint-disable-next-line @typescript-eslint/no-this-alias -- test spy: the stub must expose the instance it builds
   vi.stubGlobal('AudioContext', class extends FakeContext { constructor() { super(); lastCtx = this; } });
   vi.stubGlobal('OfflineAudioContext', FakeOffline);
   vi.stubGlobal('matchMedia', () => ({ matches: false }));

@@ -161,7 +161,9 @@
   }
 
   // Slow-phone check for the player: the slowest 5% (p95) of recently drawn frames, in ms.
-  // record(dtMs, frameMs): dtMs = time since the last drawn frame, frameMs = the frame time the player was aiming for.
+  // record(dtMs, prevFrameMs, frameMs): dtMs = time since the last drawn frame; prevFrameMs / frameMs = the frame time the
+  //   player aimed for at the last draw and at this one. The SLOWER of the two labels the gap, so a busy->idle or
+  //   idle->busy change (a 66 ms gap on purpose) is skipped, and a 30<->20 fps change still counts (ai-review P2 27 Nov).
   //   - Idle frames (15 fps, 66 ms ON PURPOSE) are skipped: counting them made every quiet spell look like a slow phone.
   //   - Frames aimed at 30 OR 20 fps are both kept: if only 30 fps frames counted, the reading could never update once
   //     the player had dropped to 20 fps, so one short stall kept the avatar at 20 fps for the rest of the interview.
@@ -177,7 +179,8 @@
     // Clock = time ON SCREEN only: update() runs about once a second while drawing, so a gap longer than 2 s (hidden tab,
     // paused tile) counts as 2 s. Hidden time must not use up the dwell (Codex P2, 27 Nov 2026).
     let count = 0, slow = false, slowSince = 0, fastSince = 0, dwell = cfg.dwellMs, activeMs = 0, lastNow = null;
-    function record(dtMs, frameMs) {
+    function record(dtMs, prevFrameMs, frameMs = prevFrameMs) {
+      frameMs = Math.max(prevFrameMs, frameMs);
       if (!(dtMs >= 0) || !isFinite(dtMs) || !(frameMs < cfg.idleFrameMs)) return;
       times.push(dtMs); count++;
       if (times.length > cfg.maxSamples) times.shift();

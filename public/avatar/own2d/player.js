@@ -405,7 +405,7 @@
 
   // ---------- behaviour: speaking / listening / thinking / idle ----------
   // speaking  = interviewer voice active        -> eye contact (one slow recall look at a turn start), gentle head rhythm
-  // listening = student talking (studentSpeaking) -> eye contact, small nods, nod when the student pauses
+  // listening = student talking (studentSpeaking) -> eye contact, small nods; warmth on: nod + smile once the answer ends
   // thinking  = student finished, interviewer not yet speaking -> look up and aside, slight head tilt
   let lastSpeechAt = -1e9, studentActiveUntil = 0, studentStart = 0, lastStudentEnd = -1e9, studentWasActive = false;
   let gazeW = { look_left: 0, look_right: 0, look_down: 0, look_think: 0 }, glance = null, nextGlanceAt = performance.now() + 6000;
@@ -421,20 +421,21 @@
     if (level > 0.08) { if (now > studentActiveUntil) studentStart = now; studentActiveUntil = now + STUDENT_HOLD_MS; }   // word gaps don't end the turn
   }
   let nodCount = 0;
-  const STUDENT_HOLD_MS = 450, ACK_QUIET_MS = 550;
+  const STUDENT_HOLD_MS = 450, ANSWER_GAP_MS = 1200, ACK_QUIET_MS = ANSWER_GAP_MS;   // ack only once the answer is over
   function nodNow(amp = 1) { if (!reducedMotion) { nodStart = performance.now(); nodAmp = amp; nodCount++; } }
 
   function updateBehaviour(now, dt) {
     if (jaw > 0.03) lastSpeechAt = now;
     const studentActive = now < studentActiveUntil;
     // an ANSWER = student talk with no silence longer than 1.2 s (a thinking pause inside an answer is not its end)
-    if (studentActive && !studentWasActive && now - lastStudentEnd > 1200) { answerStart = now; answerAcked = false; }
-    if (studentWasActive && !studentActive) {        // student just paused: acknowledge with a nod (most of the time)
+    if (studentActive && !studentWasActive && now - lastStudentEnd > ANSWER_GAP_MS) { answerStart = now; answerAcked = false; }
+    if (studentWasActive && !studentActive) {        // student just paused: warmth off = old nod (most of the time)
       lastStudentEnd = now;
       if (!(tune.warmth > 0) && now - studentStart > 1200 && Math.random() < 0.7) nodNow(1);
     }
-    // warmth: after a real answer (2+ s of talk) the student has been quiet ~1 s: small nod + acknowledgement smile, once.
-    // lastStudentEnd is set STUDENT_HOLD_MS (450 ms) after the last loud mic sample, so ACK_QUIET_MS 550 = ~1 s of real quiet.
+    // warmth: after a real answer (2+ s of talk) the answer has ENDED: small nod + acknowledgement smile, once.
+    // Ended = quiet for ANSWER_GAP_MS after lastStudentEnd (the same rule that starts a new answer), so a thinking pause
+    // inside an answer never uses up the ack. lastStudentEnd is STUDENT_HOLD_MS after the last loud sample: ~1.65 s of quiet.
     if (tune.warmth > 0 && !studentActive && !answerAcked && answerStart > 0 && now - lastStudentEnd >= ACK_QUIET_MS &&
         lastStudentEnd - STUDENT_HOLD_MS - answerStart > 2000 && lastStudentEnd > lastSpeechAt) {   // 2 s of real talk, hold excluded
       answerAcked = true; nodNow(1); warmSmile(now, 1400, 0.5);
@@ -632,8 +633,8 @@
     lastDraw = now; frameCount++;
     frameTimes.push(dt); if (frameTimes.length > 150) frameTimes.shift();
     // Slow-phone check (lipsync.js createFpsGuard): talking frames only, at 30 OR 20 fps. Idle frames are 66 ms ON
-    // PURPOSE (15 fps) and are skipped; 20 fps frames must count, or the player could never climb back to 30 fps.
-    if (fpsGuard) fpsGuard.record(dt, lastRateMs);
+    // PURPOSE (15 fps) and are skipped, also at a busy<->idle change; 20 fps frames must count, or the player could never climb back to 30 fps.
+    if (fpsGuard) fpsGuard.record(dt, lastRateMs, FRAME_MS);   // slower of the two targets labels the gap
     lastRateMs = FRAME_MS;
 
     updateBlink(now);
