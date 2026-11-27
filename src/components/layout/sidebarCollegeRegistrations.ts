@@ -6,8 +6,8 @@
  * paths. Moves to the b2c app layer in Stage 5, with the bridges.
  */
 import { registerAppShellCollegeSlots } from '@/modules/b2c/app-shell/doors/collegeSlots';
-import { useHasCollegeMembership, useStudentCollege } from '@/hooks/useCollegeMembership';
+import { useHasCollegeMembership, useStudentCollege } from '@/modules/college/institution/hooks/useCollegeMembership';
 import { useCollegeDisabledFeatures } from '@/hooks/useCollegeFeatureAccess';
-import { withoutDisabledFeatures } from '@/lib/collegeFeatures';
+import { withoutDisabledFeatures } from '@/modules/college/institution/lib/collegeFeatures';
 
 registerAppShellCollegeSlots({ useHasCollegeMembership, useStudentCollege, useCollegeDisabledFeatures, withoutDisabledFeatures });

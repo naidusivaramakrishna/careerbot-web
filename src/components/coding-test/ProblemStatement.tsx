@@ -1,8 +1,8 @@
 'use client';
 
 import { Clock, Database } from 'lucide-react';
-import type { CodingProblemDetail } from '@/types/codingTest';
-import { DIFFICULTY_BADGE } from '@/app/coding-test/_lib/ui';
+import type { CodingProblemDetail } from '@/modules/candidate-features/practice/types/codingTest';
+import { DIFFICULTY_BADGE } from '@/modules/assessment-runner/coding/ui';
 
 interface ProblemStatementProps {
   problem: CodingProblemDetail;
