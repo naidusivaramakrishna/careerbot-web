@@ -9,6 +9,7 @@
  * names are checked with expectTypeOf, which only tsc enforces), that each component's default export is
  * the very same function as the module front door's named export, and that each bridge file has the
  * bridge marker and points at its own leaf (not the front door). The rows of the bridges deleted in Stage 5 D1a (AB#3956) are gone.
+ * The _types/index.ts barrel bridge was deleted in Stage 5 D3a (AB#3975): its type names are read from the moved barrel.
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -20,7 +21,7 @@ import type {
   JDHighlighterProps as BarrelJDHighlighterProps,
   SuggestionItem as BarrelSuggestionItem,
   TokenAliases as BarrelTokenAliases,
-} from "@/app/(jobs)/jobmatch/_components/_types";
+} from "@/modules/b2c/jobmatch/types/index";
 import * as oldCoverLetterEmpty from "@/components/cover-letter/CoverLetterEmpty";
 import * as oldCoverLetterLayout from "@/components/cover-letter/CoverLetterLayout";
 import * as oldCoverLetterTopBar from "@/components/cover-letter/CoverLetterTopBar";
@@ -70,7 +71,7 @@ const spec = (leaf: string) => `@/modules/b2c/${leaf.replace(/\.tsx?$/, "")}`;
 const FRONT_DOOR_IMPORT = /from ['"]@\/modules\/b2c\/(jobmatch|jobs|cover-letter)['"]/;
 
 describe(`b2c leaf batch 3 bridges (${AB})`, () => {
-  it("the unchanged _types barrel and the front door expose the same 4 type-only names (checked by tsc)", () => {
+  it("the moved _types barrel and the front door expose the same 4 type-only names (checked by tsc)", () => {
     expectTypeOf<BarrelTokenAliases>().toEqualTypeOf<TokenAliases>();
     expectTypeOf<BarrelHighlightSpan>().toEqualTypeOf<HighlightSpan>();
     expectTypeOf<BarrelJDHighlighterProps>().toEqualTypeOf<JDHighlighterProps>();

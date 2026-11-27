@@ -16,7 +16,7 @@ import { join, relative, sep } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { SRC, factsOf, resolveSpec, walkTest } from "./mockWalkAB3690";
-import { isStage5Deleted, oldSpec as deletedSpec } from "./stage5Deleted"; // D2b (AB#3971) and D2c (AB#3972): the deleted bridges below, their specifiers are built at runtime
+import { isStage5Deleted, oldSpec as deletedSpec } from "./stage5Deleted"; // D2b (AB#3971), D2c (AB#3972) and D3a (AB#3975): the deleted bridges below, their specifiers are built at runtime
 const ROOTS = ["modules/b2c/jobmatch", "modules/candidate-features/ats"].map((r) => join(SRC, r));
 
 const walk = (dir: string): string[] =>
@@ -37,10 +37,10 @@ const REWIRED: Array<[string, string]> = [
   ["@/api/extensionApi", "@/modules/b2c/jobs/doors/extensionApi"],
   ["@/api/layoutOptions", "@/modules/candidate-features/resume-core/doors/layoutOptions"],
   ["@/api/resumeApi", "@/modules/candidate-features/resume-core/doors/resumeApi"],
-  ["@/app/(jobs)/jobmatch/_components/analysis/analysisDraft", "@/modules/b2c/jobmatch/analysis/analysisDraft"],
-  ["@/app/(jobs)/jobmatch/_components/analysis/resultsSummary", "@/modules/b2c/jobmatch/analysis/resultsSummary"],
-  ["@/app/(jobs)/jobmatch/_components/analysis/sectionItems", "@/modules/b2c/jobmatch/analysis/sectionItems"],
-  ["@/app/(jobs)/jobmatch/_components/ui/LoadingAnimation", "@/modules/b2c/jobmatch/ui/LoadingAnimation"],
+  [deletedSpec("app", "(jobs)", "jobmatch", "_components", "analysis", "analysisDraft"), "@/modules/b2c/jobmatch/analysis/analysisDraft"],
+  [deletedSpec("app", "(jobs)", "jobmatch", "_components", "analysis", "resultsSummary"), "@/modules/b2c/jobmatch/analysis/resultsSummary"],
+  [deletedSpec("app", "(jobs)", "jobmatch", "_components", "analysis", "sectionItems"), "@/modules/b2c/jobmatch/analysis/sectionItems"],
+  [deletedSpec("app", "(jobs)", "jobmatch", "_components", "ui", "LoadingAnimation"), "@/modules/b2c/jobmatch/ui/LoadingAnimation"],
   [deletedSpec("app", "(resume)", "builder", "creation", "_utils", "scoreSectionRouting"), "@/modules/candidate-features/resume-builder/doors/scoreSectionRouting"],
   [deletedSpec("app", "(resume)", "builder", "creation", "_utils", "templateStyles"), "@/modules/candidate-features/resume-builder/doors/templateStyles"],
   [deletedSpec("app", "(resume)", "builder", "creation", "_utils", "typography"), "@/modules/candidate-features/resume-builder/doors/typography"],
@@ -144,8 +144,8 @@ describe("b2c/jobmatch + candidate-features/ats import rewire (AB#3642)", () => 
   });
 
   it("revert proof: the scans flag a reverted specifier and a vacuous old-path mock", () => {
-    const reverted = readFileSync(join(SRC, "modules/b2c/jobmatch/Overview.tsx"), "utf8").replace("./ui/LoadingAnimation", "@/app/(jobs)/jobmatch/_components/ui/LoadingAnimation");
-    expect(legacyOf(reverted)).toContain("@/app/(jobs)/jobmatch/_components/ui/LoadingAnimation");
+    const reverted = readFileSync(join(SRC, "modules/b2c/jobmatch/Overview.tsx"), "utf8").replace("./ui/LoadingAnimation", deletedSpec("app", "(jobs)", "jobmatch", "_components", "ui", "LoadingAnimation"));
+    expect(legacyOf(reverted)).toContain(deletedSpec("app", "(jobs)", "jobmatch", "_components", "ui", "LoadingAnimation"));
     const probe = `vi.mock(\n  "@/api/resumeApi",\n  () => ({}))`;
     expect(factsOf(join(SRC, "tests/unit/x.test.ts"), probe).mocks.map((m) => m.id)).toEqual(["@/api/resumeApi"]);
     // synthetic test file: it mocks a bypassed old path and renders the module, so the scan must flag it (and must not, when the module is mocked away)
@@ -157,7 +157,7 @@ describe("b2c/jobmatch + candidate-features/ats import rewire (AB#3642)", () => 
     expect(reachesModules(fake, vacuous, [ROOTS[1]])).toBe(false); // roots scoping: jobmatch-only reach is not an ATS reach
     // only a FULL mock stops the walk: importOriginal (any parameter name), vi.importActual inside the factory, automock (no factory)
     // and a bare vi.importActual all load the real module
-    const OLD_OVERVIEW = "@/app/(jobs)/jobmatch/_components/Overview"; // old-path bridge of modules/b2c/jobmatch/Overview.tsx
+    const OLD_OVERVIEW = deletedSpec("app", "(jobs)", "jobmatch", "_components", "Overview"); // old-path bridge of modules/b2c/jobmatch/Overview.tsx
     const importOld = `import O from "${OLD_OVERVIEW}";`;
     const viaMock = (factory: string) => reachesModules(fake, `vi.mock("${OLD_OVERVIEW}"${factory});\n${importOld}`, [ROOTS[0]]);
     expect(viaMock(", () => ({})")).toBe(false);

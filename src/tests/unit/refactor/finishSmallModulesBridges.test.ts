@@ -12,6 +12,8 @@ import { join } from "node:path";
 
 import { describe, expect, expectTypeOf, it } from "vitest";
 
+import { oldSpec } from "./stage5Deleted"; // D3a (AB#3975): the ScoreBreakdown and MatchPenalties old paths are deleted, their specifiers are built at runtime
+
 import { cn as oldCn } from "@/lib/utils";
 import { cn as doorCn } from "@/modules/foundation/utils/doors/cn";
 import oldLogger from "@/lib/logger";
@@ -20,9 +22,7 @@ import { SkeletonLoader as oldSkeletonLoader } from "@/components/common/Skeleto
 import { SkeletonLoader as doorSkeletonLoader } from "@/modules/foundation/ui/doors/SkeletonLoader";
 import oldJobsApi from "@/api/jobsApi";
 import doorJobsApi from "@/modules/b2c/jobs/doors/jobsApi";
-import oldScoreBreakdown from "@/app/(jobs)/jobmatch/_components/analysis/ScoreBreakdown";
 import doorScoreBreakdown from "@/modules/b2c/jobmatch/doors/ScoreBreakdown";
-import oldMatchPenalties from "@/app/(jobs)/jobmatch/_components/analysis/MatchPenalties";
 import doorMatchPenalties from "@/modules/b2c/jobmatch/doors/MatchPenalties";
 import * as httpTracing from "@/modules/foundation/http/tracing";
 import * as doorTracing from "@/modules/foundation/tracing/doors/tracing";
@@ -51,8 +51,8 @@ describe("small modules finish (AB#3802): rewired old paths and their new target
     expect(Object.is(oldLogger, doorLogger)).toBe(true);
     expect(Object.is(oldSkeletonLoader, doorSkeletonLoader)).toBe(true);
     expect(Object.is(oldJobsApi, doorJobsApi)).toBe(true);
-    expect(Object.is(oldScoreBreakdown, doorScoreBreakdown)).toBe(true);
-    expect(Object.is(oldMatchPenalties, doorMatchPenalties)).toBe(true);
+    expect(doorScoreBreakdown).toBeDefined(); // the old ScoreBreakdown and MatchPenalties bridges were deleted in Stage 5 D3a (AB#3975)
+    expect(doorMatchPenalties).toBeDefined();
   });
 
   it("the foundation/http bridges reach the tracing leaves through the split doors, with the same values", () => {
@@ -71,8 +71,8 @@ describe("small modules finish (AB#3802): pure moves keep a bridge at the old pa
     const restored = read("src/modules/b2c/jobs/job-cards/MatchAnalysisModal.tsx")
       .replaceAll('"@/modules/b2c/dashboard/doors/insightsApi"', '"@/api/insightsApi"')
       .replace('"../jobIdHelper"', '"@/utils/jobIdHelper"')
-      .replace('"@/modules/b2c/jobmatch/doors/ScoreBreakdown"', '"@/app/(jobs)/jobmatch/_components/analysis/ScoreBreakdown"')
-      .replace('"@/modules/b2c/jobmatch/doors/MatchPenalties"', '"@/app/(jobs)/jobmatch/_components/analysis/MatchPenalties"')
+      .replace('"@/modules/b2c/jobmatch/doors/ScoreBreakdown"', `"${oldSpec("app", "(jobs)", "jobmatch", "_components", "analysis", "ScoreBreakdown")}"`)
+      .replace('"@/modules/b2c/jobmatch/doors/MatchPenalties"', `"${oldSpec("app", "(jobs)", "jobmatch", "_components", "analysis", "MatchPenalties")}"`)
       .replace('"../matchBand"', '"../utils/matchBand"')
       // AB#3869: the value and the type import of premiumApi take the b2c/billing door
       .replaceAll('"@/modules/b2c/billing/doors/premiumApi"', '"@/api/premiumApi"');

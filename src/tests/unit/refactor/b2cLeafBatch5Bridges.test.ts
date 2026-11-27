@@ -8,13 +8,16 @@
  * checked with expectTypeOf, which only tsc enforces), that every runtime export is the very same object as the
  * module front door's export, and that each bridge file has the bridge marker and points at its own leaf (not the
  * front door). The rows of the bridges deleted in Stage 5 D1a (AB#3956) and D1b (AB#3960) are gone.
+ * The ResumeCustomizePrompt bridge was deleted in Stage 5 D3a (AB#3975): it is no longer loaded; the default is checked on the front door and the bridge text
+ * is read from git history.
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { describe, expect, expectTypeOf, it } from "vitest";
 
-import * as oldResumeCustomizePrompt from "@/app/(jobs)/jobslogin/_components/job-cards/ResumeCustomizePrompt";
+import { isStage5Deleted, pathOf, stage5DeletedText } from "./stage5Deleted";
+
 import * as oldCoverLetterTypes from "@/types/coverLetter";
 import type {
   CoverLetterListItem as OldCoverLetterListItem,
@@ -44,10 +47,9 @@ const AB = "AB#3350";
 
 // [old path under src/ (with extension), old module, moved leaf under src/modules/b2c/ (with extension),
 // front door module, front-door name of the default export]  (both components are "use client")
-const COMPONENTS: Array<[string, Mod, string, Mod, string]> = [
+const COMPONENTS: Array<[string, string, Mod, string]> = [
   [
-    "app/(jobs)/jobslogin/_components/job-cards/ResumeCustomizePrompt.tsx",
-    oldResumeCustomizePrompt as Mod,
+    `${pathOf("app", "(jobs)", "jobslogin", "_components", "job-cards")}/ResumeCustomizePrompt.tsx`,
     "jobs/job-cards/ResumeCustomizePrompt.tsx",
     jobs as Mod,
     "ResumeCustomizePrompt",
@@ -60,20 +62,16 @@ const spec = (leaf: string) => `@/modules/b2c/${leaf.replace(/\.tsx?$/, "")}`;
 const FRONT_DOOR_IMPORT = /from ['"]@\/modules\/b2c\/(jobmatch|jobs|cover-letter|support-chat)['"]/;
 
 describe(`b2c leaf batch 5 bridges (${AB})`, () => {
-  it.each(COMPONENTS)("%s: exports exactly what it had before the move (default only)", (_p, oldMod) => {
-    expect(names(oldMod)).toEqual(["default"]);
-    expect(typeof oldMod.default).toBe("function");
-  });
-
-  it.each(COMPONENTS)("%s: the default export is the very same component as the front door's", (_p, oldMod, _l, front, name) => {
+  it.each(COMPONENTS)("%s: the bridge is deleted and the front door publishes the component", (p, _l, front, name) => {
+    expect(isStage5Deleted(`src/${p}`)).toBe(true);
     expect(front[name]).toBeDefined();
-    expect(oldMod.default).toBe(front[name]);
+    expect(typeof front[name]).toBe("function");
   });
 
   it.each(COMPONENTS)(
-    "%s: the \"use client\" bridge has the directive, the marker and re-exports its own moved leaf's default",
-    (oldPath, _m, leaf) => {
-      const src = read(oldPath);
+    "%s: was a \"use client\" bridge with the directive, the marker and re-exported its own moved leaf's default (text from git history)",
+    (oldPath, leaf) => {
+      const src = stage5DeletedText(`src/${oldPath}`);
       const moved = read(`modules/b2c/${leaf}`);
       const lines = src.split(/\r?\n/);
       expect(moved.split(/\r?\n/)[0]).toBe('"use client";');
