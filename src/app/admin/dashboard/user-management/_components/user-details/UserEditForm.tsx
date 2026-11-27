@@ -1,6 +1,6 @@
 import React, { memo, useState, useEffect, useCallback } from 'react'
 import { Check, AlertTriangle } from 'lucide-react'
-import Dropdown from '@/components/common/CustomDropdown'
+import Dropdown from '@/modules/foundation/ui/CustomDropdown'
 import type { UserDetailsResponse } from '@/api/userManagementApi'
 
 interface EditFormData {

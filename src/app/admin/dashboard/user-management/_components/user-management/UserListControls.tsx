@@ -1,7 +1,7 @@
 import React, { memo } from 'react'
 import { Search } from 'lucide-react'
 import { BsFilterLeft } from 'react-icons/bs'
-import Dropdown from '@/components/common/CustomDropdown'
+import Dropdown from '@/modules/foundation/ui/CustomDropdown'
 
 interface UserListControlsProps {
     searchValue: string

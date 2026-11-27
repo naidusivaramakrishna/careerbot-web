@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { withApiMetrics } from '@/lib/observability/withApiMetrics';
+import { withApiMetrics } from '@/modules/foundation/tracing/withApiMetrics';
 
 export const maxDuration = 60; // signup can be slow on cold backend starts
 

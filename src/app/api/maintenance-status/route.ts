@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { withApiMetrics } from '@/lib/observability/withApiMetrics';
+import { withApiMetrics } from '@/modules/foundation/tracing/withApiMetrics';
 
 // Node.js process-level cache — persists across requests within the same server instance.
 // Re-probes the Python backend every 15 s so client-side checks (ClientLayout poll)

@@ -1,6 +1,6 @@
 "use client"
 import React, { useState, useCallback } from 'react'
-import Dropdown from '@/components/common/CustomDropdown'
+import Dropdown from '@/modules/foundation/ui/CustomDropdown'
 import type { UserListItem } from '@/api/userManagementApi'
 import { useUserManagement } from './_hooks/useUserManagement'
 import { UserListControls } from './_components/user-management/UserListControls'
@@ -8,7 +8,7 @@ import { AdvancedFiltersPanel } from './_components/user-management/AdvancedFilt
 import { UsersTable } from './_components/user-management/UsersTable'
 import { UsersPagination } from './_components/user-management/UsersPagination'
 import { UserDetailsModal } from './_components/user-details'
-import { logger } from '@/lib/logger'
+import { logger } from '@/modules/foundation/logger/logger'
 import { useAdminAccess } from '../../_hooks/useAdminAccess'
 import { LockedPageOverlay } from '../../_components/LockedPageOverlay'
 

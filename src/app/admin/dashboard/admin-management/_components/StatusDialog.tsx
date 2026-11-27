@@ -1,7 +1,7 @@
 "use client";
 import React, { memo, useState } from "react";
 import { AlertTriangle } from "lucide-react";
-import Dropdown from "@/components/common/CustomDropdown";
+import Dropdown from "@/modules/foundation/ui/CustomDropdown";
 
 const statusMap: Record<string, string> = {
     ACTIVE: "active",

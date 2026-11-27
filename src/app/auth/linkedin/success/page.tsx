@@ -2,10 +2,10 @@
 
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { getStoredAuthRedirect } from "@/lib/authRedirect";
+import { getStoredAuthRedirect } from "@/modules/foundation/session/authRedirect";
 import { isAuthenticated } from "@/api/authApi";
-import { clearPendingVerification } from "@/lib/pendingVerification";
-import { clearInstitutionSession } from "@/lib/institutionSession";
+import { clearPendingVerification } from "@/modules/foundation/session/pendingVerification";
+import { clearInstitutionSession } from "@/modules/college/institution/lib/institutionSession";
 
 function LinkedInOAuthContent() {
   const router = useRouter();
