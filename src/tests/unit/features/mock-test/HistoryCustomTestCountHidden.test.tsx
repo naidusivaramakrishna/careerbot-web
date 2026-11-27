@@ -18,8 +18,8 @@ import '@testing-library/jest-dom';
 
 const httpGet = vi.hoisted(() => vi.fn());
 vi.mock('@/modules/foundation/http/http', async (orig) => ({
-  ...(await orig<typeof import('@/lib/http')>()),
-  httpClient: { ...((await orig<typeof import('@/lib/http')>()).httpClient), get: httpGet, post: vi.fn() },
+  ...(await orig<typeof import('@/modules/foundation/http/http')>()),
+  httpClient: { ...((await orig<typeof import('@/modules/foundation/http/http')>()).httpClient), get: httpGet, post: vi.fn() },
 }));
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn(), prefetch: vi.fn() }),

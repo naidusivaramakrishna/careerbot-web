@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import type * as JobTracking from "@/utils/jobTracking";
+import type * as JobTracking from "@/modules/b2c/jobs/jobTracking";
 
 describe("saved job tracking", () => {
   let jobTracking: typeof JobTracking;
@@ -19,7 +19,7 @@ describe("saved job tracking", () => {
     // in an in-memory (not persisted) module variable — resetting the module
     // simulates a fresh page load so that state can't leak between tests.
     vi.resetModules();
-    jobTracking = await import("@/utils/jobTracking");
+    jobTracking = await import("@/modules/b2c/jobs/jobTracking");
   });
 
   it("keeps a job visible when it was saved before the user id resolved", () => {

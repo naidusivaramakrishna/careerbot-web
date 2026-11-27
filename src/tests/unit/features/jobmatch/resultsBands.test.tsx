@@ -5,8 +5,8 @@ import path from "node:path";
 import React from "react";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import AnalysisContent from "@/app/(jobs)/jobmatch/_components/analysis/AnalysisContent";
-import MatchResultsOverview from "@/app/(jobs)/jobmatch/_components/analysis/MatchResultsOverview";
+import AnalysisContent from "@/modules/b2c/jobmatch/analysis/AnalysisContent";
+import MatchResultsOverview from "@/modules/b2c/jobmatch/analysis/MatchResultsOverview";
 
 vi.mock("@/modules/candidate-features/resume-core/parserApi", () => ({ matcherEnhanceApply: vi.fn(), matcherEnhanceRemove: vi.fn(), matcherUpdateSections: vi.fn(), matcherDeleteSection: vi.fn(), downloadResumePdf: vi.fn() }));
 vi.mock("@/modules/b2c/jobmatch/resume/ResumePreview", () => ({ default: () => <div>Resume document</div> }));

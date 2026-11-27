@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { writeJobmatchSessionSnapshot } from "@/utils/jobmatchSession";
+import { writeJobmatchSessionSnapshot } from "@/modules/b2c/jobmatch/jobmatchSession";
 
 const KEYS = ["jm_matchResults", "jm_parsedResumeData", "jm_parsedJDData", "jm_jdText"];
 

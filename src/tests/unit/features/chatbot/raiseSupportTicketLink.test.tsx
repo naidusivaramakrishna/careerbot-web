@@ -58,7 +58,7 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: mockPush }),
 }));
 
-import ChatApp from '@/app/(ai)/chatbot/_components/ChatApp';
+import ChatApp from '@/modules/b2c/support-chat/components/ChatApp';
 
 const openWidget = async () => {
   render(<ChatApp />);

@@ -15,18 +15,18 @@ vi.mock('@/modules/b2c/dashboard/insightsApi', () => ({
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   getTrendingSkills: (...args: any[]) => mockGetTrendingSkills(...args),
 }));
-vi.mock('@/modules/b2c/jobs/jobsApi', () => ({
+vi.mock('@/modules/candidate-features/resume-core/doors/jobsApi', () => ({
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   chatAboutJob: (...args: any[]) => mockChatAboutJob(...args),
 }));
 vi.mock('@/modules/b2c/jobs/chat/NancyGuideModal', () => ({ default: () => null }));
 
-import JobsFilterSidebar from '@/app/(jobs)/jobslogin/_components/JobsFilterSidebar';
-import JobsTabs from '@/app/(jobs)/jobslogin/_components/JobsTabs';
-import TopPickCard from '@/app/(jobs)/jobslogin/_components/sidebar/TopPickCard';
-import TrendingSkillsCard from '@/app/(jobs)/jobslogin/_components/sidebar/TrendingSkillsCard';
-import NancyChat from '@/app/(jobs)/jobslogin/_components/chat/NancyChat';
-import * as filterConstants from '@/app/(jobs)/jobslogin/_components/filters/filterConstants';
+import JobsFilterSidebar from '@/modules/b2c/jobs/components/JobsFilterSidebar';
+import JobsTabs from '@/modules/b2c/jobs/components/JobsTabs';
+import TopPickCard from '@/modules/b2c/jobs/sidebar/TopPickCard';
+import TrendingSkillsCard from '@/modules/b2c/jobs/sidebar/TrendingSkillsCard';
+import NancyChat from '@/modules/b2c/jobs/chat/NancyChat';
+import * as filterConstants from '@/modules/b2c/jobs/filterConstants';
 
 afterEach(() => {
   cleanup();

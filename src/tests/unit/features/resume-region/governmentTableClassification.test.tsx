@@ -6,8 +6,8 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { render, cleanup } from '@testing-library/react';
 import React from 'react';
-import type { ResumeData, ResumeStyle } from '@/app/(resume)/builder/creation/_context/ResumeContext';
-import Template3 from '@/app/(resume)/templates/Template3';
+import type { ResumeData, ResumeStyle } from '@/modules/candidate-features/resume-builder/creation/_context/ResumeContext';
+import Template3 from '@/modules/candidate-features/resume-builder/templates/Template3';
 
 afterEach(cleanup);
 

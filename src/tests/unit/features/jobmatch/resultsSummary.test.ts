@@ -1,6 +1,6 @@
-import { getBand, bandStyles } from "@/lib/job-match/bands";
+import { getBand, bandStyles } from "@/modules/b2c/jobmatch/bands";
 import { describe, expect, it } from "vitest";
-import { getScoreBand, resultsSummary, resultColor } from "../../../../app/(jobs)/jobmatch/_components/analysis/resultsSummary";
+import { getScoreBand, resultsSummary, resultColor } from "@/modules/b2c/jobmatch/analysis/resultsSummary";
 
 describe("match results summary", () => {
   it("uses existing scores and deduplicates reported skills without mutating results", () => {

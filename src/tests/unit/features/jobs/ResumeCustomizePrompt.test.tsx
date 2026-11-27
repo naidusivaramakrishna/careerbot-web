@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
-import ResumeCustomizePrompt from '@/app/(jobs)/jobslogin/_components/job-cards/ResumeCustomizePrompt';
+import ResumeCustomizePrompt from '@/modules/b2c/jobs/job-cards/ResumeCustomizePrompt';
 
 function renderPrompt(overrides: Partial<React.ComponentProps<typeof ResumeCustomizePrompt>> = {}) {
   const props = {
