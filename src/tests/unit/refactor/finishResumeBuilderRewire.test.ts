@@ -336,7 +336,7 @@ describe("finish candidate-features/resume-builder import rewire (AB#3663)", () 
     }
     // through the old-path bridge of a consumer (src/app/(resume)/... re-exports the moved file)
     const chained = new Map([[fake,
-      "import T from '@/app/(resume)/templates/_utils/careerLevel';\nvi.mock(\"@/utils/careerLevelDetection\");"]]);
+      "import T from '@/app/(resume)/templates/_components/DomainTemplatesModal';\nvi.mock(\"@/utils/careerLevelDetection\");"]]);
     expect(offenders(FILES, chained)).toContain(
       "src/tests/unit/refactor/__fake__.test.tsx mocks src/utils/careerLevelDetection and loads src/modules/candidate-features/resume-builder/templates/_utils/careerLevel");
     // a helper the test loads does the mocking

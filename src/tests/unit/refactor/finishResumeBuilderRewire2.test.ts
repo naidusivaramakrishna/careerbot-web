@@ -27,13 +27,15 @@ import type * as OldApiTypes from "@/types/api.types";
 import type * as DoorApiTypes from "@/modules/candidate-features/resume-core/doors/apiTypes";
 
 import { AB3717_REWIRES, undoAB3717 } from "./resumeBuilderRewireAB3717";
+import { isStage5Deleted, stage5Deleted, stage5DeletedText } from "./stage5Deleted";
 import { undoSyncAB3850, withSyncMockersAB3850 } from "./syncAB3850";
 
 type Mod = Record<string, unknown>;
 const ROOT = process.cwd();
 const BASE = "6fae670d";
 const RB = "src/modules/candidate-features/resume-builder/";
-const read = (p: string) => readFileSync(join(ROOT, p), "utf8");
+// Stage 5 D PRs delete old bridges: a deleted bridge reads as it was before the deletion (git history, stage5Deleted.ts)
+const read = (p: string) => (isStage5Deleted(p) ? stage5DeletedText(p) : readFileSync(join(ROOT, p), "utf8"));
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const specOf = (line: string) => (line.match(/["']([^"']+)["'];?\s*$/) as RegExpMatchArray)[1];
 // comments removed, string literals kept
@@ -52,6 +54,7 @@ const resolveUncached = (from: string, s: string): string | null => {
   if (raw === null) return null;
   for (const e of EXTS) {
     const f = `${raw}${e}`;
+    if (isStage5Deleted(f)) return f; // a bridge a Stage 5 D PR deleted still names its (virtual) file here
     if (/\.(tsx?|jsx?|mjs)$/.test(f) && existsSync(join(ROOT, f))) return f;
   }
   return null;
@@ -213,7 +216,7 @@ const factoryMocks = (file: string, text: string): Array<{ spec: string; loadsOr
   return out;
 };
 const buildBaseGraph = (virtual: Map<string, string> = new Map()) => {
-  const files = [...walk("src"), ...walk("tests"), "vitest.setup.ts", ...virtual.keys()];
+  const files = [...walk("src"), ...walk("tests"), "vitest.setup.ts", ...virtual.keys(), ...stage5Deleted()];
   const rewired = new Set(FILES);
   const graph = new Map<string, Node>();
   for (const f of files) {
@@ -330,7 +333,10 @@ describe("finish candidate-features/resume-builder import rewire, pass 2 (AB#371
   });
 
   it.each(PAIRS)("%s and %s hand out the very same values", async (oldSpec, target, names) => {
-    const oldMod = (await import(/* @vite-ignore */ oldSpec)) as Mod;
+    // a bridge deleted in Stage 5 cannot be imported: its text (git history) re-exports exactly one file, which stands in for it
+    const oldFile = resolveOrNull("src/x.ts", oldSpec);
+    const oldId = oldFile && isStage5Deleted(oldFile) ? alias(reExportTarget(oldFile)) : oldSpec;
+    const oldMod = (await import(/* @vite-ignore */ oldId)) as Mod;
     const newMod = (await import(/* @vite-ignore */ target)) as Mod;
     // a name imported without `type` that neither path exports at run time is a type (erased; tsc checks it exists)
     const values = names.filter((k) => k in oldMod || k in newMod);
@@ -399,8 +405,8 @@ describe("finish candidate-features/resume-builder import rewire, pass 2 (AB#371
 
   it("the mocker scan reads alias and relative module ids (self-check)", () => {
     const f = "src/tests/unit/features/x/y.test.tsx";
-    const sample = 'vi.mock(\n  "@/app/(resume)/templates/_utils/sectionOrder",\n  () => ({}));\nvi.importActual<{ a: 1 }>("../../../../app/(resume)/templates/Template2");';
-    expect(mockIdsIn(f, sample)).toEqual(["src/app/(resume)/templates/_utils/sectionOrder", "src/app/(resume)/templates/Template2"]);
+    const sample = 'vi.mock(\n  "@/app/(resume)/templates/_utils/cataloguePersister",\n  () => ({}));\nvi.importActual<{ a: 1 }>("../../../../app/(resume)/templates/Template2");';
+    expect(mockIdsIn(f, sample)).toEqual(["src/app/(resume)/templates/_utils/cataloguePersister", "src/app/(resume)/templates/Template2"]);
     expect(relative(ROOT, join(ROOT, RB)).split(sep).join("/")).toBe(RB.replace(/\/$/, ""));
   });
 });

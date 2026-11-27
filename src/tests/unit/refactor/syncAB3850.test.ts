@@ -31,11 +31,13 @@ import {
   develop2TextAB3850, preSyncTextAB3850, undoSyncAB3850,
 } from "./syncAB3850";
 import { undoAB3851 } from "./resumeBuilderRewireAB3851";
+import { isStage5Deleted, stage5DeletedText } from "./stage5Deleted";
 import { undoSyncAB3897 } from "./syncAB3897";
 
 type Mod = Record<string, unknown>;
 const ROOT = process.cwd();
-const read = (p: string) => readFileSync(join(ROOT, p), "utf8");
+// Stage 5 D PRs delete old bridges: a deleted bridge reads as it was before the deletion (git history, stage5Deleted.ts)
+const read = (p: string) => (isStage5Deleted(p) ? stage5DeletedText(p) : readFileSync(join(ROOT, p), "utf8"));
 const names = (m: Mod) => Object.keys(m).filter((k) => k !== "__esModule").sort();
 const LEAVES = Object.keys(SYNC_AB3850_PORTS).sort();
 const stripComments = (text: string) =>
@@ -50,7 +52,10 @@ const TS_LINE = /^[ \t]*\/\/ @ts-expect-error TS\d+ AB#3612: pre-existing type e
 const resolveFile = (from: string, spec: string): string | null => {
   const raw = spec.startsWith("@/") ? `src/${spec.slice(2)}` : spec.startsWith(".") ? normalize(join(dirname(from), spec)).replace(/\\/g, "/") : null;
   if (raw === null) return null;
-  for (const ext of ["", ".ts", ".tsx", "/index.ts", "/index.tsx"]) if (existsSync(join(ROOT, raw + ext)) && /\.[jt]sx?$/.test(raw + ext)) return raw + ext;
+  for (const ext of ["", ".ts", ".tsx", "/index.ts", "/index.tsx"]) {
+    if (isStage5Deleted(raw + ext)) return raw + ext; // a bridge deleted in Stage 5 still names its (virtual) file
+    if (existsSync(join(ROOT, raw + ext)) && /\.[jt]sx?$/.test(raw + ext)) return raw + ext;
+  }
   return null;
 };
 // follows files that only re-export one module (old-path bridges, one-leaf split doors, layout shims) to the file that holds the code

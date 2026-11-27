@@ -429,8 +429,8 @@ describe("finish candidate-features/resume-builder import rewire, pass 3 (AB#379
 
   it("the mocker scan reads alias and relative module ids (self-check)", () => {
     const f = "src/tests/unit/features/x/y.test.tsx";
-    const sample = 'vi.mock(\n  "@/app/(resume)/templates/_utils/sectionOrder",\n  () => ({}));\nvi.importActual<{ a: 1 }>("../../../../app/(resume)/templates/Template2");';
-    expect(mockIdsIn(f, sample)).toEqual(["src/app/(resume)/templates/_utils/sectionOrder", "src/app/(resume)/templates/Template2"]);
+    const sample = 'vi.mock(\n  "@/app/(resume)/templates/_utils/cataloguePersister",\n  () => ({}));\nvi.importActual<{ a: 1 }>("../../../../app/(resume)/templates/Template2");';
+    expect(mockIdsIn(f, sample)).toEqual(["src/app/(resume)/templates/_utils/cataloguePersister", "src/app/(resume)/templates/Template2"]);
     expect(relative(ROOT, join(ROOT, RB)).split(sep).join("/")).toBe(RB.replace(/\/$/, ""));
   });
 });
