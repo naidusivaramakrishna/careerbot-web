@@ -697,6 +697,13 @@ jobs:
           ls -la "$ctx"
           : > "$RUNNER_TEMP/docker-npmrc"  # the image has no user npm config; see the install step
 
+      # The image is node:20-alpine (musl); this runner is glibc, and the self-hosted runners have no Docker, so
+      # `container:` is not possible. npm's --libc selector cannot help either: package-lock.json has no `libc`
+      # field on any package, so npm picks optional native deps by os/cpu only. Both installs (Alpine and this one)
+      # take every linux-x64 gnu AND musl variant (checked 2026-11-27: `--os=linux --libc=musl --cpu=x64` on this
+      # lockfile installs lightningcss, sharp, swc, rollup, oxide, canvas and resolver -gnu and -musl together).
+      # tests/unit/test_ci_docker_typecheck.py pins that: if the lockfile gains `libc` fields, it fails and this
+      # step must then pass --os=linux --libc=musl --cpu=x64.
       - name: Install dependencies (as the dockerfile does)
         if: github.event_name == 'pull_request' && github.event.pull_request.draft == false && steps.lane.outputs.lane != 'fast'
         working-directory: ${{ runner.temp }}/docker-context

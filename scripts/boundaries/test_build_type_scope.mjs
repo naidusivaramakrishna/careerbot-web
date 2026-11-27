@@ -14,7 +14,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { loadTs } from "./oldpaths.mjs";
+import { category, loadTs } from "./oldpaths.mjs";
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 
@@ -161,7 +161,7 @@ test("build type scope: no build-scope file relies on a type that only `npm ci` 
   const files = buildScopeFiles(ts);
   assert.ok(files.length > 1000, `tsconfig.build.json resolved only ${files.length} src files`);
   assert.ok(files.includes("src/modules/candidate-features/resume-builder/creation/_components/PreviewPanel.tsx"));
-  assert.ok(!files.some((f) => f.startsWith("src/tests/") || /\.(test|spec)\.[jt]sx?$/.test(f) || f.startsWith("src/__mocks__/")),
+  assert.ok(!files.some((f) => category(f) === "test" || category(f) === "guard"),
     "tsconfig.build.json pulls in test files");
   const bad = files.flatMap((f) => peerTypeUses(ts, f, readFileSync(path.join(repo, f), "utf8"), peers).map((p) => `${f}:${p}`));
   assert.deepEqual(bad, [], "the dockerfile build (npm install --legacy-peer-deps) does not have these packages");

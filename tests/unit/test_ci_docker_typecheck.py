@@ -403,3 +403,12 @@ def test_this_repos_context(tmp_path):
     assert not [f for f in keep if "/" not in f and f.endswith(".md")]
     assert dc.kept(files, text, only="package*.json") == sorted(
         f for f in files if f in ("package.json", "package-lock.json"))
+
+
+def test_lockfile_has_no_libc_fields_so_alpine_and_glibc_installs_match(frontend_ci):
+    """The image is Alpine (musl), the runner glibc. npm filters optional deps by os/cpu/libc from the lockfile; with no
+    `libc` anywhere, both platforms take the same set. If this fails, add --os=linux --libc=musl --cpu=x64 to the install."""
+    pkgs = json.loads((ROOT / "package-lock.json").read_text(encoding="utf-8"))["packages"]
+    assert [k for k, v in pkgs.items() if v.get("libc")] == []
+    step = _step(frontend_ci, "Install dependencies (as the dockerfile does)")
+    assert "--libc" not in step["run"]
