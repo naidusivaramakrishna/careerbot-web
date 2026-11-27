@@ -18,8 +18,8 @@ vi.mock('@/contexts/InstitutionContext', () => ({ useInstitution: () => ({ role 
 
 const listMyTasks = vi.fn();
 const getMyPeople = vi.fn();
-vi.mock('@/api/institutionApi', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/api/institutionApi')>()),
+vi.mock('@/modules/college/institution/api/institutionApi', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/modules/college/institution/api/institutionApi')>()),
   listMyTasks: () => listMyTasks(),
   getMyPeople: () => getMyPeople(),
 }));

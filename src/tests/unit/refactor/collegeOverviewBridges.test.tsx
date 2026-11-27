@@ -12,6 +12,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
+import { undoAB3871 } from "./institutionRewireAB3871";
+
 // [old path without extension, new path without extension, extension, runtime exports, original had 'use client']
 const FILES: Array<[string, string, string, string[], boolean]> = [
   ["src/app/institution/_components/FacultyOverview", "src/modules/college/institution/progress/_components/overview/FacultyOverview", "tsx", ["FacultyOverview"], true],
@@ -63,7 +65,8 @@ describe("college overview bridges (AB#3557)", () => {
   });
 
   it.each(FILES)("%s: moved file is byte-identical to the original except the rewritten relative imports", (_o, newP, ext, _e, client) => {
-    const text = fs.readFileSync(path.join(root, `${newP}.${ext}`), "utf8");
+    // AB#3871 rewired the legacy imports to relative paths and split doors: put those specifiers back first
+    const text = undoAB3871(`${newP}.${ext}`, fs.readFileSync(path.join(root, `${newP}.${ext}`), "utf8"));
     expect(text.startsWith("'use client';")).toBe(client);
     // AB#3609: LeaderboardConsentToggle moved; StudentOverview imports its new leaf path.
     const restored = text

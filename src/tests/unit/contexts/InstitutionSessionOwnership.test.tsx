@@ -15,8 +15,8 @@ import React from 'react';
 import { render, screen, waitFor, cleanup } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('@/api/institutionApi', async () => {
-  const actual = await vi.importActual<typeof import('@/api/institutionApi')>('@/api/institutionApi');
+vi.mock('@/modules/college/institution/api/institutionApi', async () => {
+  const actual = await vi.importActual<typeof import('@/modules/college/institution/api/institutionApi')>('@/modules/college/institution/api/institutionApi');
   return {
     ...actual,
     listMemberships: vi.fn(),

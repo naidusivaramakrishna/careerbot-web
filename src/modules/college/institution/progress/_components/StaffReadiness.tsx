@@ -1,10 +1,10 @@
 'use client';
 
 import React, { useMemo } from 'react';
-import { useRosterReport } from '@/hooks/useInstitutionResource';
-import { activityLabel } from '@/lib/institutionMessages';
-import type { CohortComparisonGroup, Readiness, RosterReportRow } from '@/types/institution';
-import { INK, TABULAR } from '@/app/institution/_components/tokens';
+import { useRosterReport } from '../../hooks/useInstitutionResource';
+import { activityLabel } from '../../lib/institutionMessages';
+import type { CohortComparisonGroup, Readiness, RosterReportRow } from '../../types/institution';
+import { INK, TABULAR } from '@/modules/foundation/ui/doors/tokens';
 
 /**
  * Readiness and last activity for staff screens (CPO, HOD, faculty).

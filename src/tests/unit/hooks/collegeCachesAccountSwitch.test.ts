@@ -19,7 +19,7 @@ const api = vi.hoisted(() => ({
   getMyStanding: vi.fn(),
   getMyPeople: vi.fn(),
 }));
-vi.mock('@/api/institutionApi', () => api);
+vi.mock('@/modules/college/institution/api/institutionApi', () => api);
 
 import {
   __resetCollegeMembershipCache,

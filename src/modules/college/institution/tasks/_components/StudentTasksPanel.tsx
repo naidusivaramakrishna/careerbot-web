@@ -3,12 +3,12 @@
 import React from 'react';
 import { CheckCircle2, Circle, X } from 'lucide-react';
 
-import { useStudentTasks } from '@/hooks/useInstitutionResource';
-import type { StudentTask } from '@/types/institution';
-import { CardListSkeleton } from '@/app/institution/_components/Skeletons';
-import { ErrorNotice } from '@/app/institution/_components/ErrorNotice';
-import { Caption, SectionTitle } from '@/app/institution/_components/Typography';
-import { CARD, INK } from '@/app/institution/_components/tokens';
+import { useStudentTasks } from '../../hooks/useInstitutionResource';
+import type { StudentTask } from '../../types/institution';
+import { CardListSkeleton } from '@/modules/college/app-shell/doors/Skeletons';
+import { ErrorNotice } from '../../_components/ErrorNotice';
+import { Caption, SectionTitle } from '@/modules/foundation/ui/doors/Typography';
+import { CARD, INK } from '@/modules/foundation/ui/doors/tokens';
 
 /**
  * One student's tasks, for the faculty member who set them.

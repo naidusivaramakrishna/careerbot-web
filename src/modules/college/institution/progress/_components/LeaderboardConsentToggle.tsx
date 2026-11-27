@@ -5,11 +5,11 @@ import {
   getMyStudentProfile,
   InstitutionApiError,
   setMyLeaderboardConsent,
-} from '@/api/institutionApi';
-import { isCancelledRequest } from '@/lib/institutionMessages';
-import { displayMessage } from '@/app/institution/_components/ErrorNotice';
-import { Caption } from '@/app/institution/_components/Typography';
-import { CARD, INK } from '@/app/institution/_components/tokens';
+} from '../../api/institutionApi';
+import { isCancelledRequest } from '../../lib/institutionMessages';
+import { displayMessage } from '../../_components/ErrorNotice';
+import { Caption } from '@/modules/foundation/ui/doors/Typography';
+import { CARD, INK } from '@/modules/foundation/ui/doors/tokens';
 
 /**
  * The student's own choice to be NAMED on the leaderboard.

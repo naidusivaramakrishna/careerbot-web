@@ -10,7 +10,7 @@ import { can, type InstitutionCapability } from '@/lib/institutionPermissions';
 
 const mocks = vi.hoisted(() => ({ useInstitution: vi.fn() }));
 
-vi.mock('@/contexts/InstitutionContext', () => ({ useInstitution: mocks.useInstitution }));
+vi.mock('@/modules/college/institution/context/InstitutionContext', () => ({ useInstitution: mocks.useInstitution }));
 vi.mock('@/hooks/useInstitutionResource', () => {
   const state = (data: unknown) => ({ data, isLoading: false, error: null, refetch: vi.fn() });
   return {
@@ -19,8 +19,8 @@ vi.mock('@/hooks/useInstitutionResource', () => {
     useSections: () => state([]),
   };
 });
-vi.mock('@/api/institutionApi', async (importOriginal) => {
-  const real = await importOriginal<typeof import('@/api/institutionApi')>();
+vi.mock('@/modules/college/institution/api/institutionApi', async (importOriginal) => {
+  const real = await importOriginal<typeof import('@/modules/college/institution/api/institutionApi')>();
   return { ...real, createMember: vi.fn(), createStudent: vi.fn(), lookupStaff: vi.fn() };
 });
 

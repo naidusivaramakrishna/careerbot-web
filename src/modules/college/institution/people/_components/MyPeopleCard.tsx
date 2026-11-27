@@ -1,9 +1,9 @@
 'use client';
 
 import React from 'react';
-import type { CollegePerson, MyPeople } from '@/types/institution';
-import { Caption, MicroLabel, SectionTitle } from '@/app/institution/_components/Typography';
-import { CARD, INK } from '@/app/institution/_components/tokens';
+import type { CollegePerson, MyPeople } from '../../types/institution';
+import { Caption, MicroLabel, SectionTitle } from '@/modules/foundation/ui/doors/Typography';
+import { CARD, INK } from '@/modules/foundation/ui/doors/tokens';
 
 /**
  * Who to ask about your own results.

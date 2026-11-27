@@ -105,6 +105,8 @@ import type {
 } from "@/modules/b2c/cover-letter/hooks/useUpdateCoverLetter";
 import type { CoverLetterResponse } from "@/types/coverLetter";
 
+import { REGISTRATION_LINES } from "./appShellCollegeSlotsAB3893";
+
 type Mod = Record<string, unknown>;
 
 const names = (m: Mod) => Object.keys(m).sort();
@@ -208,7 +210,8 @@ describe("b2c cover-letter finish-2 bridges (AB#3418)", () => {
         const directive = moved.split(/\r?\n/)[0];
         const exportLines = expected.map((n) => `export { ${n} } from '${spec(leaf)}';`);
         if (types.length) exportLines.push(`export type { ${types.join(", ")} } from '${spec(leaf)}';`);
-        expect(lines).toEqual([directive, marker(leaf), ...exportLines]);
+        // AB#3893: the shell's bridge also loads the app-shell college slot registrations, right after the marker
+        expect(lines).toEqual([directive, marker(leaf), ...(REGISTRATION_LINES[oldPath] ?? []), ...exportLines]);
         expect(src).not.toMatch(/export \*/);
       } else {
         expect(lines).toEqual([marker(leaf), `export * from '${spec(leaf)}';`]);
