@@ -40,8 +40,12 @@ const nextConfig: NextConfig = {
     ignoreDuringBuilds: true,
   },
 
+  // `next build` type-checks the app (web Stage 5 BC1): a type error fails the build, also the dockerfile build and
+  // the nightly image. tsconfig.build.json is the app-only scope (src without tests, mocks and reviews/); the root
+  // tsconfig.json still covers tests for the editor and the CI tsc gate.
   typescript: {
-    ignoreBuildErrors: true,
+    ignoreBuildErrors: false,
+    tsconfigPath: 'tsconfig.build.json',
   },
 
 
