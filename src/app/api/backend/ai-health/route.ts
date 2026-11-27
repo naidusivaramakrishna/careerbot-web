@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
-import { evaluateAiServiceStatus } from '@/lib/aiHealthCheck';
-import { withApiMetrics } from '@/lib/observability/withApiMetrics';
+import { evaluateAiServiceStatus } from '@/modules/foundation/utils/aiHealthCheck';
+import { withApiMetrics } from '@/modules/foundation/tracing/withApiMetrics';
 
 const BACKEND_URL = process.env.BACKEND_URL || 'http://localhost:8000';
 

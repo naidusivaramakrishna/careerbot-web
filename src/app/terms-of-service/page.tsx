@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { COMPANY_CONFIG } from '@/config';
+import { COMPANY_CONFIG } from '@/modules/foundation/config/appConfig';
 
 export default function TermsOfServicePage() {
   return (

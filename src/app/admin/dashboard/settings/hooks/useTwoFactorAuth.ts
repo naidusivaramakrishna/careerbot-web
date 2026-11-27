@@ -8,8 +8,8 @@ import {
     disable2FA
 } from '@/api/adminAuthApi';
 import { AdminData, Setup2FAResponse } from '../types';
-import { logger } from '@/lib/logger';
-import { extractApiError } from '@/app/admin/_utils/apiError';
+import { logger } from '@/modules/foundation/logger/logger';
+import { extractApiError } from '@/modules/b2c/admin/_utils/apiError';
 
 interface UseTwoFactorAuthReturn {
     twoFAEnabled: boolean;

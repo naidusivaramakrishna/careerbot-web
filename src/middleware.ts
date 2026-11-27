@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { jwtVerify } from 'jose';
-import { logger } from '@/lib/logger';
+import { logger } from '@/modules/foundation/logger/logger';
 import { collegeFromHost, institutionBaseDomain } from '@/lib/collegeHost';
 
 // Public routes — no auth required

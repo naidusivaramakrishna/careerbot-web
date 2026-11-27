@@ -2,7 +2,7 @@ import React, { memo, useCallback } from 'react'
 import { FileText, CreditCard, Download } from 'lucide-react'
 import { toast } from 'sonner'
 import type { UserDetailsResponse, UserActivityLog, Resume, Payment } from '@/api/userManagementApi'
-import { formatDate as fmtDate } from '@/app/admin/_utils/formatDate'
+import { formatDate as fmtDate } from '@/modules/b2c/admin/_utils/formatDate'
 
 interface SubscriptionTabProps {
     user: UserDetailsResponse

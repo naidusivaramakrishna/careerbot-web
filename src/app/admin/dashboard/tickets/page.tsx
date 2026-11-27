@@ -7,12 +7,12 @@ import { Toaster, toast } from 'sonner'
 import { useAdminAccess } from '../../_hooks/useAdminAccess'
 import { LockedPageOverlay } from '../../_components/LockedPageOverlay'
 import { useAdminTickets } from './_hooks/useAdminTickets'
-import TicketSummaryCards from './_components/TicketSummaryCards'
-import TicketSearchFilters from './_components/TicketSearchFilters'
-import TicketTable from './_components/TicketTable'
+import TicketSummaryCards from '@/modules/b2c/admin/tickets/_components/TicketSummaryCards'
+import TicketSearchFilters from '@/modules/b2c/admin/tickets/_components/TicketSearchFilters'
+import TicketTable from '@/modules/b2c/admin/tickets/_components/TicketTable'
 import TicketDetailDrawer from './_components/TicketDetailDrawer'
-import ErrorBoundary from '@/components/ErrorBoundary'
-import { exportAdminTickets, getApiErrorMessage, TicketListFilters } from '@/api/adminTicketApi'
+import ErrorBoundary from '@/modules/foundation/ui/ErrorBoundary'
+import { exportAdminTickets, getApiErrorMessage, TicketListFilters } from '@/modules/b2c/admin/api/adminTicketApi'
 
 // A ticket id from a notification or email link (?ticket=CB-00001). Anything else is ignored.
 const TICKET_PARAM = /^[A-Za-z0-9-]{1,40}$/

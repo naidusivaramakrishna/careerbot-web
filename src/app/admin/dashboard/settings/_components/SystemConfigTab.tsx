@@ -1,9 +1,9 @@
 "use client";
 import React, { memo, useEffect, useCallback } from 'react';
-import Switch from '@/components/common/Switch';
+import Switch from '@/modules/foundation/ui/Switch';
 import { useSystemConfig } from '../hooks/useSystemConfig';
-import SectionHeader from './SectionHeader';
-import LoadingSpinner from './LoadingSpinner';
+import SectionHeader from '@/modules/b2c/admin/settings/_components/SectionHeader';
+import LoadingSpinner from '@/modules/b2c/admin/settings/_components/LoadingSpinner';
 import { LOGIN_METHODS } from '../utils';
 
 interface CheckboxGroupProps {

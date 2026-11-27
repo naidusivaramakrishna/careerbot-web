@@ -11,8 +11,8 @@
  *
  * Deliberately NOT wrapped in withApiMetrics: scrapes would count themselves.
  */
-import { checkScrapeAuth } from '@/lib/observability/scrapeAuth';
-import { getWebMetrics } from '@/lib/observability/registry';
+import { checkScrapeAuth } from '@/modules/foundation/tracing/scrapeAuth';
+import { getWebMetrics } from '@/modules/foundation/tracing/registry';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
