@@ -17,7 +17,7 @@ import { pathOf } from "./stage5Deleted";
 import { readFileSync, stage5GitGrep } from "./stage5Undo"; // web Stage 5 (B0): src/ reads come back with the Stage 5 rows put back
 import { dirname, join, normalize } from "node:path";
 
-import { describe, expect, expectTypeOf, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { undoAB3663 } from "./resumeBuilderRewireAB3663";
 import * as oldResumeGPTTab from "@/app/(resume)/builder/creation/_components/resumeGPT/ResumeGPTTab";
