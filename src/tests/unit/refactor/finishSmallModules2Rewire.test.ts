@@ -101,11 +101,12 @@ const namespaceSpies = (file: string, text: string): Set<string> => {
  * bridge's namespace never reaches the leaf the rewired file now loads).
  */
 const offenders = (files: Map<string, string> = new Map(testFiles().map((f) => [f, readFileSync(f, "utf8")]))) => {
-  // an old path a Stage 5 PR deleted cannot be mocked any more (gate G2), so only the old paths that still resolve are checked
-  const pairs = REWIRES.filter(([file, old]) => !TYPE_ONLY.has(old) && resolveSpec(join(SRC, file), old)).map(([file, old]) => ({
+  // an old path a Stage 5 PR deleted keeps its row (AB#3964, ai-review P2): it cannot resolve, so only the computed-mock check applies to it
+  // (a literal mock of it fails gate G2 and stage5DeletedMocks.test.ts), instead of dropping the row and letting a computed mock pass
+  const pairs = REWIRES.filter(([, old]) => !TYPE_ONLY.has(old)).map(([file, old]) => ({
     file: join(SRC, file),
     old,
-    target: resolveSpec(join(SRC, file), old) as string,
+    target: resolveSpec(join(SRC, file), old) ?? `deleted:${old}`,
   }));
   for (const p of pairs) expect(p.target, p.old).toBeTruthy();
   const out: string[] = [];
