@@ -39,7 +39,7 @@ vi.mock('@/modules/b2c/support-chat/chatbotApi', () => ({
 }));
 
 import ChatApp from '@/app/(ai)/chatbot/_components/ChatApp';
-import { MENUS, type GuidedTopicKey } from '@/modules/b2c/support-chat/components/wireframeMenus';
+import { MENUS, describesProblem, type GuidedTopicKey } from '@/modules/b2c/support-chat/components/wireframeMenus';
 import { classifyQuery, getAuthRequiredMessage } from '@/modules/foundation/session/chatbotAuth';
 
 const reply = (answer: string, extra: Record<string, unknown> = {}) => ({
@@ -263,6 +263,41 @@ describe('the ticket form keeps the right words', () => {
       requires_escalation: true,
       escalation_reason: 'user_requested_ticket',
     });
+
+  it.each([
+    'I want to raise a ticket',
+    'Can I please talk to a human',
+    'yes, please go ahead',
+  ])('a request that names no problem ("%s") is filled with the short problem written before it', async (request) => {
+    await openWidget();
+    await type('which companies hire freshers');
+    await waitFor(() => expect(sendChatMessage).toHaveBeenCalledTimes(1));
+    await type('report not downloading');
+    await waitFor(() => expect(sendChatMessage).toHaveBeenCalledTimes(2));
+    sendChatMessage.mockResolvedValueOnce(escalation());
+    await type(request);
+    expect(await screen.findByLabelText('What happened', {}, { timeout: 5000 })).toHaveValue('report not downloading');
+  });
+
+  it('starts the form empty when nothing written says what is wrong', async () => {
+    await openWidget();
+    sendChatMessage.mockResolvedValueOnce(escalation());
+    await type('I need to talk to a human');
+    expect(await screen.findByLabelText('What happened', {}, { timeout: 5000 })).toHaveValue('');
+  });
+
+  it.each([
+    ["my test won't start", true],
+    ["I can't log in", true],
+    ['payment failed, raise a ticket', true],
+    ['I want to raise a ticket', false],
+    ['Talk to support', false],
+    ['Please connect me with someone from your support team', false],
+    ['yes', false],
+    ['I have an issue', false],
+  ])('knows whether "%s" says what is wrong', (text, expected) => {
+    expect(describesProblem(text)).toBe(expected);
+  });
 
   it('fills the form with the message that asked for the ticket, not an earlier question', async () => {
     await openWidget();

@@ -38,6 +38,7 @@ import {
   FOOTER_NOTE,
   GUEST_GREETING,
   LOGIN_AREA,
+  describesProblem,
   MAIN_MENU_OPTION,
   MAIN_MENU_PROMPT,
   MENUS,
@@ -2067,8 +2068,12 @@ const ChatApp: React.FC = () => {
         // one): after a beat to read the reply, continue on the ticket page, the same
         // place the Contact Support option goes.
         if (data.requires_escalation && EXPLICIT_TICKET_REASONS.has(data.escalation_reason ?? '')) {
-          const issue = [messageText, ...[...previousQuestions].reverse()]
-            .find((q) => q.trim().split(/\s+/).length > MAX_REPLY_CONTEXT_WORDS);
+          // The newest thing the person wrote that says what is wrong: not a bare request for a ticket,
+          // and not a menu choice echoed into the chat. With nothing like that, the form starts empty.
+          const written = messages
+            .filter((m) => m.type === 'user' && !m.id.startsWith('guided-user-'))
+            .map((m) => m.text);
+          const issue = [...written, messageText].reverse().find(describesProblem) ?? '';
           scheduleGuidedMessage(() => {
             openTicketForm({ originalQuestion: issue, chatbotAnswer: lastBotMessage });
           }, 800);

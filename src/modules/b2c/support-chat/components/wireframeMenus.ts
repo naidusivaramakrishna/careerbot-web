@@ -204,6 +204,27 @@ export const TEST_PROBLEM = /\btest\b.{0,40}\b(won.?t|will not|not|doesn.?t|can.
 /** Words that put a question in the login / account-access area (the only tickets a guest may raise). */
 export const LOGIN_AREA = /\b(log ?in|sign ?in|sign ?up|register\w*|password|otp|account|locked|blocked|verify|verification)\b/i;
 
+/** Words that only ask for a ticket or a person, agree, or greet. None of them says what is wrong. */
+const REQUEST_ONLY_WORDS = new Set(`
+  a able about afternoon agent ahead again am an and another any anyone ask at be can care chat connect contact could
+  create customer do escalate evening executive file for from get give go good have hello help hey hi human i id im is issue it
+  just let lets like live lodge log make may me morning my need new no now of ok okay on one open or our person please pls
+  plz problem proceed query quickly raise real representative request send service should so some someone somebody speak
+  staff submit support sure talk team thank thanks that the then there this ticket tickets to today u urgent urgently us
+  want we will wish with would yea yeah yep yes you your
+`.trim().split(/\s+/));
+
+/**
+ * Whether a message says what is wrong, rather than only asking for help ("can I please talk to a human",
+ * "yes, raise a ticket"). Length does not tell them apart: "my test won't start" is short and is the problem.
+ */
+export const describesProblem = (text: string): boolean =>
+  text
+    .toLowerCase()
+    .replace(/['’]/g, '')
+    .split(/[^\p{L}\p{N}]+/u)
+    .some((word) => word !== '' && !REQUEST_ONLY_WORDS.has(word));
+
 /** The home screen's four choices (wireframes S2 and S3). */
 export const buildHomeOptions = (isAuthenticated: boolean): GuidedMenuOption[] =>
   isAuthenticated
