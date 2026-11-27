@@ -19,7 +19,7 @@ export const ROWS_DIR = "src/tests/unit/refactor/stage5-rows";
 export const ROWS_NAME = /^(\d+)-(\d+)\.json$/;
 
 /** @typedef {{ file: string, line: number, before: string, after: string | null, prev?: string | null, next?: string | null }} Stage5Row */
-/** @typedef {{ name: string, pr: number, rows: Stage5Row[], handEdits: string[] }} Stage5List */
+/** @typedef {{ name: string, pr: number, rows: Stage5Row[], handEdits?: string[] }} Stage5List */
 
 const isStr = (x) => typeof x === "string";
 
