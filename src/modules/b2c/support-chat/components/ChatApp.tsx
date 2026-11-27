@@ -2068,12 +2068,9 @@ const ChatApp: React.FC = () => {
         // one): after a beat to read the reply, continue on the ticket page, the same
         // place the Contact Support option goes.
         if (data.requires_escalation && EXPLICIT_TICKET_REASONS.has(data.escalation_reason ?? '')) {
-          // The newest thing the person wrote that says what is wrong: not a bare request for a ticket,
-          // and not a menu choice echoed into the chat. With nothing like that, the form starts empty.
-          const written = messages
-            .filter((m) => m.type === 'user' && !m.id.startsWith('guided-user-'))
-            .map((m) => m.text);
-          const issue = [...written, messageText].reverse().find(describesProblem) ?? '';
+          // The newest message that says what is wrong: not a bare request for a ticket, and not a menu
+          // navigation choice echoed into the chat. With nothing like that, the form starts empty.
+          const issue = latestProblemText([messageText]);
           scheduleGuidedMessage(() => {
             openTicketForm({ originalQuestion: issue, chatbotAnswer: lastBotMessage });
           }, 800);
@@ -2230,12 +2227,20 @@ const ChatApp: React.FC = () => {
     }
   };
 
+  // The newest user message (not a menu navigation echo) that says what is wrong, or ''. A chip's
+  // question counts: it is what the person chose to ask, and it sets the ticket's login category.
+  // `latest` are messages sent in this render, not yet in `messages`.
+  const latestProblemText = (latest: string[] = []): string => {
+    const written = messages
+      .filter((m) => m.type === 'user' && !m.id.startsWith('guided-user-'))
+      .map((m) => m.text);
+    return [...written, ...latest].reverse().find(describesProblem) ?? '';
+  };
+
   // Opens the ticket form in place of the conversation. A guest whose question is not about logging
   // in is told the limit by the form; the server enforces it.
   const openTicketForm = (context: { originalQuestion?: string; chatbotAnswer?: string } = {}) => {
-    const asked = context.originalQuestion
-      ?? [...messages].reverse().find((m) => m.type === 'user' && !m.id.startsWith('guided-user-'))?.text
-      ?? '';
+    const asked = context.originalQuestion ?? latestProblemText();
     setTicketRequest({
       category: LOGIN_AREA.test(asked) ? 'login_access' : 'general',
       prefill: asked,

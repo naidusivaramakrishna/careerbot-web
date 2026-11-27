@@ -202,28 +202,40 @@ export const MENUS: Record<GuidedTopicKey, { prompt: string; options: GuidedMenu
 export const TEST_PROBLEM = /\btest\b.{0,40}\b(won.?t|will not|not|doesn.?t|can.?t|cannot)\b.{0,15}\b(start|load|open)|\b(can.?t|cannot|unable to)\b.{0,15}\b(start|open|load)\b.{0,25}\btest\b/i;
 
 /** Words that put a question in the login / account-access area (the only tickets a guest may raise). */
-export const LOGIN_AREA = /\b(log ?in|sign ?in|sign ?up|register\w*|password|otp|account|locked|blocked|verify|verification)\b/i;
+export const LOGIN_AREA = /\b(log ?(in|on|into)|sign ?in|sign ?up|register\w*|password|otp|account|locked|blocked|verify|verification)\b/i;
 
-/** Words that only ask for a ticket or a person, agree, or greet. None of them says what is wrong. */
+/**
+ * Words that only ask for a ticket or a person, agree, greet, or say how soon. None of them says what is wrong.
+ * Apostrophes are dropped before the lookup, so "it's" / "don't" arrive as "its" / "dont".
+ */
 const REQUEST_ONLY_WORDS = new Set(`
-  a able about afternoon agent ahead again am an and another any anyone ask at be can care chat connect contact could
-  create customer do escalate evening executive file for from get give go good have hello help hey hi human i id im is issue it
-  just let lets like live lodge log make may me morning my need new no now of ok okay on one open or our person please pls
-  plz problem proceed query quickly raise real representative request send service should so some someone somebody speak
-  staff submit support sure talk team thank thanks that the then there this ticket tickets to today u urgent urgently us
-  want we will wish with would yea yeah yep yes you your
+  a able about advisor afternoon again agent agents ahead all also am an and another any anybody anyone as asap ask
+  assist assistance assistant at back be but call can care chat connect contact could create customer dear desk do
+  dont escalate evening executive fast file for from get give go good have hello help helpdesk hey hi how human
+  humans i id ill im immediate immediately is issue it its ive just kindly know let lets like live lodge log looking
+  madam make manager may me member morning much my need needed new no nobody now of ok okay on one open or our person
+  please pls plz possible problem proceed put query quick quickly raise reach real really representative request
+  requesting right send service should sir so some somebody someone soon speak staff submit supervisor support sure
+  talk team thank thanks that thats the then there theres this through ticket tickets to today transfer u up ur
+  urgent urgently us very wait want wanted we what whats will wish with would yea yeah yep yes you your youre
 `.trim().split(/\s+/));
+
+/** Request words that still say something is wrong when put together: "no one on our team can log on", "I don't know my ID". */
+const PROBLEM_PHRASE = /\b(log ?(on|into)|my id)\b/;
 
 /**
  * Whether a message says what is wrong, rather than only asking for help ("can I please talk to a human",
- * "yes, raise a ticket"). Length does not tell them apart: "my test won't start" is short and is the problem.
+ * "yes, raise a ticket", "need help asap"). Length does not tell them apart: "my test won't start" is short
+ * and is the problem.
  */
-export const describesProblem = (text: string): boolean =>
-  text
+export const describesProblem = (text: string): boolean => {
+  const words = text
     .toLowerCase()
     .replace(/['’]/g, '')
     .split(/[^\p{L}\p{N}]+/u)
-    .some((word) => word !== '' && !REQUEST_ONLY_WORDS.has(word));
+    .filter((word) => word !== '');
+  return PROBLEM_PHRASE.test(words.join(' ')) || words.some((word) => !REQUEST_ONLY_WORDS.has(word));
+};
 
 /** The home screen's four choices (wireframes S2 and S3). */
 export const buildHomeOptions = (isAuthenticated: boolean): GuidedMenuOption[] =>

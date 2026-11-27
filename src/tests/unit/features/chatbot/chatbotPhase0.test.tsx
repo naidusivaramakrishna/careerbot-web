@@ -39,7 +39,7 @@ vi.mock('@/modules/b2c/support-chat/chatbotApi', () => ({
 }));
 
 import ChatApp from '@/app/(ai)/chatbot/_components/ChatApp';
-import { MENUS, describesProblem, type GuidedTopicKey } from '@/modules/b2c/support-chat/components/wireframeMenus';
+import { LOGIN_AREA, MENUS, describesProblem, type GuidedTopicKey } from '@/modules/b2c/support-chat/components/wireframeMenus';
 import { classifyQuery, getAuthRequiredMessage } from '@/modules/foundation/session/chatbotAuth';
 
 const reply = (answer: string, extra: Record<string, unknown> = {}) => ({
@@ -279,6 +279,35 @@ describe('the ticket form keeps the right words', () => {
     expect(await screen.findByLabelText('What happened', {}, { timeout: 5000 })).toHaveValue('report not downloading');
   });
 
+  // the menu's "Talk to support" (no question of its own): the same choice as an explicit request
+  const talkToSupportFromHome = async (answers: number) => {
+    await waitFor(() => expect(screen.getAllByText('An answer.')).toHaveLength(answers));
+    // the home menu's choice (the welcome message keeps it)
+    const support = screen.getAllByText('Talk to support')[0];
+    await act(async () => {
+      fireEvent.click(support);
+    });
+  };
+
+  it('"Talk to support" from the menu fills the form with the problem, not a later bare request', async () => {
+    await openWidget();
+    await type('report not downloading');
+    await waitFor(() => expect(sendChatMessage).toHaveBeenCalledTimes(1));
+    await type('Please raise a ticket for me immediately');
+    await waitFor(() => expect(sendChatMessage).toHaveBeenCalledTimes(2));
+    await talkToSupportFromHome(2);
+    expect(await screen.findByLabelText('What happened')).toHaveValue('report not downloading');
+  });
+
+  it('"Talk to support" after a login chip keeps the chip\'s question', async () => {
+    await openWidget();
+    await click("I can't log in / sign up");
+    await click('Account locked');
+    await waitFor(() => expect(sendChatMessage).toHaveBeenCalledTimes(1));
+    await talkToSupportFromHome(1);
+    expect(await screen.findByLabelText('What happened')).toHaveValue('My account is locked. How can I unlock it?');
+  });
+
   it('starts the form empty when nothing written says what is wrong', async () => {
     await openWidget();
     sendChatMessage.mockResolvedValueOnce(escalation());
@@ -295,9 +324,41 @@ describe('the ticket form keeps the right words', () => {
     ['Please connect me with someone from your support team', false],
     ['yes', false],
     ['I have an issue', false],
+    // how soon, who to reach, contractions: still only a request
+    ['Please raise a ticket for me immediately', false],
+    ['Need help ASAP', false],
+    ["Please help, it's urgent", false],
+    ["I don't know, just connect me", false],
+    ['Can I get assistance from a manager', false],
+    ['Please call me back as soon as possible', false],
+    ['How do I talk to a human?', false],
+    ['Can no one help me?', false],
+    ['Please transfer me to an agent', false],
+    ['I need immediate help', false],
+    ["Please help, that's all", false],
+    ["I'll wait, connect me", false],
+    ['Can you put me through to an agent?', false],
+    ['I need to speak with an advisor', false],
+    // request words that together say what is wrong
+    ['No one on our team can log on', true],
+    ['nobody can log in', true],
+    ["I don't get the OTP", true],
+    ['The service is out', true],
+    ["I don't know my ID", true],
+    ["I can't log into my dashboard", true],
+    ['Chat support is away', true],
+    ['Please log me in', true],
+    ['How do I log back in?', true],
   ])('knows whether "%s" says what is wrong', (text, expected) => {
     expect(describesProblem(text)).toBe(expected);
   });
+
+  it.each(['No one on our team can log on', "I can't log into my dashboard", 'I cannot log in'])(
+    '"%s" is a login question (the ticket\'s category)',
+    (text) => {
+      expect(LOGIN_AREA.test(text)).toBe(true);
+    },
+  );
 
   it('fills the form with the message that asked for the ticket, not an earlier question', async () => {
     await openWidget();
