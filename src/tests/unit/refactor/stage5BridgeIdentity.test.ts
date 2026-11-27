@@ -2,7 +2,8 @@
  * Web Stage 5 (B0, plan refactor-work/web-stage5-bridge-inventory.md sec. 6 row B0): one generic identity test for EVERY bridge
  * that is still in the tree. The Stage 5 D PRs delete bridges together with their per-PR Stage 3 guard rows; this test keeps
  * covering the bridges that remain, and shrinks by itself as they go (the list is computed at runtime, never written down).
- * For each file under src/ whose first 5 lines carry "@refactor-bridge" (isBridgeText of bridge-rule.mjs, re-exported by report.mjs):
+ * (This comment must not name the bridge marker in its first 5 lines, or this file would count as a bridge itself.)
+ * For each file under src/ that carries the bridge marker in its first 5 lines (isBridgeText of bridge-rule.mjs, re-exported by report.mjs):
  *   - every runtime name it re-exports (`export *`, `export { a, b as c }`, `export { default }`, or `import X ...; export default X`)
  *     is the very same value (Object.is) as the name in the module it re-exports from;
  *   - `export *` re-exports every runtime name of its source except default;
@@ -70,6 +71,8 @@ const bridgeId = (file: string) => `@/${file.slice("src/".length).replace(/\.(ts
 describe("Stage 5 generic bridge identity (every remaining bridge)", () => {
   it("finds the bridges (the marker rule of report.mjs) and every one re-exports at least one name", () => {
     expect(BRIDGES.length).toBeGreaterThan(0);
+    // no test file counts as a bridge (a comment that spells the marker in a test's first 5 lines would make it one)
+    expect(BRIDGES.filter((b) => b.startsWith("src/tests/"))).toEqual([]);
     const typeOnly = BRIDGES.filter((b) => edgesOf(b).length === 0);
     // a bridge with only type re-exports has no runtime value to compare; list them so the count is visible
     expect(typeOnly.every((b) => /export type/.test(readFileSync(join(ROOT, b), "utf8")))).toBe(true);

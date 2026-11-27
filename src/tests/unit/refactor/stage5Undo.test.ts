@@ -4,13 +4,14 @@
  * edit of a rewired line has to update its row, otherwise the guards that read that file would throw). The row logic itself is
  * tested with the rewire tool (scripts/boundaries/test_stage5_rewire.mjs). Delete with stage5Undo.ts.
  */
+import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync as fsReadFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
 import { undoRows } from "../../../../scripts/boundaries/stage5-rows.mjs";
-import { readFileSync, stage5Key, stage5Lists, stage5Undo } from "./stage5Undo";
+import { readFileSync, stage5GitGrep, stage5Key, stage5Lists, stage5Undo } from "./stage5Undo";
 
 const ROOT = process.cwd();
 
@@ -31,6 +32,13 @@ describe("stage5Undo (web Stage 5 B0)", () => {
     expect(readFileSync("package.json", "utf8")).toBe(fsReadFileSync("package.json", "utf8"));
     const buf = readFileSync(join(ROOT, "package.json"));
     expect(Buffer.isBuffer(buf) && buf.equals(fsReadFileSync(join(ROOT, "package.json")))).toBe(true);
+  });
+
+  it("stage5GitGrep is `git grep` itself while no rows file exists (same list, same exit-1 error when nothing matches)", () => {
+    if (stage5Lists().length) return; // with rows it adds the Stage 5 view; the calibration in the B0 PR proves that path
+    const args = ["-l", "--untracked", "-F", "-e", "stage5GitGrep", "--", "src/tests/unit/refactor"];
+    expect(stage5GitGrep(args, { cwd: ROOT, encoding: "utf8" })).toBe(execFileSync("git", ["grep", ...args], { cwd: ROOT, encoding: "utf8" }));
+    expect(() => stage5GitGrep(["-lE", "zz-no-such-text-[0-9]{40}", "--", "src/lib"])).toThrow(expect.objectContaining({ status: 1 }));
   });
 
   it("keys: absolute and repo paths under src/; anything else is a wiring mistake", () => {

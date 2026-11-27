@@ -13,7 +13,8 @@
 //   a code extension, and a file-system path (path.join/resolve of __dirname, process.cwd() or a constant built from
 //   them, or a plain "src/..." folder string) naming a bridge file or a folder that holds a bridge;
 // plus the executed text surfaces: package.json scripts, .github/workflows `run:` lines and dockerfile/Dockerfile*.
-// Comments, docs (*.md, *.txt), tests/**/*.py and scripts/split-pr.sh are never read.
+// Comments, docs (*.md, *.txt), tests/**/*.py, scripts/split-pr.sh and the Stage 5 tool files themselves (TOOL_FILES:
+// their rules and fixtures name src/ paths by design) are never read.
 //
 // `gate --base <rev> [--head <rev>]` compares the PR head with its merge base. Both scans use the UNION of the base and
 // head bridge sets, so a PR that creates a bridge does not turn existing importers into new uses. It fails on:
@@ -137,8 +138,11 @@ export function category(f) {
 export const isGuard = (f) => f.startsWith(GUARD_DIR);
 export const isTestFile = (f) => /\.(test|spec)\.[cm]?[jt]sx?$/.test(f);
 const isTestSide = (f) => f.startsWith("src/tests/") || isTestFile(f) || /(^|\/)__tests__\//.test(f);
-/** Never scanned for uses (reviews/ holds mobile prototype copies; the plan exempts it). */
-export const isExempt = (f) => f.startsWith("reviews/") || f === "scripts/split-pr.sh";
+/** The Stage 5 tool files: their rules and fixtures name src/ paths and folders by design, so they are not scanned. */
+export const TOOL_FILES = new Set(["oldpaths.mjs", "test_oldpaths.mjs", "stage5-rewire.mjs", "test_stage5_rewire.mjs", "stage5-rows.mjs", "bridge-rule.mjs"]
+  .map((f) => `scripts/boundaries/${f}`));
+/** Never scanned for uses (reviews/ holds mobile prototype copies; the plan exempts it) nor for G2 names. */
+export const isExempt = (f) => f.startsWith("reviews/") || f === "scripts/split-pr.sh" || TOOL_FILES.has(f);
 
 /** The bridges of a tree (code files under src/ with the marker). */
 export function bridgesOf(tree) {
