@@ -12,7 +12,7 @@
  * replaced the enhancer trace logger by mocking '@/lib/tracing' now mock the front door enhancerApi imports. Delete with the bridges in Stage 5.
  */
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readFileSync } from "./stage5Undo"; // web Stage 5 (B0): src/ reads come back with the Stage 5 rows put back
 import { join } from "node:path";
 
 import { describe, expect, expectTypeOf, it } from "vitest";

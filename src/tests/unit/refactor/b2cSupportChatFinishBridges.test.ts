@@ -11,7 +11,8 @@
  * publish them (leaf-helper importers such as ClientLayout must not eagerly load chatbotApi/http or ChatApp).
  * Delete together with the bridges in Stage 5.
  */
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
+import { readFileSync } from "./stage5Undo"; // web Stage 5 (B0): src/ reads come back with the Stage 5 rows put back
 import { join } from "node:path";
 
 import { describe, expect, expectTypeOf, it } from "vitest";

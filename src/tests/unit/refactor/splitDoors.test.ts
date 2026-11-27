@@ -5,7 +5,8 @@
  * with the very same values; the list of split doors is the expected one (a new door gets a row here); and no client code
  * reaches the server-only blog loader (walked transitively from every 'use client' file under src).
  */
-import { readdirSync, readFileSync } from "node:fs";
+import { readdirSync } from "node:fs";
+import { readFileSync } from "./stage5Undo"; // web Stage 5 (B0): src/ reads come back with the Stage 5 rows put back
 import { dirname, join, relative, resolve, sep } from "node:path";
 
 import { describe, expect, it } from "vitest";

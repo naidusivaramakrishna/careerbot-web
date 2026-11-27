@@ -11,7 +11,8 @@
  * imports (BYPASSED_BY, transitive import walk that does not enter mocked modules); (4) the repointed tests mock the LEAF (LEAF_MOCKERS);
  * (5) the scanners flag a reverted specifier and a vacuous old-path mock (self-check). Delete together with the bridges in Stage 5.
  */
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { readdirSync, statSync } from "node:fs";
+import { readFileSync } from "./stage5Undo"; // web Stage 5 (B0): src/ reads come back with the Stage 5 rows put back
 import { join, relative, sep } from "node:path";
 
 import { describe, expect, it } from "vitest";

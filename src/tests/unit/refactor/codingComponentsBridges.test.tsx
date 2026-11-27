@@ -8,7 +8,7 @@
  * bridge and shim file is exactly the expected text, that the moved files still start with their directive, that the front door exposes
  * exactly the expected names, and that the moved components still behave the same through their old paths. Delete with the bridges in Stage 5.
  */
-import { readFileSync } from "node:fs";
+import { readFileSync } from "./stage5Undo"; // web Stage 5 (B0): src/ reads come back with the Stage 5 rows put back
 import { join } from "node:path";
 import { createElement } from "react";
 

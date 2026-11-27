@@ -10,8 +10,7 @@
  * in a client module) and points at its own leaf; the shims re-export the very same values; no test mocks an old path that the moved files
  * now bypass; no product file imports the new leaves directly; the front doors are unchanged. Delete together with the bridges in Stage 5.
  */
-import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readFileSync, stage5GitGrep } from "./stage5Undo"; // web Stage 5 (B0): src/ reads come back with the Stage 5 rows put back
 import { join } from "node:path";
 
 import { describe, expect, expectTypeOf, it } from "vitest";
@@ -146,7 +145,7 @@ const CL_DOOR_NAMES = [
 const EN_DOOR_NAMES = ["PROJECTION_KEYS", "countUserAppliedFixes", "fixMessage", "isAiScanResponse", "normalizeScanResponse", "userAppliedFixes"];
 
 const gitFiles = (...args: string[]) =>
-  execFileSync("git", ["grep", "-l", "--untracked", ...args], { cwd: process.cwd(), encoding: "utf8" }).split("\n").filter(Boolean);
+  stage5GitGrep(["-l", "--untracked", ...args], { cwd: process.cwd(), encoding: "utf8" }).split("\n").filter(Boolean);
 // git grep exits 1 when nothing matches; any other failure (no repository, no git) must fail the guard, not pass it
 const gitFilesOrNone = (...args: string[]) => {
   try {

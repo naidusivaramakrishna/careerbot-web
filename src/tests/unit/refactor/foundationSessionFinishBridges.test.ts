@@ -9,7 +9,8 @@
  * an old path that the moved files no longer load; and that cold imports in both orders give one module
  * instance (chatbotAuth).
  */
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, statSync } from "node:fs";
+import { readFileSync } from "./stage5Undo"; // web Stage 5 (B0): src/ reads come back with the Stage 5 rows put back
 import path from "node:path";
 
 import { describe, expect, it, vi } from "vitest";

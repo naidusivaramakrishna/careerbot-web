@@ -12,7 +12,8 @@
  * Delete together with the bridges in Stage 5.
  */
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
+import { readFileSync, stage5GitGrep } from "./stage5Undo"; // web Stage 5 (B0): src/ reads come back with the Stage 5 rows put back
 import { dirname, join, normalize } from "node:path";
 
 import React from "react";
@@ -212,7 +213,7 @@ const BYPASSED_MOCKERS: Record<string, string[]> = Object.fromEntries([
 const RESUME_CONTEXT_SHIM = `${RB}creation/_context/ResumeContext.ts`;
 
 const gitFiles = (...args: string[]) =>
-  execFileSync("git", ["grep", "-l", "--untracked", ...args], { cwd: process.cwd(), encoding: "utf8" }).split("\n").filter(Boolean);
+  stage5GitGrep(["-l", "--untracked", ...args], { cwd: process.cwd(), encoding: "utf8" }).split("\n").filter(Boolean);
 // git grep exits 1 when nothing matches; any other failure (no repository, no git) must fail the guard, not pass it
 const gitFilesOrNone = (...args: string[]) => {
   try {

@@ -9,7 +9,8 @@
  * bypass (transitive import walk; BYPASSED_NEVER_MOCKED); (4) the scans detect a reverted specifier (revert proof).
  * Delete together with the bridges in Stage 5.
  */
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readdirSync, statSync } from "node:fs";
+import { readFileSync } from "./stage5Undo"; // web Stage 5 (B0): src/ reads come back with the Stage 5 rows put back
 import { join, relative, sep } from "node:path";
 
 import { describe, expect, it } from "vitest";

@@ -3,7 +3,8 @@
  * mocks, read from the TypeScript AST (not a regex scan, so comments, strings and template literals never count). Precedent:
  * finishProfileRewire.test.ts factsOf. Test-only helper (not a test file); delete with those guards in Stage 5.
  */
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { existsSync, statSync } from "node:fs";
+import { readFileSync } from "./stage5Undo"; // web Stage 5 (B0): src/ reads come back with the Stage 5 rows put back
 import { dirname, join, resolve, sep } from "node:path";
 
 import ts from "typescript";

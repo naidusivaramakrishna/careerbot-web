@@ -40,6 +40,10 @@ import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
+import { isBridgeText } from "./bridge-rule.mjs";
+
+export { isBridgeText };
+
 const USAGE =
   "usage: node scripts/boundaries/report.mjs [--json <out.json>] [--fail-on-finished [--finished <list.json>]... [--finished-base <list.json>]...]";
 
@@ -151,11 +155,13 @@ export function locate(root, file, zones) {
   return { rel, zone, module: parts[3] };
 }
 
-function isBridge(file, cache) {
+/** isBridgeText on a file read from disk (an unreadable file is not a bridge); `cache` maps file -> answer.
+ * The rule itself (first 5 lines contain "@refactor-bridge") lives in bridge-rule.mjs, shared with the Stage 5 ratchet. */
+export function isBridge(file, cache = new Map()) {
   if (!cache.has(file)) {
-    let head = "";
-    try { head = readFileSync(file, "utf8").split("\n").slice(0, 5).join("\n"); } catch { /* unreadable: not a bridge */ }
-    cache.set(file, head.includes("@refactor-bridge"));
+    let text = "";
+    try { text = readFileSync(file, "utf8"); } catch { /* unreadable: not a bridge */ }
+    cache.set(file, isBridgeText(text));
   }
   return cache.get(file);
 }
@@ -245,6 +251,16 @@ export async function run(args, root = process.cwd(), configFile = undefined) {
   try {
     const rep = await buildReport(root, configFile);
     print(rep);
+    // Stage 5 old-path counter (oldpaths.mjs, same bridge rule). Report-only here: the ratchet itself is
+    // `oldpaths.mjs gate` (its own CI step). A scan error is a warning and never changes the exit code.
+    try {
+      const { scanWorkTree, summaryLine } = await import("./oldpaths.mjs");
+      rep.oldpaths = scanWorkTree(root).summary;
+      console.log(summaryLine(rep.oldpaths));
+    } catch (err) {
+      rep.oldpaths = { error: String(err && err.message ? err.message : err) };
+      console.log(`::warning::old-path scan did not complete: ${rep.oldpaths.error}`);
+    }
     let out = rep;
     let code = 0;
     if (parsed.failOnFinished) {

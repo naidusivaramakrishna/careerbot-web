@@ -19,7 +19,8 @@
  * (5) proves exactly. Delete together with the bridges in Stage 5.
  */
 import { execFileSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
+import { readFileSync, stage5GitGrep } from "./stage5Undo"; // web Stage 5 (B0): src/ reads come back with the Stage 5 rows put back
 import { dirname, join, normalize } from "node:path";
 
 import ts from "typescript";
@@ -151,7 +152,7 @@ const MOVES: Array<[string, string, Mod, Mod, string[], string]> = [
 // ---- mocks ----
 const gitGrep = (needle: string): string[] => {
   try {
-    return execFileSync("git", ["grep", "-l", "--untracked", "-F", needle, "--", "src", "tests", "vitest.setup.ts"], { cwd: ROOT, encoding: "utf8" })
+    return stage5GitGrep(["-l", "--untracked", "-F", needle, "--", "src", "tests", "vitest.setup.ts"], { cwd: ROOT, encoding: "utf8" })
       .split("\n").filter(Boolean);
   } catch (err) {
     // git grep exits 1 when nothing matches; any other failure (no repository, no git) must fail the guard, not pass it

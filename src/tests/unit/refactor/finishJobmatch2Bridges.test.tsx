@@ -9,8 +9,8 @@
  * the moved files now bypass through a relative sibling import; no product file imports the new leaves directly; the front door is
  * unchanged. Delete together with the bridges in Stage 5.
  */
-import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
+import { readFileSync, stage5GitGrep } from "./stage5Undo"; // web Stage 5 (B0): src/ reads come back with the Stage 5 rows put back
 import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
@@ -122,7 +122,7 @@ const bypassCall = (p: string) => {
 };
 
 const gitFiles = (...args: string[]) =>
-  execFileSync("git", ["grep", "-l", ...args], { cwd: process.cwd(), encoding: "utf8" }).split("\n").filter(Boolean);
+  stage5GitGrep(["-l", ...args], { cwd: process.cwd(), encoding: "utf8" }).split("\n").filter(Boolean);
 // git grep exits 1 when nothing matches; any other failure (no repository, no git) must fail the guard, not pass it
 const gitFilesOrNone = (...args: string[]) => {
   try {

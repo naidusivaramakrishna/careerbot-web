@@ -6,7 +6,7 @@
  * leaf. Delete together with the bridges in Stage 5.
  */
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readFileSync, stage5GitGrep } from "./stage5Undo"; // web Stage 5 (B0): src/ reads come back with the Stage 5 rows put back
 import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
@@ -111,7 +111,7 @@ describe("resume-builder part 5b-1 bridges: templates 1-4 (AB#3595)", () => {
   it("no source file outside the resume-builder module imports the moved leaves", () => {
     let hits = "";
     try {
-      hits = execFileSync("git", ["grep", "-lE", "--untracked", "resume-builder/templates/Template[1-4]['\"]", "--", "src/app", "src/components", "src/modules", "src/lib", "src/hooks", "src/api"], { cwd: process.cwd(), encoding: "utf8" });
+      hits = stage5GitGrep(["-lE", "--untracked", "resume-builder/templates/Template[1-4]['\"]", "--", "src/app", "src/components", "src/modules", "src/lib", "src/hooks", "src/api"], { cwd: process.cwd(), encoding: "utf8" });
     } catch (err) {
       if ((err as { status?: number }).status !== 1) throw err;
     }
