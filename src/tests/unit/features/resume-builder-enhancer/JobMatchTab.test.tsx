@@ -11,11 +11,11 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: mockPush }),
 }));
 
-vi.mock('@/api/jobsApi', () => ({
+vi.mock('@/modules/candidate-features/resume-core/jobsApi', () => ({
   getSmartMatchedJobs: vi.fn(),
 }));
 
-vi.mock('@/app/(resume)/builder/creation/_context/ResumeContext', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/creation/_context/ResumeContext', () => ({
   useResume: () => ({
     resumeData: {
       personalInfo: { location: 'Hyderabad' },
@@ -28,7 +28,7 @@ vi.mock('@/app/(resume)/builder/creation/_context/ResumeContext', () => ({
   }),
 }));
 
-vi.mock('@/app/(resume)/builder/creation/_hooks/useSavedResumeSnapshot', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/creation/_hooks/useSavedResumeSnapshot', () => ({
   useSavedResumeSnapshot: (data: unknown) => data,
 }));
 

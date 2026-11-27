@@ -10,12 +10,12 @@ import React from "react";
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { act, cleanup, render, screen } from "@testing-library/react";
 
-vi.mock("@/app/(resume)/builder/creation/_context/ResumeContext", () => ({
+vi.mock("@/modules/candidate-features/resume-builder/creation/_context/ResumeContext", () => ({
   useResume: () => ({ resumeData: {}, setResumeData: vi.fn(), resumeSource: "builder" }),
 }));
 vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams() }));
-vi.mock("@/api/resumeApi", () => ({ deleteResumeSectionItem: vi.fn() }));
-vi.mock("@/api/enhancerApi", () => ({ deleteSectionItemFromEnhancedResume: vi.fn() }));
+vi.mock("@/modules/candidate-features/resume-core/resumeApi", () => ({ deleteResumeSectionItem: vi.fn() }));
+vi.mock("@/modules/candidate-features/enhancer/enhancerApi", () => ({ deleteSectionItemFromEnhancedResume: vi.fn() }));
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn(), warning: vi.fn() } }));
 
 import Achievements from "@/app/(resume)/builder/creation/_components/editor/sections/Achievements";

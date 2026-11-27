@@ -152,6 +152,7 @@ def test_checked_line_names_the_commit_its_changes_and_the_lag():
 @pytest.mark.parametrize("source", [
     "transformed = something_else(resume_dict)\n",
     "    # transformed = export_service._transform_parsed_to_pdf_format(resume_dict)\n",   # only a comment
+    '"""BRIDGE (refactor Stage 3): moved to app.modules.resume.routers.b2c_resume_export."""\n',   # a bridge stub
 ])
 def test_capture_refuses_a_backend_whose_download_no_longer_calls_the_transform(tmp_path, source):
     endpoint = tmp_path / cap.DOWNLOAD_ENDPOINT
@@ -159,6 +160,19 @@ def test_capture_refuses_a_backend_whose_download_no_longer_calls_the_transform(
     endpoint.write_text(source, encoding="utf-8")
     with pytest.raises(SystemExit, match="no longer calls"):
         cap.download_transform(tmp_path)
+
+
+def test_capture_refuses_a_backend_without_the_download_endpoint_file(tmp_path):
+    with pytest.raises(SystemExit, match="does not exist"):
+        cap.download_transform(tmp_path)
+
+
+def test_the_script_reads_the_modules_layout_not_the_old_bridge_paths():
+    text = SCRIPT.read_text(encoding="utf-8")
+    assert cap.DOWNLOAD_ENDPOINT == "app/modules/resume/routers/b2c_resume_export.py"
+    assert "app.modules.resume.export.service" in text and "app.modules.resume.internal.exporters" in text
+    for old in ("app.services.resume_export_service", "app.shared.utils.exporters", "endpoints/resume/export_download"):
+        assert old not in text.replace("docs", "")
 
 
 def test_the_call_check_accepts_the_endpoint_as_written():

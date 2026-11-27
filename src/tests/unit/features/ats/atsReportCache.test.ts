@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { cacheBuilderResume, rememberEnhancedResumeId } from "@/app/(resume)/atslogin/report/atsReportCache";
+import { cacheBuilderResume, rememberEnhancedResumeId } from "@/modules/candidate-features/ats/login/report/atsReportCache";
 
 const quotaError = () => new DOMException("The quota has been exceeded.", "QuotaExceededError");
 

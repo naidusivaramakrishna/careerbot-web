@@ -9,22 +9,22 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 const deleteResumeSection = vi.fn();
 const updateResume = vi.fn();
 const updateEnhancedResume = vi.fn();
-vi.mock("@/api/resumeApi", () => ({
+vi.mock("@/modules/candidate-features/resume-core/resumeApi", () => ({
   deleteResumeSection: (...args: unknown[]) => deleteResumeSection(...args),
   updateResume: (...args: unknown[]) => updateResume(...args),
   getAllResumes: vi.fn().mockResolvedValue([]),
   autoSaveResume: vi.fn(),
   transformCustomSectionsForBackend: (sections: unknown) => sections,
 }));
-vi.mock("@/api/enhancerApi", () => ({
+vi.mock("@/modules/candidate-features/enhancer/enhancerApi", () => ({
   autoSaveEnhancedResume: vi.fn(),
   updateEnhancedResume: (...args: unknown[]) => updateEnhancedResume(...args),
 }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() } }));
-vi.mock("@/app/(resume)/builder/creation/_context/ResumeContext", () => ({ useResume: vi.fn() }));
+vi.mock("@/modules/candidate-features/resume-builder/creation/_context/ResumeContext", () => ({ useResume: vi.fn() }));
 vi.mock("next/navigation", () => ({ useSearchParams: () => ({ get: () => null }) }));
 vi.mock("@/app/(resume)/builder/creation/_components/editor/AddNewSection", () => ({ default: () => null }));
-vi.mock("@/app/(resume)/builder/creation/_components/editor/CustomSectionEditor", () => ({ default: () => null }));
+vi.mock("@/modules/candidate-features/resume-builder/creation/_components/editor/CustomSectionEditor", () => ({ default: () => null }));
 
 import { toast } from "sonner";
 import SectionItem from "@/app/(resume)/builder/creation/_components/editor/SectionItem";

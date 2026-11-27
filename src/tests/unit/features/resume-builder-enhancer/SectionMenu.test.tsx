@@ -3,7 +3,7 @@ import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 
-vi.mock("@/api/resumeApi", () => ({ deleteResumeSection: vi.fn(async () => ({})) }));
+vi.mock("@/modules/candidate-features/resume-core/resumeApi", () => ({ deleteResumeSection: vi.fn(async () => ({})) }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 
 import SectionItem from "@/app/(resume)/builder/creation/_components/editor/SectionItem";

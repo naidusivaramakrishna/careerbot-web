@@ -24,11 +24,11 @@ type AnyData = Record<string, unknown> & {
 const ctx: { value: unknown } = { value: null };
 const latest: { data: AnyData | null } = { data: null };
 
-vi.mock('@/app/(resume)/builder/creation/_context/ResumeContext', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/creation/_context/ResumeContext', () => ({
   useResume: () => ctx.value,
 }));
 
-vi.mock('@/app/(resume)/builder/creation/_hooks/useValidation', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/creation/_hooks/useValidation', () => ({
   useValidation: () => ({ errors: {} }),
 }));
 
@@ -37,12 +37,12 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => ({ get: (key: string) => (key === 'source' ? search.source : null) }),
 }));
 
-vi.mock('@/app/(resume)/builder/creation/_components/editor/SectionTipsPanel', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/creation/_components/editor/SectionTipsPanel', () => ({
   default: () => null,
 }));
 
 // Minimal chips input: shows the selected chips and exposes add/remove buttons.
-vi.mock('@/app/(resume)/builder/creation/_components/editor/TechnologyChipsInput', () => {
+vi.mock('@/modules/candidate-features/resume-builder/creation/_components/editor/TechnologyChipsInput', () => {
   const Chips = React.forwardRef(function Chips(
     props: {
       label: string;
@@ -85,25 +85,25 @@ vi.mock('@/app/(resume)/builder/creation/_components/editor/TechnologyChipsInput
 const mockDeleteSkillById = vi.fn().mockResolvedValue(undefined);
 const mockRenameCategory = vi.fn().mockResolvedValue(undefined);
 const mockRenameEnhanced = vi.fn().mockResolvedValue(undefined);
-vi.mock('@/api/resumeApi', () => ({
+vi.mock('@/modules/candidate-features/resume-core/resumeApi', () => ({
   addSkillToCategory: vi.fn().mockResolvedValue({ id: 'new-id' }),
   deleteSkillCategory: vi.fn().mockResolvedValue(undefined),
   renameSkillCategory: (...args: unknown[]) => mockRenameCategory(...args),
   deleteSkillById: (...args: unknown[]) => mockDeleteSkillById(...args),
 }));
 const mockDeleteSkillFromEnhanced = vi.fn().mockResolvedValue(undefined);
-vi.mock('@/api/enhancerApi', () => ({
+vi.mock('@/modules/candidate-features/enhancer/enhancerApi', () => ({
   addSkillToEnhancedResume: vi.fn(),
   deleteSkillFromEnhancedResume: (...args: unknown[]) => mockDeleteSkillFromEnhanced(...args),
   deleteSkillCategoryFromEnhancedResume: vi.fn(),
   renameSkillCategoryInEnhancedResume: (...args: unknown[]) => mockRenameEnhanced(...args),
 }));
 // Template storage is scoped by the logged-in account's email (getProfile).
-vi.mock('@/api/userApi', () => ({
+vi.mock('@/modules/candidate-features/profile/userApi', () => ({
   getProfile: vi.fn().mockResolvedValue({ email: 'user@example.com' }),
 }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
-vi.mock('@/lib/logger', () => ({
+vi.mock('@/modules/foundation/logger/logger', () => ({
   default: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));

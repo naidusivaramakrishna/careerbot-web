@@ -11,19 +11,19 @@ import { ScoreProvider } from "@/app/(resume)/builder/creation/_context/ScoreCon
 import ScoreTab, { scoreRowTitle } from "@/app/(resume)/builder/creation/_components/score/ScoreTab";
 import { saveSectionTitles } from "@/app/(resume)/builder/creation/_lib/sectionTitleStorage";
 
-vi.mock("@/app/(resume)/builder/creation/_context/ResumeContext", () => ({
+vi.mock("@/modules/candidate-features/resume-builder/creation/_context/ResumeContext", () => ({
   useResume: () => ({
     resumeData: {}, resumeId: "builder-1", resumeSource: "builder", completionStatus: {},
     enhancedAtsScore: null, enhancedSuggestions: [], applyAutoFix: vi.fn(), undoFix: vi.fn(),
   }),
 }));
-vi.mock("@/api/resumeApi", () => ({
+vi.mock("@/modules/candidate-features/resume-core/resumeApi", () => ({
   triggerScoreCalculation: vi.fn().mockResolvedValue({ status: "processing" }),
   getBuilderScore: vi.fn().mockRejectedValue({ response: { status: 404 } }),
   getBuilderScoreSuggestions: vi.fn().mockRejectedValue({ response: { status: 409 } }),
   applyBuilderScoreFix: vi.fn(),
 }));
-vi.mock("@/app/(resume)/builder/creation/_hooks/useResumeScorePreview", () => ({
+vi.mock("@/modules/candidate-features/resume-builder/creation/_hooks/useResumeScorePreview", () => ({
   useResumeScorePreview: () => ({
     score: 30, band: "weak",
     breakdown: { contact: 10, summary: 7, education: 15, skills: 6, evidence: 12, metrics: 5, certifications: 3, formatting: 5, achievements: 0, languages: 0, extras: 0 },

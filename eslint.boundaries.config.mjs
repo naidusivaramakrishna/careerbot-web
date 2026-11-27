@@ -24,7 +24,8 @@
 //      college             -> foundation + candidate-features + assessment-runner + college
 //   W5 module code         -> should not import legacy paths (src/app, src/api,
 //                             src/lib, ...) - expected while moves are in progress
-//   W6 from outside a module, import only its front door (index.ts / index.tsx)
+//   W6 from outside a module, import only its front doors: index.ts / index.tsx, server.ts (server-only door)
+//      and doors/<topic>.ts(x) (small split doors, owner decision 2026-11-20 night, AB#3494)
 // W1-W4 are written as "every zone EXCEPT the allowed ones", so importing a
 // module in a misspelled zone (src/modules/candiate/x) is a wall finding too.
 // Checked per FILE by scripts/boundaries/report.mjs (no import needed):
@@ -110,6 +111,12 @@ const boundariesConfig = [
               to: { element: { type: "module" } },
               disallow: { to: { element: { type: "module", fileInternalPath: "!index.{ts,tsx}" } } },
               message: "W6 import {{to.element.captured.zone}}/{{to.element.captured.module}} through its index.ts front door, not {{to.element.fileInternalPath}}",
+            },
+            {
+              // ...split doors are front doors too (owner decision 2026-11-20 night (b)/(c), AB#3494): server.ts (server-only
+              // door) and doors/<topic>.ts(x) (one level, small client-safe doors). The wall policies below still win.
+              to: { element: { type: "module" } },
+              allow: { to: { element: { type: "module", fileInternalPath: ["server.ts", "doors/*.{ts,tsx}"] } } },
             },
             {
               // ...but files inside the same module may import each other freely.

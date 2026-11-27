@@ -17,18 +17,18 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => search.params,
 }));
 
-vi.mock('@/api/resumeApi', () => ({
+vi.mock('@/modules/candidate-features/resume-core/resumeApi', () => ({
   createResumeWithAuth: vi.fn(),
   getAllResumesUnified: vi.fn(),
 }));
 
-vi.mock('@/lib/logger', () => ({
+vi.mock('@/modules/foundation/logger/logger', () => ({
   default: {
     error: vi.fn(),
   },
 }));
 
-vi.mock('@/app/(resume)/builder/start/_components/UploadResumeModal', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/start/_components/UploadResumeModal', () => ({
   default: ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) =>
     isOpen ? (
       <div role="dialog" aria-label="Upload resume modal">

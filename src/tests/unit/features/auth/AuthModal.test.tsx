@@ -61,15 +61,15 @@ const mockToast = vi.hoisted(() => ({
 }));
 vi.mock('sonner', () => ({ toast: mockToast }));
 
-vi.mock('@/lib/authRedirect', () => ({
+vi.mock('@/modules/foundation/session/authRedirect', () => ({
   sanitizeAuthRedirect: (r: string | undefined) => r || '/dashboard',
 }));
 
-vi.mock('@/components/SocialLoginButtons', () => ({
+vi.mock('@/modules/foundation/session-ui/SocialLoginButtons', () => ({
   default: () => React.createElement('div', { 'data-testid': 'social-login-mock' }),
 }));
 
-vi.mock('@/lib/logger', () => {
+vi.mock('@/modules/foundation/logger/logger', () => {
   const mock = { info: vi.fn(), error: vi.fn(), debug: vi.fn(), warn: vi.fn() };
   return { default: mock, logger: mock };
 });

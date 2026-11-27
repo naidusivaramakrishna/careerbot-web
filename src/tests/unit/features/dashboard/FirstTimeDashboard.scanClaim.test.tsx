@@ -5,12 +5,12 @@ import type { DashboardSummary } from '@/types/dashboard.types';
 
 // The dashboard's ATS step runs the real runAtsScan and the real scan claim; only the HTTP layer underneath is mocked.
 const mocks = vi.hoisted(() => ({ enhanceResume: vi.fn(), getResume: vi.fn() }));
-vi.mock('@/api/enhancerApi', () => ({ enhanceResume: mocks.enhanceResume }));
-vi.mock('@/api/parserApi', () => ({ getResume: mocks.getResume }));
-vi.mock('@/lib/tracing', () => ({ logApiRequest: vi.fn(), logApiResponse: vi.fn(), logApiError: vi.fn() }));
-vi.mock('@/lib/correlationId', () => ({ getCorrelationId: () => 'corr-1' }));
-vi.mock('@/contexts/DashboardContext', () => ({ useDashboard: () => ({ refreshDashboard: vi.fn() }) }));
-vi.mock('@/hooks/useResumeProfileFill', () => ({
+vi.mock('@/modules/candidate-features/enhancer/enhancerApi', () => ({ enhanceResume: mocks.enhanceResume }));
+vi.mock('@/modules/candidate-features/resume-core/parserApi', () => ({ getResume: mocks.getResume }));
+vi.mock('@/modules/foundation/tracing/tracing', () => ({ logApiRequest: vi.fn(), logApiResponse: vi.fn(), logApiError: vi.fn() }));
+vi.mock('@/modules/foundation/tracing/correlationId', () => ({ getCorrelationId: () => 'corr-1' }));
+vi.mock('@/modules/b2c/dashboard/DashboardContext', () => ({ useDashboard: () => ({ refreshDashboard: vi.fn() }) }));
+vi.mock('@/modules/candidate-features/profile/useResumeProfileFill', () => ({
   useResumeProfileFill: () => ({ step: 'idle', error: null, result: null, resumeId: 'r-1', fill: vi.fn(), reset: vi.fn() }),
 }));
 vi.mock('sonner', () => ({ toast: { info: vi.fn(), error: vi.fn() } }));

@@ -10,7 +10,7 @@ import { act, renderHook } from '@testing-library/react';
 interface FakeSource { close: ReturnType<typeof vi.fn>; fireError: () => void; fireOpen: () => void }
 
 const sources = vi.hoisted(() => [] as FakeSource[]);
-vi.mock('@/api/notificationsApi', () => ({
+vi.mock('@/modules/b2c/notifications/notificationsApi', () => ({
   subscribeToNotifications: (_userId: string, _onNotification: unknown, onError?: (e: Event) => void) => {
     const listeners: Record<string, () => void> = {};
     const source = {

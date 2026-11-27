@@ -9,9 +9,9 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, waitFor, cleanup, act } from "@testing-library/react";
 import "@testing-library/jest-dom";
 
-vi.mock("@/lib/logger", () => ({ default: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() } }));
+vi.mock("@/modules/foundation/logger/logger", () => ({ default: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() } }));
 const uploadAudio = vi.hoisted(() => vi.fn());
-vi.mock("@/api/communicationApi", () => ({ uploadAudio }));
+vi.mock("@/modules/candidate-features/practice/communicationApi", () => ({ uploadAudio }));
 
 import AudioRecorder, { NO_SPEECH_DETECTED_MESSAGE } from "@/app/(interview)/communication/components/AudioRecorder";
 

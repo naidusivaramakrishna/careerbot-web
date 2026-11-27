@@ -21,7 +21,8 @@ function sourceFiles(rel: string): string[] {
 // but nothing else fails, so scan the sources. A lost "…" cannot be told from
 // a real question mark, so those strings are pinned one by one.
 describe("mock-interview copy has no corrupted punctuation", () => {
-  const files = sourceFiles(MI_DIR);
+  // the screen parts moved to the practice module in AB#3473 (old paths are bridges): scan them there too
+  const files = [...sourceFiles(MI_DIR), ...sourceFiles("src/modules/candidate-features/practice/mock-interview")];
 
   it("finds the source files", () => {
     expect(files.length).toBeGreaterThan(5);
@@ -121,7 +122,7 @@ vi.mock("next/image", () => ({
   default: (props: { alt: string }) => <img alt={props.alt} />,
 }));
 
-vi.mock("@/app/(interview)/mock-interview/_context/MockInterviewContext", () => ({
+vi.mock("@/modules/candidate-features/practice/mock-interview/_context/MockInterviewContext", () => ({
   MockInterviewProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
   useMockInterview: () => ({ stageState: { history_count: mockHistoryCount } }),
 }));

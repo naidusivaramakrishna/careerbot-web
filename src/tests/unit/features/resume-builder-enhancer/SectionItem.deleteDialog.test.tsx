@@ -14,7 +14,7 @@ import "@testing-library/jest-dom";
 
 const deleteResumeSection = vi.hoisted(() => vi.fn());
 const toastError = vi.hoisted(() => vi.fn());
-vi.mock("@/api/resumeApi", () => ({ deleteResumeSection }));
+vi.mock("@/modules/candidate-features/resume-core/resumeApi", () => ({ deleteResumeSection }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: toastError } }));
 
 import SectionItem from "@/app/(resume)/builder/creation/_components/editor/SectionItem";

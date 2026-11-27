@@ -20,13 +20,13 @@ import React from 'react';
 
 const mockGetEmploymentInfo = vi.fn();
 const mockUpdateEmploymentInfo = vi.fn();
-vi.mock('@/api/userApi', () => ({
+vi.mock('@/modules/candidate-features/profile/userApi', () => ({
   getEmploymentInfo: (...args: unknown[]) => mockGetEmploymentInfo(...args),
   updateEmploymentInfo: (...args: unknown[]) => mockUpdateEmploymentInfo(...args),
 }));
 
 const mockSetProfileData = vi.fn();
-vi.mock('@/app/(user)/profile/context/ProfileContext', () => ({
+vi.mock('@/modules/candidate-features/profile/context/ProfileContext', () => ({
   useProfileContext: () => ({ setProfileData: mockSetProfileData }),
 }));
 
@@ -36,12 +36,12 @@ vi.mock('@/contexts/DashboardContext', () => ({
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
-vi.mock('@/lib/logger', () => {
+vi.mock('@/modules/foundation/logger/logger', () => {
   const mock = { info: vi.fn(), error: vi.fn(), debug: vi.fn(), warn: vi.fn() };
   return { default: mock, logger: mock };
 });
 
-vi.mock('@/app/(user)/profile/_utils/employmentData', () => ({
+vi.mock('@/modules/candidate-features/profile/_utils/employmentData', () => ({
   industries: [{ value: 'tech', label: 'Technology' }],
   roles: [{ value: 'engineer', label: 'Engineer' }],
   locations: [{ value: 'remote', label: 'Remote' }],
@@ -66,13 +66,13 @@ vi.mock('@/app/(user)/profile/_utils/employmentData', () => ({
   employmentStatusOptions: [{ value: 'employed', label: 'Employed' }],
 }));
 
-vi.mock('@/components/common/MultiSelectAutocomplete', () => ({
+vi.mock('@/modules/foundation/ui/MultiSelectAutocomplete', () => ({
   default: ({ label }: { label: string }) =>
     React.createElement('div', { 'data-testid': `multiselect-${label.toLowerCase().replace(/\s+/g, '-')}` }, label),
 }));
 
 // Render children inline when open so modal content is accessible in tests
-vi.mock('@/components/common/Modal', () => ({
+vi.mock('@/modules/foundation/ui/Modal', () => ({
   default: ({ open, children, title }: { open: boolean; children: React.ReactNode; title: string }) =>
     open
       ? React.createElement('div', { role: 'dialog', 'aria-label': title }, children)

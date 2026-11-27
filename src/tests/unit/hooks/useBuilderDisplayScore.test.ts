@@ -7,16 +7,16 @@ import { renderHook } from "@testing-library/react";
 
 let enhancedAtsScore: unknown = { final_score: 76.5 };
 
-vi.mock("@/app/(resume)/builder/creation/_context/ResumeContext", () => ({
+vi.mock("@/modules/candidate-features/resume-builder/creation/_context/ResumeContext", () => ({
   useResume: () => ({ resumeData: {}, enhancedAtsScore }),
 }));
-vi.mock("@/app/(resume)/builder/creation/_context/ScoreContext", () => ({
+vi.mock("@/modules/candidate-features/resume-builder/creation/_context/ScoreContext", () => ({
   useScore: () => ({ canonicalScore: 50, canonicalStatus: "ready" }),
 }));
-vi.mock("@/app/(resume)/builder/creation/_hooks/useResumeScorePreview", () => ({
+vi.mock("@/modules/candidate-features/resume-builder/creation/_hooks/useResumeScorePreview", () => ({
   useResumeScorePreview: () => ({ score: 40 }),
 }));
-vi.mock("@/app/(resume)/builder/creation/_components/PreviewPanel", () => ({
+vi.mock("@/modules/candidate-features/resume-builder/creation/_components/PreviewPanel", () => ({
   selectPreviewScore: (preview: number, canonical: number | null, status: string, enhanced?: number) =>
     enhanced ?? (status === "ready" || status === "stale" ? (canonical ?? preview) : preview),
 }));

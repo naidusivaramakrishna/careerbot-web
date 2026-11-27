@@ -6,9 +6,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockHttpClient = vi.hoisted(() => ({ patch: vi.fn(), post: vi.fn(), delete: vi.fn() }));
 
-vi.mock("@/lib/http", () => ({ default: mockHttpClient }));
-vi.mock("@/lib/tracing", () => ({ logApiRequest: vi.fn(), logApiResponse: vi.fn(), logApiError: vi.fn() }));
-vi.mock("@/lib/logger", () => ({ default: { api: { request: vi.fn() }, debug: vi.fn() } }));
+vi.mock("@/modules/foundation/http/http", () => ({ default: mockHttpClient }));
+vi.mock("@/modules/foundation/tracing", () => ({ logApiRequest: vi.fn(), logApiResponse: vi.fn(), logApiError: vi.fn() }));
+vi.mock("@/modules/foundation/logger/logger", () => ({ default: { api: { request: vi.fn() }, debug: vi.fn() } }));
 
 import { applyFix } from "@/api/enhancerApi";
 

@@ -24,7 +24,7 @@ import JobMatchFooter from "@/app/(jobs)/jobmatch/_components/landing/JobMatchFo
 import { COMPANY_CONFIG } from "@/config/company";
 
 const ROOT = path.resolve(__dirname, "../../../../..");
-const COMPONENTS = path.join(ROOT, "src/app/(jobs)/jobmatch/_components");
+const COMPONENTS = path.join(ROOT, "src/modules/b2c/jobmatch");
 const LANDING = path.join(COMPONENTS, "landing");
 const read = (file: string) => readFileSync(path.join(LANDING, file), "utf8");
 

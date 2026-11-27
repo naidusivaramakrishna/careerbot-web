@@ -56,7 +56,7 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 
-vi.mock("@/app/(interview)/mock-interview/_context/MockInterviewContext", () => ({
+vi.mock("@/modules/candidate-features/practice/mock-interview/_context/MockInterviewContext", () => ({
   useMockInterview: () => ({
     stageState: mocks.stageState,
     activeSession: null,
@@ -76,7 +76,7 @@ vi.mock("@/app/(interview)/mock-interview/_context/MockInterviewContext", () => 
   }),
 }));
 
-vi.mock("@/api/mockInterviewApi", () => ({
+vi.mock("@/modules/candidate-features/practice/mockInterviewApi", () => ({
   createLiveSession: mocks.createLiveSession,
   getReport: mocks.getReport,
   downloadReportPdf: mocks.downloadReportPdf,
@@ -144,7 +144,7 @@ vi.mock("framer-motion", () => ({
   }),
 }));
 // Monaco does not run in jsdom; a textarea stands in for the coding editor.
-vi.mock("@/app/coding-test/_components/CodeEditor", () => ({
+vi.mock("@/modules/assessment-runner/coding/doors/CodeEditor", () => ({
   default: ({ value, onChange }: { value: string; onChange: (v: string) => void }) => (
     <textarea aria-label="Code editor" value={value} onChange={(e) => onChange(e.target.value)} />
   ),

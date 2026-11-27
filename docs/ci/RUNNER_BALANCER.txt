@@ -33,4 +33,9 @@ The runners on 2026-11-06:
 | `careerbot-web-wsl`, `-2`, `-3` | `self-hosted,Linux,X64,ai-review,ci`. The balancer may remove `ci` from `-2` and `-3` when other repos need the slots. |
 | `careerbot-web-nightly-local` | `self-hosted,nightly` |
 
+## Known limits
+
+- **Queue wait has no time limit.** A heavy job that finds no runner with `ci` waits in GitHub's queue. The 24 h job timeout starts only when a runner picks the job up, so a stuck queue is not bounded by CI. Nothing alerts on queue age yet; the balancer log is the only signal.
+- **Invariant is conditional.** The web runner keeps `ci` while no CI is queued anywhere. When another repo has queued CI, it can lend `ci` from an idle runner (see the rule above). Do not read "always keeps `ci`" as unconditional.
+
 The host log is `~/careerbot-runbook/runner-balancer.log`. The deployed copy of the script is `~/careerbot-runbook/runner-balancer.py`; keep it identical to this one. To pause the balancer, run `systemctl --user disable --now careerbot-runner-balancer.timer` and put `ci` back on every web, ai and api runner.

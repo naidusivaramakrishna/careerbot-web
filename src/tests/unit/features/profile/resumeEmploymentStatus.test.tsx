@@ -13,7 +13,7 @@ import { mapResumeToProfile } from '@/app/(user)/profile/_utils/resumeMapper';
 import type { ResumeExtractResponse } from '@/api/resumeParsingApi';
 
 const mockExtractResume = vi.hoisted(() => vi.fn());
-vi.mock('@/api/resumeParsingApi', () => ({
+vi.mock('@/modules/candidate-features/resume-core/resumeParsingApi', () => ({
   extractResume: (...args: unknown[]) => mockExtractResume(...args),
 }));
 
@@ -28,9 +28,9 @@ const userApi = vi.hoisted(() => ({
   getEmploymentInfo: vi.fn(),
   updateEmploymentInfo: vi.fn().mockResolvedValue({}),
 }));
-vi.mock('@/api/userApi', () => userApi);
+vi.mock('@/modules/candidate-features/profile/userApi', () => userApi);
 
-vi.mock('@/lib/logger', () => {
+vi.mock('@/modules/foundation/logger/logger', () => {
   const mock = { info: vi.fn(), error: vi.fn(), debug: vi.fn(), warn: vi.fn() };
   return { default: mock, logger: mock };
 });

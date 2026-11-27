@@ -10,12 +10,12 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 
 let domain: string | undefined;
 let source = "builder";
-vi.mock("@/app/(resume)/templates/_utils/activeTemplateDomain", () => ({
+vi.mock("@/modules/candidate-features/resume-builder/templates/_utils/activeTemplateDomain", () => ({
   getActiveTemplateDomain: () => domain,
   getAccountEmail: () => null,
   useAccountEmail: () => null,
 }));
-vi.mock("@/app/(resume)/builder/creation/_context/ResumeContext", () => ({
+vi.mock("@/modules/candidate-features/resume-builder/creation/_context/ResumeContext", () => ({
   useResume: () => ({
     resumeData: { personalInfo: {}, resume_id: "r1" },
     setResumeData: vi.fn(),

@@ -32,11 +32,11 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => search.params,
 }));
 
-vi.mock('@/api/userApi', () => ({
+vi.mock('@/modules/candidate-features/profile/userApi', () => ({
   getProfile: vi.fn(),
 }));
 
-vi.mock('@/api/resumeApi', () => ({
+vi.mock('@/modules/candidate-features/resume-core/resumeApi', () => ({
   createResumeWithAuth: vi.fn(),
   downloadResume: vi.fn(),
   getAllResumesUnified: vi.fn(),
@@ -44,12 +44,12 @@ vi.mock('@/api/resumeApi', () => ({
   getResumeById: vi.fn(),
 }));
 
-vi.mock('@/api/enhancerApi', () => ({
+vi.mock('@/modules/candidate-features/enhancer/enhancerApi', () => ({
   downloadEnhancedResume: vi.fn(),
   getEnhancedResume: vi.fn(),
 }));
 
-vi.mock('@/lib/logger', () => ({
+vi.mock('@/modules/foundation/logger/logger', () => ({
   default: {
     info: vi.fn(),
     warn: vi.fn(),
@@ -57,7 +57,7 @@ vi.mock('@/lib/logger', () => ({
   },
 }));
 
-vi.mock('../../../../app/(resume)/builder/start/_components/ResumeCard', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/start/_components/ResumeCard', () => ({
   default: ({
     resume,
     onDownload,
@@ -84,7 +84,7 @@ vi.mock('../../../../app/(resume)/builder/start/_components/ResumeCard', () => (
   ),
 }));
 
-vi.mock('../../../../app/(resume)/builder/start/_components/ResumeTableRow', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/start/_components/ResumeTableRow', () => ({
   default: ({ resume, creationUrl }: { resume: { id: string; name: string }; creationUrl?: string }) => (
     <tr data-testid={`resume-table-row-${resume.id}`} data-creation-url={creationUrl ?? ''}>
       <td>{resume.name}</td>
@@ -113,7 +113,7 @@ vi.mock('../../../../app/(resume)/builder/start/_components/ResumeTableRow', () 
 //     ) : null,
 // }));
 
-vi.mock('../../../../app/(resume)/builder/start/_components/DownloadModal', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/start/_components/DownloadModal', () => ({
   default: ({
     isOpen,
     onClose,

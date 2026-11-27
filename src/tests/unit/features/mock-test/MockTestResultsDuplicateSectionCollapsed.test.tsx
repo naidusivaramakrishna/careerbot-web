@@ -31,18 +31,18 @@ vi.mock('next/navigation', () => ({
 // The REAL mapper runs (getParentSessionResult is not mocked): only the HTTP
 // response is faked, in the raw /mock-test/parent/{id}/submit shape.
 const httpPost = vi.hoisted(() => vi.fn());
-vi.mock('@/lib/http', async (orig) => ({
+vi.mock('@/modules/foundation/http/http', async (orig) => ({
   ...(await orig<typeof import('@/lib/http')>()),
   httpClient: { ...((await orig<typeof import('@/lib/http')>()).httpClient), post: httpPost, get: vi.fn() },
 }));
-vi.mock('@/api/mockTestApi', async (orig) => ({
-  ...(await orig<typeof import('@/api/mockTestApi')>()),
+vi.mock('@/modules/candidate-features/practice/mockTestApi', async (orig) => ({
+  ...(await orig<typeof import('@/modules/candidate-features/practice/mockTestApi')>()),
   getSessionById: vi.fn(async () => null),
   getSessionVideoEvaluation: vi.fn(async () => null),
 }));
 
 import MockTestResultsPage from '@/app/(interview)/mock-test/results/[id]/page';
-import { collapseDuplicateSectionScores } from '@/api/mockTestApi';
+import { collapseDuplicateSectionScores } from '@/modules/candidate-features/practice/mockTestApi';
 
 const row = (section_id: string | undefined, section_name: string | undefined, correct: number, wrong: number, skipped: number) =>
   ({ session_id: `child-${section_id}-${correct}`, section_id, section_name, correct, wrong, skipped, total: correct + wrong + skipped, time_taken_minutes: correct + wrong > 0 ? 10 : 0 });

@@ -1,0 +1,7 @@
+# Reviewed false positives only (sha256 file pins in refactor guard tests, not secrets). Format: <commit>:<file>:<rule>:<line>.
+# AB#3805 (web #649): the inline gitleaks:allow added in 1ec35c10 does not cover the earlier commit d993efa2.
+d993efa2dc38785f9b6937753f5892bc4b39cb78:src/tests/unit/refactor/foundationSessionClientMove.test.ts:generic-api-key:83
+d993efa2dc38785f9b6937753f5892bc4b39cb78:src/tests/unit/refactor/foundationSessionClientMove.test.ts:generic-api-key:87
+# AB#3825 (web #652): sha256 pins first added in b2f5e1f9 (inline gitleaks:allow added later).
+b2f5e1f9382911711eaae01d81b0151e2dbe5bda:src/tests/unit/refactor/finalPassABridges.test.ts:generic-api-key:116
+b2f5e1f9382911711eaae01d81b0151e2dbe5bda:src/tests/unit/refactor/finalPassABridges.test.ts:generic-api-key:117

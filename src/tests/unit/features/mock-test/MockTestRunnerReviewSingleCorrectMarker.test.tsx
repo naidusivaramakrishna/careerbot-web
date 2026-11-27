@@ -22,8 +22,8 @@ vi.mock('@/hooks/useAttemptRecorder', () => ({
 
 const row = vi.hoisted(() => ({ user_answer: '1', correct_answer: '2', is_correct: true }));
 
-vi.mock('@/api/mockTestApi', async (orig) => ({
-  ...(await orig<typeof import('@/api/mockTestApi')>()),
+vi.mock('@/modules/candidate-features/practice/mockTestApi', async (orig) => ({
+  ...(await orig<typeof import('@/modules/candidate-features/practice/mockTestApi')>()),
   getParentSessionResult: vi.fn(async () => ({
     questions: [{
       question_id: 'q1', question_text: 'Single correct marker',

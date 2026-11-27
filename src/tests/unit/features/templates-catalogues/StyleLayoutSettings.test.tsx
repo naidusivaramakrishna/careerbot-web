@@ -9,15 +9,15 @@ import { appendLayoutParams } from '@/api/layoutOptions';
 
 const mockSetResumeStyle = vi.fn();
 
-vi.mock('@/app/(resume)/builder/creation/_context/ResumeContext', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/creation/_context/ResumeContext', () => ({
   useResume: () => ({ setResumeStyle: mockSetResumeStyle, resumeStyle: {} }),
 }));
-vi.mock('@/app/browse-templates/_components/CatalogueThumbnail', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/browse-templates/_components/CatalogueThumbnail', () => ({
   default: () => React.createElement('div'),
   CATALOGUE_PALETTES: {},
   CODE_THUMBNAIL_CATALOGUES: new Set(),
 }));
-vi.mock('@/app/(resume)/builder/creation/_utils/templateStyles', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/creation/_utils/templateStyles', () => ({
   STYLE_CATALOGUES: { classic: { label: 'Classic', swatches: ['#1A1A1A'], style: { fontFamily: 'arial' } } },
 }));
 

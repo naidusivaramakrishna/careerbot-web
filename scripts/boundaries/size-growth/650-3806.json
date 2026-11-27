@@ -1,0 +1,17 @@
+{
+  "date": "2026-11-26",
+  "pr": 650,
+  "ado": 3806,
+  "title": "layout Header + Sidebar -> b2c/app-shell (pure move, bridges), DashboardContext finish, cover-letter + dashboard layout imports through split doors",
+  "pages_grown": "37 of 207 routes grew by more than 0 B raw, 25 by more than 2 B (the 10 app layouts that mount Header + Sidebar + DashboardProvider through the old paths +375..+377 B, e.g. /(interview)/prep/layout, /institution/layout, /(user)/profile/layout; /coding-test/page +355 B; /(jobs)/jobs/layout and /(jobs)/jobslogin/layout +303 B; /(user)/dashboard/layout +281 B; /(resume)/builder/creation/layout +263 B); 15 shrank",
+  "max_page_growth_raw_bytes": 377,
+  "max_page": "/(interview)/prep/layout",
+  "max_page_growth_gzip_bytes": 155,
+  "max_lazy_chunk_growth_raw_bytes": 93,
+  "lazy_chunks_grown": "1 of 34 (static/chunks/7630.js +93 B)",
+  "total_static_js_growth_raw_bytes": 3588,
+  "total_note": "next build base 1f84a57a vs head b372e1a3 (the later commits on this branch change only comments and add this size record; no runtime change); script web-rb-rewire-sizes.py method: per route the unique app-build-manifest JS, raw and gzip level 9; lazy chunks paired by chunk id.",
+  "cause": "Pure move: the old paths src/components/layout/Header.tsx and Sidebar.tsx are now re-export bridges of the moved leaves in b2c/app-shell, and Sidebar plus the cover-letter shell reach DashboardContext through the new b2c/dashboard split door, so the layouts that still import the old paths load the bridge and door wrappers beside the leaves. No code changed. Until Stage 5 (bridge deletion).",
+  "measured_base": "1f84a57a",
+  "measured_head": "b372e1a3"
+}

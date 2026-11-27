@@ -7,7 +7,7 @@ import { useState, useEffect, useMemo, useRef, type CSSProperties } from 'react'
 import { toPng } from 'html-to-image';
 import jsPDF from 'jspdf';
 import { toast } from 'sonner';
-import { getParentSessionResult, getSessionById, getSessionVideoEvaluation, TestResult, SessionMetadata, MockTestResultError, ResultErrorDiagnostics, VideoEvaluation } from '@/api/mockTestApi';
+import { getParentSessionResult, getSessionById, getSessionVideoEvaluation, TestResult, SessionMetadata, MockTestResultError, ResultErrorDiagnostics, VideoEvaluation } from '@/modules/candidate-features/practice/mockTestApi';
 import { resolveCompanyInfo, resolveCompanyId, toTestRouteSlug } from '@/lib/mockTestConstants';
 import { paginateImage } from '@/lib/reportPagination';
 import { getProfile } from '@/api/userApi';

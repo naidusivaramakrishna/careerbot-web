@@ -4,7 +4,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import "@testing-library/jest-dom";
 
-vi.mock("@/components/SignUpModal", () => ({
+vi.mock("@/modules/foundation/session-ui/doors/SignUpModal", () => ({
   default: ({ open, initialFormType }: { open: boolean; initialFormType?: string }) =>
     open ? <div data-testid="auth-modal" data-form={initialFormType} /> : null,
 }));

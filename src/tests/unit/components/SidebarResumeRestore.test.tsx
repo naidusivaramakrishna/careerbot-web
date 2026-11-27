@@ -12,17 +12,17 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: nav.push }),
   usePathname: () => nav.pathname,
 }));
-vi.mock("@/api/resumeApi", () => ({ getAllResumesUnified: vi.fn(), getAllResumes: vi.fn() }));
-vi.mock("@/api/enhancerApi", () => ({ getEnhancementHistory: vi.fn() }));
-vi.mock("@/contexts/DashboardContext", () => ({ useDashboard: () => ({ data: null }) }));
+vi.mock("@/modules/candidate-features/resume-core/resumeApi", () => ({ getAllResumesUnified: vi.fn(), getAllResumes: vi.fn() }));
+vi.mock("@/modules/candidate-features/enhancer/enhancerApi", () => ({ getEnhancementHistory: vi.fn() }));
+vi.mock("@/modules/b2c/dashboard/DashboardContext", () => ({ useDashboard: () => ({ data: null }) }));
 vi.mock("@/hooks/useCollegeMembership", () => ({ useHasCollegeMembership: () => false, useStudentCollege: () => null }));
 // `server`: the account the cookies sign in now, as /api/auth/stream-token answers (null: 401).
 const account = vi.hoisted(() => ({ server: "user-A" as string | null }));
 // currentAccount refreshes the access token once when the account cannot be read. By default the refresh fails (the
 // session is really gone); a test that lets it succeed sets `account.server` from it, as the rotated cookie would.
 const refresh = vi.hoisted(() => vi.fn());
-vi.mock("@/api/authApi", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/api/authApi")>()),
+vi.mock("@/modules/foundation/auth/authApi", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/modules/foundation/auth/authApi")>()),
   refreshAccessToken: refresh,
 }));
 

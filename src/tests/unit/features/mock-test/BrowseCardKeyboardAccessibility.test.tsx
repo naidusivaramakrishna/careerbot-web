@@ -38,8 +38,8 @@ const api = vi.hoisted(() => ({
   getWeakAreasAnalytics: vi.fn(async () => null),
   getMockTestHistory: vi.fn(async () => []),
 }));
-vi.mock('@/api/mockTestApi', async (orig) => ({
-  ...(await orig<typeof import('@/api/mockTestApi')>()),
+vi.mock('@/modules/candidate-features/practice/mockTestApi', async (orig) => ({
+  ...(await orig<typeof import('@/modules/candidate-features/practice/mockTestApi')>()),
   ...api,
 }));
 

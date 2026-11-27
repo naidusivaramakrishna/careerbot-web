@@ -23,7 +23,7 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: mockPush }),
 }));
 
-vi.mock('@/api/userApi', () => ({
+vi.mock('@/modules/candidate-features/profile/userApi', () => ({
   updateProfile: vi.fn(),
   getEducation: vi.fn().mockResolvedValue([]),
   getExperience: vi.fn().mockResolvedValue([]),
@@ -45,7 +45,7 @@ vi.mock('@/api/userApi', () => ({
   updateEmploymentInfo: vi.fn(),
 }));
 
-vi.mock('@/api/resumeParsingApi', () => ({
+vi.mock('@/modules/candidate-features/resume-core/resumeParsingApi', () => ({
   extractResume: vi.fn(),
 }));
 
@@ -54,23 +54,24 @@ vi.mock('@/api/linkedinParsingApi', () => ({
 }));
 
 const mockSetProfileData = vi.hoisted(() => vi.fn());
-vi.mock('@/app/(user)/profile/context/ProfileContext', () => ({
+vi.mock('@/modules/candidate-features/profile/context/ProfileContext', () => ({
   useProfileContext: () => ({ setProfileData: mockSetProfileData }),
 }));
 
-vi.mock('@/contexts/DashboardContext', () => ({
-  useDashboard: () => ({ refreshDashboard: vi.fn() }),
+// AB#3498: profile components take the refresh function from the foundation dashboard refresh signal
+vi.mock('@/modules/foundation/dashboard-refresh/doors/dashboardRefresh', () => ({
+  useDashboardRefresh: () => vi.fn(),
 }));
 
 const mockToast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), loading: vi.fn(), dismiss: vi.fn(), warning: vi.fn() }));
 vi.mock('sonner', () => ({ toast: mockToast }));
 
-vi.mock('@/lib/logger', () => {
+vi.mock('@/modules/foundation/logger/logger', () => {
   const mock = { info: vi.fn(), error: vi.fn(), debug: vi.fn(), warn: vi.fn() };
   return { default: mock, logger: mock };
 });
 
-vi.mock('@/app/(user)/profile/_utils/resumeMapper', () => ({
+vi.mock('@/modules/candidate-features/profile/_utils/resumeMapper', () => ({
   mapResumeToProfile: vi.fn(),
 }));
 
@@ -451,7 +452,7 @@ describe('RightSection — a parse that yields nothing changes nothing', () => {
   });
 
   it('keeps every section when the real mapper turns a blank education entry into "Other" placeholders', async () => {
-    const real = await vi.importActual<typeof import('@/app/(user)/profile/_utils/resumeMapper')>('@/app/(user)/profile/_utils/resumeMapper');
+    const real = await vi.importActual<typeof import('@/modules/candidate-features/profile/_utils/resumeMapper')>('@/modules/candidate-features/profile/_utils/resumeMapper');
     const mapped = real.mapResumeToProfile({ parsed_data: { education: [{}] } } as unknown as Parameters<typeof mapResumeToProfile>[0]);
     expect(mapped.education?.[0]).toMatchObject({ institution: '', degree: 'Other', stream: 'Other' });
     mockMapResumeToProfile.mockReturnValue(mapped);
@@ -465,7 +466,7 @@ describe('RightSection — a parse that yields nothing changes nothing', () => {
   });
 
   it('keeps every section when the only contact text is the "+91 " the mapper puts before a blank phone', async () => {
-    const real = await vi.importActual<typeof import('@/app/(user)/profile/_utils/resumeMapper')>('@/app/(user)/profile/_utils/resumeMapper');
+    const real = await vi.importActual<typeof import('@/modules/candidate-features/profile/_utils/resumeMapper')>('@/modules/candidate-features/profile/_utils/resumeMapper');
     const mapped = real.mapResumeToProfile({ parsed_data: { contact: { phone: ' ' } } } as unknown as Parameters<typeof mapResumeToProfile>[0]);
     expect(mapped.personalInformation?.phone).toMatch(/^\+91 /);
     mockMapResumeToProfile.mockReturnValue(mapped);

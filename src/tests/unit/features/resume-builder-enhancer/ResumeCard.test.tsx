@@ -5,7 +5,7 @@ import ResumeCard from '@/app/(resume)/builder/start/_components/ResumeCard';
 import { computeResumeCompletion, atsTone, readEnhancedTargetRole } from '@/app/(resume)/builder/start/_components/resumeCompletion';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
-vi.mock('@/app/(resume)/builder/start/_components/ResumeThumbnail', () => ({ default: () => <div data-testid="thumb" /> }));
+vi.mock('@/modules/candidate-features/resume-builder/start/_components/ResumeThumbnail', () => ({ default: () => <div data-testid="thumb" /> }));
 
 const base = {
   id: 'r1', initials: 'AB', name: 'Software Developer Resume', job: '', score: 78, modified: '', created: '',

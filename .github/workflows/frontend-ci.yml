@@ -17,7 +17,10 @@ on:
   # run every check TWICE per PR. The heavy jobs below run on the web runners
   # labelled `ci`; the host-side runner balancer (scripts/ci/runner_balancer.py,
   # docs/ci/RUNNER_BALANCER.txt) moves `ci` between runners to cap concurrent CI
-  # across the careerbot repos, and always keeps careerbot-web-wsl on `ci`.
+  # across the careerbot repos. It keeps careerbot-web-wsl on `ci` while no CI is
+  # queued anywhere; when another repo has queued CI it may lend `ci` from an idle
+  # runner (docs/ci/RUNNER_BALANCER.txt). Heavy jobs wait with no queue limit if no
+  # runner carries `ci`; the 24 h job timeout starts only after pickup.
   push:
     branches: [master, develop2]
 
@@ -49,7 +52,9 @@ jobs:
       gate: frontend-ci
       runs-on: '["self-hosted", "Linux", "X64", "ci"]'
 
-  # NO TIME LIMITS (owner 2026-11-07): every job runs until its work is done.
+  # NO TIME LIMITS (owner 2026-11-07) is the policy name, not "unlimited jobs":
+  # there is no per-job budget, so every job runs until its work is done, and
+  # every job is capped at the 24 h backstop below.
   # timeout-minutes: 1440 on each job is only a 24 h backstop for a hang
   # (unset, GitHub would cancel at 6 h). Unit tests guard hangs per test
   # instead (scripts/ci/new-vitest-failures.mjs, HANG_GUARD).
@@ -524,9 +529,11 @@ jobs:
           ln -s "$GITHUB_WORKSPACE/node_modules" "$base_dir/node_modules"
           # No budget, no per-chunk timeout: head and base each run every chunk to
           # completion; vitest's per-test hang guard (10x defaults) is in the script.
-          # Hard-kill backstop only (690m each = 23 h, under the 24 h job cap): the
-          # job timer alone once fired hours late on this runner, and the per-test
-          # guard can't stop a synchronous hang in a worker.
+          # Hard-kill backstop only. The two gate runs below are sequential, each capped
+          # at 690m, so the worst case is 1380m (23 h) plus checkout and npm ci, under
+          # the 1440m (24 h) job cap. KILL skips cleanup. The job timer alone once
+          # fired hours late on this runner, and the per-test guard can't stop a
+          # synchronous hang in a worker.
           timeout --signal=KILL 690m node "$gate" run --root . --tests "$RUNNER_TEMP/vt-tests.txt" --out "$RUNNER_TEMP/vt-head.json" ${ADVISORY:+--advisory}
           timeout --signal=KILL 690m node "$gate" run --root "$base_dir" --side base --changes "$RUNNER_TEMP/vt-changes.z" \
             --tests "$RUNNER_TEMP/vt-tests.txt" --out "$RUNNER_TEMP/vt-base.json" ${ADVISORY:+--advisory}

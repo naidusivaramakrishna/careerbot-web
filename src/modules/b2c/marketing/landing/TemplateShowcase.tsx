@@ -4,8 +4,8 @@ import { useCallback, useRef, useState, type KeyboardEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { AnimatePresence, motion, useReducedMotion, type PanInfo } from 'framer-motion';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { isAuthenticated } from '@/api/authApi';
-import { resolveTemplateImageUrl } from '@/lib/imageUtils';
+import { isAuthenticated } from '@/modules/foundation/auth/doors/isAuthenticated';
+import { resolveTemplateImageUrl } from '@/modules/foundation/utils/doors/imageUtils';
 import TemplatePreviewModal from './TemplatePreviewModal';
 
 // Real template previews from the templates feature (the same files /browse-templates uses, served publicly by

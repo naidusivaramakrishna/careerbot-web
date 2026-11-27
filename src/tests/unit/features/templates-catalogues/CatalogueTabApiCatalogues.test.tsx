@@ -11,18 +11,18 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import React from 'react';
 
 const mockSetResumeStyle = vi.fn();
-vi.mock('@/app/(resume)/builder/creation/_context/ResumeContext', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/creation/_context/ResumeContext', () => ({
   useResume: () => ({ setResumeStyle: mockSetResumeStyle }),
 }));
 
-vi.mock('@/app/browse-templates/_components/CatalogueThumbnail', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/browse-templates/_components/CatalogueThumbnail', () => ({
   default: ({ catalogueKey }: { catalogueKey: string }) =>
     React.createElement('div', { 'data-testid': `thumbnail-${catalogueKey}` }),
   CATALOGUE_PALETTES: {},
   CODE_THUMBNAIL_CATALOGUES: new Set<string>(),
 }));
 
-vi.mock('@/app/(resume)/builder/creation/_utils/templateStyles', () => ({
+vi.mock('@/modules/candidate-features/resume-builder/creation/_utils/templateStyles', () => ({
   STYLE_CATALOGUES: {
     classic: { label: 'Classic', swatches: ['#1A1A1A'], style: { fontFamily: 'times new roman', lineSpacing: '1.3' } },
   },
@@ -44,7 +44,7 @@ const apiCatalogue = {
   colors: { heading: '#000', body: '#000', accent: '#000' },
   styling: {},
 };
-vi.mock('@/hooks/useCatalogues', () => ({
+vi.mock('@/modules/candidate-features/resume-core/hooks/useCatalogues', () => ({
   useCatalogues: () => ({
     catalogues: [apiCatalogue],
     loading: false,

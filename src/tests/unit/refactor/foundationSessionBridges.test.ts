@@ -59,7 +59,11 @@ describe("foundation session bridges (AB#3096)", () => {
   });
 
   it("the front door exposes exactly the 8 moved files' runtime exports (authTypes is types-only)", () => {
-    expect(names(session as Mod)).toEqual(OLD.flatMap(([, , e]) => e).sort());
+    // + the session cleanup registry added in P2a-4 S4b (AB#3186).
+    const SESSION_CLEANUP = ["SESSION_CLEANUP_SLOTS", "registerSessionCleanup", "registeredSessionCleanups", "runSessionCleanup"];
+    // + develop2's resumeTextBaselines (develop2 itself added it to this front door; 2026-11-23 sync, AB#3593)
+    const RESUME_TEXT_BASELINES = ["CHANGED_TEXT_STORAGE_PREFIX", "clearStoredResumeTextBaselines"];
+    expect(names(session as Mod)).toEqual([...OLD.flatMap(([, , e]) => e), ...SESSION_CLEANUP, ...RESUME_TEXT_BASELINES].sort());
   });
 
   it("storage keys and redirect defaults are unchanged string values", () => {

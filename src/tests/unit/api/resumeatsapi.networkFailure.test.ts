@@ -5,16 +5,16 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/http", () => ({ default: {}, httpClient: {} }));
-vi.mock("@/api/authApi", () => ({ isAuthenticated: vi.fn().mockResolvedValue(true) }));
-vi.mock("@/lib/correlationId", () => ({ getCorrelationId: () => "corr-1" }));
-vi.mock("@/lib/tracing", () => ({ logApiRequest: vi.fn(), logApiResponse: vi.fn(), logApiError: vi.fn() }));
-vi.mock("@/api/enhancerApi", () => ({ enhanceResume: vi.fn() }));
-vi.mock("@/api/parserApi", () => ({ getResume: vi.fn() }));
+vi.mock("@/modules/foundation/http/http", () => ({ default: {}, httpClient: {} }));
+vi.mock("@/modules/foundation/auth/authApi", () => ({ isAuthenticated: vi.fn().mockResolvedValue(true) }));
+vi.mock("@/modules/foundation/tracing/correlationId", () => ({ getCorrelationId: () => "corr-1" }));
+vi.mock("@/modules/foundation/tracing/tracing", () => ({ logApiRequest: vi.fn(), logApiResponse: vi.fn(), logApiError: vi.fn() }));
+vi.mock("@/modules/candidate-features/enhancer/enhancerApi", () => ({ enhanceResume: vi.fn() }));
+vi.mock("@/modules/candidate-features/resume-core/parserApi", () => ({ getResume: vi.fn() }));
 
 import { processResumeComplete } from "@/api/resumeatsapi";
 import { NETWORK_FAILURE_MESSAGE } from "@/utils/networkError";
-import { normalizeResumeScanError } from "@/app/(resume)/ats/utils/scanFlow";
+import { normalizeResumeScanError } from "@/modules/candidate-features/ats/utils/scanFlow";
 
 const fetchMock = vi.fn();
 const file = new File(["resume"], "resume.pdf", { type: "application/pdf" });

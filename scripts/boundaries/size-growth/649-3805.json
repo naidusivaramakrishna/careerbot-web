@@ -1,0 +1,17 @@
+{
+  "date": "2026-11-26",
+  "pr": 649,
+  "ado": 3805,
+  "title": "web session step 1: resumeNavMemory(+Reset) pure moves (foundation/session, candidate-features/ats) with bridges",
+  "pages_grown": "180 of 207 routes grew by more than 0 B raw, 10 by more than 2 B (max +6 B: /(employer)/recruiter/candidates/[id]/page and /institution/login/page); 19 shrank (the resume, ATS, dashboard and app layouts by 157-185 B)",
+  "max_page_growth_raw_bytes": 6,
+  "max_page": "/(employer)/recruiter/candidates/[id]/page",
+  "max_page_growth_gzip_bytes": 10,
+  "max_lazy_chunk_growth_raw_bytes": 0,
+  "lazy_chunks_grown": "0 of 34",
+  "total_static_js_growth_raw_bytes": -179,
+  "total_note": "next build base 4607b484 vs head d993efa2 (same tree plus this change); script web-rb-rewire-sizes.py method: per route the unique app-build-manifest JS, raw and gzip level 9; lazy chunks paired by chunk id. Max gzip growth 10 B is on /(resume)/builder/start/page (+2 B raw).",
+  "cause": "Pure moves: resumeNavMemoryReset and resumeNavMemory leave src/lib for foundation/session and candidate-features/ats, with export-* bridges at the old paths and two one-leaf foundation/session split doors; foundation/auth/authApi.ts imports the reset helper through its door. No code changed; the few-byte growth is module ids in shared chunks. Until Stage 5 (bridge deletion).",
+  "measured_base": "4607b484",
+  "measured_head": "d993efa2"
+}

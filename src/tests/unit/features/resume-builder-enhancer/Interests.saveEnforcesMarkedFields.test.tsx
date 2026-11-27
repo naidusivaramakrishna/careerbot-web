@@ -8,17 +8,17 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { act, render } from "@testing-library/react";
 
 const validateRequired = vi.fn((..._args: unknown[]) => true);
-vi.mock("@/app/(resume)/builder/creation/_hooks/useValidation", () => ({
+vi.mock("@/modules/candidate-features/resume-builder/creation/_hooks/useValidation", () => ({
   useValidation: () => ({
     errors: {}, validateRequired, clearError: vi.fn(), clearSectionIndexErrors: vi.fn(), reindexErrors: vi.fn(),
   }),
 }));
-vi.mock("@/app/(resume)/builder/creation/_context/ResumeContext", () => ({
+vi.mock("@/modules/candidate-features/resume-builder/creation/_context/ResumeContext", () => ({
   useResume: () => ({ resumeData: {}, setResumeData: vi.fn() }),
 }));
 vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams() }));
-vi.mock("@/api/resumeApi", () => ({ deleteResumeSectionItem: vi.fn() }));
-vi.mock("@/api/enhancerApi", () => ({ deleteSectionItemFromEnhancedResume: vi.fn() }));
+vi.mock("@/modules/candidate-features/resume-core/resumeApi", () => ({ deleteResumeSectionItem: vi.fn() }));
+vi.mock("@/modules/candidate-features/enhancer/enhancerApi", () => ({ deleteSectionItemFromEnhancedResume: vi.fn() }));
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 
 import Interests from "@/app/(resume)/builder/creation/_components/editor/sections/Interests";

@@ -22,7 +22,7 @@ vi.mock('@/api/adminCreditsApi', async (importOriginal) => {
 const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn() }));
 vi.mock('sonner', () => ({ toast: toastMock }));
 
-vi.mock('@/lib/logger', () => {
+vi.mock('@/modules/foundation/logger/logger', () => {
     const mock = { info: vi.fn(), error: vi.fn(), debug: vi.fn(), warn: vi.fn() };
     return { default: mock, logger: mock };
 });
