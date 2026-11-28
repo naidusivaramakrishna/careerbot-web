@@ -29,6 +29,8 @@ export const PR682_EDITS: Readonly<Record<string, readonly Edit[]>> = {
       "import { DEFAULT_RESUME_REGION, RESUME_REGIONS, trackRegionSave, type ResumeRegion } from \"@/modules/candidate-features/resume-core/doors/resumeRegion\";\n"],
     ["// The state from before the oldest pick of a resume whose save has not gone through yet. Module-wide, because the\n// builder draws a second select when the template sidebar is toggled, and that one can take a pick while the first\n// save runs. A failed pick puts this back, so it never restores an earlier pick that failed too.\nlet unsaved: { targetId: string; lastPick: number; region: ResumeRegion | undefined; priorPick: ResumeRegion | null } | null = null;\n\n",
       ""],
+    ["  // Each select disables only itself while its own save runs. The builder draws more than one select, so two\n  // saves can overlap: the order of the writes comes from queueRegionWrite, and a failed pick is undone only\n  // when no newer pick has started (cancelRegionPick, unsaved).\n",
+      "  // One save at a time: the select is disabled until the save settles, so two saves\n  // cannot finish out of order and leave the server on a region the UI no longer shows.\n"],
     ["    // What the browser remembered before this pick, so a failed save can put it back.\n    const priorPick = hasSavedResumeRegion() ? getSavedResumeRegion() : null;\n    const pick = beginRegionPick();\n    if (targetId) {\n      if (unsaved?.targetId === targetId) unsaved.lastPick = pick;\n      else unsaved = { targetId, lastPick: pick, region: previous, priorPick };\n    }\n",
       ""],
     ["    // Remember the pick, so a resume created later (for example by upload) starts on it.\n    saveResumeRegion(next);\n",
@@ -95,7 +97,7 @@ export const PR682_EDITS: Readonly<Record<string, readonly Edit[]>> = {
       ""],
   ],
   "candidate-features/resume-core/resumeApi.ts": [
-    ["    // Step 2 — patch all parsed sections onto the new resume. The region is sent here too:\r\n    // the create call above does not carry it, so without this the server default (India)\r\n    // would replace the region the user picked.\r\n",
+    ["    // Step 2 — patch all parsed sections onto the new resume. The region is sent here too:\r\n    // the create call above does not carry it, so without this the server default (India)\r\n    // would replace the region the user picked. This PATCH is sent on every import, even when\r\n    // the parser found no sections, because the region is always saved here.\r\n",
       "    // Step 2 — patch all parsed sections onto the new resume\r\n"],
     ["    const region: ResumeRegion = hasSavedResumeRegion()\r\n      ? getSavedResumeRegion()\r\n      : regionFromPhone(data.personalInfo?.phone);\r\n    await httpClient.patch(`/resumes/${resumeId}`, { ...sections, region });\r\n    logger.info(\"✅ Parsed sections and region patched onto resume\");\r\n",
       "    if (Object.keys(sections).length > 0) {\r\n      await httpClient.patch(`/resumes/${resumeId}`, sections);\r\n      logger.info(\"✅ Parsed sections patched onto resume\");\r\n    }\r\n"],
