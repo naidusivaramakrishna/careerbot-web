@@ -8,6 +8,7 @@
  * the moved leaf's, that each bridge keeps the directive of its moved file, names each export (no `export *` in a "use client"
  * module) and points at its own leaf, that the front door is unchanged, that the Job Match shell context is one instance behind
  * the bridge, and that the moved components still render through their old paths. The CustomizePanel row is gone (bridge deleted in Stage 5 D1a).
+ * The 4 remaining bridges were deleted in Stage 5 D3a (AB#3975): they are no longer loaded; the rows check the moved leaf, the bridge text is read from git history.
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -15,11 +16,7 @@ import { join } from "node:path";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, expectTypeOf, it, vi } from "vitest";
 
-import * as oldShell from "@/app/(jobs)/jobmatch/_components/JobMatchShellContext";
-import * as oldCustomization from "@/app/(jobs)/jobmatch/_components/analysis/customization";
-import type { ResumeCustomization as OldResumeCustomization } from "@/app/(jobs)/jobmatch/_components/analysis/customization";
-import * as oldSectionEditor from "@/app/(jobs)/jobmatch/_components/resume/JobMatchSectionEditor";
-import * as oldKeywords from "@/app/(jobs)/jobmatch/_components/resume/resumeKeywordHighlights";
+import { isStage5Deleted, pathOf, stage5DeletedText } from "./stage5Deleted";
 
 import * as jobmatch from "@/modules/b2c/jobmatch";
 import * as newShell from "@/modules/b2c/jobmatch/JobMatchShellContext";
@@ -34,21 +31,22 @@ type Mod = Record<string, unknown>;
 const names = (m: Mod) => Object.keys(m).sort();
 const AB = "AB#3435";
 const USE_CLIENT = /^["']use client["'];/;
-const OLD_ROOT = "app/(jobs)/jobmatch/_components";
+const OLD_ROOT = pathOf("app", "(jobs)", "jobmatch", "_components");
 const FRONT_DOOR_IMPORT = /from ['"]@\/modules\/b2c\/jobmatch['"]/;
 const read = (p: string) => readFileSync(join(process.cwd(), "src", p), "utf8");
 const spec = (leaf: string) => `@/modules/b2c/jobmatch/${leaf.replace(/\.tsx?$/, "")}`;
+const bridgeText = (p: string) => stage5DeletedText(`src/${p}`);
 const marker = (leaf: string) => `// @refactor-bridge ${AB}: moved to src/modules/b2c/jobmatch/${leaf} - delete in Stage 5`;
 
 // [leaf (same relative path under the old and the new root), old module, new module, runtime names at base]
 const ITEMS: Array<[string, Mod, Mod, string[]]> = [
-  ["JobMatchShellContext.tsx", oldShell as Mod, newShell as Mod, ["JobMatchShellContext", "useJobMatchFocusMode"]],
-  ["analysis/customization.ts", oldCustomization as Mod, newCustomization as Mod, [
+  ["JobMatchShellContext.tsx", newShell as Mod, newShell as Mod, ["JobMatchShellContext", "useJobMatchFocusMode"]],
+  ["analysis/customization.ts", newCustomization as Mod, newCustomization as Mod, [
     "ALIGNMENT_OPTIONS", "COLOR_THEMES", "DEFAULT_CUSTOMIZATION", "FONT_OPTIONS", "FONT_SIZE_OPTIONS", "LINE_SPACING_OPTIONS",
     "PAGE_MARGIN_OPTIONS", "SECTION_SPACING_OPTIONS", "accentColorFromParam", "applyCatalogueToTemplate",
     "applyCustomizationToTemplate", "fontStackFor", "isDefaultCustomization", "restoreCustomization"]],
-  ["resume/JobMatchSectionEditor.tsx", oldSectionEditor as Mod, newSectionEditor as Mod, ["default"]],
-  ["resume/resumeKeywordHighlights.tsx", oldKeywords as Mod, newKeywords as Mod, [
+  ["resume/JobMatchSectionEditor.tsx", newSectionEditor as Mod, newSectionEditor as Mod, ["default"]],
+  ["resume/resumeKeywordHighlights.tsx", newKeywords as Mod, newKeywords as Mod, [
     "ResumeKeywordHtml", "highlightResumeKeywords", "matchedKeywordStyle", "missingKeywordBorderColor", "missingKeywordStyle"]],
 ];
 
@@ -60,6 +58,10 @@ const DOOR_NAMES = [
 ];
 
 describe("b2c jobmatch finish-4 bridges (AB#3435)", () => {
+  it.each(ITEMS)("%s: the old path is deleted (Stage 5 D3a, AB#3975)", (leaf) => {
+    expect(isStage5Deleted(`src/${OLD_ROOT}/${leaf}`)).toBe(true);
+  });
+
   it.each(ITEMS)("%s: the old path exports exactly its runtime names at base", (_l, oldMod, _n, expected) => {
     expect(names(oldMod)).toEqual([...expected].sort());
   });
@@ -80,7 +82,7 @@ describe("b2c jobmatch finish-4 bridges (AB#3435)", () => {
   it.each(ITEMS)(
     "%s: the bridge has the marker, keeps the directive, names each export and points at its own leaf",
     (leaf, _o, _n, expected) => {
-      const src = read(`${OLD_ROOT}/${leaf}`);
+      const src = bridgeText(`${OLD_ROOT}/${leaf}`);
       const moved = read(`modules/b2c/jobmatch/${leaf}`);
       const lines = src.split(/\r?\n/).filter((l) => l !== "");
       if (USE_CLIENT.test(moved)) {
@@ -110,21 +112,21 @@ describe("b2c jobmatch finish-4 bridges (AB#3435)", () => {
     for (const [leaf] of ITEMS) expect(door).not.toContain(`'./${leaf.replace(/\.tsx?$/, "")}'`);
   });
 
-  it("the old path keeps the ResumeCustomization type (checked by tsc)", () => {
-    expectTypeOf<OldResumeCustomization>().toEqualTypeOf<ResumeCustomization>();
-    expect(oldCustomization.isDefaultCustomization(oldCustomization.DEFAULT_CUSTOMIZATION)).toBe(true);
+  it("the moved leaf keeps the ResumeCustomization type (checked by tsc)", () => {
+    expectTypeOf<ResumeCustomization>().toEqualTypeOf<Parameters<typeof newCustomization.isDefaultCustomization>[0]>();
+    expect(newCustomization.isDefaultCustomization(newCustomization.DEFAULT_CUSTOMIZATION)).toBe(true);
   });
 
-  it("the shell context is one instance: a provider from the old path reaches the hook from the new path", () => {
+  it("the shell context is one instance: the provider reaches the hook of the same module", () => {
     const setFocusMode = vi.fn();
     function Page() {
       newShell.useJobMatchFocusMode(true);
       return null;
     }
     const { unmount } = render(
-      <oldShell.JobMatchShellContext.Provider value={{ setFocusMode }}>
+      <newShell.JobMatchShellContext.Provider value={{ setFocusMode }}>
         <Page />
-      </oldShell.JobMatchShellContext.Provider>,
+      </newShell.JobMatchShellContext.Provider>,
     );
     expect(setFocusMode).toHaveBeenLastCalledWith(true);
     unmount();
@@ -134,7 +136,7 @@ describe("b2c jobmatch finish-4 bridges (AB#3435)", () => {
   it("CustomizePanel (its old-path bridge was deleted in Stage 5 D1a, AB#3956) renders from the moved leaf and reports a change", () => {
     const onChange = vi.fn();
     const Panel = newCustomizePanel.default;
-    render(<Panel value={oldCustomization.DEFAULT_CUSTOMIZATION} onChange={onChange} />);
+    render(<Panel value={newCustomization.DEFAULT_CUSTOMIZATION} onChange={onChange} />);
     // develop2 2026-11-19 opens the panel on its Templates tab; the style controls sit behind "Style & Layout".
     fireEvent.click(screen.getByRole("button", { name: "Style & Layout" }));
     expect(screen.getByText("Customize the look and feel")).toBeInTheDocument();
@@ -144,8 +146,8 @@ describe("b2c jobmatch finish-4 bridges (AB#3435)", () => {
     expect(onChange).toHaveBeenCalledTimes(1);
   });
 
-  it("JobMatchSectionEditor via the old path renders the section", () => {
-    const Editor = oldSectionEditor.default;
+  it("JobMatchSectionEditor renders the section", () => {
+    const Editor = newSectionEditor.default;
     render(<Editor sectionKey="summary" sectionLabel="Professional Summary" initialData="Developer" onSave={vi.fn()} onClose={vi.fn()} />);
     expect(screen.getByRole("dialog", { name: "Professional Summary" })).toBeInTheDocument();
     expect(screen.getByRole("textbox")).toHaveValue("Developer");

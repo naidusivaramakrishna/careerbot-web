@@ -8,23 +8,15 @@
  * file, names its exports (no `export *` in a client module) and points at its own leaf; every moved CSS module exists only at the
  * new path and is imported only by moved files; no test mocks an old path that the moved files now bypass through a relative sibling
  * import; no product file imports the new leaves directly; the front door is unchanged. The _lib/utils/highlighter.ts row is gone (bridge deleted in Stage 5 D1a, AB#3956).
+ * The bridges under src/app/(jobs)/jobmatch listed here were deleted in Stage 5 D3a (AB#3975): they are no longer loaded; their rows check the moved leaf and the bridge text is read from git history.
  */
 import { existsSync } from "node:fs";
+import { isStage5Deleted, pathOf, stage5DeletedText } from "./stage5Deleted";
 import { readFileSync, stage5GitGrep } from "./stage5Undo"; // web Stage 5 (B0): src/ reads come back with the Stage 5 rows put back
 import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import * as oldOverview from "@/app/(jobs)/jobmatch/_components/Overview";
-import * as oldOverviewClient from "@/app/(jobs)/jobmatch/_components/OverviewClient";
-import * as oldTypesIndex from "@/app/(jobs)/jobmatch/_components/_types";
-import * as oldAnalysisContent from "@/app/(jobs)/jobmatch/_components/analysis/AnalysisContent";
-import * as oldAnalysisHelp from "@/app/(jobs)/jobmatch/_components/analysis/AnalysisHelp";
-import * as oldAnalysisTour from "@/app/(jobs)/jobmatch/_components/analysis/AnalysisTour";
-import * as oldKeyword from "@/app/(jobs)/jobmatch/_components/analysis/KeywordAnalysis";
-import * as oldPenalties from "@/app/(jobs)/jobmatch/_components/analysis/MatchPenalties";
-import * as oldResultsOverview from "@/app/(jobs)/jobmatch/_components/analysis/MatchResultsOverview";
-import * as oldScore from "@/app/(jobs)/jobmatch/_components/analysis/ScoreBreakdown";
 
 import * as jobmatch from "@/modules/b2c/jobmatch";
 import * as newOverview from "@/modules/b2c/jobmatch/Overview";
@@ -43,35 +35,37 @@ type Mod = Record<string, unknown>;
 const names = (m: Mod) => Object.keys(m).sort();
 const AB = "AB#3576";
 const BOM = "﻿";
-const OLD_ROOT = "app/(jobs)/jobmatch/_components/";
+const OLD_ROOT = `${pathOf("app", "(jobs)", "jobmatch", "_components")}/`;
 const NEW_ROOT = "modules/b2c/jobmatch/";
 const FRONT_DOOR_IMPORT = /from ['"]@\/modules\/b2c\/jobmatch['"]/;
 const read = (p: string) => readFileSync(join(process.cwd(), "src", p), "utf8");
 const spec = (leaf: string) => `@/modules/b2c/jobmatch/${leaf.replace(/\.tsx?$/, "")}`;
+// the bridge text: a bridge deleted in Stage 5 is read from git history, the others from the work tree
+const bridgeText = (p: string) => (isStage5Deleted(`src/${p}`) ? stage5DeletedText(`src/${p}`) : read(p));
 const marker = (leaf: string) => `// @refactor-bridge ${AB}: moved to src/modules/b2c/jobmatch/${leaf} - delete in Stage 5`;
 
 // [old path under src/, new leaf under src/modules/b2c/jobmatch/, client?, extra export lines after the default one, old, new, runtime names at base]
 type Item = [string, string, boolean, string[], Mod, Mod, string[]];
 const DEF = (leaf: string) => `export { default } from '${spec(leaf)}';`;
 const ITEMS: Item[] = [
-  [`${OLD_ROOT}Overview.tsx`, "Overview.tsx", true, [DEF("Overview.tsx")], oldOverview as Mod, newOverview as Mod, ["default"]],
-  [`${OLD_ROOT}OverviewClient.tsx`, "OverviewClient.tsx", true, [DEF("OverviewClient.tsx")], oldOverviewClient as Mod, newOverviewClient as Mod, ["default"]],
-  [`${OLD_ROOT}analysis/AnalysisContent.tsx`, "analysis/AnalysisContent.tsx", true, [DEF("analysis/AnalysisContent.tsx")], oldAnalysisContent as Mod, newAnalysisContent as Mod, ["default"]],
-  [`${OLD_ROOT}analysis/AnalysisHelp.tsx`, "analysis/AnalysisHelp.tsx", true, [DEF("analysis/AnalysisHelp.tsx")], oldAnalysisHelp as Mod, newAnalysisHelp as Mod, ["default"]],
-  [`${OLD_ROOT}analysis/AnalysisTour.tsx`, "analysis/AnalysisTour.tsx", true, [DEF("analysis/AnalysisTour.tsx")], oldAnalysisTour as Mod, newAnalysisTour as Mod, ["default"]],
-  [`${OLD_ROOT}analysis/ScoreBreakdown.tsx`, "analysis/ScoreBreakdown.tsx", true, [DEF("analysis/ScoreBreakdown.tsx")], oldScore as Mod, newScore as Mod, ["default"]],
+  [`${OLD_ROOT}Overview.tsx`, "Overview.tsx", true, [DEF("Overview.tsx")], newOverview as Mod, newOverview as Mod, ["default"]],
+  [`${OLD_ROOT}OverviewClient.tsx`, "OverviewClient.tsx", true, [DEF("OverviewClient.tsx")], newOverviewClient as Mod, newOverviewClient as Mod, ["default"]],
+  [`${OLD_ROOT}analysis/AnalysisContent.tsx`, "analysis/AnalysisContent.tsx", true, [DEF("analysis/AnalysisContent.tsx")], newAnalysisContent as Mod, newAnalysisContent as Mod, ["default"]],
+  [`${OLD_ROOT}analysis/AnalysisHelp.tsx`, "analysis/AnalysisHelp.tsx", true, [DEF("analysis/AnalysisHelp.tsx")], newAnalysisHelp as Mod, newAnalysisHelp as Mod, ["default"]],
+  [`${OLD_ROOT}analysis/AnalysisTour.tsx`, "analysis/AnalysisTour.tsx", true, [DEF("analysis/AnalysisTour.tsx")], newAnalysisTour as Mod, newAnalysisTour as Mod, ["default"]],
+  [`${OLD_ROOT}analysis/ScoreBreakdown.tsx`, "analysis/ScoreBreakdown.tsx", true, [DEF("analysis/ScoreBreakdown.tsx")], newScore as Mod, newScore as Mod, ["default"]],
   [`${OLD_ROOT}analysis/KeywordAnalysis.tsx`, "analysis/KeywordAnalysis.tsx", true,
     [DEF("analysis/KeywordAnalysis.tsx"), `export { keywordRows } from '${spec("analysis/KeywordAnalysis.tsx")}';`],
-    oldKeyword as Mod, newKeyword as Mod, ["default", "keywordRows"]],
+    newKeyword as Mod, newKeyword as Mod, ["default", "keywordRows"]],
   [`${OLD_ROOT}analysis/MatchResultsOverview.tsx`, "analysis/MatchResultsOverview.tsx", true,
     [DEF("analysis/MatchResultsOverview.tsx"), `export { OVERVIEW_BREAKDOWN_LABELS } from '${spec("analysis/MatchResultsOverview.tsx")}';`],
-    oldResultsOverview as Mod, newResultsOverview as Mod, ["OVERVIEW_BREAKDOWN_LABELS", "default"]],
+    newResultsOverview as Mod, newResultsOverview as Mod, ["OVERVIEW_BREAKDOWN_LABELS", "default"]],
   [`${OLD_ROOT}analysis/MatchPenalties.tsx`, "analysis/MatchPenalties.tsx", true,
     [DEF("analysis/MatchPenalties.tsx"),
       `export { categoryToSectionKey, hasAutomaticFixes, getFixImpactCounts } from '${spec("analysis/MatchPenalties.tsx")}';`,
       `export type { ApplyFixResult, ApplyPhase, ApplyAllHandle } from '${spec("analysis/MatchPenalties.tsx")}';`],
-    oldPenalties as Mod, newPenalties as Mod, ["categoryToSectionKey", "default", "getFixImpactCounts", "hasAutomaticFixes"]],
-  [`${OLD_ROOT}_types/index.ts`, "types/index.ts", false, [`export * from '${spec("types/index.ts")}';`], oldTypesIndex as Mod, newTypesIndex as Mod, []],
+    newPenalties as Mod, newPenalties as Mod, ["categoryToSectionKey", "default", "getFixImpactCounts", "hasAutomaticFixes"]],
+  [`${OLD_ROOT}_types/index.ts`, "types/index.ts", false, [`export * from '${spec("types/index.ts")}';`], newTypesIndex as Mod, newTypesIndex as Mod, []],
 ];
 
 // CSS modules that moved with their importers (no bridge): leaf -> the moved files that import it
@@ -137,6 +131,10 @@ describe("b2c jobmatch slice 3 bridges (AB#3576)", () => {
     expect(CSS).toHaveLength(5);
   });
 
+  it.each(ITEMS)("%s: the old path is deleted (Stage 5 D3a, AB#3975)", (oldPath) => {
+    expect(isStage5Deleted(`src/${oldPath}`)).toBe(true);
+  });
+
   it.each(ITEMS)("%s: the old path exports exactly its runtime names at base", (_o, _l, _c, _x, oldMod, _n, expected) => {
     expect(names(oldMod)).toEqual([...expected].sort());
   });
@@ -160,9 +158,9 @@ describe("b2c jobmatch slice 3 bridges (AB#3576)", () => {
       expect(firstLine).not.toMatch(/^["']use client["']/);
     }
     lines.push(marker(leaf), ...extra);
-    expect(read(oldPath)).toBe(lines.join("\n") + "\n");
-    expect(read(oldPath)).not.toMatch(FRONT_DOOR_IMPORT);
-    if (client) expect(read(oldPath)).not.toMatch(/export \*/);
+    expect(bridgeText(oldPath)).toBe(lines.join("\n") + "\n");
+    expect(bridgeText(oldPath)).not.toMatch(FRONT_DOOR_IMPORT);
+    if (client) expect(bridgeText(oldPath)).not.toMatch(/export \*/);
   });
 
   it.each(ITEMS)("%s: nothing of the moved file is published in the front door", (_o, _l, _c, _x, oldMod, _n, expected) => {
