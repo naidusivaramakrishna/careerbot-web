@@ -5,6 +5,7 @@ import { runSessionCleanup, SESSION_CLEANUP_SLOTS } from '@/modules/foundation/s
 import { clearPendingVerification } from '@/modules/foundation/session';
 import { announceAccountChanged } from '@/modules/foundation/session';
 import { clearStoredResumeTextBaselines } from "@/modules/foundation/session";
+import { clearJobMatchSavedResumes } from "@/modules/foundation/session";
 import { clearResumeNavMemory } from '@/modules/foundation/session/doors/resumeNavMemoryReset';
 
 export interface LoginRequest {
@@ -113,6 +114,8 @@ export const signIn = async (data: LoginRequest): Promise<LoginResponse> => {
 
   // Clear user-scoped session data from previous login
   sessionStorage.removeItem('uploaded_resume_filename');
+  // Job Match's saved-resumes list of whoever used this browser before, if their session ended with no page open.
+  clearJobMatchSavedResumes();
 
   // The college token of whoever used this tab before. It belongs to THAT
   // account, and the college API sends it in Authorization -- so a stale one
@@ -167,6 +170,8 @@ export const signOut = async () => {
   localStorage.removeItem('token_last_refreshed_at');
   localStorage.removeItem('token_expires_in_seconds');
   localStorage.removeItem('uploaded_resume_filename');
+  // The Job Match list of parsed resumes (savedResumes.ts) names this account's files.
+  clearJobMatchSavedResumes();
   clearPendingVerification();
 
   // Job tracking's unscoped savedJobs/appliedJobs buckets are shared across

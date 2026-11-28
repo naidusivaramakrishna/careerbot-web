@@ -15,49 +15,55 @@ const STAGES: Record<LoadingStage, { percent: number; active: number }> = {
 };
 
 const TASKS = [
-  { title: "Analyzing your resume", detail: "Extracting key skills, experience and qualifications" },
-  { title: "Analyzing job description", detail: "Identifying key requirements and skills" },
-  { title: "Matching skills & requirements", detail: "Comparing your profile with the job requirements" },
-  { title: "Generating recommendations", detail: "Preparing your detailed match results" },
+  { title: "Reading your resume", detail: "Extracting skills, experience and qualifications" },
+  { title: "Reading the job description", detail: "Identifying requirements and their weight" },
+  { title: "Matching against requirements", detail: "Comparing your profile with the role" },
+  { title: "Preparing suggestions", detail: "Ranking fixes by estimated effect" },
 ] as const;
 
+/** Wizard step 4, laid out as a page: heading, progress card, notice. */
 export default function LoadingAnimation({ stage }: { readonly stage: LoadingStage }) {
   const { percent, active } = STAGES[stage];
-  const radius = 51;
+  const radius = 52;
   const circumference = 2 * Math.PI * radius;
 
   return (
-    <section className={styles.content} aria-labelledby="analyzing-match-title" aria-live="polite">
-      <header className={styles.analysisHeader}>
-        <h2 id="analyzing-match-title">Analyzing Your Match</h2>
-        <p>We’re analyzing your resume against the job description. This may take a few moments.</p>
-      </header>
-      <div className={styles.activity} aria-label="Analysis progress">
-        <div className={styles.gauge} role="img" aria-label={`${percent}% complete`}>
-          <svg viewBox="0 0 124 124" aria-hidden="true">
-            <circle cx="62" cy="62" r={radius} fill="none" stroke="#DCE7F7" strokeWidth="10" />
-            <circle cx="62" cy="62" r={radius} fill="none" stroke="#12B76A" strokeWidth="10" strokeLinecap="round"
-              strokeDasharray={circumference} strokeDashoffset={circumference * (1 - percent / 100)} />
-          </svg>
-          <div><strong>{percent}%</strong><span>Analyzing...</span></div>
+    <div className={styles.content} aria-live="polite">
+      <h1 id="analyzing-match-title" className={styles.title}>Analyzing your match</h1>
+      <p className={styles.description}>Comparing your resume with the job description. Usually under a minute.</p>
+
+      <div className={styles.card} aria-label="Analysis progress">
+        <div className={styles.gaugeCell}>
+          <div className={styles.gauge} role="img" aria-label={`${percent}% complete`}>
+            <svg viewBox="0 0 124 124" aria-hidden="true">
+              <circle cx="62" cy="62" r={radius} fill="none" stroke="#DBEAFE" strokeWidth="11" />
+              <circle cx="62" cy="62" r={radius} fill="none" stroke="#2557A7" strokeWidth="11" strokeLinecap="round"
+                strokeDasharray={circumference} strokeDashoffset={circumference * (1 - percent / 100)} />
+            </svg>
+            <div><strong>{percent}%</strong><span>Analyzing</span></div>
+          </div>
         </div>
         <ol className={styles.tasks}>
           {TASKS.map((task, index) => {
             const complete = index < active;
             const current = index === active;
-            return <li key={task.title}>
-              <span className={styles.statusIcon} data-complete={complete} data-current={current} aria-hidden="true">
-                {complete ? <Check /> : current ? <span>•••</span> : null}
-              </span>
-              <div><strong>{task.title}</strong><p>{task.detail}</p></div>
-            </li>;
+            return (
+              <li key={task.title}>
+                <span className={styles.statusIcon} data-complete={complete} data-current={current} aria-hidden="true">
+                  {complete && <Check />}
+                </span>
+                <div><strong>{task.title}</strong><p>{task.detail}</p></div>
+              </li>
+            );
           })}
         </ol>
       </div>
+
+      {/* The analysis runs in this tab (Overview.analyzeMatch), so the notice must not say the page can be left. */}
       <aside className={styles.notice}>
-        <span><Info aria-hidden="true" /></span>
-        <div><strong>Analysis is in progress</strong><p>Please keep this window open. Your match results will appear here as soon as the analysis is complete.</p></div>
+        <Info aria-hidden="true" />
+        <p><strong>Keep this window open.</strong> The analysis is running here, and your match results will appear as soon as it’s ready.</p>
       </aside>
-    </section>
+    </div>
   );
 }
