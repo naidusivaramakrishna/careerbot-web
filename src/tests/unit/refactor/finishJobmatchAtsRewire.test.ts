@@ -16,7 +16,7 @@ import { join, relative, sep } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { SRC, factsOf, resolveSpec, walkResolve, walkTest } from "./mockWalkAB3690";
-import { isStage5Deleted, oldSpec as deletedSpec } from "./stage5Deleted"; // D2b (AB#3971), D2c (AB#3972), D3a (AB#3975) and D3b (AB#3977): the deleted bridges below, their specifiers are built at runtime
+import { isStage5Deleted, oldSpec as deletedSpec, pathOf } from "./stage5Deleted"; // D2b (AB#3971), D2c (AB#3972), D3a (AB#3975) and D3b (AB#3977): the deleted bridges below, their specifiers are built at runtime
 const ROOTS = ["modules/b2c/jobmatch", "modules/candidate-features/ats"].map((r) => join(SRC, r));
 
 const walk = (dir: string): string[] =>
@@ -82,7 +82,7 @@ const ALLOWED_MOCKERS: string[] = [];
 // imported a REWIRED old path, and finishAts2Bridges.test.ts guards their own bypassed paths per consumer, so reaching one of them is not
 // a reach of this rewire (the walk still goes through them)
 // (AB#3805 moved store/resumeNavMemory.ts in later still; same reason, its own bypassed paths are guarded by foundationSessionClientMove.test.ts)
-const LATER_MOVES = ["api/resumeatsapi.ts", "store/atsAnalysisStore.ts", "_components/TargetRolePrompt.tsx", "store/resumeNavMemory.ts"]
+const LATER_MOVES = [pathOf("api", "resumeatsapi.ts"), "store/atsAnalysisStore.ts", "_components/TargetRolePrompt.tsx", "store/resumeNavMemory.ts"]
   .map((f) => join(ROOTS[1], f));
 // does a test file load one of the two modules' files at runtime? (AB#3690: mockWalkAB3690.walkTest, read from the TypeScript AST - full
 // mocks are not entered, partial mocks / automocks / vi.importActual are, mocks of test-side helpers that run count)

@@ -48,15 +48,15 @@ const SAME: Array<[string, Mod, Mod, string[]]> = [
 const L = "@/modules/foundation/logger/doors/logger";
 const REWRITTEN: Array<[string, string]> = [
   ["_hooks/useAdminNotifications.ts", `import { logger } from '${L}'`],
-  ["api/adminDashboardOverviewApi.ts", "import { httpClient } from '@/modules/foundation/http/doors/http';"],
-  ["api/adminSystemConfigApi.ts", `import logger from '${L}';`],
+  [pathOf("api", "adminDashboardOverviewApi.ts"), "import { httpClient } from '@/modules/foundation/http/doors/http';"],
+  [pathOf("api", "adminSystemConfigApi.ts"), `import logger from '${L}';`],
   ["api/adminAiUsageApi.ts", `import logger from '${L}';`],
-  ["api/adminAiSpendApi.ts", `import logger from '${L}';`],
-  ["api/adminDashboardOverviewApi.ts", `import logger from '${L}';`],
-  ["api/adminFeatureFlagsApi.ts", "import { httpClient } from '@/modules/foundation/http/doors/http';"],
-  ["api/adminFeatureFlagsApi.ts", `import logger from '${L}';`],
-  ["api/adminMonitoringApi.ts", "import { httpClient } from '@/modules/foundation/http/doors/http';"],
-  ["api/adminMonitoringApi.ts", `import logger from '${L}';`],
+  [pathOf("api", "adminAiSpendApi.ts"), `import logger from '${L}';`],
+  [pathOf("api", "adminDashboardOverviewApi.ts"), `import logger from '${L}';`],
+  [pathOf("api", "adminFeatureFlagsApi.ts"), "import { httpClient } from '@/modules/foundation/http/doors/http';"],
+  [pathOf("api", "adminFeatureFlagsApi.ts"), `import logger from '${L}';`],
+  [pathOf("api", "adminMonitoringApi.ts"), "import { httpClient } from '@/modules/foundation/http/doors/http';"],
+  [pathOf("api", "adminMonitoringApi.ts"), `import logger from '${L}';`],
   [pathOf("api", "adminNotificationsApi.ts"), "import { httpClient } from '@/modules/foundation/http/doors/http';"],
   [pathOf("api", "adminNotificationsApi.ts"), `import logger from '${L}';`],
   ["dashboard-overview/_components/RealtimeStats.tsx", "import Switch from '@/modules/foundation/ui/doors/Switch';"],
@@ -75,7 +75,7 @@ const REWRITTEN: Array<[string, string]> = [
   ["system-monitoring/hooks/useSystemMonitoring.ts", "} from '../../api/adminMonitoringApi'"],
   ["system-monitoring/hooks/useSystemMonitoring.ts", `import { logger } from '${L}'`],
   ["tickets/_components/TicketAttachments.tsx", `import { logger } from '${L}'`],
-  ["api/adminTicketApi.ts", `import logger from '${L}';`],
+  [pathOf("api", "adminTicketApi.ts"), `import logger from '${L}';`],
   ["tickets/_components/TicketAttachments.tsx", "import { TicketAttachmentInfo, downloadTicketAttachment } from '../../api/adminTicketApi'"],
 ];
 
