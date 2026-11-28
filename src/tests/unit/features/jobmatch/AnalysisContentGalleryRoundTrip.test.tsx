@@ -148,7 +148,9 @@ describe("draft write-through and section rollback", () => {
     vi.mocked(matcherEnhanceApply).mockReset().mockImplementation(() => new Promise((resolve) => { settle = resolve; }) as never);
     const view = render(<AnalysisContent {...props} />);
     fireEvent.click(screen.getByRole("button", { name: "Recommendations" }));
-    fireEvent.click(screen.getByRole("button", { name: "Apply Fix" }));
+    fireEvent.click(screen.getByRole("button", { name: "Open Fixes" }));
+    fireEvent.click(screen.getByRole("button", { name: "Review" }));
+    fireEvent.click(screen.getByRole("button", { name: "Apply to Resume" }));
     await waitFor(() => expect(matcherEnhanceApply).toHaveBeenCalled());
     view.unmount();
 

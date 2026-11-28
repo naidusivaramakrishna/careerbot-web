@@ -44,7 +44,7 @@ describe("results overview navigation", () => {
     render(<MatchResultsOverview matchResults={{data: {ats_score: 67}}} resumeName="Resume.pdf" jobDescriptionName="Role.txt" onDetails={onDetails} onBack={onBack}/>);
     expect(screen.getByText("Fair match")).toBeTruthy();
     expect(screen.getByText("Resume.pdf")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", {name: "View Detailed Analysis"}));
+    fireEvent.click(screen.getByRole("button", {name: "Detailed Analysis"}));
     expect(onDetails).toHaveBeenCalledOnce();
     fireEvent.click(screen.getByRole("button", {name: "Back to Job Match"}));
     expect(onBack).toHaveBeenCalledOnce();
@@ -78,9 +78,9 @@ describe("the View buttons open the report page, not a popup", () => {
     expect(onDetails).toHaveBeenCalledWith("resume");
   });
 
-  it("View Detailed Analysis passes no tab, so the caller's default (resume) applies", () => {
+  it("Detailed Analysis passes no tab, so the caller's default (resume) applies", () => {
     const onDetails = renderOverview();
-    fireEvent.click(screen.getByRole("button", {name: "View Detailed Analysis"}));
+    fireEvent.click(screen.getByRole("button", {name: "Detailed Analysis"}));
     expect(onDetails).toHaveBeenCalledOnce();
     expect(onDetails.mock.calls[0]).toEqual([]);
   });
@@ -189,5 +189,21 @@ describe("results after fixes in the detailed analysis (ADO 3021)", () => {
     const count = (label: string) => screen.getByText(label).closest("button")?.querySelector("strong")?.textContent;
     expect(count("Matched Keywords")).toBe("2");
     expect(count("Missing Keywords")).toBe("1");
+  });
+});
+
+describe("Next Step and the potential score", () => {
+  it("See Suggested Fixes opens the detailed analysis on its Actionable Fixes screen", () => {
+    const onDetails = vi.fn();
+    render(<MatchResultsOverview matchResults={{data: {ats_score: 67}}} resumeName="Resume.pdf" jobDescriptionName="Role.txt" onDetails={onDetails} onBack={vi.fn()}/>);
+    fireEvent.click(screen.getByRole("button", {name: "See Suggested Fixes"}));
+    expect(onDetails).toHaveBeenCalledWith("resume", {openFixes: true});
+  });
+
+  it("states the estimate from the penalties' total, and nothing when there is none", () => {
+    const {rerender} = render(<MatchResultsOverview matchResults={{data: {ats_score: 60, match_result: {Match_Penalties: {total_penalty: -12.4}}}}} resumeName="Resume.pdf" jobDescriptionName="Role.txt" onDetails={vi.fn()} onBack={vi.fn()}/>);
+    expect(screen.getByText(/Suggested fixes could raise this to an estimated 72%\./)).toBeTruthy();
+    rerender(<MatchResultsOverview matchResults={{data: {ats_score: 60, match_result: {Match_Penalties: {total_penalty: 0}}}}} resumeName="Resume.pdf" jobDescriptionName="Role.txt" onDetails={vi.fn()} onBack={vi.fn()}/>);
+    expect(screen.queryByText(/Suggested fixes could raise this/)).toBeNull();
   });
 });

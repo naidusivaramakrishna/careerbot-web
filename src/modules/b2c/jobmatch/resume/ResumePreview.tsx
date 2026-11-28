@@ -160,7 +160,7 @@ const ResumePreview: React.FC<ResumePreviewProps> = ({
           <div className="absolute inset-0 bg-white/90 flex items-center justify-center z-50 backdrop-blur-sm">
             <div className="flex flex-col items-center gap-3">
               <div className="animate-spin rounded-full h-10 w-10 border-4 border-[#2557A7] border-t-transparent" />
-              <p className="text-sm font-semibold text-slate-600">Updating resume…</p>
+              <p className="text-[13px] font-semibold text-[#64748B]">Updating resume…</p>
             </div>
           </div>
         )}
@@ -180,13 +180,13 @@ const ResumePreview: React.FC<ResumePreviewProps> = ({
 
   if (pdfError) {
     return (
-      <div className="h-full bg-[#FEF3F2] border border-[#B20C0C26] rounded-lg p-6 flex flex-col items-center justify-center">
+      <div className="h-full bg-[#FEF2F2] border border-[#FECACA] rounded-[10px] p-6 flex flex-col items-center justify-center">
         <div className="text-center">
-          <svg className="w-12 h-12 text-[#B42318] mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg className="w-12 h-12 text-[#B91C1C] mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4v.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
           </svg>
-          <p className="text-[#B42318] font-semibold mb-2">Error Loading Resume</p>
-          <p className="text-[#B42318] text-sm">{pdfError}</p>
+          <p className="text-[#B91C1C] font-semibold mb-2">Error Loading Resume</p>
+          <p className="text-[#B91C1C] text-sm">{pdfError}</p>
         </div>
       </div>
     );
@@ -194,18 +194,18 @@ const ResumePreview: React.FC<ResumePreviewProps> = ({
 
   if (docxError && isDocx && !pdfBlobUrl && !parsedData) {
     return (
-      <div className="h-full bg-white border border-amber-200 rounded-lg p-6 flex flex-col items-center justify-center">
+      <div className="h-full bg-white border border-[#FEF3C7] rounded-[10px] p-6 flex flex-col items-center justify-center">
         <div className="text-center">
-          <svg className="w-12 h-12 text-amber-600 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg className="w-12 h-12 text-[#B45309] mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4v.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
           </svg>
-          <p className="text-amber-800 font-semibold mb-2">DOCX Preview Limited</p>
-          <p className="text-amber-700 text-sm mb-4">{docxError}</p>
+          <p className="text-[#92400E] font-semibold mb-2">DOCX Preview Limited</p>
+          <p className="text-[#B45309] text-sm mb-4">{docxError}</p>
           {onRegenerate && (
             <button
               type="button"
               onClick={onRegenerate}
-              className="px-4 py-2 bg-[#2557A7] text-white rounded-lg hover:bg-[#1F4E98] text-sm font-medium transition-colors"
+              className="min-h-10 px-5 py-[9px] bg-[#2557A7] text-white rounded-lg hover:bg-[#1D4A91] text-[14px] font-bold transition-colors"
             >
               Convert & Update Resume
             </button>
@@ -224,8 +224,8 @@ const ResumePreview: React.FC<ResumePreviewProps> = ({
       <div className="h-full flex items-center justify-center">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-4 border-[#2557A7] border-t-transparent mx-auto mb-4" />
-          <p className="text-gray-600 font-medium">Loading resume preview...</p>
-          <p className="text-sm text-gray-600 mt-2">
+          <p className="text-[#64748B] font-semibold">Loading resume preview...</p>
+          <p className="text-[13px] text-[#64748B] mt-2">
             Please wait while we fetch your resume
           </p>
         </div>
@@ -263,8 +263,8 @@ const ResumePreview: React.FC<ResumePreviewProps> = ({
     previewContent = (
       <div className="h-full flex items-center justify-center">
         <div className="text-center">
-          <p className="text-gray-600 font-medium">No preview available</p>
-          <p className="text-sm text-gray-600 mt-2">
+          <p className="text-[#64748B] font-semibold">No preview available</p>
+          <p className="text-[13px] text-[#64748B] mt-2">
             Resume data could not be loaded
           </p>
         </div>
@@ -273,12 +273,12 @@ const ResumePreview: React.FC<ResumePreviewProps> = ({
   }
 
   return (
-    <div className="relative h-full bg-linear-to-br from-white to-[#F8FAFC] rounded-lg overflow-hidden border border-[#F2F4F7]">
+    <div className="relative h-full bg-linear-to-br from-white to-[#F8FAFC] rounded-[10px] overflow-hidden border border-[#E2E8F0]">
       {isUpdating && (
         <div className="absolute inset-0 bg-white/90 flex items-center justify-center z-50">
           <div className="flex flex-col items-center gap-3">
             <div className="animate-spin rounded-full h-12 w-12 border-4 border-[#2557A7] border-t-transparent" />
-            <p className="text-sm font-semibold text-slate-600">
+            <p className="text-[13px] font-semibold text-[#64748B]">
               Updating resume...
             </p>
           </div>
