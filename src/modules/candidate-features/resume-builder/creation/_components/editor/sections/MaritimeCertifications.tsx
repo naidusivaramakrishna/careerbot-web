@@ -10,6 +10,8 @@ import { deleteResumeSectionItem } from "@/modules/candidate-features/resume-cor
 import { deleteSectionItemFromEnhancedResume } from "@/modules/candidate-features/enhancer/doors/enhancerApi";
 import { waitForSectionAutosaveBeforeDelete } from "../../../_utils/sectionDeleteGuard";
 import { useSearchParams } from "next/navigation";
+import { useOpenEntry } from "../../../_hooks/useOpenEntry";
+import { hasEntryContent } from "@/modules/candidate-features/resume-core/doors/blankEntries";
 
 interface MaritimeCertEntry {
   certificateType: string;
@@ -44,9 +46,7 @@ const MaritimeCertifications: React.FC = () => {
   const containerRef = useRef<HTMLDivElement>(null);
   const formScrollRef = useRef<HTMLDivElement>(null);
 
-  const hasValidData = (entry: MaritimeCertEntry): boolean => {
-    return !!(entry.certificateType || entry.issuingAuthority);
-  };
+  const hasValidData = (entry: MaritimeCertEntry): boolean => hasEntryContent(entry);
 
   const [savedEntries, setSavedEntries] = useState<MaritimeCertEntry[]>(() => {
     if (resumeData.maritimeCertifications && resumeData.maritimeCertifications.length) {
@@ -176,6 +176,9 @@ const MaritimeCertifications: React.FC = () => {
     setEditingEntries([entryToEdit]);
   };
 
+
+  // A pencil in the editor list opens that entry, as in the other entry editors
+  useOpenEntry("Maritime Certifications", savedEntries.length, editEntry, addNewEntry);
 
   return (
     <div ref={containerRef} className="flex flex-col gap-6 ml-6 mt-3">

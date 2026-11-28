@@ -1,6 +1,7 @@
 "use client";
 import { entriesWithEditingInPlace } from "../../../_utils/entryOrder";
-import React, { useRef, useEffect, useState } from "react";
+import React, { useContext, useRef, useEffect, useState } from "react";
+import { InlineEditorContext } from "../InlineEditorContext";
 import { useResume } from "../../../_context/ResumeContext";
 import { useAISuggestions } from "../../../_hooks/useAISuggestions";
 import { useValidation } from "../../../_hooks/useValidation";
@@ -27,6 +28,7 @@ import { waitForSectionAutosaveBeforeDelete } from "../../../_utils/sectionDelet
 import { useSearchParams } from "next/navigation";
 import { appendSuggestionBullet } from '../../../_lib/appendSuggestionBullet';
 import GeneratingLabel from "../GeneratingLabel";
+import { hasEntryContent } from "@/modules/candidate-features/resume-core/doors/blankEntries";
 
 interface InterestEntry {
   name: string;
@@ -67,6 +69,8 @@ const ToolbarButton: React.FC<ToolbarButtonProps> = ({ onClick, title, icon, isA
 
 const Interests: React.FC = () => {
   const { resumeData, setResumeData } = useResume();
+  // In the builder the description is edited bullet by bullet in the editor list
+  const bulletsInList = useContext(InlineEditorContext)?.bulletsInList === true;
   const searchParams = useSearchParams();
   const isEnhancedResume = searchParams.get("source") === "enhanced";
   const {
@@ -87,9 +91,7 @@ const Interests: React.FC = () => {
   const descriptionRefs = useRef<(HTMLDivElement | null)[]>([]);
   const formScrollRef = useRef<HTMLDivElement>(null);
 
-  const hasValidData = (entry: InterestEntry): boolean => {
-    return !!(entry.name || entry.description);
-  };
+  const hasValidData = (entry: InterestEntry): boolean => hasEntryContent(entry);
 
   const [savedEntries, setSavedEntries] = useState<InterestEntry[]>(() => {
     if (resumeData.interests && resumeData.interests.length) {
@@ -117,7 +119,8 @@ const Interests: React.FC = () => {
         const globalIndex = savedEntries.length + editIndex;
         const isValid = validateRequired("interest", globalIndex, {
           name: interest.name,
-          description: visibleText(interest.description),
+          // Typed in the editor list, where there is no box here to fill it in
+          ...(bulletsInList ? {} : { description: visibleText(interest.description) }),
         });
         if (!isValid) allValid = false;
       });
@@ -132,7 +135,9 @@ const Interests: React.FC = () => {
     const handleOpenEntry = (e: OpenEntryEvent) => {
       if (e.detail.section !== "Interests") return;
       const idx = e.detail.entryIndex;
-      if (idx >= 0 && idx < savedEntries.length) editEntry(idx);
+      // -1: "Add" in the editor list, a blank form
+      if (idx === -1) addNewEntry();
+      else if (idx >= 0 && idx < savedEntries.length) editEntry(idx);
     };
     window.addEventListener("resume-open-entry", handleOpenEntry as EventListener);
     return () => window.removeEventListener("resume-open-entry", handleOpenEntry as EventListener);
@@ -406,7 +411,7 @@ Master blockchain technologies and distributed systems architecture, contributin
         }
       }
     });
-  }, [editingEntries]);
+  }, [editingEntries, bulletsInList]);
 
   const categories = [
     "Technology",
@@ -543,6 +548,7 @@ Master blockchain technologies and distributed systems architecture, contributin
                     </div>
 
                     {/* Description */}
+                    {!bulletsInList && (
                     <div ref={(el) => { descriptionRefs.current[editIndex] = el; }} className="flex flex-col gap-1 relative">
                       <div className="flex justify-between items-center">
                         <label className="text-sm font-semibold text-gray-700">
@@ -589,6 +595,7 @@ Master blockchain technologies and distributed systems architecture, contributin
                         </span>
                       )}
                     </div>
+                    )}
                   </div>
                 );
               })}

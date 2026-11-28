@@ -12,6 +12,7 @@ import { deleteSectionItemFromEnhancedResume } from "@/modules/candidate-feature
 import { waitForSectionAutosaveBeforeDelete } from "../../../_utils/sectionDeleteGuard";
 import { useSearchParams } from "next/navigation";
 import SectionTipsPanel from "../SectionTipsPanel";
+import { hasEntryContent } from "@/modules/candidate-features/resume-core/doors/blankEntries";
 
 interface LanguageEntry {
   name: string;
@@ -46,9 +47,7 @@ const Languages: React.FC = () => {
   // that partial save became the new "enhanced_sections" source of truth
   // (see ResumeContext's enhanced_sections-wins merge), permanently masking
   // the rest of the originally-parsed languages behind the one that survived.
-  const hasValidData = (entry: LanguageEntry): boolean => {
-    return !!entry.name;
-  };
+  const hasValidData = (entry: LanguageEntry): boolean => hasEntryContent(entry);
 
   const [savedEntries, setSavedEntries] = useState<LanguageEntry[]>(() => {
     if (resumeData.languages && resumeData.languages.length) {
@@ -91,7 +90,9 @@ const Languages: React.FC = () => {
     const handleOpenEntry = (e: OpenEntryEvent) => {
       if (e.detail.section !== "Languages") return;
       const idx = e.detail.entryIndex;
-      if (idx >= 0 && idx < savedEntries.length) {
+      // -1: "Add" in the editor list, a blank form
+      if (idx === -1) addNewEntry();
+      else if (idx >= 0 && idx < savedEntries.length) {
         editEntry(idx);
       }
     };

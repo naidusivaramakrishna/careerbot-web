@@ -1,4 +1,5 @@
-import React, { useRef, useEffect, useState } from "react";
+import React, { useContext, useRef, useEffect, useState } from "react";
+import { InlineEditorContext } from "../InlineEditorContext";
 import { entriesWithEditingInPlace } from "../../../_utils/entryOrder";
 import { useResume } from "../../../_context/ResumeContext";
 import { adoptResumeEntries, adoptResumeEntriesAroundOpenForm, entriesAfterReload, formHasDraft, mergeEdits } from "../../../_utils/adoptResumeEntries";
@@ -31,6 +32,7 @@ import { waitForSectionAutosaveBeforeDelete } from "../../../_utils/sectionDelet
 import { useSearchParams } from "next/navigation";
 import { appendSuggestionBullet } from '../../../_lib/appendSuggestionBullet';
 import GeneratingLabel from "../GeneratingLabel";
+import { hasEntryContent } from "@/modules/candidate-features/resume-core/doors/blankEntries";
 
 interface ProjectEntry {
   title: string;
@@ -83,6 +85,8 @@ const Projects: React.FC<{ onDraftChange?: (hasDraft: boolean) => void }> = ({ o
   const { resumeData, setResumeData, serverReloadVersion } = useResume();
   const searchParams = useSearchParams();
   const isEnhancedResume = searchParams.get("source") === "enhanced";
+  // In the builder the description is edited bullet by bullet in the list under the form
+  const bulletsInList = useContext(InlineEditorContext)?.bulletsInList === true;
   const {
     loadingIndex,
     suggestions,
@@ -112,15 +116,7 @@ const Projects: React.FC<{ onDraftChange?: (hasDraft: boolean) => void }> = ({ o
   const descriptionRefs = useRef<(HTMLDivElement | null)[]>([]);
   const formScrollRef = useRef<HTMLDivElement>(null);
 
-  const hasValidData = (entry: ProjectEntry): boolean => {
-    return !!(
-      entry.title ||
-      entry.description ||
-      entry.technologies.length > 0 ||
-      entry.startDate ||
-      entry.endDate
-    );
-  };
+  const hasValidData = (entry: ProjectEntry): boolean => hasEntryContent(entry);
 
   // The resume's entries as this editor lists them: the ones with content.
   const savedFromResume = (entries: ProjectEntry[] | undefined): ProjectEntry[] => (entries ?? []).filter(hasValidData);
@@ -159,7 +155,9 @@ const Projects: React.FC<{ onDraftChange?: (hasDraft: boolean) => void }> = ({ o
     const handleOpenEntry = (e: OpenEntryEvent) => {
       if (e.detail.section !== "Projects") return;
       const idx = e.detail.entryIndex;
-      if (idx >= 0 && idx < savedEntries.length) {
+      // -1: "Add" in the editor list, a blank form
+      if (idx === -1) addNewEntry();
+      else if (idx >= 0 && idx < savedEntries.length) {
         editEntry(idx);
       }
     };
@@ -496,7 +494,7 @@ Engineered machine learning recommendation system using Python and TensorFlow th
         }
       }
     });
-  }, [editingEntries]);
+  }, [editingEntries, bulletsInList]);
 
   return (
     <div ref={containerRef} className="flex flex-col gap-6 ml-6 mt-3">
@@ -703,6 +701,7 @@ Engineered machine learning recommendation system using Python and TensorFlow th
                     </div>
 
                     {/* Description */}
+                    {!bulletsInList && (
                     <div ref={(el) => { descriptionRefs.current[editIndex] = el; }} className="flex flex-col gap-1 relative">
                       <div className="flex justify-between items-center">
                         <label className="text-sm font-semibold text-gray-700">
@@ -747,6 +746,7 @@ Engineered machine learning recommendation system using Python and TensorFlow th
                         />
                       </div>
                     </div>
+                    )}
                   </div>
                 );
               })}

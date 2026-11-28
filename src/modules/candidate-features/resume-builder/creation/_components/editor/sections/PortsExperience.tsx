@@ -10,6 +10,8 @@ import { deleteResumeSectionItem } from "@/modules/candidate-features/resume-cor
 import { deleteSectionItemFromEnhancedResume } from "@/modules/candidate-features/enhancer/doors/enhancerApi";
 import { waitForSectionAutosaveBeforeDelete } from "../../../_utils/sectionDeleteGuard";
 import { useSearchParams } from "next/navigation";
+import { useOpenEntry } from "../../../_hooks/useOpenEntry";
+import { hasEntryContent } from "@/modules/candidate-features/resume-core/doors/blankEntries";
 
 interface PortEntry {
   portName: string;
@@ -38,9 +40,7 @@ const PortsExperience: React.FC = () => {
   const containerRef = useRef<HTMLDivElement>(null);
   const formScrollRef = useRef<HTMLDivElement>(null);
 
-  const hasValidData = (entry: PortEntry): boolean => {
-    return !!(entry.portName || entry.region);
-  };
+  const hasValidData = (entry: PortEntry): boolean => hasEntryContent(entry);
 
   const [savedEntries, setSavedEntries] = useState<PortEntry[]>(() => {
     if (resumeData.portsExperience && resumeData.portsExperience.length) {
@@ -169,6 +169,9 @@ const PortsExperience: React.FC = () => {
     setSavedEntries(updatedSaved);
     setEditingEntries([entryToEdit]);
   };
+
+  // A pencil in the editor list opens that entry, as in the other entry editors
+  useOpenEntry("Ports Experience", savedEntries.length, editEntry, addNewEntry);
 
   return (
     <div ref={containerRef} className="flex flex-col gap-6 ml-6 mt-3">
