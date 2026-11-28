@@ -2,7 +2,7 @@
 
 import React from 'react';
 
-import Header from '@/components/layout/Header';
+import Header from '@/app/_wiring/CollegeHeader';
 import { InstitutionApiError } from '@/modules/college/institution/api/institutionApi';
 import { Alert, AlertDescription } from '@/modules/foundation/ui/Alert';
 import { CLAIM_REFUSAL_MESSAGES } from '@/modules/college/institution/lib/institutionMessages';

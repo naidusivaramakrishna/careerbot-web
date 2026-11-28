@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import "@/app/globals.css";
 
 const CoverLetterDashboardShell = dynamic(
-  () => import("./_components/CoverLetterDashboardShell"),
+  () => import("@/app/_wiring/CoverLetterShell"),
   { ssr: false }
 );
 

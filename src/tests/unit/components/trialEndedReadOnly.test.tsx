@@ -27,7 +27,7 @@ vi.mock('@/modules/college/institution/context/InstitutionContext', async (impor
 });
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
-vi.mock('@/components/layout/Header', () => ({ default: () => null }));
+vi.mock('@/app/_wiring/CollegeHeader', () => ({ default: () => null }));
 
 import {
   claimWithInviteCode,

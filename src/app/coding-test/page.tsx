@@ -10,7 +10,7 @@ import { fetchProblems } from '@/modules/assessment-runner/coding/api';
 import { fetchProblemsAnnotated, fetchQuota } from '@/modules/assessment-runner/coding/gradingApi';
 import type { CodingTestLanguage, ProblemWithStatus, QuotaResponse } from '@/modules/assessment-runner/coding/types';
 import OnboardingModal from '@/modules/assessment-runner/kit/OnboardingModal';
-import ClientLayout from '@/app/(user)/dashboard/ClientLayout';
+import ClientLayout from '@/app/_wiring/DashboardClientLayout';
 import { useDashboard } from '@/modules/b2c/dashboard/DashboardContext';
 
 const ONBOARDING_KEY = 'coding_test_onboarded';

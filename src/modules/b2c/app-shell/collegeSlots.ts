@@ -6,7 +6,7 @@
  * For a college member the logged-in Header and Sidebar show college parts: "Provided by <college>" instead of the plan + credits panel,
  * the college identity bar, the "My College" nav group, and no menu item the college switched off. That is college feature code
  * (membership, college session, institution API), which b2c code may not import (wall W4). So the app layer fills these slots
- * (src/components/layout/headerCollegeRegistrations.ts and sidebarCollegeRegistrations.ts, loaded by the old-path bridges of the Header,
+ * (src/components/layout/headerCollegeRegistrations.ts and sidebarCollegeRegistrations.ts, loaded by the src/app/_wiring files of the Header,
  * the Sidebar and the two module layouts that render them), and the shell calls each hook below at the very place it called the college
  * hook before: same call order, same arguments, same returned value.
  *

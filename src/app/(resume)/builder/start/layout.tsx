@@ -1,6 +1,6 @@
 // import "../../../globals.css";
-// import Sidebar from "../../../../components/layout/Sidebar";
-// import Header from "../../../../components/layout/Header";
+// import Sidebar from "@/app/_wiring/CollegeSidebar";
+// import Header from "@/app/_wiring/CollegeHeader";
 // import { Montserrat } from "next/font/google";
 
 // const montserrat = Montserrat({
@@ -31,8 +31,8 @@
 "use client";
 
 import "../../../globals.css";
-import Sidebar from "../../../../components/layout/Sidebar";
-import Header from "../../../../components/layout/Header";
+import Sidebar from "@/app/_wiring/CollegeSidebar";
+import Header from "@/app/_wiring/CollegeHeader";
 import { ResumeProvider } from "@/modules/candidate-features/resume-builder/creation/_context/ResumeContext";
 import { DashboardProvider } from "@/modules/b2c/dashboard/DashboardContext";
 
