@@ -472,11 +472,16 @@ describe("Overview: URL follows the screen", () => {
 });
 
 describe("Overview: a saved resume the parser no longer has", () => {
-  const SAVED = JSON.stringify([{ id: "resume-old", name: "Old.pdf", updatedAt: null, sizeBytes: null }, { id: "r2", name: "Other.pdf", updatedAt: null, sizeBytes: null }]);
-  const savedIds = () => (JSON.parse(localStorage.getItem("jm_savedResumes") || "[]") as { id: string }[]).map(r => r.id);
+  // Stored with the generation it was written for; savedResumes.ts reads only a list of the current generation.
+  const SAVED_ROWS = [{ id: "resume-old", name: "Old.pdf", updatedAt: null, sizeBytes: null }, { id: "r2", name: "Other.pdf", updatedAt: null, sizeBytes: null }];
+  const generation = () => localStorage.getItem("jm_savedResumesCleared") ?? "";
+  const savedIds = () => {
+    const stored = JSON.parse(localStorage.getItem("jm_savedResumes") || "{}") as { generation?: string; items?: { id: string }[] };
+    return stored.generation === generation() ? (stored.items ?? []).map(r => r.id) : [];
+  };
   const failed = (status: number) => Object.assign(new Error(`Request failed with status code ${status}`), { status });
 
-  beforeEach(() => { localStorage.setItem("jm_savedResumes", SAVED); });
+  beforeEach(() => { localStorage.setItem("jm_savedResumes", JSON.stringify({ generation: generation(), items: SAVED_ROWS })); });
   afterEach(() => { localStorage.removeItem("jm_savedResumes"); });
 
   it("drops it from the saved list and returns to the resume step when the analysis then fails", async () => {
@@ -520,7 +525,11 @@ describe("Overview: a saved resume the parser no longer has", () => {
 });
 
 describe("Overview: the account changes while an uploaded resume is parsing", () => {
-  const savedIds = () => (JSON.parse(localStorage.getItem("jm_savedResumes") || "[]") as { id: string }[]).map(r => r.id);
+  // What the saved list shows: a list stored for an earlier generation (from before a clear) is not read.
+  const savedIds = () => {
+    const stored = JSON.parse(localStorage.getItem("jm_savedResumes") || "{}") as { generation?: string; items?: { id: string }[] };
+    return stored.generation === (localStorage.getItem("jm_savedResumesCleared") ?? "") ? (stored.items ?? []).map(r => r.id) : [];
+  };
   afterEach(() => { localStorage.removeItem("jm_savedResumes"); localStorage.removeItem("token_last_refreshed_at"); });
 
   // Same flow as "replacing the resume from an extension session"; `during` runs while parseResume is pending.

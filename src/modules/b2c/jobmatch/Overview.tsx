@@ -513,9 +513,10 @@ const Overview = ({ sessionId }: { sessionId?: string }) => {
     try {
       const clearMarkBeforeParse = savedResumesClearMark();
       const { resume_id, fullResumeData, resumeNotFound } = await resolveResumeForMatch(uploadedFile, sessionResumeId, setProcessingStage);
-      // Keep the parsed upload so it can be picked from "Your saved resumes" next time -- unless a sign-in or sign-out
-      // (here or in another tab) cleared the list while it parsed: it would put this account's resume in the next one's.
-      if (uploadedFile && savedResumesClearMark() === clearMarkBeforeParse) rememberParsedResume({ id: resume_id, name: uploadedFile.name, sizeBytes: uploadedFile.size });
+      // Keep the parsed upload so it can be picked from "Your saved resumes" next time. It is saved for the list as it
+      // was before the parse: a sign-in or sign-out (here or in another tab) that cleared the list meanwhile, or that
+      // clears it while this is written, leaves the row out of the next account's list.
+      if (uploadedFile) rememberParsedResume({ id: resume_id, name: uploadedFile.name, sizeBytes: uploadedFile.size }, clearMarkBeforeParse);
 
       setProcessingStage("matching");
 

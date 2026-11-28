@@ -29,6 +29,16 @@ export function jobMatchSavedResumesClearMark(): string {
   return `${clearsInThisTab}:${mark ?? ""}`;
 }
 
+/**
+ * The part of a clear mark every tab shares: the stored value, without this tab's own count. The list is stored
+ * together with the generation it was written for and counts only while that is still the current one. A clear and a
+ * write in two tabs cannot be made one step, so nothing depends on their order: whenever the write lands, a list from
+ * before the clear carries the old generation and is ignored.
+ */
+export function jobMatchSavedResumesGenerationOf(clearMark: string): string {
+  return clearMark.slice(clearMark.indexOf(":") + 1);
+}
+
 /** Removes Job Match's saved-resumes list from localStorage. */
 export function clearJobMatchSavedResumes(): void {
   clearsInThisTab += 1;
@@ -42,6 +52,7 @@ export function clearJobMatchSavedResumes(): void {
   try {
     window.localStorage.setItem(CLEARED_MARK_KEY, `${Date.now()}-${Math.random().toString(36).slice(2)}`);
   } catch {
-    // storage full or blocked: only this tab's count moves
+    // Storage full: removing the mark still changes the generation (unless nothing was ever cleared here).
+    try { window.localStorage.removeItem(CLEARED_MARK_KEY); } catch { /* blocked: only this tab's count moves */ }
   }
 }

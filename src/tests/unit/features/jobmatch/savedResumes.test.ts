@@ -32,8 +32,72 @@ describe("Job Match saved resumes (browser list)", () => {
   it("ignores stored data that is not a valid list", async () => {
     window.localStorage.setItem(SAVED_RESUMES_KEY, "{broken");
     expect(await loadSavedResumes()).toEqual([]);
-    window.localStorage.setItem(SAVED_RESUMES_KEY, JSON.stringify([{ id: 5 }, null, { id: "ok", name: "Ok.pdf" }]));
+    window.localStorage.setItem(SAVED_RESUMES_KEY, JSON.stringify({ generation: "", items: [{ id: 5 }, null, { id: "ok", name: "Ok.pdf" }] }));
     expect((await loadSavedResumes()).map(r => r.id)).toEqual(["ok"]);
+  });
+});
+
+// A clear in one tab and a write in another cannot be made one step. The list is stored with the generation it was
+// written for, so the order of the two does not matter.
+describe("Job Match saved resumes: a clear in another tab while a resume is being saved", () => {
+  const otherTab = async () => {
+    vi.resetModules();
+    return import("@/modules/foundation/session");
+  };
+  /** Runs `step` once, on the first localStorage call of the given kind for the given key. */
+  const during = (method: "getItem" | "setItem", key: string, step: () => void) => {
+    const storage = window.localStorage;
+    const real = storage[method].bind(storage) as (...a: unknown[]) => unknown;
+    let done = false;
+    const spy = vi.spyOn(storage, method).mockImplementation(((...args: unknown[]) => {
+      if (!done && args[0] === key) { done = true; step(); }
+      return real(...args);
+    }) as never);
+    return () => { spy.mockRestore(); return done; };
+  };
+
+  it("a clear that lands after the mark was checked, just before the write, still keeps the row out", async () => {
+    const other = await otherTab();
+    const since = savedResumesClearMark();
+    // rememberParsedResume has compared the mark and read the list; the other tab signs out; then the write happens.
+    const restore = during("setItem", SAVED_RESUMES_KEY, () => other.clearJobMatchSavedResumes());
+    rememberParsedResume({ id: "r1", name: "Previous_Account.pdf" }, since);
+    expect(restore()).toBe(true);
+    expect(window.localStorage.getItem(SAVED_RESUMES_KEY)).not.toBeNull(); // the late write did land
+    expect(await loadSavedResumes()).toEqual([]);
+    expect(window.localStorage.getItem(SAVED_RESUMES_KEY)).toBeNull(); // and is not kept on the device
+  });
+
+  it("a write that lands between the clear's removal and its mark update is not listed either", async () => {
+    const other = await otherTab();
+    const since = savedResumesClearMark();
+    // The other tab has removed the list and is about to set its mark; this tab's parse finishes right then.
+    const restore = during("setItem", "jm_savedResumesCleared", () => rememberParsedResume({ id: "r1", name: "Previous_Account.pdf" }, since));
+    other.clearJobMatchSavedResumes();
+    expect(restore()).toBe(true);
+    expect(await loadSavedResumes()).toEqual([]);
+  });
+
+  it("a clear before the parse finished: nothing is written", async () => {
+    const since = savedResumesClearMark();
+    (await otherTab()).clearJobMatchSavedResumes();
+    rememberParsedResume({ id: "r1", name: "Previous_Account.pdf" }, since);
+    expect(window.localStorage.getItem(SAVED_RESUMES_KEY)).toBeNull();
+  });
+
+  it("the next account's own resumes are listed after the clear (control)", async () => {
+    rememberParsedResume({ id: "r1", name: "Previous_Account.pdf" });
+    (await otherTab()).clearJobMatchSavedResumes();
+    const since = savedResumesClearMark();
+    rememberParsedResume({ id: "r2", name: "Next_Account.pdf" }, since);
+    expect((await loadSavedResumes()).map(r => r.id)).toEqual(["r2"]);
+  });
+
+  it("with no clear, a resume saved with its mark is listed with the earlier ones (control)", async () => {
+    rememberParsedResume({ id: "r1", name: "A.pdf" });
+    const since = savedResumesClearMark();
+    rememberParsedResume({ id: "r2", name: "B.pdf" }, since);
+    expect((await loadSavedResumes()).map(r => r.id)).toEqual(["r2", "r1"]);
   });
 });
 
