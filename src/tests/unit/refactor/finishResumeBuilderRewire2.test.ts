@@ -101,7 +101,9 @@ const runtimeNames = (file: string, spec: string): string[] => {
 // [old specifier, the '@/' module id the new specifier loads, runtime names the rewritten imports take from it]
 const PAIRS: Array<[string, string, string[]]> = (() => {
   const m = new Map<string, Set<string>>();
-  for (const r of ROWS) {
+  // Stage 5 S1 (AB#4011) deleted the ResumeGPTTab leaf with its bridge and its import line in ResumeSide: a row whose leaf is gone has
+  // no module left to compare (its other checks read the leaf's text from git history, stage5Deleted.ts)
+  for (const r of ROWS.filter((x) => !isStage5Deleted(leafOf(x)))) {
     const target = r.newSpec.startsWith(".") ? alias(resolveFile(r.file, r.newSpec)) : r.newSpec;
     const key = `${r.oldSpec}\n${target}`;
     const names = m.get(key) ?? new Set<string>();
@@ -154,7 +156,7 @@ const LEAF_MOCKERS: Record<string, string[]> = {
   [`${M}resume-builder/careerLevelDetection`]: [PREVIEW[0], PREVIEW[2], PREVIEW[3], REGION],
   [`${M}resume-builder/creation/_components/ResumeRegionSelect`]: [PREVIEW[1], `${RBE}ResumeBuilderPage.test.tsx`],
   [`${M}resume-builder/creation/_components/aiReview/AIReviewTab`]: SIDE,
-  [`${M}resume-builder/creation/_components/resumeGPT/ResumeGPTTab`]: SIDE,
+  // Stage 5 S1 (AB#4011): the ResumeGPTTab leaf is deleted, so its 5 SIDE mocks are gone (a mock of a deleted path replaces nothing)
   [`${M}resume-builder/creation/_components/resumeSidebar/Tabs`]: SIDE,
   [`${M}resume-builder/creation/_components/editor/CustomSectionEditor`]: ["EditorTab.inlineFocus", "EditorTab.reloadKeepsDraft",
     "EditorTab.saveTickRule", "hiddenSectionContent", "sectionCompletionCircle", "sectionDeleteAndProgress"].map((n) => `${RBE}${n}.test.tsx`),
@@ -371,7 +373,7 @@ describe("finish candidate-features/resume-builder import rewire, pass 2 (AB#371
   });
 
   it("the repointed tests mock the leaves (exact files per leaf)", () => {
-    expect(Object.keys(LEAF_MOCKERS)).toHaveLength(27);
+    expect(Object.keys(LEAF_MOCKERS)).toHaveLength(26); // 27 before Stage 5 S1 (AB#4011) deleted the ResumeGPTTab leaf
     // AB#3850 sync 1126b: + the develop2 #636 tests repointed to each leaf (syncAB3850.ts)
     for (const [leaf, files] of Object.entries(LEAF_MOCKERS)) expect(mockers(leaf), leaf).toEqual(withSyncMockersAB3850(leaf, files));
   });

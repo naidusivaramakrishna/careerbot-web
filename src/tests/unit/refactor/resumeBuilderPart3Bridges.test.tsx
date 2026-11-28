@@ -10,6 +10,8 @@
  * Part 6 (AB#3665) moved the real ResumeContext.tsx to the shim's module path and deleted the shim; every ResumeContext vi.mock now targets
  * the leaf (resumeBuilderPart6Bridges.test.tsx). The checks below follow that state.
  * The rows of the 6 bridges deleted in Stage 5 D1a are gone; the 11 editor/job/Header bridges were deleted in Stage 5 D2a (AB#3970): their rows keep the leaf checks only.
+ * Stage 5 S1 (AB#4011) deleted the unreachable ResumeGPT tab (ResumeGPTTab, MessageBubble, SectionButtons, 15 forms): leaves and bridges,
+ * so their 18 rows are gone.
  */
 import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
@@ -20,24 +22,6 @@ import { dirname, join, normalize } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { undoAB3663 } from "./resumeBuilderRewireAB3663";
-import * as oldResumeGPTTab from "@/app/(resume)/builder/creation/_components/resumeGPT/ResumeGPTTab";
-import * as oldMessageBubble from "@/app/(resume)/builder/creation/_components/resumeGPT/MessageBubble";
-import * as oldSectionButtons from "@/app/(resume)/builder/creation/_components/resumeGPT/SectionButtons";
-import * as oldAchievementForm from "@/app/(resume)/builder/creation/_components/resumeGPT/forms/AchievementForm";
-import * as oldAwardForm from "@/app/(resume)/builder/creation/_components/resumeGPT/forms/AwardForm";
-import * as oldCertificationForm from "@/app/(resume)/builder/creation/_components/resumeGPT/forms/CertificationForm";
-import * as oldEducationForm from "@/app/(resume)/builder/creation/_components/resumeGPT/forms/EducationForm";
-import * as oldHobbiesForm from "@/app/(resume)/builder/creation/_components/resumeGPT/forms/HobbiesForm";
-import * as oldInterestsForm from "@/app/(resume)/builder/creation/_components/resumeGPT/forms/InterestsForm";
-import * as oldInternshipForm from "@/app/(resume)/builder/creation/_components/resumeGPT/forms/InternshipForm";
-import * as oldLanguagesForm from "@/app/(resume)/builder/creation/_components/resumeGPT/forms/LanguagesForm";
-import * as oldProfessionalSummaryForm from "@/app/(resume)/builder/creation/_components/resumeGPT/forms/ProfessionalSummaryForm";
-import * as oldProjectForm from "@/app/(resume)/builder/creation/_components/resumeGPT/forms/ProjectForm";
-import * as oldPublicationsForm from "@/app/(resume)/builder/creation/_components/resumeGPT/forms/PublicationsForm";
-import * as oldReferenceForm from "@/app/(resume)/builder/creation/_components/resumeGPT/forms/ReferenceForm";
-import * as oldSkillsForm from "@/app/(resume)/builder/creation/_components/resumeGPT/forms/SkillsForm";
-import * as oldVolunteeringForm from "@/app/(resume)/builder/creation/_components/resumeGPT/forms/VolunteeringForm";
-import * as oldWorkExperienceForm from "@/app/(resume)/builder/creation/_components/resumeGPT/forms/WorkExperienceForm";
 
 import * as newAISuggestions from "@/modules/candidate-features/resume-builder/creation/_components/editor/AISuggestions";
 import * as newAutocompleteInput from "@/modules/candidate-features/resume-builder/creation/_components/editor/AutocompleteInput";
@@ -47,24 +31,6 @@ import * as newInlineEditorContext from "@/modules/candidate-features/resume-bui
 import * as newSectionItem from "@/modules/candidate-features/resume-builder/creation/_components/editor/SectionItem";
 import * as newSectionTipsPanel from "@/modules/candidate-features/resume-builder/creation/_components/editor/SectionTipsPanel";
 import * as newTechnologyChipsInput from "@/modules/candidate-features/resume-builder/creation/_components/editor/TechnologyChipsInput";
-import * as newResumeGPTTab from "@/modules/candidate-features/resume-builder/creation/_components/resumeGPT/ResumeGPTTab";
-import * as newMessageBubble from "@/modules/candidate-features/resume-builder/creation/_components/resumeGPT/MessageBubble";
-import * as newSectionButtons from "@/modules/candidate-features/resume-builder/creation/_components/resumeGPT/SectionButtons";
-import * as newAchievementForm from "@/modules/candidate-features/resume-builder/creation/_components/resumeGPT/forms/AchievementForm";
-import * as newAwardForm from "@/modules/candidate-features/resume-builder/creation/_components/resumeGPT/forms/AwardForm";
-import * as newCertificationForm from "@/modules/candidate-features/resume-builder/creation/_components/resumeGPT/forms/CertificationForm";
-import * as newEducationForm from "@/modules/candidate-features/resume-builder/creation/_components/resumeGPT/forms/EducationForm";
-import * as newHobbiesForm from "@/modules/candidate-features/resume-builder/creation/_components/resumeGPT/forms/HobbiesForm";
-import * as newInterestsForm from "@/modules/candidate-features/resume-builder/creation/_components/resumeGPT/forms/InterestsForm";
-import * as newInternshipForm from "@/modules/candidate-features/resume-builder/creation/_components/resumeGPT/forms/InternshipForm";
-import * as newLanguagesForm from "@/modules/candidate-features/resume-builder/creation/_components/resumeGPT/forms/LanguagesForm";
-import * as newProfessionalSummaryForm from "@/modules/candidate-features/resume-builder/creation/_components/resumeGPT/forms/ProfessionalSummaryForm";
-import * as newProjectForm from "@/modules/candidate-features/resume-builder/creation/_components/resumeGPT/forms/ProjectForm";
-import * as newPublicationsForm from "@/modules/candidate-features/resume-builder/creation/_components/resumeGPT/forms/PublicationsForm";
-import * as newReferenceForm from "@/modules/candidate-features/resume-builder/creation/_components/resumeGPT/forms/ReferenceForm";
-import * as newSkillsForm from "@/modules/candidate-features/resume-builder/creation/_components/resumeGPT/forms/SkillsForm";
-import * as newVolunteeringForm from "@/modules/candidate-features/resume-builder/creation/_components/resumeGPT/forms/VolunteeringForm";
-import * as newWorkExperienceForm from "@/modules/candidate-features/resume-builder/creation/_components/resumeGPT/forms/WorkExperienceForm";
 import * as newFindMatchingJobsPanel from "@/modules/candidate-features/resume-builder/creation/_components/job/FindMatchingJobsPanel";
 import * as newJobMatchTab from "@/modules/candidate-features/resume-builder/creation/_components/job/JobMatchTab";
 import * as newHeader from "@/modules/candidate-features/resume-builder/creation/_components/Header";
@@ -74,11 +40,9 @@ import * as resumeBuilder from "@/modules/candidate-features/resume-builder";
 type Mod = Record<string, unknown>;
 
 const names = (m: Mod) => Object.keys(m).sort();
-const AB = "AB#3495";
 const RB = "candidate-features/resume-builder/";
 const read = (p: string) => readFileSync(join(process.cwd(), "src", p), "utf8");
 const spec = (leaf: string) => `@/modules/${leaf.replace(/\.tsx?$/, "")}`;
-const marker = (leaf: string) => `// @refactor-bridge ${AB}: moved to src/modules/${leaf} - delete in Stage 5`;
 
 // [old path under src/, new leaf under src/modules/, client line 1 (null = no directive), bridge kind (c = client named re-exports,
 //  d = export * + export { default }, n = export *), old module, new module, runtime names at base 75b0408b, exported type names
@@ -103,42 +67,6 @@ const ITEMS: Item[] = [
     ["default"], []],
   [P3("editor", "TechnologyChipsInput.tsx"), "candidate-features/resume-builder/creation/_components/editor/TechnologyChipsInput.tsx", null, "d", null, newTechnologyChipsInput as Mod,
     ["default"], []],
-  ["app/(resume)/builder/creation/_components/resumeGPT/ResumeGPTTab.tsx", "candidate-features/resume-builder/creation/_components/resumeGPT/ResumeGPTTab.tsx", "\"use client\";", "c", oldResumeGPTTab as Mod, newResumeGPTTab as Mod,
-    ["default"], []],
-  ["app/(resume)/builder/creation/_components/resumeGPT/MessageBubble.tsx", "candidate-features/resume-builder/creation/_components/resumeGPT/MessageBubble.tsx", "\"use client\";", "c", oldMessageBubble as Mod, newMessageBubble as Mod,
-    ["default"], []],
-  ["app/(resume)/builder/creation/_components/resumeGPT/SectionButtons.tsx", "candidate-features/resume-builder/creation/_components/resumeGPT/SectionButtons.tsx", "\"use client\";", "c", oldSectionButtons as Mod, newSectionButtons as Mod,
-    ["default"], []],
-  ["app/(resume)/builder/creation/_components/resumeGPT/forms/AchievementForm.tsx", "candidate-features/resume-builder/creation/_components/resumeGPT/forms/AchievementForm.tsx", null, "d", oldAchievementForm as Mod, newAchievementForm as Mod,
-    ["default"], []],
-  ["app/(resume)/builder/creation/_components/resumeGPT/forms/AwardForm.tsx", "candidate-features/resume-builder/creation/_components/resumeGPT/forms/AwardForm.tsx", null, "d", oldAwardForm as Mod, newAwardForm as Mod,
-    ["default"], []],
-  ["app/(resume)/builder/creation/_components/resumeGPT/forms/CertificationForm.tsx", "candidate-features/resume-builder/creation/_components/resumeGPT/forms/CertificationForm.tsx", null, "d", oldCertificationForm as Mod, newCertificationForm as Mod,
-    ["default"], []],
-  ["app/(resume)/builder/creation/_components/resumeGPT/forms/EducationForm.tsx", "candidate-features/resume-builder/creation/_components/resumeGPT/forms/EducationForm.tsx", null, "d", oldEducationForm as Mod, newEducationForm as Mod,
-    ["default"], []],
-  ["app/(resume)/builder/creation/_components/resumeGPT/forms/HobbiesForm.tsx", "candidate-features/resume-builder/creation/_components/resumeGPT/forms/HobbiesForm.tsx", null, "d", oldHobbiesForm as Mod, newHobbiesForm as Mod,
-    ["default"], []],
-  ["app/(resume)/builder/creation/_components/resumeGPT/forms/InterestsForm.tsx", "candidate-features/resume-builder/creation/_components/resumeGPT/forms/InterestsForm.tsx", null, "d", oldInterestsForm as Mod, newInterestsForm as Mod,
-    ["default"], []],
-  ["app/(resume)/builder/creation/_components/resumeGPT/forms/InternshipForm.tsx", "candidate-features/resume-builder/creation/_components/resumeGPT/forms/InternshipForm.tsx", null, "d", oldInternshipForm as Mod, newInternshipForm as Mod,
-    ["default"], []],
-  ["app/(resume)/builder/creation/_components/resumeGPT/forms/LanguagesForm.tsx", "candidate-features/resume-builder/creation/_components/resumeGPT/forms/LanguagesForm.tsx", null, "d", oldLanguagesForm as Mod, newLanguagesForm as Mod,
-    ["default"], []],
-  ["app/(resume)/builder/creation/_components/resumeGPT/forms/ProfessionalSummaryForm.tsx", "candidate-features/resume-builder/creation/_components/resumeGPT/forms/ProfessionalSummaryForm.tsx", null, "d", oldProfessionalSummaryForm as Mod, newProfessionalSummaryForm as Mod,
-    ["default"], []],
-  ["app/(resume)/builder/creation/_components/resumeGPT/forms/ProjectForm.tsx", "candidate-features/resume-builder/creation/_components/resumeGPT/forms/ProjectForm.tsx", null, "d", oldProjectForm as Mod, newProjectForm as Mod,
-    ["default"], []],
-  ["app/(resume)/builder/creation/_components/resumeGPT/forms/PublicationsForm.tsx", "candidate-features/resume-builder/creation/_components/resumeGPT/forms/PublicationsForm.tsx", null, "d", oldPublicationsForm as Mod, newPublicationsForm as Mod,
-    ["default"], []],
-  ["app/(resume)/builder/creation/_components/resumeGPT/forms/ReferenceForm.tsx", "candidate-features/resume-builder/creation/_components/resumeGPT/forms/ReferenceForm.tsx", null, "d", oldReferenceForm as Mod, newReferenceForm as Mod,
-    ["default"], []],
-  ["app/(resume)/builder/creation/_components/resumeGPT/forms/SkillsForm.tsx", "candidate-features/resume-builder/creation/_components/resumeGPT/forms/SkillsForm.tsx", "\"use client\";", "c", oldSkillsForm as Mod, newSkillsForm as Mod,
-    ["default"], []],
-  ["app/(resume)/builder/creation/_components/resumeGPT/forms/VolunteeringForm.tsx", "candidate-features/resume-builder/creation/_components/resumeGPT/forms/VolunteeringForm.tsx", null, "d", oldVolunteeringForm as Mod, newVolunteeringForm as Mod,
-    ["default"], []],
-  ["app/(resume)/builder/creation/_components/resumeGPT/forms/WorkExperienceForm.tsx", "candidate-features/resume-builder/creation/_components/resumeGPT/forms/WorkExperienceForm.tsx", null, "d", oldWorkExperienceForm as Mod, newWorkExperienceForm as Mod,
-    ["default"], []],
   [P3("job", "FindMatchingJobsPanel.tsx"), "candidate-features/resume-builder/creation/_components/job/FindMatchingJobsPanel.tsx", "\"use client\";", "c", null, newFindMatchingJobsPanel as Mod,
     ["default"], []],
   [P3("job", "JobMatchTab.tsx"), "candidate-features/resume-builder/creation/_components/job/JobMatchTab.tsx", "\"use client\";", "c", null, newJobMatchTab as Mod,
@@ -151,7 +79,6 @@ const ITEMS: Item[] = [
 const RELATIVE: Record<string, string[]> = {
   [`${RB}creation/_components/editor/AISuggestions.tsx`]: ["./InlineEditorContext"],
   [`${RB}creation/_components/editor/CustomSectionEditor.tsx`]: ["../../_context/ResumeContext"],
-  [`${RB}creation/_components/resumeGPT/ResumeGPTTab.tsx`]: ["../../_context/ResumeContext", "./MessageBubble", "./SectionButtons", "./forms/ProfessionalSummaryForm", "./forms/EducationForm", "./forms/WorkExperienceForm", "./forms/ProjectForm", "./forms/CertificationForm", "./forms/VolunteeringForm", "./forms/ReferenceForm", "./forms/InternshipForm", "./forms/AwardForm", "./forms/SkillsForm", "./forms/AchievementForm", "./forms/LanguagesForm", "./forms/HobbiesForm", "./forms/InterestsForm", "./forms/PublicationsForm"],
   [`${RB}creation/_components/job/JobMatchTab.tsx`]: ["../../_context/ResumeContext", "../../_hooks/useSavedResumeSnapshot", "../../_lib/previewScoreRules", "../../_utils/sectionPayloadKeys"],
   [`${RB}creation/_components/aiReview/AIReviewTab.tsx`]: ["../../_context/ResumeContext", "../../_context/ResumeContext"],
 };
@@ -162,18 +89,11 @@ const RELATIVE: Record<string, string[]> = {
 // (AB#3665) moved the real file to the module path, so its mocks now target the leaf.
 const C = "@/app/(resume)/builder/creation/";
 const RBE = "src/tests/unit/features/resume-builder-enhancer/";
-const FORMS = ["ProfessionalSummaryForm", "EducationForm", "WorkExperienceForm", "ProjectForm", "CertificationForm", "VolunteeringForm",
-  "ReferenceForm", "InternshipForm", "AwardForm", "SkillsForm", "AchievementForm", "LanguagesForm", "HobbiesForm", "InterestsForm",
-  "PublicationsForm"];
+// S1 (AB#4011) deleted the ResumeGPT tab files (MessageBubble, SectionButtons, the 15 forms) with their old paths: stage5DeletedMocks
+// and the old-path gate (G2) keep any mock of those paths out
 const BYPASSED_MOCKERS: Record<string, string[]> = Object.fromEntries([
-  "_components/editor/InlineEditorContext", "_components/resumeGPT/MessageBubble", "_components/resumeGPT/SectionButtons",
-  "_hooks/useSavedResumeSnapshot", "_lib/previewScoreRules", "_utils/sectionPayloadKeys",
-  ...FORMS.map((f) => `_components/resumeGPT/forms/${f}`),
+  "_components/editor/InlineEditorContext", "_hooks/useSavedResumeSnapshot", "_lib/previewScoreRules", "_utils/sectionPayloadKeys",
 ].map((p) => [`${C}${p}`, [] as string[]]));
-
-// the rows whose bridge still exists (the ResumeGPT tab and forms, held for S1)
-type LiveItem = [string, string, string | null, "c" | "d" | "n", Mod, Mod, string[], string[]];
-const LIVE = ITEMS.filter((r): r is LiveItem => r[4] !== null);
 
 const RESUME_CONTEXT_SHIM = `${RB}creation/_context/ResumeContext.ts`;
 
@@ -232,8 +152,8 @@ const SYNCED = new Set<string>([
 ]);
 
 describe("resume-builder part 3 bridges: editor parts, ResumeGPT, job match, AI review, header (AB#3495)", () => {
-  it("covers the 29 remaining leaves (6 bridges were deleted in Stage 5 D1a, AB#3956; 11 more in D2a, AB#3970, their rows keep the leaf checks)", () => {
-    expect(ITEMS).toHaveLength(29);
+  it("covers the 11 remaining leaves (6 bridges were deleted in Stage 5 D1a, AB#3956; 11 more in D2a, AB#3970, their rows keep the leaf checks; S1, AB#4011, deleted the 18 ResumeGPT leaves with their bridges)", () => {
+    expect(ITEMS).toHaveLength(11);
   });
 
   // the runtime name lists above were taken from the TypeScript checker at base 75b0408b; this pins them to the base tree itself
@@ -251,46 +171,14 @@ describe("resume-builder part 3 bridges: editor parts, ResumeGPT, job match, AI 
     expect(now).toBe(base);
   });
 
-  it.each(LIVE)("%s: the old path exports exactly its runtime names at base", (_o, _l, _c, _k, oldMod, _n, expected) => {
-    expect(names(oldMod)).toEqual([...expected].sort());
+  // S1 (AB#4011): the old-path checks (runtime names, same values, exact bridge text) ran only on the rows whose bridge still existed,
+  // the 18 ResumeGPT rows; S1 deleted those leaves with their bridges, so no row of this file has a bridge left
+  it("no row has an old-path bridge left (each old module is null)", () => {
+    expect(ITEMS.filter((r) => r[4] !== null)).toEqual([]);
   });
 
   it.each(ITEMS)("%s: the moved leaf exports exactly its runtime names at base", (_o, _l, _c, _k, _old, newMod, expected) => {
     expect(names(newMod)).toEqual([...expected].sort());
-  });
-
-  it.each(LIVE)("%s: every old export is the very same value as the moved leaf's", (_o, _l, _c, _k, oldMod, newMod, expected) => {
-    for (const k of expected) {
-      expect(oldMod[k]).toBeDefined();
-      expect(oldMod[k]).toBe(newMod[k]);
-    }
-  });
-
-  it.each(LIVE)("%s: the bridge is exactly directive + marker + re-export of its own leaf", (oldPath, leaf, line1, kind, _o, _n, expected, types) => {
-    const firstLine = read(`modules/${leaf}`).split(/\r?\n/, 1)[0];
-    const s = spec(leaf);
-    const lines: string[] = [];
-    if (kind === "c") {
-      expect(line1).not.toBeNull();
-      expect(firstLine).toBe(line1);
-      lines.push(line1 as string, marker(leaf));
-      const ordered = [...(expected.includes("default") ? ["default"] : []), ...[...expected].filter((n) => n !== "default").sort()];
-      lines.push(`export { ${ordered.join(", ")} } from '${s}';`);
-      if (types.length) lines.push(`export type { ${[...types].sort().join(", ")} } from '${s}';`);
-    } else {
-      expect(line1).toBeNull();
-      expect(firstLine).not.toMatch(/^\s*["']use client["']/);
-      lines.push(marker(leaf), `export * from '${s}';`);
-      if (kind === "d") {
-        expect(expected).toContain("default");
-        lines.push(`export { default } from '${s}';`);
-      } else {
-        expect(expected).not.toContain("default");
-      }
-    }
-    const bridge = read(oldPath);
-    expect(bridge).toBe(lines.join("\n") + "\n");
-    if (kind === "c") expect(bridge).not.toMatch(/export \*/);
   });
 
   it("the moved files keep exactly their relative imports", () => {

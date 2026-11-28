@@ -78,10 +78,6 @@ const importersOf = (target: string) =>
   PRODUCT.flatMap((f) => cachedLoads(f).filter(([s]) => resolve(f, s) === target).map(([, how]) => ({ file: f, how })));
 
 // ---- (2) the bridges left after B-final, with the reason each stays
-const S1 = "src/app/(resume)/builder/creation/_components/resumeGPT/";
-const S1_FILES = ["MessageBubble.tsx", "ResumeGPTTab.tsx", "SectionButtons.tsx", ...["Achievement", "Award", "Certification", "Education", "Hobbies",
-  "Interests", "Internship", "Languages", "ProfessionalSummary", "Project", "Publications", "Reference", "Skills", "Volunteering", "WorkExperience"]
-  .map((n) => `forms/${n}Form.tsx`)];
 const HEADER_REG = "src/components/layout/headerCollegeRegistrations.ts";
 const SIDEBAR_REG = "src/components/layout/sidebarCollegeRegistrations.ts";
 // [bridge, registrations it loads first, module file it re-exports]
@@ -92,7 +88,7 @@ const SLOT_BRIDGES: Array<[string, string[], string]> = [
   ["src/app/cover-letter/_components/CoverLetterDashboardShell.tsx", [HEADER_REG, SIDEBAR_REG], "src/modules/b2c/cover-letter/components/CoverLetterDashboardShell.tsx"],
 ];
 const KEPT: Record<string, string> = {
-  ...Object.fromEntries(S1_FILES.map((f) => [`${S1}${f}`, "owner hold S1 (resumeGPT tab removal)"])),
+  // S1 (AB#4011) deleted the unreachable ResumeGPT tab, its 18 old-path bridges and the /api/rasa route it called
   // S2 (AB#4009) deleted the generate-description route and with it the last importer of the lib/logger and withApiMetrics bridges
   ...Object.fromEntries(SLOT_BRIDGES.map(([b]) => [b, "college slot registrations (side effect), see (4)"])),
   "src/hooks/useInstitutionResource.ts": "useStructureNames chain: resume-core reaches the college hooks only through it (wall W3)",
@@ -124,7 +120,7 @@ describe("web Stage 5 B-final", () => {
   it("(2) the bridges left are exactly the listed ones", () => {
     const bridges = ALL.filter((f) => isBridgeText(read(f)));
     expect(bridges).toEqual(Object.keys(KEPT).sort());
-    expect(bridges).toHaveLength(24);
+    expect(bridges).toHaveLength(6);
   });
 
   it.each(ROUTES)("(3) %s is a route file that re-exports %s (no bridge marker)", async (file, target, directive) => {

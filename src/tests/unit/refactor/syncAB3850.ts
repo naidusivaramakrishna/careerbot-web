@@ -11,10 +11,13 @@
  * checkSyncAB3850 and then hands those guards the leaf as it was before the sync (develop2-refactor f9a2d6ef), so they keep proving what
  * they proved; the undo chains call it first (undoAB3846, undoAB3829). Not a test file (no .test suffix). Delete with the bridges in Stage 5.
  * Web Stage 5 BC1 (AB#3929) changed one later line of a ported leaf (a type annotation): checkSyncAB3850 puts it back first (bc1AB3929.ts).
+ * Web Stage 5 S1 (AB#4011) removed 2 lines of ResumeSide.tsx (the deleted ResumeGPT tab's import and render line): checkSyncAB3850 puts
+ * them back first too (s1AB4011.ts).
  */
 import { execFileSync } from "node:child_process";
 
 import { undoBC1AB3929 } from "./bc1AB3929";
+import { undoS1AB4011 } from "./s1AB4011";
 import { pathOf } from "./stage5Deleted"; // D2a (AB#3970): a deleted bridge path is built at runtime
 
 /** develop2 commit this sync merged. */
@@ -58,7 +61,7 @@ export const checkSyncAB3850 = (leaf: string, text: string): void => {
   const port = SYNC_AB3850_PORTS[leaf];
   if (!port) throw new Error(`syncAB3850: ${leaf} is not a ported leaf`);
   const d2 = develop2TextAB3850(leaf).split("\n");
-  const now = undoBC1AB3929(leaf, text).split("\n");
+  const now = undoS1AB4011(leaf, undoBC1AB3929(leaf, text)).split("\n");
   const pairUsed = port.pairs.map(() => false);
   const extraUsed = port.extra.map(() => false);
   let i = 0;
@@ -105,7 +108,7 @@ export const SYNC_AB3850_LEAF_MOCKERS: Readonly<Record<string, readonly string[]
   [`${RB_LEAF}creation/_components/editor/CustomSectionEditor`]: rbe("EditorTab.sectionMenu.test.tsx"),
   [`${RB_LEAF}creation/_components/editor/EditorTab`]: rbe("ResumeSide.sectionMenu.test.tsx", "sectionOrder.blankUploadEntries.test.tsx"),
   [`${RB_LEAF}creation/_components/job/JobMatchTab`]: rbe("ResumeSide.sectionMenu.test.tsx"),
-  [`${RB_LEAF}creation/_components/resumeGPT/ResumeGPTTab`]: rbe("sectionOrder.blankUploadEntries.test.tsx"),
+  // Stage 5 S1 (AB#4011) deleted the ResumeGPTTab leaf, and with it this sync's sectionOrder.blankUploadEntries mock of it
   [`${RB_LEAF}creation/_components/ResumeRegionSelect`]: rbe("PreviewPanel.sectionTitles.test.tsx", "listDownloadParity.test.tsx"),
   [`${RB_LEAF}creation/_components/resumeSidebar/BuilderTabs`]: rbe("ResumeSide.sectionMenu.test.tsx"),
   [`${RB_LEAF}creation/_components/resumeSidebar/Tabs`]: rbe("sectionOrder.blankUploadEntries.test.tsx"),

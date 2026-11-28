@@ -1,0 +1,40 @@
+# web Stage 5 S1 (AB#4011, owner-approved route removal 2026-11-28): the unused Next.js API route /api/rasa (it called the Rasa assistant
+# that careerbot-ai deleted in Stage 2), its only caller (the ResumeGPT tab of the resume builder side panel, which no tab button or tab
+# request can open), the 18 module files of that tab and the 18 old-path bridges that re-exported them.
+src/app/api/rasa/route.ts
+src/app/(resume)/builder/creation/_components/resumeGPT/MessageBubble.tsx
+src/app/(resume)/builder/creation/_components/resumeGPT/ResumeGPTTab.tsx
+src/app/(resume)/builder/creation/_components/resumeGPT/SectionButtons.tsx
+src/app/(resume)/builder/creation/_components/resumeGPT/forms/AchievementForm.tsx
+src/app/(resume)/builder/creation/_components/resumeGPT/forms/AwardForm.tsx
+src/app/(resume)/builder/creation/_components/resumeGPT/forms/CertificationForm.tsx
+src/app/(resume)/builder/creation/_components/resumeGPT/forms/EducationForm.tsx
+src/app/(resume)/builder/creation/_components/resumeGPT/forms/HobbiesForm.tsx
+src/app/(resume)/builder/creation/_components/resumeGPT/forms/InterestsForm.tsx
+src/app/(resume)/builder/creation/_components/resumeGPT/forms/InternshipForm.tsx
+src/app/(resume)/builder/creation/_components/resumeGPT/forms/LanguagesForm.tsx
+src/app/(resume)/builder/creation/_components/resumeGPT/forms/ProfessionalSummaryForm.tsx
+src/app/(resume)/builder/creation/_components/resumeGPT/forms/ProjectForm.tsx
+src/app/(resume)/builder/creation/_components/resumeGPT/forms/PublicationsForm.tsx
+src/app/(resume)/builder/creation/_components/resumeGPT/forms/ReferenceForm.tsx
+src/app/(resume)/builder/creation/_components/resumeGPT/forms/SkillsForm.tsx
+src/app/(resume)/builder/creation/_components/resumeGPT/forms/VolunteeringForm.tsx
+src/app/(resume)/builder/creation/_components/resumeGPT/forms/WorkExperienceForm.tsx
+src/modules/candidate-features/resume-builder/creation/_components/resumeGPT/MessageBubble.tsx
+src/modules/candidate-features/resume-builder/creation/_components/resumeGPT/ResumeGPTTab.tsx
+src/modules/candidate-features/resume-builder/creation/_components/resumeGPT/SectionButtons.tsx
+src/modules/candidate-features/resume-builder/creation/_components/resumeGPT/forms/AchievementForm.tsx
+src/modules/candidate-features/resume-builder/creation/_components/resumeGPT/forms/AwardForm.tsx
+src/modules/candidate-features/resume-builder/creation/_components/resumeGPT/forms/CertificationForm.tsx
+src/modules/candidate-features/resume-builder/creation/_components/resumeGPT/forms/EducationForm.tsx
+src/modules/candidate-features/resume-builder/creation/_components/resumeGPT/forms/HobbiesForm.tsx
+src/modules/candidate-features/resume-builder/creation/_components/resumeGPT/forms/InterestsForm.tsx
+src/modules/candidate-features/resume-builder/creation/_components/resumeGPT/forms/InternshipForm.tsx
+src/modules/candidate-features/resume-builder/creation/_components/resumeGPT/forms/LanguagesForm.tsx
+src/modules/candidate-features/resume-builder/creation/_components/resumeGPT/forms/ProfessionalSummaryForm.tsx
+src/modules/candidate-features/resume-builder/creation/_components/resumeGPT/forms/ProjectForm.tsx
+src/modules/candidate-features/resume-builder/creation/_components/resumeGPT/forms/PublicationsForm.tsx
+src/modules/candidate-features/resume-builder/creation/_components/resumeGPT/forms/ReferenceForm.tsx
+src/modules/candidate-features/resume-builder/creation/_components/resumeGPT/forms/SkillsForm.tsx
+src/modules/candidate-features/resume-builder/creation/_components/resumeGPT/forms/VolunteeringForm.tsx
+src/modules/candidate-features/resume-builder/creation/_components/resumeGPT/forms/WorkExperienceForm.tsx
