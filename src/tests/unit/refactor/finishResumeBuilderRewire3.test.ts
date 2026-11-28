@@ -27,6 +27,7 @@ import { AB3797_REWIRES, undoAB3797 } from "./resumeBuilderRewireAB3797";
 import { AB3804_LEAVES } from "./resumeBuilderRewireAB3804";
 import { undoAB3851 } from "./resumeBuilderRewireAB3851";
 import { withSyncMockersAB3850 } from "./syncAB3850";
+import { isPR682NewFile } from "./featurePR682";
 
 type Mod = Record<string, unknown>;
 const ROOT = process.cwd();
@@ -254,6 +255,11 @@ const buildBaseGraph = (virtual: Map<string, string> = new Map()) => {
   const rewired = new Set([...FILES, ...[...AB3804_LEAVES].map((l) => `src/modules/${l}`)]);
   const graph = new Map<string, Node>();
   for (const f of files) {
+    // files develop2 PR #682 added did not exist before this PR: nothing is loaded through them (featurePR682.ts)
+    if (isPR682NewFile(f)) {
+      graph.set(f, { edges: [], actual: [], factoryMocks: [] });
+      continue;
+    }
     // the rewired files as they were before this PR (their AB#3797 lines put back)
     const raw = virtual.get(f) ?? (rewired.has(f) ? undoAB3797(f.slice("src/modules/".length), read(f)) : undoLater(f, read(f)));
     const code = stripComments(raw);

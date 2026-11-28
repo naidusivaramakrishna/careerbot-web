@@ -15,6 +15,7 @@ import { dirname, join, normalize } from "node:path";
 import { describe, expect, expectTypeOf, it } from "vitest";
 
 import { undoAB3663 } from "./resumeBuilderRewireAB3663";
+import { undoPR682 } from "./featurePR682"; // develop2 PR #682's region edits are put back first (as syncAB3850.ts / syncAB3897.ts do)
 import * as oldAutoPaginator from "@/app/(resume)/builder/creation/_components/templates/AutoPaginator";
 import * as oldCatalogueTab from "@/app/(resume)/builder/creation/_components/templates/CatalogueTab";
 import * as oldSectionOrderPanel from "@/app/(resume)/builder/creation/_components/templates/SectionOrderPanel";
@@ -153,10 +154,10 @@ describe("resume-builder part 5a bridges: templates tab helpers, region select, 
         expect(expected.split(before).length - 1, `${leaf}: ${before}`).toBe(1);
         expected = expected.replace(before, after);
       }
-      expect(undoAB3663(leaf, read(`modules/${leaf}`))).toBe(expected);
+      expect(undoAB3663(leaf, undoPR682(leaf, read(`modules/${leaf}`)))).toBe(expected);
       return;
     }
-    const now = execFileSync("git", ["hash-object", "--stdin", "--path", join("src/modules", leaf)], { cwd: process.cwd(), encoding: "utf8", input: undoAB3663(leaf, read(`modules/${leaf}`)) }).trim(); // AB#3663 import rewires put back (resumeBuilderRewireAB3663.ts)
+    const now = execFileSync("git", ["hash-object", "--stdin", "--path", join("src/modules", leaf)], { cwd: process.cwd(), encoding: "utf8", input: undoAB3663(leaf, undoPR682(leaf, read(`modules/${leaf}`).replace(/\r\n/g, "\n"))) }).trim(); // PR #682 edits put back first, then the AB#3663 import rewires; the repo stores LF, a Windows checkout may hold CRLF
     expect(now).toBe(base);
   });
 
@@ -201,7 +202,7 @@ describe("resume-builder part 5a bridges: templates tab helpers, region select, 
 
   it("the moved files keep exactly their relative imports", () => {
     for (const [, leaf] of ITEMS) {
-      const rel = [...undoAB3663(leaf, read(`modules/${leaf}`)).matchAll(/(?:from\s*|import\s*\(\s*)['"](\.{1,2}\/[^'"]+)['"]/g)].map((m) => m[1]);
+      const rel = [...undoAB3663(leaf, undoPR682(leaf, read(`modules/${leaf}`))).matchAll(/(?:from\s*|import\s*\(\s*)['"](\.{1,2}\/[^'"]+)['"]/g)].map((m) => m[1]);
       expect(rel, leaf).toEqual(RELATIVE[leaf] ?? []);
     }
   });
