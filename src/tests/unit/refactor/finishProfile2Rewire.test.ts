@@ -14,7 +14,7 @@ import leafRichTextEditor from "@/modules/foundation/ui/Richtexteditor";
 import doorRichTextEditor from "@/modules/foundation/ui/doors/Richtexteditor";
 import * as oldSetSafe from "@/modules/foundation/utils/setSafeInnerHTML";
 import * as doorSetSafe from "@/modules/foundation/utils/doors/setSafeInnerHTML";
-import * as oldLogger from "@/lib/logger";
+import * as oldLogger from "@/modules/foundation/logger/logger"; // the lib/logger bridge was deleted in Stage 5 S2 (AB#4009): the leaf stands in
 import * as doorLogger from "@/modules/foundation/logger/doors/logger";
 import * as doorHook from "@/modules/candidate-features/resume-builder/doors/useAISuggestions";
 import { isStage5Deleted, oldSpec, pathOf } from "./stage5Deleted";
@@ -74,7 +74,7 @@ describe("profile finish pass 2 (AB#3800)", () => {
       const text = read(PROFILE + file);
       expect(text).not.toMatch(/@\/app\/\(resume\)\/builder/);
       expect(text).not.toContain(oldSpec("components", "common", "Richtexteditor"));
-      expect(text).not.toContain("@/lib/logger");
+      expect(text).not.toContain(oldSpec("lib", "logger"));
     }
   });
 });

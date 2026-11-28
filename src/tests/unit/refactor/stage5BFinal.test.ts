@@ -85,8 +85,7 @@ const SIDEBAR_REG = "src/components/layout/sidebarCollegeRegistrations.ts";
 // the 4 college-slot bridges left this list in Stage 5 app wiring (AB#4010): they are the src/app/_wiring files now (stage5AppWiring.test.ts)
 const KEPT: Record<string, string> = {
   ...Object.fromEntries(S1_FILES.map((f) => [`${S1}${f}`, "owner hold S1 (resumeGPT tab removal)"])),
-  "src/lib/logger.ts": "owner hold S2 (generate-description route)",
-  "src/lib/observability/withApiMetrics.ts": "owner hold S2 (generate-description route)",
+  // S2 (AB#4009) deleted the generate-description route and with it the last importer of the lib/logger and withApiMetrics bridges
   // (the useStructureNames chain, wall W3, is gone: AB#4008 moved useStructureNames and structureNames to college/institution and deleted both useInstitutionResource bridges)
 };
 
@@ -115,7 +114,7 @@ describe("web Stage 5 B-final", () => {
   it("(2) the bridges left are exactly the listed ones", () => {
     const bridges = ALL.filter((f) => isBridgeText(read(f)));
     expect(bridges).toEqual(Object.keys(KEPT).sort());
-    expect(bridges).toHaveLength(20); // 26 at B-final, -4 college-slot bridges (AB#4010), -2 useInstitutionResource bridges (AB#4008)
+    expect(bridges).toHaveLength(18); // 26 at B-final, -4 college-slot (AB#4010), -2 useInstitutionResource (AB#4008), -2 S2 lib (AB#4009): S1 only
   });
 
   it.each(ROUTES)("(3) %s is a route file that re-exports %s (no bridge marker)", async (file, target, directive) => {

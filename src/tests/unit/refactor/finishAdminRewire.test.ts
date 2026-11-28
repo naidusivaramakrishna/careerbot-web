@@ -15,7 +15,7 @@ import { describe, expect, it } from "vitest";
 
 import * as oldHttp from "@/modules/foundation/http/http"; // the lib/http bridge was deleted in Stage 5 K-pay-2 (AB#4001): the leaf stands in
 import * as doorHttp from "@/modules/foundation/http/doors/http";
-import * as oldLogger from "@/lib/logger";
+import * as oldLogger from "@/modules/foundation/logger/logger"; // the lib/logger bridge was deleted in Stage 5 S2 (AB#4009): the leaf stands in
 import * as doorLogger from "@/modules/foundation/logger/doors/logger";
 import * as oldSwitch from "@/modules/foundation/ui/Switch"; // the components/common/Switch bridge was deleted in Stage 5 D6a (AB#3994): the leaf stands in
 import * as doorSwitch from "@/modules/foundation/ui/doors/Switch";
@@ -37,7 +37,7 @@ const rel = (f: string) => relative(SRC, f).split(sep).join("/");
 
 const SAME: Array<[string, Mod, Mod, string[]]> = [
   [oldSpec("lib", "http"), oldHttp as Mod, doorHttp as Mod, ["httpClient", "default"]],
-  ["@/lib/logger", oldLogger as Mod, doorLogger as Mod, ["logger", "default"]],
+  [oldSpec("lib", "logger"), oldLogger as Mod, doorLogger as Mod, ["logger", "default"]],
   [oldSpec("components", "common", "Switch"), oldSwitch as Mod, doorSwitch as Mod, ["default"]],
   [oldSpec("api", "adminMonitoringApi"), oldMonitoringApi as Mod, newMonitoringApi as Mod,
     ["formatTimestamp", "getLogLevelColor", "getApiRequestMetrics", "getSystemLogs"]],
@@ -145,7 +145,7 @@ const LEFT: string[] = [];
 const legacyFound = (files: string[]) => files.flatMap((f) => legacySpecs(readFileSync(f, "utf8")).map((sp) => `${rel(f)}|${sp}`)).sort();
 
 // old paths the rewired consumers no longer load; (consumer file name fragment) a test mocking one must not load a consumer
-const BYPASSED = [oldSpec("lib", "http"), "@/lib/logger", oldSpec("components", "common", "Switch"), oldSpec("api", "adminMonitoringApi"), oldSpec("api", "adminDashboardOverviewApi")];
+const BYPASSED = [oldSpec("lib", "http"), oldSpec("lib", "logger"), oldSpec("components", "common", "Switch"), oldSpec("api", "adminMonitoringApi"), oldSpec("api", "adminDashboardOverviewApi")];
 const CONSUMERS = ["useAdminNotifications", "RealtimeStats", "useSystemMonitoring", "TicketAttachments", "SystemLogsSection", "ApiRequestsSection",
   "ResourceUsageSection", "adminMonitoringApi", "adminDashboardOverviewApi", "adminFeatureFlagsApi", "adminNotificationsApi", "AdminNotificationBell", "TicketDetailDrawer", "useAdminTickets",
   "adminSystemConfigApi", "adminAiUsageApi", "adminAiSpendApi"];
@@ -183,10 +183,11 @@ describe("finish b2c/admin import rewire", () => {
   });
 
   it("revert proof: the guard catches a mock of a bypassed old path next to a consumer", () => {
-    expect(offending("import x from './RealtimeStats'; vi.mock('@/lib/logger', () => ({}))")).toEqual(["@/lib/logger"]);
+    // the lib/logger bridge was deleted in Stage 5 S2 (AB#4009): the expected old specifier is built at runtime (same text)
+    expect(offending("import x from './RealtimeStats'; vi.mock('@/lib/logger', () => ({}))")).toEqual([oldSpec("lib", "logger")]);
     expect(offending("import x from './RealtimeStats'; vi.mock('@/modules/foundation/logger/logger', () => ({}))")).toEqual([]);
-    expect(legacySpecs("import x from '@/lib/logger'")).toEqual(["@/lib/logger"]);
-    expect(offending("import x from './adminAiUsageApi'; vi.mock('@/lib/logger', () => ({}))")).toEqual(["@/lib/logger"]);
+    expect(legacySpecs("import x from '@/lib/logger'")).toEqual([oldSpec("lib", "logger")]);
+    expect(offending("import x from './adminAiUsageApi'; vi.mock('@/lib/logger', () => ({}))")).toEqual([oldSpec("lib", "logger")]);
   });
 
   it("revert proof: a new import of any non-modules alias root is detected, comments and modules paths are not", () => {

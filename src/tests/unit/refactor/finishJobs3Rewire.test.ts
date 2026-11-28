@@ -32,7 +32,7 @@ import * as doorLandingFooter from "@/modules/b2c/marketing/doors/LandingFooter"
 import * as oldUseAuth from "@/modules/foundation/session-ui/useAuth"; // the hooks/useAuth bridge was deleted in Stage 5 K-pay-2 (AB#4001): the leaf stands in
 import * as doorUseAuth from "@/modules/foundation/session-ui/doors/useAuth";
 import * as doorInsightsApi from "@/modules/b2c/dashboard/doors/insightsApi";
-import * as oldLogger from "@/lib/logger";
+import * as oldLogger from "@/modules/foundation/logger/logger"; // the lib/logger bridge was deleted in Stage 5 S2 (AB#4009): the leaf stands in
 import * as newLogger from "@/modules/foundation/logger";
 import { oldSpec, pathOf, stage5DeletedText } from "./stage5Deleted";
 
@@ -61,7 +61,7 @@ const SAME: Array<[string, Mod, Mod, string[]]> = [
   [oldSpec("hooks", "useAuth"), oldUseAuth as Mod, doorUseAuth as Mod, ["useAuth"]],
   // AB#3655 finish b2c/jobs rewire
   [INSIGHTS_API_OLD, doorInsightsApi as Mod, doorInsightsApi as Mod, ["getMatchExplanation", "getTrendingSkills", "default"]],
-  ["@/lib/logger", oldLogger as Mod, newLogger as Mod, ["default"]],
+  [oldSpec("lib", "logger"), oldLogger as Mod, newLogger as Mod, ["default"]],
 ];
 
 // exact import lines after the rewrite (file -> line that must be present)
