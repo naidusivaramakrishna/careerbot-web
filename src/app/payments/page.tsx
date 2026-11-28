@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ChevronRight } from 'lucide-react';
 import { getCurrentSubscription, Plan } from '@/api/paymentApi';
-import { useAuth } from '@/hooks/useAuth';
+import { useAuth } from '@/modules/foundation/session-ui/useAuth';
 import { PricingPlans } from '@/components/payments/PricingPlans';
 
 export default function PricingPage() {

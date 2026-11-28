@@ -9,7 +9,7 @@ import {
     type AddCreditsErrorInfo,
     type AddCreditsResponse,
 } from '@/api/adminCreditsApi'
-import { randomUuid } from '@/lib/idempotencyKey'
+import { randomUuid } from '@/modules/foundation/http/idempotencyKey'
 
 export interface AddCreditsDialogProps {
     userLabel: string

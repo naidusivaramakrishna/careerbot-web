@@ -24,7 +24,7 @@ vi.mock('axios', async (importOriginal) => {
   return mod;
 });
 
-import { httpClient } from '@/lib/http';
+import { httpClient } from '@/modules/foundation/http/http';
 
 describe('X-Correlation-ID with vi.mock of the old path', { timeout: 300_000 }, () => {
   it('does not reach the moved http client', async () => {

@@ -8,8 +8,8 @@ import {
   PaymentHistoryResponse,
   PaymentStatus,
 } from '@/api/paymentApi';
-import { usePaymentToast } from '@/hooks/usePaymentToast';
-import { LoadingSpinner } from '../common/LoadingSpinner';
+import { usePaymentToast } from '@/modules/b2c/billing/usePaymentToast';
+import { LoadingSpinner } from '@/modules/foundation/ui/LoadingSpinner';
 import { AlertCircle, Download, RefreshCw, Receipt } from 'lucide-react';
 
 const STATUS_OPTIONS: { label: string; value: string }[] = [
