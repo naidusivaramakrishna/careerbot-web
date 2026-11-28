@@ -42,13 +42,11 @@ import * as o_lib_institutionSession from "@/modules/college/institution/lib/ins
 import * as n_modules_college_institution_lib_institutionSession from "@/modules/college/institution/lib/institutionSession";
 import * as o_lib_collegeFeatures from "@/modules/college/institution/lib/collegeFeatures";
 import * as n_modules_college_institution_lib_collegeFeatures from "@/modules/college/institution/lib/collegeFeatures";
-import * as d_college_institution_doors_collegeFeatures from "@/modules/college/institution/doors/collegeFeatures";
 import * as o_api_institutionApi from "@/modules/college/institution/api/institutionApi";
 import * as n_modules_college_institution_api_institutionApi from "@/modules/college/institution/api/institutionApi";
 import * as d_college_institution_doors_institutionApi from "@/modules/college/institution/doors/institutionApi";
 import * as o_hooks_useCollegeMembership from "@/modules/college/institution/hooks/useCollegeMembership";
 import * as n_modules_college_institution_hooks_useCollegeMembership from "@/modules/college/institution/hooks/useCollegeMembership";
-import * as d_college_institution_doors_useCollegeMembership from "@/modules/college/institution/doors/useCollegeMembership";
 import * as o_hooks_useInstitutionResource from "@/hooks/useInstitutionResource";
 import * as n_modules_college_institution_hooks_useInstitutionResource from "@/modules/college/institution/hooks/useInstitutionResource";
 import * as d_college_institution_doors_useInstitutionResource from "@/modules/college/institution/doors/useInstitutionResource";
@@ -88,9 +86,10 @@ const SAME: Array<[string, Mod, Mod, Mod | null]> = [
   ["~src/lib/institutionMessages.ts", o_lib_institutionMessages as Mod, n_modules_college_institution_lib_institutionMessages as Mod, d_college_institution_doors_institutionMessages as Mod],
   ["~src/lib/institutionPermissions.ts", o_lib_institutionPermissions as Mod, n_modules_college_institution_lib_institutionPermissions as Mod, null],
   ["~src/lib/institutionSession.ts", o_lib_institutionSession as Mod, n_modules_college_institution_lib_institutionSession as Mod, null],
-  ["~src/lib/collegeFeatures.ts", o_lib_collegeFeatures as Mod, n_modules_college_institution_lib_collegeFeatures as Mod, d_college_institution_doors_collegeFeatures as Mod],
+  // Stage 5 B-final deleted the collegeFeatures and useCollegeMembership doors (no importer: the app-layer registrations import the leaves)
+  ["~src/lib/collegeFeatures.ts", o_lib_collegeFeatures as Mod, n_modules_college_institution_lib_collegeFeatures as Mod, null],
   ["~src/api/institutionApi.ts", o_api_institutionApi as Mod, n_modules_college_institution_api_institutionApi as Mod, d_college_institution_doors_institutionApi as Mod],
-  ["~src/hooks/useCollegeMembership.ts", o_hooks_useCollegeMembership as Mod, n_modules_college_institution_hooks_useCollegeMembership as Mod, d_college_institution_doors_useCollegeMembership as Mod],
+  ["~src/hooks/useCollegeMembership.ts", o_hooks_useCollegeMembership as Mod, n_modules_college_institution_hooks_useCollegeMembership as Mod, null],
   ["~src/hooks/useInstitutionResource.ts", o_hooks_useInstitutionResource as Mod, n_modules_college_institution_hooks_useInstitutionResource as Mod, d_college_institution_doors_useInstitutionResource as Mod],
   ["~src/contexts/InstitutionContext.tsx", o_contexts_InstitutionContext as Mod, n_modules_college_institution_context_InstitutionContext as Mod, d_college_institution_doors_InstitutionContext as Mod],
   ["~src/app/institution/_components/ErrorNotice.tsx", o_app_institution__components_ErrorNotice as Mod, n_modules_college_institution__components_ErrorNotice as Mod, d_college_institution_doors_ErrorNotice as Mod],
@@ -295,8 +294,9 @@ describe("web institution move A1 (AB#3871): one object per name", () => {
   it("the renewal route file stays a client page that re-exports the moved page body (same default export)", () => {
     expect(Object.is(o_app_institution_renewal_page.default, n_modules_college_seats_renewal_RenewalPage.default)).toBe(true);
     expect(typeof n_modules_college_seats_renewal_RenewalPage.default).toBe("function");
+    // Stage 5 B-final dropped the bridge marker (a route file stays; the comment line names the page instead)
     expect(read("app/institution/renewal/page.tsx")).toBe("'use client';\n"
-      + "// @refactor-bridge AB#3871: moved to src/modules/college/seats-renewal/RenewalPage.tsx - delete in Stage 5\n"
+      + "// Next.js route /institution/renewal (AB#3871): the route file stays here; the page is src/modules/college/seats-renewal/RenewalPage.tsx.\n"
       + "export { default } from '@/modules/college/seats-renewal/RenewalPage';\n");
   });
 
@@ -326,7 +326,9 @@ describe("web institution move A1 (AB#3871): byte identity, bridges, walls", () 
   it.each(MOVED)("%s: the old file %s is a pure re-export of the moved leaf", (file, old) => {
     const text = read(old);
     const leaf = `@/${file.replace(/\.tsx?$/, "")}`;
-    expect(text).toContain(`// @refactor-bridge AB#3871: moved to src/${file} - delete in Stage 5`);
+    // Stage 5 B-final: the renewal route file stays (a Next.js route) and lost its bridge marker; its comment names the moved page
+    expect(text).toContain(old === "app/institution/renewal/page.tsx" ? `the page is src/${file}.`
+      : `// @refactor-bridge AB#3871: moved to src/${file} - delete in Stage 5`);
     const t = reexportTargets(abs(old), text);
     const leafText = read(file);
     if (isClient(leafText)) {

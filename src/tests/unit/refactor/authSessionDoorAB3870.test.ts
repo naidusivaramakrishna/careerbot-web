@@ -64,6 +64,12 @@ const SUI = "modules/foundation/session-ui/";
 const REWIRED = [`${SUI}OTPVerificationInput.tsx`, `${SUI}SignUpModal.tsx`, `${SUI}useAuth.ts`];
 // old path built from parts, so text scans of other guards never read this file's probe strings as a real mock
 const OLD_AUTH = ["@", "api", "authApi"].join("/");
+// web Stage 5 B-final: the registrations file's header said it is imported by the (deleted) old auth bridge; that sentence now names
+// foundation/session-root. Comment text only: the pin puts the base sentence back first. [text now, text at base]
+const REGISTRATIONS_COMMENT: [string, string] = [
+  " * WEB_SESSION_ADAPTER_DESIGN.md 2.6). Imported for its side effect by\n * foundation/session-root, which the sessionAuth door and useTokenRefresh load\n * first, so these registrations exist before signIn/signOut can\n",
+  ` * WEB_SESSION_ADAPTER_DESIGN.md 2.6). Imported for its side effect by the\n * ${OLD_AUTH} bridge, so these registrations exist before signIn/signOut can\n`,
+];
 
 const sourceOf = (file: string) =>
   ts.createSourceFile(file, readFileSync(file, "utf8"), ts.ScriptTarget.Latest, true, /\.[jt]sx$/.test(file) ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
@@ -271,7 +277,9 @@ describe("AB#3870 signIn / signOut door: structure", () => {
 
 describe("AB#3870: byte identity of the moved files and the exact bridges", () => {
   it("the registrations file is unchanged; the moved recruiter auth types are their base blob; the recruiter API changed only its two import lines", () => {
-    expect(sha(readUndone(abs(REGISTRATIONS), "utf8"))).toBe("b0b5e2471281883e14f60e82cde1f228b12bc2f5ee2ba9403ed911937afbaa1f"); // gitleaks:allow (sha256 file pin, not a secret)
+    const registrations = readUndone(abs(REGISTRATIONS), "utf8");
+    expect(registrations.split(REGISTRATIONS_COMMENT[0]).length - 1).toBe(1);
+    expect(sha(registrations.replace(REGISTRATIONS_COMMENT[0], REGISTRATIONS_COMMENT[1]))).toBe("b0b5e2471281883e14f60e82cde1f228b12bc2f5ee2ba9403ed911937afbaa1f"); // gitleaks:allow (sha256 file pin, not a secret)
     expect(sha(read("modules/b2c/recruiter-legacy/api/recruiterAuthTypes.ts"))).toBe("f397626bcf3c3979c268688db5f85f20a99de75416d6b33a08a20d21235ed951"); // gitleaks:allow (sha256 file pin, not a secret)
     let api = read("modules/b2c/recruiter-legacy/api/recruiterAuthApiMain.ts");
     for (const [now, then] of [

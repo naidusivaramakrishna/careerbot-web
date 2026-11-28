@@ -218,7 +218,10 @@ describe("b2c/billing credit/payment import move (AB#3869)", () => {
 
   it.each(DOORS)("%s is a one-leaf split door in the shape of %s", (door, oldBridge, target) => {
     const lines = read(door).trimEnd().split("\n");
-    expect(lines[0]).toBe(`// @refactor-door AB#3869: delete with the old bridge ${oldBridge} in Stage 5`);
+    // Stage 5 B-final: the old bridge is gone and the door has importers, so it stays as a permanent door without the
+    // temporary "@refactor-door ... delete with the old bridge" marker line; its comment still names that old bridge's shape
+    expect(lines.some((l) => l.includes("@refactor-door"))).toBe(false);
+    expect(lines.filter((l) => l.startsWith("//")).join(" ")).toContain(oldBridge);
     expect(lines.filter((l) => !l.startsWith("//"))).toEqual([`export * from '${target}';`]);
   });
 

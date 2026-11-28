@@ -1,7 +1,8 @@
 /**
  * Composition root for the session cleanup hooks (Stage 3 P2a-4 S4b, AB#3186;
- * WEB_SESSION_ADAPTER_DESIGN.md 2.6). Imported for its side effect by the
- * @/api/authApi bridge, so these registrations exist before signIn/signOut can
+ * WEB_SESSION_ADAPTER_DESIGN.md 2.6). Imported for its side effect by
+ * foundation/session-root, which the sessionAuth door and useTokenRefresh load
+ * first, so these registrations exist before signIn/signOut can
  * run. Each slot reproduces the exact place where authApi called the feature
  * function directly before the move:
  *   signIn  : clearInstitutionSession()          before announceAccountChanged()

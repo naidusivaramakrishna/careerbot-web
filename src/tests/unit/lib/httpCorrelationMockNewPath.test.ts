@@ -3,8 +3,8 @@
 // src/modules/foundation/tracing/doors/correlationId.ts (Stage 5 A4 rewired it
 // off the old sibling bridge http/correlationId.ts). A test that wants to control
 // the X-Correlation-ID header of the REAL client must mock that door path; a
-// vi.mock of the old bridge path '@/lib/correlationId' no longer reaches the
-// client. This file pins the new-path behaviour.
+// vi.mock of a path off the client's import path does not reach the client
+// (httpCorrelationMockOldPath.test.ts). This file pins the new-path behaviour.
 import { describe, it, expect, vi } from 'vitest';
 
 const seen = vi.hoisted(() => ({ headers: [] as Array<Record<string, unknown>> }));
