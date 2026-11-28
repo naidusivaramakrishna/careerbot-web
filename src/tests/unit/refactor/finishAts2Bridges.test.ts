@@ -21,7 +21,6 @@ import { SRC, factsOf, resolveSpec, walkTest } from "./mockWalkAB3690";
 
 import * as oResumeAts from "@/api/resumeatsapi";
 import * as oStore from "@/modules/candidate-features/ats/store/atsAnalysisStore";
-import * as oPrompt from "@/components/common/TargetRolePrompt";
 import * as oTargetRole from "@/modules/candidate-features/resume-core/targetRole";
 
 import * as nResumeAts from "@/modules/candidate-features/ats/api/resumeatsapi";
@@ -46,8 +45,9 @@ const ITEMS: Array<[string, string, string | null, string, Mod, Mod, string[], s
     "ATS_SCAN_OWNER_PREFIX", "ATS_SCAN_OWNER_REQUIRED", "ATS_SCAN_PENDING_PREFIX", "ATS_SCAN_PENDING_TTL_MS", "atsScanOwner", "atsScanRequiresOwner",
     "atsScanStamp", "clearAtsScanPending", "findStoredAtsReport", "isAtsScanContested", "isAtsScanPendingInStorage", "keepAtsScanRecordWithScan",
     "markAtsScanPending", "readAtsAnalysis", "recordAtsScanContested", "recordAtsScanOwner", "withAtsScanOwnerRequired"], marker(`${ATS}store/atsAnalysisStore.ts`)],
-  ["components/common/TargetRolePrompt.tsx", `${ATS}_components/TargetRolePrompt.tsx`, '"use client";',
-    `export { default } from '@/${ATS}_components/TargetRolePrompt';`, oPrompt as Mod, nPrompt as Mod, ["default"], marker(`${ATS}_components/TargetRolePrompt.tsx`)],
+  // the components/common/TargetRolePrompt bridge was deleted in Stage 5 D6a (AB#3994): the leaf stands in for the old module, its text comes from git history
+  [`${pathOf("components")}/common/TargetRolePrompt.tsx`, `${ATS}_components/TargetRolePrompt.tsx`, '"use client";',
+    `export { default } from '@/${ATS}_components/TargetRolePrompt';`, nPrompt as Mod, nPrompt as Mod, ["default"], marker(`${ATS}_components/TargetRolePrompt.tsx`)],
   // second move of this file (AB#3463 put it in b2c/jobs): two-AB marker, precedent src/lib/correlationId.ts (AB#2985 AB#3291)
   [`${pathOf("utils")}/targetRole.ts`, `${RC}targetRole.ts`, null, `export * from '@/${RC}targetRole';`, oTargetRole as Mod, nTargetRole as Mod,
     ["cleanTargetRole", "headlineRole", "resolveTargetRole"], marker(`${RC}targetRole.ts`, "AB#3463 AB#3690")],
@@ -62,7 +62,7 @@ const BYPASSED_BY: Record<string, string[]> = {
   [`${ATS}api/resumeatsapi.ts`]: ["@/api/authApi", "@/lib/correlationId", oldSpec("lib", "tracing"), "@/api/enhancerApi", oldSpec("utils", "apiErrorCode"),
     oldSpec("utils", "targetRole"), oldSpec("utils", "aiScanResponse"), oldSpec("utils", "networkError"), oldSpec("lib", "atsAnalysisStore")],
   [`${ATS}_components/TargetRolePrompt.tsx`]: [oldSpec("utils", "targetRole")],
-  [`${ATS}login/_components/ATSLoginPage.tsx`]: ["@/api/resumeatsapi", "@/components/common/TargetRolePrompt"],
+  [`${ATS}login/_components/ATSLoginPage.tsx`]: ["@/api/resumeatsapi", oldSpec("components", "common", "TargetRolePrompt")],
   [`${ATS}login/report/atsReportCache.ts`]: ["@/api/resumeatsapi", oldSpec("lib", "atsAnalysisStore")],
   [`${RC}resumeMappers.ts`]: [oldSpec("utils", "targetRole")],
 };

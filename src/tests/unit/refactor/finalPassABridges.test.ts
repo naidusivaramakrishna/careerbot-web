@@ -46,15 +46,14 @@ import * as oResumeApi from "@/api/resumeApi";
 import * as oEnhancerApi from "@/api/enhancerApi";
 import * as dEnhancerApi from "@/modules/candidate-features/enhancer/doors/enhancerApi";
 import * as dResumeApi from "@/modules/candidate-features/resume-core/doors/resumeApi";
-import * as oEnterpriseNavIcons from "@/components/icons/EnterpriseNavIcons";
+import * as oEnterpriseNavIcons from "@/modules/foundation/ui/EnterpriseNavIcons"; // the 3 components/ bridges were deleted in Stage 5 D6a (AB#3994): the leaf stands in
 import * as dEnterpriseNavIcons from "@/modules/foundation/ui/doors/EnterpriseNavIcons";
-import * as oSidebarIcons from "@/components/icons/SidebarIcons";
+import * as oSidebarIcons from "@/modules/foundation/ui/SidebarIcons";
 import * as dSidebarIcons from "@/modules/foundation/ui/doors/SidebarIcons";
 import * as oAuthRedirect from "@/modules/foundation/session/authRedirect";
 import * as dAuthRedirect from "@/modules/foundation/session/doors/authRedirect";
 import * as oPendingVerification from "@/modules/foundation/session/pendingVerification";
 import * as dPendingVerification from "@/modules/foundation/session/doors/pendingVerification";
-import * as oTicketAttachmentLink from "@/components/common/TicketAttachmentLink";
 import * as nTicketAttachmentLink from "@/modules/b2c/support-chat/components/TicketAttachmentLink";
 import type * as DoorAuthTypes from "@/modules/foundation/session/doors/authTypes";
 import type * as LeafAuthTypes from "@/modules/foundation/session/authTypes";
@@ -85,11 +84,11 @@ const SAME: Array<[string, Mod, Mod, string[] | null]> = [
   ["@/api/userApi", oUserApi as Mod, dUserApi as Mod, null],
   ["@/api/resumeApi", oResumeApi as Mod, dResumeApi as Mod, null],
   ["@/api/enhancerApi (getEnhancementHistory, added to the partial enhancer door)", oEnhancerApi as Mod, dEnhancerApi as Mod, ["getEnhancementHistory"]],
-  ["@/components/icons/EnterpriseNavIcons", oEnterpriseNavIcons as Mod, dEnterpriseNavIcons as Mod, null],
-  ["@/components/icons/SidebarIcons", oSidebarIcons as Mod, dSidebarIcons as Mod, null],
+  [oldSpec("components", "icons", "EnterpriseNavIcons"), oEnterpriseNavIcons as Mod, dEnterpriseNavIcons as Mod, null],
+  [oldSpec("components", "icons", "SidebarIcons"), oSidebarIcons as Mod, dSidebarIcons as Mod, null],
   [oldSpec("lib", "authRedirect"), oAuthRedirect as Mod, dAuthRedirect as Mod, null],
   [oldSpec("lib", "pendingVerification"), oPendingVerification as Mod, dPendingVerification as Mod, null],
-  ["@/components/common/TicketAttachmentLink", oTicketAttachmentLink as Mod, nTicketAttachmentLink as Mod, ["default"]],
+  [oldSpec("components", "common", "TicketAttachmentLink"), nTicketAttachmentLink as Mod, nTicketAttachmentLink as Mod, ["default"]],
   // the (ai)/chatbot/_components/ChatApp bridge was deleted in Stage 5 D3b (AB#3977); its row is gone (b2cSupportChatFinishBridges.test.ts checks the moved leaf)
   ["@/api/authApi", oAuthApi as Mod, dAuthApi as Mod, ["getGoogleLoginUrl", "getLinkedInLoginUrl", "refreshAccessToken", "resendVerificationEmail"]],
 ];

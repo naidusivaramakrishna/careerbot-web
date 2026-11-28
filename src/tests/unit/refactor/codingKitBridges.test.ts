@@ -19,9 +19,9 @@ import { isStage5Deleted, pathOf, stage5DeletedText } from "./stage5Deleted";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
-import * as oldGradingResult from "@/components/coding-test/GradingResult";
-import * as oldCodingPerformance from "@/components/interview/CodingPerformanceSection";
-import type { CodingRoundData as OldCodingRoundData } from "@/components/interview/CodingPerformanceSection";
+import * as oldGradingResult from "@/modules/assessment-runner/kit/GradingResult"; // the 2 components/ bridges were deleted in Stage 5 D6a (AB#3994): the leaf stands in
+import * as oldCodingPerformance from "@/modules/assessment-runner/kit/CodingPerformanceSection";
+import type { CodingRoundData as OldCodingRoundData } from "@/modules/assessment-runner/kit/CodingPerformanceSection";
 import * as coding from "@/modules/assessment-runner/coding";
 import type { GradingResult as NewGradingResultType, ScoreBreakdown as NewScoreBreakdownType } from "@/modules/assessment-runner/coding";
 import * as kit from "@/modules/assessment-runner/kit";
@@ -33,7 +33,8 @@ type Mod = Record<string, unknown>;
 const names = (m: Mod) => Object.keys(m).sort();
 const AB = "AB#3410";
 const read = (p: string) => readFileSync(join(process.cwd(), "src", p), "utf8");
-const lines = (p: string) => read(p).split(/\r?\n/).filter((l) => l !== "");
+// the text of a bridge deleted in Stage 5 D6a (AB#3994), read from git history
+const deletedLines = (p: string) => stage5DeletedText(p).split(/\r?\n/).filter((l) => l !== "");
 
 // compile-time type identity through the old paths (tsc fails if the bridges drop or change a type)
 const sameRound: NewCodingRoundData = {} as OldCodingRoundData;
@@ -76,13 +77,13 @@ describe(`coding + kit bridges (${AB})`, () => {
       ]);
     }
     for (const n of ["GradingResult"]) { // ScoreBreakdown: its old-path bridge was deleted in Stage 5 D1c (AB#3964)
-      expect(lines(`components/coding-test/${n}.tsx`)).toEqual([
+      expect(deletedLines(`src/${pathOf("components", "coding-test")}/${n}.tsx`)).toEqual([
         "'use client';",
         `// @refactor-bridge ${AB}: moved to src/modules/assessment-runner/kit/${n}.tsx - delete in Stage 5`,
         `export { default } from '@/modules/assessment-runner/kit/${n}';`,
       ]);
     }
-    expect(lines("components/interview/CodingPerformanceSection.tsx")).toEqual([
+    expect(deletedLines(`src/${pathOf("components", "interview")}/CodingPerformanceSection.tsx`)).toEqual([
       '"use client";',
       `// @refactor-bridge ${AB}: moved to src/modules/assessment-runner/kit/CodingPerformanceSection.tsx - delete in Stage 5`,
       "export { CodingPerformanceSection } from '@/modules/assessment-runner/kit/CodingPerformanceSection';",

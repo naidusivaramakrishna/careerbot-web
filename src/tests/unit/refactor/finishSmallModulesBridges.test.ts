@@ -24,9 +24,7 @@ import oldJobsApi from "@/api/jobsApi";
 import doorJobsApi from "@/modules/b2c/jobs/doors/jobsApi";
 import doorScoreBreakdown from "@/modules/b2c/jobmatch/doors/ScoreBreakdown";
 import doorMatchPenalties from "@/modules/b2c/jobmatch/doors/MatchPenalties";
-import * as httpTracing from "@/modules/foundation/http/tracing";
 import * as doorTracing from "@/modules/foundation/tracing/doors/tracing";
-import * as httpCorrelationId from "@/modules/foundation/http/correlationId";
 import * as doorCorrelationId from "@/modules/foundation/tracing/doors/correlationId";
 import * as oldCoverLetterResume from "@/modules/candidate-features/resume-core/doors/coverLetterResume"; // the lib/coverLetterResume bridge and its cover-letter chain shim were deleted in Stage 5 D5a (AB#3985): the door stands in
 import * as newCoverLetterResume from "@/modules/candidate-features/resume-core/coverLetterResume";
@@ -54,11 +52,14 @@ describe("small modules finish (AB#3802): rewired old paths and their new target
     expect(doorMatchPenalties).toBeDefined();
   });
 
-  it("the foundation/http bridges reach the tracing leaves through the split doors, with the same values", () => {
-    sameValues(httpTracing as Record<string, unknown>, doorTracing as Record<string, unknown>);
-    sameValues(httpCorrelationId as Record<string, unknown>, doorCorrelationId as Record<string, unknown>);
+  it("the foundation/http bridges (deleted in Stage 5 D6a, AB#3994: text from git history) reached the tracing leaves through the split doors", () => {
+    // the doors expose the tracing and correlationId names (the deleted bridges re-exported exactly these)
+    expect(Object.keys(doorTracing).length).toBeGreaterThan(0);
+    expect(Object.keys(doorCorrelationId).length).toBeGreaterThan(0);
     for (const [file, leaf] of [["tracing", "tracing"], ["correlationId", "correlationId"]]) {
-      expect(read(`src/modules/foundation/http/${file}.ts`)).toBe(
+      const old = `${pathOf("src", "modules", "foundation", "http")}/${file}.ts`;
+      expect(isStage5Deleted(old)).toBe(true);
+      expect(stage5DeletedText(old)).toBe(
         `// @refactor-bridge AB#3291: moved to src/modules/foundation/tracing/${leaf}.ts - delete in Stage 5\n` +
           `export * from '@/modules/foundation/tracing/doors/${leaf}';\n`);
     }

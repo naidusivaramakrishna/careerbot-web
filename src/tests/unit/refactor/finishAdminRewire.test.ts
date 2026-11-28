@@ -17,13 +17,13 @@ import * as oldHttp from "@/lib/http";
 import * as doorHttp from "@/modules/foundation/http/doors/http";
 import * as oldLogger from "@/lib/logger";
 import * as doorLogger from "@/modules/foundation/logger/doors/logger";
-import * as oldSwitch from "@/components/common/Switch";
+import * as oldSwitch from "@/modules/foundation/ui/Switch"; // the components/common/Switch bridge was deleted in Stage 5 D6a (AB#3994): the leaf stands in
 import * as doorSwitch from "@/modules/foundation/ui/doors/Switch";
 import * as oldMonitoringApi from "@/api/adminMonitoringApi";
 import * as newMonitoringApi from "@/modules/b2c/admin/api/adminMonitoringApi";
 import * as oldOverviewApi from "@/api/adminDashboardOverviewApi";
 import * as newOverviewApi from "@/modules/b2c/admin/api/adminDashboardOverviewApi";
-import { pathOf } from "./stage5Deleted";
+import { oldSpec, pathOf } from "./stage5Deleted";
 
 type Mod = Record<string, unknown>;
 const SRC = join(process.cwd(), "src");
@@ -37,7 +37,7 @@ const rel = (f: string) => relative(SRC, f).split(sep).join("/");
 const SAME: Array<[string, Mod, Mod, string[]]> = [
   ["@/lib/http", oldHttp as Mod, doorHttp as Mod, ["httpClient", "default"]],
   ["@/lib/logger", oldLogger as Mod, doorLogger as Mod, ["logger", "default"]],
-  ["@/components/common/Switch", oldSwitch as Mod, doorSwitch as Mod, ["default"]],
+  [oldSpec("components", "common", "Switch"), oldSwitch as Mod, doorSwitch as Mod, ["default"]],
   ["@/api/adminMonitoringApi", oldMonitoringApi as Mod, newMonitoringApi as Mod,
     ["formatTimestamp", "getLogLevelColor", "getApiRequestMetrics", "getSystemLogs"]],
   ["@/api/adminDashboardOverviewApi", oldOverviewApi as Mod, newOverviewApi as Mod, ["toggleAutoRefresh"]],
@@ -144,7 +144,7 @@ const LEFT: string[] = [];
 const legacyFound = (files: string[]) => files.flatMap((f) => legacySpecs(readFileSync(f, "utf8")).map((sp) => `${rel(f)}|${sp}`)).sort();
 
 // old paths the rewired consumers no longer load; (consumer file name fragment) a test mocking one must not load a consumer
-const BYPASSED = ["@/lib/http", "@/lib/logger", "@/components/common/Switch", "@/api/adminMonitoringApi", "@/api/adminDashboardOverviewApi"];
+const BYPASSED = ["@/lib/http", "@/lib/logger", oldSpec("components", "common", "Switch"), "@/api/adminMonitoringApi", "@/api/adminDashboardOverviewApi"];
 const CONSUMERS = ["useAdminNotifications", "RealtimeStats", "useSystemMonitoring", "TicketAttachments", "SystemLogsSection", "ApiRequestsSection",
   "ResourceUsageSection", "adminMonitoringApi", "adminDashboardOverviewApi", "adminFeatureFlagsApi", "adminNotificationsApi", "AdminNotificationBell", "TicketDetailDrawer", "useAdminTickets",
   "adminSystemConfigApi", "adminAiUsageApi", "adminAiSpendApi"];

@@ -26,8 +26,8 @@ import * as newCodeEditor from "@/modules/assessment-runner/coding/_components/C
 import type { CodeEditorProps as NewCodeEditorProps } from "@/modules/assessment-runner/coding/_components/CodeEditor";
 import * as newJudge from "@/modules/assessment-runner/coding/_components/JudgePanel";
 import * as newOutput from "@/modules/assessment-runner/coding/_components/OutputPanel";
-import * as shimTypes from "@/modules/assessment-runner/coding/_lib/types";
-import * as shimUi from "@/modules/assessment-runner/coding/_lib/ui";
+import * as shimTypes from "@/modules/assessment-runner/coding/types"; // the 2 _lib/ layout shims were deleted in Stage 5 D6a (AB#3994): the real file stands in
+import * as shimUi from "@/modules/assessment-runner/coding/ui";
 
 const push = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push, replace: vi.fn(), back: vi.fn(), prefetch: vi.fn() }) }));
@@ -41,7 +41,6 @@ type Mod = Record<string, unknown>;
 const names = (m: Mod) => Object.keys(m).sort();
 const AB = "AB#3413";
 const read = (p: string) => readFileSync(join(process.cwd(), "src", p), "utf8");
-const exact = (p: string, expected: string[]) => expect(read(p)).toBe(`${expected.join("\n")}\n`);
 const MOVED = ["CelebrationModal", "CodeEditor", "JudgePanel", "OutputPanel"];
 
 // compile-time type identity between the moved leaf and the door (tsc fails if one drops or changes the type)
@@ -91,10 +90,11 @@ describe(`coding-test screen component bridges (${AB})`, () => {
       expect(stage5DeletedText(`src/${OLD_COMPONENTS}/${n}.tsx`)).toBe(`${expected.join("\n")}\n`);
     }
     for (const n of ["types", "ui"]) {
-      exact(`modules/assessment-runner/coding/_lib/${n}.ts`, [
+      // the 2 layout shims were deleted in Stage 5 D6a (AB#3994): their text is read from git history
+      expect(stage5DeletedText(`${pathOf("src", "modules", "assessment-runner", "coding", "_lib")}/${n}.ts`)).toBe(`${[
         `// @refactor-bridge ${AB}: layout shim for the moved coding/_components ('../_lib/${n}'); real file src/modules/assessment-runner/coding/${n}.ts - delete in Stage 5`,
         `export * from '@/modules/assessment-runner/coding/${n}';`,
-      ]);
+      ].join("\n")}\n`);
     }
   });
 
