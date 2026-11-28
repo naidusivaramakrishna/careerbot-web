@@ -27,22 +27,16 @@ import * as oldHttp from "@/lib/http";
 import * as doorHttp from "@/modules/foundation/http/doors/http";
 import * as oldCorrelationId from "@/lib/correlationId";
 import * as doorCorrelationId from "@/modules/foundation/tracing/doors/correlationId";
-import * as oldJobmatchSession from "@/utils/jobmatchSession";
-import * as doorJobmatchSession from "@/modules/b2c/jobmatch/doors/jobmatchSession";
 import * as oldSignUpModal from "@/components/SignUpModal";
 import * as doorSignUpModal from "@/modules/foundation/session-ui/doors/SignUpModal";
 import * as doorLandingNavbar from "@/modules/b2c/marketing/doors/LandingNavbar";
 import * as doorLandingFooter from "@/modules/b2c/marketing/doors/LandingFooter";
 import * as oldUseAuth from "@/hooks/useAuth";
 import * as doorUseAuth from "@/modules/foundation/session-ui/doors/useAuth";
-import * as oldUseCurrentUserId from "@/hooks/useCurrentUserId";
-import * as doorUseCurrentUserId from "@/modules/foundation/session-ui/doors/useCurrentUserId";
 import * as oldInsightsApi from "@/api/insightsApi";
 import * as doorInsightsApi from "@/modules/b2c/dashboard/doors/insightsApi";
 import * as oldLogger from "@/lib/logger";
 import * as newLogger from "@/modules/foundation/logger";
-import * as oldValidators from "@/utils/validators";
-import * as doorValidators from "@/modules/foundation/utils/doors/validators";
 import { oldSpec, stage5DeletedText } from "./stage5Deleted";
 
 type Mod = Record<string, unknown>;
@@ -58,11 +52,9 @@ const SAME: Array<[string, Mod, Mod, string[]]> = [
   // AB#3494 split doors
   ["@/lib/http", oldHttp as Mod, doorHttp as Mod, ["httpClient", "default"]],
   ["@/lib/correlationId", oldCorrelationId as Mod, doorCorrelationId as Mod, ["getCorrelationId"]],
-  ["@/utils/jobmatchSession", oldJobmatchSession as Mod, doorJobmatchSession as Mod, ["writeJobmatchSessionSnapshot"]],
+  // utils/jobmatchSession, hooks/useCurrentUserId, utils/validators: their bridges were deleted in Stage 5 D5b (AB#3986); the rows are gone
   ["@/components/SignUpModal", oldSignUpModal as Mod, doorSignUpModal as Mod, ["default"]],
   ["@/hooks/useAuth", oldUseAuth as Mod, doorUseAuth as Mod, ["useAuth"]],
-  ["@/hooks/useCurrentUserId", oldUseCurrentUserId as Mod, doorUseCurrentUserId as Mod, ["useCurrentUserId"]],
-  ["@/utils/validators", oldValidators as Mod, doorValidators as Mod, ["getSafeExternalUrl"]],
   // AB#3655 finish b2c/jobs rewire
   ["@/api/insightsApi", oldInsightsApi as Mod, doorInsightsApi as Mod, ["getMatchExplanation", "getTrendingSkills", "default"]],
   ["@/lib/logger", oldLogger as Mod, newLogger as Mod, ["default"]],
@@ -546,10 +538,10 @@ describe("b2c/jobs import rewire (AB#3489)", () => {
       'import x from "@/lib/http";',
       "import { y } from '@/modules/b2c/jobmatch/parserApi';",
       'const z = await import("@/utils/jobIdHelper");',
-      'export * from "@/utils/targetRole"; import "@/lib/side";',
+      `export * from "${oldSpec("utils", "targetRole")}"; import "@/lib/side";`,
     ].join("\n");
     const specs = [...sample.matchAll(SPEC)].map((m) => m[1]);
-    expect(specs).toEqual(["@/lib/http", "@/modules/b2c/jobmatch/parserApi", oldSpec("utils", "jobIdHelper"), "@/utils/targetRole", "@/lib/side"]);
+    expect(specs).toEqual(["@/lib/http", "@/modules/b2c/jobmatch/parserApi", oldSpec("utils", "jobIdHelper"), oldSpec("utils", "targetRole"), "@/lib/side"]);
     expect(specs.filter((s) => FRONT_DOOR.test(s))).toEqual([]);
     expect(FRONT_DOOR.test("@/modules/b2c/jobmatch")).toBe(true);
     expect(relative(JOBS_ROOT, resolve(JOBS_ROOT, "tracker/_components", "../../../jobmatch/x")).startsWith("..")).toBe(true);

@@ -21,6 +21,7 @@ import { describe, expect, it } from "vitest";
 
 import { SRC, factsOf, resolveSpec, walkTest } from "./mockWalkAB3690";
 import { SYNC_AB3897_ADDED_NAMES, undoSyncAB3897 } from "./syncAB3897";
+import { oldSpec } from "./stage5Deleted";
 
 import * as oParserApi from "@/api/parserApi";
 import * as oAdminTicketApi from "@/api/adminTicketApi";
@@ -143,7 +144,7 @@ const BYPASSED_BY: Record<string, string[]> = {
 // so they are not in BYPASSED_BY, but a revert to the old path must still be caught)
 const DROPPED: Record<string, string[]> = {
   ...BYPASSED_BY,
-  [`${RC}parserApi.ts`]: ["@/types/api.types"],
+  [`${RC}parserApi.ts`]: [oldSpec("types", "api.types")],
   [`${ADMIN}tickets/_components/TicketSearchFilters.test.tsx`]: ["@/api/adminTicketApi"],
   [`${SH}ticketView.ts`]: ["@/api/chatbotApi"],
 };

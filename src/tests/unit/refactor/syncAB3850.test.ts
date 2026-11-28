@@ -20,7 +20,6 @@ import * as newSavedStyle from "@/modules/candidate-features/resume-builder/_lib
 import * as newSectionMenu from "@/modules/candidate-features/resume-builder/creation/_components/editor/SectionMenu";
 import * as newScoreTab from "@/modules/candidate-features/resume-builder/creation/_components/score/ScoreTab";
 import * as newResumeFileName from "@/modules/candidate-features/resume-core/resumeFileName";
-import * as oldResumeFileName from "@/utils/resumeFileName";
 
 import {
   SYNC_AB3850_LEAF_MOCKERS, SYNC_AB3850_PORTS, SYNC_AB3850_PRE, SYNC_AB3850_RENAMED_TESTS, SYNC_AB3850_UNDO, checkSyncAB3850,
@@ -134,7 +133,8 @@ describe("develop2 sync 1126b (AB#3850): #636 ported into the moved files", () =
         "candidate-features/resume-builder/_lib/savedStyle.ts", null, newSavedStyle, false],
       [pathOf("app", "(resume)", "builder", "creation", "_components", "editor", "SectionMenu.tsx"), // bridge deleted in Stage 5 D2a (AB#3970): its text is read from git history
         "candidate-features/resume-builder/creation/_components/editor/SectionMenu.tsx", null, newSectionMenu, true],
-      ["utils/resumeFileName.ts", "candidate-features/resume-core/resumeFileName.ts", oldResumeFileName, newResumeFileName, false],
+      [pathOf("utils", "resumeFileName.ts"), // bridge deleted in Stage 5 D5b (AB#3986): its text is read from git history
+        "candidate-features/resume-core/resumeFileName.ts", null, newResumeFileName, false],
     ];
     for (const [oldPath, leaf, oldMod, newMod, hasDefault] of rows) {
       expect(SYNC_AB3850_PORTS[leaf].old).toBe(oldPath);

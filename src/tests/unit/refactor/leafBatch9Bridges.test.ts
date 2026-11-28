@@ -23,7 +23,7 @@ import * as oldTemplateImages from "@/modules/candidate-features/resume-builder/
 import * as oldDomainSectionOrder from "@/modules/candidate-features/resume-builder/templates/_utils/domainSectionOrder";
 import * as oldReportPagination from "@/modules/candidate-features/practice/reportPagination";
 import type { PageSlice as OldPageSlice } from "@/modules/candidate-features/practice/reportPagination";
-import * as oldNetworkError from "@/utils/networkError";
+import * as oldNetworkError from "@/modules/candidate-features/ats/networkError"; // the old utils/networkError bridge was deleted in Stage 5 D5b (AB#3986): the leaf stands in
 
 import * as ats from "@/modules/candidate-features/ats";
 import * as practice from "@/modules/candidate-features/practice";
@@ -38,7 +38,7 @@ const ZONE = "modules/candidate-features";
 
 // [old path under src/ (with extension), old module, runtime names at base 3903a640, moved leaf under ZONE (with extension), front door]
 const ITEMS: Array<[string, Mod, string[], string, Mod]> = [
-  ["utils/networkError.ts", oldNetworkError as Mod, ["NETWORK_FAILURE_MESSAGE", "isNetworkFetchFailure"], "ats/networkError.ts", ats as Mod],
+  [`${pathOf("utils")}/networkError.ts`, oldNetworkError as Mod, ["NETWORK_FAILURE_MESSAGE", "isNetworkFetchFailure"], "ats/networkError.ts", ats as Mod],
   [`${pathOf("lib")}/reportPagination.ts`, oldReportPagination as Mod, ["paginateImage"], "practice/reportPagination.ts", practice as Mod],
 ];
 

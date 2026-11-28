@@ -37,14 +37,6 @@ import * as oldSanitizeHtml from "@/modules/foundation/utils/sanitizeHtml";
 import * as doorSanitizeHtml from "@/modules/foundation/utils/doors/sanitizeHtml";
 import * as oldImageUtils from "@/modules/foundation/utils/imageUtils";
 import * as doorImageUtils from "@/modules/foundation/utils/doors/imageUtils";
-import * as oldApiErrorCode from "@/utils/apiErrorCode";
-import * as doorApiErrorCode from "@/modules/foundation/utils/doors/apiErrorCode";
-import * as oldEducationPersistence from "@/utils/educationPersistence";
-import * as doorEducationPersistence from "@/modules/candidate-features/profile/doors/educationPersistence";
-import * as oldVerifyEnhancedRefresh from "@/utils/verifyEnhancedRefresh";
-import * as doorVerifyEnhancedRefresh from "@/modules/candidate-features/enhancer/doors/verifyEnhancedRefresh";
-import * as oldAppliedFixes from "@/utils/appliedFixes";
-import * as doorAppliedFixes from "@/modules/candidate-features/enhancer/doors/appliedFixes";
 import * as oldResumeRegion from "@/modules/candidate-features/resume-core/resumeRegion";
 import * as doorResumeRegion from "@/modules/candidate-features/resume-core/doors/resumeRegion";
 import * as oldLayoutOptions from "@/api/layoutOptions";
@@ -53,17 +45,7 @@ import * as oldDomainSkills from "@/modules/candidate-features/resume-core/domai
 import * as doorDomainSkills from "@/modules/candidate-features/resume-core/doors/domainSkills";
 import * as oldTemplates from "@/components/templates";
 import * as doorTemplatePreviewRenderer from "@/modules/candidate-features/resume-core/doors/TemplatePreviewRenderer";
-import * as oldBlankEntries from "@/utils/blankEntries";
-import * as doorBlankEntries from "@/modules/candidate-features/resume-core/doors/blankEntries";
-import * as oldFormatDateResume from "@/utils/formatDateResume";
-import * as doorFormatDateResume from "@/modules/candidate-features/resume-core/doors/formatDateResume";
-import * as oldParseWarnings from "@/utils/parseWarnings";
-import * as doorParseWarnings from "@/modules/candidate-features/resume-core/doors/parseWarnings";
-import * as oldResumeMappers from "@/utils/resumeMappers";
-import * as doorResumeMappers from "@/modules/candidate-features/resume-core/doors/resumeMappers";
-import * as oldCareerLevelDetection from "@/utils/careerLevelDetection";
-import * as newCareerLevelDetection from "@/modules/candidate-features/resume-builder/careerLevelDetection";
-import type * as OldApiTypes from "@/types/api.types";
+import type * as OldApiTypes from "@/modules/candidate-features/resume-core/types/api.types";
 import type * as DoorApiTypes from "@/modules/candidate-features/resume-core/doors/apiTypes";
 
 import { AB3663_REWIRES } from "./resumeBuilderRewireAB3663";
@@ -86,10 +68,8 @@ const SAME: Array<[string, Mod, Mod, string[]]> = [
   ["@/components/ui/Button", oldButton as Mod, doorButton as Mod, ["Button"]],
   [oldSpec("lib", "sanitizeHtml"), oldSanitizeHtml as Mod, doorSanitizeHtml as Mod, ["sanitizeHtml"]],
   [oldSpec("lib", "imageUtils"), oldImageUtils as Mod, doorImageUtils as Mod, ["resolveTemplateImageUrl"]],
-  ["@/utils/apiErrorCode", oldApiErrorCode as Mod, doorApiErrorCode as Mod, ["apiErrorCode", "TARGET_ROLE_REQUIRED"]],
-  ["@/utils/educationPersistence", oldEducationPersistence as Mod, doorEducationPersistence as Mod, ["prepareEducationForPersistence"]],
-  ["@/utils/verifyEnhancedRefresh", oldVerifyEnhancedRefresh as Mod, doorVerifyEnhancedRefresh as Mod, ["verifyFreshEnhancement"]],
-  ["@/utils/appliedFixes", oldAppliedFixes as Mod, doorAppliedFixes as Mod, ["countUserAppliedFixes"]],
+  // utils/apiErrorCode, educationPersistence, verifyEnhancedRefresh, appliedFixes, blankEntries, formatDateResume, parseWarnings, resumeMappers,
+  // careerLevelDetection: their bridges were deleted in Stage 5 D5b (AB#3986); the rows are gone (the walk below skips a deleted old path)
   [oldSpec("lib", "resumeRegion"), oldResumeRegion as Mod, doorResumeRegion as Mod,
     ["DEFAULT_RESUME_REGION", "RESUME_REGIONS", "trackRegionSave", "waitForPendingRegionSave", "withRegionPersonalFields"]],
   ["@/api/layoutOptions", oldLayoutOptions as Mod, doorLayoutOptions as Mod, ["validFontSize"]],
@@ -97,11 +77,6 @@ const SAME: Array<[string, Mod, Mod, string[]]> = [
     ["DOMAIN_SKILLS", "findSkillCategory", "getSkillsForDomain", "isMissingBucket", "skillBucketIdKey", "skillCategoryApiName",
       "skillCategoryApiNames", "skillIdForBucket", "slugifySkillCategory"]],
   ["@/components/templates", oldTemplates as Mod, doorTemplatePreviewRenderer as Mod, ["TemplatePreviewRenderer"]],
-  ["@/utils/blankEntries", oldBlankEntries as Mod, doorBlankEntries as Mod, ["withoutBlankEntries"]],
-  ["@/utils/formatDateResume", oldFormatDateResume as Mod, doorFormatDateResume as Mod, ["formatDateResume"]],
-  ["@/utils/parseWarnings", oldParseWarnings as Mod, doorParseWarnings as Mod, ["notifyOcrOutOfTime"]],
-  ["@/utils/resumeMappers", oldResumeMappers as Mod, doorResumeMappers as Mod, ["mapParserOutputToBuilderData"]],
-  ["@/utils/careerLevelDetection", oldCareerLevelDetection as Mod, newCareerLevelDetection as Mod, ["detectCareerLevel"]],
 ];
 
 // [file under resume-builder, rewritten import line (exact), old specifier that must be gone from the file], from the shared AB#3663 table
@@ -280,7 +255,7 @@ describe("finish candidate-features/resume-builder import rewire (AB#3663)", () 
     expect(REWRITTEN).toHaveLength(62);
     expect(new Set(REWRITTEN.map(([f]) => f)).size).toBe(37);
     // @/types/api.types holds types only (its rewired imports are `import type`): proven by the compile-time block above
-    const proven = new Set([...SAME.map(([s]) => s), "@/types/api.types"].map((s) => resolveSpec(RB, s)));
+    const proven = new Set([...SAME.map(([s]) => s), oldSpec("types", "api.types")].map((s) => resolveSpec(RB, s)));
     // an old path a Stage 5 PR deleted (D1c, AB#3964: types/companies, locations, roles, technologies) has no module to compare any more
     const deleted = (from: string, sp: string): boolean => {
       const base = sp.startsWith("@/") ? join(SRC, sp.slice(2)) : resolve(dirname(from), sp);

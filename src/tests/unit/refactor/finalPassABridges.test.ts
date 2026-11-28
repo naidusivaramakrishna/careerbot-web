@@ -34,7 +34,7 @@ import * as dTicketCategories from "@/modules/b2c/support-chat/doors/ticketCateg
 import * as nTicketCategories from "@/modules/b2c/support-chat/ticketCategories";
 import * as oDashboardApi from "@/api/dashboardApi";
 import * as dDashboardApi from "@/modules/b2c/dashboard/doors/dashboardApi";
-import * as oUseNotificationStream from "@/hooks/useNotificationStream";
+import * as oUseNotificationStream from "@/modules/b2c/notifications/useNotificationStream";
 import * as dUseNotificationStream from "@/modules/b2c/notifications/doors/useNotificationStream";
 import * as oNotificationsApi from "@/api/notificationsApi";
 import * as dNotificationsApi from "@/modules/b2c/notifications/doors/notificationsApi";
@@ -79,7 +79,7 @@ const SAME: Array<[string, Mod, Mod, string[] | null]> = [
   [oldSpec("lib", "ticketCategories"), oTicketCategories as Mod, dTicketCategories as Mod, null],
   [`${oldSpec("lib", "ticketCategories")} (support-chat relative)`, oTicketCategories as Mod, nTicketCategories as Mod, null],
   ["@/api/dashboardApi", oDashboardApi as Mod, dDashboardApi as Mod, null],
-  ["@/hooks/useNotificationStream", oUseNotificationStream as Mod, dUseNotificationStream as Mod, null],
+  [oldSpec("hooks", "useNotificationStream"), oUseNotificationStream as Mod, dUseNotificationStream as Mod, null],
   ["@/api/notificationsApi", oNotificationsApi as Mod, dNotificationsApi as Mod, null],
   [oldSpec("lib", "notificationRoute"), oNotificationRoute as Mod, dNotificationRoute as Mod, null],
   ["@/api/userApi", oUserApi as Mod, dUserApi as Mod, null],
@@ -192,7 +192,7 @@ const AUTH_M = ["@/api/authApi", "@/modules/foundation/auth/authApi"] as const;
 const RESUME_M = ["@/api/resumeApi", "@/modules/candidate-features/resume-core/resumeApi"] as const;
 const DASH_M = ["@/api/dashboardApi", "@/modules/b2c/dashboard/dashboardApi"] as const;
 const USER_M = ["@/api/userApi", "@/modules/candidate-features/profile/userApi"] as const;
-const STREAM_M = ["@/hooks/useNotificationStream", "@/modules/b2c/notifications/useNotificationStream"] as const;
+const STREAM_M = [oldSpec("hooks", "useNotificationStream"),"@/modules/b2c/notifications/useNotificationStream"] as const;
 const UNREAD_M = [oldSpec("hooks", "useUnreadNotificationsCount"), "@/modules/b2c/notifications/useUnreadNotificationsCount"] as const;
 const REDIRECT_M = [oldSpec("lib", "authRedirect"), "@/modules/foundation/session/authRedirect"] as const;
 const T = "tests/unit/";

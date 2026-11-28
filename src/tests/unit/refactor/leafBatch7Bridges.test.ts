@@ -16,11 +16,14 @@ import { join } from "node:path";
 
 import { describe, expect, expectTypeOf, it } from "vitest";
 
-import * as oldAiScanResponse from "@/utils/aiScanResponse";
-import * as oldAppliedFixes from "@/utils/appliedFixes";
-import * as oldFormatDateResume from "@/utils/formatDateResume";
-import * as oldParseWarnings from "@/utils/parseWarnings";
-import type { OcrOutOfTimeWarning as OldOcrOutOfTimeWarning } from "@/utils/parseWarnings";
+import { isStage5Deleted, pathOf, stage5DeletedText } from "./stage5Deleted";
+
+// the 4 utils/ bridges were deleted in Stage 5 D5b (AB#3986): the leaf stands in, the bridge text is read from git history
+import * as oldAiScanResponse from "@/modules/candidate-features/enhancer/aiScanResponse";
+import * as oldAppliedFixes from "@/modules/candidate-features/enhancer/appliedFixes";
+import * as oldFormatDateResume from "@/modules/candidate-features/resume-core/formatDateResume";
+import * as oldParseWarnings from "@/modules/candidate-features/resume-core/parseWarnings";
+import type { OcrOutOfTimeWarning as OldOcrOutOfTimeWarning } from "@/modules/candidate-features/resume-core/parseWarnings";
 
 import * as kit from "@/modules/assessment-runner/kit";
 import * as enhancer from "@/modules/candidate-features/enhancer";
@@ -36,28 +39,28 @@ const AB = "AB#3367";
 // [old path under src/ (with extension), old module, runtime names at base, moved leaf under src/modules/ (with extension), front door]
 const ITEMS: Array<[string, Mod, string[], string, Mod]> = [
   [
-    "utils/parseWarnings.ts",
+    `${pathOf("utils")}/parseWarnings.ts`,
     oldParseWarnings as Mod,
     ["OCR_OUT_OF_TIME_ACTION", "OCR_OUT_OF_TIME_WARNING_CODE", "findOcrOutOfTimeWarning", "notifyOcrOutOfTime"],
     "candidate-features/resume-core/parseWarnings.ts",
     resumeCore as Mod,
   ],
   [
-    "utils/formatDateResume.ts",
+    `${pathOf("utils")}/formatDateResume.ts`,
     oldFormatDateResume as Mod,
     ["formatDateResume"],
     "candidate-features/resume-core/formatDateResume.ts",
     resumeCore as Mod,
   ],
   [
-    "utils/appliedFixes.ts",
+    `${pathOf("utils")}/appliedFixes.ts`,
     oldAppliedFixes as Mod,
     ["countUserAppliedFixes", "userAppliedFixes"],
     "candidate-features/enhancer/appliedFixes.ts",
     enhancer as Mod,
   ],
   [
-    "utils/aiScanResponse.ts",
+    `${pathOf("utils")}/aiScanResponse.ts`,
     oldAiScanResponse as Mod,
     ["PROJECTION_KEYS", "fixMessage", "isAiScanResponse", "normalizeScanResponse"],
     "candidate-features/enhancer/aiScanResponse.ts",
@@ -65,7 +68,7 @@ const ITEMS: Array<[string, Mod, string[], string, Mod]> = [
   ],
 ];
 
-const read = (p: string) => readFileSync(join(process.cwd(), "src", p), "utf8");
+const read = (p: string) => (isStage5Deleted(`src/${p}`) ? stage5DeletedText(`src/${p}`) : readFileSync(join(process.cwd(), "src", p), "utf8"));
 const marker = (leaf: string) => `// @refactor-bridge ${AB}: moved to src/modules/${leaf} - delete in Stage 5`;
 const spec = (leaf: string) => `@/modules/${leaf.replace(/\.tsx?$/, "")}`;
 const FRONT_DOOR_IMPORT =

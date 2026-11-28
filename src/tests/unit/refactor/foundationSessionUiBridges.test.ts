@@ -17,8 +17,8 @@ import { isStage5Deleted, pathOf, stage5DeletedText } from "./stage5Deleted";
 
 import * as oldPasswordRequirements from "@/components/PasswordRequirements";
 import * as oldTenantContext from "@/modules/foundation/session-ui/TenantContext";
-import * as oldUseCurrentUserId from "@/hooks/useCurrentUserId";
-import * as oldUseEmailForm from "@/hooks/useEmailForm";
+import * as oldUseCurrentUserId from "@/modules/foundation/session-ui/useCurrentUserId"; // the hooks/ bridges were deleted in Stage 5 D5b (AB#3986): the leaf stands in
+import * as oldUseEmailForm from "@/modules/foundation/session-ui/useEmailForm";
 
 import * as sessionUi from "@/modules/foundation/session-ui";
 
@@ -28,8 +28,8 @@ type Mod = Record<string, unknown>;
 const OLD: Array<[string, Mod, string[], string]> = [
   // contexts/TenantContext.tsx: deleted in Stage 5 D5a (AB#3985); the leaf stands in, the bridge text is read from git history
   [`${pathOf("contexts")}/TenantContext.tsx`, oldTenantContext as Mod, ["TenantProvider", "useTenant"], "session-ui/TenantContext"],
-  ["hooks/useCurrentUserId.ts", oldUseCurrentUserId as Mod, ["useCurrentUserId"], "session-ui/useCurrentUserId"],
-  ["hooks/useEmailForm.ts", oldUseEmailForm as Mod, ["useEmailForm"], "session-ui/useEmailForm"],
+  [`${pathOf("hooks")}/useCurrentUserId.ts`, oldUseCurrentUserId as Mod, ["useCurrentUserId"], "session-ui/useCurrentUserId"],
+  [`${pathOf("hooks")}/useEmailForm.ts`, oldUseEmailForm as Mod, ["useEmailForm"], "session-ui/useEmailForm"],
   ["components/PasswordRequirements.tsx", oldPasswordRequirements as Mod, ["PasswordRequirements"], "session-ui/PasswordRequirements"],
 ];
 
@@ -111,7 +111,7 @@ describe("foundation session-ui bridges (AB#3174)", () => {
 
   it("cold import, legacy path first: one module instance", async () => {
     vi.resetModules();
-    const legacy = (await import("@/hooks/useCurrentUserId")) as Mod;
+    const legacy = (await import("@/modules/foundation/session-ui/useCurrentUserId")) as Mod; // the old hooks/useCurrentUserId path was deleted in Stage 5 D5b (AB#3986)
     const fresh = (await import("@/modules/foundation/session-ui")) as Mod;
     expect(legacy.useCurrentUserId).toBe(fresh.useCurrentUserId);
   });

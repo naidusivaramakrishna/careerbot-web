@@ -29,8 +29,9 @@ import * as oldUserApi from "@/api/userApi";
 import type { EmploymentInfo as OldEmploymentInfo, UserProfile as OldUserProfile } from "@/api/userApi";
 import * as oldLinkedinParsingApi from "@/api/linkedinParsingApi";
 import type { LinkedinImportResponse as OldLinkedinImportResponse } from "@/api/linkedinParsingApi";
-import * as oldUseResumeProfileFill from "@/hooks/useResumeProfileFill";
-import type { FillResult as OldFillResult, FillStep as OldFillStep } from "@/hooks/useResumeProfileFill";
+// the old hooks/useResumeProfileFill bridge was deleted in Stage 5 D5b (AB#3986): the leaf stands in, the bridge text is read from git history
+import * as oldUseResumeProfileFill from "@/modules/candidate-features/profile/useResumeProfileFill";
+import type { FillResult as OldFillResult, FillStep as OldFillStep } from "@/modules/candidate-features/profile/useResumeProfileFill";
 
 import * as profile from "@/modules/candidate-features/profile";
 import * as newMainSection from "@/modules/candidate-features/profile/_components/MainSection";
@@ -99,7 +100,7 @@ const ITEMS: Array<[string, string, Mod | null, Mod, string[]]> = [
   ["api/userApi.ts", `${NEW_ROOT}/userApi.ts`, oldUserApi as Mod, newUserApi as Mod, USER_API_NAMES],
   ["api/linkedinParsingApi.ts", `${NEW_ROOT}/linkedinParsingApi.ts`, oldLinkedinParsingApi as Mod, newLinkedinParsingApi as Mod,
     ["importLinkedInProfile"]],
-  ["hooks/useResumeProfileFill.ts", `${NEW_ROOT}/useResumeProfileFill.ts`, oldUseResumeProfileFill as Mod, newUseResumeProfileFill as Mod,
+  [`${pathOf("hooks")}/useResumeProfileFill.ts`, `${NEW_ROOT}/useResumeProfileFill.ts`, oldUseResumeProfileFill as Mod, newUseResumeProfileFill as Mod,
     ["useResumeProfileFill"]],
 ];
 
@@ -190,7 +191,7 @@ describe("candidate-features/profile move remaining files (moved, not finished, 
     const first = moved.split(/\r?\n/)[0].replace(/^﻿/, "");
     if (USE_CLIENT.test(first)) {
       const typeLines =
-        oldRel === "hooks/useResumeProfileFill.ts" ? [`export type { FillStep, FillResult } from '${spec(newRel)}';`] : [];
+        oldRel === `${pathOf("hooks")}/useResumeProfileFill.ts` ? [`export type { FillStep, FillResult } from '${spec(newRel)}';`] : [];
       expect(lines).toEqual([first, marker(newRel), ...expected.map((n) => `export { ${n} } from '${spec(newRel)}';`), ...typeLines]);
       expect(src).not.toMatch(/export \*/);
     } else if (newRel.endsWith(".tsx")) {

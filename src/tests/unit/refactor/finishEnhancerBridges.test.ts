@@ -27,9 +27,9 @@ import leafLogger from "@/modules/foundation/logger/logger";
 import * as oldEnhancerApi from "@/api/enhancerApi";
 import * as leafEnhancerApi from "@/modules/candidate-features/enhancer/enhancerApi";
 import * as newRegion from "@/modules/candidate-features/resume-core/resumeRegion";
-import * as oldApiTypes from "@/types/api.types";
+import * as oldApiTypes from "@/modules/candidate-features/resume-core/types/api.types";
 import * as newApiTypes from "@/modules/candidate-features/resume-core/types/api.types";
-import type * as OldT from "@/types/api.types";
+import type * as OldT from "@/modules/candidate-features/resume-core/types/api.types";
 import type * as NewT from "@/modules/candidate-features/resume-core/types/api.types";
 import type * as DoorT from "@/modules/candidate-features/resume-core";
 import type { ResumeRegion as OldResumeRegion } from "@/modules/candidate-features/resume-core/resumeRegion";
@@ -50,7 +50,7 @@ const REGION_NAMES = [
 
 // [old path under src/, exact bridge text]
 const BRIDGES: Array<[string, string]> = [
-  ["types/api.types.ts",
+  [`${pathOf("types")}/api.types.ts`,
     "// @refactor-bridge AB#3568: moved to src/modules/candidate-features/resume-core/types/api.types.ts - delete in Stage 5\n" +
     `export type * from '${RC}/types/api.types';\n`],   // types only: erased at runtime (no module is loaded through it)
   [`${pathOf("lib")}/resumeRegion.ts`,

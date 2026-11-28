@@ -21,11 +21,11 @@ import { isStage5Deleted, oldSpec, pathOf, stage5DeletedText } from "./stage5Del
 
 import * as oldCoverLetterApi from "@/api/coverLetterApi";
 import * as oldEnhancerApi from "@/api/enhancerApi";
-import * as oldVerifyEnhancedRefresh from "@/utils/verifyEnhancedRefresh";
+import * as oldVerifyEnhancedRefresh from "@/modules/candidate-features/enhancer/verifyEnhancedRefresh";
 import * as legacyLayoutOptions from "@/api/layoutOptions";
 import type { CoverLetterApiErrorReason as OldReason, DownloadCoverLetterParams as OldDownloadParams } from "@/api/coverLetterApi";
 import type { ApplyFixRequest as OldApplyFix, DeleteFixRequest as OldDeleteFix, EnhanceResumeRequest as OldEnhanceReq } from "@/api/enhancerApi";
-import type { FreshEnhancementVerification as OldVerification } from "@/utils/verifyEnhancedRefresh";
+import type { FreshEnhancementVerification as OldVerification } from "@/modules/candidate-features/enhancer/verifyEnhancedRefresh";
 
 import * as coverLetter from "@/modules/b2c/cover-letter";
 import * as enhancer from "@/modules/candidate-features/enhancer";
@@ -93,7 +93,7 @@ const ITEMS: Item[] = [
     "processResumeEnhancement", "renameSkillCategoryInEnhancedResume", "setEnhancedResumeRegion", "updateEnhancedResume",
     // develop2 (2026-11-23 sync, AB#3593: develop2 269cc04a, PRs #558-#562) added these exports to the moved file
     "getNeedsValue"], []],
-  ["utils/verifyEnhancedRefresh.ts", `${EN}verifyEnhancedRefresh.ts`, null, oldVerifyEnhancedRefresh as Mod,
+  [`${pathOf("utils")}/verifyEnhancedRefresh.ts`, `${EN}verifyEnhancedRefresh.ts`, null, oldVerifyEnhancedRefresh as Mod,
     newVerifyEnhancedRefresh as Mod, ["verifyFreshEnhancement"], []],
 ];
 

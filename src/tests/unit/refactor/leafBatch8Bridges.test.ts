@@ -20,10 +20,11 @@ import * as oldDomainSkills from "@/modules/candidate-features/resume-core/domai
 import type { SkillCategory as OldSkillCategory, SkillDomain as OldSkillDomain } from "@/modules/candidate-features/resume-core/domainSkills";
 import { isStage5Deleted, pathOf, stage5DeletedText } from "./stage5Deleted";
 
-import * as oldAttemptRecorder from "@/hooks/useAttemptRecorder";
-import type { AttemptRecorder as OldAttemptRecorder, RecorderStatus as OldRecorderStatus } from "@/hooks/useAttemptRecorder";
+// hooks/useAttemptRecorder and utils/educationPersistence: bridges deleted in Stage 5 D5b (AB#3986), the leaf stands in
+import * as oldAttemptRecorder from "@/modules/assessment-runner/kit/useAttemptRecorder";
+import type { AttemptRecorder as OldAttemptRecorder, RecorderStatus as OldRecorderStatus } from "@/modules/assessment-runner/kit/useAttemptRecorder";
 import * as oldBulletPoints from "@/modules/candidate-features/profile/bulletPoints";
-import * as oldEducationPersistence from "@/utils/educationPersistence";
+import * as oldEducationPersistence from "@/modules/candidate-features/profile/educationPersistence";
 
 import * as kit from "@/modules/assessment-runner/kit";
 import type { AttemptRecorder, RecorderStatus } from "@/modules/assessment-runner/kit";
@@ -39,13 +40,14 @@ const marker = (leaf: string) => `// @refactor-bridge ${AB}: moved to src/module
 // VideoRecordingContext, bulletPoints and domainSkills: bridges deleted in Stage 5 D5a (AB#3985); the leaves stand in, read() returns the bridge text from git history
 const read = (p: string) => (isStage5Deleted(`src/${p}`) ? stage5DeletedText(`src/${p}`) : readFileSync(join(process.cwd(), "src", p), "utf8"));
 const VIDEO_OLD = `${pathOf("contexts")}/VideoRecordingContext.tsx`;
+const ATTEMPT_OLD = `${pathOf("hooks")}/useAttemptRecorder.ts`;
 const BULLETS_OLD = `${pathOf("lib")}/bulletPoints.ts`;
 const SKILLS_OLD = `${pathOf("config")}/domainSkills.ts`;
 const lines = (p: string) => read(p).split(/\r?\n/).filter((l) => l !== "");
 
 // [old path under src/, old module, its module front door, runtime names at base 165cf899, moved leaf under src/modules/ (with extension)]
 const ITEMS: Array<[string, Mod, Mod, string[], string]> = [
-  ["hooks/useAttemptRecorder.ts", oldAttemptRecorder as Mod, kit as Mod, ["useAttemptRecorder"], "assessment-runner/kit/useAttemptRecorder.ts"],
+  [ATTEMPT_OLD, oldAttemptRecorder as Mod, kit as Mod, ["useAttemptRecorder"], "assessment-runner/kit/useAttemptRecorder.ts"],
   [
     VIDEO_OLD,
     oldVideoRecording as Mod,
@@ -61,7 +63,7 @@ const ITEMS: Array<[string, Mod, Mod, string[], string]> = [
     "candidate-features/profile/bulletPoints.ts",
   ],
   [
-    "utils/educationPersistence.ts",
+    `${pathOf("utils")}/educationPersistence.ts`,
     oldEducationPersistence as Mod,
     profile as Mod,
     ["mergeEducationDegree", "normalizeEducationForBuilder", "prepareEducationForPersistence"],
@@ -92,7 +94,7 @@ const ITEMS: Array<[string, Mod, Mod, string[], string]> = [
 
 const noExt = (leaf: string) => leaf.replace(/\.tsx?$/, "");
 // old paths whose bridge is a 'use client' module with named re-exports (checked line by line below)
-const CLIENT = new Set(["hooks/useAttemptRecorder.ts", VIDEO_OLD]);
+const CLIENT = new Set([ATTEMPT_OLD, VIDEO_OLD]);
 
 describe(`batch 8 leaf bridges (${AB})`, () => {
   it.each(ITEMS)("%s: exports exactly the runtime names it had before the move", (_p, oldMod, _n, expected) => {
@@ -166,7 +168,7 @@ describe(`batch 8 leaf bridges (${AB})`, () => {
 
   it("client bridges keep 'use client' and re-export by name from their own moved leaf", () => {
     const rec = "assessment-runner/kit/useAttemptRecorder.ts";
-    expect(lines("hooks/useAttemptRecorder.ts")).toEqual([
+    expect(lines(ATTEMPT_OLD)).toEqual([
       "'use client';",
       marker(rec),
       `export { useAttemptRecorder } from '@/modules/${noExt(rec)}';`,

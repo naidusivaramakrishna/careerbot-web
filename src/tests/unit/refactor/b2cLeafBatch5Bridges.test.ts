@@ -18,7 +18,7 @@ import { describe, expect, expectTypeOf, it } from "vitest";
 
 import { isStage5Deleted, pathOf, stage5DeletedText } from "./stage5Deleted";
 
-import * as oldCoverLetterTypes from "@/types/coverLetter";
+import * as oldCoverLetterTypes from "@/modules/b2c/cover-letter/types/coverLetter";
 import type {
   CoverLetterListItem as OldCoverLetterListItem,
   CoverLetterResponse as OldCoverLetterResponse,
@@ -27,7 +27,7 @@ import type {
   CoverLetterWarning as OldCoverLetterWarning,
   GenerateOptions as OldGenerateOptions,
   KeywordReport as OldKeywordReport,
-} from "@/types/coverLetter";
+} from "@/modules/b2c/cover-letter/types/coverLetter";
 
 import type {
   CoverLetterListItem,
@@ -96,10 +96,12 @@ describe(`b2c leaf batch 5 bridges (${AB})`, () => {
 
   it("types/coverLetter: the bridge has the marker and re-exports its own moved leaf, not the front door", () => {
     const leaf = "cover-letter/types/coverLetter.ts";
-    const lines = read("types/coverLetter.ts").split(/\r?\n/);
+    // the bridge was deleted in Stage 5 D5b (AB#3986): its text comes back from git history
+    const bridge = stage5DeletedText(`src/${pathOf("types")}/coverLetter.ts`);
+    const lines = bridge.split(/\r?\n/);
     expect(lines[0]).toBe(marker(leaf));
     expect(lines[1]).toBe(`export * from '${spec(leaf)}';`);
-    expect(read("types/coverLetter.ts")).not.toMatch(FRONT_DOOR_IMPORT);
+    expect(bridge).not.toMatch(FRONT_DOOR_IMPORT);
   });
 
   it("types/coverLetter: the old path and the front door expose the same contract types (checked by tsc)", () => {
