@@ -140,7 +140,8 @@ const RELATIVE: Record<string, string[]> = {
   [`${D}components/FirstTimeDashboard.tsx`]: ["../dashboard.types", "../DashboardContext", "./ProfileFillModal"], // AB#3806: + context
   [`${D}DashboardContext.tsx`]: ["./dashboard.types", "./dashboardApi"], // AB#3806 finish
   [`${D}components/ClientLayout.tsx`]: ["../DashboardContext"], // AB#3806 rewire
-  [`${D}components/support-history/ConversationHistorySection.tsx`]: ["./ticketView"],
+  // chatbot redesign: the history section gained its delete dialog, in-page conversation view and filters
+  [`${D}components/support-history/ConversationHistorySection.tsx`]: ["./ticketView", "./ConfirmDeleteDialog", "./ConversationDetail", "./historyFilters"],
   [`${D}components/support-history/MyTicketsSection.tsx`]: ["./TicketBadges", "./TicketDetailModal", "./ticketView"],
   [`${D}components/support-history/TicketBadges.tsx`]: ["./ticketView"],
   [`${D}components/support-history/TicketDetailModal.tsx`]: ["./TicketBadges", "./ticketView"],

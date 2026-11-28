@@ -126,13 +126,86 @@
       // f/v lip tuck: only after 2 frames in a row (one mixed frame at a vowel/"s" boundary is not an "f"), then quick in/out
       fvRun = feat.fv ? fvRun + 1 : 0;
       fv += ((fvRun >= 2 ? 1 : 0) - fv) * (1 - Math.exp(-dtMs / 25));
-      return { jaw, ee, oo, fv };
+      // seal = lips are being pressed shut for "m" or held shut for "p"/"b": the mouth filter lets them close fast
+      return { jaw, ee, oo, fv, seal: holdMs > 0 || nasalMs > 0 };
     }
 
     function reset() { closedMs = 0; holdMs = 0; hist = [0, 0, 0]; peakDb = -50; localDb = -50; target = 0; jaw = 0; vel = 0; ee = 0; oo = 0; fv = 0; held = 0; nasalMs = 0; fvRun = 0; }
     return { features, step, reset, cfg, dbg };
   }
 
-  if (typeof module !== 'undefined' && module.exports) module.exports = { createLipSync };
-  else root.createLipSync = createLipSync;
+  // Mouth filter: sits between the lip engine and the face pictures. It works in LADDER STEPS (one step = one
+  // picture on the open_1..open_N ladder), because a jump of several pictures in one frame is what looks like shaking.
+  //   - hard cap: at most maxUp / maxDown steps per 30 fps frame (scaled by frame time, so 20 fps phones move the same speed)
+  //   - "m"/"p"/"b" (seal from the lip engine): lips may close faster, so a fast "m" still meets
+  //   - dead zone: a tiny move that would turn the mouth round (open -> close -> open) is ignored; it reads as trembling
+  // Shapes are never added up: the filter only moves one number (the opening); the player blends the two nearest pictures.
+  function createMouthFilter(opts = {}) {
+    const cfg = { steps: 12, maxUp: 1, maxDown: 1, maxSeal: 3, deadSteps: 0.35, frameMs: 1000 / 30, ...opts };
+    let y = 0, dir = 0;
+    function step(x, dtMs, seal) {
+      const s = 1 / Math.max(1, cfg.steps), k = clamp(dtMs, 0, 60) / cfg.frameMs;
+      if (x < 0.5 * s) x = 0;                 // under half a picture = closed (the dead zone must never hold the lips apart)
+      let d = clamp(x, 0, 1) - y;
+      const sg = Math.sign(d);
+      // dead zone only for turnarounds that are small AND not a real closure (target 0 always closes)
+      if (sg && dir && sg !== dir && Math.abs(d) < cfg.deadSteps * s && x > 0) d = 0;
+      const up = cfg.maxUp * s * k, down = (seal ? Math.max(cfg.maxDown, cfg.maxSeal) : cfg.maxDown) * s * k;
+      d = clamp(d, -down, up);
+      if (Math.abs(d) > 1e-6) dir = Math.sign(d);
+      y = clamp(y + d, 0, 1);
+      return y;
+    }
+    function reset() { y = 0; dir = 0; }
+    return { step, reset, cfg, get value() { return y; } };
+  }
+
+  // Slow-phone check for the player: the slowest 5% (p95) of recently drawn frames, in ms.
+  // record(dtMs, prevFrameMs, frameMs): dtMs = time since the last drawn frame; prevFrameMs / frameMs = the frame time the
+  //   player aimed for at the last draw and at this one. The SLOWER of the two labels the gap, so a busy->idle or
+  //   idle->busy change (a 66 ms gap on purpose) is skipped, and a 30<->20 fps change still counts (ai-review P2 27 Nov).
+  //   - Idle frames (15 fps, 66 ms ON PURPOSE) are skipped: counting them made every quiet spell look like a slow phone.
+  //   - Frames aimed at 30 OR 20 fps are both kept: if only 30 fps frames counted, the reading could never update once
+  //     the player had dropped to 20 fps, so one short stall kept the avatar at 20 fps for the rest of the interview.
+  // update(nowMs) -> the talking frame rate to aim for (30 or 20), called about once a second:
+  //   - p95 above slowMs (55 ms) -> 20 fps, and STAY there for dwellMs (60 s first time) so a borderline phone does not
+  //     flip 30 <-> 20 every few seconds (battery and load churn, Codex P2 27 Nov 2026).
+  //   - after the dwell it tries 30 fps again with a fresh reading; if it is slow again within resetAfterMs the next
+  //     dwell doubles (up to maxDwellMs, 5 min). After resetAfterMs (5 min) at 30 fps the dwell is back to 60 s.
+  function createFpsGuard(opts = {}) {
+    const cfg = { maxSamples: 150, minSamples: 30, idleFrameMs: 60, slowMs: 55, dwellMs: 60000, maxDwellMs: 300000,
+                  resetAfterMs: 300000, ...opts };
+    let times = [];
+    // Clock = time ON SCREEN only: update() runs about once a second while drawing, so a gap longer than 2 s (hidden tab,
+    // paused tile) counts as 2 s. Hidden time must not use up the dwell (Codex P2, 27 Nov 2026).
+    let count = 0, slow = false, slowSince = 0, fastSince = 0, dwell = cfg.dwellMs, activeMs = 0, lastNow = null;
+    function record(dtMs, prevFrameMs, frameMs = prevFrameMs) {
+      frameMs = Math.max(prevFrameMs, frameMs);
+      if (!(dtMs >= 0) || !isFinite(dtMs) || !(frameMs < cfg.idleFrameMs)) return;
+      times.push(dtMs); count++;
+      if (times.length > cfg.maxSamples) times.shift();
+    }
+    function p95() {
+      if (times.length < cfg.minSamples) return 0;
+      const s = [...times].sort((a, b) => a - b);
+      return s[Math.floor(s.length * 0.95)];
+    }
+    function update(wallMs) {
+      if (!isFinite(wallMs)) return slow ? 20 : 30;
+      if (lastNow !== null) activeMs += clamp(wallMs - lastNow, 0, 2000);
+      lastNow = wallMs;
+      const nowMs = activeMs;
+      if (slow) {
+        if (nowMs - slowSince >= dwell) { slow = false; fastSince = nowMs; times = []; dwell = Math.min(dwell * 2, cfg.maxDwellMs); }
+      } else {
+        if (nowMs - fastSince >= cfg.resetAfterMs) dwell = cfg.dwellMs;      // long good spell: forget earlier relapses
+        if (p95() > cfg.slowMs) { slow = true; slowSince = nowMs; }
+      }
+      return slow ? 20 : 30;
+    }
+    return { record, p95, update, cfg, get count() { return count; }, get slow() { return slow; }, get dwellMs() { return dwell; } };
+  }
+
+  if (typeof module !== 'undefined' && module.exports) module.exports = { createLipSync, createMouthFilter, createFpsGuard };
+  else { root.createLipSync = createLipSync; root.createMouthFilter = createMouthFilter; root.createFpsGuard = createFpsGuard; }
 })(typeof self !== 'undefined' ? self : this);

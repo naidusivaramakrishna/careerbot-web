@@ -70,13 +70,13 @@ describe('ChatApp.css -- launcher reduced-motion support', () => {
     await act(async () => {
       fireEvent.click(screen.getByTitle('Chatbot Support'));
     });
-    await waitFor(() => expect(screen.getByText(/Hi! I'm CareerBot/i)).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText(/I help students and freshers|^Hi( \w+)?\./i)).toBeInTheDocument());
 
     await act(async () => {
       fireEvent.click(screen.getByTitle('New Chat'));
     });
 
-    expect(await screen.findByText(/Hi! I'm CareerBot/i)).toBeInTheDocument();
+    expect(await screen.findByText(/I help students and freshers|^Hi( \w+)?\./i)).toBeInTheDocument();
     expect(document.querySelector('.chat-sidebar')).toBeNull();
   });
 });

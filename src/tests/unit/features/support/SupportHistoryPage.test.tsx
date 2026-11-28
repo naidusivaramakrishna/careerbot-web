@@ -38,6 +38,7 @@ vi.mock('@/modules/candidate-features/profile/userApi', () => ({
 
 const mockGetChatSessionHistory = vi.fn();
 const mockDeleteChatSession = vi.fn();
+const mockGetChatSession = vi.fn();
 const mockGetSupportTickets = vi.fn();
 const mockGetTicketDetails = vi.fn();
 const mockCancelTicket = vi.fn();
@@ -48,6 +49,7 @@ const mockOpenOrDownloadTicketAttachment = vi.fn().mockResolvedValue(undefined);
 vi.mock('@/modules/b2c/support-chat/chatbotApi', () => ({
   getChatSessionHistory: (...args: unknown[]) => mockGetChatSessionHistory(...args),
   deleteChatSession: (...args: unknown[]) => mockDeleteChatSession(...args),
+  getChatSession: (...args: unknown[]) => mockGetChatSession(...args),
   getSupportTickets: (...args: unknown[]) => mockGetSupportTickets(...args),
   getTicketDetails: (...args: unknown[]) => mockGetTicketDetails(...args),
   cancelTicket: (...args: unknown[]) => mockCancelTicket(...args),
@@ -87,6 +89,7 @@ beforeEach(() => {
   mockGetProfile.mockReset().mockResolvedValue({ email: 'alice@example.com', full_name: 'Alice' });
   mockGetChatSessionHistory.mockReset().mockResolvedValue({ total: 0, skip: 0, limit: 20, sessions: [] });
   mockDeleteChatSession.mockReset().mockResolvedValue(undefined);
+  mockGetChatSession.mockReset();
   mockGetSupportTickets.mockReset().mockResolvedValue({ data: [], page: 1, limit: 100, total_records: 0, total_pages: 1 });
   mockGetTicketDetails.mockReset();
   mockCancelTicket.mockReset();
@@ -136,7 +139,7 @@ describe('Conversation History', () => {
     expect(screen.getByText(/You can reset your password from the login page/)).toBeInTheDocument();
   });
 
-  it('clicking a conversation row reopens the chatbot widget scoped to that exact session', async () => {
+  it('clicking a conversation row opens it here, and Continue conversation reopens the chatbot scoped to that exact session', async () => {
     mockGetChatSessionHistory.mockResolvedValue({
       total: 1,
       skip: 0,
@@ -152,15 +155,26 @@ describe('Conversation History', () => {
       }],
     });
 
+    mockGetChatSession.mockResolvedValue({
+      session_id: 'sess-42', user_id: 'user-1', status: 'active', created_at: '2026-10-10T00:00:00Z',
+      title: 'Billing question', preview: 'preview', message_count: 2,
+      messages: [{ message_id: 'm1', role: 'user', content: 'Billing question', timestamp: '2026-10-10T00:00:00Z' }],
+    });
     render(<SupportHistoryPage />);
     const title = await screen.findByText('Billing question');
 
     fireEvent.click(title);
+    fireEvent.click(await screen.findByRole('button', { name: 'Continue conversation' }));
 
+    expect(mockGetChatSession).toHaveBeenCalledWith('sess-42');
     expect(window.location.href).toBe('/dashboard?chat_session=sess-42');
   });
 
   it('a conversation row is keyboard-activatable with Enter, not just clickable', async () => {
+    mockGetChatSession.mockResolvedValue({
+      session_id: 'sess-43', user_id: 'user-1', status: 'active', created_at: '2026-10-10T00:00:00Z',
+      title: 'Billing question', preview: 'preview', message_count: 2, messages: [],
+    });
     mockGetChatSessionHistory.mockResolvedValue({
       total: 1,
       skip: 0,
@@ -182,6 +196,7 @@ describe('Conversation History', () => {
 
     fireEvent.keyDown(row, { key: 'Enter' });
 
+    fireEvent.click(await screen.findByRole('button', { name: 'Continue conversation' }));
     expect(window.location.href).toBe('/dashboard?chat_session=sess-43');
   });
 
@@ -358,7 +373,7 @@ describe('Conversation History', () => {
     fireEvent.change(screen.getByPlaceholderText('Search conversations or tickets…'), { target: { value: 'needle' } });
 
     expect(await screen.findByText('No conversations match your search')).toBeInTheDocument();
-    expect(screen.getByText('Try a different search term.')).toBeInTheDocument();
+    expect(screen.getByText('Try a different search or filter.')).toBeInTheDocument();
   });
 
   it('removes a conversation from the list after confirming its delete button, without reopening it', async () => {
@@ -368,13 +383,13 @@ describe('Conversation History', () => {
       limit: 20,
       sessions: [session({ session_id: 'sess-99', title: 'Delete me' })],
     });
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
 
     render(<SupportHistoryPage />);
     await screen.findByText('Delete me');
 
+    fireEvent.click(screen.getByRole('button', { name: 'Remove from history' }));
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Remove from history' }));
+      fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Remove' }));
     });
 
     await waitFor(() => expect(mockDeleteChatSession).toHaveBeenCalledWith('sess-99'));
@@ -391,14 +406,12 @@ describe('Conversation History', () => {
       limit: 20,
       sessions: [session({ session_id: 'sess-98', title: 'Keep me' })],
     });
-    vi.spyOn(window, 'confirm').mockReturnValue(false);
 
     render(<SupportHistoryPage />);
     await screen.findByText('Keep me');
 
-    await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Remove from history' }));
-    });
+    fireEvent.click(screen.getByRole('button', { name: 'Remove from history' }));
+    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Cancel' }));
 
     expect(mockDeleteChatSession).not.toHaveBeenCalled();
     expect(screen.getByText('Keep me')).toBeInTheDocument();
@@ -412,13 +425,13 @@ describe('Conversation History', () => {
       sessions: [session({ session_id: 'sess-97', title: 'Stays after failure' })],
     });
     mockDeleteChatSession.mockRejectedValue(new Error('Backend is unreachable'));
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
 
     render(<SupportHistoryPage />);
     await screen.findByText('Stays after failure');
 
+    fireEvent.click(screen.getByRole('button', { name: 'Remove from history' }));
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Remove from history' }));
+      fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Remove' }));
     });
 
     await waitFor(() => expect(mockToast.error).toHaveBeenCalledWith('Backend is unreachable'));
@@ -926,7 +939,7 @@ describe('Create Ticket -- main content button only (no sidebar item)', () => {
 describe('Sidebar navigation', () => {
   it('defaults to Support Center (Conversation History) as the selected view', async () => {
     render(<SupportHistoryPage />);
-    await screen.findByText('Conversation History');
+    await screen.findByText('Chat History');
 
     const sidebar = screen.getByRole('complementary');
     const supportCenterItem = within(sidebar).getByText('Support Center').closest('button') as HTMLElement;
@@ -937,7 +950,7 @@ describe('Sidebar navigation', () => {
     mockGetSupportTickets.mockResolvedValue({ data: [], page: 1, limit: 100, total_records: 0, total_pages: 1 });
 
     render(<SupportHistoryPage />);
-    await screen.findByText('Conversation History');
+    await screen.findByText('Chat History');
 
     const sidebar = screen.getByRole('complementary');
     await act(async () => {
@@ -965,7 +978,7 @@ describe('Sidebar navigation', () => {
       fireEvent.click(within(sidebar).getByText('Support Center'));
     });
 
-    expect(await screen.findByText('Conversation History')).toBeInTheDocument();
+    expect(await screen.findByText('Chat History')).toBeInTheDocument();
   });
 });
 
