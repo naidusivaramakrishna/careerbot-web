@@ -16,7 +16,7 @@ import {
 import Link from "next/link";
 import { toast } from "sonner";
 import { getProfile, UserProfile } from "@/modules/candidate-features/profile/userApi";
-import { resendVerificationEmail, requestPasswordReset } from "@/api/authApi";
+import { resendVerificationEmail, requestPasswordReset } from "@/modules/foundation/auth";
 import logger from "@/modules/foundation/logger/logger";
 
 const SettingsPage = () => {

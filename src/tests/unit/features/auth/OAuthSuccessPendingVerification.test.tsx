@@ -24,7 +24,7 @@ vi.mock('next/navigation', () => ({
 }));
 
 const mockIsAuthenticated = vi.fn<[], Promise<boolean>>();
-vi.mock('@/api/authApi', () => ({
+vi.mock('@/modules/foundation/auth/doors/isAuthenticated', () => ({
   isAuthenticated: () => mockIsAuthenticated(),
   verifyEmail: vi.fn(),
   signIn: vi.fn(),

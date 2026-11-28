@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
-import { refreshAccessToken } from '@/api/authApi';
+import '@/modules/foundation/session-root';
+import { refreshAccessToken } from '@/modules/foundation/auth/doors/authApi';
 import { refreshAdminToken } from '@/api/adminAuthApi';
 import { logger } from '@/modules/foundation/logger/logger';
 import { setBackgroundInterval, setBackgroundTimeout } from '@/lib/backgroundTimer';

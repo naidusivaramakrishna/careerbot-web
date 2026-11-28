@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { signOut } from '@/api/authApi';
+import { signOut } from '@/modules/foundation/auth/doors/sessionAuth';
 import { CHANGED_TEXT_STORAGE_PREFIX } from '@/modules/candidate-features/resume-builder/creation/_utils/changedTextBaselines';
 
 /**

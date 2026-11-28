@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { CheckCircle, XCircle, Eye, EyeClosed } from "lucide-react";
-import { confirmPasswordReset } from "@/api/authApi";
+import { confirmPasswordReset } from "@/modules/foundation/auth";
 import { validatePassword } from "@/modules/foundation/session/passwordPolicy";
 import { PasswordRequirements } from "@/modules/foundation/session-ui/PasswordRequirements";
 import { toast } from "sonner";
