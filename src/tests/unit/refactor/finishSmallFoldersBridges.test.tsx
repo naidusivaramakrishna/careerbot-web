@@ -9,7 +9,7 @@
  * the same error classes for instanceof); each client bridge keeps the directive line of its moved file, names its exports (no `export *`
  * in a client module) and points at its own leaf; exported types are identical at both paths; no test mocks an old path that the moved
  * files now bypass; no product file imports the new leaves directly; the kit, coding and marketing front doors are unchanged.
- * Delete together with the bridges in Stage 5. Stage 5 D3b (AB#3977) deleted the 2 blog bridges (BlogChrome, BlogPageClient): they are no longer
+ * Delete together with the bridges in Stage 5. Stage 5 D4 (AB#3980) deleted the 5 coding-test/_lib bridges the same way. Stage 5 D3b (AB#3977) deleted the 2 blog bridges (BlogChrome, BlogPageClient): they are no longer
  * loaded; their rows check the moved leaf and read the bridge text from git history.
  */
 import { readFileSync, stage5GitGrep } from "./stage5Undo"; // web Stage 5 (B0): src/ reads come back with the Stage 5 rows put back
@@ -24,11 +24,6 @@ import { isStage5Deleted, oldSpec, pathOf, stage5DeletedText } from "./stage5Del
 import * as oldOnboardingModal from "@/components/coding-test/OnboardingModal";
 import * as oldCodingStep from "@/components/interview/CodingStep";
 import * as oldAudioUtils from "@/utils/audioUtils";
-import * as oldApi from "@/app/coding-test/_lib/api";
-import * as oldGradingApi from "@/app/coding-test/_lib/gradingApi";
-import * as oldRunApi from "@/app/coding-test/_lib/runApi";
-import * as oldSessionApi from "@/app/coding-test/_lib/sessionApi";
-import * as oldStreamSse from "@/app/coding-test/_lib/streamSse";
 import type { OnboardingModalProps as OldOnboardingModalProps } from "@/components/coding-test/OnboardingModal";
 import type {
   CodeGraded as OldCodeGraded,
@@ -36,11 +31,6 @@ import type {
   FollowupGraded as OldFollowupGraded,
 } from "@/components/interview/CodingStep";
 import type { AudioValidationResult as OldAudioValidationResult } from "@/utils/audioUtils";
-import type {
-  AssessmentSession as OldAssessmentSession,
-  AssessmentSessionStatus as OldAssessmentSessionStatus,
-} from "@/app/coding-test/_lib/sessionApi";
-import type { SseEvent as OldSseEvent } from "@/app/coding-test/_lib/streamSse";
 
 import * as kit from "@/modules/assessment-runner/kit";
 import * as coding from "@/modules/assessment-runner/coding";
@@ -84,6 +74,7 @@ const read = (p: string) => readFileSync(join(process.cwd(), "src", p), "utf8");
 // the bridge text: a bridge deleted in Stage 5 is read from git history, the others from the work tree
 const bridgeText = (p: string) => (isStage5Deleted(`src/${p}`) ? stage5DeletedText(`src/${p}`) : read(p));
 const BLOG = pathOf("app", "blog", "_components");
+const CT = pathOf("app", "coding-test", "_lib");
 const spec = (leaf: string) => `@/modules/${leaf.replace(/\.tsx?$/, "")}`;
 const marker = (leaf: string) => `// @refactor-bridge ${AB}: moved to src/modules/${leaf} - delete in Stage 5`;
 const SQ = "'use client';";
@@ -107,15 +98,15 @@ const ITEMS: Item[] = [
       "getAudioRecording", "getAudioRecordingsCount", "getAvailableVoices", "getTextAnswer", "getUploadCounts", "getUploadStatus",
       "hasAudioRecording", "isSpeechSynthesisSupported", "prepareAudioForAPI", "saveAudioRecording", "saveTextAnswer",
       "setUploadStatus", "stopSpeech", "textToSpeech", "validateAudioBlob"], []],
-  ["app/coding-test/_lib/api.ts", `${C}api.ts`, null, oldApi as Mod, newApi as Mod,
+  [`${CT}/api.ts`, `${C}api.ts`, null, null, newApi as Mod,
     ["CodingTestApiError", "fetchProblem", "fetchProblems", "fetchTopics"], []],
-  ["app/coding-test/_lib/gradingApi.ts", `${C}gradingApi.ts`, null, oldGradingApi as Mod, newGradingApi as Mod,
+  [`${CT}/gradingApi.ts`, `${C}gradingApi.ts`, null, null, newGradingApi as Mod,
     ["GradingApiError", "fetchProblemsAnnotated", "fetchProgress", "fetchQuota", "fetchSubmissions", "mockGrade"], []],
-  ["app/coding-test/_lib/runApi.ts", `${C}runApi.ts`, null, oldRunApi as Mod, newRunApi as Mod,
+  [`${CT}/runApi.ts`, `${C}runApi.ts`, null, null, newRunApi as Mod,
     ["RunApiError", "executeCode", "pollExecuteResult", "runAsync", "runCode", "submitCode"], []],
-  ["app/coding-test/_lib/sessionApi.ts", `${C}sessionApi.ts`, null, oldSessionApi as Mod, newSessionApi as Mod,
+  [`${CT}/sessionApi.ts`, `${C}sessionApi.ts`, null, null, newSessionApi as Mod,
     ["SessionApiError", "createSession", "getSession", "patchDraft", "submitSession"], []],
-  ["app/coding-test/_lib/streamSse.ts", `${C}streamSse.ts`, null, oldStreamSse as Mod, newStreamSse as Mod, ["streamSse"], []],
+  [`${CT}/streamSse.ts`, `${C}streamSse.ts`, null, null, newStreamSse as Mod, ["streamSse"], []],
 ];
 
 // the relative imports each moved file has (AB#3543 rewired the marketing legacy imports to module-relative paths); empty = none
@@ -135,7 +126,7 @@ const RELATIVE: Record<string, string[]> = {
 const BYPASSED_NEVER_MOCKED = [
   oldSpec("app", "blog", "_components", "BlogChrome"),
   oldSpec("app", "blog", "_components", "ArticleIllustrations"),
-  "@/app/coding-test/_lib/types",
+  oldSpec("app", "coding-test", "_lib", "types"),
 ];
 
 const gitFiles = (...args: string[]) =>
@@ -229,10 +220,10 @@ describe("finish small folders bridges: b2c/marketing blog, assessment-runner ki
   });
 
   it("errors thrown by the moved clients are instances of the classes the old paths export", () => {
-    expect(new newGradingApi.GradingApiError("x")).toBeInstanceOf(oldGradingApi.GradingApiError);
-    expect(new newRunApi.RunApiError("x")).toBeInstanceOf(oldRunApi.RunApiError);
-    expect(new newSessionApi.SessionApiError("x")).toBeInstanceOf(oldSessionApi.SessionApiError);
-    expect(new newApi.CodingTestApiError("x")).toBeInstanceOf(oldApi.CodingTestApiError);
+    expect(new newGradingApi.GradingApiError("x")).toBeInstanceOf(Error);
+    expect(new newRunApi.RunApiError("x")).toBeInstanceOf(Error);
+    expect(new newSessionApi.SessionApiError("x")).toBeInstanceOf(Error);
+    expect(new newApi.CodingTestApiError("x")).toBeInstanceOf(Error);
   });
 
   it("exported types are the same at the old and the new path", () => {
@@ -241,9 +232,10 @@ describe("finish small folders bridges: b2c/marketing blog, assessment-runner ki
     expectTypeOf<OldFollowupGraded>().toEqualTypeOf<NewFollowupGraded>();
     expectTypeOf<OldCodingStepProps>().toEqualTypeOf<NewCodingStepProps>();
     expectTypeOf<OldAudioValidationResult>().toEqualTypeOf<NewAudioValidationResult>();
-    expectTypeOf<OldAssessmentSession>().toEqualTypeOf<NewAssessmentSession>();
-    expectTypeOf<OldAssessmentSessionStatus>().toEqualTypeOf<NewAssessmentSessionStatus>();
-    expectTypeOf<OldSseEvent>().toEqualTypeOf<NewSseEvent>();
+    // the coding-test/_lib bridges are deleted (Stage 5 D4): the moved leaf still exports the types they named
+    expectTypeOf<NewAssessmentSession>().not.toBeAny();
+    expectTypeOf<NewAssessmentSessionStatus>().not.toBeAny();
+    expectTypeOf<NewSseEvent>().not.toBeAny();
   });
 
   it("the moved files keep exactly their relative imports", () => {
@@ -283,7 +275,7 @@ describe("finish small folders bridges: b2c/marketing blog, assessment-runner ki
     expect(mockCall(p).test(`vi.mock("${p}X")`)).toBe(false);
     // the guard resolves relative specifiers too
     expect(resolveSpec(`src/${BLOG}/x.test.tsx`, "./BlogChrome")).toBe(`src/${BLOG}/BlogChrome`);
-    expect(resolveSpec("src/tests/unit/x.test.ts", "../../app/coding-test/_lib/types.ts")).toBe("src/app/coding-test/_lib/types");
+    expect(resolveSpec("src/tests/unit/x.test.ts", `../../${CT}/types.ts`)).toBe(`src/${CT}/types`);
     expect(resolveSpec("src/tests/unit/x.test.ts", "react")).toBeNull();
     // and the existing old-path mocks of non-bypassed files are still found (the scan works on real files)
     expect(mockers("@/modules/assessment-runner/coding/doors/runApi")).toContain("src/tests/unit/components/interview/CodingStep.test.tsx");

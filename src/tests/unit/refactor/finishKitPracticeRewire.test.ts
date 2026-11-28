@@ -28,8 +28,6 @@ import * as oldConsts from "@/lib/mockTestConstants";
 import * as newConsts from "@/modules/candidate-features/practice/mockTestConstants";
 import * as oldSeen from "@/utils/seenQuestionIds";
 import * as newSeen from "@/modules/candidate-features/practice/seenQuestionIds";
-import * as oldRun from "@/app/coding-test/_lib/runApi";
-import * as doorRun from "@/modules/assessment-runner/coding/doors/runApi";
 
 type Mod = Record<string, unknown>;
 const same = (a: Mod, b: Mod) => {
@@ -62,7 +60,7 @@ describe("kit + practice have no legacy import and the rewired specifiers hit th
     same(oldHttp as Mod, doorHttp as Mod);
     same(oldConsts as Mod, newConsts as Mod);
     same(oldSeen as Mod, newSeen as Mod);
-    same(oldRun as Mod, doorRun as Mod);
+    // the coding-test/_lib/runApi bridge was deleted in Stage 5 D4 (AB#3980); its door is checked in splitDoors.test.ts
     expect(oldLogger).toBe(newLogger);
   });
 });

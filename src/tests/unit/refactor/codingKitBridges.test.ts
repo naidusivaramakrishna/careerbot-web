@@ -7,17 +7,18 @@
  * very same objects (also through the @/types/codingTest barrel), that each bridge file is exactly the expected text, that the moved client
  * leaves still start with their directive, that the coding and kit front doors expose exactly the names moved so far, and that the
  * moved code still behaves the same through its old paths. Delete together with the bridges in Stage 5.
+ * Stage 5 D4 (AB#3980) deleted the 2 coding-test/_lib bridges (types, ui): they are no longer loaded; the front door is checked and the bridge text is
+ * read from git history.
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { createElement } from "react";
 
+import { isStage5Deleted, pathOf, stage5DeletedText } from "./stage5Deleted";
+
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
-import * as oldTypes from "@/app/coding-test/_lib/types";
-import type { GradingResult as OldGradingResultType, ScoreBreakdown as OldScoreBreakdownType } from "@/app/coding-test/_lib/types";
-import * as oldUi from "@/app/coding-test/_lib/ui";
 import * as oldGradingResult from "@/components/coding-test/GradingResult";
 import * as oldCodingPerformance from "@/components/interview/CodingPerformanceSection";
 import type { CodingRoundData as OldCodingRoundData } from "@/components/interview/CodingPerformanceSection";
@@ -35,11 +36,11 @@ const read = (p: string) => readFileSync(join(process.cwd(), "src", p), "utf8");
 const lines = (p: string) => read(p).split(/\r?\n/).filter((l) => l !== "");
 
 // compile-time type identity through the old paths (tsc fails if the bridges drop or change a type)
-const sameScoreBreakdown: NewScoreBreakdownType = {} as OldScoreBreakdownType;
-const sameScoreBreakdownBack: OldScoreBreakdownType = {} as NewScoreBreakdownType;
-const sameGrading: NewGradingResultType = {} as OldGradingResultType;
 const sameRound: NewCodingRoundData = {} as OldCodingRoundData;
-void [sameScoreBreakdown, sameScoreBreakdownBack, sameGrading, sameRound];
+const gradingType: NewGradingResultType | null = null; // the coding door still exports the moved _lib types (the _lib bridges are deleted, D4)
+const breakdownType: NewScoreBreakdownType | null = null;
+void [sameRound, gradingType, breakdownType];
+const OLD_LIB = pathOf("app", "coding-test", "_lib");
 
 const criterion = (name: string, score: number, feedback: string) => ({ name, weight: 25, score, feedback, suggestions: [] });
 const breakdown = {
@@ -55,26 +56,21 @@ afterEach(() => {
 
 describe(`coding + kit bridges (${AB})`, () => {
   it("the old paths export exactly what they had before the move", () => {
-    expect(names(oldTypes as Mod)).toEqual(["CRITERION_ORDER"]);
-    expect(names(oldUi as Mod)).toEqual(["DIFFICULTIES", "DIFFICULTY_BADGE", "LANGUAGES", "MONACO_LANGUAGE", "normalizeScore"]);
+    for (const n of ["types", "ui"]) expect(isStage5Deleted(`src/${OLD_LIB}/${n}.ts`)).toBe(true);
+    expect(names(coding as Mod).filter((n) => ["CRITERION_ORDER", "DIFFICULTIES", "DIFFICULTY_BADGE", "LANGUAGES", "MONACO_LANGUAGE", "normalizeScore"].includes(n)).length).toBe(6);
     expect(names(oldGradingResult as Mod)).toEqual(["default"]);
     expect(names(oldCodingPerformance as Mod)).toEqual(["CodingPerformanceSection"]);
   });
 
   it("old exports are the very same objects as the new front-door exports (also through @/types/codingTest)", () => {
-    expect(oldTypes.CRITERION_ORDER).toBe(coding.CRITERION_ORDER);
     expect(codingTestBarrel.CRITERION_ORDER).toBe(coding.CRITERION_ORDER);
-    for (const n of names(oldUi as Mod)) {
-      expect((oldUi as Mod)[n]).toBeDefined();
-      expect((oldUi as Mod)[n]).toBe((coding as Mod)[n]);
-    }
     expect(oldGradingResult.default).toBe((kit as Mod).GradingResult);
     expect(oldCodingPerformance.CodingPerformanceSection).toBe((kit as Mod).CodingPerformanceSection);
   });
 
   it("each bridge is exactly the marker + re-export of its own moved leaf, nothing else", () => {
     for (const n of ["types", "ui"]) {
-      expect(lines(`app/coding-test/_lib/${n}.ts`)).toEqual([
+      expect(stage5DeletedText(`src/${OLD_LIB}/${n}.ts`).split(/\r?\n/).filter((l) => l !== "")).toEqual([
         `// @refactor-bridge ${AB}: moved to src/modules/assessment-runner/coding/${n}.ts - delete in Stage 5`,
         `export * from '@/modules/assessment-runner/coding/${n}';`,
       ]);
@@ -125,15 +121,15 @@ describe(`coding + kit bridges (${AB})`, () => {
     );
   });
 
-  it("the moved constants and normalizeScore behave the same through the old paths", () => {
-    expect(oldTypes.CRITERION_ORDER).toEqual(["correctness", "efficiency", "code_quality", "edge_cases"]);
-    expect(oldUi.normalizeScore(140)).toBe(100);
-    expect(oldUi.normalizeScore(-3)).toBe(0);
-    expect(oldUi.normalizeScore(72.4)).toBe(72);
-    expect(oldUi.normalizeScore(Number.NaN)).toBeNull();
-    expect(oldUi.normalizeScore(undefined)).toBeNull();
-    expect(oldUi.LANGUAGES.map((l) => l.value)).toEqual(["python", "java", "cpp", "c"]);
-    expect(oldUi.DIFFICULTIES).toEqual(["easy", "medium", "hard"]);
+  it("the moved constants and normalizeScore behave the same through the front door", () => {
+    expect(coding.CRITERION_ORDER).toEqual(["correctness", "efficiency", "code_quality", "edge_cases"]);
+    expect(coding.normalizeScore(140)).toBe(100);
+    expect(coding.normalizeScore(-3)).toBe(0);
+    expect(coding.normalizeScore(72.4)).toBe(72);
+    expect(coding.normalizeScore(Number.NaN)).toBeNull();
+    expect(coding.normalizeScore(undefined)).toBeNull();
+    expect(coding.LANGUAGES.map((l) => l.value)).toEqual(["python", "java", "cpp", "c"]);
+    expect(coding.DIFFICULTIES).toEqual(["easy", "medium", "hard"]);
   });
 
   it("ScoreBreakdown renders the criteria in CRITERION_ORDER with clamped scores through the kit front door", () => {
