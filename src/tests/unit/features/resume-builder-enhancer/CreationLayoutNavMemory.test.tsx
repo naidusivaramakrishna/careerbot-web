@@ -26,7 +26,7 @@ vi.mock("@/modules/candidate-features/resume-builder/creation/_context/ScoreCont
 vi.mock("@/modules/b2c/dashboard/DashboardContext", () => ({
   DashboardProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));
-vi.mock("@/components/layout/Header", () => ({ default: () => null }));
+vi.mock("@/app/_wiring/CollegeHeader", () => ({ default: () => null }));
 // The account /api/auth/stream-token answers with (null: 401).
 const account = vi.hoisted(() => ({ id: "user-A" as string | null }));
 // When the account cannot be read, the access token is refreshed once (currentAccount); here the refresh fails.

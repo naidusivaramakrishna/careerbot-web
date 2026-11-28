@@ -401,7 +401,7 @@ describe("web final rewire pass A (AB#3825): test mocks follow the leaves", () =
     expect(offendersIn(fake, vacuous)).toEqual([`tests/unit/synthetic.test.ts mocks ${OLD_HTTP} but reaches ${api}`]);
     expect(offendersIn(fake, vacuous.replace(`"${OLD_HTTP}"`, '"@/modules/foundation/http/http"'))).toEqual([]);
     // a vi.doMock (scoped to where it runs) of the static importer does not hide the earlier static import (Codex r1, SidebarAndShellByRole)
-    const sidebar = "@/components/layout/Sidebar";
+    const sidebar = "@/app/_wiring/CollegeSidebar"; // the Sidebar old-path bridge became this app-layer wiring file in Stage 5 (AB#4010)
     const OLD_RESUME = oldSpec("api", "resumeApi"); // built from parts: a probe string, not a mock of the deleted bridge
     const scopedDoMock = `vi.mock("${OLD_RESUME}", () => ({}));\nimport S from "${sidebar}";\n` +
       `it("x", () => { vi.doMock("${sidebar}", () => ({ default: () => null })); });`;

@@ -15,7 +15,7 @@ vi.mock('@/modules/college/institution/api/institutionApi', async () => {
   const actual = await vi.importActual<typeof import('@/modules/college/institution/api/institutionApi')>('@/modules/college/institution/api/institutionApi');
   return { ...actual, claimWithInviteCode: (c: string) => claimWithInviteCode(c) };
 });
-vi.mock('@/components/layout/Header', () => ({ default: () => null }));
+vi.mock('@/app/_wiring/CollegeHeader', () => ({ default: () => null }));
 
 const modalProps = vi.fn();
 vi.mock('@/modules/foundation/session-ui/SignUpModal', () => ({

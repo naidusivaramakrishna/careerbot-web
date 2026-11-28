@@ -4,10 +4,10 @@
  * (1) No product file carries the temporary door marker: each door whose old bridge is gone and that has importers is a permanent door.
  * (2) The bridges left are exactly the listed ones, each with its reason; a later PR only shrinks this list.
  * (3) The 4 route shells are Next.js route files, not bridges: no bridge marker, one comment line, one re-export of the module page.
- * (4) Why the 4 college-slot bridges stay: each is a 'use client' file that loads the college slot registrations before it re-exports
- *     the module shell, and one of its importers is a server component (whose own import of the registrations would run them on the
- *     server only, so the client Header/Sidebar would find empty slots and throw) or loads it lazily (the registrations live in that
- *     lazy chunk). (5) Only 'use client' files import the registrations, for the same reason.
+ * (4) The 4 college-slot bridges stayed here for their side effect; Stage 5 app wiring (AB#4010) turned them into the src/app/_wiring
+ *     files, and stage5AppWiring.test.ts now pins why and how (a 'use client' file that loads the registrations first, so a server or lazy
+ *     importer still runs them in the browser). (5) Only 'use client' files import the registrations: a server component's own import
+ *     would run them on the server only, so the client Header/Sidebar would find empty slots and throw.
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
@@ -74,8 +74,6 @@ const cachedLoads = (f: string) => {
   if (!loadsCache.has(f)) loadsCache.set(f, loadsOf(f));
   return loadsCache.get(f) as Array<[string, "static" | "side-effect" | "dynamic"]>;
 };
-const importersOf = (target: string) =>
-  PRODUCT.flatMap((f) => cachedLoads(f).filter(([s]) => resolve(f, s) === target).map(([, how]) => ({ file: f, how })));
 
 // ---- (2) the bridges left after B-final, with the reason each stays
 const S1 = "src/app/(resume)/builder/creation/_components/resumeGPT/";
@@ -84,17 +82,10 @@ const S1_FILES = ["MessageBubble.tsx", "ResumeGPTTab.tsx", "SectionButtons.tsx",
   .map((n) => `forms/${n}Form.tsx`)];
 const HEADER_REG = "src/components/layout/headerCollegeRegistrations.ts";
 const SIDEBAR_REG = "src/components/layout/sidebarCollegeRegistrations.ts";
-// [bridge, registrations it loads first, module file it re-exports]
-const SLOT_BRIDGES: Array<[string, string[], string]> = [
-  ["src/components/layout/Header.tsx", [HEADER_REG], "src/modules/b2c/app-shell/components/Header.tsx"],
-  ["src/components/layout/Sidebar.tsx", [SIDEBAR_REG], "src/modules/b2c/app-shell/components/Sidebar.tsx"],
-  ["src/app/(user)/dashboard/ClientLayout.tsx", [HEADER_REG, SIDEBAR_REG], "src/modules/b2c/dashboard/components/ClientLayout.tsx"],
-  ["src/app/cover-letter/_components/CoverLetterDashboardShell.tsx", [HEADER_REG, SIDEBAR_REG], "src/modules/b2c/cover-letter/components/CoverLetterDashboardShell.tsx"],
-];
+// the 4 college-slot bridges left this list in Stage 5 app wiring (AB#4010): they are the src/app/_wiring files now (stage5AppWiring.test.ts)
 const KEPT: Record<string, string> = {
   ...Object.fromEntries(S1_FILES.map((f) => [`${S1}${f}`, "owner hold S1 (resumeGPT tab removal)"])),
   // S2 (AB#4009) deleted the generate-description route and with it the last importer of the lib/logger and withApiMetrics bridges
-  ...Object.fromEntries(SLOT_BRIDGES.map(([b]) => [b, "college slot registrations (side effect), see (4)"])),
   // (the useStructureNames chain, wall W3, is gone: AB#4008 moved useStructureNames and structureNames to college/institution and deleted both useInstitutionResource bridges)
 };
 
@@ -123,7 +114,7 @@ describe("web Stage 5 B-final", () => {
   it("(2) the bridges left are exactly the listed ones", () => {
     const bridges = ALL.filter((f) => isBridgeText(read(f)));
     expect(bridges).toEqual(Object.keys(KEPT).sort());
-    expect(bridges).toHaveLength(24);
+    expect(bridges).toHaveLength(18); // 26 at B-final, -4 college-slot (AB#4010), -2 useInstitutionResource (AB#4008), -2 S2 lib (AB#4009): S1 only
   });
 
   it.each(ROUTES)("(3) %s is a route file that re-exports %s (no bridge marker)", async (file, target, directive) => {
@@ -141,25 +132,7 @@ describe("web Stage 5 B-final", () => {
     expect(Object.is(route.default, page.default)).toBe(true);
   }, 120_000);
 
-  it.each(SLOT_BRIDGES)("(4) %s stays: a 'use client' file that loads the registrations first, imported by a server component or lazily", (bridge, regs, leaf) => {
-    expect(isBridgeText(read(bridge))).toBe(true);
-    expect(isClient(bridge)).toBe(true);
-    const loads = loadsOf(bridge);
-    expect(loads.slice(0, regs.length).map(([s, how]) => [resolve(bridge, s), how])).toEqual(regs.map((r) => [r, "side-effect"]));
-    expect(loads.slice(regs.length).map(([s]) => resolve(bridge, s))).toEqual([leaf]);
-    const importers = importersOf(bridge);
-    const reasons = importers.filter(({ file, how }) => how === "dynamic" || !isClient(file));
-    expect(reasons.length, `${bridge}: no server-component or lazy importer is left, so it may now be removable`).toBeGreaterThan(0);
-  }, 120_000);
-
-  it("(4) the importers that keep them: the jobslogin and dashboard layouts are server components; the cover-letter layout lazy-loads its shell", () => {
-    expect(isClient("src/app/(jobs)/jobslogin/layout.tsx")).toBe(false);
-    expect(isClient("src/app/(user)/dashboard/layout.tsx")).toBe(false);
-    expect(importersOf("src/components/layout/Header.tsx").map((i) => i.file)).toContain("src/app/(jobs)/jobslogin/layout.tsx");
-    expect(importersOf("src/components/layout/Sidebar.tsx").map((i) => i.file)).toContain("src/app/(jobs)/jobslogin/layout.tsx");
-    expect(importersOf("src/app/(user)/dashboard/ClientLayout.tsx")).toContainEqual({ file: "src/app/(user)/dashboard/layout.tsx", how: "static" });
-    expect(importersOf("src/app/cover-letter/_components/CoverLetterDashboardShell.tsx")).toEqual([{ file: "src/app/cover-letter/layout.tsx", how: "dynamic" }]);
-  }, 120_000);
+  // (4) moved to stage5AppWiring.test.ts (Stage 5 app wiring, AB#4010)
 
   it("(5) only 'use client' files import the college slot registrations (self-check: a server file that does is reported)", () => {
     expect(serverRegistrationImporters()).toEqual([]);

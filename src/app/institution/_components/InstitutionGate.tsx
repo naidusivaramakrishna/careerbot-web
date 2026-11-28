@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Building2, GraduationCap, Loader2 } from 'lucide-react';
-import Header from '@/components/layout/Header';
+import Header from '@/app/_wiring/CollegeHeader';
 import { Button } from '@/modules/foundation/ui/Button';
 import { SkeletonLoader } from '@/modules/foundation/ui/SkeletonLoader';
 import { cn } from '@/modules/foundation/utils/cn';
