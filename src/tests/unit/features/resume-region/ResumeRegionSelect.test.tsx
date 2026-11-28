@@ -35,7 +35,10 @@ vi.mock("@/modules/candidate-features/profile/userApi", () => ({ getProfile: vi.
 vi.mock("@/modules/candidate-features/resume-builder/careerLevelDetection", () => ({ detectCareerLevel: vi.fn(() => "mid") }));
 vi.mock("@/modules/candidate-features/resume-builder/creation/_utils/enhancedScore", () => ({ getEnhancedCurrentScore: vi.fn(() => 0) }));
 vi.mock("@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateOne", () => ({ default: () => null }));
-vi.mock("@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateTwo", () => ({ default: () => null }));
+// TemplateTwo reports what it was given (the style-template preview test at the end reads it).
+vi.mock("@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateTwo", () => ({
+  default: ({ data }: { data: unknown }) => <span data-testid="style-template-data">{JSON.stringify(data)}</span>,
+}));
 vi.mock("@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateThree", () => ({ default: () => null }));
 vi.mock("@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateFour", () => ({ default: () => null }));
 vi.mock("@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateFive", () => ({ default: () => null }));
@@ -46,6 +49,7 @@ vi.mock("@/modules/candidate-features/resume-builder/templates/Template4", () =>
 import ResumeRegionSelect from "@/app/(resume)/builder/creation/_components/ResumeRegionSelect";
 import PreviewPanel, { type PreviewExportApi } from "@/app/(resume)/builder/creation/_components/PreviewPanel";
 import { trackRegionSave, waitForPendingRegionSave } from "@/lib/resumeRegion";
+import { applyRegionToAllResumes, beginRegionPick } from "@/modules/candidate-features/resume-core/doors/regionSync";
 
 // A small stateful stand-in for the context, so setResumeData updaters really apply.
 function Harness({ initial }: { initial: Record<string, unknown> }) {
@@ -99,6 +103,42 @@ describe("ResumeRegionSelect", () => {
     expect(window.localStorage.getItem("resume_region")).toBeNull();
   });
 
+  it("when the open resume's save fails, the earlier pick is put back and given to the other resumes again", async () => {
+    window.localStorage.setItem("resume_region", "uk"); // the earlier pick, which this pick stopped
+    mockUpdate.mockImplementation(async (id: string) => {
+      if (id === "r1") throw new Error("500");
+    });
+    mockList.mockResolvedValue({ builder_resumes: [{ id: "r1", region: "uk" }, { id: "r2", region: "india" }], enhanced_resumes: [], total: 2 });
+    render(<Harness initial={{ resume_id: "r1", region: "uk" }} />);
+    await act(async () => {
+      fireEvent.change(select(), { target: { value: "us" } });
+    });
+    await waitForPendingRegionSave();
+    expect(window.localStorage.getItem("resume_region")).toBe("uk");
+    expect(mockUpdate).toHaveBeenCalledWith("r2", { region: "uk" });
+    expect(mockUpdate).not.toHaveBeenCalledWith("r2", { region: "us" });
+    expect(mockUpdate).not.toHaveBeenCalledWith("r1", { region: "uk" }); // the open resume keeps its server region
+  });
+
+  it("a failed save leaves a newer pick (made elsewhere meanwhile) in place", async () => {
+    window.localStorage.setItem("resume_region", "uk");
+    let fail!: (e: unknown) => void;
+    mockUpdate.mockImplementation(() => new Promise((_, rej) => { fail = rej; }));
+    render(<Harness initial={{ resume_id: "r1", region: "uk" }} />);
+    await act(async () => {
+      fireEvent.change(select(), { target: { value: "us" } });
+    });
+    // The templates page picks India while the select's save is still running.
+    beginRegionPick();
+    window.localStorage.setItem("resume_region", "india");
+    await act(async () => {
+      fail(new Error("500"));
+    });
+    expect(select().value).toBe("uk"); // the open resume shows what its server copy has
+    expect(window.localStorage.getItem("resume_region")).toBe("india");
+    expect(mockList).not.toHaveBeenCalled(); // the earlier pick is not given out again
+  });
+
   it("restores the saved region when the save fails", async () => {
     mockUpdate.mockRejectedValue(new Error("500"));
     render(<Harness initial={{ resume_id: "r1", region: "uk" }} />);
@@ -133,6 +173,23 @@ describe("ResumeRegionSelect", () => {
     await act(async () => { resolve(); });
     expect(select().disabled).toBe(false);
     expect(select().value).toBe("uk");
+  });
+
+  it("queues the open resume's save behind an earlier pick's write still in flight, so the older write cannot land last", async () => {
+    // PR #682 review: a save-to-all started on the templates page keeps running after navigation.
+    const first: { resolve?: (v: unknown) => void } = {};
+    mockList.mockResolvedValue({ builder_resumes: [{ id: "r1", region: "india" }], enhanced_resumes: [], total: 1 });
+    mockUpdate.mockImplementationOnce(() => new Promise((r) => { first.resolve = r; })).mockResolvedValue({});
+    const older = applyRegionToAllResumes("us");
+    await waitFor(() => expect(mockUpdate).toHaveBeenCalledTimes(1)); // r1 -> us in flight
+    render(<Harness initial={{ resume_id: "r1", region: "us" }} />);
+    await act(async () => {
+      fireEvent.change(select(), { target: { value: "uk" } });
+    });
+    expect(mockUpdate).toHaveBeenCalledTimes(1); // the UK save waits
+    await act(async () => { first.resolve!({}); await older; });
+    await waitFor(() => expect(select().disabled).toBe(false));
+    expect(mockUpdate).toHaveBeenLastCalledWith("r1", { region: "uk" });
   });
 });
 
@@ -293,5 +350,41 @@ describe("trackRegionSave / waitForPendingRegionSave", () => {
     late.resolve();
     await waiting;
     expect(done).toBe(true);
+  });
+});
+
+/**
+ * PR #682 review (P2, editor preview of the older style templates): TemplateOne to TemplateFive print each score as stored,
+ * so the editor preview hands them the region's education score and personal fields, the same rules the exports use.
+ */
+describe("editor preview: the older style templates follow the region", () => {
+  const EDUCATION = [{ degree: "BTech", scoreType: "CGPA", scoreValue: "8.5" }, { degree: "BA", scoreType: "Classification", scoreValue: "2:1" }];
+  const PERSONAL = { fullname: "Test User", dateOfBirth: "2000-01-01", nationality: "Indian" };
+  // An enhanced resume with an applied style template ('clean_simple' = TemplateTwo) is previewed with that template.
+  const given = async (region: string) => {
+    ctx.value = {
+      selectedTemplate: "clean_simple", resumeData: { region, education: EDUCATION, personalInfo: PERSONAL }, resumeStyle: {},
+      enhancedAtsScore: null, enhancedSuggestions: [], enhancedDataVersion: 0, resumeSavedVersion: 0, sectionOrder: ["Personal Info"],
+      previewCatalogueKey: null,
+    };
+    render(<PreviewPanel hideToolbar isTemplateSidebarOpen={false} onTabClick={() => {}} resumeId="r1" isEnhancedResume />);
+    return JSON.parse((await screen.findByTestId("style-template-data")).textContent ?? "null") as {
+      education: { scoreType?: string }[];
+      personalInfo: Record<string, unknown>;
+    };
+  };
+
+  it("US: CGPA is written as GPA, the classification and the India-only personal fields are left out", async () => {
+    const data = await given("us");
+    expect(data.education.map((e) => e.scoreType)).toEqual(["GPA", undefined]);
+    expect(data.personalInfo.dateOfBirth).toBeUndefined();
+    expect(data.personalInfo.nationality).toBeUndefined();
+    expect(data.personalInfo.fullname).toBe("Test User");
+  });
+
+  it("India keeps the scores as entered (no classification) and the personal fields (control)", async () => {
+    const data = await given("india");
+    expect(data.education.map((e) => e.scoreType)).toEqual(["CGPA", undefined]);
+    expect(data.personalInfo.dateOfBirth).toBe("2000-01-01");
   });
 });

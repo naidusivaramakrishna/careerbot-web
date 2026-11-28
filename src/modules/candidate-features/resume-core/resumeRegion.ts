@@ -44,7 +44,8 @@ export const withRegionPersonalFields = <T extends object>(info: T, region: Resu
 /**
  * One education entry's score as this region prints it, the same rules as the export (careerbot-api
  * resume_region.py): US writes CGPA as GPA; UK drops numeric marks and keeps a degree classification
- * ("Classification: 2:1"); India keeps the score as entered.
+ * ("Classification: 2:1"); India keeps a numeric score as entered. A degree classification is printed
+ * for UK only, so US and India drop it.
  */
 export const withRegionEducationScore = <T extends { scoreType?: string; scoreValue?: string }>(
   edu: T,

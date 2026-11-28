@@ -12,7 +12,7 @@ import {
   trackRegionSave,
   type ResumeRegion,
 } from "@/modules/candidate-features/resume-core/doors/resumeRegion";
-import { applyRegionToAllResumes, beginRegionPick } from "@/modules/candidate-features/resume-core/doors/regionSync";
+import { applyRegionToAllResumes, beginRegionPick, cancelRegionPick, queueRegionWrite } from "@/modules/candidate-features/resume-core/doors/regionSync";
 import { useResume } from "../_context/ResumeContext";
 
 /**
@@ -46,10 +46,12 @@ const ResumeRegionSelect: React.FC = () => {
     setSaving(true);
     try {
       if (targetId) {
-        // Exports wait for this save (see waitForPendingRegionSave), so they never run first.
-        const save = isEnhancedResume
+        // Exports wait for this save (see waitForPendingRegionSave), so they never run first. It is queued
+        // behind any region write still in flight (an earlier pick's save-to-all, an opened resume's
+        // correction), so that older write cannot land after this one.
+        const save = queueRegionWrite<unknown>(() => (isEnhancedResume
           ? setEnhancedResumeRegion(targetId, next)
-          : updateResume(targetId, { region: next });
+          : updateResume(targetId, { region: next })));
         trackRegionSave(save);
         await save;
       }
@@ -57,7 +59,13 @@ const ResumeRegionSelect: React.FC = () => {
       // The server did not take the pick: put back the on-screen region and the remembered pick,
       // so the preview, the exports and the next new resume all match the server.
       setResumeData((prev) => ({ ...prev, region: previous }));
-      restorePick();
+      // Only while no newer pick (for example on the templates page) has started: that pick decides then.
+      if (cancelRegionPick(pick)) {
+        restorePick();
+        // This pick stopped the earlier pick's save-to-all, which may not have finished: the other resumes take
+        // the earlier pick again (resumes already on it are skipped). Tracked, so an export waits for it.
+        if (priorPick) trackRegionSave(applyRegionToAllResumes(priorPick, { excludeId: targetId ?? undefined }));
+      }
       setSaveError("Could not save the region. Please try again.");
       setSaving(false);
       return;
