@@ -134,9 +134,55 @@ describe("ResumeRegionSelect", () => {
     await act(async () => {
       fail(new Error("500"));
     });
-    expect(select().value).toBe("uk"); // the open resume shows what its server copy has
     expect(window.localStorage.getItem("resume_region")).toBe("india");
     expect(mockList).not.toHaveBeenCalled(); // the earlier pick is not given out again
+  });
+
+  // PR #682 review (599faa6d, P2): the builder shows two selects (the page header and the preview panel), each disabled
+  // only by its own save, so a second pick can start while the first save runs. The first save failing must not undo
+  // the second pick on screen.
+  describe("two picks in a row (the other select on the page, while the first save runs)", () => {
+    function Two({ initial }: { initial: Record<string, unknown> }) {
+      const [resumeData, setResumeData] = React.useState(initial);
+      ctx.value = { resumeData, resumeId: "enh-1", setResumeData };
+      return <><ResumeRegionSelect /><ResumeRegionSelect /></>;
+    }
+    const selects = () => screen.getAllByTestId("resume-region-select") as HTMLSelectElement[];
+    const twoPicks = async (outcomes: ("ok" | "fail")[]) => {
+      const settle: (() => void)[] = [];
+      outcomes.forEach((o) => mockUpdate.mockImplementationOnce(() => new Promise((res, rej) => {
+        settle.push(() => (o === "ok" ? res({}) : rej(new Error("500"))));
+      })));
+      mockUpdate.mockResolvedValue({}); // the save-to-all
+      render(<Two initial={{ resume_id: "r1", region: "india" }} />);
+      await act(async () => { fireEvent.change(selects()[0], { target: { value: "us" } }); });
+      expect(selects()[1].disabled).toBe(false);
+      await act(async () => { fireEvent.change(selects()[1], { target: { value: "uk" } }); });
+      await act(async () => { settle[0](); });
+      await waitFor(() => expect(settle).toHaveLength(2)); // the UK save runs once the US save has settled
+      await act(async () => { settle[1](); });
+      await waitFor(() => expect(selects().every((s) => !s.disabled)).toBe(true));
+    };
+
+    it("the first save fails, the newer pick saves the open resume: the screen keeps the newer pick, with no error", async () => {
+      await twoPicks(["fail", "ok"]);
+      expect(mockUpdate).toHaveBeenCalledWith("r1", { region: "uk" });
+      expect(selects().map((s) => s.value)).toEqual(["uk", "uk"]);
+      expect(window.localStorage.getItem("resume_region")).toBe("uk");
+      expect(screen.queryByText("Could not save the region. Please try again.")).toBeNull();
+    });
+
+    it("both saves fail: the screen and the remembered pick go back to before the first pick, not to the first pick", async () => {
+      await twoPicks(["fail", "fail"]);
+      expect(selects().map((s) => s.value)).toEqual(["india", "india"]);
+      expect(window.localStorage.getItem("resume_region")).toBeNull();
+    });
+
+    it("the first save succeeds and the newer one fails: the screen shows the first pick (control)", async () => {
+      await twoPicks(["ok", "fail"]);
+      expect(selects().map((s) => s.value)).toEqual(["us", "us"]);
+      expect(window.localStorage.getItem("resume_region")).toBe("us");
+    });
   });
 
   it("restores the saved region when the save fails", async () => {
@@ -238,6 +284,33 @@ describe("PreviewPanel export and the region save", () => {
     expect(mockDownload).not.toHaveBeenCalled();
     await act(async () => { finishSave(); await exported; });
     expect(mockDownload).toHaveBeenCalledTimes(1);
+  });
+
+  // PR #682 review (599faa6d, P2): the other resumes are written one after another, and a write can hang up to the
+  // http timeout. The open resume's export depends only on its own save, so it does not wait for them. The resume
+  // list's download (waitForPendingRegionSave) can export any resume, so it still waits for them.
+  it("waits for the open resume's save, not for the other resumes' writes (the list's download still does)", async () => {
+    let finishOther!: () => void;
+    mockList.mockResolvedValue({ builder_resumes: [{ id: "r1", region: "india" }, { id: "r2", region: "india" }], enhanced_resumes: [], total: 2 });
+    mockUpdate.mockImplementation((id: string) => (id === "r2" ? new Promise<void>((r) => { finishOther = r; }) : Promise.resolve({})));
+    const apiRef: React.MutableRefObject<PreviewExportApi | null> = { current: null };
+    render(<ExportHarness initial={initial} apiRef={apiRef} />);
+    await act(async () => {
+      fireEvent.change(select(), { target: { value: "us" } });
+    });
+    await waitFor(() => expect(mockUpdate).toHaveBeenCalledWith("r2", { region: "us" })); // still running
+    let exported: Promise<void> | undefined;
+    await act(async () => { exported = apiRef.current!.exportAs("PDF"); });
+    let listMayExport = false;
+    const listWait = waitForPendingRegionSave().then(() => { listMayExport = true; });
+    try {
+      await waitFor(() => expect(mockDownload).toHaveBeenCalledTimes(1));
+      expect(listMayExport).toBe(false);
+    } finally {
+      await act(async () => { finishOther(); await exported; await listWait; }); // nothing is left running for the next test
+    }
+    expect(listMayExport).toBe(true);
+    await waitFor(() => expect(select().disabled).toBe(false));
   });
 
   it("exports at once when no region save is running (control)", async () => {

@@ -91,6 +91,25 @@ let writeChain: Promise<unknown> = Promise.resolve();
 // Region writes queued or in flight. A resume list read while one is unsettled can show a region that write changes.
 let unsettledWrites = 0;
 
+// The open resume's region saves: the builder select's save and an opened resume's correction. The builder's export
+// waits for these only, not for the save-to-all of the other resumes (one write after another, each up to the http
+// timeout). Each is also tracked with trackRegionSave, which the resume list's download waits for.
+const openResumeSaves = new Set<Promise<void>>();
+
+/** Tracks a save of the open resume's region (see waitForOpenResumeRegionSave); a failed save counts as settled. */
+export const trackOpenResumeRegionSave = (save: Promise<unknown>): void => {
+  trackRegionSave(save);
+  const tracked: Promise<void> = save.then(() => undefined, () => undefined).then(() => {
+    openResumeSaves.delete(tracked);
+  });
+  openResumeSaves.add(tracked);
+};
+
+/** Resolves once no save of the open resume's region is running. */
+export const waitForOpenResumeRegionSave = async (): Promise<void> => {
+  while (openResumeSaves.size > 0) await Promise.all(openResumeSaves);
+};
+
 /** Runs `write` after every region write queued before it has settled. Rejects when `write` does. */
 export const queueRegionWrite = <T>(write: () => Promise<T>): Promise<T> => {
   unsettledWrites += 1;
@@ -174,8 +193,8 @@ export const applyRegionToAllResumes = async (
 /**
  * The region to show for a resume when it is opened. When the last save-to-all included this resume (or is
  * still loading its list in this page), the pick wins, and the resume's stored region is corrected in the
- * background if it differs. The correction is queued behind other region writes and tracked, so an export
- * waits for it. Otherwise the stored region is kept.
+ * background if it differs. The correction is queued behind other region writes and tracked as an open
+ * resume's save, so an export waits for it. Otherwise the stored region is kept.
  */
 export const regionForOpenedResume = (
   id: string | undefined,
@@ -186,7 +205,7 @@ export const regionForOpenedResume = (
   const region = id ? pickAppliesTo(id) : null;
   if (!id || !region) return stored;
   if (region !== stored) {
-    trackRegionSave(queueRegionWrite(async () => {
+    trackOpenResumeRegionSave(queueRegionWrite(async () => {
       // A newer pick (or a list without this resume) took over while this waited: those writes decide.
       if (pickAppliesTo(id, region)) await saveRegionTo(id, source, region);
     }));

@@ -28,7 +28,8 @@ import Template2 from "../../templates/Template2";
 import Template3 from "../../templates/Template3";
 import Template4 from "../../templates/Template4";
 import { downloadResume } from "@/modules/candidate-features/resume-core/doors/resumeApi";
-import { DEFAULT_RESUME_REGION, waitForPendingRegionSave, withRegionEducation, withRegionPersonalFields, type ResumeRegion } from "@/modules/candidate-features/resume-core/doors/resumeRegion";
+import { DEFAULT_RESUME_REGION, withRegionEducation, withRegionPersonalFields, type ResumeRegion } from "@/modules/candidate-features/resume-core/doors/resumeRegion";
+import { waitForOpenResumeRegionSave } from "@/modules/candidate-features/resume-core/doors/regionSync";
 import ResumeRegionSelect from "./ResumeRegionSelect";
 import { downloadEnhancedResume } from "@/modules/candidate-features/enhancer/doors/enhancerApi";
 import type { LayoutOptions } from "@/modules/candidate-features/resume-core/doors/layoutOptions";
@@ -357,8 +358,9 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
     setDownloadError(null);
 
     try {
-      // A region change that is still saving must reach the server before the export reads it.
-      await waitForPendingRegionSave();
+      // A region change of this resume that is still saving must reach the server before the export reads it.
+      // Not for the save of the pick to the other resumes, which this export does not read.
+      await waitForOpenResumeRegionSave();
       const resumeId = resumeIdProp ?? localStorage.getItem("current_resume_id");
 
       if (!resumeId) {
