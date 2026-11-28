@@ -15,7 +15,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { isStage5Deleted, pathOf, stage5DeletedText } from "./stage5Deleted";
 
-import * as oldPasswordRequirements from "@/components/PasswordRequirements";
+import * as oldPasswordRequirements from "@/modules/foundation/session-ui/PasswordRequirements"; // the components/PasswordRequirements bridge was deleted in Stage 5 D6a (AB#3994): the leaf stands in
 import * as oldTenantContext from "@/modules/foundation/session-ui/TenantContext";
 import * as oldUseCurrentUserId from "@/modules/foundation/session-ui/useCurrentUserId"; // the hooks/ bridges were deleted in Stage 5 D5b (AB#3986): the leaf stands in
 import * as oldUseEmailForm from "@/modules/foundation/session-ui/useEmailForm";
@@ -30,7 +30,7 @@ const OLD: Array<[string, Mod, string[], string]> = [
   [`${pathOf("contexts")}/TenantContext.tsx`, oldTenantContext as Mod, ["TenantProvider", "useTenant"], "session-ui/TenantContext"],
   [`${pathOf("hooks")}/useCurrentUserId.ts`, oldUseCurrentUserId as Mod, ["useCurrentUserId"], "session-ui/useCurrentUserId"],
   [`${pathOf("hooks")}/useEmailForm.ts`, oldUseEmailForm as Mod, ["useEmailForm"], "session-ui/useEmailForm"],
-  ["components/PasswordRequirements.tsx", oldPasswordRequirements as Mod, ["PasswordRequirements"], "session-ui/PasswordRequirements"],
+  [`${pathOf("components")}/PasswordRequirements.tsx`, oldPasswordRequirements as Mod, ["PasswordRequirements"], "session-ui/PasswordRequirements"],
 ];
 
 const names = (m: Mod) => Object.keys(m).sort();

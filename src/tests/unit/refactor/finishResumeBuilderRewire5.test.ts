@@ -32,12 +32,16 @@ import { factsOf, isTestSide, resolveSpec, walkTest } from "./mockWalkAB3690";
 import { AB3829_REWIRES, undoAB3829 } from "./resumeBuilderRewireAB3829";
 import { undoAB3846 } from "./resumeBuilderRewireAB3846";
 import { undoAB3851 } from "./resumeBuilderRewireAB3851";
+import { pathOf } from "./stage5Deleted";
 import { renamedTestAB3850 } from "./syncAB3850";
 
 type Mod = Record<string, unknown>;
 const ROOT = process.cwd();
 const BASE = "e024d33b";
 const RB = "src/modules/candidate-features/resume-builder/";
+// the start/page.ts and start/list/page.ts layout shims were deleted in Stage 5 D6a (AB#3994): read from git history, their paths built at runtime
+const SHIM_START = `${pathOf("src", "modules", "candidate-features", "resume-builder")}/start/page.ts`;
+const SHIM_LIST = `${pathOf("src", "modules", "candidate-features", "resume-builder")}/start/list/page.ts`;
 const abs = (p: string) => join(ROOT, p);
 const rel = (p: string) => relative(ROOT, p).split(sep).join("/");
 const read = (p: string) => readFileSync(abs(p), "utf8");
@@ -470,7 +474,7 @@ describe("finish candidate-features/resume-builder import rewire, pass 5 (AB#382
     expect(read(TYPES_DOOR)).toBe("// Type-only split door of candidate-features/resume-builder (AB#3829): the resume start page types, for the route file "
       + "src/app/(resume)/builder/start/page.tsx.\nexport type { Resume, StartResume } from '../start/startPageTypes';\n");
     expect(reExportTarget(TYPES_DOOR)).toBe(TYPES_LEAF);
-    expect(reExportTarget(`${RB}start/page.ts`)).toBe(TYPES_LEAF);
+    expect(reExportTarget(SHIM_START)).toBe(TYPES_LEAF);
     expect(resolveFile(`${RB}start/_components/ResumeTableRow.tsx`, "../startPageTypes")).toBe(TYPES_LEAF);
     // the leaf declares types only (erased at build: no runtime value)
     expect(read(TYPES_LEAF)).not.toMatch(/^export\s+(?:const|let|var|function|class|default|enum)\b/m);
@@ -490,7 +494,7 @@ describe("finish candidate-features/resume-builder import rewire, pass 5 (AB#382
       .toEqualTypeOf<import("@/modules/candidate-features/resume-builder/start/startPageTypes").Resume>();
     expectTypeOf<import("@/app/(resume)/builder/start/page").StartResume>()
       .toEqualTypeOf<import("@/modules/candidate-features/resume-builder/start/startPageTypes").StartResume>();
-    expectTypeOf<import("@/modules/candidate-features/resume-builder/start/page").StartResume>()
+    expectTypeOf<import("@/modules/candidate-features/resume-builder/start/startPageTypes").StartResume>()
       .toEqualTypeOf<import("@/modules/candidate-features/resume-builder/doors/startPageTypes").StartResume>();
     expectTypeOf<keyof Leaf>().toEqualTypeOf<never>();
   });
@@ -606,8 +610,8 @@ describe("finish candidate-features/resume-builder import rewire, pass 5 (AB#382
     expect(read(other)).not.toContain(`from "${["@", "api", "jobsApi"].join("/")}"`);
     expect(undoAB3846(other.slice("src/modules/".length), read(other)).split(`from "${["@", "api", "jobsApi"].join("/")}"`)).toHaveLength(3);
     // AB#3851 (resume list route finish) later moved the shim's type into the module; undoAB3851 puts the shim's old line back
-    expect(read(`${RB}start/list/page.ts`)).not.toContain("@/app/(resume)/builder/start/list/page");
-    expect(undoAB3851(`${RB}start/list/page.ts`, read(`${RB}start/list/page.ts`)))
+    expect(read(SHIM_LIST)).not.toContain("@/app/(resume)/builder/start/list/page");
+    expect(undoAB3851(SHIM_LIST, read(SHIM_LIST)))
       .toContain("export type { Resume } from '@/app/(resume)/builder/start/list/page';");
   });
 });

@@ -29,7 +29,7 @@ import { describe, expect, expectTypeOf, it } from "vitest";
 
 import * as oldLogger from "@/lib/logger";
 import * as doorLogger from "@/modules/foundation/logger/doors/logger";
-import * as oldSkeleton from "@/components/ui/Skeleton";
+import * as oldSkeleton from "@/modules/foundation/ui/Skeleton"; // the components/ui/Skeleton and components/templates bridges were deleted in Stage 5 D6a (AB#3994): the leaf stands in
 import * as doorSkeleton from "@/modules/foundation/ui/doors/Skeleton";
 import * as oldButton from "@/components/ui/Button";
 import * as doorButton from "@/modules/foundation/ui/doors/Button";
@@ -43,7 +43,7 @@ import * as oldLayoutOptions from "@/api/layoutOptions";
 import * as doorLayoutOptions from "@/modules/candidate-features/resume-core/doors/layoutOptions";
 import * as oldDomainSkills from "@/modules/candidate-features/resume-core/domainSkills";
 import * as doorDomainSkills from "@/modules/candidate-features/resume-core/doors/domainSkills";
-import * as oldTemplates from "@/components/templates";
+import * as oldTemplates from "@/modules/candidate-features/resume-core/components/templates";
 import * as doorTemplatePreviewRenderer from "@/modules/candidate-features/resume-core/doors/TemplatePreviewRenderer";
 import type * as OldApiTypes from "@/modules/candidate-features/resume-core/types/api.types";
 import type * as DoorApiTypes from "@/modules/candidate-features/resume-core/doors/apiTypes";
@@ -64,7 +64,7 @@ const rel = (f: string) => relative(ROOT, f).split(sep).join("/");
 // [old specifier, old module, new module, runtime names the rewired files import]
 const SAME: Array<[string, Mod, Mod, string[]]> = [
   ["@/lib/logger", oldLogger as Mod, doorLogger as Mod, ["default"]],
-  ["@/components/ui/Skeleton", oldSkeleton as Mod, doorSkeleton as Mod, ["Skeleton"]],
+  [oldSpec("components", "ui", "Skeleton"), oldSkeleton as Mod, doorSkeleton as Mod, ["Skeleton"]],
   ["@/components/ui/Button", oldButton as Mod, doorButton as Mod, ["Button"]],
   [oldSpec("lib", "sanitizeHtml"), oldSanitizeHtml as Mod, doorSanitizeHtml as Mod, ["sanitizeHtml"]],
   [oldSpec("lib", "imageUtils"), oldImageUtils as Mod, doorImageUtils as Mod, ["resolveTemplateImageUrl"]],
@@ -76,7 +76,7 @@ const SAME: Array<[string, Mod, Mod, string[]]> = [
   [oldSpec("config", "domainSkills"), oldDomainSkills as Mod, doorDomainSkills as Mod,
     ["DOMAIN_SKILLS", "findSkillCategory", "getSkillsForDomain", "isMissingBucket", "skillBucketIdKey", "skillCategoryApiName",
       "skillCategoryApiNames", "skillIdForBucket", "slugifySkillCategory"]],
-  ["@/components/templates", oldTemplates as Mod, doorTemplatePreviewRenderer as Mod, ["TemplatePreviewRenderer"]],
+  [oldSpec("components", "templates"), oldTemplates as Mod, doorTemplatePreviewRenderer as Mod, ["TemplatePreviewRenderer"]],
 ];
 
 // [file under resume-builder, rewritten import line (exact), old specifier that must be gone from the file], from the shared AB#3663 table

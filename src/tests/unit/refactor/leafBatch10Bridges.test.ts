@@ -18,7 +18,9 @@ import { createElement } from "react";
 import { act, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, expectTypeOf, it, vi } from "vitest";
 
-import * as oldCodingTransition from "@/components/interview/CodingTransition";
+import { pathOf, stage5DeletedText } from "./stage5Deleted";
+
+import * as oldCodingTransition from "@/modules/assessment-runner/kit/CodingTransition"; // the components/interview/CodingTransition bridge was deleted in Stage 5 D6a (AB#3994): the leaf stands in
 
 import * as kit from "@/modules/assessment-runner/kit";
 import * as profile from "@/modules/candidate-features/profile";
@@ -30,7 +32,6 @@ const names = (m: Mod) => Object.keys(m).sort();
 const AB = "AB#3378";
 const marker = (leaf: string) => `// @refactor-bridge ${AB}: moved to src/modules/${leaf} - delete in Stage 5`;
 const read = (p: string) => readFileSync(join(process.cwd(), "src", p), "utf8");
-const lines = (p: string) => read(p).split(/\r?\n/).filter((l) => l !== "");
 const noExt = (leaf: string) => leaf.replace(/\.tsx?$/, "");
 
 const EMPLOYMENT = [
@@ -46,18 +47,18 @@ const EMPLOYMENT = [
   "ynOptions",
 ];
 
+const CLIENT = `${pathOf("components")}/interview/CodingTransition.tsx`;
+
 // [old path under src/, old module, its module front door, runtime names at base 102a76f6, moved leaf under src/modules/ (with extension)]
 const ITEMS: Array<[string, Mod, Mod, string[], string]> = [
   [
-    "components/interview/CodingTransition.tsx",
+    CLIENT,
     oldCodingTransition as Mod,
     kit as Mod,
     ["CodingTransition"],
     "assessment-runner/kit/CodingTransition.tsx",
   ],
 ];
-
-const CLIENT = "components/interview/CodingTransition.tsx";
 
 afterEach(() => {
   vi.useRealTimers();
@@ -116,7 +117,8 @@ describe(`batch 10 leaf bridges (${AB})`, () => {
 
   it('the client bridge keeps "use client" and re-exports by name from its own moved leaf', () => {
     const leaf = "assessment-runner/kit/CodingTransition.tsx";
-    expect(lines(CLIENT)).toEqual([
+    // the bridge is deleted: its text is read from git history
+    expect(stage5DeletedText(`src/${CLIENT}`).split(/\r?\n/).filter((l) => l !== "")).toEqual([
       '"use client";',
       marker(leaf),
       `export { CodingTransition } from '@/modules/${noExt(leaf)}';`,

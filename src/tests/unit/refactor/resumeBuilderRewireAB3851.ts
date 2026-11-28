@@ -79,7 +79,8 @@ export const AB3851_RESUME_TYPE = `export interface Resume {
 export const AB3851_ROUTE_TYPE_LINES =
   `import type { Resume } from '${AB3851_TYPES_DOOR}';\n\nexport type { Resume } from '${AB3851_TYPES_DOOR}';\n`;
 
-export const AB3851_SHIM = "src/modules/candidate-features/resume-builder/start/list/page.ts";
+// built at runtime: the shim was deleted in Stage 5 D6a (AB#3994), its text is read from git history
+export const AB3851_SHIM = ["src", "modules", "candidate-features", "resume-builder", "start", "list", "page.ts"].join("/");
 const SHIM_HEAD = "// @refactor-bridge AB#3493: layout shim for the moved ResumeCard ('../list/page', type-only); ";
 export const AB3851_SHIM_BEFORE =
   `${SHIM_HEAD}real file src/app/(resume)/builder/start/list/page.tsx (route, stays) - delete in Stage 5\n` +

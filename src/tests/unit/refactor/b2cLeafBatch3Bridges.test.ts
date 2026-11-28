@@ -22,9 +22,10 @@ import type {
   SuggestionItem as BarrelSuggestionItem,
   TokenAliases as BarrelTokenAliases,
 } from "@/modules/b2c/jobmatch/types/index";
-import * as oldCoverLetterEmpty from "@/components/cover-letter/CoverLetterEmpty";
-import * as oldCoverLetterLayout from "@/components/cover-letter/CoverLetterLayout";
-import * as oldCoverLetterTopBar from "@/components/cover-letter/CoverLetterTopBar";
+import * as oldCoverLetterEmpty from "@/modules/b2c/cover-letter/components/CoverLetterEmpty"; // the 3 components/ bridges were deleted in Stage 5 D6a (AB#3994): the leaf stands in
+import * as oldCoverLetterLayout from "@/modules/b2c/cover-letter/components/CoverLetterLayout";
+import * as oldCoverLetterTopBar from "@/modules/b2c/cover-letter/components/CoverLetterTopBar";
+import { isStage5Deleted, pathOf, stage5DeletedText } from "./stage5Deleted";
 
 import * as coverLetter from "@/modules/b2c/cover-letter";
 import type { HighlightSpan, JDHighlighterProps, SuggestionItem, TokenAliases } from "@/modules/b2c/jobmatch";
@@ -40,7 +41,7 @@ const AB = "AB#3347";
 // front door module, front-door name of the default export, moved file (and so its bridge) starts with "use client"]
 const COMPONENTS: Array<[string, Mod, string, Mod, string, boolean]> = [
   [
-    "components/cover-letter/CoverLetterLayout.tsx",
+    pathOf("components", "cover-letter", "CoverLetterLayout.tsx"),
     oldCoverLetterLayout as Mod,
     "cover-letter/components/CoverLetterLayout.tsx",
     coverLetter as Mod,
@@ -48,7 +49,7 @@ const COMPONENTS: Array<[string, Mod, string, Mod, string, boolean]> = [
     false,
   ],
   [
-    "components/cover-letter/CoverLetterTopBar.tsx",
+    pathOf("components", "cover-letter", "CoverLetterTopBar.tsx"),
     oldCoverLetterTopBar as Mod,
     "cover-letter/components/CoverLetterTopBar.tsx",
     coverLetter as Mod,
@@ -56,7 +57,7 @@ const COMPONENTS: Array<[string, Mod, string, Mod, string, boolean]> = [
     false,
   ],
   [
-    "components/cover-letter/CoverLetterEmpty.tsx",
+    pathOf("components", "cover-letter", "CoverLetterEmpty.tsx"),
     oldCoverLetterEmpty as Mod,
     "cover-letter/components/CoverLetterEmpty.tsx",
     coverLetter as Mod,
@@ -66,6 +67,8 @@ const COMPONENTS: Array<[string, Mod, string, Mod, string, boolean]> = [
 ];
 
 const read = (p: string) => readFileSync(join(process.cwd(), "src", p), "utf8");
+// the bridge text: a bridge deleted in Stage 5 is read from git history
+const bridgeText = (p: string) => (isStage5Deleted(`src/${p}`) ? stage5DeletedText(`src/${p}`) : read(p));
 const marker = (leaf: string) => `// @refactor-bridge ${AB}: moved to src/modules/b2c/${leaf} - delete in Stage 5`;
 const spec = (leaf: string) => `@/modules/b2c/${leaf.replace(/\.tsx?$/, "")}`;
 const FRONT_DOOR_IMPORT = /from ['"]@\/modules\/b2c\/(jobmatch|jobs|cover-letter)['"]/;
@@ -95,7 +98,7 @@ describe(`b2c leaf batch 3 bridges (${AB})`, () => {
   it.each(COMPONENTS)(
     "%s: the bridge has the marker and re-exports its own moved leaf's default, not the front door",
     (oldPath, _m, leaf, _f, _n, useClient) => {
-      const src = read(oldPath);
+      const src = bridgeText(oldPath);
       const moved = read(`modules/b2c/${leaf}`);
       const lines = src.split(/\r?\n/);
       if (useClient) {

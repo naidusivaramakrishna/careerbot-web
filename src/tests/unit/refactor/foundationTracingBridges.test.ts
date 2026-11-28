@@ -16,6 +16,8 @@ import path from "node:path";
 
 import { describe, expect, it, vi } from "vitest";
 
+import { isStage5Deleted, pathOf, stage5DeletedText } from "./stage5Deleted";
+
 import * as oldCorrelationId from "@/lib/correlationId";
 import * as foundationHttp from "@/modules/foundation/http";
 import * as foundationTracing from "@/modules/foundation/tracing";
@@ -37,7 +39,9 @@ const OLD: Array<[string, Mod]> = [
 ];
 
 const names = (m: Mod) => Object.keys(m).sort();
-const read = (p: string) => readFileSync(path.resolve(process.cwd(), p), "utf8");
+// the 2 foundation/http bridges were deleted in Stage 5 D6a (AB#3994): their text is read from git history
+const read = (p: string) => (isStage5Deleted(p) ? stage5DeletedText(p) : readFileSync(path.resolve(process.cwd(), p), "utf8"));
+const HTTP_DIR = pathOf("src", "modules", "foundation", "http");
 
 describe("foundation/tracing bridges (AB#3291)", () => {
   it.each(OLD)("%s: @/lib path exports exactly the names the file had before the move", (name, mod) => {
@@ -60,8 +64,8 @@ describe("foundation/tracing bridges (AB#3291)", () => {
   });
 
   it.each([
-    ["src/modules/foundation/http/correlationId.ts", "correlationId"],
-    ["src/modules/foundation/http/tracing.ts", "tracing"],
+    [`${HTTP_DIR}/correlationId.ts`, "correlationId"],
+    [`${HTTP_DIR}/tracing.ts`, "tracing"],
     ["src/lib/correlationId.ts", "correlationId"],
   ])("%s is a marker + export * bridge to the exact moved file", (file, leaf) => {
     // AB#3802: the two bridges inside foundation/http reach the leaf through the foundation/tracing split door (boundary rule W6)

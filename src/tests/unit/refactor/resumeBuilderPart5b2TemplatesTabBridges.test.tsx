@@ -12,7 +12,6 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { undoAB3663 } from "./resumeBuilderRewireAB3663";
-import * as oldAR from "@/components/common/AchievementRow";
 import * as newAR from "@/modules/candidate-features/resume-builder/creation/_components/AchievementRow";
 import * as newT1 from "@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateOne";
 import * as newT2 from "@/modules/candidate-features/resume-builder/creation/_components/templates/TemplateTwo";
@@ -47,7 +46,8 @@ const ITEMS: Array<[string, string, Mod | null, Mod, Edit[], boolean]> = [
   [`${OLD}TemplateFour.tsx`, `${RB}templates/TemplateFour.tsx`, null, newT4 as Mod, tpl("Four", 2), true],
   [`${OLD}TemplateFive.tsx`, `${RB}templates/TemplateFive.tsx`, null, newT5 as Mod, tpl("Five", 2), true],
   [`${OLD}TemplatesTab.tsx`, `${RB}templates/TemplatesTab.tsx`, null, newTT as Mod, [[CTX_A[0], CTX_A[1], 1], [STORE_A[0], STORE_A[1], 1]], true],
-  ["components/common/AchievementRow.tsx", `${RB}AchievementRow.tsx`, oldAR as Mod, newAR as Mod, [], false],
+  // the components/common/AchievementRow bridge was deleted in Stage 5 D6a (AB#3994): the leaf stands in for the old module, its text comes from git history
+  [`${pathOf("components")}/common/AchievementRow.tsx`, `${RB}AchievementRow.tsx`, newAR as Mod, newAR as Mod, [], false],
 ];
 
 const LIVE = ITEMS.filter((r): r is [string, string, Mod, Mod, Edit[], boolean] => r[2] !== null);
@@ -99,7 +99,7 @@ describe("resume-builder part 5b-2 bridges (AB#3598)", () => {
     } catch (err) {
       if ((err as { status?: number }).status !== 1) throw err;
     }
-    const outside = hits.split("\n").filter((f) => f && !f.startsWith("src/modules/candidate-features/resume-builder/") && !f.startsWith("src/app/(resume)/builder/creation/_components/templates/Template") && f !== "src/components/common/AchievementRow.tsx");
+    const outside = hits.split("\n").filter((f) => f && !f.startsWith("src/modules/candidate-features/resume-builder/") && !f.startsWith("src/app/(resume)/builder/creation/_components/templates/Template") && f !== `${pathOf("src", "components")}/common/AchievementRow.tsx`);
     expect(outside).toEqual([]);
   });
 });

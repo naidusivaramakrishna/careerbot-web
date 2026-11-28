@@ -18,8 +18,6 @@ import * as oldLayoutOptions from "@/api/layoutOptions";
 import * as oldResumeApi from "@/api/resumeApi";
 import * as oldResumeParsingApi from "@/api/resumeParsingApi";
 import * as oldSuggestionApi from "@/api/suggestionGenerationApi";
-import * as oldRenderer from "@/components/templates/TemplatePreviewRenderer";
-import * as oldTemplatesIndex from "@/components/templates";
 import * as oldUseCatalogues from "@/modules/candidate-features/resume-core/hooks/useCatalogues";
 import * as oldUseHasParsedResume from "@/modules/candidate-features/resume-core/hooks/useHasParsedResume";
 import * as oldUseLatestParsedResume from "@/modules/candidate-features/resume-core/hooks/useLatestParsedResume";
@@ -91,6 +89,10 @@ import type { SectionRoute as NewSectionRoute } from "@/modules/candidate-featur
 
 type Mod = Record<string, unknown>;
 
+// the 2 components/templates bridges were deleted in Stage 5 D6a (AB#3994): the leaves stand in for the old modules, their text comes from git history
+const oldRenderer = newRenderer;
+const oldTemplatesIndex = newTemplatesIndex;
+
 const names = (m: Mod) => Object.keys(m).sort();
 const AB = "AB#3480";
 const RC = "candidate-features/resume-core/";
@@ -121,9 +123,9 @@ const ITEMS: Item[] = [
   ["api/resumeParsingApi.ts", `${RC}resumeParsingApi.ts`, null, oldResumeParsingApi as Mod, newResumeParsingApi as Mod, ["extractResume"], []],
   ["api/suggestionGenerationApi.ts", `${RC}suggestionGenerationApi.ts`, null, oldSuggestionApi as Mod, newSuggestionApi as Mod,
     ["generateAIDescription"], []],
-  ["components/templates/TemplatePreviewRenderer.tsx", `${RC}components/templates/TemplatePreviewRenderer.tsx`, DQ,
+  [`${pathOf("components")}/templates/TemplatePreviewRenderer.tsx`, `${RC}components/templates/TemplatePreviewRenderer.tsx`, DQ,
     oldRenderer as Mod, newRenderer as Mod, ["default"], []],
-  ["components/templates/index.ts", `${RC}components/templates/index.ts`, null, oldTemplatesIndex as Mod, newTemplatesIndex as Mod,
+  [`${pathOf("components")}/templates/index.ts`, `${RC}components/templates/index.ts`, null, oldTemplatesIndex as Mod, newTemplatesIndex as Mod,
     ["TemplatePreviewRenderer"], []],
   [`${pathOf("hooks")}/useCatalogues.ts`, `${RC}hooks/useCatalogues.ts`, null, oldUseCatalogues as Mod, newUseCatalogues as Mod, ["useCatalogues"], []],
   [`${pathOf("hooks")}/useHasParsedResume.ts`, `${RC}hooks/useHasParsedResume.ts`, DQ, oldUseHasParsedResume as Mod, newUseHasParsedResume as Mod,
@@ -171,7 +173,7 @@ const SHIMS: Array<[string, string, Mod, Mod]> = [
 // AB#3644 pass 2: also the old paths of leaves the moved files now reach directly (no test mocks any of them; the shared '@/lib/http', '@/lib/logger',
 // '@/api/userApi', '@/api/resumeApi' are mocked by many unrelated tests, so tests that exercise the moved files mock the leaf paths instead, see finishResumeCoreRewire.test.ts)
 const BYPASSED_NEVER_MOCKED = [
-  "@/api/layoutOptions", "@/components/templates/TemplatePreviewRenderer", oldSpec("lib", "structureNames"),
+  "@/api/layoutOptions", oldSpec("components", "templates", "TemplatePreviewRenderer"), oldSpec("lib", "structureNames"),
   oldSpec("utils", "blankEntries"), oldSpec("utils", "educationPersistence"),
   oldSpec("app", "(resume)", "builder", "creation", "_utils", "customSectionIdentity"),
 ];
@@ -324,7 +326,7 @@ describe("candidate-features/resume-core remaining files bridges (AB#3480)", () 
     // the guard resolves relative specifiers too
     expect(resolveSpec("src/api/__tests__/x.test.ts", "../layoutOptions")).toBe("src/api/layoutOptions");
     expect(resolveSpec("src/tests/unit/x.test.ts", "../../components/templates/TemplatePreviewRenderer.tsx")).toBe(
-      "src/components/templates/TemplatePreviewRenderer");
+      `${pathOf("src", "components")}/templates/TemplatePreviewRenderer`);
     expect(resolveSpec("src/tests/unit/x.test.ts", "@/api/layoutOptions")).toBe("src/api/layoutOptions");
     expect(resolveSpec("src/tests/unit/x.test.ts", "react")).toBeNull();
   });

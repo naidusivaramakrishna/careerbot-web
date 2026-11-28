@@ -15,11 +15,14 @@ import path from "node:path";
 
 import { describe, expect, it, vi } from "vitest";
 
+import { pathOf } from "./stage5Deleted";
+
 import * as oldChatbotAuth from "@/api/chatbotAuth";
 import * as oldSignUpModal from "@/components/SignUpModal";
-import * as oldOTPVerificationInput from "@/components/OTPVerificationInput";
-import * as oldVerificationRecovery from "@/components/VerificationRecovery";
-import * as oldEmailVerificationBanner from "@/components/EmailVerificationBanner";
+// the OTPVerificationInput, VerificationRecovery and EmailVerificationBanner bridges were deleted in Stage 5 D6a (AB#3994): the leaves stand in
+import * as oldOTPVerificationInput from "@/modules/foundation/session-ui/OTPVerificationInput";
+import * as oldVerificationRecovery from "@/modules/foundation/session-ui/VerificationRecovery";
+import * as oldEmailVerificationBanner from "@/modules/foundation/session-ui/EmailVerificationBanner";
 import * as oldUseAuth from "@/hooks/useAuth";
 
 import * as newChatbotAuth from "@/modules/foundation/session/chatbotAuth";
@@ -40,11 +43,11 @@ const OLD: Array<[string, Mod, Mod, string[], string, boolean]> = [
     ["canGuestAnswer", "classifyQuery", "createLoginPrompt", "default", "getAuthRequiredMessage", "isEndpointAuthenticated", "isUserAuthenticated"],
     "session/chatbotAuth", false],
   ["components/SignUpModal.tsx", oldSignUpModal as Mod, newSignUpModal as Mod, ["default"], "session-ui/SignUpModal", true],
-  ["components/OTPVerificationInput.tsx", oldOTPVerificationInput as Mod, newOTPVerificationInput as Mod,
+  [`${pathOf("components")}/OTPVerificationInput.tsx`, oldOTPVerificationInput as Mod, newOTPVerificationInput as Mod,
     ["PENDING_VERIFICATION_KEY", "default"], "session-ui/OTPVerificationInput", true],
-  ["components/VerificationRecovery.tsx", oldVerificationRecovery as Mod, newVerificationRecovery as Mod,
+  [`${pathOf("components")}/VerificationRecovery.tsx`, oldVerificationRecovery as Mod, newVerificationRecovery as Mod,
     ["VerificationRecovery", "default"], "session-ui/VerificationRecovery", true],
-  ["components/EmailVerificationBanner.tsx", oldEmailVerificationBanner as Mod, newEmailVerificationBanner as Mod,
+  [`${pathOf("components")}/EmailVerificationBanner.tsx`, oldEmailVerificationBanner as Mod, newEmailVerificationBanner as Mod,
     ["EmailVerificationBanner", "default"], "session-ui/EmailVerificationBanner", true],
   ["hooks/useAuth.ts", oldUseAuth as Mod, newUseAuth as Mod, ["useAuth"], "session-ui/useAuth", false],
 ];

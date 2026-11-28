@@ -30,7 +30,6 @@ import { describe, expect, it } from "vitest";
 import * as leafCertificationLine from "@/modules/candidate-features/resume-builder/templates/certificationLine";
 import * as oldReuseSavedScan from "@/modules/candidate-features/enhancer/reuseSavedScan"; // the old bridge was deleted in Stage 5 D5b (AB#3986)
 import * as leafReuseSavedScan from "@/modules/candidate-features/enhancer/reuseSavedScan";
-import * as oldPriorFixesDialog from "@/components/common/PriorFixesDialog";
 import * as leafPriorFixesDialog from "@/modules/candidate-features/enhancer/PriorFixesDialog";
 
 import { AB3804_REWIRES, undoAB3804 } from "./resumeBuilderRewireAB3804";
@@ -146,7 +145,8 @@ const MOVES: Array<[string, string, Mod | null, Mod, string[], string]> = [
     `export * from '${MV}templates/certificationLine';`],
   [`${pathOf("src", "utils")}/reuseSavedScan.ts`, `${ENH}reuseSavedScan.ts`, oldReuseSavedScan as Mod, leafReuseSavedScan as Mod,
     ["reuseSavedScanEnabled"], `export * from '@/${ENH.slice(4)}reuseSavedScan';`],
-  ["src/components/common/PriorFixesDialog.tsx", `${ENH}PriorFixesDialog.tsx`, oldPriorFixesDialog as Mod,
+  // the components/common/PriorFixesDialog bridge was deleted in Stage 5 D6a (AB#3994): the leaf stands in for the old module
+  [`${pathOf("src", "components")}/common/PriorFixesDialog.tsx`, `${ENH}PriorFixesDialog.tsx`, leafPriorFixesDialog as Mod,
     leafPriorFixesDialog as Mod, ["default"], `export { default } from '@/${ENH.slice(4)}PriorFixesDialog';`],
 ];
 
@@ -409,7 +409,7 @@ describe("finish candidate-features/resume-builder import rewire, pass 4 (AB#380
   // ---- (5) mocks ----
   it("no test mocks a rewired old path, except @/lib/logger", () => {
     expect(BYPASSED_NEVER_MOCKED).toEqual([FSS_OLD, "@/api/enhancerApi", oldSpec("app", "(resume)", "templates", "certificationLine"),
-      "@/components/common/PriorFixesDialog", oldSpec("lib", "internalPath"), oldSpec("utils", "reuseSavedScan")].sort());
+      oldSpec("components", "common", "PriorFixesDialog"), oldSpec("lib", "internalPath"), oldSpec("utils", "reuseSavedScan")].sort());
     expect(BYPASSED_NEVER_MOCKED.flatMap((s) => mockers(s).map((f) => `${f} mocks ${s}`))).toEqual([]);
     // self-check: the scan does find the @/lib/logger mockers this pass leaves in place
     expect(mockers(LOGGER_OLD).length).toBeGreaterThan(0);
@@ -481,6 +481,6 @@ describe("finish candidate-features/resume-builder import rewire, pass 4 (AB#380
       + "vi.importActual<{ a: 1 }>(\"../../../../components/common/PriorFixesDialog\");\nvi.spyOn(r, \"reuseSavedScanEnabled\");\n"
       + `const s = "vi.mock('${LOGGER_OLD}', () => ({}))";`;
     expect(mockTargets(f, sample)).toEqual([pathOf("src", "app", "(resume)", "builder", "creation", "_utils", "fixedSuggestionsStorage.ts"),
-      "src/components/common/PriorFixesDialog.tsx", `${pathOf("src", "utils")}/reuseSavedScan.ts`]);
+      `${pathOf("src", "components")}/common/PriorFixesDialog.tsx`, `${pathOf("src", "utils")}/reuseSavedScan.ts`]);
   });
 });

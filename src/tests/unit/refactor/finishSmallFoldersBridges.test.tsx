@@ -21,15 +21,16 @@ import { describe, expect, expectTypeOf, it, vi } from "vitest";
 
 import { isStage5Deleted, oldSpec, pathOf, stage5DeletedText } from "./stage5Deleted";
 
-import * as oldOnboardingModal from "@/components/coding-test/OnboardingModal";
-import * as oldCodingStep from "@/components/interview/CodingStep";
+// the components/coding-test/OnboardingModal and components/interview/CodingStep bridges were deleted in Stage 5 D6a (AB#3994): the leaves stand in
+import * as oldOnboardingModal from "@/modules/assessment-runner/kit/OnboardingModal";
+import * as oldCodingStep from "@/modules/assessment-runner/kit/CodingStep";
 import * as oldAudioUtils from "@/modules/assessment-runner/kit/audioUtils";
-import type { OnboardingModalProps as OldOnboardingModalProps } from "@/components/coding-test/OnboardingModal";
+import type { OnboardingModalProps as OldOnboardingModalProps } from "@/modules/assessment-runner/kit/OnboardingModal";
 import type {
   CodeGraded as OldCodeGraded,
   CodingStepProps as OldCodingStepProps,
   FollowupGraded as OldFollowupGraded,
-} from "@/components/interview/CodingStep";
+} from "@/modules/assessment-runner/kit/CodingStep";
 import type { AudioValidationResult as OldAudioValidationResult } from "@/modules/assessment-runner/kit/audioUtils";
 
 import * as kit from "@/modules/assessment-runner/kit";
@@ -88,9 +89,9 @@ const ITEMS: Item[] = [
     ["default", "useBlogChrome"], []],
   [`${BLOG}/BlogPageClient.tsx`, `${M}BlogPageClient.tsx`, SQ, null, newBlogPageClient as Mod,
     ["default"], []],
-  ["components/coding-test/OnboardingModal.tsx", `${K}OnboardingModal.tsx`, SQ, oldOnboardingModal as Mod, newOnboardingModal as Mod,
+  [`${pathOf("components")}/coding-test/OnboardingModal.tsx`, `${K}OnboardingModal.tsx`, SQ, oldOnboardingModal as Mod, newOnboardingModal as Mod,
     ["default"], ["OnboardingModalProps"]],
-  ["components/interview/CodingStep.tsx", `${K}CodingStep.tsx`, DQ, oldCodingStep as Mod, newCodingStep as Mod,
+  [`${pathOf("components")}/interview/CodingStep.tsx`, `${K}CodingStep.tsx`, DQ, oldCodingStep as Mod, newCodingStep as Mod,
     ["CodingStep"], ["CodeGraded", "CodingStepProps", "FollowupGraded"]],
   [`${pathOf("utils")}/audioUtils.ts`, `${K}audioUtils.ts`, null, oldAudioUtils as Mod, newAudioUtils as Mod,
     ["base64ToBlob", "blobToBase64", "blobToFile", "clearAllAudioRecordings", "clearUploadStatuses", "convertWebmToMp3",

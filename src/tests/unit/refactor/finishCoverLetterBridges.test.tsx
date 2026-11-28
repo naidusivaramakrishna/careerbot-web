@@ -21,8 +21,8 @@ import { describe, expect, expectTypeOf, it, vi } from "vitest";
 import { isStage5Deleted, pathOf, stage5DeletedText } from "./stage5Deleted";
 
 import * as oldDashboardShell from "@/app/cover-letter/_components/CoverLetterDashboardShell";
-import * as oldDetailPanel from "@/components/cover-letter/CoverLetterDetailPanel";
-import * as oldSidebar from "@/components/cover-letter/CoverLetterSidebar";
+import * as oldDetailPanel from "@/modules/b2c/cover-letter/components/CoverLetterDetailPanel"; // the 2 components/cover-letter bridges were deleted in Stage 5 D6a (AB#3994): the leaf stands in
+import * as oldSidebar from "@/modules/b2c/cover-letter/components/CoverLetterSidebar";
 import * as oldUseCoverLetter from "@/modules/b2c/cover-letter/hooks/useCoverLetter";
 import type { UseCoverLetterResult as OldUseCoverLetterResult } from "@/modules/b2c/cover-letter/hooks/useCoverLetter";
 import * as oldUseCoverLetterList from "@/modules/b2c/cover-letter/hooks/useCoverLetterList";
@@ -129,9 +129,9 @@ const ITEMS: Array<[string, Mod | null, Mod, string[], string, string[], string 
     "components/DeleteConfirmModal.tsx", ["DeleteConfirmModalProps"], "DeleteConfirmModal"],
   ["app/cover-letter/_components/CoverLetterDashboardShell.tsx", oldDashboardShell as Mod, newDashboardShell as Mod, ["default"],
     "components/CoverLetterDashboardShell.tsx", [], null],
-  ["components/cover-letter/CoverLetterDetailPanel.tsx", oldDetailPanel as Mod, newDetailPanel as Mod, ["default"],
+  [`${pathOf("components")}/cover-letter/CoverLetterDetailPanel.tsx`, oldDetailPanel as Mod, newDetailPanel as Mod, ["default"],
     "components/CoverLetterDetailPanel.tsx", [], null],
-  ["components/cover-letter/CoverLetterSidebar.tsx", oldSidebar as Mod, newSidebar as Mod, ["default"],
+  [`${pathOf("components")}/cover-letter/CoverLetterSidebar.tsx`, oldSidebar as Mod, newSidebar as Mod, ["default"],
     "components/CoverLetterSidebar.tsx", [], "CoverLetterSidebar"],
   [`${H}/useCoverLetter.ts`, oldUseCoverLetter as Mod, newUseCoverLetter as Mod, ["useCoverLetter"],
     `${H}/useCoverLetter.ts`, ["UseCoverLetterResult"], null],

@@ -36,9 +36,8 @@ import * as newJDMatchMatrix from "@/modules/b2c/cover-letter/components/JDMatch
 import * as newStatusPill from "@/modules/b2c/cover-letter/components/CoverLetterStatusPill";
 import * as newWarningBanner from "@/modules/b2c/cover-letter/components/WarningBanner";
 import * as matchLabel from "@/modules/b2c/cover-letter/matchLabel";
-import * as matchLabelShim from "@/modules/b2c/cover-letter/_utils/matchLabel";
 import * as newEnhancerApi from "@/modules/candidate-features/enhancer/enhancerApi";
-import * as layoutOptionsShim from "@/modules/candidate-features/enhancer/layoutOptions";
+import * as layoutOptionsShim from "@/modules/candidate-features/resume-core/doors/layoutOptions"; // the 2 in-module layout shims were deleted in Stage 5 D6a (AB#3994): the module they re-exported stands in
 import * as newVerifyEnhancedRefresh from "@/modules/candidate-features/enhancer/verifyEnhancedRefresh";
 import type { CoverLetterApiErrorReason as NewReason, DownloadCoverLetterParams as NewDownloadParams } from "@/modules/b2c/cover-letter/coverLetterApi";
 import type {
@@ -110,11 +109,13 @@ const RELATIVE: Record<string, string[]> = {
 };
 
 // layout shims: [file under src/, exact text]; AB#3568 pointed the enhancer shim at resume-core's layoutOptions split door
+const MODS = pathOf("modules"); // the 2 shims below were deleted in Stage 5 D6a (AB#3994): their text is read from git history
+const matchLabelShim = matchLabel;
 const SHIMS: Array<[string, string]> = [
-  [`modules/${CL}_utils/matchLabel.ts`,
+  [`${MODS}/${CL}_utils/matchLabel.ts`,
     `// @refactor-bridge ${AB}: layout shim for the moved components ('../_utils/matchLabel'); real file src/modules/b2c/cover-letter/matchLabel.ts - delete in Stage 5\n` +
     "export * from '@/modules/b2c/cover-letter/matchLabel';\n"],
-  [`modules/${EN}layoutOptions.ts`,
+  [`${MODS}/${EN}layoutOptions.ts`,
     `// @refactor-bridge ${AB} AB#3568: layout shim for the moved enhancerApi ('./layoutOptions'); real file src/modules/candidate-features/resume-core/layoutOptions.ts, reached through its split door - delete in Stage 5\n` +
     "export * from '@/modules/candidate-features/resume-core/doors/layoutOptions';\n"],
 ];
