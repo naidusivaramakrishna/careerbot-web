@@ -101,11 +101,12 @@ const REWIRED: Array<[string, string, Pair[]]> = [
   [`${ATS}store/resumeNavMemory.ts`, "e9b0ecf52a8cf0fb7a5537aef0b69a5b3b4d1b0314aa40f2862b389b068d99b9", [ // gitleaks:allow (sha256 file pin, not a secret)
     [`import { refreshAccessToken } from "${AUTH_DOOR}";`, `import { refreshAccessToken } from "${OLD_AUTH}";`]]],
 ];
-// Files whose behaviour changed on purpose after this rewire (chatbot redesign): their bytes are no longer the
-// base blob. Every specifier and mock check below still covers them.
-const CHANGED_SINCE = new Set<string>([
-  "modules/b2c/support-chat/components/ChatApp.tsx",
-]);
+// Files whose behaviour changed on purpose after this rewire (develop2 #656 chatbot redesign, brought in by sync 1128 AB#3983): their bytes
+// are no longer the base blob. The byte check pins them to develop2 de0b520c's blob instead (sha256 of the file as on disk); the exact-once
+// specifier check, the old-path scans and the mock checks below still run on them.
+const CHANGED_SINCE: Record<string, string> = {
+  "modules/b2c/support-chat/components/ChatApp.tsx": "6c05d12187d8b8b4cdb6f8e12a4799c28d856ab54e785ae7771bed24edc6a25c", // gitleaks:allow (sha256 pin of develop2's file, not a secret)
+};
 const unquote = (s: string) => s.match(/['"]([^'"]+)['"]/)?.[1] as string;
 // AB#3893 (final pass C2): later import edits of the Sidebar (college slots), reversed before the base-blob pin only (they stay out of
 // BYPASSED_BY: the college paths are still loaded, by the registrations the bridges import; appShellBillingFinalAB3893.test.ts checks them)
@@ -269,14 +270,17 @@ describe("web final rewire pass B (AB#3846): one object per name", () => {
 });
 
 describe("web final rewire pass B (AB#3846): byte identity and specifiers", () => {
-  it.each(REWIRED.filter(([file]) => !CHANGED_SINCE.has(file)))("%s is its base blob with only the listed import specifiers changed", (file, base, pairs) => {
+  it.each(REWIRED)("%s is its base blob (or its pinned develop2 blob) with only the listed import specifiers changed", (file, base, pairs) => {
+    const disk = read(file);
     // sync AB#3897: develop2 #657 changed FirstTimeDashboard.tsx; the helper proves it is develop2's file and returns the pre-sync text
-    let text = undoSyncAB3897(file, read(file));
+    let text = undoSyncAB3897(file, disk);
     for (const [now, then] of [...pairs, ...(LATER_PAIRS[file] ?? [])]) {
       expect(text.split(now).length - 1, `${file}: ${now}`).toBe(1);
       text = text.replace(now, then);
     }
-    expect(sha(text)).toBe(base);
+    // sync AB#3983: a CHANGED_SINCE file is develop2 de0b520c's blob byte for byte; every other file is its base blob after the reversal
+    if (file in CHANGED_SINCE) expect(sha(disk), `${file} is develop2 de0b520c's blob`).toBe(CHANGED_SINCE[file]);
+    else expect(sha(text)).toBe(base);
   });
 
   it("no rewired file loads an old path it bypasses, or names a dropped old path in any import (type-only included)", () => {
