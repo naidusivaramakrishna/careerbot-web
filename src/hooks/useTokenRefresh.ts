@@ -3,7 +3,7 @@ import { refreshAccessToken } from '@/api/authApi';
 import { refreshAdminToken } from '@/api/adminAuthApi';
 import { logger } from '@/lib/logger';
 import { setBackgroundInterval, setBackgroundTimeout } from '@/lib/backgroundTimer';
-import { clearStoredResumeTextBaselines } from '@/modules/foundation/session';
+import { clearStoredResumeTextBaselines, clearJobMatchSavedResumes } from '@/modules/foundation/session';
 import { clearResumeNavMemory } from '@/lib/resumeNavMemory';
 
 /**
@@ -107,6 +107,8 @@ const handleUserSessionExpired = (isAdminRoute?: boolean) => {
     // The resume builder's changed-text baselines are keyed by resume id, not by account: a session that ends while the
     // page is idle (no request goes through the http.ts interceptor) must not leave them for the next person here.
     clearStoredResumeTextBaselines();
+    // Job Match's saved-resumes list names this account's files and parser resume ids; the key is not per account.
+    clearJobMatchSavedResumes();
     // The sidebar's ATS Scan / Resume restore names this account's report and resume (resumeNavMemory.ts): forget it,
     // as signOut() and the http.ts interceptor (sessionStorage.clear()) do, so the next account does not land on them.
     clearResumeNavMemory();

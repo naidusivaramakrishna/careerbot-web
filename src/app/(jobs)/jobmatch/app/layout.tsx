@@ -7,12 +7,12 @@ import { useMemo, useState } from "react";
 import { JobMatchShellContext } from "../_components/JobMatchShellContext";
 
 export default function JobMatchAppLayout({ children }: { readonly children: React.ReactNode }) {
-  // Results pages hide the sidebar and use the Resume Builder's page background.
+  // Results pages hide the sidebar. Every Job Match screen uses the guide's page background #F1F5F9.
   const [focusMode, setFocusMode] = useState(false);
   const shell = useMemo(() => ({ setFocusMode }), []);
   return (
     <DashboardProvider>
-      <div className={`flex min-h-screen ${focusMode ? "bg-[#EEF4FC]" : "bg-gray-50"}`}>
+      <div className={`flex min-h-screen bg-[#F1F5F9]`}>
         <Header />
         {!focusMode && <Sidebar />}
         <JobMatchShellContext.Provider value={shell}>
