@@ -186,6 +186,12 @@ describe('TemplatesTab — SE auto-populate', () => {
     });
   });
 
+  it('offers Templates and Style & Layout only: sections are reordered in the Editor list', () => {
+    render(<TemplatesTab resumeId="resume-1" />);
+    const tabs = screen.getByLabelText('Customize').querySelectorAll('button');
+    expect([...tabs].map((tab) => tab.textContent)).toEqual(['Templates', 'Style & Layout']);
+  });
+
   it('stores SE career level templates in localStorage when no domain history exists', async () => {
     render(<TemplatesTab resumeId="resume-1" />);
 

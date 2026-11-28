@@ -42,6 +42,21 @@ const SectionMenu: React.FC<Props> = ({ title, onEdit, locked, onHide, onUnhide,
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const menuId = useId();
+  const hintId = useId();
+  // "More options" above the button while the pointer or the keyboard is on it. The browser's own title text waits about
+  // a second; this shows at once. It is placed on the page, not in the row, which would cut it off.
+  const [hint, setHint] = useState<{ top: number; left: number } | null>(null);
+  const showHint = () => {
+    const rect = buttonRef.current?.getBoundingClientRect();
+    if (rect) setHint({ top: rect.top - 6, left: rect.left + rect.width / 2 });
+  };
+  const hideHint = useCallback(() => setHint(null), []);
+  // It does not follow its button when the page moves under it
+  useEffect(() => {
+    if (!hint) return;
+    window.addEventListener("scroll", hideHint, true);
+    return () => window.removeEventListener("scroll", hideHint, true);
+  }, [hint, hideHint]);
 
   const close = useCallback((returnFocus = false) => {
     setOpen(false);
@@ -129,10 +144,15 @@ const SectionMenu: React.FC<Props> = ({ title, onEdit, locked, onHide, onUnhide,
         type="button"
         disabled={disabled}
         aria-label={`Options for ${title}`}
+        aria-describedby={hint && !open ? hintId : undefined}
+        onMouseEnter={showHint}
+        onMouseLeave={hideHint}
+        onFocus={showHint}
+        onBlur={hideHint}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
-        onClick={(event) => { event.stopPropagation(); setOpen((value) => !value); }}
+        onClick={(event) => { event.stopPropagation(); hideHint(); setOpen((value) => !value); }}
         // A press on the button is not a press on the row: the row's own press starts a drag.
         onMouseDown={(event) => event.stopPropagation()}
         className={`flex h-6 w-6 items-center justify-center rounded border transition-colors ${
@@ -141,6 +161,18 @@ const SectionMenu: React.FC<Props> = ({ title, onEdit, locked, onHide, onUnhide,
       >
         <Equal size={16} aria-hidden="true" />
       </button>
+
+      {hint && !open && !disabled && typeof document !== "undefined" && createPortal(
+        <div
+          role="tooltip"
+          id={hintId}
+          style={{ position: "fixed", top: hint.top, left: hint.left, transform: "translate(-50%, -100%)", zIndex: 9991 }}
+          className="pointer-events-none whitespace-nowrap rounded bg-gray-900 px-2.5 py-1 text-xs font-medium text-white shadow-lg"
+        >
+          More options
+        </div>,
+        document.body,
+      )}
 
       {open && typeof document !== "undefined" && createPortal(
         <div

@@ -25,10 +25,10 @@ const TargetArrow = ({ className, strokeWidth = 1.8, ...props }: LucideProps) =>
 );
 
 export const BUILDER_TABS = [
-  { name: "Editor", icon: FileText },
-  { name: "Score", icon: BarChart3 },
-  { name: "Customize", icon: SlidersHorizontal },
-  { name: "Job Match", icon: TargetArrow },
+  { name: "Editor", label: "Editor", icon: FileText },
+  { name: "Score", label: "Resume Score", icon: BarChart3 },
+  { name: "Customize", label: "Customize", icon: SlidersHorizontal },
+  { name: "Job Match", label: "Job Match", icon: TargetArrow },
 ] as const;
 
 interface BuilderTabsProps {
@@ -36,14 +36,14 @@ interface BuilderTabsProps {
   setActiveTab: (tab: string) => void;
 }
 
-/** Editor / Score / Customize / Job Match tab cards above the builder panel. */
+/** Editor / Resume Score / Customize / Job Match tab cards above the builder panel. `name` identifies a tab; `label` is shown. */
 const BuilderTabs: React.FC<BuilderTabsProps> = ({ activeTab, setActiveTab }) => (
   <div
     role="tablist"
     aria-label="Resume builder sections"
     className="grid grid-cols-4 rounded-lg border border-[#e3e9f2] bg-white p-0.5 lg:h-[44px]"
   >
-    {BUILDER_TABS.map(({ name, icon: Icon }, index) => {
+    {BUILDER_TABS.map(({ name, label, icon: Icon }, index) => {
       const isActive = activeTab === name;
       return (
         <button
@@ -52,7 +52,7 @@ const BuilderTabs: React.FC<BuilderTabsProps> = ({ activeTab, setActiveTab }) =>
           role="tab"
           aria-selected={isActive}
           onClick={() => setActiveTab(name)}
-          className={`relative flex min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[3px] border px-1.5 py-1 text-left transition-colors ${
+          className={`relative flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-[3px] border px-1.5 py-1 text-center transition-colors sm:flex-row sm:gap-1.5 ${
             isActive
               ? "border-[#5b8fd9] bg-[#eaf1fb]"
               : "border-transparent hover:bg-gray-50"
@@ -65,7 +65,7 @@ const BuilderTabs: React.FC<BuilderTabsProps> = ({ activeTab, setActiveTab }) =>
         >
           <Icon className={`h-5 w-5 shrink-0 ${isActive ? "text-[#1d4fa8]" : "text-gray-900"}`} strokeWidth={1.8} />
           <span className="min-w-0">
-            <span className="block text-[13px] font-bold leading-tight text-gray-900">{name}</span>
+            <span className="block text-[13px] font-bold leading-tight text-gray-900">{label}</span>
           </span>
         </button>
       );

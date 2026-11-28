@@ -5,12 +5,21 @@
  * Projects and the other bullet sections keep their bullet suggestions.)
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import "@testing-library/jest-dom";
 
 const SUGGESTION =
   "Results-driven Full Stack Developer with 8+ years building scalable web applications using React, TypeScript, Node.js, and PostgreSQL.";
 
+vi.mock("@/modules/candidate-features/resume-builder/creation/_hooks/useAISuggestions", () => ({
+  useAISuggestions: () => ({
+    loadingIndex: null,
+    suggestions: { 0: [SUGGESTION] },
+    activePopup: 0,
+    setActivePopup: vi.fn(),
+    generateSuggestions: vi.fn(),
+  }),
+}));
 vi.mock("@/modules/foundation/http/http", () => ({ default: {}, httpClient: {} }));
 vi.mock("@/modules/foundation/tracing", () => ({
   logApiRequest: vi.fn(), logApiResponse: vi.fn(), logApiError: vi.fn(),
@@ -30,16 +39,6 @@ vi.mock("@/modules/candidate-features/enhancer/enhancerApi", async (importOrigin
 vi.mock("@/modules/candidate-features/resume-builder/templates/_utils/sectionOrder", () => ({
   getSectionOrder: vi.fn(() => ["Personal Info", "Professional Summary"]),
 }));
-vi.mock("@/modules/candidate-features/resume-builder/creation/_hooks/useAISuggestions", () => ({
-  useAISuggestions: () => ({
-    loadingIndex: null,
-    suggestions: { 0: [SUGGESTION] },
-    activePopup: 0,
-    setActivePopup: vi.fn(),
-    generateSuggestions: vi.fn(),
-  }),
-}));
-
 import { ResumeProvider, useResume } from "@/app/(resume)/builder/creation/_context/ResumeContext";
 import { getEnhancedResume } from "@/api/enhancerApi";
 import ProfessionalSummary from "@/app/(resume)/builder/creation/_components/editor/sections/ProfessionalSummary";
@@ -71,21 +70,23 @@ async function renderWith(summary: string) {
     </ResumeProvider>,
   );
   await screen.findByText("Name: Bhavana");
-  await screen.findByRole("button", { name: SUGGESTION });
+  await screen.findByRole("textbox", { name: "Professional Summary" });
 }
+
+// "Use This" in the AI Writer panel of the Summary row hands the chosen text to the form this way.
+const useSuggestion = () => act(async () => {
+  window.dispatchEvent(new CustomEvent("resume-use-summary", { detail: { text: SUGGESTION } }));
+});
 
 describe("ProfessionalSummary — an AI suggestion is a paragraph, not a bullet", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     window.localStorage.clear();
-    Element.prototype.scrollTo = vi.fn() as unknown as typeof Element.prototype.scrollTo;
   });
 
-  it("stores the picked suggestion as plain text", async () => {
+  it("stores the used suggestion as plain text", async () => {
     await renderWith("");
-    await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: SUGGESTION }));
-    });
+    await useSuggestion();
 
     expect(box().querySelector("ul, ol, li")).toBeNull();
     expect(box().textContent).toBe(SUGGESTION);
@@ -95,9 +96,7 @@ describe("ProfessionalSummary — an AI suggestion is a paragraph, not a bullet"
 
   it("replaces an earlier summary, even one the user had bulleted", async () => {
     await renderWith("<ul><li>An older bulleted summary</li></ul>");
-    await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: SUGGESTION }));
-    });
+    await useSuggestion();
 
     expect(box().textContent).toBe(SUGGESTION);
     expect(box().querySelector("ul, li")).toBeNull();

@@ -67,13 +67,32 @@ import {
   DraggableStateSnapshot,
 } from "@hello-pangea/dnd";
 import SectionItem from "./SectionItem";
+import PersonalDetailsList, { type ListedItem } from "./PersonalDetailsList";
+import SkillCategoryList, { SKILL_CATEGORY_DRAG } from "./SkillCategoryList";
+import SummaryAIWriter from "./SummaryAIWriter";
+import { useEntrySections } from "../../_hooks/useEntrySections";
+import { isCustomPointDrag, useCustomSectionList } from "../../_hooks/useCustomSectionList";
+import { useSaveLine } from "../../_hooks/useSaveLine";
+import { useSkillList } from "../../_hooks/useSkillList";
+import { duplicatedSummary } from "../../_utils/duplicateSummary";
+import { SUMMARY_MAX_LENGTH } from "../../_lib/summaryLimit";
+import EmptySection from "./EmptySection";
+import { emptySectionText } from "../../_utils/emptySections";
+import { ENTRY_SECTIONS } from "../../_utils/entrySections";
+import { setSummaryPreview } from "../../_lib/summaryPreviewStore";
+import ConfirmDialog from "./ConfirmDialog";
+import { setPersonalHidden, useHiddenPersonal } from "../../_lib/hiddenPersonalStorage";
+import { personalDetails } from "../../_utils/personalFields";
+import { setContentHidden, useHiddenContent } from "../../_lib/hiddenContentStorage";
+import { sectionItems, type ContentItem } from "../../_utils/sectionContent";
+import { focusFormField } from "../../_utils/focusFormField";
 import CircularProgress from "./CircularProgress";
 import CustomSectionEditor from "./CustomSectionEditor";
 import { sectionIcons } from "../../_utils/sectionsConfig";
 import { buildBuilderSectionPayload, domainRequiredPersonalInfoKeys, isSectionKnownEmpty, sectionHasAnyContent, sectionHasSavedData, SECTION_STATE_KEYS } from "../../_utils/sectionPayloadKeys";
 import { findCustomSectionByName, normalizeCustomSectionName } from "../../_utils/customSectionIdentity";
 import { prepareEducationForPersistence } from "@/modules/candidate-features/profile/doors/educationPersistence";
-import { Plus, X, LayoutGrid, ChevronDown, ChevronUp, FilePlus2, CodeXml } from "lucide-react";
+import { Plus, X, LayoutGrid, ChevronDown, ChevronUp, FilePlus2, CodeXml, Copy, Pencil, Sparkles, Trash2 } from "lucide-react";
 import { useResume, CustomSection } from "../../_context/ResumeContext";
 import { InlineEditorContext } from "./InlineEditorContext";
 import { reloadAndOpenSection, useModalMountVersion } from "../../_hooks/useModalMountVersion";
@@ -102,8 +121,9 @@ export async function persistEnhancedCustomSections(
   enhancedId: string,
   sections: CustomSection[],
   coreCompetenciesDismissed?: boolean,
+  superseded?: () => boolean,
 ): Promise<CustomSection[] | undefined> {
-  const response = await updateEnhancedResume(enhancedId, {
+  const request = {
     enhanced_sections: {
       customSections: transformCustomSectionsForBackend(sections || []),
       // The backend flattens enhanced_sections into enhanced_data, where
@@ -111,7 +131,10 @@ export async function persistEnhancedCustomSections(
       // is not synthesized again on the next load.
       ...(coreCompetenciesDismissed === undefined ? {} : { coreCompetenciesDismissed }),
     },
-  } as Parameters<typeof updateEnhancedResume>[1]);
+  } as Parameters<typeof updateEnhancedResume>[1];
+  const response = await (superseded
+    ? updateEnhancedResume(enhancedId, request, { superseded })
+    : updateEnhancedResume(enhancedId, request));
   // Same reader as explicit Save, so both paths sync ids from the same keys.
   return readSyncedCustomSections(response as unknown as Record<string, unknown>, true);
 }
@@ -716,8 +739,14 @@ const EditorTab: React.FC<Props> = ({
     [resumeData.customSections]
   );
 
+  // The section "Fix" opened (Score tab, ATS report): what it asks to change can be a description, so that form keeps
+  // its description box. Declared before the effect below, which must win when both run on mount.
+  const [fixSection, setFixSection] = useState<string | null>(null);
+  useEffect(() => { if (!openModalSection) setFixSection(null); }, [openModalSection]);
+
   useEffect(() => {
     if (!pendingOpenSection) return;
+    setFixSection(pendingOpenSection);
     setOpenModalSection(pendingOpenSection);
     if (pendingEditEntryIndex !== null && pendingEditEntryIndex !== undefined) {
       const section = pendingOpenSection;
@@ -858,8 +887,15 @@ const EditorTab: React.FC<Props> = ({
 
 
   // handleDragEnd (ResumeSide) reorders the list, updates sectionOrder and saves it to localStorage.
+  // The lists of entries drag their entries and bullet points in the same context, under their own types.
+  const dragListRef = useRef<(result: DropResult) => void>(() => undefined);
+  const dragCustomRef = useRef<(result: DropResult) => void>(() => undefined);
+  const dragSkillRef = useRef<(result: DropResult) => void>(() => undefined);
   const onDragEnd = (result: DropResult) => {
-    handleDragEnd(result);
+    if (result.type === SKILL_CATEGORY_DRAG) dragSkillRef.current(result);
+    else if (result.type && result.type.startsWith("exp-")) dragListRef.current(result);
+    else if (result.type && isCustomPointDrag(result.type)) dragCustomRef.current(result);
+    else handleDragEnd(result);
   };
 
 
@@ -1957,6 +1993,7 @@ const EditorTab: React.FC<Props> = ({
   const persistCustomSections = async (
     resumeId: string,
     updatedSections: typeof resumeData.customSections,
+    superseded?: () => boolean,
   ): Promise<typeof resumeData.customSections | undefined> => {
     const previousSections = resumeDataRef.current.customSections || [];
     const hadGeneratedCoreCompetencies = previousSections.some(
@@ -1975,7 +2012,7 @@ const EditorTab: React.FC<Props> = ({
       setResumeData(previous => ({ ...previous, coreCompetenciesDismissed: true }));
     }
     if (isEnhancedResume) {
-      return persistEnhancedCustomSections(resumeId, updatedSections || [], coreCompetenciesDismissed);
+      return persistEnhancedCustomSections(resumeId, updatedSections || [], coreCompetenciesDismissed, superseded);
     }
     const response = await updateResume(resumeId, {
       customSections: updatedSections,
@@ -2078,7 +2115,8 @@ const EditorTab: React.FC<Props> = ({
 
   // Last button clicked inside an inline section form (anchor for the AI suggestions popover).
   const inlineAnchorRef = useRef<HTMLElement | null>(null);
-  const inlineEditorContext = useMemo(() => ({ anchorRef: inlineAnchorRef, overlayHost }), [overlayHost]);
+  const bulletsInList = !fixSection || openModalSection !== fixSection;
+  const inlineEditorContext = useMemo(() => ({ anchorRef: inlineAnchorRef, overlayHost, bulletsInList }), [overlayHost, bulletsInList]);
 
   // Section form shared by the modal and the inline (accordion) editor.
   const renderSectionBody = () => (
@@ -2123,6 +2161,8 @@ const EditorTab: React.FC<Props> = ({
   );
 
   // Autosave status + Cancel / Save, shared by the modal and the inline editor.
+  // The Summary form has the new design (a boxed form with a neutral Cancel); the other sections follow one by one.
+  const boxedForm = openModalSection === "Professional Summary";
   const renderSectionFooter = (compact: boolean) => (
     <div className={`flex items-center justify-between gap-3 ${compact ? "mt-4 min-h-10" : "border-t border-gray-200 mt-4 pt-4"}`}>
       <div className="flex items-center gap-1.5 text-xs leading-none min-w-0">
@@ -2144,7 +2184,9 @@ const EditorTab: React.FC<Props> = ({
           onClick={closeModal}
           disabled={isSaving}
           className={compact
-            ? "h-10 min-w-[96px] rounded-md border border-[#1d4fa8] bg-white text-sm font-semibold text-[#1d4fa8] hover:bg-[#eef3fa] transition disabled:opacity-50 disabled:cursor-not-allowed"
+            ? `h-10 min-w-[96px] rounded-md border bg-white text-sm font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed ${
+                boxedForm ? "border-[#d5deec] text-gray-800 hover:bg-gray-50" : "border-[#1d4fa8] text-[#1d4fa8] hover:bg-[#eef3fa]"
+              }`
             : "text-[16px] bg-gray-100 text-gray-700 font-semibold rounded-lg min-h-[48px] min-w-[112px] hover:bg-gray-200 transition disabled:opacity-50 disabled:cursor-not-allowed"}
         >
           Cancel
@@ -2179,9 +2221,157 @@ const EditorTab: React.FC<Props> = ({
   const completionPercentage = totalSections > 0 ? Math.round((completedCount / totalSections) * 100) : 0;
 
 
+  // A section with content shows its items (checkbox + pencil) while its form is closed, one section at a time:
+  // Personal Info when the editor loads, and opening another section closes it.
+  const [openList, setOpenList] = useState<string | null>("Personal Info");
+  // The section whose form is open is the one whose list shows again when the form closes.
+  useEffect(() => { if (openModalSection) setOpenList(openModalSection); }, [openModalSection]);
+  // The summary's AI Writer panel, and the question before the summary is deleted.
+  const [summaryAI, setSummaryAI] = useState(false);
+  const [confirmSummaryDelete, setConfirmSummaryDelete] = useState(false);
+  useEffect(() => { if (openList !== "Professional Summary" || openModalSection) setSummaryAI(false); }, [openList, openModalSection]);
+  // What a pencil asked for: once that section's form is open, its entry is opened (or the chosen AI suggestion put in
+  // it) and the cursor goes to the field.
+  const [editTarget, setEditTarget] = useState<{ section: string; focus?: string; entryIndex?: number; summary?: string } | null>(null);
+  useEffect(() => {
+    if (!editTarget) return;
+    const { section, focus, entryIndex, summary } = editTarget;
+    if (openModalSection !== section) { setEditTarget(null); return; }
+    if (entryIndex === undefined && summary === undefined) return focusFormField(focus);
+    // The section's editor listens once it is mounted
+    const send = window.setTimeout(() => {
+      window.dispatchEvent(summary === undefined
+        ? new CustomEvent("resume-open-entry", { detail: { section, entryIndex } })
+        : new CustomEvent("resume-use-summary", { detail: { text: summary } }));
+    }, 80);
+    const stop = focusFormField(focus, 160);
+    return () => { window.clearTimeout(send); stop(); };
+  }, [openModalSection, editTarget]);
+  const hiddenPersonal = useHiddenPersonal(accountEmail, contextResumeId);
+  const hiddenContent = useHiddenContent(accountEmail, contextResumeId);
+  const activeDomain = inline ? getActiveTemplateDomain(accountEmail) : undefined;
+  const openFormAt = (section: string, target: { focus?: string; entryIndex?: number; summary?: string }) => {
+    setFixSection(null);
+    setEditTarget({ section, ...target });
+    handleToggleSection(section);
+  };
+  // A change of the summary made from the list (Duplicate, Delete): shown at once, put back when the save is refused.
+  // The section itself stays: every resume has one.
+  const saveSummary = async (summary: string, done: string, failed: string) => {
+    const previous = resumeData.professionalSummary;
+    const next = { summary, targetRole: previous.targetRole || "" };
+    setResumeData((data) => ({ ...data, professionalSummary: { ...data.professionalSummary, summary } }));
+    try {
+      const rid = getActiveResumeId();
+      if (!rid || rid === "null" || rid === "undefined") throw new Error("Resume ID is missing");
+      if (isEnhancedResume) {
+        syncEnhancedScore(await updateEnhancedResume(rid, { enhanced_sections: { professionalSummary: next } }));
+      } else {
+        await updateResume(rid, buildBuilderSectionPayload("professional_summary", next));
+      }
+      bumpResumeSavedVersion();
+      toast.success(done);
+    } catch (error) {
+      logger.error("Could not save the summary", error);
+      setResumeData((data) => ({ ...data, professionalSummary: { ...data.professionalSummary, summary: previous.summary } }));
+      toast.error(failed);
+    }
+  };
+  const duplicateSummary = () => {
+    const doubled = duplicatedSummary(resumeData.professionalSummary?.summary || "");
+    if (doubled === null) {
+      toast.error(`The summary is too long to duplicate: it can have at most ${SUMMARY_MAX_LENGTH} characters.`);
+      return;
+    }
+    void saveSummary(doubled, "Summary duplicated.", "The summary could not be duplicated. Please try again.");
+  };
+  const deleteSummary = () => {
+    setConfirmSummaryDelete(false);
+    void saveSummary("", "Summary deleted.", "The summary could not be deleted. Please try again.");
+  };
+  // Every list of the editor saves through one line
+  const saveLine = useSaveLine();
+  const entryLists = useEntrySections({
+    line: saveLine,
+    resumeData,
+    setResumeData,
+    dataRef: resumeDataRef,
+    resumeId: getActiveResumeId,
+    enhanced: isEnhancedResume,
+    // Only waits: an autosave still queued for a form just closed must run (it reads the latest data)
+    settle: async () => { await autoSaveInFlightRef.current; },
+    onSaved: (response) => {
+      if (isEnhancedResume && response) syncEnhancedScore(response as Parameters<typeof syncEnhancedScore>[0]);
+      bumpResumeSavedVersion();
+    },
+    owner: accountEmail,
+    contextResumeId,
+    hidden: hiddenContent,
+    openList,
+    openForm: openModalSection,
+    openEntry: (section, entryIndex, focus) => openFormAt(section, { entryIndex, focus }),
+  });
+  dragListRef.current = entryLists.onDragEnd;
+  // The lists of the user's own sections
+  const customList = useCustomSectionList({
+    line: saveLine,
+    resumeData,
+    setResumeData,
+    dataRef: resumeDataRef,
+    resumeId: getActiveResumeId,
+    owner: accountEmail,
+    contextResumeId,
+    hidden: hiddenContent,
+    persist: persistCustomSections,
+    settle: async () => { await autoSaveInFlightRef.current; },
+    onSaved: () => bumpResumeSavedVersion(),
+    openList,
+    openForm: openModalSection,
+    openFormAt: (section, focus) => openFormAt(section, { focus }),
+  });
+  dragCustomRef.current = customList.onDragEnd;
+  // Skills: Delete on each, and Add Skill under them
+  const skillList = useSkillList({
+    enhanced: isEnhancedResume, owner: accountEmail, contextResumeId, line: saveLine, openList, openForm: openModalSection,
+  });
+  dragSkillRef.current = (result) => {
+    if (result.destination) skillList.move(result.source.index, result.destination.index);
+  };
+
+  const itemsOf = (name: string): Array<ContentItem & Pick<ListedItem, "block" | "actions">> => {
+    if (!inline) return [];
+    if (name === "Professional Summary") {
+      return sectionItems(name, resumeData).map((item) => (item.key !== "summary" ? item : {
+        ...item,
+        block: true,
+        actions: [
+          { label: "AI Writer", icon: <Sparkles size={14} aria-hidden="true" />, onClick: () => setSummaryAI(true) },
+          { label: "Edit Summary", icon: <Pencil size={14} aria-hidden="true" />, onClick: () => openFormAt(name, { focus: item.focus }) },
+          { label: "Duplicate Summary", icon: <Copy size={14} aria-hidden="true" />, onClick: duplicateSummary },
+          { label: "Delete Summary", icon: <Trash2 size={14} aria-hidden="true" />, onClick: () => setConfirmSummaryDelete(true), danger: true },
+        ],
+      }));
+    }
+    if (name === "Skills") {
+      return sectionItems(name, resumeData)
+        .map((item) => ({ ...item, ...skillList.actionsFor(item, () => openFormAt(name, { focus: item.focus })) }));
+    }
+    if (name !== "Personal Info") return sectionItems(name, resumeData);
+    return personalDetails(resumeData.personalInfo, activeDomain)
+      .map((detail) => ({ ...detail, focus: `[name="${detail.key}"]` }));
+  };
+
   // The rows of the list: the listed sections, with the hidden ones in their places (not while one section is open alone).
-  const shownHidden = focusOpenSection ? [] : hiddenSections;
-  const rows: { name: string; ai: boolean; hidden?: boolean }[] = [...listedSections];
+  // The AI Writer of the summary takes the list over like an open form does: only the Summary is shown.
+  // The small skill form takes the list over too
+  const aiSection = !inline || openModalSection !== null ? null
+    : summaryAI ? "Professional Summary" : skillList.form ? "Skills" : customList.assistantSection ?? entryLists.assistantSection;
+  const aiFocus = aiSection !== null;
+  const alone = focusOpenSection || aiFocus;
+  const shownHidden = alone ? [] : hiddenSections;
+  const rows: { name: string; ai: boolean; hidden?: boolean }[] = [
+    ...(aiFocus ? sections.filter((section) => section.name === aiSection) : listedSections),
+  ];
   shownHidden.forEach(({ name, ai, at }) => rows.splice(at, 0, { name, ai, hidden: true }));
   const rowTitle = (name: string) => sectionTitleOf(titleOverrides, name) ?? getSectionDisplayName(name, sectionTitleContext, listedSectionNames);
 
@@ -2227,7 +2417,7 @@ const EditorTab: React.FC<Props> = ({
       )}
 
 
-      <div className={inline && !focusOpenSection ? "rounded-xl border border-[#e3e9f2] bg-white p-3" : undefined}>
+      <div className={inline && !alone ? "rounded-xl border border-[#e3e9f2] bg-white p-3" : undefined}>
       <DragDropContext onDragEnd={onDragEnd}>
         <Droppable droppableId="sections">
           {(provided: DroppableProvided) => (
@@ -2239,7 +2429,14 @@ const EditorTab: React.FC<Props> = ({
               {rows.map((s, rowIndex) => {
                 const Icon = sectionIcons[s.name] || LayoutGrid;
                 // The section's place among the listed sections (hidden rows are not counted). A hidden one has none.
-                const originalIndex = s.hidden ? -1 : focusOpenSection
+                const items = s.hidden ? [] : itemsOf(s.name);
+                // Nothing in it yet: it opens to a message and an Add button. (A list whose saved entries have no
+                // name to list still has data, and opens its form.)
+                const ownItems = inline && !s.hidden && !SECTION_KEY_MAP[s.name] && customList.hasItems(s.name);
+                const empty = inline && !s.hidden && items.length === 0 && !ownItems
+                  && (!SECTION_STATE_KEYS[s.name] || isSectionKnownEmpty(resumeData as never, s.name));
+                const opensHere = empty || ownItems || items.length > 0;
+                const originalIndex = s.hidden ? -1 : alone
                   ? sections.findIndex((section) => section.name === s.name)
                   : !inline && activeSection !== null ? activeSection : rowIndex - shownHidden.filter((h) => h.at < rowIndex).length;
                 const id = s.hidden ? `hidden-${s.name}` : `${s.name}-${originalIndex}`;
@@ -2253,14 +2450,15 @@ const EditorTab: React.FC<Props> = ({
                     draggableId={id}
                     index={shownHidden.length ? rowIndex : originalIndex}
                     // A hidden row is part of the list so rows can be dragged past it; it cannot be dragged itself.
-                    isDragDisabled={s.hidden || (!inline && activeSection !== null) || focusOpenSection}
+                    isDragDisabled={s.hidden || (!inline && activeSection !== null) || alone}
                   >
                     {(p: DraggableProvided, snap: DraggableStateSnapshot) => (
                       <div
                         ref={p.innerRef}
                         {...p.draggableProps}
                         className={`transition-transform duration-200 ease-in-out ${
-                          snap.isDragging ? "scale-[1.01]" : "scale-100"
+                          // No scale at rest: a scaled box would misplace the jobs and bullets dragged inside it
+                          snap.isDragging ? "scale-[1.01]" : ""
                         }`}
                       >
                         <SectionItem
@@ -2271,7 +2469,61 @@ const EditorTab: React.FC<Props> = ({
                           isDragging={snap.isDragging}
                           hidden={s.hidden}
                           isActive={!s.hidden && openModalSection === s.name}
-                          onToggle={() => handleToggleSection(s.name)}
+                          // The row opens and closes the section's items, or its Add button when it has none; the form
+                          // opens from that button, a pencil or the menu. A click on the row of an open form closes it.
+                          onToggle={() => (opensHere && openModalSection !== s.name
+                            ? setOpenList((open) => (open === s.name ? null : s.name))
+                            : handleToggleSection(s.name))}
+                          summary={opensHere && openList === s.name ? (
+                            empty ? (
+                              <EmptySection
+                                {...emptySectionText(s.name, rowTitle(s.name))}
+                                onAdd={() => openFormAt(s.name, ENTRY_SECTIONS[s.name] ? { entryIndex: -1 } : {})}
+                              />
+                            ) : (s.name === "Skills" ? skillList.form : null) ?? entryLists.listOf(s.name) ?? (SECTION_KEY_MAP[s.name] ? null : customList.listOf(s.name)) ?? (
+                            <>
+                              {s.name === "Skills" ? (
+                                <SkillCategoryList
+                                  name={`${rowTitle(s.name)} items`}
+                                  rows={[...skillList.rows, { id: "", label: "", keys: items.map((item) => item.key).filter((key) => !skillList.rows.some((row) => row.keys.includes(key))) }]
+                                    .map((row) => ({ ...row, listed: items.filter((item) => row.keys.includes(item.key)) }))
+                                    .filter((row) => row.listed.length)
+                                    .map((row) => ({
+                                      id: row.id,
+                                      label: row.label,
+                                      content: (
+                                        <PersonalDetailsList
+                                          name={`${row.label || rowTitle(s.name)} skills`}
+                                          details={row.listed}
+                                          hidden={hiddenContent}
+                                          onToggle={(key, shown) => setContentHidden(accountEmail, contextResumeId, key, !shown)}
+                                          onEdit={(item) => openFormAt(s.name, { focus: item.focus, entryIndex: item.entryIndex })}
+                                        />
+                                      ),
+                                    }))}
+                                />
+                              ) : (
+                                <PersonalDetailsList
+                                  name={s.name === "Personal Info" ? "Personal details" : `${rowTitle(s.name)} items`}
+                                  details={items}
+                                  hidden={s.name === "Personal Info" ? hiddenPersonal : hiddenContent}
+                                  onToggle={(key, shown) => (s.name === "Personal Info" ? setPersonalHidden : setContentHidden)(accountEmail, contextResumeId, key, !shown)}
+                                  onEdit={(item) => openFormAt(s.name, { focus: item.focus, entryIndex: item.entryIndex })}
+                                />
+                              )}
+                              {s.name === "Skills" && skillList.addButton}
+                              {s.name === "Professional Summary" && summaryAI && (
+                                <SummaryAIWriter
+                                  role={resumeData.professionalSummary?.targetRole || ""}
+                                  onClose={() => setSummaryAI(false)}
+                                  onPreview={(text) => setSummaryPreview(contextResumeId, text)}
+                                  onAddRole={() => openFormAt(s.name, { focus: 'input:not([type="hidden"])' })}
+                                  onUse={(text) => openFormAt(s.name, { focus: '[contenteditable="true"]', summary: text })}
+                                />
+                              )}
+                            </>
+                            )
+                          ) : undefined}
                           onDelete={() => handleDeleteSection(originalIndex)}
                           onDeleteAsync={(() => {
                             // Enhanced resumes do not use the builder section-delete
@@ -2410,7 +2662,7 @@ const EditorTab: React.FC<Props> = ({
                           {inline && !s.hidden && openModalSection === s.name ? (
                             <InlineEditorContext.Provider value={inlineEditorContext}>
                               <div
-                                className="inline-section-editor min-w-0"
+                                className={`inline-section-editor min-w-0${boxedForm ? " rounded-lg border border-[#dbe6f7] bg-[#f8faff] p-3.5" : ""}`}
                                 onClickCapture={(e) => {
                                   const button = (e.target as HTMLElement).closest("button");
                                   if (button) inlineAnchorRef.current = button;
@@ -2433,9 +2685,21 @@ const EditorTab: React.FC<Props> = ({
         </Droppable>
       </DragDropContext>
       </div>
+      {entryLists.dialog}
+      {customList.dialog}
+      {skillList.dialog}
+      {confirmSummaryDelete && (
+        <ConfirmDialog
+          title="Delete summary?"
+          message="This removes the summary text from your resume."
+          confirmLabel="Delete"
+          onConfirm={deleteSummary}
+          onCancel={() => setConfirmSummaryDelete(false)}
+        />
+      )}
 
 
-      {!focusOpenSection && (
+      {!alone && (
       <section className="mt-3 shrink-0 overflow-hidden rounded-xl border border-[#e3e9f2] bg-white" aria-label="Additional resume sections">
         <button
           type="button"

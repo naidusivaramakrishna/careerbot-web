@@ -8,8 +8,6 @@ import { toast } from "sonner";
 import logger from "@/modules/foundation/logger/doors/logger";
 import { TEMPLATE_DEFAULT_STYLES, STYLE_CATALOGUES } from "../../_utils/templateStyles";
 import CatalogueTab from "./CatalogueTab";
-import SectionOrderPanel from "./SectionOrderPanel";
-import type { DropResult } from "@hello-pangea/dnd";
 import { getProfile } from "@/modules/candidate-features/profile/doors/userApi";
 import { useRouter, useSearchParams } from "next/navigation";
 import { getSectionOrderByDomainAndCareer, getSectionOrderFromTemplate, addCareerLevelSections, SECTION_KEY_TO_DISPLAY_NAME, getDomainSectionOrder } from "../../../templates/_utils/domainSectionOrder";
@@ -81,13 +79,8 @@ interface TemplatesTabProps {
   resumeId?: string;
   /** ATS Scan uses an enhanced-resume ID; its export receives the chosen template directly. */
   isEnhancedResume?: boolean;
-  /** Sections in their current order; with onReorderSections this enables the "Section Order" tab. */
-  sections?: { name: string }[];
-  onReorderSections?: (result: DropResult) => void;
   /** The part to open first (a section's "Go to Templates" / "Go to Style & Layouts"); Templates when omitted. */
   initialPanel?: "templates" | "style";
-  /** Names the user gave to sections (Rename), shown in the Section Order list. */
-  sectionTitles?: Record<string, string>;
 }
 
 /**
@@ -112,11 +105,11 @@ function persistEnrichedCareerLevels(
   }
 }
 
-const TemplatesTab: React.FC<TemplatesTabProps> = ({ onTemplateSelect, resumeId, isEnhancedResume = false, sections, onReorderSections, initialPanel, sectionTitles }) => {
+const TemplatesTab: React.FC<TemplatesTabProps> = ({ onTemplateSelect, resumeId, isEnhancedResume = false, initialPanel }) => {
   const router = useRouter();
   const searchParams = useSearchParams();
   const source = searchParams.get("source");
-  const [activePanel, setActivePanel] = useState<"templates" | "style" | "order">(initialPanel ?? "templates");
+  const [activePanel, setActivePanel] = useState<"templates" | "style">(initialPanel ?? "templates");
   const [previewTemplate, setPreviewTemplate] = useState<TransformedTemplate | null>(null);
   const [templates, setTemplates] = useState<TransformedTemplate[]>([]);
   const [loading, setLoading] = useState(false);
@@ -683,8 +676,7 @@ const TemplatesTab: React.FC<TemplatesTabProps> = ({ onTemplateSelect, resumeId,
         {([
           ["templates", "Templates"],
           ["style", "Style & Layout"],
-          ...(sections && onReorderSections ? ([["order", "Section Order"]] as const) : []),
-        ] as ReadonlyArray<readonly ["templates" | "style" | "order", string]>).map(([panel, label]) => (
+        ] as const).map(([panel, label]) => (
           <button
             key={panel}
             type="button"
@@ -700,9 +692,7 @@ const TemplatesTab: React.FC<TemplatesTabProps> = ({ onTemplateSelect, resumeId,
         ))}
       </div>
 
-      {activePanel === "order" && sections && onReorderSections ? (
-        <SectionOrderPanel sections={sections} onReorder={onReorderSections} titles={sectionTitles} />
-      ) : activePanel === "templates" ? (
+      {activePanel === "templates" ? (
         <div className="rounded-xl border border-[#e3e9f2] bg-white p-4">
           <h3 className="text-[16px] font-bold text-gray-900">Choose ATS Template</h3>
           <p className="mt-0.5 mb-4 text-[13px] text-gray-600">Select a template that fits your style and profession. You can customize it anytime.</p>

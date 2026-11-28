@@ -1,10 +1,11 @@
 import React, { useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
-import { ChevronRight, ChevronUp, Trash2 } from "lucide-react";
+import { ChevronDown, ChevronRight, ChevronUp, Trash2 } from "lucide-react";
 import type { DraggableProvidedDragHandleProps } from "@hello-pangea/dnd";
 import { toast } from "sonner";
 import { deleteResumeSection } from "@/modules/candidate-features/resume-core/doors/resumeApi"; // ✅ Import the delete API
 import SectionMenu, { type SectionMenuConfig } from "./SectionMenu";
+import Collapse from "./Collapse";
 
 interface Props {
   title: string;
@@ -25,6 +26,8 @@ interface Props {
   onDeleted?: () => void;
   /** Inline editor shown inside the card while the section is open. */
   children?: React.ReactNode;
+  /** What the card shows, expanded, while its editor is closed (Personal Info: the filled details). */
+  summary?: React.ReactNode;
   /**
    * The "=" menu of the row (edit, hide, rename, templates, style, delete). When given, Delete is an option of the menu
    * and the delete icon is no longer drawn beside the row.
@@ -48,6 +51,7 @@ const SectionItem: React.FC<Props> = ({
   sectionKey,
   onDeleted,
   children,
+  summary,
   menu,
 }) => {
   const [hovered, setHovered] = useState(false);
@@ -62,6 +66,9 @@ const SectionItem: React.FC<Props> = ({
     if (isDragging || hidden) return;
     onToggle();
   };
+
+  const showSummary = !isActive && !hidden && Boolean(summary);
+  const expanded = isActive || showSummary;
 
   // The icon is not offered while the dialog is open, so it cannot be clicked behind it.
   const showDelete = !menu && !disableDelete && hovered && !isActive && !showConfirmModal;
@@ -160,15 +167,15 @@ const SectionItem: React.FC<Props> = ({
         <div className="flex-1 relative min-w-0">
           <div
             className={`overflow-hidden rounded-lg border transition-colors ${
-              hidden ? "border-[#edf1f7] bg-[#fcfdff]" : isActive ? "border-[#bcd0ee] bg-white" : "border-[#e3e9f2] bg-white hover:border-[#c9d6ea]"
-            }`}
+              hidden ? "border-[#edf1f7] bg-[#fcfdff]" : expanded ? "border-[#bcd0ee] bg-white" : "border-[#e3e9f2] bg-white hover:border-[#c9d6ea]"
+            }${showSummary ? " !overflow-visible" : ""}`}
           >
             {/* Header */}
             {/* The whole header is the drag handle: press anywhere on it and drag; a plain click still opens the section */}
             <div
               {...(dragHandleProps || {})}
               className={`flex items-center justify-between px-3.5 py-2 relative ${hidden ? "cursor-default" : "cursor-pointer"} ${
-                isActive ? "bg-[#eaf1fb]" : ""
+                expanded ? "bg-[#eaf1fb] rounded-t-lg" : ""
               }`}
               onClick={handleHeaderClick}
             >
@@ -176,7 +183,7 @@ const SectionItem: React.FC<Props> = ({
               <div className="flex items-center gap-3 min-w-0" aria-disabled={hidden || undefined}>
                 <div
                   className={`flex items-center justify-center w-5 h-5 shrink-0 ${
-                    hidden ? "text-gray-400" : isActive ? "text-[#1d4fa8]" : "text-gray-800"
+                    hidden ? "text-gray-400" : expanded ? "text-[#1d4fa8]" : "text-gray-800"
                   }`}
                 >
                   {icon}
@@ -184,7 +191,7 @@ const SectionItem: React.FC<Props> = ({
 
                 <span
                   className={`text-[13px] font-semibold truncate transition-colors duration-200 ${
-                    hidden ? "text-gray-400" : isActive ? "text-[#1d4fa8]" : "text-gray-900"
+                    hidden ? "text-gray-400" : expanded ? "text-[#1d4fa8]" : "text-gray-900"
                   }`}
                 >
                   {hidden ? `${title} (hidden)` : title}
@@ -203,15 +210,22 @@ const SectionItem: React.FC<Props> = ({
                   />
                 )}
 
-                <div className={hidden ? "text-gray-300" : isActive ? "text-[#1d4fa8]" : "text-gray-800"}>
-                  {isActive ? <ChevronUp size={16} /> : <ChevronRight size={16} />}
+                <div className={hidden ? "text-gray-300" : expanded ? "text-[#1d4fa8]" : "text-gray-800"}>
+                  {isActive ? <ChevronUp size={16} /> : showSummary ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
                 </div>
               </div>
             </div>
 
+            {/* The list slides open and closed; the open form replaces it at once */}
+            {!isActive && !hidden && (
+              <Collapse open={showSummary}>
+                {showSummary ? <div className="border-t border-[#d7e3f6] px-4 py-3.5">{summary}</div> : null}
+              </Collapse>
+            )}
+
             {/* Inline editor */}
             {isActive && children && (
-              <div className="border-t border-[#d7e3f6] bg-white px-4 py-4">{children}</div>
+              <div className="editor-form-in border-t border-[#d7e3f6] bg-white px-4 py-4">{children}</div>
             )}
           </div>
         </div>

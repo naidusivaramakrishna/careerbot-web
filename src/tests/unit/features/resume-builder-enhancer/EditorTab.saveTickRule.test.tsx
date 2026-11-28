@@ -77,6 +77,12 @@ const renderWith = (
   return setCompletionStatus;
 };
 
+/** A section with content shows it (checkboxes) when its row is clicked; the form opens from the menu or a pencil. */
+const openForm = (section: string) => {
+  fireEvent.click(screen.getByRole("button", { name: `Options for ${section}` }));
+  fireEvent.click(screen.getByRole("menuitem", { name: "Edit Section" }));
+};
+
 /** The value the last setCompletionStatus call gave `section` (calls pass an updater). */
 const lastTick = (setCompletionStatus: ReturnType<typeof vi.fn>, section: string) => {
   const calls = setCompletionStatus.mock.calls.filter(([update]) => typeof update === "function");
@@ -91,7 +97,7 @@ describe("EditorTab Save sets the tick by the completion rule", () => {
 
   it("leaves Education without a tick when its entry has no degree", async () => {
     const setCompletionStatus = renderWith([{ id: "e1", school: "State University", degree: "" }]);
-    fireEvent.click(screen.getByText("Education"));
+    openForm("Education");
     fireEvent.click(screen.getByRole("button", { name: /^Save/ }));
     await waitFor(() => expect(vi.mocked(updateResume)).toHaveBeenCalled());
     await waitFor(() => expect(setCompletionStatus).toHaveBeenCalled());
@@ -100,7 +106,7 @@ describe("EditorTab Save sets the tick by the completion rule", () => {
 
   it("control: ticks Education when its entry has a school and a degree", async () => {
     const setCompletionStatus = renderWith([{ id: "e1", school: "State University", degree: "BS" }]);
-    fireEvent.click(screen.getByText("Education"));
+    openForm("Education");
     fireEvent.click(screen.getByRole("button", { name: /^Save/ }));
     await waitFor(() => expect(vi.mocked(updateResume)).toHaveBeenCalled());
     await waitFor(() => expect(setCompletionStatus).toHaveBeenCalled());
@@ -113,7 +119,7 @@ describe("EditorTab Save sets the tick by the completion rule", () => {
       personalInfo: { fullname: "Ada Lovelace", email: "ada@example.com", phone: "9876543210", location: "" },
       formData: { fullname: "Ada Lovelace", email: "ada@example.com", phone: "9876543210", countryCode: "+91", location: "London" },
     });
-    fireEvent.click(screen.getByText("Personal Info"));
+    openForm("Personal Info");
     fireEvent.click(screen.getByRole("button", { name: /^Save/ }));
     await waitFor(() => expect(vi.mocked(updateResume)).toHaveBeenCalled());
     await waitFor(() => expect(setCompletionStatus).toHaveBeenCalled());
@@ -132,7 +138,7 @@ describe("Personal Info Save and a loaded Notice Period", () => {
   it("does not send \"30 days\": Save is blocked with the reason and the field is marked", async () => {
     const handleBlur = vi.fn();
     renderWith([], "Personal Info", { personalInfo: PERSON, formData: { ...PERSON, notice_period_days: "30 days" }, handleBlur });
-    fireEvent.click(screen.getByText("Personal Info"));
+    openForm("Personal Info");
     fireEvent.click(screen.getByRole("button", { name: /^Save/ }));
     await waitFor(() => expect(vi.mocked(toast.error)).toHaveBeenCalledWith(expect.stringMatching(/digits only/i)));
     expect(handleBlur).toHaveBeenCalledWith("notice_period_days", "30 days");
@@ -141,7 +147,7 @@ describe("Personal Info Save and a loaded Notice Period", () => {
 
   it("control: saves a whole number of days", async () => {
     renderWith([], "Personal Info", { personalInfo: PERSON, formData: { ...PERSON, notice_period_days: "30" } });
-    fireEvent.click(screen.getByText("Personal Info"));
+    openForm("Personal Info");
     fireEvent.click(screen.getByRole("button", { name: /^Save/ }));
     await waitFor(() => expect(vi.mocked(updateResume)).toHaveBeenCalled());
     expect(vi.mocked(toast.error).mock.calls.map(([message]) => message)).not.toContainEqual(expect.stringMatching(/digits only|at most 365|required fields/i));

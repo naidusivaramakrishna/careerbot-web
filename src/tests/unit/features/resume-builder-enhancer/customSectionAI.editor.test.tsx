@@ -1,0 +1,330 @@
+/**
+ * The list of a user's own section: one row per item of a list or long text, each with its checkbox, edit, duplicate,
+ * delete and grip, "Add Item", and the AI Writing Assistant on a description's items. Other fields keep their checkbox
+ * and pencil. Real ResumeProvider, side panel and editor list; the network and the AI answer are replaced.
+ */
+import React from "react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import "@testing-library/jest-dom";
+import type { DropResult } from "@hello-pangea/dnd";
+
+const mockHttp = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() }));
+vi.mock("@/modules/foundation/http/http", () => ({ default: mockHttp, httpClient: mockHttp }));
+vi.mock("@/modules/foundation/tracing/tracing", () => ({ logApiRequest: vi.fn(), logApiResponse: vi.fn(), logApiError: vi.fn() }));
+vi.mock("@/modules/foundation/logger/logger", () => ({ default: { error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn(), api: { request: vi.fn() } } }));
+vi.mock("@/modules/candidate-features/resume-core/resumeApi", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/modules/candidate-features/resume-core/resumeApi")>()),
+  getResumeById: vi.fn(),
+  autoSaveResume: vi.fn(async () => ({})),
+  updateResume: vi.fn(async () => ({})),
+  getDefaultTemplate: vi.fn(async () => ({ template_id: "modern_blue" })),
+  getAllResumes: vi.fn().mockResolvedValue([]),
+}));
+vi.mock("@/modules/candidate-features/resume-core/suggestionGenerationApi", () => ({ generateAIDescription: vi.fn() }));
+// The real drag and drop; the test also keeps the editor's drop handler, to drop an item
+const drop = vi.hoisted(() => ({ end: undefined as undefined | ((result: unknown) => void) }));
+vi.mock("@hello-pangea/dnd", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@hello-pangea/dnd")>();
+  const { createElement } = await import("react");
+  return {
+    ...actual,
+    DragDropContext: (props: Parameters<typeof actual.DragDropContext>[0]) => {
+      drop.end = props.onDragEnd as never;
+      return createElement(actual.DragDropContext, props);
+    },
+  };
+});
+const ORDER = vi.hoisted(() => ["Personal Info", "Core Strengths", "Education"]);
+vi.mock("@/modules/candidate-features/resume-builder/templates/_utils/sectionOrder", () => ({ getSectionOrder: vi.fn(() => ORDER) }));
+vi.mock("next/navigation", () => ({ useSearchParams: () => ({ get: () => null }), useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
+vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() } }));
+
+import { ResumeProvider, useResume } from "@/modules/candidate-features/resume-builder/creation/_context/ResumeContext";
+import ResumeSide from "@/modules/candidate-features/resume-builder/creation/_components/resumeSidebar/ResumeSide";
+import { getResumeById, updateResume } from "@/modules/candidate-features/resume-core/resumeApi";
+import { generateAIDescription } from "@/modules/candidate-features/resume-core/suggestionGenerationApi";
+import { toast } from "sonner";
+import { useFieldPreview, withPreviewedField, type FieldPreview } from "@/modules/candidate-features/resume-builder/creation/_lib/summaryPreviewStore";
+import { peekHiddenContent, setContentHidden, useHiddenContent } from "@/modules/candidate-features/resume-builder/creation/_lib/hiddenContentStorage";
+import { withoutHiddenContent } from "@/modules/candidate-features/resume-builder/creation/_utils/sectionContent";
+import { pointKey, pointsOf } from "@/modules/candidate-features/resume-builder/creation/_utils/customSectionItems";
+
+const EMAIL = "ada@example.com";
+const SECTION = "Core Strengths";
+// The list field of a created resume: no id
+const STRENGTHS = ["Problem Solving", "Team Leadership", "Strategic Thinking", "Cross-functional Collaboration", "Adaptability"];
+const LIST = [{ fieldName: "Strengths", fieldType: "list", value: STRENGTHS }];
+const MIXED = [
+  { fieldName: "Description", fieldType: "textarea", value: "Strong analytical thinker.\nCalm under pressure." },
+  { fieldName: "Notes", fieldType: "textarea", value: "Writes things down." },
+  { fieldName: "Style", fieldType: "text", value: "Calm" },
+  { fieldName: "Strengths", fieldType: "list", value: ["Focus"] },
+];
+const resume = (fields: Array<Record<string, unknown>>) => ({
+  id: "R1",
+  personalInfo: { fullname: "Ada Lovelace", email: EMAIL, phone: "+919876543210", location: "Pune" },
+  professionalSummary: { summary: "Engineer.", targetRole: "Engineer" },
+  education: [{ id: "e1", school: "Pune University", degree: "BSc" }],
+  workExperience: [], projects: [], skills: [], certifications: [], achievements: [], volunteering: [], references: [],
+  internships: [], awards: [], hobbies: [], interests: [], languages: [], publications: [],
+  customSections: [{ id: "c1", sectionName: SECTION, fields: structuredClone(fields) }],
+});
+
+type Field = { id: string; fieldName: string; value: unknown };
+let fields: Field[] = [];
+let printed: Field[] = [];
+let previewed: FieldPreview | null = null;
+const Probe = () => {
+  const data = useResume().resumeData;
+  const hidden = useHiddenContent(EMAIL, "R1");
+  fields = (data.customSections?.[0]?.fields ?? []) as Field[];
+  printed = (withoutHiddenContent(data, hidden).customSections?.[0]?.fields ?? []) as Field[];
+  previewed = useFieldPreview("R1");
+  return null;
+};
+const row = (title: string) => screen.getByText(title, { selector: "span" });
+const list = () => screen.getByRole("list", { name: `${SECTION} items` });
+const open = async (data: ReturnType<typeof resume> = resume(LIST)) => {
+  vi.mocked(getResumeById).mockImplementation(async () => structuredClone(data) as never);
+  render(
+    <ResumeProvider resumeId="R1">
+      <ResumeSide resumeId="R1" builderLayout />
+      <Probe />
+    </ResumeProvider>,
+  );
+  await waitFor(() => expect(screen.getByRole("list", { name: "Personal details" })).toBeInTheDocument(), { timeout: 30000 });
+  await waitFor(() => expect(row(SECTION)).toBeInTheDocument());
+  fireEvent.click(row(SECTION));
+  await waitFor(() => expect(list()).toBeInTheDocument());
+};
+const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+const boxes = () => within(list()).getAllByRole("checkbox") as HTMLInputElement[];
+const ticks = () => boxes().map((box) => box.checked);
+const box = (name: string) => screen.getByRole("checkbox", { name: `Show ${name} on the resume` });
+const typeIn = (label: string, text: string) => {
+  const field = screen.getByRole("textbox", { name: label });
+  fireEvent.change(field, { target: { value: text } });
+  fireEvent.keyDown(field, { key: "Enter" });
+};
+const sent = () => (vi.mocked(updateResume).mock.calls.at(-1)![1] as { customSections: Array<{ fields: Field[] }> }).customSections[0].fields;
+const saved = (times = 1) => waitFor(() => expect(updateResume).toHaveBeenCalledTimes(times));
+
+beforeEach(() => {
+  cleanup();
+  vi.clearAllMocks();
+  localStorage.clear();
+  localStorage.setItem("userEmail", EMAIL);
+  localStorage.setItem("current_resume_id", "R1");
+  mockHttp.get.mockResolvedValue({ data: { email: EMAIL } });
+  vi.mocked(generateAIDescription).mockResolvedValue(["First idea.", "Second idea.", "Third idea.", "Fourth idea."]);
+});
+
+describe("a list field: one row per item", () => {
+  it("lists each item with its checkbox, edit, duplicate, delete and grip; no AI", async () => {
+    await open();
+    expect(boxes().map((b) => b.getAttribute("aria-label"))).toEqual(
+      STRENGTHS.map((_, at) => `Show item ${at + 1} of ${SECTION} on the resume`));
+    for (const value of STRENGTHS) expect(within(list()).getByText(value)).toBeInTheDocument();
+    for (const action of ["Edit", "Duplicate", "Delete", "Move"]) {
+      expect(screen.getAllByLabelText(new RegExp(`^${action} item \\d of ${SECTION}$`))).toHaveLength(5);
+    }
+    expect(screen.queryByRole("button", { name: /AI Writing Assistant/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add Item" })).toBeInTheDocument();
+  }, 90000);
+
+  it("an unchecked item is left out of the preview, and only it; nothing is saved", async () => {
+    await open();
+    fireEvent.click(box(`item 2 of ${SECTION}`));
+    await waitFor(() => expect(ticks()).toEqual([true, false, true, true, true]));
+    expect(peekHiddenContent(EMAIL, "R1")).toEqual([pointKey(SECTION, "name:Strengths", pointsOf(STRENGTHS)[1].token)]);
+    await waitFor(() => expect(printed[0].value).toEqual(STRENGTHS.filter((value) => value !== "Team Leadership")));
+    expect(fields[0].value).toEqual(STRENGTHS);
+    expect(updateResume).not.toHaveBeenCalled();
+    fireEvent.click(box(`item 2 of ${SECTION}`));
+    await waitFor(() => expect(peekHiddenContent(EMAIL, "R1")).toEqual([]));
+  }, 90000);
+
+  it("adds a typed item as a new checked row and saves the list", async () => {
+    await open();
+    press("Add Item");
+    typeIn("New item of Strengths", "Fast learner");
+    await saved();
+    expect(sent()[0].value).toEqual([...STRENGTHS, "Fast learner"]);
+    await waitFor(() => expect(box(`item 6 of ${SECTION}`)).toBeChecked());
+    expect(screen.getByRole("button", { name: `Delete item 6 of ${SECTION}` })).toBeInTheDocument();
+  }, 90000);
+
+  it("edits an item in its place; the box of another unchecked item stays unchecked", async () => {
+    await open();
+    fireEvent.click(box(`item 2 of ${SECTION}`));
+    press(`Edit item 1 of ${SECTION}`);
+    typeIn(`Text of item 1 of ${SECTION}`, "Solving hard problems");
+    await saved();
+    expect(sent()[0].value).toEqual(["Solving hard problems", ...STRENGTHS.slice(1)]);
+    await waitFor(() => expect(ticks()).toEqual([true, false, true, true, true]));
+  }, 90000);
+
+  it("duplicates an item below it, checked like the item, and keeps the other boxes", async () => {
+    await open();
+    fireEvent.click(box(`item 3 of ${SECTION}`));
+    press(`Duplicate item 2 of ${SECTION}`);
+    await saved();
+    expect(sent()[0].value).toEqual(["Problem Solving", "Team Leadership", "Team Leadership", ...STRENGTHS.slice(2)]);
+    await waitFor(() => expect(ticks()).toEqual([true, true, true, false, true, true]));
+  }, 90000);
+
+  it("greys Edit and Duplicate of an unchecked item; Delete stays", async () => {
+    await open();
+    fireEvent.click(box(`item 1 of ${SECTION}`));
+    await waitFor(() => expect(screen.getByRole("button", { name: `Edit item 1 of ${SECTION}` })).toBeDisabled());
+    expect(screen.getByRole("button", { name: `Duplicate item 1 of ${SECTION}` })).toBeDisabled();
+    expect(screen.getByRole("button", { name: `Delete item 1 of ${SECTION}` })).toBeEnabled();
+  }, 90000);
+
+  it("deletes an item after asking; the boxes of the others do not move", async () => {
+    await open();
+    fireEvent.click(box(`item 1 of ${SECTION}`));
+    fireEvent.click(box(`item 3 of ${SECTION}`));
+    press(`Delete item 1 of ${SECTION}`);
+    expect(updateResume).not.toHaveBeenCalled();
+    press("Delete");
+    await saved();
+    expect(sent()[0].value).toEqual(STRENGTHS.slice(1));
+    await waitFor(() => expect(ticks()).toEqual([true, false, true, true]));
+    expect(peekHiddenContent(EMAIL, "R1")).toEqual([pointKey(SECTION, "name:Strengths", pointsOf(STRENGTHS)[2].token)]);
+  }, 90000);
+
+  it("keeps the box of each of two equal items when the first is deleted", async () => {
+    await open(resume([{ fieldName: "Strengths", fieldType: "list", value: ["Same", "Same"] }]));
+    fireEvent.click(box(`item 2 of ${SECTION}`));
+    press(`Delete item 1 of ${SECTION}`);
+    press("Delete");
+    await saved();
+    await waitFor(() => expect(ticks()).toEqual([false]));
+    await waitFor(() => expect(printed).toEqual([]));
+  }, 90000);
+
+  it("drops a dragged item in its new place, with its box", async () => {
+    await open();
+    fireEvent.click(box(`item 1 of ${SECTION}`));
+    const type = `custom-point:${JSON.stringify([SECTION, "name:Strengths"])}`;
+    act(() => drop.end!({ type, source: { index: 0, droppableId: type }, destination: { index: 2, droppableId: type } } as DropResult));
+    await saved();
+    expect(sent()[0].value).toEqual(["Team Leadership", "Strategic Thinking", "Problem Solving", "Cross-functional Collaboration", "Adaptability"]);
+    await waitFor(() => expect(ticks()).toEqual([true, true, false, true, true]));
+  }, 90000);
+
+  it("puts the items and their boxes back when the save is refused", async () => {
+    await open();
+    fireEvent.click(box(`item 3 of ${SECTION}`));
+    vi.mocked(updateResume).mockRejectedValueOnce(new Error("no"));
+    press(`Delete item 3 of ${SECTION}`);
+    press("Delete");
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+    expect(fields[0].value).toEqual(STRENGTHS);
+    await waitFor(() => expect(ticks()).toEqual([true, true, false, true, true]));
+  }, 90000);
+
+  it("keeps both of two items added before the first save is answered", async () => {
+    await open();
+    let answer: (value: unknown) => void = () => undefined;
+    // The first answer is late and does not have the second item
+    vi.mocked(updateResume).mockImplementationOnce(() => new Promise((done) => { answer = done as never; }) as never);
+    press("Add Item");
+    typeIn("New item of Strengths", "First");
+    await saved();
+    const early = structuredClone(sent());
+    press("Add Item");
+    typeIn("New item of Strengths", "Second");
+    answer({ customSections: [{ id: "c1", sectionName: SECTION, fields: early }] });
+    await saved(2);
+    expect(sent()[0].value).toEqual([...STRENGTHS, "First", "Second"]);
+    expect(fields[0].value).toEqual([...STRENGTHS, "First", "Second"]);
+  }, 90000);
+
+  it("Cancel adds nothing", async () => {
+    await open();
+    press("Add Item");
+    fireEvent.change(screen.getByRole("textbox", { name: "New item of Strengths" }), { target: { value: "Not kept" } });
+    press("Cancel");
+    expect(screen.queryByRole("textbox", { name: "New item of Strengths" })).not.toBeInTheDocument();
+    expect(updateResume).not.toHaveBeenCalled();
+  }, 90000);
+
+  it("shows the items unchecked when the whole field was unchecked before; one can be checked again", async () => {
+    setContentHidden(EMAIL, "R1", `custom:${SECTION}:name:Strengths`, true);
+    await open();
+    await waitFor(() => expect(ticks()).toEqual([false, false, false, false, false]));
+    fireEvent.click(box(`item 4 of ${SECTION}`));
+    await waitFor(() => expect(ticks()).toEqual([false, false, false, true, false]));
+    await waitFor(() => expect(printed[0].value).toEqual(["Cross-functional Collaboration"]));
+  }, 90000);
+});
+
+describe("several fields", () => {
+  it("lists each field's items under its name, with its own Add button; other fields keep checkbox and pencil", async () => {
+    await open(resume(MIXED));
+    expect(boxes().map((b) => b.getAttribute("aria-label"))).toEqual([
+      "Show item 1 of Description on the resume", "Show item 2 of Description on the resume", "Show item 1 of Notes on the resume",
+      "Show Style on the resume", "Show item 1 of Strengths on the resume",
+    ]);
+    expect(screen.getAllByRole("button", { name: /^Add Item/ }).map((button) => button.textContent))
+      .toEqual(["Add Item to Description", "Add Item to Notes", "Add Item to Strengths"]);
+    expect(screen.getByRole("button", { name: "Edit Style" })).toBeInTheDocument();
+    press("Add Item to Notes");
+    typeIn("New item of Notes", "Keeps clear logs");
+    await saved();
+    expect(sent().map((field) => field.value))
+      .toEqual(["Strong analytical thinker.\nCalm under pressure.", "Writes things down.\nKeeps clear logs", "Calm", ["Focus"]]);
+  }, 90000);
+
+  it("offers 'Add Field' for a section of single values, which opens the form to add one", async () => {
+    await open(resume([{ fieldName: "Style", fieldType: "text", value: "Calm" }]));
+    expect(screen.queryByRole("button", { name: /^Add Item/ })).not.toBeInTheDocument();
+    press("Add Field");
+    await waitFor(() => expect(screen.getByPlaceholderText("New field name")).toHaveFocus(), { timeout: 30000 });
+  }, 90000);
+});
+
+describe("the AI Writing Assistant of a description's item", () => {
+  const panel = () => screen.getByRole("region", { name: "AI Writing Assistant" });
+  const start = async () => {
+    await open(resume(MIXED));
+    press("AI Writing Assistant for item 2 of Description");
+    await waitFor(() => expect(within(panel()).getAllByRole("radio")).toHaveLength(4));
+  };
+
+  it("is on the items of the long texts only", async () => {
+    await open(resume(MIXED));
+    expect(screen.getAllByRole("button", { name: /^AI Writing Assistant for / }).map((button) => button.getAttribute("aria-label")))
+      .toEqual(["AI Writing Assistant for item 1 of Description", "AI Writing Assistant for item 2 of Description", "AI Writing Assistant for item 1 of Notes"]);
+  }, 90000);
+
+  it("asks about that item, shows the choice in the preview in its place, and shows only this section", async () => {
+    await start();
+    const [type, prompt] = vi.mocked(generateAIDescription).mock.calls[0];
+    expect(type).toBe("experience");
+    expect(prompt).toContain(`Section: ${SECTION}`);
+    expect(prompt).toContain("Calm under pressure.");
+    expect(prompt).not.toContain("Strong analytical thinker.");
+    expect(screen.queryByText("Education", { selector: "span" })).not.toBeInTheDocument();
+    fireEvent.click(within(panel()).getAllByRole("radio")[2]);
+    await waitFor(() => expect(previewed).toMatchObject({ section: SECTION, fieldId: "name:Description", text: "Strong analytical thinker.\nThird idea." }));
+    expect(withPreviewedField({ customSections: [{ sectionName: SECTION, fields }] }, previewed).customSections[0].fields[0].value)
+      .toBe("Strong analytical thinker.\nThird idea.");
+    fireEvent.click(within(panel()).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(previewed).toBeNull());
+    expect(updateResume).not.toHaveBeenCalled();
+  }, 90000);
+
+  it("Use This replaces that item alone and saves", async () => {
+    await start();
+    fireEvent.click(within(panel()).getAllByRole("radio")[1]);
+    fireEvent.click(within(panel()).getByRole("button", { name: "Use This" }));
+    await saved();
+    expect(sent().map((field) => field.value))
+      .toEqual(["Strong analytical thinker.\nSecond idea.", "Writes things down.", "Calm", ["Focus"]]);
+    expect(screen.queryByRole("region", { name: "AI Writing Assistant" })).not.toBeInTheDocument();
+  }, 90000);
+});
