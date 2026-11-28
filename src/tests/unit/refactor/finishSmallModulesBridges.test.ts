@@ -20,7 +20,7 @@ import oldLogger from "@/lib/logger";
 import doorLogger from "@/modules/foundation/logger/doors/logger";
 import { SkeletonLoader as oldSkeletonLoader } from "@/components/common/SkeletonLoader";
 import { SkeletonLoader as doorSkeletonLoader } from "@/modules/foundation/ui/doors/SkeletonLoader";
-import oldJobsApi from "@/api/jobsApi";
+import oldJobsApi from "@/modules/candidate-features/resume-core/jobsApi"; // the src/api/jobsApi and b2c/jobs/jobsApi bridges were deleted in Stage 5 D6b (AB#3995): the leaf stands in
 import doorJobsApi from "@/modules/b2c/jobs/doors/jobsApi";
 import doorScoreBreakdown from "@/modules/b2c/jobmatch/doors/ScoreBreakdown";
 import doorMatchPenalties from "@/modules/b2c/jobmatch/doors/MatchPenalties";
@@ -69,7 +69,7 @@ describe("small modules finish (AB#3802): rewired old paths and their new target
 describe("small modules finish (AB#3802): pure moves keep a bridge at the old path", () => {
   it("MatchAnalysisModal: (its old-path bridge was deleted in Stage 5 D1a, AB#3956) the moved file equals the original except 6 import lines (the two insightsApi lines, jobIdHelper, ScoreBreakdown, MatchPenalties, matchBand) and the two AB#3869 premiumApi lines", () => {
     const restored = read("src/modules/b2c/jobs/job-cards/MatchAnalysisModal.tsx")
-      .replaceAll('"@/modules/b2c/dashboard/doors/insightsApi"', '"@/api/insightsApi"')
+      .replaceAll('"@/modules/b2c/dashboard/doors/insightsApi"', `"${oldSpec("api", "insightsApi")}"`)
       .replace('"../jobIdHelper"', '"@/utils/jobIdHelper"')
       .replace('"@/modules/b2c/jobmatch/doors/ScoreBreakdown"', `"${oldSpec("app", "(jobs)", "jobmatch", "_components", "analysis", "ScoreBreakdown")}"`)
       .replace('"@/modules/b2c/jobmatch/doors/MatchPenalties"', `"${oldSpec("app", "(jobs)", "jobmatch", "_components", "analysis", "MatchPenalties")}"`)

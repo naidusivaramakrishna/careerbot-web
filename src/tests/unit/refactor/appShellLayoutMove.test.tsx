@@ -130,15 +130,15 @@ describe("b2c/app-shell layout move (AB#3806): bridges and byte identity", () =>
     ["'@/modules/foundation/ui/doors/EnterpriseNavIcons'", "'@/components/icons/EnterpriseNavIcons'"],
     [`'${N}useNotificationStream'`, "'@/hooks/useNotificationStream'"],
     [`'${N}useUnreadNotificationsCount'`, "'@/hooks/useUnreadNotificationsCount'"],
-    ["'@/modules/candidate-features/profile/doors/userApi'", "'@/api/userApi'"],
-    ["'@/modules/b2c/dashboard/doors/dashboardApi'", "'@/api/dashboardApi'"],
+    ["'@/modules/candidate-features/profile/doors/userApi'", `'${oldSpec("api", "userApi")}'`],
+    ["'@/modules/b2c/dashboard/doors/dashboardApi'", `'${oldSpec("api", "dashboardApi")}'`],
     ["'@/modules/foundation/logger/doors/logger'", "'@/lib/logger'"],
-    [`'${N}notificationsApi'`, "'@/api/notificationsApi'"],
+    [`'${N}notificationsApi'`, `'${oldSpec("api", "notificationsApi")}'`],
     [`'${N}notificationRoute'`, "'@/lib/notificationRoute'"],
   ];
   const SIDEBAR_AB3825: Array<[string, string]> = [
-    ['"@/modules/candidate-features/resume-core/doors/resumeApi"', '"@/api/resumeApi"'],
-    ['"@/modules/candidate-features/enhancer/doors/enhancerApi"', '"@/api/enhancerApi"'],
+    ['"@/modules/candidate-features/resume-core/doors/resumeApi"', `"${oldSpec("api", "resumeApi")}"`],
+    ['"@/modules/candidate-features/enhancer/doors/enhancerApi"', `"${oldSpec("api", "enhancerApi")}"`],
     ['"@/modules/foundation/ui/doors/EnterpriseNavIcons"', '"@/components/icons/EnterpriseNavIcons"'],
     ['"@/modules/foundation/ui/doors/SidebarIcons"', '"@/components/icons/SidebarIcons"'],
     // AB#3846 (final rewire pass B): the resume nav memory through the candidate-features/ats door (finalPassBBridges.test.ts pins it)
@@ -166,7 +166,7 @@ describe("b2c/app-shell layout move (AB#3806): bridges and byte identity", () =>
     ]);
     const restored = text
       .replace("from './dashboard.types';", "from '@/types/dashboard.types';")
-      .replace("from './dashboardApi';", "from '@/api/dashboardApi';")
+      .replace("from './dashboardApi';", `from '${oldSpec("api", "dashboardApi")}';`)
       .replace("from '@/modules/b2c/billing/doors/quotaApi';", "from '@/api/quotaApi';")
       .replace("from '@/modules/foundation/logger/doors/logger';", "from '@/lib/logger';");
     expect(sha(restored)).toBe("de85dd9a6bff479973c70befbd5b5a73a59f40055ab7fa0312e1c633e796978d");
@@ -211,8 +211,8 @@ const LEAF_MOCKERS: Array<[string, Array<[string, string]>]> = [
     ["@/components/layout/Sidebar", "@/modules/b2c/app-shell/components/Sidebar"],
   ]],
   // the real provider now loads './dashboardApi' (Codex plan r1 P1)
-  ["src/tests/unit/features/dashboard/DashboardContext.test.tsx", [["@/api/dashboardApi", "@/modules/b2c/dashboard/dashboardApi"]]],
-  ["src/tests/unit/refactor/dashboardRefreshSignal.test.tsx", [["@/api/dashboardApi", "@/modules/b2c/dashboard/dashboardApi"]]],
+  ["src/tests/unit/features/dashboard/DashboardContext.test.tsx", [[oldSpec("api", "dashboardApi"), "@/modules/b2c/dashboard/dashboardApi"]]],
+  ["src/tests/unit/refactor/dashboardRefreshSignal.test.tsx", [[oldSpec("api", "dashboardApi"), "@/modules/b2c/dashboard/dashboardApi"]]],
 ];
 const esc = (p: string) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 // a hoisted vi.mock (not vi.doMock: SidebarAndShellByRole doMocks the old paths for the legacy InstitutionShell, which still imports them)
@@ -246,7 +246,8 @@ describe("b2c/app-shell layout move (AB#3806): test mocks follow the leaves", ()
   it("no test that runs the real dashboard context vi.mocks an old path the context no longer loads", () => {
     // a test runs the real context when it imports it (any of the 3 paths) and does not vi.mock that path
     const CONTEXT_PATHS = ["@/contexts/DashboardContext", CONTEXT_DOOR, CONTEXT_LEAF_SPEC];
-    const BYPASSED = ["@/api/dashboardApi", "@/lib/logger", oldSpec("types", "dashboard.types")];
+    // the dashboardApi old-path bridge was deleted in Stage 5 D6b (AB#3995): a mock of it is a vacuous mock, caught by stage5DeletedMocks.test.ts
+    const BYPASSED = ["@/lib/logger", oldSpec("types", "dashboard.types")];
     const walk = (dir: string): string[] =>
       readdirSync(join(process.cwd(), dir)).flatMap((n) => {
         const rel = `${dir}/${n}`;

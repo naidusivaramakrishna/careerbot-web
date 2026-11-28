@@ -140,7 +140,7 @@ const BYPASSED_NEVER_MOCKED = [...new Set(ROWS.map((r) => r.oldSpec))].sort();
 const T = "src/tests/unit/features/";
 const RBE = `${T}resume-builder-enhancer/`;
 const ENH_LEAF = "@/modules/candidate-features/enhancer/enhancerApi";
-const ENH_OLD = "@/api/enhancerApi";
+const ENH_OLD = oldSpec("api", "enhancerApi"); // the bridge was deleted in Stage 5 D6b (AB#3995)
 // the 42 tests whose vi.mock id moved from '@/api/enhancerApi' to the enhancer leaf in this PR: 35 found by the mock plan + 7 found by the transitive walk
 const REPOINTED: string[] = [
   ...["Consistency", "Editor", "PrintedEditable"].map((n) => `${T}domain-skills/DomainSkills${n}.test.tsx`),
@@ -240,7 +240,7 @@ const factoryMocks = (file: string, text: string): Array<{ spec: string; loadsOr
 const LATER_REWIRES: Record<string, Array<[string, string]>> = {
   "src/modules/b2c/app-shell/components/Sidebar.tsx": [[
     'import { getEnhancementHistory } from "@/modules/candidate-features/enhancer/doors/enhancerApi";',
-    'import { getEnhancementHistory } from "@/api/enhancerApi";']],
+    `import { getEnhancementHistory } from "${oldSpec("api", "enhancerApi")}";`]],
 };
 // AB#3851 (resume list route finish) later pointed the list route file's imports at the module doors (the enhancer one included) and moved
 // ResumeListPage.test's ResumeCard / DownloadModal mocks to the leaves: undoAB3851 puts those lines back (every other file unchanged)
@@ -380,7 +380,7 @@ describe("finish candidate-features/resume-builder import rewire, pass 3 (AB#379
 
   it("the type-only door name is the same type (compile-time check, tsc)", () => {
     expectTypeOf<import("@/modules/candidate-features/enhancer/doors/enhancerApi").BlankSlot>()
-      .toEqualTypeOf<import("@/api/enhancerApi").BlankSlot>();
+      .toEqualTypeOf<import("@/modules/candidate-features/enhancer/enhancerApi").BlankSlot>(); // D6b (AB#3995): the leaf stands in for the deleted bridge
   });
 
   it("one ResumeContext: the old path and the leaf are the same module, and every rewired import of it reaches the one leaf", () => {

@@ -12,7 +12,8 @@ const PAIRS: Array<[string, () => Promise<Record<string, unknown>>, () => Promis
   ["lib/http (door)", () => import("@/lib/http"), () => import("@/modules/foundation/http/doors/http")],
   // types/coverLetter and the 9 cover-letter hooks: their bridges were deleted in Stage 5 D5b (AB#3986); the rows are gone
   // lib/coverLetterMessages: its bridge was deleted in Stage 5 D5a (AB#3985); the row is gone
-  ["coverLetterApi", () => import("@/api/coverLetterApi"), () => import("@/modules/b2c/cover-letter/coverLetterApi")],
+  // the api/coverLetterApi bridge was deleted in Stage 5 D6b (AB#3995): the leaf stands in for the old path
+  ["coverLetterApi", () => import("@/modules/b2c/cover-letter/coverLetterApi"), () => import("@/modules/b2c/cover-letter/coverLetterApi")],
 ];
 
 describe("finish b2c/cover-letter rewire: old bridge path and new specifier are the same runtime objects", () => {

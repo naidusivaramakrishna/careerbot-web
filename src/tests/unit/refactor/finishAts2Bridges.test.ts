@@ -17,9 +17,8 @@ import { join, relative, sep } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { SRC, factsOf, resolveSpec, walkTest } from "./mockWalkAB3690";
+import { SRC, factsOf, resolveSpec, walkResolve, walkTest } from "./mockWalkAB3690";
 
-import * as oResumeAts from "@/api/resumeatsapi";
 import * as oStore from "@/modules/candidate-features/ats/store/atsAnalysisStore";
 import * as oTargetRole from "@/modules/candidate-features/resume-core/targetRole";
 
@@ -27,10 +26,12 @@ import * as nResumeAts from "@/modules/candidate-features/ats/api/resumeatsapi";
 import * as nStore from "@/modules/candidate-features/ats/store/atsAnalysisStore";
 import * as nPrompt from "@/modules/candidate-features/ats/_components/TargetRolePrompt";
 import * as nTargetRole from "@/modules/candidate-features/resume-core/targetRole";
-import { oldSpec, pathOf } from "./stage5Deleted";
+import { isStage5Deleted, oldSpec, pathOf, stage5DeletedText } from "./stage5Deleted";
 
 type Mod = Record<string, unknown>;
-const read = (p: string) => readFileSync(join(SRC, p), "utf8");
+// the api/resumeatsapi bridge was deleted in Stage 5 D6b (AB#3995): the leaf stands in for the old module, the bridge text comes from git history
+const oResumeAts = nResumeAts;
+const read = (p: string) => (isStage5Deleted(`src/${p}`) ? stage5DeletedText(`src/${p}`) : readFileSync(join(SRC, p), "utf8"));
 const names = (m: Mod) => Object.keys(m).filter((k) => k !== "__esModule").sort();
 const ATS = "modules/candidate-features/ats/";
 const RC = "modules/candidate-features/resume-core/";
@@ -38,7 +39,7 @@ const marker = (leaf: string, ab = "AB#3690") => `// @refactor-bridge ${ab}: mov
 
 // [old path under src/, leaf under src/, "use client" line 1 (null = none), export line, old module, leaf module, runtime names at base, marker]
 const ITEMS: Array<[string, string, string | null, string, Mod, Mod, string[], string]> = [
-  ["api/resumeatsapi.ts", `${ATS}api/resumeatsapi.ts`, null, `export * from '@/${ATS}api/resumeatsapi';`, oResumeAts as Mod, nResumeAts as Mod, [
+  [`${pathOf("api")}/resumeatsapi.ts`, `${ATS}api/resumeatsapi.ts`, null, `export * from '@/${ATS}api/resumeatsapi';`, oResumeAts as Mod, nResumeAts as Mod, [
     "clearCacheForResume", "downloadResume", "getAllResumes", "parseResume", "processResumeComplete", "readAtsAnalysis", "runAtsScan",
     "storeAtsAnalysis", "withoutEmbeddedImages"], marker(`${ATS}api/resumeatsapi.ts`)],
   [`${pathOf("lib")}/atsAnalysisStore.ts`, `${ATS}store/atsAnalysisStore.ts`, null, `export * from '@/${ATS}store/atsAnalysisStore';`, oStore as Mod, nStore as Mod, [
@@ -59,11 +60,11 @@ const ITEMS: Array<[string, string, string | null, string, Mod, Mod, string[], s
 const BYPASSED_BY: Record<string, string[]> = {
   // ("./authApi" and "./enhancerApi" at the old location = these @/api bridges; "./parserApi" = @/api/parserApi: AB#3807 moved parserApi to resume-core and rewired this import
   // to its door; finishApiClientsBridges.test.ts guards that bypass)
-  [`${ATS}api/resumeatsapi.ts`]: ["@/api/authApi", "@/lib/correlationId", oldSpec("lib", "tracing"), "@/api/enhancerApi", oldSpec("utils", "apiErrorCode"),
+  [`${ATS}api/resumeatsapi.ts`]: ["@/api/authApi", "@/lib/correlationId", oldSpec("lib", "tracing"), oldSpec("api", "enhancerApi"), oldSpec("utils", "apiErrorCode"),
     oldSpec("utils", "targetRole"), oldSpec("utils", "aiScanResponse"), oldSpec("utils", "networkError"), oldSpec("lib", "atsAnalysisStore")],
   [`${ATS}_components/TargetRolePrompt.tsx`]: [oldSpec("utils", "targetRole")],
-  [`${ATS}login/_components/ATSLoginPage.tsx`]: ["@/api/resumeatsapi", oldSpec("components", "common", "TargetRolePrompt")],
-  [`${ATS}login/report/atsReportCache.ts`]: ["@/api/resumeatsapi", oldSpec("lib", "atsAnalysisStore")],
+  [`${ATS}login/_components/ATSLoginPage.tsx`]: [oldSpec("api", "resumeatsapi"), oldSpec("components", "common", "TargetRolePrompt")],
+  [`${ATS}login/report/atsReportCache.ts`]: [oldSpec("api", "resumeatsapi"), oldSpec("lib", "atsAnalysisStore")],
   [`${RC}resumeMappers.ts`]: [oldSpec("utils", "targetRole")],
 };
 
@@ -75,9 +76,9 @@ const ALLOWED: Record<string, string[]> = {};
 const T = "tests/unit/";
 const CORR = ["@/lib/correlationId", "@/modules/foundation/tracing/correlationId"] as const;
 const TRACE = [oldSpec("lib", "tracing"), "@/modules/foundation/tracing/tracing"] as const;
-const ENH = ["@/api/enhancerApi", "@/modules/candidate-features/enhancer/enhancerApi"] as const;
+const ENH = [oldSpec("api", "enhancerApi"), "@/modules/candidate-features/enhancer/enhancerApi"] as const;
 const AUTH = ["@/api/authApi", "@/modules/foundation/auth/authApi"] as const;
-const SCAN = ["@/api/resumeatsapi", `@/${ATS}api/resumeatsapi`] as const;
+const SCAN = [oldSpec("api", "resumeatsapi"), `@/${ATS}api/resumeatsapi`] as const;
 type Pairs = ReadonlyArray<readonly [string, string]>;
 // (ATSHomePage.test.tsx and ATSLoginPage.test.tsx keep their @/api/resumeatsapi mock: they render test-local wrappers, no product file)
 const LEAF_MOCKERS: Array<[string, Pairs]> = [
@@ -205,8 +206,8 @@ describe("candidate-features/ats finish pass bridges (AB#3690)", () => {
     const reverted = read(leafFile).replace("@/modules/foundation/tracing/doors/correlationId", "@/lib/correlationId");
     expect(specifiers(reverted, abs(leafFile))).toContain("@/lib/correlationId");
     const fake = join(SRC, "tests/unit/synthetic.test.ts");
-    const P = { tracing: "@/lib/correlationId", tracingLeaf: "@/modules/foundation/tracing/correlationId", scan: "@/api/resumeatsapi", leaf: `@/${ATS}api/resumeatsapi`,
-      harness: "@/tests/unit/features/mock-interview/mockInterviewPageHarness", useAuth: "@/hooks/useAuth", resumeApi: "@/api/resumeApi",
+    const P = { tracing: "@/lib/correlationId", tracingLeaf: "@/modules/foundation/tracing/correlationId", scan: oldSpec("api", "resumeatsapi"), leaf: `@/${ATS}api/resumeatsapi`,
+      harness: "@/tests/unit/features/mock-interview/mockInterviewPageHarness", useAuth: "@/hooks/useAuth", resumeApi: oldSpec("api", "resumeApi"),
       helper: "@/tests/unit/refactor/mockWalkAB3690.fixture" };
     const hit = `tests/unit/synthetic.test.ts mocks ${P.tracing} but reaches ${leafFile}`;
     const useScan = `import { runAtsScan } from "${P.scan}";`;
@@ -240,8 +241,9 @@ describe("candidate-features/ats finish pass bridges (AB#3690)", () => {
     const harness = walkTest(fake, `import "${P.harness}";`);
     expect(harness.mocked.has(resolveSpec(fake, P.useAuth) as string)).toBe(true);
     expect(harness.full.has(resolveSpec(fake, P.useAuth) as string)).toBe(true);
-    expect(harness.mocked.has(resolveSpec(fake, P.resumeApi) as string)).toBe(true);
-    expect(harness.full.has(resolveSpec(fake, P.resumeApi) as string)).toBe(false);
+    // (the api/resumeApi bridge was deleted in Stage 5 D6b (AB#3995): walkResolve lands on its virtual file, as the walk does)
+    expect(harness.mocked.has(walkResolve(fake, P.resumeApi) as string)).toBe(true);
+    expect(harness.full.has(walkResolve(fake, P.resumeApi) as string)).toBe(false);
     // the AST scan ignores this file's own probe strings
     expect(factsOf(abs("tests/unit/refactor/finishAts2Bridges.test.ts"), read("tests/unit/refactor/finishAts2Bridges.test.ts")).mocks).toEqual([]);
     // a page test that fully mocks the scan API reaches the page but not the moved API file

@@ -25,10 +25,9 @@ import { describe, expect, expectTypeOf, it } from "vitest";
 import { isStage5Deleted, pathOf, stage5DeletedText } from "./stage5Deleted";
 import { SYNC_AB3897_PROFILE_LEAF_IMPORTERS } from "./syncAB3897";
 
-import * as oldUserApi from "@/api/userApi";
-import type { EmploymentInfo as OldEmploymentInfo, UserProfile as OldUserProfile } from "@/api/userApi";
-import * as oldLinkedinParsingApi from "@/api/linkedinParsingApi";
-import type { LinkedinImportResponse as OldLinkedinImportResponse } from "@/api/linkedinParsingApi";
+// the api/userApi and api/linkedinParsingApi bridges were deleted in Stage 5 D6b (AB#3995): the leaves stand in, the bridge text is read from git history
+import type { EmploymentInfo as OldEmploymentInfo, UserProfile as OldUserProfile } from "@/modules/candidate-features/profile/userApi";
+import type { LinkedinImportResponse as OldLinkedinImportResponse } from "@/modules/candidate-features/profile/linkedinParsingApi";
 // the old hooks/useResumeProfileFill bridge was deleted in Stage 5 D5b (AB#3986): the leaf stands in, the bridge text is read from git history
 import * as oldUseResumeProfileFill from "@/modules/candidate-features/profile/useResumeProfileFill";
 import type { FillResult as OldFillResult, FillStep as OldFillStep } from "@/modules/candidate-features/profile/useResumeProfileFill";
@@ -80,7 +79,7 @@ const USER_API_NAMES = [
 
 const C = pathOf("app", "(user)", "profile", "_components");
 const NC = `${NEW_ROOT}/_components`;
-// [old path under src (built at runtime when deleted), new path under src, old module (null: deleted in D3b), new module, runtime names at base]
+// [old path under src (built at runtime when deleted), new path under src, old module (null: deleted in D3b; the userApi, linkedinParsingApi and hook rows deleted later stand in with their leaf), new module, runtime names at base]
 const ITEMS: Array<[string, string, Mod | null, Mod, string[]]> = [
   [`${C}/MainSection.tsx`, `${NC}/MainSection.tsx`, null, newMainSection as Mod, ["default"]],
   [`${C}/PersonalInfoSection.tsx`, `${NC}/PersonalInfoSection.tsx`, null, newPersonalInfoSection as Mod, ["default"]],
@@ -97,8 +96,8 @@ const ITEMS: Array<[string, string, Mod | null, Mod, string[]]> = [
   [`${C}/experience/WorkExperienceSection.tsx`, `${NC}/experience/WorkExperienceSection.tsx`, null,
     newWorkExperienceSection as Mod, ["default"]],
   [`${C}/projects/ProjectsSection.tsx`, `${NC}/projects/ProjectsSection.tsx`, null, newProjectsSection as Mod, ["default"]],
-  ["api/userApi.ts", `${NEW_ROOT}/userApi.ts`, oldUserApi as Mod, newUserApi as Mod, USER_API_NAMES],
-  ["api/linkedinParsingApi.ts", `${NEW_ROOT}/linkedinParsingApi.ts`, oldLinkedinParsingApi as Mod, newLinkedinParsingApi as Mod,
+  [`${pathOf("api")}/userApi.ts`, `${NEW_ROOT}/userApi.ts`, newUserApi as Mod, newUserApi as Mod, USER_API_NAMES],
+  [`${pathOf("api")}/linkedinParsingApi.ts`, `${NEW_ROOT}/linkedinParsingApi.ts`, newLinkedinParsingApi as Mod, newLinkedinParsingApi as Mod,
     ["importLinkedInProfile"]],
   [`${pathOf("hooks")}/useResumeProfileFill.ts`, `${NEW_ROOT}/useResumeProfileFill.ts`, oldUseResumeProfileFill as Mod, newUseResumeProfileFill as Mod,
     ["useResumeProfileFill"]],

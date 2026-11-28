@@ -1,6 +1,6 @@
 /**
  * Stage 3 finish b2c/support-chat (AB#3440): pure moves into src/modules/b2c/support-chat/ (owner 2026-11-19 "2 yes"):
- * - src/api/chatbotApi.ts -> support-chat/chatbotApi.ts (support chat + ticket API client; the session HTTP client
+ * - the api/ chatbotApi bridge -> support-chat/chatbotApi.ts (support chat + ticket API client; the session HTTP client
  *   @/lib/http and @/api/authApi it uses stay where they are; AB#3807 later pointed its chatbotAuth import at the
  *   foundation/session/doors/chatbotAuth door)
  * - src/app/(ai)/chatbot/_components/ChatApp.tsx + ChatApp.css -> support-chat/components/ (the chatbot UI)
@@ -19,8 +19,7 @@ import { join } from "node:path";
 
 import { describe, expect, expectTypeOf, it } from "vitest";
 
-import * as oldChatbotApi from "@/api/chatbotApi";
-import type { SupportTicket as OldSupportTicket, ChatSessionSummary as OldChatSessionSummary } from "@/api/chatbotApi";
+import type { SupportTicket as OldSupportTicket, ChatSessionSummary as OldChatSessionSummary } from "@/modules/b2c/support-chat/chatbotApi"; // the api/chatbotApi bridge was deleted in Stage 5 D6b (AB#3995): the leaf stands in
 
 import * as supportChat from "@/modules/b2c/support-chat";
 import * as movedChatbotApi from "@/modules/b2c/support-chat/chatbotApi";
@@ -29,6 +28,8 @@ import * as movedChatApp from "@/modules/b2c/support-chat/components/ChatApp";
 import type { Message, ChatSession } from "@/modules/b2c/support-chat/components/ChatApp";
 
 type Mod = Record<string, unknown>;
+
+const oldChatbotApi = movedChatbotApi;
 
 const names = (m: Mod) => Object.keys(m).sort();
 const AB = "AB#3440";
@@ -81,7 +82,7 @@ describe("b2c support-chat finish bridges (AB#3440)", () => {
   });
 
   it("chatbotApi bridge: marker, export * + default from its own leaf only", () => {
-    const lines = read("src/api/chatbotApi.ts").trim().split("\n");
+    const lines = stage5DeletedText(`${pathOf("src", "api")}/chatbotApi.ts`).trim().split("\n"); // deleted in D6b: text from git history
     expect(lines).toEqual([
       `// @refactor-bridge ${AB}: moved to src/modules/b2c/support-chat/chatbotApi.ts - delete in Stage 5`,
       "export * from '@/modules/b2c/support-chat/chatbotApi';",

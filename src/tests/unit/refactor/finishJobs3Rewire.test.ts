@@ -19,8 +19,7 @@ import { dirname, join, relative, resolve, sep } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import * as oldJobsApi from "@/api/jobsApi";
-import * as newJobsApi from "@/modules/b2c/jobs/jobsApi";
+import * as newJobsApi from "@/modules/candidate-features/resume-core/jobsApi"; // the api/jobsApi and b2c/jobs/jobsApi bridges were deleted in Stage 5 D6b (AB#3995): the leaf stands in
 import * as oldJobTracking from "@/utils/jobTracking";
 import * as newJobTracking from "@/modules/b2c/jobs/jobTracking";
 import * as oldHttp from "@/lib/http";
@@ -33,20 +32,24 @@ import * as doorLandingNavbar from "@/modules/b2c/marketing/doors/LandingNavbar"
 import * as doorLandingFooter from "@/modules/b2c/marketing/doors/LandingFooter";
 import * as oldUseAuth from "@/hooks/useAuth";
 import * as doorUseAuth from "@/modules/foundation/session-ui/doors/useAuth";
-import * as oldInsightsApi from "@/api/insightsApi";
 import * as doorInsightsApi from "@/modules/b2c/dashboard/doors/insightsApi";
 import * as oldLogger from "@/lib/logger";
 import * as newLogger from "@/modules/foundation/logger";
-import { oldSpec, stage5DeletedText } from "./stage5Deleted";
+import { oldSpec, pathOf, stage5DeletedText } from "./stage5Deleted";
 
 type Mod = Record<string, unknown>;
+// the api/jobsApi and api/insightsApi bridges were deleted in Stage 5 D6b (AB#3995): the old specifiers and paths are built at runtime
+const JOBS_API_OLD = oldSpec("api", "jobsApi");
+const INSIGHTS_API_OLD = oldSpec("api", "insightsApi");
+const JOBS_API_P = pathOf("api", "jobsApi");
+const INSIGHTS_API_P = pathOf("api", "insightsApi");
 const SRC = join(process.cwd(), "src");
 const JOBS_ROOT = join(SRC, "modules/b2c/jobs");
 const read = (p: string) => readFileSync(join(JOBS_ROOT, p), "utf8");
 
 // [old specifier, old module, new module, names the rewritten files import from it]
 const SAME: Array<[string, Mod, Mod, string[]]> = [
-  ["@/api/jobsApi", oldJobsApi as Mod, newJobsApi as Mod, ["getJobById"]],
+  [JOBS_API_OLD, newJobsApi as Mod, newJobsApi as Mod, ["getJobById"]],
   ["@/utils/jobTracking", oldJobTracking as Mod, newJobTracking as Mod,
     ["getApplicationHistory", "getSavedJobs", "removeApplication", "removeSavedJob"]],
   // AB#3494 split doors
@@ -56,7 +59,7 @@ const SAME: Array<[string, Mod, Mod, string[]]> = [
   ["@/components/SignUpModal", oldSignUpModal as Mod, doorSignUpModal as Mod, ["default"]],
   ["@/hooks/useAuth", oldUseAuth as Mod, doorUseAuth as Mod, ["useAuth"]],
   // AB#3655 finish b2c/jobs rewire
-  ["@/api/insightsApi", oldInsightsApi as Mod, doorInsightsApi as Mod, ["getMatchExplanation", "getTrendingSkills", "default"]],
+  [INSIGHTS_API_OLD, doorInsightsApi as Mod, doorInsightsApi as Mod, ["getMatchExplanation", "getTrendingSkills", "default"]],
   ["@/lib/logger", oldLogger as Mod, newLogger as Mod, ["default"]],
 ];
 
@@ -96,7 +99,7 @@ const REWRITTEN: Array<[string, string]> = [
 // vi.mock / doMock / importActual of such a path in a test that reaches the consumer (directly or through any chain of imports,
 // e.g. a route page) would silently stop replacing what the consumer loads.
 const CONSUMERS: Array<[string, string[]]> = [
-  ["modules/b2c/jobs/tracker/_components/JobTracker", ["api/jobsApi", "utils/jobTracking", "hooks/useCurrentUserId", "utils/validators"]],
+  ["modules/b2c/jobs/tracker/_components/JobTracker", [JOBS_API_P, "utils/jobTracking", "hooks/useCurrentUserId", "utils/validators"]],
   // AB#3869: + api/premiumApi (the b2c/billing door now)
   ["modules/b2c/jobs/fixResumeForJob", ["utils/jobIdHelper", "utils/jobmatchSession", "api/premiumApi"]],
   ["modules/b2c/jobs/job-cards/MatchAnalysisModal", ["api/premiumApi"]],
@@ -111,15 +114,15 @@ const CONSUMERS: Array<[string, string[]]> = [
   // would no longer replace what these consumers load
   ["modules/b2c/jobs/components/JobsContents", ["app/(jobs)/jobslogin/_components/sidebar/JobList", "app/(jobs)/jobslogin/_components/sidebar/JobsRightSidebar", "app/(jobs)/jobslogin/_components/chat/NancyChat",
     "app/(jobs)/jobslogin/_components/JobsFilterSidebar", "app/(jobs)/jobslogin/_components/JobDetailsInline", "app/(jobs)/jobslogin/_components/Pagination", "app/(jobs)/jobslogin/_components/JobsTabs", "app/(jobs)/jobslogin/_components/JobSkeleton", "app/(jobs)/jobslogin/_components/filters/filterConstants",
-    "app/(jobs)/jobslogin/_components/utils/jobFilterUtils", "app/(jobs)/jobslogin/_components/utils/smartMatchError", "api/jobsApi", "utils/jobTracking", "utils/jobIdHelper", "hooks/useCurrentUserId", "lib/logger"]],
-  ["modules/b2c/jobs/components/JobDetailsInline", ["app/(jobs)/jobslogin/_components/job-cards/ApplicationModal", "utils/validators", "utils/jobTracking", "utils/jobApplication", "hooks/useCurrentUserId", "api/insightsApi"]],
+    "app/(jobs)/jobslogin/_components/utils/jobFilterUtils", "app/(jobs)/jobslogin/_components/utils/smartMatchError", JOBS_API_P, "utils/jobTracking", "utils/jobIdHelper", "hooks/useCurrentUserId", "lib/logger"]],
+  ["modules/b2c/jobs/components/JobDetailsInline", ["app/(jobs)/jobslogin/_components/job-cards/ApplicationModal", "utils/validators", "utils/jobTracking", "utils/jobApplication", "hooks/useCurrentUserId", INSIGHTS_API_P]],
   ["modules/b2c/jobs/components/JobsFilterSidebar", ["app/(jobs)/jobslogin/_components/filters/filterConstants", "app/(jobs)/jobslogin/_components/utils/jobFilterUtils"]],
   ["modules/b2c/jobs/job-cards/JobCard", ["app/(jobs)/jobslogin/_components/job-cards/ApplicationModal", "app/(jobs)/jobslogin/_components/job-cards/JobPreviewModal",
-    "app/(jobs)/jobslogin/_components/job-cards/ResumeCustomizePrompt", "app/(jobs)/jobslogin/_components/utils/matchBand", "app/(jobs)/jobslogin/_components/utils/fixResumeForJob", "utils/jobTracking", "utils/jobApplication", "api/insightsApi", "hooks/useCurrentUserId", "utils/validators"]],
+    "app/(jobs)/jobslogin/_components/job-cards/ResumeCustomizePrompt", "app/(jobs)/jobslogin/_components/utils/matchBand", "app/(jobs)/jobslogin/_components/utils/fixResumeForJob", "utils/jobTracking", "utils/jobApplication", INSIGHTS_API_P, "hooks/useCurrentUserId", "utils/validators"]],
   ["modules/b2c/jobs/job-cards/JobPreviewModal", ["app/(jobs)/jobslogin/_components/utils/matchBand", "utils/validators"]],
-  ["modules/b2c/jobs/chat/NancyChat", ["app/(jobs)/jobslogin/_components/chat/NancyGuideModal", "api/jobsApi"]],
+  ["modules/b2c/jobs/chat/NancyChat", ["app/(jobs)/jobslogin/_components/chat/NancyGuideModal", JOBS_API_P]],
   // AB#3655 finish b2c/jobs rewire: old paths these consumers no longer load (merged into the entries above, one entry per consumer)
-  ["modules/b2c/jobs/sidebar/TrendingSkillsCard", ["api/insightsApi"]],
+  ["modules/b2c/jobs/sidebar/TrendingSkillsCard", [INSIGHTS_API_P]],
   ["modules/b2c/jobs/sidebar/JobList", ["app/(jobs)/jobslogin/_components/job-cards/JobCard"]],
   ["modules/b2c/jobs/sidebar/JobsRightSidebar", ["app/(jobs)/jobslogin/_components/sidebar/TopPickCard", "app/(jobs)/jobslogin/_components/sidebar/TrendingSkillsCard"]],
   ["modules/b2c/jobs/home/JobsHomePage",
@@ -382,10 +385,10 @@ describe("b2c/jobs import rewire (AB#3489)", () => {
 
   it("the bypass list has one entry per consumer, and keeps the earlier checks of the four files extended in AB#3655", () => {
     expect(DUPLICATE_CONSUMERS).toEqual([]);
-    expect(CONSUMERS.find(([k]) => k === "modules/b2c/jobs/tracker/_components/JobTracker")?.[1]).toEqual(["api/jobsApi", "utils/jobTracking", "hooks/useCurrentUserId", "utils/validators"]);
+    expect(CONSUMERS.find(([k]) => k === "modules/b2c/jobs/tracker/_components/JobTracker")?.[1]).toEqual([JOBS_API_P, "utils/jobTracking", "hooks/useCurrentUserId", "utils/validators"]);
     const of = (c: string) => CONSUMERS.find(([k]) => k === c)?.[1] ?? [];
     expect(of("modules/b2c/jobs/components/JobsContents")).toEqual(expect.arrayContaining(["app/(jobs)/jobslogin/_components/sidebar/JobList", "lib/logger"]));
-    expect(of("modules/b2c/jobs/components/JobDetailsInline")).toEqual(expect.arrayContaining(["app/(jobs)/jobslogin/_components/job-cards/ApplicationModal", "api/insightsApi"]));
+    expect(of("modules/b2c/jobs/components/JobDetailsInline")).toEqual(expect.arrayContaining(["app/(jobs)/jobslogin/_components/job-cards/ApplicationModal", INSIGHTS_API_P]));
     expect(of("modules/b2c/jobs/job-cards/JobCard")).toEqual(expect.arrayContaining(["app/(jobs)/jobslogin/_components/utils/matchBand", "utils/validators"]));
     expect(of("modules/b2c/jobs/job-cards/JobPreviewModal")).toEqual(expect.arrayContaining(["app/(jobs)/jobslogin/_components/utils/matchBand", "utils/validators"]));
   });
@@ -430,8 +433,8 @@ describe("b2c/jobs import rewire (AB#3489)", () => {
     expect(hits(plant("a.test.tsx", `import T from ${q}@/modules/b2c/jobs/tracker/_components/JobTracker${q};`, "@/utils/jobTracking")))
       .toEqual(["src/tests/unit/zzSelfCheck/a.test.tsx: mocks @/utils/jobTracking"]);
     // transitive: the /tracker route page reaches the module JobTracker through the planted bridge
-    expect(hits(plant("b.test.tsx", `import Page from ${q}@/app/(jobs)/tracker/page${q};`, "@/api/jobsApi")))
-      .toEqual(["src/tests/unit/zzSelfCheck/b.test.tsx: mocks @/api/jobsApi"]);
+    expect(hits(plant("b.test.tsx", `import Page from ${q}@/app/(jobs)/tracker/page${q};`, JOBS_API_OLD)))
+      .toEqual([`src/tests/unit/zzSelfCheck/b.test.tsx: mocks ${JOBS_API_OLD}`]);
     // relative, dynamic import with extension, in a .js test
     expect(hits(plant("c.test.js", `const m = await import(${q}../../../modules/b2c/jobs/fixResumeForJob.ts${q});`, oldSpec("utils", "jobIdHelper"))))
       .toEqual(["src/tests/unit/zzSelfCheck/c.test.js: mocks @/utils/jobIdHelper"]);
@@ -441,39 +444,39 @@ describe("b2c/jobs import rewire (AB#3489)", () => {
     // call forms the regex does not parse: a comment inside the call, a computed member, a specifier held in a const
     const tracker = `import T from ${q}@/modules/b2c/jobs/tracker/_components/JobTracker${q};`;
     for (const [name, text] of [
-      ["g.test.tsx", `${tracker}\nvi.mock(/* legacy */ ${q}@/api/jobsApi${q}, () => ({}));\n`],
-      ["h.test.tsx", `${tracker}\nvi[${q}mock${q}](${q}@/api/jobsApi${q}, () => ({}));\n`],
-      ["i.test.tsx", `${tracker}\nconst P = ${q}@/api/jobsApi${q};\nvi.mock(P, () => ({}));\n`],
+      ["g.test.tsx", `${tracker}\nvi.mock(/* legacy */ ${q}${JOBS_API_OLD}${q}, () => ({}));\n`],
+      ["h.test.tsx", `${tracker}\nvi[${q}mock${q}](${q}${JOBS_API_OLD}${q}, () => ({}));\n`],
+      ["i.test.tsx", `${tracker}\nconst P = ${q}${JOBS_API_OLD}${q};\nvi.mock(P, () => ({}));\n`],
     ]) {
-      const expected = [`src/tests/unit/zzSelfCheck/${name}: mocks @/api/jobsApi`];
+      const expected = [`src/tests/unit/zzSelfCheck/${name}: mocks ${JOBS_API_OLD}`];
       if (name === "i.test.tsx") expected.push(`src/tests/unit/zzSelfCheck/${name}: non-literal mock id in a test that loads a rewired consumer`);
       expect(hits(new Map([[join(dir, name), `import { vi } from ${q}vitest${q};\n${text}`]]))).toEqual(expected);
     }
     // comments inside import( / require( calls do not hide the edge; a URL inside a string is not taken for a comment
     expect(hits(new Map([[join(dir, "k.test.tsx"), `import { vi } from ${q}vitest${q};\nconst u = ${q}http://x//y${q};\n` +
-      `await import(/* route */ ${q}@/app/(jobs)/tracker/page${q});\nvi.mock(${q}@/api/jobsApi${q}, () => ({}));\n`]])))
-      .toEqual(["src/tests/unit/zzSelfCheck/k.test.tsx: mocks @/api/jobsApi"]);
+      `await import(/* route */ ${q}@/app/(jobs)/tracker/page${q});\nvi.mock(${q}${JOBS_API_OLD}${q}, () => ({}));\n`]])))
+      .toEqual([`src/tests/unit/zzSelfCheck/k.test.tsx: mocks ${JOBS_API_OLD}`]);
     expect(hits(new Map([[join(dir, "l.test.cjs"), `const vi = require(${q}vitest${q}).vi;\n` +
       `require(// route\n  ${q}../../../modules/b2c/jobs/fixResumeForJob${q});\nvi.doMock(${q}@/utils/jobIdHelper${q});\n`]])))
       .toEqual(["src/tests/unit/zzSelfCheck/l.test.cjs: mocks @/utils/jobIdHelper"]);
     // the mock sits in a shared helper the test imports next to the consumer
     expect(hits(new Map([
-      [join(dir, "mockJobsApi.ts"), `import { vi } from ${q}vitest${q};\nvi.mock(${q}@/api/jobsApi${q}, () => ({}));\n`],
+      [join(dir, "mockJobsApi.ts"), `import { vi } from ${q}vitest${q};\nvi.mock(${q}${JOBS_API_OLD}${q}, () => ({}));\n`],
       [join(dir, "m.test.tsx"), `import ${q}./mockJobsApi${q};\nimport Page from ${q}@/app/(jobs)/tracker/page${q};\nvoid Page;\n`],
-    ]))).toEqual(["src/tests/unit/zzSelfCheck/m.test.tsx: mocks @/api/jobsApi"]);
+    ]))).toEqual([`src/tests/unit/zzSelfCheck/m.test.tsx: mocks ${JOBS_API_OLD}`]);
     // an import of the old path itself (no mock) is not flagged
     expect(hits(new Map([[join(dir, "j.test.tsx"),
-      `import { vi } from ${q}vitest${q};\n${tracker}\nimport { getJobById } from ${q}@/api/jobsApi${q};\nvi.mock(${q}@/lib/logger${q});\n`]]))).toEqual([]);
-    // per consumer: fixResumeForJob does not bypass @/api/jobsApi, and an unrelated import reaches no consumer
-    expect(hits(plant("e.test.tsx", `import { runFixResumeForJob } from ${q}@/modules/b2c/jobs/fixResumeForJob${q};`, "@/api/jobsApi"))).toEqual([]);
+      `import { vi } from ${q}vitest${q};\n${tracker}\nimport { getJobById } from ${q}${JOBS_API_OLD}${q};\nvi.mock(${q}@/lib/logger${q});\n`]]))).toEqual([]);
+    // per consumer: fixResumeForJob does not bypass the api/jobsApi path, and an unrelated import reaches no consumer
+    expect(hits(plant("e.test.tsx", `import { runFixResumeForJob } from ${q}@/modules/b2c/jobs/fixResumeForJob${q};`, JOBS_API_OLD))).toEqual([]);
     expect(hits(plant("f.test.tsx", `import x from ${q}@/utils/targetRole${q};`, "@/utils/jobTracking"))).toEqual([]);
     // a runtime-composed mock id in a test that loads a consumer is reported; literal ids elsewhere are not
     expect(hits(new Map([[join(dir, "o.test.tsx"), `import { vi } from ${q}vitest${q};\nconst apiRoot = ${q}@/api${q};\n` +
       "vi.doMock(`${apiRoot}/jobsApi`, () => ({}));\n" + `await import(${q}@/app/(jobs)/tracker/page${q});\n`]])))
       .toEqual(["src/tests/unit/zzSelfCheck/o.test.tsx: non-literal mock id in a test that loads a rewired consumer"]);
-    expect(hits(new Map([[join(dir, "q.test.tsx"), `import { vi } from ${q}vitest${q};\nconst id = ${q}@/api/jobsApi${q};\n` +
+    expect(hits(new Map([[join(dir, "q.test.tsx"), `import { vi } from ${q}vitest${q};\nconst id = ${q}${JOBS_API_OLD}${q};\n` +
       `vi[${q}doMock${q}](id);\nimport Page from ${q}@/app/(jobs)/tracker/page${q};\n`]]))).toEqual([
-      "src/tests/unit/zzSelfCheck/q.test.tsx: mocks @/api/jobsApi",
+      `src/tests/unit/zzSelfCheck/q.test.tsx: mocks ${JOBS_API_OLD}`,
       "src/tests/unit/zzSelfCheck/q.test.tsx: non-literal mock id in a test that loads a rewired consumer",
     ]);
     // AB#3504 fixture shape (resume-builder part 1-4 bridge tests): a regex literal holding quotes and a backtick, then mock-call
@@ -520,17 +523,17 @@ describe("b2c/jobs import rewire (AB#3489)", () => {
       `const id = ${q}@/lib/logger${q};\nconst half = 4 / 2; vi.mock(id); const r = half / 1;\n`]])))
       .toEqual(["src/tests/unit/zzSelfCheck/v.test.tsx: non-literal mock id in a test that loads a rewired consumer"]);
     // the consumer loaded through vi.importActual (typed) next to an old-path mock
-    expect(hits(new Map([[join(dir, "s.test.tsx"), `import { vi } from ${q}vitest${q};\nvi.mock(${q}@/api/jobsApi${q}, () => ({}));\n` +
+    expect(hits(new Map([[join(dir, "s.test.tsx"), `import { vi } from ${q}vitest${q};\nvi.mock(${q}${JOBS_API_OLD}${q}, () => ({}));\n` +
       `const t = await vi.importActual<typeof import(${q}x${q})>(${q}@/modules/b2c/jobs/tracker/_components/JobTracker${q});\n`]])))
-      .toEqual(["src/tests/unit/zzSelfCheck/s.test.tsx: mocks @/api/jobsApi"]);
+      .toEqual([`src/tests/unit/zzSelfCheck/s.test.tsx: mocks ${JOBS_API_OLD}`]);
     expect(hits(new Map([[join(dir, "p.test.tsx"), `import { vi } from ${q}vitest${q};\nconst id = ${q}@/lib/logger${q};\n` +
       `vi.mock(id);\nimport x from ${q}@/utils/targetRole${q};\n`]]))).toEqual([]);
     expect(hits(new Map([[join(dir, "r.test.tsx"), `import { vi } from ${q}vitest${q};\n` +
       "vi.mock(`@/lib/logger`);\n" + `import Page from ${q}@/app/(jobs)/tracker/page${q};\n`]]))).toEqual([]);
     const exts = ["js", "jsx", "mjs", "cjs", "mjsx", "cjsx", "ts", "tsx", "mts", "cts", "mtsx", "ctsx"];
     expect(exts.every((e) => CODE_EXT.test(`a.test.${e}`) && TEST_FILE.test(`a.test.${e}`))).toBe(true);
-    expect(hits(plant("n.test.mtsx", `import Page from ${q}@/app/(jobs)/tracker/page${q};`, "@/api/jobsApi")))
-      .toEqual(["src/tests/unit/zzSelfCheck/n.test.mtsx: mocks @/api/jobsApi"]);
+    expect(hits(plant("n.test.mtsx", `import Page from ${q}@/app/(jobs)/tracker/page${q};`, JOBS_API_OLD)))
+      .toEqual([`src/tests/unit/zzSelfCheck/n.test.mtsx: mocks ${JOBS_API_OLD}`]);
   });
 
   it("the import scan sees aliases, deep module paths, re-exports, dynamic and side-effect imports, relative escapes (self-check)", () => {

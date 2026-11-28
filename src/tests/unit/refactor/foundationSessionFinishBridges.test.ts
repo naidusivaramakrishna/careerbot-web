@@ -17,7 +17,8 @@ import { describe, expect, it, vi } from "vitest";
 
 import { pathOf } from "./stage5Deleted";
 
-import * as oldChatbotAuth from "@/api/chatbotAuth";
+// the src/api/chatbotAuth bridge was deleted in Stage 5 D6b (AB#3995): the leaf stands in
+import * as oldChatbotAuth from "@/modules/foundation/session/chatbotAuth";
 import * as oldSignUpModal from "@/components/SignUpModal";
 // the OTPVerificationInput, VerificationRecovery and EmailVerificationBanner bridges were deleted in Stage 5 D6a (AB#3994): the leaves stand in
 import * as oldOTPVerificationInput from "@/modules/foundation/session-ui/OTPVerificationInput";
@@ -39,7 +40,7 @@ const names = (m: Mod) => Object.keys(m).sort();
 
 // [old file, old module, new module, base runtime names, moved leaf, client bridge?]
 const OLD: Array<[string, Mod, Mod, string[], string, boolean]> = [
-  ["api/chatbotAuth.ts", oldChatbotAuth as Mod, newChatbotAuth as Mod,
+  [`${pathOf("api")}/chatbotAuth.ts`, oldChatbotAuth as Mod, newChatbotAuth as Mod,
     ["canGuestAnswer", "classifyQuery", "createLoginPrompt", "default", "getAuthRequiredMessage", "isEndpointAuthenticated", "isUserAuthenticated"],
     "session/chatbotAuth", false],
   ["components/SignUpModal.tsx", oldSignUpModal as Mod, newSignUpModal as Mod, ["default"], "session-ui/SignUpModal", true],
@@ -139,8 +140,8 @@ describe("foundation/session finish bridges (AB#3443)", () => {
       }
     };
     walk(SRC);
+    // (the src/api/chatbotAuth bridge, which imported the leaf, was deleted in Stage 5 D6b, AB#3995)
     expect(importers.sort()).toEqual([
-      "api/chatbotAuth.ts",
       // the shared chat UI of #656 (off by default); its tests mock the chatbotAuth leaf, which the door re-exports
       "modules/b2c/assistant/AssistantPage.tsx",
       "modules/b2c/assistant/AssistantWidget.tsx",
@@ -163,10 +164,11 @@ describe("foundation/session finish bridges (AB#3443)", () => {
     }
   });
 
+  // D6b (AB#3995): the old path is deleted; the split door (what the old bridge's importers moved to) stands in for it
   it("cold import, new path first: one chatbotAuth module instance", async () => {
     vi.resetModules();
     const fresh = (await import("@/modules/foundation/session/chatbotAuth")) as Mod;
-    const legacy = (await import("@/api/chatbotAuth")) as Mod;
+    const legacy = (await import("@/modules/foundation/session/doors/chatbotAuth")) as Mod;
     expect(legacy.default).toBe(fresh.default);
     expect(legacy.classifyQuery).toBe(fresh.classifyQuery);
   });
@@ -187,7 +189,7 @@ describe("foundation/session finish bridges (AB#3443)", () => {
 
   it("cold import, legacy path first: one chatbotAuth module instance", async () => {
     vi.resetModules();
-    const legacy = (await import("@/api/chatbotAuth")) as Mod;
+    const legacy = (await import("@/modules/foundation/session/doors/chatbotAuth")) as Mod;
     const fresh = (await import("@/modules/foundation/session/chatbotAuth")) as Mod;
     expect(legacy.default).toBe(fresh.default);
     expect(legacy.classifyQuery).toBe(fresh.classifyQuery);

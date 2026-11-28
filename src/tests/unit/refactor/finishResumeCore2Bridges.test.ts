@@ -14,10 +14,6 @@ import { dirname, join, normalize } from "node:path";
 
 import { describe, expect, expectTypeOf, it } from "vitest";
 
-import * as oldLayoutOptions from "@/api/layoutOptions";
-import * as oldResumeApi from "@/api/resumeApi";
-import * as oldResumeParsingApi from "@/api/resumeParsingApi";
-import * as oldSuggestionApi from "@/api/suggestionGenerationApi";
 import * as oldUseCatalogues from "@/modules/candidate-features/resume-core/hooks/useCatalogues";
 import * as oldUseHasParsedResume from "@/modules/candidate-features/resume-core/hooks/useHasParsedResume";
 import * as oldUseLatestParsedResume from "@/modules/candidate-features/resume-core/hooks/useLatestParsedResume";
@@ -27,7 +23,7 @@ import * as oldStructureNames from "@/modules/candidate-features/resume-core/str
 import * as oldResumeMappers from "@/modules/candidate-features/resume-core/resumeMappers";
 import * as oldSectionRouter from "@/modules/candidate-features/resume-core/sectionRouter";
 import * as legacyInstitutionResource from "@/hooks/useInstitutionResource";
-import type { LayoutOptions as OldLayoutOptions } from "@/api/layoutOptions";
+import type { LayoutOptions as OldLayoutOptions } from "@/modules/candidate-features/resume-core/layoutOptions"; // the 4 api/ bridges were deleted in Stage 5 D6b (AB#3995): the leaves stand in
 import type {
   AutoSaveResumeResponse as OldAutoSave,
   BuilderScoreResponse as OldBuilderScore,
@@ -37,9 +33,9 @@ import type {
   TemplateResponse as OldTemplateResponse,
   TemplatesResponse as OldTemplatesResponse,
   TriggerScoreResponse as OldTriggerScore,
-} from "@/api/resumeApi";
-import type { ResumeExtractResponse as OldExtract, ParseWarning as OldParseWarning } from "@/api/resumeParsingApi";
-import type { AIContentType as OldAIContentType } from "@/api/suggestionGenerationApi";
+} from "@/modules/candidate-features/resume-core/resumeApi";
+import type { ResumeExtractResponse as OldExtract, ParseWarning as OldParseWarning } from "@/modules/candidate-features/resume-core/resumeParsingApi";
+import type { AIContentType as OldAIContentType } from "@/modules/candidate-features/resume-core/suggestionGenerationApi";
 import type { CatalogueConfig as OldCatalogueConfig, CataloguesResponse as OldCataloguesResponse } from "@/modules/candidate-features/resume-core/hooks/useCatalogues";
 import type { UseHasParsedResumeResult as OldHasResult } from "@/modules/candidate-features/resume-core/hooks/useHasParsedResume";
 import type { UseLatestParsedResumeResult as OldLatestResult } from "@/modules/candidate-features/resume-core/hooks/useLatestParsedResume";
@@ -89,6 +85,12 @@ import type { SectionRoute as NewSectionRoute } from "@/modules/candidate-featur
 
 type Mod = Record<string, unknown>;
 
+// the 4 api/ bridges were deleted in Stage 5 D6b (AB#3995): the leaves stand in for the old modules, their text comes from git history
+const oldLayoutOptions = newLayoutOptions;
+const oldResumeApi = newResumeApi;
+const oldResumeParsingApi = newResumeParsingApi;
+const oldSuggestionApi = newSuggestionApi;
+
 // the 2 components/templates bridges were deleted in Stage 5 D6a (AB#3994): the leaves stand in for the old modules, their text comes from git history
 const oldRenderer = newRenderer;
 const oldTemplatesIndex = newTemplatesIndex;
@@ -107,11 +109,11 @@ const SQ = "'use client';";
 //  runtime names at base (TypeScript checker, web-s3-resumecore2-exports-base.json), exported type names at base (client bridges name them)]
 type Item = [string, string, string | null, Mod, Mod, string[], string[]];
 const ITEMS: Item[] = [
-  ["api/layoutOptions.ts", `${RC}layoutOptions.ts`, null, oldLayoutOptions as Mod, newLayoutOptions as Mod,
+  [`${pathOf("api")}/layoutOptions.ts`, `${RC}layoutOptions.ts`, null, oldLayoutOptions as Mod, newLayoutOptions as Mod,
     ["MAX_FONT_SIZE_PT", "MIN_FONT_SIZE_PT", "appendLayoutParams", "validFontSize",
       // develop2 (2026-11-26 sync 1126b, AB#3850: develop2 1d4af52b, PR #636) added these exports to the moved file
       "MAX_SECTION_NAME_LENGTH", "MAX_SECTION_TITLES", "MAX_SECTION_TITLE_LENGTH", "appendSectionTitles", "cleanSectionTitle"], []],
-  ["api/resumeApi.ts", `${RC}resumeApi.ts`, null, oldResumeApi as Mod, newResumeApi as Mod, [
+  [`${pathOf("api")}/resumeApi.ts`, `${RC}resumeApi.ts`, null, oldResumeApi as Mod, newResumeApi as Mod, [
     "addSkillToCategory", "applyCatalogueToEnhancedResume", "applyCatalogueToResume", "applyTemplateToResume", "autoSaveResume",
     "createResumeFromParsed", "createResumeWithAuth", "deleteResumeSection", "deleteResumeSectionItem", "deleteSkillById", "deleteSkillCategory",
     "downloadResume", "getAllResumes", "getAllResumesUnified", "getBuilderScore", "getCompletedResumes", "getDefaultTemplate", "getDraftResumes",
@@ -120,8 +122,8 @@ const ITEMS: Item[] = [
     "triggerScoreCalculation", "updateResume",
     // develop2 (2026-11-23 sync, AB#3593: develop2 269cc04a, PRs #558-#562) added these exports to the moved file
     "applyBuilderScoreFix", "getBuilderScoreSuggestions"], []],
-  ["api/resumeParsingApi.ts", `${RC}resumeParsingApi.ts`, null, oldResumeParsingApi as Mod, newResumeParsingApi as Mod, ["extractResume"], []],
-  ["api/suggestionGenerationApi.ts", `${RC}suggestionGenerationApi.ts`, null, oldSuggestionApi as Mod, newSuggestionApi as Mod,
+  [`${pathOf("api")}/resumeParsingApi.ts`, `${RC}resumeParsingApi.ts`, null, oldResumeParsingApi as Mod, newResumeParsingApi as Mod, ["extractResume"], []],
+  [`${pathOf("api")}/suggestionGenerationApi.ts`, `${RC}suggestionGenerationApi.ts`, null, oldSuggestionApi as Mod, newSuggestionApi as Mod,
     ["generateAIDescription"], []],
   [`${pathOf("components")}/templates/TemplatePreviewRenderer.tsx`, `${RC}components/templates/TemplatePreviewRenderer.tsx`, DQ,
     oldRenderer as Mod, newRenderer as Mod, ["default"], []],
@@ -155,7 +157,7 @@ const RELATIVE: Record<string, string[]> = {
   [`${RC}components/templates/index.ts`]: ["./TemplatePreviewRenderer"],
   [`${RC}hooks/useStructureNames.ts`]: ["../structureNames", "./useInstitutionResource"],
   // AB#3802: coverLetterResume moved into this module, ResumeSchemaVersion type moved to ./resumeSchemaVersion
-  // AB#3837: ../resumeApi replaces the @/api/resumeApi self-bridge
+  // AB#3837: ../resumeApi replaces the api/ resumeApi self-bridge
   [`${RC}hooks/useHasParsedResume.ts`]: ["../resumeApi", "../coverLetterResume"],
   [`${RC}hooks/useLatestParsedResume.ts`]: ["../resumeApi", "../coverLetterResume", "../resumeSchemaVersion"],
 };
@@ -171,9 +173,9 @@ const SHIMS: Array<[string, string, Mod, Mod]> = [
 // path): a vi.mock of one of these would silently stop replacing what the moved files load
 // AB#3635: useStructureNames now imports ../structureNames directly, so a vi.mock of the old bridge @/lib/structureNames would no longer reach it
 // AB#3644 pass 2: also the old paths of leaves the moved files now reach directly (no test mocks any of them; the shared '@/lib/http', '@/lib/logger',
-// '@/api/userApi', '@/api/resumeApi' are mocked by many unrelated tests, so tests that exercise the moved files mock the leaf paths instead, see finishResumeCoreRewire.test.ts)
+// the api/userApi and api/resumeApi bridges (deleted in Stage 5 D6b) were mocked by many unrelated tests, so tests that exercise the moved files mock the leaf paths instead, see finishResumeCoreRewire.test.ts)
 const BYPASSED_NEVER_MOCKED = [
-  "@/api/layoutOptions", oldSpec("components", "templates", "TemplatePreviewRenderer"), oldSpec("lib", "structureNames"),
+  oldSpec("api", "layoutOptions"), oldSpec("components", "templates", "TemplatePreviewRenderer"), oldSpec("lib", "structureNames"),
   oldSpec("utils", "blankEntries"), oldSpec("utils", "educationPersistence"),
   oldSpec("app", "(resume)", "builder", "creation", "_utils", "customSectionIdentity"),
 ];
@@ -324,10 +326,10 @@ describe("candidate-features/resume-core remaining files bridges (AB#3480)", () 
     expect(mockCall(p).test(`vi.mock("@/modules/candidate-features/resume-core/layoutOptions")`)).toBe(false);
     expect(mockCall(p).test(`vi.mock("${p}X")`)).toBe(false);
     // the guard resolves relative specifiers too
-    expect(resolveSpec("src/api/__tests__/x.test.ts", "../layoutOptions")).toBe("src/api/layoutOptions");
+    expect(resolveSpec("src/api/__tests__/x.test.ts", "../layoutOptions")).toBe(`${pathOf("src", "api")}/layoutOptions`);
     expect(resolveSpec("src/tests/unit/x.test.ts", "../../components/templates/TemplatePreviewRenderer.tsx")).toBe(
       `${pathOf("src", "components")}/templates/TemplatePreviewRenderer`);
-    expect(resolveSpec("src/tests/unit/x.test.ts", "@/api/layoutOptions")).toBe("src/api/layoutOptions");
+    expect(resolveSpec("src/tests/unit/x.test.ts", oldSpec("api", "layoutOptions"))).toBe(`${pathOf("src", "api")}/layoutOptions`);
     expect(resolveSpec("src/tests/unit/x.test.ts", "react")).toBeNull();
   });
 

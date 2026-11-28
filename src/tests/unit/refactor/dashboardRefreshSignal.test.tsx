@@ -23,7 +23,7 @@ import { useDashboardRefresh } from "@/modules/foundation/dashboard-refresh/door
 import * as door from "@/modules/foundation/dashboard-refresh/doors/dashboardRefresh";
 import * as frontDoor from "@/modules/foundation/dashboard-refresh";
 import * as leaf from "@/modules/foundation/dashboard-refresh/DashboardRefreshContext";
-import { getDashboardSummary } from "@/api/dashboardApi";
+import { getDashboardSummary } from "@/modules/b2c/dashboard/dashboardApi"; // the api/dashboardApi bridge was deleted in Stage 5 D6b (AB#3995): the leaf (mocked below) stands in
 import type { DashboardSummary } from "@/modules/b2c/dashboard/dashboard.types";
 
 vi.mock("@/modules/b2c/dashboard/dashboardApi", () => ({ getDashboardSummary: vi.fn() }));

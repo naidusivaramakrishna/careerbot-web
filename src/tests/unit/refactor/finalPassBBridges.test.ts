@@ -28,7 +28,7 @@ import { SRC, factsOf, resolveSpec, walkResolve, walkTest } from "./mockWalkAB36
 import { isStage5Deleted, stage5DeletedText } from "./stage5Deleted";
 import { undoSyncAB3897 } from "./syncAB3897";
 
-import * as oJobsApi from "@/api/jobsApi";
+import * as oJobsApi from "@/modules/candidate-features/resume-core/jobsApi"; // the 2 jobsApi bridges (api/ and b2c/jobs/) were deleted in Stage 5 D6b (AB#3995): the leaf stands in
 import * as dJobsApi from "@/modules/candidate-features/resume-core/doors/jobsApi";
 import * as oAccountChange from "@/lib/accountChange";
 import * as dAccountChange from "@/modules/foundation/session/doors/accountChange";
@@ -41,7 +41,7 @@ import * as oAuthApi from "@/api/authApi";
 import * as dAuthApi from "@/modules/foundation/auth/doors/authApi";
 import * as fAuth from "@/modules/foundation/auth";
 import * as dIsAuthenticated from "@/modules/foundation/auth/doors/isAuthenticated";
-import type * as OldJobs from "@/api/jobsApi";
+import type * as OldJobs from "@/modules/candidate-features/resume-core/jobsApi";
 import type * as DoorJobs from "@/modules/candidate-features/resume-core/doors/jobsApi";
 
 type Mod = Record<string, unknown>;
