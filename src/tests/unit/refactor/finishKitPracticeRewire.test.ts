@@ -14,7 +14,7 @@ import * as oldVideo from "@/modules/assessment-runner/kit/VideoRecordingContext
 import * as doorVideo from "@/modules/assessment-runner/kit/doors/VideoRecordingContext";
 import * as oldHttp from "@/modules/foundation/http/http"; // the lib/http bridge was deleted in Stage 5 K-pay-2 (AB#4001): the leaf stands in
 import * as doorHttp from "@/modules/foundation/http/doors/http";
-import oldLogger from "@/lib/logger";
+import oldLogger from "@/modules/foundation/logger/logger"; // the lib/logger bridge was deleted in Stage 5 S2 (AB#4009): the leaf stands in
 import newLogger from "@/modules/foundation/logger";
 import * as oldConsts from "@/modules/candidate-features/practice/mockTestConstants";
 import * as newConsts from "@/modules/candidate-features/practice/mockTestConstants";

@@ -14,7 +14,7 @@ import { dirname, join, relative, resolve, sep } from "node:path";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
-import * as oldLogger from "@/lib/logger";
+import * as oldLogger from "@/modules/foundation/logger/logger"; // the lib/logger bridge was deleted in Stage 5 S2 (AB#4009): the leaf stands in
 import * as doorLogger from "@/modules/foundation/logger/doors/logger";
 import * as oldHttp from "@/modules/foundation/http/http"; // the lib/http bridge was deleted in Stage 5 K-pay-2 (AB#4001): the leaf stands in
 import * as doorHttp from "@/modules/foundation/http/doors/http";
@@ -39,6 +39,8 @@ const OLD_DASH = oldSpec("api", "dashboardApi");
 const OLD_TABS = oldSpec("components", "common", "Tabs");
 const OLD_DASH_CTX = oldSpec("contexts", "DashboardContext");
 const OLD_USER_REL = ["..", "..", "..", "..", "api", "userApi"].join("/");
+// deleted in Stage 5 S2 (AB#4009): built at runtime (old-path gate G2)
+const OLD_LOG = oldSpec("lib", "logger");
 const SRC = join(process.cwd(), "src");
 const PROFILE = join(SRC, "modules/candidate-features/profile");
 const CODE_EXT = /\.[cm]?[jt]sx?$/;
@@ -57,7 +59,7 @@ const USER_API_NAMES = [
 
 // [old specifier, old module, new module, runtime names the rewired consumers use]
 const SAME: Array<[string, Mod, Mod, string[]]> = [
-  ["@/lib/logger", oldLogger as Mod, doorLogger as Mod, ["logger", "default"]],
+  [OLD_LOG, oldLogger as Mod, doorLogger as Mod, ["logger", "default"]],
   [oldSpec("lib", "http"), oldHttp as Mod, doorHttp as Mod, ["default"]],
   [OLD_TABS, oldTabs as Mod, doorTabs as Mod, ["default"]],
   // utils/formatDate and utils/parseWarnings: their bridges were deleted in Stage 5 D5b (AB#3986); the old-path rows are gone
@@ -151,34 +153,34 @@ const REWRITTEN: Array<[string, string, string]> = [
   ["_components/projects/ProjectsForm.tsx", oldSpec("app", "(resume)", "builder", "creation", "_components", "editor", "AISuggestions"), `import AISuggestions from "@/modules/candidate-features/resume-builder/doors/AISuggestions";`],
   ["_components/projects/ProjectsForm.tsx", oldSpec("app", "(resume)", "builder", "creation", "_components", "editor", "InlineEditorContext"), `import { InlineEditorContext } from "@/modules/candidate-features/resume-builder/doors/InlineEditorContext";`],
   ["_components/projects/ProjectsForm.tsx", oldSpec("components", "common", "Richtexteditor"), `import RichTextEditor from "@/modules/foundation/ui/doors/Richtexteditor";`],
-  ["userApi.ts", "@/lib/logger", `import logger from '@/modules/foundation/logger/doors/logger';`],
+  ["userApi.ts", OLD_LOG,`import logger from '@/modules/foundation/logger/doors/logger';`],
   ["useResumeProfileFill.ts", OLD_RP,'import { extractResume } from "@/modules/candidate-features/resume-core/doors/resumeParsingApi";'],
   ["useResumeProfileFill.ts", oldSpec("app", "(user)", "profile", "_utils", "resumeMapper"), 'import { mapResumeToProfile } from "./_utils/resumeMapper";'],
   ["useResumeProfileFill.ts", OLD_USER,'} from "./userApi";'],
   ["useResumeProfileFill.ts", oldSpec("utils", "parseWarnings"), 'import { notifyOcrOutOfTime } from "@/modules/candidate-features/resume-core/doors/parseWarnings";'],
   ["linkedinParsingApi.ts", oldSpec("lib", "http"), 'import httpClient from "@/modules/foundation/http/doors/http";'],
-  ["linkedinParsingApi.ts", "@/lib/logger", `import logger from "${L}";`],
+  ["linkedinParsingApi.ts", OLD_LOG,`import logger from "${L}";`],
   ["_utils/education-normalizer.ts", oldSpec("utils", "education-data"), 'import { degrees, streams } from "../education-data";'],
   ["_utils/autoFillHelper.ts", OLD_USER,'} from "../userApi";'],
   ["_utils/resumeMapper.ts", OLD_RP,"import { ResumeExtractResponse, ContactField, SocialLinkField, TechnicalSkillItem, CertificationItem } from '@/modules/candidate-features/resume-core/doors/resumeParsingApi';"],
-  ["_utils/resumeMapper.ts", "@/lib/logger", `import { logger } from '${L}';`],
+  ["_utils/resumeMapper.ts", OLD_LOG,`import { logger } from '${L}';`],
   ["_utils/resumeMapper.ts", oldSpec("lib", "bulletPoints"), "import { bulletPointsToHtmlList } from '../bulletPoints';"],
   ["_types/ProfileData.ts", OLD_USER,'import { EmploymentInfo } from "../userApi";'],
-  ["_components/RightSection.tsx", "@/lib/logger", `import { logger } from "${L}";`],
+  ["_components/RightSection.tsx", OLD_LOG,`import { logger } from "${L}";`],
   ["_components/RightSection.tsx", OLD_USER,'} from "../userApi";'],
   ["_components/RightSection.tsx", OLD_RP,'import { ResumeExtractResponse, extractResume } from "@/modules/candidate-features/resume-core/doors/resumeParsingApi";'],
   ["_components/RightSection.tsx", oldSpec("utils", "parseWarnings"), 'import { notifyOcrOutOfTime } from "@/modules/candidate-features/resume-core/doors/parseWarnings";'],
   ["_components/SkillsSection.tsx", OLD_USER,"import { getSkills, deleteSkill, Skill } from '../userApi';"],
-  ["_components/SkillsSection.tsx", "@/lib/logger", `import logger from '${L}';`],
+  ["_components/SkillsSection.tsx", OLD_LOG,`import logger from '${L}';`],
   ["_components/ResumeSection.tsx", OLD_USER,"import { uploadResume, getResume, deleteResume, ResumeResponse, ResumeUploadResponse, ResumeDeleteResponse } from '../userApi';"],
-  ["_components/ResumeSection.tsx", "@/lib/logger", `import logger from '${L}';`],
+  ["_components/ResumeSection.tsx", OLD_LOG,`import logger from '${L}';`],
   ["_components/PersonalInfoSection.tsx", OLD_USER,"import { updateProfile } from '../userApi';"],
-  ["_components/PersonalInfoSection.tsx", "@/lib/logger", `import { logger } from '${L}';`],
+  ["_components/PersonalInfoSection.tsx", OLD_LOG,`import { logger } from '${L}';`],
   ["_components/ConfirmDeleteModal.tsx", oldSpec("components", "common", "Modal"), 'import Modal from "@/modules/foundation/ui/doors/Modal";'],
   ["_components/ProfilePreview.tsx", "@/modules/foundation/utils/formatDate", "import { formatDateRange } from '@/modules/foundation/utils/doors/formatDate';"],
   ["_components/ProfileTabs.tsx", OLD_TABS, 'import Tabs from "@/modules/foundation/ui/doors/Tabs";'],
   ["_components/MainSection.tsx", OLD_USER,"import { getProfile, getProfilePicture, uploadProfilePicture, deleteProfilePicture, UserProfile, getEducation, getExperience, getSkills, getEmploymentInfo, getProjects, Skill } from '../userApi';"],
-  ["_components/MainSection.tsx", "@/lib/logger", `import { logger } from '${L}';`],
+  ["_components/MainSection.tsx", OLD_LOG,`import { logger } from '${L}';`],
   ["_components/experience/ExperienceList.tsx", OLD_USER,'import { Experience } from "../../userApi";'],
   ["_components/experience/ExperienceCard.tsx", oldSpec("utils", "formatDate"), 'import { formatDateRange } from "@/modules/foundation/utils/doors/formatDate";'],
   ["_components/experience/ExperienceCard.tsx", OLD_USER,'import { Experience } from "../../userApi";'],
@@ -270,7 +272,7 @@ for (const [f, old] of REWRITTEN) {
 // [file under src, old specifier]. Registered here so the bypass guard below sweeps every test for an old-path mock that would now miss
 // them, and so their door / relative route to a retargeted leaf (the logger) is not counted as a new exposure.
 const OUTSIDE_REWRITTEN: Array<[string, string]> = [
-  ["modules/b2c/dashboard/DashboardContext.tsx", "@/lib/logger"],
+  ["modules/b2c/dashboard/DashboardContext.tsx", OLD_LOG],
   ["modules/b2c/dashboard/DashboardContext.tsx", OLD_DASH],
   ["modules/b2c/dashboard/DashboardContext.tsx", oldSpec("types", "dashboard.types")],
   ["modules/b2c/app-shell/components/Sidebar.tsx", OLD_DASH_CTX],
@@ -328,7 +330,7 @@ const RETARGETED: Array<[string, string[]]> = [
 const LEAVES: Array<[string, string]> = [
   [U, OLD_USER],
   [RP, OLD_RP],
-  [LG, "@/lib/logger"],
+  [LG, OLD_LOG],
   ["modules/foundation/ui/Modal.tsx", oldSpec("components", "common", "Modal")],
   ["modules/foundation/ui/MultiSelectAutocomplete.tsx", oldSpec("components", "common", "MultiSelectAutocomplete")],
 ];
@@ -424,7 +426,7 @@ describe("finish pass candidate-features/profile import rewire (AB#3664)", () =>
     expect(bypassed(t, `vi.mock(\`@/api/\${"userApi"}\`, () => ({})); ${consumer}`)).toContain(computed);
     expect(bypassed(t, `const ok = true; if (ok) /['"\`]/u.test("x"); const p = 'a'; vi["doMock"](p); ${consumer}`)).toContain(computed);
     expect(facts(t, "const f = () => /['\"]/u.test(x); vi.mock('@/api/userApi'); vi.doMock(\"@/lib/logger\", () => ({}));").mocks.map((m) => m.id))
-      .toEqual([OLD_USER, "@/lib/logger"]);
+      .toEqual([OLD_USER, OLD_LOG]);
     // a consumer reached transitively is caught too: the dashboard ClientLayout leaf reaches the DashboardContext leaf, which bypasses
     // @/lib/logger (the profile route reached it through the contexts/DashboardContext bridge until Stage 5 K-inst-2, AB#3998, deleted it)
     expect(bypassed(t, "vi.mock('@/lib/logger', () => ({})); import C from '@/modules/b2c/dashboard/components/ClientLayout';").length).toBeGreaterThan(0);

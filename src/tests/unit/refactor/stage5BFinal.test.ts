@@ -93,8 +93,7 @@ const SLOT_BRIDGES: Array<[string, string[], string]> = [
 ];
 const KEPT: Record<string, string> = {
   ...Object.fromEntries(S1_FILES.map((f) => [`${S1}${f}`, "owner hold S1 (resumeGPT tab removal)"])),
-  "src/lib/logger.ts": "owner hold S2 (generate-description route)",
-  "src/lib/observability/withApiMetrics.ts": "owner hold S2 (generate-description route)",
+  // S2 (AB#4009) deleted the generate-description route and with it the last importer of the lib/logger and withApiMetrics bridges
   ...Object.fromEntries(SLOT_BRIDGES.map(([b]) => [b, "college slot registrations (side effect), see (4)"])),
   // (the useStructureNames chain, wall W3, is gone: AB#4008 moved useStructureNames and structureNames to college/institution and deleted both useInstitutionResource bridges)
 };

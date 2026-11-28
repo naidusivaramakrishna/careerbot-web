@@ -32,7 +32,7 @@ import type {
 } from "@/modules/candidate-features/practice/mockInterviewApi"; // the api/mockInterviewApi bridge was deleted in Stage 5 D6b (AB#3995): the practice leaf stands in
 import * as leafTypes from "@/modules/assessment-runner/coding/types";
 import * as leafUi from "@/modules/assessment-runner/coding/ui";
-import * as oldLogger from "@/lib/logger";
+import * as oldLogger from "@/modules/foundation/logger/logger"; // the lib/logger bridge was deleted in Stage 5 S2 (AB#4009): the leaf stands in
 import * as codingTestBarrel from "@/modules/candidate-features/practice/types/codingTest";
 import * as doorTypes from "@/modules/assessment-runner/coding/doors/types";
 import * as doorUi from "@/modules/assessment-runner/coding/doors/ui";

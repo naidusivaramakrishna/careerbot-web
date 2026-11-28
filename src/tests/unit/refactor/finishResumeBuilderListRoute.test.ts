@@ -28,7 +28,7 @@ import { describe, expect, expectTypeOf, it } from "vitest";
 import type { Resume as RouteResume } from "@/app/(resume)/builder/start/list/page";
 import type { Resume as DoorResume } from "@/modules/candidate-features/resume-builder/doors/listPageTypes";
 
-import { factsOf, isTestSide, resolveSpec, walkTest } from "./mockWalkAB3690";
+import { factsOf, isTestSide, resolveSpec, walkResolve, walkTest } from "./mockWalkAB3690";
 import {
   AB3851_RESUME_TYPE, AB3851_ROUTE, AB3851_ROUTE_D2, AB3851_ROUTE_REWIRES, AB3851_ROUTE_TYPE_LINES, AB3851_SHIM, AB3851_SHIM_AFTER,
   AB3851_SHIM_BEFORE, AB3851_TEST, AB3851_TEST_REPOINTS, AB3851_TYPES_DOOR, AB3851_TYPES_LEAF, undoAB3851,
@@ -108,10 +108,11 @@ const ROUTE_ABS = abs(AB3851_ROUTE);
 const isGone = (oldSpec: string): boolean => resolveSpec(abs(AB3851_ROUTE), oldSpec) === null;
 const OLD_FILES = ROWS.filter((r) => !isGone(r.oldSpec)).map((r) => resolveFile(AB3851_ROUTE, r.oldSpec));
 // "<test> mocks <old> and loads the route" for each old path the test (or a running helper) mocks while it loads the route at run time
-const offendersIn = (testFile: string, text: string): string[] => {
+// (`olds`: the revert proof passes an old file deleted in Stage 5, see there)
+const offendersIn = (testFile: string, text: string, olds: string[] = OLD_FILES): string[] => {
   const { reached, mocked, computed } = walkTest(abs(testFile), text);
   if (!reached.has(ROUTE_ABS)) return [];
-  const out = OLD_FILES.filter((f) => mocked.has(abs(f))).map((f) => `${testFile} mocks ${f} and loads ${AB3851_ROUTE}`);
+  const out = olds.filter((f) => mocked.has(abs(f))).map((f) => `${testFile} mocks ${f} and loads ${AB3851_ROUTE}`);
   if (computed) out.push(`${testFile} has a computed vi.mock id and loads ${AB3851_ROUTE}`);
   return out;
 };
@@ -314,16 +315,20 @@ describe("finish candidate-features/resume-builder: the resume list route (AB#38
   it("revert proof: the line pin rejects a reverted row, and the mock walk flags an old-path mock next to the route", () => {
     const r = ROWS.find((x) => x.newSpec.endsWith("/doors/ResumeCard")) as Row;
     expect(() => undoAB3851(AB3851_ROUTE, read(AB3851_ROUTE).replace(r.after, () => r.before))).toThrow(/exactly once/);
-    // the old ResumeCard bridge is deleted (Stage 5 D2c, AB#3972; a mock of a deleted path is banned by the stage5-deleted gate), so the mock walk is proven on a row whose old bridge is still there
-    const live = ROWS.find((x) => !isGone(x.oldSpec)) as Row;
+    // the old ResumeCard bridge is deleted (Stage 5 D2c, AB#3972; a mock of a deleted path is banned by the stage5-deleted gate). Stage 5 S2
+    // (AB#4009) deleted the last old bridge of the 21 rows (lib/logger), so the live list is empty and the mock walk is proven on the logger
+    // row's old file as it ran before the deletion: walkResolve lands the deleted bridge on its virtual path, as the walk itself does
+    expect(OLD_FILES).toEqual([]);
+    const live = ROWS.find((x) => x.newSpec === "@/modules/foundation/logger/doors/logger") as Row;
     const fake = "src/tests/unit/refactor/__fake3851__.test.tsx";
     // ids are interpolated, so the regex mock scans of other guards never read these strings as mocks
     const route = `@/${AB3851_ROUTE.slice("src/".length).replace(/\.tsx$/, "")}`;
-    const oldFile = resolveFile(AB3851_ROUTE, live.oldSpec);
+    const oldFile = rel(walkResolve(ROUTE_ABS, live.oldSpec) as string);
     const text = `import P from '${route}';\n${["vi", `mock('${aliasOf(oldFile)}', () => ({}));`].join(".")}\n`;
-    expect(offendersIn(fake, text)).toEqual([`${fake} mocks ${oldFile} and loads ${AB3851_ROUTE}`]);
-    expect(offendersIn(fake, `import P from '${route}';\n`)).toEqual([]);
+    expect(offendersIn(fake, text, [oldFile])).toEqual([`${fake} mocks ${oldFile} and loads ${AB3851_ROUTE}`]);
+    expect(offendersIn(fake, `import P from '${route}';\n`, [oldFile])).toEqual([]);
     // a leaf mock is fine, and an old-path mock without the route is not this guard's concern
-    expect(offendersIn(fake, `import P from '${route}';\n${["vi", `mock('${LEAF_START}/ResumeCard', () => ({}));`].join(".")}\n`)).toEqual([]);
+    expect(offendersIn(fake, `import P from '${route}';\n${["vi", `mock('${LEAF_START}/ResumeCard', () => ({}));`].join(".")}\n`, [oldFile]))
+      .toEqual([]);
   }, 120_000);
 });

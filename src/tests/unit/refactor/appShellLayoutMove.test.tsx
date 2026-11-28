@@ -249,7 +249,8 @@ describe("b2c/app-shell layout move (AB#3806): test mocks follow the leaves", ()
     // a test runs the real context when it imports it (any of the 3 paths) and does not vi.mock that path
     const CONTEXT_PATHS = [OLD_CTX, CONTEXT_DOOR, CONTEXT_LEAF_SPEC];
     // the dashboardApi old-path bridge was deleted in Stage 5 D6b (AB#3995): a mock of it is a vacuous mock, caught by stage5DeletedMocks.test.ts
-    const BYPASSED = ["@/lib/logger", oldSpec("types", "dashboard.types")];
+    // the lib/logger bridge was deleted in Stage 5 S2 (AB#4009): its specifier is built at runtime (same text)
+    const BYPASSED = [oldSpec("lib", "logger"), oldSpec("types", "dashboard.types")];
     const walk = (dir: string): string[] =>
       readdirSync(join(process.cwd(), dir)).flatMap((n) => {
         const rel = `${dir}/${n}`;

@@ -19,7 +19,7 @@ import { join, relative, sep } from "node:path";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
-import { SRC, factsOf, resolveSpec, walkTest } from "./mockWalkAB3690";
+import { SRC, factsOf, resolveSpec, walkResolve, walkTest } from "./mockWalkAB3690";
 import { SYNC_AB3897_ADDED_NAMES, undoSyncAB3897 } from "./syncAB3897";
 import { isStage5Deleted, oldSpec, pathOf, stage5DeletedText } from "./stage5Deleted";
 
@@ -139,7 +139,7 @@ const BYPASSED_AT_BASE: Record<string, string[]> = {
   "modules/b2c/jobmatch/Overview.tsx": [OLD_PARSER],
   "modules/b2c/jobmatch/analysis/AnalysisContent.tsx": [OLD_PARSER],
   "modules/b2c/jobs/fixResumeForJob.ts": [OLD_PARSER],
-  [`${ADMIN}api/adminTicketApi.ts`]: ["@/lib/logger"],
+  [`${ADMIN}api/adminTicketApi.ts`]: [OLD_LOGGER], // the lib/logger bridge was deleted in Stage 5 S2 (AB#4009)
   ...Object.fromEntries(["staffUtils.ts", "StaffPicker.tsx", "TicketAttachments.tsx", "TicketSearchFilters.tsx", "TicketSummaryCards.tsx",
     "TicketTable.tsx"].map((f) => [`${ADMIN}tickets/_components/${f}`, [OLD_TICKETS]])),
   [`${SC}chatbotApi.ts`]: [OLD_CHAT_AUTH],
@@ -166,7 +166,7 @@ type Pairs = ReadonlyArray<readonly [string, string]>;
 const PARSER = [OLD_PARSER, `@/${RC}parserApi`] as const;
 const TICKETS = [OLD_TICKETS, `@/${ADMIN}api/adminTicketApi`] as const;
 const TICKETS_REL = [OLD_TICKETS, "../../api/adminTicketApi"] as const;
-const LOGGER = ["@/lib/logger", "@/modules/foundation/logger/logger"] as const;
+const LOGGER = [OLD_LOGGER, "@/modules/foundation/logger/logger"] as const;
 const CHAT_API = [OLD_CHAT_API, `@/${SC}chatbotApi`] as const;
 const CHAT_AUTH = [OLD_CHAT_AUTH, "@/modules/foundation/session/chatbotAuth"] as const;
 const USER_API = [OLD_USER_API, "@/modules/candidate-features/profile/userApi"] as const;
@@ -224,12 +224,16 @@ const reached = (testFile: string, text: string): string[] => {
   const watch = new Set(Object.keys(BYPASSED_BY).map(abs));
   return [...walkTest(testFile, text).reached].filter((f) => watch.has(f));
 };
-/** "<test> mocks <old> but reaches <file>" for every bypassed old-path vi.mock / doMock (the test's own or a running helper's). */
-const offendersIn = (testFile: string, text: string): string[] => {
+/**
+ * "<test> mocks <old> but reaches <file>" for every bypassed old-path vi.mock / doMock (the test's own or a running helper's). The revert proof
+ * passes the base map and walkResolve (a deleted bridge lands on its virtual path, as in the walk): Stage 5 S2 (AB#4009) deleted the last old
+ * path of BYPASSED_AT_BASE that still existed (lib/logger), so the scanner is self-checked as it ran before the deletions.
+ */
+const offendersIn = (testFile: string, text: string, by: Record<string, string[]> = BYPASSED_BY, res = resolveSpec): string[] => {
   const { reached: all, mocked, computed } = walkTest(testFile, text);
-  const hit = Object.keys(BYPASSED_BY).filter((f) => all.has(abs(f)));
+  const hit = Object.keys(by).filter((f) => all.has(abs(f)));
   return hit.flatMap((f) => [
-    ...BYPASSED_BY[f].filter((old) => mocked.has(resolveSpec(abs(f), old) as string)).map((old) => `${rel(testFile)} mocks ${old} but reaches ${f}`),
+    ...by[f].filter((old) => mocked.has(res(abs(f), old) as string)).map((old) => `${rel(testFile)} mocks ${old} but reaches ${f}`),
     // a vi.mock whose id is not a literal cannot be checked: report it instead of trusting it
     ...(computed ? [`${rel(testFile)} has a computed vi.mock id and reaches ${f}`] : []),
   ]);
@@ -319,14 +323,18 @@ describe("web API clients to module homes (AB#3807)", () => {
     // Stage 5 D6b (AB#3995): the chatbotAuth old path is a deleted bridge, so the vacuous-mock probe uses the logger old path, which the moved
     // admin ticket client dropped (a mock of a deleted bridge is reported by stage5DeletedMocks.test.ts)
     const useTickets = `import { listAdminTickets } from "@/${ADMIN}api/adminTicketApi";`;
+    // Stage 5 S2 (AB#4009): the logger bridge is deleted too, so these probes run the scanner on the base map with walkResolve
+    const atBase = (text: string) => offendersIn(fake, text, BYPASSED_AT_BASE, walkResolve);
     const vacuous = `vi.mock("${OLD_LOGGER}", () => ({}));\n${useTickets}`;
-    expect(offendersIn(fake, vacuous)).toEqual([`tests/unit/synthetic.test.ts mocks ${OLD_LOGGER} but reaches ${ADMIN}api/adminTicketApi.ts`]);
-    expect(offendersIn(fake, vacuous.replace(OLD_LOGGER, "@/modules/foundation/logger/logger"))).toEqual([]);
+    expect(atBase(vacuous)).toEqual([`tests/unit/synthetic.test.ts mocks ${OLD_LOGGER} but reaches ${ADMIN}api/adminTicketApi.ts`]);
+    expect(atBase(vacuous.replace(OLD_LOGGER, "@/modules/foundation/logger/logger"))).toEqual([]);
+    // the deleted logger old path is filtered out of the live map (stage5DeletedMocks.test.ts reports a mock of it instead)
+    expect(BYPASSED_BY[`${ADMIN}api/adminTicketApi.ts`]).toEqual([]);
     // the old bridge path leads to the moved leaf, so a vacuous mock is caught through the legacy importer too
     const viaBridge = `vi.mock("${OLD_LOGGER}", () => ({}));\nimport { listAdminTickets } from "${OLD_TICKETS}";`;
-    expect(offendersIn(fake, viaBridge)).toEqual([`tests/unit/synthetic.test.ts mocks ${OLD_LOGGER} but reaches ${ADMIN}api/adminTicketApi.ts`]);
+    expect(atBase(viaBridge)).toEqual([`tests/unit/synthetic.test.ts mocks ${OLD_LOGGER} but reaches ${ADMIN}api/adminTicketApi.ts`]);
     // a full mock of the module that imports the dropped path stops the walk; a type-only import loads nothing
-    expect(offendersIn(fake, `vi.mock("@/${ADMIN}api/adminTicketApi", () => ({}));\n${vacuous}`)).toEqual([]);
+    expect(atBase(`vi.mock("@/${ADMIN}api/adminTicketApi", () => ({}));\n${vacuous}`)).toEqual([]);
     expect(reached(fake, `import type { SupportTicket } from "${OLD_CHAT_API}";`)).toEqual([]);
     // a computed vi.mock id is reported, not trusted
     expect(offendersIn(fake, `const id = "${OLD_LOGGER}";\nvi.mock(id, () => ({}));\n${useChat}`))
