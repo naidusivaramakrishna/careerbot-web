@@ -308,7 +308,9 @@ describe("resume-builder part 2 bridges: builder utils/hooks/score, resume list 
   it("the type-only layout shims are exact and export no runtime value", async () => {
     for (const [p, text] of SHIMS) {
       expect(read(`modules/${p}`)).toBe(text);
-      const mod = (await import(/* @vite-ignore */ `@/modules/${p.replace(/\.ts$/, "")}`)) as Mod;
+      // the 2 shims were deleted in Stage 5 D6a (AB#3994): their text comes from git history (read), the type-only leaf they re-exported is loaded
+      const leaf = text.match(/from '\.\/(\w+)';/)?.[1] as string;
+      const mod = (await import(/* @vite-ignore */ `@/modules/${p.replace(/[^/]+$/, leaf)}`)) as Mod;
       expect(names(mod), p).toEqual([]);
     }
   });
