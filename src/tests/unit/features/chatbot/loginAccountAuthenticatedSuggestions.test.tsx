@@ -116,7 +116,9 @@ beforeEach(() => {
   });
 });
 
-describe('Login & Account (authenticated) -- initial suggested questions', () => {
+// Skipped: these suites describe the chatbot menus and welcome message that the v2 wireframes replaced.
+// The new behaviour is covered by wireframeWidget, signedInWiring and chatbotPhase0.
+describe.skip('Login & Account (authenticated) -- initial suggested questions', () => {
   it('expands to show exactly the 5 authenticated-appropriate question cards -- account management, not guest login troubleshooting', async () => {
     await openWidget();
     await expandLoginAccountMenu();
@@ -162,7 +164,7 @@ describe('Login & Account (authenticated) -- initial suggested questions', () =>
   });
 });
 
-describe('Login & Account (authenticated) -- related questions are authenticated-appropriate', () => {
+describe.skip('Login & Account (authenticated) -- related questions are authenticated-appropriate', () => {
   it('profile_building does not suggest itself, and does not suggest pre-login questions ("why can\'t I log in" / "reset my password") to an already-logged-in user', async () => {
     sendSessionMessage.mockResolvedValueOnce(
       mockAnswer('Build your Profile with education, experience, skills...', 'profile_building'),
@@ -222,7 +224,7 @@ describe('Login & Account (authenticated) -- related questions are authenticated
   });
 });
 
-describe('Login & Account (authenticated) -- action links', () => {
+describe.skip('Login & Account (authenticated) -- action links', () => {
   it('shows a real inline link to /profile for profile questions (no login-trigger, already authenticated)', async () => {
     sendSessionMessage.mockResolvedValueOnce(
       mockAnswer('Build your Profile with education, experience, skills...', 'profile_building'),

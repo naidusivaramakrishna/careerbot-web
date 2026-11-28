@@ -138,7 +138,18 @@ describe("foundation/session finish bridges (AB#3443)", () => {
       }
     };
     walk(SRC);
-    expect(importers.sort()).toEqual(["api/chatbotAuth.ts", "modules/b2c/support-chat/chatbotApi.ts", "modules/b2c/support-chat/components/ChatApp.tsx"]);
+    expect(importers.sort()).toEqual([
+      "api/chatbotAuth.ts",
+      // the shared chat UI of #656 (off by default); its tests mock the chatbotAuth leaf, which the door re-exports
+      "modules/b2c/assistant/AssistantPage.tsx",
+      "modules/b2c/assistant/AssistantWidget.tsx",
+      "modules/b2c/assistant/ChatShell.tsx",
+      "modules/b2c/assistant/TicketPanel.tsx",
+      "modules/b2c/assistant/useAccountReset.ts",
+      "modules/b2c/assistant/useNudge.ts",
+      "modules/b2c/support-chat/chatbotApi.ts",
+      "modules/b2c/support-chat/components/ChatApp.tsx",
+    ]);
     // self-check: the pattern sees the door and the leaf, not other session doors
     expect(DOOR.test(`from '@/modules/foundation/session/doors/chatbotAuth';`)).toBe(true);
     expect(DOOR.test(`from "@/modules/foundation/session/chatbotAuth"`)).toBe(true);
