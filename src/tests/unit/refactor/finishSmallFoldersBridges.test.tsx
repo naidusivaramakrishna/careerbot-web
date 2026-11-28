@@ -9,7 +9,8 @@
  * the same error classes for instanceof); each client bridge keeps the directive line of its moved file, names its exports (no `export *`
  * in a client module) and points at its own leaf; exported types are identical at both paths; no test mocks an old path that the moved
  * files now bypass; no product file imports the new leaves directly; the kit, coding and marketing front doors are unchanged.
- * Delete together with the bridges in Stage 5.
+ * Delete together with the bridges in Stage 5. Stage 5 D3b (AB#3977) deleted the 2 blog bridges (BlogChrome, BlogPageClient): they are no longer
+ * loaded; their rows check the moved leaf and read the bridge text from git history.
  */
 import { readFileSync, stage5GitGrep } from "./stage5Undo"; // web Stage 5 (B0): src/ reads come back with the Stage 5 rows put back
 import { dirname, join, normalize } from "node:path";
@@ -18,8 +19,8 @@ import React from "react";
 import { renderHook } from "@testing-library/react";
 import { describe, expect, expectTypeOf, it, vi } from "vitest";
 
-import * as oldBlogChrome from "@/app/blog/_components/BlogChrome";
-import * as oldBlogPageClient from "@/app/blog/_components/BlogPageClient";
+import { isStage5Deleted, oldSpec, pathOf, stage5DeletedText } from "./stage5Deleted";
+
 import * as oldOnboardingModal from "@/components/coding-test/OnboardingModal";
 import * as oldCodingStep from "@/components/interview/CodingStep";
 import * as oldAudioUtils from "@/utils/audioUtils";
@@ -80,18 +81,21 @@ const K = "assessment-runner/kit/";
 const C = "assessment-runner/coding/";
 const M = "b2c/marketing/";
 const read = (p: string) => readFileSync(join(process.cwd(), "src", p), "utf8");
+// the bridge text: a bridge deleted in Stage 5 is read from git history, the others from the work tree
+const bridgeText = (p: string) => (isStage5Deleted(`src/${p}`) ? stage5DeletedText(`src/${p}`) : read(p));
+const BLOG = pathOf("app", "blog", "_components");
 const spec = (leaf: string) => `@/modules/${leaf.replace(/\.tsx?$/, "")}`;
 const marker = (leaf: string) => `// @refactor-bridge ${AB}: moved to src/modules/${leaf} - delete in Stage 5`;
 const SQ = "'use client';";
 const DQ = '"use client";';
 
-// [old path under src/, new leaf under src/modules/, client line 1 (null = no directive -> export *), old module, new module,
+// [old path under src/ (built at runtime when deleted), new leaf under src/modules/, client line 1 (null = no directive -> export *), old module (null: deleted in D3b), new module,
 //  runtime names at base 0c9a544e, exported type names (client bridges re-export them with `export type`)]
-type Item = [string, string, string | null, Mod, Mod, string[], string[]];
+type Item = [string, string, string | null, Mod | null, Mod, string[], string[]];
 const ITEMS: Item[] = [
-  ["app/blog/_components/BlogChrome.tsx", `${M}BlogChrome.tsx`, SQ, oldBlogChrome as Mod, newBlogChrome as Mod,
+  [`${BLOG}/BlogChrome.tsx`, `${M}BlogChrome.tsx`, SQ, null, newBlogChrome as Mod,
     ["default", "useBlogChrome"], []],
-  ["app/blog/_components/BlogPageClient.tsx", `${M}BlogPageClient.tsx`, SQ, oldBlogPageClient as Mod, newBlogPageClient as Mod,
+  [`${BLOG}/BlogPageClient.tsx`, `${M}BlogPageClient.tsx`, SQ, null, newBlogPageClient as Mod,
     ["default"], []],
   ["components/coding-test/OnboardingModal.tsx", `${K}OnboardingModal.tsx`, SQ, oldOnboardingModal as Mod, newOnboardingModal as Mod,
     ["default"], ["OnboardingModalProps"]],
@@ -129,8 +133,8 @@ const RELATIVE: Record<string, string[]> = {
 // old paths that a moved file now bypasses (its relative import reaches the moved sibling or the already-moved real file): a vi.mock of
 // one of these would silently stop replacing what the moved files load
 const BYPASSED_NEVER_MOCKED = [
-  "@/app/blog/_components/BlogChrome",
-  "@/app/blog/_components/ArticleIllustrations",
+  oldSpec("app", "blog", "_components", "BlogChrome"),
+  oldSpec("app", "blog", "_components", "ArticleIllustrations"),
   "@/app/coding-test/_lib/types",
 ];
 
@@ -168,15 +172,17 @@ describe("finish small folders bridges: b2c/marketing blog, assessment-runner ki
     expect(ITEMS).toHaveLength(10);
   });
 
-  it.each(ITEMS)("%s: the old path exports exactly its runtime names at base", (_o, _l, _c, oldMod, _n, expected) => {
-    expect(names(oldMod)).toEqual([...expected].sort());
+  it.each(ITEMS)("%s: the old path exports exactly its runtime names at base (a deleted bridge: the moved leaf does)", (o, _l, _c, oldMod, newMod, expected) => {
+    if (oldMod === null) expect(isStage5Deleted(`src/${o}`)).toBe(true);
+    else expect(names(oldMod)).toEqual([...expected].sort());
+    expect(names(newMod)).toEqual([...expected].sort());
   });
 
   it.each(ITEMS)("%s: every old export is the very same value as the moved leaf's", (_o, _l, _c, oldMod, newMod, expected) => {
     expect(names(newMod)).toEqual([...expected].sort());
     for (const k of expected) {
-      expect(oldMod[k]).toBeDefined();
-      expect(oldMod[k]).toBe(newMod[k]);
+      expect(newMod[k]).toBeDefined();
+      if (oldMod !== null) expect(oldMod[k]).toBe(newMod[k]);
     }
   });
 
@@ -194,28 +200,22 @@ describe("finish small folders bridges: b2c/marketing blog, assessment-runner ki
       expect(firstLine).not.toMatch(/^["']use client["']/);
       lines.push(marker(leaf), `export * from '${s}';`);
     }
-    const bridge = read(oldPath);
+    const bridge = bridgeText(oldPath);
     expect(bridge).toBe(lines.join("\n") + "\n");
     if (line1 !== null) expect(bridge).not.toMatch(/export \*/);
   });
 
-  it("one blog chrome context: the provider from the old path feeds the hook from the new leaf, and vice versa", () => {
+  it("one blog chrome context: the provider feeds the hook of the same module", () => {
     const footerCta = { title: "t", description: "d", href: "/x", label: "l" };
-    const OldChrome = oldBlogChrome.default;
     const NewChrome = newBlogChrome.default;
-    const viaOld = renderHook(() => newBlogChrome.useBlogChrome(), {
-      wrapper: ({ children }) => <OldChrome footerCta={footerCta}>{children}</OldChrome>,
-    });
-    const viaNew = renderHook(() => oldBlogChrome.useBlogChrome(), {
+    const viaNew = renderHook(() => newBlogChrome.useBlogChrome(), {
       wrapper: ({ children }) => <NewChrome footerCta={footerCta}>{children}</NewChrome>,
     });
-    for (const r of [viaOld, viaNew]) {
-      expect(typeof r.result.current.openSignup).toBe("function");
-      expect(typeof r.result.current.openSignin).toBe("function");
-    }
+    expect(typeof viaNew.result.current.openSignup).toBe("function");
+    expect(typeof viaNew.result.current.openSignin).toBe("function");
     // outside the chrome the hook throws (no fallback context)
     const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
-    expect(() => renderHook(() => oldBlogChrome.useBlogChrome())).toThrow(/must be used within <BlogChrome>/);
+    expect(() => renderHook(() => newBlogChrome.useBlogChrome())).toThrow(/must be used within <BlogChrome>/);
     quiet.mockRestore();
   });
 
@@ -282,7 +282,7 @@ describe("finish small folders bridges: b2c/marketing blog, assessment-runner ki
     expect(mockCall(p).test(`vi.mock("@/modules/b2c/marketing/BlogChrome")`)).toBe(false);
     expect(mockCall(p).test(`vi.mock("${p}X")`)).toBe(false);
     // the guard resolves relative specifiers too
-    expect(resolveSpec("src/app/blog/_components/x.test.tsx", "./BlogChrome")).toBe("src/app/blog/_components/BlogChrome");
+    expect(resolveSpec(`src/${BLOG}/x.test.tsx`, "./BlogChrome")).toBe(`src/${BLOG}/BlogChrome`);
     expect(resolveSpec("src/tests/unit/x.test.ts", "../../app/coding-test/_lib/types.ts")).toBe("src/app/coding-test/_lib/types");
     expect(resolveSpec("src/tests/unit/x.test.ts", "react")).toBeNull();
     // and the existing old-path mocks of non-bypassed files are still found (the scan works on real files)
@@ -290,9 +290,11 @@ describe("finish small folders bridges: b2c/marketing blog, assessment-runner ki
   });
 
   it("no product file imports the moved leaves directly (importers keep the old paths)", () => {
-    const leafSpecs = ITEMS.map(([, leaf]) => spec(leaf));
+    // the 2 blog bridges are deleted (Stage 5 D3b), so their leaves are imported directly now; only the live bridges are checked
+    const live = ITEMS.filter(([, , , oldMod]) => oldMod !== null);
+    const leafSpecs = live.map(([, leaf]) => spec(leaf));
     const direct = gitFilesOrNone("-F", ...leafSpecs.flatMap((s) => ["-e", `'${s}'`, "-e", `"${s}"`]), "--", "src")
-      .filter((f) => !f.includes("/tests/") && !ITEMS.some(([oldPath]) => f === `src/${oldPath}`));
+      .filter((f) => !f.includes("/tests/") && !live.some(([oldPath]) => f === `src/${oldPath}`));
     expect(direct).toEqual([]);
   });
 });

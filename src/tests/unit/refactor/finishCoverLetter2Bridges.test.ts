@@ -9,29 +9,21 @@
  * is the very same object as the moved leaf's; each bridge keeps the "use client" line of its moved file, names its exports (no `export *`
  * in a client module) and points at its own leaf; the shims re-export the very same values; no test mocks an old path that the moved files
  * now bypass; no product file imports the new leaves directly; the front doors are unchanged. Delete together with the bridges in Stage 5.
+ * Stage 5 D3b (AB#3977) deleted the 3 cover-letter component bridges (CoverLetterTemplatePreview, CoverLetterView, JDMatchMatrix): they are no
+ * longer loaded; their rows check the moved leaf and read the bridge text from git history.
  */
 import { readFileSync, stage5GitGrep } from "./stage5Undo"; // web Stage 5 (B0): src/ reads come back with the Stage 5 rows put back
 import { join } from "node:path";
 
 import { describe, expect, expectTypeOf, it } from "vitest";
 
+import { isStage5Deleted, oldSpec, pathOf, stage5DeletedText } from "./stage5Deleted";
+
 import * as oldCoverLetterApi from "@/api/coverLetterApi";
-import * as oldTemplatePreview from "@/app/cover-letter/_components/CoverLetterTemplatePreview";
-import * as oldCoverLetterView from "@/app/cover-letter/_components/CoverLetterView";
-import * as oldJDMatchMatrix from "@/app/cover-letter/_components/JDMatchMatrix";
 import * as oldEnhancerApi from "@/api/enhancerApi";
 import * as oldVerifyEnhancedRefresh from "@/utils/verifyEnhancedRefresh";
-import * as oldStatusPill from "@/app/cover-letter/_components/CoverLetterStatusPill";
-import * as oldWarningBanner from "@/app/cover-letter/_components/WarningBanner";
 import * as legacyLayoutOptions from "@/api/layoutOptions";
 import type { CoverLetterApiErrorReason as OldReason, DownloadCoverLetterParams as OldDownloadParams } from "@/api/coverLetterApi";
-import type {
-  CoverLetterPreviewContent as OldPreviewContent,
-  CoverLetterPreviewStyle as OldPreviewStyle,
-  CoverLetterPreviewTemplate as OldPreviewTemplate,
-} from "@/app/cover-letter/_components/CoverLetterTemplatePreview";
-import type { CoverLetterViewProps as OldViewProps, ReviewSuggestion as OldReviewSuggestion } from "@/app/cover-letter/_components/CoverLetterView";
-import type { JDMatchMatrixProps as OldMatrixProps } from "@/app/cover-letter/_components/JDMatchMatrix";
 import type { ApplyFixRequest as OldApplyFix, DeleteFixRequest as OldDeleteFix, EnhanceResumeRequest as OldEnhanceReq } from "@/api/enhancerApi";
 import type { FreshEnhancementVerification as OldVerification } from "@/utils/verifyEnhancedRefresh";
 
@@ -68,6 +60,9 @@ type Mod = Record<string, unknown>;
 const names = (m: Mod) => Object.keys(m).sort();
 const AB = "AB#3478";
 const read = (p: string) => readFileSync(join(process.cwd(), "src", p), "utf8");
+// the bridge text: a bridge deleted in Stage 5 is read from git history, the others from the work tree
+const bridgeText = (p: string) => (isStage5Deleted(`src/${p}`) ? stage5DeletedText(`src/${p}`) : read(p));
+const CLC = pathOf("app", "cover-letter", "_components");
 const spec = (leaf: string) => `@/modules/${leaf.replace(/\.tsx?$/, "")}`;
 const marker = (leaf: string) => `// @refactor-bridge ${AB}: moved to src/modules/${leaf} - delete in Stage 5`;
 const FRONT_DOOR_IMPORT = /from ['"]@\/modules\/(b2c\/cover-letter|candidate-features\/enhancer)['"]/;
@@ -75,21 +70,21 @@ const DQ = '"use client";';
 const CL = "b2c/cover-letter/";
 const EN = "candidate-features/enhancer/";
 
-// [old path under src/, new leaf under src/modules/, client line 1 (null = no directive -> export *), old module, new module,
+// [old path under src/ (built at runtime when deleted), new leaf under src/modules/, client line 1 (null = no directive -> export *), old module (null: deleted in D3b), new module,
 //  runtime names at base (TypeScript checker), exported type names at base (client bridges name them)]
-type Item = [string, string, string | null, Mod, Mod, string[], string[]];
+type Item = [string, string, string | null, Mod | null, Mod, string[], string[]];
 const ITEMS: Item[] = [
   ["api/coverLetterApi.ts", `${CL}coverLetterApi.ts`, null, oldCoverLetterApi as Mod, newCoverLetterApi as Mod, [
     "CoverLetterApiError", "deleteCoverLetter", "downloadCoverLetter", "generateCoverLetter", "getCoverLetter",
     "getCoverLetterGenerationProgress", "getDefaultCoverLetterResume", "getDefaultCoverLetterTemplate", "listCoverLetterResumeOptions",
     "listCoverLetterTemplates", "listCoverLetters", "setDefaultCoverLetterResume", "setDefaultCoverLetterTemplate", "updateCoverLetter"], []],
-  ["app/cover-letter/_components/CoverLetterTemplatePreview.tsx", `${CL}components/CoverLetterTemplatePreview.tsx`, DQ,
-    oldTemplatePreview as Mod, newTemplatePreview as Mod, ["CoverLetterTemplatePreview", "CoverLetterTemplatePreviewModal"],
+  [`${CLC}/CoverLetterTemplatePreview.tsx`, `${CL}components/CoverLetterTemplatePreview.tsx`, DQ,
+    null, newTemplatePreview as Mod, ["CoverLetterTemplatePreview", "CoverLetterTemplatePreviewModal"],
     ["CoverLetterPreviewContent", "CoverLetterPreviewStyle", "CoverLetterPreviewTemplate"]],
-  ["app/cover-letter/_components/CoverLetterView.tsx", `${CL}components/CoverLetterView.tsx`, DQ,
-    oldCoverLetterView as Mod, newCoverLetterView as Mod, ["default", "getTopSuggestions"], ["CoverLetterViewProps", "ReviewSuggestion"]],
-  ["app/cover-letter/_components/JDMatchMatrix.tsx", `${CL}components/JDMatchMatrix.tsx`, DQ,
-    oldJDMatchMatrix as Mod, newJDMatchMatrix as Mod, ["default"], ["JDMatchMatrixProps"]],
+  [`${CLC}/CoverLetterView.tsx`, `${CL}components/CoverLetterView.tsx`, DQ,
+    null, newCoverLetterView as Mod, ["default", "getTopSuggestions"], ["CoverLetterViewProps", "ReviewSuggestion"]],
+  [`${CLC}/JDMatchMatrix.tsx`, `${CL}components/JDMatchMatrix.tsx`, DQ,
+    null, newJDMatchMatrix as Mod, ["default"], ["JDMatchMatrixProps"]],
   ["api/enhancerApi.ts", `${EN}enhancerApi.ts`, null, oldEnhancerApi as Mod, newEnhancerApi as Mod, [
     "ENHANCER_REQUEST_TIMEOUT_MS", "REQUEST_TIMEOUT_MESSAGE", "SCAN_TIMEOUT_MESSAGE", "addSkillToEnhancedResume", "applyFix",
     "autoSaveEnhancedResume", "default", "deleteEnhancedResume", "deleteFix", "deleteSectionItemFromEnhancedResume",
@@ -126,17 +121,13 @@ const SHIMS: Array<[string, string]> = [
 
 // old paths that a moved file now bypasses (CoverLetterView/JDMatchMatrix reach their siblings and the matchLabel shim relatively): a vi.mock
 // of one of these would silently stop replacing what the moved files load
+// (built at runtime: these bridges were deleted in Stage 5 D3b, so a mock of any of them replaces nothing)
 const BYPASSED_NEVER_MOCKED = [
-  "@/app/cover-letter/_components/JDMatchMatrix",
-  "@/app/cover-letter/_components/CoverLetterStatusPill",
-  "@/app/cover-letter/_components/WarningBanner",
-  "@/app/cover-letter/_utils/matchLabel",
+  oldSpec("app", "cover-letter", "_components", "JDMatchMatrix"),
+  oldSpec("app", "cover-letter", "_components", "CoverLetterStatusPill"),
+  oldSpec("app", "cover-letter", "_components", "WarningBanner"),
+  oldSpec("app", "cover-letter", "_utils", "matchLabel"),
 ];
-// still mocked by the 4 CoverLetterNewPage* tests: they render new/page.tsx, which imports this old path itself (the bridge), and must not
-// render the moved CoverLetterView (which would reach the leaf directly). Limit: the guard checks the import specifiers of those test files
-// (CoverLetterView and the [letterId] page are its only importers today), not the resolved module graph.
-const TEMPLATE_PREVIEW_OLD = "@/app/cover-letter/_components/CoverLetterTemplatePreview";
-const VIEW_IMPORTERS = /['"](@\/app\/cover-letter\/_components\/CoverLetterView|@\/modules\/b2c\/cover-letter\/components\/CoverLetterView|@\/app\/cover-letter\/\[letterId\]\/page)['"]/;
 
 // the front doors' runtime export names before this move (unchanged by it)
 const CL_DOOR_NAMES = [
@@ -168,15 +159,17 @@ describe("b2c/cover-letter + candidate-features/enhancer remaining files bridges
     expect(ITEMS).toHaveLength(6);
   });
 
-  it.each(ITEMS)("%s: the old path exports exactly its runtime names at base", (_o, _l, _c, oldMod, _n, expected) => {
-    expect(names(oldMod)).toEqual([...expected].sort());
+  it.each(ITEMS)("%s: the old path exports exactly its runtime names at base (a deleted bridge: the moved leaf does)", (oldPath, _l, _c, oldMod, newMod, expected) => {
+    if (oldMod === null) expect(isStage5Deleted(`src/${oldPath}`)).toBe(true);
+    else expect(names(oldMod)).toEqual([...expected].sort());
+    expect(names(newMod)).toEqual([...expected].sort());
   });
 
   it.each(ITEMS)("%s: every old export is the very same value as the moved leaf's", (_o, _l, _c, oldMod, newMod, expected) => {
     expect(names(newMod)).toEqual([...expected].sort());
     for (const k of expected) {
-      expect(oldMod[k]).toBeDefined();
-      expect(oldMod[k]).toBe(newMod[k]);
+      expect(newMod[k]).toBeDefined();
+      if (oldMod !== null) expect(oldMod[k]).toBe(newMod[k]);
     }
   });
 
@@ -195,7 +188,7 @@ describe("b2c/cover-letter + candidate-features/enhancer remaining files bridges
       lines.push(marker(leaf), `export * from '${s}';`);
       if (expected.includes("default")) lines.push(`export { default } from '${s}';`);
     }
-    const bridge = read(oldPath);
+    const bridge = bridgeText(oldPath);
     expect(bridge).toBe(lines.join("\n") + "\n");
     expect(bridge).not.toMatch(FRONT_DOOR_IMPORT);
     if (line1 !== null) expect(bridge).not.toMatch(/export \*/);
@@ -214,12 +207,13 @@ describe("b2c/cover-letter + candidate-features/enhancer remaining files bridges
   it("exported types are the same at the old and the new path", () => {
     expectTypeOf<OldReason>().toEqualTypeOf<NewReason>();
     expectTypeOf<OldDownloadParams>().toEqualTypeOf<NewDownloadParams>();
-    expectTypeOf<OldPreviewContent>().toEqualTypeOf<NewPreviewContent>();
-    expectTypeOf<OldPreviewStyle>().toEqualTypeOf<NewPreviewStyle>();
-    expectTypeOf<OldPreviewTemplate>().toEqualTypeOf<NewPreviewTemplate>();
-    expectTypeOf<OldViewProps>().toEqualTypeOf<NewViewProps>();
-    expectTypeOf<OldReviewSuggestion>().toEqualTypeOf<NewReviewSuggestion>();
-    expectTypeOf<OldMatrixProps>().toEqualTypeOf<NewMatrixProps>();
+    // the 3 component bridges are deleted (Stage 5 D3b): the moved leaf still exports the types the bridges named
+    expectTypeOf<NewPreviewContent>().not.toBeAny();
+    expectTypeOf<NewPreviewStyle>().not.toBeAny();
+    expectTypeOf<NewPreviewTemplate>().not.toBeAny();
+    expectTypeOf<NewViewProps>().not.toBeAny();
+    expectTypeOf<NewReviewSuggestion>().not.toBeAny();
+    expectTypeOf<NewMatrixProps>().not.toBeAny();
     expectTypeOf<OldApplyFix>().toEqualTypeOf<NewApplyFix>();
     expectTypeOf<OldDeleteFix>().toEqualTypeOf<NewDeleteFix>();
     expectTypeOf<OldEnhanceReq>().toEqualTypeOf<NewEnhanceReq>();
@@ -234,11 +228,11 @@ describe("b2c/cover-letter + candidate-features/enhancer remaining files bridges
     }
   });
 
-  it("CoverLetterView's relative siblings are the very same components the old paths export", () => {
-    expect(oldStatusPill.default).toBe(newStatusPill.default);
-    expect(oldWarningBanner.default).toBe(newWarningBanner.default);
-    expect(oldTemplatePreview.CoverLetterTemplatePreview).toBe(newTemplatePreview.CoverLetterTemplatePreview);
-    expect(oldJDMatchMatrix.default).toBe(newJDMatchMatrix.default);
+  it("CoverLetterView's relative siblings are the very same components the front door and the leaves export", () => {
+    expect(newStatusPill.default).toBe((coverLetter as Mod).CoverLetterStatusPill);
+    expect(newWarningBanner.default).toBe((coverLetter as Mod).WarningBanner);
+    expect(typeof newTemplatePreview.CoverLetterTemplatePreview).toBe("function");
+    expect(typeof newJDMatchMatrix.default).toBe("function");
   });
 
   it.each(SHIMS)("%s: the layout shim is exactly marker + one re-export", (file, text) => {
@@ -254,9 +248,9 @@ describe("b2c/cover-letter + candidate-features/enhancer remaining files bridges
     for (const k of names(legacyLayoutOptions as Mod)) expect((layoutOptionsShim as Mod)[k]).toBe((legacyLayoutOptions as Mod)[k]);
   });
 
-  it.each(ITEMS)("%s: nothing of the moved file is published in a front door", (_o, _l, _c, oldMod, _n, expected) => {
+  it.each(ITEMS)("%s: nothing of the moved file is published in a front door", (_o, _l, _c, _oldMod, newMod, expected) => {
     const doors = [...Object.values(coverLetter as Mod), ...Object.values(enhancer as Mod)];
-    for (const k of expected) expect(doors).not.toContain(oldMod[k]);
+    for (const k of expected) expect(doors).not.toContain(newMod[k]);
   });
 
   it("the front doors' export names are unchanged", () => {
@@ -268,14 +262,6 @@ describe("b2c/cover-letter + candidate-features/enhancer remaining files bridges
     expect(BYPASSED_NEVER_MOCKED.flatMap(mockers)).toEqual([]);
   });
 
-  it("tests that mock the old CoverLetterTemplatePreview path do not load the moved CoverLetterView", () => {
-    const files = mockers(TEMPLATE_PREVIEW_OLD);
-    expect(files.length).toBeGreaterThan(0);
-    for (const f of files) expect(readFileSync(join(process.cwd(), f), "utf8"), f).not.toMatch(VIEW_IMPORTERS);
-    // and the page they render imports the old path (the bridge they mock), not the leaf
-    expect(read("app/cover-letter/new/page.tsx")).toContain(`from "${TEMPLATE_PREVIEW_OLD}"`);
-  });
-
   it("the bypass guard regex catches a multi-line old-path mock and ignores the new path (self-check)", () => {
     const p = BYPASSED_NEVER_MOCKED[3];
     expect(mockCall(p).test(`vi.mock(\n  "${p}",\n  () => ({}))`)).toBe(true);
@@ -285,9 +271,11 @@ describe("b2c/cover-letter + candidate-features/enhancer remaining files bridges
   });
 
   it("no product file imports the moved leaves directly (importers keep the old paths)", () => {
-    const leafSpecs = ITEMS.map(([, leaf]) => spec(leaf));
+    // the 3 component bridges are deleted (Stage 5 D3b), so their leaves are imported directly now; only the live bridges are checked
+    const live = ITEMS.filter(([, , , oldMod]) => oldMod !== null);
+    const leafSpecs = live.map(([, leaf]) => spec(leaf));
     const direct = gitFilesOrNone("-F", ...leafSpecs.flatMap((s) => ["-e", `'${s}'`, "-e", `"${s}"`]), "--", "src")
-      .filter((f) => !f.includes("/tests/") && !ITEMS.some(([oldPath]) => f === `src/${oldPath}`));
+      .filter((f) => !f.includes("/tests/") && !live.some(([oldPath]) => f === `src/${oldPath}`));
     expect(direct).toEqual([]);
   });
 });

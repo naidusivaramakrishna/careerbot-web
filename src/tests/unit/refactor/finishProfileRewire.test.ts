@@ -31,8 +31,6 @@ import * as oldUserApi from "@/api/userApi";
 import * as newUserApi from "@/modules/candidate-features/profile/userApi";
 import * as oldBulletPoints from "@/lib/bulletPoints";
 import * as newBulletPoints from "@/modules/candidate-features/profile/bulletPoints";
-import * as oldResumeMapper from "@/app/(user)/profile/_utils/resumeMapper";
-import * as newResumeMapper from "@/modules/candidate-features/profile/_utils/resumeMapper";
 import { oldSpec } from "./stage5Deleted";
 
 type Mod = Record<string, unknown>;
@@ -63,7 +61,7 @@ const SAME: Array<[string, Mod, Mod, string[]]> = [
   ["@/api/resumeParsingApi", oldResumeParsingApi as Mod, doorResumeParsingApi as Mod, ["extractResume"]],
   ["@/api/userApi", oldUserApi as Mod, newUserApi as Mod, USER_API_NAMES],
   ["@/lib/bulletPoints", oldBulletPoints as Mod, newBulletPoints as Mod, ["appendBulletToHtmlList", "bulletPointsToHtmlList"]],
-  ["@/app/(user)/profile/_utils/resumeMapper", oldResumeMapper as Mod, newResumeMapper as Mod, ["mapResumeToProfile"]],
+  // the (user)/profile/_utils/resumeMapper bridge was deleted in Stage 5 D3b (AB#3977); finishProfileBridges.test.tsx checks the moved leaf
 ];
 
 // What a file imports and mocks, read from the TypeScript AST (not a regex scan), so comments, strings, template literals and regex
@@ -151,7 +149,7 @@ const REWRITTEN: Array<[string, string, string]> = [
   ["_components/projects/ProjectsForm.tsx", oldSpec("components", "common", "Richtexteditor"), `import RichTextEditor from "@/modules/foundation/ui/doors/Richtexteditor";`],
   ["userApi.ts", "@/lib/logger", `import logger from '@/modules/foundation/logger/doors/logger';`],
   ["useResumeProfileFill.ts", "@/api/resumeParsingApi", 'import { extractResume } from "@/modules/candidate-features/resume-core/doors/resumeParsingApi";'],
-  ["useResumeProfileFill.ts", "@/app/(user)/profile/_utils/resumeMapper", 'import { mapResumeToProfile } from "./_utils/resumeMapper";'],
+  ["useResumeProfileFill.ts", oldSpec("app", "(user)", "profile", "_utils", "resumeMapper"), 'import { mapResumeToProfile } from "./_utils/resumeMapper";'],
   ["useResumeProfileFill.ts", "@/api/userApi", '} from "./userApi";'],
   ["useResumeProfileFill.ts", "@/utils/parseWarnings", 'import { notifyOcrOutOfTime } from "@/modules/candidate-features/resume-core/doors/parseWarnings";'],
   ["linkedinParsingApi.ts", "@/lib/http", 'import httpClient from "@/modules/foundation/http/doors/http";'],
