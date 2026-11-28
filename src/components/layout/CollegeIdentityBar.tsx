@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import type { StudentRecord } from '@/hooks/useStudentRecord';
-import type { Standing } from '@/types/institution';
+import type { Standing } from '@/modules/college/institution/types/institution';
 
 /**
  * The college identity bar (spec: student section, "always visible", LOCKED):

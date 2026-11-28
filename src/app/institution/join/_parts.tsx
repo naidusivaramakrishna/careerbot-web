@@ -3,10 +3,10 @@
 import React from 'react';
 
 import Header from '@/components/layout/Header';
-import { InstitutionApiError } from '@/api/institutionApi';
-import { Alert, AlertDescription } from '@/components/ui/Alert';
-import { CLAIM_REFUSAL_MESSAGES } from '@/lib/institutionMessages';
-import { ErrorNotice } from '../_components/ErrorNotice';
+import { InstitutionApiError } from '@/modules/college/institution/api/institutionApi';
+import { Alert, AlertDescription } from '@/modules/foundation/ui/Alert';
+import { CLAIM_REFUSAL_MESSAGES } from '@/modules/college/institution/lib/institutionMessages';
+import { ErrorNotice } from '@/modules/college/institution/_components/ErrorNotice';
 
 /** A college-state refusal gets its own sentence; everything else stays on
  *  the shared notice (the uniform refusal for a bad code). Branches on the

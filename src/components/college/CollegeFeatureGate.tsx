@@ -3,14 +3,14 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useHasCollegeMembership } from '@/hooks/useCollegeMembership';
+import { useHasCollegeMembership } from '@/modules/college/institution/hooks/useCollegeMembership';
 import { useCollegeDisabledFeatures } from '@/hooks/useCollegeFeatureAccess';
 import {
   ENGINE_FEATURE_LABELS,
   collegeFeatureMessage,
   isGatedPage,
   type EngineFeature,
-} from '@/lib/collegeFeatures';
+} from '@/modules/college/institution/lib/collegeFeatures';
 
 /**
  * Shown INSTEAD of an engine page when the student's college has switched the

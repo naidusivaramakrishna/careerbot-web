@@ -15,8 +15,8 @@ import {
   humanise,
   renewalConfirmMessage,
   renewalShortfallMessage,
-} from '@/lib/institutionMessages';
-import { formatCount, formatDay, formatDayAfter, formatRupees } from '@/lib/seatRenewal';
+} from '@/modules/college/institution/lib/institutionMessages';
+import { formatCount, formatDay, formatDayAfter, formatRupees } from '@/modules/college/seats-renewal/seatRenewal';
 
 const STATUS_LABEL: Record<string, string> = {
   submitted: 'Submitted, waiting for payment',

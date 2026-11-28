@@ -7,18 +7,18 @@ import {
   useStudentProgress,
   useStudentReadiness,
   useStudentsPaged,
-} from '@/hooks/useInstitutionResource';
-import { activityLabel } from '@/lib/institutionMessages';
-import type { ProgressRecord } from '@/types/institution';
-import { DataTable, OptionalCell } from '../_components/DataTable';
-import { EmptyState } from '../_components/EmptyState';
-import { ErrorNotice } from '../_components/ErrorNotice';
-import { RecordProgressForm } from '../_components/RecordProgressForm';
-import { RoleGuard } from '../_components/RoleGuard';
-import { CardListSkeleton, TableSkeleton } from '../_components/Skeletons';
-import { ProgressStatusPill, ScoreCell } from '../_components/StatusPill';
-import { CurrentReadiness } from '../_components/StaffReadiness';
-import { PageHeader, SectionTitle } from '../_components/Typography';
+} from '@/modules/college/institution/hooks/useInstitutionResource';
+import { activityLabel } from '@/modules/college/institution/lib/institutionMessages';
+import type { ProgressRecord } from '@/modules/college/institution/types/institution';
+import { DataTable, OptionalCell } from '@/modules/college/app-shell/_components/DataTable';
+import { EmptyState } from '@/modules/college/app-shell/_components/EmptyState';
+import { ErrorNotice } from '@/modules/college/institution/_components/ErrorNotice';
+import { RecordProgressForm } from '@/modules/college/institution/progress/_components/RecordProgressForm';
+import { RoleGuard } from '@/modules/college/institution/_components/RoleGuard';
+import { CardListSkeleton, TableSkeleton } from '@/modules/college/app-shell/_components/Skeletons';
+import { ProgressStatusPill, ScoreCell } from '@/modules/college/app-shell/_components/StatusPill';
+import { CurrentReadiness } from '@/modules/college/institution/progress/_components/StaffReadiness';
+import { PageHeader, SectionTitle } from '@/modules/foundation/ui/Typography';
 
 /**
  * The faculty's data-entry screen.
