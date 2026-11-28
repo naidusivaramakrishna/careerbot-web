@@ -27,13 +27,13 @@ import * as oldCoverLetterTones from "@/modules/b2c/cover-letter/coverLetterTone
 import type { CoverLetterToneOption as OldCoverLetterToneOption } from "@/modules/b2c/cover-letter/coverLetterTones";
 import * as oldBands from "@/modules/b2c/jobmatch/bands";
 import type { MatchBand as OldMatchBand } from "@/modules/b2c/jobmatch/bands";
-import * as oldDashboardTypes from "@/types/dashboard.types";
+import * as oldDashboardTypes from "@/modules/b2c/dashboard/dashboard.types";
 import type {
   Activity as OldActivity,
   DashboardSummary as OldDashboardSummary,
   RecommendedStep as OldRecommendedStep,
   TrendingRole as OldTrendingRole,
-} from "@/types/dashboard.types";
+} from "@/modules/b2c/dashboard/dashboard.types";
 
 import * as coverLetter from "@/modules/b2c/cover-letter";
 import type { CoverLetterApiErrorReason, CoverLetterToneOption } from "@/modules/b2c/cover-letter";
@@ -85,7 +85,7 @@ const ITEMS: Array<[string, Mod, string[], string, Mod, string | null, string[]?
     coverLetter as Mod,
     null,
   ],
-  ["types/dashboard.types.ts", oldDashboardTypes as Mod, [], "dashboard/dashboard.types.ts", dashboard as Mod, null],
+  [`${pathOf("types")}/dashboard.types.ts`, oldDashboardTypes as Mod, [], "dashboard/dashboard.types.ts", dashboard as Mod, null],
 ];
 
 const read = (p: string) => readFileSync(join(process.cwd(), "src", p), "utf8");

@@ -26,7 +26,7 @@ import * as coding from "@/modules/assessment-runner/coding";
 import type { GradingResult as NewGradingResultType, ScoreBreakdown as NewScoreBreakdownType } from "@/modules/assessment-runner/coding";
 import * as kit from "@/modules/assessment-runner/kit";
 import type { CodingRoundData as NewCodingRoundData } from "@/modules/assessment-runner/kit";
-import * as codingTestBarrel from "@/types/codingTest";
+import * as codingTestBarrel from "@/modules/candidate-features/practice/types/codingTest";
 
 type Mod = Record<string, unknown>;
 

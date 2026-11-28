@@ -22,10 +22,10 @@ import { SYNC_AB3897_ADDED_NAMES } from "./syncAB3897";
 import * as oldCommunicationApi from "@/api/communicationApi";
 import * as oldInterviewPrepApi from "@/api/interviewPrepApi";
 import * as oldMockInterviewApi from "@/api/mockInterviewApi";
-import * as oldSeenQuestionIds from "@/utils/seenQuestionIds";
-import * as oldCodingTestTypes from "@/types/codingTest";
+import * as oldSeenQuestionIds from "@/modules/candidate-features/practice/seenQuestionIds";
+import * as oldCodingTestTypes from "@/modules/candidate-features/practice/types/codingTest";
 import type { ReportResponse as OldReportResponse } from "@/api/mockInterviewApi";
-import type { GradingResult as OldGradingResult } from "@/types/codingTest";
+import type { GradingResult as OldGradingResult } from "@/modules/candidate-features/practice/types/codingTest";
 
 import * as practice from "@/modules/candidate-features/practice";
 import * as newCommunicationApi from "@/modules/candidate-features/practice/communicationApi";
@@ -94,9 +94,9 @@ const ITEMS: Item[] = [
   ["api/mockInterviewApi.ts", "mockInterviewApi.ts", null, oldMockInterviewApi as Mod, newMockInterviewApi as Mod, [
     "buildWsUrl", "createLiveSession", "deleteSessionAudio", "deleteUserData", "downloadReportPdf", "evaluateLiveSessionVideo",
     "exportUserData", "getLiveHistory", "getLiveSessions", "getReadiness", "getReport", "getUserProgress", "recoverSession"], []],
-  ["utils/seenQuestionIds.ts", "seenQuestionIds.ts", null, oldSeenQuestionIds as Mod, newSeenQuestionIds as Mod,
+  [`${pathOf("utils")}/seenQuestionIds.ts`, "seenQuestionIds.ts", null, oldSeenQuestionIds as Mod, newSeenQuestionIds as Mod,
     ["addSeenQuestionIds", "clearSeenQuestionIds", "getExcludeQuestionIds", "getSeenQuestionIds"], []],
-  ["types/codingTest.ts", "types/codingTest.ts", null, oldCodingTestTypes as Mod, newCodingTestTypes as Mod, ["CRITERION_ORDER"], []],
+  [`${pathOf("types")}/codingTest.ts`, `${pathOf("types")}/codingTest.ts`, null, oldCodingTestTypes as Mod, newCodingTestTypes as Mod, ["CRITERION_ORDER"], []],
   [`${I}communication/components/AssessmentSidebar.tsx`, "communication/components/AssessmentSidebar.tsx", SQ,
     null, newAssessmentSidebar as Mod, ["default"], []],
   [`${I}communication/components/AssessmentSummaryPanel.tsx`, "communication/components/AssessmentSummaryPanel.tsx", SQ,
@@ -215,7 +215,7 @@ describe("candidate-features/practice remaining files bridges (AB#3473)", () => 
 
   it.each(ITEMS)("%s: the expected names are exactly the exports declared in the moved (byte-identical) source", (_o, leaf, line1, _om, _nm, expected, types) => {
     const src = read(NEW_ROOT + leaf);
-    if (leaf === "types/codingTest.ts") {
+    if (leaf === `${pathOf("types")}/codingTest.ts`) {
       // the barrel re-exports the coding-test shapes through the coding split door (was the old _lib/types bridge until the finish PR)
       expect(src).toContain("export { CRITERION_ORDER } from '@/modules/assessment-runner/coding/doors/types';");
       expect(src.match(/^export\s*\{/gm)).toHaveLength(1);

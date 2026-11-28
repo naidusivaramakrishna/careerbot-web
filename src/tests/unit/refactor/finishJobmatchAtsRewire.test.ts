@@ -56,11 +56,11 @@ const REWIRED: Array<[string, string]> = [
   [deletedSpec("lib", "job-match", "metricBlank"), "@/modules/b2c/jobmatch/metricBlank"],
   [deletedSpec("lib", "job-match", "sectionImpact"), "@/modules/b2c/jobmatch/sectionImpact"],
   [deletedSpec("lib", "sanitizeHtml"), "@/modules/foundation/utils/doors/sanitizeHtml"],
-  ["@/utils/apiErrorCode", "@/modules/foundation/utils/doors/apiErrorCode"],
-  ["@/utils/jobmatchSession", "@/modules/b2c/jobmatch/jobmatchSession"],
-  ["@/utils/networkError", "@/modules/candidate-features/ats/networkError"],
-  ["@/utils/resumeMappers", "@/modules/candidate-features/resume-core/doors/resumeMappers"],
-  ["@/utils/validators", "@/modules/foundation/utils/doors/validators"],
+  [deletedSpec("utils", "apiErrorCode"), "@/modules/foundation/utils/doors/apiErrorCode"],
+  [deletedSpec("utils", "jobmatchSession"), "@/modules/b2c/jobmatch/jobmatchSession"],
+  [deletedSpec("utils", "networkError"), "@/modules/candidate-features/ats/networkError"],
+  [deletedSpec("utils", "resumeMappers"), "@/modules/candidate-features/resume-core/doors/resumeMappers"],
+  [deletedSpec("utils", "validators"), "@/modules/foundation/utils/doors/validators"],
   [deletedSpec("app", "(landing)", "_components", "LandingNavbar"), "@/modules/b2c/marketing/doors/LandingNavbar"],
 ];
 

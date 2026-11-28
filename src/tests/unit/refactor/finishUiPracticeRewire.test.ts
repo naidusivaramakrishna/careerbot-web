@@ -15,7 +15,6 @@ import * as oldUtils from "@/lib/utils";
 import * as doorCn from "@/modules/foundation/utils/doors/cn";
 import * as oldSanitize from "@/modules/foundation/utils/sanitizeHtml";
 import * as doorSanitize from "@/modules/foundation/utils/doors/sanitizeHtml";
-import * as oldAudio from "@/utils/audioUtils";
 import * as doorAudio from "@/modules/assessment-runner/kit/doors/audioUtils";
 
 type Mod = Record<string, unknown>;
@@ -34,7 +33,7 @@ const ROWS: Array<[string, string, string, string]> = [
   [`${UI}Button.tsx`, CN, "@/lib/utils", "cn"],
   [`${UI}Typography.tsx`, CN, "@/lib/utils", "cn"],
   [`${UI}SafeHTML.tsx`, SAN, oldSpec("lib", "sanitizeHtml"), "sanitizeHtml"],
-  ["src/modules/candidate-features/practice/communication/components/TextToSpeechPlayer.tsx", AUD, "@/utils/audioUtils", "textToSpeech, getAvailableVoices"],
+  ["src/modules/candidate-features/practice/communication/components/TextToSpeechPlayer.tsx", AUD, oldSpec("utils", "audioUtils"), "textToSpeech, getAvailableVoices"],
 ];
 
 const walk = (d: string): string[] =>
@@ -57,7 +56,7 @@ describe("finish foundation/ui + practice rewires", () => {
     for (const k of ["cn"]) expect(Object.is((oldUtils as Mod)[k], (doorCn as Mod)[k]), k).toBe(true);
     for (const k of Object.keys(doorSanitize).filter((x) => x !== "__esModule")) expect(Object.is((oldSanitize as Mod)[k], (doorSanitize as Mod)[k]), k).toBe(true);
     expect(Object.keys(doorAudio).sort()).toEqual(["getAvailableVoices", "textToSpeech"]);
-    for (const k of Object.keys(doorAudio)) expect(Object.is((oldAudio as Mod)[k], (doorAudio as Mod)[k]), k).toBe(true);
+    // utils/audioUtils: its bridge was deleted in Stage 5 D5b (AB#3986); the identity row is gone
   });
 
   it.each(["foundation/ui", "candidate-features/practice"])("%s imports no legacy path and is listed as finished", (m) => {

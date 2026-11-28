@@ -23,36 +23,36 @@ import { isStage5Deleted, pathOf, stage5DeletedText } from "./stage5Deleted";
 import * as oldDashboardShell from "@/app/cover-letter/_components/CoverLetterDashboardShell";
 import * as oldDetailPanel from "@/components/cover-letter/CoverLetterDetailPanel";
 import * as oldSidebar from "@/components/cover-letter/CoverLetterSidebar";
-import * as oldUseCoverLetter from "@/hooks/useCoverLetter";
-import type { UseCoverLetterResult as OldUseCoverLetterResult } from "@/hooks/useCoverLetter";
-import * as oldUseCoverLetterList from "@/hooks/useCoverLetterList";
-import type { UseCoverLetterListResult as OldUseCoverLetterListResult } from "@/hooks/useCoverLetterList";
-import * as oldUseCoverLetterTemplates from "@/hooks/useCoverLetterTemplates";
-import type { UseCoverLetterTemplatesResult as OldUseCoverLetterTemplatesResult } from "@/hooks/useCoverLetterTemplates";
-import * as oldUseDefaultResume from "@/hooks/useDefaultCoverLetterResume";
-import type { UseDefaultCoverLetterResumeResult as OldUseDefaultResumeResult } from "@/hooks/useDefaultCoverLetterResume";
-import * as oldUseDefaultTemplate from "@/hooks/useDefaultCoverLetterTemplate";
-import * as oldUseDelete from "@/hooks/useDeleteCoverLetter";
+import * as oldUseCoverLetter from "@/modules/b2c/cover-letter/hooks/useCoverLetter";
+import type { UseCoverLetterResult as OldUseCoverLetterResult } from "@/modules/b2c/cover-letter/hooks/useCoverLetter";
+import * as oldUseCoverLetterList from "@/modules/b2c/cover-letter/hooks/useCoverLetterList";
+import type { UseCoverLetterListResult as OldUseCoverLetterListResult } from "@/modules/b2c/cover-letter/hooks/useCoverLetterList";
+import * as oldUseCoverLetterTemplates from "@/modules/b2c/cover-letter/hooks/useCoverLetterTemplates";
+import type { UseCoverLetterTemplatesResult as OldUseCoverLetterTemplatesResult } from "@/modules/b2c/cover-letter/hooks/useCoverLetterTemplates";
+import * as oldUseDefaultResume from "@/modules/b2c/cover-letter/hooks/useDefaultCoverLetterResume";
+import type { UseDefaultCoverLetterResumeResult as OldUseDefaultResumeResult } from "@/modules/b2c/cover-letter/hooks/useDefaultCoverLetterResume";
+import * as oldUseDefaultTemplate from "@/modules/b2c/cover-letter/hooks/useDefaultCoverLetterTemplate";
+import * as oldUseDelete from "@/modules/b2c/cover-letter/hooks/useDeleteCoverLetter";
 import type {
   UseDeleteCoverLetterOptions as OldUseDeleteOptions,
   UseDeleteCoverLetterResult as OldUseDeleteResult,
-} from "@/hooks/useDeleteCoverLetter";
-import * as oldUseDownload from "@/hooks/useDownloadCoverLetter";
+} from "@/modules/b2c/cover-letter/hooks/useDeleteCoverLetter";
+import * as oldUseDownload from "@/modules/b2c/cover-letter/hooks/useDownloadCoverLetter";
 import type {
   UseDownloadCoverLetterOptions as OldUseDownloadOptions,
   UseDownloadCoverLetterResult as OldUseDownloadResult,
-} from "@/hooks/useDownloadCoverLetter";
-import * as oldUseGenerate from "@/hooks/useGenerateCoverLetter";
+} from "@/modules/b2c/cover-letter/hooks/useDownloadCoverLetter";
+import * as oldUseGenerate from "@/modules/b2c/cover-letter/hooks/useGenerateCoverLetter";
 import type {
   GenerateAttempt as OldGenerateAttempt,
   UseGenerateCoverLetterOptions as OldUseGenerateOptions,
   UseGenerateCoverLetterResult as OldUseGenerateResult,
-} from "@/hooks/useGenerateCoverLetter";
-import * as oldUseUpdate from "@/hooks/useUpdateCoverLetter";
+} from "@/modules/b2c/cover-letter/hooks/useGenerateCoverLetter";
+import * as oldUseUpdate from "@/modules/b2c/cover-letter/hooks/useUpdateCoverLetter";
 import type {
   UseUpdateCoverLetterOptions as OldUseUpdateOptions,
   UseUpdateCoverLetterResult as OldUseUpdateResult,
-} from "@/hooks/useUpdateCoverLetter";
+} from "@/modules/b2c/cover-letter/hooks/useUpdateCoverLetter";
 import * as oldNavCache from "@/modules/b2c/cover-letter/coverLetterNavigationCache";
 
 import * as coverLetter from "@/modules/b2c/cover-letter";
@@ -98,7 +98,7 @@ import type {
   UseUpdateCoverLetterOptions,
   UseUpdateCoverLetterResult,
 } from "@/modules/b2c/cover-letter/hooks/useUpdateCoverLetter";
-import type { CoverLetterResponse } from "@/types/coverLetter";
+import type { CoverLetterResponse } from "@/modules/b2c/cover-letter/types/coverLetter";
 
 import { REGISTRATION_LINES } from "./appShellCollegeSlotsAB3893";
 
@@ -112,6 +112,7 @@ const read = (p: string) => readFileSync(join(process.cwd(), "src", p), "utf8");
 // the bridge text: a bridge deleted in Stage 5 is read from git history, the others from the work tree
 const bridgeText = (p: string) => (isStage5Deleted(`src/${p}`) ? stage5DeletedText(`src/${p}`) : read(p));
 const CLC = pathOf("app", "cover-letter", "_components");
+const H = pathOf("hooks"); // the 9 hook bridges were deleted in Stage 5 D5b (AB#3986)
 const spec = (leaf: string) => `@/modules/b2c/cover-letter/${leaf.replace(/\.tsx?$/, "")}`;
 const marker = (leaf: string) => `// @refactor-bridge ${AB}: moved to src/modules/b2c/cover-letter/${leaf} - delete in Stage 5`;
 
@@ -132,24 +133,24 @@ const ITEMS: Array<[string, Mod | null, Mod, string[], string, string[], string 
     "components/CoverLetterDetailPanel.tsx", [], null],
   ["components/cover-letter/CoverLetterSidebar.tsx", oldSidebar as Mod, newSidebar as Mod, ["default"],
     "components/CoverLetterSidebar.tsx", [], "CoverLetterSidebar"],
-  ["hooks/useCoverLetter.ts", oldUseCoverLetter as Mod, newUseCoverLetter as Mod, ["useCoverLetter"],
-    "hooks/useCoverLetter.ts", ["UseCoverLetterResult"], null],
-  ["hooks/useCoverLetterList.ts", oldUseCoverLetterList as Mod, newUseCoverLetterList as Mod, ["useCoverLetterList"],
-    "hooks/useCoverLetterList.ts", ["UseCoverLetterListResult"], null],
-  ["hooks/useCoverLetterTemplates.ts", oldUseCoverLetterTemplates as Mod, newUseCoverLetterTemplates as Mod,
-    ["FALLBACK_COVER_LETTER_TEMPLATES", "useCoverLetterTemplates"], "hooks/useCoverLetterTemplates.ts", ["UseCoverLetterTemplatesResult"], null],
-  ["hooks/useDefaultCoverLetterResume.ts", oldUseDefaultResume as Mod, newUseDefaultResume as Mod, ["useDefaultCoverLetterResume"],
-    "hooks/useDefaultCoverLetterResume.ts", ["UseDefaultCoverLetterResumeResult"], null],
-  ["hooks/useDefaultCoverLetterTemplate.ts", oldUseDefaultTemplate as Mod, newUseDefaultTemplate as Mod, ["useDefaultCoverLetterTemplate"],
-    "hooks/useDefaultCoverLetterTemplate.ts", [], null],
-  ["hooks/useDeleteCoverLetter.ts", oldUseDelete as Mod, newUseDelete as Mod, ["useDeleteCoverLetter"],
-    "hooks/useDeleteCoverLetter.ts", ["UseDeleteCoverLetterOptions", "UseDeleteCoverLetterResult"], null],
-  ["hooks/useDownloadCoverLetter.ts", oldUseDownload as Mod, newUseDownload as Mod, ["useDownloadCoverLetter"],
-    "hooks/useDownloadCoverLetter.ts", ["UseDownloadCoverLetterOptions", "UseDownloadCoverLetterResult"], null],
-  ["hooks/useGenerateCoverLetter.ts", oldUseGenerate as Mod, newUseGenerate as Mod, ["useGenerateCoverLetter"],
-    "hooks/useGenerateCoverLetter.ts", ["GenerateAttempt", "UseGenerateCoverLetterOptions", "UseGenerateCoverLetterResult"], null],
-  ["hooks/useUpdateCoverLetter.ts", oldUseUpdate as Mod, newUseUpdate as Mod, ["useUpdateCoverLetter"],
-    "hooks/useUpdateCoverLetter.ts", ["UseUpdateCoverLetterOptions", "UseUpdateCoverLetterResult"], null],
+  [`${H}/useCoverLetter.ts`, oldUseCoverLetter as Mod, newUseCoverLetter as Mod, ["useCoverLetter"],
+    `${H}/useCoverLetter.ts`, ["UseCoverLetterResult"], null],
+  [`${H}/useCoverLetterList.ts`, oldUseCoverLetterList as Mod, newUseCoverLetterList as Mod, ["useCoverLetterList"],
+    `${H}/useCoverLetterList.ts`, ["UseCoverLetterListResult"], null],
+  [`${H}/useCoverLetterTemplates.ts`, oldUseCoverLetterTemplates as Mod, newUseCoverLetterTemplates as Mod,
+    ["FALLBACK_COVER_LETTER_TEMPLATES", "useCoverLetterTemplates"], `${H}/useCoverLetterTemplates.ts`, ["UseCoverLetterTemplatesResult"], null],
+  [`${H}/useDefaultCoverLetterResume.ts`, oldUseDefaultResume as Mod, newUseDefaultResume as Mod, ["useDefaultCoverLetterResume"],
+    `${H}/useDefaultCoverLetterResume.ts`, ["UseDefaultCoverLetterResumeResult"], null],
+  [`${H}/useDefaultCoverLetterTemplate.ts`, oldUseDefaultTemplate as Mod, newUseDefaultTemplate as Mod, ["useDefaultCoverLetterTemplate"],
+    `${H}/useDefaultCoverLetterTemplate.ts`, [], null],
+  [`${H}/useDeleteCoverLetter.ts`, oldUseDelete as Mod, newUseDelete as Mod, ["useDeleteCoverLetter"],
+    `${H}/useDeleteCoverLetter.ts`, ["UseDeleteCoverLetterOptions", "UseDeleteCoverLetterResult"], null],
+  [`${H}/useDownloadCoverLetter.ts`, oldUseDownload as Mod, newUseDownload as Mod, ["useDownloadCoverLetter"],
+    `${H}/useDownloadCoverLetter.ts`, ["UseDownloadCoverLetterOptions", "UseDownloadCoverLetterResult"], null],
+  [`${H}/useGenerateCoverLetter.ts`, oldUseGenerate as Mod, newUseGenerate as Mod, ["useGenerateCoverLetter"],
+    `${H}/useGenerateCoverLetter.ts`, ["GenerateAttempt", "UseGenerateCoverLetterOptions", "UseGenerateCoverLetterResult"], null],
+  [`${H}/useUpdateCoverLetter.ts`, oldUseUpdate as Mod, newUseUpdate as Mod, ["useUpdateCoverLetter"],
+    `${H}/useUpdateCoverLetter.ts`, ["UseUpdateCoverLetterOptions", "UseUpdateCoverLetterResult"], null],
   [`${pathOf("lib")}/coverLetterNavigationCache.ts`, oldNavCache as Mod, newNavCache as Mod,
     ["cacheGeneratedCoverLetter", "clearCachedGeneratedCoverLetter", "getCachedGeneratedCoverLetter"],
     "coverLetterNavigationCache.ts", [], null],

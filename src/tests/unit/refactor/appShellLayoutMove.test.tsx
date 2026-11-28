@@ -34,6 +34,7 @@ import * as leafDashboardContext from "@/modules/b2c/dashboard/DashboardContext"
 import * as doorDashboardContext from "@/modules/b2c/dashboard/doors/DashboardContext";
 
 import { HEADER_AB3893, REGISTRATION_LINES, SIDEBAR_AB3893 } from "./appShellCollegeSlotsAB3893";
+import { oldSpec } from "./stage5Deleted";
 
 // the provider's first fetch never settles, so the hook reports the provider's own initial state (loading: true), which differs from the
 // fallback it returns outside any provider (loading: false). Mocked at the leaf the context imports ('./dashboardApi').
@@ -245,7 +246,7 @@ describe("b2c/app-shell layout move (AB#3806): test mocks follow the leaves", ()
   it("no test that runs the real dashboard context vi.mocks an old path the context no longer loads", () => {
     // a test runs the real context when it imports it (any of the 3 paths) and does not vi.mock that path
     const CONTEXT_PATHS = ["@/contexts/DashboardContext", CONTEXT_DOOR, CONTEXT_LEAF_SPEC];
-    const BYPASSED = ["@/api/dashboardApi", "@/lib/logger", "@/types/dashboard.types"];
+    const BYPASSED = ["@/api/dashboardApi", "@/lib/logger", oldSpec("types", "dashboard.types")];
     const walk = (dir: string): string[] =>
       readdirSync(join(process.cwd(), dir)).flatMap((n) => {
         const rel = `${dir}/${n}`;

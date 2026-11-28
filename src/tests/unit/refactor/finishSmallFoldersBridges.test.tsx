@@ -23,14 +23,14 @@ import { isStage5Deleted, oldSpec, pathOf, stage5DeletedText } from "./stage5Del
 
 import * as oldOnboardingModal from "@/components/coding-test/OnboardingModal";
 import * as oldCodingStep from "@/components/interview/CodingStep";
-import * as oldAudioUtils from "@/utils/audioUtils";
+import * as oldAudioUtils from "@/modules/assessment-runner/kit/audioUtils";
 import type { OnboardingModalProps as OldOnboardingModalProps } from "@/components/coding-test/OnboardingModal";
 import type {
   CodeGraded as OldCodeGraded,
   CodingStepProps as OldCodingStepProps,
   FollowupGraded as OldFollowupGraded,
 } from "@/components/interview/CodingStep";
-import type { AudioValidationResult as OldAudioValidationResult } from "@/utils/audioUtils";
+import type { AudioValidationResult as OldAudioValidationResult } from "@/modules/assessment-runner/kit/audioUtils";
 
 import * as kit from "@/modules/assessment-runner/kit";
 import * as coding from "@/modules/assessment-runner/coding";
@@ -92,7 +92,7 @@ const ITEMS: Item[] = [
     ["default"], ["OnboardingModalProps"]],
   ["components/interview/CodingStep.tsx", `${K}CodingStep.tsx`, DQ, oldCodingStep as Mod, newCodingStep as Mod,
     ["CodingStep"], ["CodeGraded", "CodingStepProps", "FollowupGraded"]],
-  ["utils/audioUtils.ts", `${K}audioUtils.ts`, null, oldAudioUtils as Mod, newAudioUtils as Mod,
+  [`${pathOf("utils")}/audioUtils.ts`, `${K}audioUtils.ts`, null, oldAudioUtils as Mod, newAudioUtils as Mod,
     ["base64ToBlob", "blobToBase64", "blobToFile", "clearAllAudioRecordings", "clearUploadStatuses", "convertWebmToMp3",
       "convertWebmToMp4", "formatDuration", "formatFileSize", "getAllAudioRecordings", "getAllTextAnswers", "getAllUploadStatuses",
       "getAudioRecording", "getAudioRecordingsCount", "getAvailableVoices", "getTextAnswer", "getUploadCounts", "getUploadStatus",

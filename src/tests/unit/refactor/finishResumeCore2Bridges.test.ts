@@ -20,14 +20,14 @@ import * as oldResumeParsingApi from "@/api/resumeParsingApi";
 import * as oldSuggestionApi from "@/api/suggestionGenerationApi";
 import * as oldRenderer from "@/components/templates/TemplatePreviewRenderer";
 import * as oldTemplatesIndex from "@/components/templates";
-import * as oldUseCatalogues from "@/hooks/useCatalogues";
-import * as oldUseHasParsedResume from "@/hooks/useHasParsedResume";
-import * as oldUseLatestParsedResume from "@/hooks/useLatestParsedResume";
+import * as oldUseCatalogues from "@/modules/candidate-features/resume-core/hooks/useCatalogues";
+import * as oldUseHasParsedResume from "@/modules/candidate-features/resume-core/hooks/useHasParsedResume";
+import * as oldUseLatestParsedResume from "@/modules/candidate-features/resume-core/hooks/useLatestParsedResume";
 import * as oldUseStructureNames from "@/hooks/useStructureNames";
 import * as oldSectionReference from "@/lib/sectionReference";
 import * as oldStructureNames from "@/modules/candidate-features/resume-core/structureNames";
-import * as oldResumeMappers from "@/utils/resumeMappers";
-import * as oldSectionRouter from "@/utils/sectionRouter";
+import * as oldResumeMappers from "@/modules/candidate-features/resume-core/resumeMappers";
+import * as oldSectionRouter from "@/modules/candidate-features/resume-core/sectionRouter";
 import * as legacyInstitutionResource from "@/hooks/useInstitutionResource";
 import type { LayoutOptions as OldLayoutOptions } from "@/api/layoutOptions";
 import type {
@@ -42,11 +42,11 @@ import type {
 } from "@/api/resumeApi";
 import type { ResumeExtractResponse as OldExtract, ParseWarning as OldParseWarning } from "@/api/resumeParsingApi";
 import type { AIContentType as OldAIContentType } from "@/api/suggestionGenerationApi";
-import type { CatalogueConfig as OldCatalogueConfig, CataloguesResponse as OldCataloguesResponse } from "@/hooks/useCatalogues";
-import type { UseHasParsedResumeResult as OldHasResult } from "@/hooks/useHasParsedResume";
-import type { UseLatestParsedResumeResult as OldLatestResult } from "@/hooks/useLatestParsedResume";
+import type { CatalogueConfig as OldCatalogueConfig, CataloguesResponse as OldCataloguesResponse } from "@/modules/candidate-features/resume-core/hooks/useCatalogues";
+import type { UseHasParsedResumeResult as OldHasResult } from "@/modules/candidate-features/resume-core/hooks/useHasParsedResume";
+import type { UseLatestParsedResumeResult as OldLatestResult } from "@/modules/candidate-features/resume-core/hooks/useLatestParsedResume";
 import type { Named as OldNamed } from "@/modules/candidate-features/resume-core/structureNames";
-import type { SectionRoute as OldSectionRoute } from "@/utils/sectionRouter";
+import type { SectionRoute as OldSectionRoute } from "@/modules/candidate-features/resume-core/sectionRouter";
 
 import * as resumeCore from "@/modules/candidate-features/resume-core";
 import * as newLayoutOptions from "@/modules/candidate-features/resume-core/layoutOptions";
@@ -125,19 +125,19 @@ const ITEMS: Item[] = [
     oldRenderer as Mod, newRenderer as Mod, ["default"], []],
   ["components/templates/index.ts", `${RC}components/templates/index.ts`, null, oldTemplatesIndex as Mod, newTemplatesIndex as Mod,
     ["TemplatePreviewRenderer"], []],
-  ["hooks/useCatalogues.ts", `${RC}hooks/useCatalogues.ts`, null, oldUseCatalogues as Mod, newUseCatalogues as Mod, ["useCatalogues"], []],
-  ["hooks/useHasParsedResume.ts", `${RC}hooks/useHasParsedResume.ts`, DQ, oldUseHasParsedResume as Mod, newUseHasParsedResume as Mod,
+  [`${pathOf("hooks")}/useCatalogues.ts`, `${RC}hooks/useCatalogues.ts`, null, oldUseCatalogues as Mod, newUseCatalogues as Mod, ["useCatalogues"], []],
+  [`${pathOf("hooks")}/useHasParsedResume.ts`, `${RC}hooks/useHasParsedResume.ts`, DQ, oldUseHasParsedResume as Mod, newUseHasParsedResume as Mod,
     ["useHasParsedResume"], ["UseHasParsedResumeResult"]],
-  ["hooks/useLatestParsedResume.ts", `${RC}hooks/useLatestParsedResume.ts`, DQ, oldUseLatestParsedResume as Mod,
+  [`${pathOf("hooks")}/useLatestParsedResume.ts`, `${RC}hooks/useLatestParsedResume.ts`, DQ, oldUseLatestParsedResume as Mod,
     newUseLatestParsedResume as Mod, ["useLatestParsedResume"], ["UseLatestParsedResumeResult"]],
   ["hooks/useStructureNames.ts", `${RC}hooks/useStructureNames.ts`, SQ, oldUseStructureNames as Mod, newUseStructureNames as Mod,
     ["useStructureNames"], []],
   ["lib/sectionReference.ts", `${RC}sectionReference.ts`, null, oldSectionReference as Mod, newSectionReference as Mod,
     ["readSectionReference"], []],
   [`${pathOf("lib")}/structureNames.ts`, `${RC}structureNames.ts`, null, oldStructureNames as Mod, newStructureNames as Mod, ["nameLookup"], []],
-  ["utils/resumeMappers.ts", `${RC}resumeMappers.ts`, null, oldResumeMappers as Mod, newResumeMappers as Mod,
+  [`${pathOf("utils")}/resumeMappers.ts`, `${RC}resumeMappers.ts`, null, oldResumeMappers as Mod, newResumeMappers as Mod,
     ["getEducationScore", "mapParserOutputToBuilderData", "withEducationScoreValue"], []],
-  ["utils/sectionRouter.ts", `${RC}sectionRouter.ts`, null, oldSectionRouter as Mod, newSectionRouter as Mod,
+  [`${pathOf("utils")}/sectionRouter.ts`, `${RC}sectionRouter.ts`, null, oldSectionRouter as Mod, newSectionRouter as Mod,
     ["SECTION_ROUTES", "getAllSections", "getSectionRoute", "isValidSection"], []],
 ];
 
@@ -172,7 +172,7 @@ const SHIMS: Array<[string, string, Mod, Mod]> = [
 // '@/api/userApi', '@/api/resumeApi' are mocked by many unrelated tests, so tests that exercise the moved files mock the leaf paths instead, see finishResumeCoreRewire.test.ts)
 const BYPASSED_NEVER_MOCKED = [
   "@/api/layoutOptions", "@/components/templates/TemplatePreviewRenderer", oldSpec("lib", "structureNames"),
-  "@/utils/blankEntries", "@/utils/educationPersistence",
+  oldSpec("utils", "blankEntries"), oldSpec("utils", "educationPersistence"),
   oldSpec("app", "(resume)", "builder", "creation", "_utils", "customSectionIdentity"),
 ];
 // old paths the shims keep on purpose (mocked by many tests): the shims must import exactly these specifiers

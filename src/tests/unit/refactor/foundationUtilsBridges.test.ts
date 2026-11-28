@@ -10,13 +10,13 @@
  */
 import { describe, expect, it } from "vitest";
 
-import * as oldApiErrorCode from "@/utils/apiErrorCode";
+import * as oldApiErrorCode from "@/modules/foundation/utils/apiErrorCode"; // utils/ bridges deleted in Stage 5 D5b (AB#3986): the leaf stands in
 import * as oldCsv from "@/lib/csv";
-import * as oldFormatDate from "@/utils/formatDate";
+import * as oldFormatDate from "@/modules/foundation/utils/formatDate";
 import * as oldImageUtils from "@/modules/foundation/utils/imageUtils";
 import * as oldSanitizeHtml from "@/modules/foundation/utils/sanitizeHtml";
 import * as oldSetSafeInnerHTML from "@/modules/foundation/utils/setSafeInnerHTML";
-import * as oldValidators from "@/utils/validators";
+import * as oldValidators from "@/modules/foundation/utils/validators";
 
 import * as foundationUtils from "@/modules/foundation/utils";
 

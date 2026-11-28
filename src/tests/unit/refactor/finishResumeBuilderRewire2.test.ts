@@ -22,7 +22,7 @@ import ts from "typescript";
 import { describe, expect, expectTypeOf, it } from "vitest";
 
 import * as leafResumeContext from "@/modules/candidate-features/resume-builder/creation/_context/ResumeContext";
-import type * as OldApiTypes from "@/types/api.types";
+import type * as OldApiTypes from "@/modules/candidate-features/resume-core/types/api.types";
 import type * as DoorApiTypes from "@/modules/candidate-features/resume-core/doors/apiTypes";
 
 import { AB3717_REWIRES, undoAB3717 } from "./resumeBuilderRewireAB3717";

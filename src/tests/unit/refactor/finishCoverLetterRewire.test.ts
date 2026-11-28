@@ -10,18 +10,9 @@ import { oldSpec } from "./stage5Deleted";
 
 const PAIRS: Array<[string, () => Promise<Record<string, unknown>>, () => Promise<Record<string, unknown>>]> = [
   ["lib/http (door)", () => import("@/lib/http"), () => import("@/modules/foundation/http/doors/http")],
-  ["types/coverLetter", () => import("@/types/coverLetter"), () => import("@/modules/b2c/cover-letter/types/coverLetter")],
+  // types/coverLetter and the 9 cover-letter hooks: their bridges were deleted in Stage 5 D5b (AB#3986); the rows are gone
   // lib/coverLetterMessages: its bridge was deleted in Stage 5 D5a (AB#3985); the row is gone
   ["coverLetterApi", () => import("@/api/coverLetterApi"), () => import("@/modules/b2c/cover-letter/coverLetterApi")],
-  ["hooks/useCoverLetter", () => import("@/hooks/useCoverLetter"), () => import("@/modules/b2c/cover-letter/hooks/useCoverLetter")],
-  ["hooks/useCoverLetterList", () => import("@/hooks/useCoverLetterList"), () => import("@/modules/b2c/cover-letter/hooks/useCoverLetterList")],
-  ["hooks/useCoverLetterTemplates", () => import("@/hooks/useCoverLetterTemplates"), () => import("@/modules/b2c/cover-letter/hooks/useCoverLetterTemplates")],
-  ["hooks/useDefaultCoverLetterResume", () => import("@/hooks/useDefaultCoverLetterResume"), () => import("@/modules/b2c/cover-letter/hooks/useDefaultCoverLetterResume")],
-  ["hooks/useDefaultCoverLetterTemplate", () => import("@/hooks/useDefaultCoverLetterTemplate"), () => import("@/modules/b2c/cover-letter/hooks/useDefaultCoverLetterTemplate")],
-  ["hooks/useDeleteCoverLetter", () => import("@/hooks/useDeleteCoverLetter"), () => import("@/modules/b2c/cover-letter/hooks/useDeleteCoverLetter")],
-  ["hooks/useDownloadCoverLetter", () => import("@/hooks/useDownloadCoverLetter"), () => import("@/modules/b2c/cover-letter/hooks/useDownloadCoverLetter")],
-  ["hooks/useGenerateCoverLetter", () => import("@/hooks/useGenerateCoverLetter"), () => import("@/modules/b2c/cover-letter/hooks/useGenerateCoverLetter")],
-  ["hooks/useUpdateCoverLetter", () => import("@/hooks/useUpdateCoverLetter"), () => import("@/modules/b2c/cover-letter/hooks/useUpdateCoverLetter")],
 ];
 
 describe("finish b2c/cover-letter rewire: old bridge path and new specifier are the same runtime objects", () => {

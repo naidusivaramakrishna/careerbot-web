@@ -34,7 +34,7 @@ import type {
 import * as leafTypes from "@/modules/assessment-runner/coding/types";
 import * as leafUi from "@/modules/assessment-runner/coding/ui";
 import * as oldLogger from "@/lib/logger";
-import * as codingTestBarrel from "@/types/codingTest";
+import * as codingTestBarrel from "@/modules/candidate-features/practice/types/codingTest";
 import * as doorTypes from "@/modules/assessment-runner/coding/doors/types";
 import * as doorUi from "@/modules/assessment-runner/coding/doors/ui";
 import * as kit from "@/modules/assessment-runner/kit";
@@ -71,7 +71,7 @@ const MOVED = ["AnswerEvaluation", "LiveCodingProblem", "WsServerMessage"];
 const BYPASSED = [
   oldSpec("app", "coding-test", "_lib", "ui"),
   oldSpec("app", "coding-test", "_lib", "types"),
-  "@/types/codingTest",
+  oldSpec("types", "codingTest"),
   "@/modules/candidate-features/practice/types/codingTest",
 ];
 

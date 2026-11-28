@@ -20,11 +20,8 @@ import * as oldHttp from "@/lib/http";
 import * as doorHttp from "@/modules/foundation/http/doors/http";
 import * as oldTabs from "@/components/common/Tabs";
 import * as doorTabs from "@/modules/foundation/ui/doors/Tabs";
-import * as oldFormatDate from "@/utils/formatDate";
 import * as leafFormatDate from "@/modules/foundation/utils/formatDate";
 import * as doorFormatDate from "@/modules/foundation/utils/doors/formatDate";
-import * as oldParseWarnings from "@/utils/parseWarnings";
-import * as doorParseWarnings from "@/modules/candidate-features/resume-core/doors/parseWarnings";
 import * as oldResumeParsingApi from "@/api/resumeParsingApi";
 import * as doorResumeParsingApi from "@/modules/candidate-features/resume-core/doors/resumeParsingApi";
 import * as oldUserApi from "@/api/userApi";
@@ -55,9 +52,8 @@ const SAME: Array<[string, Mod, Mod, string[]]> = [
   ["@/lib/logger", oldLogger as Mod, doorLogger as Mod, ["logger", "default"]],
   ["@/lib/http", oldHttp as Mod, doorHttp as Mod, ["default"]],
   ["@/components/common/Tabs", oldTabs as Mod, doorTabs as Mod, ["default"]],
-  ["@/utils/formatDate", oldFormatDate as Mod, doorFormatDate as Mod, ["formatDateRange"]],
+  // utils/formatDate and utils/parseWarnings: their bridges were deleted in Stage 5 D5b (AB#3986); the old-path rows are gone
   ["@/modules/foundation/utils/formatDate", leafFormatDate as Mod, doorFormatDate as Mod, ["formatDateRange"]],
-  ["@/utils/parseWarnings", oldParseWarnings as Mod, doorParseWarnings as Mod, ["notifyOcrOutOfTime"]],
   ["@/api/resumeParsingApi", oldResumeParsingApi as Mod, doorResumeParsingApi as Mod, ["extractResume"]],
   ["@/api/userApi", oldUserApi as Mod, newUserApi as Mod, USER_API_NAMES],
   [oldSpec("lib", "bulletPoints"), oldBulletPoints as Mod, newBulletPoints as Mod, ["appendBulletToHtmlList", "bulletPointsToHtmlList"]],
@@ -151,7 +147,7 @@ const REWRITTEN: Array<[string, string, string]> = [
   ["useResumeProfileFill.ts", "@/api/resumeParsingApi", 'import { extractResume } from "@/modules/candidate-features/resume-core/doors/resumeParsingApi";'],
   ["useResumeProfileFill.ts", oldSpec("app", "(user)", "profile", "_utils", "resumeMapper"), 'import { mapResumeToProfile } from "./_utils/resumeMapper";'],
   ["useResumeProfileFill.ts", "@/api/userApi", '} from "./userApi";'],
-  ["useResumeProfileFill.ts", "@/utils/parseWarnings", 'import { notifyOcrOutOfTime } from "@/modules/candidate-features/resume-core/doors/parseWarnings";'],
+  ["useResumeProfileFill.ts", oldSpec("utils", "parseWarnings"), 'import { notifyOcrOutOfTime } from "@/modules/candidate-features/resume-core/doors/parseWarnings";'],
   ["linkedinParsingApi.ts", "@/lib/http", 'import httpClient from "@/modules/foundation/http/doors/http";'],
   ["linkedinParsingApi.ts", "@/lib/logger", `import logger from "${L}";`],
   ["_utils/education-normalizer.ts", oldSpec("utils", "education-data"), 'import { degrees, streams } from "../education-data";'],
@@ -163,7 +159,7 @@ const REWRITTEN: Array<[string, string, string]> = [
   ["_components/RightSection.tsx", "@/lib/logger", `import { logger } from "${L}";`],
   ["_components/RightSection.tsx", "@/api/userApi", '} from "../userApi";'],
   ["_components/RightSection.tsx", "@/api/resumeParsingApi", 'import { ResumeExtractResponse, extractResume } from "@/modules/candidate-features/resume-core/doors/resumeParsingApi";'],
-  ["_components/RightSection.tsx", "@/utils/parseWarnings", 'import { notifyOcrOutOfTime } from "@/modules/candidate-features/resume-core/doors/parseWarnings";'],
+  ["_components/RightSection.tsx", oldSpec("utils", "parseWarnings"), 'import { notifyOcrOutOfTime } from "@/modules/candidate-features/resume-core/doors/parseWarnings";'],
   ["_components/SkillsSection.tsx", "@/api/userApi", "import { getSkills, deleteSkill, Skill } from '../userApi';"],
   ["_components/SkillsSection.tsx", "@/lib/logger", `import logger from '${L}';`],
   ["_components/ResumeSection.tsx", "@/api/userApi", "import { uploadResume, getResume, deleteResume, ResumeResponse, ResumeUploadResponse, ResumeDeleteResponse } from '../userApi';"],
@@ -176,7 +172,7 @@ const REWRITTEN: Array<[string, string, string]> = [
   ["_components/MainSection.tsx", "@/api/userApi", "import { getProfile, getProfilePicture, uploadProfilePicture, deleteProfilePicture, UserProfile, getEducation, getExperience, getSkills, getEmploymentInfo, getProjects, Skill } from '../userApi';"],
   ["_components/MainSection.tsx", "@/lib/logger", `import { logger } from '${L}';`],
   ["_components/experience/ExperienceList.tsx", "@/api/userApi", 'import { Experience } from "../../userApi";'],
-  ["_components/experience/ExperienceCard.tsx", "@/utils/formatDate", 'import { formatDateRange } from "@/modules/foundation/utils/doors/formatDate";'],
+  ["_components/experience/ExperienceCard.tsx", oldSpec("utils", "formatDate"), 'import { formatDateRange } from "@/modules/foundation/utils/doors/formatDate";'],
   ["_components/experience/ExperienceCard.tsx", "@/api/userApi", 'import { Experience } from "../../userApi";'],
   ["_components/experience/WorkExperienceSection.tsx", "@/api/userApi", 'import { getExperience, updateExperience, deleteExperience, Experience } from "../../userApi";'],
   ["_components/experience/WorkExperienceSection.tsx", oldSpec("components", "common", "Modal"), 'import Modal from "@/modules/foundation/ui/doors/Modal";'],
@@ -185,7 +181,7 @@ const REWRITTEN: Array<[string, string, string]> = [
   ["_components/experience/ExperienceForm.tsx", oldSpec("lib", "bulletPoints"), 'import { appendBulletToHtmlList } from "../../bulletPoints";'],
   ["_components/projects/ProjectsList.tsx", "@/api/userApi", 'import { Projects } from "../../userApi";'],
   ["_components/projects/ProjectsCard.tsx", "@/api/userApi", 'import { Projects } from "../../userApi";'],
-  ["_components/projects/ProjectsCard.tsx", "@/utils/formatDate", 'import { formatDateRange } from "@/modules/foundation/utils/doors/formatDate";'],
+  ["_components/projects/ProjectsCard.tsx", oldSpec("utils", "formatDate"), 'import { formatDateRange } from "@/modules/foundation/utils/doors/formatDate";'],
   ["_components/projects/ProjectsSection.tsx", "@/api/userApi", 'import { Projects, deleteProject, getProjects, updateProjects } from "../../userApi";'],
   ["_components/projects/ProjectsSection.tsx", oldSpec("components", "common", "Modal"), 'import Modal from "@/modules/foundation/ui/doors/Modal";'],
   ["_components/projects/ProjectsForm.tsx", oldSpec("utils", "dateHelpers"), 'import { toISODate } from "@/modules/foundation/utils/doors/dateHelpers";'],
@@ -204,7 +200,7 @@ const REWRITTEN: Array<[string, string, string]> = [
   ["_components/education/EducationSection.tsx", oldSpec("components", "common", "Modal"), 'import Modal from "@/modules/foundation/ui/doors/Modal";'],
   ["_components/education/EducationList.tsx", "@/api/userApi", 'import { Education } from "../../userApi";'],
   ["_components/education/EducationCard.tsx", "@/api/userApi", 'import { Education } from "../../userApi";'],
-  ["_components/certifications/CertificationCard.tsx", "@/utils/formatDate", 'import { formatDateRange } from "@/modules/foundation/utils/doors/formatDate";'],
+  ["_components/certifications/CertificationCard.tsx", oldSpec("utils", "formatDate"), 'import { formatDateRange } from "@/modules/foundation/utils/doors/formatDate";'],
   ["_components/certifications/CertificationCard.tsx", "@/api/userApi", 'import { Certification } from "../../userApi";'],
   ["_components/certifications/CertificationsSection.tsx", "@/api/userApi", 'import { deleteCertification, Certification, getCertification, updateCertification } from "../../userApi";'],
   ["_components/certifications/CertificationsSection.tsx", oldSpec("components", "common", "Modal"), 'import Modal from "@/modules/foundation/ui/doors/Modal";'],
@@ -268,7 +264,7 @@ for (const [f, old] of REWRITTEN) {
 const OUTSIDE_REWRITTEN: Array<[string, string]> = [
   ["modules/b2c/dashboard/DashboardContext.tsx", "@/lib/logger"],
   ["modules/b2c/dashboard/DashboardContext.tsx", "@/api/dashboardApi"],
-  ["modules/b2c/dashboard/DashboardContext.tsx", "@/types/dashboard.types"],
+  ["modules/b2c/dashboard/DashboardContext.tsx", oldSpec("types", "dashboard.types")],
   ["modules/b2c/app-shell/components/Sidebar.tsx", "@/contexts/DashboardContext"],
   ["modules/b2c/dashboard/components/FirstTimeDashboard.tsx", "@/contexts/DashboardContext"],
   ["modules/b2c/dashboard/components/ClientLayout.tsx", "@/contexts/DashboardContext"],

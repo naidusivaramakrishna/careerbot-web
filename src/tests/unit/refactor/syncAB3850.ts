@@ -434,7 +434,7 @@ export const SYNC_AB3850_PORTS: Readonly<Record<string, Port>> = {
     extra: [],
   },
   "candidate-features/resume-core/resumeFileName.ts": {
-    old: "utils/resumeFileName.ts",
+    old: pathOf("utils", "resumeFileName.ts"),
     pairs: [],
     extra: [],
   },

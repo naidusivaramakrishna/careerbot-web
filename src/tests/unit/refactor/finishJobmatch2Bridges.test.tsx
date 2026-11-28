@@ -17,7 +17,7 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import * as oldSession from "@/utils/jobmatchSession";
+import * as oldSession from "@/modules/b2c/jobmatch/jobmatchSession";
 
 import * as jobmatch from "@/modules/b2c/jobmatch";
 import * as newHome from "@/modules/b2c/jobmatch/JobMatchHomePage";
@@ -61,7 +61,7 @@ const ITEMS: Array<[string, string, Kind, Mod, Mod, string[]]> = [
   [`${OLD_ROOT}wizard/WizardStepJobDescription.tsx`, "wizard/WizardStepJobDescription.tsx", "client", newJd as Mod, newJd as Mod, ["default"]],
   [`${OLD_ROOT}wizard/WizardStepResume.tsx`, "wizard/WizardStepResume.tsx", "client", newResumeStep as Mod, newResumeStep as Mod, ["default"]],
   [`${OLD_ROOT}analysis/applyResumeLayout.ts`, "analysis/applyResumeLayout.ts", "star", newLayout as Mod, newLayout as Mod, ["applyResumeLayout"]],
-  ["utils/jobmatchSession.ts", "jobmatchSession.ts", "star", oldSession as Mod, newSession as Mod, ["writeJobmatchSessionSnapshot"]],
+  [`${pathOf("utils")}/jobmatchSession.ts`, "jobmatchSession.ts", "star", oldSession as Mod, newSession as Mod, ["writeJobmatchSessionSnapshot"]],
 ];
 
 // CSS modules that moved with their importers (no bridge): leaf -> the moved files that import it
@@ -117,9 +117,9 @@ describe("b2c jobmatch slice 2 bridges (AB#3454)", () => {
     expect(CSS).toHaveLength(12);
   });
 
-  it("the 11 old paths under (jobs)/jobmatch are deleted, the jobmatchSession bridge is not", () => {
-    expect(ITEMS.filter(([o]) => isStage5Deleted(`src/${o}`))).toHaveLength(11);
-    expect(isStage5Deleted("src/utils/jobmatchSession.ts")).toBe(false);
+  it("the 11 old paths under (jobs)/jobmatch and the jobmatchSession bridge (D5b, AB#3986) are deleted", () => {
+    expect(ITEMS.filter(([o]) => isStage5Deleted(`src/${o}`))).toHaveLength(12);
+    expect(isStage5Deleted(`src/${pathOf("utils")}/jobmatchSession.ts`)).toBe(true);
   });
 
   it.each(ITEMS)("%s: the old path exports exactly its runtime names at base", (_o, _l, _k, oldMod, _n, expected) => {

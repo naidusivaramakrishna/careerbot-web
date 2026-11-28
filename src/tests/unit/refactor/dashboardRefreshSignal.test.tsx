@@ -24,7 +24,7 @@ import * as door from "@/modules/foundation/dashboard-refresh/doors/dashboardRef
 import * as frontDoor from "@/modules/foundation/dashboard-refresh";
 import * as leaf from "@/modules/foundation/dashboard-refresh/DashboardRefreshContext";
 import { getDashboardSummary } from "@/api/dashboardApi";
-import type { DashboardSummary } from "@/types/dashboard.types";
+import type { DashboardSummary } from "@/modules/b2c/dashboard/dashboard.types";
 
 vi.mock("@/modules/b2c/dashboard/dashboardApi", () => ({ getDashboardSummary: vi.fn() }));
 vi.mock("@/modules/b2c/billing/quotaApi", () => ({ getQuotaBalance: vi.fn() })); // AB#3869: the leaf (DashboardContext uses its door)

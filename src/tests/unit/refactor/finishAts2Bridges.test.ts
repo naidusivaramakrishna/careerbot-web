@@ -22,7 +22,7 @@ import { SRC, factsOf, resolveSpec, walkTest } from "./mockWalkAB3690";
 import * as oResumeAts from "@/api/resumeatsapi";
 import * as oStore from "@/modules/candidate-features/ats/store/atsAnalysisStore";
 import * as oPrompt from "@/components/common/TargetRolePrompt";
-import * as oTargetRole from "@/utils/targetRole";
+import * as oTargetRole from "@/modules/candidate-features/resume-core/targetRole";
 
 import * as nResumeAts from "@/modules/candidate-features/ats/api/resumeatsapi";
 import * as nStore from "@/modules/candidate-features/ats/store/atsAnalysisStore";
@@ -49,7 +49,7 @@ const ITEMS: Array<[string, string, string | null, string, Mod, Mod, string[], s
   ["components/common/TargetRolePrompt.tsx", `${ATS}_components/TargetRolePrompt.tsx`, '"use client";',
     `export { default } from '@/${ATS}_components/TargetRolePrompt';`, oPrompt as Mod, nPrompt as Mod, ["default"], marker(`${ATS}_components/TargetRolePrompt.tsx`)],
   // second move of this file (AB#3463 put it in b2c/jobs): two-AB marker, precedent src/lib/correlationId.ts (AB#2985 AB#3291)
-  ["utils/targetRole.ts", `${RC}targetRole.ts`, null, `export * from '@/${RC}targetRole';`, oTargetRole as Mod, nTargetRole as Mod,
+  [`${pathOf("utils")}/targetRole.ts`, `${RC}targetRole.ts`, null, `export * from '@/${RC}targetRole';`, oTargetRole as Mod, nTargetRole as Mod,
     ["cleanTargetRole", "headlineRole", "resolveTargetRole"], marker(`${RC}targetRole.ts`, "AB#3463 AB#3690")],
   // the in-module b2c/jobs shim (targetRole.ts, through the resume-core split door) was deleted in Stage 5 D1c (AB#3964; 0 importers)
 ];
@@ -59,12 +59,12 @@ const ITEMS: Array<[string, string, string | null, string, Mod, Mod, string[], s
 const BYPASSED_BY: Record<string, string[]> = {
   // ("./authApi" and "./enhancerApi" at the old location = these @/api bridges; "./parserApi" = @/api/parserApi: AB#3807 moved parserApi to resume-core and rewired this import
   // to its door; finishApiClientsBridges.test.ts guards that bypass)
-  [`${ATS}api/resumeatsapi.ts`]: ["@/api/authApi", "@/lib/correlationId", oldSpec("lib", "tracing"), "@/api/enhancerApi", "@/utils/apiErrorCode",
-    "@/utils/targetRole", "@/utils/aiScanResponse", "@/utils/networkError", oldSpec("lib", "atsAnalysisStore")],
-  [`${ATS}_components/TargetRolePrompt.tsx`]: ["@/utils/targetRole"],
+  [`${ATS}api/resumeatsapi.ts`]: ["@/api/authApi", "@/lib/correlationId", oldSpec("lib", "tracing"), "@/api/enhancerApi", oldSpec("utils", "apiErrorCode"),
+    oldSpec("utils", "targetRole"), oldSpec("utils", "aiScanResponse"), oldSpec("utils", "networkError"), oldSpec("lib", "atsAnalysisStore")],
+  [`${ATS}_components/TargetRolePrompt.tsx`]: [oldSpec("utils", "targetRole")],
   [`${ATS}login/_components/ATSLoginPage.tsx`]: ["@/api/resumeatsapi", "@/components/common/TargetRolePrompt"],
   [`${ATS}login/report/atsReportCache.ts`]: ["@/api/resumeatsapi", oldSpec("lib", "atsAnalysisStore")],
-  [`${RC}resumeMappers.ts`]: ["@/utils/targetRole"],
+  [`${RC}resumeMappers.ts`]: [oldSpec("utils", "targetRole")],
 };
 
 // a test that mocks a bypassed old path on purpose: [test file under src/] -> the old paths, with the reason

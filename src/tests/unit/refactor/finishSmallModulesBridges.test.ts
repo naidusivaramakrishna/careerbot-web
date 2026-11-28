@@ -30,7 +30,7 @@ import * as httpCorrelationId from "@/modules/foundation/http/correlationId";
 import * as doorCorrelationId from "@/modules/foundation/tracing/doors/correlationId";
 import * as oldCoverLetterResume from "@/modules/candidate-features/resume-core/doors/coverLetterResume"; // the lib/coverLetterResume bridge and its cover-letter chain shim were deleted in Stage 5 D5a (AB#3985): the door stands in
 import * as newCoverLetterResume from "@/modules/candidate-features/resume-core/coverLetterResume";
-import type { ResumeSchemaVersion as OldSchemaVersion } from "@/types/coverLetter";
+import type { ResumeSchemaVersion as OldSchemaVersion } from "@/modules/b2c/cover-letter/types/coverLetter"; // the old types/coverLetter bridge was deleted in Stage 5 D5b (AB#3986): the leaf stands in
 import type { ResumeSchemaVersion as NewSchemaVersion } from "@/modules/candidate-features/resume-core/resumeSchemaVersion";
 import type { ResumeData as OldResumeData } from "@/modules/candidate-features/resume-builder/creation/_context/ResumeContext"; // the old _context/ResumeContext bridge was deleted in Stage 5 D2b (AB#3971): the leaf stands in
 import type { ResumeData as DoorResumeData } from "@/modules/candidate-features/resume-builder/doors/resumeContextTypes";

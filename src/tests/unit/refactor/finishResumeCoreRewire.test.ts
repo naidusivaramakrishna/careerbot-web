@@ -13,7 +13,7 @@ import { join } from "node:path";
 
 import { describe, expect, expectTypeOf, it } from "vitest";
 
-import { oldSpec } from "./stage5Deleted";
+import { oldSpec, pathOf } from "./stage5Deleted";
 
 import * as oldStructure from "@/modules/candidate-features/resume-core/structureNames";
 import * as newStructure from "@/modules/candidate-features/resume-core/structureNames";
@@ -25,14 +25,10 @@ import * as oldRegion from "@/modules/candidate-features/resume-core/resumeRegio
 import * as newRegion from "@/modules/candidate-features/resume-core/resumeRegion";
 import * as oldResumeApi from "@/api/resumeApi";
 import * as newResumeApi from "@/modules/candidate-features/resume-core/resumeApi";
-import * as oldBlank from "@/utils/blankEntries";
-import * as newBlank from "@/modules/candidate-features/resume-core/blankEntries";
-import * as oldEducation from "@/utils/educationPersistence";
-import * as doorEducation from "@/modules/candidate-features/profile/doors/educationPersistence";
 import * as oldUserApi from "@/api/userApi";
 import * as doorUserApi from "@/modules/candidate-features/profile/doors/userApi";
 import * as doorIdentity from "@/modules/candidate-features/resume-builder/doors/customSectionIdentity";
-import type { ATSScore as OldATS } from "@/types/api.types";
+import type { ATSScore as OldATS } from "@/modules/candidate-features/resume-core/types/api.types";
 import type { ATSScore as NewATS } from "@/modules/candidate-features/resume-core/types/api.types";
 
 const RC = "modules/candidate-features/resume-core/";
@@ -74,15 +70,15 @@ describe("resume-core import rewire: useStructureNames -> ../structureNames", ()
     // the self-bridge pairs (reverted here, rewired to the leaves by AB#3837) keep their identity guarantee too
     sameValues(oldRegion as Record<string, unknown>, newRegion as Record<string, unknown>);
     sameValues(oldResumeApi as Record<string, unknown>, newResumeApi as Record<string, unknown>);
-    sameValues(oldBlank as Record<string, unknown>, newBlank as Record<string, unknown>);
-    sameValues(oldEducation as Record<string, unknown>, doorEducation as Record<string, unknown>);
+    // utils/blankEntries and utils/educationPersistence: their bridges were deleted in Stage 5 D5b (AB#3986)
     sameValues(oldUserApi as Record<string, unknown>, doorUserApi as Record<string, unknown>);
     expect(Object.keys(doorIdentity).length).toBeGreaterThan(0); // the old _utils/customSectionIdentity bridge was deleted in Stage 5 D2b (AB#3971)
     expectTypeOf<OldATS>().toEqualTypeOf<NewATS>();
   });
 
   it("src/utils/blankEntries.ts is a bridge to the moved leaf", () => {
-    expect(read("utils/blankEntries.ts")).toBe(
+    // deleted in Stage 5 D5b (AB#3986): the read comes back from git history
+    expect(read(`${pathOf("utils")}/blankEntries.ts`)).toBe(
       "// @refactor-bridge AB#3644: moved to src/modules/candidate-features/resume-core/blankEntries.ts - delete in Stage 5\n" +
         "export * from '@/modules/candidate-features/resume-core/blankEntries';\n");
   });
@@ -92,12 +88,12 @@ describe("resume-core import rewire: useStructureNames -> ../structureNames", ()
       "resumeApi.ts": ["@/modules/foundation/http/doors/http", "@/modules/foundation/logger", "@/modules/candidate-features/profile/doors/userApi", "./types/api.types"],
       "resumeParsingApi.ts": ["@/modules/foundation/http/doors/http", "@/modules/foundation/logger", "./types/api.types"],
       "suggestionGenerationApi.ts": ["@/modules/foundation/http/doors/http"],
-      "hooks/useCatalogues.ts": ["@/modules/foundation/http/doors/http", "@/modules/foundation/logger"],
+      [`${pathOf("hooks")}/useCatalogues.ts`]: ["@/modules/foundation/http/doors/http", "@/modules/foundation/logger"],
       "resumeMappers.ts": ["@/modules/candidate-features/profile/doors/educationPersistence", "./blankEntries", "@/modules/candidate-features/resume-builder/doors/customSectionIdentity", "./targetRole"],
     };
     for (const [f, targets] of Object.entries(want)) for (const t of targets) expect(specifiers(f), `${f} -> ${t}`).toContain(t);
     for (const f of Object.keys(want)) {
-      for (const old of ["@/lib/http", "@/lib/logger", "@/types/api.types", "./userApi", "@/utils/educationPersistence", "@/utils/blankEntries", "@/utils/targetRole"])
+      for (const old of ["@/lib/http", "@/lib/logger", oldSpec("types", "api.types"), "./userApi", oldSpec("utils", "educationPersistence"), oldSpec("utils", "blankEntries"), oldSpec("utils", "targetRole")])
         expect(specifiers(f), `${f} !-> ${old}`).not.toContain(old);
     }
   });
