@@ -2,7 +2,7 @@
 
 import React from "react";
 import { Mail, CheckCircle } from "lucide-react";
-import { resendVerificationEmail } from "@/api/authApi";
+import { resendVerificationEmail } from "@/modules/foundation/auth/doors/authApi";
 import { useEmailForm } from "@/modules/foundation/session-ui/useEmailForm";
 
 const ResendVerificationPage = () => {

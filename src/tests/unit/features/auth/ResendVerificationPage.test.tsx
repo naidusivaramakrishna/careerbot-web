@@ -30,7 +30,7 @@ vi.mock('next/navigation', () => ({
 }));
 
 const mockResendVerificationEmail = vi.fn();
-vi.mock('@/api/authApi', () => ({
+vi.mock('@/modules/foundation/auth/doors/authApi', () => ({
   resendVerificationEmail: (...args: unknown[]) => mockResendVerificationEmail(...args),
 }));
 

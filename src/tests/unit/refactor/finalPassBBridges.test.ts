@@ -135,7 +135,12 @@ const LEAF_MOCKERS: Array<[string, Pairs]> = [
 // a module the leaf mock now reaches that the old-path mock did not: the ATS report test's auth mock is partial (importOriginal spread) and
 // overrides only refreshAccessToken, so the isAuthenticated that resumeatsapi.ts takes through the one-name foundation/auth door is still
 // the real function (the same reason finishAts2Bridges.test.ts allowed the old-path mock before)
-const EXPOSED_OK = [`${T}features/ats/atsReportPage.test.tsx: ${ATS}api/resumeatsapi.ts now sees the @/modules/foundation/auth/authApi mock`];
+// web Stage 5 K-auth (AB#4003): useTokenRefresh, the subject of the two token-refresh tests, took refreshAccessToken from the @/api/authApi
+// bridge (export * of the leaf), so it already got their leaf mock; K-auth only moved its import to the foundation/auth door (a re-export of
+// the same leaf), which this walk does not follow through the bridge. Nothing new sees the mock.
+const EXPOSED_OK = [`${T}features/ats/atsReportPage.test.tsx: ${ATS}api/resumeatsapi.ts now sees the @/modules/foundation/auth/authApi mock`,
+  `${T}features/auth/sessionAvatarAndRefresh401.test.tsx: hooks/useTokenRefresh.ts now sees the @/modules/foundation/auth/authApi mock`,
+  `${T}features/auth/tokenRefreshResumeTextSweep.test.ts: hooks/useTokenRefresh.ts now sees the @/modules/foundation/auth/authApi mock`];
 
 // ---- (6) legacy imports left in the nine folders (shrink only) ------------------------------------------------------------------------
 // held by the owner (institution / college code; frozen premium, credits and quota) and the session composition root (signIn / signOut stay

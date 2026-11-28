@@ -39,6 +39,8 @@ import * as dHttp from "@/modules/foundation/http/doors/http";
 import type * as NewRecruiterTypes from "@/modules/b2c/recruiter-legacy/api/recruiterAuthTypes";
 import type * as FrontRecruiterTypes from "@/modules/b2c/recruiter-legacy";
 import { isStage5Deleted, pathOf, stage5DeletedText } from "./stage5Deleted";
+// web Stage 5 K-auth (AB#4003): the registrations file's two import specifiers changed; its pin reads it with the Stage 5 rows put back
+import { readFileSync as readUndone } from "./stage5Undo";
 
 type Mod = Record<string, unknown>;
 const abs = (p: string) => join(SRC, p);
@@ -266,7 +268,7 @@ describe("AB#3870 signIn / signOut door: structure", () => {
 
 describe("AB#3870: byte identity of the moved files and the exact bridges", () => {
   it("the registrations file is unchanged; the moved recruiter auth types are their base blob; the recruiter API changed only its two import lines", () => {
-    expect(sha(read(REGISTRATIONS))).toBe("b0b5e2471281883e14f60e82cde1f228b12bc2f5ee2ba9403ed911937afbaa1f"); // gitleaks:allow (sha256 file pin, not a secret)
+    expect(sha(readUndone(abs(REGISTRATIONS), "utf8"))).toBe("b0b5e2471281883e14f60e82cde1f228b12bc2f5ee2ba9403ed911937afbaa1f"); // gitleaks:allow (sha256 file pin, not a secret)
     expect(sha(read("modules/b2c/recruiter-legacy/api/recruiterAuthTypes.ts"))).toBe("f397626bcf3c3979c268688db5f85f20a99de75416d6b33a08a20d21235ed951"); // gitleaks:allow (sha256 file pin, not a secret)
     let api = read("modules/b2c/recruiter-legacy/api/recruiterAuthApiMain.ts");
     for (const [now, then] of [

@@ -18,7 +18,7 @@ vi.mock('axios', async (importOriginal) => {
   return mod;
 });
 
-import { signIn, signOut } from '@/api/authApi';
+import { signIn, signOut } from '@/modules/foundation/auth/doors/sessionAuth';
 
 const originalLocation = window.location;
 let events: string[] = [];

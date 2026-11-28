@@ -18,7 +18,7 @@ import { render, screen, act } from '@testing-library/react';
 import type { AxiosAdapter, AxiosResponse } from 'axios';
 import { AxiosError } from 'axios';
 import { httpClient } from '@/modules/foundation/http/http';
-import { signIn, signOut } from '@/api/authApi';
+import { signIn, signOut } from '@/modules/foundation/auth/doors/sessionAuth';
 import { VerificationRecovery } from '@/modules/foundation/session-ui/VerificationRecovery';
 
 const PENDING_KEY = 'pendingEmailVerification';

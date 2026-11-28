@@ -5,7 +5,7 @@ import { motion } from 'framer-motion';
 import { ArrowRight, ChevronLeft, ChevronRight, Eye, Search, Sparkles, X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useMemo, useRef, useState } from 'react';
-import { isAuthenticated } from '@/api/authApi';
+import { isAuthenticated } from '@/modules/foundation/auth/doors/isAuthenticated';
 
 type TemplateCategory =
   | 'all'

@@ -11,8 +11,8 @@
  * Moves to the app shell (b2c/app-shell) when that exists - owner review.
  */
 import { registerSessionCleanup, SESSION_CLEANUP_SLOTS } from '@/modules/foundation/session';
-import { clearUnscopedJobTrackingData } from '@/utils/jobTracking';
-import { clearInstitutionSession } from '@/lib/institutionSession';
+import { clearUnscopedJobTrackingData } from '@/modules/b2c/jobs/jobTracking';
+import { clearInstitutionSession } from '@/modules/college/institution/lib/institutionSession';
 
 registerSessionCleanup(SESSION_CLEANUP_SLOTS.signInBeforeAccountChanged, 'college:institution-session', () => clearInstitutionSession());
 registerSessionCleanup(SESSION_CLEANUP_SLOTS.signOutAfterPendingVerification, 'jobs:unscoped-job-tracking', () => clearUnscopedJobTrackingData());

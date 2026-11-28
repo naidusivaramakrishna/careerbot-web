@@ -16,7 +16,7 @@ vi.mock('@/modules/candidate-features/profile/userApi', () => ({
   getProfile: mockGetProfile,
 }));
 
-vi.mock('@/api/authApi', () => ({
+vi.mock('@/modules/foundation/auth', () => ({
   requestPasswordReset: mockRequestPasswordReset,
   resendVerificationEmail: mockResendVerificationEmail,
 }));

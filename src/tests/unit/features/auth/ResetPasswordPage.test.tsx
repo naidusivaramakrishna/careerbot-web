@@ -29,7 +29,7 @@ vi.mock('next/navigation', () => ({
 }));
 
 const mockConfirmPasswordReset = vi.fn();
-vi.mock('@/api/authApi', () => ({
+vi.mock('@/modules/foundation/auth', () => ({
   confirmPasswordReset: (...args: unknown[]) => mockConfirmPasswordReset(...args),
 }));
 

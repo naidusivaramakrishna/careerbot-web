@@ -3,7 +3,7 @@
 import React, { Suspense, useState, useEffect, useRef } from "react";
 import { Mail, CircleCheck } from "lucide-react";
 import { toast } from "sonner";
-import { requestPasswordReset } from "@/api/authApi";
+import { requestPasswordReset } from "@/modules/foundation/auth";
 import { useSearchParams } from "next/navigation";
 import { useEmailForm } from "@/modules/foundation/session-ui/useEmailForm";
 
