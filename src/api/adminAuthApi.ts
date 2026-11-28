@@ -2,6 +2,7 @@ import { httpClient } from '@/lib/http';
 import logger from '@/lib/logger';
 import { clearAdminRoleCache } from '@/app/admin/_hooks/adminRoleCache';
 import { getTenantId } from '@/lib/tenantStorage';
+import { clearJobMatchSavedResumes } from '@/modules/foundation/session';
 // ==================== INTERFACES ====================
 
 /** Status code only -- never the axios error object, which carries credentials. */
@@ -247,6 +248,8 @@ export const adminLogin = async (
     );
 
     logger.info('✅ Login successful');
+    // Job Match's saved-resumes list is not tied to an account; drop the previous user's, as authApi.signIn does.
+    clearJobMatchSavedResumes();
 
     // Store the actual token expiry from backend for accurate refresh timing
     // Validate expires_in: must be a positive number (clamp to reasonable range: 5 min - 24 hours)

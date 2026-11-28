@@ -112,4 +112,25 @@ describe('useTokenRefresh session end clears the resume text baselines', () => {
     expect(localStorage.getItem(`${CHANGED_TEXT_STORAGE_PREFIX}resume-1`)).not.toBeNull();
     unmount();
   });
+
+  // Job Match's saved-resumes list names this account's files and parser resume ids under one browser-wide key.
+  it('removes the Job Match saved-resumes list when the refresh is forbidden (403)', async () => {
+    localStorage.setItem('jm_savedResumes', '[{"id":"r1","name":"Account_A.pdf"}]');
+    mockRefreshUser.mockRejectedValue(Object.assign(new Error('403'), { response: { status: 403 } }));
+    const { unmount } = await mountRefresh();
+    await act(async () => { await Promise.resolve(); });
+    expect(location.href).toContain('showLogin=true');
+    expect(localStorage.getItem('jm_savedResumes')).toBeNull();
+    expect(localStorage.getItem('unrelated_key')).toBe('kept');
+    unmount();
+  });
+
+  it('keeps the Job Match saved-resumes list while the refresh succeeds (control)', async () => {
+    localStorage.setItem('jm_savedResumes', '[{"id":"r1","name":"Account_A.pdf"}]');
+    mockRefreshUser.mockResolvedValue({});
+    const { unmount } = await mountRefresh();
+    await act(async () => { await Promise.resolve(); });
+    expect(localStorage.getItem('jm_savedResumes')).not.toBeNull();
+    unmount();
+  });
 });

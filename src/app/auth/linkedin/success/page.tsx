@@ -6,6 +6,7 @@ import { getStoredAuthRedirect } from "@/lib/authRedirect";
 import { isAuthenticated } from "@/api/authApi";
 import { clearPendingVerification } from "@/lib/pendingVerification";
 import { clearInstitutionSession } from "@/lib/institutionSession";
+import { clearJobMatchSavedResumes } from "@/modules/foundation/session";
 
 function LinkedInOAuthContent() {
   const router = useRouter();
@@ -55,6 +56,9 @@ function LinkedInOAuthContent() {
       try {
         setStatus("Verifying session...");
         const authed = await isAuthenticated();
+        // Job Match's saved-resumes list of whoever used this browser before (their session may have ended with no
+        // page open), as authApi.signIn drops it. Before the "left this page" return: the new session is set anyway.
+        if (authed) clearJobMatchSavedResumes();
         if (cancelled) return;
         if (!authed) {
           setStatus("Session verification failed");

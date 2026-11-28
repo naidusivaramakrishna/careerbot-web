@@ -6,6 +6,7 @@ import { getMatchAnalytics, getResume, matchResumeAndJD, parseJDFile, parseJDTex
 import { getExtensionSession } from "@/api/extensionApi";
 import { writeJobmatchSessionSnapshot } from "@/utils/jobmatchSession";
 import { patchAnalysisDraftScore } from "@/app/(jobs)/jobmatch/_components/analysis/analysisDraft";
+import { clearJobMatchSavedResumes } from "@/modules/foundation/session";
 
 // Each test renders the whole wizard and waits on a 1.5s results delay; on a loaded CI runner the default 5s is too tight.
 vi.setConfig({ testTimeout: 200000 });
@@ -61,7 +62,7 @@ describe("Overview: extension session with a stored job description ID", () => {
 
     expect(await screen.findByText(REASON)).toBeTruthy();
     expect(matchResumeAndJD).toHaveBeenCalledTimes(1);
-    const analyze = screen.getByRole("button", { name: /Analyze Match/ });
+    const analyze = screen.getByRole("button", { name: /Run Analysis/ });
     expect(analyze).toBeEnabled();
 
     vi.mocked(matchResumeAndJD).mockResolvedValue(eligible as never);
@@ -75,7 +76,7 @@ describe("Overview: extension session with a stored job description ID", () => {
     render(<Overview sessionId="s1" />);
 
     await screen.findByText(REASON);
-    expect(screen.getByRole("button", { name: /Analyze Match/ })).toBeEnabled();
+    expect(screen.getByRole("button", { name: /Run Analysis/ })).toBeEnabled();
   });
 });
 
@@ -181,13 +182,13 @@ describe("Overview: editing the job description after an extension session", () 
     await screen.findByText(REASON);
     expect(matchResumeAndJD).toHaveBeenLastCalledWith("resume-old", "jd-1");
 
-    fireEvent.click(screen.getByRole("button", { name: "Edit job description" }));
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
     fireEvent.change(screen.getByRole("textbox", { name: "Job description" }), { target: { value: NEW_JD } });
 
     vi.mocked(parseJDText).mockResolvedValue({ jd_id: "jd-new" } as never);
     vi.mocked(matchResumeAndJD).mockResolvedValue(eligible as never);
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
-    fireEvent.click(screen.getByRole("button", { name: /Analyze Match/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Run Analysis/ }));
 
     await waitFor(() => expect(parseJDText).toHaveBeenCalledWith(NEW_JD.trim()));
     await waitFor(() => expect(matchResumeAndJD).toHaveBeenLastCalledWith("resume-old", "jd-new"));
@@ -199,7 +200,7 @@ describe("Overview: editing the job description after an extension session", () 
     render(<Overview sessionId="s1" />);
     await screen.findByText(REASON);
 
-    fireEvent.click(screen.getByRole("button", { name: "Edit job description" }));
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
     fireEvent.change(screen.getByRole("textbox", { name: "Job description" }), { target: { value: "" } });
 
     expect(screen.getByRole("button", { name: "Continue" })).toBeDisabled();
@@ -220,7 +221,7 @@ describe("Overview: replacing the resume from an extension session", () => {
     vi.mocked(matchResumeAndJD).mockResolvedValue(eligible as never);
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
-    fireEvent.click(screen.getByRole("button", { name: /Analyze Match/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Run Analysis/ }));
 
     await waitFor(() => expect(parseResume).toHaveBeenCalledWith(file));
     await waitFor(() => expect(matchResumeAndJD).toHaveBeenLastCalledWith("resume-new", "jd-1"));
@@ -238,7 +239,7 @@ describe("Overview: replacing the job description with a file after an extension
     await screen.findByText(REASON, undefined, SLOW);
     expect(matchResumeAndJD).toHaveBeenLastCalledWith("resume-old", "jd-1");
 
-    fireEvent.click(screen.getByRole("button", { name: "Edit job description" }));
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
     vi.mocked(parseJDFile).mockResolvedValue({ jd_id: "jd-file", jd_text: "Parsed JD text" } as never);
     const file = new File(["%PDF"], "New JD.pdf", { type: "application/pdf" });
     fireEvent.change(screen.getByLabelText("Choose job description file"), { target: { files: [file] } });
@@ -246,7 +247,7 @@ describe("Overview: replacing the job description with a file after an extension
 
     vi.mocked(matchResumeAndJD).mockResolvedValue(eligible as never);
     fireEvent.click(await screen.findByRole("button", { name: "Continue" }, SLOW));
-    fireEvent.click(screen.getByRole("button", { name: /Analyze Match/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Run Analysis/ }));
 
     await waitFor(() => expect(matchResumeAndJD).toHaveBeenLastCalledWith("resume-old", "jd-file"), SLOW);
   }, TEST_TIMEOUT);
@@ -297,20 +298,15 @@ describe("Overview: restoring the active tab across remounts", () => {
 });
 
 describe("Overview: the wizard during analysis", () => {
-  it("stays open on Escape and backdrop clicks while the match is running", async () => {
+  it("shows the analysis in the popup with no way to leave it while the match is running", async () => {
     vi.mocked(matchResumeAndJD).mockReturnValue(new Promise(() => {}) as never); // never settles
     render(<Overview sessionId="s1" />);
 
-    const dialog = await screen.findByRole("dialog", undefined, SLOW);
+    expect(await screen.findByText("Step 4 of 4", undefined, SLOW)).toBeTruthy();
     await waitFor(() => expect(matchResumeAndJD).toHaveBeenCalled(), SLOW);
-    expect(screen.getByText("Step 4 of 4")).toBeTruthy();
-
-    fireEvent.keyDown(dialog, { key: "Escape" });
-    fireEvent.click(dialog.parentElement!); // the backdrop
-
-    expect(screen.getByRole("dialog")).toBeTruthy();
-    expect(screen.getByText("Step 4 of 4")).toBeTruthy();
     expect(screen.getByText("Analyzing")).toBeTruthy();
+    expect(screen.getByRole("dialog")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Back|Cancel|Continue|Run Analysis/ })).toBeNull();
   }, TEST_TIMEOUT);
 });
 
@@ -390,7 +386,7 @@ describe("Overview: URL follows the screen", () => {
     vi.mocked(matchResumeAndJD).mockResolvedValue(eligible as never);
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
-    fireEvent.click(screen.getByRole("button", { name: /Analyze Match/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Run Analysis/ }));
     const overview = await screen.findByTestId("results-overview", undefined, SLOW);
     expect(overview.getAttribute("data-resume-file")).toBe("A.pdf");
 
@@ -473,4 +469,106 @@ describe("Overview: URL follows the screen", () => {
       expect(screen.queryByTestId("results-overview")).toBeNull();
     });
   });
+});
+
+describe("Overview: a saved resume the parser no longer has", () => {
+  // Stored with the generation it was written for; savedResumes.ts reads only a list of the current generation.
+  const SAVED_ROWS = [{ id: "resume-old", name: "Old.pdf", updatedAt: null, sizeBytes: null }, { id: "r2", name: "Other.pdf", updatedAt: null, sizeBytes: null }];
+  const generation = () => localStorage.getItem("jm_savedResumesCleared") ?? "";
+  const savedIds = () => {
+    const stored = JSON.parse(localStorage.getItem("jm_savedResumes") || "{}") as { generation?: string; items?: { id: string }[] };
+    return stored.generation === generation() ? (stored.items ?? []).map(r => r.id) : [];
+  };
+  const failed = (status: number) => Object.assign(new Error(`Request failed with status code ${status}`), { status });
+
+  beforeEach(() => { localStorage.setItem("jm_savedResumes", JSON.stringify({ generation: generation(), items: SAVED_ROWS })); });
+  afterEach(() => { localStorage.removeItem("jm_savedResumes"); });
+
+  it("drops it from the saved list and returns to the resume step when the analysis then fails", async () => {
+    vi.mocked(getResume).mockRejectedValue(failed(404));
+    vi.mocked(matchResumeAndJD).mockRejectedValue(failed(404));
+    render(<Overview sessionId="s1" />);
+
+    expect(await screen.findByText("Step 1 of 4", undefined, { timeout: 10000 })).toBeTruthy();
+    expect(screen.getAllByText(/no longer available/).length).toBeGreaterThan(0);
+    expect(savedIds()).toEqual(["r2"]);
+  });
+
+  it("keeps it when the lookup failed for another reason (control)", async () => {
+    vi.mocked(getResume).mockRejectedValue(failed(500));
+    vi.mocked(matchResumeAndJD).mockRejectedValue(failed(500));
+    render(<Overview sessionId="s1" />);
+
+    expect(await screen.findByText("Step 3 of 4", undefined, { timeout: 10000 })).toBeTruthy();
+    expect(savedIds()).toEqual(["resume-old", "r2"]);
+  });
+
+  it("keeps it, and shows the real error, when the analysis failed for another reason (no credits)", async () => {
+    vi.mocked(getResume).mockRejectedValue(failed(404));
+    vi.mocked(matchResumeAndJD).mockRejectedValue(failed(402));
+    render(<Overview sessionId="s1" />);
+
+    expect(await screen.findByText("Step 3 of 4", undefined, { timeout: 10000 })).toBeTruthy();
+    expect(screen.queryByText(/no longer available/)).toBeNull();
+    expect(savedIds()).toEqual(["resume-old", "r2"]);
+  });
+
+  it("keeps it when the matcher still had the resume (the job was just not a fit)", async () => {
+    vi.mocked(getResume).mockRejectedValue(failed(404));
+    vi.mocked(matchResumeAndJD).mockResolvedValue(ineligible as never);
+    render(<Overview sessionId="s1" />);
+
+    expect(await screen.findByText(REASON)).toBeTruthy();
+    expect(screen.getByText("Step 3 of 4")).toBeTruthy();
+    expect(savedIds()).toEqual(["resume-old", "r2"]);
+  });
+});
+
+describe("Overview: the account changes while an uploaded resume is parsing", () => {
+  // What the saved list shows: a list stored for an earlier generation (from before a clear) is not read.
+  const savedIds = () => {
+    const stored = JSON.parse(localStorage.getItem("jm_savedResumes") || "{}") as { generation?: string; items?: { id: string }[] };
+    return stored.generation === (localStorage.getItem("jm_savedResumesCleared") ?? "") ? (stored.items ?? []).map(r => r.id) : [];
+  };
+  afterEach(() => { localStorage.removeItem("jm_savedResumes"); localStorage.removeItem("token_last_refreshed_at"); });
+
+  // Same flow as "replacing the resume from an extension session"; `during` runs while parseResume is pending.
+  const analyzeNewFile = async (during: () => void) => {
+    vi.mocked(matchResumeAndJD).mockResolvedValue(ineligible as never);
+    render(<Overview sessionId="s1" />);
+    await screen.findByText(REASON, undefined, SLOW);
+    fireEvent.click(screen.getByRole("button", { name: "Replace" }));
+    const file = new File(["resume"], "New.pdf", { type: "application/pdf" });
+    fireEvent.change(screen.getByLabelText("Choose resume file"), { target: { files: [file] } });
+
+    let finishParse!: (value: unknown) => void;
+    vi.mocked(parseResume).mockReturnValue(new Promise(resolve => { finishParse = resolve; }) as never);
+    vi.mocked(matchResumeAndJD).mockResolvedValue(eligible as never);
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    fireEvent.click(screen.getByRole("button", { name: /Run Analysis/ }));
+    await waitFor(() => expect(parseResume).toHaveBeenCalledWith(file), SLOW);
+
+    during();
+    await act(async () => { finishParse({ resume_id: "resume-new" }); });
+    await waitFor(() => expect(matchResumeAndJD).toHaveBeenLastCalledWith("resume-new", "jd-1"), SLOW);
+  };
+
+  it("does not save it when another tab signed in or out meanwhile, even with an empty list", async () => {
+    // Another tab: its own copy of the session module on the same localStorage.
+    vi.resetModules();
+    const otherTab = await import("@/modules/foundation/session");
+    await analyzeNewFile(() => { otherTab.clearJobMatchSavedResumes(); });
+    expect(savedIds()).toEqual([]);
+  }, TEST_TIMEOUT);
+
+  it("does not save it when this tab's session ended meanwhile", async () => {
+    await analyzeNewFile(() => { clearJobMatchSavedResumes(); });
+    expect(savedIds()).toEqual([]);
+  }, TEST_TIMEOUT);
+
+  it("saves it when nothing cleared the list (control)", async () => {
+    await analyzeNewFile(() => { localStorage.setItem("token_last_refreshed_at", "1"); });
+    expect(savedIds()).toEqual(["resume-new"]);
+  }, TEST_TIMEOUT);
 });
