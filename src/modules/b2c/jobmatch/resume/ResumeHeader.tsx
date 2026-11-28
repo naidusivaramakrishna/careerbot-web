@@ -33,12 +33,12 @@ const ResumeHeader: React.FC<ResumeHeaderProps> = ({
   const [showFontMenu, setShowFontMenu] = useState(false);
 
   return (
-    <div className="sticky top-0 z-10 bg-white border-b border-gray-200 shadow-sm">
+    <div className="sticky top-0 z-10 bg-white border-b border-[#E2E8F0]">
       <div className="h-12 px-5 flex items-center justify-between">
         <div className="flex items-center gap-2.5">
-          <div className="w-1.5 h-6 bg-linear-to-b from-[#2557A7] to-[#2557A7] rounded-full" />
+          <div className="w-1.5 h-6 bg-[#2557A7] rounded-full" />
           <div>
-            <h3 className="text-h3 text-gray-800">Your Resume</h3>
+            <h3 className="text-[15px] leading-[1.35] font-bold text-[#111827]">Your Resume</h3>
           </div>
         </div>
 
@@ -50,7 +50,7 @@ const ResumeHeader: React.FC<ResumeHeaderProps> = ({
               <button
                 type="button"
                 onClick={() => { setShowFontMenu(v => !v); setShowMenu(false); }}
-                className="flex items-center gap-1.5 px-2.5 py-1.5 bg-white border border-gray-200 rounded-lg text-label text-gray-600 hover:border-gray-300 hover:bg-gray-50 transition-all shadow-sm"
+                className="flex items-center gap-1.5 min-h-[34px] px-3.5 py-1.5 bg-white border border-[#CBD5E1] rounded-lg text-[13px] font-bold text-[#111827] hover:border-[#2557A7] hover:bg-[#EEF4FF] transition-all"
                 title="Change font"
               >
                 <Type className="w-3.5 h-3.5" />
@@ -73,7 +73,7 @@ const ResumeHeader: React.FC<ResumeHeaderProps> = ({
                     tabIndex={0}
                     aria-label="Close font menu"
                   />
-                  <div className="absolute right-0 mt-2 w-48 bg-white border border-gray-200 rounded-xl shadow-xl z-20 overflow-hidden py-1">
+                  <div className="absolute right-0 mt-2 w-48 bg-white border border-[#E2E8F0] rounded-[10px] shadow-[0_8px_24px_rgba(15,23,42,0.12)] z-20 overflow-hidden py-1">
                     {RESUME_FONTS.map(font => (
                       <button
                         key={font.value}
@@ -82,8 +82,8 @@ const ResumeHeader: React.FC<ResumeHeaderProps> = ({
                         style={{ fontFamily: font.value }}
                         className={`w-full text-left px-4 py-2 transition-colors ${
                           currentFont === font.value
-                            ? "bg-blue-50 text-jm-brand-600 text-label"
-                            : "text-gray-700 hover:bg-gray-50 text-label"
+                            ? "bg-[#EEF4FF] text-[#2557A7] text-label"
+                            : "text-[#111827] hover:bg-[#F1F5F9] text-label"
                         }`}
                       >
                         {font.label}
@@ -102,7 +102,7 @@ const ResumeHeader: React.FC<ResumeHeaderProps> = ({
                 type="button"
                 onClick={() => setShowMenu(!showMenu)}
                 disabled={isDownloading}
-                className="flex items-center gap-1.5 px-3 py-1.5 bg-[#2557A7] hover:bg-[#1F4E98] text-white border border-[#2557A7] rounded-lg text-label transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
+                className="flex items-center gap-1.5 min-h-[34px] px-3.5 py-1.5 bg-[#2557A7] hover:bg-[#1D4A91] text-white border border-transparent rounded-lg text-[13px] font-bold transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
                 title="Download resume"
               >
                 {isDownloading ? (
@@ -115,18 +115,18 @@ const ResumeHeader: React.FC<ResumeHeaderProps> = ({
               </button>
 
               {showMenu && !isDownloading && (
-                <div className="absolute right-0 mt-2 w-40 bg-white border border-gray-200 rounded-lg shadow-xl z-20 overflow-hidden">
+                <div className="absolute right-0 mt-2 w-40 bg-white border border-[#E2E8F0] rounded-[10px] shadow-[0_8px_24px_rgba(15,23,42,0.12)] z-20 overflow-hidden">
                   <button
                     type="button"
                     onClick={() => { onDownload("pdf"); setShowMenu(false); }}
-                    className="w-full text-left px-4 py-2.5 text-label text-gray-700 hover:bg-gray-50 border-b border-gray-100 transition-colors"
+                    className="w-full text-left px-4 py-2.5 text-[13.5px] font-semibold text-[#111827] hover:bg-[#EEF4FF] border-b border-[#E2E8F0] transition-colors"
                   >
                     Download as PDF
                   </button>
                   <button
                     type="button"
                     onClick={() => { onDownload("docx"); setShowMenu(false); }}
-                    className="w-full text-left px-4 py-2.5 text-label text-gray-700 hover:bg-gray-50 transition-colors"
+                    className="w-full text-left px-4 py-2.5 text-[13.5px] font-semibold text-[#111827] hover:bg-[#EEF4FF] transition-colors"
                   >
                     Download as DOCX
                   </button>

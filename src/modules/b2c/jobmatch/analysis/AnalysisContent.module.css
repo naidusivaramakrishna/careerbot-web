@@ -1,6 +1,6 @@
 .analysis {
-  color: #101828;
-  background: #EEF4FC;
+  color: #111827;
+  background: #F1F5F9;
 }
 
 .analysis :global(svg.lucide) {
@@ -37,7 +37,7 @@
   }
 
   .resumePreview [data-summary-updated="true"] {
-    border-left: 3px solid #68b78a;
+    border-left: 3px solid #15803D;
     padding-left: 12px;
   }
 
@@ -86,52 +86,52 @@
 /* Detailed report: one shared grid aligns the document with the analysis. */
 /* Font: intentionally switched from Arial to the app's shared --font-sans (Inter, globals.css), like the rest of
    the app. The old Arial/Helvetica stack is only the var() fallback, used if --font-sans is ever undefined. */
-.analysis { background: #EEF4FC; color: #101828; font-family: var(--font-sans, Arial, Helvetica, sans-serif); }
+.analysis { background: #F1F5F9; color: #111827; font-family: var(--font-sans, Arial, Helvetica, sans-serif); }
 .layout { display: grid; grid-template-columns: minmax(0, .76fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); align-items: start; gap: 10px 16px; width: 100%; max-width: 1600px; margin: 0 auto; padding: 14px 22px; }
 .pageHeading { grid-column: 1; grid-row: 1; min-width: 0; align-self: center; }
-.pageHeading button { margin-bottom: 5px; color: #475467; font-size: var(--text-label); line-height: var(--text-label--line-height); font-weight: var(--text-label--font-weight); }
-.pageHeading h1 { margin: 0; letter-spacing: -.8px; color: #101828; font-size: var(--text-h1); line-height: var(--text-h1--line-height); font-weight: var(--text-h1--font-weight); }
-.pageHeading p { margin: 3px 0 0; color: #475467; font-size: var(--text-body-lg); line-height: var(--text-body-lg--line-height); font-weight: var(--text-body-lg--font-weight); }
+.pageHeading button { margin-bottom: 5px; color: #64748B; font-size: var(--text-label); line-height: var(--text-label--line-height); font-weight: var(--text-label--font-weight); }
+.pageHeading h1 { margin: 0; letter-spacing: -.8px; color: #111827; font-size: var(--text-h1); line-height: var(--text-h1--line-height); font-weight: var(--text-h1--font-weight); }
+.pageHeading p { margin: 3px 0 0; color: #64748B; font-size: var(--text-body-lg); line-height: var(--text-body-lg--line-height); font-weight: var(--text-body-lg--font-weight); }
 .rightColumn { display: contents; }
 .scoreCards { grid-column: 2; grid-row: 1; display: grid; grid-template-columns: 1.35fr .9fr 1.3fr; gap: 7px; min-width: 0; align-self: stretch; }
-.scoreCards > section { border: 1px solid #e3e9f2; border-radius: 12px; background: #FFFFFF; box-shadow: 0 1px 2px #18223005; padding: 10px; min-width: 0; border-color: #EAECF0; }
-.scoreCards h2 { margin: 0 0 6px; color: #344054; }
-.scoreCards p { color: #475467; margin: 5px 0 0; }
+.scoreCards > section { border: 1px solid #E2E8F0; border-radius: 12px; background: #FFFFFF; box-shadow: 0 1px 2px #18223005; padding: 10px; min-width: 0; border-color: #E2E8F0; }
+.scoreCards h2 { margin: 0 0 6px; color: #334155; font-size: var(--text-h2); line-height: var(--text-h2--line-height); font-weight: var(--text-h2--font-weight); }
+.scoreCards p { color: #64748B; margin: 5px 0 0; font-size: var(--text-body-sm); line-height: var(--text-body-sm--line-height); font-weight: var(--text-body-sm--font-weight); }
 .currentScore { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .scoreGauge { position: relative; flex: 0 0 76px; width: 76px; height: 76px; }
 .scoreGauge svg { display: block; width: 100%; height: 100%; transform: rotate(-90deg); }
-.scoreGauge strong { position: absolute; inset: 0; display: grid; place-items: center; color: #101828; }
+.scoreGauge strong { position: absolute; inset: 0; display: grid; place-items: center; color: #111827; font-size: var(--text-h2); line-height: var(--text-h2--line-height); font-weight: var(--text-h2--font-weight); }
 .scoreBadge { display: inline-block; padding: 3px 7px; border-radius: 6px; box-shadow: none; }
-.potentialScore > strong { color: #101828; font-size: var(--text-h2); line-height: var(--text-h2--line-height); font-weight: var(--text-h2--font-weight); }
-.downloadCard progress { display: block; width: 100%; height: 6px; appearance: none; overflow: hidden; border: 0; border-radius: 5px; background: #F2F4F7; margin-bottom: 6px; }
-.downloadCard progress::-webkit-progress-bar { background: #F2F4F7; }
+.potentialScore > strong { color: #111827; font-size: var(--text-h2); line-height: var(--text-h2--line-height); font-weight: var(--text-h2--font-weight); }
+.downloadCard progress { display: block; width: 100%; height: 6px; appearance: none; overflow: hidden; border: 0; border-radius: 5px; background: #F1F5F9; margin-bottom: 6px; }
+.downloadCard progress::-webkit-progress-bar { background: #F1F5F9; }
 .downloadCard progress::-webkit-progress-value { background: #2557A7; border-radius: 5px; }
 .downloadCard progress::-moz-progress-bar { background: #2557A7; }
 /* Idle (no fixes applied yet): white background, blue text/border — turns
    into the filled blue button (.hasFixes) once there's something to download. */
-.downloadCard button { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 36px; flex-wrap: wrap; padding: 7px 6px; border: 1.5px solid #2557A7; border-radius: 6px; background: #FFFFFF; color: #344054; border-color: #D0D5DD; box-shadow: 0 1px 2px #18223008; }
+.downloadCard button { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 36px; flex-wrap: wrap; padding: 7px 6px; border: 1.5px solid #2557A7; border-radius: 6px; background: #FFFFFF; color: #334155; border-color: #CBD5E1; box-shadow: 0 1px 2px #18223008; font-size: var(--text-label); line-height: var(--text-label--line-height); font-weight: var(--text-label--font-weight); }
 .downloadCard button.hasFixes { border: 1px solid #2557A7; background: #2557A7; color: white; box-shadow: 0 1px 2px #18223014; border-color: #2557A7; }
 .downloadCard button span { white-space: nowrap; }
 .downloadCard button > :global(svg.lucide) { width: 18px; height: 18px; }
 .downloadCard button:disabled { opacity: .5; }
 .downloadCard p { text-align: center; }
-.documentColumn { grid-column: 1; grid-row: 2; min-width: 0; height: calc(100dvh - 88px); min-height: 520px; position: sticky; top: 64px; }
+.documentColumn { grid-column: 1; grid-row: 2; min-width: 0; height: calc(100dvh - 72px); min-height: 520px; position: sticky; top: 64px; }
 .documentColumn > div { height: 100%; }
-.documentCard { display: flex; flex-direction: column; height: 100%; overflow: hidden; border: 1px solid #e3e9f2; border-radius: 12px; background: white; box-shadow: 0 1px 3px #18223008, 0 6px 18px #18223004; border-color: #EAECF0; }
-.documentFile { order: 0; display: flex; flex-wrap: wrap; flex-shrink: 0; align-items: center; justify-content: flex-end; gap: 8px; padding: 10px 12px; border-bottom: 1px solid #EAECF0; background: white; border-bottom-color: #EAECF0; }
-.documentFile button { min-height: 36px; padding: 6px 11px; border-radius: 6px; color: #344054; border-color: #D0D5DD; font-size: var(--text-label); line-height: var(--text-label--line-height); font-weight: var(--text-label--font-weight); }
-.documentTabs { order: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; padding: 0 6px; border-bottom: 1px solid #EAECF0; flex-shrink: 0; border-bottom-color: #EAECF0; }
+.documentCard { display: flex; flex-direction: column; height: 100%; overflow: hidden; border: 1px solid #E2E8F0; border-radius: 12px; background: white; box-shadow: 0 1px 3px #18223008, 0 6px 18px #18223004; border-color: #E2E8F0; }
+.documentFile { order: 0; display: flex; flex-wrap: wrap; flex-shrink: 0; align-items: center; justify-content: flex-end; gap: 8px; padding: 10px 12px; border-bottom: 1px solid #E2E8F0; background: white; border-bottom-color: #E2E8F0; }
+.documentFile button { min-height: 36px; padding: 6px 11px; border-radius: 6px; color: #334155; border-color: #CBD5E1; font-size: var(--text-label); line-height: var(--text-label--line-height); font-weight: var(--text-label--font-weight); }
+.documentTabs { order: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; padding: 0 6px; border-bottom: 1px solid #E2E8F0; flex-shrink: 0; border-bottom-color: #E2E8F0; }
 .documentTabs > div { gap: 0; }
 .documentTabs > div > button { min-height: 42px; padding: 9px 12px; font-size: var(--text-label); line-height: var(--text-label--line-height); font-weight: var(--text-label--font-weight); }
-.documentFile .compareButton { margin-left: auto; background: #FFFFFF; color: #475467; padding: 5px 8px; border: 1px solid #D0D5DD; border-radius: 6px; white-space: nowrap; border-color: #D0D5DD; box-shadow: 0 1px 2px #18223005; font-size: var(--text-label); line-height: var(--text-label--line-height); font-weight: var(--text-label--font-weight); }
-.viewerToolbar { order: 2; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 10px; background: #F8FAFC; color: #475467; flex-shrink: 0; font-size: var(--text-body-sm); line-height: var(--text-body-sm--line-height); font-weight: var(--text-body-sm--font-weight); }
+.documentFile .compareButton { margin-left: auto; background: #FFFFFF; color: #64748B; padding: 5px 8px; border: 1px solid #CBD5E1; border-radius: 6px; white-space: nowrap; border-color: #CBD5E1; box-shadow: 0 1px 2px #18223005; font-size: var(--text-label); line-height: var(--text-label--line-height); font-weight: var(--text-label--font-weight); }
+.viewerToolbar { order: 2; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 10px; background: #F8FAFC; color: #64748B; flex-shrink: 0; font-size: var(--text-body-sm); line-height: var(--text-body-sm--line-height); font-weight: var(--text-body-sm--font-weight); }
 .viewerToolbar > div { display: flex; align-items: center; gap: 12px; }
-.viewerToolbar button { display: inline-flex; align-items: center; justify-content: center; min-width: 32px; min-height: 32px; padding: 5px; color: #475467; border: 0; background: transparent; }
+.viewerToolbar button { display: inline-flex; align-items: center; justify-content: center; min-width: 32px; min-height: 32px; padding: 5px; color: #64748B; border: 0; background: transparent; }
 .viewerToolbar button:disabled { opacity: .4; }
-.viewerToolbar output { background: #FFFFFF; box-shadow: inset 0 0 0 1px #F2F4F7; border-radius: 6px; padding: 2px 8px; min-width: 44px; text-align: center; color: #475467; }
-.resumePreview, .jdPreview { order: 3; min-width: 0; min-height: 0; flex: 1; overflow: auto; padding: 12px 18px; scrollbar-width: thin; scrollbar-color: #D0D5DD transparent; }
+.viewerToolbar output { background: #FFFFFF; box-shadow: inset 0 0 0 1px #F1F5F9; border-radius: 6px; padding: 2px 8px; min-width: 44px; text-align: center; color: #64748B; }
+.resumePreview, .jdPreview { order: 3; min-width: 0; min-height: 0; flex: 1; overflow: auto; padding: 12px 18px; scrollbar-width: thin; scrollbar-color: #CBD5E1 transparent; }
 .jdPreview { overflow-wrap: anywhere; font-size: var(--text-body-sm); line-height: var(--text-body-sm--line-height); font-weight: var(--text-body-sm--font-weight); }
-.previewNotes { color: #475467; margin-bottom: 5px; font-size: var(--text-body-sm); line-height: var(--text-body-sm--line-height); font-weight: var(--text-body-sm--font-weight); }
+.previewNotes { color: #64748B; margin-bottom: 5px; font-size: var(--text-body-sm); line-height: var(--text-body-sm--line-height); font-weight: var(--text-body-sm--font-weight); }
 .previewNotes summary { cursor: pointer; }
 .previewNotes p, .previewNotes > div {
   font-size: var(--text-body-sm);
@@ -141,20 +141,20 @@
 .comparing { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto auto minmax(0, 1fr); }
 .comparing > .documentFile, .comparing > .documentTabs, .comparing > .viewerToolbar { grid-column: 1 / -1; }
 .comparing > .resumePreview { grid-column: 1; grid-row: 4; padding: 10px; }
-.comparing > .jdPreview { grid-column: 2; grid-row: 4; border-left: 1px solid #EAECF0; padding: 10px; }
-.analysisPanel { grid-column: 2; grid-row: 2; min-width: 0; height: calc(100dvh - 88px); min-height: 520px; overflow: auto; scrollbar-width: thin; scrollbar-color: #D0D5DD transparent; }
+.comparing > .jdPreview { grid-column: 2; grid-row: 4; border-left: 1px solid #E2E8F0; padding: 10px; }
+.analysisPanel { grid-column: 2; grid-row: 2; min-width: 0; height: calc(100dvh - 72px); min-height: 520px; overflow: auto; scrollbar-width: thin; scrollbar-color: #CBD5E1 transparent; }
 .analysisPanel > div { background: transparent; }
-.analysisTabs { background: #FFFFFF; border: 1px solid #EAECF0; border-radius: 10px 10px 0 0; box-shadow: 0 1px 2px #18223004; position: sticky; top: 0; z-index: 2; border-color: #EAECF0; }
+.analysisTabs { background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 10px 10px 0 0; box-shadow: 0 1px 2px #18223004; position: sticky; top: 0; z-index: 2; border-color: #E2E8F0; }
 .analysisTabs > div { display: grid; grid-template-columns: repeat(4, 1fr); }
-.analysisTabs button { min-height: 42px; padding: 9px 6px; color: #344054; font-size: var(--text-label); line-height: var(--text-label--line-height); font-weight: var(--text-label--font-weight); }
+.analysisTabs button { min-height: 42px; padding: 9px 6px; border-radius: 8px 8px 0 0; color: #334155; font-size: var(--text-label); line-height: var(--text-label--line-height); font-weight: var(--text-label--font-weight); }
 .analysisTabs button[aria-pressed="true"] { color: #2557A7; border-color: #2557A7; }
 .analysisBody { min-width: 0; border: 0; margin: 0; padding: 0; }
-.detailHeading h2 { margin: 0; color: #101828; font-size: var(--text-h2); line-height: var(--text-h2--line-height); font-weight: var(--text-h2--font-weight); }
+.detailHeading h2 { margin: 0; color: #111827; font-size: var(--text-h2); line-height: var(--text-h2--line-height); font-weight: var(--text-h2--font-weight); }
 .detailHeading { display: flex; align-items: center; justify-content: space-between; padding: 10px 8px 6px; }
 .detailHeading button { display: flex; align-items: center; gap: 2px; background: transparent; border: 0; color: #2557A7; font-size: var(--text-label); line-height: var(--text-label--line-height); font-weight: var(--text-label--font-weight); }
 .detailHeading button > :global(svg.lucide) { width: 18px; height: 18px; }
 .analysisPanel [data-compact="true"] > div { margin-top: 0; }
-.analysisPanel [data-fix-group] { border-color: #EAECF0; border-radius: 3px; margin-top: 0; }
+.analysisPanel [data-fix-group] { border-color: #E2E8F0; border-radius: 3px; margin-top: 0; }
 .analysisPanel [data-fix-group] + [data-fix-group] { border-top: 0; }
 .analysisPanel [data-fix-group] > [role="button"] { min-height: 50px; padding: 9px 12px; background: white; gap: 8px; }
 .analysisPanel [data-fix-group] > [role="button"] > div:first-child { width: 30px; height: 30px; background: transparent !important; }
@@ -163,12 +163,12 @@
   font-size: var(--text-h3);
   line-height: var(--text-h3--line-height);
   font-weight: var(--text-h3--font-weight); }
-.analysisPanel [data-fix-group] > [role="button"] p + p { color: #475467; font-size: var(--text-label); line-height: var(--text-label--line-height); font-weight: var(--text-label--font-weight); }
+.analysisPanel [data-fix-group] > [role="button"] p + p { color: #64748B; font-size: var(--text-label); line-height: var(--text-label--line-height); font-weight: var(--text-label--font-weight); }
 .analysisPanel [data-fix-group] > [role="button"] > span {
   font-size: var(--text-label);
   line-height: var(--text-label--line-height);
   font-weight: var(--text-label--font-weight); }
-.analysisPanel [data-fix-title] + p { color: #475467; font-size: var(--text-h3); line-height: var(--text-h3--line-height); font-weight: var(--text-h3--font-weight); }
+.analysisPanel [data-fix-title] + p { color: #64748B; font-size: var(--text-h3); line-height: var(--text-h3--line-height); font-weight: var(--text-h3--font-weight); }
 .analysisPanel [data-fix-group] table { table-layout: fixed; width: 100%; }
 .analysisPanel [data-fix-group] th, .analysisPanel [data-fix-group] td { min-width: 0; padding: 6px 8px; overflow-wrap: anywhere; vertical-align: top; }
 .analysisPanel [data-fix-group] th {
@@ -182,14 +182,14 @@
   line-height: var(--text-body--line-height);
   font-weight: var(--text-body--font-weight);
 }
-.analysisPanel [data-fix-group] th { background: #F8FAFC; color: #101828; font-size: var(--text-overline); line-height: var(--text-overline--line-height); font-weight: var(--text-overline--font-weight); text-transform: uppercase; }
+.analysisPanel [data-fix-group] th { background: #F8FAFC; color: #111827; font-size: var(--text-overline); line-height: var(--text-overline--line-height); font-weight: var(--text-overline--font-weight); text-transform: uppercase; }
 .analysisPanel [data-fix-group] th:nth-child(1) { width: 17%; }
 .analysisPanel [data-fix-group] th:nth-child(2) { width: 23%; }
 .analysisPanel [data-fix-group] th:nth-child(3) { width: 30%; }
 .analysisPanel [data-fix-group] th:nth-child(4) { width: 13%; }
 .analysisPanel [data-fix-group] th:nth-child(5) { width: 17%; }
-.analysisPanel [data-fix-group] td { color: #475467; }
-.analysisPanel [data-fix-group] td:first-child { color: #101828; }
+.analysisPanel [data-fix-group] td { color: #64748B; }
+.analysisPanel [data-fix-group] td:first-child { color: #111827; }
 .analysisPanel [data-fix-group] td button { min-height: 34px; padding: 7px 9px; gap: 3px; border-radius: 3px; box-shadow: none; font-size: var(--text-label); line-height: var(--text-label--line-height); font-weight: var(--text-label--font-weight); }
 .analysisPanel [data-fix-group] td button:not(:disabled):first-child { background: #2557A7 !important; }
 @media screen {
@@ -217,7 +217,7 @@
     font-size: var(--text-h2);
     line-height: var(--text-h2--line-height);
     font-weight: var(--text-h2--font-weight); }
-  .documentColumn, .analysisPanel { height: calc(100dvh - 88px); min-height: 480px; }
+  .documentColumn, .analysisPanel { height: calc(100dvh - 72px); min-height: 480px; }
   .documentFile .compareButton { padding: 5px; font-size: var(--text-label); line-height: var(--text-label--line-height); font-weight: var(--text-label--font-weight); }
   .resumePreview { padding: 10px 14px; }
   .analysisPanel [data-fix-group] th, .analysisPanel [data-fix-group] td { padding: 5px 6px; }
@@ -252,11 +252,11 @@
 .analysisPanel [data-fix-group] > [role="button"][aria-expanded="false"] [data-fix-title] + p { display: none; }
 .analysisPanel [data-compact="true"] > div > [data-fix-group] { margin-block: 0; }
 
-.matchLegend { position: sticky; bottom: -12px; z-index: 1; display: flex; flex-wrap: wrap; gap: 12px 22px; align-items: center; margin: 16px -18px -12px; padding: 12px 16px; background: #fff; border-top: 1px solid #EAECF0; color: #475467; border-top-color: #EAECF0; font-size: var(--text-body-sm); line-height: var(--text-body-sm--line-height); font-weight: var(--text-body-sm--font-weight); }
+.matchLegend { position: sticky; bottom: -12px; z-index: 1; display: flex; flex-wrap: wrap; gap: 12px 22px; align-items: center; margin: 16px -18px -12px; padding: 12px 16px; background: #fff; border-top: 1px solid #E2E8F0; color: #64748B; border-top-color: #E2E8F0; font-size: var(--text-body-sm); line-height: var(--text-body-sm--line-height); font-weight: var(--text-body-sm--font-weight); }
 .matchLegend > span { display: inline-flex; align-items: center; gap: 7px; }
 .matchLegend i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
-.matchLegend i[data-status="matched"] { background: #067647; }
-.matchLegend i[data-status="missing"] { background: #FEF3F2; }
+.matchLegend i[data-status="matched"] { background: #15803D; }
+.matchLegend i[data-status="missing"] { background: #FEF2F2; }
 
 /* Documents share equal tracks; the header retains its normal 0.76:1 split. */
 @media (min-width: 761px) {
@@ -281,11 +281,11 @@
 
 .analysis button:focus-visible, .analysis select:focus-visible { outline: 2px solid #2557A7; outline-offset: 3px; }
 .analysis button:disabled { cursor: not-allowed; }
-.viewerToolbar button { border-radius: 6px; color: #475467; }
-.viewerToolbar button:hover:not(:disabled) { background: #F2F4F7; }
+.viewerToolbar button { border-radius: 6px; color: #64748B; }
+.viewerToolbar button:hover:not(:disabled) { background: #F1F5F9; }
 .documentFile .compareButton:hover { background: #F8FAFC; }
-.documentFile button { transition: background-color 150ms, border-color 150ms; color: #344054; border-color: #D0D5DD; }
-.matchLegend i[data-status="missing"] { border: 1px solid #FECDCA; }
+.documentFile button { transition: background-color 150ms, border-color 150ms; color: #334155; border-color: #CBD5E1; }
+.matchLegend i[data-status="missing"] { border: 1px solid #FECACA; }
 @media (max-width: 480px) {
   .viewerToolbar { flex-wrap: wrap; padding: 8px; }
   .viewerToolbar > span { flex: 1 0 100%; }
@@ -302,22 +302,22 @@
 /* Surface and interaction polish shared with the results overview. */
 .scoreBadge { box-shadow: none; border-radius: 6px; }
 .pageHeading button:hover { color: #2557A7; }
-.downloadCard button { transition: filter 150ms, box-shadow 150ms, background-color 150ms; border-color: #D0D5DD; color: #344054; background: #FFFFFF; box-shadow: 0 1px 2px #18223008; }
-.downloadCard button:hover:not(:disabled) { background-color: #F8FAFC; border-color: #9cabbf; }
-.downloadCard button.hasFixes:hover:not(:disabled) { background-color: #1F4E98; filter: none; box-shadow: 0 2px 4px #18223014; }
+.downloadCard button { transition: filter 150ms, box-shadow 150ms, background-color 150ms; border-color: #CBD5E1; color: #334155; background: #FFFFFF; box-shadow: 0 1px 2px #18223008; }
+.downloadCard button:hover:not(:disabled) { background-color: #F8FAFC; border-color: #94A3B8; }
+.downloadCard button.hasFixes:hover:not(:disabled) { background-color: #1D4A91; filter: none; box-shadow: 0 2px 4px #18223014; }
 .downloadCard button:active:not(:disabled) { box-shadow: inset 0 2px 4px #123a7b33; }
 .documentFile button[aria-pressed="true"] { background: #2557A7; border-color: #2557A7; color: #fff; }
-.documentFile button[aria-pressed="true"]:hover { background: #1F4E98; }
+.documentFile button[aria-pressed="true"]:hover { background: #1D4A91; }
 .documentTabs button[aria-pressed="true"], .analysisTabs button[aria-pressed="true"] { background: #F8FAFC; color: #2557A7; border-bottom-color: #2557A7; }
-.documentTabs button:hover:not([aria-pressed="true"]), .analysisTabs button:hover:not([aria-pressed="true"]) { background: #F8FAFC; color: #344054; }
+.documentTabs button:hover:not([aria-pressed="true"]), .analysisTabs button:hover:not([aria-pressed="true"]) { background: #F8FAFC; color: #334155; }
 .documentTabs button:focus-visible, .analysisTabs button:focus-visible { outline-offset: -3px; }
-.analysisPanel [data-analysis-section] { border-color: #EAECF0; border-radius: 10px; box-shadow: 0 1px 2px #18223004; }
+.analysisPanel [data-analysis-section] { border-color: #E2E8F0; border-radius: 10px; box-shadow: 0 1px 2px #18223004; }
 .analysisPanel [data-analysis-section] > div:first-child { background: #FFFFFF; }
 .analysisPanel [data-analysis-section] > [role="button"] { transition: background-color 150ms, box-shadow 150ms; }
-.analysisPanel [data-analysis-section] > [role="button"]:hover { background: #F8FAFC; box-shadow: inset 0 0 0 1px #EAECF0; }
+.analysisPanel [data-analysis-section] > [role="button"]:hover { background: #F8FAFC; box-shadow: inset 0 0 0 1px #E2E8F0; }
 .analysisPanel [data-analysis-section] > [aria-expanded="true"] { background: #F8FAFC; box-shadow: inset 3px 0 0 #2557A7; }
 .analysisPanel [data-analysis-section] > [role="button"]:focus-visible { outline: 2px solid #2557A7; outline-offset: -3px; }
-.analysisPanel [data-analysis-icon] { background: #F2F4F7; box-shadow: inset 0 0 0 1px #F2F4F7; color: #475467; }
+.analysisPanel [data-analysis-icon] { background: #F1F5F9; box-shadow: inset 0 0 0 1px #F1F5F9; color: #64748B; }
 .analysisPanel [data-analysis-impact] { box-shadow: none; border-radius: 6px; }
 @media (prefers-reduced-motion: reduce) {
   .analysis button, .analysisPanel [data-analysis-section] > [role="button"] { transition: none; }
@@ -326,9 +326,9 @@
 .documentFile button[data-action="edit-resume"] { background: transparent; border-color: transparent; color: #2557A7; box-shadow: none; }
 .documentFile button[data-action="edit-resume"]:hover { background: #F8FAFC; border-color: transparent; color: #2557A7; }
 .documentFile button[data-action="edit-resume"][aria-pressed="true"] { background: #F8FAFC; border-color: transparent; color: #2557A7; box-shadow: none; }
-.analysisPanel [data-analysis-section] > [aria-expanded="true"] [data-analysis-icon] { background: #F2F4F7; color: #2557A7; box-shadow: inset 0 0 0 1px #EAECF0; }
-.analysisPanel [data-analysis-section] > [role="button"]:hover [data-analysis-chevron] { background: #F2F4F7; color: #2557A7; }
-.analysisPanel [data-analysis-section] > [aria-expanded="true"] [data-analysis-chevron] { background: #F2F4F7; color: #2557A7; }
+.analysisPanel [data-analysis-section] > [aria-expanded="true"] [data-analysis-icon] { background: #F1F5F9; color: #2557A7; box-shadow: inset 0 0 0 1px #E2E8F0; }
+.analysisPanel [data-analysis-section] > [role="button"]:hover [data-analysis-chevron] { background: #F1F5F9; color: #2557A7; }
+.analysisPanel [data-analysis-section] > [aria-expanded="true"] [data-analysis-chevron] { background: #F1F5F9; color: #2557A7; }
 
 /* Guidance controls occupy existing header space; report geometry stays unchanged. */
 .pageHeading { position: relative; }
@@ -336,23 +336,23 @@
 .pageHeading .guideButton:hover { background: #F8FAFC; }
 .pageHeading .guideButton > :global(svg.lucide) { width: 14px; height: 14px; }
 .analysisPanel [data-analysis-icon] { position: relative; }
-.analysisPanel [data-analysis-section] [data-analysis-icon][data-status="matched"] { color: #067647; background: #ECFDF3; box-shadow: none; }
-.analysisPanel [data-analysis-section] [data-analysis-icon][data-status="attention"] { color: #B42318; background: #FEF3F2; box-shadow: none; }
-.analysisPanel [data-analysis-section] [data-analysis-icon][data-status="unavailable"] { color: #475467; background: #F2F4F7; box-shadow: none; }
+.analysisPanel [data-analysis-section] [data-analysis-icon][data-status="matched"] { color: #15803D; background: #F0FDF4; box-shadow: none; }
+.analysisPanel [data-analysis-section] [data-analysis-icon][data-status="attention"] { color: #B91C1C; background: #FEF2F2; box-shadow: none; }
+.analysisPanel [data-analysis-section] [data-analysis-icon][data-status="unavailable"] { color: #64748B; background: #F1F5F9; box-shadow: none; }
 .analysisPanel [data-status-mark] { position: absolute; right: -3px; bottom: -3px; display: grid; place-items: center; width: 13px; height: 13px; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 2px #fff; }
 .analysisPanel [data-status-mark] svg { width: 9px; height: 9px; stroke: #fff; stroke-width: 2.5; }
-.analysisPanel [data-section-guidance] { margin: 0 0 12px; color: #475467; font-size: var(--text-body-sm); line-height: var(--text-body-sm--line-height); font-weight: var(--text-body-sm--font-weight); }
+.analysisPanel [data-section-guidance] { margin: 0 0 12px; color: #64748B; font-size: var(--text-body-sm); line-height: var(--text-body-sm--line-height); font-weight: var(--text-body-sm--font-weight); }
 
 /* Brand action states. */
-.documentTabs button[aria-pressed="true"], .analysisTabs button[aria-pressed="true"] { background: #EFF4FF; color: #2557A7; border-bottom-color: #2557A7; }
-.analysisPanel [data-analysis-section] > [aria-expanded="true"] { background: #D1E0FF; }
+.documentTabs button[aria-pressed="true"], .analysisTabs button[aria-pressed="true"] { background: #EEF4FF; color: #2557A7; border-bottom-color: #2557A7; }
+.analysisPanel [data-analysis-section] > [aria-expanded="true"] { background: #EEF4FF; }
 .downloadCard button.hasFixes { background: #2557A7; border-color: #2557A7; color: #FFFFFF; }
-.downloadCard button.hasFixes:hover:not(:disabled) { background: #1F4E98; }
-.downloadCard button.hasFixes:active:not(:disabled) { background: #1A4080; }
+.downloadCard button.hasFixes:hover:not(:disabled) { background: #1D4A91; }
+.downloadCard button.hasFixes:active:not(:disabled) { background: #1D4A91; }
 
 /* Detailed-analysis reference surface and compact score summary. */
 .analysis {
-  background: #EEF4FC;
+  background: #F1F5F9;
 }
 
 .scoreCards {
@@ -458,7 +458,7 @@
   min-height: 480px;
   padding: 14px;
   background: #FFFFFF;
-  border: 1px solid #EAECF0;
+  border: 1px solid #E2E8F0;
   border-top: 0;
   border-radius: 0 0 8px 8px;
 }
@@ -473,7 +473,7 @@
   align-items: flex-start;
   gap: 8px;
   margin: 0 0 16px;
-  color: #475467;
+  color: #64748B;
   font-size: var(--text-body-lg);
   line-height: var(--text-body-lg--line-height);
 }
@@ -490,7 +490,7 @@
 }
 
 .analysisPanel [data-score-breakdown] [data-analysis-section] + [data-analysis-section] {
-  border-top: 1px solid #EAECF0;
+  border-top: 1px solid #E2E8F0;
 }
 
 .analysisPanel [data-score-breakdown] [data-analysis-section] > [role="button"] {
@@ -507,23 +507,23 @@
 }
 
 /* Resume Builder look: light-blue page, white bordered toolbar, blue controls. */
-.viewerToolbar { background: #FFFFFF; border-bottom: 1px solid #e3e9f2; color: #101828; }
-.viewerToolbar > div:nth-of-type(1) { gap: 0; overflow: hidden; border: 1px solid #d5deec; border-radius: 8px; background: #FFFFFF; }
-.viewerToolbar > div:nth-of-type(1) button { min-width: 28px; min-height: 30px; padding: 0; border-radius: 0; color: #1d4fa8; }
-.viewerToolbar > div:nth-of-type(1) output { min-width: 44px; padding: 5px 6px; border-radius: 0; box-shadow: none; border-inline: 1px solid #d5deec; color: #101828; font-weight: 600; }
-.viewerToolbar > div:nth-of-type(2) button { min-width: 32px; min-height: 32px; border: 1px solid #d5deec; border-radius: 8px; background: #FFFFFF; color: #1d4fa8; }
-.viewerToolbar button:hover:not(:disabled) { background: #f4f7fc; }
-.documentTabs, .documentFile { border-bottom-color: #e3e9f2; }
+.viewerToolbar { background: #FFFFFF; border-bottom: 1px solid #E2E8F0; color: #111827; }
+.viewerToolbar > div:nth-of-type(1) { gap: 0; overflow: hidden; border: 1px solid #CBD5E1; border-radius: 8px; background: #FFFFFF; }
+.viewerToolbar > div:nth-of-type(1) button { min-width: 28px; min-height: 30px; padding: 0; border-radius: 0; color: #2557A7; }
+.viewerToolbar > div:nth-of-type(1) output { min-width: 44px; padding: 5px 6px; border-radius: 0; box-shadow: none; border-inline: 1px solid #CBD5E1; color: #111827; font-weight: 600; }
+.viewerToolbar > div:nth-of-type(2) button { min-width: 32px; min-height: 32px; border: 1px solid #CBD5E1; border-radius: 8px; background: #FFFFFF; color: #2557A7; }
+.viewerToolbar button:hover:not(:disabled) { background: #EEF4FF; }
+.documentTabs, .documentFile { border-bottom-color: #E2E8F0; }
 
 /* Resume Builder preview look: separate toolbar card on top, then a clean white
    resume card below it, both floating on the light-blue page. Styling only. */
 .documentCard { gap: 8px; overflow: visible; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
-.documentCard:fullscreen { background: #EEF4FC; }
-.viewerToolbar, .documentTabs, .documentFile { border: 1px solid #e3e9f2; border-radius: 12px; background: #FFFFFF; box-shadow: none; }
+.documentCard:fullscreen { background: #F1F5F9; }
+.viewerToolbar, .documentTabs, .documentFile { border: 1px solid #E2E8F0; border-radius: 12px; background: #FFFFFF; box-shadow: none; }
 .viewerToolbar { order: 0; min-height: 44px; }
 .documentTabs { order: 1; }
 .documentFile { order: 2; }
-.resumePreview, .jdPreview { order: 3; border: 1px solid #e3e9f2; border-radius: 12px; background: #FFFFFF; }
+.resumePreview, .jdPreview { order: 3; border: 1px solid #E2E8F0; border-radius: 12px; background: #FFFFFF; }
 
 /* Toolbar + tabs + Edit/Compare bar read as ONE card: no gaps, shared outer
    border, thin dividers between the rows. The resume stays its own card below. */
@@ -536,13 +536,13 @@
 /* Compact: ONE toolbar row = tabs (left) + zoom and the Edit / Compare / Copy
    icon buttons (right). The resume is its own card in row 2. */
 .documentCard { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 0; }
-.documentTabs { grid-column: 1; grid-row: 1; margin: 0; padding: 0 6px; border: 1px solid #e3e9f2; border-right: 0; border-radius: 12px 0 0 12px; }
-.viewerToolbar { grid-column: 2; grid-row: 1; margin: 0; min-height: 0; justify-content: flex-end; gap: 10px; border: 1px solid #e3e9f2; border-left: 0; border-radius: 0 12px 12px 0; }
+.documentTabs { grid-column: 1; grid-row: 1; margin: 0; padding: 0 6px; border: 1px solid #E2E8F0; border-right: 0; border-radius: 12px 0 0 12px; }
+.viewerToolbar { grid-column: 2; grid-row: 1; margin: 0; min-height: 0; justify-content: flex-end; gap: 10px; border: 1px solid #E2E8F0; border-left: 0; border-radius: 0 12px 12px 0; }
 .viewerToolbar > span { display: none; }
 .viewerToolbar > div:nth-of-type(2) { gap: 6px; }
 /* Switched-on state of the Edit / Compare toggles. */
-.viewerToolbar > div:nth-of-type(2) button[aria-pressed="true"] { background: #1d4fa8; border-color: #1d4fa8; color: #FFFFFF; }
-.viewerToolbar > div:nth-of-type(2) button[aria-pressed="true"]:hover:not(:disabled) { background: #184488; }
+.viewerToolbar > div:nth-of-type(2) button[aria-pressed="true"] { background: #2557A7; border-color: #2557A7; color: #FFFFFF; }
+.viewerToolbar > div:nth-of-type(2) button[aria-pressed="true"]:hover:not(:disabled) { background: #1D4A91; }
 .resumePreview, .jdPreview { grid-column: 1 / -1; grid-row: 2; margin-top: 8px; }
 .comparing > .resumePreview, .comparing > .jdPreview { grid-row: 2; }
 
@@ -594,31 +594,31 @@
    .pageHeading h1/p rules that only restated the desktop sizes were removed with this block). */
 .pageHeading { container-type: inline-size; }
 .pageHeading .headingRow { display: flex; align-items: flex-start; gap: 14px; }
-.pageHeading .backButton { display: flex; flex-shrink: 0; align-items: center; justify-content: center; width: 36px; height: 36px; margin: 0; padding: 0; border: 1px solid #EAECF0; border-radius: 10px; background: #FFFFFF; color: #2557A7; box-shadow: 0 2px 8px rgba(16, 24, 40, 0.08); cursor: pointer; transition: background-color 150ms, box-shadow 150ms; }
-.pageHeading .backButton:hover { background: #F4F7FC; color: #2557A7; box-shadow: 0 4px 12px rgba(16, 24, 40, 0.12); }
+.pageHeading .backButton { display: flex; flex-shrink: 0; align-items: center; justify-content: center; width: 36px; height: 36px; margin: 0; padding: 0; border: 1px solid #E2E8F0; border-radius: 10px; background: #FFFFFF; color: #2557A7; box-shadow: 0 2px 8px rgba(16, 24, 40, 0.08); cursor: pointer; transition: background-color 150ms, box-shadow 150ms; }
+.pageHeading .backButton:hover { background: #EEF4FF; color: #2557A7; box-shadow: 0 4px 12px rgba(16, 24, 40, 0.12); }
 .pageHeading .titleLine { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 28px; min-height: 36px; }
-.pageHeading .titleLine h1 { margin: 0; color: #101828; font-size: 24px; line-height: 32px; font-weight: 700; letter-spacing: -0.5px; }
-.pageHeading .guideButton { position: static; display: inline-flex; align-items: center; gap: 6px; min-height: 34px; margin: 0; padding: 0 12px; border: 1px solid #D5DEEC; border-radius: 10px; background: #FFFFFF; color: #2557A7; font-size: 13px; line-height: 18px; font-weight: 600; box-shadow: 0 2px 8px rgba(37, 87, 167, 0.10); transition: background-color 150ms, box-shadow 150ms; }
-.pageHeading .guideButton:hover { background: #F4F7FC; color: #2557A7; box-shadow: 0 4px 12px rgba(37, 87, 167, 0.14); }
+.pageHeading .titleLine h1 { margin: 0; color: #111827; font-size: 24px; line-height: 32px; font-weight: 700; letter-spacing: -0.5px; }
+.pageHeading .guideButton { position: static; display: inline-flex; align-items: center; gap: 6px; min-height: 34px; margin: 0; padding: 0 12px; border: 1px solid #CBD5E1; border-radius: 10px; background: #FFFFFF; color: #2557A7; font-size: 13px; line-height: 18px; font-weight: 600; box-shadow: 0 2px 8px rgba(37, 87, 167, 0.10); transition: background-color 150ms, box-shadow 150ms; }
+.pageHeading .guideButton:hover { background: #EEF4FF; color: #2557A7; box-shadow: 0 4px 12px rgba(37, 87, 167, 0.14); }
 .pageHeading .guideButton > :global(svg.lucide) { width: 16px; height: 16px; }
 /* 14px like the design; on a narrower column it scales down (to 12px) so the line still fits on one row. */
-.pageHeading .headingRow p { margin: 8px 0 0; color: #475467; font-size: clamp(12px, calc((100cqi - 56px) / 34), var(--text-body-sm)); line-height: var(--text-body-sm--line-height); font-weight: var(--text-body-sm--font-weight); }
+.pageHeading .headingRow p { margin: 8px 0 0; color: #64748B; font-size: clamp(12px, calc((100cqi - 56px) / 34), 14px); line-height: 20px; font-weight: 400; }
 
 /* Score cards: white rounded cards with a soft shadow, a pill score badge, a trend icon on the potential
    score and a one-line blue download button. Last in the file so it wins over the earlier layers.
    Their px type sizes match no shared typography role (no new token is added). */
 .scoreCards { gap: 10px; }
-.scoreCards > section { min-height: 0; padding: 12px 14px; border: 1px solid #EEF2F6; border-radius: 12px; background: #FFFFFF; box-shadow: 0 2px 10px rgba(16, 24, 40, 0.05); }
-.scoreCards h2 { margin: 0 0 6px; color: #101828; font-size: 13px; line-height: 18px; font-weight: 600; }
+.scoreCards > section { min-height: 0; padding: 12px 14px; border: 1px solid #E2E8F0; border-radius: 12px; background: #FFFFFF; box-shadow: 0 2px 10px rgba(16, 24, 40, 0.05); }
+.scoreCards h2 { margin: 0 0 6px; color: #111827; font-size: 13px; line-height: 18px; font-weight: 600; }
 .scoreCards h2 button { text-decoration: none; }
-.scoreCards p { margin: 6px 0 0; color: #475467; font-size: 11.5px; line-height: 15px; font-weight: 400; }
+.scoreCards p { margin: 6px 0 0; color: #64748B; font-size: 11.5px; line-height: 15px; font-weight: 400; }
 .currentScore { gap: 14px; }
 .scoreGauge { width: 66px; height: 66px; flex-basis: 66px; }
-.scoreGauge strong { padding: 0; color: #101828; font-size: 16px; line-height: 20px; font-weight: 700; letter-spacing: -0.4px; }
+.scoreGauge strong { padding: 0; color: #111827; font-size: 16px; line-height: 20px; font-weight: 700; letter-spacing: -0.4px; }
 .scoreBadge { padding: 2px 10px; border-radius: 999px; font-size: 11.5px; line-height: 16px; font-weight: 600; }
 .potentialValue { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-.potentialValue > strong { color: #101828; font-size: 22px; line-height: 26px; font-weight: 700; letter-spacing: -0.4px; }
-.trendIcon { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 999px; background: #ECFDF3; color: #067647; }
+.potentialValue > strong { color: #111827; font-size: 22px; line-height: 26px; font-weight: 700; letter-spacing: -0.4px; }
+.trendIcon { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 999px; background: #F0FDF4; color: #15803D; }
 .trendIcon > :global(svg.lucide) { width: 14px; height: 14px; }
 .downloadCard { container-type: inline-size; }
 .downloadCard progress { height: 5px; margin: 0 0 8px; border-radius: 999px; }
@@ -635,9 +635,9 @@
    (also at tablet and phone widths; the tablet/mobile tab rules that only restated the 14px label are removed), with
    the label line-height and weight at every width. */
 .documentTabs > div, .analysisTabs > div { gap: 6px; padding: 8px; }
-.documentTabs > div > button, .analysisTabs > div > button { position: relative; display: flex; align-items: center; justify-content: center; min-height: 38px; margin: 0; padding: 8px 16px; border: 0; border-radius: 10px; background: transparent; color: #344054; line-height: var(--text-label--line-height); font-weight: var(--text-label--font-weight); white-space: nowrap; transition: background-color 150ms, color 150ms; }
-.documentTabs > div > button:hover:not([aria-pressed="true"]), .analysisTabs > div > button:hover:not([aria-pressed="true"]) { background: #F4F7FC; color: #101828; }
-.documentTabs > div > button[aria-pressed="true"], .analysisTabs > div > button[aria-pressed="true"] { background: #EAF1FB; color: #2557A7; }
+.documentTabs > div > button, .analysisTabs > div > button { position: relative; display: flex; align-items: center; justify-content: center; min-height: 38px; margin: 0; padding: 8px 16px; border: 0; border-radius: 10px; background: transparent; color: #334155; font-size: 14px; line-height: 20px; font-weight: 600; white-space: nowrap; transition: background-color 150ms, color 150ms; }
+.documentTabs > div > button:hover:not([aria-pressed="true"]), .analysisTabs > div > button:hover:not([aria-pressed="true"]) { background: #EEF4FF; color: #111827; }
+.documentTabs > div > button[aria-pressed="true"], .analysisTabs > div > button[aria-pressed="true"] { background: #EEF4FF; color: #2557A7; }
 .documentTabs > div > button[aria-pressed="true"]::after, .analysisTabs > div > button[aria-pressed="true"]::after { content: ""; position: absolute; right: 0; bottom: -8px; left: 0; height: 2px; border-radius: 2px; background: #2557A7; }
 .documentTabs > div > button:focus-visible, .analysisTabs > div > button:focus-visible { outline: 2px solid #2557A7; outline-offset: 2px; }
 @media (max-width: 1279px) {
@@ -697,3 +697,225 @@
   .documentTabs > div > button,
   .analysisTabs > div > button { transition: none; }
 }
+
+/* ───── Detailed Analysis layout: Job Match UI guide ───── */
+/* One header row across the page, then two equal cards: the document on the
+   left, and the score with its analysis tabs on the right. Later rules win over
+   the earlier layers above, so this block is the source of truth for layout.
+   Tokens: primary #2557A7 / hover #1D4A91 / light #EEF4FF / blue-border #C7D8F2,
+   page #F1F5F9, cards #FFFFFF + 1px #E2E8F0 + radius 14px + the shared shadow,
+   ink #111827, muted #64748B, line2 #CBD5E1. */
+
+.analysis { background: #F1F5F9; color: #111827; font-family: var(--font-sans, "Inter", system-ui, sans-serif); }
+.layout { max-width: 1460px; padding: 20px 18px 32px; }
+
+/* Header: 42px rounded-square back button, 10px before the H1 (guide 4.5) */
+.pageHeading .headingRow { gap: 10px; }
+.pageHeading .fixesButton { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; gap: 8px; min-height: 40px; margin: 0 0 0 auto; padding: 9px 20px; border: 1px solid transparent; border-radius: 8px; background: #2557A7; color: #FFFFFF; font-size: 14px; line-height: 20px; font-weight: 700; cursor: pointer; transition: background-color 150ms, border-color 150ms; }
+.pageHeading .fixesButton > :global(svg.lucide) { width: 20px; height: 20px; }
+.pageHeading .headerDownload { flex-shrink: 0; margin-left: auto; }
+.pageHeading .fixesButton:disabled { opacity: .55; cursor: progress; }
+.pageHeading .fixesButton:hover:not(:disabled) { border-color: transparent; background: #1D4A91; color: #FFFFFF; }
+.pageHeading .backButton { width: 42px; height: 42px; border: 1.5px solid #CBD5E1; border-radius: 10px; background: #FFFFFF; color: #2557A7; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.07); transition: background-color 150ms, border-color 150ms; }
+.pageHeading .backButton:hover { border-color: #2557A7; background: #EEF4FF; color: #2557A7; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.07); }
+.pageHeading .backButton > :global(svg.lucide) { width: 22px; height: 22px; }
+.pageHeading .titleLine { gap: 8px 16px; min-height: 42px; }
+.pageHeading .titleLine h1 { color: #111827; font-size: 28px; line-height: 1.22; font-weight: 800; letter-spacing: -0.02em; }
+.pageHeading .headingRow p { margin: 5px 0 0; color: #64748B; font-size: 13.5px; line-height: 1.55; }
+.pageHeading .guideButton { min-height: 34px; padding: 6px 14px; border: 1px solid #CBD5E1; border-radius: 8px; background: #FFFFFF; color: #111827; box-shadow: none; font-size: 13px; line-height: 18px; font-weight: 700; }
+.pageHeading .guideButton:hover { border-color: #2557A7; background: #EEF4FF; color: #2557A7; box-shadow: none; }
+.pageHeading .guideButton > :global(svg.lucide) { width: 18px; height: 18px; color: #2557A7; }
+/* Actionable Fixes header (guide 20): 36px back button with a 1px border, 19px arrow, 25px H1, 13px subtitle. */
+.pageHeading .backButton[aria-label="Back to Detailed Analysis"] { width: 36px; height: 36px; border-width: 1px; border-color: #E2E8F0; border-radius: 8px; }
+.pageHeading .backButton[aria-label="Back to Detailed Analysis"]:hover { border-color: #2557A7; }
+.pageHeading .backButton[aria-label="Back to Detailed Analysis"] > :global(svg.lucide) { width: 19px; height: 19px; }
+.pageHeading:has(.backButton[aria-label="Back to Detailed Analysis"]) .titleLine { min-height: 36px; }
+.pageHeading:has(.backButton[aria-label="Back to Detailed Analysis"]) .titleLine h1 { font-size: 25px; }
+.pageHeading:has(.backButton[aria-label="Back to Detailed Analysis"]) .headingRow p { font-size: 13px; }
+
+/* Left card: tabs and actions, legend and zoom, then the document */
+.documentCard { display: flex; flex-direction: column; gap: 0; overflow: hidden; border: 1px solid #E2E8F0; border-radius: 14px; background: #FFFFFF; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04); }
+.documentTabs { order: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 8px; margin: 0; padding: 0 14px; border: 0; border-bottom: 1px solid #E2E8F0; border-radius: 0; background: transparent; box-shadow: none; }
+.documentTabs > div, .analysisTabs > div { gap: 4px; padding: 0; }
+/* Document tabs (Resume / Job Description): 8px 10px, min-height 38px, 13px/700, #475569; active blue with a 2.5px underline */
+.documentTabs > div > button { min-height: 44px; padding: 8px 10px; border: 0; border-radius: 0; background: transparent; color: #475569; font-size: 13px; line-height: 18px; font-weight: 700; }
+/* Right-pane tabs: shared tab bar, 11px 6px, min-height 44px, 14px/700, #64748B */
+.analysisTabs > div > button { min-height: 44px; padding: 11px 6px; border: 0; border-radius: 0; background: transparent; color: #64748B; font-size: 14px; line-height: 20px; font-weight: 700; }
+.documentTabs > div > button:hover:not([aria-pressed="true"]), .analysisTabs > div > button:hover:not([aria-pressed="true"]) { background: transparent; color: #111827; }
+.documentTabs > div > button[aria-pressed="true"], .analysisTabs > div > button[aria-pressed="true"] { background: transparent; color: #2557A7; }
+.documentTabs > div > button[aria-pressed="true"]::after, .analysisTabs > div > button[aria-pressed="true"]::after { bottom: -1px; height: 2.5px; border-radius: 0; background: #2557A7; }
+.documentTabs > div > button:focus-visible, .analysisTabs > div > button:focus-visible { outline: 2px solid #2557A7; outline-offset: -3px; }
+@media (max-width: 1279px) {
+  .analysisTabs > div > button { padding: 11px 4px; font-size: 13px; }
+}
+/* Edit Resume / Side by Side: small secondary buttons at the right of the tab row */
+.documentActions { display: flex; flex-shrink: 0; flex-wrap: wrap; align-items: center; gap: 6px; padding-block: 5px; }
+.documentActions button { display: inline-flex; align-items: center; min-height: 34px; padding: 6px 14px; border: 1px solid #CBD5E1; border-radius: 8px; background: #FFFFFF; color: #111827; font-size: 13px; line-height: 18px; font-weight: 700; white-space: nowrap; cursor: pointer; transition: background-color 150ms, border-color 150ms, color 150ms; }
+.documentTabs .documentActions button:hover { border-color: #2557A7; background: #EEF4FF; color: #2557A7; }
+.documentActions button[aria-pressed="true"] { border-color: #2557A7; background: #EEF4FF; color: #2557A7; }
+.documentActions button:focus-visible { outline: 2px solid #2557A7; outline-offset: 2px; }
+.documentFile button[data-action="edit-resume"], .documentActions button[data-action="edit-resume"] { border-color: #2557A7; background: #FFFFFF; color: #2557A7; }
+.documentActions button[data-action="edit-resume"]:hover, .documentActions button[data-action="edit-resume"][aria-pressed="true"] { background: #EEF4FF; }
+.viewerToolbar { order: 2; justify-content: flex-end; gap: 10px; min-height: 0; margin: 0; padding: 10px 18px 4px; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+/* Legend: 11px colour squares in the highlight tints */
+.viewerToolbar .matchLegend { position: static; display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 auto 0 0; padding: 0; border: 0; background: transparent; color: #64748B; font-size: 12px; line-height: 16px; font-weight: 500; }
+.viewerToolbar .matchLegend > span { gap: 6px; }
+.viewerToolbar .matchLegend i { width: 11px; height: 11px; border: 0; border-radius: 2px; }
+.viewerToolbar .matchLegend i[data-status="matched"] { background: #D9F2DF; box-shadow: inset 0 0 0 1px #BBF7D0; }
+.viewerToolbar .matchLegend i[data-status="missing"] { background: #FDE3E3; box-shadow: inset 0 0 0 1px #FECACA; }
+.viewerToolbar > div:nth-of-type(1) { border-color: #E2E8F0; border-radius: 8px; }
+.viewerToolbar > div:nth-of-type(1) button { min-width: 28px; min-height: 28px; color: #2557A7; }
+.viewerToolbar > div:nth-of-type(1) output { min-width: 44px; padding: 4px 6px; border-color: #E2E8F0; color: #111827; font-size: 12px; line-height: 16px; font-weight: 600; }
+.viewerToolbar > div:nth-of-type(2):empty { display: none; }
+.viewerToolbar > div:nth-of-type(2) button { min-width: 28px; min-height: 28px; border-color: #CBD5E1; border-radius: 8px; color: #2557A7; }
+.viewerToolbar button:hover:not(:disabled) { background: #EEF4FF; }
+.resumePreview, .jdPreview { order: 3; margin-top: 0; padding: 12px 18px 18px; border: 0; border-radius: 0; background: #FFFFFF; scrollbar-color: #CBD5E1 transparent; }
+.jdPreview { color: #1E293B; font-size: 13.5px; line-height: 1.6; }
+
+/* Right card: score summary */
+.scoreGauge { flex-basis: 78px; width: 78px; height: 78px; }
+.scoreGauge strong { color: #111827; font-size: 17px; line-height: 22px; font-weight: 800; letter-spacing: -0.02em; }
+.scoreCards .scoreBand { margin: 0 0 4px; font-size: 18px; line-height: 1.3; font-weight: 700; }
+.scoreCards .scoreBand button { color: inherit; font: inherit; }
+.scoreCards .currentScore p { margin: 0; color: #64748B; font-size: 13.5px; line-height: 1.55; }
+
+/* Right card: analysis tabs and sections */
+.analysisTabs { margin: 0 20px; border: 0; border-bottom: 1px solid #E2E8F0; border-radius: 0; background: #FFFFFF; box-shadow: none; }
+.analysisTabs > div { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.analysisBody { padding: 14px 20px 20px; }
+.analysisPanel { scrollbar-color: #CBD5E1 transparent; }
+.breakdownView { min-height: 0; padding: 0; border: 0; border-radius: 0; }
+.breakdownView .detailHeading { justify-content: flex-end; margin-bottom: 4px; }
+/* The page title already says "Detailed Analysis"; keep this one for screen readers only. */
+.breakdownView .detailHeading h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+.breakdownView .detailHeading button { min-height: 32px; padding: 4px 6px; color: #2557A7; font-size: 13px; line-height: 18px; font-weight: 700; }
+.breakdownView .detailHeading button > :global(svg.lucide) { width: 20px; height: 20px; }
+.breakdownDescription { margin: 0 0 10px; color: #64748B; font-size: 12.5px; line-height: 1.5; }
+.analysisPanel [data-score-breakdown] { margin: 0; overflow: visible; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+/* Accordions (guide 6.6): 1px #E2E8F0, radius 9px, white, 10px apart */
+.analysisPanel [data-score-breakdown] [data-analysis-section] { overflow: hidden; border: 1px solid #E2E8F0; border-radius: 9px; background: #FFFFFF; }
+.analysisPanel [data-score-breakdown] [data-analysis-section] + [data-analysis-section] { margin-top: 10px; border-top: 1px solid #E2E8F0; }
+
+/* The panel scrolls, and its rows hold visually hidden (absolutely positioned) labels. Without a
+   positioned ancestor inside the scroller those labels are placed against the page, so the ones far
+   down the list stretch the page itself and leave blank space under it. */
+.analysisPanel, .analysisPanel [data-analysis-section], .breakdownView .detailHeading { position: relative; }
+
+/* Section rows: title, "Matched n · Missing n", score, chevron. Header 13px 15px, min-height 48px. */
+.analysisPanel [data-analysis-section] [data-analysis-icon] { display: none; }
+.analysisPanel [data-analysis-section] > div:first-child { gap: 12px; min-height: 48px; padding: 13px 10px 13px 15px; }
+.analysisPanel [data-analysis-section] > [role="button"]:hover { background: #F8FAFC; box-shadow: none; }
+.analysisPanel [data-score-breakdown] [data-analysis-section] > [aria-expanded="true"] { background: #FFFFFF; box-shadow: none; }
+.analysisPanel [data-score-breakdown] [data-analysis-section] > [aria-expanded="true"] + div { border-top-color: #E2E8F0; background: #FCFDFE; }
+.analysisPanel [data-analysis-section] > [role="button"]:hover [data-analysis-chevron],
+.analysisPanel [data-analysis-section] > [aria-expanded="true"] [data-analysis-chevron] { background: transparent; color: #334155; }
+.analysisPanel [data-section-guidance] { margin: 0 0 10px; color: #64748B; font-size: 12.5px; line-height: 1.5; }
+
+/* Side by side: a wide header, then the resume and the job description as two equal cards */
+.pageHeading .compareBack { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; gap: 8px; min-height: 40px; margin: 0 0 0 auto; padding: 9px 20px; border: 1px solid #2557A7; border-radius: 8px; background: #FFFFFF; color: #2557A7; font-size: 14px; line-height: 20px; font-weight: 700; cursor: pointer; transition: background-color 150ms; }
+.pageHeading .compareBack > :global(svg.lucide) { width: 20px; height: 20px; }
+.pageHeading .compareBack:hover { background: #EEF4FF; color: #2557A7; }
+.pageHeading .headingRow .matchLegend { position: static; display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 10px 0 0; padding: 0; border: 0; background: transparent; color: #64748B; font-size: 12px; line-height: 16px; }
+.pageHeading .matchLegend > span { display: inline-flex; align-items: center; gap: 6px; }
+.pageHeading .matchLegend i { width: 11px; height: 11px; border: 0; border-radius: 2px; }
+.pageHeading .matchLegend i[data-status="matched"] { background: #D9F2DF; box-shadow: inset 0 0 0 1px #BBF7D0; }
+.pageHeading .matchLegend i[data-status="missing"] { background: #FDE3E3; box-shadow: inset 0 0 0 1px #FECACA; }
+.fileHeader { order: 1; display: flex; flex-shrink: 0; align-items: center; gap: 12px; margin: 0 18px; padding: 16px 0 14px; border-bottom: 1px solid #E2E8F0; }
+.fileTile { display: grid; place-items: center; flex-shrink: 0; width: 30px; height: 36px; border-radius: 3px; background: #2557A7; color: #FFFFFF; font-size: 9px; line-height: 1; font-weight: 800; letter-spacing: 0; }
+.fileTile[data-type="PDF"] { background: #DC2626; }
+.fileHeader > div { display: grid; gap: 2px; min-width: 0; }
+.fileHeader small { color: #64748B; font-size: 12px; line-height: 16px; font-weight: 600; }
+.fileHeader strong { overflow: hidden; color: #111827; font-size: 13px; line-height: 18px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Actionable Fixes screen (guide 20): three summary cards, then the fixes card.
+   This screen uses its own tighter values: radius 10px, border #E6EBF2. */
+.fixCards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; min-width: 0; }
+.fixCard { min-width: 0; min-height: 118px; padding: 13px 15px 12px; border: 1px solid #E6EBF2; border-radius: 10px; background: #FFFFFF; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05); }
+.fixCard h2 { margin: 0 0 8px; color: #1E293B; font-size: 13.5px; line-height: 18px; font-weight: 600; }
+/* The title is also a help trigger; here it reads as a plain title. */
+.fixCard h2 button { color: inherit; font: inherit; text-decoration: none; }
+.fixCard p { margin: 8px 0 0; color: #64748B; font-size: 12px; line-height: 1.5; text-align: left; }
+.fixScore { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.fixScore h2 { margin-bottom: 6px; }
+.fixScore .scoreGauge { flex: none; width: 66px; height: 66px; }
+.fixScore .scoreGauge strong { font-size: 16px; line-height: 20px; font-weight: 800; letter-spacing: -0.02em; }
+.fixScore p { margin-top: 6px; color: inherit; font-size: 13.5px; line-height: 18px; font-weight: 700; text-align: center; }
+.fixCard .fixPotential { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin: 0; }
+.fixPotential strong { color: #0F172A; font-size: 32px; line-height: 1.1; font-weight: 800; letter-spacing: -0.02em; }
+.fixPotential span { color: #15803D; font-size: 16px; line-height: 20px; font-weight: 800; white-space: nowrap; }
+.fixCard.downloadCard h2 { margin-bottom: 8px; color: #111827; font-size: 14px; font-weight: 800; }
+.fixCard.downloadCard progress { height: 6px; margin: 0 0 10px; background: #E5E7EB; }
+.fixCard.downloadCard progress::-webkit-progress-bar { background: #E5E7EB; }
+.fixCard.downloadCard progress::-webkit-progress-value { transition: width 250ms; }
+/* Outlined until a fix is applied, then solid. One line, never wider than the card. */
+.fixCard.downloadCard button, .fixCard.downloadCard button.hasFixes { flex-wrap: nowrap; gap: 6px; width: 100%; min-width: 0; min-height: 34px; padding: 0 8px; overflow: hidden; border-radius: 6px; font-size: 13px; line-height: 18px; font-weight: 700; white-space: nowrap; }
+.fixCard.downloadCard button.hasFixes { border: 1px solid #2557A7; background: #2557A7; color: #FFFFFF; }
+.fixCard.downloadCard button.hasFixes:hover:not(:disabled) { border-color: #1D4A91; background: #1D4A91; }
+.fixCard.downloadCard button:not(.hasFixes) { border: 1px solid #2557A7; background: #FFFFFF; color: #2557A7; box-shadow: none; }
+.fixCard.downloadCard button:not(.hasFixes):hover:not(:disabled) { background: #EEF4FF; border-color: #2557A7; }
+.fixCard.downloadCard button > :global(svg.lucide) { flex-shrink: 0; width: 16px; height: 16px; }
+.fixesPanel { position: relative; min-width: 0; padding: 2px 16px 16px; overflow: auto; border: 1px solid #E6EBF2; border-radius: 10px; background: #FFFFFF; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05); scrollbar-width: thin; scrollbar-color: #CBD5E1 transparent; }
+.impactTabs { position: sticky; top: 0; z-index: 2; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 12px; border-bottom: 1px solid #E2E8F0; background: #FFFFFF; }
+.impactTabs button { min-height: 44px; margin-bottom: -1px; padding: 11px 6px; border: 0; border-bottom: 2.5px solid transparent; background: transparent; color: #64748B; cursor: pointer; font-size: 13.5px; line-height: 18px; font-weight: 600; white-space: nowrap; transition: color 150ms, border-color 150ms; }
+.impactTabs button:hover { color: #111827; }
+.impactTabs button[aria-pressed="true"] { border-bottom-color: #2557A7; color: #2557A7; font-weight: 700; }
+.impactTabs button:focus-visible { outline: 2px solid #2557A7; outline-offset: -3px; }
+/* Fixes document pane: 10px radius, #E6EBF2 border, plain text-style Edit / Side by Side buttons, 11.5px legend. */
+.layout:has(.fixesPanel) .documentCard { border-color: #E6EBF2; border-radius: 10px; }
+.layout:has(.fixesPanel) .documentActions button { min-height: 32px; padding: 4px 8px; border-color: transparent; background: transparent; color: #2557A7; font-weight: 600; }
+.layout:has(.fixesPanel) .documentActions button:hover, .layout:has(.fixesPanel) .documentActions button[aria-pressed="true"] { border-color: transparent; background: #EEF4FF; }
+.layout:has(.fixesPanel) .viewerToolbar .matchLegend { font-size: 11.5px; }
+/* Tablet keeps the two-column grid: the fixes sit where the score cards and analysis panel do (column 2, beside the
+   document), so the document's row is not left half empty. Phones stack everything in one column. */
+@media (max-width: 1050px) and (min-width: 761px) {
+  /* The column is ~400px here: two cards a row, the download card on its own row below them. */
+  .fixCards { grid-column: 2; grid-row: 1; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .fixCards .downloadCard { grid-column: 1 / -1; }
+  .fixesPanel { grid-column: 2; grid-row: 2; height: calc(100dvh - 72px); min-height: 480px; }
+}
+@media (max-width: 760px) { .fixCards, .fixesPanel { grid-column: 1 / -1; } }
+@media (max-width: 760px) { .fixCards { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px) { .impactTabs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+@media (min-width: 1051px) {
+  .layout, .comparisonLayout { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 14px 16px; }
+  .layout .pageHeading, .comparisonLayout .pageHeading { grid-column: 1 / -1; width: auto; }
+  .rightColumn { display: flex; flex-direction: column; grid-column: 2; grid-row: 2; min-width: 0; height: calc(100dvh - 72px); min-height: 520px; overflow: hidden; border: 1px solid #E2E8F0; border-radius: 14px; background: #FFFFFF; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04); }
+  .rightColumn .scoreCards { display: flex; flex: none; align-items: center; justify-self: stretch; gap: 18px; width: auto; padding: 20px 20px 14px; }
+  .rightColumn .scoreCards > section { min-height: 0; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+  .rightColumn .currentScore { flex: 1 1 0; flex-wrap: nowrap; gap: 16px; min-width: 0; }
+  .rightColumn .analysisPanel { flex: 1; height: auto; min-height: 0; }
+  .rightColumn .comparisonJd { position: static; flex: 1; height: auto; min-height: 0; padding: 0 12px 12px; }
+  /* Actionable Fixes: the column holds separate cards instead of being one */
+  .rightColumn.fixesColumn { gap: 10px; overflow: visible; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+  .fixesColumn .fixCards { flex: none; }
+  .fixesColumn .fixesPanel { flex: 1; min-height: 0; }
+  .fixesColumn .comparisonJd { padding: 0; }
+}
+/* Guide 28: mobile main padding 12px 12px 26px, H1 24px */
+@media (max-width: 760px) {
+  .layout { padding: 12px 12px 26px; }
+  .pageHeading .titleLine h1, .pageHeading:has(.backButton[aria-label="Back to Detailed Analysis"]) .titleLine h1 { font-size: 24px; }
+}
+@media (prefers-reduced-motion: reduce) { .pageHeading .fixesButton, .pageHeading .backButton, .documentActions button { transition: none; } }
+
+/* Fix groups inside the analysis panel (guide 6.6 / 20): accordion with radius 8px, 1px #E2E8F0,
+   header 11px 14px / min-height 46px, text #334155, 20px chevron glyph in a 28px hit area.
+   Last in the file so these win over the earlier [data-fix-group] layers above. */
+.analysisPanel [data-fix-group] { border-color: #E2E8F0; border-radius: 8px; margin-top: 12px; }
+.analysisPanel [data-fix-group] + [data-fix-group] { border-top: 1px solid #E2E8F0; }
+.analysisPanel [data-compact="true"] > div > [data-fix-group] { margin-block: 12px 0; }
+.analysisPanel [data-fix-group] > [role="button"],
+.analysisPanel [data-fix-group] > [role="button"][aria-expanded="false"] { min-height: 46px; padding: 11px 14px; gap: 10px; background: #FFFFFF; color: #334155; }
+.analysisPanel [data-fix-group] > [role="button"] > div:first-child { width: 28px; height: 28px; }
+.analysisPanel [data-fix-group] > [role="button"] > div:first-child svg { width: 20px; height: 20px; }
+.analysisPanel [data-fix-group] > [role="button"] p:first-child { color: #111827; font-size: 14px; line-height: 20px; font-weight: 700; }
+.analysisPanel [data-fix-group] > [role="button"] p + p,
+.analysisPanel [data-fix-title] + p { color: #64748B; font-size: 12px; line-height: 1.5; font-weight: 400; }
+.analysisPanel [data-fix-group] > [role="button"] > span { font-size: 12px; line-height: 18px; font-weight: 600; }
+.analysisPanel [data-fix-group] th { background: #F8FAFC; color: #334155; }
+.analysisPanel [data-fix-group] td { color: #64748B; }
+.analysisPanel [data-fix-group] td:first-child { color: #111827; }
+.analysisPanel [data-fix-group] td button { min-height: 32px; padding: 5px 15px; border-radius: 6px; font-size: 13px; line-height: 18px; font-weight: 700; }
+.analysisPanel [data-fix-group] td button:not(:disabled):first-child:hover { background: #1D4A91 !important; }
+.analysisPanel [data-priority] { padding: 2px 8px; border-radius: 5px; font-size: 11px; line-height: 1.5; font-weight: 700; }

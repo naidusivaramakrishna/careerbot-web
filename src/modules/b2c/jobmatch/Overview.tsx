@@ -306,6 +306,8 @@ const Overview = ({ sessionId }: { sessionId?: string }) => {
     } catch { return false; }
   });
   const [detailedPreviewTab, setDetailedPreviewTab] = useState<"resume" | "jd">("resume");
+  // Set by the overview's "See Suggested Fixes": the detailed analysis opens on its Actionable Fixes screen.
+  const [detailedFixesOpen, setDetailedFixesOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<"upload" | "analysis" | "chat">(() => {
     // Restore an existing analysis for the lifetime of this browser tab. The
     // previous implementation deleted these values on every route remount,
@@ -384,6 +386,8 @@ const Overview = ({ sessionId }: { sessionId?: string }) => {
         // Keep a refresh on this screen: "Back to Job Match" had stored "upload".
         try { sessionStorage.setItem("jm_activeTab", "analysis"); } catch {}
         setShowDetailedAnalysis(view === "details");
+        // Back/forward reopens the detailed analysis itself, never a fixes screen left over from an earlier click.
+        setDetailedFixesOpen(false);
         return;
       }
       const step = WIZARD_VIEWS.indexOf(view) + 1;
@@ -617,6 +621,9 @@ const Overview = ({ sessionId }: { sessionId?: string }) => {
           parsedJDData={parsedJDData}
           matchResults={matchResults}
           initialPreviewTab={detailedPreviewTab}
+          initialFixesOpen={detailedFixesOpen}
+          resumeName={uploadedFile?.name || sessionResumeName || resumeFileName || undefined}
+          jobDescriptionName={jdFile?.name || jdFileName || undefined}
           onBackToUpload={() => setShowDetailedAnalysis(false)}
         /> : <MatchResultsOverview
           matchResults={matchResults}
@@ -633,7 +640,7 @@ const Overview = ({ sessionId }: { sessionId?: string }) => {
           onBack={() => { setActiveTab("upload"); try { sessionStorage.setItem("jm_activeTab", "upload"); } catch {} setWizardStep(0); setShowDetailedAnalysis(false); }}
           // Only an explicit "jd" selects the JD tab. Anything else (including a click event that
           // reached here by mistake) opens the resume, never an unknown tab with an empty panel.
-          onDetails={(previewTab) => { setDetailedPreviewTab(previewTab === "jd" ? "jd" : "resume"); setShowDetailedAnalysis(true); }}
+          onDetails={(previewTab, options) => { setDetailedPreviewTab(previewTab === "jd" ? "jd" : "resume"); setDetailedFixesOpen(options?.openFixes === true); setShowDetailedAnalysis(true); }}
         />}
         <ErrorPopupModal
           error={error}

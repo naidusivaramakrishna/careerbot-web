@@ -46,7 +46,7 @@ export default function DownloadMenu({ label, onDownload, disabled, className, m
     onDownload(format);
   };
 
-  const itemClass = "!flex !w-full !min-h-0 !min-w-0 !items-center !justify-start !gap-2 !rounded-none !border-0 !bg-white !px-3 !py-2 !text-left !text-sm !font-medium !text-[#1d4fa8] !shadow-none hover:!bg-[#f4f7fc]";
+  const itemClass = "!flex !w-full !min-w-0 !items-center !justify-start !gap-2 !rounded-none !border-0 !bg-white !min-h-[36px] !px-3.5 !py-2 !text-left !text-[13.5px] !font-semibold !text-[#111827] !shadow-none hover:!bg-[#EEF4FF] hover:!text-[#2557A7]";
 
   return (
     <div ref={rootRef} className="relative">
@@ -63,12 +63,12 @@ export default function DownloadMenu({ label, onDownload, disabled, className, m
         {children}
       </button>
       {open && (
-        <div role="menu" className={`absolute top-full z-50 mt-1 overflow-hidden rounded-lg border border-[#e3e9f2] bg-white py-1 shadow-lg ${menuClassName}`}>
+        <div role="menu" className={`absolute top-full z-50 mt-1 overflow-hidden rounded-[10px] border border-[#E2E8F0] bg-white py-1 shadow-[0_8px_24px_rgba(15,23,42,0.12)] ${menuClassName}`}>
           <button type="button" role="menuitem" className={itemClass} onClick={() => choose("pdf")}>
-            <FileDown size={16} aria-hidden="true" className="shrink-0" /> Download PDF
+            <FileDown size={18} aria-hidden="true" className="shrink-0 text-[#2557A7]" /> Download PDF
           </button>
           <button type="button" role="menuitem" className={itemClass} onClick={() => choose("docx")}>
-            <FileText size={16} aria-hidden="true" className="shrink-0" /> Download DOCX
+            <FileText size={18} aria-hidden="true" className="shrink-0 text-[#2557A7]" /> Download DOCX
           </button>
         </div>
       )}
