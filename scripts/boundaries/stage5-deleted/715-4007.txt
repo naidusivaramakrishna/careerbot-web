@@ -1,4 +1,4 @@
-# web Stage 5 B-final: the last old-path bridges outside the owner holds whose users are gone, and the two temporary doors with no
+# web Stage 5 B-final (AB#4007): the last old-path bridges outside the owner holds whose users are gone, and the two temporary doors with no
 # importer (the app-layer college registrations import the leaves). The 4 route shells stay as route files (marker dropped); the 4
 # college-slot side-effect bridges and the useStructureNames chain stay (see PR body).
 src/app/(interview)/communication/components/sectionResume.ts

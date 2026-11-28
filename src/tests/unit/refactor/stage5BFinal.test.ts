@@ -1,5 +1,5 @@
 /**
- * Web Stage 5 B-final (plan refactor-work/web-stage5-bridge-inventory.md sec. 6 row B-final): the end state short of the owner holds.
+ * Web Stage 5 B-final (AB#4007; plan refactor-work/web-stage5-bridge-inventory.md sec. 6 row B-final): the end state short of the owner holds.
  * (This comment must not spell the bridge marker in its first 5 lines, or this file would count as a bridge itself.)
  * (1) No product file carries the temporary door marker: each door whose old bridge is gone and that has importers is a permanent door.
  * (2) The bridges left are exactly the listed ones, each with its reason; a later PR only shrinks this list.
