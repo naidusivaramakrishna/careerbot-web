@@ -18,7 +18,7 @@ import { join } from "node:path";
 import { describe, expect, expectTypeOf, it } from "vitest";
 
 import * as oldRegion from "@/modules/candidate-features/resume-core/resumeRegion";
-import oldHttp from "@/lib/http";
+import oldHttp from "@/modules/foundation/http/http"; // the lib/http bridge was deleted in Stage 5 K-pay-2 (AB#4001): the leaf stands in
 import doorHttp from "@/modules/foundation/http/doors/http";
 import leafHttp from "@/modules/foundation/http/http";
 import oldLogger from "@/lib/logger";
@@ -238,7 +238,7 @@ describe("candidate-features/enhancer legacy imports (AB#3568)", () => {
   // specifier back into one of these tests and this list fails.
   it.each(LEAF_MOCKERS)("%s mocks the leaf, not the old bridge path, of what it stubs", (file) => {
     const text = readFileSync(join(process.cwd(), file), "utf8");
-    for (const old of ["@/lib/http", "@/lib/logger", oldSpec("api", "enhancerApi")]) expect(mockCall(old).test(text)).toBe(false);
+    for (const old of [oldSpec("lib", "http"), "@/lib/logger", oldSpec("api", "enhancerApi")]) expect(mockCall(old).test(text)).toBe(false);
     expect(/vi\s*\.\s*(mock|doMock)\s*\(\s*['"]@\/modules\/(foundation\/http\/http|foundation\/logger\/logger|candidate-features\/enhancer\/enhancerApi)['"]/.test(text)).toBe(true);
   });
 

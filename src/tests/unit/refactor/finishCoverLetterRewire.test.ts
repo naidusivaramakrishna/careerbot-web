@@ -9,7 +9,8 @@ import { join } from "node:path";
 import { oldSpec } from "./stage5Deleted";
 
 const PAIRS: Array<[string, () => Promise<Record<string, unknown>>, () => Promise<Record<string, unknown>>]> = [
-  ["lib/http (door)", () => import("@/lib/http"), () => import("@/modules/foundation/http/doors/http")],
+  // the lib/http bridge was deleted in Stage 5 K-pay-2 (AB#4001): the leaf stands in for the old path
+  ["lib/http (door)", () => import("@/modules/foundation/http/http"), () => import("@/modules/foundation/http/doors/http")],
   // types/coverLetter and the 9 cover-letter hooks: their bridges were deleted in Stage 5 D5b (AB#3986); the rows are gone
   // lib/coverLetterMessages: its bridge was deleted in Stage 5 D5a (AB#3985); the row is gone
   // the api/coverLetterApi bridge was deleted in Stage 5 D6b (AB#3995): the leaf stands in for the old path

@@ -89,7 +89,8 @@ const PURE: Array<[string, string, Array<[string, string]>]> = [
 // moved earlier and NOT changed by this PR (sha256 at base 4607b484)
 const UNCHANGED: Array<[string, string]> = [
   ["api/authApi.ts", "736cbc79090a24654b18a68939f79ea478721f71ef40dfb9ca82611112f0301b"], // gitleaks:allow (sha256 file pin, not a secret)
-  ["lib/http.ts", "6618a18542f24191a923f96a34a09a91b2caba9f88cee7a8d09ec78621bab400"],
+  // the http bridge was deleted in Stage 5 K-pay-2 (AB#4001): its path is built at runtime, its text read from git history
+  [`${pathOf("lib")}/http.ts`, "6618a18542f24191a923f96a34a09a91b2caba9f88cee7a8d09ec78621bab400"], // gitleaks:allow (sha256 file pin, not a secret)
   // the accountChange bridge was deleted in Stage 5 K-inst-2 (AB#3998): its path is built at runtime, its text read from git history
   [`${pathOf("lib")}/accountChange.ts`, "2c80262149eed502843f037be589730ef2b5bbbf81e9c85147142c23491d96ed"], // gitleaks:allow (sha256 file pin, not a secret)
 ];
@@ -257,7 +258,7 @@ describe("web session step 1: one module instance at runtime, old and new paths 
 
   it("a 401 refresh, refreshAccessToken from both paths and the coordinator from both paths share ONE refresh POST and promise", async () => {
     vi.resetModules();
-    const oldHttp = await import("@/lib/http");
+    const oldHttp = await import("@/modules/foundation/http/http"); // the lib/http bridge was deleted in Stage 5 K-pay-2 (AB#4001): the leaf stands in
     const newAuth = await import("@/modules/foundation/auth");
     const oldAuth = await import("@/api/authApi");
     const doorHttp = await import("@/modules/foundation/http/doors/http");
@@ -290,7 +291,7 @@ describe("web session step 1: one module instance at runtime, old and new paths 
 
   it("an admin session refresh started from both paths is ONE POST (one admin lock and queue)", async () => {
     vi.resetModules();
-    const oldHttp = await import("@/lib/http");
+    const oldHttp = await import("@/modules/foundation/http/http"); // the lib/http bridge was deleted in Stage 5 K-pay-2 (AB#4001): the leaf stands in
     const doorHttp = await import("@/modules/foundation/http/doors/http");
     expect(Object.is(oldHttp.refreshAdminSession, doorHttp.refreshAdminSession)).toBe(true);
     const backend = fakeBackend(doorHttp.httpClient as never);
@@ -307,7 +308,7 @@ describe("web session step 1: one module instance at runtime, old and new paths 
     // what the nav memory and the auth API load besides the reset leaf, first (the composition root's institution caches have their own
     // account-change listeners); the auth API leaf itself loads the reset leaf, so it is loaded inside the counted window
     await import("@/lib/sessionCleanupRegistrations");
-    await import("@/lib/http");
+    await import("@/modules/foundation/http/http"); // its lib/ bridge was deleted in Stage 5 K-pay-2 (AB#4001)
     await import("@/modules/foundation/session");
     await import("@/modules/foundation/session/accountChange"); // its lib/ bridge was deleted in Stage 5 K-inst-2 (AB#3998)
     await import("@/modules/candidate-features/ats/store/atsAnalysisStore");

@@ -44,9 +44,9 @@ export type TypeParity = [
 
 // ---- runtime: old-path loaders (literal paths so the alias resolves) ----
 const OLD: Record<string, () => Promise<Mod>> = {
-  LoadingSpinner: () => import("@/components/common/LoadingSpinner"),
   // Badge, Skeleton, EnterpriseNavIcons, SidebarIcons, CustomDropdown, Switch and ErrorBoundary: old paths deleted in Stage 5 D6a (AB#3994)
   // Alert, Button, SkeletonLoader, Tabs, tokens and Typography: old paths deleted in Stage 5 K-inst-2 (AB#3998)
+  // LoadingSpinner: old path deleted in Stage 5 K-pay-2 (AB#4001)
 };
 
 // Runtime export names of each file before the move. `default` maps to the
@@ -99,8 +99,8 @@ const DEFAULT_ALIAS: Record<string, string> = {
 const loadIndex = () => import("@/modules/foundation/ui") as Promise<Mod>;
 const frontName = (file: string, key: string) => (key === "default" ? DEFAULT_ALIAS[file] : key);
 const NAMES = Object.keys(OLD);
-// the 5 old paths deleted in Stage 5 D1c (AB#3964; 0 importers), the 7 deleted in D6a (AB#3994) and the 6 deleted in K-inst-2 (AB#3998) keep their
-// EXPECTED names: the front door still publishes them
+// the 5 old paths deleted in Stage 5 D1c (AB#3964; 0 importers), the 7 deleted in D6a (AB#3994), the 6 deleted in K-inst-2 (AB#3998) and
+// LoadingSpinner (K-pay-2, AB#4001) keep their EXPECTED names: the front door still publishes them
 const DELETED = Object.keys(EXPECTED).filter((n) => !(n in OLD));
 
 describe("foundation/ui bridges (AB#3269)", () => {

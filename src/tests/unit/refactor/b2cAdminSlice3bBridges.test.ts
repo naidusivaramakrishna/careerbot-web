@@ -58,7 +58,7 @@ describe("b2c admin slice 3b bridges (AB#3604)", () => {
 
   it("outside importers keep the old specifiers (no deep @/modules import, rule W6)", () => {
     const importers: Array<[string, string[]]> = [
-      ["src/app/admin/dashboard/settings/hooks/useFeatureFlags.ts", ["@/app/admin/_utils/apiError"]],
+      ["src/app/admin/dashboard/settings/hooks/useFeatureFlags.ts", [["@", "app", "admin", "_utils", "apiError"].join("/")]], // deleted in Stage 5 K-pay-2 (AB#4001)
       ["src/app/admin/dashboard/settings/_components/SecurityTab.tsx", ["./LoadingSpinner", "./SectionHeader"]],
       ["src/app/admin/dashboard/admin-management/_components/AdminDetailsModal.tsx", [["@", "app", "admin", "_utils", "formatDate"].join("/")]],
     ];

@@ -13,7 +13,7 @@ import { join, relative, sep } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import * as oldHttp from "@/lib/http";
+import * as oldHttp from "@/modules/foundation/http/http"; // the lib/http bridge was deleted in Stage 5 K-pay-2 (AB#4001): the leaf stands in
 import * as doorHttp from "@/modules/foundation/http/doors/http";
 import * as oldLogger from "@/lib/logger";
 import * as doorLogger from "@/modules/foundation/logger/doors/logger";
@@ -36,7 +36,7 @@ const walk = (dir: string): string[] =>
 const rel = (f: string) => relative(SRC, f).split(sep).join("/");
 
 const SAME: Array<[string, Mod, Mod, string[]]> = [
-  ["@/lib/http", oldHttp as Mod, doorHttp as Mod, ["httpClient", "default"]],
+  [oldSpec("lib", "http"), oldHttp as Mod, doorHttp as Mod, ["httpClient", "default"]],
   ["@/lib/logger", oldLogger as Mod, doorLogger as Mod, ["logger", "default"]],
   [oldSpec("components", "common", "Switch"), oldSwitch as Mod, doorSwitch as Mod, ["default"]],
   [oldSpec("api", "adminMonitoringApi"), oldMonitoringApi as Mod, newMonitoringApi as Mod,
@@ -145,7 +145,7 @@ const LEFT: string[] = [];
 const legacyFound = (files: string[]) => files.flatMap((f) => legacySpecs(readFileSync(f, "utf8")).map((sp) => `${rel(f)}|${sp}`)).sort();
 
 // old paths the rewired consumers no longer load; (consumer file name fragment) a test mocking one must not load a consumer
-const BYPASSED = ["@/lib/http", "@/lib/logger", oldSpec("components", "common", "Switch"), oldSpec("api", "adminMonitoringApi"), oldSpec("api", "adminDashboardOverviewApi")];
+const BYPASSED = [oldSpec("lib", "http"), "@/lib/logger", oldSpec("components", "common", "Switch"), oldSpec("api", "adminMonitoringApi"), oldSpec("api", "adminDashboardOverviewApi")];
 const CONSUMERS = ["useAdminNotifications", "RealtimeStats", "useSystemMonitoring", "TicketAttachments", "SystemLogsSection", "ApiRequestsSection",
   "ResourceUsageSection", "adminMonitoringApi", "adminDashboardOverviewApi", "adminFeatureFlagsApi", "adminNotificationsApi", "AdminNotificationBell", "TicketDetailDrawer", "useAdminTickets",
   "adminSystemConfigApi", "adminAiUsageApi", "adminAiSpendApi"];

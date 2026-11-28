@@ -21,7 +21,7 @@ vi.mock('axios', async (importOriginal) => {
   return mod;
 });
 
-import { httpClient } from '@/lib/http';
+import { httpClient } from '@/modules/foundation/http/http'; // the lib/http bridge was deleted in Stage 5 K-pay-2 (AB#4001): the leaf client
 import { createApiLogger } from '@/modules/foundation/tracing/tracing';
 import { getCorrelationId } from '@/lib/correlationId';
 

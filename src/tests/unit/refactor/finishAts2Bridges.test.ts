@@ -207,7 +207,7 @@ describe("candidate-features/ats finish pass bridges (AB#3690)", () => {
     expect(specifiers(reverted, abs(leafFile))).toContain("@/lib/correlationId");
     const fake = join(SRC, "tests/unit/synthetic.test.ts");
     const P = { tracing: "@/lib/correlationId", tracingLeaf: "@/modules/foundation/tracing/correlationId", scan: oldSpec("api", "resumeatsapi"), leaf: `@/${ATS}api/resumeatsapi`,
-      harness: "@/tests/unit/features/mock-interview/mockInterviewPageHarness", useAuth: "@/hooks/useAuth", resumeApi: oldSpec("api", "resumeApi"),
+      harness: "@/tests/unit/features/mock-interview/mockInterviewPageHarness", useAuth: oldSpec("hooks", "useAuth"), resumeApi: oldSpec("api", "resumeApi"),
       helper: "@/tests/unit/refactor/mockWalkAB3690.fixture" };
     const hit = `tests/unit/synthetic.test.ts mocks ${P.tracing} but reaches ${leafFile}`;
     const useScan = `import { runAtsScan } from "${P.scan}";`;
@@ -239,8 +239,9 @@ describe("candidate-features/ats finish pass bridges (AB#3690)", () => {
     expect(reached(fake, `import "${P.helper}";\n${useScan}`)).toEqual([]);
     expect(reached(fake, `vi.mock("${P.helper}", () => ({}));\nimport "${P.helper}";\n${useScan}`).map(rel)).toEqual([leafFile]);
     const harness = walkTest(fake, `import "${P.harness}";`);
-    expect(harness.mocked.has(resolveSpec(fake, P.useAuth) as string)).toBe(true);
-    expect(harness.full.has(resolveSpec(fake, P.useAuth) as string)).toBe(true);
+    // (the hooks/useAuth bridge was deleted in Stage 5 K-pay-2 (AB#4001): walkResolve lands on its virtual file, as the walk does)
+    expect(harness.mocked.has(walkResolve(fake, P.useAuth) as string)).toBe(true);
+    expect(harness.full.has(walkResolve(fake, P.useAuth) as string)).toBe(true);
     // (the api/resumeApi bridge was deleted in Stage 5 D6b (AB#3995): walkResolve lands on its virtual file, as the walk does)
     expect(harness.mocked.has(walkResolve(fake, P.resumeApi) as string)).toBe(true);
     expect(harness.full.has(walkResolve(fake, P.resumeApi) as string)).toBe(false);

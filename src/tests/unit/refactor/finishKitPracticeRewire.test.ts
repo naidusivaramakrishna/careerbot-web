@@ -12,7 +12,7 @@ import * as oldSanitize from "@/modules/foundation/utils/sanitizeHtml";
 import * as doorSanitize from "@/modules/foundation/utils/doors/sanitizeHtml";
 import * as oldVideo from "@/modules/assessment-runner/kit/VideoRecordingContext";
 import * as doorVideo from "@/modules/assessment-runner/kit/doors/VideoRecordingContext";
-import * as oldHttp from "@/lib/http";
+import * as oldHttp from "@/modules/foundation/http/http"; // the lib/http bridge was deleted in Stage 5 K-pay-2 (AB#4001): the leaf stands in
 import * as doorHttp from "@/modules/foundation/http/doors/http";
 import oldLogger from "@/lib/logger";
 import newLogger from "@/modules/foundation/logger";

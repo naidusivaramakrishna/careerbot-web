@@ -36,17 +36,19 @@ import ts from "typescript";
 import { describe, expect, it, vi } from "vitest";
 
 import { HEADER_AB3893, REGISTRATION_LINES, SIDEBAR_AB3893 } from "./appShellCollegeSlotsAB3893";
-import { SRC, factsOf, resolveSpec, walkTest } from "./mockWalkAB3690";
+import { SRC, factsOf, resolveSpec, walkResolve, walkTest } from "./mockWalkAB3690";
+import { oldSpec, pathOf } from "./stage5Deleted";
 
-import * as oCredits from "@/api/creditsApi";
-import * as oQuotaMock from "@/__mocks__/quotaMock";
+// the api/creditsApi, __mocks__/quotaMock, hooks/useCreditsBalance and lib/http bridges were deleted in Stage 5 K-pay-2 (AB#4001): the leaves stand in
+import * as oCredits from "@/modules/b2c/billing/creditsApi";
+import * as oQuotaMock from "@/modules/b2c/billing/quotaMock";
 import * as oAuth from "@/api/authApi";
 import * as dSessionAuth from "@/modules/foundation/auth/doors/sessionAuth";
-import * as oBalance from "@/hooks/useCreditsBalance";
+import * as oBalance from "@/modules/b2c/billing/useCreditsBalance";
 import * as dBalance from "@/modules/b2c/billing/doors/useCreditsBalance";
 import * as dSlots from "@/modules/b2c/app-shell/doors/collegeSlots";
 import * as fShell from "@/modules/b2c/app-shell";
-import * as oHttp from "@/lib/http";
+import * as oHttp from "@/modules/foundation/http/http";
 import * as dHttp from "@/modules/foundation/http/doors/http";
 
 type Mod = Record<string, unknown>;
@@ -81,9 +83,9 @@ const spec = (underSrc: string) => `@/${underSrc.replace(CODE, "")}`;
 
 // ---- (1) moved files: [old path under src/, leaf, old-path module, runtime names at base 4be3fd84]
 const MOVED: Array<[string, string, Mod, string[]]> = [
-  ["api/creditsApi.ts", `${BIL}creditsApi.ts`, oCredits as Mod,
+  [pathOf("api", "creditsApi.ts"), `${BIL}creditsApi.ts`, oCredits as Mod,
     ["CREDITS_HISTORY_PATH", "checkCredits", "getCreditsBalance", "getCreditsUsage", "getMyCreditHistory"]],
-  ["__mocks__/quotaMock.ts", `${BIL}quotaMock.ts`, oQuotaMock as Mod,
+  [pathOf("__mocks__", "quotaMock.ts"), `${BIL}quotaMock.ts`, oQuotaMock as Mod,
     ["getMockQuotaBalance", "getMockUsageHistory", "mockQuotaBalance", "mockQuotaBalanceLow", "mockQuotaBalancePro", "mockQuotaBalanceStarter",
       "mockUsageHistory", "mockUsageHistoryEmpty", "mockUsageHistoryPowerUser"]],
 ];
@@ -137,12 +139,13 @@ const IMPORTERS: Record<string, string[]> = {
 const ROUTE_ENTRY = /^app\/(?:.*\/)?(?:page|layout|template|default|loading|error|not-found|global-error)\.[jt]sx?$/;
 
 // ---- (5) changed file -> old specifiers it named at base and no longer loads (the college paths: see COLLEGE_OLD)
+// (the deleted K-pay-2 bridges are built with oldSpec and resolved with walkResolve, which still lands on a deleted bridge's path)
 const BYPASSED_BY: Record<string, string[]> = {
-  [HEADER]: ["@/hooks/useCreditsBalance", "@/api/authApi"],
-  [`${BIL}quotaApi.ts`]: ["@/__mocks__/quotaMock"],
-  [`${BIL}useCreditsBalance.ts`]: ["@/api/creditsApi"],
-  [`${BIL}creditsApi.ts`]: ["@/lib/http"],
-  [`${BIL}quotaMock.ts`]: ["@/types/quota.types"],
+  [HEADER]: [oldSpec("hooks", "useCreditsBalance"), "@/api/authApi"],
+  [`${BIL}quotaApi.ts`]: [oldSpec("__mocks__", "quotaMock")],
+  [`${BIL}useCreditsBalance.ts`]: [oldSpec("api", "creditsApi")],
+  [`${BIL}creditsApi.ts`]: [oldSpec("lib", "http")],
+  [`${BIL}quotaMock.ts`]: [oldSpec("types", "quota.types")],
 };
 // college paths the shell no longer imports itself; its registrations import them now (membership and collegeFeatures at the institution leaf since Stage 5 A4), so their mocks still reach the shell
 const COLLEGE_OLD: Array<[string, string, string[]]> = [
@@ -152,13 +155,13 @@ const COLLEGE_OLD: Array<[string, string, string[]]> = [
 // tests repointed off an old path: [test under src/, [[old id it must no longer mock, id it mocks now]]]
 const T = "tests/unit/";
 const REPOINTED: Array<[string, Array<[string, string]>]> = [
-  [`${T}components/HeaderProvidedBy.test.tsx`, [["@/hooks/useCreditsBalance", "@/modules/b2c/billing/useCreditsBalance"],
+  [`${T}components/HeaderProvidedBy.test.tsx`, [[oldSpec("hooks", "useCreditsBalance"), "@/modules/b2c/billing/useCreditsBalance"],
     ["@/api/authApi", "@/modules/foundation/auth/doors/sessionAuth"]]],
-  [`${T}components/HeaderProfileDropdown.test.tsx`, [["@/hooks/useCreditsBalance", "@/modules/b2c/billing/useCreditsBalance"],
+  [`${T}components/HeaderProfileDropdown.test.tsx`, [[oldSpec("hooks", "useCreditsBalance"), "@/modules/b2c/billing/useCreditsBalance"],
     ["@/api/authApi", "@/modules/foundation/auth/doors/sessionAuth"]]],
-  [`${T}features/auth/sessionAvatarAndRefresh401.test.tsx`, [["@/hooks/useCreditsBalance", "@/modules/b2c/billing/useCreditsBalance"]]],
-  [`${T}features/mock-test/CompanyDetailApiFailureFallback.test.tsx`, [["@/api/creditsApi", "@/modules/b2c/billing/creditsApi"]]],
-  [`${T}refactor/b2cBillingCreditsMove.test.ts`, [["@/api/creditsApi", "@/modules/b2c/billing/creditsApi"]]],
+  [`${T}features/auth/sessionAvatarAndRefresh401.test.tsx`, [[oldSpec("hooks", "useCreditsBalance"), "@/modules/b2c/billing/useCreditsBalance"]]],
+  [`${T}features/mock-test/CompanyDetailApiFailureFallback.test.tsx`, [[oldSpec("api", "creditsApi"), "@/modules/b2c/billing/creditsApi"]]],
+  [`${T}refactor/b2cBillingCreditsMove.test.ts`, [[oldSpec("api", "creditsApi"), "@/modules/b2c/billing/creditsApi"]]],
 ];
 
 // ---- (6) modules this PR finishes (0 boundary findings, an index.ts front door)
@@ -227,7 +230,7 @@ const offendersIn = (testFile: string, text: string): string[] => {
   for (const [f, olds] of Object.entries(BYPASSED_BY)) {
     if (!w.reached.has(abs(f))) continue;
     for (const old of olds) {
-      if (w.mocked.has(resolveSpec(abs(f), old) as string)) out.push(`${rel(testFile)} mocks ${old} but reaches ${f}`);
+      if (w.mocked.has(walkResolve(abs(f), old) as string)) out.push(`${rel(testFile)} mocks ${old} but reaches ${f}`);
     }
   }
   for (const [leaf, reg, olds] of COLLEGE_OLD) {
@@ -268,6 +271,7 @@ describe("AB#3893 final pass C2: one object per name", () => {
 
 describe("AB#3893 final pass C2: bridges and byte identity", () => {
   it.each(MOVED)("%s is a two-line bridge in the repo style to %s", (old, leaf) => {
+    // both bridges were deleted in Stage 5 K-pay-2 (AB#4001): read() (stage5Undo) returns their exact text from git history
     expect(read(old)).toBe(`// @refactor-bridge ${AB}: moved to src/${leaf} - delete in Stage 5\nexport * from '${spec(leaf)}';\n`);
   });
 
@@ -456,7 +460,7 @@ describe("AB#3893 final pass C2: finished modules", () => {
 describe("AB#3893 final pass C2: revert proof", () => {
   it("the scans flag a reverted import, a changed byte, a missing registration and a vacuous old-path mock", () => {
     const reverted = read(HEADER).replace("'@/modules/b2c/billing/doors/useCreditsBalance'", "'@/hooks/useCreditsBalance'");
-    expect(allImportSpecs(abs(HEADER), reverted).filter((s) => s.startsWith("@/") && !s.startsWith("@/modules/"))).toEqual(["@/hooks/useCreditsBalance"]);
+    expect(allImportSpecs(abs(HEADER), reverted).filter((s) => s.startsWith("@/") && !s.startsWith("@/modules/"))).toEqual([oldSpec("hooks", "useCreditsBalance")]);
     expect(sha(read(`${BIL}creditsApi.ts`).replace(`from '${HTTP_DOOR}';`, "from '@/lib/http';").replace("'/credits/history'", "'/credits/histories'")))
       .not.toBe(PURE[4][1]);
     // a bridge without its registrations import leaves every page on that path with empty slots

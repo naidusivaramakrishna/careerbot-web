@@ -71,7 +71,7 @@ import * as m43_hooks_useStructureNames from "@/modules/candidate-features/resum
 import * as m44_ures_resume_core_doors_useStructureNames from "@/modules/candidate-features/resume-core/doors/useStructureNames";
 import * as m45_lib_collegeFeatures from "@/modules/college/institution/lib/collegeFeatures";
 import * as m46__college_institution_lib_collegeFeatures from "@/modules/college/institution/lib/collegeFeatures";
-import * as m47_lib_http from "@/lib/http";
+import * as m47_lib_http from "@/modules/foundation/http/http"; // the lib/http bridge was deleted in Stage 5 K-pay-2 (AB#4001): the leaf stands in
 import * as m48_modules_foundation_http_doors_http from "@/modules/foundation/http/doors/http";
 import * as m49_lib_institutionMessages from "@/modules/college/institution/lib/institutionMessages";
 import * as m50_ge_institution_doors_institutionMessages from "@/modules/college/institution/doors/institutionMessages";

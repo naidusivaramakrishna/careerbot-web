@@ -52,7 +52,7 @@ const REWIRED: Array<[string, string]> = [
   [deletedSpec("app", "browse-templates", "_components", "CatalogueThumbnail"), "@/modules/candidate-features/resume-builder/doors/CatalogueThumbnail"],
   [deletedSpec("components", "SignUpModal"), "@/modules/foundation/session-ui/doors/SignUpModal"], // deleted in Stage 5 K-inst-2 (AB#3998)
   [deletedSpec("config", "company"), "@/modules/foundation/config/doors/company"],
-  ["@/hooks/useAuth", "@/modules/foundation/session-ui/doors/useAuth"],
+  [deletedSpec("hooks", "useAuth"), "@/modules/foundation/session-ui/doors/useAuth"], // deleted in Stage 5 K-pay-2 (AB#4001)
   [deletedSpec("lib", "job-match", "bands"), "@/modules/b2c/jobmatch/bands"],
   [deletedSpec("lib", "job-match", "metricBlank"), "@/modules/b2c/jobmatch/metricBlank"],
   [deletedSpec("lib", "job-match", "sectionImpact"), "@/modules/b2c/jobmatch/sectionImpact"],
@@ -170,14 +170,15 @@ describe("b2c/jobmatch + candidate-features/ats import rewire (AB#3642)", () => 
     expect(reachesModules(fake, `vi.mock("${OLD_OVERVIEW}", () => ({}));\nconst real = await vi.importActual("${OLD_OVERVIEW}");`, [ROOTS[0]])).toBe(true);
     expect(reachesModules(fake, `import type O from "${OLD_OVERVIEW}";`, [ROOTS[0]])).toBe(false);
     // vi.importActual is a load, not a mock: it never makes a test an offender
-    const H = { harness: "@/tests/unit/features/mock-interview/mockInterviewPageHarness", useAuth: "@/hooks/useAuth", resumeApi: RESUME_API_OLD,
+    const H = { harness: "@/tests/unit/features/mock-interview/mockInterviewPageHarness", useAuth: deletedSpec("hooks", "useAuth"), resumeApi: RESUME_API_OLD,
       helper: "@/tests/unit/refactor/mockWalkAB3690.fixture" };
     expect(walkTest(fake, `const real = await vi.importActual("${H.resumeApi}");`).mocked.size).toBe(0);
     // mocks inside a test-side helper count when the helper runs (the mock-interview page harness: full useAuth mock, partial resumeApi
     // mock), and not when the test fully mocks the helper itself (fixture mockWalkAB3690.fixture.ts fully mocks the ATS scan API)
     const harness = walkTest(fake, `import "${H.harness}";`);
-    expect(harness.mocked.has(resolveSpec(fake, H.useAuth) as string)).toBe(true);
-    expect(harness.full.has(resolveSpec(fake, H.useAuth) as string)).toBe(true);
+    // (the hooks/useAuth bridge was deleted in Stage 5 K-pay-2 (AB#4001): walkResolve lands on its virtual file, as the walk does)
+    expect(harness.mocked.has(walkResolve(fake, H.useAuth) as string)).toBe(true);
+    expect(harness.full.has(walkResolve(fake, H.useAuth) as string)).toBe(true);
     expect(harness.mocked.has(walkResolve(fake, H.resumeApi) as string)).toBe(true);
     expect(harness.full.has(walkResolve(fake, H.resumeApi) as string)).toBe(false);
     const leaf = resolveSpec(fake, "@/modules/candidate-features/ats/api/resumeatsapi") as string;

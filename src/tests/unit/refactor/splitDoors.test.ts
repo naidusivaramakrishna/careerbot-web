@@ -307,12 +307,13 @@ import * as door_rc_primaryResume from "@/modules/candidate-features/resume-core
 import * as old_rc_primaryResume from "@/modules/candidate-features/resume-core/primaryResume"; // Stage 5 D1c (AB#3964): leaf, the old-path bridge is deleted
 // AB#3869 frozen credit/payment imports moved into b2c/billing (owner 2026-11-27: files and import paths only): three one-leaf doors, compared
 // through the old-path bridges like AB#3851; b2cBillingCreditsMove.test.ts proves each bridge hands out its leaf's very values
+// (Stage 5 K-pay-2, AB#4001: the three old-path bridges are deleted, the rows compare against the leaves)
 import * as door_billing_quotaApi from "@/modules/b2c/billing/doors/quotaApi";
-import * as old_billing_quotaApi from "@/api/quotaApi";
+import * as old_billing_quotaApi from "@/modules/b2c/billing/quotaApi";
 import * as door_billing_premiumApi from "@/modules/b2c/billing/doors/premiumApi";
-import * as old_billing_premiumApi from "@/api/premiumApi";
+import * as old_billing_premiumApi from "@/modules/b2c/billing/premiumApi";
 import * as door_billing_useCreditsBalance from "@/modules/b2c/billing/doors/useCreditsBalance";
-import * as old_billing_useCreditsBalance from "@/hooks/useCreditsBalance";
+import * as old_billing_useCreditsBalance from "@/modules/b2c/billing/useCreditsBalance";
 // AB#3893 b2c/app-shell college slots: the registration door for the app layer (one name of the slot leaf, plus its types). The module
 // column is the app-shell front door, which publishes the same name from the same leaf (no static test import of the inner leaf)
 import * as door_appshell_collegeSlots from "@/modules/b2c/app-shell/doors/collegeSlots";
@@ -729,7 +730,7 @@ describe("split front doors (AB#3494)", () => {
   });
 
   it("the HTTP door hands out the very same client instance as the old path (default and named)", async () => {
-    const oldHttp = (await import("@/lib/http")) as Mod;
+    const oldHttp = (await import("@/modules/foundation/http/http")) as Mod; // the lib/http bridge was deleted in Stage 5 K-pay-2 (AB#4001): the leaf stands in
     expect(doorHttp.default).toBe(oldHttp.default);
     expect(doorHttp.httpClient).toBe(oldHttp.httpClient);
     expect(typeof (doorHttp.httpClient as { get?: unknown }).get).toBe("function");

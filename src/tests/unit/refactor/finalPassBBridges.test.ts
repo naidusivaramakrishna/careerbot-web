@@ -32,7 +32,7 @@ import * as oJobsApi from "@/modules/candidate-features/resume-core/jobsApi"; //
 import * as dJobsApi from "@/modules/candidate-features/resume-core/doors/jobsApi";
 import * as oAccountChange from "@/modules/foundation/session/accountChange"; // the lib/accountChange bridge was deleted in Stage 5 K-inst-2 (AB#3998): the leaf stands in
 import * as dAccountChange from "@/modules/foundation/session/doors/accountChange";
-import * as oHttp from "@/lib/http";
+import * as oHttp from "@/modules/foundation/http/http"; // the lib/http bridge was deleted in Stage 5 K-pay-2 (AB#4001): the leaf stands in
 import * as dHttp from "@/modules/foundation/http/doors/http";
 import * as oNav from "@/modules/candidate-features/ats/store/resumeNavMemory";
 import * as dNav from "@/modules/candidate-features/ats/doors/resumeNavMemory";
