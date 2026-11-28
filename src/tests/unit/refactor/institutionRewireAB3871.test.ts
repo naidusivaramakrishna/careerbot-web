@@ -157,12 +157,12 @@ const BYPASSED_BY: Record<string, string[]> = Object.fromEntries(AB3871_REWIRES.
 type Pairs = ReadonlyArray<readonly [string, string]>;
 const LEAF_MOCKERS: Array<[string, Pairs]> = [
   ["tests/unit/components/LeaderboardConsent.test.tsx", [[oldSpec("hooks", "useInstitutionResource"), "@/modules/college/institution/hooks/useInstitutionResource"]]],
-  ["tests/unit/components/StaffReadiness.test.tsx", [[oldSpec("contexts", "InstitutionContext"),"@/modules/college/institution/context/InstitutionContext"], [oldSpec("hooks", "useInstitutionResource"), "@/modules/college/institution/hooks/useInstitutionResource"], [oldSpec("hooks", "useStructureNames"),"@/modules/candidate-features/resume-core/hooks/useStructureNames"]]],
+  ["tests/unit/components/StaffReadiness.test.tsx", [[oldSpec("contexts", "InstitutionContext"),"@/modules/college/institution/context/InstitutionContext"], [oldSpec("hooks", "useInstitutionResource"), "@/modules/college/institution/hooks/useInstitutionResource"], [oldSpec("hooks", "useStructureNames"), oldSpec("modules", "candidate-features", "resume-core", "hooks", "useStructureNames")]]],
   ["tests/unit/components/editStudentDialog.test.tsx", [[oldSpec("hooks", "useInstitutionResource"), "@/modules/college/institution/hooks/useInstitutionResource"]]],
   ["tests/unit/components/institutionRolePlanes.test.tsx", [[oldSpec("contexts", "InstitutionContext"),"@/modules/college/institution/context/InstitutionContext"], [oldSpec("hooks", "useInstitutionResource"), "@/modules/college/institution/hooks/useInstitutionResource"]]],
   ["tests/unit/components/studentOverviewRecordDate.test.tsx", [[oldSpec("hooks", "useInstitutionResource"), "@/modules/college/institution/hooks/useInstitutionResource"]]],
   ["tests/unit/components/studentOverviewSummary.test.tsx", [[oldSpec("hooks", "useInstitutionResource"), "@/modules/college/institution/hooks/useInstitutionResource"]]],
-  ["tests/unit/components/studentSignupStatus.test.tsx", [[oldSpec("hooks", "useInstitutionResource"), "@/modules/college/institution/hooks/useInstitutionResource"], [oldSpec("hooks", "useStructureNames"),"@/modules/candidate-features/resume-core/hooks/useStructureNames"]]],
+  ["tests/unit/components/studentSignupStatus.test.tsx", [[oldSpec("hooks", "useInstitutionResource"), "@/modules/college/institution/hooks/useInstitutionResource"], [oldSpec("hooks", "useStructureNames"), oldSpec("modules", "candidate-features", "resume-core", "hooks", "useStructureNames")]]],
 ];
 
 const offendersIn = (testFile: string, text: string): string[] => {
