@@ -44,7 +44,7 @@ import * as oldLogger from "@/lib/logger";
 import * as newLogger from "@/modules/foundation/logger";
 import * as oldValidators from "@/utils/validators";
 import * as doorValidators from "@/modules/foundation/utils/doors/validators";
-import { oldSpec, pathOf, stage5DeletedText } from "./stage5Deleted";
+import { oldSpec, stage5DeletedText } from "./stage5Deleted";
 
 type Mod = Record<string, unknown>;
 const SRC = join(process.cwd(), "src");
@@ -429,7 +429,7 @@ describe("b2c/jobs import rewire (AB#3489)", () => {
       new Map([[join(dir, name), `import { vi } from ${q}vitest${q};\n${imp}\nvi.mock(\n  ${q}${mock}${q}, () => ({}));\n`]]);
     // The guard reads the /tracker route page as it was in Stage 3 (it imports ./_components/JobTracker, a bridge D3a deleted), so
     // every fixture also plants that bridge back from git history: page -> bridge -> module JobTracker reaches the consumer.
-    const deletedBridge = pathOf("src/app/(jobs)/tracker/_components", "JobTracker.tsx");
+    const deletedBridge = ["src", "app", "(jobs)", "tracker", "_components", "JobTracker.tsx"].join("/");
     const bridgeBack = new Map([[join(process.cwd(), deletedBridge), stage5DeletedText(deletedBridge)]]);
     const hits = (m: Map<string, string>) =>
       offendersIn(walkCode(SRC), new Map([...bridgeBack, ...m])).filter((o) => o.startsWith("src/tests/unit/zzSelfCheck/"));
