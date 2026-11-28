@@ -19,7 +19,7 @@ import { pathOf } from "./stage5Deleted";
 
 // the src/api/chatbotAuth bridge was deleted in Stage 5 D6b (AB#3995): the leaf stands in
 import * as oldChatbotAuth from "@/modules/foundation/session/chatbotAuth";
-import * as oldSignUpModal from "@/components/SignUpModal";
+import * as oldSignUpModal from "@/modules/foundation/session-ui/SignUpModal"; // the components/SignUpModal bridge was deleted in Stage 5 K-inst-2 (AB#3998): the leaf stands in
 // the OTPVerificationInput, VerificationRecovery and EmailVerificationBanner bridges were deleted in Stage 5 D6a (AB#3994): the leaves stand in
 import * as oldOTPVerificationInput from "@/modules/foundation/session-ui/OTPVerificationInput";
 import * as oldVerificationRecovery from "@/modules/foundation/session-ui/VerificationRecovery";
@@ -43,7 +43,7 @@ const OLD: Array<[string, Mod, Mod, string[], string, boolean]> = [
   [`${pathOf("api")}/chatbotAuth.ts`, oldChatbotAuth as Mod, newChatbotAuth as Mod,
     ["canGuestAnswer", "classifyQuery", "createLoginPrompt", "default", "getAuthRequiredMessage", "isEndpointAuthenticated", "isUserAuthenticated"],
     "session/chatbotAuth", false],
-  ["components/SignUpModal.tsx", oldSignUpModal as Mod, newSignUpModal as Mod, ["default"], "session-ui/SignUpModal", true],
+  [`${pathOf("components")}/SignUpModal.tsx`, oldSignUpModal as Mod, newSignUpModal as Mod, ["default"], "session-ui/SignUpModal", true],
   [`${pathOf("components")}/OTPVerificationInput.tsx`, oldOTPVerificationInput as Mod, newOTPVerificationInput as Mod,
     ["PENDING_VERIFICATION_KEY", "default"], "session-ui/OTPVerificationInput", true],
   [`${pathOf("components")}/VerificationRecovery.tsx`, oldVerificationRecovery as Mod, newVerificationRecovery as Mod,

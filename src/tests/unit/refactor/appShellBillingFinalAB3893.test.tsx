@@ -394,7 +394,7 @@ describe("AB#3893 final pass C2: the app-shell college slots", () => {
       }));
       expect(result.current).toEqual({ college, resolved: true, has: true, rec: { status: "loading" }, off: new Set(["mock_test"]) });
       expect(result.current.college).toBe(college);
-      const features = (await import("@/lib/collegeFeatures")) as Mod;
+      const features = (await import("@/modules/college/institution/lib/collegeFeatures")) as Mod; // the lib/collegeFeatures bridge was deleted in Stage 5 K-inst-2 (AB#3998): its leaf
       const groups = [{ label: "Practice", items: [{ id: "mock_test" }, { id: "jobs" }] }];
       const off = new Set(["mock_test"]);
       expect((leaf.withoutDisabledFeatures as (g: unknown[], d: Set<string>) => unknown)(groups, off))

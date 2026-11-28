@@ -30,9 +30,9 @@ const FILES: Array<[string, string, string, string, string[], string]> = [
 ];
 
 // bridges deleted in Stage 5 D1b (AB#3960), D1c (AB#3964: adminNotificationsApi; 0 importers) and D6b (AB#3995: the AiSpend, DashboardOverview, FeatureFlags,
-// Monitoring and SystemConfig api bridges): only the moved file's exports and implementation are checked
+// Monitoring and SystemConfig api bridges) and K-inst-2 (AB#3998: adminAiUsageApi): only the moved file's exports and implementation are checked
 const DELETED = new Set(["TimeTabs", "useAdminNotifications", "adminNotificationsApi", "AdminNotificationBell", "AdvancedFiltersPanel", "Pagination", "SlidePanel",
-  "adminAiSpendApi", "adminDashboardOverviewApi", "adminFeatureFlagsApi", "adminMonitoringApi", "adminSystemConfigApi"]);
+  "adminAiSpendApi", "adminDashboardOverviewApi", "adminFeatureFlagsApi", "adminMonitoringApi", "adminSystemConfigApi", "adminAiUsageApi"]);
 
 const root = process.cwd();
 const read = (p: string) => readFileSync(path.join(root, p), "utf8");
@@ -75,7 +75,8 @@ describe("b2c admin slice 4 bridges (AB#3580)", () => {
   it("outside importers keep the old specifiers (no deep @/modules import, rule W6)", () => {
     const pages: Array<[string, string[]]> = [
       ["src/app/admin/dashboard/header/page.tsx", [["@", "app", "admin", "_components", "AdminNotificationBell"].join("/")]],
-      ["src/app/admin/dashboard/ai-usage/page.tsx", ["@/api/adminAiUsageApi", "../../_components/UsageTable"]],
+      // the page as Stage 3 left it (stage5Undo puts the Stage 5 rows back); the bridge was deleted in K-inst-2 (AB#3998), so its specifier is built at runtime
+      ["src/app/admin/dashboard/ai-usage/page.tsx", [["@", "api", "adminAiUsageApi"].join("/"), "../../_components/UsageTable"]],
       // ai-spend, feature-flags, system-config and overview pages: their bridges were deleted in Stage 5 D6b (AB#3995) and the pages import the leaf
     ];
     for (const [file, specs] of pages) {

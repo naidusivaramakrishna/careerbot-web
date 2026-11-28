@@ -27,7 +27,7 @@ import {
 import * as door from "@/modules/candidate-features/profile/doors/studentRecordSlot";
 import * as leaf from "@/modules/candidate-features/profile/studentRecordSlot";
 import { useStudentRecord, type StudentRecord, type StudentRecordState } from "@/hooks/useStudentRecord";
-import type { MyPeople, Student } from "@/types/institution";
+import type { MyPeople, Student } from "@/modules/college/institution/types/institution"; // the types/institution bridge was deleted in Stage 5 K-inst-2 (AB#3998): the real types at the leaf
 import CollegeProfileSection from "@/modules/candidate-features/profile/_components/CollegeProfileSection";
 
 const PROFILE_DATA = vi.hoisted(() => ({}));

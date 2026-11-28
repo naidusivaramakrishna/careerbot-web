@@ -25,7 +25,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import OldHeader from "@/components/layout/Header";
 import * as oldSidebar from "@/components/layout/Sidebar";
-import * as oldDashboardContext from "@/contexts/DashboardContext";
+import * as oldDashboardContext from "@/modules/b2c/dashboard/DashboardContext"; // the contexts/DashboardContext bridge was deleted in Stage 5 K-inst-2 (AB#3998): the leaf stands in
 import LeafHeader from "@/modules/b2c/app-shell/components/Header";
 import * as leafSidebar from "@/modules/b2c/app-shell/components/Sidebar";
 import DoorHeader from "@/modules/b2c/app-shell/doors/Header";
@@ -34,7 +34,7 @@ import * as leafDashboardContext from "@/modules/b2c/dashboard/DashboardContext"
 import * as doorDashboardContext from "@/modules/b2c/dashboard/doors/DashboardContext";
 
 import { HEADER_AB3893, REGISTRATION_LINES, SIDEBAR_AB3893 } from "./appShellCollegeSlotsAB3893";
-import { oldSpec } from "./stage5Deleted";
+import { oldSpec, pathOf, stage5DeletedText } from "./stage5Deleted";
 
 // the provider's first fetch never settles, so the hook reports the provider's own initial state (loading: true), which differs from the
 // fallback it returns outside any provider (loading: false). Mocked at the leaf the context imports ('./dashboardApi').
@@ -112,8 +112,8 @@ describe("b2c/app-shell layout move (AB#3806): bridges and byte identity", () =>
         `// @refactor-bridge ${AB}: moved to ${SIDEBAR_LEAF} - delete in Stage 5\n` +
         REGISTRATION_LINES["components/layout/Sidebar.tsx"].map((l) => `${l}\n`).join("") +
         "export { default, activeNavId, studentNavGroups } from '@/modules/b2c/app-shell/components/Sidebar';\n");
-    // the AB#3483 context bridge is unchanged
-    expect(read("src/contexts/DashboardContext.tsx")).toBe(
+    // the AB#3483 context bridge was unchanged until Stage 5 K-inst-2 (AB#3998) deleted it: its last text, from git history
+    expect(stage5DeletedText(`${pathOf("src", "contexts")}/DashboardContext.tsx`)).toBe(
       '"use client";\n' +
         "// @refactor-bridge AB#3483: moved to src/modules/b2c/dashboard/DashboardContext.tsx - delete in Stage 5\n" +
         "export { DashboardProvider, useDashboard } from '@/modules/b2c/dashboard/DashboardContext';\n");
@@ -196,17 +196,19 @@ describe("b2c/app-shell layout move (AB#3806): bridges and byte identity", () =>
 
 // tests whose subject now loads a moved leaf without the old path: they mock the leaf (vi.mock by resolved id covers the bridge too)
 const CONTEXT_LEAF_SPEC = "@/modules/b2c/dashboard/DashboardContext";
+// the old context path, built at runtime: its bridge was deleted in Stage 5 K-inst-2 (AB#3998, old-path gate G2)
+const OLD_CTX = oldSpec("contexts", "DashboardContext");
 const LEAF_MOCKERS: Array<[string, Array<[string, string]>]> = [
-  ["src/tests/unit/components/SidebarPrepRoutes.test.tsx", [["@/contexts/DashboardContext", CONTEXT_LEAF_SPEC]]],
-  ["src/tests/unit/components/SidebarResumeRestore.test.tsx", [["@/contexts/DashboardContext", CONTEXT_LEAF_SPEC]]],
-  ["src/tests/unit/components/SidebarStudentNav.test.ts", [["@/contexts/DashboardContext", CONTEXT_LEAF_SPEC]]],
-  ["src/tests/unit/components/SidebarAndShellByRole.test.tsx", [["@/contexts/DashboardContext", CONTEXT_LEAF_SPEC]]],
-  ["src/tests/unit/college/CollegeFeatureNav.test.tsx", [["@/contexts/DashboardContext", CONTEXT_LEAF_SPEC]]],
-  ["src/tests/unit/features/dashboard/FirstTimeDashboard.test.tsx", [["@/contexts/DashboardContext", CONTEXT_LEAF_SPEC]]],
-  ["src/tests/unit/features/dashboard/FirstTimeDashboard.targetRole.test.tsx", [["@/contexts/DashboardContext", CONTEXT_LEAF_SPEC]]],
-  ["src/tests/unit/features/dashboard/FirstTimeDashboard.scanClaim.test.tsx", [["@/contexts/DashboardContext", CONTEXT_LEAF_SPEC]]],
+  ["src/tests/unit/components/SidebarPrepRoutes.test.tsx", [[OLD_CTX, CONTEXT_LEAF_SPEC]]],
+  ["src/tests/unit/components/SidebarResumeRestore.test.tsx", [[OLD_CTX, CONTEXT_LEAF_SPEC]]],
+  ["src/tests/unit/components/SidebarStudentNav.test.ts", [[OLD_CTX, CONTEXT_LEAF_SPEC]]],
+  ["src/tests/unit/components/SidebarAndShellByRole.test.tsx", [[OLD_CTX, CONTEXT_LEAF_SPEC]]],
+  ["src/tests/unit/college/CollegeFeatureNav.test.tsx", [[OLD_CTX, CONTEXT_LEAF_SPEC]]],
+  ["src/tests/unit/features/dashboard/FirstTimeDashboard.test.tsx", [[OLD_CTX, CONTEXT_LEAF_SPEC]]],
+  ["src/tests/unit/features/dashboard/FirstTimeDashboard.targetRole.test.tsx", [[OLD_CTX, CONTEXT_LEAF_SPEC]]],
+  ["src/tests/unit/features/dashboard/FirstTimeDashboard.scanClaim.test.tsx", [[OLD_CTX, CONTEXT_LEAF_SPEC]]],
   ["src/tests/unit/components/DashboardClientLayoutFullScreen.test.tsx", [
-    ["@/contexts/DashboardContext", CONTEXT_LEAF_SPEC],
+    [OLD_CTX, CONTEXT_LEAF_SPEC],
     ["@/components/layout/Header", "@/modules/b2c/app-shell/components/Header"],
     ["@/components/layout/Sidebar", "@/modules/b2c/app-shell/components/Sidebar"],
   ]],
@@ -238,14 +240,14 @@ describe("b2c/app-shell layout move (AB#3806): test mocks follow the leaves", ()
       const text = read(f);
       // a subject named only inside a vi.mock / vi.doMock call is stubbed, not loaded
       if (!SUBJECTS.test(text.replace(/\bvi\s*\.\s*(?:mock|doMock)\s*(?:<[^>]*>)?\s*\(\s*["'`][^"'`]+["'`]/g, ""))) return false;
-      return viMock("@/contexts/DashboardContext").test(text);
+      return viMock(OLD_CTX).test(text);
     });
     expect(offenders).toEqual([]);
   });
 
   it("no test that runs the real dashboard context vi.mocks an old path the context no longer loads", () => {
     // a test runs the real context when it imports it (any of the 3 paths) and does not vi.mock that path
-    const CONTEXT_PATHS = ["@/contexts/DashboardContext", CONTEXT_DOOR, CONTEXT_LEAF_SPEC];
+    const CONTEXT_PATHS = [OLD_CTX, CONTEXT_DOOR, CONTEXT_LEAF_SPEC];
     // the dashboardApi old-path bridge was deleted in Stage 5 D6b (AB#3995): a mock of it is a vacuous mock, caught by stage5DeletedMocks.test.ts
     const BYPASSED = ["@/lib/logger", oldSpec("types", "dashboard.types")];
     const walk = (dir: string): string[] =>
@@ -266,9 +268,9 @@ describe("b2c/app-shell layout move (AB#3806): test mocks follow the leaves", ()
   });
 
   it("the mock scan matches a multi-line vi.mock and ignores vi.doMock (self-check)", () => {
-    expect(viMock("@/contexts/DashboardContext").test("vi.mock(\n  '@/contexts/DashboardContext',\n  () => ({}))")).toBe(true);
-    expect(viMock("@/contexts/DashboardContext").test("vi.doMock('@/contexts/DashboardContext', () => ({}))")).toBe(false);
-    expect(viMock("@/contexts/DashboardContext").test(`vi.mock("${CONTEXT_LEAF_SPEC}")`)).toBe(false);
+    expect(viMock(OLD_CTX).test("vi.mock(\n  '@/contexts/DashboardContext',\n  () => ({}))")).toBe(true);
+    expect(viMock(OLD_CTX).test("vi.doMock('@/contexts/DashboardContext', () => ({}))")).toBe(false);
+    expect(viMock(OLD_CTX).test(`vi.mock("${CONTEXT_LEAF_SPEC}")`)).toBe(false);
   });
 });
 

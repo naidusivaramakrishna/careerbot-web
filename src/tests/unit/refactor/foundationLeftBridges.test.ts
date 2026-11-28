@@ -20,7 +20,7 @@ import * as oldRegistry from "@/modules/foundation/tracing/registry";
 import * as oldScrape from "@/modules/foundation/tracing/scrapeAuth";
 import * as oldWithApi from "@/lib/observability/withApiMetrics";
 import * as oldAiHealth from "@/modules/foundation/utils/aiHealthCheck";
-import * as oldUtils from "@/lib/utils";
+import * as oldUtils from "@/modules/foundation/utils/cn"; // the lib/utils bridge was deleted in Stage 5 K-inst-2 (AB#3998): the leaf stands in
 import * as tracingServer from "@/modules/foundation/tracing/server";
 import * as tracingKindDoor from "@/modules/foundation/tracing/doors/clientErrorKind";
 import * as utilsAiHealthDoor from "@/modules/foundation/utils/doors/aiHealthCheck";
@@ -42,7 +42,7 @@ const CASES: Array<[string, string, string, Mod, Mod, string[]]> = [
     ["statusFromThrown", "withApiMetrics"]],
   ["aiHealthCheck", `${pathOf("src", "lib")}/aiHealthCheck.ts`, "src/modules/foundation/utils/aiHealthCheck", oldAiHealth, utilsAiHealthDoor,
     ["evaluateAiServiceStatus"]],
-  ["utils(cn)", "src/lib/utils.ts", "src/modules/foundation/utils/cn", oldUtils, utilsCnDoor, ["cn"]],
+  ["utils(cn)", `${pathOf("src", "lib")}/utils.ts`, "src/modules/foundation/utils/cn", oldUtils, utilsCnDoor, ["cn"]],
 ];
 
 const names = (m: Mod) => Object.keys(m).sort();

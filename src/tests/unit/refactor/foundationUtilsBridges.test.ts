@@ -11,7 +11,7 @@
 import { describe, expect, it } from "vitest";
 
 import * as oldApiErrorCode from "@/modules/foundation/utils/apiErrorCode"; // utils/ bridges deleted in Stage 5 D5b (AB#3986): the leaf stands in
-import * as oldCsv from "@/lib/csv";
+import * as oldCsv from "@/modules/foundation/utils/csv"; // the lib/csv bridge was deleted in Stage 5 K-inst-2 (AB#3998): the leaf stands in
 import * as oldFormatDate from "@/modules/foundation/utils/formatDate";
 import * as oldImageUtils from "@/modules/foundation/utils/imageUtils";
 import * as oldSanitizeHtml from "@/modules/foundation/utils/sanitizeHtml";

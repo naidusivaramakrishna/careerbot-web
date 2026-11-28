@@ -25,7 +25,7 @@ import { describe, expect, expectTypeOf, it, vi } from "vitest";
 
 import { isStage5Deleted, pathOf, stage5DeletedText } from "./stage5Deleted";
 
-import * as oldDashboardContext from "@/contexts/DashboardContext";
+import * as oldDashboardContext from "@/modules/b2c/dashboard/DashboardContext"; // the contexts/DashboardContext bridge was deleted in Stage 5 K-inst-2 (AB#3998): the leaf stands in
 import * as oldClientLayout from "@/app/(user)/dashboard/ClientLayout";
 // the dashboardApi and insightsApi bridges were deleted in Stage 5 D6b (AB#3995): the moved leaf stands in for the old types
 import type {
@@ -102,16 +102,16 @@ const SH = `${pathOf("app", "(user)", "dashboard", "support-history", "_componen
 //  runtime names at base (TypeScript checker, web-s3-dashboard2-exports-base.json)]
 type Item = [string, string, string | null, Mod, Mod, string[]];
 const ITEMS: Item[] = [
-  ["contexts/DashboardContext.tsx", `${D}DashboardContext.tsx`, DQ, oldDashboardContext as Mod, newDashboardContext as Mod,
-    ["DashboardProvider", "useDashboard"]],
+  // contexts/DashboardContext.tsx: its bridge was deleted in Stage 5 K-inst-2 (AB#3998); the row moved to DELETED and D3B_DELETED
   ["app/(user)/dashboard/ClientLayout.tsx", `${D}components/ClientLayout.tsx`, DQ, oldClientLayout as Mod, newClientLayout as Mod, ["default"]],
 ];
 
 // the 3 bridges deleted in Stage 5 D1b (AB#3960; 0 importers): ProfileFillModal, support-history TicketBadges and TicketDetailModal, and the 4 deleted in
 // Stage 5 D3b (AB#3977): FirstTimeDashboard, ConversationHistorySection, MyTicketsSection, ticketView. Their moved leaves keep the export-name and
 // relative-import checks below.
-// and the 2 api bridges (dashboardApi, insightsApi) deleted in Stage 5 D6b (AB#3995).
+// and the 2 api bridges (dashboardApi, insightsApi) deleted in Stage 5 D6b (AB#3995), and contexts/DashboardContext deleted in K-inst-2 (AB#3998).
 const DELETED: Array<[string, Mod, string[]]> = [
+  [`${D}DashboardContext.tsx`, newDashboardContext as Mod, ["DashboardProvider", "useDashboard"]],
   [`${D}dashboardApi.ts`, newDashboardApi as Mod, ["getDashboardSummary"]],
   [`${D}insightsApi.ts`, newInsightsApi as Mod, ["default", "getMatchExplanation", "getSkillGaps", "getTrendingSkills"]],
   [`${D}components/FirstTimeDashboard.tsx`, newFirstTimeDashboard as Mod, ["default"]],
@@ -132,6 +132,8 @@ const D3B_DELETED: Array<[string, string | null, string]> = [
   // D6b (AB#3995): the 2 api bridges; their text is marker + export * (+ export default for insightsApi)
   [`${pathOf("api")}/dashboardApi.ts`, null, `${D}dashboardApi.ts`],
   [`${pathOf("api")}/insightsApi.ts`, null, `${D}insightsApi.ts`],
+  // K-inst-2 (AB#3998): the DashboardContext bridge ("use client" + marker + named re-export)
+  [`${pathOf("contexts")}/DashboardContext.tsx`, DQ, `${D}DashboardContext.tsx`],
 ];
 const ALL_LEAVES = [...ITEMS.map(([, leaf]) => leaf), ...DELETED.map(([leaf]) => leaf)];
 
@@ -184,9 +186,9 @@ const mockers = (p: string) => {
 };
 
 describe("b2c/dashboard remaining files bridges (AB#3483)", () => {
-  it("covers all 11 moved files (2 with a bridge left, 9 bridges deleted in Stage 5 D1b, D3b and D6b)", () => {
-    expect(ITEMS).toHaveLength(2);
-    expect(DELETED).toHaveLength(9);
+  it("covers all 11 moved files (1 with a bridge left, 10 bridges deleted in Stage 5 D1b, D3b, D6b and K-inst-2)", () => {
+    expect(ITEMS).toHaveLength(1);
+    expect(DELETED).toHaveLength(10);
   });
 
   it.each(DELETED)("%s: the moved leaf of a deleted bridge keeps its runtime exports", (_leaf, newMod, expected) => {
@@ -250,6 +252,7 @@ describe("b2c/dashboard remaining files bridges (AB#3483)", () => {
     expect(d.getTrendingSkills).toBe(newInsightsApi.getTrendingSkills);
   });
 
+  // K-inst-2 (AB#3998): the old-path bridge is deleted, so "old" is the leaf here; the provider / hook / fallback checks stay
   it("one dashboard context: a provider from the old path feeds the hook from the new leaf, and vice versa", () => {
     const viaOld = renderHook(() => newDashboardContext.useDashboard(), {
       wrapper: ({ children }) => React.createElement(oldDashboardContext.DashboardProvider, null, children),

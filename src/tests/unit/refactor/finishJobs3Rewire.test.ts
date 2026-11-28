@@ -26,7 +26,7 @@ import * as oldHttp from "@/lib/http";
 import * as doorHttp from "@/modules/foundation/http/doors/http";
 import * as oldCorrelationId from "@/lib/correlationId";
 import * as doorCorrelationId from "@/modules/foundation/tracing/doors/correlationId";
-import * as oldSignUpModal from "@/components/SignUpModal";
+import * as oldSignUpModal from "@/modules/foundation/session-ui/SignUpModal"; // the components/SignUpModal bridge was deleted in Stage 5 K-inst-2 (AB#3998): the leaf stands in
 import * as doorSignUpModal from "@/modules/foundation/session-ui/doors/SignUpModal";
 import * as doorLandingNavbar from "@/modules/b2c/marketing/doors/LandingNavbar";
 import * as doorLandingFooter from "@/modules/b2c/marketing/doors/LandingFooter";
@@ -56,7 +56,7 @@ const SAME: Array<[string, Mod, Mod, string[]]> = [
   ["@/lib/http", oldHttp as Mod, doorHttp as Mod, ["httpClient", "default"]],
   ["@/lib/correlationId", oldCorrelationId as Mod, doorCorrelationId as Mod, ["getCorrelationId"]],
   // utils/jobmatchSession, hooks/useCurrentUserId, utils/validators: their bridges were deleted in Stage 5 D5b (AB#3986); the rows are gone
-  ["@/components/SignUpModal", oldSignUpModal as Mod, doorSignUpModal as Mod, ["default"]],
+  [oldSpec("components", "SignUpModal"), oldSignUpModal as Mod, doorSignUpModal as Mod, ["default"]],
   ["@/hooks/useAuth", oldUseAuth as Mod, doorUseAuth as Mod, ["useAuth"]],
   // AB#3655 finish b2c/jobs rewire
   [INSIGHTS_API_OLD, doorInsightsApi as Mod, doorInsightsApi as Mod, ["getMatchExplanation", "getTrendingSkills", "default"]],

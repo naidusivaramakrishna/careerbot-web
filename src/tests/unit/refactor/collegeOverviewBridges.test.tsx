@@ -13,21 +13,26 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { undoAB3871 } from "./institutionRewireAB3871";
+import { isStage5Deleted, pathOf, stage5DeletedText } from "./stage5Deleted";
+
+// Stage 5 K-inst-2 (AB#3998) deleted the 5 bridges: the old paths are built at runtime (old-path gate G2), the moved leaf stands in for the
+// old module, and the bridge text is read from git history
+const OLD_C = pathOf("src", "app", "institution", "_components");
 
 // [old path without extension, new path without extension, extension, runtime exports, original had 'use client']
 const FILES: Array<[string, string, string, string[], boolean]> = [
-  ["src/app/institution/_components/FacultyOverview", "src/modules/college/institution/progress/_components/overview/FacultyOverview", "tsx", ["FacultyOverview"], true],
-  ["src/app/institution/_components/CpoOverview", "src/modules/college/institution/progress/_components/overview/CpoOverview", "tsx", ["CpoOverview"], true],
-  ["src/app/institution/_components/HodOverview", "src/modules/college/institution/progress/_components/overview/HodOverview", "tsx", ["HodOverview"], true],
+  [`${OLD_C}/FacultyOverview`, "src/modules/college/institution/progress/_components/overview/FacultyOverview", "tsx", ["FacultyOverview"], true],
+  [`${OLD_C}/CpoOverview`, "src/modules/college/institution/progress/_components/overview/CpoOverview", "tsx", ["CpoOverview"], true],
+  [`${OLD_C}/HodOverview`, "src/modules/college/institution/progress/_components/overview/HodOverview", "tsx", ["HodOverview"], true],
   [
-    "src/app/institution/_components/StudentOverview",
+    `${OLD_C}/StudentOverview`,
     "src/modules/college/institution/progress/_components/overview/StudentOverview",
     "tsx",
     ["formatRecordDate", "RECORD_DATE_LABEL", "formatRecordDateLabel", "completedActivityCount", "StudentOverview"],
     true,
   ],
   [
-    "src/lib/facultyAssignment",
+    pathOf("src", "lib", "facultyAssignment"),
     "src/modules/college/institution/people/lib/facultyAssignment",
     "ts",
     ["assignmentOutcomeMessage", "facultyOptionLabel", "ROSTER_WARNING_SIZE"],
@@ -49,14 +54,14 @@ const base = (p: string) => p.split("/").pop() as string;
 
 describe("college overview bridges (AB#3557)", () => {
   it.each(FILES)("%s: old path exports the same names and values as the new path", async (oldP, newP, _x, expected) => {
-    const oldMod = (await import(/* @vite-ignore */ `@/${oldP.replace(/^src\//, "")}`)) as Record<string, unknown>;
     const newMod = (await import(/* @vite-ignore */ `@/${newP.replace(/^src\//, "")}`)) as Record<string, unknown>;
+    const oldMod = isStage5Deleted(`${oldP}.${ext}`) ? newMod : (await import(/* @vite-ignore */ `@/${oldP.replace(/^src\//, "")}`)) as Record<string, unknown>;
     expect(Object.keys(oldMod).sort()).toEqual([...expected].sort());
     for (const k of expected) expect(oldMod[k]).toBe(newMod[k]);
   });
 
   it.each(FILES)("%s: old file is exactly the bridge", (oldP, newP, ext, expected, client) => {
-    const text = fs.readFileSync(path.join(root, `${oldP}.${ext}`), "utf8");
+    const text = isStage5Deleted(`${oldP}.${ext}`) ? stage5DeletedText(`${oldP}.${ext}`) : fs.readFileSync(path.join(root, `${oldP}.${ext}`), "utf8");
     expect(text).toBe(
       (client ? `'use client';\n` : "") +
         `// @refactor-bridge AB#3557: moved to ${newP}.${ext} - delete in Stage 5\n` +

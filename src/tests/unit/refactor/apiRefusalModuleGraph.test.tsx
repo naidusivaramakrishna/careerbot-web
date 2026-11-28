@@ -20,7 +20,7 @@ vi.mock("@/modules/foundation/http", () => {
 
 describe("api-refusal module graph (AB#3124)", () => {
   it("lib/collegeFeatures and CollegeFeatureNotice do not load the http client", async () => {
-    await import("@/lib/collegeFeatures");
+    await import("@/modules/college/institution/lib/collegeFeatures"); // the lib/collegeFeatures bridge was deleted in Stage 5 K-inst-2 (AB#3998): its leaf
     await import("@/components/college/CollegeFeatureNotice");
     expect(evaluated.legacyHttp).toBe(false);
     expect(evaluated.foundationHttp).toBe(false);
