@@ -3,7 +3,16 @@
 import dynamic from 'next/dynamic';
 import { useEffect, useState } from 'react';
 
+import { ASSISTANT_CORE_ENABLED } from '@/modules/b2c/assistant/doors/flags';
+
 const ChatApp = dynamic(() => import('./ChatApp'), {
+  ssr: false,
+  loading: () => null,
+});
+
+// The shared assistant core (server-managed conversation). Off unless the build sets
+// NEXT_PUBLIC_ASSISTANT_CORE=true; the existing ChatApp is the default and the rollback.
+const AssistantWidget = dynamic(() => import('@/modules/b2c/assistant/doors/AssistantWidget'), {
   ssr: false,
   loading: () => null,
 });
@@ -30,5 +39,5 @@ export default function ChatbotWidget() {
 
   if (!isReady) return null;
 
-  return <ChatApp />;
+  return ASSISTANT_CORE_ENABLED ? <AssistantWidget /> : <ChatApp />;
 }
