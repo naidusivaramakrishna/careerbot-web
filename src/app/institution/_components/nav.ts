@@ -12,8 +12,8 @@ import {
   UserPlus,
   Users,
 } from 'lucide-react';
-import type { InstitutionRole } from '@/types/institution';
-import { can, type InstitutionCapability } from '@/lib/institutionPermissions';
+import type { InstitutionRole } from '@/modules/college/institution/types/institution';
+import { can, type InstitutionCapability } from '@/modules/college/institution/lib/institutionPermissions';
 
 /**
  * Role-based navigation.

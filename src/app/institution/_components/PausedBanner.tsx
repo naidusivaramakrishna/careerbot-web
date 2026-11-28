@@ -2,8 +2,8 @@
 
 import React from 'react';
 import { PauseCircle } from 'lucide-react';
-import { READ_ONLY_BANNER } from '@/lib/institutionMessages';
-import type { ReadOnlyReason } from '@/contexts/InstitutionContext';
+import { READ_ONLY_BANNER } from '@/modules/college/institution/lib/institutionMessages';
+import type { ReadOnlyReason } from '@/modules/college/institution/context/InstitutionContext';
 
 /**
  * The read-only bar.

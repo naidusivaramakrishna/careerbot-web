@@ -3,12 +3,12 @@
 import React, { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 
-import { useInstitution } from '@/contexts/InstitutionContext';
-import { useMyPeople } from '@/hooks/useInstitutionResource';
-import { MyPeopleCard } from '../../_components/MyPeopleCard';
-import { ErrorNotice } from '../../_components/ErrorNotice';
-import { CardListSkeleton } from '../../_components/Skeletons';
-import { PageHeader } from '../../_components/Typography';
+import { useInstitution } from '@/modules/college/institution/context/InstitutionContext';
+import { useMyPeople } from '@/modules/college/institution/hooks/useInstitutionResource';
+import { MyPeopleCard } from '@/modules/college/institution/people/_components/MyPeopleCard';
+import { ErrorNotice } from '@/modules/college/institution/_components/ErrorNotice';
+import { CardListSkeleton } from '@/modules/college/app-shell/_components/Skeletons';
+import { PageHeader } from '@/modules/foundation/ui/Typography';
 
 /**
  * A student's people: their faculty, head of department and placement cell.

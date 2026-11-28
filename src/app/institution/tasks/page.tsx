@@ -3,15 +3,15 @@
 import React, { useMemo, useState } from 'react';
 import { GraduationCap } from 'lucide-react';
 
-import { useStudentsPaged } from '@/hooks/useInstitutionResource';
-import { RoleGuard } from '../_components/RoleGuard';
-import { SetTaskForm } from '../_components/SetTaskForm';
-import { StudentTasksPanel } from '../_components/StudentTasksPanel';
-import { ErrorNotice } from '../_components/ErrorNotice';
-import { EmptyState } from '../_components/EmptyState';
-import { CardListSkeleton } from '../_components/Skeletons';
-import { Caption, PageHeader } from '../_components/Typography';
-import { CARD, INK } from '../_components/tokens';
+import { useStudentsPaged } from '@/modules/college/institution/hooks/useInstitutionResource';
+import { RoleGuard } from '@/modules/college/institution/_components/RoleGuard';
+import { SetTaskForm } from '@/modules/college/institution/tasks/_components/SetTaskForm';
+import { StudentTasksPanel } from '@/modules/college/institution/tasks/_components/StudentTasksPanel';
+import { ErrorNotice } from '@/modules/college/institution/_components/ErrorNotice';
+import { EmptyState } from '@/modules/college/app-shell/_components/EmptyState';
+import { CardListSkeleton } from '@/modules/college/app-shell/_components/Skeletons';
+import { Caption, PageHeader } from '@/modules/foundation/ui/Typography';
+import { CARD, INK } from '@/modules/foundation/ui/tokens';
 
 /**
  * Where a faculty member sets work for their students.

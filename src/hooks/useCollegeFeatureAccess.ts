@@ -1,12 +1,12 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { getMyFeatureAccess } from '@/api/institutionApi';
-import { onAccountChanged } from '@/lib/accountChange';
+import { getMyFeatureAccess } from '@/modules/college/institution/api/institutionApi';
+import { onAccountChanged } from '@/modules/foundation/session/accountChange';
 import {
   normaliseDisabledFeatures,
   onCollegeFeatureRefused,
-} from '@/lib/collegeFeatures';
+} from '@/modules/college/institution/lib/collegeFeatures';
 
 /**
  * The features this person's college has switched off for them.

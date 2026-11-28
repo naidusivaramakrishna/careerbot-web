@@ -4,11 +4,11 @@ import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { GraduationCap, Loader2 } from 'lucide-react';
 
-import { Button } from '@/components/ui/Button';
-import { claimWithInviteCode, InstitutionApiError } from '@/api/institutionApi';
-import { useInstitution } from '@/contexts/InstitutionContext';
-import { TextField } from '../_components/FormField';
-import { Body, Caption, PageTitle } from '../_components/Typography';
+import { Button } from '@/modules/foundation/ui/Button';
+import { claimWithInviteCode, InstitutionApiError } from '@/modules/college/institution/api/institutionApi';
+import { useInstitution } from '@/modules/college/institution/context/InstitutionContext';
+import { TextField } from '@/modules/college/app-shell/_components/FormField';
+import { Body, Caption, PageTitle } from '@/modules/foundation/ui/Typography';
 import { ClaimError, Frame } from './_parts';
 
 /**
