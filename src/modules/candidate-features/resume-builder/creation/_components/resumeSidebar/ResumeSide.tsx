@@ -741,7 +741,7 @@ const ResumeSide: React.FC<ResumeSideProps> = ({
     // A hidden section has no editor in the list (its row does not open): say so instead of opening nothing
     if (hiddenNames.includes(builderName)) {
       if (builderLayout) setActiveTab("Editor");
-      toast.info(`${sectionTitleOf(sectionTitles, builderName) ?? builderName} is hidden. Choose Unhide Section in its menu to edit it.`);
+      toast.info(`${sectionTitleOf(sectionTitles, builderName) ?? builderName} is disabled. Select the eye icon on its row to enable it.`);
       return;
     }
     setPendingEditEntryIndex(entryIndex ?? null);

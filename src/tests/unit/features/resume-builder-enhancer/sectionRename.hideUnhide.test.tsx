@@ -82,12 +82,12 @@ describe("a renamed section keeps its new name through hide and add back", () =>
     rename("Hobbies", "Hobby");
     expect(screen.getByRole("button", { name: "Options for Hobby" })).toBeInTheDocument();
 
-    menu("Hobby", "Hide Section");
+    menu("Hobby", "Disable Section");
     await pause(100);
     expect(screen.getByText("Hobby (hidden)")).toBeInTheDocument();
     expect(screen.queryByText(/Hobbies/)).not.toBeInTheDocument(); // the reported bug: the old name
 
-    menu("Hobby", "Unhide Section");
+    fireEvent.click(screen.getByRole("button", { name: "Enable Hobby" }));
     await pause(700);
     expect(screen.queryByText("Hobby (hidden)")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Options for Hobby" })).toBeInTheDocument();
@@ -99,7 +99,7 @@ describe("a renamed section keeps its new name through hide and add back", () =>
   it("a hidden section's name cannot be taken by another section", async () => {
     await open();
     rename("Hobbies", "Pastimes");
-    menu("Pastimes", "Hide Section");
+    menu("Pastimes", "Disable Section");
     await pause(100);
     rename("Education", "pastimes");
     expect(screen.getByRole("alert")).toHaveTextContent("Another section already uses this name.");
@@ -122,7 +122,7 @@ describe("a renamed section keeps its new name through hide and add back", () =>
     await open();
     rename("Hobbies", "Hobby");
     rename("Hobby", "");
-    menu("Hobbies", "Hide Section");
+    menu("Hobbies", "Disable Section");
     await pause(100);
     expect(screen.getByText("Hobbies (hidden)")).toBeInTheDocument();
   }, 60000);

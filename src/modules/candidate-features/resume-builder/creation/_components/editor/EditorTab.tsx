@@ -2648,9 +2648,8 @@ const EditorTab: React.FC<Props> = ({
                           onDeleted={isEnhancedResume || hadContentBeforeDelete ? bumpResumeSavedVersion : undefined}
                           sectionKey={SECTION_KEY_MAP[s.name] || s.name.toLowerCase().replace(/\s+/g, "_")}
                           menu={inline ? {
-                            // A hidden section has the same menu with Unhide where Hide was; every other option is greyed out.
+                            // A disabled section has no menu: its button is an eye that enables it.
                             onEdit: s.hidden ? undefined : () => { if (openModalSection !== s.name) handleToggleSection(s.name); },
-                            locked: s.hidden,
                             // Not while the section is open for editing (its editor and autosave would be left behind)
                             onHide: !s.hidden && openModalSection !== s.name && handleHideSection && canHideSection?.(s.name) ? () => handleHideSection(originalIndex) : undefined,
                             onUnhide: s.hidden ? () => handleAddSection({ name: s.name, ai: s.ai }) : undefined,

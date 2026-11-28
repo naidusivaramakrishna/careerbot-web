@@ -18,7 +18,7 @@ interface Props {
   onDeleteAsync?: () => Promise<void>; // overrides built-in API call for custom sections
   disableDelete?: boolean;
   isDragging?: boolean;
-  /** A section the user hid: greyed out and labelled "(hidden)"; the row does not open, only its "=" menu works. */
+  /** A section the user hid: greyed out and labelled "(hidden)"; the row does not open, only its eye button works (it enables the section). */
   hidden?: boolean;
   resumeId?: string;
   sectionKey?: string;

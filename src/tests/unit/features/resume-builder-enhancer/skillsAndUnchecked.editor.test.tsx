@@ -1,6 +1,6 @@
 /**
  * The skills list: Delete beside Edit, and "Add Skill" (each skill into its own category). Unchecked content: the
- * buttons that would change it are greyed out, Delete stays. The section's "=" button says "More options".
+ * buttons that would change it are greyed out, Delete stays. The section's "=" button says "More Options".
  * Real ResumeProvider, side panel and editor list; the network is replaced.
  */
 import React from "react";
@@ -173,15 +173,15 @@ describe("the skills list", () => {
     expect(button("Save")).toBeEnabled();
   }, 90000);
 
-  it("+ New category asks for its name; the skill goes there, and that category is then in the list of names", async () => {
+  it("+ Custom category asks for its name; the skill goes there, and that category is then in the list of names", async () => {
     await open("Skills");
     press("Add Skill");
     type("Figma");
     const category = () => screen.getByRole("combobox", { name: /Category/ }) as HTMLSelectElement;
     fireEvent.change(category(), { target: { value: "__new__" } });
-    expect(category().selectedOptions[0].textContent).toBe("+ New category");
+    expect(category().selectedOptions[0].textContent).toBe("+ Custom category");
     expect(button("Save")).toBeDisabled();
-    const naming = screen.getByRole("textbox", { name: /New category name/ });
+    const naming = screen.getByRole("textbox", { name: /Custom category name/ });
     fireEvent.change(naming, { target: { value: "   " } });
     expect(button("Save")).toBeDisabled();
     fireEvent.change(naming, { target: { value: "  Design   Tools " } });
@@ -194,7 +194,7 @@ describe("the skills list", () => {
     const names = Array.from(category().options, (option) => option.textContent);
     expect(names).toContain("Design Tools");
     expect(names).toContain("Cloud & DevOps");
-    expect(names[names.length - 1]).toBe("+ New category");
+    expect(names[names.length - 1]).toBe("+ Custom category");
   }, 90000);
 
   it.each([
@@ -205,7 +205,7 @@ describe("the skills list", () => {
     press("Add Skill");
     type("Negotiating");
     fireEvent.change(screen.getByRole("combobox", { name: /Category/ }), { target: { value: "__new__" } });
-    fireEvent.change(screen.getByRole("textbox", { name: /New category name/ }), { target: { value: typed } });
+    fireEvent.change(screen.getByRole("textbox", { name: /Custom category name/ }), { target: { value: typed } });
     press("Save");
     await waitFor(() => expect(addSkillToCategory).toHaveBeenCalledWith("R1", apiName, "Negotiating"));
   }, 90000);
@@ -215,12 +215,12 @@ describe("the skills list", () => {
     press("Add Skill");
     type("Figma");
     fireEvent.change(screen.getByRole("combobox", { name: /Category/ }), { target: { value: "__new__" } });
-    fireEvent.change(screen.getByRole("textbox", { name: /New category name/ }), { target: { value: "xyzzy" } });
+    fireEvent.change(screen.getByRole("textbox", { name: /Custom category name/ }), { target: { value: "xyzzy" } });
     vi.mocked(addSkillToCategory).mockRejectedValueOnce(new Error("'xyzzy' is not a recognized professional skill category."));
     press("Save");
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith("'xyzzy' is not a recognized professional skill category."));
     expect(field()).toHaveValue("Figma");
-    expect(screen.getByRole("textbox", { name: /New category name/ })).toHaveValue("xyzzy");
+    expect(screen.getByRole("textbox", { name: /Custom category name/ })).toHaveValue("xyzzy");
     expect(skills).toEqual(["Java", "Python"]);
   }, 90000);
 
@@ -328,19 +328,34 @@ describe("the buttons of unchecked content", () => {
 });
 
 describe("a section's two-line button", () => {
-  it("says More options at once when the pointer or the keyboard is on it, and not while its menu is open", async () => {
+  it("says More Options at once when the pointer or the keyboard is on it, and not while its menu is open", async () => {
     await open("Skills");
     const menu = () => screen.getByRole("button", { name: "Options for Skills" });
     expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
     fireEvent.mouseEnter(menu());
-    expect(screen.getByRole("tooltip")).toHaveTextContent("More options"); // no waiting
+    expect(screen.getByRole("tooltip")).toHaveTextContent("More Options"); // no waiting
     expect(menu()).not.toHaveAttribute("title"); // the browser's slower text does not show beside it
+    // a thin border, no background colour
+    expect(screen.getByRole("tooltip").className.split(" ")).toContain("border");
+    expect(screen.getByRole("tooltip").className).not.toMatch(/\bbg-/);
+    // centred below the button (jsdom's window has room under it)
+    expect(screen.getByRole("tooltip").style.transform).toBe("translate(-50%, 0)");
     fireEvent.mouseLeave(menu());
     expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
     fireEvent.focus(menu());
-    expect(screen.getByRole("tooltip")).toHaveTextContent("More options");
+    expect(screen.getByRole("tooltip")).toHaveTextContent("More Options");
     fireEvent.click(menu());
     expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
     expect(screen.getByRole("menu", { name: "Skills options" })).toBeInTheDocument();
+  }, 90000);
+
+  it("shows it above the button when there is no room below", async () => {
+    await open("Skills");
+    const menu = screen.getByRole("button", { name: "Options for Skills" });
+    const atTheBottom = { top: window.innerHeight - 30, bottom: window.innerHeight - 6, left: 100, width: 24, height: 24 };
+    vi.spyOn(menu, "getBoundingClientRect").mockReturnValue(atTheBottom as DOMRect);
+    fireEvent.mouseEnter(menu);
+    expect(screen.getByRole("tooltip").style.transform).toBe("translate(-50%, -100%)");
+    expect(screen.getByRole("tooltip").style.top).toBe(`${atTheBottom.top - 4}px`);
   }, 90000);
 });

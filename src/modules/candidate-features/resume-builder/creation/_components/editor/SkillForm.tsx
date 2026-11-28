@@ -52,13 +52,13 @@ const SkillForm: React.FC<Props> = ({ name, onName, categories, category, onCate
           <select value={category} onChange={(event) => onCategory(event.target.value || null)} className={`${FIELD} font-normal`}>
             <option value="">Choose a category</option>
             {categories.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
-            <option value={NEW_CATEGORY}>+ New category</option>
+            <option value={NEW_CATEGORY}>+ Custom category</option>
           </select>
         </label>
       )}
       {naming && (
         <label className={LABEL}>
-          <span>New category name {REQUIRED}</span>
+          <span>Custom category name {REQUIRED}</span>
           <input
             autoFocus
             required
