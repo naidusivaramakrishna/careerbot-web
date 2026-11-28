@@ -12,7 +12,7 @@ import { describe, expect, it } from "vitest";
 
 // the src/api/utils bridge was deleted in Stage 5 D6b (AB#3995): the moved leaf stands in
 import * as oldApiUtils from "@/modules/foundation/http/utils";
-import * as oldCorrelationId from "@/lib/correlationId";
+import * as oldCorrelationId from "@/modules/foundation/tracing/correlationId"; // the lib/correlationId bridge was deleted in Stage 5 B-final: the leaf stands in
 import * as oldIdempotencyKey from "@/modules/foundation/http/idempotencyKey"; // the lib/idempotencyKey bridge was deleted in Stage 5 K-pay-2 (AB#4001): the leaf stands in
 import * as oldLogger from "@/lib/logger";
 

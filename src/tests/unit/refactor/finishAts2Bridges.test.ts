@@ -60,7 +60,7 @@ const ITEMS: Array<[string, string, string | null, string, Mod, Mod, string[], s
 const BYPASSED_BY: Record<string, string[]> = {
   // ("./authApi" and "./enhancerApi" at the old location = these @/api bridges; "./parserApi" = @/api/parserApi: AB#3807 moved parserApi to resume-core and rewired this import
   // to its door; finishApiClientsBridges.test.ts guards that bypass)
-  [`${ATS}api/resumeatsapi.ts`]: [oldSpec("api", "authApi"), "@/lib/correlationId", oldSpec("lib", "tracing"), oldSpec("api", "enhancerApi"), oldSpec("utils", "apiErrorCode"),
+  [`${ATS}api/resumeatsapi.ts`]: [oldSpec("api", "authApi"), oldSpec("lib", "correlationId"), oldSpec("lib", "tracing"), oldSpec("api", "enhancerApi"), oldSpec("utils", "apiErrorCode"),
     oldSpec("utils", "targetRole"), oldSpec("utils", "aiScanResponse"), oldSpec("utils", "networkError"), oldSpec("lib", "atsAnalysisStore")],
   [`${ATS}_components/TargetRolePrompt.tsx`]: [oldSpec("utils", "targetRole")],
   [`${ATS}login/_components/ATSLoginPage.tsx`]: [oldSpec("api", "resumeatsapi"), oldSpec("components", "common", "TargetRolePrompt")],
@@ -74,7 +74,7 @@ const ALLOWED: Record<string, string[]> = {};
 
 // tests whose old-path mocks were repointed to the leaf: [test file under src/, old specifiers it must no longer mock, leaves it mocks]
 const T = "tests/unit/";
-const CORR = ["@/lib/correlationId", "@/modules/foundation/tracing/correlationId"] as const;
+const CORR = [oldSpec("lib", "correlationId"), "@/modules/foundation/tracing/correlationId"] as const; // the bridge was deleted in Stage 5 B-final
 const TRACE = [oldSpec("lib", "tracing"), "@/modules/foundation/tracing/tracing"] as const;
 const ENH = [oldSpec("api", "enhancerApi"), "@/modules/candidate-features/enhancer/enhancerApi"] as const;
 const AUTH = [oldSpec("api", "authApi"), "@/modules/foundation/auth/authApi"] as const; // the bridge was deleted in Stage 5 K-auth-2 (AB#4003)
@@ -203,10 +203,11 @@ describe("candidate-features/ats finish pass bridges (AB#3690)", () => {
 
   it("revert proof: the scanners flag a reverted specifier and a vacuous old-path mock", () => {
     const leafFile = `${ATS}api/resumeatsapi.ts`;
-    const reverted = read(leafFile).replace("@/modules/foundation/tracing/doors/correlationId", "@/lib/correlationId");
-    expect(specifiers(reverted, abs(leafFile))).toContain("@/lib/correlationId");
+    const reverted = read(leafFile).replace("@/modules/foundation/tracing/doors/correlationId", oldSpec("lib", "correlationId"));
+    expect(specifiers(reverted, abs(leafFile))).toContain(oldSpec("lib", "correlationId"));
     const fake = join(SRC, "tests/unit/synthetic.test.ts");
-    const P = { tracing: "@/lib/correlationId", tracingLeaf: "@/modules/foundation/tracing/correlationId", scan: oldSpec("api", "resumeatsapi"), leaf: `@/${ATS}api/resumeatsapi`,
+    // the lib/correlationId bridge was deleted in Stage 5 B-final: its old specifier is built at runtime (walkResolve still lands on its path)
+    const P = { tracing: oldSpec("lib", "correlationId"), tracingLeaf: "@/modules/foundation/tracing/correlationId", scan: oldSpec("api", "resumeatsapi"), leaf: `@/${ATS}api/resumeatsapi`,
       harness: "@/tests/unit/features/mock-interview/mockInterviewPageHarness", useAuth: oldSpec("hooks", "useAuth"), resumeApi: oldSpec("api", "resumeApi"),
       helper: "@/tests/unit/refactor/mockWalkAB3690.fixture" };
     const hit = `tests/unit/synthetic.test.ts mocks ${P.tracing} but reaches ${leafFile}`;

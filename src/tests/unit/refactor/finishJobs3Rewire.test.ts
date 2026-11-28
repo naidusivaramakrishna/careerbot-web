@@ -23,7 +23,7 @@ import * as newJobsApi from "@/modules/candidate-features/resume-core/jobsApi"; 
 import * as newJobTracking from "@/modules/b2c/jobs/jobTracking"; // the utils/jobTracking bridge was deleted in Stage 5 K-auth-2 (AB#4003): the leaf stands in
 import * as oldHttp from "@/modules/foundation/http/http"; // the lib/http bridge was deleted in Stage 5 K-pay-2 (AB#4001): the leaf stands in
 import * as doorHttp from "@/modules/foundation/http/doors/http";
-import * as oldCorrelationId from "@/lib/correlationId";
+import * as oldCorrelationId from "@/modules/foundation/tracing/correlationId"; // the lib/correlationId bridge was deleted in Stage 5 B-final: the leaf stands in
 import * as doorCorrelationId from "@/modules/foundation/tracing/doors/correlationId";
 import * as oldSignUpModal from "@/modules/foundation/session-ui/SignUpModal"; // the components/SignUpModal bridge was deleted in Stage 5 K-inst-2 (AB#3998): the leaf stands in
 import * as doorSignUpModal from "@/modules/foundation/session-ui/doors/SignUpModal";
@@ -55,7 +55,7 @@ const SAME: Array<[string, Mod, Mod, string[]]> = [
     ["getApplicationHistory", "getSavedJobs", "removeApplication", "removeSavedJob"]],
   // AB#3494 split doors
   [oldSpec("lib", "http"), oldHttp as Mod, doorHttp as Mod, ["httpClient", "default"]],
-  ["@/lib/correlationId", oldCorrelationId as Mod, doorCorrelationId as Mod, ["getCorrelationId"]],
+  [oldSpec("lib", "correlationId"), oldCorrelationId as Mod, doorCorrelationId as Mod, ["getCorrelationId"]],
   // utils/jobmatchSession, hooks/useCurrentUserId, utils/validators: their bridges were deleted in Stage 5 D5b (AB#3986); the rows are gone
   [oldSpec("components", "SignUpModal"), oldSignUpModal as Mod, doorSignUpModal as Mod, ["default"]],
   [oldSpec("hooks", "useAuth"), oldUseAuth as Mod, doorUseAuth as Mod, ["useAuth"]],

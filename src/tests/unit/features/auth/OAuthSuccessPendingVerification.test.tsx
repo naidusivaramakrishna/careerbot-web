@@ -31,7 +31,7 @@ vi.mock('@/modules/foundation/auth/doors/isAuthenticated', () => ({
   resendVerificationEmail: vi.fn(),
 }));
 // AB#3870: the OTP form (session-ui OTPVerificationInput) takes its auth calls from the sessionAuth door; the OAuth success pages
-// keep @/api/authApi above
+// take isAuthenticated from the door mocked above
 vi.mock('@/modules/foundation/auth/doors/sessionAuth', () => ({
   isAuthenticated: () => mockIsAuthenticated(),
   verifyEmail: vi.fn(),

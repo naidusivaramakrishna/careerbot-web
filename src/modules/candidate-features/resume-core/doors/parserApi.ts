@@ -1,4 +1,3 @@
-// @refactor-door AB#3807: delete with the old bridge src/api/parserApi.ts in Stage 5
 // Split door of candidate-features/resume-core (AB#3663 pattern, one line per name): only the parserApi names the module importers use
 // (b2c/jobmatch Overview + AnalysisContent, b2c/jobs fixResumeForJob, candidate-features/ats resumeatsapi), so they load one leaf, not the module.
 export { downloadResumePdf } from '../parserApi';

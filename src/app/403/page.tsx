@@ -1,3 +1,3 @@
 "use client";
-// @refactor-bridge AB#3047: moved to src/modules/foundation/shell/Forbidden.tsx - delete in Stage 5
+// Next.js route /403 (AB#3047): the route file stays here; the page is src/modules/foundation/shell/Forbidden.tsx.
 export { default } from '@/modules/foundation/shell/Forbidden';

@@ -1,0 +1,8 @@
+# web Stage 5 B-final: the last old-path bridges outside the owner holds whose users are gone, and the two temporary doors with no
+# importer (the app-layer college registrations import the leaves). The 4 route shells stay as route files (marker dropped); the 4
+# college-slot side-effect bridges and the useStructureNames chain stay (see PR body).
+src/app/(interview)/communication/components/sectionResume.ts
+src/app/(interview)/mock-interview/_lib/proctoringFeed.ts
+src/lib/correlationId.ts
+src/modules/college/institution/doors/collegeFeatures.ts
+src/modules/college/institution/doors/useCollegeMembership.ts
