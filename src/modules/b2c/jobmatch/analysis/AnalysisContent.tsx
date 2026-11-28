@@ -767,22 +767,38 @@ export default function AnalysisContent({
     if (restoredDraft?.resumeSections) return restoredDraft.resumeSections;
     const d = parsedResumeData?.parsed_data || parsedResumeData || {};
     const llm = d?.llm_data || {};
+    // The field names below are the ones the preview reads (resolveResumeData in useResolvedResumeData).
+    // The preview and the keyword evidence both show these sections, so a name missing here is resume
+    // content the person never sees. The first name that holds something wins.
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const first = (...values: any[]) => values.find((v) => v != null && v !== "" && !(Array.isArray(v) && v.length === 0));
+    // A chosen summary arrives as text, as {summary | value}, or as a list of either.
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const summaryText = (v: any): string => {
+      if (!v) return "";
+      if (Array.isArray(v)) return v.map(summaryText).find(Boolean) ?? "";
+      if (typeof v === "object") return [v.summary, v.value].find((t) => typeof t === "string" && t) ?? "";
+      return typeof v === "string" ? v : "";
+    };
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const names = (list: any) => (Array.isArray(list) ? list : []).map((s: any) => typeof s === "string" ? s : (s?.skill ?? s?.name ?? "")).filter(Boolean);
     return {
       contact:        d.contact ?? d.personalInfo ?? llm.contact ?? llm.personal_info ?? {},
-      summary:        d.professionalSummary ?? d.professional_summary ?? d.summary ?? d.career_objective ?? llm.professionalSummary ?? llm.summary ?? "",
-      education:      d.education ?? d.educational_qualifications ?? llm.education ?? [],
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      skills:         (d.skills ?? d.technical_skills ?? llm.skills ?? llm.technical_skills ?? []).map((s: any) => typeof s === "string" ? s : (s?.skill ?? s?.name ?? "")).filter(Boolean),
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      softSkills:     (d.soft_skills ?? d.softSkills ?? llm.soft_skills ?? []).map((s: any) => typeof s === "string" ? s : (s?.skill ?? s?.name ?? "")).filter(Boolean),
-      experience:     d.workExperience ?? d.work_experience ?? d.experience ?? llm.workExperience ?? llm.work_experience ?? [],
-      internships:    d.internships ?? d.internship ?? llm.internships ?? llm.internship ?? [],
-      projects:       d.projects ?? d.project_details ?? llm.projects ?? [],
-      certifications: d.certifications ?? d.certification ?? d.certificates ?? llm.certifications ?? llm.certification ?? [],
-      achievements:   d.achievements ?? d.accomplishments ?? llm.achievements ?? [],
-      languages:      d.languages ?? llm.languages ?? [],
-      hobbies:        d.hobbies ?? d.interests ?? llm.hobbies ?? [],
-      references:     d.references ?? llm.references ?? [],
+      summary:        summaryText(d.selected_summary) || summaryText(d.summary_variants) ||
+                      (first(d.professionalSummary, d.professional_summary, d.career_objective, d.objective, d.summary, llm.professionalSummary, llm.professional_summary, llm.summary) ?? ""),
+      education:      first(d.education, d.educational_qualifications, llm.education) ?? [],
+      skills:         names(first(d.skills, d.technical_skills, llm.skills, llm.technical_skills)),
+      softSkills:     names(first(d.soft_skills, d.softSkills, llm.soft_skills)),
+      experience:     first(d.workExperience, d.work_experience, d.experience, d.professional_experience, llm.workExperience, llm.work_experience, llm.experience) ?? [],
+      internships:    first(d.internships, d.internship, d.internship_details, llm.internships, llm.internship) ?? [],
+      projects:       first(d.projects, d.project_details, llm.projects) ?? [],
+      certifications: first(d.certifications, d.certification, d.certificates, d.certification_details, d.professional_certifications, d.courses, d.training,
+                        llm.certifications, llm.certification, llm.certificates, llm.certification_details, llm.professional_certifications, llm.courses, llm.training) ?? [],
+      achievements:   first(d.achievements, d.accomplishments, llm.achievements) ?? [],
+      languages:      first(d.languages, d.languages_known, llm.languages) ?? [],
+      // The preview shows Interests when there are no hobbies.
+      hobbies:        first(d.hobbies, d.hobbies_and_interests, llm.hobbies, llm.hobbies_and_interests, d.interests, llm.interests) ?? [],
+      references:     first(d.references, llm.references) ?? [],
     };
   });
 

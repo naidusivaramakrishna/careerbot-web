@@ -350,6 +350,24 @@ describe("Actionable Fixes navigation and live keyword evidence", () => {
     expect(keywordCells("React")).toEqual(["Awards, Open Source, Talks", "3"]);
   });
 
+  it("Keywords: the parser's other names for a section count too (objective, professional_experience, internship_details, ...)", () => {
+    render(<AnalysisContent {...props} parsedResumeData={{ id: "resume-test", parsed_data: {
+      objective: "React developer.", skills: ["Java"],
+      professional_experience: [{ company: "Acme", description: "Built React apps." }],
+      internship_details: [{ company: "Beta", description: "React intern." }],
+      certification_details: [{ name: "React certification" }],
+      languages_known: ["React Native"], hobbies_and_interests: ["React meetups"],
+    } }}/>);
+    expect(keywordCells("React")).toEqual(["Summary, Experience, Internships, Certifications, Languages, Hobbies", "6"]);
+  });
+
+  it("Keywords: a chosen summary outranks the plain one, and Interests stand in for empty hobbies", () => {
+    render(<AnalysisContent {...props} parsedResumeData={{ id: "resume-test", parsed_data: {
+      selected_summary: { summary: "React lead." }, summary: "Developer", skills: ["Java"], hobbies: [], interests: ["React meetups"],
+    } }}/>);
+    expect(keywordCells("React")).toEqual(["Summary, Hobbies", "2"]);
+  });
+
   it("Keywords: a restored draft's edits count and its deleted sections don't", () => {
     sessionStorage.setItem("jm_analysisDraft", JSON.stringify({
       matchId: "match-test",
