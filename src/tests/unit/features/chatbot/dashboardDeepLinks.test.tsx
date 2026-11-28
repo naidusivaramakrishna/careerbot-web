@@ -218,7 +218,7 @@ describe('?chat_session= deep link -- account switches while the restore is in f
       role: 'assistant', category: 'general', confidence: 0.9, requires_escalation: false,
     });
     await act(async () => {
-      const input = screen.getByPlaceholderText('Type your question...');
+      const input = screen.getByPlaceholderText('Ask anything...');
       fireEvent.change(input, { target: { value: "Bob's message" } });
       fireEvent.keyDown(input, { key: 'Enter', code: 'Enter' });
     });
@@ -246,7 +246,7 @@ describe('?chat=new deep link', () => {
     render(<ChatApp />);
 
     await waitFor(() => {
-      expect(screen.getByText(/How can I help you today/i)).toBeInTheDocument();
+      expect(screen.getByText(/I help students and freshers|^Hi( \w+)?\./i)).toBeInTheDocument();
     });
     expect(createChatSession).not.toHaveBeenCalled();
     expect(getChatSession).not.toHaveBeenCalled();
@@ -257,7 +257,7 @@ describe('?chat=new deep link', () => {
 
     render(<ChatApp />);
     await waitFor(() => {
-      expect(screen.getByText(/How can I help you today/i)).toBeInTheDocument();
+      expect(screen.getByText(/I help students and freshers|^Hi( \w+)?\./i)).toBeInTheDocument();
     });
 
     // A state change elsewhere (auth re-check tick) re-runs effects; the
@@ -266,6 +266,6 @@ describe('?chat=new deep link', () => {
       window.dispatchEvent(new Event('focus'));
     });
 
-    expect(screen.getAllByText(/How can I help you today/i)).toHaveLength(1);
+    expect(screen.getAllByText(/I help students and freshers|^Hi( \w+)?\./i)).toHaveLength(1);
   });
 });

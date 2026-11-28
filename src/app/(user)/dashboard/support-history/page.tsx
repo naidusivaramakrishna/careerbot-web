@@ -305,7 +305,11 @@ export default function SupportHistoryPage() {
           </div>
 
           {activeView === "overview" ? (
-            <ConversationHistorySection key={accountGeneration} searchQuery={searchQuery} />
+            <ConversationHistorySection
+              key={accountGeneration}
+              searchQuery={searchQuery}
+              onClearSearch={() => setSearchQuery("")}
+            />
           ) : (
             <MyTicketsSection
               key={`${accountGeneration}-${ticketsRefreshKey}`}

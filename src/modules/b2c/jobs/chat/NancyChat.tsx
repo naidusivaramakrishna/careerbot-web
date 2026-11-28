@@ -80,7 +80,7 @@ export default function NancyChat({
     {
       type: "bot",
       text: job?.id
-        ? `Hi! I'm Nancy, your AI job assistant. Ask me anything about the ${job?.title || "this"} role — I can check your qualification, skill gaps, requirements, and more.`
+        ? `Hi! I'm Nancy, your AI job assistant. Ask me anything about ${job?.title ? `the ${job.title}` : "this"} role — I can check your qualification, skill gaps, requirements, and more.`
         : noJobGreeting(hasJobList),
       timestamp: Date.now(),
     },
