@@ -53,7 +53,7 @@ const root = process.cwd();
 const base = (p: string) => p.split("/").pop() as string;
 
 describe("college overview bridges (AB#3557)", () => {
-  it.each(FILES)("%s: old path exports the same names and values as the new path", async (oldP, newP, _x, expected) => {
+  it.each(FILES)("%s: old path exports the same names and values as the new path", async (oldP, newP, ext, expected) => {
     const newMod = (await import(/* @vite-ignore */ `@/${newP.replace(/^src\//, "")}`)) as Record<string, unknown>;
     const oldMod = isStage5Deleted(`${oldP}.${ext}`) ? newMod : (await import(/* @vite-ignore */ `@/${oldP.replace(/^src\//, "")}`)) as Record<string, unknown>;
     expect(Object.keys(oldMod).sort()).toEqual([...expected].sort());
