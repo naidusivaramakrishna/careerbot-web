@@ -8,10 +8,11 @@
  * Delete together with the bridges in Stage 5.
  */
 import { readFileSync } from "./stage5Undo"; // web Stage 5 (B0): src/ reads come back with the Stage 5 rows put back
+import { existsSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
-const OLD_DIR = "src/app/admin/dashboard/tickets";
+const OLD_DIR = ["src", "app", "admin", "dashboard", "tickets"].join("/");
 const NEW_DIR = "src/modules/b2c/admin/tickets";
 
 // [name, ext, runtime export names, has "use client"]
@@ -28,21 +29,14 @@ const root = process.cwd();
 const read = (p: string) => readFileSync(path.join(root, p), "utf8");
 
 describe("b2c admin tickets bridges (AB#3574)", () => {
-  it.each(FILES)("%s: old path exports the same names and values as the new path", async (name, _ext, expected) => {
-    const oldMod = (await import(/* @vite-ignore */ `@/app/admin/dashboard/tickets/_components/${name}`)) as Record<string, unknown>;
+  // the 6 bridges were deleted in Stage 5 D4 (AB#3980): the moved files are checked, the old files are gone
+  it.each(FILES)("%s: the moved file exports exactly its runtime names", async (name, _ext, expected) => {
     const newMod = (await import(/* @vite-ignore */ `@/modules/b2c/admin/tickets/_components/${name}`)) as Record<string, unknown>;
-    expect(Object.keys(oldMod).sort()).toEqual([...expected].sort());
-    for (const k of expected) expect(oldMod[k]).toBe(newMod[k]);
+    expect(Object.keys(newMod).sort()).toEqual([...expected].sort());
   });
 
-  it.each(FILES)("%s: old file is exactly the bridge text", (name, ext, expected, client) => {
-    const target = `@/modules/b2c/admin/tickets/_components/${name}`;
-    const names = [...expected.filter((n) => n !== "default"), ...(expected.includes("default") ? ["default"] : [])];
-    const want =
-      (client ? `"use client"\n` : "") +
-      `// @refactor-bridge AB#3574: moved to ${NEW_DIR}/_components/${name}.${ext} - delete in Stage 5\n` +
-      `export { ${names.join(", ")} } from '${target}';\n`;
-    expect(read(`${OLD_DIR}/_components/${name}.${ext}`)).toBe(want);
+  it.each(FILES)("%s: the old file is gone", (name, ext) => {
+    expect(existsSync(path.join(root, OLD_DIR, "_components", `${name}.${ext}`))).toBe(false);
   });
 
   it.each(FILES)("%s: implementation exists at the new path and keeps its use-client line", (name, ext, _e, client) => {

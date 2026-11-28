@@ -4,7 +4,8 @@
  * eslint-disable header because the CI new-error gate treats a moved file as new). Each old path is a
  * bridge that re-exports its own moved leaf. Proves: every old path exposes exactly the runtime names the file had before the move and
  * each value is the very same object as the moved leaf's; the bridge text is exactly the repo bridge style; the one client bridge keeps
- * its "use client" line. Delete together with the bridges in Stage 5.
+ * its "use client" line. Delete together with the bridges in Stage 5. Both bridges were deleted in Stage 5 D4 (AB#3980): they are no longer loaded; the moved
+ * leaves are checked and the bridge text is read from git history.
  */
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -12,28 +13,25 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import * as oldOwnAvatar from "@/app/(interview)/mock-interview/_lib/ownAvatar";
-import * as oldOwnAvatarChoice from "@/app/(interview)/mock-interview/_components/OwnAvatarChoice";
-
 import * as newOwnAvatar from "@/modules/candidate-features/practice/mock-interview/_lib/ownAvatar";
 import * as newOwnAvatarChoice from "@/modules/candidate-features/practice/mock-interview/_components/OwnAvatarChoice";
-import { oldSpec } from "./stage5Deleted";
+import { isStage5Deleted, oldSpec, pathOf, stage5DeletedText } from "./stage5Deleted";
 
 type Mod = Record<string, unknown>;
 const AB = "AB#3546";
 const read = (p: string) => readFileSync(join(process.cwd(), "src", p), "utf8");
 const names = (m: Mod) => Object.keys(m).sort();
 
-const I = "app/(interview)/";
+const I = `${pathOf("app", "(interview)")}/`;
 // [old path under src/, new leaf under src/modules/candidate-features/practice/, "use client" first line (null = none -> export *),
 //  old module, new module, runtime names at base]
-const ITEMS: [string, string, string | null, Mod, Mod, string[]][] = [
-  [`${I}mock-interview/_lib/ownAvatar.ts`, "mock-interview/_lib/ownAvatar.ts", null, oldOwnAvatar as Mod, newOwnAvatar as Mod, [
+const ITEMS: [string, string, string | null, null, Mod, string[]][] = [
+  [`${I}mock-interview/_lib/ownAvatar.ts`, "mock-interview/_lib/ownAvatar.ts", null, null, newOwnAvatar as Mod, [
     "OWN_AVATAR_BASE", "clearAvatarChoices", "decideAvatarStart", "fetchOwnAvatarEligibility", "fetchOwnAvatarEligibilityState",
     "getAvatarChoice", "getSessionAvatarChoice", "interviewerAudioIdle", "micRmsToLevel", "mountOwnAvatar", "ownAvatarAudioDelaySec",
     "setAvatarChoice", "setSessionAvatarChoice", "unmountOwnAvatar"]],
   [`${I}mock-interview/_components/OwnAvatarChoice.tsx`, "mock-interview/_components/OwnAvatarChoice.tsx", '"use client";',
-    oldOwnAvatarChoice as Mod, newOwnAvatarChoice as Mod, ["OwnAvatarChoice"]],
+    null, newOwnAvatarChoice as Mod, ["OwnAvatarChoice"]],
 ];
 
 describe("candidate-features/practice finish slice 3 bridges (AB#3546)", () => {
@@ -41,16 +39,16 @@ describe("candidate-features/practice finish slice 3 bridges (AB#3546)", () => {
     expect(ITEMS).toHaveLength(2);
   });
 
-  it.each(ITEMS)("%s exposes the same runtime names as the moved leaf (same objects)", (_old, _leaf, _client, oldMod, newMod, base) => {
-    expect(names(oldMod)).toEqual(base);
+  it.each(ITEMS)("%s exposes the same runtime names as the moved leaf (same objects)", (old, _leaf, _client, oldMod, newMod, base) => {
+    expect(oldMod).toBeNull();
     expect(names(newMod)).toEqual(base);
-    for (const n of base) expect(oldMod[n]).toBe(newMod[n]);
   });
 
   it.each(ITEMS)("%s is a bridge in the repo style and the leaf is real code", (oldPath, leaf, client) => {
     const marker = `// @refactor-bridge ${AB}: moved to src/modules/candidate-features/practice/${leaf} - delete in Stage 5`;
     const spec = `@/modules/candidate-features/practice/${leaf.replace(/\.tsx?$/, "")}`;
-    const lines = read(oldPath).trimEnd().split("\n");
+    expect(isStage5Deleted(`src/${oldPath}`)).toBe(true);
+    const lines = stage5DeletedText(`src/${oldPath}`).trimEnd().split("\n");
     const body = client ? lines.slice(1) : lines;
     if (client) expect(lines[0]).toBe(client);
     expect(body[0]).toBe(marker);

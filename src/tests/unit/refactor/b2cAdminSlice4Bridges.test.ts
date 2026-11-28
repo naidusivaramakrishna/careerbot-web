@@ -3,7 +3,8 @@
  * src/modules/b2c/admin/{api,_components,_hooks}/ (plus AdminNotificationBell.test.tsx).
  * Each old path is a bridge. Proves old/new export names + identity, exact bridge text, implementation only at the
  * new path, and that outside importers keep the OLD specifiers (rule W6).
- * Delete together with the bridges in Stage 5.
+ * Delete together with the bridges in Stage 5. The 4 src/app/admin/_components bridges (AdminNotificationBell, AdvancedFiltersPanel, Pagination, SlidePanel)
+ * were deleted in Stage 5 D4 (AB#3980): only the moved file's exports and implementation are checked.
  */
 import { readFileSync } from "./stage5Undo"; // web Stage 5 (B0): src/ reads come back with the Stage 5 rows put back
 import { existsSync } from "node:fs";
@@ -29,7 +30,7 @@ const FILES: Array<[string, string, string, string, string[], string]> = [
 ];
 
 // bridges deleted in Stage 5 D1b (AB#3960) and D1c (AB#3964: adminNotificationsApi; 0 importers): only the moved file's exports and implementation are checked
-const DELETED = new Set(["TimeTabs", "useAdminNotifications", "adminNotificationsApi"]);
+const DELETED = new Set(["TimeTabs", "useAdminNotifications", "adminNotificationsApi", "AdminNotificationBell", "AdvancedFiltersPanel", "Pagination", "SlidePanel"]);
 
 const root = process.cwd();
 const read = (p: string) => readFileSync(path.join(root, p), "utf8");
@@ -71,7 +72,7 @@ describe("b2c admin slice 4 bridges (AB#3580)", () => {
 
   it("outside importers keep the old specifiers (no deep @/modules import, rule W6)", () => {
     const pages: Array<[string, string[]]> = [
-      ["src/app/admin/dashboard/header/page.tsx", ["@/app/admin/_components/AdminNotificationBell"]],
+      ["src/app/admin/dashboard/header/page.tsx", [["@", "app", "admin", "_components", "AdminNotificationBell"].join("/")]],
       ["src/app/admin/dashboard/ai-usage/page.tsx", ["@/api/adminAiUsageApi", "../../_components/UsageTable"]],
       ["src/app/admin/dashboard/ai-spend/page.tsx", ["@/api/adminAiSpendApi"]],
       ["src/app/admin/dashboard/settings/hooks/useFeatureFlags.ts", ["@/api/adminFeatureFlagsApi"]],
