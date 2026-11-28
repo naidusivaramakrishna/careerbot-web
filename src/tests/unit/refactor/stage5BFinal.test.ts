@@ -119,7 +119,7 @@ describe("web Stage 5 B-final", () => {
   it("(2) the bridges left are exactly the listed ones", () => {
     const bridges = ALL.filter((f) => isBridgeText(read(f)));
     expect(bridges).toEqual(Object.keys(KEPT).sort());
-    expect(bridges).toHaveLength(6);
+    expect(bridges).toHaveLength(4); // the 4 college-slot bridges (S1 AB#4011 -18, S2 AB#4009 -2, AB#4008 -2)
   });
 
   it.each(ROUTES)("(3) %s is a route file that re-exports %s (no bridge marker)", async (file, target, directive) => {

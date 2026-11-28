@@ -29,6 +29,9 @@ const walk = (dir: string): string[] =>
     return e.isDirectory() ? walk(p) : CODE.test(e.name) ? [relative(ROOT, p).split(sep).join("/")] : [];
   });
 const PRODUCT = walk(join(ROOT, "src")).filter((f) => !f.startsWith("src/tests/") && !f.startsWith("src/__mocks__/") && !/\.(test|spec)\./.test(f));
+// comments removed, string literals kept (the resume-builder index's history comments still name the moved tab)
+const stripComments = (text: string) =>
+  text.replace(/("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`)|\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, (m, str) => str ?? " ");
 
 describe("web Stage 5 S1 (AB#4011): ResumeSide without the unreachable ResumeGPT tab", () => {
   it("the leaf is its base blob with exactly the two S1 lines removed", () => {
@@ -48,7 +51,9 @@ describe("web Stage 5 S1 (AB#4011): ResumeSide without the unreachable ResumeGPT
 
   it("no product file names the tab, and no tab list or tab request can ask for it", () => {
     expect(PRODUCT.length).toBeGreaterThan(1000);
-    expect(PRODUCT.filter((f) => read(f).includes("ResumeGPT"))).toEqual([]);
+    expect(PRODUCT.filter((f) => /resumegpt/i.test(stripComments(read(f))))).toEqual([]);
+    expect(stripComments("// ResumeGPT\nconst a = 1;")).not.toMatch(/ResumeGPT/); // self-check: comments only are dropped
+    expect(stripComments('const t = "ResumeGPT";')).toMatch(/ResumeGPT/);
     // the two tab bars offer fixed names only
     const tabNames = (f: string) => [...read(f).matchAll(/\{\s*name:\s*"([^"]+)",\s*icon:/g)].map((m) => m[1]);
     expect(tabNames(`${SIDEBAR}Tabs.tsx`)).toEqual(["Editor", "Score"]);
