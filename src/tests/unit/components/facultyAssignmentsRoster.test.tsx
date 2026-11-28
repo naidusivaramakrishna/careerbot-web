@@ -29,7 +29,7 @@ vi.mock('@/modules/college/institution/hooks/useInstitutionResource', () => ({
   useActiveSessionScope: mocks.useActiveSessionScope,
   useActiveInstitutionId: mocks.useActiveInstitutionId,
 }));
-vi.mock('@/modules/candidate-features/resume-core/hooks/useStructureNames', () => ({ useStructureNames: mocks.useStructureNames }));
+vi.mock('@/modules/college/institution/hooks/useStructureNames', () => ({ useStructureNames: mocks.useStructureNames }));
 vi.mock('@/modules/college/institution/api/institutionApi', () => ({
   listFacultyAssignments: mocks.listFacultyAssignments,
   removeStudentsFromFaculty: mocks.removeStudentsFromFaculty,

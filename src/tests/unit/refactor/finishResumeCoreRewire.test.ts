@@ -15,8 +15,6 @@ import { describe, expect, expectTypeOf, it } from "vitest";
 
 import { oldSpec, pathOf } from "./stage5Deleted";
 
-import * as oldStructure from "@/modules/candidate-features/resume-core/structureNames";
-import * as newStructure from "@/modules/candidate-features/resume-core/structureNames";
 import oldHttp, { httpClient as oldHttpClient } from "@/modules/foundation/http/http"; // the lib/http bridge was deleted in Stage 5 K-pay-2 (AB#4001): the leaf stands in
 import doorHttp, { httpClient as doorHttpClient } from "@/modules/foundation/http/doors/http";
 import oldLogger from "@/modules/foundation/logger/logger"; // the lib/logger bridge was deleted in Stage 5 S2 (AB#4009): the leaf stands in
@@ -44,9 +42,8 @@ const KEPT_LEGACY: Record<string, string[]> = {
   // ResumeSchemaVersion type moved to ./resumeSchemaVersion (b2c/cover-letter re-exports both).
   // AB#3837 (small finish pass 2) rewired the rest: resumeApi -> ./resumeRegion + the resume-builder type door (type-only ResumeContext
   // types), the hooks -> ../resumeApi, parserApi -> the foundation/http and foundation/tracing split doors (guard:
-  // finishSmallModules2Rewire.test.ts). Only the institution shim is left:
-  // layout shim that points at the old alias on purpose (tests mock it); real file src/hooks/useInstitutionResource.ts is college-owned
-  "hooks/useInstitutionResource.ts": ["@/hooks/useInstitutionResource"],
+  // finishSmallModules2Rewire.test.ts). The institution layout shim was the last one; Stage 5 (AB#4008) deleted it (useStructureNames
+  // moved to college/institution), so nothing is allow-listed any more.
 };
 
 const sameValues = (a: Record<string, unknown>, b: Record<string, unknown>) => {
@@ -56,14 +53,7 @@ const sameValues = (a: Record<string, unknown>, b: Record<string, unknown>) => {
   for (const k of keys) expect(Object.is(a[k], b[k]), k).toBe(true);
 };
 
-describe("resume-core import rewire: useStructureNames -> ../structureNames", () => {
-  it("the old path and the leaf expose the very same values", () => {
-    const keys = Object.keys(newStructure).sort();
-    expect(keys.length).toBeGreaterThan(0);
-    expect(Object.keys(oldStructure).sort()).toEqual(keys);
-    for (const k of keys) expect((oldStructure as Record<string, unknown>)[k]).toBe((newStructure as Record<string, unknown>)[k]);
-  });
-
+describe("resume-core import rewire", () => {
   it("pass 2: every rewired old path and its new target give the very same runtime object (Object.is)", () => {
     expect(Object.is(oldHttp, doorHttp)).toBe(true);
     expect(Object.is(oldHttpClient, doorHttpClient)).toBe(true);
@@ -99,14 +89,6 @@ describe("resume-core import rewire: useStructureNames -> ../structureNames", ()
     }
   });
 
-  it("useStructureNames imports the leaf and no longer the old bridge", () => {
-    // the resume-core file, named through pathOf: as a src-relative literal it would name the hooks/useStructureNames bridge deleted in
-    // Stage 5 K-inst-2 (AB#3998, old-path gate G2)
-    const found = specifiers(pathOf("hooks", "useStructureNames.ts"));
-    expect(found).toContain("../structureNames");
-    expect(found).not.toContain(oldSpec("lib", "structureNames"));
-  });
-
   it("the legacy specifiers that remain in resume-core are exactly the allow-listed ones", () => {
     const walk = (dir: string): string[] =>
       readdirSync(join(process.cwd(), "src", RC, dir)).flatMap((n) => {
@@ -120,6 +102,5 @@ describe("resume-core import rewire: useStructureNames -> ../structureNames", ()
     }
     const expected = Object.fromEntries(Object.entries(KEPT_LEGACY).map(([f, v]) => [f, [...v].sort()]));
     expect(found).toEqual(expected);
-    expect(specifiers(pathOf("hooks", "useStructureNames.ts")).filter((s) => s.startsWith("@/"))).toEqual([]);
   });
 });

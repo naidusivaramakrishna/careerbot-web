@@ -15,7 +15,7 @@ vi.mock('@/modules/college/institution/hooks/useInstitutionResource', () => ({
   useStudentsPaged: mocks.useStudentsPaged,
   useRosterReport: mocks.useRosterReport,
 }));
-vi.mock('@/modules/candidate-features/resume-core/hooks/useStructureNames', () => ({
+vi.mock('@/modules/college/institution/hooks/useStructureNames', () => ({
   useStructureNames: mocks.useStructureNames,
 }));
 

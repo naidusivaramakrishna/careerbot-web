@@ -91,8 +91,7 @@ const KEPT: Record<string, string> = {
   // S1 (AB#4011) deleted the unreachable ResumeGPT tab, its 18 old-path bridges and the /api/rasa route it called
   // S2 (AB#4009) deleted the generate-description route and with it the last importer of the lib/logger and withApiMetrics bridges
   ...Object.fromEntries(SLOT_BRIDGES.map(([b]) => [b, "college slot registrations (side effect), see (4)"])),
-  "src/hooks/useInstitutionResource.ts": "useStructureNames chain: resume-core reaches the college hooks only through it (wall W3)",
-  "src/modules/candidate-features/resume-core/hooks/useInstitutionResource.ts": "useStructureNames chain (in-module shim, wall W3)",
+  // (the useStructureNames chain, wall W3, is gone: AB#4008 moved useStructureNames and structureNames to college/institution and deleted both useInstitutionResource bridges)
 };
 
 // ---- (3) the route shells: [route file, module page it re-exports, its directive line or null]
