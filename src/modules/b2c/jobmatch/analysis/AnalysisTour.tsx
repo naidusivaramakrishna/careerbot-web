@@ -8,9 +8,9 @@ import styles from "./AnalysisGuidance.module.css";
 const STEPS = [
   { target: "score", title: "Understand your match", text: "This compares your resume with the job description. The overall score may update after you apply a change. Section scores update too; analyze again for a complete new report." },
   { target: "resume", title: "Review your resume", text: "Read your resume alongside the findings. Use Edit Resume to make changes, or Compare Side by Side to check the job description. Add skills and experience only when they are accurate." },
-  { target: "sections", title: "Find the gaps", text: "Breakdown shows the checks by category. Expand a section to see the evidence. Matched means the check passed; Needs attention means there are gaps. Not evaluated means no usable score was returned." },
+  { target: "sections", title: "Find the gaps", text: "Match Insights shows the checks by category. Expand a section to see the evidence. Matched means the check passed; Needs attention means there are gaps. Not evaluated means no usable score was returned." },
   { target: "all", title: "Choose your next improvement", text: "Open Recommendations to review suggested changes. Start with high-impact items that fit your experience. Review each change before applying it. Keywords shows which terms are present or missing." },
-  { target: "download", title: "Review and download", text: "The applied count tracks accepted suggestions. Review the updated resume before downloading. The potential score is an estimate, not a guaranteed result. Run a new analysis to get an updated score." },
+  { target: "download", title: "Download", text: "Download the resume as PDF or DOCX at any time, with the template and the fixes you have applied. To review and apply fixes, open Recommendations and choose Open Fixes. The potential score is an estimate, not a guaranteed result." },
 ] as const;
 
 interface Props {
@@ -100,7 +100,7 @@ export default function AnalysisTour({ scopeRef, onClose }: Props) {
   return createPortal(
     <dialog ref={dialogRef} className={styles.tour} aria-modal="true" aria-labelledby={titleId} aria-describedby={descriptionId}
       onCancel={event => { event.preventDefault(); onClose(); }}>
-      <div className={styles.spotlight} style={box ?? { inset: 0, border: 0, background: "#14233e88" }} aria-hidden="true" />
+      <div className={styles.spotlight} style={box ?? { inset: 0, border: 0, background: "rgba(15, 23, 42, 0.5)" }} aria-hidden="true" />
       <div ref={cardRef} tabIndex={-1} className={styles.tourCard} style={position}>
         <div className={styles.tourTop}><span>JOB MATCH GUIDE</span><button type="button" aria-label="Close guide" onClick={onClose}><X size={18} aria-hidden="true" /></button></div>
         <p className={styles.step} aria-live="polite">Step {step + 1} of {STEPS.length}</p>
