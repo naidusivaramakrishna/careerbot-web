@@ -1360,6 +1360,11 @@ export default function AnalysisContent({
       .find((value) => value != null && value !== "" && (typeof value !== "object" || Object.keys(value).length > 0));
     return categorized ? { ...live, categorized_skills: categorized } : live;
   }, [resumeSections, deletedSectionIds, parsedResumeData]);
+  // Names for the sections KeywordAnalysis has no fixed entry for (Languages, Hobbies, References, the
+  // person's own sections), so they are searched too. Not Personal Info: the header is not a section.
+  const keywordSectionLabels = React.useMemo(() => Object.fromEntries(
+    [...ALL_SECTIONS.filter((s) => s.id !== "contact"), ...customSections].map((s) => [s.id, s.label]),
+  ), [customSections]);
 
   const matchedTechSkills: string[] = [
     ...(techSkills.matched_critical_skills ?? []).map((s: string | { skill: string }) => typeof s === "string" ? s : s.skill).filter(Boolean),
@@ -2035,7 +2040,7 @@ export default function AnalysisContent({
                 />
                 </section>
               )}
-              {rightTab === "keywords" && <KeywordAnalysis matchResult={matchResult} resumeData={keywordResume}/>}
+              {rightTab === "keywords" && <KeywordAnalysis matchResult={matchResult} resumeData={keywordResume} sectionLabels={keywordSectionLabels}/>}
               {rightTab === "customize" && (
                 <CustomizePanel
                   value={customization}

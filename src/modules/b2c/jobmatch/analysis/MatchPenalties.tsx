@@ -570,7 +570,8 @@ function CategoryGroup({
     || Math.abs(bulkParents.reduce((a, p) => a + Math.abs(p.penalty ?? 0), 0));
   const pending = countableIndividuals.length - addedIds.size;
   const bulkActionLabel = isSkillActionable ? "Add all skills" : "Apply all fixes";
-  const impact = IMPACT_META[dominantSeverity(individuals)] ?? IMPACT_META.important;
+  // The review card lists only real fixes, so its badge reads them alone (a note has no severity).
+  const impact = IMPACT_META[dominantSeverity(review ? countableIndividuals : individuals)] ?? IMPACT_META.important;
 
   const consumed = new Set<string>();
   const subgroups: { parent?: Penalty; items: Penalty[] }[] = bulkParents.map(bp => {
@@ -1104,13 +1105,21 @@ export default function MatchPenalties({ recommendations, estimate, onOpenFixes,
   }
 
   if (layout === "review") {
+    // This screen shows only real fixes (its rows skip informational notes), so a category with only
+    // notes has no card, and the impact tabs read the fixes alone, like getFixImpactCounts' counts.
+    const reviewCategories = sortedCategories.filter(cat => {
+      const items = grouped[cat].filter(p => !p.is_bulk_parent && isRealSuggestion(p));
+      if (items.length === 0) return false;
+      if (!impactFilter || impactFilter === "all") return true;
+      return IMPACT_META[dominantSeverity(items)]?.filter === impactFilter;
+    });
     // Fixes "Apply all" would apply: automatic ones not applied yet (manual rows need the person's own input).
     const applied = new Set(appliedSuggestionIds ?? []);
-    const pendingAutomatic = visibleCategories.flatMap(cat => grouped[cat]).filter(p =>
+    const pendingAutomatic = reviewCategories.flatMap(cat => grouped[cat]).filter(p =>
       !p.is_bulk_parent && isRealSuggestion(p) && p.fix_type !== "manual" && !applied.has(p.suggestion_id) &&
       (p.category === "technical_skills" || p.category === "soft_skills" || (!!onApplyFix && isPenaltyApplyable(p)))).length;
     // A fix opened from its recommendation row: its category starts expanded instead of the first one.
-    const focusCategory = focusSuggestionId ? visibleCategories.find(cat => grouped[cat].some(p => p.suggestion_id === focusSuggestionId)) : undefined;
+    const focusCategory = focusSuggestionId ? reviewCategories.find(cat => grouped[cat].some(p => p.suggestion_id === focusSuggestionId)) : undefined;
     return (
       <section aria-label="Actionable resume fixes">
         {!readOnly && pendingAutomatic > 0 && (
@@ -1123,7 +1132,7 @@ export default function MatchPenalties({ recommendations, estimate, onOpenFixes,
           </div>
         )}
         <div className={fixStyles.list}>
-          {visibleCategories.map((cat, idx) => (
+          {reviewCategories.map((cat, idx) => (
             <CategoryGroup
               key={cat}
               review
@@ -1144,7 +1153,7 @@ export default function MatchPenalties({ recommendations, estimate, onOpenFixes,
               onSuggestionApplied={onSuggestionApplied}
             />
           ))}
-          {visibleCategories.length === 0 && <p className={fixStyles.empty} role="status">No fixes at this impact level.</p>}
+          {reviewCategories.length === 0 && <p className={fixStyles.empty} role="status">No fixes at this impact level.</p>}
         </div>
       </section>
     );

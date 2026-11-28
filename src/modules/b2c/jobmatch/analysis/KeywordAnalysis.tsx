@@ -59,6 +59,7 @@ const RESUME_SECTIONS: { label: string; keys: string[] }[] = [
   { label: "Certifications", keys: ["certifications", "certificates"] },
   { label: "Achievements", keys: ["achievements"] },
 ];
+const KNOWN_KEYS = new Set(RESUME_SECTIONS.flatMap(section => section.keys));
 
 /** Every string inside a parsed resume value, joined into one searchable text. */
 function textOf(value: unknown): string {
@@ -73,7 +74,7 @@ function textOf(value: unknown): string {
  * from the resume text, so a keyword the matcher accepted through a different
  * wording (e.g. "JS" for "JavaScript") reports no mentions rather than a guess.
  */
-export function keywordEvidence(resume: unknown, keyword: string): { foundIn: string[]; mentions: number } {
+export function keywordEvidence(resume: unknown, keyword: string, sectionLabels: Record<string, string> = {}): { foundIn: string[]; mentions: number } {
   const data = record(record(resume).parsed_data ?? resume);
   const escaped = keyword.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   if (!escaped) return { foundIn: [], mentions: 0 };
@@ -85,6 +86,15 @@ export function keywordEvidence(resume: unknown, keyword: string): { foundIn: st
     const count = section.keys.reduce((sum, key) => sum + (textOf(data[key]).match(pattern)?.length ?? 0), 0);
     if (count > 0) { foundIn.push(section.label); mentions += count; }
   }
+  // The caller's other sections (Languages, Hobbies, a section the person added), by their own names.
+  // Only named ones: a raw parse also holds the header and parser bookkeeping, which are not sections.
+  for (const [key, label] of Object.entries(sectionLabels)) {
+    if (KNOWN_KEYS.has(key)) continue;
+    const count = textOf(data[key]).match(pattern)?.length ?? 0;
+    if (count === 0) continue;
+    if (!foundIn.includes(label)) foundIn.push(label);
+    mentions += count;
+  }
   return { foundIn, mentions };
 }
 
@@ -95,12 +105,12 @@ const PRIORITY_NOTES: Record<Priority, string> = {
   "Not provided": "",
 };
 
-export default function KeywordAnalysis({ matchResult, resumeData }: { matchResult: unknown; resumeData?: unknown }) {
+export default function KeywordAnalysis({ matchResult, resumeData, sectionLabels }: { matchResult: unknown; resumeData?: unknown; sectionLabels?: Record<string, string> }) {
   const rows = useMemo(() => keywordRows(matchResult), [matchResult]);
   const matched = useMemo(
-    () => rows.filter(row => row.status === "matched").map(row => ({ ...row, ...keywordEvidence(resumeData, row.keyword) }))
+    () => rows.filter(row => row.status === "matched").map(row => ({ ...row, ...keywordEvidence(resumeData, row.keyword, sectionLabels) }))
       .sort((a, b) => b.mentions - a.mentions),
-    [rows, resumeData],
+    [rows, resumeData, sectionLabels],
   );
   const missing = rows.filter(row => row.status === "missing").sort((a, b) => priorityRank[b.priority] - priorityRank[a.priority]);
   const coverage = rows.length ? Math.round((matched.length / rows.length) * 100) : null;

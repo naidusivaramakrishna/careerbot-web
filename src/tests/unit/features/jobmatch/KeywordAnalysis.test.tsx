@@ -42,6 +42,17 @@ describe("keyword analysis", () => {
     expect(keywordEvidence(undefined, "Python")).toEqual({ foundIn: [], mentions: 0 });
   });
 
+  it("also searches the caller's named sections (Languages, the person's own), each under its own name", () => {
+    const live = { skills: ["Go"], languages: ["Go"], custom_1: [{ text: "Go meetup organiser" }], contact: { headline: "Go developer" } };
+    const labels = { languages: "Languages", custom_1: "Volunteering", skills: "Skills (duplicate entry)" };
+    expect(keywordEvidence(live, "Go", labels)).toEqual({ foundIn: ["Skills", "Languages", "Volunteering"], mentions: 3 });
+    // Without names only the fixed sections count: a raw parse's header and bookkeeping are never read.
+    expect(keywordEvidence(live, "Go")).toEqual({ foundIn: ["Skills"], mentions: 1 });
+    render(<KeywordAnalysis matchResult={{Technical_Skills_Check: {matched_critical_skills: ["Go"]}}} resumeData={live} sectionLabels={labels}/>);
+    const row = screen.getByRole("rowheader", { name: "Go" }).closest("tr")!;
+    expect(within(row).getAllByRole("cell").map(cell => cell.textContent)).toEqual(["Skills, Languages, Volunteering", "3"]);
+  });
+
   it("shows totals, coverage, missing keywords by priority and where matched ones were found", () => {
     render(<KeywordAnalysis matchResult={result} resumeData={resume}/>);
     const tile = (label: string) => screen.getByText(label).parentElement!.textContent;

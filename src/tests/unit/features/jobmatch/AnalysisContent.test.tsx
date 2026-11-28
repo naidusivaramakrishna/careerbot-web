@@ -324,6 +324,15 @@ describe("Actionable Fixes navigation and live keyword evidence", () => {
     const row = screen.getByRole("rowheader", { name: "React" }).closest("tr")!;
     expect(within(row).getAllByRole("cell").map(cell => cell.textContent)).toEqual(["Summary, Skills, Experience", "3"]);
   });
+
+  it("Keywords: a section with no fixed entry (Languages) counts too, but Personal Info does not", () => {
+    render(<AnalysisContent {...props} parsedResumeData={{ id: "resume-test", parsed_data: {
+      contact: { name: "Test Candidate", headline: "React developer" }, skills: ["Java"], languages: ["React Native", "English"],
+    } }}/>);
+    fireEvent.click(screen.getByRole("button", { name: "Keywords" }));
+    const row = screen.getByRole("rowheader", { name: "React" }).closest("tr")!;
+    expect(within(row).getAllByRole("cell").map(cell => cell.textContent)).toEqual(["Languages", "1"]);
+  });
 });
 
 // MatchPenalties' Actionable Fixes layout, kept here with the screen that renders it.
@@ -394,6 +403,30 @@ describe("Actionable Fixes screen (layout=review)", () => {
     expect(scrollIntoView).toHaveBeenCalledOnce();
     expect(onFocusHandled).toHaveBeenCalledOnce();
     delete (HTMLElement.prototype as Partial<HTMLElement>).scrollIntoView;
+  });
+
+  // The backend also sends informational notes (no suggestion_id) in the penalties list; this screen lists fixes only.
+  const note = (category: string) => ({ category, label: "Note", message: `Why your ${category} score may stay below 100%` });
+
+  it("informational notes alone: the empty state, not an empty category card", () => {
+    renderReview({ matchResult: { Match_Penalties: { penalties: [note("technical_skills"), note("formatting")] } } });
+    expect(document.querySelectorAll("[data-fix-group]")).toHaveLength(0);
+    expect(screen.getByText("No fixes at this impact level.")).toBeTruthy();
+  });
+
+  it("a note in a category with fixes shows only the fixes, under their own impact tab and badge", () => {
+    const withNotes = { Match_Penalties: { penalties: [note("soft_skills"), { ...penalty("Teamwork", "soft_skills"), severity: "nice_to_have" }, note("summary")] } };
+    const counts = getFixImpactCounts(withNotes);
+    expect(counts).toEqual({ all: 1, high: 0, medium: 0, low: 1 });
+    for (const filter of ["all", "high", "medium", "low"] as const) {
+      const { unmount } = renderReview({ impactFilter: filter, matchResult: withNotes });
+      openEveryGroup();
+      expect(document.querySelectorAll("[data-fix-group]")).toHaveLength(counts[filter]);
+      expect(document.querySelectorAll("[data-fix-group] li").length).toBe(counts[filter]);
+      if (counts[filter]) expect(screen.getByText("Low impact")).toBeTruthy();
+      else expect(screen.getByText("No fixes at this impact level.")).toBeTruthy();
+      unmount();
+    }
   });
 });
 
