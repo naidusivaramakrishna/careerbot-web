@@ -13,7 +13,7 @@ vi.mock('next/navigation', () => ({
   usePathname: () => '/institution/progress',
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
 }));
-vi.mock('@/components/layout/Header', () => ({ default: () => null }));
+vi.mock('@/app/_wiring/CollegeHeader', () => ({ default: () => null }));
 
 const ctx: Record<string, unknown> = {};
 vi.mock('@/modules/college/institution/context/InstitutionContext', () => ({ useInstitution: () => ctx }));

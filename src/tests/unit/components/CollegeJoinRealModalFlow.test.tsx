@@ -24,7 +24,7 @@ vi.mock('@/modules/college/institution/api/institutionApi', async () => {
   return { ...actual, claimWithInviteCode: (c: string) => claimWithInviteCode(c) };
 });
 vi.mock('@/modules/college/institution/public/api/institutionPublicApi', () => ({ getCollegeBranding: async () => ({ id: 'vit', name: 'VIT' }) }));
-vi.mock('@/components/layout/Header', () => ({ default: () => null }));
+vi.mock('@/app/_wiring/CollegeHeader', () => ({ default: () => null }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }), usePathname: () => '/institution/join' }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), loading: vi.fn(), dismiss: vi.fn() } }));
 vi.mock('@/modules/foundation/session-ui/SocialLoginButtons', () => ({

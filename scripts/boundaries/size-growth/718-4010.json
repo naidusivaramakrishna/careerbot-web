@@ -1,0 +1,17 @@
+{
+  "date": "2026-11-28",
+  "pr": 718,
+  "ado": 4010,
+  "title": "web Stage 5 app wiring: the 4 college-slot bridges become src/app/_wiring files",
+  "pages_grown": "18 of 207 routes grew (+2..+6 B raw), 17 shrank (-2..-4 B), 172 unchanged; base and head built in different folders",
+  "max_page_growth_raw_bytes": 6,
+  "max_page": "/(interview)/communication/describe-situation/page",
+  "max_page_growth_gzip_bytes": 33,
+  "max_lazy_chunk_growth_raw_bytes": 0,
+  "lazy_chunks_grown": "0 of 38 (one id changed: the cover-letter shell chunk 7630 -> 9309, 693 -> 692 B)",
+  "total_static_js_growth_raw_bytes": 5,
+  "total_note": "next build base = the #715 head build (tree f88836b4, the same tree as base 96d1acb8; refactor-work/web-s5-bfinal-evidence/head-next3) vs head dbd87cf1; per route the app-build-manifest JS, raw and gzip level 6. The +-2..6 B changes are module-id digits: the 4 moved files get new deterministic ids from their new paths.",
+  "cause": "Paths only: the 4 college-slot side-effect bridges are src/app/_wiring files with the same imports in the same order, and their importers use the new paths. No new module and no new door; the cover-letter shell stays a lazy chunk.",
+  "measured_base": "96d1acb8",
+  "measured_head": "dbd87cf1"
+}

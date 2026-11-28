@@ -1,7 +1,7 @@
 "use client";
 
-import Header from "@/components/layout/Header";
-import Sidebar from "@/components/layout/Sidebar";
+import Header from "@/app/_wiring/CollegeHeader";
+import Sidebar from "@/app/_wiring/CollegeSidebar";
 import { DashboardProvider } from "@/modules/b2c/dashboard/DashboardContext";
 import { useMemo, useState } from "react";
 import { JobMatchShellContext } from "@/modules/b2c/jobmatch/JobMatchShellContext";

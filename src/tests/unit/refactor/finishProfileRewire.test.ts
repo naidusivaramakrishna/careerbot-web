@@ -38,6 +38,9 @@ const OLD_DASH = oldSpec("api", "dashboardApi");
 // deleted in Stage 5 K-inst-2 (AB#3998): built at runtime (old-path gate G2)
 const OLD_TABS = oldSpec("components", "common", "Tabs");
 const OLD_DASH_CTX = oldSpec("contexts", "DashboardContext");
+// deleted in Stage 5 app wiring (AB#4010; their src/app/_wiring files replaced them): built at runtime (old-path gate G2)
+const OLD_HEADER = oldSpec("components", "layout", "Header");
+const OLD_SIDEBAR = oldSpec("components", "layout", "Sidebar");
 const OLD_USER_REL = ["..", "..", "..", "..", "api", "userApi"].join("/");
 // deleted in Stage 5 S2 (AB#4009): built at runtime (old-path gate G2)
 const OLD_LOG = oldSpec("lib", "logger");
@@ -278,11 +281,11 @@ const OUTSIDE_REWRITTEN: Array<[string, string]> = [
   ["modules/b2c/app-shell/components/Sidebar.tsx", OLD_DASH_CTX],
   ["modules/b2c/dashboard/components/FirstTimeDashboard.tsx", OLD_DASH_CTX],
   ["modules/b2c/dashboard/components/ClientLayout.tsx", OLD_DASH_CTX],
-  ["modules/b2c/dashboard/components/ClientLayout.tsx", "@/components/layout/Header"],
-  ["modules/b2c/dashboard/components/ClientLayout.tsx", "@/components/layout/Sidebar"],
+  ["modules/b2c/dashboard/components/ClientLayout.tsx", OLD_HEADER],
+  ["modules/b2c/dashboard/components/ClientLayout.tsx", OLD_SIDEBAR],
   ["modules/b2c/cover-letter/components/CoverLetterDashboardShell.tsx", OLD_DASH_CTX],
-  ["modules/b2c/cover-letter/components/CoverLetterDashboardShell.tsx", "@/components/layout/Header"],
-  ["modules/b2c/cover-letter/components/CoverLetterDashboardShell.tsx", "@/components/layout/Sidebar"],
+  ["modules/b2c/cover-letter/components/CoverLetterDashboardShell.tsx", OLD_HEADER],
+  ["modules/b2c/cover-letter/components/CoverLetterDashboardShell.tsx", OLD_SIDEBAR],
 ];
 for (const [f, old] of OUTSIDE_REWRITTEN) {
   const k = join(SRC, f);

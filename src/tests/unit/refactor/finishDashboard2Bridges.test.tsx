@@ -26,7 +26,7 @@ import { describe, expect, expectTypeOf, it, vi } from "vitest";
 import { isStage5Deleted, pathOf, stage5DeletedText } from "./stage5Deleted";
 
 import * as oldDashboardContext from "@/modules/b2c/dashboard/DashboardContext"; // the contexts/DashboardContext bridge was deleted in Stage 5 K-inst-2 (AB#3998): the leaf stands in
-import * as oldClientLayout from "@/app/(user)/dashboard/ClientLayout";
+import * as oldClientLayout from "@/app/_wiring/DashboardClientLayout"; // the ClientLayout old-path bridge became this app-layer wiring file in Stage 5 (AB#4010): it stands in
 // the dashboardApi and insightsApi bridges were deleted in Stage 5 D6b (AB#3995): the moved leaf stands in for the old types
 import type {
   ComponentExplanation as OldComponentExplanation,
@@ -103,7 +103,8 @@ const SH = `${pathOf("app", "(user)", "dashboard", "support-history", "_componen
 type Item = [string, string, string | null, Mod, Mod, string[]];
 const ITEMS: Item[] = [
   // contexts/DashboardContext.tsx: its bridge was deleted in Stage 5 K-inst-2 (AB#3998); the row moved to DELETED and D3B_DELETED
-  ["app/(user)/dashboard/ClientLayout.tsx", `${D}components/ClientLayout.tsx`, DQ, oldClientLayout as Mod, newClientLayout as Mod, ["default"]],
+  // the ClientLayout bridge was deleted in Stage 5 app wiring (AB#4010): its path is built at runtime and read() returns its text from git history
+  [pathOf("app", "(user)", "dashboard", "ClientLayout.tsx"), `${D}components/ClientLayout.tsx`, DQ, oldClientLayout as Mod, newClientLayout as Mod, ["default"]],
 ];
 
 // the 3 bridges deleted in Stage 5 D1b (AB#3960; 0 importers): ProfileFillModal, support-history TicketBadges and TicketDetailModal, and the 4 deleted in
@@ -321,8 +322,11 @@ describe("b2c/dashboard remaining files bridges (AB#3483)", () => {
   // alias specifiers only: inside the module the moved files reach each other relatively, and other modules use split doors (AB#3806)
   it("no product file imports the moved leaves by their alias path (importers use the old paths, a split door or a relative path)", () => {
     const leafSpecs = ALL_LEAVES.map((leaf) => spec(leaf));
+    // Stage 5 app wiring (AB#4010): the ClientLayout old-path bridge became src/app/_wiring/DashboardClientLayout.tsx, which re-exports the
+    // leaf by its alias path exactly as the bridge did (stage5AppWiring.test.ts pins its text)
+    const WIRING = ["src/app/_wiring/DashboardClientLayout.tsx"];
     const direct = gitFilesOrNone("-F", ...leafSpecs.flatMap((s) => ["-e", `'${s}'`, "-e", `"${s}"`]), "--", "src")
-      .filter((f) => !f.includes("/tests/") && !ITEMS.some(([oldPath]) => f === `src/${oldPath}`));
+      .filter((f) => !f.includes("/tests/") && !ITEMS.some(([oldPath]) => f === `src/${oldPath}`) && !WIRING.includes(f));
     expect(direct).toEqual([]);
   });
 });

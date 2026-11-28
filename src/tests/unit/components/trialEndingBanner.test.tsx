@@ -318,8 +318,8 @@ describe('InstitutionShell shows it to the placement officer only', () => {
   async function renderShell() {
     vi.doMock('next/navigation', () => ({ usePathname: () => '/institution' }));
     vi.doMock('@/modules/college/institution/context/InstitutionContext', () => ({ useInstitution: () => ctx }));
-    vi.doMock('@/components/layout/Header', () => ({ default: () => null }));
-    vi.doMock('@/components/layout/Sidebar', () => ({ default: () => null }));
+    vi.doMock('@/app/_wiring/CollegeHeader', () => ({ default: () => null }));
+    vi.doMock('@/app/_wiring/CollegeSidebar', () => ({ default: () => null }));
     vi.doMock('@/modules/b2c/dashboard/DashboardContext', () => ({
       useDashboard: () => ({ data: null }),
       DashboardProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,

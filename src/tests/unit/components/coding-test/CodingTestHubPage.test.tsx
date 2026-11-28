@@ -26,7 +26,7 @@ vi.mock('@/modules/b2c/dashboard/DashboardContext', () => ({
   }),
 }));
 
-vi.mock('@/app/(user)/dashboard/ClientLayout', () => ({
+vi.mock('@/app/_wiring/DashboardClientLayout', () => ({
   default: ({ children }: { children: React.ReactNode }) => (
     <div data-testid="dashboard-chrome">{children}</div>
   ),

@@ -1,7 +1,7 @@
 "use client";
 import { ResumeProvider } from "@/modules/candidate-features/resume-builder/creation/_context/ResumeContext";
 import { ScoreProvider } from "@/modules/candidate-features/resume-builder/creation/_context/ScoreContext";
-import Header from "../../../../components/layout/Header";
+import Header from "@/app/_wiring/CollegeHeader";
 import { useParams, usePathname, useSearchParams } from "next/navigation";
 import { useEffect, Suspense } from "react";
 import { DashboardProvider } from "@/modules/b2c/dashboard/DashboardContext";

@@ -1,0 +1,7 @@
+# web Stage 5 app wiring (AB#4010, owner decision 2026-11-28 "Move to app wiring folder"): the 4 college-slot side-effect bridges. Each one
+# is now a real app-layer wiring file in src/app/_wiring/ (CollegeHeader, CollegeSidebar, DashboardClientLayout, CoverLetterShell) with
+# the same 'use client' line, the same registration imports in the same order and the same re-export; every importer imports the new file.
+src/app/(user)/dashboard/ClientLayout.tsx
+src/app/cover-letter/_components/CoverLetterDashboardShell.tsx
+src/components/layout/Header.tsx
+src/components/layout/Sidebar.tsx
