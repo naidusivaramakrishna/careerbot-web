@@ -425,8 +425,9 @@ describe("finish pass candidate-features/profile import rewire (AB#3664)", () =>
     expect(bypassed(t, `const ok = true; if (ok) /['"\`]/u.test("x"); const p = 'a'; vi["doMock"](p); ${consumer}`)).toContain(computed);
     expect(facts(t, "const f = () => /['\"]/u.test(x); vi.mock('@/api/userApi'); vi.doMock(\"@/lib/logger\", () => ({}));").mocks.map((m) => m.id))
       .toEqual([OLD_USER, "@/lib/logger"]);
-    // a consumer reached transitively through the profile route is caught too
-    expect(bypassed(t, "vi.mock('@/lib/logger', () => ({})); import P from '@/app/(user)/profile/page';").length).toBeGreaterThan(0);
+    // a consumer reached transitively is caught too: the dashboard ClientLayout leaf reaches the DashboardContext leaf, which bypasses
+    // @/lib/logger (the profile route reached it through the contexts/DashboardContext bridge until Stage 5 K-inst-2, AB#3998, deleted it)
+    expect(bypassed(t, "vi.mock('@/lib/logger', () => ({})); import C from '@/modules/b2c/dashboard/components/ClientLayout';").length).toBeGreaterThan(0);
     // a leaf mock that would reach a module which imports the leaf directly or through a door (not the bridge) is reported...
     expect(newlyExposed(t, "vi.mock('@/modules/candidate-features/profile/userApi', () => ({})); import r from '@/modules/candidate-features/resume-core/resumeApi';"))
       .toContain("tests/unit/features/profile/Fixture.test.tsx: modules/candidate-features/resume-core/resumeApi.ts now sees the modules/candidate-features/profile/userApi.ts mock");
