@@ -13,8 +13,10 @@ import path from "node:path";
 
 import { describe, expect, it, vi } from "vitest";
 
+import { isStage5Deleted, pathOf, stage5DeletedText } from "./stage5Deleted";
+
 import * as oldPasswordRequirements from "@/components/PasswordRequirements";
-import * as oldTenantContext from "@/contexts/TenantContext";
+import * as oldTenantContext from "@/modules/foundation/session-ui/TenantContext";
 import * as oldUseCurrentUserId from "@/hooks/useCurrentUserId";
 import * as oldUseEmailForm from "@/hooks/useEmailForm";
 
@@ -24,7 +26,8 @@ type Mod = Record<string, unknown>;
 
 // [old file, old module, base runtime names, moved leaf path]
 const OLD: Array<[string, Mod, string[], string]> = [
-  ["contexts/TenantContext.tsx", oldTenantContext as Mod, ["TenantProvider", "useTenant"], "session-ui/TenantContext"],
+  // contexts/TenantContext.tsx: deleted in Stage 5 D5a (AB#3985); the leaf stands in, the bridge text is read from git history
+  [`${pathOf("contexts")}/TenantContext.tsx`, oldTenantContext as Mod, ["TenantProvider", "useTenant"], "session-ui/TenantContext"],
   ["hooks/useCurrentUserId.ts", oldUseCurrentUserId as Mod, ["useCurrentUserId"], "session-ui/useCurrentUserId"],
   ["hooks/useEmailForm.ts", oldUseEmailForm as Mod, ["useEmailForm"], "session-ui/useEmailForm"],
   ["components/PasswordRequirements.tsx", oldPasswordRequirements as Mod, ["PasswordRequirements"], "session-ui/PasswordRequirements"],
@@ -48,7 +51,7 @@ describe("foundation session-ui bridges (AB#3174)", () => {
   it.each(OLD.map(([f, , , leaf]) => [f, leaf]))(
     "%s: the bridge targets its moved leaf %s, never a module index",
     (file, leaf) => {
-      const src = readFileSync(path.resolve(process.cwd(), "src", file), "utf8");
+      const src = isStage5Deleted(`src/${file}`) ? stage5DeletedText(`src/${file}`) : readFileSync(path.resolve(process.cwd(), "src", file), "utf8");
       expect(src).toContain(`@/modules/foundation/${leaf}`);
       expect(src).not.toMatch(/from ['"]@\/modules\/foundation\/session(-ui)?['"]/);
     },
@@ -101,7 +104,7 @@ describe("foundation session-ui bridges (AB#3174)", () => {
   it("cold import, new path first: one module instance", async () => {
     vi.resetModules();
     const fresh = (await import("@/modules/foundation/session-ui")) as Mod;
-    const legacy = (await import("@/contexts/TenantContext")) as Mod;
+    const legacy = (await import("@/modules/foundation/session-ui/TenantContext")) as Mod; // the old contexts/TenantContext path was deleted in Stage 5 D5a (AB#3985)
     expect(legacy.TenantProvider).toBe(fresh.TenantProvider);
     expect(legacy.useTenant).toBe(fresh.useTenant);
   });

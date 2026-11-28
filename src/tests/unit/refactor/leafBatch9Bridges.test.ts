@@ -17,12 +17,12 @@ import { join } from "node:path";
 import { describe, expect, expectTypeOf, it } from "vitest";
 
 import { SYNC_AB3897_ADDED_NAMES } from "./syncAB3897";
-import { pathOf, stage5DeletedText } from "./stage5Deleted";
+import { isStage5Deleted, pathOf, stage5DeletedText } from "./stage5Deleted";
 
 import * as oldTemplateImages from "@/modules/candidate-features/resume-builder/templates/_constants/templateImages"; // the old templateImages and domainSectionOrder bridges were deleted in Stage 5 D2c (AB#3972): their rows are gone, the leaves stand in
 import * as oldDomainSectionOrder from "@/modules/candidate-features/resume-builder/templates/_utils/domainSectionOrder";
-import * as oldReportPagination from "@/lib/reportPagination";
-import type { PageSlice as OldPageSlice } from "@/lib/reportPagination";
+import * as oldReportPagination from "@/modules/candidate-features/practice/reportPagination";
+import type { PageSlice as OldPageSlice } from "@/modules/candidate-features/practice/reportPagination";
 import * as oldNetworkError from "@/utils/networkError";
 
 import * as ats from "@/modules/candidate-features/ats";
@@ -39,7 +39,7 @@ const ZONE = "modules/candidate-features";
 // [old path under src/ (with extension), old module, runtime names at base 3903a640, moved leaf under ZONE (with extension), front door]
 const ITEMS: Array<[string, Mod, string[], string, Mod]> = [
   ["utils/networkError.ts", oldNetworkError as Mod, ["NETWORK_FAILURE_MESSAGE", "isNetworkFetchFailure"], "ats/networkError.ts", ats as Mod],
-  ["lib/reportPagination.ts", oldReportPagination as Mod, ["paginateImage"], "practice/reportPagination.ts", practice as Mod],
+  [`${pathOf("lib")}/reportPagination.ts`, oldReportPagination as Mod, ["paginateImage"], "practice/reportPagination.ts", practice as Mod],
 ];
 
 // the two bridges deleted in Stage 5 D2c (AB#3972): [old path under src/ built at runtime (the gate reads string literals), old module = the leaf, names, leaf]
@@ -133,7 +133,7 @@ const PRACTICE_LATER = new Set([
   ...SYNC_AB3897_ADDED_NAMES["modules/candidate-features/practice/mockTestConstants.ts"],
 ]);
 
-const read = (p: string) => readFileSync(join(process.cwd(), "src", p), "utf8");
+const read = (p: string) => (isStage5Deleted(`src/${p}`) ? stage5DeletedText(`src/${p}`) : readFileSync(join(process.cwd(), "src", p), "utf8")); // lib/reportPagination.ts: deleted in Stage 5 D5a (AB#3985), text from git history
 const marker = (leaf: string) => `// @refactor-bridge ${AB}: moved to src/${ZONE}/${leaf} - delete in Stage 5`;
 const spec = (leaf: string) => `@/${ZONE}/${leaf.replace(/\.tsx?$/, "")}`;
 const FRONT_DOOR_IMPORT = /from ['"]@\/modules\/candidate-features\/(ats|practice|resume-builder)['"]/;

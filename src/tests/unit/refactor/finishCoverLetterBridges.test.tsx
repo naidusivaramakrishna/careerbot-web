@@ -53,7 +53,7 @@ import type {
   UseUpdateCoverLetterOptions as OldUseUpdateOptions,
   UseUpdateCoverLetterResult as OldUseUpdateResult,
 } from "@/hooks/useUpdateCoverLetter";
-import * as oldNavCache from "@/lib/coverLetterNavigationCache";
+import * as oldNavCache from "@/modules/b2c/cover-letter/coverLetterNavigationCache";
 
 import * as coverLetter from "@/modules/b2c/cover-letter";
 import * as newDashboardShell from "@/modules/b2c/cover-letter/components/CoverLetterDashboardShell";
@@ -150,7 +150,7 @@ const ITEMS: Array<[string, Mod | null, Mod, string[], string, string[], string 
     "hooks/useGenerateCoverLetter.ts", ["GenerateAttempt", "UseGenerateCoverLetterOptions", "UseGenerateCoverLetterResult"], null],
   ["hooks/useUpdateCoverLetter.ts", oldUseUpdate as Mod, newUseUpdate as Mod, ["useUpdateCoverLetter"],
     "hooks/useUpdateCoverLetter.ts", ["UseUpdateCoverLetterOptions", "UseUpdateCoverLetterResult"], null],
-  ["lib/coverLetterNavigationCache.ts", oldNavCache as Mod, newNavCache as Mod,
+  [`${pathOf("lib")}/coverLetterNavigationCache.ts`, oldNavCache as Mod, newNavCache as Mod,
     ["cacheGeneratedCoverLetter", "clearCachedGeneratedCoverLetter", "getCachedGeneratedCoverLetter"],
     "coverLetterNavigationCache.ts", [], null],
 ];

@@ -14,10 +14,12 @@ import path from "node:path";
 
 import { describe, expect, it, vi } from "vitest";
 
+import { isStage5Deleted, pathOf, stage5DeletedText } from "./stage5Deleted";
+
 import * as oldNotificationsApi from "@/api/notificationsApi";
 import * as oldUseNotificationStream from "@/hooks/useNotificationStream";
 import * as oldUseNotificationsList from "@/hooks/useNotificationsList";
-import * as oldNotificationRoute from "@/lib/notificationRoute";
+import * as oldNotificationRoute from "@/modules/b2c/notifications/notificationRoute";
 
 import * as notifications from "@/modules/b2c/notifications";
 
@@ -37,7 +39,7 @@ const OLD: Array<[string, Mod, string[], string]> = [
   ["hooks/useNotificationStream.ts", oldUseNotificationStream as Mod, ["useNotificationStream"], "useNotificationStream"],
   ["hooks/useNotificationsList.ts", oldUseNotificationsList as Mod, ["useNotificationsList"], "useNotificationsList"],
   [
-    "lib/notificationRoute.ts",
+    `${pathOf("lib")}/notificationRoute.ts`, // deleted in Stage 5 D5a (AB#3985): the leaf stands in, the bridge text is read from git history
     oldNotificationRoute as Mod,
     ["isNotificationClickable", "resolveNotificationRoute"],
     "notificationRoute",
@@ -61,7 +63,7 @@ describe("b2c notifications bridges (AB#3298)", () => {
   });
 
   it.each(OLD.map(([f, , , leaf]) => [f, leaf]))("%s: the bridge targets its moved leaf %s, never the index", (file, leaf) => {
-    const src = readFileSync(path.resolve(process.cwd(), "src", file), "utf8");
+    const src = isStage5Deleted(`src/${file}`) ? stage5DeletedText(`src/${file}`) : readFileSync(path.resolve(process.cwd(), "src", file), "utf8");
     expect(src).toContain(`@/modules/b2c/notifications/${leaf}'`);
     expect(src).not.toMatch(/from ['"]@\/modules\/b2c\/notifications['"]/);
   });

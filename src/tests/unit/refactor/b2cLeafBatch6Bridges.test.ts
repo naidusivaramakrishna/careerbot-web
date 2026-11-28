@@ -20,12 +20,13 @@ import { describe, expect, expectTypeOf, it } from "vitest";
 
 import { isStage5Deleted, pathOf, stage5DeletedText } from "./stage5Deleted";
 
-import * as oldCoverLetterMessages from "@/lib/coverLetterMessages";
-import type { CoverLetterApiErrorReason as OldCoverLetterApiErrorReason } from "@/lib/coverLetterMessages";
-import * as oldCoverLetterTones from "@/lib/coverLetterTones";
-import type { CoverLetterToneOption as OldCoverLetterToneOption } from "@/lib/coverLetterTones";
-import * as oldBands from "@/lib/job-match/bands";
-import type { MatchBand as OldMatchBand } from "@/lib/job-match/bands";
+// the lib bridges (coverLetterMessages, coverLetterTones, job-match/bands) were deleted in Stage 5 D5a (AB#3985): the moved leaves stand in for them
+import * as oldCoverLetterMessages from "@/modules/b2c/cover-letter/coverLetterMessages";
+import type { CoverLetterApiErrorReason as OldCoverLetterApiErrorReason } from "@/modules/b2c/cover-letter/coverLetterMessages";
+import * as oldCoverLetterTones from "@/modules/b2c/cover-letter/coverLetterTones";
+import type { CoverLetterToneOption as OldCoverLetterToneOption } from "@/modules/b2c/cover-letter/coverLetterTones";
+import * as oldBands from "@/modules/b2c/jobmatch/bands";
+import type { MatchBand as OldMatchBand } from "@/modules/b2c/jobmatch/bands";
 import * as oldDashboardTypes from "@/types/dashboard.types";
 import type {
   Activity as OldActivity,
@@ -61,7 +62,7 @@ const ITEMS: Array<[string, Mod, string[], string, Mod, string | null, string[]?
     ["RESUME_FONTS"],
   ],
   [
-    "lib/job-match/bands.ts",
+    `${pathOf("lib", "job-match")}/bands.ts`,
     oldBands as Mod,
     ["BANDS", "bandColors", "bandStyles", "getBand"],
     "jobmatch/bands.ts",
@@ -69,7 +70,7 @@ const ITEMS: Array<[string, Mod, string[], string, Mod, string | null, string[]?
     null,
   ],
   [
-    "lib/coverLetterTones.ts",
+    `${pathOf("lib")}/coverLetterTones.ts`,
     oldCoverLetterTones as Mod,
     ["COVER_LETTER_TONES", "availableCoverLetterTones", "newTonesEnabled", "refusedGatedTone"],
     "cover-letter/coverLetterTones.ts",
@@ -77,7 +78,7 @@ const ITEMS: Array<[string, Mod, string[], string, Mod, string | null, string[]?
     null,
   ],
   [
-    "lib/coverLetterMessages.ts",
+    `${pathOf("lib")}/coverLetterMessages.ts`,
     oldCoverLetterMessages as Mod,
     ["ERROR_MESSAGES", "FAILED_REASON_MESSAGES", "UNKNOWN_WARNING_MESSAGE", "WARNING_MESSAGES", "warningMessage"],
     "cover-letter/coverLetterMessages.ts",
@@ -137,8 +138,8 @@ describe(`b2c leaf batch 6 bridges (${AB})`, () => {
     },
   );
 
-  it("the ResumeHeader bridge is deleted (Stage 5 D3a, AB#3975)", () => {
-    expect(isStage5Deleted(`src/${ITEMS[0][0]}`)).toBe(true);
+  it("the ResumeHeader bridge (D3a, AB#3975) and the lib bridges (D5a, AB#3985) are deleted", () => {
+    for (const i of [0, 1, 2, 3]) expect(isStage5Deleted(`src/${ITEMS[i][0]}`)).toBe(true);
   });
 
   it("only ResumeHeader is 'use client' (unchanged by the move)", () => {

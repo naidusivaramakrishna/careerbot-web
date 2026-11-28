@@ -33,9 +33,9 @@ import * as oldSkeleton from "@/components/ui/Skeleton";
 import * as doorSkeleton from "@/modules/foundation/ui/doors/Skeleton";
 import * as oldButton from "@/components/ui/Button";
 import * as doorButton from "@/modules/foundation/ui/doors/Button";
-import * as oldSanitizeHtml from "@/lib/sanitizeHtml";
+import * as oldSanitizeHtml from "@/modules/foundation/utils/sanitizeHtml";
 import * as doorSanitizeHtml from "@/modules/foundation/utils/doors/sanitizeHtml";
-import * as oldImageUtils from "@/lib/imageUtils";
+import * as oldImageUtils from "@/modules/foundation/utils/imageUtils";
 import * as doorImageUtils from "@/modules/foundation/utils/doors/imageUtils";
 import * as oldApiErrorCode from "@/utils/apiErrorCode";
 import * as doorApiErrorCode from "@/modules/foundation/utils/doors/apiErrorCode";
@@ -45,11 +45,11 @@ import * as oldVerifyEnhancedRefresh from "@/utils/verifyEnhancedRefresh";
 import * as doorVerifyEnhancedRefresh from "@/modules/candidate-features/enhancer/doors/verifyEnhancedRefresh";
 import * as oldAppliedFixes from "@/utils/appliedFixes";
 import * as doorAppliedFixes from "@/modules/candidate-features/enhancer/doors/appliedFixes";
-import * as oldResumeRegion from "@/lib/resumeRegion";
+import * as oldResumeRegion from "@/modules/candidate-features/resume-core/resumeRegion";
 import * as doorResumeRegion from "@/modules/candidate-features/resume-core/doors/resumeRegion";
 import * as oldLayoutOptions from "@/api/layoutOptions";
 import * as doorLayoutOptions from "@/modules/candidate-features/resume-core/doors/layoutOptions";
-import * as oldDomainSkills from "@/config/domainSkills";
+import * as oldDomainSkills from "@/modules/candidate-features/resume-core/domainSkills";
 import * as doorDomainSkills from "@/modules/candidate-features/resume-core/doors/domainSkills";
 import * as oldTemplates from "@/components/templates";
 import * as doorTemplatePreviewRenderer from "@/modules/candidate-features/resume-core/doors/TemplatePreviewRenderer";
@@ -67,7 +67,7 @@ import type * as OldApiTypes from "@/types/api.types";
 import type * as DoorApiTypes from "@/modules/candidate-features/resume-core/doors/apiTypes";
 
 import { AB3663_REWIRES } from "./resumeBuilderRewireAB3663";
-import { isStage5Deleted } from "./stage5Deleted";
+import { isStage5Deleted, oldSpec } from "./stage5Deleted";
 import { AB3717_REWIRES } from "./resumeBuilderRewireAB3717";
 import { AB3797_REWIRES } from "./resumeBuilderRewireAB3797";
 import { AB3804_REWIRES } from "./resumeBuilderRewireAB3804";
@@ -84,16 +84,16 @@ const SAME: Array<[string, Mod, Mod, string[]]> = [
   ["@/lib/logger", oldLogger as Mod, doorLogger as Mod, ["default"]],
   ["@/components/ui/Skeleton", oldSkeleton as Mod, doorSkeleton as Mod, ["Skeleton"]],
   ["@/components/ui/Button", oldButton as Mod, doorButton as Mod, ["Button"]],
-  ["@/lib/sanitizeHtml", oldSanitizeHtml as Mod, doorSanitizeHtml as Mod, ["sanitizeHtml"]],
-  ["@/lib/imageUtils", oldImageUtils as Mod, doorImageUtils as Mod, ["resolveTemplateImageUrl"]],
+  [oldSpec("lib", "sanitizeHtml"), oldSanitizeHtml as Mod, doorSanitizeHtml as Mod, ["sanitizeHtml"]],
+  [oldSpec("lib", "imageUtils"), oldImageUtils as Mod, doorImageUtils as Mod, ["resolveTemplateImageUrl"]],
   ["@/utils/apiErrorCode", oldApiErrorCode as Mod, doorApiErrorCode as Mod, ["apiErrorCode", "TARGET_ROLE_REQUIRED"]],
   ["@/utils/educationPersistence", oldEducationPersistence as Mod, doorEducationPersistence as Mod, ["prepareEducationForPersistence"]],
   ["@/utils/verifyEnhancedRefresh", oldVerifyEnhancedRefresh as Mod, doorVerifyEnhancedRefresh as Mod, ["verifyFreshEnhancement"]],
   ["@/utils/appliedFixes", oldAppliedFixes as Mod, doorAppliedFixes as Mod, ["countUserAppliedFixes"]],
-  ["@/lib/resumeRegion", oldResumeRegion as Mod, doorResumeRegion as Mod,
+  [oldSpec("lib", "resumeRegion"), oldResumeRegion as Mod, doorResumeRegion as Mod,
     ["DEFAULT_RESUME_REGION", "RESUME_REGIONS", "trackRegionSave", "waitForPendingRegionSave", "withRegionPersonalFields"]],
   ["@/api/layoutOptions", oldLayoutOptions as Mod, doorLayoutOptions as Mod, ["validFontSize"]],
-  ["@/config/domainSkills", oldDomainSkills as Mod, doorDomainSkills as Mod,
+  [oldSpec("config", "domainSkills"), oldDomainSkills as Mod, doorDomainSkills as Mod,
     ["DOMAIN_SKILLS", "findSkillCategory", "getSkillsForDomain", "isMissingBucket", "skillBucketIdKey", "skillCategoryApiName",
       "skillCategoryApiNames", "skillIdForBucket", "slugifySkillCategory"]],
   ["@/components/templates", oldTemplates as Mod, doorTemplatePreviewRenderer as Mod, ["TemplatePreviewRenderer"]],
@@ -255,11 +255,11 @@ describe("finish candidate-features/resume-builder import rewire (AB#3663)", () 
     expectTypeOf<DoorApiTypes.ATSScore>().toEqualTypeOf<OldApiTypes.ATSScore>();
     expectTypeOf<DoorApiTypes.EnhancedSuggestion>().toEqualTypeOf<OldApiTypes.EnhancedSuggestion>();
     expectTypeOf<import("@/modules/candidate-features/resume-core/doors/resumeRegion").ResumeRegion>()
-      .toEqualTypeOf<import("@/lib/resumeRegion").ResumeRegion>();
+      .toEqualTypeOf<import("@/modules/candidate-features/resume-core/resumeRegion").ResumeRegion>();
     expectTypeOf<import("@/modules/candidate-features/resume-core/doors/domainSkills").SkillDomain>()
-      .toEqualTypeOf<import("@/config/domainSkills").SkillDomain>();
+      .toEqualTypeOf<import("@/modules/candidate-features/resume-core/domainSkills").SkillDomain>();
     expectTypeOf<import("@/modules/candidate-features/resume-core/doors/domainSkills").SkillCategory>()
-      .toEqualTypeOf<import("@/config/domainSkills").SkillCategory>();
+      .toEqualTypeOf<import("@/modules/candidate-features/resume-core/domainSkills").SkillCategory>();
     expectTypeOf<import("@/modules/candidate-features/resume-core/doors/layoutOptions").LayoutOptions>()
       .toEqualTypeOf<import("@/api/layoutOptions").LayoutOptions>();
   });

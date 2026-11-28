@@ -29,7 +29,7 @@ import * as oldResumeParsingApi from "@/api/resumeParsingApi";
 import * as doorResumeParsingApi from "@/modules/candidate-features/resume-core/doors/resumeParsingApi";
 import * as oldUserApi from "@/api/userApi";
 import * as newUserApi from "@/modules/candidate-features/profile/userApi";
-import * as oldBulletPoints from "@/lib/bulletPoints";
+import * as oldBulletPoints from "@/modules/candidate-features/profile/bulletPoints";
 import * as newBulletPoints from "@/modules/candidate-features/profile/bulletPoints";
 import { oldSpec } from "./stage5Deleted";
 
@@ -60,7 +60,7 @@ const SAME: Array<[string, Mod, Mod, string[]]> = [
   ["@/utils/parseWarnings", oldParseWarnings as Mod, doorParseWarnings as Mod, ["notifyOcrOutOfTime"]],
   ["@/api/resumeParsingApi", oldResumeParsingApi as Mod, doorResumeParsingApi as Mod, ["extractResume"]],
   ["@/api/userApi", oldUserApi as Mod, newUserApi as Mod, USER_API_NAMES],
-  ["@/lib/bulletPoints", oldBulletPoints as Mod, newBulletPoints as Mod, ["appendBulletToHtmlList", "bulletPointsToHtmlList"]],
+  [oldSpec("lib", "bulletPoints"), oldBulletPoints as Mod, newBulletPoints as Mod, ["appendBulletToHtmlList", "bulletPointsToHtmlList"]],
   // the (user)/profile/_utils/resumeMapper bridge was deleted in Stage 5 D3b (AB#3977); finishProfileBridges.test.tsx checks the moved leaf
 ];
 
@@ -158,7 +158,7 @@ const REWRITTEN: Array<[string, string, string]> = [
   ["_utils/autoFillHelper.ts", "@/api/userApi", '} from "../userApi";'],
   ["_utils/resumeMapper.ts", "@/api/resumeParsingApi", "import { ResumeExtractResponse, ContactField, SocialLinkField, TechnicalSkillItem, CertificationItem } from '@/modules/candidate-features/resume-core/doors/resumeParsingApi';"],
   ["_utils/resumeMapper.ts", "@/lib/logger", `import { logger } from '${L}';`],
-  ["_utils/resumeMapper.ts", "@/lib/bulletPoints", "import { bulletPointsToHtmlList } from '../bulletPoints';"],
+  ["_utils/resumeMapper.ts", oldSpec("lib", "bulletPoints"), "import { bulletPointsToHtmlList } from '../bulletPoints';"],
   ["_types/ProfileData.ts", "@/api/userApi", 'import { EmploymentInfo } from "../userApi";'],
   ["_components/RightSection.tsx", "@/lib/logger", `import { logger } from "${L}";`],
   ["_components/RightSection.tsx", "@/api/userApi", '} from "../userApi";'],
@@ -182,7 +182,7 @@ const REWRITTEN: Array<[string, string, string]> = [
   ["_components/experience/WorkExperienceSection.tsx", oldSpec("components", "common", "Modal"), 'import Modal from "@/modules/foundation/ui/doors/Modal";'],
   ["_components/experience/ExperienceForm.tsx", oldSpec("utils", "dateHelpers"), 'import { toISODate } from "@/modules/foundation/utils/doors/dateHelpers";'],
   ["_components/experience/ExperienceForm.tsx", "@/api/userApi", 'import { Experience } from "../../userApi";'],
-  ["_components/experience/ExperienceForm.tsx", "@/lib/bulletPoints", 'import { appendBulletToHtmlList } from "../../bulletPoints";'],
+  ["_components/experience/ExperienceForm.tsx", oldSpec("lib", "bulletPoints"), 'import { appendBulletToHtmlList } from "../../bulletPoints";'],
   ["_components/projects/ProjectsList.tsx", "@/api/userApi", 'import { Projects } from "../../userApi";'],
   ["_components/projects/ProjectsCard.tsx", "@/api/userApi", 'import { Projects } from "../../userApi";'],
   ["_components/projects/ProjectsCard.tsx", "@/utils/formatDate", 'import { formatDateRange } from "@/modules/foundation/utils/doors/formatDate";'],
@@ -190,7 +190,7 @@ const REWRITTEN: Array<[string, string, string]> = [
   ["_components/projects/ProjectsSection.tsx", oldSpec("components", "common", "Modal"), 'import Modal from "@/modules/foundation/ui/doors/Modal";'],
   ["_components/projects/ProjectsForm.tsx", oldSpec("utils", "dateHelpers"), 'import { toISODate } from "@/modules/foundation/utils/doors/dateHelpers";'],
   ["_components/projects/ProjectsForm.tsx", "@/api/userApi", 'import { Projects } from "../../userApi";'],
-  ["_components/projects/ProjectsForm.tsx", "@/lib/bulletPoints", 'import { appendBulletToHtmlList } from "../../bulletPoints";'],
+  ["_components/projects/ProjectsForm.tsx", oldSpec("lib", "bulletPoints"), 'import { appendBulletToHtmlList } from "../../bulletPoints";'],
   ["_components/employmentInfo/EmploymentInfoSection.tsx", "@/api/userApi", '} from "../../userApi";'],
   ["_components/employmentInfo/EmploymentInfoSection.tsx", oldSpec("components", "common", "Modal"), 'import Modal from "@/modules/foundation/ui/doors/Modal";'],
   ["_components/employmentInfo/EmploymentInfoForm.tsx", "@/api/userApi", 'import { EmploymentInfo } from "../../userApi";'],

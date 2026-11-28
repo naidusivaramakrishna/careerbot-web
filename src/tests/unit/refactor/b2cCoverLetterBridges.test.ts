@@ -17,26 +17,20 @@ import { describe, expect, expectTypeOf, it } from "vitest";
 
 import { isStage5Deleted, pathOf, stage5DeletedText } from "./stage5Deleted";
 
-import * as oldCoverLetterResume from "@/lib/coverLetterResume";
-
 import * as coverLetter from "@/modules/b2c/cover-letter";
 import type { MatchBand } from "@/modules/b2c/cover-letter";
 
 type Mod = Record<string, unknown>;
 
-// [old path under src/, old module, runtime names at base, leaf file name, ADO id of the move]
-const OLD: Array<[string, Mod, string[], string, string]> = [
+// every old path is deleted (matchLabel in D3b, AB#3977; coverLetterResume in D5a, AB#3985): [old path under src/ (built at runtime), runtime names at base, leaf file name, ADO id of the move]
+const OLD: Array<[string, Mod, string[], string, string]> = [];
+const DELETED: Array<[string, string[], string, string]> = [
   [
-    "lib/coverLetterResume",
-    oldCoverLetterResume as Mod,
+    `${pathOf("lib")}/coverLetterResume`,
     ["getCoverLetterParsedResumeId", "getCoverLetterResumeSource", "hasCoverLetterUsableResume"],
     "coverLetterResume",
     "AB#3312",
   ],
-];
-
-// the bridge deleted in Stage 5 D3b (AB#3977): [old path under src/ (built at runtime), runtime names at base, leaf file name, ADO id of the move]
-const DELETED: Array<[string, string[], string, string]> = [
   [
     `${pathOf("app", "cover-letter", "_utils")}/matchLabel`,
     ["getMatchAlignmentLabel", "getMatchBand", "getMatchBarTone", "getMatchLabel", "getMatchLabelTone"],

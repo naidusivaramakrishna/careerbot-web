@@ -12,7 +12,7 @@ import { describe, expect, it } from "vitest";
 
 import leafRichTextEditor from "@/modules/foundation/ui/Richtexteditor";
 import doorRichTextEditor from "@/modules/foundation/ui/doors/Richtexteditor";
-import * as oldSetSafe from "@/lib/setSafeInnerHTML";
+import * as oldSetSafe from "@/modules/foundation/utils/setSafeInnerHTML";
 import * as doorSetSafe from "@/modules/foundation/utils/doors/setSafeInnerHTML";
 import * as oldLogger from "@/lib/logger";
 import * as doorLogger from "@/modules/foundation/logger/doors/logger";
