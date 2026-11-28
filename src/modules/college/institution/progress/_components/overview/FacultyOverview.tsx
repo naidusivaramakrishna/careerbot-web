@@ -6,7 +6,7 @@ import { ClipboardPen, Users } from 'lucide-react';
 import { Button } from '@/modules/foundation/ui/doors/Button';
 import { useInstitution } from '../../../context/InstitutionContext';
 import { useStudentsPaged } from '../../../hooks/useInstitutionResource';
-import { useStructureNames } from '@/modules/candidate-features/resume-core/doors/useStructureNames';
+import { useStructureNames } from '../../../hooks/useStructureNames';
 import { claimStatusLabel, READ_ONLY_CONTROL_HINT } from '../../../lib/institutionMessages';
 import type { Student } from '../../../types/institution';
 import { DataTable, OptionalCell, StackedCell } from '@/modules/college/app-shell/doors/DataTable';
