@@ -96,8 +96,7 @@ const KEPT: Record<string, string> = {
   "src/lib/logger.ts": "owner hold S2 (generate-description route)",
   "src/lib/observability/withApiMetrics.ts": "owner hold S2 (generate-description route)",
   ...Object.fromEntries(SLOT_BRIDGES.map(([b]) => [b, "college slot registrations (side effect), see (4)"])),
-  "src/hooks/useInstitutionResource.ts": "useStructureNames chain: resume-core reaches the college hooks only through it (wall W3)",
-  "src/modules/candidate-features/resume-core/hooks/useInstitutionResource.ts": "useStructureNames chain (in-module shim, wall W3)",
+  // (the useStructureNames chain, wall W3, is gone: AB#4008 moved useStructureNames and structureNames to college/institution and deleted both useInstitutionResource bridges)
 };
 
 // ---- (3) the route shells: [route file, module page it re-exports, its directive line or null]
@@ -125,7 +124,7 @@ describe("web Stage 5 B-final", () => {
   it("(2) the bridges left are exactly the listed ones", () => {
     const bridges = ALL.filter((f) => isBridgeText(read(f)));
     expect(bridges).toEqual(Object.keys(KEPT).sort());
-    expect(bridges).toHaveLength(26);
+    expect(bridges).toHaveLength(24);
   });
 
   it.each(ROUTES)("(3) %s is a route file that re-exports %s (no bridge marker)", async (file, target, directive) => {

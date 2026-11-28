@@ -8,7 +8,7 @@ import { Button } from '@/modules/foundation/ui/Button';
 import { cn } from '@/modules/foundation/utils/cn';
 import { useInstitution } from '@/modules/college/institution/context/InstitutionContext';
 import { useStudentsPaged } from '@/modules/college/institution/hooks/useInstitutionResource';
-import { useStructureNames } from '@/modules/candidate-features/resume-core/hooks/useStructureNames';
+import { useStructureNames } from '@/modules/college/institution/hooks/useStructureNames';
 import { claimStatusLabel, READ_ONLY_CONTROL_HINT, studentStatusLabel } from '@/modules/college/institution/lib/institutionMessages';
 import type { Student } from '@/modules/college/institution/types/institution';
 import { DataTable, OptionalCell, StackedCell } from '@/modules/college/app-shell/_components/DataTable';

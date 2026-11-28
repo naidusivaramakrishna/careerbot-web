@@ -300,6 +300,24 @@ export function check(root, base) {
   for (const [p, txt] of headTree.text) {
     if (/^scripts\/boundaries\/stage5-deleted\/\d+-\d+\.txt$/.test(p)) for (const l of txt.split("\n")) if (l.replace(/#.*$/, "").trim()) listed.add(l.replace(/#.*$/, "").trim());
   }
+  // A real file that this PR moved (git mv, byte-identical rename) and listed in stage5-deleted/ counts like a bridge whose literal target is its new path.
+  const moved = new Map();
+  const nameStatus = git(["diff", "-M", "--name-status", "-z", base]).split("\0");
+  for (let i = 0; i < nameStatus.length; i += 1) {
+    if (/^R\d*$/.test(nameStatus[i]) && nameStatus[i + 2] !== undefined && listed.has(nameStatus[i + 1])) {
+      // only a byte-identical move counts: old blob at the base must equal the new file's blob
+      let same = false;
+      try {
+        const oldBlob = git(["rev-parse", `${base}:${nameStatus[i + 1]}`]).trim();
+        const newBlob = git(["hash-object", "--", nameStatus[i + 2]]).trim();
+        same = oldBlob === newBlob;
+      } catch { same = false; }
+      if (same) moved.set(nameStatus[i + 1], nameStatus[i + 2]);
+      else problems.push(`${nameStatus[i + 1]}: listed in stage5-deleted but its move to ${nameStatus[i + 2]} is not byte-identical (git blob differs from ${base}); only a pure git mv is accepted`);
+    }
+    if (/^[RC]\d*$/.test(nameStatus[i])) i += 2;
+    else if (nameStatus[i]) i += 1;
+  }
   const baseBridge = new Map();
   const isBaseBridge = (p) => {
     if (!baseBridge.has(p)) baseBridge.set(p, isBridgeText(baseText(p) ?? ""));
@@ -353,8 +371,8 @@ export function check(root, base) {
         if (a.strs[i] === b.strs[i]) continue;
         const oldFile = baseResolve(a.strs[i], r.file);
         const newFile = headResolve(b.strs[i], r.file);
-        const bridgeAtHead = oldFile && headBridges.has(oldFile);
-        const tg = oldFile ? targets.get(oldFile) : null;
+        const bridgeAtHead = oldFile && (headBridges.has(oldFile) || moved.has(oldFile));
+        const tg = oldFile ? (moved.get(oldFile) ?? targets.get(oldFile)) : null;
         const viaDoor = newFile && tg && (doors.get(tg) || []).some((d) => d.door === newFile && moduleOf(d.door) === moduleOf(tg));
         if (!oldFile || !bridgeAtHead) problems.push(`${l.name}: ${r.file}:${r.line}: ${a.strs[i]} is not an old-path bridge`);
         else if (!(newFile && (newFile === tg || viaDoor))) problems.push(`${l.name}: ${r.file}:${r.line}: ${b.strs[i]} is not the literal target of ${oldFile} (${tg}) or a door that re-exports it`);
