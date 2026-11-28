@@ -8,7 +8,7 @@ import { Button } from '@/modules/foundation/ui/Button';
 import { getStudent } from '@/modules/college/institution/api/institutionApi';
 import { useInstitution } from '@/modules/college/institution/context/InstitutionContext';
 import { useInstitutionResource, useStudentProgress } from '@/modules/college/institution/hooks/useInstitutionResource';
-import { useStructureNames } from '@/modules/candidate-features/resume-core/hooks/useStructureNames';
+import { useStructureNames } from '@/modules/college/institution/hooks/useStructureNames';
 import { activityLabel, claimStatusLabel, READ_ONLY_CONTROL_HINT } from '@/modules/college/institution/lib/institutionMessages';
 import type { ProgressRecord, Student } from '@/modules/college/institution/types/institution';
 import { DataTable, OptionalCell } from '@/modules/college/app-shell/_components/DataTable';

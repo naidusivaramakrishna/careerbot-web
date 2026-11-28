@@ -20,7 +20,7 @@ import {
   useSections,
   useStudentsPaged,
 } from '@/modules/college/institution/hooks/useInstitutionResource';
-import { useStructureNames } from '@/modules/candidate-features/resume-core/hooks/useStructureNames';
+import { useStructureNames } from '@/modules/college/institution/hooks/useStructureNames';
 import {
   assignmentOutcomeMessage,
   facultyOptionLabel,

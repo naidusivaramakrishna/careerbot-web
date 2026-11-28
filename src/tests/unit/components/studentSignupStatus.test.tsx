@@ -35,7 +35,7 @@ vi.mock('@/modules/college/institution/hooks/useInstitutionResource', () => ({
   useStudentProgress: mocks.useStudentProgress,
   useSections: () => ({ data: [], isLoading: false, error: null, refetch: vi.fn() }),
 }));
-vi.mock('@/modules/candidate-features/resume-core/hooks/useStructureNames', () => ({
+vi.mock('@/modules/college/institution/hooks/useStructureNames', () => ({
   useStructureNames: mocks.useStructureNames,
 }));
 vi.mock('@/modules/college/institution/api/institutionApi', () => ({
